@@ -1,8 +1,8 @@
 /**
  * Which day a moment was where the company is. The source text goes in front of a body that needs it, because a body cannot import.
  *
- * `const dayOf = await dayWhereTheCompanyIs();` then `dayOf('2026-12-23T23:30:00Z')` is '2026-12-24' in Berlin. For the day it is now,
- * read a formula field with `today()` instead.
+ * `const dayOf = await dayWhereTheCompanyIs();` then `dayOf('2026-12-23T23:30:00Z')` is '2026-12-24' in Berlin. For the day it is now, an
+ * action reads a formula field with `today()` instead. In a job that gives the day in UTC, so a job uses `dayOf(new Date())`.
  *
  * PLATFORM-GAP objectstack-ai/objectstack#44366: a body is not told the time zone of its organization, and a formula cannot turn a moment into a day. So this reads
  * the setting the platform itself reads (Settings, Localization). ⚠ It does not see a time zone that the environment variable
