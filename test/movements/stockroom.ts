@@ -1,5 +1,5 @@
+import assert from 'node:assert/strict';
 import { bootStack } from '@objectstack/verify';
-import { expect } from 'vitest';
 import config from '../../objectstack.config';
 import { bootCompany, runCompany, UNITS, type Company, type Role } from '../fixtures/stock-company';
 import { startApp, type Answer, type User } from '../kit/app';
@@ -41,12 +41,12 @@ export const stockroom = (company: Company, call: Call, rows: Rows) => {
     ids[code] = id;
     codes.set(id, code);
   };
-  const idOf = (code: string) => ids[code] ?? expect.fail(`Nothing has the code ${code}`);
-  const codeOf = (id: unknown) => (id == null ? null : (codes.get(String(id)) ?? expect.fail(`No code is known for ${id}`)));
+  const idOf = (code: string) => ids[code] ?? assert.fail(`Nothing has the code ${code}`);
+  const codeOf = (id: unknown) => (id == null ? null : (codes.get(String(id)) ?? assert.fail(`No code is known for ${id}`)));
 
   const create = async (as: Role | User, object: string, values: Record<string, unknown>): Promise<Record<string, any>> => {
     const answer = await call(as, 'POST', `/data/${object}`, values);
-    if (!answer.ok) expect.fail(`create ${object}: ${answer.status} ${answer.code} ${answer.message}`);
+    if (!answer.ok) assert.fail(`create ${object}: ${answer.status} ${answer.code} ${answer.message}`);
     return answer.data.record ?? answer.data;
   };
   const lineOf = (stock_movement: string, { item, batch, ...line }: LineOf, line_number: number) => ({
@@ -93,7 +93,7 @@ export const stockroom = (company: Company, call: Call, rows: Rows) => {
     async moved(movement: MovementOf, by: Role | User = 'manager') {
       const draft = await room.draft(movement, by);
       const answer = await room.post(draft.id, by);
-      if (!answer.ok) expect.fail(`post: ${answer.status} ${answer.code} ${answer.message}`);
+      if (!answer.ok) assert.fail(`post: ${answer.status} ${answer.code} ${answer.message}`);
       return draft;
     },
     receive: (to: string, lines: LineOf[], others: Partial<MovementOf> = {}) => room.moved({ type: 'receipt', to, lines, ...others }),
@@ -106,7 +106,8 @@ export const stockroom = (company: Company, call: Call, rows: Rows) => {
     /** Changes what another unit of an item holds. */
     async unitHolds(item: string, unit: string, base_units_per_unit: number) {
       const [{ id }] = await rows('erp_item_unit', { item: idOf(item), unit });
-      expect(await call('masterData', 'PATCH', `/data/erp_item_unit/${id}`, { base_units_per_unit })).toMatchObject({ ok: true });
+      const answer = await call('masterData', 'PATCH', `/data/erp_item_unit/${id}`, { base_units_per_unit });
+      assert.ok(answer.ok, answer.message);
     },
     closeThrough: (closed_through: string) => create('manager', 'erp_stock_closing', { closed_through }),
     status: async (movement: string) => (await rows('erp_stock_movement', { id: movement }))[0]?.status,
@@ -138,7 +139,7 @@ export const stockroom = (company: Company, call: Call, rows: Rows) => {
         sums[place] = Math.round(((sums[place] ?? 0) + quantity) * 1e5) / 1e5;
       }
       const left = Object.entries(sums).filter(([, sum]) => sum !== 0);
-      expect(await room.onHand(), 'on hand is the sum of the ledger').toEqual(Object.fromEntries(left));
+      assert.deepEqual(await room.onHand(), Object.fromEntries(left), 'on hand is the sum of the ledger');
     },
   };
   return room;

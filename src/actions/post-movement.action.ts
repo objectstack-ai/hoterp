@@ -109,6 +109,7 @@ export const PostMovement = defineAction({
   visible: P`record.status == 'draft'`,
   confirmText: 'Post {{ record.movement_number }}? A posted movement can no longer be changed, only reversed.',
   successMessage: '{{ record.movement_number }} is posted.',
+  refreshAfter: true,
   ai: {
     exposed: true,
     requiresConfirmation: true,

@@ -3,7 +3,7 @@ import { day } from '../fixtures/stock-company';
 import { openStockroom, UNITS } from './stockroom';
 
 // What happens to a movement and its lines before they are posted, and what keeps a draft from being posted.
-describe('A draft movement', { timeout: 30_000 }, () => {
+describe('A draft movement', () => {
   let room: Awaited<ReturnType<typeof openStockroom>>;
   beforeAll(async () => {
     room = await openStockroom();

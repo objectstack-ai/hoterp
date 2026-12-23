@@ -3,7 +3,7 @@ import { day } from '../fixtures/stock-company';
 import { openStockroom, UNITS } from './stockroom';
 
 // The worked examples of docs/stages/01/examples.md that one person can walk through. Several people at once: test/postgres.
-describe('Receipts, issues and transfers', { timeout: 30_000 }, () => {
+describe('Receipts, issues and transfers', () => {
   let room: Awaited<ReturnType<typeof openStockroom>>;
   beforeAll(async () => {
     room = await openStockroom();

@@ -2,8 +2,9 @@
 
 Measured on 2026-12-23 by the skeleton card ([#5](https://github.com/objectstack-ai/hoterp/issues/5)) with ObjectStack 19.0.0, Node 22 and
 PostgreSQL 16 on one machine of 4 processors, with the real roles over HTTP. A trial body of the posting routine stood in for the one that
-[#7](https://github.com/objectstack-ai/hoterp/issues/7) writes. Measure again after an upgrade of the platform: `pnpm test:trials`
-(`test/trials/`, needs `TEST_POSTGRES_URL` like the kit) repeats the races and the posting times below in about 8 minutes.
+[#7](https://github.com/objectstack-ai/hoterp/issues/7) has written since. Measure again after an upgrade of the platform: `pnpm test:trials`
+(`test/trials/`, needs `TEST_POSTGRES_URL` like the kit) repeats the races with the hooks and the posting times on the real app, in about
+15 minutes.
 
 | Tried | Answer |
 |---|---|
@@ -43,7 +44,7 @@ if (changed !== 1) throw { code: 'JUST_POSTED', params: { document: ctx.previous
 
 A line does the same for its movement, on insert, update and delete, and for both movements when it is moved to another one. Post itself
 takes the document with `update({ status: 'posted' }, { multi: true, where: { id, status: 'draft' } })` as its first
-write, and refuses a document without lines after that. The bodies that were measured: `test/trials/posting.ts`.
+write, and refuses a document without lines after that. The real hooks and Post do the same, and more.
 
 ## Posting time
 
@@ -68,6 +69,19 @@ What the posting card has to keep for this:
   A person cannot get past the guard this way: both fields are `readonly`, and an edit that carries one still ran the hook.
 - A hook run is this dear because each one starts a sandbox. The next version of the platform makes that cheaper
   ([objectstack#41727](https://github.com/objectstack-ai/objectstack/issues/41727)).
+
+**The real routine**, the same machine and ledger, in seconds. 20 lines took 0.3 to 0.5, and 0.8 as the first posting after a start.
+
+| 500 lines | issue | receipt | first receipt of 500 items in a warehouse | transfer |
+|---|---|---|---|---|
+| nothing else running, 4 times | 3.3 to 3.5, the first after a start 4.4 | not measured | 4.1 to 4.7 | 6.4 to 6.6 |
+| `pnpm test:trials` beside a browser and a second server, 3 times | 3.5 to 4.5 | 3.7 to 4.2 | 5.0 to 5.5 | 7.9 to 9.4 |
+
+- A transfer changes two balances for each line, so 500 lines are 1,000 conditional writes and miss the target.
+- A first receipt spends 1.0 s on creating the 500 balance rows, 100 at a time. It keeps the target on a quiet machine only.
+- One conditional write is 4.5 to 6 ms: three SQL statements (read, update, audit entry) of about 0.1 ms each, and the platform's own work
+  around them. The formula fields of the balance row cost nothing here: without `name`, `unit` and `expires_on` the times were the same.
+- Only many conditional writes in one call would make this much shorter, and that is for the platform to offer.
 
 Other times at this size: the first 50 rows of on hand 0.03 s (target 2 s), the ledger of one item 0.02 s, stock on a past day 0.5 s for
 everything and 0.3 s for one warehouse. **Slow:** importing 500 lines into one document takes about 42 s, because the hook runs for each line.

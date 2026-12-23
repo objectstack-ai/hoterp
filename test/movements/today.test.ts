@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { openStockroom } from './stockroom';
 
 // Rule 12: today is the day it is where the company is. 14 hours ahead of UTC and 12 behind it is another day in at least one of them.
-describe.each(['Etc/GMT-14', 'Etc/GMT+12'])('A movement dated today where the time zone is %s', { timeout: 30_000 }, (timeZone) => {
+describe.each(['Etc/GMT-14', 'Etc/GMT+12'])('A movement dated today where the time zone is %s', (timeZone) => {
   const dayThere = (offset: number) => new Intl.DateTimeFormat('en-CA', { timeZone }).format(Date.now() + offset * 86_400_000);
   let room: Awaited<ReturnType<typeof openStockroom>>;
   beforeAll(async () => {
