@@ -313,7 +313,8 @@ waits for a posting under way. The posting reads these three again in step 4.
 
 Some things that happen in the same instant are let through, and are accepted. Beside a posting: a closing is entered, a warehouse
 is made inactive, and rule 4's three values are changed on an item that has no ledger row yet, while a balance row is being created
-for it. Beside each other: one barcode is given to an item and to a unit of an item; a scan then finds the item.
+for it. Beside each other: one barcode is given to an item and to a unit of an item; a scan then finds the item. Or two people each
+make one item group the parent of the other's; whatever walks the groups stops at a group it has already seen.
 
 ## Built from metadata
 
