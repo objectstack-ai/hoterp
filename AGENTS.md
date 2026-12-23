@@ -53,7 +53,8 @@ products and versions that were read.
 4. **On-hand stock is changed only by a conditional write inside a transaction**: update the balance row where its quantity still
    equals the value just read, check that exactly one row changed, otherwise read again and retry. Read-then-write oversells
    (measured on ObjectStack 19.0.0 with PostgreSQL: 40 orders took 120 pieces out of 50). Retries are bounded, and running out of
-   them rolls the whole document back with a message the user can act on.
+   them rolls the whole document back with a message the user can act on. A check that reads the ledger runs after these writes, in the same
+   transaction: before them, two users pass it at once.
 5. **Documents are drafted, posted, then reversed.** Only posting writes to a ledger. A posted document is not edited.
 6. **Quantities and money are decimals with a stated precision**, and the rounding rule is written where the number is computed.
 7. **Predicates are CEL and total**: `record.<field>`, never a bare name, with `has(record.<field>)` where the field can be absent.
@@ -75,6 +76,9 @@ pnpm verify    # validate, lint, translations, types, build, tests: the chain CI
 - Tests pin **this app's business facts** with `bootStack` from `@objectstack/verify`: quantities, amounts, who may do what.
 - **The answers come before the code.** Expected numbers come from the stage's worked examples (below), and a test names the example it
   checks. ⛔ Never copy an expected number from the program's own output.
+- **Posting is checked against a second implementation.** `test/oracle/` holds a plain model of each ledger, written from the design by
+  a session that writes no posting code. It must reproduce every worked example first. A seeded test then posts random documents to
+  both and compares every balance and ledger row; a failure prints its seed. ⛔ A posting card does not edit the model.
 - After every test that posts, on-hand still equals the sum of the ledger, and no posted row has changed.
 - Whether metadata is self-consistent is the platform's to check. ⛔ Do not write such a check here.
 - Anything two people can do at once is tested that way against the running app on PostgreSQL. `bootStack` runs in-process SQLite,
@@ -88,6 +92,8 @@ pnpm verify    # validate, lint, translations, types, build, tests: the chain CI
 1. **Design**, in `docs/stages/<nn>/`: objects, document states, posting rules, a table of what each role may and may not do, what the
    stage leaves out, and `examples.md`: worked examples numbered `EX-<stage>-<nn>` in their headings, with inputs, expected
    numbers and where the rule comes from.
+   **Fable analyses every design** before the owner sees it, and a choice the designing session is unsure of goes to Fable first (product
+   owner's rule, 2026-12-23). A claim it makes about behaviour is measured, not taken over.
 2. **Second calculation.** Another session works out the examples from the questions alone. A difference is settled before any code.
 3. **The product owner agrees to the design** once, for the whole stage. That settles every choice the design lists, and opens the
    stage's epic. Only a choice that is hard to undo later is asked on its own.
@@ -95,7 +101,8 @@ pnpm verify    # validate, lint, translations, types, build, tests: the chain CI
    once. ⛔ Later cards do not touch them.
 5. **Vertical cards**, a few in parallel: one document type each, complete with screens, demo data, manual and tests.
 6. **Acceptance** by a session that built nothing in the stage: from a clean checkout, on PostgreSQL, as real roles. Its record,
-   `docs/stages/<nn>/acceptance.md`, links machine output for each item and lists what was not verified.
+   `docs/stages/<nn>/acceptance.md`, links machine output for each item and lists what was not verified. Before reading any test, it
+   works out by hand at least five new examples with numbers no existing example uses, and runs them. They join `examples.md` afterwards.
 
 ⛔ The session that writes the examples does not write the code. ⛔ A card that implements a rule does not change an example: that is
 its own PR, with the reason. An example is never removed or renumbered, only marked withdrawn. CI holds both
