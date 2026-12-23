@@ -76,9 +76,11 @@ pnpm verify    # validate, lint, translations, types, build, tests: the chain CI
 ## How a stage is built
 
 1. **Design**, in `docs/stages/<nn>/`: objects, document states, posting rules, a table of what each role may and may not do, what the
-   stage leaves out, and `examples.md`: numbered worked examples with inputs, expected numbers and where the rule comes from.
+   stage leaves out, and `examples.md`: worked examples numbered `EX-<stage>-<nn>` in their headings, with inputs, expected
+   numbers and where the rule comes from.
 2. **Second calculation.** Another session works out the examples from the questions alone. A difference is settled before any code.
-3. **The product owner agrees to the design** once, for the whole stage.
+3. **The product owner agrees to the design** once, for the whole stage. That settles every choice the design lists, and opens the
+   stage's epic. Only a choice that is hard to undo later is asked on its own.
 4. **A skeleton PR** creates every file, export line, menu entry and permission set of the stage, so that the shared files are written
    once. ⛔ Later cards do not touch them.
 5. **Vertical cards**, a few in parallel: one document type each, complete with screens, demo data, manual and tests.
@@ -86,7 +88,10 @@ pnpm verify    # validate, lint, translations, types, build, tests: the chain CI
    `docs/stages/<nn>/acceptance.md`, links machine output for each item and lists what was not verified.
 
 ⛔ The session that writes the examples does not write the code. ⛔ A card that implements a rule does not change an example: that is
-its own PR, with the reason.
+its own PR, with the reason. An example is never removed or renumbered, only marked withdrawn. CI holds both
+(`scripts/check-examples.sh`).
+
+The product owner is asked twice per stage: for the design, and for the release.
 
 ## Changes and review
 
@@ -96,9 +101,11 @@ its own PR, with the reason.
 - **The author does not review their own work.** A fresh session reviews it, without reading the author's conclusion first. It lists every
   assertion the PR removed or loosened.
 - **The maintainer merges** a PR that touches `AGENTS.md`, `CLAUDE.md`, `.claude/**` or `.github/workflows/**`, and one that changes who
-  can see or change what, deletes or renames an existing object or field, or crosses a platform major version. It stays a draft
-  until then. Anything else lands once its review and checks have passed.
-- Seats, claims, card states and labels follow objectstack `.claude/skills/pm-dispatch` as it stands. ⛔ Not restated here.
+  can see or change what in a released object, deletes or renames an existing object or field, or crosses a platform major version.
+  It stays a draft until then. New objects' permissions follow the stage's agreed role table and are reviewed the ordinary way.
+  Anything else lands once its review and checks have passed.
+- Seats, claims, card states and labels follow objectstack `.claude/skills/pm-dispatch` as it stands. ⛔ Not restated here. Where this
+  file asks the owner less often, this file holds for this repository (product owner's decision, 2026-12-23).
 
 ## Language
 
