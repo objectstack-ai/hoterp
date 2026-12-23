@@ -4,11 +4,13 @@ const data = { provider: 'object' as const, object: 'erp_stock_movement' };
 const columns = [
   { field: 'movement_number', link: true },
   { field: 'movement_type' },
-  { field: 'reason' },
   { field: 'movement_date' },
   { field: 'from_warehouse' },
   { field: 'to_warehouse' },
   { field: 'status' },
+  // Without it a reversal looks like any other movement. A screen of 1280 shows the columns up to this one.
+  { field: 'reverses' },
+  { field: 'reason' },
 ];
 const sort = [{ field: 'movement_number', order: 'desc' as const }];
 

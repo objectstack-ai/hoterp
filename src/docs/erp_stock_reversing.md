@@ -6,4 +6,67 @@ order: 4
 
 # Correcting a Posted Movement
 
-This page is written together with the part of HotERP it describes, which is not built yet.
+A posted movement is never edited or deleted, so that everybody can see later what happened. To put a mistake right, a stock manager
+**reverses** the movement, which takes it back completely, and someone enters it again. **Copy** saves the typing.
+
+A movement that is still a draft needs none of this: change it, or delete it.
+
+## Correcting One Wrong Line
+
+You received 50 desks and entered 500, on a receipt of thirty lines:
+
+1. Open the receipt and press **Reverse**. Leave the date empty and confirm. What is on hand is as it was before the receipt.
+2. On the same page, press **Copy**. A new draft opens with the same thirty lines.
+3. Correct the line, set the **Date** to the day the goods came, and press **Post**.
+
+If some of the goods have left already, post the corrected copy first and reverse the wrong receipt after it. Otherwise the reversal is
+refused, because it would take out more than is there.
+
+## Reversing
+
+Only stock managers see **Reverse**, on a posted movement. It posts a new movement with the same lines and the opposite effect: the
+reversal of a receipt takes the goods out again, the reversal of an issue brings them back, and the reversal of a transfer moves them
+back. The original keeps its lines and becomes **Reversed**. Each of the two shows the other: the original under **Reversed By**, the
+new one under **Reverses**, which is also a column of the list of movements.
+
+- **Date.** Leave it empty for today, or enter an earlier day. It cannot be earlier than the movement itself. A movement in a closed
+  period can be reversed, as long as the date of the reversal is in an open one.
+- **Quantities** are taken back exactly as they were posted, in the item's base unit. If a box held 200 screws then and holds 100 today,
+  the reversal of two boxes takes back 400.
+- **Supplier, customer and their document number** are the same as on the original, so both are found by the same delivery note. The
+  note of the reversal is empty, and it shows no unit costs.
+- **All or nothing.** A movement is reversed as a whole, not line by line.
+
+What Reverse may say:
+
+| Message | What to do |
+|---|---|
+| **Not enough … in …** | Some of the goods have already gone out or to another warehouse. Post the corrected movement first, or reverse what took them out. |
+| **… that day would end with −3** | The date you entered is in the past, and the goods were used on a day since. Leave the date empty. |
+| **… has already been reversed** | Someone else was faster. Nothing more is needed. |
+| **… reverses another movement and cannot be reversed itself** | Enter the movement again: open the original and press **Copy**. |
+| **… Its reversal cannot be dated earlier** | Use the movement's date or a later one. |
+| **The date … is later than today** | Leave the date empty, or enter today or an earlier day. |
+| **… is still a draft** | A draft has changed nothing yet. Change it or delete it. |
+| **Only a stock manager reverses …** | Opening stock, found goods and scrap correct what the system holds. Ask a stock manager. |
+| **Stock is closed through …** | Leave the date empty, or enter a day after the closed period. |
+| **… is inactive** | The warehouse takes part in nothing while it is inactive. Whoever keeps the master data can make it active again. |
+
+A posted count is not reversed. Count again instead.
+
+## Copying
+
+**Copy** is on every movement: a draft, a posted, a reversed or a reversing one. Everyone who enters movements may use it. The new draft
+opens at once. It has
+
+- the same type, reason, warehouses, supplier or customer, their document number and the note;
+- the same lines, numbered from 1;
+- today's date, whatever date the original has.
+
+Attachments stay with the original. Unit costs are copied for those who may see them. The copy is an ordinary draft: change it, add
+and delete lines, post it or delete it. It is also a quick way to enter a delivery that comes every week.
+
+A copy of a reversing receipt is an ordinary receipt: posted, it brings goods in. To enter a movement again, copy the original, which
+has the units and costs as they were entered.
+
+An item, batch or warehouse that is no longer in use is copied too. Posting then says what to change.

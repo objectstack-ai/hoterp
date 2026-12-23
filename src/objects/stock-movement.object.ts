@@ -17,7 +17,8 @@ export const StockMovement = ObjectSchema.create({
   nameField: 'movement_number',
   stageField: false,
   closedStates: { status: ['posted', 'reversed'] },
-  highlightFields: ['movement_number', 'movement_type', 'reason', 'movement_date', 'status'],
+  // A phone shows the first three after the number. Without *Reverses* a reversal looks like any other movement there.
+  highlightFields: ['movement_number', 'movement_type', 'status', 'reverses', 'reason', 'movement_date'],
   searchableFields: ['movement_number', 'party_document_number', 'note'],
   enable: { files: true, clone: false }, // our own Copy brings the lines along,
   fieldGroups: [
