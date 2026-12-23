@@ -145,7 +145,7 @@ export const stockroom = (company: Company, call: Call, rows: Rows) => {
 };
 export type Stockroom = ReturnType<typeof stockroom>;
 
-const EMPTIED = ['erp_stock_ledger', 'erp_stock_balance', 'erp_stock_movement_line', 'erp_stock_movement', 'erp_stock_closing', 'erp_batch', 'erp_supplier', 'erp_customer'];
+const EMPTIED = ['erp_stock_count_line', 'erp_stock_count', 'erp_stock_ledger', 'erp_stock_balance', 'erp_stock_movement_line', 'erp_stock_movement', 'erp_stock_closing', 'erp_batch', 'erp_supplier', 'erp_customer'];
 
 /** The stockroom in this process, on an empty database. */
 export const openStockroom = async () => {

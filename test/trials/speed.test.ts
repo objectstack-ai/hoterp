@@ -1,12 +1,13 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { runCompany } from '../fixtures/stock-company';
 import { loadVolume } from '../fixtures/volume';
-import { startApp, type RunningApp, type User } from '../kit/app';
+import { startApp, type Answer, type RunningApp, type User } from '../kit/app';
 
-// How long Post takes on the loaded ledger. The numbers are printed; what is checked are the targets.
+// How long posting takes on the loaded ledger, and loading a count. The numbers are printed; what is checked are the targets.
 describe('posting at 1,000,000 ledger rows', () => {
   let app: RunningApp;
   let clerk: User;
+  let manager: User;
   let volume: Awaited<ReturnType<typeof loadVolume>>;
   let heads: Record<string, Record<string, unknown>>;
   let next = 1;
@@ -14,7 +15,7 @@ describe('posting at 1,000,000 ledger rows', () => {
   beforeAll(async () => {
     app = await startApp('objectstack.config.ts');
     const { users, warehouses } = await runCompany(app);
-    clerk = users.clerk;
+    ({ clerk, manager } = users);
     volume = await loadVolume(app);
     const { warehouse } = volume;
     heads = {
@@ -66,5 +67,30 @@ describe('posting at 1,000,000 ledger rows', () => {
     }
     console.log(`${kind}, ${lines} lines: ${times.join(', ')} ms`);
     expect(times.sort((a, b) => a - b)[1]).toBeLessThan(target);
+  }, 400_000);
+
+  // The warehouse holds 10,000 items, and a count takes the next 500 that are on no other draft count.
+  it('a count of 500 lines is loaded within 5000 ms and posted within 5000 ms', async () => {
+    const times: Record<'load' | 'post', number[]> = { load: [], post: [] };
+    const timed = async (what: keyof typeof times, work: () => Promise<Answer>) => {
+      const start = performance.now();
+      const answer = await work();
+      times[what].push(Math.round(performance.now() - start));
+      expect(answer).toMatchObject({ ok: true });
+    };
+    for (let round = 0; round < 3; round++) {
+      const count = (await clerk.create('erp_stock_count', { warehouse: volume.warehouse('W4') })).id;
+      await timed('load', () => clerk.action('erp_stock_count', 'erp_load_stock', {}, count));
+      const lines = await app.database.query(`select id from erp_stock_count_line where stocktake = '${count}'`);
+      expect(lines).toHaveLength(500);
+      // Written directly, because entering 500 lines takes the app most of a minute and is not what is measured here.
+      // Every other line has a difference.
+      await app.database.query(`update erp_stock_count_line set counted_quantity = 99 + line_number % 2, counted_on = now() where stocktake = '${count}'`);
+      await timed('post', () => manager.action('erp_stock_count', 'erp_post_count', {}, count));
+    }
+    console.log(`count of 500 lines: load ${times.load.join(', ')} ms; post ${times.post.join(', ')} ms`);
+    const median = (all: number[]) => all.sort((a, b) => a - b)[1];
+    expect(median(times.load)).toBeLessThan(5_000);
+    expect(median(times.post)).toBeLessThan(5_000);
   }, 400_000);
 });

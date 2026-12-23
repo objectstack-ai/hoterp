@@ -22,10 +22,19 @@ export const StockCountLine = ObjectSchema.create({
       required: true,
       deleteBehavior: 'cascade',
       inlineEdit: 'grid',
+      inlineTitle: 'Lines',
+      // Narrow enough that the item and the quantity are on a phone together.
+      inlineColumns: [
+        { name: 'barcode', width: 120 },
+        { name: 'item', width: 140 },
+        { name: 'counted_quantity', width: 90 },
+        { name: 'batch', width: 140 },
+      ],
       relatedListTitle: 'Lines',
       relatedListColumns: ['line_number', 'item', 'batch', 'counted_quantity', 'counted_on', 'system_quantity', 'difference'],
     },
-    line_number: { type: 'number', label: 'Line', scale: 0, min: 0, defaultValue: 0 },
+    // The line hook and Load Stock write it: nobody sets a number, so none is there twice.
+    line_number: { type: 'number', label: 'Line', scale: 0, readonly: true },
     // The line hook looks the barcode up, fills in the item, and empties this field.
     barcode: {
       type: 'text',
