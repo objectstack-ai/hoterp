@@ -16,7 +16,15 @@ export interface Item { code: string; unit: string; decimals: number; batches?: 
 export interface Batch { item: string; number: string; expires?: Day }
 export interface ReorderLevel { item: string; warehouse: string; minimum: Decimal; target: Decimal }
 
-export interface MovementLine { item: string; batch?: string; quantity: Decimal; unit?: string; unitCost?: Decimal }
+export interface MovementLine {
+  /** Its number, which the system gives. When a draft is saved again, it says which line this is; without one the line is new. */
+  line?: number;
+  item: string;
+  batch?: string;
+  quantity: Decimal;
+  unit?: string;
+  unitCost?: Decimal;
+}
 export interface Movement {
   id: string;
   type: 'receipt' | 'issue' | 'transfer';
@@ -27,7 +35,8 @@ export interface Movement {
   to?: string;
   lines: MovementLine[];
 }
-export interface PostedLine extends MovementLine { baseUnitsPerUnit: string; baseQuantity: string }
+type NumberedLine = MovementLine & { line: number };
+export interface PostedLine extends NumberedLine { baseUnitsPerUnit: string; baseQuantity: string }
 
 export interface LedgerRow {
   /** Position in the ledger, from 1. */
@@ -85,7 +94,16 @@ const refuse = (...why: ConstructorParameters<typeof Refusal>): never => {
 interface Row extends Omit<LedgerRow, 'row' | 'quantity'> { quantity: bigint }
 type Change = Pick<Row, 'item' | 'warehouse' | 'batch' | 'quantity' | 'reason' | 'line' | 'reverses'>;
 interface StoredItem extends Item { units: Map<string, bigint> }
-interface StoredMovement extends Movement { date: Day; status: 'draft' | 'posted' | 'reversed'; reverses?: string; postedLines?: PostedLine[] }
+interface StoredMovement extends Movement {
+  /** In order of their numbers. */
+  lines: NumberedLine[];
+  /** The highest number given so far. That of a deleted line is not given again. */
+  lastLine: number;
+  date: Day;
+  status: 'draft' | 'posted' | 'reversed';
+  reverses?: string;
+  postedLines?: PostedLine[];
+}
 interface CountLine { item: string; batch: string | null; counted: bigint | null; countedOn: number | null; system?: bigint }
 interface StoredCount { id: string; warehouse: string; group?: string; countedAt: number | null; status: 'draft' | 'posted'; lines: CountLine[] }
 interface StoredLevel { item: string; warehouse: string; minimum: bigint; target: bigint; usable: bigint | null; low: boolean; suggested: bigint | null }
@@ -277,8 +295,8 @@ export function createModel({ timeZone = 'UTC', now = Date.now }: ModelOptions =
       checkLine(line, movement);
       return { line, ...convert(line) };
     });
-    write(id, movement.date, converted.flatMap(({ line, base }, index) => {
-      const change = { item: line.item, batch: line.batch ?? null, reason: movement.reason ?? type, line: index + 1, reverses: null };
+    write(id, movement.date, converted.flatMap(({ line, base }) => {
+      const change = { item: line.item, batch: line.batch ?? null, reason: movement.reason ?? type, line: line.line, reverses: null };
       return [
         ...(from === undefined ? [] : [{ ...change, warehouse: from, quantity: -base }]),
         ...(to === undefined ? [] : [{ ...change, warehouse: to, quantity: base }]),
@@ -309,8 +327,8 @@ export function createModel({ timeZone = 'UTC', now = Date.now }: ModelOptions =
       { item, warehouse, batch, quantity: -quantity, reason, line, reverses }
     )));
     original.status = 'reversed';
-    const postedLines = known(original.postedLines, `the lines of ${id}`).map(({ item, batch, baseQuantity }) => (
-      { item, batch, quantity: baseQuantity, unit: itemOf(item).unit, baseUnitsPerUnit: '1', baseQuantity }
+    const postedLines = known(original.postedLines, `the lines of ${id}`).map(({ line, item, batch, baseQuantity }) => (
+      { line, item, batch, quantity: baseQuantity, unit: itemOf(item).unit, baseUnitsPerUnit: '1', baseQuantity }
     ));
     const [from, to] = original.type === 'transfer' ? [original.to, original.from] : [original.from, original.to];
     movements.set(as, { ...original, id: as, date, from, to, status: 'posted', reverses: id, lines: postedLines, postedLines });
@@ -352,19 +370,20 @@ export function createModel({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     movement.lines = movement.lines.flatMap((line) => {
       let open = itemOf(line.item).batches && line.batch === undefined ? baseOf(line) : null;
       if (open === null) return [line];
-      const filled: MovementLine[] = [];
+      const pieces: MovementLine[] = [];
       for (const { number } of inOrder(line.item)) {
         const key = keyOf(line.item, number);
         const there = free.get(key) ?? 0n;
         const taken = there < open ? there : open;
         if (taken <= 0n) continue;
-        filled.push({ item: line.item, batch: number, quantity: formatDecimal(taken) });
+        pieces.push({ item: line.item, batch: number, quantity: formatDecimal(taken) });
         free.set(key, there - taken);
         open -= taken;
       }
-      if (filled.length === 0) return [line];
-      return open === 0n ? filled : [...filled, { item: line.item, quantity: formatDecimal(open) }];
-    });
+      if (pieces.length === 0) return [line];
+      if (open > 0n) pieces.push({ item: line.item, quantity: formatDecimal(open) });
+      return pieces.map((piece, index) => ({ ...piece, line: index === 0 ? line.line : ++movement.lastLine }));
+    }).sort((a, b) => a.line - b.line);
   };
 
   // ---- Counts ----
@@ -518,14 +537,20 @@ export function createModel({ timeZone = 'UTC', now = Date.now }: ModelOptions =
 
     // ---- Movements ----
 
-    /** Creates a draft or replaces it, with all its lines. Rule 8: a posted document stays as it is. */
+    /** Creates a draft or replaces it, with all its lines: one that is no longer given is deleted. Rule 8: a posted document stays as it is. */
     save: (movement: Movement, by = ADMINISTRATOR) => answer(() => {
       allow(by, 'write a movement');
       const before = movements.get(movement.id);
       if (before && before.status !== 'draft') refuse(8, `${movement.id} is already ${before.status}`);
       checkDraft(movement);
       if (movement.lines.some((line) => line.unitCost !== undefined)) allow(by, 'see and write unit costs');
-      movements.set(movement.id, { ...structuredClone(movement), date: movement.date ?? dayOf(now()), status: 'draft' });
+      // A number that is not one of the draft's own is ignored.
+      const own = new Set(before?.lines.map(({ line }) => line));
+      let lastLine = before?.lastLine ?? 0;
+      const lines = structuredClone(movement.lines)
+        .map((line) => ({ ...line, line: line.line !== undefined && own.delete(line.line) ? line.line : ++lastLine }))
+        .sort((a, b) => a.line - b.line);
+      movements.set(movement.id, { ...movement, lines, lastLine, date: movement.date ?? dayOf(now()), status: 'draft' });
     }),
     post: (id: string, by = ADMINISTRATOR) => answer(() => post(id, by)),
     /** Posts a new movement `as` that takes back `id`, dated today unless a date is given. */
@@ -535,8 +560,8 @@ export function createModel({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     fillBatches: (id: string, by = ADMINISTRATOR) => answer(() => fillBatches(id, by)),
     /** A movement as its reader sees it; once posted, its lines carry the conversion they were posted with. */
     movement: (id: string, by = ADMINISTRATOR) => {
-      const { postedLines, lines, ...head } = movementOf(id);
-      const shown: (MovementLine & Partial<PostedLine>)[] = structuredClone(postedLines ?? lines);
+      const { postedLines, lines, lastLine: _, ...head } = movementOf(id);
+      const shown: (NumberedLine & Partial<PostedLine>)[] = structuredClone(postedLines ?? lines);
       if (!may(by, 'see and write unit costs')) for (const line of shown) delete line.unitCost;
       return { ...head, lines: shown };
     },
@@ -590,7 +615,10 @@ export function createModel({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     /** The hourly check, rules 24 and 25: the notices it sends. */
     checkLevels: (): Notice[] => [...levels.values()].flatMap((level) => {
       const { item, warehouse, minimum, target } = level;
-      if (itemOf(item).active === false || !warehouseOf(warehouse).active) return [];
+      if (itemOf(item).active === false || !warehouseOf(warehouse).active) {
+        Object.assign(level, { usable: null, low: false, suggested: null });
+        return [];
+      }
       const wasLow = level.low;
       level.usable = usable(item, warehouse);
       level.low = level.usable < minimum;

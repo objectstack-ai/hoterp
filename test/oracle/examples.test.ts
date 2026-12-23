@@ -96,7 +96,7 @@ describe('receiving and issuing', () => {
     receive([['DESK', 10]]);
     const id = draft(model, 'issue', [['DESK', 6], ['DESK', 5]]);
     expect(model.post(id)).toMatchObject({ rule: 6, short: [{ asked: '11', onHand: '10' }] });
-    draft(model, 'issue', [['DESK', 6], ['DESK', 4]], { id });
+    draft(model, 'issue', [['DESK', 6, { line: 1 }], ['DESK', 4, { line: 2 }]], { id });
     expect(model.post(id)).toEqual(OK);
     expect(model.onHand('DESK', 'MAIN')).toBe('0');
     expect(quantities()).toEqual(['10', '-6', '-4']);
@@ -261,10 +261,10 @@ describe('batches', () => {
     const id = draft(model, 'issue', [['GLUE', 1, 'L7'], ['GLUE', 2, { unit: 'pail' }], ['GLUE', 1, { unit: 'pail' }]]);
     expect(model.fillBatches(id)).toEqual(OK);
     expect(model.movement(id).lines).toEqual([
-      { item: 'GLUE', batch: 'L7', quantity: 1 },
-      { item: 'GLUE', batch: 'L5', quantity: '3' },
-      { item: 'GLUE', batch: 'L7', quantity: '2' },
-      { item: 'GLUE', quantity: 1, unit: 'pail' },
+      { line: 1, item: 'GLUE', batch: 'L7', quantity: 1 },
+      { line: 2, item: 'GLUE', batch: 'L5', quantity: '3' },
+      { line: 3, item: 'GLUE', quantity: 1, unit: 'pail' },
+      { line: 4, item: 'GLUE', batch: 'L7', quantity: '2' },
     ]);
   });
 
@@ -541,7 +541,7 @@ describe('purchases, sales and costs without orders', () => {
     model.saveUnit('SCREW', 'box', 100);
     expect(issue([['SCREW', 30]], { by: clerk })).toEqual(OK);
     expect(model.onHand('SCREW', 'MAIN')).toBe('370');
-    const line = { item: 'SCREW', quantity: 2, unit: 'box', baseUnitsPerUnit: '200', baseQuantity: '400' };
+    const line = { line: 1, item: 'SCREW', quantity: 2, unit: 'box', baseUnitsPerUnit: '200', baseQuantity: '400' };
     expect(model.movement('R', manager).lines).toEqual([{ ...line, unitCost: '12.00' }]);
     expect(model.movement('R', clerk).lines).toEqual([line]);
     expect(model.movement('R', ['clerk', 'sees costs']).lines).toEqual([{ ...line, unitCost: '12.00' }]);
@@ -657,7 +657,7 @@ describe('two people at once', () => {
   });
 
   it('EX-01-41 a line changed while its document is posted', () => {
-    const fifty: Movement = { id: 'I', type: 'issue', reason: 'sale', from: 'MAIN', lines: [{ item: 'DESK', quantity: 50 }] };
+    const fifty: Movement = { id: 'I', type: 'issue', reason: 'sale', from: 'MAIN', lines: [{ line: 1, item: 'DESK', quantity: 50 }] };
     const outcomes = allowedOutcomes(
       startWith((on) => {
         on.post(draft(on, 'receipt', [['DESK', 100]]));
@@ -673,7 +673,7 @@ describe('two people at once', () => {
   });
 
   it('EX-01-50 the reason is changed while a clerk posts', () => {
-    const scrap: Movement = { id: 'I', type: 'issue', reason: 'scrap', from: 'MAIN', lines: [{ item: 'DESK', quantity: 1 }] };
+    const scrap: Movement = { id: 'I', type: 'issue', reason: 'scrap', from: 'MAIN', lines: [{ line: 1, item: 'DESK', quantity: 1 }] };
     const outcomes = allowedOutcomes(
       startWith((on) => {
         on.post(draft(on, 'receipt', [['DESK', 10]]));
