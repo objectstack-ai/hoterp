@@ -29,6 +29,10 @@ Names carry `erp_`. "Unique" means within one organization.
 | `erp_reorder_level` | item, warehouse, minimum, target. One row per item and warehouse. And, written by the hourly check: usable quantity, suggested quantity, low yes/no, checked at |
 | `erp_customer`, `erp_supplier` | code (unique), name, tax number, contact person, phone, email, billing address, delivery address, currency, active |
 
+A barcode is optional and unique within an organization, across items and their other units together, so that a scan has one answer.
+An item is shown by its name with the code beside it. The item of a batch, and the item and unit of an `erp_item_unit`, cannot be
+changed after creation.
+
 Units are the platform's (`unitConfig`, `sys_unit`), never free text. Conversion between units is not in the platform yet, so
 `erp_item_unit` is ours and is marked `PLATFORM-CANDIDATE`.
 
@@ -44,6 +48,9 @@ Units are the platform's (`unitConfig`, `sys_unit`), never free text. Conversion
 
 Reasons for a receipt: purchase, returned, opening stock, found, other. For an issue: sale, returned to supplier, own use, sample,
 scrap, other. A transfer has none. *Opening stock*, *found* and *scrap* correct what the system holds, so only a manager posts them.
+
+A draft can be saved once it has its type, the warehouses that type needs, and a reason if it is a receipt or an issue; everything
+else is checked at posting. A line without a unit is in the item's base unit.
 
 Unit cost is per unit of the line, in the organization's own currency, with at most 5 decimals.
 
@@ -189,6 +196,8 @@ Four permission sets, assigned through positions. "Read" of an object includes i
 | Closing | | read | read, create | |
 | Export | | | everything readable | items, customers, suppliers |
 
+- Copy, Fill in batches and Load stock are for whoever may create that document. Editing a draft includes adding and deleting its
+  lines, also in a draft someone else created.
 - Employee is the default for every member. The administrator holds all four.
 - A fifth set, *Sees costs*, adds reading and writing the unit cost and nothing else, for a company whose clerks enter it.
 - Nobody, the administrator included, can write a ledger row or a balance, or set a document's status, other than through the
