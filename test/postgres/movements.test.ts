@@ -220,14 +220,17 @@ describe('Receipts, issues and transfers with several people at once', () => {
     const REASONS = ['scrap', 'own_use', 'sample', 'other', 'sale'];
     type Draft = Awaited<ReturnType<typeof issue>>;
 
-    /** Races 40 documents, two at a time. Answers how each ended, as the document and as the ledger have it. */
+    /**
+     * Races 40 documents, two at a time. Answers how each ended, as the document and as the ledger have it. Post starts up to 150 ms after
+     * the others, so that each side is first in many rounds.
+     */
     const race = async (others: (draft: Draft, round: number) => Promise<Answer>[]) => {
       let next = 0;
       const ends: { posting: Answer; others: Answer[]; movement?: Record<string, any>; line?: Record<string, any>; ledger: Record<string, any>[] }[] = [];
       const worker = async () => {
         for (let round = next++; round < 40; round = next++) {
           const draft = await issue(desk, 5);
-          const [posting, ...rest] = await Promise.all([room.post(draft.id, clerks[0]), ...others(draft, round)]);
+          const [posting, ...rest] = await Promise.all([later((round % 4) * 50).then(() => room.post(draft.id, clerks[0])), ...others(draft, round)]);
           const [movement] = await room.rows('erp_stock_movement', { id: draft.id });
           const [line] = await room.rows('erp_stock_movement_line', { stock_movement: draft.id });
           ends.push({ posting, others: rest, movement, line, ledger: await room.rows('erp_stock_ledger', { source_record: draft.id }) });
@@ -245,7 +248,7 @@ describe('Receipts, issues and transfers with several people at once', () => {
 
     it('EX-01-41 A line changed while its document is posted', async () => {
       const ends = await race((draft, round) => tenEdits(round, (i) => room.editLine(draft.lines[0], { quantity: 10 + i }, clerks[1])));
-      expect(ends.every(({ posting }) => posting.ok)).toBe(true);
+      expect(outcomes(ends.map(({ posting }) => posting))).toEqual({ ok: 40 });
       expect(ends.flatMap(({ others }) => others).some(({ ok }) => ok)).toBe(true);
     });
 
