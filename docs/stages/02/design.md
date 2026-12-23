@@ -391,8 +391,8 @@ put into the bodies at build time, as the posting routine is.
 **To try in the skeleton PR, before a card relies on it:** the header text of a print changed by a customer survives an upgrade;
 ticked lines of several orders on a phone; deleting a sales order line empties the link on a line of a confirmed purchase order;
 what a user sees whose posting waits longer than its time limit; the dates of rule 29 in the organization's time zone, as stage 1
-checks its closing date; a 500-line delivery and a 500-line issue of items with 10 batches each; Confirm for a batch item whose
-stock was posted by stage 1's routine.
+checks its closing date; a 500-line delivery and a 500-line issue of items with 10 batches each; Confirm for a batch item
+whose stock was posted by stage 1's routine; one run of rule 43 with 5,000 waiting lines.
 
 ## Built in two parts
 
