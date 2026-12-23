@@ -50,8 +50,8 @@ Reasons for a receipt: purchase, returned, opening stock, found, other. For an i
 scrap, other. A transfer has none. *Opening stock*, *found* and *scrap* correct what the system holds, so only a manager posts them.
 
 A draft can be saved once it has its type, the warehouses that type needs, and a reason if it is a receipt or an issue; everything
-else is checked at posting. A line without a unit is in the item's base unit. Lines are numbered from 1. Where numbers are missing
-or repeat, as after an import, Post first numbers the lines again in the order they stand.
+else is checked at posting. A line without a unit is in the item's base unit. Lines are numbered from 1; a line saved or imported
+without a number takes the next one. Where a person has given one number twice, Post gives the repeats the next free numbers.
 
 Unit cost is per unit of the line, in the organization's own currency, with at most 5 decimals.
 
@@ -67,7 +67,8 @@ on item, warehouse and a `batch_key` text that holds the batch's id, or `-` for 
 would not collide in a unique index.
 
 Both store the item's base unit beside the quantity, although rule 4 keeps the two equal: the platform shows a unit's name, *piece*
-and not `H87`, for a stored unit but not for one that a formula returns.
+and not `H87`, for a stored unit but not for one that a formula returns. The platform adds such quantities up only within one unit,
+so every sum of the ledger or of what is on hand is grouped by item or finer and by unit.
 
 A ledger row stores no running balance and no money. Its source is written as object and record, not as one lookup per document
 type, so that later stages add documents without adding columns to the ledger. The posting time is taken after the balance rows of
