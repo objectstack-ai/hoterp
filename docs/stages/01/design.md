@@ -123,11 +123,12 @@ unit, never by the database's collation.
 17. **Fill in batches** on a draft issue or transfer splits a line that has no batch: earliest expiry first, then batches without
     expiry. Equal ones go by the earliest date of any ledger row of the batch with a quantity above zero, in any warehouse, whatever
     wrote it and reversed or not, then by batch number. Batches that have expired on the document's date are left out. It uses the
-    stock on hand now, less what other lines of the same draft take; other drafts reserve nothing. Lines without a batch are taken
-    in order of line number. A line that breaks rule 1 or 2, a line of an item without batches, and a line for which no stock is
-    left stay exactly as they were, without an error. Otherwise the base quantity is computed once by rule 2 and the line is
-    replaced, in its place, by one line per batch in the base unit and last, for what stock cannot cover, a line without batch in
-    the base unit, which posting refuses. Another line takes its base quantity by rule 2, or nothing if it breaks that rule.
+    stock on hand now, less what the lines of the same draft that name a batch take; other drafts reserve nothing. Lines without a
+    batch are taken in order of line number. A line that breaks rule 1 or 2, a line of an item without batches, and a line for which
+    no stock is left stay exactly as they were, without an error. Otherwise the base quantity is computed once by rule 2 and the
+    line is replaced, in its place, by one line per batch in the base unit and last, for what stock cannot cover, a line without
+    batch in the base unit, which posting refuses. A line that names a batch takes its base quantity by rule 2, or nothing if it
+    breaks rule 1 or 2.
 
 **Reversing**
 
