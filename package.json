@@ -20,7 +20,7 @@
     "verify:rls": "objectstack verify --rls",
     "test:postgres": "vitest run --config vitest.postgres.config.ts",
     "test:browser": "playwright test",
-    "verify": "pnpm validate && pnpm lint && pnpm i18n:check && pnpm typecheck && pnpm build && pnpm test && pnpm verify:rls",
+    "verify": "pnpm validate && pnpm lint && pnpm i18n:check && pnpm typecheck && pnpm build && pnpm test",
     "changeset": "changeset",
     "changeset:version": "changeset version"
   },

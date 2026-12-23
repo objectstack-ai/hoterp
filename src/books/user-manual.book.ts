@@ -1,0 +1,10 @@
+import { defineBook } from '@objectstack/spec';
+
+export const UserManual = defineBook({
+  name: 'erp_user_manual',
+  label: 'HotERP User Manual',
+  description: 'How a company keeps its stock with HotERP.',
+  icon: 'book-open',
+  order: 1,
+  groups: [{ key: 'stock', label: 'Stock', order: 1, include: 'erp_stock_*' }],
+});

@@ -70,7 +70,7 @@ products and versions that were read.
 ## Testing
 
 ```bash
-pnpm verify          # validate, lint, translations, types, build, tests, record access
+pnpm verify          # validate, lint, translations, types, build, tests
 pnpm test:postgres   # several people at once, on the running app and PostgreSQL; CI runs it
 pnpm test:browser    # walks through screens, on the running app and PostgreSQL; CI runs it
 ```

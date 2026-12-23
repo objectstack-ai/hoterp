@@ -2,12 +2,17 @@ import { defineStack } from '@objectstack/spec';
 import * as objects from './src/objects';
 import * as views from './src/views';
 import * as actions from './src/actions';
+import * as hooks from './src/hooks';
+import * as jobs from './src/jobs';
 import * as flows from './src/flows';
 import * as dashboards from './src/dashboards';
+import * as reports from './src/reports';
+import * as pages from './src/pages';
+import * as books from './src/books';
 import * as apps from './src/apps';
 import * as skills from './src/skills';
 import * as picklists from './src/picklists';
-import * as permissions from './src/security';
+import { capabilities, permissionSets, positions } from './src/security';
 import * as datasets from './src/datasets';
 // Sample rows, knowledge sources and translations are not directories
 // `objectstack generate` writes into; their barrels are read the same way.
@@ -54,7 +59,9 @@ export default defineStack({
   // hold one.
   //
   // `approvals` is what the Workbench's approvals menu and a flow's approval step read.
-  requires: ['automation', 'triggers', 'approvals'],
+  //
+  // `audit` keeps who changed what, in master data as in documents.
+  requires: ['automation', 'triggers', 'approvals', 'audit'],
 
   // No `plugins:` yet, on purpose. A plugin is code, and code is the one thing
   // a template install cannot copy: an app with an entry in `plugins:` installs
@@ -80,18 +87,24 @@ export default defineStack({
   objects: exportsOf(objects),
   views: exportsOf(views),
   actions: exportsOf(actions),
+  hooks: exportsOf(hooks),
+  jobs: exportsOf(jobs),
   flows: exportsOf(flows),
   dashboards: exportsOf(dashboards),
+  reports: exportsOf(reports),
+  pages: exportsOf(pages),
+  books: exportsOf(books),
   apps: exportsOf(apps),
   skills: exportsOf(skills),
   picklists: exportsOf(picklists),
-  permissions: exportsOf(permissions),
+  capabilities: exportsOf(capabilities),
+  permissions: exportsOf(permissionSets),
+  positions: exportsOf(positions),
   datasets: exportsOf(datasets),
 
-  // Sample rows (src/data/): each boot inserts a row that is missing and
-  // leaves one that exists as it is. A list written in place, so a seed kept
-  // outside src/data/ can be listed beside them.
-  data: [...exportsOf(data)],
+  // The demo company (src/data/): each boot inserts a row that is missing and
+  // leaves one that exists as it is. Every file there holds a list of seeds.
+  data: exportsOf(data).flat(),
 
   // Knowledge sources (src/knowledge/). One needs no entry in `requires`: the
   // source itself brings the knowledge service, which serves it only once an

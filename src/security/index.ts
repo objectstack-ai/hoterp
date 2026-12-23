@@ -1,5 +1,5 @@
-// The permissions in this directory. `objectstack generate permission NAME` writes one
-// here and adds its export line below. objectstack.config.ts hands every
-// export of this file to the stack, so a permission exported here is part of it,
-// and a permission file this index does not export is never loaded.
-export {};
+// What this directory holds, one list per stack key; objectstack.config.ts hands each to the stack. A capability, position or
+// permission set that is not named here is never loaded.
+export * as capabilities from './capabilities.js';
+export * as permissionSets from './permission-sets.js';
+export * as positions from './positions.js';

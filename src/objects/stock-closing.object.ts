@@ -1,0 +1,29 @@
+import { ObjectSchema } from '@objectstack/spec/data';
+
+/**
+ * Through which day stock is closed. The newest row is the one in force, whatever its date: a manager adds a later date
+ * to close more, or an earlier one to reopen.
+ */
+export const StockClosing = ObjectSchema.create({
+  name: 'erp_stock_closing',
+  label: 'Closing',
+  pluralLabel: 'Closings',
+  description: 'Through which day nothing more is posted. The newest entry is in force.',
+  icon: 'lock',
+  managedBy: 'append-only',
+  userActions: { create: true },
+  sharingModel: 'public_read',
+  ownership: 'none',
+  nameField: 'closed_through',
+  highlightFields: ['closed_through', 'note', 'created_by', 'created_at'],
+  fields: {
+    closed_through: {
+      type: 'date',
+      label: 'Closed Through',
+      required: true,
+      inlineHelpText: 'Documents dated on or before this day are refused. To reopen, add an entry with an earlier day.',
+    },
+    note: { type: 'text', label: 'Note', maxLength: 500 },
+  },
+  indexes: [{ fields: ['created_at'] }],
+});

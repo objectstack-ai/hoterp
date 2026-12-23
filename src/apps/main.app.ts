@@ -1,28 +1,56 @@
 import * as UI from '@objectstack/spec/ui';
 
-// This project's app: what the Console lists beside the platform's own apps,
-// and what puts an object in the Console's navigation. An object no app lists
-// is still served over REST and MCP, but the Console has no route to it. A
-// package whose manifest type is 'app' holds at most one app, so this is the
-// one: to put an object you add in the Console, add a navigation entry for it
-// below (a 'group' entry with children nests them) rather than a second app,
-// and give it a list view — `objectstack generate view OBJECT` writes one.
-//
-// It holds no business menu yet: each stage in docs/ROADMAP.md adds its own.
-// It starts with the platform's tasks and notes: the platform objects
-// `sys_task` and `sys_note`, which every environment carries. This project
-// declares no copy of them, so a task or a note can be about any record
-// without changing who may see that record. No entry carries a label: each
-// shows the current, localized label of what it opens.
+// The one app of this package, and its menu. A stage adds its group here.
+// Without a label an entry shows the object's name in the singular. An entry is hidden from someone
+// who may not read its object.
 const mainApp: UI.App = {
   name: 'erp_app',
   label: 'HotERP',
+  icon: 'boxes',
   navigation: [
-    // `requiresObject` names the object again because `defineStack` refuses a
-    // menu entry for an object the stack does not declare unless the entry
-    // says the object comes from elsewhere — here, the platform.
+    { id: 'nav_home', type: 'dashboard', dashboardName: 'erp_stock_home', label: 'Home', icon: 'house' },
+    {
+      id: 'nav_stock',
+      type: 'group',
+      label: 'Stock',
+      icon: 'boxes',
+      expanded: true,
+      children: [
+        { id: 'nav_on_hand', type: 'object', objectName: 'erp_stock_balance', icon: 'boxes' },
+        { id: 'nav_movements', type: 'object', objectName: 'erp_stock_movement', label: 'Movements', icon: 'arrow-left-right' },
+        { id: 'nav_counts', type: 'object', objectName: 'erp_stock_count', label: 'Counts', icon: 'clipboard-check' },
+        { id: 'nav_ledger', type: 'object', objectName: 'erp_stock_ledger', label: 'Ledger', icon: 'scroll-text' },
+        { id: 'nav_past_date', type: 'report', reportName: 'erp_stock_on_a_past_date', label: 'Stock on a Past Date', icon: 'calendar-clock' },
+        {
+          id: 'nav_running_low',
+          type: 'object',
+          objectName: 'erp_reorder_level',
+          viewName: 'running_low',
+          label: 'Running Low',
+          icon: 'bell-ring',
+        },
+        { id: 'nav_closing', type: 'object', objectName: 'erp_stock_closing', label: 'Closing', icon: 'lock' },
+      ],
+    },
+    {
+      id: 'nav_master_data',
+      type: 'group',
+      label: 'Master Data',
+      icon: 'database',
+      children: [
+        { id: 'nav_items', type: 'object', objectName: 'erp_item', label: 'Items', icon: 'package' },
+        { id: 'nav_item_groups', type: 'object', objectName: 'erp_item_group', label: 'Item Groups', icon: 'folder-tree' },
+        { id: 'nav_warehouses', type: 'object', objectName: 'erp_warehouse', label: 'Warehouses', icon: 'warehouse' },
+        { id: 'nav_batches', type: 'object', objectName: 'erp_batch', label: 'Batches', icon: 'layers' },
+        { id: 'nav_reorder_levels', type: 'object', objectName: 'erp_reorder_level', label: 'Reorder Levels', icon: 'bell-ring' },
+        { id: 'nav_customers', type: 'object', objectName: 'erp_customer', label: 'Customers', icon: 'handshake' },
+        { id: 'nav_suppliers', type: 'object', objectName: 'erp_supplier', label: 'Suppliers', icon: 'factory' },
+      ],
+    },
+    // The platform's tasks and notes, which can be about any record. `requiresObject` says that this package does not declare them.
     { id: 'nav_tasks', type: 'object', objectName: 'sys_task', requiresObject: 'sys_task', icon: 'square-check' },
     { id: 'nav_notes', type: 'object', objectName: 'sys_note', requiresObject: 'sys_note', icon: 'notebook-pen' },
+    { id: 'nav_manual', type: 'doc', book: 'erp_user_manual', label: 'User Manual', icon: 'book-open' },
   ],
 };
 

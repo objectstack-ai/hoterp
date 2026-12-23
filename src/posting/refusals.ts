@@ -1,0 +1,221 @@
+/**
+ * Every refusal of stage 1, by rule of docs/stages/01/design.md: the one place where their sentences are written.
+ * A body throws `{ code, params }`, and the platform answers with the sentence; `refusals(…)` puts the ones a body can throw
+ * on its action, hook or job.
+ *
+ * Rules 3, 5, 20, 21 (a line that was not counted) and 25 decide what happens and refuse nothing themselves.
+ *
+ * What a body passes:
+ * - `item`, `warehouse`, `batch`, `document`: what a person reads (item code, warehouse code, batch number, document number), never an id;
+ * - `line`: the line's number; quantities and dates: as text, already in the item's decimals or as YYYY-MM-DD;
+ * - `items`: several items as one text, each with its batch in brackets, separated by commas.
+ */
+const REFUSALS = {
+  // Not a rule of the design: a part of the app that a later card writes. The last card removes it.
+  NOT_BUILT_YET: { message: 'This part of HotERP is not built yet.', status: 409 },
+
+  // What an action checks for itself (Who may do what)
+  DOCUMENT_NOT_FOUND: { message: 'This document no longer exists, or you may not see it.', status: 404 },
+  REASON_NOT_ALLOWED: {
+    message: 'Only a stock manager posts a movement with the reason {{reason}}.',
+    status: 403,
+    params: ['reason'],
+  },
+
+  // 1, 2: quantities and units
+  QUANTITY_NOT_ABOVE_ZERO: {
+    message: 'Line {{line}}: the quantity of {{item}} must be above zero.',
+    status: 400,
+    params: ['line', 'item'],
+  },
+  UNIT_NOT_OF_ITEM: {
+    message: 'Line {{line}}: {{item}} is not handled in this unit. Use its base unit, or add the unit to the item.',
+    status: 400,
+    params: ['line', 'item'],
+  },
+  TOO_MANY_DECIMALS: {
+    message: 'Line {{line}}: {{quantity}} of {{item}} has more decimals than the {{decimals}} this item is kept in.',
+    status: 400,
+    params: ['line', 'item', 'quantity', 'decimals'],
+  },
+  NOT_WHOLE: {
+    message:
+      'Line {{line}}: {{quantity}} times {{base_units_per_unit}} is {{product}}, and {{item}} is kept in whole numbers. Change the quantity or the unit.',
+    status: 400,
+    params: ['line', 'item', 'quantity', 'base_units_per_unit', 'product'],
+  },
+  ROUNDS_TO_ZERO: {
+    message: 'Line {{line}}: {{quantity}} times {{base_units_per_unit}} is less than the smallest quantity {{item}} is kept in.',
+    status: 400,
+    params: ['line', 'item', 'quantity', 'base_units_per_unit'],
+  },
+
+  // 4: what an item that has moved keeps
+  ITEM_HAS_MOVED: {
+    message: '{{item}} has already moved in stock, so its base unit, its decimals and whether it is kept in batches cannot change any more.',
+    status: 409,
+    params: ['item'],
+  },
+
+  // 6, 7: never negative, lines of one item, warehouse and batch taken together
+  NOT_ENOUGH_STOCK: {
+    message: 'Not enough {{item}} in {{warehouse}}: {{asked}} asked, {{on_hand}} on hand.',
+    status: 409,
+    params: ['item', 'warehouse', 'asked', 'on_hand', 'batch'],
+    reasons: {
+      batch: { message: 'Not enough {{item}} of batch {{batch}} in {{warehouse}}: {{asked}} asked, {{on_hand}} on hand.' },
+    },
+  },
+
+  // 8: posted once, reversed once
+  ALREADY_POSTED: { message: '{{document}} is already posted.', status: 409, params: ['document'] },
+  ALREADY_REVERSED: { message: '{{document}} has already been reversed.', status: 409, params: ['document'] },
+  JUST_POSTED: {
+    message: '{{document}} has just been posted, so your change was not saved.',
+    status: 409,
+    params: ['document'],
+  },
+  STOCK_BUSY: {
+    message: 'Many people are moving {{item}} in {{warehouse}} right now, so nothing was posted. Try again.',
+    status: 409,
+    params: ['item', 'warehouse'],
+  },
+
+  // 9: transfers
+  SAME_WAREHOUSE: { message: 'A transfer needs two different warehouses. Both are {{warehouse}}.', status: 400, params: ['warehouse'] },
+
+  // 10: 1 to 500 lines
+  NO_LINES: { message: '{{document}} has no lines yet. Add at least one, then post it.', status: 400, params: ['document'] },
+  TOO_MANY_LINES: {
+    message: '{{document}} has {{lines}} lines, and at most 500 are posted at once. Split it into several documents.',
+    status: 400,
+    params: ['document', 'lines'],
+  },
+
+  // 11: inactive items and warehouses
+  ITEM_INACTIVE: {
+    message: 'Line {{line}}: {{item}} is inactive and cannot be received.',
+    status: 409,
+    params: ['line', 'item'],
+  },
+  WAREHOUSE_INACTIVE: { message: '{{warehouse}} is inactive. Choose another warehouse.', status: 409, params: ['warehouse'] },
+  WAREHOUSE_HOLDS_STOCK: {
+    message: '{{warehouse}} still holds stock, so it cannot be made inactive. {{item}}: {{on_hand}} on hand.',
+    status: 409,
+    params: ['warehouse', 'item', 'on_hand'],
+  },
+
+  // 12: not in the future
+  DATE_IN_FUTURE: {
+    message: 'The date {{date}} is later than today, {{today}}.',
+    status: 400,
+    params: ['date', 'today'],
+    reasons: {
+      counted_at: { message: 'Counted At is later than now.' },
+      closing: { message: 'Stock can be closed through today, {{today}}, at the latest, not through {{date}}.' },
+    },
+  },
+
+  // 13: closed periods
+  PERIOD_CLOSED: {
+    message: 'Stock is closed through {{closed_through}}, so nothing dated {{date}} is posted. Use a later date, or ask a stock manager to reopen the period.',
+    status: 409,
+    params: ['date', 'closed_through'],
+  },
+
+  // 14: enough stock on every day since
+  NOT_ENOUGH_STOCK_THEN: {
+    message: 'Not enough {{item}} in {{warehouse}} on {{date}}: that day would end with {{ending}}.',
+    status: 409,
+    params: ['item', 'warehouse', 'date', 'ending', 'batch'],
+    reasons: {
+      batch: { message: 'Not enough {{item}} of batch {{batch}} in {{warehouse}} on {{date}}: that day would end with {{ending}}.' },
+    },
+  },
+
+  // 15, 16: batches on a line
+  BATCH_MISSING: {
+    message: 'Line {{line}}: {{item}} is kept in batches. Choose the batch.',
+    status: 400,
+    params: ['line', 'item'],
+  },
+  BATCH_NOT_USED: {
+    message: 'Line {{line}}: {{item}} is not kept in batches. Remove the batch.',
+    status: 400,
+    params: ['line', 'item'],
+  },
+  BATCH_OF_ANOTHER_ITEM: {
+    message: 'Line {{line}}: batch {{batch}} does not belong to {{item}}.',
+    status: 400,
+    params: ['line', 'item', 'batch'],
+  },
+  BATCH_EXPIRED: {
+    message:
+      'Line {{line}}: batch {{batch}} of {{item}} expired on {{expires_on}}. After that day it can only be scrapped or returned to the supplier.',
+    status: 409,
+    params: ['line', 'item', 'batch', 'expires_on'],
+  },
+
+  // 17: Fill in batches
+  NOTHING_TO_FILL: {
+    message: 'Batches are filled in on a draft issue or transfer only.',
+    status: 409,
+  },
+
+  // 18: reversing
+  NOT_POSTED: { message: '{{document}} is still a draft. Change or delete it instead.', status: 409, params: ['document'] },
+  IS_A_REVERSAL: {
+    message: '{{document}} reverses another movement and cannot be reversed itself. Enter the movement again.',
+    status: 409,
+    params: ['document'],
+  },
+  REVERSED_TOO_EARLY: {
+    message: '{{document}} is dated {{document_date}}. Its reversal cannot be dated earlier.',
+    status: 400,
+    params: ['document', 'document_date'],
+  },
+
+  // 19: Load stock
+  NOTHING_TO_LOAD: {
+    message: 'Everything on hand in {{warehouse}} is already on a draft count.',
+    status: 409,
+    params: ['warehouse'],
+  },
+  COUNT_IS_FULL: {
+    message: '{{document}} already has 500 lines. Load the rest into another count.',
+    status: 409,
+    params: ['document'],
+  },
+
+  // 21 to 23: posting a count
+  NOTHING_COUNTED: { message: 'Nothing has been counted on {{document}} yet.', status: 400, params: ['document'] },
+  COUNT_AGAIN: {
+    message: 'Count again in {{warehouse}}, because its stock was corrected or a late movement was entered since: {{items}}.',
+    status: 409,
+    params: ['warehouse', 'items'],
+    reasons: {
+      negative: {
+        message: 'Count again in {{warehouse}}, because more is missing than is still on hand: {{items}}.',
+      },
+    },
+  },
+
+  // 24: reorder levels
+  TARGET_BELOW_MINIMUM: {
+    message: 'The target {{target}} is below the minimum {{minimum}}.',
+    status: 400,
+    params: ['target', 'minimum'],
+  },
+
+  // A barcode has one answer, across items and their other units
+  BARCODE_TAKEN: { message: 'The barcode {{barcode}} already belongs to {{item}}.', status: 409, params: ['barcode', 'item'] },
+} satisfies Record<string, { message: string; status: number; params?: string[]; reasons?: Record<string, { message: string }> }>;
+
+export type RefusalCode = keyof typeof REFUSALS;
+
+/** The refusals a body can throw, as its action, hook or job declares them. */
+export const refusals = <C extends RefusalCode>(...codes: C[]) =>
+  Object.fromEntries(codes.map((code) => [code, REFUSALS[code]])) as { [K in C]: (typeof REFUSALS)[K] };
+
+/** The body of an action that a later card writes. */
+export const NOT_BUILT_YET = `throw { code: 'NOT_BUILT_YET' };`;

@@ -1,0 +1,103 @@
+import type { VerifyStack } from '@objectstack/verify';
+import type { RunningApp, User } from '../kit/app';
+
+/**
+ * The items and warehouses the worked examples use (docs/stages/01/examples.md), and one user for each permission set.
+ * `bootCompany` prepares them in process, `runCompany` on the running app and PostgreSQL. Stock starts empty.
+ *
+ * "Can" and "pail" are units of the company's own, which the platform keeps in `sys_unit`.
+ */
+export const UNITS = {
+  piece: 'H87',
+  box: 'XBX',
+  litre: 'LTR',
+  usGallon: 'GLL',
+  kilogram: 'KGM',
+  can: 'CAN_OIL',
+  pail: 'PAIL',
+} as const;
+
+const OWN_UNITS = [
+  { code: UNITS.can, label: 'Can' },
+  { code: UNITS.pail, label: 'Pail' },
+];
+
+const ITEMS = {
+  DESK: { name: 'Desk', base_unit: UNITS.piece, decimals: 0, batch_tracked: false, units: {} },
+  SCREW: { name: 'Screw', base_unit: UNITS.piece, decimals: 0, batch_tracked: false, units: { [UNITS.box]: 200 } },
+  OIL: {
+    name: 'Oil',
+    base_unit: UNITS.litre,
+    decimals: 3,
+    batch_tracked: false,
+    units: { [UNITS.usGallon]: 3.78541, [UNITS.can]: 1.0005 },
+  },
+  GLUE: { name: 'Glue', base_unit: UNITS.kilogram, decimals: 3, batch_tracked: true, units: { [UNITS.pail]: 2.5 } },
+};
+const WAREHOUSES = { MAIN: 'Main Warehouse', SHOP: 'Shop' };
+
+/** One user holds exactly one set, besides Employee, which everyone has. */
+export const PERMISSION_SETS = {
+  employee: undefined,
+  clerk: 'erp_stock_clerk',
+  manager: 'erp_stock_manager',
+  masterData: 'erp_master_data',
+  seesCosts: 'erp_sees_costs',
+} as const;
+export type Role = keyof typeof PERMISSION_SETS;
+
+/** Record ids, by the code the examples use. */
+export interface Company {
+  items: Record<keyof typeof ITEMS, string>;
+  warehouses: Record<keyof typeof WAREHOUSES, string>;
+}
+
+/** Creates a record and returns its id. */
+type Create = (object: string, values: Record<string, unknown>) => Promise<string>;
+
+const createCompany = async (create: Create, keeper: string): Promise<Company> => {
+  for (const unit of OWN_UNITS) await create('sys_unit', { ...unit, dimension: 'package' });
+  const warehouses: Record<string, string> = {};
+  for (const [code, name] of Object.entries(WAREHOUSES)) warehouses[code] = await create('erp_warehouse', { code, name, keeper });
+  const items: Record<string, string> = {};
+  for (const [code, { units, ...item }] of Object.entries(ITEMS)) {
+    items[code] = await create('erp_item', { code, ...item });
+    for (const [unit, base_units_per_unit] of Object.entries(units)) {
+      await create('erp_item_unit', { item: items[code], unit, base_units_per_unit });
+    }
+  }
+  return { items, warehouses } as Company;
+};
+
+/** Today in the time zone of the company, moved by some days, as the examples write it: `day(-5)` is T−5. */
+export const day = (offset = 0) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
+
+/** The company on `bootStack`: its records, and a token for a user of each permission set. */
+export const bootCompany = async (stack: VerifyStack): Promise<Company & { tokens: Record<Role, string> }> => {
+  await stack.signIn();
+  const tokens = {} as Record<Role, string>;
+  for (const [role, permissionSet] of Object.entries(PERMISSION_SETS) as [Role, string | undefined][]) {
+    const email = `${role.toLowerCase()}@example.com`;
+    tokens[role] = await stack.signUp(email);
+    if (permissionSet) {
+      const [user] = await stack.rows('sys_user', { email });
+      await stack.seed('sys_user_permission_set', [{ user_id: user.id, permission_set: permissionSet }]);
+    }
+  }
+  const [keeper] = await stack.rows('sys_user', { email: 'manager@example.com' });
+  const company = await createCompany(async (object, values) => String((await stack.seed(object, [values]))[0].id), String(keeper.id));
+  return { ...company, tokens };
+};
+
+/** The company on the running app: its records, and a signed-in user of each permission set. More users: `app.users`. */
+export const runCompany = async (app: RunningApp): Promise<Company & { users: Record<Role, User> }> => {
+  const users = {} as Record<Role, User>;
+  for (const [role, permissionSet] of Object.entries(PERMISSION_SETS) as [Role, string | undefined][]) {
+    [users[role]] = await app.users(1, permissionSet);
+  }
+  // Master data is entered by the person who keeps it; only a unit of the company's own is set up by the administrator.
+  const create: Create = async (object, values) =>
+    (await (object === 'sys_unit' ? app.owner : users.masterData).create(object, values)).id;
+  const me = await app.owner.call('GET', '/auth/get-session');
+  return { ...(await createCompany(create, me.data.user.id)), users };
+};

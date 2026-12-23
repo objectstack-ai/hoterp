@@ -1,0 +1,9 @@
+// The hooks in this directory. objectstack.config.ts hands every export of this file to the stack, and a hook file this
+// index does not export is never loaded.
+export { KeepBarcodeUnique } from './item-unit.hook.js';
+export { KeepCountingMoment } from './stock-count-line.hook.js';
+export { KeepCountWithDraft } from './stock-count.hook.js';
+export { KeepItemThatMoved } from './item.hook.js';
+export { KeepMovementLineWithDraft } from './stock-movement-line.hook.js';
+export { KeepMovementWithDraft } from './stock-movement.hook.js';
+export { KeepWarehouseWithStock } from './warehouse.hook.js';
