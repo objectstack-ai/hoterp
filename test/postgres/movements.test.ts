@@ -136,7 +136,8 @@ describe('Receipts, issues and transfers with several people at once', () => {
   ])('an item whose $what changes while Post waits for its balance is not posted', async ({ sets }) => {
     const item = await newDesk(5);
     await room.app.database.query(`update erp_item set decimals = 1 where id = '${room.idOf(item)}'`);
-    const draft = await room.draft({ type: 'issue', from: 'MAIN', lines: [{ item, quantity: 0.5 }] });
+    // Each line is half a desk, and together they are a whole one.
+    const draft = await room.draft({ type: 'issue', from: 'MAIN', lines: [{ item, quantity: 0.5 }, { item, quantity: 0.5 }] });
     const change = room.app.database.query(
       `begin; select 1 from erp_stock_balance where item = '${room.idOf(item)}' for update; select pg_sleep(3);
        update erp_item set ${sets} where id = '${room.idOf(item)}'; commit`,
@@ -163,6 +164,21 @@ describe('Receipts, issues and transfers with several people at once', () => {
     expect(outcomes(added.filter(({ ok }) => !ok))).toEqual(numbers.length === 21 ? {} : { JUST_POSTED: 21 - numbers.length });
     const ledger = await room.rows('erp_stock_ledger', { source_record: draft.id });
     expect(ledger.map((row) => Number(row.source_line_number)).sort()).toEqual([...numbers].sort());
+  });
+
+  it('lines that move both ways between two drafts at once do not block each other', async () => {
+    const item = await newDesk();
+    const lines = Array.from({ length: 5 }, () => ({ item, quantity: 1 }));
+    const [one, two] = [await room.draft({ type: 'receipt', to: 'MAIN', lines }), await room.draft({ type: 'receipt', to: 'MAIN', lines })];
+    const moved = await Promise.all([
+      ...one.lines.map((line, i) => room.editLine(line, { stock_movement: two.id }, clerks[i])),
+      ...two.lines.map((line, i) => room.editLine(line, { stock_movement: one.id }, clerks[i + 5])),
+    ]);
+    expect(outcomes(moved)).toEqual({ ok: 10 });
+    for (const { id } of [one, two]) {
+      const numbers = (await room.rows('erp_stock_movement_line', { stock_movement: id })).map((line) => Number(line.line_number));
+      expect(numbers.sort((a, b) => a - b)).toEqual([6, 7, 8, 9, 10]);
+    }
   });
 
   it('a balance row at zero takes the base unit the item has by now', async () => {

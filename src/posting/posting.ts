@@ -22,8 +22,9 @@ import type { RefusalCode } from './refusals.js';
  * The types below describe what they take. The order of the writes is in docs/stages/01/design.md.
  *
  * An action that inserts movement lines (Copy, Reverse, Fill in batches) gives them `base_units_per_unit` and `base_quantity`, so that the
- * line hook does not start a sandbox for each. ⚠ It then has to do what the hook does: set `line_number`, from the movement's
- * `last_line_number` on, and write the highest one back to `last_line_number`. Otherwise the next line gets a number that is there already.
+ * line hook does not start a sandbox for each. ⚠ It then has to do what the hook does: set `line_number`, and write the
+ * highest one to the movement's `last_line_number`, or the next line gets a number that is there already. A line that is new to its
+ * movement is numbered from `last_line_number` on. The lines of a reversal keep the numbers of the original (rule 18).
  */
 export interface PostingRoutine {
   /**
@@ -249,14 +250,16 @@ const postRows = async ({ date, rows, check, refuseShortages }) => {
 
   // 4. What reads anything else comes last, when nobody else can change these balances any more. First the items: a base unit that was
   // changed beside their first posting would stay wrong for good.
-  for (const some of inChunks(written, 100)) {
+  // Row by row: two halves of a desk make a whole one on the balance, but not in the ledger.
+  for (const some of inChunks([...new Set(rows.map((row) => row.item))], 100)) {
     const items = await ctx.api.object('erp_item').find({
-      where: { id: { $in: some.map((row) => row.item) } }, fields: ['id', 'code', 'base_unit', 'decimals', 'batch_tracked'], limit: 100,
+      where: { id: { $in: some } }, fields: ['id', 'code', 'base_unit', 'decimals', 'batch_tracked'], limit: 100,
     });
     const kept = new Map(items.map((item) => [item.id, item]));
-    for (const { item, unit, batch, change } of some) {
+    for (const { item, unit, batch, quantity } of rows) {
+      if (!kept.has(item)) continue;
       const { code, base_unit, decimals, batch_tracked } = kept.get(item);
-      if (base_unit !== unit || Boolean(batch_tracked) !== Boolean(batch) || change % 10 ** (5 - Number(decimals)) !== 0)
+      if (base_unit !== unit || Boolean(batch_tracked) !== Boolean(batch) || whole(quantity) % 10 ** (5 - Number(decimals)) !== 0)
         throw { code: 'ITEM_CHANGED', params: { item: code } };
     }
   }

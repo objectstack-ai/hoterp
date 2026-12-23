@@ -32,7 +32,8 @@ export const KeepMovementLineWithDraft = defineHook({
       const Movement = ctx.api.object('erp_stock_movement');
       const line = { ...ctx.previous, ...ctx.input };
       const byPerson = ctx.user && !ctx.session?.isSystem;
-      for (const id of new Set([line.stock_movement, ctx.previous?.stock_movement].filter(Boolean))) {
+      // In one order, or lines that move both ways between two drafts would block each other.
+      for (const id of [...new Set([line.stock_movement, ctx.previous?.stock_movement].filter(Boolean))].sort()) {
         const joins = ctx.event !== 'beforeDelete' && id !== ctx.previous?.stock_movement;
         if (!joins && !byPerson) continue;
         for (let tries = 1; ; tries++) {
