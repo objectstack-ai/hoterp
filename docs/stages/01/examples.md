@@ -452,6 +452,16 @@ corrects 79 to 97. The count is posted.
 
 Rules 20, 21.
 
+### EX-01-51 Two counts that disagree
+
+MAIN holds 100 DESK. Two clerks each start a count and add a line for DESK by hand; one enters 100, the other 97. A manager posts
+the 100, then the 97. Separately, from the same start, the 97 is posted first.
+
+**Answer.** First case: both are posted, one ledger row, −3. Second case: the 97 writes −3 and the 100 is refused, naming DESK. On
+hand 97 in both.
+
+Rules 21, 22.
+
 ## More on dates, batches and reversing
 
 ### EX-01-45 Reversing after things have changed
@@ -470,6 +480,16 @@ MAIN holds GLUE: L7 3 kg received on T−3 and L5 3 kg received on T−2, both e
 kg without a batch. Fill in batches.
 
 **Answer.** L7 3, L5 1.
+
+Rule 17.
+
+### EX-01-52 Filling in several lines
+
+GLUE has another unit, *pail*, that holds 2.5 kg. L5, 3 kg, was received into SHOP on T−9 and transferred to MAIN on T−1. L7, 3 kg,
+was received into MAIN on T−3. Both expire on T+30. A draft issue from MAIN has three lines: 1 kg of L7, 2 pails without a batch, 1
+pail without a batch. Fill in batches.
+
+**Answer.** Four lines: L7 1 kg, L5 3 kg, L7 2 kg, and 1 pail without a batch, unchanged.
 
 Rule 17.
 

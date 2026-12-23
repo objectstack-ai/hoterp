@@ -79,6 +79,9 @@ wrong line in a long document does not mean typing it again.
 
 ## Rules
 
+Wherever a rule orders by item code or batch number, the action's body compares the texts character by character by UTF-16 code
+unit, never by the database's collation.
+
 **Quantities**
 
 1. The quantity on a movement line is above zero and has at most 5 decimals.
@@ -118,21 +121,29 @@ wrong line in a long document does not mean typing it again.
 16. A batch can be used through its expiry date, compared with the document's date. After it, the batch is refused on an issue
     unless the reason is scrap or returned to supplier. Receiving, moving, counting and reversing it stay possible.
 17. **Fill in batches** on a draft issue or transfer splits a line that has no batch: earliest expiry first, then batches without
-    expiry. Equal ones go by the date of their first receipt, then by batch number. Batches that have expired on the document's date
-    are left out. It uses the stock on hand now, less what other lines of the same draft take; other drafts reserve nothing. The new
-    lines are in the base unit. What stock cannot cover stays on a line without batch, which posting refuses.
+    expiry. Equal ones go by the earliest date of any ledger row of the batch with a quantity above zero, in any warehouse, whatever
+    wrote it and reversed or not, then by batch number. Batches that have expired on the document's date are left out. It uses the
+    stock on hand now, less what other lines of the same draft take; other drafts reserve nothing. Lines without a batch are taken
+    in order of line number. A line that breaks rule 1 or 2, a line of an item without batches, and a line for which no stock is
+    left stay exactly as they were, without an error. Otherwise the base quantity is computed once by rule 2 and the line is
+    replaced, in its place, by one line per batch in the base unit and last, for what stock cannot cover, a line without batch in
+    the base unit, which posting refuses. Another line takes its base quantity by rule 2, or nothing if it breaks that rule.
 
 **Reversing**
 
 18. The reversing movement has today's date by default, never earlier than the original's. It takes the quantities from the
-    original's ledger rows with the opposite sign and does not convert again: its lines are in the base unit. It keeps the
-    original's type and reason. It follows rules 6, 13 and 14, so a receipt whose goods have been used cannot be reversed.
+    original's ledger rows with the opposite sign and does not convert again: it has one line per line of the original, with the
+    same line number, item and batch, the base quantity as its quantity and no unit cost. It keeps the original's type and reason; a
+    transfer's has the two warehouses swapped. Each of its ledger rows mirrors one row of the original (same line number, warehouse
+    and batch, opposite quantity) and names it. It follows rules 6, 13 and 14, so a receipt whose goods have been used cannot be
+    reversed.
 
 **Counting**
 
 19. **Load stock** adds a line for every item and batch on hand in the warehouse that is on no draft count of that warehouse yet, in
-    order of item code and batch number, until the document has 500. A large warehouse is loaded into several counts one after the
-    other. Lines can also be added by hand. An item and batch has one line in a count.
+    order of item code and batch number, until the document has 500. With an item group, the items of that group and of every group
+    below it are loaded. A large warehouse is loaded into several counts one after the other. Lines can also be added by hand. An
+    item and batch has one line in a count.
 20. The quantity in the system is what the system held at counting time: the moment the counted quantity was first saved, or the
     document's *counted at* when the count was written on paper and entered later. Correcting a quantity keeps the moment. To count
     again, the quantity is emptied and saved, and the next entry takes a new moment; where *counted at* is set, it is changed or
@@ -145,7 +156,8 @@ wrong line in a long document does not mean typing it again.
 22. A count is also refused, naming the lines to count again, when since the counting time of a line its item and batch were touched
     in that warehouse by another count, by a reversal, by a movement with the reason opening stock, found or scrap, or by a movement
     posted on a later day than its own date and dated on or before the day of counting. Each of these may already be part of what
-    was counted. An ordinary movement of the same day is taken as having happened when it was posted, so the count page lists the
+    was counted. Touched means a ledger row posted after the counting time; a count that found no difference wrote none and touches
+    nothing. An ordinary movement of the same day is taken as having happened when it was posted, so the count page lists the
     warehouse's draft movements and asks to post them before counting.
 23. A difference that would make stock negative refuses the count and names the lines to count again. A count is dated the day it is
     posted, or the day of *counted at*, and rules 13 and 14 apply to it.
@@ -263,8 +275,8 @@ the ones that read the ledger: rules 13, 14, 20 and 22.
 1. Change the document's status, on condition that it still has the old one.
 2. Read the document and its lines again. Every check on the document (type, reason and the capability it needs, date, warehouses,
    *counted at*) is made on what is read here, never on what was read before step 1. Add the lines up per balance row, and sort the
-   rows it will change, of both warehouses in a transfer, by item, warehouse and batch. A lost deadlock costs the user the document
-   and shows a database sentence, and the platform does not retry it.
+   rows it will change, of both warehouses in a transfer, by their record id. A lost deadlock costs the user the document and shows
+   a database sentence, and the platform does not retry it.
 3. Write each balance row on condition that its quantity is still the one read. If not, read it again and try again, at most 100
    times: each failed try means that someone else's posting succeeded.
 4. Only now read the ledger and the closing date for rules 13, 14, 20 and 22, and roll everything back if one is broken or if a
@@ -279,8 +291,8 @@ posting through; that is accepted.
 HotERP adds no plugin and no route. Objects, views, permissions, validations and the app are declared. Only posting, reversing,
 filling in batches, loading a count and the hourly check are action or job bodies, because no declaration expresses them. Rules 4, 8
 (a line's change writes to its document), 11 and 20 (the moment of counting) are validations or short hooks. The notice of rule 25
-is a flow that runs when the check marks a level low. What the platform
-lacks is asked of the platform, under the topic [#44151](https://github.com/objectstack-ai/objectstack/issues/44151):
+is a flow that runs when the check marks a level low. What the platform lacks is asked of the platform, under the topic
+[#44151](https://github.com/objectstack-ai/objectstack/issues/44151):
 
 | Missing in the platform | In stage 1 |
 |---|---|
