@@ -159,16 +159,16 @@ unit, never by the database's collation.
     when the count is posted; the number on the line is for reading only, and only managers see it, so that nobody counts towards
     it.
 21. Posting a count adds the difference between counted and system quantity to what is on hand now. Goods that move before or after
-    the counting are therefore neither lost nor taken twice. A line left empty was not counted and is skipped; 0 means none were
-    there. A difference of zero writes no ledger row. A count without any counted line is refused.
+    the counting are therefore neither lost nor taken twice. A line left empty was not counted and is skipped, without being
+    checked; 0 means none were there. A difference of zero writes no ledger row. A count without any counted line is refused.
 22. A count is also refused, naming the lines to count again, when since the counting time of a line its item and batch were touched
     in that warehouse by another count, by a reversal, by a movement with the reason opening stock, found or scrap, or by a movement
     posted on a later day than its own date and dated on or before the day of counting. Each of these may already be part of what
     was counted. Touched means a ledger row posted after the counting time; a count that found no difference wrote none and touches
     nothing. An ordinary movement of the same day is taken as having happened when it was posted, so the count page lists the
     warehouse's draft movements and asks to post them before counting.
-23. A difference that would make stock negative refuses the count and names the lines to count again. A count is dated the day it is
-    posted, or the day of *counted at*, and rules 13 and 14 apply to it.
+23. A difference that would make stock negative, now or on a past day, refuses the count and names the lines to count again. A count
+    is dated the day it is posted, or the day of *counted at*, and rules 13 and 14 apply to it.
 
 **Running low**
 
