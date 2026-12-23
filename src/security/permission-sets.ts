@@ -39,7 +39,7 @@ export const StockClerkPermissions = definePermissionSet({
     erp_stock_ledger: read,
     erp_stock_movement: { ...enter, ...remove },
     erp_stock_movement_line: { ...enter, ...remove },
-    erp_stock_count: { ...enter, ...remove },
+    erp_stock_count: enter,
     erp_stock_count_line: { ...enter, ...remove },
     erp_stock_closing: read,
   },

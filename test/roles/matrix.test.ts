@@ -18,7 +18,7 @@ const TABLE: Record<string, Record<Role, string>> = {
   erp_stock_ledger: { employee: '', clerk: 'r', manager: 'r', masterData: '', seesCosts: '' },
   erp_stock_movement: { employee: '', clerk: 'rceo', manager: 'rced', masterData: '', seesCosts: '' },
   erp_stock_movement_line: { employee: '', clerk: 'rced', manager: 'rced', masterData: '', seesCosts: '' },
-  erp_stock_count: { employee: '', clerk: 'rceo', manager: 'rced', masterData: '', seesCosts: '' },
+  erp_stock_count: { employee: '', clerk: 'rce', manager: 'rced', masterData: '', seesCosts: '' },
   erp_stock_count_line: { employee: '', clerk: 'rced', manager: 'rced', masterData: '', seesCosts: '' },
   erp_stock_closing: { employee: '', clerk: 'r', manager: 'rc', masterData: '', seesCosts: '' },
 };
