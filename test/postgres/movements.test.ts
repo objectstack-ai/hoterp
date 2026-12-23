@@ -221,8 +221,9 @@ describe('Receipts, issues and transfers with several people at once', () => {
     type Draft = Awaited<ReturnType<typeof issue>>;
 
     /**
-     * Races 40 documents, two at a time. Answers how each ended, as the document and as the ledger have it. Post starts up to 150 ms after
-     * the others, so that each side is first in many rounds.
+     * Races 40 documents, two at a time. Answers how each ended, as the document and as the ledger have it. In the first two rounds
+     * the test holds the document until both sides wait for it, so each side is first once for certain. In the others Post starts up to
+     * 150 ms after them, and either may be first.
      */
     const race = async (others: (draft: Draft, round: number) => Promise<Answer>[]) => {
       let next = 0;
@@ -230,7 +231,17 @@ describe('Receipts, issues and transfers with several people at once', () => {
       const worker = async () => {
         for (let round = next++; round < 40; round = next++) {
           const draft = await issue(desk, 5);
-          const [posting, ...rest] = await Promise.all([later((round % 4) * 50).then(() => room.post(draft.id, clerks[0])), ...others(draft, round)]);
+          const [othersFirst, postFirst] = [round === 0, round === 1];
+          const hold = `begin; select 1 from erp_stock_movement where id = '${draft.id}' for update; select pg_sleep(3); commit`;
+          const held = othersFirst || postFirst ? room.app.database.query(hold) : null;
+          if (held) await later(500);
+          const [posting, rest] = await Promise.all([
+            later(othersFirst ? 1500 : postFirst ? 0 : (round % 4) * 50).then(() => room.post(draft.id, clerks[0])),
+            later(postFirst ? 1500 : 0).then(() => Promise.all(others(draft, round))),
+          ]);
+          await held;
+          if (othersFirst) expect(rest.some(({ ok }) => ok)).toBe(true);
+          if (postFirst) expect([posting.ok, rest.some(({ ok }) => ok)]).toEqual([true, false]);
           const [movement] = await room.rows('erp_stock_movement', { id: draft.id });
           const [line] = await room.rows('erp_stock_movement_line', { stock_movement: draft.id });
           ends.push({ posting, others: rest, movement, line, ledger: await room.rows('erp_stock_ledger', { source_record: draft.id }) });
