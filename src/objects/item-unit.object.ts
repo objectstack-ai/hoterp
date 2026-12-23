@@ -15,7 +15,7 @@ export const ItemUnit = ObjectSchema.create({
   sharingModel: 'controlled_by_parent',
   ownership: 'none',
   nameField: 'unit',
-  highlightFields: ['unit', 'base_units_per_unit', 'barcode'],
+  highlightFields: ['item', 'unit', 'base_units_per_unit', 'barcode'],
   fields: {
     item: {
       type: 'master_detail',
