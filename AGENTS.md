@@ -99,7 +99,7 @@ pnpm test:browser    # walks through screens, on the running app and PostgreSQL;
    owner's rule, 2026-12-23). A claim it makes about behaviour is measured, not taken over.
 2. **Second calculation.** Another session works out the examples from the questions alone. A difference is settled before any code.
 3. **The product owner agrees to the design** once, for the whole stage. That settles every choice the design lists, and opens the
-   stage's epic. Only a choice that is hard to undo later is asked on its own.
+   stage's epic. Only a later change that is hard to undo and that no agreed design settles is asked again, as a design.
 4. **A skeleton PR** creates every file, export line, menu entry and permission set of the stage, so that the shared files are written
    once. ⛔ Later cards do not touch them.
 5. **Vertical cards**, a few in parallel: one document type each, complete with screens, demo data, manual and tests.
