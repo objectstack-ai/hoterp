@@ -32,7 +32,6 @@ describe('posting at 1,000,000 ledger rows', () => {
     const stock_movement = (await clerk.create('erp_stock_movement', heads[kind])).id;
     const rows = Array.from({ length: lines }, (_, i) => ({
       stock_movement,
-      line_number: i + 1,
       item: volume.item(`V${next++}`),
       quantity: 1,
       unit: 'H87',
@@ -52,9 +51,10 @@ describe('posting at 1,000,000 ledger rows', () => {
     { kind: 'transfer', lines: 20, target: 1_000 },
     { kind: 'issue', lines: 500, target: 5_000 },
     { kind: 'receipt', lines: 500, target: 5_000 },
-    // These two miss 5 seconds, a first receipt on a busy machine only (docs/stages/01/trials.md). They are held to not getting worse.
-    { kind: 'first receipt', lines: 500, target: 10_000 },
-    { kind: 'transfer', lines: 500, target: 15_000 },
+    // It creates 500 balance rows as well.
+    { kind: 'first receipt', lines: 500, target: 6_000 },
+    // It writes 1,000 balances one by one, until the platform takes many in one call: objectstack-ai/objectstack#44290.
+    { kind: 'transfer', lines: 500, target: 10_000 },
   ])('$kind of $lines lines within $target ms', async ({ kind, lines, target }) => {
     const times: number[] = [];
     for (let round = 0; round < 3; round++) {

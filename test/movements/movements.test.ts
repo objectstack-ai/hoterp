@@ -221,14 +221,14 @@ describe('Receipts, issues and transfers', () => {
     // More than 5 decimals: the field refuses it, so there is not even a draft.
     const draft = await room.draft({ type: 'receipt', to: 'MAIN', lines: [] });
     const line = { item: 'OIL', quantity: 0.123456, unit: UNITS.usGallon };
-    expect(await room.addLine(draft.id, line, 1)).toMatchObject({ ok: false, status: 400 });
+    expect(await room.addLine(draft.id, line)).toMatchObject({ ok: false, status: 400 });
     expect(await room.onHand()).toEqual({});
   });
 
   it('EX-01-36 Five hundred lines', async () => {
     const draft = await room.draft({ type: 'receipt', to: 'MAIN', lines: [] });
     const rows = Array.from({ length: 501 }, (_, i) => ({
-      stock_movement: draft.id, line_number: i + 1, item: room.idOf('DESK'), quantity: 1, unit: UNITS.piece,
+      stock_movement: draft.id, item: room.idOf('DESK'), quantity: 1, unit: UNITS.piece,
     }));
     const imported = await room.call('clerk', 'POST', '/data/erp_stock_movement_line/import', { format: 'json', writeMode: 'insert', rows });
     expect(imported.data).toMatchObject({ created: 501, errors: 0 });

@@ -37,8 +37,8 @@ more. A posted mistake is put right by reversing the movement.
 On a phone it works the same way. In the ObjectStack mobile app the barcode field has a camera button. In a browser use a scanner that
 types.
 
-To enter many lines at once, import them from a spreadsheet. Leave the line number out, and the lines are numbered after those that are
-there. If a number is there twice, posting gives the second line a new one. A movement holds at most 500 lines when it is posted; split a longer one.
+To enter many lines at once, import them from a spreadsheet. The lines are numbered as they are saved, after
+those that are there. A movement holds at most 500 lines when it is posted; split a longer one.
 
 ## Posting
 

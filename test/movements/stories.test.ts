@@ -59,8 +59,8 @@ describe('Random movements come out as the second calculation has them', () => {
           if (old) return (await room.call(step.by, 'PATCH', `/data/erp_stock_movement/${old.id}`, { movement_date: date })).ok;
           const draft = await room.draft({ type, reason: reason?.replaceAll(' ', '_'), date, from, to, lines: [] }, step.by);
           let whole = true;
-          for (const [i, { unit, quantity, ...line }] of lines.entries()) {
-            const saved = await room.addLine(draft.id, { ...line, quantity: Number(quantity), ...(unit ? { unit: unitOf(unit) } : {}) }, i + 1, step.by);
+          for (const { unit, quantity, ...line } of lines) {
+            const saved = await room.addLine(draft.id, { ...line, quantity: Number(quantity), ...(unit ? { unit: unitOf(unit) } : {}) }, step.by);
             // The model takes any quantity into a draft and refuses it at posting; the app has no field for more than 5 decimals.
             if (!saved.ok) expect(quantity, saved.message).toMatch(/\.\d{6,}$/);
             whole &&= saved.ok;

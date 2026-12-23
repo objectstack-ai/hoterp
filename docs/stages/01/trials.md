@@ -77,8 +77,8 @@ What the posting card has to keep for this:
 | nothing else running, 4 times | 3.3 to 3.5, the first after a start 4.4 | not measured | 4.1 to 4.7 | 6.4 to 6.6 |
 | `pnpm test:trials` beside a browser and a second server, 3 times | 3.5 to 4.5 | 3.7 to 4.2 | 5.0 to 5.5 | 7.9 to 9.4 |
 
-- The same container is not always as fast: later that day 500 lines of an issue took 4.1 to 4.8 s, and just as long with the code of the
-  first row of this table.
+- The same container is not always as fast. In a later run, with nothing else running, an issue took 4.3 to 5.2 s, a receipt 4.1 to 4.2, a
+  first receipt 5.2 to 5.3 and a transfer 7.5 to 8.4. The code of the first row was as slow that day (an issue 4.1 to 4.8).
 - A transfer changes two balances for each line, so 500 lines are 1,000 conditional writes and miss the target.
 - A first receipt spends 1.0 s on creating the 500 balance rows, 100 at a time. It keeps the target on a quiet machine only.
 - One conditional write is 4.5 to 6 ms: three SQL statements (read, update, audit entry) of about 0.1 ms each, and the platform's own work

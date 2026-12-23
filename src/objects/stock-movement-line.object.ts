@@ -31,10 +31,8 @@ export const StockMovementLine = ObjectSchema.create({
       relatedListTitle: 'Lines',
       relatedListColumns: ['line_number', 'item', 'batch', 'quantity', 'base_quantity', 'unit_cost'],
     },
-    // The line grid writes the place of each row, counted from 0, into the first field that has a name like this one or `line_number`.
-    // So this one stands first, and the line hook keeps the two together.
-    position: { type: 'number', label: 'Position', scale: 0, min: 0, hidden: true },
-    line_number: { type: 'number', label: 'Line', scale: 0, min: 1, inlineHelpText: 'Leave it empty to add the line at the end.' },
+    // The line hook writes it: nobody sets a number, so none is there twice.
+    line_number: { type: 'number', label: 'Line', scale: 0, readonly: true },
     // The line hook looks the barcode up, fills in the item and its unit, and empties this field.
     barcode: {
       type: 'text',

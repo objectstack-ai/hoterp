@@ -18,9 +18,9 @@ describe('A draft movement', () => {
   describe('is entered', () => {
     it('by a clerk, and by nobody without a stock role', async () => {
       const { id } = await receipt();
-      expect(await room.addLine(id, { item: 'SCREW', quantity: 1.5, unit: UNITS.box }, 1)).toMatchObject({ status: 201 });
-      expect(await room.addLine(id, { item: 'SCREW', quantity: 1 }, 2, 'employee')).toMatchObject({ status: 403 });
-      expect(await room.addLine(id, { item: 'SCREW', quantity: 1 }, 2, 'masterData')).toMatchObject({ status: 403 });
+      expect(await room.addLine(id, { item: 'SCREW', quantity: 1.5, unit: UNITS.box })).toMatchObject({ status: 201 });
+      expect(await room.addLine(id, { item: 'SCREW', quantity: 1 }, 'employee')).toMatchObject({ status: 403 });
+      expect(await room.addLine(id, { item: 'SCREW', quantity: 1 }, 'masterData')).toMatchObject({ status: 403 });
     });
 
     it('with lines that number themselves, are in the base unit unless another is named, and show their base quantity', async () => {
@@ -39,37 +39,30 @@ describe('A draft movement', () => {
       expect(await lineOf(boxes.id)).toMatchObject({ base_units_per_unit: null, base_quantity: null });
     });
 
-    it('with the lines of the grid numbered from 1 in their order, saved together or moved, and lines without a number at the end', async () => {
+    it('with lines that are numbered as they are saved, one by one, by the grid or by an import, whatever number someone sends', async () => {
       const { id } = await receipt();
-      const create = (data: object) => ({
-        object: 'erp_stock_movement_line', action: 'create', data: { stock_movement: id, item: room.idOf('DESK'), ...data },
-      });
-      const batch = (operations: object[]) => room.call('clerk', 'POST', '/batch', { operations, atomic: true });
+      const line = (quantity: number, line_number?: number) => ({ stock_movement: id, item: room.idOf('DESK'), quantity, line_number });
       const numbers = async () =>
-        Object.fromEntries((await room.rows('erp_stock_movement_line', { stock_movement: id })).map((line) => [line.quantity, line.line_number]));
+        Object.fromEntries((await room.rows('erp_stock_movement_line', { stock_movement: id })).map((saved) => [saved.quantity, saved.line_number]));
 
-      expect(await batch([create({ quantity: 10, position: 0 }), create({ quantity: 20, position: 1 }), create({ quantity: 30, position: 2 })])).toMatchObject({ ok: true });
+      // The grid counts its rows from 0 and saves them together.
+      const operations = [10, 20, 30].map((quantity, i) => ({ object: 'erp_stock_movement_line', action: 'create', data: line(quantity, i) }));
+      expect(await room.call('clerk', 'POST', '/batch', { operations, atomic: true })).toMatchObject({ ok: true });
       expect(await numbers()).toEqual({ 10: 1, 20: 2, 30: 3 });
-      expect(await batch([create({ quantity: 40 }), create({ quantity: 50 })])).toMatchObject({ ok: true });
-      expect(await numbers()).toEqual({ 10: 1, 20: 2, 30: 3, 40: 4, 50: 5 });
+      const rows = [line(40), line(50, 1), line(60, 1)];
+      const imported = await room.call('clerk', 'POST', '/data/erp_stock_movement_line/import', { format: 'json', writeMode: 'insert', rows });
+      expect(imported.data.errors).toBeFalsy();
+      expect(await numbers()).toEqual({ 10: 1, 20: 2, 30: 3, 40: 4, 50: 5, 60: 6 });
 
-      const [last] = await room.rows('erp_stock_movement_line', { stock_movement: id, line_number: 3 });
-      const [first] = await room.rows('erp_stock_movement_line', { stock_movement: id, line_number: 1 });
-      await room.editLine(last.id, { position: 0 });
-      await room.editLine(first.id, { position: 2 });
-      expect(await numbers()).toMatchObject({ 10: 3, 20: 2, 30: 1 });
-      await room.editLine(first.id, { line_number: 9 });
-      expect(await lineOf(first.id)).toMatchObject({ line_number: 9, position: 8 });
-    });
-
-    it('with a number of its own for every line that is imported without one', async () => {
-      const { id } = await receipt();
-      await room.addLine(id, { item: 'DESK', quantity: 1 }, 1);
-      const rows = [2, 3, 4, 5, 6].map((quantity) => ({ stock_movement: id, item: room.idOf('DESK'), quantity }));
-      const answer = await room.call('clerk', 'POST', '/data/erp_stock_movement_line/import', { format: 'json', writeMode: 'insert', rows });
-      expect(answer.data.errors).toBeFalsy();
-      const lines = await room.rows('erp_stock_movement_line', { stock_movement: id });
-      expect(Object.fromEntries(lines.map((line) => [line.quantity, line.line_number]))).toEqual({ 1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 6 });
+      const [last] = await room.rows('erp_stock_movement_line', { stock_movement: id, line_number: 6 });
+      await room.editLine(last.id, { line_number: 1 });
+      expect(await lineOf(last.id)).toMatchObject({ line_number: 6 });
+      // The number of a deleted line stays free, and a line that moves to another movement is numbered there.
+      expect(await room.call('clerk', 'DELETE', `/data/erp_stock_movement_line/${last.id}`)).toMatchObject({ ok: true });
+      expect(await room.addLine(id, { item: 'DESK', quantity: 70 })).toMatchObject({ ok: true });
+      const other = await room.draft({ type: 'receipt', to: 'MAIN', lines: [{ item: 'DESK', quantity: 1 }] });
+      expect(await room.editLine(other.lines[0], { stock_movement: id })).toMatchObject({ ok: true });
+      expect(await numbers()).toEqual({ 10: 1, 20: 2, 30: 3, 40: 4, 50: 5, 70: 7, 1: 8 });
     });
 
     it('with a base quantity that nobody can write to get past the checks of a line', async () => {
@@ -87,25 +80,25 @@ describe('A draft movement', () => {
       await room.call('masterData', 'PATCH', `/data/erp_item/${room.idOf('DESK')}`, { barcode: '4006381333931' });
       await room.call('masterData', 'PATCH', `/data/erp_item_unit/${box.id}`, { barcode: '96385074' });
       const { id } = await receipt();
-      const scan = (barcode: string, line_number: number) => room.addLine(id, { barcode, quantity: 2 }, line_number);
+      const scan = (barcode: string) => room.addLine(id, { barcode, quantity: 2 });
 
-      const desk = await scan('4006381333931', 1);
+      const desk = await scan('4006381333931');
       expect(await lineOf(desk.data.id ?? desk.data.record.id)).toMatchObject({ item: room.idOf('DESK'), unit: UNITS.piece, barcode: null });
-      const screws = await scan('96385074', 2);
+      const screws = await scan('96385074');
       const line = await lineOf(screws.data.id ?? screws.data.record.id);
       expect(line).toMatchObject({ item: room.idOf('SCREW'), unit: UNITS.box, base_quantity: 400, barcode: null });
-      expect(await scan('0000', 3)).toMatchObject({ status: 400, message: 'Line 3: no item or unit has the barcode 0000.' });
+      expect(await scan('0000')).toMatchObject({ status: 400, message: 'Line 3: no item or unit has the barcode 0000.' });
       // Scanning on a line that has an item already replaces it.
       await room.editLine(line.id, { barcode: '4006381333931' });
       expect(await lineOf(line.id)).toMatchObject({ item: room.idOf('DESK'), unit: UNITS.piece, base_quantity: 2 });
-      expect(await room.addLine(id, { quantity: 1 }, 3)).toMatchObject({ status: 400, message: 'Line 3: choose an item, or scan its barcode.' });
+      expect(await room.addLine(id, { quantity: 1 })).toMatchObject({ status: 400, message: 'Line 3: choose an item, or scan its barcode.' });
     });
 
     it('with a unit cost on receipts only', async () => {
       const costed = await room.draft({ type: 'receipt', to: 'MAIN', lines: [{ item: 'DESK', quantity: 1, unit_cost: 12.5 }] }, 'manager');
       const issue = await room.draft({ type: 'issue', from: 'MAIN', lines: [] });
       const refusal = { status: 400, message: 'Line 1: a unit cost is entered on receipts only. Remove it.' };
-      expect(await room.addLine(issue.id, { item: 'DESK', quantity: 1, unit_cost: 12.5 }, 1, 'manager')).toMatchObject(refusal);
+      expect(await room.addLine(issue.id, { item: 'DESK', quantity: 1, unit_cost: 12.5 }, 'manager')).toMatchObject(refusal);
       const toIssue = { movement_type: 'issue', reason: 'sale', from_warehouse: room.idOf('MAIN') };
       expect(await room.call('manager', 'PATCH', `/data/erp_stock_movement/${costed.id}`, toIssue)).toMatchObject(refusal);
       await room.editLine(costed.lines[0], { unit_cost: null }, 'manager');
@@ -138,17 +131,6 @@ describe('A draft movement', () => {
       }
     });
 
-    it('with a number of its own for every line, which the ledger and a refusal use', async () => {
-      const draft = await room.draft({ type: 'receipt', to: 'MAIN', lines: [] });
-      for (const [quantity, number] of [[10, 1], [20, 1], [30, 4], [0.5, 1]]) await room.addLine(draft.id, { item: 'DESK', quantity }, number);
-      expect(await room.post(draft.id)).toMatchObject({ code: 'TOO_MANY_DECIMALS', message: 'Line 6: DESK is kept in whole numbers, so 0.5 is not possible.' });
-      const lines = await room.rows('erp_stock_movement_line', { stock_movement: draft.id });
-      expect(Object.fromEntries(lines.map((line) => [line.quantity, line.line_number]))).toEqual({ 10: 1, 20: 5, 30: 4, 0.5: 6 });
-      await room.editLine(lines.find((line) => line.line_number === 6)!.id, { quantity: 40 });
-      expect(await room.post(draft.id)).toMatchObject({ ok: true });
-      expect((await room.ledger()).map((row) => [row.source_line_number, row.quantity])).toEqual([[1, 10], [4, 30], [5, 20], [6, 40]]);
-    });
-
     it('and the report of what was in stock on a day adds it up', async () => {
       await room.receive('MAIN', [{ item: 'DESK', quantity: 5 }, { item: 'SCREW', quantity: 9 }, { item: 'DESK', quantity: 2 }]);
       const { dataset, rows, values } = StockOnAPastDate;
@@ -163,7 +145,7 @@ describe('A draft movement', () => {
       expect(await room.call('manager', 'DELETE', `/data/erp_stock_movement/${id}`)).toMatchObject({ ok: false });
       expect(await room.editLine(lines[0], { quantity: 6 }, 'manager')).toMatchObject({ ok: false });
       expect(await room.call('manager', 'DELETE', `/data/erp_stock_movement_line/${lines[0]}`)).toMatchObject({ ok: false });
-      expect(await room.addLine(id, { item: 'DESK', quantity: 1 }, 2, 'manager')).toMatchObject({ ok: false });
+      expect(await room.addLine(id, { item: 'DESK', quantity: 1 }, 'manager')).toMatchObject({ ok: false });
       // Nor does a line leave the document for a draft.
       expect(await room.editLine(lines[0], { stock_movement: (await receipt()).id }, 'manager')).toMatchObject({ ok: false });
       expect(await room.rows('erp_stock_movement_line', { stock_movement: id })).toMatchObject([{ quantity: 5 }]);

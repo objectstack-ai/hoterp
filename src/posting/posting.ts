@@ -20,6 +20,10 @@ import type { RefusalCode } from './refusals.js';
  * ```
  *
  * The types below describe what they take. The order of the writes is in docs/stages/01/design.md.
+ *
+ * An action that inserts movement lines (Copy, Reverse, Fill in batches) gives them `base_units_per_unit` and `base_quantity`, so that the
+ * line hook does not start a sandbox for each. ⚠ It then has to do what the hook does: set `line_number`, from the movement's
+ * `last_line_number` on, and write the highest one back to `last_line_number`. Otherwise the next line gets a number that is there already.
  */
 export interface PostingRoutine {
   /**
@@ -28,7 +32,8 @@ export interface PostingRoutine {
    */
   createMissingBalances(rows: Pick<PostingRow, 'item' | 'warehouse' | 'batch' | 'quantity' | 'unit'>[]): Promise<void>;
   /**
-   * Runs inside the caller's transaction and throws a refusal, which rolls everything back. Rules 6, 7, 13 and 14 are checked here.
+   * Runs inside the caller's transaction and throws a refusal, which rolls everything back. Rules 6, 7, 13 and 14 are checked here, and
+   * that the items are still kept in the unit, the decimals and the batches of the rows.
    * A refusal for missing stock names every balance that is short, not the first: all of them are looked at before it is thrown.
    */
   postRows(posting: Posting): Promise<void>;
@@ -101,7 +106,7 @@ export interface PostedBalance {
 }
 
 /** What the routine itself may refuse with: every action that posts declares these. */
-export const POSTING_REFUSALS = ['NOT_ENOUGH_STOCK', 'NOT_ENOUGH_STOCK_THEN', 'PERIOD_CLOSED', 'STOCK_BUSY'] satisfies RefusalCode[];
+export const POSTING_REFUSALS = ['NOT_ENOUGH_STOCK', 'NOT_ENOUGH_STOCK_THEN', 'PERIOD_CLOSED', 'STOCK_BUSY', 'ITEM_CHANGED'] satisfies RefusalCode[];
 
 const POSTING_ROUTINE = `
 const callerMay = (capability) => (ctx.user?.systemPermissions ?? []).includes(capability);
@@ -242,7 +247,20 @@ const postRows = async ({ date, rows, check, refuseShortages }) => {
       ({ asked, on_hand }) => asked + ' asked, ' + on_hand + ' on hand');
   }
 
-  // 4. What reads the ledger and the closing comes last, when nobody else can change these balances any more. Rule 13, then 14.
+  // 4. What reads anything else comes last, when nobody else can change these balances any more. First the items: a base unit that was
+  // changed beside their first posting would stay wrong for good.
+  for (const some of inChunks(written, 100)) {
+    const items = await ctx.api.object('erp_item').find({
+      where: { id: { $in: some.map((row) => row.item) } }, fields: ['id', 'code', 'base_unit', 'decimals', 'batch_tracked'], limit: 100,
+    });
+    const kept = new Map(items.map((item) => [item.id, item]));
+    for (const { item, unit, batch, change } of some) {
+      const { code, base_unit, decimals, batch_tracked } = kept.get(item);
+      if (base_unit !== unit || Boolean(batch_tracked) !== Boolean(batch) || change % 10 ** (5 - Number(decimals)) !== 0)
+        throw { code: 'ITEM_CHANGED', params: { item: code } };
+    }
+  }
+  // Rule 13, then 14.
   const organization_id = ctx.user?.organizationId ?? ctx.session?.organizationId;
   const [closing] = await ctx.api.object('erp_stock_closing').find({
     where: organization_id ? { organization_id } : {}, orderBy: [{ field: 'created_at', order: 'desc' }], fields: ['closed_through'], limit: 1,

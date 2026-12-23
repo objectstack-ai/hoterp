@@ -116,13 +116,53 @@ describe('Receipts, issues and transfers with several people at once', () => {
       expect(await room.status(draft.id)).toBe('draft');
     });
 
-    it('and a transfer is posted without the reason that was left on it', async () => {
+    it.each([
+      { type: 'transfer' as const, from: 'MAIN', to: 'SHOP', sets: "reason = 'scrap'", left: 'reason' },
+      { type: 'receipt' as const, to: 'MAIN', sets: 'from_warehouse = to_warehouse', left: 'from_warehouse' },
+      { type: 'issue' as const, from: 'MAIN', sets: 'to_warehouse = from_warehouse', left: 'to_warehouse' },
+    ])('and a $type is posted without the $left that was left on it', async ({ sets, left, ...movement }) => {
       const item = await newDesk(5);
-      const draft = await room.draft({ type: 'transfer', from: 'MAIN', to: 'SHOP', lines: [{ item, quantity: 5 }] });
-      await room.app.database.query(`update erp_stock_movement set reason = 'scrap' where id = '${draft.id}'`);
+      const draft = await room.draft({ ...movement, lines: [{ item, quantity: 5 }] });
+      await room.app.database.query(`update erp_stock_movement set ${sets} where id = '${draft.id}'`);
       expect(await room.post(draft.id)).toMatchObject({ ok: true });
-      expect((await room.rows('erp_stock_movement', { id: draft.id }))[0]).toMatchObject({ status: 'posted', reason: null });
+      expect((await room.rows('erp_stock_movement', { id: draft.id }))[0]).toMatchObject({ status: 'posted', [left]: null });
     });
+  });
+
+  it.each([
+    { what: 'base unit', sets: "base_unit = 'KGM'" },
+    { what: 'decimals', sets: 'decimals = 0' },
+    { what: 'batches', sets: 'batch_tracked = true' },
+  ])('an item whose $what changes while Post waits for its balance is not posted', async ({ sets }) => {
+    const item = await newDesk(5);
+    await room.app.database.query(`update erp_item set decimals = 1 where id = '${room.idOf(item)}'`);
+    const draft = await room.draft({ type: 'issue', from: 'MAIN', lines: [{ item, quantity: 0.5 }] });
+    const change = room.app.database.query(
+      `begin; select 1 from erp_stock_balance where item = '${room.idOf(item)}' for update; select pg_sleep(3);
+       update erp_item set ${sets} where id = '${room.idOf(item)}'; commit`,
+    );
+    await later(500);
+    expect(await room.post(draft.id)).toMatchObject({
+      code: 'ITEM_CHANGED', message: `The base unit, the decimals or the batch setting of ${item} was changed at this moment, so nothing was posted. Try again.`,
+    });
+    await change;
+    expect(await room.status(draft.id)).toBe('draft');
+    expect(await inMain(item)).toBe(5);
+  });
+
+  it('lines that several people add at once each get a number of their own, also while someone posts', async () => {
+    const item = await newDesk();
+    const draft = await room.draft({ type: 'receipt', to: 'MAIN', lines: [{ item, quantity: 1 }] });
+    const added = await Promise.all([
+      ...clerks.slice(0, 20).map((clerk) => room.addLine(draft.id, { item, quantity: 1 }, clerk)),
+      later(300).then(() => room.post(draft.id)),
+    ]);
+    const numbers = (await room.rows('erp_stock_movement_line', { stock_movement: draft.id })).map((line) => Number(line.line_number));
+    expect(new Set(numbers).size).toBe(numbers.length);
+    expect(numbers.length).toBe(added.slice(0, 20).filter(({ ok }) => ok).length + 1);
+    expect(outcomes(added.filter(({ ok }) => !ok))).toEqual(numbers.length === 21 ? {} : { JUST_POSTED: 21 - numbers.length });
+    const ledger = await room.rows('erp_stock_ledger', { source_record: draft.id });
+    expect(ledger.map((row) => Number(row.source_line_number)).sort()).toEqual([...numbers].sort());
   });
 
   it('a balance row at zero takes the base unit the item has by now', async () => {

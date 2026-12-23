@@ -49,9 +49,8 @@ export const stockroom = (company: Company, call: Call, rows: Rows) => {
     if (!answer.ok) assert.fail(`create ${object}: ${answer.status} ${answer.code} ${answer.message}`);
     return answer.data.record ?? answer.data;
   };
-  const lineOf = (stock_movement: string, { item, batch, ...line }: LineOf, line_number: number) => ({
+  const lineOf = (stock_movement: string, { item, batch, ...line }: LineOf) => ({
     stock_movement,
-    line_number,
     ...(item === undefined ? {} : { item: idOf(item) }),
     ...(batch === undefined ? {} : { batch: idOf(batch) }),
     ...line,
@@ -76,13 +75,13 @@ export const stockroom = (company: Company, call: Call, rows: Rows) => {
         ...others,
       });
       const saved: string[] = [];
-      for (const [i, line] of lines.entries()) {
-        saved.push((await create(by, 'erp_stock_movement_line', lineOf(movement.id, line, i + 1))).id);
+      for (const line of lines) {
+        saved.push((await create(by, 'erp_stock_movement_line', lineOf(movement.id, line))).id);
       }
       return { id: movement.id as string, number: movement.movement_number as string, lines: saved };
     },
-    addLine: (movement: string, line: LineOf, line_number: number, by: Role | User = 'clerk') =>
-      call(by, 'POST', '/data/erp_stock_movement_line', lineOf(movement, line, line_number)),
+    addLine: (movement: string, line: LineOf, by: Role | User = 'clerk') =>
+      call(by, 'POST', '/data/erp_stock_movement_line', lineOf(movement, line)),
     post: (movement: string, by: Role | User = 'clerk') =>
       call(by, 'POST', `/actions/erp_stock_movement/erp_post_movement/${movement}`, { params: {} }),
     /** Saves a draft and posts it. Answers what Post answered. */

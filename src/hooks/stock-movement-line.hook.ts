@@ -6,17 +6,17 @@ import { refusals } from '../posting/refusals.js';
 /**
  * Rule 8: a line's change writes to its movement, on condition that the movement is still a draft, in one transaction with
  * the line. So the movement and the ledger never differ when a line is changed while someone posts.
- * It also fills the line in. The line grid gives each row a position, counted from 0, which is its number less one. A line with neither
- * gets the number after the movement's `last_line_number`: rows that are imported or saved together do not see each other here, but each
- * sees what the one before it wrote to the movement. A barcode is looked up among the items and then their other units, sets item and
- * unit, and is emptied. A line without a unit is in the item's base unit. A line with neither item nor barcode is refused here, because
- * the platform would complain about the missing unit first, in words for a developer. Only a receipt has a unit cost.
+ * It also numbers the line and fills it in. Nobody else sets a number, so none is there twice, however many people add or import lines
+ * at once: a line that joins a movement gets the number after the movement's `last_line_number`, and keeps it. The number of a deleted
+ * line is not used again. A barcode is looked up among the items and then their other units, sets item and unit, and is emptied. A line
+ * without a unit is in the item's base unit. A line with neither item nor barcode is refused here, because the platform would complain
+ * about the missing unit first, in words for a developer. Only a receipt has a unit cost.
  * Base units per unit and base quantity are computed here as the line is saved, so that posting writes only the lines where they
  * have changed since. They stay empty on a line that posting will refuse. How this was measured: docs/stages/01/trials.md.
  *
  * An action that inserts lines with a base quantity, or changes one, skips this hook by its `condition`, which saves a sandbox of 30 ms
- * for each line. It then has to write the number, the position and the movement's `last_line_number` too. A person cannot skip it: both
- * fields are read-only, and the platform takes them out of what a person writes before it evaluates the condition.
+ * for each line. What it then writes itself: src/posting/posting.ts. A person cannot skip it: both fields are read-only, and the platform
+ * takes them out of what a person writes before it evaluates the condition.
  */
 export const KeepMovementLineWithDraft = defineHook({
   name: 'erp_movement_line_of_draft',
@@ -25,36 +25,34 @@ export const KeepMovementLineWithDraft = defineHook({
   events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
   condition: P`previous == null ? record.base_quantity == null : (record.base_units_per_unit == previous.base_units_per_unit && record.base_quantity == previous.base_quantity)`,
   runAs: 'system', // the status of the movement is read-only for a person
-  refusals: refusals('JUST_POSTED', 'ITEM_MISSING', 'BARCODE_UNKNOWN', 'COST_NOT_ON_RECEIPT'),
+  refusals: refusals('JUST_POSTED', 'DOCUMENT_BUSY', 'ITEM_MISSING', 'BARCODE_UNKNOWN', 'COST_NOT_ON_RECEIPT'),
   body: {
     language: 'js',
     source: `${QUANTITIES}
       const Movement = ctx.api.object('erp_stock_movement');
       const line = { ...ctx.previous, ...ctx.input };
-      const position = ctx.input?.position;
-      if (position != null && position !== ctx.previous?.position) line.line_number = position + 1;
       const byPerson = ctx.user && !ctx.session?.isSystem;
       for (const id of new Set([line.stock_movement, ctx.previous?.stock_movement].filter(Boolean))) {
-        for (;;) {
+        const joins = ctx.event !== 'beforeDelete' && id !== ctx.previous?.stock_movement;
+        if (!joins && !byPerson) continue;
+        for (let tries = 1; ; tries++) {
           const movement = await Movement.findOne({ where: { id } });
           if (!movement) break; // the platform refuses a line of a movement that does not exist
-          const { status, last_line_number } = movement;
-          if (byPerson && status !== 'draft') throw { code: 'JUST_POSTED', params: { document: movement.movement_number } };
-          const number = line.line_number > 0 ? line.line_number : (last_line_number || 0) + 1;
-          const last = Math.max(last_line_number || 0, number);
-          // None is written when someone else was faster: they posted the movement or added a line.
-          if (status !== 'draft' || (await Movement.update({ last_line_number: last }, { multi: true, where: { id, status, last_line_number } })) === 1) {
-            line.line_number = number;
+          const { status, last_line_number, movement_number: document } = movement;
+          if (byPerson && status !== 'draft') throw { code: 'JUST_POSTED', params: { document } };
+          const last = (last_line_number || 0) + (joins ? 1 : 0);
+          if ((await Movement.update({ last_line_number: last }, { multi: true, where: { id, status, last_line_number } })) === 1) {
+            if (joins) ctx.input.line_number = line.line_number = last;
             break;
           }
+          // Someone else was faster: they posted the movement or added a line.
+          if (tries === 100) throw { code: 'DOCUMENT_BUSY', params: { document } };
         }
       }
       if (ctx.event === 'beforeDelete') return;
 
       const Item = ctx.api.object('erp_item');
       const Unit = ctx.api.object('erp_item_unit');
-      ctx.input.line_number = line.line_number;
-      ctx.input.position = line.line_number - 1;
       const params = { line: String(line.line_number) };
       let item;
       if (line.barcode) {

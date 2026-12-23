@@ -1,6 +1,13 @@
 import { defineHook } from '@objectstack/spec/data';
 import { refusals } from '../posting/refusals.js';
 
+/** What each type of movement has no use for. This hook empties it, and Post what two people left on a movement at once. */
+export const UNUSED_FIELDS = {
+  receipt: ['from_warehouse'],
+  issue: ['to_warehouse'],
+  transfer: ['reason', 'supplier', 'customer', 'party_document_number'],
+};
+
 /**
  * Rule 8 for the movement itself: a reason, date or warehouse changed while someone posts is either posted or refused (EX-01-50),
  * and a movement deleted while someone posts is either posted or gone.
@@ -31,12 +38,7 @@ export const KeepMovementWithDraft = defineHook({
       }
       const type = ctx.input?.movement_type;
       if (ctx.event === 'beforeDelete' || !type) return;
-      const unused = {
-        receipt: ['from_warehouse'],
-        issue: ['to_warehouse'],
-        transfer: ['reason', 'supplier', 'customer', 'party_document_number'],
-      }[type];
-      for (const field of unused || []) if (ctx.input[field] != null || ctx.previous?.[field] != null) ctx.input[field] = null;
+      for (const field of ${JSON.stringify(UNUSED_FIELDS)}[type] || []) if (ctx.input[field] != null || ctx.previous?.[field] != null) ctx.input[field] = null;
       if (id && type !== 'receipt') {
         const [line] = await ctx.api.object('erp_stock_movement_line').find({ where: { stock_movement: id, unit_cost: { $ne: null } }, limit: 1 });
         if (line) throw { code: 'COST_NOT_ON_RECEIPT', params: { line: String(line.line_number) } };

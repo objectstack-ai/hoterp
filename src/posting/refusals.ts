@@ -102,6 +102,17 @@ const REFUSALS = {
     params: ['item', 'warehouse'],
   },
 
+  DOCUMENT_BUSY: {
+    message: 'Many people are changing {{document}} right now, so your change was not saved. Try again.',
+    status: 409,
+    params: ['document'],
+  },
+  ITEM_CHANGED: {
+    message: 'The base unit, the decimals or the batch setting of {{item}} was changed at this moment, so nothing was posted. Try again.',
+    status: 409,
+    params: ['item'],
+  },
+
   // 9: transfers
   SAME_WAREHOUSE: { message: 'A transfer needs two different warehouses. Both are {{warehouse}}.', status: 400, params: ['warehouse'] },
 
