@@ -29,8 +29,10 @@ docker compose up -d      # http://localhost:8080/_console/
 ## Work on it
 
 ```bash
-pnpm verify     # everything CI checks
+pnpm verify     # validate, lint, types, build, tests, record access
 ```
+
+CI also runs the app on PostgreSQL, with many people at once and in a browser: [`test/kit`](test/kit/README.md).
 
 Read [`AGENTS.md`](AGENTS.md) first: it holds the rules for people and AI agents alike.
 

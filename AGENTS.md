@@ -70,7 +70,9 @@ products and versions that were read.
 ## Testing
 
 ```bash
-pnpm verify    # validate, lint, translations, types, build, tests: the chain CI runs
+pnpm verify          # validate, lint, translations, types, build, tests, record access
+pnpm test:postgres   # several people at once, on the running app and PostgreSQL; CI runs it
+pnpm test:browser    # walks through screens, on the running app and PostgreSQL; CI runs it
 ```
 
 - Tests pin **this app's business facts** with `bootStack` from `@objectstack/verify`: quantities, amounts, who may do what.
@@ -81,7 +83,8 @@ pnpm verify    # validate, lint, translations, types, build, tests: the chain CI
   both and compares every balance and ledger row; a failure prints its seed. ⛔ A posting card does not edit the model.
 - After every test that posts, on-hand still equals the sum of the ledger, and no posted row has changed.
 - Whether metadata is self-consistent is the platform's to check. ⛔ Do not write such a check here.
-- Anything two people can do at once is tested that way against the running app on PostgreSQL. `bootStack` runs in-process SQLite,
+- Anything two people can do at once is tested that way against the running app on PostgreSQL, with
+  [`test/kit`](test/kit/README.md). `bootStack` runs in-process SQLite,
   which serialises writers and hides the failure.
 - ⛔ Never skip, disable or loosen a test to get green.
 - Changes to a screen are walked through in a browser as a user with the role that does the work and not as the
