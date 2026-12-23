@@ -1,0 +1,10 @@
+{
+  "$schema": "https://schemas.objectstack.dev/template-manifest.json",
+  "namespace": "erp",
+  "manifestId": "app.objectstack.hoterp",
+  "displayName": "HotERP",
+  "description": "An open-source ERP for small and mid-size manufacturers and traders. In early development: no business module ships yet.",
+  "license": "Apache-2.0",
+  "readmePath": "README.md",
+  "engines": { "protocol": "^19" }
+}

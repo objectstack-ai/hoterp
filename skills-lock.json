@@ -1,0 +1,103 @@
+{
+  "version": 1,
+  "skills": {
+    "objectstack-ai": {
+      "source": "@objectstack/skills",
+      "sourceType": "node_modules",
+      "skillPath": "dist/skills/objectstack-ai/SKILL.md",
+      "version": "19.0.0",
+      "computedHash": "3030f561141b90890eac6bc95b2e4ace55f4b9c22e32c3e5ad7f67f73845a8ed"
+    },
+    "objectstack-api": {
+      "source": "@objectstack/skills",
+      "sourceType": "node_modules",
+      "skillPath": "dist/skills/objectstack-api/SKILL.md",
+      "version": "19.0.0",
+      "computedHash": "8540ed3d81a3544005f8bd794a27d114dc9633d50bdf9b698d053cdf38f887fb"
+    },
+    "objectstack-ask": {
+      "source": "@objectstack/skills",
+      "sourceType": "node_modules",
+      "skillPath": "dist/skills/objectstack-ask/SKILL.md",
+      "version": "19.0.0",
+      "computedHash": "1cddc3f957f1f98da05b7b502969b4993e800c388f9b49b6a37b8355ae7e5be5"
+    },
+    "objectstack-automation": {
+      "source": "@objectstack/skills",
+      "sourceType": "node_modules",
+      "skillPath": "dist/skills/objectstack-automation/SKILL.md",
+      "version": "19.0.0",
+      "computedHash": "995e43b6ccd9f0d4892285d3d2190cd68e772eb0d10fa87eec44ca14469bfc4c"
+    },
+    "objectstack-data": {
+      "source": "@objectstack/skills",
+      "sourceType": "node_modules",
+      "skillPath": "dist/skills/objectstack-data/SKILL.md",
+      "version": "19.0.0",
+      "computedHash": "e17bcb7af5e509f94ffec39b84d0b97c216fa84367e2115e1e11e6d7031b2213"
+    },
+    "objectstack-formula": {
+      "source": "@objectstack/skills",
+      "sourceType": "node_modules",
+      "skillPath": "dist/skills/objectstack-formula/SKILL.md",
+      "version": "19.0.0",
+      "computedHash": "cf7ee0989625a3aadd4271c4fbb5342828d30b4366343f134f5a9b032e87f462"
+    },
+    "objectstack-i18n": {
+      "source": "@objectstack/skills",
+      "sourceType": "node_modules",
+      "skillPath": "dist/skills/objectstack-i18n/SKILL.md",
+      "version": "19.0.0",
+      "computedHash": "f928d2f66f03cebc2923d2cc9c81f69a4d9299db12f2e27d5a6b47c56e8cdea5"
+    },
+    "objectstack-mcp-build": {
+      "source": "@objectstack/skills",
+      "sourceType": "node_modules",
+      "skillPath": "dist/skills/objectstack-mcp-build/SKILL.md",
+      "version": "19.0.0",
+      "computedHash": "7156b646df432bed5adf13da5681f198a2dc57a66ab9b8ce7bdd806ad75733fa"
+    },
+    "objectstack-platform": {
+      "source": "@objectstack/skills",
+      "sourceType": "node_modules",
+      "skillPath": "dist/skills/objectstack-platform/SKILL.md",
+      "version": "19.0.0",
+      "computedHash": "9c0f985a3a099dddb2947b9adea149b9046f212d94f1f2345a2ba177574c73e2"
+    },
+    "objectstack-project": {
+      "source": "@objectstack/skills",
+      "sourceType": "node_modules",
+      "skillPath": "dist/skills/objectstack-project/SKILL.md",
+      "version": "19.0.0",
+      "computedHash": "4960ceb2ffbb0cbbbbefd2d6fb3b06a4905cdd4b01513f9adeb76116e44f8e38"
+    },
+    "objectstack-query": {
+      "source": "@objectstack/skills",
+      "sourceType": "node_modules",
+      "skillPath": "dist/skills/objectstack-query/SKILL.md",
+      "version": "19.0.0",
+      "computedHash": "3c6e06820b4b3bf8ebea55465d87649455317b3b08dbaed82a5c7ff13f85899c"
+    },
+    "objectstack-ui": {
+      "source": "@objectstack/skills",
+      "sourceType": "node_modules",
+      "skillPath": "dist/skills/objectstack-ui/SKILL.md",
+      "version": "19.0.0",
+      "computedHash": "2ef2af674b060caae72e82d0c421ebd02a0ff7c8d91159eedb389527b0c3dce6"
+    },
+    "objectstack-upgrade": {
+      "source": "@objectstack/skills",
+      "sourceType": "node_modules",
+      "skillPath": "dist/skills/objectstack-upgrade/SKILL.md",
+      "version": "19.0.0",
+      "computedHash": "0b6ab0522b53e02461c25d14a15e40dca3acedfccb6c5a4b856d755c735f1d10"
+    },
+    "objectui": {
+      "source": "@objectstack/skills",
+      "sourceType": "node_modules",
+      "skillPath": "dist/skills/objectui/SKILL.md",
+      "version": "19.0.0",
+      "computedHash": "4c50faa6c1ea47b07c8cd78b9f918d0c9707e8569c6c15b8aed394991b767d70"
+    }
+  }
+}
