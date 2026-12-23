@@ -66,7 +66,8 @@ describe('issuing stock from many people at once', () => {
 
     const refused = answers.filter((answer) => !answer.ok);
     expect(refused.length).toBeGreaterThan(0);
-    for (const answer of refused) expect(answer.message).toContain('deadlock detected');
+    // PostgreSQL's own words on ObjectStack 19.0.0; LOCK_CONFLICT in versions with objectstack#42843.
+    for (const answer of refused) expect(`${answer.code}: ${answer.message}`).toMatch(/deadlock detected|LOCK_CONFLICT/);
     // A document that lost is undone as a whole.
     expect(await onHand(stock[0])).toBe(1000 - (answers.length - refused.length));
     expect(await differencesOf(...stock)).toEqual([]);
@@ -79,6 +80,15 @@ describe('issuing stock from many people at once', () => {
     expect(await onHand(stock[0])).toBe(960);
     expect(await onHand(stock[1])).toBe(960);
     expect(await differencesOf(...stock)).toEqual([]);
+  });
+
+  it('sees one item kept on two balance rows, although the sum is right', async () => {
+    const { id } = await app.owner.create('fix_item_stock', { name: 'Washer', on_hand: 30 });
+    await app.owner.create('fix_item_stock', { name: 'Washer', on_hand: 20 });
+    await app.owner.create('fix_stock_ledger', { name: 'Washer', item_stock: id, quantity: 50 });
+
+    const byName = await ledgerDifferences(app.database, { ...TABLES, keys: [['name', 'name']] });
+    expect(byName.filter(({ key1 }) => key1 === 'Washer')).toEqual([{ key1: 'Washer', on_hand: '50', ledger: '50', balance_rows: 2 }]);
   });
 
   it('acts as a user with that role and no more', async () => {

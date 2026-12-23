@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { Client, types } from 'pg';
+import type { startCleanup } from './cleanup';
 
 /** A PostgreSQL server the tests may create databases on. */
 export const serverUrl = () => {
@@ -14,7 +15,6 @@ export const serverUrl = () => {
 export interface TestDatabase {
   url: string;
   query<Row>(sql: string): Promise<Row[]>;
-  drop(): Promise<void>;
 }
 
 const run = async <Row>(url: string, sql: string): Promise<Row[]> => {
@@ -31,17 +31,15 @@ const run = async <Row>(url: string, sql: string): Promise<Row[]> => {
   }
 };
 
-export const createDatabase = async (): Promise<TestDatabase> => {
+export const createDatabase = async (cleanup: ReturnType<typeof startCleanup>): Promise<TestDatabase> => {
   const name = `hoterp_test_${randomBytes(6).toString('hex')}`;
   const url = new URL(serverUrl());
+  cleanup.add('database', { server: url.href, name });
   await run(url.href, `create database ${name}`);
   const own = new URL(url);
   own.pathname = `/${name}`;
   return {
     url: own.href,
     query: (sql) => run(own.href, sql),
-    drop: async () => {
-      await run(url.href, `drop database if exists ${name} with (force)`);
-    },
   };
 };

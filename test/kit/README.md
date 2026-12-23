@@ -12,7 +12,7 @@ pnpm exec playwright install chromium   # once
 pnpm test:browser      # test/browser: walks through screens
 ```
 
-Each test file starts an app of its own on a new database and drops it at the end.
+Each test file starts an app of its own on a new database. Both are removed at the end, also when the run is interrupted.
 
 ```ts
 const app = await startApp('objectstack.config.ts');          // build, start, register the administrator
@@ -20,11 +20,12 @@ const clerks = await app.users(40, 'erp_stock_clerk');        // 40 signed-in pe
 const answers = await allAtOnce(clerks, (clerk) => clerk.action('erp_…', 'erp_post_…', { … }));
 
 expect(outcomes(answers)).toEqual({ ok: 16, NOT_ENOUGH_STOCK: 24 });
-expect(await ledgerDifferences(app.database, tables)).toEqual([]);   // on-hand is the sum of the ledger
+expect(await ledgerDifferences(app.database, tables)).toEqual([]);   // one balance row per key, equal to the ledger's sum
 await app.stop();
 ```
 
 - `app.owner` is the administrator: prepare data as the owner, ⛔ never do the work under test as the owner.
+- `app.serverLog()` is what the server printed: look there when a call fails and its answer does not say why.
 - `app.database.query` reads the database directly. ⛔ Never write through it.
 
 `test/fixtures/stock` is a small app that exists only to prove this kit (`test/postgres/kit.test.ts`). It is not part of HotERP.
@@ -33,5 +34,5 @@ await app.stop();
 |---|---|
 | take 3 each out of 50, read then write | oversells: more than 16 succeed |
 | take 3 each out of 50, conditional update | 16 succeed, 2 are left |
-| two items per document, half of the documents in opposite order | most fail with `deadlock detected` |
+| two items per document, half of the documents in opposite order | most fail: PostgreSQL breaks the deadlock |
 | the same documents, items always taken in id order | all 40 succeed |

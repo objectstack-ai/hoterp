@@ -1,10 +1,11 @@
 import { execFile, spawn, type ChildProcess } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { promisify } from 'node:util';
+import { startCleanup } from './cleanup';
 import { createDatabase, type TestDatabase } from './database';
 
 const CLI = resolve(import.meta.dirname, '../../node_modules/.bin/objectstack');
@@ -72,6 +73,9 @@ export interface RunningApp {
   owner: User;
   /** Creates and signs in `count` people who hold one permission set, or none. */
   users(count: number, permissionSet?: string): Promise<User[]>;
+  /** What the server has printed so far, to look into a call that failed. */
+  serverLog(): string;
+  /** Ends the server and removes its database and files. An interrupted test run does the same by itself. */
   stop(): Promise<void>;
 }
 
@@ -94,10 +98,8 @@ export const startApp = async (configFile: string): Promise<RunningApp> => {
   // Outside the repository: the server reads an objectstack.config.ts it finds where it is started.
   const home = await mkdtemp(join(tmpdir(), 'hoterp-test-'));
   const artifact = join(home, 'objectstack.json');
-  const undo: (() => Promise<unknown>)[] = [() => rm(home, { recursive: true, force: true })];
-  const stop = async () => {
-    while (undo.length) await undo.pop()!();
-  };
+  const cleanup = startCleanup();
+  cleanup.add('directory', home);
 
   try {
     const config = resolve(configFile);
@@ -105,8 +107,7 @@ export const startApp = async (configFile: string): Promise<RunningApp> => {
       throw new Error(`The build of ${configFile} failed:\n${error.stdout}${error.stderr}`);
     });
 
-    const database = await createDatabase();
-    undo.push(() => database.drop());
+    const database = await createDatabase(cleanup);
 
     const port = await freePort();
     const origin = `http://localhost:${port}`;
@@ -126,9 +127,9 @@ export const startApp = async (configFile: string): Promise<RunningApp> => {
         OS_AUTH_RATE_LIMIT_MAX: '1000',
       },
     });
+    if (server.pid) cleanup.add('processGroup', server.pid);
     let log = '';
     for (const stream of [server.stdout, server.stderr]) stream.on('data', (chunk) => (log += chunk));
-    undo.push(() => endGroup(server));
     await healthy(origin, server, () => log);
 
     const enter = async (path: '/auth/sign-up/email' | '/auth/sign-in/email', name: string) => {
@@ -151,10 +152,11 @@ export const startApp = async (configFile: string): Promise<RunningApp> => {
       database,
       owner,
       users: (count, permissionSet) => Promise.all(Array.from({ length: count }, () => newUser(permissionSet))),
-      stop,
+      serverLog: () => log,
+      stop: cleanup.run,
     };
   } catch (error) {
-    await stop();
+    await cleanup.run().catch(() => undefined); // it has said why; what went wrong first is the news
     throw error;
   }
 };
@@ -167,11 +169,4 @@ const healthy = async (origin: string, server: ChildProcess, log: () => string) 
     await new Promise((done) => setTimeout(done, 200));
   }
   throw new Error(`The app did not start:\n${log()}`);
-};
-
-const endGroup = async (server: ChildProcess) => {
-  if (server.exitCode !== null || server.signalCode !== null) return;
-  const ended = new Promise((done) => server.once('exit', done));
-  process.kill(-server.pid!, 'SIGKILL');
-  await ended;
 };
