@@ -14,6 +14,8 @@ export interface Stage {
   room: Awaited<ReturnType<typeof openStockroom>>;
   /** By the name the story gives a document. Not `whole`: the app did not take every line of it, so it is not posted. */
   documents: Map<string, { id: string; whole: boolean }>;
+  /** When each step so far was done, on the app's clock. */
+  moments: readonly number[];
   /** The code of a unit of the story. */
   unitOf: (name: string) => string;
 }
@@ -79,8 +81,12 @@ export const tellStories = (title: string, { kinds, acts }: { kinds?: Partial<Re
       const active = code !== places.inactiveWarehouse;
       room.know(code, (await room.create('masterData', 'erp_warehouse', { code, name: code, keeper, active })).id);
     }
-    for (const { code, unit, decimals, batches = false, units = {} } of places.items) {
-      const item = (await room.create('masterData', 'erp_item', { code, name: code, base_unit: unitOf(unit), decimals, batch_tracked: batches })).id;
+    for (const { code, parent } of places.groups) {
+      room.know(code, (await room.create('masterData', 'erp_item_group', { name: code, parent_group: parent && room.idOf(parent) })).id);
+    }
+    for (const { code, group, unit, decimals, batches = false, units = {} } of places.items) {
+      const values = { code, name: code, item_group: room.idOf(group), base_unit: unitOf(unit), decimals, batch_tracked: batches };
+      const item = (await room.create('masterData', 'erp_item', values)).id;
       room.know(code, item);
       for (const [name, holds] of Object.entries(units)) {
         await room.create('masterData', 'erp_item_unit', { item, unit: unitOf(name), base_units_per_unit: Number(holds) });
@@ -104,13 +110,17 @@ export const tellStories = (title: string, { kinds, acts }: { kinds?: Partial<Re
     const documents: Stage['documents'] = new Map();
 
     const told = story({ seed, today, length: 120, kinds: { count: false, reversal: false, 'fill batches': false, ...kinds } });
-    // A story closes a warehouse only while it holds stock, which is refused and changes nothing. That refusal is issues/11.
-    const steps = told.filter((step) => step.do !== 'close warehouse' || does['close warehouse']);
     let posted = 0;
-    for (const [i, step] of steps.entries()) {
+    for (const [i, step] of told.entries()) {
       const act = does[step.do] as Act<any> | undefined;
+      // A story closes a warehouse only while it holds stock, which is refused and changes nothing. That refusal is issues/11. The step
+      // keeps its place, because a later step may name an earlier one by its index.
+      if (!act && step.do === 'close warehouse') {
+        moments.push(Date.now());
+        continue;
+      }
       if (!act) throw new Error(`No such step here: ${step.do}`);
-      const { ok, at = Date.now() } = await act(step, { room, documents, unitOf });
+      const { ok, at = Date.now() } = await act(step, { room, documents, moments, unitOf });
       moments.push(at);
       const expected = play(model, step, moments, places);
       expect(ok, `step ${i}, ${JSON.stringify(step)}: the second calculation says ${JSON.stringify(expected)}`).toBe(expected.ok);
