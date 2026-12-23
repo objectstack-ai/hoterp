@@ -4,8 +4,8 @@ The numbers stage 1 must produce, worked out by hand from the rules in [`design.
 example it checks. An example is never removed or renumbered ([`AGENTS.md`](../../../AGENTS.md)).
 
 **T** is the day the test runs; T−5 is five days before. Where no date is given, documents are dated T. Each example starts with
-empty stock and no closing. "On hand" is what the balance holds, and after every example the balance equals the sum of the ledger for
-each item, warehouse and batch.
+empty stock and no closing. "On hand" is what the balance holds, and after every example the balance equals the sum of the ledger
+for each item, warehouse and batch.
 
 Items used, unless an example says otherwise:
 
@@ -32,7 +32,8 @@ Rules 2, 5.
 
 38 DESK in MAIN. Issue 40.
 
-**Answer.** Refused. The message names DESK, MAIN, 40 asked and 38 on hand. On hand 38, no new ledger row, the document is still a draft.
+**Answer.** Refused. The message names DESK, MAIN, 40 asked and 38 on hand. On hand 38, no new ledger row, the document is still a
+draft.
 
 Rules 5, 6.
 
@@ -46,10 +47,11 @@ Rule 5.
 
 ### EX-01-04 The same item on two lines
 
-MAIN holds 10 DESK. One issue with two lines: 6 DESK and 5 DESK. It is refused; the second line is changed to 4 and it is posted again.
+MAIN holds 10 DESK. One issue with two lines: 6 DESK and 5 DESK. It is refused; the second line is changed to 4 and it is posted
+again.
 
-**Answer.** The first attempt is refused because 11 are asked and 10 are there. The second leaves on hand 0 and writes two ledger rows,
-−6 and −4.
+**Answer.** The first attempt is refused because 11 are asked and 10 are there. The second leaves on hand 0 and writes two ledger
+rows, −6 and −4.
 
 Rule 7.
 
@@ -83,8 +85,8 @@ Rule 8.
 
 Receive two lines of SCREW into MAIN: 3 boxes and 50 pieces. Issue 1.5 boxes. Then try to issue 0.333 box.
 
-**Answer.** After the receipt 650, after the issue 350. The last one is refused: 0.333 × 200 = 66.6 is not a whole number of pieces. On
-hand 350.
+**Answer.** After the receipt 650, after the issue 350. The last one is refused: 0.333 × 200 = 66.6 is not a whole number of pieces.
+On hand 350.
 
 Rule 2.
 
@@ -92,7 +94,8 @@ Rule 2.
 
 Receive OIL into MAIN on one document with three lines of 1 US gallon each. On a second document, receive one line of 3 US gallons.
 
-**Answer.** The first adds 11.355 litres (3.78541 rounds to 3.785, three times). The second adds 11.356 (11.35623 rounded). On hand 22.711.
+**Answer.** The first adds 11.355 litres (3.78541 rounds to 3.785, three times). The second adds 11.356 (11.35623 rounded). On hand
+22.711.
 
 Rule 2.
 
@@ -142,11 +145,11 @@ Rules 6, 9.
 
 ### EX-01-15 Stock is kept by batch
 
-Receive GLUE into MAIN: 5 kg of batch L1 and 7 kg of batch L2. Try to receive 1 kg without a batch. Try to issue 6 kg of L1. Issue 6 kg
-of L2.
+Receive GLUE into MAIN: 5 kg of batch L1 and 7 kg of batch L2. Try to receive 1 kg without a batch. Try to issue 6 kg of L1. Issue 6
+kg of L2.
 
-**Answer.** The receipt without a batch is refused. The issue of L1 is refused: L1 holds 5, though there are 12 in all. At the end L1 has 5
-and L2 has 1.
+**Answer.** The receipt without a batch is refused. The issue of L1 is refused: L1 holds 5, though there are 12 in all. At the end
+L1 has 5 and L2 has 1.
 
 Rules 6, 15.
 
@@ -155,17 +158,18 @@ Rules 6, 15.
 Batch L1 expires on T, batch L2 expired on T−1. MAIN holds 5 kg of each. Issue 1 kg of each with the reason *own use*, on separate
 documents. Issue 2 kg of L2 with the reason *scrap*. Transfer 1 kg of L2 to SHOP.
 
-**Answer.** L1 can be issued: 4 left. L2 for own use is refused. The scrap and the transfer are posted: L2 has 2 in MAIN and 1 in SHOP.
+**Answer.** L1 can be issued: 4 left. L2 for own use is refused. The scrap and the transfer are posted: L2 has 2 in MAIN and 1 in
+SHOP.
 
 Rule 16.
 
 ### EX-01-17 Filling in batches
 
-MAIN holds GLUE: L1 5 kg expiring T+30, L2 4 kg expiring T+10, L3 10 kg without expiry, L4 6 kg expired on T−1. A draft issue has one
-line of 12 kg without a batch. Fill in batches. On another draft do the same for 20 kg.
+MAIN holds GLUE: L1 5 kg expiring T+30, L2 4 kg expiring T+10, L3 10 kg without expiry, L4 6 kg expired on T−1. A draft issue has
+one line of 12 kg without a batch. Fill in batches. On another draft do the same for 20 kg.
 
-**Answer.** 12 kg becomes L2 4, L1 5, L3 3. 20 kg becomes L2 4, L1 5, L3 10 and a line of 1 kg without a batch, and posting that document is
-refused. Filling in changes no balance.
+**Answer.** 12 kg becomes L2 4, L1 5, L3 3. 20 kg becomes L2 4, L1 5, L3 10 and a line of 1 kg without a batch, and posting that
+document is refused. Filling in changes no balance.
 
 Rule 17.
 
@@ -175,8 +179,8 @@ Rule 17.
 
 Into MAIN: receive 10 DESK on T−10, issue 8 on T−5, receive 20 on T−3. Now post an issue of 5 dated T−4. Then the same dated T−3.
 
-**Answer.** On hand is 22 before. The issue on T−4 is refused: that day ended with 2. The one on T−3 is posted: that day then ends with
-17, and on hand is 17.
+**Answer.** On hand is 22 before. The issue on T−4 is refused: that day ended with 2. The one on T−3 is posted: that day then ends
+with 17, and on hand is 17.
 
 Rules 12, 14.
 
@@ -198,8 +202,8 @@ Rule 12.
 
 ### EX-01-21 A closed period
 
-A manager closes through T−7. Post receipts of 1 DESK into MAIN dated T−7 and T−6. The manager adds a closing through T−9. Post receipts
-of 1 DESK dated T−8 and T−9.
+A manager closes through T−7. Post receipts of 1 DESK into MAIN dated T−7 and T−6. The manager adds a closing through T−9. Post
+receipts of 1 DESK dated T−8 and T−9.
 
 **Answer.** T−7 is refused, T−6 is posted, T−8 is posted, T−9 is refused. On hand 2.
 
@@ -211,8 +215,8 @@ Rule 13.
 
 Receive 50 DESK into MAIN, issue 12, reverse the issue. Try to reverse it again, and to reverse the reversing movement.
 
-**Answer.** On hand 38, then 50. The issue is reversed, the new movement is posted. Three ledger rows: +50, −12, +12, and the last names
-the second. Both further attempts are refused.
+**Answer.** On hand 38, then 50. The issue is reversed, the new movement is posted. Three ledger rows: +50, −12, +12, and the last
+names the second. Both further attempts are refused.
 
 Rule 18.
 
@@ -228,10 +232,11 @@ Rules 6, 18.
 
 ### EX-01-24 Goods leave after they were counted
 
-MAIN holds 100 DESK, 400 SCREW, 4 litres of OIL and 9 kg of GLUE in batch L1. Load stock into a count. The clerk enters 97
-DESK, 400 SCREW, 0 OIL and leaves GLUE empty. Then 10 DESK are issued. A manager posts the count.
+MAIN holds 100 DESK, 400 SCREW, 4 litres of OIL and 9 kg of GLUE in batch L1. Load stock into a count. The clerk enters 97 DESK, 400
+SCREW, 0 OIL and leaves GLUE empty. Then 10 DESK are issued. A manager posts the count.
 
-**Answer.** DESK 87 (90 on hand, and 3 were missing), SCREW 400, OIL 0, GLUE 9. The count writes two ledger rows, −3 DESK and −4 OIL.
+**Answer.** DESK 87 (90 on hand, and 3 were missing), SCREW 400, OIL 0, GLUE 9. The count writes two ledger rows, −3 DESK and −4
+OIL.
 
 Rules 20, 21.
 
@@ -245,13 +250,13 @@ Rules 19, 21.
 
 ### EX-01-26 A count that no longer fits
 
-MAIN holds 10 DESK. Load stock into a count and enter 5. Then 9 DESK are issued. Post the count. The clerk counts again, enters 1, and the
-count is posted again.
+MAIN holds 10 DESK. Load stock into a count and enter 5. Then 9 DESK are issued. Post the count. The clerk empties the quantity,
+saves, counts again, enters 1, and the count is posted again.
 
-**Answer.** The first posting is refused, naming DESK: 5 are missing and only 1 is on hand. The second is posted without a ledger row. On
-hand 1.
+**Answer.** The first posting is refused, naming DESK: 5 are missing and only 1 is on hand. The second is posted without a ledger
+row. On hand 1.
 
-Rules 20, 21, 22.
+Rules 20, 21, 23.
 
 ### EX-01-30 Goods leave between loading and counting
 
@@ -263,8 +268,8 @@ Rules 20, 21.
 
 ### EX-01-31 A count written on paper
 
-MAIN holds 100 DESK. The clerk counts 97 and writes it down. An hour later 10 DESK are issued. After that the clerk loads stock into a count,
-sets *counted at* to the time of the counting and enters 97. Post the count.
+MAIN holds 100 DESK. The clerk counts 97 and writes it down. An hour later 10 DESK are issued. After that the clerk loads stock into
+a count, sets *counted at* to the time of the counting and enters 97. Post the count.
 
 **Answer.** On hand 87. The system held 100 at counting time, so the ledger row is −3.
 
@@ -272,11 +277,12 @@ Rules 20, 21.
 
 ### EX-01-32 Two counts of the same goods
 
-MAIN holds 100 DESK. Two clerks each load stock into their own count and enter 97. A manager posts the first count, then the second.
+MAIN holds 100 DESK. Two clerks each start a count, add a line for DESK by hand and enter 97. A manager posts the first count, then
+the second.
 
 **Answer.** The first writes −3. The second is refused, naming DESK, because the first count has corrected it since. On hand 97.
 
-Rule 21.
+Rule 22.
 
 ## Running low
 
@@ -286,22 +292,214 @@ DESK in MAIN has minimum 20 and target 60. Run the check with 20 on hand, then w
 
 **Answer.** At 20 it is not low. At 19 it is low and the suggestion is 41.
 
-Rule 23.
+Rule 24.
 
 ### EX-01-28 Expired goods do not count
 
-GLUE in MAIN has minimum 20 and target 60. MAIN holds 15 kg of a batch without expiry and 10 kg of a batch that expired on T−1. Run the
-check.
+GLUE in MAIN has minimum 20 and target 60. MAIN holds 15 kg of a batch without expiry and 10 kg of a batch that expired on T−1. Run
+the check.
 
 **Answer.** Usable 15, low, suggestion 45. On hand is still 25.
 
-Rule 23.
+Rule 24.
 
 ### EX-01-29 One notice for each time it runs low
 
-DESK in MAIN has minimum 20 and target 60, and MAIN has a keeper. The hourly check runs with these quantities on hand, in this order: 30,
-19, 18, 18, 25, 19.
+DESK in MAIN has minimum 20 and target 60, and MAIN has a keeper. The hourly check runs with these quantities on hand, in this
+order: 30, 19, 18, 18, 25, 19.
 
 **Answer.** Two notices, at the first 19 and at the last 19.
 
-Rule 24.
+Rule 25.
+
+## Purchases, sales and costs without orders
+
+### EX-01-33 Bought by the box, sold by the piece
+
+A stock manager receives 2 boxes of SCREW into MAIN with the reason *purchase*, a supplier, the supplier's delivery note number and
+a unit cost of 12.00. The box is then changed from 200 to 100 pieces. A clerk issues 30 pieces with the reason *sale* to a customer.
+
+**Answer.** On hand 370. The receipt line keeps 200 base units per unit, base quantity 400 and 12.00 per box. The clerk sees the
+receipt line without its cost.
+
+Rules 2, 3, and the role table.
+
+## More on quantities
+
+### EX-01-34 Exactly half
+
+OIL has another unit, *can*, that holds 1.0005 litres. Receive 1 can into MAIN.
+
+**Answer.** On hand 1.001. Computed in floating point it would come out as 1.000.
+
+Rule 2.
+
+### EX-01-35 Quantities that are refused
+
+Try to receive into MAIN, each on its own document: 0 DESK, −1 DESK, 1.0005 litres of OIL, 0.123456 US gallon of OIL, 0.0001 US
+gallon of OIL.
+
+**Answer.** All five are refused: not above zero, not above zero, more decimals than the item has, more than 5 decimals, rounds to
+zero (0.000378541 litre). On hand 0.
+
+Rules 1, 2.
+
+### EX-01-36 Five hundred lines
+
+An import creates a draft receipt with 501 lines. Post it, delete one line, post again. Separately, MAIN holds 750 combinations of
+item and batch. Load stock into a new count, then into a second one.
+
+**Answer.** The draft with 501 lines is refused and stays a draft; with 500 it is posted. The first count gets 500 lines, the second
+the other 250.
+
+Rules 10, 19.
+
+### EX-01-37 Inactive items and warehouses
+
+MAIN holds 10 DESK, SHOP holds 1. DESK is made inactive. Receive 1 DESK into MAIN. Issue 4 from MAIN. Make SHOP inactive. Issue the
+1 DESK from SHOP, make SHOP inactive, then transfer 1 DESK from MAIN to SHOP.
+
+**Answer.** The receipt is refused, the issue is posted. SHOP cannot be made inactive while it holds 1; after the issue it can. The
+transfer is refused. MAIN 6, SHOP 0.
+
+Rule 11.
+
+## Two people at once
+
+### EX-01-38 One movement reversed by two people
+
+50 DESK are received into MAIN and 12 issued. Two managers press Reverse on the issue at the same moment.
+
+**Answer.** One succeeds and the other is told that it has already been reversed. On hand 50, three ledger rows.
+
+Rules 8, 18.
+
+### EX-01-39 Two counts posted at once
+
+As EX-01-32, but two managers post the two counts at the same moment.
+
+**Answer.** One is posted, the other refused, naming DESK. On hand 97.
+
+Rules 8, 22.
+
+### EX-01-40 Two issues dated back at once
+
+Into MAIN: receive 10 DESK on T−10 and 8 on T. At the same moment one user posts an issue of 5 dated T−4 and another an issue of 8
+dated T−6.
+
+**Answer.** One of the two is posted and the other refused, whichever comes first. On hand 13 if the 5 were posted, 10 if the 8
+were. No day ends below zero.
+
+Rule 14. Together they would leave −3 on T−4.
+
+### EX-01-41 A line changed while its document is posted
+
+MAIN holds 100 DESK. A draft issue has one line of 5. At the same moment one user posts it and another changes the line to 50.
+
+**Answer.** The document is posted. Either the change is refused, the line says 5 and on hand is 95, or the change comes first, the
+line says 50 and on hand is 50. Never one number on the document and another in the ledger.
+
+Rule 8.
+
+## More on counting
+
+### EX-01-42 A movement entered late
+
+MAIN has held 100 DESK since T−5 in the system, but 10 left yesterday and nobody entered it. The clerk counts and enters 90. Then
+the issue of 10, dated T−1, is posted. A manager posts the count. The clerk empties the quantity, saves, counts again, enters 90,
+and the count is posted again.
+
+**Answer.** The first posting is refused, naming DESK. The second is posted without a ledger row. On hand 90. Without the refusal it
+would be 80.
+
+Rules 20, 22.
+
+### EX-01-43 Broken goods written off between counting and posting
+
+MAIN holds 100 DESK. The clerk counts and enters 97. A manager finds the 3 broken ones and posts an issue of 3 with the reason
+*scrap*. Then the count is posted.
+
+**Answer.** Refused, naming DESK. On hand 97.
+
+Rule 22.
+
+### EX-01-49 A paper count and a movement entered late
+
+MAIN has held 100 DESK since T−5 in the system. 10 left on the morning of T−1 and nobody entered it. That evening the clerk counted
+90 and wrote it down. On T the issue of 10, dated T−1, is posted. The clerk then enters the count with *counted at* on the evening
+of T−1 and 90 DESK. The count is posted.
+
+**Answer.** Refused, naming DESK. On hand 90. Without the refusal it would be 80.
+
+Rule 22.
+
+### EX-01-50 The reason is changed while a clerk posts
+
+MAIN holds 10 DESK. A clerk's draft issue of 1 has the reason *sale*. At the same moment the clerk presses Post and, in a second
+window, saves the reason *scrap*.
+
+**Answer.** Either the document is posted as a sale and the change is refused, on hand 9, or the change comes first and posting is
+refused, on hand 10. A clerk's posted scrap never exists.
+
+Rule 8, and the role table.
+
+### EX-01-44 A typing mistake in a count
+
+MAIN holds 100 DESK. The clerk enters 79. Then 10 DESK are issued with the reason *sale*, dated T. The clerk sees the mistake and
+corrects 79 to 97. The count is posted.
+
+**Answer.** On hand 87. The correction keeps the counting time, when the system held 100, so the ledger row is −3.
+
+Rules 20, 21.
+
+## More on dates, batches and reversing
+
+### EX-01-45 Reversing after things have changed
+
+Receive 2 boxes of SCREW into MAIN. The box is changed from 200 to 100 pieces. Reverse the receipt. Separately, MAIN holds 20 DESK;
+transfer 8 to SHOP, issue 3 from SHOP, and reverse the transfer.
+
+**Answer.** The receipt's reversal takes out 400 and leaves 0 SCREW. The transfer's reversal is refused, because it needs 8 in SHOP
+and 5 are there. DESK: MAIN 12, SHOP 5.
+
+Rules 3, 6, 18.
+
+### EX-01-46 Batches with the same expiry
+
+MAIN holds GLUE: L7 3 kg received on T−3 and L5 3 kg received on T−2, both expiring T+30. A draft transfer to SHOP has one line of 4
+kg without a batch. Fill in batches.
+
+**Answer.** L7 3, L5 1.
+
+Rule 17.
+
+### EX-01-47 Closing and counting
+
+MAIN holds 10 DESK. A manager tries to close through T+1, then closes through T. A clerk counts and enters 9, and the count is
+posted. The manager adds a closing through T−1, and the count is posted again.
+
+**Answer.** Closing through T+1 is refused. The count is refused while T is closed and stays a draft. After the second closing it is
+posted: on hand 9.
+
+Rules 12, 13, 23.
+
+## Who may do what
+
+### EX-01-48 The role table
+
+MAIN holds 10 DESK. For each attempt a separate user holds only the named set.
+
+| Who | Attempt | Answer |
+|---|---|---|
+| Employee | open the on-hand list; open the ledger; create a movement | yes; no; no |
+| Stock clerk | post an issue of 1, reason *sale*; post an issue of 1, reason *scrap*; post a receipt of 1, reason *found* | yes; no; no |
+| Stock clerk | reverse the posted issue; post a count; read the system's quantity on a count line | no; no; no |
+| Stock clerk | edit a balance or a ledger row; set a draft's status to posted | no; no |
+| Stock manager | post the scrap issue; reverse the clerk's issue; add a closing | yes; yes; yes |
+| Stock manager | create an item; edit a balance | no; no |
+| Master data | create an item; create a movement | yes; no |
+| Administrator | edit a ledger row or a balance | no |
+
+**Answer.** As in the table. On hand 9 at the end: 10, −1 sold, −1 scrapped, +1 reversed.
+
+The role table.
