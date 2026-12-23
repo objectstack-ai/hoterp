@@ -1,9 +1,82 @@
 ---
 title: Items, Warehouses and Partners
-description: Items and their units and groups, warehouses, customers and suppliers, and how to import them.
+description: Items and their units and groups, warehouses, customers and suppliers, and what can change once they are used.
 order: 1
 ---
 
 # Items, Warehouses and Partners
 
-This page is written together with the part of HotERP it describes, which is not built yet.
+Before goods can move, HotERP has to know them and the places they are kept in. Everything on this page is under **Master Data** in the
+menu. Whoever holds the position *Master Data Keeper* enters and changes it; everyone else reads it. A new company starts empty.
+
+## Warehouses
+
+A warehouse is a place whose stock you want to know and count by itself: the main store, the shop, a van. Give it a short **Code**, a
+**Name** and a **Keeper**. The keeper is told when an item runs low there.
+
+## Items
+
+An item is something you keep in stock. Open **Items**, press **New Item** and enter:
+
+- **Code**: short and unique, such as `SCR-4X40`. People type it, and messages name the item by it. Capital and small letters make
+  different codes, so agree on one way of writing them.
+- **Base Unit**: the unit its stock is kept in, usually the smallest one you handle: the piece, not the box.
+- **Decimals**: how many decimals a quantity in the base unit may have. 0 for pieces, so that nobody receives half a desk. 3 for
+  kilograms kept to the gram.
+- **Kept in Batches**: tick it when you must know which delivery something came from or when it expires. Every receipt, issue and count then
+  names the batch.
+- **Group** and **Barcode**, if you use them.
+
+Think about base unit, decimals and batches before the first receipt. **Once an item has moved, these three cannot change any more**, because every
+quantity in its history was written with them. If one of them was wrong, make the item inactive, enter a new item, issue what is left of the
+old one and receive it as the new one.
+
+### Other Units
+
+An item is often bought in another unit than it is kept in. Under **Other Units**, press **Add**, choose the unit, and enter in
+**Holds (Base Units)** how many base units one of it holds: 200 for a box of 200 screws. A receipt of 3 boxes then brings in 600 screws.
+
+- When a box holds 150 from now on, change the number. Documents that are posted already keep the 200 they were posted with.
+- A box may have a barcode of its own. Scanning it enters the item and the unit together.
+- A barcode belongs to one item or one unit only, so that a scan has one answer. HotERP says which item has it already.
+
+### Groups
+
+Groups sort items for lists, for reports and for counting a part of a warehouse. A group can belong to another: *Boards* to *Materials*.
+
+## Customers and Suppliers
+
+Enter whom you sell to and whom you buy from, each with a code. Contact, addresses, tax number and currency are optional. The
+currency is the three-letter code, such as `USD`.
+
+## When Something Is No Longer Used
+
+**What was never used can be deleted.** An item goes with its other units and its reorder levels, a warehouse with its reorder levels.
+
+**What has been used stays**, because documents and the stock ledger name it. Untick **Active** instead:
+
+| Made inactive | What still works |
+|---|---|
+| Item | It can be issued, transferred and counted, so that the rest can go. It is no longer received. |
+| Warehouse | Nothing. One that still holds stock cannot be made inactive: transfer or issue what is there first. |
+| Customer, supplier | It leaves the list **Active Customers** or **Active Suppliers**. |
+
+The lists open with what is active. Choose **All Items**, **All Customers** or **All Suppliers** to see the rest.
+
+## What a Message Means
+
+| Message | What to do |
+|---|---|
+| **… has already moved in stock, so its base unit …** | See [Items](#items) above. The name and everything else can still change. |
+| **… still holds stock, so it cannot be made inactive** | The message names one item that is there. **On Hand** shows them all. |
+| **The barcode … already belongs to …** | Correct the barcode, or remove it from the other item first. |
+| **This is already the base unit of …** | The base unit is not entered again under **Other Units**. |
+| **… already has this as one of its other units** | You are changing the base unit to a unit the item has as another one. Delete it there first. |
+| **… cannot belong to …** | The group you chose is itself inside this group. Choose another one, or leave **Belongs To** empty. |
+| **This Item is still referenced by …** | It has been used, so it cannot be deleted. Untick **Active** instead. |
+
+## Who Changed What
+
+HotERP keeps every change of master data: who, when, the value before and the value after, such as a box that held 200 and now holds 150, or a
+batch whose expiry was moved. You see it under **Activity** on the record; for one of an item's other units, open the unit. An
+administrator finds all changes in **Setup**, in the audit log.

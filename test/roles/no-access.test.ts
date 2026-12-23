@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { defineStack } from '@objectstack/spec';
 import { bootStack, type VerifyStack } from '@objectstack/verify';
-import config from '../../objectstack.config';
+import config from '../fixtures/config';
 import { bootCompany, type Company } from '../fixtures/stock-company';
 
 // `pnpm verify:rls` should prove this from the metadata and cannot on ObjectStack 19.0.0 (docs/stages/01/trials.md).
