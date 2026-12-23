@@ -9,8 +9,8 @@ installs and can be used for real work. Stage 3 completes purchasing, sales and 
 |---|---|---|
 | 0 Foundation | repository, rules, checks, an app that installs | the empty app installs and every check is green |
 | 1 Stock | items, units, warehouses, customers, suppliers; spreadsheet import; receipts, issues, transfers, counts, batches, low-stock reminders | 40 people issuing at once never oversell; on-hand equals the sum of the ledger |
-| 2 Purchasing and sales | requests, orders, reserving stock for an order, partial receipts and deliveries, returns | one run from purchase to delivery, every quantity right; reserved stock cannot be taken by another order |
-| 3 Receivables and payables | open items, receipts and payments, prepayments, matching, statements, ageing, goods received before the invoice, cost and margin, export to accounting software | balances equal a hand-kept ledger line by line |
+| 2 Purchasing and sales | requests, orders, reserving stock for an order, partial receipts and deliveries, returns; every order line keeps ordered, delivered and billed quantities | one run from purchase to delivery, every quantity right; reserved stock cannot be taken by another order |
+| 3 Receivables and payables | bills to customers and from suppliers, for part of an order or several deliveries at once (business documents, not tax invoices); open items, receipts and payments, prepayments, matching, statements, ageing, goods received before the invoice, cost and margin, export to accounting software | balances equal a hand-kept ledger line by line |
 | 4 Production | bills of material, routings, work orders, material issue, job reporting, completion | one work order from issue to stock, with materials and batches traceable |
 | 5 Planning and subcontracting | requirements calculation, purchase and production suggestions, subcontracting | a multi-level result equals the hand-worked answer |
 | 6 Quality and equipment | incoming, in-process and final inspection, nonconforming goods, maintenance plans, repairs | goods that failed inspection cannot be issued or delivered |
@@ -26,10 +26,14 @@ depend on production and may run beside stage 4.
 
 ## Whose design each stage follows
 
-**Business Central is the main reference**: its licence lets agents read and reuse it, its documentation explains the rules, its tests
-describe scenarios, and its ledgers are append-only and work without a general ledger. Only its rules are taken. Its setup burden
-(posting groups, journals, dimensions, multi-level warehousing) stays hidden behind defaults or left out. Odoo sets the bar for
-simplicity; ERPNext is the check that the list of documents is right. Licence limits are in [`AGENTS.md`](../AGENTS.md).
+**ERPNext is the main reference for documents**: which ones exist, their fields, states and flow. Its scope is nearly ours and it is
+metadata-driven like ObjectStack, so a specification maps to objects almost one to one.
+
+**Business Central is the reference for ledgers, costing and planning**: append-only ledgers that work without a general ledger, with
+documentation that explains each rule and tests that describe scenarios. Its setup burden (posting groups, journals, dimensions,
+multi-level warehousing) is left out. ERPNext's habit of storing running balances on ledger rows is not taken.
+
+Odoo sets the bar for simplicity. What may be read, and by whom, is in [`AGENTS.md`](../AGENTS.md).
 
 | Stage | Business Central | ERPNext | Odoo |
 |---|---|---|---|
@@ -45,8 +49,10 @@ simplicity; ERPNext is the check that the list of documents is right. Licence li
 - **Quantity and value are two ledgers.** Stage 1 fixes the shape of both, though value is first used in stage 3. Storing a running
   balance on each ledger row would force every later row to be rewritten when an old document is entered late.
 - **Stock is kept by item, warehouse and batch from the first day.** Adding batch later would mean migrating every customer's stock.
-- **Planning is sized for a few thousand items**, and refuses a larger run with a clear message. Measured on ObjectStack 19.0.0 in an action body: 3,000 items with 9,000 bill lines
-  took about 0.4 seconds; 30,000 with 90,000 ran out of memory when read at once.
+- **Planning runs as a background job.** Measured on ObjectStack 19.0.0 with 256 MB: 30,000 items with 90,000 bill lines took 3.4
+  seconds and matched the reference answer, but froze the server for 2.8 seconds while it read them. So it reads and computes in
+  slices. A run larger than the stated limit is refused with a clear message.
+- **The first version is self-hosted on PostgreSQL.**
 - **Document numbers are unique and increasing, not gapless.** That is what the platform's auto-number promises.
 
 ## Open
@@ -54,6 +60,7 @@ simplicity; ERPNext is the check that the list of documents is right. Licence li
 - Which accounting software to connect first (stage 3). Until then, export to a standard spreadsheet.
 - Which costing methods come first: moving average and first-in-first-out are proposed; month-end weighted average has no ready model
   in the reference products (stage 3).
-- Multi-line documents on the hosted Turso database are not atomic yet:
-  [objectstack#32500](https://github.com/objectstack-ai/objectstack/issues/32500). Self-hosted PostgreSQL is not affected.
+- Before the hosted cloud can be offered, multi-line documents must be atomic on its Turso database:
+  [objectstack#32500](https://github.com/objectstack-ai/objectstack/issues/32500).
+- How a user starts a background job from a button and sees it finish: tried in the stage 1 design.
 - One package or several: decided in the stage 1 design, before the first business object is written.

@@ -18,6 +18,7 @@ planning, quality and equipment. What is built, in which order and what "done" m
   to the customer's accounting software.
 - **A platform defect is never worked around.** File it at objectstack with the smallest metadata that shows it, mark the card here
   `pm:blocked` with a `Blocked-by:` line, and resume when the fix is in the installed version.
+- **The first version is for customers who host it themselves, on PostgreSQL.** The hosted cloud is not a target yet.
 - **Runs on the community edition.** Enterprise features may add to it, ⛔ never be required by it.
 
 Read the `objectstack-project` skill (`.claude/skills/objectstack-project/SKILL.md`) before deciding where a change belongs, writing
@@ -29,12 +30,17 @@ HotERP is Apache-2.0. Other products are studied for how the business works, und
 
 | Product | Licence | What an agent may do |
 |---|---|---|
-| Odoo Community | LGPL-3.0 | read about the design. ⛔ No code copied, translated or rewritten side by side |
-| ERPNext | GPL-3.0 | the same as Odoo |
+| ERPNext | GPL-3.0 | a design session may read the source and write the specification in its own words. ⛔ No code, comments, messages, test data or table layouts copied or translated |
+| Odoo Community | LGPL-3.0 | the same as ERPNext |
 | Microsoft Business Central (BCApps) | MIT | may reuse code, keeping Microsoft's copyright and licence notice in the file and in `NOTICE` |
 | SAP Business One | closed | public documentation only |
 
-⛔ A thread that writes HotERP code does not open Odoo or ERPNext source. It works from the design in `docs/`.
+**Reading and implementing are separate sessions** (product owner's decision, 2026-12-23). ⛔ A session that has read ERPNext or Odoo
+source writes no HotERP code, and a session that writes code never opens that source: it works from the specification in `docs/`
+alone. Objects and fields come from what the business needs and from ObjectStack's own conventions: a field a sales order cannot do without
+may well exist in ERPNext too, ⛔ but its list of tables and fields is never taken over as a whole. The reviewer of a specification
+checks that it states business rules and quotes no source. Each stage's design names the
+products and versions that were read.
 ⛔ No other product's name or logo appears in the app, its demo data or its marketing.
 
 ## Rules that hold everywhere
@@ -51,9 +57,13 @@ HotERP is Apache-2.0. Other products are studied for how the business works, und
 5. **Documents are drafted, posted, then reversed.** Only posting writes to a ledger. A posted document is not edited.
 6. **Quantities and money are decimals with a stated precision**, and the rounding rule is written where the number is computed.
 7. **Predicates are CEL and total**: `record.<field>`, never a bare name, with `has(record.<field>)` where the field can be absent.
-8. **Hook and action bodies run in a sandbox with no module scope.** Declare every constant and helper inside the body.
-9. **The default record page and form first.** An authored one states in the file which business need the default cannot meet.
-10. **Every change ships complete**: English labels and help text, permissions, a phone-usable screen, demo data, and the
+8. **Heavy work is a job, in pages.** Hooks and actions are short. Requirements planning, recosting and the like run as a `job` body
+   with its own `timeoutMs` and `memoryMb` (at most 256). A job runs inside the server process and freezes it while it computes, so it
+   works in short slices and can resume. Packaged jobs run only where `OS_AUTOMATION_SCHEDULED_WORK_ENABLED=true`: the deployment
+   files set it.
+9. **Hook and action bodies run in a sandbox with no module scope.** Declare every constant and helper inside the body.
+10. **The default record page and form first.** An authored one states in the file which business need the default cannot meet.
+11. **Every change ships complete**: English labels and help text, permissions, a phone-usable screen, demo data, and the
     user docs it affects, in the same PR.
 
 ## Testing
