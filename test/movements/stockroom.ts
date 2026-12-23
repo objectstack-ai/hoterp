@@ -127,7 +127,7 @@ export const stockroom = (company: Company, call: Call, rows: Rows) => {
       const found = await rows('erp_stock_ledger');
       return found
         .map((row) => ({ ...row, item: codeOf(row.item), warehouse: codeOf(row.warehouse), batch: codeOf(row.batch), quantity: Number(row.quantity) }) as Record<string, any>)
-        .sort((a, b) => Date.parse(a.posted_at) - Date.parse(b.posted_at) || a.source_line_number - b.source_line_number || a.quantity - b.quantity);
+        .sort((a, b) => Number(new Date(a.posted_at)) - Number(new Date(b.posted_at)) || a.source_line_number - b.source_line_number || a.quantity - b.quantity);
     },
     quantities: async () => (await room.ledger()).map(({ quantity }) => quantity),
     /** AGENTS.md: after every test that posts, on-hand still equals the sum of the ledger. */
@@ -147,9 +147,9 @@ export type Stockroom = ReturnType<typeof stockroom>;
 
 const EMPTIED = ['erp_stock_count_line', 'erp_stock_count', 'erp_stock_ledger', 'erp_stock_balance', 'erp_stock_movement_line', 'erp_stock_movement', 'erp_stock_closing', 'erp_batch', 'erp_supplier', 'erp_customer'];
 
-/** The stockroom in this process, on an empty database. */
-export const openStockroom = async () => {
-  const stack = await bootStack(config);
+/** The stockroom in this process, on an empty database. A test may add to the app what only it needs, such as a permission set. */
+export const openStockroom = async (app: Parameters<typeof bootStack>[0] = config) => {
+  const stack = await bootStack(app);
   const company = await bootCompany(stack);
   const answerOf = async (response: Response): Promise<Answer> => {
     const json = await response.json().catch(() => ({}));
