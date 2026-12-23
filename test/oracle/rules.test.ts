@@ -93,6 +93,37 @@ describe('lines', () => {
   });
 });
 
+describe('line numbers', () => {
+  const numbers = (id: string) => model.movement(id).lines.map((line) => [line.line, line.quantity]);
+
+  it('the system numbers the lines and does not use the number of a deleted line again', () => {
+    save('R', 'receipt', [desk(10), desk(20), desk(30)]);
+    expect(numbers('R')).toEqual([[1, 10], [2, 20], [3, 30]]);
+    save('R', 'receipt', [{ ...desk(10), line: 1 }, { ...desk(25), line: 2 }]);
+    expect(numbers('R')).toEqual([[1, 10], [2, 25]]);
+    // Line 3 is gone and 9 was never given: both are ignored.
+    save('R', 'receipt', [{ ...desk(40), line: 3 }, { ...desk(50), line: 9 }, { ...desk(25), line: 2 }]);
+    expect(numbers('R')).toEqual([[2, 25], [4, 40], [5, 50]]);
+    expect(model.post('R')).toEqual(OK);
+    expect(model.reverse('R', 'X')).toEqual(OK);
+    expect(model.ledger().map((row) => [row.line, row.quantity])).toEqual([[2, '25'], [4, '40'], [5, '50'], [2, '-25'], [4, '-40'], [5, '-50']]);
+    expect(numbers('X')).toEqual([[2, '25'], [4, '40'], [5, '50']]);
+  });
+
+  it('rule 17: the first piece keeps the number of the line, the others get the next ones of the document', () => {
+    for (const [number, days] of [['L1', 10], ['L2', 20], ['L3', 30]] as const) model.saveBatch({ item: 'GLUE', number, expires: T(days) });
+    post('R', 'receipt', [glue(2, 'L1'), glue(2, 'L2'), glue(2, 'L3'), desk(9)]);
+    save('I', 'issue', [glue(3), desk(9), glue(4), desk(1)]);
+    // Line 4 is deleted, so the next number is 5.
+    save('I', 'issue', [{ ...glue(3), line: 1 }, { ...desk(9), line: 2 }, { ...glue(4), line: 3 }]);
+    expect(model.fillBatches('I')).toEqual(OK);
+    expect(model.movement('I').lines.map(({ line, item, batch, quantity }) => [line, item, batch, quantity])).toEqual([
+      [1, 'GLUE', 'L1', '2'], [2, 'DESK', undefined, 9], [3, 'GLUE', 'L2', '1'],
+      [5, 'GLUE', 'L2', '1'], [6, 'GLUE', 'L3', '2'], [7, 'GLUE', undefined, '1'],
+    ]);
+  });
+});
+
 describe('dates', () => {
   it('rule 12: today is the day in the time zone of the organization', () => {
     clock = Date.UTC(2026, 11, 23, 20);
@@ -182,7 +213,7 @@ describe('reversing', () => {
     post('R', 'receipt', [{ ...desk(3), unit: 'pair', unitCost: '80' }]);
     model.reverse('R', 'X');
     expect(model.movement('X')).toMatchObject({ type: 'receipt', reason: 'purchase', reverses: 'R' });
-    expect(model.movement('X').lines).toEqual([{ item: 'DESK', quantity: '6', unit: 'piece', baseUnitsPerUnit: '1', baseQuantity: '6' }]);
+    expect(model.movement('X').lines).toEqual([{ line: 1, item: 'DESK', quantity: '6', unit: 'piece', baseUnitsPerUnit: '1', baseQuantity: '6' }]);
   });
 
   it('rule 18: a reversal is not dated before the original', () => {
@@ -402,7 +433,7 @@ describe('running low', () => {
     expect(model.levels()).toMatchObject([{ usable: '0', low: true, suggested: '9' }]);
   });
 
-  it('rule 24: an inactive item or warehouse is not checked', () => {
+  it('rule 24: an inactive item or warehouse is never low', () => {
     model.saveLevel({ item: 'DESK', warehouse: 'MAIN', minimum: 5, target: 9 });
     const inactive = { code: 'DESK', unit: 'piece', decimals: 0, active: false };
     model.saveItem(inactive);
@@ -413,6 +444,33 @@ describe('running low', () => {
     expect(model.levels()).toMatchObject([{ usable: null, low: false }]);
     model.saveWarehouse('MAIN');
     expect(model.checkLevels()).toHaveLength(1);
+  });
+
+  it('rule 25: a level that was low while its item was active is noticed again once the item is active again', () => {
+    model.saveLevel({ item: 'DESK', warehouse: 'MAIN', minimum: 20, target: 60 });
+    post('R', 'receipt', [desk(5)]);
+    expect(model.checkLevels()).toEqual([{ item: 'DESK', warehouse: 'MAIN', usable: '5', suggested: '55' }]);
+    const item = { code: 'DESK', unit: 'piece', decimals: 0 };
+    model.saveItem({ ...item, active: false });
+    expect(model.checkLevels()).toEqual([]);
+    expect(model.levels()).toMatchObject([{ usable: null, low: false, suggested: null }]);
+    model.saveItem(item);
+    expect(model.checkLevels()).toEqual([{ item: 'DESK', warehouse: 'MAIN', usable: '5', suggested: '55' }]);
+    expect(model.checkLevels()).toEqual([]);
+  });
+
+  it('rule 25: the same for a warehouse, but not when no check ran while it was inactive', () => {
+    model.saveLevel({ item: 'DESK', warehouse: 'SHOP', minimum: 20, target: 60 });
+    const notice = { item: 'DESK', warehouse: 'SHOP', usable: '0', suggested: '60' };
+    expect(model.checkLevels()).toEqual([notice]);
+    model.saveWarehouse('SHOP', false);
+    model.saveWarehouse('SHOP', true);
+    expect(model.checkLevels()).toEqual([]);
+    model.saveWarehouse('SHOP', false);
+    expect(model.checkLevels()).toEqual([]);
+    expect(model.levels()).toMatchObject([{ usable: null, low: false, suggested: null }]);
+    model.saveWarehouse('SHOP', true);
+    expect(model.checkLevels()).toEqual([notice]);
   });
 
   it('rule 24: the suggestion is the one of the last check', () => {
