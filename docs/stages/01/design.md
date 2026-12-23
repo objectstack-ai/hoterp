@@ -26,10 +26,15 @@ Names carry `erp_`. "Unique" means within one organization.
 | `erp_item_unit` | another unit an item is handled in: unit (not the base unit), how many base units it holds (above zero, at most 5 decimals), barcode. One row per item and unit |
 | `erp_warehouse` | code (unique), name, address, keeper (a user, required), active |
 | `erp_batch` | item, batch number (unique per item), supplier's batch number, made on, expires on |
-| `erp_reorder_level` | item, warehouse, minimum, target. One row per item and warehouse. And, written by the hourly check: usable quantity, suggested quantity, their unit, low yes/no, and since when these four have been the same. The check writes a level only when one of the four has changed |
+| `erp_reorder_level` | item, warehouse, minimum, target. One row per item and warehouse. And, written by the hourly check: usable quantity, suggested quantity, their unit, low yes/no, and since when these four have been the same, and, while it is low, since when it is low. The check writes a level only when one of the four has changed |
+| `erp_low_stock_notice` | written by the check only, one row for each time a level became low: level, low since, keeper, title, message, told yes/no. Unique per level and low since. Deleted with its level |
 | `erp_customer`, `erp_supplier` | code (unique), name, tax number, contact person, phone, email, billing address, delivery address, currency, active |
 
+Codes of items, warehouses, customers and suppliers, and batch numbers, are saved without spaces around them and in capitals
+(JavaScript's `toUpperCase`), so that `a-1` and `A-1` are one code. An import finds a record only by its code as it is stored.
+
 A barcode is optional and unique within an organization, across items and their other units together, so that a scan has one answer.
+It is saved without spaces around it, otherwise as scanned, and compared exactly.
 An item is shown by its name with the code beside it. The item of a batch, and the item and unit of an `erp_item_unit`, cannot be
 changed after creation.
 
@@ -184,7 +189,12 @@ unit, never by the database's collation.
 24. Every hour each reorder level is checked. Usable quantity = on hand in that warehouse over all batches that have not expired. It
     is low when usable is below the minimum, and the suggestion is target minus usable. The target is not below the minimum. A level
     whose item or warehouse is inactive is not low, whatever is on hand, and has no usable or suggested quantity.
-25. The warehouse's keeper gets one notice when a level becomes low, and no other until a check has found it not low.
+25. The warehouse's keeper gets one notice when a level becomes low, and no other until a check has found it not low. The check
+    writes a notice row for each low level that has none for its *low since*, and the notice is sent when the row is created; the
+    unique key lets one of several runs win. A row that is not marked told after 10 minutes is written again. A server that stops
+    between sending and marking therefore sends that notice twice, which is accepted. Rows of an earlier time the level was low are
+    deleted by the check. When the keeper is banned or missing, the notice goes to the organization's owner and administrators and
+    says that the warehouse needs a keeper.
 
 ## Who may do what
 
@@ -308,8 +318,9 @@ the ones that read the ledger: rules 13, 14, 20 and 22.
 5. Take the posting time and write the ledger rows.
 
 Missing balance rows are created at zero before the transaction. When an item's base unit, decimals or batch tracking is changed,
-all its balance rows are written first, with the new base unit, and only then is the ledger looked at for rule 4, so that the change
-waits for a posting under way. The posting reads these three again in step 4.
+the ledger is looked at first, and the change is refused at once if the item has a row there: ledger rows are never deleted, so that
+answer stays right. Only when there is none are its balance rows written in the order of their ids, with the new base unit, and the
+ledger looked at again, so that the change waits for a posting under way. The posting reads these three again in step 4.
 
 Some things that happen in the same instant are let through, and are accepted. Beside a posting: a closing is entered, a warehouse
 is made inactive, and rule 4's three values are changed on an item that has no ledger row yet, while a balance row is being created
@@ -344,9 +355,10 @@ past date.
 
 On the acceptance machine with 10,000 items, 50,000 balance rows and 1,000,000 ledger rows: a 20-line movement posts within 1
 second, a receipt or an issue of 500 lines within 5, a first receipt of 500 items new to the warehouse within 6, and the on-hand
-list opens within 2. A transfer of 500 lines writes twice as many balance rows, and so does its reversal: they may take 10, until
-the platform can write many rows in one call ([#44290](https://github.com/objectstack-ai/objectstack/issues/44290)). These are
-targets, not measurements.
+list opens within 2. A transfer of 500 lines writes twice as many balance rows, and so does its reversal: they may take 10. A count
+of 500 lines also writes to its lines and may take 8; loading 500 lines into it takes at most 5. All three hold until the platform
+can write many rows in one call ([#44290](https://github.com/objectstack-ai/objectstack/issues/44290)). These are targets, not
+measurements.
 
 ## Choices this design makes
 
