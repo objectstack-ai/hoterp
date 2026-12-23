@@ -16,7 +16,7 @@ const TABLE = {
   'create a batch': ['clerk', 'manager', 'master data'],
   'edit a batch': ['manager', 'master data'],
   'write a reorder level': ['manager'],
-  'see unit costs': ['manager', 'sees costs'],
+  'see and write unit costs': ['manager', 'sees costs'],
   // Only the actions do these, whoever presses the button.
   'write a ledger row': [],
   'write a balance': [],

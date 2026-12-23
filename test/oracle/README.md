@@ -35,6 +35,11 @@ for (const [i, step] of steps.entries()) {
 - `balances()` leaves out combinations at zero; the app may keep a row for them.
 - Quantities are text without trailing zeros. Sort the ledger rows of one document before comparing: their order is not a rule.
 - When several rules refuse a document, the app may name another one than the model. Compare that both refuse.
+- A story prints its options, the seed among them, when the test that tells it fails.
+- A step of a story may be dated on an earlier day (`countedAt` too), but all of it is posted today.
 - The model throws an error, and gives no answer, when a test names a record it does not know.
 
-It leaves out what changes no quantity: names, suppliers and customers, document numbers, printing, and who may delete whose draft.
+No story reaches rule 4 (an item that has moved keeps its base unit), rule 24 or rule 25 (the hourly check): the examples and
+`rules.test.ts` hold the model to them, and the app needs tests of its own.
+
+The model leaves out what changes no quantity: names, suppliers and customers, document numbers, printing, and who may delete whose draft.

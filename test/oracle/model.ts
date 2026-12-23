@@ -59,6 +59,8 @@ export type Answer =
       says: string;
       /** Rule 6: what is not there. */
       short?: Shortage[];
+      /** Rule 14: the first day that would end below zero. */
+      day?: Day;
       /** Rules 22 and 23: what to count again. */
       again?: { item: string; batch: string | null }[];
     };
@@ -71,7 +73,7 @@ const CORRECTIONS = ['opening stock', 'found', 'scrap'];
 const MAX_LINES = 500;
 
 class Refusal extends Error {
-  constructor(readonly rule: Broken, message: string, readonly details: { short?: Shortage[]; again?: { item: string; batch: string | null }[] } = {}) {
+  constructor(readonly rule: Broken, message: string, readonly details: Pick<Extract<Answer, { ok: false }>, 'short' | 'day' | 'again'> = {}) {
     super(message);
   }
 }
@@ -85,7 +87,7 @@ interface StoredItem extends Item { units: Map<string, bigint> }
 interface StoredMovement extends Movement { date: Day; status: 'draft' | 'posted' | 'reversed'; reverses?: string; postedLines?: PostedLine[] }
 interface CountLine { item: string; batch: string | null; counted: bigint | null; countedOn: number | null; system?: bigint }
 interface StoredCount { id: string; warehouse: string; group?: string; countedAt: number | null; status: 'draft' | 'posted'; lines: CountLine[] }
-interface StoredLevel { item: string; warehouse: string; minimum: bigint; target: bigint; usable: bigint | null; low: boolean }
+interface StoredLevel { item: string; warehouse: string; minimum: bigint; target: bigint; usable: bigint | null; low: boolean; suggested: bigint | null }
 
 const keyOf = (...parts: (string | null)[]) => JSON.stringify(parts);
 const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
@@ -201,6 +203,13 @@ export function createModel({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     return { perUnit, base };
   };
 
+  /** Rule 14: the first day, from `date` on, that taking out the quantity would leave below zero. */
+  const firstDayBelowZero = ({ item, warehouse, batch, quantity }: Pick<Change, 'item' | 'warehouse' | 'batch' | 'quantity'>, date: Day) => {
+    const rows = rowsOf(item, warehouse, batch);
+    const days = new Set([date, ...rows.map((row) => row.date).filter((day) => day > date)]);
+    return [...days].sort().find((day) => total(rows.filter((row) => row.date <= day)) + quantity < 0n);
+  };
+
   /** Rules 5, 6, 7 and 14, then the ledger rows. Everything that can refuse a document comes before the first row. */
   const write = (document: string, date: Day, changes: Change[]) => {
     const totals = new Map<string, Change>();
@@ -217,13 +226,9 @@ export function createModel({ timeZone = 'UTC', now = Date.now }: ModelOptions =
       const says = short.map((s) => `${s.item}${s.batch === null ? '' : ` ${s.batch}`} in ${s.warehouse}: ${s.asked} asked, ${s.onHand} on hand`);
       refuse(6, says.join('; '), { short });
     }
-    for (const { item, warehouse, batch, quantity } of out) {
-      const rows = rowsOf(item, warehouse, batch);
-      const days = new Set([date, ...rows.map((row) => row.date).filter((day) => day > date)]);
-      for (const day of days) {
-        const left = total(rows.filter((row) => row.date <= day)) + quantity;
-        if (left < 0n) refuse(14, `${item} in ${warehouse} would end ${day} with ${formatDecimal(left)}`);
-      }
+    for (const change of out) {
+      const day = firstDayBelowZero(change, date);
+      if (day !== undefined) refuse(14, `${change.item} in ${change.warehouse} would end ${day} below zero`, { day });
     }
     const postedAt = now();
     ledger.push(...changes.map((change) => ({ ...change, date, document, postedAt })));
@@ -383,15 +388,21 @@ export function createModel({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     }
   };
 
+  /** Rules 2 and 15 for a line of a count, which is in the base unit and may be 0. */
+  const checkCountLine = (item: Item, batch: string | null, counted: bigint | null) => {
+    checkBatch(item, batch);
+    if (counted === null) return;
+    if (counted < 0n) refuse(1, `The counted quantity is below zero: ${formatDecimal(counted)}`);
+    if (counted % stepOf(item) !== 0n) refuse(2, `${formatDecimal(counted)} ${item.unit} has more decimals than ${item.code}`);
+  };
+
   /** Saves the counted quantity of a line, and adds the line when it is not there yet. `null` empties it. */
   const enter = (id: string, itemCode: string, batch: string | null, quantity: Decimal | null, by: PermissionSet[]) => {
     allow(by, 'write a count');
     const count = draftCount(id);
     const item = itemOf(itemCode);
-    checkBatch(item, batch);
     const counted = quantity === null ? null : limitDecimals(quantity, 1, 'The counted quantity');
-    if (counted !== null && counted < 0n) refuse(1, `The counted quantity is below zero: ${quantity}`);
-    if (counted !== null && counted % stepOf(item) !== 0n) refuse(2, `${quantity} ${item.unit} has more decimals than ${item.code}`);
+    checkCountLine(item, batch, counted);
     let line = count.lines.find((other) => other.item === itemCode && other.batch === batch);
     if (!line) count.lines.push((line = { item: itemCode, batch, counted: null, countedOn: null }));
     line.counted = counted;
@@ -407,6 +418,9 @@ export function createModel({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     const date = dayOf(pastMoment(countedAt) ?? now());
     checkDate(date);
 
+    // The item may have changed since a line was saved: until its first ledger row, rule 4 does not hold it.
+    for (const line of lines) checkCountLine(itemOf(line.item), line.batch, line.counted);
+
     // Rules 20 and 21. What has been posted at the counting time is in the system's quantity; the rest came since.
     const counted = lines.flatMap((line, index) => {
       if (line.counted === null) return [];
@@ -414,7 +428,7 @@ export function createModel({ timeZone = 'UTC', now = Date.now }: ModelOptions =
       const rows = rowsOf(line.item, warehouse, line.batch);
       const system = total(rows.filter((row) => row.postedAt <= moment));
       const since = rows.filter((row) => row.postedAt > moment);
-      return [{ line, number: index + 1, moment, since, system, difference: line.counted - system, onHand: total(rows) }];
+      return [{ line, number: index + 1, moment, since, system, difference: line.counted - system }];
     });
     if (counted.length === 0) refuse(21, 'Nothing was counted');
 
@@ -426,7 +440,9 @@ export function createModel({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     countAgain(22, 'Corrected since it was counted', counted.filter(({ since, moment }) => since.some((row) =>
       counts.has(row.document) || row.reverses !== null || CORRECTIONS.includes(row.reason) ||
       (dayOf(row.postedAt) > row.date && row.date <= dayOf(moment)))));
-    countAgain(23, 'More is missing than is on hand', counted.filter(({ onHand, difference }) => onHand + difference < 0n));
+    // With rule 14: below zero now, or at the end of any day since the count's date.
+    countAgain(23, 'More is missing than there was', counted.filter(({ line: { item, batch }, difference }) =>
+      difference < 0n && firstDayBelowZero({ item, warehouse, batch, quantity: difference }, date) !== undefined));
 
     write(id, date, counted.filter(({ difference }) => difference !== 0n).map(({ line: { item, batch }, number, difference }) => (
       { item, warehouse, batch, quantity: difference, reason: 'count', line: number, reverses: null }
@@ -446,7 +462,6 @@ export function createModel({ timeZone = 'UTC', now = Date.now }: ModelOptions =
       return expires === undefined || expires >= today;
     }));
   };
-  const suggested = (level: StoredLevel) => (level.low && level.usable !== null ? formatDecimal(level.target - level.usable) : null);
 
   return {
     // ---- Master data. Each call creates the record or replaces it. ----
@@ -486,7 +501,7 @@ export function createModel({ timeZone = 'UTC', now = Date.now }: ModelOptions =
       if (most < least) refuse(24, `The target ${target} is below the minimum ${minimum}`);
       const key = keyOf(item, warehouse);
       const before = levels.get(key);
-      levels.set(key, { usable: null, low: false, ...before, item, warehouse, minimum: least, target: most });
+      levels.set(key, { usable: null, low: false, suggested: null, ...before, item, warehouse, minimum: least, target: most });
     }),
     /** Rules 12 and 13: closes through a day, or reopens with an earlier one. */
     close: (through: Day, by = ADMINISTRATOR) => answer(() => {
@@ -497,12 +512,13 @@ export function createModel({ timeZone = 'UTC', now = Date.now }: ModelOptions =
 
     // ---- Movements ----
 
-    /** Creates a draft or replaces it. Rule 8: a posted document stays as it is. */
+    /** Creates a draft or replaces it, with all its lines. Rule 8: a posted document stays as it is. */
     save: (movement: Movement, by = ADMINISTRATOR) => answer(() => {
       allow(by, 'write a movement');
       const before = movements.get(movement.id);
       if (before && before.status !== 'draft') refuse(8, `${movement.id} is already ${before.status}`);
       checkDraft(movement);
+      if (movement.lines.some((line) => line.unitCost !== undefined)) allow(by, 'see and write unit costs');
       movements.set(movement.id, { ...structuredClone(movement), date: movement.date ?? dayOf(now()), status: 'draft' });
     }),
     post: (id: string, by = ADMINISTRATOR) => answer(() => post(id, by)),
@@ -515,7 +531,7 @@ export function createModel({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     movement: (id: string, by = ADMINISTRATOR) => {
       const { postedLines, lines, ...head } = movementOf(id);
       const shown: (MovementLine & Partial<PostedLine>)[] = structuredClone(postedLines ?? lines);
-      if (!may(by, 'see unit costs')) for (const line of shown) delete line.unitCost;
+      if (!may(by, 'see and write unit costs')) for (const line of shown) delete line.unitCost;
       return { ...head, lines: shown };
     },
 
@@ -572,8 +588,9 @@ export function createModel({ timeZone = 'UTC', now = Date.now }: ModelOptions =
       const wasLow = level.low;
       level.usable = usable(item, warehouse);
       level.low = level.usable < minimum;
-      return level.low && !wasLow
-        ? [{ item, warehouse, usable: formatDecimal(level.usable), suggested: formatDecimal(target - level.usable) }]
+      level.suggested = level.low ? target - level.usable : null;
+      return level.suggested !== null && !wasLow
+        ? [{ item, warehouse, usable: formatDecimal(level.usable), suggested: formatDecimal(level.suggested) }]
         : [];
     }),
     /** The reorder levels as the last check left them. The suggestion is `null` where nothing is low. */
@@ -582,7 +599,7 @@ export function createModel({ timeZone = 'UTC', now = Date.now }: ModelOptions =
       warehouse: level.warehouse,
       usable: level.usable === null ? null : formatDecimal(level.usable),
       low: level.low,
-      suggested: suggested(level),
+      suggested: level.suggested === null ? null : formatDecimal(level.suggested),
     })),
   };
 }

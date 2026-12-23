@@ -54,16 +54,52 @@ describe('random stories', () => {
     }
   });
 
-  it('between them meet every reason to refuse', () => {
+  it('between them do everything and meet every reason to refuse', () => {
     const met = new Set<number | string>();
     const accepted = new Set<string>();
+    const postings = { all: 0, accepted: 0 };
+    let withLaterGap = 0;
     for (const seed of SEEDS) {
-      const { steps, answers } = retell({ seed });
-      answers.forEach((answer, i) => (answer.ok ? accepted.add(steps[i].do) : met.add(answer.rule)));
+      let laterGap = false;
+      const papers = new Set<string>();
+      retell({ seed }, (model, step, answer) => {
+        if (step.do === 'start count' && step.countedAt) papers.add(step.count);
+        if (step.do === 'post' || step.do === 'reverse' || step.do === 'post count') {
+          postings.all++;
+          if (answer.ok) postings.accepted++;
+        }
+        if (!answer.ok) {
+          met.add(answer.rule);
+          // Rule 14 on a later day than the document's own: checking that day alone would let it pass.
+          if (step.do === 'post' && answer.day !== undefined && answer.day > model.movement(step.movement).date) laterGap = true;
+          return;
+        }
+        accepted.add(step.do);
+        if (step.do === 'start count' && step.group) accepted.add('count of a group');
+        if (step.do === 'post count' && papers.has(step.count)) accepted.add('count of an earlier day');
+        if (step.do === 'post' && model.movement(step.movement).lines.some((line) => line.batch !== undefined)) accepted.add('batches');
+      });
+      if (laterGap) withLaterGap++;
     }
     // Rule 4 is not among them: a story never tries to change the base unit of an item.
     expect([...met].sort()).toEqual([1, 2, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 21, 22, 23, 'role'].sort());
-    expect(accepted.size).toBe(12);
+    // A warehouse that holds stock is the only one a story tries to close, so that step is always refused.
+    expect([...accepted].sort()).toEqual([
+      'batches', 'change unit', 'close', 'count of a group', 'count of an earlier day', 'enter', 'fill batches', 'load stock', 'post',
+      'post count', 'reverse', 'save', 'start count', 'switch item',
+    ]);
+    expect(withLaterGap).toBeGreaterThan(SEEDS.length * 0.8);
+    expect(postings.accepted / postings.all).toBeGreaterThan(2 / 3);
+  });
+
+  it('fill in batches beside lines that name one', () => {
+    const mixed = SEEDS.flatMap((seed) => story({ seed, today: TODAY })).filter((step, i, steps) => {
+      const next = steps[i + 1];
+      if (step.do !== 'save' || next?.do !== 'fill batches') return false;
+      const named = step.movement.lines.filter((line) => line.batch !== undefined).length;
+      return named > 0 && named < step.movement.lines.length;
+    });
+    expect(mixed.length).toBeGreaterThan(SEEDS.length / 2);
   });
 
   it('hold nothing that is refused when refusals are off', () => {
