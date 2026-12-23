@@ -53,6 +53,7 @@ Odoo sets the bar for simplicity. What may be read, and by whom, is in [`AGENTS.
   seconds and matched the reference answer, but froze the server for 2.8 seconds while it read them. So it reads and computes in
   slices. A run larger than the stated limit is refused with a clear message.
 - **The first version is self-hosted on PostgreSQL.**
+- **One app package** for all stages. The platform does not let independent packages relate their data, and customers install one thing.
 - **Document numbers are unique and increasing, not gapless.** That is what the platform's auto-number promises.
 
 ## Open
@@ -62,5 +63,4 @@ Odoo sets the bar for simplicity. What may be read, and by whom, is in [`AGENTS.
   in the reference products (stage 3).
 - Before the hosted cloud can be offered, multi-line documents must be atomic on its Turso database:
   [objectstack#32500](https://github.com/objectstack-ai/objectstack/issues/32500).
-- How a user starts a background job from a button and sees it finish: tried in the stage 1 design.
-- One package or several: decided in the stage 1 design, before the first business object is written.
+- How a user starts a background job from a button and sees it finish: asked of the platform, needed by stage 5 and useful in stage 3.
