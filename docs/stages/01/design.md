@@ -26,7 +26,7 @@ Names carry `erp_`. "Unique" means within one organization.
 | `erp_item_unit` | another unit an item is handled in: unit (not the base unit), how many base units it holds (above zero, at most 5 decimals), barcode. One row per item and unit |
 | `erp_warehouse` | code (unique), name, address, keeper (a user, required), active |
 | `erp_batch` | item, batch number (unique per item), supplier's batch number, made on, expires on |
-| `erp_reorder_level` | item, warehouse, minimum, target. One row per item and warehouse. And, written by the hourly check: usable quantity, suggested quantity, low yes/no, checked at |
+| `erp_reorder_level` | item, warehouse, minimum, target. One row per item and warehouse. And, written by the hourly check: usable quantity, suggested quantity, their unit, low yes/no, and since when the result has been the same. The check writes only levels whose result has changed |
 | `erp_customer`, `erp_supplier` | code (unique), name, tax number, contact person, phone, email, billing address, delivery address, currency, active |
 
 A barcode is optional and unique within an organization, across items and their other units together, so that a scan has one answer.
@@ -183,9 +183,9 @@ unit, never by the database's collation.
 
 24. Every hour each reorder level of an active item and warehouse is checked. Usable quantity = on hand in that warehouse over all
     batches that have not expired. It is low when usable is below the minimum, and the suggestion is target minus usable. The target
-    is not below the minimum.
-25. The warehouse's keeper gets one notice when a level becomes low, and no other until a check has found it at or above its minimum
-    again.
+    is not below the minimum. The check takes a level whose item or warehouse is inactive as not low, without a usable or suggested
+    quantity.
+25. The warehouse's keeper gets one notice when a level becomes low, and no other until a check has found it not low.
 
 ## Who may do what
 
