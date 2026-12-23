@@ -18,10 +18,23 @@ export const StockMovementLine = ObjectSchema.create({
       required: true,
       deleteBehavior: 'cascade',
       inlineEdit: 'grid',
+      inlineTitle: 'Lines',
+      // In the order of the work, and narrow enough that barcode, item and quantity are on a phone together.
+      inlineColumns: [
+        { name: 'barcode', width: 120 },
+        { name: 'item', width: 140 },
+        { name: 'quantity', width: 90 },
+        { name: 'unit', width: 110 },
+        { name: 'batch', width: 140 },
+        { name: 'unit_cost', width: 100 },
+      ],
       relatedListTitle: 'Lines',
-      relatedListColumns: ['line_number', 'item', 'batch', 'quantity', 'unit', 'base_quantity', 'unit_cost'],
+      relatedListColumns: ['line_number', 'item', 'batch', 'quantity', 'base_quantity', 'unit_cost'],
     },
-    line_number: { type: 'number', label: 'Line', scale: 0, min: 0, defaultValue: 0 },
+    // The line grid writes the place of each row, counted from 0, into the first field that has a name like this one or `line_number`.
+    // So this one stands first, and the line hook keeps the two together.
+    position: { type: 'number', label: 'Position', scale: 0, min: 0, hidden: true },
+    line_number: { type: 'number', label: 'Line', scale: 0, min: 1, inlineHelpText: 'Leave it empty to add the line at the end.' },
     // The line hook looks the barcode up, fills in the item and its unit, and empties this field.
     barcode: {
       type: 'text',
@@ -64,7 +77,7 @@ export const StockMovementLine = ObjectSchema.create({
       inlineHelpText: 'What the unit held when the movement was posted.',
     },
     // Quantity times base units per unit, rounded half away from zero to the item's decimals, line by line. Written by posting.
-    base_quantity: { type: 'number', label: 'Base Quantity', readonly: true, precision: 15, scale: 5 },
+    base_quantity: { type: 'number', label: 'In Base Units', readonly: true, precision: 15, scale: 5 },
     unit_cost: {
       type: 'number',
       label: 'Unit Cost',

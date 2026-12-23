@@ -38,6 +38,29 @@ describe('A draft movement', () => {
       expect(await lineOf(boxes.id)).toMatchObject({ base_units_per_unit: null, base_quantity: null });
     });
 
+    it('with the lines of the grid numbered from 1 in their order, saved together or moved, and lines without a number at the end', async () => {
+      const { id } = await receipt();
+      const create = (data: object) => ({
+        object: 'erp_stock_movement_line', action: 'create', data: { stock_movement: id, item: room.idOf('DESK'), ...data },
+      });
+      const batch = (operations: object[]) => room.call('clerk', 'POST', '/batch', { operations, atomic: true });
+      const numbers = async () =>
+        Object.fromEntries((await room.rows('erp_stock_movement_line', { stock_movement: id })).map((line) => [line.quantity, line.line_number]));
+
+      expect(await batch([create({ quantity: 10, position: 0 }), create({ quantity: 20, position: 1 }), create({ quantity: 30, position: 2 })])).toMatchObject({ ok: true });
+      expect(await numbers()).toEqual({ 10: 1, 20: 2, 30: 3 });
+      expect(await batch([create({ quantity: 40 }), create({ quantity: 50 })])).toMatchObject({ ok: true });
+      expect(await numbers()).toEqual({ 10: 1, 20: 2, 30: 3, 40: 4, 50: 5 });
+
+      const [last] = await room.rows('erp_stock_movement_line', { stock_movement: id, line_number: 3 });
+      const [first] = await room.rows('erp_stock_movement_line', { stock_movement: id, line_number: 1 });
+      await room.editLine(last.id, { position: 0 });
+      await room.editLine(first.id, { position: 2 });
+      expect(await numbers()).toMatchObject({ 10: 3, 20: 2, 30: 1 });
+      await room.editLine(first.id, { line_number: 9 });
+      expect(await lineOf(first.id)).toMatchObject({ line_number: 9, position: 8 });
+    });
+
     it('by scanning: a barcode sets item and unit, and is emptied', async () => {
       const [box] = await room.rows('erp_item_unit', { item: room.idOf('SCREW'), unit: UNITS.box });
       await room.call('masterData', 'PATCH', `/data/erp_item/${room.idOf('DESK')}`, { barcode: '4006381333931' });

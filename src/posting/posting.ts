@@ -33,13 +33,10 @@ export interface PostingRoutine {
    */
   postRows(posting: Posting): Promise<void>;
   /**
-   * For an action, whose body has the system's rights: whether its caller may do something. True when `ctx.record`, which the platform
-   * reads as the caller, has the field `may_<something>`; the object declares that field with `requiredPermissions`. The body must not
-   * write the field's name out: the platform hides an action from whoever cannot read a field that its source names.
-   *
-   * PLATFORM-CANDIDATE: a body cannot ask whether its caller holds a capability.
+   * For an action, whose body has the system's rights: whether its caller holds a capability, such as `erp_post_correction`. The
+   * platform gives the body their list; objectstack-ai/objectstack#44291 is to document it. A hook does not get one.
    */
-  callerMay(something: string): boolean;
+  callerMay(capability: string): boolean;
 }
 
 export interface Posting {
@@ -105,7 +102,7 @@ export interface PostedBalance {
 export const POSTING_REFUSALS = ['NOT_ENOUGH_STOCK', 'NOT_ENOUGH_STOCK_THEN', 'PERIOD_CLOSED', 'STOCK_BUSY'] satisfies RefusalCode[];
 
 const POSTING_ROUTINE = `
-const callerMay = (something) => Boolean(ctx.record && 'may_' + something in ctx.record);
+const callerMay = (capability) => (ctx.user?.systemPermissions ?? []).includes(capability);
 const inChunks = (list, size) => Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, (i + 1) * size));
 const balanceKey = (row) => row.item + '|' + row.warehouse + '|' + (row.batch || '-');
 /** One change for each balance row: rule 7. Quantities are whole numbers from here on, see quantities.ts. */

@@ -31,7 +31,7 @@ const read = async () => {
   const { movement_type: type, movement_number: document, reason } = movement;
   const date = String(movement.movement_date).slice(0, 10);
   const today = String(movement.today).slice(0, 10);
-  if (['opening_stock', 'found', 'scrap'].includes(reason) && !callerMay('correct_stock'))
+  if (['opening_stock', 'found', 'scrap'].includes(reason) && !callerMay('erp_post_correction'))
     throw { code: 'REASON_NOT_ALLOWED', params: { reason: { opening_stock: 'Opening Stock', found: 'Found', scrap: 'Scrap' }[reason] } };
 
   const from = type === 'receipt' ? null : movement.from_warehouse;

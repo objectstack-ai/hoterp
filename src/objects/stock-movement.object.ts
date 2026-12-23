@@ -24,10 +24,7 @@ export const StockMovement = ObjectSchema.create({
     {
       key: 'movement',
       label: 'Movement',
-      // The last one is hidden. Lint does not see that Post reads it, and takes a field that nothing uses for a mistake.
-      fields: [
-        'movement_number', 'status', 'movement_type', 'reason', 'movement_date', 'from_warehouse', 'to_warehouse', 'reverses', 'may_correct_stock',
-      ],
+      fields: ['movement_number', 'status', 'movement_type', 'reason', 'movement_date', 'from_warehouse', 'to_warehouse', 'reverses'],
     },
     { key: 'lines', label: 'Lines', relatedList: 'erp_stock_movement_line' },
     { key: 'party', label: 'Supplier or Customer', fields: ['supplier', 'customer', 'party_document_number', 'note'] },
@@ -129,16 +126,6 @@ export const StockMovement = ObjectSchema.create({
     note: { type: 'textarea', label: 'Note', maxLength: 2000 },
     // For the bodies that post. A body is not told what day it is where the company is, but a formula knows.
     today: { type: 'formula', label: 'Today', returnType: 'date', expression: F`today()`, hidden: true },
-    // Nor is it told what its caller may do. The platform leaves this field out of what someone without the capability reads:
-    // `callerMay` in src/posting/posting.ts.
-    may_correct_stock: {
-      type: 'formula',
-      label: 'May Correct Stock',
-      returnType: 'boolean',
-      expression: F`true`,
-      requiredPermissions: ['erp_post_correction'],
-      hidden: true,
-    },
     reverses: {
       type: 'lookup',
       label: 'Reverses',
