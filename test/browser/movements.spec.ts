@@ -71,6 +71,14 @@ for (const [screen, use] of [['a desktop', {}], ['a phone', phoneOf('iPhone 13')
   });
 }
 
+test('a clerk sees quantities with their unit, on hand and in the report', async ({ page }) => {
+  await room.receive('SHOP', [{ item: 'DESK', quantity: 4 }]);
+  await open(page, room.users.clerk, 'erp_stock_balance');
+  await expect(page.getByRole('row').filter({ hasText: 'Shop' })).toContainText(/Desk.*4\.00000\s*piece/);
+  await page.goto(`${room.app.origin}/_console/apps/app.objectstack.hoterp/report/erp_stock_on_a_past_date`);
+  await expect(page.getByRole('row').filter({ hasText: 'Shop' })).toContainText(/Desk.*4/);
+});
+
 test('a manager closes a period', async ({ page }) => {
   await open(page, room.users.manager, 'erp_stock_closing');
   await page.getByRole('button', { name: 'New Closing' }).first().click();

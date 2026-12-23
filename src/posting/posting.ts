@@ -26,7 +26,7 @@ export interface PostingRoutine {
    * Creates the balance rows that goods are to come into and that do not exist yet, at zero. Runs before the transaction: inside it,
    * two first receipts collide. Where nothing was ever on hand and something is to go out, no row is needed to refuse it.
    */
-  createMissingBalances(rows: Pick<PostingRow, 'item' | 'warehouse' | 'batch' | 'quantity'>[]): Promise<void>;
+  createMissingBalances(rows: Pick<PostingRow, 'item' | 'warehouse' | 'batch' | 'quantity' | 'unit'>[]): Promise<void>;
   /**
    * Runs inside the caller's transaction and throws a refusal, which rolls everything back. Rules 6, 7, 13 and 14 are checked here.
    * A refusal for missing stock names every balance that is short, not the first: all of them are looked at before it is thrown.
@@ -75,6 +75,8 @@ export interface PostingRow {
   batch: string | null;
   /** In the base unit and in the item's decimals: above zero comes in, below zero goes out. Never zero. */
   quantity: number;
+  /** The item's base unit. */
+  unit: string;
   /** One of the ledger's reasons. */
   reason: string;
   source: {
@@ -110,7 +112,7 @@ const changesOf = (rows) => {
   const changes = new Map();
   for (const row of rows) {
     const key = balanceKey(row);
-    if (!changes.has(key)) changes.set(key, { item: row.item, warehouse: row.warehouse, batch: row.batch || null, change: 0 });
+    if (!changes.has(key)) changes.set(key, { item: row.item, warehouse: row.warehouse, batch: row.batch || null, unit: row.unit, change: 0 });
     changes.get(key).change += whole(row.quantity);
   }
   return changes;
@@ -132,7 +134,7 @@ const balancesOf = async (changes) => {
   }
   return found;
 };
-const newBalance = ({ item, warehouse, batch }) => ({ item, warehouse, batch, on_hand: 0 });
+const newBalance = ({ item, warehouse, batch, unit }) => ({ item, warehouse, batch, unit, on_hand: 0 });
 const createMissingBalances = async (rows) => {
   const Balance = ctx.api.object('erp_stock_balance');
   const coming = new Map([...changesOf(rows)].filter(([, { change }]) => change > 0));
@@ -217,7 +219,7 @@ const postRows = async ({ date, rows, check, refuseShortages }) => {
         shortages.push({ ...target, before });
         break;
       }
-      const changed = await Balance.update({ on_hand: fromWhole(after) }, { multi: true, where: { id: target.id, on_hand: target.on_hand } });
+      const changed = await Balance.update({ on_hand: fromWhole(after), unit: target.unit }, { multi: true, where: { id: target.id, on_hand: target.on_hand } });
       if (changed === 1) {
         written.push({ ...target, before, after });
         break;
@@ -253,7 +255,7 @@ const postRows = async ({ date, rows, check, refuseShortages }) => {
     // What moved on each later day. The end of a day is what is on hand now, less what came after that day.
     const later = await Ledger.aggregate({
       where: { item: { $in: some.map((row) => row.item) }, warehouse: { $in: some.map((row) => row.warehouse) }, ledger_date: { $gt: date } },
-      groupBy: ['item', 'warehouse', 'batch', 'ledger_date'],
+      groupBy: ['item', 'warehouse', 'batch', 'ledger_date', 'unit'], // one unit for each item; the platform adds no quantities without it
       aggregations: [{ function: 'sum', field: 'quantity', alias: 'moved' }],
     });
     const days = new Map(some.map((row) => [balanceKey(row), []]));
@@ -282,8 +284,8 @@ const postRows = async ({ date, rows, check, refuseShortages }) => {
   // 5. The posting time is taken now, so that for one balance it follows the order in which its quantity changed.
   const posted = { ledger_date: date, posted_by: ctx.user.id, posted_at: new Date().toISOString() };
   for (const some of inChunks(rows, 100))
-    await Ledger.insert(some.map(({ item, warehouse, batch, quantity, reason, source, reverses }) => ({
-      ...posted, item, warehouse, batch: batch || null, quantity, reason, reverses: reverses || null,
+    await Ledger.insert(some.map(({ item, warehouse, batch, quantity, unit, reason, source, reverses }) => ({
+      ...posted, item, warehouse, batch: batch || null, quantity, unit, reason, reverses: reverses || null,
       source_object: source.object, source_record: source.record, source_line: source.line,
       source_line_number: source.line_number, source_document_number: source.document_number,
     })));

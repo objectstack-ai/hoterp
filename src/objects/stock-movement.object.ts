@@ -124,6 +124,8 @@ export const StockMovement = ObjectSchema.create({
       visibleWhen: P`has(record.movement_type) && record.movement_type in ['receipt', 'issue']`,
     },
     note: { type: 'textarea', label: 'Note', maxLength: 2000 },
+    // The highest number a line has had. The line hook numbers a new line after it, and writes it.
+    last_line_number: { type: 'number', label: 'Last Line', scale: 0, defaultValue: 0, readonly: true, hidden: true },
     // For the bodies that post. A body is not told what day it is where the company is, but a formula knows.
     today: { type: 'formula', label: 'Today', returnType: 'date', expression: F`today()`, hidden: true },
     reverses: {

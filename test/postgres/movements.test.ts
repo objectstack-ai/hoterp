@@ -89,6 +89,52 @@ describe('Receipts, issues and transfers with several people at once', () => {
     expect([await inMain(pair[0]), await inMain(pair[1])]).toEqual([60, 60]);
   });
 
+  // Two people change the header at once, one the type and one what goes with it. Each change is right by itself, and together they are not.
+  // Written beneath the app, because the app refuses such a header when one person writes it.
+  describe('A header that two people changed into something that does not fit', () => {
+    const NO_REASON = { code: 'REASON_NOT_OF_TYPE', message: expect.stringMatching(/^The reason of SM-\d+ does not fit its type\. Choose another one, then post it\.$/) };
+    const receipt = async () => room.draft({ type: 'receipt', to: 'MAIN', lines: [{ item: await newDesk(), quantity: 5 }] });
+
+    it.each([
+      { sets: "reason = 'own_use'", refusal: NO_REASON },
+      { sets: 'to_warehouse = null', refusal: { code: 'WAREHOUSE_MISSING', message: expect.stringMatching(/^SM-\d+ has no warehouse\. Choose one, then post it\.$/) } },
+    ])('is not posted: $sets', async ({ sets, refusal }) => {
+      const draft = await receipt();
+      await room.app.database.query(`update erp_stock_movement set ${sets} where id = '${draft.id}'`);
+      expect(await room.post(draft.id)).toMatchObject(refusal);
+      expect(await room.status(draft.id)).toBe('draft');
+    });
+
+    it('nor when the change is saved while Post waits for it', async () => {
+      const draft = await receipt();
+      const change = room.app.database.query(
+        `begin; update erp_stock_movement set reason = 'own_use' where id = '${draft.id}'; select pg_sleep(3); commit`,
+      );
+      await later(500);
+      expect(await room.post(draft.id)).toMatchObject(NO_REASON);
+      await change;
+      expect(await room.status(draft.id)).toBe('draft');
+    });
+
+    it('and a transfer is posted without the reason that was left on it', async () => {
+      const item = await newDesk(5);
+      const draft = await room.draft({ type: 'transfer', from: 'MAIN', to: 'SHOP', lines: [{ item, quantity: 5 }] });
+      await room.app.database.query(`update erp_stock_movement set reason = 'scrap' where id = '${draft.id}'`);
+      expect(await room.post(draft.id)).toMatchObject({ ok: true });
+      expect((await room.rows('erp_stock_movement', { id: draft.id }))[0]).toMatchObject({ status: 'posted', reason: null });
+    });
+  });
+
+  it('a balance row at zero takes the base unit the item has by now', async () => {
+    const item = await newDesk(3);
+    await room.issue('MAIN', [{ item, quantity: 3 }]);
+    await room.app.database.query(`update erp_item set base_unit = 'KGM' where id = '${room.idOf(item)}'`);
+    await room.receive('MAIN', [{ item, quantity: 2 }]);
+    const [balance] = await room.rows('erp_stock_balance', { item: room.idOf(item) });
+    expect([Number(balance.on_hand), balance.unit]).toEqual([2, 'KGM']);
+    expect((await room.rows('erp_stock_ledger', { item: room.idOf(item) })).map(({ unit }) => unit).sort()).toEqual(['H87', 'H87', 'KGM']);
+  });
+
   it('an AI agent finds Post over MCP, but does not post in the place of a person', async () => {
     const desk = await newDesk();
     const { id } = await room.draft({ type: 'receipt', to: 'MAIN', lines: [{ item: desk, quantity: 1 }] });

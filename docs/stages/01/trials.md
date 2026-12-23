@@ -64,9 +64,9 @@ What the posting card has to keep for this:
 
 - The line hook computes `base_units_per_unit` and `base_quantity` as the line is saved. Posting computes them again and writes only
   the lines where one differs.
-- That write must not run the hook again, which cost 30 ms a line. The hook's `condition`:
-  `previous == null || (record.base_units_per_unit == previous.base_units_per_unit && record.base_quantity == previous.base_quantity)`.
-  A person cannot get past the guard this way: both fields are `readonly`, and an edit that carries one still ran the hook.
+- That write must not run the hook again, which cost 30 ms a line. The hook's `condition` leaves out a write that changes one of the
+  two, and an insert that brings a base quantity. A person cannot get past the guard this way: both fields are `readonly`, and an insert
+  or edit that carries one still ran the hook.
 - A hook run is this dear because each one starts a sandbox. The next version of the platform makes that cheaper
   ([objectstack#41727](https://github.com/objectstack-ai/objectstack/issues/41727)).
 
@@ -77,10 +77,12 @@ What the posting card has to keep for this:
 | nothing else running, 4 times | 3.3 to 3.5, the first after a start 4.4 | not measured | 4.1 to 4.7 | 6.4 to 6.6 |
 | `pnpm test:trials` beside a browser and a second server, 3 times | 3.5 to 4.5 | 3.7 to 4.2 | 5.0 to 5.5 | 7.9 to 9.4 |
 
+- The same container is not always as fast: later that day 500 lines of an issue took 4.1 to 4.8 s, and just as long with the code of the
+  first row of this table.
 - A transfer changes two balances for each line, so 500 lines are 1,000 conditional writes and miss the target.
 - A first receipt spends 1.0 s on creating the 500 balance rows, 100 at a time. It keeps the target on a quiet machine only.
 - One conditional write is 4.5 to 6 ms: three SQL statements (read, update, audit entry) of about 0.1 ms each, and the platform's own work
-  around them. The formula fields of the balance row cost nothing here: without `name`, `unit` and `expires_on` the times were the same.
+  around them. Its formula fields cost nothing here: without them the times were the same.
 - Only many conditional writes in one call would make this much shorter, and that is for the platform to offer.
 
 Other times at this size: the first 50 rows of on hand 0.03 s (target 2 s), the ledger of one item 0.02 s, stock on a past day 0.5 s for

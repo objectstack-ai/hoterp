@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { StockOnAPastDate } from '../../src/reports/stock-on-a-past-date.report';
 import { day } from '../fixtures/stock-company';
 import { openStockroom, UNITS } from './stockroom';
 
@@ -61,6 +62,26 @@ describe('A draft movement', () => {
       expect(await lineOf(first.id)).toMatchObject({ line_number: 9, position: 8 });
     });
 
+    it('with a number of its own for every line that is imported without one', async () => {
+      const { id } = await receipt();
+      await room.addLine(id, { item: 'DESK', quantity: 1 }, 1);
+      const rows = [2, 3, 4, 5, 6].map((quantity) => ({ stock_movement: id, item: room.idOf('DESK'), quantity }));
+      const answer = await room.call('clerk', 'POST', '/data/erp_stock_movement_line/import', { format: 'json', writeMode: 'insert', rows });
+      expect(answer.data.errors).toBeFalsy();
+      const lines = await room.rows('erp_stock_movement_line', { stock_movement: id });
+      expect(Object.fromEntries(lines.map((line) => [line.quantity, line.line_number]))).toEqual({ 1: 1, 2: 2, 3: 3, 4: 4, 5: 5, 6: 6 });
+    });
+
+    it('with a base quantity that nobody can write to get past the checks of a line', async () => {
+      const { id } = await receipt();
+      const values = { base_units_per_unit: 9, base_quantity: 9 };
+      const answer = await room.call('clerk', 'POST', '/data/erp_stock_movement_line', { stock_movement: id, item: room.idOf('DESK'), quantity: 1, ...values });
+      const line = (answer.data.record ?? answer.data).id;
+      expect(await lineOf(line)).toMatchObject({ unit: UNITS.piece, line_number: 1, base_units_per_unit: 1, base_quantity: 1 });
+      await room.editLine(line, { quantity: 2, base_units_per_unit: 8, base_quantity: 8 });
+      expect(await lineOf(line)).toMatchObject({ base_units_per_unit: 1, base_quantity: 2 });
+    });
+
     it('by scanning: a barcode sets item and unit, and is emptied', async () => {
       const [box] = await room.rows('erp_item_unit', { item: room.idOf('SCREW'), unit: UNITS.box });
       await room.call('masterData', 'PATCH', `/data/erp_item/${room.idOf('DESK')}`, { barcode: '4006381333931' });
@@ -115,6 +136,25 @@ describe('A draft movement', () => {
         expect((await room.stack.apiAs(token, 'POST', '/data/erp_stock_balance', row)).status).toBe(403);
         expect((await room.stack.apiAs(token, 'POST', '/data/erp_stock_ledger', row)).status).toBe(403);
       }
+    });
+
+    it('with a number of its own for every line, which the ledger and a refusal use', async () => {
+      const draft = await room.draft({ type: 'receipt', to: 'MAIN', lines: [] });
+      for (const [quantity, number] of [[10, 1], [20, 1], [30, 4], [0.5, 1]]) await room.addLine(draft.id, { item: 'DESK', quantity }, number);
+      expect(await room.post(draft.id)).toMatchObject({ code: 'TOO_MANY_DECIMALS', message: 'Line 6: DESK is kept in whole numbers, so 0.5 is not possible.' });
+      const lines = await room.rows('erp_stock_movement_line', { stock_movement: draft.id });
+      expect(Object.fromEntries(lines.map((line) => [line.quantity, line.line_number]))).toEqual({ 10: 1, 20: 5, 30: 4, 0.5: 6 });
+      await room.editLine(lines.find((line) => line.line_number === 6)!.id, { quantity: 40 });
+      expect(await room.post(draft.id)).toMatchObject({ ok: true });
+      expect((await room.ledger()).map((row) => [row.source_line_number, row.quantity])).toEqual([[1, 10], [4, 30], [5, 20], [6, 40]]);
+    });
+
+    it('and the report of what was in stock on a day adds it up', async () => {
+      await room.receive('MAIN', [{ item: 'DESK', quantity: 5 }, { item: 'SCREW', quantity: 9 }, { item: 'DESK', quantity: 2 }]);
+      const { dataset, rows, values } = StockOnAPastDate;
+      const query = { datasetName: dataset, selection: { dimensions: rows, measures: values } };
+      const answer = await room.call('clerk', 'POST', '/analytics/dataset/query', query);
+      expect(answer.data.rows.map((row: Record<string, unknown>) => [row.item, row.quantity]).sort()).toEqual([['Desk', 7], ['Screw', 9]]);
     });
 
     it('and is closed from then on, its lines too', async () => {

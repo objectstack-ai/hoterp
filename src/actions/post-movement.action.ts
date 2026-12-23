@@ -1,7 +1,13 @@
 import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
+import { ISSUE_REASONS, OTHER_REASON, RECEIPT_REASONS } from '../objects/stock-reasons.js';
 import { POSTING_REFUSALS, postingBody } from '../posting/posting.js';
 import { refusals } from '../posting/refusals.js';
+
+const REASONS = {
+  receipt: [...RECEIPT_REASONS, OTHER_REASON].map(({ value }) => value),
+  issue: [...ISSUE_REASONS, OTHER_REASON].map(({ value }) => value),
+};
 
 /**
  * Posts one movement. Whatever it refuses, it refuses by what it reads after the status has changed: a header or a line changed
@@ -15,6 +21,7 @@ if (!ctx.user || !ctx.record || ctx.recordLoadDenied) throw { code: 'DOCUMENT_NO
 const Movement = ctx.api.object('erp_stock_movement');
 const Line = ctx.api.object('erp_stock_movement_line');
 const id = ctx.recordId;
+const REASONS = ${JSON.stringify(REASONS)};
 
 const recordsOf = async (object, field, ids) => {
   const found = [];
@@ -31,18 +38,20 @@ const read = async () => {
   const { movement_type: type, movement_number: document, reason } = movement;
   const date = String(movement.movement_date).slice(0, 10);
   const today = String(movement.today).slice(0, 10);
-  if (['opening_stock', 'found', 'scrap'].includes(reason) && !callerMay('erp_post_correction'))
+  if (type !== 'transfer' && !REASONS[type].includes(reason)) throw { code: 'REASON_NOT_OF_TYPE', params: { document } };
+  if (type !== 'transfer' && ['opening_stock', 'found', 'scrap'].includes(reason) && !callerMay('erp_post_correction'))
     throw { code: 'REASON_NOT_ALLOWED', params: { reason: { opening_stock: 'Opening Stock', found: 'Found', scrap: 'Scrap' }[reason] } };
 
   const from = type === 'receipt' ? null : movement.from_warehouse;
   const to = type === 'issue' ? null : movement.to_warehouse;
+  if ((!from && type !== 'receipt') || (!to && type !== 'issue')) throw { code: 'WAREHOUSE_MISSING', params: { document } };
   const warehouses = await byId('erp_warehouse', [from, to]);
   if (from === to) throw { code: 'SAME_WAREHOUSE', params: { warehouse: warehouses.get(from).code } };
   for (const warehouse of warehouses.values())
     if (warehouse.active === false) throw { code: 'WAREHOUSE_INACTIVE', params: { warehouse: warehouse.code } };
   if (date > today) throw { code: 'DATE_IN_FUTURE', params: { date, today } };
 
-  const lines = await Line.find({ where: { stock_movement: id }, orderBy: [{ field: 'line_number', order: 'asc' }, { field: 'id', order: 'asc' }], limit: 501 });
+  const lines = await Line.find({ where: { stock_movement: id }, orderBy: [{ field: 'line_number', order: 'asc' }], limit: 501 });
   if (!lines.length) throw { code: 'NO_LINES', params: { document } };
   if (lines.length > 500) throw { code: 'TOO_MANY_LINES', params: { document, lines: String(await Line.count({ where: { stock_movement: id } })) } };
 
@@ -68,14 +77,34 @@ const read = async () => {
     if (base.refusal) throw base.refusal;
     line.computed = base;
     const row = {
-      item: line.item, batch: line.batch, reason: type === 'transfer' ? 'transfer' : reason,
+      item: line.item, batch: line.batch, unit: item.base_unit, reason: type === 'transfer' ? 'transfer' : reason,
       source: { object: 'erp_stock_movement', record: id, line: line.id, line_number: line.line_number, document_number: document },
     };
     if (from) rows.push({ ...row, warehouse: from, quantity: -base.base_quantity });
     if (to) rows.push({ ...row, warehouse: to, quantity: base.base_quantity });
   }
-  return { date, lines, rows };
+  return { date, lines, rows, unused: type === 'transfer' && reason ? { reason: null } : null };
 };
+
+// A spreadsheet may repeat a line number, and so may two people. The first line keeps it and the others go on after the last one. This
+// comes before the transaction, so that a refusal names the number the user then sees.
+const [{ lines, numbers }] = await Line.aggregate({
+  where: { stock_movement: id },
+  aggregations: [{ function: 'count', alias: 'lines' }, { function: 'count_distinct', field: 'line_number', alias: 'numbers' }],
+});
+if (numbers < lines && lines <= 500) {
+  await ctx.api.transaction(async () => {
+    if ((await Movement.update({ status: 'draft' }, { multi: true, where: { id, status: 'draft' } })) !== 1) return;
+    const taken = new Set();
+    const repeated = [];
+    const orderBy = ['line_number', 'created_at', 'id'].map((field) => ({ field, order: 'asc' }));
+    for (const line of await Line.find({ where: { stock_movement: id }, orderBy, limit: 500 }))
+      if (taken.has(line.line_number)) repeated.push(line);
+      else taken.add(line.line_number);
+    let last = Math.max(...taken);
+    for (const line of repeated) await Line.update({ id: line.id, line_number: ++last, position: last - 1 });
+  }, { require: true });
+}
 
 // Goods that come in may need a balance row. A movement that is refused gets none, or its item could not be deleted any more.
 if (ctx.record.status === 'draft' && ctx.record.movement_type !== 'issue') {
@@ -83,12 +112,18 @@ if (ctx.record.status === 'draft' && ctx.record.movement_type !== 'issue') {
   if (draft) await createMissingBalances(draft.rows);
 }
 await ctx.api.transaction(async () => {
-  if ((await Movement.update({ status: 'posted' }, { multi: true, where: { id, status: 'draft' } })) !== 1) {
+  const posted = await Movement.update({ status: 'posted' }, { multi: true, where: { id, status: 'draft' } }).catch(async (error) => {
+    // The platform checks reason and warehouse too, in words for a developer.
+    if (error && error.code === 'VALIDATION_FAILED') await read();
+    throw error;
+  });
+  if (posted !== 1) {
     const movement = await Movement.findOne({ where: { id } });
     throw movement ? { code: 'ALREADY_POSTED', params: { document: movement.movement_number } } : { code: 'DOCUMENT_NOT_FOUND' };
   }
-  const { date, lines, rows } = await read();
+  const { date, lines, rows, unused } = await read();
   await postRows({ date, rows });
+  if (unused) await Movement.update({ id, ...unused });
   // The line hook has computed them as the line was saved. Only a unit that holds something else by now makes a difference (rule 3).
   for (const { id, computed, ...line } of lines)
     if (whole(line.base_units_per_unit) !== whole(computed.base_units_per_unit) || whole(line.base_quantity) !== whole(computed.base_quantity))
@@ -119,6 +154,8 @@ export const PostMovement = defineAction({
   refusals: refusals(
     'DOCUMENT_NOT_FOUND',
     'REASON_NOT_ALLOWED',
+    'REASON_NOT_OF_TYPE',
+    'WAREHOUSE_MISSING',
     'QUANTITY_NOT_ABOVE_ZERO',
     'UNIT_NOT_OF_ITEM',
     'TOO_MANY_DECIMALS',

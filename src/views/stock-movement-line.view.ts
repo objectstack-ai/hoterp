@@ -1,0 +1,19 @@
+import { defineView } from '@objectstack/spec';
+
+/** No menu opens it. The lines on a movement's page take their order from it. */
+export const StockMovementLineViews = defineView({
+  list: {
+    label: 'All Lines',
+    type: 'grid',
+    data: { provider: 'object', object: 'erp_stock_movement_line' },
+    columns: [
+      { field: 'stock_movement', link: true },
+      { field: 'line_number' },
+      { field: 'item' },
+      { field: 'batch' },
+      { field: 'quantity' },
+      { field: 'base_quantity' },
+    ],
+    sort: [{ field: 'line_number', order: 'asc' }],
+  },
+});

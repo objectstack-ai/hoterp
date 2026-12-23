@@ -14,7 +14,7 @@ export const StockBalance = ObjectSchema.create({
   // Posting writes many of these at once, and the ledger is itself the history: no activity stream and no comments.
   enable: { activities: false, feeds: false },
   nameField: 'name',
-  highlightFields: ['item', 'warehouse', 'batch', 'on_hand', 'unit'],
+  highlightFields: ['item', 'warehouse', 'batch', 'on_hand'],
   fields: {
     name: {
       type: 'formula',
@@ -25,8 +25,17 @@ export const StockBalance = ObjectSchema.create({
     item: { type: 'lookup', label: 'Item', reference: 'erp_item', required: true, deleteBehavior: 'restrict' },
     warehouse: { type: 'lookup', label: 'Warehouse', reference: 'erp_warehouse', required: true, deleteBehavior: 'restrict' },
     batch: { type: 'lookup', label: 'Batch', reference: 'erp_batch', deleteBehavior: 'restrict' },
-    on_hand: { type: 'number', label: 'On Hand', required: true, precision: 15, scale: 5, min: 0 },
-    unit: { type: 'formula', label: 'Unit', returnType: 'text', expression: F`record.item.base_unit` },
+    on_hand: {
+      type: 'number',
+      label: 'On Hand',
+      required: true,
+      precision: 15,
+      scale: 5,
+      min: 0,
+      unitConfig: { unitMode: 'record', unitField: 'unit' },
+    },
+    // The item's base unit. An item that has not moved may still change it: posting writes it together with the quantity.
+    unit: { type: 'text', label: 'Unit', required: true },
     expires_on: {
       type: 'formula',
       label: 'Expires On',

@@ -11,7 +11,6 @@ export const StockBalanceViews = defineView({
       { field: 'batch' },
       { field: 'expires_on' },
       { field: 'on_hand' },
-      { field: 'unit' },
     ],
     filter: [{ field: 'on_hand', operator: 'not_equals', value: 0 }],
     userFilters: { element: 'dropdown', fields: [{ field: 'item' }, { field: 'warehouse' }] },

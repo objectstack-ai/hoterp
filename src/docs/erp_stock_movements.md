@@ -37,7 +37,8 @@ more. A posted mistake is put right by reversing the movement.
 On a phone it works the same way. In the ObjectStack mobile app the barcode field has a camera button. In a browser use a scanner that
 types.
 
-To enter many lines at once, import them from a spreadsheet. A movement holds at most 500 lines when it is posted; split a longer one.
+To enter many lines at once, import them from a spreadsheet. Leave the line number out, and the lines are numbered after those that are
+there. If a number is there twice, posting gives the second line a new one. A movement holds at most 500 lines when it is posted; split a longer one.
 
 ## Posting
 
@@ -55,6 +56,7 @@ a draft, and the message says what to correct. What it may say:
 | **Batch … expired on …** | Expired goods can only be scrapped, returned to the supplier or transferred. The last day itself is still good. |
 | **… is inactive** | An inactive item is no longer received, though what is left can still go out. An inactive warehouse takes part in nothing. |
 | **Only a stock manager posts …** | Opening stock, found goods and scrap correct what the system holds. Leave the draft for a stock manager. |
+| **The reason … does not fit its type**, **… has no warehouse** | Two people changed the draft at the same moment. Correct it and post again. |
 | **… has just been posted** | Someone posted the movement while you were changing it, and your change was not saved. |
 
 ## Opening Stock
