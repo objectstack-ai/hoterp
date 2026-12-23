@@ -302,14 +302,15 @@ the ones that read the ledger: rules 13, 14, 20 and 22.
    a database sentence, and the platform does not retry it.
 3. Write each balance row on condition that its quantity is still the one read. If not, read it again and try again, at most 100
    times: each failed try means that someone else's posting succeeded.
-4. Only now read the ledger and the closing date for rules 13, 14, 20 and 22, and roll everything back if one is broken or if a
-   number used in step 3, or an item's base unit, decimals or batch tracking, has changed. Nobody else can change these balance rows
-   any more.
+4. Only now read the ledger and the closing date for rules 13, 14, 20 and 22, and roll everything back if one is broken or if what
+   was written no longer fits the item's base unit, decimals and batch tracking, read again. Nobody else can change these balance
+   rows any more.
 5. Take the posting time and write the ledger rows.
 
 Missing balance rows are created at zero before the transaction. When an item's base unit, decimals or batch tracking is changed,
 all its balance rows are written first, with the new base unit, and only then is the ledger looked at for rule 4, so that the change
-waits for a posting under way. The posting reads these three again in step 4 and is refused if one has changed.
+waits for a posting under way. The posting reads these three again in step 4 and is refused if its unit, batch or decimals no longer
+fit the item.
 
 Three things that happen in the same instant as a posting may let that posting through, and are accepted: a closing is entered, a
 warehouse is made inactive, and rule 4's three values are changed on an item while its first balance row is being created.
