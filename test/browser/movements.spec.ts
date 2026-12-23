@@ -2,6 +2,7 @@ import { devices, expect, test, type Page } from '@playwright/test';
 import { day } from '../fixtures/stock-company';
 import type { User } from '../kit/app';
 import { runStockroom } from '../movements/stockroom';
+import { openAs } from './sign-in';
 
 const BARCODE = '4006381333931';
 let room: Awaited<ReturnType<typeof runStockroom>>;
@@ -13,14 +14,7 @@ test.beforeAll(async () => {
 });
 test.afterAll(() => room?.close());
 
-const open = async (page: Page, user: User, object: string) => {
-  await page.goto(`${room.app.origin}/_console/`);
-  await page.getByRole('textbox', { name: 'Email' }).fill(user.email);
-  await page.getByRole('textbox', { name: 'Password' }).fill(user.password);
-  await page.getByRole('button', { name: 'Sign In' }).click();
-  await expect(page.getByRole('textbox', { name: 'Password' })).toBeHidden();
-  await page.goto(`${room.app.origin}/_console/apps/app.objectstack.hoterp/${object}`);
-};
+const open = (page: Page, user: User, object: string) => openAs(page, room.app, user, object);
 
 /** Enters a draft with a scanned line for each quantity, opens it and presses Post. */
 const enterAndPost = async (page: Page, type: 'Receipt' | 'Issue', reason: string, warehouse: string, ...quantities: number[]) => {
