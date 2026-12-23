@@ -219,7 +219,7 @@ Four permission sets, assigned through positions. "Read" of an object includes i
 - **Home:** what runs low, drafts waiting, batches that expire within 30 days, counts waiting to be posted.
 - Receiving, issuing and counting work on a phone. A line has a barcode field: on saving, a scanned or typed code fills in the item
   and, on a movement, its unit, and the field is emptied again. An unknown code is refused, and so is a code of an item that already
-  has its line in the count. A scanner that types works on a phone; the camera does not yet.
+  has its line in the count. In the ObjectStack mobile app the field has a camera button; in a browser a scanner that types works.
 - The platform's import loads items, units, warehouses, customers, suppliers, batches and movement lines from a spreadsheet. Opening
   stock is a receipt with the reason *opening stock*, in as many documents as the 500-line limit needs.
 - **To print:** a counting sheet without the system's quantity, and a receipt, issue or transfer slip.
