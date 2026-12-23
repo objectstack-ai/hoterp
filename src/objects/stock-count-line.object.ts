@@ -1,0 +1,94 @@
+import { F, P } from '@objectstack/spec';
+import { ObjectSchema } from '@objectstack/spec/data';
+
+/**
+ * One item and batch of a count. What the system held is shown to those who post counts only, so that nobody counts
+ * towards it.
+ */
+export const StockCountLine = ObjectSchema.create({
+  name: 'erp_stock_count_line',
+  label: 'Count Line',
+  pluralLabel: 'Count Lines',
+  description: 'One item, and one batch of it, on a stock count.',
+  icon: 'list-checks',
+  sharingModel: 'controlled_by_parent',
+  ownership: 'none',
+  highlightFields: ['line_number', 'item', 'batch', 'counted_quantity', 'counted_on'],
+  fields: {
+    stocktake: {
+      type: 'master_detail',
+      label: 'Count',
+      reference: 'erp_stock_count',
+      required: true,
+      deleteBehavior: 'cascade',
+      inlineEdit: 'grid',
+      relatedListTitle: 'Lines',
+      relatedListColumns: ['line_number', 'item', 'batch', 'counted_quantity', 'counted_on', 'system_quantity', 'difference'],
+    },
+    line_number: { type: 'number', label: 'Line', scale: 0, min: 0, defaultValue: 0 },
+    // The line hook looks the barcode up, fills in the item, and empties this field.
+    barcode: {
+      type: 'text',
+      label: 'Barcode',
+      maxLength: 100,
+      inlineHelpText: 'Scan or type a barcode. Saving fills in the item. Count in the base unit.',
+    },
+    item: {
+      type: 'lookup',
+      label: 'Item',
+      reference: 'erp_item',
+      requiredWhen: P`isBlank(record.barcode)`,
+      deleteBehavior: 'restrict',
+      descriptionField: 'code',
+    },
+    batch: {
+      type: 'lookup',
+      label: 'Batch',
+      reference: 'erp_batch',
+      deleteBehavior: 'restrict',
+      descriptionField: 'expires_on',
+      dependsOn: ['item'],
+    },
+    counted_quantity: {
+      type: 'number',
+      label: 'Counted',
+      precision: 15,
+      scale: 5,
+      min: 0,
+      inlineHelpText: "In the item's base unit. Leave empty what was not counted; 0 means none were there.",
+    },
+    counted_on: {
+      type: 'datetime',
+      label: 'Counted On',
+      readonly: true,
+      inlineHelpText: 'When the quantity was first saved. To count again, empty the quantity, save, and enter it anew.',
+    },
+    system_quantity: {
+      type: 'number',
+      label: 'In the System',
+      readonly: true,
+      precision: 15,
+      scale: 5,
+      requiredPermissions: ['erp_post_count'],
+      inlineHelpText: 'What the system held at the time of counting. Worked out when the count is posted.',
+    },
+    difference: {
+      type: 'number',
+      label: 'Difference',
+      readonly: true,
+      precision: 15,
+      scale: 5,
+      requiredPermissions: ['erp_post_count'],
+      expression: F`has(record.counted_quantity) && record.counted_quantity != null && has(record.system_quantity) && record.system_quantity != null ? double(record.counted_quantity) - double(record.system_quantity) : null`,
+    },
+    // An empty batch would not collide in a unique index, so the index is on this text.
+    batch_key: {
+      type: 'text',
+      label: 'Item and Batch',
+      hidden: true,
+      readonly: true,
+      expression: F`has(record.batch) && record.batch != null ? record.batch : '-'`,
+    },
+  },
+  indexes: [{ fields: ['stocktake', 'item', 'batch_key'], unique: 'organization' }],
+});

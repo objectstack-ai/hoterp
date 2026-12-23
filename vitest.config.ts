@@ -5,8 +5,8 @@ import { configDefaults, defineConfig } from 'vitest/config';
 // differ from vitest's defaults.
 export default defineConfig({
   test: {
-    // These need a PostgreSQL server and have commands of their own: `pnpm test:postgres`, `pnpm test:browser`.
-    exclude: [...configDefaults.exclude, 'test/postgres/**', 'test/browser/**'],
+    // These need a PostgreSQL server and have commands of their own: `pnpm test:postgres`, `pnpm test:browser`, `pnpm test:trials`.
+    exclude: [...configDefaults.exclude, 'test/postgres/**', 'test/browser/**', 'test/trials/**'],
     // Booting the stack takes a few seconds, longer on a busy CI runner, and
     // the boot runs in a `beforeAll` hook: allow it more than the default 10s.
     hookTimeout: 60_000,

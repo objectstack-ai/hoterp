@@ -26,10 +26,15 @@ To run it with PostgreSQL in containers, create the `.env` file described in [`d
 docker compose up -d      # http://localhost:8080/_console/
 ```
 
+The first person to register owns the installation but holds no HotERP role yet. To give yourself all of them, press **All apps** on the
+start page and open **Setup**. Under **Access & Sharing › Position Holders** pick **HotERP Administrator**, press **Add holder**, tick
+your name and press **Confirm**.
+Give your colleagues their positions, such as *Stock Clerk*, on the same page.
+
 ## Work on it
 
 ```bash
-pnpm verify     # validate, lint, types, build, tests, record access
+pnpm verify     # validate, lint, types, build, tests
 ```
 
 CI also runs the app on PostgreSQL, with many people at once and in a browser: [`test/kit`](test/kit/README.md).

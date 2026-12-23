@@ -1,5 +1,7 @@
-// The datasets in this directory. `objectstack generate dataset NAME` writes one
-// here and adds its export line below. objectstack.config.ts hands every
-// export of this file to the stack, so a dataset exported here is part of it,
-// and a dataset file this index does not export is never loaded.
-export {};
+// The datasets in this directory. objectstack.config.ts hands every export of this file to the stack, and a dataset file
+// this index does not export is never loaded.
+export { BatchDataset } from './batch.dataset.js';
+export { ReorderLevelDataset } from './reorder-level.dataset.js';
+export { StockCountDataset } from './stock-count.dataset.js';
+export { StockLedgerDataset } from './stock-ledger.dataset.js';
+export { StockMovementDataset } from './stock-movement.dataset.js';

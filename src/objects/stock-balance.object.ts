@@ -1,0 +1,46 @@
+import { F } from '@objectstack/spec';
+import { ObjectSchema } from '@objectstack/spec/data';
+
+/** What is on hand: the sum of the ledger for one item, warehouse and batch, kept so that checking stock is one read. */
+export const StockBalance = ObjectSchema.create({
+  name: 'erp_stock_balance',
+  label: 'On Hand',
+  pluralLabel: 'On Hand',
+  description: 'What is in stock, by item, warehouse and batch.',
+  icon: 'boxes',
+  managedBy: 'engine-owned',
+  sharingModel: 'public_read',
+  ownership: 'none',
+  // Posting writes many of these at once, and the ledger is itself the history: no activity stream and no comments.
+  enable: { activities: false, feeds: false },
+  nameField: 'name',
+  highlightFields: ['item', 'warehouse', 'batch', 'on_hand', 'unit'],
+  fields: {
+    name: {
+      type: 'formula',
+      label: 'Name',
+      returnType: 'text',
+      expression: F`record.item.name + ' · ' + record.warehouse.name`,
+    },
+    item: { type: 'lookup', label: 'Item', reference: 'erp_item', required: true, deleteBehavior: 'restrict' },
+    warehouse: { type: 'lookup', label: 'Warehouse', reference: 'erp_warehouse', required: true, deleteBehavior: 'restrict' },
+    batch: { type: 'lookup', label: 'Batch', reference: 'erp_batch', deleteBehavior: 'restrict' },
+    on_hand: { type: 'number', label: 'On Hand', required: true, precision: 15, scale: 5, min: 0 },
+    unit: { type: 'formula', label: 'Unit', returnType: 'text', expression: F`record.item.base_unit` },
+    expires_on: {
+      type: 'formula',
+      label: 'Expires On',
+      returnType: 'date',
+      expression: F`record.batch.?expires_on.orValue(null)`,
+    },
+    // An empty batch would not collide in a unique index, so the index is on this text.
+    batch_key: {
+      type: 'text',
+      label: 'Batch Key',
+      hidden: true,
+      readonly: true,
+      expression: F`has(record.batch) && record.batch != null ? record.batch : '-'`,
+    },
+  },
+  indexes: [{ fields: ['item', 'warehouse', 'batch_key'], unique: 'organization' }, { fields: ['warehouse'] }],
+});
