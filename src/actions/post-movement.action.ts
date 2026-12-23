@@ -1,7 +1,100 @@
 import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
 import { POSTING_REFUSALS, postingBody } from '../posting/posting.js';
-import { NOT_BUILT_YET, refusals } from '../posting/refusals.js';
+import { refusals } from '../posting/refusals.js';
+
+/**
+ * Posts one movement. Whatever it refuses, it refuses by what it reads after the status has changed: a header or a line changed
+ * before that is seen here, and one changed later is refused by the hooks (rule 8).
+ *
+ * The body has the system's rights, so it checks for the caller that they may see the movement, which the platform read as the caller
+ * for `ctx.record`, and that they may post its reason.
+ */
+const POST = `
+if (!ctx.user || !ctx.record || ctx.recordLoadDenied) throw { code: 'DOCUMENT_NOT_FOUND' };
+const Movement = ctx.api.object('erp_stock_movement');
+const Line = ctx.api.object('erp_stock_movement_line');
+const id = ctx.recordId;
+
+const recordsOf = async (object, field, ids) => {
+  const found = [];
+  for (const some of inChunks([...new Set(ids.filter(Boolean))], 100))
+    found.push(...(await ctx.api.object(object).find({ where: { [field]: { $in: some } }, limit: 5000 })));
+  return found;
+};
+const byId = async (object, ids) => new Map((await recordsOf(object, 'id', ids)).map((record) => [record.id, record]));
+
+/** Reads the movement and checks all that needs no ledger. Answers its lines, their base quantities, and the ledger rows. */
+const read = async () => {
+  const movement = await Movement.findOne({ where: { id } });
+  if (!movement) throw { code: 'DOCUMENT_NOT_FOUND' };
+  const { movement_type: type, movement_number: document, reason } = movement;
+  const date = String(movement.movement_date).slice(0, 10);
+  const today = String(movement.today).slice(0, 10);
+  if (['opening_stock', 'found', 'scrap'].includes(reason) && !callerMay('correct_stock'))
+    throw { code: 'REASON_NOT_ALLOWED', params: { reason: { opening_stock: 'Opening Stock', found: 'Found', scrap: 'Scrap' }[reason] } };
+
+  const from = type === 'receipt' ? null : movement.from_warehouse;
+  const to = type === 'issue' ? null : movement.to_warehouse;
+  const warehouses = await byId('erp_warehouse', [from, to]);
+  if (from === to) throw { code: 'SAME_WAREHOUSE', params: { warehouse: warehouses.get(from).code } };
+  for (const warehouse of warehouses.values())
+    if (warehouse.active === false) throw { code: 'WAREHOUSE_INACTIVE', params: { warehouse: warehouse.code } };
+  if (date > today) throw { code: 'DATE_IN_FUTURE', params: { date, today } };
+
+  const lines = await Line.find({ where: { stock_movement: id }, orderBy: [{ field: 'line_number', order: 'asc' }, { field: 'id', order: 'asc' }], limit: 501 });
+  if (!lines.length) throw { code: 'NO_LINES', params: { document } };
+  if (lines.length > 500) throw { code: 'TOO_MANY_LINES', params: { document, lines: String(await Line.count({ where: { stock_movement: id } })) } };
+
+  const items = await byId('erp_item', lines.map((line) => line.item));
+  const batches = await byId('erp_batch', lines.map((line) => line.batch));
+  const inOtherUnits = lines.filter((line) => line.unit !== items.get(line.item).base_unit).map((line) => line.item);
+  const units = new Map((await recordsOf('erp_item_unit', 'item', inOtherUnits)).map((unit) => [unit.item + '|' + unit.unit, unit]));
+
+  const rows = [];
+  for (const line of lines) {
+    const item = items.get(line.item);
+    const batch = line.batch ? batches.get(line.batch) : null;
+    const refuse = (code, params) => { throw { code, params: { line: String(line.line_number), item: item.code, ...params } }; };
+    if (type === 'receipt' && item.active === false) refuse('ITEM_INACTIVE');
+    if (item.batch_tracked && !batch) refuse('BATCH_MISSING');
+    if (!item.batch_tracked && batch) refuse('BATCH_NOT_USED');
+    if (batch && batch.item !== line.item) refuse('BATCH_OF_ANOTHER_ITEM', { batch: batch.batch_number });
+    const expires_on = batch && batch.expires_on && String(batch.expires_on).slice(0, 10);
+    if (type === 'issue' && expires_on && date > expires_on && !['scrap', 'returned_to_supplier'].includes(reason))
+      refuse('BATCH_EXPIRED', { batch: batch.batch_number, expires_on });
+
+    const base = baseQuantity(line, item, units.get(line.item + '|' + line.unit));
+    if (base.refusal) throw base.refusal;
+    line.computed = base;
+    const row = {
+      item: line.item, batch: line.batch, reason: type === 'transfer' ? 'transfer' : reason,
+      source: { object: 'erp_stock_movement', record: id, line: line.id, line_number: line.line_number, document_number: document },
+    };
+    if (from) rows.push({ ...row, warehouse: from, quantity: -base.base_quantity });
+    if (to) rows.push({ ...row, warehouse: to, quantity: base.base_quantity });
+  }
+  return { date, lines, rows };
+};
+
+// Goods that come in may need a balance row. A movement that is refused gets none, or its item could not be deleted any more.
+if (ctx.record.status === 'draft' && ctx.record.movement_type !== 'issue') {
+  const draft = await read().catch((refusal) => { if (refusal && refusal.code) return null; throw refusal; });
+  if (draft) await createMissingBalances(draft.rows);
+}
+await ctx.api.transaction(async () => {
+  if ((await Movement.update({ status: 'posted' }, { multi: true, where: { id, status: 'draft' } })) !== 1) {
+    const movement = await Movement.findOne({ where: { id } });
+    throw movement ? { code: 'ALREADY_POSTED', params: { document: movement.movement_number } } : { code: 'DOCUMENT_NOT_FOUND' };
+  }
+  const { date, lines, rows } = await read();
+  await postRows({ date, rows });
+  // The line hook has computed them as the line was saved. Only a unit that holds something else by now makes a difference (rule 3).
+  for (const { id, computed, ...line } of lines)
+    if (whole(line.base_units_per_unit) !== whole(computed.base_units_per_unit) || whole(line.base_quantity) !== whole(computed.base_quantity))
+      await Line.update({ id, ...computed });
+}, { require: true });
+`;
 
 export const PostMovement = defineAction({
   name: 'erp_post_movement',
@@ -23,7 +116,6 @@ export const PostMovement = defineAction({
       'Posts a draft stock movement (receipt, issue or transfer): changes what is on hand and writes the stock ledger. A posted movement cannot be edited, only reversed.',
   },
   refusals: refusals(
-    'NOT_BUILT_YET',
     'DOCUMENT_NOT_FOUND',
     'REASON_NOT_ALLOWED',
     'QUANTITY_NOT_ABOVE_ZERO',
@@ -44,5 +136,5 @@ export const PostMovement = defineAction({
     'BATCH_EXPIRED',
     ...POSTING_REFUSALS,
   ),
-  body: postingBody(NOT_BUILT_YET),
+  body: postingBody(POST),
 });

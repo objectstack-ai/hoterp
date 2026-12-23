@@ -1,11 +1,175 @@
-import { describe, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { day } from '../fixtures/stock-company';
+import type { Answer, User } from '../kit/app';
+import { allAtOnce, outcomes } from '../kit/concurrency';
+import { ledgerDifferences } from '../kit/ledger';
+import { runStockroom } from '../movements/stockroom';
 
-// Written by https://github.com/objectstack-ai/hoterp/issues/7. Company, users and dates: test/fixtures/stock-company.ts.
+const TABLES = {
+  balance: { object: 'erp_stock_balance', quantity: 'on_hand' },
+  ledger: { object: 'erp_stock_ledger', quantity: 'quantity' },
+  keys: [['item', 'item'], ['warehouse', 'warehouse'], ['batch', 'batch']] as [string, string][],
+};
+const later = (milliseconds: number) => new Promise((done) => setTimeout(done, milliseconds));
+
 describe('Receipts, issues and transfers with several people at once', () => {
-  it.todo('EX-01-05 Forty people at once');
-  it.todo('EX-01-06 A new item received by many at once');
-  it.todo('EX-01-07 One draft posted by two people');
-  it.todo('EX-01-40 Two issues dated back at once');
-  it.todo('EX-01-41 A line changed while its document is posted');
-  it.todo('EX-01-50 The reason is changed while a clerk posts');
+  let room: Awaited<ReturnType<typeof runStockroom>>;
+  let clerks: User[];
+  beforeAll(async () => {
+    room = await runStockroom();
+    clerks = await room.app.users(40, 'erp_stock_clerk');
+  });
+  afterAll(async () => {
+    // One balance row for each item, warehouse and batch, equal to the sum of its ledger rows, after everything below.
+    if (room) expect(await ledgerDifferences(room.app.database, TABLES)).toEqual([]);
+    await room?.close();
+  });
+
+  /** An item of its own for each story, so that it starts with empty stock. */
+  let items = 0;
+  const newDesk = async (inMain = 0, date?: string) => {
+    const code = `DESK-${++items}`;
+    room.know(code, (await room.create('masterData', 'erp_item', { code, name: code, base_unit: 'H87', decimals: 0 })).id);
+    if (inMain) await room.receive('MAIN', [{ item: code, quantity: inMain }], date ? { date } : {});
+    return code;
+  };
+  const inMain = async (item: string) => (await room.onHand())[`${item} MAIN`] ?? 0;
+  const rowsOf = async (item: string) => (await room.ledger()).filter((row) => row.item === item).map(({ quantity }) => quantity);
+  const issue = (item: string, quantity: number, date?: string) =>
+    room.draft({ type: 'issue', from: 'MAIN', lines: [{ item, quantity }], ...(date ? { date } : {}) });
+
+  it('EX-01-05 Forty people at once', async () => {
+    const desk = await newDesk(50);
+    const drafts = await Promise.all(clerks.map(() => issue(desk, 3)));
+    const answers = await allAtOnce(clerks, (clerk, i) => room.post(drafts[i].id, clerk));
+    expect(outcomes(answers)).toEqual({ ok: 16, NOT_ENOUGH_STOCK: 24 });
+    expect(await inMain(desk)).toBe(2);
+    const issued = (await rowsOf(desk)).slice(1);
+    expect([issued.length, issued.reduce((sum, quantity) => sum + quantity, 0)]).toEqual([16, -48]);
+  });
+
+  it('EX-01-06 A new item received by many at once', async () => {
+    const desk = await newDesk();
+    const receivers = clerks.slice(0, 30);
+    const drafts = await Promise.all(receivers.map(() => room.draft({ type: 'receipt', to: 'MAIN', lines: [{ item: desk, quantity: 1 }] })));
+    expect(outcomes(await allAtOnce(receivers, (clerk, i) => room.post(drafts[i].id, clerk)))).toEqual({ ok: 30 });
+    expect(await inMain(desk)).toBe(30);
+    expect(await room.rows('erp_stock_balance', { item: room.idOf(desk) })).toHaveLength(1);
+    expect(await rowsOf(desk)).toEqual(Array(30).fill(1));
+  });
+
+  it('EX-01-07 One draft posted by two people', async () => {
+    for (let round = 0; round < 15; round++) {
+      const desk = await newDesk();
+      const receipt = await room.draft({ type: 'receipt', to: 'MAIN', lines: [{ item: desk, quantity: 5 }] });
+      const answers = await allAtOnce(clerks.slice(0, 2), (clerk) => room.post(receipt.id, clerk));
+      expect(outcomes(answers)).toEqual({ ok: 1, ALREADY_POSTED: 1 });
+      expect(answers.find(({ ok }) => !ok)!.message).toBe(`${receipt.number} is already posted.`);
+      expect([await inMain(desk), await rowsOf(desk)]).toEqual([5, [5]]);
+    }
+  });
+
+  it('EX-01-40 Two issues dated back at once', async () => {
+    for (let round = 0; round < 15; round++) {
+      const desk = await newDesk(10, day(-10));
+      await room.receive('MAIN', [{ item: desk, quantity: 8 }]);
+      const drafts = [await issue(desk, 5, day(-4)), await issue(desk, 8, day(-6))];
+      const answers = await allAtOnce(clerks.slice(0, 2), (clerk, i) => room.post(drafts[i].id, clerk));
+      expect(outcomes(answers)).toEqual({ ok: 1, NOT_ENOUGH_STOCK_THEN: 1 });
+      expect(await inMain(desk)).toBe(answers[0].ok ? 13 : 10);
+    }
+  });
+
+  it('two documents that take the same goods in opposite order do not block each other', async () => {
+    const pair = [await newDesk(100), await newDesk(100)];
+    const drafts = await Promise.all(clerks.map((_, i) => room.draft({
+      type: 'transfer', from: 'MAIN', to: 'SHOP', lines: (i % 2 ? pair : [...pair].reverse()).map((item) => ({ item, quantity: 1 })),
+    })));
+    expect(outcomes(await allAtOnce(clerks, (clerk, i) => room.post(drafts[i].id, clerk)))).toEqual({ ok: 40 });
+    expect([await inMain(pair[0]), await inMain(pair[1])]).toEqual([60, 60]);
+  });
+
+  it('an AI agent finds Post over MCP, but does not post in the place of a person', async () => {
+    const desk = await newDesk();
+    const { id } = await room.draft({ type: 'receipt', to: 'MAIN', lines: [{ item: desk, quantity: 1 }] });
+    const ask = async (user: User, name: string, args: object) => {
+      const { token } = (await user.call('POST', '/auth/sign-in/email', { email: user.email, password: user.password })).data;
+      const answer = await fetch(`${room.app.origin}/api/v1/mcp`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream', authorization: `Bearer ${token}` },
+        body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }),
+      });
+      return answer.text();
+    };
+    expect(await ask(clerks[0], 'list_actions', {})).toContain('erp_post_movement');
+    expect(await ask(room.users.employee, 'list_actions', {})).not.toContain('erp_post_movement');
+    const post = { objectName: 'erp_stock_movement', actionName: 'erp_post_movement', recordId: id };
+    expect(await ask(clerks[0], 'run_action', post)).toContain('ACTION_CONFIRMATION_REQUIRED');
+    expect(await room.status(id)).toBe('draft');
+  });
+
+  // Rule 8. One Post against others who change or delete the same document, a few milliseconds apart: whatever wins, the document
+  // and the ledger say the same. Without the hooks 3 to 51 of 60 documents differed (docs/stages/01/trials.md).
+  describe('A document that is changed while it is posted', () => {
+    let desk: string;
+    beforeAll(async () => {
+      desk = await newDesk(100_000);
+    });
+    const REASONS = ['scrap', 'own_use', 'sample', 'other', 'sale'];
+    type Draft = Awaited<ReturnType<typeof issue>>;
+
+    /** Races 40 documents, two at a time. Answers how each ended, as the document and as the ledger have it. */
+    const race = async (others: (draft: Draft, round: number) => Promise<Answer>[]) => {
+      let next = 0;
+      const ends: { posting: Answer; others: Answer[]; movement?: Record<string, any>; line?: Record<string, any>; ledger: Record<string, any>[] }[] = [];
+      const worker = async () => {
+        for (let round = next++; round < 40; round = next++) {
+          const draft = await issue(desk, 5);
+          const [posting, ...rest] = await Promise.all([room.post(draft.id, clerks[0]), ...others(draft, round)]);
+          const [movement] = await room.rows('erp_stock_movement', { id: draft.id });
+          const [line] = await room.rows('erp_stock_movement_line', { stock_movement: draft.id });
+          ends.push({ posting, others: rest, movement, line, ledger: await room.rows('erp_stock_ledger', { source_record: draft.id }) });
+        }
+      };
+      await Promise.all([worker(), worker()]);
+      for (const { posting, movement, line, ledger } of ends) {
+        expect(movement?.status === 'posted').toBe(posting.ok);
+        expect(ledger.map((row) => [row.reason, -Number(row.quantity)])).toEqual(posting.ok ? [[movement!.reason, Number(line!.quantity)]] : []);
+      }
+      return ends;
+    };
+    const tenEdits = (round: number, edit: (i: number) => Promise<Answer>) =>
+      Array.from({ length: 10 }, (_, i) => later(i * 25 + (round % 5) * 5).then(() => edit(i)));
+
+    it('EX-01-41 A line changed while its document is posted', async () => {
+      const ends = await race((draft, round) => tenEdits(round, (i) => room.editLine(draft.lines[0], { quantity: 10 + i }, clerks[1])));
+      expect(ends.every(({ posting }) => posting.ok)).toBe(true);
+      expect(ends.flatMap(({ others }) => others).some(({ ok }) => ok)).toBe(true);
+    });
+
+    it('EX-01-50 The reason is changed while a clerk posts', async () => {
+      const ends = await race((draft, round) =>
+        tenEdits(round, (i) => clerks[1].call('PATCH', `/data/erp_stock_movement/${draft.id}`, { reason: REASONS[i % 5] })));
+      expect(ends.filter(({ movement, posting }) => movement!.reason === 'scrap' && posting.ok)).toEqual([]);
+      expect(outcomes(ends.map(({ posting }) => posting).filter(({ ok }) => !ok))).toEqual(
+        ends.some(({ posting }) => !posting.ok) ? { REASON_NOT_ALLOWED: expect.any(Number) } : {},
+      );
+    });
+
+    it('a line deleted while its document is posted', async () => {
+      const ends = await race((draft, round) => [
+        later((round % 20) * 8).then(() => clerks[1].call('DELETE', `/data/erp_stock_movement_line/${draft.lines[0]}`)),
+      ]);
+      expect(outcomes(ends.map(({ posting }) => posting).filter(({ ok }) => !ok))).toEqual(
+        ends.some(({ posting }) => !posting.ok) ? { NO_LINES: expect.any(Number) } : {},
+      );
+    });
+
+    it('a movement deleted while it is posted', async () => {
+      const ends = await race((draft, round) => [
+        later((round % 20) * 8).then(() => room.call('manager', 'DELETE', `/data/erp_stock_movement/${draft.id}`)),
+      ]);
+      for (const { posting, others, movement } of ends) expect([posting.ok, others[0].ok]).toEqual(movement ? [true, false] : [false, true]);
+    });
+  });
 });
