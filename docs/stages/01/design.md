@@ -50,8 +50,9 @@ Reasons for a receipt: purchase, returned, opening stock, found, other. For an i
 scrap, other. A transfer has none. *Opening stock*, *found* and *scrap* correct what the system holds, so only a manager posts them.
 
 A draft can be saved once it has its type, the warehouses that type needs, and a reason if it is a receipt or an issue; everything
-else is checked at posting. A line without a unit is in the item's base unit. Lines are numbered from 1; a line saved or imported
-without a number takes the next one. Where a person has given one number twice, Post gives the repeats the next free numbers.
+else is checked at posting. A line without a unit is in the item's base unit. The system numbers the lines, 1, 2, 3 in the order
+they are saved. Nobody else sets or changes a number, a number sent with a line is ignored, and the number of a deleted line is not
+used again. An action that writes lines itself, such as Reverse, sets their numbers.
 
 Unit cost is per unit of the line, in the organization's own currency, with at most 5 decimals.
 
@@ -302,15 +303,16 @@ the ones that read the ledger: rules 13, 14, 20 and 22.
 3. Write each balance row on condition that its quantity is still the one read. If not, read it again and try again, at most 100
    times: each failed try means that someone else's posting succeeded.
 4. Only now read the ledger and the closing date for rules 13, 14, 20 and 22, and roll everything back if one is broken or if a
-   number used in step 3 has changed. Nobody else can change these balance rows any more.
+   number used in step 3, or an item's base unit, decimals or batch tracking, has changed. Nobody else can change these balance rows
+   any more.
 5. Take the posting time and write the ledger rows.
 
-Missing balance rows are created at zero before the transaction. An item whose base unit, decimals or batch tracking is being
-changed first has all its balance rows written, their unit included, and only then the ledger looked at for rule 4, so that it waits
-for a posting under way.
+Missing balance rows are created at zero before the transaction. When an item's base unit, decimals or batch tracking is changed,
+all its balance rows are written first, with the new base unit, and only then is the ledger looked at for rule 4, so that the change
+waits for a posting under way. The posting reads these three again in step 4 and is refused if one has changed.
 
 Three things that happen in the same instant as a posting may let that posting through, and are accepted: a closing is entered, a
-warehouse is made inactive, and an item that has never had stock gets another base unit.
+warehouse is made inactive, and rule 4's three values are changed on an item while its first balance row is being created.
 
 ## Built from metadata
 
@@ -327,6 +329,7 @@ the topic [#44151](https://github.com/objectstack-ai/objectstack/issues/44151):
 | A check for metadata files that no `index.ts` exports ([#44159](https://github.com/objectstack-ai/objectstack/issues/44159)) | the skeleton PR writes every export line; reviewers look for new files |
 | An action that starts a job and shows its result ([#44154](https://github.com/objectstack-ai/objectstack/issues/44154)) | not needed before stage 3 |
 | Job bodies that do not freeze the server ([#44155](https://github.com/objectstack-ai/objectstack/issues/44155)) | the hourly check is small; it matters from stage 5 |
+| A report column that shows a unit's name ([#44341](https://github.com/objectstack-ai/objectstack/issues/44341)) and a unit picker in the line grid ([#44333](https://github.com/objectstack-ai/objectstack/issues/44333)) | both show the code; a list and a form show the name |
 | Many balance rows written in one call, each with its own quantity and condition ([#44290](https://github.com/objectstack-ai/objectstack/issues/44290)) | one call for each row; a large transfer has a target of its own |
 | An app's own append-only object stays writable for that app's actions once the announced refusal ships ([#44280](https://github.com/objectstack-ai/objectstack/issues/44280)) | the ledger is append-only and Post inserts into it; the platform only logs a notice today |
 | A deadlock answered as something the caller may try again, not as invalid input (objectstack#42843, fixed after 19.0.0) | the fixed order of writes avoids it |
@@ -338,9 +341,10 @@ past date.
 ## Speed the stage is held to
 
 On the acceptance machine with 10,000 items, 50,000 balance rows and 1,000,000 ledger rows: a 20-line movement posts within 1
-second, a receipt or an issue of 500 lines within 5, and the on-hand list opens within 2. A transfer of 500 lines writes twice as
-many balance rows and may take 10, until the platform can write many of them in one call
-([#44290](https://github.com/objectstack-ai/objectstack/issues/44290)). These are targets, not measurements.
+second, a receipt or an issue of 500 lines within 5, a first receipt of 500 items new to the warehouse within 6, and the on-hand
+list opens within 2. A transfer of 500 lines writes twice as many balance rows, and so does its reversal: they may take 10, until
+the platform can write many rows in one call ([#44290](https://github.com/objectstack-ai/objectstack/issues/44290)). These are
+targets, not measurements.
 
 ## Choices this design makes
 
