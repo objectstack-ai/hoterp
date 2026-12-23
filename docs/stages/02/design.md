@@ -383,8 +383,8 @@ put into the bodies at build time, as the posting routine is.
 | Missing in the platform | In stage 2 |
 |---|---|
 | An app may write its own append-only ledger from an action ([#44280](https://github.com/objectstack-ai/objectstack/issues/44280)) | works today with a notice in the log. Needed before a platform version refuses it |
-| A summary field is worked out again on every write of a line, also when the summed field did not change. It would cost 4 to 5 seconds on 500 lines. To be asked of the platform | the line's hook writes the order's total; a summary field replaces it once the platform skips such writes |
-| The refusal to edit a confirmed order says it "is closed" | wrong word for a user. To be asked of the platform |
+| A summary field is worked out again on every write of a line, also when the summed field did not change. It would cost 4 to 5 seconds on 500 lines ([#44309](https://github.com/objectstack-ai/objectstack/issues/44309)) | the line's hook writes the order's total; a summary field replaces it once the platform skips such writes |
+| The refusal to edit a confirmed order says it "is closed" ([#44310](https://github.com/objectstack-ai/objectstack/issues/44310)) | wrong word for a user, nothing else |
 | Conversion between units ([#44152](https://github.com/objectstack-ai/objectstack/issues/44152)) | our own, as in stage 1 |
 | Company name and address on a print ([#44078](https://github.com/objectstack-ai/objectstack/issues/44078) is about a company profile) | the administrator writes them once into the print's header |
 
