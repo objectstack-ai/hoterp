@@ -51,8 +51,9 @@ scrap, other. A transfer has none. *Opening stock*, *found* and *scrap* correct 
 
 A draft can be saved once it has its type, the warehouses that type needs, and a reason if it is a receipt or an issue; everything
 else is checked at posting. A line without a unit is in the item's base unit. The system numbers the lines, 1, 2, 3 in the order
-they are saved. Nobody else sets or changes a number, a number sent with a line is ignored, and the number of a deleted line is not
-used again. An action that writes lines itself, such as Reverse, sets their numbers.
+they are saved. Nobody else sets or changes a number, a number sent with a line is ignored, the number of a deleted line is not used
+again, and a line moved to another document gets the next number there. An action that writes lines itself, such as Reverse, sets
+their numbers.
 
 Unit cost is per unit of the line, in the organization's own currency, with at most 5 decimals.
 
@@ -139,9 +140,9 @@ unit, never by the database's collation.
     stock on hand now, less what the lines of the same draft that name a batch take; other drafts reserve nothing. Lines without a
     batch are taken in order of line number. A line that breaks rule 1 or 2, a line of an item without batches, and a line for which
     no stock is left stay exactly as they were, without an error. Otherwise the base quantity is computed once by rule 2 and the
-    line is replaced, in its place, by one line per batch in the base unit and last, for what stock cannot cover, a line without
-    batch in the base unit, which posting refuses. A line that names a batch takes its base quantity by rule 2, or nothing if it
-    breaks rule 1 or 2.
+    line is replaced by one line per batch in the base unit and last, for what stock cannot cover, a line without batch in the base
+    unit, which posting refuses. The first of them keeps the line's number, the others get the next numbers of the document, and no
+    other line changes its number. A line that names a batch takes its base quantity by rule 2, or nothing if it breaks rule 1 or 2.
 
 **Reversing**
 
@@ -302,18 +303,18 @@ the ones that read the ledger: rules 13, 14, 20 and 22.
    a database sentence, and the platform does not retry it.
 3. Write each balance row on condition that its quantity is still the one read. If not, read it again and try again, at most 100
    times: each failed try means that someone else's posting succeeded.
-4. Only now read the ledger and the closing date for rules 13, 14, 20 and 22, and roll everything back if one is broken or if what
-   was written no longer fits the item's base unit, decimals and batch tracking, read again. Nobody else can change these balance
-   rows any more.
+4. Only now read the ledger and the closing date for rules 13, 14, 20 and 22, and roll everything back if one is broken or if the
+   unit, batch or quantity of any ledger row to be written no longer fits its item, whose base unit, decimals and batch tracking are
+   read again. Nobody else can change these balance rows any more.
 5. Take the posting time and write the ledger rows.
 
 Missing balance rows are created at zero before the transaction. When an item's base unit, decimals or batch tracking is changed,
 all its balance rows are written first, with the new base unit, and only then is the ledger looked at for rule 4, so that the change
-waits for a posting under way. The posting reads these three again in step 4 and is refused if its unit, batch or decimals no longer
-fit the item.
+waits for a posting under way. The posting looks at them again in step 4.
 
 Three things that happen in the same instant as a posting may let that posting through, and are accepted: a closing is entered, a
-warehouse is made inactive, and rule 4's three values are changed on an item while its first balance row is being created.
+warehouse is made inactive, and rule 4's three values are changed on an item that has no ledger row yet, while a balance row is
+being created for it.
 
 ## Built from metadata
 
