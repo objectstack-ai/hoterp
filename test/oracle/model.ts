@@ -59,8 +59,9 @@ export type Answer =
       says: string;
       /** Rule 6: what is not there. */
       short?: Shortage[];
-      /** Rule 14: the first day that would end below zero. */
+      /** Rule 14: the first day that would end below zero, and with how much. */
       day?: Day;
+      left?: string;
       /** Rules 22 and 23: what to count again. */
       again?: { item: string; batch: string | null }[];
     };
@@ -73,7 +74,7 @@ const CORRECTIONS = ['opening stock', 'found', 'scrap'];
 const MAX_LINES = 500;
 
 class Refusal extends Error {
-  constructor(readonly rule: Broken, message: string, readonly details: Pick<Extract<Answer, { ok: false }>, 'short' | 'day' | 'again'> = {}) {
+  constructor(readonly rule: Broken, message: string, readonly details: Pick<Extract<Answer, { ok: false }>, 'short' | 'day' | 'left' | 'again'> = {}) {
     super(message);
   }
 }
@@ -207,7 +208,9 @@ export function createModel({ timeZone = 'UTC', now = Date.now }: ModelOptions =
   const firstDayBelowZero = ({ item, warehouse, batch, quantity }: Pick<Change, 'item' | 'warehouse' | 'batch' | 'quantity'>, date: Day) => {
     const rows = rowsOf(item, warehouse, batch);
     const days = new Set([date, ...rows.map((row) => row.date).filter((day) => day > date)]);
-    return [...days].sort().find((day) => total(rows.filter((row) => row.date <= day)) + quantity < 0n);
+    return [...days].sort()
+      .map((day) => ({ day, left: total(rows.filter((row) => row.date <= day)) + quantity }))
+      .find(({ left }) => left < 0n);
   };
 
   /** Rules 5, 6, 7 and 14, then the ledger rows. Everything that can refuse a document comes before the first row. */
@@ -227,8 +230,10 @@ export function createModel({ timeZone = 'UTC', now = Date.now }: ModelOptions =
       refuse(6, says.join('; '), { short });
     }
     for (const change of out) {
-      const day = firstDayBelowZero(change, date);
-      if (day !== undefined) refuse(14, `${change.item} in ${change.warehouse} would end ${day} below zero`, { day });
+      const gap = firstDayBelowZero(change, date);
+      if (!gap) continue;
+      const left = formatDecimal(gap.left);
+      refuse(14, `${change.item} in ${change.warehouse} would end ${gap.day} with ${left}`, { day: gap.day, left });
     }
     const postedAt = now();
     ledger.push(...changes.map((change) => ({ ...change, date, document, postedAt })));
@@ -419,7 +424,8 @@ export function createModel({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     checkDate(date);
 
     // The item may have changed since a line was saved: until its first ledger row, rule 4 does not hold it.
-    for (const line of lines) checkCountLine(itemOf(line.item), line.batch, line.counted);
+    // A line left empty was not counted and is not looked at.
+    for (const line of lines) if (line.counted !== null) checkCountLine(itemOf(line.item), line.batch, line.counted);
 
     // Rules 20 and 21. What has been posted at the counting time is in the system's quantity; the rest came since.
     const counted = lines.flatMap((line, index) => {

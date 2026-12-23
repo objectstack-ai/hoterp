@@ -295,7 +295,7 @@ describe('dates', () => {
     receive([['DESK', 10]], { date: T(-10) });
     issue([['DESK', 7]], { date: T(-2) });
     receive([['DESK', 30]], { date: T(-1) });
-    expect(issue([['DESK', 4]], { date: T(-8) })).toMatchObject({ rule: 14, day: T(-2) });
+    expect(issue([['DESK', 4]], { date: T(-8) })).toMatchObject({ rule: 14, day: T(-2), left: '-1' });
     expect(model.onHand('DESK', 'MAIN')).toBe('33');
   });
 

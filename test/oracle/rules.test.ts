@@ -88,6 +88,7 @@ describe('lines', () => {
   it('role table: a clerk who does not see costs cannot save one', () => {
     const movement: Movement = { id: 'R', type: 'receipt', reason: 'purchase', to: 'MAIN', lines: [{ ...desk(1), unitCost: '9.50' }] };
     expect(model.save(movement, ['clerk'])).toEqual(refusedBy('role'));
+    expect(model.save({ ...movement, lines: [desk(1), ...movement.lines] }, ['clerk'])).toEqual(refusedBy('role'));
     expect(model.save(movement, ['clerk', 'sees costs'])).toEqual(OK);
   });
 });
@@ -99,6 +100,15 @@ describe('dates', () => {
     expect(post('R', 'receipt', [desk(1)], { date: T(1) })).toEqual(refusedBy(12));
     model = start('Asia/Shanghai');
     expect(post('R', 'receipt', [desk(1)], { date: T(1) })).toEqual(OK);
+  });
+
+  it('rule 14: the refusal names the first day below zero, whatever the order of posting', () => {
+    post('R1', 'receipt', [desk(10)], { date: T(-9) });
+    post('R2', 'receipt', [desk(30)]);
+    // T−3 is posted before T−6: the days end with 4 on T−6 and with 1 on T−3.
+    post('I1', 'issue', [desk(3)], { date: T(-3) });
+    post('I2', 'issue', [desk(6)], { date: T(-6) });
+    expect(post('I3', 'issue', [desk(6)], { date: T(-8) })).toMatchObject({ rule: 14, day: T(-6), left: '-2' });
   });
 
   it('rule 12: counted at is not in the future', () => {
@@ -179,6 +189,11 @@ describe('reversing', () => {
     post('R', 'receipt', [desk(5)], { date: T(-3) });
     expect(model.reverse('R', 'X', { date: T(-4) })).toEqual(refusedBy(18));
     expect(model.reverse('R', 'X', { date: T(-3) })).toEqual(OK);
+  });
+
+  it('rules 12 and 18: a reversal is not dated tomorrow', () => {
+    post('R', 'receipt', [desk(5)]);
+    expect(model.reverse('R', 'X', { date: T(1) })).toEqual(refusedBy(12));
   });
 
   it('rules 13 and 18: a reversal is not dated in a closed period', () => {
@@ -282,6 +297,36 @@ describe('counting', () => {
     expect(model.ledger()).toEqual([]);
   });
 
+  it('rule 21: a line left empty is skipped, also when its item has changed since', () => {
+    model.saveItem({ code: 'ROPE', unit: 'metre', decimals: 2 });
+    model.startCount({ id: 'C', warehouse: 'MAIN' });
+    model.enter('C', 'ROPE', null, null);
+    model.enter('C', 'DESK', null, 3);
+    model.saveItem({ code: 'ROPE', unit: 'metre', decimals: 2, batches: true });
+    expect(model.postCount('C')).toEqual(OK);
+    expect(model.balances()).toEqual([{ item: 'DESK', warehouse: 'MAIN', batch: null, onHand: '3' }]);
+  });
+
+  it('rules 22 and 23: a refused count names every line to count again, and no other', () => {
+    for (const code of ['A', 'B', 'C']) model.saveItem({ code, unit: 'piece', decimals: 0 });
+    const each = (quantity: number) => ['A', 'B', 'C'].map((item) => ({ item, quantity }));
+    const again = [{ item: 'A', batch: null }, { item: 'C', batch: null }];
+    const countAll = (id: string, quantity: number) => {
+      model.startCount({ id, warehouse: 'MAIN' });
+      for (const { item } of each(0)) model.enter(id, item, null, quantity);
+    };
+    post('R', 'receipt', each(10));
+    // 5 of each are missing. Then 9 of A and of C leave and 2 of B, so that 1, 8 and 1 are on hand.
+    countAll('K1', 5);
+    post('I', 'issue', [{ item: 'A', quantity: 9 }, { item: 'B', quantity: 2 }, { item: 'C', quantity: 9 }]);
+    expect(model.postCount('K1')).toEqual(expect.objectContaining({ rule: 23, again }));
+    // A and C are written off after they were counted, B is sold.
+    countAll('K2', 1);
+    post('S', 'issue', [{ item: 'A', quantity: 1 }, { item: 'C', quantity: 1 }], { reason: 'scrap' });
+    post('I2', 'issue', [{ item: 'B', quantity: 1 }]);
+    expect(model.postCount('K2')).toEqual(expect.objectContaining({ rule: 22, again }));
+  });
+
   it('rule 22: a reversal since the counting asks for a new count', () => {
     post('R', 'receipt', [desk(9)]);
     post('I', 'issue', [desk(2)]);
@@ -379,5 +424,8 @@ describe('running low', () => {
     expect(model.levels()).toMatchObject([{ usable: '5', suggested: '55' }]);
     model.checkLevels();
     expect(model.levels()).toMatchObject([{ usable: '5', suggested: '95' }]);
+    post('R2', 'receipt', [desk(15)]);
+    model.checkLevels();
+    expect(model.levels()).toMatchObject([{ usable: '20', low: false, suggested: null }]);
   });
 });
