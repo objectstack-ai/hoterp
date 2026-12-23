@@ -41,9 +41,9 @@ Units are the platform's (`unitConfig`, `sys_unit`), never free text. Conversion
 | Object | What it holds |
 |---|---|
 | `erp_stock_movement` | number, type (receipt, issue, transfer), reason, date, from warehouse, to warehouse, supplier or customer (optional), their document number (optional), note, attachments, status, the movement it reverses |
-| `erp_stock_movement_line` | item, batch, quantity, unit, base units per unit as they were at posting, base quantity (computed), unit cost (receipts only, optional) |
+| `erp_stock_movement_line` | item, barcode (only to enter an item, always saved empty), batch, quantity, unit, base units per unit as they were at posting, base quantity (computed), unit cost (receipts only, optional) |
 | `erp_stock_count` | number, warehouse, item group (optional, narrows what is loaded), counted at (optional, for a paper sheet), note, status |
-| `erp_stock_count_line` | item, batch, counted quantity, counted on (set when the quantity is first saved, read-only), quantity in the system at counting time, difference (computed). The last two are shown to managers only. One line per item and batch |
+| `erp_stock_count_line` | item, barcode (as on a movement line), batch, counted quantity, counted on (set when the quantity is first saved, read-only), quantity in the system at counting time, difference (computed). The last two are shown to managers only. One line per item and batch |
 | `erp_stock_closing` | closed through (a date), note. A list that is only added to; the newest row is the one in force |
 
 Reasons for a receipt: purchase, returned, opening stock, found, other. For an issue: sale, returned to supplier, own use, sample,
@@ -159,16 +159,18 @@ unit, never by the database's collation.
     when the count is posted; the number on the line is for reading only, and only managers see it, so that nobody counts towards
     it.
 21. Posting a count adds the difference between counted and system quantity to what is on hand now. Goods that move before or after
-    the counting are therefore neither lost nor taken twice. A line left empty was not counted and is skipped; 0 means none were
-    there. A difference of zero writes no ledger row. A count without any counted line is refused.
+    the counting are therefore neither lost nor taken twice. A line left empty was not counted and is skipped: at posting only rules
+    10 and 19 apply to it. 0 means none were there. A difference of zero writes no ledger row. A count without any counted line is
+    refused.
 22. A count is also refused, naming the lines to count again, when since the counting time of a line its item and batch were touched
     in that warehouse by another count, by a reversal, by a movement with the reason opening stock, found or scrap, or by a movement
     posted on a later day than its own date and dated on or before the day of counting. Each of these may already be part of what
     was counted. Touched means a ledger row posted after the counting time; a count that found no difference wrote none and touches
     nothing. An ordinary movement of the same day is taken as having happened when it was posted, so the count page lists the
     warehouse's draft movements and asks to post them before counting.
-23. A difference that would make stock negative refuses the count and names the lines to count again. A count is dated the day it is
-    posted, or the day of *counted at*, and rules 13 and 14 apply to it.
+23. A difference that would make stock negative, now, or at the end of the count's day or of any later day (rule 14), refuses the
+    count and names the lines to count again. A count is dated the day it is posted, or the day of *counted at*, and rules 13 and 14
+    apply to it.
 
 **Running low**
 
@@ -198,10 +200,11 @@ Four permission sets, assigned through positions. "Read" of an object includes i
 
 - Copy, Fill in batches and Load stock are for whoever may create that document. Editing a draft includes adding and deleting its
   lines, also in a draft someone else created.
-- Employee is the default for every member. The administrator holds all four.
+- Employee is the default for every member. The position *HotERP Administrator* holds all four. The person who installs the app
+  gives it to themselves once, because a package cannot; the installation guide says so.
 - A fifth set, *Sees costs*, adds reading and writing the unit cost and nothing else, for a company whose clerks enter it.
-- Nobody, the administrator included, can write a ledger row or a balance, or set a document's status, other than through the
-  actions. This is declared: the ledger is `managedBy: 'append-only'`, the balance `managedBy: 'engine-owned'`, the status
+- Nobody, an administrator of any kind included, can write a ledger row or a balance, or set a document's status, other than through
+  the actions. This is declared: the ledger is `managedBy: 'append-only'`, the balance `managedBy: 'engine-owned'`, the status
   `readonly: true`, and `closedStates` closes posted and reversed documents with their lines.
 - An action's body runs with the system's rights, so each one checks for itself what the platform would check for a person: that the
   caller can read the document and everything named by a parameter, that the caller holds the capability the document's type and
@@ -216,7 +219,11 @@ Four permission sets, assigned through positions. "Read" of an object includes i
 - **Item page:** stock by warehouse and batch, recent ledger rows, units, reorder levels.
 - **Stock on a past date:** the ledger summed up to a chosen date, by item and warehouse.
 - **Home:** what runs low, drafts waiting, batches that expire within 30 days, counts waiting to be posted.
-- Receiving, issuing and counting work on a phone, the barcode field included.
+- Receiving, issuing and counting work on a phone. A movement line and a count line have a barcode field: on saving, a scanned or
+  typed code replaces the line's item and, on a movement, its unit with the unit the code belongs to (the base unit for the item's
+  own code), and the field is saved empty. A count line stays in the base unit whichever code was scanned. An unknown code is
+  refused, and so is, in a count, an item and batch that already has its line. For an item with batches the batch is entered next to
+  the code. In the ObjectStack mobile app the field has a camera button; in a browser a scanner that types works.
 - The platform's import loads items, units, warehouses, customers, suppliers, batches and movement lines from a spreadsheet. Opening
   stock is a receipt with the reason *opening stock*, in as many documents as the 500-line limit needs.
 - **To print:** a counting sheet without the system's quantity, and a receipt, issue or transfer slip.
@@ -300,9 +307,9 @@ posting through; that is accepted.
 
 HotERP adds no plugin and no route. Objects, views, permissions, validations and the app are declared. Only posting, reversing,
 filling in batches, loading a count and the hourly check are action or job bodies, because no declaration expresses them. Rules 4, 8
-(a line's change writes to its document), 11 and 20 (the moment of counting) are validations or short hooks. The notice of rule 25
-is a flow that runs when the check marks a level low. What the platform lacks is asked of the platform, under the topic
-[#44151](https://github.com/objectstack-ai/objectstack/issues/44151):
+(a line's change writes to its document), 11 and 20 (the moment of counting) and the barcode field are validations or short hooks.
+The notice of rule 25 is a flow that runs when the check marks a level low. What the platform lacks is asked of the platform, under
+the topic [#44151](https://github.com/objectstack-ai/objectstack/issues/44151):
 
 | Missing in the platform | In stage 1 |
 |---|---|
