@@ -10,6 +10,7 @@ PostgreSQL 16 on one machine of 4 processors, with the real roles over HTTP. A t
 | The line hook runs in one transaction with the line's write | **Yes** |
 | A document changed while it is posted | Wrong with `closedStates` alone, **right with a hook** (below) |
 | A line with only a barcode and a quantity can be saved | **Yes**, in the line grid too. The line hook runs before the checks of required fields and units, so it can fill in item and unit |
+| `today()` is the day where the company is | **In a default value and in a formula field, not in a validation**, where it is the day in UTC. A hook after the write reads the formula from `ctx.result` and can still refuse (`src/hooks/stock-closing.hook.ts`) |
 | The hourly check's write starts the notice flow | **Yes.** One notice when the level becomes low, and none from the runs after it |
 | The import finds a line's document and item by number and code | **Yes**, also a batch by its number and an item by its name. Two items of one name are refused as ambiguous; their codes work |
 | Copy resets status and number and brings the lines along | **No.** The platform's copy leaves the lines behind ([objectstack#43804](https://github.com/objectstack-ai/objectstack/issues/43804) decided so) and keeps the date. Copy is our own action, card [#8](https://github.com/objectstack-ai/hoterp/issues/8) |

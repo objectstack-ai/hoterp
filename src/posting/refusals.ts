@@ -3,8 +3,8 @@
  * A body throws `{ code, params }`, and the platform answers with the sentence; `refusals(…)` puts the ones a body can throw
  * on its action, hook or job.
  *
- * Rules 3, 5, 20, 21 (a line that was not counted) and 25 decide what happens and refuse nothing themselves. Two refusals need one
- * record only and are `validations` of their object instead: a target below the minimum, and a closing date after today.
+ * Rules 3, 5, 20, 21 (a line that was not counted) and 25 decide what happens and refuse nothing themselves. A target below the minimum
+ * is a `validation` of its object instead, because it needs nothing but the record.
  *
  * What a body passes:
  * - `item`, `warehouse`, `batch`, `document`: what a person reads (item code, warehouse code, batch number, document number), never an id;
@@ -132,6 +132,7 @@ const REFUSALS = {
       counted_at: { message: 'Counted At is later than now.' },
     },
   },
+  CLOSING_AFTER_TODAY: { message: 'Stock can be closed through today at the latest.', status: 400 },
 
   // 13: closed periods
   PERIOD_CLOSED: {

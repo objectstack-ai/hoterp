@@ -10,6 +10,7 @@ const draftsWith = (relationshipField: string, title: string) => ({
     relationshipValueField: 'warehouse',
     filter: [{ field: 'status', operator: 'equals' as const, value: 'draft' }],
     columns,
+    sort: [{ field: 'created_at', order: 'desc' as const }],
     limit: 5,
     title,
   },

@@ -21,7 +21,7 @@ come with a position:
 
 An administrator of the installation does this, for themselves too: whoever installed HotERP holds none of these positions at first.
 
-1. Open the app **Setup**, then **Access & Sharing › Position Holders**.
+1. Press **All apps** on the start page and open **Setup**, then **Access & Sharing › Position Holders**.
 2. Pick the position, for example **HotERP Administrator**, and press **Add holder**.
 3. Tick the person and press **Confirm**.
 
