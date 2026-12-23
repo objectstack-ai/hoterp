@@ -21,9 +21,9 @@ export interface Stage {
 type Act<Does extends Step['do']> = (step: Extract<Step, { do: Does }>, stage: Stage) => Promise<{ ok: boolean; at?: number }>;
 export type Acts = { [Does in Step['do']]?: Act<Does> };
 
-/** An action refuses with what it declares, or the platform refuses the caller. Anything else is a mistake and fails the test. */
-export const refusedAsDeclared = (answer: Answer, refusals: object = {}) => {
-  if (!answer.ok) expect([...Object.keys(refusals), 'PERMISSION_DENIED'], answer.message).toContain(answer.code);
+/** An action refuses with one of these codes: those it declares, unless a story also presses a button the platform keeps from the caller. */
+export const refusedWith = (answer: Answer, codes: string[]) => {
+  if (!answer.ok) expect(codes, answer.message).toContain(answer.code);
   return { ok: answer.ok };
 };
 
@@ -46,7 +46,7 @@ const ACTS: Acts = {
   },
   async post({ movement, by }, { room, documents }) {
     const { id, whole } = documents.get(movement)!;
-    return whole ? refusedAsDeclared(await room.post(id, by), PostMovement.refusals) : { ok: false };
+    return whole ? refusedWith(await room.post(id, by), Object.keys(PostMovement.refusals!)) : { ok: false };
   },
   close: ({ through, by }, { room }) => room.call(by, 'POST', '/data/erp_stock_closing', { closed_through: through }),
   async 'change unit'({ item, unit, holds }, { room, unitOf }) {
