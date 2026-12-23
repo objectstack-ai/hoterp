@@ -105,15 +105,16 @@ nothing on it is open, and it leaves the lists of open work.
 28. A line saved with an empty price gets one, from `erp_sales_price` or from the supplier's `erp_supplier_item`. Only prices in
     the order's currency count, and of sales prices only those valid from the order date or earlier, of several the latest. On a
     sales order the search is: this customer's price for the line's unit, this customer's price for the base unit, everybody's for
-    the line's unit, everybody's for the base unit. On a purchase order: the line's unit, then the base unit. A price for the base
-    unit is multiplied by the base units per unit and rounded half away from zero to 5 decimals. The app replaces a price only
-    when the line's item or unit is changed and no new price is entered with it; if it then finds none, the price is empty. A
-    sales order is not confirmed while a line has no price; zero is a price. A purchase order may have lines without one; their
-    amount is empty, the total leaves them out, and the print says how many there are.
+    the line's unit, everybody's for the base unit. On a purchase order it is the supplier item's price if its unit is the line's
+    unit or the base unit. A price for the base unit is multiplied by the base units per unit and rounded half away from zero to 5
+    decimals. The app replaces a price only when the line's item or unit is changed and no new price is entered with it; if it
+    then finds none, the price is empty. A sales order is not confirmed while a line has no price; zero is a price. A purchase
+    order may have lines without one; their amount is empty, the total leaves them out, and the print says how many there are.
 29. An order is confirmed with 1 to 500 lines. Customer or supplier, items and warehouses are active; when an order is confirmed
     again, only its new lines are checked for this. A line of a stock item names a warehouse, a line of a service names none. A
-    line that names a request line or a sales order line has the same item. The order date is not later than today; *wanted on*,
-    *promised on* and *expected on* are not earlier than the order date. The closing date of rule 13 does not concern orders.
+    line that names a request line or a sales order line has the same item, and a request line named by a new line belongs to a
+    submitted request. The order date is not later than today; *wanted on*, *promised on* and *expected on* are not earlier than
+    the order date. The closing date of rule 13 does not concern orders.
 
 **Changing, closing and cancelling an order**
 
@@ -182,8 +183,9 @@ nothing on it is open, and it leaves the lists of open work.
     holds for deliveries, issues, transfers, returns to a supplier and reversals. A count, and an issue with the reason scrap,
     report what is already so and are posted. If usable is below what is reserved, after one of these or because a batch expired,
     nobody's reservation is cut: the item is listed under *Reserved beyond stock* with the orders that hold reservations, in the
-    order of rule 43, the warehouse's keeper gets a notice as in rule 25, and a person decides whose reservation to release. A
-    posting refused for want of stock then names that list.
+    order of rule 43, and a person decides whose reservation to release. The list is worked out when it is opened, never stored;
+    the hourly check of rule 24 sends the warehouse's keeper a notice, as in rule 25, when it first finds an item on it. A posting
+    refused for want of stock then names that list.
 43. Every ten minutes the lines of confirmed orders that reserve *when confirmed* and still wait take what has become free, in this
     order: earliest *promised on* first and lines without one last, then the order that was first confirmed earlier, then order
     number, then line number. An order confirmed between two runs takes what is free at that moment, also when others wait.
@@ -195,25 +197,30 @@ nothing on it is open, and it leaves the lists of open work.
 
 **Requests and running low**
 
-46. A request line's base quantity follows rules 1 and 2 and is kept from Submit on. *Ordered* on it is the sum over the purchase
-    order lines that name it: *ordered* for a live order, net received for a closed one, nothing for a cancelled one. Open is base
-    quantity − ordered, never below zero, and zero unless the request is submitted. Ordering more than was requested is allowed.
+46. A request line's base quantity follows rules 1 and 2 and is kept from Submit on. A line without an item has none and nothing
+    open; Purchasing may set the item on a submitted request, and the base quantity is computed then. *Ordered* on it is the sum
+    over the purchase order lines that name it: *ordered* for a live order, net received for a closed one, nothing for a cancelled
+    one. Open is base quantity − ordered, never below zero, and zero unless the request is submitted. Ordering more than was
+    requested is allowed.
 47. **Order** on ticked reorder levels or on ticked lines of submitted requests makes draft purchase orders, one for each
     supplier: the chosen one, or else each item's preferred supplier. The order's currency is the supplier's. A line gets the item
     and warehouse and, from a request line, the link to it and to the sales order line it is for. From a reorder level the
     quantity is the suggestion of rule 48 in the base unit, less what drafts already ask for that item and warehouse: draft
     requests, and lines of purchase orders never confirmed that name no request line, because what is requested is in *projected*
     already. From a request line it is what is open, less what purchase orders never confirmed hold for it, in the unit rule 36
-    would use, with Submit in place of Confirm. Lines with nothing left are not on the draft. Lines without an item, a warehouse
-    or a supplier are left alone and named in the answer.
-48. Rule 24 becomes: **projected** = usable + open on live purchase orders into the warehouse + open on submitted requests for it −
-    open on live sales orders from it. A level is low when projected is below the minimum, and the suggestion is target − projected.
-    Without orders and requests these are the numbers of stage 1. A request line without an item or a warehouse counts nowhere.
+    would use, with Submit in place of Confirm and the line's base quantity in place of *ordered*. Lines with nothing left are not
+    on the draft. Lines without an item, without a supplier, or of a stock item without a warehouse are left alone and named in
+    the answer.
+48. In rule 24 *usable* gives way to **projected**, for what is low and what is suggested: **projected** = usable + open on live
+    purchase orders into the warehouse + open on submitted requests for it − open on live sales orders from it. A level is low
+    when projected is below the minimum, and the suggestion is target − projected. Without orders and requests these are the
+    numbers of stage 1. A request line without an item or a warehouse counts nowhere.
 49. **Request** on ticked reorder levels makes one draft request with the same quantities as *Order* on them; levels with nothing
     left are not on it. **Request what is missing** on a sales order makes one with, for each line of a stock item, what is open −
     reserved − what is free, shared as in rule 36 − what live purchase orders and requests for the line will still bring (a
     submitted request its *open*; a draft request, or a purchase order never confirmed whose line names no request line, its base
-    quantity). The quantities are in the base unit.
+    quantity). Lines with nothing missing are left out, and without any line no request is made. The quantities are in the base
+    unit.
 50. A service is never in stock: it has no batches, reorder level, movement or count. The kind of an item cannot change once an
     order line or a ledger row names it.
 
@@ -272,10 +279,10 @@ advises it.
 | Stage 1 | Change |
 |---|---|
 | Posting routine | takes rule 42 as one more check after the balances are written, and for an item with batches also writes the item's row without batch (see *Order of writes*) |
-| Speed | a 500-line movement that takes stock out within 6 seconds instead of 5, for the added check |
+| Speed | a 500-line movement that takes stock out within 6 seconds instead of 5, for the added check. For items with batches, which have one more write each, the target is set in the skeleton PR |
 | Rule 11 | a warehouse with open lines of live orders or submitted requests cannot be made inactive |
 | Rule 22 | "movement" covers receipts, deliveries and returns, and "reversal" theirs |
-| Rule 24 | replaced by rule 48 |
+| Rule 24 | what is low and the suggestion are worked out from *projected* (rule 48) instead of *usable*; the rest stays |
 | Running low page and notice | show projected beside usable |
 | Movement lines, count lines, reorder levels, batches | refuse a service |
 | Role table | *Sees costs* covers purchase prices |
@@ -334,21 +341,29 @@ Details and conditions are in [`trials.md`](trials.md).
 
 **Order of writes**, extending stage 1's. Inside one transaction:
 
-1. The document's own status, on condition that it still has the old one. Reserve, Release and Change dates have no status to change
-   and start with step 2.
-2. The documents behind it, each taken by a write that changes nothing: purchase orders, then purchase requests, then sales orders,
-   each kind sorted by id. The condition is the state the action needs. A sales order that a purchase order line of a receipt
-   names is taken too, without a condition; its state is read afterwards and decides rule 45. This is what makes two deliveries for
-   one order wait for each other. Then the document, its lines and the order lines are read again and checked.
+1. The document's own status, on condition that it still has the old one. Reserve, Release and Change dates have no status to
+   change: they take their own order first by a write that changes nothing, on condition that it is confirmed (Release: confirmed
+   or reopened).
+2. The documents behind it, each taken by a write that changes nothing: purchase orders, then purchase requests, then sales
+   orders, each kind sorted by id. The condition is the state the action needs; for a request that is *submitted* when a purchase
+   order line naming one of its lines is saved or confirmed for the first time, and none otherwise. A sales order that a purchase
+   order line of a receipt names is taken too, without a condition; its state is read afterwards and decides rule 45. This is what
+   makes two deliveries for one order wait for each other. Then the document, its lines and the order lines are read again and
+   checked.
 3. The balance rows, all in one list sorted by id. Whatever reserves or takes stock out also writes, unchanged, the row without
    batch of the same item and warehouse, for every item with batches: that one row is the lock for the item's reservations in the
-   warehouse. For an item without batches it is the stock row itself. The row is created at zero together with the first batch's.
+   warehouse. For an item without batches it is the stock row itself. Whoever is to write that row and does not find it creates it
+   at zero before the transaction, as stage 1 creates missing balance rows; the write then has to hit exactly one row. It always
+   stays at zero and is shown, loaded and counted nowhere. The lock rows are in the same list, by id; Confirm, Reserve and the job
+   write only lock rows. A receipt that reserves by rule 45 needs none: it reserves no more than it brings.
 4. Now read usable, the reservations, the ledger and the closing date, and check rules 13, 14, 20, 22 and 42, with the document's
    own releases already taken off what is reserved.
 5. The order lines, the request lines, then the ledger rows.
 
 - Every change of an order, request, receipt or delivery and of their lines writes to its document while it is a draft, as rule 8
-  has it in stage 1. Deleting a purchase order line writes the request line's *ordered* after it.
+  has it in stage 1. Saving or deleting a purchase order line that names a request line takes its own order, then the request by a
+  write that changes nothing, and only then writes the line and the request line's *ordered*. *Order* takes the requests in the
+  same way before it writes its drafts. Withdraw changes its status first and checks afterwards.
 - Posting a return does not write the document it returns; both sides wait on the order.
 - **The job of rule 43** takes one waiting line at a time, each in a transaction of its own: the order on condition that it is
   still confirmed, the lock row, a fresh read, then the line. Items with nothing free are passed over by a plain read. A run stops
@@ -376,7 +391,8 @@ put into the bodies at build time, as the posting routine is.
 **To try in the skeleton PR, before a card relies on it:** the header text of a print changed by a customer survives an upgrade;
 ticked lines of several orders on a phone; deleting a sales order line empties the link on a line of a confirmed purchase order;
 what a user sees whose posting waits longer than its time limit; the dates of rule 29 in the organization's time zone, as stage 1
-checks its closing date; a 500-line delivery of items with 10 batches each.
+checks its closing date; a 500-line delivery and a 500-line issue of items with 10 batches each; Confirm for a batch item whose
+stock was posted by stage 1's routine.
 
 ## Built in two parts
 
@@ -387,11 +403,14 @@ The whole stage is agreed once and built and accepted in two parts, each of whic
 - **2B Requests:** purchase requests with their actions, *Request*, and *Request what is missing*. Until it is there, open requests
   count as zero, and a purchase order line is linked to a sales order line by hand.
 
+2B is accepted with examples EX-02-01, 44 to 48, 73, 74, 76, 78, the first case of 79, 80 and the request rows of 53; 2A with all
+others.
+
 ## Speed the stage is held to
 
 On the acceptance machine with stage 1's volume, 100,000 order lines and 5,000 lines waiting: Confirm and Post with 20 lines
 within 1 second, with 100 lines within 4 and with 500 lines within 15, the lists of open lines within 2, and one run of rule 43
-within 30. These are targets, not measurements. Limits in the bodies are the platform's ceiling of 30 seconds.
+within 20. These are targets, not measurements. Limits in the bodies are the platform's ceiling of 30 seconds.
 
 ## Choices this design makes
 

@@ -742,6 +742,16 @@ made by hand.
 
 Rules 47, 48.
 
+### EX-02-80 Withdraw and Order at the same moment
+
+A submitted request has one line of 10 DESK. Its writer presses *Withdraw* and Purchasing presses *Order* with MILL at the same
+moment.
+
+**Answer.** Either the draft order is made and *Withdraw* is refused, or the request is a draft and *Order* makes nothing. Nothing
+else.
+
+Rule 46, the states of a request and the order of writes.
+
 ## With stage 1's rules
 
 ### EX-02-49 A delivery dated back
