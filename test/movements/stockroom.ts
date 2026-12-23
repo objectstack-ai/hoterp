@@ -1,0 +1,185 @@
+import assert from 'node:assert/strict';
+import { bootStack } from '@objectstack/verify';
+import config from '../../objectstack.config';
+import { bootCompany, runCompany, UNITS, type Company, type Role } from '../fixtures/stock-company';
+import { startApp, type Answer, type User } from '../kit/app';
+
+/** A line as the examples write it: item by code, the base unit when no unit is named. Other fields go to the record as they are. */
+export interface LineOf {
+  item?: string;
+  batch?: string;
+  quantity: number;
+  unit?: string;
+  [field: string]: unknown;
+}
+export interface MovementOf {
+  type: 'receipt' | 'issue' | 'transfer';
+  /** A receipt is a purchase and an issue a sale unless the example says otherwise. */
+  reason?: string;
+  from?: string;
+  to?: string;
+  date?: string;
+  lines: LineOf[];
+  /** Other fields of the movement. */
+  [field: string]: unknown;
+}
+export interface OnHand {
+  [place: string]: number;
+}
+/** Makes a call as someone, over HTTP. */
+type Call = (as: Role | User, method: string, path: string, body?: unknown) => Promise<Answer>;
+type Rows = (object: string, where?: Record<string, unknown>) => Promise<Record<string, any>[]>;
+
+/**
+ * The company of the examples, with what a test needs to say "receive 50 DESK into MAIN": codes instead of ids, and a clerk who does
+ * the work unless someone else is named.
+ */
+export const stockroom = (company: Company, call: Call, rows: Rows) => {
+  const ids: Record<string, string> = { ...company.items, ...company.warehouses };
+  const codes = new Map(Object.entries(ids).map(([code, id]) => [id, code]));
+  const know = (code: string, id: string) => {
+    ids[code] = id;
+    codes.set(id, code);
+  };
+  const idOf = (code: string) => ids[code] ?? assert.fail(`Nothing has the code ${code}`);
+  const codeOf = (id: unknown) => (id == null ? null : (codes.get(String(id)) ?? assert.fail(`No code is known for ${id}`)));
+
+  const create = async (as: Role | User, object: string, values: Record<string, unknown>): Promise<Record<string, any>> => {
+    const answer = await call(as, 'POST', `/data/${object}`, values);
+    if (!answer.ok) assert.fail(`create ${object}: ${answer.status} ${answer.code} ${answer.message}`);
+    return answer.data.record ?? answer.data;
+  };
+  const lineOf = (stock_movement: string, { item, batch, ...line }: LineOf) => ({
+    stock_movement,
+    ...(item === undefined ? {} : { item: idOf(item) }),
+    ...(batch === undefined ? {} : { batch: idOf(batch) }),
+    ...line,
+  });
+
+  const room = {
+    company,
+    call,
+    rows,
+    create,
+    know,
+    idOf,
+    codeOf,
+    /** Saves a draft with its lines. Fails the test when it cannot be saved. */
+    async draft({ type, reason, from, to, date, lines, ...others }: MovementOf, by: Role | User = 'clerk') {
+      const movement = await create(by, 'erp_stock_movement', {
+        movement_type: type,
+        ...(type === 'transfer' ? {} : { reason: reason ?? (type === 'receipt' ? 'purchase' : 'sale') }),
+        ...(from ? { from_warehouse: idOf(from) } : {}),
+        ...(to ? { to_warehouse: idOf(to) } : {}),
+        ...(date ? { movement_date: date } : {}),
+        ...others,
+      });
+      const saved: string[] = [];
+      for (const line of lines) {
+        saved.push((await create(by, 'erp_stock_movement_line', lineOf(movement.id, line))).id);
+      }
+      return { id: movement.id as string, number: movement.movement_number as string, lines: saved };
+    },
+    addLine: (movement: string, line: LineOf, by: Role | User = 'clerk') =>
+      call(by, 'POST', '/data/erp_stock_movement_line', lineOf(movement, line)),
+    post: (movement: string, by: Role | User = 'clerk') =>
+      call(by, 'POST', `/actions/erp_stock_movement/erp_post_movement/${movement}`, { params: {} }),
+    /** Saves a draft and posts it. Answers what Post answered. */
+    async move(movement: MovementOf, by: Role | User = 'clerk') {
+      return room.post((await room.draft(movement, by)).id, by);
+    },
+    /** The same, and fails the test when it is refused: for what an example starts with. */
+    async moved(movement: MovementOf, by: Role | User = 'manager') {
+      const draft = await room.draft(movement, by);
+      const answer = await room.post(draft.id, by);
+      if (!answer.ok) assert.fail(`post: ${answer.status} ${answer.code} ${answer.message}`);
+      return draft;
+    },
+    receive: (to: string, lines: LineOf[], others: Partial<MovementOf> = {}) => room.moved({ type: 'receipt', to, lines, ...others }),
+    issue: (from: string, lines: LineOf[], others: Partial<MovementOf> = {}) => room.moved({ type: 'issue', from, lines, ...others }),
+    async batch(item: string, batch_number: string, expires_on?: string) {
+      know(batch_number, (await create('masterData', 'erp_batch', { item: idOf(item), batch_number, expires_on })).id);
+    },
+    editLine: (line: string, values: Record<string, unknown>, by: Role | User = 'clerk') =>
+      call(by, 'PATCH', `/data/erp_stock_movement_line/${line}`, values),
+    /** Changes what another unit of an item holds. */
+    async unitHolds(item: string, unit: string, base_units_per_unit: number) {
+      const [{ id }] = await rows('erp_item_unit', { item: idOf(item), unit });
+      const answer = await call('masterData', 'PATCH', `/data/erp_item_unit/${id}`, { base_units_per_unit });
+      assert.ok(answer.ok, answer.message);
+    },
+    closeThrough: (closed_through: string) => create('manager', 'erp_stock_closing', { closed_through }),
+    status: async (movement: string) => (await rows('erp_stock_movement', { id: movement }))[0]?.status,
+    /** What is on hand, as `{ 'DESK MAIN': 38, 'GLUE L1 MAIN': 5 }`. Like the on-hand list, it leaves out what is at zero. */
+    async onHand(): Promise<OnHand> {
+      const balances = (await rows('erp_stock_balance')).filter(({ on_hand }) => Number(on_hand) !== 0);
+      return Object.fromEntries(
+        balances
+          .map(({ item, warehouse, batch, on_hand }): [string, number] => [
+            [codeOf(item), codeOf(batch), codeOf(warehouse)].filter(Boolean).join(' '),
+            Number(on_hand),
+          ])
+          .sort(([a], [b]) => (a < b ? -1 : 1)),
+      );
+    },
+    /** The ledger rows in the order they were posted, with quantities signed. */
+    async ledger() {
+      const found = await rows('erp_stock_ledger');
+      return found
+        .map((row) => ({ ...row, item: codeOf(row.item), warehouse: codeOf(row.warehouse), batch: codeOf(row.batch), quantity: Number(row.quantity) }) as Record<string, any>)
+        .sort((a, b) => Date.parse(a.posted_at) - Date.parse(b.posted_at) || a.source_line_number - b.source_line_number || a.quantity - b.quantity);
+    },
+    quantities: async () => (await room.ledger()).map(({ quantity }) => quantity),
+    /** AGENTS.md: after every test that posts, on-hand still equals the sum of the ledger. */
+    async addsUp() {
+      const sums: Record<string, number> = {};
+      for (const { item, batch, warehouse, quantity } of await room.ledger()) {
+        const place = [item, batch, warehouse].filter(Boolean).join(' ');
+        sums[place] = Math.round(((sums[place] ?? 0) + quantity) * 1e5) / 1e5;
+      }
+      const left = Object.entries(sums).filter(([, sum]) => sum !== 0);
+      assert.deepEqual(await room.onHand(), Object.fromEntries(left), 'on hand is the sum of the ledger');
+    },
+  };
+  return room;
+};
+export type Stockroom = ReturnType<typeof stockroom>;
+
+const EMPTIED = ['erp_stock_ledger', 'erp_stock_balance', 'erp_stock_movement_line', 'erp_stock_movement', 'erp_stock_closing', 'erp_batch', 'erp_supplier', 'erp_customer'];
+
+/** The stockroom in this process, on an empty database. */
+export const openStockroom = async () => {
+  const stack = await bootStack(config);
+  const company = await bootCompany(stack);
+  const answerOf = async (response: Response): Promise<Answer> => {
+    const json = await response.json().catch(() => ({}));
+    if (response.ok && json.success !== false) return { ok: true, status: response.status, data: json.data ?? json };
+    const error = typeof json.error === 'object' ? json.error : { code: json.code, message: json.message ?? json.error };
+    return { ok: false, status: response.status, code: error.declaredCode ?? error.code, message: error.userMessage ?? error.message };
+  };
+  const call: Call = async (as, method, path, body) => answerOf(await stack.apiAs(company.tokens[as as Role], method, path, body));
+  const rows: Rows = async (object, where = {}) => (await stack.rows(object, where)) as Record<string, any>[];
+  const room = stockroom(company, call, rows);
+  /** Every example starts with empty stock and no closing. Nobody can delete these in the app, so the test does it beneath the app. */
+  const empty = async () => {
+    const engine = stack.kernel.getService<any>('objectql');
+    for (const object of EMPTIED) await engine.delete(object, { where: { id: { $ne: null } }, multi: true, context: { isSystem: true } });
+    // An example that changed the box has changed it for its own story only.
+    await room.unitHolds('SCREW', UNITS.box, 200);
+  };
+  return { ...room, stack, tokens: company.tokens, empty, close: () => stack.stop() };
+};
+
+/** The stockroom in the built app on PostgreSQL, for what several people do at once. */
+export const runStockroom = async () => {
+  const app = await startApp('objectstack.config.ts');
+  const company = await runCompany(app);
+  const call: Call = (as, method, path, body) => (typeof as === 'string' ? company.users[as] : as).call(method, path, body);
+  const rows: Rows = async (object, where = {}) => {
+    const fields = Object.entries(where).map(([field, value]) => `"${field}" = '${value}'`);
+    return app.database.query(`select * from "${object}"${fields.length ? ` where ${fields.join(' and ')}` : ''}`);
+  };
+  return { ...stockroom(company, call, rows), app, users: company.users, close: () => app.stop() };
+};
+
+export { UNITS };

@@ -1,4 +1,4 @@
-import { P, cel } from '@objectstack/spec';
+import { F, P, cel } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 import { ISSUE_REASONS, OTHER_REASON, RECEIPT_REASONS } from './stock-reasons.js';
 
@@ -124,6 +124,10 @@ export const StockMovement = ObjectSchema.create({
       visibleWhen: P`has(record.movement_type) && record.movement_type in ['receipt', 'issue']`,
     },
     note: { type: 'textarea', label: 'Note', maxLength: 2000 },
+    // The highest number a line has had. The line hook gives a new line the next one.
+    last_line_number: { type: 'number', label: 'Last Line', scale: 0, defaultValue: 0, readonly: true, hidden: true },
+    // For the bodies that post. A body is not told what day it is where the company is, but a formula knows.
+    today: { type: 'formula', label: 'Today', returnType: 'date', expression: F`today()`, hidden: true },
     reverses: {
       type: 'lookup',
       label: 'Reverses',
@@ -134,5 +138,17 @@ export const StockMovement = ObjectSchema.create({
       visibleWhen: P`has(record.reverses) && record.reverses != null`,
     },
   },
+  // The options of `reason` are checked when it is written, not when only the type changes.
+  validations: [
+    ...[
+      { type: 'receipt', reasons: [...RECEIPT_REASONS, OTHER_REASON] },
+      { type: 'issue', reasons: [...ISSUE_REASONS, OTHER_REASON] },
+    ].map(({ type, reasons }) => ({
+      name: `erp_reason_of_${type}`,
+      type: 'script' as const,
+      condition: `record.movement_type == '${type}' && record.reason != null && !(record.reason in [${reasons.map(({ value }) => `'${value}'`).join(', ')}])`,
+      message: `This is not a reason for ${type === 'issue' ? 'an issue' : 'a receipt'}. Choose another one.`,
+    })),
+  ],
   indexes: [{ fields: ['status', 'movement_date'] }],
 });

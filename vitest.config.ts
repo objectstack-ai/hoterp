@@ -10,6 +10,8 @@ export default defineConfig({
     // Booting the stack takes a few seconds, longer on a busy CI runner, and
     // the boot runs in a `beforeAll` hook: allow it more than the default 10s.
     hookTimeout: 60_000,
+    // Several files boot the app at the same time, which slows down the tests beside them, those that only compute too.
+    testTimeout: 30_000,
     // The stack logs while it boots and while it shuts down. A log line that
     // arrives while vitest is closing a test worker can fail a run in which
     // every test passed. Printing logs straight to the terminal, instead of

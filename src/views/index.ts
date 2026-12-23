@@ -9,6 +9,7 @@ export { StockBalanceViews } from './stock-balance.view.js';
 export { StockClosingViews } from './stock-closing.view.js';
 export { StockCountViews } from './stock-count.view.js';
 export { StockLedgerViews } from './stock-ledger.view.js';
+export { StockMovementLineViews } from './stock-movement-line.view.js';
 export { StockMovementViews } from './stock-movement.view.js';
 export { SupplierViews } from './supplier.view.js';
 export { WarehouseViews } from './warehouse.view.js';

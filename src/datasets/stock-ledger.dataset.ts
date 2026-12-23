@@ -7,6 +7,8 @@ export const StockLedgerDataset = defineDataset({
   dimensions: [
     { name: 'item', field: 'item', type: 'lookup', label: 'Item', description: 'The item that moved.', synonyms: ['product', 'article'] },
     { name: 'warehouse', field: 'warehouse', type: 'lookup', label: 'Warehouse', description: 'Where it moved.', synonyms: ['location', 'store'] },
+    // Quantities are added per unit only, so whatever shows a quantity shows this too.
+    { name: 'unit', field: 'unit', type: 'string', label: 'Unit', description: "The item's base unit.", synonyms: ['unit of measure'] },
     { name: 'ledger_date', field: 'ledger_date', type: 'date', label: 'Date', description: 'The day of the document.', synonyms: ['day'] },
     { name: 'reason', field: 'reason', type: 'string', label: 'Reason', description: 'Why it came in or went out.', synonyms: ['cause'] },
   ],

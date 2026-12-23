@@ -22,6 +22,9 @@ const REFUSALS = {
     status: 403,
     params: ['reason'],
   },
+  // Two people change a draft at once, one the type and one the reason or the warehouse
+  REASON_NOT_OF_TYPE: { message: 'The reason of {{document}} does not fit its type. Choose another one, then post it.', status: 409, params: ['document'] },
+  WAREHOUSE_MISSING: { message: '{{document}} has no warehouse. Choose one, then post it.', status: 409, params: ['document'] },
 
   // 1, 2: quantities and units
   QUANTITY_NOT_ABOVE_ZERO: {
@@ -97,6 +100,17 @@ const REFUSALS = {
     message: 'Many people are moving {{item}} in {{warehouse}} right now, so nothing was posted. Try again.',
     status: 409,
     params: ['item', 'warehouse'],
+  },
+
+  DOCUMENT_BUSY: {
+    message: 'Many people are changing {{document}} right now, so your change was not saved. Try again.',
+    status: 409,
+    params: ['document'],
+  },
+  ITEM_CHANGED: {
+    message: 'The base unit, the decimals or the batch setting of {{item}} was changed at this moment, so nothing was posted. Try again.',
+    status: 409,
+    params: ['item'],
   },
 
   // 9: transfers

@@ -71,11 +71,11 @@ describe('Who may do what, before posting is built', () => {
       case 'erp_reorder_level':
         return [{ item: await newItem(), warehouse: warehouses.MAIN, minimum: 5, target: 10 }, { target: 20 }];
       case 'erp_stock_balance':
-        return [{ item: await newItem(), warehouse: warehouses.MAIN, on_hand: 0 }, { on_hand: 5 }];
+        return [{ item: await newItem(), warehouse: warehouses.MAIN, on_hand: 0, unit: 'H87' }, { on_hand: 5 }];
       case 'erp_stock_ledger':
         return [
           {
-            ledger_date: day(), item: items.DESK, warehouse: warehouses.MAIN, quantity: 1, reason: 'purchase', posted_by: keeper,
+            ledger_date: day(), item: items.DESK, warehouse: warehouses.MAIN, quantity: 1, unit: 'H87', reason: 'purchase', posted_by: keeper,
             posted_at: new Date().toISOString(), source_object: 'erp_stock_movement', source_record: 'none', source_line: 'none',
             source_line_number: 1, source_document_number: 'none',
           },
