@@ -312,9 +312,9 @@ Missing balance rows are created at zero before the transaction. When an item's 
 all its balance rows are written first, with the new base unit, and only then is the ledger looked at for rule 4, so that the change
 waits for a posting under way. The posting looks at them again in step 4.
 
-Three things that happen in the same instant as a posting may let that posting through, and are accepted: a closing is entered, a
-warehouse is made inactive, and rule 4's three values are changed on an item that has no ledger row yet, while a balance row is
-being created for it.
+Some things that happen in the same instant are let through, and are accepted. Beside a posting: a closing is entered, a warehouse
+is made inactive, and rule 4's three values are changed on an item that has no ledger row yet, while a balance row is being created
+for it. Beside each other: one barcode is given to an item and to a unit of another item; a scan then finds the item.
 
 ## Built from metadata
 
