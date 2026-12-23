@@ -1,0 +1,142 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { PostMovement } from '../../src/actions/post-movement.action';
+import { day } from '../fixtures/stock-company';
+import { createModel } from '../oracle/model';
+import { play, settle, story, world, type Kind, type Step } from '../oracle/story';
+import type { Answer } from '../kit/app';
+import { openStockroom } from './stockroom';
+
+/** How many stories, and from which seed: `STORIES=40 FROM_SEED=100 pnpm vitest run test/movements/stories.test.ts` tells others. */
+const SEEDS = Array.from({ length: Number(process.env.STORIES ?? 3) }, (_, i) => Number(process.env.FROM_SEED ?? 1) + i);
+
+/** Where a story is told: the company in the app, and what the documents of the story are there. */
+export interface Stage {
+  room: Awaited<ReturnType<typeof openStockroom>>;
+  /** By the name the story gives a document. Not `whole`: the app did not take every line of it, so it is not posted. */
+  documents: Map<string, { id: string; whole: boolean }>;
+  /** The code of a unit of the story. */
+  unitOf: (name: string) => string;
+}
+/** Does one step in the app. `at` is the time the app wrote down for it, where a later step depends on that; otherwise it is now. */
+type Act<Does extends Step['do']> = (step: Extract<Step, { do: Does }>, stage: Stage) => Promise<{ ok: boolean; at?: number }>;
+export type Acts = { [Does in Step['do']]?: Act<Does> };
+
+/** An action refuses with one of these codes: those it declares, unless a story also presses a button the platform keeps from the caller. */
+export const refusedWith = (answer: Answer, codes: string[]) => {
+  if (!answer.ok) expect(codes, answer.message).toContain(answer.code);
+  return { ok: answer.ok };
+};
+
+const ACTS: Acts = {
+  async save({ movement, by }, { room, documents, unitOf }) {
+    const { id, type, reason, date, from, to, lines } = movement;
+    const old = documents.get(id);
+    // A story saves a movement a second time only to give it another date.
+    if (old) return room.call(by, 'PATCH', `/data/erp_stock_movement/${old.id}`, { movement_date: date });
+    const draft = await room.draft({ type, reason: reason?.replaceAll(' ', '_'), date, from, to, lines: [] }, by);
+    let whole = true;
+    for (const { unit, quantity, ...line } of lines) {
+      const saved = await room.addLine(draft.id, { ...line, quantity: Number(quantity), ...(unit ? { unit: unitOf(unit) } : {}) }, by);
+      // The model takes any quantity into a draft and refuses it at posting; the app has no field for more than 5 decimals.
+      if (!saved.ok) expect(quantity, saved.message).toMatch(/\.\d{6,}$/);
+      whole &&= saved.ok;
+    }
+    documents.set(id, { id: draft.id, whole });
+    return { ok: true };
+  },
+  async post({ movement, by }, { room, documents }) {
+    const { id, whole } = documents.get(movement)!;
+    return whole ? refusedWith(await room.post(id, by), Object.keys(PostMovement.refusals!)) : { ok: false };
+  },
+  close: ({ through, by }, { room }) => room.call(by, 'POST', '/data/erp_stock_closing', { closed_through: through }),
+  async 'change unit'({ item, unit, holds }, { room, unitOf }) {
+    await room.unitHolds(item, unitOf(unit), Number(holds));
+    return { ok: true };
+  },
+  'switch item': ({ item, active }, { room }) => room.call('masterData', 'PATCH', `/data/erp_item/${room.idOf(item)}`, { active }),
+};
+
+/**
+ * Tells random stories to the app and to the second calculation (test/oracle/README.md), and compares every answer, balance and ledger
+ * row. Without options they are of receipts, issues, transfers, closings and master data. A card that builds more switches its `kinds`
+ * on and says in `acts` how the app does their steps.
+ */
+export const tellStories = (title: string, { kinds, acts }: { kinds?: Partial<Record<Kind, boolean>>; acts?: Acts } = {}) => describe(title, () => {
+  const today = day();
+  const places = world(today);
+  const unitOf = (name: string) => `STORY_${name.toUpperCase()}`;
+  const does = { ...ACTS, ...acts };
+  let room: Stage['room'];
+
+  beforeAll(async () => {
+    room = await openStockroom();
+    const [admin, keeper] = [await room.stack.signIn(), (await room.rows('sys_user', { email: 'manager@example.com' }))[0].id];
+    for (const name of new Set(places.items.flatMap(({ unit, units = {} }) => [unit, ...Object.keys(units)]))) {
+      const answer = await room.stack.apiAs(admin, 'POST', '/data/sys_unit', { code: unitOf(name), label: name, dimension: 'package' });
+      expect(answer.status).toBe(201);
+    }
+    for (const code of [...places.warehouses, places.inactiveWarehouse]) {
+      const active = code !== places.inactiveWarehouse;
+      room.know(code, (await room.create('masterData', 'erp_warehouse', { code, name: code, keeper, active })).id);
+    }
+    for (const { code, unit, decimals, batches = false, units = {} } of places.items) {
+      const item = (await room.create('masterData', 'erp_item', { code, name: code, base_unit: unitOf(unit), decimals, batch_tracked: batches })).id;
+      room.know(code, item);
+      for (const [name, holds] of Object.entries(units)) {
+        await room.create('masterData', 'erp_item_unit', { item, unit: unitOf(name), base_units_per_unit: Number(holds) });
+      }
+    }
+  });
+  afterAll(() => room?.close());
+
+  beforeEach(async () => {
+    await room.empty();
+    // What the story before this one may have changed.
+    await room.call('masterData', 'PATCH', `/data/erp_item/${room.idOf('LAMP')}`, { active: true });
+    for (const { code, units = {} } of places.items) for (const [name, holds] of Object.entries(units)) await room.unitHolds(code, unitOf(name), Number(holds));
+    for (const { item, number, expires } of places.batches) await room.batch(item, number, expires);
+  });
+
+  it.each(SEEDS)('seed %i', async (seed) => {
+    const moments: number[] = [];
+    const model = createModel({ now: () => moments.at(-1) ?? Date.now() });
+    settle(model, places);
+    const documents: Stage['documents'] = new Map();
+
+    const told = story({ seed, today, length: 120, kinds: { count: false, reversal: false, 'fill batches': false, ...kinds } });
+    // A story closes a warehouse only while it holds stock, which is refused and changes nothing. That refusal is issues/11.
+    const steps = told.filter((step) => step.do !== 'close warehouse' || does['close warehouse']);
+    let posted = 0;
+    for (const [i, step] of steps.entries()) {
+      const act = does[step.do] as Act<any> | undefined;
+      if (!act) throw new Error(`No such step here: ${step.do}`);
+      const { ok, at = Date.now() } = await act(step, { room, documents, unitOf });
+      moments.push(at);
+      const expected = play(model, step, moments, places);
+      expect(ok, `step ${i}, ${JSON.stringify(step)}: the second calculation says ${JSON.stringify(expected)}`).toBe(expected.ok);
+      if (ok && step.do === 'post') posted++;
+    }
+    expect(posted).toBeGreaterThan(20);
+
+    const placeOf = ({ item, batch, warehouse }: { item: string; batch: string | null; warehouse: string }) => [item, batch, warehouse].filter(Boolean).join(' ');
+    const balances = model.balances().map((balance): [string, number] => [placeOf(balance), Number(balance.onHand)]);
+    expect(await room.onHand()).toEqual(Object.fromEntries(balances));
+
+    const documentOf = new Map([...documents].map(([name, { id }]) => [id, name]));
+    const inOrder = (rows: Record<string, any>[]) => rows.map((row) => JSON.stringify(row)).sort();
+    const inApp = await room.ledger();
+    // A row that reverses another one is compared with what it reverses: document, line and place.
+    const nameInApp = (row: Record<string, any>) => [documentOf.get(row.source_record), row.source_line_number, placeOf(row as any)].join(' ');
+    const reversedInApp = new Map(inApp.map((row) => [row.id, nameInApp(row)]));
+    const inModel = model.ledger();
+    const nameInModel = (row: (typeof inModel)[number]) => [row.document, row.line, placeOf(row)].join(' ');
+    expect(inOrder(inApp.map((row) => ({
+      row: nameInApp(row), quantity: row.quantity, date: String(row.ledger_date).slice(0, 10), reason: row.reason.replaceAll('_', ' '),
+      reverses: row.reverses == null ? null : reversedInApp.get(row.reverses),
+    })))).toEqual(inOrder(inModel.map((row) => ({
+      row: nameInModel(row), quantity: Number(row.quantity), date: row.date, reason: row.reason,
+      reverses: row.reverses === null ? null : nameInModel(inModel[row.reverses - 1]),
+    }))));
+    await room.addsUp();
+  }, 180_000);
+});
