@@ -1,7 +1,7 @@
-import { devices, expect, test, type Page } from '@playwright/test';
-import type { User } from '../kit/app';
+import { devices, expect, test } from '@playwright/test';
 import { runStockroom } from '../movements/stockroom';
 import { countroom } from '../counts/countroom';
+import { openAs } from './sign-in';
 
 const BARCODE = '4006381333931';
 const open = async () => {
@@ -18,23 +18,13 @@ test.beforeAll(async () => {
 });
 test.afterAll(() => room?.close());
 
-const signIn = async (page: Page, user: User) => {
-  await page.goto(`${room.app.origin}/_console/`);
-  await page.getByRole('textbox', { name: 'Email' }).fill(user.email);
-  await page.getByRole('textbox', { name: 'Password' }).fill(user.password);
-  await page.getByRole('button', { name: 'Sign In' }).click();
-  await expect(page.getByRole('textbox', { name: 'Password' })).toBeHidden();
-};
-const goTo = (page: Page, path: string) => page.goto(`${room.app.origin}/_console/apps/app.objectstack.hoterp/${path}`);
-
 for (const [screen, use] of [['a desktop', {}], ['a phone', phoneOf('iPhone 13')]] as const) {
   test.describe(`on ${screen}`, () => {
     test.use(use);
 
     test('a clerk loads the stock, types what was counted and scans what is missing', async ({ page }) => {
       const draft = await room.draft({ type: 'issue', from: 'MAIN', lines: [{ item: 'DESK', quantity: 1 }] });
-      await signIn(page, room.users.clerk);
-      await goTo(page, 'erp_stock_count/new');
+      await openAs(page, room.app, room.users.clerk, 'erp_stock_count/new');
       // Not the ones of the menu beside it.
       await page.getByRole('main').getByRole('button', { name: 'Warehouse' }).click();
       await page.getByRole('option', { name: 'Main Warehouse' }).click();
@@ -69,8 +59,7 @@ for (const [screen, use] of [['a desktop', {}], ['a phone', phoneOf('iPhone 13')
 test('a manager posts a count and sees the differences', async ({ page }) => {
   const { id, number } = await room.loaded();
   await room.enter(id, 'DESK', 97);
-  await signIn(page, room.users.manager);
-  await goTo(page, `erp_stock_count/record/${id}`);
+  await openAs(page, room.app, room.users.manager, `erp_stock_count/record/${id}`);
   await page.getByRole('button', { name: 'Post', exact: true }).click();
   await page.getByRole('alertdialog').or(page.getByRole('dialog')).getByRole('button', { name: 'Post' }).click();
   await expect(page.getByText(`${number} is posted.`)).toBeVisible();
@@ -83,16 +72,15 @@ test('a manager posts a count and sees the differences', async ({ page }) => {
 test('the counting sheet lists the goods and never what the system holds', async ({ page }) => {
   await room.receive('SHOP', [{ item: 'DESK', quantity: 77 }, { item: 'SCREW', quantity: 88 }]);
   const { id } = await room.loaded('SHOP');
-  await signIn(page, room.users.manager);
-  await goTo(page, `erp_stock_count/record/${id}`);
-  const sheet = page.context().waitForEvent('page', { timeout: 5_000 }).catch(() => page);
+  await openAs(page, room.app, room.users.manager, `erp_stock_count/record/${id}`);
+  // The platform opens the wrong address when the button is pressed before the record is there.
+  await expect(page.getByText('What Was Counted')).toBeVisible();
   await page.getByRole('button', { name: 'Print Counting Sheet' }).click();
-  const opened = await sheet;
-  await expect(opened).toHaveURL(/erp_counting_sheet$/);
-  const lines = opened.getByRole('row');
-  await expect(lines.filter({ hasText: 'Desk' })).toBeVisible({ timeout: 15_000 });
+  await expect(page).toHaveURL(/erp_counting_sheet$/);
+  const lines = page.getByRole('row');
+  await expect(lines.filter({ hasText: 'Desk' })).toBeVisible();
   await expect(lines.filter({ hasText: 'Screw' })).toBeVisible();
-  await expect(opened.getByText(/77|88|In the System|Difference/)).toHaveCount(0);
+  await expect(page.getByText(/77|88|In the System|Difference/)).toHaveCount(0);
 });
 
 /** The size, touch and browser name of a phone. Its default browser is left out: a describe block cannot change it. */

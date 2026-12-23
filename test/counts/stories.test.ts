@@ -1,7 +1,7 @@
 import { expect } from 'vitest';
 import { LoadStock } from '../../src/actions/load-stock.action';
 import { PostCount } from '../../src/actions/post-count.action';
-import { refusedAsDeclared, tellStories, type Stage } from '../movements/storyteller';
+import { refusedWith, tellStories, type Stage } from '../movements/storyteller';
 import { countroom } from './countroom';
 
 const countOf = ({ documents }: Stage, count: string) => documents.get(count)!.id;
@@ -18,7 +18,7 @@ tellStories('Random counts between random movements agree with the second calcul
     async 'load stock'({ count, by }, stage) {
       const answer = await countroom(stage.room).load(countOf(stage, count), by);
       // The app says so when there is nothing to load. The model just adds nothing.
-      return answer.code === 'NOTHING_TO_LOAD' ? { ok: true } : refusedAsDeclared(answer, LoadStock.refusals);
+      return answer.code === 'NOTHING_TO_LOAD' ? { ok: true } : refusedWith(answer, Object.keys(LoadStock.refusals!));
     },
     async enter({ count, item, batch, quantity, by }, stage) {
       const { linesOf, addLine, editLine } = countroom(stage.room);
@@ -34,7 +34,8 @@ tellStories('Random counts between random movements agree with the second calcul
       return { ok: answer.ok };
     },
     async 'post count'({ count, by }, stage) {
-      return refusedAsDeclared(await countroom(stage.room).postCount(countOf(stage, count), by), PostCount.refusals);
+      // Sometimes a clerk tries, whom the platform refuses.
+      return refusedWith(await countroom(stage.room).postCount(countOf(stage, count), by), [...Object.keys(PostCount.refusals!), 'PERMISSION_DENIED']);
     },
   },
 });
