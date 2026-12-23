@@ -198,7 +198,8 @@ Four permission sets, assigned through positions. "Read" of an object includes i
 
 - Copy, Fill in batches and Load stock are for whoever may create that document. Editing a draft includes adding and deleting its
   lines, also in a draft someone else created.
-- Employee is the default for every member. The administrator holds all four.
+- Employee is the default for every member. The position *HotERP Administrator* holds all four. The person who installs the app
+  gives it to themselves once, because a package cannot; the installation guide says so.
 - A fifth set, *Sees costs*, adds reading and writing the unit cost and nothing else, for a company whose clerks enter it.
 - Nobody, the administrator included, can write a ledger row or a balance, or set a document's status, other than through the
   actions. This is declared: the ledger is `managedBy: 'append-only'`, the balance `managedBy: 'engine-owned'`, the status
@@ -216,7 +217,9 @@ Four permission sets, assigned through positions. "Read" of an object includes i
 - **Item page:** stock by warehouse and batch, recent ledger rows, units, reorder levels.
 - **Stock on a past date:** the ledger summed up to a chosen date, by item and warehouse.
 - **Home:** what runs low, drafts waiting, batches that expire within 30 days, counts waiting to be posted.
-- Receiving, issuing and counting work on a phone, the barcode field included.
+- Receiving, issuing and counting work on a phone. A line has a barcode field: on saving, a scanned or typed code fills in the item
+  and, on a movement, its unit, and the field is emptied again. An unknown code is refused, and so is a code of an item that already
+  has its line in the count. A scanner that types works on a phone; the camera does not yet.
 - The platform's import loads items, units, warehouses, customers, suppliers, batches and movement lines from a spreadsheet. Opening
   stock is a receipt with the reason *opening stock*, in as many documents as the 500-line limit needs.
 - **To print:** a counting sheet without the system's quantity, and a receipt, issue or transfer slip.
