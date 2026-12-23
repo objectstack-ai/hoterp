@@ -106,15 +106,17 @@ pnpm test:browser    # walks through screens, on the running app and PostgreSQL;
 6. **Acceptance** by a session that built nothing in the stage: from a clean checkout, on PostgreSQL, as real roles. Its record,
    `docs/stages/<nn>/acceptance.md`, links machine output for each item and lists what was not verified. Before reading any test, it
    works out by hand at least five new examples with numbers no existing example uses, and runs them. They join `examples.md` afterwards.
-7. **Release** when the acceptance record is complete, Fable has reviewed it against the agreed design, and nothing it lists as failed or
-   not verified contradicts that design.
+7. **Release** when the acceptance record is complete and lists nothing as failed, Fable has reviewed it against the agreed design,
+   and everything it lists as not verified is something that design does not promise.
 
 ⛔ The session that writes the examples does not write the code. ⛔ A card that implements a rule does not change an example: that is
 its own PR, with the reason. An example is never removed or renumbered, only marked withdrawn. CI holds both
 (`scripts/check-examples.sh`).
 
-The product owner is asked once per stage, for the design (product owner's decision, 2026-12-23). ⛔ Nothing else waits for them. What
-the agreed design does not settle and is hard to undo, such as deleting or renaming a released field, goes into a design first.
+The product owner is asked for designs only: once per stage, and again for a later change that is hard to undo and that no agreed
+design settles, such as deleting or renaming a released field (product owner's decision, 2026-12-23). ⛔ Nothing else waits for them:
+no merge, acceptance or release. ⛔ A sentence marked as the product owner's decision or rule changes only on their own words, quoted
+in the PR.
 
 ## Changes and review
 
@@ -123,9 +125,10 @@ the agreed design does not settle and is hard to undo, such as deleting or renam
   an empty one (`pnpm changeset --empty`).
 - **The author does not review their own work.** A fresh session reviews it, without reading the author's conclusion first. It lists every
   assertion the PR removed or loosened.
-- **Fable reviews these before they land**: a PR that touches `AGENTS.md`, `CLAUDE.md`, `.claude/**` or `.github/workflows/**`, and one
-  that changes who can see or change what in a released object, deletes or renames an existing object or field, or crosses a platform
-  major version. New objects' permissions follow the stage's agreed role table and are reviewed the ordinary way.
+- **A fresh Fable session that wrote none of it reviews these before they land**: a PR that touches `AGENTS.md`, `CLAUDE.md`,
+  `.claude/**` or `.github/workflows/**`, and one that changes who can see or change what in a released object, deletes or renames
+  an existing object or field, or crosses a platform major version. New objects' permissions follow the stage's agreed role table
+  and are reviewed the ordinary way.
 - **A PR stays a draft until its review and checks have passed on its last commit.** The session that runs the stage then merges it.
 - Seats, claims, card states and labels follow objectstack `.claude/skills/pm-dispatch` as it stands. ⛔ Not restated here. Where this
   file asks the owner less often, this file holds for this repository (product owner's decision, 2026-12-23).
