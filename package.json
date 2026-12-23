@@ -17,7 +17,10 @@
     "i18n:check": "objectstack i18n check --strict",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "verify": "pnpm validate && pnpm lint && pnpm i18n:check && pnpm typecheck && pnpm build && pnpm test",
+    "verify:rls": "objectstack verify --rls",
+    "test:postgres": "vitest run --config vitest.postgres.config.ts",
+    "test:browser": "playwright test",
+    "verify": "pnpm validate && pnpm lint && pnpm i18n:check && pnpm typecheck && pnpm build && pnpm test && pnpm verify:rls",
     "changeset": "changeset",
     "changeset:version": "changeset version"
   },
@@ -31,6 +34,9 @@
     "@objectstack/cli": "19.0.0",
     "@objectstack/skills": "19.0.0",
     "@objectstack/verify": "19.0.0",
+    "@playwright/test": "1.63.0",
+    "@types/pg": "8.23.1",
+    "pg": "8.23.1",
     "typescript": "^5.3.0",
     "vitest": "~4.1.12"
   },
