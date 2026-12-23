@@ -24,6 +24,9 @@ expect(await ledgerDifferences(app.database, tables)).toEqual([]);   // one bala
 await app.stop();
 ```
 
+- Race many callers, also for a rule about two people: 2 callers showed the oversell in only 17 of 30 runs, 5 in all 30. With few
+  callers, repeat the race.
+- 40 callers are 40 HTTP requests at once, not 40 open transactions: the server shares about 5 database connections among them.
 - `app.owner` is the administrator: prepare data as the owner, ⛔ never do the work under test as the owner.
 - `app.serverLog()` is what the server printed: look there when a call fails and its answer does not say why.
 - `app.database.query` reads the database directly. ⛔ Never write through it.

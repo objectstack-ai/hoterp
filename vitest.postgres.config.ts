@@ -3,7 +3,7 @@ import { defineConfig } from 'vitest/config';
 // `pnpm test:postgres`: tests of what several people do at once, against the built app on a real PostgreSQL (test/kit/README.md).
 export default defineConfig({
   test: {
-    include: ['test/postgres/**/*.test.ts'],
+    include: ['test/postgres/**/*.{test,spec}.ts'],
     // Each file builds and starts an app of its own, on an empty database, and signs its users in.
     hookTimeout: 180_000,
     // 40 people at once on one server take seconds, and PostgreSQL waits one second before it breaks a deadlock.
