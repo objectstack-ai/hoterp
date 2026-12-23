@@ -1,1 +1,39 @@
-Welcome
+# HotERP
+
+An open-source ERP for small and mid-size manufacturers and traders, built on
+[ObjectStack](https://github.com/objectstack-ai/objectstack).
+
+> **Early development.** The app installs and starts, but no business module ships yet. What comes when is in the
+> [roadmap](docs/ROADMAP.md).
+
+It will cover purchasing, sales, stock, receivables and payables, production, planning, quality and equipment. General ledger, tax
+and payroll stay in the software you already use for them.
+
+## Run it
+
+Node.js 22 and pnpm 10 are required.
+
+```bash
+pnpm install
+pnpm dev        # http://localhost:4002/_console/
+```
+
+On an empty database the development server creates an administrator, `admin@objectos.ai` / `admin123`. Development only.
+
+To run it with PostgreSQL in containers, create the `.env` file described in [`docker-compose.yml`](docker-compose.yml), then:
+
+```bash
+docker compose up -d      # http://localhost:8080/_console/
+```
+
+## Work on it
+
+```bash
+pnpm verify     # everything CI checks
+```
+
+Read [`AGENTS.md`](AGENTS.md) first: it holds the rules for people and AI agents alike.
+
+## License
+
+[Apache-2.0](LICENSE)
