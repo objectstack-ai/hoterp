@@ -20,7 +20,14 @@ const mainApp: UI.App = {
         { id: 'nav_movements', type: 'object', objectName: 'erp_stock_movement', label: 'Movements', icon: 'arrow-left-right' },
         { id: 'nav_counts', type: 'object', objectName: 'erp_stock_count', label: 'Counts', icon: 'clipboard-check' },
         { id: 'nav_ledger', type: 'object', objectName: 'erp_stock_ledger', label: 'Ledger', icon: 'scroll-text' },
-        { id: 'nav_past_date', type: 'report', reportName: 'erp_stock_on_a_past_date', label: 'Stock on a Past Date', icon: 'calendar-clock' },
+        {
+          id: 'nav_past_date',
+          type: 'report',
+          reportName: 'erp_stock_on_a_past_date',
+          label: 'Stock on a Past Date',
+          icon: 'calendar-clock',
+          requiredPermissions: ['erp_enter_stock'], // whoever reads the ledger: a report is not hidden by itself
+        },
         {
           id: 'nav_running_low',
           type: 'object',

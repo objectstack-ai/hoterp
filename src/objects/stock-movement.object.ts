@@ -19,7 +19,7 @@ export const StockMovement = ObjectSchema.create({
   closedStates: { status: ['posted', 'reversed'] },
   highlightFields: ['movement_number', 'movement_type', 'reason', 'movement_date', 'status'],
   searchableFields: ['movement_number', 'party_document_number', 'note'],
-  enable: { files: true },
+  enable: { files: true, clone: false }, // our own Copy brings the lines along,
   fieldGroups: [
     {
       key: 'movement',

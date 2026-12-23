@@ -1,4 +1,4 @@
-import { F } from '@objectstack/spec';
+import { F, P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 
 /** Below which quantity an item runs low in a warehouse. The last four fields are written by the hourly check. */
@@ -54,5 +54,13 @@ export const ReorderLevel = ObjectSchema.create({
     suggested_quantity: { type: 'number', label: 'Suggested', readonly: true, precision: 15, scale: 5 },
     checked_at: { type: 'datetime', label: 'Checked At', readonly: true },
   },
+  validations: [
+    {
+      name: 'erp_target_not_below_minimum',
+      type: 'script',
+      condition: P`record.minimum != null && record.target != null && record.target < record.minimum`,
+      message: 'The target is below the minimum. Enter a target of at least the minimum.',
+    },
+  ],
   indexes: [{ fields: ['item', 'warehouse'], unique: 'organization' }],
 });

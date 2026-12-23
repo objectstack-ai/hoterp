@@ -22,7 +22,10 @@ import type { RefusalCode } from './refusals.js';
 export interface PostingRoutine {
   /** Creates the balance rows that do not exist yet, at zero. Runs before the transaction: inside it, two first receipts collide. */
   createMissingBalances(rows: Pick<PostingRow, 'item' | 'warehouse' | 'batch'>[]): Promise<void>;
-  /** Runs inside the caller's transaction and throws a refusal, which rolls everything back. Rules 6, 7, 13 and 14 are checked here. */
+  /**
+   * Runs inside the caller's transaction and throws a refusal, which rolls everything back. Rules 6, 7, 13 and 14 are checked here.
+   * A refusal for missing stock names every balance that is short, not the first: all of them are looked at before it is thrown.
+   */
   postRows(posting: Posting): Promise<void>;
 }
 
@@ -36,6 +39,23 @@ export interface Posting {
    * 22 for a count. Runs after the balances are written and before the ledger rows are. Throws to refuse.
    */
   check?: (balances: PostedBalance[]) => Promise<void>;
+  /**
+   * What this kind of document says when stock is missing: a count throws COUNT_AGAIN with its lines (rule 23). Gets every shortage,
+   * those of rules 6 and 7, or else those of rule 14. Without it, NOT_ENOUGH_STOCK or NOT_ENOUGH_STOCK_THEN is thrown.
+   */
+  refuseShortages?: (shortages: Shortage[]) => Promise<never>;
+}
+
+/** One balance that this posting would leave below zero. */
+export interface Shortage {
+  item: string;
+  warehouse: string;
+  batch: string | null;
+  /** What the document takes out in all, and what is on hand. */
+  asked: number;
+  on_hand: number;
+  /** Rule 14 only: the first day that would end below zero, and with what. */
+  day?: { date: string; ending: number };
 }
 
 export interface PostingRow {
@@ -75,7 +95,7 @@ const POSTING_ROUTINE = `
 const createMissingBalances = async (rows) => {
   throw { code: 'NOT_BUILT_YET' };
 };
-const postRows = async ({ date, rows, check }) => {
+const postRows = async ({ date, rows, check, refuseShortages }) => {
   throw { code: 'NOT_BUILT_YET' };
 };
 `;

@@ -6,4 +6,23 @@ order: 8
 
 # Who May Do What
 
-This page is written together with the part of HotERP it describes, which is not built yet.
+What you may do in HotERP follows from the positions you hold. Everyone sees items, warehouses and what is on hand. The other rights
+come with a position:
+
+| Position | For whoever |
+|---|---|
+| Stock Clerk | receives, issues, moves and counts goods |
+| Stock Manager | also corrects stock, posts counts, reverses movements, closes periods and sees costs |
+| Master Data Keeper | keeps items, warehouses, batches, customers and suppliers |
+| Sees Costs | sees and enters the unit cost on receipts without being a manager |
+| HotERP Administrator | does all of this |
+
+## Giving Someone a Position
+
+An administrator of the installation does this, for themselves too: whoever installed HotERP holds none of these positions at first.
+
+1. Open the app **Setup**, then **Access & Sharing › Position Holders**.
+2. Pick the position, for example **HotERP Administrator**, and press **Add holder**.
+3. Tick the person and press **Confirm**.
+
+If the menu does not change at once, reload the page.

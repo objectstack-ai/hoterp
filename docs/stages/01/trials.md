@@ -2,12 +2,14 @@
 
 Measured on 2026-12-23 by the skeleton card ([#5](https://github.com/objectstack-ai/hoterp/issues/5)) with ObjectStack 19.0.0, Node 22 and
 PostgreSQL 16 on one machine of 4 processors, with the real roles over HTTP. A trial body of the posting routine stood in for the one that
-[#7](https://github.com/objectstack-ai/hoterp/issues/7) writes. Measure again after an upgrade of the platform.
+[#7](https://github.com/objectstack-ai/hoterp/issues/7) writes. Measure again after an upgrade of the platform: `pnpm test:trials`
+(`test/trials/`, needs `TEST_POSTGRES_URL` like the kit) repeats the races and the posting times below in about 8 minutes.
 
 | Tried | Answer |
 |---|---|
 | The line hook runs in one transaction with the line's write | **Yes** |
 | A document changed while it is posted | Wrong with `closedStates` alone, **right with a hook** (below) |
+| A line with only a barcode and a quantity can be saved | **Yes**, in the line grid too. The line hook runs before the checks of required fields and units, so it can fill in item and unit |
 | The hourly check's write starts the notice flow | **Yes.** One notice when the level becomes low, and none from the runs after it |
 | The import finds a line's document and item by number and code | **Yes**, also a batch by its number and an item by its name. Two items of one name are refused as ambiguous; their codes work |
 | Copy resets status and number and brings the lines along | **No.** The platform's copy leaves the lines behind ([objectstack#43804](https://github.com/objectstack-ai/objectstack/issues/43804) decided so) and keeps the date. Copy is our own action, card [#8](https://github.com/objectstack-ai/hoterp/issues/8) |
@@ -18,16 +20,18 @@ PostgreSQL 16 on one machine of 4 processors, with the real roles over HTTP. A t
 
 ## A document changed while it is posted
 
-60 documents each, one Post against 10 edits sent a few milliseconds apart. Counted: documents that say something else than the ledger.
+60 documents each, one Post against 10 edits, or one delete, sent a few milliseconds apart. Counted: documents that say something else
+than the ledger, or are gone while the ledger has their rows.
 
-| | reason of the movement | quantity of a line |
-|---|---|---|
-| `closedStates` alone | 47 of 60 | 55 of 60 |
-| with the hooks below | 0 of 60 | 0 of 60 |
+| | reason of the movement | quantity of a line | a line deleted | the movement deleted |
+|---|---|---|---|---|
+| `closedStates` alone | 47 of 60 | 51 of 60 | 24 of 60 | 3 of 60 |
+| with the hooks below | 0 of 60 | 0 of 60 | 0 of 60 | 0 of 60 |
 
 `closedStates` reads the status without locking the document, so an edit that was allowed a moment ago lands after posting has read
 the document. The hook makes a write to the movement that succeeds only while it is a draft. That write waits for a posting under way,
-and being in one transaction with the edit it also makes the posting wait for the edit. On the movement (`beforeUpdate`, `runAs: 'system'`):
+and being in one transaction with the edit it also makes the posting wait for the edit. On the movement
+(`beforeUpdate` and `beforeDelete`, `runAs: 'system'`):
 
 ```js
 if (!ctx.user || (ctx.session && ctx.session.isSystem)) return;
@@ -37,7 +41,8 @@ if (changed !== 1) throw { code: 'JUST_POSTED', params: { document: ctx.previous
 ```
 
 A line does the same for its movement, on insert, update and delete, and for both movements when it is moved to another one. Post itself
-takes the document with `update({ status: 'posted' }, { multi: true, where: { id, status: 'draft' } })` as its first write.
+takes the document with `update({ status: 'posted' }, { multi: true, where: { id, status: 'draft' } })` as its first
+write, and refuses a document without lines after that. The bodies that were measured: `test/trials/posting.ts`.
 
 ## Posting time
 
@@ -48,10 +53,10 @@ takes the document with `update({ status: 'posted' }, { multi: true, where: { id
 | every line written while posting, each through the line hook | 1.2 to 1.5 s | 26 to 28 s |
 | the same, posting's write skips the line hook | 0.6 to 0.8 s | 10.9 s |
 | lines computed when they are saved, so that posting writes none | 0.5 to 0.7 s | 6.9 s |
-| and no activity stream on ledger and balance | **0.4 to 0.7 s** | **4.3, 4.5 and 5.0 s** |
+| and no activity stream on ledger and balance | **0.4 to 0.7 s** | **4.1 to 5.1 s**, six times, middle 4.5 s |
 
-Dating the movement 100 days back made no difference. Of the last 500 lines: 3.1 to 3.6 s for the balances (6 to 7 ms each, one conditional
-write a row), 0.9 to 1.0 s for the ledger rows (inserts of 100 rows), 0.2 to 0.3 s for reading.
+Dating the movement 100 days back made no difference. Of the last 500 lines: 2.9 to 3.7 s for the balances (6 to 7 ms each, one conditional
+write a row), 0.9 to 1.1 s for the ledger rows (inserts of 100 rows), 0.2 to 0.3 s for reading.
 
 What the posting card has to keep for this:
 
@@ -77,5 +82,6 @@ its own: it writes the text `verify-sample` into an item's base unit, which has 
 
 It takes no sample value and cannot leave out an object. It also has no value for a required user, such as a warehouse's keeper, so it
 proved 2 of the 90 combinations of object and role. `pnpm verify` and CI therefore leave it out until the platform is fixed;
-`pnpm verify:rls` is still there to try again. `test/roles/no-access.test.ts` meanwhile proves that a user without our permission sets
-reads and writes nothing, and card [#14](https://github.com/objectstack-ai/hoterp/issues/14) tests the role table line by line.
+`pnpm verify:rls` is still there to try again. Meanwhile `test/roles/no-access.test.ts` proves that a user without our permission sets
+reads and writes nothing, and `test/roles/matrix.test.ts` tries every object with every role. Card
+[#14](https://github.com/objectstack-ai/hoterp/issues/14) adds what needs a posted document.

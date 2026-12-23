@@ -1,3 +1,4 @@
+import { P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 
 /**
@@ -25,5 +26,13 @@ export const StockClosing = ObjectSchema.create({
     },
     note: { type: 'text', label: 'Note', maxLength: 500 },
   },
+  validations: [
+    {
+      name: 'erp_closed_through_not_later_than_today',
+      type: 'script',
+      condition: P`record.closed_through != null && record.closed_through > today()`,
+      message: 'Stock can be closed through today at the latest.',
+    },
+  ],
   indexes: [{ fields: ['created_at'] }],
 });

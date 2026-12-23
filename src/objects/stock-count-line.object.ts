@@ -1,4 +1,4 @@
-import { F } from '@objectstack/spec';
+import { F, P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 
 /**
@@ -26,7 +26,21 @@ export const StockCountLine = ObjectSchema.create({
       relatedListColumns: ['line_number', 'item', 'batch', 'counted_quantity', 'counted_on', 'system_quantity', 'difference'],
     },
     line_number: { type: 'number', label: 'Line', scale: 0, min: 0, defaultValue: 0 },
-    item: { type: 'lookup', label: 'Item', reference: 'erp_item', required: true, deleteBehavior: 'restrict', descriptionField: 'code' },
+    // The line hook looks the barcode up, fills in the item, and empties this field.
+    barcode: {
+      type: 'text',
+      label: 'Barcode',
+      maxLength: 100,
+      inlineHelpText: 'Scan or type a barcode. Saving fills in the item. Count in the base unit.',
+    },
+    item: {
+      type: 'lookup',
+      label: 'Item',
+      reference: 'erp_item',
+      requiredWhen: P`isBlank(record.barcode)`,
+      deleteBehavior: 'restrict',
+      descriptionField: 'code',
+    },
     batch: {
       type: 'lookup',
       label: 'Batch',
@@ -70,7 +84,7 @@ export const StockCountLine = ObjectSchema.create({
     // An empty batch would not collide in a unique index, so the index is on this text.
     batch_key: {
       type: 'text',
-      label: 'Batch Key',
+      label: 'Item and Batch',
       hidden: true,
       readonly: true,
       expression: F`has(record.batch) && record.batch != null ? record.batch : '-'`,

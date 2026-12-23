@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { bootStack, type VerifyStack } from '@objectstack/verify';
 import config from '../../objectstack.config';
-import { bootCompany, type Company, type Role } from '../fixtures/stock-company';
+import { bootCompany, day, type Company, type Role } from '../fixtures/stock-company';
 
 describe('A draft movement, before posting is built', () => {
   let stack: VerifyStack;
@@ -53,5 +53,17 @@ describe('A draft movement, before posting is built', () => {
       expect((await stack.apiAs(token, 'POST', '/data/erp_stock_balance', row)).status).toBe(403);
       expect((await stack.apiAs(token, 'POST', '/data/erp_stock_ledger', row)).status).toBe(403);
     }
+  });
+
+  it('a target below the minimum and a closing date after today are refused in plain words', async () => {
+    const level = { item: company.items.DESK, warehouse: company.warehouses.MAIN, minimum: 5, target: 2 };
+    const answers = [
+      await stack.apiAs(company.tokens.manager, 'POST', '/data/erp_reorder_level', level),
+      await stack.apiAs(company.tokens.manager, 'POST', '/data/erp_stock_closing', { closed_through: day(2) }),
+    ];
+    expect(await Promise.all(answers.map(async (answer) => [answer.status, (await answer.json()).error]))).toEqual([
+      [400, 'The target is below the minimum. Enter a target of at least the minimum.'],
+      [400, 'Stock can be closed through today at the latest.'],
+    ]);
   });
 });

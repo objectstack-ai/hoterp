@@ -1,3 +1,4 @@
+import { P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 
 export const StockMovementLine = ObjectSchema.create({
@@ -21,11 +22,18 @@ export const StockMovementLine = ObjectSchema.create({
       relatedListColumns: ['line_number', 'item', 'batch', 'quantity', 'unit', 'base_quantity', 'unit_cost'],
     },
     line_number: { type: 'number', label: 'Line', scale: 0, min: 0, defaultValue: 0 },
+    // The line hook looks the barcode up, fills in the item and its unit, and empties this field.
+    barcode: {
+      type: 'text',
+      label: 'Barcode',
+      maxLength: 100,
+      inlineHelpText: 'Scan or type a barcode. Saving fills in the item and its unit.',
+    },
     item: {
       type: 'lookup',
       label: 'Item',
       reference: 'erp_item',
-      required: true,
+      requiredWhen: P`isBlank(record.barcode)`,
       deleteBehavior: 'restrict',
       descriptionField: 'code',
       lookupAutofill: [{ target: 'unit', source: 'base_unit', overwrite: true }],

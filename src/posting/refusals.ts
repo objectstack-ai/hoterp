@@ -3,12 +3,13 @@
  * A body throws `{ code, params }`, and the platform answers with the sentence; `refusals(…)` puts the ones a body can throw
  * on its action, hook or job.
  *
- * Rules 3, 5, 20, 21 (a line that was not counted) and 25 decide what happens and refuse nothing themselves.
+ * Rules 3, 5, 20, 21 (a line that was not counted) and 25 decide what happens and refuse nothing themselves. Two refusals need one
+ * record only and are `validations` of their object instead: a target below the minimum, and a closing date after today.
  *
  * What a body passes:
  * - `item`, `warehouse`, `batch`, `document`: what a person reads (item code, warehouse code, batch number, document number), never an id;
  * - `line`: the line's number; quantities and dates: as text, already in the item's decimals or as YYYY-MM-DD;
- * - `items`: several items as one text, each with its batch in brackets, separated by commas.
+ * - `items`: several items as one text, each with its batch in brackets, separated by commas. Every one that is wrong, not the first.
  */
 const REFUSALS = {
   // Not a rule of the design: a part of the app that a later card writes. The last card removes it.
@@ -37,6 +38,9 @@ const REFUSALS = {
     message: 'Line {{line}}: {{quantity}} of {{item}} has more decimals than the {{decimals}} this item is kept in.',
     status: 400,
     params: ['line', 'item', 'quantity', 'decimals'],
+    reasons: {
+      whole: { message: 'Line {{line}}: {{item}} is kept in whole numbers, so {{quantity}} is not possible.' },
+    },
   },
   NOT_WHOLE: {
     message:
@@ -50,6 +54,18 @@ const REFUSALS = {
     params: ['line', 'item', 'quantity', 'base_units_per_unit'],
   },
 
+  ITEM_MISSING: { message: 'Line {{line}}: choose an item, or scan its barcode.', status: 400, params: ['line'] },
+  UNIT_IS_BASE_UNIT: {
+    message: 'This is already the base unit of {{item}}. Add only the other units it is handled in.',
+    status: 400,
+    params: ['item'],
+  },
+  COST_NOT_ON_RECEIPT: {
+    message: 'Line {{line}}: a unit cost is entered on receipts only. Remove it.',
+    status: 400,
+    params: ['line'],
+  },
+
   // 4: what an item that has moved keeps
   ITEM_HAS_MOVED: {
     message: '{{item}} has already moved in stock, so its base unit, its decimals and whether it is kept in batches cannot change any more.',
@@ -61,8 +77,10 @@ const REFUSALS = {
   NOT_ENOUGH_STOCK: {
     message: 'Not enough {{item}} in {{warehouse}}: {{asked}} asked, {{on_hand}} on hand.',
     status: 409,
-    params: ['item', 'warehouse', 'asked', 'on_hand', 'batch'],
+    params: ['item', 'warehouse', 'asked', 'on_hand', 'batch', 'items'],
     reasons: {
+      // items: 'DESK (11 asked, 10 on hand), GLUE L1 (2 asked, 0 on hand)'
+      several: { message: 'Not enough stock in {{warehouse}}: {{items}}.' },
       batch: { message: 'Not enough {{item}} of batch {{batch}} in {{warehouse}}: {{asked}} asked, {{on_hand}} on hand.' },
     },
   },
@@ -112,7 +130,6 @@ const REFUSALS = {
     params: ['date', 'today'],
     reasons: {
       counted_at: { message: 'Counted At is later than now.' },
-      closing: { message: 'Stock can be closed through today, {{today}}, at the latest, not through {{date}}.' },
     },
   },
 
@@ -127,8 +144,10 @@ const REFUSALS = {
   NOT_ENOUGH_STOCK_THEN: {
     message: 'Not enough {{item}} in {{warehouse}} on {{date}}: that day would end with {{ending}}.',
     status: 409,
-    params: ['item', 'warehouse', 'date', 'ending', 'batch'],
+    params: ['item', 'warehouse', 'date', 'ending', 'batch', 'items'],
     reasons: {
+      // items: 'DESK (2026-12-03 would end with -2), GLUE L1 (2026-12-05 would end with -1)'
+      several: { message: 'Not enough stock in {{warehouse}} on past days: {{items}}.' },
       batch: { message: 'Not enough {{item}} of batch {{batch}} in {{warehouse}} on {{date}}: that day would end with {{ending}}.' },
     },
   },
@@ -180,11 +199,23 @@ const REFUSALS = {
     message: 'Everything on hand in {{warehouse}} is already on a draft count.',
     status: 409,
     params: ['warehouse'],
+    reasons: {
+      nothing_on_hand: { message: 'Nothing is on hand in {{warehouse}}, or nothing of this item group.' },
+    },
   },
   COUNT_IS_FULL: {
     message: '{{document}} already has 500 lines. Load the rest into another count.',
     status: 409,
     params: ['document'],
+  },
+
+  ITEM_ALREADY_COUNTED: {
+    message: '{{item}} is already on line {{line}} of this count. Enter the quantity there.',
+    status: 409,
+    params: ['item', 'line', 'batch'],
+    reasons: {
+      batch: { message: 'Batch {{batch}} of {{item}} is already on line {{line}} of this count. Enter the quantity there.' },
+    },
   },
 
   // 21 to 23: posting a count
@@ -200,14 +231,8 @@ const REFUSALS = {
     },
   },
 
-  // 24: reorder levels
-  TARGET_BELOW_MINIMUM: {
-    message: 'The target {{target}} is below the minimum {{minimum}}.',
-    status: 400,
-    params: ['target', 'minimum'],
-  },
-
   // A barcode has one answer, across items and their other units
+  BARCODE_UNKNOWN: { message: 'Line {{line}}: no item or unit has the barcode {{barcode}}.', status: 400, params: ['line', 'barcode'] },
   BARCODE_TAKEN: { message: 'The barcode {{barcode}} already belongs to {{item}}.', status: 409, params: ['barcode', 'item'] },
 } satisfies Record<string, { message: string; status: number; params?: string[]; reasons?: Record<string, { message: string }> }>;
 

@@ -1,0 +1,169 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { bootStack, type VerifyStack } from '@objectstack/verify';
+import config from '../../objectstack.config';
+import { bootCompany, day, type Company, type Role } from '../fixtures/stock-company';
+
+// The role table of docs/stages/01/design.md, as far as nothing has to be posted for it. Posting: roles.test.ts.
+// r read, c create, e edit, d delete any, o delete only what one created. Movements and counts are drafts here.
+const TABLE: Record<string, Record<Role, string>> = {
+  erp_item: { employee: 'r', clerk: 'r', manager: 'r', masterData: 'rced', seesCosts: 'r' },
+  erp_item_group: { employee: 'r', clerk: 'r', manager: 'r', masterData: 'rced', seesCosts: 'r' },
+  erp_item_unit: { employee: 'r', clerk: 'r', manager: 'r', masterData: 'rced', seesCosts: 'r' },
+  erp_warehouse: { employee: 'r', clerk: 'r', manager: 'r', masterData: 'rced', seesCosts: 'r' },
+  erp_batch: { employee: 'r', clerk: 'rc', manager: 'rce', masterData: 'rced', seesCosts: 'r' },
+  erp_reorder_level: { employee: 'r', clerk: 'r', manager: 'rced', masterData: 'r', seesCosts: 'r' },
+  erp_customer: { employee: '', clerk: 'r', manager: 'r', masterData: 'rced', seesCosts: '' },
+  erp_supplier: { employee: '', clerk: 'r', manager: 'r', masterData: 'rced', seesCosts: '' },
+  erp_stock_balance: { employee: 'r', clerk: 'r', manager: 'r', masterData: 'r', seesCosts: 'r' },
+  erp_stock_ledger: { employee: '', clerk: 'r', manager: 'r', masterData: '', seesCosts: '' },
+  erp_stock_movement: { employee: '', clerk: 'rceo', manager: 'rced', masterData: '', seesCosts: '' },
+  erp_stock_movement_line: { employee: '', clerk: 'rced', manager: 'rced', masterData: '', seesCosts: '' },
+  erp_stock_count: { employee: '', clerk: 'rceo', manager: 'rced', masterData: '', seesCosts: '' },
+  erp_stock_count_line: { employee: '', clerk: 'rced', manager: 'rced', masterData: '', seesCosts: '' },
+  erp_stock_closing: { employee: '', clerk: 'r', manager: 'rc', masterData: '', seesCosts: '' },
+};
+const EXPORTS: Record<Role, string[]> = {
+  employee: [],
+  clerk: [],
+  manager: Object.keys(TABLE),
+  masterData: ['erp_item', 'erp_customer', 'erp_supplier'],
+  seesCosts: [],
+};
+const ROLES = Object.keys(EXPORTS) as Role[];
+
+describe('Who may do what, before posting is built', () => {
+  let stack: VerifyStack;
+  let company: Company & { tokens: Record<Role, string> };
+  let keeper: string;
+  let next = 0;
+
+  beforeAll(async () => {
+    stack = await bootStack(config);
+    company = await bootCompany(stack);
+    keeper = String((await stack.rows('sys_user', { email: 'manager@example.com' }))[0].id);
+  });
+  afterAll(() => stack?.stop());
+
+  const seed = async (object: string, values: Record<string, unknown>) => String((await stack.seed(object, [values]))[0].id);
+  const call = async (role: Role, method: string, path: string, body?: unknown) => {
+    const answer = await stack.apiAs(company.tokens[role], method, `/data/${path}`, body);
+    const json = await answer.json().catch(() => ({}));
+    return { status: answer.status, record: json.record ?? json.data?.record ?? json.data };
+  };
+
+  /** Values of a new record that nothing but a missing right refuses, and an edit of it. */
+  const sample = async (object: string): Promise<[Record<string, unknown>, Record<string, unknown>]> => {
+    const n = ++next;
+    const { items, warehouses } = company;
+    const newItem = () => seed('erp_item', { code: `P${n}`, name: `Part ${n}`, base_unit: 'H87', decimals: 0 });
+    const named = [{ code: `C${n}`, name: `Name ${n}` }, { name: `Renamed ${n}` }] as const;
+    switch (object) {
+      case 'erp_item':
+        return [{ ...named[0], base_unit: 'H87', decimals: 0 }, named[1]];
+      case 'erp_item_group':
+        return [{ name: `Group ${n}` }, named[1]];
+      case 'erp_warehouse':
+        return [{ ...named[0], keeper }, named[1]];
+      case 'erp_item_unit':
+        return [{ item: await newItem(), unit: 'XBX', base_units_per_unit: 10 }, { base_units_per_unit: 12 }];
+      case 'erp_batch':
+        return [{ item: items.GLUE, batch_number: `L${n}` }, { expires_on: day(90) }];
+      case 'erp_reorder_level':
+        return [{ item: await newItem(), warehouse: warehouses.MAIN, minimum: 5, target: 10 }, { target: 20 }];
+      case 'erp_stock_balance':
+        return [{ item: await newItem(), warehouse: warehouses.MAIN, on_hand: 0 }, { on_hand: 5 }];
+      case 'erp_stock_ledger':
+        return [
+          {
+            ledger_date: day(), item: items.DESK, warehouse: warehouses.MAIN, quantity: 1, reason: 'purchase', posted_by: keeper,
+            posted_at: new Date().toISOString(), source_object: 'erp_stock_movement', source_record: 'none', source_line: 'none',
+            source_line_number: 1, source_document_number: 'none',
+          },
+          { quantity: 5 },
+        ];
+      case 'erp_stock_movement':
+        return [{ movement_type: 'issue', reason: 'sale', from_warehouse: warehouses.MAIN }, { reason: 'sample' }];
+      case 'erp_stock_movement_line': {
+        const stock_movement = await seed('erp_stock_movement', (await sample('erp_stock_movement'))[0]);
+        return [{ stock_movement, line_number: 1, item: items.DESK, quantity: 1, unit: 'H87' }, { quantity: 2 }];
+      }
+      case 'erp_stock_count':
+        return [{ warehouse: warehouses.MAIN }, { warehouse: warehouses.SHOP }];
+      case 'erp_stock_count_line':
+        return [{ stocktake: await seed('erp_stock_count', { warehouse: warehouses.MAIN }), line_number: 1, item: items.DESK }, { line_number: 2 }];
+      case 'erp_stock_closing':
+        return [{ closed_through: day(-400) }, { closed_through: day(-300) }];
+      default:
+        return [...named];
+    }
+  };
+
+  it('covers every object of the app', () => {
+    expect(Object.keys(TABLE).sort()).toEqual(config.objects!.map((object) => object.name).sort());
+  });
+
+  describe.each(Object.keys(TABLE))('%s', (object) => {
+    it.each(ROLES)('for %s', async (role) => {
+      const [values, change] = await sample(object);
+      const someoneElses = await seed(object, values);
+      const answers = {
+        list: await call(role, 'GET', object),
+        open: await call(role, 'GET', `${object}/${someoneElses}`),
+        edit: await call(role, 'PATCH', `${object}/${someoneElses}`, change),
+        delete: await call(role, 'DELETE', `${object}/${someoneElses}`),
+        create: await call(role, 'POST', object, (await sample(object))[0]),
+      };
+      const deletesOwn = answers.create.status === 201 && (await call(role, 'DELETE', `${object}/${answers.create.record.id}`)).status === 200;
+      const statuses = Object.fromEntries(Object.entries(answers).map(([what, answer]) => [what, answer.status]));
+      const rights = TABLE[object][role];
+      expect({ ...statuses, deletesOwn }).toEqual({
+        list: rights.includes('r') ? 200 : 403,
+        open: rights.includes('r') ? 200 : 403,
+        edit: rights.includes('e') ? 200 : 403,
+        delete: rights.includes('d') ? 200 : 403,
+        create: rights.includes('c') ? 201 : 403,
+        deletesOwn: /[do]/.test(rights),
+      });
+    });
+  });
+
+  it.each(ROLES)('%s exports what the table says', async (role) => {
+    const allowed: string[] = [];
+    for (const object of Object.keys(TABLE)) {
+      const { status } = await stack.apiAs(company.tokens[role], 'GET', `/data/${object}/export?format=csv`);
+      expect([200, 403]).toContain(status);
+      if (status === 200) allowed.push(object);
+    }
+    expect(allowed).toEqual(EXPORTS[role]);
+  });
+
+  it('a clerk neither reads nor writes the unit cost of a receipt line, unless they hold Sees Costs too', async () => {
+    const stock_movement = await seed('erp_stock_movement', { movement_type: 'receipt', reason: 'purchase', to_warehouse: company.warehouses.MAIN });
+    const values = { stock_movement, line_number: 1, item: company.items.DESK, quantity: 1, unit: 'H87', unit_cost: 100 };
+    const line = await seed('erp_stock_movement_line', values);
+    const path = `erp_stock_movement_line/${line}`;
+    const cost = async () => Number((await stack.rows('erp_stock_movement_line', { id: line }))[0].unit_cost);
+
+    expect((await call('clerk', 'GET', path)).record).not.toHaveProperty('unit_cost');
+    await call('clerk', 'PATCH', path, { unit_cost: 1 });
+    expect(await cost()).toBe(100);
+    expect(Number((await call('manager', 'GET', path)).record.unit_cost)).toBe(100);
+    expect((await call('manager', 'PATCH', path, { unit_cost: 90 })).status).toBe(200);
+    expect(await cost()).toBe(90);
+
+    const [clerk] = await stack.rows('sys_user', { email: 'clerk@example.com' });
+    await stack.seed('sys_user_permission_set', [{ user_id: clerk.id, permission_set: 'erp_sees_costs' }]);
+    expect(Number((await call('clerk', 'GET', path)).record.unit_cost)).toBe(90);
+    expect((await call('clerk', 'PATCH', path, { unit_cost: 80 })).status).toBe(200);
+    expect(await cost()).toBe(80);
+  });
+
+  it('a clerk does not see what the system holds on a count line', async () => {
+    const stocktake = await seed('erp_stock_count', { warehouse: company.warehouses.MAIN });
+    const line = await seed('erp_stock_count_line', { stocktake, line_number: 1, item: company.items.DESK, system_quantity: 10 });
+    const hidden = (await call('clerk', 'GET', `erp_stock_count_line/${line}`)).record;
+    expect(hidden).not.toHaveProperty('system_quantity');
+    expect(hidden).not.toHaveProperty('difference');
+    expect(Number((await call('manager', 'GET', `erp_stock_count_line/${line}`)).record.system_quantity)).toBe(10);
+  });
+});
