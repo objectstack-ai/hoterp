@@ -63,6 +63,10 @@ All quantities below are in the item's base unit and are kept on the order line.
 A receipt or delivery may cover several orders of one supplier or customer. Every line names an order line; its item is filled in
 from there. Goods without an order stay what they are since stage 1: a stock movement with the reason purchase or sale.
 
+Every line of these documents also stores its item's base unit, for the quantities kept in it: the platform shows the name of a
+stored unit, but only the code of one that a formula returns. Lines have a position field beside the visible line number, because
+the line grid numbers new rows through it.
+
 A receipt or delivery line stores and shows no price; stage 3 reads the order line's. A delivery takes its address from the order it
 is made from, of several the first by number, and it can be changed on the draft.
 
@@ -245,7 +249,8 @@ kind covers sales prices. "Read" is without prices unless the set sees them.
 
 - Deliver, Receive, Return, Order and Request are for whoever may create the document they make and read what they start from.
   Sales presses *Request what is missing*, Purchasing *Order*, and everybody who may edit an order Copy and Change dates.
-- Every action checks the role, the organization and each record a parameter names, as in stage 1.
+- Every action checks the role, the organization and each record a parameter names, as in stage 1. An action body finds the
+  caller's capabilities in `ctx.user.systemPermissions`; a hook body does not have them.
 - *Ordered*, *delivered*, *returned*, *to be replaced*, *reserved*, *billed*, the revision, the status and the total are written
   by the actions and hooks only, never by a person, an administrator included.
 - *HotERP Administrator* holds the two new sets too.
@@ -279,7 +284,7 @@ advises it.
 | Stage 1 | Change |
 |---|---|
 | Posting routine | takes rule 42 as one more check after the balances are written, and for an item with batches also writes the item's row without batch (see *Order of writes*) |
-| Speed | a 500-line movement that takes stock out within 6 seconds instead of 5, for the added check. For items with batches, which have one more write each, the target is set in the skeleton PR |
+| Speed | a 500-line movement that takes stock out an issue of 500 lines within 6 seconds instead of 5, for the added check; a transfer keeps its 10. For items with batches both get 3 seconds more, for one more write of about 6 ms per item ([#44290](https://github.com/objectstack-ai/objectstack/issues/44290)). To be measured in the skeleton PR |
 | Rule 11 | a warehouse with open lines of live orders or submitted requests cannot be made inactive |
 | Rule 22 | "movement" covers receipts, deliveries and returns, and "reversal" theirs |
 | Rule 24 | what is low and the suggestion are worked out from *projected* (rule 48) instead of *usable*; the rest stays |
