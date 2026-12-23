@@ -1,7 +1,7 @@
 import { F, P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 
-/** Below which quantity an item runs low in a warehouse. The last four fields are written by the hourly check. */
+/** Below which quantity an item runs low in a warehouse. The fields of the last check are written by the hourly check. */
 export const ReorderLevel = ObjectSchema.create({
   name: 'erp_reorder_level',
   label: 'Reorder Level',
@@ -11,7 +11,7 @@ export const ReorderLevel = ObjectSchema.create({
   sharingModel: 'public_read_write',
   ownership: 'none',
   nameField: 'name',
-  highlightFields: ['item', 'warehouse', 'minimum', 'target', 'is_low'],
+  highlightFields: ['usable_quantity', 'minimum', 'suggested_quantity', 'target'], // what a phone shows below the name
   fieldGroups: [
     { key: 'level', label: 'Level', fields: ['item', 'warehouse', 'minimum', 'target'] },
     { key: 'last_check', label: 'Last Check', fields: ['is_low', 'usable_quantity', 'suggested_quantity', 'checked_at'] },
@@ -39,9 +39,21 @@ export const ReorderLevel = ObjectSchema.create({
       precision: 15,
       scale: 5,
       min: 0,
+      unitConfig: { unitMode: 'record', unitField: 'unit' },
       inlineHelpText: 'In the base unit of the item. The item is low when less than this can be used.',
     },
-    target: { type: 'number', label: 'Target', required: true, precision: 15, scale: 5, min: 0, inlineHelpText: 'Fill up to this quantity.' },
+    target: {
+      type: 'number',
+      label: 'Target',
+      required: true,
+      precision: 15,
+      scale: 5,
+      min: 0,
+      unitConfig: { unitMode: 'record', unitField: 'unit' },
+      inlineHelpText: 'Fill up to this quantity.',
+    },
+    // The item's base unit. The hook writes it, and the hourly check when it has changed on the item.
+    unit: { type: 'text', label: 'Unit', readonly: true, hidden: true },
     is_low: { type: 'boolean', label: 'Low', readonly: true, defaultValue: false },
     usable_quantity: {
       type: 'number',
@@ -49,10 +61,25 @@ export const ReorderLevel = ObjectSchema.create({
       readonly: true,
       precision: 15,
       scale: 5,
+      unitConfig: { unitMode: 'record', unitField: 'unit' },
       inlineHelpText: 'On hand in this warehouse, without batches that have expired.',
     },
-    suggested_quantity: { type: 'number', label: 'Suggested', readonly: true, precision: 15, scale: 5 },
-    checked_at: { type: 'datetime', label: 'Checked At', readonly: true },
+    suggested_quantity: {
+      type: 'number',
+      label: 'Suggested',
+      readonly: true,
+      precision: 15,
+      scale: 5,
+      unitConfig: { unitMode: 'record', unitField: 'unit' },
+      inlineHelpText: 'What is missing to the target. Empty while the item is not low.',
+    },
+    // Only a check that finds something else writes a level, so this is not when the last one ran.
+    checked_at: {
+      type: 'datetime',
+      label: 'Unchanged Since',
+      readonly: true,
+      inlineHelpText: 'When a check last found another result than the one before. It runs every hour.',
+    },
   },
   validations: [
     {

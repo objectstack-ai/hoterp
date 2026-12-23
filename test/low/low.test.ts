@@ -1,8 +1,192 @@
-import { describe, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { day, type Role } from '../fixtures/stock-company';
+import { openStockroom, type LineOf } from '../movements/stockroom';
 
-// Written by https://github.com/objectstack-ai/hoterp/issues/12. Company, users and dates: test/fixtures/stock-company.ts.
+/** The stockroom of the examples, with its reorder levels and the hourly check. */
+const openWithCheck = async () => {
+  process.env.OS_AUTOMATION_SCHEDULED_WORK_ENABLED = 'true'; // without it no job runs; the deployment files set it
+  const room = await openStockroom();
+  const { kernel } = room.stack;
+  const forget = (object: string) =>
+    kernel.getService<any>('objectql').delete(object, { where: { id: { $ne: null } }, multi: true, context: { isSystem: true } });
+  const change = async (as: Role, object: string, id: string, values: Record<string, unknown>) => {
+    const answer = await room.call(as, 'PATCH', `/data/${object}/${id}`, values);
+    expect(answer, answer.message).toMatchObject({ ok: true });
+  };
+
+  return {
+    ...room,
+    change,
+    level: async (item: string, warehouse: string, minimum: number, target: number): Promise<string> =>
+      (await room.create('manager', 'erp_reorder_level', { item: room.idOf(item), warehouse: room.idOf(warehouse), minimum, target })).id,
+    /** What happens at the full hour. The job service keeps a failure to its log, so the test looks there. */
+    async check() {
+      await kernel.getService<any>('job').trigger('erp_check_reorder_levels');
+      const runs = await room.rows('sys_job_run', { job_name: 'erp_check_reorder_levels' });
+      expect(runs.filter(({ status }) => status !== 'success')).toEqual([]);
+    },
+    /** What the last check found, as Reorder Levels shows it. */
+    async found(level: string) {
+      const { data } = await room.call('manager', 'GET', `/data/erp_reorder_level/${level}`);
+      const { is_low, usable_quantity, suggested_quantity } = data.record;
+      return { is_low, usable_quantity, suggested_quantity };
+    },
+    /** Every notice: who got it and what it says. */
+    async notices() {
+      const users = new Map((await room.rows('sys_user')).map(({ id, email }) => [id, email]));
+      return (await room.rows('sys_inbox_message')).map(({ user_id, title, body_md }) => ({ to: users.get(user_id), title, message: body_md }));
+    },
+    /** Brings what is on hand of DESK in MAIN to a quantity, by receiving or issuing the difference. */
+    async haveDesks(quantity: number) {
+      const difference = quantity - ((await room.onHand())['DESK MAIN'] ?? 0);
+      const lines: LineOf[] = [{ item: 'DESK', quantity: Math.abs(difference) }];
+      if (difference > 0) await room.receive('MAIN', lines);
+      if (difference < 0) await room.issue('MAIN', lines);
+    },
+    async empty() {
+      for (const object of ['erp_reorder_level', 'sys_inbox_message']) await forget(object);
+      await room.empty();
+    },
+  };
+};
+type Room = Awaited<ReturnType<typeof openWithCheck>>;
+
+const NOTHING = { is_low: false, usable_quantity: null, suggested_quantity: null };
+
 describe('Running low', () => {
-  it.todo('EX-01-27 Below the minimum');
-  it.todo('EX-01-28 Expired goods do not count');
-  it.todo('EX-01-29 One notice for each time it runs low');
+  let room: Room;
+  beforeAll(async () => {
+    room = await openWithCheck();
+  });
+  beforeEach(() => room.empty());
+  afterAll(() => room?.close());
+
+  it('EX-01-27 Below the minimum', async () => {
+    const level = await room.level('DESK', 'MAIN', 20, 60);
+    await room.haveDesks(20);
+    await room.check();
+    expect(await room.found(level)).toEqual({ is_low: false, usable_quantity: 20, suggested_quantity: null });
+
+    await room.haveDesks(19);
+    await room.check();
+    expect(await room.found(level)).toEqual({ is_low: true, usable_quantity: 19, suggested_quantity: 41 });
+  });
+
+  it('EX-01-28 Expired goods do not count', async () => {
+    const level = await room.level('GLUE', 'MAIN', 20, 60);
+    await room.batch('GLUE', 'KEEPS');
+    await room.batch('GLUE', 'EXPIRED', day(-1));
+    await room.receive('MAIN', [{ item: 'GLUE', batch: 'KEEPS', quantity: 15 }, { item: 'GLUE', batch: 'EXPIRED', quantity: 10 }]);
+    await room.check();
+    expect(await room.found(level)).toEqual({ is_low: true, usable_quantity: 15, suggested_quantity: 45 });
+    expect(await room.onHand()).toEqual({ 'GLUE KEEPS MAIN': 15, 'GLUE EXPIRED MAIN': 10 });
+  });
+
+  it('EX-01-29 One notice for each time it runs low', async () => {
+    await room.level('DESK', 'MAIN', 20, 60);
+    const after: number[] = [];
+    for (const quantity of [30, 19, 18, 18, 25, 19]) {
+      await room.haveDesks(quantity);
+      await room.check();
+      after.push((await room.notices()).length);
+    }
+    expect(after).toEqual([0, 1, 1, 1, 1, 2]);
+  });
+
+  it('counts each warehouse for itself, and in decimals', async () => {
+    const levels = [await room.level('DESK', 'MAIN', 20, 60), await room.level('DESK', 'SHOP', 5, 10), await room.level('OIL', 'MAIN', 0.7, 1.25)];
+    await room.receive('MAIN', [{ item: 'DESK', quantity: 30 }, { item: 'OIL', quantity: 0.1 }, { item: 'OIL', quantity: 0.2 }]);
+    await room.check();
+    expect(await Promise.all(levels.map(room.found))).toEqual([
+      { is_low: false, usable_quantity: 30, suggested_quantity: null },
+      { is_low: true, usable_quantity: 0, suggested_quantity: 10 },
+      { is_low: true, usable_quantity: 0.3, suggested_quantity: 0.95 },
+    ]);
+  });
+
+  it('tells the keeper of the warehouse and nobody else', async () => {
+    const [{ keeper }] = await room.rows('erp_warehouse', { id: room.idOf('SHOP') });
+    const [clerk] = await room.rows('sys_user', { email: 'clerk@example.com' });
+    await room.change('masterData', 'erp_warehouse', room.idOf('SHOP'), { keeper: clerk.id });
+    await room.level('DESK', 'SHOP', 20, 60);
+    await room.receive('SHOP', [{ item: 'DESK', quantity: 19 }]);
+    await room.check();
+    expect(await room.notices()).toEqual([
+      {
+        to: 'clerk@example.com',
+        title: 'Desk runs low in Shop',
+        message: '19 can be used, and the minimum is 20. 41 more would reach the target of 60.',
+      },
+    ]);
+    await room.change('masterData', 'erp_warehouse', room.idOf('SHOP'), { keeper });
+  });
+
+  // Rule 24: nobody orders an inactive item any more. Rule 25: active and low again, it is news again.
+  it('leaves a level alone while its item is inactive', async () => {
+    const level = await room.level('DESK', 'MAIN', 20, 60);
+    await room.check();
+    expect(await room.found(level)).toEqual({ is_low: true, usable_quantity: 0, suggested_quantity: 60 });
+
+    await room.change('masterData', 'erp_item', room.idOf('DESK'), { active: false });
+    await room.check();
+    expect(await room.found(level)).toEqual(NOTHING);
+    expect(await room.notices()).toHaveLength(1);
+
+    await room.change('masterData', 'erp_item', room.idOf('DESK'), { active: true });
+    await room.check();
+    expect(await room.found(level)).toEqual({ is_low: true, usable_quantity: 0, suggested_quantity: 60 });
+    expect(await room.notices()).toHaveLength(2);
+  });
+
+  it('leaves a level alone in an inactive warehouse', async () => {
+    const [{ keeper }] = await room.rows('erp_warehouse', { id: room.idOf('MAIN') });
+    room.know('OLD', (await room.create('masterData', 'erp_warehouse', { code: 'OLD', name: 'Old Warehouse', keeper, active: false })).id);
+    const level = await room.level('DESK', 'OLD', 20, 60);
+    await room.check();
+    expect(await room.found(level)).toEqual(NOTHING);
+    expect(await room.notices()).toEqual([]);
+  });
+
+  it('starts again when a level is moved to another item', async () => {
+    const level = await room.level('DESK', 'MAIN', 20, 60);
+    await room.check();
+    await room.change('manager', 'erp_reorder_level', level, { item: room.idOf('OIL') });
+    expect(await room.found(level)).toEqual(NOTHING);
+    await room.check();
+    expect((await room.notices()).map(({ title }) => title)).toEqual(['Desk runs low in Main Warehouse', 'Oil runs low in Main Warehouse']);
+  });
+
+  it('writes nothing while nothing changes', async () => {
+    const level = await room.level('DESK', 'MAIN', 20, 60);
+    await room.check();
+    const [first] = await room.rows('erp_reorder_level', { id: level });
+    await room.check();
+    expect(await room.rows('erp_reorder_level', { id: level })).toEqual([first]);
+  });
+});
+
+// Rule 24: a batch can be used through its last day, where the company is. 14 hours ahead of UTC and 12 behind it, at least one is on
+// another day than UTC.
+describe.each(['Etc/GMT-14', 'Etc/GMT+12'])('The last day of a batch where the time zone is %s', (timeZone) => {
+  const dayThere = (offset: number) => new Intl.DateTimeFormat('en-CA', { timeZone }).format(Date.now() + offset * 86_400_000);
+  let room: Room;
+  beforeAll(async () => {
+    room = await openWithCheck();
+    const answer = await room.stack.raw('/api/settings/localization', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${await room.stack.signIn()}` },
+      body: JSON.stringify({ timezone: timeZone }),
+    });
+    expect(answer.status, await answer.text()).toBe(200);
+  });
+  afterAll(() => room?.close());
+
+  it('still counts, and the day after does not', async () => {
+    const level = await room.level('GLUE', 'MAIN', 20, 60);
+    await room.batch('GLUE', 'LAST DAY', dayThere(0));
+    await room.batch('GLUE', 'DAY AFTER', dayThere(-1));
+    await room.receive('MAIN', [{ item: 'GLUE', batch: 'LAST DAY', quantity: 15 }, { item: 'GLUE', batch: 'DAY AFTER', quantity: 10 }]);
+    await room.check();
+    expect(await room.found(level)).toEqual({ is_low: true, usable_quantity: 15, suggested_quantity: 45 });
+  });
 });

@@ -6,4 +6,55 @@ order: 6
 
 # Reorder Levels
 
-This page is written together with the part of HotERP it describes, which is not built yet.
+A **reorder level** says how much of an item a warehouse should never fall below, and how far to fill it up. HotERP looks at every
+level once an hour. When an item runs low, it tells the warehouse's keeper and says how much to order.
+
+## Setting a Level
+
+Stock managers set the levels. Everyone else can read them.
+
+1. Open **Reorder Levels** and press **New Reorder Level**.
+2. Choose the item and the warehouse. Each item has one level in a warehouse.
+3. Enter the **Minimum** and the **Target**, both in the item's base unit. The target is at least the minimum.
+4. Press **Save**. The next check fills in the rest.
+
+To set many levels at once, import them from a spreadsheet with **Import / Export**.
+
+**When you start with HotERP, enter your opening stock first and the levels after it.** While nothing is on hand everything is low, and
+the keeper would get a notice for each level.
+
+## What the Check Finds
+
+The check runs at the full hour. It fills in:
+
+| Field | Meaning |
+|---|---|
+| Low | Less can be used than the minimum. At the minimum itself the item is not low. |
+| Usable | What is on hand in this warehouse, without batches that have expired. A batch can still be used on its last day. |
+| Suggested | What is missing to the target. Empty while the item is not low. |
+| Unchanged Since | When a check last found another result than the one before. |
+
+For example, desks have the minimum 20 and the target 60. With 20 on hand they are not low. With 19 they are, and 41 are suggested.
+
+Only posted movements count: a draft changes nothing on hand, and so nothing here. What you change between two checks shows after the
+next one.
+
+**Running Low** lists what is low now, the largest suggestion first. The number on **Home** counts the same levels.
+
+## The Notice
+
+The keeper of the warehouse gets one notice when a level becomes low. It is in their notifications, under the bell, and opens the level.
+No other comes while it stays low. Once a check has found the item not low, the next time it runs low is told again.
+
+To have someone else told, change the **Keeper** of the warehouse. They get the notices from then on, not those already sent.
+
+## Inactive Items and Warehouses
+
+A level of an inactive item, or in an inactive warehouse, is not low and has no usable or suggested quantity. It works again
+when both are active. Delete the level if you no longer need it.
+
+## If Nothing Is Checked
+
+The check needs scheduled work switched on where HotERP is installed. The files HotERP comes with switch it on. If **Usable** stays
+empty for more than an hour on a level whose item and warehouse are active, ask your administrator whether
+`OS_AUTOMATION_SCHEDULED_WORK_ENABLED` is `true`.
