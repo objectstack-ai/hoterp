@@ -1,5 +1,6 @@
 import { P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
+import { atMostFiveDecimals, QUANTITY } from './quantity.js';
 
 /**
  * Another unit an item is handled in, such as a box of 200 pieces.
@@ -37,15 +38,14 @@ export const ItemUnit = ObjectSchema.create({
       readonlyWhen: P`true`, // set on create, then fixed
     },
     base_units_per_unit: {
-      type: 'number',
+      ...QUANTITY,
       label: 'Holds (Base Units)',
       required: true,
-      precision: 15,
-      scale: 5,
       min: 0.00001,
       inlineHelpText: 'How many base units one of this unit holds: 200 for a box of 200 pieces. A change counts for documents posted afterwards.',
     },
     barcode: { type: 'text', label: 'Barcode', unique: 'organization', maxLength: 100 },
   },
+  validations: [atMostFiveDecimals('base_units_per_unit', 'What the unit holds')],
   indexes: [{ fields: ['item', 'unit'], unique: 'organization' }],
 });

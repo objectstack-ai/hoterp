@@ -1,5 +1,6 @@
 import { F } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
+import { QUANTITY } from './quantity.js';
 import { ISSUE_REASONS, LEDGER_ONLY_REASONS, OTHER_REASON, RECEIPT_REASONS } from './stock-reasons.js';
 
 /**
@@ -48,11 +49,9 @@ export const StockLedger = ObjectSchema.create({
       relatedListColumns: ['source_document_number', 'ledger_date', 'quantity', 'warehouse', 'reason'],
     },
     quantity: {
-      type: 'number',
+      ...QUANTITY,
       label: 'Quantity',
       required: true,
-      precision: 15,
-      scale: 5,
       unitConfig: { unitMode: 'record', unitField: 'unit' },
       description: 'In the base unit: above zero came in, below zero went out.',
     },
