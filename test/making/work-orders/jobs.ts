@@ -17,11 +17,11 @@ type Row = Record<string, any>;
 export const FULL = { TOP: 1000, LEG: 1000, SCREW: 1000, GLUE: 100 };
 
 /**
- * Work orders as the examples write them: items, warehouses and operations by code and number. Activate, issues and reports are other cards: what they would leave
+ * Work orders as the examples write them: items, warehouses and operations by code and number. Issues and reports are other cards: what they would leave
  * behind is written here beneath the app, a report with its ledger rows and with the numbers that `numbersOf` works out.
  */
-export const openJobs = async () => {
-  const room = await openWorkshop();
+export const openJobs = async (...app: Parameters<typeof openWorkshop>) => {
+  const room = await openWorkshop(...app);
   const { stack, idOf, codeOf, rows, press, call } = room;
   const engine = () => stack.kernel.getService<any>('objectql');
   const system = { context: { isSystem: true } };
@@ -40,17 +40,10 @@ export const openJobs = async () => {
 
   const jobs = {
     write, seed, row, materials, operations,
-    /** A bill as Activate leaves it. `version` 1 is the first; the one that was active is retired. */
-    async activeBill(bill: BillOf, version = 1) {
-      const { id, lines } = await room.draftBill(bill);
-      const units = await rows('erp_item_unit');
-      for (const line of lines) {
-        const { item, unit, base_unit, quantity } = await row('erp_bill_of_materials_line', line);
-        const holds = unit === base_unit ? 1 : Number(units.find((other) => other.item === item && other.unit === unit)!.base_units_per_unit);
-        await write('erp_bill_of_materials_line', { id: line, base_units_per_unit: holds, base_quantity: numbers.fromWhole(numbers.whole(Number(quantity) * holds)) });
-      }
-      for (const active of await rows('erp_bill_of_materials', { item: idOf(bill.item), status: 'active' })) await write('erp_bill_of_materials', { id: active.id, status: 'retired', active_key: null });
-      await write('erp_bill_of_materials', { id, version, status: 'active', active_key: idOf(bill.item) });
+    /** Saves a bill and activates it, which retires the one before. */
+    async activeBill(bill: BillOf) {
+      const { id } = await room.draftBill(bill);
+      await good(press('erp_bill_of_materials', 'erp_activate_bill', id, 'production'));
       return id;
     },
     /** Puts goods into MAIN: "MAIN holds 12 TOP, 50 LEG". GLUE is of batch L1, which expires after 30 days. */

@@ -47,10 +47,11 @@ export const MAKING_REFUSALS = {
   BILL_NOT_ACTIVATED: {
     message: 'Version {{version}} of {{item}} is not activated.',
     status: 409,
-    params: ['item', 'version', 'line', 'material', 'unit', 'lines', 'operations', 'number', 'operation', 'items', 'count'],
+    params: ['item', 'version', 'line', 'material', 'unit', 'lines', 'operations', 'number', 'operation', 'items', 'bills', 'count'],
     reasons: {
       product_inactive: { message: '{{item}} is inactive.' },
       product_unit: { message: 'The base unit of {{item}} has changed since this bill of materials was saved. Save the quantity it makes again.' },
+      product_quantity: { message: '{{item}} has changed, and the quantity that this bill of materials makes is no longer possible. Enter it again.' },
       no_lines: { message: 'It has no materials yet. Add at least one.' },
       too_many_lines: { message: 'It has {{lines}} materials, and at most 200 are possible.' },
       too_many_operations: { message: 'It has {{operations}} operations, and at most 50 are possible.' },
@@ -58,10 +59,15 @@ export const MAKING_REFUSALS = {
       material_inactive: { message: 'Line {{line}}: {{material}} is inactive.' },
       material_unit: { message: 'Line {{line}}: the base unit of {{material}} has changed since the line was saved. Save the line again.' },
       unit_gone: { message: 'Line {{line}}: {{material}} no longer has the unit {{unit}}. Choose another unit.' },
+      material_quantity: { message: 'Line {{line}}: {{material}} has changed, and this quantity of it is no longer possible. Enter it again.' },
       operation_not_reported: { message: 'Line {{line}}: {{operation}}, which uses {{material}}, is not reported. Mark it as reported, or choose another operation.' },
       batches: { message: 'Line {{line}}: {{material}} is kept in batches, so it is issued by hand.' },
       // items: 'DESK, TOP, DESK'
       circle: { message: '{{item}} would be made of itself: {{items}}.' },
+      // Several ticked in the list, as the first sentence. bills: 'DESK · 2, TOP · 1'
+      others_active: { message: 'Activated ({{count}}): {{bills}}. Then {{item}} · {{version}} was refused, and those after it are as they were.' },
+      none_active: { message: '{{item}} · {{version}} was refused, and none of the others is activated.' },
+      already_active: { message: 'It is already active.' },
       more: MORE,
     },
   },

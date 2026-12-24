@@ -47,7 +47,8 @@ describe('A released work order is reopened and changed', () => {
     expect((await shop.operations(id)).map((step) => Number(step.left_to_do_quantity))).toEqual([0, 6]);
   });
 
-  it('a reopened order shows who holds it up, and nothing is ready until it is released again', async () => {
+  // EX-04-15 as far as this card goes. That an issue and a report are refused comes with the cards that post them.
+  it('EX-04-15 a reopened order shows who holds it up, and nothing is ready until it is released again', async () => {
     const { id, number } = await shop.released('DESK', 10);
     await shop.reports(id, 10, 0);
     await shop.reopen(id);
@@ -60,7 +61,7 @@ describe('A released work order is reopened and changed', () => {
     expect(await shop.order(id)).toMatchObject({ reopened_by: null, reopened_at: null, revision: 2 });
   });
 
-  it('EX-04-16 and 15 a finished order is reopened, and what is open is worked out again', async () => {
+  it('EX-04-16 a finished order is reopened, and what is open is worked out again', async () => {
     await shop.holds(FULL);
     const { id } = await shop.released('DESK', 10);
     await shop.issues(id, 'GLUE', 0.5);

@@ -87,7 +87,10 @@ export type Material = Record<string, unknown> & {
   id: string;
   line_number: number;
   item: string;
+  /** For as much of the product as the bill makes. */
+  base_quantity: number;
   base_unit: string;
+  waste_percent: number | null;
   warehouse: string;
   how_taken: 'when_reported' | 'by_hand';
   operation: string | null;
@@ -102,6 +105,8 @@ export type Operation = Record<string, unknown> & {
   operation_number: number;
   name: string;
   work_center: string | null;
+  setup_minutes: number | null;
+  minutes: number | null;
   reported: boolean;
   good_quantity: number;
   scrapped_quantity: number;
