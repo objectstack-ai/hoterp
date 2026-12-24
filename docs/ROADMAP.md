@@ -46,12 +46,15 @@ for their empty objects and first trials, those of [equipment](https://github.co
 The website shows the column *In short*.
 
 A stage may be designed while an earlier one is still being built. Its code may be written while the stage before it is being accepted, and
-is merged once that one is released, so that no release holds half of the next stage.
+is merged once that one is released, so that no full version holds half of the next stage.
 
-**The first version is a preview** (product owner's decision, 2026-12-24: 「先用 next 发预览版」), `0.3.0-preview.1`. It is for trying. It comes
-when `main` runs on a `next` with the repair, every check is green there, and 1.05, 0.05 and 10.005, typed key by key into the lines of a movement
-and of a count, are read back unchanged. The orders of stage 2 are merged before it; what of them is not accepted yet is named on its page. The
-first full version, 0.3.0, is built on an official version of the platform and holds stock and the orders, both accepted there.
+**The first version is a preview, built on the platform's `next` and named a preview; HotERP moves to the official version, 19.1.0, afterwards**
+(product owner's decision, 2026-12-24: 「先用 next 发预览版」).
+
+How it is done is not part of that decision. Its number is `0.3.0-preview.1`, and it is for trying. It comes when `main` runs on a `next` with
+the repair, every check of CI is green there, and 1.05, 0.05 and 10.005, typed key by key into the lines of a movement and of a count, are read
+back unchanged. It is made from `main`, so it holds the orders of stage 2 that are merged by then; its page names what of them is not accepted
+yet. The first full version, 0.3.0, is built on an official version of the platform and holds stock and the orders, both accepted there.
 
 The next code is stage 2, then equipment, then the
 main part of production, because they change some of the same files.

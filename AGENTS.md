@@ -113,7 +113,7 @@ pnpm test:browser    # walks through screens, on the running app and PostgreSQL;
    and everything it lists as not verified is something that design does not promise. The release PR is merged after the record, and
    its commit gets the tag and the page under Releases by itself (`.github/workflows/release.yml`). A version for customers to work with
    is built on an official version of the platform. A **preview** (`0.3.0-preview.1`) may be built on the platform's `next` and may hold
-   what is merged and not yet accepted; its page says both.
+   what is merged and not yet accepted: every check is green on it, and its page says both and names what is not accepted.
 
 ⛔ The session that writes the examples does not write the code. ⛔ A card that implements a rule does not change an example: that is
 its own PR, with the reason. An example is never removed or renumbered, only marked withdrawn. CI holds both
