@@ -8,8 +8,8 @@ type By = Role | User;
 type Work = [order: string, number: number, good_quantity: number, scrapped?: number, others?: Row, by?: By];
 
 /** The shop floor as the examples write it: "Assemble 6" is `did(order, 10, 6)`, "Check 4 + 1" is `did(order, 20, 4, 1)`. */
-export const openFloor = async () => {
-  const jobs = await openJobs();
+export const openFloor = async (...app: Parameters<typeof openJobs>) => {
+  const jobs = await openJobs(...app);
   const { press, create, operation, rows, idOf } = jobs;
   /** What a button answers, and fails the test when it is refused. */
   const good = async (answer: Promise<Answer>) => {

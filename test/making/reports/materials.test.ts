@@ -66,7 +66,7 @@ describe('A report takes its materials by itself', () => {
   });
 
   it('EX-04-35 oil comes last', async () => {
-    await shop.activeBill({ ...BILL_OF_DESK, lines: [...BILL_OF_DESK.lines, { item: 'OIL', quantity: 0.1, how_taken: 'when_reported', operation: 20 }] }, 2);
+    await shop.activeBill({ ...BILL_OF_DESK, lines: [...BILL_OF_DESK.lines, { item: 'OIL', quantity: 0.1, how_taken: 'when_reported', operation: 20 }] });
     await shop.holds({ ...FULL, OIL: 5 });
     const { id } = await shop.released('DESK', 10);
     await shop.did(id, 10, 10);

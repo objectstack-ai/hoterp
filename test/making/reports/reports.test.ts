@@ -127,6 +127,7 @@ describe('A report counts the pieces, and the last operation brings the product 
     const { id } = await shop.released('TOP', 5);
     expect(await shop.report(id, 10, 5)).toMatchObject(refused('OPERATION_NOT_REPORTED', expect.stringContaining('10 Read the drawing')));
     expect(await shop.start(id, 10)).toMatchObject(refused('OPERATION_NOT_REPORTED'));
+    await expect(shop.draftReport(id, 10, 5)).rejects.toThrow(/10 Read the drawing of WO-\d+ is not one that is reported/);
     await shop.did(id, 20, 5);
     expect(await shop.onHand()).toEqual({ 'TOP MAIN': 5 });
   });
@@ -147,7 +148,7 @@ describe('A report counts the pieces, and the last operation brings the product 
 
   it('EX-04-76 three operations', async () => {
     await shop.holds(FULL);
-    await shop.activeBill({ ...BILL_OF_DESK, operations: [{ operation_number: 5, name: 'Cut', reported: true }, ...BILL_OF_DESK.operations!] }, 2);
+    await shop.activeBill({ ...BILL_OF_DESK, operations: [{ operation_number: 5, name: 'Cut', reported: true }, ...BILL_OF_DESK.operations!] });
     const { id } = await shop.released('DESK', 10);
     await shop.did(id, 5, 10);
     await shop.did(id, 10, 9, 1);
@@ -200,6 +201,42 @@ describe('A report counts the pieces, and the last operation brings the product 
       await shop.did(id, 30, 5);
     }
     expect(await shop.onHand()).toEqual({ 'TOP MAIN': 10 });
+  });
+
+  it('EX-04-15 nothing while it is reopened', async () => {
+    await shop.holds(FULL);
+    const { id, number } = await shop.released('DESK', 10);
+    const first = await shop.did(id, 10, 6);
+    const draft = await shop.draftReport(id, 10, 1);
+    await shop.reopen(id);
+    const stock = await shop.onHand();
+    // The issue of glue is refused by the card that posts it.
+    for (const answer of [await shop.report(id, 10, 1), await shop.postReport(draft), await shop.start(id, 10), await shop.reverse(first.id)])
+      expect(answer).toMatchObject(refused('WORK_ORDER_NOT_RELEASED', expect.stringContaining(number)));
+    expect(await shop.onHand()).toEqual(stock);
+    await shop.release(id);
+    await shop.did(id, 10, 1);
+    expect((await shop.progress(id, 10))[0]).toBe(7);
+  });
+
+  it('EX-04-16 seven will do, and then it goes on', async () => {
+    await shop.holds(FULL);
+    const { id, number } = await shop.released('DESK', 10);
+    await shop.issues(id, 'GLUE', 0.5);
+    await shop.did(id, 10, 7);
+    const check = await shop.did(id, 20, 7);
+    await shop.finish(id);
+    expect(await shop.order(id)).toMatchObject({ status: 'finished', made_quantity: 7, open_quantity: 0 });
+    expect((await shop.of(id, 'still_needed_quantity')).LEG).toBe(0);
+    for (const answer of [await shop.report(id, 20, 1), await shop.start(id, 10), await shop.reverse(check.id)])
+      expect(answer).toMatchObject(refused('WORK_ORDER_NOT_RELEASED', expect.stringContaining(number)));
+    await shop.reopen(id);
+    await shop.release(id);
+    expect(await shop.order(id)).toMatchObject({ status: 'released', open_quantity: 3 });
+    expect((await shop.of(id, 'still_needed_quantity')).LEG).toBe(12);
+    await shop.did(id, 10, 3);
+    await shop.did(id, 20, 3);
+    expect(await shop.order(id)).toMatchObject({ made_quantity: 10, open_quantity: 0 });
   });
 
   it('a draft is kept to its order and to the decimals of the product', async () => {

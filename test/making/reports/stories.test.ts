@@ -99,6 +99,8 @@ describe('Random reports come out as the second calculation has them', () => {
     /** By the name of the story: the order in the app, and its number, after which batches are named. */
     const orders = new Map<string, { id: string; number: string }>();
     const reports = new Map<string, { id: string; by: 'shopFloor' | 'production' }>();
+    /** Drafts for an operation that is not reported: they are refused here when they are saved, and there when they are posted. */
+    const notSaved = new Set<string>();
     const operation = async (order: string, number: number) => (await shop.operation(orders.get(order)!.id, number)).id;
     /** The second calculation numbers orders by itself, and a batch without a number of its own is called after its order. */
     const batchInApp = (name: string) => [...orders].find(([order]) => String(making.order(order).number).padStart(6, '0') === name)?.[1].number ?? name;
@@ -213,17 +215,21 @@ describe('Random reports come out as the second calculation has them', () => {
       async 'save report'({ report, by }: Extract<MakingStep, { do: 'save report' }>) {
         const role = ROLES[by];
         const values = fields(report);
+        if (notSaved.has(report.id)) return { ok: true };
         if (reports.has(report.id)) return shop.call(mayTouch(report.id, by), 'PATCH', `/data/erp_production_report/${reports.get(report.id)!.id}`, values);
         const answer = await shop.call(role, 'POST', '/data/erp_production_report', { work_order: orders.get(report.order)!.id, operation: await operation(report.order, report.operation), ...values });
         if (answer.ok) {
           reports.set(report.id, { id: (answer.data.record ?? answer.data).id, by: role as 'shopFloor' });
           documents.set(report.id, { id: reports.get(report.id)!.id, whole: true });
+        } else if (/is not one that is reported/.test(answer.message ?? '')) {
+          notSaved.add(report.id);
+          return { ok: true };
         }
         return { ok: answer.ok };
       },
       'post report': async ({ report, by }) =>
-        answers(await shop.postReport(reports.get(report)!.id, mayTouch(report, by)), PostProductionReport),
-      'delete report': ({ report, by }) => shop.call(mayTouch(report, by), 'DELETE', `/data/erp_production_report/${reports.get(report)!.id}`),
+        notSaved.has(report) ? { ok: false } : answers(await shop.postReport(reports.get(report)!.id, mayTouch(report, by)), PostProductionReport),
+      'delete report': async ({ report, by }) => notSaved.has(report) ? { ok: true } : shop.call(mayTouch(report, by), 'DELETE', `/data/erp_production_report/${reports.get(report)!.id}`),
       async 'start work'({ order, operation: number, person, as: name, by }) {
         const answer = await shop.start(orders.get(order)!.id, number, await as(person, by));
         if (answer.ok && !answer.data.outcome) documents.set(name, { id: answer.data.id, whole: true });
@@ -240,6 +246,7 @@ describe('Random reports come out as the second calculation has them', () => {
         return answers(await shop.stop(draft.id, await as(person, by)), StopWork);
       },
       async 'reverse made'({ document, as: name, date, by }) {
+        if (notSaved.has(document)) return { ok: false };
         const answer = await shop.reverse(documents.get(document)!.id, date, ROLES[by as keyof typeof ROLES]);
         if (answer.ok) documents.set(name, { id: answer.data.id, whole: true });
         return answers(answer, ReverseProductionReport);
@@ -328,7 +335,7 @@ describe('Random reports come out as the second calculation has them', () => {
     await expectSameStock(room, model, documents);
     await shop.workAddsUp();
     // Every report is in the state that it is in there.
-    for (const name of making.reports()) {
+    for (const name of making.reports().filter((report) => !notSaved.has(report))) {
       const { status, minutes: spent, good, scrapped } = making.reportOf(name);
       expect([name, ...(await shop.rows('erp_production_report', { id: documents.get(name)!.id })).flatMap((row) => [row.status, Number(row.good_quantity), Number(row.scrapped_quantity), row.status === 'draft' ? spent : row.minutes])])
         .toEqual([name, status, Number(good), Number(scrapped), spent]);

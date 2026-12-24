@@ -98,7 +98,7 @@ describe('What is made goes into a batch', () => {
     expect(await shop.report(desk.id, 20, 5, 0, { batch_number: 'D-1' })).toMatchObject(refused('BATCH_NUMBER_NOT_USED', expect.stringContaining('DESK')));
     await shop.did(desk.id, 20, 5);
 
-    await shop.activeBill({ ...BILL_OF_PAINT, operations: [{ operation_number: 10, name: 'Mix', reported: true }, { operation_number: 20, name: 'Fill' }] }, 2);
+    await shop.activeBill({ ...BILL_OF_PAINT, operations: [{ operation_number: 10, name: 'Mix', reported: true }, { operation_number: 20, name: 'Fill' }] });
     const paint = await shop.released('PAINT', 10);
     expect(await shop.report(paint.id, 10, 10, 0, { batch_number: 'P-9' })).toMatchObject(refused('BATCH_NUMBER_NOT_USED', expect.stringContaining('10 Mix')));
     await shop.did(paint.id, 10, 10);
