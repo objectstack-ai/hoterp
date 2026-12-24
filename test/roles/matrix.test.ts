@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { bootStack, type VerifyStack } from '@objectstack/verify';
 import config from '../fixtures/config';
 import { bootCompany, day, type Company, type Role } from '../fixtures/stock-company';
+import { NOT_SERVED } from './not-served';
 
 // The role table of docs/stages/01/design.md, as far as nothing has to be posted for it. Posting: roles.test.ts.
 // r read, c create, e edit, d delete any, o delete only what one created. Movements and counts are drafts here.
@@ -98,9 +99,14 @@ describe('Who may do what, before posting is built', () => {
     }
   };
 
-  it('covers every object that the API serves', () => {
-    const served = config.objects!.filter((object) => object.enable?.apiEnabled !== false);
-    expect(Object.keys(TABLE).sort()).toEqual(served.map((object) => object.name).sort());
+  it('covers every object of the app', () => {
+    expect([...Object.keys(TABLE), ...Object.keys(NOT_SERVED)].sort()).toEqual(config.objects!.map((object) => object.name).sort());
+  });
+
+  it.each(Object.keys(NOT_SERVED))('%s does not exist for anyone', async (object) => {
+    for (const role of ROLES) {
+      expect([role, (await call(role, 'GET', object)).status, (await call(role, 'POST', object, {})).status]).toEqual([role, 404, 404]);
+    }
   });
 
   describe.each(Object.keys(TABLE))('%s', (object) => {

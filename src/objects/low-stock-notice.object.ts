@@ -23,7 +23,7 @@ export const LowStockNotice = ObjectSchema.create({
     low_since: { type: 'datetime', label: 'Low Since', required: true },
     // Level and moment. Of two servers that check at the same time, the second one's row is refused.
     key: { type: 'text', label: 'Key', required: true, maxLength: 100 },
-    keeper: { type: 'user', label: 'Keeper', deleteBehavior: 'set_null', inlineHelpText: 'Empty when the warehouse has none who can sign in.' },
+    keeper: { type: 'user', label: 'Keeper', deleteBehavior: 'set_null', inlineHelpText: 'Empty when the warehouse has none who can read it.' },
     title: { type: 'text', label: 'Title', required: true, maxLength: 500 },
     message: { type: 'textarea', label: 'Message', required: true },
     told: { type: 'boolean', label: 'Told', defaultValue: false, inlineHelpText: 'The notice has been sent.' },

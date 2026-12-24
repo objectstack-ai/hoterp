@@ -184,14 +184,9 @@ describe('Running low', () => {
     expect(await room.notices()).toEqual([]);
   });
 
-  it('keeps its list of notices to itself, and a notice opens the level', async () => {
+  it('sends a notice that opens the level', async () => {
     const level = await room.level('DESK', 'MAIN', 20, 60);
     await room.check();
-    const [{ id }] = await room.rows('erp_low_stock_notice');
-    for (const role of ['employee', 'manager'] as const) {
-      expect((await room.call(role, 'GET', '/data/erp_low_stock_notice')).ok).toBe(false);
-      expect((await room.call(role, 'PATCH', `/data/erp_low_stock_notice/${id}`, { told: false })).ok).toBe(false);
-    }
     expect((await room.rows('sys_inbox_message')).map(({ action_url }) => action_url)).toEqual([`/erp_reorder_level/${level}`]);
   });
 

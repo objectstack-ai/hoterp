@@ -1,17 +1,17 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { day, runCompany } from '../fixtures/stock-company';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { day, runCompany, UNITS } from '../fixtures/stock-company';
 import { startApp, type RunningApp, type User } from '../kit/app';
 import { stockroom, type Stockroom } from '../movements/stockroom';
 
-/** 300 low levels are two pages, and marking them takes one server some seconds: time for the other to do the same. */
+/** Two pages of levels. Marking them takes a server some seconds: time for the other to do the same. */
 const MANY = 300;
 
 // The app as a customer runs it on two servers, except that its hourly check comes every three seconds (test/low/objectstack.config.ts).
+// Each test has items or a warehouse of its own, because what the others left stays.
 describe('The check of reorder levels, by itself on two servers', () => {
   let app: RunningApp;
   let room: Stockroom;
   let users: Record<string, User>;
-  const sql = <Row = any>(text: string) => app.database.query<Row>(text);
 
   beforeAll(async () => {
     app = await startApp('test/low/objectstack.config.ts');
@@ -20,18 +20,17 @@ describe('The check of reorder levels, by itself on two servers', () => {
     room = stockroom(
       company,
       (as, ...call) => (typeof as === 'string' ? company.users[as] : as).call(...call),
-      (object) => sql(`select * from "${object}"`),
+      (object) => app.database.query(`select * from "${object}"`),
     );
     await app.startAnother();
   });
-  beforeEach(() => sql('delete from erp_low_stock_notice; delete from erp_reorder_level; delete from sys_inbox_message'));
   afterAll(() => app?.stop());
 
-  /** The checks that both servers have finished or have at work. */
-  const runs = () => sql<{ status: string; started_at: Date; completed_at: Date | null }>(
-    `select status, started_at, completed_at from sys_job_run where job_name = 'erp_check_reorder_levels' order by started_at`,
+  /** The checks of both servers, the oldest first. */
+  const runs = () => app.database.query<{ status: string; error: string | null; started_at: Date; completed_at: Date | null }>(
+    `select status, error, started_at, completed_at from sys_job_run where job_name = 'erp_check_reorder_levels' order by started_at`,
   );
-  /** Waits until as many checks as the two servers can have at work, and one more, have started after now and ended. */
+  /** Waits for four checks that start after now to end: each server has at most one at work, so what is there now is then checked. */
   const checked = async () => {
     const now = new Date();
     await vi.waitFor(async () => {
@@ -39,79 +38,110 @@ describe('The check of reorder levels, by itself on two servers', () => {
     }, { timeout: 50_000, interval: 300 });
     expect((await runs()).filter(({ status }) => status !== 'success' && status !== 'running')).toEqual([]);
   };
-  const level = async (item: string): Promise<string> =>
-    (await room.create('manager', 'erp_reorder_level', { item: room.idOf(item), warehouse: room.idOf('MAIN'), minimum: 20, target: 60 })).id;
-  /** Every notice as [who got it, its title]. */
-  const inbox = async () =>
-    (await sql(`select u.email, m.title from sys_inbox_message m join sys_user u on u.id = m.user_id order by 1, 2`)).map(({ email, title }) => [email, title]);
+  const atTheSameTime = async (since: Date) => {
+    const those = (await runs()).filter(({ started_at }) => started_at > since);
+    return those.some((run, i) => i > 0 && (those[i - 1].completed_at ?? new Date()) > run.started_at);
+  };
+
+  const item = async (code: string) => {
+    room.know(code, (await room.create('masterData', 'erp_item', { code, name: code, base_unit: UNITS.piece, decimals: 0 })).id);
+  };
+  const warehouse = async (code: string, keeper: User, active = true) => {
+    const { data } = await keeper.call('GET', '/auth/get-session');
+    room.know(code, (await room.create('masterData', 'erp_warehouse', { code, name: code, keeper: data.user.id, active })).id);
+    return data.user as { id: string; email: string };
+  };
+  const level = async (of: string, at: string): Promise<string> =>
+    (await room.create('manager', 'erp_reorder_level', { item: room.idOf(of), warehouse: room.idOf(at), minimum: 20, target: 60 })).id;
+  const setActive = async (code: string, active: boolean) =>
+    expect(await users.masterData.call('PATCH', `/data/erp_warehouse/${room.idOf(code)}`, { active })).toMatchObject({ ok: true });
+  /** Who got a notice about something, and what it said. */
+  const told = (title: string) =>
+    app.database.query<{ email: string; message: string }>(
+      `select u.email, m.body_md as message from sys_inbox_message m join sys_user u on u.id = m.user_id where m.title = '${title}'`,
+    );
 
   it('EX-01-28, and one notice however often they check', async () => {
     await room.batch('GLUE', 'KEEPS');
     await room.batch('GLUE', 'EXPIRED', day(-1));
     await room.receive('MAIN', [{ item: 'GLUE', batch: 'KEEPS', quantity: 15 }, { item: 'GLUE', batch: 'EXPIRED', quantity: 10 }]);
-    await level('GLUE');
+    const glue = await level('GLUE', 'MAIN');
     await checked();
 
-    const [{ is_low, usable_quantity, suggested_quantity }] = await room.rows('erp_reorder_level');
-    expect([is_low, Number(usable_quantity), Number(suggested_quantity)]).toEqual([true, 15, 45]);
-    expect(await inbox()).toEqual([[app.owner.email, 'Glue runs low in Main Warehouse']]);
+    const found = (await room.rows('erp_reorder_level')).find(({ id }) => id === glue)!;
+    expect([found.is_low, Number(found.usable_quantity), Number(found.suggested_quantity)]).toEqual([true, 15, 45]);
+    expect((await told('Glue runs low in Main Warehouse')).map(({ email }) => email)).toEqual([app.owner.email]);
   });
 
-  it('two checks at once send each notice once', async () => {
-    const stamp = `organization_id, created_by, updated_by`;
-    await sql(`insert into erp_item (id, ${stamp}, code, name, base_unit, decimals, batch_tracked, active)
-      select 'many-' || i, ${stamp}, 'M' || i, 'Item ' || i, 'H87', 0, false, true from erp_item, generate_series(1, ${MANY}) i where code = 'DESK'`);
-    const start = new Date();
-    await sql(`insert into erp_reorder_level (id, ${stamp}, item, warehouse, minimum, target, unit, is_low)
-      select 'many-' || i, ${stamp}, 'many-' || i, id, 20, 60, 'H87', false from erp_warehouse, generate_series(1, ${MANY}) i where code = 'MAIN'`);
-    await vi.waitFor(async () => {
-      const [{ told }] = await sql('select count(*) filter (where told)::int as told from erp_low_stock_notice');
-      expect(told).toBe(MANY);
-    }, { timeout: 50_000, interval: 500 });
-    await checked();
+  it('two checks at once send each notice once, and clear up together', async () => {
+    // While the warehouse is inactive nothing in it is low. With one change everything is, and with another nothing.
+    await warehouse('YARD', app.owner, false);
+    const codes = Array.from({ length: MANY }, (_, i) => `P${i + 1}`);
+    for (let i = 0; i < MANY; i += 20) {
+      await Promise.all(codes.slice(i, i + 20).map(async (code) => {
+        await item(code);
+        await level(code, 'YARD');
+      }));
+    }
+    const notices = async () => (await room.rows('erp_low_stock_notice')).filter(({ title }) => title.endsWith(' in YARD'));
 
-    const [{ notices, levels }] = await sql('select count(*)::int as notices, count(distinct title)::int as levels from sys_inbox_message');
-    expect({ notices, levels }).toEqual({ notices: MANY, levels: MANY });
-    // They were at work at the same time, or this has shown nothing.
-    const busy = (await runs()).filter(({ started_at }) => started_at > start);
-    expect(busy.some((run, i) => i > 0 && busy[i - 1].completed_at! > run.started_at)).toBe(true);
-  }, 120_000);
+    let since = new Date();
+    await setActive('YARD', true);
+    await vi.waitFor(async () => expect((await notices()).filter((notice) => notice.told)).toHaveLength(MANY), { timeout: 60_000, interval: 500 });
+    await checked();
+    const titles = (await room.rows('sys_inbox_message')).map(({ title }) => title).filter((title) => title.endsWith(' in YARD'));
+    expect(titles.sort()).toEqual(codes.map((code) => `${code} runs low in YARD`).sort());
+    expect(await atTheSameTime(since)).toBe(true); // or this has shown nothing
+
+    since = new Date();
+    await setActive('YARD', false);
+    await vi.waitFor(async () => expect(await notices()).toEqual([]), { timeout: 60_000, interval: 500 });
+    await checked();
+    expect(await atTheSameTime(since)).toBe(true);
+  }, 240_000);
 
   it.each([
-    ['before it wrote the notice', 'delete from erp_low_stock_notice'],
-    ['before it sent the notice', `update erp_low_stock_notice set told = false, created_at = now() - interval '11 minutes'`],
-  ])('a check makes up for a server that stopped %s', async (_, stop) => {
-    await level('DESK');
+    ['before it wrote the notice', 'ROPE', (id: string) => `delete from erp_low_stock_notice where level = '${id}'`],
+    ['before it sent the notice', 'WIRE', (id: string) => `update erp_low_stock_notice set told = false, created_at = now() - interval '11 minutes' where level = '${id}'`],
+  ])('a check makes up for a server that stopped %s', async (_, code, asLeft) => {
+    await item(code);
+    const id = await level(code, 'MAIN');
     await checked();
-    // What such a server leaves: the level is marked, and nobody has been told.
-    await sql(`${stop}; delete from sys_inbox_message`);
+    expect(await told(`${code} runs low in Main Warehouse`)).toHaveLength(1);
+    await app.database.query(asLeft(id));
     await checked();
-    expect(await inbox()).toEqual([[app.owner.email, 'Desk runs low in Main Warehouse']]);
+    expect(await told(`${code} runs low in Main Warehouse`)).toHaveLength(2);
   });
 
   it('a level can be deleted, by itself and with its item, and the next check clears up its notice', async () => {
-    const { id: item } = await room.create('masterData', 'erp_item', { code: 'LAMP', name: 'Lamp', base_unit: 'H87', decimals: 0 });
-    room.know('LAMP', item);
-    const desk = await level('DESK');
-    await level('LAMP');
+    await item('LAMP');
+    await item('TAPE');
+    const lamp = await level('LAMP', 'MAIN');
+    await level('TAPE', 'MAIN');
+    const notices = async () => (await room.rows('erp_low_stock_notice')).map(({ title }) => title).filter((title) => /^(LAMP|TAPE) /.test(title));
     await checked();
-    expect((await room.rows('erp_low_stock_notice')).length).toBe(2);
+    expect(await notices()).toHaveLength(2);
 
-    expect(await users.manager.call('DELETE', `/data/erp_reorder_level/${desk}`)).toMatchObject({ ok: true });
-    expect(await app.owner.call('DELETE', `/data/erp_item/${item}`)).toMatchObject({ ok: true });
-    expect(await room.rows('erp_reorder_level')).toEqual([]);
+    expect(await users.manager.call('DELETE', `/data/erp_reorder_level/${lamp}`)).toMatchObject({ ok: true });
+    expect(await users.masterData.call('DELETE', `/data/erp_item/${room.idOf('TAPE')}`)).toMatchObject({ ok: true });
     await checked();
-    expect(await room.rows('erp_low_stock_notice')).toEqual([]);
+    expect(await notices()).toEqual([]);
   });
 
-  it('the administrators are told in place of a keeper who is banned', async () => {
-    const [keeper] = await app.users(1);
-    const { data } = await keeper.call('GET', '/auth/get-session');
-    expect(await users.masterData.call('PATCH', `/data/erp_warehouse/${room.idOf('MAIN')}`, { keeper: data.user.id })).toMatchObject({ ok: true });
-    expect(await app.owner.call('POST', '/auth/admin/ban-user', { userId: data.user.id })).toMatchObject({ ok: true });
-    await level('DESK');
+  it.each([
+    ['is banned', 'SHED', async (keeper: string) => app.owner.call('POST', '/auth/admin/ban-user', { userId: keeper })],
+    ['has left the organization', 'BARN', async (keeper: string) => {
+      const member = (await room.rows('sys_member')).find(({ user_id }) => user_id === keeper)!;
+      return app.owner.call('POST', '/auth/organization/remove-member', { memberIdOrEmail: member.id, organizationId: member.organization_id });
+    }],
+  ])('the administrators are told in place of a keeper who %s', async (_, code, leave) => {
+    const [user] = await app.users(1);
+    const keeper = await warehouse(code, user);
+    expect(await leave(keeper.id)).toMatchObject({ ok: true });
+    await level('DESK', code);
     await checked();
-    expect(await inbox()).toEqual([[app.owner.email, 'Desk runs low in Main Warehouse']]);
-    expect((await sql('select body_md from sys_inbox_message'))[0].body_md).toMatch(/because Main Warehouse has no keeper who can sign in\. Choose one\.$/);
+    const notices = await told(`Desk runs low in ${code}`);
+    expect(notices.map(({ email }) => email)).toEqual([app.owner.email]);
+    expect(notices[0].message).toContain(`because ${code} has no keeper who can read it. Choose one.`);
   });
 });

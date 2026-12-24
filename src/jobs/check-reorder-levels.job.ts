@@ -7,9 +7,9 @@ import { QUANTITIES } from '../posting/quantities.js';
  * Rule 24: works out for every reorder level what can be used, whether that is low and how much to order. A level whose item or
  * warehouse is inactive is not low and has neither quantity.
  *
- * It writes only the levels whose result has changed. The audit log keeps each write, which takes about 20 ms: 4 minutes for all of 10,000
- * levels, while a check that finds nothing new takes 2 seconds (PostgreSQL). A run that is cut short is finished by the next one,
- * because what it has written is then unchanged.
+ * It writes only the levels whose result has changed. On PostgreSQL a check of 10,000 levels that finds nothing new takes 2 seconds, and
+ * one that changes many takes about 20 ms for each, or 50 ms where it also sends a notice. So a run may reach its limit when some ten
+ * thousand change at once. The next one finishes it, because what this one has written is then unchanged.
  *
  * Rule 25: a level that is low gets one `erp_low_stock_notice` for the moment it became low, and a flow sends that. The rows are
  * compared with what the levels say in the database and not with what this run has written. So several servers may check at the same
@@ -85,23 +85,29 @@ export const CheckReorderLevels = defineJob({
         const keyOf = (level) => level.id + ' ' + new Date(level.low_since).toISOString();
         const missing = new Map(low.map((level) => [keyOf(level), level]));
         for (const { id, key, told, created_at } of notices) {
+          // With $in this deletes as many as are there, and answers that number. One id alone would fail when another server was first.
+          const remove = (condition) => Notice.delete({ multi: true, where: { id: { $in: [id] }, ...condition } });
           if (!missing.has(key)) {
-            await Notice.delete({ multi: true, where: { id } });
+            await remove();
             continue;
           }
           // Not sent within ten minutes, it will not be: the server stopped. It is written again by whoever gets to delete it.
           const lost = !told && Date.now() - new Date(created_at) > 600_000;
-          if (!lost || (await Notice.delete({ multi: true, where: { id, told: false } })) !== 1) missing.delete(key);
+          if (!lost || (await remove({ told: false })) !== 1) missing.delete(key);
         }
         if (!missing.size) continue;
 
         const about = [...missing.values()].filter((level) => items.has(level.item) && warehouses.has(level.warehouse));
-        const users = await readBy('id', 'sys_user', about.map((level) => warehouses.get(level.warehouse).keeper), ['banned']);
+        const keepers = about.map((level) => warehouses.get(level.warehouse).keeper);
+        const users = await readBy('id', 'sys_user', keepers, ['banned']);
+        const members = await ctx.api.object('sys_member').find({ where: { user_id: { $in: keepers } }, fields: ['user_id', 'organization_id'] });
         const ownUnits = await readBy('code', 'sys_unit', about.map((level) => level.unit), ['label']);
         for (const level of about) {
           const warehouse = warehouses.get(level.warehouse);
           const keeper = users.get(warehouse.keeper);
-          const canRead = keeper && !keeper.banned;
+          // Someone who has left the organization finds nothing of it in the inbox.
+          const isMember = members.some((member) => member.user_id === warehouse.keeper && member.organization_id === level.organization_id);
+          const canRead = keeper && !keeper.banned && isMember;
           const unit = standardUnits[level.unit] ?? ownUnits.get(level.unit)?.label ?? level.unit;
           const quantity = (value) => fromWhole(whole(value)) + ' ' + unit;
           const notice = {
@@ -113,7 +119,7 @@ export const CheckReorderLevels = defineJob({
             message:
               'Usable: ' + quantity(level.usable_quantity) + '. Minimum: ' + quantity(level.minimum) +
               '. To order: ' + quantity(level.suggested_quantity) + ', up to the target of ' + quantity(level.target) + '.' +
-              (canRead ? '' : ' This goes to the administrators because ' + warehouse.name + ' has no keeper who can sign in. Choose one.'),
+              (canRead ? '' : ' This goes to the administrators because ' + warehouse.name + ' has no keeper who can read it. Choose one.'),
           };
           try {
             await Notice.insert(notice);

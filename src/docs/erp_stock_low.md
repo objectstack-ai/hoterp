@@ -49,10 +49,12 @@ No other comes while it stays low. Once a check has found the item not low, the 
 
 To have someone else told, change the **Keeper** of the warehouse. They get the notices from then on, not those already sent.
 
-When the keeper can no longer sign in, because their account is banned, the owner and the administrators of the organization get the
-notice instead. It says that the warehouse needs a keeper: choose one in **Warehouses**.
+When the keeper's account is banned or no longer belongs to the organization, the owner and the administrators of the organization get
+the notice instead. It says that the warehouse needs a keeper: choose one in **Warehouses**.
 
 If the server stops in the middle of a check, the next one sends what is missing. In rare cases a notice then comes twice.
+When very many items run low in the same hour, each takes about a twentieth of a second. What a check has not finished after ten
+minutes, the one of the next hour does.
 
 ## Inactive Items and Warehouses
 

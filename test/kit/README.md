@@ -30,8 +30,8 @@ await app.stop();
 - `app.owner` is the administrator: prepare data as the owner, ⛔ never do the work under test as the owner.
 - `await app.startAnother()` starts a second server on the same build and database, for work that both may do at once.
 - `app.serverLog()` is what the servers printed: look there when a call fails and its answer does not say why.
-- `app.database.query` reads the database directly. ⛔ Never write through it. The one exception is `test/fixtures/volume.ts`, which
-  loads a million ledger rows.
+- `app.database.query` reads the database directly. ⛔ Never write through it. Two exceptions: `test/fixtures/volume.ts` loads a
+  million ledger rows, and `test/postgres/low.test.ts` leaves a low stock notice as a killed server would, which nobody can do in the app.
 
 `test/fixtures/stock` is a small app that exists only to prove this kit (`test/postgres/kit.test.ts`). It is not part of HotERP.
 
