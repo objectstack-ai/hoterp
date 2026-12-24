@@ -20,8 +20,11 @@ are written in this directory. After a new page in `src/docs/`, nothing has to b
 
 The home page is there in English (`/`) and in Simplified Chinese (`/zh`). Both have the layout of `components/home.tsx`; their texts are in
 `lib/home/en.tsx` and `lib/home/zh.tsx`, and a change of one is a change of both. The build stops when the Chinese has no words for the state
-of a stage or another text it takes from the README or the roadmap, and names the text. Its pictures are in `docs/images/zh/`. The
+of a stage or another text it takes from the README or the roadmap, and names the text. The
 documentation is in English only for now.
+
+The Chinese page has its own pictures, `docs/images/zh/`, with the names and sizes of the English ones. They show the demo company with the browser
+set to Chinese. Its data is English, so the names of the items, warehouses and people were first changed to Chinese in the app; the page says so.
 
 The home page says that something works only when a release has it. As long as the README says at its top that there is no release yet, the
 site says so too, in the same words. Everything else is under *What comes next*.

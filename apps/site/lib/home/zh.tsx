@@ -8,14 +8,14 @@ import { notice, stages } from '@/.collected/home.json';
 /** What this page takes from the README and the roadmap, by its English. */
 const COLLECTED: Record<string, string> = {
   'Early development, no release yet. The stock module is nearly complete and you can try it with a demo company. Purchasing, sales, receivables and production are not built yet. Do not run your business on it before the first release.':
-    'HotERP 还在开发早期，没有正式版本。库存模块接近完成，可以用演示公司试用。采购、销售、应收应付和生产还没有开发出来。第一个正式版本发布之前，请不要用它管理实际业务。',
+    'HotERP 还在开发早期，没有发布正式版本。库存模块接近完成，可以用演示公司试用。采购、销售、应收应付和生产还没有开发出来。第一个正式版本发布之前，请不要用它管理实际业务。',
 
   Stock: '库存',
   'items, units, warehouses, customers, suppliers; spreadsheet import; receipts, issues, transfers, counts, batches, low-stock reminders':
-    '物料、单位、仓库、客户、供应商；从表格导入；入库、出库、调拨、盘点、批次、低库存提醒',
+    '物料、单位、仓库、客户、供应商；从表格导入；入库、出库、调拨、盘点、批次、低库存通知',
   'Purchasing and sales': '采购和销售',
   'requests, orders, reserving stock for an order, partial receipts and deliveries, returns; every order line keeps ordered, delivered and billed quantities':
-    '申请、订单、为订单预留库存、分批收货和发货、退货；每行订单明细都记着订了多少、交了多少、开了多少账单',
+    '申请、订单、为订单预留库存、分批收货和发货、退货；每行订单明细都记录已订、已交和已开账单的数量',
   'Receivables and payables': '应收和应付',
   'bills to customers and from suppliers, for part of an order or several deliveries at once (business documents, not tax invoices); open items, receipts and payments, prepayments, matching, statements, ageing, goods received before the invoice, cost and margin, export to accounting software':
     '客户账单和供应商账单，可以只开订单的一部分，也可以几次发货合开一张（业务单据，不是税务发票）；未结款项、收款和付款、预收预付、核销、对账单、账龄、货到票未到、成本和毛利、导出到财务软件',
@@ -53,11 +53,11 @@ export const zh: HomeText = {
       <span className="block">没有的货，发不出去。</span>
     </>
   ),
-  intro: `HotERP 是面向小型制造企业和贸易商的开源 ERP，分阶段开发，${notice ? '先做库存' : '库存现在就能用'}。你可以把它部署在自己的服务器上。`,
+  intro: `HotERP 是面向小型制造企业和贸易商的开源 ERP，分阶段开发，${notice ? '先做库存' : '库存现在就能用'}。由你部署在自己的服务器上。`,
   notice: zhOf(notice),
   run: '在你的电脑上试用',
   manual: '阅读用户手册',
-  languages: '界面有简体中文。文档、用户手册和演示公司的数据目前只有英文。',
+  languages: '界面有简体中文。文档、用户手册和演示公司的数据目前只有英文，本页截图里的物料、仓库和人名是为展示而翻译的。',
   onHand: '一家家具厂的现有库存列表：每个物料的编码、仓库、数量和单位，有批次的还列出批次和到期日。',
   phoneOnHand: '手机上的现有库存：每个物料在每个仓库各有一张卡片，写着数量。',
 
@@ -87,7 +87,7 @@ export const zh: HomeText = {
         <strong className="text-hot">“STORE 的 CHR-OAK 库存不足：需要 20，现有 15。”</strong>STORE 和 CHR-OAK 是门店和橡木椅的编码。
       </>
     ),
-    rush: '40 个人：16 人领到了 3 张书桌，24 人被拒绝。',
+    rush: '40 个人：16 人各领到 3 张书桌，24 人被拒绝。',
     rushText: (
       <>
         50 张书桌，40 个人同时各领 3 张。<strong className="text-fd-foreground">16 人领到</strong>，
@@ -101,8 +101,8 @@ export const zh: HomeText = {
     parts: [
       ['入库、出库、调拨', '手工录入、扫条码或从表格导入。买卖用什么单位，就按什么单位录入：一盒 200 个螺丝，或者一桶油。', '/docs/stock/movements'],
       ['批次和到期日', '按一下按钮，先到期的批次先出。过期的货不能销售。', '/docs/stock/batches'],
-      ['盘点', '在屏幕上盘，或者打印出来盘，其他人照常工作。', '/docs/stock/counting'],
-      ['补货提醒', '每小时检查一次，告诉仓库负责人什么快没了、该订多少。', '/docs/stock/low'],
+      ['盘点', '在屏幕上盘，或者用打印的盘点表盘，其他人照常工作。', '/docs/stock/counting'],
+      ['补货设置', '每小时检查一次，告诉仓库负责人什么快没了、该订多少。', '/docs/stock/low'],
       ['过去任何一天的库存', '月底那天有多少库存，以及这个数字背后的每一笔记录。', '/docs/stock/enquiries'],
       ['谁能做什么', '仓管员、库存主管和基础资料管理员各有权限。只有你指定的人能看到成本。', '/docs/stock/roles'],
     ],
@@ -147,7 +147,7 @@ export const zh: HomeText = {
     title: '自己部署，也可以自己改',
     parts: [
       ['在你自己的服务器上', '用 Docker 和 PostgreSQL 运行。数据留在你手里，Apache-2.0 许可证允许你使用和修改全部代码。', '安装', '/docs/install'],
-      ['看得懂的定义', '在一个文件里加一个字段，数据库、API 和界面上就都有了。你可以自己加，也可以让 AI 编程助手来加。', '动手修改', '/docs/change'],
+      ['定义写在文件里，看得懂', '在文件里加一个字段，数据库、API 和界面上就都有了。你可以自己加，也可以让 AI 编程助手来加。', '动手修改', '/docs/change'],
       [
         '也可以交给 AI 来改',
         '“我们想在每个物料上看到它放在哪个货架。”AI 根据这句话，给运行中的 HotERP 加上了这个字段，下一次更新之后它还在。',
