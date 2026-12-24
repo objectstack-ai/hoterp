@@ -51,6 +51,7 @@ retired version cannot be edited any more. Work orders that are there already st
   what the box holds then.
 - **Several at once**: tick them in the list **Drafts** and press **Activate**. They are activated one after the other, in the order of their item codes, and leave
   the list. When one is refused, those before it are active, and the ones after it are still drafts. The message names those that are active, the one that was refused, and why.
+  When there are more than one press has time for, the message says so. Press **Activate** again for the rest: those that are active already are passed over.
 - **An old version** can be activated again. It has the quantities it had.
 - **The product, its base unit, its decimals and whether it has batches** cannot change any more once a version was activated, and neither can those of its materials.
 

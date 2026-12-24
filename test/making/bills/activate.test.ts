@@ -13,7 +13,7 @@ describe('Activate', () => {
   beforeEach(() => bench.empty());
   afterEach(() => bench.holds());
 
-  it('keeps what each line comes to, marks the last operation as reported, and retires the version before it', async () => {
+  it('EX-04-06 the share of a bill: keeps what each line comes to, marks the last operation as reported, and retires the version before it', async () => {
     const first = await bench.active({
       item: 'LEG', makes: 48, lines: [{ item: 'SCREW', quantity: 1, unit: UNITS.box }, { item: 'OIL', quantity: 0.5, unit: UNITS.usGallon }],
       operations: [{ operation_number: 20, name: 'Sand' }, { operation_number: 10, name: 'Saw' }],
@@ -102,6 +102,18 @@ describe('Activate', () => {
       item: 'TOP', lines: [{ item: 'BOARD', quantity: 2 }], operations: [{ operation_number: 10, name: 'Read the drawing' }, { operation_number: 20, name: 'Saw' }],
     });
     expect((await bench.operationsOf(id)).map(({ reported }) => Boolean(reported))).toEqual([false, true]);
+  });
+
+  it('a line may name the last operation, which Activate marks, and none of another bill', async () => {
+    const operations = [{ operation_number: 10, name: 'Saw' }, { operation_number: 20, name: 'Sand' }];
+    const other = await bench.active({ item: 'LEG', lines: [{ item: 'BOARD', quantity: 1 }], operations });
+    const { id, lines: [line] } = await bench.draftBill({ item: 'TOP', lines: [{ item: 'BOARD', quantity: 2, operation: 20 }], operations });
+    const [, last] = await bench.operationsOf(id);
+    expect(Boolean(last.reported)).toBe(false);
+    expect(await bench.edit(LINE, line, { operation: (await bench.operationsOf(other.id))[1].id })).toMatchObject({ ok: true });
+    expect(await bench.activate(id)).toMatchObject(refused('BILL_NOT_ACTIVATED', 'Line 1: the operation that uses BOARD belongs to another bill of materials. Choose one of this one, or none.'));
+    expect(await bench.edit(LINE, line, { operation: last.id })).toMatchObject({ ok: true });
+    await bench.activated(id);
   });
 
   it('EX-04-116 a unit that is gone', async () => {
@@ -199,12 +211,13 @@ describe('Activate', () => {
     expect(answer).toMatchObject({ ok: false, code: 'BILL_NOT_ACTIVATED' });
     expect(answer.message).toBe('Activated (1): BOARD · 1. Then LEG · 1 was refused, and those after it are as they were.\nIt has no materials yet. Add at least one.\nVersion 1 of LEG is not activated.');
     expect(await bench.statuses([board.id, leg.id, older.id, newer.id])).toEqual(['active', 'draft', 'draft', 'draft']);
-    // The active one among them is refused like any other.
-    const again = await bench.pressTicked(BILL, 'erp_activate_bill', [newer.id, board.id], 'production');
-    expect(again.message).toBe('BOARD · 1 was refused, and none of the others is activated.\nIt is already active.\nVersion 1 of BOARD is not activated.');
+    // The list still has the ticks. What is active already is passed over.
+    const again = await bench.pressTicked(BILL, 'erp_activate_bill', [newer.id, older.id, board.id, leg.id], 'production');
+    expect(again.message).toBe('LEG · 1 was refused, and no other one was activated.\nIt has no materials yet. Add at least one.\nVersion 1 of LEG is not activated.');
     const versions = await Promise.all([older.id, newer.id].map(async (id) => (await bench.bill(id)).version));
     const inOrder = versions[0] < versions[1] ? [older.id, newer.id] : [newer.id, older.id];
     expect(await bench.pressTicked(BILL, 'erp_activate_bill', [newer.id, older.id], 'production')).toMatchObject({ ok: true, data: { bills: 'TOP · 1, TOP · 2' } });
     expect(await bench.statuses(inOrder)).toEqual(['retired', 'active']);
+    expect(await bench.pressTicked(BILL, 'erp_activate_bill', [board.id, inOrder[1]], 'production')).toMatchObject(refused('BILL_NOT_ACTIVATED', 'All of them are active already.'));
   });
 });

@@ -47,7 +47,7 @@ export const MAKING_REFUSALS = {
   BILL_NOT_ACTIVATED: {
     message: 'Version {{version}} of {{item}} is not activated.',
     status: 409,
-    params: ['item', 'version', 'line', 'material', 'unit', 'lines', 'operations', 'number', 'operation', 'items', 'bills', 'count'],
+    params: ['item', 'version', 'line', 'material', 'unit', 'lines', 'operations', 'number', 'operation', 'items', 'bills', 'count', 'left'],
     reasons: {
       product_inactive: { message: '{{item}} is inactive.' },
       product_unit: { message: 'The base unit of {{item}} has changed since this bill of materials was saved. Save the quantity it makes again.' },
@@ -60,14 +60,16 @@ export const MAKING_REFUSALS = {
       material_unit: { message: 'Line {{line}}: the base unit of {{material}} has changed since the line was saved. Save the line again.' },
       unit_gone: { message: 'Line {{line}}: {{material}} no longer has the unit {{unit}}. Choose another unit.' },
       material_quantity: { message: 'Line {{line}}: {{material}} has changed, and this quantity of it is no longer possible. Enter it again.' },
+      operation_elsewhere: { message: 'Line {{line}}: the operation that uses {{material}} belongs to another bill of materials. Choose one of this one, or none.' },
       operation_not_reported: { message: 'Line {{line}}: {{operation}}, which uses {{material}}, is not reported. Mark it as reported, or choose another operation.' },
       batches: { message: 'Line {{line}}: {{material}} is kept in batches, so it is issued by hand.' },
       // items: 'DESK, TOP, DESK'
       circle: { message: '{{item}} would be made of itself: {{items}}.' },
       // Several ticked in the list, as the first sentence. bills: 'DESK · 2, TOP · 1'
       others_active: { message: 'Activated ({{count}}): {{bills}}. Then {{item}} · {{version}} was refused, and those after it are as they were.' },
-      none_active: { message: '{{item}} · {{version}} was refused, and none of the others is activated.' },
-      already_active: { message: 'It is already active.' },
+      none_active: { message: '{{item}} · {{version}} was refused, and no other one was activated.' },
+      time_is_up: { message: 'Activated ({{count}}): {{bills}}. The other {{left}} are as they were, because one press has time for no more. Press Activate again for them.' },
+      already_active: { message: 'All of them are active already.' },
       more: MORE,
     },
   },

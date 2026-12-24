@@ -96,6 +96,25 @@ describe('bills of materials on PostgreSQL', () => {
     for (const item of items) expect((await versionsOf(item)).map(([, status]) => status).sort()).toEqual(['active', 'retired']);
   });
 
+  it('more than one press has time for: it stops before the limit, and says which are active and how many are left', async () => {
+    const items = [await newItem('SLOW-A'), await newItem('SLOW-B'), await newItem('SLOW-C'), await newItem('SLOW-D')];
+    const drafts: string[] = [];
+    for (const item of items) drafts.push((await room.draftBill({ item, lines: [{ item: 'LEG', quantity: 1 }] })).id);
+    // Each takes as long as a large bill on a busy server.
+    await room.app.database.query(`create function slow() returns trigger language plpgsql as $$ begin perform pg_sleep(8); return new; end $$`);
+    await room.app.database.query(`create trigger slow before update on ${BILL} for each row when (new.status = 'active' and old.status = 'draft') execute function slow()`);
+    try {
+      const answer = await room.pressTicked(BILL, 'erp_activate_bill', drafts, people[0]);
+      expect(answer).toMatchObject({
+        ok: false, code: 'BILL_NOT_ACTIVATED',
+        message: 'Activated (2): SLOW-A · 1, SLOW-B · 1. The other 2 are as they were, because one press has time for no more. Press Activate again for them.',
+      });
+      expect(await room.pressTicked(BILL, 'erp_activate_bill', drafts, people[0])).toMatchObject({ ok: true, data: { bills: 'SLOW-C · 1, SLOW-D · 1' } });
+    } finally {
+      await room.app.database.query(`drop trigger slow on ${BILL}; drop function slow()`);
+    }
+  }, 120_000);
+
   it('a bill of 200 materials is activated within 5 seconds, and so is its next version', async () => {
     const product = await newItem('BIG');
     const materials = await Promise.all(Array.from({ length: 200 }, (_, i) => newItem(`PART-${String(i + 1).padStart(3, '0')}`)));
@@ -115,5 +134,5 @@ describe('bills of materials on PostgreSQL', () => {
     const times = [await took(() => activate(id, people[0])), await took(() => room.press(BILL, 'erp_new_bill_version', id, people[0]))];
     for (const time of times) expect(time).toBeLessThan(5_000);
     expect((await room.rows(LINE, { bill: id })).filter(({ base_quantity }) => Number(base_quantity) === 2)).toHaveLength(200);
-  });
+  }, 240_000); // Most of it goes by while they are entered, more than a minute on a busy machine.
 });

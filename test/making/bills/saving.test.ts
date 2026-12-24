@@ -135,7 +135,7 @@ describe('A bill of materials as it is saved', () => {
   });
 
   it('rules 4 and 50: the base unit, decimals, batches and kind of an item stay once an activated bill names it', async () => {
-    const values = [{ base_unit: UNITS.box }, { decimals: 1 }, { batch_tracked: true }];
+    const values = [{ base_unit: UNITS.box }, { decimals: 1 }, { batch_tracked: true }, { kind: 'service' }];
     const draft = await bench.draftBill({ item: 'TOP', lines: [{ item: 'BOARD', quantity: 2 }] });
     // A draft holds nothing.
     for (const code of ['TOP', 'BOARD']) for (const back of [{ decimals: 1 }, { decimals: 0 }]) expect(await bench.item(code, back)).toMatchObject({ ok: true });

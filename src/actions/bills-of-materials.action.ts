@@ -1,7 +1,7 @@
 import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
 import { QUANTITIES } from '../posting/quantities.js';
-import { refusals } from '../posting/refusals.js';
+import { REFUSE_ALL, refusals } from '../posting/refusals.js';
 import { MADE_REFUSAL, MATERIAL_QUANTITY, TAKE_ITEM } from '../production/bills.js';
 import { TICKED } from './ticked.js';
 
@@ -30,12 +30,15 @@ const withAny = async (object, field, ids, where = {}) => {
  * Rule 102. What it refuses, it refuses by what it reads while it holds the bill: a line saved before that is seen here, and one saved later is refused by the hook.
  *
  * **Several** are activated one after the other, each in a transaction of its own, by item code and then by version, so that of two versions of one item the
- * higher one is active in the end. The first that is refused ends it: those before it are active, and those after it are as they were.
+ * higher one is active in the end. The first that is refused ends it: those before it are active, and those after it are as they were. So does the time: after
+ * half of what the platform gives a button none is begun any more, and the rest of it is for the one under way. One of 200 materials takes up to 5 seconds.
+ * One that is active already is passed over, because on 19.0.0 the list keeps its rows and their ticks after a refusal, and Activate is pressed again with them.
  *
  * It takes the product, and no item below it. So two bills activated at the same moment can make each other's product, which the design accepts (*Order of
  * writes*). ⛔ Whatever follows bills therefore stops at an item that it has already seen.
  */
-const ACTIVATE = `${TICKED}${QUANTITIES}${MADE_REFUSAL}${MATERIAL_QUANTITY}${BILLS}
+const ACTIVATE = `${TICKED}${QUANTITIES}${REFUSE_ALL}${MADE_REFUSAL}${MATERIAL_QUANTITY}${BILLS}
+const begun = Date.now();
 if (!ctx.user || !ticked.length) throw { code: 'DOCUMENT_NOT_FOUND' };
 if (!callerMay('erp_keep_bills')) throw { code: 'NOT_ALLOWED' };
 const Item = ctx.api.object('erp_item');
@@ -61,18 +64,14 @@ const circleOf = async (product, materials) => {
   return undefined;
 };
 
-// PLATFORM-FREE: \`REFUSE_ALL\` of #118 does this but for the first sentence, which says how far it came. ⛔ Take that once it is here.
+/** Of several ticked, the first sentence says how far it came. */
 const refuse = (found, params) => {
-  if (found.length === 1 && ticked.length === 1) throw { code: 'BILL_NOT_ACTIVATED', reason: found[0].reason, params: { ...params, ...found[0].params } };
-  const reasons = found.slice(0, 5).map(({ reason, params: own }) => ({ reason, params: { ...params, ...own } }));
-  if (found.length > 5) reasons.push({ reason: 'more', params: { count: String(found.length - 5) } });
-  if (done.length) reasons.unshift({ reason: 'others_active', params: { ...params, count: String(done.length), bills: listed(done) } });
-  else if (ticked.length > 1) reasons.unshift({ reason: 'none_active', params });
-  throw { code: 'BILL_NOT_ACTIVATED', params, reasons };
+  const howFar = done.length ? { reason: 'others_active', params: { count: String(done.length), bills: listed(done) } } : { reason: 'none_active' };
+  refuseAll('BILL_NOT_ACTIVATED', ticked.length > 1 ? [howFar, ...found] : found, params);
 };
 const listed = (names) => names.slice(0, 20).join(', ') + (names.length > 20 ? ' …' : '');
 
-/** Answers false when somebody has just changed the bill, and then nothing is written and it is read again. */
+/** Answers false when somebody has just changed the bill, and then nothing is written and it is read again; and 'passed' when there is nothing to do. */
 const activate = async (id, item) => {
   const product = await takeItem(item);
   const bill = await Bill.findOne({ where: { id } });
@@ -81,7 +80,7 @@ const activate = async (id, item) => {
   const params = { item: product.code, version: String(bill.version) };
   if (bill.status === 'active') {
     if (ticked.length === 1) throw { code: 'BILL_ALREADY_ACTIVE', params };
-    refuse([{ reason: 'already_active' }], params);
+    return 'passed';
   }
   // From here on nobody changes its lines.
   if ((await Bill.update({ status: bill.status }, { multi: true, where: { id, status: bill.status, item } })) !== 1) return false;
@@ -125,9 +124,8 @@ const activate = async (id, item) => {
     unless(line.how_taken !== 'when_reported' || !material.batch_tracked, 'batches', own);
     if (!line.operation) continue;
     const operation = operations.find((one) => one.id === line.operation);
-    if (operation && isReported(operation)) continue;
-    const { operation_number, name } = operation ?? (await Operation.findOne({ where: { id: line.operation } }));
-    unless(false, 'operation_not_reported', { ...own, operation: operation_number + ' ' + name });
+    if (!operation) unless(false, 'operation_elsewhere', own);
+    else unless(isReported(operation), 'operation_not_reported', { ...own, operation: operation.operation_number + ' ' + operation.name });
   }
   unless(!circle, 'circle', { items: circle && circle.map((one) => items.get(one).code).join(', ') });
   if (found.length) refuse(found, params);
@@ -136,19 +134,24 @@ const activate = async (id, item) => {
   if (first && last && !last.reported) await Operation.update({ id: last.id, reported: true });
   for (const other of await Bill.find({ where: { item, status: 'active' }, limit: 10 })) await Bill.update({ id: other.id, status: 'retired', active_key: null });
   await Bill.update({ id, status: 'active', active_key: item, item_code: product.code });
-  return true;
+  return 'activated';
 };
 
 const chosen = await withAny(Bill, 'id', ticked);
 if (chosen.length !== new Set(ticked).size) throw { code: 'DOCUMENT_NOT_FOUND' };
 const compare = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
-for (let bill of chosen.sort((a, b) => compare(a.item_code, b.item_code) || a.version - b.version)) {
-  for (let tries = 1; !(await ctx.api.transaction(() => activate(bill.id, bill.item), { require: true })); tries++) {
+chosen.sort((a, b) => compare(a.item_code, b.item_code) || a.version - b.version);
+for (let [i, bill] of chosen.entries()) {
+  if (done.length && Date.now() - begun > 15_000)
+    refuseAll('BILL_NOT_ACTIVATED', [{ reason: 'time_is_up', params: { count: String(done.length), bills: listed(done), left: String(chosen.length - i) } }]);
+  let answer;
+  for (let tries = 1; !(answer = await ctx.api.transaction(() => activate(bill.id, bill.item), { require: true })); tries++) {
     if (tries === 100) throw { code: 'DOCUMENT_BUSY', params: { document: nameOf(bill) } };
     bill = (await Bill.findOne({ where: { id: bill.id } })) ?? bill;
   }
-  done.push(nameOf(bill));
+  if (answer === 'activated') done.push(nameOf(bill));
 }
+if (!done.length) refuseAll('BILL_NOT_ACTIVATED', [{ reason: 'already_active' }]);
 return { bills: listed(done) };
 `;
 
