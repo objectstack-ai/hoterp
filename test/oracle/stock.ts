@@ -371,11 +371,19 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     return { lines, lastLine };
   };
 
-  /** What a draft needs before it can be saved. Everything else is checked when it is posted. */
-  const checkDraft = ({ type, reason, from, to }: Movement) => {
+  /** What a draft needs before it can be saved, and `before` is it as it was. Everything else is checked when it is posted. */
+  const checkDraft = ({ type, reason, from, to, lines }: Movement, before?: StoredMovement) => {
     if (type === 'transfer' ? reason !== undefined : !REASONS[type].includes(reason ?? '')) refuse('document', `Not a reason for a ${type}: ${reason}`);
     if ((type !== 'receipt') !== (from !== undefined)) refuse('document', `The from warehouse does not fit a ${type}`);
     if ((type !== 'issue') !== (to !== undefined)) refuse('document', `The to warehouse does not fit a ${type}`);
+    for (const { line, item: code, unit, unitCost } of lines) {
+      if (unitCost !== undefined && type !== 'receipt') refuse('document', 'Only a receipt has a unit cost');
+      const item = itemOf(code);
+      if (unit === undefined || unit === item.unit || item.units.has(unit)) continue;
+      // A unit that the item has lost since the line was entered stays, and posting refuses it.
+      const stays = line !== undefined && before?.lines.some((old) => old.line === line && old.item === code && old.unit === unit);
+      if (!stays) refuse(2, `${code} is not handled in ${unit}`);
+    }
   };
 
   /** Rules 15 and 16. */
@@ -393,10 +401,7 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     checkMoves(item);
     if (movement.type === 'receipt' && item.active === false) refuse(11, `${item.code} is inactive`);
     checkBatchOn(line, movement, by);
-    if (line.unitCost !== undefined) {
-      if (movement.type !== 'receipt') refuse('document', 'Only a receipt has a unit cost');
-      limitDecimals(line.unitCost, 'document', 'The unit cost');
-    }
+    if (line.unitCost !== undefined) limitDecimals(line.unitCost, 'document', 'The unit cost');
   };
 
   const post = (id: string, by: PermissionSet[]): Again[] => {
@@ -486,8 +491,7 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     movement.lines = movement.lines.flatMap((line) => {
       let open = itemOf(line.item).batches && line.batch === undefined ? baseOf(line) : null;
       if (open === null) return [line];
-      // A piece is in the base unit and has no unit cost.
-      const inBase = { ...line, unit: undefined, unitCost: undefined };
+      const inBase = { ...line, unit: undefined };
       const pieces: T[] = [];
       for (const { number } of inOrder(line.item)) {
         const key = keyOf(line.item, number);
@@ -690,6 +694,10 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
       if (size <= 0n) refuse(2, `A unit holds more than zero, not ${holds}`);
       itemOf(item).units.set(unit, size);
     }),
+    deleteUnit: (item: string, unit: string, by = ADMINISTRATOR) => answer(() => {
+      allow(by, 'write master data');
+      itemOf(item).units.delete(unit);
+    }),
     saveGroup: (group: string, parent?: string) => void parentGroups.set(group, parent),
     saveWarehouse: (code: string, active = true, by = ADMINISTRATOR) => answer(() => {
       allow(by, 'write master data');
@@ -726,7 +734,7 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
       allow(by, 'write a movement');
       const before = movements.get(movement.id);
       if (before && before.status !== 'draft') refuse(8, `${movement.id} is already ${before.status}`);
-      checkDraft(movement);
+      checkDraft(movement, before);
       for (const line of movement.lines) checkMoves(itemOf(line.item));
       if (movement.lines.some((line) => line.unitCost !== undefined)) allow(by, 'see and write unit costs');
       movements.set(movement.id, { ...movement, ...numbered(movement.lines, before), date: movement.date ?? dayOf(now()), status: 'draft' });

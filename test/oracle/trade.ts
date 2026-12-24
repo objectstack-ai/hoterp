@@ -227,11 +227,11 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
   /** Rule 28: the price found for a line, or `null`. */
   const findPrice = (order: Pick<StoredOrder, 'kind' | 'partner' | 'currency' | 'date'>, line: Pick<StoredLine, 'item' | 'unit' | 'perUnit'>) => {
     const item = itemOf(line.item);
-    const inLineUnit = (price: Decimal, unit: string): bigint => {
+    const inLineUnit = (price: Decimal, unit: string): bigint | null => {
       const exact = parseDecimal(price)!;
       if (unit === line.unit) return exact;
-      const perUnit = line.perUnit ?? known(item.units.get(line.unit), `${line.unit} of ${line.item}`);
-      return roundHalfAway(exact * perUnit, ONE) / ONE;
+      const perUnit = line.perUnit ?? item.units.get(line.unit);
+      return perUnit === undefined ? null : roundHalfAway(exact * perUnit, ONE) / ONE;
     };
     if (order.kind === 'purchase') {
       const offer = supplierItems.get(keyOf(line.item, order.partner));

@@ -88,6 +88,12 @@ describe('order lines', () => {
     expect(line('A').amount).toBe('0');
   });
 
+  it('rule 28: no price is found for a unit that the item does not have', () => {
+    model.addSalesPrice({ item: 'DESK', unit: 'piece', currency: 'USD', from: T(), price: 7 });
+    sell('A', [['DESK', 1, { ...unpriced, unit: 'crate' }]]);
+    expect(line('A').price).toBeNull();
+  });
+
   it('rules 27 and 28: prices are not below zero, and may be zero', () => {
     const price = { item: 'DESK', unit: 'piece', currency: 'USD', from: T() };
     expect(model.addSalesPrice({ ...price, price: '-0.01' })).toEqual(refusedBy(27));
