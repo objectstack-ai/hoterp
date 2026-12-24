@@ -4,9 +4,11 @@ The app was used as a customer uses it, on clean installations, by a session tha
 ([issue 15](https://github.com/objectstack-ai/hoterp/issues/15)). Nothing was repaired on the way. In the last pass a second session walked the
 screens too; it wrote no code either, and had reviewed two of the repairs ([its walk](acceptance/049286f/walk.md)).
 
-**Result: accepted, on `049286f`. Version 0.2.0 is released from `1c8c090`;** after that commit came only this record. Between the two
-nothing changed in objects, rights, posting or imports: the version number, the mark in the menu, one Chinese sentence, pages of the manual and
-of the website, and tests. On `1c8c090` the installation, the imports and the new pages were tried again.
+**Result: accepted, on `049286f`.** Version 0.2.0 is the tree of `1c8c090`, with this record and with
+[#169](https://github.com/objectstack-ai/hoterp/pull/169) and [#177](https://github.com/objectstack-ai/hoterp/pull/177), which change tests and
+the design of stage 3 only. From `049286f` to `1c8c090` nothing changed in objects, rights, posting or imports: the version number, the mark in
+the menu, one Chinese sentence, pages of the manual and of the website, and tests. On `1c8c090` the installation, the imports and the new pages
+were tried again.
 
 In the first pass, on `fa64f5f6`, stock itself was right, but checks 1, 3 and 11 failed. What could lose something or put a wrong number
 into the ledger has been repaired, and all checks but the two weeks of work were done again. Nothing is left that holds the release. What is
@@ -66,10 +68,12 @@ Two of these can still end in a wrong number if nobody looks: [#61](https://gith
 
 On a count, a clerk who types into the page and then saves in **Edit** loses what was not saved on the page. The manual says to save first.
 
-**Not verified in the last pass:** Docker with more than a few rows; an AI assistant at work, which only the review tried again, in small; a
-real phone, scanner or printer; the camera button that the ObjectStack mobile app brings on a barcode field, which belongs to the platform, as
-the design and the manual say; Chinese as manager and as keeper of the master data on a phone; two whole weeks of work again; what
-[the first pass](#not-verified) names.
+**Not repeated in the last pass**, and as the first pass left it: two whole weeks of work, and an AI assistant at work, which only the review
+tried again, in small.
+
+**Never verified:** Docker with more than a few rows; a real phone, scanner or printer; the camera button that the ObjectStack mobile app
+brings on a barcode field, which belongs to the platform, as the design and the manual say; Chinese as manager and as keeper of the master
+data on a phone; what [the first pass](#not-verified) names.
 
 # The first pass, on fa64f5f6
 
