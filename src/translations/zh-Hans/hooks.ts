@@ -13,6 +13,7 @@ const TEXTS = {
     message: { message: NUMBERS },
     message_without_keeper: { message: NUMBERS + WITHOUT_KEEPER },
   },
+  erp_rejected_request_words: { title: { message: '{{request}} 已驳回' } },
   erp_reserved_beyond_notice_words: {
     title: { message: '{{warehouse}} 的 {{item}} 预留数量超过可用数量' },
     message: { message: RESERVED_BEYOND },

@@ -1,10 +1,10 @@
 import type { Dashboard } from '@objectstack/spec/ui';
 
-/** Where Purchasing begins: what suppliers owe. A click on a number lists exactly the records it counted, as on the overview of Sales. */
+/** Where Purchasing begins: what colleagues ask for and what suppliers owe. A click on a number lists exactly the records it counted, as on the overview of Sales. */
 export const PurchasingHome: Dashboard = {
   name: 'erp_purchasing_home',
   label: 'Purchasing Overview',
-  description: 'What suppliers are late with, and which purchase orders need somebody.',
+  description: 'What is requested, what suppliers are late with, and which purchase orders need somebody.',
   columns: 12,
   widgets: [
     {
@@ -27,6 +27,16 @@ export const PurchasingHome: Dashboard = {
       filter: { status: 'draft', first_confirmed_at: { $ne: null } },
       colorVariant: 'warning',
       layout: { x: 3, y: 0, w: 3, h: 2 },
+    },
+    {
+      // Nothing is open on a line unless its request is submitted (rule 46). The menu entry *To Order* lists the same.
+      id: 'requested_to_order',
+      type: 'metric',
+      title: 'Requested Lines to Order',
+      dataset: 'erp_purchase_request_line',
+      values: ['request_lines'],
+      filter: { open_quantity: { $gt: 0 } },
+      layout: { x: 6, y: 0, w: 3, h: 2 },
     },
   ],
 };

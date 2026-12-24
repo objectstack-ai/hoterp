@@ -1,4 +1,4 @@
-/** The whole model: the stock rules and, on top of them, buying and selling, what they are worth in money, making, and inspecting. */
+/** The whole model: the stock rules and, on top of them, buying and selling, purchase requests, what they are worth in money, making, and inspecting. */
 import { createBills } from './bills';
 import { createCosts } from './cost';
 import { createExports } from './export';
@@ -10,6 +10,7 @@ import { createOwed } from './money';
 import { createMoneyData } from './money-data';
 import { createMonth } from './month';
 import { createQuality } from './quality';
+import { createRequests } from './requests';
 import { createStock, type ModelOptions as StockOptions } from './stock';
 import { createTrade } from './trade';
 
@@ -18,6 +19,7 @@ export type { AddedCost, CostLine, Journal, Margin, MonthInFigures, SetCost, Val
 export type { Payment, PaymentLine, Side, WriteOffReason } from './money';
 export type { Category, ExchangeRate, MoneyAccount, TaxRate, Terms } from './money-data';
 export type { Bill, BillLine, MaterialIssue, Material, Operation, Report, WorkCenter, WorkOrder } from './making';
+export type { Person, PurchaseRequest, RequestLine } from './requests';
 export type { Decision, Deciding, GoodsHere, InspectionPlan, ItemPlans, PlanCheck, QualityPerson, RowResult } from './quality';
 export type { DocumentLine, LineRef, Order, OrderLine, Partner, Return, ReturnLine, SalesPrice, SupplierItem, TradeDocument } from './trade';
 
@@ -36,6 +38,7 @@ export function createModel({ currency = 'USD', costs: withCosts = false, billin
   /** One for all: a receipt of work done outside changes a purchase order and a work order. */
   const { undo } = stock.inside;
   const trade = createTrade(stock.inside, currency);
+  const requests = createRequests(stock.inside, trade.inside);
   const making = createMaking(stock.inside);
   const data = createMoneyData(stock.inside, currency);
   const owed = createOwed(stock.inside, trade.inside, data.inside, undo, currency);
@@ -50,6 +53,7 @@ export function createModel({ currency = 'USD', costs: withCosts = false, billin
   return {
     ...stock.calls,
     ...trade.calls,
+    ...requests,
     making: making.calls,
     outside: createOutside(stock.inside, trade.inside, making.inside, undo),
     planning: createPlanner(stock.inside, trade, making),

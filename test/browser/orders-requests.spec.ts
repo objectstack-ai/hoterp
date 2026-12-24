@@ -1,0 +1,102 @@
+import { devices, expect, test, type Page } from '@playwright/test';
+import { runGoods } from '../orders/goods/acts';
+import { requesting } from '../requests/acts';
+import { openAs } from './sign-in';
+
+/** Purchase requests from the first line to the purchase order: rules 46, 47 and 49 of docs/stages/02/design.md on a computer and on a phone. */
+let room: Awaited<ReturnType<typeof runGoods>> & ReturnType<typeof requesting>;
+test.beforeAll(async () => {
+  test.setTimeout(180_000);
+  const goods = await runGoods();
+  room = { ...goods, ...requesting(goods) };
+});
+test.afterAll(() => room?.close());
+
+test.use({ actionTimeout: 10_000 });
+const SHOTS = process.env.SHOTS;
+
+for (const [screen, use] of [['desktop', {}], ['phone', phoneOf('iPhone 13')]] as const) {
+  test.describe(`on a ${screen}`, () => {
+    test.use(use);
+    const shot = async (page: Page, name: string) => { if (SHOTS) { await page.waitForTimeout(1200); await page.screenshot({ path: `${SHOTS}/requests-${screen}-${name}.png` }); } };
+    const shows = (page: Page, text: string | RegExp) => expect(page.getByText(text, { exact: true }).first()).toBeVisible();
+    /** Presses a button of the record. What does not fit on the page is in its menu. */
+    const press = async (page: Page, name: string) => {
+      await page.keyboard.press('Escape');
+      const button = page.getByRole('main').getByRole('button', { name, exact: true }).filter({ hasText: name }).first();
+      await expect(page.getByRole('main').getByRole('button').first()).toBeVisible();
+      if (!(await button.isVisible())) await page.getByRole('button', { name: 'More actions', exact: true }).first().click();
+      await button.or(page.getByRole('menuitem', { name, exact: true })).click();
+    };
+    /** Says yes in the dialog, whose button is called the same. */
+    const agree = (page: Page, name: string) =>
+      page.getByRole('alertdialog').or(page.getByRole('dialog')).getByRole('button', { name, exact: true }).filter({ hasText: name }).click();
+    const recordOf = (id: string) => `erp_purchase_request/record/${id}`;
+
+    test('whoever wrote a request submits it, takes it back, and reads why it was rejected', async ({ page }) => {
+      const { id, number } = await room.wanted([['DESK', 4], [null, 1, { description: 'A chair for the reading room' }]]);
+      await openAs(page, room.app, room.users.employee, recordOf(id));
+      await shows(page, 'Draft');
+      await press(page, 'Submit');
+      await agree(page, 'Submit');
+      await expect(page.getByText('Submitted', { exact: true }).first()).toBeVisible();
+      await shot(page, 'submitted');
+      await press(page, 'Withdraw');
+      await agree(page, 'Withdraw');
+      await shows(page, `${number} is a draft again.`);
+      await room.asks('submit', id);
+      await room.asks('reject', id, { reason: 'Four are in the cellar.' });
+      await page.reload();
+      await shows(page, 'Four are in the cellar.');
+      await shot(page, 'rejected');
+    });
+
+    test('Purchasing orders what is requested, and closes the request', async ({ page }) => {
+      const item = `SHELF-${screen}`.toUpperCase();
+      room.know(item, (await room.create('masterData', 'erp_item', { code: item, name: item, base_unit: 'H87', decimals: 0, preferred_supplier: room.idOf('MILL') })).id);
+      const { id, number, lines } = await room.requested([[item, 5]]);
+      await openAs(page, room.app, room.users.purchasing, 'erp_purchase_request_line/view/to_order');
+      await expect(page.getByText(`${number} · 1`).or(page.getByText(number)).first()).toBeVisible();
+      await shot(page, 'to-order');
+      if (screen === 'desktop') {
+        await page.getByRole('row').filter({ hasText: item }).getByRole('checkbox').click();
+        await page.getByRole('region', { name: 'Bulk actions' }).getByRole('button', { name: 'Order', exact: true }).click();
+      } else {
+        await page.getByText(item).first().locator('xpath=ancestor::*[.//*[@data-testid="row-action-trigger"]][1]').getByTestId('row-action-trigger').click();
+        await page.getByRole('menuitem', { name: 'Order', exact: true }).click();
+      }
+      await expect(page.getByRole('dialog').getByText('Supplier', { exact: true })).toBeVisible();
+      await page.getByRole('dialog').getByRole('button', { name: 'Order' }).click();
+      await expect(page.getByText('Draft Purchase Orders')).toBeVisible();
+      await expect(page.getByRole('dialog').or(page.getByRole('alertdialog')).getByText(/^PO-\d+$/)).toBeVisible();
+      await shot(page, 'ordered');
+      const [{ purchase_order }] = await room.rows('erp_purchase_order_line', { purchase_request_line: lines[0] });
+      await room.did('purchase', 'confirm', { id: purchase_order });
+      expect(await room.stillAsked(lines[0])).toEqual([5, 0]);
+
+      await page.goto(`${room.app.origin}/_console/apps/app.objectstack.hoterp/${recordOf(id)}`);
+      await press(page, 'Close');
+      await agree(page, 'Close');
+      await shows(page, `${number} is closed.`);
+      await shot(page, 'closed');
+    });
+
+    test('Sales requests what an order is missing, and is on the draft then', async ({ page }) => {
+      const { id } = await room.sold(3, { lines: [{ item: 'SCREW', quantity: 300, promised_on: '2031-03-01' }] });
+      await openAs(page, room.app, room.users.sales, `erp_sales_order/record/${id}`);
+      await shows(page, 'Confirmed');
+      await press(page, 'Request What Is Missing');
+      await expect(page.getByText(/^RQ-\d+ is a draft with what is missing\. Check it, then submit it\.$/)).toBeVisible();
+      await expect(page).toHaveURL(/erp_purchase_request\/record/);
+      await shows(page, 'Draft');
+      await expect(page.getByText('300').first()).toBeVisible();
+      await shot(page, 'missing');
+    });
+  });
+}
+
+/** The size, touch and browser name of a phone. Its default browser is left out: a describe block cannot change it. */
+function phoneOf(name: string) {
+  const { defaultBrowserType: _, ...phone } = devices[name];
+  return phone;
+}
