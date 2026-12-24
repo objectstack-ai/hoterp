@@ -19,6 +19,7 @@ const NEW = {
   erp_stock_count: ['clerk', () => ({ warehouse: room.idOf('WORKSHOP') })],
   erp_sales_order: ['sales', () => ({ customer: room.idOf('C-2001'), currency: 'USD' })],
   erp_purchase_order: ['purchasing', () => ({ supplier: room.idOf('S-1004'), currency: 'USD' })],
+  erp_purchase_request: ['employee', () => ({})],
   erp_purchase_receipt: ['clerk', () => ({ supplier: room.idOf('S-1004'), receipt_date: day(0), warehouse: room.idOf('WORKSHOP') })],
   erp_delivery: ['clerk', () => ({ customer: room.idOf('C-2001'), delivery_date: day(0), warehouse: room.idOf('WORKSHOP') })],
 } as const;
