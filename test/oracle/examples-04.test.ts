@@ -1187,4 +1187,20 @@ describe('what the second calculation asked', () => {
     expect(model.making.batch('PAINT', '000001')).toMatchObject({ made: T(), expires: T(90) });
     expect(stock('PAINT', 'OIL')).toEqual(['40', '76']);
   });
+
+  it.each([false, true])('EX-04-124 by hand from now on; the draft is saved first: %s', (first) => {
+    full();
+    toMake('A', 10);
+    reopen('A');
+    const byHand = () => setMaterial('A', 'LEG', { how: 'by hand' });
+    if (!first) expect(byHand()).toEqual(OK);
+    expect(model.making.saveIssue({ id: 'I', kind: 'issue', order: 'A', warehouse: 'MAIN', lines: [{ material: material('LEG').line, quantity: 40 }] })).toEqual(OK);
+    if (first) expect(byHand()).toEqual(refusedBy(107));
+    expect(material('LEG').how).toBe(first ? 'when reported' : 'by hand');
+    release('A');
+    if (!first) expect(model.making.postIssue('I')).toEqual(OK);
+    expect(assemble(10)).toEqual(OK);
+    expect(each('taken', ['TOP', 'SCREW', 'LEG'])).toEqual(['10', '168', first ? '40' : '0']);
+    expect([...stock('LEG'), material('LEG').stillNeeded]).toEqual(['960', '0']);
+  });
 });
