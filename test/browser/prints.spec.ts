@@ -51,7 +51,11 @@ test.beforeAll(async () => {
     room.draftOrder('sales', { with: 'NORTH', customer_order_number: 'N-4711', delivery_address: ADDRESS, lines: dated('promised_on') }),
     room.draftOrder('purchase', { with: 'MILL', warehouse: room.idOf('MAIN'), lines: dated('expected_on') }),
   ]);
-  await write([...confirmed('sales', sales, 2), ...confirmed('purchase', purchase, 1)]);
+  // Open too, and of another customer: it must be on no paper of NORTH.
+  const other = await room.draftOrder('sales', { with: 'SOUTH', lines: [{ item: 'DESK', quantity: 1 }] });
+  // Promised last, though it is the first line.
+  const late = { object: 'erp_sales_order_line', id: sales.lines[0], promised_on: '2027-02-15' };
+  await write([...confirmed('sales', sales, 2), late, ...confirmed('purchase', purchase, 1), { object: 'erp_sales_order_line', id: other.lines[0], confirmed: true, open_quantity: 1 }]);
   delivery = await newDelivery([0, 2, 3]);
 });
 test.afterAll(() => room?.close());
@@ -81,8 +85,12 @@ const paper = async (page: Page, info: TestInfo, name: string, ready: RegExp[]) 
   await info.attach(`${name}.pdf`, { body: file, contentType: 'application/pdf' });
   const pdf = await getDocumentProxy(new Uint8Array(file));
   const { text } = await extractText(pdf, { mergePages: false });
-  const [, , width, height] = (await pdf.getPage(1)).view;
-  return { sheets: text.map((sheet) => sheet.replace(/[\ue000-\uf8ff]/g, (code) => FIGURES[code] ?? code).replace(/\s+/g, ' ')), size: `${Math.round(width)} x ${Math.round(height)}` };
+  const first = await pdf.getPage(1);
+  const [, , width, height] = first.view;
+  // How far the first text stands from the top edge, in millimetres.
+  const heights = (await first.getTextContent()).items.flatMap((item) => ('str' in item && item.str.trim() ? [item.transform[5] as number] : []));
+  const top = ((height - Math.max(...heights)) / 72) * 25.4;
+  return { top, sheets: text.map((sheet) => sheet.replace(/[\ue000-\uf8ff]/g, (code) => FIGURES[code] ?? code).replace(/\s+/g, ' ')), size: `${Math.round(width)} x ${Math.round(height)}` };
 };
 type Paper = Awaited<ReturnType<typeof paper>>;
 
@@ -156,8 +164,15 @@ test('an order that was never confirmed prints as an offer, and a reopened one h
 
   await write([{ object: 'erp_sales_order', id: offer.id, first_confirmed_at: new Date().toISOString(), revision: 1 }]);
   await goTo(page, `erp_sales_order/record/${offer.id}`);
-  await expect(page.getByRole('button', { name: 'Copy' }).or(page.getByRole('button', { name: 'More actions', exact: true })).first()).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Print Confirmation' })).toBeHidden();
+  // The menu closes when the buttons are drawn again, so it is read while *Copy* is in it.
+  await expect(async () => {
+    const copy = page.getByRole('menuitem', { name: 'Copy' });
+    if (!(await copy.isVisible())) await page.getByRole('button', { name: 'More actions', exact: true }).click({ timeout: 2_000 });
+    await expect(copy).toBeVisible({ timeout: 2_000 });
+    const offered = [...(await page.getByRole('menuitem').allInnerTexts()), ...(await page.getByRole('button', { includeHidden: true }).allInnerTexts())];
+    expect(offered).toContain('Copy');
+    expect(offered.filter((name) => name.includes('Print'))).toEqual([]);
+  }).toPass({ timeout: 30_000 });
   // Whoever has kept the address of the page does not get a paper that passes for a confirmation.
   await goTo(page, pathOf('erp_sales_order', offer.id, 'erp_sales_order_print'));
   await expect(page.getByRole('heading', { name: `Draft Order Confirmation ${offer.number}` })).toBeVisible();
@@ -178,9 +193,9 @@ test('a clerk prints the picking slip of a draft, and the delivery note once it 
   expect(note).toContain(ADDRESS.replace(/\n/g, ' '));
   expect(note).toMatch(LISTED);
   expect(note).toContain('Still to Come');
-  // Every line that is open, and no line at zero.
-  const open = [...note.split('Still to Come')[1].matchAll(/SO-000001 · (\d+)/g)].map(([, line]) => Number(line));
-  expect(open).toEqual(PRINTED_LINES);
+  // Every line of this customer that is open, and no line at zero. What was promised first stands first.
+  const open = [...note.split('Still to Come')[1].matchAll(/(SO-\d+) · (\d+)/g)].map(([, order, line]) => `${order} ${line}`);
+  expect(open).toEqual([...PRINTED_LINES.slice(1), 1].map((line) => `SO-000001 ${line}`));
   for (const text of [slip, note]) expect(text).not.toMatch(/price|discount|amount|total|\$/i);
 
   // The picking slip of goods that have left does not send anyone to fetch them again.
@@ -193,6 +208,9 @@ test('a clerk prints the picking slip of a draft, and the delivery note once it 
   await press(page, undefined, 'erp_delivery', back.id, 'Print Delivery Note');
   await expect(page.getByRole('heading', { name: `Return ${back.delivery_number}` })).toBeVisible();
   await expect(page.getByText('Still to Come')).toBeHidden();
+  await write([{ object: 'erp_delivery', id: back.id, status: 'reversed' }]);
+  await goTo(page, pathOf('erp_delivery', back.id, 'erp_delivery_note'));
+  await expect(page.getByRole('heading', { name: `Reversed Return ${back.delivery_number}` })).toBeVisible();
 });
 
 test.describe('on a phone', () => {
@@ -235,8 +253,10 @@ test.describe('with the header of the company, on Letter', () => {
   test('a printed letterhead has its room, and the page no company', async ({ page }, info) => {
     await write([{ object: 'erp_delivery', id: delivery.id, status: 'posted' }]);
     await openAs(page, room.app, room.users.clerk, pathOf('erp_delivery', delivery.id, 'erp_delivery_note'));
-    const { sheets, size } = await paper(page, info, 'delivery-note-letterhead', [/SO-000001 · 60/]);
+    const { sheets, size, top } = await paper(page, info, 'delivery-note-letterhead', [/SO-000001 · 60/]);
     expect(size).toMatch(SIZES.A4);
+    // The margin of 45 mm, then the empty line where the company stood.
+    expect(top).toBeGreaterThan(45);
     expect(sheets[0]).toMatch(new RegExp(`^.{0,10}Delivery Note ${delivery.delivery_number}`));
   });
 });

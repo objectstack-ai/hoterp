@@ -39,7 +39,7 @@ interface Table {
   above: string;
   sort: string[];
 }
-const table = (id: string, { above, sort, ...lines }: Table, columns: string[], visibleWhen?: string) => ({
+const table = (id: string, { above, sort, ...lines }: Table, columns: string[], visibleWhen?: string, labels: Record<string, string> = {}) => ({
   type: 'page:section' as const,
   id,
   visibleWhen,
@@ -52,7 +52,7 @@ const table = (id: string, { above, sort, ...lines }: Table, columns: string[], 
         readonly: true,
         filter: [{ field: above, operator: 'greater_than' as const, value: 0 }],
         sort: sort.map((field) => ({ field, order: 'asc' as const })),
-        columns: columns.map((name) => ({ name })),
+        columns: columns.map((name) => ({ name, label: labels[name] })),
       },
     }],
   },
@@ -62,14 +62,15 @@ export const linesOf = (id: string, childObject: string, relationshipField: stri
   table(id, { childObject, relationshipField, title: 'Lines', above: 'quantity', sort: ['line_number'] }, columns, visibleWhen);
 /**
  * What is still to come to a customer, on all their orders: a delivery may be made from several of them, and names none itself.
- * In base units, as *open* is kept.
+ * In base units, as *open* is kept. What was promised first stands first: lines can be sorted by the id of their order only, not by its number.
  */
 export const openLinesOf = (customer: string, visibleWhen: string) =>
   table(
     'erp_open_lines',
-    { childObject: 'erp_sales_order_line', relationshipField: 'customer', parentId: customer, title: 'Still to Come', above: 'open_quantity', sort: ['sales_order', 'line_number'] },
+    { childObject: 'erp_sales_order_line', relationshipField: 'customer', parentId: customer, title: 'Still to Come', above: 'open_quantity', sort: ['promised_on', 'sales_order', 'line_number'] },
     ['name', 'item_code', 'item', 'open_quantity', 'base_unit', 'promised_on'],
     visibleWhen,
+    { name: 'Order Line' },
   );
 
 /** How many lines have no price yet. The total leaves them out (rule 28). Only for who sees prices: the others may not ask by price. */

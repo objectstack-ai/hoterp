@@ -31,7 +31,8 @@ it is confirmed again. From then on its paper says which **Revision** it is, so 
 - A line with the quantity zero is not printed. Services are printed like goods.
 - The **delivery address** is the text on the order or on the delivery. Changing the address of the customer later does not change it.
 - A purchase order says where to deliver: the name and address of its warehouse. A line for another warehouse names that one.
-- Below the lines of a delivery note, **Still to Come** lists what you still owe this customer on all their orders at the moment you print, in base units.
+- Below the lines of a delivery note, **Still to Come** lists what you still owe this customer on all their orders at the moment you print,
+  in base units. What you promised first stands first.
 - Units appear as their [international code](./erp_stock_master_data.md#codes-of-units), such as `H87` for a piece.
 - A price with more than three decimals is printed with three, and a discount without its % sign: *2* means 2 %.
 - A paper holds up to 500 lines, and says so when there are more.
