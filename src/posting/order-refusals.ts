@@ -244,7 +244,7 @@ export const ORDER_REFUSALS = {
       not_confirmed: { message: 'Not confirmed: {{orders}}.' },
       // Where the goods are: `drafts` once, `reserved` for each item and warehouse.
       drafts: { message: 'Already on these drafts: {{drafts}}.' },
-      reserved: { message: '{{quantity}} {{item}} in {{warehouse}} reserved for {{holders}}.' },
+      reserved: { message: '{{quantity}} {{item}} in {{warehouse}} is reserved for {{holders}}.' },
       // goods: 'DESK @ MAIN, OIL @ SHOP'
       missing: { message: 'Not on hand: {{goods}}.' },
       with_goods: { message: 'The services on {{orders}} go with its goods, and those are still open.' },

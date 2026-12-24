@@ -49,7 +49,7 @@ Two people who press at the same moment can both get a draft with the same goods
 |---|---|
 | **Nothing on … is open** | Everything is delivered or received. |
 | **Already on these drafts** | Post those drafts, or delete them and press again. |
-| **… reserved for …** | Another order holds the goods. To give them to this one, release that order first. |
+| **… is reserved for …** | Another order holds the goods. To give them to this one, release that order first. |
 | **… not on hand** | The goods are not there yet, or their batch has expired. |
 | **Not confirmed** | The order is being changed, or is closed or cancelled. Confirm it, then press again. |
 | **The services on … go with its goods** | You ticked only the service. Tick the goods too, or press the button on the order. |

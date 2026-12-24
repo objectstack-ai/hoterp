@@ -40,7 +40,7 @@ describe('Deliver and Receive say what they did', () => {
     ]);
     // SCREW is on a draft by now, so that nothing is left for this order.
     expect(await room.nothing('sales', order)).toBe([
-      `Already on these drafts: ${ticked.drafts[0].number}.`, `5 DESK in MAIN reserved for ${holder.number}.`, 'Not on hand: OIL @ MAIN.', `Nothing on ${order.number} can be delivered now.`,
+      `Already on these drafts: ${ticked.drafts[0].number}.`, `5 DESK in MAIN is reserved for ${holder.number}.`, 'Not on hand: OIL @ MAIN.', `Nothing on ${order.number} can be delivered now.`,
     ].join('\n'));
     const late = await room.confirmed('sales', { with: 'SOUTH', lines: [{ item: 'DESK', quantity: 1 }, { item: 'SCREW', quantity: 1 }] });
     const { answer, drafts } = await room.makes('sales', late);

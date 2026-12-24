@@ -154,7 +154,7 @@ describe('Deliver and Receive make drafts', () => {
     const { drafts: [second] } = await room.makes('sales', a);
     expect(second.lines).toEqual([[`${a.number}/1`, 4, piece], [`${a.number}/2`, 3, piece]]);
     const nothing = (order: string) =>
-      `Already on these drafts: ${second.number}.\n3 DESK in MAIN reserved for ${north.number}.\nNothing on ${order} can be delivered now.`;
+      `Already on these drafts: ${second.number}.\n3 DESK in MAIN is reserved for ${north.number}.\nNothing on ${order} can be delivered now.`;
     expect(await room.nothing('sales', a)).toBe(nothing(a.number));
     const b = await sold('SOUTH', [{ item: 'DESK', quantity: 2 }], BY_HAND);
     expect(await room.nothing('sales', b)).toBe(nothing(b.number));
