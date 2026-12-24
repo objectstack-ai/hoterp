@@ -120,6 +120,30 @@ describe('Maintenance jobs', () => {
     expect(await room.one(JOB, job)).toMatchObject({ outside_cost: 80, status: 'open' });
   });
 
+  it('168 A cost has the decimals of the currency of the company, and is not without end', async () => {
+    const { id: job } = await room.job({ machine: 'LIFT' });
+    const chooseCurrency = async (value: string | null) => {
+      const answer = await room.stack.raw('/api/settings/localization', {
+        method: 'PUT', headers: { authorization: `Bearer ${await room.stack.signIn()}`, 'content-type': 'application/json' }, body: JSON.stringify({ currency: value }),
+      });
+      expect(answer.ok, await answer.text()).toBe(true);
+    };
+    try {
+      for (const [currency, wrong, message, right] of [
+        ['JPY', 100.5, 'JPY has no decimals, so 100.5 is not possible.', 100], ['KWD', 1.2345, '1.2345 has more decimals than the 3 of KWD.', 1.234], ['EUR', 1.234, '1.234 has more decimals than the 2 of EUR.', 1.23],
+      ] as const) {
+        await chooseCurrency(currency);
+        expect(await room.enterCost(job, wrong)).toEqual(refused('COST_NOT_POSSIBLE', message));
+        allowed(await room.enterCost(job, right));
+        expect(Number((await room.one(JOB, job)).outside_cost)).toBe(right);
+      }
+    } finally {
+      await chooseCurrency(null);
+    }
+    for (const cost of [1e12, 1e21]) expect(await room.enterCost(job, cost)).toEqual(refused('COST_NOT_POSSIBLE', 'is too high'));
+    expect(Number((await room.one(JOB, job)).outside_cost)).toBe(1.23);
+  });
+
   it('EX-06-44 What an employee and a technician may do', async () => {
     const mine = await room.upload('employee', 'saw.png', 'image/png');
     const theirs = await room.upload('clerk', 'desk.png', 'image/png');

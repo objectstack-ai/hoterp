@@ -149,7 +149,8 @@ export function createPlanner(stock: Stock['inside'], trade: ReturnType<typeof c
         return bill ? [{ item, makes: formatDecimal(bill.makes), lines: bill.lines.map((line) => ({ item: line.item, quantity: formatDecimal(line.base!), waste: formatDecimal(line.waste) })) }] : [];
       }),
       levels: [...stock.levels.values()].map(({ item, warehouse, minimum }) => ({ item, warehouse, minimum: formatDecimal(minimum) })),
-      stock: [...goods.values()].map(({ item, warehouse }) => ({ item, warehouse, quantity: formatDecimal(stock.usable(item, warehouse)) })),
+      // With what waits for its inspection: stage 6 has it count, and what is held not.
+      stock: [...goods.values()].map(({ item, warehouse }) => ({ item, warehouse, quantity: formatDecimal(stock.expected(item, warehouse)) })),
       sales: lines.filter(({ order }) => order.kind === 'sales' && isLive(order)).map(({ order, line, warehouse }) => ({
         order: order.id, number: order.number, line: line.line, customer: order.partner, item: line.item, warehouse,
         quantity: formatDecimal(openOf(order, line)), reserved: formatDecimal(line.reserved), promised: line.due, wanted: line.wanted,

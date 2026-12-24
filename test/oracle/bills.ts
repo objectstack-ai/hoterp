@@ -672,11 +672,20 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
     return { all: sum(holding.map(({ base }) => base)), holding };
   };
 
+  /** Rule 218. */
+  const isNotSettled = (goods: Goods) => {
+    if (!('order' in goods)) return stock.quality.openFor(goods.movement, goods.line).length > 0;
+    return [...trade.documents.values()].some(({ id, lines }) =>
+      lines.some(({ order, orderLine, line }) => order === goods.order && orderLine === goods.line && stock.quality.openFor(id, line).length > 0));
+  };
+
   /** Rule 51. The drafts are named `as-1`, `as-2` and so on. */
   const proposeBill = (side: Side, what: (string | Goods)[], as: string, by: PermissionSet[]) => {
     allow(by, WRITE[side]);
     const drafts = new Set<string>();
     const passedOver: { order: string; line: number }[] = [];
+    /** Rule 218: the lines of which something waits for inspection or is held. */
+    const notSettled: Goods[] = [];
     const made: { partner: string; currency: string; lines: BillLine[] }[] = [];
     for (const goods of goodsOf(what, side)) {
       if ('order' in goods) {
@@ -699,13 +708,17 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
       let draft = made.filter((one) => one.partner === partner && one.currency === currency).at(-1);
       if (!draft || draft.lines.length === MAX_LINES) made.push((draft = { partner, currency, lines: [] }));
       draft.lines.push({ goods, ...written(goods, quantity) });
+      if (side === 'purchase' && isNotSettled(goods)) notSettled.push(goods);
     }
     const ids = made.map(({ partner, currency, lines }, index) => {
       const id = `${as}-${index + 1}`;
       saveBill({ id, side, kind: 'bill', partner, currency, lines }, by);
       return id;
     });
-    return { made: ids, ...(drafts.size > 0 ? { drafts: [...drafts] } : {}), ...(passedOver.length > 0 ? { passedOver } : {}) };
+    return {
+      made: ids, ...(drafts.size > 0 ? { drafts: [...drafts] } : {}), ...(passedOver.length > 0 ? { passedOver } : {}),
+      ...(notSettled.length > 0 ? { notSettled } : {}),
+    };
   };
 
   /** The lines of bills in force that bill the goods, the newest first. */
