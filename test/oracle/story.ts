@@ -175,7 +175,7 @@ export interface StoryOptions {
 }
 
 /** Numbers from 0 to 1 that depend on the seed alone (mulberry32). */
-function dice(seed: number) {
+export function dice(seed: number) {
   let state = seed >>> 0;
   const roll = () => {
     state = (state + 0x6d2b79f5) >>> 0;
@@ -188,8 +188,8 @@ function dice(seed: number) {
 }
 
 /** Prints how to tell the story again when the running test fails, or at once when it is told outside a test. */
-function nameOnFailure(options: StoryOptions) {
-  const print = () => console.error(`The story was story(${JSON.stringify(options)})`);
+export function nameOnFailure(options: { seed: number }, teller = 'story') {
+  const print = () => console.error(`The story was ${teller}(${JSON.stringify(options)})`);
   try {
     onTestFailed(print);
   } catch {
