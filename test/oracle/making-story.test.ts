@@ -1,0 +1,132 @@
+import { describe, expect, it } from 'vitest';
+import { booksOf, broken, takenFromReserved, type Books } from './holds';
+import { brokenInMaking, makingBooksOf } from './making-holds';
+import { MAKING_KINDS } from './making-story';
+import { createModel, type Answer, type Model } from './model';
+import { KINDS, play, settle, story, world, type AnyStep, type Kind, type StoryOptions } from './story';
+
+const TODAY = '2026-12-23';
+const SEEDS = Array.from({ length: 40 }, (_, i) => i + 1);
+
+/** Plays a story with work orders from the beginning, the way a posting card's test does. */
+function retell(options: Omit<StoryOptions, 'today'>, look: (model: Model, step: AnyStep, answer: Answer) => void = () => {}) {
+  const steps = story({ today: TODAY, making: true, ...options });
+  const moments: number[] = [];
+  const places = world(TODAY, options.trade !== undefined, true);
+  let moment = Date.parse(TODAY);
+  const model = createModel({ now: () => moment });
+  settle(model, places);
+  const answers = steps.map((step) => {
+    moments.push((moment = step.do === 'next day' ? Date.parse(step.day) : moment + 60_000));
+    const answer = play(model, step, moments, places);
+    look(model, step, answer);
+    return answer;
+  });
+  return { steps, answers, model };
+}
+const state = (model: Model) => {
+  const { making } = model;
+  return JSON.stringify([
+    model.ledger(), model.countings(), making.bills().map(making.bill), making.orders().map(making.order), making.issues().map(making.issue), making.reports().map(making.reportOf),
+  ]);
+};
+
+describe('random stories with work orders', () => {
+  it('are the same for the same seed, and leave the stories without work orders as they were', () => {
+    expect(story({ seed: 7, today: TODAY, making: true })).toEqual(story({ seed: 7, today: TODAY, making: true }));
+    expect(story({ seed: 7, today: TODAY, making: false })).toEqual(story({ seed: 7, today: TODAY }));
+  });
+
+  it.each(SEEDS)('seed %i leaves what the design promises', (seed) => {
+    let before = '';
+    const { model } = retell({ seed }, (model, step, answer) => {
+      const now = state(model);
+      // Rule 5: a refused document leaves no trace.
+      if (!answer.ok && before) expect(now, JSON.stringify(step)).toBe(before);
+      before = now;
+      expect(brokenInMaking(makingBooksOf(model)), JSON.stringify(step)).toEqual([]);
+    });
+    for (const day of new Set(model.ledger().map((row) => row.date))) {
+      expect(model.balances(day).filter((balance) => balance.onHand.startsWith('-'))).toEqual([]);
+    }
+  });
+
+  it.each(SEEDS.slice(0, 15))('seed %i with sales and purchase orders as well: rule 42 holds for reports and issues too', (seed) => {
+    let books: Books = { orders: [], documents: [], items: [], free: [] };
+    retell({ seed, trade: true, length: 300 }, (model, step) => {
+      const after = booksOf(model);
+      expect([...broken(after), ...brokenInMaking(makingBooksOf(model))], JSON.stringify(step)).toEqual([]);
+      const mayTake = step.do === 'post count' || step.do === 'next day' || step.do === 'correct batch' || (step.do === 'post' && model.movement(step.movement).reason === 'scrap');
+      if (!mayTake) expect(takenFromReserved(books, after), JSON.stringify(step)).toEqual([]);
+      books = after;
+    });
+  });
+
+  it('between them do everything and meet every reason to refuse', () => {
+    const met = new Set<number | string>();
+    const accepted = new Set<string>();
+    const postings = { all: 0, accepted: 0 };
+    for (const seed of SEEDS) {
+      retell({ seed }, (model, step, answer) => {
+        const posts = ['post material issue', 'post report', 'report work', 'reverse made'].includes(step.do);
+        if (posts) {
+          postings.all++;
+          if (answer.ok) postings.accepted++;
+        }
+        if (!answer.ok) return void met.add(answer.rule);
+        accepted.add(step.do);
+        if (posts && answer.again) accepted.add(`${step.do}, to be counted again`);
+        if (step.do === 'release work order' && answer.missing) accepted.add('something is short');
+        if (step.do === 'release work order' && answer.withoutMaterials) accepted.add('without materials');
+        if (step.do === 'finish' && answer.waiting) accepted.add('pieces wait');
+        if (step.do === 'finish' && answer.beyond) accepted.add('taken beyond the pieces');
+        if (step.do === 'finish' && answer.drafts) accepted.add('drafts are left');
+        if (step.do === 'issue materials' && answer.made!.length === 0) accepted.add('nothing to hand out');
+        for (const { revision, toMake, made, materials, operations } of model.making.orders().map(model.making.order)) {
+          if (revision > 2) accepted.add('a third revision');
+          if (revision > 0 && Number(made) > Number(toMake)) accepted.add('more than ordered');
+          if (materials.some(({ owed }) => owed !== '0')) accepted.add('owed');
+          if (materials.some(({ released, quantity }) => released && quantity === '0')) accepted.add('something nobody planned');
+          if (operations.filter(({ scrapped }) => scrapped !== '0').length > 1) accepted.add('scrap at two operations');
+        }
+      });
+    }
+    for (const rule of [6, 8, 12, 14, 16, 18, 101, 102, 103, 104, 106, 107, 108, 110, 113, 114, 115, 116, 'role']) expect([...met]).toContain(rule);
+    const all: string[] = [
+      'save bill', 'activate', 'new version', 'save work order', 'load bill', 'release work order', 'reopen work order', 'cancel work order', 'delete work order', 'finish',
+      'copy work order', 'change work dates', 'issue materials', 'return materials', 'save material issue', 'fill material issue', 'post material issue',
+      'delete material issue', 'save report', 'post report', 'delete report', 'start work', 'report work', 'stop work', 'reverse made',
+      'post material issue, to be counted again', 'post report, to be counted again', 'reverse made, to be counted again', 'something is short', 'without materials',
+      'pieces wait', 'taken beyond the pieces', 'drafts are left', 'nothing to hand out', 'a third revision', 'more than ordered', 'owed', 'something nobody planned',
+      'scrap at two operations',
+    ];
+    expect(all.filter((name) => !accepted.has(name))).toEqual([]);
+    expect(postings.accepted / postings.all).toBeGreaterThan(2 / 3);
+  });
+
+  it('hold nothing that is refused when refusals are off', () => {
+    for (const seed of SEEDS) {
+      const { steps, answers } = retell({ seed, kinds: { refusals: false } });
+      expect(steps.length).toBeGreaterThanOrEqual(200);
+      expect(answers.filter((answer) => !answer.ok)).toEqual([]);
+    }
+  });
+
+  it('hold only the kinds that are switched on', () => {
+    const off = Object.fromEntries(KINDS.map((kind) => [kind, false])) as Record<Kind, boolean>;
+    const none = Object.fromEntries(MAKING_KINDS.map((kind) => [kind, false]));
+    const doneBy = (making: StoryOptions['making'], kinds = {}) =>
+      new Set(SEEDS.slice(0, 10).flatMap((seed) => retell({ seed, kinds: { ...off, receipt: true, ...kinds }, making }).steps.map((step) => step.do)));
+    const onlyOrders = doneBy(none);
+    expect(onlyOrders).toContain('release work order');
+    for (const step of ['save bill', 'reopen work order', 'issue materials', 'return materials', 'save material issue', 'save report', 'report work', 'reverse made'] as const) {
+      expect(onlyOrders).not.toContain(step);
+    }
+    expect(doneBy({ ...none, reports: true })).toContain('report work');
+    expect(doneBy({ ...none, reports: true }, { reversal: true })).toContain('reverse made');
+    for (const seed of SEEDS.slice(0, 10)) {
+      const { model } = retell({ seed, making: { 'report anyway': false }, kinds: { reversal: false }, trade: undefined });
+      expect(model.making.reports().filter((id) => model.making.reportOf(id).anyway)).toEqual([]);
+    }
+  });
+});
