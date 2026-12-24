@@ -207,16 +207,21 @@ export const ORDER_REFUSALS = {
       never: { message: 'Line {{line}}: {{order}} has not been confirmed yet. Confirm it, then post {{document}}.' },
       closed: { message: 'Line {{line}}: {{order}} is closed. Reopen and confirm it, then post {{document}}.' },
       cancelled: { message: 'Line {{line}}: {{order}} is cancelled. Delete the line.' },
+      reversing: { message: 'Line {{line}}: {{order}} is being changed. {{document}} can be reversed once the order is confirmed again.' },
     },
   },
 
   // 35: not more than ordered
   MORE_THAN_ORDERED: {
-    message:
-      'Line {{line}}: {{quantity}} {{item}} are too many for {{order}}. {{ordered}} are ordered, {{delivered}} have been delivered, and at most {{rest}} more can be. Lower the quantity, or ask Sales to change the order.',
+    message: 'Nothing was posted.',
     status: 409,
-    params: ['line', 'item', 'order', 'quantity', 'ordered', 'delivered', 'rest'],
+    params: ['line', 'item', 'order', 'quantity', 'ordered', 'delivered', 'rest', 'count'],
     reasons: {
+      // line: '2', or '1, 2' when both are for one order line
+      delivered: {
+        message:
+          'Line {{line}}: {{quantity}} {{item}} are too many for {{order}}. {{ordered}} are ordered, {{delivered}} have been delivered, and at most {{rest}} more can be. Lower the quantity, or ask Sales to change the order.',
+      },
       received: {
         message:
           'Line {{line}}: {{quantity}} {{item}} are too many for {{order}}. {{ordered}} are ordered, {{delivered}} have been received, and at most {{rest}} more can be. Receive the others as a stock movement, or ask Purchasing to change the order.',
@@ -224,6 +229,7 @@ export const ORDER_REFUSALS = {
       replaced: {
         message: 'Line {{line}}: the replacement for these {{quantity}} {{item}} of {{order}} has already moved, so the return cannot be reversed.',
       },
+      more: MORE,
     },
   },
 
@@ -288,6 +294,13 @@ export const ORDER_REFUSALS = {
     message: 'Line {{line}}: {{order}} is closed, so nothing is sent for it any more. Reopen and confirm it, or return {{item}} without a replacement.',
     status: 409,
     params: ['line', 'item', 'order'],
+  },
+
+  // Who may do what: Sales posts a delivery of services only
+  GOODS_ON_DELIVERY: {
+    message: 'Line {{line}}: {{item}} leaves the warehouse, so a stock clerk or a stock manager posts {{document}}.',
+    status: 403,
+    params: ['document', 'line', 'item'],
   },
 
   // 40: reversing

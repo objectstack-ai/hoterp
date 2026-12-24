@@ -26,12 +26,14 @@ export const erp_delivery: ObjectTranslationData = {
       label: '过账',
       confirmText: '确定过账 {{ record.delivery_number }}？过账后不能再修改，只能冲销。',
       successMessage: '{{ record.delivery_number }} 已过账。',
+      outcomeMessages: { count_again: '{{ record.delivery_number }} 已过账。这些货物可能已经算在某次盘点里，请重新盘点：{{ result.count_again }}。' },
       refusals: refusalsOf(PostDelivery),
     },
     erp_fill_in_delivery_batches: {
       label: '分配批次',
       description: '把没有批次的行分配到现有批次，先到期的先用。',
       successMessage: '批次已分配。',
+      outcomeMessages: { partly: '还有 {{ result.left }} 行没有批次。', nothing: '没有需要分配批次的行。' },
       refusals: refusalsOf(FillInDeliveryBatches),
     },
     erp_return_delivery: {
@@ -45,6 +47,9 @@ export const erp_delivery: ObjectTranslationData = {
       description: '用于本来就不该过账的发货单。货物真的退回来时，请用退货。',
       submitText: '冲销',
       successMessage: '{{ record.delivery_number }} 已由 {{ result.delivery_number }} 冲销。',
+      outcomeMessages: {
+        count_again: '{{ record.delivery_number }} 已由 {{ result.delivery_number }} 冲销。它可能已经算在某次盘点里，请重新盘点：{{ result.count_again }}。',
+      },
       params: { delivery_date: { label: '日期', helpText: '留空表示今天。不能早于发货单的日期，也不能晚于今天。' } },
       refusals: refusalsOf(ReverseDelivery),
     },

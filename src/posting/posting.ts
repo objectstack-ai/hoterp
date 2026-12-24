@@ -173,6 +173,7 @@ export const POSTING_REFUSALS = [
   'STOCK_BUSY',
   'ITEM_CHANGED',
   'SERVICE_NOT_IN_STOCK',
+  'RESERVED_FOR_OTHERS',
 ] satisfies RefusalCode[];
 
 const POSTING_ROUTINE = `
@@ -413,7 +414,7 @@ const postRows = async ({ today, date, rows, locks, releases = [], check, refuse
     await refuseShort(gaps, 'NOT_ENOUGH_STOCK_THEN',
       ({ day }, decimals) => ({ date: day.date, ending: inDecimals(day.ending, decimals) }));
   }
-  await refuseReserved({ today, rows, written, releases });
+  await refuseReserved({ today, rows, releases });
   if (check)
     await check(written.filter(({ lock }) => !lock).map(({ item, warehouse, batch, before, after, last_counted_at }) => (
       { item, warehouse, batch, before: fromWhole(before), after: fromWhole(after), last_counted_at }

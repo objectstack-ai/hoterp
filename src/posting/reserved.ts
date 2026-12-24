@@ -1,3 +1,5 @@
+import type { PostingRow } from './posting.js';
+
 /**
  * How much of an item is reserved in a warehouse, how much can be used there, and rule 42 of docs/stages/02/design.md, which compares the
  * two. The source text is part of the posting routine, so every body that posts has it. ⛔ Never copy it by hand.
@@ -13,10 +15,11 @@ export interface Reserved {
   /** Sums of what is on hand over all batches that have not expired today, by `item|warehouse`. */
   usableIn(places: Place[], today: string): Promise<Map<string, number>>;
   /**
-   * Rule 42, step 4 of the posting routine: refuses with RESERVED_FOR_OTHERS when a posting has taken more out of a place than it releases
-   * there and leaves less than is reserved. `written` are the balances after the posting, with `item`, `warehouse` and `change`.
+   * Rule 42, step 4 of the posting routine, when the balances are written: refuses with RESERVED_FOR_OTHERS when the rows take more usable stock
+   * out of a place than the posting releases there and leave less than is reserved. Every such place is named, with the orders that hold it. A
+   * release that is `if_needed` gets here the quantity that the posting needs of it, so read it afterwards and not before.
    */
-  refuseReserved(posting: { today: string; rows: { reason: string }[]; written: object[]; releases: Release[] }): Promise<void>;
+  refuseReserved(posting: { today: string; rows: PostingRow[]; releases: Release[] }): Promise<void>;
 }
 
 export interface Place {
@@ -24,14 +27,15 @@ export interface Place {
   warehouse: string;
 }
 
-/** What a posting gives back of its own reservations: rule 44, and rule 42 for a return to a supplier. */
+/** What a posting gives back of its own reservations: rule 44, and rule 42 for goods that go back to a supplier. */
 export interface Release extends Place {
   /** The sales order line, and how much of its reservation, as a whole number. */
   order_line: string;
   quantity: number;
+  /** Rule 42 for goods that were bought for the line: `quantity` is the most it may give back, and `refuseReserved` lowers it to what is needed. */
+  if_needed?: boolean;
 }
 
-/** ⚠ Until card 6 writes rule 42, `refuseReserved` lets everything pass. */
 export const RESERVED = `
 const placeOf = (row) => row.item + '|' + row.warehouse;
 const sumByPlace = async (object, field, unit, places, where) => {
@@ -52,5 +56,66 @@ const reservedIn = (places) => sumByPlace('erp_sales_order_line', 'reserved_quan
 const usableIn = (places, today) => sumByPlace('erp_stock_balance', 'on_hand', 'unit', places, {
   on_hand: { $gt: 0 }, $or: [{ batch: null }, { batch: { expires_on: null } }, { batch: { expires_on: { $gte: today } } }],
 });
-const refuseReserved = async ({ today, rows, written, releases }) => {};
+/** The orders that hold a place, in the order of rule 43, without what the posting itself gives back by order line. More than ten end with a sign. */
+const holdersOf = async ({ item, warehouse }, given) => {
+  const lines = await ctx.api.object('erp_sales_order_line').find({
+    where: { item, warehouse, reserved_quantity: { $gt: 0 } }, fields: ['id', 'line_number', 'sales_order', 'promised_on', 'reserved_quantity'], limit: 1000,
+  });
+  const holding = lines.filter((line) => whole(line.reserved_quantity) > (given.get(line.id) || 0));
+  const orders = await byId('erp_sales_order', holding.map((line) => line.sales_order), ['order_number', 'first_confirmed_at']);
+  const keyOf = ({ promised_on, sales_order, line_number }) => {
+    const { order_number, first_confirmed_at } = orders.get(sales_order);
+    return [promised_on ? String(promised_on).slice(0, 10) : '9999-12-31', first_confirmed_at ? Date.parse(first_confirmed_at) : 0, order_number, line_number];
+  };
+  const keyed = holding.map((line) => ({ key: keyOf(line), order_number: orders.get(line.sales_order).order_number }));
+  keyed.sort((a, b) => {
+    const at = a.key.findIndex((part, i) => part !== b.key[i]);
+    return at < 0 ? 0 : a.key[at] < b.key[at] ? -1 : 1;
+  });
+  const numbers = [...new Set(keyed.map(({ order_number }) => order_number))];
+  return [...numbers.slice(0, 10), ...(numbers.length > 10 ? ['…'] : [])].join(', ');
+};
+const refuseReserved = async ({ today, rows, releases }) => {
+  // A count and scrap say what is already so.
+  const asked = rows.filter(({ reason }) => reason !== 'count' && reason !== 'scrap');
+  if (!asked.some(({ quantity }) => quantity < 0)) return;
+  const batches = await byId('erp_batch', asked.map(({ batch }) => batch), ['expires_on']);
+  const taken = new Map();
+  for (const { item, warehouse, batch, quantity } of asked) {
+    const expires_on = batch && batches.get(batch).expires_on;
+    if (expires_on && String(expires_on).slice(0, 10) < today) continue;
+    const key = placeOf({ item, warehouse });
+    if (!taken.has(key)) taken.set(key, { item, warehouse, asked: 0 });
+    taken.get(key).asked -= whole(quantity);
+  }
+  const places = [...taken.values()].filter((place) => place.asked > 0);
+  if (!places.length) return;
+  const reserved = await reservedIn(places);
+  const usable = await usableIn(places, today);
+  const refused = [];
+  for (const place of places) {
+    const own = releases.filter((release) => placeOf(release) === placeOf(place));
+    const left = usable.get(placeOf(place)) || 0;
+    let held = reserved.get(placeOf(place)) || 0;
+    let beyond = place.asked;
+    for (const { quantity } of own.filter(({ if_needed }) => !if_needed)) [held, beyond] = [held - quantity, beyond - quantity];
+    // Of what was bought for an order, only as much as makes one of the two come out.
+    for (const release of own.filter(({ if_needed }) => if_needed)) {
+      release.quantity = Math.max(0, Math.min(release.quantity, beyond, held - left));
+      [held, beyond] = [held - release.quantity, beyond - release.quantity];
+    }
+    if (beyond > 0 && left < held) refused.push({ ...place, usable: left + place.asked, reserved: held });
+  }
+  if (!refused.length) return;
+  const given = new Map();
+  for (const { order_line, quantity } of releases) given.set(order_line, (given.get(order_line) || 0) + quantity);
+  const names = await namesOf(refused);
+  const found = [];
+  for (const [i, place] of refused.entries()) {
+    const { item, warehouse, decimals } = names[i];
+    const [asked, usable, reserved] = [place.asked, place.usable, place.reserved].map((count) => inDecimals(count, decimals));
+    found.push({ reason: 'item', params: { item, warehouse, asked, usable, reserved, orders: i < 5 ? await holdersOf(place, given) : '' } });
+  }
+  refuseAll('RESERVED_FOR_OTHERS', found);
+};
 `;

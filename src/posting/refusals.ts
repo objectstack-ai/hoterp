@@ -36,7 +36,12 @@ const REFUSALS = {
     status: 400,
     params: ['document'],
   },
-  WAREHOUSE_MISSING: { message: '{{document}} has no warehouse. Choose one, then post it.', status: 409, params: ['document'] },
+  WAREHOUSE_MISSING: {
+    message: '{{document}} has no warehouse. Choose one, then post it.',
+    status: 409,
+    params: ['document'],
+    reasons: { filling: { message: '{{document}} has no warehouse. Choose one, then fill in the batches.' } },
+  },
 
   // 1, 2: quantities and units
   QUANTITY_NOT_ABOVE_ZERO: {
@@ -260,6 +265,7 @@ const REFUSALS = {
   NOTHING_TO_FILL: {
     message: 'Batches are filled in on a draft issue or transfer only.',
     status: 409,
+    reasons: { returned: { message: 'What comes back has the batch it left with. Batches are filled in on a delivery only.' } },
   },
 
   // 18: reversing
@@ -268,6 +274,9 @@ const REFUSALS = {
     message: '{{document}} reverses another movement and cannot be reversed itself. Enter the movement again.',
     status: 409,
     params: ['document'],
+    reasons: {
+      goods: { message: '{{document}} reverses another document and cannot be reversed itself. Receive or deliver the goods again.' },
+    },
   },
   REVERSED_TOO_EARLY: {
     message: '{{document}} is dated {{document_date}}. Its reversal cannot be dated earlier.',
