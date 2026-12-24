@@ -16,7 +16,10 @@ const MEANT: string[] = [];
  */
 it('choosing a record on a line of a document fills in nothing that the line only happens to call by the same name', () => {
   const lines = declared.flatMap(({ fieldGroups = [] }) =>
-    fieldGroups.flatMap(({ relatedList, formColumns = [] }) => (relatedList ? [[relatedList, objects.get(relatedList)!, formColumns] as const] : [])),
+    fieldGroups.flatMap(({ relatedList, formColumns = [] }) => {
+      const [line] = relatedList?.split('.') ?? []; // `line.field` where the line names the document in two fields
+      return line ? [[line, objects.get(line)!, formColumns] as const] : [];
+    }),
   );
   expect(lines.map(([name]) => name)).toEqual(expect.arrayContaining(['erp_stock_movement_line', 'erp_stock_count_line']));
 
