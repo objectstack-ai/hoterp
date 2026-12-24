@@ -434,6 +434,9 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
     /** One run of the costing job, over all items. */
     run,
     notValued,
+    entries: () => entries.map(({ id, kind, date, reversedOn }) => ({ id, kind, date, reversedOn: reversedOn ?? null })),
+    /** The day the accounts are closed through, empty when they never were. */
+    closedThrough: () => stock.accountsClosedThrough(),
 
     // ---- What the rules leave behind ----
 
