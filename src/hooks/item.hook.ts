@@ -10,7 +10,8 @@ import { refusals } from '../posting/refusals.js';
  * A ledger row is never deleted, so one that is there refuses at once. Without one the balance rows of the item are written, in the
  * order of their ids like posting does, and then the ledger is looked at again. So this waits for a posting under way and sees its
  * ledger rows, and a posting that waits for this looks at the item again. Two changes of one item wait for each other the same way.
- * The balance rows get the new base unit, because they show it. The reorder levels of what becomes a service go: it has none.
+ * The balance rows get the new base unit, because they show it. What has reorder levels becomes no service: a
+ * minimum that somebody entered does not disappear beside another change.
  */
 export const KeepItemThatMoved = defineHook({
   name: 'erp_item_that_moved',
@@ -42,6 +43,8 @@ export const KeepItemThatMoved = defineHook({
       await refuseIfMoved();
       if (ctx.previous.batch_tracked && !next.batch_tracked && (await ctx.api.object('erp_batch').findOne({ where: { item }, fields: ['id'] })))
         throw { code: 'ITEM_HAS_BATCHES', params };
+      if (otherKind && isService(next) && (await ctx.api.object('erp_reorder_level').findOne({ where: { item }, fields: ['id'] })))
+        throw { code: 'KIND_STAYS', reason: 'levels', params };
       const Balance = ctx.api.object('erp_stock_balance');
       for (let last = ''; ; ) {
         const [balance] = await Balance.find({ where: { item, id: { $gt: last } }, orderBy: [{ field: 'id', order: 'asc' }], fields: ['id'], limit: 1 });
@@ -50,7 +53,6 @@ export const KeepItemThatMoved = defineHook({
         last = balance.id;
       }
       await refuseIfMoved();
-      if (otherKind && isService(next)) await ctx.api.object('erp_reorder_level').delete({ multi: true, where: { item } });
     `,
     capabilities: ['api.read', 'api.write'],
     timeoutMs: 5_000,

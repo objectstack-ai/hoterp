@@ -1,0 +1,41 @@
+@import 'tailwindcss';
+@import 'fumadocs-ui/css/neutral.css';
+@import 'fumadocs-ui/css/preset.css';
+
+@theme {
+  --font-sans: 'Archivo Variable', ui-sans-serif, system-ui, sans-serif;
+  --color-fd-primary: #c8371b;
+  --color-hot: #c8371b;
+}
+.dark {
+  --color-fd-primary: #ff7a59;
+  --color-hot: #ff7a59;
+}
+
+.wordmark {
+  font-stretch: 118%;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+}
+.display {
+  font-stretch: 112%;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.04;
+  text-wrap: balance;
+}
+/* A screen of the app, drawn as the app draws it: always light. */
+.screen {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--color-fd-border);
+  border-radius: 10px;
+}
+.dark .screen { filter: brightness(0.92); }
+
+a:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--color-hot);
+  outline-offset: 2px;
+}
