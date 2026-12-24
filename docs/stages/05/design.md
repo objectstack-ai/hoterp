@@ -34,7 +34,7 @@ The whole stage is agreed once and built in three parts, each of which can be in
   it also for orders that were not finished before.
 
 The parts are accepted one by one: 5A with EX-05-01 to EX-05-29 and EX-05-61 to
-EX-05-78, 5B with EX-05-31 to EX-05-49 and EX-05-81 to EX-05-91, 5C with EX-05-51 to EX-05-60.
+EX-05-79, 5B with EX-05-31 to EX-05-49 and EX-05-81 to EX-05-92, 5C with EX-05-51 to EX-05-60.
 
 ## Words used here
 
@@ -128,8 +128,10 @@ receipt makes is posted and reversed with the receipt and never alone.
      place and suggests into the one the place is named after. What a warehouse that is not planned holds, needs or expects is left out:
      returned or damaged goods. An inactive warehouse is planned as long as something in it counts; a place named after an inactive one is
      not planned, and neither is anything without a main warehouse in Settings; the run says so. A warehouse with which another one is
-     planned stays *by itself* until that is changed. The page of the plan names the warehouses of each place and those left out, and so
-     does the answer when the first item is set to *by need*: a warehouse for returned or damaged goods has to be marked, or its stock
+     planned stays *by itself* until that is changed. The main one is planned as the main one and nothing else: another choice for it is
+     refused, naming it for another warehouse is too, because that is the default, and a warehouse with which others are planned by name
+     does not become the main one before they are changed. The page of the plan names the warehouses of each place and those left out, and
+     so does the answer when the first item is set to *by need*: a warehouse for returned or damaged goods has to be marked, or its stock
      counts. Between two places nothing is suggested, and inside a place nothing says that the stock lies in the wrong one of its
      warehouses: a transfer is a person's decision.
 253. **What a run reads** is what is there while it reads. What is posted, confirmed or changed meanwhile may be in it or not, and is in
@@ -146,8 +148,9 @@ receipt makes is posted and reversed with the receipt and never alone.
 
      A day in the past counts as today. A sales order that was never confirmed is no need. What is reserved for a line or a material is
      covered already and taken from the usable stock; only the rest is a need below. If more is reserved in a place than is usable there,
-     the reservations of the latest needs are not covered, as far as it takes; of one day those taken last by rule 257. A suggestion that
-     is only for a minimum passes that mark down: what its materials need is a need for the minimum as well, on its own day.
+     the reservations of the latest needs are not covered, as far as it takes; of one day those taken last by rule 257. A suggestion is
+     *for the minimum only* if everything it covers is, what its surplus covers included. It passes that mark down: what its materials
+     need is a need for the minimum as well, on its own day.
 255. **Supplies**, each with a day:
 
      | Supply | Quantity | Day |
@@ -159,13 +162,14 @@ receipt makes is posted and reversed with the receipt and never alone.
      | a live work order; one that was never released | open; quantity | *due on*, else *start on* + days to get it, else today + days to get it for a live one and the day it was entered + days to get it for a draft |
 
      A day in the past counts as today. A batch that expires later counts as long as it is usable today.
-256. **Made or bought for somebody.** A supply that names a sales order line or a material covers that one first (rules 45 and 126), and
-     what is left over is for everybody.
+256. **Made or bought for somebody.** A supply that names a sales order line or a material covers that one first (rules 45 and 126), in
+     the same planning place, whichever of its warehouses either names, and what is left over is for everybody.
 257. **Matching.** The needs of an item in a planning place are taken by day; on one day sales orders first, then work orders, then
-     suggestions, then the minimum, each by document and line number. A need takes from the stock, then from the supplies by day, *whatever
-     their day*, and only then from new suggestions. On one day supplies that are drafts come last; otherwise purchase orders come before
-     requests and these before work orders, each by number. So nothing is ordered twice because something comes late: what comes late gets a
-     message. A yearly order covers next week's need too, with the message *needed earlier*.
+     suggestions, then the minimum; orders by document and line number, suggestions by the code of what they make and then by the line of
+     its bill. A need takes from the stock, then from the supplies by day, *whatever their day*, and only then from new suggestions. On
+     one day supplies that are drafts come last; otherwise purchase orders come before requests and these before work orders, each by
+     number. So nothing is ordered twice because something comes late: what comes late gets a message. A yearly order covers next week's
+     need too, with the message *needed earlier*.
 258. **New suggestions.** The first need that is not covered opens a suggestion for its day. If it cannot be there before today + the days to
      get it, it counts from that day. It takes every further uncovered need up to and including *needs of n days together* after its day.
      Its quantity is their sum, raised to the smallest order, then up to the next multiple, then up to the item's decimals. What it has too
@@ -176,16 +180,19 @@ receipt makes is posted and reversed with the receipt and never alone.
      material it still needs comes after the day it needs it. A need is served on the day on which the last of what covers it is ready. A
      suggestion that is ready after it is needed is *late by* the difference, and a sales order line that is served after its day is on
      the list *Late for customers* with both days. A material that comes late moves the whole order by as much, even if there was room
-     between start and due, because that room was planned. A day before today is compared as it is, so an order that is overdue is on the
-     list. What a need asks of an item that could not be planned, and what neither stock nor orders cover, is never served: what is above
-     it *waits for* that item, and its sales order lines are on the list without a day. A suggestion for the minimum only is never late.
-     Items planned by level are not looked at. Lateness changes no quantity and no other date.
+     between start and due, because that room was planned. A sales order line is compared with its own day even if that is before today,
+     so an order that is overdue is on the list. A work order whose own product is among its materials, as in rework, and that has nothing
+     else to take it from, is never ready and waits for that product. What a need asks of an item that could not be planned, and what
+     neither stock nor orders cover, is never served: what is above it *waits for* that item (up to five are named), and its sales order
+     lines are on the list without a day. A suggestion for the minimum only is never late. Items planned by level are not looked at.
+     Lateness changes no quantity and no other date.
 260. **All levels.** An item is planned after everything that is made from it, by the active bills of the planned items that are made. The
      needs of its suggestions go into the planning place itself, whatever warehouse the materials will be taken from there. An item cannot
-     be planned if it is inactive, if it is made from itself over any number of levels, or if we make it and it has no active bill or its
-     base unit is no longer the bill's. Its stock and what is on order cover its needs, but it gets no suggestions and passes no needs
-     down. Everything else is planned. *Could not be planned* names it with the reason, and with it the planned items of its active bill,
-     if it has one, whose plan misses that need. An inactive material does not stop the product.
+     be planned if it is inactive, if it is made from itself over any number of levels (by the active bills of all planned items we make,
+     inactive ones too), or if we make it and it has no active bill or its base unit is no longer the bill's. Its stock and what is on
+     order cover its needs, but it gets no suggestions and passes no needs down. Everything else is planned. *Could not be planned* names
+     it with the reason, and with it the planned items of its active bill, if it has one, because their plan misses what it would need. An
+     inactive material does not stop the product.
 261. **Messages about what is on order.** After matching, each supply that is not stock gets at most one message for its day, one for its
      quantity and one because nobody has acted on it. Its quantity is the one of rule 255, and a row that counts for nothing there gets no
      message for its quantity:
@@ -195,13 +202,13 @@ receipt makes is posted and reversed with the receipt and never alone.
      - *less needed*, when what it covers, raised as in rule 258, is less than its quantity by more than the percentage in Settings, with
        that quantity; *not needed* when it covers nothing;
      - *still a draft*, when it is a request, or an order or work order that was never confirmed or released, and its day, or the day of
-       the first need it covers if that is later, less the days to get it is before today. A forgotten draft would otherwise keep the plan
-       from suggesting anything.
+       the first need it covers other than the minimum if that is later, less the days to get it is before today. A row that counts for
+       nothing can get this message. A forgotten draft would otherwise keep the plan from suggesting anything.
 
      A need for the minimum, its own or one passed down, counts as something a supply covers, but asks for no other day. A message changes
      nothing: a purchase order is agreed with somebody. It names the document, and whoever may changes its dates (rules 30 and 107) or
      reopens it; a request is ordered or withdrawn. A message that somebody has marked as *seen* is hidden until anything on it changes,
-     *still a draft* for seven days at most.
+     other than a day that is only counted from today, and *still a draft* for seven days at most.
 262. **The run.** Every night at two o'clock in the organization's time zone, and when somebody presses **Calculate**. That notes the wish
      and returns at once; a job that looks every minute takes it. A second press while one waits says so; a press while one runs notes one
      more. One run is worked at a time. It shows a sign of life after every step; one that has shown none for ten minutes is given up and
@@ -218,18 +225,18 @@ receipt makes is posted and reversed with the receipt and never alone.
      by* in place of *expected on*. *Make* makes one draft work order for each ticked suggestion to make, from the bill that is active
      then, with the place's warehouse for materials and product, its *start on*, and *due on* = *start on* + days to get it. If *order on*
      or *start on* has passed since the run, both days are counted from today. At most 500 at once. Left alone and named are a suggestion
-     without an active supplier or bill, one whose item is not planned by need any more, and one that is **not the earliest** open one of
-     its item and place, unless the earlier ones are accepted with it: the next run would give what it brings to the earlier need and ask
-     for it again. The answer names the drafts. Nothing is confirmed or released by itself. A draft that is deleted or cancelled makes the
-     next run suggest again.
+     without an active supplier (not for *Request*, which names none) or bill, one whose item is not planned by need any more, and one
+     that is **not the earliest** open one of its item and place, unless the earlier ones are accepted with it: the next run would give
+     what it brings to the earlier need and ask for it again. The answer names the drafts. Nothing is confirmed or released by itself. A
+     draft that is deleted or cancelled makes the next run suggest again.
 264. **Never twice.** A suggestion is accepted once; of two people one gets the draft and the other is told. While a run writes, nothing
      is accepted, and the answer says to try again. And before a suggestion is accepted, the cover of its item is worked out as it is now,
      the suggestion included, with what the active bills say of the suggestions to make that are still open. If that is not above what the
      run left, it is accepted; if it is below, more is needed, and the next run suggests the rest. If it is above, somebody has ordered or
      made meanwhile, or less is needed: then the item is planned once more, alone and as things are now, and a ticked suggestion is
-     accepted if one with the same quantity and the same *needed on* comes out; for the minimum only, the same quantity is enough.
-     Otherwise it is refused, and *Calculate* puts it right. More than 50 items in one press are not planned again but refused. The others
-     of the same press go on.
+     accepted if one with the same quantity and the same *needed on* comes out; for one that was opened by a minimum, whose day moves on
+     with today, the same quantity is enough. Otherwise it is refused, and *Calculate* puts it right. At most 50 items are planned again
+     in one press, by item code; those after them are refused. The others of the same press go on.
 265. **What accepting changes.** A suggestion that was accepted as it was, with nothing else changed, leaves the quantity and days of every
      other suggestion of the next run as they are, on all levels. *Ready on* and the messages may differ, because the new order takes its
      place by day.
@@ -246,10 +253,11 @@ receipt makes is posted and reversed with the receipt and never alone.
      always a reported one: naming a service sets that mark and sets setup and minutes to zero, and they stay so. On a work order it has a
      **supplier** too: that of its work center when the service or the work center is chosen or copied, or another one that is typed. A
      service that does not fit stops Activate and Release, a missing or inactive supplier Release. A work center that gets a supplier, or
-     another one, changes no bill and no work order. On a draft or reopened order, service and supplier can be changed, or the service
-     emptied so that the work is done in the house this once, as long as no purchase order line for the operation has anything open or
-     could be confirmed, and nothing is *at the supplier*. So a second supplier can go on where the first one stopped. An item that is
-     made outside altogether has a bill with one outside operation.
+     another one, changes no bill and no work order. Copy of a work order looks at the work center again, so a supplier that was typed is
+     not copied. On a draft or reopened order, service and supplier can be changed, or the service emptied so that the work is done in the
+     house this once, as long as no purchase order line for the operation has anything open or could be confirmed, and nothing is *at the
+     supplier*. So a second supplier can go on where the first one stopped. An item that is made outside altogether has a bill with one
+     outside operation.
 272. **A purchase order line for outside work** names the operation. Its item is the operation's service and it is in the base unit. Its
      warehouse, which rule 29 does not want for a service, is that of the work order's product; it says where the pieces are delivered and
      can be changed. Confirm asks, for each line with something open, that the supplier and the service are still those of the operation
@@ -261,12 +269,12 @@ receipt makes is posted and reversed with the receipt and never alone.
      a line for each operation: *left to do* − *on order* − what lines that were never confirmed hold for it, on purchase orders that can
      still be confirmed, reopened ones too. Nothing left, no line, and the answer names the orders that hold it. *Expected on* is the work
      order's *due on* for its last operation, not before today, and empty for others.
-274. **Sending.** What goes to the supplier goes on an *issue* of stage 4 that names the outside operation. **Send** makes it: the drafts of
-     rule 112, for the materials of this operation only, the first of them also with the pieces that can go: *ready* − *at the supplier* −
-     the pieces on other drafts, never below zero. For the first reported operation there are none, because there is nothing yet to send.
-     An issue or return may have pieces and no lines; rules 12 and 13 hold for it all the same. The materials are the order's from then on,
-     as anywhere in stage 4: no stock lies at the supplier, and what is out for the operation is shown on its page. A material of an outside
-     operation is *by hand* unless somebody changes it.
+274. **Sending.** What goes to the supplier goes on an *issue* of stage 4 that names the outside operation. **Send** makes it: the drafts
+     of rule 112, for the materials of this operation only, the first of them also with the pieces that can go: *ready* − *at the
+     supplier* − the pieces on other drafts, never below zero. For the first reported operation there are none, because there is nothing
+     yet to send, and pieces typed for it are refused. An issue or return may have pieces and no lines; rules 12 and 13 hold for it all
+     the same. The materials are the order's from then on, as anywhere in stage 4: no stock lies at the supplier, and what is out for the
+     operation is shown on its page. A material of an outside operation is *by hand* unless somebody changes it.
 
      *Sent* = the pieces issues in force took along, less those returns in force brought back, plus what must have gone without an issue:
      the most by which, going through these documents and the operation's reports in the order they were posted, *processed* was ever
@@ -280,21 +288,25 @@ receipt makes is posted and reversed with the receipt and never alone.
 276. **Receiving.** A line of a purchase receipt that names an order line for outside work has good pieces (its quantity), scrapped pieces
      with a reason, and for the last operation the batch number of rule 118. Good or scrapped is above zero, unless a material of the
      operation is owed and the line takes some of it, as in rule 114. Posting the receipt makes and posts for each such line the
-     production report of that operation, with the date of the receipt, in the same transaction; the lines of one work order by operation
-     number. Rules 114 to 118 hold and refuse the receipt as they refuse a report, *Report anyway* included. The product comes into the
-     warehouse of the receipt, and what rule 126 reserves for somebody is reserved. On the order line *delivered* goes up by the good
-     pieces, and by the scrapped ones too where *scrapped pieces are paid*; rule 35 holds for it. The purchase order is confirmed and the
-     work order released; for a line that only takes what is owed the purchase order may be closed.
+     production report of that operation, with the date of the receipt, in the same transaction; goods on the same receipt first, so that
+     a report can take what came with it, and then the lines of one work order by operation number. Rules 114 to 118 hold and refuse the
+     receipt as they refuse a report, *Report anyway* included. The product comes into the warehouse of the receipt, and what rule 126
+     reserves for somebody is reserved. On the order line *delivered* goes up by the good pieces, and by the scrapped ones too where
+     *scrapped pieces are paid*; rule 35 holds for it. The purchase order is confirmed and the work order released; for a line that only
+     takes what is owed the purchase order may be closed.
 277. Reversing the receipt reverses its reports (rule 120); the purchase order is confirmed or closed, the work order released. An outside
-     operation cannot be reported or started in any other way, and its report cannot be reversed alone. Nor are its pieces sent back with a
-     return to the supplier. Pieces that have to be done again and count as good by now are a work order of their own whose material is the
-     product (rule 106), with the outside operation, at a price of zero if the supplier does it for nothing; or the receipt that should not
-     have counted them is reversed, and entered again without them.
-278. *On order* is written whenever *open* changes on a line that names the operation, whatever state the work order is in: by Confirm,
-     Close, Cancel, receipts and their reversals, and when a line that was confirmed is deleted from a reopened order. Reopen changes
-     nothing that is open. Finish and Cancel of a work order change no purchase order; the answer names those that still have something
-     open for it, and they stand on the list *Outside work* as *not needed any more*. So does an operation of a released order of which
-     more is on order than is left to do, and one of an order that was never released if it is more than the order's quantity.
+     operation cannot be reported or started in any other way, and its report cannot be reversed alone. A report from before the operation
+     was given to a supplier has no receipt and is reversed as in stage 4. Nor are the pieces of an outside operation sent back with a
+     return to the supplier. Pieces that have to be done again and count as good by now are a work order of their own whose material is
+     the product (rule 106), with the outside operation, at a price of zero if the supplier does it for nothing; or the receipt that
+     should not have counted them is reversed, and entered again without them.
+278. A purchase order is not cancelled while a receipt in force names a line of it for outside work, also one that brought nothing but
+     scrap that is not paid. *On order* is written whenever *open* changes on a line that names the operation, whatever state the work
+     order is in: by Confirm, Close, Cancel, receipts and their reversals, and when a line that was confirmed is deleted from a reopened
+     order. Reopen changes nothing that is open. Finish and Cancel of a work order change no purchase order; the answer names those that
+     still have something open for it, and they stand on the list *Outside work* as *not needed any more*. So does an operation of a
+     released order of which more is on order than is left to do, and one of an order that was never released if it is more than the
+     order's quantity.
 279. An operation that a purchase order line names is not deleted, and nor is its work order, unless that purchase order is cancelled, and
      neither is one that an issue or return names. A supplier, work center or service that an outside operation of a live work order names
      is not made inactive.
@@ -306,18 +318,20 @@ These rules use the words of stage 3, rules 73 to 81, and of stage 4, rules 129 
 291. What a receipt line for outside work *keeps* is what it added to *delivered*, so paid scrap too, and nothing when it is reversed. It
      is worth what rule 74 gives it as if it were goods: what is billed at the bill's cost, with its credits and the tax that counts as
      cost, and the rest *expected* at the cost row of the order line. The sum is dated and written like the rows of rule 74, but in
-     `erp_outside_cost`, because it values no goods in stock.
+     `erp_outside_cost`, because it values no goods in stock. No cost is set for such a line and none is added to it (rules 75 and 76):
+     without a price it costs nothing until the order gets one or the bill comes, and the work order says so.
 292. A work order costs its outside work too: rule 129 adds the rows of its operations. The value rows of what it made get a third kind,
      *outside*, beside *material* and *work*. The expected amount of rule 130 is the sum over its outside operations of *to make* × the
-     cost of one on the newest confirmed purchase order line for the operation, as rule 74 has it for an order line, else the supplier's
-     price (rule 28), without tax, at today's rate, else zero, in which case the order says so. It is worked out after a Release and it
-     alone again after every Confirm of a line for the operation; reports valued before keep theirs. Finish settles it as rule 131 does
-     the others, and a bill that comes after Finish is a later change of cost.
+     cost of one on the purchase order line for the operation that was confirmed last, open or not, as rule 74 has it for an order line;
+     if that has no price, the supplier's price (rule 28), without tax, at today's rate; else zero, in which case the order says so. It is
+     worked out after a Release and it alone again after every Confirm of a line for the operation; reports valued before keep theirs.
+     Finish settles it as rule 131 does the others, and a bill that comes after Finish is a later change of cost.
 293. In rule 89 *production* holds outside work through what was made. A line of its own, *outside work received, not billed*, has the
      *expected* part at the end, and it is not in *received, not billed*. In the cost journal (rule 91) its change stands against the
-     account of production, and suppliers' bills for outside work are booked there as well: the accountant names the account of production
-     for the item group of these services, and Settings lists services of outside operations whose group has another one. What is left on
-     that account is then work in progress, loss, and wages, as in stage 4.
+     account of production, and suppliers' bills for outside work are booked there as well, also what they bill before it is received and
+     what a credit differs by its exchange rate: the accountant names the account of production for the item group of these services, and
+     Settings lists services of outside operations whose group has another one. What is left on that account is then work in progress,
+     loss, and wages, as in stage 4.
 
 ## Who may do what
 
@@ -385,6 +399,7 @@ is away, one came back with a scratched piece, one is ordered and not sent. A dr
 | Rule 10 | an issue or return with pieces needs no line | 5B |
 | Rule 11 | also for the supplier, work center and service of an outside operation (rule 279) | 5B |
 | Rule 29 | a line for outside work names a warehouse, and Confirm asks what rule 272 says | 5B |
+| Rule 32 | nor is a purchase order cancelled while a receipt in force names a line for outside work | 5B |
 | Rule 31 | deleting a line for outside work writes *on order*; its operation stays once it was confirmed | 5B |
 | Rule 33 | a receipt line for outside work makes a report, which moves stock | 5B |
 | Rule 35 | *delivered* of such a line counts scrapped pieces that are paid | 5B |
@@ -398,7 +413,7 @@ is away, one came back with a scratched piece, one is ordered and not sent. A dr
 | Rule 115 | Release and the reversal of a report also check *sent* | 5B |
 | Rule 117 | what a receipt reports comes into the receipt's warehouse | 5B |
 | Stage 4, *Order of writes* and rule 126 | whoever takes several work orders, also those another one is made for, takes them sorted by id, and no longer the one it is made for first. Stage 4's part 4B is built that way from the start | 5B |
-| Rules 73 and 74 | the order line of an outside service has a cost row too | 5C |
+| Rules 73 to 76 | the order line of an outside service has a cost row too; no cost is set for its receipt or added to it | 5C |
 | `erp_value_ledger` | the kind *outside*, on the rows of what was made | 5C |
 | Rules 89 and 91, 129 to 131 | outside work, see rules 291 to 293 | 5C |
 

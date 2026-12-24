@@ -109,10 +109,11 @@ Rule 258.
 
 ### EX-05-07 The minimum
 
-PIN has a minimum of 20. In case A there are 30 and it needs 25 on T+10. In case B there are 12 and no need. In case C there are none and a
-purchase order brings 20 on T+9.
+PIN has a minimum of 20. In case A there are 30 and it needs 25 on T+10, for an order that reserves *by hand*. In case B there are 12 and
+no need. In case C there are none and a purchase order brings 20 on T+9.
 
-**Answer.** A: order 15 for T+10. B: order 8 for T+5, on T, not late. C: no suggestion and no message.
+**Answer.** A: order 15 for T+10; if the order has reserved its 25, the other 5 go to the minimum first, and the 15 are for T+5, on T. B:
+order 8 for T+5, on T, not late. C: no suggestion and no message.
 
 Rules 254, 257, 261.
 
@@ -684,6 +685,14 @@ and the old plan is there with its time.
 
 Rule 262.
 
+### EX-05-79 A minimum that serves a customer too
+
+PIN with a minimum of 10 and multiples of 50. 30 are needed on T+10.
+
+**Answer.** Order 50 for T+5, on T: 10 for the minimum, and 30 of the surplus for the order. It is not marked as for the minimum only.
+
+Rules 254, 258.
+
 ## More on outside work
 
 ### EX-05-81 Owed at the supplier
@@ -777,6 +786,14 @@ Rules 277, 115.
 **Answer.** Refused: 19 would be sent, and *Weld* has passed on 12.
 
 Rule 274.
+
+### EX-05-92 Nothing but scrap
+
+The usual order, 12 sent. Receive 0 + 1, not paid. The purchase order is cancelled. Then the receipt is reversed and it is cancelled again.
+
+**Answer.** Refused although nothing is delivered: a receipt in force names its line. After the reversal it is cancelled.
+
+Rule 278.
 
 ## What outside work costs (part 5C)
 
