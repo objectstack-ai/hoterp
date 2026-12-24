@@ -76,7 +76,11 @@ export const WorkOrder = ObjectSchema.create({
     to_make_quantity: countedQuantity('To Make', 'The quantity when the order was last released.'),
     made_quantity: countedQuantity('Made', 'Good pieces that the last operation has reported.'),
     open_quantity: countedQuantity('Open', 'What is still to be made. Zero while the order is finished or cancelled.'),
-    may_exceed_percent: mayMakeMore,
+    may_exceed_percent: {
+      ...mayMakeMore,
+      defaultValue: undefined, // 0 is an answer of its own
+      inlineHelpText: 'How many good pieces more than ordered may be reported, in percent. Left empty on a new order, it is that of the bill of materials.',
+    },
     material_warehouse: {
       type: 'lookup',
       label: 'Warehouse for Materials',

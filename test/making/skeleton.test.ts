@@ -35,7 +35,8 @@ describe('Bills of materials, work orders, issues and reports', () => {
     expect(await room.call('production', 'PATCH', `/data/erp_bill_of_materials_line/${bill.lines[3]}`, { operation: bill.operations[20] })).toMatchObject({ ok: true });
     await write('erp_bill_of_materials', { id: bill.id, status: 'active' });
 
-    const order = await room.draftWorkOrder({ product: 'DESK', quantity: 10, bill: bill.id });
+    // Without the bill: its materials and operations are entered here by hand (test/making/work-orders has the copying).
+    const order = await room.draftWorkOrder({ product: 'DESK', quantity: 10, bill: null });
     expect(order.number).toMatch(/^WO-\d{6}$/);
     const [assemble] = await Promise.all([[10, 'Assemble'], [20, 'Check']].map(([operation_number, name]) =>
       room.create('production', 'erp_work_order_operation', { work_order: order.id, operation_number, name, reported: true })));

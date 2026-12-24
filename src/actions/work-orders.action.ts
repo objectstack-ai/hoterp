@@ -1,9 +1,35 @@
 import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
-import { notBuiltYet } from './not-built-yet.js';
+import { ORDERS } from '../posting/orders.js';
+import { POSTING_REFUSALS, postingBody } from '../posting/posting.js';
+import { refusals, type RefusalCode } from '../posting/refusals.js';
+import { ORDER_NUMBERS } from '../production/order-numbers.js';
+import { DELETE_LINES, FILL_ORDER } from '../production/orders-as-saved.js';
+import { WORK_ORDER_BUTTON_REFUSALS, WORK_ORDER_BUTTONS, WORK_ORDERS } from '../production/work-orders.js';
 
-/** Card 5: rules 104 to 108. A live order is one that is released, or that was released and is a draft again. */
+/** The body of a button, behind the texts it uses, and what they and the button may refuse with. */
+const button = (source: string, ...codes: RefusalCode[]) => ({
+  refusals: refusals(...new Set([...POSTING_REFUSALS, ...WORK_ORDER_BUTTON_REFUSALS, ...codes])),
+  body: postingBody(ORDERS + WORK_ORDERS + ORDER_NUMBERS + WORK_ORDER_BUTTONS + source),
+});
+
+/** Rules 104 to 108. A live order is one that is released, or that was released and is a draft again. */
 const onOrder = { objectName: 'erp_work_order', type: 'script' as const, locations: ['record' as const], requiredPermissions: ['erp_keep_work_orders'], refreshAfter: true };
+
+/** Rule 104. The bill gives the order its materials and operations anew, and what it makes and *may make more by*. */
+const LOAD_BILL = `
+const id = pressedOn();
+return ctx.api.transaction(async () => {
+  const order = await takeOwn(id, [['draft', 'draft']]);
+  const document = order.order_number;
+  if (order.first_released_at) throw { code: 'BILL_NOT_LOADED', params: { document } };
+  if (!order.bill) throw { code: 'BILL_NOT_LOADED', reason: 'no_bill', params: { document } };
+  const { makes: bill_makes, may_exceed_percent } = await ctx.api.object('erp_bill_of_materials').findOne({ where: { id: order.bill } });
+  await deleteLines(id);
+  await Order.update({ id, bill_makes, may_exceed_percent });
+  await fillOrder({ ...order, bill_makes }, await linesOfBill(order.bill));
+}, { require: true });
+`;
 
 export const LoadBill = defineAction({
   ...onOrder,
@@ -15,8 +41,143 @@ export const LoadBill = defineAction({
   visible: P`record.status == 'draft' && record.first_released_at == null && record.bill != null`,
   confirmText: 'Replace the materials and operations of {{ record.order_number }} by those of its bill of materials?',
   successMessage: 'The materials and operations are those of the bill of materials.',
-  ...notBuiltYet(['erp_keep_work_orders']),
+  ...button(DELETE_LINES + FILL_ORDER + LOAD_BILL, 'BILL_NOT_LOADED'),
 });
+
+/**
+ * Rules 106 and 107. Everything is checked by what is read after the status has changed, so a change that was saved before that is seen here, and a later one is
+ * refused by the hooks. All that is wrong is named, not the first.
+ *
+ * Which materials are short is worked out as *Words used here* has it: those of one item and warehouse share what is free, in the order of their lines. Nothing is
+ * held for the order before part 4B, so another order may count on the same stock.
+ */
+const RELEASE = `
+const id = pressedOn();
+const operationName = await ctx.text('operation'); // in the company's language, for an order without operations
+return ctx.api.transaction(async () => {
+  const order = await takeOwn(id, [['draft', 'released']]);
+  const now = await everythingOf(order);
+  const { items, decimals, materials } = now;
+  const document = order.order_number;
+  const today = dayOnly(order.today);
+  const product = items.get(order.product);
+  const findings = [];
+  const find = (reason, params) => findings.push({ reason, params: { document, ...params } });
+
+  if (!now.operations.length)
+    now.operations.push(await ctx.api.object('erp_work_order_operation').insert({ work_order: id, operation_number: 10, name: operationName, reported: true }));
+  // The last by its number is always reported.
+  const { operations } = now;
+  const last = operations[operations.length - 1];
+  const marked = !last.reported;
+  last.reported = true;
+  const reported = reportedOf(operations);
+
+  const quantity = whole(order.quantity);
+  if (!(quantity > 0)) find('quantity_zero', { item: product.code });
+  else if (quantity % 10 ** (5 - decimals.get(order.product)) !== 0)
+    find('quantity_decimals', { item: product.code, quantity: String(fromWhole(quantity)), decimals: String(product.decimals) });
+  if (product.kind === 'service') find('product_service', { item: product.code });
+  if (!order.first_released_at && product.active === false) find('product_inactive', { item: product.code });
+  if (order.base_unit !== product.base_unit) find('product_unit', { item: product.code });
+  const warehouses = await byId('erp_warehouse', [order.product_warehouse, order.material_warehouse, ...materials.map(({ warehouse }) => warehouse)], ['code', 'active']);
+  if (!order.product_warehouse) find('product_warehouse_missing', {});
+  else if (warehouses.get(order.product_warehouse).active === false) find('warehouse_inactive', { warehouse: warehouses.get(order.product_warehouse).code });
+
+  if (materials.length > 200) find('too_many_materials', { materials: String(await ctx.api.object('erp_work_order_material').count({ where: { work_order: id } })) });
+  if (operations.length > 50) find('too_many_operations', { operations: String(await ctx.api.object('erp_work_order_operation').count({ where: { work_order: id } })) });
+  const numbers = operations.map(({ operation_number }) => Number(operation_number));
+  for (const number of new Set(numbers.filter((number, i) => numbers.indexOf(number) !== i))) find('same_number', { number: String(number) });
+
+  // A material can have been saved before the order had a warehouse for materials.
+  const warehouseOf = (material) => material.warehouse || order.material_warehouse;
+  for (const material of materials) {
+    const item = items.get(material.item);
+    const params = { line: String(material.line_number), material: item.code };
+    const place = warehouseOf(material);
+    if (material.base_unit !== item.base_unit) find('material_unit', params);
+    if (!place) find('material_warehouse_missing', params);
+    if (!material.released) {
+      const warehouse = warehouses.get(place);
+      if (item.kind === 'service') find('material_service', params);
+      if (item.active === false) find('material_inactive', params);
+      if (warehouse && warehouse.active === false) find('material_warehouse_inactive', { ...params, warehouse: warehouse.code });
+    }
+    if (material.operation && !reported.some((operation) => operation.id === material.operation)) {
+      const operation = (await byId('erp_work_order_operation', [material.operation])).get(material.operation);
+      find('operation_not_reported', { ...params, operation: titleOf(operation) });
+    }
+    if (material.how_taken === 'when_reported') {
+      if (item.batch_tracked) find('batches', params);
+      if (material.item === order.product) find('product_by_hand', params);
+    }
+  }
+
+  const centers = await byId('erp_work_center', operations.filter(({ released }) => !released).map(({ work_center }) => work_center), ['code', 'active']);
+  for (const operation of operations) {
+    const center = !operation.released && centers.get(operation.work_center);
+    if (center && center.active === false) find('work_center_inactive', { operation: titleOf(operation), work_center: center.code });
+  }
+
+  // 107 and 115: an order that was released before.
+  if (order.first_released_at) {
+    const silent = operations.filter((operation) => !operation.reported);
+    for (const operation of silent)
+      if (await ctx.api.object('erp_production_report').findOne({ where: { operation: operation.id }, fields: ['id'] })) find('operation_reported_on', { operation: titleOf(operation) });
+    const inWords = (count) => inDecimals(count, decimals.get(order.product));
+    const changed = order.changed_since_release || quantity !== whole(order.to_make_quantity);
+    const step = 10 ** (5 - decimals.get(order.product));
+    const wanted = Math.floor(Number((BigInt(quantity) * BigInt(whole(100) + whole(order.may_exceed_percent || 0))) / BigInt(whole(100))) / step) * step;
+    for (const [i, operation] of reported.entries()) {
+      const before = reported[i - 1];
+      if (before && processedAt(operation) > whole(before.good_quantity))
+        find('more_than_given', { operation: titleOf(operation), before: titleOf(before), processed: inWords(processedAt(operation)), given: inWords(whole(before.good_quantity)) });
+      const most = wanted + scrappedFrom(operation, reported, true);
+      if (changed && whole(operation.good_quantity) > most) find('more_than_wanted', { operation: titleOf(operation), good: inWords(whole(operation.good_quantity)), most: inWords(most) });
+    }
+  }
+  if (order.start_on && order.due_on && dayOnly(order.due_on) < dayOnly(order.start_on)) find('due_before_start', {});
+
+  refuseFindings('WORK_ORDER_NOT_READY', document, findings);
+
+  // The day of what was posted last stays when the order is released again.
+  let posted = false;
+  if (order.first_released_at)
+    for (const object of ['erp_material_issue', 'erp_production_report']) posted ||= Boolean(await ctx.api.object(object).findOne({ where: { work_order: id, status: { $ne: 'draft' } }, fields: ['id'] }));
+  const released = {
+    order: {
+      to_make_quantity: order.quantity, revision: (order.revision || 0) + 1, first_released_at: order.first_released_at || new Date().toISOString(),
+      changed_since_release: false, reopened_by: null, reopened_at: null, ...(posted ? {} : { last_posted_on: today }),
+    },
+    // Only what changes: each material takes a call.
+    materials: materials.flatMap((material) => {
+      const planned_quantity = plannedOf(material, order, decimals.get(material.item));
+      const next = { planned_quantity, required_quantity: planned_quantity, released: true, warehouse: warehouseOf(material) };
+      const changes = Object.entries(next).filter(([field, value]) => (typeof value === 'number' ? Number(material[field] ?? NaN) : material[field]) !== value);
+      Object.assign(material, next);
+      return changes.length ? [{ id: material.id, ...Object.fromEntries(changes) }] : [];
+    }),
+    operations: operations.filter((operation) => !operation.released || (operation === last && marked)).map((operation) => ({ id: operation.id, reported: operation.reported, released: true })),
+  };
+  Object.assign(order, released.order);
+  const follows = numbersOf(now);
+  await writeNumbers(id, released, follows);
+  if (!materials.length) return { outcome: 'no_materials' };
+
+  // What is still needed beyond what is free.
+  const needed = new Map(follows.materials.map((change) => [change.id, change.still_needed_quantity]));
+  const free = await freeIn(materials, today, []);
+  const short = [];
+  for (const material of materials) {
+    const still = whole(needed.get(material.id) ?? material.still_needed_quantity);
+    const there = Math.max(0, free.get(placeOf(material)));
+    if (still > there) short.push({ line: Number(material.line_number), item: items.get(material.item).code, warehouse: warehouses.get(material.warehouse).code, quantity: fromWhole(still - there) });
+    free.set(placeOf(material), there - Math.min(there, still));
+  }
+  if (!short.length) return {};
+  return { outcome: 'short', short, missing: listOf(short.map(({ item, warehouse, quantity }) => item + ' ' + quantity + ' (' + warehouse + ')')) };
+}, { require: true });
+`;
 
 export const ReleaseWorkOrder = defineAction({
   ...onOrder,
@@ -29,14 +190,29 @@ export const ReleaseWorkOrder = defineAction({
   visible: P`record.status == 'draft'`,
   confirmText: 'Release {{ record.order_number }}? Materials can then be issued and pieces reported. To change it afterwards, reopen it.',
   successMessage: '{{ record.order_number }} is released.',
+  outcomeMessages: {
+    short: '{{ record.order_number }} is released. This much is not in the stock: {{ result.missing }}.',
+    no_materials: '{{ record.order_number }} is released. It has no materials, so nothing is taken from the stock for it.',
+  },
+  texts: { operation: { message: 'Make' } },
   ai: {
     exposed: true,
     requiresConfirmation: true,
     description:
       'Releases a draft work order: from then on materials can be issued and production reported for it. Answers which materials are short, which does not stop it. To change a released order, reopen it and release it again.',
   },
-  ...notBuiltYet(['erp_keep_work_orders']),
+  ...button(RELEASE, 'WORK_ORDER_NOT_READY'),
 });
+
+/** Rule 107. The order stays a live one: what is open, needed and owed is worked out as it was, and nothing is ready at an operation. */
+const REOPEN = `
+const id = pressedOn();
+return ctx.api.transaction(async () => {
+  const order = await takeOwn(id, [['released', 'draft'], ['finished', 'draft']]);
+  const reopened = { reopened_by: ctx.user.id, reopened_at: new Date().toISOString(), finished_on: null };
+  await writeNumbers(id, numbersOf(await everythingOf(order)), { order: reopened });
+}, { require: true });
+`;
 
 export const ReopenWorkOrder = defineAction({
   ...onOrder,
@@ -47,8 +223,59 @@ export const ReopenWorkOrder = defineAction({
   visible: P`record.status in ['released', 'finished']`,
   confirmText: 'Reopen {{ record.order_number }}? Until it is released again, nothing can be issued or reported for it.',
   successMessage: '{{ record.order_number }} can be changed. Release it afterwards.',
-  ...notBuiltYet(['erp_keep_work_orders']),
+  ...button(REOPEN),
 });
+
+/**
+ * Rule 108. What the last reports left behind is looked at as if the order were still released: finished, nothing is owed, ready or needed any more.
+ */
+const FINISH = `
+const id = pressedOn();
+const answer = await ctx.api.transaction(async () => {
+  const order = await takeOwn(id, [['released', 'finished'], ['draft', 'finished']], 'finish');
+  const document = order.order_number;
+  if (!order.first_released_at) throw { code: 'WORK_ORDER_IS_DRAFT', reason: 'finish', params: { document } };
+  const now = await everythingOf(order);
+  const { items, decimals, materials } = now;
+  const reported = reportedOf(now.operations);
+  const findings = [];
+  const beyond = [];
+  const made = reported.length ? whole(reported[reported.length - 1].good_quantity) : 0;
+  for (const material of materials) {
+    const item = items.get(material.item).code;
+    // Below zero it is owed, above zero it was taken beyond what the pieces need.
+    const over = whole(material.taken_quantity) - dueOf(material, order, reported, decimals.get(material.item));
+    if (over > 0) beyond.push(item + ' ' + fromWhole(over));
+    if (over < 0) findings.push({ reason: 'owed', params: { document, item, quantity: String(fromWhole(-over)), operation: titleOf(usedAt(material, reported)) } });
+    const used = whole(material.issued_quantity) + whole(material.taken_quantity) - whole(material.returned_quantity);
+    if (made > 0 && material.how_taken === 'by_hand' && whole(material.required_quantity) > 0 && used === 0)
+      findings.push({ reason: 'not_issued', params: { document, item, made: fromWhole(made) + ' ' + items.get(order.product).code } });
+  }
+  if (!input.finish_anyway) refuseFindings('WORK_ORDER_NOT_FINISHED', document, findings);
+  const waiting = reported.flatMap((operation, i) => {
+    const pieces = i === 0 ? 0 : whole(reported[i - 1].good_quantity) - processedAt(operation);
+    return pieces > 0 ? [titleOf(operation) + ': ' + fromWhole(pieces)] : [];
+  });
+  await writeNumbers(id, numbersOf(now), { order: { finished_on: dayOnly(order.today), reopened_by: null, reopened_at: null } });
+  return { waiting, beyond };
+}, { require: true });
+await deleteStarted(id);
+
+const drafts = [];
+for (const [object, number] of [['erp_material_issue', 'issue_number'], ['erp_production_report', 'report_number']])
+  drafts.push(...(await ctx.api.object(object).find({ where: { work_order: id, status: 'draft' }, fields: [number], orderBy: [{ field: number, order: 'asc' }], limit: 11 })).map((draft) => draft[number]));
+const named = Object.entries({ ...answer, drafts }).filter(([, names]) => names.length);
+return named.length ? { outcome: named.map(([what]) => what).join('_'), ...Object.fromEntries(named.map(([what, names]) => [what, listOf(names)])) } : {};
+`;
+
+/** The answer of Finish names up to three things, and each combination of them is an outcome of its own. The first sentence stands in front of every one. */
+export const finishOutcomes = (finished: string, sentences: Record<'waiting' | 'beyond' | 'drafts', string>) =>
+  Object.fromEntries(
+    [1, 2, 3, 4, 5, 6, 7].map((set) => {
+      const named = (['waiting', 'beyond', 'drafts'] as const).filter((_, i) => set & (1 << i));
+      return [named.join('_'), [finished, ...named.map((what) => sentences[what])].join('')];
+    }),
+  );
 
 export const FinishWorkOrder = defineAction({
   ...onOrder,
@@ -69,14 +296,33 @@ export const FinishWorkOrder = defineAction({
     },
   ],
   successMessage: '{{ record.order_number }} is finished.',
+  outcomeMessages: finishOutcomes('{{ record.order_number }} is finished.', {
+    waiting: ' These pieces waited at an operation and are not made any more: {{ result.waiting }}.',
+    beyond: ' More was taken than the pieces needed: {{ result.beyond }}.',
+    drafts: ' These are still drafts and cannot be posted now: {{ result.drafts }}.',
+  }),
   ai: {
     exposed: true,
     requiresConfirmation: true,
     description:
       'Finishes a released work order: what is open is not made any more. It is refused while a material is owed or none of a material was issued, unless finish_anyway is set. Set that only when the user says it is right.',
   },
-  ...notBuiltYet(['erp_keep_work_orders']),
+  ...button(FINISH, 'WORK_ORDER_NOT_FINISHED'),
 });
+
+/** Rule 108: only while nothing is posted for the order that has not been reversed. */
+const CANCEL = `
+const id = pressedOn();
+await ctx.api.transaction(async () => {
+  const order = await takeOwn(id, [['draft', 'cancelled'], ['released', 'cancelled']]);
+  const posted = [];
+  for (const [object, number] of [['erp_material_issue', 'issue_number'], ['erp_production_report', 'report_number']])
+    posted.push(...(await ctx.api.object(object).find({ where: { work_order: id, status: 'posted' }, fields: [number], orderBy: [{ field: number, order: 'asc' }], limit: 11 })).map((document) => document[number]));
+  if (posted.length) throw { code: 'WORK_ORDER_HAS_POSTINGS', params: { document: order.order_number, documents: listOf(posted) } };
+  await writeNumbers(id, numbersOf(await everythingOf(order)), { order: { reopened_by: null, reopened_at: null } });
+}, { require: true });
+await deleteStarted(id);
+`;
 
 export const CancelWorkOrder = defineAction({
   ...onOrder,
@@ -87,8 +333,22 @@ export const CancelWorkOrder = defineAction({
   visible: P`record.status in ['draft', 'released']`,
   confirmText: 'Cancel {{ record.order_number }}? That is for good.',
   successMessage: '{{ record.order_number }} is cancelled.',
-  ...notBuiltYet(['erp_keep_work_orders']),
+  ...button(CANCEL, 'WORK_ORDER_HAS_POSTINGS'),
 });
+
+/** From any order: what it is made of, for the same quantity. No dates, nothing reported, and nothing about what it was made for. */
+const COPY = `
+const id = pressedOn();
+return ctx.api.transaction(async () => {
+  const original = await Order.findOne({ where: { id } });
+  if (!original) throw { code: 'DOCUMENT_NOT_FOUND' };
+  const { product, bill, bill_makes, quantity, may_exceed_percent, material_warehouse, product_warehouse } = original;
+  const copy = await Order.insert({ product, bill, bill_makes, quantity, may_exceed_percent, material_warehouse, product_warehouse });
+  const materials = (await materialsOf(id)).filter(({ base_quantity }) => whole(base_quantity) > 0);
+  await fillOrder(await Order.findOne({ where: { id: copy.id } }), { operations: await operationsOf(id), materials });
+  return { id: copy.id, order_number: copy.order_number };
+}, { require: true });
+`;
 
 export const CopyWorkOrder = defineAction({
   ...onOrder,
@@ -99,8 +359,23 @@ export const CopyWorkOrder = defineAction({
   description: 'Makes a new draft with the same product, quantity, materials and operations, without dates.',
   successMessage: '{{ result.order_number }} is a new draft with the same materials and operations.',
   onSuccess: { navigate: '/apps/app.objectstack.hoterp/erp_work_order/record/${result.id}' },
-  ...notBuiltYet(['erp_keep_work_orders']),
+  ...button(FILL_ORDER + COPY),
 });
+
+/** Rule 107. What is not sent along stays as it is, and what is sent empty is emptied. */
+const CHANGE_DATES = `
+const id = pressedOn();
+return ctx.api.transaction(async () => {
+  const order = await takeOwn(id, [['released', 'released']], 'dates');
+  const changes = {};
+  for (const field of ['start_on', 'due_on']) if (input[field] !== undefined) changes[field] = input[field] ? dayOnly(input[field]) : null;
+  if (input.note !== undefined) changes.note = input.note || null;
+  const { start_on, due_on } = { ...order, ...changes };
+  if (start_on && due_on && dayOnly(due_on) < dayOnly(start_on)) throw { code: 'DUE_BEFORE_START', params: { due_on: dayOnly(due_on), start_on: dayOnly(start_on) } };
+  if (Object.keys(changes).length) await Order.update({ id, ...changes });
+  if ('due_on' in changes) await ctx.api.object('erp_work_order_operation').update({ due_on: changes.due_on }, { multi: true, where: { work_order: id } });
+}, { require: true });
+`;
 
 export const ChangeWorkOrderDates = defineAction({
   ...onOrder,
@@ -117,5 +392,5 @@ export const ChangeWorkOrderDates = defineAction({
     { field: 'note', defaultFromRow: true },
   ],
   successMessage: 'The dates of {{ record.order_number }} are changed.',
-  ...notBuiltYet(['erp_keep_work_orders']),
+  ...button(CHANGE_DATES, 'DUE_BEFORE_START'),
 });
