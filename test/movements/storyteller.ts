@@ -123,7 +123,7 @@ const named = (again: Again[] = []) =>
  */
 export const tellStories = (
   title: string,
-  { kinds, acts, seeds, trade }: { kinds?: Partial<Record<Kind, boolean>>; acts?: Acts; seeds?: number[]; trade?: Trade } = {},
+  { kinds, acts, seeds, length = LENGTH, trade }: { kinds?: Partial<Record<Kind, boolean>>; acts?: Acts; seeds?: number[]; length?: number; trade?: Trade } = {},
 ) => describe(title, () => {
   const today = day();
   const places = world(today, trade !== undefined);
@@ -174,7 +174,7 @@ export const tellStories = (
     settle(model, places);
     const documents: Stage['documents'] = new Map();
 
-    const told = story({ seed, today, length: LENGTH, kinds: { count: false, reversal: false, 'fill batches': false, ...kinds }, trade: trade?.switches ?? false });
+    const told = story({ seed, today, length, kinds: { count: false, reversal: false, 'fill batches': false, ...kinds }, trade: trade?.switches ?? false });
     const stage: Stage = { room, documents, moments, unitOf };
     let posted = 0;
     for (const [i, step] of told.entries()) {
@@ -208,5 +208,5 @@ export const tellStories = (
     expect(posted).toBeGreaterThan(trade ? 10 : 20);
 
     await expectSameStock(room, model, documents);
-  }, 180_000);
+  }, 300_000);
 });

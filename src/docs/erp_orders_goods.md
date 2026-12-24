@@ -35,8 +35,8 @@ Items that are kept in batches need the batch on every line.
 
 - **On a delivery** press **Fill in Batches**. It chooses the batches that expire first, and splits a line when one batch is not enough. You can
   change them afterwards.
-- **On a receipt** choose the batch on the line. A batch that is new to you is created there: type its number, choose to create it, and enter when it
-  expires.
+- **On a receipt** choose the batch on the line. For a batch that is new to you press **Create new** in that list. Enter its number, the item and the day
+  it expires, and go on with the receipt.
 
 ## Posting
 
