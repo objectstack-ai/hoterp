@@ -108,8 +108,10 @@ At 1,000,000 ledger rows and 100,000 order lines, 5,000 of them waiting (`test/f
   **all 5,000 lines 5.9 minutes**, 71 ms for each (target 8 minutes for one run). The longest transaction was open for 0.23 s (target 5 s). Each run went on
   where the one before had stopped, in the order of rule 43, and no line was written twice. Of the 71 ms the database takes less than 10. The rest is the platform
   around each write, the record of the change included.
-- **The hourly check with the notices of rule 42**, for 10,000 levels and 5,000 places with a reservation, nothing new: 0.1 to 0.2 s more than without them, most
-  of it one sum over the reserved lines. That is 4 to 8% of the 2.3 s the check of stage 1 takes, on top of the 46% that *projected* adds (#104).
+- **The hourly check with *projected* and the notices of rule 42**, 10,000 levels, 5,000 places with a reservation and nothing new
+  (`test/trials/running-low`, #104, #153): 3.4 to 3.5 s, the middle of five runs on a server just started (target 4 s). Taken in turns on a server that is
+  warm it is 3.0 s, where the check of stage 1 takes 2.4 s. The notices are 0.3 s of it, most of that one sum over the reserved lines. With the sums read for
+  100 places at a time and not for 200 it was 4.2 s and missed the target. Posting an issue of 500 lines takes the same either way, about 4 s.
 - ***Reserved beyond stock* worked out as it is opened**: 0.4 to 0.7 s over 5,000 places. An item's stock in every warehouse, with free and
   projected: under 0.1 s.
 
