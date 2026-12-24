@@ -208,7 +208,10 @@ for (const [screen, use] of [['desktop', {}], ['phone', phone]] as const)
       const more = (screen === 'phone' ? page : page.getByRole('main')).getByRole('button', { name: 'More actions' }).first();
       const item = page.getByRole('menuitem', { name, exact: true });
       await expect(async () => {
-        if (!(await button.or(item).first().isVisible())) await more.click({ timeout: 1_000 });
+        // An open menu hides the buttons beside it, and one that was opened too early does not have this one.
+        if (await page.getByRole('menu').isVisible()) await page.keyboard.press('Escape');
+        await expect(button.or(more).first()).toBeVisible({ timeout: 1_000 });
+        if (!(await button.isVisible())) await more.click({ timeout: 1_000 });
         await expect(button.or(item).first()).toBeVisible({ timeout: 1_000 });
       }).toPass();
       await button.or(item).first().click();
