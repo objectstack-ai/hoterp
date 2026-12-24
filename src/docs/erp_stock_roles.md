@@ -48,6 +48,11 @@ An administrator of the installation does this, for themselves too: whoever inst
 
 If the menu does not change at once, reload the page.
 
+## Plans in an Import File
+
+Only a quality manager sets which plan an item is inspected by, and whether a supplier's item is received without inspection. If somebody else
+imports items or items of suppliers, leave these columns out of the file: a file that has them is refused, also when nothing in them has changed.
+
 ## Permission Sets of Your Own
 
 If your company adds a permission set that opens items or the items of suppliers for editing, let it name the fields it is for. A set that

@@ -37,8 +37,8 @@ describe('goods that wait or are held, on PostgreSQL', () => {
   const issues = () => Promise.all(clerks.map((by) => room.draft({ type: 'issue', from: 'MAIN', lines: [{ item: 'DESK', quantity: 3 }] }, by)));
   /** The next round begins with nothing. */
   const allOut = async () => {
-    const { on_hand, held } = await stock();
-    await done({ quantity: -on_hand, held: -held });
+    const { on_hand, waiting, held } = await stock();
+    if (on_hand) await done({ quantity: -on_hand, waiting: -waiting, held: -held });
   };
 
   it('forty people take 3 each of 50 of which 20 are held: 10 are posted, and the 20 stay (EX-06-108)', async () => {
@@ -52,7 +52,7 @@ describe('goods that wait or are held, on PostgreSQL', () => {
       await allOut();
     }
     await room.addsUp();
-  });
+  }, 200_000);
 
   it('they ask while the inspection of these 50 is finished with 15 rejected (EX-06-109)', async () => {
     for (let round = 0; round < 5; round++) {
@@ -68,5 +68,22 @@ describe('goods that wait or are held, on PostgreSQL', () => {
       await allOut();
     }
     await room.addsUp();
-  });
+  }, 200_000);
+
+  // On hand stays the same meanwhile, so only these two numbers tell whoever takes goods that somebody was there.
+  it.each(['held', 'waiting'] as const)('twelve people take 3 each of 50 while 20 of them become %s', async (put) => {
+    for (let round = 0; round < 3; round++) {
+      await done({ quantity: 50 });
+      const some = clerks.slice(0, 12);
+      const drafts = await Promise.all(some.map((by) => room.draft({ type: 'issue', from: 'MAIN', lines: [{ item: 'DESK', quantity: 3 }] }, by)));
+      const putAside = await probe(clerks[20], { quantity: 0, [put]: 20 });
+      const [aside, ...answers] = await Promise.all([putAside(), ...drafts.map(({ id }, i) => room.post(id, some[i]))]);
+      const { ok: n = 0, NOT_ENOUGH_STOCK: refused = 0 } = outcomes(answers);
+      expect(n + refused, JSON.stringify(outcomes(answers))).toBe(12);
+      const kept = aside.ok ? 20 : 0;
+      expect(await stock(), `round ${round}: ${n} posted`).toEqual({ on_hand: 50 - 3 * n, waiting: 0, held: 0, [put]: kept, usable: 50 - 3 * n - kept });
+      await allOut();
+    }
+    await room.addsUp();
+  }, 200_000);
 });

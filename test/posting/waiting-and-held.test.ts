@@ -146,7 +146,7 @@ describe('What waits for inspection and what is held (rule 204)', () => {
       await room.batch('GLUE', 'L1');
       await room.batch('GLUE', 'L2');
       await posted({ item: 'GLUE', batch: 'L1', quantity: 5 }, { item: 'GLUE', batch: 'L2', quantity: 5 });
-      await order(5, 'GLUE');
+      await order(6, 'GLUE'); // more than L1 has
       await posted({ item: 'GLUE', batch: 'L1', quantity: -1 }, { item: 'GLUE', batch: 'L1', quantity: 1 });
       const engine = room.stack.kernel.getService<any>('objectql');
       await engine.update('erp_batch', { id: room.idOf('L2'), blocked_since: new Date().toISOString(), blocked_because: 'Too thin' }, { context: { isSystem: true } });
