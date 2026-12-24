@@ -1,5 +1,5 @@
 /**
- * What every print of stage 2 is put together from. Card 11 lays the prints out.
+ * What every print of stages 2 and 4 is put together from. Card 11 of stage 2 and card 8 of stage 4 lay the prints out.
  *
  * PLATFORM-CANDIDATE objectstack-ai/objectstack#44078: the company's name and address are asked for as a company profile. Until then an
  * administrator writes them once into the first text of each print.
@@ -18,14 +18,14 @@ export const heading = (content: string, visibleWhen?: string) => ({
 export const details = (fields: string[], visibleWhen?: string) => ({
   type: 'record:details' as const, visibleWhen, properties: { sections: [{ columns: 3 as const, fields }] },
 });
-export const linesOf = (childObject: string, relationshipField: string, columns: string[]) => ({
+export const linesOf = (childObject: string, relationshipField: string, columns: string[], { title = 'Lines', sortBy = 'line_number' } = {}) => ({
   type: 'record:line_items' as const,
   properties: {
     childObject,
     relationshipField,
-    title: 'Lines',
+    title,
     readonly: true,
-    sort: [{ field: 'line_number', order: 'asc' as const }],
+    sort: [{ field: sortBy, order: 'asc' as const }],
     columns: columns.map((name) => ({ name })),
   },
 });

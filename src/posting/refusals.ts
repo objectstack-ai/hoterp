@@ -1,8 +1,9 @@
+import { MAKING_REFUSALS } from './making-refusals.js';
 import { ORDER_REFUSALS } from './order-refusals.js';
 
 /**
  * Every refusal of stage 1, by rule of docs/stages/01/design.md: the one place where their sentences are written. Those of stage 2
- * are in `order-refusals.ts`.
+ * are in `order-refusals.ts`, those of stage 4 in `making-refusals.ts`.
  * A body throws `{ code, params }`, and the platform answers with the sentence; `refusals(…)` puts the ones a body can throw
  * on its action, hook or job.
  *
@@ -299,6 +300,9 @@ const REFUSALS = {
       order: { message: 'A line does not move to another order. Delete it here and add it there.' },
       receipt: { message: 'A line does not move to another receipt. Delete it here and add it there.' },
       delivery: { message: 'A line does not move to another delivery. Delete it here and add it there.' },
+      bill: { message: 'This does not move to another bill of materials. Delete it here and add it there.' },
+      work_order: { message: 'This does not move to another work order. Delete it here and add it there.' },
+      issue: { message: 'A line does not move to another issue or return. Delete it here and add it there.' },
     },
   },
   WAREHOUSE_STAYS: {
@@ -340,6 +344,7 @@ const REFUSALS = {
     },
   },
   ...ORDER_REFUSALS,
+  ...MAKING_REFUSALS,
 } satisfies Record<string, { message: string; status: number; params?: string[]; reasons?: Record<string, { message: string }> }>;
 
 export type RefusalCode = keyof typeof REFUSALS;

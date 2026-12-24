@@ -2,10 +2,12 @@ import { P } from '@objectstack/spec';
 import { defineHook } from '@objectstack/spec/data';
 
 /**
- * Prices and supplier items store the code of their item, because their lists are sorted by it. Each takes it on every save. When the code of
- * an item changes, its prices are written, then its supplier items, each kind in the order of its ids and each row by itself, in one transaction
- * with the item and after the item's own row. What is saved by somebody else in that instant may keep the old code until it is saved again. No action
- * writes these two, so they have no place in the *Order of writes*.
+ * Prices, supplier items and bills of materials store the code of their item, because their lists are sorted by it. Each takes it on every save. When the
+ * code of an item changes, its prices are written, then its supplier items, then its bills, each kind in the order of its ids and each row by itself, in one
+ * transaction with the item and after the item's own row. What is saved by somebody else in that instant may keep the old code until it is saved again. No
+ * action writes prices and supplier items, so they have no place in the *Order of writes*. Activate and New Version write bills, and take the item first.
+ *
+ * A bill takes its code in the hook that keeps it a draft (bill-of-materials.hook.ts), and Activate writes the one it reads.
  *
  * What changes the code itself passes the first hook by. A person cannot: the field is read-only, and the platform takes it out of what a
  * person writes before it evaluates the condition.
@@ -32,7 +34,7 @@ export const KeepItemCodeOfSupplierItem = storesItemCode('erp_supplier_item_item
 
 export const ChangeStoredItemCodes = defineHook({
   name: 'erp_item_code_changed',
-  label: 'Prices and supplier items take the new code of their item',
+  label: 'Prices, supplier items and bills of materials take the new code of their item',
   object: 'erp_item',
   events: ['afterUpdate'],
   condition: P`record.code != previous.code`,
@@ -42,7 +44,7 @@ export const ChangeStoredItemCodes = defineHook({
     source: `
       const item = ctx.previous.id;
       const { code: item_code } = await ctx.api.object('erp_item').findOne({ where: { id: item }, fields: ['id', 'code'] });
-      for (const object of ['erp_sales_price', 'erp_supplier_item']) {
+      for (const object of ['erp_sales_price', 'erp_supplier_item', 'erp_bill_of_materials']) {
         const rows = await ctx.api.object(object).find({ where: { item }, orderBy: [{ field: 'id', order: 'asc' }], fields: ['id'], limit: 5000 });
         for (const { id } of rows) await ctx.api.object(object).update({ id, item_code });
       }

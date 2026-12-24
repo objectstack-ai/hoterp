@@ -1,0 +1,21 @@
+import { definePage } from '@objectstack/spec/ui';
+import { companyHeader, details, heading, linesOf, onPaper } from './on-paper.js';
+
+/** What to fetch from the warehouse for a released work order. Opened by *Print Picking List*. */
+export const MaterialList = definePage({
+  name: 'erp_material_list',
+  label: 'Picking List',
+  type: 'record',
+  object: 'erp_work_order',
+  ...onPaper,
+  regions: [
+    { name: 'header', components: [companyHeader, heading('Picking List')] },
+    {
+      name: 'main',
+      components: [
+        details(['order_number', 'product', 'to_make_quantity', 'start_on', 'material_warehouse']),
+        linesOf('erp_work_order_material', 'work_order', ['line_number', 'item_code', 'item', 'still_needed_quantity', 'how_taken', 'warehouse'], { title: 'Materials' }),
+      ],
+    },
+  ],
+});

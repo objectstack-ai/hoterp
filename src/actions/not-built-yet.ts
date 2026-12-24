@@ -5,7 +5,7 @@ import { TICKED } from './ticked.js';
 const HIDDEN = { 'one record': '!ctx.record || ctx.recordLoadDenied', 'ticked lines': '!ticked.length', 'no record': 'false' };
 
 /**
- * Body and refusals of an action that a later card of stage 2A writes. It checks what every action here checks first, so that the rights
+ * Body and refusals of an action that a later card of stage 2A or 4A writes. It checks what every action here checks first, so that the rights
  * table holds from the start, and then answers "This is not built yet."
  *
  * An action body has the system's rights. So it checks for the caller that they may see the record, which the platform read as the

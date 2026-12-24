@@ -1,10 +1,12 @@
 import type { Dashboard } from '@objectstack/spec/ui';
+import { makingOnHome } from './making.js';
 
-/** Where HotERP opens: what runs low, drafts waiting, batches that expire within 30 days, counts waiting to be posted, and goods to be counted again. */
+/** Where HotERP opens: what runs low, drafts waiting, batches that expire within 30 days, counts waiting to be posted, and goods to be counted again.
+ * Below them what is being made. */
 export const StockHome: Dashboard = {
   name: 'erp_stock_home',
   label: 'Home',
-  description: 'What needs attention in stock today.',
+  description: 'What needs attention in stock and in production today.',
   columns: 12,
   widgets: [
     {
@@ -61,5 +63,6 @@ export const StockHome: Dashboard = {
       options: { sortBy: 'last_counted', sortOrder: 'desc', limit: 500 },
       layout: { x: 0, y: 2, w: 12, h: 4 },
     },
+    ...makingOnHome,
   ],
 };

@@ -1,3 +1,4 @@
+import { P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 
 /** Something that is kept in stock, or a service, which never is (rule 50). An item from before there were services has no kind and counts as stock. */
@@ -22,10 +23,13 @@ export const Item = ObjectSchema.create({
     'erp_purchase_order_line',
     'erp_sales_price',
     'erp_supplier_item',
+    'erp_bill_of_materials',
+    'erp_bill_of_materials_line',
+    'erp_work_order',
   ],
   fieldGroups: [
     { key: 'item', label: 'Item', fields: ['code', 'name', 'item_group', 'barcode', 'active', 'picture', 'description'] },
-    { key: 'stock', label: 'How It Is Kept', fields: ['kind', 'base_unit', 'decimals', 'batch_tracked'] },
+    { key: 'stock', label: 'How It Is Kept', fields: ['kind', 'base_unit', 'decimals', 'batch_tracked', 'shelf_life_days'] },
     { key: 'trade', label: 'Buying and Selling', fields: ['preferred_supplier', 'may_exceed_percent'] },
     { key: 'units', label: 'Other Units', relatedList: 'erp_item_unit' },
   ],
@@ -65,6 +69,15 @@ export const Item = ObjectSchema.create({
       label: 'Kept in Batches',
       defaultValue: false,
       inlineHelpText: 'Every receipt, issue and count then names the batch.',
+    },
+    // Rule 118: when a batch that we make expires. An item without it has batches that do not.
+    shelf_life_days: {
+      type: 'number',
+      label: 'Shelf Life in Days',
+      scale: 0,
+      min: 1,
+      visibleWhen: P`has(record.batch_tracked) && record.batch_tracked == true`,
+      inlineHelpText: 'For the batches we make: how many days after it was made a batch expires.',
     },
     preferred_supplier: {
       type: 'lookup',

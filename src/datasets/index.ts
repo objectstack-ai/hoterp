@@ -7,3 +7,4 @@ export { StockBalanceDataset } from './stock-balance.dataset.js';
 export { StockCountDataset } from './stock-count.dataset.js';
 export { StockLedgerDataset } from './stock-ledger.dataset.js';
 export { StockMovementDataset } from './stock-movement.dataset.js';
+export { ProductionReportDataset, WorkOrderDataset, WorkOrderMaterialDataset, WorkOrderOperationDataset } from './making.dataset.js';

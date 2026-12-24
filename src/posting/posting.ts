@@ -98,9 +98,9 @@ export interface Posting {
   /**
    * What only this kind of document checks and what has to see the ledger as nobody can change it any more, such as rules 20 and
    * 22 for a count. Runs after the balances are written and before the ledger rows are. Throws to refuse. A reversal is itself written here,
-   * and the `source` of its rows is known only then.
+   * and the `source` of its rows is known only then. `taken` answers the rows with `up_to`, in their order: none without such rows.
    */
-  check?: (balances: PostedBalance[]) => Promise<void>;
+  check?: (balances: PostedBalance[], taken: Taken[]) => Promise<void>;
   /**
    * What this kind of document says when stock is missing: a count throws COUNT_AGAIN with its lines (rule 23). Gets every shortage,
    * those of rules 6 and 7, or else those of rule 14. Without it, NOT_ENOUGH_STOCK or NOT_ENOUGH_STOCK_THEN is thrown.
@@ -132,6 +132,13 @@ export interface PostingRow {
    * row, so that nobody else changes it before this document is posted: a count needs that for a line without a difference.
    */
   quantity: number;
+  /**
+   * Rule 116: take as much of the quantity as can go, down to nothing, and answer how much that was. The routine writes the balance unchanged first and
+   * only then reads what is there. It takes not more than is on hand, nor than there is at the end of any day from the date on (rule 14), nor than leaves
+   * what is reserved for others (rule 42). Several rows of one item and warehouse share it in the order of the rows. Only for what goes out, and for an
+   * item without batches: which batch it was, nobody could tell.
+   */
+  up_to?: boolean;
   /** The item's base unit. */
   unit: string;
   /** YYYY-MM-DD: the date of the movement, or the day the line was counted. */
@@ -149,6 +156,18 @@ export interface PostingRow {
   reverses?: { id: string; posted_at: string };
   /** On the row of a count: when the line was counted, as an ISO moment. The balance keeps it as its last counting. */
   counted_at?: string;
+}
+
+/** What became of a row with `up_to`. Quantities in the base unit, none below zero. */
+export interface Taken {
+  item: string;
+  warehouse: string;
+  /** `source.line` of the row. */
+  line: string;
+  asked: number;
+  taken: number;
+  /** What could have gone out at most, for all rows of this item and warehouse together. */
+  most: number;
 }
 
 /** One balance row that `postRows` has written. */
@@ -197,11 +216,11 @@ const refuseFuture = (date, today) => {
 const balanceKey = (row) => row.item + '|' + row.warehouse + '|' + (row.batch || '-');
 /**
  * One change for each balance row: rule 7. Quantities are whole numbers from here on, see quantities.ts. And one of zero for each lock row that
- * is not among them.
+ * is not among them. A row that takes up to its quantity changes nothing here: takeUpTo says how much it takes, once its balance is held.
  */
 const changesOf = (rows, locks = []) => {
   const changes = new Map();
-  for (const row of rows) {
+  for (const row of rows.filter(({ up_to }) => !up_to)) {
     const key = balanceKey(row);
     const { item, warehouse, batch, unit, date, reverses, counted_at, source } = row;
     if (!changes.has(key)) changes.set(key, { item, warehouse, batch: batch || null, unit, date, reverses, counted_at, count: counted_at && source.record, change: 0 });
@@ -210,6 +229,11 @@ const changesOf = (rows, locks = []) => {
   for (const { item, warehouse, unit } of [...locks, ...[...changes.values()].filter(({ batch, change }) => batch && change < 0)]) {
     const key = balanceKey({ item, warehouse });
     if (!changes.has(key)) changes.set(key, { item, warehouse, batch: null, unit, change: 0, lock: true });
+  }
+  // Without \`lock\`: where nothing was ever on hand there is no balance row, and nothing to take.
+  for (const { item, warehouse, unit } of rows.filter(({ up_to }) => up_to)) {
+    const key = balanceKey({ item, warehouse });
+    if (!changes.has(key)) changes.set(key, { item, warehouse, batch: null, unit, change: 0 });
   }
   return changes;
 };
@@ -283,7 +307,7 @@ const stockBusy = async (row) => {
 let dayOfMoment;
 /** Rule 22a: may what this posting takes or brings already have been part of the last counting? Reads nothing for goods that move today. */
 const overtakes = async ({ counted_at, reverses, date, last_counted_at }, today) => {
-  if (counted_at || !last_counted_at) return false;
+  if (counted_at || !last_counted_at || !date) return false;
   if (reverses) return Date.parse(reverses.posted_at) <= Date.parse(last_counted_at);
   if (date >= today) return false;
   dayOfMoment ??= await dayWhereTheCompanyIs();
@@ -350,21 +374,26 @@ const closedThrough = async () => {
   });
   return closing && String(closing.closed_through).slice(0, 10);
 };
+/** What moved of each of these on the days after its date, by \`balanceKey\` and earliest first. The end of a day is what is on hand now, less what came after it. */
+const movedLater = async (some) => {
+  const first = some.reduce((earliest, { date }) => (date < earliest ? date : earliest), some[0].date);
+  const later = await ctx.api.object('erp_stock_ledger').aggregate({
+    where: { item: { $in: some.map((row) => row.item) }, warehouse: { $in: some.map((row) => row.warehouse) }, ledger_date: { $gt: first } },
+    groupBy: ['item', 'warehouse', 'batch', 'ledger_date', 'unit'], // one unit for each item; the platform adds no quantities without it
+    aggregations: [{ function: 'sum', field: 'quantity', alias: 'moved' }],
+  });
+  const days = new Map(some.map((row) => [balanceKey(row), []]));
+  for (const row of later) days.get(balanceKey(row))?.push({ date: String(row.ledger_date).slice(0, 10), moved: whole(row.moved) });
+  for (const row of some) days.set(balanceKey(row), days.get(balanceKey(row)).filter(({ date }) => date > row.date).sort((a, b) => (a.date < b.date ? -1 : 1)));
+  return days;
+};
 /** Rule 14: the balances of these that would end below zero on their date or a later day, each with the first such day. */
 const daysBelowZero = async (balances) => {
   const gaps = [];
   for (const some of inChunks(balances.filter(({ change }) => change < 0), 100)) {
-    const first = some.reduce((earliest, { date }) => (date < earliest ? date : earliest), some[0].date);
-    // What moved on each later day. The end of a day is what is on hand now, less what came after that day.
-    const later = await ctx.api.object('erp_stock_ledger').aggregate({
-      where: { item: { $in: some.map((row) => row.item) }, warehouse: { $in: some.map((row) => row.warehouse) }, ledger_date: { $gt: first } },
-      groupBy: ['item', 'warehouse', 'batch', 'ledger_date', 'unit'], // one unit for each item; the platform adds no quantities without it
-      aggregations: [{ function: 'sum', field: 'quantity', alias: 'moved' }],
-    });
-    const days = new Map(some.map((row) => [balanceKey(row), []]));
-    for (const row of later) days.get(balanceKey(row))?.push({ date: String(row.ledger_date).slice(0, 10), moved: whole(row.moved) });
+    const days = await movedLater(some);
     for (const row of some) {
-      const moves = days.get(balanceKey(row)).filter(({ date }) => date > row.date).sort((a, b) => (a.date < b.date ? -1 : 1));
+      const moves = days.get(balanceKey(row));
       let ending = row.after - moves.reduce((sum, { moved }) => sum + moved, 0);
       let day = { date: row.date, ending };
       for (const move of moves) {
@@ -377,9 +406,49 @@ const daysBelowZero = async (balances) => {
   }
   return gaps;
 };
-const postRows = async ({ today, date, rows, locks, releases = [], check, refuseShortages, refuseClosed }) => {
+/**
+ * Rule 116, after the balances are held: how much of each row with \`up_to\` goes out. Writes those balances, and answers the rows with what they take, the
+ * written balances with it, and what to tell the caller.
+ */
+const takeUpTo = async ({ today, rows, written, releases }) => {
+  const asked = rows.filter(({ up_to }) => up_to);
+  if (!asked.length) return { rows, written, taken: [] };
+  if (asked.some(({ batch, quantity }) => batch || quantity > 0)) throw new Error('Only what goes out of an item without batches is taken up to its quantity');
+  const held = new Map(written.map((balance) => [balanceKey(balance), balance]));
+  const places = [...new Map(asked.map((row) => [balanceKey(row), row])).values()].filter((row) => held.has(balanceKey(row)));
+  const left = new Map();
+  for (const some of inChunks(places, 100)) {
+    const days = await movedLater(some);
+    const free = await freeIn(some, today, releases);
+    for (const row of some) {
+      const key = balanceKey(row);
+      const { after } = held.get(key);
+      let ending = after - days.get(key).reduce((sum, { moved }) => sum + moved, 0);
+      let least = Math.min(after, ending, free.get(placeOf(row)));
+      for (const { moved } of days.get(key)) least = Math.min(least, (ending += moved));
+      left.set(key, Math.max(0, least));
+    }
+  }
+  const most = new Map(left);
+  const taken = asked.map((row) => {
+    const key = balanceKey(row);
+    const wanted = -whole(row.quantity);
+    const some = Math.min(wanted, left.get(key) || 0);
+    left.set(key, (left.get(key) || 0) - some);
+    return { row, item: row.item, warehouse: row.warehouse, line: row.source.line, asked: fromWhole(wanted), taken: fromWhole(some), most: fromWhole(most.get(key) || 0) };
+  });
+  const quantities = new Map(taken.map((some) => [some.row, 0 - some.taken]));
+  const posted = rows.map(({ up_to, ...row }, i) => (up_to ? { ...row, quantity: quantities.get(rows[i]) } : row));
+  const going = await writeBalances(changesOf(posted.filter((row, i) => rows[i].up_to && row.quantity !== 0)), today);
+  for (const balance of going.written) {
+    const before = held.get(balanceKey(balance));
+    held.set(balanceKey(balance), { ...before, date: balance.date, change: before.change + balance.change, after: balance.after, overtaken: before.overtaken || balance.overtaken });
+  }
+  return { rows: posted, written: [...held.values()], taken: taken.map(({ row, ...told }) => told) };
+};
+const postRows = async ({ today, date, rows: wanted, locks, releases = [], check, refuseShortages, refuseClosed }) => {
   if (date === undefined) throw new Error('postRows needs the date of the document, or null for a count');
-  const { written, shortages } = await writeBalances(changesOf(rows, locks), today);
+  const { written: held, shortages } = await writeBalances(changesOf(wanted, locks), today);
   const told = ({ item, warehouse, batch, change, before, day }) => ({
     item, warehouse, batch, asked: fromWhole(-change), on_hand: fromWhole(before),
     ...(day ? { day: { date: day.date, ending: fromWhole(day.ending) } } : {}),
@@ -390,6 +459,8 @@ const postRows = async ({ today, date, rows, locks, releases = [], check, refuse
       ({ change, before }, decimals) => ({ asked: inDecimals(-change, decimals), on_hand: inDecimals(before, decimals) }),
       ({ asked, on_hand }) => asked + ' asked, ' + on_hand + ' on hand');
   }
+
+  const { rows, written, taken } = await takeUpTo({ today, rows: wanted, written: held, releases });
 
   // 4. What reads anything else comes last, when nobody else can change these balances any more. First the items: a base unit that was
   // changed beside their first posting would stay wrong for good.
@@ -418,7 +489,7 @@ const postRows = async ({ today, date, rows, locks, releases = [], check, refuse
   if (check)
     await check(written.filter(({ lock }) => !lock).map(({ item, warehouse, batch, before, after, last_counted_at }) => (
       { item, warehouse, batch, before: fromWhole(before), after: fromWhole(after), last_counted_at }
-    )));
+    )), taken);
 
   // 5. The posting time is taken now, so that for one balance it follows the order in which its quantity changed.
   const posted = { posted_by: ctx.user.id, posted_at: new Date().toISOString() };

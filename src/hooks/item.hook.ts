@@ -1,6 +1,7 @@
 import { P } from '@objectstack/spec';
 import { defineHook } from '@objectstack/spec/data';
 import { refusals } from '../posting/refusals.js';
+import { keptOnBills, keptOnWorkOrders } from '../production/items-in-making.js';
 
 /**
  * Rule 4: once an item has a ledger row, its base unit, decimals and batch tracking stay.
@@ -9,6 +10,8 @@ import { refusals } from '../posting/refusals.js';
  * order of their ids like posting does, and then the ledger is looked at again. So this waits for a posting under way and sees its
  * ledger rows, and a posting that waits for this looks at the item again. Two changes of one item wait for each other the same way.
  * The balance rows get the new base unit, because they show it.
+ *
+ * ⛔ What an activated bill of materials or a work order adds (stage 4) is in src/production/items-in-making.ts.
  */
 export const KeepItemThatMoved = defineHook({
   name: 'erp_item_that_moved',
@@ -17,7 +20,7 @@ export const KeepItemThatMoved = defineHook({
   events: ['beforeUpdate'],
   condition: P`record.base_unit != previous.base_unit || record.decimals != previous.decimals || record.batch_tracked != previous.batch_tracked`,
   runAs: 'system', // nobody writes a balance, and who keeps the items does not see the ledger
-  refusals: refusals('ITEM_HAS_MOVED', 'BASE_UNIT_IS_OTHER_UNIT', 'ITEM_HAS_BATCHES'),
+  refusals: refusals('ITEM_HAS_MOVED', 'BASE_UNIT_IS_OTHER_UNIT', 'ITEM_HAS_BATCHES', 'ITEM_IS_MADE'),
   body: {
     language: 'js',
     source: `
@@ -40,6 +43,8 @@ export const KeepItemThatMoved = defineHook({
         last = balance.id;
       }
       await refuseIfMoved();
+      ${keptOnBills}
+      ${keptOnWorkOrders}
     `,
     capabilities: ['api.read', 'api.write'],
     timeoutMs: 5_000,

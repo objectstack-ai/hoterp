@@ -13,6 +13,11 @@ export interface Reserved {
   /** Sums of what is on hand over all batches that have not expired today, by `item|warehouse`. */
   usableIn(places: Place[], today: string): Promise<Map<string, number>>;
   /**
+   * What a posting may still take out of each of these places without going below what is reserved for others, by `item|warehouse`: what can be used there,
+   * less what is reserved, and more by what the posting releases of its own. Below zero where more is reserved than there is.
+   */
+  freeIn(places: Place[], today: string, releases: Release[]): Promise<Map<string, number>>;
+  /**
    * Rule 42, step 4 of the posting routine: refuses with RESERVED_FOR_OTHERS when a posting has taken more out of a place than it releases
    * there and leaves less than is reserved. `written` are the balances after the posting, with `item`, `warehouse` and `change`.
    */
@@ -52,5 +57,12 @@ const reservedIn = (places) => sumByPlace('erp_sales_order_line', 'reserved_quan
 const usableIn = (places, today) => sumByPlace('erp_stock_balance', 'on_hand', 'unit', places, {
   on_hand: { $gt: 0 }, $or: [{ batch: null }, { batch: { expires_on: null } }, { batch: { expires_on: { $gte: today } } }],
 });
+const freeIn = async (places, today, releases) => {
+  const usable = await usableIn(places, today);
+  const reserved = await reservedIn(places);
+  const free = new Map(places.map((place) => [placeOf(place), (usable.get(placeOf(place)) || 0) - (reserved.get(placeOf(place)) || 0)]));
+  for (const release of releases) if (free.has(placeOf(release))) free.set(placeOf(release), free.get(placeOf(release)) + release.quantity);
+  return free;
+};
 const refuseReserved = async ({ today, rows, written, releases }) => {};
 `;

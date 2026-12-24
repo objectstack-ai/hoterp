@@ -30,15 +30,33 @@ export const PurchasingPosition = definePosition({
   description: 'Orders from suppliers and sees that the goods come.',
   permissionSets: ['erp_purchasing'],
 });
+export const ProductionPosition = definePosition({
+  name: 'erp_production',
+  label: 'Production',
+  description: 'Plans what is made: bills of materials, work orders and work centers.',
+  permissionSets: ['erp_production'],
+});
+export const ShopFloorPosition = definePosition({
+  name: 'erp_shop_floor',
+  label: 'Shop Floor',
+  description: 'Makes what is on the work orders and reports it.',
+  permissionSets: ['erp_shop_floor'],
+});
+export const FetchesMaterialsPosition = definePosition({
+  name: 'erp_fetches_materials',
+  label: 'Fetches Materials',
+  description: 'Issues materials for work orders and brings them back. Usually held beside another position.',
+  permissionSets: ['erp_fetches_materials'],
+});
 export const AdministratorPosition = definePosition({
   name: 'erp_administrator',
   label: 'HotERP Administrator',
-  description: 'Does what a clerk, a manager, a master data keeper, sales and purchasing do.',
-  permissionSets: ['erp_employee', 'erp_stock_clerk', 'erp_stock_manager', 'erp_master_data', 'erp_sales', 'erp_purchasing'],
+  description: 'Does what a clerk, a manager, a master data keeper, sales, purchasing, production and the shop floor do.',
+  permissionSets: ['erp_employee', 'erp_stock_clerk', 'erp_stock_manager', 'erp_master_data', 'erp_sales', 'erp_purchasing', 'erp_production', 'erp_shop_floor', 'erp_fetches_materials'],
 });
 export const SeesCostsPosition = definePosition({
   name: 'erp_sees_costs',
   label: 'Sees Costs',
-  description: 'Sees and enters the unit cost on receipts, and sees the prices of purchase orders.',
+  description: 'Sees and enters the unit cost on receipts, and sees the prices of purchase orders and the hourly rates of work centers.',
   permissionSets: ['erp_sees_costs'],
 });
