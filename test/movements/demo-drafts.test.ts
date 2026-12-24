@@ -29,13 +29,13 @@ const drafts = async () =>
 const linesOf = async (stock_movement: string) =>
   (await stack.rows('erp_stock_movement_line', { stock_movement })).sort((a, b) => a.line_number - b.line_number);
 
-it('there are receipts, a transfer and an issue, with their lines numbered', async () => {
+it('there are receipts, a transfer and issues, with their lines numbered', async () => {
   const found = await drafts();
   expect(found.map(({ movement_type, status }) => [movement_type, status])).toEqual(
-    ['receipt', 'receipt', 'receipt', 'transfer', 'issue'].map((type) => [type, 'draft']),
+    ['receipt', 'receipt', 'receipt', 'transfer', 'issue', 'receipt', 'issue'].map((type) => [type, 'draft']),
   );
   const numbers = await Promise.all(found.map(async ({ id }) => (await linesOf(id)).map(({ line_number }) => line_number)));
-  expect(numbers).toEqual([[1, 2, 3], [1, 2, 3], [1, 2], [1, 2], [1]]);
+  expect(numbers).toEqual([[1, 2, 3], [1, 2, 3], [1, 2], [1, 2], [1], [1, 2, 3, 4, 5, 6], [1]]);
 });
 
 it('a clerk can post them one after the other, and a restart brings nothing back', async () => {
@@ -73,13 +73,23 @@ it('a clerk can post them one after the other, and a restart brings nothing back
     'CHR-OAK WORKSHOP': 6,
     'DSK-120 STORE': 2,
     'CHR-OAK STORE': 2,
+    // Spare parts: two boxes of 4 bags, a carton of 12 cans less the one for the forklift, and 2 US gallons of 3.78541 litres.
+    'BLD-300 WORKSHOP': 2,
+    'BLT-V13 WORKSHOP': 6,
+    'FLT-AIR WORKSHOP': 3,
+    'FLT-DUST WORKSHOP': 8,
+    'LUB-CHAIN WORKSHOP': 11,
+    'LUB-GEAR WORKSHOP': 7.571,
   };
   expect(await changes()).toEqual(expected);
 
   await stack.stop();
   await start();
-  expect((await drafts()).map(({ status }) => status)).toEqual(Array(5).fill('posted'));
+  expect((await drafts()).map(({ status }) => status)).toEqual(Array(7).fill('posted'));
   const lines = await Promise.all((await drafts()).map(({ id }) => linesOf(id)));
-  expect(lines.flat().length).toBe(11);
+  expect(lines.flat().length).toBe(18);
   expect(await changes()).toEqual(expected);
+  // The one for a machine, and no job, says which machine.
+  const [forklift] = await stack.rows('erp_equipment', { code: 'LIFT-1' });
+  expect((await drafts()).map(({ equipment, maintenance_job }) => [equipment ?? null, maintenance_job ?? null])).toEqual([...Array(6).fill([null, null]), [forklift.id, null]]);
 });

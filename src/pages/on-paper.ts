@@ -28,10 +28,13 @@ export const remark = (content: Text, visibleWhen?: string) => ({
 export const details = (fields: string[], visibleWhen?: string) => ({
   type: 'record:details' as const, visibleWhen, properties: { sections: [{ columns: 3 as const, fields }] },
 });
-/** The type of the lines. With its prices an order has more columns than the width of a sheet holds at the size of the rest. */
+/**
+ * The type of the lines. With its prices an order has more columns than the width of a sheet holds at the size of the rest, and a purchase order has the
+ * supplier's code besides: there the columns stand closer.
+ */
 const typeOf = (columns: string[]) => ({
   large: columns.length > 8
-    ? { '--text-sm': '0.63rem', '--text-xs': '0.6rem', '--spacing': '0.17rem' }
+    ? { '--text-sm': '0.63rem', '--text-xs': '0.6rem', '--spacing': columns.length > 11 ? '0.1rem' : '0.17rem' }
     : { '--text-sm': '0.72rem', '--text-xs': '0.66rem', '--spacing': '0.2rem' },
 });
 interface Table {
@@ -79,24 +82,37 @@ export const openLinesOf = (customer: string, visibleWhen: string) =>
     visibleWhen,
   );
 
-/** How many lines have no price yet. The total leaves them out (rule 28). Only for who sees prices: the others may not ask by price. */
-export const linesWithoutPrice = (childObject: string, relationshipField: string, visibleWhen: string) => [
-  // Above the number and not its `prefix`, which has one language.
-  remark({ en: 'Lines without a price, not in the total:', 'zh-Hans': '没有价格的行数（未计入合计）：' }, visibleWhen),
-  {
-    type: 'element:number' as const,
-    id: 'erp_lines_without_price',
-    visibleWhen,
-    // The platform prints a number as large as on a dashboard.
-    responsiveStyles: { large: { '--text-3xl': '0.875rem' } },
-    dataSource: {
-      object: childObject,
-      filter: [
-        { field: relationshipField, operator: 'equals' as const, value: '{record_id}' },
-        { field: 'quantity', operator: 'greater_than' as const, value: 0 },
-        { field: 'price', operator: 'is_null' as const },
-      ],
-    },
-    properties: { aggregate: 'count' as const },
+/**
+ * What stands below the lines of an order for who sees prices: the total, how many lines have no price yet, which it leaves out (rule 28), and the tax.
+ * It is one block, so that no sheet ends between a label and its figure. The others may not even ask by price.
+ */
+export const totalOf = (childObject: string, relationshipField: string, visibleWhen: string) => ({
+  type: 'page:section' as const,
+  id: 'erp_total_section',
+  visibleWhen,
+  // Not in `responsiveStyles`: there the linter of 19.0.0 takes this property for a typing error (objectstack-ai/objectstack#45073).
+  style: { breakInside: 'avoid' },
+  properties: {
+    children: [
+      details(['total']),
+      // Above the number and not its `prefix`, which has one language.
+      remark({ en: 'Lines without a price, not in the total:', 'zh-Hans': '没有价格的行数（未计入合计）：' }),
+      {
+        type: 'element:number' as const,
+        id: 'erp_lines_without_price',
+        // The platform prints a number as large as on a dashboard.
+        responsiveStyles: { large: { '--text-3xl': '0.875rem' } },
+        dataSource: {
+          object: childObject,
+          filter: [
+            { field: relationshipField, operator: 'equals' as const, value: '{record_id}' },
+            { field: 'quantity', operator: 'greater_than' as const, value: 0 },
+            { field: 'price', operator: 'is_null' as const },
+          ],
+        },
+        properties: { aggregate: 'count' as const },
+      },
+      remark({ en: 'Prices are without tax.', 'zh-Hans': '价格不含税。' }),
+    ],
   },
-];
+});

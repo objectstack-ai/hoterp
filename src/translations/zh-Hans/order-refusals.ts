@@ -111,7 +111,10 @@ export const ORDER_REFUSALS = {
         message:
           '第 {{line}} 行：{{item}} 的数量 {{quantity}} 超出了 {{order}}。已订 {{ordered}}，已收 {{delivered}}，最多还能收 {{rest}}。多出的部分请用出入库单入库，或请采购修改订单。',
       },
-      replaced: { message: '第 {{line}} 行：{{order}} 的 {{item}} 退回了 {{quantity}}，替换的货物已经收发，所以这次退货不能冲销。' },
+      replaced: {
+        message:
+          '第 {{line}} 行：如果没有这次退货，{{order}} 的 {{item}} 就会有 {{delivered}}，而最多只能有 {{rest}}。请先冲销补货的那张单据。如果没有补过货，就是订单的数量已经减少，需要修改订单。',
+      },
       more: MORE,
     },
   },
@@ -159,7 +162,10 @@ export const ORDER_REFUSALS = {
   SERVICE_NOT_RETURNED: { message: '第 {{line}} 行：{{item}} 是服务，服务不能退回。' },
   NO_REPLACEMENT: { message: '第 {{line}} 行：{{order}} 已关闭，不会再为它补货。请重新打开并确认订单，或退回 {{item}} 而不要求补货。' },
 
-  GOODS_ON_DELIVERY: { message: '第 {{line}} 行：{{item}} 要从仓库发出，所以 {{document}} 要由仓管员或库存主管过账。' },
+  GOODS_ON_DELIVERY: {
+    message: '第 {{line}} 行：{{item}} 要从仓库发出，所以 {{document}} 要由仓管员或库存主管过账。',
+    reasons: { returned: { message: '第 {{line}} 行：{{item}} 要退回仓库，所以 {{document}} 要由仓管员或库存主管过账。' } },
+  },
 
   HAS_RETURN: { message: '{{document}} 不能冲销，因为它的货物已由 {{returns}} 退回。请先冲销退货单。' },
 

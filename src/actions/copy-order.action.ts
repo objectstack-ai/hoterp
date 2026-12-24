@@ -4,6 +4,7 @@ import { ORDER_BUTTON_REFUSALS, orderButtonBody, type OrderSide } from '../posti
 import { PRICING } from '../posting/pricing.js';
 import { ORDER_LINE_QUANTITY } from '../posting/quantities.js';
 import { refusals } from '../posting/refusals.js';
+import { SUPPLIER_CODES } from '../posting/supplier-codes.js';
 
 /** What a copy takes over of the order itself. Its date is today by the default of the field. */
 const HEADER = {
@@ -16,11 +17,12 @@ const HEADER = {
  * documents. A line without a price gets the one of today, if there is one (rule 28). It refuses nothing that Confirm would refuse, because a copy is
  * there to be corrected.
  *
- * The lines come with their numbers, so the line hook passes them by. What it would write is written here: base unit, warehouse, amount and total.
+ * The lines come with their numbers, so the line hook passes them by. What it would write is written here: base unit, warehouse, amount and total, and
+ * for a purchase order what the supplier calls the item today.
  */
 const copy = (side: OrderSide, capability: string) => ({
   refusals: refusals(...ORDER_BUTTON_REFUSALS),
-  body: orderButtonBody(side, `${ORDER_LINE_QUANTITY}${PRICING}
+  body: orderButtonBody(side, `${ORDER_LINE_QUANTITY}${PRICING}${side.object === 'erp_purchase_order' ? SUPPLIER_CODES : ''}
 const id = pressedOn('${capability}');
 return ctx.api.transaction(async () => {
   const original = await Order.findOne({ where: { id } });
@@ -53,7 +55,11 @@ return ctx.api.transaction(async () => {
     const prices = await findPrices('${side.object}', { ${HEADER[side.object][0]}, currency: made.currency, order_date: original.today }, toPrice);
     for (const [i, line] of unpriced.entries()) line.price = prices[i];
   }
-  for (const line of copies) line.amount = amountOf(line, made.currency);
+  for (const line of copies) line.amount = amountOf(line, made.currency);${
+    side.object === 'erp_purchase_order' ? `
+  const codes = await supplierCodes(made.supplier, copies.map((line) => line.item));
+  for (const line of copies) line.supplier_code = codes.get(line.item) ?? null;` : ''
+  }
   for (const some of inChunks(copies, 100)) await Line.insert(some);
   await Order.update({ id: made.id, total: totalOf(copies.map((line) => line.amount), made.currency) });
   return { id: made.id, order_number: made.order_number };

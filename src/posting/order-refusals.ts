@@ -13,7 +13,7 @@ export const MORE = { message: 'And {{count}} more.' };
  * Rules 41, 43 to 45 and 48 decide what happens and refuse nothing, or say in the answer of the action what came of it.
  */
 export const ORDER_REFUSALS = {
-  // ⛔ Goes when the last card of stage 2A has landed.
+  // ⛔ Goes when the last card of stages 2A and 6E-1 has landed.
   NOT_BUILT_YET: { message: 'This is not built yet.', status: 409 },
 
   // The states of an order: who comes too late, and what goes with which state
@@ -237,8 +237,11 @@ export const ORDER_REFUSALS = {
         message:
           'Line {{line}}: {{quantity}} {{item}} are too many for {{order}}. {{ordered}} are ordered, {{delivered}} have been received, and at most {{rest}} more can be. Receive the others as a stock movement, or ask Purchasing to change the order.',
       },
+      // A return is reversed: its replacement has moved, or the order asks for less since. Here `delivered` is what the order had without the return, and
+      // `rest` the most it may have.
       replaced: {
-        message: 'Line {{line}}: the replacement for these {{quantity}} {{item}} of {{order}} has already moved, so the return cannot be reversed.',
+        message:
+          'Line {{line}}: without this return {{order}} would have {{delivered}} {{item}}, and it may have at most {{rest}}. Reverse the document that brought the replacement first. If there is none, the order asks for less now and has to be changed.',
       },
       more: MORE,
     },
@@ -322,6 +325,9 @@ export const ORDER_REFUSALS = {
     message: 'Line {{line}}: {{item}} leaves the warehouse, so a stock clerk or a stock manager posts {{document}}.',
     status: 403,
     params: ['document', 'line', 'item'],
+    reasons: {
+      returned: { message: 'Line {{line}}: {{item}} comes back to the warehouse, so a stock clerk or a stock manager posts {{document}}.' },
+    },
   },
 
   // 40: reversing

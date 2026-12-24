@@ -5,6 +5,7 @@ import { PROJECTED } from '../posting/projected.js';
 import { QUANTITIES } from '../posting/quantities.js';
 import { REFUSE_ALL, refusals } from '../posting/refusals.js';
 import { SUMS_BY_PLACE } from '../posting/reserved.js';
+import { SUPPLIER_CODES } from '../posting/supplier-codes.js';
 import { TICKED, TICKED_ROWS } from './ticked.js';
 
 /**
@@ -16,8 +17,8 @@ import { TICKED, TICKED_ROWS } from './ticked.js';
  * What a draft asks for is what Confirm would make of its line now: rule 2 with what the unit holds today, and nothing for a line that Confirm would refuse.
  * On a draft that was confirmed before, what it asks for is open and so in *projected* already.
  *
- * The lines pass their hook by. So this gives them what the hook does: number, base unit, price, amount, and the order its total and last line number. The
- * order itself goes through its hook, which fills in the currency.
+ * The lines pass their hook by. So this gives them what the hook does: number, base unit, price, amount and what the supplier calls the item, and the
+ * order its total and last line number. The order itself goes through its hook, which fills in the currency.
  */
 const ORDER = `${TICKED}
 if (!ctx.user || !ticked.length) throw { code: 'DOCUMENT_NOT_FOUND' };
@@ -142,8 +143,10 @@ return ctx.api.transaction(async () => {
       const { id } = await Order.insert({ supplier, last_line_number: lines.length });
       const order = await Order.findOne({ where: { id } });
       const prices = await findPrices('erp_purchase_order', order, lines.map((line) => ({ ...line, base_units_per_unit: 1 })));
+      const codes = await supplierCodes(supplier, lines.map((line) => line.item));
       const priced = lines.map((line, i) => ({
-        ...line, purchase_order: id, line_number: i + 1, price: prices[i], amount: amountOf({ ...line, price: prices[i] }, order.currency),
+        ...line, purchase_order: id, line_number: i + 1, supplier_code: codes.get(line.item) ?? null,
+        price: prices[i], amount: amountOf({ ...line, price: prices[i] }, order.currency),
       }));
       for (const some of inChunks(priced, 100)) await Line.insert(some);
       await Order.update({ id, total: totalOf(priced.map(({ amount }) => amount), order.currency) });
@@ -194,7 +197,7 @@ export const OrderLowStock = defineAction({
   refusals: refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'DOCUMENT_BUSY', 'NOTHING_TO_ORDER'),
   body: {
     language: 'js',
-    source: QUANTITIES + DAYS + REFUSE_ALL + SUMS_BY_PLACE + PROJECTED + PRICING + ORDER,
+    source: QUANTITIES + DAYS + REFUSE_ALL + SUMS_BY_PLACE + PROJECTED + PRICING + SUPPLIER_CODES + ORDER,
     capabilities: ['api.read', 'api.write', 'api.transaction'],
     timeoutMs: 30_000,
   },

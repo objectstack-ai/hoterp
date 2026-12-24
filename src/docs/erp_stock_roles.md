@@ -6,8 +6,8 @@ order: 8
 
 # Who May Do What
 
-What you may do in HotERP follows from the positions you hold. Everyone sees items, warehouses and what is on hand. The other rights
-come with a position:
+What you may do in HotERP follows from the positions you hold. Everyone sees items, warehouses, what is on hand, and the machines with
+their maintenance jobs. Everyone reports faults. The other rights come with a position:
 
 | Position | For whoever |
 |---|---|
@@ -16,6 +16,8 @@ come with a position:
 | Master Data Keeper | keeps items, warehouses, batches, customers, suppliers and sales prices |
 | Sales | takes and confirms sales orders, reserves stock for them, prepares deliveries, and sees sales prices |
 | Purchasing | orders from suppliers, keeps what they ask, and prepares receipts |
+| Technician | enters, starts and finishes maintenance jobs, and asks for the parts they need |
+| Maintenance Manager | also keeps machines, their plans and standstills, cancels planned jobs, reopens jobs, and sees what outside work cost |
 | Sees Costs | sees and enters the unit cost on receipts, and sees the prices of purchase orders, without being a manager |
 | HotERP Administrator | does all of this |
 

@@ -2,6 +2,9 @@ import { F, P, cel } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 import { ISSUE_REASONS, OTHER_REASON, RECEIPT_REASONS } from './stock-reasons.js';
 
+/** Rule 173: parts taken for a machine, and those brought back. The hook of the movement empties both fields on any other one. */
+const FOR_A_MACHINE = P`has(record.movement_type) && has(record.reason) && ((record.movement_type == 'issue' && record.reason == 'own_use') || (record.movement_type == 'receipt' && record.reason == 'brought_back'))`;
+
 /**
  * Goods that come in, go out or change warehouse. The status is written by the actions only, and `closedStates` closes a
  * posted movement, a reversed one and a reversal together with their lines.
@@ -26,7 +29,7 @@ export const StockMovement = ObjectSchema.create({
     {
       key: 'movement',
       label: 'Movement',
-      fields: ['movement_number', 'status', 'movement_type', 'reason', 'movement_date', 'from_warehouse', 'to_warehouse', 'reverses'],
+      fields: ['movement_number', 'status', 'movement_type', 'reason', 'movement_date', 'from_warehouse', 'to_warehouse', 'equipment', 'maintenance_job', 'reverses'],
     },
     { key: 'lines', label: 'Lines', relatedList: 'erp_stock_movement_line' },
     { key: 'party', label: 'Supplier or Customer', fields: ['supplier', 'customer', 'party_document_number', 'note'] },
@@ -126,6 +129,28 @@ export const StockMovement = ObjectSchema.create({
       inlineHelpText: "The number on the supplier's delivery note or the customer's order.",
       visibleWhen: P`has(record.movement_type) && record.movement_type in ['receipt', 'issue']`,
     },
+    equipment: {
+      type: 'lookup',
+      label: 'Machine',
+      reference: 'erp_equipment',
+      deleteBehavior: 'restrict',
+      descriptionField: 'code',
+      visibleWhen: FOR_A_MACHINE,
+      relatedListTitle: 'Parts Taken and Brought Back',
+      relatedListColumns: ['movement_number', 'movement_type', 'status', 'movement_date', 'maintenance_job'],
+      inlineHelpText: 'The machine these parts are for. With a job, it becomes the machine of the job.',
+    },
+    maintenance_job: {
+      type: 'lookup',
+      label: 'Maintenance Job',
+      reference: 'erp_maintenance_job',
+      deleteBehavior: 'restrict',
+      descriptionField: 'subject',
+      visibleWhen: FOR_A_MACHINE,
+      relatedListTitle: 'Parts Taken and Brought Back',
+      relatedListColumns: ['movement_number', 'movement_type', 'status', 'movement_date'],
+      inlineHelpText: 'The job these parts are for. It may be done already.',
+    },
     note: { type: 'textarea', label: 'Note', maxLength: 2000, inlineHelpText: 'With the reason Other, say what happened: such a movement is not posted without a note.' },
     // The highest number a line has had. The line hook gives a new line the next one.
     last_line_number: { type: 'number', label: 'Last Line', scale: 0, defaultValue: 0, readonly: true, hidden: true },
@@ -153,5 +178,5 @@ export const StockMovement = ObjectSchema.create({
       message: `This is not a reason for ${type === 'issue' ? 'an issue' : 'a receipt'}. Choose another one.`,
     })),
   ],
-  indexes: [{ fields: ['status', 'movement_date'] }],
+  indexes: [{ fields: ['status', 'movement_date'] }, { fields: ['equipment'] }, { fields: ['maintenance_job'] }],
 });
