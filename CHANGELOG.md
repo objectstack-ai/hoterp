@@ -26,13 +26,19 @@ How it was tried before the release, and what was not tried, is in the [acceptan
 ### Good to know
 
 - **A decimal comma in an import.** `0,755` in a file is read as 755. Write `0.755`.
+- **The time of a count.** *Counted At* is read in the time zone of the device it is entered on, and shown in that of the company. Enter a
+  count on a device that is set to the company's time zone.
 - **An AI assistant that signs in as you cannot post**, also not after your yes: it prepares the movement and you press *Post*. Whoever holds
   an API key can, so [connect it by signing in](src/docs/erp_stock_agents.md). That needs an `https://` address or a private IP address.
+  What the assistant reads goes to the company that runs it.
 - **On a Chinese screen** the goods inside a message that names several are listed in English, and the low stock notices are in English.
 
 ### If you installed HotERP before this release
 
-Versions before 0.2.0 were commits for evaluation. Your data is kept. In the directory of HotERP, in this order:
+Versions before 0.2.0 were commits for evaluation. These steps are for commits from `fa64f5f` (2026-12-24) on, and keep your data. With an older
+one, start anew: enter what is on hand as opening stock. Reversals and returns from before that commit would not be right any more.
+
+In the directory of HotERP, in this order:
 
 1. **Save the attached files while the old version still runs.** Until 2026-12-24 they were kept inside the container, and an update deletes
    them: `docker compose exec -T app tar -cC .objectstack/data uploads > backup-files.tar`. If it answers `No such file or directory`,
@@ -49,4 +55,6 @@ Afterwards:
 - **On Hand** and **Reorder Levels** are now in the order of the item codes. The hourly check fills the code in, on 500 rows of On Hand each
   hour; until then those rows stand together at one end of the list, and the first posting that moves one of them takes longer: some
   10 seconds for a receipt of 500 lines.
+- Whoever may post counts now enters quantities with **Edit** on the count.
+- A batch that was created for an item that is not kept in batches stays, and no movement and no count takes it.
 - Programs that write lines through the API send a barcode as `scanned_barcode`.

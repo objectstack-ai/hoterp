@@ -27,7 +27,8 @@ and the demo data in English only for now. The equipment half of stage 6 does no
 ## Where it stands
 
 As of 2026-12-24. **Version 0.2.0 is released: stock.** A stage that is being built has a tracking issue, which lists its cards and shows which are
-open; today those are [stage 2's](https://github.com/objectstack-ai/hoterp/issues/62) and those of the stages whose first cards run beside it.
+open; today those are [stage 2's](https://github.com/objectstack-ai/hoterp/issues/62), and, for their empty objects and first trials, those of
+[equipment](https://github.com/objectstack-ai/hoterp/issues/87), [production](https://github.com/objectstack-ai/hoterp/issues/86) and [stage 3](https://github.com/objectstack-ai/hoterp/issues/108).
 
 | Stage | In short | State |
 |---|---|---|

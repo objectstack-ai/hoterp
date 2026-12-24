@@ -1,4 +1,4 @@
-# Older pnpm needs this key; empty because this project is not a monorepo.
+# Older pnpm needs this key. The project is one package, not a monorepo; changesets finds it by this line.
 packages: ["."]
 
 # Build-script approvals for pnpm 10.0–10.25, which do not read allowBuilds.

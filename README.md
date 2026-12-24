@@ -85,11 +85,12 @@ HotERP looks for what runs low at every full hour. The development server does s
 
 ## Install it for your company
 
-Install a released version, as the command above does. ⛔ Not the branch `main`: the next version is being built there.
-
-You need Docker. In the cloned directory, create the secrets, then start HotERP with its own PostgreSQL:
+You need Docker. Get a released version, create the secrets, then start HotERP with its own PostgreSQL. ⛔ Not the branch `main`: the next
+version is being built there.
 
 ```bash
+git clone --branch v0.2.0 https://github.com/objectstack-ai/hoterp.git
+cd hoterp
 (umask 077; printf 'POSTGRES_PASSWORD=%s\nOS_AUTH_SECRET=%s\nOS_SECRET_KEY=%s\n' \
   "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" > .env)
 docker compose up -d      # http://localhost:8080/_console/

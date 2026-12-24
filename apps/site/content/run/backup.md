@@ -7,7 +7,8 @@ A backup is three files, and a copy of `.env`. Its secrets belong to them: witho
 
 ## Back Up
 
-In the directory of HotERP. HotERP keeps running, and a backup that fails leaves the one before it as it was.
+In the directory of HotERP. HotERP keeps running. A file that cannot be written leaves the one before it as it was; when that happens, do both
+again, so that all three are from the same day.
 
 ```bash
 (
