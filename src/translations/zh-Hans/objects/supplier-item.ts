@@ -3,16 +3,16 @@ import type { ObjectTranslationData } from '@objectstack/spec/system';
 export const erp_supplier_item: ObjectTranslationData = {
   label: '供应商物料',
   pluralLabel: '供应商物料',
-  description: '供应商对物料的叫法，以及当前的采购价格。',
+  description: '供应商对物料的称呼，以及目前的价格。',
   fields: {
     name: { label: '名称' },
     item: { label: '物料', relatedListTitle: '供应商' },
     item_code: { label: '物料编码' },
     supplier: { label: '供应商', relatedListTitle: '物料' },
-    supplier_code: { label: '对方编码', help: '供应商对物料的叫法，会打印在订单上。' },
+    supplier_code: { label: '对方编码', help: '供应商对该物料的编码，会打印在订单上。' },
     unit: { label: '单位', help: '价格所对应的单位。' },
-    currency: { label: '币种', help: '三位字母代码，例如 CNY。填写价格时必须填写币种。' },
-    price: { label: '当前价格', help: '一个单位的价格，不含税。采购订单的新明细会先填入它。' },
+    currency: { label: '币种', help: '三位字母代码，例如 CNY。填写价格时必须填写。' },
+    price: { label: '目前价格', help: '一个单位的不含税价格。采购订单的新明细行会先填入它。' },
   },
   _views: { default: { label: '全部供应商物料' } },
 };
