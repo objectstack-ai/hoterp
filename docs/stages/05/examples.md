@@ -905,8 +905,8 @@ Rule 292.
 
 As EX-05-53, but before *Pack* reports, a second purchase order for 20 COATING is confirmed at 600.00 and cancelled, and the job runs.
 
-**Answer.** The 4 are worth 52.00. If *Pack* reports the 4 and the job runs before the second order is cancelled, they are worth 2,428.00 until
-the work order is finished, because what was valued before is not worked out again.
+**Answer.** The 4 are worth 52.00. If the job runs while the second order stands, and *Pack* reports the 4 then, they are worth 2,428.00 until
+the work order is finished, because a report takes the amounts of the last run and what was valued before is not worked out again.
 
 Rules 130, 292.
 
