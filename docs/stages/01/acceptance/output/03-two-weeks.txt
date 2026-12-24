@@ -53,3 +53,47 @@ The check at 08:00 UTC, the levels
 Screw 4 × 30 runs low in Main Store | Usable: 3154 piece. Minimum: 5000 piece. To order: 6846 piece, up to the target of 10000 piece.
 Hinge 60 mm runs low in Showroom | Usable: 8 piece. Minimum: 10 piece. To order: 22 piece, up to the target of 30 piece.
 Bar Stool runs low in Main Store | Usable: 2 piece. Minimum: 5 piece. To order: 18 piece, up to the target of 20 piece.
+
+=== Stock on a Past Date, on the screen, and the same two days added up by hand
+
+--- Stock on a Past Date, through 2026-12-16, typed on the screen
+    Stock on a Past Date
+    Enter both dates: a day before your first movement, and the day you want. Otherwise it shows today.
+    2000-01-01 – 2026-12-16
+    Export
+    Item | Item Code | Warehouse | Unit | Quantity
+    Garden Bench | BNC-GRD | Main Store | H87 | 3.00000
+    Garden Bench | BNC-GRD | Showroom | H87 | 5.00000
+    Ash Board 27 mm | BRD-ASH | Main Store | H87 | 54.00000
+    Oak Board 27 mm, 2 m | BRD-OAK | Main Store | H87 | 74.00000
+    Grey Felt | FLT-GRY | Main Store | MTR | 61.00000
+    Hide Glue | GLU-HID | Main Store | KGM | 7.15500
+    Hinge 60 mm | HNG-60 | Main Store | H87 | 183.00000
+    Brass Knob 30 mm | KNB-BRS | Main Store | H87 | 1,200.00000
+    Tung Oil | OIL-TNG | Main Store | LTR | 29.72500
+    Screw 4 × 30 | SCR-4X30 | Main Store | H87 | 2,404.00000
+    Bar Stool | STL-BAR | Main Store | H87 | 2.00000
+    Bar Stool | STL-BAR | Showroom | H87 | 21.00000
+
+--- Stock on a Past Date, through 2026-12-20, typed on the screen
+    Stock on a Past Date
+    Enter both dates: a day before your first movement, and the day you want. Otherwise it shows today.
+    2000-01-01 – 2026-12-20
+    Export
+    Item | Item Code | Warehouse | Unit | Quantity
+    Garden Bench | BNC-GRD | Main Store | H87 | 0.00000
+    Garden Bench | BNC-GRD | Showroom | H87 | 8.00000
+    Ash Board 27 mm | BRD-ASH | Main Store | H87 | 54.00000
+    Oak Board 27 mm, 2 m | BRD-OAK | Main Store | H87 | 74.00000
+    Grey Felt | FLT-GRY | Main Store | MTR | 61.00000
+    Hide Glue | GLU-HID | Main Store | KGM | 7.15500
+    Hinge 60 mm | HNG-60 | Main Store | H87 | 183.00000
+    Brass Knob 30 mm | KNB-BRS | Main Store | H87 | 1,200.00000
+    Tung Oil | OIL-TNG | Main Store | LTR | 29.72500
+    Screw 4 × 30 | SCR-4X30 | Main Store | H87 | 2,404.00000
+    Bar Stool | STL-BAR | Main Store | H87 | 2.00000
+    Bar Stool | STL-BAR | Showroom | H87 | 12.00000
+
+--- The same two days by hand: what was entered on movements up to that day (the counts are later)
+2026-12-16 BNC-GRD MAIN 3 | BNC-GRD SHOP 5 | BRD-ASH MAIN 54 | BRD-OAK MAIN 74 | FLT-GRY MAIN 61 | GLU-HID MAIN 7.155 | HNG-60 MAIN 183 | KNB-BRS MAIN 1200 | OIL-TNG MAIN 29.725 | SCR-4X30 MAIN 2404 | STL-BAR MAIN 2 | STL-BAR SHOP 21
+2026-12-20 BNC-GRD MAIN 0 | BNC-GRD SHOP 8 | BRD-ASH MAIN 54 | BRD-OAK MAIN 74 | FLT-GRY MAIN 61 | GLU-HID MAIN 7.155 | HNG-60 MAIN 183 | KNB-BRS MAIN 1200 | OIL-TNG MAIN 29.725 | SCR-4X30 MAIN 2404 | STL-BAR MAIN 2 | STL-BAR SHOP 12

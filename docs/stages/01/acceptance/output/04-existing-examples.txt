@@ -179,3 +179,38 @@ EX-01-30
 EX-01-31, with seconds in place of an hour
   ok   87, row -3 ["ok",87,-3]
 failures 0
+
+=== EX-01-15, 16, 41, 45 and 50 once more, with the numbers as they are written
+EX-01-15
+  ok   without a batch "BATCH_MISSING"
+  ok   6 of L1 "NOT_ENOUGH_STOCK"
+  ok   6 of L2 "ok"
+  ok   L1 5, L2 1 [5,1]
+EX-01-16
+  ok   own use L1, L2 ["ok","BATCH_EXPIRED"]
+  ok   scrap, transfer ["ok","ok"]
+  ok   L1 4; L2 2 and 1 [4,2,1]
+EX-01-41, run 1
+  ok   change RESOURCE_CONFLICT, post ok, the line 5, on hand 95 true
+EX-01-41, run 2
+  ok   change RESOURCE_CONFLICT, post ok, the line 5, on hand 95 true
+EX-01-41, run 3
+  ok   change RESOURCE_CONFLICT, post ok, the line 5, on hand 95 true
+EX-01-41, run 4
+  ok   change RESOURCE_CONFLICT, post ok, the line 5, on hand 95 true
+EX-01-41, run 5
+  ok   change RESOURCE_CONFLICT, post ok, the line 5, on hand 95 true
+EX-01-45
+  ok   400 out, 0 left [400,"ok",0]
+  ok   the transfer ["NOT_ENOUGH_STOCK",12,5]
+EX-01-50, run 1
+  ok   change ok, post REASON_NOT_ALLOWED, draft as scrap, on hand 10 true
+EX-01-50, run 2
+  ok   change RESOURCE_CONFLICT, post ok, posted as sale, on hand 9 true
+EX-01-50, run 3
+  ok   change ok, post REASON_NOT_ALLOWED, draft as scrap, on hand 10 true
+EX-01-50, run 4
+  ok   change RESOURCE_CONFLICT, post ok, posted as sale, on hand 9 true
+EX-01-50, run 5
+  ok   change RESOURCE_CONFLICT, post ok, posted as sale, on hand 9 true
+failures 0

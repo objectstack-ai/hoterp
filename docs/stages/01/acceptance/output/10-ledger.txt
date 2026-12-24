@@ -1,7 +1,11 @@
 8080: ledger rows 41 | different from, or not in, the copy made at 07:52: 0 | the copy itself has gone on since and has 43
 hoterp {"balances":15,"ledger":41,"ledger_rows_changed_after_writing":0,"double_balances":0,"below_zero":0,"differ":0}
 cust {"balances":15,"ledger":43,"ledger_rows_changed_after_writing":0,"double_balances":0,"below_zero":0,"differ":0}
-ex {"balances":153,"ledger":1597,"ledger_rows_changed_after_writing":0,"double_balances":0,"below_zero":0,"differ":0}
-clock {"balances":28,"ledger":54,"ledger_rows_changed_after_writing":0,"double_balances":0,"below_zero":0,"differ":0}
+ex {"balances":1708,"ledger":3188,"ledger_rows_changed_after_writing":0,"double_balances":0,"below_zero":0,"differ":0}
+clock {"balances":33,"ledger":60,"ledger_rows_changed_after_writing":0,"double_balances":0,"below_zero":0,"differ":0}
 vol {"balances":51560,"ledger":1011050,"ledger_rows_changed_after_writing":0,"double_balances":0,"below_zero":0,"differ":0}
+day15 {"balances":15,"ledger":46,"ledger_rows_changed_after_writing":0,"double_balances":0,"below_zero":0,"differ":0}
+import {"balances":12,"ledger":12,"ledger_rows_changed_after_writing":0,"double_balances":0,"below_zero":0,"differ":0}
+zone {"balances":2,"ledger":4,"ledger_rows_changed_after_writing":0,"double_balances":0,"below_zero":0,"differ":0}
 ex: rows before 1525 after a further run of the new examples 1560 | of the earlier rows different or gone: 0
+The Docker installation: 01-installation.txt, its last lines.

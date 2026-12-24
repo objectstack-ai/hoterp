@@ -1,0 +1,63 @@
+# The demo company, by the README: pnpm install, pnpm dev
+=== pnpm dev, the demo company. Before anything was posted
+marcus.reyes@example.com admin123 signed in
+dana.whitfield@example.com admin123 signed in
+priya.nair@example.com admin123 signed in
+admin@objectos.ai admin123 signed in
+item 25, warehouse 2, supplier 8, customer 10, stock_movement 65, stock_count 2, stock_ledger 311, stock_balance 36
+balances that are not the sum of the ledger 0 | below zero 0 | ledger without a balance 0
+ledger dates from 2026-10-25 to 2026-12-22
+
+=== The README's first task, on the screen
+Marcus Reyes, admin123, signed in: http://localhost:4002/_console/apps/com.objectstack.workbench/component/workbench/home
+
+--- Home
+    Home
+    What needs attention in stock today.
+    Refresh All
+    Running Low
+    0
+    Levels
+    Draft Movements
+    5
+    Movements
+    Batches Expiring Within 30 Days
+    1
+    Batches
+    Counts Waiting to Be Posted
+    1
+    Counts
+    To Be Counted Again
+    No data yet
+    This widget loaded successfully and its query returned no records yet.
+    Source: erp_last_counting
+  Post SM-000064: Not enough stock in WORKSHOP: CHR-OAK (10 asked, 6 on hand), DSK-120 (2 asked, 1 on hand).
+  Post SM-000063: SM-000063 is posted.
+  Post SM-000064: SM-000064 is posted.
+
+--- On Hand
+    On Hand
+    On Hand
+    34
+    View settings
+    Item
+    Warehouse
+    Sorted by Item (by ID)
+    +1
+    On Hand: Does not equal 0
+    Filter
+    Item | Item Code | Warehouse | On Hand | Batch | Expires On
+    Hardwax Oil White | OIL-WHT | Main Warehouse | 5.60000 litre | HW-3310 | Jan 11, 2027
+    Hardwax Oil White | OIL-WHT | Main Warehouse | 7.57100 litre | HW-3388 | Nov 4, 2027
+    Dining Table 180 cm | TBL-180 | Main Warehouse | 2.00000 piece | — | —
+    Wood Screw 4 × 40 mm | SCR-4X40 | Main Warehouse | 3,583.00000 piece | — | —
+    Upholstered Chair | CHR-UPH | Main Warehouse | 4.00000 piece | — | —
+    Upholstered Chair | CHR-UPH | Shop | 6.00000 piece | — | —
+    Beech Dowel 8 × 40 mm | DOW-8X40 | Main Warehouse | 1,034.00000 piece | — | —
+    Oak Panel 18 mm | BRD-OAK-18 | Main Warehouse | 51.00000 piece | — | —
+    Concealed Hinge 35 mm | HNG-35 | Main Warehouse | 158.000
+
+=== After it
+item 25, warehouse 2, supplier 8, customer 10, stock_movement 65, stock_count 2, stock_ledger 317, stock_balance 36
+balances that are not the sum of the ledger 0 | below zero 0 | ledger without a balance 0
+ledger dates from 2026-10-25 to 2026-12-24

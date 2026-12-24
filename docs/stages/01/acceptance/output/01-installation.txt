@@ -106,7 +106,7 @@ cd hoterp; docker compose restart
 s=$(date +%s); until curl -sf http://localhost:8080/api/v1/health >/dev/null; do sleep 1; done; echo "answers again after $(( $(date +%s) - s )) s"
 docker compose exec -T db psql -U objectstack hoterp --csv -c "$Q_ON_HAND" | diff ../out/on-hand-1.csv - && echo 'on hand is the same'
 docker compose exec -T db psql -U objectstack hoterp --csv -c "$Q_LEDGER" | diff ../out/ledger-1.csv - && echo 'the ledger is the same'
-curl -s -X POST http://localhost:8080/api/v1/auth/sign-in/email -H 'content-type: application/json' -H 'origin: http://localhost:8080' -d '{"email":"olive.grant@example.com","password":"Maple-Oak-2026"}' -o /dev/null -w 'sign-in after the restart: %{http_code}\n'
+curl -s -X POST http://localhost:8080/api/v1/auth/sign-in/email -H 'content-type: application/json' -H 'origin: http://localhost:8080' -d '{"email":"olive.grant@example.com","password":"***"}' -o /dev/null -w 'sign-in after the restart: %{http_code}\n'
 docker compose down; docker compose up -d
 s=$(date +%s); until curl -sf http://localhost:8080/api/v1/health >/dev/null; do sleep 1; done; echo "after down and up it answers in $(( $(date +%s) - s )) s"
 docker compose exec -T db psql -U objectstack hoterp --csv -c "$Q_ON_HAND" | diff ../out/on-hand-1.csv - && echo 'on hand is the same'
@@ -216,7 +216,7 @@ docker compose up -d
 s=$(date +%s); until curl -sf http://localhost:8080/api/v1/health >/dev/null; do sleep 1; done; echo "answers after $(( $(date +%s) - s )) s"
 docker compose exec -T db psql -U objectstack hoterp --csv -c "$Q_ON_HAND" | diff ../out/on-hand-1.csv - && echo 'on hand is the same'
 docker compose exec -T db psql -U objectstack hoterp --csv -c "$Q_LEDGER" | diff ../out/ledger-1.csv - && echo 'the ledger is the same'
-curl -s -X POST http://localhost:8080/api/v1/auth/sign-in/email -H 'content-type: application/json' -H 'origin: http://localhost:8080' -d '{"email":"olive.grant@example.com","password":"Maple-Oak-2026"}' -o /dev/null -w 'sign-in with the old password: %{http_code}\n'
+curl -s -X POST http://localhost:8080/api/v1/auth/sign-in/email -H 'content-type: application/json' -H 'origin: http://localhost:8080' -d '{"email":"olive.grant@example.com","password":"***"}' -o /dev/null -w 'sign-in with the old password: %{http_code}\n'
 docker compose exec -T db psql -U objectstack hoterp -c "select i.code, w.code, sum(l.quantity) ledger, max(s.on_hand) on_hand from erp_stock_ledger l join erp_stock_balance s on s.item=l.item and s.warehouse=l.warehouse and s.batch is not distinct from l.batch join erp_item i on i.id=l.item join erp_warehouse w on w.id=l.warehouse group by 1,2 order by 1,2"
 docker compose logs app | tail -40
 shell: /usr/bin/bash -e {0}
