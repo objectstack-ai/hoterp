@@ -15,15 +15,22 @@ describe('Orders and their reservations', () => {
     await room.ordersAddUp();
   });
   const DESK = { item: 'DESK', quantity: 4 };
-  /** What a delivery of card 6 leaves on an order line, with the document that says so. */
-  const delivered = async (order: { id: string; lines: string[] }, quantity: number) => {
+  /** What a delivery of card 6 leaves on an order line, and a return of card 7 that is to be replaced, with the documents that say so. */
+  const delivered = async (order: { id: string; lines: string[] }, quantity: number, to_replace = 0) => {
+    const [order_line] = order.lines;
+    for (const [kind, moved] of [['delivery', quantity], ['return', to_replace]] as const) {
+      if (!moved) continue;
+      const [delivery] = await room.stack.seed('erp_delivery', [{ kind, customer: room.idOf('NORTH'), warehouse: room.idOf('MAIN'), status: 'posted' }]);
+      await room.stack.seed('erp_delivery_line', [{
+        delivery: delivery.id, line_number: 1, order_line, item: room.idOf('DESK'), quantity: moved, unit: 'H87', base_unit: 'H87', base_units_per_unit: 1, base_quantity: moved,
+        ...(kind === 'return' ? { replacement_wanted: true } : {}),
+      }]);
+    }
+    const { ordered } = await room.line('sales', order_line);
     const engine = room.stack.kernel.getService<any>('objectql');
-    const [delivery] = await room.stack.seed('erp_delivery', [{ customer: room.idOf('NORTH'), warehouse: room.idOf('MAIN'), status: 'posted' }]);
-    await room.stack.seed('erp_delivery_line', [{
-      delivery: delivery.id, line_number: 1, order_line: order.lines[0], item: room.idOf('DESK'), quantity, unit: 'H87', base_unit: 'H87', base_units_per_unit: 1, base_quantity: quantity,
-    }]);
-    const { ordered } = await room.line('sales', order.lines[0]);
-    await engine.update('erp_sales_order_line', { id: order.lines[0], delivered_quantity: quantity, open_quantity: ordered - quantity, reserved_quantity: 0 }, { context: { isSystem: true } });
+    await engine.update('erp_sales_order_line', {
+      id: order_line, delivered_quantity: quantity, returned_quantity: to_replace, to_replace_quantity: to_replace, open_quantity: ordered - quantity + to_replace, reserved_quantity: 0,
+    }, { context: { isSystem: true } });
   };
 
   it('each button says in which state an order is', async () => {
@@ -74,6 +81,65 @@ describe('Orders and their reservations', () => {
     await room.did('sales', 'confirm', order);
     expect(await room.line('sales', order.lines[0])).toMatchObject({ ordered: 3, open: 0 });
     await room.did('sales', 'close', order);
+  });
+
+  it('what an item may exceed the order by, and what is to be replaced, count when an order is confirmed for less (rules 31 and 35)', async () => {
+    const mayExceed = async (may_exceed_percent: number) =>
+      expect(await room.call('masterData', 'PATCH', `/data/erp_item/${room.idOf('DESK')}`, { may_exceed_percent })).toMatchObject({ ok: true });
+    const confirmFor = async (order: { id: string; lines: string[] }, quantity: number) => {
+      await room.did('sales', 'reopen', order);
+      await room.edit('sales', order.lines[0], { quantity });
+      return room.act('sales', 'confirm', order);
+    };
+    try {
+      await mayExceed(10);
+      const order = await room.confirmed('sales', { with: 'NORTH', lines: [{ item: 'DESK', quantity: 30 }] });
+      await delivered(order, 22);
+      // 19 and ten percent are 20.9, rounded down to whole desks 20. 20 and ten percent are 22.
+      expect(await confirmFor(order, 19)).toMatchObject({ ok: false, message: 'Line 1: 19 DESK is less than the 22 that have already been delivered.' });
+      await room.edit('sales', order.lines[0], { quantity: 20 });
+      await room.did('sales', 'confirm', order);
+      expect(await room.line('sales', order.lines[0])).toMatchObject({ ordered: 20, delivered: 22, open: 0 });
+      // A percentage that is lowered later makes nothing wrong: not for the same quantity and not for more, only for less.
+      await mayExceed(0);
+      expect(await confirmFor(order, 20)).toMatchObject({ ok: true });
+      expect(await confirmFor(order, 21)).toMatchObject({ ok: true });
+      expect(await confirmFor(order, 20)).toMatchObject({ ok: false, code: 'LESS_THAN_DELIVERED' });
+      await room.edit('sales', order.lines[0], { quantity: 22 });
+      await room.did('sales', 'confirm', order);
+
+      const replaced = await room.confirmed('sales', { with: 'NORTH', lines: [{ item: 'DESK', quantity: 10 }] });
+      await delivered(replaced, 10, 4);
+      expect(await confirmFor(replaced, 5)).toMatchObject({ ok: false, message: 'Line 1: 5 DESK is less than the 6 that have already been delivered.' });
+      await room.edit('sales', replaced.lines[0], { quantity: 7 });
+      await room.did('sales', 'confirm', replaced);
+      expect(await room.line('sales', replaced.lines[0])).toMatchObject({ ordered: 7, delivered: 10, returned: 4, to_replace: 4, open: 1 });
+    } finally {
+      await mayExceed(0);
+    }
+  });
+
+  it('an order that is confirmed again is not refused for a customer or a warehouse that is inactive by now, only for new lines (rule 29)', async () => {
+    const active = async (object: string, code: string, value: boolean) =>
+      expect(await room.call('masterData', 'PATCH', `/data/${object}/${room.idOf(code)}`, { active: value })).toMatchObject({ ok: true });
+    const order = await room.confirmed('sales', { with: 'SOUTH', lines: [{ ...DESK, warehouse: 'SHOP' }] });
+    const draft = await room.draftOrder('sales', { with: 'SOUTH', lines: [DESK] });
+    await active('erp_customer', 'SOUTH', false);
+    await active('erp_warehouse', 'SHOP', false);
+    try {
+      expect(await room.act('sales', 'confirm', draft)).toMatchObject({ ok: false, code: 'PARTY_INACTIVE' });
+      await room.did('sales', 'reopen', order);
+      await room.edit('sales', order.lines[0], { quantity: 5 });
+      await room.did('sales', 'confirm', order);
+      expect(await room.line('sales', order.lines[0])).toMatchObject({ ordered: 5, open: 5 });
+      await room.did('sales', 'reopen', order);
+      const line = { sales_order: order.id, item: room.idOf('DESK'), warehouse: room.idOf('SHOP'), quantity: 1, price: 5 };
+      expect(await room.call('sales', 'POST', '/data/erp_sales_order_line', line)).toMatchObject({ ok: true });
+      expect(await room.act('sales', 'confirm', order)).toMatchObject({ ok: false, code: 'LINE_WAREHOUSE_INACTIVE' });
+    } finally {
+      await active('erp_customer', 'SOUTH', true);
+      await active('erp_warehouse', 'SHOP', true);
+    }
   });
 
   it('lines share what is free in the order of their numbers, and nothing is taken for a service or by hand (rule 41)', async () => {
