@@ -13,7 +13,7 @@ Do it when nobody works in HotERP: it is away for some minutes.
 3. In the directory of HotERP:
 
    ```bash
-   git checkout main # a restore leaves the directory at an old version
+   git checkout main
    git pull
    docker compose up -d --build
    ```
