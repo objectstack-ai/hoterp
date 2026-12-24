@@ -8,11 +8,13 @@ import { defineReport } from '@objectstack/spec/ui';
 export const StockOnAPastDate = defineReport({
   name: 'erp_stock_on_a_past_date',
   label: 'Stock on a Past Date',
-  description: 'What was in stock at the end of a day, by item and warehouse. Choose Custom, enter a start before your first movement and the day as the end.',
+  // Short enough to be read in full on a screen of 1280, because it says what to do.
+  description: 'Enter both dates: a day before your first movement, and the day you want. Otherwise it shows today.',
   type: 'tabular',
   dataset: 'erp_stock_ledger',
-  rows: ['item', 'warehouse', 'unit'],
+  rows: ['item', 'item_code', 'warehouse', 'unit'],
   values: ['quantity'],
+  order: [{ by: 'item_code', direction: 'asc' }],
   dateRange: { dimension: 'ledger_date', defaultRange: 'custom', allowCustomRange: true },
   exportOptions: { formats: ['xlsx', 'csv'] },
 });
