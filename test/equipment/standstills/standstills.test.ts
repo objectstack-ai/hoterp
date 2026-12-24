@@ -163,6 +163,38 @@ describe('Standstills', () => {
     expect(await room.call('maintenanceManager', 'POST', '/data/erp_equipment_standstill', values)).toMatchObject({ ok: false, message: 'Machine is required' });
   });
 
+  it('several in one request may not overlap each other either, and then none is kept', async () => {
+    const at = (hours: number) => room.iso(minuteOf(NOW) + hours * HOUR);
+    const together = (...times: [from: number, to: number | null][]) => room.call('maintenanceManager', 'POST', '/data/erp_equipment_standstill/createMany',
+      times.map(([from, to]) => ({ equipment: room.idOf('SAW'), cause: 'other', started_at: at(from), ended_at: to === null ? null : at(to) })));
+    expect(await together([-5, -3], [-4, -2])).toMatchObject(refused(/^Panel Saw \(SAW\) already stood still from .* Two standstills cannot overlap\.$/));
+    expect(await together([-5, null], [-4, null])).toMatchObject(refused(/^Panel Saw \(SAW\) has been standing still since /));
+    expect(await together([-5, null], [-6, -5], [-4, -3])).toMatchObject(refused(/SAW/));
+    expect(await room.standstills()).toEqual([]);
+    expect(await room.standingSince('SAW')).toBeNull();
+    expect(await together([-5, -3], [-3, -2], [-1, null])).toMatchObject({ ok: true });
+    expect(await room.standstills()).toHaveLength(3);
+    expect(await room.standingSince('SAW')).toBe(minuteOf(NOW) - HOUR);
+  });
+
+  it('of rows that overlap in a file, the import keeps the first', async () => {
+    const at = (hours: number) => room.iso(minuteOf(NOW) + hours * HOUR);
+    const rows = [[-5, -3], [-4, -2], [-3, -1]].map(([from, to]) => ({ equipment: 'SAW', cause: 'Other', started_at: at(from), ended_at: at(to) }));
+    const { data } = await room.call('maintenanceManager', 'POST', '/data/erp_equipment_standstill/import', { format: 'json', writeMode: 'insert', rows });
+    expect(data.results.map(({ ok, code }: { ok: boolean; code?: string }) => code ?? ok)).toEqual([true, 'STANDSTILL_OVERLAPS', true]);
+    expect((await room.standstills()).map(({ from }) => room.iso(from))).toEqual([at(-5), at(-3)]);
+  });
+
+  it('one that is opened again has no hours until the next maintenance check', async () => {
+    await room.enter('SAW', minuteOf(NOW) - 5 * HOUR, minuteOf(NOW) - 4 * HOUR);
+    const { id, hours } = await only();
+    expect(hours).toBe(1);
+    expect(await room.correct(id, { ended_at: null })).toMatchObject({ ok: true });
+    expect((await only()).hours).toBeNull();
+    await room.check();
+    expect((await only()).hours).toBe(5);
+  });
+
   it('a manager corrects times and cause, and deletes', async () => {
     const at = (hours: number) => minuteOf(NOW) + hours * HOUR;
     await room.enter('SAW', at(-5), at(-4));
