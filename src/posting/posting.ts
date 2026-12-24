@@ -182,7 +182,7 @@ const changesOf = (rows) => {
   return changes;
 };
 /** What is read of a balance row before it is written, and again when someone else was faster. */
-const HELD = ['on_hand', 'last_counted_at', 'last_stocktake', 'count_again_since'];
+const HELD = ['item_code', 'on_hand', 'last_counted_at', 'last_stocktake', 'count_again_since'];
 const heldBy = (balance) => Object.fromEntries(HELD.map((field) => [field, balance[field] ?? null]));
 const balancesOf = async (changes) => {
   const found = new Map();
@@ -201,20 +201,23 @@ const balancesOf = async (changes) => {
   }
   return found;
 };
-const newBalance = ({ item, warehouse, batch, unit }) => ({ item, warehouse, batch, unit, on_hand: 0 });
+const newBalances = async (rows) => {
+  const items = await byId('erp_item', rows.map((row) => row.item), ['code']);
+  return rows.map(({ item, warehouse, batch, unit }) => ({ item, item_code: items.get(item).code, warehouse, batch, unit, on_hand: 0 }));
+};
 const createMissingBalances = async (rows) => {
   const Balance = ctx.api.object('erp_stock_balance');
   const wanted = new Map([...changesOf(rows)].filter(([, { change, counted_at }]) => change > 0 || counted_at));
   const found = await balancesOf(wanted);
-  const missing = [...wanted].filter(([key]) => !found.has(key)).map(([, row]) => row);
+  const missing = await newBalances([...wanted].filter(([key]) => !found.has(key)).map(([, row]) => row));
   for (const some of inChunks(missing, 100)) {
     try {
-      await Balance.insert(some.map(newBalance));
+      await Balance.insert(some);
     } catch {
       // Someone else's first receipt of one of them was faster, which is as good. The others are created one by one.
       for (const row of some) {
         try {
-          await Balance.insert(newBalance(row));
+          await Balance.insert(row);
         } catch (error) {
           if (!(await balancesOf(changesOf([{ ...row, quantity: 0, counted_at: undefined }]))).size) throw error;
         }
@@ -278,11 +281,13 @@ const writeBalances = async (changes, today) => {
     else if (row.change < 0) shortages.push({ ...row, before: 0 });
     else if (row.change > 0 || row.counted_at) {
       // Only when the document was changed after createMissingBalances. A collision here has already lost the transaction.
-      const { id } = await Balance.insert(newBalance(row)).catch(async () => { throw await stockBusy(row); });
-      targets.push({ ...row, id, ...heldBy({ on_hand: 0 }) });
+      const [created] = await newBalances([row]);
+      const { id } = await Balance.insert(created).catch(async () => { throw await stockBusy(row); });
+      targets.push({ ...row, id, ...heldBy(created) });
     }
   }
-  // In the order of their ids: two documents that take the same rows in opposite order would block each other.
+  // In the order of their ids, as JavaScript sorts them: two documents that take the same rows in opposite order would block each other. A new
+  // code of an item writes them in the same order (item.hook.ts).
   for (const target of targets.sort((a, b) => (a.id < b.id ? -1 : 1))) {
     for (let tries = 1; ; tries++) {
       const { id, unit, change, on_hand, last_stocktake, count_again_since } = target;
@@ -365,6 +370,11 @@ const postRows = async ({ today, date, rows, check, refuseShortages, refuseClose
     const { code, base_unit, decimals, batch_tracked } = kept.get(item);
     if (base_unit !== unit || Boolean(batch_tracked) !== Boolean(batch) || whole(quantity) % 10 ** (5 - Number(decimals)) !== 0)
       throw { code: 'ITEM_CHANGED', params: { item: code } };
+  }
+  // A code that was changed beside this posting refuses nothing: the balances get the one in force. They are written by now, so nobody waits.
+  for (const { id, item, item_code } of written) {
+    const { code } = kept.get(item);
+    if (item_code !== code) await ctx.api.object('erp_stock_balance').update({ item_code: code }, { multi: true, where: { id } });
   }
   const closed_through = await closedThrough();
   if (date && closed_through && date <= closed_through) throw { code: 'PERIOD_CLOSED', params: { date, closed_through } };

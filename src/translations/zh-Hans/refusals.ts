@@ -100,6 +100,9 @@ const REFUSALS: Translated = {
     },
   },
 
+  ITEM_CODE_ON_TOO_MANY_ROWS: {
+    message: '{{item}} 的编码不能修改，因为它的现有库存和补货设置合计超过 1,000 条，而每一条都保存了编码。',
+  },
   ITEM_HAS_BATCHES: { message: '{{item}} 已有批次，必须继续按批次管理。如需更改，请先删除它的批次。' },
   ITEM_WITHOUT_BATCHES: { message: '{{item}} 不按批次管理，不能有批次。请去掉批次，或更正物料。' },
 
