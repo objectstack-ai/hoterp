@@ -390,6 +390,16 @@ describe('margins', () => {
 });
 
 describe('the month and the journal', () => {
+  it('rule 89: a delivery and a bill count until the day on which they are reversed', () => {
+    received('R', [['DESK', 10, 7]], { date: T(-8) });
+    sold('S', [['DESK', 4, { price: 20 }]]);
+    done(deliver([['S', 1, 4]], { id: 'D', date: T(-5) }));
+    billed('B', [{ goods: ordered('S'), quantity: 4, amount: 80 }], { side: 'sales', date: T(-4) });
+    billReversed('B', T(-3));
+    done(model.reverseDocument('D', 'D back', { date: T(-1) }));
+    expect([-6, -5, -4, -3, -2, -1, 0].map((n) => model.costs.figures(null, T(n)).deliveredNotBilledAtCost)).toEqual(['0', '28', '0', '28', '28', '0', '0']);
+  });
+
   it('rule 88: a reopening waits for nothing and stores nothing', () => {
     received('R', [['DESK', 10, 10]], { date: T(-9) });
     done(model.close(T(-1)));
