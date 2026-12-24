@@ -35,6 +35,9 @@ Confirm raises the **Revision** by one, so that you and the other side can see w
 
 A sales order also takes stock when it is confirmed: see [Reserved Stock](./erp_orders_reserving.md).
 
+**Many at once.** Tick the drafts in the list and press **Confirm**. Sales orders are confirmed in the order of their promised dates. An order that
+cannot be confirmed stays a draft, and the result names it: press **Confirm** on that order to see what to correct.
+
 | Message | What to do |
 |---|---|
 | **… has no lines yet**, **Every line of … is zero** | Add a line with a quantity. |
