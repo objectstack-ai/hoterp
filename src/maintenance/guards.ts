@@ -85,4 +85,4 @@ export const JOB_PARTS = { object: 'erp_maintenance_job_part', field: 'maintenan
  * (rule 172). A person cannot pass: these fields are read-only, and the platform takes them out of what a person writes before it evaluates the condition.
  */
 export const jobLineWrittenByHand = (link: 'repair' | 'movement_line') =>
-  `previous == null ? record.copied != true : record.${link} == previous.${link}`;
+  `previous == null ? !(has(record.copied) && record.copied == true) : (has(record.${link}) ? record.${link} : null) == (has(previous.${link}) ? previous.${link} : null)`;

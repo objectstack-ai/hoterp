@@ -33,6 +33,7 @@ describe('Machines, plans and maintenance jobs', () => {
   it('nobody writes what the system keeps, neither on a new record nor later', async () => {
     const plan = await room.plan({ machine: 'LIFT' });
     const other = await room.job({ machine: 'LIFT' });
+    const { lines: [movement_line] } = await room.draft({ type: 'issue', reason: 'own_use', from: 'MAIN', lines: [{ item: 'BELT', quantity: 1 }] });
     const mine = new Date(0).toISOString();
     const by = 'maintenanceManager';
     const job = { equipment: room.idOf('LIFT'), subject: 'It squeaks' };
@@ -54,7 +55,7 @@ describe('Machines, plans and maintenance jobs', () => {
         },
       ],
       ['erp_maintenance_job_step', { maintenance_job: other.id, what: 'Check' }, { repair: other.id, copied: true }, { repair: null, copied: false }],
-      ['erp_maintenance_job_part', { maintenance_job: other.id, item: room.idOf('BELT'), quantity: 1 }, { copied: true }, { copied: false }],
+      ['erp_maintenance_job_part', { maintenance_job: other.id, item: room.idOf('BELT'), quantity: 1 }, { copied: true, movement_line }, { copied: false, movement_line: null }],
       ['erp_equipment_standstill', { equipment: room.idOf('LIFT'), cause: 'other', started_at: `${day(-2)}T08:00:00Z`, ended_at: `${day(-2)}T09:00:00Z` }, { hours: 99 }, {}],
     ];
     for (const [object, values, forbidden, kept] of cases) {
@@ -203,6 +204,18 @@ describe('Machines, plans and maintenance jobs', () => {
       expect(await room.post(id)).toMatchObject({ ok: true });
       expect(await named(id)).toEqual([null, null]);
     });
+  });
+
+  it.each(['line', 'draft'])('a stock clerk deletes a %s that a part of a done job names, which empties the link and changes nothing else', async (what) => {
+    const job = await room.job({ machine: 'LIFT', parts: [['BELT', 1]] });
+    const draft = await room.draft({ type: 'issue', reason: 'own_use', from: 'MAIN', lines: [{ item: 'BELT', quantity: 1 }], equipment: room.idOf('LIFT'), maintenance_job: job.id });
+    const [{ id }] = await room.partsOf('erp_maintenance_job', job.id);
+    await room.asSystem('erp_maintenance_job_part', { id, movement_line: draft.lines[0] });
+    await room.asSystem('erp_maintenance_job', { id: job.id, status: 'done' });
+    expect(await one('erp_maintenance_job_part', id)).toMatchObject({ movement_line: draft.lines[0] });
+    expect(await room.call('clerk', 'DELETE', what === 'line' ? `/data/erp_stock_movement_line/${draft.lines[0]}` : `/data/erp_stock_movement/${draft.id}`)).toMatchObject({ ok: true });
+    const part = await one('erp_maintenance_job_part', id);
+    expect([part.movement_line, Number(part.quantity), part.position]).toEqual([null, 1, 1]);
   });
 
   it('a part that names no unit is in the base unit of its item, and one that the item does not have is refused', async () => {
