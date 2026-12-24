@@ -566,6 +566,13 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
   /** Whether posting it takes stock out. */
   const takesOut = ({ side, kind }: StoredDocument) => (side === 'sales') !== (kind === 'return');
 
+  /** Stage 3 looks at what was brought back by the end of a day, also by returns that were reversed on a later one. */
+  const returnsOf = (id: string) => [...documents.values()].filter(({ of, status }) => of === id && status !== 'draft');
+  const returnDays = (id: string, from: Day) => [from, ...returnsOf(id).map(({ date }) => date).filter((date) => date > from).sort()];
+  const total = (lines: PostedDocumentLine[], returns: number) => lines.reduce((sum, one) => (one.returns === returns ? sum + one.base : sum), 0n);
+  const returnedBy = (id: string, returns: number, day: Day) => returnsOf(id).filter(({ date }) => date <= day)
+    .reduce((sum, { status, posted }) => sum + (status === 'reversal' ? -total(posted, returns) : total(posted, returns)), 0n);
+
   /** Rule 38. */
   const checkReturn = (document: StoredDocument, lines: PostedDocumentLine[]) => {
     const original = documentOf(document.of!);
@@ -579,6 +586,9 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
       if ((line.batch ?? null) !== (sent.batch ?? null)) refuse(38, `${line.batch} is not the batch that was moved`);
       const brought = [...back, ...lines].reduce((sum, one) => (one.returns === line.returns ? sum + one.base : sum), 0n);
       if (brought > sent.base) refuse(38, `More ${line.item} than ${original.id} moved`);
+      const day = !stock.costs.installed ? undefined : returnDays(original.id, document.date).find((one) =>
+        returnedBy(original.id, line.returns!, one) + brought - total(back, line.returns!) > sent.base);
+      if (day !== undefined) refuse(38, `More ${line.item} than ${original.id} moved, on ${day}`, { day });
       const { status } = orderOf(line.order);
       if (status !== 'confirmed' && (status !== 'closed' || line.replacement)) refuse(38, `${line.order} is ${status}`);
     }
@@ -647,6 +657,10 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     if (original.status === 'reversal') refuse(18, `${id} is itself a reversal`);
     const returned = [...documents.values()].find(({ of, status }) => of === id && status === 'posted');
     if (returned) refuse(40, `${returned.id} brings back some of ${id}`);
+    if (stock.costs.installed) {
+      const day = returnDays(id, date).find((one) => original.posted.some(({ line }) => returnedBy(id, line, one) > 0n));
+      if (day !== undefined) refuse(40, `Some of ${id} was still brought back on ${day}`, { day });
+    }
     for (const { order } of original.posted) {
       const { status } = orderOf(order);
       if (status !== 'confirmed' && status !== 'closed') refuse(40, `${order} is ${status}`);

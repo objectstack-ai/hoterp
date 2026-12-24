@@ -56,11 +56,18 @@ const TABLE = {
   'make an export': ['accounts', 'accounts manager'],
   'take back an export': ['accounts manager'],
   'write terms, rates and accounts': ['accounts manager'],
+  // Stage 3, part 3C
+  'read what goods cost': ['manager', 'sees costs', 'accounts', 'accounts manager'],
+  'read margins': ['accounts manager'],
+  'set a cost': ['manager', 'accounts manager'],
+  'add a cost': ['accounts', 'accounts manager'],
+  'reverse a cost entry': ['accounts manager'],
   // Only the actions do these, whoever presses the button.
   'write a ledger row': [],
   'write a balance': [],
   "set a document's status": [],
   "set an order line's delivered or reserved quantity": [],
+  'write a value row': [],
   "set an open amount or an order line's billed quantity": [],
 } satisfies Record<string, PermissionSet[]>;
 
