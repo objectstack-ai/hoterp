@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { bootStack, type VerifyStack } from '@objectstack/verify';
-import config from '../../objectstack.config';
+import config from '../fixtures/config';
 import { bootCompany, day, type Company, type Role } from '../fixtures/stock-company';
 
 // The role table of docs/stages/01/design.md, as far as nothing has to be posted for it. Posting: roles.test.ts.
