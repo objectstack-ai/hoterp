@@ -1,6 +1,7 @@
-/** The whole model: the stock rules and, on top of them, buying and selling, and what they are worth in money. */
+/** The whole model: the stock rules and, on top of them, buying and selling, what they are worth in money, and making. */
 import { createBills } from './bills';
 import { createExports } from './export';
+import { createMaking } from './making';
 import { createOwed } from './money';
 import { createMoneyData } from './money-data';
 import { createMonth } from './month';
@@ -11,6 +12,7 @@ import { createUndo } from './undo';
 export * from './stock';
 export type { Payment, PaymentLine, Side, WriteOffReason } from './money';
 export type { Category, ExchangeRate, MoneyAccount, TaxRate, Terms } from './money-data';
+export type { Bill, BillLine, MaterialIssue, Material, Operation, Report, WorkCenter, WorkOrder } from './making';
 export type { DocumentLine, LineRef, Order, OrderLine, Partner, Return, ReturnLine, SalesPrice, SupplierItem, TradeDocument } from './trade';
 
 export interface ModelOptions extends StockOptions {
@@ -34,6 +36,7 @@ export function createModel({ currency = 'USD', billing = false, ...options }: M
   return {
     ...stock.calls,
     ...trade.calls,
+    making: createMaking(stock.inside),
     money: {
       ...data.calls, ...owed.calls, ...bills.calls, ...exports.calls, ...month,
       /** Parts 3A and 3B come to a company that has worked with the earlier stages. */

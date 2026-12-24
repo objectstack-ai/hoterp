@@ -14,7 +14,7 @@ export const ReorderLevel = ObjectSchema.create({
   nameField: 'name',
   highlightFields: ['usable_quantity', 'minimum', 'suggested_quantity', 'target'], // what a phone shows below the name
   fieldGroups: [
-    { key: 'level', label: 'Level', fields: ['item', 'warehouse', 'minimum', 'target'] },
+    { key: 'level', label: 'Level', fields: ['item', 'item_code', 'warehouse', 'minimum', 'target'] },
     { key: 'last_check', label: 'Last Check', fields: ['is_low', 'low_since', 'usable_quantity', 'suggested_quantity', 'checked_at'] },
   ],
   fields: {
@@ -25,6 +25,8 @@ export const ReorderLevel = ObjectSchema.create({
       expression: F`record.item.name + ' · ' + record.warehouse.name`,
     },
     item: { type: 'lookup', label: 'Item', reference: 'erp_item', required: true, deleteBehavior: 'cascade', descriptionField: 'code' },
+    // A copy to sort by, like the one on the balance. The hook writes it, and an item whose code changes.
+    item_code: { type: 'text', label: 'Item Code', readonly: true },
     warehouse: {
       type: 'lookup',
       label: 'Warehouse',
@@ -86,5 +88,5 @@ export const ReorderLevel = ObjectSchema.create({
       message: 'The target is below the minimum. Enter a target of at least the minimum.',
     },
   ],
-  indexes: [{ fields: ['item', 'warehouse'], unique: 'organization' }],
+  indexes: [{ fields: ['item', 'warehouse'], unique: 'organization' }, { fields: ['item_code'] }],
 });

@@ -53,6 +53,10 @@ export const onDay = <R>(n: number, work: () => R): R => {
     clock = before;
   }
 };
+/** With a clock of its own, where the time of day matters. */
+export const beginAt = (now?: () => number) => {
+  model = start(now && { now });
+};
 /** Another number with each call, for ids. */
 export const next = () => ++documents;
 
