@@ -1,22 +1,88 @@
-/** Who is told what: rule 174 of docs/stages/06-equipment/design.md. **Card 7 writes this file**, the function with this signature or with another it says why. */
+/**
+ * Who is told what: rule 174 of docs/stages/06-equipment/design.md. Source texts for bodies, because a body cannot import. ⛔ Never copy them by hand.
+ *
+ * A notice is a row of `erp_maintenance_notice`. It belongs to the transaction in which something happened, and the flow sends it once that is committed
+ * (src/flows/maintenance-notice.flow.ts). Finish, Cancel and Ask for Parts give it its words, taken before their transaction. The hook of a job is always inside
+ * one, where `ctx.text` waits for a second connection, and the maintenance check has no texts. So these two write a row without words,
+ * only with the number of the job as its title and what the job is about as its message, and **the flow finds the words**.
+ */
 export interface Notices {
   /**
-   * Writes one `erp_maintenance_notice` for each of these people, unless a row with its key is there already; the flow sends it. Someone who is banned, no longer a
-   * member or missing is replaced by the administrators, as in rule 25. ⛔ Whatever can refuse comes before the first notice.
+   * Writes one `erp_maintenance_notice` for each of these people. An empty place among them is nobody: a job that nobody reported or nobody has. Someone who is
+   * banned or no longer a member is replaced by the administrators, as in rule 25, who get one notice however many they stand in for.
+   *
+   * `about` says what happened, to what and when. It begins with `given|` or `overdue|` only when the row has no words: by that the flow knows which to give it.
+   * The same thing told a second time is refused with DUPLICATE_RECORD, for all of these people at once. ⛔ Whatever can refuse comes before the first notice.
    */
-  tell(people: (string | null)[], notice: { about: string; title: string; message: string; maintenance_job: string; stock_movement?: string }): Promise<void>;
+  tell(people: (string | null | undefined)[], notice: { about: string; title: string; message: string; maintenance_job: string; stock_movement?: string }): Promise<void>;
 }
-/** The source text for Finish, Cancel and Ask for Parts. A text below that needs it puts it in front of its own. ⛔ Never copy it by hand. */
+/**
+ * The source text for Finish, Cancel and Ask for Parts. A text below that needs it puts it in front of its own.
+ *
+ * The rows are numbered and do not name the person in their key: two servers that find one job overdue may see it assigned to two different people, and still only
+ * one of them tells. They are written in one statement, so all of them are there or none.
+ */
 export const NOTICES = `
-// rule 174; the notices card fills this in
-const tell = async (people, notice) => {};
+const tell = async (people, { about, maintenance_job, stock_movement = null, title, message }) => {
+  const meant = [...new Set(people.filter(Boolean))];
+  if (!meant.length) return;
+  const { organization_id } = await ctx.api.object('erp_maintenance_job').findOne({ where: { id: maintenance_job }, fields: ['id', 'organization_id'] });
+  const users = await ctx.api.object('sys_user').find({ where: { id: { $in: meant } }, fields: ['id', 'banned'] });
+  const members = await ctx.api.object('sys_member').find({ where: { user_id: { $in: meant } }, fields: ['user_id', 'organization_id'] });
+  // Someone who has left the organization finds nothing of it in the inbox.
+  const canRead = (id) => users.some((user) => user.id === id && !user.banned) && members.some((member) => member.user_id === id && member.organization_id === organization_id);
+  const recipients = [...new Set(meant.map((id) => (canRead(id) ? id : null)))];
+  await ctx.api.object('erp_maintenance_notice').insert(recipients.map((recipient, i) => ({ key: about + '|' + (i + 1), recipient, title, message, maintenance_job, stock_movement })));
+};
 `;
 
-/** For the hook of a job, after insert and update: whoever it is given to is told, unless they gave it to themselves. */
-export const tellAssigned = `
-      // Still to come, by card 7: the notice for whom the job is assigned to.
+/**
+ * For the hook of a job, after insert and update: whoever it is given to is told, unless they gave it to themselves. Who did it is known to the hook whatever
+ * button they pressed, and the maintenance check is nobody. A job that is entered as done, as the sample data has them, is no news.
+ */
+export const tellAssigned = `${NOTICES}
+      const { id, assigned_to, status, job_number, subject } = ctx.result;
+      if (assigned_to !== ctx.user?.id && !['done', 'cancelled'].includes(status))
+        await tell([assigned_to], { about: 'given|' + id + '|' + Date.now(), title: job_number, message: subject, maintenance_job: id });
 `;
-/** For the maintenance check, after it has written what is overdue: the person the job is assigned to and the one who maintains the machine are told, once for each time. */
-export const tellOverdue = `
-      // Still to come, by card 7: the notices for what is overdue.
+
+/**
+ * For the maintenance check, after it has written what is overdue. A job is told of once for each time it became overdue, so somebody who is given it later reads
+ * only that it is theirs. It looks for what has no notice and not for what this check has written, so the next check makes up for a server that stopped.
+ *
+ * Before that, a notice that was not sent within ten minutes is written again, whatever it is about, because it is sent when it is written (rule 25). The old row
+ * first gives up its key, and only one server gets to do that. It goes last, so that a server which stops in between leaves something for the next check to find.
+ */
+export const tellOverdue = `${NOTICES}
+      const Notices = ctx.api.object('erp_maintenance_notice');
+      const unlessThere = async (write) => {
+        try {
+          await write();
+        } catch (error) {
+          if (error?.code !== 'DUPLICATE_RECORD') throw error; // another server was first
+        }
+      };
+      const LOST = '|lost';
+      await inPages('erp_maintenance_notice', { told: false, created_at: { $lt: new Date(Date.now() - 600_000).toISOString() } },
+        ['key', 'recipient', 'title', 'message', 'maintenance_job', 'stock_movement'], async (lost) => {
+          for (const { id, key, recipient, title, message, maintenance_job, stock_movement } of lost) {
+            const untold = { id: { $in: [id] }, told: false };
+            if (!key.endsWith(LOST) && (await Notices.update({ key: key + LOST }, { multi: true, where: { ...untold, key } })) !== 1) continue;
+            await unlessThere(() => Notices.insert({ key: key.replace(LOST, ''), recipient, title, message, maintenance_job, stock_movement }));
+            await Notices.delete({ multi: true, where: untold });
+          }
+        });
+
+      const aboutOverdue = ({ id, overdue_since }) => 'overdue|' + id + '|' + new Date(overdue_since).toISOString();
+      const isOverdue = { status: unfinished, overdue: true };
+      await inPages('erp_maintenance_job', isOverdue, ['overdue_since'], async (jobs) => {
+        const there = await Notices.find({ where: { key: { $in: jobs.map((job) => aboutOverdue(job) + '|1') } }, fields: ['id', 'key'], limit: 1000 });
+        const known = new Set(there.map(({ key }) => key));
+        for (const { id } of jobs.filter((job) => !known.has(aboutOverdue(job) + '|1'))) {
+          const job = await Jobs.findOne({ where: { id, ...isOverdue } });
+          if (!job) continue; // finished since
+          const { responsible } = await ctx.api.object('erp_equipment').findOne({ where: { id: job.equipment }, fields: ['id', 'responsible'] });
+          await unlessThere(() => tell([job.assigned_to, responsible], { about: aboutOverdue(job), title: job.job_number, message: job.subject, maintenance_job: id }));
+        }
+      });
 `;

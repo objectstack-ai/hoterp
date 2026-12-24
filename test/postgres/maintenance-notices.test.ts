@@ -1,0 +1,93 @@
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { runWorkshop } from '../equipment/workshop';
+import { day } from '../fixtures/stock-company';
+import type { User } from '../kit/app';
+import { allAtOnce, outcomes } from '../kit/concurrency';
+
+// Rule 174 on three servers, with the maintenance check every three seconds (test/equipment/notices/objectstack.config.ts).
+describe('Notices of maintenance, with several at once', () => {
+  let room: Awaited<ReturnType<typeof runWorkshop>>;
+  let technicians: User[];
+  beforeAll(async () => {
+    room = await runWorkshop('test/equipment/notices/objectstack.config.ts');
+    technicians = await room.app.users(40, 'erp_technician');
+    await room.app.startAnother();
+    await room.app.startAnother();
+  });
+  afterAll(() => room?.close());
+
+  type Run = { status: string; error: string | null; started_at: Date; completed_at: Date | null };
+  const runs = () => room.app.database.query<Run>(`select status, error, started_at, completed_at from sys_job_run where job_name = 'erp_check_maintenance' order by started_at`);
+  /** Fails unless two checks were at work together after this moment, or the test has shown nothing. */
+  const expectTwoAtOnce = async (since: Date) => {
+    const times = (await runs()).map((run) => ({ from: Math.max(+run.started_at, +since), to: +(run.completed_at ?? new Date()) }));
+    const together = times.flatMap(({ from, to }, i) => times.slice(i + 1).map((next) => Math.min(to, next.to) - Math.max(from, next.from)));
+    expect(Math.max(...together), 'milliseconds that two checks were at work together').toBeGreaterThan(100);
+  };
+  /** Waits for six checks that start after now to end: each server has at most one at work. */
+  const checked = async () => {
+    const now = new Date();
+    await vi.waitFor(async () => {
+      expect((await runs()).filter(({ started_at, completed_at }) => started_at > now && completed_at).length).toBeGreaterThanOrEqual(6);
+    }, { timeout: 50_000, interval: 300 });
+    expect((await runs()).filter(({ status }) => status !== 'success' && status !== 'running')).toEqual([]);
+  };
+  const told = (like: string) => room.app.database.query<{ title: string; user_id: string }>(`select title, user_id from sys_inbox_message where title like '${like}'`);
+  /** Every notice is sent, and the platform has brought it to the inbox, which it does a moment later. */
+  const allSent = () => vi.waitFor(async () => {
+    expect(await room.rows('erp_maintenance_notice', { told: 'false' })).toEqual([]);
+    expect(await room.app.database.query(`select id from sys_notification_delivery where status <> 'success'`)).toEqual([]);
+  }, { timeout: 30_000, interval: 300 });
+  const twice = (messages: { title: string; user_id: string }[]) => {
+    const each = messages.map(({ title, user_id }) => `${title} ${user_id}`);
+    return each.filter((one, i) => each.indexOf(one) !== i);
+  };
+
+  it('three checks at once tell each person once of 30 overdue jobs, and again when they are overdue anew', async () => {
+    const { Priya, Dana } = room.people;
+    const jobs = await Promise.all(Array.from({ length: 30 }, () => room.job({ machine: 'LIFT', assigned_to: Priya, due_on: day(1) })));
+    // In one transaction, so that all three servers find all of them.
+    const dueOn = async (due_on: string) => {
+      const operations = jobs.map(({ id }) => ({ object: 'erp_maintenance_job', action: 'update', id, data: { due_on } }));
+      expect(await room.call('maintenanceManager', 'POST', '/batch', { operations, atomic: true })).toMatchObject({ ok: true });
+    };
+    await checked();
+    expect(await told('%is overdue')).toEqual([]);
+    for (const rounds of [1, 2]) {
+      const since = new Date();
+      await dueOn(day(-3));
+      await checked();
+      await expectTwoAtOnce(since);
+      await allSent();
+      const messages = await told('%is overdue');
+      expect(messages).toHaveLength(60 * rounds);
+      for (const person of [Priya, Dana]) expect(messages.filter(({ user_id }) => user_id === person)).toHaveLength(30 * rounds);
+      expect(twice(messages)).toHaveLength(60 * (rounds - 1));
+      await dueOn(day(3));
+      await checked();
+    }
+    expect(await room.rows('erp_maintenance_job', { overdue: 'true' })).toEqual([]);
+  }, 240_000);
+
+  it('forty people who give out jobs at once do not wait for each other', async () => {
+    const { Dana } = room.people;
+    const jobs = await Promise.all(technicians.map(() => room.job({ machine: 'SAW' })));
+    const took: number[] = [];
+    const timed = async (work: Parameters<typeof allAtOnce>[1]) => {
+      const start = performance.now();
+      expect(outcomes(await allAtOnce(technicians, work))).toEqual({ ok: 40 });
+      took.push(Math.round(performance.now() - start));
+    };
+    await timed((by, i) => by.call('PATCH', `/data/erp_maintenance_job/${jobs[i].id}`, { assigned_to: Dana }));
+    await timed((by) => by.action('erp_equipment', 'erp_report_maintenance_fault', { what: 'It rattles' }, room.idOf('VAN')));
+    console.log(`40 give out jobs, 40 report a fault: ${took.join(', ')} ms`);
+    // A body that waits for something that does not come is stopped after 30 seconds.
+    expect(Math.max(...took)).toBeLessThan(20_000);
+    await allSent();
+    for (const machine of ['Panel Saw', 'Delivery Van']) {
+      const messages = await told(`${machine}: %is assigned to you`);
+      expect(messages.map(({ user_id }) => user_id)).toEqual(Array(40).fill(Dana));
+      expect(twice(messages)).toEqual([]);
+    }
+  }, 120_000);
+});
