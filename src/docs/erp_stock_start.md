@@ -14,8 +14,8 @@ the rest. It keeps who posted what and when, and never lets more go out than is 
 
 ## Before You Start
 
-1. **Set the time zone.** An administrator opens **Setup**, then **Settings › Localization**, and chooses the time zone of your company. It
-   decides which day a movement belongs to. Do this before anything is posted.
+1. **Set the time zone.** An administrator presses **All apps** on the start page, opens **Setup**, then **Settings › Localization**, and
+   chooses the time zone of your company. It decides which day a movement belongs to. Do this before anything is posted.
 2. **Give people their positions.** One person keeps items and warehouses, one or two are stock managers, and whoever handles goods is a stock
    clerk. Whoever installed HotERP holds none of these at first. See [Who May Do What](./erp_stock_roles.md).
 
@@ -32,7 +32,8 @@ the rest. It keeps who posted what and when, and never lets more go out than is 
 5. **Choose a day and count.** The evening before a quiet day is good. The numbers in a spreadsheet are rarely what is on the shelf, and a
    start with right numbers saves you weeks of searching.
 6. **Enter what you counted as opening stock**, dated that day: a receipt with the reason **Opening Stock** for each warehouse, by hand or
-   imported. A stock manager posts it. Then compare **On Hand** with your list.
+   imported. A receipt holds at most 500 lines, so a longer list needs several: see [Opening Stock](./erp_stock_import.md#opening-stock).
+   A stock manager posts them. Then compare **On Hand** with your list.
 7. **Set the reorder levels now**, not before. While nothing is on hand, everything runs low and the keepers get a notice for each item. See
    [Reorder Levels](./erp_stock_low.md).
 8. **Stop changing the spreadsheet.** Keep it to look things up. Two lists that both change are never the same again.

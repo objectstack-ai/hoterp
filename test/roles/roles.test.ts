@@ -24,7 +24,8 @@ const open = async () => {
   };
   tokens.installer = await stack.signIn();
   await hire('administrator', ['erp_administrator']);
-  const room = { ...countroom(stockroom), ...reversing(stockroom) };
+  // Both rooms have an `addLine`: that of a count, and that of a movement under a name of its own.
+  const room = { ...countroom(stockroom), ...reversing(stockroom), addMovementLine: stockroom.addLine };
   return { ...room, hire, empty: stockroom.empty, close: stockroom.close, as: (person: Person) => person as Role };
 };
 
@@ -93,8 +94,8 @@ describe('Who may do what', () => {
 
     // Administrator, of HotERP and of the installation
     for (const person of ['administrator', 'installer'] as const) {
-      expect((await ask(person, 'PATCH', `erp_stock_ledger/${ledgerRow.id}`, { quantity: 99 })).ok).toBe(false);
-      expect((await ask(person, 'PATCH', `erp_stock_balance/${balance.id}`, { on_hand: 99 })).ok).toBe(false);
+      expect(await ask(person, 'PATCH', `erp_stock_ledger/${ledgerRow.id}`, { quantity: 99 })).toMatchObject(no);
+      expect(await ask(person, 'PATCH', `erp_stock_balance/${balance.id}`, { on_hand: 99 })).toMatchObject(no);
     }
 
     expect(await room.onHand()).toEqual({ 'DESK MAIN': 9 });
@@ -127,7 +128,7 @@ describe('Who may do what', () => {
   });
 
   describe.each(Object.keys(BUTTONS))('%s', (button) => {
-    it.each([...Object.keys(PERMISSION_SETS), 'administrator'] as Person[])('pressed by %s', async (person) => {
+    it.each([...Object.keys(PERMISSION_SETS), 'administrator', 'installer'] as Person[])('pressed by %s', async (person) => {
       const { may, document } = BUTTONS[button];
       await room.batch('GLUE', 'L1');
       await room.receive('MAIN', [{ item: 'DESK', quantity: 5 }, { item: 'GLUE', batch: 'L1', quantity: 5 }]);
@@ -170,24 +171,28 @@ describe('Who may do what', () => {
     const [{ id: ledgerRow, ...ledgerValues }] = await room.rows('erp_stock_ledger');
     const countLine = (await room.lineOf(count.id, 'DESK')).id;
 
-    const refused = {
-      'a new ledger row': ask(person, 'POST', 'erp_stock_ledger', ledgerValues),
-      'another quantity in the ledger': ask(person, 'PATCH', `erp_stock_ledger/${ledgerRow}`, { quantity: 99 }),
-      'a ledger row away': ask(person, 'DELETE', `erp_stock_ledger/${ledgerRow}`),
-      'a new balance': ask(person, 'POST', 'erp_stock_balance', { ...balanceValues, warehouse: room.idOf('SHOP') }),
-      'another balance': ask(person, 'PATCH', `erp_stock_balance/${balance}`, { on_hand: 99 }),
-      'a balance away': ask(person, 'DELETE', `erp_stock_balance/${balance}`),
-      'another date on a posted movement': ask(person, 'PATCH', `erp_stock_movement/${posted.id}`, { movement_date: day(-1) }),
-      'a posted movement away': ask(person, 'DELETE', `erp_stock_movement/${posted.id}`),
-      'another quantity on a posted line': ask(person, 'PATCH', `erp_stock_movement_line/${posted.lines[0]}`, { quantity: 99 }),
-      'a posted line away': ask(person, 'DELETE', `erp_stock_movement_line/${posted.lines[0]}`),
-      'one more line on a posted movement': room.addLine(posted.id, { item: 'DESK', quantity: 1 }, room.as(person)),
-      'another quantity on a posted count': ask(person, 'PATCH', `erp_stock_count_line/${countLine}`, { counted_quantity: 99 }),
-      'a posted count away': ask(person, 'DELETE', `erp_stock_count/${count.id}`),
-    };
-    const allowed: string[] = [];
-    for (const [what, answer] of Object.entries(refused)) if ((await answer).ok) allowed.push(what);
-    expect(allowed).toEqual([]);
+    const forbidden = { ok: false, status: 403, code: 'PERMISSION_DENIED' };
+    const locked = { ok: false, status: 409, code: 'RECORD_LOCKED' };
+    // The ledger and the balances.
+    const newBalance = { ...balanceValues, warehouse: room.idOf('SHOP') };
+    expect(await ask(person, 'POST', 'erp_stock_ledger', ledgerValues), 'a new ledger row').toMatchObject(forbidden);
+    expect(await ask(person, 'PATCH', `erp_stock_ledger/${ledgerRow}`, { quantity: 99 }), 'another quantity in the ledger').toMatchObject(forbidden);
+    expect(await ask(person, 'DELETE', `erp_stock_ledger/${ledgerRow}`), 'a ledger row away').toMatchObject(forbidden);
+    expect(await ask(person, 'POST', 'erp_stock_balance', newBalance), 'a new balance').toMatchObject(forbidden);
+    expect(await ask(person, 'PATCH', `erp_stock_balance/${balance}`, { on_hand: 99 }), 'another balance').toMatchObject(forbidden);
+    expect(await ask(person, 'DELETE', `erp_stock_balance/${balance}`), 'a balance away').toMatchObject(forbidden);
+    // A posted movement and a posted count, with their lines.
+    const [line] = posted.lines;
+    const onCount = { item: room.idOf('SCREW'), counted_quantity: 1 };
+    expect(await ask(person, 'PATCH', `erp_stock_movement/${posted.id}`, { movement_date: day(-1) }), 'another date').toMatchObject(locked);
+    expect(await ask(person, 'DELETE', `erp_stock_movement/${posted.id}`), 'a movement away').toMatchObject(locked);
+    expect(await ask(person, 'PATCH', `erp_stock_movement_line/${line}`, { quantity: 99 }), 'another quantity').toMatchObject(locked);
+    expect(await ask(person, 'DELETE', `erp_stock_movement_line/${line}`), 'a line away').toMatchObject(locked);
+    expect(await room.addMovementLine(posted.id, { item: 'DESK', quantity: 1 }, room.as(person)), 'one more line').toMatchObject(locked);
+    expect(await ask(person, 'PATCH', `erp_stock_count_line/${countLine}`, { counted_quantity: 99 }), 'another count').toMatchObject(locked);
+    expect(await ask(person, 'DELETE', `erp_stock_count_line/${countLine}`), 'a counted line away').toMatchObject(locked);
+    expect(await room.addLine(count.id, onCount, room.as(person)), 'one more counted line').toMatchObject(locked);
+    expect(await ask(person, 'DELETE', `erp_stock_count/${count.id}`), 'a count away').toMatchObject(locked);
 
     // A status that someone sends along is left out, whether or not the rest is saved.
     await ask(person, 'PATCH', `erp_stock_movement/${draft.id}`, { status: 'posted' });
@@ -203,27 +208,33 @@ describe('Who may do what', () => {
 
   // The tables above are about permission sets. People get theirs through a position.
   it.each([
-    ['erp_stock_clerk', { movement: true, closing: false, item: false }],
-    ['erp_stock_manager', { movement: true, closing: true, item: false }],
-    ['erp_master_data', { movement: false, closing: false, item: true }],
-    ['erp_sees_costs', { movement: false, closing: false, item: false }],
-    ['erp_administrator', { movement: true, closing: true, item: true }],
+    ['erp_stock_clerk', { movement: 201, closing: 403, item: 403 }],
+    ['erp_stock_manager', { movement: 201, closing: 201, item: 403 }],
+    ['erp_master_data', { movement: 403, closing: 403, item: 201 }],
+    ['erp_sees_costs', { movement: 403, closing: 403, item: 403 }],
+    ['erp_administrator', { movement: 201, closing: 201, item: 201 }],
   ])('the position %s gives its holder its rights', async (position, rights) => {
     const holder: Person = `holder of ${position}`;
     await room.hire(holder, [position]);
     expect({
-      movement: (await ask(holder, 'POST', 'erp_stock_movement', { movement_type: 'receipt', reason: 'purchase', to_warehouse: room.idOf('MAIN') })).ok,
-      closing: (await ask(holder, 'POST', 'erp_stock_closing', { closed_through: day(-400) })).ok,
-      item: (await ask(holder, 'POST', 'erp_item', { code: position, name: position, base_unit: 'H87', decimals: 0 })).ok,
+      movement: (await ask(holder, 'POST', 'erp_stock_movement', { movement_type: 'receipt', reason: 'purchase', to_warehouse: room.idOf('MAIN') })).status,
+      closing: (await ask(holder, 'POST', 'erp_stock_closing', { closed_through: day(-400) })).status,
+      item: (await ask(holder, 'POST', 'erp_item', { code: position, name: position, base_unit: 'H87', decimals: 0 })).status,
     }).toEqual(rights);
   });
 
-  it('a clerk who also holds the position Sees Costs sees the unit cost', async () => {
+  it('a clerk who also holds the position Sees Costs sees and enters the unit cost', async () => {
     const { lines } = await room.receive('MAIN', [{ item: 'DESK', quantity: 1, unit_cost: 100 }]);
     await room.hire('holder of both', ['erp_stock_clerk', 'erp_sees_costs']);
     const costSeenBy = async (person: Person) => (await ask(person, 'GET', `erp_stock_movement_line/${lines[0]}`)).data.record.unit_cost;
     expect(await costSeenBy('clerk')).toBeUndefined();
     expect(Number(await costSeenBy('holder of both'))).toBe(100);
+
+    const draft = await room.draft({ type: 'receipt', to: 'MAIN', lines: [] });
+    const withCost = { item: 'DESK', quantity: 1, unit_cost: 90 };
+    expect(await room.addMovementLine(draft.id, withCost, 'clerk')).toMatchObject({ ...no, code: 'PERMISSION_DENIED' });
+    expect(await room.rows('erp_stock_movement_line', { stock_movement: draft.id })).toEqual([]);
+    expect(await room.addMovementLine(draft.id, withCost, room.as('holder of both'))).toMatchObject(yes);
   });
 
   it('no printed page names what a role is not shown', () => {

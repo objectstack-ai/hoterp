@@ -14,6 +14,7 @@ import { STORY, type Moved } from './maple-lane';
 
 // The posted stock of the demo company is what the real actions write when the story of maple-lane.ts is played, which this test does.
 // After a change of the story or of posting, `pnpm vitest run test/mixed/demo.test.ts -u` saves it anew.
+// Delete the folder .objectstack to see it in the development server, which only adds rows that are missing.
 const SAVED = '../../src/data/posted-stock.json';
 const DAY = 86_400_000;
 const STAFF = { clerk: 'Marcus Reyes', manager: 'Dana Whitfield' };
