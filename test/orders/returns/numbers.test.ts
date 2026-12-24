@@ -9,7 +9,7 @@ const staff = { object: 'sys_user', externalId: 'email', records: config.demoSta
 let room: Awaited<ReturnType<typeof openOrderroom>>;
 beforeAll(async () => {
   room = await openOrderroom({ ...config, data: [staff, ...config.data!] } as typeof config);
-  for (const object of ['erp_warehouse', 'erp_customer', 'erp_supplier']) for (const row of await room.rows(object)) room.know(row.code, row.id);
+  for (const object of ['erp_warehouse', 'erp_customer', 'erp_supplier', 'erp_equipment']) for (const row of await room.rows(object)) room.know(row.code, row.id);
 });
 afterAll(() => room?.close());
 
@@ -20,6 +20,7 @@ const NEW = {
   erp_sales_order: ['sales', () => ({ customer: room.idOf('C-2001'), currency: 'USD' })],
   erp_purchase_order: ['purchasing', () => ({ supplier: room.idOf('S-1004'), currency: 'USD' })],
   erp_purchase_request: ['employee', () => ({})],
+  erp_maintenance_job: ['technician', () => ({ equipment: room.idOf('SAW-1'), subject: 'It hums', kind: 'repair', planned_for: day(0) })],
   erp_purchase_receipt: ['clerk', () => ({ supplier: room.idOf('S-1004'), receipt_date: day(0), warehouse: room.idOf('WORKSHOP') })],
   erp_delivery: ['clerk', () => ({ customer: room.idOf('C-2001'), delivery_date: day(0), warehouse: room.idOf('WORKSHOP') })],
 } as const;
