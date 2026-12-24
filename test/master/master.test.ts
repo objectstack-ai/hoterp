@@ -73,6 +73,25 @@ describe('Rule 4: what an item that has moved keeps', () => {
   });
 });
 
+describe('A batch and its item', () => {
+  it('an item that has batches stays kept in batches until they are deleted', async () => {
+    const glue = await newItem({ batch_tracked: true });
+    const batch = await room.create('masterData', 'erp_batch', { item: room.idOf(glue), batch_number: 'STAYS' });
+    expect(await editItem(glue, { batch_tracked: false })).toEqual([409, `${glue} has batches, so it stays kept in batches. Delete its batches first.`]);
+    expect(await editItem(glue, { decimals: 2 })).toBe('ok');
+    expect((await remove('erp_batch', batch.id)).ok).toBe(true);
+    expect(await editItem(glue, { batch_tracked: false })).toBe('ok');
+  });
+
+  it.each([
+    ['erp_batch', { batch_number: 'NONE' }],
+    ['erp_item_unit', { unit: UNITS.box, base_units_per_unit: 4 }],
+  ])('%s without an item asks for one', async (object, values) => {
+    for (const item of [undefined, null, '']) expect(await add(object, { ...values, item })).toEqual([400, 'Item is required']);
+    expect((await add(object, { ...values, item: { $ne: null } }))[0]).toBe(400);
+  });
+});
+
 describe('Rule 11: inactive items and warehouses', () => {
   it('EX-01-37 Inactive items and warehouses', async () => {
     const desk = await newItem();

@@ -1,5 +1,6 @@
 import { defineAction } from '@objectstack/spec/ui';
 import { notBuiltYet } from './not-built-yet.js';
+import { TICKED_ROWS } from './ticked.js';
 
 /** Card 8: rule 47. Runs once for all ticked levels: the views of the reorder levels name it (`bulkActionDefs`). */
 export const OrderLowStock = defineAction({
@@ -8,7 +9,7 @@ export const OrderLowStock = defineAction({
   objectName: 'erp_reorder_level',
   icon: 'shopping-cart',
   type: 'script',
-  locations: [],
+  ...TICKED_ROWS,
   requiredPermissions: ['erp_keep_purchase_orders'],
   description: 'Makes draft purchase orders for what is low, one for each supplier.',
   params: [

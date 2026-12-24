@@ -25,19 +25,26 @@ interface GuardedLines extends GuardedDocument {
   called: 'order' | 'delivery' | 'receipt';
 }
 
-/** For the hook of the document itself, before update and delete. Leaves `id`: the id of the document, or undefined for a new one. */
+/**
+ * For the hook of the document itself, before update and delete. Leaves `id`: the id of the document, or undefined for a new one. And `before`: the
+ * document as it is now. ⛔ Whatever comes after this text takes that and not `ctx.previous`, which was read before the wait.
+ */
 export const draftOnly = ({ object, number, refusal }: GuardedDocument) => `
       const id = ctx.previous?.id;
+      let before = ctx.previous;
       if (id && ctx.user && !ctx.session?.isSystem) {
         const drafts = await ctx.api.object('${object}').update({ status: 'draft' }, { multi: true, where: { id, status: 'draft' } });
         if (drafts !== 1) throw { code: '${refusal}', params: { document: ctx.previous.${number} } };
+        before = (await ctx.api.object('${object}').findOne({ where: { id } })) || before;
       }
 `;
 
 /**
  * For the hook of the lines, before insert, update and delete. A line stays on its document: on another order it would keep what was ordered,
  * delivered and reserved on the first. A new line gets the number after the document's `last_line_number`, and keeps it. An action that
- * inserts lines numbers them itself and writes `last_line_number`. Leaves `line`, the line as it will be, and `byPerson`.
+ * inserts lines numbers them itself and writes `last_line_number`. Leaves `line`, the line as it will be, `byPerson`, and `before`: the line as it is
+ * now, undefined for a new one. ⛔ Whatever comes after this text takes `before` and not `ctx.previous`, which was read before the wait: somebody
+ * else may have given the line another item since.
  *
  * What an action writes to a line that is there writes nothing to the document, which may be a confirmed one: so rule 31 empties the link of a
  * purchase order line.
@@ -60,6 +67,11 @@ export const lineOfDraft = ({ object, number, refusal, field, called }: GuardedL
         }
         // Someone else was faster: they changed the status or added a line.
         if (tries === 100) throw { code: 'DOCUMENT_BUSY', params: { document } };
+      }
+      let before = ctx.previous;
+      if (before && byPerson) {
+        before = (await ctx.api.object('${object}_line').findOne({ where: { id: before.id } })) || before;
+        Object.assign(line, before, ctx.input);
       }
 `;
 
@@ -86,7 +98,7 @@ export const itemOfLine = ({ object, field }: Pick<GuardedLines, 'object' | 'fie
  * unit holds then (rule 26). The note stays when the unit is changed back. Confirm removes it.
  */
 export const UNIT_CHANGED = `
-      if (ctx.event === 'beforeUpdate' && ctx.previous.confirmed && line.unit !== ctx.previous.unit) ctx.input.unit_changed = true;
+      if (ctx.event === 'beforeUpdate' && before.confirmed && line.unit !== before.unit) ctx.input.unit_changed = true;
 `;
 
 /**
