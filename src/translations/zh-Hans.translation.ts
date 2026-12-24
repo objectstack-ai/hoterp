@@ -3,6 +3,9 @@ import { datasets } from './zh-Hans/datasets.js';
 import { hookTexts } from './zh-Hans/hooks.js';
 import * as objects from './zh-Hans/objects/index.js';
 
+/** The title of the lines on a print. */
+const LINES = { title: '明细' };
+
 /**
  * Simplified Chinese (`zh-Hans`). Objects, datasets and refusals have files of their own in zh-Hans/, and the terms are listed in
  * zh-Hans/words.ts. The headings of the printed pages are translated where they are written, in src/pages/.
@@ -133,13 +136,13 @@ export const zhHans: TranslationData = {
     erp_movement: { label: '出入库单' },
     erp_movement_slip: { label: '出入库单据' },
     erp_delivery: { label: '发货单' },
-    erp_delivery_note: { label: '送货单' },
-    erp_picking_slip: { label: '拣货单' },
+    erp_delivery_note: { label: '送货单', components: { erp_lines: LINES, erp_open_lines: { title: '尚未发货' } } },
+    erp_picking_slip: { label: '拣货单', components: { erp_lines: LINES } },
     erp_purchase_order: { label: '采购订单' },
-    erp_purchase_order_print: { label: '采购订单' },
+    erp_purchase_order_print: { label: '采购订单', components: { erp_lines: LINES, erp_lines_plain: LINES } },
     erp_purchase_receipt: { label: '收货单' },
     erp_sales_order: { label: '销售订单' },
-    erp_sales_order_print: { label: '订单确认书' },
+    erp_sales_order_print: { label: '订单确认书', components: { erp_lines: LINES, erp_lines_plain: LINES } },
   },
   flows: {
     erp_reserved_beyond_notice: {
