@@ -173,7 +173,7 @@ describe('Who may do what, before posting is built', () => {
       }
       case 'erp_production_report': {
         const work_order = await released();
-        return [{ work_order, operation: await seed('erp_work_order_operation', { work_order, operation_number: 10, name: 'Assemble' }), good_quantity: 1 }, { good_quantity: 2 }];
+        return [{ work_order, operation: await seed('erp_work_order_operation', { work_order, operation_number: 10, name: 'Assemble', reported: true }), good_quantity: 1 }, { good_quantity: 2 }];
       }
       case 'erp_production_report_cost':
         return [{ report: await parent('erp_production_report'), hourly_rate: 36 }, { hourly_rate: 40 }];

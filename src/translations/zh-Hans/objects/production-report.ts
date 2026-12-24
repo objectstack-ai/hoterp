@@ -35,8 +35,14 @@ export const erp_production_report: ObjectTranslationData = {
   _actions: {
     erp_post_production_report: {
       label: '过账',
-      confirmText: '确定过账 {{ record.report_number }}？过账后不能再修改，只能冲销。',
+      confirmText: '确定按单据上的日期过账 {{ record.report_number }}？过账后不能再修改，只能冲销。',
       successMessage: '{{ record.report_number }} 已过账。',
+      outcomeMessages: {
+        count_again: '{{ record.report_number }} 已过账。它变动的货物可能已经算在某次盘点里，请重新盘点：{{ result.count_again }}。',
+        expiry: '{{ record.report_number }} 已过账。批次 {{ result.batch }} 原到期日为 {{ result.was }}，实际生产日期为 {{ result.made_on }}，到期日改为 {{ result.expires_on }}。',
+        count_again_and_expiry:
+          '{{ record.report_number }} 已过账。批次 {{ result.batch }} 原到期日为 {{ result.was }}，实际生产日期为 {{ result.made_on }}，到期日改为 {{ result.expires_on }}。它变动的货物可能已经算在某次盘点里，请重新盘点：{{ result.count_again }}。',
+      },
       refusals: refusalsOf(PostProductionReport),
     },
     erp_stop_work: {
@@ -50,6 +56,9 @@ export const erp_production_report: ObjectTranslationData = {
       description: '从工单上减去这些件数，并退回这次报工扣减的用料。',
       submitText: '冲销',
       successMessage: '{{ record.report_number }} 已由 {{ result.report_number }} 冲销。',
+      outcomeMessages: {
+        count_again: '{{ record.report_number }} 已由 {{ result.report_number }} 冲销。它可能已经算在某次盘点里，请重新盘点：{{ result.count_again }}。',
+      },
       params: { report_date: { label: '日期', helpText: '留空表示今天。不能早于报工单的日期，也不能晚于今天。' } },
       refusals: refusalsOf(ReverseProductionReport),
     },

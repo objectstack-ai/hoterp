@@ -116,6 +116,8 @@ describe('Bills of materials, work orders, issues and reports', () => {
     const mine = new Date(0).toISOString();
     const order = await room.draftWorkOrder({ product: 'DESK', quantity: 10 });
     const operation = await room.create('production', 'erp_work_order_operation', { work_order: order.id, operation_number: 10, name: 'Assemble', reported: true });
+    // Reports are entered for an order that has been released (rule 110).
+    await write('erp_work_order', { id: order.id, first_released_at: mine });
     const nine = (...names: string[]) => Object.fromEntries(names.map((name) => [name, 9]));
     const cases: [object: string, values: Record<string, unknown>, forbidden: Record<string, unknown>][] = [
       ['erp_bill_of_materials', { item: room.idOf('DESK') }, { status: 'active', active_key: 'mine', item_code: 'MINE', base_unit: 'KGM' }],
@@ -150,6 +152,7 @@ describe('Bills of materials, work orders, issues and reports', () => {
   it('a draft report is changed by whoever entered it, and by Production', async () => {
     const { id: work_order } = await room.draftWorkOrder({ product: 'DESK', quantity: 10 });
     const operation = await room.create('production', 'erp_work_order_operation', { work_order, operation_number: 10, name: 'Assemble', reported: true });
+    await write('erp_work_order', { id: work_order, first_released_at: new Date(0).toISOString() });
     const enter = async (by: 'production' | 'shopFloor') => (await room.create(by, 'erp_production_report', { work_order, operation: operation.id, good_quantity: 1 })).id;
     const change = async (by: 'production' | 'shopFloor', id: string) => (await room.call(by, 'PATCH', `/data/erp_production_report/${id}`, { good_quantity: 2 })).ok;
     const [mine, theirs] = [await enter('shopFloor'), await enter('production')];
