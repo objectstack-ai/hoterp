@@ -45,8 +45,9 @@ It works the same on a phone:
 - **Nobody oversells.** When 40 people each issue 3 desks at the same moment and 50 are there, 16 succeed, 24 are told that there are not
   enough, and 2 desks are left. CI runs exactly this on PostgreSQL.
 - **What is posted stays.** A posted row is never changed or deleted. A mistake is corrected by a reversal that names the original.
-- **The answers came before the code.** Two sessions worked out the [examples](docs/stages/01/examples.md) independently, and the tests hold
-  the app to them. A second model of the ledger, which shares no code with the app, must agree with it on random stories of receipts, issues, transfers, counts and reversals.
+- **The answers came before the code.** The [worked examples](docs/stages/01/examples.md) were calculated twice, independently, and the
+  tests hold the app to them. A second model of the ledger, which shares no code with the app, must agree with it on random stories of
+  receipts, issues, transfers, counts and reversals.
 
 ## Try it in five minutes
 
