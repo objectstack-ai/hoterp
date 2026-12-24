@@ -32,7 +32,8 @@ const withAny = async (object, field, ids, where = {}) => {
  * **Several** are activated one after the other, each in a transaction of its own, by item code and then by version, so that of two versions of one item the
  * higher one is active in the end. The first that is refused ends it: those before it are active, and those after it are as they were. So does the time: after
  * half of what the platform gives a button none is begun any more, and the rest of it is for the one under way. One of 200 materials takes up to 5 seconds.
- * One that is active already is passed over, because on 19.0.0 the list keeps its rows and their ticks after a refusal, and Activate is pressed again with them.
+ * One that is active already is passed over, and so is one that a higher ticked version has retired, because on 19.0.0 the list keeps its rows and their ticks
+ * after a refusal (objectstack-ai/objectstack#45103), and Activate is pressed again with them.
  *
  * It takes the product, and no item below it. So two bills activated at the same moment can make each other's product, which the design accepts (*Order of
  * writes*). ⛔ Whatever follows bills therefore stops at an item that it has already seen.
@@ -81,6 +82,10 @@ const activate = async (id, item) => {
   if (bill.status === 'active') {
     if (ticked.length === 1) throw { code: 'BILL_ALREADY_ACTIVE', params };
     return 'passed';
+  }
+  if (bill.status === 'retired' && ticked.length > 1) {
+    const active = await Bill.findOne({ where: { item, status: 'active' } });
+    if (active && active.version > bill.version && ticked.includes(active.id)) return 'passed';
   }
   // From here on nobody changes its lines.
   if ((await Bill.update({ status: bill.status }, { multi: true, where: { id, status: bill.status, item } })) !== 1) return false;

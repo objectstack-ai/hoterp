@@ -39,7 +39,7 @@ export const MAKING_REFUSALS = {
       others_active: { message: '已启用 {{count}} 个：{{bills}}。接下来 {{item}} · {{version}} 未能启用，排在它后面的没有变化。' },
       none_active: { message: '{{item}} · {{version}} 未能启用，这次也没有启用其他清单。' },
       time_is_up: { message: '已启用 {{count}} 个：{{bills}}。一次操作的时间已用完，其余 {{left}} 个没有变化。请再点一次“启用”来处理它们。' },
-      already_active: { message: '所选的清单都已经启用。' },
+      already_active: { message: '没有需要启用的清单了：它们已经启用，或者同时勾选的更新版本已经启用。' },
       more: MORE,
     },
   },
