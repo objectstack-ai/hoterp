@@ -1,4 +1,4 @@
-import type { Locator, Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 /** The lines of a document that are being entered: each has a field for a barcode, also on a phone. */
 export const linesIn = (scope: Locator) => scope.getByRole('row').filter({ has: scope.page().getByRole('textbox', { name: 'Barcode' }) });
@@ -12,7 +12,17 @@ export const chooseItem = async (line: Locator, name: string) => {
 
 /** Presses Edit on the page of a document and answers the window with its form. On a phone Edit is in the menu with the three dots. */
 export const openForm = async (page: Page, { isMobile = false }: { isMobile?: boolean }) => {
-  if (isMobile) await page.getByRole('button', { name: 'More actions' }).first().click();
-  await page.getByRole(isMobile ? 'menuitem' : 'button', { name: 'Edit', exact: true }).click();
-  return page.getByRole('dialog', { name: /^Edit / });
+  const edit = page.getByRole(isMobile ? 'menuitem' : 'button', { name: 'Edit', exact: true });
+  const form = page.getByRole('dialog', { name: /^Edit / });
+  if (!isMobile) {
+    await edit.click();
+    return form;
+  }
+  // What the page still loads closes the menu again when it arrives. Then it is opened once more, as a person does.
+  const menu = page.getByRole('button', { name: 'More actions' }).first();
+  await expect(async () => {
+    if (!(await edit.isVisible())) await menu.click({ timeout: 2_000 });
+    await edit.click({ timeout: 2_000 });
+  }).toPass({ timeout: 30_000 });
+  return form;
 };

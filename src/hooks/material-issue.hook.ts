@@ -20,7 +20,10 @@ export const KeepIssueLineWithDraft = defineHook({
   object: 'erp_material_issue_line',
   events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
   condition: MOVED_LINE_WRITTEN_BY_HAND,
-  refusals: refusals('JUST_POSTED', 'LINE_STAYS', 'DOCUMENT_BUSY', 'UNIT_NOT_OF_ITEM', 'ITEM_MISSING', 'BARCODE_UNKNOWN', 'MATERIAL_NOT_OF_ORDER', 'NOT_THE_MATERIALS_ITEM'),
+  refusals: refusals(
+    'JUST_POSTED', 'LINE_STAYS', 'DOCUMENT_BUSY', 'UNIT_NOT_OF_ITEM', 'ITEM_MISSING', 'BARCODE_UNKNOWN', 'BARCODE_CONTRADICTS', 'SERVICE_NOT_IN_STOCK', 'MATERIAL_NOT_OF_ORDER',
+    'NOT_THE_MATERIALS_ITEM',
+  ),
   runAs: 'system',
   body: {
     language: 'js',

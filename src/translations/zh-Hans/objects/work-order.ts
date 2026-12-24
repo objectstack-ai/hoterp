@@ -65,12 +65,13 @@ export const erp_work_order: ObjectTranslationData = {
       label: '领料',
       description: '为手动领取的用料生成领料单草稿：按还需要的数量，有多少库存列多少。',
       successMessage: '已生成领料单草稿：{{ result.issues }}。',
+      outcomeMessages: { partly: '已生成领料单草稿：{{ result.issues }}。以下数量没有库存，或已列在其他草稿中：{{ result.missing }}。' },
       refusals: refusalsOf(IssueMaterials),
     },
     erp_return_materials: {
       label: '退料',
-      description: '把已领用、还没有退回的用料全部列成一张退料单草稿。请减少或删除留下不退的部分。',
-      successMessage: '已生成退料单草稿 {{ result.issue_number }}。请减少或删除已经用掉的部分。',
+      description: '把已领用、还没有退回的用料全部列成退料单草稿。请减少或删除留下不退的部分。',
+      successMessage: '已生成退料单草稿：{{ result.issues }}。请减少或删除已经用掉的部分。',
       refusals: refusalsOf(ReturnMaterials),
     },
     erp_reopen_work_order: {

@@ -15,15 +15,12 @@ export const keptOnBills = `
         (await ctx.api.object('erp_bill_of_materials_line').findOne({ where: { item, base_quantity: { $gt: 0 } }, fields: ['id'] }))
       )) throw { code: 'ITEM_IS_MADE', ...(otherKind ? { reason: 'kind' } : {}), params };
 `;
-/** Rules 4 and 50: nor once a work order names it, whatever its state. `previous` and `keptOtherwise` are the hook's, and rule 50 lets it run for another kind too. */
+/** Rules 4 and 50: nor once a work order names it, whatever its state. */
 export const keptOnWorkOrders = `
-      {
-        const isService = ({ kind }) => kind === 'service'; // as above
-        const otherKind = isService({ ...previous, ...ctx.input }) !== isService(previous);
-        const onWorkOrder = async () =>
-          (await ctx.api.object('erp_work_order').findOne({ where: { product: item }, fields: ['id'] })) || (await ctx.api.object('erp_work_order_material').findOne({ where: { item }, fields: ['id'] }));
-        if ((keptOtherwise || otherKind) && (await onWorkOrder())) throw { code: 'ITEM_IS_MADE', ...(otherKind ? { reason: 'kind' } : {}), params: { item: code } };
-      }
+      if (keptOtherwise && (
+        (await ctx.api.object('erp_work_order').findOne({ where: { product: item }, fields: ['id'] })) ||
+        (await ctx.api.object('erp_work_order_material').findOne({ where: { item }, fields: ['id'] }))
+      )) throw { code: 'ITEM_IS_MADE', ...(otherKind ? { reason: 'kind' } : {}), params };
 `;
 /** Rule 11: a warehouse that a live work order names stays active. `id` is its id and `code` its code. The answer names five orders at most. */
 export const warehouseOfWorkOrders = `
