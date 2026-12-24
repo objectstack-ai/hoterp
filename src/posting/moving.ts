@@ -111,10 +111,12 @@ const moveOrderLines = (moves, warehouse) => {
     if ((delivered > 0 || to_replace < 0) && gone + delivered - to_replace > most) {
       const inWords = (count) => inDecimals(count, Number(item.decimals));
       const purchase = 'purchase_order' in order_line;
-      tooMuch.push({ reason: delivered <= 0 ? 'replaced' : purchase ? 'received' : 'delivered', params: {
-        line: numbers.join(', '), item: item.code, order: order.order_number, quantity: inWords(delivered > 0 ? delivered : -to_replace),
-        ordered: inWords(whole(order_line.ordered_quantity)), delivered: inWords(gone), rest: inWords(Math.max(0, most - gone)),
-      } });
+      const which = { line: numbers.join(', '), item: item.code, order: order.order_number };
+      const ordered = inWords(whole(order_line.ordered_quantity));
+      tooMuch.push(delivered > 0
+        ? { reason: purchase ? 'received' : 'delivered', params: { ...which, ordered, quantity: inWords(delivered), delivered: inWords(gone), rest: inWords(Math.max(0, most - gone)) } }
+        // A return is reversed. What the order had without it, and the most it may have.
+        : { reason: 'replaced', params: { ...which, ordered, quantity: inWords(-to_replace), delivered: inWords(gone - to_replace), rest: inWords(most) } });
     }
     const open = openOn({ ...order_line, ...change }, order);
     change.open_quantity = fromWhole(open);

@@ -53,7 +53,7 @@ export const change = (id: string, edit: (order: WorkOrder & { materials: Materi
   const now = {
     id, product, quantity, from, to,
     materials: materials.map(({ line, item, quantity: each, waste, how, operation, warehouse }) => ({ line, item, quantity: each, waste, how, operation: operation ?? undefined, warehouse })),
-    operations: operations.map(({ line, number, name, setup, minutes, reported, workCenter }) => ({ line, number, name, setup, minutes, reported, workCenter: workCenter ?? undefined })),
+    operations: operations.map(({ line, number, name, setup, minutes, reported, workCenter, service, supplier }) => ({ line, number, name, setup, minutes, reported, workCenter: workCenter ?? undefined, service, supplier })),
   };
   return model.making.save({ ...now, ...edit(now) });
 };
