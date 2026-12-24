@@ -47,5 +47,6 @@ Afterwards:
 - If `OS_LOCALIZATION_TIMEZONE` is set on the server, remove it and choose the time zone in **Setup**, under **Company Settings › Language &
   Region**.
 - **On Hand** and **Reorder Levels** are now in the order of the item codes. The hourly check fills the code in, on 500 rows of On Hand each
-  hour; until then those rows stand together at one end of the list.
+  hour; until then those rows stand together at one end of the list, and the first posting that moves one of them takes longer: some
+  10 seconds for a receipt of 500 lines.
 - Programs that write lines through the API send a barcode as `scanned_barcode`.
