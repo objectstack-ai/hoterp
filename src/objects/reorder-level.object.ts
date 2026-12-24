@@ -67,7 +67,7 @@ export const ReorderLevel = ObjectSchema.create({
       label: 'Projected',
       readonly: true,
       unitConfig: { unitMode: 'record', unitField: 'unit' },
-      inlineHelpText: 'What can be used, with what is still to come from suppliers and without what is still to go to customers.',
+      inlineHelpText: 'What can be used, with what is requested or still to come from suppliers and without what is still to go to customers.',
     },
     suggested_quantity: {
       ...QUANTITY,

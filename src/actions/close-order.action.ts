@@ -1,7 +1,7 @@
 import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
 import { PURCHASE_ORDER, SALES_ORDER } from '../posting/drafts.js';
-import { ORDER_BUTTON_REFUSALS, orderButtonBody, type OrderSide } from '../posting/order-buttons.js';
+import { countingRequests, ORDER_BUTTON_REFUSALS, orderButtonBody, type OrderSide } from '../posting/order-buttons.js';
 import { refusals } from '../posting/refusals.js';
 
 /** Rule 32: nothing on the order is open or reserved any more. Changes that were not confirmed stay on its lines and count at the next Confirm. */
@@ -12,7 +12,7 @@ const id = pressedOn('${capability}');
 return ctx.api.transaction(async () => {
   const order = await takeOwn(id, [['confirmed', 'closed'], ['draft', 'closed']]);
   if (!order.first_confirmed_at) refuseState({ ...order, status: 'draft' }, 'close');
-  await endLines(id);
+  ${countingRequests(side, 'await endLines(id);')}
 }, { require: true });
 `),
 });

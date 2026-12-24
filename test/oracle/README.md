@@ -14,6 +14,7 @@ the design says who is right, and where the design is silent, the question goes 
 | `model.ts` | `createModel()`: the rules in memory, put together from the files below |
 | `stock.ts` | the stock rules: `save`, `post`, `reverse`, `fillBatches`, `workOut`, `postCount`, `balances`, `ledger`, `countings` and the rest |
 | `trade.ts` | buying and selling: `saveOrder`, `confirm`, `reserve`, `deliver`, `receive`, `saveDocument`, `saveReturn`, `postDocument`, `reverseDocument`, `orderLow`, `order`, `document`, `available` and the rest |
+| `requests.ts` | purchase requests: `saveRequest`, `submit`, `withdraw`, `reject`, `closeRequest`, `setRequestLine`, `orderRequested`, `requestLow`, `requestMissing`, `request` |
 | `bills.ts` | bills and credits on both sides, credit limit: `saveBill`, `postBill`, `reverseBill`, `bill`, `credit`, `acceptDifference`, `showBill` and the rest, all in `model.money` |
 | `money.ts` | who owes what: payments, `match`, `undo`, `writeOff`, `items`, `entries`, `balance`, `ageing`, `statement` |
 | `export.ts`, `month.ts` | what an export holds (rules 90 to 92 without the cost journal), and bills and money of the *month in figures* (rule 89) |
@@ -27,6 +28,7 @@ the design says who is right, and where the design is silent, the question goes 
 | `orders.ts` | `allowedOutcomes()`: what may come out when several people act at once |
 | `story.ts` | `story()`: random documents from a seed, with a switch for each kind |
 | `trade-story.ts` | the orders, receipts, deliveries, returns and reservations of a story |
+| `request-story.ts` | its purchase requests and the orders made from them |
 | `money-story.ts` | its bills and payments |
 | `making-story.ts` | the bills of materials, work orders, issues, returns and reports of a story |
 | `quality-story.ts` | its inspections, holds, decisions and blocked batches |
@@ -47,8 +49,7 @@ the design says who is right, and where the design is silent, the question goes 
 `examples.test.ts`, `examples-02.test.ts` and `examples-04.test.ts` hold the model to the worked examples of the stages,
 `rules.test.ts`, `rules-02.test.ts` and `rules-04.test.ts` to points of the rules that no example reaches. `bench.ts` and
 `making-bench.ts` are what the tests of a stage share. Of stage 4 the examples that name no part are here. The examples of
-stage 2 about requests, screens, notices, imports, paper and speed (EX-02-01, 44 to 48, 73, 74, 76, 78, 80, 84, 95, 122, the first case of 79,
-the request rows of 53) are not here. `examples-03.test.ts` holds it to the examples of stage 3 that need no cost, `rules-03.test.ts` to
+stage 2 about screens, notices, imports, paper and speed are not here; `requests.test.ts` has those about requests, and points of their rules. `examples-03.test.ts` holds it to the examples of stage 3 that need no cost, `rules-03.test.ts` to
 points of its rules; `money-bench.ts` is what these two share. `examples-03-cost.test.ts`, `rules-03-cost.test.ts` and
 `cost-bench.ts` are the same for costs, `examples-06-quality.test.ts`, `rules-06-quality.test.ts` and `quality-bench.ts` for inspection.
 `examples-05-planning.test.ts`, `examples-05-outside.test.ts` and `examples-05-cost.test.ts` hold it to every example of stage 5,
@@ -120,9 +121,21 @@ expect(takenFromReserved(before, books)).toEqual([]);     // not after a count, 
 `holds.ts` does not reach the numbers of rules 27, 28, 36, 43 to 45 and 47. That the model has them right rests on the examples and
 `rules-02.test.ts` alone, so a test of the app has to compare them with the model's, and not only call the checks.
 
-It leaves out purchase requests (rules 46 and 49, and the request side of 47), a line's *warehouse* proposed by its order, addresses
+It leaves out a line's *warehouse* proposed by its order, addresses
 as records (an address is a text), notices, comments and the date of a reservation run. A document of stage 1 and one of stage 2 must
 not share an id; the model checks that only when the later one is of stage 2.
+
+## Checking purchase requests
+
+`story({ …, trade: true, requests: true })` adds requests, *Order* on their lines, orders written by hand for them, *Request* on reorder
+levels and *Request what is missing*. A story with `trade` alone is the same as before. `RequestStep` lists the steps.
+
+- **A request belongs to a person**, so the steps are done by one of `ASKERS`, who holds the set named there. Create a user for each.
+- `request(id)` shows a line's `baseQuantity` (from Submit on, `null` without an item), `ordered` and `open`; `broken(books)` checks them
+  when `Books` has `requests`, and the request line that each purchase order line names.
+- *Order* answers `made`, `drafts` and `leftLines` with a reason for each line that it left; *Request* on levels `left`, as *Order* does.
+- When nothing is left the model answers `ok` with an empty `made`, also where the app refuses.
+- It leaves out the notice of a rejection, who may see which draft in an answer, and the text of a note.
 
 ## Checking bills and payments
 
@@ -297,7 +310,7 @@ expect(takenFromReserved(before, books)).toEqual([]);     // also not after hold
 - `makingBooksOf` also wants the pieces that decisions have scrapped (`decidedScrap`).
 
 `quality-holds.ts` does not see what Finish reserves, how much to look at, the reports or who is told: those rest on the examples and
-`rules-06-quality.test.ts`. Of EX-06-142, 155, 176, 177 and 178, which need parts 2B, 4B and 4C, only the quantities that those parts start
+`rules-06-quality.test.ts`. Of EX-06-155, 176, 177 and 178, which need parts 4B and 4C, only the quantities that those parts start
 from are the model's; the rest is worked out in the test.
 
 It leaves out the date of an inspection plan's change, a quality manager who sets the plan of an operation (here it is saved with the bill or
