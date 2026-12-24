@@ -338,7 +338,7 @@ total. Who enters new customers holds *Master data* too, as in stage 1.
 - Every action checks the role, the organization and each record a parameter names, as in stage 1. An action body finds the
   caller's capabilities in `ctx.user.systemPermissions`; a hook body does not have them.
 - *Ordered*, *delivered*, *returned*, *to be replaced*, *reserved*, *billed*, *progress*, the customer or supplier on a line,
-  *posted at*, the revision, the status and the total are written by the actions and hooks only, never by a person, an
+  the supplier's code of its item, *posted at*, the revision, the status and the total are written by the actions and hooks only, never by a person, an
   administrator included.
 - *HotERP Administrator* holds the two new sets too.
 - There is no approval step. A customer that wants one adds the platform's approval to Confirm or Submit; the manual shows how.
@@ -365,8 +365,9 @@ total. Who enters new customers holds *Master data* too, as in stage 1.
   draft. *This week* is from today to Sunday; what was promised before today is late, and in no other tile. **Home stays as
   stage 1 made it:** on a phone a page shows all its numbers before its first list, and those of other areas would push what a
   stock clerk has to count again out of sight. After sign-in the people of Sales and of Purchasing see their own Overview first,
-  everybody else Home; who holds several positions sees the first of Production, Shop Floor, Accounts, Sales, Purchasing, Equipment
-  that they hold.
+  and those of a position of another stage the page that its design names (Production, Shop Floor, Accounts, Equipment); everybody else
+  Home. Who holds several of these positions sees the first of Production, Shop Floor, Accounts, Sales, Purchasing, Equipment that they
+  hold.
 - Receiving and delivering work on a phone. There Deliver and Receive are pressed on the order or on one line; several lines at
   once wait for the platform ([#44583](https://github.com/objectstack-ai/objectstack/issues/44583)). A barcode picks the order
   line of a line that names none: that of the first line of the document with that item, or else the first open line with that
@@ -378,7 +379,7 @@ total. Who enters new customers holds *Master data* too, as in stage 1.
   revision from 2 on, and not while it is reopened; a sales order that was never confirmed prints as an *Offer*, so that nobody
   confirms one just to quote. The purchase order says where to deliver: the name and address of the order's warehouse, and the
   warehouse of every line, and beside each item the supplier's own code for it, a dash where there is none. The line keeps that code:
-  it is taken from `erp_supplier_item` when the line gets its item and at every Confirm, so a paper printed again says what
+  it is taken from `erp_supplier_item` when the line gets its item, by Copy too, and at every Confirm, so a paper printed again says what
   the first one said. Below its lines the delivery note lists what is still open for that customer on all their orders,
   with the order number, as it is when the note is printed.
 - Open orders are brought over with the platform's import, with the quantity that is still open, and confirmed from the list. Who

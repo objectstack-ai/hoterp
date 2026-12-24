@@ -1227,7 +1227,7 @@ MAIN is full and SHOP holds 100 LEG. An order for 10 DESK names no warehouse for
 name MAIN. *Issue* is pressed, and its draft is posted. A draft issue of 5 LEG from SHOP, for the material LEG, is saved and posted.
 *Return* is pressed. In another case the order names MAIN as its warehouse for materials; everything else is the same.
 
-**Answer.** *Issue* makes a draft of 0.5 GLUE from MAIN; LEG is taken when reported and is not on it. Then SHOP holds 95 LEG. *Return*
-makes two drafts: 0.5 GLUE for MAIN and 5 LEG for SHOP. In the other case one draft for MAIN with both.
+**Answer.** *Issue* makes a draft of 0.5 GLUE of L1 from MAIN; LEG is taken when reported and is not on it. Then SHOP holds 95 LEG. *Return*
+makes two drafts: 0.5 GLUE of L1 for MAIN and 5 LEG for SHOP. In the other case one draft for MAIN with both.
 
 Rules 112, 113.

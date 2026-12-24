@@ -16,7 +16,7 @@ one step and cannot show it. So 0.2.0 was not published. Before the first releas
 10.005 are typed into the lines of a movement and of a count and read back, and the checks are repeated.
 
 In the first pass, on `fa64f5f6`, stock itself was right, but checks 1, 3 and 11 failed. What could lose something or put a wrong number
-into the ledger has been repaired, and all checks but the two weeks of work were done again. Nothing is left that holds the release. What is
+into the ledger has been repaired, and all checks but the two weeks of work were done again. Nothing was left then that held the release. What was
 left is listed under [What is still open](#what-is-still-open).
 
 | | Commit | What was done | Result |
@@ -55,7 +55,10 @@ this one, so it meets only those who tried an earlier commit.
 
 ## What is still open
 
-Two of these can still end in a wrong number if nobody looks: [#61](https://github.com/objectstack-ai/hoterp/issues/61) and
+**One holds the release**, found after this record: `1.05` typed into a table of lines is stored as `15`
+([objectstack#45072](https://github.com/objectstack-ai/objectstack/pull/45072)).
+
+Two others can still end in a wrong number if nobody looks: [#61](https://github.com/objectstack-ai/hoterp/issues/61) and
 [#76](https://github.com/objectstack-ai/hoterp/issues/76). Only the platform can refuse them. The manual warns at the place where it happens.
 
 | Issue | What is left | Waits for |

@@ -175,7 +175,8 @@ stage 1. A reversal cannot be reversed.
 104. A new work order takes the active bill of its product, or another version that Production chooses among those that were activated.
      Saving it for the first time copies the lines and operations, and Production can change, add and delete them on the draft. Another
      bill chosen later changes nothing until **Load Bill** is pressed, which on a draft that was never released replaces both by those of
-     its bill, the materials numbered 1, 2, 3 again, and also takes what that bill makes and *may make more by*. On a new order that field may be left empty and then takes the bill's; 0 stays 0. Without a bill an empty one is refused. The product of an order does not
+     its bill, the materials numbered 1, 2, 3 again, and also takes what that bill makes and *may make more by*. Without a bill *Load Bill* is refused. On a new order *may make more by*
+     may be left empty and then takes the bill's, or 0 without a bill; a 0 that was typed stays 0. The product of an order does not
      change once the order is saved: a draft for the wrong product is deleted and a new one made. An order that has been released keeps
      its bill too. What the bill makes is not changed on an order by hand, and stays as it was when the bill is emptied; *may make more
      by* can be changed. An order made without a bill is possible for a single job: its materials are entered by hand, for a bill that
@@ -567,10 +568,10 @@ Details and conditions are in [`trials.md`](trials.md).
 - Release, Reopen, Finish, Cancel, Change Dates, Issue, Return, Reserve and Free Materials take their own work order and no other
   document: a sales order line or another order's material is only read. Make What Is Missing takes the order it is pressed on.  Deleting
   a sales order line or a material empties the link on the work orders that name it by a write to each of them. A sales order comes before
-  all work orders. Who deletes a material, also with *Load Bill* or with its draft order, reads first which work orders are made for it
-  and takes those and its own sorted by id, reads the links again, and starts over if they have changed, as a report does; only then is
-  anything deleted. The lines of purchase orders and requests that name the material lose the link too (rule 107): they are written
-  sorted by id and their documents are not taken, because no quantity of theirs changes.
+  all work orders. Who deletes materials, also with *Load Bill* or with their draft order, reads first what names them: lines of purchase
+  orders, lines of requests, work orders. It takes the documents of those in the order of step 2, each kind sorted by id, its own order
+  among the work orders; reads the links again, and starts over if they have changed, as a report does. Only then the links are emptied
+  (rule 107) and the materials deleted. So no line is written while another holds its document.
 - Missing balance rows and a missing batch are created before the transaction, after the document was checked once. If posting is
   then refused, an empty batch may stay; the next report uses it.
 - Activate takes the item by a write that changes nothing, then retires, then activates. The unique key of the active version is a

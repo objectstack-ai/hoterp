@@ -490,7 +490,7 @@ sees margins. "Read" is without them for everybody else.
   item's value by quantity, by *Sharing an amount* in order of warehouse code.
 - **Reports**, each for a chosen day or period, so that they add up to the figures a closing stored: stock value on a day,
   received and not billed, billed and not here, margins by customer, item and month, ageing on a day.
-- **Accounts Overview**, first under its menu group, as the overviews of stage 2: to bill, overdue on both sides, drafts waiting, deposits to give back, costs missing, costs added to goods
+- **Accounts Overview**, first under its menu group and what the people of Accounts see first after sign-in: to bill, overdue on both sides, drafts waiting, deposits to give back, costs missing, costs added to goods
   that are gone, bill lines credited short, stock reserved for customers on hold.
 - Entering a payment, looking up a customer's balance and photographing a supplier's bill work on a phone.
 - **To print:** bill, credit, deposit request, statement (with the overdue ones marked, as a reminder), receipt for a payment. A

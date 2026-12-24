@@ -40,9 +40,9 @@ the commit `049286f`. After it came only the mark in the menu, one sentence in C
 - **A new code** for an item with many batches takes a moment, up to 15 seconds with 1,000 of them.
 - **On a Chinese screen** the goods inside a message that names several are listed in English, and the low stock notices are in English.
 
-### If you installed HotERP before this release
+### If you installed HotERP before the first release
 
-Versions before 0.2.0 were commits for evaluation. These steps are for commits from `fa64f5f` (2026-12-24) on, and keep your data. With an older
+What ran until then were commits for evaluation. These steps are for commits from `fa64f5f` (2026-12-24) on, and keep your data. With an older
 one, start anew: enter what is on hand as opening stock. Reversals and returns from before that commit would not be right any more.
 
 In the directory of HotERP, in this order:
@@ -52,7 +52,7 @@ In the directory of HotERP, in this order:
    nobody has attached any, and step 4 falls away. Check that `tar -tf backup-files.tar` lists your files.
 2. **[Back up](https://hoterp.ai/docs/run/backup) the database.**
 3. If people open HotERP at another address than `http://localhost:8080`, set `OS_BASE_URL` in `.env`. Then `git fetch --tags`,
-   `git checkout v0.2.0` and `docker compose up -d --build`.
+   `git checkout` with the tag of the first release, and `docker compose up -d --build`.
 4. `docker compose exec -T app tar -xC .objectstack/data < backup-files.tar`
 
 Afterwards:

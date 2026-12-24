@@ -1,5 +1,5 @@
-# Gives a new version its tag and its page under Releases, on the commit of main that brought it. The commands in the README
-# install a tag, so a version without one cannot be installed.
+# Gives a new version its tag and its page under Releases, on the commit of main that brought it. A company
+# installs a tag, so a version without one cannot be installed.
 #
 # The version in package.json changes in the release pull request alone, which is merged last: after the acceptance record.
 # The words of the page are those of CHANGELOG.md.

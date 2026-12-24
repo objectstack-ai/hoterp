@@ -445,7 +445,8 @@ list opens within 2. A transfer of 500 lines writes twice as many balance rows, 
 of 500 lines also writes to its lines and may take 8. The 10 and the 8 hold until the platform can write many rows in one call
 ([#44290](https://github.com/objectstack-ai/objectstack/issues/44290)). Loading 500 lines into a count takes at most 5. These are
 targets, not measurements. Changing the code of an item with 100 rows that store it takes at most 1 second, with 1,000 at most 10.
-Version 0.2.0 does not reach the last two: it took up to 1.4 and 13.7 seconds, and may take 2 and 15. The next version does
+What was accepted as 0.2.0 did not reach the last two: it took up to 1.4 and 13.7 seconds, and might take 2 and 15. The first version that is
+published does
 ([#151](https://github.com/objectstack-ai/hoterp/issues/151)).
 
 ## Choices this design makes
