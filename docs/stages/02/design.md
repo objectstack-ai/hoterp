@@ -64,8 +64,15 @@ A receipt or delivery may cover several orders of one supplier or customer. Ever
 from there. Goods without an order stay what they are since stage 1: a stock movement with the reason purchase or sale.
 
 Every line of these documents also stores its item's base unit, for the quantities kept in it: the platform shows the name of a
-stored unit, but only the code of one that a formula returns. Lines have a position field beside the visible line number, because
-the line grid numbers new rows through it.
+stored unit, but only the code of one that a formula returns. Lines are numbered as in stage 1: by the system, in the order they
+are saved, and a number is never used again. The actions here that write lines number them 1, 2, 3; Fill in batches as in rule 17.
+
+### Written by the hourly check only
+
+| Object | What it holds |
+|---|---|
+| `erp_reorder_level`, new field | projected quantity (rule 48). A level is written only when one of its worked-out values has changed, as in stage 1 |
+| `erp_reserved_beyond_notice` | one row for each item and warehouse on the list of rule 42, as long as it is there: item, warehouse, keeper, title, message, told yes/no. Unique per item and warehouse |
 
 A receipt or delivery line stores and shows no price; stage 3 reads the order line's. A delivery takes its address from the order it
 is made from, of several the first by number, and it can be changed on the draft.
@@ -188,8 +195,9 @@ nothing on it is open, and it leaves the lists of open work.
     report what is already so and are posted. If usable is below what is reserved, after one of these or because a batch expired,
     nobody's reservation is cut: the item is listed under *Reserved beyond stock* with the orders that hold reservations, in the
     order of rule 43, and a person decides whose reservation to release. The list is worked out when it is opened, never stored;
-    the hourly check of rule 24 sends the warehouse's keeper a notice, as in rule 25, when it first finds an item on it. A posting
-    refused for want of stock then names that list.
+    the hourly check of rule 24 creates a notice row when it first finds an item on it and deletes the row when the item is off it.
+    The row is sent to the warehouse's keeper, sent again and sent to others in the keeper's place as rule 25 has it. A posting
+    refused for want of stock names that list.
 43. Every ten minutes the lines of confirmed orders that reserve *when confirmed* and still wait take what has become free, in this
     order: earliest *promised on* first and lines without one last, then the order that was first confirmed earlier, then order
     number, then line number. An order confirmed between two runs takes what is free at that moment, also when others wait.
@@ -218,7 +226,8 @@ nothing on it is open, and it leaves the lists of open work.
 48. In rule 24 *usable* gives way to **projected**, for what is low and what is suggested: **projected** = usable + open on live
     purchase orders into the warehouse + open on submitted requests for it − open on live sales orders from it. A level is low
     when projected is below the minimum, and the suggestion is target − projected. Without orders and requests these are the
-    numbers of stage 1. A request line without an item or a warehouse counts nowhere.
+    numbers of stage 1. A level whose item or warehouse is inactive is not low and has no projected quantity either. A request line
+    without an item or a warehouse counts nowhere.
 49. **Request** on ticked reorder levels makes one draft request with the same quantities as *Order* on them; levels with nothing
     left are not on it. **Request what is missing** on a sales order makes one with, for each line of a stock item, what is open −
     reserved − what is free, shared as in rule 36 − what live purchase orders and requests for the line will still bring (a
@@ -226,7 +235,8 @@ nothing on it is open, and it leaves the lists of open work.
     quantity). Lines with nothing missing are left out, and without any line no request is made. The quantities are in the base
     unit.
 50. A service is never in stock: it has no batches, reorder level, movement or count. The kind of an item cannot change once an
-    order line or a ledger row names it.
+    order line, a request line or a ledger row names it, and neither can its base unit and decimals. The ledger is looked at first,
+    as in rule 4. Confirm, Submit and posting refuse a line that stores another base unit than its item has.
 
 ## Who may do what
 
@@ -284,7 +294,8 @@ advises it.
 | Stage 1 | Change |
 |---|---|
 | Posting routine | takes rule 42 as one more check after the balances are written, and for an item with batches also writes the item's row without batch (see *Order of writes*) |
-| Speed | a 500-line movement that takes stock out an issue of 500 lines within 6 seconds instead of 5, for the added check; a transfer keeps its 10. For items with batches both get 3 seconds more, for one more write of about 6 ms per item ([#44290](https://github.com/objectstack-ai/objectstack/issues/44290)). To be measured in the skeleton PR |
+| Speed | an issue of 500 lines posts within 6 seconds instead of 5, for the added check; a transfer keeps its 10. For items with batches both get 3 seconds more, for one more write of about 6 ms per item ([#44290](https://github.com/objectstack-ai/objectstack/issues/44290)). To be measured in the skeleton PR |
+| Rule 4 | base unit and decimals cannot change either once an order or request line names the item (rule 50) |
 | Rule 11 | a warehouse with open lines of live orders or submitted requests cannot be made inactive |
 | Rule 22 | "movement" covers receipts, deliveries and returns, and "reversal" theirs |
 | Rule 24 | what is low and the suggestion are worked out from *projected* (rule 48) instead of *usable*; the rest stays |
@@ -387,7 +398,8 @@ put into the bodies at build time, as the posting routine is.
 
 | Missing in the platform | In stage 2 |
 |---|---|
-| An app may write its own append-only ledger from an action ([#44280](https://github.com/objectstack-ai/objectstack/issues/44280)) | works today with a notice in the log. Needed before a platform version refuses it |
+| An app may write its own append-only ledger from an action ([#44280](https://github.com/objectstack-ai/objectstack/issues/44280)) | works today with a notice in the log; the platform has agreed to keep it allowed |
+| A body that reads a record together with the records it refers to gets each shared one only once ([#44371](https://github.com/objectstack-ai/objectstack/issues/44371), fixed after 19.0.0) | bodies read the related records by themselves |
 | A summary field is worked out again on every write of a line, also when the summed field did not change. It would cost 4 to 5 seconds on 500 lines ([#44309](https://github.com/objectstack-ai/objectstack/issues/44309)) | the line's hook writes the order's total; a summary field replaces it once the platform skips such writes |
 | The refusal to edit a confirmed order says it "is closed" ([#44310](https://github.com/objectstack-ai/objectstack/issues/44310)) | wrong word for a user, nothing else |
 | Conversion between units ([#44152](https://github.com/objectstack-ai/objectstack/issues/44152)) | our own, as in stage 1 |
