@@ -27,13 +27,13 @@ export const erp_reorder_level: ObjectTranslationData = {
   _actions: {
     erp_order_low_stock: {
       label: '订购',
-      description: '为低库存的物料生成采购订单草稿，每个供应商一张。草稿已经订购的数量不会重复订购。',
+      description: '为低库存的物料生成采购订单草稿，每个供应商一张。草稿中已有的数量不会重复订购。',
       submitText: '订购',
       resultDialog: {
         title: '采购订单草稿',
         description: '请在“采购订单”中核对，然后确认。',
         acknowledge: '关闭',
-        fields: { on_drafts: '未重复订购：草稿已经订购', no_supplier: '未订购：没有启用的首选供应商', not_low: '未订购：库存不低' },
+        fields: { on_drafts: '未重复订购：草稿中已有', no_supplier: '未订购：没有启用的首选供应商', not_low: '未订购：库存不低' },
         columns: { made: { order: '单号', supplier: '供应商', lines: '行数' }, on_drafts: { item: '物料', warehouse: '仓库', drafts: '草稿' } },
       },
       params: { supplier: { label: '供应商', helpText: '留空时，每种物料向它的首选供应商订购。' } },
