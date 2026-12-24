@@ -19,6 +19,8 @@ import { refusals } from '../posting/refusals.js';
  * Base units per unit and base quantity are computed here as the line is saved, so that posting writes only the lines where they
  * have changed since. They stay empty on a line that posting will refuse. How this was measured: docs/stages/01/trials.md.
  *
+ * Two people may change one line at once. What the platform read of it before the wait is then out of date, so the line is read again.
+ *
  * An action that inserts lines with a base quantity, or changes one, skips this hook by its `condition`, which saves a sandbox of 30 ms
  * for each line. What it then writes itself: src/posting/posting.ts. A person cannot skip it: both fields are read-only, and the platform
  * takes them out of what a person writes before it evaluates the condition.
@@ -54,6 +56,16 @@ export const KeepMovementLineWithDraft = defineHook({
           // Someone else was faster: they posted the movement or added a line.
           if (tries === 100) throw { code: 'DOCUMENT_BUSY', params: { document } };
         }
+      }
+      if (ctx.previous) {
+        // Somebody may have changed the line while this waited. From here on ctx.previous is the line as it is now.
+        const now = (await ctx.api.object('erp_stock_movement_line').findOne({ where: { id: ctx.previous.id } })) || ctx.previous;
+        if (now.stock_movement !== ctx.previous.stock_movement) {
+          const { movement_number: document } = await Movement.findOne({ where: { id: now.stock_movement } });
+          throw { code: 'DOCUMENT_BUSY', params: { document } };
+        }
+        ctx.previous = now;
+        Object.assign(line, now, ctx.input);
       }
       if (ctx.event === 'beforeDelete') return;
 
