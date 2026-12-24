@@ -1,0 +1,11 @@
+"We want to see on every item on which shelf it lies."
+An agent added the field Shelf to items in the running installation, in the package the platform keeps for the customer's own changes:
+  POST /api/v1/packages/app.objectstack.hoterp/ensure-customization
+  PUT  /api/v1/meta/object_extension/erp_item?package=app.objectstack.hoterp.custom&mode=draft   { extend: erp_item, fields: { shelf__c: { type: text, label: Shelf, maxLength: 30 } } }
+  POST /api/v1/packages/app.objectstack.hoterp.custom/publish-drafts
+The keeper of the master data wrote B-14 into it for SCR-4X30.
+Before: built from fa64f5f6. After: built from 1ed07a5 (the head of pull request 52, one commit later), on the same database.
+Number of rows and checksum of every table, before and after:
+before {"erp_item":"10 40359082fead","erp_warehouse":"3 f898c906b912","erp_batch":"4 6a5df2470812","erp_stock_movement":"21 bb3dc78f055d","erp_stock_movement_line":"38 48588ee927bf","erp_stock_count_line":"6 d6b0f75bff7f","erp_stock_balance":"15 998baf32a35e","erp_stock_ledger":"41 0511a79f6920","erp_stock_closing":"1 d10ea3c51782"}
+after  {"erp_item":"10 40359082fead","erp_warehouse":"3 f898c906b912","erp_batch":"4 6a5df2470812","erp_stock_movement":"21 bb3dc78f055d","erp_stock_movement_line":"38 48588ee927bf","erp_stock_count_line":"6 d6b0f75bff7f","erp_stock_balance":"15 998baf32a35e","erp_stock_ledger":"41 0511a79f6920","erp_stock_closing":"1 d10ea3c51782"}
+On the page of the item: Shelf | B-14. Changed there to C-02 and saved. The manual shows the sentence that only the later commit has.

@@ -172,3 +172,10 @@ Stock is closed through 2026-12-24, and these lines were counted by then and hav
 failures 0
 EX-01-63, with seconds in place of hours
   ok   63 [[90,7],[null,null],[100,-3],"ok",87]
+EX-01-13
+  ok   12 and 8, two new rows [12,8,[-8,8,20]]
+EX-01-30
+  ok   88, row -2 ["ok",88,-2]
+EX-01-31, with seconds in place of an hour
+  ok   87, row -3 ["ok",87,-3]
+failures 0

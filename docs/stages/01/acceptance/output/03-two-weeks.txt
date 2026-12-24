@@ -1,0 +1,55 @@
+The movements of the two weeks. All but the first two lines of the list were entered through the screens; those two came from a spreadsheet. SM-000022 was prepared by an agent and posted by the clerk.
+
+SM-000001 2026-12-10 receipt opening_stock  to MAIN | posted | Martin Voss | BRD-OAK 86 H87 = 86; BRD-ASH 54 H87 = 54; SCR-4X30 7 XBX = 1750; HNG-60 143 H87 = 143; KNB-BRS 1200 H87 = 1200; OIL-TNG T-101 31.725 LTR = 31.725; OIL-TNG T-102 3 LTR = 3; GLU-HID H-7 8.405 KGM = 8.405; FLT-GRY 2 XRO = 61; STL-BAR 6 H87 = 6
+SM-000002 2026-12-10 receipt opening_stock  to SHOP | posted | Martin Voss | STL-BAR 17 H87 = 17; BNC-GRD 5 H87 = 5
+SM-000003 2026-12-24 receipt purchase  to MAIN | draft | Martin Voss | no lines
+SM-000005 2026-12-11 receipt purchase  to MAIN | draft | Cody Marsh | SCR-4X30 3 H87 = 3
+SM-000006 2026-12-11 receipt purchase  to MAIN | draft | Cody Marsh | HNG-60 2 XBX = 40
+SM-000007 2026-12-11 receipt purchase  to MAIN | posted | Cody Marsh | SCR-4X30 3 XBX = 750; HNG-60 2 XBX = 40
+SM-000008 2026-12-15 issue used_in_making from MAIN  | posted | Cody Marsh | BRD-OAK 12 H87 = 12; SCR-4X30 96 H87 = 96; GLU-HID H-7 1.25 KGM = 1.25; OIL-TNG T-102 3 LTR = 3; OIL-TNG T-101 2 LTR = 2
+SM-000009 2026-12-16 receipt made  to MAIN | posted | Cody Marsh | BNC-GRD 3 H87 = 3
+SM-000010 2026-12-14 transfer  from MAIN to SHOP | posted | Cleo Finch | STL-BAR 4 H87 = 4
+SM-000011 2026-12-18 transfer  from MAIN to SHOP | posted | Cody Marsh | BNC-GRD 3 H87 = 3
+SM-000012 2026-12-17 issue sale from SHOP  | posted | Cleo Finch | STL-BAR 9 H87 = 9
+SM-000013 2026-12-21 receipt purchase  to MAIN | reversed | Cody Marsh | BRD-ASH 500 H87 = 500; HNG-60 25 H87 = 25
+SM-000014 2026-12-22 issue own_use from MAIN  | posted | Cody Marsh | FLT-GRY 2.75 MTR = 2.75
+SM-000015 2026-12-22 receipt brought_back  to MAIN | posted | Cody Marsh | FLT-GRY 0.5 MTR = 0.5
+SM-000016 2026-12-22 issue scrap from MAIN  | posted | Cody Marsh | KNB-BRS 14 H87 = 14
+SM-000017 2026-12-24 receipt purchase  to MAIN | reversal | Martin Voss | BRD-ASH 500 H87 = 500; HNG-60 25 H87 = 25
+SM-000018 2026-12-21 receipt purchase  to MAIN | posted | Martin Voss | BRD-ASH 50 H87 = 50; HNG-60 25 H87 = 25
+SM-000019 2026-12-22 transfer  from MAIN to SHOP | posted | Cody Marsh | HNG-60 2 H87 = 2
+SM-000020 2026-12-24 receipt purchase  to MAIN | posted | Cody Marsh | OIL-TNG T-103 12.5 LTR = 12.5
+SM-000021 2026-12-21 issue sale from MAIN  | posted | Cody Marsh | KNB-BRS 6 H87 = 6
+SM-000022 2026-12-24 receipt purchase  to MAIN | posted | Cody Marsh | SCR-4X30 3 XBX = 750
+
+Counts
+SC-000001 posted  BNC-GRD counted 8, system 8, difference 0; STL-BAR counted 11, system 12, difference -1; HNG-60 counted 6, system 0, difference 6
+SC-000002 posted 2026-12-24T07:42:00.000Z BNC-GRD counted 8, system 8, difference 0; HNG-60 counted 8, system 8, difference 0; STL-BAR counted 11, system 11, difference 0
+
+On hand, beside the sum by hand of what was entered
+  ok   MAIN BNC-GRD           0 | by hand 0
+  ok   MAIN BRD-ASH           104 | by hand 104
+  ok   MAIN BRD-OAK           74 | by hand 74
+  ok   MAIN FLT-GRY           58.75 | by hand 58.75
+  ok   MAIN GLU-HID H-7       7.155 | by hand 7.155
+  ok   MAIN HNG-60            206 | by hand 206
+  ok   MAIN KNB-BRS           1180 | by hand 1180
+  ok   MAIN OIL-TNG T-101     29.725 | by hand 29.725
+  ok   MAIN OIL-TNG T-102     0 | by hand 0
+  ok   MAIN OIL-TNG T-103     12.5 | by hand 12.5
+  ok   MAIN SCR-4X30          3154 | by hand 3154
+  ok   MAIN STL-BAR           2 | by hand 2
+  ok   SHOP BNC-GRD           8 | by hand 8
+  ok   SHOP HNG-60            8 | by hand 8
+  ok   SHOP STL-BAR           11 | by hand 11
+differences 0 missing 0
+
+The check at 08:00 UTC, the levels
+{"level":"BRD-OAK in MAIN","mi":74,"t":100,"is_low":false,"u":74,"su":null}
+{"level":"HNG-60 in SHOP","mi":10,"t":30,"is_low":true,"u":8,"su":22}
+{"level":"OIL-TNG in MAIN","mi":20,"t":60,"is_low":false,"u":42.225,"su":null}
+{"level":"SCR-4X30 in MAIN","mi":5000,"t":10000,"is_low":true,"u":3154,"su":6846}
+{"level":"STL-BAR in MAIN","mi":5,"t":20,"is_low":true,"u":2,"su":18}
+Screw 4 × 30 runs low in Main Store | Usable: 3154 piece. Minimum: 5000 piece. To order: 6846 piece, up to the target of 10000 piece.
+Hinge 60 mm runs low in Showroom | Usable: 8 piece. Minimum: 10 piece. To order: 22 piece, up to the target of 30 piece.
+Bar Stool runs low in Main Store | Usable: 2 piece. Minimum: 5 piece. To order: 18 piece, up to the target of 20 piece.

@@ -1,0 +1,179 @@
+# The files are lists of a joinery: right rows and wrong rows. Import through the screens, on a copy of the installation, so the right rows change what is there already.
+
+=== groups.csv
+Name,Belongs To
+Materials,
+Boards,Materials
+Fittings,Materials
+Liquids,Materials
+Furniture,
+Lamps,Lighting
+
+=== items.csv
+Code,Name,Group,Base Unit,Decimals,Kept in Batches,Barcode,Description,Active
+BRD-OAK,"Oak Board 27 mm, 2 m",Boards,piece,0,no,4012345000016,,yes
+BRD-ASH,Ash Board 27 mm,Boards,piece,0,no,4012345000023,,yes
+SCR-4X30,Screw 4 × 30,Fittings,piece,0,no,4012345000030,,yes
+HNG-60,Hinge 60 mm,Fittings,piece,0,no,,,yes
+KNB-BRS,Brass Knob,Fittings,piece,0,no,,,yes
+OIL-TNG,Tung Oil,Liquids,litre,3,yes,4012345000047,,yes
+GLU-HID,Hide Glue,Liquids,kg,3,yes,,,yes
+FLT-GRY,Grey Felt,Materials,metre,2,no,,,yes
+STL-BAR,Bar Stool,Furniture,piece,0,no,4012345000054,,yes
+BNC-GRD,Garden Bench,Furniture,piece,0,no,,,yes
+,Item without a code,Boards,piece,0,no,,,yes
+BAD-UNIT,Item in an unknown unit,Boards,pallets,0,no,,,yes
+BAD-GRP,Item of an unknown group,Lighting,piece,0,no,,,yes
+BAD-DEC,Item with seven decimals,Boards,piece,7,no,,,yes
+BAD-BAR,Second item with one barcode,Boards,piece,0,no,4012345000016,,yes
+BAD-YES,Batches perhaps,Boards,piece,0,maybe,,,yes
+BRD-OAK,"Oak Board 27 mm, 2.4 m",Boards,piece,0,no,,,yes
+
+=== units.csv
+Item,Unit,Holds (Base Units),Barcode
+SCR-4X30,box,250,4012345000900
+OIL-TNG,can,4.73125,4012345000917
+GLU-HID,bottle,0.755,
+BRD-OAK,pallet,40,
+scr-4x30,carton,2500,
+SCR-4X30,piece,1,
+HNG-60,box,0,
+HNG-60,bag,20,4012345000900
+NO-SUCH,box,10,
+FLT-GRY,roll,1.1234567,
+
+=== wh.csv
+Code,Name,Keeper,Active,Street,City,State,Postal Code,Country
+MAIN,Main Store,martin.voss@example.com,yes,8 Quarry Lane,Fairhaven,VT,05743,US
+SHOP,Showroom,cleo.finch@example.com,yes,,,,,
+VAN,Delivery Van,nobody@example.com,yes,,,,,
+YARD,Timber Yard,,yes,,,,,
+ATTIC,Attic,Martin Voss,yes,,,,,
+
+=== cust.csv
+Code,Name,Tax Number,Currency,Active,Contact Person,Phone,Email,Billing Street,Billing City,Billing State,Billing Postal Code,Billing Country,Delivery Street,Delivery City,Delivery State,Delivery Postal Code,Delivery Country
+C-INN,Harbor Inn,,USD,yes,Rosa Lind,+1 802 555 0101,desk@example.com,1 Pier Road,Fairhaven,VT,05743,US,,,,,
+C-SCH,Village School,,US,yes,,,,,,,,,,,,,
+C-CAF,Corner Cafe,,USD,yes,,,not-an-address,,,,,,,,,,
+C-LIB,Town Library,,,yes,,,,,,,,,,,,,
+
+=== batches.csv
+Item,Batch Number,Expires On,Made On,Supplier's Batch Number
+OIL-TNG,T-101,2027-07-12,2026-09-25,VW-88
+OIL-TNG,t-102,2027-01-13,,
+GLU-HID,H-7,,,
+GLU-HID,H-8,31/03/2027,,
+GLU-HID,H-9,03/04/2027,,
+GLU-HID,H-7,2027-05-01,,
+BRD-OAK,B-1,,,
+GLU-HID,,2027-05-01,,
+
+=== results
+=== groups.csv into erp_item_group
+Import failed
+  0 imported
+  6 skipped
+  Row 1: Name: A record with this Name already exists
+  Row 2: Name: A record with this Name already exists
+  Row 3: Name: A record with this Name already exists
+  Row 4: Name: A record with this Name already exists
+  Row 5: Name: A record with this Name already exists
+  Row 6: Belongs To: No matching record for "Lighting"
+=== items.csv into erp_item
+Import finished with errors
+  1 created
+  9 updated
+  7 skipped
+  Row 1: Rows 1, 17 of this import have the same match key (Code), so none of them was written: keep one row per key and import again
+  Row 11: Code: This field is required
+  Row 13: Group: No matching record for "Lighting"
+  Row 14: Decimals: Decimals must be ≤ 5
+  Row 15: The barcode 4012345000016 already belongs to BRD-OAK.
+  Row 16: Kept in Batches: "maybe" is not a valid true/false value
+  Row 17: Rows 1, 17 of this import have the same match key (Code), so none of them was written: keep one row per key and import again
+=== units.csv into erp_item_unit
+Import finished with errors
+  3 updated
+  7 skipped
+  Row 2: Unit: The database rejected this row (a value may be invalid or already in use).
+  Row 5: Item: No matching record for "scr-4x30"
+  Row 6: This is already the base unit of SCR-4X30. Add only the other units it is handled in.
+  Row 7: Holds (Base Units): Holds (Base Units) must be ≥ 0.00001
+  Row 8: The barcode 4012345000900 already belongs to SCR-4X30.
+  Row 9: Item: No matching record for "NO-SUCH"
+  Row 10: Holds (Base Units): Holds (Base Units) must have at most 5 decimal places (got 7)
+=== wh.csv into erp_warehouse
+Import finished with errors
+  3 updated
+  2 skipped
+  Row 3: Keeper: No matching record for "nobody@example.com"
+  Row 4: Keeper: This field is required
+=== cust.csv into erp_customer
+Import finished with errors
+  2 updated
+  2 skipped
+  Row 2: Currency: Currency must be a valid ISO 4217 currency code, e.g. CHF (got "US")
+  Row 3: Email: Email must be a valid email address
+=== batches.csv into erp_batch
+Import finished with errors
+  1 created
+  7 skipped
+  Row 1: A record with the same “Item”, “Batch Number” already exists
+  Row 2: A record with the same “Item”, “Batch Number” already exists
+  Row 3: A record with the same “Item”, “Batch Number” already exists
+  Row 4: Expires On: "31/03/2027" is not a valid date
+  Row 5: Expires On: "03/04/2027" is not a valid date
+  Row 6: A record with the same “Item”, “Batch Number” already exists
+  Row 8: Batch Number: This field is required
+
+=== opening stock: open.csv
+Movement,Item,Barcode,Batch,Quantity,Unit,Unit Cost
+SM-000023,BRD-OAK,,,86,,21.35
+SM-000023,,4012345000023,,54,piece,17.9
+SM-000023,SCR-4X30,,,7,box,11.80
+SM-000023,HNG-60,,,143,,
+SM-000023,KNB-BRS,,,"1,200",,
+SM-000023,OIL-TNG,,T-101,31.725,litre,9.42
+SM-000023,OIL-TNG,,T-102,3,,
+SM-000023,GLU-HID,,H-7,8.4055,,
+SM-000023,GLU-HID,,,2,,
+SM-000023,FLT-GRY,,,2,roll,
+SM-000023,STL-BAR,,,6,box,
+SM-000023,NO-SUCH,,,6,,
+SM-000999,STL-BAR,,,6,,
+SM-000023,,4099999999999,,6,,
+SM-000023,STL-BAR,,,-6,,
+SM-000023,STL-BAR,,T-101,6,,
+SM-000023,STL-BAR,,,six,,
+SM-000024,STL-BAR,,,17,,48
+SM-000024,BNC-GRD,,,5,,131.25
+SM-000024,OIL-TNG,,T-9,1,,
+
+=== with commas: comma.csv
+Movement,Item,Barcode,Batch,Quantity,Unit,Unit Cost
+SM-000024,FLT-GRY,,,"12,5",,"7,25"
+SM-000024,FLT-GRY,,,"1.200,5",,
+SM-000024,FLT-GRY,,,12 500,,
+
+=== open2.csv into erp_stock_movement_line
+Import finished with errors
+  14 created
+  6 skipped
+  Row 12: Item: No matching record for "NO-SUCH"
+  Row 13: Movement: No matching record for "SM-000999"
+  Row 14: Line 12: no item or unit has the barcode 4099999999999.
+  Row 16: Batch: "T-101" was found, but not under Item "STL-BAR"
+  Row 17: Quantity: "six" is not a valid number
+  Row 20: Batch: No matching record for "T-9"
+=== comma2.csv into erp_stock_movement_line
+Import failed
+  0 imported
+  3 skipped
+  Row 1: Quantity: "12,5" is not a valid number
+  Row 2: Quantity: "1.200,5" is not a valid number
+  Row 3: Quantity: "12 500" is not a valid number
+
+clerk posts SM-000023 : Only a stock manager posts a movement with the reason Opening Stock.
+manager posts SM-000023 : Line 8: 8.4055 of GLU-HID has more decimals than the 3 this item is kept in.
+clerk posts SM-000024 : Only a stock manager posts a movement with the reason Opening Stock.
+manager posts SM-000024 : posted

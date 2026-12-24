@@ -72,7 +72,7 @@ transfer, clerk {}
   ok   transfer, clerk [true,4]
   ok   SHOP 1.5
 failures 1
---- with the clock of the server set, for the checks at the full hour and the night
+--- NEW-E to NEW-H and NEW-J
 NEW-E
   ok   open "ok"
   ok   1 102
@@ -126,3 +126,61 @@ reverse today Not enough TAPE-FS1Z in MAIN-FS1T: 70 asked, 59 on hand.
 Stock can be closed through today at the latest.
   ok   close tomorrow false
 failures 0
+
+--- with the clock of the server set, for the checks at the full hour and the night
+=== setup: the server's clock starts at 2027-01-04 15:10:00 UTC, the day in New York is 2027-01-04
+on hand 90
+failures 0
+=== low1: the server's clock starts at 2027-01-04 15:59:30 UTC, the day in New York is 2027-01-04
+checks so far 7 success
+  ok   EX-01-27 20 on hand [false,20,null]
+  ok   NEW-I 7.5 of a batch on its last day, 9.0 expired [true,7.5,18.5,1,1]
+  ok   EX-01-28 [true,15,45]
+ok
+failures 0
+=== low2: the server's clock starts at 2027-01-04 16:59:30 UTC, the day in New York is 2027-01-04
+checks so far 8 success
+  ok   EX-01-27/29 19 [true,19,41,1,1]
+  ok   NEW-I exactly 10 [false,10,null,1]
+failures 0
+=== low3: the server's clock starts at 2027-01-04 17:59:30 UTC, the day in New York is 2027-01-04
+checks so far 9 success
+  ok   EX-01-29 18 [true,18,42,1,1]
+  ok   NEW-I 9.9 [true,9.9,16.1,2]
+failures 0
+=== low4: the server's clock starts at 2027-01-04 18:59:30 UTC, the day in New York is 2027-01-04
+checks so far 10 success
+  ok   EX-01-29 25 [false,25,null,1]
+failures 0
+=== day2: the server's clock starts at 2027-01-05 15:59:30 UTC, the day in New York is 2027-01-05
+checks so far 11 success
+  ok   EX-01-29 19 again [true,19,41,2]
+  ok   the day after its last day U is not usable [true,2.5,23.5,2]
+  ok   EX-01-55 ["ok",87,87]
+  ok   EX-01-55 row [{"q":-3,"d":"2027-01-04"}]
+  ok   EX-01-62 ["ok",97,398,97,400]
+  ok   EX-01-62 rows [{"q":-3,"d":"2027-01-04"},{"q":-2,"d":"2027-01-05"}]
+  ok   EX-01-65 the newer count ["ok",100]
+failures 0
+=== day3: the server's clock starts at 2027-01-06 15:10:00 UTC, the day in New York is 2027-01-06
+Count again in MAIN-AE38, because its stock was counted or corrected, or a late movement was entered, since: D65-AE3D.
+  ok   EX-01-65 the old paper ["COUNT_AGAIN",true,100]
+{"outcome":"count_again","count_again":"S66-AE3F"}
+  ok   EX-01-66 differences [[100,0],[400,-2]]
+  ok   EX-01-66 names SCREW only [true,false]
+Stock is closed through 2027-01-05, and these lines were counted by then and have a difference: S66-AE3F. Count them again, or ask a stock manager to reopen the period.
+  ok   EX-01-66 refused ["PERIOD_CLOSED",400]
+  ok   EX-01-66 posted ["ok",100,398]
+  ok   EX-01-66 row [{"q":-2,"d":"2027-01-06"}]
+Stock is closed through 2027-01-05, and these lines were counted by then and have a difference: D55B-AE3A. Count them again, or ask a stock manager to reopen the period.
+  ok   EX-01-55 with a closing ["PERIOD_CLOSED",90]
+failures 0
+=== night: the server's clock starts at 2027-01-07 03:30:00 UTC, the day in New York is 2027-01-06
+  ok   at 03:30 UTC the default date is still the day before in New York "2027-01-06"
+The date 2027-01-07 is later than today, 2027-01-06.
+  ok   UTC's day is tomorrow here "DATE_IN_FUTURE"
+  ok   count at night ["ok"]
+  DIFF its day got [] want ["2027-01-06"]
+on hand 20
+failures 1
+  ok   a count at night with a difference is dated the day in New York ["ok",[{"q":-1,"d":"2027-01-06"}]]
