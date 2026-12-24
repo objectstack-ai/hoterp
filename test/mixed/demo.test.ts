@@ -187,7 +187,7 @@ const saved = async (room: Stage['room'], midnight: number) => {
       reverses: idOf(row.reverses), posted_by: names.get(row.posted_by), posted_at: at(row.posted_at),
     })),
     balances: balances.map((row) => ({
-      id: idOf(row.id), item: code(row.item), warehouse: code(row.warehouse), batch: code(row.batch), on_hand: row.on_hand, unit: row.unit,
+      id: idOf(row.id), item: code(row.item), item_code: row.item_code, warehouse: code(row.warehouse), batch: code(row.batch), on_hand: row.on_hand, unit: row.unit,
       last_counted_at: row.last_counted_at && at(row.last_counted_at), last_stocktake: idOf(row.last_stocktake),
     })),
   };

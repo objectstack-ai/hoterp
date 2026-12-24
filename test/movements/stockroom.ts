@@ -155,6 +155,13 @@ export const stockroom = (company: Company, call: Call, rows: Rows) => {
       }
       const left = Object.entries(sums).filter(([, sum]) => sum !== 0);
       assert.deepEqual(await room.onHand(), Object.fromEntries(left), 'on hand is the sum of the ledger');
+      await room.codesAreRight();
+    },
+    /** Balances and reorder levels hold a copy of their item's code to be sorted by. */
+    async codesAreRight() {
+      const items = new Map((await rows('erp_item')).map(({ id, code }) => [id, code]));
+      for (const object of ['erp_stock_balance', 'erp_reorder_level'])
+        for (const { item, item_code } of await rows(object)) assert.equal(item_code, items.get(item), `the item code on ${object}`);
     },
   };
   return room;

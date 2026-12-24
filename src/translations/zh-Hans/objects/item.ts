@@ -12,8 +12,8 @@ export const erp_item: ObjectTranslationData = {
     name: { label: '名称' },
     item_group: { label: '物料组' },
     kind: {
-      label: '类别',
-      help: '服务可以采购和销售，但没有库存。订单使用该物料后，类别不能再修改。',
+      label: '类型',
+      help: '服务可以采购和销售，但没有库存。订单使用该物料后，类型不能再修改。',
       options: { stock: '库存物料', service: '服务' },
     },
     base_unit: { label: '基本单位', help: '库存按这个单位记数。物料有出入库记录后不能再修改。' },

@@ -3,7 +3,7 @@ import { linesToRead } from './lines.js';
 
 /** The page of an issue or return is the platform's, except that Edit opens a form over it: see `linesToRead`. */
 export const MaterialIssuePage = definePage({
-  name: 'erp_issue_or_return',
+  name: 'erp_material_issue',
   label: 'Issue or Return',
   type: 'record',
   object: 'erp_material_issue',

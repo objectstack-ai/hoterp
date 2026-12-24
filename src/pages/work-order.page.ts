@@ -3,7 +3,7 @@ import { linesToRead } from './lines.js';
 
 /** The page of a work order is the platform's, except that Edit opens a form over it: see `linesToRead`. */
 export const WorkOrderPage = definePage({
-  name: 'erp_order_to_make',
+  name: 'erp_work_order',
   label: 'Work Order',
   type: 'record',
   object: 'erp_work_order',

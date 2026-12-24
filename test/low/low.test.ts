@@ -205,6 +205,46 @@ describe('Running low', () => {
     await room.check();
     expect(await room.rows('erp_reorder_level', { id: level })).toEqual([first]);
   });
+
+  it('puts a wrong copy of the item code right, which is not a change of what it finds', async () => {
+    const level = await room.level('DESK', 'MAIN', 20, 60);
+    await room.check();
+    const [first] = await room.rows('erp_reorder_level', { id: level });
+    await room.engine.update('erp_reorder_level', { item_code: 'OLD' }, { where: { id: level }, multi: true, context: { isSystem: true } });
+    await room.check();
+    const [{ item_code, checked_at }] = await room.rows('erp_reorder_level', { id: level });
+    expect([item_code, checked_at]).toEqual(['DESK', first.checked_at]);
+  });
+
+  it('gives 500 balances of before the update the code of their item each time, and leaves alone those that have one', async () => {
+    const [item, warehouse] = [room.idOf('GLUE'), room.idOf('MAIN')];
+    await room.stack.seed('erp_batch', Array.from({ length: 502 }, (_, i) => ({ item, batch_number: `OLD-${i}` })));
+    await room.stack.seed('erp_stock_balance', (await room.rows('erp_batch')).map(({ id: batch }) => ({ item, item_code: 'KEEPS', warehouse, batch, on_hand: 0, unit: UNITS.kilogram })));
+    const [{ id: kept }] = await room.rows('erp_stock_balance');
+    await room.engine.update('erp_stock_balance', { item_code: null }, { where: { id: { $ne: kept } }, multi: true, context: { isSystem: true } });
+    const codes = async () => {
+      const count: Record<string, number> = {};
+      for (const { item_code } of await room.rows('erp_stock_balance')) count[item_code] = (count[item_code] ?? 0) + 1;
+      return count;
+    };
+    expect(await codes()).toEqual({ KEEPS: 1, null: 501 });
+    await room.check();
+    expect(await codes()).toEqual({ KEEPS: 1, GLUE: 500, null: 1 });
+    await room.check();
+    expect(await codes()).toEqual({ KEEPS: 1, GLUE: 501 });
+  }, 120_000);
+
+  it('checks the levels although a balance has an item that is gone', async () => {
+    const level = await room.level('DESK', 'MAIN', 20, 60);
+    await room.haveDesks(5);
+    // As only a restored or imported database could have it.
+    const gone = { item: 'gone', item_code: 'GONE', warehouse: room.idOf('MAIN'), on_hand: 0, unit: UNITS.piece };
+    await room.stack.seed('erp_stock_balance', [gone]);
+    await room.engine.update('erp_stock_balance', { item_code: null }, { where: { item: 'gone' }, multi: true, context: { isSystem: true } });
+    expect(await room.rows('erp_stock_balance', { item: 'gone' })).toMatchObject([{ item_code: null }]);
+    await room.check();
+    expect(await room.found(level)).toEqual({ is_low: true, usable_quantity: 5, suggested_quantity: 55 });
+  });
 });
 
 // Rule 24: a batch can be used through its last day, where the company is. 14 hours ahead of UTC and 12 behind it, at least one is on

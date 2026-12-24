@@ -1,53 +1,64 @@
 import { P } from '@objectstack/spec';
 import { defineHook } from '@objectstack/spec/data';
 import { refusals } from '../posting/refusals.js';
+import { WRITE_EACH } from '../posting/write-each.js';
 import { keptOnBills, keptOnWorkOrders } from '../production/items-in-making.js';
 
 /**
- * Rule 4: once an item has a ledger row, its base unit, decimals and batch tracking stay.
+ * Rule 4: once an item has a ledger row, its base unit, decimals and batch tracking stay. Its code may change at any time, and then the rows
+ * that hold a copy of it to be sorted by get the new one: the reorder levels, and the balances with their base unit. The prices and the supplier
+ * items follow after the item's own row (stored-item-code.hook.ts).
  *
  * A ledger row is never deleted, so one that is there refuses at once. Without one the balance rows of the item are written, in the
  * order of their ids like posting does, and then the ledger is looked at again. So this waits for a posting under way and sees its
  * ledger rows, and a posting that waits for this looks at the item again. Two changes of one item wait for each other the same way.
- * The balance rows get the new base unit, because they show it.
+ * How the rows are written: src/posting/write-each.ts.
+ *
+ * With 1,000 rows it takes 9 seconds on PostgreSQL. More are refused, until the platform writes many rows in one call:
+ * objectstack-ai/objectstack#44290.
  *
  * ⛔ What an activated bill of materials or a work order adds (stage 4) is in src/production/items-in-making.ts.
  */
 export const KeepItemThatMoved = defineHook({
   name: 'erp_item_that_moved',
-  label: 'An item that has moved keeps its base unit, decimals and batches',
+  label: 'An item that has moved keeps its base unit, decimals and batches, and its stock has its code',
   object: 'erp_item',
   events: ['beforeUpdate'],
-  condition: P`record.base_unit != previous.base_unit || record.decimals != previous.decimals || record.batch_tracked != previous.batch_tracked`,
+  priority: 200, // after the hook that puts the code in capitals
+  condition: P`record.code != previous.code || record.base_unit != previous.base_unit || record.decimals != previous.decimals || record.batch_tracked != previous.batch_tracked`,
   runAs: 'system', // nobody writes a balance, and who keeps the items does not see the ledger
-  refusals: refusals('ITEM_HAS_MOVED', 'BASE_UNIT_IS_OTHER_UNIT', 'ITEM_HAS_BATCHES', 'ITEM_IS_MADE'),
+  refusals: refusals('ITEM_HAS_MOVED', 'BASE_UNIT_IS_OTHER_UNIT', 'ITEM_HAS_BATCHES', 'ITEM_CODE_ON_TOO_MANY_ROWS', 'ITEM_IS_MADE'),
   body: {
     language: 'js',
-    source: `
-      const item = ctx.previous.id;
-      const { code, base_unit } = { ...ctx.previous, ...ctx.input };
-      if (await ctx.api.object('erp_item_unit').findOne({ where: { item, unit: base_unit } }))
+    source: `${WRITE_EACH}
+      const { previous } = ctx;
+      const item = previous.id;
+      const { code, base_unit, decimals, batch_tracked } = { ...previous, ...ctx.input };
+      const recoded = typeof code === 'string' && code !== '' && code !== previous.code; // the platform refuses an empty one
+      const keptOtherwise = base_unit !== previous.base_unit || Number(decimals) !== Number(previous.decimals) || Boolean(batch_tracked) !== Boolean(previous.batch_tracked);
+      const Balance = ctx.api.object('erp_stock_balance');
+      const Level = ctx.api.object('erp_reorder_level');
+      if (recoded) {
+        let rows = 0;
+        for (const object of ['erp_stock_balance', 'erp_reorder_level', 'erp_sales_price', 'erp_supplier_item', 'erp_bill_of_materials']) rows += await ctx.api.object(object).count({ where: { item } });
+        if (rows > 1000) throw { code: 'ITEM_CODE_ON_TOO_MANY_ROWS', params: { item: previous.code } };
+      }
+      if (keptOtherwise && (await ctx.api.object('erp_item_unit').findOne({ where: { item, unit: base_unit } })))
         throw { code: 'BASE_UNIT_IS_OTHER_UNIT', params: { item: code } };
       const refuseIfMoved = async () => {
-        if (await ctx.api.object('erp_stock_ledger').findOne({ where: { item }, fields: ['id'] })) throw { code: 'ITEM_HAS_MOVED', params: { item: code } };
+        if (keptOtherwise && (await ctx.api.object('erp_stock_ledger').findOne({ where: { item }, fields: ['id'] }))) throw { code: 'ITEM_HAS_MOVED', params: { item: code } };
       };
       await refuseIfMoved();
-      const batch_tracked = ctx.input.batch_tracked ?? ctx.previous.batch_tracked;
-      if (ctx.previous.batch_tracked && !batch_tracked && (await ctx.api.object('erp_batch').findOne({ where: { item }, fields: ['id'] })))
+      if (previous.batch_tracked && !batch_tracked && (await ctx.api.object('erp_batch').findOne({ where: { item }, fields: ['id'] })))
         throw { code: 'ITEM_HAS_BATCHES', params: { item: code } };
-      const Balance = ctx.api.object('erp_stock_balance');
-      for (let last = ''; ; ) {
-        const [balance] = await Balance.find({ where: { item, id: { $gt: last } }, orderBy: [{ field: 'id', order: 'asc' }], fields: ['id'], limit: 1 });
-        if (!balance) break;
-        await Balance.update({ unit: base_unit }, { multi: true, where: { id: balance.id } });
-        last = balance.id;
-      }
+      if (recoded) await writeEach(Level, item, { item_code: code });
+      if (recoded || keptOtherwise) await writeEach(Balance, item, { item_code: code, unit: base_unit });
       await refuseIfMoved();
       ${keptOnBills}
       ${keptOnWorkOrders}
     `,
     capabilities: ['api.read', 'api.write'],
-    timeoutMs: 5_000,
+    timeoutMs: 30_000,
   },
 });
 

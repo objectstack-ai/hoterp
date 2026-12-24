@@ -3,7 +3,7 @@ import { linesToRead } from './lines.js';
 
 /** The page of a bill of materials is the platform's, except that Edit opens a form over it: see `linesToRead`. */
 export const BillOfMaterialsPage = definePage({
-  name: 'erp_bill',
+  name: 'erp_bill_of_materials',
   label: 'Bill of Materials',
   type: 'record',
   object: 'erp_bill_of_materials',
