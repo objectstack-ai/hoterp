@@ -127,6 +127,29 @@ describe('posting at 1,000,000 ledger rows', () => {
     expect(times.Reverse.sort((a, b) => a - b)[1]).toBeLessThan(target);
   }, 400_000);
 
+  // Every row that stores the code is written by itself: objectstack-ai/objectstack#44290. 1,000 rows are the most an item may have.
+  it.each([
+    { rows: 100, target: 1_000 },
+    { rows: 1_000, target: 10_000 },
+  ])('an item on $rows balances gets another code within $target ms', async ({ rows, target }) => {
+    const [keeper] = await app.users(1, 'erp_master_data');
+    const item = volume.item(`V${next++}`);
+    // Nobody has stock of one item in so many batches at once, so the rows are written beneath the app, like the volume.
+    const [{ organization_id, warehouse }] = await app.database.query<Record<string, string>>(`select organization_id, warehouse from erp_stock_balance where item = '${item}' limit 1`);
+    await app.database.query(`insert into erp_batch (id, organization_id, item, batch_number) select '${item}-b' || n, '${organization_id}', '${item}', 'B' || n from generate_series(1, ${rows - 5}) n`);
+    await app.database.query(`insert into erp_stock_balance (id, organization_id, item, item_code, warehouse, batch, batch_key, on_hand, unit)
+      select '${item}-s' || n, '${organization_id}', '${item}', 'OLD', '${warehouse}', '${item}-b' || n, '${item}-b' || n, 0, 'H87' from generate_series(1, ${rows - 5}) n`);
+    const times: number[] = [];
+    for (let round = 0; round < 3; round++) {
+      const start = performance.now();
+      expect(await keeper.call('PATCH', `/data/erp_item/${item}`, { code: `NEW-${rows}-${round}` })).toMatchObject({ ok: true });
+      times.push(Math.round(performance.now() - start));
+      expect(await app.database.query(`select item_code, count(*)::int as rows from erp_stock_balance where item = '${item}' group by 1`)).toEqual([{ item_code: `NEW-${rows}-${round}`, rows }]);
+    }
+    console.log(`another code for an item on ${rows} balances: ${times.join(', ')} ms`);
+    expect(times.sort((a, b) => a - b)[1]).toBeLessThan(target);
+  }, 400_000);
+
   // The reversal takes its number inside its transaction, once the balances are written. Whoever saves a new movement after that waits for it.
   it('new movements are saved while a transfer of 500 lines is reversed', async () => {
     const movement = await draft('transfer', 500);

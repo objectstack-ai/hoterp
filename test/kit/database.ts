@@ -35,7 +35,8 @@ export const createDatabase = async (cleanup: ReturnType<typeof startCleanup>): 
   const name = `hoterp_test_${randomBytes(6).toString('hex')}`;
   const url = new URL(serverUrl());
   cleanup.add('database', { server: url.href, name });
-  await run(url.href, `create database ${name}`);
+  // It sorts text like the databases of most customers, "a" before "B". A server set up otherwise would hide what goes wrong there.
+  await run(url.href, `create database ${name} template template0 locale_provider icu icu_locale 'en-US'`);
   const own = new URL(url);
   own.pathname = `/${name}`;
   return {
