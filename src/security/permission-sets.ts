@@ -314,7 +314,8 @@ export const FetchesMaterialsPermissions = definePermissionSet({
   name: 'erp_fetches_materials',
   label: 'Fetches Materials',
   description: 'Adds issuing materials for work orders and bringing them back.',
-  objects: { ...masterData, erp_stock_balance: read, erp_work_order: read, erp_work_order_material: read, erp_work_order_operation: read, ...issues },
+  // Whoever may hold goods opens what they held, and whoever is refused goods the inspection or the hold that the refusal names.
+  objects: { ...masterData, erp_stock_balance: read, erp_work_order: read, erp_work_order_material: read, erp_work_order_operation: read, ...issues, ...inspections },
   systemPermissions: ['erp_enter_issues', 'erp_post_issues', 'erp_see_short_materials', 'erp_hold_goods'],
   rowLevelSecurity: deletesAll('erp_material_issue'),
 });

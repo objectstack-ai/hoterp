@@ -18,7 +18,7 @@ their maintenance jobs. Everyone reports faults. The other rights come with a po
 | Purchasing | orders from suppliers, keeps what they ask, and prepares receipts |
 | Production | keeps work centers, bills of materials and work orders, prepares issues of materials, and reports and reverses what was made |
 | Shop Floor | sees work orders and what there is to do, and reports what they made |
-| Fetches Materials | also issues materials for work orders and brings them back, and holds goods that are not OK. Give it beside another position |
+| Fetches Materials | also issues materials for work orders and brings them back, and holds goods that are not OK. Sees what waits for inspection and what is held. Give it beside another position |
 | Technician | enters, starts and finishes maintenance jobs, and asks for the parts they need |
 | Maintenance Manager | also keeps machines, their plans and standstills, cancels planned jobs, reopens jobs, and sees what outside work cost |
 | Inspector | inspects goods before anybody uses them, and holds goods that are not OK |

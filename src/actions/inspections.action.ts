@@ -6,7 +6,7 @@ import { TICKED_ROWS } from './ticked.js';
 /** Which plan is asked for: the field offers only an active one (rule 201), and the body checks it again. */
 const plan = { field: 'plan', objectOverride: 'erp_inspection', required: true };
 /** What is wrong with goods, as a hold says it. */
-const heldAs = (field: 'reason' | 'what_is_wrong') => ({ field, objectOverride: 'erp_hold' });
+const heldAs = (field: 'reason' | 'what_is_wrong' | 'pictures') => ({ field, objectOverride: 'erp_hold' });
 
 const OPEN = P`record.status == 'open'`;
 const UNFINISHED = P`record.status in ['open', 'in_progress']`;
@@ -53,6 +53,7 @@ export const FinishInspection = defineAction({
     { name: 'rejected', label: 'Rejected', type: 'number', defaultValue: 0, helpText: 'How much is not OK, in the base unit. It is held until a quality manager has decided about it.' },
     { ...heldAs('reason'), required: false, helpText: 'Only when something is rejected.' },
     heldAs('what_is_wrong'),
+    { ...heldAs('pictures'), helpText: 'Of what is rejected, if they help. Those of checks that are not OK come along by themselves.' },
   ],
   successMessage: '{{ record.inspection_number }} is done.',
   refreshAfter: true,

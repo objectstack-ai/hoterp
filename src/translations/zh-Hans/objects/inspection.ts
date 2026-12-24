@@ -43,6 +43,7 @@ export const erp_inspection: ObjectTranslationData = {
       params: {
         rejected: { label: '不合格数量', helpText: '按基本单位填写。这些货物会被扣留，直到质量主管作出决定。' },
         reason: { helpText: '仅在有不合格品时填写。' },
+        pictures: { helpText: '不合格品的照片，需要时添加。不合格检验项目的照片会自动带上。' },
       },
       refusals: refusalsOf(FinishInspection),
     },

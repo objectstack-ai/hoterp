@@ -8,7 +8,7 @@ import { NOT_SERVED } from './not-served';
 // r read, c create, e edit, d delete any, o delete only what one created. Movements and counts are drafts here.
 const EVERYBODY_READS = { employee: 'r', clerk: 'r', manager: 'r', masterData: 'r', seesCosts: 'r', sales: 'r', purchasing: 'r', production: 'r', shopFloor: 'r', fetchesMaterials: 'r', inspector: 'r', qualityManager: 'r' };
 const OF_QUALITY = {
-  employee: '', clerk: 'r', manager: 'r', masterData: '', seesCosts: '', sales: 'r', purchasing: 'r', production: 'r', shopFloor: 'r', fetchesMaterials: '', technician: '', maintenanceManager: '',
+  employee: '', clerk: 'r', manager: 'r', masterData: '', seesCosts: '', sales: 'r', purchasing: 'r', production: 'r', shopFloor: 'r', fetchesMaterials: 'r', technician: '', maintenanceManager: '',
 };
 const TABLE: Record<string, Record<Role, string>> = {
   erp_item: { employee: 'r', clerk: 'r', manager: 'r', masterData: 'rced', seesCosts: 'r', sales: 'r', purchasing: 'r', production: 'r', shopFloor: 'r', fetchesMaterials: 'r', technician: 'r', maintenanceManager: 'r', inspector: 'r', qualityManager: 'r' },
@@ -63,8 +63,8 @@ const TABLE: Record<string, Record<Role, string>> = {
   erp_equipment_standstill: { ...EVERYBODY_READS, technician: 'r', maintenanceManager: 'rced' },
   // The role table of docs/stages/06-quality/design.md: actions make inspections, holds and decisions, and whoever inspects or decides fills in what is left to a person.
   // What a quality manager sets on an item and on the item of a supplier has a test of its own below.
-  erp_inspection_plan: { ...OF_QUALITY, masterData: 'r', sales: '', inspector: 'r', qualityManager: 'rced' },
-  erp_inspection_plan_check: { ...OF_QUALITY, sales: '', purchasing: '', inspector: 'r', qualityManager: 'rced' },
+  erp_inspection_plan: { ...OF_QUALITY, masterData: 'r', sales: '', fetchesMaterials: '', inspector: 'r', qualityManager: 'rced' },
+  erp_inspection_plan_check: { ...OF_QUALITY, sales: '', fetchesMaterials: '', purchasing: '', inspector: 'r', qualityManager: 'rced' },
   erp_inspection: { ...OF_QUALITY, inspector: 're', qualityManager: 're' },
   erp_inspection_check: { ...OF_QUALITY, inspector: 're', qualityManager: 're' },
   erp_hold: { ...OF_QUALITY, inspector: 'r', qualityManager: 're' },
