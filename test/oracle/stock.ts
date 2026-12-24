@@ -196,6 +196,8 @@ export interface BillingSide {
 
 /** And what the costs of part 3C say. */
 export interface CostSide {
+  /** Returns are looked at day by day (rule 38 as stage 3 has it). */
+  installed: boolean;
   /** After every Confirm of a purchase order. */
   confirmed: (order: string) => void;
   /** Rule 76: whether a cost entry in force names the line of a supplier's bill. */
@@ -249,7 +251,7 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
   };
   const accountsClosings: Day[] = [];
   const accountsClosedThrough = () => accountsClosings.at(-1) ?? '';
-  const costs: CostSide = { confirmed: () => {}, names: () => false, mayClose: () => {} };
+  const costs: CostSide = { installed: false, confirmed: () => {}, names: () => false, mayClose: () => {} };
   /** And `making.ts` here. */
   const making: MakingSide = { names: () => false, holds: () => false, needs: () => false };
 

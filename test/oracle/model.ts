@@ -1,5 +1,6 @@
 /** The whole model: the stock rules and, on top of them, buying and selling, what they are worth in money, and making. */
 import { createBills } from './bills';
+import { createCosts } from './cost';
 import { createExports } from './export';
 import { createMaking } from './making';
 import { createOwed } from './money';
@@ -10,6 +11,7 @@ import { createTrade } from './trade';
 import { createUndo } from './undo';
 
 export * from './stock';
+export type { AddedCost, CostLine, Journal, Margin, MonthInFigures, SetCost, ValueRow } from './cost';
 export type { Payment, PaymentLine, Side, WriteOffReason } from './money';
 export type { Category, ExchangeRate, MoneyAccount, TaxRate, Terms } from './money-data';
 export type { Bill, BillLine, MaterialIssue, Material, Operation, Report, WorkCenter, WorkOrder } from './making';
@@ -20,10 +22,12 @@ export interface ModelOptions extends StockOptions {
   currency?: string;
   /** Whether parts 3A and 3B are installed. Without them the earlier stages answer as they did before. */
   billing?: boolean;
+  /** Whether part 3C is installed too, from the beginning. `costs.install()` does it later. */
+  costs?: boolean;
 }
 export type Model = ReturnType<typeof createModel>;
 
-export function createModel({ currency = 'USD', billing = false, ...options }: ModelOptions = {}) {
+export function createModel({ currency = 'USD', costs: withCosts = false, billing = withCosts, ...options }: ModelOptions = {}) {
   const stock = createStock(options);
   const trade = createTrade(stock.inside, currency);
   const data = createMoneyData(stock.inside, currency);
@@ -33,6 +37,8 @@ export function createModel({ currency = 'USD', billing = false, ...options }: M
   const exports = createExports(stock.inside, data.inside, owed.inside, bills.inside, undo);
   const month = createMonth(stock.inside, trade.inside, data.inside, owed.inside, bills.inside, currency);
   stock.inside.billing.installed = billing;
+  const costs = createCosts(stock.inside, trade.inside, data.inside, currency, bills.inside.billFigures);
+  if (withCosts) costs.install();
   return {
     ...stock.calls,
     ...trade.calls,
@@ -42,5 +48,6 @@ export function createModel({ currency = 'USD', billing = false, ...options }: M
       /** Parts 3A and 3B come to a company that has worked with the earlier stages. */
       install: () => void (stock.inside.billing.installed = true),
     },
+    costs,
   };
 }

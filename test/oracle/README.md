@@ -1,7 +1,7 @@
 # The second calculation
 
 The stock rules of [`docs/stages/01/design.md`](../../docs/stages/01/design.md), those of buying and selling of
-[`docs/stages/02/design.md`](../../docs/stages/02/design.md), those of bills and money of
+[`docs/stages/02/design.md`](../../docs/stages/02/design.md), those of bills, money and costs of
 [`docs/stages/03/design.md`](../../docs/stages/03/design.md), and those of making, part 4A of
 [`docs/stages/04/design.md`](../../docs/stages/04/design.md), written a second time, to check posting against.
 It comes from the design alone, by a session that writes no posting code. ⛔ A posting card does not edit it: where the two differ,
@@ -26,6 +26,9 @@ the design says who is right, and where the design is silent, the question goes 
 | `trade-story.ts` | the orders, receipts, deliveries, returns and reservations of a story |
 | `money-story.ts` | its bills and payments |
 | `making-story.ts` | the bills of materials, work orders, issues, returns and reports of a story |
+| `cost.ts` | what goods cost: `model.costs` with cost entries, the costing job, the value ledger, margins, the month in figures and the cost journal, see below |
+| `valuation.ts` | what every movement of goods was worth, from the documents dated through a day: rules 73 to 79 |
+| `cost-holds.ts`, `cost-story.ts` | for costs what `holds.ts` and `trade-story.ts` are for orders |
 | `decimal.ts` | decimals as whole numbers |
 | `maintenance.ts` | equipment: `createWorkshop()` is the whole model with plans, jobs, standstills and parts on top, see below |
 | `maintenance-roles.ts`, `maintenance-holds.ts`, `maintenance-story.ts` | for equipment what `roles.ts`, `holds.ts` and `story.ts` are for the rest |
@@ -36,7 +39,8 @@ the design says who is right, and where the design is silent, the question goes 
 `making-bench.ts` are what the tests of a stage share. Of stage 4 the examples that name no part are here. The examples of
 stage 2 about requests, screens, notices, imports and speed (EX-02-01, 44 to 48, 73, 74, 76, 78, 80, 84, 95, the first case of 79,
 the request rows of 53) are not here. `examples-03.test.ts` holds it to the examples of stage 3 that need no cost, `rules-03.test.ts` to
-points of its rules; `money-bench.ts` is what these two share.
+points of its rules; `money-bench.ts` is what these two share. `examples-03-cost.test.ts`, `rules-03-cost.test.ts` and
+`cost-bench.ts` are the same for costs.
 
 ## Checking posting against it
 
@@ -137,6 +141,43 @@ expect(writtenIntoClosed(before, books, closedThrough)).toEqual([]);  // `closed
 It leaves out what is only shown or printed, *Pay* and *Propose*, *inactive* of terms, rates and accounts, a bill's address and note, what
 `make export` writes into files, and who downloads them. Where the design is silent the model has to do something; the questions, with what it
 does for now, are on [issue 109](https://github.com/objectstack-ai/hoterp/issues/109).
+
+## Checking costs
+
+`createModel({ costs: true })` has costs from the beginning, `model.costs.install()` puts them on what is there already (*Upgrading*).
+Everything about costs is under `model.costs`; the bills that it reads are those of `model.money`.
+
+The model keeps no value ledger. It works out what every row of the stock ledger is worth from the documents dated through each day, and
+the value rows are the differences from one day to the next. So its answers are those of the app **after the costing job has run**, and
+the app may have written more rows for the same thing. Add the app's rows up before comparing:
+
+```ts
+await runTheCostingJob();                                 // yours
+model.costs.run();                                        // changes no amount: rule 88 asks when the job last ran
+expect(summed(rows)).toEqual(model.costs.valueRows());    // rule 73: by stock ledger row, day, kind and expected
+expect(brokenCosts({ ledger, values: rows, closedThrough })).toEqual([]);
+expect(changedWhenClosed(before, books)).toEqual([]);     // nothing in closed accounts changes
+```
+
+- `row` of a value row is the place of its stock ledger row in `model.ledger()`, from 1. Match those with the app's by document, line,
+  warehouse and batch first.
+- `story({ …, trade: true, costs: true })` with `world(today, true, false, true)` adds unit costs, suppliers and customers on movements without
+  an order, exchange rates, tax that is a cost, cost entries, their reversals, closings of the accounts and exports. With `money: true`
+  besides, the bills change what goods cost, and an added cost may come from the line of one. `costs` also takes
+  switches: `{ 'set costs': false, 'added costs': false, 'exchange rates': false, 'closed accounts': false, exports: false }`.
+- At the step `value` the app's costing job is to run over all items, and at no other time: the closings of the story count on it.
+- `average(item)` gives a value and the quantity it is for, because the average is never rounded. `byWarehouse` shares an item's value
+  over the warehouses in the order of their codes.
+- `figures(from, through)` and `closings()` are the part of the month in figures that speaks of stock and cost, `export()` only the cost
+  journals of an export, without a number for it. Bills and money are `model.money.monthOfMoney` and `model.money.makeExport`.
+- A journal shows what is debited above zero and what is credited below. The accounts go by the names of the fields in Settings, the
+  account of an added cost by that of its category.
+- `missing()` and `addedToGone()` are the two lists for Accounts. `orderCosts` shows what each Confirm wrote about an order line.
+
+It leaves out the production of stage 4 (rule 79 for work orders, the kinds *material* and *work*), so a story has either `costs` or
+`making`, not both; who sees which cost on which screen, and
+how far a run of the job came. Where the design can be read in two ways, the card of this calculation
+([#110](https://github.com/objectstack-ai/hoterp/issues/110)) lists what the model does for now.
 
 ## Checking work orders, issues and reports
 
