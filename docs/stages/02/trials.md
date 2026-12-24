@@ -114,6 +114,7 @@ The middle of three rounds with the real buttons (`test/trials/orders/speed.test
 
   So Confirm and an issue cost no more with the finished rules than with the probes, and an issue in batches misses its target here with either. Whether
   the targets for 500 lines in batches hold is for the acceptance machine to say. No receipt was measured in the morning.
+- **With returns merged** (#216), the same evening, 20 lines again: a delivery **1.23 s** and a receipt **1.02 s**. Everything else of 20 and 100 lines kept its target.
 - **Post writes base units and base quantity on every line of a delivery and a receipt**, unless *Fill in Batches* has. That is about 3 s of the 500
   lines: in turns with lines that had them already, a delivery took 14.0 to 19.2 s, and 9.6 to 12.0 s with them.
 - Delivery lines cost about 0.1 s each to import, because the line hook runs for each: 50 s for 500. An action that makes lines, such as
