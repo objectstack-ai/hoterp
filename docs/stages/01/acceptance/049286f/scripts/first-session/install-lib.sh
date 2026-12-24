@@ -12,3 +12,4 @@ save() { docker compose exec -T db psql -U objectstack hoterp --csv -c "$Q_ON_HA
 same() { docker compose exec -T db psql -U objectstack hoterp --csv -c "$Q_ON_HAND" | diff "$1/on-hand.csv" - && echo 'on hand is the same'; docker compose exec -T db psql -U objectstack hoterp --csv -c "$Q_LEDGER" | diff "$1/ledger.csv" - && echo 'the ledger is the same'; node "$T/files.cjs" http://localhost:8080 check "$T" | grep -v '^attachment rows'; }
 run() { echo "--- as the README says:"; cat "$1"; echo "---"; bash -e "$1"; echo "exit $?"; }
 codes() { docker compose exec -T db psql -U objectstack hoterp --csv -c "select i.code, b.item_code as on_the_balance, count(*) from erp_stock_balance b join erp_item i on i.id=b.item group by 1,2 order by 1"; }
+version() { docker compose exec -T app node -e 'const m=JSON.parse(require("fs").readFileSync("/srv/app/objectstack.json")); console.log("HotERP", (m.manifest||m).version)'; }

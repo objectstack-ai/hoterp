@@ -30,3 +30,6 @@ the code of an item with 100 rows changed: 1306, 1400, 1403 ms saved
 the code of an item with 1000 rows changed: 11450, 11728, 13672 ms saved
 the code of an item with 1001 rows changed: 132, 27, 37 ms refused: The code of CODE-1001-MY1NO3Q5 cannot change, because its stock and reorder levels together are more than 1,000 rows, and each holds the code.
 at the end: {"balances":4402,"balances_with_another_code":0,"levels":6,"levels_with_another_code":0}
+
+=== The first page of On Hand, 50 rows with stock, in the order of the item code, as the screen asks for it since #117. Build of 1c8c090, 54,719 balances
+sort=item_code: 271 124 134 95 99 92 144 120 96 ms

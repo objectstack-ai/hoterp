@@ -1,39 +1,50 @@
 # Stage 1: acceptance
 
 The app was used as a customer uses it, on clean installations, by a session that had no part in its design, its code or their reviews
-([issue 15](https://github.com/objectstack-ai/hoterp/issues/15)). Nothing was repaired on the way.
+([issue 15](https://github.com/objectstack-ai/hoterp/issues/15)). Nothing was repaired on the way. In the last pass a second session walked the
+screens too; it wrote no code either, and had reviewed two of the repairs ([its walk](acceptance/049286f/walk.md)).
 
-**Result: accepted, on `049286f`.** In the first pass, on `fa64f5f6`, stock itself was right, but checks 1, 3 and 11 failed. What
-could lose something or put a wrong number into the ledger has been repaired, and the checks that the repairs touch were done again.
-Nothing is left that holds the release. What is left is listed under [What is still open](#what-is-still-open).
+**Result: accepted, on `049286f`. Version 0.2.0 is released from `1c8c090`;** after that commit came only this record. Between the two
+nothing changed in objects, rights, posting or imports: the version number, the mark in the menu, one Chinese sentence, pages of the manual and
+of the website, and tests. On `1c8c090` the installation, the imports and the new pages were tried again.
+
+In the first pass, on `fa64f5f6`, stock itself was right, but checks 1, 3 and 11 failed. What could lose something or put a wrong number
+into the ledger has been repaired, and all checks but the two weeks of work were done again. Nothing is left that holds the release. What is
+left is listed under [What is still open](#what-is-still-open).
 
 | | Commit | What was done | Result |
 |---|---|---|---|
 | First pass | `fa64f5f6` | All eleven checks | 8 passed; 1, 3 and 11 failed. 17 faults |
 | Second pass | `2547ce7` | Checks 1, 2, 3, 9 and 10 | 1, 9 and 10 passed. Three new faults: [#97](https://github.com/objectstack-ai/hoterp/issues/97), [#98](https://github.com/objectstack-ai/hoterp/issues/98), [#99](https://github.com/objectstack-ai/hoterp/issues/99). [Installation](acceptance/output/repeat-01-installation.txt), [boxes](acceptance/output/repeat-03-boxes.txt) |
-| Last pass | `049286f` | Checks 1, 4, 6, 7, 8 and 11, the three faults again, and the screens in Simplified Chinese | all passed |
+| Last pass | `049286f` | Checks 1 and 4 to 11, the three faults again, and the screens in Simplified Chinese | passed; one target of check 7 is missed, a new item code |
+| The release | `1c8c090` | Checks 1 and 2, and the new pages of the manual beside the screens | passed |
 
-## The last pass, on 049286f
+## The last pass, on 049286f and 1c8c090
 
-- **Commit:** `049286ffb1d5bd89330aea1bfc9b318bddbf93da`, on ObjectStack 19.0.0, 2026-12-24
+- **Commits:** `049286ffb1d5bd89330aea1bfc9b318bddbf93da`, and where the table says so `1c8c09005f60771e6e9dae28b1e5867a3dd72f06`, the commit of
+  the release. Both on ObjectStack 19.0.0, 2026-12-24
 - **Databases:** in the order of `en_US`, as the PostgreSQL image of `docker-compose.yml` makes them. Those of the first pass were in
   the order of the bytes.
 
 | | Check | Result | What was seen |
 |---|---|---|---|
 | 1 | Installation | passed | In Docker, by the README's commands: a fresh clone answers after 15 seconds; restart, `down` and `up`, backup, restore on a new machine and over a used one. An installation of `fa64f5f6`, updated by the README: a picture and an attached file are there again after the step the README gives for them, and after `down` and `up`. The old backup, restored and then updated, too. On hand and ledger were the same after every step. Three older installations, one with a million ledger rows, were opened with this commit: every row is as before. The new item code on balances is empty after the update, and the hourly check fills it in, 500 balances an hour. [Output](acceptance/049286f/output/01-installation.txt), [rows](acceptance/049286f/output/01-updated-rows.txt) |
+| 1 | Installation of the release | passed | On `1c8c090`, in Docker, with the commands as they stand in the README, in the changelog and on the pages *Back Up and Restore* and *Update* of the website. A new installation, a colleague who signs in with the password that HotERP made, backup, restore on a new machine and over a used one, the update to a later version and the way back, and another address. An installation of `fa64f5f6` updated by the four steps of the changelog. On hand, ledger, picture and file were the same after every step. The tag `v0.2.0` did not exist yet; a copy of the repository on the machine had it. The backup commands report success when the database was not saved ([#188](https://github.com/objectstack-ai/hoterp/issues/188)). [Output](acceptance/049286f/output/01-release-commit.txt) |
+| 2 | Import | passed | On `1c8c090`, the sixteen imports of the first pass again, through the screens into a clean installation. The opening stock on hand is the list. The answers are those of the first pass, but for what was repaired: a unit that the item does not have, and a batch of an item without batches, are now refused by the import itself, and one message is in plainer words. [Output](acceptance/049286f/output/02-import.txt) |
 | 3 | What was repaired | passed | 97, 98 and 99 were walked by two sessions, each on a computer and at the size of a phone. A box stays a box and the item is the one that was chosen last, on a new movement and on a saved draft. A barcode that contradicts the line is refused, on the screen and in an import, and the message names both. While something in **Edit** is not saved, **Post** cannot be reached. [First walk](acceptance/049286f/output/03-repaired.txt), [second walk](acceptance/049286f/walk.md) |
-| 4 | Examples | passed | All examples and rules again on a new installation, about 320 answers. Each is the calculated one. [Existing](acceptance/049286f/output/04-existing-examples.txt), [new](acceptance/049286f/output/04-new-examples.txt), [more rules](acceptance/049286f/output/04-more-rules.txt) |
+| 4 | Examples | passed | All examples and rules again on new installations, about 360 answers. Each is the calculated one. What needs a full hour, a next day or a night ran with the clock of the server set: EX-01-27, 28, 29, 55, 62, 65, 66 and 75, and rules 12, 22, 24 and 25. [Existing](acceptance/049286f/output/04-existing-examples.txt), [new](acceptance/049286f/output/04-new-examples.txt), [more rules](acceptance/049286f/output/04-more-rules.txt), [by the clock](acceptance/049286f/output/04-clock.txt) |
+| 5 | Who may do what | passed | Every cell of the table in the design again, for the five positions, the administrator and the owner, with export, delete and import, the activity of a record and the search. All is as the table says. [Output](acceptance/049286f/output/04-more-rules.txt), first and last parts |
 | 6 | Many at once | passed | As before: 33 of 40 issues fit and 33 were posted, 24 transfers in opposite order, a count beside 16 movements four times, one movement posted by eight people once. New: the codes of six items changed while 16 transfers of them were posted, four times. All went through, nothing was lost, and no old code stayed behind. [Output](acceptance/049286f/output/06-many-at-once.txt) |
-| 7 | Speed | passed | On a million ledger rows every target of posting, reversing, counting and reading is met in each of three runs: 500 lines in 3.4 to 3.9 seconds, a transfer of 500 in 6.2 to 6.9, its reversal in 8.2 to 8.8 of 10, a count of 500 in 6.5 to 6.9 of 8. On the same machine the commit of the first pass is not faster. One thing takes longer than the design allows, a new code for an item with many batches ([#151](https://github.com/objectstack-ai/hoterp/issues/151)). [Output](acceptance/049286f/output/07-speed.txt) |
+| 7 | Speed | **passed but for one target** | A new item code misses its target: 1.3 to 1.4 seconds with 100 rows that store it, where the design wanted 1, and 11.5 to 13.7 with 1,000, where it wanted 10. The design now says that 0.2.0 does not reach them, and may take 2 and 15; the next version is to ([#151](https://github.com/objectstack-ai/hoterp/issues/151)). On a million ledger rows every target of posting, reversing, counting and reading is met in each of three runs: 500 lines in 3.4 to 3.9 seconds, a transfer of 500 in 6.2 to 6.9, its reversal in 8.2 to 8.8 of 10, a count of 500 in 6.5 to 6.9 of 8. On the same machine the commit of the first pass is not faster. The first page of On Hand, in the order of the item code as the screen asks for it, came in 0.1 to 0.3 seconds. [Output](acceptance/049286f/output/07-speed.txt) |
 | 8 | A customer's own field | passed | The field *Shelf*, which an agent had added in an installation of `fa64f5f6`, is there after the update with its value, and can be changed. [Output](acceptance/049286f/output/08-customer-change.txt) |
 | 9 | The repository's checks | passed | [CI of this commit](https://github.com/objectstack-ai/hoterp/commit/049286ffb1d5bd89330aea1bfc9b318bddbf93da/checks): *Verify*, *On PostgreSQL* and *In a browser* |
 | 10 | At the end | passed | On hand is the sum of the ledger in all five installations, more than a million rows, and no posted row was changed. [Output](acceptance/049286f/output/10-ledger.txt) |
-| 11 | Language | passed | Home, every list and the documents show quantities as they are, `7 piece` and `31.725 litre`, with the names of the units, and On Hand and Reorder Levels stand in the order of the item code. The places that the first pass found wrong in the README and the manual are gone. The rest of the manual was not compared with the screens again. The screens in Simplified Chinese were read on both sizes by the second session. What is left is the platform's, see below. [Walk](acceptance/049286f/walk.md#simplified-chinese) |
+| 11 | Language | passed | Home, every list and the documents show quantities as they are, `7 piece` and `31.725 litre`, with the names of the units, and On Hand and Reorder Levels stand in the order of the item code. The places that the first pass found wrong in the README and the manual are gone. The new chapter *Basics* and the changed pages of the manual were compared with the screens on `1c8c090`, sentence by sentence, and nothing in them is wrong ([what the screens said](acceptance/049286f/output/11-manual-pages.txt)). The rest of the manual was not compared again. The screens in Simplified Chinese were read on both sizes by the second session. What is left is the platform's, see below. [Walk](acceptance/049286f/walk.md#simplified-chinese) |
 
 **After an update from a version before this one, the first posting of goods takes longer.** Posting writes the item code on the balances
 that have none yet: 500 lines took 8 to 10 seconds instead of 4, a transfer of 500 lines 16. It happens once for each balance, until the
-hourly check has filled them all in. Nothing is wrong in the meantime, and a new installation never has it.
+hourly check has filled them all in. Nothing is wrong in the meantime, and a new installation never has it. No version was released before
+this one, so it meets only those who tried an earlier commit.
 
 ## What is still open
 
@@ -50,11 +61,14 @@ Two of these can still end in a wrong number if nobody looks: [#61](https://gith
 | [#95](https://github.com/objectstack-ai/hoterp/issues/95) | Unit names inside a refusal and the low stock notice are English on Chinese screens | HotERP |
 | [#147](https://github.com/objectstack-ai/hoterp/issues/147) | *Line undefined* when the columns of an import are not assigned | HotERP |
 | [#151](https://github.com/objectstack-ai/hoterp/issues/151) | A new code for an item with 100 rows takes 1.4 seconds instead of 1, with 1,000 rows 11 to 14 instead of 10 | HotERP |
+| [#182](https://github.com/objectstack-ai/hoterp/issues/182) | **Edit** refuses to save 200 changed or added lines, 199 are saved. Nothing is saved in half, and what was typed stays | platform, and the manual |
+| [#188](https://github.com/objectstack-ai/hoterp/issues/188) | The backup commands report success when the database was not saved. The last good backup stays, and the refusal is printed | HotERP |
 
 On a count, a clerk who types into the page and then saves in **Edit** loses what was not saved on the page. The manual says to save first.
 
-**Not verified in the last pass:** Docker with more than a few rows; a real phone, scanner or printer; Chinese as manager and as keeper of
-the master data on a phone; the roles of check 5 were repeated in part, with the rules of check 4; what
+**Not verified in the last pass:** Docker with more than a few rows; an AI assistant at work, which only the review tried again, in small; a
+real phone, scanner or printer; the camera button that the ObjectStack mobile app brings on a barcode field, which belongs to the platform, as
+the design and the manual say; Chinese as manager and as keeper of the master data on a phone; two whole weeks of work again; what
 [the first pass](#not-verified) names.
 
 # The first pass, on fa64f5f6
