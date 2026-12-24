@@ -50,12 +50,18 @@ export const zhHans: TranslationData = {
   dashboards: {
     erp_stock_home: {
       label: '首页',
-      description: '今天库存中需要处理的事项。',
+      description: '今天在库存、销售和采购中需要处理的事项。',
       widgets: {
         running_low: { title: '低库存' },
         draft_movements: { title: '草稿出入库单' },
         expiring_batches: { title: '30 天内到期的批次' },
         draft_counts: { title: '待过账的盘点单' },
+        to_deliver_this_week: { title: '本周待发货的订单行' },
+        late_to_deliver: { title: '逾期未发货的订单行' },
+        late_to_receive: { title: '逾期未收货的订单行' },
+        to_reserve_by_hand: { title: '待手动预留的订单行' },
+        sales_orders_reopened: { title: '待重新确认的销售订单' },
+        purchase_orders_reopened: { title: '待重新确认的采购订单' },
         count_again: {
           title: '需要重新盘点',
           description: '盘点后又有出入库或冲销的货物。这里没有列出任何货物时，就不需要重新盘点。',

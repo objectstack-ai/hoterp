@@ -4,6 +4,10 @@ const item = (description: string) => ({ label: '物料', description });
 const warehouse = (description: string) => ({ label: '仓库', description });
 const batch = { label: '批次', description: '按批次管理的物料才有批次。' };
 const expiresOn = { label: '到期日', description: '该批次可以使用的最后一天。' };
+const customer = (description: string) => ({ label: '客户', description });
+const supplier = (description: string) => ({ label: '供应商', description });
+const orderStatus = { label: '状态', description: '草稿、已确认、已关闭或已取消。' };
+const orderDate = { label: '订单日期', description: '下单的日期。' };
 const unit = { label: '单位', description: '物料的基本单位。' };
 
 export const datasets: TranslationData['datasets'] = {
@@ -22,10 +26,41 @@ export const datasets: TranslationData['datasets'] = {
     },
     measures: { last_counted: { label: '最近盘点时间', description: '最近一次盘点的时间，只算已过账的盘点单。' } },
   },
+  erp_purchase_order: {
+    label: '采购订单',
+    dimensions: { supplier: supplier('向谁订购。'), status: orderStatus, order_date: orderDate },
+    measures: { purchase_orders: { label: '采购订单数', description: '向供应商下的订单数，包括各种状态。' } },
+  },
+  erp_purchase_order_line: {
+    label: '采购订单行',
+    dimensions: {
+      item: item('订购的物料。'),
+      supplier: supplier('由谁供货。订单确认前为空。'),
+      warehouse: warehouse('收货的仓库。'),
+      expected_on: { label: '预计到货日期', description: '供应商预计到货的日期。' },
+    },
+    measures: { purchase_lines: { label: '订单行数', description: '采购订单的明细行数。' } },
+  },
   erp_reorder_level: {
     label: '补货设置',
     dimensions: { item: item('设置了最低库存的物料。'), warehouse: warehouse('物料所在的仓库。') },
     measures: { levels: { label: '补货设置数', description: '各仓库中设置了最低库存的物料数。' } },
+  },
+  erp_sales_order: {
+    label: '销售订单',
+    dimensions: { customer: customer('下单的客户。'), status: orderStatus, order_date: orderDate },
+    measures: { sales_orders: { label: '销售订单数', description: '客户的订单数，包括各种状态。' } },
+  },
+  erp_sales_order_line: {
+    label: '销售订单行',
+    dimensions: {
+      item: item('订购的物料。'),
+      customer: customer('下单的客户。订单确认前为空。'),
+      warehouse: warehouse('发货的仓库。'),
+      promised_on: { label: '承诺日期', description: '答应客户到货的日期。' },
+      reserve_stock: { label: '预留库存', description: '订单在确认时预留库存，还是手动预留。' },
+    },
+    measures: { sales_lines: { label: '订单行数', description: '销售订单的明细行数。' } },
   },
   erp_stock_balance: {
     label: '现有库存',

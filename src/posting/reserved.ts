@@ -36,7 +36,11 @@ export interface Release extends Place {
   if_needed?: boolean;
 }
 
-export const RESERVED = `
+/**
+ * `reservedIn` and `usableIn` by themselves, for a body that only reads: what refuses a posting would have to be declared there too. It goes behind
+ * `QUANTITIES` and needs `inChunks`.
+ */
+export const SUMS_BY_PLACE = `
 const placeOf = (row) => row.item + '|' + row.warehouse;
 const sumByPlace = async (object, field, unit, places, where) => {
   const wanted = new Set(places.map(placeOf));
@@ -56,6 +60,9 @@ const reservedIn = (places) => sumByPlace('erp_sales_order_line', 'reserved_quan
 const usableIn = (places, today) => sumByPlace('erp_stock_balance', 'on_hand', 'unit', places, {
   on_hand: { $gt: 0 }, $or: [{ batch: null }, { batch: { expires_on: null } }, { batch: { expires_on: { $gte: today } } }],
 });
+`;
+
+export const RESERVED = `${SUMS_BY_PLACE}
 /** The orders that hold a place, in the order of rule 43, without what the posting itself gives back by order line. More than ten end with a sign. */
 const holdersOf = async ({ item, warehouse }, given) => {
   const lines = await ctx.api.object('erp_sales_order_line').find({
