@@ -266,6 +266,8 @@ const same: Trade['same'] = async (stage, model) => {
     return own;
   };
   const lines = { sales: await rowsOf('erp_sales_order_line', 'sales_order'), purchase: await rowsOf('erp_purchase_order_line', 'purchase_order') };
+  /** Which line of its original a line brings back. */
+  const sent = new Map<string, number>();
   const lineName = new Map([...lines.sales, ...lines.purchase].flatMap(([order, own]) => own.map(({ id, line_number }) => [id, `${nameOf(order)} ${line_number}`])));
   for (const side of ['sales', 'purchase'] as const) {
     const { object, party, due } = ORDERS[side];
@@ -281,12 +283,13 @@ const same: Trade['same'] = async (stage, model) => {
     }
     const { object: moved, party: partner, date } = DOCUMENTS[side];
     const own = await rowsOf(`${moved}_line`, DOCUMENTS[side].field);
+    for (const line of [...own.values()].flat()) sent.set(line.id, line.line_number);
     for (const row of await room.rows(moved)) {
       inApp[[...documents].find(([, told]) => told.id === row.id)?.[0] ?? row.id] = {
-        partner: room.codeOf(row[partner]), warehouse: room.codeOf(row.warehouse), date: day(row[date]), status: row.status,
+        kind: row.kind, partner: room.codeOf(row[partner]), warehouse: room.codeOf(row.warehouse), date: day(row[date]), status: row.status,
         lines: (own.get(row.id) ?? []).map((line) => ({
           line: line.line_number, for: lineName.get(line.order_line), item: room.codeOf(line.item), batch: room.codeOf(line.batch), quantity: Number(line.quantity), unit: line.unit,
-          base: row.status === 'draft' ? null : number(line.base_quantity),
+          base: row.status === 'draft' ? null : number(line.base_quantity), returns: line.returned_line == null ? null : sent.get(line.returned_line), replacement: Boolean(line.replacement_wanted),
         })),
       };
     }
@@ -303,11 +306,12 @@ const same: Trade['same'] = async (stage, model) => {
     };
   }
   for (const id of model.documents()) {
-    const { partner, warehouse = null, date, status, lines } = model.document(id);
+    const { kind, partner, warehouse = null, date, status, lines } = model.document(id);
     inModel[id] = {
-      partner, warehouse, date, status,
+      kind, partner, warehouse, date, status,
       lines: lines.map((line) => ({
         line: line.line, for: `${line.order} ${line.orderLine}`, item: line.item, batch: line.batch ?? null, quantity: Number(line.quantity), unit: unitOf(line.unit), base: number(line.baseQuantity),
+        returns: line.returns ?? null, replacement: Boolean(line.replacement),
       })),
     };
   }

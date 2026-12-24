@@ -96,7 +96,7 @@ export interface Notice { item: string; warehouse: string; usable: string; sugge
 export type Broken = number | 'role' | 'document';
 export interface Shortage { item: string; warehouse: string; batch: string | null; asked: string; onHand: string }
 /** Something *Order* on reorder levels left alone, and why. */
-export interface Left { item: string; warehouse: string; why: 'nothing left to order' | 'no supplier' }
+export interface Left { item: string; warehouse: string; why: 'nothing left to order' | 'no supplier' | 'planned by need' }
 /** Goods to count again. A movement also names the warehouse and the count that it came after. */
 export interface Again { item: string; batch: string | null; warehouse?: string; count?: string }
 export type Answer =
@@ -133,7 +133,7 @@ export type Answer =
       asked?: string;
       toBill?: string;
     };
-type Done = Omit<Extract<Answer, { ok: true }>, 'ok'>;
+export type Done = Omit<Extract<Answer, { ok: true }>, 'ok'>;
 /** What an action does. It gives what its answer says besides yes, or the goods to count again. */
 export type Work = () => Again[] | Done | void;
 
@@ -228,6 +228,37 @@ export interface MakingSide {
   holds: (item: string) => boolean;
   /** Rule 11: a live work order names the warehouse. */
   needs: (warehouse: string) => boolean;
+  /** Whether a supplier is active: `trade.ts` answers it. */
+  isActive: (supplier: string) => boolean;
+  /** Rule 279: the live work order with an outside operation that names a supplier, work center or service. */
+  uses: (what: 'supplier' | 'workCenter' | 'service', code: string) => string | undefined;
+}
+
+/** Good and scrapped pieces of work done outside that a line of a receipt brings. */
+export interface ReceivedWork {
+  /** The report's own name, after the receipt and its line. */
+  id: string; order: string; operation: number; date: Day; warehouse: string; good: bigint; scrapped: bigint; reason?: string; batch?: string; anyway?: boolean;
+}
+/** Part 5B: what purchase orders and work orders say to each other about work done outside. An operation is known by its `line`. */
+export interface OutsideSide {
+  /** The purchase order lines that name an operation, those of cancelled orders left out. `waiting`: on a line that was never confirmed, on an order that can still be. */
+  lines: (order: string, operation: number) => { order: string; line: number; open: bigint; canBeConfirmed: boolean; waiting: bigint }[];
+  /** The operation of a work order with this number, or this `line`. */
+  operation: (order: string, by: { number: number } | { line: number }) => { line: number; number: number; service: string | null; supplier: string | null; status: string; to: string };
+  /** Its number, or `null` when it was deleted, as rule 279 allows once only cancelled orders name it. */
+  numberOf: (operation: { order: string; line: number }) => number | null;
+  report: (work: ReceivedWork) => Pick<Done, 'again' | 'inspections'>;
+  takeBack: (report: string, date: Day, as: string) => Again[];
+}
+
+/** And what part 5A of stage 5 says, once it is installed. */
+export interface PlanningSide {
+  /** Rule 251. */
+  isPlanned: (item: string) => boolean;
+  /** Rule 266: the last day whose lines are reserved by the program, `null` when every line is. */
+  reserveThrough: () => Day | null;
+  /** Rule 127, which comes with part 4B: open on live work orders into the warehouse, less what is still needed from it. */
+  making: (item: string, warehouse: string) => bigint;
 }
 
 /** Goods that wait for inspection or are held, and the inspection or hold that keeps them. */
@@ -317,7 +348,13 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
   const accountsClosedThrough = () => accountsClosings.at(-1) ?? '';
   const costs: CostSide = { installed: false, confirmed: () => {}, names: () => false, mayClose: () => {} };
   /** And `making.ts` here. */
-  const making: MakingSide = { names: () => false, holds: () => false, needs: () => false };
+  const making: MakingSide = { names: () => false, holds: () => false, needs: () => false, uses: () => undefined, isActive: () => true };
+  /** `lines` comes from `trade.ts`, the rest from `making.ts`. */
+  const outside: OutsideSide = {
+    lines: () => [], operation: () => refuse(272, 'There are no work orders'), numberOf: () => null, report: () => ({}), takeBack: () => [],
+  };
+  /** And `planner.ts` here. */
+  const planning: PlanningSide = { isPlanned: () => false, reserveThrough: () => null, making: () => 0n };
 
   /** And `quality.ts` here. */
   const nothing: QualityStep = { kept: [], inspected: [], done: () => [] };
@@ -863,15 +900,16 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
   /** Whether something of an item in a warehouse waits, is held or is of a blocked batch. */
   const isKeptBack = (item: string, warehouse: string) => quality.keepers().some((one) => one.item === item && one.warehouse === warehouse) ||
     ledger.some((row) => row.item === item && row.warehouse === warehouse && row.batch !== null && quality.isBlocked(item, row.batch));
-  /** Rules 48 and 218: what waits is expected to pass. */
-  const project = (item: string, warehouse: string) =>
-    usable(item, warehouse) + total(quality.keepers().filter(({ waits }) => waits).filter(isGoodIn(item, warehouse))) + orders.coming(item, warehouse);
+  /** Rule 218: what waits is expected to pass. */
+  const expected = (item: string, warehouse: string) => usable(item, warehouse) + total(quality.keepers().filter(({ waits }) => waits).filter(isGoodIn(item, warehouse)));
+  /** Rules 48 and 218. */
+  const project = (item: string, warehouse: string) => expected(item, warehouse) + orders.coming(item, warehouse);
 
   /** Rules 24 and 48: what a level is, worked out now, or `null` when its item or warehouse is inactive. */
   const lookAt = ({ item, warehouse, minimum, target }: StoredLevel) => {
-    if (itemOf(item).active === false || !warehouseOf(warehouse).active) return null;
+    if (itemOf(item).active === false || !warehouseOf(warehouse).active || planning.isPlanned(item)) return null;
     const there = usable(item, warehouse);
-    const projected = project(item, warehouse);
+    const projected = project(item, warehouse) + planning.making(item, warehouse);
     const low = projected < minimum;
     return { usable: there, projected, low, suggested: low ? target - projected : null };
   };
@@ -893,6 +931,9 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
       if (before && ordered(before) !== ordered(item) && named()) {
         refuse(50, `${item.code} is on an order or a bill, or has moved: its kind, base unit and decimals stay`);
       }
+      if (item.kind === 'service' && planning.isPlanned(item.code)) refuse(50, `${item.code} is planned by need`);
+      const usedBy = item.active === false ? making.uses('service', item.code) : undefined;
+      if (usedBy !== undefined) refuse(279, `${usedBy} has ${item.code} done outside`);
       if (item.kind === 'service' && item.batches) refuse(50, `${item.code} is a service and has no batches`);
       const percent = parseDecimal(item.mayExceed ?? 0);
       if (percent === null || percent % 1000n !== 0n || percent < 0n || percent > 100n * 10n ** BigInt(PLACES)) {
@@ -1077,9 +1118,9 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     calls,
     /** For `trade.ts`, `bills.ts`, `money.ts`, `making.ts` and `quality.ts`. */
     inside: {
-      now, dayOf, answer, allow, known, limitDecimals, stepOf, itemOf, warehouseOf, batches, levels, movements, counts, ledger, orders, billing, costs, making, quality, undo, told,
-      canLeave, accountsClosedThrough, checkDate, checkLineCount, checkWarehouse, checkBatchOn, checkUnits, convert, baseOf, write, mirror, markLate,
-      markTakenBack, numbered, keepHolds, fillIn, isGood, usable, usableHere, isKeptBack, project, lookAt, parentGroups, keptBy, post,
+      now, dayOf, answer, allow, known, limitDecimals, stepOf, itemOf, warehouseOf, batches, levels, movements, counts, ledger, orders, billing, costs, making, planning, outside,
+      quality, undo, told, canLeave, accountsClosedThrough, checkDate, checkLineCount, checkWarehouse, checkBatchOn, checkUnits, convert, baseOf, write, mirror, markLate,
+      markTakenBack, numbered, keepHolds, fillIn, isGood, usable, usableHere, isKeptBack, expected, project, lookAt, parentGroups, warehouseCodes: () => [...warehouses.keys()], keptBy, post,
     },
   };
 }

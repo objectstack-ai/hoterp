@@ -16,6 +16,8 @@ export function createUndo(answer: (work: Work) => Answer) {
     undo.push(() => void (before === undefined ? map.delete(key) : map.set(key, before)));
     map.set(key, value);
   };
+  /** Has something done when the answer is a refusal, for what is changed without the two above. */
+  const onRefusal = (back: () => void) => void undo.push(back);
   const act = (work: Work) => answer(() => {
     undo.length = 0;
     try {
@@ -25,5 +27,5 @@ export function createUndo(answer: (work: Work) => Answer) {
       throw error;
     }
   });
-  return { set, put, act };
+  return { set, put, act, onRefusal };
 }

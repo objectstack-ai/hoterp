@@ -295,8 +295,10 @@ export function createQuality(stock: Stock['inside'], trade: Trade['inside'], ma
     const its = making.orderOf(order!);
     if (making.reportedOf(its.operations).at(-1)!.line !== operation) return null;
     stock.checkDate(today());
-    stock.checkWarehouse(its.to);
-    stock.write(source!.document, [{ date: today(), item, warehouse: its.to, batch, quantity, reason: 'made', line: 0, reverses: null }]);
+    // Rule 276: work done outside comes in where it was received.
+    const into = making.reportOf(source!.document).received?.warehouse ?? its.to;
+    stock.checkWarehouse(into);
+    stock.write(source!.document, [{ date: today(), item, warehouse: into, batch, quantity, reason: 'made', line: 0, reverses: null }]);
     return stock.ledger.length;
   };
 
@@ -631,7 +633,8 @@ export function createQuality(stock: Stock['inside'], trade: Trade['inside'], ma
       isGoods: false, kind: 'made', source: { document: report, line: 0 }, item, warehouse: null, batch, quantity, partner: null, order, operation, plan,
     }),
     openFor: (document, line) => {
-      const isIts = ({ source }: Subject) => source?.document === document && source.line === line;
+      // Those of work done outside name the report that the line has made.
+      const isIts = ({ source }: Subject) => (source?.document === document && source.line === line) || source?.document === `${document}/${line}`;
       return [...[...inspections.values()].filter((one) => isIts(one) && isUnfinished(one)), ...[...holds.values()].filter((one) => isIts(one) && leftOf(one) > 0n)].map(({ id }) => id);
     },
     checkPlan: (plan) => void activePlan(plan),
