@@ -237,6 +237,8 @@ for (const step of workshopStory({ seed, today, timeZone, days: 365, kinds: { re
   which repair was made for it. `rewritten` compares two looks: take them around each step, so that it sees a new repair as Finish made it.
 - It asks for `fromSystem` of a step, which is yes for one from the plan or from the job that found the repair, and for
   `machineStandsStill` of a job, which is looked at only while the job is unfinished.
+- What names a step, a part and a line of a movement in `WorkshopBooks` is its id, not its place in the list. The model moves no lines.
+- Other words for a step that the system put there are ignored: the answer is yes, and the step says what it said.
 - An answer in a dialog that lacks its yes is `standsStill: false` beside a time, or `runsAgain: { no: moment }`.
 - `certificateRequired` is what the plan asked for when the job was made: a later change of the plan does not reach an unfinished job.
 - `reportedBy` is filled in only for Report a Fault and for a repair from steps, `plannedFor` of a job saved by hand only when it was given.
