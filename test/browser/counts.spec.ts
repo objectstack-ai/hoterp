@@ -147,6 +147,7 @@ test('the counting sheet lists the goods and never what the system holds', async
     await expect(lines.filter({ hasText: 'Screw' })).toBeVisible();
     // On the screen the buttons of the count are above it, and Work Out Differences is one of them.
     await expect(reader.getByText(/77|88|In the System/)).toHaveCount(0);
+    await expect(reader.getByRole('columnheader', { name: 'Counted' })).toBeVisible();
     await expect(reader.getByRole('columnheader', { name: 'Difference' })).toHaveCount(0);
     await reader.emulateMedia({ media: 'print' });
     await expect(reader.getByRole('button', { name: 'Load Stock' })).toBeHidden();

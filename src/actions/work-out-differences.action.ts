@@ -44,6 +44,7 @@ const workOut = () => ctx.api.transaction(async () => {
   if (again.size) return { outcome: 'count_again', count_again: namesOfLines(lines.filter((line) => again.has(line.id))) };
 }, { require: true });
 for (let tries = 1; ; tries++) {
+  arrived = undefined;
   try {
     return await workOut();
   } catch (refusal) {

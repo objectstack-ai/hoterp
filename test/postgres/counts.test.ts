@@ -80,10 +80,10 @@ describe('Counting with several people at once', () => {
   });
 
   /**
-   * Runs `story` while someone else holds the balance row of `desk`, and lets go of the row after it. The story can wait until so many
+   * Runs `story` while someone else holds the balance row of an item, or a count, and lets go of the row after it. The story can wait until so many
    * sessions wait for a lock. What it starts and does not await goes on afterwards.
    */
-  const whileHeld = async <T>(desk: string, story: (waiting: (sessions: number) => Promise<void>) => Promise<T>) => {
+  const whileHeld = async <T>(held: string | { count: string }, story: (waiting: (sessions: number) => Promise<void>) => Promise<T>) => {
     const waiting = async (sessions: number) =>
       expect.poll(async () => {
         const waits = await room.app.database.query("select 1 from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'");
@@ -93,7 +93,8 @@ describe('Counting with several people at once', () => {
     await holder.connect();
     try {
       await holder.query('begin');
-      await holder.query('select 1 from erp_stock_balance where item = $1 for update', [room.idOf(desk)]);
+      if (typeof held === 'string') await holder.query('select 1 from erp_stock_balance where item = $1 for update', [room.idOf(held)]);
+      else await holder.query('select 1 from erp_stock_count where id = $1 for update', [held.count]);
       const told = await story(waiting);
       await holder.query('commit');
       return told;
@@ -101,9 +102,9 @@ describe('Counting with several people at once', () => {
       await holder.end();
     }
   };
-  /** Lets both begin while the balance row is held, the second once the first waits, so that the first writes first. */
-  const oneAfterTheOther = async (desk: string, first: () => Promise<Answer>, second: () => Promise<Answer>) => {
-    const answers = await whileHeld(desk, async (waiting) => {
+  /** Lets both begin while the row is held, the second once the first waits, so that the first writes first. */
+  const oneAfterTheOther = async (held: string | { count: string }, first: () => Promise<Answer>, second: () => Promise<Answer>) => {
+    const answers = await whileHeld(held, async (waiting) => {
       const begun = [first()];
       await waiting(1);
       begun.push(second());
@@ -201,6 +202,28 @@ describe('Counting with several people at once', () => {
       expect([now.system_quantity, now.difference].map((value) => (value == null ? null : Number(value)))).toEqual(numbers);
       expect(now.item).toBe('item' in change ? change.item : room.idOf(desk));
     }
+  });
+
+  // Both have read the line before either is saved. The formulas are the difference and the key that keeps an item and batch on a count once.
+  it('of two changes of one line at once, the second does not put back what the formulas made of the line before the first', async () => {
+    const both = (count: string, line: string, first: Record<string, unknown>, second: Record<string, unknown>) =>
+      oneAfterTheOther({ count }, () => room.editLine(line, first, managers[0]), () => room.editLine(line, second, managers[1]));
+
+    const desk = await newDesk(100);
+    for (const second of [{ item: room.idOf(desk) }, { batch: null }]) {
+      const count = await counted({ [desk]: 97 });
+      expect(await room.workOut(count)).toMatchObject({ ok: true });
+      const { id: line } = await room.lineOf(count, desk);
+      expect(outcomes(await both(count, line, { counted_quantity: 98 }, second))).toEqual({ ok: 2 });
+      expect(await room.differences(count)).toEqual({ [desk]: [100, -2] });
+      expect(Number((await room.lineOf(count, desk)).counted_quantity)).toBe(98);
+    }
+
+    await room.batch('GLUE', 'RACE');
+    const count = await counted({ GLUE: 1 });
+    const [{ id: line }] = await room.linesOf(count);
+    expect(outcomes(await both(count, line, { batch: room.idOf('RACE') }, { batch: null }))).toEqual({ ok: 2 });
+    expect((await room.linesOf(count))[0]).toMatchObject({ batch: null, batch_key: '-' });
   });
 
   // Nobody can hold goods that have no balance yet. The other item of the count is held, between the two readings.
