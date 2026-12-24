@@ -150,7 +150,7 @@ export const openJobs = async () => {
       const line = await jobs.material(work_order, item);
       const issue = await seed('erp_material_issue', { work_order, warehouse: idOf('MAIN'), status });
       const batch = item === 'GLUE' ? idOf('L1') : null;
-      const { id } = await seed('erp_material_issue_line', { material_issue: issue.id, line_number: 1, material: line.id, item: line.item, batch, quantity, base_quantity: quantity });
+      const { id } = await seed('erp_material_issue_line', { material_issue: issue.id, line_number: 1, material: line.id, item: line.item, batch, unit: line.base_unit, base_unit: line.base_unit, quantity, base_quantity: quantity });
       if (status === 'posted')
         await jobs.leaves(work_order, async ({ materials: lines }) => {
           const mine = lines.find((other) => other.id === line.id)!;

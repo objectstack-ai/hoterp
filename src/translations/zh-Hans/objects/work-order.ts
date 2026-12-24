@@ -3,6 +3,7 @@ import {
   CancelWorkOrder, ChangeWorkOrderDates, CheckMaterials, CopyWorkOrder, FinishWorkOrder, IssueMaterials, LoadBill, ReleaseWorkOrder, ReopenWorkOrder, ReturnMaterials,
   ShortMaterials,
 } from '../../../actions/index.js';
+import { finishOutcomes } from '../../../actions/work-orders.action.js';
 import { BASE_UNIT, LAST_LINE, MAY_MAKE_MORE, NOTE, TODAY } from '../making-words.js';
 import { refusalsOf } from '../refusals.js';
 import { atMostFiveDecimals } from '../words.js';
@@ -47,6 +48,10 @@ export const erp_work_order: ObjectTranslationData = {
       label: '下达',
       confirmText: '确定下达 {{ record.order_number }}？下达后可以领料和报工。之后如需修改，要先重新打开。',
       successMessage: '{{ record.order_number }} 已下达。',
+      outcomeMessages: {
+        short: '{{ record.order_number }} 已下达。库存还缺：{{ result.missing }}。',
+        no_materials: '{{ record.order_number }} 已下达。它没有用料，所以不会为它扣减库存。',
+      },
       refusals: refusalsOf(ReleaseWorkOrder),
     },
     erp_load_bill: {
@@ -85,6 +90,11 @@ export const erp_work_order: ObjectTranslationData = {
       description: '{{ record.order_number }} 未完成的数量将不再生产。',
       submitText: '完工',
       successMessage: '{{ record.order_number }} 已完工。',
+      outcomeMessages: finishOutcomes('{{ record.order_number }} 已完工。', {
+        waiting: '以下工序前还有等待的数量，不再生产：{{ result.waiting }}。',
+        beyond: '以下用料的扣减数量超过了已加工数量的需要：{{ result.beyond }}。',
+        drafts: '以下单据仍是草稿，现在不能过账：{{ result.drafts }}。',
+      }),
       params: { finish_anyway: { label: '仍然完工', helpText: '即使还有用料没有扣减，或某种用料从未领用。' } },
       refusals: refusalsOf(FinishWorkOrder),
     },

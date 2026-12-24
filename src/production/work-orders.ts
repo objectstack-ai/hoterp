@@ -48,6 +48,8 @@ export interface WorkOrderButtons {
    * With the same status twice it holds the order. `reason` is that of WORK_ORDER_IS_DRAFT.
    */
   takeOwn(id: string, moves: [from: WorkOrder['status'], to: WorkOrder['status']][], reason?: string): Promise<WorkOrder>;
+  /** Refuses with all that was found: one finding with its reason, several as a list of at most five and how many more there are. Without any it does nothing. */
+  refuseFindings(code: RefusalCode, document: string, findings: { reason: string; params: Record<string, string> }[]): void;
   /** What the numbers of an order are worked out from: its materials and operations, the items of both and of the product, and their decimals. */
   everythingOf(order: WorkOrder): Promise<{
     order: WorkOrder; materials: Material[]; operations: Operation[]; items: Map<string, Record<string, unknown>>; decimals: Map<string, number>;
@@ -56,6 +58,11 @@ export interface WorkOrderButtons {
   dayOnly(date: unknown): string;
   /** Number and name, as in '10 Assemble'. */
   titleOf(operation: Operation): string;
+  /**
+   * Deletes the started drafts of an order that is not released any more (rule 108). ⛔ After the transaction that took the order: Report holds its draft first and
+   * then the order, so the two would wait for each other.
+   */
+  deleteStarted(id: string): Promise<void>;
   /** A few names as one text, and what is left out of a long list as '…'. */
   listOf(names: string[]): string;
 }
@@ -153,11 +160,19 @@ const takeOwn = async (id, moves, reason) => {
     if (tries === 100) throw { code: 'DOCUMENT_BUSY', params: { document: order.order_number } };
   }
 };
+const refuseFindings = (code, document, findings) => {
+  if (findings.length === 1) throw { code, ...findings[0] };
+  if (!findings.length) return;
+  const reasons = findings.slice(0, 5);
+  if (findings.length > 5) reasons.push({ reason: 'more', params: { count: String(findings.length - 5) } });
+  throw { code, reasons, params: { document } };
+};
 const everythingOf = async (order) => {
   const materials = await materialsOf(order.id);
   const items = await byId('erp_item', [order.product, ...materials.map(({ item }) => item)]);
   return { order, materials, operations: await operationsOf(order.id), items, decimals: new Map([...items].map(([id, { decimals }]) => [id, Number(decimals)])) };
 };
+const deleteStarted = (work_order) => ctx.api.object('erp_production_report').delete({ multi: true, where: { work_order, status: 'draft', started_at: { $ne: null } } });
 const dayOnly = (date) => String(date).slice(0, 10);
 const titleOf = ({ operation_number, name }) => operation_number + ' ' + name;
 const listOf = (names) => names.slice(0, 10).join(', ') + (names.length > 10 ? ', …' : '');
