@@ -141,7 +141,9 @@ jobs:
           cache: pnpm
 
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps --only-shell chromium
+      # Without `--with-deps`: the machine has every library Chromium needs, and that option asks a package server that was once so slow
+      # that it took 2.5 minutes.
+      - run: pnpm exec playwright install --only-shell chromium
       - run: pnpm test:browser --shard=${{ matrix.part }}/${{ strategy.job-total }}
       - uses: actions/upload-artifact@v7
         if: failure() || cancelled()
