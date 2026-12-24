@@ -125,8 +125,9 @@ export interface Job {
   cancelledOn: Day | null;
   /** On a cancelled job of a plan: whether it was due then, and so counts like one that was done (rule 157). */
   cancelledWhenDue: boolean | null;
-  /** On a cancelled job of a plan: the machine's run at that moment, which rule 157 counts from. */
-  cancelledAtRun: string | null;
+  /** On a job that was cancelled when due: the day and the run from which *next due* is counted. A machine without any reading has no run. */
+  skippedOn: Day | null;
+  skippedAt: string | null;
   /** The value of the reading that Finish wrote. */
   reading: string | null;
   reason: string | null;
@@ -305,7 +306,7 @@ export function createMaintenance({ calls, inside }: Stock, timeZone = 'UTC', cu
   const dateAfter = (last: StoredJob | undefined, { every, unit, countedFrom, firstDue }: StoredPlan): Day | null => {
     if (every === undefined || unit === undefined || firstDue === undefined) return null;
     if (!last) return firstDue;
-    const day = last.status === 'done' ? last.doneOn! : later(last.cancelledOn!, last.due);
+    const day = (last.doneOn ?? last.skippedOn)!;
     if (countedFrom !== 'fixed dates') return addTime(day, every, unit);
     const passed = later(day, last.due);
     let times = 0;
@@ -315,23 +316,36 @@ export function createMaintenance({ calls, inside }: Stock, timeZone = 'UTC', cu
   /** Rules 156 and 157, from the jobs and the readings as they are now. */
   const runAfter = (last: StoredJob | undefined, { run, firstDueAt }: StoredPlan): string | null => {
     if (run === undefined) return null;
-    const from = !last ? undefined
-      : last.status === 'done' ? (meters.ofJob(last.id) ?? meters.newest(last.equipment, last.doneOn!))?.run
-        : isAbove(last.cancelledAtRun, last.dueAt) ? last.cancelledAtRun : last.dueAt ?? last.cancelledAtRun;
+    const from = last?.status === 'done' ? (meters.ofJob(last.id) ?? meters.newest(last.equipment, last.doneOn!))?.run : last?.skippedAt;
     return from == null ? String(firstDueAt) : plus(from, run);
   };
-  /** Called by what the design names: a plan that is saved, Finish, Cancel of a job that is due, Reopen, and Correct Reading. */
+  /** Called by what the design names: a plan that gets other times or runs, Finish, Cancel of a job that is due, Reopen, and Correct Reading. */
   const workOutNextDue = (plan: StoredPlan) => {
     const last = jobsOf(plan.id).filter(counts).at(-1);
     Object.assign(plan, { nextDue: dateAfter(last, plan), nextDueAt: runAfter(last, plan) });
   };
   const runNow = (equipment: string) => meters.newest(equipment)?.run ?? null;
-  /** By the plan as it is now, active or not. */
+  /** Both by the plan as it is now, active or not. */
+  const isDueByDate = ({ nextDue, daysBefore }: StoredPlan) => nextDue !== null && today() >= addDays(nextDue, -daysBefore);
   const isDueByRun = ({ equipment, nextDueAt, runBefore = 0 }: StoredPlan) => {
     const run = runNow(equipment);
     return run !== null && nextDueAt !== null && !isAbove(nextDueAt, plus(run, runBefore));
   };
-  const isDue = (plan: StoredPlan) => (plan.nextDue !== null && today() >= addDays(plan.nextDue, -plan.daysBefore)) || isDueByRun(plan);
+  const isDue = (plan: StoredPlan) => isDueByDate(plan) || isDueByRun(plan);
+  /**
+   * Rule 157: what a job skips that is cancelled when due. Of the date and the run, one that is reached counts as due, by the job or by the
+   * plan, whichever comes first; one that is not reached starts again from now.
+   */
+  const skippedBy = ({ due, dueAt, equipment }: StoredJob, plan: StoredPlan) => {
+    const { nextDue, nextDueAt } = plan;
+    const run = runNow(equipment);
+    const day = due !== null && nextDue !== null && due < nextDue ? due : nextDue;
+    const at = isAbove(nextDueAt, dueAt) ? dueAt : nextDueAt;
+    return {
+      skippedOn: isDueByDate(plan) ? later(today(), day) : today(),
+      skippedAt: isDueByRun(plan) && isAbove(at, run) ? at : run,
+    };
+  };
   /** Rule 159. */
   const getsAJob = (plan: StoredPlan) => plan.active !== false && machineOf(plan.equipment).active && !unfinishedOf(plan.id) && isDue(plan);
   /** Rule 160. */
@@ -368,12 +382,17 @@ export function createMaintenance({ calls, inside }: Stock, timeZone = 'UTC', cu
     return kept;
   };
   const planCalled = (equipment: string, name: string) => [...plans.values()].find((plan) => plan.equipment === equipment && plan.name === name);
+  /** What *next due* goes by. A name, a step or a part does not work it out again. */
+  const timing = ({ every, unit, countedFrom = 'when it was done', firstDue, run, firstDueAt }: StoredPlan) =>
+    JSON.stringify([every, unit, countedFrom, firstDue, run, firstDueAt]);
   const storePlan = (plan: Plan) => {
     const other = planCalled(plan.equipment, plan.name);
     if (other && other.id !== plan.id) refuse('document', `${plan.equipment} has a plan *${plan.name}* already, ${other.id}`);
     const kept = checkPlan(plan);
+    const before = plans.get(plan.id);
     plans.set(plan.id, kept);
-    workOutNextDue(kept);
+    if (before && timing(before) === timing(kept)) Object.assign(kept, { nextDue: before.nextDue, nextDueAt: before.nextDueAt });
+    else workOutNextDue(kept);
   };
 
   // ---- Jobs ----
@@ -389,7 +408,7 @@ export function createMaintenance({ calls, inside }: Stock, timeZone = 'UTC', cu
       plan: null, reportedBy: null, faultOn: null, foundBy: null, due: null, dueAt: null, plannedFor: null, assignedTo: null, certificateRequired: false, steps: [], parts: [],
       ...fresh,
       id: `J${String(number).padStart(6, '0')}`, number, overdue: false, status: 'open', startedAt: null, workDone: null, hoursWorked: null,
-      certificate: false, doneOn: null, cancelledOn: null, cancelledWhenDue: null, cancelledAtRun: null, reason: null, cost: null, drafts: 0,
+      certificate: false, doneOn: null, cancelledOn: null, cancelledWhenDue: null, skippedOn: null, skippedAt: null, reason: null, cost: null, drafts: 0,
       lastStep: fresh.steps?.length ?? 0, lastPart: fresh.parts?.length ?? 0,
     };
     jobs.set(job.id, job);
@@ -544,7 +563,7 @@ export function createMaintenance({ calls, inside }: Stock, timeZone = 'UTC', cu
     const end = endingWith(job.equipment, runsAgain, today());
     // Rule 157, looked at while the job is still unfinished: *next due* is that of the jobs before it.
     const plan = job.plan === null ? null : planOf(job.plan);
-    const then = plan === null ? {} : { cancelledWhenDue: isDue(plan), cancelledAtRun: runNow(job.equipment) };
+    const then = plan === null ? {} : { cancelledWhenDue: isDue(plan), ...(isDue(plan) ? skippedBy(job, plan) : {}) };
     Object.assign(job, { status: 'cancelled', cancelledOn: today(), ...then, reason, overdue: false });
     end();
     // One that was not due skips nothing: *next due* stays, also where it would come out otherwise by now.
@@ -561,7 +580,7 @@ export function createMaintenance({ calls, inside }: Stock, timeZone = 'UTC', cu
     const next = job.plan === null ? undefined : jobsOf(job.plan).find(({ number }) => number > job.number);
     if (next) refuse(167, `The plan has a later job, ${next.id}, due on ${next.due}`, { job: next.id });
     if (!machineOf(job.equipment).active) refuse(167, `${job.equipment} is not active`);
-    Object.assign(job, { status: job.startedAt !== null ? 'in progress' : 'open', doneOn: null, cancelledOn: null, cancelledWhenDue: null, cancelledAtRun: null, reason: null });
+    Object.assign(job, { status: job.startedAt !== null ? 'in progress' : 'open', doneOn: null, cancelledOn: null, cancelledWhenDue: null, skippedOn: null, skippedAt: null, reason: null });
     meters.forget(id);
     if (job.plan !== null) workOutNextDue(planOf(job.plan));
   };
