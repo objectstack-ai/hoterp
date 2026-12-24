@@ -12,13 +12,13 @@ export const KeepItemUnit = defineHook({
     language: 'js',
     source: `
       const Item = ctx.api.object('erp_item');
-      if (ctx.input.barcode) ctx.input.barcode = ctx.input.barcode.trim() || null;
+      if (typeof ctx.input.barcode === 'string') ctx.input.barcode = ctx.input.barcode.trim() || null;
       const { item: id, unit, barcode } = { ...ctx.previous, ...ctx.input };
       if (!ctx.previous) {
         const item = await Item.findOne({ where: { id } });
         if (item && item.base_unit === unit) throw { code: 'UNIT_IS_BASE_UNIT', params: { item: item.code } };
       }
-      if (!barcode || barcode === ctx.previous?.barcode) return;
+      if (typeof barcode !== 'string' || barcode === ctx.previous?.barcode) return;
       let owner = await Item.findOne({ where: { barcode } });
       if (!owner) {
         const other = await ctx.api.object('erp_item_unit').findOne({ where: { barcode } });

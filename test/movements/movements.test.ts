@@ -178,12 +178,13 @@ describe('Receipts, issues and transfers', () => {
 
   it('EX-01-21 A closed period', async () => {
     const receive = (date: string) => room.move({ type: 'receipt', to: 'MAIN', date, lines: [{ item: 'DESK', quantity: 1 }] });
-    await room.closeThrough(day(-7));
-    expect(await receive(day(-7))).toMatchObject({ code: 'PERIOD_CLOSED' });
-    expect(await receive(day(-6))).toMatchObject({ ok: true });
-    await room.closeThrough(day(-9));
-    expect(await receive(day(-8))).toMatchObject({ ok: true });
-    expect(await receive(day(-9))).toMatchObject({ code: 'PERIOD_CLOSED' });
+    const [sixth, seventh, eighth, ninth] = [day(-6), day(-7), day(-8), day(-9)]; // taken once, for a run that goes through midnight
+    await room.closeThrough(seventh);
+    expect(await receive(seventh)).toMatchObject({ code: 'PERIOD_CLOSED' });
+    expect(await receive(sixth)).toMatchObject({ ok: true });
+    await room.closeThrough(ninth);
+    expect(await receive(eighth)).toMatchObject({ ok: true });
+    expect(await receive(ninth)).toMatchObject({ code: 'PERIOD_CLOSED' });
     expect(await room.onHand()).toEqual({ 'DESK MAIN': 2 });
   });
 

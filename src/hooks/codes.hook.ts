@@ -4,12 +4,12 @@ import { defineHook } from '@objectstack/spec/data';
 /**
  * A code is saved without the spaces around it and in capitals, whoever writes it: a form, an import or the API. So `a-1` and `A-1 `
  * are one code, and the unique index refuses the second even when two people save at the same moment. A code of spaces only is empty,
- * and the platform asks for one.
+ * and the platform asks for one. What is not a text at all is left to the platform, which refuses it.
  */
 const label = 'A code is saved in capitals and without spaces around it';
 const events = ['beforeInsert', 'beforeUpdate'] as ('beforeInsert' | 'beforeUpdate')[];
 const condition = P`record.code != null && record.code != upper(trim(record.code))`;
-const body = { language: 'js' as const, source: 'if (ctx.input.code) ctx.input.code = ctx.input.code.trim().toUpperCase();', timeoutMs: 5_000 };
+const body = { language: 'js' as const, source: "if (typeof ctx.input.code === 'string') ctx.input.code = ctx.input.code.trim().toUpperCase();", timeoutMs: 5_000 };
 
 export const KeepItemCode = defineHook({ name: 'erp_item_code', label, object: 'erp_item', events, condition, body });
 export const KeepWarehouseCode = defineHook({ name: 'erp_warehouse_code', label, object: 'erp_warehouse', events, condition, body });
@@ -23,5 +23,5 @@ export const KeepBatchNumber = defineHook({
   object: 'erp_batch',
   events,
   condition: P`record.batch_number != null && record.batch_number != upper(trim(record.batch_number))`,
-  body: { ...body, source: 'if (ctx.input.batch_number) ctx.input.batch_number = ctx.input.batch_number.trim().toUpperCase();' },
+  body: { ...body, source: "if (typeof ctx.input.batch_number === 'string') ctx.input.batch_number = ctx.input.batch_number.trim().toUpperCase();" },
 });
