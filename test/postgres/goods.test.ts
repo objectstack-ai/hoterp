@@ -171,6 +171,28 @@ describe('Receipts and deliveries with several people at once', () => {
     }
   });
 
+  it('a receipt is posted and reversed beside the deletion of the sales order, or of its line, that the goods were bought for', async () => {
+    const answers: Answer[] = [];
+    for (let round = 0; round < 12; round++) {
+      const [whole, reverse] = [round % 2 === 1, round % 4 > 1];
+      const desk = await newItem();
+      const order = await room.draftOrder('sales', { with: 'NORTH', lines: [{ item: desk, quantity: 12 }] });
+      // Twelve lines for the same one: the deletion writes them all, and so does Post.
+      const bought = await room.confirmed('purchase', { with: 'MILL', lines: Array.from({ length: 12 }, () => ({ item: desk, quantity: 1, sales_order_line: order.lines[0] })) });
+      const receipt = await room.draftGoods('purchase', { with: 'MILL', lines: bought.lines.map((line) => ({ for: line, quantity: 1 })) }, managers[0]);
+      if (reverse) answers.push(await room.postGoods('purchase', receipt, managers[0]));
+      const press = () => (reverse ? room.reverseGoods('purchase', receipt, {}, managers[0]) : room.postGoods('purchase', receipt, managers[0]));
+      const remove = async () => {
+        await new Promise((resolve) => setTimeout(resolve, round * 30));
+        return room.call(sellers[0], 'DELETE', whole ? `/data/erp_sales_order/${order.id}` : `/data/erp_sales_order_line/${order.lines[0]}`);
+      };
+      answers.push(...(await Promise.all([press(), remove()])));
+      expect(await onHand(desk)).toBe(reverse ? 0 : 12);
+    }
+    expect(outcomes(answers)).toEqual({ ok: answers.length });
+    expect(room.app.serverLog()).not.toMatch(/deadlock/i);
+  }, 120_000);
+
   it('one delivery that several people post and reverse is posted once and reversed once', async () => {
     const desk = await newItem(50);
     const { line } = await sold(desk, 10);

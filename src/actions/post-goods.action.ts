@@ -29,10 +29,18 @@ const id = ctx.recordId;
 const dayOnly = (date) => String(date).slice(0, 10);
 const takeNamed = async (named, hold) => {
   const ids = [...named.values()].map((line) => line.sales_order_line).filter(Boolean);
-  const lines = await orderLines('erp_sales_order_line', ids);
-  if (!lines.size || !hold) return { lines, orders: await byId('erp_sales_order', [...lines.values()].map((line) => line.sales_order)) };
-  const orders = await takeOrders([{ object: 'erp_sales_order', ids: [...lines.values()].map((line) => line.sales_order) }]);
-  return { lines: await orderLines('erp_sales_order_line', ids), orders };
+  for (let tries = 1; ; tries++) {
+    const lines = await orderLines('erp_sales_order_line', ids);
+    const orderIds = [...lines.values()].map((line) => line.sales_order);
+    if (!lines.size || !hold) return { lines, orders: await byId('erp_sales_order', orderIds) };
+    try {
+      const orders = await takeOrders([{ object: 'erp_sales_order', ids: orderIds }]);
+      return { lines: await orderLines('erp_sales_order_line', ids), orders };
+    } catch (refusal) {
+      // A draft order that somebody has just deleted. The next look finds its lines no more, and the goods are for nobody.
+      if (!refusal || refusal.code !== 'DOCUMENT_NOT_FOUND' || tries === 10) throw refusal;
+    }
+  }
 };
 `;
 
