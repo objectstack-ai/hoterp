@@ -233,8 +233,11 @@ test('technicians and who plans maintenance begin at the overview, and others at
 /** In columns and headings the platform's font sets figures of one width, and the PDF names those by the font's own codes instead of by the character. */
 const FIGURES: Record<string, string> = Object.fromEntries([...[...'0123456789'].map((figure, at) => [String.fromCharCode(0xe071 + at), figure]), ['\ue093', ','], ['\ue094', '.'], ['\ue095', ':']]);
 /** The text of each sheet that comes out of the printer. */
-const paper = async (page: Page, name: string) => {
+const paper = async (page: Page, name: string, { number }: { number: string }) => {
   const main = page.getByRole('main');
+  // The job can arrive after its lines.
+  await expect(main).toContainText(`Maintenance Job ${number}`, { timeout: 20_000 });
+  await expect(main).toContainText('Machine code: ');
   // The names of the items arrive after the lines.
   await expect(main.getByRole('cell', { name: 'Loading' })).toHaveCount(0, { timeout: 20_000 });
   const file = await page.pdf({ ...(SHOTS ? { path: `${SHOTS}/${name}.pdf` } : {}), preferCSSPageSize: true });
@@ -251,7 +254,7 @@ test('the job sheet prints 100 steps, with the job and the headings on every pag
   const main = page.getByRole('main');
   await expect(main).toContainText('Check number 100 of the overhaul');
   await expect(main).toContainText('Belt');
-  const sheets = await paper(page, 'job-sheet-100-steps');
+  const sheets = await paper(page, 'job-sheet-100-steps', jobs.overhaul);
   expect(sheets.length).toBeGreaterThan(3);
   for (const [at, sheet] of sheets.entries())
     for (const expected of [`Maintenance Job ${jobs.overhaul.number}`, 'What to Do or Check', 'Result', 'Note', `${at + 1} / ${sheets.length}`]) expect(sheet, `sheet ${at + 1}`).toContain(expected);
@@ -262,7 +265,7 @@ test('the job sheet prints 100 steps, with the job and the headings on every pag
   // Done: what was done instead of lines to write on, on one page, and nothing of the 120 that the firm charged, though who prints it may see that.
   await goTo(page, `${JOB}/record/${jobs.done.id}/page/erp_maintenance_job_sheet`);
   await expect(main).toContainText('Changed the tyre');
-  const [sheet, ...more] = await paper(page, 'job-sheet-done');
+  const [sheet, ...more] = await paper(page, 'job-sheet-done', jobs.done);
   expect(more).toEqual([]);
   expect(sheet).toMatch(/Hours Worked.*1\.5/);
   expect(sheet).toContain('Machine code: LIFT');
@@ -270,7 +273,7 @@ test('the job sheet prints 100 steps, with the job and the headings on every pag
 
   await goTo(page, `${JOB}/record/${jobs.planned.id}/page/erp_maintenance_job_sheet`);
   await expect(main).toContainText('Chain and mast');
-  expect(await paper(page, 'job-sheet-planned')).toEqual([expect.stringContaining('A certificate is required.')]);
+  expect(await paper(page, 'job-sheet-planned', jobs.planned)).toEqual([expect.stringContaining('A certificate is required.')]);
   expect(all).not.toContain('certificate');
 });
 
