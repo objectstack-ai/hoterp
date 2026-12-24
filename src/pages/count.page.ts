@@ -70,7 +70,8 @@ export const CountPage = definePage({
         properties: {
           objectName: 'erp_stock_count_line',
           relationshipField: 'stocktake',
-          columns: ['line_number', 'item', 'batch', 'counted_quantity', 'system_quantity', 'difference', 'counted_on'],
+          // A phone shows the first four.
+          columns: ['item', 'batch', 'counted_quantity', 'difference', 'system_quantity', 'counted_on', 'line_number'],
           sort: [{ field: 'line_number', order: 'asc' }],
           limit: 50,
           title: 'Lines',

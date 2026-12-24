@@ -2,13 +2,15 @@ import { expect } from 'vitest';
 import { LoadStock } from '../../src/actions/load-stock.action';
 import { PostCount } from '../../src/actions/post-count.action';
 import { refusedWith, tellStories, type Stage } from '../movements/storyteller';
+import { reverse } from '../reverse/reversing';
 import { countroom } from './countroom';
 
 const countOf = ({ documents }: Stage, count: string) => documents.get(count)!.id;
 
-tellStories('Random counts between random movements agree with the second calculation', {
-  kinds: { count: true },
+tellStories('Random counts between random movements and reversals agree with the second calculation', {
+  kinds: { count: true, reversal: true },
   acts: {
+    reverse,
     async 'start count'({ count, warehouse, group, countedAfter, countedAt, by }, { room, documents, moments }) {
       const counted_at = countedAfter === undefined ? countedAt : new Date(moments[countedAfter]).toISOString();
       const { id } = await countroom(room).startCount(warehouse, { ...(group ? { item_group: room.idOf(group) } : {}), counted_at }, by);

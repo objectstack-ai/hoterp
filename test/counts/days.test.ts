@@ -63,3 +63,50 @@ describe.each(['Etc/GMT-14', 'Etc/GMT+12'])('A count where the time zone is %s',
     }
   });
 });
+
+// The platform reads this variable for its today, and a body is not told: a count would take the wrong day.
+describe('A count where only OS_LOCALIZATION_TIMEZONE sets the time zone', () => {
+  let room: Awaited<ReturnType<typeof open>>;
+  const open = async () => {
+    vi.stubEnv('OS_LOCALIZATION_TIMEZONE', 'Etc/GMT-14');
+    const stockroom = await openStockroom();
+    return { ...stockroom, ...countroom(stockroom) };
+  };
+  beforeAll(async () => {
+    room = await open();
+  });
+  afterAll(async () => {
+    await room?.close();
+    vi.unstubAllEnvs();
+  });
+
+  it('is refused while that makes today another day, and posted otherwise', async () => {
+    const midnight = Math.floor(Date.now() / 86_400_000) * 86_400_000;
+    // EX-01-42 at noon UTC, which is 2 o'clock on the next day there.
+    vi.useFakeTimers({ toFake: ['Date'], now: midnight + 12 * 3_600_000 });
+    try {
+      const date = new Date(midnight).toISOString().slice(0, 10);
+      await room.receive('MAIN', [{ item: 'DESK', quantity: 100 }], { date });
+      const { id } = await room.loaded();
+      await room.enter(id, 'DESK', 90);
+      vi.setSystemTime(Date.now() + 1000);
+      await room.issue('MAIN', [{ item: 'DESK', quantity: 10 }], { date });
+      expect(await room.postCount(id)).toMatchObject({
+        status: 409,
+        code: 'TIME_ZONE_NOT_IN_SETTINGS',
+        message: expect.stringContaining('to choose the time zone in Settings, under Localization.'),
+      });
+      expect(await room.statusOf(id)).toBe('draft');
+      expect(await room.onHand()).toEqual({ 'DESK MAIN': 90 });
+
+      // An hour after midnight UTC it is 3 o'clock in the afternoon of the same day there.
+      vi.setSystemTime(midnight + 25 * 3_600_000);
+      await room.enter(id, 'DESK', null);
+      await room.enter(id, 'DESK', 89);
+      expect(await room.postCount(id)).toMatchObject({ ok: true });
+      expect(await room.onHand()).toEqual({ 'DESK MAIN': 89 });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

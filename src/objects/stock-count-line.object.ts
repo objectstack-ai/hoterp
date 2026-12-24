@@ -31,7 +31,7 @@ export const StockCountLine = ObjectSchema.create({
         { name: 'batch', width: 140 },
       ],
       relatedListTitle: 'Lines',
-      relatedListColumns: ['line_number', 'item', 'batch', 'counted_quantity', 'counted_on', 'system_quantity', 'difference'],
+      relatedListColumns: ['item', 'batch', 'counted_quantity', 'difference', 'system_quantity', 'counted_on', 'line_number'],
     },
     // The line hook and Load Stock write it: nobody sets a number, so none is there twice.
     line_number: { type: 'number', label: 'Line', scale: 0, readonly: true },

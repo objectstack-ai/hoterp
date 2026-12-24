@@ -272,7 +272,8 @@ const postRows = async ({ date, rows, check, refuseShortages }) => {
     where: organization_id ? { organization_id } : {}, orderBy: [{ field: 'created_at', order: 'desc' }], fields: ['closed_through'], limit: 1,
   });
   const closed_through = closing && String(closing.closed_through).slice(0, 10);
-  if (closing && date <= closed_through) throw { code: 'PERIOD_CLOSED', params: { date, closed_through } };
+  if (closing && date <= closed_through)
+    throw { code: 'PERIOD_CLOSED', ...(rows[0].reason === 'count' ? { reason: 'count' } : {}), params: { date, closed_through } };
 
   const gaps = [];
   for (const some of inChunks(written.filter(({ change }) => change < 0), 100)) {

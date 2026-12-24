@@ -164,6 +164,28 @@ describe('A draft count', () => {
       await room.add((await room.startCount()).id, 'DESK', 5);
     });
 
+    it('in one warehouse from the first counted quantity on, and each line on its own count (rule 20)', async () => {
+      const { id, number } = await room.startCount();
+      await room.addLine(id, { item: room.idOf('DESK') });
+      expect(await room.change(id, { warehouse: room.idOf('SHOP') })).toMatchObject(OK);
+      await room.enter(id, 'DESK', 0);
+      const refusal = { status: 409, message: `${number} has counted quantities, so its warehouse stays. Start a new count for the other warehouse.` };
+      expect(await room.change(id, { warehouse: room.idOf('MAIN') })).toMatchObject(refusal);
+      expect(await room.change(id, { warehouse: room.idOf('MAIN') }, 'manager')).toMatchObject(refusal);
+      expect(await room.change(id, { warehouse: room.idOf('SHOP'), note: 'Upper floor' })).toMatchObject(OK);
+      expect(await room.rows('erp_stock_count', { id })).toMatchObject([{ warehouse: room.idOf('SHOP'), note: 'Upper floor' }]);
+
+      const other = (await room.startCount('SHOP')).id;
+      await room.addLine(id, { item: room.idOf('SCREW') });
+      for (const item of ['DESK', 'SCREW'])
+        expect(await room.editLine((await room.lineOf(id, item)).id, { stocktake: other })).toMatchObject({
+          status: 409, message: 'A line does not move to another count. Delete it here and add it there.',
+        });
+      expect(await room.linesOf(other)).toEqual([]);
+      await room.enter(id, 'DESK', null);
+      expect(await room.change(id, { warehouse: room.idOf('MAIN') })).toMatchObject(OK);
+    });
+
     it('with a time of counting that is not later than now', async () => {
       const later = { counted_at: new Date(Date.now() + 3_600_000).toISOString() };
       const refusal = { status: 400, message: 'Counted At is later than now.' };
@@ -276,7 +298,7 @@ describe('A draft count', () => {
       const { id } = await room.startCount('MAIN', { counted_at: `${day(-3)}T12:00:00Z` });
       await room.add(id, 'DESK', 1);
       await room.closeThrough(day(-2));
-      expect(await refused(id)).toMatchObject({ code: 'PERIOD_CLOSED', message: expect.stringContaining(`nothing dated ${day(-3)} is posted`) });
+      expect(await refused(id)).toMatchObject({ code: 'PERIOD_CLOSED', message: expect.stringContaining(`so a count dated ${day(-3)} is not posted. Ask a stock manager to reopen the period.`) });
       expect(await room.change(id, { counted_at: null })).toMatchObject(OK);
       expect(await room.postCount(id)).toMatchObject(OK);
       expect(await room.corrections(id)).toEqual({ DESK: -4 });

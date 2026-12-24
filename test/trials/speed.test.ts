@@ -82,11 +82,15 @@ describe('posting at 1,000,000 ledger rows', () => {
     for (let round = 0; round < 3; round++) {
       const count = (await clerk.create('erp_stock_count', { warehouse: volume.warehouse('W4') })).id;
       await timed('load', () => clerk.action('erp_stock_count', 'erp_load_stock', {}, count));
-      const lines = await app.database.query(`select id from erp_stock_count_line where stocktake = '${count}'`);
+      const lines = await app.database.query<{ id: string; line_number: string }>(
+        `select id, line_number from erp_stock_count_line where stocktake = '${count}'`);
       expect(lines).toHaveLength(500);
-      // Written directly, because entering 500 lines takes the app most of a minute and is not what is measured here.
       // Every other line has a difference.
-      await app.database.query(`update erp_stock_count_line set counted_quantity = 99 + line_number % 2, counted_on = now() where stocktake = '${count}'`);
+      const operations = lines.map(({ id, line_number }) => ({
+        object: 'erp_stock_count_line', action: 'update', id, data: { counted_quantity: 99 + (Number(line_number) % 2) },
+      }));
+      for (let i = 0; i < 500; i += 100)
+        expect(await clerk.call('POST', '/batch', { operations: operations.slice(i, i + 100), atomic: true })).toMatchObject({ ok: true });
       await timed('post', () => manager.action('erp_stock_count', 'erp_post_count', {}, count));
     }
     console.log(`count of 500 lines: load ${times.load.join(', ')} ms; post ${times.post.join(', ')} ms`);

@@ -1,6 +1,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { day } from '../fixtures/stock-company';
 import { openStockroom } from '../movements/stockroom';
+import { reversing } from '../reverse/reversing';
 import { countroom } from './countroom';
 
 // The worked examples of docs/stages/01/examples.md. A clerk counts and a manager posts. EX-01-36 is in full-count.test.ts.
@@ -120,6 +121,31 @@ describe('Counting', () => {
     await room.issue('MAIN', [{ item: 'DESK', quantity: 3 }], { reason: 'scrap' });
     expect(await room.postCount(id)).toMatchObject(countAgain('DESK'));
     expect(await room.onHand()).toEqual({ 'DESK MAIN': 97 });
+  });
+
+  // Rule 20: what was posted by then, that moment included, counts.
+  it.each(['on screen', 'on paper'])('what was posted at the very moment of counting %s was there to be counted', async (how) => {
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() });
+    await room.receive('MAIN', HUNDRED_DESKS);
+    await room.issue('MAIN', [{ item: 'DESK', quantity: 3 }], { reason: 'scrap' });
+    const { id } = await room.loaded('MAIN', how === 'on paper' ? { counted_at: new Date().toISOString() } : {});
+    await room.enter(id, 'DESK', 95);
+    vi.setSystemTime(Date.now() + 1);
+    await room.issue('MAIN', [{ item: 'DESK', quantity: 10 }]);
+    expect(await room.postCount(id)).toMatchObject(OK);
+    expect(await room.lineOf(id, 'DESK')).toMatchObject({ system_quantity: 97, difference: -2 });
+    expect(await room.onHand()).toEqual({ 'DESK MAIN': 85 });
+  });
+
+  it('goods whose issue was reversed since the counting are to be counted again (rule 22)', async () => {
+    await room.receive('MAIN', [...HUNDRED_DESKS, { item: 'SCREW', quantity: 400 }]);
+    const issue = await room.issue('MAIN', [{ item: 'DESK', quantity: 10 }]);
+    const { id } = await room.loaded();
+    await room.enter(id, 'DESK', 90);
+    await room.enter(id, 'SCREW', 400);
+    expect(await reversing(room).reverse(issue.id)).toMatchObject(OK);
+    expect(await room.postCount(id)).toMatchObject(countAgain('DESK'));
+    expect(await room.onHand()).toEqual({ 'DESK MAIN': 100, 'SCREW MAIN': 400 });
   });
 
   it('EX-01-44 A typing mistake in a count', async () => {

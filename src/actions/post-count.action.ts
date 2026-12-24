@@ -28,13 +28,17 @@ const byId = async (object, ids) => {
 
 /** Reads the count and checks all that needs no ledger. Answers its counted lines, each with the moment it was counted. */
 const read = async () => {
+  const asked = dayOf(new Date());
   const count = await Count.findOne({ where: { id } });
   if (!count) throw { code: 'DOCUMENT_NOT_FOUND' };
+  // The platform's today, and the day by the time zone that dayOf knows. Midnight may pass between them.
+  const today = String(count.today).slice(0, 10);
+  if (today !== asked && today !== dayOf(new Date())) throw { code: 'TIME_ZONE_NOT_IN_SETTINGS' };
   const { count_number: document, counted_at } = count;
   const warehouse = await ctx.api.object('erp_warehouse').findOne({ where: { id: count.warehouse } });
   if (warehouse.active === false) throw { code: 'WAREHOUSE_INACTIVE', params: { warehouse: warehouse.code } };
   if (counted_at && Date.parse(counted_at) > Date.now()) throw { code: 'DATE_IN_FUTURE', reason: 'counted_at' };
-  const date = counted_at ? dayOf(counted_at) : String(count.today).slice(0, 10);
+  const date = counted_at ? dayOf(counted_at) : today;
 
   const all = await Line.find({ where: { stocktake: id }, orderBy: [{ field: 'line_number', order: 'asc' }], limit: 501 });
   if (!all.length) throw { code: 'NO_LINES', params: { document } };
@@ -174,6 +178,7 @@ export const PostCount = defineAction({
     'BATCH_NOT_USED',
     'BATCH_OF_ANOTHER_ITEM',
     'WAREHOUSE_INACTIVE',
+    'TIME_ZONE_NOT_IN_SETTINGS',
     'DATE_IN_FUTURE',
     'NOTHING_COUNTED',
     'COUNT_AGAIN',

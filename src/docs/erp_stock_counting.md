@@ -32,6 +32,8 @@ page of a count lists the draft movements of its warehouse under **Drafts Going 
 - **A typing mistake** you can correct until the count is posted. The moment of counting stays the first one.
 - **To count again**, empty the quantity and save, then enter the new one and save. The line gets a new moment.
 - **An item and batch is on a count once.** Add up what lies in two places.
+- **The warehouse stays** as soon as something is counted, and a line does not move to another count. For another warehouse, start a
+  new count.
 - **A count holds at most 500 lines.** When there is more, start a second count and press **Load Stock** there: it loads the rest.
 
 On a phone it works the same way: item and quantity are next to each other, and batch and barcode are to the right of them.
@@ -51,6 +53,10 @@ A stock manager opens the count and presses **Post**. Either all counted lines a
 **In the System** when they were counted and the **Difference**. A line without a difference writes nothing to the ledger. The
 differences are in the **Ledger** with the reason *Count*, dated today, or the day of **Counted At**.
 
+The days of a count are those of the time zone in **Settings**, under **Localization**. An administrator chooses it there once. A time
+zone that is set on the server instead, with `OS_LOCALIZATION_TIMEZONE`, cannot be used for counting: while it makes today another
+day, no count is posted.
+
 A posted count can be neither changed nor reversed. If it was wrong, count again.
 
 When something is wrong, nothing changes, the count stays a draft, and the message says what to do:
@@ -62,6 +68,8 @@ When something is wrong, nothing changes, the count stays a draft, and the messa
 | **Count again …, because more is missing than is still on hand** | So many have left since that the difference no longer fits. Count the goods named again. |
 | **Stock is closed through …** | The count is dated in a closed period. Ask a stock manager to reopen it. |
 | **Counted At is later than now** | Correct the time. |
+| **A count needs the time zone from Settings …** | Ask an administrator to remove `OS_LOCALIZATION_TIMEZONE` from the server and to choose the time zone in **Settings**, under **Localization**. |
+| **… has counted quantities, so its warehouse stays** | Start a new count for the other warehouse. |
 | **… is kept in whole numbers**, **Choose the batch**, **Remove the batch** | Correct the line. |
 | **Many people are moving …** | Try again. |
 | **… has just been posted** | Someone posted the count while you were changing it, and your change was not saved. |

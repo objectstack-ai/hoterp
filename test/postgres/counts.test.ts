@@ -1,3 +1,4 @@
+import { Client } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { User } from '../kit/app';
 import { allAtOnce, outcomes } from '../kit/concurrency';
@@ -74,6 +75,35 @@ describe('Counting with several people at once', () => {
       expect(outcomes(answers)).toEqual({ ok: 1, COUNT_AGAIN: 1 });
       expect(await inMain(desk)).toBe(5);
     }
+  });
+
+  // The scrap and then the count wait for the same balance row. The count has already seen that nothing moved since the counting, so only
+  // its second look, once the row is its own, finds the scrap.
+  it('goods written off after the count has read the ledger are to be counted again', async () => {
+    const desk = await newDesk(100);
+    const count = await counted({ [desk]: 97 });
+    const scrap = await room.draft({ type: 'issue', reason: 'scrap', from: 'MAIN', lines: [{ item: desk, quantity: 3 }] });
+    const waiting = async (sessions: number) =>
+      expect.poll(async () => {
+        const waits = await room.app.database.query("select 1 from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'");
+        return waits.length;
+      }, { timeout: 10_000 }).toBe(sessions);
+    const holder = new Client({ connectionString: room.app.database.url });
+    await holder.connect();
+    try {
+      await holder.query('begin');
+      await holder.query('select 1 from erp_stock_balance where item = $1 for update', [room.idOf(desk)]);
+      const scrapped = room.post(scrap.id, 'manager');
+      await waiting(1);
+      const posted = room.postCount(count);
+      await waiting(2);
+      await holder.query('commit');
+      expect(await scrapped).toMatchObject({ ok: true });
+      expect(await posted).toMatchObject({ code: 'COUNT_AGAIN' });
+    } finally {
+      await holder.end();
+    }
+    expect(await inMain(desk)).toBe(97);
   });
 
   it('one count posted by two people is posted once', async () => {

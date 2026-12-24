@@ -56,7 +56,7 @@ for (const [screen, use] of [['a desktop', {}], ['a phone', phoneOf('iPhone 13')
   });
 }
 
-test('a manager posts a count and sees the differences', async ({ page }) => {
+test('a manager posts a count and sees the differences, on a phone too', async ({ page, browser }) => {
   const { id, number } = await room.loaded();
   await room.enter(id, 'DESK', 97);
   await openAs(page, room.app, room.users.manager, `erp_stock_count/record/${id}`);
@@ -64,9 +64,14 @@ test('a manager posts a count and sees the differences', async ({ page }) => {
   await page.getByRole('alertdialog').or(page.getByRole('dialog')).getByRole('button', { name: 'Post' }).click();
   await expect(page.getByText(`${number} is posted.`)).toBeVisible();
   // The page shows it without being reloaded.
-  await expect(page.getByRole('row').filter({ hasText: 'Desk' })).toContainText(/97\.00000.*100\.00000.*-3\.00000/);
+  await expect(page.getByRole('row').filter({ hasText: 'Desk' })).toContainText(/97\.00000.*-3\.00000.*100\.00000/);
   await expect(page.getByRole('button', { name: 'Load Stock' })).toBeHidden();
   expect((await room.onHand())['DESK MAIN']).toBe(97);
+
+  const phone = await browser.newPage(phoneOf('iPhone 13'));
+  await openAs(phone, room.app, room.users.manager, `erp_stock_count/record/${id}`);
+  await expect(phone.getByText('-3.00000')).toBeVisible();
+  await phone.close();
 });
 
 test('the counting sheet lists the goods and never what the system holds', async ({ page }) => {
