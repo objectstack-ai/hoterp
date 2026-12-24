@@ -213,11 +213,12 @@ describe('The demo company as a development server loads it', () => {
     const records: Record<string, number> = {};
     for (const { object, records: { length } } of config.data!) records[object] = (records[object] ?? 0) + length;
     // What openStockroom adds for the worked examples.
-    const others: Record<string, number> = { erp_item: 4, erp_item_unit: 4, erp_warehouse: 2 };
+    const others: Record<string, number> = { erp_item: 5, erp_item_unit: 4, erp_warehouse: 2, erp_customer: 2, erp_supplier: 2 };
     for (const [object, count] of Object.entries(records)) expect([object, (await rowsOf(object)).length]).toEqual([object, count + (others[object] ?? 0)]);
     const tracked = new Set((await rowsOf('erp_item')).filter((item) => item.batch_tracked).map(({ id }) => id));
+    // A balance row at zero without batch is the lock of what is kept in batches: `Lock` in src/posting/posting.ts.
     for (const object of ['erp_stock_ledger', 'erp_stock_balance', 'erp_stock_movement_line'])
-      expect((await rowsOf(object)).filter(({ item, batch }) => tracked.has(item) !== (batch != null)), object).toEqual([]);
+      expect((await rowsOf(object)).filter(({ item, batch, on_hand }) => tracked.has(item) !== (batch != null) && on_hand !== 0), object).toEqual([]);
   });
 
   it('holds what its ledger adds up to, and was never below zero at the end of a day', async () => {

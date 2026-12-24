@@ -51,6 +51,7 @@ for (let tries = 1; ; tries++) {
       };
       await postRows({
         today: count.today,
+        date: null, // every line has the day it was counted
         rows: count.rows,
         check: async (balances) => {
           const before = count.lines.map((line) => line.system);

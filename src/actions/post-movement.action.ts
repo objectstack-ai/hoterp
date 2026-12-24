@@ -61,8 +61,11 @@ const read = async () => {
   return { today, date, lines, rows, unused: UNUSED_FIELDS[type].filter((field) => movement[field] != null) };
 };
 
-// Goods that come in may need a balance row. A movement that is refused gets none, or its item could not be deleted any more.
-if (ctx.record.status === 'draft' && ctx.record.movement_type !== 'issue') {
+// Goods that come in may need a balance row, and what goes out of a batch the lock row of its item. A movement that is refused gets none, or
+// its item could not be deleted any more.
+const needsBalances = async () =>
+  ctx.record.movement_type !== 'issue' || Boolean(await Line.findOne({ where: { stock_movement: id, batch: { $ne: null } }, fields: ['id'] }));
+if (ctx.record.status === 'draft' && (await needsBalances())) {
   const draft = await read().catch((refusal) => { if (refusal && refusal.code) return null; throw refusal; });
   if (draft) await createMissingBalances(draft.rows);
 }

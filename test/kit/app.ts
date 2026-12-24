@@ -73,8 +73,11 @@ export interface RunningApp {
   owner: User;
   /** Creates and signs in `count` people who hold one permission set, or none. */
   users(count: number, permissionSet?: string): Promise<User[]>;
-  /** Starts one more server on the same build and database, as a customer does who runs several. */
-  startAnother(): Promise<void>;
+  /**
+   * Starts one more server on the same database, and answers its address: on the same build, as a customer does who runs several, or on that of another
+   * config file, as a customer does who upgrades.
+   */
+  startAnother(configFile?: string): Promise<string>;
   /** What the servers have printed so far, to look into a call that failed. */
   serverLog(): string;
   /** Ends the server and removes its database and files. An interrupted test run does the same by itself. */
@@ -104,16 +107,19 @@ export const startApp = async (configFile: string): Promise<RunningApp> => {
   cleanup.add('directory', home);
 
   try {
-    const config = resolve(configFile);
-    await promisify(execFile)(CLI, ['build', basename(config), '--output', artifact], { cwd: dirname(config), env }).catch((error) => {
-      throw new Error(`The build of ${configFile} failed:\n${error.stdout}${error.stderr}`);
-    });
+    const build = async (file: string, output: string) => {
+      const config = resolve(file);
+      await promisify(execFile)(CLI, ['build', basename(config), '--output', output], { cwd: dirname(config), env }).catch((error) => {
+        throw new Error(`The build of ${file} failed:\n${error.stdout}${error.stderr}`);
+      });
+    };
+    await build(configFile, artifact);
 
     const database = await createDatabase(cleanup);
 
     const secrets = { OS_AUTH_SECRET: randomBytes(32).toString('hex'), OS_SECRET_KEY: randomBytes(32).toString('hex') };
     let log = '';
-    const serve = async (directory: string) => {
+    const serve = async (directory: string, artifact: string) => {
       const port = await freePort();
       const origin = `http://localhost:${port}`;
       const server = spawn(CLI, ['start', '--artifact', artifact, '--port', String(port)], {
@@ -136,7 +142,7 @@ export const startApp = async (configFile: string): Promise<RunningApp> => {
       await healthy(origin, server, () => log);
       return origin;
     };
-    const origin = await serve(home);
+    const origin = await serve(home, artifact);
 
     const enter = async (path: '/auth/sign-up/email' | '/auth/sign-in/email', name: string) => {
       const email = `${name}@example.com`;
@@ -158,8 +164,11 @@ export const startApp = async (configFile: string): Promise<RunningApp> => {
       database,
       owner,
       users: (count, permissionSet) => Promise.all(Array.from({ length: count }, () => newUser(permissionSet))),
-      startAnother: async () => {
-        await serve(await mkdtemp(join(home, 'another-')));
+      startAnother: async (configFile) => {
+        const directory = await mkdtemp(join(home, 'another-'));
+        const itsArtifact = configFile ? join(directory, 'objectstack.json') : artifact;
+        if (configFile) await build(configFile, itsArtifact);
+        return serve(directory, itsArtifact);
       },
       serverLog: () => log,
       stop: cleanup.run,

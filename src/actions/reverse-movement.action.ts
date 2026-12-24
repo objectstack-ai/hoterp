@@ -5,7 +5,8 @@ import { refusals } from '../posting/refusals.js';
 
 /**
  * Rule 18. Everything the reversal takes back is read from the original's ledger rows and not from its lines, so that a unit which
- * holds something else by now changes nothing. The balance rows are there, because the original wrote them.
+ * holds something else by now changes nothing. The balance rows are there, because the original wrote them. Only the lock row of an item
+ * with batches may be missing, when the original brought it in.
  *
  * The body has the system's rights, so it checks for the caller that they may see the movement, which the platform read as the caller
  * for `ctx.record`, and that they may reverse and may post its reason.
@@ -16,6 +17,11 @@ const Movement = ctx.api.object('erp_stock_movement');
 const Line = ctx.api.object('erp_stock_movement_line');
 const id = ctx.recordId;
 if (!callerMay('erp_reverse_movement')) throw { code: 'NOT_ALLOWED' };
+
+const Ledger = ctx.api.object('erp_stock_ledger');
+const taken = { source_object: 'erp_stock_movement', source_record: id };
+const cameIn = await Ledger.find({ where: { ...taken, batch: { $ne: null }, quantity: { $gt: 0 } }, limit: 1000 });
+await createMissingBalances(cameIn.map((row) => ({ ...row, quantity: -row.quantity })));
 
 return ctx.api.transaction(async () => {
   const reversed = await Movement.update({ status: 'reversed' }, { multi: true, where: { id, status: 'posted' } });
@@ -39,8 +45,8 @@ return ctx.api.transaction(async () => {
   refuseInactive(await byId('erp_warehouse', [from_warehouse, to_warehouse]), 'reversing');
 
   // At most 500 lines, and two rows for each line of a transfer.
-  const posted = await ctx.api.object('erp_stock_ledger').find({
-    where: { source_object: 'erp_stock_movement', source_record: id }, orderBy: [{ field: 'source_line_number', order: 'asc' }], limit: 1000,
+  const posted = await Ledger.find({
+    where: taken, orderBy: [{ field: 'source_line_number', order: 'asc' }], limit: 1000,
   });
   const rows = posted.map((row) => ({
     item: row.item, warehouse: row.warehouse, batch: row.batch, quantity: -row.quantity, unit: row.unit, date, reason: row.reason,

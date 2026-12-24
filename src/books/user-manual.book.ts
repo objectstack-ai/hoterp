@@ -3,8 +3,11 @@ import { defineBook } from '@objectstack/spec';
 export const UserManual = defineBook({
   name: 'erp_user_manual',
   label: 'HotERP User Manual',
-  description: 'How a company keeps its stock with HotERP.',
+  description: 'How a company keeps its stock, buys and sells with HotERP.',
   icon: 'book-open',
   order: 1,
-  groups: [{ key: 'stock', label: 'Stock', order: 1, include: 'erp_stock_*' }],
+  groups: [
+    { key: 'stock', label: 'Stock', order: 1, include: 'erp_stock_*' },
+    { key: 'orders', label: 'Buying and Selling', order: 2, include: 'erp_orders_*' },
+  ],
 });

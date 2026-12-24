@@ -1,0 +1,87 @@
+import { P, cel } from '@objectstack/spec';
+import { ObjectSchema } from '@objectstack/spec/data';
+import { POSTED_CLOSED_STATES, forBodies, postedStatus } from './order-lines.js';
+
+/** Goods that come from a supplier for one or more purchase orders, or go back to them. Posted and reversed like a stock movement. */
+export const PurchaseReceipt = ObjectSchema.create({
+  name: 'erp_purchase_receipt',
+  label: 'Purchase Receipt',
+  pluralLabel: 'Purchase Receipts',
+  description: 'Goods that come from a supplier for purchase orders, or go back.',
+  icon: 'package-check',
+  sharingModel: 'public_read_write',
+  ownership: 'none',
+  nameField: 'receipt_number',
+  stageField: false,
+  closedStates: POSTED_CLOSED_STATES,
+  // A phone shows the first three after the number.
+  highlightFields: ['receipt_number', 'supplier', 'status', 'receipt_date', 'warehouse', 'kind', 'reverses'],
+  searchableFields: ['receipt_number', 'supplier_document_number', 'note'],
+  enable: { files: true, clone: false },
+  fieldGroups: [
+    {
+      key: 'receipt',
+      label: 'Receipt',
+      fields: ['receipt_number', 'status', 'kind', 'supplier', 'supplier_document_number', 'receipt_date', 'warehouse', 'reverses'],
+    },
+    { key: 'lines', label: 'Lines', relatedList: 'erp_purchase_receipt_line' },
+    { key: 'more', label: 'More', fields: ['note'] },
+  ],
+  fields: {
+    receipt_number: { type: 'autonumber', label: 'Number', autonumberFormat: 'PR-{000000}' },
+    status: postedStatus,
+    // A return is made with Return, from a posted receipt.
+    kind: {
+      type: 'select',
+      label: 'Kind',
+      readonly: true,
+      defaultValue: 'receipt',
+      options: [
+        { value: 'receipt', label: 'Receipt', color: 'green' },
+        { value: 'return', label: 'Return', color: 'orange' },
+      ],
+    },
+    supplier: {
+      type: 'lookup',
+      label: 'Supplier',
+      reference: 'erp_supplier',
+      required: true,
+      deleteBehavior: 'restrict',
+      descriptionField: 'code',
+    },
+    supplier_document_number: {
+      type: 'text',
+      label: 'Their Document Number',
+      maxLength: 100,
+      inlineHelpText: "The number on the supplier's delivery note.",
+    },
+    receipt_date: {
+      type: 'date',
+      label: 'Date',
+      required: true,
+      defaultValue: cel`today()`,
+      inlineHelpText: 'The day the goods moved. It may be earlier than today, not later.',
+    },
+    warehouse: {
+      type: 'lookup',
+      label: 'Warehouse',
+      reference: 'erp_warehouse',
+      deleteBehavior: 'restrict',
+      descriptionField: 'code',
+      lookupFilters: [{ field: 'active', operator: 'eq', value: true }],
+      inlineHelpText: 'Where the goods come in, or leave from. Not needed for services only.',
+    },
+    note: { type: 'textarea', label: 'Note', maxLength: 2000 },
+    ...forBodies,
+    reverses: {
+      type: 'lookup',
+      label: 'Reverses',
+      reference: 'erp_purchase_receipt',
+      readonly: true,
+      deleteBehavior: 'restrict',
+      relatedListTitle: 'Reversed By',
+      visibleWhen: P`has(record.reverses) && record.reverses != null`,
+    },
+  },
+  indexes: [{ fields: ['status', 'receipt_date'] }, { fields: ['supplier', 'status'] }],
+});

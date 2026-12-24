@@ -3,7 +3,8 @@
 Measured on 2026-12-23 by the design session with ObjectStack 19.0.0, Node 22 and PostgreSQL 16 on one machine of 4 processors,
 with real users over HTTP. Trial objects for orders and deliveries were added to a throwaway copy of the app; posting used the
 trial routine of stage 1 (`test/trials/posting.ts`) with the changes named below. They show what the platform does, not that the
-rules are built. The skeleton PR turns the races into tests of its own, and the acceptance measures the speed again.
+rules are built. The skeleton PR has repeated the races and the speed ([below](#what-the-skeleton-pr-tried)), and the acceptance measures
+the speed again.
 
 The trial bodies are not in this repository and are not to be copied into it: they were written by a session that has read other
 products' source ([`AGENTS.md`](../../../AGENTS.md)).
@@ -64,14 +65,61 @@ reservation. Every line another item without batches. Several runs each.
 - Inserting into the append-only ledger from an action writes a notice that a later platform version may refuse it
   ([objectstack#44280](https://github.com/objectstack-ai/objectstack/issues/44280)).
 
+## What the skeleton PR tried
+
+Measured on 2026-12-24 by the skeleton card ([#66](https://github.com/objectstack-ai/hoterp/issues/66)) with the same versions, on another machine
+of 4 processors, against the real objects, rights, hooks and posting routine. Rules that are not written yet are stood in for by probes of
+the same writes (`test/trials/orders/probes.ts`), so the times are what the platform needs and not what the finished rules will take. Measure
+again with `pnpm test:trials`. The parts on a phone and in the dialogs were looked at by hand in the browser.
+
+### Races
+
+| Tried | Answer |
+|---|---|
+| 40 orders of 3 confirmed at once, 50 on hand | 50 reserved in 3 of 3 |
+| 10 issues of 5 at once from two batches of 10, 15 of the 20 reserved | 1 posted, 15 left in 6 of 6 |
+| A receipt that reserves a batch for one order, beside Confirm of another order and an issue from another batch | right in 15 of 15: the order the goods were bought for has them, and never more reserved than on hand |
+| Ten deliveries of 3 at once for one order of 10 | 3 posted, 7 refused in 3 of 3 |
+| Reopen against posting a delivery of the order | one or the other in 15 of 15 |
+| 20 orders of the same two items in opposite order, confirmed and then delivered. One item is kept in batches, and its stock was posted by stage 1's routine, without a lock row | all confirmed and all delivered, no deadlock, 2 of 2 |
+| *Order* pressed ten times at once on one level | one order. The level is taken by a write that changes nothing, with its target as a second condition: a condition on the id alone answers no count |
+| 20 people add a line to one draft order | the total has all lines in 3 of 3 |
+| An order line deleted while a delivery line is saved for it | **8 of 40 delivery lines were left naming nothing.** The platform looks for lines that name the order line before it deletes it, and holds nothing meanwhile. The hooks of delivery, receipt and purchase order lines now take the order of the line they name first (`src/posting/drafts.ts`): 0 of 40, and 0 of 20 for a purchase order line that names a sales order line |
+
+### Speed
+
+At 1,000,000 ledger rows and 100,000 order lines, 5,000 of them waiting (`test/fixtures/volume.ts`). Every line another item.
+
+| | 20 lines | 100 lines | 500 lines | 500 lines in batches, each item with 10 batches |
+|---|---|---|---|---|
+| Confirm | 0.4 s | 1.4 s | 5.6 s | 6.4 s |
+| Post a delivery | 0.5 s | 1.6 s | 6.6 s | 8.2 s (target 15 s) |
+| Post an issue of stage 1 | | | 2.9 s | 5.4 s |
+| The same with the check of rule 42 | | | 2.9 s (target 6 s) | 5.3 s (target 9 s) |
+
+- Delivery lines cost about 0.1 s each to import, because the line hook runs for each: 50 s for 500. An action that makes lines, such as
+  *Deliver*, writes what the hook would and passes it by.
+- **One run of rule 43 with 5,000 waiting lines**, as an action, because a job has no transaction yet: 0.6 s when nothing is free, 10 s when
+  200 lines can be served, about 48 ms for each. When all can be served it stops at 20 s with about 410 served, and the next run goes on
+  from there. After a very large receipt the last of 5,000 lines therefore gets its stock two hours later, unless Reserve is pressed.
+- ***Reserved beyond stock* worked out as it is opened**: 0.4 to 0.7 s over 5,000 places. An item's stock in every warehouse, with free and
+  projected: under 0.1 s.
+
+### Other questions
+
+| Tried | Answer |
+|---|---|
+| Can a line hook tell what a person saves from what an action writes (rule 28)? | **Yes**: what an action writes comes as the system. The hook looks for a price only when a person saves. An action that makes lines numbers them itself and its lines pass the hook by, so Copy and *Order* look the prices up themselves, with the same shared text |
+| The day of an order (rule 29) | The day where the company is, at UTC+14 and at UTC−12 |
+| Who sees a sales price | No clerk, stock manager or employee: not on the record, by naming the field, sorting or filtering by it (403), in an export, in the audit log or the activity stream, nor over MCP. **A clerk's print of an order shows no price, but the headings *price*, *discount* and *amount* over empty columns**, in the raw names of the fields |
+| Deleting a sales order line that a purchase order line names | The platform empties the link with the rights of who deletes. **Refused for Sales**, who may not change a purchase order, and on a confirmed purchase order for everyone. When the hook of the sales order line empties the link first, as the system, all are deleted and the link is empty |
+| Confirm that has to wait for someone else | After 10 s it goes through. After 40 s it does not: nothing is written, the order is still a draft and pressing again works. The user reads *Action '…' timed out: it exceeded its 30000 ms time limit while waiting on platform calls, and was stopped.* It is said **only when the other one has finished**, not after 30 s |
+| The company's own header on a print after an upgrade | It stays. The administrator's change is a copy of the whole page, so what a later version changes on that print does not reach the company until the change is taken back |
+| Ticking lines of several orders on a phone | The cards have *Select* under ⋮, and *Deliver* appears for the ticked lines. **Pressing it does nothing**: the platform never opens a dialog for ticked records on a phone ([objectstack#44583](https://github.com/objectstack-ai/objectstack/issues/44583)). On a phone *Deliver* is pressed on each order until that is fixed |
+| The same on a computer | One dialog for all ticked lines, and one run. It then says how many records it took and not the action's own message |
+| Where a list that is worked out when opened can be shown | In the dialog that follows a button, as a table. A page cannot do it in 19.0.0. On a phone the table is wider than the dialog |
+
 ## Not tried
-
-A 500-line delivery of items with many batches each, the job of rule 43 with 5,000 waiting lines, a print with the customer's own
-header after an upgrade, and what a user sees whose posting waits for a long one. They are in the design's list for the skeleton
-PR.
-
-The races the second review added are not tried either: a receipt that reserves a batch for one order against Confirm of another, and
-*Order* pressed twice on one level. Both now take the same row first, which is the way that was measured above.
 
 Another session measured on the same version that a job body's `ctx.api.transaction` opens no transaction
 ([objectstack#44521](https://github.com/objectstack-ai/objectstack/issues/44521)): rows written before an error stay, and a conditional

@@ -1,0 +1,260 @@
+import { F, P } from '@objectstack/spec';
+
+/**
+ * What the lines of both orders have in common, and those of receipts and deliveries. The words are those of docs/stages/02/design.md,
+ * *Words used here*. "Delivered" reads "received" on a purchase order; the name of the field is the same on both, so that one source
+ * text can work with either.
+ */
+const quantity = (label: string, inlineHelpText?: string) => ({
+  type: 'number' as const,
+  label,
+  readonly: true,
+  precision: 15,
+  scale: 5,
+  defaultValue: 0,
+  unitConfig: { unitMode: 'record' as const, unitField: 'base_unit' },
+  inlineHelpText,
+});
+
+/** The quantities of an order line, in the item's base unit. Only actions write them, never a person. */
+export const orderQuantities = (delivered: 'Delivered' | 'Received') => ({
+  ordered_quantity: quantity('Ordered', 'What the line asked for when the order was last confirmed.'),
+  delivered_quantity: quantity(delivered, `What has ${delivered === 'Received' ? 'come' : 'gone out'} so far. Returns are not taken off.`),
+  returned_quantity: quantity('Returned', 'What was sent back.'),
+  to_replace_quantity: quantity('To Be Replaced', 'The part of what was returned for which a replacement was asked.'),
+  open_quantity: quantity('Open', `What is still to be ${delivered.toLowerCase()}. Zero while the order is closed or cancelled.`),
+  billed_quantity: quantity('Billed', 'Always zero for now: bills come with a later version.'),
+});
+export const reservedQuantity = quantity('Reserved', 'The part of what is open for which stock is held in the warehouse of the line.');
+
+/** The item of an order line and how much of it. */
+export const orderedItem = () => ({
+  // The line hook writes it: nobody sets a number, so none is there twice.
+  line_number: { type: 'number' as const, label: 'Line', scale: 0, readonly: true },
+  item: {
+    type: 'lookup' as const,
+    label: 'Item',
+    reference: 'erp_item',
+    required: true,
+    deleteBehavior: 'restrict' as const,
+    descriptionField: 'code',
+    lookupFilters: [{ field: 'active', operator: 'eq' as const, value: true }],
+    lookupAutofill: [{ target: 'unit', source: 'base_unit', overwrite: true }],
+  },
+  // An item is shown by its name with the code beside it.
+  item_code: { type: 'formula' as const, label: 'Item Code', returnType: 'text' as const, expression: F`record.item.code` },
+  description: { type: 'textarea' as const, label: 'Description', maxLength: 4000, inlineHelpText: 'Printed below the item.' },
+  quantity: {
+    type: 'number' as const,
+    label: 'Quantity',
+    required: true,
+    precision: 15,
+    scale: 5,
+    min: 0,
+    unitConfig: { unitMode: 'record' as const, unitField: 'unit' },
+  },
+  unit: { type: 'text' as const, label: 'Unit', inlineHelpText: "The item's base unit or one of its other units." },
+  base_units_per_unit: {
+    type: 'number' as const,
+    label: 'Base Units per Unit',
+    readonly: true,
+    precision: 15,
+    scale: 5,
+    inlineHelpText: 'What the unit held when the line was first confirmed.',
+  },
+  base_quantity: { ...quantity('In Base Units'), defaultValue: undefined },
+  // The item's base unit, for the quantities kept in it. The platform shows the name of a stored unit, but only the code of one that a formula returns.
+  base_unit: { type: 'text' as const, label: 'Base Unit', readonly: true, hidden: true },
+  warehouse: {
+    type: 'lookup' as const,
+    label: 'Warehouse',
+    reference: 'erp_warehouse',
+    deleteBehavior: 'restrict' as const,
+    descriptionField: 'code',
+    lookupFilters: [{ field: 'active', operator: 'eq' as const, value: true }],
+    inlineHelpText: "Leave empty for the order's warehouse. A service has none.",
+  },
+  // Whether the line was part of an order when that was confirmed. Never read from the ordered quantity, which can be zero then too (rule 26).
+  confirmed: { type: 'boolean' as const, label: 'Confirmed', readonly: true, defaultValue: false },
+  // Whether the line was saved with another unit since the last Confirm. The next one then takes what its unit holds at that moment, also when it is
+  // again the unit the line had, and sets this back (rule 26).
+  unit_changed: { type: 'boolean' as const, label: 'Unit Changed', readonly: true, hidden: true, defaultValue: false },
+});
+
+/** Price, discount and amount of an order line, for who holds the capability. `order` is the name of the line's order field. */
+export const priceOfLine = (order: string, capability: string) => ({
+  price: {
+    type: 'number' as const,
+    label: 'Price',
+    precision: 15,
+    scale: 5,
+    min: 0,
+    requiredPermissions: [capability],
+    inlineHelpText: 'For one of the unit of this line, without tax, in the currency of the order.',
+  },
+  discount: {
+    type: 'percent' as const,
+    label: 'Discount',
+    precision: 5,
+    scale: 2,
+    min: 0,
+    max: 100,
+    defaultValue: 0,
+    percentDisplay: 'plain' as const,
+    requiredPermissions: [capability],
+  },
+  amount: {
+    type: 'currency' as const,
+    label: 'Amount',
+    readonly: true,
+    currencyConfig: { currencyMode: 'record' as const, currencyField: `${order}.currency` },
+    requiredPermissions: [capability],
+  },
+});
+
+/** The total of an order. The line hook writes it: a summary field is worked out again on every write of a line (objectstack-ai/objectstack#44309). */
+export const orderTotal = (capability: string) => ({
+  type: 'currency' as const,
+  label: 'Total',
+  readonly: true,
+  currencyConfig: { currencyMode: 'record' as const, currencyField: 'currency' },
+  requiredPermissions: [capability],
+  inlineHelpText: 'Without tax.',
+});
+
+/** What both orders keep about being confirmed, and what the bodies that work on any document read. */
+export const orderHistory = {
+  revision: { type: 'number' as const, label: 'Revision', scale: 0, readonly: true, defaultValue: 0, inlineHelpText: 'How often the order was confirmed.' },
+  first_confirmed_at: { type: 'datetime' as const, label: 'First Confirmed', readonly: true },
+  status: {
+    type: 'select' as const,
+    label: 'Status',
+    readonly: true,
+    defaultValue: 'draft',
+    options: [
+      { value: 'draft', label: 'Draft', color: 'gray' },
+      { value: 'confirmed', label: 'Confirmed', color: 'green' },
+      { value: 'closed', label: 'Closed', color: 'blue' },
+      { value: 'cancelled', label: 'Cancelled', color: 'orange' },
+    ],
+  },
+};
+export const ORDER_CLOSED_STATES = { status: ['confirmed', 'closed', 'cancelled'] };
+
+/** Status of a receipt, a delivery or a return, as on a stock movement. */
+export const postedStatus = {
+  type: 'select' as const,
+  label: 'Status',
+  readonly: true,
+  defaultValue: 'draft',
+  options: [
+    { value: 'draft', label: 'Draft', color: 'gray' },
+    { value: 'posted', label: 'Posted', color: 'green' },
+    { value: 'reversed', label: 'Reversed', color: 'orange' },
+    { value: 'reversal', label: 'Reversal', color: 'yellow' },
+  ],
+};
+export const POSTED_CLOSED_STATES = { status: ['posted', 'reversed', 'reversal'] };
+
+/** The fields for the bodies, on every document. */
+export const forBodies = {
+  // The highest number a line has had. The line hook gives a new line the next one.
+  last_line_number: { type: 'number' as const, label: 'Last Line', scale: 0, defaultValue: 0, readonly: true, hidden: true },
+  // A body is not told what day it is where the company is, but a formula knows.
+  today: { type: 'formula' as const, label: 'Today', returnType: 'date' as const, expression: F`today()`, hidden: true },
+};
+
+/** The lines of receipts and deliveries. `order_line` names the object of the order lines, `own` that of these lines. */
+export const movedLine = (orderLine: string, own: string) => ({
+  line_number: { type: 'number' as const, label: 'Line', scale: 0, readonly: true },
+  // The line hook looks the barcode up among the open order lines, and empties this field.
+  barcode: {
+    type: 'text' as const,
+    label: 'Barcode',
+    maxLength: 100,
+    inlineHelpText: 'Scan or type a barcode. Saving fills in the order line and the unit.',
+  },
+  order_line: {
+    type: 'lookup' as const,
+    label: 'Order Line',
+    reference: orderLine,
+    requiredWhen: P`isBlank(record.barcode)`,
+    deleteBehavior: 'restrict' as const,
+    descriptionField: 'description',
+    lookupFilters: [{ field: 'open_quantity', operator: 'gt' as const, value: 0 }],
+    lookupAutofill: [{ target: 'unit', source: 'unit', overwrite: true }],
+  },
+  // From the order line. The line hook writes it.
+  item: { type: 'lookup' as const, label: 'Item', reference: 'erp_item', readonly: true, deleteBehavior: 'restrict' as const, descriptionField: 'code' },
+  item_code: { type: 'formula' as const, label: 'Item Code', returnType: 'text' as const, expression: F`record.item.code` },
+  batch: {
+    type: 'lookup' as const,
+    label: 'Batch',
+    reference: 'erp_batch',
+    deleteBehavior: 'restrict' as const,
+    descriptionField: 'expires_on',
+    dependsOn: ['item'],
+  },
+  quantity: {
+    type: 'number' as const,
+    label: 'Quantity',
+    required: true,
+    precision: 15,
+    scale: 5,
+    unitConfig: { unitMode: 'record' as const, unitField: 'unit' },
+  },
+  unit: { type: 'text' as const, label: 'Unit', inlineHelpText: "The item's base unit or one of its other units." },
+  base_units_per_unit: {
+    type: 'number' as const,
+    label: 'Base Units per Unit',
+    readonly: true,
+    precision: 15,
+    scale: 5,
+    inlineHelpText: 'What the unit held when this was posted.',
+  },
+  base_quantity: { ...quantity('In Base Units'), defaultValue: undefined },
+  base_unit: { type: 'text' as const, label: 'Base Unit', readonly: true, hidden: true },
+  returned_line: {
+    type: 'lookup' as const,
+    label: 'Sent Back',
+    reference: own,
+    readonly: true,
+    deleteBehavior: 'restrict' as const,
+    relatedList: false as const,
+    visibleWhen: P`has(record.returned_line) && record.returned_line != null`,
+    inlineHelpText: 'The line that these goods came with.',
+  },
+  replacement_wanted: {
+    type: 'boolean' as const,
+    label: 'Replacement Wanted',
+    defaultValue: false,
+    visibleWhen: P`has(record.returned_line) && record.returned_line != null`,
+    inlineHelpText: 'The goods are open on the order again.',
+  },
+});
+
+/** The groups on the page of an order line. `more` are the fields that only one side has, `quantities` those besides the common ones. */
+export const orderLineGroups = (order: string, more: string[], quantities: string[] = []) => [
+  {
+    key: 'line',
+    label: 'Line',
+    fields: [order, 'line_number', 'item', 'item_code', 'description', 'quantity', 'unit', 'base_quantity', 'base_units_per_unit', 'warehouse', 'confirmed', ...more],
+  },
+  { key: 'price', label: 'Price', fields: ['price', 'discount', 'amount'] },
+  {
+    key: 'quantities',
+    label: 'In Base Units',
+    fields: ['ordered_quantity', 'delivered_quantity', 'returned_quantity', 'to_replace_quantity', 'open_quantity', ...quantities, 'billed_quantity'],
+  },
+];
+/** The group on the page of a receipt or delivery line. */
+export const movedLineGroups = (document: string) => [
+  {
+    key: 'line',
+    label: 'Line',
+    fields: [
+      document, 'line_number', 'barcode', 'order_line', 'item', 'item_code', 'batch', 'quantity', 'unit', 'base_quantity', 'base_units_per_unit',
+      'returned_line', 'replacement_wanted',
+    ],
+  },
+];

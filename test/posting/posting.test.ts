@@ -45,6 +45,13 @@ describe('The posting routine', () => {
     source: { object: 'erp_stock_movement', record: 'probe', line: 'probe', line_number: 1, document_number: 'PROBE' },
   });
 
+  /** The whole sentence, with what it lists in the order of the item codes. */
+  const sorted = (message?: string) => message?.replace(/: (.+)\.$/, (_, list) => `: ${list.split(/, (?=[A-Z])/).sort().join(', ')}.`);
+
+  it('refuses a posting that does not say its date', async () => {
+    expect(await probe({ rows: [] })).toMatchObject({ ok: false, status: 500 });
+  });
+
   it('refuses a closed period also for a document without ledger rows (rule 13)', async () => {
     await room.closeThrough(day(-3));
     expect(await probe({ date: day(-3), rows: [] })).toMatchObject({
@@ -59,9 +66,8 @@ describe('The posting routine', () => {
     await room.receive('SHOP', [{ item: 'SCREW', quantity: 5 }]);
     const answer = await probe({ date: day(), rows: [issueOf('DESK', 'MAIN', 11), issueOf('SCREW', 'SHOP', 7)] });
     expect(answer).toMatchObject({ ok: false, code: 'NOT_ENOUGH_STOCK' });
-    expect(answer.message).toMatch(/^Not enough stock: /);
-    expect(answer.message).toContain('DESK (11 asked, 10 on hand) in MAIN');
-    expect(answer.message).toContain('SCREW (7 asked, 5 on hand) in SHOP');
+    // The shortages are in the order of the ids of their balances.
+    expect(sorted(answer.message)).toBe('Not enough stock: DESK (11 asked, 10 on hand) in MAIN, SCREW (7 asked, 5 on hand) in SHOP.');
   });
 
   it('names the warehouse of every shortage on a past day', async () => {
@@ -69,8 +75,8 @@ describe('The posting routine', () => {
     await room.receive('SHOP', [{ item: 'SCREW', quantity: 5 }]);
     const answer = await probe({ date: day(-2), rows: [issueOf('DESK', 'MAIN', 3, day(-2)), issueOf('SCREW', 'SHOP', 4, day(-2))] });
     expect(answer).toMatchObject({ ok: false, code: 'NOT_ENOUGH_STOCK_THEN' });
-    expect(answer.message).toMatch(/^Not enough stock on past days: /);
-    expect(answer.message).toContain(`DESK (${day(-2)} would end with -3) in MAIN`);
-    expect(answer.message).toContain(`SCREW (${day(-2)} would end with -4) in SHOP`);
+    expect(sorted(answer.message)).toBe(
+      `Not enough stock on past days: DESK (${day(-2)} would end with -3) in MAIN, SCREW (${day(-2)} would end with -4) in SHOP.`,
+    );
   });
 });

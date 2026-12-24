@@ -4,31 +4,45 @@ import config from '../fixtures/config';
 import { bootCompany, day, type Company, type Role } from '../fixtures/stock-company';
 import { NOT_SERVED } from './not-served';
 
-// The role table of docs/stages/01/design.md, as far as nothing has to be posted for it. Posting: roles.test.ts.
+// The role table of docs/stages/01/design.md, and of stage 2 below, as far as nothing has to be posted for it. Posting: roles.test.ts.
 // r read, c create, e edit, d delete any, o delete only what one created. Movements and counts are drafts here.
 const TABLE: Record<string, Record<Role, string>> = {
-  erp_item: { employee: 'r', clerk: 'r', manager: 'r', masterData: 'rced', seesCosts: 'r' },
-  erp_item_group: { employee: 'r', clerk: 'r', manager: 'r', masterData: 'rced', seesCosts: 'r' },
-  erp_item_unit: { employee: 'r', clerk: 'r', manager: 'r', masterData: 'rced', seesCosts: 'r' },
-  erp_warehouse: { employee: 'r', clerk: 'r', manager: 'r', masterData: 'rced', seesCosts: 'r' },
-  erp_batch: { employee: 'r', clerk: 'rc', manager: 'rce', masterData: 'rced', seesCosts: 'r' },
-  erp_reorder_level: { employee: 'r', clerk: 'r', manager: 'rced', masterData: 'r', seesCosts: 'r' },
-  erp_customer: { employee: '', clerk: 'r', manager: 'r', masterData: 'rced', seesCosts: '' },
-  erp_supplier: { employee: '', clerk: 'r', manager: 'r', masterData: 'rced', seesCosts: '' },
-  erp_stock_balance: { employee: 'r', clerk: 'r', manager: 'r', masterData: 'r', seesCosts: 'r' },
-  erp_stock_ledger: { employee: '', clerk: 'r', manager: 'r', masterData: '', seesCosts: '' },
-  erp_stock_movement: { employee: '', clerk: 'rceo', manager: 'rced', masterData: '', seesCosts: '' },
-  erp_stock_movement_line: { employee: '', clerk: 'rced', manager: 'rced', masterData: '', seesCosts: '' },
-  erp_stock_count: { employee: '', clerk: 'rce', manager: 'rced', masterData: '', seesCosts: '' },
-  erp_stock_count_line: { employee: '', clerk: 'rced', manager: 'rced', masterData: '', seesCosts: '' },
-  erp_stock_closing: { employee: '', clerk: 'r', manager: 'rc', masterData: '', seesCosts: '' },
+  erp_item: { employee: 'r', clerk: 'r', manager: 'r', masterData: 'rced', seesCosts: 'r', sales: 'r', purchasing: 'r' },
+  erp_item_group: { employee: 'r', clerk: 'r', manager: 'r', masterData: 'rced', seesCosts: 'r', sales: 'r', purchasing: 'r' },
+  erp_item_unit: { employee: 'r', clerk: 'r', manager: 'r', masterData: 'rced', seesCosts: 'r', sales: 'r', purchasing: 'r' },
+  erp_warehouse: { employee: 'r', clerk: 'r', manager: 'r', masterData: 'rced', seesCosts: 'r', sales: 'r', purchasing: 'r' },
+  erp_batch: { employee: 'r', clerk: 'rc', manager: 'rce', masterData: 'rced', seesCosts: 'r', sales: 'r', purchasing: 'r' },
+  erp_reorder_level: { employee: 'r', clerk: 'r', manager: 'rced', masterData: 'r', seesCosts: 'r', sales: 'r', purchasing: 'r' },
+  erp_customer: { employee: '', clerk: 'r', manager: 'r', masterData: 'rced', seesCosts: '', sales: 'r', purchasing: 'r' },
+  erp_supplier: { employee: '', clerk: 'r', manager: 'r', masterData: 'rced', seesCosts: '', sales: 'r', purchasing: 'r' },
+  erp_stock_balance: { employee: 'r', clerk: 'r', manager: 'r', masterData: 'r', seesCosts: 'r', sales: 'r', purchasing: 'r' },
+  erp_stock_ledger: { employee: '', clerk: 'r', manager: 'r', masterData: '', seesCosts: '', sales: '', purchasing: '' },
+  erp_stock_movement: { employee: '', clerk: 'rceo', manager: 'rced', masterData: '', seesCosts: '', sales: '', purchasing: '' },
+  erp_stock_movement_line: { employee: '', clerk: 'rced', manager: 'rced', masterData: '', seesCosts: '', sales: '', purchasing: '' },
+  erp_stock_count: { employee: '', clerk: 'rce', manager: 'rced', masterData: '', seesCosts: '', sales: '', purchasing: '' },
+  erp_stock_count_line: { employee: '', clerk: 'rced', manager: 'rced', masterData: '', seesCosts: '', sales: '', purchasing: '' },
+  erp_stock_closing: { employee: '', clerk: 'r', manager: 'rc', masterData: '', seesCosts: '', sales: '', purchasing: '' },
+  // The role table of docs/stages/02/design.md
+  erp_customer_address: { employee: '', clerk: 'r', manager: 'r', masterData: 'rced', seesCosts: '', sales: 'rce', purchasing: 'r' },
+  erp_sales_price: { employee: '', clerk: '', manager: '', masterData: 'rced', seesCosts: '', sales: 'r', purchasing: '' },
+  erp_supplier_item: { employee: '', clerk: '', manager: 'r', masterData: 'r', seesCosts: '', sales: '', purchasing: 'rced' },
+  erp_sales_order: { employee: '', clerk: 'r', manager: 'r', masterData: '', seesCosts: '', sales: 'rced', purchasing: 'r' },
+  erp_sales_order_line: { employee: '', clerk: 'r', manager: 'r', masterData: '', seesCosts: '', sales: 'rced', purchasing: 'r' },
+  erp_purchase_order: { employee: '', clerk: 'r', manager: 'r', masterData: '', seesCosts: '', sales: 'r', purchasing: 'rced' },
+  erp_purchase_order_line: { employee: '', clerk: 'r', manager: 'r', masterData: '', seesCosts: '', sales: 'r', purchasing: 'rced' },
+  erp_delivery: { employee: '', clerk: 'rceo', manager: 'rced', masterData: '', seesCosts: '', sales: 'rceo', purchasing: 'r' },
+  erp_delivery_line: { employee: '', clerk: 'rced', manager: 'rced', masterData: '', seesCosts: '', sales: 'rced', purchasing: 'r' },
+  erp_purchase_receipt: { employee: '', clerk: 'rceo', manager: 'rced', masterData: '', seesCosts: '', sales: 'r', purchasing: 'rceo' },
+  erp_purchase_receipt_line: { employee: '', clerk: 'rced', manager: 'rced', masterData: '', seesCosts: '', sales: 'r', purchasing: 'rced' },
 };
 const EXPORTS: Record<Role, string[]> = {
   employee: [],
   clerk: [],
-  manager: Object.keys(TABLE),
+  manager: Object.keys(TABLE).filter((object) => TABLE[object].manager), // whatever they may read
   masterData: ['erp_item', 'erp_customer', 'erp_supplier'],
   seesCosts: [],
+  sales: ['erp_sales_order', 'erp_sales_order_line'],
+  purchasing: ['erp_purchase_order', 'erp_purchase_order_line'],
 };
 const ROLES = Object.keys(EXPORTS) as Role[];
 
@@ -55,7 +69,8 @@ describe('Who may do what, before posting is built', () => {
   /** Values of a new record that nothing but a missing right refuses, and an edit of it. */
   const sample = async (object: string): Promise<[Record<string, unknown>, Record<string, unknown>]> => {
     const n = ++next;
-    const { items, warehouses } = company;
+    const { items, warehouses, customers, suppliers } = company;
+    const parent = async (master: string) => seed(master, (await sample(master))[0]);
     const newItem = () => seed('erp_item', { code: `P${n}`, name: `Part ${n}`, base_unit: 'H87', decimals: 0 });
     const named = [{ code: `C${n}`, name: `Name ${n}` }, { name: `Renamed ${n}` }] as const;
     switch (object) {
@@ -94,6 +109,28 @@ describe('Who may do what, before posting is built', () => {
         return [{ stocktake: await seed('erp_stock_count', { warehouse: warehouses.MAIN }), line_number: 1, item: items.DESK }, { line_number: 2 }];
       case 'erp_stock_closing':
         return [{ closed_through: day(-400) }, { closed_through: day(-300) }];
+      case 'erp_customer_address':
+        return [{ customer: customers.NORTH, name: `Place ${n}`, address: { street: 'Mill Road 1' } }, named[1]];
+      case 'erp_sales_price':
+        return [{ item: await newItem(), unit: 'H87', currency: 'USD', price: 10 }, { valid_from: day(30) }];
+      case 'erp_supplier_item':
+        return [{ item: await newItem(), supplier: suppliers.MILL, unit: 'H87' }, { supplier_code: 'M-1' }];
+      case 'erp_sales_order':
+        return [{ customer: customers.NORTH, currency: 'USD' }, { note: 'Ring twice' }];
+      case 'erp_purchase_order':
+        return [{ supplier: suppliers.MILL, currency: 'USD' }, { note: 'Ring twice' }];
+      case 'erp_delivery':
+        return [{ customer: customers.NORTH }, { note: 'Ring twice' }];
+      case 'erp_purchase_receipt':
+        return [{ supplier: suppliers.MILL }, { note: 'Ring twice' }];
+      case 'erp_sales_order_line':
+        return [{ sales_order: await parent('erp_sales_order'), item: items.DESK, quantity: 1 }, { quantity: 2 }];
+      case 'erp_purchase_order_line':
+        return [{ purchase_order: await parent('erp_purchase_order'), item: items.DESK, quantity: 1 }, { quantity: 2 }];
+      case 'erp_delivery_line':
+        return [{ delivery: await parent('erp_delivery'), order_line: await parent('erp_sales_order_line'), quantity: 1 }, { quantity: 2 }];
+      case 'erp_purchase_receipt_line':
+        return [{ purchase_receipt: await parent('erp_purchase_receipt'), order_line: await parent('erp_purchase_order_line'), quantity: 1 }, { quantity: 2 }];
       default:
         return [...named];
     }

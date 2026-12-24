@@ -1,5 +1,8 @@
+import { ORDER_REFUSALS } from './order-refusals.js';
+
 /**
- * Every refusal of stage 1, by rule of docs/stages/01/design.md: the one place where their sentences are written.
+ * Every refusal of stage 1, by rule of docs/stages/01/design.md: the one place where their sentences are written. Those of stage 2
+ * are in `order-refusals.ts`.
  * A body throws `{ code, params }`, and the platform answers with the sentence; `refusals(…)` puts the ones a body can throw
  * on its action, hook or job.
  *
@@ -316,6 +319,7 @@ const REFUSALS = {
       through: { message: '{{group}} cannot belong to {{parent}}, because {{parent}} already belongs to {{group}}, directly or through other groups.' },
     },
   },
+  ...ORDER_REFUSALS,
 } satisfies Record<string, { message: string; status: number; params?: string[]; reasons?: Record<string, { message: string }> }>;
 
 export type RefusalCode = keyof typeof REFUSALS;

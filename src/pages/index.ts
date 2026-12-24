@@ -3,3 +3,7 @@
 export { CountPage } from './count.page.js';
 export { CountingSheet } from './counting-sheet.page.js';
 export { MovementSlip } from './movement-slip.page.js';
+export { DeliveryNote } from './delivery-note.page.js';
+export { PickingSlip } from './picking-slip.page.js';
+export { PurchaseOrderPrint } from './purchase-order-print.page.js';
+export { SalesOrderPrint } from './sales-order-print.page.js';

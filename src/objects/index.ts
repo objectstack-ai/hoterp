@@ -2,11 +2,22 @@
 // this index does not export is never loaded.
 export { Batch } from './batch.object.js';
 export { Customer } from './customer.object.js';
+export { CustomerAddress } from './customer-address.object.js';
+export { Delivery } from './delivery.object.js';
+export { DeliveryLine } from './delivery-line.object.js';
 export { Item } from './item.object.js';
 export { ItemGroup } from './item-group.object.js';
 export { ItemUnit } from './item-unit.object.js';
 export { LowStockNotice } from './low-stock-notice.object.js';
+export { PurchaseOrder } from './purchase-order.object.js';
+export { PurchaseOrderLine } from './purchase-order-line.object.js';
+export { PurchaseReceipt } from './purchase-receipt.object.js';
+export { PurchaseReceiptLine } from './purchase-receipt-line.object.js';
 export { ReorderLevel } from './reorder-level.object.js';
+export { ReservedBeyondNotice } from './reserved-beyond-notice.object.js';
+export { SalesOrder } from './sales-order.object.js';
+export { SalesOrderLine } from './sales-order-line.object.js';
+export { SalesPrice } from './sales-price.object.js';
 export { StockBalance } from './stock-balance.object.js';
 export { StockClosing } from './stock-closing.object.js';
 export { StockCount } from './stock-count.object.js';
@@ -15,4 +26,5 @@ export { StockLedger } from './stock-ledger.object.js';
 export { StockMovement } from './stock-movement.object.js';
 export { StockMovementLine } from './stock-movement-line.object.js';
 export { Supplier } from './supplier.object.js';
+export { SupplierItem } from './supplier-item.object.js';
 export { Warehouse } from './warehouse.object.js';

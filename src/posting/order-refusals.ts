@@ -1,0 +1,329 @@
+/**
+ * Every refusal of stage 2, part 2A, by rule of docs/stages/02/design.md: the one place where their sentences are written.
+ * `refusals.ts` puts them together with those of stage 1, which hold here too: units and decimals (rule 26), dates and closed periods
+ * (rules 29 and 33), missing stock and batches (rule 33). Its head says what a body passes. Besides that:
+ *
+ * - `order`: the number of the order behind a line, where `document` is the receipt or delivery itself;
+ * - `orders`, `drafts`: several document numbers as one text, separated by commas;
+ * - quantities are in the item's base unit and as text, in the item's decimals.
+ *
+ * Rules 41, 43 to 45 and 48 decide what happens and refuse nothing, or say in the answer of the action what came of it.
+ */
+export const ORDER_REFUSALS = {
+  // ⛔ Goes when the last card of stage 2A has landed.
+  NOT_BUILT_YET: { message: 'This is not built yet.', status: 409 },
+
+  // The states of an order: who comes too late, and what goes with which state
+  ORDER_JUST_CHANGED: {
+    message: '{{document}} has just been confirmed, closed or cancelled, so your change was not saved. To change it, reopen it first.',
+    status: 409,
+    params: ['document'],
+  },
+  ORDER_ALREADY_CONFIRMED: { message: '{{document}} is already confirmed.', status: 409, params: ['document'] },
+  ORDER_IS_DRAFT: {
+    message: '{{document}} is a draft. Confirm it first.',
+    status: 409,
+    params: ['document'],
+    reasons: {
+      reopen: { message: '{{document}} is a draft already. Change it, then confirm it.' },
+      dates: { message: '{{document}} is a draft. Change the dates on its lines, then confirm it.' },
+      close: { message: '{{document}} has never been confirmed, so nothing on it is open. Cancel it, or delete it.' },
+    },
+  },
+  ORDER_IS_CLOSED: { message: '{{document}} is closed. Reopen it first.', status: 409, params: ['document'] },
+  ORDER_IS_CANCELLED: {
+    message: '{{document}} is cancelled, and that is for good. Copy it to order the same again.',
+    status: 409,
+    params: ['document'],
+  },
+  ORDER_WAS_CONFIRMED: {
+    message: '{{document}} has been confirmed before, so it is not deleted. Cancel it, or close it if something has already moved.',
+    status: 409,
+    params: ['document'],
+  },
+
+  // 26: what a line asks for
+  ZERO_ON_NEW_LINE: {
+    message: 'Line {{line}}: the quantity of {{item}} is zero. Enter one, or delete the line. Only a line that was confirmed before may be zero.',
+    status: 400,
+    params: ['line', 'item'],
+  },
+
+  // 28: prices. Their decimals and limits are on the fields (rule 27), and the platform says what is wrong with them.
+  PRICE_MISSING: {
+    message: '{{document}} is not confirmed, because line {{line}}, {{item}}, has no price. Enter one. Zero is a price too.',
+    status: 409,
+    params: ['document', 'line', 'item', 'items'],
+    reasons: {
+      // items: 'line 2 (DESK), line 5 (SCREW)'
+      several: { message: '{{document}} is not confirmed, because these have no price: {{items}}. Enter one for each. Zero is a price too.' },
+    },
+  },
+
+  // 29: what an order needs to be confirmed
+  ORDER_WITHOUT_LINES: {
+    message: '{{document}} has no lines yet. Add at least one, then confirm it.',
+    status: 400,
+    params: ['document'],
+    reasons: {
+      zero: { message: 'Every line of {{document}} is zero. Enter a quantity on at least one, or cancel the order.' },
+    },
+  },
+  ORDER_TOO_LONG: {
+    message: '{{document}} has {{lines}} lines, and an order has at most 500. Put the rest on another order.',
+    status: 400,
+    params: ['document', 'lines'],
+  },
+  PARTY_INACTIVE: {
+    message: '{{party}} is inactive, so {{document}} cannot be confirmed.',
+    status: 409,
+    params: ['party', 'document'],
+  },
+  ORDERED_ITEM_INACTIVE: {
+    message: 'Line {{line}}: {{item}} is inactive and cannot be ordered.',
+    status: 409,
+    params: ['line', 'item'],
+  },
+  LINE_WAREHOUSE_INACTIVE: {
+    message: 'Line {{line}}: {{warehouse}} is inactive. Choose another warehouse for {{item}}.',
+    status: 409,
+    params: ['line', 'item', 'warehouse'],
+  },
+  LINE_WAREHOUSE_MISSING: {
+    message: 'Line {{line}}: choose the warehouse for {{item}}.',
+    status: 400,
+    params: ['line', 'item'],
+  },
+  SERVICE_HAS_WAREHOUSE: {
+    message: 'Line {{line}}: {{item}} is a service and has no warehouse. Remove it from the line.',
+    status: 400,
+    params: ['line', 'item'],
+  },
+  FOR_ANOTHER_ITEM: {
+    message: 'Line {{line}} orders {{item}}, but line {{order_line}} of {{order}}, which it is for, asks for {{other_item}}.',
+    status: 409,
+    params: ['line', 'item', 'order', 'order_line', 'other_item'],
+  },
+  BEFORE_ORDER_DATE: {
+    message: 'Line {{line}}: {{item}} cannot be expected on {{date}}, because the order is dated {{order_date}}.',
+    status: 400,
+    params: ['line', 'item', 'date', 'order_date'],
+    reasons: {
+      wanted: { message: 'Line {{line}}: {{item}} cannot be wanted on {{date}}, because the order is dated {{order_date}}.' },
+      promised: { message: 'Line {{line}}: {{item}} cannot be promised on {{date}}, because the order is dated {{order_date}}.' },
+    },
+  },
+
+  // 31: what stays on an order that was confirmed before
+  LINE_KEEPS_ITEM: {
+    message:
+      'Line {{line}} of {{document}} has been confirmed, so its item and its warehouse stay. Lower its quantity instead, and add a line for the other one.',
+    status: 409,
+    params: ['document', 'line'],
+  },
+  ORDER_KEEPS_PARTY: {
+    message: '{{document}} has been confirmed before, so its customer and its currency stay. Copy it for another customer.',
+    status: 409,
+    params: ['document'],
+    reasons: {
+      supplier: { message: '{{document}} has been confirmed before, so its supplier and its currency stay. Copy it for another supplier.' },
+    },
+  },
+  LINE_IS_NAMED: {
+    message: 'Line {{line}} of {{document}} is not deleted, because {{other}} names it. Set its quantity to what has been delivered, or to zero.',
+    status: 409,
+    params: ['document', 'line', 'other'],
+    reasons: {
+      received: { message: 'Line {{line}} of {{document}} is not deleted, because {{other}} names it. Set its quantity to what has been received, or to zero.' },
+    },
+  },
+  LESS_THAN_DELIVERED: {
+    message: 'Line {{line}}: {{quantity}} {{item}} is less than the {{delivered}} that have already been delivered.',
+    status: 409,
+    params: ['line', 'item', 'quantity', 'delivered'],
+    reasons: {
+      received: { message: 'Line {{line}}: {{quantity}} {{item}} is less than the {{delivered}} that have already been received.' },
+    },
+  },
+
+  // 32: cancelling
+  ORDER_HAS_MOVED: {
+    message: '{{document}} is not cancelled, because {{delivered}} {{item}} of line {{line}} have been delivered. Close it instead.',
+    status: 409,
+    params: ['document', 'line', 'item', 'delivered'],
+    reasons: {
+      received: { message: '{{document}} is not cancelled, because {{delivered}} {{item}} of line {{line}} have been received. Close it instead.' },
+    },
+  },
+
+  // 34: whose order, which item, in which state
+  ORDER_LINE_MISSING: { message: 'Line {{line}}: choose the order line, or scan a barcode.', status: 400, params: ['line'] },
+  ORDER_LINE_GONE: { message: 'This order line has just been deleted, so the line was not saved. Choose another one.', status: 409 },
+  BARCODE_NOT_ORDERED: {
+    message: 'Line {{line}}: {{party}} has nothing open with the barcode {{barcode}}.',
+    status: 409,
+    params: ['line', 'party', 'barcode'],
+  },
+  ORDER_OF_ANOTHER_PARTY: {
+    message: 'Line {{line}}: {{order}} is an order of {{other_party}}, and {{document}} is for {{party}}.',
+    status: 409,
+    params: ['line', 'order', 'document', 'party', 'other_party'],
+  },
+  NOT_THE_ORDERED_ITEM: {
+    message: 'Line {{line}}: {{order}} asks for {{other_item}} there and not for {{item}}. Choose the order line again.',
+    status: 409,
+    params: ['line', 'order', 'item', 'other_item'],
+  },
+  ORDER_NOT_READY: {
+    message: 'Line {{line}}: {{order}} is being changed. {{document}} can be posted once the order is confirmed again.',
+    status: 409,
+    params: ['line', 'order', 'document'],
+    reasons: {
+      never: { message: 'Line {{line}}: {{order}} has not been confirmed yet. Confirm it, then post {{document}}.' },
+      closed: { message: 'Line {{line}}: {{order}} is closed. Reopen and confirm it, then post {{document}}.' },
+      cancelled: { message: 'Line {{line}}: {{order}} is cancelled. Delete the line.' },
+    },
+  },
+
+  // 35: not more than ordered
+  MORE_THAN_ORDERED: {
+    message:
+      'Line {{line}}: {{quantity}} {{item}} are too many for {{order}}. {{ordered}} are ordered, {{delivered}} have been delivered, and at most {{rest}} more can be. Lower the quantity, or ask Sales to change the order.',
+    status: 409,
+    params: ['line', 'item', 'order', 'quantity', 'ordered', 'delivered', 'rest'],
+    reasons: {
+      received: {
+        message:
+          'Line {{line}}: {{quantity}} {{item}} are too many for {{order}}. {{ordered}} are ordered, {{delivered}} have been received, and at most {{rest}} more can be. Receive the others as a stock movement, or ask Purchasing to change the order.',
+      },
+      replaced: {
+        message: 'Line {{line}}: the replacement for these {{quantity}} {{item}} of {{order}} has already moved, so the return cannot be reversed.',
+      },
+    },
+  },
+
+  // 36: Deliver and Receive when no draft comes out
+  NOTHING_TO_DELIVER: {
+    message: 'Nothing on {{orders}} can be delivered now: what is open is not on hand.',
+    status: 409,
+    params: ['orders', 'drafts', 'items'],
+    reasons: {
+      nothing_open: { message: 'Nothing on {{orders}} is open.' },
+      drafts: { message: 'Nothing on {{orders}} can be delivered now. These drafts already have it: {{drafts}}.' },
+      // items: '4 DESK in MAIN for SO-000012, SO-000015'
+      reserved: { message: 'Nothing on {{orders}} can be delivered now. This is reserved for other orders: {{items}}.' },
+      drafts_and_reserved: {
+        message: 'Nothing on {{orders}} can be delivered now. These drafts already have some of it: {{drafts}}. This is reserved for other orders: {{items}}.',
+      },
+    },
+  },
+  NOTHING_TO_RECEIVE: {
+    message: 'Nothing on {{orders}} is open.',
+    status: 409,
+    params: ['orders', 'drafts'],
+    reasons: {
+      drafts: { message: 'Nothing on {{orders}} is left to receive. These drafts already have it: {{drafts}}.' },
+    },
+  },
+
+  // 38, 39: returns
+  NOTHING_TO_RETURN: {
+    message: 'Everything on {{document}} has been returned already.',
+    status: 409,
+    params: ['document'],
+    reasons: {
+      services: { message: '{{document}} has only services, and those are not returned.' },
+      not_posted: { message: 'Only a posted receipt or delivery is returned. {{document}} is not one.' },
+    },
+  },
+  RETURN_NAMES_NO_LINE: {
+    message: 'Line {{line}}: a return only has lines of the document it returns. Delete the line, or make the return again with Return.',
+    status: 409,
+    params: ['line'],
+    reasons: {
+      item: { message: 'Line {{line}}: the item and the batch of a return line are those of the line it returns. Make the return again with Return.' },
+    },
+  },
+  MORE_THAN_MOVED: {
+    message: 'Line {{line}}: {{quantity}} {{item}} are too many. {{original}} moved {{moved}}, and {{returned}} of them have been returned already.',
+    status: 409,
+    params: ['line', 'item', 'quantity', 'original', 'moved', 'returned'],
+  },
+  RETURNED_TOO_EARLY: {
+    message: '{{original}} is dated {{original_date}}. Its return cannot be dated earlier.',
+    status: 400,
+    params: ['original', 'original_date'],
+  },
+  SERVICE_NOT_RETURNED: {
+    message: 'Line {{line}}: {{item}} is a service, and services are not returned.',
+    status: 400,
+    params: ['line', 'item'],
+  },
+  NO_REPLACEMENT: {
+    message: 'Line {{line}}: {{order}} is closed, so nothing is sent for it any more. Reopen and confirm it, or return {{item}} without a replacement.',
+    status: 409,
+    params: ['line', 'item', 'order'],
+  },
+
+  // 40: reversing
+  HAS_RETURN: {
+    message: '{{document}} cannot be reversed, because goods of it were returned with {{returns}}. Reverse the return first.',
+    status: 409,
+    params: ['document', 'returns'],
+  },
+
+  // 42: reserved stock is not for others
+  RESERVED_FOR_OTHERS: {
+    message: '{{asked}} {{item}} cannot leave {{warehouse}}: {{usable}} can be used there, and {{reserved}} are reserved for {{orders}}.',
+    status: 409,
+    params: ['item', 'warehouse', 'asked', 'usable', 'reserved', 'orders', 'items'],
+    reasons: {
+      // items: 'DESK in MAIN (5 asked, 10 usable, 8 reserved for SO-000012), GLUE in SHOP (2 asked, 6 usable, 6 reserved for SO-000009, SO-000015)'
+      several: { message: 'These cannot leave, because they are reserved: {{items}}.' },
+    },
+  },
+
+  // 47: Order
+  NOTHING_TO_ORDER: {
+    message: 'Nothing was ordered. None of the ticked items is low.',
+    status: 409,
+    params: ['drafts', 'items'],
+    reasons: {
+      drafts: { message: 'Nothing was ordered. These drafts already ask for it: {{drafts}}.' },
+      // items: 'DESK in MAIN, OIL in SHOP'
+      no_supplier: { message: 'Nothing was ordered. These have no preferred supplier: {{items}}. Choose one on the item, or name a supplier here.' },
+    },
+  },
+
+  // 50: services, and what an item that is on an order keeps
+  KIND_STAYS: {
+    message: '{{item}} is on an order or has moved in stock, so it cannot change between stock and service any more.',
+    status: 409,
+    params: ['item'],
+  },
+  ITEM_IS_ORDERED: {
+    message: '{{item}} is on an order, so its base unit and its decimals cannot change any more.',
+    status: 409,
+    params: ['item'],
+  },
+  SERVICE_NOT_IN_STOCK: {
+    message: '{{item}} is a service, and a service is never in stock.',
+    status: 400,
+    params: ['item', 'line'],
+    reasons: {
+      line: { message: 'Line {{line}}: {{item}} is a service, and a service is never in stock.' },
+      batches: { message: '{{item}} is a service, so it is not kept in batches.' },
+    },
+  },
+  BASE_UNIT_CHANGED: {
+    message: 'Line {{line}}: the base unit of {{item}} has changed since the line was saved. Delete the line and enter it again.',
+    status: 409,
+    params: ['line', 'item'],
+  },
+  // What changes in rule 11 of stage 1
+  WAREHOUSE_HAS_ORDERS: {
+    message: '{{warehouse}} cannot be made inactive, because something is still open for it on {{orders}}.',
+    status: 409,
+    params: ['warehouse', 'orders'],
+  },
+} satisfies Record<string, { message: string; status: number; params?: string[]; reasons?: Record<string, { message: string }> }>;

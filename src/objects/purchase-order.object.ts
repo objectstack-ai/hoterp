@@ -1,0 +1,64 @@
+import { cel } from '@objectstack/spec';
+import { ObjectSchema } from '@objectstack/spec/data';
+import { ORDER_CLOSED_STATES, forBodies, orderHistory, orderTotal } from './order-lines.js';
+
+/** What the company has ordered from a supplier. Closed as a sales order is; receiving it is the business of `erp_purchase_receipt`. */
+export const PurchaseOrder = ObjectSchema.create({
+  name: 'erp_purchase_order',
+  label: 'Purchase Order',
+  pluralLabel: 'Purchase Orders',
+  description: 'What was ordered from a supplier, and how much of it has come.',
+  icon: 'clipboard-list',
+  sharingModel: 'public_read_write',
+  ownership: 'none',
+  nameField: 'order_number',
+  stageField: false,
+  closedStates: ORDER_CLOSED_STATES,
+  // A phone shows the first three after the number.
+  highlightFields: ['order_number', 'supplier', 'status', 'order_date', 'total', 'revision'],
+  searchableFields: ['order_number', 'note'],
+  enable: { files: true, clone: false }, // our own Copy brings the lines along
+  fieldGroups: [
+    {
+      key: 'order',
+      label: 'Order',
+      fields: ['order_number', 'revision', 'status', 'supplier', 'order_date', 'currency', 'warehouse', 'total'],
+    },
+    { key: 'lines', label: 'Lines', relatedList: 'erp_purchase_order_line' },
+    { key: 'more', label: 'More', fields: ['note', 'first_confirmed_at'] },
+  ],
+  fields: {
+    order_number: { type: 'autonumber', label: 'Number', autonumberFormat: 'PO-{000000}' },
+    ...orderHistory,
+    supplier: {
+      type: 'lookup',
+      label: 'Supplier',
+      reference: 'erp_supplier',
+      required: true,
+      deleteBehavior: 'restrict',
+      descriptionField: 'code',
+      lookupFilters: [{ field: 'active', operator: 'eq', value: true }],
+      inlineHelpText: 'When you change the supplier of a draft, the prices on its lines stay as they are.',
+    },
+    order_date: { type: 'date', label: 'Order Date', required: true, defaultValue: cel`today()`, inlineHelpText: 'Not later than today.' },
+    currency: {
+      type: 'text',
+      label: 'Currency',
+      valueDomain: 'iso_4217_currency',
+      inlineHelpText: "Leave empty for the supplier's currency. It cannot change once the order has lines.",
+    },
+    warehouse: {
+      type: 'lookup',
+      label: 'Warehouse',
+      reference: 'erp_warehouse',
+      deleteBehavior: 'restrict',
+      descriptionField: 'code',
+      lookupFilters: [{ field: 'active', operator: 'eq', value: true }],
+      inlineHelpText: 'Where its lines are received, unless a line names another warehouse.',
+    },
+    note: { type: 'textarea', label: 'Note', maxLength: 2000 },
+    total: orderTotal('erp_see_costs'),
+    ...forBodies,
+  },
+  indexes: [{ fields: ['status', 'order_date'] }, { fields: ['supplier', 'status'] }],
+});

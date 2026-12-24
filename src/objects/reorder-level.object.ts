@@ -14,7 +14,7 @@ export const ReorderLevel = ObjectSchema.create({
   highlightFields: ['usable_quantity', 'minimum', 'suggested_quantity', 'target'], // what a phone shows below the name
   fieldGroups: [
     { key: 'level', label: 'Level', fields: ['item', 'warehouse', 'minimum', 'target'] },
-    { key: 'last_check', label: 'Last Check', fields: ['is_low', 'low_since', 'usable_quantity', 'suggested_quantity', 'checked_at'] },
+    { key: 'last_check', label: 'Last Check', fields: ['is_low', 'low_since', 'usable_quantity', 'projected_quantity', 'suggested_quantity', 'checked_at'] },
   ],
   fields: {
     name: {
@@ -63,6 +63,16 @@ export const ReorderLevel = ObjectSchema.create({
       scale: 5,
       unitConfig: { unitMode: 'record', unitField: 'unit' },
       inlineHelpText: 'On hand in this warehouse, without batches that have expired.',
+    },
+    // Rule 48. Until the check counts orders it stays empty.
+    projected_quantity: {
+      type: 'number',
+      label: 'Projected',
+      readonly: true,
+      precision: 15,
+      scale: 5,
+      unitConfig: { unitMode: 'record', unitField: 'unit' },
+      inlineHelpText: 'What can be used, with what is still to come from suppliers and without what is still to go to customers.',
     },
     suggested_quantity: {
       type: 'number',
