@@ -1,0 +1,851 @@
+# Stage 5: worked examples
+
+The numbers stage 5 must produce, worked out by hand from the rules in [`design.md`](design.md) and those of the stages before, before any
+code. A test names the example it checks. An example is never removed or renumbered ([`AGENTS.md`](../../../AGENTS.md)).
+
+**T** is the day the test runs. Documents are dated T where no date is given. Each example starts with empty stock, no orders and no
+closing. "MAIN holds 50 LEG" means a posted receipt without an order. Quantities are in the base unit. A sales order is confirmed and
+reserves *when confirmed* unless it says otherwise. "A run" means that *Calculate* was pressed and the run is done.
+
+## Items for planning
+
+All are planned by need. MAIN is the main warehouse for planning, and all others are planned with it unless an example says otherwise.
+
+| Item | We get it by | Days to get it | Multiples of | Minimum | Decimals |
+|---|---|---|---|---|---|
+| DESK | making | 2 | | | 0 |
+| TOP | making | 3 | | | 0 |
+| LEG | buying | 10 | 50 | | 0 |
+| SCREW | buying | 5 | 200 | 100 | 0 |
+| GLUE (batches) | buying | 4 | 2.5 | | 3 |
+| BOARD | buying | 7 | 10 | | 0 |
+
+The active bill of DESK is that of stage 4: for 1 desk 1 TOP, 4 LEG, 16 SCREW with 5 % waste, 0.05 GLUE. The active bill of TOP makes 1
+from 2 BOARD. *Needs of n days together* is 0 and there is no smallest order.
+
+**The usual stock:** MAIN holds 4 DESK, 10 TOP, 40 LEG, 500 SCREW, 1 GLUE (expires T+300), 15 BOARD.
+
+Where an example speaks of **PIN**, it is an item that is bought, takes 5 days, and has nothing else set but what the example says.
+"Needs 4 on T+10" stands for a sales order line of 4 PIN promised T+10.
+
+## Working out the plan
+
+### EX-05-01 All levels at once
+
+The usual stock. Order S1: 30 DESK promised T+20; it reserves the 4 that are there. A run.
+
+**Answer.**
+
+| Suggestion | Quantity | Needed on | Start or order on |
+|---|---|---|---|
+| make DESK | 26 | T+20 | T+18 |
+| make TOP | 16 | T+18 | T+15 |
+| order LEG | 100 | T+18 | T+8 |
+| order SCREW | 200 | T+18 | T+13 |
+| order GLUE | 2.5 | T+18 | T+14 |
+| order BOARD | 20 | T+15 | T+8 |
+
+By hand: DESK 30 − 4 = 26. TOP 26 − 10 = 16. LEG 104 − 40 = 64, so 2 × 50. SCREW 16 × 26 × 1.05 = 436.8, so 437; of the 500 the minimum
+keeps 100, 437 − 400 = 37, so 200. GLUE 1.3 − 1 = 0.3. BOARD 32 − 15 = 17. No messages.
+
+Cover afterwards: DESK 0, TOP 0, LEG 36, SCREW 163, GLUE 2.2, BOARD 3.
+
+Rules 254, 257, 258, 259, 260.
+
+### EX-05-02 Two orders share what is there
+
+As EX-05-01, and before the run an order S2: 10 DESK promised T+12. It finds nothing to reserve.
+
+**Answer.** Make 10 DESK for T+12 (start T+10) and 26 for T+20 (start T+18). The 10 TOP go to the first, so make 26 TOP for T+18. LEG: 40
+for the first, 104 short for the second, order 150. SCREW: 168 for the first, 437 for the second, 605 − 400 = 205 short, order 400. GLUE
+0.8 short, order 2.5. BOARD 52 − 15 = 37, order 40. All for the same days as before.
+
+Rules 254, 257, 258.
+
+### EX-05-03 It cannot be there in time
+
+No stock at all. An order for 10 DESK promised T+6. A run.
+
+**Answer.**
+
+| Suggestion | Quantity | Needed on | Start or order on | Ready on | Late by |
+|---|---|---|---|---|---|
+| make DESK | 10 | T+6 | T+4 | T+12 | 6 |
+| make TOP | 10 | T+4 | T+1 | T+10 | 6 |
+| order LEG | 50 | T+4 | T | T+10 | 6 |
+| order SCREW | 400 | T+4 | T | T+5 | 1 |
+| order GLUE | 2.5 | T+4 | T | T+4 | |
+| order BOARD | 20 | T+1 | T | T+7 | 6 |
+
+SCREW cannot be there before T+5, so the 100 for the minimum of that day go with the 168: 268, so 400. The tops wait for the boards until
+T+7 and are ready on T+10; the desks wait for tops and legs until T+10 and are ready on T+12. *Late for customers*: 10 DESK, promised T+6,
+possible T+12.
+
+Rules 254, 258, 259.
+
+### EX-05-04 One for one
+
+PIN needs 4 on T+10, 3 on T+12, 2 on T+12, 5 on T+30.
+
+**Answer.** Order 4 for T+10, 5 for T+12, 5 for T+30, on T+5, T+7 and T+25.
+
+Rule 258.
+
+### EX-05-05 Seven days together
+
+As EX-05-04 with *needs of 7 days together*, and needs 4 on T+10, 3 on T+12, 2 on T+17, 6 on T+18, 5 on T+30.
+
+**Answer.** 9 for T+10, 6 for T+18, 5 for T+30.
+
+Rule 258.
+
+### EX-05-06 Smallest order and multiples
+
+PIN has a smallest order of 25 and multiples of 12. It needs 4 on T+10 and 40 on T+20. In another case only 40 on T+10.
+
+**Answer.** 36 for T+10 (25, then up to 36), of which 32 are left; 8 short on T+20, so 36 more. Cover 28. In the other case 48.
+
+Rule 258.
+
+### EX-05-07 The minimum
+
+PIN has a minimum of 20. In case A there are 30 and it needs 25 on T+10. In case B there are 12 and no need. In case C there are none and a
+purchase order brings 20 on T+9.
+
+**Answer.** A: order 15 for T+10. B: order 8 for T+5, on T, not late. C: no suggestion and no message.
+
+Rules 254, 257, 261.
+
+### EX-05-08 Of a reorder level
+
+PIN has a level in MAIN with minimum 20 and target 100, and nothing is there. *Running low* is opened, then *Order* is pressed on the
+level.
+
+**Answer.** The level is not low and has no suggestion, before a run and after. *Order* makes nothing and says that the item is planned by
+need. The run says order 20.
+
+Rule 251.
+
+### EX-05-09 An item planned by level
+
+As EX-05-01, but SCREW is planned by level with minimum 100 and target 1,000.
+
+**Answer.** The same suggestions without the one for SCREW. *Running low* does not show SCREW: 500 are projected. When the 26 DESK have been
+made into a work order and that is released, 63 are projected, and the level suggests 937.
+
+Rules 251, 127.
+
+### EX-05-10 A made item without a bill
+
+As EX-05-01, but TOP has no active bill.
+
+**Answer.** Suggestions for DESK, LEG, SCREW and GLUE as before, none for TOP and BOARD. *Could not be planned* names TOP: no active bill.
+It names nothing below it, because nobody knows what TOP is made from. The suggestion for DESK waits for TOP, and S1 is on *Late for
+customers* without a day.
+
+Rule 260.
+
+### EX-05-11 Made from each other
+
+BOARD is made too, from 1 TOP, and its bill was activated in the same instant as that of TOP, so that both are active.
+
+**Answer.** TOP and BOARD are named as made from themselves. DESK, LEG, SCREW and GLUE are planned as in EX-05-01. If BOARD also takes GLUE,
+GLUE is planned all the same, and named as missing the need of BOARD. S1 waits for TOP.
+
+Rule 260.
+
+### EX-05-12 Several warehouses, one place
+
+RETURNS is planned *not at all*. MAIN holds 5 PIN, SHOP 7, RETURNS 100. An order for 20 PIN from SHOP, by hand, promised
+T+10.
+
+**Answer.** Order 8, in MAIN. If SHOP is planned by itself: order 13, in SHOP. A third warehouse can then be planned with SHOP; without that
+it cannot.
+
+Rule 252.
+
+### EX-05-13 More reserved than there is
+
+MAIN holds 10 PIN, reserved for an order of 10 promised T+20. 4 of them are lost (an issue with the reason scrap). A run.
+
+**Answer.** Order 4 for T+20.
+
+Rule 254.
+
+### EX-05-14 Dates that are missing or past
+
+PIN: an order for 3 promised T−4, one for 2 wanted T+8 and never promised, one for 1 without a date, all by hand. A purchase order brings 2,
+expected T−1. The orders are dated T−10.
+
+**Answer.** The needs are 3 and 1 today and 2 on T+8. The 2 on order count as coming today. Order 2 for T, late by 5, and 2 for T+8 on
+T+3. *Late for customers*: the 3 and the 1, possible T+5.
+
+Rules 254, 255, 259.
+
+## What is on order
+
+### EX-05-15 Needed earlier
+
+A purchase order brings 20 PIN on T+15. 20 are needed on T+10.
+
+**Answer.** No suggestion. *Needed earlier*: T+10. *Late for customers*: possible T+15.
+
+Rules 257, 259, 261.
+
+### EX-05-16 Too early
+
+A purchase order brings 20 PIN on T+15. They are needed on T+30. In another case on T+22.
+
+**Answer.** *Too early*: T+30. In the other case nothing, because 7 days are tolerated.
+
+Rule 261.
+
+### EX-05-17 Less needed, not needed
+
+PIN comes in multiples of 10. A purchase order brings 40 on T+15; 23 are needed on T+20. In another case 50 are there as well.
+
+**Answer.** *Less needed*: 30. In the other case *not needed*.
+
+Rule 261.
+
+### EX-05-18 Two messages for one line
+
+5 PIN are there. 20 are needed on T+10 and 10 on T+20. A purchase order brings 30 on T+15.
+
+**Answer.** *Needed earlier*: T+10, and *less needed*: 25.
+
+Rules 257, 261.
+
+### EX-05-19 Bought for somebody
+
+Order S1 needs 10 PIN on T+20, order S2 needs 4 on T+10. A purchase order line for S1's line brings 12 on T+8.
+
+**Answer.** 10 of the 12 are for S1. The 2 left go to S2, for which 2 more are to be ordered for T+10. No message: the first need the line
+covers is on T+10.
+
+Rule 256.
+
+### EX-05-20 Drafts count
+
+As EX-05-01. Before the run Purchasing has a draft purchase order for 50 LEG and a draft request for 60 LEG, both for T+15.
+
+**Answer.** No LEG is suggested. The 64 that are missing take the 50 and 14 of the request. *Less needed* for the request: 50.
+
+Rules 255, 257, 261.
+
+## Runs
+
+### EX-05-21 Nothing is new
+
+A run after EX-05-01, with nothing changed in between.
+
+**Answer.** The six suggestions are the same rows as before.
+
+Rule 262.
+
+### EX-05-22 A run that stops
+
+A run is stopped in the middle, and ten minutes later the next begins.
+
+**Answer.** Until the second has ended the plan of the run before is there in full, with its time. Then the new one. Never a part of each.
+
+Rule 262.
+
+### EX-05-23 Pressed by five people
+
+Five people press *Calculate* at the same moment.
+
+**Answer.** One run is waiting; four are told so.
+
+Rule 262.
+
+## Accepting
+
+### EX-05-24 From a suggestion to a draft
+
+After EX-05-01 Production makes the 26 DESK, and Purchasing orders the LEG and BOARD, which have the same preferred supplier. A run.
+
+**Answer.** A draft work order for 26 DESK, start T+18, due T+20. One draft purchase order with 100 LEG expected T+18 and 20 BOARD expected
+T+15. After the run: make 16 TOP, order 200 SCREW, order 2.5 GLUE, for the same days as before, and no message.
+
+Rules 263, 265.
+
+### EX-05-25 A late one
+
+After EX-05-03 the 50 LEG are ordered. A run.
+
+**Answer.** The draft expects them on T+10. *Needed earlier* for it: T+4. The other five suggestions are the same.
+
+Rules 263, 265.
+
+### EX-05-26 Less is needed by now
+
+After EX-05-01 a count finds 7 LEG more. Purchasing ticks LEG and BOARD and presses *Order*.
+
+**Answer.** Both are on the draft. The cover of LEG is 43 instead of 36, but planned again 64 − 7 = 57 are missing, so still 100 for T+18.
+If the count finds 14 more, 50 are missing: BOARD is on a draft, and LEG is refused because 50 would do. If the count misses 7 LEG, both
+are on the draft again.
+
+Rule 264.
+
+### EX-05-27 Twenty people at once
+
+Twenty people press *Order* on the four suggestions to order of EX-05-01 at the same moment.
+
+**Answer.** Each of the four is on exactly one draft. Whoever got none is told that they are taken.
+
+Rule 264.
+
+### EX-05-28 Ordered by hand meanwhile
+
+After EX-05-01 somebody confirms a purchase order for 100 LEG without the plan. Then *Order* is pressed on the suggestion for LEG.
+
+**Answer.** Refused: nothing more is needed.
+
+Rule 264.
+
+## Reserving by date
+
+### EX-05-29 An order in three months
+
+*Reserve at most 30 days ahead.* MAIN holds 10 DESK. Order A for 8, *wanted on* T+90 and not promised, is confirmed, then order B for 6,
+promised T+5.
+
+**Answer.** A has 0 reserved, B 6. *Reserve* pressed on A gives it 4. Without the setting A has 8 and B 2.
+
+On T+60, if nobody pressed *Reserve*, the job of rule 43 gives A 4.
+
+Rule 266.
+
+## Items for outside work
+
+| Item | |
+|---|---|
+| FRAME | made, piece, 0 decimals, no batches |
+| TUBE, HANGER, BOARD | bought, piece, 0 decimals |
+| DRAWER | made, piece, 0 decimals, batches |
+| COATING, DRAWER WORK | services, piece, 0 decimals, *may exceed the order by* 0 |
+
+*Bright Coating* sells COATING at 6.00, *Oak Works* sells DRAWER WORK at 9.00.
+
+**The bill of FRAME** makes 1: 3 TUBE when reported, with *Weld*; 2 HANGER by hand, with *Coat*. Operations, all reported: 10 *Weld*, 20
+*Coat* (COATING, at a work center whose supplier is Bright Coating), 30 *Pack*. **The bill of DRAWER** makes 1 from 1 BOARD by hand, with
+the one operation 10 *Make* (DRAWER WORK, at a work center whose supplier is Oak Works).
+
+**The usual order** is a released order for 20 FRAME from MAIN into MAIN, which holds 200 TUBE and 50 HANGER, and *Weld* has reported 12.
+"Receive 10 + 1" is a posted receipt of 10 good pieces and 1 scrapped for the purchase order line of *Coat*, with the reason *work*.
+
+## Ordering, sending, receiving
+
+### EX-05-31 There and back
+
+The usual order. *Order Outside Work* on *Coat*; the draft is confirmed. *Send*; the issue is posted. Receive 10 + 1, the scrapped piece is
+not paid.
+
+**Answer.** The draft purchase order: Bright Coating, 20 COATING at 6.00. The issue: 40 HANGER and 12 pieces.
+
+| Of *Coat* | on order | sent | good | scrapped | at the supplier | ready | left to do |
+|---|---|---|---|---|---|---|---|
+| after Confirm | 20 | 0 | 0 | 0 | 0 | 12 | 20 |
+| after the issue | 20 | 12 | 0 | 0 | 12 | 12 | 20 |
+| after the receipt | 10 | 12 | 10 | 1 | 1 | 1 | 10 |
+
+HANGER on hand 10. On the purchase order line 10 delivered, 10 open. *Pack* has 10 ready, *Weld* 9 left to do (20 + 1 − 12). *Order Outside
+Work* again makes nothing. One production report exists for *Coat*, and it names the receipt line.
+
+Rules 272, 273, 274, 276.
+
+### EX-05-32 The scrapped piece is paid
+
+As EX-05-31 with *scrapped pieces are paid* on the purchase order line.
+
+**Answer.** Delivered 11, open 9, on order 9, left to do 10. *Order Outside Work* makes a draft for 1.
+
+Rules 273, 276.
+
+### EX-05-33 Sending the rest
+
+After EX-05-31 *Weld* reports 9. *Send*.
+
+**Answer.** 9 pieces: 10 are ready (21 − 11) and 1 of them is there already. 2 HANGER: 42 are needed because one frame is made again.
+
+Rule 274.
+
+### EX-05-34 Received without sending
+
+The usual order, 20 COATING on a confirmed order, nothing sent. Receive 10 + 0. Then an issue with 12 pieces is posted, then one with 2.
+
+**Answer.** After the receipt sent 10, at the supplier 0. The 12 are refused: only 2 more were passed on. After the 2: sent 12, at the
+supplier 2.
+
+Rules 274, 276.
+
+### EX-05-35 A receipt taken back
+
+After the receipt of EX-05-34 it is reversed. In another case 5 pieces were sent before it.
+
+**Answer.** On the order line 0 delivered, 20 open; *Coat* has good 0 and sent 0. Its report is reversed. In the other case sent is 10
+after the receipt and 5 after the reversal.
+
+Rules 274, 277.
+
+### EX-05-36 More than was welded
+
+The usual order, 20 COATING on order, 12 pieces sent. Receive 13 + 0. In another case receive 12 + 1.
+
+**Answer.** Both are refused: *Weld* has passed on 12. Nothing changes, on the purchase order neither.
+
+Rules 115, 276.
+
+### EX-05-37 Taking back what was sent
+
+The usual order with 12 pieces sent. The report of *Weld* is reversed. Then a return for *Coat* with 12 pieces is posted, and the reversal
+is tried again.
+
+**Answer.** First refused: 12 pieces are sent. After the return sent is 0 and the reversal is posted.
+
+Rule 274.
+
+### EX-05-38 Pieces that come back as they went
+
+The issue of EX-05-31 is posted: 40 HANGER and 12 pieces. After Receive 5 + 0 a return for *Coat* brings back 10 HANGER and 8 pieces. In
+another case 7 pieces.
+
+**Answer.** Refused: 7 are at the supplier. In the other case sent 5, at the supplier 0, HANGER on hand 20, ready 7.
+
+Rule 274.
+
+### EX-05-39 Made outside altogether
+
+An order for 10 DRAWER, from MAIN into MAIN, which holds 30 BOARD. *Order Outside Work*, Confirm, *Send*, Post. The receipt of 10 is
+posted for SHOP, without a batch number.
+
+**Answer.** The purchase order: 10 DRAWER WORK at 9.00, expected on the work order's *due on*. The issue: 10 BOARD, no pieces. After the
+receipt SHOP holds 10 DRAWER in a batch with the work order's number; made 10, open 0. BOARD 20.
+
+Rules 271, 273, 274, 276, 118.
+
+### EX-05-40 Being changed
+
+A receipt for *Coat* is saved. The purchase order is reopened and the receipt posted. Then the purchase order is confirmed, the work order
+reopened and the receipt posted.
+
+**Answer.** Refused both times, naming the order. After both are confirmed and released again it is posted.
+
+Rule 276.
+
+### EX-05-41 Forty at once
+
+An order for 50 FRAME, 50 passed on by *Weld*, 60 COATING on order. Forty people each post a receipt of 3 + 0 at the same moment. In another
+case 50 are ordered.
+
+**Answer.** 16 are posted and 24 refused, good 48, in both cases.
+
+Rules 35, 115, 276.
+
+### EX-05-42 More than ordered
+
+The usual order may make 10 % more; *Weld* has reported 22. 20 COATING on order. Receive 21 + 0. Then COATING *may exceed the order by* 5 %.
+
+**Answer.** Refused by rule 35, then posted.
+
+Rules 35, 276.
+
+### EX-05-43 Only through a receipt
+
+On *Coat*: Start, Report, and a production report saved by hand. Then Reverse on the report of a posted receipt, and Return on that
+receipt.
+
+**Answer.** All five are refused and say what to do instead. *Coat* is not on *To do*.
+
+Rule 277.
+
+### EX-05-44 Finished with something on order
+
+After EX-05-31 *Pack* reports 10 and the work order is finished.
+
+**Answer.** Finished, and the answer names the purchase order with 10 open. It stands under *not needed any more* until it is closed. Then on
+order is 0. The one frame at the supplier is named as waiting at *Coat*.
+
+Rules 278, 108.
+
+### EX-05-45 A warehouse at the supplier
+
+HANGER is *when reported*, from a warehouse COATER that holds 21. 12 pieces are sent and 10 + 1 received. In another case COATER holds
+20.
+
+**Answer.** *Send* makes an issue with 12 pieces and no lines. The receipt takes 22 HANGER: refused, 2 a piece allow 10 pieces. In the other
+case too, 10. With *report anyway* 21 are taken and 1 is owed; in the other case 20 and 2.
+
+Rules 275, 276, 116.
+
+### EX-05-46 What does not fit
+
+A bill whose service has the base unit kilogram is activated; then one whose service is inactive. An order whose *Coat* has a service and no
+supplier is released. A purchase order of Oak Works with a line for *Coat* is confirmed.
+
+**Answer.** All refused.
+
+Rules 271, 272.
+
+### EX-05-47 Another supplier
+
+The work center of *Coat* gets Oak Works as its supplier while the usual order is released. The order is reopened, *Coat* is given Oak Works
+by hand, and the order is released. In another case a draft purchase order names *Coat* before.
+
+**Answer.** The usual order keeps Bright Coating until the change by hand, which is accepted. In the other case that change is refused
+until the draft is deleted.
+
+Rule 271.
+
+### EX-05-48 Two operations on one receipt
+
+Two released orders for 20 FRAME, 12 welded on each, one purchase order with a line of 20 for each. One receipt with 5 for the first and 4
+for the second.
+
+**Answer.** Two reports. If the second line had 13, nothing of the receipt is posted.
+
+Rule 276.
+
+### EX-05-49 Who may
+
+A stock clerk without any set of stage 4 posts the receipt of EX-05-31, reverses it, and presses *Order Outside Work*. Shop Floor posts it.
+
+**Answer.** Posting: yes. The other three: no.
+
+*Who may do what*.
+
+## More on planning
+
+### EX-05-61 A minimum never makes anything late
+
+DESK has a minimum of 5. No stock, no orders. A run.
+
+**Answer.**
+
+| Suggestion | Quantity | Needed on | Start or order on |
+|---|---|---|---|
+| make DESK | 5 | T+12 | T+10 |
+| make TOP | 5 | T+10 | T+7 |
+| order LEG | 50 | T+10 | T |
+| order SCREW | 200 | T+5 | T |
+| order GLUE | 2.5 | T+10 | T+6 |
+| order BOARD | 10 | T+7 | T |
+
+None is late. DESK takes 12 days through all levels: 2, then 3 for TOP and 7 for BOARD, or 10 for LEG. SCREW: 100 for its own minimum on T+5,
+and 84 of the rest on T+10.
+
+Rules 254, 259.
+
+### EX-05-62 The earliest first
+
+As EX-05-04. Purchasing ticks only the 5 for T+30 and presses *Order*. Then all three.
+
+**Answer.** First nothing: two earlier ones are open. Then one draft with 4, 5 and 5, expected T+10, T+12 and T+30.
+
+Rule 263.
+
+### EX-05-63 One order instead of two
+
+PIN takes 10 days here and has a smallest order of 250 and a minimum of 100. 168 are needed on T+4.
+
+**Answer.** Order 268 for T+4, on T, ready T+10, late by 6. Not 250 twice.
+
+Rule 258.
+
+### EX-05-64 What is too much lasts longer than the days together
+
+PIN with 7 days together and multiples of 10 needs 4 on T+10, 3 on T+12 and 9 on T+20.
+
+**Answer.** 10 for T+10 and 10 for T+20; 3 of the first are used on T+20. Cover 4.
+
+Rule 258.
+
+### EX-05-65 A forgotten draft
+
+After EX-05-24 nobody confirms the draft purchase order. The nightly run on T+9.
+
+**Answer.** *Still a draft* for both its lines: they should have been ordered on T+8. On T+8 there was no such message.
+
+Rule 261.
+
+### EX-05-66 A draft without a date
+
+A draft request for 60 PIN without *needed by* was entered on T−2. 60 are needed on T+4. In another case on T+20.
+
+**Answer.** It counts for T+3, today and tomorrow. *Still a draft*: it should have been ordered on T−1. In the other case only *too early*:
+T+20.
+
+Rules 255, 261.
+
+### EX-05-67 Seen
+
+*Too early* of EX-05-16 is marked as seen. A run. Then the sales order is moved to T+40. A run.
+
+**Answer.** Hidden after the first run, there again after the second, with T+40. *Still a draft* of EX-05-65, marked as seen on T+9, is
+there again on T+16.
+
+Rules 261, 262.
+
+### EX-05-68 A little less
+
+A purchase order brings 100 PIN on T+15; 97 are needed on T+15. In another case 90.
+
+**Answer.** No message. In the other case *less needed*: 90.
+
+Rule 261.
+
+### EX-05-69 A work order that is half done
+
+No stock. A released order for 10 DESK, start T+2, due T+8, of which Assemble and Check have reported 4. It took what these needed from
+stock that is gone now, and has all its GLUE. A sales order needs 6 DESK on T+8.
+
+**Answer.** On order: 6 DESK. Needs on T+2: 6 TOP, 24 LEG, 100 SCREW (168 less 68 taken). Make 6 TOP for T+2 (start T, ready T+10, because
+12 BOARD are needed today: order 20, ready T+7). Order 50 LEG for T+2, ready T+10, and 200 SCREW for T+2, ready T+5, with the minimum.
+*Late for customers*: 6 DESK, promised T+8, possible T+16: the materials come 8 days after the start.
+
+Rules 254, 255, 259.
+
+### EX-05-70 The buttons for one order
+
+S1 of EX-05-01. *Make What Is Missing* and *Request What Is Missing* are pressed on it. Then a work order for 26 DESK is entered by hand,
+for S1's line, start T+18 and due T+20. A run.
+
+**Answer.** Both buttons make nothing and say that DESK is planned by need. The run suggests what EX-05-01 does, without DESK.
+
+Rules 251, 256.
+
+### EX-05-71 By the box
+
+SCREW is ordered at 9.00 for a box of 200 from its supplier. *Order* on the 200 of EX-05-01.
+
+**Answer.** The line: 1 box at 9.00. For 300 SCREW, if they did not come in multiples of 200, 1.5 box. If a box held 7, 100 SCREW would be
+100 pieces without a price.
+
+Rules 263, 28.
+
+### EX-05-72 Two levels, one place
+
+PIN has a level with minimum 10 in MAIN and one with minimum 5 in SHOP. MAIN holds 4, SHOP 8.
+
+**Answer.** Order 3 in MAIN. That SHOP has more than it needs and MAIN less is said nowhere.
+
+Rules 252, 254.
+
+### EX-05-73 A draft that goes beyond its request
+
+A submitted request for 10 PIN, needed by T+10. A draft purchase order has a line of 15 for it. 15 are needed on T+10.
+
+**Answer.** No suggestion and no message for a quantity: 10 from the request and 5 from the draft. If the request is closed, the draft
+counts for 15. If the draft has 10, it counts for nothing and gets no message for that.
+
+Rule 255.
+
+### EX-05-74 Accepting while a run writes
+
+A run is writing. Somebody presses *Order*. In another case somebody presses *Order* while the run still reads.
+
+**Answer.** Nothing is made, and the answer says to try again. In the other case the draft is made, and the run reads again: after it the
+suggestion is gone.
+
+Rules 262, 264.
+
+### EX-05-75 A deleted draft
+
+The draft for LEG and BOARD of EX-05-24 is deleted. *Order* is pressed on SCREW, then a run.
+
+**Answer.** SCREW is ordered. The run suggests 100 LEG and 20 BOARD again.
+
+Rules 263, 264.
+
+### EX-05-76 A minimum hurries nobody
+
+As EX-05-61, with a confirmed purchase order for 50 LEG expected T+30.
+
+**Answer.** Make 5 DESK as before, ready T+32, but not late, and no message for the LEG. If the 5 DESK were needed by a customer on T+12, the
+suggestion is late by 20 and the LEG are *needed earlier*: T+10.
+
+Rules 254, 259, 261.
+
+### EX-05-77 The other one was cancelled
+
+EX-05-04. After the run the order for 5 on T+30 is cancelled. Purchasing orders the 4 for T+10. Then the 5 for T+12 and the 5 for T+30.
+
+**Answer.** The 4 are accepted: planned again they are the same. Then the 5 for T+12 are accepted and those for T+30 refused.
+
+Rule 264.
+
+### EX-05-78 A run that dies while it writes
+
+The server stops while a run writes. *Order* is pressed at once, and again after the run was given up.
+
+**Answer.** First: try again. Then, until the next attempt writes, a draft from the old plan. After three such attempts the run has failed
+and the old plan is there with its time.
+
+Rule 262.
+
+## More on outside work
+
+### EX-05-81 Owed at the supplier
+
+HANGER is *when reported* from COATER, which holds 30. *Weld* has reported 20, all are sent. Receive 20 + 0 with *report anyway*. 10
+HANGER are transferred to COATER. Then a receipt line for *Coat* with 0 + 0 is posted.
+
+**Answer.** First 30 taken, 10 owed. Then 10 more, nothing owed, and the purchase order is unchanged. The same line once more is refused.
+
+Rules 276, 114, 116.
+
+### EX-05-82 A line deleted
+
+The purchase order for the usual order has a second line and is confirmed: on order 20. It is reopened, the line for *Coat* is deleted,
+and it is confirmed. *Order Outside Work*.
+
+**Answer.** On order 0. A draft for 20.
+
+Rules 273, 278.
+
+### EX-05-83 Back, there and back
+
+12 pieces sent, Receive 5 + 0, 7 returned, Receive 3 + 0 (*Weld* passed on 12). The first receipt is reversed.
+
+**Answer.** Sent 5 after the return, 8 after the second receipt, because 3 went without an issue. After the reversal sent 5, processed 3,
+at the supplier 2. *Send* offers 7 pieces.
+
+Rule 274.
+
+### EX-05-84 A second supplier
+
+12 sent to Bright Coating, 5 received, 7 returned, and the purchase order is closed. The work order is reopened, *Coat* is given Oak
+Works, and it is released. *Order Outside Work*. In another case the 7 were not returned.
+
+**Answer.** A draft for Oak Works with 15 COATING. In the other case the change is refused: 7 are at the supplier.
+
+Rules 271, 273.
+
+### EX-05-85 In the house this once
+
+An order for 20 FRAME, never released. The service of *Coat* is emptied. It is released, *Weld* reports 12, *Coat* reports 12 on a phone.
+
+**Answer.** Posted. The next order made from the bill has COATING again.
+
+Rule 271.
+
+### EX-05-86 Booked early
+
+A draft order for 20 FRAME. A purchase order line for *Coat* is entered by hand and confirmed. A receipt for it is posted.
+
+**Answer.** Confirmed, on order 20; it is not under *not needed any more*. The receipt is refused until the work order is released.
+
+Rules 272, 276.
+
+### EX-05-87 An operation put in between
+
+The usual order, 12 sent. It is reopened, a reported operation 15 *Clean* is added, and it is released.
+
+**Answer.** Refused: 12 were sent, and *Clean* has passed on none.
+
+Rule 274.
+
+### EX-05-88 Only scrap, and a batch of its own
+
+Receive 0 + 1 for *Coat*. Then for the order of EX-05-39 receive 10 + 0 with the batch number D-7.
+
+**Answer.** Both are posted: scrapped 1, nothing delivered; 10 DRAWER in batch D-7. A batch number for *Coat* is refused.
+
+Rules 276, 118.
+
+### EX-05-89 Less to make
+
+The usual order, 20 COATING confirmed. The work order is reopened, set to 15 and released.
+
+**Answer.** Left to do 15, on order 20. It stands under *not needed any more* with 5.
+
+Rule 278.
+
+### EX-05-90 The other way round
+
+After EX-05-31 *Pack* reports 10. The receipt is reversed.
+
+**Answer.** Refused: *Pack* has processed 10. After the reversal of its report the receipt is reversed.
+
+Rules 277, 115.
+
+### EX-05-91 A return that is taken back
+
+12 pieces sent, 7 returned, 7 sent again. The return is reversed.
+
+**Answer.** Refused: 19 would be sent, and *Weld* has passed on 12.
+
+Rule 274.
+
+## What outside work costs (part 5C)
+
+TUBE costs 2.00, HANGER 0.50. Work centers have no rate.
+
+### EX-05-51 Expected, then billed
+
+An order for 20 FRAME. *Weld* 20, everything sent, received 20 + 0 on an order at 6.00, *Pack* 20, finished. The job runs. Then the supplier
+bills 20 at 6.30, *Accept difference*, and the job runs.
+
+**Answer.** Material 60 × 2.00 + 40 × 0.50 = 140.00, outside 120.00, together 260.00, 13.00 a piece. After the bill outside 126.00, together
+266.00, 13.30. *Outside work received, not billed*: 120.00, then 0.
+
+Rules 291, 292, 293.
+
+### EX-05-52 Scrap
+
+Received 10 + 1 at 6.00, once not paid, once paid.
+
+**Answer.** Outside 60.00, or 66.00.
+
+Rule 291.
+
+### EX-05-53 Before the order is finished
+
+As EX-05-51, but the job ran after Release and after the purchase order was confirmed, and *Pack* has reported 4 so far.
+
+**Answer.** The 4 are worth 52.00: material 140.00 × 4 ÷ 20 = 28.00, outside 120.00 × 4 ÷ 20 = 24.00.
+
+Rules 130, 292.
+
+### EX-05-54 No price
+
+As EX-05-53, but no purchase order was confirmed when the job ran and Bright Coating has no price for COATING.
+
+**Answer.** The 4 are worth 28.00, and the order says that outside work has no price. After Finish with a purchase order at 6.00
+everything is as in EX-05-51.
+
+Rule 292.
+
+### EX-05-55 The account of production
+
+EX-05-51 in one month that is closed for accounts after the bill at 6.00. The item group of COATING has the account of production.
+
+**Answer.** On the account of production: the bill 120.00, used in making 140.00, made − 260.00, together 0. If the bill comes in the next
+month: 120.00 of outside work received, not billed instead of the bill, together 0 in both months.
+
+Rule 293.
+
+### EX-05-56 A credit
+
+After the bill at 6.30 of EX-05-51 the supplier credits 10.00, *price only*. The job runs.
+
+**Answer.** Outside 116.00, together 256.00, 12.80 a piece.
+
+Rules 74, 291, 292.
+
+### EX-05-57 A tax that counts as cost
+
+As EX-05-53, with a tax of 10 % on the purchase order line that counts as cost.
+
+**Answer.** The 4 are worth 54.40: 28.00 and 132.00 × 4 ÷ 20 = 26.40.
+
+Rules 74, 291, 292.
+
+### EX-05-58 The price comes later
+
+As EX-05-54, but *Pack* reports nothing before the purchase order at 6.00 is confirmed and the job has run. Then *Pack* reports 4.
+
+**Answer.** 52.00, as in EX-05-53.
+
+Rule 292.
