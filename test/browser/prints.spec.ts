@@ -55,7 +55,7 @@ test.beforeAll(async () => {
   const other = await room.draftOrder('sales', { with: 'SOUTH', lines: [{ item: 'DESK', quantity: 1 }] });
   // Promised last, though it is the first line.
   const late = { object: 'erp_sales_order_line', id: sales.lines[0], promised_on: '2027-02-15' };
-  await write([...confirmed('sales', sales, 2), late, ...confirmed('purchase', purchase, 1), { object: 'erp_sales_order_line', id: other.lines[0], confirmed: true, open_quantity: 1 }]);
+  await write([...confirmed('sales', sales, 2), late, ...confirmed('purchase', purchase, 1), { object: 'erp_sales_order_line', id: other.lines[0], customer: room.idOf('SOUTH'), confirmed: true, open_quantity: 1 }]);
   delivery = await newDelivery([0, 2, 3]);
 });
 test.afterAll(() => room?.close());
