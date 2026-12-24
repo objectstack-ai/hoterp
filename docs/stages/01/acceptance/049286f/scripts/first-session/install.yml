@@ -7,7 +7,7 @@ on:
 permissions:
   contents: read
 env:
-  NEW: 049286f
+  NEW: @NEW@
   OLD: fa64f5f6f2cf92318a3eaa774bc95bffe07d12b1
   T: ${{ github.workspace }}/tools
 defaults:

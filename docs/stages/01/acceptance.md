@@ -3,7 +3,63 @@
 The app was used as a customer uses it, on clean installations, by a session that had no part in its design, its code or their reviews
 ([issue 15](https://github.com/objectstack-ai/hoterp/issues/15)). Nothing was repaired on the way.
 
-**Result: not accepted yet.** Stock itself is right: every number came out as calculated, for one person and for forty at once, and no
+**Result: accepted, on `049286f`.** In the first pass, on `fa64f5f6`, stock itself was right, but checks 1, 3 and 11 failed. What
+could lose something or put a wrong number into the ledger has been repaired, and the checks that the repairs touch were done again.
+Nothing is left that holds the release. What is left is listed under [What is still open](#what-is-still-open).
+
+| | Commit | What was done | Result |
+|---|---|---|---|
+| First pass | `fa64f5f6` | All eleven checks | 8 passed; 1, 3 and 11 failed. 17 faults |
+| Second pass | `2547ce7` | Checks 1, 2, 3, 9 and 10 | 1, 9 and 10 passed. Three new faults: [#97](https://github.com/objectstack-ai/hoterp/issues/97), [#98](https://github.com/objectstack-ai/hoterp/issues/98), [#99](https://github.com/objectstack-ai/hoterp/issues/99) |
+| Last pass | `049286f` | Checks 1, 4, 6, 7, 8 and 11, the three faults again, and the screens in Simplified Chinese | all passed |
+
+## The last pass, on 049286f
+
+- **Commit:** `049286ffb1d5bd89330aea1bfc9b318bddbf93da`, on ObjectStack 19.0.0, 2026-12-24
+- **Databases:** in the order of `en_US`, as the PostgreSQL image of `docker-compose.yml` makes them. Those of the first pass were in
+  the order of the bytes.
+
+| | Check | Result | What was seen |
+|---|---|---|---|
+| 1 | Installation | passed | In Docker, by the README's commands: a fresh clone answers after 15 seconds; restart, `down` and `up`, backup, restore on a new machine and over a used one. An installation of `fa64f5f6`, updated by the README: a picture and an attached file are there again after the step the README gives for them, and after `down` and `up`. The old backup, restored and then updated, too. On hand and ledger were the same after every step. Three older installations, one with a million ledger rows, were opened with this commit: every row is as before. The new item code on balances is empty after the update, and the hourly check fills it in, 500 balances an hour. [Output](acceptance/049286f/output/01-installation.txt), [rows](acceptance/049286f/output/01-updated-rows.txt) |
+| 3 | What was repaired | passed | 97, 98 and 99 were walked by two sessions, each on a computer and at the size of a phone. A box stays a box and the item is the one that was chosen last, on a new movement and on a saved draft. A barcode that contradicts the line is refused, on the screen and in an import, and the message names both. While something in **Edit** is not saved, **Post** cannot be reached. [First walk](acceptance/049286f/output/03-repaired.txt), [second walk](acceptance/049286f/walk.md) |
+| 4 | Examples | passed | All examples and rules again on a new installation, about 320 answers. Each is the calculated one. [Existing](acceptance/049286f/output/04-existing-examples.txt), [new](acceptance/049286f/output/04-new-examples.txt), [more rules](acceptance/049286f/output/04-more-rules.txt) |
+| 6 | Many at once | passed | As before: 33 of 40 issues fit and 33 were posted, 24 transfers in opposite order, a count beside 16 movements four times, one movement posted by eight people once. New: the codes of six items changed while 16 transfers of them were posted, four times. All went through, nothing was lost, and no old code stayed behind. [Output](acceptance/049286f/output/06-many-at-once.txt) |
+| 7 | Speed | passed | On a million ledger rows every target of posting, reversing, counting and reading is met in each of three runs: 500 lines in 3.4 to 3.9 seconds, a transfer of 500 in 6.2 to 6.9, its reversal in 8.2 to 8.8 of 10, a count of 500 in 6.5 to 6.9 of 8. On the same machine the commit of the first pass is not faster. One thing takes longer than the design allows, a new code for an item with many batches ([#151](https://github.com/objectstack-ai/hoterp/issues/151)). [Output](acceptance/049286f/output/07-speed.txt) |
+| 8 | A customer's own field | passed | The field *Shelf*, which an agent had added in an installation of `fa64f5f6`, is there after the update with its value, and can be changed. [Output](acceptance/049286f/output/08-customer-change.txt) |
+| 9 | The repository's checks | passed | [CI of this commit](https://github.com/objectstack-ai/hoterp/commit/049286ffb1d5bd89330aea1bfc9b318bddbf93da/checks): *Verify*, *On PostgreSQL* and *In a browser* |
+| 10 | At the end | passed | On hand is the sum of the ledger in all five installations, more than a million rows, and no posted row was changed. [Output](acceptance/049286f/output/10-ledger.txt) |
+| 11 | Language | passed | Home, every list, documents and reports show quantities as they are, `12 piece` and `10.785 litre`, the names of the units and the item codes, and the lists stand in the order of the code. The manual names the buttons and pages that are there. The screens in Simplified Chinese were read on both sizes by the second session. What is left is the platform's, see below. [Walk](acceptance/049286f/walk.md#simplified-chinese) |
+
+**After an update from a version before this one, the first posting of goods takes longer.** Posting writes the item code on the balances
+that have none yet: 500 lines took 8 to 10 seconds instead of 4, a transfer of 500 lines 16. It happens once for each balance, until the
+hourly check has filled them all in. Nothing is wrong in the meantime, and a new installation never has it.
+
+## What is still open
+
+Two of these can still end in a wrong number if nobody looks: [#61](https://github.com/objectstack-ai/hoterp/issues/61) and
+[#76](https://github.com/objectstack-ai/hoterp/issues/76). Only the platform can refuse them. The manual warns at the place where it happens.
+
+| Issue | What is left | Waits for |
+|---|---|---|
+| [#55](https://github.com/objectstack-ai/hoterp/issues/55) | The unit of a line is typed as a code. The manual lists the codes, and the word *box* is answered with the codes the item has | platform |
+| [#61](https://github.com/objectstack-ai/hoterp/issues/61) | *Counted At* is read in the time zone of the device. The manual says to set the device to the company's | platform |
+| [#76](https://github.com/objectstack-ai/hoterp/issues/76) | An import reads `0,755` as 755, without a warning on the screen. The manual warns beside the template | platform |
+| [#63](https://github.com/objectstack-ai/hoterp/issues/63), [#77](https://github.com/objectstack-ai/hoterp/issues/77) | Two refusals of an import in a programmer's words. The manual explains them | platform |
+| [#64](https://github.com/objectstack-ai/hoterp/issues/64), [#67](https://github.com/objectstack-ai/hoterp/issues/67), [#68](https://github.com/objectstack-ai/hoterp/issues/68), [#69](https://github.com/objectstack-ai/hoterp/issues/69) | A sentence of the platform under empty lists of Home; the reports *Stock on a Past Date* and *Batches Expiring Soon* with unit codes and five decimals, and cut off on a phone | platform |
+| [#95](https://github.com/objectstack-ai/hoterp/issues/95) | Unit names inside a refusal and the low stock notice are English on Chinese screens | HotERP |
+| [#147](https://github.com/objectstack-ai/hoterp/issues/147) | *Line undefined* when the columns of an import are not assigned | HotERP |
+| [#151](https://github.com/objectstack-ai/hoterp/issues/151) | A new code for an item with 100 rows takes 1.4 seconds instead of 1, with 1,000 rows 11 to 14 instead of 10 | HotERP |
+
+On a count, a clerk who types into the page and then saves in **Edit** loses what was not saved on the page. The manual says to save first.
+
+**Not verified in the last pass:** Docker with more than a few rows; a real phone, scanner or printer; Chinese as manager and as keeper of
+the master data on a phone; the roles of check 5 were repeated in part, with the rules of check 4; what
+[the first pass](#not-verified) names.
+
+# The first pass, on fa64f5f6
+
+**Not accepted.** Stock itself is right: every number came out as calculated, for one person and for forty at once, and no
 way was found to change what is posted. Two faults lose something without a word, though: the unit of a line
 ([#53](https://github.com/objectstack-ai/hoterp/issues/53)) and attached files
 ([#54](https://github.com/objectstack-ai/hoterp/issues/54)). Two more can put a wrong number into the ledger, if nobody looks twice: the moment of a count that is entered on a device in another time zone
