@@ -50,10 +50,10 @@ again with `pnpm test:trials`. The parts on a phone, in the dialogs and on paper
 
 | Tried | Answer |
 |---|---|
-| Two orders *report anyway* for the same 20 LEG, each asking for 16 | RACE_ANYWAY |
-| 40 people report 3 for one order of 50 | 16 posted, 24 refused, 48 made in 2 of 2; all answered after RACE_FORTY |
+| Two orders *report anyway* for the same 20 LEG, each asking for 16 | 20 taken in 20 of 20, 16 by one and 4 by the other, which owes the other 12; nothing below zero. The first of the two was faster 10 times |
+| 40 people report 3 for one order of 50 | 16 posted, 24 refused, 48 made in 2 of 2; all answered after 7.6 and 10.6 s |
 | Ten reports beside ten sales orders that reserve the same material and the same product, which is kept in batches | all 20 went through in 10 of 10, no deadlock, and never more reserved than on hand |
-| Reopen against a report of the same order | RACE_REOPEN |
+| Reopen against a report of the same order | 10 times posted and then reopened, 5 times reopened and the report refused; nothing else in 15 |
 | Three postings at once that each take up to 16 of 40, and two that take up to 10 of 24 while a third issues 8 | all 40 went out in 15 of 15; in the other case the issue was refused or the two took what it left, 15 of 15 (`test/postgres/posting.test.ts`) |
 
 After each of them the ledger was added up and equalled every balance row.

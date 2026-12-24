@@ -21,10 +21,11 @@ export const BillOfMaterialsOperation = ObjectSchema.create({
       deleteBehavior: 'cascade',
       inlineEdit: 'grid',
       inlineTitle: 'Operations',
+      // `autofill: false`: the grid would copy the name of the work center into that of the operation.
       inlineColumns: [
         { name: 'operation_number', width: 80 },
         { name: 'name', width: 160 },
-        { name: 'work_center', width: 150 },
+        { name: 'work_center', width: 150, autofill: false },
         { name: 'setup_minutes', width: 90 },
         { name: 'minutes', width: 90 },
         { name: 'reported', width: 90 },

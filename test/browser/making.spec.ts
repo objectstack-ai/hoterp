@@ -1,0 +1,59 @@
+import { devices, expect, test, type Locator, type Page } from '@playwright/test';
+import { runWorkshop } from '../making/workshop';
+import { openAs } from './sign-in';
+
+// The drafts of stage 4, entered on the screen by somebody who has only the permission set *Production*.
+let room: Awaited<ReturnType<typeof runWorkshop>>;
+test.beforeAll(async () => {
+  test.setTimeout(180_000);
+  room = await runWorkshop();
+  await room.workCenter('BENCH');
+});
+test.afterAll(() => room?.close());
+
+/** The rows of a grid that is being filled in: each has a field with this name. */
+const linesWith = (page: Page, role: 'textbox' | 'spinbutton', name: string) => page.getByRole('main').getByRole('row').filter({ has: page.getByRole(role, { name, exact: true }) });
+const choose = async (line: Locator, picker: number, name: string) => {
+  const page = line.page();
+  await line.getByRole('cell').filter({ has: page.getByRole('button', { name: 'Browse all records' }) }).nth(picker).getByRole('button').first().click();
+  await page.getByRole('option', { name }).click();
+};
+
+test('Production enters operations and materials of a bill, and an operation keeps the name that is typed', async ({ page }) => {
+  const { id } = await room.draftBill({ item: 'DESK', lines: [] });
+  await openAs(page, room.app, room.users.production, `erp_bill_of_materials/record/${id}/edit`);
+  const add = page.getByRole('main').getByRole('button', { name: 'Add line' });
+  await add.nth(0).click();
+  await add.nth(1).click();
+  const operation = linesWith(page, 'spinbutton', 'Setup Minutes').first();
+  const material = linesWith(page, 'spinbutton', 'Quantity').first();
+  await choose(operation, 0, 'Assembly Bench');
+  await expect(operation.getByRole('textbox', { name: 'Name' })).toHaveValue('');
+  await operation.getByRole('textbox', { name: 'Name' }).fill('Assemble');
+  await operation.getByRole('spinbutton', { name: 'Number' }).fill('10');
+  await operation.getByRole('spinbutton', { name: 'Minutes', exact: true }).fill('12.5');
+  await choose(material, 0, 'Leg');
+  await expect(material.getByRole('textbox', { name: 'Unit' })).toHaveValue('H87');
+  await material.getByRole('spinbutton', { name: 'Quantity' }).fill('4');
+  await page.getByRole('button', { name: 'Save' }).click();
+
+  await expect.poll(async () => (await room.rows('erp_bill_of_materials_line', { bill: id })).map((line) => [line.line_number, line.item, Number(line.quantity), line.unit])).toEqual([[1, room.idOf('LEG'), 4, 'H87']]);
+  const [saved] = await room.rows('erp_bill_of_materials_operation', { bill: id });
+  expect([Number(saved.operation_number), saved.name, Number(saved.minutes), saved.work_center]).toEqual([10, 'Assemble', 12.5, await room.workCenter('BENCH')]);
+});
+
+test.describe('on a phone', () => {
+  const { defaultBrowserType: _, ...phone } = devices['iPhone 13'];
+  test.use(phone);
+
+  test('Production makes a work order', async ({ page }) => {
+    await openAs(page, room.app, room.users.production, 'erp_work_order');
+    await page.getByRole('button', { name: /^(New|Create)/ }).first().click();
+    const form = page.getByRole('main').or(page.getByRole('dialog')).last();
+    await form.getByRole('button', { name: /Product/ }).first().click();
+    await page.getByRole('option', { name: 'Desk' }).click();
+    await form.getByRole('spinbutton', { name: 'Quantity' }).fill('10');
+    await page.getByRole('button', { name: /^(Save|Create)/ }).last().click();
+    await expect.poll(async () => (await room.rows('erp_work_order')).map((order) => [order.product, Number(order.quantity), order.status, order.base_unit])).toEqual([[room.idOf('DESK'), 10, 'draft', 'H87']]);
+  });
+});
