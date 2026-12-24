@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { day, UNITS } from '../fixtures/stock-company';
+import type { Answer, User } from '../kit/app';
 import { allAtOnce, outcomes } from '../kit/concurrency';
 import { runStockroom } from '../movements/stockroom';
 
@@ -61,6 +62,59 @@ describe('Master data with several people at once', () => {
       expect((await room.call('masterData', 'PATCH', `/data/erp_item/${item}`, { name: 'Oak Desk', base_unit, decimals })).ok).toBe(true);
     }
   });
+
+  // JavaScript puts the id with "B" first, the database the one with "a". The test holds the second until both wait for a row.
+  it('The code changes while the item is transferred between rows that the database sorts otherwise than the app', async () => {
+    const part = await newItem();
+    const item = room.idOf(part);
+    for (const warehouse of ['MAIN', 'SHOP']) await room.receive(warehouse, [{ item: part, quantity: 10 }]);
+    await room.app.database.query(`update erp_stock_balance set id = case warehouse when '${room.idOf('MAIN')}' then 'a' else 'B' end || id where item = '${item}'`);
+    const [first] = await room.app.database.query<{ id: string }>(`select id from erp_stock_balance where item = '${item}' order by id`);
+    expect(first.id).toMatch(/^a/);
+    const transfer = await room.draft({ type: 'transfer', from: 'MAIN', to: 'SHOP', lines: [{ item: part, quantity: 1 }] });
+    const held = room.app.database.query(`begin; select 1 from erp_stock_balance where id = '${first.id}' for update; select pg_sleep(3); commit`);
+    const [recoded, posted] = await Promise.all([
+      later(500).then(() => room.call('masterData', 'PATCH', `/data/erp_item/${item}`, { code: `${part}-A` })),
+      later(1500).then(() => room.post(transfer.id)),
+      held,
+    ]);
+    expect(outcomes([recoded, posted])).toEqual({ ok: 2 });
+  });
+
+  it('The codes of two items change back and forth while forty people transfer and issue them', async () => {
+    const parts = [await newItem(), await newItem()];
+    for (const warehouse of ['MAIN', 'SHOP']) await room.receive(warehouse, parts.map((item) => ({ item, quantity: 1000 })));
+    for (const item of parts) await room.create('manager', 'erp_reorder_level', { item: room.idOf(item), warehouse: room.idOf('MAIN'), minimum: 1, target: 2 });
+    const clerks = await room.app.users(40, 'erp_stock_clerk');
+    const keepers = await room.app.users(2, 'erp_master_data');
+    const documents = await Promise.all(clerks.flatMap((clerk, i) => [0, 1, 2].map(async (n) => {
+      const [here, there] = i % 2 ? ['MAIN', 'SHOP'] : ['SHOP', 'MAIN'];
+      // Half of them name the items in the other order.
+      const lines = (n % 2 ? parts : [...parts].reverse()).map((item) => ({ item, quantity: 1 }));
+      return { clerk, id: (await room.draft(n === 2 ? { type: 'issue', from: here, lines } : { type: 'transfer', from: here, to: there, lines }, clerk)).id };
+    })));
+
+    let posting = true;
+    const recoded: Answer[] = [];
+    const recode = async (keeper: User, codes: string[]) => {
+      for (let i = 0; posting; i++)
+        for (const part of parts) recoded.push(await keeper.call('PATCH', `/data/erp_item/${room.idOf(part)}`, { code: part + codes[i % 2] }));
+    };
+    const [posted] = await Promise.all([
+      Promise.all(documents.map(({ clerk, id }) => room.post(id, clerk))).finally(() => (posting = false)),
+      recode(keepers[0], ['-A', '-B']),
+      recode(keepers[1], ['-C', '-D']),
+    ]);
+    expect(outcomes(posted)).toEqual({ ok: 120 });
+    expect(outcomes(recoded)).toEqual({ ok: recoded.length });
+    // Every copy is the code in force, whoever came last.
+    for (const part of parts) {
+      const id = room.idOf(part);
+      const [{ code }] = await room.rows('erp_item', { id });
+      const copies = [...(await room.rows('erp_stock_balance', { item: id })), ...(await room.rows('erp_reorder_level', { item: id }))];
+      expect(copies.map(({ item_code }) => item_code)).toEqual([code, code, code]);
+    }
+  }, 300_000);
 
   it('One barcode given to two items', async () => {
     const people = await room.app.users(2, 'erp_master_data');

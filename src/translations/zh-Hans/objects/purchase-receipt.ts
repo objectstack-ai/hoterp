@@ -10,7 +10,7 @@ export const erp_purchase_receipt: ObjectTranslationData = {
   fields: {
     ...goodsFields,
     receipt_number: { label: '单号' },
-    kind: { label: '类别', options: { receipt: '收货', return: '退货' } },
+    kind: { label: '类型', options: { receipt: '收货', return: '退货' } },
     supplier: { label: '供应商' },
     supplier_document_number: { label: '对方单号', help: '供应商送货单上的号码。' },
     receipt_date: { label: '日期', help: GOODS_DATE },

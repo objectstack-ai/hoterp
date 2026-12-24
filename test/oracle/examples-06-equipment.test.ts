@@ -1,15 +1,15 @@
 /** Every worked example of part 6E-1 of docs/stages/06-equipment/examples.md, by its number. */
 import { beforeEach, describe, expect, it } from 'vitest';
-import { hoursOf, type Person, type Workshop, type WorkshopSet } from './maintenance';
+import { hoursOf, type JobPatch, type Person, type Plan, type Workshop, type WorkshopSet } from './maintenance';
 import {
   at, begin, bringBack, cancelled, changePlan, check, checkAndDo, CLERK, DANA, done, EMPLOYEE, inEveryOrder, issue, madeBy, makeNow, newWorkshop,
   nextDue, NOON, noticesTo, OK, plan, PRIYA, refusedBy, report, setClock, stock, T, TECHNICIAN, tryPlan, using, workshop, type Goods,
 } from './maintenance-bench';
-import { mayInWorkshop } from './maintenance-roles';
 
 beforeEach(() => begin());
 
 const FIXED = { countedFrom: 'fixed dates' } as const;
+const repairs = () => workshop.jobs().map((id) => workshop.job(id)).filter(({ kind }) => kind === 'repair');
 const ofPlan = (id: string) => workshop.jobs().map((job) => workshop.job(job)).filter((job) => job.plan === id);
 
 describe('when something is due, by time', () => {
@@ -204,8 +204,6 @@ describe('jobs', () => {
     workshop.setStep(job, 3, { result: 'does not apply' }, PRIYA);
     return job;
   };
-  const repairs = () => workshop.jobs().map((id) => workshop.job(id)).filter(({ kind }) => kind === 'repair');
-
   it('EX-06-27 a step that is not OK', () => {
     const job = inspected('not OK', 'chain worn');
     const answer = workshop.finishJob(job, {}, PRIYA);
@@ -379,6 +377,7 @@ describe('standstills', () => {
     done(jobs[0], T(), { workDone: 'New fuse' });
     expect(workshop.equipment('SAW').standingSince).toBe(at(T(-1), '08:00'));
     done(jobs[1], T(), { workDone: 'New belt', runsAgain: at(T(-1), '11:20') });
+    expect(repairs()).toHaveLength(2);
     expect(workshop.standstills()).toEqual([
       expect.objectContaining({ equipment: 'SAW', from: at(T(-1), '08:00'), to: at(T(-1), '11:20'), hours: '3.33', cause: 'breakdown' }),
     ]);
@@ -564,7 +563,7 @@ describe('cost and roles', () => {
       const fault = (picture: string) => workshop.reportFault({ equipment: 'LIFT', what: 'It leaks', picture }, employee);
       expect(fault('mine')).toEqual(yes);
       expect([fault('theirs'), fault('nowhere')]).toEqual([refusedBy(162), refusedBy(162)]);
-      expect(mayInWorkshop(['employee'], 'read equipment, plans, jobs and standstills')).toBe(true);
+      expect(workshop.job('J000001', employee)).toMatchObject({ what: 'It leaks', status: 'open' });
       expect(workshop.startJob('J000001', {}, employee)).toEqual(no);
       expect(workshop.saveJob({ kind: 'repair', equipment: 'LIFT', what: 'It leaks' }, employee)).toEqual(no);
       expect(workshop.savePlan({ id: 'P', equipment: 'LIFT', name: 'P', every: 1, unit: 'days', firstDue: T() }, employee)).toEqual(no);
@@ -584,7 +583,6 @@ describe('cost and roles', () => {
       plan('Q', '30 days', T(20));
       expect(workshop.makeJobNow('Q', technician)).toEqual(yes);
       receipt();
-      expect(mayInWorkshop(['technician'], 'read stock movements')).toBe(true);
       expect(workshop.usedOnEquipment('LIFT', technician)).toEqual({ BELT: '-1' });
       expect(workshop.movement('back', technician.sets).lines[0]).not.toHaveProperty('unitCost');
       const byHand = madeBy(workshop.saveJob({ kind: 'maintenance', equipment: 'LIFT', what: 'Extra', plan: 'P' }, technician));
@@ -603,7 +601,8 @@ describe('cost and roles', () => {
       plan('Q', '30 days', T(20));
       expect(workshop.makeJobNow('Q', manager)).toEqual(yes);
       expect(workshop.enterCost(job, 1, manager)).toEqual(yes);
-      expect(mayInWorkshop(['maintenance manager'], 'delete a job')).toBe(false);
+      // There is nothing that deletes a job, for anybody.
+      expect(Object.keys(workshop).filter((call) => /(delete|remove).*job/i.test(call))).toEqual([]);
       receipt();
       expect(workshop.movement('back', manager.sets).lines[0]).not.toHaveProperty('unitCost');
       workshop.addPart(job, { item: 'BELT', quantity: 1 }, manager);
@@ -616,8 +615,12 @@ describe('cost and roles', () => {
 
     it('administrator', () => {
       const administrator: WorkshopSet[] = ['employee', 'clerk', 'manager', 'master data', 'technician', 'maintenance manager'];
-      expect(mayInWorkshop(administrator, "set a job's status")).toBe(false);
-      expect(mayInWorkshop(administrator, "set a plan's next due date")).toBe(false);
+      const by = with_(...administrator);
+      const job = planned();
+      expect(workshop.editJob(job, { status: 'done' } as JobPatch, by)).toEqual(no);
+      expect(workshop.job(job).status).toBe('open');
+      expect(changePlan('P', { nextDue: T(5) } as Partial<Plan>)).toEqual(no);
+      expect(nextDue('P')).toBe(T(-40));
     });
   });
 });

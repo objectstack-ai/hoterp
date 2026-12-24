@@ -88,6 +88,7 @@ type Deed =
   | { do: 'edit a job'; job: string; patch: JobPatch }
   | { do: 'set a step'; job: string; step: number; result: Result | null; note: string | null }
   | { do: 'add a part'; job: string; part: PartWanted }
+  | { do: 'remove a part'; job: string; part: number }
   | { do: 'start'; job: string; stops: boolean }
   | { do: 'finish'; job: string; how: Finishing }
   | { do: 'cancel'; job: string; reason?: string; runsAgain?: RunsAgain }
@@ -125,6 +126,7 @@ export function playWorkshop(workshop: Workshop, step: WorkshopStep): WorkshopAn
     case 'edit a job': return workshop.editJob(step.job, step.patch, by);
     case 'set a step': return workshop.setStep(step.job, step.step, step, by);
     case 'add a part': return workshop.addPart(step.job, step.part, by);
+    case 'remove a part': return workshop.removePart(step.job, step.part, by);
     case 'start': return workshop.startJob(step.job, step, by);
     case 'finish': return workshop.finishJob(step.job, step.how, by);
     case 'cancel': return workshop.cancelJob(step.job, step, by);
@@ -170,7 +172,7 @@ export interface WorkshopStoryOptions {
 
 /**
  * With `refusals`, the story also holds steps that break a rule, by accident or on purpose. Without, every step is accepted. The seed is
- * printed when the test fails. Where the design leaves something open, a story does not go: the README lists it.
+ * printed when the test fails.
  */
 export function workshopStory(options: WorkshopStoryOptions): WorkshopStep[] {
   nameOnFailure(options, 'workshopStory');
@@ -209,7 +211,6 @@ export function workshopStory(options: WorkshopStoryOptions): WorkshopStep[] {
   const unfinished = () => allJobs().filter(isUnfinished);
   const running = () => places.machines.map(({ code }) => workshop.equipment(code)).filter(({ active }) => active);
   const standing = () => running().filter(({ standingSince }) => standingSince !== null);
-  const thisMinute = () => Math.floor(moment / MINUTE) * MINUTE;
   /** A moment since then, up to now. */
   const since = (from: number) => between(Math.ceil(from / MINUTE), Math.floor(moment / MINUTE)) * MINUTE;
   const daysSince = (earlier: Day) => numberOf(day) - numberOf(earlier);
@@ -223,8 +224,8 @@ export function workshopStory(options: WorkshopStoryOptions): WorkshopStep[] {
     return workDay === day && chance(0.5) ? true : since(from);
   };
   const setSteps = (job: Job) => {
-    for (const { step, result, repair } of job.steps) {
-      if (result !== null && !(job.started && repair === null && chance(0.2))) continue;
+    for (const { step, result } of job.steps) {
+      if (result !== null && !(job.startedAt !== null && chance(0.2))) continue;
       if (slip(0.03)) continue;
       const found = pick(['OK', 'OK', 'OK', 'OK', 'OK', 'OK', 'does not apply', 'put right', 'not OK', 'not OK'] as const);
       const note = (found === 'put right' || found === 'not OK') && !slip(0.05) ? pick(['worn', 'loose', 'cracked']) : null;
@@ -246,14 +247,13 @@ export function workshopStory(options: WorkshopStoryOptions): WorkshopStep[] {
     if (how.runsAgain === undefined) delete how.runsAgain;
     tell(slip(0.02) ? 'Emil' : technician(), { do: 'finish', job: job.id, how });
   };
-  /** Rule 157 asks whether a job is due: a story leaves it alone while its plan rests or has become due on another day meanwhile. */
-  const isPlain = ({ plan, due }: Job) => {
-    if (plan === null) return true;
-    const { active = true, nextDue } = workshop.plan(plan);
-    return active && nextDue === due;
+  /** Rule 157 looks at the plan as it is now, so jobs whose plan rests or was changed are cancelled more often. */
+  const planMoved = ({ plan, due }: Job) => {
+    if (plan === null) return false;
+    const { active, nextDue } = workshop.plan(plan);
+    return active === false || nextDue !== due;
   };
   const cancel = (job: Job) => {
-    if (!isPlain(job)) return;
     const runsAgain = answerFor(job.equipment, day);
     const reason = slip(0.05) ? undefined : pick(['Not this time', 'Reported twice', 'No time']);
     const by = job.plan !== null && !slip(0.1) ? 'Dana' : technician();
@@ -266,7 +266,7 @@ export function workshopStory(options: WorkshopStoryOptions): WorkshopStep[] {
       const early = job.plannedFor !== null && job.plannedFor > day;
       if (chance(early ? 0.05 : 0.25)) finish(job);
       else if (job.status === 'open' && chance(early ? 0.02 : 0.1)) start(job);
-      else if (on('cancel') && chance(0.02)) cancel(job);
+      else if (on('cancel') && chance(planMoved(job) ? 0.15 : 0.02)) cancel(job);
       else if (chance(0.02)) {
         tell(technician(), { do: 'edit a job', job: id, patch: pick([{ assignedTo: pick(['Priya', 'Tom']) }, { plannedFor: addDays(day, between(0, 5)) }, { due: addDays(day, between(-3, 3)) }]) });
       }
@@ -310,7 +310,10 @@ export function workshopStory(options: WorkshopStoryOptions): WorkshopStep[] {
     const ended = workshop.standstills().filter(({ to }) => to !== null);
     const cause = pick(['breakdown', 'maintenance', 'other'] as const);
     pick([
-      () => quiet.length > 0 && tell(technician(), { do: 'stands still', equipment: pick(quiet).code, cause, since: moment - between(0, 90) * MINUTE }),
+      () => {
+        const from = slip(0.1) ? places.machines : quiet;
+        return from.length > 0 && tell(technician(), { do: 'stands still', equipment: pick(from).code, cause, since: moment - between(0, 90) * MINUTE });
+      },
       () => {
         const from = moment - between(60, 20 * 1440) * MINUTE;
         return tell('Dana', { do: 'enter a standstill', equipment: pick(places.machines).code, from, to: Math.min(moment, from + between(slip(0.1) ? 0 : 1, 600) * MINUTE), cause });
@@ -334,21 +337,20 @@ export function workshopStory(options: WorkshopStoryOptions): WorkshopStep[] {
     const { nextDue: _, lastDone: __, unfinished: ___, ...plan } = workshop.plan(pick(places.plans).id);
     const patch: Partial<Plan>[] = [
       { active: plan.active === false }, { active: true }, { technician: pick(['Priya', 'Tom', undefined]) }, { every: Math.max(1, plan.every + between(-1, 2)) },
-      { firstDue: addDays(plan.firstDue, between(-5, 5)) }, { daysBefore: between(0, slip(0.2) ? 60 : 1) }, { steps: ['Look', 'Listen'] },
-      { countedFrom: plan.countedFrom === 'fixed dates' ? 'when it was done' : 'fixed dates' },
+      { firstDue: addDays(plan.firstDue, between(-5, 5)) }, { daysBefore: between(0, slip(0.5) ? 60 : 1) }, { steps: ['Look', 'Listen'] },
+      { certificate: !plan.certificate }, { countedFrom: plan.countedFrom === 'fixed dates' ? 'when it was done' : 'fixed dates' },
     ];
     tell(slip(0.05) ? 'Tom' : 'Dana', { do: 'change a plan', plan: { ...plan, ...pick(patch) } });
   };
   const switchMachine = () => {
     for (const { code } of places.machines) {
-      const { active, standingSince } = workshop.equipment(code);
+      const { active } = workshop.equipment(code);
       if (!active) {
         if (chance(0.15)) tell('Dana', { do: 'switch a machine', equipment: code, active: true });
         continue;
       }
       const busy = unfinished().some(({ equipment }) => equipment === code);
-      const justStopped = standingSince !== null && standingSince >= thisMinute() - 60 * MINUTE;
-      if (chance(busy ? (slip(0.05) ? 0.2 : 0) : 0.04) && !justStopped && running().length > 2) tell('Dana', { do: 'switch a machine', equipment: code, active: false });
+      if (chance(busy ? (slip(0.05) ? 0.2 : 0) : 0.04) && running().length > 2) tell('Dana', { do: 'switch a machine', equipment: code, active: false });
     }
   };
 
@@ -372,6 +374,8 @@ export function workshopStory(options: WorkshopStoryOptions): WorkshopStep[] {
   const askForParts = () => {
     for (const job of unfinished()) {
       if (chance(0.03)) tell(technician(), { do: 'add a part', job: job.id, part: some() });
+      const removable = job.parts.filter(({ asked }) => asked === null || slip(0.3));
+      if (removable.length > 0 && chance(0.03)) tell(technician(), { do: 'remove a part', job: job.id, part: pick(removable).part });
       if (job.parts.length > 0 && chance(0.15)) tell(technician(), { do: 'ask for parts', job: job.id, warehouse: slip(0.05) ? 'SHOP' : 'MAIN' });
     }
   };
@@ -428,7 +432,7 @@ export function workshopStory(options: WorkshopStoryOptions): WorkshopStep[] {
       [0.04, reopen, 'reopen'],
       [0.08, standstill, 'standstills'],
       [1, runAgain, 'standstills'],
-      [0.03, changePlan, 'plan changes'],
+      [0.06, changePlan, 'plan changes'],
       [0.3, switchMachine, 'machines that rest'],
       [0.6, askForParts, 'parts'],
       [0.6, handOut, 'parts'],

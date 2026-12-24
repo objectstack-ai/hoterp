@@ -8,6 +8,7 @@
 import { addDays, addTime, dayAt, MINUTE, type TimeUnit } from './calendar';
 import { formatDecimal, parseDecimal, PLACES } from './decimal';
 import { mayInWorkshop, WORKSHOP_ADMINISTRATOR, type WorkshopAct, type WorkshopSet } from './maintenance-roles';
+import { createMaking } from './making';
 import type { ModelOptions } from './model';
 import { ADMINISTRATOR, type PermissionSet } from './roles';
 import { compare, createStock, type Answer, type Broken, type Day, type Decimal, type Movement, type Stock } from './stock';
@@ -91,16 +92,18 @@ export interface Job {
   plannedFor: Day | null;
   assignedTo: string | null;
   status: JobStatus;
-  /** Whether Start was ever pressed. */
-  started: boolean;
+  /** The moment at which Start was pressed. It stays, also after Reopen. */
+  startedAt: number | null;
   workDone: string | null;
   hoursWorked: string | null;
   certificate: boolean;
+  /** Whether the plan asked for one when the job was made (rule 161). */
+  certificateRequired: boolean;
   doneOn: Day | null;
   /** The day on which Cancel was pressed. */
   cancelledOn: Day | null;
-  /** On a cancelled job of a plan: whether it was due and so counts like one that was done (rule 157). */
-  countsAsDone: boolean | null;
+  /** On a cancelled job of a plan: whether it was due then, and so counts like one that was done (rule 157). */
+  cancelledWhenDue: boolean | null;
   reason: string | null;
   steps: JobStep[];
   parts: JobPart[];
@@ -154,6 +157,8 @@ const refuse = (...why: ConstructorParameters<typeof Refused>): never => {
 /** A movement may name a machine, or a job (rule 173). */
 export type WorkshopMovement = Movement & { equipment?: string; job?: string };
 
+/** What `editJob` writes as it is given. */
+const WRITABLE = ['what', 'plannedFor', 'assignedTo', 'workDone', 'certificate'];
 const MAX_STEPS = 100;
 const MAX_PARTS = 50;
 /** Rule 155: the days of an interval, as far as making a job beforehand goes. */
@@ -171,10 +176,10 @@ export const hoursOf = (minutes: number): string => {
 };
 
 export type Workshop = ReturnType<typeof createWorkshop>;
-/** The stock rules, buying and selling, and maintenance on top of them. */
+/** The stock rules, buying and selling, making, and maintenance on top of them. */
 export function createWorkshop({ currency = 'USD', ...options }: ModelOptions = {}) {
   const { calls, inside } = createStock(options);
-  return { ...calls, ...createTrade(inside, currency), ...createMaintenance({ calls, inside }, options.timeZone) };
+  return { ...calls, ...createTrade(inside, currency), making: createMaking(inside), ...createMaintenance({ calls, inside }, options.timeZone) };
 }
 
 /** `currencyDecimals`: those of the organization's currency (rule 168). */
@@ -237,7 +242,7 @@ export function createMaintenance({ calls, inside }: Stock, timeZone = 'UTC', cu
 
   // ---- When something is due ----
 
-  const counts = ({ status, countsAsDone }: StoredJob) => status === 'done' || (status === 'cancelled' && countsAsDone === true);
+  const counts = ({ status, cancelledWhenDue }: StoredJob) => status === 'done' || (status === 'cancelled' && cancelledWhenDue === true);
   /** Rules 156 to 158, from the jobs as they are now. */
   const nextDue = ({ id, every, unit, countedFrom, firstDue }: StoredPlan): Day => {
     const last = jobsOf(id).filter(counts).at(-1);
@@ -251,9 +256,10 @@ export function createMaintenance({ calls, inside }: Stock, timeZone = 'UTC', cu
     return addTime(firstDue, times * every, unit);
   };
   const later = (a: Day, b: Day) => (a > b ? a : b);
-  /** Rule 159, but for an unfinished job. */
-  const isDue = (plan: StoredPlan) =>
-    plan.active !== false && machineOf(plan.equipment).active && today() >= addDays(nextDue(plan), -plan.daysBefore);
+  /** By the plan as it is now, active or not. */
+  const isDue = (plan: StoredPlan) => today() >= addDays(nextDue(plan), -plan.daysBefore);
+  /** Rule 159. */
+  const getsAJob = (plan: StoredPlan) => plan.active !== false && machineOf(plan.equipment).active && !unfinishedOf(plan.id) && isDue(plan);
 
   /** Rule 155. */
   const checkPlan = (plan: Plan): StoredPlan => {
@@ -278,10 +284,10 @@ export function createMaintenance({ calls, inside }: Stock, timeZone = 'UTC', cu
   const make = (fresh: Fresh, maker: string | null): StoredJob => {
     const number = jobs.size + 1;
     const job: StoredJob = {
-      plan: null, reportedBy: null, faultOn: null, foundBy: null, due: null, plannedFor: null, assignedTo: null, steps: [], parts: [],
+      plan: null, reportedBy: null, faultOn: null, foundBy: null, due: null, plannedFor: null, assignedTo: null, certificateRequired: false, steps: [], parts: [],
       ...fresh,
-      id: `J${String(number).padStart(6, '0')}`, number, overdue: false, status: 'open', started: false, workDone: null, hoursWorked: null,
-      certificate: false, doneOn: null, cancelledOn: null, countsAsDone: null, reason: null, cost: null, drafts: 0,
+      id: `J${String(number).padStart(6, '0')}`, number, overdue: false, status: 'open', startedAt: null, workDone: null, hoursWorked: null,
+      certificate: false, doneOn: null, cancelledOn: null, cancelledWhenDue: null, reason: null, cost: null, drafts: 0,
       lastPart: fresh.parts?.length ?? 0,
     };
     jobs.set(job.id, job);
@@ -293,7 +299,7 @@ export function createMaintenance({ calls, inside }: Stock, timeZone = 'UTC', cu
     const due = nextDue(plan);
     return make({
       kind: 'maintenance', equipment: plan.equipment, plan: plan.id, what: plan.name, due, plannedFor: later(due, today()),
-      assignedTo: plan.technician ?? machineOf(plan.equipment).responsible,
+      assignedTo: plan.technician ?? machineOf(plan.equipment).responsible, certificateRequired: plan.certificate ?? false,
       steps: (plan.steps ?? []).map((what, index) => newStep(what, index)), parts: partsFor(plan.parts),
     }, maker);
   };
@@ -382,7 +388,7 @@ export function createMaintenance({ calls, inside }: Stock, timeZone = 'UTC', cu
       return (result === 'put right' || result === 'not OK') && !note?.trim() ? [`the note of step ${step}`] : [];
     });
     if (job.kind === 'repair' && !after.workDone?.trim()) missing.push('the work done');
-    if (job.plan !== null && planOf(job.plan).certificate && !after.certificate) missing.push('the certificate');
+    if (job.certificateRequired && !after.certificate) missing.push('the certificate');
     if (missing.length > 0) refuse(164, `Missing: ${missing.join(', ')}`, { missing });
     const end = endingWith(job.equipment, runsAgain, day);
 
@@ -407,8 +413,8 @@ export function createMaintenance({ calls, inside }: Stock, timeZone = 'UTC', cu
     if (!reason?.trim()) refuse(166, 'Cancel needs a reason');
     const end = endingWith(job.equipment, runsAgain, today());
     // Rule 157, looked at while the job is still unfinished: *next due* is that of the jobs before it.
-    const countsAsDone = job.plan === null ? null : isDue(planOf(job.plan));
-    Object.assign(job, { status: 'cancelled', cancelledOn: today(), countsAsDone, reason, overdue: false });
+    const cancelledWhenDue = job.plan === null ? null : isDue(planOf(job.plan));
+    Object.assign(job, { status: 'cancelled', cancelledOn: today(), cancelledWhenDue, reason, overdue: false });
     end();
     if (job.reportedBy !== null) tell({ to: job.reportedBy, about: 'cancelled', job: id });
     return { drafts: draftsFor(id) };
@@ -422,12 +428,12 @@ export function createMaintenance({ calls, inside }: Stock, timeZone = 'UTC', cu
     const next = job.plan === null ? undefined : jobsOf(job.plan).find(({ number }) => number > job.number);
     if (next) refuse(167, `The plan has a later job, ${next.id}, due on ${next.due}`, { job: next.id });
     if (!machineOf(job.equipment).active) refuse(167, `${job.equipment} is not active`);
-    Object.assign(job, { status: job.started ? 'in progress' : 'open', doneOn: null, cancelledOn: null, countsAsDone: null, reason: null });
+    Object.assign(job, { status: job.startedAt !== null ? 'in progress' : 'open', doneOn: null, cancelledOn: null, cancelledWhenDue: null, reason: null });
   };
 
   /** Rules 159, 160 and 171: the jobs, then what is overdue, then the hours of what stands still. */
   const check = (): Done => {
-    const made = [...plans.values()].filter((plan) => !unfinishedOf(plan.id) && isDue(plan)).map((plan) => makeFromPlan(plan, null).id);
+    const made = [...plans.values()].filter(getsAJob).map((plan) => makeFromPlan(plan, null).id);
     for (const job of jobs.values()) {
       const overdue = isUnfinished(job) && job.due !== null && today() > job.due;
       if (overdue && !job.overdue) {
@@ -508,6 +514,7 @@ export function createMaintenance({ calls, inside }: Stock, timeZone = 'UTC', cu
     machines: () => [...machines.keys()],
     savePlan: (plan: Plan, by = ADMIN) => answer(() => {
       allow(by, 'write equipment and plans');
+      if ('nextDue' in plan) refuse('role', 'Nobody sets *next due* of a plan');
       machineOf(plan.equipment);
       const before = plans.get(plan.id);
       if (before && before.equipment !== plan.equipment) refuse('document', `${plan.id} is a plan of ${before.equipment} and stays one`);
@@ -574,6 +581,8 @@ export function createMaintenance({ calls, inside }: Stock, timeZone = 'UTC', cu
     }),
     editJob: (id: string, { due, hoursWorked, ...patch }: JobPatch, by = ADMIN) => answer(() => {
       const job = editable(id, by);
+      const closed = Object.keys(patch).find((field) => !WRITABLE.includes(field));
+      if (closed) refuse('role', `Nobody sets *${closed}* of a job`);
       const before = job.assignedTo;
       const hours = hoursWorked === undefined ? {} : { hoursWorked: checkHours(hoursWorked) };
       Object.assign(job, patch, hours, job.plan === null && due !== undefined ? { due } : {});
@@ -607,7 +616,7 @@ export function createMaintenance({ calls, inside }: Stock, timeZone = 'UTC', cu
       const job = jobOf(id);
       if (job.status !== 'open') refuse(163, `${id} is ${job.status}`);
       const begin = stops ? beginning(job.equipment, now(), 'maintenance') : () => {};
-      Object.assign(job, { status: 'in progress', started: true, assignedTo: job.assignedTo ?? by.user });
+      Object.assign(job, { status: 'in progress', startedAt: now(), assignedTo: job.assignedTo ?? by.user });
       begin(id);
     }),
     finishJob: (id: string, how: Finishing = {}, by = ADMIN) => answer(() => finish(id, how, by)),
@@ -640,7 +649,8 @@ export function createMaintenance({ calls, inside }: Stock, timeZone = 'UTC', cu
     standsStill: (equipment: string, { cause, since = now() }: { cause: Cause; since?: number }, by = ADMIN) => answer(() => {
       allow(by, 'begin and end a standstill');
       mustBeActive(equipment);
-      if (goingOn(equipment)) refuse(169, `${equipment} stands still already`);
+      const current = goingOn(equipment);
+      if (current) refuse(169, `${equipment} stands still since ${clock(current.from)}`, { overlaps: { from: current.from, to: null } });
       beginning(equipment, since, cause)(null);
     }),
     /** **Runs Again** on a machine. */

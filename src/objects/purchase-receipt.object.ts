@@ -13,6 +13,7 @@ export const PurchaseReceipt = ObjectSchema.create({
   ownership: 'none',
   nameField: 'receipt_number',
   stageField: false,
+  pinOverview: false, // see src/pages/lines.ts
   closedStates: POSTED_CLOSED_STATES,
   // A phone shows the first three after the number.
   highlightFields: ['receipt_number', 'supplier', 'status', 'receipt_date', 'warehouse', 'kind', 'reverses'],

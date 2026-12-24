@@ -29,6 +29,7 @@ export const reservedQuantity = quantity('Reserved', 'The part of what is open f
 /** For the lines of all documents here, in the words of a movement's line. */
 export const lineValidations = [atMostFiveDecimals('quantity', 'Line {{ record.line_number }}: the quantity')];
 
+export const LONGEST_DESCRIPTION = 4000;
 /** The item of an order line and how much of it. */
 export const orderedItem = () => ({
   // The line hook writes it: nobody sets a number, so none is there twice.
@@ -45,7 +46,7 @@ export const orderedItem = () => ({
   },
   // An item is shown by its name with the code beside it.
   item_code: { type: 'formula' as const, label: 'Item Code', returnType: 'text' as const, expression: F`record.item.code` },
-  description: { type: 'textarea' as const, label: 'Description', maxLength: 4000, inlineHelpText: 'Printed beside the item.' },
+  description: { type: 'textarea' as const, label: 'Description', maxLength: LONGEST_DESCRIPTION, inlineHelpText: 'Printed beside the item.' },
   quantity: {
     ...QUANTITY,
     label: 'Quantity',
