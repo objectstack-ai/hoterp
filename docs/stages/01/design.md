@@ -382,6 +382,9 @@ barcode field are validations or short hooks. The notice of rule 25 is a flow th
 | A report column that shows a unit's name ([#44341](https://github.com/objectstack-ai/objectstack/issues/44341)) and a unit picker in the line grid ([#44333](https://github.com/objectstack-ai/objectstack/issues/44333)) | both show the code; a list and a form show the name |
 | Many balance rows written in one call, each with its own quantity and condition ([#44290](https://github.com/objectstack-ai/objectstack/issues/44290)) | one call for each row; a large transfer has a target of its own |
 | An app's own append-only object stays writable for that app's actions once the announced refusal ships ([#44280](https://github.com/objectstack-ai/objectstack/issues/44280)) | the ledger is append-only and Post inserts into it; the platform only logs a notice today |
+| A person's yes to an agent's Post over MCP: no agent can ask for it on 19.0.0 ([#34321](https://github.com/objectstack-ai/objectstack/issues/34321)) | the agent prepares the draft, and the person opens it in HotERP and presses Post; an agent's Post is refused |
+| A time typed in the company's time zone, whatever the device is set to ([#42896](https://github.com/objectstack-ai/objectstack/issues/42896), fixed after 19.0.0) | the README and the manual say that *Counted at* is entered on a device set to the company's time zone |
+| A row with an unknown unit refused in an import with the word and the column named ([#44370](https://github.com/objectstack-ai/objectstack/issues/44370)) | the manual quotes the message and says which column it means |
 | A deadlock answered as something the caller may try again, not as invalid input (objectstack#42843, fixed after 19.0.0) | the fixed order of writes avoids it |
 
 **To try in the skeleton PR, before a card relies on it:** the hourly check's write starts the notice flow; the import finds a
