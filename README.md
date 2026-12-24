@@ -143,7 +143,7 @@ claude mcp add --transport http hoterp http://localhost:4002/api/v1/mcp    # the
 | Receivables and payables, costs and margin | designed |
 | Production | designed |
 | Planning and subcontracting | designed |
-| Quality | planned |
+| Quality | designed |
 | Equipment and maintenance | designed |
 
 The [roadmap](docs/ROADMAP.md) says what each stage contains and when it counts as done. General ledger, tax and payroll are left out

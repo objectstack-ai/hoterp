@@ -33,7 +33,6 @@ const COLLECTED: Record<string, string> = {
   'being built': '开发中',
   designed: '已设计',
   planned: '计划中',
-  'equipment designed, quality planned': '设备已设计，质量计划中',
 };
 const zhOf = (text: string) => {
   if (!text) return text;
