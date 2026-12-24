@@ -1,5 +1,5 @@
 import { defineHook } from '@objectstack/spec/data';
-import { MOVED_LINE_WRITTEN_BY_HAND, itemOfOrderLine, lineOfDraft, PURCHASE_RECEIPT } from '../posting/drafts.js';
+import { BASE_QUANTITY_GONE, MOVED_LINE_WRITTEN_BY_HAND, itemOfOrderLine, lineOfDraft, PURCHASE_RECEIPT } from '../posting/drafts.js';
 import { refusals } from '../posting/refusals.js';
 
 /**
@@ -16,7 +16,7 @@ export const KeepPurchaseReceiptLineWithDraft = defineHook({
   runAs: 'system', // the status of the receipt is read-only for a person
   body: {
     language: 'js',
-    source: lineOfDraft(PURCHASE_RECEIPT) + itemOfOrderLine('erp_purchase_order'),
+    source: lineOfDraft(PURCHASE_RECEIPT) + itemOfOrderLine('erp_purchase_order') + BASE_QUANTITY_GONE,
     capabilities: ['api.read', 'api.write'],
     // Somebody may be saving a hundred lines of the same receipt, for which this one waits.
     timeoutMs: 30_000,

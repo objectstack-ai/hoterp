@@ -18,7 +18,10 @@ const REFUSALS: Translated = {
   },
   REASON_NOT_OF_TYPE: { message: '{{document}} 的原因与类型不符。请重新选择原因，再过账。' },
   NOTE_MISSING: { message: '{{document}} 的原因是“其他”，需要在备注里说明情况。请填写备注，再过账。' },
-  WAREHOUSE_MISSING: { message: '{{document}} 没有选择仓库。请选择仓库，再过账。' },
+  WAREHOUSE_MISSING: {
+    message: '{{document}} 没有选择仓库。请选择仓库，再过账。',
+    reasons: { filling: { message: '{{document}} 没有选择仓库。请选择仓库，再分配批次。' } },
+  },
 
   QUANTITY_NOT_ABOVE_ZERO: { message: '第 {{line}} 行：{{item}} 的数量必须大于零。' },
   UNIT_NOT_OF_ITEM: {
@@ -117,10 +120,16 @@ const REFUSALS: Translated = {
     message: '第 {{line}} 行：{{item}} 的批次 {{batch}} 已于 {{expires_on}} 到期。补录到期前的出库，只有库存主管可以过账。',
   },
 
-  NOTHING_TO_FILL: { message: '只有草稿状态的出库单和调拨单可以分配批次。' },
+  NOTHING_TO_FILL: {
+    message: '只有草稿状态的出库单和调拨单可以分配批次。',
+    reasons: { returned: { message: '退回的货物沿用发出时的批次。只有发货单可以分配批次。' } },
+  },
 
   NOT_POSTED: { message: '{{document}} 还是草稿，请直接修改或删除。' },
-  IS_A_REVERSAL: { message: '{{document}} 是冲销单，不能再冲销。请重新录入原来的出入库单。' },
+  IS_A_REVERSAL: {
+    message: '{{document}} 是冲销单，不能再冲销。请重新录入原来的出入库单。',
+    reasons: { goods: { message: '{{document}} 是冲销单，不能再冲销。请重新收货或发货。' } },
+  },
   REVERSED_TOO_EARLY: { message: '{{document}} 的日期是 {{document_date}}，冲销日期不能更早。' },
 
   NOTHING_TO_LOAD: {

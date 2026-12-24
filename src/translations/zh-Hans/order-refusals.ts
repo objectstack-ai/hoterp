@@ -89,18 +89,23 @@ export const ORDER_REFUSALS = {
       never: { message: '第 {{line}} 行：{{order}} 还没有确认。请先确认它，再过账 {{document}}。' },
       closed: { message: '第 {{line}} 行：{{order}} 已关闭。请重新打开并确认它，再过账 {{document}}。' },
       cancelled: { message: '第 {{line}} 行：{{order}} 已取消。请删除这一行。' },
+      reversing: { message: '第 {{line}} 行：{{order}} 正在修改。订单重新确认后，才能冲销 {{document}}。' },
     },
   },
 
   MORE_THAN_ORDERED: {
-    message:
-      '第 {{line}} 行：{{item}} 的数量 {{quantity}} 超出了 {{order}}。已订 {{ordered}}，已发 {{delivered}}，最多还能发 {{rest}}。请减少数量，或请销售修改订单。',
+    message: '本次没有过账。',
     reasons: {
+      delivered: {
+        message:
+          '第 {{line}} 行：{{item}} 的数量 {{quantity}} 超出了 {{order}}。已订 {{ordered}}，已发 {{delivered}}，最多还能发 {{rest}}。请减少数量，或请销售修改订单。',
+      },
       received: {
         message:
           '第 {{line}} 行：{{item}} 的数量 {{quantity}} 超出了 {{order}}。已订 {{ordered}}，已收 {{delivered}}，最多还能收 {{rest}}。多出的部分请用出入库单入库，或请采购修改订单。',
       },
       replaced: { message: '第 {{line}} 行：{{order}} 的 {{item}} 退回了 {{quantity}}，替换的货物已经收发，所以这次退货不能冲销。' },
+      more: MORE,
     },
   },
 
@@ -136,6 +141,8 @@ export const ORDER_REFUSALS = {
   RETURNED_TOO_EARLY: { message: '{{original}} 的日期是 {{original_date}}，退货日期不能更早。' },
   SERVICE_NOT_RETURNED: { message: '第 {{line}} 行：{{item}} 是服务，服务不能退回。' },
   NO_REPLACEMENT: { message: '第 {{line}} 行：{{order}} 已关闭，不会再为它补货。请重新打开并确认订单，或退回 {{item}} 而不要求补货。' },
+
+  GOODS_ON_DELIVERY: { message: '第 {{line}} 行：{{item}} 要从仓库发出，所以 {{document}} 要由仓管员或库存主管过账。' },
 
   HAS_RETURN: { message: '{{document}} 不能冲销，因为它的货物已由 {{returns}} 退回。请先冲销退货单。' },
 
