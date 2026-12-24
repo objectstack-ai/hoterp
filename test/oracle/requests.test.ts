@@ -245,6 +245,7 @@ describe('rule 46: a request and its lines', () => {
     model.saveUnit('SCREW', 'box', 250);
     expect(asked('R')).toMatchObject({ baseQuantity: '400', open: '400' });
     model.withdraw('R');
+    expect(asked('R')).toMatchObject({ baseQuantity: null, open: '0' });
     submit('R');
     expect(asked('R').baseQuantity).toBe('500');
   });
@@ -282,6 +283,28 @@ describe('rule 46: a request and its lines', () => {
     expect(model.setRequestLine({ request: 'R', line: 2 }, { warehouse: 'SHOP' })).toEqual(OK);
     model.cancel('P-1');
     expect(model.setRequestLine(first, { warehouse: 'MAIN' })).toEqual(OK);
+  });
+
+  it('is not withdrawn, rejected or given another item while a closed order names it, as a cancelled one does not', () => {
+    requested('R', [['DESK', 5]]);
+    bought('P', [['DESK', 2, named('R')]]);
+    model.closeOrder('P');
+    expect(stillAsked('R')).toEqual(['0', '5']);
+    expect(model.withdraw('R')).toEqual(refusedBy(46));
+    expect(model.reject('R', 'No')).toEqual(refusedBy(46));
+    expect(model.setRequestLine({ request: 'R', line: 1 }, { warehouse: 'SHOP' })).toEqual(refusedBy(46));
+  });
+
+  it('is neither submitted nor changed by Purchasing with goods that do not go together', () => {
+    sell('S', [['DESK', 5]]);
+    ask('A', [['ASSEMBLY', 1, { warehouse: 'MAIN' }]]);
+    ask('B', [['SCREW', 5, { for: { order: 'S', line: 1 } }]]);
+    for (const id of ['A', 'B']) expect(model.submit(id)).toEqual(refusedBy(29));
+    requested('R', [['DESK', 5, { for: { order: 'S', line: 1 } }]]);
+    model.saveItem({ ...ITEMS.OIL, active: false });
+    model.saveWarehouse('SHOP', false);
+    for (const patch of [{ item: 'OIL' }, { warehouse: 'SHOP' }, { item: 'SCREW' }]) expect(model.setRequestLine({ request: 'R', line: 1 }, patch), JSON.stringify(patch)).toEqual(refusedBy(29));
+    expect(asked('R')).toMatchObject({ item: 'DESK', warehouse: 'MAIN' });
   });
 
   it('is ordered with lines of its own item only, and while it is submitted', () => {
@@ -329,6 +352,14 @@ describe('rule 46: a request and its lines', () => {
     expect(line('P').request).toBeNull();
     expect(model.request('R').lines.map((one) => one.line)).toEqual([2]);
     expect(model.deleteRequest('R')).toEqual(OK);
+    // The same when the whole request goes.
+    requested('Q', [['DESK', 5]]);
+    bought('X', [['DESK', 5, named('Q')]]);
+    model.cancel('X');
+    model.withdraw('Q');
+    expect(line('X').request).toEqual({ request: 'Q', line: 1 });
+    expect(model.deleteRequest('Q')).toEqual(OK);
+    expect(line('X').request).toBeNull();
   });
 
   it('stays without the link when the sales order line it was for is deleted', () => {
@@ -482,6 +513,33 @@ describe('rule 49: Request', () => {
     draftDocument('delivery', [['S', 1, 5]]);
     model.requestMissing('S', 'R');
     expect(model.request('R').lines.map(({ quantity }) => quantity)).toEqual(['3', '1']);
+  });
+
+  it('for an order finds nothing free where drafts of others hold more than there is', () => {
+    holds([['DESK', 3]]);
+    sold('A', [['DESK', 5]], { reserve: 'by hand' });
+    draftDocument('delivery', [['A', 1, 5]]);
+    sold('S', [['DESK', 4]], { reserve: 'by hand' });
+    model.requestMissing('S', 'R');
+    expect(asked('R').quantity).toBe('4');
+  });
+
+  it('for an order leaves a draft of others what it takes here, also when they have it reserved elsewhere', () => {
+    holds([['DESK', 3]]);
+    holds([['DESK', 2]], { to: 'SHOP' });
+    sold('S', [['DESK', 4]], { reserve: 'by hand' });
+    sold('B', [['DESK', 2, { warehouse: 'SHOP' }]]);
+    expect(line('B').reserved).toBe('2');
+    draftDocument('delivery', [['B', 1, 2]], { warehouse: 'MAIN' });
+    model.requestMissing('S', 'R');
+    expect(asked('R').quantity).toBe('3');
+  });
+
+  it('for an order counts a draft request that names no warehouse', () => {
+    sold('S', [['DESK', 5]]);
+    ask('D', [['DESK', 2, { warehouse: undefined, for: { order: 'S', line: 1 } }]]);
+    model.requestMissing('S', 'R');
+    expect(asked('R').quantity).toBe('3');
   });
 
   it('for an order that is not live there is nothing, for one that is reopened what was confirmed', () => {
