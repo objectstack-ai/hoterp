@@ -15,6 +15,8 @@ const LINES = Array.from({ length: 60 }, (_, at) => ({
   discount: at % 5,
   ...(at % 7 ? {} : { description: 'Oak, oiled, with two drawers on the left side' }),
 }));
+/** What MILL calls them. It has no name for ASSEMBLY. */
+const THEIR_CODES: Record<string, string> = { DESK: 'NW-OAK-18-A', SCREW: '4012345678901', OIL: 'HH-NATUR-20' };
 const PRINTED_LINES = LINES.map((_, at) => at + 1).filter((line) => line !== 2);
 
 let room: Awaited<ReturnType<typeof runOrderroom>>;
@@ -46,6 +48,10 @@ test.beforeAll(async () => {
   test.setTimeout(240_000);
   room = await runOrderroom('test/browser/prints/objectstack.config.ts');
   await room.call('masterData', 'PATCH', `/data/erp_warehouse/${room.idOf('MAIN')}`, { address: { street: 'Dock 3, 8 Mill Lane', city: 'Leeds', postalCode: 'LS1 4AB' } });
+  const theirs: string[] = [];
+  for (const [item, supplier_code] of Object.entries(THEIR_CODES)) {
+    theirs.push((await room.create('purchasing', 'erp_supplier_item', { item: room.idOf(item), supplier: room.idOf('MILL'), unit: item === 'OIL' ? 'LTR' : 'H87', supplier_code })).id);
+  }
   const dated = (field: string) => LINES.map((line) => ({ ...line, [field]: '2027-01-15' }));
   [sales, purchase] = await Promise.all([
     room.draftOrder('sales', { with: 'NORTH', customer_order_number: 'N-4711', delivery_address: ADDRESS, lines: dated('promised_on') }),
@@ -56,6 +62,8 @@ test.beforeAll(async () => {
   // Promised last, though it is the first line.
   const late = { object: 'erp_sales_order_line', id: sales.lines[0], promised_on: '2027-02-15' };
   await write([...confirmed('sales', sales, 2), late, ...confirmed('purchase', purchase, 1), { object: 'erp_sales_order_line', id: other.lines[0], customer: room.idOf('SOUTH'), confirmed: true, open_quantity: 1 }]);
+  // MILL gives the items other codes after that. The orders say what they said.
+  for (const id of theirs) await room.call('purchasing', 'PATCH', `/data/erp_supplier_item/${id}`, { supplier_code: 'LATER' });
   delivery = await newDelivery([0, 2, 3]);
 });
 test.afterAll(() => room?.close());
@@ -105,15 +113,18 @@ const expectToFit = async (page: Page) => {
 };
 
 const SIZES = { A4: /^59[45] x 842$/, Letter: /^612 x 792$/ };
-/** Rule for every sheet of a long paper: the company, the heading, the headings of the columns, which sheet it is. And each line is on one of them, once. */
+/** "#", Line, Item Code: a line that is left out shows in the first two. */
+const A_LINE = /(?<!\S)(\d+) (\d+) (?:DESK|SCREW|OIL|ASSEMBLY) /g;
+/** Rule for every sheet of a long paper: the company, the heading, which sheet it is, and above lines the headings of the columns. And each line is on one of them, once. */
 const expectComplete = ({ sheets, size }: Paper, on: keyof typeof SIZES, company: string, heading: string, columns: string[]) => {
   expect(size).toMatch(SIZES[on]);
   expect(sheets.length).toBeGreaterThan(1);
   for (const [at, sheet] of sheets.entries()) {
-    for (const expected of [company, heading, ...columns, `${at + 1} / ${sheets.length}`]) expect(sheet, `sheet ${at + 1}`).toContain(expected);
+    // Only what stands below the lines can be left for the last sheet.
+    const headings = at > 0 && at === sheets.length - 1 && !sheet.match(A_LINE) ? [] : columns;
+    for (const expected of [company, heading, ...headings, `${at + 1} / ${sheets.length}`]) expect(sheet, `sheet ${at + 1}`).toContain(expected);
   }
-  // "#", Line, Item Code: a line that is left out shows in the first two.
-  const printed = [...sheets.join(' ').matchAll(/(?<!\S)(\d+) (\d+) (?:DESK|SCREW|OIL|ASSEMBLY) /g)].map(([, , line]) => Number(line));
+  const printed = [...sheets.join(' ').matchAll(A_LINE)].map(([, , line]) => Number(line));
   expect(printed).toEqual(PRINTED_LINES);
 };
 const PRICES = ['Price', 'Discount', 'Amount'];
@@ -150,6 +161,10 @@ for (const long of LONG) {
     } else {
       expect(all).toContain('Deliver to: Main Warehouse, Dock 3, 8 Mill Lane, Leeds, LS1 4AB');
       expect(all).not.toContain('Revision');
+      expect(all).toContain("Supplier's Code");
+      for (const [item, code] of Object.entries(THEIR_CODES)) expect(all).toContain(` ${item} ${code} ${item[0]}${item.slice(1).toLowerCase()} `);
+      expect(all).toContain(' ASSEMBLY — Assembly ');
+      expect(all).not.toContain('LATER');
     }
   });
 }

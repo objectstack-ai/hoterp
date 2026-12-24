@@ -28,10 +28,13 @@ export const remark = (content: Text, visibleWhen?: string) => ({
 export const details = (fields: string[], visibleWhen?: string) => ({
   type: 'record:details' as const, visibleWhen, properties: { sections: [{ columns: 3 as const, fields }] },
 });
-/** The type of the lines. With its prices an order has more columns than the width of a sheet holds at the size of the rest. */
+/**
+ * The type of the lines. With its prices an order has more columns than the width of a sheet holds at the size of the rest, and a purchase order has the
+ * supplier's code besides: there the columns stand closer.
+ */
 const typeOf = (columns: string[]) => ({
   large: columns.length > 8
-    ? { '--text-sm': '0.63rem', '--text-xs': '0.6rem', '--spacing': '0.17rem' }
+    ? { '--text-sm': '0.63rem', '--text-xs': '0.6rem', '--spacing': columns.length > 11 ? '0.1rem' : '0.17rem' }
     : { '--text-sm': '0.72rem', '--text-xs': '0.66rem', '--spacing': '0.2rem' },
 });
 interface Table {

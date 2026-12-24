@@ -31,6 +31,9 @@ it is confirmed again. From then on its paper says which **Revision** it is, so 
 - Prices are without tax, and the paper says so. It also says how many lines have no price yet: the total leaves them out.
 - A line with the quantity zero is not printed. Services are printed like goods.
 - The **delivery address** is the text on the order or on the delivery. Changing the address of the customer later does not change it.
+- A purchase order also says what the supplier calls each item: **Supplier's Code** is *Their Code* under
+  [Supplier Items](./erp_orders_prices.md#what-suppliers-ask). It is settled when the order is confirmed: a code that you enter or change later is on
+  the paper once you reopen the order and confirm it again. An item without one has a dash there.
 - A purchase order says where to deliver: the name and address of its warehouse. A line for another warehouse names that one.
 - Below the lines of a delivery note, **Still to Come** lists what you still owe this customer on all their orders at the moment you print,
   in base units. What you promised first stands first.

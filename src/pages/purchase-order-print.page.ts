@@ -4,7 +4,7 @@ import { companyHeader, details, heading, linesOf, linesWithoutPrice, onPaper, r
 const CONFIRMED = "record.status in ['confirmed', 'closed']";
 /** As on the print of a sales order. */
 const SEES_PRICES = "current_user.hasCapability('erp_see_costs')";
-const ITEM = ['line_number', 'item_code', 'item', 'description', 'quantity', 'unit', 'warehouse'];
+const ITEM = ['line_number', 'item_code', 'supplier_code', 'item', 'description', 'quantity', 'unit', 'warehouse'];
 
 /** The order has no address of its own: its warehouse has. A line for another warehouse names that one in its column. */
 const TO = 'record.warehouse';
