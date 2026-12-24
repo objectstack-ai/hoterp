@@ -158,6 +158,7 @@ in the PR.
 始终使用中文与用户沟通。Code, identifiers, commit messages, PR titles and bodies, and code comments are in English.
 
 The product is written in English, and its screens are kept in Simplified Chinese beside it (product owner's request, 2026-12-24:
-「是否可以同步做中文国际化了。」). A card that adds a label, a message or a refusal adds its Chinese in the same PR, in
-`src/translations/zh-Hans/` with the terms of `words.ts` there; `pnpm i18n:check` fails without it. The README, the manual and the
-demo data are in English only for now.
+「是否可以同步做中文国际化了。」). A card that adds a label, a message or a refusal adds its Chinese in the same PR: in
+`src/translations/zh-Hans/` with the terms of `words.ts` there, or, for a text written in a page, beside its English. `pnpm i18n:check`
+fails for a missing label and `pnpm typecheck` for a missing refusal; nothing checks a page text. The README, the manual and the demo
+data are in English only for now.

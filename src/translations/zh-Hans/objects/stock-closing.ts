@@ -3,7 +3,7 @@ import type { ObjectTranslationData } from '@objectstack/spec/system';
 export const erp_stock_closing: ObjectTranslationData = {
   label: '库存关账',
   pluralLabel: '库存关账',
-  description: '哪一天及以前不再过账。以最新一条为准。',
+  description: '截至哪一天的单据不能再过账。以最新一条记录为准。',
   fields: {
     closed_through: { label: '关账截止日', help: '日期在这一天及以前的单据不能过账。要重新开放，就新增一条日期更早的记录。' },
     is_after_today: { label: '晚于今天' },

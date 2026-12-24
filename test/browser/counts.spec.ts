@@ -158,6 +158,7 @@ test('the counting sheet lists the goods and never what the system holds', async
     await openAs(reader, room.app, user, `erp_stock_count/record/${id}`);
     // The platform opens the wrong address when the button is pressed before the record is there.
     await expect(reader.getByText('Line Items')).toBeVisible();
+    await expect(reader.getByText('Post the drafts of this warehouse first')).toBeVisible();
     // A manager has more buttons than fit, and this one is in the menu.
     if (reader === page) await page.getByRole('button', { name: 'More actions', exact: true }).click();
     await reader.getByRole(reader === page ? 'menuitem' : 'button', { name: 'Print Counting Sheet' }).click();

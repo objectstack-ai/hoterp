@@ -67,8 +67,8 @@ export const CountPage = definePage({
           dismissible: true,
         },
       },
-      draftsWith('from_warehouse', { en: 'Drafts Going Out', 'zh-Hans': '待过账的出库' }),
-      draftsWith('to_warehouse', { en: 'Drafts Coming In', 'zh-Hans': '待过账的入库' }),
+      draftsWith('from_warehouse', { en: 'Drafts Going Out', 'zh-Hans': '出库草稿' }),
+      draftsWith('to_warehouse', { en: 'Drafts Coming In', 'zh-Hans': '入库草稿' }),
     ],
     details: [
       { type: 'record:details', properties: { sections: [{ group: 'count' }] } },

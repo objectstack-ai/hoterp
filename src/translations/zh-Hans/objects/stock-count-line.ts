@@ -11,7 +11,7 @@ export const erp_stock_count_line: ObjectTranslationData = {
     item: { label: '物料' },
     batch: { label: '批次' },
     counted_quantity: { label: '盘点数量', help: '按物料的基本单位填写。没有盘点的留空；填 0 表示一件也没有。' },
-    counted_on: { label: '盘点于', help: '首次保存数量的时间。要重新盘点，先清空数量并保存，再重新填写。' },
+    counted_on: { label: '盘点时间', help: '首次保存数量的时间。要重新盘点，先清空数量并保存，再重新填写。' },
     system_quantity: { label: '系统数量', help: '盘点当时系统里的数量，由“计算差异”或“过账”算出。' },
     difference: { label: '差异' },
     batch_key: { label: '物料和批次' },

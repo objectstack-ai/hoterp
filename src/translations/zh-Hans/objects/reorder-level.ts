@@ -15,7 +15,7 @@ export const erp_reorder_level: ObjectTranslationData = {
     usable_quantity: { label: '可用数量', help: '该仓库的现有库存，不含已到期的批次。' },
     suggested_quantity: { label: '建议订货量', help: '目标库存减去可用数量。库存不低时为空。' },
     low_since: { label: '低库存开始时间', help: '每小时检查一次，这是最先发现低库存的那次检查。' },
-    checked_at: { label: '结果未变自', help: '从那时起，每小时检查的结果都相同。' },
+    checked_at: { label: '结果未变起始时间', help: '从那时起，每小时检查的结果都相同。' },
   },
   _validations: { erp_target_not_below_minimum: { message: '目标库存低于最低库存。请填写不低于最低库存的数量。' } },
   _views: { default: { label: '全部补货设置' }, running_low: { label: '低库存' } },

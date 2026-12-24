@@ -14,7 +14,7 @@ export const REASONS = {
   sale: '销售',
   returned_to_supplier: '退回供应商',
   used_in_making: '生产领用',
-  own_use: '自用',
+  own_use: '内部领用',
   sample: '样品',
   scrap: '报废',
   other: '其他',

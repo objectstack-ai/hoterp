@@ -13,7 +13,7 @@ export const erp_stock_movement_line: ObjectTranslationData = {
     batch: { label: '批次' },
     quantity: { label: '数量' },
     unit: { label: '单位', help: '物料的基本单位或其他单位之一。' },
-    base_units_per_unit: { label: '每单位折合基本单位', help: '过账时，一个这种单位等于多少基本单位。' },
+    base_units_per_unit: { label: '折合基本单位', help: '过账时，一个这种单位等于多少基本单位。' },
     base_quantity: { label: '基本单位数量' },
     unit_cost: { label: '单位成本', help: '本行一个单位的成本，按公司本币填写。只用于入库。' },
   },

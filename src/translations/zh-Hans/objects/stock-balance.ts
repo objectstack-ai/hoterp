@@ -15,7 +15,7 @@ export const erp_stock_balance: ObjectTranslationData = {
     expires_on: { label: '到期日' },
     last_counted_at: { label: '最近盘点时间' },
     last_stocktake: { label: '最近盘点单' },
-    count_again_since: { label: '需重新盘点自', help: '那时起过账了一笔出入库，它可能已经算在最近一次盘点里。' },
+    count_again_since: { label: '需重新盘点起始时间', help: '那时起过账了一笔出入库，它可能已经算在最近一次盘点里。' },
     batch_key: { label: '批次标识' },
   },
   _views: { default: { label: '现有库存' } },

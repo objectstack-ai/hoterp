@@ -41,7 +41,7 @@ const REFUSALS: Translated = {
 
   ITEM_MISSING: { message: '第 {{line}} 行：请选择物料，或扫描条码。' },
   UNIT_IS_BASE_UNIT: { message: '这已经是 {{item}} 的基本单位，这里只添加它的其他单位。' },
-  COST_NOT_ON_RECEIPT: { message: '第 {{line}} 行：只有入库单可以填写单位成本，请清除。' },
+  COST_NOT_ON_RECEIPT: { message: '第 {{line}} 行：只有入库单可以填写单位成本，请清空单位成本。' },
 
   ITEM_HAS_MOVED: { message: '{{item}} 已有出入库记录，不能再修改基本单位、小数位数和是否按批次管理。' },
   BASE_UNIT_IS_OTHER_UNIT: { message: '这个单位已经是 {{item}} 的其他单位。请先在其他单位中删除它，或选择另一个基本单位。' },
@@ -104,7 +104,7 @@ const REFUSALS: Translated = {
   ITEM_WITHOUT_BATCHES: { message: '{{item}} 不按批次管理，不能有批次。请去掉批次，或更正物料。' },
 
   BATCH_MISSING: { message: '第 {{line}} 行：{{item}} 按批次管理，请选择批次。' },
-  BATCH_NOT_USED: { message: '第 {{line}} 行：{{item}} 不按批次管理，请清除批次。' },
+  BATCH_NOT_USED: { message: '第 {{line}} 行：{{item}} 不按批次管理，请清空批次。' },
   BATCH_OF_ANOTHER_ITEM: { message: '第 {{line}} 行：批次 {{batch}} 不属于 {{item}}。' },
   BATCH_EXPIRED: { message: '第 {{line}} 行：{{item}} 的批次 {{batch}} 已于 {{expires_on}} 到期。到期后只能报废或退回供应商。' },
   BATCH_EXPIRED_SINCE: {
@@ -131,7 +131,7 @@ const REFUSALS: Translated = {
   LINE_STAYS: { message: '明细行不能移到另一张盘点单。请在这里删除，再到那张盘点单添加。' },
   WAREHOUSE_STAYS: { message: '{{document}} 已填写盘点数量，不能更换仓库。请为另一个仓库新建盘点单。' },
   TIME_ZONE_NOT_IN_SETTINGS: {
-    message: '盘点要使用系统设置中的时区，而服务器用的是另一个时区。请管理员从服务器中删除 OS_LOCALIZATION_TIMEZONE，并在系统设置的公司设置（语言与区域）中选择时区。',
+    message: '盘点要使用系统设置中的时区，而服务器用的是另一个时区。请管理员删除服务器上的环境变量 OS_LOCALIZATION_TIMEZONE，并在“系统设置 → 公司设置 → 语言与区域”中选择时区。',
   },
   NOTHING_COUNTED: { message: '{{document}} 还没有填写任何盘点数量。' },
   COUNT_AGAIN: {
