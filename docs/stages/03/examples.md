@@ -1170,8 +1170,8 @@ Rules 74, 76, 91.
 
 ### EX-03-125 Freight entered late
 
-Three orders: 10 DESK at 90.00, 30 at 10.00 and 60 at 5.00, all received on T−9. On T−3 the first is billed at 100.00. On T a cost
-entry of 100.00, by value, is posted, dated T−5. Afterwards the second order is billed at 12.00, accepted.
+Three orders: 10 DESK at 90.00, 30 at 10.00 and 60 at 5.00, all received on T−9. On T−3 the first is billed at 100.00, accepted.
+On T a cost entry of 100.00, by value, is posted, dated T−5. Afterwards the second order is billed at 12.00, accepted.
 
 **Answer.** 62.50, 18.75 and 18.75, dated T−5, and they stay so after the second bill.
 
@@ -1272,8 +1272,8 @@ Rules 52, 58, 59.
 
 ### EX-03-135 What hangs on a bill that is left out
 
-A bill of 100.00 to NORTH and a payment of 100.00 for it are dated T−5. On T the bill is reversed, dated T−4, in the same calendar
-month. An export through T−3 is made, then one through T. In another case the 100.00 are an *opening* item and nothing is
+A bill of 100.00 to NORTH and a payment of 100.00 for it are dated 5 March. On 20 March the bill is reversed, dated 6 March. An
+export through 10 March is made, then one through 20 March. In another case the 100.00 are an *opening* item and nothing is
 reversed.
 
 **Answer.** The first export has the payment, with nothing settled, and no match. The second has nothing. The bill, its reversal,
@@ -1497,3 +1497,24 @@ credit is reversed, dated that day. Then the bill is reversed, dated 20 January;
 **Answer.** Refused: from 20 to 31 January, −10 would be billed. Dated 1 February it is posted: billed 0, nothing is owed.
 
 Rules 57, 59.
+
+### EX-03-158 Freight on a receipt that partly went back
+
+10 DESK are in stock at 10.00. T−5: 10 are received for an order at 10.00. T−4: freight of 100.00 is added to them. T−3: 5 of them
+are sent back without replacement. In another case nothing else is in stock.
+
+**Answer.** From T−3 the receipt has 50.00 for the 5 it keeps, 100.00 added and 83.33 for the 5 that went back (250.00 for 15);
+the return −83.33. Left 15, worth 250.00. In the other case they come in and leave at 150.00; left 5, worth 150.00.
+
+Rules 76, 78.
+
+### EX-03-159 Freight, no price, and a part went back
+
+As EX-03-158, but the order has no price. In another case DESK was never there. In a third nothing is sent back, the freight is
+dated T−5, and a delivery of 5 is posted and reversed on T−5.
+
+**Answer.** The 5 kept come in first: 50.00, and 100.00 added. Then the 5 that went back: 83.33; the return −83.33. Left 15, worth
+250.00. In the other case 0.00, 100.00 added, and 100.00 in and out; left 5, worth 100.00. In the third −75.00 and 75.00; left 20,
+worth 300.00. DESK stays under *Costs missing* in all three.
+
+Rules 76, 78.
