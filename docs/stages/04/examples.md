@@ -1101,3 +1101,111 @@ B's DESK.
 **Answer.** For A it is refused. In the other case it is saved for C.
 
 Rule 126.
+
+### EX-04-113 A step added behind
+
+A bill of TOP has 2 BOARD, taken when reported, and the operations 10 *Read the drawing* and 20 *Saw*, neither marked as reported. It is
+activated. MAIN holds 20 BOARD. An order for 5 is released, then reopened; 30 *Sand* is added without a mark, and the order is released.
+Sand 5; Saw 5; Sand
+5. In another case the mark of *Saw* is taken off before the second Release, and Sand 5 is reported.
+
+**Answer.** *Sand* gets the mark and *Saw* keeps it. Sand 5 is refused, because nothing has been sawn; then both are posted: TOP 5, BOARD
+10. In the other case Sand 5 is posted at once: TOP 5, BOARD 10.
+
+Rules 101, 106, 107, 115.
+
+### EX-04-114 One glue, two lines
+
+MAIN holds 5 GLUE of L1. An order for 10 TOP without a bill has two materials by hand: GLUE 0.3 and GLUE 0.4. *Issue*. In another case
+MAIN holds 3 GLUE, SHOP holds 2, and the order has one material, GLUE 0.5, from MAIN; there is a draft issue of 2 GLUE for it from SHOP.
+*Issue*.
+
+**Answer.** One draft with 3 for the first line and 2 for the second. In the other case one draft with 3 from MAIN.
+
+Rule 112.
+
+### EX-04-115 Return pressed twice
+
+MAIN is full. An order for 10 DESK. 0.5 GLUE is issued. *Return*, and *Return* again. The draft is lowered to 0.2, and *Return* is pressed
+once more. Both drafts are posted, and *Return* is pressed.
+
+**Answer.** A draft of 0.5; none, and the first draft is named; a draft of 0.3. Both are posted: GLUE used 0, on hand 100. The last time
+no draft, nothing is out.
+
+Rule 113.
+
+### EX-04-116 A unit that is gone
+
+A draft bill of LEG makes 48 and has 1 box of SCREW. SCREW loses its unit box. The note of the bill is changed, then the line's waste.
+Activate. A second line, 2 boxes of SCREW, is entered. The first line is set to 200 pieces. Activate.
+
+**Answer.** The note and the waste are saved. Activate is refused and names SCREW. The second line is refused. Then the bill is active.
+
+Rules 101, 102.
+
+### EX-04-117 The expiry somebody typed
+
+PANEL has batches and no shelf life. Two batches are entered by hand and have never moved: `P-1` of PANEL and `P-2` of PAINT, both made on
+T−9, expiring T+60. An order for 10 PANEL and one for 10 PAINT, both without a bill and without materials, are released. 10 PANEL are
+reported on T with the batch number `P-1`, and 10 PAINT with `P-2`.
+
+**Answer.** `P-1`: made on T, expires T+60. `P-2`: made on T, expires T+90, and the answer names the T+60 that this replaced.
+
+Rule 118.
+
+### EX-04-118 A batch number in the wrong place
+
+MAIN is full. An order for 10 DESK. A report of Assemble 5 with the batch number `D-1`. Assemble 5 without one, then Check 5 with `D-1`,
+then Check 5 without one. In another case the bill of PAINT is as in EX-04-38, but with the operations 10 *Mix*, reported, and 20 *Fill*,
+and MAIN also holds 100 OIL: an order for 10 is released, and Mix 10 is reported with the number `P-9`. Mix 10 without one, then Fill 0 +
+1 with `P-9`.
+
+**Answer.** Refused, posted, refused, posted. For PAINT: refused, posted, posted, and there is no batch `P-9`.
+
+Rules 15, 118.
+
+### EX-04-119 The wrong product
+
+A draft order for 10 DESK, never released. TOP has an active bill. The product is changed to TOP, together with the bill. Then the bill of
+the order is emptied and nothing else is changed. *Load Bill*. The order is deleted.
+
+**Answer.** Refused. Then saved, still with the materials and operations of DESK. *Load Bill* is refused. Then the order is gone.
+
+Rule 104.
+
+### EX-04-120 Entered while it is inactive
+
+MAIN is full. An order for 10 DESK is released and reopened. The work center of *Check* and the warehouse SHOP, which is empty, are made
+inactive. SHOP is entered as the product's warehouse. The inactive work center is entered on *Assemble*. The order is released without
+either.
+
+**Answer.** Refused; refused; released, although *Check* has an inactive work center.
+
+Rules 11, 106.
+
+### EX-04-121 Too early for a report
+
+A draft order for 10 DESK that was never released. A draft issue and a draft report for it are entered. The order is deleted. In another
+case an order is released and reopened, and a draft issue for it is entered; deleting the order is tried.
+
+**Answer.** Both drafts are refused, and the order is deleted. In the other case the draft is saved; the order cannot be deleted.
+
+Rules 107, 110.
+
+### EX-04-122 A date mistyped, and posted
+
+As EX-04-38, but the OIL was received on T−200. 40 are reported, dated T−100. The report is reversed, and 40 are reported again, dated T.
+
+**Answer.** After the first report the batch is made on T−100 and expires on T−10. After the second it is made on T and expires on T+90.
+PAINT 40, OIL 76.
+
+Rules 118, 120.
+
+### EX-04-123 A greedy draft (4B)
+
+MAIN holds 8 GLUE of L1. Order A for 100 DESK and then order B for 60 DESK are released. *Issue* on B; its draft is raised by hand to 5.
+*Issue* on A.
+
+**Answer.** Reserved: A 5, B 3. B's draft is of 3. The draft for A is of 5: what B's draft takes too much is not taken from A's reservation.
+
+Rules 112, 124.

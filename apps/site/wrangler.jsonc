@@ -1,0 +1,16 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // hoterp.ai on Cloudflare: the files of `out/`, and no Worker code.
+  "name": "hoterp-site",
+  "compatibility_date": "2026-12-24",
+  "assets": {
+    "directory": "./out",
+    // The build writes docs/stock/counting.html; the address is /docs/stock/counting.
+    "html_handling": "drop-trailing-slash",
+    "not_found_handling": "404-page"
+  },
+  // Cloudflare makes the DNS record and the certificate. The site has this one address, so that a search engine finds one.
+  "routes": [{ "pattern": "hoterp.ai", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false
+}
