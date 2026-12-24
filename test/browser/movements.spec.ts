@@ -2,6 +2,7 @@ import { devices, expect, test, type Page } from '@playwright/test';
 import { day, UNITS } from '../fixtures/stock-company';
 import type { User } from '../kit/app';
 import { runStockroom } from '../movements/stockroom';
+import { chooseItem, linesIn } from './line-grid';
 import { openAs } from './sign-in';
 
 const BARCODE = '4006381333931';
@@ -74,10 +75,8 @@ for (const [screen, use] of [['a desktop', {}], ['a phone', phoneOf('iPhone 13')
       await open(page, room.users.clerk, 'erp_stock_movement/new');
       await fillHead(page, 'Receipt', 'Purchase', 'To Warehouse');
       await page.getByRole('button', { name: 'Add line' }).click();
-      const row = page.getByRole('row').filter({ has: page.getByRole('textbox', { name: 'Barcode' }) });
-      // An empty picker is named by its dash, and the first of the line is the item's.
-      await row.getByRole('button', { name: '—' }).first().click();
-      await page.getByRole('option', { name: 'Screw' }).click();
+      const row = linesIn(page.getByRole('main'));
+      await chooseItem(row, 'Screw');
       await expect(row.getByRole('textbox', { name: 'Unit' })).toHaveValue(UNITS.piece);
       await expect(row.getByRole('textbox', { name: 'Barcode' })).toHaveValue('');
       await row.getByRole('spinbutton', { name: 'Quantity' }).fill('3');
@@ -87,6 +86,30 @@ for (const [screen, use] of [['a desktop', {}], ['a phone', phoneOf('iPhone 13')
 
       const [line] = await room.rows('erp_stock_movement_line', { stock_movement: (await newest()).id });
       expect([Number(line.quantity), line.unit, Number(line.base_quantity)]).toEqual([3, UNITS.box, 600]);
+    });
+
+    test('a line on which the wrong item was chosen first is saved with the right one', async ({ page }) => {
+      await open(page, room.users.clerk, 'erp_stock_movement/new');
+      await fillHead(page, 'Receipt', 'Purchase', 'To Warehouse');
+      await page.getByRole('button', { name: 'Add line' }).click();
+      const row = linesIn(page.getByRole('main'));
+      await chooseItem(row, 'Screw'); // it has a barcode, and the next one has none
+      await chooseItem(row, 'Oil');
+      await row.getByRole('spinbutton', { name: 'Quantity' }).fill('3');
+      await page.getByRole('button', { name: 'Save' }).click();
+      await expect(page).toHaveURL(/erp_stock_movement$/);
+
+      const { id } = await newest();
+      const saved = async () => (await room.rows('erp_stock_movement_line', { stock_movement: id }))
+        .map((line) => [room.codeOf(line.item), Number(line.quantity), line.unit, Number(line.base_quantity)]);
+      expect(await saved()).toEqual([['OIL', 3, UNITS.litre, 3]]);
+
+      // And so it is when the item of a saved draft is chosen again.
+      await page.goto(`${room.app.origin}/_console/apps/app.objectstack.hoterp/erp_stock_movement/record/${id}/edit`);
+      await chooseItem(row, 'Screw');
+      await row.getByRole('textbox', { name: 'Unit' }).fill(UNITS.box);
+      await page.getByRole('button', { name: 'Save' }).click();
+      await expect.poll(saved).toEqual([['SCREW', 3, UNITS.box, 600]]);
     });
   });
 }

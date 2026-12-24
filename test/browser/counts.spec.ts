@@ -1,6 +1,7 @@
 import { devices, expect, test } from '@playwright/test';
 import { runStockroom } from '../movements/stockroom';
 import { countroom } from '../counts/countroom';
+import { chooseItem, linesIn } from './line-grid';
 import { openAs } from './sign-in';
 
 const BARCODE = '4006381333931';
@@ -52,6 +53,26 @@ for (const [screen, use] of [['a desktop', {}], ['a phone', phoneOf('iPhone 13')
       await expect(page.getByRole('button', { name: 'Post', exact: true })).toBeHidden();
       // The next test counts the same goods.
       expect(await room.call('manager', 'DELETE', `/data/erp_stock_count/${count.id}`)).toMatchObject({ ok: true });
+    });
+
+    test('a line for which the item is chosen is saved with that item, also after a wrong one', async ({ page }) => {
+      const { id } = await room.startCount();
+      await openAs(page, room.app, room.users.clerk, `erp_stock_count/record/${id}`);
+      const rows = linesIn(page.getByRole('main'));
+      await page.getByRole('button', { name: 'Add line' }).click();
+      await chooseItem(rows.nth(0), 'Oil');
+      await expect(rows.nth(0).getByRole('textbox', { name: 'Barcode' })).toHaveValue('');
+      await rows.nth(0).getByRole('spinbutton', { name: 'Counted' }).fill('2.5');
+      await page.getByRole('button', { name: 'Add line' }).click();
+      await chooseItem(rows.nth(1), 'Oil'); // it has a barcode, and the next one has none
+      await chooseItem(rows.nth(1), 'Desk');
+      await rows.nth(1).getByRole('spinbutton', { name: 'Counted' }).fill('97');
+      await page.getByRole('button', { name: 'Save', exact: true }).click();
+
+      const saved = async () => (await room.linesOf(id)).sort((a, b) => a.line_number - b.line_number)
+        .map((line) => [room.codeOf(line.item), Number(line.counted_quantity)]);
+      await expect.poll(saved).toEqual([['OIL', 2.5], ['DESK', 97]]);
+      expect(await room.call('manager', 'DELETE', `/data/erp_stock_count/${id}`)).toMatchObject({ ok: true });
     });
   });
 }
