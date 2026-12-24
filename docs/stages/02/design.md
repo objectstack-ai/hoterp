@@ -66,8 +66,9 @@ All quantities below are in the item's base unit and are kept on the order line.
 
 A receipt or delivery may cover several orders of one supplier or customer. Every line names an order line; its item is filled
 in from there. On a line made by hand the unit comes from there too, and the quantity is typed. A purchase order line takes
-nothing from the sales order line it names. Goods without an order stay what they are since stage 1: a stock movement with the
-reason purchase or sale.
+nothing from the sales order line it names. The description of an order line starts empty and is printed beside the item; the
+item's own is not copied, because it may be a note that only the company should read. Goods without an order stay what they are
+since stage 1: a stock movement with the reason purchase or sale.
 
 Every line of these documents also stores its item's base unit, for the quantities kept in it: the platform shows the name of a
 stored unit, but only the code of one that a formula returns. An order line also stores its order's customer or supplier,
