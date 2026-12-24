@@ -1,6 +1,6 @@
 import { P } from '@objectstack/spec';
 import { defineHook } from '@objectstack/spec/data';
-import { UNIT_NAMES } from '../mappings/units.js';
+import { UNIT_NAMES, UNIT_WORDS } from '../mappings/units.js';
 import { QUANTITIES } from '../posting/quantities.js';
 import { refusals } from '../posting/refusals.js';
 
@@ -73,13 +73,18 @@ export const KeepMovementLineWithDraft = defineHook({
         if (changes('item') || changes('unit')) {
           // The grid sends what has changed only. When the old unit is the base unit of the new item too, the grid may have filled it in.
           const unit = changes('item') && !ctx.input.unit && line.unit === item.base_unit ? null : line.unit;
-          if ((line.item && line.item !== found.item) || (unit && unit !== found.unit)) {
+          // The word is as good as the code here: box, xbx.
+          const words = ${JSON.stringify(UNIT_WORDS)};
+          const means = (code) => [String(unit), String(unit).trim().toUpperCase(), words[String(unit).trim().toLowerCase()]].includes(code);
+          const otherItem = line.item && line.item !== found.item;
+          if (otherItem || (unit && !means(found.unit))) {
             const named = line.item && (await Item.findOne({ where: { id: line.item } }));
             if (line.item && !named) return; // the platform refuses a line of an item that does not exist
             const says = { ...params, barcode, item: item.code, unit: found.unit };
             if (named) says.named_item = named.code;
             if (unit) says.named_unit = String(unit);
-            throw { code: 'BARCODE_CONTRADICTS', ...(named && unit ? {} : { reason: named ? 'item' : 'unit' }), params: says };
+            const reason = !named ? 'unit' : !unit ? 'item' : !otherItem && means(item.base_unit) ? 'base_unit' : undefined;
+            throw { code: 'BARCODE_CONTRADICTS', ...(reason ? { reason } : {}), params: says };
           }
         }
         Object.assign(line, found);
