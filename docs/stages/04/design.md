@@ -104,7 +104,7 @@ documents of stage 2 do.
 
 | Object | What it holds |
 |---|---|
-| `erp_work_order` | number, revision, first released at, product, bill, the quantity the bill makes, quantity, to make, made, open, may make more by, warehouse for materials (default for its lines), warehouse for the product, start on, due on, finished on, note, status. 4B: reserve stock (*when released*, the default, or *by hand*), the sales order line or the material of another order it is made for |
+| `erp_work_order` | number, revision, first released at, product, bill, the quantity the bill makes, quantity, to make, made, open, may make more by, warehouse for materials (default for its lines), warehouse for the product, start on, due on, finished on, note, status, changed since its last release yes/no (rule 115). 4B: reserve stock (*when released*, the default, or *by hand*), the sales order line or the material of another order it is made for |
 | `erp_work_order_material` | line number, item, quantity for what the bill makes, waste, planned, required, warehouse, how it is taken, operation, issued, returned, taken, owed, still needed. 4B: reserved |
 | `erp_work_order_operation` | number, name, work center, setup minutes, minutes for the quantity the bill makes, reported yes/no, instructions, good, scrapped, minutes reported, ready, left to do. It shows the attachments of the bill's operation it was copied from, and the order those of its bill |
 | `erp_material_issue` | number, kind (issue, return), work order, date, warehouse, note, status, the document it reverses |
@@ -138,8 +138,9 @@ Quantities on a work order are in base units; a bill line may use any unit of it
 | draft (also one never released), released, with nothing posted for it | Cancel | cancelled, for good | Production |
 | draft that was never released | delete | gone | Production |
 
-"Nothing posted" means no posted issue, return or report that is not reversed. **Copy** makes a new draft from any order: product, bill,
-quantities, materials and operations, but no dates, nothing reported, and no link to what it was made for.
+"Nothing posted" means no posted issue, return or report that is not reversed. **Copy** makes a new draft
+from any order: product, bill, quantities, materials above zero and operations, but no dates, nothing reported, and no link to what it was
+made for.
 
 **Issues, returns and reports:** draft, posted, reversed, and *reversal* for the document that takes one back, as a stock movement in
 stage 1. A reversal cannot be reversed.
@@ -148,42 +149,50 @@ stage 1. A reversal cannot be reversed.
 
 ### Bills
 
-101. The product and the components of a bill are items that are kept in stock. A bill makes a quantity above zero with no more
-     decimals than the product has. A line follows rules 1 and 2, and its item is not the product; half a board is refused by rule 2,
-     and the message says to write the bill for two. Waste is a percentage from 0 to 100 with at most 2 decimals. A new operation is
-     not reported unless somebody marks it; the last one always is. A new line is taken *when reported* if its item has no batches,
-     and *by hand* if it has. All this is checked when a line or bill is saved, and again by Activate.
+101. The product and the components of a bill are items that are kept in stock. A bill makes a quantity above zero with no more decimals
+     than the product has. A line follows rules 1 and 2, and its item is not the product; half a board is refused by rule 2, and the
+     message says to write the bill for two. Waste is a percentage from 0 to 100 with at most 2 decimals. A new operation is not reported
+     unless somebody marks it; the last one always is: Activate, and Release on an order, first set that mark. From then on it is a mark
+     like any other and stays when an operation is added behind it, until somebody takes it off. Setup and minutes are zero or more with
+     at most 5 decimals, and *may make more by* is a percentage from 0 to 100 with at most 2, on an order too. A new line is taken *when
+     reported* if its item has no batches, and *by hand* if it has. All this is checked when a line or bill is saved, and again by
+     Activate, with one difference, as on every document: a unit that the item does not have is refused when it is entered, but one that
+     the item has lost since stays on the line, and on a copy of it, and only the first Activate of the version refuses it.
 102. **Activate** makes this version the active one and retires the one that was; an item never has more than one active version. Several
      at once are carried out one after the other. The first Activate of a version computes the base quantity of every line and keeps it,
-     whatever a unit holds later. A retired version can be activated again, which computes nothing. Refused: an inactive product or
-     component, one whose base unit is no longer the one stored, no line or more than 200, more than 50 operations, two operations with
-     one number, a line whose operation is not a reported one of this bill, an item with batches that is taken *when reported* (rule 116),
-     and a bill that comes back to its own product when the active bills of its components, of their components and so on are followed.
-103. Active and retired bills are not edited. **New Version** copies one into a draft with the next version number of the item.
-     Changing a bill changes no work order that exists.
+     whatever a unit holds later. A retired version can be activated again, which computes nothing. Refused: a version that is active
+     already, an inactive product or component, one whose base unit is no longer the one stored, at the first Activate a line whose unit
+     the item no longer has, no line or more than 200, more than 50 operations, two operations with one number, a line whose operation is
+     not a reported one of this bill, an item with batches that is taken *when reported* (rule 116), and a bill that comes back to its own
+     product when the active bills of its components, of their components and so on are followed.
+103. Active and retired bills are not edited. **New Version** copies one into a draft with the next version number of the item; on a draft
+     it is refused, because a draft can be edited. Changing a bill changes no work order that exists.
 
 ### Work orders
 
 104. A new work order takes the active bill of its product, or another version that Production chooses among those that were activated.
      Saving it for the first time copies the lines and operations, and Production can change, add and delete them on the draft. Another
      bill chosen later changes nothing until **Load Bill** is pressed, which on a draft that was never released replaces them by those of
-     its bill. An order without a bill is possible for a single job: its materials are entered by hand, for a bill that makes 1.
+     its bill and also takes what that bill makes and *may make more by*. Without a bill it is refused. The product of an order does not
+     change once the order is saved: a draft for the wrong product is deleted and a new one made. What the bill makes is not changed on an
+     order by hand, also when the bill is emptied; *may make more by* can be. An order without a bill is possible for a single job: its
+     materials are entered by hand, for a bill that makes 1.
 105. *Planned* = the line's base quantity × the order's quantity × (100 + waste) ÷ (the quantity the bill makes × 100), rounded up to
      the item's decimals. It is computed exactly, in whole numbers. It is worked out whenever the order or the line is saved.
      Planned minutes of an operation = setup + its minutes × the order's quantity ÷ the quantity the bill makes, rounded up to whole
      minutes.
 106. **Release** sets *to make* to the quantity and *required* to *planned*, and raises the revision; the first is 1. The quantity is
      above zero with no more decimals than the product has. The product and the materials are kept in stock, and warehouses, product,
-     materials and work centers are active; when an order is released again, only its new lines are checked for that. There are 0 to 200
-     materials and at most 50 operations with different numbers. An order without operations gets one, number 10, *Make*. The last
-     operation by number is always reported. The operation of a material is a reported one of this order. A material with batches is
-     issued by hand. Both dates may be empty; the due date is not before the start. A material may be the product itself, to rework
-     finished goods, but only by hand. Materials that are short do not stop Release: its answer names them, and says so if the order has
-     no materials at all.
+     materials and work centers are active; when an order is released again, only its new lines and the product's warehouse are checked
+     for that, and on a reopened order an inactive warehouse or work center is refused when it is entered. The quantity of a material is
+     zero or more. There are 0 to 200 materials and at most 50 operations with different numbers. An order without operations gets one,
+     number 10, *Make*. The last operation by number is always reported. The operation of a material is a reported one of this order. A
+     material with batches is issued by hand. Both dates may be empty; the due date is not before the start. A material may be the product
+     itself, to rework finished goods, but only by hand. Materials that are short do not stop Release: its answer names them, and says so
+     if the order has no materials at all.
 107. A released or finished order is not edited: Reopen it. It keeps its number, and until it is released again *to make* and *required*
      stay as they were and nothing can be posted for it, a return or a reversal neither. **Change Dates** sets *start on*, *due on* and
      the note of a released order without reopening it; the due date is not before the start here either. On a reopened order:
-     - the product does not change;
      - a material that has been released keeps its item and its warehouse; one that an issue or return line or a ledger row names,
        whatever the state of that document, is not deleted either and keeps how it is taken;
      - an operation that a report names, whatever its state, is not deleted and does not stop being reported;
@@ -212,20 +221,30 @@ stage 1. A reversal cannot be reversed.
      on an issue and *brought back* on a return. A line names a material of the order, and its item is that material's; the warehouse need
      not be. A line of an issue may name an item only: posting then puts it on the first material line of that item that still needs
      something, or else on the first of that item, or else adds it to the order as a material nobody planned: *by hand*, in the issue's
-     warehouse, with nothing required, as long as there are no more than 200. A service is refused. The product itself can be added this
-     way too (rule 106). Issues, returns and reports may be dated before the order was released. A line of a return that names an item
-     only goes on the first material of that item of which the order has used at least that much of that batch; without one it is refused.
+     warehouse, with nothing required, as long as there are no more than 200; such a material counts as one that has been released. A
+     service is refused. The product itself can be added this way too (rule 106). Issues, returns and reports may be dated before the
+     order was released, but they can only be saved, as a draft too, for an order that has been released at least once and is not
+     cancelled; so an order that can be deleted never has any. A line of a return that names an item only goes on the first material of
+     that item of which the order has used at least that much of that batch; without one it is refused. Lines without a material are
+     placed by line number, each after every line with a lower number, whether that one names a material or not.
 111. More than required can be issued. The order shows it as *more than planned*: what was used beyond *required*, or taken beyond the sum
      of rule 116, whichever is more.
 112. **Issue** on a released order makes one draft for each warehouse with something to hand out: for each material issued by hand, in the
-     order of the lines, what is still needed, less what other drafts of issues for the order already hold, and not more than the
-     material's reservation plus what is free in its warehouse (if above zero), less the same drafts and less what drafts of issues for
-     other work orders hold beyond their own materials' reservations. Lines are in the base unit. Nothing left, no draft: the user is told
-     which materials are missing, or which drafts hold them. Two people who press at once are served one after the other. **Fill in
-     Batches** (rule 17) works on such a draft.
-113. **Return** makes a draft return for the order's warehouse, with a line for each material and batch of which more was issued than
-     returned, and that quantity in it, to be lowered or deleted. Taken materials can be returned too, on lines added by hand. After
-     every posting, no material and no batch of it is ever used less than zero.
+     order of the lines, what is still needed, less what drafts of issues already hold for it, from whatever warehouse. It is not more
+     than the stock of its warehouse allows. That is its reservation, plus what is free there for it, less what drafts for it take there.
+     Free for it is what is free, less what drafts for other materials, of this order or of others, take there beyond what those materials
+     have reserved there, and never less than zero. The lines that this *Issue* has just made count as such drafts, so two materials of
+     one item and warehouse share what is free in the order of their lines. A draft line without a material counts for the one it would be
+     posted on, with the drafts of the order taken by their numbers; in a draft for another order it counts in full. Drafts for a finished
+     or cancelled order count nowhere. Lines are in the base unit. Nothing left, no draft: the user is told which materials are missing,
+     or which drafts hold them. What a draft could not cover is named too. Two people who press at once on one order are served one after
+     the other; on two orders both can be offered the same stock, and posting stops the second. **Fill in Batches** (rule 17) works on
+     such a draft.
+113. **Return** on a released order makes a draft return for the order's warehouse for materials, with a line for each material and batch
+     of which more was issued than returned, and that quantity in it, less what other draft returns for the order hold of it (a line
+     without a material counts as in rule 112), to be lowered or deleted. Nothing left, no draft: the user is told which drafts hold it,
+     or that nothing is out. Taken materials can be returned too, on lines added by hand. After every posting, no material and no batch of
+     it is ever used less than zero.
 
 ### Reporting
 
@@ -234,10 +253,12 @@ stage 1. A reversal cannot be reversed.
      more decimals than the product. Scrapped pieces need a reason (material, machine, work, other). Minutes are whole. Several people and
      several days each make their own reports.
 115. **No operation processes more than it was given.** What a reported operation has processed is at most what the reported operation
-     before it has passed on as good. And no operation passes on more than is wanted: good is at most to make × (100 + *may make more
-     by*) ÷ 100, rounded down to the product's decimals, plus everything later reported operations have scrapped, because that is made
-     again. The first is checked after every posting and reversal; the second when *good* of the operation rises, and by
-     Release if the quantity, the percentage or an operation has changed.
+     before it has passed on as good. And no operation passes on more than is wanted: good is at most to make × (100 + *may make more by*)
+     ÷ 100, rounded down to the product's decimals, plus everything later reported operations have scrapped, because that is made again.
+     The first is checked after every posting and reversal; the second when *good* of the operation rises, and by Release if the quantity,
+     the percentage or an operation has changed: one was added or deleted, or was given another number or mark, also if that was put back
+     afterwards. The order keeps that this has happened until it is released. Another name, other minutes or another work center do not
+     count.
 116. **Taken when reported.** A report takes the materials of its operation that are marked so. A material without an operation belongs
      to the first reported one, which every piece passes. After the report, *taken* is required × processed ÷ to make, rounded up to
      the item's decimals; the report takes what is missing to that, and nothing if there is nothing missing. So a report also catches
@@ -246,24 +267,25 @@ stage 1. A reversal cannot be reversed.
      would have to guess the batch, and tracing would be worth nothing.
 
      **If the stock is not there**, the report is refused; it names every material that is missing and says how many pieces the stock
-     allows: the most, good and scrapped, that this report could have with every material taken in full, within the same limits as below.
-     Materials of one item and warehouse are named together. The figure in the system may be the wrong one, and the pieces do stand there:
-     whoever reports can tick *Report anyway*. The report then takes of each material what is there, and the rest is *owed*: not more than
-     is on hand, nor than is there at the end of any day from the report's date on (rule 14), nor, with stage 2, than the material's
-     reservation plus what is free (rule 42), and never less than nothing. Materials of one item and warehouse share it in the order of
-     their lines. The next report of the operation takes what is owed by the same sum. A report without pieces takes what is there of what
-     is owed and is not refused for the rest.
+     allows: the most, good and scrapped, that this report could have with every material taken in full, within the same limits as below,
+     and 0 if none. Materials of one item and warehouse are named together. The figure in the system may be the wrong one, and the pieces
+     do stand there: whoever reports can tick *Report anyway*. The report then takes of each material what is there, and the rest is
+     *owed*: not more than is on hand, nor than is there at the end of any day from the report's date on (rule 14), nor, with stage 2,
+     than the material's reservation plus what is free (rule 42), and never less than nothing. Materials of one item and warehouse share
+     it in the order of their lines. The next report of the operation takes what is owed by the same sum. A report without pieces takes
+     what is there of what is owed and is not refused for the rest.
 117. Good pieces of the last operation come into the product's warehouse, with the ledger reason *made*. Rules 5 to 16 apply to a report
      as they do to a stock movement, with its materials going out and its product coming in, and rules 12 and 13 also when it moves no
      stock; what it takes has the reason *used in making*. Its ledger rows name the report: a taken material's row with that material's
-     line and line number, the product's with the report itself and line number 0, materials first. An item that was made inactive while
-     the order is live is still reported and still returned, despite rule 11. Scrapped pieces are in no stock. A piece that is worth
-     something is entered as a stock movement with the reason *made* and what it is worth as its unit cost; that does not lower what the
-     order cost.
-118. A product with batches: the batch number is the work order's number, or the one typed on the report. If the product has no batch
-     of that number, posting creates it, made on the report's date, and expiring its shelf life after that if the item has one. A
-     batch that exists is taken as it is, but one without any ledger row gets both dates as if it were new. Two orders may report into
-     one batch.
+     line and line number, the product's with the report itself and line number 0, materials first. An inactive item, whenever it was made
+     inactive, is still reported and still returned, despite rule 11. Scrapped pieces are in no stock. A piece that is worth something is
+     entered as a stock movement with the reason *made* and what it is worth as its unit cost; that does not lower what the order cost.
+118. A product with batches: the batch number is the work order's number, or the one typed on the report. If the product has no batch of
+     that number, posting creates it, made on the report's date, and expiring its shelf life after that if the item has one. A batch that
+     exists is taken as it is, but one without any ledger row, reversed rows and their reversals left out, is dated as if it were new, and
+     the answer names an expiry that this replaced; for an item without a shelf life the expiry stays as somebody entered it. Two orders
+     may report into one batch. A report without good pieces makes no batch, whatever number it has. A batch number typed for an operation
+     that is not the last, or for a product without batches, is refused.
 119. **Start** on an operation notes that this person begins now: it makes a draft report. A person has at most one such draft for an
      operation; a second Start changes nothing and says so, and **Stop** deletes the draft. **Report** on an operation asks for good,
      scrapped, reason, minutes, and for the last operation the batch number, and posts at once; it completes the person's started draft if
@@ -289,12 +311,12 @@ stage 1. A reversal cannot be reversed.
      they made. **What is in it** lists the work orders that made it and what they used, then the same for each of those batches. An item
      without batches is listed and ends the trail. An order is shown with what it used of the batches on the list and with everything it
      made. Each batch is followed once, and an order that is reached on two levels stands on the first. For every batch on the list,
-     *Where did it go* also shows the issues with the reason sale or sample, with customer, date and quantity; *What is in it* shows the
-     receipts with their supplier; the batch that was asked for shows its own too. A batch that came from a plain stock movement with the
-     reason *made* has no work order: *What is in it* shows that movement and says that nobody recorded what it was made from. What was
-     reversed is left out, and so are sales of an item without batches, because nobody knows from which order they came. Part 4B adds
-     stage 2's deliveries, less what came back, and its receipts. Within a level rows are ordered by work order number, then item code,
-     then batch number.
+     *Where did it go* also shows the issues with the reason sale or sample, with customer, date and quantity; *What is in it* shows every
+     receipt in force that names the batch, with its reason and its supplier, if it has one; the batch that was asked for shows its own
+     too. A batch that came from a plain stock movement with the reason *made* has no work order: *What is in it* shows that movement and
+     says that nobody recorded what it was made from. What was reversed is left out, and so are sales of an item without batches, because
+     nobody knows from which order they came. Part 4B adds stage 2's deliveries, less what came back, and its receipts. Within a level
+     rows are ordered by work order number, then item code, then batch number.
 
 ### Part 4B: with orders
 
@@ -532,9 +554,9 @@ Details and conditions are in [`trials.md`](trials.md).
 4. The checks that read the ledger and reservations.
 5. The work order's materials and operations, the order, the sales order line, and the ledger rows.
 
-- Release, Reopen, Finish, Cancel, Change Dates, Issue, Reserve and Free Materials take their own work order and no other document: a
-  sales order line or another order's material is only read. Make What Is Missing takes the order it is pressed on.  Deleting a sales
-  order line or a material empties the link on the work orders that name it by a write to each of them, after its own document.
+- Release, Reopen, Finish, Cancel, Change Dates, Issue, Return, Reserve and Free Materials take their own work order and no other
+  document: a sales order line or another order's material is only read. Make What Is Missing takes the order it is pressed on.  Deleting
+  a sales order line or a material empties the link on the work orders that name it by a write to each of them, after its own document.
 - Missing balance rows and a missing batch are created before the transaction, after the document was checked once. If posting is
   then refused, an empty batch may stay; the next report uses it.
 - Activate takes the item by a write that changes nothing, then retires, then activates. The unique key of the active version is a
