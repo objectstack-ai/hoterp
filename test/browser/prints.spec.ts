@@ -224,9 +224,11 @@ test.describe('in Chinese', () => {
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/\/apps\//, { timeout: 30_000 });
     await goTo(page, pathOf('erp_sales_order', sales.id, 'erp_sales_order_print'));
-    const order = (await paper(page, info, 'sales-order-zh', [/订单确认书/, /59\s*60\s*ASSEMBLY/, /未计入合计）：\s*1/, /123,456\.78/])).sheets;
-    for (const sheet of order) expect(sheet).toContain('订单确认书 SO-000001（第 2 版）');
-    for (const text of ['明细', '价格', '承诺日期', '没有价格的行数（未计入合计）： 1', '价格不含税。']) expect(order.join(' ')).toContain(text);
+    // Read on the page and not in the PDF: a machine without a Chinese font, as in CI, prints boxes, and those have no text.
+    await paper(page, info, 'sales-order-zh', [
+      /订单确认书 SO-000001（第 2 版）/, /明细/, /价格/, /承诺日期/, /59\s*60\s*ASSEMBLY/, /没有价格的行数（未计入合计）：\s*1/, /价格不含税。/, /123,456\.78/,
+    ]);
+    await expectToFit(page);
 
     await goTo(page, pathOf('erp_purchase_order', purchase.id, 'erp_purchase_order_print'));
     await expect(page.getByRole('heading', { name: '采购订单 PO-000001' })).toBeVisible();
@@ -234,8 +236,7 @@ test.describe('in Chinese', () => {
 
     await write([{ object: 'erp_delivery', id: delivery.id, status: 'posted' }]);
     await goTo(page, pathOf('erp_delivery', delivery.id, 'erp_delivery_note'));
-    const note = (await paper(page, info, 'delivery-note-zh', [/送货单/, /59\s*SO-000001\s*1/])).sheets.join(' ');
-    for (const text of [`送货单 ${delivery.delivery_number}`, '明细', '尚未发货', '行号']) expect(note).toContain(text);
+    await paper(page, info, 'delivery-note-zh', [new RegExp(`送货单 ${delivery.delivery_number}`), /明细/, /尚未发货/, /行号/, /59\s*SO-000001\s*1/]);
   });
 });
 
