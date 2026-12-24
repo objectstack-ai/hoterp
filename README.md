@@ -173,8 +173,9 @@ permissions and rules are typed files under `src/`, and the platform turns them 
 field to a file, and it is in all three.
 
 **An AI agent can do it.** In the repository it finds the rules in `AGENTS.md` and the platform's skills in `.claude/skills/`. In a running
-installation, an administrator's assistant can draft a new field over the same connection as above. It cannot publish: a
-person looks at the draft in **Studio** and does that. Such a change is kept apart from HotERP's own files, so an update leaves it in place.
+installation, an administrator adds a field in **Studio**. After the first such change, the administrator's assistant can draft further ones
+over the same connection as above, and a person publishes them in Studio. Changes made this way are kept apart from HotERP's own files, so an
+update leaves them in place.
 
 ```
 src/objects/       items, warehouses, movements, counts, the ledger …
