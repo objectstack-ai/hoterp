@@ -41,7 +41,8 @@ alone. Objects and fields come from what the business needs and from ObjectStack
 may well exist in ERPNext too, ⛔ but its list of tables and fields is never taken over as a whole. The reviewer of a specification
 checks that it states business rules and quotes no source. Each stage's design names the
 products and versions that were read.
-⛔ No other product's name or logo appears in the app, its demo data or its marketing.
+⛔ No other product's name or logo appears in the app, its demo data or its marketing, except the name of an accounting software
+where the app offers a file in its layout or a connection to it (product owner's decision, 2026-12-24).
 
 ## Rules that hold everywhere
 

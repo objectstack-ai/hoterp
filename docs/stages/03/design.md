@@ -541,9 +541,8 @@ normal work. These are targets, not measurements.
    goods that remain.
 9. Freight and duty can be spread over the goods they belong to.
 10. **Accounting software: files first, for any software, and bills to customers also in the layout of QuickBooks Online.** A live
-    connection to QuickBooks Online follows, then Xero. The app then names these products on a button and in the manual.
-    [`AGENTS.md`](../../../AGENTS.md) forbids the name of another product in the app today; agreeing to this design allows it for
-    a file layout or a connection, and for nothing else.
+    connection to QuickBooks Online follows, then Xero. The app then names these products on a button and in the manual, which
+    [`AGENTS.md`](../../../AGENTS.md) allows for a file layout or a connection and for nothing else.
 11. Closing a month stores the figures the accountant needs, and the export turns them into one journal entry for stock and cost.
 12. A credit limit stops the confirmation of an order until the accounts manager approves it.
 13. No instalments, interest, bank statements or tax returns yet.
