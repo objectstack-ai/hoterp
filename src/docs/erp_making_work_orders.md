@@ -36,7 +36,8 @@ that changes later changes no order that exists.
 - **Another warehouse.** A material keeps the warehouse that it got when it was added. Changing the one of the order counts for the materials that you
   add afterwards.
 - **A single job.** For a product that has no active bill of materials the order starts empty, and you enter what it needs. The quantities are then
-  for one piece.
+  for one piece. For a product that has one, save the order, then empty **Bill of Materials** and delete the materials and operations that this job does not
+  need.
 - **Repairs and repainting.** A material may be the product itself, issued by hand: two desks go out, are painted and come in again.
 
 **Load Bill of Materials** starts again: it replaces all materials and operations by those of the bill of materials that the order names. Use it when you have
@@ -135,4 +136,4 @@ and press **Load Bill of Materials**.
 | **Owed** | Used by pieces that are reported, and not taken from the stock yet, because it was not there |
 | **More Than Planned** | Used beyond what the order needs |
 
-An AI assistant that is connected to HotERP can release and finish orders for you: see [Working with an AI Assistant](./erp_stock_agents.md). It asks you first.
+An AI assistant that is connected to HotERP can release and finish orders for you: see [Working With an AI Assistant](./erp_stock_agents.md). It asks you first.
