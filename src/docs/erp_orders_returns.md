@@ -76,7 +76,8 @@ is written off with an issue and the reason **Scrap**: see [stock movements](./e
 
 ## Reversing a Return
 
-A stock manager presses **Reverse** on a return that should not have been posted. The goods are out again, and the order is as it was before.
+A stock manager presses **Reverse** on a return that should not have been posted. The goods are where they were before it: a customer's are out again, and a
+supplier's are in stock again. The order is as it was too.
 
 - **When the replacement has gone out already**, the return cannot be reversed: the order would have more than it asks for. Reverse the delivery of the
   replacement first. The same message comes when the order was lowered since.

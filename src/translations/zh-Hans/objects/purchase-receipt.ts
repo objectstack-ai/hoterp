@@ -35,7 +35,7 @@ export const erp_purchase_receipt: ObjectTranslationData = {
     },
     erp_reverse_receipt: {
       label: '冲销',
-      description: '用于本来就不该过账的收货单。货物确实退回供应商的，请用“退货”。',
+      description: '用于本来就不该过账的收货单或退货单。货物确实退回供应商的，请用“退货”。',
       submitText: '冲销',
       successMessage: '{{ record.receipt_number }} 已由 {{ result.receipt_number }} 冲销。',
       outcomeMessages: {

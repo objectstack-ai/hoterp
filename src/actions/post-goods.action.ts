@@ -33,8 +33,17 @@ const comesIn = (DOC.sign > 0) !== isReturn;
 /** The lines of posted returns that bring back something of these lines, each with the number of its document. Read them after the orders are taken. */
 const postedReturnsOf = async (lineIds) => {
   const found = [];
-  for (const some of inChunks([...new Set(lineIds)], 100))
-    found.push(...(await Line.find({ where: { returned_line: { $in: some } }, fields: ['id', 'returned_line', 'base_quantity', DOC.field], limit: 5000 })));
+  for (const some of inChunks([...new Set(lineIds)], 100)) {
+    // Drafts and what was reversed name these lines too, so there is no limit to how many do.
+    let page;
+    do {
+      page = await Line.find({
+        where: { returned_line: { $in: some }, ...(page ? { id: { $gt: page[page.length - 1].id } } : {}) },
+        fields: ['id', 'returned_line', 'base_quantity', DOC.field], orderBy: [{ field: 'id', order: 'asc' }], limit: 5000,
+      });
+      found.push(...page);
+    } while (page.length === 5000);
+  }
   const documents = await byId(DOC.object, found.map((line) => line[DOC.field]), [DOC.number, 'status']);
   return found.filter((line) => documents.get(line[DOC.field]).status === 'posted').map((line) => ({ ...line, number: documents.get(line[DOC.field])[DOC.number] }));
 };

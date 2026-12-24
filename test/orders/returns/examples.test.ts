@@ -303,5 +303,27 @@ describe('Returns', () => {
       const north = await room.sold(2);
       expect([await onHand(), await reservedFor(south.line), await room.free('DESK'), await reservedFor(north.line)]).toEqual([6, 6, 0, 0]);
     });
+
+    it.each(['expired', 'still good'])('EX-02-119 an expired batch goes back with a good one: L1 is %s', async (l1) => {
+      for (const batch of ['L1', 'L2']) await room.batch('GLUE', batch, day(30));
+      const { lines: [south] } = await room.confirmed('sales', { with: 'SOUTH', lines: [{ item: 'GLUE', quantity: 3 }] });
+      const { lines } = await room.confirmed('purchase', { with: 'PAINTCO', lines: [{ item: 'GLUE', quantity: 3, sales_order_line: south }, { item: 'GLUE', quantity: 3 }] });
+      const receipt = await room.received({ with: 'PAINTCO', lines: [{ for: lines[0], quantity: 3, batch: 'L1' }, { for: lines[1], quantity: 3, batch: 'L2' }] });
+      expect([await reservedFor(south), await room.free('GLUE')]).toEqual([3, 3]);
+      if (l1 === 'expired') {
+        await room.expires('L1', day(-1));
+        // Only the 3 of L2 can be used now, and they are reserved. `free` of the tests does not look at the expiry.
+        expect(await room.onHand()).toEqual({ 'GLUE L1 MAIN': 3, 'GLUE L2 MAIN': 3 });
+        expect(await reservedFor(south)).toBe(3);
+        expect(await room.triedBack('purchase', receipt)).toMatchObject({ ok: false, code: 'RESERVED_FOR_OTHERS' });
+        await room.cameBack('purchase', receipt, { lines: [{ of: receipt.lines[0] }] });
+        expect(await room.onHand()).toEqual({ 'GLUE L2 MAIN': 3 });
+        expect([await reservedFor(south), await room.free('GLUE')]).toEqual([3, 0]);
+      } else {
+        await room.cameBack('purchase', receipt);
+        expect(await room.onHand()).toEqual({});
+        expect(await reservedFor(south)).toBe(0);
+      }
+    });
   });
 });

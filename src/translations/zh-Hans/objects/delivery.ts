@@ -42,7 +42,7 @@ export const erp_delivery: ObjectTranslationData = {
     },
     erp_reverse_delivery: {
       label: '冲销',
-      description: '用于本来就不该过账的发货单。货物确实退回来的，请用“退货”。',
+      description: '用于本来就不该过账的发货单或退货单。货物确实退回来的，请用“退货”。',
       submitText: '冲销',
       successMessage: '{{ record.delivery_number }} 已由 {{ result.delivery_number }} 冲销。',
       outcomeMessages: {
