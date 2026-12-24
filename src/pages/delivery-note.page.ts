@@ -13,7 +13,7 @@ export const DeliveryNote = definePage({
       name: 'header',
       components: [
         companyHeader,
-        heading('Delivery Note'),
+        heading({ en: 'Delivery Note', 'zh-Hans': '送货单' }),
       ],
     },
     {

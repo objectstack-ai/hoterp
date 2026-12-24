@@ -1,0 +1,48 @@
+import type { ObjectTranslationData } from '@objectstack/spec/system';
+import { CancelPurchaseOrder, ClosePurchaseOrder, ConfirmPurchaseOrder, CopyPurchaseOrder, Receive, ReopenPurchaseOrder } from '../../../actions/index.js';
+import { CONFIRM, COPY, orderFields } from '../order-words.js';
+import { refusalsOf } from '../refusals.js';
+
+export const erp_purchase_order: ObjectTranslationData = {
+  label: '采购订单',
+  pluralLabel: '采购订单',
+  description: '向供应商订购的货物，以及已经收到多少。',
+  fields: {
+    ...orderFields,
+    delivered: { label: '收货进度', help: '待补收的数量不计算在内。', options: { nothing: '未收', partly: '部分收货', all: '全部收货' } },
+    supplier: { label: '供应商', help: '更换草稿的供应商时，明细行上的价格保持不变。' },
+    currency: { label: '币种', help: '留空时使用供应商的币种。订单有明细行后不能再修改。' },
+    warehouse: { label: '仓库', help: '明细行没有另选仓库时，货物收到这里。已有的行保持原来的仓库。' },
+  },
+  _actions: {
+    erp_confirm_purchase_order: { ...CONFIRM, refusals: refusalsOf(ConfirmPurchaseOrder) },
+    erp_receive: {
+      label: '收货',
+      description: '为未收的货物生成收货单草稿。',
+      successMessage: '已生成收货单草稿 {{ result.receipt_number }}，包含未收的货物。',
+      refusals: refusalsOf(Receive),
+    },
+    erp_reopen_purchase_order: {
+      label: '重新打开',
+      confirmText: '确定重新打开 {{ record.order_number }} 进行修改？重新确认之前不能为它收货。',
+      successMessage: '现在可以修改 {{ record.order_number }}，改好后请确认。',
+      refusals: refusalsOf(ReopenPurchaseOrder),
+    },
+    erp_close_purchase_order: {
+      label: '关闭',
+      confirmText: '确定关闭 {{ record.order_number }}？未收的货物将不再收货。',
+      successMessage: '{{ record.order_number }} 已关闭。',
+      refusals: refusalsOf(ClosePurchaseOrder),
+    },
+    erp_cancel_purchase_order: {
+      label: '取消订单',
+      confirmText: '确定取消 {{ record.order_number }}？取消后不能恢复。已有收货的订单请改为关闭。',
+      successMessage: '{{ record.order_number }} 已取消。',
+      refusals: refusalsOf(CancelPurchaseOrder),
+    },
+    erp_copy_purchase_order: { ...COPY, refusals: refusalsOf(CopyPurchaseOrder) },
+    erp_print_purchase_order: { label: '打印订单', description: '给供应商的订单。' },
+  },
+  _views: { default: { label: '全部采购订单' }, confirmed: { label: '已确认' }, drafts: { label: '草稿' } },
+  _sections: { order: { label: '订单' }, lines: { label: '明细' }, more: { label: '其他' } },
+};
