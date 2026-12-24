@@ -1,0 +1,38 @@
+---
+title: Your First Change
+description: Add a field of your own to HotERP, without a developer, and keep it through every update.
+---
+
+Your company writes down something that HotERP has no field for. Take the care instructions of a piece of furniture. An administrator adds the field in a few
+minutes, and nobody has to stop working.
+
+⚠️ Everyone sees it at once. Try it first on the [demo company](/docs/try), where you sign in as `admin@objectos.ai`.
+
+## Adding a Field
+
+1. Open **Items** in HotERP. Press the name **HotERP** at the top of the menu and choose **View in App Studio**. The definition of an item opens.
+   It says *Read-only package*: HotERP itself stays as it was installed, and your change is kept beside it.
+2. Press **Add field**. Enter the **Label**, here *Care Instructions*, and choose the **Type**. *Text* is one line.
+3. Press **Create**. On the right you can set more, such as a **Help text** that stands below the field.
+4. Press **Save** at the top. Nothing has changed until then. *Saved, live now: Item* confirms it.
+
+## Looking at It
+
+Open an item and press **Edit**. The new field stands near the end, under **Other**. Whoever may change items can fill it in. The API has it too,
+under a name that ends in `__c`, here `care_instructions__c`.
+
+A list does not show the field by itself. Each person can add the column under **View settings › Add column**.
+
+## After an Update of HotERP
+
+Your field and what was entered in it stay. They are in the database and not in HotERP's own files, so a [backup](/docs/run/backup) holds them too.
+
+After each [update](/docs/run/update) open one item that has the field filled in, and look whether it is as before.
+
+## Before You Go On
+
+- **Think of the type first.** Changing the type of a field or removing it affects what people have entered already.
+- **Think twice before you tick *Required*.** Whoever creates an item, or imports a list of them, then has to fill the field in every time.
+- **Your assistant can help** with further changes once you have made the first one yourself: [connect it](/docs/stock/agents) as the administrator. What it writes
+  is a draft, and you publish it.
+- **Other rules, new screens, a new document?** Those are changes to HotERP's own files: see [Change HotERP](/docs/change).

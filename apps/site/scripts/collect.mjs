@@ -6,7 +6,7 @@
 //   docs/ROADMAP.md   the stages and their state  → the home page
 //   docs/images/      the screenshots             → /images
 //   src/books/        the names and the order of the chapters
-//   content/          the pages only the site has; content/run/ is for whoever runs the server
+//   content/          the pages only the site has; content/run/ is for whoever runs the server, content/make/ for whoever changes HotERP
 //
 // It stops with a message when a file no longer has the shape it reads. A page that is quietly missing would be worse.
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -90,6 +90,8 @@ const section = (heading) => {
   });
   return relink(lines.slice(0, end < 0 ? undefined : end).join('\n'), 'README.md');
 };
+// The README stands beside docs/images, the site serves them from /images. HTML would leave its pictures out here, so it goes, with the line that leads to it.
+const pictures = (text) => text.replace(/^[^\n]+:\n\n<p[\s\S]*?<\/p>\n/gm, '').replaceAll('docs/images/', '/images/');
 const page = (name, title, description, body) =>
   write(`docs/${name}.md`, `---\ntitle: ${title}\ndescription: ${description}\n---\n\n${body.trim()}\n`);
 
@@ -103,19 +105,44 @@ const quoted = notice && `> ${notice}\n\n`;
 
 page('try', 'Try the Demo Company', 'Start HotERP on your own computer, with a furniture maker’s stock in it.', section('Try it'));
 page('install', 'Install', 'Run HotERP for your company with Docker and PostgreSQL.', quoted + section('Install it for your company'));
+page('what', 'What HotERP Does', 'What it does today, why you can trust its numbers, and what comes next.',
+  quoted + pictures(section('What works today')) + '\n\n## Numbers You Can Trust\n' + section('Numbers you can trust') + '\n\n## What Comes Next\n' + section('What comes next'));
 page('change', 'Change HotERP', 'Where the definitions of HotERP are, and how to check a change.', section('Change it'));
 
 // ── Pages of the site itself ────────────────────────────────────────────────
 write('docs/index.md', readFileSync(join(site, 'content/index.md'), 'utf8').replace(/^(---\n[\s\S]*?\n---\n\n)/, (head) => head + quoted));
-cpSync(join(site, 'content/run'), join(out, 'docs/run'), { recursive: true });
-const run = ['people', 'address', 'mail', 'backup', 'update', 'trouble'].map((name) => `run/${name}`);
-for (const file of readdirSync(join(site, 'content/run'))) {
-  if (!run.includes(`run/${file.replace(/\.md$/, '')}`)) fail(`content/run/${file} is not in the menu`);
-}
+const menu = (folder, names) => {
+  cpSync(join(site, 'content', folder), join(out, 'docs', folder), { recursive: true });
+  for (const file of readdirSync(join(site, 'content', folder))) {
+    if (!names.includes(file.replace(/\.md$/, ''))) fail(`content/${folder}/${file} is not in the menu`);
+  }
+  return names.map((name) => `${folder}/${name}`);
+};
+const run = menu('run', ['people', 'address', 'mail', 'backup', 'update', 'trouble']);
+const make = menu('make', ['first-change', 'api']);
+
+// ── The import templates ────────────────────────────────────────────────────
+// Each heading of the manual page that has a template becomes a file. Excel reads UTF-8 only with the mark at the start.
+rmSync(join(site, 'public/templates'), { recursive: true, force: true });
+mkdirSync(join(site, 'public/templates'), { recursive: true });
+const slug = (heading) => heading.toLowerCase().replaceAll(' ', '-');
+const templates = [...read('src/docs/erp_stock_import.md').matchAll(/^## (.+)$|^```csv\n([\s\S]*?)^```$/gm)].reduce(
+  (all, [, heading, csv]) => (heading ? { ...all, heading } : { ...all, files: [...all.files, { heading: all.heading, csv }] }),
+  { files: [] },
+).files;
+if (templates.length < 7) fail(`src/docs/erp_stock_import.md: ${templates.length} templates found, at least 7 expected`);
+for (const { heading, csv } of templates) writeFileSync(join(site, `public/templates/${slug(heading)}.csv`), `\ufeff${csv.replaceAll('\n', '\r\n')}`);
+write(
+  'docs/templates.md',
+  readFileSync(join(site, 'content/templates.md'), 'utf8').replace(
+    '<!-- templates -->',
+    ['| Download | How to fill it in |', '|---|---|', ...templates.map(({ heading }) => `| [${slug(heading)}.csv](https://hoterp.ai/templates/${slug(heading)}.csv) | [${heading}](/docs/stock/import#${slug(heading)}) |`)].join('\n'),
+  ),
+);
 write(
   'docs/meta.json',
   JSON.stringify({
-    pages: ['index', '---Start---', 'try', '---Install and Run---', 'install', ...run, '---User Manual---', ...groups.map((group) => group.chapter), '---Make It Yours---', 'change'],
+    pages: ['index', '---Start---', 'what', 'try', 'templates', '---Install and Run---', 'install', ...run, '---User Manual---', ...groups.map((group) => group.chapter), '---Make It Yours---', ...make, 'change'],
   }),
 );
 

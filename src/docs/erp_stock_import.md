@@ -11,7 +11,7 @@ Whoever may enter a record may import it: a *Master Data Keeper* the master data
 
 ## How It Works
 
-1. Take the template from this page, or name the columns of your own spreadsheet **exactly** as here, with the same capitals. Do not use
+1. Take the template from this page, download it as a file from [hoterp.ai/docs/templates](https://hoterp.ai/docs/templates), or name the columns of your own spreadsheet **exactly** as here, with the same capitals. Do not use
    **Download template** in the import window: its column names, such as `Code *`, do not fit, and every row is refused with *Code: This
    field is required*. Columns you do not need can be left out, and other columns are ignored.
 2. Open the list, such as **Items**, and press **Import** or **Import / Export**, whichever is there. Pick the file, or paste the rows.
@@ -37,6 +37,16 @@ is saved as 755 and `1,250` as 1250, without a warning. Other commas, as in `12,
 not a valid number*, do not correct that row alone: the others may be saved a thousand times too large. Set the whole column to a decimal
 point in your spreadsheet before you import. This is true of every number, also of **Holds (Base Units)** and of reorder levels.
 
+## Item Groups
+
+Parents stand before what belongs to them.
+
+```csv
+Name,Belongs To
+Hardware,
+Screws,Hardware
+```
+
 ## Items
 
 ```csv
@@ -45,8 +55,7 @@ SCREW-5X50,Wood Screw 5 × 50 mm,,piece,0,no,,,yes
 GLUE-PVA,White Glue,,kg,3,yes,,,yes
 ```
 
-- **Group** must be there already. Item groups are imported first, with the columns **Name** and **Belongs To**, parents before what belongs
-  to them.
+- **Group** must be there already, or stay empty.
 - **Base Unit**: write *piece*, *kg*, *litre*, *metre*, *box* and so on. The code of the unit works too, such as `H87` for a piece,
   and units of your own are always written with their code: see [Codes of Units](./erp_stock_master_data.md#codes-of-units).
 - **When HotERP does not know a unit**, the row is refused with *Base Unit: The database rejected this row (a value may be invalid or
