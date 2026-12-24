@@ -99,7 +99,8 @@ expect(takenFromReserved(before, books)).toEqual([]);     // not after a count, 
 - `price` of an order line is what somebody entered. Leave it out to have the price looked up, or to keep the one the line has.
 - When several people act at once and the orders are many, give `allowedOutcomes` its fourth argument, or it does not finish.
 - What Deliver and Receive answer: `made`, the new drafts; `drafts`, those that already hold some of it, to compare only when none
-  was made; `passedOver`, the lines whose order is not confirmed.
+  was made; `passedOver`, the lines whose order is not confirmed. *Credit* also answers `deductions`, the bills with a line below zero of
+  which it takes goods.
 - When the test saves an order again, let it write only the lines that changed. The model leaves a line that is given unchanged as it
   is, while the app looks for a price whenever a person saves a line that has none (rule 28).
 - `items` in `Books` wants the highest percentage an item has had, not today's.
@@ -139,8 +140,8 @@ expect(writtenIntoClosed(before, books, closedThrough)).toEqual([]);  // `closed
 - `today` counts: Undo, a write-off of ticked items and a document without a date are dated by the clock of the model.
 
 It leaves out what is only shown or printed, *Pay* and *Propose*, *inactive* of terms, rates and accounts, a bill's address and note, what
-`make export` writes into files, and who downloads them. Where the design is silent the model has to do something; the questions, with what it
-does for now, are on [issue 109](https://github.com/objectstack-ai/hoterp/issues/109).
+`make export` writes into files, and who downloads them. `quickBooks` names what is entered by hand in two lists: `byHand` has the documents,
+`matches` the matches, write-offs and their Undo.
 
 ## Checking costs
 
@@ -172,12 +173,10 @@ expect(changedWhenClosed(before, books)).toEqual([]);     // nothing in closed a
   journals of an export, without a number for it. Bills and money are `model.money.monthOfMoney` and `model.money.makeExport`.
 - A journal shows what is debited above zero and what is credited below. The accounts go by the names of the fields in Settings, the
   account of an added cost by that of its category.
-- `missing()` and `addedToGone()` are the two lists for Accounts. `orderCosts` shows what each Confirm wrote about an order line.
+- `missing()`, `addedToGone()` and `creditedShort()` are the three lists for Accounts. `orderCosts` shows what each Confirm wrote about an order line.
 
 It leaves out the production of stage 4 (rule 79 for work orders, the kinds *material* and *work*), so a story has either `costs` or
-`making`, not both; who sees which cost on which screen, and
-how far a run of the job came. Where the design can be read in two ways, the card of this calculation
-([#110](https://github.com/objectstack-ai/hoterp/issues/110)) lists what the model does for now.
+`making`, not both; who sees which cost on which screen, and how far a run of the job came.
 
 ## Checking work orders, issues and reports
 

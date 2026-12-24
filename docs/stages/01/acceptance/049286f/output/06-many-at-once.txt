@@ -1,0 +1,21 @@
+40 issues of 3 from 100 at once {"ok":33,"NOT_ENOUGH_STOCK":7} left 1 3463 ms
+  ok   33 fit, 1 left [33,1]
+24 transfers of 12 items at once, half the other way round and in opposite order of lines {"ok":24} 7865 ms []
+  ok   nothing lost [400]
+  ok   count of 490 against 16 movements: count ok, 16 posted 466
+  ok   count of 490 against 16 movements: count ok, 16 posted 466
+  ok   count of 490 against 16 movements: count ok, 16 posted 466
+  ok   count of 490 against 16 movements: count ok, 16 posted 466
+20 issues filled with the same batch {"ok":6,"NOT_ENOUGH_STOCK":14} 1 10
+  ok   eight press Post on one movement 1
+{"ALREADY_POSTED":7,"ok":1}
+below zero anywhere [{"n":0}]
+failures 0
+
+######## The codes of six items are changed while 16 transfers of all six are posted, half of them the other way round. The database sorts in the order of en_US, as the image of PostgreSQL does.
+round 0 16 transfers {"ok":16} 6 codes changed {"ok":6} 4013 ms
+round 1 16 transfers {"ok":16} 6 codes changed {"ok":6} 4185 ms
+round 2 16 transfers {"ok":16} 6 codes changed {"ok":6} 4191 ms
+round 3 16 transfers {"ok":16} 6 codes changed {"ok":6} 3984 ms
+  ok   balances with another code than the item 0
+  ok   nothing lost 2460

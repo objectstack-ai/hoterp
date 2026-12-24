@@ -7,13 +7,18 @@ A backup is three files, and a copy of `.env`. Its secrets belong to them: witho
 
 ## Back Up
 
-In the directory of HotERP. HotERP keeps running, and a backup that fails leaves the one before it as it was.
+In the directory of HotERP. HotERP keeps running. A file that cannot be written leaves the one before it as it was; when that happens, do both
+again, so that all three are from the same day.
 
 ```bash
 (
   umask 077 # the files hold your data and the hashes of passwords: only you may read them
-  docker compose exec -T db pg_dump -U objectstack hoterp > backup.new && mv backup.new backup.sql && git rev-parse HEAD > backup-version.txt
-  docker compose exec -T app tar -cC .objectstack/data uploads > backup.new && mv backup.new backup-files.tar
+  set -e    # a file that cannot be written ends this with an error
+  docker compose exec -T db pg_dump -U objectstack hoterp > backup.new
+  mv backup.new backup.sql
+  git rev-parse HEAD > backup-version.txt
+  docker compose exec -T app sh -c 'mkdir -p .objectstack/data/uploads && tar -cC .objectstack/data uploads' > backup.new
+  mv backup.new backup-files.tar
 )
 ```
 
@@ -23,10 +28,9 @@ In the directory of HotERP. HotERP keeps running, and a backup that fails leaves
 | `backup-files.tar` | attached files and pictures |
 | `backup-version.txt` | the version of HotERP that made them |
 
-If the last command answers `No such file or directory`, nobody has attached a file yet.
-
 - **Copy the files and `.env` to another machine.** A backup on the same disk is lost with it.
-- **Do it every day**, by itself if you can, and keep more than the last one: each run replaces the files.
+- **Do it every day**, by itself if you can, and keep more than the last one: each run replaces the files. A program that runs it at night sees
+  from the exit code whether all three were written, so let it tell you when they were not.
 - **Try a restore once**, on another machine, before you rely on it.
 
 ## Restore
@@ -37,7 +41,7 @@ empty. ⚠️ Where HotERP has run already, `docker compose down -v` comes first
 Restore with the version that made the backup, and update afterwards. Without a `backup-files.tar`, leave out its line.
 
 ```bash
-git checkout "$(cat backup-version.txt)" # to update later: git checkout main
+git checkout "$(cat backup-version.txt)"
 docker compose up -d --wait db
 docker compose exec -T db psql -q -v ON_ERROR_STOP=1 -U objectstack hoterp < backup.sql
 docker compose up -d --build

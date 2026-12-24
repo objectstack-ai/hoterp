@@ -1,0 +1,126 @@
+
+== desktop: 97a new receipt, five kinds of line
+   screen line 1 | barcode "" | item Screw 4x30 | qty 3 | unit XBX
+   screen line 2 | barcode "4012345000900" | item — | qty 4 | unit 
+   screen line 3 | barcode "" | item Hinge 60 mm | qty 6 | unit H87
+   screen line 4 | barcode "4012345000030" | item — | qty 7 | unit 
+   screen line 5 | barcode "" | item Hinge 60 mm | qty 2 | unit XBX
+SM-000001
+1.000000000000000000000000000000 | SCR-4X30 | 3 | XBX | 750
+2.000000000000000000000000000000 | SCR-4X30 | 4 | XBX | 1000
+3.000000000000000000000000000000 | HNG-60 | 6 | H87 | 6
+4.000000000000000000000000000000 | SCR-4X30 | 7 | H87 | 7
+5.000000000000000000000000000000 | HNG-60 | 2 | XBX | 40
+
+== desktop: 97b saved draft, Edit
+before 1.000000000000000000000000000000 | HNG-60 | 1 | H87 | 1
+   screen line 1 | barcode "" | item Screw 4x30 | qty 3 | unit XBX
+   screen line 2 | barcode "" | item Hinge 60 mm | qty 6 | unit H87
+   screen line 3 | barcode "4012345000900" | item — | qty 4 | unit 
+   screen line 4 | barcode "" | item Screw 4x30 | qty 3 | unit XBX
+1.000000000000000000000000000000 | SCR-4X30 | 3 | XBX | 750
+2.000000000000000000000000000000 | HNG-60 | 6 | H87 | 6
+3.000000000000000000000000000000 | SCR-4X30 | 4 | XBX | 1000
+4.000000000000000000000000000000 | SCR-4X30 | 3 | XBX | 750
+scan of the box over line 2 (6 hinges):
+1.000000000000000000000000000000 | SCR-4X30 | 3 | XBX | 750
+2.000000000000000000000000000000 | SCR-4X30 | 6 | XBX | 1500
+3.000000000000000000000000000000 | SCR-4X30 | 4 | XBX | 1000
+4.000000000000000000000000000000 | SCR-4X30 | 3 | XBX | 750
+
+== desktop: 98a hinge chosen, screw scanned
+   screen line 1 | barcode "4012345000030" | item Hinge 60 mm | qty 12 | unit H87
+SAID Line 1: 4012345000030 is SCR-4X30 in H87, but the line says HNG-60 in H87. Enter the item and the unit, or only the barcode.
+url /_console/apps/app.objectstack.hoterp/erp_stock_movement/new lines/movements before 9/2 after 9/2
+
+== desktop: 98b screw in box, code of the piece
+   screen line 1 | barcode "4012345000030" | item Screw 4x30 | qty 10 | unit XBX
+SAID Line 1: 4012345000030 is SCR-4X30 in H87, but the line says SCR-4X30 in XBX. Enter the item and the unit, or only the barcode.
+url /_console/apps/app.objectstack.hoterp/erp_stock_movement/new lines/movements before 9/2 after 9/2
+
+== desktop: 98c screw chosen, box scanned
+   screen line 1 | barcode "4012345000900" | item Screw 4x30 | qty 8 | unit H87
+SAID Line 1: 4012345000900 is SCR-4X30 in XBX, but the line says SCR-4X30 in H87. Choosing an item fills in its base unit. If XBX is right, enter it under Unit, or scan on a new line without choosing the item.
+url /_console/apps/app.objectstack.hoterp/erp_stock_movement/new lines/movements before 9/2 after 9/2
+
+== desktop: 98d only unit and code of the piece
+   screen line 1 | barcode "4012345000030" | item — | qty 7 | unit XBX
+SAID Line 1: 4012345000030 is SCR-4X30 in H87, but the line says XBX. Enter the item and the unit, or only the barcode.
+url /_console/apps/app.objectstack.hoterp/erp_stock_movement/new lines/movements before 9/2 after 9/2
+
+== desktop: 98e unknown barcode
+   screen line 1 | barcode "999" | item — | qty 7 | unit 
+SAID Line 1: no item or unit has the barcode 999.
+url /_console/apps/app.objectstack.hoterp/erp_stock_movement/new lines/movements before 9/2 after 9/2
+
+== desktop: 98f count: stool chosen, screw scanned
+SAID Post the drafts of this warehouse first
+
+Goods that have already come in or gone out must be posted before you count. Otherwise the count takes them for a difference.
+lines 0
+1.000000000000000000000000000000 | SCR-4X30 | 5
+2.000000000000000000000000000000 | HNG-60 | 9
+delete {"ok":true,"data":{"object":"erp_stock_count","id":"35nHWfYvYWA2tmG4","success":true,"recycleBinEntryId":"i1J44vV_In2qQj_O"}}
+
+== phone: 97a new receipt, five kinds of line
+   screen line 1 | barcode "" | item Screw 4x30 | qty 3 | unit XBX
+   screen line 2 | barcode "4012345000900" | item — | qty 4 | unit 
+   screen line 3 | barcode "" | item Hinge 60 mm | qty 6 | unit H87
+   screen line 4 | barcode "4012345000030" | item — | qty 7 | unit 
+   screen line 5 | barcode "" | item Hinge 60 mm | qty 2 | unit XBX
+SM-000003
+1.000000000000000000000000000000 | SCR-4X30 | 3 | XBX | 750
+2.000000000000000000000000000000 | SCR-4X30 | 4 | XBX | 1000
+3.000000000000000000000000000000 | HNG-60 | 6 | H87 | 6
+4.000000000000000000000000000000 | SCR-4X30 | 7 | H87 | 7
+5.000000000000000000000000000000 | HNG-60 | 2 | XBX | 40
+
+== phone: 97b saved draft, Edit
+before 1.000000000000000000000000000000 | HNG-60 | 1 | H87 | 1
+   screen line 1 | barcode "" | item Screw 4x30 | qty 3 | unit XBX
+   screen line 2 | barcode "" | item Hinge 60 mm | qty 6 | unit H87
+   screen line 3 | barcode "4012345000900" | item — | qty 4 | unit 
+   screen line 4 | barcode "" | item Screw 4x30 | qty 3 | unit XBX
+1.000000000000000000000000000000 | SCR-4X30 | 3 | XBX | 750
+2.000000000000000000000000000000 | HNG-60 | 6 | H87 | 6
+3.000000000000000000000000000000 | SCR-4X30 | 4 | XBX | 1000
+4.000000000000000000000000000000 | SCR-4X30 | 3 | XBX | 750
+scan of the box over line 2 (6 hinges):
+1.000000000000000000000000000000 | SCR-4X30 | 3 | XBX | 750
+2.000000000000000000000000000000 | SCR-4X30 | 6 | XBX | 1500
+3.000000000000000000000000000000 | SCR-4X30 | 4 | XBX | 1000
+4.000000000000000000000000000000 | SCR-4X30 | 3 | XBX | 750
+
+== phone: 98a hinge chosen, screw scanned
+   screen line 1 | barcode "4012345000030" | item Hinge 60 mm | qty 12 | unit H87
+SAID Line 1: 4012345000030 is SCR-4X30 in H87, but the line says HNG-60 in H87. Enter the item and the unit, or only the barcode.
+url /_console/apps/app.objectstack.hoterp/erp_stock_movement/new lines/movements before 18/4 after 18/4
+
+== phone: 98b screw in box, code of the piece
+   screen line 1 | barcode "4012345000030" | item Screw 4x30 | qty 10 | unit XBX
+SAID Line 1: 4012345000030 is SCR-4X30 in H87, but the line says SCR-4X30 in XBX. Enter the item and the unit, or only the barcode.
+url /_console/apps/app.objectstack.hoterp/erp_stock_movement/new lines/movements before 18/4 after 18/4
+
+== phone: 98c screw chosen, box scanned
+   screen line 1 | barcode "4012345000900" | item Screw 4x30 | qty 8 | unit H87
+SAID Line 1: 4012345000900 is SCR-4X30 in XBX, but the line says SCR-4X30 in H87. Choosing an item fills in its base unit. If XBX is right, enter it under Unit, or scan on a new line without choosing the item.
+url /_console/apps/app.objectstack.hoterp/erp_stock_movement/new lines/movements before 18/4 after 18/4
+
+== phone: 98d only unit and code of the piece
+   screen line 1 | barcode "4012345000030" | item — | qty 7 | unit XBX
+SAID Line 1: 4012345000030 is SCR-4X30 in H87, but the line says XBX. Enter the item and the unit, or only the barcode.
+url /_console/apps/app.objectstack.hoterp/erp_stock_movement/new lines/movements before 18/4 after 18/4
+
+== phone: 98e unknown barcode
+   screen line 1 | barcode "999" | item — | qty 7 | unit 
+SAID Line 1: no item or unit has the barcode 999.
+url /_console/apps/app.objectstack.hoterp/erp_stock_movement/new lines/movements before 18/4 after 18/4
+
+== phone: 98f count: stool chosen, screw scanned
+SAID Post the drafts of this warehouse first
+
+Goods that have already come in or gone out must be posted before you count. Otherwise the count takes them for a difference.
+lines 0
+1.000000000000000000000000000000 | SCR-4X30 | 5
+2.000000000000000000000000000000 | HNG-60 | 9
+delete {"ok":true,"data":{"object":"erp_stock_count","id":"SWe0X4DHGeVh5nQp","success":true,"recycleBinEntryId":"X20p59vr2UkUkz-4"}}

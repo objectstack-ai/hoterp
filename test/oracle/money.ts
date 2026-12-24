@@ -182,8 +182,10 @@ export function createOwed(stock: Stock['inside'], trade: Trade['inside'], data:
     }
   };
 
-  /** Rule 65: by due date, or date without one, then number. */
-  const byDue = (a: OpenItem, b: OpenItem) => compare(a.due ?? a.date, b.due ?? b.date) || compare(a.document, b.document) || compare(a.id, b.id);
+  /** Rule 65: by due date, or date without one, then number. Of one payment its own item, then its deposits in line order. */
+  const byDue = (a: OpenItem, b: OpenItem) =>
+    compare(a.due ?? a.date, b.due ?? b.date) || compare(a.document, b.document) || Number(a.order !== null) - Number(b.order !== null) || placeOf(a) - placeOf(b);
+  const placeOf = ({ id }: OpenItem) => [...books.items.keys()].indexOf(id);
   const checkUsable = (item: OpenItem) => {
     if (item.reversed) refuse(66, `${item.document} is reversed`);
   };
@@ -311,6 +313,8 @@ export function createOwed(stock: Stock['inside'], trade: Trade['inside'], data:
     }
     ticked.forEach(checkUsable);
     const [above, below] = [true, false].map((wanted) => ticked.filter(({ id }) => open(id) !== 0n && open(id) > 0n === wanted).sort(byDue));
+    // Deposits after everything else below zero.
+    below.sort((a, b) => Number(a.kind === 'deposit') - Number(b.kind === 'deposit'));
     if (above.length === 0 || below.length === 0) refuse(65, 'There is nothing to set against each other');
     for (const a of above) for (const b of below) match(a.id, b.id);
   };
@@ -328,6 +332,7 @@ export function createOwed(stock: Stock['inside'], trade: Trade['inside'], data:
   const undoTicked = (number: number, by: PermissionSet[]) => {
     allow(by, 'match and undo');
     const one = matchOf(number);
+    if (one.reason !== null) checkReason(one.reason, by);
     if (one.undone !== null) refuse(66, `The match ${number} is undone already`);
     if (one.forGood) refuse(66, 'A document stays matched with its reversal');
     undo(one);

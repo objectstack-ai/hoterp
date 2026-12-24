@@ -1,0 +1,108 @@
+# Temporary: the installation part of the acceptance of stage 1 (issue 15), on the commit to release. Never merged.
+name: Acceptance install
+on:
+  push:
+    branches: [claude/project-thread-l4ebk4]
+    paths: ['.github/workflows/acceptance-install.yml', '.github/acceptance/**']
+permissions:
+  contents: read
+env:
+  NEW: 1c8c090
+  OLD: fa64f5f6f2cf92318a3eaa774bc95bffe07d12b1
+  T: ${{ github.workspace }}/tools
+defaults:
+  run:
+    shell: bash -eo pipefail {0}
+jobs:
+  fresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - &tools
+        name: Tools of the acceptance, apart from the installation
+        run: |
+          mkdir -p "$T" out; curl -fsSL https://codeload.github.com/${{ github.repository }}/tar.gz/${{ github.sha }} | tar -xz --strip-components=3 -C "$T" --wildcards '*/.github/acceptance/*'; ls "$T"
+          cd "$T"; npm init -y >/dev/null; npm i playwright@1.63.0 >/dev/null; npx playwright install --with-deps --only-shell chromium >/dev/null; docker version --format '{{.Server.Version}}'; docker compose version
+      - &tags
+        name: The tag v0.2.0 does not exist yet. A copy of the repository on this machine has it, and a later v0.3.0, and git is told to use the copy
+        run: |
+          U=https://github.com/objectstack-ai/hoterp.git; git clone -q --mirror $U "$RUNNER_TEMP/hoterp.git"; cd "$RUNNER_TEMP/hoterp.git"; git tag v0.2.0 $(git rev-parse $NEW); git log -1 --format='v0.2.0 is %H %s' v0.2.0
+          git clone -q . ../next; cd ../next; git checkout -q v0.2.0; sed -i "s/version: '0.2.0'/version: '0.3.0'/" objectstack.config.ts; git -c user.name=t -c user.email=t@example.com commit -qam 'a later version'; git tag v0.3.0; git push -q origin v0.3.0; git show --stat --format='v0.3.0 is %s' v0.3.0
+          git config --global url."file://$RUNNER_TEMP/hoterp.git".insteadOf $U; git config --global advice.detachedHead false
+      - name: The README's commands, as they stand
+        run: |
+          . "$T/lib.sh"; (cd "$RUNNER_TEMP/hoterp.git"; git show v0.2.0:README.md) > out/README.md
+          block out/README.md 'openssl rand' > out/install.sh; run out/install.sh 2>&1 | grep -v '^ *$' | tail -40; cd hoterp; git log -1 --format='%H %d'; wait_for; docker volume ls; version
+      - name: The README's steps in the browser, a little stock, a picture and a file
+        run: node "$T/first-day.cjs" http://localhost:8080 "$T" colleague; node "$T/files.cjs" http://localhost:8080 put "$T"
+      - name: Restart, then down and up
+        run: |
+          . "$T/lib.sh"; cd hoterp; save ../out
+          docker compose restart 2>/dev/null; wait_for; same ../out
+          docker compose down 2>/dev/null; docker compose up -d 2>/dev/null; wait_for; same ../out
+      - name: Backup, by the page of the website
+        run: |
+          . "$T/lib.sh"; cd hoterp; cmp apps/site/content/run/backup.md <(git show v0.2.0:apps/site/content/run/backup.md); block apps/site/content/run/backup.md pg_dump > ../out/backup.sh; block apps/site/content/run/backup.md 'backup-version.txt)"' > ../out/restore.sh
+          run ../out/backup.sh; ls -l backup* .env; tar -tvf backup-files.tar; cat backup-version.txt
+          docker compose stop db 2>/dev/null; echo '=== a second backup while the database is stopped must leave the first as it was'; sha256sum backup.sql > ../out/sum; bash ../out/backup.sh || echo "it says that it failed: exit $?"; sha256sum -c ../out/sum; docker compose stop 2>/dev/null
+      - name: Restore on a new machine, by the page of the website
+        env: { COMPOSE_PROJECT_NAME: second }
+        run: |
+          . "$T/lib.sh"; git clone -q https://github.com/objectstack-ai/hoterp.git second; cd second; cp ../hoterp/.env ../hoterp/backup.sql ../hoterp/backup-files.tar ../hoterp/backup-version.txt .
+          run ../out/restore.sh 2>&1 | tail -40; git log -1 --format='%H %d'; wait_for; same ../out
+      - name: Restore where HotERP has run already
+        env: { COMPOSE_PROJECT_NAME: second }
+        run: . "$T/lib.sh"; cd second; docker compose down -v 2>/dev/null; bash -e ../out/restore.sh >/dev/null 2>&1; echo "exit $?"; wait_for; same ../out
+      - name: Update to a later version, by the page of the website
+        env: { COMPOSE_PROJECT_NAME: second }
+        run: |
+          . "$T/lib.sh"; cd second; block apps/site/content/run/update.md 'git fetch' > ../out/update.sh; version; run ../out/update.sh 2>&1 | tail -12; git log -1 --format='%H %d'; wait_for; version; same ../out
+          echo '=== back to the old version, by restoring the backup'; docker compose down -v 2>/dev/null; bash -e ../out/restore.sh >/dev/null 2>&1; echo "exit $?"; wait_for; version; same ../out
+      - name: Another address, by the README
+        env: { COMPOSE_PROJECT_NAME: second }
+        run: |
+          . "$T/lib.sh"; cd second; A=http://$(hostname -I | cut -d' ' -f1):8080; echo "before: $(curl -s -o /dev/null -w '%{http_code}' $A/api/v1/health)"; echo "OS_BASE_URL=$A" >> .env; docker compose up -d 2>&1 | tail -3; wait_for; node "$T/files.cjs" $A check "$T" | grep -v '^attachment rows' | sed "s#$A#(the address)#g"
+      - &keep
+        uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: acceptance-${{ github.job }}
+          path: |
+            tools/*.png
+            out
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - *tools
+      - *tags
+      - name: The version of the first pass, installed by its own README
+        run: |
+          . "$T/lib.sh"; git clone -q https://github.com/objectstack-ai/hoterp.git; cd hoterp; git checkout -q $OLD; git log -1 --format='%H %s'
+          block README.md 'openssl rand' > ../out/install.sh; bash -e ../out/install.sh >/dev/null 2>&1; wait_for; docker volume ls
+      - name: Its first day, a picture and a file
+        run: . "$T/lib.sh"; node "$T/first-day.cjs" http://localhost:8080 "$T"; node "$T/files.cjs" http://localhost:8080 put "$T"; cd hoterp; save ../out
+      - name: The changelog's steps 1 and 2, while the old version runs
+        run: |
+          . "$T/lib.sh"; cd hoterp; (cd "$RUNNER_TEMP/hoterp.git"; git show v0.2.0:CHANGELOG.md > "$GITHUB_WORKSPACE/out/CHANGELOG.md"; git show v0.2.0:apps/site/content/run/backup.md > "$GITHUB_WORKSPACE/out/backup.md"); sed -n '/^### If you installed/,$p' ../out/CHANGELOG.md
+          grep -o 'docker compose exec -T app tar -cC .objectstack/data uploads > backup-files.tar' ../out/CHANGELOG.md | head -1 > ../out/step1.sh; run ../out/step1.sh; tar -tf backup-files.tar
+          block ../out/backup.md pg_dump > ../out/backup.sh; block ../out/backup.md 'backup-version.txt)"' > ../out/restore.sh; run ../out/backup.sh; cat backup-version.txt; ls -l backup*; mkdir ../old; cp backup* .env ../old/
+      - name: Steps 3 and 4
+        run: |
+          . "$T/lib.sh"; cd hoterp; python3 - ../out/CHANGELOG.md > ../out/step3.sh <<'P'
+          import re,sys
+          t=open(sys.argv[1]).read(); t=t[t.index('### If you installed'):]; s=re.search(r'^3\. .*?(?=^4\. )',t,re.S|re.M).group(0); print('\n'.join(c for c in re.findall(r'`([^`]+)`',s) if c.startswith(('git ','docker '))))
+          P
+          run ../out/step3.sh 2>&1 | tail -12; git log -1 --format='%H %d'; wait_for; version
+          echo '=== before step 4'; same ../out || true
+          grep -o 'docker compose exec -T app tar -xC .objectstack/data < backup-files.tar' ../out/CHANGELOG.md | head -1 > ../out/step4.sh; run ../out/step4.sh; echo '=== after step 4'; same ../out
+          docker compose down 2>/dev/null; docker compose up -d 2>/dev/null; wait_for; echo '=== after down and up'; same ../out; codes
+      - name: Backup and restore of the updated installation
+        run: |
+          . "$T/lib.sh"; cd hoterp; bash -e ../out/backup.sh; cat backup-version.txt; docker compose down -v 2>/dev/null; bash -e ../out/restore.sh >/dev/null 2>&1; echo "exit $?"; wait_for; same ../out; docker compose down -v 2>/dev/null
+      - name: The old backup, restored with the version that made it, and then updated
+        env: { COMPOSE_PROJECT_NAME: third }
+        run: |
+          . "$T/lib.sh"; git clone -q https://github.com/objectstack-ai/hoterp.git third; cd third; cp ../old/backup* ../old/.env .; bash -e ../out/restore.sh 2>&1 | tail -5; git log -1 --format=%H; wait_for; same ../out
+          echo '=== updated'; docker volume ls; bash -e ../out/step3.sh 2>&1 | tail -3; wait_for; version; bash -e ../out/step4.sh; same ../out; codes
+      - *keep

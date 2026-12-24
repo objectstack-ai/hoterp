@@ -1,0 +1,15 @@
+const ph=!!process.env.PH, T=ph?'phone':'computer'; await login('cleo.finch');
+const show=async(t,i)=>{const r=await sql(`select l.line_number::int ln,i.code,l.barcode bc,l.quantity::float q,l.unit,l.base_quantity::float b from erp_stock_movement_line l join erp_item i on i.id=l.item where l.stock_movement='${i}' order by 1`); console.log(t); for(const x of r) console.log('   ',Object.values(x).join('\t'));};
+const d=await head({type:'Receipt',reason:'Purchase',to:'MAIN'});
+await line(d,0,{item:'SCR-4X30',qty:3,unit:'XBX'}); await line(d,1,{item:'HNG-60',qty:3,unit:'XBX'}); await line(d,2,{barcode:'4012345000900',qty:3}); await line(d,3,{barcode:'4012345000030',qty:3}); await line(d,4,{item:'SCR-4X30',qty:3});
+await shot('three-1-'+T); await save(d); const m=(await sql('select id from erp_stock_movement order by created_at desc limit 1'))[0]; await show(T+', new draft',m.id);
+const edit=async()=>{ await open('erp_stock_movement',m.id); await wait(1500); const eb=page.getByRole('button',{name:'Edit',exact:true}).first(); if(await eb.count()&&await eb.isVisible()) await eb.click(); else {await page.getByRole('button',{name:/More/}).last().click(); await wait(500); await page.getByRole('menuitem',{name:'Edit',exact:true}).click();} await wait(2000);};
+const row=(i)=>page.getByRole('table').last().getByRole('row').nth(i); const box=(i,n)=>row(i).getByRole(n==='Quantity'?'spinbutton':'textbox',{name:n});
+const item=async(i,t)=>{ await row(i).getByRole('cell').nth(2).getByRole('button').first().click(); await wait(400); await page.keyboard.type(t); await wait(900); await page.getByRole('option').filter({hasText:t}).first().click(); await wait(600);};
+await edit(); await shot('three-2-'+T);
+await box(1,'Quantity').fill('4'); await item(2,'SCR-4X30'); console.log('  line 2, item chosen: unit now',await box(2,'Unit').inputValue()); await box(2,'Unit').fill('XBX'); await item(3,'HNG-60'); console.log('  line 3, item chosen: unit now',await box(3,'Unit').inputValue());
+await box(4,'Unit').fill('XBX'); await box(5,'Barcode').fill('4012345000900'); await page.keyboard.press('Tab'); await shot('three-3-'+T);
+await page.getByRole('button',{name:'Save',exact:true}).first().click(); console.log('  save:',await toast()); await show('after Edit: qty 4 | HNG->SCR, XBX | SCR->HNG | XBX | box scanned',m.id);
+await edit(); await box(1,'Unit').fill('box'); await page.keyboard.press('Tab'); await page.getByRole('button',{name:'Save',exact:true}).first().click(); console.log('  the word box:',await toast()); await show('after it',m.id);
+await box(1,'Unit').fill('XBX'); await page.getByRole('button',{name:'Save',exact:true}).first().click(); console.log('  save:',await toast()); await open('erp_stock_movement',m.id); await wait(1000); await press('Post'); await wait(1000);
+console.log((await sql(`select i.code,l.quantity::float q,l.unit from erp_stock_ledger l join erp_item i on i.id=l.item where l.stock_movement='${m.id}'`).catch(e=>[e.message])).map(x=>JSON.stringify(x)).join('\n')); await shot('three-4-'+T);

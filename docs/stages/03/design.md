@@ -288,13 +288,14 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     is part of the document, as if it had been typed. An entry names a receipt line once, and its amount is above zero. When it
     names a line of a supplier's bill, that line is one without goods or for a service; a line for a stock item is refused,
     because its cost is on its receipt already (rule 74). The amount is that line's cost as rule 74 works it out, so what credits
-    posted before have left of its company amount, with its tax when that counts as cost, and a line is used once. The entry is
-    not dated before that bill. A receipt line that keeps nothing, or one for a service, cannot be named. A supplier's bill is not
-    reversed, and its line not credited, while a posted cost entry names that line; the cost entry is reversed first, and neither
-    is dated before that reversal. An added cost stays in full with what its receipt line keeps. When the line keeps nothing any
-    more, the added cost is taken off again, dated as the return or reversal that emptied the line, and the cost entry is listed
-    for Accounts under *Added to goods that are gone*. It is put back, dated as that reversal, when the return is reversed. In
-    rules 89 and 91 what is taken off counts under *added cost* as minus, so it stays on the account of the bill line it names.
+    posted before have left of its company amount, with its tax when that counts as cost. A line is used once: a second entry can
+    name it only after the first is reversed, and is not dated before that reversal. The entry is not dated before that bill. A
+    receipt line that keeps nothing, or one for a service, cannot be named. A supplier's bill is not reversed, and its line not
+    credited, while a posted cost entry names that line; the cost entry is reversed first, and neither is dated before that
+    reversal. An added cost stays in full with what its receipt line keeps. When the line keeps nothing any more, the added cost
+    is taken off again, dated as the return or reversal that emptied the line, and the cost entry is listed for Accounts under
+    *Added to goods that are gone*. It is put back, dated as that reversal, when the return is reversed. In rules 89 and 91 what
+    is taken off counts under *added cost* as minus, so it stays on the account of the bill line it names.
 77. **The average.** For one item and one day: average = (value at the start of the day + the cost of what came in that day) ÷
     (quantity at the start + the quantity that came in). It is never rounded; an amount taken from it is quantity × value ÷
     quantity, rounded once. Everything that leaves the company that day leaves at it, whatever the warehouse, batch or time of
