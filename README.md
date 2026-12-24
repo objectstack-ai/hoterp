@@ -3,8 +3,8 @@
 An open-source ERP for small and mid-size manufacturers and traders, built on
 [ObjectStack](https://github.com/objectstack-ai/objectstack).
 
-> **Early development.** The app installs and starts, but no business module ships yet. What comes when is in the
-> [roadmap](docs/ROADMAP.md).
+> **Early development, no release yet.** The stock module is nearly complete and can be tried from this repository. What is done, what
+> is in work and what comes next is in the [roadmap](docs/ROADMAP.md).
 
 It will cover purchasing, sales, stock, receivables and payables, production, planning, quality and equipment. General ledger, tax
 and payroll stay in the software you already use for them.
