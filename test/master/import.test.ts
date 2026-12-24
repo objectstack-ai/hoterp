@@ -94,6 +94,17 @@ describe('Importing master data', () => {
     }
   });
 
+  it('refuses a batch of an item that is not kept in batches, and takes the other rows', async () => {
+    const mapping = { Item: 'item', 'Batch Number': 'batch_number' };
+    expect(await load('masterData', 'erp_batch', 'Item,Batch Number\nDESK,ROWS-1\nGLUE,ROWS-2\n', { mapping })).toEqual({
+      created: 1,
+      updated: 0,
+      refused: [[1, 'DESK is not kept in batches. Choose an item that is, or tick Kept in Batches on this one first.']],
+    });
+    expect(await room.rows('erp_batch', { batch_number: 'ROWS-1' })).toEqual([]);
+    await only('erp_batch', { batch_number: 'ROWS-2' });
+  });
+
   it('takes a unit by its names in capital or small letters, and by its code', async () => {
     const units = { piece: 'H87', Pieces: 'H87', KG: 'KGM', litre: 'LTR', Liters: 'LTR', 'Square Metre': 'MTK', m: 'MTR', 'US gallon': 'GLL', H87: 'H87', h87: 'H87', [UNITS.pail]: UNITS.pail };
     const rows = Object.keys(units).map((unit, i) => `U${i},Unit ${i},${unit},0`);

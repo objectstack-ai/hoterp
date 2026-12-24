@@ -204,6 +204,13 @@ const REFUSALS = {
     },
   },
 
+  // 15: a batch and its item
+  ITEM_WITHOUT_BATCHES: {
+    message: '{{item}} is not kept in batches. Choose an item that is, or tick Kept in Batches on this one first.',
+    status: 400,
+    params: ['item'],
+  },
+
   // 15, 16: batches on a line
   BATCH_MISSING: {
     message: 'Line {{line}}: {{item}} is kept in batches. Choose the batch.',
