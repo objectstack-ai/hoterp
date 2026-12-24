@@ -17,10 +17,14 @@ const REFUSALS = {
 
   // What an action checks for itself (Who may do what)
   DOCUMENT_NOT_FOUND: { message: 'This document no longer exists, or you may not see it.', status: 404 },
+  NOT_ALLOWED: { message: 'You may not do this. Ask an administrator for the permission.', status: 403 },
   REASON_NOT_ALLOWED: {
     message: 'Only a stock manager posts a movement with the reason {{reason}}.',
     status: 403,
     params: ['reason'],
+    reasons: {
+      reversing: { message: 'Only a stock manager reverses a movement with the reason {{reason}}.' },
+    },
   },
   // Two people change a draft at once, one the type and one the reason or the warehouse
   REASON_NOT_OF_TYPE: { message: 'The reason of {{document}} does not fit its type. Choose another one, then post it.', status: 409, params: ['document'] },
@@ -72,6 +76,11 @@ const REFUSALS = {
   // 4: what an item that has moved keeps
   ITEM_HAS_MOVED: {
     message: '{{item}} has already moved in stock, so its base unit, its decimals and whether it is kept in batches cannot change any more.',
+    status: 409,
+    params: ['item'],
+  },
+  BASE_UNIT_IS_OTHER_UNIT: {
+    message: '{{item}} already has this as one of its other units. Delete it there first, or choose another base unit.',
     status: 409,
     params: ['item'],
   },
@@ -130,7 +139,14 @@ const REFUSALS = {
     status: 409,
     params: ['line', 'item'],
   },
-  WAREHOUSE_INACTIVE: { message: '{{warehouse}} is inactive. Choose another warehouse.', status: 409, params: ['warehouse'] },
+  WAREHOUSE_INACTIVE: {
+    message: '{{warehouse}} is inactive. Choose another warehouse.',
+    status: 409,
+    params: ['warehouse'],
+    reasons: {
+      reversing: { message: '{{warehouse}} is inactive. Make it active again, then reverse the movement.' },
+    },
+  },
   WAREHOUSE_HOLDS_STOCK: {
     message: '{{warehouse}} still holds stock, so it cannot be made inactive. {{item}}: {{on_hand}} on hand.',
     status: 409,
@@ -249,6 +265,16 @@ const REFUSALS = {
   // A barcode has one answer, across items and their other units
   BARCODE_UNKNOWN: { message: 'Line {{line}}: no item or unit has the barcode {{barcode}}.', status: 400, params: ['line', 'barcode'] },
   BARCODE_TAKEN: { message: 'The barcode {{barcode}} already belongs to {{item}}.', status: 409, params: ['barcode', 'item'] },
+
+  // The tree of item groups
+  GROUP_INSIDE_ITSELF: {
+    message: '{{group}} cannot belong to itself.',
+    status: 409,
+    params: ['group', 'parent'],
+    reasons: {
+      through: { message: '{{group}} cannot belong to {{parent}}, because {{parent}} already belongs to {{group}}, directly or through other groups.' },
+    },
+  },
 } satisfies Record<string, { message: string; status: number; params?: string[]; reasons?: Record<string, { message: string }> }>;
 
 export type RefusalCode = keyof typeof REFUSALS;

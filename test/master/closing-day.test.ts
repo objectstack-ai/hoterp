@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { bootStack, type VerifyStack } from '@objectstack/verify';
-import config from '../../objectstack.config';
+import config from '../fixtures/config';
 import { bootCompany, type Company, type Role } from '../fixtures/stock-company';
 
 // 14 hours ahead of UTC and 12 behind: at any moment it is another day than in UTC in at least one of them.

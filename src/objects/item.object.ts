@@ -13,10 +13,11 @@ export const Item = ObjectSchema.create({
   imageField: 'picture',
   highlightFields: ['code', 'name', 'item_group', 'base_unit', 'active'],
   searchableFields: ['code', 'name', 'barcode'],
-  relatedLists: ['erp_stock_balance', 'erp_stock_ledger', 'erp_item_unit', 'erp_batch', 'erp_reorder_level'],
+  relatedLists: ['erp_stock_balance', 'erp_stock_ledger', 'erp_batch', 'erp_reorder_level'],
   fieldGroups: [
     { key: 'item', label: 'Item', fields: ['code', 'name', 'item_group', 'barcode', 'active', 'picture', 'description'] },
     { key: 'stock', label: 'How It Is Kept', fields: ['base_unit', 'decimals', 'batch_tracked'] },
+    { key: 'units', label: 'Other Units', relatedList: 'erp_item_unit' },
   ],
   fields: {
     code: { type: 'text', label: 'Code', required: true, unique: 'organization', maxLength: 50 },
