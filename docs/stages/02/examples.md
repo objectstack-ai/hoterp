@@ -1134,9 +1134,9 @@ holds only *Sales* posts a delivery of the 2 hours, then one of SOUTH's two line
 
 ### EX-02-114 Several at once
 
-A purchase order to MILL has 2 DESK for MAIN and 3 SCREW for SHOP, one to PAINTCO 5 OIL for MAIN. All three lines are ticked and
-*Receive* is pressed. MAIN holds 10 DESK. NORTH's order for 2 DESK and SOUTH's for 5 DESK and 1 hour of ASSEMBLY are confirmed,
-all three lines are ticked and *Deliver* is pressed.
+A purchase order to MILL has 2 DESK for MAIN and 3 SCREW for SHOP, one to PAINTCO 5 OIL for MAIN; both are confirmed. All three
+lines are ticked and *Receive* is pressed. MAIN holds 10 DESK. NORTH's order for 2 DESK and SOUTH's for 5 DESK and 1 hour of
+ASSEMBLY are confirmed, all three lines are ticked and *Deliver* is pressed.
 
 **Answer.** Three draft receipts: MILL into MAIN, MILL into SHOP, PAINTCO into MAIN. Two draft deliveries: NORTH with 2 DESK,
 SOUTH with 5 DESK and the hour.

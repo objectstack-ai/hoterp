@@ -9,7 +9,8 @@ The numbers these rules must produce are in [`examples.md`](examples.md); what w
 unclear are settled below. The design was analysed by Fable, as every design is; what it found was measured or worked through and
 is settled here. After the product owner had agreed to it, a second Fable session at effort `xhigh` reviewed it again on
 2026-12-24, with a model of the rules and 26,300 random sequences of actions; its findings are in, and none changes a choice at
-the end of this file.
+the end of this file. A third session checked those changes, and others worked out examples 81 to 115 from the rules and questions
+alone and got the same numbers.
 
 **Read for this design:** ERPNext source (version 17 development branch, December 2026), Odoo Community source (development branch,
 December 2026: sales, purchasing and stock), and Microsoft's documentation of Business Central. Rules are written here in our own
@@ -117,8 +118,9 @@ nothing on it is open, and it leaves the lists of open work.
     keeps the base units per unit of its first Confirm for as long as its unit is not changed, whatever the unit holds later. A
     quantity changed on a reopened order counts from the next Confirm on; until then *ordered* and *reserved* stay as they were.
     On a reopened order a line that has been confirmed may be set to 0, for example when the only delivery that names it was
-    reversed and it cannot be deleted. It stays on the order with nothing open and is left off the prints. Whether a line has been
-    confirmed is kept on the line and never read from *ordered*, which is 0 then too.
+    reversed and it cannot be deleted. It stays on the order with nothing open and is left off the prints. A line that was never
+    confirmed is refused at Confirm when it is 0. Whether a line has been confirmed is kept on the line and never read from
+    *ordered*, which is 0 then too.
 27. Price has at most 5 decimals, is per unit of the line, without tax, and not below zero. Discount is a percentage from 0 to 100
     with at most 2 decimals. Amount = quantity × price × (100 − discount) ÷ 100, rounded half away from zero to the decimals of
     the order's currency (the platform's currency list: two for USD and EUR, none for JPY, three for KWD), computed exactly as in
@@ -144,8 +146,9 @@ nothing on it is open, and it leaves the lists of open work.
     on* or *expected on* of ticked lines of a confirmed order, or empties it; the date is checked as in rule 29. For everything
     else Reopen it: it keeps its number, its quantities and its reservations, and no receipt, delivery, return or reversal can be
     posted for it until it is confirmed again. Each Confirm raises the revision by one; the first is 1. **Copy** makes a new draft
-    from any order, with its lines above zero and their prices, dated today, without line dates, quantities moved or links to
-    other documents. Prices stay when the customer of a draft is changed, and the help text of that field says so.
+    from any order, with its lines above zero and their prices, dated today, with the same way of reserving, without line dates,
+    quantities moved or links to other documents. Prices stay when the customer of a draft is changed, and the help text of that
+    field says so.
 31. On a reopened order the item and the warehouse of a line that has been confirmed do not change, and neither do customer,
     supplier and currency. A line that no receipt or delivery names, whatever its state, can be deleted; its reservation is free
     then, and purchase order and request lines that were for it stay without the link. Confirm refuses a line whose base quantity
