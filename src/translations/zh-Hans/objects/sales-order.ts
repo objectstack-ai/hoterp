@@ -1,6 +1,7 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
 import {
-  CancelSalesOrder, CloseSalesOrder, ConfirmSalesOrder, ConfirmSalesOrders, CopySalesOrder, Deliver, ReleaseStock, ReopenSalesOrder, ReserveStock,
+  CancelSalesOrder, CloseSalesOrder, ConfirmSalesOrder, ConfirmSalesOrders, CopySalesOrder, Deliver, ReleaseStock, ReopenSalesOrder, RequestMissing,
+  ReserveStock,
 } from '../../../actions/index.js';
 import { CONFIRM, CONFIRM_TICKED, COPY, orderFields } from '../order-words.js';
 import { refusalsOf } from '../refusals.js';
@@ -75,6 +76,12 @@ export const erp_sales_order: ObjectTranslationData = {
       confirmText: '确定取消 {{ record.order_number }}？取消后不能恢复。已有发货的订单请改为关闭。',
       successMessage: '{{ record.order_number }} 已取消。',
       refusals: refusalsOf(CancelSalesOrder),
+    },
+    erp_request_missing: {
+      label: '申请缺少的货物',
+      description: '为这张订单还缺少、库存和采购都没有覆盖的货物生成一张采购申请草稿。',
+      successMessage: '{{ result.request }} 是缺货的采购申请草稿。请核对后提交。',
+      refusals: refusalsOf(RequestMissing),
     },
     erp_copy_sales_order: { ...COPY, refusals: refusalsOf(CopySalesOrder) },
     erp_print_sales_order: { label: '打印订单确认书', description: '给客户的订单确认书。订单从未确认过时打印为报价单。' },

@@ -34,6 +34,9 @@ describe('The buttons of orders, deliveries and receipts', () => {
       }
     }
     records.erp_item = { draft: DESK };
+    const request = await seed('erp_purchase_request', { status: 'submitted' });
+    records.erp_purchase_request = { submitted: request };
+    records.erp_purchase_request_line = { submitted: await seed('erp_purchase_request_line', { purchase_request: request, item: DESK, warehouse: MAIN, quantity: 1, unit: 'H87' }) };
     records.erp_reorder_level = { draft: await seed('erp_reorder_level', { item: DESK, warehouse: MAIN, minimum: 1, target: 5 }) };
   });
   afterAll(() => room?.close());
@@ -41,19 +44,20 @@ describe('The buttons of orders, deliveries and receipts', () => {
   /** A button of the row's own menu is pressed there, and for ticked rows. */
   const inRow = (name: string) => !!actions.get(name)!.locations?.includes('record_row');
   const press = async (name: string, by: Role) => {
-    const { on, status } = PRESSED[name];
+    const { on, status, asks } = PRESSED[name];
+    const params = asks === 'item' ? { item: room.idOf('DESK') } : asks ? { [asks]: 'Not this year' } : {};
     const id = records[on][status];
-    if (name in ONLY_TICKED) return room.pressTicked(on, name, [id], by);
-    const answer = await room.press(on, name, id, by);
+    if (name in ONLY_TICKED) return room.pressTicked(on, name, [id], by, params);
+    const answer = await room.press(on, name, id, by, params);
     if (inRow(name) && !Object.values(ONLY_TICKED).includes(name)) {
-      const { ok, status, code, message } = await room.pressTicked(on, name, [id], by);
+      const { ok, status, code, message } = await room.pressTicked(on, name, [id], by, params);
       expect({ ok, status, code, message }, `${by} ticks one`).toMatchObject({ ok: answer.ok, status: answer.status, code: answer.code, message: answer.message });
     }
     return answer;
   };
 
   it('are all named here', () => {
-    const objects = new Set(['erp_sales_order', 'erp_purchase_order', 'erp_delivery', 'erp_purchase_receipt', 'erp_reorder_level', 'erp_item'].flatMap((name) => [name, `${name}_line`]));
+    const objects = new Set(['erp_sales_order', 'erp_purchase_order', 'erp_delivery', 'erp_purchase_receipt', 'erp_purchase_request', 'erp_reorder_level', 'erp_item'].flatMap((name) => [name, `${name}_line`]));
     const theirs = [...actions.values()].filter(({ objectName }) => objects.has(objectName!)).map(({ name }) => name);
     expect(theirs.sort()).toEqual([...ORDER_BUTTONS].sort());
     for (const name of ORDER_BUTTONS) expect([name, actions.get(name)!.type]).toEqual([name, PRINTED.includes(name) ? 'url' : 'script']);

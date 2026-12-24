@@ -60,9 +60,9 @@ describe('The demo company as a development server loads it', () => {
     await room.stack.kernel.getService<any>('job').trigger('erp_check_reorder_levels');
     const low = (await rowsOf('erp_reorder_level')).filter(({ is_low }) => is_low);
     // 96 legs and 10 cartons of 4 came in, 30 desks and tables took 4 each: 16 are left, and 64 more reach the target of 80.
-    // 4 upholstered chairs are there and a hotel waits for 12: 8 are missing, and 14 reach the target of 6.
+    // 4 upholstered chairs are there and a hotel waits for 12. A purchase request asks for the 8 that are missing, and 6 more reach the target of 6.
     const found = low.map(({ item, usable_quantity, projected_quantity, suggested_quantity }) => [room.codeOf(item), usable_quantity, projected_quantity, suggested_quantity]);
-    expect(found.sort()).toEqual([['CHR-UPH', 4, -8, 14], ['LEG-710', 16, 16, 64]]);
+    expect(found.sort()).toEqual([['CHR-UPH', 4, 0, 6], ['LEG-710', 16, 16, 64]]);
   });
 
   it('leaves a count of the shop that can be posted, also after its drafts', async () => {

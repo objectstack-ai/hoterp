@@ -21,13 +21,11 @@ decimals need a point.
 1. Import the orders.
 2. Give each line the number of its order, and import the lines.
 3. Compare some orders with your old program, and the number of lines with your file.
-4. Confirm the orders. Do this **before** you post your [opening stock](./erp_stock_import.md#opening-stock).
-5. Post the opening stock. HotERP shares it out among the orders within ten minutes, to the line with the earliest **Promised On** first: see
-   [Reserved Stock](./erp_orders_reserving.md#when-something-becomes-free).
+4. Post the [opening stock](./erp_stock_import.md#opening-stock), unless your stock is in HotERP already.
+5. Confirm the orders. Each order takes its stock when it is confirmed, the one promised earliest first, as [below](#confirming-the-orders).
 
-The sharing out needs scheduled work to be switched on. Without it, or when your stock is in HotERP already, turn steps 4 and 5 around: post the
-opening stock first. Each order then takes its stock when it is confirmed, the one promised earliest first, as
-[below](#confirming-the-orders).
+⚠ **Do not confirm the orders before the opening stock is posted.** This version does not share out by itself what comes in later. If it happened, open the
+orders and press **Reserve**, beginning with those promised first: see [Reserved Stock](./erp_orders_reserving.md).
 
 ## Sales Orders
 

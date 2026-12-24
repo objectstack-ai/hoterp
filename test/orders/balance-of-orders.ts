@@ -16,9 +16,10 @@ const whole = (quantity: unknown) => Math.round(Number(quantity ?? 0) * 1e5);
  * - reserved is between zero and open, and zero on an order that is not live;
  * - rule 35 holds, to be replaced is between zero and returned, and returned is at most delivered;
  * - a confirmed order says whether nothing, a part or all is delivered, less what is to be replaced, and its lines whose order it is;
- * - no document in force names a line of an order that is cancelled or was never confirmed.
- *
- * What part 2B adds, about request lines, comes with it.
+ * - no document in force names a line of an order that is cancelled or was never confirmed;
+ * - what is ordered of a line of a submitted, rejected or closed request is the sum of rule 46 over the purchase order lines that name it, and open
+ *   the rest, or nothing when the request is not submitted;
+ * - no line of a purchase order that is not cancelled names a line of a draft request.
  */
 export const ordersOutOfBalance = async (rows: Rows) => {
   const wrong: string[] = [];
@@ -62,5 +63,27 @@ export const ordersOutOfBalance = async (rows: Rows) => {
       if (status === 'confirmed' && delivered !== progress) wrong.push(`${order_number}: ${delivered} is delivered instead of ${progress}`);
     }
   }
-  return wrong;
+  return [...wrong, ...(await requestsOutOfBalance(rows))];
+};
+
+const requestsOutOfBalance = async (rows: Rows) => {
+  const orders = new Map((await rows('erp_purchase_order')).map((row) => [row.id, row]));
+  const requests = new Map((await rows('erp_purchase_request')).map((row) => [row.id, row]));
+  const naming = (await rows('erp_purchase_order_line')).filter((line) => line.purchase_request_line != null);
+  return (await rows('erp_purchase_request_line')).flatMap((line) => {
+    const { status, request_number } = requests.get(line.purchase_request)!;
+    const own = naming.filter(({ purchase_request_line }) => purchase_request_line === line.id)
+      .map((one) => ({ ...one, order: orders.get(one.purchase_order)! })).filter(({ order }) => order.status !== 'cancelled');
+    const ordered = own.reduce((sum, { order, ordered_quantity, delivered_quantity, returned_quantity }: Record<string, any>) => (
+      sum + (order.status === 'closed' ? whole(delivered_quantity) - whole(returned_quantity) : whole(ordered_quantity))), 0);
+    const open = status === 'submitted' ? Math.max(0, whole(line.base_quantity) - ordered) : 0;
+    const worked = line.base_quantity != null;
+    const checks: [string, boolean][] = [
+      [`${own.map(({ order }) => order.order_number)} names it, and the request is a draft`, status !== 'draft' || own.length === 0],
+      ['a draft has worked something out', status !== 'draft' || (!worked && line.ordered_quantity == null && line.open_quantity == null)],
+      [`ordered is ${line.ordered_quantity} instead of ${ordered / 1e5}`, !worked || whole(line.ordered_quantity) === ordered],
+      [`open is ${line.open_quantity} instead of ${open / 1e5}`, !worked || whole(line.open_quantity) === open],
+    ];
+    return checks.filter(([, holds]) => !holds).map(([what]) => `${request_number} line ${line.line_number}: ${what}`);
+  });
 };

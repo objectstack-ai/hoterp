@@ -6,14 +6,14 @@ order: 5
 
 # Ordering What Runs Low
 
-**Running Low** lists what will fall below its minimum once every confirmed order has been received and delivered. From there Purchasing
-makes the purchase orders with one button. How the levels are set and who gets the notice is in [Reorder Levels](./erp_stock_low.md).
+**Running Low** lists what will fall below its minimum once every confirmed order has been received and delivered, and every request ordered. From
+there Purchasing makes the purchase orders with one button. Whoever does not order presses **Request** instead: [Purchase Requests](./erp_orders_requests.md). How the levels are set and who gets the notice is in [Reorder Levels](./erp_stock_low.md).
 
 ## What Counts
 
 **Projected** is what will be there in the end:
 
-> what can be used now **+** what is still to come from suppliers **−** what is still to go to customers
+> what can be used now **+** what is still to come from suppliers **+** what is requested and not ordered yet **−** what is still to go to customers
 
 An item is low when *Projected* is below the minimum, and **Suggested** is what is missing up to the target.
 
@@ -26,6 +26,8 @@ An item is low when *Projected* is below the minimum, and **Suggested** is what 
 - **Only confirmed orders count.** A draft does not. An order that was reopened counts with its old quantities until it is confirmed again.
 - **A closed or cancelled order no longer counts.** Close an order of which no more will come, or HotERP waits for the rest and does not call the
   item low.
+- **A request counts from Submit on**, until it is ordered. From then on the order counts in its place. A line without an item or a warehouse does not
+  count.
 - **Each warehouse counts for itself.** What is on order for the shop does not help the workshop.
 - *Projected* can be below zero: then more is sold than is there and on order.
 
@@ -54,7 +56,7 @@ Of many items it names the first twenty and how many more there are, for example
 
 | Reason | What to do |
 |---|---|
-| **Drafts already ask for it** | Another draft purchase order that was never confirmed has enough of it. Its number is shown: confirm it, or delete it and press **Order** again. If a draft has a part, only the rest is ordered. |
+| **Drafts already ask for it** | Another draft has enough of it: a purchase order that was never confirmed, or a request that is not submitted. Its number is shown: confirm or submit it, or delete it and press **Order** again. If a draft has a part, only the rest is ordered. |
 | **No active preferred supplier** | Press **Order** again and choose a supplier. To have it filled in from now on, enter the **Preferred Supplier** on the item. |
 | **Not low** | Enough is there or on order by now. An inactive item or warehouse is never low. |
 

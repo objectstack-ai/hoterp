@@ -5,6 +5,7 @@ export { EquipmentDataset } from './equipment.dataset.js';
 export { LastCountingDataset } from './last-counting.dataset.js';
 export { PurchaseOrderDataset } from './purchase-order.dataset.js';
 export { PurchaseOrderLineDataset } from './purchase-order-line.dataset.js';
+export { PurchaseRequestLineDataset } from './purchase-request-line.dataset.js';
 export { ReorderLevelDataset } from './reorder-level.dataset.js';
 export { ReservedBeyondNoticeDataset } from './reserved-beyond-notice.dataset.js';
 export { SalesOrderDataset } from './sales-order.dataset.js';

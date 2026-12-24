@@ -4,6 +4,7 @@ import { PurchaseOrderLine } from '../../objects/purchase-order-line.object.js';
 import { PurchaseOrder } from '../../objects/purchase-order.object.js';
 import { SalesOrderLine } from '../../objects/sales-order-line.object.js';
 import { SalesOrder } from '../../objects/sales-order.object.js';
+import { requests } from './requests.js';
 
 // Orders of Maple Lane Furniture in every state: what customers have ordered, partly reserved, and what is on order for the workshop. Nothing is
 // delivered or received for them yet; the orders that are done are in posted-stock.json. The drafts are there to try Confirm on. The prices are those of
@@ -30,6 +31,8 @@ interface Line {
   promised_on?: Day;
   wanted_on?: Day;
   expected_on?: Day;
+  /** The line of a request it is for: requests.ts. */
+  purchase_request_line?: string;
   /** As the supplier items of prices.ts have it. */
   supplier_code?: string;
 }
@@ -139,7 +142,7 @@ const purchases = stored('purchase_order', 'supplier', 'Greta Lindholm', [
   {
     id: 'maple_lane_po_fittings', status: 'confirmed', ago: 6, confirmedAgo: 6, supplier: 'S-1004',
     lines: [
-      { item: 'HDL-128', supplier_code: 'AF-B128', quantity: 4, unit: 'XBX', holds: 25, price: 98.75, discount: 5, expected_on: inDays(6) },
+      { item: 'HDL-128', supplier_code: 'AF-B128', quantity: 4, unit: 'XBX', holds: 25, price: 98.75, discount: 5, expected_on: inDays(6), purchase_request_line: 'maple_lane_rq_workshop_1' },
       { item: 'RUN-450', supplier_code: 'AF-R450', quantity: 3, unit: 'XCT', holds: 10, price: 118, expected_on: inDays(6) },
     ],
   },
@@ -149,10 +152,11 @@ const purchases = stored('purchase_order', 'supplier', 'Greta Lindholm', [
   },
 ]);
 
-/** An order before its lines, which name it. */
+/** An order before its lines, which name it, and requests between the orders that they are for and those that are for them. */
 export const orders: Seed[] = [
   defineSeed(SalesOrder, { env, externalId: 'id', records: sales.orders }),
   defineSeed(SalesOrderLine, { env, externalId: 'id', records: sales.lines }),
+  ...requests,
   defineSeed(PurchaseOrder, { env, externalId: 'id', records: purchases.orders }),
   defineSeed(PurchaseOrderLine, { env, externalId: 'id', records: purchases.lines }),
 ];
