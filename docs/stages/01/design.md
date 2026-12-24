@@ -52,10 +52,11 @@ Units are the platform's (`unitConfig`, `sys_unit`), never free text. Conversion
 | `erp_stock_count_line` | item, barcode (as on a movement line), batch, counted quantity, counted on (set when the quantity is first saved, read-only), quantity in the system at counting time (written by Work Out Differences and by Post), difference (computed from the two). The last two are shown to managers only. One line per item and batch |
 | `erp_stock_closing` | closed through (a date), note. A list that is only added to; the newest row is the one in force |
 
-Reasons for a receipt: purchase, returned by customer, made, opening stock, found, other. For an issue: sale, returned to supplier,
-used in making, own use, sample, scrap, other. A transfer has none. *Opening stock*, *found*, *scrap* and *other* are
+Reasons for a receipt: purchase, returned by customer, made, brought back, opening stock, found, other. For an issue: sale, returned to
+supplier, used in making, own use, sample, scrap, other. A transfer has none. *Opening stock*, *found*, *scrap* and *other* are
 **corrections**: they put right what the system holds, so only a manager posts them, and *other* needs a note that says what it was.
 *Made* and *used in making* are for what a workshop produces and the material it takes; stage 4's documents write the same two.
+*Brought back* is for goods that were issued for own use, as a sample or for making and come back unused.
 
 Movements and counts are numbered with six digits, `SM-000001` and `SC-000001`, because lists sort a number as text.
 
