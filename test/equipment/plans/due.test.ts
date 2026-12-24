@@ -184,4 +184,17 @@ describe('When something is due', () => {
     await room.change('erp_maintenance_plan', id, { active: true });
     expect(await room.due(id)).toEqual({ next: T(-10), last: T(-40) });
   });
+
+  it('an interval that a plan cannot have is refused by name, also when a job has been done', async () => {
+    const { id } = await room.ofLift({ every: [30, 'years'], first_due_on: T(-1) });
+    const [job] = await room.check();
+    await room.finish({ id: job.id, plan: id }, T());
+    const before = await room.due(id);
+    for (const every of [300_000, 1000, 0]) {
+      const answer = await room.call('maintenanceManager', 'PATCH', `/data/erp_maintenance_plan/${id}`, { every });
+      expect(answer).toMatchObject({ ok: false, status: 400 });
+      expect(answer.message).toContain('Every');
+    }
+    expect(await room.due(id)).toEqual(before);
+  });
 });
