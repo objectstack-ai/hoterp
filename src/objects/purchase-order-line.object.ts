@@ -33,6 +33,7 @@ export const PurchaseOrderLine = ObjectSchema.create({
         { name: 'unit', width: 110 },
         { name: 'price', width: 100 },
         { name: 'discount', width: 90 },
+        { name: 'delivered_quantity', width: 110 },
         { name: 'expected_on', width: 130 },
         { name: 'warehouse', width: 140 },
         { name: 'sales_order_line', width: 160, autofill: false },
@@ -43,7 +44,7 @@ export const PurchaseOrderLine = ObjectSchema.create({
     },
     supplier: partyOfLine('Supplier'),
     ...orderedItem(),
-    ...priceOfLine('purchase_order', 'erp_see_costs'),
+    ...priceOfLine('purchase_order', 'Received', 'erp_see_costs'),
     expected_on: { type: 'date', label: 'Expected On', inlineHelpText: 'When the supplier says it comes.' },
     // Rule 45: what is received for it is reserved for that line at once.
     sales_order_line: {

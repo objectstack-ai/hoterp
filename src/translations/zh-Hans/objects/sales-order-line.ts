@@ -12,7 +12,7 @@ export const erp_sales_order_line: ObjectTranslationData = {
   fields: {
     sales_order: document('订单'),
     customer: partyOfLine('客户'),
-    ...orderLine({ moved: '已发', open: '未发', replace: '待补发', movedHelp: '到目前为止发出的数量，不扣除退货。' }),
+    ...orderLine({ moved: '已发', open: '未发', replace: '待补发', movedHelp: '到目前为止发出的数量，不扣除退货。新的价格或折扣也适用于其中还没有开票的部分。' }),
     wanted_on: { label: '客户要求日期', help: '客户希望收到货物的日期。' },
     promised_on: { label: '承诺日期', help: '答应客户的到货日期。空出来的库存先给承诺日期最早的行。' },
     reserved_quantity: { label: '已预留数量', help: '未发数量中，已在本行仓库留出库存的部分。' },
