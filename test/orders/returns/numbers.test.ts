@@ -22,11 +22,11 @@ const NEW = {
   erp_sales_order: ['sales', () => ({ customer: room.idOf('C-2001'), currency: 'USD' })],
   erp_purchase_order: ['purchasing', () => ({ supplier: room.idOf('S-1004'), currency: 'USD' })],
   erp_purchase_receipt: ['clerk', () => ({ supplier: room.idOf('S-1004'), receipt_date: day(0), warehouse: room.idOf('WORKSHOP') })],
-  erp_maintenance_job: ['technician', () => ({ equipment: room.idOf('SAW-1'), subject: 'It hums' })],
   erp_work_order: ['production', () => ({ product: room.idOf('CHR-OAK'), quantity: 1, product_warehouse: room.idOf('WORKSHOP') })],
   erp_material_issue: ['production', () => ({ kind: 'issue', work_order: LIBRARY, warehouse: room.idOf('WORKSHOP') })],
   erp_production_report: ['production', () => ({ work_order: LIBRARY, operation: `${LIBRARY}-op-20` })],
   erp_delivery: ['clerk', () => ({ customer: room.idOf('C-2001'), delivery_date: day(0), warehouse: room.idOf('WORKSHOP') })],
+  erp_maintenance_job: ['technician', () => ({ equipment: room.idOf('DRILL-1'), subject: 'The table slips' })],
 } as const;
 const numbered = config.objects!.flatMap(({ name, fields }) =>
   Object.entries(fields).filter(([, { type }]) => type === 'autonumber').map(([field]) => ({ object: name, field })));
