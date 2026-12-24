@@ -73,7 +73,9 @@ export interface RunningApp {
   owner: User;
   /** Creates and signs in `count` people who hold one permission set, or none. */
   users(count: number, permissionSet?: string): Promise<User[]>;
-  /** What the server has printed so far, to look into a call that failed. */
+  /** Starts one more server on the same build and database, as a customer does who runs several. */
+  startAnother(): Promise<void>;
+  /** What the servers have printed so far, to look into a call that failed. */
   serverLog(): string;
   /** Ends the server and removes its database and files. An interrupted test run does the same by itself. */
   stop(): Promise<void>;
@@ -109,28 +111,32 @@ export const startApp = async (configFile: string): Promise<RunningApp> => {
 
     const database = await createDatabase(cleanup);
 
-    const port = await freePort();
-    const origin = `http://localhost:${port}`;
-    const server = spawn(CLI, ['start', '--artifact', artifact, '--port', String(port)], {
-      cwd: home,
-      detached: true, // a process group of its own, so that stopping it leaves no child behind
-      stdio: ['ignore', 'pipe', 'pipe'],
-      env: {
-        ...env,
-        OS_HOME: home,
-        OS_BASE_URL: origin,
-        OS_DATABASE_URL: database.url,
-        OS_AUTH_SECRET: randomBytes(32).toString('hex'),
-        OS_SECRET_KEY: randomBytes(32).toString('hex'),
-        OS_AUTOMATION_SCHEDULED_WORK_ENABLED: 'true',
-        // Sign-ins are limited per IP address, and here everyone signs in from one machine.
-        OS_AUTH_RATE_LIMIT_MAX: '1000',
-      },
-    });
-    if (server.pid) cleanup.add('processGroup', server.pid);
+    const secrets = { OS_AUTH_SECRET: randomBytes(32).toString('hex'), OS_SECRET_KEY: randomBytes(32).toString('hex') };
     let log = '';
-    for (const stream of [server.stdout, server.stderr]) stream.on('data', (chunk) => (log += chunk));
-    await healthy(origin, server, () => log);
+    const serve = async (directory: string) => {
+      const port = await freePort();
+      const origin = `http://localhost:${port}`;
+      const server = spawn(CLI, ['start', '--artifact', artifact, '--port', String(port)], {
+        cwd: directory,
+        detached: true, // a process group of its own, so that stopping it leaves no child behind
+        stdio: ['ignore', 'pipe', 'pipe'],
+        env: {
+          ...env,
+          ...secrets,
+          OS_HOME: directory,
+          OS_BASE_URL: origin,
+          OS_DATABASE_URL: database.url,
+          OS_AUTOMATION_SCHEDULED_WORK_ENABLED: 'true',
+          // Sign-ins are limited per IP address, and here everyone signs in from one machine.
+          OS_AUTH_RATE_LIMIT_MAX: '1000',
+        },
+      });
+      if (server.pid) cleanup.add('processGroup', server.pid);
+      for (const stream of [server.stdout, server.stderr]) stream.on('data', (chunk) => (log += chunk));
+      await healthy(origin, server, () => log);
+      return origin;
+    };
+    const origin = await serve(home);
 
     const enter = async (path: '/auth/sign-up/email' | '/auth/sign-in/email', name: string) => {
       const email = `${name}@example.com`;
@@ -152,6 +158,9 @@ export const startApp = async (configFile: string): Promise<RunningApp> => {
       database,
       owner,
       users: (count, permissionSet) => Promise.all(Array.from({ length: count }, () => newUser(permissionSet))),
+      startAnother: async () => {
+        await serve(await mkdtemp(join(home, 'another-')));
+      },
       serverLog: () => log,
       stop: cleanup.run,
     };

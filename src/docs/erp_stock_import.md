@@ -1,0 +1,114 @@
+---
+title: Importing From a Spreadsheet
+description: Templates for items, units, warehouses, customers, suppliers and batches, and how to load your opening stock.
+order: 2
+---
+
+# Importing From a Spreadsheet
+
+You can load your items, warehouses, customers, suppliers, batches and opening stock from Excel or a CSV file instead of typing them.
+Whoever may enter a record may import it: a *Master Data Keeper* the master data, a *Stock Manager* the opening stock.
+
+## How It Works
+
+1. Take the template from this page, or name the columns of your own spreadsheet **exactly** as here, with the same capitals. Do not use
+   **Download template** in the import window: its column names, such as `Code *`, do not fit, and every row is refused with *Code: This
+   field is required*. Columns you do not need can be left out, and other columns are ignored.
+2. Open the list, such as **Items**, and choose **Import**. Pick the file, or paste the rows.
+3. HotERP recognizes the columns and shows the mapping, such as *Items from a spreadsheet*. Look at the preview and start the import.
+4. The result says how many rows were saved. Rows that were refused can be downloaded, with the reason. Correct them and import them
+   again.
+
+**Importing again changes, and does not double.** A row whose code is there already changes that record. A cell that is left empty changes
+nothing. There are two exceptions: item groups and batches that are there already are refused and stay as they are, and movement lines are
+added again, see [Opening Stock](#opening-stock).
+
+**Write codes and batch numbers in capitals.** HotERP saves them that way, and an import finds a record only by the code as it is saved:
+`screw-5x50` in the column **Item** is refused, and a row that should change `SCREW-5X50` under that name answers *A record with this Code
+already exists*.
+
+**Import in this order**, because each names what came before: item groups, items, other units, warehouses, batches, opening stock.
+Customers and suppliers can come at any time.
+
+## Items
+
+```csv
+Code,Name,Group,Base Unit,Decimals,Kept in Batches,Barcode,Description,Active
+SCREW-5X50,Wood Screw 5 × 50 mm,,piece,0,no,,,yes
+GLUE-PVA,White Glue,,kg,3,yes,,,yes
+```
+
+- **Group** must be there already. Item groups are imported first, with the columns **Name** and **Belongs To**, parents before what belongs
+  to them.
+- **Base Unit**: write *piece*, *kg*, *litre*, *metre*, *box* and so on. When a row is refused at **Base Unit**, HotERP does not know the
+  word. Choose another, or look up the code of the unit in the list of the **Base Unit** field, for example `H87` for a piece. Units of
+  your own are always written with their code.
+- **Decimals** and **Kept in Batches** cannot change once an item has moved. Check them before you load your stock.
+
+## Other Units
+
+Open the list of [item units](/_console/apps/app.objectstack.hoterp/erp_item_unit) and import there. **Item** is the code of the item.
+
+```csv
+Item,Unit,Holds (Base Units),Barcode
+SCREW-5X50,box,200,
+GLUE-PVA,bottle,0.75,
+```
+
+## Warehouses
+
+**Keeper** is the e-mail address of a colleague who has an account.
+
+```csv
+Code,Name,Keeper,Active,Street,City,State,Postal Code,Country
+MAIN,Main Warehouse,keeper@example.com,yes,1 Mill Road,Millbrook,VT,05999,US
+```
+
+## Customers and Suppliers
+
+Both have the same columns. **Currency** is the three-letter code in capitals, and **Country** the two-letter one.
+
+```csv
+Code,Name,Tax Number,Currency,Active,Contact Person,Phone,Email,Billing Street,Billing City,Billing State,Billing Postal Code,Billing Country,Delivery Street,Delivery City,Delivery State,Delivery Postal Code,Delivery Country
+P-1,Willow Office Supplies,,USD,yes,Ada Brook,+1 802 555 0150,office@example.com,5 Hill Street,Millbrook,VT,05999,US,,,,,
+```
+
+## Batches
+
+Write dates as year-month-day, such as `2027-03-31`. Other forms are refused, so that nobody takes March for April.
+
+```csv
+Item,Batch Number,Expires On,Made On,Supplier's Batch Number
+GLUE-PVA,L-2041,2027-03-31,,
+```
+
+## Opening Stock
+
+Your opening stock is one or more receipts with the reason **Opening Stock**. A receipt holds at most 500 lines, so 1,200 lines need three.
+A stock manager does this:
+
+1. Open **Movements** and create the receipts: reason **Opening Stock**, the warehouse, and the day you counted. Save them without lines
+   and note their numbers, such as `SM-00001` to `SM-00003`. Use a receipt of its own for each warehouse.
+2. In your spreadsheet put the number of the receipt into the column **Movement**: the first 500 rows get the first number, the next 500 the
+   second, and so on.
+3. Open the list of [movement lines](/_console/apps/app.objectstack.hoterp/erp_stock_movement_line) and import the whole file once.
+4. Wait until the import has finished and its result is shown. 1,200 lines take a few minutes, and the window may show 0% all that time.
+   Then open each receipt, compare it with your list, and press **Post**. A receipt that is posted takes no more lines.
+
+```csv
+Movement,Item,Barcode,Batch,Quantity,Unit,Unit Cost
+SM-00001,SCREW-5X50,,,30,box,8.40
+SM-00001,GLUE-PVA,,L-2041,12.5,,
+```
+
+- **Quantity** and **Unit Cost** have a decimal point and nothing between the thousands: `1200` or `12.5`, not `1,200` or `12,5`.
+- **Unit** may stay empty: then the quantity is in the base unit of the item. Instead of the item you may give a **Barcode**.
+- **Validate data** in the import window reports an empty **Unit** as an error, and the button then counts fewer rows. You may import all the
+  same: these rows are saved too. When it reports a unit it does not know, correct the word.
+- **Unit Cost** is what one of that unit cost you. It is optional.
+- ⚠ **Lines have no code of their own, so importing a file twice adds its lines twice.** Import only the refused rows again. If it
+  happened, delete the draft and start over: nothing has moved yet.
+- **When an import breaks off**, because the connection or the server stopped, some of the lines may be there. Look how many lines each
+  receipt has before you send the file again, and send only the rows that are missing, or delete the drafts and start over.
+- **When a receipt is refused, nothing of it was posted.** The message says what to correct. Correct the line and post it again. The
+  other receipts are not affected.

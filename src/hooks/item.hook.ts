@@ -54,6 +54,7 @@ export const KeepItemBarcode = defineHook({
   body: {
     language: 'js',
     source: `
+      if (typeof ctx.input.barcode !== 'string') return; // the platform refuses it
       const barcode = ctx.input.barcode.trim() || null;
       ctx.input.barcode = barcode;
       if (!barcode || barcode === ctx.previous?.barcode) return;

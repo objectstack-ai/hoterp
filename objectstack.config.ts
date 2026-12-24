@@ -14,6 +14,7 @@ import * as skills from './src/skills';
 import * as picklists from './src/picklists';
 import { capabilities, permissionSets, positions } from './src/security';
 import * as datasets from './src/datasets';
+import * as mappings from './src/mappings/index.js';
 // Sample rows, knowledge sources and translations are not directories
 // `objectstack generate` writes into; their barrels are read the same way.
 import * as data from './src/data/index.js';
@@ -101,6 +102,7 @@ export default defineStack({
   permissions: exportsOf(permissionSets),
   positions: exportsOf(positions),
   datasets: exportsOf(datasets),
+  mappings: exportsOf(mappings),
 
   // The demo company (src/data/): each boot inserts a row that is missing and
   // leaves one that exists as it is. Every file there holds a list of seeds.

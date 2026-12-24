@@ -18,7 +18,7 @@ export const ReorderLevelViews = defineView({
       label: 'Running Low',
       type: 'grid',
       data,
-      columns,
+      columns: columns.filter(({ field }) => field !== 'target'), // the suggestion says how much; without it the list fits a laptop
       filter: [{ field: 'is_low', operator: 'equals', value: true }],
       sort: [{ field: 'suggested_quantity', order: 'desc' }],
       userActions: { editInline: false },
