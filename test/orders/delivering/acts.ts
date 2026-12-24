@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import type { Role } from '../../fixtures/stock-company';
 import type { User } from '../../kit/app';
 import { confirming } from '../confirming/acts';
+import { goods } from '../goods/acts';
 import type { Orderroom } from '../orderroom';
 
 type Side = 'sales' | 'purchase';
@@ -24,6 +25,7 @@ export const delivering = (room: Orderroom) => {
   /** Writes what only an action writes, as the action of a later card would. */
   const write = (object: string, values: Record<string, unknown>) =>
     stack!.kernel.getService('objectql').update(object, values, { context: { isSystem: true } });
+  const { postGoods } = goods(room);
   const acts = {
     ...confirming(room),
     /** Deliver or Receive on an order. */
@@ -68,36 +70,12 @@ export const delivering = (room: Orderroom) => {
     },
     /** Makes a draft a return, which the button Return of a later card makes. */
     asReturn: (side: Side, { id }: { id: string }) => write(SIDES[side].document, { id, kind: 'return' }),
-    /**
-     * Leaves a draft and its order lines behind as Post does (rules 34 and 41), and moves the goods by a stock movement. ⛔ Goes when the button Post of
-     * deliveries and receipts is there.
-     */
-    async asPosted(side: Side, { id, warehouse }: { id: string; warehouse: string | null }) {
-      const { order, document } = SIDES[side];
-      const items = new Map((await room.rows('erp_item')).map((item) => [item.id, item]));
-      const units = await room.rows('erp_item_unit');
-      const goods = [];
-      const orders = new Set<string>();
-      for (const line of await room.rows(`${document}_line`, { [document.slice(4)]: id })) {
-        const item = items.get(line.item)!;
-        const holds = Number(units.find((unit) => unit.item === line.item && unit.unit === line.unit)?.base_units_per_unit ?? 1);
-        const base_quantity = Number((Number(line.quantity) * holds).toFixed(Number(item.decimals)));
-        const [of] = await room.rows(`${order}_line`, { id: line.order_line });
-        const open_quantity = Number((Number(of.open_quantity) - base_quantity).toFixed(5));
-        await write(`${document}_line`, { id: line.id, base_quantity, base_units_per_unit: holds });
-        await write(`${order}_line`, {
-          id: of.id, delivered_quantity: Number(of.delivered_quantity) + base_quantity, open_quantity,
-          ...(side === 'sales' ? { reserved_quantity: Math.max(0, Number((Number(of.reserved_quantity) - base_quantity).toFixed(5))) } : {}),
-        });
-        orders.add(of[order.slice(4)]);
-        if (item.kind !== 'service') goods.push({ item: item.code, quantity: base_quantity });
-      }
-      await write(document, { id, status: 'posted' });
-      for (const one of orders) {
-        const all = (await room.rows(`${order}_line`, { [order.slice(4)]: one })).every(({ open_quantity }) => Number(open_quantity) === 0);
-        await write(order, { id: one, delivered: all ? 'all' : 'partly' });
-      }
-      if (goods.length) await (side === 'sales' ? room.issue(warehouse!, goods) : room.receive(warehouse!, goods));
+    /** Post on a delivery or a receipt. */
+    postGoods,
+    /** The same, and fails the test when it is refused. */
+    async posted(side: Side, draft: { id: string }) {
+      const answer = await postGoods(side, draft);
+      if (!answer.ok) assert.fail(`post: ${answer.status} ${answer.code} ${answer.message}`);
     },
   };
   return acts;

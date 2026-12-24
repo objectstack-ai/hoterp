@@ -156,8 +156,10 @@ describe('Deliver and Receive propose what the second calculation does', () => {
     const post = async () => {
       if (!drafts.length) return;
       const draft = one(drafts);
-      if (!model.postDocument(draft.name).ok) return;
-      await room.asPosted(side, draft);
+      const said = model.postDocument(draft.name);
+      const answer = await room.postGoods(side, draft);
+      expect(answer.ok, `story ${seed}, post ${draft.number}: ${answer.message ?? ''} The second calculation says ${JSON.stringify(said)}`).toBe(said.ok);
+      if (!said.ok) return;
       drafts = drafts.filter((other) => other !== draft);
     };
     let holds = 200;
