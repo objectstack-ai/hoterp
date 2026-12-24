@@ -1,8 +1,10 @@
 /** Points of rules 201 to 220 that no worked example reaches, on the model. */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { bought, countOf, deliver, draftOf, line, model, move, moveTo, OK, onDay, onHand, receive, refusedBy, reserved, sendBack, sold, T, takeBack } from './bench';
-import { change, did, issueFor, reopen, step, stock, toMake, undo, without } from './making-bench';
+import { change, did, issueFor, recipe, reopen, step, stock, toMake, undo, without } from './making-bench';
 import type { Model } from './model';
+import { beginOutside, COAT, coating, FRAME_LINES, FRAME_STEPS, OAK, PACK, pieces, receiveWork, sent, usualOrder, WELD } from './outside-bench';
+import { beginPlanning, needs, run, suggested } from './planning-bench';
 import { brokenInQuality, qualityBooksOf, type QualityBooks } from './quality-holds';
 import {
   ANA, arrives, beginQuality, beginWorkshop, came, CLERK, decide, fill, finish, has, INSPECTOR, left, lookAt, MILL, now, ok, own, paintBill, PANEL_PLAN, pass, person, putAside, QUICK,
@@ -938,6 +940,80 @@ describe('in the workshop, rules 210 and 211', () => {
     expect(model.quality.byOperation()).toEqual([{ item: 'DESK', operation: 10, month: '2026-12', inspected: '8', notOk: '2', percent: '25' }]);
     expect(model.quality.reasons()).toMatchObject([{ kind: 'pieces', quantity: '2' }]);
     expect(finish('IN-000001')).toEqual(refusedBy(207));
+  });
+});
+
+describe('with stage 5: work done outside, and the plan', () => {
+  const beginWith = (inspected: number) => {
+    beginOutside(beginQuality);
+    recipe('FRAME 2', 'FRAME', FRAME_LINES, { operations: FRAME_STEPS.map((one) => (one.number === inspected ? { ...one, plan: 'LOOK' } : one)) });
+    usualOrder(0);
+    ok(did('W', WELD, 12));
+  };
+
+  it('what comes back from a supplier waits, and the next operation gets what passed', () => {
+    beginWith(COAT);
+    coating('P', 20);
+    sent(12);
+    expect(receiveWork('P', 10, 1, { id: 'R' })).toEqual({ ok: true, inspections: ['IN-000001'] });
+    expect(model.quality.inspection('IN-000001')).toMatchObject({ kind: 'made', quantity: '10', order: 'W', operation: COAT });
+    expect([step(COAT, 'W').toInspect, step(PACK, 'W').ready, line('P').delivered]).toEqual(['10', '0', '10']);
+    const hold = reject('IN-000001', 4);
+    expect([step(COAT, 'W').held, step(PACK, 'W').ready]).toEqual(['4', '6']);
+    ok(did('W', PACK, 6, 0, { id: 'packed' }));
+    expect(takeBack('R')).toEqual(refusedBy(115));
+    ok(undo('packed'));
+    expect(takeBack('R')).toEqual(OK);
+    expect([statusOf(hold), line('P').delivered, step(PACK, 'W').ready]).toEqual(['cancelled', '0', '0']);
+  });
+
+  it('no more is sent than was passed on', () => {
+    beginWith(WELD);
+    expect(pieces('issue', 1)).toEqual(refusedBy(274));
+    reject('IN-000001', 4);
+    expect(pieces('issue', 9)).toEqual(refusedBy(274));
+    expect(pieces('issue', 8)).toEqual(OK);
+  });
+
+  it('what a supplier made comes into the warehouse of its receipt when it passes', () => {
+    beginOutside(beginQuality);
+    ok(model.quality.setItemPlans('DRAWER', { made: 'LOOK' }));
+    has([['BOARD', 5]]);
+    toMake('W', 5, 'DRAWER');
+    ok(issueFor('W', [['BOARD', 5]]));
+    bought('P', [['DRAWER WORK', 5, { warehouse: undefined, price: undefined, operation: { order: 'W', number: 10 } }]], { partner: OAK });
+    ok(receiveWork('P', 5, 0, { warehouse: 'SHOP' }));
+    const drawers = () => model.balances().filter(({ item }) => item === 'DRAWER');
+    expect(drawers()).toEqual([]);
+    const hold = reject('IN-000001', 2);
+    ok(decide(hold, 'Good after All', 1));
+    expect(drawers()).toMatchObject([{ warehouse: 'SHOP', onHand: '4' }]);
+  });
+
+  it('Bill names a line for work done outside of which something waits', () => {
+    beginWith(COAT);
+    model.money.install();
+    ok(model.money.saveTaxRate({ code: 'NONE', percent: 0 }));
+    coating('P', 20, { taxRate: 'NONE' });
+    sent(12);
+    ok(receiveWork('P', 10));
+    expect(model.money.bill('purchase', ['P'], 'W')).toMatchObject({ made: ['W-1'], notSettled: [{ order: 'P', line: 1 }] });
+    ok(model.money.deleteBill('W-1'));
+    pass('IN-000001');
+    expect(model.money.bill('purchase', ['P'], 'B')).toEqual({ ok: true, made: ['B-1'] });
+  });
+
+  it('the plan counts what waits, and leaves out what is held', () => {
+    beginPlanning();
+    ok(model.quality.savePlan({ id: 'LOOK', responsible: 'Ana' }));
+    ok(model.quality.setItemPlans('PIN', { received: 'LOOK' }));
+    needs([10, 10]);
+    const id = arrives('PIN', 10, { partner: 'MILL' });
+    run();
+    expect(suggested('PIN')).toEqual([]);
+    reject(id, 4);
+    run();
+    expect(suggested('PIN')).toEqual([['PIN', 4, 10, 5]]);
   });
 });
 

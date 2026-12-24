@@ -302,6 +302,8 @@ from are the model's; the rest is worked out in the test.
 It leaves out the date of an inspection plan's change, a quality manager who sets the plan of an operation (here it is saved with the bill or
 the work order, by whoever may write that), pictures, printing, the Quality Overview, a person who is missing (rule 220), a
 device whose plan goes by a meter (part 6E-2), and Copy of a document with held goods.
+What outside work costs (`model.costs.outside`) is still shared out over all good pieces of a report at once, those that wait or are held
+included: that a row is valued when it comes into stock belongs to part 4C.
 
 ## Checking maintenance
 
