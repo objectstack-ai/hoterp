@@ -8,11 +8,13 @@ export const StockLedgerViews = defineView({
     columns: [
       { field: 'posted_at' },
       { field: 'source_document_number', link: true },
-      { field: 'ledger_date' },
       { field: 'item' },
+      { field: 'item_code' },
       { field: 'warehouse' },
-      { field: 'batch' },
+      // A screen of 1280 shows the columns up to this one in full.
       { field: 'quantity' },
+      { field: 'ledger_date' },
+      { field: 'batch' },
       { field: 'reason' },
       { field: 'source_line_number', hidden: true },
       { field: 'source_line', hidden: true },

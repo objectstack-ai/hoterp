@@ -1,3 +1,4 @@
+import { F } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 import { ISSUE_REASONS, LEDGER_ONLY_REASONS, OTHER_REASON, RECEIPT_REASONS } from './stock-reasons.js';
 
@@ -21,9 +22,31 @@ export const StockLedger = ObjectSchema.create({
   searchableFields: ['source_document_number'],
   fields: {
     ledger_date: { type: 'date', label: 'Date', required: true },
-    item: { type: 'lookup', label: 'Item', reference: 'erp_item', required: true, deleteBehavior: 'restrict' },
-    warehouse: { type: 'lookup', label: 'Warehouse', reference: 'erp_warehouse', required: true, deleteBehavior: 'restrict' },
-    batch: { type: 'lookup', label: 'Batch', reference: 'erp_batch', deleteBehavior: 'restrict' },
+    item: {
+      type: 'lookup',
+      label: 'Item',
+      reference: 'erp_item',
+      required: true,
+      deleteBehavior: 'restrict',
+      relatedListColumns: ['source_document_number', 'ledger_date', 'quantity', 'warehouse', 'batch', 'reason'],
+    },
+    // An item is shown by its name with the code beside it.
+    item_code: { type: 'formula', label: 'Item Code', returnType: 'text', expression: F`record.item.code` },
+    warehouse: {
+      type: 'lookup',
+      label: 'Warehouse',
+      reference: 'erp_warehouse',
+      required: true,
+      deleteBehavior: 'restrict',
+      relatedListColumns: ['source_document_number', 'ledger_date', 'quantity', 'item', 'item_code', 'batch', 'reason'],
+    },
+    batch: {
+      type: 'lookup',
+      label: 'Batch',
+      reference: 'erp_batch',
+      deleteBehavior: 'restrict',
+      relatedListColumns: ['source_document_number', 'ledger_date', 'quantity', 'warehouse', 'reason'],
+    },
     quantity: {
       type: 'number',
       label: 'Quantity',

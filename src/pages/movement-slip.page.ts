@@ -1,6 +1,8 @@
 import { definePage } from '@objectstack/spec/ui';
 
-/** The receipt, issue or transfer slip that goes with the goods. Opened by *Print Slip*. */
+const title = (content: string, visibleWhen: string) => ({ type: 'element:text' as const, visibleWhen, properties: { content, variant: 'h1' as const } });
+
+/** The receipt, issue or transfer slip that goes with the goods. ⛔ Never what they cost. Opened by *Print Slip*. */
 export const MovementSlip = definePage({
   name: 'erp_movement_slip',
   label: 'Movement Slip',
@@ -11,13 +13,19 @@ export const MovementSlip = definePage({
     {
       name: 'main',
       components: [
-        { type: 'record:details', properties: { sections: [{ group: 'movement' }] } },
+        title('Receipt', "record.movement_type == 'receipt'"),
+        title('Issue', "record.movement_type == 'issue'"),
+        title('Transfer', "record.movement_type == 'transfer'"),
+        { type: 'record:details', properties: { sections: [{ group: 'movement' }, { group: 'party' }] } },
         {
           type: 'record:line_items',
           properties: {
             childObject: 'erp_stock_movement_line',
             relationshipField: 'stock_movement',
-            columns: [{ name: 'line_number' }, { name: 'item' }, { name: 'batch' }, { name: 'quantity' }, { name: 'unit' }],
+            title: 'Lines',
+            readonly: true,
+            sort: [{ field: 'line_number', order: 'asc' }],
+            columns: [{ name: 'line_number' }, { name: 'item_code' }, { name: 'item' }, { name: 'batch' }, { name: 'quantity' }, { name: 'unit' }],
           },
         },
       ],

@@ -16,6 +16,7 @@ export const StockBalanceDataset = defineDataset({
     { name: 'unit', field: 'unit', type: 'string', label: 'Unit', description: "The item's base unit.", synonyms: ['unit of measure'] },
   ],
   measures: [
+    { name: 'batches', aggregate: 'count_distinct', field: 'batch', label: 'Batches', description: 'Batches in stock. A batch in two warehouses counts once.', synonyms: ['lots'] },
     {
       name: 'on_hand',
       aggregate: 'sum',
