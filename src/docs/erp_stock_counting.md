@@ -78,8 +78,9 @@ When something is wrong, nothing changes, the count stays a draft, and the messa
 | Message | What to do |
 |---|---|
 | **Nothing has been counted on … yet** | Enter at least one quantity. |
-| **Count again …, because its stock was counted or corrected, or a late movement was entered, since** | After you counted, someone posted a reversal, a correction (opening stock, found, scrap or other) for these goods, or a movement dated on an earlier day. The system can no longer tell whether you had seen it. Count the goods named again. Or the goods were counted later, on a count that is posted, and that counting stands: empty the line, unless you count again. |
+| **Count again …, because its stock was counted or corrected, or a late movement was entered, since** | After you counted, someone posted something else for these goods: another count, a reversal, a correction (opening stock, found, scrap or other) or a movement dated on an earlier day. The system can no longer tell whether you had seen it. Count the goods named again. Or the goods were counted later, on a count that is posted, and that counting stands: empty the line, unless you count again. |
 | **Count again …, because more is missing than is still on hand** | So many have left since that the difference no longer fits. Count the goods named again. |
+| **Count again …, because more is missing than there was at the end of a past day** | The difference is dated the day of the counting, and on the day named more goods had gone out than would then have been there. Count the goods named again. |
 | **Stock is closed through …, and these lines were counted by then and have a difference** | Count the goods named again, or have a stock manager reopen the period. A line without a difference is not in the way. Close through yesterday only when the counts of yesterday are posted. |
 | **Counted At is later than now** | Correct the time. |
 | **A count needs the time zone from Settings …** | Ask an administrator to remove `OS_LOCALIZATION_TIMEZONE` from the server and to choose the time zone in **Settings**, under **Localization**. |

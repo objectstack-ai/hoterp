@@ -45,8 +45,10 @@ for (let tries = 1; ; tries++) {
         throw count ? { code: 'ALREADY_POSTED', params: { document: count.count_number } } : { code: 'DOCUMENT_NOT_FOUND' };
       }
       const count = await prepare();
-      const lineOf = new Map(count.lines.map((line) => [balanceKey(line), line]));
-      const linesOf = (rows) => rows.map((row) => lineOf.get(balanceKey(row)));
+      const linesOf = (rows) => {
+        const keys = new Set(rows.map(balanceKey));
+        return count.lines.filter((line) => keys.has(balanceKey(line)));
+      };
       await postRows({
         today: count.today,
         rows: count.rows,
@@ -56,7 +58,12 @@ for (let tries = 1; ; tries++) {
           changed = count.lines.find((line, i) => line.system !== before[i]);
           if (changed) throw { code: 'STOCK_BUSY', params: { item: changed.name, warehouse: count.warehouse } };
         },
-        refuseShortages: async (shortages) => countAgain(count, linesOf(shortages), 'negative'),
+        refuseShortages: async (shortages) => {
+          if (!shortages[0].day) countAgain(count, linesOf(shortages), 'negative');
+          const days = new Map(shortages.map((row) => [balanceKey(row), row.day.date]));
+          const items = linesOf(shortages).map((line) => line.name + ' on ' + days.get(balanceKey(line))).join(', ');
+          throw { code: 'COUNT_AGAIN', reason: 'negative_then', params: { warehouse: count.warehouse, items } };
+        },
         refuseClosed: async (closed_through, rows) => {
           throw { code: 'PERIOD_CLOSED', reason: 'count', params: { closed_through, items: namesOfLines(linesOf(rows)) } };
         },
