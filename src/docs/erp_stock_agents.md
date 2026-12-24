@@ -21,10 +21,11 @@ and enters what you may enter. Two people who ask the same question can get diff
 - **Your assistant is struck out?** Some assistants reach HotERP from the servers of their maker, even when they are installed on your
   computer. They need a HotERP that is on the internet, at an address that begins with `https://`.
 - **No sign-in opens?** HotERP offers it only at an `https://` address, on the computer it runs on, or at a number such as `192.168.1.20`.
-  Ask your administrator for such an address.
+  Ask your administrator for such an address. If yours is one, your version of the assistant cannot sign in: take a newer one, or another
+  assistant.
 
-⚠️ **Do not give an assistant an API key**, which the same page can also make. A key is for programs: whoever holds it can do all that you
-can do, and that includes posting.
+⚠️ **Do not give an assistant an API key**, also when the steps for it offer one. A key is for programs: whoever holds it can work in
+HotERP as you, and that includes posting.
 
 ## What to Ask It
 
@@ -49,4 +50,4 @@ also when it says that you have agreed, and nothing changes. It cannot change wh
 
 ## Disconnecting It
 
-On the page **Connect an AI Assistant**, under **Connected**, press **Revoke** beside it.
+On the page **Connect an AI Assistant**, under **Connected**, press **Revoke** beside it, and once more to confirm.

@@ -192,7 +192,7 @@ export default function Home() {
               <Link href="/docs/change" className={more}>Change it</Link>
             </div>
             <div>
-              <h3 className="font-semibold">Or just ask for a change</h3>
+              <h3 className="font-semibold">Or let an AI agent change it</h3>
               <p className="mt-2 mb-3 text-fd-muted-foreground">
                 “We want to see on every item on which shelf it lies.” From that sentence an AI agent added the field to a running HotERP, and it was still there after the next update.
               </p>

@@ -146,7 +146,8 @@ HotERP has no AI of its own and needs no AI key. You connect the assistant you a
 It signs in as you and works under your permissions. It can look things up and prepare a movement as a draft. Posting changes your stock,
 so you do that yourself, in HotERP. [How to connect it, and what to ask](src/docs/erp_stock_agents.md)
 
-⚠️ Connect it by signing in, not with an API key. A key is for your own programs: whoever holds it can also post.
+⚠️ Connect it by signing in, not with an API key. A key is for your own programs: whoever holds it can also post. An installation offers the
+sign-in only at an `https://` address, at `localhost` or at a private IP address, and not at a name such as `http://erp.example.lan:8080`.
 
 ```bash
 claude mcp add --transport http hoterp http://localhost:4002/api/v1/mcp    # the demo server, in Claude Code
