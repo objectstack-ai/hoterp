@@ -35,7 +35,7 @@ export const NewMaintenanceJob = defineHook({
   label: 'A new job takes over what its plan and its machine say',
   object: 'erp_maintenance_job',
   events: ['beforeInsert'],
-  refusals: refusals('MACHINE_INACTIVE', 'PLAN_INACTIVE', 'PLAN_HAS_JOB', 'PLAN_NOT_DUE', 'DOCUMENT_BUSY'),
+  refusals: refusals('DOCUMENT_NOT_FOUND', 'MACHINE_INACTIVE', 'PLAN_INACTIVE', 'PLAN_HAS_JOB', 'PLAN_NOT_DUE', 'DOCUMENT_BUSY'),
   runAs: 'system',
   body: { language: 'js', source: LOCKS + jobOfPlan + jobOfStandingMachine, capabilities, timeoutMs: 30_000 },
 });
