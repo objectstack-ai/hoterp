@@ -84,6 +84,14 @@ export const CONFIRM = {
   confirmText: '要确认 {{ record.order_number }} 吗？确认后如需修改，要先重新打开。',
   successMessage: '{{ record.order_number }} 已确认。',
 };
+/** The same for all ticked rows of the list. */
+export const CONFIRM_TICKED = {
+  label: CONFIRM.label,
+  texts: {
+    refused: { message: '没有确认。请打开这张订单，在那里点“确认”，会看到需要更正的地方。' },
+    not_reached: { message: '还没有确认，因为一次勾选的订单太多。请再次勾选。' },
+  },
+};
 export const COPY = {
   label: '复制',
   description: '新建一张明细和价格相同的草稿，日期为今天。',

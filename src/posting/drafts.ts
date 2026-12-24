@@ -84,6 +84,7 @@ export const lineOfDraft = ({ object, number, refusal, field, called }: GuardedL
  * undefined when the line is deleted. An item that is not there the platform refuses.
  */
 export const itemOfLine = ({ object, field }: Pick<GuardedLines, 'object' | 'field'>) => `${UNIT_ENTERED}
+      if (ctx.event === 'beforeInsert' && !line.${field}) throw { code: 'LINE_WITHOUT_DOCUMENT', reason: 'order' }; // from an import
       const item = ctx.event !== 'beforeDelete' && line.item ? await ctx.api.object('erp_item').findOne({ where: { id: line.item } }) : undefined;
       if (item) {
         line.unit ||= item.base_unit;

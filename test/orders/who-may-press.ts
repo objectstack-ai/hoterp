@@ -12,6 +12,7 @@ const RECEIVES: Role[] = ['purchasing', 'clerk', 'manager'];
  */
 export const PRESSED: Record<string, { on: string; status: 'draft' | 'confirmed' | 'posted'; may: Role[] }> = {
   erp_confirm_sales_order: { on: 'erp_sales_order', status: 'draft', may: SALES },
+  erp_confirm_sales_orders: { on: 'erp_sales_order', status: 'draft', may: SALES },
   erp_reopen_sales_order: { on: 'erp_sales_order', status: 'confirmed', may: SALES },
   erp_close_sales_order: { on: 'erp_sales_order', status: 'confirmed', may: SALES },
   erp_cancel_sales_order: { on: 'erp_sales_order', status: 'confirmed', may: SALES },
@@ -27,6 +28,7 @@ export const PRESSED: Record<string, { on: string; status: 'draft' | 'confirmed'
   erp_reverse_delivery: { on: 'erp_delivery', status: 'posted', may: ['manager'] },
   erp_return_delivery: { on: 'erp_delivery', status: 'posted', may: DELIVERS },
   erp_confirm_purchase_order: { on: 'erp_purchase_order', status: 'draft', may: PURCHASING },
+  erp_confirm_purchase_orders: { on: 'erp_purchase_order', status: 'draft', may: PURCHASING },
   erp_reopen_purchase_order: { on: 'erp_purchase_order', status: 'confirmed', may: PURCHASING },
   erp_close_purchase_order: { on: 'erp_purchase_order', status: 'confirmed', may: PURCHASING },
   erp_cancel_purchase_order: { on: 'erp_purchase_order', status: 'confirmed', may: PURCHASING },
@@ -42,6 +44,8 @@ export const PRESSED: Record<string, { on: string; status: 'draft' | 'confirmed'
   erp_item_reserved_beyond_stock: { on: 'erp_item', status: 'draft', may: ['clerk', 'manager', 'sales', 'purchasing'] },
   erp_order_low_stock: { on: 'erp_reorder_level', status: 'draft', may: PURCHASING },
 };
+/** The buttons that work on ticked rows only, and the one that is in the menu of a row for the same. */
+export const ONLY_TICKED: Record<string, string> = { erp_confirm_sales_orders: 'erp_confirm_sales_order', erp_confirm_purchase_orders: 'erp_confirm_purchase_order' };
 /** A link to a page. Whoever may read the document may print it, and the page shows them what they may read. */
 export const PRINTED = ['erp_print_sales_order', 'erp_print_purchase_order', 'erp_print_picking_slip', 'erp_print_delivery_note'];
 export const ORDER_BUTTONS = [...Object.keys(PRESSED), ...PRINTED];

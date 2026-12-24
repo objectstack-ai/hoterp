@@ -8,25 +8,32 @@ import { day } from '../fixtures/stock-company';
 import type { Answer } from '../kit/app';
 import { openStockroom } from '../movements/stockroom';
 import { expectSameStock, type Stage } from '../movements/storyteller';
+import { prices } from '../../src/data/orders/prices';
 import { createModel, type Answer as InModel, type Movement } from '../oracle/model';
+import { playTrade, type TradeStep } from '../oracle/trade-story';
+import { goodsActs } from '../orders/goods/story-acts';
+import { shareOut } from '../orders/reserving/share-out';
+import { returnActs } from '../orders/returns/story-acts';
+import { documentOf, orderActs, orderOf, trade } from '../orders/storyteller';
 import { reversing } from '../reverse/reversing';
 import { STORY, type Moved } from './maple-lane';
+import type { OrderEvent } from './maple-lane-orders';
 
 // The posted stock of the demo company is what the real actions write when the story of maple-lane.ts is played, which this test does.
 // After a change of the story or of posting, `pnpm vitest run test/mixed/demo.test.ts -u` saves it anew.
 // Delete the folder .objectstack to see it in the development server, which only adds rows that are missing.
 const SAVED = '../../src/data/posted-stock.json';
 const DAY = 86_400_000;
-const STAFF = { clerk: 'Marcus Reyes', manager: 'Dana Whitfield' };
+const STAFF = { clerk: 'Marcus Reyes', manager: 'Dana Whitfield', sales: 'Owen Castellano', purchasing: 'Greta Lindholm' };
 const staff = { object: 'sys_user', externalId: 'email', records: config.demoStaff!.map(({ name, email }) => ({ name, email })) };
-const recordsOf = (object: string) => [...masterData, ...batches].find((seed) => seed.object === object)!.records as Record<string, any>[];
+const recordsOf = (object: string) => [...masterData, ...batches, ...prices].filter((seed) => seed.object === object).flatMap(({ records }) => records) as Record<string, any>[];
 
 describe('The story of Maple Lane Furniture', () => {
   let room: Awaited<ReturnType<typeof openStockroom>>;
   beforeAll(async () => {
-    room = await openStockroom({ ...config, data: [staff, ...masterData, ...batches] } as typeof config);
+    room = await openStockroom({ ...config, data: [staff, ...masterData, ...batches, ...prices] } as typeof config);
     for (const [object, code] of Object.entries({
-      erp_item: 'code', erp_warehouse: 'code', erp_supplier: 'code', erp_customer: 'code', erp_batch: 'batch_number', erp_item_group: 'name',
+      erp_item: 'code', erp_warehouse: 'code', erp_supplier: 'code', erp_customer: 'code', erp_batch: 'batch_number', erp_item_group: 'name', erp_customer_address: 'name',
     })) for (const row of await room.rows(object)) room.know(row[code], row.id);
     // The one item that is no longer made was still made when the story begins.
     await room.call('masterData', 'PATCH', `/data/erp_item/${room.idOf('CHR-FLD')}`, { active: true });
@@ -48,8 +55,8 @@ describe('The story of Maple Lane Furniture', () => {
 
     for (const { name } of recordsOf('erp_item_group')) model.saveGroup(name);
     const modelItem = (code: string, active = true) => {
-      const { item_group, base_unit, decimals, batch_tracked } = recordsOf('erp_item').find((item) => item.code === code)!;
-      return model.saveItem({ code, group: item_group, unit: base_unit, decimals, batches: batch_tracked, active });
+      const { item_group, base_unit, decimals, batch_tracked, kind } = recordsOf('erp_item').find((item) => item.code === code)!;
+      return model.saveItem({ code, group: item_group, unit: base_unit, decimals, batches: batch_tracked, kind, active });
     };
     for (const { code } of recordsOf('erp_item')) modelItem(code);
     for (const { item, unit, base_units_per_unit } of recordsOf('erp_item_unit')) model.saveUnit(item, unit, String(base_units_per_unit));
@@ -57,6 +64,12 @@ describe('The story of Maple Lane Furniture', () => {
     for (const { batch_number, item, expires_on } of await room.rows('erp_batch'))
       model.saveBatch({ item: room.codeOf(item)!, number: batch_number, expires: String(expires_on).slice(0, 10) });
 
+    for (const { code, currency } of recordsOf('erp_customer')) model.saveCustomer({ code, currency });
+    for (const { code, currency } of recordsOf('erp_supplier')) model.saveSupplier({ code, currency });
+    for (const { item, unit, currency, customer, valid_from, price } of recordsOf('erp_sales_price')) model.addSalesPrice({ item, unit, currency, customer, from: valid_from, price: String(price) });
+    for (const { item, supplier, unit, currency, price } of recordsOf('erp_supplier_item')) model.saveSupplierItem({ item, supplier, unit, currency, price: price === undefined ? undefined : String(price) });
+
+    const dated = (ago: number) => new Date(midnight - ago * DAY).toISOString().slice(0, 10);
     /** Both do it, and neither refuses. */
     const both = (inApp: Answer, inModel: InModel) => {
       expect(inApp, inApp.message).toMatchObject({ ok: true });
@@ -64,7 +77,7 @@ describe('The story of Maple Lane Furniture', () => {
       return inApp;
     };
     const move = async ({ by = 'clerk', type, reason, from, to, supplier, customer, theirNumber, note, datedAgo, fillIn, lines }: Omit<Moved, 'ago' | 'at'>) => {
-      const date = new Date(datedAgo === undefined ? Date.now() : midnight - datedAgo * DAY).toISOString().slice(0, 10);
+      const date = datedAgo === undefined ? new Date().toISOString().slice(0, 10) : dated(datedAgo);
       const { id, number } = await room.draft({
         type, reason, from, to, date, note, party_document_number: theirNumber,
         ...(supplier ? { supplier: room.idOf(supplier) } : {}), ...(customer ? { customer: room.idOf(customer) } : {}),
@@ -82,13 +95,54 @@ describe('The story of Maple Lane Furniture', () => {
       return { id, movement };
     };
 
+    const stage: Stage = { room, documents, moments: [], unitOf: (code) => code };
+    const acts = { ...orderActs, ...goodsActs, ...returnActs } as Record<string, (step: TradeStep, stage: Stage) => Promise<Answer>>;
+    /** One step with an order or its goods, by both. */
+    const step = async (what: TradeStep) => {
+      both(await acts[what.do](what, stage), playTrade(model, what));
+      later(2);
+    };
+    const others = async (object: string, id: string, by: 'sales' | 'purchasing' | 'clerk', { customer_address, ...values }: Record<string, unknown> = {}) =>
+      expect(await room.call(by, 'PATCH', `/data/${object}/${id}`, { ...values, ...(customer_address ? { customer_address: room.idOf(String(customer_address)) } : {}) })).toMatchObject({ ok: true });
+    const withOrders = async (event: OrderEvent) => {
+      const date = dated(event.ago);
+      if ('order' in event) {
+        const { name, kind, partner, values, lines } = event.order;
+        const by = kind === 'sales' ? 'sales' : 'purchasing';
+        await step({ do: 'save order', by, order: {
+          id: name, kind, partner, date,
+          lines: lines.map(([item, quantity, { unit, price, discount, due, warehouse = 'WORKSHOP' } = {}]) => ({
+            item, quantity: String(quantity), unit, warehouse: warehouse ?? undefined, price: price === undefined ? undefined : String(price),
+            discount: discount === undefined ? undefined : String(discount), due: due === undefined ? undefined : dated(due),
+          })),
+        } });
+        await others(`erp_${kind}_order`, orderOf(name).id, by, { warehouse: room.idOf('WORKSHOP'), ...values });
+        await step({ do: 'confirm', order: name, by });
+      } else if ('goods' in event) {
+        const { name, kind, order, partner, values, lines } = event.goods;
+        await step({ do: 'save document', by: 'clerk', document: {
+          id: name, kind: kind === 'sales' ? 'delivery' : 'receipt', partner, date, warehouse: 'WORKSHOP',
+          lines: lines.map(([orderLine, quantity, more]) => ({ order, orderLine, quantity: String(quantity), ...more })),
+        } });
+        await others(kind === 'sales' ? 'erp_delivery' : 'erp_purchase_receipt', documentOf(name).id, 'clerk', values);
+        await step({ do: 'post document', document: name, by: 'clerk' });
+      } else if ('back' in event) {
+        const { name, of, warehouse, note, lines } = event.back;
+        await step({ do: 'save return', by: 'clerk', back: { id: name, of, warehouse, date, lines: lines.map(([returns, quantity]) => ({ returns, quantity: String(quantity) })) } });
+        await others('erp_delivery', documentOf(name).id, 'clerk', { note });
+        await step({ do: 'post document', document: name, by: 'clerk' });
+      } else await step({ do: 'close order', order: event.closes, by: 'sales' });
+      await trade().same(stage, model);
+    };
+
     const named = new Map<string, Awaited<ReturnType<typeof move>>>();
     for (const event of STORY) {
       const [hours, minutes] = event.at.split(':').map(Number);
       const moment = midnight - event.ago * DAY + (hours * 60 + minutes) * 60_000;
       expect(moment, `${event.ago} days ago at ${event.at} comes after what stands before it`).toBeGreaterThan(Date.now());
       vi.setSystemTime(moment);
-      if ('type' in event) {
+      if ('order' in event || 'goods' in event || 'back' in event || 'closes' in event) await withOrders(event);
+      else if ('type' in event) {
         const moved = await move(event);
         if (event.name) named.set(event.name, moved);
       } else if ('stopsMaking' in event) {
@@ -127,9 +181,13 @@ describe('The story of Maple Lane Furniture', () => {
         later(20);
         both(await counting.postCount(id), model.postCount(number, ['manager']));
       }
+      // The job of rule 43, which runs every ten minutes.
+      await shareOut(room.stack.kernel);
+      expect(model.shareOut()).toEqual({ ok: true });
     }
     expect(Date.now(), 'the story ends the day before yesterday').toBeLessThan(midnight - DAY);
     await expectSameStock(room, model, documents);
+    await trade().same(stage, model);
     await expect(await saved(room, midnight)).toMatchFileSnapshot(SAVED);
   }, 300_000);
 });
@@ -142,7 +200,7 @@ const saved = async (room: Stage['room'], midnight: number) => {
   const names = new Map<string, string>();
   for (const [role, name] of Object.entries(STAFF)) names.set((await room.rows('sys_user', { email: `${role}@example.com` }))[0].id, name);
   const ids = new Map<string, string>();
-  const idOf = (id: unknown) => (id == null ? undefined : ids.get(String(id))!);
+  const idOf = (id: unknown) => (id == null ? undefined : (ids.get(String(id)) ?? expect.fail(`${id} is not saved`)));
   const code = (id: unknown) => room.codeOf(id) ?? undefined;
   const rowsOf = async (object: string, order: (row: Record<string, any>) => (string | number)[], idFor: (row: Record<string, any>, i: number) => string) => {
     const sorted = (await room.rows(object)).map((row) => ({ row, key: order(row) }))
@@ -160,6 +218,31 @@ const saved = async (room: Stage['room'], midnight: number) => {
   const countLines = await rowsOf('erp_stock_count_line', lineOrder('stocktake'), (row) => `${idOf(row.stocktake)!.slice(11)}_${row.line_number}`);
   const ledger = await rowsOf('erp_stock_ledger', (row) => [Date.parse(row.posted_at), row.source_line_number, row.quantity], (_, i) => `ledger_${padded(i)}`);
   const balances = await rowsOf('erp_stock_balance', (row) => [code(row.warehouse)!, code(row.item)!, code(row.batch) ?? ''], (_, i) => `balance_${padded(i)}`);
+
+  /** Orders and their goods, with every field of the object that holds something else than what it has by default. */
+  const whole = async (object: string, order: Parameters<typeof rowsOf>[1], idFor: Parameters<typeof rowsOf>[2], by = false) => {
+    const fields = Object.entries(config.objects!.find(({ name }) => name === object)!.fields).filter(([, { type }]) => type !== 'formula');
+    const value = (field: (typeof fields)[number][1], stored: unknown) => {
+      if (stored == null || stored === '' || ('defaultValue' in field && field.defaultValue === stored)) return undefined;
+      if (field.type === 'date') return date(stored);
+      if (field.type === 'datetime') return at(stored);
+      if (field.type === 'master_detail' || field.type === 'lookup') return ids.has(String(stored)) ? idOf(stored) : code(stored);
+      return stored;
+    };
+    return (await rowsOf(object, order, idFor)).map((row) => ({
+      id: idOf(row.id), ...Object.fromEntries(fields.map(([name, field]) => [name, value(field, row[name])])), ...(by ? { created_at: at(row.created_at), created_by: names.get(row.created_by) } : {}),
+    }) as Record<string, unknown>);
+  };
+  const documentsOf = async (object: string, number: string) => {
+    const heads = await whole(object, (row) => [row[number]], (row) => numberAsId(row[number]), true);
+    const parent = object.slice(4);
+    return [heads, await whole(`${object}_line`, lineOrder(parent), (row) => `${idOf(row[parent])!.slice(11)}_${row.line_number}`)];
+  };
+  // A line of a purchase order may name one of a sales order.
+  const [salesOrders, salesOrderLines] = await documentsOf('erp_sales_order', 'order_number');
+  const [purchaseOrders, purchaseOrderLines] = await documentsOf('erp_purchase_order', 'order_number');
+  const [receipts, receiptLines] = await documentsOf('erp_purchase_receipt', 'receipt_number');
+  const [deliveries, deliveryLines] = await documentsOf('erp_delivery', 'delivery_number');
 
   const file = {
     movements: movements.map((row) => ({
@@ -190,6 +273,7 @@ const saved = async (room: Stage['room'], midnight: number) => {
       id: idOf(row.id), item: code(row.item), item_code: row.item_code, warehouse: code(row.warehouse), batch: code(row.batch), on_hand: row.on_hand, unit: row.unit,
       last_counted_at: row.last_counted_at && at(row.last_counted_at), last_stocktake: idOf(row.last_stocktake),
     })),
+    salesOrders, salesOrderLines, purchaseOrders, purchaseOrderLines, receipts, receiptLines, deliveries, deliveryLines,
   };
   const withoutEmpty = (_: string, value: unknown) => value ?? undefined;
   const list = ([name, rows]: [string, object[]]) => `"${name}": [\n${rows.map((row) => `  ${JSON.stringify(row, withoutEmpty)}`).join(',\n')}\n]`;

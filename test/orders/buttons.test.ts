@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import config from '../fixtures/config';
 import { PERMISSION_SETS, type Role } from '../fixtures/stock-company';
 import { openOrderroom } from './orderroom';
-import { ORDER_BUTTONS, PRESSED, PRINTED } from './who-may-press';
+import { ONLY_TICKED, ORDER_BUTTONS, PRESSED, PRINTED } from './who-may-press';
 
 const actions = new Map(config.actions!.map((action) => [action.name, action]));
 const bodyOf = (name: string) => (actions.get(name)?.body as { source: string } | undefined)?.source ?? '';
@@ -43,8 +43,9 @@ describe('The buttons of orders, deliveries and receipts', () => {
   const press = async (name: string, by: Role) => {
     const { on, status } = PRESSED[name];
     const id = records[on][status];
+    if (name in ONLY_TICKED) return room.pressTicked(on, name, [id], by);
     const answer = await room.press(on, name, id, by);
-    if (inRow(name)) {
+    if (inRow(name) && !Object.values(ONLY_TICKED).includes(name)) {
       const { ok, status, code, message } = await room.pressTicked(on, name, [id], by);
       expect({ ok, status, code, message }, `${by} ticks one`).toMatchObject({ ok: answer.ok, status: answer.status, code: answer.code, message: answer.message });
     }
@@ -60,7 +61,7 @@ describe('The buttons of orders, deliveries and receipts', () => {
 
   it('a button for ticked rows is in the menu of the row too, because one ticked row offers only that', () => {
     const views = config.views!.flatMap((view) => [view.list, ...Object.values(view.listViews ?? {})]) as { bulkActionDefs?: { name: string; operation: string }[] }[];
-    const ticked = new Set(views.flatMap((view) => view?.bulkActionDefs ?? []).filter(({ operation }) => operation === 'custom').map(({ name }) => name));
+    const ticked = new Set(views.flatMap((view) => view?.bulkActionDefs ?? []).filter(({ operation }) => operation === 'custom').map(({ name }) => ONLY_TICKED[name] ?? name));
     expect([...ticked].sort()).toEqual(Object.keys(PRESSED).filter(inRow).sort());
   });
 

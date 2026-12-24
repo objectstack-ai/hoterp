@@ -80,6 +80,31 @@ for (const [screen, use] of [['a desktop', {}], ['a phone', phoneOf('iPhone 13')
   });
 }
 
+test('Sales confirms the ticked drafts, one that is refused is named, and one ticked by itself has the same button', async ({ page }) => {
+  const draft = (line: object) => room.draftOrder('sales', { with: 'SOUTH', lines: [{ item: 'DESK', quantity: 1, ...line }] });
+  const [later, sooner, wrong] = [await draft({ promised_on: day(9) }), await draft({ promised_on: day(2) }), await draft({ quantity: 1.5 })];
+  const status = async ({ id }: { id: string }) => (await room.rows('erp_sales_order', { id }))[0].status;
+  const tick = (...orders: { number: string }[]) => Promise.all(orders.map(({ number }) => page.getByRole('row').filter({ hasText: number }).getByRole('checkbox').click()));
+  const inTheBar = page.getByRole('region', { name: 'Bulk actions' }).getByRole('button', { name: 'Confirm', exact: true });
+  await openAs(page, room.app, room.users.sales, 'erp_sales_order/view/drafts');
+  await tick(later, sooner, wrong);
+  await inTheBar.click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByText('Confirm 3 orders? The one promised earliest takes its stock first.')).toBeVisible();
+  await dialog.getByRole('button', { name: 'Run' }).click();
+  await expect(dialog.getByText('Not confirmed. Open the order and press Confirm there: it says what to correct.')).toBeVisible();
+  await expect(dialog).toContainText(wrong.number);
+  expect(await Promise.all([later, sooner, wrong].map(status))).toEqual(['confirmed', 'confirmed', 'draft']);
+  await dialog.getByRole('button', { name: 'Done' }).click();
+
+  const last = await draft({});
+  await page.reload();
+  await tick(last);
+  await inTheBar.click();
+  await page.getByRole('alertdialog').or(dialog).getByRole('button', { name: 'Confirm' }).click();
+  await expect(page.getByText(`${last.number} is confirmed.`)).toBeVisible();
+});
+
 /** The size, touch and browser name of a phone. Its default browser is left out: a describe block cannot change it. */
 function phoneOf(name: string) {
   const { defaultBrowserType: _, ...phone } = devices[name];

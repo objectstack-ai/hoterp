@@ -97,6 +97,10 @@ const REFUSALS = {
         message:
           'This line has no count. If you import a file, its column Count is empty in this row, or the columns were not matched: assign them before you start the import.',
       },
+      order: {
+        message:
+          'This line has no order. If you import a file, its column Order is empty in this row, or the columns were not matched: assign them before you start the import.',
+      },
     },
   },
   ITEM_MISSING: { message: 'Line {{line}}: choose an item, or scan its barcode.', status: 400, params: ['line'] },

@@ -36,6 +36,7 @@ export const know = (stage: Stage, name: string, side: Side, id: string) => {
   stage.documents.set(name, { id, whole: true });
 };
 export const documentOf = (name: string) => documents.get(name)!;
+export const orderOf = (name: string) => orders.get(name)!;
 
 const day = (value: unknown) => (value == null ? null : String(value).slice(0, 10));
 const lineId = async ({ room }: Stage, object: string, field: string, id: string, line: number) =>

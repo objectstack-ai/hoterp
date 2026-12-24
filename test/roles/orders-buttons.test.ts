@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { day, type Role } from '../fixtures/stock-company';
-import { PRESSED } from '../orders/who-may-press';
+import { ONLY_TICKED, PRESSED } from '../orders/who-may-press';
 import { EVERYBODY, openWithEverybody, type Company, type Person } from './orders-people';
 
 // Who may press which button of an order, a delivery and a receipt: docs/stages/02/design.md, *Who may do what*. Every button by everybody, each time on a document
@@ -48,6 +48,7 @@ describe('Who may press the buttons of orders', () => {
   /** For each button that is built, a document on which it does something. `reads`: it only answers. */
   const DOCUMENTS: Record<string, { document: (person: Person) => Promise<string>; params?: Record<string, unknown>; reads?: true }> = {
     erp_confirm_sales_order: { document: () => head(drafted('sales')) },
+    erp_confirm_sales_orders: { document: () => head(drafted('sales')) },
     erp_reopen_sales_order: { document: () => head(confirmed('sales')) },
     erp_close_sales_order: { document: () => head(confirmed('sales')) },
     erp_cancel_sales_order: { document: () => head(confirmed('sales')) },
@@ -64,6 +65,7 @@ describe('Who may press the buttons of orders', () => {
     erp_reverse_delivery: { document: () => posted('sales') },
     erp_return_delivery: { document: () => posted('sales') },
     erp_confirm_purchase_order: { document: () => head(drafted('purchase')) },
+    erp_confirm_purchase_orders: { document: () => head(drafted('purchase')) },
     erp_reopen_purchase_order: { document: () => head(confirmed('purchase')) },
     erp_close_purchase_order: { document: () => head(confirmed('purchase')) },
     erp_cancel_purchase_order: { document: () => head(confirmed('purchase')) },
@@ -84,7 +86,7 @@ describe('Who may press the buttons of orders', () => {
     Object.fromEntries(await Promise.all(['erp_sales_order', 'erp_purchase_order', 'erp_delivery', 'erp_purchase_receipt'].flatMap((name) => [name, `${name}_line`]).concat('erp_stock_ledger', 'erp_stock_balance')
       .map(async (name) => [name, await room.rows(name)])));
   const press = (name: string, id: string, person: Person, params = {}) =>
-    PRESSED[name].on.endsWith('_line') ? room.pressTicked(PRESSED[name].on, name, [id], room.as(person), params) : room.press(PRESSED[name].on, name, id, room.as(person), params);
+    PRESSED[name].on.endsWith('_line') || name in ONLY_TICKED ? room.pressTicked(PRESSED[name].on, name, [id], room.as(person), params) : room.press(PRESSED[name].on, name, id, room.as(person), params);
   /** The administrator of HotERP holds every set. The installer holds none, and administers no stock. */
   const mayPress = (name: string, person: Person) => person === 'administrator' || PRESSED[name].may.includes(person as Role);
 
