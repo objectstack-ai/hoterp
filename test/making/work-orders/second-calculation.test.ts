@@ -7,7 +7,9 @@ const TODAY = '2026-12-23';
 
 /** What `ORDER_NUMBERS` works out for an order of the model from what was released, reported, issued, returned and taken, beside what the model shows. */
 const workedOut = (shown: ReturnType<Model['making']['order']>, places: Map<string, number>) => {
-  const order = { id: shown.id, status: shown.status, first_released_at: shown.revision > 0 ? TODAY : null, to_make_quantity: shown.toMake, quantity: shown.quantity, bill_makes: shown.makes };
+  // The model keeps a draft of less than nothing and plans nothing for it. The app never saves one, so there the numbers start from nothing.
+  const quantity = Math.max(0, Number(shown.quantity));
+  const order = { id: shown.id, status: shown.status, first_released_at: shown.revision > 0 ? TODAY : null, to_make_quantity: shown.toMake, quantity, bill_makes: shown.makes };
   const operations = shown.operations.map(({ line, number, reported, good, scrapped }) => ({ id: `${line}`, operation_number: number, reported, good_quantity: good, scrapped_quantity: scrapped }));
   const materials = shown.materials.map((one) => ({
     id: `${one.line}`, item: one.item, how_taken: one.how.replace(' ', '_'), operation: operations.find(({ operation_number }) => operation_number === one.operation)?.id ?? null,
