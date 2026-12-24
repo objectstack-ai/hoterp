@@ -22,7 +22,7 @@ export const DeliveryLine = ObjectSchema.create({
       inlineTitle: 'Lines',
       // In the order of the work, and narrow enough that barcode, order line and quantity are on a phone together.
       inlineColumns: [
-        { name: 'barcode', width: 120 },
+        { name: 'scanned_barcode', width: 120 },
         { name: 'order_line', width: 140 },
         { name: 'quantity', width: 90 },
         { name: 'item', width: 140 },

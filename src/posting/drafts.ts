@@ -95,10 +95,11 @@ export const itemOfLine = ({ object, field }: Pick<GuardedLines, 'object' | 'fie
 `;
 /**
  * After `itemOfLine`, on the line of an order: notes that a line that was confirmed got another unit, so that the next Confirm takes what the
- * unit holds then (rule 26). The note stays when the unit is changed back. Confirm removes it.
+ * unit holds then (rule 26). The note stays when the unit is changed back. Confirm removes it. It is on `line` too,
+ * because the price of the line is looked up right after (`baseUnitsOf`).
  */
 export const UNIT_CHANGED = `
-      if (ctx.event === 'beforeUpdate' && before.confirmed && line.unit !== before.unit) ctx.input.unit_changed = true;
+      if (ctx.event === 'beforeUpdate' && before.confirmed && line.unit !== before.unit) ctx.input.unit_changed = line.unit_changed = true;
 `;
 
 /**

@@ -234,12 +234,17 @@ describe('Orders, receipts and deliveries', () => {
     expect((await room.call('masterData', 'POST', '/data/erp_sales_price', { ...price, valid_from: day(1) })).ok).toBe(true);
   });
 
-  it('goods that leave a batch lock the item, with a row that stays at zero', async () => {
+  it('goods that come into a batch bring the lock row of their item, which stays at zero', async () => {
     const lockRows = async () => (await room.rows('erp_stock_balance')).filter(({ item, batch }) => item === room.idOf('GLUE') && !batch);
     await room.batch('GLUE', 'L1');
     await room.receive('MAIN', [{ item: 'GLUE', batch: 'L1', quantity: 10 }]);
-    expect(await lockRows()).toEqual([]);
+    // With the receipt, so that two people who take out the first goods at once do not both create it.
+    const [{ id }] = await lockRows();
     await room.issue('MAIN', [{ item: 'GLUE', batch: 'L1', quantity: 4 }]);
+    expect((await lockRows()).map((row) => row.id)).toEqual([id]);
+    // As stage 1 left the stock of an installation that is upgraded.
+    await room.stack.kernel.getService<any>('objectql').delete('erp_stock_balance', { where: { id }, context: { isSystem: true } });
+    expect(await lockRows()).toEqual([]);
     await room.issue('MAIN', [{ item: 'GLUE', batch: 'L1', quantity: 1 }]);
     expect((await lockRows()).map(({ on_hand, warehouse }) => [Number(on_hand), warehouse])).toEqual([[0, room.idOf('MAIN')]]);
     expect(await room.onHand()).toEqual({ 'GLUE L1 MAIN': 5 });
