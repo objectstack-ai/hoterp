@@ -128,7 +128,7 @@ describe('A work order is finished, cancelled, copied, or loaded again', () => {
     const fiveLegs = { ...BILL_OF_DESK, may_exceed_percent: 5, lines: BILL_OF_DESK.lines.map((line) => (line.item === 'LEG' ? { ...line, quantity: 5 } : line)) };
     await shop.remove('erp_work_order_material', (await shop.material(id, 'SCREW')).id);
     await shop.addMaterial(id, { item: 'OIL', base_quantity: 0.1 });
-    const second = await shop.activeBill(fiveLegs, 2);
+    const second = await shop.activeBill(fiveLegs);
     expect(await shop.tryLoadBill(id)).toMatchObject({ ok: true });
     expect(await shop.of(id, 'planned_quantity')).toEqual({ TOP: 10, LEG: 40, SCREW: 168, GLUE: 0.5 });
     expect((await shop.materials(id)).map((line) => line.line_number)).toEqual([1, 2, 3, 4]);

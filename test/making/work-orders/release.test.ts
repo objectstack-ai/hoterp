@@ -67,7 +67,7 @@ describe('A work order takes its bill of materials, and is released', () => {
     const first = await shop.activeBill(BILL_OF_DESK);
     const a = await shop.released('DESK', 10);
     const fiveLegs = { ...BILL_OF_DESK, lines: BILL_OF_DESK.lines.map((line) => (line.item === 'LEG' ? { ...line, quantity: 5 } : line)) };
-    await shop.activeBill(fiveLegs, 2);
+    await shop.activeBill(fiveLegs);
     const b = await shop.released('DESK', 10);
     const c = await shop.released('DESK', 10, { bill: first });
     expect(await Promise.all([a, b, c].map(async ({ id }) => (await shop.of(id, 'required_quantity')).LEG))).toEqual([40, 50, 40]);
