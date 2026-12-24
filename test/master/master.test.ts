@@ -176,6 +176,37 @@ describe('Units and barcodes', () => {
     ]);
   });
 
+  it('takes a quantity with ten digits before the point and five after it, and refuses more', async () => {
+    const oil = await newItem({ base_unit: UNITS.litre, decimals: 5 });
+    const item = room.idOf(oil);
+    const stock_movement = (await room.draft({ type: 'receipt', to: 'MAIN', lines: [] })).id;
+    const stocktake = (await room.create('manager', 'erp_stock_count', { warehouse: room.idOf('MAIN') })).id;
+    const level = { item, warehouse: room.idOf('MAIN') };
+    const MOST = 9_999_999_999.99999;
+    for (const [object, field, name, rest] of [
+      ['erp_item_unit', 'base_units_per_unit', 'What the unit holds', { item, unit: UNITS.can }],
+      ['erp_reorder_level', 'minimum', 'The minimum', { ...level, target: MOST }],
+      ['erp_reorder_level', 'target', 'The target', { ...level, minimum: 0 }],
+      ['erp_stock_movement_line', 'quantity', 'Line 1: the quantity', { stock_movement, item }],
+      ['erp_stock_count_line', 'counted_quantity', 'Line 1: the counted quantity', { stocktake, item }],
+    ] as const) {
+      const as = object === 'erp_item_unit' ? 'masterData' : 'manager';
+      const save = async (id: string | undefined, quantity: number) =>
+        said(await room.call(as, id ? 'PATCH' : 'POST', `/data/${object}${id ? `/${id}` : ''}`, id ? { [field]: quantity } : { ...rest, [field]: quantity }));
+      for (const refused of [0.123456, 1.0000001]) {
+        expect(await save(undefined, refused), field).toEqual([400, `${name} has more than 5 decimals. Enter at most 5.`]);
+      }
+      expect(await save(undefined, 10_000_000_000), field).toEqual([400, expect.any(String)]);
+      const { id } = await room.create(as, object, { ...rest, [field]: MOST });
+      const saved = async () => Number((await room.rows(object, { id }))[0][field]);
+      expect(await save(id, 0.123456), field).toEqual([400, `${name} has more than 5 decimals. Enter at most 5.`]);
+      expect(await saved(), field).toBe(MOST);
+      expect(await save(id, 0.00001), field).toBe('ok');
+      expect(await saved(), field).toBe(0.00001);
+      expect((await room.call(as, 'DELETE', `/data/${object}/${id}`)).ok).toBe(true);
+    }
+  });
+
   it('gives a barcode one answer across items and other units', async () => {
     const desk = await newItem({ barcode: '4001' });
     const chair = await newItem();
