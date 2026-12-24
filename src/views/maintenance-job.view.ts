@@ -1,0 +1,55 @@
+import { defineView } from '@objectstack/spec';
+
+const data = { provider: 'object' as const, object: 'erp_maintenance_job' };
+const columns = [
+  { field: 'job_number', link: true },
+  { field: 'subject' },
+  { field: 'equipment' },
+  { field: 'status' },
+  { field: 'machine_stands_still' },
+  { field: 'overdue' },
+  { field: 'planned_for' },
+  { field: 'due_on' },
+  { field: 'waiting_for' },
+  { field: 'assigned_to' },
+];
+const without = (...fields: string[]) => columns.filter(({ field }) => !fields.includes(field));
+const unfinished = { field: 'status', operator: 'in' as const, value: ['open', 'in_progress'] };
+/** Standing still first, then overdue, then by the day somebody means to do it. */
+const mostUrgent = [
+  { field: 'machine_stands_still', order: 'desc' as const },
+  { field: 'overdue', order: 'desc' as const },
+  { field: 'planned_for', order: 'asc' as const },
+];
+const filters = { element: 'dropdown' as const, fields: [{ field: 'status' }, { field: 'kind' }, { field: 'equipment' }, { field: 'assigned_to' }, { field: 'waiting_for' }] };
+
+export const MaintenanceJobViews = defineView({
+  list: { label: 'All Maintenance Jobs', type: 'grid', data, columns, userFilters: filters, sort: [{ field: 'job_number', order: 'desc' }] },
+  listViews: {
+    mine: {
+      label: 'My Maintenance Jobs',
+      type: 'grid',
+      data,
+      // On a phone: what, on which machine, and what makes it urgent.
+      columns: ['subject', 'equipment', 'machine_stands_still', 'overdue', 'planned_for', 'status', 'waiting_for', 'job_number'].map((field) => ({ field, link: field === 'subject' })),
+      filter: [unfinished, { field: 'assigned_to', operator: 'equals', value: '{current_user_id}' }],
+      sort: mostUrgent,
+    },
+    unfinished: { label: 'Not Finished', type: 'grid', data, columns, filter: [unfinished], userFilters: filters, sort: mostUrgent },
+    repairs: {
+      label: 'Open Repairs', type: 'grid', data, columns, filter: [unfinished, { field: 'kind', operator: 'equals', value: 'repair' }], userFilters: filters, sort: mostUrgent,
+    },
+    overdue: {
+      label: 'Overdue', type: 'grid', data, columns: without('overdue'), filter: [unfinished, { field: 'overdue', operator: 'equals', value: true }], userFilters: filters, sort: mostUrgent,
+    },
+    calendar: {
+      label: 'Calendar',
+      type: 'calendar',
+      data,
+      columns: without('machine_stands_still', 'waiting_for'),
+      filter: [{ field: 'status', operator: 'not_equals', value: 'cancelled' }],
+      userFilters: { element: 'dropdown', fields: [{ field: 'assigned_to' }, { field: 'equipment' }] },
+      calendar: { startDateField: 'planned_for', titleField: 'subject', colorField: 'status' },
+    },
+  },
+});

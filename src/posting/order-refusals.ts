@@ -10,7 +10,7 @@
  * Rules 41, 43 to 45 and 48 decide what happens and refuse nothing, or say in the answer of the action what came of it.
  */
 export const ORDER_REFUSALS = {
-  // ⛔ Goes when the last card of stage 2A has landed.
+  // ⛔ Goes when the last card of stages 2A and 6E-1 has landed.
   NOT_BUILT_YET: { message: 'This is not built yet.', status: 409 },
 
   // The states of an order: who comes too late, and what goes with which state

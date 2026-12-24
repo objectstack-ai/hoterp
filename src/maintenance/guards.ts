@@ -1,0 +1,77 @@
+import { UNIT_ENTERED } from '../posting/units-entered.js';
+import { LOCKS } from './locks.js';
+
+/**
+ * What a person changes on a job, on its steps or on its parts changes only while the job is open or in progress. Source texts for the hooks, because a body
+ * cannot import. ⛔ Never copy them by hand.
+ *
+ * Every such change takes the job first. So it waits for a Finish or a Cancel under way and is refused then, and because it is in one transaction with the change,
+ * these wait for the change and see it (EX-06-55). ⛔ Whatever a card adds to one of these hooks comes after this text. `closedStates` refuses what comes later,
+ * and what an action writes passes: it has taken the job by itself. The hooks run as the system, because the status is read-only for a person.
+ */
+export const BY_PERSON = `${LOCKS}
+      const byPerson = Boolean(ctx.user && !ctx.session?.isSystem);
+`;
+/** After `BY_PERSON`, in the hooks of a job and of its steps and parts. */
+export const UNFINISHED_JOB = `
+      const takeUnfinishedJob = async (id) => {
+        const job = await takeJob(id);
+        if (job && ['done', 'cancelled'].includes(job.status)) throw { code: 'JOB_JUST_CLOSED', params: { job: job.job_number } };
+        return job; // of a job that does not exist, the platform refuses the line
+      };
+`;
+
+/** For the hook of the job itself, before update and delete. */
+export const unfinishedOnly = `
+      if (ctx.previous && byPerson) await takeUnfinishedJob(ctx.previous.id);
+`;
+
+interface Lines {
+  /** The object of the lines, and the field for what they are on. */
+  object: string;
+  field: 'maintenance_job' | 'maintenance_plan';
+  called: 'job' | 'plan';
+}
+/**
+ * For the hook of the steps or parts of a job or a plan, before insert, update and delete. A line stays where it is, and one that is saved without a place in the
+ * list comes last. An action that makes lines gives them their places itself. Leaves `line`, the line as it will be, and `on`, the job or the plan if it was taken.
+ */
+export const lineOf = ({ object, field, called }: Lines) => `
+      const line = { ...ctx.previous, ...ctx.input };
+      if (ctx.previous && line.${field} !== ctx.previous.${field}) throw { code: 'LINE_STAYS', reason: '${called}' };
+      const comesLast = ctx.event !== 'beforeDelete' && line.position == null;
+      const on = line.${field} && (byPerson || comesLast) ? await ${called === 'job' ? '(byPerson ? takeUnfinishedJob : takeJob)' : 'takePlan'}(line.${field}) : null;
+      if (on && comesLast) {
+        const [last] = await ctx.api.object('${object}').find({
+          where: { ${field}: on.id, position: { $ne: null } }, orderBy: [{ field: 'position', order: 'desc' }], fields: ['id', 'position'], limit: 1,
+        });
+        ctx.input.position = line.position = (last ? Number(last.position) : 0) + 1;
+      }
+`;
+
+/**
+ * After `lineOf`, on a part: one that names no unit is in the item's base unit, and a unit that the item does not have is refused. Leaves `item`, which is undefined
+ * when the part is deleted. An item that is not there the platform refuses.
+ */
+export const itemOfPart = `${UNIT_ENTERED}
+      const item = ctx.event !== 'beforeDelete' && line.item ? await ctx.api.object('erp_item').findOne({ where: { id: line.item } }) : undefined;
+      if (item) {
+        line.unit ||= item.base_unit;
+        line.line_number = line.position; // what the message calls the line
+        await refuseUnitEntered(item);
+        ctx.input.unit = line.unit;
+      }
+`;
+
+export const PLAN_STEPS = { object: 'erp_maintenance_plan_step', field: 'maintenance_plan', called: 'plan' } as const;
+export const PLAN_PARTS = { object: 'erp_maintenance_plan_part', field: 'maintenance_plan', called: 'plan' } as const;
+export const JOB_STEPS = { object: 'erp_maintenance_job_step', field: 'maintenance_job', called: 'job' } as const;
+export const JOB_PARTS = { object: 'erp_maintenance_job_part', field: 'maintenance_job', called: 'job' } as const;
+
+/**
+ * When the hook of a job's steps or parts runs. Lines that the system copies pass it by, which saves a sandbox of 30 ms for each: it says so in `copied` and gives them
+ * their places. A link that the system writes passes too, and so does the platform when it empties the link of a part whose draft is deleted, also on a done job
+ * (rule 172). A person cannot pass: these fields are read-only, and the platform takes them out of what a person writes before it evaluates the condition.
+ */
+export const jobLineWrittenByHand = (link: 'repair' | 'movement_line') =>
+  `previous == null ? record.copied != true : record.${link} == previous.${link}`;

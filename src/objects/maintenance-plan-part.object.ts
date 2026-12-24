@@ -1,0 +1,29 @@
+import { ObjectSchema } from '@objectstack/spec/data';
+import { partColumns, partFields } from './maintenance-fields.js';
+
+export const MaintenancePlanPart = ObjectSchema.create({
+  name: 'erp_maintenance_plan_part',
+  label: 'Plan Part',
+  pluralLabel: 'Plan Parts',
+  description: 'A spare part or a material that a job of the plan uses. Every job of the plan gets it.',
+  icon: 'package',
+  sharingModel: 'controlled_by_parent',
+  ownership: 'none',
+  highlightFields: ['position', 'item', 'quantity', 'unit'],
+  fields: {
+    maintenance_plan: {
+      type: 'master_detail',
+      label: 'Plan',
+      reference: 'erp_maintenance_plan',
+      required: true,
+      deleteBehavior: 'cascade',
+      inlineEdit: 'grid',
+      inlineTitle: 'Parts',
+      inlineColumns: partColumns,
+      relatedListTitle: 'Parts',
+      relatedListColumns: ['position', 'item', 'quantity', 'unit'],
+    },
+    ...partFields,
+  },
+  indexes: [{ fields: ['maintenance_plan', 'position'] }],
+});

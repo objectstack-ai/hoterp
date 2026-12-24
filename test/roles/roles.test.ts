@@ -6,6 +6,7 @@ import { countroom } from '../counts/countroom';
 import config from '../fixtures/config';
 import { day, PERMISSION_SETS, type Role } from '../fixtures/stock-company';
 import { openStockroom } from '../movements/stockroom';
+import { MAINTENANCE_BUTTONS } from '../equipment/who-may-press';
 import { ORDER_BUTTONS } from '../orders/who-may-press';
 import { reversing } from '../reverse/reversing';
 
@@ -132,8 +133,8 @@ describe('Who may do what', () => {
   const LINKS = ['erp_print_count', 'erp_print_movement'];
   const transfer = { type: 'transfer' as const, from: 'MAIN', to: 'SHOP', lines: [{ item: 'DESK', quantity: 1 }] };
 
-  it('names every button of the app, but those of orders, deliveries and receipts: test/orders/buttons.test.ts', () => {
-    const ours = config.actions!.filter(({ name }) => !ORDER_BUTTONS.includes(name));
+  it('names every button of the app, but those of orders, deliveries and receipts (test/orders/buttons.test.ts) and of maintenance (test/equipment/buttons.test.ts)', () => {
+    const ours = config.actions!.filter(({ name }) => !ORDER_BUTTONS.includes(name) && !MAINTENANCE_BUTTONS.includes(name));
     expect([...Object.keys(BUTTONS), ...LINKS].sort()).toEqual(ours.map(({ name }) => name).sort());
     for (const { name, type } of ours) expect([name, type]).toEqual([name, LINKS.includes(name) ? 'url' : 'script']);
   });
@@ -274,11 +275,11 @@ describe('Who may do what', () => {
   it('no printed page names what a role is not shown', () => {
     const printed = config.pages!.filter((page) => page.print);
     expect(printed.map(({ name }) => name).sort()).toEqual([
-      'erp_counting_sheet', 'erp_delivery_note', 'erp_movement_slip', 'erp_picking_slip', 'erp_purchase_order_print', 'erp_sales_order_print',
+      'erp_counting_sheet', 'erp_delivery_note', 'erp_maintenance_job_sheet', 'erp_movement_slip', 'erp_picking_slip', 'erp_purchase_order_print', 'erp_sales_order_print',
     ]);
     expect(JSON.stringify(printed)).not.toMatch(/unit_cost|system_quantity|difference/);
     // An order has its prices on it, for whoever sees them. What goes with the goods never has.
-    expect(JSON.stringify(printed.filter(({ name }) => !name.endsWith('order_print')))).not.toMatch(/price|discount|amount|total/);
+    expect(JSON.stringify(printed.filter(({ name }) => !name.endsWith('order_print')))).not.toMatch(/price|discount|amount|total|outside_cost/);
   });
 
   it('a tile on Home counts what the reader may see, and is refused to the others', async () => {
