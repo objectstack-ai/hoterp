@@ -38,9 +38,11 @@ describe('The check of reorder levels, by itself on two servers', () => {
     }, { timeout: 50_000, interval: 300 });
     expect((await runs()).filter(({ status }) => status !== 'success' && status !== 'running')).toEqual([]);
   };
-  const atTheSameTime = async (since: Date) => {
-    const those = (await runs()).filter(({ started_at }) => started_at > since);
-    return those.some((run, i) => i > 0 && (those[i - 1].completed_at ?? new Date()) > run.started_at);
+  /** Fails unless two checks were at work together for a second or more after this moment. One of them may have started just before it. */
+  const expectTwoAtOnce = async (since: Date) => {
+    const times = (await runs()).map((run) => ({ from: Math.max(+run.started_at, +since), to: +(run.completed_at ?? new Date()) }));
+    const together = times.map(({ from, to }, i) => Math.max(0, ...times.slice(i + 1).map((next) => Math.min(to, next.to) - Math.max(from, next.from))));
+    expect(Math.max(...together), 'milliseconds that two checks were at work together').toBeGreaterThan(1000);
   };
 
   const item = async (code: string) => {
@@ -91,13 +93,13 @@ describe('The check of reorder levels, by itself on two servers', () => {
     await checked();
     const titles = (await room.rows('sys_inbox_message')).map(({ title }) => title).filter((title) => title.endsWith(' in YARD'));
     expect(titles.sort()).toEqual(codes.map((code) => `${code} runs low in YARD`).sort());
-    expect(await atTheSameTime(since)).toBe(true); // or this has shown nothing
+    await expectTwoAtOnce(since); // or this has shown nothing
 
     since = new Date();
     await setActive('YARD', false);
     await vi.waitFor(async () => expect(await notices()).toEqual([]), { timeout: 60_000, interval: 500 });
     await checked();
-    expect(await atTheSameTime(since)).toBe(true);
+    await expectTwoAtOnce(since);
   }, 240_000);
 
   it.each([
