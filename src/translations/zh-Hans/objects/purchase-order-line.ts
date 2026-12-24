@@ -10,7 +10,7 @@ export const erp_purchase_order_line: ObjectTranslationData = {
   fields: {
     purchase_order: document('订单'),
     supplier: partyOfLine('供应商'),
-    ...orderLine({ moved: '已收', open: '未收', replace: '待补收', movedHelp: '到目前为止收到的数量，不扣除退货。修改价格或折扣时，其中尚未开票的部分也按新的计算。' }),
+    ...orderLine({ moved: '已收', open: '未收', replace: '待补收', movedHelp: '到目前为止收到的数量，不扣除退货。新的价格或折扣也适用于其中还没有开票的部分。' }),
     expected_on: { label: '预计到货日期', help: '供应商告知的到货日期。' },
     sales_order_line: { label: '对应销售订单行', help: '为哪个销售订单行采购。收到的货物会为它预留。', relatedListTitle: '为它采购' },
   },
