@@ -1,5 +1,5 @@
 import { devices, expect, test, type Page } from '@playwright/test';
-import { day } from '../fixtures/stock-company';
+import { day, UNITS } from '../fixtures/stock-company';
 import type { User } from '../kit/app';
 import { runStockroom } from '../movements/stockroom';
 import { openAs } from './sign-in';
@@ -11,20 +11,28 @@ test.beforeAll(async () => {
   test.setTimeout(180_000);
   room = await runStockroom();
   await room.call('masterData', 'PATCH', `/data/erp_item/${room.idOf('DESK')}`, { barcode: BARCODE });
+  await room.call('masterData', 'PATCH', `/data/erp_item/${room.idOf('SCREW')}`, { barcode: '4006381333948' });
 });
 test.afterAll(() => room?.close());
 
 const open = (page: Page, user: User, object: string) => openAs(page, room.app, user, object);
 
-/** Enters a draft with a scanned line for each quantity, opens it and presses Post. */
-const enterAndPost = async (page: Page, type: 'Receipt' | 'Issue', reason: string, warehouse: string, ...quantities: number[]) => {
-  await page.goto(`${room.app.origin}/_console/apps/app.objectstack.hoterp/erp_stock_movement/new`);
+const newest = async () => (await room.rows('erp_stock_movement')).sort((a, b) => b.movement_number.localeCompare(a.movement_number))[0];
+
+/** On the page of a new movement, all that comes before the lines. */
+const fillHead = async (page: Page, type: 'Receipt' | 'Issue', reason: string, warehouse: string) => {
   await page.getByRole('combobox', { name: 'Type' }).click();
   await page.getByRole('option', { name: type }).click();
   await page.getByRole('combobox', { name: 'Reason' }).click();
   await page.getByRole('option', { name: reason, exact: true }).click();
   await page.getByRole('button', { name: warehouse }).click();
   await page.getByRole('option', { name: 'Main Warehouse' }).click();
+};
+
+/** Enters a draft with a scanned line for each quantity, opens it and presses Post. */
+const enterAndPost = async (page: Page, type: 'Receipt' | 'Issue', reason: string, warehouse: string, ...quantities: number[]) => {
+  await page.goto(`${room.app.origin}/_console/apps/app.objectstack.hoterp/erp_stock_movement/new`);
+  await fillHead(page, type, reason, warehouse);
   for (const [row, quantity] of quantities.entries()) {
     await page.getByRole('button', { name: 'Add line' }).click();
     await page.getByRole('textbox', { name: 'Barcode' }).nth(row).fill(BARCODE);
@@ -50,8 +58,7 @@ for (const [screen, use] of [['a desktop', {}], ['a phone', phoneOf('iPhone 13')
       await open(page, room.users.clerk, 'erp_stock_movement');
       await enterAndPost(page, 'Receipt', 'Purchase', 'To Warehouse', 3, 2);
       await expect(page.getByText(/^SM-\d+ is posted\.$/)).toBeVisible();
-      const [movement] = (await room.rows('erp_stock_movement')).sort((a, b) => b.movement_number.localeCompare(a.movement_number));
-      const lines = await room.rows('erp_stock_movement_line', { stock_movement: movement.id });
+      const lines = await room.rows('erp_stock_movement_line', { stock_movement: (await newest()).id });
       expect(Object.fromEntries(lines.map((line) => [Number(line.line_number), Number(line.quantity)]))).toEqual({ 1: 3, 2: 2 });
       // The page shows it without being reloaded.
       await expect(page.getByText('Posted', { exact: true }).first()).toBeVisible();
@@ -61,6 +68,25 @@ for (const [screen, use] of [['a desktop', {}], ['a phone', phoneOf('iPhone 13')
       await expect(page.getByText(`Not enough DESK in MAIN: ${before + 6} asked, ${before + 5} on hand.`)).toBeVisible();
       await expect(page.getByText('Draft', { exact: true }).first()).toBeVisible();
       expect((await room.onHand())['DESK MAIN']).toBe(before + 5);
+    });
+
+    test('a line of an item that has a barcode keeps the unit that was typed', async ({ page }) => {
+      await open(page, room.users.clerk, 'erp_stock_movement/new');
+      await fillHead(page, 'Receipt', 'Purchase', 'To Warehouse');
+      await page.getByRole('button', { name: 'Add line' }).click();
+      const row = page.getByRole('row').filter({ has: page.getByRole('textbox', { name: 'Barcode' }) });
+      // An empty picker is named by its dash, and the first of the line is the item's.
+      await row.getByRole('button', { name: '—' }).first().click();
+      await page.getByRole('option', { name: 'Screw' }).click();
+      await expect(row.getByRole('textbox', { name: 'Unit' })).toHaveValue(UNITS.piece);
+      await expect(row.getByRole('textbox', { name: 'Barcode' })).toHaveValue('');
+      await row.getByRole('spinbutton', { name: 'Quantity' }).fill('3');
+      await row.getByRole('textbox', { name: 'Unit' }).fill(UNITS.box);
+      await page.getByRole('button', { name: 'Save' }).click();
+      await expect(page).toHaveURL(/erp_stock_movement$/);
+
+      const [line] = await room.rows('erp_stock_movement_line', { stock_movement: (await newest()).id });
+      expect([Number(line.quantity), line.unit, Number(line.base_quantity)]).toEqual([3, UNITS.box, 600]);
     });
   });
 }

@@ -20,9 +20,10 @@ export const StockMovementLine = ObjectSchema.create({
       inlineEdit: 'grid',
       inlineTitle: 'Lines',
       // In the order of the work, and narrow enough that barcode, item and quantity are on a phone together.
+      // `autofill: false`: the grid would copy the chosen item's barcode into the line, and a barcode sets the unit it belongs to.
       inlineColumns: [
         { name: 'barcode', width: 120 },
-        { name: 'item', width: 140 },
+        { name: 'item', width: 140, autofill: false },
         { name: 'quantity', width: 90 },
         { name: 'unit', width: 110 },
         { name: 'batch', width: 140 },

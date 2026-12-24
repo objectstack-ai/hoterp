@@ -23,10 +23,11 @@ export const StockCountLine = ObjectSchema.create({
       deleteBehavior: 'cascade',
       inlineEdit: 'grid',
       inlineTitle: 'Lines',
-      // Narrow enough that the item and the quantity are on a phone together.
+      // Narrow enough that the item and the quantity are on a phone together. `autofill: false`: a barcode is what a person scanned or
+      // typed, never a copy from the chosen item.
       inlineColumns: [
         { name: 'barcode', width: 120 },
-        { name: 'item', width: 140 },
+        { name: 'item', width: 140, autofill: false },
         { name: 'counted_quantity', width: 90 },
         { name: 'batch', width: 140 },
       ],
