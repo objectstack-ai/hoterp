@@ -19,12 +19,12 @@ export const SalesOrderPrint = definePage({
       name: 'header',
       components: [
         companyHeader,
-        heading('Offer ${record.order_number}', OFFER),
-        heading('Order Confirmation ${record.order_number}', `${CONFIRMED} && record.revision < 2`),
-        heading('Order Confirmation ${record.order_number}, Revision ${record.revision}', `${CONFIRMED} && record.revision >= 2`),
+        heading({ en: 'Offer ${record.order_number}', 'zh-Hans': '报价单 ${record.order_number}' }, OFFER),
+        heading({ en: 'Order Confirmation ${record.order_number}', 'zh-Hans': '订单确认书 ${record.order_number}' }, `${CONFIRMED} && record.revision < 2`),
+        heading({ en: 'Order Confirmation ${record.order_number}, Revision ${record.revision}', 'zh-Hans': '订单确认书 ${record.order_number}（第 ${record.revision} 版）' }, `${CONFIRMED} && record.revision >= 2`),
         // No button leads here. A print that is not in force must not pass for one that is.
-        heading('Draft Order Confirmation ${record.order_number}', "record.status == 'draft' && !isBlank(record.first_confirmed_at)"),
-        heading('Cancelled Order ${record.order_number}', "record.status == 'cancelled'"),
+        heading({ en: 'Draft Order Confirmation ${record.order_number}', 'zh-Hans': '订单确认书草稿 ${record.order_number}' }, "record.status == 'draft' && !isBlank(record.first_confirmed_at)"),
+        heading({ en: 'Cancelled Order ${record.order_number}', 'zh-Hans': '已取消的订单 ${record.order_number}' }, "record.status == 'cancelled'"),
       ],
     },
     {
@@ -34,8 +34,8 @@ export const SalesOrderPrint = definePage({
         linesOf('erp_lines', 'erp_sales_order_line', 'sales_order', [...ITEM, 'price', 'discount', 'amount', 'promised_on'], SEES_PRICES),
         linesOf('erp_lines_plain', 'erp_sales_order_line', 'sales_order', [...ITEM, 'promised_on'], `!${SEES_PRICES}`),
         details(['total'], SEES_PRICES),
-        linesWithoutPrice('erp_sales_order_line', 'sales_order', SEES_PRICES),
-        remark('Prices are without tax.', SEES_PRICES),
+        ...linesWithoutPrice('erp_sales_order_line', 'sales_order', SEES_PRICES),
+        remark({ en: 'Prices are without tax.', 'zh-Hans': '价格不含税。' }, SEES_PRICES),
       ],
     },
   ],

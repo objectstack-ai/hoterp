@@ -16,12 +16,12 @@ export const DeliveryNote = definePage({
       name: 'header',
       components: [
         companyHeader,
-        heading('Delivery Note ${record.delivery_number}', `record.status == 'posted' && ${DELIVERY}`),
-        heading('Return ${record.delivery_number}', `record.status == 'posted' && !(${DELIVERY})`),
+        heading({ en: 'Delivery Note ${record.delivery_number}', 'zh-Hans': '送货单 ${record.delivery_number}' }, `record.status == 'posted' && ${DELIVERY}`),
+        heading({ en: 'Return ${record.delivery_number}', 'zh-Hans': '退货单 ${record.delivery_number}' }, `record.status == 'posted' && !(${DELIVERY})`),
         // No button leads here. A print of goods that did not move must not pass for one of goods that did.
-        heading('Draft ${record.delivery_number}, Not Posted', "record.status == 'draft'"),
-        heading('Reversed Delivery Note ${record.delivery_number}', `${REVERSED} && ${DELIVERY}`),
-        heading('Reversed Return ${record.delivery_number}', `${REVERSED} && !(${DELIVERY})`),
+        heading({ en: 'Draft ${record.delivery_number}, Not Posted', 'zh-Hans': '草稿 ${record.delivery_number}（未过账）' }, "record.status == 'draft'"),
+        heading({ en: 'Reversed Delivery Note ${record.delivery_number}', 'zh-Hans': '送货单 ${record.delivery_number}（已冲销）' }, `${REVERSED} && ${DELIVERY}`),
+        heading({ en: 'Reversed Return ${record.delivery_number}', 'zh-Hans': '退货单 ${record.delivery_number}（已冲销）' }, `${REVERSED} && !(${DELIVERY})`),
       ],
     },
     {

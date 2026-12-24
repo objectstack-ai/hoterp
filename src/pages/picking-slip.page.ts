@@ -15,9 +15,9 @@ export const PickingSlip = definePage({
       name: 'header',
       components: [
         companyHeader,
-        heading('Picking Slip ${record.delivery_number}', TO_PICK),
+        heading({ en: 'Picking Slip ${record.delivery_number}', 'zh-Hans': '拣货单 ${record.delivery_number}' }, TO_PICK),
         // No button leads here. Goods that have left already must not be fetched once more.
-        heading('${record.delivery_number}, Nothing to Pick', `!(${TO_PICK})`),
+        heading({ en: '${record.delivery_number}, Nothing to Pick', 'zh-Hans': '${record.delivery_number}：没有需要拣的货物' }, `!(${TO_PICK})`),
       ],
     },
     {

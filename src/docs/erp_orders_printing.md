@@ -27,6 +27,7 @@ it is confirmed again. From then on its paper says which **Revision** it is, so 
   is, such as *2 / 5*.
 - **Prices** are printed only for those who see them in HotERP. When a stock clerk prints an order, it has no price, no amount and no total. The picking slip
   and the delivery note never have any.
+- A paper is in the language of the person who prints it, English or Simplified Chinese. Your company, and what people typed, stay as they are.
 - Prices are without tax, and the paper says so. It also says how many lines have no price yet: the total leaves them out.
 - A line with the quantity zero is not printed. Services are printed like goods.
 - The **delivery address** is the text on the order or on the delivery. Changing the address of the customer later does not change it.

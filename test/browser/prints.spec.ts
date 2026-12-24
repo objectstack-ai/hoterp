@@ -126,7 +126,7 @@ const LONG = [
 
 const printLong = async (page: Page, info: TestInfo, { who, side, button, heading, date, prices }: (typeof LONG)[number], on: keyof typeof SIZES, company: string) => {
   await press(page, room.users[who], `erp_${side}_order`, (side === 'sales' ? sales : purchase).id, button);
-  const printed = await paper(page, info, `${side}-order-${who}-${on}`, [/59\s*60\s*ASSEMBLY/, ...(prices ? [/not in the total: 1/] : [])]);
+  const printed = await paper(page, info, `${side}-order-${who}-${on}`, [/59\s*60\s*ASSEMBLY/, ...(prices ? [/not in the total:\s*1/] : [])]);
   await expectToFit(page);
   expectComplete(printed, on, company, heading, ['Quantity', 'Unit', date, ...(prices ? PRICES : [])]);
   const all = printed.sheets.join(' ');
@@ -157,7 +157,7 @@ for (const long of LONG) {
 test('an order that was never confirmed prints as an offer, and a reopened one has no button', async ({ page }, info) => {
   const offer = await room.draftOrder('sales', { with: 'NORTH', lines: [{ item: 'DESK', quantity: 2 }] });
   await press(page, room.users.sales, 'erp_sales_order', offer.id, 'Print Confirmation');
-  const { sheets } = await paper(page, info, 'offer', [/DESK/, /not in the total: 0/]);
+  const { sheets } = await paper(page, info, 'offer', [/DESK/, /not in the total:\s*0/]);
   expect(sheets).toHaveLength(1);
   expect(sheets[0]).toContain(`Offer ${offer.number}`);
   expect(sheets[0]).not.toContain('Confirmation');
@@ -188,13 +188,13 @@ test('a clerk prints the picking slip of a draft, and the delivery note once it 
 
   await write([{ object: 'erp_delivery', id: delivery.id, status: 'posted' }]);
   await press(page, undefined, 'erp_delivery', delivery.id, 'Print Delivery Note');
-  const note = (await paper(page, info, 'delivery-note', [/3\s*SO-000001 · 4/, /SO-000001 · 60/])).sheets.join(' ');
+  const note = (await paper(page, info, 'delivery-note', [/3\s*SO-000001 · 4/, /59\s*SO-000001\s*1/])).sheets.join(' ');
   expect(note).toContain(`Delivery Note ${delivery.delivery_number}`);
   expect(note).toContain(ADDRESS.replace(/\n/g, ' '));
   expect(note).toMatch(LISTED);
   expect(note).toContain('Still to Come');
   // Every line of this customer that is open, and no line at zero. What was promised first stands first.
-  const open = [...note.split('Still to Come')[1].matchAll(/(SO-\d+) · (\d+)/g)].map(([, order, line]) => `${order} ${line}`);
+  const open = [...note.split('Still to Come')[1].matchAll(/(SO-\d+) (\d+) (?:DESK|SCREW|OIL|ASSEMBLY)/g)].map(([, order, line]) => `${order} ${line}`);
   expect(open).toEqual([...PRINTED_LINES.slice(1), 1].map((line) => `SO-000001 ${line}`));
   for (const text of [slip, note]) expect(text).not.toMatch(/price|discount|amount|total|\$/i);
 
@@ -211,6 +211,32 @@ test('a clerk prints the picking slip of a draft, and the delivery note once it 
   await write([{ object: 'erp_delivery', id: back.id, status: 'reversed' }]);
   await goTo(page, pathOf('erp_delivery', back.id, 'erp_delivery_note'));
   await expect(page.getByRole('heading', { name: `Reversed Return ${back.delivery_number}` })).toBeVisible();
+});
+
+test.describe('in Chinese', () => {
+  test.use({ locale: 'zh-CN' });
+
+  test('the papers are in the language of who prints them', async ({ page }, info) => {
+    // As `openAs`, whose names of the fields are English.
+    await page.goto(`${room.app.origin}/_console/`);
+    await page.locator('input[type=email]').fill(room.users.sales.email);
+    await page.locator('input[type=password]').fill(room.users.sales.password);
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/\/apps\//, { timeout: 30_000 });
+    await goTo(page, pathOf('erp_sales_order', sales.id, 'erp_sales_order_print'));
+    const order = (await paper(page, info, 'sales-order-zh', [/订单确认书/, /59\s*60\s*ASSEMBLY/, /未计入合计）：\s*1/, /123,456\.78/])).sheets;
+    for (const sheet of order) expect(sheet).toContain('订单确认书 SO-000001（第 2 版）');
+    for (const text of ['明细', '价格', '承诺日期', '没有价格的行数（未计入合计）： 1', '价格不含税。']) expect(order.join(' ')).toContain(text);
+
+    await goTo(page, pathOf('erp_purchase_order', purchase.id, 'erp_purchase_order_print'));
+    await expect(page.getByRole('heading', { name: '采购订单 PO-000001' })).toBeVisible();
+    await expect(page.getByText('送货至：Main Warehouse, Dock 3')).toBeVisible();
+
+    await write([{ object: 'erp_delivery', id: delivery.id, status: 'posted' }]);
+    await goTo(page, pathOf('erp_delivery', delivery.id, 'erp_delivery_note'));
+    const note = (await paper(page, info, 'delivery-note-zh', [/送货单/, /59\s*SO-000001\s*1/])).sheets.join(' ');
+    for (const text of [`送货单 ${delivery.delivery_number}`, '明细', '尚未发货', '行号']) expect(note).toContain(text);
+  });
 });
 
 test.describe('on a phone', () => {
@@ -253,7 +279,7 @@ test.describe('with the header of the company, on Letter', () => {
   test('a printed letterhead has its room, and the page no company', async ({ page }, info) => {
     await write([{ object: 'erp_delivery', id: delivery.id, status: 'posted' }]);
     await openAs(page, room.app, room.users.clerk, pathOf('erp_delivery', delivery.id, 'erp_delivery_note'));
-    const { sheets, size, top } = await paper(page, info, 'delivery-note-letterhead', [/SO-000001 · 60/]);
+    const { sheets, size, top } = await paper(page, info, 'delivery-note-letterhead', [/59\s*SO-000001\s*1/]);
     expect(size).toMatch(SIZES.A4);
     // The margin of 45 mm, then the empty line where the company stood.
     expect(top).toBeGreaterThan(45);
