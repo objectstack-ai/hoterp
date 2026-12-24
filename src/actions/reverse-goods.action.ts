@@ -3,6 +3,7 @@ import { defineAction } from '@objectstack/spec/ui';
 import { MOVING } from '../posting/moving.js';
 import { postingBody } from '../posting/posting.js';
 import { refusals } from '../posting/refusals.js';
+import { REQUESTED_OF_CLOSED } from '../posting/requests.js';
 import { GOODS_DOCUMENT, GOODS_REFUSALS, type GoodsKind } from './post-goods.action.js';
 
 /**
@@ -42,7 +43,8 @@ return ctx.api.transaction(async () => {
     { object: DOC.order, ids: [...(await orderLines(OrderLine, ids)).values()].map((line) => line[DOC.order_field]), states: ['confirmed', 'closed'] },
   ]);
   const named = await orderLines(OrderLine, ids);
-  const sales = await takeNamed(named, true);
+${kind === 'receipt' ? `  const requested = await requestedOfClosed(named, orders);
+` : ''}  const sales = await takeNamed(named, true);
   for (const { order_line, line_number } of lines) {
     const order = orders.get(named.get(order_line)[DOC.order_field]);
     if (!order.ready) throw { code: 'ORDER_NOT_READY', reason: 'reversing', params: { line: String(line_number), order: order.order_number, document } };
@@ -80,7 +82,8 @@ return ctx.api.transaction(async () => {
   // The reversal is written last: from its number on, nobody else can save a new document until this transaction ends.
   let reversal;
   const write = async () => {
-    await writeOrderLines(OrderLine, moved);
+    await writeOrderLines(OrderLine, moved);${kind === 'receipt' ? `
+    await writeRequested(requested);` : ''}
     await writeReservations(isReturn ? toReserve(bought, sales.orders) : afterRelease(bought, given));
     await writeProgress(DOC.order, orders.values());
     const kept = Object.fromEntries(['kind', DOC.party, 'warehouse', 'note', 'last_line_number', ...${JSON.stringify(kind === 'receipt' ? ['supplier_document_number'] : ['delivery_address'])}]
@@ -103,7 +106,7 @@ return ctx.api.transaction(async () => {
 `;
 
 const REVERSE_REFUSALS = refusals(...GOODS_REFUSALS, 'ALREADY_REVERSED', 'NOT_POSTED', 'IS_A_REVERSAL', 'REVERSED_TOO_EARLY', 'HAS_RETURN');
-const bodyOf = (kind: GoodsKind) => postingBody(MOVING + reverse(kind));
+const bodyOf = (kind: GoodsKind) => postingBody(MOVING + (kind === 'receipt' ? REQUESTED_OF_CLOSED : '') + reverse(kind));
 
 export const ReverseDelivery = defineAction({
   name: 'erp_reverse_delivery',

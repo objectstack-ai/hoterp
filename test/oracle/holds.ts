@@ -15,6 +15,8 @@ export interface BookLine {
   toBeReplaced: string;
   open: string;
   reserved: string;
+  /** The request line that a purchase order line names. */
+  request?: { request: string; line: number } | null;
 }
 export interface Books {
   /** `revision` 0: never confirmed. */
@@ -28,6 +30,8 @@ export interface Books {
   }[];
   /** `mayExceed`: the highest percentage the item has had, as one that is lowered makes nothing wrong that was posted before. */
   items: { code: string; decimals: number; mayExceed: string }[];
+  /** Purchase requests; `baseQuantity` from Submit on, `null` without an item. */
+  requests?: { id: string; status: string; lines: { line: number; item: string | null; baseQuantity: string | null; ordered: string; open: string }[] }[];
   /** Free stock, for every item and warehouse that has any or is on an order line. */
   free: { item: string; warehouse: string; free: string }[];
 }
@@ -35,7 +39,7 @@ export interface Books {
 const number = (value: string) => parseDecimal(value)!;
 
 /** What does not hold, in words. Empty when all is well. */
-export function broken({ orders, documents, items }: Books): string[] {
+export function broken({ orders, documents, items, requests = [] }: Books): string[] {
   const found: string[] = [];
   const inForce = documents.filter(({ status }) => status === 'posted');
   for (const order of orders) {
@@ -79,6 +83,23 @@ export function broken({ orders, documents, items }: Books): string[] {
       if (!order || order.status === 'cancelled' || order.revision === 0) found.push(`${id} is in force and names ${name}, ${order?.status ?? 'which is gone'}`);
     }
   }
+  for (const { id, status, lines } of requests) {
+    for (const line of lines) {
+      const naming = orders.filter((order) => order.kind === 'purchase')
+        .flatMap((order) => order.lines.filter(({ request }) => request?.request === id && request.line === line.line).map((one) => ({ order, one })));
+      const ordered = naming.reduce((sum, { order, one }) => {
+        if (order.status === 'closed') return sum + number(one.delivered) - number(one.returned);
+        return order.status === 'cancelled' || order.revision === 0 ? sum : sum + number(one.ordered);
+      }, 0n);
+      const rest = number(line.baseQuantity ?? '0') - ordered;
+      const open = status === 'submitted' && rest > 0n ? rest : 0n;
+      const where = `${id} line ${line.line}`;
+      if (number(line.ordered) !== ordered) found.push(`${where}: ordered is ${line.ordered}, and ${formatDecimal(ordered)} by the orders that name it`);
+      if (number(line.open) !== open) found.push(`${where}: open is ${line.open}, not ${formatDecimal(open)}`);
+      const stray = naming.find(({ order }) => status === 'draft' && order.status !== 'cancelled');
+      if (stray) found.push(`${stray.order.id} is ${stray.order.status} and names ${where}, a draft`);
+    }
+  }
   return found;
 }
 
@@ -100,6 +121,7 @@ export function booksOf(model: Model): Books {
   return {
     orders,
     documents: model.documents().map((id) => model.document(id)),
+    requests: model.requests().map((id) => model.request(id)),
     items: [...new Set(orders.flatMap(({ lines }) => lines.map(({ item }) => item)))].map((code) => (
       { code, decimals: model.item(code).decimals, mayExceed: model.highestExceed(code) }
     )),

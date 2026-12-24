@@ -9,7 +9,7 @@ order: 8
 | To find out | Open |
 |---|---|
 | what customers wait for, and which orders need somebody | **Overview**, under **Sales** |
-| what suppliers are late with | **Overview**, under **Purchasing** |
+| what suppliers are late with, and what is requested | **Overview**, under **Purchasing** |
 | every line that is still to go out or to come in | **To Deliver**, **To Receive** |
 | who holds the stock | **Reserved** |
 | where more is reserved than there is | **Overview**, under **Sales** |
@@ -26,6 +26,7 @@ Each tile is a number of things to look at. Press it to see them.
 | **Lines to Reserve by Hand** | lines of orders that reserve by hand, with more open than is reserved |
 | **Late Lines to Receive** | lines with something open that were expected before today |
 | **Orders to Confirm Again** | orders that were confirmed, and reopened since |
+| **Requested Lines to Order** | lines of [purchase requests](./erp_orders_requests.md) with something open |
 
 - A line without a date is never late and in no week. You find it at the end of **To Deliver** or **To Receive**.
 - Services are delivered too, so they count as late. They are never reserved.
@@ -61,7 +62,7 @@ it still has the item or an open order.
 | **Reserved** | what is held for sales orders |
 | **Free** | usable less reserved. You can promise this today. |
 | **On order** | what is still to come from suppliers |
-| **Projected** | usable and on order, less everything customers still wait for |
+| **Projected** | usable, on order, and requested but not ordered yet, less everything customers still wait for |
 
 Example: 40 desks are on hand and 35 are reserved, so 5 are free. 25 are on order and customers wait for 43. Projected is 40 + 25 − 43 = 22.
 

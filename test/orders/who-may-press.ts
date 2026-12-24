@@ -4,13 +4,16 @@ const SALES: Role[] = ['sales'];
 const PURCHASING: Role[] = ['purchasing'];
 const RESERVES: Role[] = ['sales', 'manager'];
 const DELIVERS: Role[] = ['sales', 'clerk', 'manager'];
+const READS_ORDERS: Role[] = ['sales', 'purchasing', 'clerk', 'manager'];
+const EVERYBODY: Role[] = ['employee', 'clerk', 'manager', 'masterData', 'seesCosts', 'sales', 'purchasing', 'production', 'shopFloor', 'fetchesMaterials', 'technician', 'maintenanceManager'];
 const RECEIVES: Role[] = ['purchasing', 'clerk', 'manager'];
 
 /**
  * Who may press which button of an order, a delivery or a receipt: the table *Who may do what* of docs/stages/02/design.md. The object it is
- * on, and the state in which the test presses it. What a rule adds, such as that Sales posts a delivery of services only, is tested with the rule.
+ * on, the state in which the test presses it, and what its dialog cannot do without. What a rule adds, such as that Sales posts a delivery of
+ * services only, is tested with the rule.
  */
-export const PRESSED: Record<string, { on: string; status: 'draft' | 'confirmed' | 'posted'; may: Role[] }> = {
+export const PRESSED: Record<string, { on: string; status: 'draft' | 'confirmed' | 'posted' | 'submitted'; may: Role[]; asks?: 'reason' | 'item' }> = {
   erp_confirm_sales_order: { on: 'erp_sales_order', status: 'draft', may: SALES },
   erp_reopen_sales_order: { on: 'erp_sales_order', status: 'confirmed', may: SALES },
   erp_close_sales_order: { on: 'erp_sales_order', status: 'confirmed', may: SALES },
@@ -41,7 +44,15 @@ export const PRESSED: Record<string, { on: string; status: 'draft' | 'confirmed'
   erp_reserved_beyond_stock: { on: 'erp_sales_order_line', status: 'confirmed', may: ['clerk', 'manager', 'sales', 'purchasing'] },
   erp_item_reserved_beyond_stock: { on: 'erp_item', status: 'draft', may: ['clerk', 'manager', 'sales', 'purchasing'] },
   erp_order_low_stock: { on: 'erp_reorder_level', status: 'draft', may: PURCHASING },
+  erp_request_low_stock: { on: 'erp_reorder_level', status: 'draft', may: EVERYBODY },
+  erp_request_missing: { on: 'erp_sales_order', status: 'confirmed', may: SALES },
+  erp_reject_request: { on: 'erp_purchase_request', status: 'submitted', may: PURCHASING, asks: 'reason' },
+  erp_close_request: { on: 'erp_purchase_request', status: 'submitted', may: PURCHASING },
+  erp_set_requested_item: { on: 'erp_purchase_request_line', status: 'submitted', may: PURCHASING, asks: 'item' },
+  erp_order_requested: { on: 'erp_purchase_request_line', status: 'submitted', may: PURCHASING },
 };
 /** A link to a page. Whoever may read the document may print it, and the page shows them what they may read. */
 export const PRINTED = ['erp_print_sales_order', 'erp_print_purchase_order', 'erp_print_picking_slip', 'erp_print_delivery_note'];
-export const ORDER_BUTTONS = [...Object.keys(PRESSED), ...PRINTED];
+/** For nobody but the writer of a purchase request, whatever they hold: test/requests/skeleton.test.ts. */
+export const WRITERS_ONLY = ['erp_submit_request', 'erp_withdraw_request', 'erp_delete_request', 'erp_delete_request_line'];
+export const ORDER_BUTTONS = [...Object.keys(PRESSED), ...PRINTED, ...WRITERS_ONLY];
