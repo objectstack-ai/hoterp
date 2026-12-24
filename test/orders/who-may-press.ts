@@ -5,7 +5,7 @@ const PURCHASING: Role[] = ['purchasing'];
 const RESERVES: Role[] = ['sales', 'manager'];
 const DELIVERS: Role[] = ['sales', 'clerk', 'manager'];
 const READS_ORDERS: Role[] = ['sales', 'purchasing', 'clerk', 'manager'];
-const EVERYBODY: Role[] = ['employee', 'clerk', 'manager', 'masterData', 'seesCosts', 'sales', 'purchasing', 'technician', 'maintenanceManager'];
+const EVERYBODY: Role[] = ['employee', 'clerk', 'manager', 'masterData', 'seesCosts', 'sales', 'purchasing', 'production', 'shopFloor', 'fetchesMaterials', 'technician', 'maintenanceManager'];
 const RECEIVES: Role[] = ['purchasing', 'clerk', 'manager'];
 
 /**

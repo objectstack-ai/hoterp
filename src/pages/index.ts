@@ -12,3 +12,8 @@ export { PurchaseRequestPage } from './purchase-request.page.js';
 export { MachinePage, MaintenanceJobPage, MaintenancePlanPage } from './maintenance.page.js';
 export { MaintenanceJobSheet } from './maintenance-job-sheet.page.js';
 export { DeliveryPage, PurchaseOrderPage, PurchaseReceiptPage, SalesOrderPage } from './trade-documents.page.js';
+export { JobSheet } from './job-sheet.page.js';
+export { MaterialList } from './material-list.page.js';
+export { BillOfMaterialsPage } from './bill-of-materials.page.js';
+export { MaterialIssuePage } from './material-issue.page.js';
+export { WorkOrderPage } from './work-order.page.js';

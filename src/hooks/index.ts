@@ -1,7 +1,9 @@
 // The hooks in this directory. objectstack.config.ts hands every export of this file to the stack, and a hook file this
 // index does not export is never loaded.
 export { KeepBatchWithItsItem } from './batch.hook.js';
-export { KeepBatchNumber, KeepCustomerCode, KeepEquipmentCode, KeepItemCode, KeepSupplierCode, KeepWarehouseCode } from './codes.hook.js';
+export {
+  KeepBatchNumber, KeepCustomerCode, KeepEquipmentCode, KeepItemCode, KeepSupplierCode, KeepWarehouseCode, KeepWorkCenterCode,
+} from './codes.hook.js';
 export { KeepItemUnit } from './item-unit.hook.js';
 export { KeepCountingMoment } from './stock-count-line.hook.js';
 export { FillInReorderLevel } from './reorder-level.hook.js';
@@ -32,3 +34,7 @@ export {
 } from './maintenance-plan.hook.js';
 export { WriteLowStockNotice } from './low-stock-notice.hook.js';
 export { WriteReservedBeyondNotice } from './reserved-beyond-notice.hook.js';
+export { KeepBillLineWithDraft, KeepBillOperationWithDraft, KeepBillWithDraft } from './bill-of-materials.hook.js';
+export { FillInWorkOrder, KeepWorkOrderMaterialWithDraft, KeepWorkOrderOperationWithDraft, KeepWorkOrderWithDraft } from './work-order.hook.js';
+export { KeepIssueLineWithDraft, KeepIssueWithDraft } from './material-issue.hook.js';
+export { KeepReportWithDraft } from './production-report.hook.js';

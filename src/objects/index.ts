@@ -1,6 +1,9 @@
 // The objects in this directory. objectstack.config.ts hands every export of this file to the stack, and an object file
 // this index does not export is never loaded.
 export { Batch } from './batch.object.js';
+export { BillOfMaterials } from './bill-of-materials.object.js';
+export { BillOfMaterialsLine } from './bill-of-materials-line.object.js';
+export { BillOfMaterialsOperation } from './bill-of-materials-operation.object.js';
 export { Customer } from './customer.object.js';
 export { CustomerAddress } from './customer-address.object.js';
 export { Delivery } from './delivery.object.js';
@@ -19,6 +22,10 @@ export { MaintenanceNotice } from './maintenance-notice.object.js';
 export { MaintenancePlan } from './maintenance-plan.object.js';
 export { MaintenancePlanPart } from './maintenance-plan-part.object.js';
 export { MaintenancePlanStep } from './maintenance-plan-step.object.js';
+export { MaterialIssue } from './material-issue.object.js';
+export { MaterialIssueLine } from './material-issue-line.object.js';
+export { ProductionReport } from './production-report.object.js';
+export { ProductionReportCost } from './production-report-cost.object.js';
 export { PurchaseOrder } from './purchase-order.object.js';
 export { PurchaseOrderLine } from './purchase-order-line.object.js';
 export { PurchaseReceipt } from './purchase-receipt.object.js';
@@ -40,3 +47,7 @@ export { StockMovementLine } from './stock-movement-line.object.js';
 export { Supplier } from './supplier.object.js';
 export { SupplierItem } from './supplier-item.object.js';
 export { Warehouse } from './warehouse.object.js';
+export { WorkCenter } from './work-center.object.js';
+export { WorkOrder } from './work-order.object.js';
+export { WorkOrderMaterial } from './work-order-material.object.js';
+export { WorkOrderOperation } from './work-order-operation.object.js';

@@ -868,7 +868,8 @@ export function createMaking(stock: Stock['inside']) {
     const steps = progress(order);
     const mine = order.materials.filter((material) => material.item === item);
     if (kind === 'issue') {
-      const already = ({ line }: StoredMaterial) => sum(placed.filter(({ material }) => material === line).map((one) => one.base));
+      // What is issued of a material that is taken when reported leaves it as much needed as before.
+      const already = ({ line, how }: StoredMaterial) => (how === 'by hand' ? sum(placed.filter(({ material }) => material === line).map((one) => one.base)) : 0n);
       return mine.find((material) => showMaterial(order, material, steps).stillNeeded > already(material)) ?? mine[0];
     }
     const already = ({ line }: StoredMaterial) => sum(placed.filter((one) => one.material === line && one.batch === batch).map((one) => one.base));

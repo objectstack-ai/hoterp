@@ -3,10 +3,11 @@ import { defineHook } from '@objectstack/spec/data';
 import { DELETE_EACH } from '../posting/delete-each.js';
 import { QUANTITIES } from '../posting/quantities.js';
 import { refusals } from '../posting/refusals.js';
+import { warehouseOfWorkOrders } from '../production/items-in-making.js';
 
 /**
  * Rule 11: a warehouse that holds stock cannot be made inactive, and none with open lines of live orders or submitted requests: *What changes in
- * stage 1's rules* in docs/stages/02/design.md.
+ * stage 1's rules* in docs/stages/02/design.md. ⛔ What a live work order adds (stage 4) is in src/production/items-in-making.ts.
  */
 export const KeepWarehouseWithStock = defineHook({
   name: 'erp_warehouse_with_stock',
@@ -37,6 +38,7 @@ export const KeepWarehouseWithStock = defineHook({
       }
       if (numbers.length)
         throw { code: 'WAREHOUSE_HAS_ORDERS', params: { warehouse: code, orders: [...numbers.slice(0, 10), ...(numbers.length > 10 ? ['…'] : [])].join(', ') } };
+      ${warehouseOfWorkOrders}
     `,
     capabilities: ['api.read'],
     timeoutMs: 5_000,

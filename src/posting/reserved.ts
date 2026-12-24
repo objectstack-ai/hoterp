@@ -18,6 +18,11 @@ export interface Reserved {
   /** Every place of which something is reserved, with how much: `reservedIn` for whoever does not know the places. `where` narrows the lines. */
   reservedPlaces(where?: Record<string, unknown>): Promise<(Place & { reserved: number })[]>;
   /**
+   * What a posting may still take out of each of these places without going below what is reserved for others, by `item|warehouse`: what can be used there,
+   * less what is reserved, and more by what the posting releases of its own. Below zero where more is reserved than there is.
+   */
+  freeIn(places: Place[], today: string, releases: Release[]): Promise<Map<string, number>>;
+  /**
    * Rule 42, step 4 of the posting routine, when the balances are written: refuses with RESERVED_FOR_OTHERS when the rows take more usable stock
    * out of a place than the posting releases there and leave less than is reserved. Every such place is named, with the orders that hold it. A
    * release that is `if_needed` gets here the quantity that the posting needs of it, so read it afterwards and not before.
@@ -72,6 +77,13 @@ const reservedPlaces = async (where = {}) => (await ctx.api.object('erp_sales_or
 `;
 
 export const RESERVED = `${SUMS_BY_PLACE}${IN_TURN}
+const freeIn = async (places, today, releases) => {
+  const usable = await usableIn(places, today);
+  const reserved = await reservedIn(places);
+  const free = new Map(places.map((place) => [placeOf(place), (usable.get(placeOf(place)) || 0) - (reserved.get(placeOf(place)) || 0)]));
+  for (const release of releases) if (free.has(placeOf(release))) free.set(placeOf(release), free.get(placeOf(release)) + release.quantity);
+  return free;
+};
 /** The orders that hold a place, in the order of rule 43, without what the posting itself gives back by order line. More than ten end with a sign. */
 const holdersOf = async ({ item, warehouse }, given) => {
   const lines = await ctx.api.object('erp_sales_order_line').find({
