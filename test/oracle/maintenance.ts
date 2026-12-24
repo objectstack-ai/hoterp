@@ -65,6 +65,8 @@ export interface JobStep {
   note: string | null;
   /** The repair it went into (rule 165). */
   repair: string | null;
+  /** From the plan, or from the job that found the repair. Such a step stays, with its words. */
+  fromSystem: boolean;
 }
 export interface JobPart {
   part: number;
@@ -91,6 +93,8 @@ export interface Job {
   overdue: boolean;
   plannedFor: Day | null;
   assignedTo: string | null;
+  /** What the machine says. Kept up only while the job is unfinished. */
+  machineStandsStill: boolean;
   status: JobStatus;
   /** The moment at which Start was pressed. It stays, also after Reopen. */
   startedAt: number | null;
@@ -121,8 +125,12 @@ export interface Standstill {
 }
 export interface WorkshopNotice { to: string; about: 'assigned' | 'overdue' | 'done' | 'cancelled' | 'parts asked for'; job: string; movement?: string }
 
-/** Whether the machine runs again: `true` for yes, now; a moment; left out for no. */
-export type RunsAgain = true | number;
+/** Whether the machine runs again: `true` for yes, now; a moment, for yes, since then; left out for no. */
+export type RunsAgain = true | number | {
+  /** No, and yet somebody entered since when (rule 170). */
+  no: number;
+};
+export interface FaultReport { equipment: string; what: string; picture?: string; standsStill?: boolean; standsStillSince?: number }
 export interface Finishing { day?: Day; workDone?: string; hoursWorked?: Decimal; certificate?: boolean; runsAgain?: RunsAgain }
 
 interface Done {
@@ -130,6 +138,8 @@ interface Done {
   made?: string[];
   /** Make Job Now: the unfinished job that is there already. Report a Fault: the other unfinished repairs of the machine. */
   there?: string[];
+  /** Report a Fault: who the repair went to. */
+  wentTo?: string;
   /** Finish: the repair from the steps that are not OK. */
   repair?: string;
   /** Cancel: the draft issues for the job. */
@@ -165,7 +175,7 @@ const MAX_PARTS = 50;
 const DAYS: Record<TimeUnit, number> = { days: 1, weeks: 7, months: 28, years: 365 };
 
 type StoredPart = Omit<JobPart, 'asked'> & { link: { movement: string; line: number } | null };
-interface StoredJob extends Omit<Job, 'id' | 'parts'> { id: string; parts: StoredPart[]; cost: bigint | null; lastPart: number; drafts: number }
+interface StoredJob extends Omit<Job, 'id' | 'parts' | 'machineStandsStill'> { id: string; parts: StoredPart[]; cost: bigint | null; lastStep: number; lastPart: number; drafts: number }
 interface StoredStandstill extends Omit<Standstill, 'hours'> { minutesAtCheck: number | null }
 type StoredPlan = Plan & { every: number; unit: TimeUnit; firstDue: Day; daysBefore: number };
 
@@ -278,7 +288,8 @@ export function createMaintenance({ calls, inside }: Stock, timeZone = 'UTC', cu
   // ---- Jobs ----
 
   const tell = (notice: WorkshopNotice) => void notices.push(notice);
-  const newStep = (what: string, index: number, note: string | null = null): JobStep => ({ step: index + 1, what, result: null, note, repair: null });
+  const newStep = (what: string, index: number, fromSystem: boolean, note: string | null = null): JobStep =>
+    ({ step: index + 1, what, result: null, note, repair: null, fromSystem });
   type Fresh = Pick<StoredJob, 'kind' | 'equipment' | 'what'> & Partial<StoredJob>;
   /** Everything that can refuse comes before this. `maker` is not told of a job of their own. */
   const make = (fresh: Fresh, maker: string | null): StoredJob => {
@@ -288,7 +299,7 @@ export function createMaintenance({ calls, inside }: Stock, timeZone = 'UTC', cu
       ...fresh,
       id: `J${String(number).padStart(6, '0')}`, number, overdue: false, status: 'open', startedAt: null, workDone: null, hoursWorked: null,
       certificate: false, doneOn: null, cancelledOn: null, cancelledWhenDue: null, reason: null, cost: null, drafts: 0,
-      lastPart: fresh.parts?.length ?? 0,
+      lastStep: fresh.steps?.length ?? 0, lastPart: fresh.parts?.length ?? 0,
     };
     jobs.set(job.id, job);
     if (job.assignedTo !== null && job.assignedTo !== maker) tell({ to: job.assignedTo, about: 'assigned', job: job.id });
@@ -300,7 +311,7 @@ export function createMaintenance({ calls, inside }: Stock, timeZone = 'UTC', cu
     return make({
       kind: 'maintenance', equipment: plan.equipment, plan: plan.id, what: plan.name, due, plannedFor: later(due, today()),
       assignedTo: plan.technician ?? machineOf(plan.equipment).responsible, certificateRequired: plan.certificate ?? false,
-      steps: (plan.steps ?? []).map((what, index) => newStep(what, index)), parts: partsFor(plan.parts),
+      steps: (plan.steps ?? []).map((what, index) => newStep(what, index, true)), parts: partsFor(plan.parts),
     }, maker);
   };
 
@@ -343,9 +354,10 @@ export function createMaintenance({ calls, inside }: Stock, timeZone = 'UTC', cu
   };
   /** Rule 170, for a job whose work was done on `day`. */
   const endingWith = (equipment: string, runsAgain: RunsAgain | undefined, day: Day) => {
+    if (typeof runsAgain === 'object') refuse(170, `Does ${equipment} run again? There is a time, and no yes`);
     if (runsAgain === undefined || !goingOn(equipment)) return () => {};
     if (runsAgain === true && day < today()) refuse(170, `The work was done ${day}: since when does ${equipment} run again?`);
-    return ending(equipment, runsAgain === true ? now() : runsAgain);
+    return ending(equipment, runsAgain === true ? now() : (runsAgain as number));
   };
 
   // ---- Parts ----
@@ -400,7 +412,7 @@ export function createMaintenance({ calls, inside }: Stock, timeZone = 'UTC', cu
     if (broken.length === 0) return {};
     const repair = make({
       kind: 'repair', equipment: job.equipment, what: broken[0].what, reportedBy: by.user, foundBy: id, plannedFor: today(),
-      assignedTo: job.assignedTo ?? machineOf(job.equipment).responsible, steps: broken.map(({ what, note }, index) => newStep(what, index, note)),
+      assignedTo: job.assignedTo ?? machineOf(job.equipment).responsible, steps: broken.map(({ what, note }, index) => newStep(what, index, true, note)),
     }, by.user);
     for (const step of broken) step.repair = repair.id;
     return { repair: repair.id };
@@ -464,20 +476,26 @@ export function createMaintenance({ calls, inside }: Stock, timeZone = 'UTC', cu
     return { made: [movement] };
   };
 
-  const usedBy = (wanted: (names: { equipment: string; job: string | null }) => boolean, by: Person) => {
+  type Wanted = (names: { equipment: string; job: string | null }) => boolean;
+  /** Rule 173: what the posted movements of these kinds moved, `less` counted against it. */
+  const movedBy = (wanted: Wanted, by: Person, plus: Movement['type'][], less: Movement['type'][] = []) => {
     allow(by, 'read stock movements');
     const sum = new Map<string, bigint>();
     for (const { id, type, status, postedLines = [] } of movements.values()) {
       const names = named.get(id);
-      if (status !== 'posted' || !names || !wanted(names)) continue;
+      if (status !== 'posted' || !names || !wanted(names) || ![...plus, ...less].includes(type)) continue;
       for (const { item, baseQuantity } of postedLines) {
         const size = parseDecimal(baseQuantity)!;
-        sum.set(item, (sum.get(item) ?? 0n) + (type === 'issue' ? size : -size));
+        sum.set(item, (sum.get(item) ?? 0n) + (plus.includes(type) ? size : -size));
       }
     }
     return Object.fromEntries([...sum].filter(([, size]) => size !== 0n).sort(([a], [b]) => compare(a, b)).map(([item, size]) => [item, formatDecimal(size)]));
   };
 
+  const usedBy = (wanted: Wanted, by: Person) => movedBy(wanted, by, ['issue'], ['receipt']);
+  const takenAndBroughtBackBy = (wanted: Wanted, by: Person) => ({ taken: movedBy(wanted, by, ['issue']), broughtBack: movedBy(wanted, by, ['receipt']) });
+
+  const stepOf = (job: StoredJob, number: number) => known(job.steps.find(({ step }) => step === number), `step ${number} of ${job.id}`);
   const partOf = (job: StoredJob, number: number) => known(job.parts.find(({ part }) => part === number), `part ${number} of ${job.id}`);
   /** Rule 172. */
   const mustNotBeAskedFor = (part: StoredPart) => {
@@ -510,6 +528,15 @@ export function createMaintenance({ calls, inside }: Stock, timeZone = 'UTC', cu
       }
       machines.set(code, { ...equipment, active });
     }),
+    /** Only while nothing names it. */
+    deleteEquipment: (code: string, by = ADMIN) => answer(() => {
+      allow(by, 'write equipment and plans');
+      machineOf(code);
+      for (const [what, all] of [['job', jobs], ['plan', plans], ['standstill', standstills], ['stock movement', named]] as const) {
+        if ([...all.values()].some(({ equipment }) => equipment === code)) refuse('document', `${code} has a ${what}`);
+      }
+      machines.delete(code);
+    }),
     equipment: (code: string) => ({ ...machineOf(code), standingSince: goingOn(code)?.from ?? null }),
     machines: () => [...machines.keys()],
     savePlan: (plan: Plan, by = ADMIN) => answer(() => {
@@ -518,6 +545,8 @@ export function createMaintenance({ calls, inside }: Stock, timeZone = 'UTC', cu
       machineOf(plan.equipment);
       const before = plans.get(plan.id);
       if (before && before.equipment !== plan.equipment) refuse('document', `${plan.id} is a plan of ${before.equipment} and stays one`);
+      const other = [...plans.values()].find(({ id, equipment, name }) => id !== plan.id && equipment === plan.equipment && name === plan.name);
+      if (other) refuse('document', `${plan.equipment} has a plan *${plan.name}* already, ${other.id}`);
       plans.set(plan.id, checkPlan(plan));
     }),
     /** Rule 161. */
@@ -555,27 +584,28 @@ export function createMaintenance({ calls, inside }: Stock, timeZone = 'UTC', cu
     }),
     /** A file that somebody uploaded. */
     uploadPicture: (id: string, by: Person) => void pictures.set(id, by.user),
-    /** Rule 162. `standsStillSince` is left out when the machine runs. */
-    reportFault: ({ equipment, what, picture, standsStillSince }: { equipment: string; what: string; picture?: string; standsStillSince?: number }, by = ADMIN) =>
+    /** Rule 162. `standsStillSince` is left out when the machine runs. With a time, `standsStill` is only needed to say no all the same. */
+    reportFault: ({ equipment, what, picture, standsStillSince, standsStill = standsStillSince !== undefined }: FaultReport, by = ADMIN) =>
       answer(() => {
         allow(by, 'report a fault');
         mustBeActive(equipment);
         if (!what.trim()) refuse(162, 'What is wrong?');
         if (picture !== undefined && pictures.get(picture) !== by.user) refuse(162, `${picture} is not a picture of ${by.user}`);
-        const begin = standsStillSince === undefined ? () => {} : beginning(equipment, standsStillSince, 'breakdown');
+        if (!standsStill && standsStillSince !== undefined) refuse(162, `Does ${equipment} stand still? There is a time, and no yes`);
+        const begin = standsStill ? beginning(equipment, standsStillSince ?? now(), 'breakdown') : () => {};
         const there = [...jobs.values()].filter((job) => job.equipment === equipment && job.kind === 'repair' && isUnfinished(job)).map(({ id }) => id);
-        const { id } = make({
+        const { id, assignedTo } = make({
           kind: 'repair', equipment, what, reportedBy: by.user, faultOn: today(), plannedFor: today(), assignedTo: machineOf(equipment).responsible,
         }, by.user);
         begin(id);
-        return { made: [id], there };
+        return { made: [id], there, wentTo: assignedTo! };
       }),
     saveJob: ({ kind, equipment, what, due, plannedFor, assignedTo, steps = [], parts }: NewJob, by = ADMIN) => answer(() => {
       allow(by, 'write a job');
       mustBeActive(equipment);
       const job = make({
         kind, equipment, what, due: due ?? null, plannedFor: plannedFor ?? null, assignedTo: assignedTo ?? null,
-        steps: steps.map((step, index) => newStep(step, index)), parts: partsFor(parts),
+        steps: steps.map((step, index) => newStep(step, index, false)), parts: partsFor(parts),
       }, by.user);
       return { made: [job.id] };
     }),
@@ -588,11 +618,25 @@ export function createMaintenance({ calls, inside }: Stock, timeZone = 'UTC', cu
       Object.assign(job, patch, hours, job.plan === null && due !== undefined ? { due } : {});
       if (job.assignedTo !== null && job.assignedTo !== before && job.assignedTo !== by.user) tell({ to: job.assignedTo, about: 'assigned', job: id });
     }),
-    setStep: (id: string, number: number, { result, note }: { result?: Result | null; note?: string | null }, by = ADMIN) => answer(() => {
-      const job = editable(id, by);
-      const step = known(job.steps.find((one) => one.step === number), `step ${number} of ${id}`);
+    setStep: (id: string, number: number, { result, note, what }: { result?: Result | null; note?: string | null; what?: string }, by = ADMIN) => answer(() => {
+      const step = stepOf(editable(id, by), number);
+      if (what !== undefined && step.fromSystem) refuse('document', `Step ${number} of ${id} keeps its words`);
+      if (what !== undefined) step.what = what;
       if (result !== undefined) step.result = result;
       if (note !== undefined) step.note = note;
+    }),
+    /** It comes last. The place of one that was deleted is not given again. */
+    addStep: (id: string, what: string, by = ADMIN) => answer(() => {
+      const job = editable(id, by);
+      job.steps.push(newStep(what, job.lastStep++, false));
+    }),
+    /** Only one that a person added, and that has gone into no repair. */
+    removeStep: (id: string, number: number, by = ADMIN) => answer(() => {
+      const job = editable(id, by);
+      const step = stepOf(job, number);
+      if (step.fromSystem) refuse('document', `Step ${number} of ${id} came with the job`);
+      if (step.repair !== null) refuse('document', `Step ${number} of ${id} went into ${step.repair}`);
+      job.steps.splice(job.steps.indexOf(step), 1);
     }),
     addPart: (id: string, part: PartWanted, by = ADMIN) => answer(() => {
       const job = editable(id, by);
@@ -632,9 +676,10 @@ export function createMaintenance({ calls, inside }: Stock, timeZone = 'UTC', cu
     }),
     /** A job as its reader sees it: the cost is there for those who may see it. */
     job: (id: string, by = ADMIN): Job & { cost?: string | null } => {
-      const { cost, parts, lastPart: _, drafts: __, ...job } = jobOf(id);
+      const { cost, parts, lastStep: _, lastPart: __, drafts: ___, ...job } = jobOf(id);
       return {
         ...job,
+        machineStandsStill: goingOn(job.equipment) !== undefined,
         steps: job.steps.map((step) => ({ ...step })),
         parts: parts.map(({ link, ...part }) => ({ ...part, asked: askedOn({ link, ...part }) })),
         ...(mayInWorkshop(by.sets, 'see and enter the cost of outside work') ? { cost: cost === null ? null : formatDecimal(cost) } : {}),
@@ -718,6 +763,9 @@ export function createMaintenance({ calls, inside }: Stock, timeZone = 'UTC', cu
     /** Rule 173, by item in its base unit; what comes to nothing is left out. */
     usedOnJob: (id: string, by = ADMIN) => usedBy(({ job }) => job === jobOf(id).id, by),
     usedOnEquipment: (code: string, by = ADMIN) => usedBy(({ equipment }) => equipment === machineOf(code).code, by),
+    /** The two numbers that the app shows instead: *used* is the first less the second. */
+    takenAndBroughtBackOnJob: (id: string, by = ADMIN) => takenAndBroughtBackBy(({ job }) => job === jobOf(id).id, by),
+    takenAndBroughtBackOnEquipment: (code: string, by = ADMIN) => takenAndBroughtBackBy(({ equipment }) => equipment === machineOf(code).code, by),
 
     // ---- Notices ----
 

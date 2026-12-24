@@ -5,18 +5,18 @@
 import type { Model } from './model';
 
 /** One person's act; `person` counts from 0 and tells apart people who do the same thing. */
-export type Deed = (model: Model, person: number) => void;
+export type Deed<M = Model> = (model: M, person: number) => void;
 
 /**
  * The different outcomes of all orders. `start` makes the model anew each time; `read` picks what counts as the outcome. The same
  * function given several times is one kind of deed: 40 equal ones have one order. With `same`, two beginnings that did the same
  * number of each kind and leave the same `same(model)` are gone on with only once: it has to hold everything that the rest depends on.
  */
-export function allowedOutcomes<T>(start: () => Model, deeds: Deed[], read: (model: Model) => T, same?: (model: Model) => unknown): T[] {
+export function allowedOutcomes<T, M = Model>(start: () => M, deeds: Deed<M>[], read: (model: M) => T, same?: (model: M) => unknown): T[] {
   const found = new Map<string, T>();
   const seen = new Set<string>();
   const kinds = [...new Set(deeds)];
-  const goOn = (done: Deed[]) => {
+  const goOn = (done: Deed<M>[]) => {
     const left = kinds.map((kind) => deeds.filter((deed) => deed === kind).length - done.filter((deed) => deed === kind).length);
     const isEnd = done.length === deeds.length;
     if (isEnd || same) {
