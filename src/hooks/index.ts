@@ -25,7 +25,7 @@ export { KeepDeliveryWithDraft } from './delivery.hook.js';
 export { KeepDeliveryLineWithDraft } from './delivery-line.hook.js';
 export { KeepPurchaseReceiptWithDraft } from './purchase-receipt.hook.js';
 export { KeepPurchaseReceiptLineWithDraft } from './purchase-receipt-line.hook.js';
-export { DeletedEquipment, KeepMeterUnit, RestingEquipment } from './equipment.hook.js';
+export { DeletedEquipment, EmptyMeterUnit, KeepMeterUnit, RestingEquipment } from './equipment.hook.js';
 export { KeepEquipmentStandstill, ShowEquipmentStandstill } from './equipment-standstill.hook.js';
 export { KeepMaintenanceJobPart, KeepMaintenanceJobStep } from './maintenance-job-line.hook.js';
 export { KeepUnfinishedMaintenanceJob, LinesOfNewMaintenanceJob, NewMaintenanceJob, TellWhoGetsMaintenanceJob } from './maintenance-job.hook.js';

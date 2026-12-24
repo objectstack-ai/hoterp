@@ -10,7 +10,7 @@ const HEAD = ['name', 'instructions', 'every', 'every_unit', 'counted_from', 'da
  * when its meter counts in another unit or has never been read. The answer names them.
  *
  * It takes the machines one after the other in the order of their ids, so that two people who copy at once do not wait for each other in a circle. The steps and
- * parts come with their places, so the hooks of these lines pass them by.
+ * parts come with their places and as `copied`, so they pass the hooks of these lines by (src/maintenance/guards.ts).
  */
 const COPY = `
 pressedBy('erp_manage_maintenance');
@@ -23,10 +23,14 @@ return ctx.api.transaction(async () => {
   const linesOf = (lines, ...fields) => ctx.api.object('erp_maintenance_plan_' + lines).find({ where: { maintenance_plan: original.id }, fields: ['id', 'position', ...fields], limit: 1000 });
   const steps = await linesOf('step', 'what');
   const parts = await linesOf('part', 'item', 'quantity', 'unit');
+  // On PostgreSQL a machine takes about 80 milliseconds and a line 1.6, so this is about 13 of the 30 seconds that a button has.
+  const lines = steps.length + parts.length;
+  const most = Math.floor(8_000 / (50 + lines));
+  if (chosen.length > most) throw { code: 'TOO_MANY_MACHINES', params: { plan: original.name, lines: String(lines), most: String(most) } };
   const head = Object.fromEntries(${JSON.stringify(HEAD)}.map((field) => [field, original[field]]));
   const places = (lines) => Math.max(-1, ...lines.map((line) => Number(line.position))) + 1;
 
-  let copies = 0;
+  const made = [];
   const left = [];
   for (const id of chosen) {
     const machine = await takeMachine(id);
@@ -39,13 +43,16 @@ return ctx.api.transaction(async () => {
     const copy = await Plans.insert({
       ...head, equipment: id, first_due_on: original.every == null ? null : dayText(input.first_due_on), last_step: places(steps), last_part: places(parts),
     });
-    const copyLines = async (lines, theirs) => {
-      if (theirs.length) await ctx.api.object('erp_maintenance_plan_' + lines).insert(theirs.map(({ id: _, ...line }) => ({ ...line, maintenance_plan: copy.id })));
-    };
-    await copyLines('step', steps);
-    await copyLines('part', parts);
-    copies++;
+    made.push(copy.id);
   }
+  // All lines together: one statement for hundreds of them is several times as fast as one for each plan.
+  const copyLines = async (lines, theirs) => {
+    const all = made.flatMap((maintenance_plan) => theirs.map(({ id: _, ...line }) => ({ ...line, copied: true, maintenance_plan })));
+    for (let i = 0; i < all.length; i += 500) await ctx.api.object('erp_maintenance_plan_' + lines).insert(all.slice(i, i + 500));
+  };
+  await copyLines('step', steps);
+  await copyLines('part', parts);
+  const copies = made.length;
   const left_out = left.sort().join(', ');
   return { copies, left_out, ...(left.length ? { outcome: copies ? 'some' : 'none' } : {}) };
 }, { require: true });
@@ -74,6 +81,6 @@ export const CopyMaintenancePlan = defineAction({
     some: 'New plans: {{ result.copies }}. Left out, because they have a plan of this name already, or a meter that does not fit or was never read: {{ result.left_out }}.',
     none: 'Nothing was copied. These have a plan of this name already, or a meter that does not fit or was never read: {{ result.left_out }}.',
   },
-  refusals: refusals(...JOB_BUTTON_REFUSALS, 'FIRST_DATE_MISSING', 'PLAN_TOO_LONG', 'SERVICE_NOT_IN_STOCK', 'UNIT_NOT_OF_ITEM'),
+  refusals: refusals(...JOB_BUTTON_REFUSALS, 'FIRST_DATE_MISSING', 'TOO_MANY_MACHINES'),
   body: jobButtonBody(COPY),
 });

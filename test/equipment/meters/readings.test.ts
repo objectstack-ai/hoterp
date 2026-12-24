@@ -81,6 +81,13 @@ describe('Readings of a meter', () => {
   it('the unit of a meter stays once there is a reading or a plan by run', async () => {
     const setUnit = (code: string, meter_unit: string | null) => room.change(MACHINE, room.idOf(code), { meter_unit });
     allowed(await setUnit('SAW', 'KMT'));
+    // An empty text is no unit, for a machine that is changed and for a new one.
+    const unitOf = async (code: string) => (await room.rows(MACHINE, { code }))[0].meter_unit;
+    allowed(await setUnit('SAW', ''));
+    expect(await unitOf('SAW')).toBeNull();
+    const bare = await room.create('maintenanceManager', MACHINE, { code: 'BARE', name: 'No meter', responsible: room.people.Dana, meter_unit: '' });
+    expect(await unitOf('BARE')).toBeNull();
+    allowed(await room.call('maintenanceManager', 'DELETE', `/data/${MACHINE}/${bare.id}`));
     allowed(await setUnit('SAW', 'HUR'));
     allowed(await room.read('SAW', 5));
     expect(await setUnit('SAW', 'KMT')).toEqual(notSaved('has been read'));

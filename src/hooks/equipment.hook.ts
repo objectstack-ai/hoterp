@@ -41,6 +41,16 @@ export const DeletedEquipment = defineHook({
   body: { language: 'js', source: `${LOCKS}await takeMachine(ctx.previous.id);`, capabilities: ['api.read', 'api.write'], timeoutMs: 30_000 },
 });
 
+/** A machine has a meter when it has a unit, so an empty text, which only the API can send, is no unit. */
+export const EmptyMeterUnit = defineHook({
+  name: 'erp_equipment_meter_unit_empty',
+  label: 'An empty unit is no unit',
+  object: 'erp_equipment',
+  events: ['beforeInsert', 'beforeUpdate'],
+  condition: P`has(record.meter_unit) && record.meter_unit != null && isBlank(record.meter_unit)`,
+  body: { language: 'js', source: 'ctx.input.meter_unit = null;', capabilities: [], timeoutMs: 30_000 },
+});
+
 /** Rule 151: readings and plans by run are in the unit of the meter. */
 export const KeepMeterUnit = defineHook({
   name: 'erp_equipment_meter_unit',

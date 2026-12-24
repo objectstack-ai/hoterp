@@ -174,6 +174,27 @@ describe('Meters that several people read at once', () => {
     expect(plans.map(({ equipment, next_due_run }) => [machines.indexOf(equipment), Number(next_due_run)]).sort((a, b) => a[0] - b[0])).toEqual(machines.map((_, i) => [i, 100 * (i + 1) + 5_000]));
   });
 
+  it.each([[20, 20, 3], [100, 20, 3], [40, 100, 50]])('a plan goes to %i machines at once, with %i steps and %i parts', async (machines, steps, parts) => {
+    const about = `COPY-${machines}-${steps}`;
+    await query(`insert into ${MACHINE} (id, organization_id, code, name, responsible, active, last_reading) select '${about}-' || n, (select organization_id from ${MACHINE} limit 1), '${about}-' || n, 'Copy ' || n, '${room.people.Dana}', true, 0 from generate_series(0, ${machines + 1}) n`);
+    const plan = await planned(`${about}-0`, about, { every: 1, every_unit: 'years', first_due_on: day(90) });
+    const lines = (object: string, count: number, columns: string, values: string) => query(
+      `insert into ${object} (id, organization_id, maintenance_plan, position, ${columns}) select '${about}-${columns[0]}' || n, organization_id, id, n, ${values} from ${PLAN}, generate_series(0, ${count - 1}) n where id = '${plan}'`);
+    await lines(`${PLAN}_step`, steps, 'what', `'Look at it'`);
+    await lines(`${PLAN}_part`, parts, 'item, quantity, unit', `'${room.idOf('BELT')}', 1, 'H87'`);
+    const copy = (count: number) => room.press(PLAN, 'erp_copy_maintenance_plan', plan, 'maintenanceManager', { machines: Array.from({ length: count }, (_, i) => `${about}-${i + 1}`), first_due_on: day(90) });
+    // 40 machines are the most for the longest plan.
+    if (steps === 100) expect(await copy(machines + 1)).toMatchObject({ ok: false, status: 400, code: 'TOO_MANY_MACHINES', message: expect.stringContaining('at most 40 machines') });
+    const from = performance.now();
+    const answer = await copy(machines);
+    console.log(`milliseconds of a copy to ${machines} machines with ${steps} steps and ${parts} parts: ${Math.round(performance.now() - from)}`);
+    expect(answer, answer.message).toMatchObject({ ok: true });
+    for (const [object, count] of [[PLAN, machines], [`${PLAN}_step`, machines * steps], [`${PLAN}_part`, machines * parts]] as const) {
+      const on = object === PLAN ? 'l.id' : 'l.maintenance_plan';
+      expect(await query(`select count(*)::int as count from ${object} l join ${PLAN} p on p.id = ${on} where p.name = '${about}' and p.id <> '${plan}'`)).toEqual([{ count }]);
+    }
+  }, 120_000);
+
   it('200 plans by run get their jobs within a minute, and a check with nothing new takes seconds', async () => {
     await query(`insert into ${MACHINE} (id, organization_id, code, name, responsible, active, meter_unit, last_reading) select 'fleet-' || n, (select organization_id from ${MACHINE} limit 1), 'FLEET-' || n, 'Fleet ' || n, '${room.people.Dana}', true, 'KMT', 1 from generate_series(1, 200) n`);
     await query(`insert into ${READING} (id, organization_id, equipment, read_on, value, run, carried_over, new_meter, entry, meter_unit) select 'reading-' || id, organization_id, id, current_date, 5000, 5000, 0, false, 1, 'KMT' from ${MACHINE} where id like 'fleet-%'`);

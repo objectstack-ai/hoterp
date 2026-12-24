@@ -100,4 +100,5 @@ You have three forklifts and one good plan. A maintenance manager opens the plan
 - A machine is left out when it has a plan of this name already, when its meter counts in another unit, or when its meter was never read. The answer names
   them.
 - The copies are plans of their own. A later change to one does not change the others.
+- A plan with 20 steps goes to more than 100 machines at once, and the longest plan to 40. Choose more, and the button says how many fit.
 - Files that are attached to the plan are not copied.

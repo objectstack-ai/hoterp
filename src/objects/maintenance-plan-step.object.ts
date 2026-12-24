@@ -26,6 +26,8 @@ export const MaintenancePlanStep = ObjectSchema.create({
     },
     ...place,
     what: whatToDo,
+    // *Copy to Other Equipment* copied it from another plan (src/maintenance/guards.ts).
+    copied: { type: 'boolean', label: 'Copied', readonly: true, hidden: true, defaultValue: false },
   },
   indexes: [{ fields: ['maintenance_plan', 'position'] }],
 });

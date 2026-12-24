@@ -1,6 +1,6 @@
 import { P } from '@objectstack/spec';
 import { defineHook } from '@objectstack/spec/data';
-import { BY_PERSON, itemOfPart, lineOf, PLAN_PARTS, PLAN_STEPS } from '../maintenance/guards.js';
+import { BY_PERSON, itemOfPart, lineOf, PLAN_PARTS, PLAN_STEPS, planLineWrittenByHand } from '../maintenance/guards.js';
 import { machineNeedsMeter } from '../maintenance/meters.js';
 import { partOfPlan } from '../maintenance/parts.js';
 import { planSaved, roomOnPlan } from '../maintenance/plans.js';
@@ -44,6 +44,7 @@ export const KeepMaintenancePlanStep = defineHook({
   label: 'A step has its place in its plan',
   object: 'erp_maintenance_plan_step',
   events,
+  condition: planLineWrittenByHand,
   refusals: refusals('LINE_STAYS', 'DOCUMENT_BUSY'),
   runAs: 'system',
   body: { language: 'js', source: BY_PERSON + lineOf(PLAN_STEPS), capabilities, timeoutMs: 30_000 },
@@ -53,13 +54,14 @@ export const KeepMaintenancePlanPart = defineHook({
   label: 'A part has its place in its plan',
   object: 'erp_maintenance_plan_part',
   events,
+  condition: planLineWrittenByHand,
   refusals: refusals('LINE_STAYS', 'DOCUMENT_BUSY', 'QUANTITY_NOT_ABOVE_ZERO', 'TOO_MANY_DECIMALS', 'UNIT_NOT_OF_ITEM', 'SERVICE_NOT_IN_STOCK'),
   runAs: 'system',
   body: { language: 'js', source: BY_PERSON + lineOf(PLAN_PARTS) + itemOfPart + partOfPlan, capabilities, timeoutMs: 30_000 },
 });
 
 /** A plan has at most 100 steps and 50 parts. ⛔ `roomOnPlan` is card 3's. */
-const room = { events: ['afterInsert'] as 'afterInsert'[], onError: 'abort' as const, refusals: refusals('PLAN_TOO_LONG'), runAs: 'system' as const };
+const room = { events: ['afterInsert'] as 'afterInsert'[], condition: planLineWrittenByHand, onError: 'abort' as const, refusals: refusals('PLAN_TOO_LONG'), runAs: 'system' as const };
 export const RoomForMaintenancePlanStep = defineHook({
   name: 'erp_maintenance_plan_step_room',
   label: 'A plan has room for 100 steps',

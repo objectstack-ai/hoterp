@@ -37,6 +37,7 @@ export const MAINTENANCE_REFUSALS = {
     message: '{{plan}} 已有 100 个步骤，一个计划最多 100 个。',
     reasons: { parts: { message: '{{plan}} 已有 50 种备件，一个计划最多 50 种。' } },
   },
+  TOO_MANY_MACHINES: { message: '{{plan}} 共有 {{lines}} 个步骤和备件，一次最多复制到 {{most}} 台设备。请先复制到这些设备，再复制到其余设备。' },
 
   PLAN_INACTIVE: { message: '{{plan}} 已停用，不会生成工单。请先启用计划。' },
   PLAN_HAS_JOB: {

@@ -86,6 +86,12 @@ export const MAINTENANCE_REFUSALS = {
     params: ['plan'],
     reasons: { parts: { message: '{{plan}} already has 50 parts, and a plan has no more than that.' } },
   },
+  // Copy to Other Equipment has to be done within the 30 seconds that the platform gives a button.
+  TOO_MANY_MACHINES: {
+    message: '{{plan}} has {{lines}} steps and parts, so it is copied to at most {{most}} machines at once. Copy it to these first and then to the others.',
+    status: 400,
+    params: ['plan', 'lines', 'most'],
+  },
 
   // 159, 161: the jobs of a plan
   PLAN_INACTIVE: { message: '{{plan}} is inactive, so it makes no job. Make the plan active first.', status: 409, params: ['plan'] },
