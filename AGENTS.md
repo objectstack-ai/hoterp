@@ -66,8 +66,8 @@ a file in its layout or a connection to it (product owner's decision, 2026-12-24
    files set it.
 9. **Hook and action bodies run in a sandbox with no module scope.** Declare every constant and helper inside the body.
 10. **The default record page and form first.** An authored one states in the file which business need the default cannot meet.
-11. **Every change ships complete**: English labels and help text, permissions, a phone-usable screen, demo data, and the
-    user docs it affects, in the same PR.
+11. **Every change ships complete**: English labels and help text with their Simplified Chinese (see *Language*), permissions, a
+    phone-usable screen, demo data, and the user docs it affects, in the same PR.
 
 ## Testing
 
@@ -155,5 +155,10 @@ in the PR.
 
 ## Language
 
-始终使用中文与用户沟通。The product's first version is English only: no second language
-pack, README or manual. Code, identifiers, commit messages, PR titles and bodies, and code comments are in English.
+始终使用中文与用户沟通。Code, identifiers, commit messages, PR titles and bodies, and code comments are in English.
+
+The product is written in English, and its screens are kept in Simplified Chinese beside it (product owner's request, 2026-12-24:
+「是否可以同步做中文国际化了。」). A card that adds a label, a message or a refusal adds its Chinese in the same PR: in
+`src/translations/zh-Hans/` with the terms of `words.ts` there, or, for a text written in a page, beside its English. `pnpm i18n:check`
+fails for a missing label and `pnpm typecheck` for a missing refusal; nothing checks a page text. The README, the manual and the demo
+data are in English only for now.

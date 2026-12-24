@@ -1,0 +1,43 @@
+import type { ObjectTranslationData } from '@objectstack/spec/system';
+import { PostReceipt, ReturnReceipt, ReverseReceipt } from '../../../actions/index.js';
+import { GOODS_DATE, goodsFields } from '../order-words.js';
+import { refusalsOf } from '../refusals.js';
+
+export const erp_purchase_receipt: ObjectTranslationData = {
+  label: '收货单',
+  pluralLabel: '收货单',
+  description: '供应商按采购订单送来的货物，或退回供应商的货物。',
+  fields: {
+    ...goodsFields,
+    receipt_number: { label: '单号' },
+    kind: { label: '类型', options: { receipt: '收货', return: '退货' } },
+    supplier: { label: '供应商' },
+    supplier_document_number: { label: '对方单号', help: '供应商送货单上的号码。' },
+    receipt_date: { label: '日期', help: GOODS_DATE },
+    warehouse: { label: '仓库', help: '货物收入或退出的仓库。只有服务时不需要填写。' },
+  },
+  _actions: {
+    erp_post_receipt: {
+      label: '过账',
+      confirmText: '确定过账 {{ record.receipt_number }}？过账后不能再修改，只能冲销。',
+      successMessage: '{{ record.receipt_number }} 已过账。',
+      refusals: refusalsOf(PostReceipt),
+    },
+    erp_return_receipt: {
+      label: '退货',
+      description: '生成一张退货草稿，包含所有还没有退回的货物。',
+      successMessage: '已生成退货草稿 {{ result.receipt_number }}。',
+      refusals: refusalsOf(ReturnReceipt),
+    },
+    erp_reverse_receipt: {
+      label: '冲销',
+      description: '用于本来就不该过账的收货单。货物确实退回供应商的，请用“退货”。',
+      submitText: '冲销',
+      successMessage: '{{ record.receipt_number }} 已由 {{ result.receipt_number }} 冲销。',
+      params: { receipt_date: { label: '日期', helpText: '留空表示今天。不能早于收货日期，也不能晚于今天。' } },
+      refusals: refusalsOf(ReverseReceipt),
+    },
+  },
+  _views: { default: { label: '全部收货单' }, drafts: { label: '草稿' } },
+  _sections: { receipt: { label: '收货' }, lines: { label: '明细' }, more: { label: '其他' } },
+};

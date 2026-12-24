@@ -1,0 +1,94 @@
+import type { ObjectTranslationData } from '@objectstack/spec/system';
+import { atMostFiveDecimals } from './words.js';
+
+/** What the lines of both orders, and those of receipts and deliveries, have in common: the Chinese of `src/objects/order-lines.ts`. */
+type Fields = NonNullable<ObjectTranslationData['fields']>;
+
+const lines = { inlineTitle: '明细', relatedListTitle: '明细' };
+export const document = (label: string) => ({ label, ...lines });
+
+const itemOfLine = {
+  line_number: { label: '行号' },
+  item: { label: '物料' },
+  item_code: { label: '物料编码' },
+  quantity: { label: '数量' },
+  unit: { label: '单位', help: '物料的基本单位或其他单位之一。' },
+  base_quantity: { label: '基本单位数量' },
+  base_unit: { label: '基本单位' },
+} satisfies Fields;
+
+/** `moved` is 已发 on a sales order and 已收 on a purchase order, `open` 未发 or 未收, `replace` 待补发 or 待补收. */
+export const orderLine = ({ moved, open, replace, movedHelp }: { moved: string; open: string; replace: string; movedHelp: string }) => ({
+  name: { label: '名称' },
+  ...itemOfLine,
+  description: { label: '说明', help: '打印在物料旁边。' },
+  base_units_per_unit: { label: '折合基本单位', help: '这一行首次确认时，一个这种单位等于多少基本单位。' },
+  warehouse: { label: '仓库', help: '留空时使用订单的仓库。服务没有仓库。' },
+  confirmed: { label: '已确认' },
+  unit_changed: { label: '单位已改' },
+  price: { label: '价格', help: '本行一个单位的不含税价格，按订单币种。' },
+  discount: { label: '折扣' },
+  amount: { label: '金额' },
+  ordered_quantity: { label: '已订数量', help: '订单最近一次确认时，这一行订购的数量。' },
+  delivered_quantity: { label: `${moved}数量`, help: movedHelp },
+  returned_quantity: { label: '已退数量', help: '已经退回的数量。' },
+  to_replace_quantity: { label: `${replace}数量`, help: '已退数量中要求补货的部分。' },
+  open_quantity: { label: `${open}数量`, help: '订单关闭或取消后为零。' },
+  billed_quantity: { label: '已开票数量', help: '目前总是零，开票功能在以后的版本提供。' },
+}) satisfies Fields;
+
+export const partyOfLine = (label: string) => ({ label, help: '订单确认时从订单带入。' });
+
+/** The lines of receipts and deliveries. */
+export const movedLine: Fields = {
+  ...itemOfLine,
+  scanned_barcode: { label: '条码', help: '扫描或输入条码，保存时自动填入订单行和单位。' },
+  order_line: { label: '订单行' },
+  batch: { label: '批次' },
+  base_units_per_unit: { label: '折合基本单位', help: '过账时，一个这种单位等于多少基本单位。' },
+  returned_line: { label: '退回的明细行', help: '这些货物原来所在的明细行。' },
+  replacement_wanted: { label: '要求补货', help: '退回的数量会重新计入订单，等待补货。' },
+};
+
+/** What both orders keep. */
+export const orderFields = {
+  order_number: { label: '单号' },
+  revision: { label: '版次', help: '订单确认过的次数。' },
+  first_confirmed_at: { label: '首次确认时间' },
+  status: { label: '状态', options: { draft: '草稿', confirmed: '已确认', closed: '已关闭', cancelled: '已取消' } },
+  order_date: { label: '订单日期', help: '不能晚于今天。' },
+  note: { label: '备注' },
+  total: { label: '合计', help: '不含税。' },
+  last_line_number: { label: '最后行号' },
+  today: { label: '今天' },
+} satisfies Fields;
+
+/** What receipts and deliveries keep. */
+export const goodsFields = {
+  status: { label: '状态', options: { draft: '草稿', posted: '已过账', reversed: '已冲销', reversal: '冲销单' } },
+  note: { label: '备注' },
+  posted_at: { label: '过账时间' },
+  last_line_number: { label: '最后行号' },
+  today: { label: '今天' },
+  reverses: { label: '冲销的单据', relatedListTitle: '冲销单' },
+} satisfies Fields;
+export const GOODS_DATE = '货物实际收发的日期。可以早于今天，不能晚于今天。';
+
+export const lineValidations = { erp_quantity_decimals: atMostFiveDecimals('第 {{ record.line_number }} 行：数量') };
+export const orderLineSections = { line: { label: '明细' }, price: { label: '价格' }, quantities: { label: '基本单位数量' } };
+
+/** The buttons that both orders have. */
+export const CONFIRM = {
+  label: '确认',
+  confirmText: '要确认 {{ record.order_number }} 吗？确认后如需修改，要先重新打开。',
+  successMessage: '{{ record.order_number }} 已确认。',
+};
+export const COPY = {
+  label: '复制',
+  description: '新建一张明细和价格相同的草稿，日期为今天。',
+  successMessage: '已新建草稿 {{ result.order_number }}，明细相同。',
+};
+export const CHANGE_DATES = { label: '修改日期', description: '修改已确认订单中勾选行的日期。', successMessage: '日期已修改。' };
+export const EMPTY_DATE = '留空表示去掉日期。';
+/** On the list *Reserved* and on an item. */
+export const RESERVED_BEYOND_STOCK = { label: '超额预留', description: '列出预留数量超过可用库存的地方，以及是哪些订单预留的。' };

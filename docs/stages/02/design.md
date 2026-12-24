@@ -66,8 +66,9 @@ All quantities below are in the item's base unit and are kept on the order line.
 
 A receipt or delivery may cover several orders of one supplier or customer. Every line names an order line; its item is filled
 in from there. On a line made by hand the unit comes from there too, and the quantity is typed. A purchase order line takes
-nothing from the sales order line it names. Goods without an order stay what they are since stage 1: a stock movement with the
-reason purchase or sale.
+nothing from the sales order line it names. The description of an order line starts empty and is printed beside the item; the
+item's own is not copied, because it may be a note that only the company should read. Goods without an order stay what they are
+since stage 1: a stock movement with the reason purchase or sale.
 
 Every line of these documents also stores its item's base unit, for the quantities kept in it: the platform shows the name of a
 stored unit, but only the code of one that a formula returns. An order line also stores its order's customer or supplier,
@@ -495,8 +496,9 @@ Details and conditions are in [`trials.md`](trials.md).
   draft.
 - When a line is deleted that lines of other documents name, the write that empties their link writes those lines only, purchase
   order lines before request lines, and takes no document. Otherwise it would run against the order above. The hook of the
-  deleted line does it before the delete, as the system: the platform would use the rights of whoever deletes, and refuses on a
-  confirmed order. The hook of a line whose link is so emptied writes nothing to its own order.
+  deleted line does it before the delete, as the system: the platform uses the rights of whoever deletes and so refuses Sales,
+  who may not write a purchase order ([#44797](https://github.com/objectstack-ai/objectstack/issues/44797), decided, not in
+  19.0.0). The hook of a line whose link is so emptied writes nothing to its own order.
 - A line saved by hand takes its own document and not the order of a line it names. An order line deleted in the same instant
   can leave it naming nothing, because the platform holds nothing while it looks for what names a record. That is accepted: only
   a line of a draft can be left so, and Post, Confirm and Submit read the named lines again and refuse it. Taking the order in

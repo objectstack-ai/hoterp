@@ -107,6 +107,22 @@ At 1,000,000 ledger rows and 100,000 order lines, 5,000 of them waiting (`test/f
 - ***Reserved beyond stock* worked out as it is opened**: 0.4 to 0.7 s over 5,000 places. An item's stock in every warehouse, with free and
   projected: under 0.1 s.
 
+### What prices add to saving an order
+
+Milliseconds a line for an order of 100 lines (#89), three rounds each, without prices as the skeleton had it and with them:
+
+| | Without | With |
+|---|---|---|
+| New order in one save, no price entered | 84 / 77 / 79 | 92 / 86 / 86 |
+| New order in one save, prices entered | 90 / 84 / 76 | 79 / 79 / 80 |
+| Import, no price entered | 77 / 68 / 72 | 71 / 72 / 70 |
+| Import, prices entered | 73 / 70 / 68 | 67 / 62 / 64 |
+| All 100 lines of a saved order changed in one save | 77 / 78 / 77 | 114 / 117 / 107 |
+
+The target of 10 ms a line holds but for the last row, which is accepted: 3 to 4 s more, for something rarely done. There each line holds its
+order with a write, and that write starts the hook of the order, a sandbox of 20 ms. **To be measured again** when the platform writes many rows
+in one call ([objectstack#44290](https://github.com/objectstack-ai/objectstack/issues/44290)).
+
 ### Other questions
 
 | Tried | Answer |
@@ -119,6 +135,7 @@ At 1,000,000 ledger rows and 100,000 order lines, 5,000 of them waiting (`test/f
 | Confirm that has to wait for someone else | After 10 s it goes through. After 40 s it does not: nothing is written, the order is still a draft and pressing again works. The user reads *Action '…' timed out: it exceeded its 30000 ms time limit while waiting on platform calls, and was stopped.* It is said **only when the other one has finished**, not after 30 s |
 | The company's own header on a print after an upgrade | It stays. The administrator's change is a copy of the whole page, so what a later version changes on that print does not reach the company until the change is taken back |
 | Ticking lines of several orders on a phone | The cards have *Select* under ⋮, and *Deliver* appears for the ticked lines. **Pressing it does nothing**: the platform never opens a dialog for ticked records on a phone ([objectstack#44583](https://github.com/objectstack-ai/objectstack/issues/44583)). On a phone *Deliver* is pressed on each order, or on each line under its ⋮, until that is fixed |
+| Choosing an order line in the grid of a receipt or a delivery | The grid of 19.0.0 **offers lines with nothing open too**: it does not apply `lookupFilters`. The platform has fixed that after 19.0.0 ([objectstack#41749](https://github.com/objectstack-ai/objectstack/issues/41749)). Until then posting refuses such a line, as rule 35 has it |
 | Ticking one line only, on a computer | **The buttons for ticked lines are not there**: with one line ticked the platform shows what is in that line's own menu. So those buttons are in the line's menu too, where a phone shows them as well |
 | The same on a computer | One dialog for all ticked lines, and one run. It then says how many records it took and not the action's own message |
 | Where a list that is worked out when opened can be shown | In the dialog that follows a button, as a table. A page cannot do it in 19.0.0. On a phone the table is wider than the dialog |

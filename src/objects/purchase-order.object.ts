@@ -13,6 +13,7 @@ export const PurchaseOrder = ObjectSchema.create({
   ownership: 'none',
   nameField: 'order_number',
   stageField: false,
+  pinOverview: false, // see src/pages/lines.ts
   closedStates: ORDER_CLOSED_STATES,
   // A phone shows the first three after the number.
   highlightFields: ['order_number', 'supplier', 'status', 'order_date', 'total', 'revision'],
