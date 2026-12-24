@@ -1,6 +1,6 @@
 import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
-import { UNUSED_FIELDS } from '../hooks/stock-movement.hook.js';
+import { UNUSED_ON } from '../hooks/stock-movement.hook.js';
 import { ISSUE_REASONS, OTHER_REASON, RECEIPT_REASONS } from '../objects/stock-reasons.js';
 import { LINE_CHECKS, LINE_REFUSALS } from '../posting/lines.js';
 import { POSTING_REFUSALS, postingBody } from '../posting/posting.js';
@@ -24,7 +24,7 @@ const Movement = ctx.api.object('erp_stock_movement');
 const Line = ctx.api.object('erp_stock_movement_line');
 const id = ctx.recordId;
 const REASONS = ${JSON.stringify(REASONS)};
-const UNUSED_FIELDS = ${JSON.stringify(UNUSED_FIELDS)};
+${UNUSED_ON}
 
 /** Reads the movement and checks all that needs no ledger. Answers its lines, their base quantities, and the ledger rows. */
 const read = async () => {
@@ -58,7 +58,7 @@ const read = async () => {
     if (from) rows.push({ ...row, warehouse: from, quantity: -base_quantity });
     if (to) rows.push({ ...row, warehouse: to, quantity: base_quantity });
   }
-  return { today, date, lines, rows, unused: UNUSED_FIELDS[type].filter((field) => movement[field] != null) };
+  return { today, date, lines, rows, unused: unusedOn(movement).filter((field) => movement[field] != null) };
 };
 
 // Goods that come in may need a balance row. What goes out of a batch may need the lock row of its item, when the batch came in before there were such
