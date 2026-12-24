@@ -30,10 +30,10 @@ describe('Deliver and Receive make drafts', () => {
     const { drafts: [first] } = await room.makes('purchase', order);
     expect(first).toMatchObject({ party: 'MILL', warehouse: 'MAIN', lines: [[`${order.number}/1`, 5, box]] });
     await room.changeDraft('purchase', first, { quantity: 2 });
-    await room.asPosted('purchase', first);
+    await room.posted('purchase', first);
     const { drafts: [second] } = await room.makes('purchase', order);
     await room.changeDraft('purchase', second, { quantity: 350, unit: piece });
-    await room.asPosted('purchase', second);
+    await room.posted('purchase', second);
     expect(await room.line('purchase', order.lines[0])).toMatchObject({ ordered: 1000, delivered: 750, open: 250 });
     const { answer, drafts: [rest] } = await room.makes('purchase', order);
     expect(rest.lines).toEqual([[`${order.number}/1`, 1.25, box]]);
@@ -53,7 +53,7 @@ describe('Deliver and Receive make drafts', () => {
     const { drafts: [first] } = await room.makes('sales', order);
     expect(first.lines).toEqual([[`${order.number}/1`, 2, usGallon]]);
     await room.changeDraft('sales', first, { quantity: 1 });
-    await room.asPosted('sales', first);
+    await room.posted('sales', first);
     expect(await room.line('sales', order.lines[0])).toMatchObject({ ordered: 7.571, delivered: 3.785, open: 3.786 });
     expect((await room.makes('sales', order)).drafts).toMatchObject([{ lines: [[`${order.number}/1`, 3.786, litre]] }]);
   });
@@ -104,7 +104,7 @@ describe('Deliver and Receive make drafts', () => {
     const withGoods = await sold('NORTH', [{ item: 'DESK', quantity: 1 }, { item: 'ASSEMBLY', quantity: 2 }]);
     const { drafts: [draft] } = await room.makes('sales', alone);
     expect(draft).toMatchObject({ party: 'NORTH', warehouse: null, lines: [[`${alone.number}/1`, 4, hour]] });
-    await room.asPosted('sales', draft);
+    await room.posted('sales', draft);
     expect(await room.line('sales', alone.lines[0])).toMatchObject({ delivered: 4, open: 0 });
     expect(await room.nothing('sales', alone)).toBe(`Nothing on ${alone.number} is open.`);
     expect(await room.nothing('sales', withGoods)).toBe(`Nothing on ${withGoods.number} can be delivered now: what is open is not on hand.`);
@@ -158,8 +158,8 @@ describe('Deliver and Receive make drafts', () => {
     expect(await room.nothing('sales', a)).toBe(nothing(a.number));
     const b = await sold('SOUTH', [{ item: 'DESK', quantity: 2 }], BY_HAND);
     expect(await room.nothing('sales', b)).toBe(nothing(b.number));
-    await room.asPosted('sales', first);
-    await room.asPosted('sales', second);
+    await room.posted('sales', first);
+    await room.posted('sales', second);
     expect(await room.onHand()).toEqual({});
     expect([(await room.line('sales', a.lines[1])).open, (await room.line('sales', b.lines[0])).open]).toEqual([1, 2]);
   });
