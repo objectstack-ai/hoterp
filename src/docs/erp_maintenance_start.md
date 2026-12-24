@@ -61,7 +61,7 @@ VAN-1,Yearly Inspection of the Van,1,Years,Fixed Dates,2027-03-31,14,,yes,Book i
 - **Unit of Time** is *Days*, *Weeks*, *Months* or *Years*.
 - **Counted From** is *Fixed Dates* for an inspection whose date stays when it is done late, and *When It Was Done* for everything else.
 - **Technician** is an e-mail address. Leave it empty for the person who maintains the machine.
-- ⚠ **Active: write `no` for now.** An active plan whose day has come gets its job at the next full hour, and a job takes over the steps and parts
+- ⚠ **Active: write `no` for now.** An active plan whose day has come gets its job at the next check, a quarter past every hour, and a job takes over the steps and parts
   that the plan has at that moment. Steps you load later are only in the jobs after it.
 - **A plan is found by its machine and its name.** Loading the file again changes the plans it names, and makes none twice.
 
@@ -90,7 +90,7 @@ Change the Blade,BLADE-300,1,piece
 
 ## Switch the Plans On
 
-Look at two or three plans. Then write `yes` under **Active** in your file of plans and import it once more. At the next full hour HotERP makes the
+Look at two or three plans. Then write `yes` under **Active** in your file of plans and import it once more. At the next quarter past the hour HotERP makes the
 jobs of the plans that are due, and tells the technicians. **Coming Up** shows what follows.
 
 ## What Everybody Finds
@@ -116,8 +116,8 @@ Technicians and maintenance managers begin at **Maintenance → Overview** when 
 
 ## On Paper
 
-Press **Print Job Sheet** on a job. The sheet has the machine, the steps, the parts, and lines to write on: when it was done, the hours, the work and
-a signature. Someone then enters it with **Finish**. The number of the job is on every page. The cost of outside work is never on it.
+Press **Print Job Sheet** on a job. The sheet has the machine with its code and place, the steps, the parts, and lines to write on: when it was done, the hours, the work and
+a signature. Someone then enters it with **Finish**. It says when a certificate is required. The number of the job is on every page. The cost of outside work is never on it.
 
 An administrator writes your company's name and address into the first text of the sheet once.
 

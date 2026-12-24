@@ -12,6 +12,8 @@ let room: Awaited<ReturnType<typeof runWorkshop>>;
 const people = {} as Record<Position, User & { id: string }>;
 const jobs = {} as Record<'rattles' | 'horn' | 'planned' | 'done' | 'overhaul', { id: string; number: string }>;
 let plan: string;
+/** A machine that is not used any more. */
+let resting: string;
 
 test.beforeAll(async () => {
   test.setTimeout(180_000);
@@ -34,9 +36,12 @@ test.beforeAll(async () => {
   };
   expect(await room.call('maintenanceManager', 'PATCH', `/data/erp_equipment/${room.idOf('SAW')}`, { place: 'Hall 2', warranty_until: day(90), supplier: room.idOf('MILL') })).toMatchObject({ ok: true });
 
+  expect(await room.call('maintenanceManager', 'PATCH', `/data/erp_equipment/${room.idOf('VAN')}`, { place: 'Yard' })).toMatchObject({ ok: true });
+  resting = (await room.create('maintenanceManager', 'erp_equipment', { code: 'OLD', name: 'Old Lathe', responsible: room.people.Dana, active: false })).id;
+
   // MJ-000001 to MJ-000005
   jobs.horn = await saved({ machine: 'LIFT', subject: 'Horn is silent', due_on: day(-2), planned_for: day(-2) });
-  ({ id: plan } = await room.plan({ machine: 'LIFT', name: 'Yearly Inspection', every: [1, 'years'], first_due_on: day(5), technician, steps: ['Fork and carriage', 'Chain and mast'], parts: [['FILTER', 2]] }));
+  ({ id: plan } = await room.plan({ machine: 'LIFT', name: 'Yearly Inspection', every: [1, 'years'], first_due_on: day(5), technician, certificate_required: true, steps: ['Fork and carriage', 'Chain and mast'], parts: [['FILTER', 2]] }));
   await pressed('erp_maintenance_plan', 'erp_make_maintenance_job_now', plan, 'technician');
   const [planned] = await room.rows(JOB, { plan });
   jobs.planned = { id: planned.id, number: planned.job_number };
@@ -123,6 +128,11 @@ for (const [screen, use] of SCREENS) {
       await expect(main.getByText('This machine runs')).toBeVisible();
       await expect(main.getByText('Horn is silent').first()).toBeVisible();
       await expect(main.getByText('Tyre is flat')).toHaveCount(0); // it is done
+      await goTo(page, `erp_equipment/record/${resting}`);
+      await expect(main.getByText('This machine is not active')).toBeVisible();
+      await expect(main.getByText(/This machine (runs|stands still)/)).toHaveCount(0);
+      await expect(page.getByRole('button', { name: 'Report a Fault' })).toHaveCount(0);
+      await shot(page, `${screen}-machine-not-active`);
       await goTo(page, `erp_maintenance_plan/record/${plan}`);
       await expect(main.getByText('Unfinished Job', { exact: true })).toBeVisible();
       await expect(main.getByText(desktop ? 'Yearly Inspection' : jobs.planned.number).first()).toBeVisible();
@@ -200,7 +210,7 @@ for (const [screen, use] of SCREENS) {
           ['report/erp_maintenance_cost_by_machine', ['各设备的外协费用']],
           ['report/erp_parts_taken_by_job', ['各工单领用的备件']],
           ['report/erp_parts_brought_back_by_job', ['各工单退回的备件']],
-          [`${JOB}/record/${jobs.overhaul.id}/page/erp_maintenance_job_sheet`, [`维护工单 ${jobs.overhaul.number}`, '步骤', '完成情况']],
+          [`${JOB}/record/${jobs.overhaul.id}/page/erp_maintenance_job_sheet`, [`维护工单 ${jobs.overhaul.number}`, '步骤', '完成日期']],
         ] as const) {
           if (path) await goTo(page, path);
           for (const text of texts) await expect(main.getByText(text).filter({ visible: true }).first(), `${path} says ${text}`).toBeVisible({ timeout: 15_000 });
@@ -247,7 +257,7 @@ test('the job sheet prints 100 steps, with the job and the headings on every pag
     for (const expected of [`Maintenance Job ${jobs.overhaul.number}`, 'What to Do or Check', 'Result', 'Note', `${at + 1} / ${sheets.length}`]) expect(sheet, `sheet ${at + 1}`).toContain(expected);
   const all = sheets.join(' ');
   expect([...all.matchAll(/Check number (\d+) of/g)].map(([, step]) => Number(step))).toEqual(Array.from({ length: 100 }, (_, at) => at + 1));
-  for (const text of ['Delivery Van', 'Overhaul', 'Parts', 'Filter', 'Belt', 'Done on: ____', 'Hours worked: ____', 'Signature: ____', 'Work done: ____']) expect(all).toContain(text);
+  for (const text of ['Delivery Van', 'Machine code: VAN, place: Yard', 'Overhaul', 'Parts', 'Filter', 'Belt', 'Done on: ____', 'Hours worked: ____', 'Signature: ____', 'Work done: ____']) expect(all).toContain(text);
 
   // Done: what was done instead of lines to write on, on one page, and nothing of the 120 that the firm charged, though who prints it may see that.
   await goTo(page, `${JOB}/record/${jobs.done.id}/page/erp_maintenance_job_sheet`);
@@ -255,7 +265,13 @@ test('the job sheet prints 100 steps, with the job and the headings on every pag
   const [sheet, ...more] = await paper(page, 'job-sheet-done');
   expect(more).toEqual([]);
   expect(sheet).toMatch(/Hours Worked.*1\.5/);
-  expect(sheet).not.toMatch(/____|120|cost/i);
+  expect(sheet).toContain('Machine code: LIFT');
+  expect(sheet).not.toMatch(/____|120|cost|place|certificate|\$\{/i);
+
+  await goTo(page, `${JOB}/record/${jobs.planned.id}/page/erp_maintenance_job_sheet`);
+  await expect(main).toContainText('Chain and mast');
+  expect(await paper(page, 'job-sheet-planned')).toEqual([expect.stringContaining('A certificate is required.')]);
+  expect(all).not.toContain('certificate');
 });
 
 /** As `openAs`, whose names of the fields are English. */

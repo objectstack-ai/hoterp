@@ -83,6 +83,15 @@ export const MachinePage = definePage({
         type: 'record:alert',
         properties: { severity: 'success', title: { en: 'This machine runs', 'zh-Hans': '设备运行中' }, visible: 'record.active == true && record.standing_still_since == null' },
       },
+      {
+        type: 'record:alert',
+        properties: {
+          severity: 'info',
+          title: { en: 'This machine is not active', 'zh-Hans': '设备未启用' },
+          body: { en: 'Its plans make no jobs, and nobody can report a fault.', 'zh-Hans': '它的维护计划不生成工单，也不能报障。' },
+          visible: 'record.active == false && record.standing_still_since == null',
+        },
+      },
     ],
     highlights: [{ type: 'record:highlights', properties: { fields: ['standing_still_since', 'warranty_until', 'supplier', 'place'] } }],
     details: [

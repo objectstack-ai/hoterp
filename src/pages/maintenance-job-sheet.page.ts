@@ -24,6 +24,7 @@ const table = (childObject: string, content: Text, columns: string[]) => [
 const CANCELLED = "record.status == 'cancelled'";
 const DONE = "record.status == 'done'";
 const UNFINISHED = "record.status in ['open', 'in_progress']";
+const HAS_PLACE = 'has(record.equipment.place) && record.equipment.place != null';
 const RULE = '_'.repeat(18);
 const LONG_RULE = '_'.repeat(84);
 /** What Finish asks for, to be written by hand and entered afterwards. */
@@ -41,7 +42,8 @@ export const MaintenanceJobSheet = definePage({
   label: 'Maintenance Job Sheet',
   type: 'record',
   object: 'erp_maintenance_job',
-  ...onPaper,
+  // Less margin than the other prints, so that a job of a few steps stays on one page: the platform leaves room after the last line too.
+  print: { ...onPaper.print, margins: { ...onPaper.print.margins, top: 10, bottom: 10 } },
   regions: [
     {
       name: 'header',
@@ -54,11 +56,15 @@ export const MaintenanceJobSheet = definePage({
     {
       name: 'main',
       components: [
+        // Two machines can have one name. A code is on one alone, and the place says where to go.
+        text({ en: 'Machine code: ${record.equipment.code}', 'zh-Hans': '设备编码：${record.equipment.code}' }, 'body', `!(${HAS_PLACE})`),
+        text({ en: 'Machine code: ${record.equipment.code}, place: ${record.equipment.place}', 'zh-Hans': '设备编码：${record.equipment.code}，位置：${record.equipment.place}' }, 'body', HAS_PLACE),
         details(['equipment', 'subject', 'details', 'assigned_to', 'planned_for', 'due_on']),
         ...table('erp_maintenance_job_step', STEPS, ['what', 'result', 'note']),
         ...table('erp_maintenance_job_part', PARTS, ['item', 'quantity', 'unit']),
-        text({ en: 'What Was Done', 'zh-Hans': '完成情况' }, 'h3', `!(${CANCELLED})`),
+        text({ en: 'A certificate is required. The job cannot be finished without one.', 'zh-Hans': '需要证书，没有证书不能完成工单。' }, 'body', `record.certificate_required == true && ${UNFINISHED}`),
         ...byHand,
+        text({ en: 'What Was Done', 'zh-Hans': '完成情况' }, 'h3', DONE),
         details(['done_on', 'hours_worked', 'work_done'], DONE),
       ],
     },
