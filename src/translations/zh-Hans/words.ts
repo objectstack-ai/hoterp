@@ -84,6 +84,11 @@ export const ORDER_LINE = {
   billed_quantity: { label: '已开票数量', help: '目前始终为零，开票在以后的版本提供。' },
 };
 
+/** The lines of orders, deliveries and purchase receipts refuse the sixth decimal in the same words. */
+export const LINE_VALIDATIONS = {
+  erp_quantity_decimals: { message: '第 {{ record.line_number }} 行：数量的小数位太多，最多保留 5 位小数。' },
+};
+
 /** The fields that the lines of deliveries and of purchase receipts have in common. */
 export const GOODS_LINE = {
   line_number: { label: '行号' },

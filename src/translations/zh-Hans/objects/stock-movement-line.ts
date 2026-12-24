@@ -17,5 +17,6 @@ export const erp_stock_movement_line: ObjectTranslationData = {
     base_quantity: { label: '基本单位数量' },
     unit_cost: { label: '单位成本', help: '本行一个单位的成本，按公司本币填写。只用于入库。' },
   },
+  _validations: { erp_quantity_decimals: { message: '第 {{ record.line_number }} 行：数量的小数位太多，最多保留 5 位小数。' } },
   _views: { default: { label: '全部明细' } },
 };

@@ -13,4 +13,5 @@ export const erp_item_unit: ObjectTranslationData = {
     },
     barcode: { label: '条码' },
   },
+  _validations: { erp_base_units_per_unit_decimals: { message: '折合基本单位的数量小数位太多，最多保留 5 位小数。' } },
 };
