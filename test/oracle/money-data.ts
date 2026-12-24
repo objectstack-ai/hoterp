@@ -17,6 +17,8 @@ export interface TaxRate {
 export interface Terms { code: string; days: number; fromMonthEnd?: boolean }
 /** What a bill line without goods is for. */
 export interface Category { code: string; account?: string }
+/** Accounts in the accounting software for the items of a group. Left out, those of the nearest group above hold. */
+export interface GroupAccounts { sales?: string; purchases?: string }
 export interface MoneyAccount { code: string; kind?: 'bank' | 'cash' | 'card' | 'other'; currency: string }
 
 /** An exchange rate exactly: `digits` ÷ `scale` of the currency for one unit of the company currency. */
@@ -29,12 +31,13 @@ export const cent = (currency: string) => 10n ** BigInt(PLACES - currencyDecimal
 
 export type MoneyData = ReturnType<typeof createMoneyData>;
 
-export function createMoneyData({ allow, known, answer }: Stock['inside'], homeCurrency: string) {
+export function createMoneyData({ allow, known, answer, itemOf, parentGroups }: Stock['inside'], homeCurrency: string) {
   const exchangeRates = new Map<string, ExchangeRate & Exchange>();
   const taxRates = new Map<string, { code: string; percent: bigint; isCost: boolean; used: boolean }>();
   const terms = new Map<string, Terms>();
   const categories = new Map<string, Category>();
   const moneyAccounts = new Map<string, MoneyAccount>();
+  const groupAccounts = new Map<string, GroupAccounts>();
 
   const exactly = (value: Decimal): Exchange => {
     const match = known(/^(\d+)(?:\.(\d+))?$/.exec(String(value)) ?? undefined, `an exchange rate of ${value}`);
@@ -57,6 +60,16 @@ export function createMoneyData({ allow, known, answer }: Stock['inside'], homeC
     termsOf: (code: string) => known(terms.get(code), `the terms ${code}`),
     categoryOf: (code: string) => known(categories.get(code), `the category ${code}`),
     moneyAccountOf: (code: string) => known(moneyAccounts.get(code), `the money account ${code}`),
+    /** The account of a goods line in an export. Stock items are bought to *cost of goods*. */
+    accountOf: (side: 'sales' | 'purchase', code: string): string | null => {
+      const { kind, group } = itemOf(code);
+      if (side === 'purchase' && kind !== 'service') return 'cost of goods';
+      for (let at = group; at !== undefined; at = parentGroups.get(at)) {
+        const account = groupAccounts.get(at)?.[side === 'sales' ? 'sales' : 'purchases'];
+        if (account !== undefined) return account;
+      }
+      return null;
+    },
   };
 
   const calls = {
@@ -83,6 +96,7 @@ export function createMoneyData({ allow, known, answer }: Stock['inside'], homeC
       allow(by, 'write terms, rates and accounts');
       categories.set(category.code, { ...category });
     }),
+    saveGroupAccounts: (group: string, accounts: GroupAccounts) => void groupAccounts.set(group, { ...accounts }),
     saveMoneyAccount: (account: MoneyAccount, by: PermissionSet[] = ADMINISTRATOR) => answer(() => {
       allow(by, 'write terms, rates and accounts');
       moneyAccounts.set(account.code, { ...account });

@@ -1,0 +1,160 @@
+/**
+ * What an export to the accounting software holds: rules 90 to 92 of docs/stages/03/design.md, without the cost journal, written from
+ * the design alone. ⛔ A card that writes posting code does not edit it.
+ */
+import type { Bills } from './bills';
+import { formatDecimal } from './decimal';
+import type { Match, Owed, Side } from './money';
+import type { MoneyData } from './money-data';
+import { ADMINISTRATOR, type PermissionSet } from './roles';
+import { compare, refuse, type Day, type Stock } from './stock';
+import type { Undo } from './undo';
+
+/** A match or write-off, or its Undo, which goes out as a row of its own. */
+interface MatchRow { match: Match; isUndo: boolean }
+export interface ExportedMatch {
+  /** Two open items, or one of a write-off. */
+  items: string[];
+  amount: string;
+  date: Day;
+  reason: string | null;
+  match: number;
+  isUndo: boolean;
+}
+interface StoredExport {
+  id: string;
+  through: Day;
+  status: 'made' | 'taken back';
+  documents: Set<string>;
+  matches: Set<string>;
+  sheets: ReturnType<typeof nothing>;
+}
+interface ExportedBill {
+  id: string; side: Side; kind: 'bill' | 'credit'; partner: string; date: Day; due: Day | null; currency: string; net: string; tax: string; total: string; company: string; reverses: string | null;
+}
+interface ExportedPayment {
+  id: string; kind: string; partner: string; date: Day; account: string; currency: string; amount: string; inAccount: string | null; reverses: string | null;
+  /** What it was matched with when the export was made, by open item. */
+  settled: { item: string; amount: string }[];
+}
+const nothing = () => ({
+  customers: [] as string[],
+  suppliers: [] as string[],
+  /** Of both sides. A reversal has the opposite amounts, and so has a credit. */
+  bills: [] as ExportedBill[],
+  /** `amount` with the line's tax where that counts as cost. */
+  lines: [] as { bill: string; line: number; account: string | null; amount: string }[],
+  /** One row for a rate on a bill, without those that count as cost. */
+  taxes: [] as { bill: string; rate: string; taxed: string; tax: string }[],
+  payments: [] as ExportedPayment[],
+  matches: [] as ExportedMatch[],
+});
+
+const MAX_BILLS = 100;
+/** Fewer than this in a file. */
+const ROWS = 1000;
+
+export function createExports(stock: Stock['inside'], data: MoneyData['inside'], owed: Owed['inside'], bills: Bills['inside'], { set, act }: Undo) {
+  const { allow, known } = stock;
+  const books = { exports: [] as StoredExport[] };
+  const inForce = () => books.exports.filter(({ status }) => status === 'made');
+  const keyOf = ({ match, isUndo }: MatchRow) => `${isUndo ? 'undo' : 'match'} ${match.number}`;
+
+  /** Rule 90. */
+  const collect = (through: Day) => {
+    const isOut = (id: string) => inForce().some(({ documents }) => documents.has(id));
+    const documents = [
+      ...bills.allBills().filter(({ kind }) => kind === 'bill' || kind === 'credit'),
+      ...owed.books.payments.values(),
+    ].filter(({ id, status, date }) => status !== 'draft' && date <= through && !isOut(id));
+    const isThere = (id: string | null) => documents.some((one) => one.id === id);
+    // Those that meet their reversal here are left out, both of them.
+    const chosen = documents.filter(({ id, reverses }) => !isThere(reverses) && !documents.some((one) => one.reverses === id));
+
+    const rows = owed.books.matches.flatMap((match): MatchRow[] => [{ match, isUndo: false }, ...(match.undone === null ? [] : [{ match, isUndo: true }])])
+      .filter((row) => (row.isUndo ? row.match.undone! : row.match.date) <= through && !inForce().some(({ matches }) => matches.has(keyOf(row))));
+    const goesOut = (item: string) => {
+      const { document } = owed.itemOf(item);
+      return isOut(document) || chosen.some(({ id }) => id === document);
+    };
+    const chosenRows = rows.filter(({ match, isUndo }) =>
+      !rows.some((other) => other.match === match && other.isUndo !== isUndo) && (!match.forGood || match.items.every(goesOut)));
+    return { documents: new Set(chosen.map(({ id }) => id)), rows: chosenRows };
+  };
+
+  /** Rule 91. */
+  const write = ({ documents, rows }: ReturnType<typeof collect>) => {
+    const sheets = nothing();
+    const parties = { sales: new Set<string>(), purchase: new Set<string>() };
+    for (const id of [...documents].sort(compare)) {
+      const bill = bills.books.bills.get(id);
+      if (bill) {
+        const { side, kind, partner, date, due, currency, net, total, company, reverses, posted, taxes } = bill;
+        const isMinus = (kind === 'credit') !== (reverses !== null);
+        const show = (value: bigint) => formatDecimal(isMinus ? -value : value);
+        parties[side].add(partner);
+        sheets.bills.push({ id, side, kind: kind as 'bill' | 'credit', partner, date, due, currency, net: show(net), tax: show(total - net), total: show(total), company: show(company), reverses });
+        for (const { line, amount, tax, taxRate, category, item } of posted) {
+          const isCost = taxRate !== null && data.taxRateOf(taxRate).isCost;
+          const account = category !== null ? data.categoryOf(category).account ?? null : data.accountOf(side, item!);
+          sheets.lines.push({ bill: id, line, account, amount: show(isCost ? amount + tax : amount) });
+        }
+        for (const { rate, taxed, tax } of taxes) if (!data.taxRateOf(rate).isCost) sheets.taxes.push({ bill: id, rate, taxed: show(taxed), tax: show(tax) });
+        continue;
+      }
+      const { kind, partner, date, account, currency, amount, inAccount, reverses } = known(owed.books.payments.get(id), id);
+      const show = (value: bigint) => formatDecimal(reverses === null ? value : -value);
+      parties[kind === 'received' || kind === 'paid back' ? 'sales' : 'purchase'].add(partner);
+      const mine = [...owed.books.items.values()].filter(({ document }) => document === id).map((item) => item.id);
+      const settled = owed.books.matches.filter(({ items, undone, reason }) => undone === null && reason === null && items.some((item) => mine.includes(item)))
+        .map(({ items, amount: matched }) => ({ item: items.find((item) => !mine.includes(item))!, amount: formatDecimal(matched) }));
+      sheets.payments.push({ id, kind, partner, date, account, currency, amount: show(amount), inAccount: inAccount === null ? null : show(inAccount), reverses, settled });
+    }
+    sheets.customers = [...parties.sales].sort(compare);
+    sheets.suppliers = [...parties.purchase].sort(compare);
+    sheets.matches = rows.map(({ match: { items, amount, date, reason, number, undone }, isUndo }) => (
+      { items: [...items], amount: formatDecimal(isUndo ? -amount : amount), date: isUndo ? undone! : date, reason, match: number, isUndo }
+    ));
+    return sheets;
+  };
+
+  const exportOf = (id: string) => known(books.exports.find((one) => one.id === id), `the export ${id}`);
+
+  const calls = {
+    makeExport: (id: string, through: Day, by: PermissionSet[] = ADMINISTRATOR) => act(() => {
+      allow(by, 'make an export');
+      if (books.exports.some((one) => one.id === id)) throw new Error(`${id} is taken`);
+      const found = collect(through);
+      set(books, { exports: [...books.exports, { id, through, status: 'made', documents: found.documents, matches: new Set(found.rows.map(keyOf)), sheets: write(found) }] });
+    }),
+    /** Only the newest one that is in force. */
+    takeBackExport: (id: string, by: PermissionSet[] = ADMINISTRATOR) => act(() => {
+      allow(by, 'take back an export');
+      if (inForce().at(-1) !== exportOf(id)) refuse(90, `${id} is not the newest export`);
+      set(exportOf(id), { status: 'taken back' });
+    }),
+    exports: () => books.exports.map(({ id, through, status }) => ({ id, through, status })),
+    /** The standard spreadsheets, as they were when the export was made. */
+    exported: (id: string) => structuredClone(exportOf(id).sheets),
+    /** Rule 92: the bills to customers of each file, in order of number, and what of the customers' documents is entered by hand. */
+    quickBooks: (id: string) => {
+      const { sheets } = exportOf(id);
+      const files: { bills: string[]; rows: number }[] = [];
+      const byHand: string[] = [];
+      for (const { id: bill, side, kind, reverses } of sheets.bills) {
+        if (side !== 'sales') continue;
+        const mine = sheets.lines.filter((line) => line.bill === bill);
+        if (kind === 'credit' || reverses !== null || mine.some(({ amount }) => amount.startsWith('-'))) {
+          byHand.push(bill);
+          continue;
+        }
+        let file = files.at(-1);
+        if (!file || file.bills.length === MAX_BILLS || file.rows + mine.length >= ROWS) files.push((file = { bills: [], rows: 0 }));
+        file.bills.push(bill);
+        file.rows += mine.length;
+      }
+      return { files, byHand: [...byHand, ...sheets.payments.filter(({ kind }) => kind === 'received' || kind === 'paid back').map((payment) => payment.id)] };
+    },
+  };
+  return { calls };
+}
