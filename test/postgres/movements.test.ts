@@ -161,7 +161,11 @@ describe('Receipts, issues and transfers with several people at once', () => {
     const numbers = (await room.rows('erp_stock_movement_line', { stock_movement: draft.id })).map((line) => Number(line.line_number));
     expect(new Set(numbers).size).toBe(numbers.length);
     expect(numbers.length).toBe(added.slice(0, 20).filter(({ ok }) => ok).length + 1);
-    expect(outcomes(added.filter(({ ok }) => !ok))).toEqual(numbers.length === 21 ? {} : { JUST_POSTED: 21 - numbers.length });
+    // By the message: a line that waited for the posting is refused by the same rule, but its code can arrive as RESOURCE_CONFLICT.
+    expect(added.slice(0, 20).flatMap((answer) => (answer.ok ? [] : [answer.message]))).toEqual(
+      Array(21 - numbers.length).fill(`${draft.number} has just been posted, so your change was not saved.`),
+    );
+    expect(added[20]).toMatchObject({ ok: true });
     const ledger = await room.rows('erp_stock_ledger', { source_record: draft.id });
     expect(ledger.map((row) => Number(row.source_line_number)).sort()).toEqual([...numbers].sort());
   });
