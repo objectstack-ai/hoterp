@@ -70,6 +70,33 @@ describe('Start notes when somebody begins, and Report takes the minutes from it
     expect(await shop.progress(id, 10)).toEqual([0, 0, 0, 10, 10]);
   });
 
+  it('rule 129: a report keeps the hourly rate that its work center had when it was posted', async () => {
+    const rate = async (code: string, hourly_rate: number) => shop.write('erp_work_center', { id: await shop.workCenter(code), hourly_rate });
+    /** The rate of a report beside its minutes, which part 4C multiplies. */
+    const kept = async (report: string) => {
+      const costs = await shop.rows('erp_production_report_cost', { report });
+      expect(costs).toHaveLength(1);
+      return [Number(costs[0].hourly_rate), (await shop.reportOf(report)).minutes];
+    };
+    await rate('BENCH', 36);
+    await rate('CHECK', 24.5);
+    const { id } = await shop.released('DESK', 10);
+    const typed = await shop.did(id, 10, 5, 0, { minutes: 40 });
+    const checked = await shop.did(id, 20, 5, 0, { minutes: 10 });
+    const draft = await shop.draftReport(id, 10, 1, 0, { minutes: 7 });
+    await shop.good(shop.start(id, 10));
+    await rate('BENCH', 50);
+    vi.setSystemTime(at('08:25:00'));
+    const clocked = await shop.did(id, 10, 1);
+    await shop.good(shop.postReport(draft));
+    // The first two keep what they had; what was entered or started before the change goes by the day it is posted.
+    expect([await kept(typed.id), await kept(checked.id), await kept(clocked.id), await kept(draft)]).toEqual([[36, 40], [24.5, 10], [50, 25], [50, 7]]);
+
+    // An operation without a work center costs nothing.
+    const single = await shop.released('PANEL', 1, { bill: null });
+    expect(await kept((await shop.did(single.id, 10, 0, 0, { minutes: 5 })).id)).toEqual([0, 5]);
+  });
+
   it('Stop is for what was started and is not posted', async () => {
     const { id } = await shop.released('DESK', 10);
     const entered = await shop.draftReport(id, 10, 1);

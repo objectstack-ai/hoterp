@@ -67,7 +67,7 @@ describe('What is made goes into a batch', () => {
     const wrong = await shop.good(shop.dated(day(-100), id, 10, 40));
     expect(await shop.batchesOf('PAINT')).toEqual({ [number]: [day(-100), day(-10)] });
     expect(await shop.reverse(wrong.id)).toMatchObject({ ok: true });
-    expect(await shop.dated(day(), id, 10, 40)).toMatchObject({ ok: true, data: { outcome: 'expiry', batch: number, was: day(-10), expires_on: day(90) } });
+    expect(await shop.dated(day(), id, 10, 40)).toMatchObject({ ok: true, data: { outcome: 'expiry', batch: number, was: day(-10), made_on: day(), expires_on: day(90) } });
     expect(await shop.batchesOf('PAINT')).toEqual({ [number]: [day(), day(90)] });
     expect(await shop.onHand()).toEqual({ [`PAINT ${number} MAIN`]: 40, 'OIL MAIN': 76 });
   });
@@ -79,7 +79,7 @@ describe('What is made goes into a batch', () => {
     const quiet = await shop.did(panel.id, 10, 10, 0, { batch_number: 'P-1' });
     expect(quiet.outcome).toBeUndefined();
     expect(await shop.batchesOf('PANEL')).toEqual({ 'P-1': [day(), day(60)] });
-    expect(await shop.did(paint.id, 10, 10, 0, { batch_number: 'P-2' })).toMatchObject({ outcome: 'expiry', batch: 'P-2', was: day(60), expires_on: day(90) });
+    expect(await shop.did(paint.id, 10, 10, 0, { batch_number: 'P-2' })).toMatchObject({ outcome: 'expiry', batch: 'P-2', was: day(60), made_on: day(), expires_on: day(90) });
     expect(await shop.batchesOf('PAINT')).toEqual({ 'P-2': [day(), day(90)] });
     // From now on it is a batch that was moved, and stays as it is.
     await shop.reopen(paint.id);

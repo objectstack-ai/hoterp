@@ -153,6 +153,31 @@ describe('Production is reported by several people at once', () => {
     console.log(JSON.stringify(seen));
   }, 120_000);
 
+  it('one draft is posted once, by whoever is faster, and not stopped as well', async () => {
+    const seen = { posted: 0, stopped: 0 };
+    for (let round = 0; round < 10; round++) {
+      const [LEG, DESK] = [await newItem(20), await newItem()];
+      const { steps } = await released(DESK, 5, [[LEG, 4]]);
+      const draft = (await room.press('erp_work_order_operation', 'erp_start_operation', steps[0], makers[0])).data.id;
+      expect(await makers[0].call('PATCH', `/data/erp_production_report/${draft}`, { good_quantity: 2, minutes: 5 })).toMatchObject({ ok: true });
+      const press = (button: string, by: User | 'production') => jitter(round % 2 ? 0 : 25).then(() => room.press('erp_production_report', button, draft, by));
+      const posts = [press('erp_post_production_report', makers[0]), press('erp_post_production_report', 'production')];
+      // Every other time somebody stops it in the same moment.
+      const answers = await Promise.all(round % 2 ? posts : [...posts, press('erp_stop_work', 'production')]);
+      expect(answers.filter(({ ok }) => ok), said(answers)).toHaveLength(1);
+      for (const { ok, code } of answers) if (!ok) expect(['ALREADY_POSTED', 'DOCUMENT_NOT_FOUND']).toContain(code);
+      const posted = answers.slice(0, 2).some(({ ok }) => ok);
+      seen[posted ? 'posted' : 'stopped']++;
+
+      expect([await onHand(LEG), await onHand(DESK)]).toEqual(posted ? [12, 2] : [20, 0]);
+      const [step] = await room.rows('erp_work_order_operation', { id: steps[0] });
+      expect([Number(step.good_quantity), Number(step.minutes_reported)]).toEqual(posted ? [2, 5] : [0, 0]);
+      expect(await room.rows('erp_production_report', { operation: steps[0] })).toHaveLength(posted ? 1 : 0);
+      expect(await room.rows('erp_production_report_cost', { report: draft })).toHaveLength(posted ? 1 : 0);
+    }
+    expect(seen.posted).toBeGreaterThanOrEqual(5);
+  });
+
   it('a report is reversed once, whoever is faster', async () => {
     const [LEG, DESK] = [await newItem(20), await newItem()];
     const { steps } = await released(DESK, 5, [[LEG, 4]]);

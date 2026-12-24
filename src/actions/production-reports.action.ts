@@ -37,7 +37,7 @@ const reportedOne = async (id, order, operations) => {
 
 /**
  * Rules 114 to 118: posts one report. `read` answers the report as it is now, `take` does step 1 of the *Order of writes* in the transaction and answers it again.
- * One without an `id` is made here, once the goods are held: from its number on nobody else can enter a report until the transaction ends, and a reversal takes its
+ * One without an `id` is made here, once the goods are held and the numbers written: from its number on nobody else can enter a report until the transaction ends, and a reversal takes its
  * number after the goods too, so that the two never wait for each other.
  */
 const POST_REPORT = `
@@ -98,18 +98,18 @@ const planOf = async (entered, { order, materials, operations }) => {
   return { ...now, product, pieces, takes, isEmpty, comesIn, batch_number: comesIn && product.batch_tracked ? report.batch_number || order.order_number : null };
 };
 
-/** 118: the batch of this number, made when there is none. */
-const batchOf = async ({ order, product, report, batch_number }) => {
-  if (!batch_number) return null;
-  const Batch = ctx.api.object('erp_batch');
-  const find = () => Batch.findOne({ where: { item: order.product, batch_number } });
-  const batch = await find();
-  if (batch) return batch;
+/** 118: the batch that a report goes into. */
+const findBatch = async ({ order, batch_number }) => (batch_number ? ctx.api.object('erp_batch').findOne({ where: { item: order.product, batch_number } }) : null);
+/** The same, made when there is none. Before the transaction, because in it PostgreSQL would not go on once somebody else's batch was faster. */
+const batchOf = async (plan) => {
+  const { order, product, report, batch_number } = plan;
+  const batch = await findBatch(plan);
+  if (batch || !batch_number) return batch;
   try {
-    return await Batch.insert({ item: order.product, batch_number, made_on: report.report_date, expires_on: expiryOf(product, report.report_date) });
+    return await ctx.api.object('erp_batch').insert({ item: order.product, batch_number, made_on: report.report_date, expires_on: expiryOf(product, report.report_date) });
   } catch (error) {
     // Somebody else's first report was faster, which is as good.
-    const made = await find().catch(() => null);
+    const made = await findBatch(plan).catch(() => null);
     if (made) return made;
     throw error;
   }
@@ -133,7 +133,7 @@ const dateBatch = async (batch, { order, product, report }) => {
   const { made_on, expires_on } = await Batch.findOne({ where: { id: batch.id } });
   const [was, is] = [expires_on && dayOnly(expires_on), expiryOf(product, report.report_date) || (expires_on && dayOnly(expires_on)) || null];
   if (!made_on || dayOnly(made_on) !== report.report_date || is !== (was || null)) await Batch.update({ id: batch.id, made_on: report.report_date, expires_on: is });
-  return was && was !== is ? { batch: batch.batch_number, was, expires_on: is } : undefined;
+  return was && was !== is ? { batch: batch.batch_number, was, made_on: report.report_date, expires_on: is } : undefined;
 };
 
 /** 116: what is missing of the materials, those of one item and warehouse together, and how many pieces the stock allows. */
@@ -173,7 +173,9 @@ const postReport = async ({ read, take }) => {
     const entered = await take();
     const plan = await planOf(entered, await takeWorkOrder(entered.work_order));
     const { order, operation, operations, materials, report, decimals, takes, comesIn } = plan;
-    const batch = await batchOf(plan);
+    const batch = await findBatch(plan);
+    // Its draft or its order was changed in the same instant, so that it needs a batch only now.
+    if (plan.batch_number && !batch) throw { code: 'DOCUMENT_BUSY', params: { document: plan.batch_number } };
     const today = dayOnly(order.today);
     const rows = [...rowsOfTaken(takes, { ...report, date: report.report_date }), ...(comesIn ? [madeRow(plan, batch)] : [])];
     const { id: _, report_number: __, ...fields } = report;
@@ -186,15 +188,6 @@ const postReport = async ({ read, take }) => {
         if (plan.pieces && !report.report_anyway) await refuseMissing(plan, taken);
         if (plan.isEmpty && !taken.some((some) => some.taken > 0)) throw { code: 'REPORT_IS_EMPTY' };
         if (batch) replaced = await dateBatch(batch, plan);
-        if (!report.id) {
-          const { id, report_number } = await Report.insert({ ...fields, status: 'posted' });
-          Object.assign(report, { id, report_number });
-          for (const { source } of rows) Object.assign(source, { record: id, document_number: report_number, line: source.line || id });
-        }
-        // 129: what an hour costs now, for part 4C.
-        const center = operation.work_center && (await ctx.api.object('erp_work_center').findOne({ where: { id: operation.work_center } }));
-        await ctx.api.object('erp_production_report_cost').insert({ report: report.id, hourly_rate: center?.hourly_rate ?? 0 });
-
         const counts = {
           good_quantity: fromWhole(whole(operation.good_quantity) + whole(report.good_quantity)),
           scrapped_quantity: fromWhole(whole(operation.scrapped_quantity) + whole(report.scrapped_quantity)),
@@ -207,6 +200,14 @@ const postReport = async ({ read, take }) => {
           return [{ id: material.id, taken_quantity: material.taken_quantity }];
         });
         await writeNumbers(order.id, { operations: [{ id: operation.id, ...counts }], materials: changed, order: { last_posted_on: today } }, numbersOf({ order, operations, materials, decimals }));
+        if (!report.id) {
+          const { id, report_number } = await Report.insert({ ...fields, status: 'posted' });
+          Object.assign(report, { id, report_number });
+          for (const { source } of rows) Object.assign(source, { record: id, document_number: report_number, line: source.line || id });
+        }
+        // 129: what an hour costs now, for part 4C.
+        const center = operation.work_center && (await ctx.api.object('erp_work_center').findOne({ where: { id: operation.work_center } }));
+        await ctx.api.object('erp_production_report_cost').insert({ report: report.id, hourly_rate: center?.hourly_rate ?? 0 });
       },
       atPosting: (posted_at) => Report.update({ id: report.id, ...(entered.id ? fields : {}), posted_at }),
     });
@@ -377,16 +378,16 @@ return ctx.api.transaction(async () => {
   let reversal;
   const overtaken = await postRows({
     today, date, rows,
-    // Written after the goods are held: from its number on nobody else can enter a report until this transaction ends.
+    // The reversal is written last: from its number on nobody else can enter a report until this transaction ends.
     check: async () => {
+      const decimals = new Map([...items].map(([item, { decimals }]) => [item, Number(decimals)]));
+      await writeNumbers(order.id, { operations: [{ id: operation.id, ...counts }], materials: changed, order: { last_posted_on: today } }, numbersOf({ order, operations, materials, decimals }));
       const { work_order, good_quantity, scrapped_quantity, scrap_reason, minutes, done_by, batch_number, batch, report_anyway, note, product, base_unit } = original;
       reversal = await Report.insert({
         status: 'reversal', reverses: id, report_date: date, person: ctx.user.id,
         work_order, operation: operation.id, good_quantity, scrapped_quantity, scrap_reason, minutes, done_by, batch_number, batch, report_anyway, note, product, base_unit,
       });
       for (const { source } of rows) Object.assign(source, { record: reversal.id, line: source.line || reversal.id, document_number: reversal.report_number });
-      const decimals = new Map([...items].map(([item, { decimals }]) => [item, Number(decimals)]));
-      await writeNumbers(order.id, { operations: [{ id: operation.id, ...counts }], materials: changed, order: { last_posted_on: today } }, numbersOf({ order, operations, materials, decimals }));
     },
     atPosting: (posted_at) => Report.update({ id: reversal.id, posted_at }),
   });
@@ -438,9 +439,9 @@ export const ReportOperation = defineAction({
   successMessage: '{{ result.report_number }} is posted.',
   outcomeMessages: {
     count_again: '{{ result.report_number }} is posted. What it moved may already have been part of a count, so count these again: {{ result.count_again }}.',
-    expiry: '{{ result.report_number }} is posted. Batch {{ result.batch }} was to expire on {{ result.was }}. It was made now, so it expires on {{ result.expires_on }}.',
+    expiry: '{{ result.report_number }} is posted. Batch {{ result.batch }} was to expire on {{ result.was }}. It was made on {{ result.made_on }}, so it expires on {{ result.expires_on }}.',
     count_again_and_expiry:
-      '{{ result.report_number }} is posted. Batch {{ result.batch }} was to expire on {{ result.was }}. It was made now, so it expires on {{ result.expires_on }}. What the report moved may already have been part of a count, so count these again: {{ result.count_again }}.',
+      '{{ result.report_number }} is posted. Batch {{ result.batch }} was to expire on {{ result.was }}. It was made on {{ result.made_on }}, so it expires on {{ result.expires_on }}. What the report moved may already have been part of a count, so count these again: {{ result.count_again }}.',
   },
   refreshAfter: true,
   ai: {
@@ -483,9 +484,9 @@ export const PostProductionReport = defineAction({
   successMessage: '{{ record.report_number }} is posted.',
   outcomeMessages: {
     count_again: '{{ record.report_number }} is posted. What it moved may already have been part of a count, so count these again: {{ result.count_again }}.',
-    expiry: '{{ record.report_number }} is posted. Batch {{ result.batch }} was to expire on {{ result.was }}. It was made now, so it expires on {{ result.expires_on }}.',
+    expiry: '{{ record.report_number }} is posted. Batch {{ result.batch }} was to expire on {{ result.was }}. It was made on {{ result.made_on }}, so it expires on {{ result.expires_on }}.',
     count_again_and_expiry:
-      '{{ record.report_number }} is posted. Batch {{ result.batch }} was to expire on {{ result.was }}. It was made now, so it expires on {{ result.expires_on }}. What the report moved may already have been part of a count, so count these again: {{ result.count_again }}.',
+      '{{ record.report_number }} is posted. Batch {{ result.batch }} was to expire on {{ result.was }}. It was made on {{ result.made_on }}, so it expires on {{ result.expires_on }}. What the report moved may already have been part of a count, so count these again: {{ result.count_again }}.',
   },
   refreshAfter: true,
   ai: {
