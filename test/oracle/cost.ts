@@ -162,7 +162,9 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
     return index;
   };
   const inForce = () => entries.filter(({ reversedOn }) => reversedOn === undefined);
-  const names = (bill: string, line: number) => inForce().some((entry) => entry.bill?.bill === bill && entry.bill.line === line);
+  /** Rule 76: whether an entry that is in force after `day` names the line of a bill. */
+  const names = (bill: string, line: number, day: Day = LAST_DAY) =>
+    entries.some((entry) => entry.bill?.bill === bill && entry.bill.line === line && (entry.reversedOn === undefined || entry.reversedOn > day));
 
   /** Rule 76. */
   const spread = ({ bill, amount, spread: how, lines }: AddedCost, date: Day) => {

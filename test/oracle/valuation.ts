@@ -324,7 +324,10 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
     const shares = new Map<number, Map<number, bigint>>();
     for (const date of [...new Set(indices.map((index) => ledger[index].date))].sort()) {
       const today = indices.filter((index) => ledger[index].date === date);
-      const atAverage: { value: RowValue; as: 'gone' | 'costless' | 'average'; quantity: bigint }[] = [];
+      interface Part { value: RowValue; as: 'gone' | 'costless' | 'average'; quantity: bigint }
+      /** Rule 78, its two steps: what stays without a cost of its own, then what undoes a movement. */
+      const costless: Part[] = [];
+      const undone: Part[] = [];
       /** Added to goods without a cost: what those come in at is worked out without it. */
       let later = 0n;
       for (const index of today) {
@@ -336,7 +339,7 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
           values.set(index, value);
           // What was brought back and then reversed is like a receipt that was reversed.
           if (ledger[original].date === date || isReversed(index, day)) {
-            atAverage.push({ value, as: 'average', quantity });
+            undone.push({ value, as: 'average', quantity });
             continue;
           }
           if (!shares.has(original)) shares.set(original, broughtBack(original, values, day));
@@ -347,22 +350,26 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
         }
         const value = values.get(index)!;
         const gone = quantity - keeps(index, day);
-        if (gone > 0n) atAverage.push({ value, as: 'gone', quantity: gone });
+        if (gone > 0n) undone.push({ value, as: 'gone', quantity: gone });
         if (value.costlessQuantity > 0n) {
-          atAverage.push({ value, as: 'costless', quantity: value.costlessQuantity });
+          costless.push({ value, as: 'costless', quantity: value.costlessQuantity });
           later += value.added;
         } else state.value += value.added;
         state.value += value.final + value.expected;
         state.quantity += quantity - gone - value.costlessQuantity;
       }
-      const at = state.quantity > 0n ? { value: state.value, quantity: state.quantity } : state.known;
-      for (const { value, as, quantity } of atAverage) {
-        value[as] = at ? divide(quantity * at.value, at.quantity, step) : 0n;
-        value.hadNoAverage ||= at === null;
-        state.value += value[as];
-        state.quantity += quantity;
-      }
+      const comeIn = (parts: Part[]) => {
+        const at = state.quantity > 0n ? { value: state.value, quantity: state.quantity } : state.known;
+        for (const { value, as, quantity } of parts) {
+          value[as] = at ? divide(quantity * at.value, at.quantity, step) : 0n;
+          value.hadNoAverage ||= at === null;
+          state.value += value[as];
+          state.quantity += quantity;
+        }
+      };
+      comeIn(costless);
       state.value += later;
+      comeIn(undone);
       if (state.quantity > 0n) state.known = { value: state.value, quantity: state.quantity };
 
       const out = today.filter((index) => ledger[index].quantity < 0n);

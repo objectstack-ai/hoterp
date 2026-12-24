@@ -279,6 +279,18 @@ describe('added cost', () => {
     expect(addCost('F3', ['R'], fromBill)).toEqual(refusedBy(76));
   });
 
+  it('rule 76: neither the credit nor the reversal of a bill is dated before the reversal of the cost entry that named it', () => {
+    received('R', [['DESK', 10, 10]], { date: T(-9) });
+    billed('B', [{ category: 'Freight', amount: 50 }], { date: T(-8) });
+    done(addCost('F', ['R'], { bill: { bill: 'B', line: 1 }, date: T(-7) }));
+    done(model.costs.reverse('F', { date: T(-3) }));
+    expect(credit('C1', [{ bill: 'B', amount: 10 }], { date: T(-4) })).toEqual(refusedBy(76));
+    expect(model.money.reverseBill('B', 'B back', { date: T(-4) })).toEqual(refusedBy(76));
+    credited('C2', [{ bill: 'B', amount: 10 }], { date: T(-3) });
+    billReversed('C2', T(-3));
+    billReversed('B', T(-3));
+  });
+
   it('rule 76: a bill line for a service can be named, one for goods cannot', () => {
     bought('P', [['DESK', 10, { price: 10 }], ['ASSEMBLY', 1, { price: 60 }]]);
     get('R', 10, -3);

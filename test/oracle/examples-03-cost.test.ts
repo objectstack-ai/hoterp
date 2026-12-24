@@ -890,4 +890,46 @@ describe('what the second calculation asked', () => {
     done(model.reverseDocument('D', 'D back', { date: T(-2) }));
     expect(left()).toEqual(stock(10, 100));
   });
+
+  it.each([
+    [true, '83.33', stock(15, 250)], [false, '150', stock(5, 150)],
+  ])('EX-03-158 freight on a receipt that partly went back, others in stock: %s', (others, gone, rest) => {
+    if (others) received('S', [['DESK', 10, 10]], { date: T(-9) });
+    buyDesks(10);
+    get('R', 10, -5);
+    done(addCost('F', ['R'], { amount: 100, date: T(-4) }));
+    done(sendBack('R', [[1, 5]], { id: 'X', date: T(-3) }));
+    expect(valueRows('R')).toEqual([
+      [T(-5), 'price, expected', '100'], [T(-4), 'added', '100'], [T(-3), 'price, expected', '-50'], [T(-3), 'average', gone],
+    ]);
+    expect(worth('X')).toEqual([`-${gone}`]);
+    expect(left()).toEqual(rest);
+  });
+
+  it.each([
+    [true, '233.33', '83.33', stock(15, 250)], [false, '200', '100', stock(5, 100)],
+  ])('EX-03-159 freight, no price, and a part went back, others in stock: %s', (others, all, gone, rest) => {
+    if (others) received('S', [['DESK', 10, 10]], { date: T(-9) });
+    buyDesks(null);
+    get('R', 10, -5);
+    done(addCost('F', ['R'], { amount: 100, date: T(-4) }));
+    done(sendBack('R', [[1, 5]], { id: 'X', date: T(-3) }));
+    expect(worth('R')).toEqual([all]);
+    expect(worth('X')).toEqual([`-${gone}`]);
+    expect(left()).toEqual(rest);
+    expect(missing()).toEqual(['DESK']);
+  });
+
+  it('EX-03-159 a delivery and its reversal on the day of the freight', () => {
+    received('S', [['DESK', 10, 10]], { date: T(-9) });
+    buyDesks(null);
+    get('R', 10, -5);
+    done(addCost('F', ['R'], { amount: 100, date: T(-5) }));
+    sold('A', [['DESK', 5]]);
+    done(deliver([['A', 1, 5]], { id: 'D', date: T(-5) }));
+    done(model.reverseDocument('D', 'D back', { date: T(-5) }));
+    expect([worth('R'), worth('D'), worth('D back')]).toEqual([['200'], ['-75'], ['75']]);
+    expect(left()).toEqual(stock(20, 300));
+    expect(missing()).toEqual(['DESK']);
+  });
 });
