@@ -18,6 +18,13 @@ const STOCK = [
   ['Who may do what', 'Clerks, managers and whoever keeps the master data. Only those you choose see costs.', '/docs/stock/roles'],
 ] as const;
 
+// Asked of the demo company on 2026-12-24.
+const ASKED = [
+  ['How many oak chairs do we have, and where?', '21 pieces: 6 in the Main Warehouse and 15 in the Shop.'],
+  ['Move 4 of them from the Main Warehouse to the Shop.', 'It prepares the transfer SM-000066 as a draft.'],
+  ['Post it for me.', 'HotERP refuses. You look at the draft and press Post.'],
+] as const;
+
 const LEAVING = [
   ['Tidy up the spreadsheet', 'One short code for each item.'],
   ['Import your lists', 'Items, units, warehouses, customers, suppliers and batches.'],
@@ -68,6 +75,29 @@ export default function Home() {
             <Screen name="phone-on-hand.png" alt="On Hand on a phone: one card for each item and warehouse, with its quantity." />
           </div>
         </div>
+
+        <Section id="assistant" title="Ask it through the AI assistant you already use">
+          <div className="grid items-start gap-12 md:grid-cols-[2fr_3fr]">
+            <div>
+              <dl>
+                {ASKED.map(([question, answer]) => (
+                  <div key={question} className="border-t py-5">
+                    <dt className="font-semibold">“{question}”</dt>
+                    <dd className="mt-1 text-fd-muted-foreground">{answer}</dd>
+                  </div>
+                ))}
+              </dl>
+              <Link href="/docs/stock/agents" className={more}>Connect yours</Link>
+            </div>
+            <div>
+              <Screen name="agent-draft.png" alt="The transfer that the assistant prepared, as a draft: 4 oak chairs from the Main Warehouse to the Shop, with the button Post." />
+              <p className="mt-4 text-fd-muted-foreground">
+                The assistant signs in as you, sees what you may see, and prepares drafts. <strong className="text-fd-foreground">It cannot post them.</strong>{' '}
+                HotERP has no chat of its own: you bring the assistant, and no AI key goes into HotERP.
+              </p>
+            </div>
+          </div>
+        </Section>
 
         <Section title="It says no before the goods leave">
           <div className="grid items-start gap-12 md:grid-cols-[3fr_2fr]">
@@ -162,11 +192,11 @@ export default function Home() {
               <Link href="/docs/change" className={more}>Change it</Link>
             </div>
             <div>
-              <h3 className="font-semibold">Open to your AI agent</h3>
+              <h3 className="font-semibold">Or let an AI agent change it</h3>
               <p className="mt-2 mb-3 text-fd-muted-foreground">
-                It signs in as you, looks things up and prepares drafts. Posting changes your stock, so you do that yourself.
+                “We want to see on every item on which shelf it lies.” From that sentence an AI agent added the field to a running HotERP, and it was still there after the next update.
               </p>
-              <Link href="/docs/agents" className={more}>Connect it</Link>
+              <Link href="/docs/change" className={more}>How to change it</Link>
             </div>
           </div>
         </Section>
