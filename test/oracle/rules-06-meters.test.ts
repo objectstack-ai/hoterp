@@ -263,6 +263,23 @@ describe('when something is due, by meter', () => {
     expect([nextDue('P'), nextDueAt('P')]).toEqual([T(280), '150']);
   });
 
+  it('rule 157: one that is due by neither leaves *next due* also where it would come out otherwise by now', () => {
+    read('SAW', 120, T(-6));
+    plan('P', '30 days', T(-5), { equipment: 'SAW' });
+    done(check()[0], T(-5));
+    changePlan('P', { run: 50 });
+    read('SAW', 125, T(-5));
+    const id = makeNow('P');
+    const before = books();
+    cancelled(id);
+    expect(workshop.job(id).cancelledWhenDue).toBe(false);
+    expect([nextDue('P'), nextDueAt('P')]).toEqual([T(25), '170']);
+    const after = books();
+    expect(rewritten(before, after)).toEqual([]);
+    after.plans[0].nextDueAt = '175';
+    expect(rewritten(before, after)).toEqual([expect.stringMatching(/rule 157: .* moved P/)]);
+  });
+
   it('rule 157: a run that comes to a plan later is counted from that of the machine at the cancellation', () => {
     read('SAW', 80, T(-1));
     plan('P', '30 days', T(-1), { equipment: 'SAW' });
@@ -487,7 +504,7 @@ describe('what must hold', () => {
     ['a digit too many', (b) => another(b, { value: '30', run: '170' }), /rule 152: more than 24 hours/],
     ['a digit too few before the next one', (b) => another(b, { day: T(-9), value: '110', run: '110', carried: '0', equipment: 'SAW' }) && (ofSaw(b).find(({ day }) => day === T(-8))!.run = '160'), /rule 152: more than 24 hours/],
     ['a reading for a machine that rests', (b) => (another(b, {}), (machine(b).active = false)), /rule 151/],
-    ['a plan that a reading moved', (b) => (another(b, {}), (planOf(b).nextDueAt = '193')), /rule 154: P was next due at/],
+    ['a plan that a reading moved', (b) => (another(b, {}), (planOf(b).nextDueAt = '193')), /rule 154: a reading that no job wrote moved P/],
     ['a job that is due at another run', (b) => (open(b).dueAt = '180'), /rule 161/],
     ['a job that lost its *due at*', (b) => (open(b).dueAt = null), /rule 161/],
     ['a cancelled job at another run', (b) => (b.jobs.find(({ status }) => status === 'cancelled')!.cancelledAtRun = '101'), /was cancelled at/],

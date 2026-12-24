@@ -320,7 +320,7 @@ export function createMaintenance({ calls, inside }: Stock, timeZone = 'UTC', cu
         : isAbove(last.cancelledAtRun, last.dueAt) ? last.cancelledAtRun : last.dueAt ?? last.cancelledAtRun;
     return from == null ? String(firstDueAt) : plus(from, run);
   };
-  /** Called by what the design names: a plan that is saved, Finish, Cancel, Reopen, and Correct Reading. */
+  /** Called by what the design names: a plan that is saved, Finish, Cancel of a job that is due, Reopen, and Correct Reading. */
   const workOutNextDue = (plan: StoredPlan) => {
     const last = jobsOf(plan.id).filter(counts).at(-1);
     Object.assign(plan, { nextDue: dateAfter(last, plan), nextDueAt: runAfter(last, plan) });
@@ -547,7 +547,8 @@ export function createMaintenance({ calls, inside }: Stock, timeZone = 'UTC', cu
     const then = plan === null ? {} : { cancelledWhenDue: isDue(plan), cancelledAtRun: runNow(job.equipment) };
     Object.assign(job, { status: 'cancelled', cancelledOn: today(), ...then, reason, overdue: false });
     end();
-    if (plan) workOutNextDue(plan);
+    // One that was not due skips nothing: *next due* stays, also where it would come out otherwise by now.
+    if (plan && job.cancelledWhenDue) workOutNextDue(plan);
     if (job.reportedBy !== null) tell({ to: job.reportedBy, about: 'cancelled', job: id });
     return { drafts: draftsFor(id) };
   };

@@ -141,13 +141,19 @@ export function rewrittenByMeter(before: MeterBooks, after: MeterBooks): string[
     say(was.status !== 'cancelled' || job.status !== 'cancelled' || same(job.cancelledAtRun, was.cancelledAtRun), `${was.id} was cancelled at ${was.cancelledAtRun}, and now at ${job.cancelledAtRun}`);
   }
 
+  const stays = (was: MeterBooks['plans'][number], why: string) => {
+    const plan = after.plans.find(({ id }) => id === was.id);
+    say(!plan || (plan.nextDue === was.nextDue && same(plan.nextDueAt, was.nextDueAt)), `${why} moved ${was.id} from ${was.nextDue}, ${was.nextDueAt} to ${plan?.nextDue}, ${plan?.nextDueAt}`);
+  };
+  // Rule 157: a job that is cancelled before it is due skips nothing.
+  for (const { id, status, plan } of before.jobs) {
+    const job = jobs.get(id);
+    if (status !== 'cancelled' && job?.status === 'cancelled' && job.cancelledWhenDue === false) stays(before.plans.find((one) => one.id === plan)!, `rule 157: ${id}, not due and cancelled,`);
+  }
   // Rule 154: only readings that no job wrote have come or gone, so no plan has moved.
   const moved = [...before.readings.filter(({ id }) => !now.has(id)), ...after.readings.filter(({ id }) => !were.has(id))];
   if (moved.length > 0 && moved.every(({ job }) => job === null)) {
-    for (const was of before.plans) {
-      const plan = after.plans.find(({ id }) => id === was.id);
-      say(!plan || (plan.nextDue === was.nextDue && same(plan.nextDueAt, was.nextDueAt)), `rule 154: ${was.id} was next due at ${was.nextDueAt}, and a reading that no job wrote made it ${plan?.nextDueAt}`);
-    }
+    for (const was of before.plans) stays(was, 'rule 154: a reading that no job wrote');
   }
   return found;
 }
