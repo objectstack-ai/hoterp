@@ -1,43 +1,8 @@
-import { expect } from 'vitest';
-import { LoadStock } from '../../src/actions/load-stock.action';
-import { PostCount } from '../../src/actions/post-count.action';
-import { refusedWith, tellStories, type Stage } from '../movements/storyteller';
+import { tellStories } from '../movements/storyteller';
 import { reverse } from '../reverse/reversing';
-import { countroom } from './countroom';
-
-const countOf = ({ documents }: Stage, count: string) => documents.get(count)!.id;
+import { countingActs } from './acts';
 
 tellStories('Random counts between random movements and reversals agree with the second calculation', {
   kinds: { count: true, reversal: true },
-  acts: {
-    reverse,
-    async 'start count'({ count, warehouse, group, countedAfter, countedAt, by }, { room, documents, moments }) {
-      const counted_at = countedAfter === undefined ? countedAt : new Date(moments[countedAfter]).toISOString();
-      const { id } = await countroom(room).startCount(warehouse, { ...(group ? { item_group: room.idOf(group) } : {}), counted_at }, by);
-      documents.set(count, { id, whole: true });
-      return { ok: true };
-    },
-    async 'load stock'({ count, by }, stage) {
-      const answer = await countroom(stage.room).load(countOf(stage, count), by);
-      // The app says so when there is nothing to load. The model just adds nothing.
-      return answer.code === 'NOTHING_TO_LOAD' ? { ok: true } : refusedWith(answer, Object.keys(LoadStock.refusals!));
-    },
-    async enter({ count, item, batch, quantity, by }, stage) {
-      const { linesOf, addLine, editLine } = countroom(stage.room);
-      const { idOf } = stage.room;
-      const id = countOf(stage, count);
-      const place = { item: idOf(item), batch: batch === null ? null : idOf(batch) };
-      const find = async () => (await linesOf(id)).find((line) => line.item === place.item && line.batch === place.batch);
-      const line = await find();
-      const counted_quantity = quantity === null ? null : Number(quantity);
-      const answer = line ? await editLine(line.id, { counted_quantity }, by) : await addLine(id, { ...place, counted_quantity }, by);
-      // The app has no field for more than 5 decimals.
-      if (!answer.ok) expect(quantity, answer.message).toMatch(/\.\d{6,}$/);
-      return { ok: answer.ok };
-    },
-    async 'post count'({ count, by }, stage) {
-      // Sometimes a clerk tries, whom the platform refuses.
-      return refusedWith(await countroom(stage.room).postCount(countOf(stage, count), by), [...Object.keys(PostCount.refusals!), 'PERMISSION_DENIED']);
-    },
-  },
+  acts: { reverse, ...countingActs },
 });

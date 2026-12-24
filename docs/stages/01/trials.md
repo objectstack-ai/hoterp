@@ -100,5 +100,5 @@ its own: it writes the text `verify-sample` into an item's base unit, which has 
 It takes no sample value and cannot leave out an object. It also has no value for a required user, such as a warehouse's keeper, so it
 proved 2 of the 90 combinations of object and role. `pnpm verify` and CI therefore leave it out until the platform is fixed;
 `pnpm verify:rls` is still there to try again. Meanwhile `test/roles/no-access.test.ts` proves that a user without our permission sets
-reads and writes nothing, and `test/roles/matrix.test.ts` tries every object with every role. Card
-[#14](https://github.com/objectstack-ai/hoterp/issues/14) adds what needs a posted document.
+reads and writes nothing, and `test/roles/matrix.test.ts` tries every object with every role. What needs a posted
+document is in `test/roles/roles.test.ts`.
