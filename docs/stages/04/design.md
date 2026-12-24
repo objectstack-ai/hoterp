@@ -35,7 +35,7 @@ them. For 4A and 2A to run side by side:
   that moves no stock, and names the warehouse of each shortage. Receipts, deliveries, issues and reports all need this, and it is written
   once. Whoever calls the checks names the exceptions to rule 11: stage 2 has some, and rule 117 has one.
 - **Skeleton PRs land one after the other**, because they change the same shared files: the posting routine, the menu, the permission
-  sets, the demo data. 2A's comes first, then that of equipment, then that of stage 3, then 4A's. The cards after them run side by side.
+  sets, the demo data. 2A's comes first, then that of equipment, then 4A's, then that of stage 3. The cards after them run side by side.
 - 4A's skeleton PR adds one thing to the routine: a row may take *up to* its quantity (rule 116). The routine writes that balance row
   unchanged first, reads what is there, takes it and answers how much it took.
 - **Where 2A and 4A are both installed, reserved stock is safe.** Rule 42 and the lock rows of stage 2 hold for issues and reports for
@@ -315,7 +315,7 @@ stage 1. A reversal cannot be reversed.
      the line has reserved in the warehouse is released as rule 42 has it for the reversal of a receipt: as far as the posting needs it,
      and no more than the report brought. The same holds for what was made or bought for a material. A work order is not made for a
      material if that closes a ring: if the order of that material is itself made, directly or over others, for a material of the first
-     one, or is the first one. Such a link is refused when it is saved.
+     one, or is the first one. Such a link is refused when it is saved, and Release checks it again.
 127. *Projected* (rule 48) also counts open on live work orders into the warehouse, and subtracts what is still needed on live work
      orders from it.
 128. **Make** makes draft work orders for items that have an active bill, one for each line, into the line's warehouse:
@@ -519,13 +519,13 @@ Details and conditions are in [`trials.md`](trials.md).
 1. The document's own status, on condition of the old one. *Make* on reorder levels has no document yet: it takes the ticked levels first,
    sorted by id, as *Order* does in stage 2.
 2. The documents behind it: purchase orders, purchase requests and sales orders as in stage 2, then work orders, the one another is made
-   for before the other and otherwise by id. Rule 126 refuses rings, in which that order would contradict itself. Two links saved at the
-   same moment can still close one; then of two reports at once one may be refused by the database, and it can be posted again. An issue,
-   a return, a report and every reversal takes its work order by a write that changes nothing, on condition that it is released. A report
-   whose order names a sales order line or another order's material (4B) reads that beforehand, takes the sales order, then the work order
-   it is made for, then its own, without a condition on the other one, reads the link again, and starts over if it has changed, at most
-   three times, after which the user is asked to try again. Then the document, the order, its operations and materials are read again and
-   checked, and only now is it decided on which material a line without one goes (rule 110).
+   for before the other and otherwise by id. Rule 126 refuses rings, in which that order would contradict itself. Two orders linked and
+   released at the same moment can still close one; then of two reports at once one may be refused by the database, and it can be posted
+   again. An issue, a return, a report and every reversal takes its work order by a write that changes nothing, on condition that it is
+   released. A report whose order names a sales order line or another order's material (4B) reads that beforehand, takes the sales order,
+   then the work order it is made for, then its own, without a condition on the other one, reads the link again, and starts over if it has
+   changed, at most three times, after which the user is asked to try again. Then the document, the order, its operations and materials
+   are read again and checked, and only now is it decided on which material a line without one goes (rule 110).
 3. The balance rows and, with stage 2, the lock rows, in one list sorted by id: materials and product together. A report that reserves
    what it brings, and its reversal, write the product's lock row too.
 4. The checks that read the ledger and reservations.
