@@ -1,0 +1,29 @@
+SCR-4X30 - 3 XBX => created
+- 4012345000900 4 - => created
+SCR-4X30 4012345000900 8 XBX => created
+- 4012345000030 7 XBX => 400 VALIDATION_ERROR: Line 4: 4012345000030 is SCR-4X30 in H87, but the line says XBX. Enter the item and the unit, or only the barcode.
+SCR-4X30 4012345000030 10 XBX => 400 VALIDATION_ERROR: Line 4: 4012345000030 is SCR-4X30 in H87, but the line says SCR-4X30 in XBX. Enter the item and the unit, or only the barcode.
+STL-BAR 4012345000917 11 XBX => 400 VALIDATION_ERROR: Line 4: 4012345000917 is HNG-60 in XBX, but the line says STL-BAR in XBX. Enter the item and the unit, or only the barcode.
+STL-BAR 4012345000030 12 - => 400 VALIDATION_ERROR: Line 4: 4012345000030 is SCR-4X30, but the line says STL-BAR. Enter the item, or only the barcode.
+HNG-60 4012345000030 13 - => 400 VALIDATION_ERROR: Line 4: 4012345000030 is SCR-4X30, but the line says HNG-60. Enter the item, or only the barcode.
+SCR-4X30 4012345000900 14 H87 => 400 VALIDATION_ERROR: Line 4: 4012345000900 is SCR-4X30 in XBX, but the line says SCR-4X30 in H87. Choosing an item fills in its base unit. If XBX is right, enter it under Unit, or scan on a new line without choosing the item.
+SCR-4X30 4012345000900 15 - => created
+HNG-60 4012345000917 16 - => created
+1.000000000000000000000000000000 | SCR-4X30 | 3 | XBX | 750
+2.000000000000000000000000000000 | SCR-4X30 | 4 | XBX | 1000
+3.000000000000000000000000000000 | SCR-4X30 | 8 | XBX | 2000
+4.000000000000000000000000000000 | SCR-4X30 | 15 | XBX | 3750
+5.000000000000000000000000000000 | HNG-60 | 16 | XBX | 320
+PATCH line 1 item=HNG + screw code {"ok":false,"status":400,"code":"VALIDATION_ERROR","message":"Line 1: 4012345000030 is SCR-4X30 in H87, but the line says HNG-60 in XBX. Enter the item and the unit, or only the barcode."}
+PATCH unit=XBX + piece code on line 2 {"ok":false,"status":400,"code":"VALIDATION_ERROR","message":"Line 2: 4012345000900 is SCR-4X30 in XBX, but the line says SCR-4X30 in H87. Choosing an item fills in its base unit. If XBX is right, enter it under Unit, or scan on a new line without choosing the item."}
+1.000000000000000000000000000000 | SCR-4X30 | 3 | XBX | 750
+2.000000000000000000000000000000 | SCR-4X30 | 4 | XBX | 1000
+3.000000000000000000000000000000 | SCR-4X30 | 8 | XBX | 2000
+4.000000000000000000000000000000 | SCR-4X30 | 15 | XBX | 3750
+5.000000000000000000000000000000 | HNG-60 | 16 | XBX | 320
+count SCR-4X30 - 1 => created
+count - 4012345000917 2 => created
+count STL-BAR 4012345000030 3 => 400 VALIDATION_ERROR: Line 3: 4012345000030 is SCR-4X30, but the line says STL-BAR. Enter the item, or only the barcode.
+count HNG-60 4012345000900 4 => 400 VALIDATION_ERROR: Line 3: 4012345000900 is SCR-4X30, but the line says HNG-60. Enter the item, or only the barcode.
+1.000000000000000000000000000000 | SCR-4X30 | 1
+2.000000000000000000000000000000 | HNG-60 | 2

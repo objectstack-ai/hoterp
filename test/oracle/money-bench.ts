@@ -3,7 +3,7 @@ import { expect } from 'vitest';
 import { beginOn, model, next, OK, sold, start, deliver, T, type Goods as OrderGoods, type Rest } from './bench';
 import type { Bill, BillLine } from './bills';
 import { savedAgain } from './money-story';
-import type { Goods, ModelOptions, Payment, PaymentLine, Side } from './model';
+import type { Goods, ModelOptions, Movement, Payment, PaymentLine, Side } from './model';
 import type { PermissionSet } from './roles';
 
 /** The company of the worked examples: `bench.ts`, with HOLZ, who bills in EUR, a bank account and what bill lines are for. */
@@ -80,6 +80,11 @@ export const credit = (bill: string, part: { quantity: number | string } | { amo
     side, kind: 'credit', partner, currency, ...(side === 'purchase' ? { number: id, paper: amount } : {}), ...rest, id,
     lines: [{ credits: { bill, line: 1 }, ...part }],
   });
+};
+/** 10 DESK received without an order from MILL, at a unit cost. Without one, nothing is known of their cost. */
+export const boughtPlain = (id: string, unitCost?: number, rest: Partial<Movement> = {}) => {
+  expect(model.save({ id, type: 'receipt', reason: 'purchase', to: 'MAIN', partner: 'MILL', ...rest, lines: [{ item: 'DESK', quantity: 10, unitCost, ...rest.lines?.[0] }] })).toEqual(OK);
+  expect(model.post(id)).toEqual(OK);
 };
 /** The supplier's paper: number and total. */
 export const paper = (id: string, total: number | string, number = `INV ${next()}`) => ({ id, number, paper: total });

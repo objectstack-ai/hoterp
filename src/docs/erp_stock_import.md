@@ -11,10 +11,11 @@ Whoever may enter a record may import it: a *Master Data Keeper* the master data
 
 ## How It Works
 
-1. Take the template from this page, or name the columns of your own spreadsheet **exactly** as here, with the same capitals. Do not use
-   **Download template** in the import window: its column names, such as `Code *`, do not fit, and every row is refused with *Code: This
+1. Take the template from this page, or as a file from [hoterp.ai/docs/templates](https://hoterp.ai/docs/templates). Or name the columns
+   of your own spreadsheet **exactly** as here, with the same capitals. Do not use **Download template** in the import window: its column names, such as `Code *`, do not fit, and every row is refused with *Code: This
    field is required*. Columns you do not need can be left out, and other columns are ignored.
 2. Open the list, such as **Items**, and press **Import** or **Import / Export**, whichever is there. Pick the file, or paste the rows.
+   A CSV file needs commas between its columns. If your spreadsheet writes semicolons there, save a workbook (`.xlsx`) instead.
 3. HotERP recognizes the columns and shows the mapping, such as *Items from a spreadsheet*. Look at the preview and start the import.
 4. The result says how many rows were saved. Rows that were refused can be downloaded, with the reason. Correct them and import them
    again.
@@ -38,6 +39,19 @@ is saved as 755 and `1,250` as 1250, without a warning. Other commas, as in `12,
 not a valid number*, do not correct that row alone: the others may be saved a thousand times too large. Set the whole column to a decimal
 point in your spreadsheet before you import. This is true of every number, also of **Holds (Base Units)** and of reorder levels.
 
+In a workbook (`.xlsx`) a cell that holds a real number is right however your spreadsheet shows it, also as `0,755`. A number that was typed
+into a cell of the kind *Text* is read as above.
+
+## Item Groups
+
+Parents stand before what belongs to them.
+
+```csv
+Name,Belongs To
+Hardware,
+Screws,Hardware
+```
+
 ## Items
 
 ```csv
@@ -46,8 +60,7 @@ SCREW-5X50,Wood Screw 5 × 50 mm,,piece,0,no,,,yes
 GLUE-PVA,White Glue,,kg,3,yes,,,yes
 ```
 
-- **Group** must be there already. Item groups are imported first, with the columns **Name** and **Belongs To**, parents before what belongs
-  to them.
+- **Group** must be there already, or stay empty.
 - **Base Unit**: write *piece*, *kg*, *litre*, *metre*, *box* and so on. The code of the unit works too, such as `H87` for a piece,
   and units of your own are always written with their code: see [Codes of Units](./erp_stock_master_data.md#codes-of-units).
 - **When HotERP does not know a unit**, the row is refused with *Base Unit: The database rejected this row (a value may be invalid or
@@ -124,6 +137,8 @@ SM-000001,GLUE-PVA,,L-2041,12.5,,
 - **Unit** may stay empty: then the quantity is in the base unit of the item, or in the unit that the **Barcode** belongs to.
 - **Validate data** in the import window reports an empty **Unit** as an error, and the button then counts fewer rows. You may import all the
   same: these rows are saved too. When it reports a unit it does not know, correct the word.
+- When every row is refused with *This line has no movement*, the columns of the file were not matched. Name them as here, or assign them in the
+  import window, and import the file again.
 - A row with a **Unit** that its item does not have is refused, and the reason names the codes the item has.
 - **Unit Cost** is what one of that unit cost you. It is optional. Only a stock manager, or whoever holds *Sees Costs*, may enter it. From
   anyone else a row with a cost is refused with *Field write denied: not permitted to edit [unit_cost]*: empty that column, or ask one of

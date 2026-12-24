@@ -1,0 +1,47 @@
+
+== phone
+Movement,Item,Barcode,Batch,Quantity,Unit,Unit Cost
+SM-000012,SCR-4X30,,,3,box,
+SM-000012,,4012345000900,,4,,
+SM-000012,SCR-4X30,4012345000900,,8,box,
+SM-000012,,4012345000030,,7,box,
+SM-000012,SCR-4X30,4012345000030,,10,box,
+SM-000012,STL-BAR,4012345000917,,11,box,
+SM-000012,STL-BAR,4012345000030,,12,,
+SM-000012,SCR-4X30,4012345000900,,15,,
+buttons |All Lines 31|1|||— Line 1  ·  Screw 4x30 Open menu|Open menu|— Line 1  ·  Screw 4x30 Open menu|Open menu|— Line 1  ·  Screw 4x30 Open menu|Open menu|— Line 1  ·  Hinge 60 mm Open menu|Open menu|— Line 1  ·  Screw 4x30 Open menu|Open menu|— Line 1  ·  Bar Stool Open menu|Open menu|— Line 1  ·  Hinge
+import buttons on phone 0
+Comments | More actions | New | All Lines
+31 | Sort, 1 level | Filter | Search | —
+Line 1
+ · 
+Screw 4x30
+Open menu | Open menu | —
+Line 1
+ · 
+Screw 4x30
+Open menu | Open menu | —
+Line 1
+ · 
+Screw 4x30
+Open menu
+menu Select | Import | Add to favorites
+Import Movement Line
+  1. Upload
+  2. Mapping
+  3. Preview
+  Import finished with errors
+  4 created
+  4 skipped
+  Row 4: Line 4: 4012345000030 is SCR-4X30 in H87, but the line says XBX. Enter the item and the unit, or only the barcode.
+  Row 5: Line 4: 4012345000030 is SCR-4X30 in H87, but the line says SCR-4X30 in XBX. Enter the item and the unit, or only the barcode.
+  Row 6: Line 4: 4012345000917 is HNG-60 in XBX, but the line says STL-BAR in XBX. Enter the item and the unit, or only the barcode.
+  Row 7: Line 4: 4012345000030 is SCR-4X30, but the line says STL-BAR. Enter the item, or only the barcode.
+  Download failed rows
+  Close
+  Close
+SAVED
+1.000000000000000000000000000000 | SCR-4X30 | 3 | XBX | 750
+2.000000000000000000000000000000 | SCR-4X30 | 4 | XBX | 1000
+3.000000000000000000000000000000 | SCR-4X30 | 8 | XBX | 2000
+4.000000000000000000000000000000 | SCR-4X30 | 15 | XBX | 3750

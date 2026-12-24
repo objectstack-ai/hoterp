@@ -1,5 +1,6 @@
 import { P } from '@objectstack/spec';
 import { defineHook } from '@objectstack/spec/data';
+import { DELETE_EACH } from '../posting/delete-each.js';
 import { refusals } from '../posting/refusals.js';
 import { WRITE_EACH } from '../posting/write-each.js';
 
@@ -17,7 +18,7 @@ import { WRITE_EACH } from '../posting/write-each.js';
  * ledger rows, and a posting that waits for this looks at the item again. Two changes of one item wait for each other the same way.
  * How the rows are written: src/posting/write-each.ts.
  *
- * With 1,000 rows it takes 9 seconds on PostgreSQL. More are refused, until the platform writes many rows in one call:
+ * With 1,000 rows it takes 5 seconds on PostgreSQL. More are refused, until the platform writes many rows in one call:
  * objectstack-ai/objectstack#44290.
  */
 export const KeepItemThatMoved = defineHook({
@@ -112,13 +113,13 @@ export const DeleteUnusedItem = defineHook({
   runAs: 'system', // who keeps the items may not delete a reorder level
   body: {
     language: 'js',
-    source: `
+    source: `${DELETE_EACH}
       const item = ctx.previous.id;
-      await ctx.api.object('erp_reorder_level').delete({ multi: true, where: { item } });
+      await deleteEach(ctx.api.object('erp_reorder_level'), { item });
       if (await ctx.api.object('erp_stock_ledger').findOne({ where: { item }, fields: ['id'] })) return;
-      await ctx.api.object('erp_stock_balance').delete({ multi: true, where: { item, on_hand: 0 } });
+      await deleteEach(ctx.api.object('erp_stock_balance'), { item, on_hand: 0 });
     `,
     capabilities: ['api.read', 'api.write'],
-    timeoutMs: 5_000,
+    timeoutMs: 30_000,
   },
 });

@@ -24,6 +24,29 @@
   line-height: 1.04;
   text-wrap: balance;
 }
+
+/* The Chinese page. The Latin letters stay Archivo; Chinese characters, and the marks and quotation marks between them, come from the fonts of the reader's device. */
+@font-face {
+  font-family: 'Archivo Latin';
+  font-display: swap;
+  font-weight: 100 900;
+  font-stretch: 62% 125%;
+  src: url('@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2') format('woff2-variations');
+  unicode-range: U+0020-007E, U+00A0-00FF;
+}
+:lang(zh) {
+  font-family: 'Archivo Latin', 'PingFang SC', 'HarmonyOS Sans SC', 'Microsoft YaHei', 'Noto Sans SC', 'Noto Sans CJK SC', sans-serif;
+  /* A quotation mark at the start of a line stands at its edge. */
+  text-spacing-trim: trim-start;
+}
+p:lang(zh) { text-wrap: pretty; }
+/* A heading breaks after a mark and not inside a word. */
+.display:lang(zh) {
+  letter-spacing: 0;
+  line-height: 1.25;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
 /* A screen of the app, drawn as the app draws it: always light. */
 .screen {
   display: block;

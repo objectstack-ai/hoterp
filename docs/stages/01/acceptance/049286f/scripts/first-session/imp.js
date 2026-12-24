@@ -1,0 +1,5 @@
+const imp=async(path,file,tag)=>{ await go(path); await page.getByRole('button',{name:/Import/}).first().click(); await page.getByRole('menuitem',{name:'Import',exact:true}).click(); await wait(800);
+ await page.locator('input[type=file]').first().setInputFiles('/home/user/acc/csv/'+file); await wait(2000); const d=page.getByRole('dialog'); await shot(tag+'-1-map'); console.log('--MAP--\n'+(await d.innerText()).slice(0,900).replace(/\n+/g,' | '));
+ await d.getByRole('button',{name:'Next'}).click(); await wait(2000); await shot(tag+'-2-preview'); console.log('--PREVIEW--\n'+(await d.innerText()).slice(0,2500).replace(/\n+/g,' | '));
+ const btns=await d.getByRole('button').allInnerTexts(); console.log(btns); 
+ const go2=d.getByRole('button',{name:/^Import/}).last(); await go2.click(); for(let i=0;i<60;i++){await wait(1000); const t=await d.innerText(); if(/Close|Done|Import another/i.test(t)&&!/Importing/i.test(t)) break;} await wait(1000); await shot(tag+'-3-result'); console.log('--RESULT--\n'+(await d.innerText()).slice(0,4000).replace(/\n+/g,' | ')); };
