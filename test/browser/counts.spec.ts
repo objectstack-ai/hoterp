@@ -96,6 +96,9 @@ test('a manager works out the differences of a draft count, and a clerk sees not
   await expect(clerk.getByRole('button', { name: 'Work Out Differences' })).toBeHidden();
   await expect(clerk.getByText(/In the System|Difference|system_quantity/)).toHaveCount(0);
   await clerk.close();
+  // Goods on a draft count are not loaded into another one.
+  await room.enter(id, 'DESK', 0);
+  expect(await room.postCount(id)).toMatchObject({ ok: true });
 });
 
 test('goods whose count a reversal has overtaken are named to the manager, and on Home to the clerk, on a phone too', async ({ page, browser }) => {
