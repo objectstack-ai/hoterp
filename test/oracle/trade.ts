@@ -836,6 +836,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
       if (line.item !== item || line.warehouse !== warehouse) return sum;
       return order.kind === 'purchase' ? sum + openOf(order, line) : sum - openOf(order, line);
     }, 0n),
+    reserved: reservedIn,
     names: (item: string) => allLines().some(({ line }) => line.item === item),
     hasOpenLines: (warehouse: string) => allLines().some(({ order, line }) => line.warehouse === warehouse && openOf(order, line) > 0n),
   } satisfies typeof stock.orders);

@@ -1,8 +1,9 @@
 # The second calculation
 
 The stock rules of [`docs/stages/01/design.md`](../../docs/stages/01/design.md), those of buying and selling of
-[`docs/stages/02/design.md`](../../docs/stages/02/design.md), and those of bills, money and costs of
-[`docs/stages/03/design.md`](../../docs/stages/03/design.md), written a second time, to check posting against.
+[`docs/stages/02/design.md`](../../docs/stages/02/design.md), those of bills, money and costs of
+[`docs/stages/03/design.md`](../../docs/stages/03/design.md), and those of making, part 4A of
+[`docs/stages/04/design.md`](../../docs/stages/04/design.md), written a second time, to check posting against.
 It comes from the design alone, by a session that writes no posting code. ⛔ A posting card does not edit it: where the two differ,
 the design says who is right, and where the design is silent, the question goes to the card.
 
@@ -14,12 +15,17 @@ the design says who is right, and where the design is silent, the question goes 
 | `bills.ts` | bills and credits on both sides, credit limit: `saveBill`, `postBill`, `reverseBill`, `bill`, `credit`, `acceptDifference`, `showBill` and the rest, all in `model.money` |
 | `money.ts` | who owes what: payments, `match`, `undo`, `writeOff`, `items`, `entries`, `balance`, `ageing`, `statement` |
 | `export.ts`, `month.ts` | what an export holds (rules 90 to 92 without the cost journal), and bills and money of the *month in figures* (rule 89) |
-| `money-data.ts`, `sharing.ts`, `undo.ts` | exchange and tax rates, terms, categories and accounts; *Sharing an amount*; how a refusal leaves no trace |
-| `holds.ts`, `money-holds.ts` | what must hold after every step of stage 2, and of bills and money, as checks on plain data |
+| `money-data.ts`, `sharing.ts` | exchange and tax rates, terms, categories and accounts; *Sharing an amount* |
+| `making.ts` | bills of materials, work orders, issues, returns, reports and the trail of a batch: everything under `model.making` |
+| `holds.ts` | what must hold after every step of stage 2, as checks on plain data |
+| `money-holds.ts`, `making-holds.ts` | the same for bills and money, and for stage 4 |
+| `undo.ts` | an action that is refused half-way leaves nothing behind |
 | `roles.ts` | the role table, as far as the rules and the examples ask about it |
 | `orders.ts` | `allowedOutcomes()`: what may come out when several people act at once |
 | `story.ts` | `story()`: random documents from a seed, with a switch for each kind |
-| `trade-story.ts`, `money-story.ts` | the orders, receipts, deliveries, returns and reservations of a story, and its bills and payments |
+| `trade-story.ts` | the orders, receipts, deliveries, returns and reservations of a story |
+| `money-story.ts` | its bills and payments |
+| `making-story.ts` | the bills of materials, work orders, issues, returns and reports of a story |
 | `cost.ts` | what goods cost: `model.costs` with cost entries, the costing job, the value ledger, margins, the month in figures and the cost journal, see below |
 | `valuation.ts` | what every movement of goods was worth, from the documents dated through a day: rules 73 to 79 |
 | `cost-holds.ts`, `cost-story.ts` | for costs what `holds.ts` and `trade-story.ts` are for orders |
@@ -28,8 +34,9 @@ the design says who is right, and where the design is silent, the question goes 
 | `maintenance-roles.ts`, `maintenance-holds.ts`, `maintenance-story.ts` | for equipment what `roles.ts`, `holds.ts` and `story.ts` are for the rest |
 | `calendar.ts` | days, weeks, months and years counted on, and the clock of a time zone |
 
-`examples.test.ts` and `examples-02.test.ts` hold the model to every worked example of the two stages, `rules.test.ts` and
-`rules-02.test.ts` to points of the rules that no example reaches. `bench.ts` is what the two of stage 2 share. The examples of
+`examples.test.ts`, `examples-02.test.ts` and `examples-04.test.ts` hold the model to the worked examples of the stages,
+`rules.test.ts`, `rules-02.test.ts` and `rules-04.test.ts` to points of the rules that no example reaches. `bench.ts` and
+`making-bench.ts` are what the tests of a stage share. Of stage 4 the examples that name no part are here. The examples of
 stage 2 about requests, screens, notices, imports and speed (EX-02-01, 44 to 48, 73, 74, 76, 78, 80, 84, 95, the first case of 79,
 the request rows of 53) are not here. `examples-03.test.ts` holds it to the examples of stage 3 that need no cost, `rules-03.test.ts` to
 points of its rules; `money-bench.ts` is what these two share. `examples-03-cost.test.ts`, `rules-03-cost.test.ts` and
@@ -107,7 +114,7 @@ not share an id; the model checks that only when the later one is of stage 2.
 ## Checking bills and payments
 
 `createModel({ billing: true })` has parts 3A and 3B of stage 3 from the beginning, `model.money.install()` installs them later (EX-03-109).
-Without them the model answers as before. `story({ …, trade: true, money: true })` with `world(today, true, true)` tells of bills, credits,
+Without them the model answers as before. `story({ …, trade: true, money: true })` with `world(today, true, false, true)` tells of bills, credits,
 payments, matches, write-offs, credit limits, closings of the accounts and exports, on both sides; `money` takes switches too
 (`MONEY_KINDS`), and the switches in `kinds` hold for these steps as well. `MoneyStep` lists the steps.
 
@@ -154,9 +161,10 @@ expect(changedWhenClosed(before, books)).toEqual([]);     // nothing in closed a
 
 - `row` of a value row is the place of its stock ledger row in `model.ledger()`, from 1. Match those with the app's by document, line,
   warehouse and batch first.
-- `story({ …, trade: true, costs: true })` with `world(today, true, true)` adds unit costs, suppliers and customers on movements without
+- `story({ …, trade: true, costs: true })` with `world(today, true, false, true)` adds unit costs, suppliers and customers on movements without
   an order, exchange rates, tax that is a cost, cost entries, their reversals, closings of the accounts and exports. With `money: true`
-  besides, the bills change what goods cost, and an added cost may come from the line of one. `costs` also takes switches: `{ 'set costs': false, 'added costs': false, 'exchange rates': false, 'closed accounts': false, exports: false }`.
+  besides, the bills change what goods cost, and an added cost may come from the line of one. `costs` also takes
+  switches: `{ 'set costs': false, 'added costs': false, 'exchange rates': false, 'closed accounts': false, exports: false }`.
 - At the step `value` the app's costing job is to run over all items, and at no other time: the closings of the story count on it.
 - `average(item)` gives a value and the quantity it is for, because the average is never rounded. `byWarehouse` shares an item's value
   over the warehouses in the order of their codes.
@@ -166,9 +174,38 @@ expect(changedWhenClosed(before, books)).toEqual([]);     // nothing in closed a
   account of an added cost by that of its category.
 - `missing()` and `addedToGone()` are the two lists for Accounts. `orderCosts` shows what each Confirm wrote about an order line.
 
-It leaves out the production of stage 4 (rule 79 for work orders, the kinds *material* and *work*), who sees which cost on which screen, and
+It leaves out the production of stage 4 (rule 79 for work orders, the kinds *material* and *work*), so a story has either `costs` or
+`making`, not both; who sees which cost on which screen, and
 how far a run of the job came. Where the design can be read in two ways, the card of this calculation
 ([#110](https://github.com/objectstack-ai/hoterp/issues/110)) lists what the model does for now.
+
+## Checking work orders, issues and reports
+
+`story({ …, making: true })` with `world(today, trade, true)` adds bills, work orders, issues, returns, reports and their reversals,
+with or without `trade`. `making` also takes switches: `{ bills: false, 'changed orders': false, issues: false, 'material returns':
+false, reports: false, 'report anyway': false }`. `refusals` and `dates in the past` work for these steps too. `play` does them;
+`MakingStep` lists them.
+
+```ts
+expect(brokenInMaking(books)).toEqual([]);                // after every step; the model's own: makingBooksOf(model)
+```
+
+- `making.order(id)` shows of each material `planned`, `required`, `issued`, `returned`, `taken`, `used`, `owed`, `stillNeeded`,
+  `moreThanPlanned` and `beyond`, and of each operation `good`, `scrapped`, `ready`, `leftToDo` and its minutes.
+- A material and an operation are known by `line`, which never changes; `operation` elsewhere is the number people see. Lists given to
+  `making.save` replace those of the order, so give each line that stays its `line`.
+- Issue makes the drafts `<as>-1`, `<as>-2` and so on, one for each warehouse; Return makes the one draft `<as>`.
+- What an action warns of is in its answer: `missing`, `drafts`, `waiting`, `beyond`, `again`, `withoutMaterials`, `replacedExpiry`
+  (rule 118). A report refused by rule 116 has `short` and `allows`.
+- Rule 112 takes an order's drafts by their numbers. The model has none for issues and takes them in the order they were saved first.
+- The clock of Start and Report is `now` of `createModel`: play each on the moment the app wrote down, or the minutes differ.
+- `making.whereDidItGo` and `making.whatIsInIt` give orders level by level. Within a level they stand by number.
+
+`making-holds.ts` sees the sums of rules 107 to 118 on orders, not the batches chosen, the dates, the warnings or the trail. Those
+rest on the examples and `rules-04.test.ts`: compare them with the model's.
+
+It leaves out parts 4B and 4C, notices, what a work center costs (only that the bill and the order name one), customers and suppliers
+in the trail, printing, and whose draft it is.
 
 ## Checking maintenance
 
@@ -196,19 +233,16 @@ for (const step of workshopStory({ seed, today, timeZone, days: 365, kinds: { re
   of a check have one job for each plan, so match them by plan. Which of them has the lower number is not a rule.
 - The drafts of Ask for Parts are called `J000007-1`, `J000007-2` and so on: `made` names them.
 - A standstill has no name in a step: it is the one of that machine which begins at `from`.
-- `WorkshopBooks` asks of a cancelled job on which day Cancel was pressed and whether it was due then (`countsAsDone`).
+- `WorkshopBooks` asks of a cancelled job on which day Cancel was pressed and whether it was due then (`cancelledWhenDue`), and of a step
+  which repair was made for it. `rewritten` compares two looks: take them around each step, so that it sees a new repair as Finish made it.
+- `certificateRequired` is what the plan asked for when the job was made: a later change of the plan does not reach an unfinished job.
 - `reportedBy` is filled in only for Report a Fault and for a repair from steps, `plannedFor` of a job saved by hand only when it was given.
 - `usedOnJob` leaves out an item that comes to nothing, and shows less than zero when more came back than went out.
 - Hours are text without trailing zeros, `9.5`. They count real minutes, also in a night on which the clocks change.
 - `createWorkshop` has all calls of `createModel` too, so a story of stock can be played on it. `save` and `post` also take a technician.
 
-**Where the design is silent** the model has to do something, and a story keeps away from it: a job of a plan is not cancelled while the
-plan rests or has another *next due* than the job's *due on*; a step that went into a repair is not set to *not OK* once more after it was
-something else; a machine that rests does not begin a standstill, and does not go to rest in the minute in which one began; *Stands Still*
-is not pressed while the machine stands still; a part that was asked for is not deleted.
-
-It leaves out everything about a meter (part 6E-2), names, instructions, pictures of a machine, Copy, and who gets the notice of a person
-who is missing. Of the notices of rule 174 it knows who is told what, for the examples that ask.
+The model of maintenance leaves out everything about a meter (part 6E-2), names, instructions, pictures of a machine, Copy, and who gets
+the notice of a person who is missing. Of the notices of rule 174 it knows who is told what, for the examples that ask.
 
 ## What it leaves out
 

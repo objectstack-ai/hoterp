@@ -57,6 +57,10 @@ export const onDay = <R>(n: number, work: () => R): R => {
 export const moveTo = (day: string) => {
   clock = Date.parse(`${day}T12:00:00Z`);
 };
+/** With a clock of its own, where the time of day matters. */
+export const beginAt = (now?: () => number) => {
+  model = start(now && { now });
+};
 /** Another number with each call, for ids. */
 export const next = () => ++documents;
 

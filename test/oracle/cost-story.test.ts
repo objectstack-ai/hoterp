@@ -14,7 +14,7 @@ const SEEDS = Array.from({ length: 30 }, (_, i) => i + 1);
 function retell(options: Omit<StoryOptions, 'today'>, look: (model: Model, step: AnyStep, answer: Answer, at: number) => void = () => {}) {
   const steps = story({ today: TODAY, trade: true, money: true, costs: true, length: 250, ...options });
   const moments: number[] = [];
-  const places = world(TODAY, true, true);
+  const places = world(TODAY, true, false, true);
   let moment = Date.parse(TODAY);
   const model = createModel({ now: () => moment, costs: true });
   settle(model, places);

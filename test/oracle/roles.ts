@@ -1,9 +1,11 @@
-/** The role tables of docs/stages/01/design.md, docs/stages/02/design.md and docs/stages/03/design.md, as far as the model and the worked examples ask about them. */
-export type PermissionSet = 'employee' | 'clerk' | 'manager' | 'master data' | 'sees costs' | 'sales' | 'purchasing' | 'accounts' | 'accounts manager';
+/** The role tables of docs/stages/01 to 04/design.md, as far as the model and the worked examples ask about them. */
+export type PermissionSet =
+  | 'employee' | 'clerk' | 'manager' | 'master data' | 'sees costs' | 'sales' | 'purchasing'
+  | 'accounts' | 'accounts manager' | 'production' | 'shop floor' | 'fetches materials';
 
 const TABLE = {
-  'read on hand': ['employee', 'clerk', 'manager', 'master data'],
-  'read the ledger': ['clerk', 'manager', 'accounts', 'accounts manager'],
+  'read on hand': ['employee', 'clerk', 'manager', 'master data', 'production', 'shop floor', 'fetches materials'],
+  'read the ledger': ['clerk', 'manager', 'accounts', 'accounts manager', 'production'],
   'write a movement': ['clerk', 'manager'],
   'post a movement': ['clerk', 'manager'],
   'post a correction': ['manager'],
@@ -14,7 +16,7 @@ const TABLE = {
   'post a count': ['manager'],
   'add a closing': ['manager'],
   'write master data': ['master data'],
-  'create a batch': ['clerk', 'manager', 'master data'],
+  'create a batch': ['clerk', 'manager', 'master data', 'production'],
   'edit a batch': ['manager', 'master data'],
   'write a reorder level': ['manager'],
   'see and write unit costs': ['manager', 'sees costs'],
@@ -62,6 +64,21 @@ const TABLE = {
   'set a cost': ['manager', 'accounts manager'],
   'add a cost': ['accounts', 'accounts manager'],
   'reverse a cost entry': ['accounts manager'],
+  // Stage 4, part 4A
+  'read a bill': ['production', 'manager'],
+  'write a bill': ['production'],
+  'read a work center': ['shop floor', 'production', 'clerk', 'manager', 'sales', 'purchasing'],
+  'write a work center': ['production'],
+  'see hourly rates': ['sees costs'],
+  'read a work order': ['shop floor', 'fetches materials', 'production', 'clerk', 'manager', 'sales', 'purchasing'],
+  'write a work order': ['production'],
+  'write a material issue': ['fetches materials', 'production', 'clerk', 'manager'],
+  'post a material issue': ['fetches materials', 'clerk', 'manager'],
+  'reverse a material issue': ['manager'],
+  'write a report': ['shop floor', 'production'],
+  "stop somebody else's work": ['production'],
+  'reverse a report': ['production'],
+  'follow a batch': ['production', 'clerk', 'manager'],
   // Only the actions do these, whoever presses the button.
   'write a ledger row': [],
   'write a balance': [],
@@ -69,12 +86,15 @@ const TABLE = {
   "set an order line's delivered or reserved quantity": [],
   'write a value row': [],
   "set an open amount or an order line's billed quantity": [],
+  "set a work order's made or good quantity": [],
 } satisfies Record<string, PermissionSet[]>;
 
 export type Act = keyof typeof TABLE;
 
 /** The administrator holds every set of the role table. */
-export const ADMINISTRATOR: PermissionSet[] = ['employee', 'clerk', 'manager', 'master data', 'sales', 'purchasing', 'accounts', 'accounts manager'];
+export const ADMINISTRATOR: PermissionSet[] = [
+  'employee', 'clerk', 'manager', 'master data', 'sales', 'purchasing', 'accounts', 'accounts manager', 'production', 'shop floor', 'fetches materials',
+];
 
 export const may = (sets: PermissionSet[], act: Act): boolean =>
   (TABLE[act] as PermissionSet[]).some((set) => sets.includes(set));
