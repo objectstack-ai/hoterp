@@ -20,7 +20,7 @@ export const InspectionPlanPage = definePage({
       linesToRead({
         objectName: 'erp_inspection_plan_check',
         relationshipField: 'inspection_plan',
-        columns: ['line_number', 'what', 'lowest', 'highest', 'unit', 'pieces', 'device_needed', 'kind'],
+        columns: ['line_number', 'what', 'lowest', 'highest', 'unit', 'pieces', 'device_needed', 'kind', 'picture'],
         title: CHECKS,
         sortBy: 'position', // the number of the line is a formula
       }),

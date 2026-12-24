@@ -26,6 +26,7 @@ export const InspectionPlanCheck = ObjectSchema.create({
       inlineEdit: 'grid',
       inlineTitle: 'Checks',
       // What and kind are on a phone together.
+      // ⛔ No picture: see the checks of an inspection (inspection-check.object.ts).
       inlineColumns: [
         { name: 'what', width: 200 },
         { name: 'kind', width: 120 },
@@ -35,10 +36,9 @@ export const InspectionPlanCheck = ObjectSchema.create({
         { name: 'pieces', width: 80 },
         { name: 'device_needed', width: 110 },
         { name: 'how_to', width: 220 },
-        { name: 'picture', width: 120 },
       ],
       relatedListTitle: 'Checks',
-      relatedListColumns: ['line_number', 'what', 'kind', 'lowest', 'highest', 'unit', 'pieces', 'device_needed'],
+      relatedListColumns: ['line_number', 'what', 'kind', 'lowest', 'highest', 'unit', 'pieces', 'device_needed', 'picture'],
     },
     ...place,
     ...checkFields,

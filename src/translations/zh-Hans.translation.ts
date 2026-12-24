@@ -346,7 +346,7 @@ export const zhHans: TranslationData = {
         say_nobody: {
           fields: {
             notice_title: HELD_TITLE,
-            notice_message: `${HELD_MESSAGE}这些货物没有可以接收通知的负责人，因此通知了管理员。请检查物料的检验方案，或仓库的负责人。`,
+            notice_message: `${HELD_MESSAGE}\u2003这些货物没有可以接收通知的负责人，因此通知了管理员。请检查物料的检验方案，或仓库的负责人。`,
           },
         },
       },

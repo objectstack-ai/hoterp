@@ -21,7 +21,7 @@ export const InspectionCheck = ObjectSchema.create({
   nameField: 'what',
   highlightFields: ['line_number', 'what', 'piece', 'value', 'result', 'note'],
   fieldGroups: [
-    { key: 'check', label: 'Check', fields: ['inspection', 'line_number', 'what', 'piece', 'how_to', 'how_to_picture', 'lowest', 'highest', 'unit', 'device_needed'] },
+    { key: 'check', label: 'Check', fields: ['inspection', 'line_number', 'what', 'kind', 'piece', 'how_to', 'how_to_picture', 'lowest', 'highest', 'unit', 'device_needed'] },
     { key: 'answer', label: 'Answer', fields: ['value', 'result', 'device', 'note', 'picture'] },
   ],
   fields: {
@@ -33,7 +33,8 @@ export const InspectionCheck = ObjectSchema.create({
       deleteBehavior: 'cascade',
       inlineEdit: 'grid',
       inlineTitle: 'Checks',
-      // What, value and result are on a phone together.
+      // What, value and result are on a phone together. ⛔ No picture: what is typed while one is sent is lost in this table, so it is taken on the page of the row
+      // (docs/stages/06-quality/trials.md).
       inlineColumns: [
         { name: 'what', width: 150 },
         { name: 'value', width: 90 },
@@ -44,7 +45,6 @@ export const InspectionCheck = ObjectSchema.create({
         { name: 'unit', width: 80 },
         { name: 'device', width: 150, autofill: false },
         { name: 'note', width: 180 },
-        { name: 'picture', width: 120 },
       ],
       relatedListTitle: 'Checks',
       relatedListColumns: ['line_number', 'what', 'piece', 'value', 'result', 'lowest', 'highest', 'unit', 'device_needed', 'device', 'note'],

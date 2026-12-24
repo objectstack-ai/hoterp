@@ -38,9 +38,10 @@ export const HoldNotice = defineFlow({
     { id: 'item', type: 'get_record', label: 'Read the item', config: { objectName: 'erp_item', filter: { id: P`record.item` }, outputVariable: 'the_item' } },
     { id: 'reader', type: 'decision', label: 'Is somebody responsible?' },
     write('say', 'Say what is held', TITLE, MESSAGE),
+    // The wide space: see `WHY` in src/flows/maintenance-notice.flow.ts.
     write(
       'say_nobody', 'Say why it comes to them', TITLE,
-      `${MESSAGE} This goes to the administrators because nobody who is responsible for these goods can read it. See to the inspection plan of the item, or the keeper of the warehouse.`,
+      `${MESSAGE}\u2003This goes to the administrators because nobody who is responsible for these goods can read it. See to the inspection plan of the item, or the keeper of the warehouse.`,
     ),
     { id: 'read', type: 'get_record', label: 'Read what it says', config: { objectName: 'erp_hold', filter: { id: P`record.id` }, outputVariable: 'the_hold' } },
     {
