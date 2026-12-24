@@ -277,12 +277,14 @@ receipt makes is posted and reversed with the receipt and never alone.
      a line for each operation: *left to do* − *on order* − what lines that were never confirmed hold for it, on purchase orders that can
      still be confirmed, reopened ones too. Nothing left, no line, and the answer names the orders that hold it. *Expected on* is the work
      order's *due on* for its last operation, not before today, and empty for others.
-274. **Sending.** What goes to the supplier goes on an *issue* of stage 4 that names the outside operation. **Send** makes it: the drafts
-     of rule 112, for the materials of this operation only, the first of them also with the pieces that can go: *ready* − *at the
-     supplier* − the pieces on other drafts, never below zero. For the first reported operation there are none, because there is nothing
-     yet to send, and pieces typed for it are refused. An issue or return may have pieces and no lines; rules 12 and 13 hold for it all
-     the same. The materials are the order's from then on, as anywhere in stage 4: no stock lies at the supplier, and what is out for the
-     operation is shown on its page. A material of an outside operation is *by hand* unless somebody changes it.
+274. **Sending.** What goes to the supplier goes on an *issue* of stage 4 that names the outside operation. **Send** makes it: the drafts of
+     rule 112, for the materials of this operation only, the first of them also with the pieces that can go: *ready* − *at the supplier* −
+     the pieces on other drafts, never below zero. For the first reported operation there are none, because there is nothing yet to send,
+     and pieces typed for it are refused. With no material to hand out there is one draft with the pieces alone; it names the order's
+     warehouse for materials, or the product's where the order has none (rule 106), and so does a return that brings back nothing but
+     pieces. An issue or return may have pieces and no lines; rules 12 and 13 hold for it all the same. The materials are the order's from
+     then on, as anywhere in stage 4: no stock lies at the supplier, and what is out for the operation is shown on its page. A material of
+     an outside operation is *by hand* unless somebody changes it.
 
      *Sent* = the pieces issues in force took along, less those returns in force brought back, plus what must have gone without an issue:
      the most by which, going through these documents and the operation's reports in the order they were posted, *processed* was ever
