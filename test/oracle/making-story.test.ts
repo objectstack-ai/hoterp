@@ -89,6 +89,7 @@ describe('random stories with work orders', () => {
         if (step.do === 'finish' && answer.beyond) accepted.add('taken beyond the pieces');
         if (step.do === 'finish' && answer.drafts) accepted.add('drafts are left');
         if (step.do === 'issue materials' && answer.made!.length === 0) accepted.add('nothing to hand out');
+        if (step.do === 'return materials' && answer.made!.length > 1) accepted.add('goods go back to two warehouses');
         for (const { revision, toMake, made, materials, operations } of model.making.orders().map(model.making.order)) {
           if (revision > 2) accepted.add('a third revision');
           if (revision > 0 && Number(made) > Number(toMake)) accepted.add('more than ordered');
@@ -104,7 +105,7 @@ describe('random stories with work orders', () => {
       'copy work order', 'change work dates', 'issue materials', 'return materials', 'save material issue', 'fill material issue', 'post material issue',
       'delete material issue', 'save report', 'post report', 'delete report', 'start work', 'report work', 'stop work', 'reverse made',
       'post material issue, to be counted again', 'post report, to be counted again', 'reverse made, to be counted again', 'something is short', 'without materials',
-      'pieces wait', 'taken beyond the pieces', 'drafts are left', 'nothing to hand out', 'a third revision', 'more than ordered', 'owed', 'something nobody planned',
+      'pieces wait', 'taken beyond the pieces', 'drafts are left', 'nothing to hand out', 'goods go back to two warehouses', 'a third revision', 'more than ordered', 'owed', 'something nobody planned',
       'scrap at two operations',
     ];
     expect(all.filter((name) => !accepted.has(name))).toEqual([]);
