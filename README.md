@@ -142,8 +142,9 @@ Then, before anything is posted:
 
 ## Work with your AI agent
 
-HotERP is open to AI agents over [MCP](https://modelcontextprotocol.io). Your agent signs in as you and works under your permissions. It can
-look things up and prepare a movement as a draft. Posting changes your stock, so you do that yourself, in HotERP.
+HotERP has no AI of its own and needs no AI key. You connect the assistant you already use, over [MCP](https://modelcontextprotocol.io).
+It signs in as you and works under your permissions. It can look things up and prepare a movement as a draft. Posting changes your stock,
+so you do that yourself, in HotERP. [How to connect it, and what to ask](src/docs/erp_stock_agents.md)
 
 ```bash
 claude mcp add --transport http hoterp http://localhost:4002/api/v1/mcp    # the demo server, in Claude Code
@@ -169,6 +170,10 @@ on purpose: they stay in the software you already use for them, and HotERP will 
 HotERP is a metadata application on [ObjectStack](https://github.com/objectstack-ai/objectstack), an open-source platform. Objects, screens,
 permissions and rules are typed files under `src/`, and the platform turns them into the database, the API and the user interface. Add a
 field to a file, and it is in all three.
+
+**An AI agent can do it.** In the repository it finds the rules in `AGENTS.md` and the platform's skills in `.claude/skills/`. In a running
+installation, an administrator's assistant can draft a new field over the same connection as above. It cannot publish: a
+person looks at the draft in **Studio** and does that. Such a change is kept apart from HotERP's own files, so an update leaves it in place.
 
 ```
 src/objects/       items, warehouses, movements, counts, the ledger …
