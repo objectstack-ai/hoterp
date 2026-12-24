@@ -23,6 +23,7 @@ export const erp_work_order_operation: ObjectTranslationData = {
     left_to_do_quantity: { label: '剩余数量', help: '工单全部完成前，这道工序还要转出的件数。' },
     bill_operation: { label: '复制自' },
     released: { label: '已下达', help: '工单下达时已有这道工序。' },
+    finished_on: { label: '完工日期' },
     base_unit: BASE_UNIT,
   },
   _actions: {

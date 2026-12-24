@@ -27,6 +27,7 @@ export const erp_work_order_material: ObjectTranslationData = {
     still_needed_quantity: { label: '还需数量', help: '工单还要用的数量。完工或取消后为零。' },
     more_than_planned_quantity: { label: '超计划数量', help: '超出应耗数量的部分，或扣减超出已报工件数所需的部分。' },
     released: { label: '已下达' },
+    finished_on: { label: '完工日期' },
   },
   _validations: { erp_base_quantity_decimals: lineValidation },
   _views: { default: { label: '全部用料' }, owed: { label: '欠扣' } },
