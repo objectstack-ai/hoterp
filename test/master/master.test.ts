@@ -459,7 +459,7 @@ describe('Deleting master data', () => {
   it('is for master data only, and takes nothing along when refused', async () => {
     const desk = await newItem();
     await level(desk, 'MAIN');
-    for (const role of ['employee', 'clerk', 'manager'] as const)
+    for (const role of ['employee', 'clerk', 'manager', 'sales', 'purchasing'] as const)
       expect((await room.call(role, 'DELETE', `/data/erp_item/${room.idOf(desk)}`)).status, role).toBe(403);
     expect(await levels('item', room.idOf(desk))).toBe(1);
   });
