@@ -13,7 +13,7 @@ import { refusals } from '../posting/refusals.js';
  * ⛔ Never one write for all rows, and never in the order the database sorts them: most databases put the id "a" before "B", and posting,
  * which sorts them in JavaScript, "B" before "a". A transfer and this could then wait for each other.
  *
- * With 1,000 rows it takes 9 seconds on PostgreSQL. More are refused, until the platform writes many rows in one call:
+ * With 1,000 rows it takes 5 seconds on PostgreSQL. More are refused, until the platform writes many rows in one call:
  * objectstack-ai/objectstack#44290.
  */
 export const KeepItemThatMoved = defineHook({
@@ -49,7 +49,8 @@ export const KeepItemThatMoved = defineHook({
         const ids = [];
         for (let some; !some || some.length === 500; ids.push(...some.map(({ id }) => id)))
           some = await rows.find({ where: { item, ...(some ? { id: { $gt: some[some.length - 1].id } } : {}) }, orderBy: [{ field: 'id', order: 'asc' }], fields: ['id'], limit: 500 });
-        for (const id of ids.sort((a, b) => (a < b ? -1 : 1))) await rows.update(values, { multi: true, where: { id } });
+        // By id alone the platform reads each row again for its formulas, with its item, warehouse and batch, which takes as long again.
+        for (const id of ids.sort((a, b) => (a < b ? -1 : 1))) await rows.update(values, { multi: true, where: { id, item } });
       };
       if (recoded) await writeEach(Level, { item_code: code });
       if (recoded || keptOtherwise) await writeEach(Balance, { item_code: code, unit: base_unit });
