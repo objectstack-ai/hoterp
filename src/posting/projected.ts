@@ -11,7 +11,8 @@ import type { Place } from './reserved.js';
  *
  * It holds nothing, so an order can move between two of its reads. What is coming is read first, then the stock, then what is going: a receipt or a
  * delivery posted meanwhile then counts twice for the stock and is never missed. ⛔ Keep that order. The other way round something would look low that is not,
- * and be ordered; this way it looks low a moment later. For the same reason *Order* reads the drafts before all of this.
+ * and be ordered; this way it looks low a moment later. For the same reason *Order* reads the drafts before all of this. One that is reversed in such a
+ * moment is missed, and too much is suggested. That is accepted: it is rarer, and a buyer reads the draft.
  */
 export interface ProjectedText {
   /** By `item|warehouse`. `today` is the day it is where the company is: a batch that has expired by then cannot be used. */

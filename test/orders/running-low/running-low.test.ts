@@ -52,6 +52,7 @@ const openWithCheck = async () => {
       for (const object of ['erp_low_stock_notice', 'erp_reorder_level', 'sys_inbox_message']) await forget(object);
       await room.empty();
       for (const item of ['DESK', 'SCREW', 'OIL', 'GLUE']) await change('erp_item', item, { preferred_supplier: null, active: true });
+      await change('erp_warehouse', 'MAIN', { active: true });
       for (const supplier of ['MILL', 'PAINTCO']) await change('erp_supplier', supplier, { active: true });
     },
   };
@@ -230,7 +231,23 @@ describe('Order on reorder levels', () => {
     expect(await room.order([level], 'PAINTCO')).toMatchObject({ ok: false, message: 'Nothing was ordered, because PAINTCO is inactive. Choose another supplier.' });
     await room.change('erp_item', 'SCREW', { active: false });
     expect(await room.order([level])).toMatchObject({ ok: false, code: 'NOTHING_TO_ORDER' });
+    await room.change('erp_item', 'SCREW', { active: true });
+    await room.change('erp_warehouse', 'MAIN', { active: false });
+    expect(await room.order([level])).toMatchObject({ ok: false, message: 'Not low, so there is nothing to order: SCREW @ MAIN.' });
+    await room.change('erp_warehouse', 'MAIN', { active: true });
     expect(await numbers()).toEqual([]);
+  });
+
+  it('names twenty of many that were left out, and says how many more there are', async () => {
+    const levels = [];
+    for (let i = 1; i <= 22; i++) {
+      const code = `KNOB-${String(i).padStart(2, '0')}`;
+      room.know(code, (await room.create('masterData', 'erp_item', { code, name: code, base_unit: UNITS.piece, decimals: 0 })).id);
+      levels.push(await room.level(code, 10, 20));
+    }
+    const { message } = await room.order(levels);
+    expect(message).toContain('KNOB-20 @ MAIN (+2).');
+    expect(message).not.toContain('KNOB-21');
   });
 
   it('rounds up to the decimals of the item what a target asks for', async () => {

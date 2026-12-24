@@ -126,11 +126,12 @@ return ctx.api.transaction(async () => {
     }]);
   }
 
-  const named = (places) => (places.length ? places.map(({ item, warehouse }) => item + ' @ ' + warehouse).join(', ') : undefined);
+  const listed = (names) => names.slice(0, 20).join(', ') + (names.length > 20 ? ' (+' + (names.length - 20) + ')' : '');
+  const named = (places) => (places.length ? listed(places.map(({ item, warehouse }) => item + ' @ ' + warehouse)) : undefined);
   if (!bySupplier.size) {
     const reasons = [];
     if (notLow.length) reasons.push({ reason: 'not_low', params: { items: named(notLow) } });
-    if (onDrafts.length) reasons.push({ reason: 'drafts', params: { items: named(onDrafts), drafts: [...new Set(onDrafts.flatMap(({ drafts }) => drafts))].sort(compare).join(', ') } });
+    if (onDrafts.length) reasons.push({ reason: 'drafts', params: { items: named(onDrafts), drafts: listed([...new Set(onDrafts.flatMap(({ drafts }) => drafts))].sort(compare)) } });
     if (noSupplier.length) reasons.push({ reason: 'no_supplier', params: { items: named(noSupplier) } });
     throw { code: 'NOTHING_TO_ORDER', ...(reasons.length === 1 ? reasons[0] : { reasons }) };
   }

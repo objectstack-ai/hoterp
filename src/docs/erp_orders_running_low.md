@@ -50,6 +50,7 @@ The item stays on **Running Low** until the draft is confirmed and the next chec
 ## What Is Not Ordered
 
 The window also says what was left out and why. When nothing at all is ordered, you get the reasons as a message.
+Of many items it names the first twenty and how many more there are, for example *(+5)*.
 
 | Reason | What to do |
 |---|---|
