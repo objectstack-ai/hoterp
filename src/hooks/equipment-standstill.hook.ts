@@ -11,7 +11,7 @@ export const KeepEquipmentStandstill = defineHook({
   label: 'Two standstills of a machine never overlap',
   object: 'erp_equipment_standstill',
   events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
-  refusals: refusals('STANDSTILL_OVERLAPS', 'STANDSTILL_IN_FUTURE', 'STANDSTILL_WITHOUT_LENGTH', 'DOCUMENT_BUSY'),
+  refusals: refusals('MACHINE_INACTIVE', 'STANDSTILL_OVERLAPS', 'STANDSTILL_IN_FUTURE', 'STANDSTILL_WITHOUT_LENGTH', 'DOCUMENT_BUSY'),
   runAs: 'system', // the hours are read-only for a person
   body: { language: 'js', source: BY_PERSON + standstillEntered, capabilities, timeoutMs: 30_000 },
 });
