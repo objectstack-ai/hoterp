@@ -50,7 +50,10 @@ for (const [i, step] of steps.entries()) {
 - When several rules refuse a document, the app may name another one than the model. Compare that both refuse.
 - A story prints its options, the seed among them, when the test that tells it fails.
 - A step of a story may be dated on an earlier day (`countedAt` too), but it is posted on the day the story has reached.
-- To change a draft in the model, save it whole again and give each line that stays its number (`line`).
+- To change a draft in the model, save it whole again and give each line that stays its number (`line`): only
+  such a line may keep a unit that the item has lost since.
+- Send both item and unit whenever a test saves a line. The app looks at the unit only when the save names it, so a line on which only
+  the item is changed keeps its old unit until posting, while the model refuses it at once.
 - The model throws an error, and gives no answer, when a test names a record it does not know.
 
 No story reaches rule 4 (an item that has moved keeps its base unit), a change of *counted at* (rule 20), rule 24 or rule 25 (the
