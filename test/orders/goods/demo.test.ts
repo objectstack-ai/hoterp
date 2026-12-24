@@ -16,8 +16,8 @@ describe('The draft receipts and deliveries of the demo company', () => {
 
   it('are numbered, know their items, and are all posted, in parts or in full', async () => {
     for (const [side, object, number] of [['purchase', 'erp_purchase_receipt', 'receipt_number'], ['sales', 'erp_delivery', 'delivery_number']] as const) {
-      const drafts = (await room.rows(object)).sort((a, b) => (a[number] < b[number] ? -1 : 1));
-      expect(drafts.map(({ status }) => status)).toEqual(['draft', 'draft']);
+      const drafts = (await room.rows(object, { status: 'draft' })).sort((a, b) => (a[number] < b[number] ? -1 : 1));
+      expect(drafts).toHaveLength(2);
       for (const { id } of drafts) {
         const lines = await room.rows(`${object}_line`, { [object.slice(4)]: id });
         expect(lines.map(({ line_number }) => line_number).sort()).toEqual(lines.map((_, i) => i + 1));

@@ -48,16 +48,15 @@ return ctx.api.transaction(async () => {
     if (!order.ready) throw { code: 'ORDER_NOT_READY', reason: 'reversing', params: { line: String(line_number), order: order.order_number, document } };
   }
   // A return takes the same orders before it is posted, so none can come in between.
-  const returns = [];
-  for (const some of inChunks(lines, 100))
-    returns.push(...(await Line.find({ where: { returned_line: { $in: some.map((line) => line.id) } }, fields: ['id', DOC.field], limit: 5000 })));
-  const posted = [...(await byId(DOC.object, returns.map((line) => line[DOC.field]), [DOC.number, 'status'])).values()].filter(({ status }) => status === 'posted');
-  if (posted.length) throw { code: 'HAS_RETURN', params: { document, returns: posted.map((one) => one[DOC.number]).sort().join(', ') } };
+  const returns = [...new Set((await postedReturnsOf(lines.map((line) => line.id))).map(({ number }) => number))];
+  if (returns.length) throw { code: 'HAS_RETURN', params: { document, returns: returns.sort().join(', ') } };
 
   const items = await byId('erp_item', lines.map((line) => line.item));
-  const moved = moveOrderLines(lines.map(({ line_number, order_line, item, base_quantity }) => (
-    { line_number, order_line: named.get(order_line), order: orders.get(named.get(order_line)[DOC.order_field]), item: items.get(item),
-      delivered: -whole(base_quantity), returned: 0, to_replace: 0 })), warehouse);
+  const moved = moveOrderLines(lines.map(({ line_number, order_line, item, base_quantity, replacement_wanted }) => {
+    const quantity = -whole(base_quantity);
+    const change = isReturn ? { delivered: 0, returned: quantity, to_replace: replacement_wanted ? quantity : 0 } : { delivered: quantity, returned: 0, to_replace: 0 };
+    return { line_number, order_line: named.get(order_line), order: orders.get(named.get(order_line)[DOC.order_field]), item: items.get(item), ...change };
+  }), warehouse);
 
   const went = await Ledger.find({ where: taken, orderBy: [{ field: 'source_line_number', order: 'asc' }], limit: 500 });
   if (went.length) refuseInactive(await byId('erp_warehouse', [warehouse]), 'reversing');
@@ -65,29 +64,32 @@ return ctx.api.transaction(async () => {
     item: row.item, warehouse: row.warehouse, batch: row.batch, quantity: -row.quantity, unit: row.unit, date, reason: row.reason,
     reverses: { id: row.id, posted_at: row.posted_at },
   }));
-  // Rule 42: what was bought for an order is given back with its goods, as far as they are needed.
+  // Goods that were bought for a sales order. Rule 42: a receipt that goes back gives up what it reserved for the order, as far as it is needed. Rule 40:
+  // what had gone back to the supplier and did not after all is reserved like a receipt.
   let bought = [];
+  let locks = [];
   if (sales.lines.size) {
     const batches = await byId('erp_batch', lines.map((line) => line.batch), ['expires_on']);
     const goods = lines.filter((line) => items.get(line.item).kind !== 'service')
       .map((line) => ({ order_line: named.get(line.order_line), batch: batches.get(line.batch) || null, quantity: whole(line.base_quantity) }));
     bought = boughtFor(goods, sales.lines, warehouse, today);
+    if (isReturn) locks = locksOf(goods, warehouse);
   }
-  const given = toRelease(bought);
+  const given = isReturn ? [] : toRelease(bought);
 
   // The reversal is written last: from its number on, nobody else can save a new document until this transaction ends.
   let reversal;
   const write = async () => {
     await writeOrderLines(OrderLine, moved);
-    await writeReservations(afterRelease(bought, given));
+    await writeReservations(isReturn ? toReserve(bought, sales.orders) : afterRelease(bought, given));
     await writeProgress(DOC.order, orders.values());
     const kept = Object.fromEntries(['kind', DOC.party, 'warehouse', 'note', 'last_line_number', ...${JSON.stringify(kind === 'receipt' ? ['supplier_document_number'] : ['delivery_address'])}]
       .map((field) => [field, original[field]]));
     reversal = await Document.insert({ ...kept, status: 'reversal', reverses: id, [DOC.date]: date });
     const lineIds = new Map();
     for (const some of inChunks(lines, 100)) {
-      const saved = await Line.insert(some.map(({ line_number, order_line, item, batch, base_quantity, base_unit }) => (
-        { [DOC.field]: reversal.id, line_number, order_line, item, batch, base_unit, unit: base_unit, quantity: base_quantity, base_units_per_unit: 1, base_quantity })));
+      const saved = await Line.insert(some.map(({ line_number, order_line, item, batch, base_quantity, base_unit, returned_line, replacement_wanted }) => (
+        { [DOC.field]: reversal.id, line_number, order_line, item, batch, returned_line, replacement_wanted, base_unit, unit: base_unit, quantity: base_quantity, base_units_per_unit: 1, base_quantity })));
       for (const line of saved) lineIds.set(line.line_number, line.id);
     }
     rows.forEach((row, i) => {
@@ -95,7 +97,7 @@ return ctx.api.transaction(async () => {
       row.source = { object: DOC.object, record: reversal.id, line: lineIds.get(line_number), line_number, document_number: reversal[DOC.number] };
     });
   };
-  const overtaken = await postRows({ today, date, rows, releases: [...releasesOf(moved), ...given], check: write, atPosting: (posted_at) => Document.update({ id: reversal.id, posted_at }) });
+  const overtaken = await postRows({ today, date, rows, locks, releases: [...releasesOf(moved), ...given], check: write, atPosting: (posted_at) => Document.update({ id: reversal.id, posted_at }) });
   return { id: reversal.id, [DOC.number]: reversal[DOC.number], ...(await countAgainAnswer(overtaken)) };
 }, { require: true });
 `;

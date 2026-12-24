@@ -11,14 +11,14 @@ import { refusals, type RefusalCode } from '../posting/refusals.js';
  * two documents, but for the names of these.
  */
 export const GOODS = {
-  receipt: { ...PURCHASE_RECEIPT, date: 'receipt_date', party: 'supplier', order: PURCHASE_ORDER.object, order_field: PURCHASE_ORDER.field, reason: 'purchase', sign: 1 },
-  delivery: { ...DELIVERY, date: 'delivery_date', party: 'customer', order: SALES_ORDER.object, order_field: SALES_ORDER.field, reason: 'sale', sign: -1 },
+  receipt: { ...PURCHASE_RECEIPT, date: 'receipt_date', party: 'supplier', order: PURCHASE_ORDER.object, order_field: PURCHASE_ORDER.field, reason: 'purchase', returned: 'returned_to_supplier', sign: 1 },
+  delivery: { ...DELIVERY, date: 'delivery_date', party: 'customer', order: SALES_ORDER.object, order_field: SALES_ORDER.field, reason: 'sale', returned: 'returned_by_customer', sign: -1 },
 } as const;
 export type GoodsKind = keyof typeof GOODS;
 
 /**
- * For the bodies of Post and Reverse: the document, and the lines of sales orders that purchase order lines name. Those orders are taken in any
- * state, after the purchase orders: *Order of writes*, step 2.
+ * For the bodies of Post, Reverse and Return: the document, the returns of its lines, and the lines of sales orders that purchase order lines name. Those
+ * orders are taken in any state, after the purchase orders: *Order of writes*, step 2.
  */
 export const GOODS_DOCUMENT = (kind: GoodsKind) => `
 const DOC = ${JSON.stringify({ ...GOODS[kind], kind })};
@@ -27,6 +27,17 @@ const Line = ctx.api.object(DOC.object + '_line');
 const OrderLine = DOC.order + '_line';
 const id = ctx.recordId;
 const dayOnly = (date) => String(date).slice(0, 10);
+/** A return is one by its field, which only Return writes and nobody changes. What a receipt brings in, its return takes out. */
+const isReturn = ctx.record?.kind === 'return';
+const comesIn = (DOC.sign > 0) !== isReturn;
+/** The lines of posted returns that bring back something of these lines, each with the number of its document. Read them after the orders are taken. */
+const postedReturnsOf = async (lineIds) => {
+  const found = [];
+  for (const some of inChunks([...new Set(lineIds)], 100))
+    found.push(...(await Line.find({ where: { returned_line: { $in: some } }, fields: ['id', 'returned_line', 'base_quantity', DOC.field], limit: 5000 })));
+  const documents = await byId(DOC.object, found.map((line) => line[DOC.field]), [DOC.number, 'status']);
+  return found.filter((line) => documents.get(line[DOC.field]).status === 'posted').map((line) => ({ ...line, number: documents.get(line[DOC.field])[DOC.number] }));
+};
 const takeNamed = async (named, hold) => {
   const ids = [...named.values()].map((line) => line.sales_order_line).filter(Boolean);
   for (let tries = 1; ; tries++) {
@@ -56,8 +67,8 @@ export const GOODS_REFUSALS = [
 ] satisfies RefusalCode[];
 
 /**
- * Posts one receipt or delivery: rules 33 to 35, 42, 44 and 45 of docs/stages/02/design.md, in its *Order of writes*. Whatever it refuses, it
- * refuses by what it reads after its status has changed and its orders are taken.
+ * Posts one receipt, delivery or return: rules 33 to 35, 38, 39, 42, 44 and 45 of docs/stages/02/design.md, in its *Order of writes*. Whatever it
+ * refuses, it refuses by what it reads after its status has changed and its orders are taken.
  *
  * The body has the system's rights, so it checks for the caller that they may see the document, which the platform read as the caller for
  * `ctx.record`, and that they may post it. Sales, who enters deliveries, posts one of services only.
@@ -85,6 +96,39 @@ const refuseOrder = async (line, order_line, order, document) => {
   }
 };
 
+/** Rule 38. \`moved\` are the document's lines with what they bring back. The returned document is not written: who reverses it waits for the same orders. */
+const refuseReturn = async (moved, orders, named, date) => {
+  const sent = await byId(DOC.object + '_line', moved.map(({ line }) => line.returned_line));
+  const originals = await byId(DOC.object, [...sent.values()].map((line) => line[DOC.field]), [DOC.number, DOC.date, 'kind', 'status']);
+  for (const { line, item } of moved) {
+    const one = sent.get(line.returned_line);
+    const { [DOC.number]: original, [DOC.date]: dated, kind, status } = originals.get(one[DOC.field]);
+    const params = { line: String(line.line_number) };
+    if (kind === 'return' || status !== 'posted') throw { code: 'NOTHING_TO_RETURN', reason: 'not_posted', params: { document: original } };
+    if (line.item !== one.item || (line.batch || null) !== (one.batch || null)) throw { code: 'RETURN_NAMES_NO_LINE', reason: 'item', params };
+    if (line.order_line !== one.order_line) throw { code: 'RETURN_NAMES_NO_LINE', params };
+    if (item.kind === 'service') refuseLine(line, item, 'SERVICE_NOT_RETURNED');
+    if (date < dayOnly(dated)) throw { code: 'RETURNED_TOO_EARLY', params: { original, original_date: dayOnly(dated) } };
+    const order = orders.get(named.get(line.order_line)[DOC.order_field]);
+    if (line.replacement_wanted && order.status !== 'confirmed') refuseLine(line, item, 'NO_REPLACEMENT', { order: order.order_number });
+  }
+  const before = new Map();
+  for (const other of await postedReturnsOf([...sent.keys()]))
+    if (other[DOC.field] !== id) before.set(other.returned_line, (before.get(other.returned_line) || 0) + whole(other.base_quantity));
+  for (const [sentId, one] of sent) {
+    const lines = moved.filter(({ line }) => line.returned_line === sentId);
+    const quantity = lines.reduce((sum, { base_quantity }) => sum + whole(base_quantity), 0);
+    const [most, returned] = [whole(one.base_quantity), before.get(sentId) || 0];
+    if (quantity + returned <= most) continue;
+    const { item } = lines[0];
+    const inWords = (count) => inDecimals(count, Number(item.decimals));
+    throw { code: 'MORE_THAN_MOVED', params: {
+      line: lines.map(({ line }) => line.line_number).join(', '), item: item.code, quantity: inWords(quantity),
+      original: originals.get(one[DOC.field])[DOC.number], moved: inWords(most), returned: inWords(returned),
+    } };
+  }
+};
+
 /** Reads the document and its orders and checks all that needs no balance. With \`hold\` the orders stay as they are read. */
 const read = async (hold) => {
   const document = await Document.findOne({ where: { id } });
@@ -92,18 +136,20 @@ const read = async (hold) => {
   const [date, today, warehouse] = [dayOnly(document[DOC.date]), dayOnly(document.today), document.warehouse || null];
   refuseFuture(date, today);
   const lines = await linesToPost(Line, { [DOC.field]: id }, document[DOC.number]);
+  for (const { returned_line, line_number } of lines) if (isReturn && !returned_line) throw { code: 'RETURN_NAMES_NO_LINE', params: { line: String(line_number) } };
   for (const { order_line, line_number } of lines) if (!order_line) throw { code: 'ORDER_LINE_MISSING', params: { line: String(line_number) } };
 
   const wanted = lines.map((line) => line.order_line);
   let named = await orderLines(OrderLine, wanted);
   const ids = [...named.values()].map((line) => line[DOC.order_field]);
+  const states = isReturn ? ['confirmed', 'closed'] : ['confirmed'];
   let orders;
   if (hold) {
-    orders = await takeOrders([{ object: DOC.order, ids, states: ['confirmed'] }]);
+    orders = await takeOrders([{ object: DOC.order, ids, states }]);
     named = await orderLines(OrderLine, wanted);
   } else {
     orders = await byId(DOC.order, ids);
-    for (const order of orders.values()) order.ready = order.status === 'confirmed';
+    for (const order of orders.values()) order.ready = states.includes(order.status);
   }
   for (const line of lines) {
     const order_line = named.get(line.order_line);
@@ -111,30 +157,38 @@ const read = async (hold) => {
     await refuseOrder(line, order_line, orders.get(order_line[DOC.order_field]), document);
   }
 
-  const checked = await checkLines(lines, { date, today, reason: DOC.reason, issue: DOC.sign < 0 });
+  const reason = isReturn ? DOC.returned : DOC.reason;
+  const checked = await checkLines(lines, { date, today, reason, issue: !comesIn });
   for (const { line, item } of checked) if (line.base_unit && line.base_unit !== item.base_unit) refuseLine(line, item, 'BASE_UNIT_CHANGED');
+  if (isReturn) await refuseReturn(checked, orders, named, date);
   const goods = checked.filter(({ item }) => item.kind !== 'service');
   if (goods.length) {
-    if (!postsGoods) refuseLine(goods[0].line, goods[0].item, 'GOODS_ON_DELIVERY', { document: document[DOC.number] });
+    if (!postsGoods)
+      throw { code: 'GOODS_ON_DELIVERY', ...(isReturn ? { reason: 'returned' } : {}), params: {
+        line: String(goods[0].line.line_number), item: goods[0].item.code, document: document[DOC.number],
+      } };
     if (!warehouse) throw { code: 'WAREHOUSE_MISSING', params: { document: document[DOC.number] } };
     refuseInactive(await byId('erp_warehouse', [warehouse]));
   }
   const moved = moveOrderLines(checked.map(({ line, item, base_quantity }) => {
     const order_line = named.get(line.order_line);
-    return { line_number: line.line_number, order_line, order: orders.get(order_line[DOC.order_field]), item, delivered: whole(base_quantity), returned: 0, to_replace: 0 };
+    const quantity = whole(base_quantity);
+    const change = isReturn ? { delivered: 0, returned: quantity, to_replace: line.replacement_wanted ? quantity : 0 } : { delivered: quantity, returned: 0, to_replace: 0 };
+    return { line_number: line.line_number, order_line, order: orders.get(order_line[DOC.order_field]), item, ...change };
   }), warehouse);
   const rows = goods.map(({ line, item, base_quantity }) => ({
-    item: line.item, warehouse, batch: line.batch, quantity: DOC.sign * base_quantity, unit: item.base_unit, date, reason: DOC.reason,
+    item: line.item, warehouse, batch: line.batch, quantity: comesIn ? base_quantity : -base_quantity, unit: item.base_unit, date, reason,
     source: { object: DOC.object, record: id, line: line.id, line_number: line.line_number, document_number: document[DOC.number] },
   }));
-  const received = DOC.kind === 'receipt' ? goods.map(({ line, batch, base_quantity }) => ({ order_line: named.get(line.order_line), batch, quantity: whole(base_quantity) })) : [];
-  return { date, today, warehouse, checked, orders, named, moved, rows, received, locks: locksOf(received, warehouse) };
+  // For the lines of sales orders that purchase order lines name. A line of a sales order names none.
+  const forOrders = goods.map(({ line, batch, base_quantity }) => ({ order_line: named.get(line.order_line), batch, quantity: whole(base_quantity) }));
+  return { date, today, warehouse, checked, orders, named, moved, rows, forOrders, locks: comesIn ? locksOf(forOrders, warehouse) : [] };
 };
 
 // Goods that come in may need a balance row, and what goes out of a batch the lock row of its item. A document that is refused gets none, or its item
 // could not be deleted any more.
 const needsBalances = async () =>
-  DOC.kind === 'receipt' || Boolean(await Line.findOne({ where: { [DOC.field]: id, batch: { $ne: null } }, fields: ['id'] }));
+  comesIn || Boolean(await Line.findOne({ where: { [DOC.field]: id, batch: { $ne: null } }, fields: ['id'] }));
 if (ctx.record.status === 'draft' && (await needsBalances())) {
   const draft = await read(false).catch((refusal) => { if (refusal && refusal.code) return null; throw refusal; });
   if (draft) await createMissingBalances(draft.rows, draft.locks);
@@ -144,15 +198,17 @@ return ctx.api.transaction(async () => {
     const document = await Document.findOne({ where: { id } });
     throw document ? { code: 'ALREADY_POSTED', params: { document: document[DOC.number] } } : { code: 'DOCUMENT_NOT_FOUND' };
   }
-  const { date, today, warehouse, checked, orders, named, moved, rows, received, locks } = await read(true);
+  const { date, today, warehouse, checked, orders, named, moved, rows, forOrders, locks } = await read(true);
   const sales = await takeNamed(named, true);
-  const reservations = toReserve(boughtFor(received, sales.lines, warehouse, today), sales.orders);
-  const overtaken = await postRows({ today, date, rows, locks, releases: releasesOf(moved), check: async () => {
+  // Rule 45 for goods that come in, and rule 42 for those that go back to a supplier: these give back what they held, as far as it is needed.
+  const bought = boughtFor(forOrders, sales.lines, warehouse, today);
+  const given = isReturn ? toRelease(bought) : [];
+  const overtaken = await postRows({ today, date, rows, locks, releases: [...releasesOf(moved), ...given], check: async () => {
     await writeOrderLines(OrderLine, moved);
-    await writeReservations(reservations);
+    await writeReservations(isReturn ? afterRelease(bought, given) : toReserve(bought, sales.orders));
   }, atPosting: (posted_at) => Document.update({ id, posted_at }) });
   await writeProgress(DOC.order, orders.values());
-  // On a draft only Fill in Batches has written them.
+  // On a draft only Fill in Batches and Return have written them.
   for (const { line, base_units_per_unit, base_quantity } of checked)
     if (whole(line.base_units_per_unit) !== whole(base_units_per_unit) || whole(line.base_quantity) !== whole(base_quantity))
       await Line.update({ id: line.id, base_units_per_unit, base_quantity });
@@ -169,11 +225,17 @@ const POST_REFUSALS = refusals(
   'NOT_THE_ORDERED_ITEM',
   'BASE_UNIT_CHANGED',
   'GOODS_ON_DELIVERY',
+  'NOTHING_TO_RETURN',
+  'RETURN_NAMES_NO_LINE',
+  'MORE_THAN_MOVED',
+  'RETURNED_TOO_EARLY',
+  'SERVICE_NOT_RETURNED',
+  'NO_REPLACEMENT',
   ...LINE_REFUSALS,
 );
 const bodyOf = (kind: GoodsKind) => postingBody(LINE_CHECKS + MOVING + post(kind));
 
-/** Card 9 adds returns: rules 38 and 39. Sales posts a delivery that has only services. */
+/** Sales posts a delivery that has only services. */
 export const PostDelivery = defineAction({
   name: 'erp_post_delivery',
   label: 'Post',
