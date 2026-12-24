@@ -612,7 +612,6 @@ The figures of a statement, of ageing and of the running month are worked out wh
 | An app may write its own append-only ledger from an action ([#44280](https://github.com/objectstack-ai/objectstack/issues/44280)) | works today with a notice in the log |
 | A report "as of" a day ([topic #44151](https://github.com/objectstack-ai/objectstack/issues/44151)) | ageing and stock value on a day are pages that ask for the day |
 | Starting a job from a button ([#44154](https://github.com/objectstack-ai/objectstack/issues/44154)) | the job runs every ten minutes; closing says when to try again |
-| A transaction in a job body: it opens none, so a condition written there holds no lock ([#44521](https://github.com/objectstack-ai/objectstack/issues/44521)) | the costing job waits for it: part 3C is not accepted before the job runs inside one |
 
 **To try in the skeleton PR, before a card relies on it:** a permission set of the app lets the accounts manager enter exchange
 rates; the home amount of a bill whose total a hook writes; the 500-line receipt with value rows; the first valuation of a

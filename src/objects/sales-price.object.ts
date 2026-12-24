@@ -28,7 +28,6 @@ export const SalesPrice = ObjectSchema.create({
       deleteBehavior: 'cascade',
       descriptionField: 'code',
       lookupAutofill: [{ target: 'unit', source: 'base_unit', overwrite: true }],
-      relatedListColumns: ['customer', 'unit', 'price', 'currency', 'valid_from'],
     },
     item_code: storedItemCode,
     unit: {
@@ -46,7 +45,6 @@ export const SalesPrice = ObjectSchema.create({
       deleteBehavior: 'cascade',
       descriptionField: 'code',
       inlineHelpText: 'Leave empty for a price for everybody.',
-      relatedListColumns: ['item', 'unit', 'price', 'currency', 'valid_from'],
     },
     valid_from: {
       type: 'date',

@@ -64,9 +64,8 @@ The report opens with what is on hand now. To see the end of another day:
 
 ⚠️ Enter both. With the second date alone the report still shows today's stock, and does not say so.
 
-- It lists items by their code, with the warehouse and the unit. Units appear as their international code: `H87` is a piece, `KGM` a
-  kilogram, `LTR` a litre.
-- An item that was in stock before and used up on that day is listed with 0. An item that had not moved yet is not listed.
+- It lists items by their code, with the warehouse and the unit.
+- An item that was used up on that day, or had not moved yet, is not listed.
 - A movement that is entered late counts from its **Date**. So the stock of a past day can still change, until a stock manager
   [closes the period](./erp_stock_movements.md).
 - Stock managers can save it as a spreadsheet with **Export**.

@@ -76,7 +76,7 @@ describe('orders on the running app', () => {
     // Someone who holds both sets. They too may not change a line of a confirmed order.
     const [both] = await room.app.users(1, 'erp_sales');
     const [{ id: user_id }] = await room.app.database.query<{ id: string }>(`select id from sys_user where email = '${both.email}'`);
-    const granted = await room.app.owner.call('POST', '/data/sys_user_permission_set', { user_id, permission_set: 'erp_purchasing' });
+    const granted = await room.app.owner.call('POST', '/data/sys_user_permission_set', { user_id, permission_set: 'erp_purchasing', valid_until: `${day(30)}T00:00:00Z`, reason: 'Both sides' });
     expect(granted.ok, `${granted.code} ${granted.message}`).toBe(true);
     for (const [who, by] of [['Sales', seller], ['Sales and Purchasing', both]] as const)
       for (const status of ['draft', 'confirmed']) {

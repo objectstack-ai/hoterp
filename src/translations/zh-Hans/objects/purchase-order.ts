@@ -49,4 +49,5 @@ export const erp_purchase_order: ObjectTranslationData = {
   },
   _views: { default: { label: '全部采购订单' }, confirmed: { label: '已确认' }, drafts: { label: '草稿' } },
   _sections: { order: { label: '订单' }, lines: { label: '明细' }, more: { label: '其他' } },
+  _relatedLists: { erp_purchase_order_line: { label: '明细' } },
 };

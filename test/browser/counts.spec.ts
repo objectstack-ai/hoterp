@@ -118,7 +118,7 @@ for (const [screen, use] of [['a desktop', {}], ['a phone', phoneOf('iPhone 13')
   });
 
   test(`a clerk enters a count from paper, with its time, in one window, on ${screen}`, async ({ browser }) => {
-    const page = await browser.newPage({ ...use, timezoneId: 'UTC' });
+    const page = await browser.newPage({ ...use, timezoneId: 'Asia/Tokyo' }); // the company is in UTC
     const { id } = await room.loaded();
     await openAs(page, room.app, room.users.clerk, `erp_stock_count/record/${id}`);
     await expect(page.getByRole('spinbutton', { name: 'Counted' }).first()).toBeVisible();

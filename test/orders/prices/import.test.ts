@@ -46,7 +46,7 @@ describe('The templates of the manual page', () => {
 
 it('a price for a unit that the item does not have is refused, and the reason names the codes', async () => {
   const csv = 'Item,Unit,Currency,Customer,Valid From,Price\nDESK,box,USD,,2027-01-01,180\nDESK,piece,USD,,2027-01-01,180\n';
-  expect(await load('masterData', 'erp_sales_price', csv)).toEqual({ created: 1, updated: 0, refused: [[1, expect.stringContaining('one of these codes: H87.')]] });
+  expect(await load('masterData', 'erp_sales_price', csv)).toEqual({ created: 1, updated: 0, refused: [[1, expect.stringContaining('choose one of these: H87.')]] });
 });
 
 it('items bring their kind, their supplier and how much more may come', async () => {

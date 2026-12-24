@@ -1,4 +1,4 @@
-import type { Locator, Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
 /** The lines of a document that are being entered: each has a field for a barcode, also on a phone. */
 export const linesIn = (scope: Locator) => scope.getByRole('row').filter({ has: scope.page().getByRole('textbox', { name: 'Barcode' }) });
@@ -8,6 +8,17 @@ export const chooseItem = async (line: Locator, name: string) => {
   const page = line.page();
   await line.getByRole('cell').filter({ has: page.getByRole('button', { name: 'Browse all records' }) }).first().getByRole('button').first().click();
   await page.getByRole('option', { name }).click();
+};
+
+/** The button that opens the units of a line. It shows the unit's name. */
+export const unitOf = (line: Locator) => line.getByRole('button', { name: 'Unit', exact: true });
+
+/** Chooses the unit of a line by its name, such as `box`, as a person does who types it. */
+export const chooseUnit = async (line: Locator, name: string) => {
+  await unitOf(line).click();
+  await line.page().keyboard.type(name);
+  await line.page().getByRole('option', { name: new RegExp(`^${name}\\b`) }).first().click();
+  await expect(unitOf(line)).toHaveText(name);
 };
 
 /** Presses Edit on the page of a document and answers the window with its form. On a phone Edit is in the menu with the three dots. */

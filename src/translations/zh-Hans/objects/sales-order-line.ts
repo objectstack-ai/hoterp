@@ -63,4 +63,5 @@ export const erp_sales_order_line: ObjectTranslationData = {
     reserved: { label: '已预留', bulkActions: { erp_release_lines: release } },
   },
   _sections: orderLineSections,
+  _relatedLists: { erp_purchase_order_line: { label: '为它采购' } },
 };

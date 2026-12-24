@@ -24,8 +24,6 @@ export const SupplierItem = ObjectSchema.create({
       deleteBehavior: 'cascade',
       descriptionField: 'code',
       lookupAutofill: [{ target: 'unit', source: 'base_unit', overwrite: true }],
-      relatedListTitle: 'Suppliers',
-      relatedListColumns: ['supplier', 'supplier_code', 'unit', 'price', 'currency'],
     },
     item_code: storedItemCode,
     supplier: {
@@ -36,8 +34,6 @@ export const SupplierItem = ObjectSchema.create({
       deleteBehavior: 'cascade',
       descriptionField: 'code',
       lookupAutofill: [{ target: 'currency', source: 'currency', overwrite: false }],
-      relatedListTitle: 'Items',
-      relatedListColumns: ['item', 'supplier_code', 'unit', 'price', 'currency'],
     },
     supplier_code: { type: 'text', label: 'Their Code', maxLength: 100, inlineHelpText: 'What the supplier calls the item. Printed on the purchase order.' },
     unit: { type: 'text', label: 'Unit', required: true, unitConfig: { unitMode: 'code' }, inlineHelpText: 'The unit the price is for.' },

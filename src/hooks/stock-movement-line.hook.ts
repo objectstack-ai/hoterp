@@ -1,7 +1,6 @@
 import { P } from '@objectstack/spec';
 import { defineHook } from '@objectstack/spec/data';
 import { partsOfDeletedLine } from '../maintenance/parts.js';
-import { UNIT_WORDS } from '../mappings/units.js';
 import { QUANTITIES } from '../posting/quantities.js';
 import { refusals } from '../posting/refusals.js';
 import { UNIT_ENTERED } from '../posting/units-entered.js';
@@ -15,8 +14,8 @@ import { UNIT_ENTERED } from '../posting/units-entered.js';
  * line that is new, or whose item or unit changes in the same save, it is refused when it belongs to another item or unit than is named there: in a file nobody
  * would see which of the two was taken. A barcode alone on a saved line is a scan over it, and replaces what the line had. A line
  * without a unit is in the item's base unit. A line without a movement, which has no number, or with neither item nor barcode is refused here, because the platform would complain
- * about the missing unit first, in words for a developer. So is a unit that someone enters and the item does not have, such as the word
- * "box": the grid of 19.0.0 has no picker for it (objectstack-ai/objectstack#44333), so the message names the codes of the item's units.
+ * about the missing unit first, in words for a developer. So is a unit that someone enters and the item does not have: the
+ * picker in the grid offers every unit there is, so the message says which the item has.
  * A service is refused, because it is never in stock (rule 50).
  * A unit that the item had and lost stays on the line, and posting refuses it. Only a receipt has a unit cost.
  * Base units per unit and base quantity are computed here as the line is saved, so that posting writes only the lines where they
@@ -90,17 +89,14 @@ export const KeepMovementLineWithDraft = defineHook({
         if (changes('item') || changes('unit')) {
           // The grid sends what has changed only. When the old unit is the base unit of the new item too, the grid may have filled it in.
           const unit = changes('item') && !ctx.input.unit && line.unit === item.base_unit ? null : line.unit;
-          // The word is as good as the code here: box, xbx.
-          const words = ${JSON.stringify(UNIT_WORDS)};
-          const means = (code) => [String(unit), String(unit).trim().toUpperCase(), words[String(unit).trim().toLowerCase()]].includes(code);
           const otherItem = line.item && line.item !== found.item;
-          if (otherItem || (unit && !means(found.unit))) {
+          if (otherItem || (unit && unit !== found.unit)) {
             const named = line.item && (await Item.findOne({ where: { id: line.item } }));
             if (line.item && !named) return; // the platform refuses a line of an item that does not exist
             const says = { ...params, barcode, item: item.code, unit: found.unit };
             if (named) says.named_item = named.code;
             if (unit) says.named_unit = String(unit);
-            const reason = !named ? 'unit' : !unit ? 'item' : !otherItem && means(item.base_unit) ? 'base_unit' : undefined;
+            const reason = !named ? 'unit' : !unit ? 'item' : !otherItem && unit === item.base_unit ? 'base_unit' : undefined;
             throw { code: 'BARCODE_CONTRADICTS', ...(reason ? { reason } : {}), params: says };
           }
         }

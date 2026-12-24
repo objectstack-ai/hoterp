@@ -1,9 +1,10 @@
 import { expect, it } from 'vitest';
 import config from '../../objectstack.config';
 
-type Field = { type: string; reference?: string; inlineEdit?: string; readonly?: boolean; inlineColumns?: { name: string; autofill?: boolean }[] };
+type Field = { type: string; reference?: string; readonly?: boolean };
 type Fields = Record<string, Field>;
-const objects = new Map((config.objects as unknown as { name: string; fields: Fields }[]).map(({ name, fields }) => [name, fields]));
+const declared = config.objects as unknown as { name: string; fields: Fields; fieldGroups?: { relatedList?: string; formColumns?: { name: string; autofill?: boolean }[] }[] }[];
+const objects = new Map(declared.map(({ name, fields }) => [name, fields]));
 
 /** What choosing a record is meant to fill in, as `line object.field from chosen object`. */
 const MEANT: string[] = [];
@@ -14,12 +15,13 @@ const MEANT: string[] = [];
  * (test/browser/orders.spec.ts), and what a field declares in `lookupAutofill` is filled in all the same.
  */
 it('choosing a record on a line of a document fills in nothing that the line only happens to call by the same name', () => {
-  const lines = [...objects].filter(([, fields]) => Object.values(fields).some(({ type, inlineEdit }) => type === 'master_detail' && inlineEdit));
+  const lines = declared.flatMap(({ fieldGroups = [] }) =>
+    fieldGroups.flatMap(({ relatedList, formColumns = [] }) => (relatedList ? [[relatedList, objects.get(relatedList)!, formColumns] as const] : [])),
+  );
   expect(lines.map(([name]) => name)).toEqual(expect.arrayContaining(['erp_stock_movement_line', 'erp_stock_count_line']));
 
   const isTyped = ({ type, readonly }: Field) => !readonly && !['lookup', 'master_detail', 'formula'].includes(type);
-  const copied = lines.flatMap(([line, fields]) => {
-    const columns = Object.values(fields).flatMap(({ inlineColumns = [] }) => inlineColumns);
+  const copied = lines.flatMap(([line, fields, columns]) => {
     return Object.entries(fields)
       .filter(([name, { type, readonly }]) => type === 'lookup' && !readonly && columns.find((column) => column.name === name)?.autofill !== false)
       .flatMap(([, { reference }]) => {

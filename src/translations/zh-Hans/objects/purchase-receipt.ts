@@ -47,4 +47,5 @@ export const erp_purchase_receipt: ObjectTranslationData = {
   },
   _views: { default: { label: '全部收货单' }, drafts: { label: '草稿' } },
   _sections: { receipt: { label: '收货' }, lines: { label: '明细' }, more: { label: '其他' } },
+  _relatedLists: { erp_purchase_receipt_line: { label: '明细' }, erp_purchase_receipt: { label: '冲销单' } },
 };

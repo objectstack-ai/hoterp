@@ -33,12 +33,12 @@ The numbers in the list are those of the last check at the full hour.
 
 ## Ordering
 
-1. Open **Running Low** and tick what you want to order. **Reorder Levels** works too.
+1. Open **Running Low** and tick what you want to order, on a phone after pressing **Select** in the menu with the three dots at the top. **Reorder Levels** works too.
 2. Press **Order**. Leave **Supplier** empty to order each item from its preferred supplier, or choose one for everything you ticked.
    With several items ticked, press **Next** and then **Run**; with one, **Order**.
 3. A window lists the new draft purchase orders, one for each supplier. Look through them under **Purchase Orders**, then **Confirm** them.
 
-For one item alone, **Order** is also in the menu of its row. On a phone order the items one by one.
+For one item alone, **Order** is also in the menu of its row.
 
 HotERP works the quantities out again when you press the button. So they may differ from the list if something was posted or confirmed since
 the last check. Quantities are in the item's base unit, and prices are filled in as on a line you enter yourself:

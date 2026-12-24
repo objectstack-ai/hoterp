@@ -8,7 +8,7 @@ const OTHER_DECIMALS = Object.fromEntries(Object.entries(CURRENCY_FRACTION_DIGIT
 /**
  * The one body that may name the cost: everybody who holds its capability sees the field. It writes nothing else, so it waits for nobody.
  *
- * PLATFORM-GAP objectstack-ai/objectstack#44366: a body is not told the currency of its organization, so this reads the setting as `days.ts` reads the time zone. ⚠ It does
+ * PLATFORM-GAP objectstack-ai/objectstack#45099: a body is not told the currency of its organization, so this reads the setting. ⚠ It does
  * not see a currency that the environment variable OS_LOCALIZATION_CURRENCY sets. Without any, two decimals are taken.
  */
 const ENTER_COST = `

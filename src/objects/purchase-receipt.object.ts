@@ -19,13 +19,26 @@ export const PurchaseReceipt = ObjectSchema.create({
   highlightFields: ['receipt_number', 'supplier', 'status', 'receipt_date', 'warehouse', 'kind', 'reverses'],
   searchableFields: ['receipt_number', 'supplier_document_number', 'note'],
   enable: { files: true, clone: false },
+  relatedLists: [{ list: 'erp_purchase_receipt_line', label: 'Lines', columns: ['line_number', 'item', 'batch', 'quantity', 'base_quantity', 'order_line'] }, { list: 'erp_purchase_receipt', label: 'Reversed By' }, '*'],
   fieldGroups: [
     {
       key: 'receipt',
       label: 'Receipt',
       fields: ['receipt_number', 'status', 'kind', 'supplier', 'supplier_document_number', 'receipt_date', 'warehouse', 'reverses', 'posted_at'],
     },
-    { key: 'lines', label: 'Lines', relatedList: 'erp_purchase_receipt_line' },
+    {
+      key: 'lines',
+      label: 'Lines',
+      relatedList: 'erp_purchase_receipt_line',
+      formColumns: [
+        { name: 'scanned_barcode', width: 120 },
+        { name: 'order_line', width: 140, autofill: false },
+        { name: 'quantity', width: 90 },
+        { name: 'item', width: 140 },
+        { name: 'unit', width: 110 },
+        { name: 'batch', width: 140 },
+      ],
+    },
     { key: 'more', label: 'More', fields: ['note'] },
   ],
   fields: {
@@ -81,7 +94,6 @@ export const PurchaseReceipt = ObjectSchema.create({
       reference: 'erp_purchase_receipt',
       readonly: true,
       deleteBehavior: 'restrict',
-      relatedListTitle: 'Reversed By',
       visibleWhen: P`has(record.reverses) && record.reverses != null`,
     },
   },

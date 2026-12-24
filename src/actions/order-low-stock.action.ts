@@ -36,7 +36,7 @@ const byId = async (object, ids) => {
 };
 /** By UTF-16 code unit, never by the collation of the database. */
 const compare = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
-const today = (await dayWhereTheCompanyIs())(new Date());
+const today = dayOf(new Date());
 
 const takeLevels = async () => {
   const ids = [...new Set(ticked)].sort(compare);

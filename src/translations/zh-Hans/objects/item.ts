@@ -46,4 +46,5 @@ export const erp_item: ObjectTranslationData = {
   },
   _views: { default: { label: '启用的物料' }, all: { label: '全部物料' } },
   _sections: { item: { label: '物料' }, stock: { label: '库存管理方式' }, trade: { label: '采购与销售' }, units: { label: '其他单位' } },
+  _relatedLists: { erp_supplier_item: { label: '供应商' } },
 };

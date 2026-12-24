@@ -74,4 +74,5 @@ export const erp_sales_order: ObjectTranslationData = {
   },
   _views: { default: { label: '全部销售订单' }, confirmed: { label: '已确认' }, drafts: { label: '草稿' } },
   _sections: { order: { label: '订单' }, lines: { label: '明细' }, delivery: { label: '发货' } },
+  _relatedLists: { erp_sales_order_line: { label: '明细' } },
 };
