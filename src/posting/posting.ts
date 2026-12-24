@@ -241,7 +241,7 @@ const refuseShort = async (shortages, code, paramsOf, inWords) => {
     const { decimals, ...name } = names[0];
     throw { code, ...(name.batch ? { reason: 'batch' } : {}), params: { ...name, ...params[0] } };
   }
-  const items = names.map(({ item, batch, warehouse }, i) => item + (batch ? ' ' + batch : '') + ' in ' + warehouse + ' (' + inWords(params[i]) + ')').join(', ');
+  const items = names.map(({ item, batch, warehouse }, i) => item + (batch ? ' ' + batch : '') + ' (' + inWords(params[i]) + ') in ' + warehouse).join(', ');
   throw { code, reason: 'several', params: { items } };
 };
 const stockBusy = async (row) => {

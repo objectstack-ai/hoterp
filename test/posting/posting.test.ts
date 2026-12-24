@@ -60,8 +60,8 @@ describe('The posting routine', () => {
     const answer = await probe({ date: day(), rows: [issueOf('DESK', 'MAIN', 11), issueOf('SCREW', 'SHOP', 7)] });
     expect(answer).toMatchObject({ ok: false, code: 'NOT_ENOUGH_STOCK' });
     expect(answer.message).toMatch(/^Not enough stock: /);
-    expect(answer.message).toContain('DESK in MAIN (11 asked, 10 on hand)');
-    expect(answer.message).toContain('SCREW in SHOP (7 asked, 5 on hand)');
+    expect(answer.message).toContain('DESK (11 asked, 10 on hand) in MAIN');
+    expect(answer.message).toContain('SCREW (7 asked, 5 on hand) in SHOP');
   });
 
   it('names the warehouse of every shortage on a past day', async () => {
@@ -70,7 +70,7 @@ describe('The posting routine', () => {
     const answer = await probe({ date: day(-2), rows: [issueOf('DESK', 'MAIN', 3, day(-2)), issueOf('SCREW', 'SHOP', 4, day(-2))] });
     expect(answer).toMatchObject({ ok: false, code: 'NOT_ENOUGH_STOCK_THEN' });
     expect(answer.message).toMatch(/^Not enough stock on past days: /);
-    expect(answer.message).toContain(`DESK in MAIN (${day(-2)} would end with -3)`);
-    expect(answer.message).toContain(`SCREW in SHOP (${day(-2)} would end with -4)`);
+    expect(answer.message).toContain(`DESK (${day(-2)} would end with -3) in MAIN`);
+    expect(answer.message).toContain(`SCREW (${day(-2)} would end with -4) in SHOP`);
   });
 });
