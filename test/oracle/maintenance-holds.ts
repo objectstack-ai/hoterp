@@ -12,7 +12,7 @@ export interface WorkshopBooks {
   timeZone: string;
   equipment: (Pick<Equipment, 'code'> & { active: boolean; standingSince: number | null })[];
   plans: (Required<Pick<Plan, 'id' | 'equipment' | 'active' | 'every' | 'unit' | 'countedFrom' | 'firstDue' | 'daysBefore'>> & { nextDue: Day; lastDone: Day | null })[];
-  jobs: (Pick<Job, 'id' | 'number' | 'kind' | 'equipment' | 'plan' | 'status' | 'due' | 'overdue' | 'faultOn' | 'foundBy' | 'doneOn' | 'cancelledOn' | 'cancelledWhenDue' | 'workDone'> & {
+  jobs: (Pick<Job, 'id' | 'number' | 'kind' | 'equipment' | 'plan' | 'status' | 'due' | 'overdue' | 'faultOn' | 'foundBy' | 'doneOn' | 'cancelledOn' | 'cancelledWhenDue' | 'workDone' | 'startedAt' | 'certificateRequired'> & {
     steps: Pick<Job['steps'][number], 'step' | 'what' | 'result' | 'note' | 'repair'>[];
     parts: Pick<Job['parts'][number], 'part' | 'asked'>[];
   })[];
@@ -135,13 +135,30 @@ export function amissAfterCheck(books: WorkshopBooks): string[] {
   return found;
 }
 
-/** Jobs that are gone, or that changed in something that stays, or although they were closed before and after. */
+/**
+ * Jobs that are gone, or that changed in something that stays, or although they were closed before and after; and repairs that lack a step
+ * for which they were made. Look again after each Finish, before anybody writes to the repair.
+ */
 export function rewritten(before: WorkshopBooks, after: WorkshopBooks): string[] {
   const jobs = new Map(after.jobs.map((job) => [job.id, job]));
-  const fixed = ({ number, equipment, plan, faultOn, foundBy, due }: BookJob) => [number, equipment, plan, faultOn, foundBy, plan === null ? null : due];
+  const fixed = ({ number, equipment, plan, faultOn, foundBy, due, certificateRequired }: BookJob) =>
+    [number, equipment, plan, faultOn, foundBy, certificateRequired, plan === null ? null : due];
   /** Rule 165: a step goes into a repair once, for good. */
   const keepsRepairs = (was: BookJob, job: BookJob) =>
     was.steps.every(({ step, repair }) => repair === null || job.steps.find((one) => one.step === step)?.repair === repair);
+  /** Rule 165: the steps that have just gone into a repair and are not there, in their words and with their note. */
+  const lost = (was: BookJob, job: BookJob) => {
+    const wordsOf = ({ what, note }: BookJob['steps'][number]) => JSON.stringify([what, note]);
+    const left = new Map<string, string[]>();
+    return job.steps.filter((step) => {
+      if (step.repair === null || was.steps.find((one) => one.step === step.step)?.repair === step.repair) return false;
+      const words = left.get(step.repair) ?? (jobs.get(step.repair)?.steps ?? []).map(wordsOf);
+      left.set(step.repair, words);
+      const place = words.indexOf(wordsOf(step));
+      if (place >= 0) words.splice(place, 1);
+      return place < 0;
+    });
+  };
   const whole = (job: BookJob) => [
     ...fixed(job), job.kind, job.overdue, job.doneOn, job.cancelledOn, job.cancelledWhenDue, job.workDone, job.due,
     ...job.steps.flatMap(({ what, result, note }) => [what, result, note]),
@@ -152,7 +169,12 @@ export function rewritten(before: WorkshopBooks, after: WorkshopBooks): string[]
     const look = !isUnfinished(was) && job.status === was.status ? whole : fixed;
     const now = look(job);
     const then = look(was);
-    return keepsRepairs(was, job) && then.length === now.length && then.every((value, index) => value === now[index]) ? [] : [`${was.id} was rewritten`];
+    const stays = keepsRepairs(was, job) && (was.startedAt === null || job.startedAt === was.startedAt)
+      && then.length === now.length && then.every((value, index) => value === now[index]);
+    return [
+      ...(stays ? [] : [`${was.id} was rewritten`]),
+      ...lost(was, job).map(({ step, repair }) => `rule 165: step ${step} of ${was.id} went into ${repair}, which does not have it`),
+    ];
   });
 }
 

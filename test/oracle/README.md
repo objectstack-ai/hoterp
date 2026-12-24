@@ -121,7 +121,7 @@ for (const step of workshopStory({ seed, today, timeZone, days: 365, kinds: { re
 - The drafts of Ask for Parts are called `J000007-1`, `J000007-2` and so on: `made` names them.
 - A standstill has no name in a step: it is the one of that machine which begins at `from`.
 - `WorkshopBooks` asks of a cancelled job on which day Cancel was pressed and whether it was due then (`cancelledWhenDue`), and of a step
-  which repair was made for it.
+  which repair was made for it. `rewritten` compares two looks: take them around each step, so that it sees a new repair as Finish made it.
 - `certificateRequired` is what the plan asked for when the job was made: a later change of the plan does not reach an unfinished job.
 - `reportedBy` is filled in only for Report a Fault and for a repair from steps, `plannedFor` of a job saved by hand only when it was given.
 - `usedOnJob` leaves out an item that comes to nothing, and shows less than zero when more came back than went out.

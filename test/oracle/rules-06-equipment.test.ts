@@ -769,12 +769,33 @@ describe('what must hold', () => {
     ['was done on another day', (b) => (jobOf(b, 'done').doneOn = T(-34))],
     ['was done with another result', (b) => (jobOf(b, 'done').steps[0].result = 'put right')],
     ['has a step that went into another repair', (b) => Object.assign(jobOf(b, 'done'), { status: 'open', doneOn: null }).steps[1].repair = null],
+    ['was started at another moment', (b) => (jobOf(b, 'open').startedAt = NOON + MINUTE)],
+    ['was never started after all', (b) => (jobOf(b, 'open').startedAt = null)],
+    ['asks for a certificate all at once', (b) => (jobOf(b, 'open').certificateRequired = true)],
     ['of a plan is due on another day', (b) => (jobOf(b, 'open').due = T(1))],
   ])('finds that a job %s', (_, spoil) => {
     const books = lived();
+    jobOf(books, 'open').startedAt = NOON;
     const after = structuredClone(books);
     spoil(after);
     expect(rewritten(books, after)).toHaveLength(1);
+  });
+
+  it.each<[string, (steps: WorkshopBooks['jobs'][number]['steps']) => unknown, number]>([
+    ['nothing when the repair has them all', () => {}, 0],
+    ['one that is left out', (steps) => steps.pop(), 1],
+    ['one of two with the same words', (steps) => steps.shift(), 1],
+    ['one with another note', (steps) => (steps[2].note = null), 1],
+    ['one in other words', (steps) => (steps[2].what = 'C'), 1],
+  ])('finds of the steps that went into a repair: %s', (_, spoil, count) => {
+    const id = byHand({ steps: ['A', 'A', 'B'] });
+    for (const step of [1, 2, 3]) workshop.setStep(id, step, { result: 'not OK', note: 'worn' });
+    const before = workshopBooksOf(workshop, clockNow());
+    done(id);
+    const after = structuredClone(workshopBooksOf(workshop, clockNow()));
+    spoil(after.jobs[1].steps);
+    expect(rewritten(before, after)).toHaveLength(count);
+    expect(rewritten(after, after)).toEqual([]);
   });
 
   it('lets a job be reopened, and an unfinished one be worked on', () => {
