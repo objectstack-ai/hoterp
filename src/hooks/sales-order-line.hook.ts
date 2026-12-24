@@ -10,7 +10,7 @@ import { refusals } from '../posting/refusals.js';
  * a confirmed line got another unit. The base quantity is not written here: Confirm computes it (rule 26).
  *
  * ⛔ Cards write in the shared texts and not here: `keptOnLine` (rule 31) is card 5's (#90), `priceOnLine` (rules 27 and 28) card 4's (#89). A new refusal is
- * the one thing to add to this file. `NOT_BUILT_YET` is for the empty `PRICING` and goes with it.
+ * the one thing to add to this file.
  */
 export const KeepSalesOrderLineWithDraft = defineHook({
   name: 'erp_sales_order_line_of_draft',
@@ -18,7 +18,7 @@ export const KeepSalesOrderLineWithDraft = defineHook({
   object: 'erp_sales_order_line',
   events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
   condition: orderLineWrittenByHand('ordered_quantity', 'delivered_quantity', 'returned_quantity', 'to_replace_quantity', 'open_quantity', 'reserved_quantity'),
-  refusals: refusals('ORDER_JUST_CHANGED', 'LINE_STAYS', 'DOCUMENT_BUSY', 'UNIT_NOT_OF_ITEM', 'LINE_KEEPS_ITEM', 'LINE_IS_NAMED', 'NOT_BUILT_YET'),
+  refusals: refusals('ORDER_JUST_CHANGED', 'LINE_STAYS', 'DOCUMENT_BUSY', 'UNIT_NOT_OF_ITEM', 'LINE_KEEPS_ITEM', 'LINE_IS_NAMED'),
   runAs: 'system', // the status of the order is read-only for a person
   body: {
     language: 'js',

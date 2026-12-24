@@ -171,7 +171,7 @@ describe('What the screens show', () => {
     expect(await listed()).toEqual([]);
     const lines = [{ item: 'DESK', quantity: 10 }, { item: 'SCREW', quantity: 5 }, { ...glue, quantity: 1 }];
     const late = await room.move({ type: 'issue', from: 'MAIN', date: day(-1), lines });
-    expect(late).toMatchObject({ ok: true, data: { count_again: expect.stringContaining(`DESK in MAIN (${first})`) } });
+    expect(late).toMatchObject({ ok: true, data: { count_again: expect.stringContaining(`DESK @ MAIN (${first})`) } });
     expect(await listed()).toEqual([['Desk', null, 'Main Warehouse', first], ['Glue', 'L1', 'Main Warehouse', second]]);
     await count(desk, 0);
     expect(await listed()).toEqual([['Glue', 'L1', 'Main Warehouse', second]]);

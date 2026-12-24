@@ -5,7 +5,7 @@ import {
   sold, T, using,
 } from './bench';
 import {
-  amountsOf, asSaved, beginMoney, billed, buys, credit, edit, figuresOf, goodwill, open, owed, owes, paid, paper, pay, pressBill, pressCredit, soldAndDelivered,
+  amountsOf, asSaved, beginMoney, billed, boughtPlain, buys, credit, edit, figuresOf, goodwill, open, owed, owes, paid, paper, pay, pressBill, pressCredit, soldAndDelivered,
   stands, startMoney, taxRate, weOwe, write,
 } from './money-bench';
 import { allowedOutcomes, type Deed } from './orders';
@@ -573,7 +573,7 @@ describe('what later parts value, as far as it is billed', () => {
   });
 
   it('EX-03-105 sent back without a return', () => {
-    holds([['DESK', 10]], { id: 'M', partner: 'MILL', date: T(-9) });
+    boughtPlain('M', 20, { date: T(-9) });
     expect(write({ side: 'purchase', kind: 'bill', partner: 'MILL', ...paper('B', 200), date: T(-9), lines: [{ goods: { movement: 'M', line: 1 }, quantity: 10, price: 20 }] })).toEqual(OK);
     expect(move('issue', [['DESK', 5]], { reason: 'returned to supplier', date: T(-3) })).toEqual(OK);
     const lines = [{ credits: { bill: 'B', line: 1 }, amount: 100, forGoodsSentBack: true }];
@@ -645,7 +645,7 @@ describe('month and accounting', () => {
     bills(2, 1);
     goodwill('C', 1);
     exportNow('E3');
-    expect(model.money.quickBooks('E3')).toEqual({ files: [{ bills: ['B000', 'B001'], rows: 2 }], byHand: ['C'] });
+    expect(model.money.quickBooks('E3')).toEqual({ files: [{ bills: ['B000', 'B001'], rows: 2 }], byHand: ['C'], matches: [] });
   });
 
   it('EX-03-78 the standard spreadsheets', () => {

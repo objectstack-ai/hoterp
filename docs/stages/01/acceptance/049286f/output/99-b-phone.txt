@@ -1,0 +1,11 @@
+ledger columns source_line_number,created_at,ledger_date,quantity,posted_at,updated_at,batch,unit,reason,source_object,source_record,source_line,source_document_number,reverses,posted_by,id,__search,organization_id,created_by,updated_by,item,warehouse
+
+== phone: 99b count as manager, 5 saved, 2 typed
+new count: Post [can be pressed], Work Out Differences [can be pressed]
+menu Refresh, Load Stock, Print Counting Sheet, Edit, Share, Delete
+loaded 1 | HNG-60 |  |  | | menu still open 6
+5 saved 1 | HNG-60 | 5 |  | | Post [can be pressed], Work Out Differences [can be pressed]
+2 typed: Post [covered], Work Out Differences [covered], Cancel [can be pressed], Update [can be pressed]
+2 saved 1 | HNG-60 | 2 |  | note Top shelf | Post [can be pressed], Work Out Differences [can be pressed]
+worked out 1 | HNG-60 | 2 | 3 | -1
+SC-000010 posted | said SC-000010 is posted. | on hand 3 -> 2

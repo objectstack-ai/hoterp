@@ -11,6 +11,8 @@ export const PrintSalesOrder = defineAction({
   order: 20,
   target: '/apps/erp_app/erp_sales_order/record/${ctx.recordId}/page/erp_sales_order_print',
   locations: ['record'],
+  // Not while a confirmed order is reopened: what is printed then is agreed with nobody.
+  visible: P`record.status in ['confirmed', 'closed'] || (record.status == 'draft' && isBlank(record.first_confirmed_at))`,
   description: 'The order confirmation for the customer, or an offer while the order was never confirmed.',
 });
 

@@ -13,14 +13,34 @@ import { refusals } from '../posting/refusals.js';
  * It gives the lines it writes their base quantity, so that the line hook passes them by, and numbers them itself
  * (src/posting/posting.ts).
  *
- * The body has the system's rights, so it checks for the caller that they may see the movement, which the platform read as the caller
- * for `ctx.record`, and that they may enter movements. What else is read here belongs to that movement.
+ * A draft delivery is filled in the same way: rule 37 of docs/stages/02/design.md, and its new lines name the same order line. Which document it is
+ * comes from `Filled`.
+ *
+ * The body has the system's rights, so it checks for the caller that they may see the document, which the platform read as the caller
+ * for `ctx.record`, and that they may enter such documents. What else is read here belongs to that document.
  */
-const FILL = `
+interface Filled {
+  object: string;
+  /** The line's field for its document. */
+  field: string;
+  /** The fields of the document with its number, its date, and the warehouse that the goods leave. */
+  number: string;
+  date: string;
+  warehouse: string;
+  /** What the caller needs to enter such documents. */
+  capability: string;
+  /** What is refused about the document, as source: `movement` is its record and `lines` are its lines. */
+  refuse: string;
+  /** What is refused when something needs a batch: `without` are those lines. */
+  refuseWithout?: string;
+  /** Fields that a new line has from the line it was split off. */
+  kept?: string[];
+}
+const fillIn = ({ object, field, number, date, warehouse, capability, refuse, refuseWithout = '', kept = [] }: Filled) => `
 if (!ctx.user || !ctx.record || ctx.recordLoadDenied) throw { code: 'DOCUMENT_NOT_FOUND' };
-if (!(ctx.user.systemPermissions ?? []).includes('erp_enter_stock')) throw { code: 'NOT_ALLOWED' };
-const Movement = ctx.api.object('erp_stock_movement');
-const Line = ctx.api.object('erp_stock_movement_line');
+if (!(ctx.user.systemPermissions ?? []).includes('${capability}')) throw { code: 'NOT_ALLOWED' };
+const Movement = ctx.api.object('${object}');
+const Line = ctx.api.object('${object}_line');
 const id = ctx.recordId;
 
 const inChunks = (list, size) => Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, (i + 1) * size));
@@ -47,11 +67,11 @@ return await ctx.api.transaction(async () => {
   const drafts = await Movement.update({ status: 'draft' }, { multi: true, where: { id, status: 'draft' } });
   const movement = await Movement.findOne({ where: { id } });
   if (!movement) throw { code: 'DOCUMENT_NOT_FOUND' };
-  const { movement_number: document, from_warehouse: warehouse } = movement;
+  const { ${number}: document, ${warehouse}: warehouse } = movement;
   if (drafts !== 1) throw { code: 'ALREADY_POSTED', params: { document } };
-  if (movement.movement_type === 'receipt') throw { code: 'NOTHING_TO_FILL' };
-  const lines = await Line.find({ where: { stock_movement: id }, orderBy: [{ field: 'line_number', order: 'asc' }], limit: 501 });
-  if (lines.length > 500) throw { code: 'TOO_MANY_LINES', params: { document, lines: String(await Line.count({ where: { stock_movement: id } })) } };
+  const lines = await Line.find({ where: { ${field}: id }, orderBy: [{ field: 'line_number', order: 'asc' }], limit: 501 });
+  ${refuse}
+  if (lines.length > 500) throw { code: 'TOO_MANY_LINES', params: { document, lines: String(await Line.count({ where: { ${field}: id } })) } };
 
   const items = new Map((await recordsOf('erp_item', 'id', lines.map((line) => line.item))).map((item) => [item.id, item]));
   const inOtherUnits = lines.filter((line) => line.unit !== items.get(line.item).base_unit).map((line) => line.item);
@@ -62,6 +82,7 @@ return await ctx.api.transaction(async () => {
     return refusal ? 0 : whole(base_quantity);
   };
   const without = lines.filter((line) => !line.batch && items.get(line.item).batch_tracked);
+  ${refuseWithout}
 
   // What is free: on hand now, less what the lines of this movement that name a batch take.
   const balances = (await recordsOf('erp_stock_balance', 'item', without.map((line) => line.item), { warehouse, on_hand: { $gt: 0 } }))
@@ -74,7 +95,7 @@ return await ctx.api.transaction(async () => {
 
   // In which order it is taken: earliest expiry, earliest day on which any came in, batch number. A
   // draft may be dated back, and a batch has to be good on its day and today.
-  const [date, today] = [movement.movement_date, movement.today].map((day) => String(day).slice(0, 10));
+  const [date, today] = [movement.${date}, movement.today].map((day) => String(day).slice(0, 10));
   const batches = (await recordsOf('erp_batch', 'id', balances.map((balance) => balance.batch)))
     .map((batch) => ({ ...batch, last_day: batch.expires_on ? String(batch.expires_on).slice(0, 10) : '9999-12-31' }))
     .filter((batch) => batch.last_day >= date && batch.last_day >= today);
@@ -115,7 +136,7 @@ return await ctx.api.transaction(async () => {
       batch, quantity: fromWhole(quantity), unit: items.get(line.item).base_unit, base_units_per_unit: 1, base_quantity: fromWhole(quantity),
     }));
     changed.push({ line, first });
-    for (const other of others) added.push({ stock_movement: id, item: line.item, line_number: ++last, ...other });
+    for (const other of others) added.push({ ${field}: id, item: line.item, ${kept.map((name) => `${name}: line.${name}, `).join('')}line_number: ++last, ...other });
   }
 
   // Rule 10 for the lines there would be. Nothing is written yet but the status, which the refusal takes back.
@@ -134,6 +155,14 @@ return await ctx.api.transaction(async () => {
 }, { require: true });
 `;
 
+export const fillInBody = (filled: Filled) => ({
+  language: 'js' as const,
+  source: `${QUANTITIES}${fillIn(filled)}`,
+  capabilities: ['api.read' as const, 'api.write' as const, 'api.transaction' as const],
+  // The platform's ceiling, as for Post.
+  timeoutMs: 30_000,
+});
+
 export const FillInBatches = defineAction({
   name: 'erp_fill_in_batches',
   label: 'Fill in Batches',
@@ -151,6 +180,13 @@ export const FillInBatches = defineAction({
   },
   refreshAfter: true,
   refusals: refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'ALREADY_POSTED', 'NOTHING_TO_FILL', 'TOO_MANY_LINES'),
-  // The platform's ceiling, as for Post.
-  body: { language: 'js', source: `${QUANTITIES}${FILL}`, capabilities: ['api.read', 'api.write', 'api.transaction'], timeoutMs: 30_000 },
+  body: fillInBody({
+    object: 'erp_stock_movement',
+    field: 'stock_movement',
+    number: 'movement_number',
+    date: 'movement_date',
+    warehouse: 'from_warehouse',
+    capability: 'erp_enter_stock',
+    refuse: "if (movement.movement_type === 'receipt') throw { code: 'NOTHING_TO_FILL' };",
+  }),
 });

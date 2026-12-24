@@ -1,0 +1,76 @@
+
+== desktop: z1 other item
+第 1 行：条码 4012345000030 对应 SCR-4X30，单位 H87，而这一行写的是 HNG-60，单位 H87。请填写物料和单位，或只填写条码。
+
+== desktop: z2 other unit
+第 1 行：条码 4012345000030 对应 SCR-4X30，单位 H87，而这一行写的是 SCR-4X30，单位 XBX。请填写物料和单位，或只填写条码。
+
+== desktop: z3 base unit
+第 1 行：条码 4012345000900 对应 SCR-4X30，单位 XBX，而这一行写的是 SCR-4X30，单位 H87。选择物料时会自动填入它的基本单位。如果应该是 XBX，请在“单位”中填写，或另起一行只扫描条码，不选物料。
+
+== desktop: z4 unknown
+第 1 行：没有物料或单位使用条码 999。
+
+== desktop: z5 unit word
+第 1 行：盒 不是 SCR-4X30 的单位代码。请在“单位”中填写以下代码之一：H87 (piece), XBX (box)。如果没有需要的单位，请找基础资料管理员添加。
+
+== desktop: z6 not enough, post, slip
+PAGE 出入库单 / 评论 / SM-000013 / 过账 / 分配批次 / 打印单据 / 编辑 / 详情 / 明细 / 1 / 冲销单 / 附件 / 动态 / 2 / 出入库 / 状态 / 草稿 / 类型 / 出库 / 原因 / 销售 / 日期 / 2026年12月24日 / 出库仓库 / Main Warehouse / 明细 / 1 / 新建 / 行号 / 物料 / 数量 / 基本单位数量 / 操作 / 1 / Bar Stool / 1,000 件 / 1,000 / 查看全部 / 系统信息 / 显示 4 个空字段
+ASKS 过账 确定过账 SM-000013？过账后不能再修改，只能冲销。 取消 过账
+SAID MAIN 的 STL-BAR 库存不足：需要 1000，现有 60。
+ASKS 过账 确定过账 SM-000014？过账后不能再修改，只能冲销。 取消 过账
+SAID SM-000014 已过账。
+SLIP /_console/apps/app.objectstack.hoterp/erp_stock_movement/record/HsSv2xCRRhL7txWH/page/erp_movement_slip 跳到主要内容 / HotERP / 收起侧边栏 / 搜索… / ⌘ / K / 首页 / 库存 / 现有库存 / 出入库单 / 盘点单 / 库存台账 / 历史库存 / 低库存 / 即将到期的批次 / 库存关账 / 基础资料 / 物料 / 物料组 / 仓库 / 批次 / 补货设置 / 客户 / 供应商 / 任务 / 备忘 / 用户手册 / 最近使用 / US / user2 / 出入库单 / SM-000014 / 打印单据 / 复制 / 编辑 / 此记录已关闭，无法更改。 / 打印 / 入库单 / 单号 / SM-000014 / 日期 / 2026年12月24日 / 原因 / 采购 / 入库仓库 / Main Warehouse / 明细行 / #	行号	物料编码	物料	批次	数量	单位 / 1	1	STL-BAR	Bar Stool	—	5	H87 / 2	2	SCR-4X30	Screw 4x30	—	2	XBX / 附件 / 上传 / 正在加载附件… / 创建人 / user2 / · / 刚刚 / 更新人 / user2 / · / 刚刚
+
+== desktop: z7 count, sheet, differences, post
+SAID 明细行已载入。
+PAGE 盘点单 / 评论 / SC-000011 / 过账 / 计算差异 / 载入库存 / 编辑 / 请先过账该仓库的草稿 / 已经入库或出库的货物，要先过账再盘点，否则盘点会把它们算成差异。 / 出库草稿 / 0 / 暂无相关记录 / 新建 / 入库草稿 / 0 / 暂无相关记录 / 新建 / 详情 / 明细 / 1 / 动态 / 2 / 盘点 / 状态 / 草稿 / 仓库 / Shop / 明细 / 1 / 新建 / 物料 / 行号 / 操作 / Hinge 60 mm / 1 / 查看全部 / 系统信息 / 显示 3 个空字段
+ASKS 过账 确定过账 SC-000011？过账会按差异更正现有库存，之后不能再修改。 取消 过账
+NOTHING COUNTED: SC-000011 还没有填写任何盘点数量。
+ERR locator.click: Timeout 15000ms exceeded.
+Call log:
+[2m  - waiting for getByRole('button', { name: /打印/ })[22m
+
+
+== desktop: z8 reports, manual
+历史库存 /_console/apps/app.objectstack.hoterp/report/erp_stock_on_a_past_date | 历史库存 / 两个日期都要填写：第一笔出入库之前的某一天，以及要查询的那一天。否则显示今天的库存。 / 自定义… / 物料	物料编码	仓库	单位	数量 / Hinge 60 mm	HNG-60	Shop	H87	2.00000 / Screw 4x30	SCR-4X30	Main Warehouse	H87	500.00000 / Bar Stool	STL-BAR	Main Warehouse	H87	65.00000
+低库存 /_console/apps/app.objectstack.hoterp/erp_reorder_level/view/running_low | 补货设置 / 评论 / 低库存 / 0 / 视图设置 / 按 建议订货量 排序 / 低库存：是 / 筛选 / 没有匹配的记录 / 没有符合该视图筛选条件的记录。
+即将到期的批次 /_console/apps/app.objectstack.hoterp/report/erp_expiring_batches | 即将到期的批次 / 30 天内到期、仍有库存的批次，按仓库列出，最先到期的排在最前。 / The dataset returned no rows for this report’s scope.
+用户手册 /_console/apps/app.objectstack.hoterp/docs/erp_user_manual/erp_stock_start | 文档 / HotERP 用户手册 / Leaving Your Spreadsheet# / If your stock is in a spreadsheet today, this page takes you from there to HotERP. Do the steps in this order, because each needs the ones before it. / What changes for you: you no longer type what is on hand. You enter what came in, what went out and what you counted, and HotERP works out the rest. It keeps who posted what and when, and never lets more go out than is there. / Before You Start# / Set the time zone. An administrator presses All apps 
+
+== phone: z1 other item
+第 1 行：条码 4012345000030 对应 SCR-4X30，单位 H87，而这一行写的是 HNG-60，单位 H87。请填写物料和单位，或只填写条码。
+
+== phone: z2 other unit
+第 1 行：条码 4012345000030 对应 SCR-4X30，单位 H87，而这一行写的是 SCR-4X30，单位 XBX。请填写物料和单位，或只填写条码。
+
+== phone: z3 base unit
+第 1 行：条码 4012345000900 对应 SCR-4X30，单位 XBX，而这一行写的是 SCR-4X30，单位 H87。选择物料时会自动填入它的基本单位。如果应该是 XBX，请在“单位”中填写，或另起一行只扫描条码，不选物料。
+
+== phone: z4 unknown
+第 1 行：没有物料或单位使用条码 999。
+
+== phone: z5 unit word
+第 1 行：盒 不是 SCR-4X30 的单位代码。请在“单位”中填写以下代码之一：H87 (piece), XBX (box)。如果没有需要的单位，请找基础资料管理员添加。
+
+== phone: z6 not enough, post, slip
+PAGE 出入库单 / 评论 / SM-000015 / 出入库单 / 详情 / 明细 / 1 / 冲销单 / 附件 / 动态 / 2 / 出入库 / 状态 / 草稿 / 类型 / 出库 / 原因 / 销售 / 日期 / 2026年12月24日 / 出库仓库 / Main Warehouse / 明细 / 1 / 新建 / 1 / Bar Stool / 数量 / 1,000 / 基本单位数量 / 1,000 / 查看全部 / 系统信息 / 显示 4 个空字段 / 过账 / 分配批次
+ASKS 过账 确定过账 SM-000015？过账后不能再修改，只能冲销。 取消 过账
+SAID MAIN 的 STL-BAR 库存不足：需要 1000，现有 65。
+ASKS 过账 确定过账 SM-000016？过账后不能再修改，只能冲销。 取消 过账
+SAID SM-000016 已过账。
+SLIP /_console/apps/app.objectstack.hoterp/erp_stock_movement/record/ZAs7KbcSN7UrKMfX/page/erp_movement_slip 跳到主要内容 / 出入库单 / 已关闭 / 打印单据 / 入库单 / 单号 / SM-000016 / 日期 / 2026年12月24日 / 原因 / 采购 / 入库仓库 / Main Warehouse / 明细行 / #	行号	物料编码	物料	批次	数量	单位 / 1	1	STL-BAR	Bar Stool	—	5	H87 / 2	2	SCR-4X30	Screw 4x30	—	2	XBX / 附件 / 上传 / 正在加载附件… / 创建人 / user2 / · / 刚刚 / 更新人 / user2 / · / 刚刚
+
+== phone: z7 count, sheet, differences, post
+MENU 刷新 | 载入库存 | 打印盘点表 | 编辑 | 分享 | 删除
+SAID SHOP 的现有库存都已在草稿盘点单中。
+PAGE 盘点单 / 评论 / SC-000012 / 盘点单 / 请先过账该仓库的草稿 / 已经入库或出库的货物，要先过账再盘点，否则盘点会把它们算成差异。 / 出库草稿 / 0 / 暂无相关记录 / 新建 / 入库草稿 / 0 / 暂无相关记录 / 新建 / 详情 / 明细 / 动态 / 1 / 盘点 / 状态 / 草稿 / 仓库 / Shop / 明细 / 0 / 暂无相关记录 / 新建 / 系统信息 / 显示 3 个空字段 / 过账 / 计算差异
+ASKS 过账 确定过账 SC-000012？过账会按差异更正现有库存，之后不能再修改。 取消 过账
+NOTHING COUNTED: SC-000012 还没有明细行。请至少添加一行，再过账。
+SHEET 跳到主要内容 / 盘点单 / 过账 / 盘点 / 单号 / SC-000012 / 状态 / 草稿 / 仓库 / Shop / 物料组 / — / 盘点时间 / — / 备注 / — / 明细行 / #	物料	批次	盘点数量 / 暂无条目 / 创建人 / user3 / · / 刚刚
+
+== phone: z8 reports, manual
+历史库存 /_console/apps/app.objectstack.hoterp/report/erp_stock_on_a_past_date | 历史库存 / 自定义… / 物料	物料编码	仓库	单位	数量 / Hinge 60 mm	HNG-60	Shop	H87	2.00000 / Screw 4x30	SCR-4X30	Main Warehouse	H87	1,000.00000 / Bar Stool	STL-BAR	Main Warehouse	H87	70.00000
+低库存 /_console/apps/app.objectstack.hoterp/erp_reorder_level/view/running_low | 低库存 / 0 / 1 / 没有匹配的记录 / 没有符合该视图筛选条件的记录。
+即将到期的批次 /_console/apps/app.objectstack.hoterp/report/erp_expiring_batches | 即将到期的批次 / The dataset returned no rows for this report’s scope.
+用户手册 /_console/apps/app.objectstack.hoterp/docs/erp_user_manual/erp_stock_start | HotERP 用户手册 / 文档 / HotERP 用户手册 / Leaving Your Spreadsheet# / If your stock is in a spreadsheet today, this page takes you from there to HotERP. Do the steps in this order, because each needs the ones before it. / What changes for you: you no longer type what is on hand. You enter what came in, what went out and what you counted, and HotERP works out the rest. It keeps who posted what and when, and never lets more go out than is there. / Before You Start# / Set the time zone. An administrator pre

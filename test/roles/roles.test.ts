@@ -206,6 +206,8 @@ describe('Who may do what', () => {
     const [{ id: balance, ...balanceValues }] = await room.rows('erp_stock_balance');
     const [{ id: ledgerRow, ...ledgerValues }] = await room.rows('erp_stock_ledger');
     const countLine = (await room.lineOf(count.id, 'DESK')).id;
+    const notice = { item: room.idOf('DESK'), warehouse: room.idOf('MAIN') };
+    const [{ id: told } = (await room.stack.seed('erp_reserved_beyond_notice', [notice]))[0]] = await room.rows('erp_reserved_beyond_notice');
 
     const forbidden = { ok: false, status: 403, code: 'PERMISSION_DENIED' };
     const locked = { ok: false, status: 409, code: 'RECORD_LOCKED' };
@@ -217,6 +219,10 @@ describe('Who may do what', () => {
     expect(await ask(person, 'POST', 'erp_stock_balance', newBalance), 'a new balance').toMatchObject(forbidden);
     expect(await ask(person, 'PATCH', `erp_stock_balance/${balance}`, { on_hand: 99 }), 'another balance').toMatchObject(forbidden);
     expect(await ask(person, 'DELETE', `erp_stock_balance/${balance}`), 'a balance away').toMatchObject(forbidden);
+    // The notices of too much reserved: a new one would be sent.
+    expect(await ask(person, 'POST', 'erp_reserved_beyond_notice', { ...notice, warehouse: room.idOf('SHOP') }), 'a new notice').toMatchObject(forbidden);
+    expect(await ask(person, 'PATCH', `erp_reserved_beyond_notice/${told}`, { told: false }), 'another notice').toMatchObject(forbidden);
+    expect(await ask(person, 'DELETE', `erp_reserved_beyond_notice/${told}`), 'a notice away').toMatchObject(forbidden);
     // A posted movement and a posted count, with their lines.
     const [line] = posted.lines;
     const onCount = { item: room.idOf('SCREW'), counted_quantity: 1 };

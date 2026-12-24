@@ -31,6 +31,7 @@ const orders = {
   erp_delivery_line: read,
   erp_purchase_receipt: read,
   erp_purchase_receipt_line: read,
+  erp_reserved_beyond_notice: read,
 };
 const deliveries = { erp_delivery: { ...enter, ...remove }, erp_delivery_line: { ...enter, ...remove } };
 const receipts = { erp_purchase_receipt: { ...enter, ...remove }, erp_purchase_receipt_line: { ...enter, ...remove } };

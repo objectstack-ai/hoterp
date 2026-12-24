@@ -12,7 +12,7 @@ export const erp_sales_order_line: ObjectTranslationData = {
   fields: {
     sales_order: document('订单'),
     customer: partyOfLine('客户'),
-    ...orderLine({ moved: '已发', open: '未发', replace: '待补发', movedHelp: '到目前为止发出的数量，不扣除退货。' }),
+    ...orderLine({ moved: '已发', open: '未发', replace: '待补发', movedHelp: '到目前为止发出的数量，不扣除退货。新的价格或折扣也适用于其中还没有开票的部分。' }),
     wanted_on: { label: '客户要求日期', help: '客户希望收到货物的日期。' },
     promised_on: { label: '承诺日期', help: '答应客户的到货日期。空出来的库存先给承诺日期最早的行。' },
     reserved_quantity: { label: '已预留数量', help: '未发数量中，已在本行仓库留出库存的部分。' },
@@ -21,11 +21,27 @@ export const erp_sales_order_line: ObjectTranslationData = {
     erp_deliver_lines: {
       label: '发货',
       description: '为勾选行现在可以发的货物生成发货单草稿，每个客户、地址和仓库各一张。',
-      successMessage: '已生成发货单草稿：{{ result.deliveries }}。',
+      resultDialog: {
+        title: '发货单草稿',
+        acknowledge: '关闭',
+        fields: { drafts: '新草稿' },
+        columns: { drafts: { number: '发货单', party: '客户', warehouse: '仓库', lines: '行数' } },
+      },
+      texts: {
+        not_confirmed: { message: '订单尚未确认。' },
+        nothing_open: { message: '没有未发的货物。' },
+        drafts: { message: '已在这些草稿中：{{ drafts }}。' },
+        with_goods: { message: '服务随本订单的货物一起发出，而货物还没有发完。' },
+        not_on_hand: { message: '没有库存。' },
+        changed: { message: '库存刚刚有变动，请再试一次。' },
+        reserved: { message: '已为 {{ holders }} 预留。' },
+        drafts_and_reserved: { message: '已在这些草稿中：{{ drafts }}。其余已为 {{ holders }} 预留。' },
+      },
       refusals: refusalsOf(DeliverLines),
     },
     erp_change_sales_dates: {
       ...CHANGE_DATES,
+      submitText: '修改日期',
       params: { promised_on: { label: '承诺日期', helpText: EMPTY_DATE } },
       refusals: refusalsOf(ChangeSalesOrderDates),
     },
