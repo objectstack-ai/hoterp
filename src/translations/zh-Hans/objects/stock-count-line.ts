@@ -8,7 +8,7 @@ export const erp_stock_count_line: ObjectTranslationData = {
   fields: {
     stocktake: { label: '盘点单', inlineTitle: '明细', relatedListTitle: '明细' },
     line_number: { label: '行号' },
-    barcode: { label: '条码', help: '扫描或输入条码，保存时自动填入物料。按基本单位盘点。' },
+    scanned_barcode: { label: '条码', help: '扫描或输入条码，保存时自动填入物料。按基本单位盘点。' },
     item: { label: '物料' },
     batch: { label: '批次' },
     counted_quantity: { label: '盘点数量', help: '按物料的基本单位填写。没有盘点的留空；填 0 表示一件也没有。' },

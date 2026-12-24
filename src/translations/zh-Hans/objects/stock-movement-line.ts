@@ -8,7 +8,7 @@ export const erp_stock_movement_line: ObjectTranslationData = {
   fields: {
     stock_movement: { label: '出入库单', inlineTitle: '明细', relatedListTitle: '明细' },
     line_number: { label: '行号' },
-    barcode: { label: '条码', help: '扫描或输入条码，保存时自动填入物料和单位。' },
+    scanned_barcode: { label: '条码', help: '扫描或输入条码，保存时自动填入物料和单位。' },
     item: { label: '物料' },
     item_code: { label: '物料编码' },
     batch: { label: '批次' },
