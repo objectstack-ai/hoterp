@@ -103,12 +103,12 @@ While a job is unfinished, a technician or a manager can take a line off it agai
 added, and any part that has not been asked for (rule 172), also one that came from the plan, because a part that is not
 needed this time would otherwise be asked for with every Ask for Parts. A step that the system put there stays, with the words
 it has: one from the plan gets the result *does not apply* when it is not done, and one that came with a repair (rule 165)
-says what is to be repaired. A step that has gone into a repair stays too. The steps and parts of a plan are the manager's to
-change and to delete at any time.
+says what is to be repaired. A step that has gone into a repair stays too; if a person added it, its words can still be
+changed, because the repair has its own. The steps and parts of a plan are the manager's to change and to delete at any time.
 
 Equipment is deleted only while nothing names it: no job, plan, standstill, reading or stock movement, a draft included. So a
-machine that was entered by mistake loses its plans and its standstills first, and one that has a job, a reading or a posted
-movement stays for good and is made inactive. A group that has machines is not deleted either.
+machine that was entered by mistake loses its plans, its standstills and its readings first, and one that has a job or a
+posted movement stays for good and is made inactive. A group that has machines is not deleted either.
 
 ## Rules
 
@@ -180,7 +180,8 @@ movement stays for good and is made inactive. A group that has machines is not d
      makes a repair, planned for today and assigned to the person responsible for the machine, and tells the reporter its
      number, who it went to, and which other repairs of that machine are unfinished. A second report is not refused: it may be
      another fault. The dialog always asks both, also for a machine that stands still already, where the answer changes
-     nothing (rule 169). A time without the tick is refused.
+     nothing (rule 169). The time is empty when the dialog opens, and empty with the tick means now. A time without the tick
+     is refused.
 163. **Start** sets *assigned to* to who pressed it, if it is empty, and may stop the machine for the work (rule 169): its
      dialog always offers that, and for a machine that stands still already it changes nothing. A job that needs no Start can
      be finished from open.
@@ -219,9 +220,10 @@ movement stays for good and is made inactive. A group that has machines is not d
      times are named.
 170. Finish and Cancel always ask whether the machine runs again and since when. The answer counts only while the machine
      stands still; for one that runs it does nothing. It is no unless somebody says yes, so a standstill that began after the
-     dialog was opened goes on. *Since when* is now by default, and has to be entered when Finish names an earlier day; a time
-     without the yes is refused. Saying no leaves it standing. **Runs Again** on the machine does the same without a job. A
-     manager can correct the times and the cause, within rule 169.
+     dialog was opened goes on. *Since when* is empty when the dialog opens, and empty with the yes means now; for a machine
+     that stands still it has to be entered when Finish names an earlier day. A time without the yes is refused. Saying no
+     leaves it standing. **Runs Again** on the machine does the same without a job. A manager can correct the times and the
+     cause, within rule 169.
 171. Hours of a standstill = its minutes ÷ 60, rounded to 2 decimals; a half cannot occur. They are the time that passed, nights
      and weekends included: 20:00 to 08:00 is 11 hours the night the clocks go forward and 13 when they go back. One that is
      going on has its hours up to the last maintenance check, which writes them. In reports the rounded hours are added up, and
@@ -281,7 +283,7 @@ capability adds no right of its own: the table says what the two sets may do. *S
 | Suppliers | | read | read |
 | Stock movements and their lines, to read, without unit cost | by the sets of stage 1 | read | read |
 | Stock movements, to enter and post | by the sets of stage 1 | by the sets of stage 1 | by the sets of stage 1 |
-| Export | | | equipment, groups, plans, jobs and standstills, with their lines |
+| Export | | | equipment, groups, plans, jobs, standstills and readings, with their lines |
 
 - Employee is every member, as in stage 1, so everybody sees what has been reported, with its picture, and what is being done about it.
 - A technician may work on any job, not only on their own. One who also hands out the parts gets the position *Stock Clerk* besides.
@@ -410,7 +412,8 @@ first notice row: Report a Fault checks its standstill (rule 169) before it inse
   Job Now, Report a Fault and rule 165 therefore only insert a job. The unique key of the plan and the number of its job stays
   as a second lock. The check may first look whether a plan has got its job meanwhile, and then leaves it out; several servers
   begin at different plans, so that they do not all wait for the same one. Each run still goes through every due plan, on a
-  single server too, and only the hook decides.
+  single server too, and only the hook decides. The check writes *overdue* on one job at a time, each by itself, so that it
+  never holds one job while it waits for another that a standstill is writing.
 - Whatever works out *next due* (Finish, Cancel, Reopen, Correct Reading, a plan being saved) takes the plan's row by a write
   that changes nothing, whether the plan is active or not, after the machine and the job where it takes them, and reads the
   plan and its jobs only after that. Reopen looks for a later job then. Correct Reading takes the machine, then the job that
