@@ -3,6 +3,7 @@ import { defineStack } from '@objectstack/spec';
 import { bootStack, type VerifyStack } from '@objectstack/verify';
 import config from '../fixtures/config';
 import { bootCompany, type Company } from '../fixtures/stock-company';
+import { NOT_SERVED } from './not-served';
 
 // `pnpm verify:rls` should prove this from the metadata and cannot on ObjectStack 19.0.0 (docs/stages/01/trials.md).
 // Every member has the Employee set by default, so here it is not a default: what is left is a user without any of our sets.
@@ -11,7 +12,7 @@ const withoutDefault = defineStack({
   objects: config.objects!.map(({ actions, ...object }) => object), // an action the stack already lists is refused twice
   permissions: config.permissions!.map((set) => ({ ...set, isDefault: false })),
 } as Parameters<typeof defineStack>[0]);
-const objects = config.objects!.map((object) => object.name);
+const objects = config.objects!.map(({ name }) => [name, name in NOT_SERVED ? 404 : 403] as const);
 
 describe('A user who holds none of the permission sets', () => {
   let stack: VerifyStack;
@@ -25,12 +26,12 @@ describe('A user who holds none of the permission sets', () => {
   });
   afterAll(() => stack?.stop());
 
-  it.each(objects)('reads and writes no %s', async (object) => {
+  it.each(objects)('reads and writes no %s', async (object, status) => {
     const answers = [
       await stack.apiAs(stranger, 'GET', `/data/${object}`),
       await stack.apiAs(stranger, 'POST', `/data/${object}`, {}),
     ];
-    expect(answers.map((answer) => answer.status)).toEqual([403, 403]);
+    expect(answers.map((answer) => answer.status)).toEqual([status, status]);
   });
 
   it('opens, changes and deletes no record it knows the id of', async () => {
