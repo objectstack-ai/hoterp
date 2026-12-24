@@ -16,7 +16,10 @@ const draftsWith = (relationshipField: string, title: string) => ({
   },
 });
 
-/** The grid of a draft count, to type the quantities into. Narrow enough that the item and the quantity are on a phone together. */
+/**
+ * The grid of a draft count, to type the quantities into. Narrow enough that the item and the quantity are on a phone together.
+ * `autofill: false` as on the count line's own columns.
+ */
 const grid = (visibleWhen: string, more: { name: string; width: number }[] = []) => ({
   type: 'record:line_items' as const,
   visibleWhen: `record.status == 'draft' && ${visibleWhen}`,
@@ -25,7 +28,7 @@ const grid = (visibleWhen: string, more: { name: string; width: number }[] = [])
     relationshipField: 'stocktake',
     title: 'What Was Counted',
     columns: [
-      { name: 'item', width: 140 },
+      { name: 'item', width: 140, autofill: false },
       { name: 'counted_quantity', width: 90 },
       { name: 'batch', width: 140 },
       { name: 'barcode', width: 120 },
