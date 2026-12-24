@@ -186,7 +186,7 @@ describe('Orders and their reservations', () => {
     const lines = [{ ...DESK, price: null }, { ...DESK, price: 0 }, { item: 'SCREW', quantity: 1, price: null }];
     const order = await room.draftOrder('sales', { with: 'NORTH', lines });
     expect(await room.act('sales', 'confirm', order)).toMatchObject({
-      ok: false, message: `${order.number} is not confirmed, because these have no price: line 1 (DESK), line 3 (SCREW). Enter one for each. Zero is a price too.`,
+      ok: false, message: `Line 1: DESK has no price.\nLine 3: SCREW has no price.\n${order.number} is not confirmed. Enter a price on each line. Zero is a price too.`,
     });
     await room.edit('sales', order.lines[0], { price: 5 });
     expect(await room.act('sales', 'confirm', order)).toMatchObject({

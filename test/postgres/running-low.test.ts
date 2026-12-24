@@ -32,7 +32,7 @@ describe('Order on reorder levels with several people at once', () => {
       expect(outcomes(answers)).toEqual({ ok: 1, NOTHING_TO_ORDER: many - 1 });
       expect(await askedFor(code)).toEqual([310]);
       const { order: number } = answers.find(({ ok }) => ok)!.data.made[0];
-      for (const { ok, message } of answers) if (!ok) expect(message).toBe(`These drafts already ask for ${code} @ MAIN: ${number}.`);
+      for (const { ok, message } of answers) if (!ok) expect(message).toBe(`These drafts already ask for ${code} @ MAIN: ${number}.\nNothing was ordered.`);
     }
   });
 

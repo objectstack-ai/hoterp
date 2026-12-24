@@ -1,5 +1,3 @@
-import { UNIT_NAMES } from '../mappings/units.js';
-
 /**
  * Refuses a unit that someone enters on a line and the item does not have, such as the word "box": the grid of 19.0.0 has no picker for it
  * (objectstack-ai/objectstack#44333), so the message names the codes of the item's units. A unit that the item had and lost stays on the
@@ -12,8 +10,7 @@ export const UNIT_ENTERED = `
         if (!byPerson || !ctx.input.unit || unit === item.base_unit || (unit === ctx.previous?.unit && line.item === ctx.previous?.item)) return;
         const others = (await ctx.api.object('erp_item_unit').find({ where: { item: item.id }, limit: 100 })).map((other) => other.unit).sort();
         if (others.includes(unit)) return;
-        const names = ${JSON.stringify(UNIT_NAMES)};
-        const units = [item.base_unit, ...others].map((code) => (names[code] ? code + ' (' + names[code] + ')' : code)).join(', ');
+        const units = [item.base_unit, ...others].join(', ');
         const params = { item: item.code, unit: String(unit), units };
         if (line.line_number == null) throw { code: 'UNIT_NOT_OF_ITEM', reason: 'price', params };
         throw { code: 'UNIT_NOT_OF_ITEM', reason: 'entered', params: { ...params, line: String(line.line_number) } };

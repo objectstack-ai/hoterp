@@ -111,7 +111,7 @@ describe('What runs low counts orders', () => {
     await room.confirmed('sales', { with: 'NORTH', lines: [{ item: 'SCREW', quantity: 50 }] });
     await room.checked(level);
     expect((await room.rows('sys_inbox_message')).map(({ body_md }) => body_md)).toEqual([
-      'Usable: 90 piece. Projected: 40 piece. Minimum: 50 piece. To order: 160 piece, up to the target of 200 piece.',
+      'Usable: 90. Projected: 40. Minimum: 50. To order: 160, up to the target of 200.',
     ]);
   });
 
@@ -131,7 +131,7 @@ describe('Order on reorder levels', () => {
     expect(first).toMatchObject({ ok: true, data: { made: [{ order: number, supplier: 'Mill', lines: '1' }] } });
     expect(await room.bought()).toEqual([['MILL', ['SCREW', 'MAIN', 310, UNITS.piece]]]);
 
-    expect(await room.order([level])).toMatchObject({ ok: false, status: 409, code: 'NOTHING_TO_ORDER', message: `These drafts already ask for SCREW @ MAIN: ${number}.` });
+    expect(await room.order([level])).toMatchObject({ ok: false, status: 409, code: 'NOTHING_TO_ORDER', message: `These drafts already ask for SCREW @ MAIN: ${number}.\nNothing was ordered.` });
     expect(await numbers()).toEqual([number]);
     expect(await room.checked(level)).toEqual({ is_low: true, usable: 90, projected: 90, suggested: 310 });
 
@@ -154,7 +154,7 @@ describe('Order on reorder levels', () => {
     await room.order([level]);
     const [{ id }] = await room.rows('erp_purchase_order');
     await room.press('purchase', 'confirm', id);
-    expect(await room.order([level])).toMatchObject({ ok: false, code: 'NOTHING_TO_ORDER', message: 'Not low, so there is nothing to order: SCREW @ MAIN.' });
+    expect(await room.order([level])).toMatchObject({ ok: false, code: 'NOTHING_TO_ORDER', message: 'Not low, so there is nothing to order: SCREW @ MAIN.\nNothing was ordered.' });
     expect(await room.bought()).toEqual([['MILL', ['SCREW', 'MAIN', 310, UNITS.piece]]]);
   });
 
@@ -234,7 +234,7 @@ describe('Order on reorder levels', () => {
     await room.change('erp_item', 'SCREW', { active: true });
     const inShop = await room.level('SCREW', 100, 400, 'SHOP');
     await room.change('erp_warehouse', 'SHOP', { active: false });
-    expect(await room.order([inShop])).toMatchObject({ ok: false, message: 'Not low, so there is nothing to order: SCREW @ SHOP.' });
+    expect(await room.order([inShop])).toMatchObject({ ok: false, message: 'Not low, so there is nothing to order: SCREW @ SHOP.\nNothing was ordered.' });
     expect(await numbers()).toEqual([]);
   });
 

@@ -91,10 +91,11 @@ const read = async () => {
     confirmed.push({ line, next });
   }${
     sales ? `
-  const unpriced = lines.filter((line) => line.price == null).map((line) => ({ line: String(line.line_number), item: items.get(line.item).code }));
-  if (unpriced.length === 1) throw { code: 'PRICE_MISSING', params: { document, ...unpriced[0] } };
-  if (unpriced.length)
-    throw { code: 'PRICE_MISSING', reason: 'several', params: { document, items: unpriced.map(({ line, item }) => 'line ' + line + ' (' + item + ')').join(', ') } };` : ''
+  const unpriced = lines.filter((line) => line.price == null);
+  if (unpriced.length) {
+    const found = unpriced.map((line) => ({ reason: 'line', params: { line: String(line.line_number), item: items.get(line.item).code } }));
+    refuseAll('PRICE_MISSING', found, { document }, 'only');
+  }` : ''
   }
   return { order, today, confirmed };
 };

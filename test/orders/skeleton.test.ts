@@ -209,7 +209,7 @@ describe('Orders, receipts and deliveries', () => {
       const order = await room.draftOrder(side, { with: side === 'sales' ? 'NORTH' : 'MILL', lines: [{ item: 'SCREW', quantity: 3, unit: 'XBG' }] });
       const refused = (line: number) => ({
         ok: false,
-        message: `Line ${line}: box is not the code of a unit of SCREW. Under Unit, enter one of these codes: H87 (piece), XBG (bag), XBX (box). If the unit is missing, ask whoever keeps the items to add it.`,
+        message: `Line ${line}: box is not the code of a unit of SCREW. Under Unit, enter one of these codes: H87, XBG, XBX. If the unit is missing, ask whoever keeps the items to add it.`,
       });
       expect(await room.addOrderLine(side, order.id, { item: 'SCREW', quantity: 1, unit: 'box' })).toMatchObject(refused(2));
       expect(await room.call(by, 'PATCH', `/data/${line}/${order.lines[0]}`, { unit: 'box' })).toMatchObject(refused(1));

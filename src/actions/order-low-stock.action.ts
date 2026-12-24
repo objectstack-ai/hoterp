@@ -3,7 +3,7 @@ import { DAYS } from '../posting/days.js';
 import { PRICING } from '../posting/pricing.js';
 import { PROJECTED } from '../posting/projected.js';
 import { QUANTITIES } from '../posting/quantities.js';
-import { refusals } from '../posting/refusals.js';
+import { REFUSE_ALL, refusals } from '../posting/refusals.js';
 import { SUMS_BY_PLACE } from '../posting/reserved.js';
 import { TICKED, TICKED_ROWS } from './ticked.js';
 
@@ -129,11 +129,11 @@ return ctx.api.transaction(async () => {
   const listed = (names) => names.slice(0, 20).join(', ') + (names.length > 20 ? ' (+' + (names.length - 20) + ')' : '');
   const named = (places) => (places.length ? listed(places.map(({ item, warehouse }) => item + ' @ ' + warehouse)) : undefined);
   if (!bySupplier.size) {
-    const reasons = [];
-    if (notLow.length) reasons.push({ reason: 'not_low', params: { items: named(notLow) } });
-    if (onDrafts.length) reasons.push({ reason: 'drafts', params: { items: named(onDrafts), drafts: listed([...new Set(onDrafts.flatMap(({ drafts }) => drafts))].sort(compare)) } });
-    if (noSupplier.length) reasons.push({ reason: 'no_supplier', params: { items: named(noSupplier) } });
-    throw { code: 'NOTHING_TO_ORDER', ...(reasons.length === 1 ? reasons[0] : { reasons }) };
+    const found = [];
+    if (notLow.length) found.push({ reason: 'not_low', params: { items: named(notLow) } });
+    if (onDrafts.length) found.push({ reason: 'drafts', params: { items: named(onDrafts), drafts: listed([...new Set(onDrafts.flatMap(({ drafts }) => drafts))].sort(compare)) } });
+    if (noSupplier.length) found.push({ reason: 'no_supplier', params: { items: named(noSupplier) } });
+    refuseAll('NOTHING_TO_ORDER', found, {}, null);
   }
 
   const made = [];
@@ -194,7 +194,7 @@ export const OrderLowStock = defineAction({
   refusals: refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'DOCUMENT_BUSY', 'NOTHING_TO_ORDER'),
   body: {
     language: 'js',
-    source: QUANTITIES + DAYS + SUMS_BY_PLACE + PROJECTED + PRICING + ORDER,
+    source: QUANTITIES + DAYS + REFUSE_ALL + SUMS_BY_PLACE + PROJECTED + PRICING + ORDER,
     capabilities: ['api.read', 'api.write', 'api.transaction'],
     timeoutMs: 30_000,
   },

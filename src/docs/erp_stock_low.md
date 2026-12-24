@@ -46,7 +46,8 @@ How orders count, and how to order what is low, is in [Ordering What Runs Low](.
 ## The Notice
 
 The keeper of the warehouse gets one notice when a level becomes low. It is in their notifications, under the bell, and opens the level.
-No other comes while it stays low. Once a check has found the item not low, the next time it runs low is told again.
+It says how much can be used, what is projected, the minimum, and how much to order, in the item's base unit. It is written in the language of the company,
+which an administrator chooses in **Setup**, under **Company Settings › Language & Region**. No other comes while it stays low. Once a check has found the item not low, the next time it runs low is told again.
 
 To have someone else told, change the **Keeper** of the warehouse. They get the notices from then on, not those already sent.
 

@@ -196,7 +196,7 @@ test('goods whose count a reversal has overtaken are named to the manager, and o
   await openAs(page, room.app, room.users.manager, `erp_stock_movement/record/${receipt.id}`);
   await page.getByRole('button', { name: 'Reverse', exact: true }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Reverse' }).click();
-  await expect(page.getByText(`count these again: SCREW in SHOP (${number}).`)).toBeVisible();
+  await expect(page.getByText(`count these again: SCREW @ SHOP (${number}).`)).toBeVisible();
 
   for (const use of [{}, phoneOf('iPhone 13')]) {
     const home = await browser.newPage(use);

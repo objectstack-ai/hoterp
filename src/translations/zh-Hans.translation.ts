@@ -1,6 +1,6 @@
 import type { TranslationData } from '@objectstack/spec/system';
 import { datasets } from './zh-Hans/datasets.js';
-import { hookRefusals } from './zh-Hans/hooks.js';
+import { hookTexts } from './zh-Hans/hooks.js';
 import * as objects from './zh-Hans/objects/index.js';
 
 /**
@@ -10,7 +10,7 @@ import * as objects from './zh-Hans/objects/index.js';
 export const zhHans: TranslationData = {
   objects,
   datasets,
-  hooks: hookRefusals,
+  hooks: hookTexts,
   apps: {
     erp_app: {
       label: 'HotERP',

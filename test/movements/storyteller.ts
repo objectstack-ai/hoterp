@@ -101,7 +101,7 @@ export const expectSameStock = async (room: Stage['room'], model: Model, documen
 
 /** The goods the second calculation wants counted again, as the app names them. Counts have a number there and a name in the story. */
 const named = (again: Again[] = []) =>
-  again.map(({ item, batch, warehouse }) => item + (batch === null ? '' : ` (${batch})`) + (warehouse ? ` in ${warehouse}` : '')).sort();
+  again.map(({ item, batch, warehouse }) => item + (batch === null ? '' : ` (${batch})`) + (warehouse ? ` @ ${warehouse}` : '')).sort();
 
 /**
  * Tells random stories to the app and to the second calculation (test/oracle/README.md), and compares every answer, balance and ledger
