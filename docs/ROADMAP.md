@@ -29,15 +29,17 @@ depend on production and may run beside stage 4.
 As of 2026-12-24. No version is released yet. A stage that is being built has a tracking issue, which lists its cards and shows which are
 open; today those are [stage 1's](https://github.com/objectstack-ai/hoterp/issues/4) and [stage 2's](https://github.com/objectstack-ai/hoterp/issues/62).
 
-| Stage | State |
-|---|---|
-| 0 Foundation | done; one check is off until a platform release repairs it, [#19](https://github.com/objectstack-ai/hoterp/issues/19) |
-| 1 Stock | built; being accepted, see below |
-| 2 Purchasing and sales | design agreed by the product owner on 2026-12-23 ([design](stages/02/design.md)); being built beside the acceptance of stage 1, and merged after its release |
-| 3 Receivables and payables | design agreed by the product owner on 2026-12-24 ([design](stages/03/design.md)); its code starts when stage 2 is done |
-| 4 Production | design agreed by the product owner on 2026-12-24 ([design](stages/04/design.md)); its code starts after that of equipment |
-| 5 Planning and subcontracting | not started; its design needs those of stages 2 and 4 |
-| 6 Quality and equipment | equipment: design agreed by the product owner on 2026-12-24 ([design](stages/06-equipment/design.md)), its code starts after the orders of stage 2; quality not started |
+| Stage | In short | State |
+|---|---|---|
+| 0 Foundation | done | done; one check is off until a platform release repairs it, [#19](https://github.com/objectstack-ai/hoterp/issues/19) |
+| 1 Stock | being accepted | built; being accepted, see below |
+| 2 Purchasing and sales | being built | design agreed by the product owner on 2026-12-23 ([design](stages/02/design.md)); being built beside the acceptance of stage 1, and merged after its release |
+| 3 Receivables and payables | designed | design agreed by the product owner on 2026-12-24 ([design](stages/03/design.md)); its code starts when stage 2 is done |
+| 4 Production | designed | design agreed by the product owner on 2026-12-24 ([design](stages/04/design.md)); its code starts after that of equipment |
+| 5 Planning and subcontracting | planned | not started; its design needs those of stages 2 and 4 |
+| 6 Quality and equipment | equipment designed, quality planned | equipment: design agreed by the product owner on 2026-12-24 ([design](stages/06-equipment/design.md)), its code starts after the orders of stage 2; quality not started |
+
+The website shows the column *In short*.
 
 Stage 1 in detail:
 
