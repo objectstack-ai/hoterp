@@ -17,10 +17,14 @@ const REFUSALS = {
 
   // What an action checks for itself (Who may do what)
   DOCUMENT_NOT_FOUND: { message: 'This document no longer exists, or you may not see it.', status: 404 },
+  NOT_ALLOWED: { message: 'You may not do this. Ask an administrator for the permission.', status: 403 },
   REASON_NOT_ALLOWED: {
     message: 'Only a stock manager posts a movement with the reason {{reason}}.',
     status: 403,
     params: ['reason'],
+    reasons: {
+      reversing: { message: 'Only a stock manager reverses a movement with the reason {{reason}}.' },
+    },
   },
   // Two people change a draft at once, one the type and one the reason or the warehouse
   REASON_NOT_OF_TYPE: { message: 'The reason of {{document}} does not fit its type. Choose another one, then post it.', status: 409, params: ['document'] },
@@ -130,7 +134,14 @@ const REFUSALS = {
     status: 409,
     params: ['line', 'item'],
   },
-  WAREHOUSE_INACTIVE: { message: '{{warehouse}} is inactive. Choose another warehouse.', status: 409, params: ['warehouse'] },
+  WAREHOUSE_INACTIVE: {
+    message: '{{warehouse}} is inactive. Choose another warehouse.',
+    status: 409,
+    params: ['warehouse'],
+    reasons: {
+      reversing: { message: '{{warehouse}} is inactive. Make it active again, then reverse the movement.' },
+    },
+  },
   WAREHOUSE_HOLDS_STOCK: {
     message: '{{warehouse}} still holds stock, so it cannot be made inactive. {{item}}: {{on_hand}} on hand.',
     status: 409,
