@@ -15,7 +15,7 @@ Whoever may enter a record may import it: a *Master Data Keeper* the master data
    of your own spreadsheet **exactly** as here, with the same capitals. Do not use **Download template** in the import window: its column names, such as `Code *`, do not fit, and every row is refused with *Code: This
    field is required*. Columns you do not need can be left out, and other columns are ignored.
 2. Open the list, such as **Items**, and press **Import** or **Import / Export**, whichever is there. Pick the file, or paste the rows.
-   A CSV file needs commas between its columns. If your spreadsheet writes semicolons there, save an Excel workbook (`.xlsx`) instead.
+   A CSV file needs commas between its columns. If your spreadsheet writes semicolons there, save a workbook (`.xlsx`) instead.
 3. HotERP recognizes the columns and shows the mapping, such as *Items from a spreadsheet*. Look at the preview and start the import.
 4. The result says how many rows were saved. Rows that were refused can be downloaded, with the reason. Correct them and import them
    again.
@@ -37,6 +37,9 @@ Customers and suppliers can come at any time.
 is saved as 755 and `1,250` as 1250, without a warning. Other commas, as in `12,5`, are refused. So when a row is refused because `12,5` *is
 not a valid number*, do not correct that row alone: the others may be saved a thousand times too large. Set the whole column to a decimal
 point in your spreadsheet before you import. This is true of every number, also of **Holds (Base Units)** and of reorder levels.
+
+In a workbook (`.xlsx`) a cell that holds a real number is right however your spreadsheet shows it, also as `0,755`. A number that was typed
+into a cell of the kind *Text* is read as above.
 
 ## Item Groups
 

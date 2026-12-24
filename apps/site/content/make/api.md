@@ -16,10 +16,11 @@ Everything on the screens can be reached over HTTP with JSON, under the same rul
 and send it only to an `https://` address.
 
 A key works for 90 days, unless your administrator has set another time. Make the next one before that, give it to the program, and press **Revoke** beside the old one.
+When a key has ended, every request answers 401 or 403. Let your program tell someone then: otherwise orders stay away unnoticed.
 
 ```bash
 HOTERP=https://erp.example.com/api/v1
-KEY=osk_...
+read -rs KEY   # paste the key and press Enter: typed into a command, it would stay in the history of the shell
 ```
 
 ## Reading
@@ -35,6 +36,8 @@ curl -sG "$HOTERP/data/erp_stock_balance" -H "x-api-key: $KEY" \
 The answer has the rows under `records`, each with `on_hand` in the base unit.
 
 ⚠️ An item that is kept in batches has one row for each batch. Add them up, without those whose `expires_on` has passed: expired goods cannot be sold.
+
+Drafts are not subtracted. When a person posts the orders of your shop later, the shop has to count what it has sold in the meantime itself.
 
 The parameters `select`, `sort`, `top` and `skip` choose the columns, the order and
 the page. A wrong name is refused and not ignored.
@@ -70,8 +73,13 @@ curl -s "$HOTERP/batch" -H "x-api-key: $KEY" -H 'content-type: application/json'
 
 A line of an item that is kept in batches also names its `batch`. One request takes 200 operations, so a movement and 199 lines.
 
-Put the number of your order into `party_document_number`. When a connection breaks off, look for that number before you send the order again: otherwise it is
-there twice.
+Put the number of your order into `party_document_number`. HotERP does not refuse the same number twice. So when a connection breaks off, look for it before you
+send the order again:
+
+```bash
+curl -sG "$HOTERP/data/erp_stock_movement" -H "x-api-key: $KEY" \
+  --data-urlencode 'party_document_number=WEB-1001' --data-urlencode 'select=id,movement_number,status'
+```
 
 This is a draft. A person can look at it and post it. When your program is to post it, it names the `id` of the movement, the first of the `results`:
 

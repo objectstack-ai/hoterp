@@ -10,7 +10,7 @@ order: 5
 |---|---|
 | Base unit | The unit in which HotERP keeps an item: screws by the piece, glue by the kilogram. You may enter [other units](./erp_stock_master_data.md#other-units), and HotERP converts them. |
 | Batch | Goods of one item that were made or bought together, with one number and often one expiry date. See [Batches](./erp_stock_batches.md). |
-| Closing | A day up to which nothing is posted any more. See [Closing a Period](./erp_stock_movements.md#closing-a-period). |
+| Closing | A day up to which nothing more is posted, unless a stock manager opens the period again. See [Closing a Period](./erp_stock_movements.md#closing-a-period). |
 | Count | What you found on the shelf, and the correction of what HotERP holds. See [Counting](./erp_stock_counting.md). |
 | Draft | A document that is still being written. It changes no stock, and it can still be changed. |
 | Issue | Goods leave a warehouse and the company's stock: sold, used up, thrown away. |

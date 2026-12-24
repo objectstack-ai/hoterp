@@ -26,11 +26,13 @@ A list does not show the field by itself. Each person can add the column under *
 ## After an Update of HotERP
 
 An update replaces HotERP's own files. Your field and what was entered in it are not among them: they are in the database, and a
-[backup](/docs/run/backup) holds them too. Make one before every [update](/docs/run/update). Afterwards open one item that has the field filled in, and look whether it is as before.
+[backup](/docs/run/backup) holds them too. Make one before every [update](/docs/run/update). Afterwards open one item that has the field filled in, and look
+whether it is as before.
 
 ## Before You Go On
 
-- **Think of the type first.** Changing the type of a field or removing it affects what people have entered already.
+- **Think of the type first.** Changing it later, or removing the field, can cost what people have entered. Make a [backup](/docs/run/backup) before you do
+  either, and read what Studio says before it saves.
 - **Think twice before you tick *Required*.** Whoever creates an item, or imports a list of them, then has to fill the field in every time.
 - **Your assistant can help** with further changes once you have made the first one yourself: [connect it](/docs/stock/agents) as the administrator. What it writes
   is a draft, and you publish it.
