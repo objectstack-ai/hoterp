@@ -42,9 +42,10 @@ open; today that is [stage 1's](https://github.com/objectstack-ai/hoterp/issues/
 Stage 1 in detail:
 
 - **Merged:** items, units, warehouses, customers and suppliers; import from a spreadsheet; receipts, issues and transfers; reversing and
-  copying; batches and expiry; stock counts; low-stock reminders; looking stock up now, on a past date and in the ledger; printed slips.
-- **In work:** the demo company with two months of stock, a test of who may do what, and the manual's first page
-  ([card](https://github.com/objectstack-ai/hoterp/issues/14)).
+  copying; batches and expiry; stock counts; low-stock reminders; looking stock up now, on a past date and in the ledger; printed slips;
+  a demo company with two months of stock; a test of who may do what.
+- **In work:** what a second analysis of the design wants changed before a customer's ledger exists
+  ([card](https://github.com/objectstack-ai/hoterp/issues/40)).
 - **Then:** acceptance on a clean installation ([card](https://github.com/objectstack-ai/hoterp/issues/15)), a review of its record, and the release.
 
 A stage may be designed while an earlier one is still being built. Its code starts when the stages it builds on are accepted.
