@@ -21,7 +21,7 @@ interface GuardedDocument {
 interface GuardedLines extends GuardedDocument {
   /** The field of the line for its document. */
   field: string;
-  /** The reason of `LINE_STAYS`: what the document is called. */
+  /** The reason of `LINE_STAYS` and `LINE_WITHOUT_DOCUMENT`: what the document is called. */
   called: 'order' | 'delivery' | 'receipt' | 'bill' | 'work_order' | 'issue';
   /** The object of the lines, where it is not `${object}_line`. */
   lines?: string;
@@ -45,8 +45,8 @@ export const draftOnly = ({ object, number, refusal }: GuardedDocument) => `
 
 /**
  * For the hook of the lines, before insert, update and delete. A line stays on its document: on another order it would keep what was ordered,
- * delivered and reserved on the first. A new line gets the number after the document's `last_line_number`, and keeps it. An action that
- * inserts lines numbers them itself and writes `last_line_number`. Leaves `line`, the line as it will be, `byPerson`, and `before`: the line as it is
+ * delivered and reserved on the first. A new line without a document is refused, before anything else that is missing on it. With one it gets the
+ * number after the document's `last_line_number`, and keeps it. An action that inserts lines numbers them itself and writes `last_line_number`. Leaves `line`, the line as it will be, `byPerson`, and `before`: the line as it is
  * now, undefined for a new one. ⛔ Whatever comes after this text takes `before` and not `ctx.previous`, which was read before the wait: somebody
  * else may have given the line another item since.
  *
@@ -61,7 +61,8 @@ export const lineOfDraft = ({ object, number, refusal, field, called, lines = `$
       const id = line.${field};
       if (ctx.previous && id !== ctx.previous.${field}) throw { code: 'LINE_STAYS', reason: '${called}' };
       const joins = !ctx.previous;
-      for (let tries = 1; id && (joins || byPerson); tries++) {
+      if (joins && !id) throw { code: 'LINE_WITHOUT_DOCUMENT', reason: '${called}' };
+      for (let tries = 1; joins || byPerson; tries++) {
         const found = await ctx.api.object('${object}').findOne({ where: { id } });
         if (!found) break; // the platform refuses a line of a document that does not exist
         const { status, last_line_number, ${number}: document } = found;
