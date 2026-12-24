@@ -1223,3 +1223,16 @@ is confirmed and *Receive* is pressed.
 never changed; the draft has 800 pieces. Revision 2 in both.
 
 Rules 26, 30, 36.
+
+## On paper
+
+### EX-02-122 The supplier gives an item another code
+
+MILL calls DESK *M-100* and has no code of its own for SCREW. A purchase order to MILL for 5 DESK and 200 SCREW is confirmed and
+printed. Then MILL calls DESK *M-200*. The order is printed again. It is reopened, confirmed and printed a third time. *Copy* is
+pressed.
+
+**Answer.** The first and the second paper say M-100 beside DESK and no code beside SCREW. The third is revision 2 and says M-200,
+and still none beside SCREW. The line of the copy has M-200.
+
+Rules 26, 30, 31.
