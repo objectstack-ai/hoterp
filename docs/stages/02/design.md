@@ -58,14 +58,16 @@ All quantities below are in the item's base unit and are kept on the order line.
 | `erp_purchase_order` | number, revision, first confirmed at, supplier, order date, currency, warehouse (default for its lines), note, status, progress, total |
 | `erp_purchase_order_line` | supplier (a copy, see below), item, description, quantity, unit, base units per unit, base quantity, warehouse, price, discount, amount, confirmed yes/no, expected on, the request line and the sales order line it is for (both optional), and the quantities of the table above |
 | `erp_purchase_receipt` | number, kind (receipt, return), supplier, date, warehouse, the supplier's document number, note, attachments, status, posted at, the document it reverses |
-| `erp_purchase_receipt_line` | the order line, item, barcode, batch, quantity, unit, base units per unit, base quantity; on a return the receipt line that is sent back and *replacement wanted* |
+| `erp_purchase_receipt_line` | the order line, item, `scanned_barcode` (as in stage 1), batch, quantity, unit, base units per unit, base quantity; on a return the receipt line that is sent back and *replacement wanted* |
 | `erp_sales_order` | number, revision, first confirmed at, customer, their order number, order date, deliver to (one of the customer's addresses, optional), delivery address (text), currency, warehouse (default for its lines), reserve stock (*when confirmed* or *by hand*), note, status, progress, total |
 | `erp_sales_order_line` | customer (a copy, see below), item, description, quantity, unit, base units per unit, base quantity, warehouse, price, discount, amount, confirmed yes/no, wanted on, promised on, and the quantities of the table above |
 | `erp_delivery` | number, kind (delivery, return), customer, delivery address, date, warehouse, note, attachments, status, posted at, the document it reverses |
 | `erp_delivery_line` | as on a receipt line |
 
-A receipt or delivery may cover several orders of one supplier or customer. Every line names an order line; its item is filled in
-from there. Goods without an order stay what they are since stage 1: a stock movement with the reason purchase or sale.
+A receipt or delivery may cover several orders of one supplier or customer. Every line names an order line; its item is filled
+in from there. On a line made by hand the unit comes from there too, and the quantity is typed. A purchase order line takes
+nothing from the sales order line it names. Goods without an order stay what they are since stage 1: a stock movement with the
+reason purchase or sale.
 
 Every line of these documents also stores its item's base unit, for the quantities kept in it: the platform shows the name of a
 stored unit, but only the code of one that a formula returns. An order line also stores its order's customer or supplier,
@@ -77,8 +79,8 @@ no ledger row to tell it. It is the posting time of step 5 in the *Order of writ
 1, 2, 3; Fill in batches as in rule 17. Every document number has six digits, as in stage 1, because lists sort a number as
 text.
 
-An order's currency is the customer's or supplier's, or the organization's when they have none, and can be changed until the order
-has lines.
+An order's currency is the customer's or supplier's, or the organization's when they have none, and can be changed until the
+order has lines. Where neither has one and none is entered, the order is not saved, and the message asks for a currency.
 
 ### Written by the hourly check only
 
@@ -89,11 +91,11 @@ has lines.
 
 A receipt or delivery line stores and shows no price; stage 3 reads the order line's. A delivery takes its address from the
 orders it is made from (rule 36), one made by hand from the order of its first line, and it can be changed on the draft. On a
-sales order *Deliver to* names one of the customer's active addresses. Only the text beside it counts: prints, deliveries and
-rule 36 read nothing else. The text is filled from *Deliver to* (address, name, contact person, phone), without one with the
-customer's delivery address, when it is empty, and again when the customer or *Deliver to* changes and no new text is entered
-with it. *Deliver to* is emptied when the customer changes. An address edited later changes no order. An address that an order
-names cannot be deleted: it is made inactive.
+sales order *Deliver to* names one of the customer's active addresses. Choosing one of another customer is refused. Only the
+text beside it counts: prints, deliveries and rule 36 read nothing else. The text is filled from *Deliver to* (address, name,
+contact person, phone), without one with the customer's delivery address, or else its billing address, when it is empty, and
+again when the customer or *Deliver to* changes and no new text is entered with it. *Deliver to* is emptied when the customer
+changes. An address edited later changes no order. An address that an order names cannot be deleted: it is made inactive.
 
 ## Document states
 
@@ -213,7 +215,7 @@ line now: rule 2 with what the unit holds today, and nothing for a line that bre
     line's unit if that unit still holds what the line keeps by rule 26 and either the quantity to go equals *ordered*, or
     dividing by the base units per unit comes out exactly with at most 5 decimals. Otherwise it is in the base unit. Ticked
     lines of several orders go through the same action, with one draft for each supplier and warehouse, or for each customer,
-    delivery address and warehouse.
+    delivery address and warehouse. A draft gets at most 500 lines; the rest goes on a further one.
 37. **Fill in batches** (rule 17) works on a draft delivery too; the new lines name the same order line. Rule 16 holds for a
     delivery as for an issue with the reason sale: one dated back, of a batch that has expired by today, is posted only by someone
     who may post corrections.
@@ -277,15 +279,16 @@ line now: rule 2 with what the unit holds today, and nothing for a line that bre
     cancelled one. Open is base quantity − ordered, never below zero, and zero unless the request is submitted. Ordering more than
     was requested is allowed.
 47. **Order** on ticked reorder levels or on ticked lines of submitted requests makes draft purchase orders, one for each
-    supplier: the chosen one, or else each item's preferred supplier. A line gets the item and warehouse and, from a request line,
-    the link to it and to the sales order line it is for. From a reorder level the quantity is the suggestion of rule 48, worked
-    out when the button is pressed and never taken from the last hourly check, in the base unit, less what drafts already ask for
-    that item and warehouse: draft requests, and lines of purchase orders never confirmed that name no request line, because what
-    is requested is in *projected* already. From a request line it is what is open, less what purchase orders never confirmed hold
-    for it, in the unit rule 36 would use, with Submit in place of Confirm and the line's base quantity in place of *ordered*.
-    Lines with nothing left are not on the draft, and the answer names the drafts that already ask for them; of drafts that the
-    caller may not read it gives only the number. Lines without an item, without a supplier, or of a stock item without a
-    warehouse are left alone and named in the answer.
+    supplier: the chosen one, or else each item's preferred supplier. A draft gets at most 500 lines; the rest goes on a further
+    one. A line gets the item and warehouse and, from a request line, the link to it and to the sales order line it is for. From
+    a reorder level the quantity is the suggestion of rule 48, worked out when the button is pressed and never taken from the
+    last hourly check, in the base unit and rounded up to the item's decimals, less what drafts already ask for that item and
+    warehouse: draft requests, and lines of purchase orders never confirmed that name no request line, because what is requested
+    is in *projected* already. From a request line it is what is open, less what purchase orders never confirmed hold for it, in
+    the unit rule 36 would use, with Submit in place of Confirm and the line's base quantity in place of *ordered*. Lines with
+    nothing left are not on the draft, and the answer names the drafts that already ask for them; of drafts that the caller may
+    not read it gives only the number. Lines without an item, without an active supplier, or of a stock item without a warehouse
+    are left alone and named in the answer.
 48. In rule 24 *usable* gives way to **projected**, for what is low and what is suggested: **projected** = usable + open on live
     purchase orders into the warehouse + open on submitted requests for it − open on live sales orders from it. A level is low
     when projected is below the minimum, and the suggestion is target − projected. A level that is not low has no suggestion, and
@@ -298,10 +301,10 @@ line now: rule 2 with what the unit holds today, and nothing for a line that bre
     orders and requests for the line will still bring (a submitted request its *open*; a draft request, or a purchase order never
     confirmed whose line names no request line, its base quantity). Lines with nothing missing are left out, and without any line
     no request is made. The quantities are in the base unit.
-50. A service is never in stock: it is not tracked in batches, and has no reorder level, movement or count. The kind of an item
-    cannot change once an order line, a request line or a ledger row names it, and neither can its base unit and decimals. The
-    ledger is looked at first, as in rule 4. Confirm, Submit and posting refuse a line that stores another base unit than its item
-    has.
+50. A service is never in stock: it is not tracked in batches, and has no reorder level, movement or count. An item with reorder
+    levels does not become a service until they are deleted: the change is refused and says so. The kind of an item cannot
+    change once an order line, a request line or a ledger row names it, and neither can its base unit and decimals. The ledger
+    is looked at first, as in rule 4. Confirm, Submit and posting refuse a line that stores another base unit than its item has.
 
 ## Who may do what
 
@@ -354,12 +357,18 @@ total. Who enters new customers holds *Master data* too, as in stage 1.
 - **Home:** orders to deliver this week, late lines on both sides, submitted requests with something open, the notice rows of
   *Reserved beyond stock*, live orders left in draft, orders that reserve *by hand* with open lines of stock items that are not
   fully reserved.
-- Receiving and delivering work on a phone. There Deliver and Receive are pressed on the order; ticked lines wait for the
-  platform ([#44583](https://github.com/objectstack-ai/objectstack/issues/44583)). A barcode picks the order line: the first
-  line of the document with that item, and its unit as in stage 1.
+- Receiving and delivering work on a phone. There Deliver and Receive are pressed on the order or on one line; several lines at
+  once wait for the platform ([#44583](https://github.com/objectstack-ai/objectstack/issues/44583)). A barcode picks the order
+  line of a line that names none: that of the first line of the document with that item, or else the first open line with that
+  item on the confirmed orders of that supplier or customer, those for the document's warehouse first, then by order number and
+  line number. Without one it is refused. A line that names an order line keeps it: a code of another item is refused and the
+  message names both, on a saved line too. The unit is found as in stage 1. *Edit* opens an order, a receipt or a delivery in a
+  window over its page, as in stage 1.
 - **To print:** purchase order, order confirmation, picking slip and delivery note. An order is printed once confirmed, with its
-  revision from 2 on; a sales order that was never confirmed prints as an *Offer*, so that nobody confirms one just to quote. The
-  delivery note shows what of the order is still open.
+  revision from 2 on, and not while it is reopened; a sales order that was never confirmed prints as an *Offer*, so that nobody
+  confirms one just to quote. The purchase order says where to deliver: the name and address of the order's warehouse, and the
+  warehouse of every line. Below its lines the delivery note lists what is still open for that customer on all their orders,
+  with the order number, as it is when the note is printed.
 - Open orders are brought over with the platform's import, with the quantity that is still open, and confirmed from the list. Who
   confirms first reserves first: the manual says to bring in the orders before the opening stock, so that the job of rule 43
   shares it out by promised date; where stock is already there, the orders are confirmed in the order of their promised dates.
@@ -385,7 +394,7 @@ reserved for the next customer; the manual advises it.
 | Rules 22 and 22a | "movement" covers receipts, deliveries and returns, and "reversal" theirs: entered late or reversed after a posted count, they mark the balance *to be counted again* |
 | Rule 24 | what is low and the suggestion are worked out from *projected* (rule 48) instead of *usable*; the rest stays |
 | Running low page and notice | show projected beside usable |
-| Movement lines, count lines, reorder levels, batches | refuse a service, and an item is not both a service and tracked in batches |
+| Movement lines, count lines, reorder levels, batches | refuse a service, and an item is not both a service and tracked in batches, nor a service with reorder levels |
 | Import of items, its template and manual page | take kind, *may exceed the order by* and preferred supplier |
 | Role table | *Sees costs* covers purchase prices; Sales and Purchasing read customers and suppliers |
 
