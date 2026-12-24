@@ -1518,3 +1518,14 @@ dated T−5, and a delivery of 5 is posted and reversed on T−5.
 worth 300.00. DESK stays under *Costs missing* in all three.
 
 Rules 76, 78.
+
+### EX-03-160 Freight added a second time
+
+10 DESK are received without an order at 100.00 on T−9 and billed that day. A freight bill of 50.00 is dated T−8. A cost entry
+dated T−7 adds it to the receipt, and is reversed, dated T−3. A second entry for the same line of the freight bill is dated T−5;
+then T−3.
+
+**Answer.** Refused: on T−5 and T−4 the freight would count twice. Dated T−3 it is posted: the 10 are worth 1,050.00 on every day
+from T−7 on.
+
+Rules 73, 76.
