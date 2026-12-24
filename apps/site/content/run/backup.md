@@ -13,8 +13,12 @@ again, so that all three are from the same day.
 ```bash
 (
   umask 077 # the files hold your data and the hashes of passwords: only you may read them
-  docker compose exec -T db pg_dump -U objectstack hoterp > backup.new && mv backup.new backup.sql && git rev-parse HEAD > backup-version.txt
-  docker compose exec -T app tar -cC .objectstack/data uploads > backup.new && mv backup.new backup-files.tar
+  set -e    # a file that cannot be written ends this with an error
+  docker compose exec -T db pg_dump -U objectstack hoterp > backup.new
+  mv backup.new backup.sql
+  git rev-parse HEAD > backup-version.txt
+  docker compose exec -T app sh -c 'mkdir -p .objectstack/data/uploads && tar -cC .objectstack/data uploads' > backup.new
+  mv backup.new backup-files.tar
 )
 ```
 
@@ -24,10 +28,9 @@ again, so that all three are from the same day.
 | `backup-files.tar` | attached files and pictures |
 | `backup-version.txt` | the version of HotERP that made them |
 
-If the last command answers `No such file or directory`, nobody has attached a file yet.
-
 - **Copy the files and `.env` to another machine.** A backup on the same disk is lost with it.
-- **Do it every day**, by itself if you can, and keep more than the last one: each run replaces the files.
+- **Do it every day**, by itself if you can, and keep more than the last one: each run replaces the files. A program that runs it at night sees
+  from the exit code whether all three were written, so let it tell you when they were not.
 - **Try a restore once**, on another machine, before you rely on it.
 
 ## Restore
