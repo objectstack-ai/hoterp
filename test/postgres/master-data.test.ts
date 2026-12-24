@@ -1,0 +1,75 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { day, UNITS } from '../fixtures/stock-company';
+import { allAtOnce, outcomes } from '../kit/concurrency';
+import { runStockroom } from '../movements/stockroom';
+
+const later = (milliseconds: number) => new Promise((done) => setTimeout(done, milliseconds));
+
+describe('Master data with several people at once', () => {
+  let room: Awaited<ReturnType<typeof runStockroom>>;
+  beforeAll(async () => {
+    room = await runStockroom();
+    // A receipt dated in a closed period is refused, and leaves an empty balance row behind.
+    await room.closeThrough(day(-1));
+  });
+  afterAll(async () => {
+    await room?.addsUp();
+    await room?.close();
+  });
+
+  let items = 0;
+  const newItem = async () => {
+    const code = `PART-${++items}`;
+    room.know(code, (await room.create('masterData', 'erp_item', { code, name: code, base_unit: UNITS.piece, decimals: 0 })).id);
+    return code;
+  };
+  const receiptOf = (item: string, date = day()) => room.draft({ type: 'receipt', to: 'MAIN', date, lines: [{ item, quantity: 5 }] });
+
+  // In the first two rounds the test holds the empty balance row until both sides wait for it, so each is first once for certain. In the
+  // others the change starts up to 90 ms after Post, and either may be first.
+  it('Rule 4: a base unit changed beside the first posting', async () => {
+    for (let round = 0; round < 12; round++) {
+      const part = await newItem();
+      const item = room.idOf(part);
+      expect((await room.post((await receiptOf(part, day(-1))).id)).code).toBe('PERIOD_CLOSED');
+      const receipt = await receiptOf(part);
+      const [changeFirst, postFirst] = [round === 0, round === 1];
+      const hold = `begin; select 1 from erp_stock_balance where item = '${item}' for update; select pg_sleep(3); commit`;
+      const held = changeFirst || postFirst ? room.app.database.query(hold) : null;
+      if (held) await later(500);
+      const [posted, changed] = await Promise.all([
+        later(changeFirst ? 1000 : 0).then(() => room.post(receipt.id)),
+        later(changeFirst ? 0 : postFirst ? 1000 : (round - 2) * 10).then(() =>
+          room.call('masterData', 'PATCH', `/data/erp_item/${item}`, { base_unit: UNITS.kilogram, decimals: 3 }),
+        ),
+      ]);
+      await held;
+
+      // Exactly one of them, and the ledger, the balance and the item name one unit.
+      expect([posted.ok, changed.ok].filter(Boolean), `${posted.message} / ${changed.message}`).toHaveLength(1);
+      if (changeFirst) expect(posted.code).toBe('ITEM_CHANGED');
+      if (postFirst) expect(posted.ok).toBe(true);
+      if (posted.ok) expect(changed.message).toBe(`${part} has already moved in stock, so its base unit, its decimals and whether it is kept in batches cannot change any more.`);
+      else expect(['ITEM_CHANGED', 'UNIT_NOT_OF_ITEM']).toContain(posted.code);
+      const unit = posted.ok ? UNITS.piece : UNITS.kilogram;
+      const [{ base_unit }] = await room.rows('erp_item', { id: item });
+      const balances = await room.rows('erp_stock_balance', { item });
+      const ledger = await room.rows('erp_stock_ledger', { item });
+      expect([base_unit, balances.map((row) => row.unit), ledger.map((row) => row.unit)]).toEqual([unit, [unit], posted.ok ? [unit] : []]);
+      // What rule 4 keeps may be sent along unchanged.
+      const decimals = posted.ok ? 0 : 3;
+      expect((await room.call('masterData', 'PATCH', `/data/erp_item/${item}`, { name: 'Oak Desk', base_unit, decimals })).ok).toBe(true);
+    }
+  });
+
+  it('One barcode given to two items', async () => {
+    const people = await room.app.users(2, 'erp_master_data');
+    for (let round = 0; round < 10; round++) {
+      const parts = [await newItem(), await newItem()];
+      const barcode = `40000${round}`;
+      const answers = await allAtOnce(people, (person, i) => person.call('PATCH', `/data/erp_item/${room.idOf(parts[i])}`, { barcode }));
+      expect(outcomes(answers).ok).toBe(1);
+      expect(await room.rows('erp_item', { barcode })).toHaveLength(1);
+    }
+  });
+});

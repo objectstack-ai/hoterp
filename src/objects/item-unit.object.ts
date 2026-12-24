@@ -24,7 +24,8 @@ export const ItemUnit = ObjectSchema.create({
       required: true,
       deleteBehavior: 'cascade',
       readonlyWhen: P`true`, // set on create, then fixed
-      inlineEdit: 'grid',
+      inlineEdit: 'form', // in a grid the unit is typed as a code; its own form has the list of units
+      inlineTitle: 'Other Units',
       relatedListTitle: 'Other Units',
       relatedListColumns: ['unit', 'base_units_per_unit', 'barcode'],
     },

@@ -1,21 +1,48 @@
+import { P } from '@objectstack/spec';
 import { defineHook } from '@objectstack/spec/data';
-import { NOT_BUILT_YET, refusals } from '../posting/refusals.js';
+import { QUANTITIES } from '../posting/quantities.js';
+import { refusals } from '../posting/refusals.js';
 
-/**
- * Rule 11: a warehouse that holds stock cannot be made inactive.
- *
- * Not built yet: it refuses to make any warehouse inactive.
- */
+/** Rule 11: a warehouse that holds stock cannot be made inactive. */
 export const KeepWarehouseWithStock = defineHook({
   name: 'erp_warehouse_with_stock',
   label: 'A warehouse that holds stock stays active',
   object: 'erp_warehouse',
   events: ['beforeUpdate'],
-  refusals: refusals('NOT_BUILT_YET', 'WAREHOUSE_HOLDS_STOCK'),
+  condition: P`record.active != true && previous.active == true`,
+  runAs: 'system',
+  refusals: refusals('WAREHOUSE_HOLDS_STOCK'),
   body: {
     language: 'js',
-    source: `if (ctx.input.active === false && ctx.previous.active !== false) ${NOT_BUILT_YET}`,
+    source: `${QUANTITIES}
+      const { id, code } = { ...ctx.previous, ...ctx.input };
+      const balance = await ctx.api.object('erp_stock_balance').findOne({ where: { warehouse: id, on_hand: { $gt: 0 } } });
+      if (!balance) return;
+      const item = await ctx.api.object('erp_item').findOne({ where: { id: balance.item } });
+      const on_hand = inDecimals(whole(balance.on_hand), Number(item.decimals));
+      throw { code: 'WAREHOUSE_HOLDS_STOCK', params: { warehouse: code, item: item.code, on_hand } };
+    `,
     capabilities: ['api.read'],
+    timeoutMs: 5_000,
+  },
+});
+
+/** A warehouse that nothing refers to can be deleted, like an unused item: item.hook.ts. */
+export const DeleteUnusedWarehouse = defineHook({
+  name: 'erp_unused_warehouse',
+  label: 'An unused warehouse goes with its reorder levels',
+  object: 'erp_warehouse',
+  events: ['beforeDelete'],
+  runAs: 'system', // who keeps the warehouses may not delete a reorder level
+  body: {
+    language: 'js',
+    source: `
+      const warehouse = ctx.previous.id;
+      await ctx.api.object('erp_reorder_level').delete({ multi: true, where: { warehouse } });
+      if (await ctx.api.object('erp_stock_ledger').findOne({ where: { warehouse }, fields: ['id'] })) return;
+      await ctx.api.object('erp_stock_balance').delete({ multi: true, where: { warehouse, on_hand: 0 } });
+    `,
+    capabilities: ['api.read', 'api.write'],
     timeoutMs: 5_000,
   },
 });
