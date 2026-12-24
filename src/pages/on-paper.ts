@@ -69,12 +69,12 @@ export const linesOf = (id: string, childObject: string, relationshipField: stri
   table(id, { childObject, relationshipField, title: 'Lines', above: 'quantity', sort: ['line_number'] }, columns, visibleWhen);
 /**
  * What is still to come to a customer, on all their orders: a delivery may be made from several of them, and names none itself.
- * In base units, as *open* is kept. What was promised first stands first: lines can be sorted by the id of their order only, not by its number.
+ * In base units, as *open* is kept. What was promised first stands first, then what was ordered first: a line does not store the number of its order.
  */
 export const openLinesOf = (customer: string, visibleWhen: string) =>
   table(
     'erp_open_lines',
-    { childObject: 'erp_sales_order_line', relationshipField: 'customer', parentId: customer, title: 'Still to Come', above: 'open_quantity', sort: ['promised_on', 'sales_order', 'line_number'] },
+    { childObject: 'erp_sales_order_line', relationshipField: 'customer', parentId: customer, title: 'Still to Come', above: 'open_quantity', sort: ['promised_on', 'created_at', 'line_number'] },
     ['sales_order', 'line_number', 'item_code', 'item', 'open_quantity', 'base_unit', 'promised_on'],
     visibleWhen,
   );
