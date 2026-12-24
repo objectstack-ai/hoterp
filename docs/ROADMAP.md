@@ -34,7 +34,7 @@ open; today that is [stage 1's](https://github.com/objectstack-ai/hoterp/issues/
 | 0 Foundation | done; one check is off until a platform release repairs it, [#19](https://github.com/objectstack-ai/hoterp/issues/19) |
 | 1 Stock | being built, see below |
 | 2 Purchasing and sales | design agreed by the product owner on 2026-12-23 ([pull request](https://github.com/objectstack-ai/hoterp/pull/21)); merged, and its code started, after stage 1 is accepted |
-| 3 Receivables and payables | being designed |
+| 3 Receivables and payables | design agreed by the product owner on 2026-12-24 ([pull request](https://github.com/objectstack-ai/hoterp/pull/49)); its code starts when stage 1 is accepted and stage 2 is done |
 | 4 Production | design agreed by the product owner on 2026-12-24 ([pull request](https://github.com/objectstack-ai/hoterp/pull/42)) |
 | 5 Planning and subcontracting | not started; its design needs those of stages 2 and 4 |
 | 6 Quality and equipment | equipment: design agreed by the product owner on 2026-12-24 ([pull request](https://github.com/objectstack-ai/hoterp/pull/44)); quality not started |
@@ -83,14 +83,15 @@ Odoo sets the bar for simplicity. What may be read, and by whom, is in [`AGENTS.
   platform builds it once HotERP shows a job that takes more than the 30 seconds a button has, measured on PostgreSQL
   ([objectstack#44154](https://github.com/objectstack-ai/objectstack/issues/44154)). No such job exists yet: the 3.4 seconds above were
   measured on an in-memory database. The designs of stage 5 (planning) and stage 3 (costing) measure it.
+- **Goods are valued at an average per item and day, for the whole company** ([stage 3](stages/03/design.md)). First in, first out and a monthly
+  average can follow from the same two ledgers.
+- **Accounting software is fed by files first**: spreadsheets for any of them, and bills to customers in the layout of QuickBooks Online. A live
+  connection to QuickBooks Online comes next, then Xero.
 - **The first version is self-hosted on PostgreSQL.**
 - **One app package** for all stages. The platform does not let independent packages relate their data, and customers install one thing.
 - **Document numbers are unique and increasing, not gapless.** That is what the platform's auto-number promises.
 
 ## Open
 
-- Which accounting software to connect first (stage 3). Until then, export to a standard spreadsheet.
-- Which costing methods come first: moving average and first-in-first-out are proposed; month-end weighted average has no ready model
-  in the reference products (stage 3).
 - Before the hosted cloud can be offered, multi-line documents must be atomic on its Turso database:
   [objectstack#32500](https://github.com/objectstack-ai/objectstack/issues/32500).
