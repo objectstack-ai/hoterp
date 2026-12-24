@@ -23,10 +23,11 @@ export const StockCountLine = ObjectSchema.create({
       deleteBehavior: 'cascade',
       inlineEdit: 'grid',
       inlineTitle: 'Lines',
-      // Narrow enough that the item and the quantity are on a phone together.
+      // Narrow enough that the item and the quantity are on a phone together. `autofill: false`: the grid would copy the
+      // chosen item's barcode into the line, where it stays when an item without one is chosen after it, and a barcode sets the item.
       inlineColumns: [
         { name: 'barcode', width: 120 },
-        { name: 'item', width: 140 },
+        { name: 'item', width: 140, autofill: false },
         { name: 'counted_quantity', width: 90 },
         { name: 'batch', width: 140 },
       ],

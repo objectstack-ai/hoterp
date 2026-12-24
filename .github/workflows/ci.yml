@@ -114,12 +114,11 @@ jobs:
         with:
           fetch-depth: 0
 
-      # Counts what this PR adds, not what already waits in the directory.
+      # Counts what this PR adds, not what already waits in the directory. HEAD is the merge of the PR into main, and HEAD^1 the main it
+      # was merged into. The event's base.sha is older when main has moved since, and would count what other PRs added as well.
       - name: The PR adds a changeset
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          added=$(git diff --name-only --diff-filter=A "$BASE_SHA"...HEAD -- '.changeset/*.md' | grep -vc '/README\.md$' || true)
+          added=$(git diff --name-only --diff-filter=A HEAD^1 HEAD -- '.changeset/*.md' | grep -vc '/README\.md$' || true)
           if [ "$added" -eq 0 ]; then
             echo "::error::Add a changeset with 'pnpm changeset', or 'pnpm changeset --empty' when nothing ships to users."
             exit 1
@@ -135,6 +134,4 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - run: scripts/check-examples.sh "$BASE_SHA"
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      - run: scripts/check-examples.sh HEAD^1 # as in the job above

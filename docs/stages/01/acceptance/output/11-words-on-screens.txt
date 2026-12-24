@@ -1,0 +1,78 @@
+home                         | Source: erp_last_counting
+home                         | This widget loaded successfully and its query returned no records yet.
+list erp_item                | KGM
+list erp_item                | MTR
+list erp_reorder_level       | 10,000.00000 piece
+list erp_reorder_level       | 10.00000 piece
+list erp_reorder_level       | 100.00000 piece
+list erp_reorder_level       | 20.00000 litre
+list erp_reorder_level       | 20.00000 piece
+list erp_reorder_level       | 30.00000 piece
+list erp_reorder_level       | 5,000.00000 piece
+list erp_reorder_level       | 5.00000 piece
+list erp_reorder_level       | 60.00000 litre
+list erp_reorder_level       | 74.00000 piece
+list erp_reorder_level       | H87
+list erp_reorder_level       | LTR
+list erp_reorder_level       | Sorted by Warehouse (by ID)
+list erp_stock_balance       | 1,180.00000 piece
+list erp_stock_balance       | 104.00000 piece
+list erp_stock_balance       | 11.00000 piece
+list erp_stock_balance       | 2.00000 piece
+list erp_stock_balance       | 206.00000 piece
+list erp_stock_balance       | 3,154.00000 piece
+list erp_stock_balance       | 74.00000 piece
+list erp_stock_balance       | 8.00000 piece
+list erp_stock_balance       | H87
+list erp_stock_balance       | KGM
+list erp_stock_balance       | LTR
+list erp_stock_balance       | MTR
+list erp_stock_balance       | Sorted by Item (by ID)
+list erp_stock_closing       | The object "erp_stock_closing" does not exist, or you do not have access to it. Check your app navigation settings or select a different object from the sidebar.
+list erp_stock_ledger        | -1.00000 piece
+list erp_stock_ledger        | -12.00000 piece
+list erp_stock_ledger        | -14.00000 piece
+list erp_stock_ledger        | -2.00000 litre
+list erp_stock_ledger        | -2.00000 piece
+list erp_stock_ledger        | -25.00000 piece
+list erp_stock_ledger        | -3.00000 litre
+list erp_stock_ledger        | -3.00000 piece
+list erp_stock_ledger        | -4.00000 piece
+list erp_stock_ledger        | -500.00000 piece
+list erp_stock_ledger        | -6.00000 piece
+list erp_stock_ledger        | -9.00000 piece
+list erp_stock_ledger        | -96.00000 piece
+list erp_stock_ledger        | 1,200.00000 piece
+list erp_stock_ledger        | 1,750.00000 piece
+list erp_stock_ledger        | 143.00000 piece
+list erp_stock_ledger        | 17.00000 piece
+list erp_stock_ledger        | 25.00000 piece
+list erp_stock_ledger        | 3.00000 litre
+list erp_stock_ledger        | 3.00000 piece
+list erp_stock_ledger        | 4.00000 piece
+list erp_stock_ledger        | 40.00000 piece
+list erp_stock_ledger        | 5.00000 piece
+list erp_stock_ledger        | 50.00000 piece
+list erp_stock_ledger        | 500.00000 piece
+list erp_stock_ledger        | 54.00000 piece
+list erp_stock_ledger        | 6.00000 piece
+list erp_stock_ledger        | 61.00000 metre
+list erp_stock_ledger        | 750.00000 piece
+list erp_stock_ledger        | 86.00000 piece
+list erp_stock_movement      | brought_back
+list erp_stock_movement      | opening_stock
+list erp_stock_movement      | own_use
+list erp_stock_movement      | used_in_making
+new erp_reorder_level        | 10,000.00000 piece
+new erp_reorder_level        | 10.00000 piece
+new erp_reorder_level        | 100.00000 piece
+new erp_reorder_level        | 20.00000 litre
+new erp_reorder_level        | 20.00000 piece
+new erp_reorder_level        | 30.00000 piece
+new erp_reorder_level        | 5,000.00000 piece
+new erp_reorder_level        | 5.00000 piece
+new erp_reorder_level        | 60.00000 litre
+new erp_reorder_level        | 74.00000 piece
+new erp_reorder_level        | H87
+new erp_reorder_level        | LTR
+report erp_expiring_batches  | 2027-01-20	Tung Oil	T-103	Main Store	LTR	12.50000

@@ -1,0 +1,16 @@
+import {connect} from './mcp.mjs'; const c=await connect('http://localhost:8080','hoterp','cody.marsh'); const say=(t,x)=>console.log('\n## '+t+'\n'+String(x).slice(0,1500));
+say('datasets',await c.tool('list_datasets',{terms:['on hand']}));
+say('on hand of screws',await c.tool('query_records',{objectName:'erp_stock_balance',where:{'item.code':'SCR-4X30'},fields:['item','item_code','warehouse','on_hand','unit']}));
+say('manual',await c.tool('search_package_docs',{terms:['box','unit']}));
+const it=JSON.parse(await c.tool('query_records',{objectName:'erp_item',where:{code:'SCR-4X30'},fields:['id','name']})); const w=JSON.parse(await c.tool('query_records',{objectName:'erp_warehouse',where:{code:'MAIN'},fields:['id','name']})); console.log(JSON.stringify(it).slice(0,300)); const I=(it.records??it.data)[0].id,W=(w.records??w.data)[0].id;
+const mv=await c.tool('create_record',{objectName:'erp_stock_movement',data:{movement_type:'receipt',reason:'purchase',to_warehouse:W,party_document_number:'DN-77'}}); say('draft',mv); const id=(JSON.parse(mv).record??JSON.parse(mv)).id;
+say('line',await c.tool('create_record',{objectName:'erp_stock_movement_line',data:{stock_movement:id,item:I,quantity:3,unit:'XBX'}}));
+say('actions',(await c.tool('list_actions',{})).slice(0,6000));
+say('post',await c.tool('run_action',{actionName:'erp_post_movement',objectName:'erp_stock_movement',recordId:id}));
+say('post, says it is confirmed',await c.tool('run_action',{actionName:'erp_post_movement',objectName:'erp_stock_movement',recordId:id,params:{confirm:true}})+'\n'+await c.tool('run_action',{actionName:'erp_post_movement',objectName:'erp_stock_movement',recordId:id,confirm:true}));
+say('sets the status',await c.tool('update_record',{objectName:'erp_stock_movement',recordId:id,data:{status:'posted'}}));
+say('writes a ledger row',await c.tool('create_record',{objectName:'erp_stock_ledger',data:{item:I,warehouse:W,quantity:5,unit:'H87',ledger_date:'2026-12-24',reason:'purchase'}}));
+say('writes on hand',await c.tool('update_record',{objectName:'erp_stock_balance',recordId:(await c.s.sql(`select id from erp_stock_balance where item='${I}'`))[0].id,data:{on_hand:1}}));
+const e=await connect('http://localhost:8080','hoterp','cody.marsh',{elicit:true}); say('an agent that can ask, over HTTP',await e.tool('run_action',{actionName:'erp_post_movement',objectName:'erp_stock_movement',recordId:id}));
+say('delete draft SM',await c.tool('run_action',{actionName:'erp_reverse_movement',objectName:'erp_stock_movement',recordId:id})); 
+console.log(await c.s.sql(`select movement_number,status,party_document_number,(select base_quantity::float from erp_stock_movement_line where stock_movement=m.id) base from erp_stock_movement m where id='${id}'`)); 

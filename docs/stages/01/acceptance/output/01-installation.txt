@@ -1,0 +1,352 @@
+# From https://github.com/objectstack-ai/hoterp/actions/runs/51531642495 (GitHub Actions, Docker), without the build of the image
+##[group]Run git clone https://github.com/objectstack-ai/hoterp.git
+git clone https://github.com/objectstack-ai/hoterp.git
+cd hoterp; git checkout -q fa64f5f6f2cf92318a3eaa774bc95bffe07d12b1; git log -1 --format='%H %s'
+awk '/^```bash$/{b="";f=1;next} /^```$/{if(f&&b~/docker compose up -d/)printf "%s",b;f=0;next} f{b=b $0 "\n"}' README.md > ../out/commands.sh
+echo '--- commands from README.md:'; cat ../out/commands.sh; echo '---'
+time bash -e ../out/commands.sh
+stat -c '%a %n' .env; cut -d= -f1 .env
+shell: /usr/bin/bash -e {0}
+env:
+  TOOLS: /home/runner/work/hoterp/hoterp/tools
+  SHOTS: /home/runner/work/hoterp/hoterp/shots
+  Q_ON_HAND: select i.code item, w.code warehouse, b.batch_number batch, s.on_hand, s.unit from erp_stock_balance s join erp_item i on i.id=s.item join erp_warehouse w on w.id=s.warehouse left join erp_batch b on b.id=s.batch order by 1,2,3
+  Q_LEDGER: select * from erp_stock_ledger order by id
+##[endgroup]
+Cloning into 'hoterp'...
+fa64f5f6f2cf92318a3eaa774bc95bffe07d12b1 feat: counts that are overtaken, reasons of a workshop, and Work Out Differences (#50)
+--- commands from README.md:
+(umask 077; printf 'POSTGRES_PASSWORD=%s\nOS_AUTH_SECRET=%s\nOS_SECRET_KEY=%s\n' \
+  "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" > .env)
+docker compose up -d      # http://localhost:8080/_console/
+---
+ Image postgres:17 Pulling
+ 7d197462993f Pulling fs layer 0B
+ 94de3baf1e1d Pulling fs layer 0B
+...
+ Volume hoterp_pgdata Creating
+ Volume hoterp_pgdata Created
+ Container hoterp-db-1 Creating
+ Container hoterp-db-1 Created
+ Container hoterp-app-1 Creating
+ Container hoterp-app-1 Created
+ Container hoterp-db-1 Starting
+ Container hoterp-db-1 Started
+ Container hoterp-db-1 Waiting
+ Container hoterp-db-1 Healthy
+ Container hoterp-app-1 Starting
+ Container hoterp-app-1 Started
+
+real	0m45.632s
+user	0m0.244s
+sys	0m0.206s
+600 .env
+POSTGRES_PASSWORD
+OS_AUTH_SECRET
+OS_SECRET_KEY
+##[group]Run s=$(date +%s); until curl -sf http://localhost:8080/api/v1/health; do sleep 1; [ $(( $(date +%s) - s )) -lt 180 ] || { cd hoterp; docker compose logs; exit 1; }; done; echo; echo "answered $(( $(date +%s) - s )) s after the command returned"
+s=$(date +%s); until curl -sf http://localhost:8080/api/v1/health; do sleep 1; [ $(( $(date +%s) - s )) -lt 180 ] || { cd hoterp; docker compose logs; exit 1; }; done; echo; echo "answered $(( $(date +%s) - s )) s after the command returned"
+cd hoterp; docker compose ps
+shell: /usr/bin/bash -e {0}
+env:
+  TOOLS: /home/runner/work/hoterp/hoterp/tools
+  SHOTS: /home/runner/work/hoterp/hoterp/shots
+  Q_ON_HAND: select i.code item, w.code warehouse, b.batch_number batch, s.on_hand, s.unit from erp_stock_balance s join erp_item i on i.id=s.item join erp_warehouse w on w.id=s.warehouse left join erp_batch b on b.id=s.batch order by 1,2,3
+  Q_LEDGER: select * from erp_stock_ledger order by id
+##[endgroup]
+{"success":true,"data":{"status":"ok","timestamp":"2026-12-24T07:01:21.050Z","version":"19.0.0","uptime":8.512534362}}
+answered 12 s after the command returned
+NAME           IMAGE         COMMAND                  SERVICE   CREATED          STATUS                             PORTS
+hoterp-app-1   hoterp-app    "docker-entrypoint.s…"   app       17 seconds ago   Up 11 seconds (health: starting)   0.0.0.0:8080->8080/tcp, [::]:8080->8080/tcp
+hoterp-db-1    postgres:17   "docker-entrypoint.s…"   db        17 seconds ago   Up 17 seconds (healthy)            5432/tcp
+##[group]Run node "$TOOLS/first-day.cjs" http://localhost:8080 "$SHOTS"
+node "$TOOLS/first-day.cjs" http://localhost:8080 "$SHOTS"
+shell: /usr/bin/bash -e {0}
+env:
+  TOOLS: /home/runner/work/hoterp/hoterp/tools
+  SHOTS: /home/runner/work/hoterp/hoterp/shots
+  Q_ON_HAND: select i.code item, w.code warehouse, b.batch_number batch, s.on_hand, s.unit from erp_stock_balance s join erp_item i on i.id=s.item join erp_warehouse w on w.id=s.warehouse left join erp_batch b on b.id=s.batch order by 1,2,3
+  Q_LEDGER: select * from erp_stock_ledger order by id
+##[endgroup]
+07:01:21 1. Register at once
+07:01:24    registered, at http://localhost:8080/_console/apps/com.objectstack.workbench/component/workbench/home
+07:01:24 2. Give yourself the positions: All apps, Setup, Access & Sharing > Position Holders
+07:01:26 3. Time zone: Setup, Settings > Localization
+07:01:26    menu entries named Settings: 0 ; named Localization: 0
+07:01:32    after a reload the zone is (UTC−05/−04) New York
+07:01:32 4. A little stock, over the same API the screens use
+07:01:33    post receipt 200 {"success":true,"data":{}}
+07:01:33    post transfer 200 {"success":true,"data":{}}
+07:01:34    post issue 200 {"success":true,"data":{}}
+07:01:36 done
+##[group]Run cd hoterp
+cd hoterp
+docker compose exec -T db psql -U objectstack hoterp --csv -c "$Q_ON_HAND" | tee ../out/on-hand-1.csv
+docker compose exec -T db psql -U objectstack hoterp --csv -c "$Q_LEDGER" > ../out/ledger-1.csv; wc -l ../out/ledger-1.csv
+docker compose exec -T db psql -U objectstack hoterp -c 'select count(*) as demo_customers from erp_customer'
+shell: /usr/bin/bash -e {0}
+env:
+  TOOLS: /home/runner/work/hoterp/hoterp/tools
+  SHOTS: /home/runner/work/hoterp/hoterp/shots
+  Q_ON_HAND: select i.code item, w.code warehouse, b.batch_number batch, s.on_hand, s.unit from erp_stock_balance s join erp_item i on i.id=s.item join erp_warehouse w on w.id=s.warehouse left join erp_batch b on b.id=s.batch order by 1,2,3
+  Q_LEDGER: select * from erp_stock_ledger order by id
+##[endgroup]
+item,warehouse,batch,on_hand,unit
+CHAIR,MAIN,,36.000000000000000000000000000000,H87
+CHAIR,SHOP,,7.000000000000000000000000000000,H87
+GLUE,MAIN,G-1,12.345000000000000000000000000000,KGM
+6 ../out/ledger-1.csv
+ demo_customers
+----------------
+              0
+(1 row)
+
+##[group]Run cd hoterp; docker compose restart
+cd hoterp; docker compose restart
+s=$(date +%s); until curl -sf http://localhost:8080/api/v1/health >/dev/null; do sleep 1; done; echo "answers again after $(( $(date +%s) - s )) s"
+docker compose exec -T db psql -U objectstack hoterp --csv -c "$Q_ON_HAND" | diff ../out/on-hand-1.csv - && echo 'on hand is the same'
+docker compose exec -T db psql -U objectstack hoterp --csv -c "$Q_LEDGER" | diff ../out/ledger-1.csv - && echo 'the ledger is the same'
+curl -s -X POST http://localhost:8080/api/v1/auth/sign-in/email -H 'content-type: application/json' -H 'origin: http://localhost:8080' -d '{"email":"olive.grant@example.com","password":"***"}' -o /dev/null -w 'sign-in after the restart: %{http_code}\n'
+docker compose down; docker compose up -d
+s=$(date +%s); until curl -sf http://localhost:8080/api/v1/health >/dev/null; do sleep 1; done; echo "after down and up it answers in $(( $(date +%s) - s )) s"
+docker compose exec -T db psql -U objectstack hoterp --csv -c "$Q_ON_HAND" | diff ../out/on-hand-1.csv - && echo 'on hand is the same'
+shell: /usr/bin/bash -e {0}
+env:
+  TOOLS: /home/runner/work/hoterp/hoterp/tools
+  SHOTS: /home/runner/work/hoterp/hoterp/shots
+  Q_ON_HAND: select i.code item, w.code warehouse, b.batch_number batch, s.on_hand, s.unit from erp_stock_balance s join erp_item i on i.id=s.item join erp_warehouse w on w.id=s.warehouse left join erp_batch b on b.id=s.batch order by 1,2,3
+  Q_LEDGER: select * from erp_stock_ledger order by id
+##[endgroup]
+ Container hoterp-db-1 Restarting
+ Container hoterp-app-1 Restarting
+ Container hoterp-app-1 Started
+ Container hoterp-db-1 Started
+answers again after 12 s
+on hand is the same
+the ledger is the same
+sign-in after the restart: 200
+ Container hoterp-app-1 Stopping
+ Container hoterp-app-1 Stopped
+ Container hoterp-app-1 Removing
+ Container hoterp-app-1 Removed
+ Container hoterp-db-1 Stopping
+ Container hoterp-db-1 Stopped
+ Container hoterp-db-1 Removing
+ Container hoterp-db-1 Removed
+ Network hoterp_default Removing
+ Network hoterp_default Removed
+ Network hoterp_default Creating
+ Network hoterp_default Created
+ Container hoterp-db-1 Creating
+ Container hoterp-db-1 Created
+ Container hoterp-app-1 Creating
+ Container hoterp-app-1 Created
+ Container hoterp-db-1 Starting
+ Container hoterp-db-1 Started
+ Container hoterp-db-1 Waiting
+ Container hoterp-db-1 Healthy
+ Container hoterp-app-1 Starting
+ Container hoterp-app-1 Started
+after down and up it answers in 12 s
+on hand is the same
+##[group]Run cd hoterp; grep -o 'docker compose exec -T db pg_dump[^`]*' README.md | tee ../out/backup.sh; bash -e ../out/backup.sh; ls -l backup.sql; tail -3 backup.sql
+cd hoterp; grep -o 'docker compose exec -T db pg_dump[^`]*' README.md | tee ../out/backup.sh; bash -e ../out/backup.sh; ls -l backup.sql; tail -3 backup.sql
+docker compose stop
+shell: /usr/bin/bash -e {0}
+env:
+  TOOLS: /home/runner/work/hoterp/hoterp/tools
+  SHOTS: /home/runner/work/hoterp/hoterp/shots
+  Q_ON_HAND: select i.code item, w.code warehouse, b.batch_number batch, s.on_hand, s.unit from erp_stock_balance s join erp_item i on i.id=s.item join erp_warehouse w on w.id=s.warehouse left join erp_batch b on b.id=s.batch order by 1,2,3
+  Q_LEDGER: select * from erp_stock_ledger order by id
+##[endgroup]
+docker compose exec -T db pg_dump -U objectstack hoterp > backup.sql
+-rw-r--r-- 1 runner runner 342253 Dec 24 07:02 backup.sql
+
+\unrestrict afXNS8EXaN6brqoL45vCwdybdF7lXIjZJ5apl8gEdz3JMOqF6fe5BrjV79dwune
+
+ Container hoterp-app-1 Stopping
+ Container hoterp-app-1 Stopped
+ Container hoterp-db-1 Stopping
+ Container hoterp-db-1 Stopped
+##[group]Run git clone -q https://github.com/objectstack-ai/hoterp.git second-a; cd second-a; git checkout -q fa64f5f6f2cf92318a3eaa774bc95bffe07d12b1; cp ../hoterp/.env .
+git clone -q https://github.com/objectstack-ai/hoterp.git second-a; cd second-a; git checkout -q fa64f5f6f2cf92318a3eaa774bc95bffe07d12b1; cp ../hoterp/.env .
+docker compose up -d 2>&1 | tail -3
+until curl -sf http://localhost:8080/api/v1/health >/dev/null; do sleep 1; done
+docker compose exec -T db psql -U objectstack hoterp < ../hoterp/backup.sql > ../out/restore-a.log 2>&1 || true
+echo "errors: $(grep -c ERROR ../out/restore-a.log)"; grep ERROR ../out/restore-a.log | cut -c1-140 | sort | uniq -c | sort -rn | head -5
+docker compose exec -T db psql -U objectstack hoterp --csv -c "$Q_ON_HAND" | diff ../out/on-hand-1.csv - && echo 'on hand is the same' || echo 'on hand DIFFERS'
+docker compose exec -T db psql -U objectstack hoterp --csv -c "$Q_LEDGER" | diff ../out/ledger-1.csv - >/dev/null && echo 'the ledger is the same' || echo 'the ledger DIFFERS'
+docker compose down -v
+shell: /usr/bin/bash -e {0}
+env:
+  TOOLS: /home/runner/work/hoterp/hoterp/tools
+  SHOTS: /home/runner/work/hoterp/hoterp/shots
+  Q_ON_HAND: select i.code item, w.code warehouse, b.batch_number batch, s.on_hand, s.unit from erp_stock_balance s join erp_item i on i.id=s.item join erp_warehouse w on w.id=s.warehouse left join erp_batch b on b.id=s.batch order by 1,2,3
+  Q_LEDGER: select * from erp_stock_ledger order by id
+  COMPOSE_PROJECT_NAME: second-a
+##[endgroup]
+ Container second-a-db-1 Healthy
+ Container second-a-app-1 Starting
+ Container second-a-app-1 Started
+errors: 732
+      1 ERROR:  relation "uniq_sys_work_calendar_organization_id_code" already exists
+      1 ERROR:  relation "uniq_sys_work_calendar_exception_532e0db3" already exists
+      1 ERROR:  relation "uniq_sys_user_preference_organization_id_user_id_key" already exists
+      1 ERROR:  relation "uniq_sys_user_position_user_id_position_organization_id" already exists
+      1 ERROR:  relation "uniq_sys_user_phone_number" already exists
+on hand is the same
+the ledger is the same
+ Container second-a-app-1 Stopping
+ Container second-a-app-1 Stopped
+ Container second-a-app-1 Removing
+ Container second-a-app-1 Removed
+ Container second-a-db-1 Stopping
+ Container second-a-db-1 Stopped
+ Container second-a-db-1 Removing
+ Container second-a-db-1 Removed
+ Volume second-a_pgdata Removing
+ Network second-a_default Removing
+ Network second-a_default Removed
+ Volume second-a_pgdata Removed
+##[group]Run git clone -q https://github.com/objectstack-ai/hoterp.git second-b; cd second-b; git checkout -q fa64f5f6f2cf92318a3eaa774bc95bffe07d12b1; cp ../hoterp/.env .
+git clone -q https://github.com/objectstack-ai/hoterp.git second-b; cd second-b; git checkout -q fa64f5f6f2cf92318a3eaa774bc95bffe07d12b1; cp ../hoterp/.env .
+docker compose up -d --wait db
+docker compose exec -T db psql -v ON_ERROR_STOP=1 -U objectstack hoterp < ../hoterp/backup.sql > ../out/restore-b.log 2>&1; echo "psql: $?"
+docker compose up -d
+s=$(date +%s); until curl -sf http://localhost:8080/api/v1/health >/dev/null; do sleep 1; done; echo "answers after $(( $(date +%s) - s )) s"
+docker compose exec -T db psql -U objectstack hoterp --csv -c "$Q_ON_HAND" | diff ../out/on-hand-1.csv - && echo 'on hand is the same'
+docker compose exec -T db psql -U objectstack hoterp --csv -c "$Q_LEDGER" | diff ../out/ledger-1.csv - && echo 'the ledger is the same'
+curl -s -X POST http://localhost:8080/api/v1/auth/sign-in/email -H 'content-type: application/json' -H 'origin: http://localhost:8080' -d '{"email":"olive.grant@example.com","password":"***"}' -o /dev/null -w 'sign-in with the old password: %{http_code}\n'
+docker compose exec -T db psql -U objectstack hoterp -c "select i.code, w.code, sum(l.quantity) ledger, max(s.on_hand) on_hand from erp_stock_ledger l join erp_stock_balance s on s.item=l.item and s.warehouse=l.warehouse and s.batch is not distinct from l.batch join erp_item i on i.id=l.item join erp_warehouse w on w.id=l.warehouse group by 1,2 order by 1,2"
+docker compose logs app | tail -40
+shell: /usr/bin/bash -e {0}
+env:
+  TOOLS: /home/runner/work/hoterp/hoterp/tools
+  SHOTS: /home/runner/work/hoterp/hoterp/shots
+  Q_ON_HAND: select i.code item, w.code warehouse, b.batch_number batch, s.on_hand, s.unit from erp_stock_balance s join erp_item i on i.id=s.item join erp_warehouse w on w.id=s.warehouse left join erp_batch b on b.id=s.batch order by 1,2,3
+  Q_LEDGER: select * from erp_stock_ledger order by id
+  COMPOSE_PROJECT_NAME: second-b
+##[endgroup]
+ Network second-b_default Creating
+ Network second-b_default Created
+ Volume second-b_pgdata Creating
+ Volume second-b_pgdata Created
+ Container second-b-db-1 Creating
+ Container second-b-db-1 Created
+ Container second-b-db-1 Starting
+ Container second-b-db-1 Started
+ Container second-b-db-1 Waiting
+ Container second-b-db-1 Healthy
+psql: 0
+ Image second-b-app Building
+#1 [internal] load local bake definitions
+#1 reading from stdin 522B done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 1.95kB done
+#2 DONE 0.0s
+
+#3 [internal] load metadata for docker.io/library/node:22-slim
+#3 DONE 0.1s
+
+#4 [internal] load metadata for ghcr.io/objectstack-ai/objectstack:19.0.0
+#4 DONE 0.1s
+
+#5 [internal] load .dockerignore
+#5 transferring context: 86B done
+#5 DONE 0.0s
+
+#6 [stage-1 1/2] FROM ghcr.io/objectstack-ai/objectstack:19.0.0@sha256:abdd8dace0a1eb9a49ea94733a42644cdd0b1fdab59924660bda55f64d310f5d
+#6 resolve ghcr.io/objectstack-ai/objectstack:19.0.0@sha256:abdd8dace0a1eb9a49ea94733a42644cdd0b1fdab59924660bda55f64d310f5d done
+#6 DONE 0.0s
+
+#7 [build 1/6] FROM docker.io/library/node:22-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e
+#7 resolve docker.io/library/node:22-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e done
+#7 DONE 0.0s
+
+#8 [internal] load build context
+#8 transferring context: 2.80MB 0.0s done
+#8 DONE 0.0s
+
+#9 [build 4/6] RUN if [ -f pnpm-lock.yaml ]; then corepack pnpm@10 install --frozen-lockfile;     elif [ -f package-lock.json ]; then npm ci;     else echo "No lockfile: run pnpm install or npm install, then commit it." >&2; exit 1; fi
+#9 CACHED
+
+#10 [build 2/6] WORKDIR /app
+#10 CACHED
+
+#11 [build 3/6] COPY package.json pnpm-lock.yaml* pnpm-workspace.yaml* package-lock.json* ./
+#11 CACHED
+
+#12 [build 5/6] COPY . .
+#12 CACHED
+
+#13 [build 6/6] RUN npx os build              # → dist/objectstack.json
+#13 CACHED
+
+#14 [stage-1 2/2] COPY --from=build --chown=node:node /app/dist/objectstack.json /srv/app/objectstack.json
+#14 CACHED
+
+#15 exporting to image
+#15 exporting layers done
+#15 exporting manifest sha256:d9246344bd0e101efa16a4ea5f9b692a589b63ff492381b09be9c053e44328e3 done
+#15 exporting config sha256:1ee73ee8814584136014bdab11c7831adad28cfcaa7ce4c00ba23e3e9c3e132c done
+#15 exporting attestation manifest sha256:bb9aa7cc3b9b1a45f7f10dbd42176894ea82fdd29b89751acf1e5777e1ac4b2c done
+#15 exporting manifest list sha256:79ca8796f368170fcca983b73b253fa1dc36b862f73edd3751fadb40ada8070e done
+#15 naming to docker.io/library/second-b-app:latest done
+#15 unpacking to docker.io/library/second-b-app:latest done
+#15 DONE 0.0s
+
+#16 resolving provenance for metadata file
+#16 DONE 0.0s
+ Image second-b-app Built
+ Container second-b-db-1 Running
+ Container second-b-app-1 Creating
+ Container second-b-app-1 Created
+ Container second-b-db-1 Waiting
+ Container second-b-db-1 Healthy
+ Container second-b-app-1 Starting
+ Container second-b-app-1 Started
+answers after 12 s
+on hand is the same
+the ledger is the same
+sign-in with the old password: 200
+ code  | code |              ledger               |              on_hand
+-------+------+-----------------------------------+-----------------------------------
+ CHAIR | MAIN | 36.000000000000000000000000000000 | 36.000000000000000000000000000000
+ CHAIR | SHOP |  7.000000000000000000000000000000 |  7.000000000000000000000000000000
+ GLUE  | MAIN | 12.345000000000000000000000000000 | 12.345000000000000000000000000000
+(3 rows)
+
+app-1  |
+app-1  | ◆ ObjectStack
+app-1  | ────────────────────────────────────────
+app-1  | 🏠 Home: /home/node/.objectstack
+app-1  | 📦 Artifact: objectstack.json
+app-1  | 🗄️ Database: postgres://db:5432/hoterp
+app-1  | 🎯 Environment: env_local
+app-1  |   → Starting server...
+app-1  |
+app-1  |   No objectstack.config.ts found — booting from artifact (default host)...
+app-1  |   ⚠ StorageServicePlugin using local driver (.objectstack/data/uploads) — switch to S3/GCS/Azure for production (set OS_STORAGE_* or configure storage in Setup → Audit & Data → File Storage).
+app-1  |
+app-1  |   ✓ Server is ready
+app-1  |
+app-1  |   ➜  API:       http://localhost:8080/
+app-1  |   ➜  Console:   http://localhost:8080/_console/
+app-1  |   ➜  MCP:       http://localhost:8080/api/v1/mcp
+app-1  |       connect an AI client (Claude Code, Cursor, …) · skill: http://localhost:8080/api/v1/mcp/skill
+app-1  |
+app-1  |   Mode:    production
+app-1  |   Driver:  SqlDriver(pg)  → postgres://db:5432/hoterp
+app-1  |   Tenancy: single
+app-1  |   Plugins: 46 loaded
+app-1  |            I18nService, HonoServer, Marketplace, PlatformObjects, MigrationRecovery, OrganizationOwnershipBootGuard, FormTypeSwitchBootGuard, Auth, @objectstack/setup, @objectstack/account, @objectstack/workbench, Security, Audit, com.objectstack.runtime.default-datasource, com.objectstack.metadata, ObjectQL, com.objectstack.organization-ownership-birth-marker, com.objectstack.form-type-s
+app-1  |   Flows:   1 flow(s) 1 bound to triggers (record_change, schedule, time_relative, api)
+app-1  |
+app-1  |   ℹ Boot diagnostics — 1 informational:
+app-1  |     2026-12-24T07:02:40.937Z WARN Plugin superseded: 'com.objectstack.audit' — the later registration (v1.0.0) REPLACED the earlier one (v1.0.0). Only the later instance is initialized and started; the earlier one is discarded without ever running init(). Duplicate registration by name is last-one-wins on both kernels by declared contract — register the plugin once if that is not what
+app-1  |     run with --log-level debug to watch the boot stream live
+app-1  |
+app-1  |   Press Ctrl+C to stop
+app-1  |

@@ -1,0 +1,15 @@
+issue of 20 lines                                663, 379, 410            ms | target 1000 | within
+receipt of 20 lines                              339, 367, 335            ms | target 1000 | within
+first of 20 lines                                380, 340, 330            ms | target 1000 | within
+transfer of 20 lines                             495, 470, 514            ms | target 1000 | within
+issue of 500 lines                               3932, 3927, 4075         ms | target 5000 | within
+receipt of 500 lines                             3907, 3745, 3867         ms | target 5000 | within
+first of 500 lines                               4830, 5489, 5207         ms | target 6000 | within
+transfer of 500 lines                            8264, 8794, 8615         ms | target 10000 | within
+reversal of a transfer of 500 lines              9478, 9600, 9159         ms | target 10000 | within
+Load Stock, 500 lines                            2262, 2392, 2104         ms | target 5000 | within
+posting a count of 500 lines, half differ        7887, 6538, 6584         ms | target 8000 | within
+erp_stock_balance?top=50&sort=item               35, 24, 29, 32, 25       ms | target 2000 | within
+erp_stock_ledger?top=50&sort=-posted_at          577, 172, 153, 492, 170  ms | target 2000 | within
+erp_stock_balance?top=50&filter={"on_hand":{"$   43, 39, 39, 37, 37       ms | target 2000 | within
+In the browser: On Hand opened from the menu 1014, 843, 835, 762 ms; the whole page loaded again 1461, 1545, 1461, 1535 ms; Stock on a Past Date 195 ms; Ledger 1599 ms

@@ -17,6 +17,15 @@ come with a position:
 | Sees Costs | sees and enters the unit cost on receipts without being a manager |
 | HotERP Administrator | does all of this |
 
+## Giving Someone an Account
+
+Before someone can hold a position they need an account. An administrator of the installation makes it:
+
+1. Press **All apps** on the start page and open **Setup**, then **Users & Organization › Users**.
+2. Press **Create User** and enter the e-mail address and the name. Leave the password empty to have one made, and leave **Permission Set**
+   empty, because the rights come with the position.
+3. Press **Confirm**. HotERP shows the password once. Copy it and give it to the person.
+
 ## Giving Someone a Position
 
 An administrator of the installation does this, for themselves too: whoever installed HotERP holds none of these positions at first.

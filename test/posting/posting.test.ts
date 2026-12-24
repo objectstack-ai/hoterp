@@ -1,0 +1,76 @@
+import { defineAction } from '@objectstack/spec/ui';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { POSTING_REFUSALS, postingBody } from '../../src/posting/posting';
+import { refusals } from '../../src/posting/refusals';
+import config from '../fixtures/config';
+import { day, UNITS } from '../fixtures/stock-company';
+import { openStockroom } from '../movements/stockroom';
+
+/**
+ * What the shared posting routine does for documents that stage 1 does not have: one that writes no ledger row, and one that takes goods
+ * out of two warehouses. The probe hands the routine what such a document would.
+ */
+const Probe = defineAction({
+  name: 'erp_probe_posting',
+  label: 'Probe',
+  objectName: 'erp_stock_movement',
+  type: 'script',
+  params: [{ name: 'posting', label: 'Posting', type: 'text' }],
+  refusals: refusals(...POSTING_REFUSALS),
+  body: postingBody(`await ctx.api.transaction(() => postRows(JSON.parse(input.posting)), { require: true });`),
+});
+const app = {
+  ...config,
+  objects: config.objects!.map((object) => (object.name === 'erp_stock_movement' ? { ...object, actions: [...object.actions!, Probe] } : object)),
+  actions: [...config.actions!, Probe],
+} as typeof config;
+
+describe('The posting routine', () => {
+  let room: Awaited<ReturnType<typeof openStockroom>>;
+  beforeAll(async () => {
+    room = await openStockroom(app);
+  });
+  afterAll(() => room?.close());
+  beforeEach(() => room.empty());
+  afterEach(() => room.addsUp());
+
+  const probe = async (posting: Record<string, unknown>) => {
+    const { id } = await room.draft({ type: 'issue', from: 'MAIN', lines: [] });
+    return room.call('clerk', 'POST', `/actions/erp_stock_movement/erp_probe_posting/${id}`, {
+      params: { posting: JSON.stringify({ today: day(), ...posting }) },
+    });
+  };
+  const issueOf = (item: string, warehouse: string, quantity: number, date = day()) => ({
+    item: room.idOf(item), warehouse: room.idOf(warehouse), batch: null, quantity: -quantity, unit: UNITS.piece, date, reason: 'sale',
+    source: { object: 'erp_stock_movement', record: 'probe', line: 'probe', line_number: 1, document_number: 'PROBE' },
+  });
+
+  it('refuses a closed period also for a document without ledger rows (rule 13)', async () => {
+    await room.closeThrough(day(-3));
+    expect(await probe({ date: day(-3), rows: [] })).toMatchObject({
+      ok: false, code: 'PERIOD_CLOSED',
+      message: `Stock is closed through ${day(-3)}, so nothing dated ${day(-3)} is posted. Use a later date, or ask a stock manager to reopen the period.`,
+    });
+    expect(await probe({ date: day(-2), rows: [] })).toMatchObject({ ok: true });
+  });
+
+  it('names the warehouse of every shortage', async () => {
+    await room.receive('MAIN', [{ item: 'DESK', quantity: 10 }]);
+    await room.receive('SHOP', [{ item: 'SCREW', quantity: 5 }]);
+    const answer = await probe({ date: day(), rows: [issueOf('DESK', 'MAIN', 11), issueOf('SCREW', 'SHOP', 7)] });
+    expect(answer).toMatchObject({ ok: false, code: 'NOT_ENOUGH_STOCK' });
+    expect(answer.message).toMatch(/^Not enough stock: /);
+    expect(answer.message).toContain('DESK (11 asked, 10 on hand) in MAIN');
+    expect(answer.message).toContain('SCREW (7 asked, 5 on hand) in SHOP');
+  });
+
+  it('names the warehouse of every shortage on a past day', async () => {
+    await room.receive('MAIN', [{ item: 'DESK', quantity: 10 }]);
+    await room.receive('SHOP', [{ item: 'SCREW', quantity: 5 }]);
+    const answer = await probe({ date: day(-2), rows: [issueOf('DESK', 'MAIN', 3, day(-2)), issueOf('SCREW', 'SHOP', 4, day(-2))] });
+    expect(answer).toMatchObject({ ok: false, code: 'NOT_ENOUGH_STOCK_THEN' });
+    expect(answer.message).toMatch(/^Not enough stock on past days: /);
+    expect(answer.message).toContain(`DESK (${day(-2)} would end with -3) in MAIN`);
+    expect(answer.message).toContain(`SCREW (${day(-2)} would end with -4) in SHOP`);
+  });
+});

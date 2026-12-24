@@ -1,0 +1,13 @@
+40 issues of 3 from 100 at once {"ok":33,"NOT_ENOUGH_STOCK":7} left 1 3858 ms
+  ok   33 fit, 1 left [33,1]
+24 transfers of 12 items at once, half the other way round and in opposite order of lines {"ok":24} 9833 ms []
+  ok   nothing lost [400]
+  ok   count of 490 against 16 movements: count ok, 16 posted 466
+  ok   count of 490 against 16 movements: count ok, 16 posted 466
+  ok   count of 490 against 16 movements: count ok, 16 posted 466
+  ok   count of 490 against 16 movements: count ok, 16 posted 466
+20 issues filled with the same batch {"ok":6,"NOT_ENOUGH_STOCK":14} 1 10
+  ok   eight press Post on one movement 1
+{"ALREADY_POSTED":7,"ok":1}
+below zero anywhere [{"n":0}]
+failures 0
