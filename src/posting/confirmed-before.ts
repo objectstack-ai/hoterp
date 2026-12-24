@@ -2,7 +2,7 @@ import type { PURCHASE_ORDER, SALES_ORDER } from './drafts.js';
 
 /**
  * Rule 31 of docs/stages/02/design.md: what stays on an order that was confirmed before and is a draft again. Source texts for the hooks of orders and
- * their lines. What Confirm checks of the rule is in its own body. An action changes none of this, and what it writes passes.
+ * their lines. What was there is in `before`. What Confirm checks of the rule is in its own body. An action changes none of this, and what it writes passes.
  */
 
 /**
@@ -12,12 +12,12 @@ import type { PURCHASE_ORDER, SALES_ORDER } from './drafts.js';
 export const keptOnOrder = ({ object, number }: typeof SALES_ORDER | typeof PURCHASE_ORDER) => {
   const [party, reason] = object === 'erp_sales_order' ? ['customer', ''] : ['supplier', " reason: 'supplier',"];
   return `
-      if (ctx.event === 'beforeDelete' && ctx.user && !ctx.session?.isSystem && ctx.previous.first_confirmed_at)
-        throw { code: 'ORDER_WAS_CONFIRMED', params: { document: ctx.previous.${number} } };
-      if (ctx.event === 'beforeUpdate' && ctx.user && !ctx.session?.isSystem && ctx.previous.first_confirmed_at)
+      if (ctx.event === 'beforeDelete' && ctx.user && !ctx.session?.isSystem && before.first_confirmed_at)
+        throw { code: 'ORDER_WAS_CONFIRMED', params: { document: before.${number} } };
+      if (ctx.event === 'beforeUpdate' && ctx.user && !ctx.session?.isSystem && before.first_confirmed_at)
         for (const field of ['${party}', 'currency'])
-          if (field in ctx.input && (ctx.input[field] || null) !== (ctx.previous[field] || null))
-            throw { code: 'ORDER_KEEPS_PARTY',${reason} params: { document: ctx.previous.${number} } };
+          if (field in ctx.input && (ctx.input[field] || null) !== (before[field] || null))
+            throw { code: 'ORDER_KEEPS_PARTY',${reason} params: { document: before.${number} } };
 `;
 };
 
@@ -36,16 +36,16 @@ export const keptOnLine = ({ object, number, field }: typeof SALES_ORDER | typeo
         const order = await ctx.api.object('${object}').findOne({ where: { id: line.${field} } });
         return { document: order.${number}, line: String(line.line_number) };
       };
-      if (ctx.event === 'beforeUpdate' && ctx.previous.confirmed && ['item', 'warehouse'].some((field) => (line[field] || null) !== (ctx.previous[field] || null)))
+      if (ctx.event === 'beforeUpdate' && before.confirmed && ['item', 'warehouse'].some((field) => (line[field] || null) !== (before[field] || null)))
         throw { code: 'LINE_KEEPS_ITEM', params: await paramsOfLine() };
       if (ctx.event === 'beforeDelete') {
-        const naming = await ctx.api.object('${moved.document}_line').findOne({ where: { order_line: ctx.previous.id } });
+        const naming = await ctx.api.object('${moved.document}_line').findOne({ where: { order_line: before.id } });
         if (naming) {
           const { ${moved.number}: other } = await ctx.api.object('${moved.document}').findOne({ where: { id: naming.${moved.document.slice(4)} } });
           throw { code: 'LINE_IS_NAMED',${moved.reason} params: { ...(await paramsOfLine()), other } };
         }${
           object === 'erp_sales_order' ? `
-        await ctx.api.object('erp_purchase_order_line').update({ sales_order_line: null }, { multi: true, where: { sales_order_line: ctx.previous.id } });` : ''
+        await ctx.api.object('erp_purchase_order_line').update({ sales_order_line: null }, { multi: true, where: { sales_order_line: before.id } });` : ''
         }
       }
 `;

@@ -36,6 +36,29 @@ describe('orders, receipts and deliveries on PostgreSQL', () => {
     }
   });
 
+  // Whoever comes second read the line before the first one changed it. What the hook writes has to go with the item that is there now.
+  it('two people change one line of an order, and its unit is that of its item', async () => {
+    for (let round = 0; round < 10; round++) {
+      const { lines } = await room.draftOrder('sales', { with: 'NORTH', lines: [{ item: 'DESK', quantity: 5 }] });
+      const values = [{ item: room.idOf('OIL'), unit: 'LTR' }, { quantity: 7 }];
+      const saved = await allAtOnce(sales.slice(0, 2), (by, i) => by.call('PATCH', `/data/erp_sales_order_line/${lines[0]}`, values[i]));
+      expect(outcomes(saved), `round ${round}`).toEqual({ ok: 2 });
+      expect((await room.rows('erp_sales_order_line', { id: lines[0] }))[0], `round ${round}`).toMatchObject({ item: room.idOf('OIL'), unit: 'LTR', base_unit: 'LTR' });
+    }
+  });
+
+  it('two people change one line of a delivery, and its item is that of the order line', async () => {
+    const [desk, oil] = (await room.draftOrder('sales', { with: 'NORTH', lines: [{ item: 'DESK', quantity: 5 }, { item: 'OIL', quantity: 5, unit: 'LTR' }] })).lines;
+    for (let round = 0; round < 10; round++) {
+      const { id: delivery } = await room.create(clerks[0], 'erp_delivery', { customer: room.idOf('NORTH') });
+      const { id } = await room.create(clerks[0], 'erp_delivery_line', { delivery, order_line: desk, quantity: 1, unit: UNITS.piece });
+      const values = [{ order_line: oil, unit: 'LTR' }, { quantity: 2 }];
+      const saved = await allAtOnce(clerks, (by, i) => by.call('PATCH', `/data/erp_delivery_line/${id}`, values[i]));
+      expect(outcomes(saved), `round ${round}`).toEqual({ ok: 2 });
+      expect((await room.rows('erp_delivery_line', { id }))[0], `round ${round}`).toMatchObject({ order_line: oil, item: room.idOf('OIL'), unit: 'LTR', base_unit: 'LTR' });
+    }
+  });
+
   // How To Deliver and To Receive are sorted. SQLite puts empty values first, so this cannot be asked of `pnpm test`.
   it.each([['sales', 'promised_on'], ['purchase', 'expected_on']] as const)('open lines on the %s side come late ones first and without a date last', async (side, field) => {
     const { id } = await room.draftOrder(side, { with: side === 'sales' ? 'NORTH' : 'MILL', lines: [null, day(9), day(-3)].map((date) => ({ item: 'DESK', quantity: 1, [field]: date })) });

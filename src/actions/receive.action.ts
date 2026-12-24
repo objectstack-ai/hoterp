@@ -1,6 +1,7 @@
 import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
 import { notBuiltYet } from './not-built-yet.js';
+import { TICKED_ROWS } from './ticked.js';
 
 /** Card 7: rule 36. From an order, and once for ticked lines of several orders: the view *To Receive* names that one (`bulkActionDefs`). */
 export const Receive = defineAction({
@@ -32,8 +33,9 @@ export const ReceiveLines = defineAction({
   objectName: 'erp_purchase_order_line',
   icon: 'package-check',
   type: 'script',
-  locations: [],
+  ...TICKED_ROWS,
   requiredPermissions: ['erp_enter_receipts'],
+  visible: P`record.open_quantity > 0`,
   description: 'Makes draft receipts of what is open of the ticked lines: one for each supplier and warehouse.',
   successMessage: 'Draft receipts are made: {{ result.receipts }}.',
   refreshAfter: true,

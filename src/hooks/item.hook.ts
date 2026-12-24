@@ -19,7 +19,7 @@ export const KeepItemThatMoved = defineHook({
   events: ['beforeUpdate'],
   condition: P`record.base_unit != previous.base_unit || record.decimals != previous.decimals || record.batch_tracked != previous.batch_tracked || record.kind != previous.kind`,
   runAs: 'system', // nobody writes a balance, and who keeps the items does not see the ledger
-  refusals: refusals('ITEM_HAS_MOVED', 'BASE_UNIT_IS_OTHER_UNIT', 'KIND_STAYS', 'ITEM_IS_ORDERED'),
+  refusals: refusals('ITEM_HAS_MOVED', 'BASE_UNIT_IS_OTHER_UNIT', 'KIND_STAYS', 'ITEM_IS_ORDERED', 'ITEM_HAS_BATCHES'),
   body: {
     language: 'js',
     source: `
@@ -40,6 +40,9 @@ export const KeepItemThatMoved = defineHook({
           if (await ctx.api.object(line).findOne({ where: { item }, fields: ['id'] })) throw { code: otherKind ? 'KIND_STAYS' : 'ITEM_IS_ORDERED', params };
       };
       await refuseIfMoved();
+      const batch_tracked = ctx.input.batch_tracked ?? ctx.previous.batch_tracked;
+      if (ctx.previous.batch_tracked && !batch_tracked && (await ctx.api.object('erp_batch').findOne({ where: { item }, fields: ['id'] })))
+        throw { code: 'ITEM_HAS_BATCHES', params: { item: code } };
       const Balance = ctx.api.object('erp_stock_balance');
       for (let last = ''; ; ) {
         const [balance] = await Balance.find({ where: { item, id: { $gt: last } }, orderBy: [{ field: 'id', order: 'asc' }], fields: ['id'], limit: 1 });

@@ -3,6 +3,7 @@ import { defineAction } from '@objectstack/spec/ui';
 import { SALES_ORDER } from '../posting/drafts.js';
 import { ORDER_BUTTON_REFUSALS, orderButtonBody } from '../posting/order-buttons.js';
 import { refusals } from '../posting/refusals.js';
+import { TICKED, TICKED_ROWS } from './ticked.js';
 
 /**
  * Rule 41: the lines give back what they hold, and their orders reserve by hand from then on, or the job of rule 43 would take it again. What is given
@@ -48,17 +49,17 @@ export const ReleaseLines = defineAction({
   objectName: 'erp_sales_order_line',
   icon: 'lock-open',
   type: 'script',
-  locations: ['record_row'],
-  visible: P`record.open_quantity != null && record.open_quantity > 0`,
+  ...TICKED_ROWS,
   requiredPermissions: ['erp_reserve_stock'],
+  visible: P`record.reserved_quantity > 0`,
   description: 'Gives back what is reserved for the ticked lines.',
   successMessage: 'What was reserved for these lines is free.',
   refreshAfter: true,
   refusals: refusals(...ORDER_BUTTON_REFUSALS),
-  body: orderButtonBody(SALES_ORDER, `${RELEASE}
-const ids = ticked('erp_reserve_stock');
+  body: orderButtonBody(SALES_ORDER, `${TICKED}${RELEASE}
+mayPressOn(ticked, 'erp_reserve_stock');
 return ctx.api.transaction(async () => {
-  const lines = await takeTicked(ids, ['confirmed', 'draft']);
+  const lines = await takeTicked(ticked, ['confirmed', 'draft']);
   await release(lines, new Map(lines.map(({ order }) => [order.id, order])).values());
 }, { require: true });
 `),

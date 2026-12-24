@@ -13,11 +13,8 @@ import { RESERVING } from './reserving.js';
 export interface OrderButtons {
   /** The id of the order that the button is on, for a caller who may press it. */
   pressedOn(capability: string): string;
-  /**
-   * The ids of the ticked lines, for a caller who may press it, or that of the one line whose menu it was pressed in: when a single line is ticked, the
-   * console offers what is in the menu of its row, and not the buttons for several.
-   */
-  ticked(capability: string): string[];
+  /** Refuses whoever may not press a button on these ticked lines, which `TICKED` of src/actions/ticked.ts answers. */
+  mayPressOn(ticked: string[], capability: string): void;
   /**
    * Step 1: changes the status of the order from the first of these states that it has, or refuses with the state it is in. Answers the order as it is
    * then, and as `was` the state it had. `reason` is that of ORDER_IS_DRAFT.
@@ -42,11 +39,9 @@ const pressedOn = (capability) => {
   mayPress(capability);
   return ctx.recordId;
 };
-const ticked = (capability) => {
-  const ids = input._selectedIds ?? (ctx.record && !ctx.recordLoadDenied ? [ctx.recordId] : []);
-  if (!ctx.user || !ids.length) throw { code: 'DOCUMENT_NOT_FOUND' };
+const mayPressOn = (ticked, capability) => {
+  if (!ctx.user || !ticked.length) throw { code: 'DOCUMENT_NOT_FOUND' };
   mayPress(capability);
-  return ids;
 };
 const refuseState = ({ order_number: document, status }, reason) => {
   const code = { draft: 'ORDER_IS_DRAFT', confirmed: 'ORDER_ALREADY_CONFIRMED', closed: 'ORDER_IS_CLOSED', cancelled: 'ORDER_IS_CANCELLED' }[status];

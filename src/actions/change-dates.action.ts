@@ -3,18 +3,19 @@ import { defineAction } from '@objectstack/spec/ui';
 import { PURCHASE_ORDER, SALES_ORDER } from '../posting/drafts.js';
 import { ORDER_BUTTON_REFUSALS, orderButtonBody, type OrderSide } from '../posting/order-buttons.js';
 import { refusals } from '../posting/refusals.js';
+import { TICKED, TICKED_ROWS } from './ticked.js';
 
 /**
  * Rule 30: the one change that a confirmed order takes. Either the lines of all orders get the date or none does. It runs once for all ticked
- * lines: the views of the lines name it (`bulkActionDefs`). For one line it is in the menu of its row.
+ * lines: the views of the lines name it (`bulkActionDefs`).
  */
 const changeDates = (side: OrderSide, capability: string, field: 'promised_on' | 'expected_on') => ({
   refusals: refusals(...ORDER_BUTTON_REFUSALS, 'BEFORE_ORDER_DATE'),
-  body: orderButtonBody(side, `
-const ids = ticked('${capability}');
+  body: orderButtonBody(side, `${TICKED}
+mayPressOn(ticked, '${capability}');
 const date = input.${field} ? String(input.${field}).slice(0, 10) : null;
 return ctx.api.transaction(async () => {
-  const lines = await takeTicked(ids, ['confirmed'], 'dates');
+  const lines = await takeTicked(ticked, ['confirmed'], 'dates');
   for (const { item, line_number, order } of lines) {
     const order_date = String(order.order_date).slice(0, 10);
     if (!date || date >= order_date) continue;
@@ -32,8 +33,8 @@ export const ChangeSalesOrderDates = defineAction({
   objectName: 'erp_sales_order_line',
   icon: 'calendar',
   type: 'script',
-  locations: ['record_row'],
-  visible: P`record.open_quantity != null && record.open_quantity > 0`,
+  ...TICKED_ROWS,
+  visible: P`record.open_quantity > 0`,
   requiredPermissions: ['erp_keep_sales_orders'],
   description: 'Only the date changes. The order stays confirmed.',
   submitText: 'Change Dates',
@@ -49,8 +50,8 @@ export const ChangePurchaseOrderDates = defineAction({
   objectName: 'erp_purchase_order_line',
   icon: 'calendar',
   type: 'script',
-  locations: ['record_row'],
-  visible: P`record.open_quantity != null && record.open_quantity > 0`,
+  ...TICKED_ROWS,
+  visible: P`record.open_quantity > 0`,
   requiredPermissions: ['erp_keep_purchase_orders'],
   description: 'Only the date changes. The order stays confirmed.',
   submitText: 'Change Dates',

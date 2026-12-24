@@ -26,7 +26,7 @@ describe('A reopened order', () => {
     const saveLine = (line: string, values: Record<string, unknown>) => room.call(by, 'PATCH', `/data/erp_${side}_order_line/${line}`, values);
     // Before the first Confirm all of it may change.
     expect(await save({ [party]: room.idOf(mine) })).toMatchObject({ ok: true });
-    expect(await saveLine(order.lines[0], { item: room.idOf('OIL'), unit: null, warehouse: room.idOf('SHOP') })).toMatchObject({ ok: true });
+    expect(await saveLine(order.lines[0], { item: room.idOf('OIL'), unit: null, price: 5, warehouse: room.idOf('SHOP') })).toMatchObject({ ok: true });
     await room.did(side, 'confirm', order);
     expect((await room.rows(`erp_${side}_order_line`, { id: order.lines[0] }))[0]).toMatchObject({ [party]: room.idOf(mine) });
     await room.did(side, 'reopen', order);
