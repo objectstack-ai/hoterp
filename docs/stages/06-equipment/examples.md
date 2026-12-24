@@ -8,8 +8,8 @@ The numbers this half must produce, worked out by hand from the rules in [`desig
 jobs, no readings and no closing. The organization's time zone is UTC and its currency USD. The maintenance check runs only where
 the example says so. "Done D" means that Finish was pressed with that day. A plan counts from *when it was done*, has no days before,
 no run before, no steps, no parts, no technician of its own and needs no certificate, unless the example says otherwise.
-A stock movement that names a machine or a job is posted, and is an issue for *own use* or a receipt of *returned* goods, unless the
-example says otherwise.
+A stock movement that names a machine or a job is posted, and is an issue for *own use* or a receipt with the reason *brought back*, unless
+the example says otherwise.
 
 Equipment, all active, responsible: Dana:
 
@@ -445,7 +445,7 @@ For each attempt a separate user holds only the named set.
 | Technician | start a job assigned to someone else; finish it | yes; yes |
 | Technician | cancel a repair; cancel a job with a plan; reopen one; change a plan | yes; no; no; no |
 | Technician | make a job now; replace a meter; correct the reading of a done job | yes; no; no |
-| Technician | read a posted issue; read a posted receipt of returned parts; the unit cost on that receipt | yes; yes; no |
+| Technician | read a posted issue; read a posted receipt of parts brought back; the unit cost on that receipt | yes; yes; no |
 | Technician | save a job by hand that names a plan | saved without the plan |
 | Technician | delete their own reading; someone else's | yes; no |
 | Technician | ask for parts; post the draft | yes; no |
