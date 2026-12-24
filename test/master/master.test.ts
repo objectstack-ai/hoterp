@@ -158,6 +158,19 @@ describe('The copies of a code', () => {
     expect(await copies(other)).toEqual([other]);
   });
 
+  it('of another organization with the same code stay as they are', async () => {
+    const item = await usedItem();
+    const system = { context: { isSystem: true } };
+    const engine = room.stack.kernel.getService<any>('objectql');
+    const [warehouse] = await room.rows('erp_warehouse', { code: 'MAIN' });
+    const theirs = { organization_id: 'another' };
+    const { id } = await engine.insert('erp_item', { ...theirs, code: item, name: 'Theirs', base_unit: UNITS.piece, decimals: 0 }, system);
+    await engine.insert('erp_stock_balance', { ...theirs, item: id, item_code: item, warehouse: warehouse.id, on_hand: 0, unit: UNITS.piece }, system);
+    expect(await editItem(item, { code: 'NEW-6' })).toBe('ok');
+    expect(await copies(item)).toEqual(Array(4).fill('NEW-6'));
+    expect((await room.rows('erp_stock_balance', theirs)).map(({ item_code }) => item_code)).toEqual([item]);
+  });
+
   // A balance or a level saved in the instant its item gets another code may keep the old one. Here it is written beneath the app.
   it('are put right by the next posting that touches the balance', async () => {
     const item = await usedItem();

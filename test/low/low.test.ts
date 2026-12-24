@@ -216,12 +216,34 @@ describe('Running low', () => {
     expect([item_code, checked_at]).toEqual(['DESK', first.checked_at]);
   });
 
-  it('gives a balance of before the update the code of its item', async () => {
-    await room.haveDesks(5);
-    await room.engine.update('erp_stock_balance', { item_code: null }, { where: { on_hand: 5 }, multi: true, context: { isSystem: true } });
-    expect((await room.rows('erp_stock_balance')).map(({ item_code }) => item_code)).toEqual([null]);
+  it('gives 500 balances of before the update the code of their item each time, and leaves alone those that have one', async () => {
+    const [item, warehouse] = [room.idOf('GLUE'), room.idOf('MAIN')];
+    await room.stack.seed('erp_batch', Array.from({ length: 502 }, (_, i) => ({ item, batch_number: `OLD-${i}` })));
+    await room.stack.seed('erp_stock_balance', (await room.rows('erp_batch')).map(({ id: batch }) => ({ item, item_code: 'KEEPS', warehouse, batch, on_hand: 0, unit: UNITS.kilogram })));
+    const [{ id: kept }] = await room.rows('erp_stock_balance');
+    await room.engine.update('erp_stock_balance', { item_code: null }, { where: { id: { $ne: kept } }, multi: true, context: { isSystem: true } });
+    const codes = async () => {
+      const count: Record<string, number> = {};
+      for (const { item_code } of await room.rows('erp_stock_balance')) count[item_code] = (count[item_code] ?? 0) + 1;
+      return count;
+    };
+    expect(await codes()).toEqual({ KEEPS: 1, null: 501 });
     await room.check();
-    expect((await room.rows('erp_stock_balance')).map(({ item_code }) => item_code)).toEqual(['DESK']);
+    expect(await codes()).toEqual({ KEEPS: 1, GLUE: 500, null: 1 });
+    await room.check();
+    expect(await codes()).toEqual({ KEEPS: 1, GLUE: 501 });
+  }, 120_000);
+
+  it('checks the levels although a balance has an item that is gone', async () => {
+    const level = await room.level('DESK', 'MAIN', 20, 60);
+    await room.haveDesks(5);
+    // As only a restored or imported database could have it.
+    const gone = { item: 'gone', item_code: 'GONE', warehouse: room.idOf('MAIN'), on_hand: 0, unit: UNITS.piece };
+    await room.stack.seed('erp_stock_balance', [gone]);
+    await room.engine.update('erp_stock_balance', { item_code: null }, { where: { item: 'gone' }, multi: true, context: { isSystem: true } });
+    expect(await room.rows('erp_stock_balance', { item: 'gone' })).toMatchObject([{ item_code: null }]);
+    await room.check();
+    expect(await room.found(level)).toEqual({ is_low: true, usable_quantity: 5, suggested_quantity: 55 });
   });
 });
 

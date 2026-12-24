@@ -39,7 +39,8 @@ export const CheckReorderLevels = defineJob({
       const Balance = ctx.api.object('erp_stock_balance');
       const withoutCode = await Balance.find({ where: { item_code: null }, fields: ['id', 'item'], limit: 500 });
       const codes = await readBy('id', 'erp_item', withoutCode.map((balance) => balance.item), ['code']);
-      for (const { id, item } of withoutCode) await Balance.update({ item_code: codes.get(item).code }, { multi: true, where: { id, item_code: null } });
+      for (const { id, item } of withoutCode)
+        if (codes.has(item)) await Balance.update({ item_code: codes.get(item).code }, { multi: true, where: { id, item_code: null } }); // or deleted since
       for (let last = ''; ;) {
         const levels = await Level.find({ where: { id: { $gt: last } }, orderBy: [{ field: 'id', order: 'asc' }], limit: 200 });
         if (!levels.length) break;
