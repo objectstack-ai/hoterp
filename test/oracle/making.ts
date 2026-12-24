@@ -155,6 +155,8 @@ interface StoredOrder {
   materials: StoredMaterial[]; lastLine: number; operations: StoredOperation[]; lastOperation: number;
   /** What rule 115 depends on, as it was at the last Release. */
   limits: string;
+  /** The operations that were reported at the last Release. */
+  reported: number[];
 }
 type Status = 'draft' | 'posted' | 'reversed' | 'reversal';
 interface StoredIssueLine extends IssueLine { line: number; item: string }
@@ -442,6 +444,14 @@ export function createMaking(stock: Stock['inside']) {
     return { materials, lastLine };
   };
 
+  /** Rule 107: an operation that a report names, whatever its state, stays, and goes on being reported if it was `once`. */
+  const checkStillReported = ({ id, operations }: StoredOrder, once: number[]) => {
+    const now = reportedOf(operations).map(({ line }) => line);
+    for (const report of reports.values()) {
+      if (report.order !== id || now.includes(report.operation)) continue;
+      if (once.includes(report.operation) || !operations.some(({ line }) => line === report.operation)) refuse(107, `The operation of ${report.id} is gone or no longer reported`);
+    }
+  };
   /** Rule 107: what a change of an order that was released once may not do. */
   const checkKept = (before: StoredOrder, after: StoredOrder) => {
     if (after.product !== before.product) refuse(107, `${before.id} makes ${before.product}`);
@@ -454,12 +464,7 @@ export function createMaking(stock: Stock['inside']) {
       if (named && (!line || line.how !== old.how)) refuse(107, `Documents name line ${old.line}, ${old.item}`);
       if (line && old.released && (line.item !== old.item || line.warehouse !== old.warehouse)) refuse(107, `Line ${old.line} was released with ${old.item} from ${old.warehouse}`);
     }
-    const stillReported = reportedOf(after.operations);
-    for (const old of before.operations) {
-      if (itsReports.some(({ operation }) => operation === old.line) && !stillReported.some(({ line }) => line === old.line)) {
-        refuse(107, `Reports name operation ${old.number}`);
-      }
-    }
+    checkStillReported(after, [...before.reported, ...reportedOf(before.operations).map(({ line }) => line)]);
     if (itsReports.some(({ status }) => status === 'posted')) {
       const [last, now] = [before, after].map(({ operations }) => reportedOf(operations).at(-1)!);
       const beside = after.operations.filter(({ number }) => number === now?.number).length;
@@ -484,7 +489,7 @@ export function createMaking(stock: Stock['inside']) {
     if (!before && bill && (given.materials || given.operations)) throw new Error(`${id} takes its materials and operations from ${bill.id}`);
 
     const old = before ?? {
-      status: 'draft' as const, revision: 0, toMake: 0n, finishedOn: null, start: null, due: null, limits: '', number: given.number ?? lastNumber + 1,
+      status: 'draft' as const, revision: 0, toMake: 0n, finishedOn: null, start: null, due: null, limits: '', reported: [], number: given.number ?? lastNumber + 1,
       ...(bill ? copyBill(bill, { quantity, from }) : { makes: ONE, mayExceed: 0n, materials: [], lastLine: 0, operations: [], lastOperation: 0 }),
     };
     const order: StoredOrder = {
@@ -546,6 +551,8 @@ export function createMaking(stock: Stock['inside']) {
       set(order, { operations: [make], lastOperation: line });
     }
     const reported = reportedOf(order.operations).map(({ line }) => line);
+    // The rest of rule 107 is checked by every save. A draft can be written after the last one.
+    checkStillReported(order, order.reported);
     const newLines = materials.filter((material) => !material.released);
     const items = [...(revision === 0 ? [product] : []), ...newLines.map(({ item }) => item)];
     for (const item of items) {
@@ -570,12 +577,11 @@ export function createMaking(stock: Stock['inside']) {
       operations: order.operations.map((operation) => ({ ...operation, reported: reported.includes(operation.line), released: true })),
     });
     const limits = JSON.stringify([quantity, order.mayExceed, order.operations.map(({ line, number, reported }) => [line, number, reported])].map(String));
-    // Rule 107 needs no second look: every save has checked it, and nothing is posted meanwhile.
     if (limits !== order.limits) {
       checkPassedOn(order);
       for (const step of progress(order)) checkWanted(order, step);
     }
-    set(order, { limits });
+    set(order, { limits, reported });
     const missing = checkMaterials(order).filter(({ short }) => short > 0n).map(({ material, short }) => ofMaterial(material, short));
     return { ...(missing.length > 0 ? { missing } : {}), ...(materials.length === 0 ? { withoutMaterials: true as const } : {}) };
   };
@@ -646,7 +652,7 @@ export function createMaking(stock: Stock['inside']) {
     }));
     orders.set(as, {
       id: as, number: ++lastNumber, product, bill, makes, quantity, mayExceed, from, to, start: null, due: null, finishedOn: null, status: 'draft', revision: 0,
-      toMake: 0n, materials: lines, lastLine: lines.length, operations: steps, lastOperation: steps.length, limits: '',
+      toMake: 0n, materials: lines, lastLine: lines.length, operations: steps, lastOperation: steps.length, limits: '', reported: [],
     });
   };
 
@@ -717,6 +723,9 @@ export function createMaking(stock: Stock['inside']) {
     for (const line of lines) {
       // Rule 117: an item that was made inactive is returned all the same.
       if (!isStocked(line.item)) refuse(110, `${line.item} is a service`);
+      // Rule 107 lets a material that was not released yet become another item while a draft names it.
+      const named = order.materials.find((one) => one.line === line.material);
+      if (named && named.item !== line.item) refuse(110, `Material ${named.line} is ${named.item}, not ${line.item}`);
       stock.checkBatchOn(line, { type: kind === 'issue' ? 'issue' : 'receipt', reason, date }, by);
       const goods = { item: line.item, batch: line.batch ?? null, base: convert(line).base };
       let material = line.material ?? placeFor(order, kind, goods, posted)?.line;

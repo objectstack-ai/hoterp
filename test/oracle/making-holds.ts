@@ -23,7 +23,7 @@ export interface MakingBooks {
     operations: { line: number; number: number; reported: boolean; good: string; scrapped: string; minutesReported: number; ready: string; leftToDo: string }[];
   }[];
   /** Issues and returns. `material` and `baseQuantity` once they are posted. */
-  issues: { id: string; kind: string; order: string; status: string; lines: { material?: number; batch?: string; baseQuantity?: string }[] }[];
+  issues: { id: string; kind: string; order: string; status: string; lines: { material?: number; item: string; batch?: string; baseQuantity?: string }[] }[];
   /** `operation` is the `line` of an operation, as its number can change. */
   reports: { id: string; order: string; operation: number; status: string; good: string; scrapped: string; minutes?: number }[];
   /** The ledger rows of reports and of their reversals. */
@@ -86,12 +86,14 @@ export function brokenInMaking({ orders, issues, reports, rows, items }: MakingB
       const byBatch = new Map<string, bigint>();
       const sums = { issue: 0n, return: 0n };
       for (const { kind, lines } of moved) {
-        for (const { material: line, batch = '', baseQuantity } of lines) {
+        for (const { material: line, item, batch = '', baseQuantity } of lines) {
           if (line !== material.line) continue;
+          say(item === material.item, `${item} was booked on ${where}`);
           sums[kind as keyof typeof sums] += number(baseQuantity!);
           byBatch.set(batch, (byBatch.get(batch) ?? 0n) + (kind === 'issue' ? number(baseQuantity!) : -number(baseQuantity!)));
         }
       }
+      for (const { line, item } of takenRows) say(line !== material.line || item === material.item, `${item} was taken for ${where}`);
       const taken = -sum(takenRows.filter(({ line }) => line === material.line).map(({ quantity }) => quantity));
       byBatch.set('', (byBatch.get('') ?? 0n) + taken);
       same(`issued of ${where}`, material.issued, sums.issue);

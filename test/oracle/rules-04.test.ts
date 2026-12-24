@@ -314,6 +314,49 @@ describe('work orders', () => {
     });
   });
 
+  describe('rule 107: a draft written while the order is reopened', () => {
+    beforeEach(() => {
+      full();
+      holds([['OIL', 5], ['BOARD', 5]]);
+      toMake('A', 10);
+      reopen('A');
+    });
+    const mark = (reported: boolean) => change('A', ({ operations: [first, ...rest] }) => ({ operations: [{ ...first, reported }, ...rest] }));
+
+    it('issues nothing for a material that has become another item (rule 110)', () => {
+      ok(change('A', ({ materials }) => ({ materials: [...materials, { item: 'OIL', quantity: 1 }] })));
+      ok(model.making.saveIssue({ id: 'I', kind: 'issue', order: 'A', warehouse: 'MAIN', lines: [{ material: 5, quantity: 1 }] }));
+      expect(setMaterial('A', 'OIL', { item: 'BOARD' })).toEqual(OK);
+      release('A');
+      expect(model.making.postIssue('I')).toEqual(refusedBy(110));
+      expect(stock('OIL', 'BOARD')).toEqual(['5', '5']);
+      // Saved again, it takes the item of its material.
+      ok(model.making.saveIssue({ id: 'I', kind: 'issue', order: 'A', warehouse: 'MAIN', lines: [{ material: 5, quantity: 1 }] }));
+      expect(model.making.postIssue('I')).toEqual(OK);
+      expect(material('BOARD')).toMatchObject({ line: 5, issued: '1' });
+    });
+
+    it('keeps the order from being released when it reports an operation that is no longer reported', () => {
+      expect(mark(false)).toEqual(OK);
+      ok(model.making.saveReport({ id: 'draft', order: 'A', operation: ASSEMBLE, good: 1 }));
+      expect(model.making.release('A')).toEqual(refusedBy(107));
+      expect(mark(false)).toEqual(refusedBy(107));
+      expect(mark(true)).toEqual(OK);
+      release('A');
+      expect(model.making.postReport('draft')).toEqual(OK);
+    });
+
+    it('is no hindrance at an operation that never was reported', () => {
+      ok(change('A', ({ operations }) => ({ operations: [...operations, { number: 15, name: 'Look' }] })));
+      ok(model.making.saveReport({ id: 'draft', order: 'A', operation: 15, good: 1 }));
+      ok(change('A', () => ({ quantity: 5 })));
+      // It is not deleted, all the same.
+      expect(change('A', ({ operations }) => ({ operations: operations.filter(({ number }) => number !== 15) }))).toEqual(refusedBy(107));
+      release('A');
+      expect(model.making.postReport('draft')).toEqual(refusedBy(114));
+    });
+  });
+
   it('rule 107: Change Dates leaves a date that is not given and empties one with null', () => {
     toMake('A', 1, 'DESK', { start: T(3), due: T(3) });
     expect(model.making.changeDates('A', { due: T(2) })).toEqual(refusedBy(107));
@@ -1017,6 +1060,8 @@ describe('the checks after every step', () => {
     ['used below zero', ({ issues }) => void (issues[1].lines[0].batch = 'L2')],
     ['an operation that is no longer reported', ({ orders }) => void (orders[0].operations[0].reported = false)],
     ['more processed than was given', ({ reports }) => void (reports[0].good = '3')],
+    ['an issue of another item', ({ issues }) => void (issues[0].lines[0].item = 'OIL')],
+    ['a row of another item', ({ rows }) => void (rows[1].item = 'OIL')],
     ['documents of an order that was never released', ({ orders }) => void (orders[0].revision = 0)],
   ])('see what is wrong with %s', (_, spoil) => {
     full();

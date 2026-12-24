@@ -43,7 +43,7 @@ export const workshop = (): Workshop => ({
   centers: [{ code: 'SAW1', hourlyRate: '36' }, { code: 'OVEN', hourlyRate: '24.5' }, { code: 'OLD1', active: false }],
   bills: [
     {
-      id: 'FRAM1', item: 'FRAM', makes: 1, mayExceed: '10',
+      id: 'FRAM1', item: 'FRAM', makes: 1, mayExceed: '25',
       lines: [{ item: 'BOLT', quantity: '0.32', unit: 'strip' }, { item: 'WIRE', quantity: '0.7', waste: '2.5' }, { item: 'DUST', quantity: '0.00333', operation: 20 }],
       operations: [
         { number: 10, name: 'Saw', workCenter: 'SAW1', setup: 5, minutes: 12, reported: true }, { number: 15, name: 'Sand', minutes: '2.5' },
@@ -209,14 +209,68 @@ export function makingTellers(tools: MakingTools): [weight: number, teller: () =
     next.materials = next.materials.map((one) => (one.operation === undefined || there.includes(one.operation) ? one : { ...one, operation: undefined }));
     return tell({ do: 'save work order', order: next, by: planner() });
   };
+  /** Somebody writes a draft while the order is reopened, and Production goes on changing what it names. Gives its id. */
+  const tellMeanwhile = (id: string): string[] => {
+    const order = making.order(id);
+    const { operations, from } = order;
+    if (chance(0.5)) {
+      if (!does('issues')) return [];
+      const more = again(order);
+      if (chance(0.7)) tell({ do: 'save work order', order: { ...more, materials: [...more.materials, newMaterial(order.product)] }, by: planner() });
+      const { materials } = making.order(id);
+      if (materials.length === 0) return [];
+      const { line, item, released: wasReleased } = pick(materials.some((one) => !one.released) ? materials.filter((one) => !one.released) : materials);
+      const there = holding(item, from, today());
+      if (there.length === 0 && !slip(0.2)) return [];
+      const issue = newId('I');
+      const lines = [{ material: line, quantity: some(item, 1), ...(there.length > 0 && there[0].batch !== null ? { batch: there[0].batch } : {}) }];
+      if (!tell({ do: 'save material issue', issue: { id: issue, kind: 'issue', order: id, warehouse: from, date: today(), lines }, by: carrier() }).ok) return [];
+      if (!wasReleased && slip(0.9)) {
+        const next = again(making.order(id));
+        const others = items.filter(({ code, kind, batches }) => kind !== 'service' && !batches === !itemOf(item).batches && ![item, order.product].includes(code));
+        const other = pick(others).code;
+        next.materials = next.materials.map((one) => (one.line === line ? { ...one, item: other, quantity: some(other, 1) } : one));
+        tell({ do: 'save work order', order: next, by: planner() });
+      }
+      return [issue];
+    }
+    if (!does('reports') || operations.length === 0) return [];
+    // One that no report names yet may lose its mark, except for the last, and a report that comes after that keeps the order from Release.
+    const named = making.reports().map((one) => making.reportOf(one)).filter((one) => one.order === id).map((one) => one.operation);
+    const free = operations.slice(0, -1).filter(({ reported, number }) => reported && !named.includes(number));
+    const unmark = free.length > 0 && slip(0.7);
+    const operation = pick(unmark ? free : operations);
+    if (unmark) {
+      const next = again(order);
+      next.operations = next.operations.map((one) => (one.line === operation.line ? { ...one, reported: false } : one));
+      next.materials = next.materials.map((one) => (one.operation === operation.number ? { ...one, operation: undefined } : one));
+      tell({ do: 'save work order', order: next, by: planner() });
+    } else if (!operation.reported && !slip(0.5)) return [];
+    const report = newId('R');
+    return tell({ do: 'save report', report: { id: report, order: id, operation: operation.number, date: today(), minutes: between(1, 60) }, by: worker() }).ok ? [report] : [];
+  };
   const tellChange = () => {
     const known = orders().filter(({ status, revision }) => revision > 0 && (status === 'released' || status === 'finished' || slip(0.1)));
     if (known.length === 0) return;
     const { id } = pick(known);
     if (!tell({ do: 'reopen work order', order: id, by: planner() }).ok) return;
     for (let edits = between(0, 2); edits > 0; edits--) edit(making.order(id));
+    const order = making.order(id);
+    if (chance(0.4) && order.materials.some(({ taken }) => taken !== '0')) {
+      // Half as much for each piece, though those that are there have taken more.
+      const next = again(order);
+      next.materials = next.materials.map((one) => ({ ...one, quantity: some(one.item, Math.floor(inSteps(one.item, String(one.quantity)) / 2)) }));
+      tell({ do: 'save work order', order: next, by: planner() });
+    }
+    const drafts = chance(0.35) ? tellMeanwhile(id) : [];
     // Some stay reopened for a while.
     if (chance(0.85)) tell({ do: 'release work order', order: id, by: planner() });
+    if (making.order(id).materials.some(({ beyond }) => beyond !== '0') && chance(0.3)) tell({ do: 'finish', order: id, anyway: true, by: planner() });
+    if (making.order(id).status !== 'released' && !slip(0.2)) return;
+    for (const draft of drafts) {
+      if (making.issues().includes(draft)) postIssue(draft);
+      else if (!tell({ do: 'post report', report: draft, by: worker() }).ok) tell({ do: 'delete report', report: draft, by: 'production' });
+    }
   };
   const tellDraftOrder = () => {
     const drafts = orders().filter(({ status }) => status === 'draft');
@@ -230,9 +284,7 @@ export function makingTellers(tools: MakingTools): [weight: number, teller: () =
   const tellEnd = () => {
     const known = orders().filter(({ status, revision, made, open }) => (status === 'released' && (made !== '0' && open === '0' || chance(0.15))) || (status === 'draft' && revision > 0 && chance(0.3)) || slip(0.02));
     if (known.length === 0) return;
-    // What a reversal has left taken beyond the pieces is worth an end of its own.
-    const beyond = orders().filter(({ status, materials }) => status === 'released' && materials.some((one) => one.beyond !== '0'));
-    const { id, operations } = pick(beyond.length > 0 && chance(0.5) ? beyond : known);
+    const { id, operations } = pick(known);
     const untouched = operations.every(({ good, scrapped }) => good === '0' && scrapped === '0');
     if (untouched && chance(0.5) || slip(0.05)) return void tell({ do: 'cancel work order', order: id, by: planner() });
     if (!tell({ do: 'finish', order: id, anyway: chance(0.2), by: planner() }).ok && chance(0.5)) tell({ do: 'finish', order: id, anyway: true, by: planner() });
@@ -278,7 +330,8 @@ export function makingTellers(tools: MakingTools): [weight: number, teller: () =
     if (known.length === 0) return;
     const { id: order, from, materials } = pick(known);
     const warehouse = chance(0.8) ? from : pick(warehouses);
-    const date = someDate();
+    // Rather on an earlier day: goods that were counted since are then to be counted again.
+    const date = [someDate(), someDate()].sort()[0];
     const lines = Array.from({ length: between(1, 3) }, () => {
       const material = materials.length > 0 && chance(0.85) ? pick(materials) : undefined;
       const item = material?.item ?? pick(items.filter(({ kind }) => kind !== 'service' || slip(0.5))).code;
@@ -352,13 +405,17 @@ export function makingTellers(tools: MakingTools): [weight: number, teller: () =
   /** Refused because of the stock: as many as it allows, or anyway. */
   const lessOrAnyway = (work: Omit<Report, 'id' | 'date'>, answer: Answer) => {
     if (answer.ok || answer.allows === undefined) return undefined;
-    if (answer.allows !== '0' && chance(0.7)) return { ...work, good: answer.allows, scrapped: 0, reason: undefined };
+    if (answer.allows !== '0' && chance(0.9)) return { ...work, good: answer.allows, scrapped: 0, reason: undefined };
     return does('report anyway') ? { ...work, anyway: true } : undefined;
   };
   const tellReport = () => {
     const known = released().filter((order) => order.operations.length > 0);
     if (known.length === 0) return;
-    const work = newWork(pick(known));
+    // Work goes on rather where there is something to work with.
+    const supplied = known.filter(({ materials }) => materials.every(({ item, how, warehouse, stillNeeded }) => (
+      how === 'by hand' || stillNeeded === '0' || Number(model.available(item, warehouse).free) > 0
+    )));
+    const work = newWork(pick(supplied.length > 0 && chance(0.4) ? supplied : known));
     if (!work) return;
     if (chance(0.5)) {
       const id = newId('R');

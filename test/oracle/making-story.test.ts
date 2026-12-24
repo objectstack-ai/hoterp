@@ -73,7 +73,14 @@ describe('random stories with work orders', () => {
           postings.all++;
           if (answer.ok) postings.accepted++;
         }
-        if (!answer.ok) return void met.add(answer.rule);
+        if (!answer.ok) {
+          if (step.do === 'release work order' && answer.rule === 107) met.add('a report of what is no longer reported');
+          if (step.do === 'post material issue' && answer.rule === 110) {
+            const { order, lines } = model.making.issue(step.issue);
+            if (lines.some(({ material, item }) => model.making.order(order).materials.some((one) => one.line === material && one.item !== item))) met.add('a material that became another item');
+          }
+          return void met.add(answer.rule);
+        }
         accepted.add(step.do);
         if (posts && answer.again) accepted.add(`${step.do}, to be counted again`);
         if (step.do === 'release work order' && answer.missing) accepted.add('something is short');
@@ -91,7 +98,7 @@ describe('random stories with work orders', () => {
         }
       });
     }
-    for (const rule of [6, 8, 12, 14, 16, 18, 101, 102, 103, 104, 106, 107, 108, 110, 113, 114, 115, 116, 'role']) expect([...met]).toContain(rule);
+    for (const rule of [6, 8, 12, 14, 16, 18, 101, 102, 103, 104, 106, 107, 108, 110, 113, 114, 115, 116, 'role', 'a report of what is no longer reported', 'a material that became another item']) expect([...met]).toContain(rule);
     const all: string[] = [
       'save bill', 'activate', 'new version', 'save work order', 'load bill', 'release work order', 'reopen work order', 'cancel work order', 'delete work order', 'finish',
       'copy work order', 'change work dates', 'issue materials', 'return materials', 'save material issue', 'fill material issue', 'post material issue',
