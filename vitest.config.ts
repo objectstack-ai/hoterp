@@ -16,6 +16,9 @@ export default defineConfig({
     hookTimeout: 60_000,
     // Several files boot the app at the same time, which slows down the tests beside them, those that only compute too.
     testTimeout: 30_000,
+    // A start waits 8 seconds for the example company and then goes on without the rest, which arrives later. On a busy CI runner the
+    // company takes longer, and a test would look at half of it: let a start wait until all of it is there.
+    env: { OS_INLINE_SEED_BUDGET_MS: '60000' },
     // The stack logs while it boots and while it shuts down. A log line that
     // arrives while vitest is closing a test worker can fail a run in which
     // every test passed. Printing logs straight to the terminal, instead of

@@ -61,7 +61,7 @@ const followOrder = async (name: string, by: MakingStep['by'], { room, orders }:
   const { product, bill, quantity, mayExceed, from, to, start, due, materials, operations } = making.order(name);
   const head = {
     // The app's form takes no quantity below zero. Zero is as good: neither is released.
-    product: room.idOf(product), quantity: Math.max(0, Number(quantity)), bill: bill && room.idOf(bill), material_warehouse: room.idOf(from), product_warehouse: room.idOf(to), start_on: start, due_on: due,
+    product: room.idOf(product), quantity: Math.max(0, Number(quantity)), bill: bill && room.idOf(bill), material_warehouse: from && room.idOf(from), product_warehouse: room.idOf(to), start_on: start, due_on: due,
     may_exceed_percent: Number(mayExceed),
   };
   const old = orders.get(name);
@@ -78,7 +78,7 @@ const followOrder = async (name: string, by: MakingStep['by'], { room, orders }:
   for (const { line, item, quantity: base_quantity, waste, how, operation, warehouse, planned } of materials)
     await room.seed('erp_work_order_material', {
       work_order, line_number: line, item: room.idOf(item), base_unit: (await room.row('erp_item', room.idOf(item))).base_unit, base_quantity: Number(base_quantity), waste_percent: Number(waste),
-      how_taken: how.replace(' ', '_'), operation: operation === null ? null : numbered.get(operation), warehouse: room.idOf(warehouse), planned_quantity: Number(planned),
+      how_taken: how.replace(' ', '_'), operation: operation === null ? null : numbered.get(operation), warehouse: warehouse && room.idOf(warehouse), planned_quantity: Number(planned),
     });
   await room.write('erp_work_order', { id: work_order, last_line_number: Math.max(0, ...materials.map(({ line }) => line)) });
 };

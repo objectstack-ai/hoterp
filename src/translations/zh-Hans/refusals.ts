@@ -1,4 +1,5 @@
 import type { refusals, RefusalCode } from '../../posting/refusals.js';
+import { MAINTENANCE_REFUSALS } from './maintenance-refusals.js';
 import { MAKING_REFUSALS } from './making-refusals.js';
 import { MORE, ORDER_REFUSALS } from './order-refusals.js';
 
@@ -7,7 +8,11 @@ export type Translated = {
   [C in RefusalCode]: { message: string } & (Declared[C] extends { reasons: infer R } ? { reasons: Record<keyof R, { message: string }> } : unknown);
 };
 
-/** The refusals of `src/posting/refusals.ts` in Simplified Chinese, each written once; those of stage 2 are in `order-refusals.ts` and those of stage 4 in `making-refusals.ts`. */
+/**
+ * The refusals of `src/posting/refusals.ts` in Simplified Chinese, each written once; those of stage 2 are in `order-refusals.ts`, those of stage 4 in
+ * `making-refusals.ts` and those of maintenance in `maintenance-refusals.ts`. `{{reason}}` is left out: a body passes the
+ * English label of the reason, so the sentence says which kind of reason it is instead.
+ */
 const REFUSALS: Translated = {
   DOCUMENT_NOT_FOUND: { message: '这张单据已不存在，或者你无权查看。' },
   NOT_ALLOWED: { message: '你没有这项操作的权限，请找管理员开通。' },
@@ -157,6 +162,8 @@ const REFUSALS: Translated = {
       bill: { message: '这一行不能移到另一张物料清单。请在这里删除，再到那张物料清单添加。' },
       work_order: { message: '这一行不能移到另一张工单。请在这里删除，再到那张工单添加。' },
       issue: { message: '明细行不能移到另一张领料单或退料单。请在这里删除，再到那张单据添加。' },
+      job: { message: '明细行不能移到另一张工单。请在这里删除，再到那张工单添加。' },
+      plan: { message: '明细行不能移到另一个计划。请在这里删除，再到那个计划添加。' },
     },
   },
   WAREHOUSE_STAYS: { message: '{{document}} 已填写盘点数量，不能更换仓库。请为另一个仓库新建盘点单。' },
@@ -200,6 +207,7 @@ const REFUSALS: Translated = {
 
   ...ORDER_REFUSALS,
   ...MAKING_REFUSALS,
+  ...MAINTENANCE_REFUSALS,
 };
 
 /** What an action or a hook refuses, by the codes it declares, so that a code added there needs its sentence only here. */

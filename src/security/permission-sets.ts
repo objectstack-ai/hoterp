@@ -1,6 +1,7 @@
 import { definePermissionSet } from '@objectstack/spec/security';
 
-// The role tables of docs/stages/01/design.md, docs/stages/02/design.md and docs/stages/04/design.md. An object is open to its whole organization (`sharingModel`), so what a set
+// The role tables of docs/stages/01/design.md, docs/stages/02/design.md, docs/stages/04/design.md and
+// docs/stages/06-equipment/design.md. An object is open to its whole organization (`sharingModel`), so what a set
 // leaves out is what its holder cannot do. `allowDelete` alone removes only what one created: `deletesAll` adds the rest.
 const read = { allowRead: true };
 const enter = { allowRead: true, allowCreate: true, allowEdit: true };
@@ -47,6 +48,26 @@ const bills = { erp_bill_of_materials: read, erp_bill_of_materials_line: read, e
 const issues = { erp_material_issue: { ...enter, ...remove }, erp_material_issue_line: { ...enter, ...remove } };
 /** For whoever holds `erp_see_costs`: what an hour cost when a report was posted. */
 const reportCosts = { erp_production_report_cost: read };
+/** Every employee sees all machines, their plans, jobs and standstills (docs/stages/06-equipment/design.md, *Choices this design makes*). */
+const maintenance = {
+  erp_equipment: read,
+  erp_equipment_group: read,
+  erp_maintenance_plan: read,
+  erp_maintenance_plan_step: read,
+  erp_maintenance_plan_part: read,
+  erp_maintenance_job: read,
+  erp_maintenance_job_step: read,
+  erp_maintenance_job_part: read,
+  erp_equipment_standstill: read,
+};
+/** Nobody deletes a job. The hooks of its steps and parts say which of them may go, whoever added them. */
+const jobs = {
+  erp_maintenance_job: enter,
+  erp_maintenance_job_step: { ...enter, ...remove },
+  erp_maintenance_job_part: { ...enter, ...remove },
+};
+/** What parts and outside work need. The unit cost on a line is for who holds `erp_see_costs`. */
+const partsAndFirms = { erp_supplier: read, erp_stock_movement: read, erp_stock_movement_line: read };
 /** Every one of these can be exported too. */
 const exported = <O extends object>(objects: O) =>
   Object.fromEntries(Object.entries(objects).map(([object, rights]) => [object, { ...rights, ...exportable }]));
@@ -54,9 +75,9 @@ const exported = <O extends object>(objects: O) =>
 export const EmployeePermissions = definePermissionSet({
   name: 'erp_employee',
   label: 'Employee',
-  description: 'Sees items, warehouses and what is on hand. Every member has it.',
+  description: 'Sees items, warehouses, what is on hand, and the machines with their maintenance, and reports faults. Every member has it.',
   isDefault: true,
-  objects: { ...masterData, erp_stock_balance: read },
+  objects: { ...masterData, erp_stock_balance: read, ...maintenance },
 });
 
 export const StockClerkPermissions = definePermissionSet({
@@ -248,6 +269,36 @@ export const FetchesMaterialsPermissions = definePermissionSet({
   objects: { ...masterData, erp_stock_balance: read, erp_work_order: read, erp_work_order_material: read, erp_work_order_operation: read, ...issues },
   systemPermissions: ['erp_enter_issues', 'erp_post_issues', 'erp_see_short_materials'],
   rowLevelSecurity: deletesAll('erp_material_issue'),
+});
+
+export const TechnicianPermissions = definePermissionSet({
+  name: 'erp_technician',
+  label: 'Technician',
+  description: 'Works on maintenance jobs: enters, starts and finishes them, and asks for parts.',
+  objects: { ...masterData, erp_stock_balance: read, ...maintenance, ...jobs, ...partsAndFirms },
+  systemPermissions: ['erp_work_on_maintenance'],
+});
+
+export const MaintenanceManagerPermissions = definePermissionSet({
+  name: 'erp_maintenance_manager',
+  label: 'Maintenance Manager',
+  description: 'Everything a technician does, and keeps machines, plans and standstills, cancels planned jobs, reopens jobs and sees what outside work cost.',
+  objects: {
+    ...masterData,
+    erp_stock_balance: read,
+    ...partsAndFirms,
+    ...exported({
+      erp_equipment: { ...enter, ...remove },
+      erp_equipment_group: { ...enter, ...remove },
+      erp_maintenance_plan: { ...enter, ...remove },
+      erp_maintenance_plan_step: { ...enter, ...remove },
+      erp_maintenance_plan_part: { ...enter, ...remove },
+      ...jobs,
+      erp_equipment_standstill: { ...enter, ...remove },
+    }),
+  },
+  systemPermissions: ['erp_work_on_maintenance', 'erp_manage_maintenance', 'erp_see_maintenance_costs'],
+  rowLevelSecurity: deletesAll('erp_equipment', 'erp_equipment_group', 'erp_maintenance_plan', 'erp_equipment_standstill'),
 });
 
 export const SeesCostsPermissions = definePermissionSet({

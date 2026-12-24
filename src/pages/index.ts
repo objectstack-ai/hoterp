@@ -8,6 +8,8 @@ export { DeliveryNote } from './delivery-note.page.js';
 export { PickingSlip } from './picking-slip.page.js';
 export { PurchaseOrderPrint } from './purchase-order-print.page.js';
 export { SalesOrderPrint } from './sales-order-print.page.js';
+export { MachinePage, MaintenanceJobPage, MaintenancePlanPage } from './maintenance.page.js';
+export { MaintenanceJobSheet } from './maintenance-job-sheet.page.js';
 export { DeliveryPage, PurchaseOrderPage, PurchaseReceiptPage, SalesOrderPage } from './trade-documents.page.js';
 export { JobSheet } from './job-sheet.page.js';
 export { MaterialList } from './material-list.page.js';

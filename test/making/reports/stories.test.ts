@@ -116,7 +116,7 @@ describe('Random reports come out as the second calculation has them', () => {
       const values = {
         // A draft of less than nothing is refused here when it is saved, and there when it is released, as one of nothing is.
         product: shop.idOf(product), quantity: Math.max(0, Number(quantity)), may_exceed_percent: Number(mayExceed),
-        material_warehouse: shop.idOf(from), product_warehouse: shop.idOf(to), start_on: start, due_on: due,
+        material_warehouse: from && shop.idOf(from), product_warehouse: shop.idOf(to), start_on: start, due_on: due,
       };
       const ok = async (answer: Promise<Answer>) => expect(await answer).toMatchObject({ ok: true });
       const isNew = !orders.has(name);
@@ -137,7 +137,7 @@ describe('Random reports come out as the second calculation has them', () => {
       const lines = new Map(there[1].map((line) => [Number(line.line_number), line]));
       for (const { line, item, quantity: each, waste, how, operation: at, warehouse } of materials) {
         const material = {
-          item: shop.idOf(item), base_quantity: Number(each), waste_percent: Number(waste), how_taken: how.replaceAll(' ', '_'), operation: at === null ? null : steps.get(at)!.id, warehouse: shop.idOf(warehouse),
+          item: shop.idOf(item), base_quantity: Number(each), waste_percent: Number(waste), how_taken: how.replaceAll(' ', '_'), operation: at === null ? null : steps.get(at)!.id, warehouse: warehouse && shop.idOf(warehouse),
         };
         if (lines.has(line)) await ok(shop.edit('erp_work_order_material', lines.get(line)!.id, material));
         else expect((await shop.create('production', 'erp_work_order_material', { work_order: id, ...material })).line_number).toBe(line);

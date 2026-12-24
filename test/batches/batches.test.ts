@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { day } from '../fixtures/stock-company';
-import config from '../../objectstack.config';
+import config from '../fixtures/config';
 import { openStockroom, UNITS } from '../movements/stockroom';
 import { ExpiringBatches } from '../../src/reports/expiring-batches.report';
 import { fillingIn } from './filling-in';

@@ -128,3 +128,22 @@ export const SeeShortMaterials = defineCapability({
   description: 'See which materials work orders still need, what is there for them and what is short.',
   scope: 'org',
 });
+// Maintenance (docs/stages/06-equipment/design.md). The design names the capability for the costs. The two others say which set an action asks for.
+export const SeeMaintenanceCosts = defineCapability({
+  name: 'erp_see_maintenance_costs',
+  label: 'See and enter maintenance costs',
+  description: 'See and enter what an outside firm charged for a maintenance job.',
+  scope: 'org',
+});
+export const WorkOnMaintenance = defineCapability({
+  name: 'erp_work_on_maintenance',
+  label: 'Work on maintenance jobs',
+  description: 'Start and finish maintenance jobs, make the next job of a plan now, ask for parts, cancel a job without a plan, and say that a machine stands still or runs again.',
+  scope: 'org',
+});
+export const ManageMaintenance = defineCapability({
+  name: 'erp_manage_maintenance',
+  label: 'Manage maintenance jobs',
+  description: 'Cancel a maintenance job of a plan, and reopen a job.',
+  scope: 'org',
+});

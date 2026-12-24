@@ -37,3 +37,13 @@ export { CheckMaterials, ShortMaterials } from './short-materials.action.js';
 export {
   CancelWorkOrder, ChangeWorkOrderDates, CopyWorkOrder, FinishWorkOrder, LoadBill, ReleaseWorkOrder, ReopenWorkOrder,
 } from './work-orders.action.js';
+export { AskForMaintenanceParts } from './ask-for-maintenance-parts.action.js';
+export { CancelMaintenance } from './cancel-maintenance.action.js';
+export { EnterMaintenanceCost } from './enter-maintenance-cost.action.js';
+export { FinishMaintenance } from './finish-maintenance.action.js';
+export { MaintenanceRunsAgain, MaintenanceStandsStill } from './maintenance-standstill.action.js';
+export { MakeMaintenanceJobNow } from './make-maintenance-job-now.action.js';
+export { PrintMaintenanceJob } from './print-maintenance-job.action.js';
+export { ReopenMaintenance } from './reopen-maintenance.action.js';
+export { ReportMaintenanceFault } from './report-maintenance-fault.action.js';
+export { StartMaintenance } from './start-maintenance.action.js';

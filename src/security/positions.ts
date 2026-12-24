@@ -48,11 +48,26 @@ export const FetchesMaterialsPosition = definePosition({
   description: 'Issues materials for work orders and brings them back. Usually held beside another position.',
   permissionSets: ['erp_fetches_materials'],
 });
+export const TechnicianPosition = definePosition({
+  name: 'erp_technician',
+  label: 'Technician',
+  description: 'Maintains and repairs machines.',
+  permissionSets: ['erp_technician'],
+});
+export const MaintenanceManagerPosition = definePosition({
+  name: 'erp_maintenance_manager',
+  label: 'Maintenance Manager',
+  description: 'Keeps the machines and their plans, and sees that they are maintained.',
+  permissionSets: ['erp_maintenance_manager'],
+});
 export const AdministratorPosition = definePosition({
   name: 'erp_administrator',
   label: 'HotERP Administrator',
-  description: 'Does what a clerk, a manager, a master data keeper, sales, purchasing, production and the shop floor do.',
-  permissionSets: ['erp_employee', 'erp_stock_clerk', 'erp_stock_manager', 'erp_master_data', 'erp_sales', 'erp_purchasing', 'erp_production', 'erp_shop_floor', 'erp_fetches_materials'],
+  description: 'Does what a clerk, a manager, a master data keeper, sales, purchasing, production, the shop floor, a technician and a maintenance manager do.',
+  permissionSets: [
+    'erp_employee', 'erp_stock_clerk', 'erp_stock_manager', 'erp_master_data', 'erp_sales', 'erp_purchasing', 'erp_production', 'erp_shop_floor', 'erp_fetches_materials',
+    'erp_technician', 'erp_maintenance_manager',
+  ],
 });
 export const SeesCostsPosition = definePosition({
   name: 'erp_sees_costs',

@@ -7,6 +7,9 @@
  * 未发 and 未收 open, 已发 delivered, 已收 received, 补货 replacement, 服务 service, 版次 revision. With production: 物料清单 bill of materials, 生产工单
  * or 工单 work order, 用料 material, 工序 operation, 工作中心 work center, 下达 release, 完工 finish, 领料 issue, 退料 return, 报工 report, 报工单 production
  * report, 开工 start, 合格 good, 报废 scrapped, 欠扣 owed, 生产计划 Production, 车间 Shop Floor, 领料员 Fetches Materials.
+ * Of maintenance: 设备 machine and equipment,
+ * 维护计划 maintenance plan, 维护工单 maintenance job, 维护 maintenance and 维修 repair, 步骤 step, 备件 part, 领用 taken, 退回 brought back, 停机 standstill,
+ * 恢复运行 runs again, 报障 report a fault, 到期日 due on, 逾期 overdue, 技术员 technician, 设备主管 maintenance manager, 维护负责人 maintained by, 外协 outside work.
  */
 export const REASONS = {
   purchase: '采购',

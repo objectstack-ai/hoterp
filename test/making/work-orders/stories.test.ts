@@ -108,7 +108,7 @@ describe('Stories of work orders', () => {
       for (const line of making.order(id).materials.slice(known.length)) {
         const base_unit = (await shop.row('erp_item', shop.idOf(line.item))).base_unit;
         const line_number = Number((await shop.order(made.get(id)!)).last_line_number) + 1;
-        await shop.seed('erp_work_order_material', { work_order: made.get(id), line_number, item: shop.idOf(line.item), base_unit, base_quantity: 0, planned_quantity: 0, required_quantity: 0, how_taken: 'by_hand', released: true, warehouse: shop.idOf(line.warehouse) });
+        await shop.seed('erp_work_order_material', { work_order: made.get(id), line_number, item: shop.idOf(line.item), base_unit, base_quantity: 0, planned_quantity: 0, required_quantity: 0, how_taken: 'by_hand', released: true, warehouse: line.warehouse && shop.idOf(line.warehouse) });
         await shop.write('erp_work_order', { id: made.get(id), last_line_number: line_number });
       }
     }
@@ -186,7 +186,7 @@ describe('Stories of work orders', () => {
       return last;
     };
     const head = {
-      ...(order.bill === undefined ? {} : { bill: order.bill === null ? null : (made.get(order.bill) ?? null) }), quantity: Number(order.quantity), material_warehouse: shop.idOf(order.from), product_warehouse: shop.idOf(order.to),
+      ...(order.bill === undefined ? {} : { bill: order.bill === null ? null : (made.get(order.bill) ?? null) }), quantity: Number(order.quantity), material_warehouse: order.from && shop.idOf(order.from), product_warehouse: shop.idOf(order.to),
       ...(order.mayExceed === undefined ? {} : { may_exceed_percent: Number(order.mayExceed) }), ...(order.start === undefined ? {} : { start_on: order.start }), ...(order.due === undefined ? {} : { due_on: order.due }),
     };
     if (!made.has(order.id)) {
