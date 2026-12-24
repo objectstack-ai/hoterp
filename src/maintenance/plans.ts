@@ -64,13 +64,14 @@ export const machineRests = `
 export const jobOfPlan = `
       const earlier = ['done', 'cancelled'].includes(ctx.input.status);
       const ofPlan = ctx.input.plan ? await ctx.api.object('erp_maintenance_plan').findOne({ where: { id: ctx.input.plan }, fields: ['id', 'equipment'] }) : null;
+      if (ctx.input.plan && !ofPlan) throw { code: 'DOCUMENT_NOT_FOUND' }; // deleted a moment ago
       if (ofPlan) ctx.input.equipment = ofPlan.equipment;
       const machine = ctx.input.equipment ? await takeMachine(ctx.input.equipment) : null; // without one the platform refuses the job
       if (machine && !machine.active && !earlier) throw { code: 'MACHINE_INACTIVE', params: { machine: machineOf(machine) } };
       if (ofPlan) {
         ${DAYS}${DUE}
         const plan = await takePlan(ofPlan.id);
-        if (!plan || !machine) throw { code: 'DOCUMENT_NOT_FOUND' }; // deleted at this moment
+        if (!plan || !machine) throw { code: 'DOCUMENT_NOT_FOUND' }; // deleted while this waited
         if (!plan.active && !earlier) throw { code: 'PLAN_INACTIVE', params: { plan: plan.name } };
         const about = { plan: plan.name, machine: machineOf(machine) };
         const [last] = await ctx.api.object('erp_maintenance_job').find({ where: { plan: plan.id }, orderBy: [{ field: 'plan_job_number', order: 'desc' }], limit: 1 });
