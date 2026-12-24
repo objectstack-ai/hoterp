@@ -1,17 +1,17 @@
 import { definePage } from '@objectstack/spec/ui';
 
-const heading = (content: string, visibleWhen: string) => ({ type: 'element:text' as const, visibleWhen, properties: { content, variant: 'h1' as const } });
+const heading = (content: { en: string; 'zh-Hans': string }, visibleWhen: string) => ({ type: 'element:text' as const, visibleWhen, properties: { content, variant: 'h1' as const } });
 
 /** Says at once whether the goods have moved: a slip of a draft, or of what was taken back, must not pass for a real one. */
 const headings = [
-  { type: 'receipt', label: 'Receipt', of: 'a Receipt' },
-  { type: 'issue', label: 'Issue', of: 'an Issue' },
-  { type: 'transfer', label: 'Transfer', of: 'a Transfer' },
-].flatMap(({ type, label, of }) => [
-  heading(`Draft ${label}`, `record.movement_type == '${type}' && record.status == 'draft'`),
-  heading(label, `record.movement_type == '${type}' && record.status == 'posted'`),
-  heading(`Reversal of ${of}`, `record.movement_type == '${type}' && record.status == 'reversal'`),
-  heading(`Reversed ${label}`, `record.movement_type == '${type}' && record.status == 'reversed'`),
+  { type: 'receipt', label: 'Receipt', of: 'a Receipt', zh: '入库单' },
+  { type: 'issue', label: 'Issue', of: 'an Issue', zh: '出库单' },
+  { type: 'transfer', label: 'Transfer', of: 'a Transfer', zh: '调拨单' },
+].flatMap(({ type, label, of, zh }) => [
+  heading({ en: `Draft ${label}`, 'zh-Hans': `${zh}（草稿）` }, `record.movement_type == '${type}' && record.status == 'draft'`),
+  heading({ en: label, 'zh-Hans': zh }, `record.movement_type == '${type}' && record.status == 'posted'`),
+  heading({ en: `Reversal of ${of}`, 'zh-Hans': `${zh}（冲销单）` }, `record.movement_type == '${type}' && record.status == 'reversal'`),
+  heading({ en: `Reversed ${label}`, 'zh-Hans': `${zh}（已冲销）` }, `record.movement_type == '${type}' && record.status == 'reversed'`),
 ]);
 
 const details = (fields: string[], visibleWhen?: string) => ({ type: 'record:details' as const, visibleWhen, properties: { sections: [{ columns: 3 as const, fields }] } });
@@ -39,7 +39,6 @@ export const MovementSlip = definePage({
           properties: {
             childObject: 'erp_stock_movement_line',
             relationshipField: 'stock_movement',
-            title: 'Lines',
             readonly: true,
             sort: [{ field: 'line_number', order: 'asc' }],
             columns: [{ name: 'line_number' }, { name: 'item_code' }, { name: 'item' }, { name: 'batch' }, { name: 'quantity' }, { name: 'unit' }],

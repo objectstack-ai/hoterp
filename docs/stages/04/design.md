@@ -195,7 +195,8 @@ stage 1. A reversal cannot be reversed.
      stay as they were and nothing can be posted for it, a return or a reversal neither. **Change Dates** sets *start on*, *due on* and
      the note of a released order without reopening it; the due date is not before the start here either. On a reopened order:
      - a material that has been released keeps its item and its warehouse; one that an issue or return line or a ledger row names,
-       whatever the state of that document, is not deleted either and keeps how it is taken;
+       whatever the state of that document, is not deleted either and from then on keeps how it is taken. A change made before a document
+       named it stands, and Release accepts it;
      - an operation that a report names, whatever its state, is not deleted and does not stop being reported;
      - while a report of the order is posted and not reversed, its last operation is not deleted or renumbered, and nothing is added or
        renumbered behind it;
