@@ -28,7 +28,7 @@ export const ITEMS = {
 export function start(options: ModelOptions = {}): Model {
   clock = NOON;
   documents = 0;
-  const fresh = createModel({ ...options, now: () => (clock += 1000) });
+  const fresh = createModel({ now: () => (clock += 1000), ...options });
   for (const item of Object.values(ITEMS)) expect(fresh.saveItem(item)).toEqual(OK);
   fresh.saveUnit('SCREW', 'box', 200);
   fresh.saveUnit('OIL', 'US gallon', '3.78541');
@@ -39,11 +39,19 @@ export function start(options: ModelOptions = {}): Model {
   return fresh;
 }
 /** Begins anew on an empty model. */
-export const begin = () => {
-  model = start();
+export const begin = () => beginOn(start());
+export const beginOn = (fresh: Model) => {
+  model = fresh;
 };
-export const beginWith = (options: ModelOptions) => {
-  model = start(options);
+/** Does something as if it were the day T + n. */
+export const onDay = <R>(n: number, work: () => R): R => {
+  const before = clock;
+  clock = NOON + n * DAY;
+  try {
+    return work();
+  } finally {
+    clock = before;
+  }
 };
 /** It is midday on another day now. */
 export const moveTo = (day: string) => {

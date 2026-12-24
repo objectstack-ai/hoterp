@@ -186,6 +186,8 @@ export interface BillingSide {
   /** Rule 85: refuses to confirm a sales order. */
   checkCredit: (order: string) => void;
   onHold: (customer: string) => boolean;
+  /** Of an order as it stands. */
+  totalWithTax: (order: string) => bigint;
 }
 
 /** And what the costs of part 3C say. */
@@ -231,7 +233,7 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
   const orders: OrderSide = { protect: () => {}, coming: () => 0n, names: () => false, hasOpenLines: () => false };
   /** And `bills.ts` here. */
   const billing: BillingSide = {
-    installed: false, billed: () => 0n, toCredit: () => 0n, names: () => false, checkCredit: () => {}, onHold: () => false,
+    installed: false, billed: () => 0n, toCredit: () => 0n, names: () => false, checkCredit: () => {}, onHold: () => false, totalWithTax: () => 0n,
   };
   const accountsClosings: Day[] = [];
   const accountsClosedThrough = () => accountsClosings.at(-1) ?? '';

@@ -1,11 +1,11 @@
 /** Short ways to write what the examples of cost need. They work on the model of `bench.ts`, which `begin` replaces with one that has costs. */
 import { expect } from 'vitest';
-import { beginWith, model, move, OK, T } from './bench';
-import type { AddedCost, Decimal, Goods, Movement, PlainBill, SetCost } from './model';
+import { beginOn, model, move, OK, T } from './bench';
+import type { AddedCost, Bill, BillLine, Decimal, Goods, Movement, SetCost } from './model';
+import { startMoney } from './money-bench';
 
 export const begin = (costs = true) => {
-  beginWith({ billing: true, costs });
-  expect(model.saveSupplier({ code: 'HOLZ', currency: 'EUR' })).toEqual(OK);
+  beginOn(startMoney({ billing: true, costs }));
 };
 
 type Stocked = [item: string, quantity: number, unitCost?: Decimal];
@@ -22,14 +22,31 @@ export const issued = (id: string, lines: [item: string, quantity: number][], re
 export const ordered = (order: string, line = 1): Goods => ({ order, line });
 export const plain = (movement: string, line = 1): Goods => ({ movement, line });
 
-type BillRest = Partial<Omit<PlainBill, 'id' | 'lines'>>;
-const headOf = ({ side = 'purchase', kind = 'bill', date = T(), partner = side === 'sales' ? 'NORTH' : 'MILL', currency = 'USD' }: BillRest) => ({ side, kind, date, partner, currency });
-/** Posts a bill, and gives nothing back. A credit names the line of a bill that it corrects. */
-export const billed = (id: string, lines: PlainBill['lines'], rest: BillRest = {}) => expect(model.plainBills.post({ id, ...headOf(rest), lines })).toEqual(OK);
-export const credit = (id: string, lines: (Omit<PlainBill['lines'][number], 'credits'> & { bill: string; line?: number })[], rest: BillRest = {}) =>
-  model.plainBills.post({ id, ...headOf({ ...rest, kind: 'credit' }), lines: lines.map(({ bill, line = 1, ...more }) => ({ ...more, credits: { bill, line } })) });
+/** `amount` is the line's, without tax. A sales bill has the order's price; there it is only looked at. */
+interface Billed { goods?: Goods; category?: string; quantity?: number; amount: number }
+interface Credited { bill: string; line?: number; quantity?: number; amount?: number; forGoodsSentBack?: boolean }
+type BillRest = Partial<Pick<Bill, 'side' | 'kind' | 'date' | 'partner' | 'currency'>>;
+/** Saves and posts it. A supplier's document gets a number and the total it comes to, and what differs from the order is accepted. */
+const postBill = (id: string, { side = 'purchase', kind = 'bill', currency, partner = side === 'sales' ? 'NORTH' : currency === 'EUR' ? 'HOLZ' : 'MILL', ...head }: BillRest, lines: BillLine[]) => {
+  const bill: Bill = { id, side, kind, partner, currency, ...head, lines };
+  expect(model.money.saveBill(bill)).toEqual(OK);
+  if (side === 'purchase' && kind !== 'settled outside') {
+    const paper = kind === 'credit' ? lines.reduce((sum, { amount }) => sum + Number(amount), 0) : model.money.showBill(id).total;
+    expect(model.money.saveBill({ ...bill, number: id, paper, lines: lines.map((line, index) => ({ ...line, line: index + 1 })) })).toEqual(OK);
+    expect(model.money.acceptDifference(id)).toEqual(OK);
+  }
+  return model.money.postBill(id);
+};
+export const billed = (id: string, lines: Billed[], rest: BillRest = {}) => {
+  const priced = lines.map(({ amount, ...line }) => ({ ...line, ...(rest.side === 'sales' ? {} : { price: amount / (line.quantity ?? 1) }) }));
+  expect(postBill(id, rest, priced)).toEqual(OK);
+  expect(model.money.showBill(id).lines.map(({ amount }) => Number(amount))).toEqual(lines.map(({ amount }) => amount));
+};
+/** Each line names the line of a bill that it corrects. */
+export const credit = (id: string, lines: Credited[], rest: BillRest = {}) =>
+  postBill(id, { ...rest, kind: 'credit' }, lines.map(({ bill, line = 1, ...more }) => ({ ...more, credits: { bill, line } })));
 export const credited = (...given: Parameters<typeof credit>) => expect(credit(...given)).toEqual(OK);
-export const billReversed = (id: string, date = T()) => expect(model.plainBills.reverse(id, `${id} reversed`, date)).toEqual(OK);
+export const billReversed = (id: string, date = T()) => expect(model.money.reverseBill(id, `${id} reversed`, { date })).toEqual(OK);
 
 export const setCost = (id: string, document: string, cost: Decimal, { line = 1, ...rest }: Partial<SetCost & { line: number }> = {}) =>
   model.costs.post({ id, kind: 'set cost', lines: [{ document, line, cost }], ...rest });

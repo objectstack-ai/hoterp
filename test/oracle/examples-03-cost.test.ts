@@ -216,7 +216,7 @@ describe('what goods cost', () => {
   it('EX-03-64 freight for goods that are partly sold', () => {
     received('R', [['DESK', 10, 100]], { date: T(-3) });
     issued('I', [['DESK', 4]], { date: T(-2) });
-    billed('FREIGHT', [{ amount: 50, category: 'freight' }]);
+    billed('FREIGHT', [{ amount: 50, category: 'Freight' }]);
     done(addCost('F', ['R'], { bill: { bill: 'FREIGHT', line: 1 } }));
     expect(valueRows('R')).toEqual([[T(-3), 'price, expected', '1000'], [T(), 'added', '50']]);
     expect(valueRows('I')).toEqual([[T(-2), 'average', '-400'], [T(), 'average', '-20']]);
@@ -239,7 +239,7 @@ describe('what goods cost', () => {
     done(model.money.saveTaxRate({ code: 'NON-REFUNDABLE', percent: '7.25', isCost: true }));
     bought('P', [['DESK', 10, { price: 100, taxRate: 'NON-REFUNDABLE' }]]);
     get('R', 10, -1);
-    billed('B', [{ goods: ordered('P'), quantity: 10, amount: 1000, tax: '72.5' }]);
+    billed('B', [{ goods: ordered('P'), quantity: 10, amount: 1000 }]);
     expect(valueRows('R')).toEqual([[T(-1), 'price, expected', '1072.5'], [T(), 'price, expected', '-1072.5'], [T(), 'price', '1072.5']]);
   });
 
@@ -297,7 +297,7 @@ describe('earned', () => {
     done(deliver([['A', 1, 10]], { id: 'D' }));
     billed('B', [{ goods: ordered('A'), quantity: 10, amount: 1800 }], { side: 'sales' });
     done(sendBack('D', [[1, 2]]));
-    credited('C1', [{ bill: 'B', quantity: 2, amount: 360 }], { side: 'sales' });
+    credited('C1', [{ bill: 'B', quantity: 2 }], { side: 'sales' });
     credited('C2', [{ bill: 'B', amount: 50 }], { side: 'sales' });
     expect(model.costs.margins()).toMatchObject([
       { bill: 'B', quantity: '10', amount: '1800', cost: '1150', margin: '650' }, { bill: 'C1', quantity: '-2', amount: '-360', cost: '-230', margin: '-130' },
@@ -374,10 +374,10 @@ describe('month and accounting', () => {
   it('EX-03-108 freight in the journal', () => {
     received('R', [['DESK', 10, 100]], { date: T(-9) });
     billed('B', [{ goods: plain('R'), quantity: 10, amount: 1000 }], { date: T(-8) });
-    billed('FREIGHT', [{ amount: 50, category: 'freight' }], { date: T(-7) });
+    billed('FREIGHT', [{ amount: 50, category: 'Freight' }], { date: T(-7) });
     done(addCost('F', ['R'], { bill: { bill: 'FREIGHT', line: 1 }, date: T(-7) }));
     closeThrough(-1);
-    expect(model.costs.export()).toEqual([{ through: T(-1), lines: { stock: '1050', freight: '-50', 'cost of goods': '-1000' } }]);
+    expect(model.costs.export()).toEqual([{ through: T(-1), lines: { stock: '1050', Freight: '-50', 'cost of goods': '-1000' } }]);
   });
 
   it('EX-03-111 bought and sold without a name', () => {
@@ -444,13 +444,13 @@ describe('where two rules meet', () => {
     received('R1', [['DESK', 10, 90]], { date: T(-9) });
     buyDesks(100);
     get('R2', 10, -6);
-    billed('FREIGHT', [{ amount: 50, category: 'freight' }], { date: T(-5) });
+    billed('FREIGHT', [{ amount: 50, category: 'Freight' }], { date: T(-5) });
     done(addCost('F', ['R2'], { bill: { bill: 'FREIGHT', line: 1 }, date: T(-5) }));
     expect(model.costs.addedToGone()).toEqual([]);
     done(sendBack('R2', [[1, 10]], { date: T(-3) }));
     expect([left('DESK', T(-4)), left('DESK', T(-3))]).toEqual([stock(20, 1950), stock(10, 900)]);
     expect(model.costs.addedToGone()).toEqual(['F']);
-    expect(model.plainBills.reverse('FREIGHT', 'X', T())).toEqual(refusedBy(76));
+    expect(model.money.reverseBill('FREIGHT', 'X')).toEqual(refusedBy(76));
     done(model.costs.reverse('F'));
     billReversed('FREIGHT');
   });
@@ -491,7 +491,7 @@ describe('where two rules meet', () => {
     bought('P', [1, 2, 3].map(() => ['DESK', 1, { price: 0.99, taxRate: 'NON-REFUNDABLE' }]));
     done(receive([1, 2, 3].map((line) => ['P', line, 1]), { id: 'R', date: T(-1) }));
     expect(worth('R')).toEqual(['1.06', '1.07', '1.06']);
-    billed('B', [['0.07', 1], ['0.08', 2], ['0.07', 3]].map(([tax, line]) => ({ goods: ordered('P', Number(line)), quantity: 1, amount: 0.99, tax })));
+    billed('B', [1, 2, 3].map((line) => ({ goods: ordered('P', line), quantity: 1, amount: 0.99 })));
     expect(worth('R')).toEqual(['1.06', '1.07', '1.06']);
     expect(model.costs.figures(null, T()).receivedNotBilled).toBe('0');
   });

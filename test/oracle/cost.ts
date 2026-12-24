@@ -6,13 +6,14 @@
  * is read from the valuations: the value ledger, item costs, margins, the month in figures and the cost journal. As nothing is kept
  * step by step, the answers are those of the app after its costing job has run. `run` says when it did, for rule 88.
  */
+import type { BillFigures } from './bills';
 import { formatDecimal, parseDecimal } from './decimal';
 import { addDays, cent, type MoneyData } from './money-data';
 import { ADMINISTRATOR, may, type PermissionSet } from './roles';
 import { divide, share } from './sharing';
 import { compare, keyOf, refuse, type Day, type Decimal, type Goods, type Stock } from './stock';
 import type { LineRef, Trade } from './trade';
-import { createValuation, goodsKey, worthOf, type BillFigures, type OrderCost, type PostedCostEntry, type Valuation } from './valuation';
+import { createValuation, goodsKey, worthOf, type OrderCost, type PostedCostEntry, type Valuation } from './valuation';
 
 /** A line of a posted receipt or count, named by its document. */
 export interface CostLine { document: string; line: number }
@@ -271,13 +272,14 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
     const billLine = (ref: { bill: string; line: number }) => inForce.find(({ id }) => id === ref.bill)!.lines.find(({ line }) => line === ref.line)!;
     return inForce.flatMap((bill) => bill.lines.map((line) => {
       const sign = bill.kind === 'credit' ? -1n : 1n;
+      const quantity = line.quantity ?? 0n;
       const goods = line.goods ?? (line.credits && billLine(line.credits).goods);
       const item = goods ? itemOfGoods(goods) : null;
       const amount = sign * data.toCompany(line.amount, bill.rate);
-      const cost = goods && line.quantity > 0n ? sign * costOf(line.quantity, deliveredOn(goods, valuation, LAST_DAY)) : 0n;
-      const isMissing = item !== null && line.quantity > 0n && missing.has(item);
+      const cost = goods && quantity > 0n ? sign * costOf(quantity, deliveredOn(goods, valuation, LAST_DAY)) : 0n;
+      const isMissing = item !== null && quantity > 0n && missing.has(item);
       return {
-        bill: bill.id, line: line.line, date: bill.date, customer: bill.partner, item, quantity: formatDecimal(sign * line.quantity), amount: formatDecimal(amount),
+        bill: bill.id, line: line.line, date: bill.date, customer: bill.partner, item, quantity: formatDecimal(sign * quantity), amount: formatDecimal(amount),
         cost: isMissing ? null : formatDecimal(cost), margin: isMissing ? null : formatDecimal(amount - cost),
       };
     }));
@@ -387,6 +389,7 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
   };
   /** Rule 88, and rule 89 for the figures that are stored. A reopening waits for nothing and stores none. */
   const mayClose = (day: Day) => {
+    if (!stock.costs.installed) return;
     const isReopened = day <= stock.accountsClosedThrough();
     const waiting = isReopened ? [] : notValued();
     if (waiting.length > 0) refuse(88, `Not valued yet: ${waiting.join(', ')}`);

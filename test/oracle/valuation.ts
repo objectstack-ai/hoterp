@@ -6,6 +6,7 @@
  * next, so what is worked out here for each day is also what the rows of the app must add up to (rule 73).
  */
 import { parseDecimal, PLACES } from './decimal';
+import type { BillFigures } from './bills';
 import { cent, type Exchange, type MoneyData } from './money-data';
 import { divide, share } from './sharing';
 import { compare, keyOf, type Day, type Goods, type Stock } from './stock';
@@ -13,33 +14,7 @@ import type { Trade } from './trade';
 
 type Row = Stock['inside']['ledger'][number];
 
-/** A posted bill or credit, as far as costs look at it. Amounts are in its own currency. */
-export interface BillFigures {
-  id: string;
-  side: 'sales' | 'purchase';
-  kind: 'bill' | 'credit' | 'settled outside';
-  date: Day;
-  rate: Exchange;
-  partner: string;
-  reverses?: string;
-  reversedBy?: string;
-  lines: BillLineFigures[];
-}
-export interface BillLineFigures {
-  line: number;
-  goods?: Goods;
-  /** The line that a line of a credit corrects. */
-  credits?: { bill: string; line: number };
-  /** In the base unit. Zero for a line without goods and for a credit that is *price only*. */
-  quantity: bigint;
-  /** Without tax. */
-  amount: bigint;
-  /** The line's share of the tax of its rate (rule 53), and whether that rate counts as cost. */
-  tax: bigint;
-  taxIsCost: boolean;
-  category?: string;
-  forGoodsSentBack?: boolean;
-}
+type BillLineFigures = BillFigures['lines'][number];
 
 /** What an order line is expected to cost from a day on. Without an amount or without a rate the line has no cost. */
 export interface OrderCost { day: Day; amount: bigint | null; ordered: bigint; currency: string; confirmedOn: Day; rate: Exchange | null }
@@ -145,10 +120,10 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
 
   // ---- Bills ----
 
-  const reversalDay = ({ reversedBy }: BillFigures) => (reversedBy === undefined ? undefined : bills().find(({ id }) => id === reversedBy)!.date);
+  const reversalDay = ({ reversedBy }: BillFigures) => (reversedBy === null ? undefined : bills().find(({ id }) => id === reversedBy)!.date);
   /** Posted, and neither reversed by that day nor itself a reversal. */
   const billsInForce = (day: Day, side: BillFigures['side']) => bills().filter((bill) => {
-    if (bill.side !== side || bill.reverses !== undefined || bill.date > day) return false;
+    if (bill.side !== side || bill.reverses !== null || bill.date > day) return false;
     const until = reversalDay(bill);
     return until === undefined || until > day;
   });
@@ -160,7 +135,7 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
     const credits = inForce.filter(({ kind }) => kind === 'credit').flatMap((credit) => credit.lines.map((line) => ({ credit, line })));
     return inForce.filter(({ kind }) => kind !== 'credit').flatMap((bill) => bill.lines.map((line) => {
       const cost = (of: BillFigures, { amount, tax, taxIsCost }: BillLineFigures) => toCompany(amount, of.rate) + (taxIsCost ? toCompany(tax, of.rate) : 0n);
-      const found: BillCost = { quantity: line.quantity, cost: 0n, bill, line, rateDifference: 0n, creditedForGoodsSentBack: 0n };
+      const found: BillCost = { quantity: line.quantity ?? 0n, cost: 0n, bill, line, rateDifference: 0n, creditedForGoodsSentBack: 0n };
       let [open, net, tax] = [line.amount, toCompany(line.amount, bill.rate), line.taxIsCost ? toCompany(line.tax, bill.rate) : 0n];
       for (const { credit, line: back } of credits) {
         if (back.credits?.bill !== bill.id || back.credits.line !== line.line) continue;
@@ -173,7 +148,7 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
         net -= netPart;
         tax -= taxPart;
         open -= back.amount;
-        found.quantity -= back.quantity;
+        found.quantity -= back.quantity ?? 0n;
         found.rateDifference += netPart + taxPart - cost(credit, back);
       }
       found.cost = net + tax;
