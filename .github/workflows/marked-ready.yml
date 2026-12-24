@@ -1,7 +1,7 @@
-# A required check of `main`. It exists only on the commit at which a pull request was marked ready, which happens after its
-# review has passed. A commit pushed later has none and cannot be merged until the pull request is made a draft and marked ready
-# again. It also lets the fleet arm auto-merge when all other checks have passed already: GitHub refuses that where nothing is
-# left to wait for.
+# A required check of `main`. It exists only on the commit at which a pull request was marked ready, which the rules allow only
+# after its review has passed. A commit pushed later has none and cannot be merged until the pull request is made a draft and
+# marked ready again. It also lets the fleet arm auto-merge when all other checks have passed already: GitHub refuses that
+# where nothing is left to wait for.
 name: Marked ready
 
 on:
@@ -16,4 +16,5 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - run: echo "Marked ready at this commit."
+      # Stays pending until auto-merge is armed, a few seconds after the pull request is marked ready.
+      - run: sleep 30

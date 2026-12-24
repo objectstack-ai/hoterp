@@ -135,8 +135,8 @@ in the PR.
 - **A PR stays a draft until its review has passed on its last commit.** The session that runs the stage then marks it ready and
   arms auto-merge, both in one file (`pr_ready`, `automerge_enable`); GitHub merges it, squashed, when the required checks of
   `main` are green. One of them, *Marked ready*, exists only on the commit that was marked ready, so a later push cannot be
-  merged: the session turns auto-merge off and makes the PR a draft again (`automerge_disable`, `pr_draft`) before it pushes, and
-  the PR is reviewed again. ⛔ A PR that waits for anything but its checks, such as the owner's agreement to a design, stays a
+  merged. ⛔ Before a later push the session turns auto-merge off and makes the PR a draft again (`automerge_disable`, `pr_draft`);
+  it is then reviewed again. ⛔ A PR that waits for anything but its checks, such as the owner's agreement to a design, stays a
   draft.
 - **Issues, comments, pull requests and merges are written as the fleet, `objectstack-fleet[bot]`**, never with a person's account
   (product owner's decision, 2026-12-24: 「应该要用车队技能吧」). From a clone of objectstack at its latest main, first with `--dry-run`:
