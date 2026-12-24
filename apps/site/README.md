@@ -23,7 +23,7 @@ The home page is there in English (`/`) and in Simplified Chinese (`/zh`). Both 
 of a stage or another text it takes from the README or the roadmap, and names the text. The
 documentation is in English only for now.
 
-The Chinese page has its own pictures, `docs/images/zh/`, with the names and sizes of the English ones. They show the demo company with the browser
+The Chinese page has its own pictures, `docs/images/zh/`, named like the English ones. They show the demo company with the browser
 set to Chinese. Its data is English, so the names of the items, warehouses and people were first changed to Chinese in the app; the page says so.
 
 The home page says that something works only when a release has it. As long as the README says at its top that there is no release yet, the
