@@ -3,6 +3,9 @@ import { createBills } from './bills';
 import { createCosts } from './cost';
 import { createExports } from './export';
 import { createMaking } from './making';
+import { createOutside } from './outside';
+import { createOutsideCosts } from './outside-cost';
+import { createPlanner } from './planner';
 import { createOwed } from './money';
 import { createMoneyData } from './money-data';
 import { createMonth } from './month';
@@ -31,10 +34,12 @@ export type Model = ReturnType<typeof createModel>;
 
 export function createModel({ currency = 'USD', costs: withCosts = false, billing = withCosts, ...options }: ModelOptions = {}) {
   const stock = createStock(options);
-  const trade = createTrade(stock.inside, currency);
-  const requests = createRequests(stock.inside, trade.inside);
-  const data = createMoneyData(stock.inside, currency);
+  /** One for all: a receipt of work done outside changes a purchase order and a work order. */
   const undo = createUndo(stock.inside.answer);
+  const trade = createTrade(stock.inside, currency, undo);
+  const requests = createRequests(stock.inside, trade.inside);
+  const making = createMaking(stock.inside, undo);
+  const data = createMoneyData(stock.inside, currency);
   const owed = createOwed(stock.inside, trade.inside, data.inside, undo, currency);
   const bills = createBills(stock.inside, trade.inside, data.inside, owed.inside, undo, currency);
   const exports = createExports(stock.inside, data.inside, owed.inside, bills.inside, undo);
@@ -42,16 +47,28 @@ export function createModel({ currency = 'USD', costs: withCosts = false, billin
   stock.inside.billing.installed = billing;
   const costs = createCosts(stock.inside, trade.inside, data.inside, currency, bills.inside.billFigures);
   if (withCosts) costs.install();
+  const { inside: valuations, run, ...costCalls } = costs;
+  const outsideCosts = createOutsideCosts(stock.inside, trade.inside, making.inside, data.inside, valuations, currency);
   return {
     ...stock.calls,
     ...trade.calls,
     ...requests,
-    making: createMaking(stock.inside),
+    making: making.calls,
+    outside: createOutside(stock.inside, trade.inside, making.inside, undo),
+    planning: createPlanner(stock.inside, trade, making),
     money: {
       ...data.calls, ...owed.calls, ...bills.calls, ...exports.calls, ...month,
       /** Parts 3A and 3B come to a company that has worked with the earlier stages. */
       install: () => void (stock.inside.billing.installed = true),
     },
-    costs,
+    costs: {
+      ...costCalls,
+      /** One run of the costing job, over all items and then over the work orders. */
+      run: () => {
+        run();
+        outsideCosts.run();
+      },
+      outside: outsideCosts.calls,
+    },
   };
 }

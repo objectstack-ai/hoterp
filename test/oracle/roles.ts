@@ -84,6 +84,16 @@ const TABLE = {
   "stop somebody else's work": ['production'],
   'reverse a report': ['production'],
   'follow a batch': ['production', 'clerk', 'manager'],
+  // Stage 5
+  'read the plan': ['purchasing', 'production', 'manager'],
+  'calculate the plan': ['purchasing', 'production'],
+  'read what is late for customers': ['purchasing', 'production', 'manager', 'sales'],
+  'order suggestions': ['purchasing'],
+  'request suggestions': ['purchasing', 'production'],
+  'make suggestions': ['production'],
+  'write how an item is planned': ['purchasing', 'production', 'master data'],
+  'write how a warehouse is planned': ['master data'],
+  'order outside work': ['purchasing'],
   // Only the actions do these, whoever presses the button.
   'write a ledger row': [],
   'write a balance': [],

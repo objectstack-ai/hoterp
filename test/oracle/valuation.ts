@@ -206,6 +206,23 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
     return found.filter((one) => one.day <= day).at(-1) ?? found[0];
   };
 
+  /** Rule 74: what receipt lines of an order line are worth that keep so much, and whether the order line has a price and a rate for it. */
+  const costOnOrder = (day: Day, costs: BillCost[], goods: Goods & { order: string }, kept: bigint[]) => {
+    const { final, open, notHere } = lay(costs, goods, kept);
+    const expected = open.map(() => 0n);
+    const cost = orderCost(day, goods.order, goods.line);
+    const hasPrice = cost !== undefined && cost.amount !== null;
+    const hasCost = hasPrice && cost.rate !== null;
+    const all = sum(open);
+    if (hasCost && all > 0n) {
+      if (cost.ordered === 0n) throw new Error(`${goods.order} line ${goods.line} keeps goods although nothing is ordered`);
+      const whole = divide(cost.amount! * all * cost.rate!.scale, cost.ordered * cost.rate!.digits, step);
+      const named = open.flatMap((quantity, at) => (quantity > 0n ? [at] : []));
+      share(whole, named.map((at) => open[at]), step).forEach((amount, index) => (expected[named[index]] = amount));
+    }
+    return { final, expected, open, notHere, hasPrice, hasCost };
+  };
+
   /** Rules 74 to 76: the parts of every row that brought goods in and has a cost of its own, and what has none. */
   const priced = (day: Day) => {
     const values = new Map<number, RowValue>();
@@ -255,22 +272,12 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
     }
     for (const { goods, rows } of receiptsOf.values()) {
       const kept = rows.map((index) => keeps(index, day));
-      const { final, open, notHere } = lay(costs, goods, kept);
+      const { final, expected, open, notHere, hasPrice, hasCost } = costOnOrder(day, costs, goods, kept);
       billedNotHere += notHere;
-      const expected = open.map(() => 0n);
-      const cost = orderCost(day, goods.order, goods.line);
-      const hasPrice = cost !== undefined && cost.amount !== null;
-      const all = sum(open);
-      if (hasPrice && cost.rate !== null && all > 0n) {
-        if (cost.ordered === 0n) throw new Error(`${goods.order} line ${goods.line} keeps goods although nothing is ordered`);
-        const whole = divide(cost.amount! * all * cost.rate.scale, cost.ordered * cost.rate.digits, step);
-        const named = open.flatMap((quantity, at) => (quantity > 0n ? [at] : []));
-        share(whole, named.map((at) => open[at]), step).forEach((amount, index) => (expected[named[index]] = amount));
-      }
       rows.forEach((index, at) => {
         const value = { ...NOTHING, final: final[at], expected: expected[at] };
         values.set(index, value);
-        if (open[at] === 0n || (hasPrice && cost.rate !== null)) return;
+        if (open[at] === 0n || hasCost) return;
         const { document, line } = ledger[index];
         const set = hasPrice ? undefined : setCost(day, document, line);
         if (set !== undefined) value.expected = atSetCost(open[at], kept[at], set);
@@ -402,5 +409,5 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
     ...entries.flatMap(({ date, reversedOn }) => (reversedOn === undefined ? [date] : [date, reversedOn])),
   ])].sort();
 
-  return { through, days, itemOn, isStock, keeps, rowOf, orderLineOf, isReversed, billCosts, billsInForce, toCompany, orderCost };
+  return { through, days, itemOn, isStock, keeps, rowOf, orderLineOf, isReversed, billCosts, billsInForce, toCompany, orderCost, costOnOrder };
 }
