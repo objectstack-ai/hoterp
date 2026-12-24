@@ -19,6 +19,9 @@ pnpm dev        # http://localhost:4002/_console/
 ```
 
 On an empty database the development server creates an administrator, `admin@objectos.ai` / `admin123`. Development only.
+It also loads a demo company, *Maple Lane Furniture*, and three people of it who sign in with the same password: `priya.nair@example.com`
+keeps the master data, `dana.whitfield@example.com` is a stock manager and `marcus.reyes@example.com` a stock clerk. An installation of your
+own starts empty.
 
 To run it with PostgreSQL in containers, create the `.env` file described in [`docker-compose.yml`](docker-compose.yml), then:
 

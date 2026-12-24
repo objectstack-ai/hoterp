@@ -79,6 +79,11 @@ const REFUSALS = {
     status: 409,
     params: ['item'],
   },
+  BASE_UNIT_IS_OTHER_UNIT: {
+    message: '{{item}} already has this as one of its other units. Delete it there first, or choose another base unit.',
+    status: 409,
+    params: ['item'],
+  },
 
   // 6, 7: never negative, lines of one item, warehouse and batch taken together
   NOT_ENOUGH_STOCK: {
@@ -265,6 +270,16 @@ const REFUSALS = {
   // A barcode has one answer, across items and their other units
   BARCODE_UNKNOWN: { message: 'Line {{line}}: no item or unit has the barcode {{barcode}}.', status: 400, params: ['line', 'barcode'] },
   BARCODE_TAKEN: { message: 'The barcode {{barcode}} already belongs to {{item}}.', status: 409, params: ['barcode', 'item'] },
+
+  // The tree of item groups
+  GROUP_INSIDE_ITSELF: {
+    message: '{{group}} cannot belong to itself.',
+    status: 409,
+    params: ['group', 'parent'],
+    reasons: {
+      through: { message: '{{group}} cannot belong to {{parent}}, because {{parent}} already belongs to {{group}}, directly or through other groups.' },
+    },
+  },
 } satisfies Record<string, { message: string; status: number; params?: string[]; reasons?: Record<string, { message: string }> }>;
 
 export type RefusalCode = keyof typeof REFUSALS;

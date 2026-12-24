@@ -30,6 +30,8 @@ RUN npx os build              # → dist/objectstack.json
 #
 # Pinned to the @objectstack/* version in package.json: move both together.
 FROM ghcr.io/objectstack-ai/objectstack:19.0.0
+# Not development, where an empty database is filled with the demo company.
+ENV NODE_ENV=production
 COPY --from=build --chown=node:node /app/dist/objectstack.json /srv/app/objectstack.json
 
 # OS_DATABASE_URL, OS_AUTH_SECRET, and OS_SECRET_KEY are injected at runtime —
