@@ -20,15 +20,16 @@ more. A posted mistake is put right by reversing the movement.
 
 ## Entering a Movement
 
-1. Open **Movements** and press **New Stock Movement**, on a phone the round **+**.
+1. Open **Movements** and press **New Stock Movement**, on a phone the round **+** at the bottom right.
 2. Choose the **Type**, then the **Reason** and the warehouse. A transfer has no reason, but two warehouses.
 3. Leave **Date** empty for today. If the goods moved earlier, enter that day. A later day than today is not possible.
 4. Press **Add line** for each item. Choose the item, or put the cursor in **Barcode** and scan. Enter the quantity.
 5. Press **Create**. The new draft opens. To change it later, open it and press **Edit**, then **Save**.
 
 - **Unit.** A line starts in the item's base unit. To receive screws by the box, scan the code on the box, or write the code of the
-  unit in **Unit**: `XBX` is a box. The usual ones are in [Codes of Units](./erp_stock_master_data.md#codes-of-units). Write any word, such
-  as *box*, and HotERP answers with the codes this item has. After saving, the line shows how many base units that is.
+  unit in **Unit**: `XBX` is a box. The usual ones are in [Codes of Units](./erp_stock_master_data.md#codes-of-units). If you do not
+  know the code, write the word, such as *box*: the line is not saved, and the message names the codes this item has. After saving, the
+  line shows how many base units that is.
 - **Barcode.** An item has a barcode, and so may each of its other units: scanning the code on a box enters the item *and* the unit
   *box*. The code is looked up when you save, and the field is then empty again. It replaces whatever item the line had.
 - **Batch.** An item kept in batches needs its batch on every line. Create the batch first if the goods are new.

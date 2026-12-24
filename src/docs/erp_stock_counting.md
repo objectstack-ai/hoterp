@@ -21,8 +21,8 @@ Broken or lost goods that you are about to write off: do it before you count, or
 
 ## Counting on Screen
 
-1. Open **Counts** and press **New Stock Count**, on a phone the round **+**. Choose the **Warehouse**. To count only some
-   goods, choose an **Item Group**: the groups below it are included. Press **Create**. The new count opens.
+1. Open **Counts** and press **New Stock Count**, on a phone the round **+** at the bottom right. Choose the **Warehouse**. To count
+   only some goods, choose an **Item Group**: the groups below it are included. Press **Create**. The new count opens.
 2. Press **Load Stock**. You get a line for everything the system has on hand there, by item code and batch number. What is on
    another draft count of the same warehouse is left out, so several people can each count a part.
 3. Go to the shelves. Enter what is there in **Counted**, in the item's base unit, and press **Save** every few lines.

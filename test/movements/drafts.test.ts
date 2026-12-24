@@ -99,7 +99,7 @@ describe('A draft movement', () => {
       const enter = (item: string, unit: string) => room.addLine(id, { item, quantity: 1, unit });
       const refusal = (item: string, unit: string, codes: string) => ({
         status: 400,
-        message: `Line 1: ${item} has no unit ${unit}. Under Unit, enter one of these codes: ${codes}.`,
+        message: `Line 1: ${unit} is not the code of a unit of ${item}. Under Unit, enter one of these codes: ${codes}. If the unit is missing, ask whoever keeps the items to add it.`,
       });
       expect(await enter('SCREW', 'box')).toMatchObject(refusal('SCREW', 'box', 'H87 (piece), XBX (box)'));
       expect(await enter('SCREW', UNITS.kilogram)).toMatchObject(refusal('SCREW', 'KGM', 'H87 (piece), XBX (box)'));

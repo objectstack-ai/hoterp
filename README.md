@@ -105,8 +105,9 @@ Then, before anything is posted:
 1. **Register at once.** Whoever registers first owns the installation, but holds no HotERP position yet.
 2. **Give yourself the positions.** Press **All apps** on the start page and open **Setup**. Under **Access & Sharing › Position
    Holders** pick **HotERP Administrator**, press **Add holder**, tick your name and press **Confirm**.
-3. **Bring in your colleagues.** Under **Users & Organization › Users** press **Create User** for each of them. HotERP shows the password
-   once. Then give them their positions, such as *Stock Clerk*, under **Position Holders** as above.
+3. **Bring in your colleagues.** Under **Users & Organization › Users** press **Create User** for each of them. Leave
+   the password empty: HotERP then makes one and shows it once. Then give them their positions, such as *Stock Clerk*, under **Position
+   Holders** as above.
 4. **Set the time zone** of your company in **Setup**, under **Company Settings › Language & Region**. Leave the environment variable
    `OS_LOCALIZATION_TIMEZONE` unset: HotERP does not read it, and while it is set, that page does not let you choose a zone.
 5. **Bring your stock.** [Leaving Your Spreadsheet](src/docs/erp_stock_start.md) leads you from your lists to the first ordinary day.

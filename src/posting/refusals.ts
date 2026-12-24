@@ -44,7 +44,10 @@ const REFUSALS = {
     params: ['line', 'item', 'unit', 'units'],
     reasons: {
       // units: 'H87 (piece), XBX (box)'
-      entered: { message: 'Line {{line}}: {{item}} has no unit {{unit}}. Under Unit, enter one of these codes: {{units}}.' },
+      entered: {
+        message:
+          'Line {{line}}: {{unit}} is not the code of a unit of {{item}}. Under Unit, enter one of these codes: {{units}}. If the unit is missing, ask whoever keeps the items to add it.',
+      },
     },
   },
   TOO_MANY_DECIMALS: {

@@ -30,6 +30,13 @@ already exists*.
 **Import in this order**, because each names what came before: item groups, items, other units, warehouses, batches, opening stock.
 Customers and suppliers can come at any time.
 
+## Decimal Commas
+
+⚠ **Write decimals with a point: `0.755`, not `0,755`.** In an import a comma followed by three digits stands between thousands, so `0,755`
+is saved as 755 and `1,250` as 1250, without a warning. Other commas, as in `12,5`, are refused. So when a row is refused because `12,5` *is
+not a valid number*, do not correct that row alone: the others may be saved a thousand times too large. Set the whole column to a decimal
+point in your spreadsheet before you import. This is true of every number, also of **Holds (Base Units)** and of reorder levels.
+
 ## Items
 
 ```csv
@@ -105,11 +112,15 @@ SM-000001,SCREW-5X50,,,30,box,8.40
 SM-000001,GLUE-PVA,,L-2041,12.5,,
 ```
 
-- **Quantity** and **Unit Cost** have a decimal point and nothing between the thousands: `1200` or `12.5`, not `1,200` or `12,5`.
+- ⚠ **Quantity** and **Unit Cost** have a decimal point and nothing between the thousands: `1200` or `12.5`. See
+  [Decimal Commas](#decimal-commas) if your spreadsheet writes `12,5`.
 - **Unit** may stay empty: then the quantity is in the base unit of the item. Instead of the item you may give a **Barcode**.
 - **Validate data** in the import window reports an empty **Unit** as an error, and the button then counts fewer rows. You may import all the
   same: these rows are saved too. When it reports a unit it does not know, correct the word.
-- **Unit Cost** is what one of that unit cost you. It is optional.
+- A row with a **Unit** that its item does not have is refused, and the reason names the codes the item has.
+- **Unit Cost** is what one of that unit cost you. It is optional. Only a stock manager, or whoever holds *Sees Costs*, may enter it. From
+  anyone else a row with a cost is refused with *Field write denied: not permitted to edit [unit_cost]*: empty that column, or ask one of
+  them to import the file.
 - ⚠ **Lines have no code of their own, so importing a file twice adds its lines twice.** Import only the refused rows again. If it
   happened, delete the draft and start over: nothing has moved yet.
 - **When an import breaks off**, because the connection or the server stopped, some of the lines may be there. Look how many lines each
