@@ -71,6 +71,11 @@ export const datasets: TranslationData['datasets'] = {
     },
     measures: { sales_lines: { label: '订单行数', description: '销售订单的明细行数。' } },
   },
+  erp_reserved_beyond_notice: {
+    label: '超额预留',
+    dimensions: { item: item('预留数量超过可用数量的物料。'), warehouse: warehouse('超额预留所在的仓库。') },
+    measures: { found_at: { label: '发现时间', description: '每小时检查首次发现超额预留的时间。' } },
+  },
   erp_stock_balance: {
     label: '现有库存',
     dimensions: { item: item('有库存的物料。'), warehouse: warehouse('库存所在的仓库。'), batch, batch_expires_on: expiresOn, unit },

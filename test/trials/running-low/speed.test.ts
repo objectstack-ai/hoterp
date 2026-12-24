@@ -41,7 +41,7 @@ describe('running low at 10,000 levels', () => {
   }, 400_000);
   afterAll(() => app?.stop());
 
-  // The check of stage 1 took 1.8 seconds where this one took 2.5. It may take half longer.
+  // The check of stage 1 takes 2.4 seconds on the same data: docs/stages/02/trials.md, *Speed*.
   it('the hourly check finds nothing new within 4 seconds', async () => {
     const times: number[] = [];
     for (let round = 0; round < 5; round++) {

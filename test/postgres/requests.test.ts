@@ -1,16 +1,16 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import type { User } from '../kit/app';
 import { allAtOnce, outcomes } from '../kit/concurrency';
-import { runGoods } from '../orders/goods/acts';
+import { runReturns } from '../orders/returns/acts';
 import { requesting } from '../requests/acts';
 
 /** Rules 46, 47 and 49 of docs/stages/02/design.md, with several people at once. */
 describe('Purchase requests with several people at once', () => {
-  let room: Awaited<ReturnType<typeof runGoods>> & ReturnType<typeof requesting>;
+  let room: Awaited<ReturnType<typeof runReturns>> & ReturnType<typeof requesting>;
   let buyers: User[];
   let askers: User[];
   beforeAll(async () => {
-    const goods = await runGoods();
+    const goods = await runReturns();
     room = { ...goods, ...requesting(goods) };
     [buyers, askers] = await Promise.all([room.app.users(40, 'erp_purchasing'), room.app.users(10)]);
   });
@@ -41,6 +41,29 @@ describe('Purchase requests with several people at once', () => {
     // The same way back, while others reopen theirs.
     expect(outcomes(await allAtOnce(buyers, (buyer, i) => room.act('purchase', i % 2 ? 'cancel' : 'close', orders[i], {}, buyer)))).toEqual({ ok: 40 });
     for (const line of lines) expect(await room.stillAsked(line)).toEqual([0, 100]);
+  });
+
+  it('goods of twenty closed orders for one request go back at once, while twenty others are closed', async () => {
+    const item = await newItem();
+    const { lines: [line] } = await room.requested([[item, 100]]);
+    const made: { order: { id: string }; back: Awaited<ReturnType<typeof room.draftReturn>> | null }[] = [];
+    for (let i = 0; i < buyers.length; i++) {
+      const order = await room.draftOrder('purchase', { with: 'MILL', lines: [{ item, quantity: 2, purchase_request_line: line }] });
+      await room.did('purchase', 'confirm', order);
+      if (i % 2) made.push({ order, back: null });
+      else {
+        const came = await room.received({ with: 'MILL', lines: [{ for: order.lines[0], quantity: 2 }] });
+        await room.did('purchase', 'close', order);
+        made.push({ order, back: await room.draftReturn('purchase', came, room.some(came, 1)) });
+      }
+    }
+    expect(await room.stillAsked(line)).toEqual([80, 20]);
+    const answers = await allAtOnce(buyers, (buyer, i) => {
+      const { order, back } = made[i];
+      return back ? room.postGoods('purchase', back) : room.act('purchase', 'close', order, {}, buyer);
+    });
+    expect(outcomes(answers)).toEqual({ ok: 40 });
+    expect(await room.stillAsked(line)).toEqual([20, 80]);
   });
 
   it('EX-02-80 Withdraw and Order at the same moment', async () => {

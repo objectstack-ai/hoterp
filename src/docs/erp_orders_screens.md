@@ -12,6 +12,7 @@ order: 8
 | what suppliers are late with, and what is requested | **Overview**, under **Purchasing** |
 | every line that is still to go out or to come in | **To Deliver**, **To Receive** |
 | who holds the stock | **Reserved** |
+| where more is reserved than there is | **Overview**, under **Sales** |
 | how much of an item is free, and how much is on its way | the item, button **Stock by Warehouse** |
 
 ## The Overviews
@@ -29,6 +30,9 @@ Each tile is a number of things to look at. Press it to see them.
 
 - A line without a date is never late and in no week. You find it at the end of **To Deliver** or **To Receive**.
 - Services are delivered too, so they count as late. They are never reserved.
+- Under the tiles of **Sales**, **Reserved beyond Stock** lists each item and warehouse where more is reserved than can be used, and since when. HotERP
+  looks for this every hour. To see the orders that hold the stock, open the item and press **Reserved beyond Stock**. See
+  [Reserving Stock](./erp_orders_reserving.md).
 - To put a late line right, deliver or receive it, agree on a new date with **Change Dates**, or **Close** the order when nothing more will come.
   See [Confirming and Changing Orders](./erp_orders_confirming.md).
 

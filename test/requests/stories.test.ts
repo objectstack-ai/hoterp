@@ -1,14 +1,15 @@
 import { tellStories } from '../movements/storyteller';
 import { goodsActs } from '../orders/goods/story-acts';
+import { returnActs } from '../orders/returns/story-acts';
 import { orderActs } from '../orders/storyteller';
 import { reverse } from '../reverse/reversing';
 import { requestActs, requesting } from './story-acts';
 
-// In these two every button of a request and of its lines does its work, and most of them are refused too.
-tellStories('Random purchase requests between orders, receipts and deliveries agree with the second calculation', {
+// The seeds were chosen for how many kinds of steps are in them, and for goods that go back, or come after all, on a closed order for a request.
+tellStories('Random purchase requests between orders, receipts, deliveries and returns agree with the second calculation', {
   kinds: { reversal: true, closing: false, 'next day': false },
-  acts: { reverse, ...orderActs, ...goodsActs, ...requestActs },
-  trade: requesting({ returns: false }),
-  seeds: [29, 64],
+  acts: { reverse, ...orderActs, ...goodsActs, ...returnActs, ...requestActs },
+  trade: requesting(),
+  seeds: [8, 91],
   length: 200,
 });

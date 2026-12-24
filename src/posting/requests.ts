@@ -98,6 +98,15 @@ const orderNaming = async (request_line) => {
 };
 `;
 
+/**
+ * For Post and Reverse of a receipt or its return, with the lines of purchase orders by id and their orders, which are taken: `writeRequested` gets the
+ * answer. Rule 46: of a closed order, what was received and has not gone back counts as ordered. On a live order these change nothing of it.
+ */
+export const REQUESTED_OF_CLOSED = `${REQUESTED}
+const requestedOfClosed = (named, orders) =>
+  takeRequestLines([...named.values()].filter((line) => orders.get(line.purchase_order).status === 'closed').map((line) => line.purchase_request_line));
+`;
+
 /** Behind it, for Confirm and for the hook of the line. `refuseRequest(params, request)`: only a submitted request is ordered from. `params` has the `line`. */
 export const REFUSE_REQUEST = `
 const refuseRequest = (params, { request_number: request, status }) => {

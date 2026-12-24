@@ -2,7 +2,7 @@ import { defineStack } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
 import hoterp from '../../../objectstack.config';
 
-const { source } = hoterp.jobs![0].body as { source: string };
+const { source } = hoterp.jobs!.find(({ name }) => name === 'erp_check_reorder_levels')!.body as { source: string };
 
 /** The app as it is, with its hourly check as a button, so that a test can take the time of it. */
 export default defineStack({

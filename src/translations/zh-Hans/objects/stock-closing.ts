@@ -9,5 +9,5 @@ export const erp_stock_closing: ObjectTranslationData = {
     is_after_today: { label: '晚于今天' },
     note: { label: '备注' },
   },
-  _views: { default: { label: '全部关账记录' } },
+  _views: { default: { label: '全部关账记录', emptyState: { title: '没有关账记录', message: '新增一条关账记录后，日期在那一天及以前的单据就不能再过账。' } } },
 };

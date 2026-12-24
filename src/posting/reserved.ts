@@ -1,3 +1,4 @@
+import { IN_TURN } from './in-turn.js';
 import type { PostingRow } from './posting.js';
 
 /**
@@ -14,6 +15,8 @@ export interface Reserved {
   reservedIn(places: Place[]): Promise<Map<string, number>>;
   /** Sums of what is on hand over all batches that have not expired today, by `item|warehouse`. */
   usableIn(places: Place[], today: string): Promise<Map<string, number>>;
+  /** Every place of which something is reserved, with how much: `reservedIn` for whoever does not know the places. `where` narrows the lines. */
+  reservedPlaces(where?: Record<string, unknown>): Promise<(Place & { reserved: number })[]>;
   /**
    * Rule 42, step 4 of the posting routine, when the balances are written: refuses with RESERVED_FOR_OTHERS when the rows take more usable stock
    * out of a place than the posting releases there and leave less than is reserved. Every such place is named, with the orders that hold it. A
@@ -37,8 +40,8 @@ export interface Release extends Place {
 }
 
 /**
- * `reservedIn` and `usableIn` by themselves, for a body that only reads: what refuses a posting would have to be declared there too. It goes behind
- * `QUANTITIES` and needs `inChunks`.
+ * `reservedIn`, `usableIn` and `reservedPlaces` by themselves, for a body that only reads: what refuses a posting would have to be declared there too. It
+ * goes behind `QUANTITIES` and needs `inChunks`.
  */
 export const SUMS_BY_PLACE = `
 const placeOf = (row) => row.item + '|' + row.warehouse;
@@ -61,26 +64,21 @@ const reservedIn = (places) => sumByPlace('erp_sales_order_line', 'reserved_quan
 const usableIn = (places, today) => sumByPlace('erp_stock_balance', 'on_hand', 'unit', places, {
   on_hand: { $gt: 0 }, $or: [{ batch: null }, { batch: { expires_on: null } }, { batch: { expires_on: { $gte: today } } }],
 });
+const reservedPlaces = async (where = {}) => (await ctx.api.object('erp_sales_order_line').aggregate({
+  where: { reserved_quantity: { $gt: 0 }, ...where },
+  groupBy: ['item', 'warehouse', 'base_unit'],
+  aggregations: [{ function: 'sum', field: 'reserved_quantity', alias: 'sum' }],
+})).map(({ item, warehouse, sum }) => ({ item, warehouse, reserved: whole(sum) }));
 `;
 
-export const RESERVED = `${SUMS_BY_PLACE}
+export const RESERVED = `${SUMS_BY_PLACE}${IN_TURN}
 /** The orders that hold a place, in the order of rule 43, without what the posting itself gives back by order line. More than ten end with a sign. */
 const holdersOf = async ({ item, warehouse }, given) => {
   const lines = await ctx.api.object('erp_sales_order_line').find({
     where: { item, warehouse, reserved_quantity: { $gt: 0 } }, fields: ['id', 'line_number', 'sales_order', 'promised_on', 'reserved_quantity'], limit: 1000,
   });
   const holding = lines.filter((line) => whole(line.reserved_quantity) > (given.get(line.id) || 0));
-  const orders = await byId('erp_sales_order', holding.map((line) => line.sales_order), ['order_number', 'first_confirmed_at']);
-  const keyOf = ({ promised_on, sales_order, line_number }) => {
-    const { order_number, first_confirmed_at } = orders.get(sales_order);
-    return [promised_on ? String(promised_on).slice(0, 10) : '9999-12-31', first_confirmed_at ? Date.parse(first_confirmed_at) : 0, order_number, line_number];
-  };
-  const keyed = holding.map((line) => ({ key: keyOf(line), order_number: orders.get(line.sales_order).order_number }));
-  keyed.sort((a, b) => {
-    const at = a.key.findIndex((part, i) => part !== b.key[i]);
-    return at < 0 ? 0 : a.key[at] < b.key[at] ? -1 : 1;
-  });
-  const numbers = [...new Set(keyed.map(({ order_number }) => order_number))];
+  const numbers = [...new Set((await inTurn(holding)).map(({ order_number }) => order_number))];
   return [...numbers.slice(0, 10), ...(numbers.length > 10 ? ['…'] : [])].join(', ');
 };
 const refuseReserved = async ({ today, rows, releases }) => {

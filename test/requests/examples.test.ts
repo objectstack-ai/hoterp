@@ -1,13 +1,13 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { countroom } from '../counts/countroom';
 import { day, UNITS } from '../fixtures/stock-company';
-import { openGoods } from '../orders/goods/acts';
+import { openReturns } from '../orders/returns/acts';
 import { requesting } from './acts';
 
 /** The worked examples of docs/stages/02/examples.md about purchase requests, through the app. */
 describe('Purchase requests, the worked examples', () => {
   const open = async () => {
-    const room = await openGoods();
+    const room = await openReturns();
     return { ...room, ...requesting(room) };
   };
   let room: Awaited<ReturnType<typeof open>>;
@@ -72,17 +72,18 @@ describe('Purchase requests, the worked examples', () => {
   });
 
   /** ⚠ The return of the example is card 9's (hoterp#105). Here the receipt itself is reversed, which takes the same way. */
-  it('EX-02-84 what a request still needs when the order is closed, its receipt is reversed, and it is reopened', async () => {
+  it('EX-02-84 what a request still needs when goods go back', async () => {
     const { lines: [line] } = await room.requested([['SCREW', 500]]);
     const order = await boughtFor(line, 400);
-    const came = [];
-    for (const quantity of [100, 50]) came.push(await room.received({ with: 'MILL', lines: [{ for: order.lines[0], quantity }] }));
+    const came = await room.received({ with: 'MILL', lines: [{ for: order.lines[0], quantity: 150 }] });
     await room.did('purchase', 'close', order);
     const after = [await room.stillAsked(line)];
-    await room.reversed('purchase', came[1]);
+    const back = await room.cameBack('purchase', came, room.some(came, 50));
+    after.push(await room.stillAsked(line));
+    await room.reversed('purchase', back);
     after.push(await room.stillAsked(line));
     await room.did('purchase', 'reopen', order);
-    expect([...after, await room.stillAsked(line)]).toEqual([[150, 350], [100, 400], [400, 100]]);
+    expect([...after, await room.stillAsked(line)]).toEqual([[150, 350], [100, 400], [150, 350], [400, 100]]);
   });
 
   it('EX-02-95 what is missing while too much is reserved', async () => {

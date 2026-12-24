@@ -112,6 +112,8 @@ export type Answer =
       leftLines?: LeftLine[];
       /** The lines that Deliver or Receive passed over because their order is not confirmed. */
       passedOver?: { order: string; line: number }[];
+      /** Bills with a line below zero of which *Credit* takes goods: it does not give that line back (rule 58). */
+      deductions?: string[];
     }
   | MakingRefusal & {
       ok: false;
@@ -190,10 +192,14 @@ export interface BillingSide {
   billed: (goods: Goods) => bigint;
   /** Rule 58: *to credit*. */
   toCredit: (goods: Goods) => bigint;
+  /** Rule 40: the first day from `date` on with more *to credit* if this much of a delivery is taken back. */
+  moreToCredit: (order: string, line: number, base: bigint, date: Day) => Day | undefined;
   /** Whether a bill names the line. */
   names: (goods: Goods) => boolean;
   /** Rule 85: refuses to confirm a sales order. */
   checkCredit: (order: string) => void;
+  /** After every Confirm, when nothing refuses it any more. */
+  confirmed: (order: string) => void;
   onHold: (customer: string) => boolean;
   /** Of an order as it stands. */
   totalWithTax: (order: string) => bigint;
@@ -205,8 +211,8 @@ export interface CostSide {
   installed: boolean;
   /** After every Confirm of a purchase order. */
   confirmed: (order: string) => void;
-  /** Rule 76: whether a cost entry in force names the line of a supplier's bill. */
-  names: (bill: string, line: number) => boolean;
+  /** Rule 76: whether a cost entry that is in force after that day names the line of a supplier's bill. */
+  names: (bill: string, line: number, day: Day) => boolean;
   /** Rule 88: refuses to close the accounts. */
   mayClose: (through: Day) => void;
 }
@@ -252,7 +258,7 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
   const orders: OrderSide = { protect: () => {}, coming: () => 0n, reserved: () => 0n, names: () => false, hasOpenLines: () => false };
   /** And `bills.ts` here. */
   const billing: BillingSide = {
-    installed: false, billed: () => 0n, toCredit: () => 0n, names: () => false, checkCredit: () => {}, onHold: () => false, totalWithTax: () => 0n,
+    installed: false, billed: () => 0n, toCredit: () => 0n, moreToCredit: () => undefined, names: () => false, checkCredit: () => {}, confirmed: () => {}, onHold: () => false, totalWithTax: () => 0n,
   };
   const accountsClosings: Day[] = [];
   const accountsClosedThrough = () => accountsClosings.at(-1) ?? '';

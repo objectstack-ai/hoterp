@@ -91,7 +91,8 @@ export function requestTellers(tools: RequestTools): [weight: number, teller: ()
   };
   const spoil = (line: RequestLine): RequestLine => pick([
     { ...line, quantity: '0' },
-    { ...line, unit: 'barrel' },
+    // What a line without an item may have for a unit is no rule of the design.
+    line.item ? { ...line, unit: 'barrel' } : { ...line, quantity: '0' },
     { ...line, item: undefined, description: undefined },
     { ...line, quantity: '-1' },
   ]);

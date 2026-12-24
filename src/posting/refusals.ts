@@ -89,6 +89,18 @@ const REFUSALS = {
     params: ['line', 'item', 'quantity', 'base_units_per_unit'],
   },
 
+  // A line has a number once it is on a document. In an import it is on none when nobody matched the columns of the file.
+  LINE_WITHOUT_DOCUMENT: {
+    message:
+      'This line has no movement. If you import a file, its column Movement is empty in this row, or the columns were not matched: assign them before you start the import.',
+    status: 400,
+    reasons: {
+      count: {
+        message:
+          'This line has no count. If you import a file, its column Count is empty in this row, or the columns were not matched: assign them before you start the import.',
+      },
+    },
+  },
   ITEM_MISSING: { message: 'Line {{line}}: choose an item, or scan its barcode.', status: 400, params: ['line'] },
   UNIT_IS_BASE_UNIT: {
     message: 'This is already the base unit of {{item}}. Add only the other units it is handled in.',

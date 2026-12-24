@@ -76,6 +76,7 @@ describe('Who may press the buttons of orders', () => {
     // Sales posts what has only services: orders.test.ts has the rest of that rule.
     erp_post_delivery: { document: (person) => head(goods('sales', person === 'sales' ? 'ASSEMBLY' : 'DESK')) },
     erp_reverse_delivery: { document: () => posted('sales') },
+    erp_return_delivery: { document: () => posted('sales') },
     erp_confirm_purchase_order: { document: () => head(drafted('purchase')) },
     erp_reopen_purchase_order: { document: () => head(confirmed('purchase')) },
     erp_close_purchase_order: { document: () => head(confirmed('purchase')) },
@@ -86,6 +87,7 @@ describe('Who may press the buttons of orders', () => {
     erp_receive_lines: { document: () => line(confirmed('purchase')) },
     erp_post_receipt: { document: () => head(goods('purchase')) },
     erp_reverse_receipt: { document: () => posted('purchase') },
+    erp_return_receipt: { document: () => posted('purchase') },
     erp_order_low_stock: { document: () => low() },
     erp_request_low_stock: { document: () => low() },
     erp_request_missing: { document: () => missing() },
@@ -94,13 +96,8 @@ describe('Who may press the buttons of orders', () => {
     erp_reject_request: { document: async () => (await requested()).id, params: { reason: 'Not this year' } },
     erp_close_request: { document: async () => (await requested()).id },
     erp_stock_by_warehouse: { document: async () => room.idOf('DESK'), reads: true },
-  };
-  // ⛔ A card that writes one of these gives it a document above.
-  const LATER: Record<string, () => Promise<string>> = {
-    erp_return_delivery: () => posted('sales'),
-    erp_return_receipt: () => posted('purchase'),
-    erp_reserved_beyond_stock: () => line(confirmed('sales')),
-    erp_item_reserved_beyond_stock: async () => room.idOf('DESK'),
+    erp_reserved_beyond_stock: { document: () => line(confirmed('sales')), reads: true },
+    erp_item_reserved_beyond_stock: { document: async () => room.idOf('DESK'), reads: true },
   };
 
   const everything = async () =>
@@ -115,7 +112,7 @@ describe('Who may press the buttons of orders', () => {
   const mayPress = (name: string, person: Person) => person === 'administrator' || (person === 'installer' && name === 'erp_request_low_stock') || PRESSED[name].may.includes(person as Role);
 
   it('every button is here', () => {
-    expect([...Object.keys(DOCUMENTS), ...Object.keys(LATER)].sort()).toEqual(Object.keys(PRESSED).sort());
+    expect(Object.keys(DOCUMENTS).sort()).toEqual(Object.keys(PRESSED).sort());
   });
 
   it.each(Object.keys(DOCUMENTS))('%s', async (name) => {
@@ -137,14 +134,6 @@ describe('Who may press the buttons of orders', () => {
       expect([person, answer.ok, answer.message]).toEqual([person, true, undefined]);
       if (reads) expect(await everything()).toEqual(until);
       else expect(await everything(), person).not.toEqual(until);
-    }
-  });
-
-  it.each(Object.keys(LATER))('%s lets in who may press it, and nobody else', async (name) => {
-    const id = await LATER[name]();
-    for (const person of EVERYBODY) {
-      const { status } = await press(name, id, person);
-      expect([person, [403, 404].includes(status)]).toEqual([person, !mayPress(name, person)]);
     }
   });
 });

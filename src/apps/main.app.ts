@@ -4,12 +4,26 @@ import * as UI from '@objectstack/spec/ui';
 // The one app of this package, and its menu. A stage adds its group here.
 // Without a label an entry shows the object's name in the singular. An entry is hidden from someone
 // who may not read its object.
+//
+// The HotERP mark, three boxes with the top one in orange, is `assets/icon.svg`. It is written out here
+// as a `data:` URI because an installation serves only what the built app carries, and a path to the file
+// would answer 404 there. These are the file's own bytes with `#` and the line break percent-encoded: a
+// raw `#` would start a URL fragment. Change the file first, then this; `test/app-logo.test.ts` compares the two.
+const HOTERP_ICON =
+  'data:image/svg+xml,' +
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="%2316181d"/>' +
+  '<g fill="%23fff"><rect x="7" y="17" width="8" height="8" rx="1.5"/><rect x="17" y="17" width="8" height="8" rx="1.5"/></g>' +
+  '<rect x="12" y="7" width="8" height="8" rx="1.5" fill="%23ff6a45"/></svg>%0A';
+
 // A dashboard is not hidden by itself: the overviews are for whoever reads orders, and those are the ones who see what is free.
 const readsOrders = ['erp_see_free_stock'];
+
 const mainApp: UI.App = {
   name: 'erp_app',
   label: 'HotERP',
   icon: 'boxes',
+  // Beside the app's name in the menu, and on the browser tab.
+  branding: { logo: HOTERP_ICON, favicon: HOTERP_ICON },
   // Whoever is not named here begins at Home, the first entry. Someone with both positions begins with Sales.
   landing: [
     { item: 'nav_sales_home', visible: P`'erp_sales' in current_user.positions` },

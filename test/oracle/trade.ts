@@ -226,6 +226,9 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     }
     return sum;
   };
+  /** The dates of the documents and reversals that moved goods of a line. */
+  const movedOn = ({ order, line }: LineRef) => [...documents.values()]
+    .filter(({ status, posted }) => status !== 'draft' && posted.some((one) => one.order === order && one.orderLine === line)).map(({ date }) => date);
   const isLive = ({ status, firstConfirmedAt }: StoredOrder) => status === 'confirmed' || (status === 'draft' && firstConfirmedAt !== null);
   const openOf = (order: StoredOrder, line: StoredLine) => {
     if (!isLive(order)) return 0n;
@@ -289,7 +292,8 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
   };
 
   /** Rule 53: the rate of a new line. */
-  const findTaxRate = (kind: Order['kind'], partner: string, item: string) => partnerOf(kind, partner).taxRate ?? itemOf(item).taxRate ?? null;
+  const findTaxRate = (kind: Order['kind'], partner: string, item: string | null) =>
+    partnerOf(kind, partner).taxRate ?? (item === null ? null : itemOf(item).taxRate ?? null);
 
   // ---- Orders ----
 
@@ -340,13 +344,15 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
         requests.itemOn(line.request);
       }
       const sameGoods = old !== undefined && old.item === line.item && old.unit === unit;
+      // Rule 53: another item, customer or supplier looks up the rate anew.
+      const isForSame = old?.item === line.item && before!.partner === given.partner;
       const saved: StoredLine = {
         line: line.line, item: line.item, quantity: formatDecimal(quantity), unit, warehouse, discount: discount!,
         due: line.due ?? null, wanted: line.wanted ?? null, for: line.for ?? null, request: line.request ?? null,
         price: sameGoods ? old.price : null,
         confirmed: old?.confirmed ?? false, ordered: old?.ordered ?? 0n, reserved: old?.reserved ?? 0n,
         perUnit: sameGoods ? old.perUnit : null,
-        taxRate: !billing.installed ? null : line.taxRate ?? (line.taxRate === undefined && old?.item === line.item ? old.taxRate : old?.item === line.item ? null : findTaxRate(given.kind, given.partner, line.item)),
+        taxRate: !billing.installed ? null : line.taxRate ?? (!isForSame ? findTaxRate(given.kind, given.partner, line.item) : line.taxRate === null ? null : old!.taxRate),
       };
       if (old && saved.taxRate !== old.taxRate && billing.billed({ order: given.id, line: line.line }) > 0n) refuse(31, `Line ${line.line} is billed: its tax rate stays`);
       if (line.price === undefined || line.price === null) {
@@ -457,6 +463,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     for (const line of order.lines) cutToOpen(order, line);
     if (order.kind === 'sales' && order.reserve === 'when confirmed') for (const line of order.lines) reserveFree(order, line);
     if (order.kind === 'purchase') stock.costs.confirmed(id);
+    billing.confirmed(id);
   };
 
   const reopen = (id: string, by: PermissionSet[]) => {
@@ -710,10 +717,14 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     }
     const changes = stock.mirror(id, original.date, date);
 
-    const goods = original.kind === 'delivery' ? original.posted.map(refOf) : [];
-    const toCredit = goods.map(billing.toCredit);
+    if (original.kind === 'delivery') {
+      for (const { order, orderLine } of original.posted) {
+        const base = original.posted.reduce((sum, one) => (one.order === order && one.orderLine === orderLine ? sum + one.base : sum), 0n);
+        const day = billing.moreToCredit(order, orderLine, base, date);
+        if (day !== undefined) refuse(40, `${id} is billed: more would be to credit on ${day}`, { day });
+      }
+    }
     set(original, { status: 'reversed' });
-    if (goods.some((one, index) => billing.toCredit(one) > toCredit[index])) refuse(40, `${id} is billed: more would be to credit`);
     // Only a wanted replacement lowers *to be replaced*.
     if (original.kind === 'return') checkFits(original.posted.filter((line) => line.replacement), 35);
     const own = settle(original, original.posted, false);
@@ -1043,7 +1054,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     /** For `requests.ts`, `bills.ts` and `money.ts`. */
     inside: {
       act, set, requests, free, saveDrafts, supplierFor, lowQuantity,
-      customers, suppliers, orders, documents, orderOf, lineOf, partnerOf, notTaken, allLines, moved, isLive, openOf, findPrice, findTaxRate, amountOf, written, fits,
+      customers, suppliers, orders, documents, orderOf, lineOf, partnerOf, notTaken, allLines, moved, movedOn, isLive, openOf, findPrice, findTaxRate, amountOf, written, fits,
     },
   };
 }
