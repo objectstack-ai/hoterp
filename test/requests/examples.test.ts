@@ -1,12 +1,13 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { UNITS } from '../fixtures/stock-company';
-import { openConfirming } from '../orders/confirming/acts';
+import { countroom } from '../counts/countroom';
+import { day, UNITS } from '../fixtures/stock-company';
+import { openGoods } from '../orders/goods/acts';
 import { requesting } from './acts';
 
 /** The worked examples of docs/stages/02/examples.md about purchase requests, through the app. */
 describe('Purchase requests, the worked examples', () => {
   const open = async () => {
-    const room = await openConfirming();
+    const room = await openGoods();
     return { ...room, ...requesting(room) };
   };
   let room: Awaited<ReturnType<typeof open>>;
@@ -25,6 +26,77 @@ describe('Purchase requests, the worked examples', () => {
   const prefers = async (item: string, supplier: string | null) =>
     expect((await room.call('masterData', 'PATCH', `/data/erp_item/${room.idOf(item)}`, { preferred_supplier: supplier && room.idOf(supplier) })).ok).toBe(true);
   const { box, piece, litre } = UNITS;
+
+  it('EX-02-01 the whole way', async () => {
+    await room.desks(5);
+    const promised_on = day(7);
+    const sold = await room.sold(12, { lines: [{ item: 'DESK', quantity: 12, promised_on }] });
+    await room.asks('missing', sold.id);
+    const [{ id, ids: [asked] }] = await room.requests();
+    await room.asks('submit', id, {}, 'sales');
+    expect(await room.order([asked], 'MILL')).toMatchObject({ ok: true });
+    const [bought] = await room.purchaseOrders();
+    expect(bought).toMatchObject({ supplier: 'MILL', lines: [['DESK', 'MAIN', 7, piece]], links: [{ request: asked, sold: sold.line }] });
+    const now = async () => {
+      const [onHand, sale, purchase] = [await room.onHand(), await room.line('sales', sold.line), await room.line('purchase', bought.links[0].id)];
+      return [onHand['DESK MAIN'] ?? 0, sale.reserved, sale.open, purchase.open];
+    };
+    const after = [await now()];
+    await room.did('purchase', 'confirm', bought);
+    after.push(await now());
+    for (const [side, quantity] of [['purchase', 4], ['sales', 9], ['purchase', 3], ['sales', 3]] as const) {
+      const [line, partner] = side === 'sales' ? [sold.line, 'NORTH'] : [bought.links[0].id, 'MILL'];
+      await room.movedGoods(side, { with: partner, lines: [{ for: line, quantity }] });
+      after.push(await now());
+    }
+    expect(after).toEqual([[5, 5, 12, 0], [5, 5, 12, 7], [9, 9, 12, 3], [0, 0, 3, 3], [3, 3, 3, 0], [0, 0, 0, 0]]);
+    expect(await room.stillAsked(asked)).toEqual([7, 0]);
+    expect((await room.ledger()).map(({ quantity }) => Number(quantity)).sort((a, b) => a - b)).toEqual([-9, -3, 3, 4, 5]);
+  });
+
+  /** Orders SCREW for a line of a request, from MILL. */
+  const boughtFor = (request: string, quantity: number, unit: string = piece) =>
+    room.confirmed('purchase', { with: 'MILL', lines: [{ item: 'SCREW', quantity, unit, purchase_request_line: request }] });
+
+  it('EX-02-44 what a request still needs', async () => {
+    const { lines: [line] } = await room.requested([['SCREW', 500]]);
+    const first = await boughtFor(line, 2, box);
+    const after = [await room.stillAsked(line)];
+    const second = await boughtFor(line, 1, box);
+    after.push(await room.stillAsked(line));
+    await room.received({ with: 'MILL', lines: [{ for: first.lines[0], quantity: 150, unit: piece }] });
+    await room.did('purchase', 'close', first);
+    after.push(await room.stillAsked(line));
+    await room.did('purchase', 'cancel', second);
+    expect([...after, await room.stillAsked(line)]).toEqual([[400, 100], [600, 0], [350, 150], [150, 350]]);
+  });
+
+  /** ⚠ The return of the example is card 9's (hoterp#105). Here the receipt itself is reversed, which takes the same way. */
+  it('EX-02-84 what a request still needs when the order is closed, its receipt is reversed, and it is reopened', async () => {
+    const { lines: [line] } = await room.requested([['SCREW', 500]]);
+    const order = await boughtFor(line, 400);
+    const came = [];
+    for (const quantity of [100, 50]) came.push(await room.received({ with: 'MILL', lines: [{ for: order.lines[0], quantity }] }));
+    await room.did('purchase', 'close', order);
+    const after = [await room.stillAsked(line)];
+    await room.reversed('purchase', came[1]);
+    after.push(await room.stillAsked(line));
+    await room.did('purchase', 'reopen', order);
+    expect([...after, await room.stillAsked(line)]).toEqual([[150, 350], [100, 400], [400, 100]]);
+  });
+
+  it('EX-02-95 what is missing while too much is reserved', async () => {
+    await room.desks(10);
+    const [first] = [await room.sold(6), await room.sold(4)];
+    const counts = countroom(room);
+    const count = await counts.startCount();
+    await counts.add(count.id, 'DESK', 7);
+    expect(await counts.postCount(count.id)).toMatchObject({ ok: true });
+    const third = await room.sold(2);
+    expect(await room.ask('missing', first.id)).toMatchObject({ ok: false, code: 'NOTHING_TO_REQUEST' });
+    await room.asks('missing', third.id);
+    expect((await room.requests()).map(({ lines }) => lines)).toEqual([[['DESK', 'MAIN', 2, piece]]]);
+  });
 
   it('EX-02-45 orders from requests', async () => {
     const { lines, number } = await room.requested([['SCREW', 500], ['OIL', 20], [null, 1, { description: 'office chair, blue' }]]);

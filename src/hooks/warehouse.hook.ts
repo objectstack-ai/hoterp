@@ -3,24 +3,39 @@ import { defineHook } from '@objectstack/spec/data';
 import { QUANTITIES } from '../posting/quantities.js';
 import { refusals } from '../posting/refusals.js';
 
-/** Rule 11: a warehouse that holds stock cannot be made inactive. */
+/**
+ * Rule 11: a warehouse that holds stock cannot be made inactive, and none with open lines of live orders or submitted requests: *What changes in
+ * stage 1's rules* in docs/stages/02/design.md.
+ */
 export const KeepWarehouseWithStock = defineHook({
   name: 'erp_warehouse_with_stock',
-  label: 'A warehouse that holds stock stays active',
+  label: 'A warehouse that holds stock or has open orders stays active',
   object: 'erp_warehouse',
   events: ['beforeUpdate'],
   condition: P`record.active != true && previous.active == true`,
   runAs: 'system',
-  refusals: refusals('WAREHOUSE_HOLDS_STOCK'),
+  refusals: refusals('WAREHOUSE_HOLDS_STOCK', 'WAREHOUSE_HAS_ORDERS'),
   body: {
     language: 'js',
     source: `${QUANTITIES}
       const { id, code } = { ...ctx.previous, ...ctx.input };
       const balance = await ctx.api.object('erp_stock_balance').findOne({ where: { warehouse: id, on_hand: { $gt: 0 } } });
-      if (!balance) return;
-      const item = await ctx.api.object('erp_item').findOne({ where: { id: balance.item } });
-      const on_hand = inDecimals(whole(balance.on_hand), Number(item.decimals));
-      throw { code: 'WAREHOUSE_HOLDS_STOCK', params: { warehouse: code, item: item.code, on_hand } };
+      if (balance) {
+        const item = await ctx.api.object('erp_item').findOne({ where: { id: balance.item } });
+        const on_hand = inDecimals(whole(balance.on_hand), Number(item.decimals));
+        throw { code: 'WAREHOUSE_HOLDS_STOCK', params: { warehouse: code, item: item.code, on_hand } };
+      }
+      // Nothing is open but on live orders and submitted requests.
+      const numbers = [];
+      for (const [object, number] of [['erp_sales_order', 'order_number'], ['erp_purchase_order', 'order_number'], ['erp_purchase_request', 'request_number']]) {
+        const field = object.slice(4);
+        const lines = await ctx.api.object(object + '_line').find({ where: { warehouse: id, open_quantity: { $gt: 0 } }, fields: ['id', field], limit: 1000 });
+        const heads = [...new Set(lines.map((line) => line[field]))];
+        if (heads.length)
+          numbers.push(...(await ctx.api.object(object).find({ where: { id: { $in: heads } }, fields: ['id', number], limit: 1000 })).map((head) => head[number]).sort());
+      }
+      if (numbers.length)
+        throw { code: 'WAREHOUSE_HAS_ORDERS', params: { warehouse: code, orders: [...numbers.slice(0, 10), ...(numbers.length > 10 ? ['…'] : [])].join(', ') } };
     `,
     capabilities: ['api.read'],
     timeoutMs: 5_000,

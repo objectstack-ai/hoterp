@@ -8,6 +8,7 @@ import * as confirm from '../../src/actions/confirm-order.action';
 import * as end from '../../src/actions/close-order.action';
 import * as cancel from '../../src/actions/cancel-order.action';
 import * as dates from '../../src/actions/change-dates.action';
+import { OrderLowStock } from '../../src/actions/order-low-stock.action';
 
 type Side = 'sales' | 'purchase';
 const ORDERS = {
@@ -29,18 +30,41 @@ export const know = (stage: Stage, name: string, side: Side, id: string) => {
   documents.set(name, { id, side });
   stage.documents.set(name, { id, whole: true });
 };
+/** Who writes requests in a story, by the id of the user. */
+export const writers = new Map<string, string>();
+/** The purchase requests of the story in the app, which `test/requests/story-acts.ts` tells. */
+export const requests = new Map<string, string>();
+/** Drafts that *Order* has made, until the second calculation has made them too and says what the story calls each. */
+let unnamed: { as: string; numbers: string[] }[] = [];
+export const nameLater = (as: string, made: { order: string }[]) => void unnamed.push({ as, numbers: made.map(({ order }) => order) });
+/** Each has its supplier, and those of one supplier come one after the other in both. */
+const nameThem = async ({ room }: Stage, model: Model) => {
+  for (const { as, numbers } of unnamed.splice(0)) {
+    const made = (await room.rows('erp_purchase_order')).filter(({ order_number }) => numbers.includes(order_number)).sort((a, b) => (a.order_number < b.order_number ? -1 : 1));
+    for (let n = 1; model.orders().includes(`${as}-${n}`); n++) {
+      const { partner } = model.order(`${as}-${n}`);
+      const at = made.findIndex(({ supplier }) => room.codeOf(supplier) === partner);
+      expect(at, `a draft of ${partner} that ${as} makes`).toBeGreaterThan(-1);
+      orders.set(`${as}-${n}`, { id: made.splice(at, 1)[0].id, side: 'purchase' });
+    }
+    expect(made.map(({ order_number }) => order_number)).toEqual([]);
+  }
+};
+export const orderIdOf = (name: string) => orders.get(name)!.id;
 export const documentOf = (name: string) => documents.get(name)!;
 
 const day = (value: unknown) => (value == null ? null : String(value).slice(0, 10));
 const lineId = async ({ room }: Stage, object: string, field: string, id: string, line: number) =>
   (await room.rows(object, { [field]: id })).find(({ line_number }) => line_number === line)!.id as string;
-const orderLine = (stage: Stage, { order, line }: { order: string; line: number }) => {
+export const requestLine = (stage: Stage, { request, line }: { request: string; line: number }) =>
+  lineId(stage, 'erp_purchase_request_line', 'purchase_request', requests.get(request)!, line);
+export const orderLine = (stage: Stage, { order, line }: { order: string; line: number }) => {
   const { id, side } = orders.get(order)!;
   return lineId(stage, `${ORDERS[side].object}_line`, ORDERS[side].field, id, line);
 };
 
 /** What a grid sends: the rows that are gone, those that differ and those that are new, all of them or none. `values` answers a row as the app has it. */
-const saveLines = async (
+export const saveLines = async (
   { room }: Stage, by: string, object: string, field: string, id: string, head: Record<string, unknown> | null, lines: { line?: number; values: Record<string, unknown> }[],
 ): Promise<Answer> => {
   const there = await room.rows(object, { [field]: id });
@@ -70,7 +94,7 @@ const pressLines = async (stage: Stage, order: string, lines: number[], action: 
   return stage.room.call(by as 'sales', 'POST', `/actions/${ORDERS[side].object}_line/${action(side)}`, { params: { ...params, _selectedIds: ids } });
 };
 /** The last is the platform's, for a button whose body names a price they may not see. */
-const NOT_THEIRS = ['PERMISSION_DENIED', 'NOT_ALLOWED', 'DOCUMENT_NOT_FOUND', 'RESOURCE_NOT_FOUND'];
+export const NOT_THEIRS = ['PERMISSION_DENIED', 'NOT_ALLOWED', 'DOCUMENT_NOT_FOUND', 'RESOURCE_NOT_FOUND'];
 const button = (word: string, codes: readonly string[]) => async ({ order, by }: { order: string; by: string }, stage: Stage) => {
   const { side } = orders.get(order)!;
   return refusedWith(await press(stage, ORDERS[side].object, `erp_${word}_${side}_order`, order, by), [...codes, ...NOT_THEIRS]);
@@ -81,12 +105,12 @@ export const orderActs: Acts = {
     const { object, field, party, due } = ORDERS[order.kind];
     const { room, unitOf } = stage;
     const old = orders.get(order.id);
-    const lines = await Promise.all(order.lines.map(async ({ line, item, quantity, unit, warehouse, price, discount = '0', due: day = null, for: link }) => ({
+    const lines = await Promise.all(order.lines.map(async ({ line, item, quantity, unit, warehouse, price, discount = '0', due: day = null, for: link, request }) => ({
       line,
       values: {
         item: room.idOf(item), quantity: Number(quantity), ...(unit ? { unit: unitOf(unit) } : {}), warehouse: warehouse ? room.idOf(warehouse) : null,
         ...(price === undefined ? {} : { price: price === null ? null : Number(price) }), discount: Number(discount), [due]: day,
-        ...(order.kind === 'purchase' ? { sales_order_line: link ? await orderLine(stage, link) : null } : {}),
+        ...(order.kind === 'purchase' ? { sales_order_line: link ? await orderLine(stage, link) : null, purchase_request_line: request ? await requestLine(stage, request) : null } : {}),
       },
     })));
     const head = {
@@ -110,7 +134,7 @@ export const orderActs: Acts = {
     if (answer.ok) orders.delete(order);
     return answer;
   },
-  confirm: button('confirm', Object.keys(confirm.ConfirmSalesOrder.refusals!)),
+  confirm: button('confirm', [...Object.keys(confirm.ConfirmSalesOrder.refusals!), ...Object.keys(confirm.ConfirmPurchaseOrder.refusals!)]),
   reopen: button('reopen', ORDER_BUTTON_REFUSALS),
   'close order': button('close', Object.keys(end.CloseSalesOrder.refusals!)),
   cancel: button('cancel', Object.keys(cancel.CancelSalesOrder.refusals!)),
@@ -129,6 +153,14 @@ export const orderActs: Acts = {
   async release({ order, lines, by }, stage) {
     const answer = lines ? await pressLines(stage, order, lines, () => 'erp_release_lines', by) : await press(stage, 'erp_sales_order', 'erp_release_stock', order, by);
     return refusedWith(answer, [...ORDER_BUTTON_REFUSALS, ...NOT_THEIRS]);
+  },
+  async 'order low'({ levels, as, supplier, by }, { room }) {
+    const rows = await room.rows('erp_reorder_level');
+    const ids = levels.map(({ item, warehouse }) => rows.find((row) => row.item === room.idOf(item) && row.warehouse === room.idOf(warehouse))!.id);
+    const answer = await room.call(by as 'purchasing', 'POST', '/actions/erp_reorder_level/erp_order_low_stock', { params: { _selectedIds: ids, ...(supplier ? { supplier: room.idOf(supplier) } : {}) } });
+    if (answer.ok) nameLater(as, answer.data.made);
+    // The second calculation has then made none.
+    return answer.code === 'NOTHING_TO_ORDER' ? { ok: true } : refusedWith(answer, [...Object.keys(OrderLowStock.refusals!), ...NOT_THEIRS]);
   },
   'may exceed': ({ item, mayExceed }, { room }) => room.call('masterData', 'PATCH', `/data/erp_item/${room.idOf(item)}`, { may_exceed_percent: Number(mayExceed) }),
   'switch partner': ({ kind, partner }, { room }) => room.call('masterData', 'PATCH', `/data/erp_${kind}/${room.idOf(partner.code)}`, { active: partner.active }),
@@ -166,7 +198,7 @@ export const orderActs: Acts = {
 };
 
 /**
- * What cards 7, 8 and 10 have not built yet: Deliver, Receive, *Order* and the job of rule 43. Each of them takes its line out when it says in its
+ * What cards 7 and 10 have not built yet: Deliver, Receive and the job of rule 43. Each of them takes its line out when it says in its
  * acts how the app does the step.
  */
 export const follow: NonNullable<Trade['follow']> = {
@@ -178,14 +210,6 @@ export const follow: NonNullable<Trade['follow']> = {
       expect(saved).toMatchObject({ ok: true });
     }
   }])),
-  async 'order low'({ as }, stage, model) {
-    for (let n = 1; model.orders().includes(`${as}-${n}`); n++) {
-      const { id, partner, date, currency, lines } = model.order(`${as}-${n}`);
-      const saved = await orderActs['save order']!({ do: 'save order', order: {
-        id, kind: 'purchase', partner, date, currency, lines: lines.map(({ item, quantity, unit, warehouse, price }) => ({ item, quantity, unit, warehouse: warehouse ?? undefined, price })) }, by: 'purchasing' }, stage);
-      expect(saved).toMatchObject({ ok: true });
-    }
-  },
   async 'share out'(_step, { room }, model) {
     const engine = room.stack.kernel.getService<any>('objectql');
     const rows = await room.rows('erp_sales_order_line');
@@ -205,6 +229,8 @@ const HOME = 'USD';
 const prepare: Trade['prepare'] = async (room, places, unitOf) => {
   orders.clear();
   documents.clear();
+  requests.clear();
+  unnamed = [];
   const { customers, suppliers, prices, offers } = places.market!;
   for (const [object, partners] of [['erp_customer', customers], ['erp_supplier', suppliers]] as const)
     for (const { code, currency = HOME, active = true } of partners) room.know(code, (await room.create('masterData', object, { code, name: code, currency, active })).id);
@@ -212,12 +238,19 @@ const prepare: Trade['prepare'] = async (room, places, unitOf) => {
     await room.create('masterData', 'erp_sales_price', { item: room.idOf(item), unit: unitOf(unit), currency, customer: customer && room.idOf(customer), valid_from: from, price: Number(price) });
   for (const { item, supplier, unit, currency, price } of offers)
     await room.create('purchasing', 'erp_supplier_item', { item: room.idOf(item), supplier: room.idOf(supplier), unit: unitOf(unit), currency, price: price === undefined ? null : Number(price) });
-  for (const { code, mayExceed = '0' } of places.items)
-    expect(await room.call('masterData', 'PATCH', `/data/erp_item/${room.idOf(code)}`, { may_exceed_percent: Number(mayExceed) })).toMatchObject({ ok: true });
+  for (const { code, mayExceed = '0', supplier } of places.items)
+    expect(await room.call('masterData', 'PATCH', `/data/erp_item/${room.idOf(code)}`, {
+      may_exceed_percent: Number(mayExceed), preferred_supplier: supplier ? room.idOf(supplier) : null,
+    })).toMatchObject({ ok: true });
+  await room.stack.kernel.getService<any>('objectql').delete('erp_reorder_level', { where: { id: { $ne: null } }, multi: true, context: { isSystem: true } });
+  for (const { item, warehouse, minimum, target } of places.levels)
+    await room.create('manager', 'erp_reorder_level', { item: room.idOf(item), warehouse: room.idOf(warehouse), minimum: Number(minimum), target: Number(target) });
 };
 
 /** Every order and every document is the same here and in the second calculation, prices and amounts included. */
-const same: Trade['same'] = async ({ room, unitOf }, model) => {
+const same: Trade['same'] = async (stage, model) => {
+  const { room, unitOf } = stage;
+  await nameThem(stage, model);
   const [inApp, inModel]: [Record<string, unknown>, Record<string, unknown>] = [{}, {}];
   const number = (value: unknown) => (value == null ? null : Number(value));
   const numbers = { ordered: 'ordered_quantity', delivered: 'delivered_quantity', returned: 'returned_quantity', toBeReplaced: 'to_replace_quantity', open: 'open_quantity', reserved: 'reserved_quantity' } as const;
@@ -229,6 +262,8 @@ const same: Trade['same'] = async ({ room, unitOf }, model) => {
   };
   const lines = { sales: await rowsOf('erp_sales_order_line', 'sales_order'), purchase: await rowsOf('erp_purchase_order_line', 'purchase_order') };
   const lineName = new Map([...lines.sales, ...lines.purchase].flatMap(([order, own]) => own.map(({ id, line_number }) => [id, `${nameOf(order)} ${line_number}`])));
+  const asked = await rowsOf('erp_purchase_request_line', 'purchase_request');
+  const requestName = new Map([...requests].flatMap(([name, id]) => (asked.get(id) ?? []).map((line) => [line.id, `${name} ${line.line_number}`])));
   for (const side of ['sales', 'purchase'] as const) {
     const { object, party, due } = ORDERS[side];
     for (const row of await room.rows(object)) {
@@ -236,7 +271,7 @@ const same: Trade['same'] = async ({ room, unitOf }, model) => {
         partner: room.codeOf(row[party]), date: day(row.order_date), currency: row.currency, status: row.status, revision: row.revision, total: Number(row.total ?? 0),
         lines: (lines[side].get(row.id) ?? []).map((line) => ({
           line: line.line_number, item: room.codeOf(line.item), quantity: Number(line.quantity), unit: line.unit, warehouse: room.codeOf(line.warehouse), due: day(line[due]),
-          for: line.sales_order_line == null ? null : lineName.get(line.sales_order_line), price: number(line.price), discount: Number(line.discount ?? 0), amount: number(line.amount),
+          for: line.sales_order_line == null ? null : lineName.get(line.sales_order_line), request: line.purchase_request_line == null ? null : requestName.get(line.purchase_request_line), price: number(line.price), discount: Number(line.discount ?? 0), amount: number(line.amount),
           ...Object.fromEntries(Object.entries(numbers).map(([name, field]) => [name, Number(line[field] ?? 0)])),
         })),
       };
@@ -253,13 +288,33 @@ const same: Trade['same'] = async ({ room, unitOf }, model) => {
       };
     }
   }
+  for (const row of await room.rows('erp_purchase_request')) {
+    inApp[[...requests].find(([, id]) => id === row.id)?.[0] ?? row.request_number] = {
+      writer: writers.get(row.owner_id), status: row.status, reason: row.rejection_reason ?? null,
+      lines: (asked.get(row.id) ?? []).map((line) => ({
+        line: line.line_number, item: room.codeOf(line.item), description: line.description ?? null, quantity: Number(line.quantity), unit: line.unit ?? null,
+        warehouse: room.codeOf(line.warehouse), neededBy: day(line.needed_by), for: line.sales_order_line == null ? null : lineName.get(line.sales_order_line),
+        base: number(line.base_quantity), ordered: Number(line.ordered_quantity ?? 0), open: Number(line.open_quantity ?? 0),
+      })),
+    };
+  }
+  for (const id of model.requests()) {
+    const { writer, status, reason, lines } = model.request(id);
+    inModel[id] = {
+      writer, status, reason,
+      lines: lines.map(({ line, item, description, quantity, unit, warehouse, neededBy, for: link, baseQuantity, ordered, open }) => ({
+        line, item, description, quantity: Number(quantity), unit: unit && unitOf(unit), warehouse, neededBy, for: link && `${link.order} ${link.line}`,
+        base: number(baseQuantity), ordered: Number(ordered), open: Number(open),
+      })),
+    };
+  }
   for (const id of model.orders()) {
     const { partner, date, currency, status, revision, total, lines } = model.order(id);
     inModel[id] = {
       partner, date, currency, status, revision, total: Number(total),
       lines: lines.map((line) => ({
         line: line.line, item: line.item, quantity: Number(line.quantity), unit: unitOf(line.unit), warehouse: line.warehouse, due: line.due,
-        for: line.for && `${line.for.order} ${line.for.line}`, price: number(line.price), discount: Number(line.discount), amount: number(line.amount),
+        for: line.for && `${line.for.order} ${line.for.line}`, request: line.request ? `${line.request.request} ${line.request.line}` : null, price: number(line.price), discount: Number(line.discount), amount: number(line.amount),
         ...Object.fromEntries(Object.keys(numbers).map((name) => [name, Number(line[name as keyof typeof numbers])])),
       })),
     };

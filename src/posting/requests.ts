@@ -120,7 +120,8 @@ export const REQUEST_OF_LINE = `
  * For the buttons of a request and of its lines: `requestButtonBody` puts it behind the texts above.
  *
  * - `move(id, from, to, values)`: step 1. Changes the status, or refuses with the one it has. With the same status twice it holds the request.
- * - `workOut(lines, refuseUnit)`: what Submit asks of a line, and *Set Item*. Answers for each line what is kept on it: rule 46.
+ * - `workOut(lines, refuseUnit)`: what Submit asks of a line, and *Set Item*. Answers for each line what is kept on it: rule 46. Of a line that is
+ *   `settled`, whose item stays, that is what it has.
  */
 const REQUEST_BUTTONS = `
 const Request = ctx.api.object('erp_purchase_request');
@@ -155,6 +156,10 @@ const workOut = async (lines, refuseUnit) => {
       const order = (await byId('erp_sales_order', [sold.sales_order])).get(sold.sales_order);
       const other = (await byId('erp_item', [sold.item])).get(sold.item);
       throw { code: 'REQUESTED_FOR_ANOTHER_ITEM', params: { ...params, order: order.order_number, order_line: String(sold.line_number), other_item: other.code } };
+    }
+    if (line.settled) {
+      worked.push({ id: line.id });
+      continue;
     }
     if (line.base_unit && line.base_unit !== item.base_unit) throw { code: 'BASE_UNIT_CHANGED', params };
     const unit = line.unit || item.base_unit;

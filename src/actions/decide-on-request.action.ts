@@ -9,15 +9,16 @@ if (!(ctx.user.systemPermissions ?? []).includes('erp_decide_on_requests')) thro
 const id = ctx.recordId;
 `;
 
-/** The flow in src/flows tells the writer once this is done. */
+/** The reason is written last and by itself: that is what the hook and the flow of the notice go by (src/flows/rejected-request-notice.flow.ts). */
 const REJECT = `${DECIDES}
 const rejection_reason = String(input.reason ?? '').trim();
 if (!rejection_reason) throw { code: 'REJECTED_WITHOUT_REASON', params: { document: ctx.record.request_number } };
 return ctx.api.transaction(async () => {
-  const { request_number: document } = await move(id, 'submitted', 'rejected', { rejection_reason });
+  const { request_number: document } = await move(id, 'submitted', 'rejected');
   const order = await orderNaming({ purchase_request: id });
   if (order) throw { code: 'REQUEST_IS_ORDERED', reason: 'reject', params: { document, order } };
   await endRequest(id);
+  await Request.update({ id, rejection_reason });
 }, { require: true });
 `;
 
@@ -42,7 +43,7 @@ return ctx.api.transaction(async () => {
   if (order) throw { code: 'REQUEST_IS_ORDERED', reason: 'item', params: { document, order, line: String(line.line_number) } };
   const warehouse = input.warehouse || (item.kind === 'service' ? null : line.warehouse) || null;
   const refuseUnit = (params, unit, units) => { throw { code: 'UNIT_NOT_OF_REQUESTED', params: { ...params, document, unit, units: units.join(', ') } }; };
-  const [next] = await workOut([{ ...line, item: item.id, warehouse, base_unit: null }], refuseUnit);
+  const [next] = await workOut([{ ...line, item: item.id, warehouse, base_unit: null, settled: item.id === line.item }], refuseUnit);
   await Line.update({ ...next, item: item.id, warehouse });
 }, { require: true });
 `;

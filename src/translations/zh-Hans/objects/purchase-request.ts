@@ -12,6 +12,7 @@ export const erp_purchase_request: ObjectTranslationData = {
     owner_id: { label: '申请人' },
     note: { label: '备注', help: '说明用途，采购会看到。' },
     rejection_reason: { label: '驳回原因' },
+    rejection_title: { label: '通知标题' },
     last_line_number: { label: '最后行号' },
   },
   _actions: {

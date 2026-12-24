@@ -50,6 +50,8 @@ export const PurchaseRequest = ObjectSchema.create({
       readonly: true,
       visibleWhen: P`record.status == 'rejected'`,
     },
+    // What the notice about it says above the reason, in the language of the company: src/hooks/purchase-request.hook.ts.
+    rejection_title: { type: 'text', label: 'Notice', maxLength: 200, readonly: true, hidden: true },
     // The highest number a line has had: src/posting/drafts.ts.
     last_line_number: { type: 'number', label: 'Last Line', scale: 0, defaultValue: 0, readonly: true, hidden: true },
   },

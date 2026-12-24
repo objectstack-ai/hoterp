@@ -1,0 +1,243 @@
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { UNITS } from '../fixtures/stock-company';
+import { openGoods } from '../orders/goods/acts';
+import { requesting } from './acts';
+
+/** Rules 46, 47 and 49 of docs/stages/02/design.md beyond their worked examples, and what is answered on hoterp#168. */
+describe('Purchase requests, the rules', () => {
+  const open = async () => {
+    const room = await openGoods();
+    return { ...room, ...requesting(room) };
+  };
+  let room: Awaited<ReturnType<typeof open>>;
+  beforeAll(async () => {
+    room = await open();
+  });
+  afterAll(() => room?.close());
+  beforeEach(async () => {
+    await room.stack.kernel.getService<any>('objectql').delete('erp_reorder_level', { where: { id: { $ne: null } }, multi: true, context: { isSystem: true } });
+    await room.empty();
+  });
+  afterEach(() => room.ordersAddUp());
+
+  const { box, piece } = UNITS;
+  const change = (by: 'masterData' | 'purchasing', object: string, id: string, values: Record<string, unknown>) => room.call(by, 'PATCH', `/data/${object}/${id}`, values);
+  /** Changes a master record for one test, and puts it back. */
+  const during = async (code: string, object: string, values: Record<string, unknown>, before: Record<string, unknown>, act: () => Promise<void>) => {
+    expect(await change('masterData', object, room.idOf(code), values)).toMatchObject({ ok: true });
+    try {
+      await act();
+    } finally {
+      expect(await change('masterData', object, room.idOf(code), before)).toMatchObject({ ok: true });
+    }
+  };
+  /** MILL's order for lines of requests or none, as Purchasing writes it by hand. */
+  const bought = (lines: { item?: string; quantity: number; request?: string }[]) => room.draftOrder('purchase', {
+    with: 'MILL', lines: lines.map(({ item = 'DESK', quantity, request }) => ({ item, quantity, ...(request ? { purchase_request_line: request } : {}) })),
+  });
+
+  describe('Submit', () => {
+    it('refuses a request without lines, and one with more than 500', async () => {
+      const empty = await room.wanted([]);
+      expect(await room.ask('submit', empty.id)).toMatchObject({ ok: false, status: 400, message: `${empty.number} has no lines yet. Add what you need, then submit it.` });
+      const long = await room.wanted([['DESK', 1]]);
+      await room.stack.seed('erp_purchase_request_line', Array.from({ length: 500 }, (_, i) => (
+        { purchase_request: long.id, line_number: i + 2, item: room.idOf('DESK'), quantity: 1, unit: piece, base_unit: piece })));
+      expect(await room.ask('submit', long.id)).toMatchObject({ ok: false, message: `${long.number} has 501 lines, and a request has at most 500. Put the rest on another request.` });
+      expect(await room.status(long.id)).toBe('draft');
+      await room.asks('delete line', long.lines[0]);
+      await room.asks('submit', long.id);
+      expect(await room.status(long.id)).toBe('submitted');
+    });
+
+    it('refuses what cannot be ordered, and keeps the whole request a draft', async () => {
+      const refused = async (lines: Parameters<typeof room.wanted>[0], message: string, by: 'employee' | 'sales' = 'employee') => {
+        const request = await room.wanted([['DESK', 1], ...lines], by);
+        expect(await room.ask('submit', request.id, {}, by)).toMatchObject({ ok: false, message });
+        expect([await room.status(request.id), await room.stillAsked(request.lines[0])]).toEqual(['draft', [null, null]]);
+      };
+      await refused([[null, 0, { description: 'A chair' }]], 'Line 2 asks for nothing. Enter a quantity above zero, or delete the line.');
+      await refused([['DESK', 1.5]], 'Line 2: DESK is kept in whole numbers, so 1.5 is not possible.');
+      const sold = await room.sold(3);
+      await refused([['SCREW', 5, { for: sold.line }]], `Line 2 asks for SCREW, but line 1 of ${sold.number}, which it is for, is for DESK.`, 'sales');
+      await during('SHOP', 'erp_warehouse', { active: false }, { active: true }, () =>
+        refused([['DESK', 1, { warehouse: 'SHOP' }]], 'Line 2: SHOP is inactive. Choose another warehouse.'));
+      const oil = await room.wanted([['OIL', 1]]);
+      await during('OIL', 'erp_item', { active: false }, { active: true }, async () => {
+        expect(await room.ask('submit', oil.id)).toMatchObject({ ok: false, code: 'ORDERED_ITEM_INACTIVE' });
+      });
+      await room.asks('submit', oil.id);
+    });
+
+    it('keeps the base quantity from then on, and a second Submit is refused', async () => {
+      const { id, number, lines: [line] } = await room.requested([['SCREW', 3, { unit: box }]]);
+      await room.unitHolds('SCREW', box, 100);
+      expect(await room.stillAsked(line)).toEqual([0, 600]);
+      expect(await room.ask('submit', id)).toMatchObject({ ok: false, code: 'REQUEST_IS_SUBMITTED', message: expect.stringContaining(number) });
+      await room.asks('withdraw', id);
+      await room.asks('submit', id);
+      expect(await room.stillAsked(line)).toEqual([0, 300]);
+    });
+  });
+
+  describe('What Purchasing decides', () => {
+    it('Reject says why and is final, and what is ordered in part is closed instead', async () => {
+      const first = await room.requested([['DESK', 4]]);
+      expect(await room.ask('reject', first.id, { reason: '  ' })).toMatchObject({ ok: false });
+      await room.asks('reject', first.id, { reason: ' We have some ' });
+      expect((await room.rows('erp_purchase_request', { id: first.id }))[0]).toMatchObject({ status: 'rejected', rejection_reason: 'We have some' });
+      expect(await room.stillAsked(first.lines[0])).toEqual([0, 0]);
+      for (const button of ['withdraw', 'close', 'submit'] as const) expect(await room.ask(button, first.id), button).toMatchObject({ ok: false, code: 'REQUEST_IS_REJECTED' });
+
+      const second = await room.requested([['DESK', 4]]);
+      const order = await bought([{ quantity: 1, request: second.lines[0] }]);
+      expect(await room.ask('reject', second.id, { reason: 'No' })).toMatchObject({
+        ok: false, message: `${order.number} already orders from ${second.number}, so it cannot be rejected. Close it: what is still open is then not ordered any more.`,
+      });
+      await room.asks('close', second.id);
+      expect([await room.status(second.id), await room.stillAsked(second.lines[0])]).toEqual(['closed', [0, 0]]);
+    });
+
+    it('Close leaves what is ordered, and a draft order for the request is refused at Confirm until the request is off its line', async () => {
+      const { id, number, lines: [line] } = await room.requested([['DESK', 10]]);
+      const [live, draft] = [await room.confirmed('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity: 4, purchase_request_line: line }] }), await bought([{ quantity: 6, request: line }])];
+      await room.asks('close', id);
+      expect(await room.stillAsked(line)).toEqual([4, 0]);
+      const closed = `Line 1: ${number} is closed, so nothing is ordered for it any more. Take the request off the line, or ask for a new one.`;
+      await room.edit('purchase', draft.lines[0], { quantity: 5 });
+      expect(await room.act('purchase', 'confirm', draft)).toMatchObject({ ok: false, message: closed });
+      await room.edit('purchase', draft.lines[0], { purchase_request_line: null });
+      await room.did('purchase', 'confirm', draft);
+      expect(await room.stillAsked(line)).toEqual([4, 0]);
+      // Nor does a new line name it.
+      expect(await room.addOrderLine('purchase', (await bought([])).id, { item: 'DESK', quantity: 1, purchase_request_line: line })).toMatchObject({ ok: false, message: closed });
+      await room.did('purchase', 'cancel', live);
+      expect(await room.stillAsked(line)).toEqual([0, 0]);
+    });
+
+    it('Set Item says which item a description means, and refuses a unit that the item does not have', async () => {
+      const { number, lines: [chair, oil] } = await room.requested([[null, 3, { description: 'Something to sit on', unit: box }], ['OIL', 2]]);
+      expect(await room.stillAsked(chair)).toEqual([null, null]);
+      expect(await room.ask('set item', chair, { item: room.idOf('DESK') })).toMatchObject({
+        ok: false, status: 409,
+        message: `Line 1 asks for a quantity in ${box}, and DESK has only these units: ${piece}. Set another item, or reject or close ${number} and ask for a new request with the right unit.`,
+      });
+      await room.asks('set item', chair, { item: room.idOf('SCREW'), warehouse: room.idOf('SHOP') });
+      expect(await room.stillAsked(chair)).toEqual([0, 600]);
+      // Another warehouse alone changes nothing else, whatever a box holds by then.
+      await room.unitHolds('SCREW', box, 100);
+      await room.asks('set item', chair, { item: room.idOf('SCREW'), warehouse: room.idOf('MAIN') });
+      expect((await room.rows('erp_purchase_request_line', { id: chair }))[0]).toMatchObject({ warehouse: room.idOf('MAIN'), unit: box, description: 'Something to sit on' });
+      expect(await room.stillAsked(chair)).toEqual([0, 600]);
+      const order = await bought([{ item: 'OIL', quantity: 1, request: oil }]);
+      expect(await room.ask('set item', oil, { item: room.idOf('SCREW') })).toMatchObject({
+        ok: false, message: `${order.number} already orders line 2 of ${number}, so its item and warehouse stay.`,
+      });
+    });
+  });
+
+  describe('A line of a purchase order that names a request line', () => {
+    it('counts from Confirm on, and moves what it orders when it names another line or none, or goes', async () => {
+      const { lines: [one, two] } = await room.requested([['DESK', 10], ['DESK', 5]]);
+      const order = await bought([{ quantity: 4, request: one }, { quantity: 1 }]);
+      const now = async () => [await room.stillAsked(one), await room.stillAsked(two)];
+      expect(await now()).toEqual([[0, 10], [0, 5]]);
+      await room.did('purchase', 'confirm', order);
+      expect(await now()).toEqual([[4, 6], [0, 5]]);
+      await room.did('purchase', 'reopen', order);
+      expect(await now()).toEqual([[4, 6], [0, 5]]);
+      await room.edit('purchase', order.lines[0], { purchase_request_line: two });
+      expect(await now()).toEqual([[0, 10], [4, 1]]);
+      await room.edit('purchase', order.lines[0], { purchase_request_line: null });
+      expect(await now()).toEqual([[0, 10], [0, 5]]);
+      await room.edit('purchase', order.lines[0], { purchase_request_line: one, quantity: 7 });
+      expect(await now()).toEqual([[4, 6], [0, 5]]);
+      await room.did('purchase', 'confirm', order);
+      expect(await now()).toEqual([[7, 3], [0, 5]]);
+    });
+
+    it('is for the same item, and Confirm names both when it is not', async () => {
+      const { number, lines: [line] } = await room.requested([['DESK', 10]]);
+      const order = await bought([{ item: 'SCREW', quantity: 4, request: line }]);
+      expect(await room.act('purchase', 'confirm', order)).toMatchObject({
+        ok: false, status: 409, message: `Line 1 orders SCREW, but line 1 of ${number}, which it is for, asks for DESK.`,
+      });
+    });
+
+    it('names no line of a draft request', async () => {
+      const { number, lines: [line] } = await room.wanted([['DESK', 10]]);
+      expect(await room.addOrderLine('purchase', (await bought([])).id, { item: 'DESK', quantity: 1, purchase_request_line: line })).toMatchObject({
+        ok: false, message: `Line 1: ${number} is a draft, and nobody has submitted it yet. Take the request off the line, or wait until it is submitted.`,
+      });
+    });
+
+    it('of a cancelled order keeps nobody from withdrawing the request and deleting it, and loses the link', async () => {
+      const { id, lines: [line] } = await room.requested([['DESK', 10]]);
+      const order = await bought([{ quantity: 4, request: line }]);
+      await room.did('purchase', 'cancel', order);
+      await room.asks('withdraw', id);
+      await room.asks('delete', id);
+      expect((await room.rows('erp_purchase_order_line', { id: order.lines[0] }))[0].purchase_request_line).toBeNull();
+    });
+  });
+
+  describe('Order and Request', () => {
+    it('a line added to a reopened order was never confirmed: it holds what it orders of the request, and what is low is not ordered twice', async () => {
+      const { lines: [line] } = await room.requested([['DESK', 10]]);
+      const order = await room.confirmed('purchase', { with: 'MILL', lines: [{ item: 'SCREW', quantity: 1 }] });
+      await room.did('purchase', 'reopen', order);
+      expect(await room.addOrderLine('purchase', order.id, { item: 'DESK', quantity: 4, purchase_request_line: line })).toMatchObject({ ok: true });
+      await room.order([line], 'MILL');
+      expect((await room.purchaseOrders())[1].lines).toEqual([['DESK', 'MAIN', 6, piece]]);
+      // The same without a request, on a level.
+      expect(await room.addOrderLine('purchase', order.id, { item: 'OIL', quantity: 30 })).toMatchObject({ ok: true });
+      const level = await room.level('OIL', 50, 100);
+      await room.orderLow([level], 'PAINTCO');
+      expect((await room.purchaseOrders())[2].lines).toEqual([['OIL', 'MAIN', 70, UNITS.litre]]);
+    });
+
+    it('Order leaves a line without a supplier, one without a warehouse and one of a closed request alone, and says so', async () => {
+      const [open, closed] = [await room.requested([['DESK', 1], ['DESK', 2, { warehouse: null }]]), await room.requested([['DESK', 3]])];
+      await room.asks('close', closed.id);
+      const answer = await room.order([...open.lines, ...closed.lines]);
+      expect(answer).toMatchObject({ ok: false, code: 'NOTHING_TO_ORDER' });
+      for (const named of [`${open.number} · 1`, `${open.number} · 2`, `${closed.number} · 1`]) expect(answer.message).toContain(named);
+      expect((await room.order(open.lines, 'MILL')).data).toMatchObject({ no_warehouse: `${open.number} · 2 DESK` });
+    });
+
+    it('two lines of one request for one supplier are one order, and a service needs no warehouse', async () => {
+      const { lines } = await room.requested([['DESK', 1], ['ASSEMBLY', 2]]);
+      await room.order(lines, 'MILL');
+      expect((await room.purchaseOrders()).map((order) => order.lines)).toEqual([[['DESK', 'MAIN', 1, piece], ['ASSEMBLY', null, 2, UNITS.hour]]]);
+    });
+
+    it('more than 500 lines become a further order, and more than 500 levels a further request', async () => {
+      const { id, lines } = await room.requested([['DESK', 1]]);
+      const second = await room.requested([['DESK', 1]]);
+      for (const request of [id, second.id])
+        await room.stack.seed('erp_purchase_request_line', Array.from({ length: 300 }, (_, i) => ({
+          purchase_request: request, line_number: i + 2, item: room.idOf('DESK'), warehouse: room.idOf('MAIN'), quantity: 1, unit: piece, base_unit: piece,
+          base_units_per_unit: 1, base_quantity: 1, ordered_quantity: 0, open_quantity: 1,
+        })));
+      const all = (await room.rows('erp_purchase_request_line')).map((line) => line.id as string);
+      expect(all).toHaveLength(602);
+      expect(all).toContain(lines[0]);
+      expect((await room.order(all, 'MILL')).data.made).toMatchObject([{ lines: '500' }, { lines: '102' }]);
+    }, 120_000);
+  });
+
+  it('a warehouse with something open stays active: rule 11', async () => {
+    const close = () => change('masterData', 'erp_warehouse', room.idOf('SHOP'), { active: false });
+    const sold = await room.sold(3, { lines: [{ item: 'DESK', quantity: 3, warehouse: 'SHOP' }] });
+    const order = await room.confirmed('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity: 3, warehouse: 'SHOP' }] });
+    const request = await room.requested([['DESK', 3, { warehouse: 'SHOP' }]]);
+    const refused = (numbers: string[]) => ({ ok: false, status: 409, message: `SHOP cannot be made inactive, because something is still open for it on ${numbers.join(', ')}.` });
+    expect(await close()).toMatchObject(refused([sold.number, order.number, request.number]));
+    await room.did('sales', 'cancel', sold);
+    await room.did('purchase', 'close', order);
+    expect(await close()).toMatchObject(refused([request.number]));
+    await room.asks('withdraw', request.id);
+    expect(await close()).toMatchObject({ ok: true });
+    expect(await change('masterData', 'erp_warehouse', room.idOf('SHOP'), { active: true })).toMatchObject({ ok: true });
+  });
+});

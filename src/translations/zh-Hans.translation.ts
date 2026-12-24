@@ -125,6 +125,10 @@ export const zhHans: TranslationData = {
     erp_sales_order_print: { label: '订单确认书' },
   },
   flows: {
+    erp_rejected_request_notice: {
+      label: '采购申请驳回通知',
+      nodes: { start: { label: '采购申请被驳回' }, tell_writer: { label: '通知申请人' }, end: { label: '结束' } },
+    },
     erp_reserved_beyond_notice: {
       label: '超额预留通知',
       nodes: {
