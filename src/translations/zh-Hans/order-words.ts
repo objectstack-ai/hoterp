@@ -28,6 +28,7 @@ export const orderLine = ({ moved, open, replace, movedHelp }: { moved: string; 
   unit_changed: { label: '单位已改' },
   price: { label: '价格', help: '本行一个单位的不含税价格，按订单币种。' },
   discount: { label: '折扣' },
+  delivered_at_price: { label: `按此价${moved}`, help: `修改价格或折扣时，${moved}但尚未开票的数量也按新的计算。` },
   amount: { label: '金额' },
   ordered_quantity: { label: '已订数量', help: '订单最近一次确认时，这一行订购的数量。' },
   delivered_quantity: { label: `${moved}数量`, help: movedHelp },

@@ -1,11 +1,12 @@
 // Collects what the site shows from the files that own it, so that nothing is written twice:
 //
 //   src/docs/*.md     the manual inside the app   → /docs/stock/…, a chapter for each prefix (erp_stock_*, erp_trade_*)
-//   README.md         trying, installing, agents  → /docs/try, /docs/install, /docs/agents, /docs/change
+//   README.md         trying, installing          → /docs/try, /docs/install, /docs/change
 //                     and "no release yet"        → the home page, /docs, /docs/install
 //   docs/ROADMAP.md   the stages and their state  → the home page
 //   docs/images/      the screenshots             → /images
-//   content/          the pages only the site has
+//   src/books/        the names and the order of the chapters
+//   content/          the pages only the site has; content/run/ is for whoever runs the server
 //
 // It stops with a message when a file no longer has the shape it reads. A page that is quietly missing would be worse.
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -63,10 +64,16 @@ for (const file of readdirSync(join(repo, 'src/docs')).filter((f) => f.endsWith(
   // The site prints the title from the front matter.
   write(`docs/${chapter}/${page}.md`, `---\n${head}\n---\n${relink(body, `src/docs/${file}`).replace(/^\s*# .+\n/, '')}`);
 }
+// The chapters have the names and the order they have in the app.
+const book = read('src/books/user-manual.book.ts');
+const groups = [...book.matchAll(/\{ key: '\w+', label: '([^']+)', order: (\d+), include: 'erp_(\w+)_\*' \}/g)]
+  .map(([, title, order, chapter]) => ({ title, order: Number(order), chapter }))
+  .sort((a, b) => a.order - b.order);
+for (const { chapter } of groups) if (!chapters.has(chapter)) fail(`src/books/user-manual.book.ts: no page is named erp_${chapter}_*`);
 for (const [chapter, pages] of chapters) {
+  const { title } = groups.find((group) => group.chapter === chapter) ?? fail(`src/books/user-manual.book.ts has no group for erp_${chapter}_*`);
   pages.sort((a, b) => a.order - b.order || a.page.localeCompare(b.page));
-  const title = chapter[0].toUpperCase() + chapter.slice(1);
-  write(`docs/${chapter}/meta.json`, JSON.stringify({ title, defaultOpen: true, pages: pages.map((p) => p.page) }));
+  write(`docs/${chapter}/meta.json`, JSON.stringify({ title, defaultOpen: chapter === 'stock', pages: pages.map((p) => p.page) }));
 }
 
 // ── Sections of the README ──────────────────────────────────────────────────
@@ -95,16 +102,20 @@ if (Boolean(notice) !== roadmap.includes('No version is released yet'))
 const quoted = notice && `> ${notice}\n\n`;
 
 page('try', 'Try the Demo Company', 'Start HotERP on your own computer, with a furniture maker’s stock in it.', section('Try it'));
-page('install', 'Install, Update and Back Up', 'Run HotERP for your company with Docker and PostgreSQL.', quoted + section('Install it for your company'));
-page('agents', 'Connect Your AI Agent', 'Let your own agent look things up and prepare drafts, under your permissions.', section('Work with your AI agent'));
+page('install', 'Install', 'Run HotERP for your company with Docker and PostgreSQL.', quoted + section('Install it for your company'));
 page('change', 'Change HotERP', 'Where the definitions of HotERP are, and how to check a change.', section('Change it'));
 
 // ── Pages of the site itself ────────────────────────────────────────────────
 write('docs/index.md', readFileSync(join(site, 'content/index.md'), 'utf8').replace(/^(---\n[\s\S]*?\n---\n\n)/, (head) => head + quoted));
+cpSync(join(site, 'content/run'), join(out, 'docs/run'), { recursive: true });
+const run = ['people', 'address', 'mail', 'backup', 'update', 'trouble'].map((name) => `run/${name}`);
+for (const file of readdirSync(join(site, 'content/run'))) {
+  if (!run.includes(`run/${file.replace(/\.md$/, '')}`)) fail(`content/run/${file} is not in the menu`);
+}
 write(
   'docs/meta.json',
   JSON.stringify({
-    pages: ['index', '---Start---', 'try', 'install', '---User Manual---', ...chapters.keys(), '---Make It Yours---', 'agents', 'change'],
+    pages: ['index', '---Start---', 'try', '---Install and Run---', 'install', ...run, '---User Manual---', ...groups.map((group) => group.chapter), '---Make It Yours---', 'change'],
   }),
 );
 

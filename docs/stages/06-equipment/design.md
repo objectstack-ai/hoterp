@@ -42,7 +42,7 @@ It is agreed once and **built in two parts** (see the end): everything by time f
 |---|---|
 | `erp_equipment` | code (unique), name, group, place (text), person responsible (a user, required), picture, maker, model, serial number, bought on, supplier, warranty until, unit of the meter (empty: it has none), note, attachments, active. And, written by the system: value and run of the newest reading and its day, *standing still since*. Its label for the person responsible is *Maintained by*: who gets this machine's fault reports |
 | `erp_equipment_group` | name. For filtering and reports |
-| `erp_maintenance_plan` | equipment, name, instructions, every (a whole number and *days*, *weeks*, *months* or *years*), or every (a run), counted from (*when it was done*, the default, or *fixed dates*), first due on, first due at (a run), make the job so many days before, and so much run before, technician (optional), certificate required yes/no, attachments, active. And, written by the system: next due on, next due at, last done on |
+| `erp_maintenance_plan` | equipment, name (one of a kind on its machine, active or not), instructions, every (a whole number and *days*, *weeks*, *months* or *years*), or every (a run), counted from (*when it was done*, the default, or *fixed dates*), first due on, first due at (a run), make the job so many days before, and so much run before, technician (optional), certificate required yes/no, attachments, active. And, written by the system: next due on, next due at, last done on |
 | `erp_maintenance_plan_step` | what to do or to check, in order |
 | `erp_maintenance_plan_part` | item, quantity, unit |
 
@@ -57,15 +57,26 @@ It is agreed once and **built in two parts** (see the end): everything by time f
 | `erp_equipment_standstill` | equipment, from, to, hours (computed), cause (breakdown, maintenance, other), job (optional), note |
 
 Written by the system only: on every job its *plan*, *due at*, *overdue*, *reported by and when*, *the job that found it*,
-*status*, *started at*, *cancelled on* and *cancelled when due*, and on a job with a plan also *kind*, *equipment*, *due on* and
-*certificate required*. So a job that somebody saves by hand has no plan. Start writes *started at*, and it stays. Cancel writes
-*cancelled on*, today, and *cancelled when due*; Reopen empties both and the reason. Finish writes on a step the repair made for
-it, for good. The equipment of a job or a plan cannot be changed after it is created: a report for the wrong machine is
-cancelled and made again.
+*status*, *started at*, *cancelled on* and *cancelled when due*, and on a job with a plan also *kind*, *equipment*, *due on*
+and *certificate required*. So a job that somebody saves by hand has no plan. Report a Fault and rule 165 write *reported by
+and when*; a job that somebody saves by hand has neither, and the platform's own fields say who entered it and when. Start
+writes *started at*, and it stays. Cancel writes *cancelled on*, today, and *cancelled when due*; Reopen empties both and the
+reason. Finish writes on a step the repair made for it, for good. The equipment of a job or a plan cannot be changed after it
+is created: a report for the wrong machine is cancelled and made again.
 
-Every document number has six digits, as in stage 1. *Hours worked* is above zero, with at most 2 decimals. *First due at* and the run before are zero or more, with at most 2 decimals. A
-part is a stock item and its quantity follows rule 1; rule 2 is applied when its issue is posted. A plan has at most 100 steps and
-50 parts. Codes of equipment are saved as stage 1 saves codes.
+Kept by the system besides, and written by nobody else: on a job, its number within its plan (the second lock of rule 159),
+since when it is overdue (part of the key of that notice, as *low since* is in rule 25), and *machine stands still*, a copy of
+what the machine says, because a list is sorted only by fields of its own; on a step and a part of a job, whether the system
+put it there, from the plan or from the job that found the repair; on a job and a plan, the last place given to a step and to
+a part. Every step and part has a place in its list: a new one comes last, a person can move it, and the place of a deleted
+line is not given again. *Machine stands still* is written on every unfinished job of a machine by whatever begins or ends a
+standstill of it, in the same transaction; a new job and a reopened one take it from the machine.
+
+Every document number has six digits, as in stage 1. *Hours worked* is above zero, with at most 2 decimals. *First due at* and
+the run before are zero or more, with at most 2 decimals. A part is a stock item and its quantity follows rule 1; rule 2 is
+applied when its issue is posted. A plan has at most 100 steps and 50 parts. The limit counts the lines the plan has: a
+deleted line leaves room, and the lines of one import count together, so a file longer than the room never leaves more than
+that, and the rows left out are named. Codes of equipment are saved as stage 1 saves codes.
 
 `erp_maintenance_notice` is written by the system only and seen by nobody: one row for each notice of rule 174, with a unique key, sent
 when the row is created, as the low-stock notice of rule 25.
@@ -85,18 +96,29 @@ calendar shows *planned for*.
 | open, in progress | Cancel | cancelled | without a plan: technician, manager. With a plan: manager |
 | done, cancelled | Reopen | in progress if it had been started, otherwise open | manager |
 
-A job is never deleted. A done or cancelled job, its steps and its parts cannot be edited. Two actions still write to a done job:
-*Enter Cost*, because the outside firm's bill comes later, and *Correct Reading* (rule 154). Equipment that has jobs or readings is made inactive, not deleted.
+A job is never deleted. A done or cancelled job, its steps and its parts cannot be edited. Two actions still write to a done
+job: *Enter Cost*, because the outside firm's bill comes later, and *Correct Reading* (rule 154).
+
+While a job is unfinished, a technician or a manager can take a line off it again, whoever added it: a step that a person
+added, and any part that has not been asked for (rule 172), also one that came from the plan, because a part that is not
+needed this time would otherwise be asked for with every Ask for Parts. A step that the system put there stays, with the words
+it has: one from the plan gets the result *does not apply* when it is not done, and one that came with a repair (rule 165)
+says what is to be repaired. A step that has gone into a repair stays too; if a person added it, its words can still be
+changed, because the repair has its own. The steps and parts of a plan are the manager's to change and to delete at any time.
+
+Equipment is deleted only while nothing names it: no job, plan, standstill, reading or stock movement, a draft included. So a
+machine that was entered by mistake loses its plans, its standstills and its readings first, and one that has a job or a
+posted movement stays for good and is made inactive. A group that has machines is not deleted either.
 
 ## Rules
 
 **Equipment and its meter**
 
 151. Equipment that is not active gets no jobs, no fault reports and no readings, and its plans rest. No standstill begins on
-     it; a manager can still enter or correct a past one. It cannot be made inactive while it has an unfinished job. A
-     standstill that is going on ends at that moment. Active again, it gets the jobs that have become due meanwhile, one for
-     each plan. Stock movements may still name it: parts come back after a machine is retired. The unit of the meter cannot
-     change once there is a reading or a plan with a run.
+     it; a manager can still enter or correct a past one, with both its times. It cannot be made inactive while it has an
+     unfinished job. A standstill that is going on ends at that moment. Active again, it gets the jobs that have become due
+     meanwhile, one for each plan. Stock movements may still name it: parts come back after a machine is retired. The unit of
+     the meter cannot change once there is a reading or a plan with a run.
 152. Only a machine with a meter has readings. A reading is zero or more, has at most 2 decimals and is not dated later than today.
      Readings are in order of their day, and within a day in order of entry. The run of a new one is not below the run of any
      reading of the same day or earlier, and not above that of any later day. Where the unit is hours, the run cannot have grown
@@ -154,10 +176,15 @@ A job is never deleted. A done or cancelled job, its steps and its parts cannot 
 
 **Jobs**
 
-162. **Report a Fault** asks what is wrong, for a picture (optional), and whether the machine stands still and since when. It makes a
-     repair, planned for today and assigned to the person responsible for the machine, and tells the reporter its number and which
-     other repairs of that machine are unfinished. A second report is not refused: it may be another fault.
-163. **Start** sets *assigned to* to who pressed it, if it is empty, and may stop the machine for the work (rule 169). A job that needs no Start can be finished from open.
+162. **Report a Fault** asks what is wrong, for a picture (optional), and whether the machine stands still and since when. It
+     makes a repair, planned for today and assigned to the person responsible for the machine, and tells the reporter its
+     number, who it went to, and which other repairs of that machine are unfinished. A second report is not refused: it may be
+     another fault. The dialog always asks both, also for a machine that stands still already, where the answer changes
+     nothing (rule 169). The time is empty when the dialog opens, and empty with the tick means now. A time without the tick
+     is refused.
+163. **Start** sets *assigned to* to who pressed it, if it is empty, and may stop the machine for the work (rule 169): its
+     dialog always offers that, and for a machine that stands still already it changes nothing. A job that needs no Start can
+     be finished from open.
 164. **Finish** asks for the day the work was done, today by default, for *work done* and *hours worked*, and for the reading where the
      machine has a meter. The day is not later than today, not earlier than the day on which the plan's job before it was done, or
      on which that one's Cancel was pressed, and for a job made by Report a Fault not earlier than the day of the report. Finish is refused, and names
@@ -183,15 +210,20 @@ A job is never deleted. A done or cancelled job, its steps and its parts cannot 
 
 **Standstills**
 
-169. A machine has at most one standstill at a time, and two of them never overlap; one may start at the minute another ended. A
-     fault report (cause breakdown), Start (cause maintenance), or **Stands Still** on the machine, which asks for the cause,
-     begins one. A manager can also enter a past one with both its times. If one is going on already, it stays the only one, and
-     the report or Start is done all the same. Stands Still is then refused and says since when it stands still. *From* and *to*
-     are not later than now, are kept to the minute, and *to* is later than *from*; one that is going on and ends in the minute
-     it began, whatever ends it, is deleted. One that would overlap another is refused, and the other's times are named.
-170. If the machine stands still when a job is finished or cancelled, the user is asked whether it runs again and since when: now by
-     default if the work was done today, and to be entered for an earlier day. Saying no leaves it standing. **Runs Again** on the
-     machine does the same without a job. A manager can correct the times and the cause, within rule 169.
+169. A machine has at most one standstill at a time, and two of them never overlap; one may start at the minute another ended.
+     A fault report (cause breakdown), Start (cause maintenance), or **Stands Still** on the machine, which asks for the cause
+     and since when, now by default, begins one. A manager can also enter a past one with both its times. If one is going on
+     already, it stays the only one, and the report or Start is done all the same. Stands Still is then refused and says since
+     when it stands still. *From* and *to* are not later than now, are kept to the minute, and *to* is later than *from*; one
+     that Finish, Cancel, Runs Again or making the machine inactive ends in the minute it began is deleted, while a manager
+     who enters the same minute as *from* and *to* is refused. One that would overlap another is refused, and the other's
+     times are named.
+170. Finish and Cancel always ask whether the machine runs again and since when. The answer counts only while the machine
+     stands still; for one that runs it does nothing. It is no unless somebody says yes, so a standstill that began after the
+     dialog was opened goes on. *Since when* is empty when the dialog opens, and empty with the yes means now; for a machine
+     that stands still it has to be entered when Finish names an earlier day. A time without the yes is refused. Saying no
+     leaves it standing. **Runs Again** on the machine does the same without a job. A manager can correct the times and the
+     cause, within rule 169.
 171. Hours of a standstill = its minutes ÷ 60, rounded to 2 decimals; a half cannot occur. They are the time that passed, nights
      and weekends included: 20:00 to 08:00 is 11 hours the night the clocks go forward and 13 when they go back. One that is
      going on has its hours up to the last maintenance check, which writes them. In reports the rounded hours are added up, and
@@ -205,12 +237,17 @@ A job is never deleted. A done or cancelled job, its steps and its parts cannot 
      names the job, one line each, and tells the warehouse's keeper. Stock hands them out and posts, as any issue: rules 1 to 17
      apply unchanged. A part that has been asked for cannot be changed or deleted; when its line or draft is deleted, or its
      issue is reversed, it can be asked for again. Nothing left to ask for: no draft is made.
-173. An issue with the reason *own use* and a receipt with the reason *brought back* may name a machine, or a job and then has the job's
-     machine. On any other movement both fields are emptied when it is saved, as stage 1 empties what a type has no use for. The job may
-     be in any state: parts are often written down afterwards. Parts brought back unused are such a receipt.
-     **Used** on a job or a machine = what its posted issues took out less what its posted receipts brought back, by item, in the
-     base unit. Movements that were reversed, and the reversals, are left out. Parts asked for but not posted are not used, and do
-     not keep a job from being finished.
+173. An issue with the reason *own use* and a receipt with the reason *brought back* may name a machine, or a job and then has
+     the job's machine. On any other movement both fields are emptied when it is saved, as stage 1 empties what a type has no
+     use for. The job may be in any state: parts are often written down afterwards. Parts brought back unused are such a
+     receipt.
+     **Used** on a job or a machine = what its posted issues took out less what its posted receipts brought back, by item, in
+     the base unit. Movements that were reversed, and the reversals, are left out; a reversal names neither machine nor job.
+     Parts asked for but not posted are not used, and do not keep a job from being finished.
+     The app shows the two parts of *used* and not *used* itself: what was taken and what was brought back, each by machine,
+     job and item in the base unit, as two numbers that nothing adds up. ObjectStack 19.0.0 cannot limit a number of a line by
+     its movement, so it cannot take one from the other; when it can, *used* is the difference of the two, and no data
+     changes. Nothing is stored for it, here or in stage 1.
 
 **Notices**
 
@@ -220,30 +257,38 @@ A job is never deleted. A done or cancelled job, its steps and its parts cannot 
      - who reported a fault, or pressed Finish on the job that found it (rule 165), when it is done or cancelled;
      - the keeper of the warehouse, when parts are asked for.
      Each comes once, and one person gets one notice of one thing. A job that is no longer overdue, for whatever reason (a
-     reading deleted or corrected, a later *due on*, a Reopen after it was done), and becomes overdue again is told again. Someone who is banned, no longer a member, or missing is replaced as in rule 25.
+     reading deleted or corrected, a later *due on*, a Reopen after it was done), and becomes overdue again is told again.
+     Someone who is banned, no longer a member, or missing is replaced as in rule 25. The inbox shows a notice when the app is
+     open, with the number of unread ones on the bell; nothing rings a phone. Whoever reports a machine that stands still, and
+     hears nothing, calls the person the answer names. The manual says so.
 
 ## Who may do what
 
-Two sets are added, *Technician* and *Maintenance manager*, and one capability, *Sees maintenance costs*, which the manager's set carries.
-*Sees costs* of stage 1 is not touched.
+Two sets are added, *Technician* and *Maintenance manager*, and three capabilities, because a button is shown to whoever holds
+the capability it asks for. *Work on maintenance jobs*: Start, Finish, Cancel, Make Job Now, Ask for Parts, Stands Still and
+Runs Again; both sets carry it. *Manage maintenance jobs*: Reopen, and Cancel of a job with a plan, which the body checks;
+with the meter also Replace Meter, Correct Reading and Copy to Other Equipment; the manager's set carries it. *Sees
+maintenance costs*: the cost of outside work and Enter Cost; the manager's set carries it. Report a Fault asks for none. A
+capability adds no right of its own: the table says what the two sets may do. *Sees costs* of stage 1 is not touched.
 
 | | Employee | Technician | Maintenance manager |
 |---|---|---|---|
 | Equipment, groups | read | read | everything |
 | Plans, their steps and parts | read | read | everything |
 | Report a Fault | yes | yes | yes |
-| Jobs, their steps and parts | read | read, create, edit; start, finish, make now, ask for parts; cancel one without a plan | the same, cancel any, reopen |
+| Jobs, their steps and parts | read | read, create, edit; delete a step that a person added and a part that has not been asked for; start, finish, make now, ask for parts; cancel one without a plan | the same, cancel any, reopen |
 | Readings | read, enter | read, enter, delete own | everything, correct, replace a meter |
 | Standstills | read | read, begin and end | the same, enter past ones, correct, delete |
 | Cost of outside work | | | read, enter |
 | Suppliers | | read | read |
 | Stock movements and their lines, to read, without unit cost | by the sets of stage 1 | read | read |
 | Stock movements, to enter and post | by the sets of stage 1 | by the sets of stage 1 | by the sets of stage 1 |
-| Export | | | everything here |
+| Export | | | equipment, groups, plans, jobs, standstills and readings, with their lines |
 
 - Employee is every member, as in stage 1, so everybody sees what has been reported, with its picture, and what is being done about it.
 - A technician may work on any job, not only on their own. One who also hands out the parts gets the position *Stock Clerk* besides.
-- *Parts used* is shown to whoever may read stock movements.
+- Parts taken and brought back are shown to whoever may read stock movements. Stock movements and suppliers are exported by
+  the sets of stage 1.
 - Nobody, an administrator included, sets a job's status, a next due date, a run or the hours of a standstill, other than through
   the actions and rules above.
 - *HotERP Administrator* holds the two new sets too.
@@ -252,22 +297,30 @@ Two sets are added, *Technician* and *Maintenance manager*, and one capability, 
 
 ## Screens
 
-- **Menu:** Maintenance (my maintenance jobs, all, calendar, coming up, equipment, plans, standstills).
-- **Machine page:** runs or stands still since when, under warranty until when and by whom, unfinished jobs, plans with what is due next,
-  parts used, readings, past jobs. The buttons *Report a Fault* and *Enter Reading* are the first two on a phone.
+- **Menu:** Maintenance (my maintenance jobs, all, calendar, coming up, equipment, plans, standstills, equipment groups, and
+  the reports).
+- **Machine page:** runs or stands still since when, under warranty until when and by whom, unfinished jobs, plans with what
+  is due next, the stock movements that name it, readings, past jobs. The page of a job lists its movements the same way. The
+  buttons *Report a Fault* and *Enter Reading* are the first two on a phone.
 - **My maintenance jobs** on a phone: machines standing still first, then overdue, then by *planned for*. The steps are ticked on the job.
 - **Calendar** of jobs by *planned for*, for everybody or one person. A job exists only from its days before on; further ahead,
   **Coming up** lists the active plans by *next due on*, those past their date first.
 - Next to a *due at* stands what the meter will show then, after a replacement too.
 - **Home:** machines standing still, open repairs, overdue maintenance, and meters not read for 30 days on machines whose plans need them.
-- **Reports:** standstill hours and number of breakdowns by machine and month; parts used by machine; done jobs by machine with hours
-  worked and, for those who see it, the cost of outside work.
+- **Reports:** standstill hours and number of breakdowns by machine and month; parts taken, and parts brought back, by machine
+  and item; done jobs by machine with hours worked; and, for those who see it, the cost of outside work by machine, as a
+  report of its own, because a report that names the cost is refused whole to who may not see it.
 - **To print:** a maintenance job sheet with steps and parts, for those who work on paper.
-- **Copy to Other Equipment** on a plan (second part) makes the same plan, with steps and parts, for the machines chosen, with one
-  *first due on*. A plan with a run goes only to machines with the same unit, and *first due at* is not copied: each machine gets its own
-  run plus the interval (rule 155), so one without any reading is left out as well. The answer names those left out.
-- The platform's import loads groups, equipment, plans, steps and parts. A calendar kept in a spreadsheet comes in as plans, with the
-  next date of each as *first due on*. The manual says to load plans as inactive and to activate them once their steps are in.
+- **Copy to Other Equipment** on a plan (second part) makes the same plan, with steps and parts, for the machines chosen, with
+  one *first due on*. A plan with a run goes only to machines with the same unit, and *first due at* is not copied: each
+  machine gets its own run plus the interval (rule 155), so one without any reading is left out as well. A machine that
+  already has a plan of that name is left out too. The answer names those left out.
+- The platform's import loads groups, equipment, plans, steps and parts. A calendar kept in a spreadsheet comes in as plans,
+  with the next date of each as *first due on*. A plan is found by its machine and its name, so a file that is loaded again
+  changes the plans it names and makes none twice. A step or a part names its plan by the plan's name. Where two machines have
+  a plan of that name the row is refused and says so; the file then names the plan by its id, which the address of the plan's
+  page shows, or each plan has a name of its own until its lines are in. The manual says both, and to load plans as inactive
+  and to activate them once their steps are in.
 - Report a Fault, Start and Finish are offered to an AI agent through MCP as in stage 1. Every action's name says *maintenance*, because
   production has a Start and a Finish of its own, and *job* alone means something else on the platform.
 
@@ -286,11 +339,12 @@ the items: blades, belts, filters, oil.
 | Copy | takes both over |
 | Home and menu | the entries above |
 
-This is written against stage 1's design with the reason *brought back* for a receipt; there *posted* alone means that a movement is in
-force. Posting, reversing and counting are not touched, and no number in stage 1's examples changes. The shared files (the movement with its
-hook and Copy, menu, Home, permission sets, positions, capabilities, every `index.ts`) are also written by the skeletons of other
-stages: skeleton PRs land one after the other, never at the same time. The order is stage 2's first part (2A), then
-this one, then production's main part (4A), then stage 3, and each takes main in before it starts.
+This is written against stage 1's design with the reason *brought back* for a receipt; there *posted* alone means that a
+movement is in force. Post empties the two fields on a movement that has no use for them, as it empties a warehouse. Nothing
+else of posting, reversing and counting is touched, and no number in stage 1's examples changes. The shared files (the
+movement with its hook and Copy, menu, Home, permission sets, positions, capabilities, every `index.ts`) are also written by
+the skeletons of other stages: skeleton PRs land one after the other, never at the same time. The order is stage 2's first
+part (2A), then this one, then production's main part (4A), then stage 3, and each takes main in before it starts.
 
 ## Left out
 
@@ -309,12 +363,14 @@ this one, then production's main part (4A), then stage 3, and each takes main in
 | Machines made of machines | after the first version, if customers ask |
 | Notices by e-mail | with e-mail from the app, as in stage 2 |
 | Printed labels with a code | after the first version; search finds a machine by its code |
+| Steps and parts loaded by machine and plan name | after the first version, if customers ask: it needs the machine on every step and part |
+| Push messages to a phone | the platform sends them only to the ObjectStack app for phones, from a server bound to the ObjectStack cloud or with keys of its own. An installation that has that adds the channel to the one flow, and no rule changes. E-mail is the first notice that reaches a phone by itself |
 
 ## What later stages build on
 
-- **Production** (stage 4) has its own places where work is done and does not need this register, nor the other way round. Its main
-  part (4A), which is built after this one, adds the optional link from a machine to its place of work. With it, a standstill can lower what planning takes as
-  available, and reported pieces or hours can become readings.
+- **Production** (stage 4) has its own places where work is done and does not need this register, nor the other way round. Its
+  main part (4A), which is built after this one, adds the optional link from a machine to its place of work. With it, a
+  standstill can lower what planning takes as available, and reported pieces or hours can become readings.
 - **Purchasing and bills** (stages 2 and 3): an order or a bill for outside work can name the job; until then its cost is typed. Once stock
   is valued, the parts used have a cost, and the cost of a machine is the two together.
 - **Quality** (the other half of this stage): a measuring device that is overdue for calibration can be kept from being used in an
@@ -328,9 +384,9 @@ Details are in [`trials.md`](trials.md).
 |---|---|---|
 | 20 people report the same machine as standing still at once | 20 repairs, 1 standstill, 5 of 5 | the machine's row is written on condition that it runs |
 | `ctx.api.transaction` in a job body | opens none, in silence: what was written before an error stays, 62 of 62 | the check only inserts jobs; hooks on the job do the rest |
-| Three servers make the jobs of 200 due plans at once, with 8 steps each, that way | 200 jobs, all 1,600 steps, no refused key, no deadlock, 34 s | as above |
+| Three servers make the jobs of 200 due plans at once, with 8 steps each, that way | 200 jobs, all 1,600 steps, no refused key, no deadlock, 34 s. With the real objects, 2 parts and a notice for each: 37 to 38 s on one server, 55 to 57 s on three, because each tries every plan and waits for the one that has it | as above |
 | Copying the steps fails | no job and no step is left | as above |
-| 20 people press Finish at once | 1 succeeds, *next due* moves once | the job is taken first, by a conditional write |
+| 20 people press Finish at once | 1 succeeds, *next due* moves once | the job is taken by a conditional write, after the machine |
 | Finish refused for an open step | the job as before | one transaction |
 | 20 readings of one machine at once | the machine shows the highest one afterwards, 10 of 10 | each writes to the machine's row first |
 | A notice sent by a flow when a row is created, three servers | one for each row | every notice of rule 174 is a row |
@@ -338,28 +394,39 @@ Details are in [`trials.md`](trials.md).
 | An employee without the right to create a job presses Report a Fault, with a picture | done; the technician sees the picture | an action, no right to create |
 | The same with a picture that does not exist | saved with the wrong value | the action looks the file up and checks who uploaded it |
 | The cost of a done job: entered by a manager; read by a technician | entered; not shown | an action for the cost, a capability on the field |
-| Parts used by machine, over lines and their movements | one query with one row for what was issued and one for what came back, reversed movements left out; refused to an employee, who may not read movements | a dataset, nothing stored |
+| Parts used by machine, over lines and their movements | one query with one row for what was issued and one for what came back, reversed movements left out; refused to an employee, who may not read movements | one number for what was taken and one for what was brought back, nothing stored |
 | A draft issue is deleted whose lines a done job's parts name | the links are emptied; tried without the guard of a job's parts | tried again with the guard in the skeleton PR |
 
-**Order of writes.** One transaction, in this order: the job, on condition that it still has the status it was read with; its plan; the
-machine; then standstill, reading, steps, parts, the repair of rule 165, notices. Whatever can refuse comes before a job is inserted and
-before the first notice row: Report a Fault checks its standstill (rule 169) before it inserts the repair.
+**Order of writes.** One transaction, in this order: the machine; the job, on condition that it still has the status it was
+read with; its plan; then standstill, reading, steps, parts, the repair of rule 165, *machine stands still* on the machine's
+other unfinished jobs, notices. The machine comes first, and nobody waits for a machine while holding a job or a plan:
+whatever begins or ends a standstill holds the machine and writes to every unfinished job of it, so a Finish that took its job
+first would stop a fault report for the same machine, and the database would end one of the two. The machine of a job and of a
+plan never changes, so it is read before anything is taken. Whatever can refuse comes before a job is inserted and before the
+first notice row: Report a Fault checks its standstill (rule 169) before it inserts the repair.
 
-- **Every new job**, whoever makes it, goes through the hooks on creating one. Before it is written: take the plan's row, then the
-  machine's, by writes that change nothing and count only if they are active; only then read the plan and look for an unfinished
-  job. A job that the check makes is made only if rule 159 still holds for the plan as it is read then; Make Job Now does not
-  ask that. After it is written, in the same transaction: copy steps and parts, write the notice. The check, Make Job Now, Report a
-  Fault and rule 165 therefore only insert a job. The unique key of the plan and the number of its job stays as a second lock.
-- Whatever works out *next due* (Finish, Cancel, Reopen, Correct Reading, a plan being saved) first takes the plan's row by a write that
-  changes nothing, whether the plan is active or not, and reads the plan and its jobs only after that. Reopen looks for a later job
-  then. Correct Reading takes the job that wrote the reading, then the plan's unfinished job where there is one, and only then the
-  plan and the machine, so that a job is always taken before its plan; if the plan, once taken, shows another unfinished job, it changes
-  nothing and asks to be pressed again.
-- Every change that a person makes to a job, its steps or its parts first writes to the job on condition that it is unfinished, as rule 8
-  does for a movement. The actions are not held by this, and neither is the emptying of a part's link when its line or draft is
-  deleted. Ask for Parts takes the job first too, so that two people get one draft.
-- Every reading and standstill takes the machine's row first. Making a machine inactive writes its row and then looks for unfinished
-  jobs.
+- **Every new job**, whoever makes it, goes through the hooks on creating one. Before it is written: take the machine's row,
+  then the plan's, by writes that change nothing and count only if they are active; only then read the plan and look for an
+  unfinished job. A job that the check makes is made only if rule 159 still holds for the plan as it is read then; Make Job
+  Now does not ask that. After it is written, in the same transaction: copy steps and parts, write the notice. The check, Make
+  Job Now, Report a Fault and rule 165 therefore only insert a job. The unique key of the plan and the number of its job stays
+  as a second lock. The check may first look whether a plan has got its job meanwhile, and then leaves it out; several servers
+  begin at different plans, so that they do not all wait for the same one. Each run still goes through every due plan, on a
+  single server too, and only the hook decides. The check writes *overdue* on one job at a time, each by itself, so that it
+  never holds one job while it waits for another that a standstill is writing.
+- Whatever works out *next due* (Finish, Cancel, Reopen, Correct Reading, a plan being saved) takes the plan's row by a write
+  that changes nothing, whether the plan is active or not, after the machine and the job where it takes them, and reads the
+  plan and its jobs only after that. Reopen looks for a later job then. Correct Reading takes the machine, then the job that
+  wrote the reading, then the plan's unfinished job where there is one, and only then the plan; if the plan, once taken, shows
+  another unfinished job, it changes nothing and asks to be pressed again.
+- Every change that a person makes to a job, its steps or its parts first writes to the job on condition that it is
+  unfinished, as rule 8 does for a movement, and takes nothing else. The actions are not held by this, and neither is the
+  emptying of a part's link when its line or draft is deleted. Ask for Parts takes the job first too, so that two people get
+  one draft.
+- Every reading and standstill takes the machine's row first. Making a machine inactive writes its row and then looks for
+  unfinished jobs. Deleting a machine writes its row and then looks for what names it, and a new plan takes its machine's row
+  as a new job and a standstill do. A stock movement that is saved in the instant in which its machine is deleted is let
+  through.
 
 ## Built from metadata
 
@@ -373,6 +440,8 @@ is.
 | Missing in the platform | In this stage |
 |---|---|
 | A transaction in a job body ([objectstack#44521](https://github.com/objectstack-ai/objectstack/issues/44521)) | the hooks above do the work of the check |
+| A number of a line limited by a field of its document, where the line takes its rights from the document (reported under [#44151](https://github.com/objectstack-ai/objectstack/issues/44151)) | what was taken and what was brought back stand beside each other |
+| A dialog field shown by the record the dialog was opened on ([objectstack#44049](https://github.com/objectstack-ai/objectstack/issues/44049), after 19.0.0) | the dialogs always ask, and an answer that does not apply does nothing |
 
 **To try in the skeleton PR, before a card relies on it:** the picture in the dialog on a phone; a dialog field that shows only while the
 machine stands still, and otherwise ends nothing by its default; steps ticked in the line grid on a phone; the calendar for one
@@ -381,6 +450,12 @@ plan's hook that takes the plan's own row first; reports by month in the organiz
 phone on which the app is not open; a notice row written in a transaction that is rolled back afterwards, which must send nothing; a
 draft line deleted while its part belongs to a done job, with the guard in place; parts used as one number for an item, issued less
 brought back.
+
+The skeleton has tried these (its table in [`trials.md`](trials.md) comes with it). **Still to try, each before the card that
+relies on it:** Finish against a fault report with a standstill, on one machine at once, 20 rounds; a machine deleted while a
+fault is reported, *Stands Still* is pressed or a plan is saved; a technician who deletes a step that another one added, also
+in the grid on a phone, and that the audit log keeps it; a step imported with the id of its plan; a plan at its limit, one
+line deleted and one added, and a file longer than the room; taken and brought back as two numbers that no report adds up.
 
 ## Built in two parts
 
@@ -396,8 +471,9 @@ brought back.
 
 ## Speed the stage is held to
 
-With 2,000 machines, 5,000 plans and 100,000 jobs on the acceptance machine: an hourly check that finds nothing new within 5 seconds, one
-that makes 200 jobs within 60, Finish and Report a Fault within 1, the lists within 2. These are targets, not measurements.
+With 2,000 machines, 5,000 plans and 100,000 jobs on the acceptance machine: an hourly check that finds nothing new within 5
+seconds, one that makes 200 jobs within 60, on one server and on three that check at once, Finish and Report a Fault within 1,
+the lists within 2. These are targets, not measurements.
 
 ## Choices this design makes
 
