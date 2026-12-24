@@ -188,6 +188,7 @@ describe('Amounts and the total', () => {
       ['quantity', [1.234567, 20]], ['price', [1, 20.123456]], ['price below zero', [1, -20]], ['discount', [1, 20, { discount: 2.555 }]],
       ['discount over a hundred', [1, 20, { discount: 101 }]], ['description', [1, 20, { description: 'x'.repeat(4001) }]], ['unit', [1, 20, { unit: UNITS.box }]],
       ['item', [1, 20, { item: 'nothing' }]], ['warehouse', [1, 20, { warehouse: 'nothing' }]], ['date', [1, 20, { wanted_on: 'soon' }]],
+      ['quantity over the most', [10_000_000_000, 20]], ['price over the most', [1, 10_000_000_000]],
     ] as [string, [number, number, object?]][])('without the row that is refused for its %s', async (_, refused) => {
       const [order] = await orders(1);
       expect(await load([[order, 1, 10], [order, ...refused], [order, 1, 30]])).toEqual([true, false, true]);

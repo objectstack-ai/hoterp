@@ -82,8 +82,8 @@ const amountOf = ({ quantity, price, discount }, currency) => {
   if (price == null) return null;
   const decimals = decimalsOf(currency);
   const factors = [whole(quantity), whole(price), 10000 - Math.round(Number(discount ?? 0) * 100)];
-  // The platform refuses what is not a number, is below zero or has too many decimals, after the hook.
-  if (!factors.every((factor) => Number.isSafeInteger(factor) && factor >= 0)) return null;
+  // The platform refuses what is not a number, is below zero, is ten thousand million or more, or has too many decimals, after the hook.
+  if (!factors.every((factor) => factor >= 0 && factor < 1e15)) return null;
   if (factors[0] / 1e5 !== Number(quantity) || factors[1] / 1e5 !== Number(price) || (10000 - factors[2]) / 100 !== Number(discount ?? 0)) return null;
   // Counted in fourteen decimals: five of the quantity, five of the price, four of the discount.
   return Number(roundedTo(10n ** BigInt(14 - decimals), factors.reduce((product, factor) => product * BigInt(factor), 1n))) / 10 ** decimals;
