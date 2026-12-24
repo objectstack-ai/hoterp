@@ -146,12 +146,13 @@ receipt makes is posted and reversed with the receipt and never alone.
      | a material of a suggestion to make | rule 105 with the suggestion's quantity and the active bill | its *start on* |
      | the minimum, added up over the place's levels of active warehouses | the minimum | today + the item's days through all levels, so that filling it up is never late on any level |
 
-     A day in the past counts as today. A sales order that was never confirmed is no need. What is reserved for a line or a material is
-     covered already and taken from the usable stock; only the rest is a need below. If more is reserved in a place than is usable there,
-     the reservations of the latest needs are not covered, as far as it takes; of one day those taken last by rule 257. A suggestion, and a
-     work order that exists, released or not, is *for the minimum only* if it covers something and everything it covers is, what its surplus
-     covers included. It passes that mark down: what its materials need is a need for the minimum as well, on its own day. A work order that
-     takes its own product as a material does not pass it to that one.
+     A day in the past counts as today. A sales order that was never confirmed is no need. A material that names no warehouse yet
+     (rule 106) is needed where the product goes. What is reserved for a line or a material is covered already and taken from the usable
+     stock; only the rest is a need below. If more is reserved in a place than is usable there, the reservations of the latest needs are not
+     covered, as far as it takes; of one day those taken last by rule 257. A suggestion, and a work order that exists, released or not, is
+     *for the minimum only* if it covers something and everything it covers is, what its surplus covers included. It passes that mark down:
+     what its materials need is a need for the minimum as well, on its own day. A work order that takes its own product as a material does
+     not pass it to that one.
 255. **Supplies**, each with a day:
 
      | Supply | Quantity | Day |
