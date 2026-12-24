@@ -34,7 +34,7 @@ export const erp_stock_movement: ObjectTranslationData = {
       label: '分配批次',
       description: '把没有批次的行分配到现有批次，先到期的先用。',
       successMessage: '批次已分配。',
-      outcomeMessages: { partly: '有些行还没有批次，行号：{{ result.left }}。', nothing: '没有需要分配批次的行。' },
+      outcomeMessages: { partly: '还有 {{ result.left }} 行没有批次。', nothing: '没有需要分配批次的行。' },
       refusals: refusalsOf(FillInBatches),
     },
     erp_print_movement: { label: '打印单据', description: '随货同行的单据。' },

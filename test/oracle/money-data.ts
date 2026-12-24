@@ -77,7 +77,7 @@ export function createMoneyData({ allow, known, answer, itemOf, parentGroups }: 
       allow(by, 'write terms, rates and accounts');
       exchangeRates.set(keyOf(rate.currency, rate.from), { ...rate, ...exactly(rate.buys) });
     }),
-    /** The percentage and *counts as cost* stay once a posted bill uses the rate. */
+    /** The percentage and *counts as cost* stay once a bill was posted or an order confirmed with the rate. */
     saveTaxRate: ({ code, percent, isCost = false }: TaxRate, by: PermissionSet[] = ADMINISTRATOR) => answer(() => {
       allow(by, 'write terms, rates and accounts');
       const exact = parseDecimal(percent);
@@ -85,7 +85,7 @@ export function createMoneyData({ allow, known, answer, itemOf, parentGroups }: 
         return refuse('document', `Not a percentage from 0 to 100 with at most 3 decimals: ${percent}`);
       }
       const before = taxRates.get(code);
-      if (before?.used && (before.percent !== exact || before.isCost !== isCost)) refuse('document', `A posted bill uses ${code}`);
+      if (before?.used && (before.percent !== exact || before.isCost !== isCost)) refuse('document', `A posted bill or an order uses ${code}`);
       taxRates.set(code, { code, percent: exact, isCost, used: before?.used ?? false });
     }),
     saveTerms: (given: Terms, by: PermissionSet[] = ADMINISTRATOR) => answer(() => {

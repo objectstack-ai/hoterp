@@ -35,6 +35,7 @@ const TABLE: Record<string, Record<Role, string>> = {
   erp_delivery_line: { employee: '', clerk: 'rced', manager: 'rced', masterData: '', seesCosts: '', sales: 'rced', purchasing: 'r', technician: '', maintenanceManager: '' },
   erp_purchase_receipt: { employee: '', clerk: 'rceo', manager: 'rced', masterData: '', seesCosts: '', sales: 'r', purchasing: 'rceo', technician: '', maintenanceManager: '' },
   erp_purchase_receipt_line: { employee: '', clerk: 'rced', manager: 'rced', masterData: '', seesCosts: '', sales: 'r', purchasing: 'rced', technician: '', maintenanceManager: '' },
+  erp_reserved_beyond_notice: { employee: '', clerk: 'r', manager: 'r', masterData: '', seesCosts: '', sales: 'r', purchasing: 'r', technician: '', maintenanceManager: '' },
   // The role table of docs/stages/06-equipment/design.md: every employee reads, and nobody deletes a job
   erp_equipment: { ...EVERYBODY_READS, technician: 'r', maintenanceManager: 'rced' },
   erp_equipment_group: { ...EVERYBODY_READS, technician: 'r', maintenanceManager: 'rced' },
@@ -100,6 +101,8 @@ describe('Who may do what, before posting is built', () => {
         return [{ item: items.GLUE, batch_number: `L${n}` }, { expires_on: day(90) }];
       case 'erp_reorder_level':
         return [{ item: await newItem(), warehouse: warehouses.MAIN, minimum: 5, target: 10 }, { target: 20 }];
+      case 'erp_reserved_beyond_notice':
+        return [{ item: await newItem(), warehouse: warehouses.MAIN }, { told: true }];
       case 'erp_stock_balance':
         return [{ item: await newItem(), warehouse: warehouses.MAIN, on_hand: 0, unit: 'H87' }, { on_hand: 5 }];
       case 'erp_stock_ledger':

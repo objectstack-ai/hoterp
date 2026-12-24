@@ -2,3 +2,4 @@
 // this file to the stack.
 export { CustomerMapping, ItemMapping, ItemUnitMapping, MovementLineMapping, SupplierMapping, WarehouseMapping } from './master-data.mapping.js';
 export { EquipmentGroupMapping, EquipmentMapping, MaintenancePlanMapping, MaintenancePlanPartMapping, MaintenancePlanStepMapping } from './maintenance.mapping.js';
+export { CustomerAddressMapping, SalesPriceMapping, SupplierItemMapping } from './prices.mapping.js';

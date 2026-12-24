@@ -1,7 +1,10 @@
 import type { TranslationData } from '@objectstack/spec/system';
 import { datasets } from './zh-Hans/datasets.js';
-import { hookRefusals } from './zh-Hans/hooks.js';
+import { hookTexts } from './zh-Hans/hooks.js';
 import * as objects from './zh-Hans/objects/index.js';
+
+/** The title of the lines on a print. */
+const LINES = { title: '明细' };
 
 /**
  * Simplified Chinese (`zh-Hans`). Objects, datasets and refusals have files of their own in zh-Hans/, and the terms are listed in
@@ -10,7 +13,7 @@ import * as objects from './zh-Hans/objects/index.js';
 export const zhHans: TranslationData = {
   objects,
   datasets,
-  hooks: hookRefusals,
+  hooks: hookTexts,
   apps: {
     erp_app: {
       label: 'HotERP',
@@ -25,12 +28,14 @@ export const zhHans: TranslationData = {
         nav_expiring: { label: '即将到期的批次' },
         nav_closing: { label: '库存关账' },
         nav_sales: { label: '销售' },
+        nav_sales_home: { label: '概览' },
         nav_sales_orders: { label: '销售订单' },
         nav_to_deliver: { label: '待发货' },
         nav_reserved: { label: '已预留' },
         nav_deliveries: { label: '发货单' },
         nav_sales_prices: { label: '价格' },
         nav_purchasing: { label: '采购' },
+        nav_purchasing_home: { label: '概览' },
         nav_purchase_orders: { label: '采购订单' },
         nav_to_receive: { label: '待收货' },
         nav_receipts: { label: '收货单' },
@@ -62,6 +67,28 @@ export const zhHans: TranslationData = {
     },
   },
   dashboards: {
+    erp_purchasing_home: {
+      label: '采购概览',
+      description: '供应商逾期未交的货物，以及需要处理的采购订单。',
+      widgets: {
+        late_to_receive: { title: '逾期未收货的订单行' },
+        purchase_orders_reopened: { title: '待重新确认的订单' },
+      },
+    },
+    erp_sales_home: {
+      label: '销售概览',
+      description: '客户在等的货物，以及需要处理的销售订单。',
+      widgets: {
+        to_deliver_this_week: { title: '本周待发货的订单行' },
+        late_to_deliver: { title: '逾期未发货的订单行' },
+        to_reserve_by_hand: { title: '待手动预留的订单行' },
+        sales_orders_reopened: { title: '待重新确认的订单' },
+        reserved_beyond_stock: {
+          title: '超额预留',
+          description: '每小时检查发现的预留数量超过可用数量的物料和仓库。这里没有列出任何内容时，库存足够满足所有预留。',
+        },
+      },
+    },
     erp_stock_home: {
       label: '首页',
       description: '今天库存中需要处理的事项。',
@@ -119,6 +146,7 @@ export const zhHans: TranslationData = {
     },
   },
   mappings: {
+    erp_customer_address_spreadsheet: { label: '从表格导入客户地址' },
     erp_customer_spreadsheet: { label: '从表格导入客户' },
     erp_equipment_group_spreadsheet: { label: '从表格导入设备组' },
     erp_equipment_spreadsheet: { label: '从表格导入设备' },
@@ -127,7 +155,9 @@ export const zhHans: TranslationData = {
     erp_maintenance_plan_part_spreadsheet: { label: '从表格导入维护计划的备件' },
     erp_item_spreadsheet: { label: '从表格导入物料' },
     erp_item_unit_spreadsheet: { label: '从表格导入物料的其他单位' },
+    erp_sales_price_spreadsheet: { label: '从表格导入销售价格' },
     erp_stock_movement_line_spreadsheet: { label: '从表格导入出入库明细' },
+    erp_supplier_item_spreadsheet: { label: '从表格导入供应商物料' },
     erp_supplier_spreadsheet: { label: '从表格导入供应商' },
     erp_warehouse_spreadsheet: { label: '从表格导入仓库' },
   },
@@ -141,13 +171,13 @@ export const zhHans: TranslationData = {
     erp_movement: { label: '出入库单' },
     erp_movement_slip: { label: '出入库单据' },
     erp_delivery: { label: '发货单' },
-    erp_delivery_note: { label: '送货单' },
-    erp_picking_slip: { label: '拣货单' },
+    erp_delivery_note: { label: '送货单', components: { erp_lines: LINES, erp_open_lines: { title: '尚未发货' } } },
+    erp_picking_slip: { label: '拣货单', components: { erp_lines: LINES } },
     erp_purchase_order: { label: '采购订单' },
-    erp_purchase_order_print: { label: '采购订单' },
+    erp_purchase_order_print: { label: '采购订单', components: { erp_lines: LINES, erp_lines_plain: LINES } },
     erp_purchase_receipt: { label: '收货单' },
     erp_sales_order: { label: '销售订单' },
-    erp_sales_order_print: { label: '订单确认书' },
+    erp_sales_order_print: { label: '订单确认书', components: { erp_lines: LINES, erp_lines_plain: LINES } },
   },
   flows: {
     erp_reserved_beyond_notice: {

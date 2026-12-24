@@ -28,3 +28,5 @@ export { KeepUnfinishedMaintenanceJob, LinesOfNewMaintenanceJob, NewMaintenanceJ
 export {
   KeepMaintenancePlan, KeepMaintenancePlanPart, KeepMaintenancePlanStep, RoomForMaintenancePlanPart, RoomForMaintenancePlanStep,
 } from './maintenance-plan.hook.js';
+export { WriteLowStockNotice } from './low-stock-notice.hook.js';
+export { WriteReservedBeyondNotice } from './reserved-beyond-notice.hook.js';

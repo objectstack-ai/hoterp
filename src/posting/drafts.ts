@@ -121,6 +121,15 @@ export const itemOfOrderLine = (order: 'erp_sales_order' | 'erp_purchase_order')
       }
 `;
 
+/**
+ * After `itemOfOrderLine`: Fill in Batches and Return write the base quantity of a line, and Post does. When a person changes the line in between, it
+ * is no longer what the line says, so it goes until Post writes it again.
+ */
+export const BASE_QUANTITY_GONE = `
+      if (before && byPerson && ctx.event === 'beforeUpdate' && before.base_quantity != null)
+        Object.assign(ctx.input, { base_units_per_unit: null, base_quantity: null });
+`;
+
 /** One document type each. The hooks of a document and of its lines take the same. */
 export const SALES_ORDER = { object: 'erp_sales_order', number: 'order_number', refusal: 'ORDER_JUST_CHANGED', field: 'sales_order', called: 'order' } as const;
 export const PURCHASE_ORDER = { object: 'erp_purchase_order', number: 'order_number', refusal: 'ORDER_JUST_CHANGED', field: 'purchase_order', called: 'order' } as const;

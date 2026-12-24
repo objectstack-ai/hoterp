@@ -189,6 +189,7 @@ test('a clerk sees quantities with their unit, on hand and in the report', async
 
 test('a manager closes a period', async ({ page }) => {
   await open(page, room.users.manager, 'erp_stock_closing');
+  await expect(page.getByText('Add a closing, and nothing more is posted through its day.')).toBeVisible();
   await page.getByRole('button', { name: 'New Closing' }).first().click();
   const [year, month, date] = day(-30).split('-');
   await page.getByRole('textbox', { name: 'Closed Through' }).fill(`${month}/${date}/${year}`);

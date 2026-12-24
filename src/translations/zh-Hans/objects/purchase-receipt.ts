@@ -21,6 +21,7 @@ export const erp_purchase_receipt: ObjectTranslationData = {
       label: '过账',
       confirmText: '确定过账 {{ record.receipt_number }}？过账后不能再修改，只能冲销。',
       successMessage: '{{ record.receipt_number }} 已过账。',
+      outcomeMessages: { count_again: '{{ record.receipt_number }} 已过账。这些货物可能已经算在某次盘点里，请重新盘点：{{ result.count_again }}。' },
       refusals: refusalsOf(PostReceipt),
     },
     erp_return_receipt: {
@@ -34,6 +35,9 @@ export const erp_purchase_receipt: ObjectTranslationData = {
       description: '用于本来就不该过账的收货单。货物确实退回供应商的，请用“退货”。',
       submitText: '冲销',
       successMessage: '{{ record.receipt_number }} 已由 {{ result.receipt_number }} 冲销。',
+      outcomeMessages: {
+        count_again: '{{ record.receipt_number }} 已由 {{ result.receipt_number }} 冲销。它可能已经算在某次盘点里，请重新盘点：{{ result.count_again }}。',
+      },
       params: { receipt_date: { label: '日期', helpText: '留空表示今天。不能早于收货日期，也不能晚于今天。' } },
       refusals: refusalsOf(ReverseReceipt),
     },

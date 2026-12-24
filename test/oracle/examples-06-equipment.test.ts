@@ -664,7 +664,9 @@ describe('answers to the skeleton', () => {
     expect(workshop.reopenJob(job, DANA)).toEqual(OK);
     expect(workshop.removeStep(job, 1, PRIYA)).toEqual(stays);
     expect(workshop.removeStep(repair, 1, PRIYA)).toEqual(stays);
-    expect(workshop.setStep(repair, 1, { what: 'Check the horn' }, PRIYA)).toEqual(stays);
+    // Not changed, and not refused either.
+    expect(workshop.setStep(repair, 1, { what: 'Check the horn' }, PRIYA)).toEqual(OK);
+    expect(workshop.job(repair).steps).toEqual(theStep);
     expect(workshop.addStep(repair, 'Clean', PRIYA)).toEqual(OK);
     expect(workshop.removeStep(repair, 2, PRIYA)).toEqual(OK);
     expect(workshop.job(repair).steps).toEqual(theStep);

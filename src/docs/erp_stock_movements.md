@@ -68,8 +68,8 @@ save such a draft, and a stock manager posts it.
 
 ## On a Phone
 
-On a phone it works the same way. **Copy** and **Edit** are in the menu with the three dots. In the ObjectStack mobile app the barcode
-field has a camera button. In a browser use a scanner that types.
+On a phone it works the same way. **Copy** and **Edit** are in the menu with the three dots. For the barcode use a
+scanner that types. The ObjectStack mobile app also offers a camera button on this field; HotERP has not been tested with that app yet.
 
 To enter many lines at once, import them from a spreadsheet. The lines are numbered as they are saved, after
 those that are there. A movement holds at most 500 lines when it is posted; split a longer one.
@@ -81,7 +81,7 @@ a draft, and the message says what to correct. What it may say:
 
 | Message | What to do |
 |---|---|
-| **Not enough … in …** | More goes out than is on hand. The message names the item, what you asked and what there is. Lines of the same item count together. Correct the quantity, or first post the receipt that is still a draft. |
+| **Not enough … in …** | More goes out than is on hand. The message names the item, what you asked and what there is, in a sentence for each item; of more than five it names the first five and says how many more there are. Lines of the same item count together. Correct the quantity, or first post the receipt that is still a draft. |
 | **… that day would end with −3** | The movement is dated in the past, and the goods were not there yet, or left on a day since. Use a later date, or enter what is missing before it. |
 | **The date … is later than today** | Change the date. A draft can wait until that day. |
 | **Stock is closed through …** | A stock manager has closed that period. Use a later date, or ask them to reopen it. |

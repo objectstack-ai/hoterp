@@ -1,10 +1,13 @@
+/** The last line where more was found than is listed, for every code that `refuseAll` throws (refusals.ts). */
+export const MORE = { message: 'And {{count}} more.' };
+
 /**
  * Every refusal of stage 2, part 2A, by rule of docs/stages/02/design.md: the one place where their sentences are written.
  * `refusals.ts` puts them together with those of stage 1, which hold here too: units and decimals (rule 26), dates and closed periods
  * (rules 29 and 33), missing stock and batches (rule 33). Its head says what a body passes. Besides that:
  *
  * - `order`: the number of the order behind a line, where `document` is the receipt or delivery itself;
- * - `orders`, `drafts`: several document numbers as one text, separated by commas;
+ * - `orders`, `drafts`, `holders`: several document numbers as one text, separated by commas;
  * - quantities are in the item's base unit and as text, in the item's decimals.
  *
  * Rules 41, 43 to 45 and 48 decide what happens and refuse nothing, or say in the answer of the action what came of it.
@@ -42,6 +45,18 @@ export const ORDER_REFUSALS = {
     params: ['document'],
   },
 
+  // What an order takes from its customer or supplier
+  CURRENCY_MISSING: {
+    message: 'Enter a currency. {{party}} has none, and no default currency is set for the company.',
+    status: 400,
+    params: ['party'],
+  },
+  ADDRESS_OF_ANOTHER: {
+    message: '{{address}} is not an address of {{customer}}. Choose one of theirs under Deliver To, or leave it empty.',
+    status: 400,
+    params: ['address', 'customer'],
+  },
+
   // 26: what a line asks for
   ZERO_ON_NEW_LINE: {
     message: 'Line {{line}}: the quantity of {{item}} is zero. Enter one, or delete the line. Only a line that was confirmed before may be zero.',
@@ -49,14 +64,16 @@ export const ORDER_REFUSALS = {
     params: ['line', 'item'],
   },
 
-  // 28: prices. Their decimals and limits are on the fields (rule 27), and the platform says what is wrong with them.
+  // 28: prices. That a price is for a unit the item has is UNIT_NOT_OF_ITEM, like the unit of a line. Their decimals and limits are on the fields (rule 27), and the platform says what is wrong with them.
   PRICE_MISSING: {
-    message: '{{document}} is not confirmed, because line {{line}}, {{item}}, has no price. Enter one. Zero is a price too.',
+    message: '{{document}} is not confirmed. Enter a price on each line. Zero is a price too.',
     status: 409,
-    params: ['document', 'line', 'item', 'items'],
+    params: ['document', 'line', 'item', 'count'],
     reasons: {
-      // items: 'line 2 (DESK), line 5 (SCREW)'
-      several: { message: '{{document}} is not confirmed, because these have no price: {{items}}. Enter one for each. Zero is a price too.' },
+      // One line, and one of several: refuseAll('PRICE_MISSING', found, { document }, 'only')
+      only: { message: '{{document}} is not confirmed, because line {{line}}, {{item}}, has no price. Enter one. Zero is a price too.' },
+      line: { message: 'Line {{line}}: {{item}} has no price.' },
+      more: MORE,
     },
   },
 
@@ -172,6 +189,17 @@ export const ORDER_REFUSALS = {
     status: 409,
     params: ['line', 'party', 'barcode'],
   },
+  BARCODE_OF_ANOTHER_ITEM: {
+    message: 'Line {{line}}: {{barcode}} is {{item}}, but this line is for {{named_item}}. Enter the barcode on a new line, without an order line.',
+    status: 409,
+    params: ['line', 'barcode', 'item', 'named_item'],
+  },
+  // unit, named_unit: codes such as XBX, not names. Choosing an order line fills in its unit, so nobody may have typed it.
+  BARCODE_OF_ANOTHER_UNIT: {
+    message: 'Line {{line}}: {{barcode}} is {{item}} in {{unit}}, but the line says {{named_unit}}. Enter {{unit}} under Unit, or only the barcode.',
+    status: 409,
+    params: ['line', 'barcode', 'item', 'unit', 'named_unit'],
+  },
   ORDER_OF_ANOTHER_PARTY: {
     message: 'Line {{line}}: {{order}} is an order of {{other_party}}, and {{document}} is for {{party}}.',
     status: 409,
@@ -190,16 +218,21 @@ export const ORDER_REFUSALS = {
       never: { message: 'Line {{line}}: {{order}} has not been confirmed yet. Confirm it, then post {{document}}.' },
       closed: { message: 'Line {{line}}: {{order}} is closed. Reopen and confirm it, then post {{document}}.' },
       cancelled: { message: 'Line {{line}}: {{order}} is cancelled. Delete the line.' },
+      reversing: { message: 'Line {{line}}: {{order}} is being changed. {{document}} can be reversed once the order is confirmed again.' },
     },
   },
 
   // 35: not more than ordered
   MORE_THAN_ORDERED: {
-    message:
-      'Line {{line}}: {{quantity}} {{item}} are too many for {{order}}. {{ordered}} are ordered, {{delivered}} have been delivered, and at most {{rest}} more can be. Lower the quantity, or ask Sales to change the order.',
+    message: 'Nothing was posted.',
     status: 409,
-    params: ['line', 'item', 'order', 'quantity', 'ordered', 'delivered', 'rest'],
+    params: ['line', 'item', 'order', 'quantity', 'ordered', 'delivered', 'rest', 'count'],
     reasons: {
+      // line: '2', or '1, 2' when both are for one order line
+      delivered: {
+        message:
+          'Line {{line}}: {{quantity}} {{item}} are too many for {{order}}. {{ordered}} are ordered, {{delivered}} have been delivered, and at most {{rest}} more can be. Lower the quantity, or ask Sales to change the order.',
+      },
       received: {
         message:
           'Line {{line}}: {{quantity}} {{item}} are too many for {{order}}. {{ordered}} are ordered, {{delivered}} have been received, and at most {{rest}} more can be. Receive the others as a stock movement, or ask Purchasing to change the order.',
@@ -207,30 +240,41 @@ export const ORDER_REFUSALS = {
       replaced: {
         message: 'Line {{line}}: the replacement for these {{quantity}} {{item}} of {{order}} has already moved, so the return cannot be reversed.',
       },
+      more: MORE,
     },
   },
 
   // 36: Deliver and Receive when no draft comes out
+  // `nothing_open` and `not_on_hand` each say it all. The others are lines above the message: src/posting/proposing.ts
   NOTHING_TO_DELIVER: {
-    message: 'Nothing on {{orders}} can be delivered now: what is open is not on hand.',
+    message: 'Nothing on {{orders}} can be delivered now.',
     status: 409,
-    params: ['orders', 'drafts', 'items'],
+    params: ['orders', 'drafts', 'quantity', 'item', 'warehouse', 'holders', 'goods', 'count'],
     reasons: {
       nothing_open: { message: 'Nothing on {{orders}} is open.' },
-      drafts: { message: 'Nothing on {{orders}} can be delivered now. These drafts already have it: {{drafts}}.' },
-      // items: '4 DESK in MAIN for SO-000012, SO-000015'
-      reserved: { message: 'Nothing on {{orders}} can be delivered now. This is reserved for other orders: {{items}}.' },
-      drafts_and_reserved: {
-        message: 'Nothing on {{orders}} can be delivered now. These drafts already have some of it: {{drafts}}. This is reserved for other orders: {{items}}.',
-      },
+      not_on_hand: { message: 'Nothing on {{orders}} can be delivered now: what is open is not on hand.' },
+      not_confirmed: { message: 'Not confirmed: {{orders}}.' },
+      // Where the goods are: `drafts` once, `reserved` for each item and warehouse.
+      drafts: { message: 'Already on these drafts: {{drafts}}.' },
+      reserved: { message: '{{quantity}} {{item}} in {{warehouse}} is reserved for {{holders}}.' },
+      // goods: 'DESK @ MAIN, OIL @ SHOP'
+      missing: { message: 'Not on hand: {{goods}}.' },
+      // What had the goods gave them back before it could be named.
+      changed: { message: 'The stock has just changed. Press again.' },
+      with_goods: { message: 'The services on {{orders}} go with its goods, and those are still open.' },
+      more: MORE,
     },
   },
   NOTHING_TO_RECEIVE: {
-    message: 'Nothing on {{orders}} is open.',
+    message: 'Nothing on {{orders}} can be received now.',
     status: 409,
-    params: ['orders', 'drafts'],
+    params: ['orders', 'drafts', 'count'],
     reasons: {
-      drafts: { message: 'Nothing on {{orders}} is left to receive. These drafts already have it: {{drafts}}.' },
+      nothing_open: { message: 'Nothing on {{orders}} is open.' },
+      not_confirmed: { message: 'Not confirmed: {{orders}}.' },
+      drafts: { message: 'Already on these drafts: {{drafts}}.' },
+      with_goods: { message: 'The services on {{orders}} come with its goods, and those are still open.' },
+      more: MORE,
     },
   },
 
@@ -273,6 +317,13 @@ export const ORDER_REFUSALS = {
     params: ['line', 'item', 'order'],
   },
 
+  // Who may do what: Sales posts a delivery of services only
+  GOODS_ON_DELIVERY: {
+    message: 'Line {{line}}: {{item}} leaves the warehouse, so a stock clerk or a stock manager posts {{document}}.',
+    status: 403,
+    params: ['document', 'line', 'item'],
+  },
+
   // 40: reversing
   HAS_RETURN: {
     message: '{{document}} cannot be reversed, because goods of it were returned with {{returns}}. Reverse the return first.',
@@ -282,24 +333,28 @@ export const ORDER_REFUSALS = {
 
   // 42: reserved stock is not for others
   RESERVED_FOR_OTHERS: {
-    message: '{{asked}} {{item}} cannot leave {{warehouse}}: {{usable}} can be used there, and {{reserved}} are reserved for {{orders}}.',
+    message: 'Nothing was posted.',
     status: 409,
-    params: ['item', 'warehouse', 'asked', 'usable', 'reserved', 'orders', 'items'],
+    params: ['item', 'warehouse', 'asked', 'usable', 'reserved', 'orders', 'count'],
     reasons: {
-      // items: 'DESK in MAIN (5 asked, 10 usable, 8 reserved for SO-000012), GLUE in SHOP (2 asked, 6 usable, 6 reserved for SO-000009, SO-000015)'
-      several: { message: 'These cannot leave, because they are reserved: {{items}}.' },
+      item: { message: '{{asked}} {{item}} cannot leave {{warehouse}}: {{usable}} can be used there, and {{reserved}} are reserved for {{orders}}.' },
+      more: MORE,
     },
   },
 
   // 47: Order
+  // One line for each reason, as `reasons`. items: 'DESK @ MAIN, OIL @ SHOP'
   NOTHING_TO_ORDER: {
-    message: 'Nothing was ordered. None of the ticked items is low.',
+    message: 'Nothing was ordered.',
     status: 409,
-    params: ['drafts', 'items'],
+    params: ['items', 'drafts', 'supplier'],
     reasons: {
-      drafts: { message: 'Nothing was ordered. These drafts already ask for it: {{drafts}}.' },
-      // items: 'DESK in MAIN, OIL in SHOP'
-      no_supplier: { message: 'Nothing was ordered. These have no preferred supplier: {{items}}. Choose one on the item, or name a supplier here.' },
+      // All that was found, each once: refuseAll('NOTHING_TO_ORDER', found, {}, null). items: 'DESK @ MAIN, OIL @ SHOP'
+      not_low: { message: 'Not low, so there is nothing to order: {{items}}.' },
+      drafts: { message: 'These drafts already ask for {{items}}: {{drafts}}.' },
+      no_supplier: { message: 'No active supplier is preferred for {{items}}. Choose one on the item, or name a supplier when you press Order.' },
+      // Says it all.
+      supplier_inactive: { message: 'Nothing was ordered, because {{supplier}} is inactive. Choose another supplier.' },
     },
   },
 
@@ -308,6 +363,9 @@ export const ORDER_REFUSALS = {
     message: '{{item}} is on an order or has moved in stock, so it cannot change between stock and service any more.',
     status: 409,
     params: ['item'],
+    reasons: {
+      levels: { message: '{{item}} has reorder levels, so it stays a stock item. Delete them first.' },
+    },
   },
   ITEM_IS_ORDERED: {
     message: '{{item}} is on an order, so its base unit and its decimals cannot change any more.',
