@@ -162,8 +162,10 @@ return confirmOrder(id);
  * confirmed in the order of their promised dates, those without a date last. The platform ends a run after 30 seconds, so none is begun after 15.
  *
  * The list names the orders that are refused, and says no reason: the platform makes the sentence of a refusal when a body ends with it, and at no other time.
+ * An unexpected error does not end the run either: the answer would hide which orders were confirmed before it.
  */
 const TICKED_ORDERS = (sales: boolean) => `${TICKED}
+const started = Date.now();
 mayPressOn(ticked, CAPABILITY);
 const orders = [...(await byId('erp_${sales ? 'sales' : 'purchase'}_order', ticked)).values()];${sales ? `
 for (const order of orders) {
@@ -175,7 +177,6 @@ for (const order of orders) {
 const rank = (order) => ${sales ? "order.promised + ' ' + " : ''}order.order_number;
 orders.sort((a, b) => (rank(a) < rank(b) ? -1 : 1));
 const [succeeded, failed] = [[], []];
-const started = Date.now();
 for (const order of orders) {
   const { id } = order;
   if (Date.now() - started > 15000) {
@@ -187,12 +188,18 @@ for (const order of orders) {
     await confirmOrder(id);
     succeeded.push(id);
   } catch (refusal) {
-    if (!refusal || !refusal.code) throw refusal;
-    failed.push({ id, message: await ctx.text('refused') });
+    const now = await Order.findOne({ where: { id }, fields: ['id', 'status'] });
+    const why = now && now.status !== 'draft' ? 'not_a_draft' : refusal?.code ? 'refused' : 'unexpected';
+    if (why === 'unexpected') ctx.log.error('Confirm of ' + order.order_number + ' failed: ' + (refusal?.message ?? refusal));
+    failed.push({ id, message: await ctx.text(why) });
   }
 }
 return { succeeded, failed };
 `;
+const confirmTicked = (side: OrderSide, capability: string) => {
+  const { refusals, body } = confirm(side, capability, TICKED_ORDERS(side.object === 'erp_sales_order'));
+  return { refusals, body: { ...body, capabilities: [...body.capabilities, 'log' as const] } };
+};
 const OF_TICKED = {
   type: 'script' as const,
   execution: 'aggregate' as const,
@@ -201,7 +208,9 @@ const OF_TICKED = {
   refreshAfter: true,
   texts: {
     refused: { message: 'Not confirmed. Open the order and press Confirm there: it says what to correct.' },
-    not_reached: { message: 'Not confirmed yet, because these were many at once. Tick it again.' },
+    not_a_draft: { message: 'Nothing to confirm: only a draft can be confirmed, and this order is not one, or not any more.' },
+    unexpected: { message: 'Not confirmed, because of an unexpected error. Open the order and press Confirm there.' },
+    not_reached: { message: 'Not confirmed yet, because there were too many at once. Tick it again.' },
   },
 };
 
@@ -258,7 +267,7 @@ export const ConfirmSalesOrders = defineAction({
   ...OF_TICKED,
   requiredPermissions: ['erp_keep_sales_orders'],
   description: 'Confirms the ticked drafts, the one promised earliest first.',
-  ...confirm(SALES_ORDER, 'erp_keep_sales_orders', TICKED_ORDERS(true)),
+  ...confirmTicked(SALES_ORDER, 'erp_keep_sales_orders'),
 });
 
 export const ConfirmPurchaseOrders = defineAction({
@@ -268,5 +277,5 @@ export const ConfirmPurchaseOrders = defineAction({
   ...OF_TICKED,
   requiredPermissions: ['erp_keep_purchase_orders'],
   description: 'Confirms the ticked drafts.',
-  ...confirm(PURCHASE_ORDER, 'erp_keep_purchase_orders', TICKED_ORDERS(false)),
+  ...confirmTicked(PURCHASE_ORDER, 'erp_keep_purchase_orders'),
 });

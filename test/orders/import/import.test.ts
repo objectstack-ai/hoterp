@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { day, UNITS } from '../../fixtures/stock-company';
 import { openOrderroom } from '../orderroom';
 
@@ -94,6 +94,21 @@ NORTH,5,2026-12-01,,,ELSEWHERE
   expect(await load('purchasing', 'erp_purchase_order_line', 'Order,Item,Quantity\n,DESK,5\n')).toEqual({ created: 0, updated: 0, refused: [[1, noOrder]] });
 });
 
+it('the file of the orders again, after they are confirmed, changes none', async () => {
+  const file = `Customer,Their Order Number,Order Date,Currency,Warehouse,Note\nNORTH,77,2026-12-01,USD,MAIN,\n`;
+  await load('sales', 'erp_sales_order', file);
+  const [{ id }] = await room.rows('erp_sales_order');
+  await room.create('sales', 'erp_sales_order_line', { sales_order: id, item: room.idOf('DESK'), quantity: 1, price: 5 });
+  expect(await confirmTicked('sales', [id])).toMatchObject({ data: { succeeded: [id] } });
+  expect(await load('sales', 'erp_sales_order', file.replace('MAIN,', 'MAIN,Later'))).toEqual({ created: 0, updated: 0, refused: [[1, expect.stringMatching(/^RECORD_LOCKED: Sales Order 'SO-\d+' is closed, so it and its lines can no longer be changed/)]] });
+  // A row without their number is a new order each time.
+  const unnumbered = file.replace('NORTH,77', 'NORTH,');
+  for (const times of [2, 3]) {
+    expect(await load('sales', 'erp_sales_order', unnumbered)).toMatchObject({ created: 1, updated: 0 });
+    expect(await room.rows('erp_sales_order')).toHaveLength(times);
+  }
+});
+
 describe('Confirm on ticked orders', () => {
   const orderFor = (quantity: number, promised_on?: string, more = {}) =>
     room.draftOrder('sales', { with: 'NORTH', warehouse: room.idOf('MAIN'), lines: [{ item: 'DESK', quantity, ...(promised_on ? { promised_on } : {}), ...more }] });
@@ -126,6 +141,61 @@ describe('Confirm on ticked orders', () => {
     expect(data.failed).toEqual([unpriced, empty].map(({ id }) => ({ id, message: 'Not confirmed. Open the order and press Confirm there: it says what to correct.' })));
     expect(await Promise.all([good, unpriced, empty, after].map((order) => status(order)))).toEqual(['confirmed', 'draft', 'draft', 'confirmed']);
     await room.ordersAddUp();
+  });
+
+  it('serves those promised on the same day by their number, and those without a date too', async () => {
+    await room.receive('MAIN', [{ item: 'DESK', quantity: 5 }]);
+    const undated = [await orderFor(2), await orderFor(2)];
+    const dated = [await orderFor(2, day(4)), await orderFor(2, day(4))];
+    const { data } = await confirmTicked('sales', [...undated, ...dated].map(({ id }) => id).reverse());
+    expect(data).toEqual({ succeeded: [...dated, ...undated].map(({ id }) => id), failed: [] });
+    expect(await Promise.all([...dated, ...undated].map(reserved))).toEqual([[2], [2], [1], [0]]);
+  });
+
+  it('an order that is no draft stays as it is, and the answer does not send anybody to a button it has not', async () => {
+    const orders = await Promise.all(['confirmed', 'closed', 'cancelled'].map(async (state) => {
+      const order = await orderFor(1);
+      if (state !== 'cancelled') expect(await confirmTicked('sales', [order.id])).toMatchObject({ ok: true });
+      if (state !== 'confirmed') expect(await room.press('erp_sales_order', state === 'closed' ? 'erp_close_sales_order' : 'erp_cancel_sales_order', order.id, 'sales')).toMatchObject({ ok: true });
+      return order;
+    }));
+    const { data } = await confirmTicked('sales', orders.map(({ id }) => id));
+    expect(data.succeeded).toEqual([]);
+    expect(data.failed.map(({ message }: any) => message)).toEqual(Array(3).fill('Nothing to confirm: only a draft can be confirmed, and this order is not one, or not any more.'));
+    expect(await Promise.all(orders.map((order) => status(order)))).toEqual(['confirmed', 'closed', 'cancelled']);
+  });
+
+  describe('when something happens between two orders', () => {
+    const engine = () => room.stack.kernel.getService<any>('objectql');
+    const when = (id: string, then: () => void) =>
+      engine().registerHook('beforeUpdate', (ctx: any) => { if ((ctx.previous?.id ?? ctx.input?.id) === id) then(); }, { object: 'erp_sales_order', packageId: 'between-two-orders' });
+    afterEach(() => {
+      vi.useRealTimers();
+      engine().unregisterHooksByPackage('between-two-orders');
+    });
+
+    it('an unexpected error is told of its order, and the others are confirmed', async () => {
+      const orders = [await orderFor(1, day(1)), await orderFor(1, day(2)), await orderFor(1, day(3))];
+      when(orders[1].id, () => { throw new Error('the disk is full'); });
+      const { data } = await confirmTicked('sales', orders.map(({ id }) => id));
+      expect(data).toEqual({
+        succeeded: [orders[0].id, orders[2].id],
+        failed: [{ id: orders[1].id, message: 'Not confirmed, because of an unexpected error. Open the order and press Confirm there.' }],
+      });
+      expect(await Promise.all(orders.map((order) => status(order)))).toEqual(['confirmed', 'draft', 'confirmed']);
+      await room.ordersAddUp();
+    });
+
+    it('after 15 seconds no other order is begun, and the rest is named', async () => {
+      const orders = [await orderFor(1, day(1)), await orderFor(1, day(2)), await orderFor(1, day(3))];
+      const start = Date.now();
+      vi.useFakeTimers({ toFake: ['Date'], now: start });
+      when(orders[0].id, () => vi.setSystemTime(start + 16_000));
+      const { data } = await confirmTicked('sales', orders.map(({ id }) => id));
+      const message = 'Not confirmed yet, because there were too many at once. Tick it again.';
+      expect(data).toEqual({ succeeded: [orders[0].id], failed: orders.slice(1).map(({ id }) => ({ id, message })) });
+      expect(await Promise.all(orders.map((order) => status(order)))).toEqual(['confirmed', 'draft', 'draft']);
+    });
   });
 
   it('confirms purchase orders in the order of their numbers, and only for Purchasing', async () => {

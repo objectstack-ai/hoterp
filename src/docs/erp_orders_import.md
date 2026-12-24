@@ -42,6 +42,7 @@ P-1,PO-4502,2026-12-03,,USD,MAIN,By Hand,For the new office in spring
 - **Customer** and **Warehouse** are codes in capitals.
 - ⚠ **Their Order Number** must be filled in, and be different for every order. By it you find the order again for its lines. If the customer
   gave you none, write the number the order has in your old program. If two customers gave the same one, add something to it.
+  A row without it is a new order each time the file is imported.
 - **Order Date** is written year-month-day. Left empty, it is today.
 - **Deliver To** is the name of one of the customer's further addresses. Leave it empty for the delivery address of the customer.
 - **Currency** is the three-letter code in capitals. Left empty, it is the customer's currency. It cannot change once the order has lines.
@@ -112,7 +113,8 @@ the purchase orders. You can tick all orders on the page at once.
   This holds for the orders ticked together. When you confirm in several rounds, begin with those promised first.
 - Orders that cannot be confirmed stay drafts, and the result names them. Open such an order and press **Confirm** there: the message says what to
   correct, such as a quantity of 1.05 pieces. See [Confirming](./erp_orders_confirming.md#confirming).
-- When the result says that some orders were not reached, tick them again.
+- A ticked order that is confirmed, closed or cancelled already stays as it is, and the result says that there was nothing to confirm.
+- When the result says that there were too many at once, tick those orders again.
 
 ## What a Message Means
 
@@ -125,6 +127,7 @@ The result of an import names each refused row with its reason. Press **Download
 | **Order: No matching record for "…"** | There is no order with this number. If the message names `#N/A`, the old number was not found among the exported orders: the order may have been refused, or the number is mistyped. |
 | **This line has no order** | The column **Order** is empty in this row. |
 | **Rows … of this import have the same match key** | Two orders of a customer have the same **Their Order Number**. Give each its own, and import both rows again. |
+| **RECORD_LOCKED: … is closed, …** | This order is confirmed already, or closed or cancelled, so the import leaves it as it is. To change it, reopen it first. |
 | **… is not the code of a unit of …** | The message names the codes the item has. If the unit is missing, whoever keeps the items adds it under **Other Units**. |
 | **Quantity: "1,05" is not a valid number** | It has a decimal comma. Do not correct this row alone: see [Decimal Commas](./erp_stock_import.md#decimal-commas). |
 | **… is not a valid date** | Write the date as year-month-day, such as `2027-01-15`. |
