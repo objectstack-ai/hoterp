@@ -7,7 +7,7 @@ order: 8
 # Who May Do What
 
 What you may do in HotERP follows from the positions you hold. Everyone sees items, warehouses, what is on hand, and the machines with
-their maintenance jobs. Everyone reports faults. The other rights come with a position:
+their maintenance jobs. Everyone writes [purchase requests](./erp_orders_requests.md) and reports faults. The other rights come with a position:
 
 | Position | For whoever |
 |---|---|
@@ -15,7 +15,7 @@ their maintenance jobs. Everyone reports faults. The other rights come with a po
 | Stock Manager | also corrects stock, posts counts, reverses movements, closes periods and sees costs |
 | Master Data Keeper | keeps items, warehouses, batches, customers, suppliers and sales prices |
 | Sales | takes and confirms sales orders, reserves stock for them, prepares deliveries, and sees sales prices |
-| Purchasing | orders from suppliers, keeps what they ask, and prepares receipts |
+| Purchasing | orders from suppliers, keeps what they ask, reads and decides on purchase requests, and prepares receipts |
 | Production | keeps work centers, bills of materials and work orders, prepares issues of materials, and reports and reverses what was made |
 | Shop Floor | sees work orders and what there is to do, and reports what they made |
 | Fetches Materials | also issues materials for work orders and brings them back. Give it beside another position |

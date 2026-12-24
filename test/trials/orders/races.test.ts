@@ -7,8 +7,8 @@ import { runOrderroom } from '../../orders/orderroom';
 const later = (milliseconds: number) => new Promise((done) => setTimeout(done, milliseconds));
 const jitter = () => later(Math.random() * 25);
 
-// The races under *To try in the skeleton PR* of docs/stages/02/design.md and those of docs/stages/02/trials.md, with the probes and the lock of
-// src/posting/posting.ts. What came out is in docs/stages/02/trials.md.
+// The races under *To try in the skeleton PR* of docs/stages/02/design.md and those of docs/stages/02/trials.md, with the
+// real buttons. What came out is in docs/stages/02/trials.md.
 describe('orders with several people at once', () => {
   let room: Awaited<ReturnType<typeof runOrderroom>>;
   let sales: User[];
@@ -16,7 +16,7 @@ describe('orders with several people at once', () => {
   let buyers: User[];
   let next = 0;
   beforeAll(async () => {
-    room = await runOrderroom('test/trials/orders/objectstack.config.ts');
+    room = await runOrderroom();
     sales = await room.app.users(20, 'erp_sales');
     clerks = await room.app.users(20, 'erp_stock_clerk');
     buyers = await room.app.users(10, 'erp_purchasing');
@@ -32,7 +32,7 @@ describe('orders with several people at once', () => {
     return code;
   };
   const order = (item: string, quantity: number, by = sales[0]) => room.draftOrder('sales', { with: 'NORTH', lines: [{ item, quantity }] }, by);
-  const confirm = (id: string, by: User) => room.press('erp_sales_order', 'probe_confirm', id, by);
+  const confirm = (id: string, by: User) => room.press('erp_sales_order', 'erp_confirm_sales_order', id, by);
   /** A draft that brings or takes a quantity for each order line. */
   const goods = async (document: 'delivery' | 'purchase_receipt', lines: { order_line: string; quantity: number; batch?: string }[]) => {
     const party = document === 'delivery' ? { customer: room.idOf('NORTH') } : { supplier: room.idOf('MILL') };
@@ -41,8 +41,8 @@ describe('orders with several people at once', () => {
     return id as string;
   };
   const post = (document: 'delivery' | 'purchase_receipt', id: string, by: User) =>
-    room.press(`erp_${document}`, `probe_post_${document === 'delivery' ? 'delivery' : 'receipt'}`, id, by);
-  const issue = (id: string, by: User) => room.press('erp_stock_movement', 'probe_post_movement', id, by);
+    room.press(`erp_${document}`, document === 'delivery' ? 'erp_post_delivery' : 'erp_post_receipt', id, by);
+  const issue = (id: string, by: User) => room.press('erp_stock_movement', 'erp_post_movement', id, by);
   const held = async (item: string) => {
     const sum = async (object: string, field: string) => (await room.rows(object, { item: room.idOf(item) })).reduce((total, row) => total + Number(row[field]), 0);
     return { reserved: await sum('erp_sales_order_line', 'reserved_quantity'), on_hand: await sum('erp_stock_balance', 'on_hand') };
@@ -66,25 +66,24 @@ describe('orders with several people at once', () => {
     rounds(6, async () => {
       const item = await newItem(['A', 'B']);
       await room.receive('MAIN', ['A', 'B'].map((batch) => ({ item, batch: `${item}-${batch}`, quantity: 10 })));
-      expect(await confirm((await order(item, 15)).id, sales[0])).toMatchObject({ ok: true, data: { reserved: 15 } });
+      expect(await confirm((await order(item, 15)).id, sales[0])).toMatchObject({ ok: true });
+      expect(await held(item)).toEqual({ reserved: 15, on_hand: 20 });
       const issues = await Promise.all(Array.from({ length: 10 }, (_, i) => room.draft({ type: 'issue', from: 'MAIN', lines: [{ item, batch: `${item}-${'AB'[i % 2]}`, quantity: 5 }] })));
       const answers = await allAtOnce(clerks.slice(0, 10), (clerk, i) => issue(issues[i].id, clerk));
-      expect(outcomes(answers)).toMatchObject({ ok: 1 });
+      expect(outcomes(answers)).toEqual({ ok: 1, RESERVED_FOR_OTHERS: 9 });
       expect(await held(item)).toEqual({ reserved: 15, on_hand: 15 });
     }), 180_000);
 
   it('a receipt that reserves a batch for one order, beside Confirm of another and an issue from another batch', () =>
     rounds(15, async () => {
       const item = await newItem(['OLD', 'NEW']);
-      await room.receive('MAIN', [{ item, batch: `${item}-OLD`, quantity: 10 }]);
       const waits = await order(item, 10);
       const other = await order(item, 15, sales[1]);
       const bought = await room.draftOrder('purchase', { with: 'MILL', lines: [{ item, quantity: 10, sales_order_line: waits.lines[0] }] });
-      // Both were confirmed while there was nothing.
-      for (const [object, id] of [['erp_sales_order', waits.id], ['erp_purchase_order', bought.id]])
-        await room.app.database.query(`update "${object}" set status = 'confirmed' where id = '${id}'`);
-      for (const [object, id] of [['erp_sales_order_line', waits.lines[0]], ['erp_purchase_order_line', bought.lines[0]]])
-        await room.app.database.query(`update "${object}" set ordered_quantity = 10, open_quantity = 10 where id = '${id}'`);
+      // Both are confirmed while there is nothing.
+      expect(await confirm(waits.id, sales[0])).toMatchObject({ ok: true });
+      expect(await room.press('erp_purchase_order', 'erp_confirm_purchase_order', bought.id, buyers[0])).toMatchObject({ ok: true });
+      await room.receive('MAIN', [{ item, batch: `${item}-OLD`, quantity: 10 }]);
       const receipt = await goods('purchase_receipt', [{ order_line: bought.lines[0], quantity: 10, batch: `${item}-NEW` }]);
       const { id: taken } = await room.draft({ type: 'issue', from: 'MAIN', lines: [{ item, batch: `${item}-OLD`, quantity: 4 }] });
       const [received, confirmed, issued] = await Promise.all([
@@ -119,8 +118,9 @@ describe('orders with several people at once', () => {
       const { id, lines: [order_line] } = await order(item, 5);
       await confirm(id, sales[0]);
       const draft = await goods('delivery', [{ order_line, quantity: 5 }]);
-      const [posted, reopened] = await Promise.all([jitter().then(() => post('delivery', draft, clerks[0])), jitter().then(() => room.press('erp_sales_order', 'probe_reopen', id, sales[0]))]);
-      expect(reopened).toMatchObject({ ok: true, data: { reopened: true } });
+      const [posted, reopened] = await Promise.all([jitter().then(() => post('delivery', draft, clerks[0])), jitter().then(() => room.press('erp_sales_order', 'erp_reopen_sales_order', id, sales[0]))]);
+      expect(reopened).toMatchObject({ ok: true });
+      expect((await room.rows('erp_sales_order', { id }))[0].status).toBe('draft');
       if (!posted.ok) expect(posted.code).toBe('ORDER_NOT_READY');
       expect(await held(item)).toEqual(posted.ok ? { reserved: 0, on_hand: 0 } : { reserved: 5, on_hand: 5 });
     }), 180_000);
@@ -141,9 +141,8 @@ describe('orders with several people at once', () => {
     rounds(5, async () => {
       const item = await newItem();
       const { id } = await room.create('manager', 'erp_reorder_level', { item: room.idOf(item), warehouse: room.idOf('MAIN'), minimum: 5, target: 20 });
-      const answers = await allAtOnce(buyers, (buyer) => room.pressTicked('erp_reorder_level', 'probe_order', [id], buyer));
-      expect(outcomes(answers)).toEqual({ ok: 10 });
-      expect(answers.reduce((made, { data }) => made + data.made, 0)).toBe(1);
+      const answers = await allAtOnce(buyers, (buyer) => room.pressTicked('erp_reorder_level', 'erp_order_low_stock', [id], buyer));
+      expect(outcomes(answers)).toEqual({ ok: 1, NOTHING_TO_ORDER: 9 });
       expect((await room.rows('erp_purchase_order_line', { item: room.idOf(item) })).map(({ quantity }) => Number(quantity))).toEqual([20]);
     }), 180_000);
 

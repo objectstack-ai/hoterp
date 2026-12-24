@@ -5,12 +5,16 @@
  * Each step has its moment, `at`: the test puts its clock there before it does the step. The hourly check runs only where a step says
  * so, about once a day. Jobs are named as the model names them: the first is J000001, in the order in which they are made; the
  * README says how to match them with the app's.
+ *
+ * With `meters` some machines have a meter, and `meters-story.ts` tells what belongs to that. Without, a story is the same as before for
+ * the same seed.
  */
 import { addDays, addTime, dayAt, MINUTE, momentAt, numberOf } from './calendar';
 import {
   createWorkshop, type Cause, type Finishing, type Job, type JobPatch, type NewJob, type PartWanted, type Person, type Plan, type Result, type RunsAgain,
   type Workshop, type WorkshopAnswer, type WorkshopMovement,
 } from './maintenance';
+import { ANOTHER_SAW, isMeterStep, meterTellers, plansByMeter, playMeters, withMeter, type MeterStep } from './meters-story';
 import type { Answer, Day, Item } from './stock';
 import { dice, nameOnFailure } from './story';
 
@@ -30,15 +34,16 @@ export type Name = keyof typeof PEOPLE;
 const personCalled = (user: Name): Person => ({ user, sets: PEOPLE[user] });
 
 export interface Workplace {
-  machines: { code: string; responsible: string }[];
+  machines: { code: string; responsible: string; meter?: string }[];
   items: (Item & { units?: Record<string, string> })[];
   warehouses: { code: string; keeper: string }[];
   plans: Plan[];
 }
-export const workplace = (today: Day): Workplace => {
+/** `meters`: for a story with `meters`. */
+export const workplace = (today: Day, meters = false): Workplace => {
   let the31st = today;
   while (!the31st.endsWith('-31')) the31st = addDays(the31st, 1);
-  return {
+  const withoutMeters: Workplace = {
     machines: [
       { code: 'SAW', responsible: 'Dana' }, { code: 'PRESS', responsible: 'Priya' }, { code: 'LIFT', responsible: 'Dana' },
       { code: 'VAN', responsible: 'Tom' }, { code: 'DRILL', responsible: 'Tom' },
@@ -62,6 +67,9 @@ export const workplace = (today: Day): Workplace => {
       { id: 'P11', equipment: 'SAW', name: 'Align the fence', every: 60, unit: 'days', firstDue: addDays(today, -100), active: false, steps: ['Fence'] },
     ],
   };
+  if (!meters) return withoutMeters;
+  const { machines, plans, ...rest } = withoutMeters;
+  return { machines: [...machines, ANOTHER_SAW].map(withMeter), plans: [...plans, ...plansByMeter(today)], ...rest };
 };
 
 /** Puts the workplace into a model. The app's test creates the same records in the app. */
@@ -106,14 +114,15 @@ type Deed =
   | { do: 'change a plan'; plan: Plan }
   | { do: 'switch a machine'; equipment: string; active: boolean }
   /** A machine that nothing names yet. */
-  | { do: 'enter a machine'; equipment: string; responsible: string }
+  | { do: 'enter a machine'; equipment: string; responsible: string; meter?: string }
   | { do: 'delete a machine'; equipment: string }
   | { do: 'ask for parts'; job: string; warehouse: string }
   /** The whole movement. The model names the drafts of Ask for Parts J000007-1, J000007-2 and so on. */
   | { do: 'save a movement'; movement: WorkshopMovement & { date: Day } }
   | { do: 'post'; movement: string }
   | { do: 'reverse'; movement: string; as: string }
-  | { do: 'delete a movement'; movement: string };
+  | { do: 'delete a movement'; movement: string }
+  | MeterStep;
 export type WorkshopStep = Deed & {
   /** In milliseconds. Later than the step before. */
   at: number;
@@ -123,6 +132,7 @@ export type WorkshopStep = Deed & {
 /** Plays one step on a model, whose clock stands at `step.at`. */
 export function playWorkshop(workshop: Workshop, step: WorkshopStep): WorkshopAnswer | Answer {
   const by = personCalled(step.by);
+  if (isMeterStep(step)) return playMeters(workshop, step, by);
   const standstill = (equipment: string, from: number) => workshop.standstills().find((one) => one.equipment === equipment && one.from === from)!.id;
   switch (step.do) {
     case 'check': return workshop.checkMaintenance();
@@ -146,10 +156,10 @@ export function playWorkshop(workshop: Workshop, step: WorkshopStep): WorkshopAn
     case 'delete a standstill': return workshop.deleteStandstill(standstill(step.equipment, step.from), by);
     case 'change a plan': return workshop.savePlan(step.plan, by);
     case 'switch a machine': {
-      const { responsible } = workshop.equipment(step.equipment);
-      return workshop.saveEquipment({ code: step.equipment, responsible, active: step.active }, by);
+      const { responsible, meter } = workshop.equipment(step.equipment);
+      return workshop.saveEquipment({ code: step.equipment, responsible, meter, active: step.active }, by);
     }
-    case 'enter a machine': return workshop.saveEquipment({ code: step.equipment, responsible: step.responsible }, by);
+    case 'enter a machine': return workshop.saveEquipment({ code: step.equipment, responsible: step.responsible, meter: step.meter }, by);
     case 'delete a machine': return workshop.deleteEquipment(step.equipment, by);
     case 'ask for parts': return workshop.askForParts(step.job, step.warehouse, by);
     case 'save a movement': return workshop.save(step.movement, by.sets);
@@ -164,6 +174,8 @@ export function playWorkshop(workshop: Workshop, step: WorkshopStep): WorkshopAn
 export const WORKSHOP_KINDS = [
   'faults', 'by hand', 'make now', 'cancel', 'reopen', 'standstills', 'parts', 'plan changes', 'machines that rest', 'machines that come and go',
   'extra steps',
+  /** With `meters` only. */
+  'corrected readings', 'deleted readings', 'new meters', 'copied plans',
   /** Not things that people do, but how they do the others. */
   'days in the past', 'refusals',
 ] as const;
@@ -179,6 +191,8 @@ export interface WorkshopStoryOptions {
   kinds?: Partial<Record<WorkshopKind, boolean>>;
   /** The organization's. The days of a story are days there. */
   timeZone?: string;
+  /** Machines with a meter, and plans that go by it. Give `workplace` the same. */
+  meters?: boolean;
 }
 
 /**
@@ -187,12 +201,12 @@ export interface WorkshopStoryOptions {
  */
 export function workshopStory(options: WorkshopStoryOptions): WorkshopStep[] {
   nameOnFailure(options, 'workshopStory');
-  const { seed, today: firstDay, days = 365, kinds = {}, timeZone = 'UTC' } = options;
+  const { seed, today: firstDay, days = 365, kinds = {}, timeZone = 'UTC', meters = false } = options;
   const { between, chance, pick } = dice(seed);
   const on = (kind: WorkshopKind) => kinds[kind] !== false;
   /** Now and then something goes wrong, if the story may hold refusals. */
   const slip = (share: number) => on('refusals') && chance(share);
-  const places = workplace(firstDay);
+  const places = workplace(firstDay, meters);
 
   // The story is played while it is written, so that most of it makes sense.
   let moment = momentAt(firstDay, '00:00', timeZone);
@@ -215,6 +229,8 @@ export function workshopStory(options: WorkshopStoryOptions): WorkshopStep[] {
     if (answer.ok || on('refusals')) steps.push(step);
     return answer;
   };
+
+  const byMeter = meters ? meterTellers({ between, chance, pick, workshop, firstDay, today: () => day, slip, on, tell }) : null;
 
   const technician = () => pick(['Priya', 'Tom', 'Tom', 'Dana'] as const);
   const allJobs = () => workshop.jobs().map((id) => workshop.job(id));
@@ -246,6 +262,12 @@ export function workshopStory(options: WorkshopStoryOptions): WorkshopStep[] {
       tell(technician(), { do: 'set a step', job: job.id, step, result: found, note });
     }
   };
+  /** A plan with a run asks for a reading; for any other job of a machine with a meter it may be given. */
+  const readingFor = ({ equipment, plan }: Job, workDay: Day): Finishing => {
+    if (!byMeter || workshop.equipment(equipment).meter === undefined) return {};
+    const isAskedFor = plan !== null && workshop.plan(plan).run !== undefined;
+    return (isAskedFor ? slip(0.04) : chance(0.7)) ? {} : { reading: byMeter.valueOn(equipment, workDay) };
+  };
   const finish = (job: Job) => {
     setSteps(job);
     const before = job.plan === null ? undefined : allJobs().filter(({ plan, number }) => plan === job.plan && number < job.number).at(-1);
@@ -257,15 +279,16 @@ export function workshopStory(options: WorkshopStoryOptions): WorkshopStep[] {
       ...(slip(0.05) ? {} : { workDone: pick(['Cleaned', 'New part', 'Adjusted']), certificate: true }),
       ...(chance(0.6) ? { hoursWorked: (between(1, 32) / 4).toFixed(2) } : {}),
       ...(chance(0.9) ? { runsAgain: answerFor(job.equipment, workDay) } : {}),
+      ...readingFor(job, workDay),
     };
     if (how.runsAgain === undefined) delete how.runsAgain;
     tell(slip(0.02) ? 'Emil' : technician(), { do: 'finish', job: job.id, how });
   };
   /** Rule 157 looks at the plan as it is now, so jobs whose plan rests or was changed are cancelled more often. */
-  const planMoved = ({ plan, due }: Job) => {
+  const planMoved = ({ plan, due, dueAt }: Job) => {
     if (plan === null) return false;
-    const { active, nextDue } = workshop.plan(plan);
-    return active === false || nextDue !== due;
+    const { active, nextDue, nextDueAt } = workshop.plan(plan);
+    return active === false || nextDue !== due || nextDueAt !== dueAt;
   };
   const cancel = (job: Job) => {
     const runsAgain = answerFor(job.equipment, day);
@@ -285,7 +308,7 @@ export function workshopStory(options: WorkshopStoryOptions): WorkshopStep[] {
       const early = job.plannedFor !== null && job.plannedFor > day;
       if (chance(early ? 0.05 : 0.25)) finish(job);
       else if (job.status === 'open' && chance(early ? 0.02 : 0.1)) start(job);
-      else if (on('cancel') && chance(planMoved(job) ? 0.15 : 0.02)) cancel(job);
+      else if (on('cancel') && chance(planMoved(job) ? 0.15 : job.dueAt !== null ? 0.06 : 0.02)) cancel(job);
       else if (on('extra steps') && chance(0.03)) changeSteps(job);
       else if (chance(0.02)) {
         tell(technician(), { do: 'edit a job', job: id, patch: pick([{ assignedTo: pick(['Priya', 'Tom']) }, { plannedFor: addDays(day, between(0, 5)) }, { due: addDays(day, between(-3, 3)) }]) });
@@ -316,8 +339,9 @@ export function workshopStory(options: WorkshopStoryOptions): WorkshopStep[] {
       steps: chance(0.5) ? ['Sand it', 'Paint it'] : [], parts: chance(0.3) ? [{ item: 'BELT', quantity: '1', unit: 'box' }] : [],
     },
   });
+  const allPlans = () => workshop.plans().map((id) => workshop.plan(id));
   const makeNow = () => {
-    const plans = places.plans.filter(({ id, equipment }) => slip(0.1) || (workshop.plan(id).active !== false && workshop.equipment(equipment).active));
+    const plans = allPlans().filter(({ id, equipment }) => slip(0.1) || (workshop.plan(id).active !== false && workshop.equipment(equipment).active));
     if (plans.length > 0) tell(technician(), { do: 'make a job now', plan: pick(plans).id });
   };
   const reopen = () => {
@@ -355,11 +379,14 @@ export function workshopStory(options: WorkshopStoryOptions): WorkshopStep[] {
   };
   /** A plan is changed also while it has a job, which stays as it is. */
   const changePlan = () => {
-    const { nextDue: _, lastDone: __, unfinished: ___, ...plan } = workshop.plan(pick(places.plans).id);
+    const { nextDue: _, nextDueAt: __, lastDone: ___, unfinished: ____, ...plan } = pick(allPlans());
+    const { every, firstDue } = plan;
     const patch: Partial<Plan>[] = [
-      { active: plan.active === false }, { active: true }, { technician: pick(['Priya', 'Tom', undefined]) }, { every: Math.max(1, plan.every + between(-1, 2)) },
-      { firstDue: addDays(plan.firstDue, between(-5, 5)) }, { daysBefore: between(0, slip(0.5) ? 60 : 1) }, { steps: ['Look', 'Listen'] },
-      { certificate: !plan.certificate }, { countedFrom: plan.countedFrom === 'fixed dates' ? 'when it was done' : 'fixed dates' },
+      { active: plan.active === false }, { active: true }, { technician: pick(['Priya', 'Tom', undefined]) },
+      ...(every === undefined || firstDue === undefined ? [] : [{ every: Math.max(1, every + between(-1, 2)) }, { firstDue: addDays(firstDue, between(-5, 5)) }, { daysBefore: between(0, slip(0.5) ? 60 : 1) }]),
+      { steps: ['Look', 'Listen'] }, { certificate: !plan.certificate },
+      ...(plan.run === undefined || slip(0.2) ? [{ countedFrom: plan.countedFrom === 'fixed dates' ? 'when it was done' : 'fixed dates' } as const] : []),
+      ...(byMeter ? byMeter.planPatches(plan) : []),
     ];
     tell(slip(0.05) ? 'Tom' : 'Dana', { do: 'change a plan', plan: { ...plan, ...pick(patch) } });
   };
@@ -379,7 +406,7 @@ export function workshopStory(options: WorkshopStoryOptions): WorkshopStep[] {
   const comeAndGo = () => {
     const code = slip(0.2) ? pick(places.machines).code : 'SPARE';
     if (workshop.machines().includes(code)) tell(slip(0.05) ? 'Tom' : 'Dana', { do: 'delete a machine', equipment: code });
-    else tell('Dana', { do: 'enter a machine', equipment: code, responsible: 'Tom' });
+    else tell('Dana', { do: 'enter a machine', equipment: code, responsible: 'Tom', ...(byMeter && chance(0.5) ? { meter: 'hours' } : {}) });
   };
 
   // ---- Parts ----
@@ -448,6 +475,7 @@ export function workshopStory(options: WorkshopStoryOptions): WorkshopStep[] {
   for (let n = 0; n < days; n++) {
     day = addDays(firstDay, n);
     moment = momentAt(day, chance(0.5) ? '00:00' : '05:30', timeZone);
+    byMeter?.aDayGoesBy();
     // On some days no server is up.
     if (!chance(0.05)) tell('Dana', { do: 'check' });
     moment = Math.max(moment, momentAt(day, '07:00', timeZone));
@@ -468,6 +496,10 @@ export function workshopStory(options: WorkshopStoryOptions): WorkshopStep[] {
       [0.05, bringBack, 'parts'],
       [0.04, useWithoutJob, 'parts'],
       [0.03, reverse, 'parts'],
+      ...(byMeter ? [
+        [1, byMeter.enterReadings], [1, byMeter.putRight], [0.08, byMeter.correct, 'corrected readings'], [0.06, byMeter.takeBack, 'deleted readings'],
+        [0.03, byMeter.replaceMeter, 'new meters'], [0.03, byMeter.copyPlan, 'copied plans'],
+      ] as [number, () => unknown, WorkshopKind?][] : []),
     ];
     while (happenings.length > 0) {
       const [[share, happens, kind]] = happenings.splice(between(0, happenings.length - 1), 1);

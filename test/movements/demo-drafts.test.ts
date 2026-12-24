@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -36,6 +37,15 @@ it('there are receipts, a transfer and issues, with their lines numbered', async
   );
   const numbers = await Promise.all(found.map(async ({ id }) => (await linesOf(id)).map(({ line_number }) => line_number)));
   expect(numbers).toEqual([[1, 2, 3], [1, 2, 3], [1, 2], [1, 2], [1], [1, 2, 3, 4, 5, 6], [1]]);
+});
+
+it('the README names them, and an order, by the numbers they get', async () => {
+  const readme = readFileSync(new URL('../../README.md', import.meta.url), 'utf8');
+  const [, transfer, receipt] = readme.match(/post the transfer `(SM-\d+)`.* Post the receipt `(SM-\d+)`/)!;
+  const numbers = Object.fromEntries((await drafts()).map(({ id, movement_number }) => [id, movement_number]));
+  expect([transfer, receipt]).toEqual([numbers.maple_lane_draft_to_shop, numbers.maple_lane_draft_finished]);
+  const [, order] = readme.match(/Confirm the draft `(PO-\d+)`/)!;
+  expect(await stack.rows('erp_purchase_order', { order_number: order })).toMatchObject([{ status: 'draft' }]);
 });
 
 it('a clerk can post them one after the other, and a restart brings nothing back', async () => {

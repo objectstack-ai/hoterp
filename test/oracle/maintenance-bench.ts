@@ -50,6 +50,11 @@ export function newWorkshop(zone = 'UTC'): Workshop {
 export const begin = (zone?: string) => {
   workshop = newWorkshop(zone);
 };
+/** The same, where SAW counts hours and VAN kilometres. */
+export const beginWithMeters = (zone?: string) => {
+  begin(zone);
+  for (const [code, meter] of [['SAW', 'hours'], ['VAN', 'kilometres']]) expect(workshop.saveEquipment({ code, responsible: 'Dana', meter })).toEqual(OK);
+};
 export const using = <R>(on: Workshop, work: () => R): R => {
   const before = workshop;
   workshop = on;
@@ -71,10 +76,30 @@ export const tryPlan = (id: string, every: Every, firstDue: Day, rest: Partial<P
 export const plan = (...given: Parameters<typeof tryPlan>) => expect(tryPlan(...given)).toEqual(OK);
 /** Saves the plan again with something changed. */
 export const changePlan = (id: string, patch: Partial<Plan>) => {
-  const { nextDue: _, lastDone: __, unfinished: ___, ...before } = workshop.plan(id);
+  const { nextDue: _, nextDueAt: __, lastDone: ___, unfinished: ____, ...before } = workshop.plan(id);
   return workshop.savePlan({ ...before, ...patch });
 };
 export const nextDue = (id: string) => workshop.plan(id).nextDue;
+/** Saves a plan of SAW by its run, `planByRun('P', 500, { firstDueAt: 1200 })`, and gives the answer. */
+export const tryPlanByRun = (id: string, run: Decimal, rest: Partial<Plan> = {}) => workshop.savePlan({ id, equipment: 'SAW', name: `Service ${id}`, run, ...rest });
+export const planByRun = (...given: Parameters<typeof tryPlanByRun>) => expect(tryPlanByRun(...given)).toEqual(OK);
+export const nextDueAt = (id: string) => workshop.plan(id).nextDueAt;
+
+// ---- Readings ----
+
+export const tryRead = (equipment: string, value: Decimal, day?: Day, by = DANA) => workshop.enterReading({ equipment, value, day }, by);
+/** Enters a reading, of today when no day is given, and gives its id. */
+export const read = (...given: Parameters<typeof tryRead>): string => {
+  const answer = tryRead(...given);
+  expect(answer).toMatchObject({ ok: true, readings: [expect.any(String)] });
+  return (answer as { readings: string[] }).readings[0];
+};
+export const readingOf = (job: string) => workshop.readings(workshop.job(job).equipment).find((one) => one.job === job)!.id;
+/** What is on the machine's meter and how much it has run: `['20', '5000']`. */
+export const shown = (equipment: string) => {
+  const { value, run } = workshop.equipment(equipment);
+  return [value, run];
+};
 
 /** One run of the hourly check; gives the jobs that it made. */
 export const check = (): string[] => {

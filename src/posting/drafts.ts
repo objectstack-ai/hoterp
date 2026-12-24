@@ -16,13 +16,13 @@ interface GuardedDocument {
   object: string;
   number: string;
   /** What is thrown when someone was faster: `JUST_POSTED`, or a refusal of its own for a document that is not posted. It names the `number`. */
-  refusal: 'JUST_POSTED' | 'ORDER_JUST_CHANGED' | 'BILL_JUST_ACTIVATED' | 'WORK_ORDER_JUST_CHANGED';
+  refusal: 'JUST_POSTED' | 'ORDER_JUST_CHANGED' | 'REQUEST_JUST_CHANGED' | 'BILL_JUST_ACTIVATED' | 'WORK_ORDER_JUST_CHANGED';
 }
 interface GuardedLines extends GuardedDocument {
   /** The field of the line for its document. */
   field: string;
   /** The reason of `LINE_STAYS` and `LINE_WITHOUT_DOCUMENT`: what the document is called. */
-  called: 'order' | 'delivery' | 'receipt' | 'bill' | 'work_order' | 'issue';
+  called: 'order' | 'delivery' | 'receipt' | 'request' | 'bill' | 'work_order' | 'issue';
   /** The object of the lines, where it is not `${object}_line`. */
   lines?: string;
   /** False for lines without a `line_number`, such as operations, whose number a person enters. */
@@ -140,6 +140,7 @@ export const SALES_ORDER = { object: 'erp_sales_order', number: 'order_number', 
 export const PURCHASE_ORDER = { object: 'erp_purchase_order', number: 'order_number', refusal: 'ORDER_JUST_CHANGED', field: 'purchase_order', called: 'order' } as const;
 export const DELIVERY = { object: 'erp_delivery', number: 'delivery_number', refusal: 'JUST_POSTED', field: 'delivery', called: 'delivery' } as const;
 export const PURCHASE_RECEIPT = { object: 'erp_purchase_receipt', number: 'receipt_number', refusal: 'JUST_POSTED', field: 'purchase_receipt', called: 'receipt' } as const;
+export const PURCHASE_REQUEST = { object: 'erp_purchase_request', number: 'request_number', refusal: 'REQUEST_JUST_CHANGED', field: 'purchase_request', called: 'request' } as const;
 // Making (docs/stages/04/design.md). A bill and a work order have two kinds of lines each.
 export const BILL = { object: 'erp_bill_of_materials', number: 'version', refusal: 'BILL_JUST_ACTIVATED', field: 'bill', called: 'bill' } as const;
 export const BILL_OPERATIONS = { ...BILL, lines: 'erp_bill_of_materials_operation', numbered: false } as const;

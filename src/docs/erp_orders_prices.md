@@ -140,8 +140,8 @@ older orders then still find the old price.
 | **… is not the code of a unit of …** | The message names the codes the item has. If the unit is missing, whoever keeps the items adds it under **Other Units**. |
 | **Enter a currency. … has none …** | Choose the currency on the order. To be spared this the next time, enter it on the customer or supplier. |
 | **… is not an address of …** | You chose an address of another customer under **Deliver To**. |
-| **… is on an order or has moved in stock, so it cannot change between stock and service** | Make the item inactive and enter a new one. |
+| **… is on an order or a purchase request, or has moved in stock, so it cannot change between stock and service** | Make the item inactive and enter a new one. |
 | **… has reorder levels, so it stays a stock item** | Delete them under **Master Data › Reorder Levels** first. A *Stock Manager* does that. |
-| **… is on an order, so its base unit and its decimals cannot change** | The same. |
+| **… is on an order or a purchase request, so its base unit and its decimals cannot change** | The same. |
 | **… is a service, and a service is never in stock** | Leave the item out of the movement, count or reorder level. |
 | **This Customer Address is still referenced by …** | An order names it. Untick **Active** instead. |

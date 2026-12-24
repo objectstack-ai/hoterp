@@ -36,6 +36,8 @@ const orders = {
 };
 const deliveries = { erp_delivery: { ...enter, ...remove }, erp_delivery_line: { ...enter, ...remove } };
 const receipts = { erp_purchase_receipt: { ...enter, ...remove }, erp_purchase_receipt_line: { ...enter, ...remove } };
+/** Everybody writes requests, and sees their own: the object is private. No set may delete: src/actions/delete-request.action.ts says why. */
+const requests = { erp_purchase_request: { ...enter, readScope: 'own' as const }, erp_purchase_request_line: enter };
 /** Making (docs/stages/04/design.md): what everyone who works with work orders reads. A set that may do more with one of these says so after it. */
 const workOrders = {
   erp_work_center: read,
@@ -75,9 +77,9 @@ const exported = <O extends object>(objects: O) =>
 export const EmployeePermissions = definePermissionSet({
   name: 'erp_employee',
   label: 'Employee',
-  description: 'Sees items, warehouses, what is on hand, and the machines with their maintenance, and reports faults. Every member has it.',
+  description: 'Sees items, warehouses, what is on hand, and the machines with their maintenance, writes purchase requests, and reports faults. Every member has it.',
   isDefault: true,
-  objects: { ...masterData, erp_stock_balance: read, ...maintenance },
+  objects: { ...masterData, ...requests, erp_stock_balance: read, ...maintenance },
 });
 
 export const StockClerkPermissions = definePermissionSet({
@@ -204,12 +206,15 @@ export const SalesPermissions = definePermissionSet({
 export const PurchasingPermissions = definePermissionSet({
   name: 'erp_purchasing',
   label: 'Purchasing',
-  description: 'Orders from suppliers, keeps what they ask, and prepares receipts.',
+  description: 'Decides on purchase requests, orders from suppliers, keeps what they ask, and prepares receipts.',
   objects: {
     ...masterData,
     erp_stock_balance: read,
     ...orders,
     erp_supplier_item: { ...enter, ...remove },
+    // Everybody's to read, and their own to write.
+    erp_purchase_request: { ...enter, readScope: 'org' },
+    erp_purchase_request_line: enter,
     ...receipts,
     erp_purchase_order: { ...enter, ...remove, ...exportable },
     erp_purchase_order_line: { ...enter, ...remove, ...exportable },
@@ -217,7 +222,7 @@ export const PurchasingPermissions = definePermissionSet({
     erp_production_report: read,
     ...reportCosts,
   },
-  systemPermissions: ['erp_keep_purchase_orders', 'erp_see_costs', 'erp_enter_receipts', 'erp_see_free_stock', 'erp_see_short_materials'],
+  systemPermissions: ['erp_keep_purchase_orders', 'erp_decide_on_requests', 'erp_see_costs', 'erp_enter_receipts', 'erp_see_free_stock', 'erp_see_short_materials'],
   rowLevelSecurity: deletesAll('erp_purchase_order', 'erp_supplier_item'),
 });
 

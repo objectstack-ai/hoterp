@@ -5,8 +5,8 @@ import { linesToRead } from './lines.js';
  * The page of an order, a receipt or a delivery is the platform's, except that Edit opens a form over it, so that nothing is confirmed or posted
  * while something is not saved: see `linesToRead`. `first` and `last` are the groups of its fields above and below the lines.
  */
-const documentPage = ({ first, lines, last, ...page }: {
-  name: string; label: string; object: string; first: string; lines: Parameters<typeof linesToRead>[0]; last: string;
+export const documentPage = ({ first, lines, last, ...page }: {
+  name: string; label: string; object: string; first: string; lines: Parameters<typeof linesToRead>[0]; last?: string;
 }) => definePage({
   ...page,
   type: 'record',
@@ -16,7 +16,7 @@ const documentPage = ({ first, lines, last, ...page }: {
     details: [
       { type: 'record:details', properties: { sections: [{ group: first }] } },
       linesToRead(lines),
-      { type: 'record:details', properties: { sections: [{ group: last }] } },
+      ...(last ? [{ type: 'record:details' as const, properties: { sections: [{ group: last }] } }] : []),
     ],
   },
 });

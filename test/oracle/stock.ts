@@ -97,6 +97,10 @@ export type Broken = number | 'role' | 'document';
 export interface Shortage { item: string; warehouse: string; batch: string | null; asked: string; onHand: string }
 /** Something *Order* on reorder levels left alone, and why. */
 export interface Left { item: string; warehouse: string; why: 'nothing left to order' | 'no supplier' | 'planned by need' }
+/** A line of a purchase request: the request's id and the line's number. */
+export interface RequestRef { request: string; line: number }
+/** A ticked line of a request that *Order* left alone, and why. */
+export interface LeftLine extends RequestRef { why: 'not submitted' | 'no item' | 'nothing left to order' | 'no warehouse' | 'no supplier' }
 /** Goods to count again. A movement also names the warehouse and the count that it came after. */
 export interface Again { item: string; batch: string | null; warehouse?: string; count?: string }
 export type Answer =
@@ -109,6 +113,7 @@ export type Answer =
       /** The drafts that hold some of what Deliver or Receive was asked for, or ask for all that Order was. */
       drafts?: string[];
       left?: Left[];
+      leftLines?: LeftLine[];
       /** The lines that Deliver or Receive passed over because their order is not confirmed. */
       passedOver?: { order: string; line: number }[];
       /** Bills with a line below zero of which *Credit* takes goods: it does not give that line back (rule 58). */
@@ -177,7 +182,7 @@ interface StoredLevel { item: string; warehouse: string; minimum: bigint; target
 export interface OrderSide {
   /** Rule 42: refuses a posting that takes what is reserved for others. */
   protect: (changes: Moved[]) => void;
-  /** Rule 48: open on live purchase orders into the warehouse, less open on live sales orders from it. */
+  /** Rule 48: open on live purchase orders into the warehouse and on submitted requests for it, less open on live sales orders from it. */
   coming: (item: string, warehouse: string) => bigint;
   reserved: (item: string, warehouse: string) => bigint;
   /** Rule 50. */
@@ -307,6 +312,8 @@ export interface QualitySide {
   inspectPieces: (pieces: { report: string; order: string; operation: number; item: string; batch: string | null; quantity: bigint; plan: string }) => string;
   /** The inspections and holds of what a line of a document brought in that are not finished or decided. */
   openFor: (document: string, line: number) => string[];
+  /** How much of what a line of a document brought into stock waits for inspection. */
+  waitingFrom: (document: string, line: number) => bigint;
   /** Rule 201: refused unless it is active. */
   checkPlan: (plan: string) => void;
 }
@@ -359,7 +366,7 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
   /** And `quality.ts` here. */
   const nothing: QualityStep = { kept: [], inspected: [], done: () => [] };
   const quality: QualitySide = {
-    keepers: () => [], isBlocked: () => false, posting: () => nothing, reversing: () => nothing, whenMade: () => null, inspectPieces: () => '', openFor: () => [],
+    keepers: () => [], isBlocked: () => false, posting: () => nothing, reversing: () => nothing, whenMade: () => null, inspectPieces: () => '', openFor: () => [], waitingFrom: () => 0n,
     pieces: () => ({ toInspect: 0n, held: 0n, scrapped: 0n, keptBy: [] }), checkPlan: (plan) => void known(undefined, `plan ${plan}`),
   };
 

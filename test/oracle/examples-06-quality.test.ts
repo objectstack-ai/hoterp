@@ -466,7 +466,7 @@ describe('reversing and counting', () => {
   });
 });
 
-/** What rule 49 asks for on a line, which part 2B will have: nobody else wants the goods here. Rule 218 takes off what waits. */
+/** What rule 128, which comes with part 4B, takes off on a line as rule 49 does: nobody else wants the goods here. Rule 218 takes off what waits. */
 const missingFor = (order: string, item: string) => {
   const { open, reserved: taken } = line(order);
   const its = model.orders().map((id) => model.order(id)).filter(({ kind }) => kind === 'purchase').flatMap(({ id, lines }) => lines.map((one) => ({ id, ...one }))).filter((one) => one.for?.order === order);
@@ -492,20 +492,27 @@ describe('what follows from it', () => {
     expect(look()).toEqual(['40', '40', true, '60']);
   });
 
-  it('EX-06-142 what is missing for an order: requests are not in the model, the numbers they start from are', () => {
+  it('EX-06-142 what is missing for an order', () => {
+    /** What the button asks for, if anything. The draft goes again: the next press would take it off. */
+    const missing = (id: string) => {
+      const { made } = ok(model.requestMissing('A', id));
+      const asked = made!.flatMap((request) => model.request(request).lines.map(({ item, quantity }) => [item, quantity]));
+      for (const request of made!) ok(model.deleteRequest(request));
+      return asked;
+    };
     const upToTheReceipt = () => {
       sold('A', [['PANEL', 10]]);
       bought('P', [['PANEL', 10, { for: { order: 'A', line: 1 } }]], MILL);
       return ok(receive([['P', 1, 10]], MILL)).inspections![0];
     };
     const inspection = upToTheReceipt();
-    expect(missingFor('A', 'PANEL')).toBe(0);
+    expect(missing('R1')).toEqual([]);
     const hold = reject(inspection, 4);
-    expect(missingFor('A', 'PANEL')).toBe(4);
+    expect(missing('R2')).toEqual([['PANEL', '4']]);
     // In the other case they are open on the purchase order again.
     const { made } = ok(decide(hold, 'Return to Supplier', undefined, { replacement: true }));
     ok(model.postDocument(made![0]));
-    expect(missingFor('A', 'PANEL')).toBe(0);
+    expect(missing('R3')).toEqual([]);
   });
 
   it("EX-06-143 a supplier's month", () => {
