@@ -22,6 +22,9 @@ const REFUSALS = {
     message: 'Only a stock manager posts a movement with the reason {{reason}}.',
     status: 403,
     params: ['reason'],
+    reasons: {
+      reversing: { message: 'Only a stock manager reverses a movement with the reason {{reason}}.' },
+    },
   },
   // Two people change a draft at once, one the type and one the reason or the warehouse
   REASON_NOT_OF_TYPE: { message: 'The reason of {{document}} does not fit its type. Choose another one, then post it.', status: 409, params: ['document'] },
@@ -136,7 +139,14 @@ const REFUSALS = {
     status: 409,
     params: ['line', 'item'],
   },
-  WAREHOUSE_INACTIVE: { message: '{{warehouse}} is inactive. Choose another warehouse.', status: 409, params: ['warehouse'] },
+  WAREHOUSE_INACTIVE: {
+    message: '{{warehouse}} is inactive. Choose another warehouse.',
+    status: 409,
+    params: ['warehouse'],
+    reasons: {
+      reversing: { message: '{{warehouse}} is inactive. Make it active again, then reverse the movement.' },
+    },
+  },
   WAREHOUSE_HOLDS_STOCK: {
     message: '{{warehouse}} still holds stock, so it cannot be made inactive. {{item}}: {{on_hand}} on hand.',
     status: 409,
