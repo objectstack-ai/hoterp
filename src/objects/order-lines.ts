@@ -1,4 +1,5 @@
 import { F, P } from '@objectstack/spec';
+import { atMostFiveDecimals, QUANTITY } from './quantity.js';
 
 /**
  * What the lines of both orders have in common, and those of receipts and deliveries. The words are those of docs/stages/02/design.md,
@@ -6,11 +7,9 @@ import { F, P } from '@objectstack/spec';
  * text can work with either.
  */
 const quantity = (label: string, inlineHelpText?: string) => ({
-  type: 'number' as const,
+  ...QUANTITY,
   label,
   readonly: true,
-  precision: 15,
-  scale: 5,
   defaultValue: 0,
   unitConfig: { unitMode: 'record' as const, unitField: 'base_unit' },
   inlineHelpText,
@@ -26,6 +25,9 @@ export const orderQuantities = (delivered: 'Delivered' | 'Received') => ({
   billed_quantity: quantity('Billed', 'Always zero for now: bills come with a later version.'),
 });
 export const reservedQuantity = quantity('Reserved', 'The part of what is open for which stock is held in the warehouse of the line.');
+
+/** For the lines of all documents here, in the words of a movement's line. */
+export const lineValidations = [atMostFiveDecimals('quantity', 'Line {{ record.line_number }}: the quantity')];
 
 /** The item of an order line and how much of it. */
 export const orderedItem = () => ({
@@ -45,21 +47,17 @@ export const orderedItem = () => ({
   item_code: { type: 'formula' as const, label: 'Item Code', returnType: 'text' as const, expression: F`record.item.code` },
   description: { type: 'textarea' as const, label: 'Description', maxLength: 4000, inlineHelpText: 'Printed below the item.' },
   quantity: {
-    type: 'number' as const,
+    ...QUANTITY,
     label: 'Quantity',
     required: true,
-    precision: 15,
-    scale: 5,
     min: 0,
     unitConfig: { unitMode: 'record' as const, unitField: 'unit' },
   },
   unit: { type: 'text' as const, label: 'Unit', inlineHelpText: "The item's base unit or one of its other units." },
   base_units_per_unit: {
-    type: 'number' as const,
+    ...QUANTITY,
     label: 'Base Units per Unit',
     readonly: true,
-    precision: 15,
-    scale: 5,
     inlineHelpText: 'What the unit held when the line was first confirmed.',
   },
   base_quantity: { ...quantity('In Base Units'), defaultValue: undefined },
@@ -188,8 +186,9 @@ export const postedStatus = {
 };
 export const POSTED_CLOSED_STATES = { status: ['posted', 'reversed', 'reversal'] };
 
-/** When a receipt, a delivery or a return was posted. Services have no ledger row that would say so. Post writes it. */
-export const postedAt = { type: 'datetime' as const, label: 'Posted', readonly: true };
+/** When a receipt, a delivery or a return was posted. Services have no ledger row that would say so. Post writes it, with the time that `postRows`
+ * gives to its `atPosting`. */
+export const postedAt = { type: 'datetime' as const, label: 'Posted At', readonly: true };
 
 /** The fields for the bodies, on every document. */
 export const forBodies = {
@@ -202,8 +201,9 @@ export const forBodies = {
 /** The lines of receipts and deliveries. `order_line` names the object of the order lines, `own` that of these lines. */
 export const movedLine = (orderLine: string, own: string) => ({
   line_number: { type: 'number' as const, label: 'Line', scale: 0, readonly: true },
-  // The line hook looks the barcode up among the open order lines, and empties this field.
-  barcode: {
+  // The line hook looks the barcode up among the open order lines, and empties this field. Its name is
+  // not that of the item's own barcode, which the grid would copy into the line.
+  scanned_barcode: {
     type: 'text' as const,
     label: 'Barcode',
     maxLength: 100,
@@ -213,7 +213,7 @@ export const movedLine = (orderLine: string, own: string) => ({
     type: 'lookup' as const,
     label: 'Order Line',
     reference: orderLine,
-    requiredWhen: P`isBlank(record.barcode)`,
+    requiredWhen: P`isBlank(record.scanned_barcode)`,
     deleteBehavior: 'restrict' as const,
     descriptionField: 'description',
     lookupFilters: [{ field: 'open_quantity', operator: 'gt' as const, value: 0 }],
@@ -231,20 +231,16 @@ export const movedLine = (orderLine: string, own: string) => ({
     dependsOn: ['item'],
   },
   quantity: {
-    type: 'number' as const,
+    ...QUANTITY,
     label: 'Quantity',
     required: true,
-    precision: 15,
-    scale: 5,
     unitConfig: { unitMode: 'record' as const, unitField: 'unit' },
   },
   unit: { type: 'text' as const, label: 'Unit', inlineHelpText: "The item's base unit or one of its other units." },
   base_units_per_unit: {
-    type: 'number' as const,
+    ...QUANTITY,
     label: 'Base Units per Unit',
     readonly: true,
-    precision: 15,
-    scale: 5,
     inlineHelpText: 'What the unit held when this was posted.',
   },
   base_quantity: { ...quantity('In Base Units'), defaultValue: undefined },
@@ -288,7 +284,7 @@ export const movedLineGroups = (document: string) => [
     key: 'line',
     label: 'Line',
     fields: [
-      document, 'line_number', 'barcode', 'order_line', 'item', 'item_code', 'batch', 'quantity', 'unit', 'base_quantity', 'base_units_per_unit',
+      document, 'line_number', 'scanned_barcode', 'order_line', 'item', 'item_code', 'batch', 'quantity', 'unit', 'base_quantity', 'base_units_per_unit',
       'returned_line', 'replacement_wanted',
     ],
   },

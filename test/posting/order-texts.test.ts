@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { UNIT_CHANGED } from '../../src/posting/drafts';
 import { ORDERS } from '../../src/posting/orders';
 import { ORDER_LINE_QUANTITY, QUANTITIES } from '../../src/posting/quantities';
 
@@ -50,6 +51,15 @@ describe("The base quantity of an order's line", () => {
     expect(of({ ...kept, unit_changed: true }, box)).toEqual({ base_units_per_unit: 250, base_quantity: 750 });
     expect(baseUnitsOf({ unit: 'H87', confirmed: true, base_units_per_unit: 200 }, item)).toBe(1);
     expect(baseUnitsOf({ unit: 'XBG' }, item)).toBeUndefined();
+  });
+
+  it('is that of the new unit as soon as a confirmed line gets one, for its price', () => {
+    const before = { confirmed: true, unit: 'XBX', base_units_per_unit: 200 };
+    const ctx = { event: 'beforeUpdate', input: {} };
+    const line = { ...before, unit: 'XBG' };
+    new Function('ctx', 'before', 'line', UNIT_CHANGED)(ctx, before, line);
+    expect(ctx.input).toEqual({ unit_changed: true });
+    expect(baseUnitsOf(line, item, { base_units_per_unit: 50 })).toBe(50);
   });
 
   it('may be zero once the line was confirmed, and only then', () => {
