@@ -1,4 +1,5 @@
 import { refusals } from '../posting/refusals.js';
+import { TICKED } from './ticked.js';
 
 /**
  * Body and refusals of an action that a later card of stage 2A writes. It checks what every action here checks first, so that the rights
@@ -12,8 +13,8 @@ export const notBuiltYet = (capabilities: string[], record: 'one record' | 'tick
   refusals: refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'NOT_BUILT_YET'),
   body: {
     language: 'js' as const,
-    source: `
-      if (!ctx.user${record === 'one record' ? ' || !ctx.record || ctx.recordLoadDenied' : ' || !(input._selectedIds ?? []).length'}) throw { code: 'DOCUMENT_NOT_FOUND' };
+    source: `${record === 'ticked lines' ? TICKED : ''}
+      if (!ctx.user || ${record === 'one record' ? '!ctx.record || ctx.recordLoadDenied' : '!ticked.length'}) throw { code: 'DOCUMENT_NOT_FOUND' };
       if (!(ctx.user.systemPermissions ?? []).some((capability) => ${JSON.stringify(capabilities)}.includes(capability))) throw { code: 'NOT_ALLOWED' };
       throw { code: 'NOT_BUILT_YET' };
     `,
