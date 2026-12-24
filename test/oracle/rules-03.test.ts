@@ -314,6 +314,28 @@ describe('rules 57 to 60: credits, reversals and what began elsewhere', () => {
     }
     expect(['O1', 'O2'].map((id) => [model.money.showBill(id).due, model.money.items('sales').find((item) => item.id === id)!.due])).toEqual([[T(-9), T(-9)], [null, null]]);
   });
+  it('a credit is not reversed as of a day on which its goods were billed again', () => {
+    delivered(4);
+    const bill = billed('A', { date: T(-10) });
+    expect(sendBack(model.documents()[0], [[1, 4]], { id: 'back', date: T(-9) })).toEqual(OK);
+    expect(credit(bill, { quantity: 4 }, { id: 'C', date: T(-9) })).toEqual(OK);
+    expect(model.reverseDocument('back', 'back again', { date: T(-8) })).toEqual(OK);
+    const again = billed('A', { date: T(-7) });
+    expect(model.money.reverseBill(again, 'again back', { date: T(-3) })).toEqual(OK);
+    const reverseOn = (day: number) => model.money.reverseBill('C', `C back ${day}`, { date: T(day) });
+    expect([reverseOn(-8), reverseOn(-5)]).toMatchObject([{ rule: 59, day: T(-7) }, { rule: 59, day: T(-5) }]);
+    expect(reverseOn(-3)).toEqual(OK);
+    expect(model.money.billed(A1)).toBe('4');
+  });
+  it('two lines of one credit take the tax of a bill line one after the other', () => {
+    delivered(3, { price: 0.99, taxRate: taxRate(7.25) });
+    const bill = billed('A');
+    const half = (amount: number) => ({ credits: { bill, line: 1 }, amount });
+    // 0.22 of tax on 2.97: 0.04 for 0.50, then 0.18 for all the rest.
+    expect(write({ id: 'C', side: 'sales', kind: 'credit', partner: 'NORTH', lines: [half(0.5), half(2.47)] })).toEqual(OK);
+    expect(model.money.showBill('C').lines.map(({ tax }) => tax)).toEqual(['0.04', '0.18']);
+    expect(owed()).toBe('0');
+  });
 });
 
 describe('rules 61 to 68: deposits, payments and matches', () => {
@@ -547,6 +569,12 @@ describe('rules 83 to 87', () => {
     expect(model.money.exposure('NORTH')).toBe('-20');
     expect(model.closeOrder('A')).toEqual(OK);
     expect(model.money.exposure('NORTH')).toBe('0');
+  });
+  it('what is billed ahead is taken off with its tax', () => {
+    delivered(10, { taxRate: taxRate(20) });
+    billed('A');
+    expect(sendBack(model.documents()[0], [[1, 2]])).toEqual(OK);
+    expect([owed(), model.money.exposure('NORTH')]).toEqual(['120', '96']);
   });
 });
 
