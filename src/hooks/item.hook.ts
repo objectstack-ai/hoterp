@@ -40,9 +40,8 @@ export const KeepItemThatMoved = defineHook({
           if (await ctx.api.object(line).findOne({ where: { item }, fields: ['id'] })) throw { code: otherKind ? 'KIND_STAYS' : 'ITEM_IS_ORDERED', params };
       };
       await refuseIfMoved();
-      const batch_tracked = ctx.input.batch_tracked ?? ctx.previous.batch_tracked;
-      if (ctx.previous.batch_tracked && !batch_tracked && (await ctx.api.object('erp_batch').findOne({ where: { item }, fields: ['id'] })))
-        throw { code: 'ITEM_HAS_BATCHES', params: { item: code } };
+      if (ctx.previous.batch_tracked && !next.batch_tracked && (await ctx.api.object('erp_batch').findOne({ where: { item }, fields: ['id'] })))
+        throw { code: 'ITEM_HAS_BATCHES', params };
       const Balance = ctx.api.object('erp_stock_balance');
       for (let last = ''; ; ) {
         const [balance] = await Balance.find({ where: { item, id: { $gt: last } }, orderBy: [{ field: 'id', order: 'asc' }], fields: ['id'], limit: 1 });
