@@ -245,6 +245,7 @@ export const PostDelivery = defineAction({
   variant: 'primary',
   order: 1,
   locations: ['record'],
+  requiredPermissions: ['erp_enter_deliveries'],
   visible: P`record.status == 'draft'`,
   confirmText: 'Post {{ record.delivery_number }}? It can no longer be changed then, only reversed.',
   successMessage: '{{ record.delivery_number }} is posted.',

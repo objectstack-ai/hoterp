@@ -74,7 +74,7 @@ for (const [screen, use] of [['a desktop', {}], ['a phone', phoneOf('iPhone 13')
     });
 
     test('a clerk enters a receipt with a batch that is new', async ({ page }) => {
-      await room.confirmed('purchase', { with: 'PAINTCO', lines: [{ item: 'GLUE', quantity: 10 }] });
+      const order = await room.confirmed('purchase', { with: 'PAINTCO', lines: [{ item: 'GLUE', quantity: 10 }] });
       await openAs(page, room.app, room.users.clerk, 'erp_purchase_receipt');
       await page.getByRole('button', { name: /^New/ }).first().click();
       const form = page.getByRole('dialog').first();
@@ -88,7 +88,8 @@ for (const [screen, use] of [['a desktop', {}], ['a phone', phoneOf('iPhone 13')
       const line = linesIn(form).last();
       const pickers = line.getByRole('cell').filter({ has: page.getByRole('button', { name: 'Browse all records' }) });
       await pickers.nth(0).getByRole('button').first().click();
-      await page.getByRole('option').first().click();
+      // 19.0.0 offers the lines that have come in full too, in no order that can be counted on.
+      await page.getByRole('option', { name: order.number }).click();
       await line.getByRole('spinbutton').or(line.getByRole('textbox', { name: 'Quantity' })).first().fill('10');
       await pickers.last().getByRole('button').first().click();
       await page.getByText('Create new').click();
