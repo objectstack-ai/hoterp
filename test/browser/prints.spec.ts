@@ -75,8 +75,9 @@ const press = async (page: Page, user: User | undefined, object: string, id: str
   const path = `${object}/record/${id}`;
   await (user ? openAs(page, room.app, user, path) : goTo(page, path));
   const [direct, more] = [page.getByRole('button', { name: button }), page.getByRole('button', { name: 'More actions', exact: true })];
-  // The buttons are drawn again once the page knows what this person may do, and that closes the menu.
+  // The buttons are drawn again once the page knows what this person may do. That closes the menu, or takes the button out of it: the open menu then hides that button.
   await expect(async () => {
+    if (await page.getByRole('menu').isVisible()) await page.keyboard.press('Escape');
     if (!(await direct.isVisible())) await more.click({ timeout: 2_000 });
     await direct.or(page.getByRole('menuitem', { name: button })).click({ timeout: 2_000 });
   }).toPass();
