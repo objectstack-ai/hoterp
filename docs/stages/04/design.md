@@ -193,7 +193,9 @@ stage 1. A reversal cannot be reversed.
      number 10, *Make*, in the company's language. The last operation by number is always reported. The operation of a material is a reported one of this order. A
      material with batches is issued by hand. Both dates may be empty; the due date is not before the start. A material may be the product
      itself, to rework finished goods, but only by hand. Materials that are short do not stop Release: its answer names them, and says so
-     if the order has no materials at all.
+     if the order has no materials at all. The order's warehouse for materials may stay empty. Then a material without one can be
+     saved, because its line comes from the bill, and Release refuses it. A warehouse the order gets later goes only into lines that are
+     saved after it without one.
 107. A released or finished order is not edited: Reopen it. It keeps its number, and until it is released again *to make* and *required*
      stay as they were and nothing can be posted for it, a return or a reversal neither. **Change Dates** sets *start on*, *due on* and
      the note of a released order without reopening it; the due date is not before the start here either. On a reopened order:
@@ -250,7 +252,7 @@ stage 1. A reversal cannot be reversed.
      of which more was issued than returned, and that quantity in it, less what other draft returns for the order hold of it (a line
      without a material counts as in rule 112), to be lowered or deleted. Nothing left, no draft: the user is told which drafts hold it,
      or that nothing is out. An order that names no warehouse for materials gets one draft for each warehouse its materials name, as in
-     rule 112. Taken materials can be returned too, on lines added by hand. After every posting, no material and no batch of
+     rule 112, in the order in which the materials first name them. Taken materials can be returned too, on lines added by hand. After every posting, no material and no batch of
      it is ever used less than zero.
 
 ### Reporting
