@@ -35,7 +35,8 @@ your name and press **Confirm**.
 Give your colleagues their positions, such as *Stock Clerk*, on the same page.
 
 Before the first posting, set your company's time zone in **Setup**, under **Settings › Localization**, and leave the environment
-variable `OS_LOCALIZATION_TIMEZONE` unset. HotERP does not see a zone that is set there, and while it is set, Settings refuses one.
+variable `OS_LOCALIZATION_TIMEZONE` unset. HotERP does not read that variable, and while it is set, Settings
+does not let you choose a time zone.
 
 ## Work on it
 
