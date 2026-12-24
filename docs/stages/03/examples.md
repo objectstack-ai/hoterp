@@ -1064,3 +1064,457 @@ are delivered and billed.
 NORTH is billed 1,695.00; the order says 1,620.00.
 
 Rules 31, 51, 52.
+
+### EX-03-115 Credited short
+
+10 DESK are in stock at 10.00. An order for 10 DESK at 100.00 is received on T−10 and billed on T−9. T−6: all 10 are sent back
+without replacement. T−5: MILL's credit with quantity 10 says 900.00. T−3: a credit *price only* of 100.00 names the same line. In
+another case 6 are sent back and the credit with quantity 6 says 500.00.
+
+**Answer.** After T−6: 10 in stock, worth 100.00; billed, not here 1,000.00. After T−5: billed, not here 0.00; 100.00 are left on
+the bill line, on no goods, listed under *Credited short*, and cost of goods holds them on their own line. After T−3 nothing is
+left. In the other case the 4 that stay cost 400.00 on T−6, with 600.00 billed, not here, and 500.00 from T−5.
+
+Rules 69, 74, 91.
+
+### EX-03-116 What an added cost can name
+
+An order for 10 DESK at 100.00 is received and billed. The bill also has a line without goods, freight 50.00, and a line for 1
+hour of ASSEMBLY of a purchase order, 30.00. A cost entry names the DESK line; then one names the freight line and one the
+ASSEMBLY line, each spread over the receipt.
+
+**Answer.** Refused. Posted and posted: the receipt is worth 1,080.00. The journal credits the freight account with 50.00 and the
+account for purchased services with 30.00.
+
+Rules 76, 91.
+
+### EX-03-117 A set cost, and then a price
+
+An order for 10 DESK without a price is received on T−10. T−8: *Set cost* gives the receipt 90.00. T−7: 4 are issued. T−5: the
+order is reopened and confirmed at 100.00. T−3: MILL bills 6 at 110.00, accepted. In another case there is no Confirm, and the set
+costs are 90.00 dated T−8, 95.00 dated T−6 and reversed dated T−4, and then 80.00, entered last and dated T−7.
+
+**Answer.** Stock is worth 900.00 on T−8, 540.00 on T−7, 600.00 on T−5 and 636.00 on T−3. The issue has −360.00, then −40.00 dated
+T−5 and −24.00 dated T−3. On T−3 the receipt has 660.00 final and 400.00 expected. In the other case the receipt is worth 900.00
+on T−8, 800.00 on T−7, 950.00 on T−6 and 800.00 from T−4.
+
+Rules 73, 74, 75.
+
+### EX-03-118 Brought back in parts, one on the same day
+
+3 DESK worth 10.00 together are delivered to NORTH on T−8. One comes back the same day, one on T−6 and one on T−4. In another case
+they are worth 10.01 (received at 3.33667).
+
+**Answer.** The delivery −10.00; the returns 3.33, 3.34 and 3.33; 3 in stock, worth 10.00. In the other case −10.01, and 3.34,
+3.34 and 3.33; worth 10.01.
+
+Rules 78, 79.
+
+### EX-03-119 A return reversed between two others
+
+An order for 3 DESK with the amount 10.00 is received on T−10 and all 3 are delivered to NORTH on T−8. One comes back the same
+day. One comes back on T−7; that return is reversed, dated T−6. One comes back on T−5 and one on T−4. MILL's bill, dated T−2, says
+10.60 and is accepted.
+
+**Answer.** The return of T−7 comes in at 3.34 and is worth 3.33 from T−6, when its reversal leaves at −3.33. The returns of T−5
+and T−4 come in at 3.34 and 3.33. On T−4: 3 in stock, worth 10.00. Dated T−2: the delivery −0.60, each of the four returns +0.20,
+the reversal −0.20; 3 in stock, worth 10.60.
+
+Rules 73, 78, 79.
+
+### EX-03-120 Tax that is a cost, in euros
+
+An order to HOLZ for 10 DESK at EUR 13.00 with the rate of 7.25 percent that counts as cost, when one USD buys 0.784 EUR.
+Received, then billed as ordered at the same rate. A credit *price only* of EUR 100.00 names the line, then one of EUR 30.00.
+
+**Answer.** Tax EUR 9.43. Expected 177.84. Final 165.82 + 12.03 = 177.85. After the first credit the line costs 41.05 (127.55 and
+9.25 less), after the second 0.00.
+
+Rules 53, 55, 74.
+
+### EX-03-121 A part went back, the rest has no cost
+
+2 DESK are in stock, received at 3.335. 10 are received for an order without a price on T−8, and 3 of them are sent back without
+replacement on T−5.
+
+**Answer.** The receipt comes in at 33.35. From T−5 it has 23.35 for the 7 it keeps, which is *received, not billed*, and 10.01
+for the 3 that went back; the return −10.01. Left 9, worth 30.02.
+
+Rules 78, 89.
+
+### EX-03-122 A plain receipt billed in part
+
+6 DESK are received from MILL without an order at 10.001. MILL bills 3 of them at 10.50, accepted.
+
+**Answer.** The receipt 60.01, expected. After the bill 31.50 final and 30.01 expected (60.01 × 3 ÷ 6), not 30.00.
+
+Rules 71, 74, 75.
+
+### EX-03-123 Freight on goods without a price
+
+10 DESK are in stock at 10.00. 10 are received for an order without a price, and freight of 50.00 is added to them the same day.
+
+**Answer.** The receipt 100.00 at the average and 50.00 added. Left 20, worth 250.00. DESK stays under *Costs missing*.
+
+Rules 76, 78.
+
+### EX-03-124 Freight that was credited in part
+
+10 DESK are received without an order at 100.00 and billed. A freight bill has a line of 100.00, and a credit *price only* of
+20.00 names it. Then a cost entry names the line and adds it to the receipt.
+
+**Answer.** The amount is 80.00 and the receipt is worth 1,080.00. The journal credits the freight account with 80.00; with the
+bill and the credit it stands at 0.00.
+
+Rules 74, 76, 91.
+
+### EX-03-125 Freight entered late
+
+Three orders: 10 DESK at 90.00, 30 at 10.00 and 60 at 5.00, all received on T−9. On T−3 the first is billed at 100.00, accepted.
+On T a cost entry of 100.00, by value, is posted, dated T−5. Afterwards the second order is billed at 12.00, accepted.
+
+**Answer.** 62.50, 18.75 and 18.75, dated T−5, and they stay so after the second bill.
+
+Rules 73, 76.
+
+### EX-03-126 A price that comes later
+
+An order for 100 DESK without a price is confirmed on T−30 and received on T−28; 40 are issued on T−20. On T−2 it is reopened and
+confirmed at 50.00. In another case an order to HOLZ for 10 DESK at EUR 80.00 is confirmed and received when one USD buys 0.80
+EUR, and confirmed again unchanged when it buys 0.784.
+
+**Answer.** Stock is worth 0.00 through T−3 and 3,000.00 on T−2: the receipt +5,000.00 and the issue −2,000.00, both dated T−2. In
+the other case 1,000.00, and 1,020.41 from the day of the second Confirm.
+
+Rules 73, 74.
+
+### EX-03-127 No rate yet
+
+An order to HOLZ in EUR is confirmed while no exchange rate for EUR has been entered. Then a rate is entered and it is confirmed
+again.
+
+**Answer.** Refused: no rate for EUR on that day. Then confirmed.
+
+Rule 55, *What changes in stages 1 and 2*.
+
+### EX-03-128 Zero, but nothing is missing
+
+200 SCREW are in stock, worth 0.80 together, and a count finds 1 more. In another case 10 DESK are received as opening stock
+without a unit cost, 4 are delivered to NORTH and 2 of them come back on a later day; then *Set cost* gives the receipt 90.00.
+
+**Answer.** The screw comes in at 0.00 (0.004) and SCREW is not listed. In the other case the receipt is listed and the return,
+worth 0.00, is not; after *Set cost* the return is worth 180.00.
+
+Rules 78, 79.
+
+### EX-03-129 The margin of a bill that is reversed
+
+10 DESK in stock at 115.00 are delivered to NORTH for an order at 180.00 and billed, both dated 20 January. The bill is reversed
+on 2 February. Another bill has 3.5 hours of ASSEMBLY at 40.00.
+
+**Answer.** January: 1,800.00 − 1,150.00 = 650.00. February: −1,800.00 + 1,150.00 = −650.00. ASSEMBLY: 140.00, cost 0.00, margin
+140.00, not *cost missing*.
+
+Rules 82, 89.
+
+### EX-03-130 Found without a count
+
+10 DESK are in stock at 10.00. A receipt with the reason *found* and no unit cost brings 2. The month is closed and exported.
+
+**Answer.** 20.00, under *counts*; DESK is not listed under *Costs missing*. The journal debits stock and credits count
+differences with 20.00.
+
+Rules 78, 89, 91.
+
+### EX-03-131 Reopened to the middle of a month
+
+5 January: 10 DESK received for an order at 100.00. 7: 4 delivered to NORTH. 8: 1 scrapped. 9: MILL bills 6 at 110.00, accepted.
+18: 2 delivered. 9 February: 1 delivered. January and February are closed and exported. Accounts are reopened to 15 January, MILL
+bills the other 4 at 105.00, accepted and dated 20 January, and January is closed and exported again; then February.
+
+**Answer.** The first two journals: debit stock 318.00 and scrap 106.00, credit *received, not billed* 400.00 and cost of goods
+24.00; credit stock 106.00, debit cost of goods 106.00. The third: debit stock 6.00, scrap 2.00 and *received, not billed* 400.00,
+credit cost of goods 408.00. The fourth: debit cost of goods 2.00, credit stock 2.00. With MILL's bills of 1,080.00 cost of goods
+stands at 756.00. Stock value on 15 January is 530.00 before and after.
+
+Rules 73, 89, 91.
+
+### EX-03-132 Reversed as of a day when some of it was back
+
+10 DESK are in stock at 10.00 and are all delivered to NORTH on T−8. 3 come back on T−7. The return is reversed, dated T−2. Then
+the delivery is reversed, dated T−5; then dated T−2.
+
+**Answer.** Refused: on T−5 to T−3, 13 would be back of 10. Dated T−2 it is posted: 10 in stock, worth 100.00.
+
+Rules 38, 40.
+
+### EX-03-133 A bill with tax is credited piece by piece
+
+NORTH's bill has 3 DESK at 0.99 with the rate of 7.25 percent. All come back, one a day, each credited. In another case the bill
+has 10 DESK at 180.00 with 20 percent, 50.00 are credited *price only*, and then all 10 come back at once.
+
+**Answer.** The bill 2.97 + 0.22 = 3.19; the credits 0.99 + 0.07 = 1.06, 0.99 + 0.08 = 1.07 and 0.99 + 0.07 = 1.06. In the other
+case the bill is 1,800.00 + 360.00 = 2,160.00, the first credit 50.00 + 10.00 = 60.00 and the second 1,750.00 + 350.00 = 2,100.00.
+Billed is 0 and nothing is owed in both.
+
+Rules 53, 57.
+
+### EX-03-134 A credit is reversed after its goods were billed again
+
+NORTH ordered 10 DESK at 180.00, delivered and billed. 2 come back and are credited. The return is reversed, *Bill* is pressed and
+the bill for 2 is posted. Then the credit is reversed; then the second bill, then the credit. In another case the credit is
+reversed while the 2 are still back.
+
+**Answer.** Refused: 12 would be billed and 10 were delivered. Done, done: billed 10, to bill 0, NORTH owes 1,800.00. In the other
+case done: billed 10, net delivered 8, 2 to credit again.
+
+Rules 52, 58, 59.
+
+### EX-03-135 What hangs on a bill that is left out
+
+A bill of 100.00 to NORTH and a payment of 100.00 for it are dated 5 March. On 20 March the bill is reversed, dated 6 March. An
+export through 10 March is made, then one through 20 March. In another case the 100.00 are an *opening* item and nothing is
+reversed.
+
+**Answer.** The first export has the payment, with nothing settled, and no match. The second has nothing. The bill, its reversal,
+the match of the two, the match with the payment and its Undo are in no export. In the other case the first export has the payment
+and its match, which names the opening item by its number and says *opening*.
+
+Rules 60, 90, 91.
+
+### EX-03-136 The older delivery is billed last
+
+NORTH orders 10 DESK. 4 are delivered on T−10 and 6 on T. A bill for the 6, dated T, is posted, then one for the 4, dated T−10. In
+another case 4 are delivered on T−10, 3 on T−6 and 3 on T; a bill for 7 dated T−6 is posted, then one for 3 dated T−10, and then
+dated T.
+
+**Answer.** Both are posted, as they are in the other order. In the other case the bill dated T−10 is refused: on T−6, 10 would be
+billed and 7 were delivered. Dated T it is posted.
+
+Rule 52.
+
+### EX-03-137 Lines that cancel out
+
+NORTH's bill has 1 DESK at 50.00 from order A, 1 DESK at 100.00 from order B and a line without goods of −100.00, all with 20
+percent. The desk of order B comes back and is credited. In another case the bill has only the last two lines.
+
+**Answer.** Net 50.00, tax 10.00, total 60.00. Of the tax the lines have 10.00, 20.00 and −20.00, so the credit is 100.00 + 20.00
+= 120.00. In the other case net, tax and total are 0.00 and no open item is written; the lines have 20.00 and −20.00.
+
+Rules 53, 56, 57.
+
+### EX-03-138 One credit for two bills
+
+NORTH has two bills with 20 percent tax: A for 10 DESK at 100.00 and B for 5 DESK at 100.00. A is paid. 2 desks of A and 1 of B
+come back and are credited on one credit. In another case nothing is paid.
+
+**Answer.** A 1,200.00, B 600.00, the credit 360.00: 240.00 for A and 120.00 for B. B is open with 480.00 and the credit with
+240.00; NORTH owes 240.00. In the other case A is open with 960.00 and B with 480.00, and nothing of the credit.
+
+Rules 53, 57.
+
+### EX-03-139 Goods that cost nothing come back
+
+NORTH is billed for 10 DESK at 180.00 with a discount of 100 percent. 2 come back and *Credit* is pressed and posted. A credit
+*price only* of 0.00 is tried. In another case the 10 were billed at 1,800.00, a credit *price only* took 1,800.00, and then 2
+come back and are credited.
+
+**Answer.** The bill is 0.00 and writes no open item. The credit is 0.00, is posted and writes none; billed 8, nothing to credit.
+The credit *price only* is refused. In the other case the credit for 2 is 0.00 and billed is 8.
+
+Rules 56, 57, 58.
+
+### EX-03-140 A bill of an order that is being changed
+
+MILL bills an order for 10 DESK at 100.00 before anything has come. The order is reopened and the bill is reversed. The order is
+confirmed and the bill is reversed. The order is reopened, its line is deleted, and the order is cancelled. In another case the
+bill is credited with quantity 10, the order is cancelled and the credit is reversed.
+
+**Answer.** Refused: the order is reopened. Done: billed 0. The line cannot be deleted, because a bill names it; the order is
+cancelled. In the other case the reversal is refused: the order is cancelled; billed stays 0.
+
+Rules 30, 31, 32, 59.
+
+### EX-03-141 A credit dated before the goods were back
+
+NORTH ordered 10 DESK at 180.00, delivered and billed on T−10. 2 come back on T−2. A credit for 2 is entered, dated T−5; then
+dated T−2.
+
+**Answer.** Refused: on T−5, 8 would be billed and 10 delivered. Dated T−2 it is posted: 360.00.
+
+Rules 57, 58.
+
+### EX-03-142 Billed, and still on its way
+
+Of an order for 10 DESK at 100.00, 8 are received and MILL bills 10. *Credit* is pressed. The order is closed and *Credit* is
+pressed twice. In another case all 10 are received and billed and 3 go back for replacement; *Credit* is pressed.
+
+**Answer.** Nothing to credit: 2 are open. After Close a draft for 2, 200.00; the second press finds nothing. In the other case
+nothing.
+
+Rules 58, 72.
+
+### EX-03-143 Settled outside, with tax
+
+10 DESK of NORTH's order at 180.00 with 20 percent were delivered and billed in the old system and are *settled outside*. 2 come
+back and are credited. In another case 10 DESK at 100.00 are received from MILL, with the rate of 7.25 percent that counts as
+cost, and are *settled outside* without a supplier's number.
+
+**Answer.** The document shows 1,800.00 + 360.00 and NORTH owes nothing. The credit is 360.00 + 72.00 = 432.00, which we owe
+NORTH; billed 8. In the other case it is posted, and the desks cost 1,072.50 before and after.
+
+Rules 57, 60, 74.
+
+### EX-03-144 A paper for goods that came without an order
+
+10 DESK are received from MILL without an order at 20.00. *Bill* is pressed. MILL's paper says 21.00 a piece; in a second case
+19.50; in a third 20.00 and tax of 7.25 percent that counts as cost, which the bookkeeper sets on the line.
+
+**Answer.** The draft has 10 at 20.00. With 21.00 the bill is 210.00 and needs *Accept difference*. With 19.50 it is 195.00 and
+needs nobody. In the third case it is 200.00 + 14.50 = 214.50 and needs nobody; the desks cost 21.45 a piece.
+
+Rules 69, 71, 74.
+
+### EX-03-145 Another customer on the draft
+
+NORTH has the rate of 20 percent, SOUTH none, and DESK has 7.25 percent. A draft order for NORTH has 10 DESK at 180.00. Its
+customer is changed to SOUTH. Then the rate of the line is emptied.
+
+**Answer.** 2,160.00; then 1,800.00 + 130.50 = 1,930.50, at the same price; then 1,800.00.
+
+Rules 30, 53.
+
+### EX-03-146 A percentage is changed
+
+A rate of 20 percent is on a draft order for 10 DESK at 180.00 and on nothing else. Its percentage is changed to 19, and the order
+is confirmed. The percentage is changed back. In another case the only bill with the rate was reversed, and the percentage is
+changed.
+
+**Answer.** Changed; the order is confirmed with 1,800.00 + 342.00 = 2,142.00. Refused: a confirmed order uses the rate. In the
+other case refused too.
+
+`erp_tax_rate`, rule 53.
+
+### EX-03-147 One rate, bought and sold
+
+The rate of 7.25 percent counts as cost. MILL bills 100.00 of freight with it, and NORTH is billed 100.00 of delivery with it.
+
+**Answer.** In the spreadsheets MILL's line stands with 107.25 on its account and nothing under tax; NORTH's line with 100.00 on
+its account and 7.25 under tax.
+
+Rule 91.
+
+### EX-03-148 A payment and its deposit are matched
+
+NORTH has a bill of 500.00. NORTH pays 1,000.00, of which 600.00 are for order A. The bill and the payment's two items are ticked
+and *Match* is pressed. In another case the payment has two lines for order A, 300.00 each.
+
+**Answer.** The bill is paid, the payment's own item is used up, and 500.00 of the deposit are left for order A. In the other case
+the payment is refused: an order stands on one line.
+
+Rules 62, 63, 65.
+
+### EX-03-149 Two deposits and a deduction
+
+As EX-03-106, but NORTH also paid a deposit of 80.00 for order A.
+
+**Answer.** Total 70.00. A's deposit pays 70.00 and keeps 10.00; B's keeps 300.00.
+
+Rule 67.
+
+### EX-03-150 Who undoes a write-off
+
+The accounts manager writes off NORTH's bill of 500.00 as *will not be paid*, and 10.00 of a bill of 300.00 as *bank charge*. A
+user who holds only Accounts presses *Undo* on each.
+
+**Answer.** The first is refused, and 0.00 stay open. The second is undone: 300.00 are open again.
+
+Rules 64, 66.
+
+### EX-03-151 The limit and three orders in euros
+
+NORTH's limit is 1,000.00 and one USD buys 0.70 EUR. NORTH has three confirmed orders of EUR 100.00 each, nothing delivered. An
+order of 571.43 in USD is confirmed; in another case one of 571.44. In a third case NORTH also has a confirmed order in JPY, and
+no rate for JPY is in force.
+
+**Answer.** EUR 300.00 are 428.57; with the order 1,000.00: confirmed. 1,000.01: refused. In the third case Confirm is refused and
+says that JPY has no rate.
+
+Rule 85.
+
+### EX-03-152 Billed in yen
+
+One USD buys 150 JPY. A bill to NORTH has three lines of JPY 100, no tax. The page is opened for the time through T.
+
+**Answer.** Billed to customers 2.01: three lines of 0.67. The bill's own company amount is 2.00.
+
+Rules 55, 89.
+
+### EX-03-153 Deposits and write-offs in the month
+
+NORTH paid 1,000.00 for an order of 10 DESK at 180.00 with 20 percent tax; 4 are delivered and billed. SOUTH's bill of EUR 500.00
+is paid with EUR 480.00, and 20.00 are written off as *early payment discount*. SOUTH's bill of USD 105.00 is paid with 100.00,
+and 5.00 are written off as *bank charge*. The page is opened for the time through T.
+
+**Answer.** Receivables at the end: USD 0.00, EUR 0.00. Deposits of customers: USD 136.00. Write-offs: early payment discount EUR
+20.00, bank charge USD 5.00.
+
+Rule 89.
+
+### EX-03-154 Delivered, not billed, in euros
+
+One USD buys 0.80 EUR in January and 0.64 from 1 February. NORTH's order for 10 DESK at EUR 80.00 is delivered on 28 January and
+not billed. January is closed. On 5 February the order is reopened, the price set to EUR 72.00, and the order confirmed.
+
+**Answer.** The closing stores 1,000.00 delivered, not billed, at price, and keeps it. The running page says 1,250.00 before the
+change and 1,125.00 after it.
+
+Rules 31, 89.
+
+### EX-03-155 Credited for goods
+
+In one month MILL credits 100.00 with quantity for a return, 100.00 *price only* marked *for goods sent back*, 50.00 *price only*
+for a lower price, and 30.00 of freight on a line without goods.
+
+**Answer.** Credited by suppliers 280.00, of that for goods 200.00.
+
+Rules 72, 89.
+
+### EX-03-156 The list beside the file
+
+An export holds 3 bills to customers, one of them with a line below zero, 1 credit to a customer, 2 payments from customers, 2
+bills and 1 credit from suppliers and 1 payment to a supplier. The layout of QuickBooks Online is asked for.
+
+**Answer.** The file has 2 bills. The list has the other 8 documents.
+
+Rule 92.
+
+### EX-03-157 A bill reversed as of a day on which its credit still held
+
+NORTH's bill of 1,800.00 for 10 DESK is dated 5 January. All come back on 10 January and are credited that day. On 1 February the
+credit is reversed, dated that day. Then the bill is reversed, dated 20 January; then dated 1 February.
+
+**Answer.** Refused: from 20 to 31 January, −10 would be billed. Dated 1 February it is posted: billed 0, nothing is owed.
+
+Rules 57, 59.
+
+### EX-03-158 Freight on a receipt that partly went back
+
+10 DESK are in stock at 10.00. T−5: 10 are received for an order at 10.00. T−4: freight of 100.00 is added to them. T−3: 5 of them
+are sent back without replacement. In another case nothing else is in stock.
+
+**Answer.** From T−3 the receipt has 50.00 for the 5 it keeps, 100.00 added and 83.33 for the 5 that went back (250.00 for 15);
+the return −83.33. Left 15, worth 250.00. In the other case they come in and leave at 150.00; left 5, worth 150.00.
+
+Rules 76, 78.
+
+### EX-03-159 Freight, no price, and a part went back
+
+As EX-03-158, but the order has no price. In another case DESK was never there. In a third nothing is sent back, the freight is
+dated T−5, and a delivery of 5 is posted and reversed on T−5.
+
+**Answer.** The 5 kept come in first: 50.00, and 100.00 added. Then the 5 that went back: 83.33; the return −83.33. Left 15, worth
+250.00. In the other case 0.00, 100.00 added, and 100.00 in and out; left 5, worth 100.00. In the third −75.00 and 75.00; left 20,
+worth 300.00. DESK stays under *Costs missing* in all three.
+
+Rules 76, 78.
