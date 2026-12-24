@@ -24,7 +24,7 @@ export const MaintenanceByMachine = defineReport({
 export const MaintenanceCostByMachine = defineReport({
   name: 'erp_maintenance_cost_by_machine',
   label: 'Cost of Outside Work by Machine',
-  description: 'What outside firms charged, without tax. With a period, only for the jobs done in it.',
+  description: 'Without tax, cancelled jobs too. With a period, only for the jobs done in it.',
   dataset: 'erp_maintenance_cost',
   values: ['jobs_with_cost', 'outside_cost'],
   runtimeFilter: { outside_cost: { $ne: null } },
