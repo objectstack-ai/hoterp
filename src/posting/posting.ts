@@ -48,7 +48,7 @@ export interface PostingRoutine {
 export interface Posting {
   /** The date of the document, YYYY-MM-DD. */
   date: string;
-  /** One for each ledger row, in the order they are to be written. */
+  /** One for each ledger row, in the order they are to be written, and those with a quantity of zero. */
   rows: PostingRow[];
   /**
    * What only this kind of document checks and what has to see the ledger as nobody can change it any more, such as rules 20 and
@@ -79,7 +79,10 @@ export interface PostingRow {
   warehouse: string;
   /** Null for an item that is not kept in batches. */
   batch: string | null;
-  /** In the base unit and in the item's decimals: above zero comes in, below zero goes out. Never zero. */
+  /**
+   * In the base unit and in the item's decimals: above zero comes in, below zero goes out. Zero writes the balance as it is and no ledger
+   * row, so that nobody else changes it before this document is posted: a count needs that for a line without a difference.
+   */
   quantity: number;
   /** The item's base unit. */
   unit: string;
@@ -269,7 +272,8 @@ const postRows = async ({ date, rows, check, refuseShortages }) => {
     where: organization_id ? { organization_id } : {}, orderBy: [{ field: 'created_at', order: 'desc' }], fields: ['closed_through'], limit: 1,
   });
   const closed_through = closing && String(closing.closed_through).slice(0, 10);
-  if (closing && date <= closed_through) throw { code: 'PERIOD_CLOSED', params: { date, closed_through } };
+  if (closing && date <= closed_through)
+    throw { code: 'PERIOD_CLOSED', ...(rows[0].reason === 'count' ? { reason: 'count' } : {}), params: { date, closed_through } };
 
   const gaps = [];
   for (const some of inChunks(written.filter(({ change }) => change < 0), 100)) {
@@ -304,7 +308,7 @@ const postRows = async ({ date, rows, check, refuseShortages }) => {
 
   // 5. The posting time is taken now, so that for one balance it follows the order in which its quantity changed.
   const posted = { ledger_date: date, posted_by: ctx.user.id, posted_at: new Date().toISOString() };
-  for (const some of inChunks(rows, 100))
+  for (const some of inChunks(rows.filter(({ quantity }) => quantity !== 0), 100))
     await Ledger.insert(some.map(({ item, warehouse, batch, quantity, unit, reason, source, reverses }) => ({
       ...posted, item, warehouse, batch: batch || null, quantity, unit, reason, reverses: reverses || null,
       source_object: source.object, source_record: source.record, source_line: source.line,

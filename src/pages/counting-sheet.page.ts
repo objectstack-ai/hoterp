@@ -17,7 +17,10 @@ export const CountingSheet = definePage({
           properties: {
             childObject: 'erp_stock_count_line',
             relationshipField: 'stocktake',
-            columns: [{ name: 'line_number' }, { name: 'item' }, { name: 'batch' }, { name: 'counted_quantity' }],
+            columns: [{ name: 'item' }, { name: 'batch' }, { name: 'counted_quantity' }],
+            sort: [{ field: 'line_number', order: 'asc' }],
+            title: 'Lines',
+            readonly: true,
           },
         },
       ],

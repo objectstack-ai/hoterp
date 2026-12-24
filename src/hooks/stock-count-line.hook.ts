@@ -1,24 +1,80 @@
+import { P } from '@objectstack/spec';
 import { defineHook } from '@objectstack/spec/data';
-import { NOT_BUILT_YET, refusals } from '../posting/refusals.js';
+import { refusals } from '../posting/refusals.js';
 
 /**
- * Rules 8 and 20: a count line changes only while its count is a draft, and the moment of counting is when the quantity is
- * first saved. A corrected quantity keeps the moment; an emptied one loses it. A barcode is looked up among the items and then their
- * other units, sets the item, and is emptied. An item and batch is on a count once.
+ * Rules 8, 19 and 20. A line's change writes to its count, on condition that the count is still a draft, in one transaction with the
+ * line, so that a count and the ledger never differ when a line is changed while someone posts.
  *
- * Not built yet: it refuses to save a counted quantity, because without its moment the quantity is worth nothing, and a barcode,
- * because the line would have no item.
+ * - The line is numbered as a movement line is: a new line gets the number after the count's `last_line_number`.
+ * - A line stays on its count. On another one its quantity would count for another warehouse or another time.
+ * - The moment of counting is when the quantity is first saved. A corrected quantity keeps the moment, and so does a corrected item or
+ *   batch; an emptied quantity loses it, and the next one takes a new moment.
+ * - A barcode is looked up without the spaces around it, among the items and then their other units, sets the item, and is emptied. The
+ *   line stays in the base unit.
+ * - An item and batch is on a count once. The write to the count makes two people who add the same one wait for each other.
+ *
+ * Load Stock and Post write lines without this hook, which saves a sandbox of 30 ms for each: they set what its `condition` looks for,
+ * the line's number and what the system held. A person cannot: both are read-only, and the platform takes them out of what a person
+ * writes before it evaluates the condition.
  */
 export const KeepCountingMoment = defineHook({
   name: 'erp_counting_moment',
   label: 'The moment of counting is when the quantity is first saved',
   object: 'erp_stock_count_line',
   events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
-  refusals: refusals('NOT_BUILT_YET', 'JUST_POSTED', 'ITEM_MISSING', 'BARCODE_UNKNOWN', 'ITEM_ALREADY_COUNTED'),
+  condition: P`previous == null ? (record.line_number == null || (record.counted_quantity != null && record.counted_on == null)) : record.system_quantity == previous.system_quantity`,
+  runAs: 'system', // the status of the count is read-only for a person
+  refusals: refusals('JUST_POSTED', 'LINE_STAYS', 'DOCUMENT_BUSY', 'ITEM_MISSING', 'BARCODE_UNKNOWN', 'ITEM_ALREADY_COUNTED'),
   body: {
     language: 'js',
-    source: `if (ctx.input && (ctx.input.counted_quantity != null || ctx.input.barcode)) ${NOT_BUILT_YET}`,
+    source: `
+      const Count = ctx.api.object('erp_stock_count');
+      const line = { ...ctx.previous, ...ctx.input };
+      const byPerson = ctx.user && !ctx.session?.isSystem;
+      const id = line.stocktake;
+      if (ctx.previous && id !== ctx.previous.stocktake) throw { code: 'LINE_STAYS' };
+      for (let tries = 1; id && (!ctx.previous || byPerson); tries++) {
+        const count = await Count.findOne({ where: { id } });
+        if (!count) break; // the platform refuses a line without a count or of one that does not exist
+        const { status, last_line_number, count_number: document } = count;
+        if (byPerson && status !== 'draft') throw { code: 'JUST_POSTED', params: { document } };
+        const last = (last_line_number || 0) + (ctx.previous ? 0 : 1);
+        if ((await Count.update({ last_line_number: last }, { multi: true, where: { id, status, last_line_number } })) === 1) {
+          if (!ctx.previous) ctx.input.line_number = line.line_number = last;
+          break;
+        }
+        // Someone else was faster: they posted the count or added a line.
+        if (tries === 100) throw { code: 'DOCUMENT_BUSY', params: { document } };
+      }
+      if (ctx.event === 'beforeDelete') return;
+
+      if (line.counted_quantity == null) ctx.input.counted_on = null;
+      else if (!line.counted_on) ctx.input.counted_on = new Date().toISOString();
+
+      const params = { line: String(line.line_number) };
+      const barcode = (line.barcode || '').trim();
+      if (line.barcode) ctx.input.barcode = null;
+      if (barcode) {
+        const where = { barcode };
+        const item = await ctx.api.object('erp_item').findOne({ where });
+        const unit = item ? null : await ctx.api.object('erp_item_unit').findOne({ where });
+        if (!item && !unit) throw { code: 'BARCODE_UNKNOWN', params: { ...params, barcode } };
+        line.item = ctx.input.item = item ? item.id : unit.item;
+      }
+      if (!line.item) throw { code: 'ITEM_MISSING', params };
+      const same = ctx.previous && ['item', 'batch'].every((field) => (line[field] || null) === (ctx.previous[field] || null));
+      if (same || !id) return;
+      const others = await ctx.api.object('erp_stock_count_line').find({ where: { stocktake: line.stocktake, item: line.item, batch_key: line.batch || '-' }, limit: 2 });
+      const other = others.find(({ id }) => id !== ctx.previous?.id);
+      if (!other) return;
+      const item = await ctx.api.object('erp_item').findOne({ where: { id: line.item } });
+      const batch = line.batch && (await ctx.api.object('erp_batch').findOne({ where: { id: line.batch } }));
+      const twice = { line: String(other.line_number), item: item.code };
+      throw { code: 'ITEM_ALREADY_COUNTED', ...(batch ? { reason: 'batch', params: { ...twice, batch: batch.batch_number } } : { params: twice }) };
+    `,
     capabilities: ['api.read', 'api.write'],
-    timeoutMs: 5_000,
+    // Somebody may be saving a hundred lines of the same count, for which this one waits.
+    timeoutMs: 30_000,
   },
 });

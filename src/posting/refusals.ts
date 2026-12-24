@@ -174,6 +174,10 @@ const REFUSALS = {
     message: 'Stock is closed through {{closed_through}}, so nothing dated {{date}} is posted. Use a later date, or ask a stock manager to reopen the period.',
     status: 409,
     params: ['date', 'closed_through'],
+    reasons: {
+      // Nobody chooses the date of a count.
+      count: { message: 'Stock is closed through {{closed_through}}, so a count dated {{date}} is not posted. Ask a stock manager to reopen the period.' },
+    },
   },
 
   // 14: enough stock on every day since
@@ -255,6 +259,16 @@ const REFUSALS = {
   },
 
   // 21 to 23: posting a count
+  LINE_STAYS: { message: 'A line does not move to another count. Delete it here and add it there.', status: 409 },
+  WAREHOUSE_STAYS: {
+    message: '{{document}} has counted quantities, so its warehouse stays. Start a new count for the other warehouse.',
+    status: 409,
+    params: ['document'],
+  },
+  TIME_ZONE_NOT_IN_SETTINGS: {
+    message: 'A count needs the time zone from Settings, and the server uses another one. Ask an administrator to remove OS_LOCALIZATION_TIMEZONE from the server and to choose the time zone in Settings, under Localization.',
+    status: 409,
+  },
   NOTHING_COUNTED: { message: 'Nothing has been counted on {{document}} yet.', status: 400, params: ['document'] },
   COUNT_AGAIN: {
     message: 'Count again in {{warehouse}}, because its stock was corrected or a late movement was entered since: {{items}}.',
