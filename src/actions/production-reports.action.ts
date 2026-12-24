@@ -424,7 +424,7 @@ export const ReportOperation = defineAction({
   requiredPermissions: ['erp_report_production'],
   // Also with nothing ready: a report for it takes the materials that are owed.
   visible: P`record.reported == true && record.released == true`,
-  description: '{{ record.name }}: enter what you made. It is posted at once.',
+  description: '{{ record.name }}: enter what you made. It is posted at once, with the date of today.',
   submitText: 'Report',
   params: [
     { name: 'good_quantity', label: 'Good', type: 'number', defaultValue: 0 },
@@ -479,7 +479,7 @@ export const PostProductionReport = defineAction({
   locations: ['record'],
   requiredPermissions: ['erp_report_production'],
   visible: P`record.status == 'draft'`,
-  confirmText: 'Post {{ record.report_number }}? It can no longer be changed then, only reversed.',
+  confirmText: 'Post {{ record.report_number }} with the date it has? It can no longer be changed then, only reversed.',
   successMessage: '{{ record.report_number }} is posted.',
   outcomeMessages: {
     count_again: '{{ record.report_number }} is posted. What it moved may already have been part of a count, so count these again: {{ result.count_again }}.',

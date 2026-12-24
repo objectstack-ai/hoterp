@@ -52,8 +52,9 @@ What is kept in batches is never taken by a report, because HotERP would have to
 
 ## Reports on Paper
 
-Reports that were collected on paper are entered under **Production Reports** with **New**. There you choose the date on which the work was done. A
-draft changes nothing until you press **Post**. You post your own drafts, and Production posts everybody's.
+Reports that were collected on paper are entered under **Production Reports** with **New**. There you choose the date on which the work was done, and
+**Post** keeps it, while **Report** always takes today's. A draft changes nothing until you press **Post**. You post your own drafts, and Production posts
+everybody's.
 
 ## Correcting a Report
 

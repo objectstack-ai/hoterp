@@ -28,7 +28,7 @@ export const erp_work_order_operation: ObjectTranslationData = {
   _actions: {
     erp_report_operation: {
       label: '报工',
-      description: '{{ record.name }}：请填写做了多少。提交后立即过账。',
+      description: '{{ record.name }}：请填写做了多少。提交后立即过账，日期为今天。',
       submitText: '报工',
       successMessage: '{{ result.report_number }} 已过账。',
       outcomeMessages: {

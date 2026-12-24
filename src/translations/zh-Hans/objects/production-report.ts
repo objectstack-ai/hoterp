@@ -35,7 +35,7 @@ export const erp_production_report: ObjectTranslationData = {
   _actions: {
     erp_post_production_report: {
       label: '过账',
-      confirmText: '确定过账 {{ record.report_number }}？过账后不能再修改，只能冲销。',
+      confirmText: '确定按单据上的日期过账 {{ record.report_number }}？过账后不能再修改，只能冲销。',
       successMessage: '{{ record.report_number }} 已过账。',
       outcomeMessages: {
         count_again: '{{ record.report_number }} 已过账。它变动的货物可能已经算在某次盘点里，请重新盘点：{{ result.count_again }}。',
