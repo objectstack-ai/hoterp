@@ -31,7 +31,6 @@ return ctx.api.transaction(async () => {
     if (original.status === 'reversal') throw { code: 'IS_A_REVERSAL', reason: 'goods', params: { document } };
     throw { code: original.status === 'draft' ? 'NOT_POSTED' : 'ALREADY_REVERSED', params: { document } };
   }
-  if (original.kind !== DOC.kind) throw { code: 'NOT_BUILT_YET' };
   const [today, document_date, warehouse] = [dayOnly(original.today), dayOnly(original[DOC.date]), original.warehouse || null];
   const date = input[DOC.date] || today;
   if (date < document_date) throw { code: 'REVERSED_TOO_EARLY', params: { document, document_date } };

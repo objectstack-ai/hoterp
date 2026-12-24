@@ -49,7 +49,6 @@ export const GOODS_REFUSALS = [
   'ORDER_LINE_GONE',
   'ORDER_NOT_READY',
   'MORE_THAN_ORDERED',
-  'NOT_BUILT_YET',
   ...POSTING_REFUSALS,
 ] satisfies RefusalCode[];
 
@@ -87,7 +86,6 @@ const refuseOrder = async (line, order_line, order, document) => {
 const read = async (hold) => {
   const document = await Document.findOne({ where: { id } });
   if (!document) throw { code: 'DOCUMENT_NOT_FOUND' };
-  if (document.kind !== DOC.kind) throw { code: 'NOT_BUILT_YET' };
   const [date, today, warehouse] = [dayOnly(document[DOC.date]), dayOnly(document.today), document.warehouse || null];
   refuseFuture(date, today);
   const lines = await linesToPost(Line, { [DOC.field]: id }, document[DOC.number]);
