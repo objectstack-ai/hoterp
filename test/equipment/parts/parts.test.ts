@@ -37,6 +37,7 @@ describe('Parts of a maintenance job', () => {
     expect(asked, asked.message).toMatchObject({ ok: true });
     expect(await parts.draftsOf(job.id)).toEqual([[['FILTER', 2], ['BELT', 1]]]);
     const [draft] = await room.rows('erp_stock_movement', { maintenance_job: job.id });
+    expect((await room.partsOf('erp_maintenance_job', job.id)).map(({ asked_document }) => asked_document)).toEqual([draft.movement_number, draft.movement_number]);
     expect(draft).toMatchObject({ movement_type: 'issue', reason: 'own_use', status: 'draft', from_warehouse: room.idOf('MAIN'), equipment: room.idOf('SAW') });
     expect(await parts.onJob(job.id)).toEqual({ taken: {}, broughtBack: {}, used: {} });
     expect(await room.onHand()).toEqual({ 'BELT MAIN': 2, 'FILTER MAIN': 10 });
@@ -116,8 +117,12 @@ describe('Parts of a maintenance job', () => {
     expect(await parts.ask(id)).toMatchObject({ ok: true });
     expect(await parts.draftsOf(id)).toEqual([[['BELT', 1]]]);
     const belt = await parts.partNamed(id, 'BELT');
+    // Nobody writes by hand where it was asked for.
+    await room.call('technician', 'PATCH', `/data/erp_maintenance_job_part/${belt.id}`, { asked_document: 'SM-1' });
+    expect((await parts.partNamed(id, 'BELT')).asked_document).toBe(belt.asked_document);
     expect(await parts.removePart(belt.id)).toMatchObject({ ok: false, status: 409, message: expect.stringContaining('BELT has been asked for on') });
     expect(await parts.removeLine(belt.movement_line)).toMatchObject({ ok: true });
+    expect(await parts.partNamed(id, 'BELT')).toMatchObject({ movement_line: null, asked_document: null });
     expect(await parts.removePart(belt.id)).toMatchObject({ ok: true });
     expect(await parts.ask(id)).toMatchObject({ ok: false, code: 'NOTHING_TO_ASK_FOR' });
     // The draft without a line is still there, and no other was made.

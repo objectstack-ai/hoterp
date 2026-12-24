@@ -17,8 +17,8 @@ Spare parts are items like any others. They have a unit and a reorder level, and
    several at once: the item, the quantity and, if it is not the item's base unit, the unit.
 2. Press **Ask for Parts**, on a phone in the menu with the three dots. Choose the warehouse that hands them out and press **Ask**.
 
-HotERP makes one draft issue with a line for every part that has not been asked for yet. The message names its number, and the draft
-stands on the job under **Parts Taken and Brought Back**. Nothing has left the shelf at this point.
+HotERP makes one draft issue with a line for every part that has not been asked for yet. The message names its number, each of
+those parts shows it under **Asked For On**, and the draft stands on the job under **Parts Taken and Brought Back**. Nothing has left the shelf at this point.
 
 - **Asking again** asks only for what is new. Two people who press the button at the same moment get one draft.
 - **Too much on the plan?** Delete a part that is not needed this time before you ask. The plan keeps it for the next job.

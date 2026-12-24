@@ -57,5 +57,5 @@ export const partOfPlan = PART;
  * The platform would empty the link by itself, but with the rights of whoever deletes the line, and a stock clerk may not change a job.
  */
 export const partsOfDeletedLine = `
-        await ctx.api.object('erp_maintenance_job_part').update({ movement_line: null }, { multi: true, where: { movement_line: ctx.previous.id } });
+        await ctx.api.object('erp_maintenance_job_part').update({ movement_line: null, asked_document: null }, { multi: true, where: { movement_line: ctx.previous.id } });
 `;

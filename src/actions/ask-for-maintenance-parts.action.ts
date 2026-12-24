@@ -79,7 +79,7 @@ return ctx.api.transaction(async () => {
     lineIds.set(line.line_number, (await Line.insert({ ...line, stock_movement: draft.id })).id);
   }
   if (others.length) await Movement.update({ id: draft.id, last_line_number: lines.length });
-  for (const [i, { id }] of wanted.entries()) await Part.update({ id, movement_line: lineIds.get(i + 1) });
+  for (const [i, { id }] of wanted.entries()) await Part.update({ id, movement_line: lineIds.get(i + 1), asked_document: draft.movement_number });
 
   const machine = await ctx.api.object('erp_equipment').findOne({ where: { id: job.equipment } });
   await tell([warehouse.keeper], {

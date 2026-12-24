@@ -172,6 +172,9 @@ describe('Random parts of maintenance jobs come out as the second calculation ha
         return asked && !reversed.has(asked.movement) ? asked : null;
       };
       const partsInApp = new Map((await room.rows('erp_maintenance_job_part')).map((row) => [row.id, { item: room.codeOf(row.item), quantity: Number(row.quantity), asked: askedOn(row.movement_line) }]));
+      const numbered = new Map((await room.rows('erp_stock_movement')).map(({ id, movement_number }) => [id, movement_number]));
+      for (const { movement_line, asked_document } of await room.rows('erp_maintenance_job_part'))
+        expect(asked_document ?? null, about).toBe(movement_line == null ? null : numbered.get(lines.find(({ id }) => id === movement_line)?.stock_movement));
       const partsInModel = model.jobs().flatMap((name) => model.job(name).parts.map(({ part, item, quantity, asked }) => [partIds.get(`${name} ${part}`), { item, quantity: Number(quantity), asked }] as const));
       expect(Object.fromEntries(partsInApp), about).toEqual(Object.fromEntries(partsInModel));
 
