@@ -80,7 +80,7 @@ often the hour, with 2 decimals for quarters of an hour. A line of a service nam
 reorder levels, movements or counts.
 
 Decide before the first order. **Once an order or a movement names an item, it stays a service or a stock item**, and its base unit and
-decimals stay too. When a stock item becomes a service before that, its reorder levels are deleted.
+decimals stay too. A stock item with reorder levels becomes a service only after you have deleted them.
 
 ## The Delivery Address
 
@@ -97,28 +97,36 @@ What you enter for a customer afterwards changes no order that is there already.
 
 ## Importing Prices
 
-How an import works, and why decimals need a point, is explained in [Importing From a Spreadsheet](./erp_stock_import.md). Services come with the
-other items: write *Service* into the column **Kind**.
-
-HotERP recognizes the columns of the following templates by the names of the fields; look at the preview before you start. **Item**, **Customer**
-and **Supplier** are codes in capitals, and **Unit** is the code of the unit, such as `H87` for a piece. A unit that the item does not have
-is refused, and the reason names the codes it has. ⚠ A row that is there already is refused too: change such a price in the list, or give the
-new one its own day.
+Import prices and addresses like your other lists: see [Importing From a Spreadsheet](./erp_stock_import.md) for how it works, how units are
+written, and why decimals need a point. **Item**, **Customer** and **Supplier** are codes in capitals. Services come with the other items:
+write *Service* into the column **Kind**. A unit that the item does not have is refused, and the reason names the codes it has.
 
 Sales prices, in the list under **Sales › Prices**. Leave **Customer** empty for a price for everybody:
 
 ```csv
 Item,Unit,Currency,Customer,Valid From,Price
-SCREW-5X50,H87,USD,,2027-01-01,0.05
-SCREW-5X50,XBX,USD,P-1,2027-01-01,8.80
+SCREW-5X50,piece,USD,,2027-01-01,0.05
+SCREW-5X50,box,USD,P-1,2027-01-01,8.80
 ```
 
 What suppliers ask, in the list **Supplier Items**:
 
 ```csv
 Item,Supplier,Their Code,Unit,Currency,Price Today
-SCREW-5X50,P-1,WS-550,XBX,USD,4.20
+SCREW-5X50,P-1,WS-550,box,USD,4.20
 ```
+
+Further addresses of customers, in the list of [customer addresses](/_console/apps/app.objectstack.hoterp/erp_customer_address):
+
+```csv
+Customer,Name,Contact Person,Phone,Active,Street,City,State,Postal Code,Country
+P-1,Building Site 4,Ada Brook,+1 802 555 0150,yes,4 Quarry Road,Millbrook,VT,05999,US
+```
+
+Importing again changes what is there: a supplier's row by item and supplier, an address by customer and name, a customer's price by item, unit,
+currency, customer and day. ⚠ **A price for everybody is the exception.** A row with the same item, unit, currency and day is refused with *A
+record with the same … already exists*. Change that price in the list, or import the new one with a day of its own, which is better anyway:
+older orders then still find the old price.
 
 ## What a Message Means
 
@@ -128,6 +136,7 @@ SCREW-5X50,P-1,WS-550,XBX,USD,4.20
 | **Enter a currency. … has none …** | Choose the currency on the order. To be spared this the next time, enter it on the customer or supplier. |
 | **… is not an address of …** | You chose an address of another customer under **Deliver To**. |
 | **… is on an order or has moved in stock, so it cannot change between stock and service** | Make the item inactive and enter a new one. |
+| **… has reorder levels, so it stays a stock item** | Delete them under **Master Data › Reorder Levels** first. A *Stock Manager* does that. |
 | **… is on an order, so its base unit and its decimals cannot change** | The same. |
 | **… is a service, and a service is never in stock** | Leave the item out of the movement, count or reorder level. |
 | **This Customer Address is still referenced by …** | An order names it. Untick **Active** instead. |

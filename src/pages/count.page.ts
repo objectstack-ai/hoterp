@@ -65,8 +65,9 @@ export const CountPage = definePage({
           dismissible: true,
         },
       },
-      draftsWith('from_warehouse', 'Drafts Going Out'),
-      draftsWith('to_warehouse', 'Drafts Coming In'),
+      // A phone cuts these titles off after some seven letters, so they differ from the first one on.
+      draftsWith('from_warehouse', 'Outgoing Drafts'),
+      draftsWith('to_warehouse', 'Incoming Drafts'),
     ],
     details: [
       { type: 'record:details', properties: { sections: [{ group: 'count' }] } },

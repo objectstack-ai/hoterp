@@ -1,6 +1,6 @@
 import { F } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
-import { orderLineGroups, orderQuantities, orderedItem, partyOfLine, priceOfLine, reservedQuantity } from './order-lines.js';
+import { lineValidations, orderLineGroups, orderQuantities, orderedItem, partyOfLine, priceOfLine, reservedQuantity } from './order-lines.js';
 
 export const SalesOrderLine = ObjectSchema.create({
   name: 'erp_sales_order_line',
@@ -47,6 +47,7 @@ export const SalesOrderLine = ObjectSchema.create({
     ...orderQuantities('Delivered'),
     reserved_quantity: reservedQuantity,
   },
+  validations: lineValidations,
   indexes: [
     { fields: ['sales_order', 'line_number'] },
     { fields: ['item', 'warehouse'] }, // what is reserved and open of an item, asked by every posting
