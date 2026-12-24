@@ -1,0 +1,110 @@
+/**
+ * What must hold after every step, from *For the test kit* in docs/stages/02/design.md. It looks at plain data, so a test of the app
+ * can fill in `Books` from its database and call the same checks; `booksOf` fills them in from the model. That on hand equals the
+ * sum of the ledger is in `test/kit/ledger.ts`.
+ *
+ * Rule 35 is held to the percentage of now. When it is lowered after more was delivered, the check names that line, rightly or not.
+ */
+import { formatDecimal, parseDecimal, PLACES } from './decimal';
+import type { Model } from './model';
+
+export interface BookLine {
+  line: number;
+  item: string;
+  ordered: string;
+  delivered: string;
+  returned: string;
+  toBeReplaced: string;
+  open: string;
+  reserved: string;
+}
+export interface Books {
+  /** `revision` 0: never confirmed. */
+  orders: { id: string; kind: 'sales' | 'purchase'; status: string; revision: number; lines: BookLine[] }[];
+  /** `baseQuantity` once it is posted. */
+  documents: {
+    id: string;
+    kind: 'receipt' | 'delivery' | 'return';
+    status: string;
+    lines: { order: string; orderLine: number; baseQuantity?: string; replacement?: boolean }[];
+  }[];
+  items: { code: string; decimals: number; mayExceed: string }[];
+  /** Free stock, for every item and warehouse that has any or is on an order line. */
+  free: { item: string; warehouse: string; free: string }[];
+}
+
+const number = (value: string) => parseDecimal(value)!;
+
+/** What does not hold, in words. Empty when all is well. */
+export function broken({ orders, documents, items }: Books): string[] {
+  const found: string[] = [];
+  const inForce = documents.filter(({ status }) => status === 'posted');
+  for (const order of orders) {
+    const live = order.status === 'confirmed' || (order.status === 'draft' && order.revision > 0);
+    for (const line of order.lines) {
+      const where = `${order.id} line ${line.line}`;
+      const say = (holds: boolean, what: string) => {
+        if (!holds) found.push(`${where}: ${what}`);
+      };
+      const sum = { delivered: 0n, returned: 0n, toBeReplaced: 0n };
+      for (const { kind, lines } of inForce) {
+        for (const one of lines) {
+          if (one.order !== order.id || one.orderLine !== line.line) continue;
+          const quantity = number(one.baseQuantity!);
+          sum[kind === 'return' ? 'returned' : 'delivered'] += quantity;
+          if (kind === 'return' && one.replacement) sum.toBeReplaced += quantity;
+        }
+      }
+      for (const name of ['delivered', 'returned', 'toBeReplaced'] as const) {
+        say(number(line[name]) === sum[name], `${name} is ${line[name]}, and ${formatDecimal(sum[name])} by the documents in force`);
+      }
+      const [ordered, delivered, returned, toBeReplaced, open, reserved] =
+        [line.ordered, line.delivered, line.returned, line.toBeReplaced, line.open, line.reserved].map(number);
+      const rest = ordered - delivered + toBeReplaced;
+      say(open === (live && rest > 0n ? rest : 0n), `open is ${line.open}`);
+      say(reserved >= 0n && reserved <= open, `reserved is ${line.reserved} of ${line.open} open`);
+      say(live || reserved === 0n, `reserved is ${line.reserved} on an order that is not live`);
+      say(toBeReplaced >= 0n && toBeReplaced <= returned, `to be replaced is ${line.toBeReplaced} of ${line.returned} returned`);
+      say(returned <= delivered, `returned is ${line.returned} of ${line.delivered} delivered`);
+
+      const { decimals, mayExceed } = items.find(({ code }) => code === line.item)!;
+      const step = 10n ** BigInt(PLACES - decimals);
+      const hundred = number('100');
+      const most = (ordered * (hundred + number(mayExceed))) / hundred / step * step;
+      say(delivered - toBeReplaced <= most, `rule 35: ${line.delivered} delivered, ${line.toBeReplaced} to be replaced, at most ${formatDecimal(most)}`);
+    }
+  }
+  for (const { id, lines } of inForce) {
+    for (const { order: name } of lines) {
+      const order = orders.find((one) => one.id === name);
+      if (!order || order.status === 'cancelled' || order.revision === 0) found.push(`${id} is in force and names ${name}, ${order?.status ?? 'which is gone'}`);
+    }
+  }
+  return found;
+}
+
+/**
+ * The goods whose free stock went below zero, or further below it, between two looks. Only a count, scrap and a batch that expires
+ * may do that: do not ask after one of these.
+ */
+export const takenFromReserved = (before: Books, after: Books): string[] => after.free.flatMap(({ item, warehouse, free }) => {
+  const was = before.free.find((one) => one.item === item && one.warehouse === warehouse)?.free ?? '0';
+  return number(free) < 0n && number(free) < number(was) ? [`${item} in ${warehouse}: free ${was}, then ${free}`] : [];
+});
+
+export function booksOf(model: Model): Books {
+  const orders = model.orders().map((id) => model.order(id));
+  const goods = new Map([
+    ...model.balances(),
+    ...orders.flatMap(({ lines }) => lines.flatMap(({ item, warehouse }) => (warehouse === null ? [] : [{ item, warehouse }]))),
+  ].map(({ item, warehouse }) => [JSON.stringify([item, warehouse]), { item, warehouse }]));
+  return {
+    orders,
+    documents: model.documents().map((id) => model.document(id)),
+    items: [...new Set(orders.flatMap(({ lines }) => lines.map(({ item }) => item)))].map((code) => {
+      const { decimals, mayExceed = 0 } = model.item(code);
+      return { code, decimals, mayExceed: String(mayExceed) };
+    }),
+    free: [...goods.values()].map(({ item, warehouse }) => ({ item, warehouse, free: model.available(item, warehouse).free })),
+  };
+}
