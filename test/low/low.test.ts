@@ -117,7 +117,7 @@ describe('Running low', () => {
       {
         to: 'clerk@example.com',
         title: 'Desk runs low in Shop',
-        message: 'Usable: 19 piece. Minimum: 20 piece. To order: 41 piece, up to the target of 60 piece.',
+        message: 'Usable: 19 piece. Projected: 19 piece. Minimum: 20 piece. To order: 41 piece, up to the target of 60 piece.',
       },
     ]);
     await room.change('masterData', 'erp_warehouse', room.idOf('SHOP'), { keeper });
@@ -195,7 +195,7 @@ describe('Running low', () => {
     room.know('PAINT', id);
     await room.level('PAINT', 'MAIN', 2, 5);
     await room.check();
-    expect((await room.notices())[0].message).toBe('Usable: 0 Can. Minimum: 2 Can. To order: 5 Can, up to the target of 5 Can.');
+    expect((await room.notices())[0].message).toBe('Usable: 0 Can. Projected: 0 Can. Minimum: 2 Can. To order: 5 Can, up to the target of 5 Can.');
   });
 
   it('writes nothing while nothing changes', async () => {

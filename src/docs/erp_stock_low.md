@@ -29,18 +29,19 @@ The check runs at the full hour. It fills in:
 
 | Field | Meaning |
 |---|---|
-| Low | Less can be used than the minimum. At the minimum itself the item is not low. |
+| Low | Less is projected than the minimum. At the minimum itself the item is not low. |
 | Low Since | Which check found it low first. |
 | Usable | What is on hand in this warehouse, without batches that have expired. A batch can still be used on its last day, which ends at midnight in the time zone of the company. |
-| Suggested | How much to order: the target minus what can be used. Empty while the item is not low. |
+| Projected | What can be used, with what is still to come on purchase orders and without what is still to go out on sales orders. Without orders it is the same as *Usable*. |
+| Suggested | How much to order: the target minus what is projected. Empty while the item is not low. |
 | Unchanged Since | Every check since then has found the same. |
 
-For example, desks have the minimum 20 and the target 60. With 20 on hand they are not low. With 19 they are, and 41 are suggested.
+For example, desks have the minimum 20 and the target 60, and nobody has ordered any. With 20 on hand they are not low. With 19 they are, and 41 are suggested.
 
-Only posted movements count: a draft changes nothing on hand, and so nothing here. What you change between two checks shows after the
-next one.
+Only what is posted or confirmed counts: a draft changes nothing here. What you change between two checks shows after the next one.
 
 **Running Low** lists what is low now, the largest suggestion first. The number on **Home** counts the same levels.
+How orders count, and how to order what is low, is in [Ordering What Runs Low](./erp_orders_running_low.md).
 
 ## The Notice
 
@@ -58,7 +59,7 @@ minutes, the one of the next hour does.
 
 ## Inactive Items and Warehouses
 
-A level of an inactive item, or in an inactive warehouse, is not low and has no usable or suggested quantity. It works again
+A level of an inactive item, or in an inactive warehouse, is not low and has no usable, projected or suggested quantity. It works again
 when both are active. Delete the level if you no longer need it.
 
 ## If Nothing Is Checked

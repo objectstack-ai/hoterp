@@ -1,14 +1,16 @@
 import { defineJob } from '@objectstack/spec';
 import { STANDARD_UNIT_NAMES } from '@objectstack/spec/data';
 import { DAYS } from '../posting/days.js';
+import { PROJECTED } from '../posting/projected.js';
 import { QUANTITIES } from '../posting/quantities.js';
+import { SUMS_BY_PLACE } from '../posting/reserved.js';
 
 /**
- * Rule 24: works out for every reorder level what can be used, whether that is low and how much to order. A level whose item or
- * warehouse is inactive is not low and has neither quantity.
+ * Rule 24, with rule 48 of docs/stages/02/design.md: works out for every reorder level what can be used, what is projected once every order has
+ * moved, whether that is low and how much to order. A level whose item or warehouse is inactive is not low and has none of these quantities.
  *
- * It writes only the levels whose result has changed. On PostgreSQL a check of 10,000 levels that finds nothing new takes 2 seconds, and
- * one that changes many takes about 20 ms for each, or 50 ms where it also sends a notice. So a run may reach its limit when some ten
+ * It writes only the levels whose result has changed. On PostgreSQL a check of 10,000 levels beside 100,000 order lines that finds nothing new takes 2 to 3
+ * seconds, and one that changes many takes about 20 ms for each, or 50 ms where it also sends a notice. So a run may reach its limit when some ten
  * thousand change at once. The next one finishes it, because what this one has written is then unchanged.
  *
  * Rule 25: a level that is low gets one `erp_low_stock_notice` for the moment it became low, and a flow sends that. The rows are
@@ -25,6 +27,8 @@ export const CheckReorderLevels = defineJob({
   body: {
     language: 'js',
     source: `${QUANTITIES}${DAYS}
+      const inChunks = (list, size) => Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, (i + 1) * size));
+      ${SUMS_BY_PLACE}${PROJECTED}
       const Level = ctx.api.object('erp_reorder_level');
       const Notice = ctx.api.object('erp_low_stock_notice');
       const standardUnits = ${JSON.stringify(STANDARD_UNIT_NAMES)};
@@ -43,29 +47,21 @@ export const CheckReorderLevels = defineJob({
         // from the second. So items and warehouses are read by themselves.
         const items = await readBy('id', 'erp_item', levels.map((level) => level.item), ['name', 'base_unit', 'active']);
         const warehouses = await readBy('id', 'erp_warehouse', levels.map((level) => level.warehouse), ['name', 'keeper', 'active']);
-        const sums = await ctx.api.object('erp_stock_balance').aggregate({
-          where: {
-            item: { $in: [...items.keys()] },
-            warehouse: { $in: [...warehouses.keys()] },
-            on_hand: { $gt: 0 },
-            // A batch can be used through its last day.
-            $or: [{ batch: null }, { batch: { expires_on: null } }, { batch: { expires_on: { $gte: today } } }],
-          },
-          groupBy: ['item', 'warehouse', 'unit'], // one unit for each item; the platform adds no quantities without it
-          aggregations: [{ function: 'sum', field: 'on_hand', alias: 'usable' }],
-        });
-        const usableOf = new Map(sums.map((sum) => [sum.item + '|' + sum.warehouse, whole(sum.usable)]));
+        const places = levels.filter((level) => items.has(level.item) && warehouses.has(level.warehouse));
+        const stock = await projectedIn(places, today);
         for (const level of levels) {
-          const usable = usableOf.get(level.item + '|' + level.warehouse) ?? 0;
           const item = items.get(level.item);
           const warehouse = warehouses.get(level.warehouse);
           if (!item || !warehouse) continue; // deleted since the level was read, and the level with it
           const watched = item.active !== false && warehouse.active !== false;
-          const is_low = watched && usable < whole(level.minimum);
+          const { usable, projected } = stock.get(placeOf(level));
+          const suggested = watched ? suggestedBy(level, projected) : null;
+          const is_low = suggested !== null;
           const found = {
             is_low,
             usable_quantity: watched ? fromWhole(usable) : null,
-            suggested_quantity: is_low ? fromWhole(whole(level.target) - usable) : null,
+            projected_quantity: watched ? fromWhole(projected) : null,
+            suggested_quantity: is_low ? fromWhole(suggested) : null,
             unit: item.base_unit,
           };
           if (Object.keys(found).every((field) => level[field] === found[field])) continue;
@@ -117,7 +113,7 @@ export const CheckReorderLevels = defineJob({
             keeper: canRead ? keeper.id : null,
             title: items.get(level.item).name + ' runs low in ' + warehouse.name,
             message:
-              'Usable: ' + quantity(level.usable_quantity) + '. Minimum: ' + quantity(level.minimum) +
+              'Usable: ' + quantity(level.usable_quantity) + '. Projected: ' + quantity(level.projected_quantity) + '. Minimum: ' + quantity(level.minimum) +
               '. To order: ' + quantity(level.suggested_quantity) + ', up to the target of ' + quantity(level.target) + '.' +
               (canRead ? '' : ' This goes to the administrators because ' + warehouse.name + ' has no keeper who can read it. Choose one.'),
           };

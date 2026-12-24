@@ -304,14 +304,16 @@ export const ORDER_REFUSALS = {
   },
 
   // 47: Order
+  // One line for each reason, as `reasons`. items: 'DESK @ MAIN, OIL @ SHOP'
   NOTHING_TO_ORDER: {
-    message: 'Nothing was ordered. None of the ticked items is low.',
+    message: 'Nothing was ordered.',
     status: 409,
-    params: ['drafts', 'items'],
+    params: ['items', 'drafts', 'supplier'],
     reasons: {
-      drafts: { message: 'Nothing was ordered. These drafts already ask for it: {{drafts}}.' },
-      // items: 'DESK in MAIN, OIL in SHOP'
-      no_supplier: { message: 'Nothing was ordered. These have no preferred supplier: {{items}}. Choose one on the item, or name a supplier here.' },
+      not_low: { message: 'Not low, so there is nothing to order: {{items}}.' },
+      drafts: { message: 'These drafts already ask for {{items}}: {{drafts}}.' },
+      no_supplier: { message: 'No active supplier is preferred for {{items}}. Choose one on the item, or name a supplier when you press Order.' },
+      supplier_inactive: { message: 'Nothing was ordered, because {{supplier}} is inactive. Choose another supplier.' },
     },
   },
 

@@ -6,4 +6,54 @@ order: 5
 
 # Ordering What Runs Low
 
-This part of HotERP is being built. Its manual page comes with it.
+**Running Low** lists what will fall below its minimum once every confirmed order has been received and delivered. From there Purchasing
+makes the purchase orders with one button. How the levels are set and who gets the notice is in [Reorder Levels](./erp_stock_low.md).
+
+## What Counts
+
+**Projected** is what will be there in the end:
+
+> what can be used now **+** what is still to come from suppliers **−** what is still to go to customers
+
+An item is low when *Projected* is below the minimum, and **Suggested** is what is missing up to the target.
+
+| Example: screws, minimum 100, target 400 | Usable | To come | To go | Projected | Suggested |
+|---|---|---|---|---|---|
+| No orders | 90 | 0 | 0 | 90 | 310 |
+| 200 are on order, 150 are sold | 90 | 200 | 150 | 140 | not low |
+| 80 more are sold | 90 | 200 | 230 | 60 | 340 |
+
+- **Only confirmed orders count.** A draft does not. An order that was reopened counts with its old quantities until it is confirmed again.
+- **A closed or cancelled order no longer counts.** Close an order of which no more will come, or HotERP waits for the rest and does not call the
+  item low.
+- **Each warehouse counts for itself.** What is on order for the shop does not help the workshop.
+- *Projected* can be below zero: then more is sold than is there and on order.
+
+The numbers in the list are those of the last check at the full hour.
+
+## Ordering
+
+1. Open **Running Low** and tick what you want to order. **Reorder Levels** works too.
+2. Press **Order**. Leave **Supplier** empty to order each item from its preferred supplier, or choose one for everything you ticked.
+   With several items ticked, press **Next** and then **Run**; with one, **Order**.
+3. A window lists the new draft purchase orders, one for each supplier. Look through them under **Purchase Orders**, then **Confirm** them.
+
+For one item alone, **Order** is also in the menu of its row. On a phone order the items one by one.
+
+HotERP works the quantities out again when you press the button. So they may differ from the list if something was posted or confirmed since
+the last check. Quantities are in the item's base unit, and prices are filled in as on a line you enter yourself:
+[What an Order Line Costs](./erp_orders_prices.md).
+
+The item stays on **Running Low** until the draft is confirmed and the next check has run.
+
+## What Is Not Ordered
+
+The window also says what was left out and why. When nothing at all is ordered, you get the reasons as a message.
+
+| Reason | What to do |
+|---|---|
+| **Drafts already ask for it** | Another draft purchase order that was never confirmed has enough of it. Its number is shown: confirm it, or delete it and press **Order** again. If a draft has a part, only the rest is ordered. |
+| **No active preferred supplier** | Press **Order** again and choose a supplier. To have it filled in from now on, enter the **Preferred Supplier** on the item. |
+| **Not low** | Enough is there or on order by now. An inactive item or warehouse is never low. |
+
+When two people press **Order** for the same items at the same moment, one draft is made, and the other person is told its number.

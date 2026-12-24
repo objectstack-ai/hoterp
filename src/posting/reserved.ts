@@ -31,8 +31,11 @@ export interface Release extends Place {
   quantity: number;
 }
 
-/** ⚠ Until card 6 writes rule 42, `refuseReserved` lets everything pass. */
-export const RESERVED = `
+/**
+ * `reservedIn` and `usableIn` by themselves, for a body that only reads: what refuses a posting would have to be declared there too. It goes behind
+ * `QUANTITIES` and needs `inChunks`.
+ */
+export const SUMS_BY_PLACE = `
 const placeOf = (row) => row.item + '|' + row.warehouse;
 const sumByPlace = async (object, field, unit, places, where) => {
   const wanted = new Set(places.map(placeOf));
@@ -52,5 +55,9 @@ const reservedIn = (places) => sumByPlace('erp_sales_order_line', 'reserved_quan
 const usableIn = (places, today) => sumByPlace('erp_stock_balance', 'on_hand', 'unit', places, {
   on_hand: { $gt: 0 }, $or: [{ batch: null }, { batch: { expires_on: null } }, { batch: { expires_on: { $gte: today } } }],
 });
+`;
+
+/** ⚠ Until card 6 writes rule 42, `refuseReserved` lets everything pass. */
+export const RESERVED = `${SUMS_BY_PLACE}
 const refuseReserved = async ({ today, rows, written, releases }) => {};
 `;
