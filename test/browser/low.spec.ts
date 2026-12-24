@@ -46,7 +46,7 @@ for (const [screen, use, item] of [['a desktop', {}, 'Desk'], ['a phone', iPhone
 
       await page.goto(`${HOTERP()}/erp_reorder_level/view/running_low`);
       // Usable and projected, then on the desktop the minimum, and suggested.
-      const quantities = String.raw`0\.00000\s*piece.*0\.00000\s*piece${screen === 'a desktop' ? String.raw`.*20\.00000\s*piece` : ''}.*60\.00000\s*piece`;
+      const quantities = [0, 0, ...(screen === 'a desktop' ? [20] : []), 60].map((quantity) => String.raw`(?<!\d)${quantity}\s*piece`).join('.*');
       await expect(page.locator('main')).toContainText(new RegExp(`${item}.*Main Warehouse.*${quantities}`));
     });
   });

@@ -15,7 +15,7 @@ moment. If 100 desks were there, you counted 97 and ten were sold afterwards, po
 ## Before You Count
 
 Post what has already happened. Goods that have come in or gone out while their movement is still a draft look like a difference. The
-page of a count lists the draft movements of its warehouse under **Drafts Going Out** and **Drafts Coming In**.
+page of a count lists the draft movements of its warehouse under **Outgoing Drafts** and **Incoming Drafts**.
 
 Broken or lost goods that you are about to write off: do it before you count, or after the count is posted, not in between.
 

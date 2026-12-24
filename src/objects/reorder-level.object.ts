@@ -1,5 +1,6 @@
 import { F, P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
+import { atMostFiveDecimals, QUANTITY } from './quantity.js';
 
 /** Below which quantity an item runs low in a warehouse. The fields of the last check are written by the hourly check. */
 export const ReorderLevel = ObjectSchema.create({
@@ -33,21 +34,17 @@ export const ReorderLevel = ObjectSchema.create({
       descriptionField: 'code',
     },
     minimum: {
-      type: 'number',
+      ...QUANTITY,
       label: 'Minimum',
       required: true,
-      precision: 15,
-      scale: 5,
       min: 0,
       unitConfig: { unitMode: 'record', unitField: 'unit' },
       inlineHelpText: 'In the base unit of the item. The item is low when less than this is projected.',
     },
     target: {
-      type: 'number',
+      ...QUANTITY,
       label: 'Target',
       required: true,
-      precision: 15,
-      scale: 5,
       min: 0,
       unitConfig: { unitMode: 'record', unitField: 'unit' },
       inlineHelpText: 'Fill up to this quantity.',
@@ -56,30 +53,24 @@ export const ReorderLevel = ObjectSchema.create({
     unit: { type: 'text', label: 'Unit', readonly: true, hidden: true },
     is_low: { type: 'boolean', label: 'Low', readonly: true, defaultValue: false },
     usable_quantity: {
-      type: 'number',
+      ...QUANTITY,
       label: 'Usable',
       readonly: true,
-      precision: 15,
-      scale: 5,
       unitConfig: { unitMode: 'record', unitField: 'unit' },
       inlineHelpText: 'On hand in this warehouse, without batches that have expired.',
     },
     // Rule 48
     projected_quantity: {
-      type: 'number',
+      ...QUANTITY,
       label: 'Projected',
       readonly: true,
-      precision: 15,
-      scale: 5,
       unitConfig: { unitMode: 'record', unitField: 'unit' },
       inlineHelpText: 'What can be used, with what is still to come from suppliers and without what is still to go to customers.',
     },
     suggested_quantity: {
-      type: 'number',
+      ...QUANTITY,
       label: 'Suggested',
       readonly: true,
-      precision: 15,
-      scale: 5,
       unitConfig: { unitMode: 'record', unitField: 'unit' },
       inlineHelpText: 'How much to order: the target minus what is projected. Empty while the item is not low.',
     },
@@ -94,6 +85,8 @@ export const ReorderLevel = ObjectSchema.create({
     },
   },
   validations: [
+    atMostFiveDecimals('minimum', 'The minimum'),
+    atMostFiveDecimals('target', 'The target'),
     {
       name: 'erp_target_not_below_minimum',
       type: 'script',
