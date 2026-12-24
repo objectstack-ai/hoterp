@@ -1,27 +1,33 @@
 # The second calculation
 
-The stock rules of [`docs/stages/01/design.md`](../../docs/stages/01/design.md), and those of buying and selling of
-[`docs/stages/02/design.md`](../../docs/stages/02/design.md), written a second time, to check posting against.
+The stock rules of [`docs/stages/01/design.md`](../../docs/stages/01/design.md), those of buying and selling of
+[`docs/stages/02/design.md`](../../docs/stages/02/design.md), and those of making, part 4A of
+[`docs/stages/04/design.md`](../../docs/stages/04/design.md), written a second time, to check posting against.
 It comes from the design alone, by a session that writes no posting code. ⛔ A posting card does not edit it: where the two differ,
 the design says who is right, and where the design is silent, the question goes to the card.
 
 | File | What it is |
 |---|---|
-| `model.ts` | `createModel()`: the rules in memory, put together from the next two |
+| `model.ts` | `createModel()`: the rules in memory, put together from the next three |
 | `stock.ts` | the stock rules: `save`, `post`, `reverse`, `fillBatches`, `workOut`, `postCount`, `balances`, `ledger`, `countings` and the rest |
 | `trade.ts` | buying and selling: `saveOrder`, `confirm`, `reserve`, `deliver`, `receive`, `saveDocument`, `saveReturn`, `postDocument`, `reverseDocument`, `orderLow`, `order`, `document`, `available` and the rest |
+| `making.ts` | bills, work orders, issues, returns, reports and the trail of a batch: everything under `model.making` |
 | `holds.ts` | what must hold after every step of stage 2, as checks on plain data |
+| `making-holds.ts` | the same for stage 4 |
+| `undo.ts` | an action that is refused half-way leaves nothing behind |
 | `roles.ts` | the role table, as far as the rules and the examples ask about it |
 | `orders.ts` | `allowedOutcomes()`: what may come out when several people act at once |
 | `story.ts` | `story()`: random documents from a seed, with a switch for each kind |
 | `trade-story.ts` | the orders, receipts, deliveries, returns and reservations of a story |
+| `making-story.ts` | the bills, work orders, issues, returns and reports of a story |
 | `decimal.ts` | decimals as whole numbers |
 | `maintenance.ts` | equipment: `createWorkshop()` is the whole model with plans, jobs, standstills and parts on top, see below |
 | `maintenance-roles.ts`, `maintenance-holds.ts`, `maintenance-story.ts` | for equipment what `roles.ts`, `holds.ts` and `story.ts` are for the rest |
 | `calendar.ts` | days, weeks, months and years counted on, and the clock of a time zone |
 
-`examples.test.ts` and `examples-02.test.ts` hold the model to every worked example of the two stages, `rules.test.ts` and
-`rules-02.test.ts` to points of the rules that no example reaches. `bench.ts` is what the two of stage 2 share. The examples of
+`examples.test.ts`, `examples-02.test.ts` and `examples-04.test.ts` hold the model to the worked examples of the stages,
+`rules.test.ts`, `rules-02.test.ts` and `rules-04.test.ts` to points of the rules that no example reaches. `bench.ts` and
+`making-bench.ts` are what the tests of a stage share. Of stage 4 the examples that name no part are here. The examples of
 stage 2 about requests, screens, notices, imports and speed (EX-02-01, 44 to 48, 73, 74, 76, 78, 80, 84, 95, the first case of 79,
 the request rows of 53) are not here.
 
@@ -93,6 +99,34 @@ expect(takenFromReserved(before, books)).toEqual([]);     // not after a count, 
 It leaves out purchase requests (rules 46 and 49, and the request side of 47), a line's *warehouse* proposed by its order, addresses
 as records (an address is a text), notices, comments and the date of a reservation run. A document of stage 1 and one of stage 2 must
 not share an id; the model checks that only when the later one is of stage 2.
+
+## Checking work orders, issues and reports
+
+`story({ …, making: true })` with `world(today, trade, true)` adds bills, work orders, issues, returns, reports and their reversals,
+with or without `trade`. `making` also takes switches: `{ bills: false, 'changed orders': false, issues: false, 'material returns':
+false, reports: false, 'report anyway': false }`. `refusals` and `dates in the past` work for these steps too. `play` does them;
+`MakingStep` lists them.
+
+```ts
+expect(brokenInMaking(books)).toEqual([]);                // after every step; the model's own: makingBooksOf(model)
+```
+
+- `making.order(id)` shows of each material `planned`, `required`, `issued`, `returned`, `taken`, `used`, `owed`, `stillNeeded`,
+  `moreThanPlanned` and `beyond`, and of each operation `good`, `scrapped`, `ready`, `leftToDo` and its minutes.
+- A material and an operation are known by `line`, which never changes; `operation` elsewhere is the number people see. Lists given to
+  `making.save` replace those of the order, so give each line that stays its `line`.
+- Issue makes the drafts `<as>-1`, `<as>-2` and so on, one for each warehouse; Return makes the one draft `<as>`.
+- What an action warns of is in its answer: `missing`, `drafts`, `waiting`, `beyond`, `again`, `withoutMaterials`, `replacedExpiry`
+  (rule 118). A report refused by rule 116 has `short` and `allows`.
+- Rule 112 takes an order's drafts by their numbers. The model has none for issues and takes them in the order they were saved first.
+- The clock of Start and Report is `now` of `createModel`: play each on the moment the app wrote down, or the minutes differ.
+- `making.whereDidItGo` and `making.whatIsInIt` give orders level by level. Within a level they stand by number.
+
+`making-holds.ts` sees the sums of rules 107 to 118 on orders, not the batches chosen, the dates, the warnings or the trail. Those
+rest on the examples and `rules-04.test.ts`: compare them with the model's.
+
+It leaves out parts 4B and 4C, notices, what a work center costs (only that the bill and the order name one), customers and suppliers
+in the trail, printing, and whose draft it is.
 
 ## Checking maintenance
 

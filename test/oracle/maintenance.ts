@@ -8,6 +8,7 @@
 import { addDays, addTime, dayAt, MINUTE, type TimeUnit } from './calendar';
 import { formatDecimal, parseDecimal, PLACES } from './decimal';
 import { mayInWorkshop, WORKSHOP_ADMINISTRATOR, type WorkshopAct, type WorkshopSet } from './maintenance-roles';
+import { createMaking } from './making';
 import type { ModelOptions } from './model';
 import { ADMINISTRATOR, type PermissionSet } from './roles';
 import { compare, createStock, type Answer, type Broken, type Day, type Decimal, type Movement, type Stock } from './stock';
@@ -171,10 +172,10 @@ export const hoursOf = (minutes: number): string => {
 };
 
 export type Workshop = ReturnType<typeof createWorkshop>;
-/** The stock rules, buying and selling, and maintenance on top of them. */
+/** The stock rules, buying and selling, making, and maintenance on top of them. */
 export function createWorkshop({ currency = 'USD', ...options }: ModelOptions = {}) {
   const { calls, inside } = createStock(options);
-  return { ...calls, ...createTrade(inside, currency), ...createMaintenance({ calls, inside }, options.timeZone) };
+  return { ...calls, ...createTrade(inside, currency), making: createMaking(inside), ...createMaintenance({ calls, inside }, options.timeZone) };
 }
 
 /** `currencyDecimals`: those of the organization's currency (rule 168). */

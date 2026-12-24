@@ -5,10 +5,12 @@
  * A story begins on the day `today` and goes on for up to three more days, with documents dated up to 12 days back. Codes are
  * capitals and digits of one length, so that they sort the same everywhere.
  *
- * With `trade` it also holds the orders, receipts, deliveries and returns of stage 2, which `trade-story.ts` tells.
+ * With `trade` it also holds the orders, receipts, deliveries and returns of stage 2, which `trade-story.ts` tells, and with
+ * `making` the bills, work orders, issues and reports of stage 4, which `making-story.ts` tells.
  */
 import { onTestFailed } from 'vitest';
 import { CORRECTIONS, createModel, type Again, type Answer, type Day, type Item, type Model, type Movement, type MovementLine, type ReorderLevel } from './model';
+import { madeBatches, madeItems, makingTellers, playMaking, workshop, type MakingKind, type MakingStep, type Workshop } from './making-story';
 import { market, playTrade, tradeTellers, type Market, type TradeKind, type TradeStep } from './trade-story';
 
 const DAY = 86_400_000;
@@ -26,6 +28,8 @@ export interface World {
   levels: ReorderLevel[];
   /** For a story with `trade` only. */
   market?: Market;
+  /** For a story with `making` only. */
+  workshop?: Workshop;
 }
 
 const stockroom = (today: Day): World => ({
@@ -58,9 +62,13 @@ const stockroom = (today: Day): World => ({
   ],
 });
 
-/** `trade` adds customers, suppliers, prices and a service, and what some items may exceed an order by. */
-export const world = (today: Day, trade = false): World => {
-  const places = stockroom(today);
+/**
+ * `trade` adds customers, suppliers, prices and a service, and what some items may exceed an order by; `making` adds work centers, and
+ * three items with a bill.
+ */
+export const world = (today: Day, trade = false, making = false): World => {
+  const room = stockroom(today);
+  const places = !making ? room : { ...room, items: [...room.items, ...madeItems], batches: [...room.batches, ...madeBatches], workshop: workshop() };
   if (!trade) return places;
   const more: Record<string, Partial<Item>> = { WIRE: { mayExceed: '5' }, LAMP: { supplier: 'SU1' }, RESN: { mayExceed: '2.5', supplier: 'SU2' } };
   return {
@@ -74,7 +82,7 @@ export const world = (today: Day, trade = false): World => {
 };
 
 /** Puts the world into a model. The app's test creates the same records in the app. */
-export function settle(model: Model, { groups, items, warehouses, inactiveWarehouse, batches, levels, market }: World) {
+export function settle(model: Model, { groups, items, warehouses, inactiveWarehouse, batches, levels, market, workshop }: World) {
   for (const { code, parent } of groups) model.saveGroup(code, parent);
   const answers = [
     ...items.flatMap(({ units = {}, ...item }) => [
@@ -89,6 +97,8 @@ export function settle(model: Model, { groups, items, warehouses, inactiveWareho
     ...(market?.suppliers.map((supplier) => model.saveSupplier(supplier)) ?? []),
     ...(market?.prices.map((price) => model.addSalesPrice(price)) ?? []),
     ...(market?.offers.map((offer) => model.saveSupplierItem(offer)) ?? []),
+    ...(workshop?.centers.map((center) => model.making.saveWorkCenter(center)) ?? []),
+    ...(workshop?.bills.flatMap((bill) => [model.making.saveBill(bill), model.making.activate(bill.id)]) ?? []),
   ];
   const refused = answers.find((answer) => !answer.ok);
   if (refused) throw new Error(`The world was refused: ${JSON.stringify(refused)}`);
@@ -97,6 +107,8 @@ export function settle(model: Model, { groups, items, warehouses, inactiveWareho
 // ---- Steps ----
 
 export type Who = 'clerk' | 'manager';
+/** Any step that a story may hold. */
+export type AnyStep = Step | TradeStep | MakingStep;
 export type Step =
   /** Midnight: from here on it is `day`. The test moves its clock and the app's there. */
   | { do: 'next day'; day: Day }
@@ -123,7 +135,7 @@ export type Step =
  * Plays one step on a model. `moments[i]` is when step i was done, on the clock the model runs on. When the model follows the app,
  * its clock must give the times the app wrote down: they decide what a count had already seen.
  */
-export function play(model: Model, step: Step | TradeStep, moments: number[], { items }: World): Answer {
+export function play(model: Model, step: AnyStep, moments: number[], { items }: World): Answer {
   switch (step.do) {
     case 'next day': return { ok: true };
     case 'save': return model.save(step.movement, [step.by]);
@@ -146,9 +158,16 @@ export function play(model: Model, step: Step | TradeStep, moments: number[], { 
       return model.saveItem({ ...item, mayExceed: model.item(step.item).mayExceed, active: step.active });
     }
     case 'close warehouse': return model.saveWarehouse(step.warehouse, false);
-    default: return playTrade(model, step);
+    default: return isMaking(step) ? playMaking(model, step) : playTrade(model, step);
   }
 }
+
+const isMaking = (step: TradeStep | MakingStep): step is MakingStep => MAKING_STEPS.has(step.do);
+const MAKING_STEPS = new Set<string>([
+  'save bill', 'activate', 'new version', 'save work order', 'load bill', 'release work order', 'reopen work order', 'cancel work order', 'delete work order',
+  'finish', 'copy work order', 'change work dates', 'issue materials', 'return materials', 'save material issue', 'fill material issue', 'post material issue',
+  'delete material issue', 'save report', 'post report', 'delete report', 'start work', 'report work', 'stop work', 'reverse made',
+] satisfies MakingStep['do'][]);
 
 // ---- The generator ----
 
@@ -172,6 +191,8 @@ export interface StoryOptions {
    * is on. The switches in `kinds` hold for these documents too, where they fit.
    */
   trade?: boolean | Partial<Record<TradeKind, boolean>>;
+  /** Stage 4, part 4A, in the same way. */
+  making?: boolean | Partial<Record<MakingKind, boolean>>;
 }
 
 /** Numbers from 0 to 1 that depend on the seed alone (mulberry32). */
@@ -201,23 +222,24 @@ export function nameOnFailure(options: { seed: number }, teller = 'story') {
  * Most documents of a story are posted. With `refusals`, it also holds steps that break a rule, by accident or on purpose.
  * Without, every step is accepted. The seed is printed when the test fails.
  */
-export function story(options: StoryOptions & { trade?: false }): Step[];
-export function story(options: StoryOptions): (Step | TradeStep)[];
-export function story(options: StoryOptions): (Step | TradeStep)[] {
+export function story(options: StoryOptions & { trade?: false; making?: false }): Step[];
+export function story(options: StoryOptions & { making?: false }): (Step | TradeStep)[];
+export function story(options: StoryOptions): AnyStep[];
+export function story(options: StoryOptions): AnyStep[] {
   nameOnFailure(options);
-  const { seed, length = 200, today, kinds = {}, trade = false } = options;
+  const { seed, length = 200, today, kinds = {}, trade = false, making = false } = options;
   const { between, chance, pick } = dice(seed);
   const on = (kind: Kind) => kinds[kind] !== false;
   /** Now and then something goes wrong, if the story may hold refusals. */
   const slip = (share: number) => on('refusals') && chance(share);
-  const places = world(today, trade !== false);
+  const places = world(today, trade !== false, making !== false);
   const items = places.items.filter((item) => (on('batches') || !item.batches) && item.kind !== 'service');
   const itemOf = (wanted: string) => places.items.find(({ code }) => code === wanted)!;
   const batchesOf = (item: string) => places.batches.filter((batch) => batch.item === item);
   const expiryOf = (item: string, batch: string | null) => places.batches.find((b) => b.item === item && b.number === batch)?.expires;
 
   // The story is played while it is written, so that most of it makes sense. One step a second, each day from midnight.
-  const steps: (Step | TradeStep)[] = [];
+  const steps: AnyStep[] = [];
   const moments: number[] = [];
   let day = today;
   const now = () => Date.parse(day) + (steps.length + 1) * 1000;
@@ -225,7 +247,7 @@ export function story(options: StoryOptions): (Step | TradeStep)[] {
   settle(model, places);
 
   /** Adds the step, or leaves it out when it is refused and refusals are switched off. */
-  const tell = (step: Step | TradeStep): Answer => {
+  const tell = (step: AnyStep): Answer => {
     const answer = play(model, step, moments, places);
     if (answer.ok || on('refusals')) {
       moments.push(now());
@@ -585,6 +607,13 @@ export function story(options: StoryOptions): (Step | TradeStep)[] {
       levels: places.levels.filter(({ item }) => all.some(({ code }) => code === item)),
       customers: places.market!.customers.filter(({ active }) => active !== false),
       suppliers: places.market!.suppliers.filter(({ active }) => active !== false),
+    }));
+  }
+  if (making) {
+    const switches = making === true ? {} : making;
+    tellers.push(...makingTellers({
+      model, tell, between, chance, pick, slip, on, does: (kind) => switches[kind] !== false, newId, today: () => day, someDate, addDays, decimal, inSteps, room,
+      items: places.items.filter((item) => on('batches') || !item.batches), warehouses: places.warehouses,
     }));
   }
   const bag = tellers.filter(([, , ...needs]) => needs.every(on)).flatMap(([weight, teller]) => Array<() => void>(weight).fill(teller));
