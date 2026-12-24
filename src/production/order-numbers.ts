@@ -1,0 +1,118 @@
+import type { Material, Operation, WorkOrder } from './work-orders.js';
+
+/**
+ * The numbers that a work order, its materials and its operations keep: *Words used here* and rules 105, 111 and 116 of docs/stages/04/design.md. One text works
+ * them out, and every action that changes one of them writes what it answers: Release, Reopen, Finish, Cancel, an issue, a return, a report and every
+ * reversal. The source text goes behind `QUANTITIES` or the posting routine. ⛔ Never copy it by hand.
+ *
+ * Quantities go in and come out as the records keep them; inside they are whole numbers, and the products are BigInt (src/posting/quantities.ts).
+ *
+ * ```ts
+ * Object.assign(operation, { good_quantity: … });                // what the document changes, on the records as they were read
+ * const numbers = numbersOf({ order, operations, materials, decimals }); // what follows from it
+ * await writeNumbers(numbers, { operations: [{ id, good_quantity }], materials: [{ id, taken_quantity }], order: { last_posted_on } });
+ * ```
+ */
+export interface OrderNumbers {
+  /** Rule 105: what a material needs for the quantity of its order, rounded up to the item's decimals. */
+  plannedOf(material: Pick<Material, 'base_quantity' | 'waste_percent'>, order: Pick<WorkOrder, 'quantity' | 'bill_makes'>, decimals: number): number;
+  /** Rule 105: setup and work of an operation, rounded up to whole minutes. */
+  plannedMinutesOf(operation: Pick<Operation, 'setup_minutes' | 'minutes'>, order: Pick<WorkOrder, 'quantity' | 'bill_makes'>): number;
+  /** The operations that are reported, in the order in which they are done. */
+  reportedOf(operations: Operation[]): Operation[];
+  /** The operation that a material belongs to: its own, or the first reported one (rule 116). Undefined when that is not a reported one. */
+  usedAt(material: Material, reported: Operation[]): Operation | undefined;
+  /**
+   * Rule 116: what reports of its operation should have taken of a material by now, *required* × processed ÷ *to make*, rounded up. A whole number, and zero for one
+   * that is issued by hand. What is owed is this less what was taken, and what was taken beyond the pieces the other way round.
+   */
+  dueOf(material: Material, order: Pick<WorkOrder, 'to_make_quantity'>, reported: Operation[], decimals: number): number;
+  /**
+   * What the order, its operations and its materials are to keep, from what was released, reported, issued, returned and taken so far. `order.status` is the one it
+   * will have. Answers only the records of which something changes, each with only the fields that do, so that a report writes little.
+   */
+  numbersOf(now: { order: WorkOrder; operations: Operation[]; materials: Material[]; decimals: Map<string, number> }): OrderChanges;
+  /** Writes these changes, one call for each record, together with others of the same records: materials, then operations, then the order `id`. */
+  writeNumbers(id: string, ...changes: Partial<OrderChanges>[]): Promise<void>;
+}
+export interface OrderChanges {
+  order: Partial<WorkOrder>;
+  operations: (Partial<Operation> & { id: string })[];
+  materials: (Partial<Material> & { id: string })[];
+}
+
+export const ORDER_NUMBERS = `
+/** product ÷ divisor as a whole number, rounded up to the item's decimals. Both are BigInt. */
+const roundedUp = (product, divisor, decimals) => {
+  const step = BigInt(10 ** (5 - Number(decimals)));
+  const least = divisor * step;
+  return Number(((product + least - 1n) / least) * step);
+};
+const plannedOf = ({ base_quantity, waste_percent }, { quantity, bill_makes }, decimals) =>
+  fromWhole(roundedUp(BigInt(whole(base_quantity)) * BigInt(whole(quantity)) * BigInt(whole(100) + whole(waste_percent || 0)), BigInt(whole(bill_makes)) * BigInt(whole(100)), decimals));
+const plannedMinutesOf = ({ setup_minutes, minutes }, { quantity, bill_makes }) => {
+  const makes = BigInt(whole(bill_makes));
+  return fromWhole(roundedUp(BigInt(whole(setup_minutes || 0)) * makes + BigInt(whole(minutes || 0)) * BigInt(whole(quantity)), makes, 0));
+};
+const reportedOf = (operations) => operations.filter(({ reported }) => reported).sort((a, b) => a.operation_number - b.operation_number);
+const usedAt = ({ operation }, reported) => (operation ? reported.find(({ id }) => id === operation) : reported[0]);
+const processedAt = (operation) => (operation ? whole(operation.good_quantity) + whole(operation.scrapped_quantity) : 0);
+/** Pieces that this operation and every later reported one have scrapped; without the first of them when \`after\` is set. */
+const scrappedFrom = (operation, reported, after) =>
+  operation ? reported.slice(reported.indexOf(operation) + (after ? 1 : 0)).reduce((sum, { scrapped_quantity }) => sum + whole(scrapped_quantity), 0) : 0;
+/** required × pieces ÷ to make, rounded up. Nothing was ever required of an order that was never released. */
+const forPieces = ({ required_quantity }, { to_make_quantity }, pieces, decimals) => {
+  const to_make = BigInt(whole(to_make_quantity));
+  return to_make === 0n ? 0 : roundedUp(BigInt(whole(required_quantity)) * BigInt(pieces), to_make, decimals);
+};
+const dueOf = (material, order, reported, decimals) =>
+  material.how_taken === 'when_reported' ? forPieces(material, order, processedAt(usedAt(material, reported)), decimals) : 0;
+/** Those of the numbers that the record does not have yet, back as it keeps them, or undefined when it has them all. */
+const newOn = (record, numbers) => {
+  const changed = Object.entries(numbers).filter(([field, count]) => record[field] == null || whole(record[field]) !== count);
+  return changed.length ? Object.fromEntries(changed.map(([field, count]) => [field, fromWhole(count)])) : undefined;
+};
+const numbersOf = ({ order, operations, materials, decimals }) => {
+  const released = order.status === 'released';
+  const live = released || (order.status === 'draft' && order.first_released_at != null);
+  const reported = reportedOf(operations);
+  const to_make = whole(order.to_make_quantity);
+  const made_quantity = reported.length ? whole(reported[reported.length - 1].good_quantity) : 0;
+  const changesOf = (records, numbers) => records.flatMap((record) => {
+    const changed = newOn(record, numbers(record));
+    return changed ? [{ id: record.id, ...changed }] : [];
+  });
+  return {
+    order: newOn(order, { made_quantity, open_quantity: live ? Math.max(0, to_make - made_quantity) : 0 }) || {},
+    operations: changesOf(operations, (operation) => {
+      const at = reported.indexOf(operation);
+      if (!released || at < 0) return { ready_quantity: 0, left_to_do_quantity: 0 };
+      const left_to_do_quantity = Math.max(0, to_make + scrappedFrom(operation, reported, true) - whole(operation.good_quantity));
+      return { left_to_do_quantity, ready_quantity: at === 0 ? left_to_do_quantity : Math.max(0, whole(reported[at - 1].good_quantity) - processedAt(operation)) };
+    }),
+    materials: changesOf(materials, (material) => {
+      const places = decimals.get(material.item);
+      const [required, issued, returned, taken] = ['required', 'issued', 'returned', 'taken'].map((name) => whole(material[name + '_quantity'] || 0));
+      const used_quantity = issued + taken - returned;
+      const due = dueOf(material, order, reported, places);
+      const by_hand = material.how_taken === 'by_hand';
+      const needed = live ? forPieces(material, order, to_make + scrappedFrom(usedAt(material, reported), reported), places) : 0;
+      return {
+        used_quantity,
+        owed_quantity: live && !by_hand ? Math.max(0, due - taken) : 0,
+        still_needed_quantity: live ? Math.max(0, needed - (by_hand ? issued - returned : taken)) : 0,
+        more_than_planned_quantity: Math.max(0, used_quantity - required, taken - due),
+      };
+    }),
+  };
+};
+const writeNumbers = async (id, ...changes) => {
+  for (const [kind, object] of [['materials', 'erp_work_order_material'], ['operations', 'erp_work_order_operation']]) {
+    const records = new Map();
+    for (const change of changes.flatMap((all) => all[kind] || [])) records.set(change.id, { ...records.get(change.id), ...change });
+    for (const record of records.values()) await ctx.api.object(object).update(record);
+  }
+  const order = Object.assign({}, ...changes.map((all) => all.order || {}));
+  if (Object.keys(order).length) await ctx.api.object('erp_work_order').update({ ...order, id });
+};
+`;

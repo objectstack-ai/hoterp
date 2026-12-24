@@ -7,7 +7,7 @@ const SEEDS = Array.from({ length: 40 }, (_, i) => i + 1);
 const all = (on: boolean) => Object.fromEntries(KINDS.map((kind) => [kind, on])) as Record<Kind, boolean>;
 
 /** Plays a story from the beginning, the way a posting card's test does. */
-function retell(options: Omit<StoryOptions, 'today' | 'trade' | 'money' | 'costs' | 'making'>, look: (model: Model, step: Step, answer: Answer, moments: number[]) => void = () => {}) {
+function retell(options: Omit<StoryOptions, 'today' | 'trade' | 'money' | 'costs' | 'making' | 'quality'>, look: (model: Model, step: Step, answer: Answer, moments: number[]) => void = () => {}) {
   const steps = story({ today: TODAY, ...options });
   const moments: number[] = [];
   const places = world(TODAY);

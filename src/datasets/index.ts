@@ -13,6 +13,7 @@ export { StockBalanceDataset } from './stock-balance.dataset.js';
 export { StockCountDataset } from './stock-count.dataset.js';
 export { StockLedgerDataset } from './stock-ledger.dataset.js';
 export { StockMovementDataset } from './stock-movement.dataset.js';
+export { ProductionReportDataset, WorkOrderDataset, WorkOrderMaterialDataset, WorkOrderOperationDataset } from './making.dataset.js';
 export { EquipmentStandstillDataset } from './equipment-standstill.dataset.js';
 export { MaintenanceCostDataset, MaintenanceJobDataset } from './maintenance-job.dataset.js';
 export { PartsBroughtBackDataset, PartsTakenDataset } from './maintenance-parts.dataset.js';

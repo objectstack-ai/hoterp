@@ -1,0 +1,320 @@
+/** Random inspections, holds, decisions and blocked batches: the part of `story.ts` that stage 6 adds. */
+import type { Answer, Day, Deciding, Decision, GoodsHere, InspectionPlan, ItemPlans, MaterialIssue, Model, Movement, QualityPerson, Return, RowResult } from './model';
+import { DECISIONS, HOLD_REASONS } from './quality';
+import type { PermissionSet } from './roles';
+import type { Tools } from './trade-story';
+
+export type QualityWho = 'inspector' | 'quality manager' | 'clerk' | 'manager' | 'shop floor' | 'employee';
+export type QualityStep =
+  | { do: 'save inspection plan'; plan: InspectionPlan; by: QualityWho }
+  | { do: 'delete inspection plan'; plan: string; by: QualityWho }
+  | { do: 'set item plans'; item: string; plans: ItemPlans; by: QualityWho }
+  | { do: 'trust supplier'; item: string; supplier: string; trusted: boolean; by: QualityWho }
+  | { do: 'start inspection'; inspection: string; by: QualityWho }
+  | { do: 'choose another plan'; inspection: string; plan: string; note: string; by: QualityWho }
+  /** Rows are counted from 1, in the order of the checks and pieces. */
+  | { do: 'fill in row'; inspection: string; row: number; value?: string; result?: RowResult; note?: string; by: QualityWho }
+  | { do: 'finish inspection'; inspection: string; rejected?: string; reason?: string; by: QualityWho }
+  | { do: 'accept'; inspections: string[]; by: QualityWho }
+  | { do: 'split inspection'; inspection: string; quantity: string; by: QualityWho }
+  | { do: 'inspect goods'; goods: GoodsHere; plan: string; by: QualityWho }
+  | { do: 'hold goods'; goods: GoodsHere; reason: string; by: QualityWho }
+  /** What it makes is known as `<hold>-1`, `<hold>-2` and so on. */
+  | { do: 'decide'; hold: string; decision: Decision; how: Deciding; by: QualityWho }
+  /** `decision`: its place among those of the hold, from 1. */
+  | { do: 'take back'; hold: string; decision: number; by: QualityWho }
+  | { do: 'block batch'; item: string; batch: string; reason: string; by: QualityWho }
+  | { do: 'unblock batch'; item: string; batch: string; by: QualityWho };
+
+/** What a story with inspections needs besides the stockroom. */
+export interface Laboratory {
+  plans: InspectionPlan[];
+  itemPlans: Record<string, ItemPlans>;
+  trusted: { item: string; supplier: string }[];
+  /** Whom goods that are put aside are told to, by warehouse. */
+  keepers: Record<string, string>;
+}
+export const laboratory = (making: boolean, trade: boolean): Laboratory => ({
+  plans: [
+    { id: 'LOOK', responsible: 'QM' },
+    {
+      id: 'FULL', percent: '12.5', atLeast: 3, responsible: 'QM',
+      checks: [{ what: 'Surface', kind: 'yes or no' }, { what: 'Size', kind: 'measured', unit: 'millimetre', lowest: '9.95', highest: '10.05', pieces: 3 }],
+    },
+    { id: 'COLD', percent: 0, responsible: 'IN1', checks: [{ what: 'Temperature', kind: 'measured', highest: '-18', pieces: 2 }] },
+  ],
+  itemPlans: {
+    LAMP: { received: 'FULL', returned: 'LOOK' }, WIRE: { received: 'LOOK' }, SEAL: { received: 'LOOK', returned: 'FULL' }, PNT1: { received: 'COLD' },
+    ...(making ? { FRAM: { made: 'LOOK' }, VARN: { made: 'COLD' } } : {}),
+  },
+  trusted: trade ? [{ item: 'WIRE', supplier: 'SU2' }] : [],
+  keepers: { WH1: 'KEEP' },
+});
+
+export const QUALITY_STEPS = new Set<string>([
+  'save inspection plan', 'delete inspection plan', 'set item plans', 'trust supplier', 'start inspection', 'choose another plan', 'fill in row', 'finish inspection',
+  'accept', 'split inspection', 'inspect goods', 'hold goods', 'decide', 'take back', 'block batch', 'unblock batch',
+] satisfies QualityStep['do'][]);
+
+/** One person for each set, so that a notice has somebody to go to. */
+const NAMES: Record<QualityWho, string> = { inspector: 'IN1', 'quality manager': 'QM', clerk: 'CL', manager: 'KEEP', 'shop floor': 'SF', employee: 'EM' };
+export function playQuality({ quality }: Model, step: QualityStep): Answer {
+  const by: QualityPerson = { user: NAMES[step.by], sets: [step.by] satisfies PermissionSet[] };
+  switch (step.do) {
+    case 'save inspection plan': return quality.savePlan(step.plan, by);
+    case 'delete inspection plan': return quality.deletePlan(step.plan, by);
+    case 'set item plans': return quality.setItemPlans(step.item, step.plans, by);
+    case 'trust supplier': return quality.trust(step.item, step.supplier, step.trusted, by);
+    case 'start inspection': return quality.start(step.inspection, by);
+    case 'choose another plan': return quality.choosePlan(step.inspection, step.plan, step.note, by);
+    case 'fill in row': return quality.fillRow(step.inspection, step.row, { value: step.value, result: step.result, note: step.note }, by);
+    case 'finish inspection': return quality.finish(step.inspection, { rejected: step.rejected, reason: step.reason }, by);
+    case 'accept': return quality.accept(step.inspections, by);
+    case 'split inspection': return quality.split(step.inspection, step.quantity, by);
+    case 'inspect goods': return quality.inspectGoods(step.goods, step.plan, by);
+    case 'hold goods': return quality.holdGoods(step.goods, { reason: step.reason }, by);
+    case 'decide': return quality.decide(step.hold, step.decision, step.how, by);
+    case 'take back': return quality.takeBack(step.hold, step.decision, by);
+    case 'block batch': return quality.block(step.item, step.batch, step.reason, by);
+    case 'unblock batch': return quality.unblock(step.item, step.batch, by);
+  }
+}
+
+/**
+ * Each with a switch. Inspections are always finished, or little would ever be there to work with; without `rejections` everything is
+ * accepted. `holds` are those made by hand.
+ */
+export const QUALITY_KINDS = ['plans', 'rejections', 'holds', 'decisions', 'blocked batches'] as const;
+export type QualityKind = (typeof QUALITY_KINDS)[number];
+
+/** What the drafts of a decision are written, posted and deleted with. */
+type DraftStep =
+  | { do: 'save'; movement: Movement & { date: Day }; by: 'manager' }
+  | { do: 'post'; movement: string; by: 'manager' }
+  | { do: 'reverse'; movement: string; as: string; date: Day; by: 'manager' }
+  | { do: 'save return'; back: Return & { date: Day }; by: 'manager' }
+  | { do: 'post document' | 'delete document'; document: string; by: 'manager' }
+  | { do: 'save material issue'; issue: MaterialIssue & { date: Day }; by: 'manager' }
+  | { do: 'post material issue' | 'delete material issue'; issue: string; by: 'manager' }
+  | { do: 'reverse made'; document: string; as: string; date: Day; by: 'manager' };
+type Lent = Pick<Tools, 'model' | 'between' | 'chance' | 'pick' | 'slip' | 'on' | 'newId' | 'today' | 'items' | 'batches' | 'decimal' | 'inSteps'>;
+export interface QualityTools extends Lent {
+  tell: (step: QualityStep | DraftStep) => Answer;
+  does: (kind: QualityKind) => boolean;
+  /** Names of suppliers. Empty without `trade`. */
+  suppliers: string[];
+  /** A movement that a decision posted, so that the story may reverse it. */
+  wasPosted: (movement: string) => void;
+}
+
+export function qualityTellers(tools: QualityTools): [weight: number, teller: () => void][] {
+  const { model, tell, between, chance, pick, slip, on, does, newId, today, items, batches, suppliers, decimal, inSteps, wasPosted } = tools;
+  const { quality, making } = model;
+  type Inspection = ReturnType<typeof quality.inspection>;
+  type Hold = ReturnType<typeof quality.hold>;
+  const inspector = (): QualityWho => (slip(0.03) ? pick(['clerk', 'employee']) : pick(['inspector', 'inspector', 'quality manager']));
+  const manager = (): QualityWho => (slip(0.03) ? pick(['inspector', 'manager']) : 'quality manager');
+  const itemOf = (code: string) => items.find((item) => item.code === code)!;
+  const some = (item: string, whole: number) => decimal(whole, itemOf(item).decimals);
+  /** From one of its smallest quantity to all of it. */
+  const partOf = (item: string, quantity: string) => some(item, slip(0.04) ? inSteps(item, quantity) + 1 : between(1, inSteps(item, quantity)));
+  const unfinished = () => quality.inspections().map((id) => quality.inspection(id)).filter(({ status }) => status === 'open' || status === 'in progress');
+  /** Pieces are few beside goods, so they come first more often than not. */
+  const pickOne = <T extends { isGoods: boolean }>(list: T[]): T => {
+    const pieces = list.filter(({ isGoods }) => !isGoods);
+    return pick(pieces.length > 0 && chance(0.6) ? pieces : list);
+  };
+  /** Mostly what can be done: pieces wait for the release of their order. */
+  const isReady = ({ isGoods, order }: Inspection | Hold) => isGoods || making.order(order!).status === 'released' || slip(0.2);
+
+  // ---- Plans ----
+
+  const tellPlan = () => {
+    if (chance(0.2)) {
+      // Nothing names a new one, so it may go again.
+      const plan = newId('Q');
+      tell({ do: 'save inspection plan', plan: { id: plan, responsible: 'QM', atLeast: between(0, 3) }, by: manager() });
+      if (chance(0.6) && quality.plans().includes(plan)) tell({ do: 'delete inspection plan', plan, by: manager() });
+      return;
+    }
+    const id = pick(quality.plans());
+    const next = quality.plan(id);
+    const measured = next.checks.find(({ kind }) => kind === 'measured');
+    pick<() => void>([
+      () => void Object.assign(next, { percent: decimal(between(0, 10_000), 2), atLeast: between(0, 12) }),
+      () => void (measured && Object.assign(measured, { pieces: between(1, 5) })),
+      () => void (next.checks = chance(0.5) ? [...next.checks, { what: 'Label', kind: 'yes or no' as const }] : next.checks.slice(0, 1)),
+      () => void (slip(0.6) && Object.assign(next, pick([{ active: false }, { percent: '100.01' }, { atLeast: -1 }]))),
+      () => void (slip(0.6) && measured && Object.assign(measured, pick([{ pieces: 21 }, { lowest: undefined, highest: undefined }]))),
+    ])();
+    tell({ do: 'save inspection plan', plan: next, by: manager() });
+    if (slip(0.1)) tell({ do: 'delete inspection plan', plan: id, by: manager() });
+  };
+  const tellItemPlan = () => {
+    if (suppliers.length > 0 && chance(0.4)) {
+      return void tell({ do: 'trust supplier', item: pick(['LAMP', 'WIRE', 'SEAL']), supplier: pick(suppliers), trusted: chance(0.5), by: manager() });
+    }
+    const { code } = pick(items.filter(({ kind }) => kind !== 'service'));
+    const plan = () => (chance(0.4) ? pick(quality.plans()) : undefined);
+    const [received, returned, made] = [plan(), plan(), plan()];
+    tell({ do: 'set item plans', item: code, plans: { ...(received ? { received } : {}), ...(returned ? { returned } : {}), ...(made ? { made } : {}) }, by: manager() });
+  };
+
+  // ---- Inspecting ----
+
+  /** Fills in the rows, one of them perhaps not OK. Gives whether all are. */
+  const fillIn = (id: string, isOk: boolean) => {
+    const rows = quality.inspection(id).rows.filter(() => !slip(0.02));
+    const bad = isOk || rows.length === 0 ? undefined : pick(rows).row;
+    for (const { row, kind, lowest, highest } of rows) {
+      const isBad = row === bad;
+      const [low, high] = [lowest ?? highest!, highest ?? lowest!].map(Number);
+      const value = isBad ? (highest === null ? low - 1 : high + 0.001) : chance(0.3) ? high : low + (high - low) / 2;
+      tell({
+        do: 'fill in row', inspection: id, row, ...(kind === 'measured' ? { value: slip(0.03) ? '1.234567' : value.toFixed(3) } : { result: isBad ? 'not OK' as const : pick(['OK', 'OK', 'does not apply'] as const) }),
+        ...(isBad && !slip(0.1) ? { note: 'Not as it should be' } : {}), by: inspector(),
+      });
+    }
+  };
+  const inspect = (one: Inspection) => {
+    const { id, item, quantity, status } = one;
+    if (status === 'open' && inSteps(item, quantity) > 1 && chance(0.15)) return void tell({ do: 'split inspection', inspection: id, quantity: partOf(item, quantity), by: inspector() });
+    if (chance(0.06)) return void tell({ do: 'choose another plan', inspection: id, plan: pick(quality.plans()), note: slip(0.2) ? '' : 'The gauge is away', by: manager() });
+    const isOk = !does('rejections') || chance(0.5);
+    if (status === 'open' && chance(0.7)) tell({ do: 'start inspection', inspection: id, by: inspector() });
+    if (slip(0.05)) tell({ do: 'start inspection', inspection: id, by: inspector() });
+    if (quality.inspection(id).status === 'in progress') fillIn(id, isOk);
+    // Some stay in progress for a while.
+    if (chance(0.15)) return;
+    const isBad = !isOk || quality.inspection(id).rows.some(({ result }) => result === 'not OK');
+    const rejected = isBad && !slip(0.05) ? { rejected: chance(0.25) ? quantity : partOf(item, quantity), ...(slip(0.05) ? {} : { reason: pick(HOLD_REASONS) }) } : {};
+    tell({ do: 'finish inspection', inspection: id, ...rejected, by: inspector() });
+  };
+  const tellInspection = () => {
+    const known = unfinished().filter(isReady);
+    if (known.length === 0) return;
+    if (chance(0.2)) {
+      const ticked = known.filter(({ isGoods }) => chance(isGoods ? 0.6 : 0.2)).map(({ id }) => id);
+      if (ticked.length > 0) tell({ do: 'accept', inspections: ticked, by: inspector() });
+      return;
+    }
+    inspect(pickOne(known));
+    if (slip(0.03)) tell({ do: 'finish inspection', inspection: pick(quality.inspections()), by: 'inspector' });
+  };
+
+  // ---- Goods aside ----
+
+  const tellAside = () => {
+    const there = model.inStock().filter(({ usable, item }) => usable !== '0' && items.some(({ code }) => code === item));
+    if (there.length === 0) return;
+    const promised = there.filter(({ item, warehouse }) => model.available(item, warehouse).reserved !== '0');
+    const isPromised = promised.length > 0 && chance(0.4);
+    const { item, warehouse, batch, usable } = pick(isPromised ? promised : there);
+    const whole = inSteps(item, usable);
+    const goods = { item, warehouse, ...(batch === null ? {} : { batch }), quantity: some(item, slip(0.05) ? whole + 1 : between(1, chance(isPromised ? 0.3 : 0.8) ? Math.ceil(whole / 5) : whole)) };
+    if (chance(0.3)) tell({ do: 'inspect goods', goods, plan: pick(quality.plans()), by: inspector() });
+    else tell({ do: 'hold goods', goods, reason: slip(0.05) ? '' : pick(HOLD_REASONS), by: slip(0.03) ? 'employee' : pick(['clerk', 'inspector', 'quality manager', 'shop floor']) });
+  };
+
+  // ---- Decisions ----
+
+  /** Posts the draft of a decision, sometimes with less on it, or leaves it lying. */
+  const goOnWith = (draft: string) => {
+    const isLess = chance(0.3);
+    const isSpoilt = slip(0.08);
+    /** Less of it, or on purpose too much. */
+    const lower = (item: string, quantity: string) => (isSpoilt ? some(item, inSteps(item, quantity) + 1) : partOf(item, quantity));
+    if (model.movements().includes(draft)) {
+      const { status: _, ...movement } = model.movement(draft);
+      if (isLess || isSpoilt) tell({ do: 'save', movement: { ...movement, date: today(), lines: movement.lines.map((line) => ({ ...line, quantity: lower(line.item, String(line.quantity)) })) }, by: 'manager' });
+      if (tell({ do: 'post', movement: draft, by: 'manager' }).ok) wasPosted(draft);
+    } else if (model.documents().includes(draft)) {
+      const { of, warehouse, lines } = model.document(draft);
+      if (isLess || isSpoilt) {
+        const fewer = lines.map(({ line, returns, item, quantity, replacement }) => ({ line, returns: returns!, quantity: lower(item, quantity), replacement }));
+        tell({ do: 'save return', back: { id: draft, of: of!, warehouse, date: today(), lines: slip(0.05) ? fewer.slice(1) : fewer }, by: 'manager' });
+      }
+      tell({ do: 'post document', document: draft, by: 'manager' });
+    } else if (making.issues().includes(draft)) {
+      const { order, warehouse, lines } = making.issue(draft);
+      if (isLess || isSpoilt) {
+        tell({
+          do: 'save material issue', by: 'manager',
+          issue: { id: draft, kind: 'issue', order, warehouse, date: today(), lines: lines.map(({ line, item, batch, quantity }) => ({ line, item, batch, quantity: lower(item!, quantity) })) },
+        });
+      }
+      if (tell({ do: 'post material issue', issue: draft, by: 'manager' }).ok && on('reversal') && chance(0.3)) {
+        tell({ do: 'reverse made', document: draft, as: newId('R'), date: today(), by: 'manager' });
+      }
+    }
+  };
+  const decide = (hold: Hold) => {
+    const { id, item, isGoods, left } = hold;
+    const orders = making.orders().filter((order) => making.order(order).status === 'released' && making.order(order).materials.some((one) => one.item === item));
+    const fits = DECISIONS.filter((one) => (one !== 'Rework' || orders.length > 0) && (isGoods || !['Rework', 'Return to Supplier'].includes(one) || slip(0.1)));
+    const decision = pick(fits);
+    const isBought = hold.source !== null && (model.documents().includes(hold.source.document) || hold.partner !== null) && !slip(0.1);
+    const how: Deciding = {
+      ...(chance(0.6) ? { quantity: partOf(item, left) } : {}),
+      ...(decision === 'Use as Is' && !slip(0.1) || chance(0.1) ? { note: 'As the customer said' } : {}),
+      ...(decision === 'Inspect Again' && (hold.inspection === null || chance(0.2)) ? { plan: pick(quality.plans()) } : {}),
+      ...(decision === 'Return to Supplier' ? { replacement: chance(0.5), ...(isBought ? {} : { supplier: pick(suppliers.length > 0 ? suppliers : ['SU1']) }) } : {}),
+      ...(decision === 'Rework' ? { order: orders.length > 0 ? pick(orders) : making.orders()[0] } : {}),
+    };
+    if (decision === 'Rework' && how.order === undefined) return;
+    const answer = tell({ do: 'decide', hold: id, decision, how, by: manager() });
+    if (!answer.ok) return;
+    if (decision === 'Scrap') {
+      answer.made?.forEach(wasPosted);
+      if (!isGoods && chance(0.4)) tell({ do: 'take back', hold: id, decision: quality.hold(id).decisions.length, by: manager() });
+      // Rule 216 refuses it as long as the scrap is in force.
+      if (isGoods && hold.source !== null && model.movements().includes(hold.source.document) && slip(0.5)) {
+        tell({ do: 'reverse', movement: hold.source.document, as: newId('M'), date: today(), by: 'manager' });
+      }
+    } else if (chance(0.75)) answer.made?.forEach(goOnWith);
+  };
+  const tellDecision = () => {
+    const holds = quality.holds().map((id) => quality.hold(id)).filter(({ status }) => status === 'open' || slip(0.03)).filter(isReady);
+    // Rather what an inspection found than what was put aside by hand.
+    const found = holds.filter(({ inspection }) => inspection !== null);
+    if (holds.length > 0) decide(pickOne(found.length > 0 && chance(0.7) ? found : holds));
+  };
+  /** A draft that was left lying, though the goods may be decided by now. */
+  const tellOldDraft = () => {
+    const isIts = ({ status, lines }: { status: string; lines: { hold?: string }[] }) => status === 'draft' && lines.some(({ hold }) => hold !== undefined);
+    const drafts = [
+      ...model.movements().filter((id) => isIts(model.movement(id))), ...model.documents().filter((id) => isIts(model.document(id))), ...making.issues().filter((id) => isIts(making.issue(id))),
+    ];
+    if (drafts.length === 0) return;
+    const draft = pick(drafts);
+    if (chance(0.7)) goOnWith(draft);
+    else if (model.documents().includes(draft)) tell({ do: 'delete document', document: draft, by: 'manager' });
+    else if (making.issues().includes(draft)) tell({ do: 'delete material issue', issue: draft, by: 'manager' });
+  };
+  const tellTakeBack = () => {
+    const scrapped = quality.holds().map((id) => quality.hold(id)).filter(isReady).flatMap(({ id, isGoods, status, decisions }) => (
+      decisions.flatMap((one, index) => ((one.decision === 'Scrap' && !isGoods && !one.takenBack && status !== 'cancelled') || slip(0.02) ? [{ hold: id, decision: index + 1 }] : []))
+    ));
+    if (scrapped.length > 0) tell({ do: 'take back', ...pick(scrapped), by: manager() });
+  };
+
+  // ---- Blocked batches ----
+
+  const tellBlock = () => {
+    const blocked = quality.blocked();
+    if (blocked.length > 0 && chance(0.6)) {
+      const { item, batch } = pick(blocked);
+      return void tell({ do: 'unblock batch', item, batch, by: manager() });
+    }
+    const { item, number } = pick(batches);
+    if (items.some(({ code }) => code === item)) tell({ do: 'block batch', item, batch: number, reason: slip(0.05) ? '' : 'It does not hold', by: manager() });
+  };
+
+  return [
+    [30, tellInspection],
+    ...(does('plans') ? [[2, tellPlan], [2, tellItemPlan]] satisfies [number, () => void][] : []),
+    ...(does('holds') ? [[7, tellAside]] satisfies [number, () => void][] : []),
+    ...(does('decisions') ? [[22, tellDecision], [4, tellOldDraft], [4, tellTakeBack]] satisfies [number, () => void][] : []),
+    ...(does('blocked batches') ? [[3, tellBlock]] satisfies [number, () => void][] : []),
+  ];
+}

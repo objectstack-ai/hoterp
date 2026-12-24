@@ -24,8 +24,11 @@ const mainApp: UI.App = {
   icon: 'boxes',
   // Beside the app's name in the menu, and on the browser tab.
   branding: { logo: HOTERP_ICON, favicon: HOTERP_ICON },
-  // Whoever is not named here begins at Home, the first entry. Someone with several of these positions begins with the first that fits.
+  // Whoever is not named here begins at Home, the first entry. Someone with several of these positions begins with the first that fits:
+  // the order is that of docs/stages/02/design.md, *Screens*.
   landing: [
+    { item: 'nav_production_home', visible: P`'erp_production' in current_user.positions` },
+    { item: 'nav_to_do', visible: P`'erp_shop_floor' in current_user.positions` },
     { item: 'nav_sales_home', visible: P`'erp_sales' in current_user.positions` },
     { item: 'nav_purchasing_home', visible: P`'erp_purchasing' in current_user.positions` },
     { item: 'nav_maintenance_home', visible: P`'erp_technician' in current_user.positions || 'erp_maintenance_manager' in current_user.positions` },
@@ -88,6 +91,55 @@ const mainApp: UI.App = {
         },
         { id: 'nav_expiring', type: 'report', reportName: 'erp_expiring_batches', label: 'Batches Expiring Soon', icon: 'hourglass' },
         { id: 'nav_closing', type: 'object', objectName: 'erp_stock_closing', label: 'Closing', icon: 'lock' },
+      ],
+    },
+    {
+      id: 'nav_production',
+      type: 'group',
+      label: 'Production',
+      icon: 'factory',
+      children: [
+        // A dashboard is not hidden by itself from who may not read what it shows.
+        {
+          id: 'nav_production_home',
+          type: 'dashboard',
+          dashboardName: 'erp_production_home',
+          label: 'Overview',
+          icon: 'layout-dashboard',
+          requiredPermissions: ['erp_see_short_materials'],
+        },
+        { id: 'nav_to_do', type: 'object', objectName: 'erp_work_order_operation', viewName: 'to_do', label: 'To Do', icon: 'list-checks' },
+        { id: 'nav_being_worked_on', type: 'object', objectName: 'erp_production_report', viewName: 'being_worked_on', label: 'Being Worked On', icon: 'timer' },
+        { id: 'nav_work_orders', type: 'object', objectName: 'erp_work_order', label: 'Work Orders', icon: 'factory' },
+        {
+          id: 'nav_short_materials',
+          type: 'action',
+          actionDef: { actionName: 'erp_short_materials' },
+          label: 'Short Materials',
+          icon: 'triangle-alert',
+          requiredPermissions: ['erp_see_short_materials'],
+        },
+        { id: 'nav_material_issues', type: 'object', objectName: 'erp_material_issue', label: 'Issues and Returns', icon: 'package-open' },
+        { id: 'nav_production_reports', type: 'object', objectName: 'erp_production_report', label: 'Production Reports', icon: 'clipboard-check' },
+        { id: 'nav_bills_of_materials', type: 'object', objectName: 'erp_bill_of_materials', label: 'Bills of Materials', icon: 'list-tree' },
+        { id: 'nav_work_centers', type: 'object', objectName: 'erp_work_center', label: 'Work Centers', icon: 'hammer' },
+        // A report is not hidden by itself from who may not read what it shows.
+        {
+          id: 'nav_materials_used',
+          type: 'report',
+          reportName: 'erp_materials_used_against_planned',
+          label: 'Materials Used',
+          icon: 'chart-column',
+          requiredPermissions: ['erp_see_short_materials'],
+        },
+        {
+          id: 'nav_minutes_used',
+          type: 'report',
+          reportName: 'erp_minutes_used_against_planned',
+          label: 'Minutes Used',
+          icon: 'chart-column',
+          requiredPermissions: ['erp_see_short_materials'],
+        },
       ],
     },
     {

@@ -1,5 +1,6 @@
 import type { refusals, RefusalCode } from '../../posting/refusals.js';
 import { MAINTENANCE_REFUSALS } from './maintenance-refusals.js';
+import { MAKING_REFUSALS } from './making-refusals.js';
 import { MORE, ORDER_REFUSALS } from './order-refusals.js';
 
 type Declared = ReturnType<typeof refusals<RefusalCode>>;
@@ -8,8 +9,8 @@ export type Translated = {
 };
 
 /**
- * The refusals of `src/posting/refusals.ts` in Simplified Chinese, each written once; those of stage 2 are in `order-refusals.ts` and those of maintenance in
- * `maintenance-refusals.ts`. `{{reason}}` is left out: a body passes the
+ * The refusals of `src/posting/refusals.ts` in Simplified Chinese, each written once; those of stage 2 are in `order-refusals.ts`, those of stage 4 in
+ * `making-refusals.ts` and those of maintenance in `maintenance-refusals.ts`. `{{reason}}` is left out: a body passes the
  * English label of the reason, so the sentence says which kind of reason it is instead.
  */
 const REFUSALS: Translated = {
@@ -116,7 +117,7 @@ const REFUSALS: Translated = {
   },
 
   ITEM_CODE_ON_TOO_MANY_ROWS: {
-    message: '{{item}} 的编码不能修改，因为它的现有库存、补货设置、价格和供应商物料合计超过 1,000 条，而每一条都保存了编码。',
+    message: '{{item}} 的编码不能修改，因为它的现有库存、补货设置、价格、供应商物料和物料清单合计超过 1,000 条，而每一条都保存了编码。',
   },
   ITEM_HAS_BATCHES: { message: '{{item}} 已有批次，必须继续按批次管理。如需更改，请先删除它的批次。' },
   ITEM_WITHOUT_BATCHES: { message: '{{item}} 不按批次管理，不能有批次。请去掉批次，或更正物料。' },
@@ -158,6 +159,9 @@ const REFUSALS: Translated = {
       order: { message: '明细行不能移到另一张订单。请在这里删除，再到那张订单添加。' },
       receipt: { message: '明细行不能移到另一张收货单。请在这里删除，再到那张收货单添加。' },
       delivery: { message: '明细行不能移到另一张发货单。请在这里删除，再到那张发货单添加。' },
+      bill: { message: '这一行不能移到另一张物料清单。请在这里删除，再到那张物料清单添加。' },
+      work_order: { message: '这一行不能移到另一张工单。请在这里删除，再到那张工单添加。' },
+      issue: { message: '明细行不能移到另一张领料单或退料单。请在这里删除，再到那张单据添加。' },
       job: { message: '明细行不能移到另一张工单。请在这里删除，再到那张工单添加。' },
       plan: { message: '明细行不能移到另一个计划。请在这里删除，再到那个计划添加。' },
     },
@@ -202,6 +206,7 @@ const REFUSALS: Translated = {
   },
 
   ...ORDER_REFUSALS,
+  ...MAKING_REFUSALS,
   ...MAINTENANCE_REFUSALS,
 };
 
