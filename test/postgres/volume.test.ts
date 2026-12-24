@@ -33,8 +33,9 @@ describe('The stock the speed of the stage is measured with', () => {
 
   it('opens the on-hand list within 2 seconds', async () => {
     const start = performance.now();
-    const answer = await clerk.call('GET', '/data/erp_stock_balance?top=50&sort=item');
+    const answer = await clerk.call('GET', '/data/erp_stock_balance?top=50&sort=item_code');
     expect(answer.data.records).toHaveLength(50);
+    expect(answer.data.records.slice(0, 6).map(({ item_code }: { item_code: string }) => item_code)).toEqual([...Array(5).fill('V00001'), 'V00002']);
     expect(performance.now() - start).toBeLessThan(2_000);
   });
 });

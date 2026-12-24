@@ -39,13 +39,19 @@ export const CheckReorderLevels = defineJob({
         return new Map(rows.map((row) => [row[field], row]));
       };
       await Notice.delete({ multi: true, where: { level: null } }); // of levels that somebody has deleted
+      // Balances of before they stored the item's code: after the update each run fills in some, found by the index, until none is left.
+      const Balance = ctx.api.object('erp_stock_balance');
+      const withoutCode = await Balance.find({ where: { item_code: null }, fields: ['id', 'item'], limit: 500 });
+      const codes = await readBy('id', 'erp_item', withoutCode.map((balance) => balance.item), ['code']);
+      for (const { id, item } of withoutCode)
+        if (codes.has(item)) await Balance.update({ item_code: codes.get(item).code }, { multi: true, where: { id, item_code: null } }); // or deleted since
       for (let last = ''; ;) {
         const levels = await Level.find({ where: { id: { $gt: last } }, orderBy: [{ field: 'id', order: 'asc' }], limit: 200 });
         if (!levels.length) break;
         last = levels[levels.length - 1].id;
         // PLATFORM-GAP objectstack-ai/objectstack#44371: expanded with the levels, a warehouse that two of them share would be missing
         // from the second. So items and warehouses are read by themselves.
-        const items = await readBy('id', 'erp_item', levels.map((level) => level.item), ['name', 'base_unit', 'active']);
+        const items = await readBy('id', 'erp_item', levels.map((level) => level.item), ['code', 'name', 'base_unit', 'active']);
         const warehouses = await readBy('id', 'erp_warehouse', levels.map((level) => level.warehouse), ['name', 'keeper', 'active']);
         const places = levels.filter((level) => items.has(level.item) && warehouses.has(level.warehouse));
         const stock = await projectedIn(places, today);
@@ -53,6 +59,9 @@ export const CheckReorderLevels = defineJob({
           const item = items.get(level.item);
           const warehouse = warehouses.get(level.warehouse);
           if (!item || !warehouse) continue; // deleted since the level was read, and the level with it
+          // The copy of a level that was saved while the code changed. That is no change of what the check finds.
+          const { item_code } = level;
+          if (item_code !== item.code) await Level.update({ item_code: item.code }, { multi: true, where: { id: level.id, item: item.id, item_code } });
           const watched = item.active !== false && warehouse.active !== false;
           const { usable, projected } = stock.get(placeOf(level));
           const suggested = watched ? suggestedBy(level, projected) : null;

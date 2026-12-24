@@ -13,6 +13,7 @@ export const Delivery = ObjectSchema.create({
   ownership: 'none',
   nameField: 'delivery_number',
   stageField: false,
+  pinOverview: false, // see src/pages/lines.ts
   closedStates: POSTED_CLOSED_STATES,
   // A phone shows the first three after the number.
   highlightFields: ['delivery_number', 'customer', 'status', 'delivery_date', 'warehouse', 'kind', 'reverses'],

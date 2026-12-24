@@ -12,6 +12,7 @@ export const erp_reorder_level: ObjectTranslationData = {
   fields: {
     name: { label: '名称' },
     item: { label: '物料' },
+    item_code: { label: '物料编码' },
     warehouse: { label: '仓库' },
     minimum: { label: '最低库存', help: '按物料的基本单位填写。预计数量低于它就是低库存。' },
     target: { label: '目标库存', help: '补货时补到这个数量。' },
@@ -26,7 +27,7 @@ export const erp_reorder_level: ObjectTranslationData = {
   _actions: {
     erp_order_low_stock: {
       label: '订购',
-      description: '为库存偏低的物料生成采购订单草稿，每个供应商一张。草稿已经订购的数量不会重复订购。',
+      description: '为低库存的物料生成采购订单草稿，每个供应商一张。草稿已经订购的数量不会重复订购。',
       submitText: '订购',
       resultDialog: {
         title: '采购订单草稿',

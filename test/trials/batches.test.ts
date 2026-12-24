@@ -25,8 +25,8 @@ describe('filling in batches at 1,000,000 ledger rows', () => {
       update erp_item set batch_tracked = true where id like 'volume-%';
       update erp_stock_ledger set batch = item || '-1' where id like 'volume-%';
       update erp_stock_balance set batch = item || '-1', batch_key = item || '-1' where id like 'volume-%';
-      insert into erp_stock_balance (id, organization_id, created_by, updated_by, item, warehouse, batch, batch_key, on_hand, unit)
-        select id || '-2', organization_id, created_by, updated_by, item, warehouse, item || '-2', item || '-2', on_hand, unit
+      insert into erp_stock_balance (id, organization_id, created_by, updated_by, item, item_code, warehouse, batch, batch_key, on_hand, unit)
+        select id || '-2', organization_id, created_by, updated_by, item, item_code, warehouse, item || '-2', item || '-2', on_hand, unit
         from erp_stock_balance where id like 'volume-%';
       analyze`);
   }, 300_000);

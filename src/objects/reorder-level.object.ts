@@ -1,6 +1,7 @@
 import { F, P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 import { atMostFiveDecimals, QUANTITY } from './quantity.js';
+import { storedItemCode } from './stored-item-code.js';
 
 /** Below which quantity an item runs low in a warehouse. The fields of the last check are written by the hourly check. */
 export const ReorderLevel = ObjectSchema.create({
@@ -14,7 +15,7 @@ export const ReorderLevel = ObjectSchema.create({
   nameField: 'name',
   highlightFields: ['usable_quantity', 'projected_quantity', 'suggested_quantity', 'minimum', 'target'], // a phone shows the first three below the name
   fieldGroups: [
-    { key: 'level', label: 'Level', fields: ['item', 'warehouse', 'minimum', 'target'] },
+    { key: 'level', label: 'Level', fields: ['item', 'item_code', 'warehouse', 'minimum', 'target'] },
     { key: 'last_check', label: 'Last Check', fields: ['is_low', 'low_since', 'usable_quantity', 'projected_quantity', 'suggested_quantity', 'checked_at'] },
   ],
   fields: {
@@ -25,6 +26,7 @@ export const ReorderLevel = ObjectSchema.create({
       expression: F`record.item.name + ' · ' + record.warehouse.name`,
     },
     item: { type: 'lookup', label: 'Item', reference: 'erp_item', required: true, deleteBehavior: 'cascade', descriptionField: 'code' },
+    item_code: storedItemCode,
     warehouse: {
       type: 'lookup',
       label: 'Warehouse',
@@ -94,5 +96,5 @@ export const ReorderLevel = ObjectSchema.create({
       message: 'The target is below the minimum. Enter a target of at least the minimum.',
     },
   ],
-  indexes: [{ fields: ['item', 'warehouse'], unique: 'organization' }],
+  indexes: [{ fields: ['item', 'warehouse'], unique: 'organization' }, { fields: ['item_code'] }],
 });

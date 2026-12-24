@@ -39,7 +39,7 @@ You see the tiles of what you may see. Whoever holds no stock position has *Runn
 **On Hand** has a row for each item, warehouse and batch, with the quantity in the item's base unit. What is used up is not listed.
 
 - To find an item, press **Item** above the list and type a part of its name or its code. **Warehouse** works the same way, and both can be used together.
-- The rows of one item stand together, but the items are not in the order of the alphabet.
+- The list is in the order of the item codes, so the rows of one item stand together.
 - On a phone each row starts with the item's code and the warehouse, so that a long name does not hide them.
 - Stock managers can save the list, and the ledger, as a spreadsheet with **Export**. The unit has a column of its own there, as its
   international code.

@@ -24,8 +24,8 @@ describe('running low at 10,000 levels', () => {
         select 'volume-pl' || n, organization_id, keeper, keeper, 'volume-p' || (n - 1) / 20 + 1, 'volume-s', (n - 1) % 20 + 1, 'volume-i' || (n - 1) % 10000 + 1, 'volume-w5', 60, 'H87', 'H87', 1,
           60, 10, 0, 600, true, 60, case when open then 0 else 60 end, 0, 0, case when open then 60 else 0 end, 0
         from kept, generate_series(1, 20000) n, lateral (select n between 2501 and 7500 as open) w;
-      insert into erp_reorder_level (id, organization_id, created_by, updated_by, item, warehouse, minimum, target, unit, is_low, usable_quantity, projected_quantity)
-        select 'volume-r' || i, organization_id, keeper, keeper, 'volume-i' || i, 'volume-w5', 0, 400, 'H87', false, 100, 100 - case when i <= 5000 then 150 else 0 end + case when i between 2501 and 7500 then 60 else 0 end
+      insert into erp_reorder_level (id, organization_id, created_by, updated_by, item, item_code, warehouse, minimum, target, unit, is_low, usable_quantity, projected_quantity)
+        select 'volume-r' || i, organization_id, keeper, keeper, 'volume-i' || i, 'V' || lpad(i::text, 5, '0'), 'volume-w5', 0, 400, 'H87', false, 100, 100 - case when i <= 5000 then 150 else 0 end + case when i between 2501 and 7500 then 60 else 0 end
         from kept, generate_series(1, 10000) i;
       update erp_reorder_level set is_low = true, low_since = now(), suggested_quantity = 400 - projected_quantity where projected_quantity < 0;
       insert into erp_low_stock_notice (id, organization_id, created_by, updated_by, level, key, title, message, told, low_since)

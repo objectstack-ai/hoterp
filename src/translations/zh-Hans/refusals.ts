@@ -29,6 +29,7 @@ const REFUSALS: Translated = {
         message:
           '第 {{line}} 行：{{unit}} 不是 {{item}} 的单位代码。请在“单位”中填写以下代码之一：{{units}}。如果没有需要的单位，请找基础资料管理员添加。',
       },
+      price: { message: '{{unit}} 不是 {{item}} 的单位代码。请在“单位”中填写以下代码之一：{{units}}。如果没有需要的单位，请找基础资料管理员添加。' },
     },
   },
   TOO_MANY_DECIMALS: {
@@ -101,6 +102,9 @@ const REFUSALS: Translated = {
     },
   },
 
+  ITEM_CODE_ON_TOO_MANY_ROWS: {
+    message: '{{item}} 的编码不能修改，因为它的现有库存、补货设置、价格和供应商物料合计超过 1,000 条，而每一条都保存了编码。',
+  },
   ITEM_HAS_BATCHES: { message: '{{item}} 已有批次，必须继续按批次管理。如需更改，请先删除它的批次。' },
   ITEM_WITHOUT_BATCHES: { message: '{{item}} 不按批次管理，不能有批次。请去掉批次，或更正物料。' },
 
