@@ -32,6 +32,9 @@ the commit `049286f`. After it came only the mark in the menu, one sentence in C
 - **An AI assistant that signs in as you cannot post**, also not after your yes: it prepares the movement and you press *Post*. Whoever holds
   an API key can, so [connect it by signing in](src/docs/erp_stock_agents.md). That needs an `https://` address or a private IP address.
   What the assistant reads goes to the company that runs it.
+- **200 lines at once.** *Edit* refuses to save when 200 lines or more were changed or added in it; 199 are fine. Save in between, or import
+  the lines.
+- **A new code** for an item with many batches takes a moment, up to 15 seconds with 1,000 of them.
 - **On a Chinese screen** the goods inside a message that names several are listed in English, and the low stock notices are in English.
 
 ### If you installed HotERP before this release
