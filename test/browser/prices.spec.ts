@@ -39,7 +39,7 @@ for (const [screen, use, item] of [['a desktop', {}, 'Oil'], ['a phone', phoneOf
       expect([saved.unit, Number(saved.price), saved.customer_key]).toEqual([item === 'Oil' ? UNITS.litre : UNITS.piece, 0.044, '-']);
     });
 
-    test('an order is entered without prices, gets them, and its address follows Deliver To', async ({ page }) => {
+    test('an order is entered without prices, gets them, and its address follows Deliver To and its total the quantity', async ({ page }) => {
       await openAs(page, room.app, room.users.sales, 'erp_sales_order/new');
       await pick(page, fieldOf(page, 'Customer'), 'North');
       await page.getByRole('button', { name: 'Add line' }).click();
@@ -55,9 +55,10 @@ for (const [screen, use, item] of [['a desktop', {}, 'Oil'], ['a phone', phoneOf
 
       await page.goto(`${room.app.origin}/_console/apps/app.objectstack.hoterp/erp_sales_order/record/${order.id}?form=${order.id}`);
       await pick(page, fieldOf(page, 'Deliver To'), 'Building Site');
+      await page.getByRole('dialog').getByRole('spinbutton', { name: 'Quantity' }).fill('3');
       await page.getByRole('button', { name: /^Update/ }).click();
       await expect.poll(async () => (await newest()).delivery_address).toBe('Building Site\n4 Hill Street\nMillbrook');
-      expect(Number((await newest()).total)).toBe(360);
+      expect(Number((await newest()).total)).toBe(540); // worked out by the server: the page sends the quantity only
     });
   });
 }

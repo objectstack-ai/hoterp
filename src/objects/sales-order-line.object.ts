@@ -25,8 +25,9 @@ export const SalesOrderLine = ObjectSchema.create({
       inlineEdit: 'grid',
       inlineTitle: 'Lines',
       // Narrow enough that item, quantity and unit are on a phone together.
+      // `autofill: false`: the grid would copy the item's description, and what the company notes for itself would be printed for the customer.
       inlineColumns: [
-        { name: 'item', width: 140 },
+        { name: 'item', width: 140, autofill: false },
         { name: 'quantity', width: 90 },
         { name: 'unit', width: 110 },
         { name: 'price', width: 100 },

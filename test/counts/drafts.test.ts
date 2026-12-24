@@ -139,9 +139,9 @@ describe('A draft count', () => {
       await room.call('masterData', 'PATCH', `/data/erp_item/${room.idOf('DESK')}`, { barcode: '4006381333931' });
       await room.call('masterData', 'PATCH', `/data/erp_item_unit/${box.id}`, { barcode: '96385074' });
       const { id } = await room.startCount();
-      const scan = (barcode: string) => room.addLine(id, { barcode, counted_quantity: 2 });
-      expect(await lineById(idOfAdded(await scan('4006381333931')))).toMatchObject({ item: room.idOf('DESK'), barcode: null });
-      expect(await lineById(idOfAdded(await scan('96385074')))).toMatchObject({ item: room.idOf('SCREW'), barcode: null, counted_quantity: 2 });
+      const scan = (barcode: string) => room.addLine(id, { scanned_barcode: barcode, counted_quantity: 2 });
+      expect(await lineById(idOfAdded(await scan('4006381333931')))).toMatchObject({ item: room.idOf('DESK'), scanned_barcode: null });
+      expect(await lineById(idOfAdded(await scan('96385074')))).toMatchObject({ item: room.idOf('SCREW'), scanned_barcode: null, counted_quantity: 2 });
       expect(await scan(' 0000 ')).toMatchObject({ status: 400, message: 'Line 3: no item or unit has the barcode 0000.' });
       expect(await scan('4006381333931')).toMatchObject({ message: 'DESK is already on line 1 of this count. Enter the quantity there.' });
       expect(await room.addLine(id, { counted_quantity: 1 })).toMatchObject({ status: 400, message: 'Line 3: choose an item, or scan its barcode.' });
@@ -150,7 +150,27 @@ describe('A draft count', () => {
       // As it was scanned, but for the spaces around it.
       await room.call('masterData', 'PATCH', `/data/erp_item/${room.idOf('OIL')}`, { barcode: 'Ab77' });
       expect(await scan('AB77')).toMatchObject({ status: 400, message: 'Line 3: no item or unit has the barcode AB77.' });
-      expect(await lineById(idOfAdded(await scan(' Ab77 ')))).toMatchObject({ item: room.idOf('OIL'), barcode: null });
+      expect(await lineById(idOfAdded(await scan(' Ab77 ')))).toMatchObject({ item: room.idOf('OIL'), scanned_barcode: null });
+    });
+
+    it('with a barcode of the item beside it, whichever unit it is for, or is refused', async () => {
+      const [box] = await room.rows('erp_item_unit', { item: room.idOf('SCREW'), unit: UNITS.box });
+      await room.call('masterData', 'PATCH', `/data/erp_item_unit/${box.id}`, { barcode: '4012345000900' });
+      const scanned_barcode = '4012345000900';
+      const { id } = await room.startCount();
+      const refused = (line: number) => ({
+        status: 400,
+        message: `Line ${line}: 4012345000900 is SCREW, but the line says DESK. Enter the item, or only the barcode.`,
+      });
+      expect(await room.addLine(id, { item: room.idOf('DESK'), scanned_barcode, counted_quantity: 2 })).toMatchObject(refused(1));
+      const line = idOfAdded(await room.addLine(id, { item: room.idOf('SCREW'), scanned_barcode, counted_quantity: 2 }));
+      expect(await lineById(line)).toMatchObject({ item: room.idOf('SCREW'), scanned_barcode: null, counted_quantity: 2 });
+      expect(await room.editLine(line, { item: room.idOf('DESK'), scanned_barcode })).toMatchObject(refused(1));
+
+      // Scanning over what the line had replaces it.
+      expect(await room.editLine(line, { item: room.idOf('DESK') })).toMatchObject(OK);
+      expect(await room.editLine(line, { scanned_barcode })).toMatchObject(OK);
+      expect(await lineById(line)).toMatchObject({ item: room.idOf('SCREW'), scanned_barcode: null });
     });
 
     it('on a count: a line without one is refused in words of the platform', async () => {

@@ -28,6 +28,7 @@ Broken or lost goods that you are about to write off: do it before you count, or
 3. Go to the shelves. Enter what is there in **Counted**, in the item's base unit, and press **Save** every few lines.
    The moment of counting is when you save, so save as soon as you have counted.
 4. Goods that are there and not on the list: press **Add line**, choose the item or scan its **Barcode**, and enter the quantity.
+   If you do both and the barcode belongs to another item, the line is not saved, and the message names both items.
 
 - **0 and empty are different.** 0 means none were there. An empty line was not counted, and posting leaves its stock alone.
 - **You do not see what the system holds**, so that you count and do not copy. Only stock managers see it.
