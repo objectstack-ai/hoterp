@@ -12,6 +12,7 @@ export const KeepItemUnit = defineHook({
     language: 'js',
     source: `
       const Item = ctx.api.object('erp_item');
+      if (ctx.input.barcode) ctx.input.barcode = ctx.input.barcode.trim() || null;
       const { item: id, unit, barcode } = { ...ctx.previous, ...ctx.input };
       if (!ctx.previous) {
         const item = await Item.findOne({ where: { id } });

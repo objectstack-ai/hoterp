@@ -7,7 +7,11 @@ order: 1
 # Items, Warehouses and Partners
 
 Before goods can move, HotERP has to know them and the places they are kept in. Everything on this page is under **Master Data** in the
-menu. Whoever holds the position *Master Data Keeper* enters and changes it; everyone else reads it. A new company starts empty.
+menu. Whoever holds the position *Master Data Keeper* enters and changes it. Everyone sees items and warehouses; customers and suppliers are
+seen by those who work with stock. A new company starts empty.
+
+HotERP saves every code in capitals and without spaces around it: `scr-4x40` becomes `SCR-4X40`, and the two are one code. The number of a
+batch is saved the same way.
 
 ## Warehouses
 
@@ -18,8 +22,7 @@ A warehouse is a place whose stock you want to know and count by itself: the mai
 
 An item is something you keep in stock. Open **Items**, press **New Item** and enter:
 
-- **Code**: short and unique, such as `SCR-4X40`. People type it, and messages name the item by it. Capital and small letters make
-  different codes, so agree on one way of writing them.
+- **Code**: short and unique, such as `SCR-4X40`. People type it, and messages name the item by it.
 - **Base Unit**: the unit its stock is kept in, usually the smallest one you handle: the piece, not the box.
 - **Decimals**: how many decimals a quantity in the base unit may have. 0 for pieces, so that nobody receives half a desk. 3 for
   kilograms kept to the gram.
@@ -38,7 +41,8 @@ An item is often bought in another unit than it is kept in. Under **Other Units*
 
 - When a box holds 150 from now on, change the number. Documents that are posted already keep the 200 they were posted with.
 - A box may have a barcode of its own. Scanning it enters the item and the unit together.
-- A barcode belongs to one item or one unit only, so that a scan has one answer. HotERP says which item has it already.
+- A barcode belongs to one item or one unit only, so that a scan has one answer. HotERP says which item has it already. A
+  barcode is kept exactly as it was scanned.
 
 ### Groups
 

@@ -5,9 +5,10 @@ import { refusals } from '../posting/refusals.js';
 /**
  * Rule 4: once an item has a ledger row, its base unit, decimals and batch tracking stay.
  *
- * The balance rows of the item are written first, in the order of their ids like posting does, and only then is the ledger looked at.
- * So this waits for a posting under way and sees its ledger rows, and a posting that waits for this looks at the item again. Two
- * changes of one item wait for each other the same way. The balance rows get the new base unit, because they show it.
+ * A ledger row is never deleted, so one that is there refuses at once. Without one the balance rows of the item are written, in the
+ * order of their ids like posting does, and then the ledger is looked at again. So this waits for a posting under way and sees its
+ * ledger rows, and a posting that waits for this looks at the item again. Two changes of one item wait for each other the same way.
+ * The balance rows get the new base unit, because they show it.
  */
 export const KeepItemThatMoved = defineHook({
   name: 'erp_item_that_moved',
@@ -24,6 +25,10 @@ export const KeepItemThatMoved = defineHook({
       const { code, base_unit } = { ...ctx.previous, ...ctx.input };
       if (await ctx.api.object('erp_item_unit').findOne({ where: { item, unit: base_unit } }))
         throw { code: 'BASE_UNIT_IS_OTHER_UNIT', params: { item: code } };
+      const refuseIfMoved = async () => {
+        if (await ctx.api.object('erp_stock_ledger').findOne({ where: { item }, fields: ['id'] })) throw { code: 'ITEM_HAS_MOVED', params: { item: code } };
+      };
+      await refuseIfMoved();
       const Balance = ctx.api.object('erp_stock_balance');
       for (let last = ''; ; ) {
         const [balance] = await Balance.find({ where: { item, id: { $gt: last } }, orderBy: [{ field: 'id', order: 'asc' }], fields: ['id'], limit: 1 });
@@ -31,14 +36,14 @@ export const KeepItemThatMoved = defineHook({
         await Balance.update({ unit: base_unit }, { multi: true, where: { id: balance.id } });
         last = balance.id;
       }
-      if (await ctx.api.object('erp_stock_ledger').findOne({ where: { item }, fields: ['id'] })) throw { code: 'ITEM_HAS_MOVED', params: { item: code } };
+      await refuseIfMoved();
     `,
     capabilities: ['api.read', 'api.write'],
     timeoutMs: 5_000,
   },
 });
 
-/** A barcode has one answer, across items and their other units. */
+/** A barcode has one answer, across items and their other units. It is saved as scanned, without spaces around it, and a blank one is none. */
 export const KeepItemBarcode = defineHook({
   name: 'erp_item_barcode',
   label: 'The barcode of an item belongs to nothing else',
@@ -49,8 +54,9 @@ export const KeepItemBarcode = defineHook({
   body: {
     language: 'js',
     source: `
-      const { barcode } = ctx.input;
-      if (!barcode) return;
+      const barcode = ctx.input.barcode.trim() || null;
+      ctx.input.barcode = barcode;
+      if (!barcode || barcode === ctx.previous?.barcode) return;
       const Item = ctx.api.object('erp_item');
       let owner = await Item.findOne({ where: { barcode } });
       if (!owner) {

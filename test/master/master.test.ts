@@ -98,6 +98,52 @@ describe('Rule 11: inactive items and warehouses', () => {
   });
 });
 
+describe('How a code is saved', () => {
+  const codes = async (object: string, name: string) => (await room.rows(object, { name })).map(({ code }) => code).sort();
+  const values = (object: string, code: string, name: string) => ({
+    code, name, ...(object === 'erp_item' ? { base_unit: UNITS.piece, decimals: 0 } : {}), ...(object === 'erp_warehouse' ? { keeper } : {}),
+  });
+  let keeper: string;
+  beforeAll(async () => {
+    [{ keeper }] = await room.rows('erp_warehouse', { code: 'MAIN' }) as [{ keeper: string }];
+  });
+
+  it.each(['erp_item', 'erp_warehouse', 'erp_customer', 'erp_supplier'])('%s: in capitals and without spaces around it, so that it is one code', async (object) => {
+    const name = `Named ${++made}`;
+    const code = `a-${made}`;
+    const { id } = await room.create('masterData', object, values(object, ` ${code}\t`, name));
+    expect(await codes(object, name)).toEqual([`A-${made}`]);
+    for (const again of [code, code.toUpperCase(), ` ${code} `])
+      expect(await add(object, values(object, again, name)), again).toEqual([409, expect.any(String)]);
+    expect(await add(object, values(object, '  ', name))).toEqual([400, expect.stringContaining('Code')]);
+    expect(await edit(object, id, { code: ` b-${made}` })).toBe('ok');
+    expect(await edit(object, id, { code: ' ' })).toEqual([400, expect.stringContaining('Code')]);
+    expect(await edit(object, id, { active: true })).toBe('ok');
+    expect(await codes(object, name)).toEqual([`B-${made}`]);
+  });
+
+  it('in an import and in bulk as well', async () => {
+    const name = `Named ${++made}`;
+    const csv = `Code,Name,Base Unit,Decimals\n c-${made} ,${name},${UNITS.piece},0\n`;
+    const mapping = { Code: 'code', Name: 'name', 'Base Unit': 'base_unit', Decimals: 'decimals' };
+    const imported = await room.call('masterData', 'POST', '/data/erp_item/import', { format: 'csv', csv, mapping });
+    expect(imported.data).toMatchObject({ created: 1 });
+    const many = await room.call('masterData', 'POST', '/data/erp_item/createMany', [values('erp_item', `d-${made} `, name), values('erp_item', `e-${made}`, name)]);
+    expect(said(many)).toBe('ok');
+    expect(await codes('erp_item', name)).toEqual([`C-${made}`, `D-${made}`, `E-${made}`]);
+    const records = (await room.rows('erp_item', { name })).map(({ id, code }) => ({ id, data: { code: ` ${code.toLowerCase()}x` } }));
+    expect(said(await room.call('masterData', 'POST', '/data/erp_item/updateMany', { records }))).toBe('ok');
+    expect(await codes('erp_item', name)).toEqual([`C-${made}X`, `D-${made}X`, `E-${made}X`]);
+  });
+
+  it('and so is the number of a batch', async () => {
+    const batch = { item: room.idOf('GLUE'), expires_on: day(9) };
+    const { id } = await room.create('masterData', 'erp_batch', { ...batch, batch_number: ' lot-7 ' });
+    expect((await room.rows('erp_batch', { id }))[0].batch_number).toBe('LOT-7');
+    expect(await add('erp_batch', { ...batch, batch_number: 'Lot-7' })).toEqual([409, expect.any(String)]);
+  });
+});
+
 describe('Units and barcodes', () => {
   it('refuses the base unit as another unit, from either side', async () => {
     const screw = await newItem();
@@ -127,6 +173,27 @@ describe('Units and barcodes', () => {
     expect(await edit('erp_item_unit', box.id, { barcode: null })).toBe('ok');
     expect(await editItem(chair, { barcode: '4002' })).toBe('ok');
     expect(await edit('erp_item_unit', box.id, { barcode: '4002' })).toEqual(taken('4002', chair));
+  });
+
+  it('saves a barcode without spaces around it and otherwise as scanned, and a blank one as none', async () => {
+    const desk = await newItem({ barcode: ' 0ab1 ' });
+    const chair = await newItem({ barcode: '  ' });
+    await newItem({ barcode: ' ' });
+    const barcodes = async () => (await room.rows('erp_item', { id: { $in: [room.idOf(desk), room.idOf(chair)] } })).map(({ barcode }) => barcode);
+    expect((await barcodes()).sort()).toEqual(['0ab1', null]);
+    expect(await editItem(chair, { barcode: '0ab1 ' })).toEqual([409, `The barcode 0ab1 already belongs to ${desk}.`]);
+    expect(await editItem(desk, { barcode: '0ab1 ' })).toBe('ok');
+    expect(await editItem(chair, { barcode: '0AB1' })).toBe('ok');
+    const box = await room.create('masterData', 'erp_item_unit', { item: room.idOf(desk), unit: UNITS.box, base_units_per_unit: 4, barcode: '  ' });
+    const unit = async () => (await room.rows('erp_item_unit', { id: box.id }))[0].barcode;
+    expect(await unit()).toBeNull();
+    expect(await edit('erp_item_unit', box.id, { barcode: ' 0AB1' })).toEqual([409, `The barcode 0AB1 already belongs to ${chair}.`]);
+    expect(await edit('erp_item_unit', box.id, { barcode: ' 0ab2 ' })).toBe('ok');
+    expect(await unit()).toBe('0ab2');
+    expect(await edit('erp_item_unit', box.id, { barcode: ' ' })).toBe('ok');
+    expect(await unit()).toBeNull();
+    expect(await editItem(desk, { barcode: ' ' })).toBe('ok');
+    expect((await barcodes()).sort()).toEqual(['0AB1', null]);
   });
 });
 
@@ -185,6 +252,18 @@ describe('Deleting master data', () => {
     await level('DESK', store);
     expect((await remove('erp_warehouse', room.idOf(store))).ok).toBe(true);
     expect(await levels('warehouse', room.idOf(store))).toBe(0);
+  });
+
+  it('deletes a warehouse in which only the empty balance of a refused receipt is left', async () => {
+    const store = await newWarehouse();
+    const warehouse = room.idOf(store);
+    await room.closeThrough(day());
+    const receipt = await room.draft({ type: 'receipt', to: store, lines: [{ item: 'DESK', quantity: 1 }] });
+    expect((await room.post(receipt.id)).code).toBe('PERIOD_CLOSED');
+    expect(await room.rows('erp_stock_balance', { warehouse })).toHaveLength(1);
+    expect((await room.call('clerk', 'DELETE', `/data/erp_stock_movement/${receipt.id}`)).ok).toBe(true);
+    expect((await remove('erp_warehouse', warehouse)).ok).toBe(true);
+    expect(await room.rows('erp_stock_balance', { warehouse })).toEqual([]);
   });
 
   it('is for master data only, and takes nothing along when refused', async () => {
