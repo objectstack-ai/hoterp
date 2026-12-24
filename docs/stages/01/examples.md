@@ -662,3 +662,166 @@ manager posts the count again.
 naming SCREW, and on hand is unchanged. The second is posted with one ledger row, −2 SCREW dated T. On hand 100 DESK and 398 SCREW.
 
 Rules 13, 20, 23.
+
+## From the acceptance
+
+Worked out for the acceptance of this stage from the design and the manual alone, before HotERP was started
+([record](acceptance.md)); in EX-01-74 the first reversal was moved forward afterwards, for the reason given there. Several rules
+meet in each. *Now* is what is on hand.
+
+### EX-01-67 Half a gram, a changed can, and taking it back
+
+VARNISH is kept in kg with 3 decimals; a can holds 1.005 kg. Receive into MAIN, on one receipt: line 1: 1.5 cans; line 2: 2.5 cans.
+The can now holds 1.2 kg. Issue 1 can. Reverse the receipt. Reverse the issue, then reverse the receipt again.
+
+**Answer.** Line 1 is 1.5075, exactly half: 1.508. Line 2 is 2.5125: 2.513. Now 4.021; 4 cans on one line would have been 4.020. The
+issue takes 1.200: now 2.821. The first reversal of the receipt is refused: 4.021 asked, 2.821 on hand. After the issue is reversed
+the receipt can be reversed; its lines take 1.508 and 2.513 back although a can holds 1.2 now. Now 0.
+
+Rules 2, 3, 6, 18.
+
+### EX-01-68 Quantities that are refused beside a good line
+
+PAD is kept in pieces with 0 decimals; a bag holds 7.5. ROPE is kept in metres with 1 decimal; a roll holds 30.5. A receipt into MAIN
+has the line 2 rolls of ROPE and one of these: (a) 3 bags of PAD; (b) 0.04 m of ROPE; (c) 2.25 m of ROPE; (d) 0.001 roll of ROPE;
+(e) 4 bags of PAD.
+
+**Answer.** (a) is 22.5 pieces: refused. (b) and (c) have more decimals than ROPE: refused. (d) is 0.0305 m and rounds to 0.0: refused.
+In (a) to (d) nothing of the receipt is posted, the two rolls neither. (e) is posted: 30 PAD and 61.0 m of ROPE.
+
+Rules 1, 2, 5.
+
+### EX-01-69 A late entry is held to every day since
+
+BOARD is kept in pieces. Posted in this order: receipt 84 into MAIN, T−9; transfer 37 from MAIN to SHOP, T−6; issue 29 from SHOP,
+T−4; receipt 15 into MAIN, T−2. Now MAIN 62, SHOP 8. Then, one after the other: (a) issue 48 from MAIN, T−7. (b) issue 47 from MAIN,
+T−7. (c) issue 9 from SHOP, T−5. (d) issue 8 from SHOP, T−6. (e) transfer 5 from MAIN to SHOP, T−8. (f) transfer 15 from MAIN to
+SHOP, T−2. (g) reverse the receipt of 84.
+
+**Answer.** (a) Refused although 62 are there: T−6 would end with 84 − 48 − 37 = −1. (b) Posted, T−6 ends with 0; now MAIN 15.
+(c) Refused, 8 there. (d) Posted, on the day the boards came: SHOP ends T−6 with 29 and T−4 with 0; now SHOP 0. (e) Refused although
+15 are there: T−6 would end with −5. (f) Posted, on the day the 15 came; now MAIN 0, SHOP 15. (g) Refused.
+
+| End of | MAIN | SHOP |
+|---|---|---|
+| T−8 | 84 | 0 |
+| T−7 | 37 | 0 |
+| T−6 | 0 | 29 |
+| T−4 | 0 | 0 |
+| T−2 and T | 0 | 15 |
+
+Rules 6, 9, 14, 18.
+
+### EX-01-70 Filling in batches from two lines, and an expired batch
+
+RESIN is kept in kg with 2 decimals, in batches; a tin holds 1.35 kg. On hand in MAIN:
+
+| Batch | Expires | On hand | How it came |
+|---|---|---|---|
+| P | T+11 | 3.40 | received into MAIN, T−10 |
+| Q | T+11 | 2.05 | received into SHOP, T−20; transferred to MAIN, T−5 |
+| R | never | 6.00 | received into MAIN, T−30 |
+| S | T−1 | 9.00 | received into MAIN, T−40 |
+| U | T+40 | 1.10 | received into MAIN, T−3 |
+
+A draft issue from MAIN, reason *sale*: line 1: 8 tins, no batch; line 2: 0.40 kg of U; line 3: 3.50 kg, no batch. Press Fill in
+Batches, then Post. Delete the line that has no batch, and post.
+
+Then for S: a clerk and a manager each try a sale of 1.00 dated T. A clerk posts 1.00 as *returned to supplier*. A clerk, then the
+manager, posts a sale of 2.00 dated T−2. A clerk, then the manager, posts 0.50 as *scrap*. A clerk transfers 1.50 to SHOP.
+
+**Answer.** The order is Q, which first came on T−20 though to the shop, then P, U, R; S has expired. Line 1 is 10.80 kg.
+
+| Line | Batch | kg |
+|---|---|---|
+| 1 | Q | 2.05 |
+| 2 | U | 0.40, unchanged |
+| 3 | R | 1.35 |
+| 4 | P | 3.40 |
+| 5 | U | 0.70 |
+| 6 | R | 4.65 |
+| 7 | none | 2.15 |
+
+The first posting is refused. Without line 7 it is posted, and only S is left, 9.00. Both sales dated T are refused. After the return
+8.00. The late sale is refused to the clerk and posted by the manager: 6.00. So is the scrap: 5.50. After the transfer MAIN has 4.00
+and SHOP 1.50.
+
+Rules 2, 15, 16, 17, and the role table.
+
+### EX-01-71 A count while people work, and what overtakes it
+
+FILTER is kept in pieces. MAIN receives 113 as *opening stock*, T−3.
+
+1. A clerk enters 108 on count K1. Afterwards a sale of 17 and a purchase of 6 are posted.
+2. The manager presses Work Out Differences, then Post.
+3. A sale of 4 is posted, dated T−1.
+4. The manager posts 2 as *scrap*.
+5. Count K2: 91 entered, posted.
+6. The manager reverses the sale of 17.
+7. Count K3: 90 entered. The manager posts 1 as *found*. Post K3. The quantity is emptied, saved, entered as 91 and saved. Post K3.
+
+**Answer.**
+
+1. Now 102.
+2. In the system 113, difference −5. Now 97. The ledger row is −5, dated T.
+3. Now 93. The answer names FILTER and K1, and FILTER is to be counted again.
+4. Now 91, still to be counted again.
+5. In the system 91, difference 0, no ledger row. No longer to be counted again.
+6. Now 108. The answer names K2, and FILTER is to be counted again.
+7. After the find 109. K3 is refused and names FILTER. After the new entry the system held 109 and the difference is −18. Now 91, and no
+   longer to be counted again.
+
+Rules 20, 21, 22, 22a.
+
+### EX-01-72 More is missing than is left, and a paper's time changed and changed back
+
+(a) MAIN holds 52 HINGE. 40 are entered on a count. 45 are sold. Post the count.
+
+(b) MAIN holds 26 KNOB at the moment M. Then 9 are received. A count gets M as *counted at* and 24 as the quantity. Work Out
+Differences. *Counted at* is changed to the present moment, Work Out Differences again, then back to M, then Post.
+
+**Answer.** (a) The difference is −12 and 7 are left: refused, naming HINGE. Now 7. (b) First 26 and −2. When *counted at* changes both
+are emptied; for the present moment they are 35 and −11. Back at M, Post writes 26 and −2. Now 33.
+
+Rules 20, 23.
+
+### EX-01-73 Taking back a transfer that only one of two counts has seen
+
+MAIN holds 60 BRACKET, SHOP 3. SHOP is counted: 3, posted. 14 are transferred from MAIN to SHOP. MAIN is counted: 45, posted. The
+transfer is reversed.
+
+**Answer.** The count of SHOP finds no difference. After the transfer MAIN 46, SHOP 17. The count of MAIN takes 1 off: 45. After the
+reversal MAIN 59, SHOP 3. Only MAIN is to be counted again: when SHOP was counted, the transfer had not been posted.
+
+Rules 9, 18, 22a.
+
+### EX-01-74 Closing and reopening
+
+MAIN receives 70 TAPE, T−12. The manager closes through T−5 and reverses the receipt with the date T−12. Issue 5 dated T−5; issue 5
+dated T−4. The manager adds a closing through T−8. Issue 6 dated T−7; issue 6 dated T−8. Reverse the receipt with the date T. A closing
+through T+1.
+
+**Answer.** The reversal is refused for its date alone, since all 70 are there. The first issue is refused, the second posted: 65. After
+the earlier closing the issue dated T−7 is posted: 59. The one dated T−8 is refused. The reversal dated T is refused, because 59 are
+less than 70. A closing after today is refused.
+
+Rules 6, 12, 13, 18.
+
+### EX-01-75 The last day of a batch, and what runs low
+
+LACQUER is kept in kg with 1 decimal, in batches. MAIN holds 7.5 of batch U, which expires on T, and 9.0 of batch V, which expired on
+T−1. The minimum is 10, the target 26. The hourly check runs. 2.5 of a batch without expiry are received, and the check runs. 0.1 of U
+is issued, and the check runs.
+
+**Answer.** 7.5 can be used: low, suggested 18.5, one notice to the keeper. Then exactly 10.0: not low, no suggestion. Then 9.9: low,
+suggested 16.1, a second notice.
+
+Rules 16, 24, 25.
+
+### EX-01-76 Many issues of the same goods at once
+
+MAIN holds 100 CASTOR. 40 people post an issue of 7 each at the same moment.
+
+**Answer.** 14 are posted, 26 are refused because there is not enough, 2 are left.
+
+Rules 6, 8.
