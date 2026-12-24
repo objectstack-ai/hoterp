@@ -1,0 +1,20 @@
+import type { ObjectTranslationData } from '@objectstack/spec/system';
+
+export const erp_stock_count_line: ObjectTranslationData = {
+  label: '盘点明细',
+  pluralLabel: '盘点明细',
+  description: '盘点单上的一种物料及其一个批次。',
+  fields: {
+    stocktake: { label: '盘点单', inlineTitle: '明细', relatedListTitle: '明细' },
+    line_number: { label: '行号' },
+    barcode: { label: '条码', help: '扫描或输入条码，保存时自动填入物料。按基本单位盘点。' },
+    item: { label: '物料' },
+    batch: { label: '批次' },
+    counted_quantity: { label: '盘点数量', help: '按物料的基本单位填写。没有盘点的留空；填 0 表示一件也没有。' },
+    counted_on: { label: '盘点于', help: '首次保存数量的时间。要重新盘点，先清空数量并保存，再重新填写。' },
+    system_quantity: { label: '系统数量', help: '盘点当时系统里的数量，由“计算差异”或“过账”算出。' },
+    difference: { label: '差异' },
+    batch_key: { label: '物料和批次' },
+  },
+  _views: { default: { label: '全部明细' } },
+};

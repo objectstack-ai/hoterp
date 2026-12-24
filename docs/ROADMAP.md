@@ -18,8 +18,8 @@ installs and can be used for real work. Stage 3 completes purchasing, sales and 
 Every stage also passes this: **an AI agent makes one business change from one sentence by a customer, and the change is still there
 after the app is upgraded.**
 
-Every stage includes phone use, permissions, demo data and the user manual, in English only for the first version. The equipment half of stage 6 does not
-depend on production and may run beside stage 4.
+Every stage includes phone use, permissions, demo data and the user manual. Screens are in English and Simplified Chinese, the manual
+and the demo data in English only for now. The equipment half of stage 6 does not depend on production and may run beside stage 4.
 
 "Done when" is the headline. The full gate is the stage's worked examples and acceptance record, described in
 [`AGENTS.md`](../AGENTS.md) under *How a stage is built*.
