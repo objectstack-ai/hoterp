@@ -4,7 +4,10 @@ What each version of HotERP brings, and what it asks of whoever runs the server.
 
 ## 0.2.0
 
-The first release. It covers **stock**, for one company on its own server, and runs on ObjectStack 19.0.0 and PostgreSQL 17.
+**Never published.** A number such as 1.05, typed into a table of lines, is stored as 15 on ObjectStack 19.0.0, without an error. The first
+version that is published brings what stands here, on a platform that repairs it.
+
+It covers **stock**, for one company on its own server, and runs on ObjectStack 19.0.0 and PostgreSQL 17.
 
 - **Your lists.** Items with other units, barcodes, batches and expiry dates; warehouses, customers and suppliers; imported from Excel or CSV.
 - **Receipts, issues and transfers**, by hand, by barcode or from a spreadsheet. HotERP refuses to post more than is there, today or on any

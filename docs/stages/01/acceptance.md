@@ -10,6 +10,11 @@ the design of stage 3 only. From `049286f` to `1c8c090` nothing changed in objec
 number and the description of the app, the mark in the menu, one Chinese sentence, the README, the changelog and the designs, pages of the manual
 and of the website, and tests with their settings. On `1c8c090` the installation, the imports and the new pages were tried again.
 
+**After this record** a fault of the platform was found that this acceptance had missed: `1.05` typed key by key into a table of lines is stored
+as `15`, without an error ([objectstack#45072](https://github.com/objectstack-ai/objectstack/pull/45072)). The browser tests fill a field in
+one step and cannot show it. So 0.2.0 was not published. Before the first release, on a platform with the repair, the numbers 1.05, 0.05 and
+10.005 are typed into the lines of a movement and of a count and read back, and the checks are repeated.
+
 In the first pass, on `fa64f5f6`, stock itself was right, but checks 1, 3 and 11 failed. What could lose something or put a wrong number
 into the ledger has been repaired, and all checks but the two weeks of work were done again. Nothing is left that holds the release. What is
 left is listed under [What is still open](#what-is-still-open).
