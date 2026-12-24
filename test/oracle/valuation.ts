@@ -199,6 +199,8 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
   const setCost = (day: Day, document: string, line: number) => entriesInForce(day, 'set cost')
     .flatMap((entry) => entry.lines.filter((one) => one.document === document && one.line === line).map(({ amount }) => ({ date: entry.date, amount })))
     .sort((a, b) => compare(a.date, b.date)).at(-1)?.amount;
+  /** The cost set for a line, for the part of what it keeps that is not billed. */
+  const atSetCost = (open: bigint, kept: bigint, set: bigint) => divide(divide(kept * set, ONE, step) * open, kept, step);
   const orderCost = (day: Day, order: string, line: number) => {
     const found = orderCosts.get(keyOf(order, String(line))) ?? [];
     return found.filter((one) => one.day <= day).at(-1) ?? found[0];
@@ -237,7 +239,7 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
       const line = movement?.lines.find((one) => one.line === row.line);
       const set = setCost(day, row.document, row.line);
       let own: bigint | undefined;
-      if (set !== undefined) own = divide(open * set, ONE, step);
+      if (set !== undefined) own = atSetCost(open, kept, set);
       else if (line?.unitCost !== undefined) {
         const whole = divide(parseDecimal(line.quantity)! * parseDecimal(line.unitCost)!, ONE, step);
         own = divide(whole * open, row.quantity, step);
@@ -271,7 +273,7 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
         if (open[at] === 0n || (hasPrice && cost.rate !== null)) return;
         const { document, line } = ledger[index];
         const set = hasPrice ? undefined : setCost(day, document, line);
-        if (set !== undefined) value.expected = divide(open[at] * set, ONE, step);
+        if (set !== undefined) value.expected = atSetCost(open[at], kept[at], set);
         else Object.assign(value, { costlessQuantity: open[at], wantsRate: hasPrice });
       });
     }

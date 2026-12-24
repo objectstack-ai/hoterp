@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
-  bought, buy, confirm, countOf, deliver, ITEMS, model, move, OK, receive, refusedBy, reopen, sendBack, sold, T, using,
+  bought, buy, confirm, countOf, deliver, ITEMS, model, move, OK, receive, refusedBy, reopen, sendBack, setLine, sold, T, using,
 } from './bench';
 import { addCost, begin, billed, billReversed, credit, credited, issued, left, missing, ordered, plain, received, setCost, valueRows, worth } from './cost-bench';
 import { brokenCosts, brokenMonth, changedWhenClosed, costBooksOf, outOfBalance, summed, type CostBooks } from './cost-holds';
@@ -156,6 +156,27 @@ describe('bought without an order', () => {
     expect(model.costs.figures(null, T()).receivedNotBilled).toBe('180');
     done(model.costs.reverse('C'));
     expect(worth('R')).toEqual(['250']);
+  });
+
+  it('rule 75: of a set cost, too, the whole is rounded before it is shared', () => {
+    received('R', [['DESK', 6]], { date: T(-9) });
+    done(setCost('C', 'R', '10.001', { date: T(-8) }));
+    billed('B', [{ goods: plain('R'), quantity: 3, amount: 31.5 }], { date: T(-7) });
+    // 60.01 for all six, so 30.01 for three.
+    expect(model.costs.figures(null, T()).receivedNotBilled).toBe('30.01');
+  });
+
+  it('rule 75: a set cost holds again when a Confirm takes the price away', () => {
+    bought('P', [['DESK', 10, { price: null }]]);
+    get('R', 10, -5);
+    done(setCost('C', 'R', 30, { date: T(-4) }));
+    const confirmAt = (price: number | null) => {
+      reopen('P');
+      done(setLine('P', 1, { price }));
+      confirm('P');
+      return worth('R');
+    };
+    expect([confirmAt(40), confirmAt(null)]).toEqual([['400'], ['300']]);
   });
 
   it('rule 75: a cost that was typed wrong gives way to the one set, and is back when that is reversed', () => {

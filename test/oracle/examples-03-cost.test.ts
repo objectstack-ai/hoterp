@@ -1,6 +1,6 @@
 /** The worked examples of docs/stages/03/examples.md that name a cost, an average or a margin. Each test names the one it checks. */
 import { beforeEach, describe, expect, it } from 'vitest';
-import { bought, confirm, countOf, deliver, model, move, moveTo, OK, receive, refusedBy, REPLACED, reopen, sendBack, setLine, sold, T } from './bench';
+import { bought, buy, confirm, countOf, deliver, ITEMS, model, move, moveTo, OK, receive, refusedBy, REPLACED, reopen, sendBack, setLine, sold, T } from './bench';
 import { addCost, begin, billed, billReversed, credit, credited, issued, left, missing, ordered, plain, received, setCost, valueRows, worth } from './cost-bench';
 import { may } from './roles';
 
@@ -599,5 +599,295 @@ describe('where two rules meet', () => {
     expect(model.closeAccounts(T(-1), ['accounts'])).toEqual(refusedBy('role'));
     done(model.closeAccounts(T(-1), ['accounts manager']));
     expect(may(['employee', 'clerk', 'manager', 'accounts', 'accounts manager'], 'write a value row')).toBe(false);
+  });
+});
+
+describe('what the second calculation asked', () => {
+  const euro = (from: string, buys: string) => done(model.money.saveExchangeRate({ currency: 'EUR', from, buys }));
+  const closeThrough = (day: string) => {
+    done(model.close(day));
+    model.costs.run();
+    done(model.closeAccounts(day));
+  };
+  const lines = () => {
+    const journals = model.costs.export();
+    if (!Array.isArray(journals)) throw new Error('refused');
+    return journals.map((journal) => journal.lines);
+  };
+  const figure = (name: 'billedNotHere' | 'receivedNotBilled', day = 0) => model.costs.figures(null, T(day))[name];
+  const marginsOf = () => model.costs.margins()!.map(({ date, amount, cost, margin }) => [date, amount, cost, margin]);
+
+  it('EX-03-115 credited short', () => {
+    const sentBack = (quantity: number) => {
+      begin();
+      received('S', [['DESK', 10, 10]], { date: T(-11) });
+      buyDesks(100);
+      get('R', 10, -10);
+      billed('B', [{ goods: ordered('P'), quantity: 10, amount: 1000 }], { date: T(-9) });
+      done(sendBack('R', [[1, quantity]], { date: T(-6) }));
+    };
+    sentBack(10);
+    expect([left(), figure('billedNotHere')]).toEqual([stock(10, 100), '1000']);
+    credited('C1', [{ bill: 'B', quantity: 10, amount: 900 }], { date: T(-5) });
+    expect([left(), figure('billedNotHere')]).toEqual([stock(10, 100), '0']);
+    expect(model.costs.creditedShort()).toEqual([{ bill: 'B', line: 1, amount: '100' }]);
+    closeThrough(T(-4));
+    expect(lines()).toMatchObject([{ 'cost of goods: credited short': '100' }]);
+    credited('C2', [{ bill: 'B', amount: 100 }], { date: T(-3) });
+    expect(model.costs.creditedShort()).toEqual([]);
+
+    sentBack(6);
+    const kept = (day: number) => valueRows('R').filter(([date, kind]) => date <= T(day) && kind.startsWith('price')).reduce((sum, [, , amount]) => sum + Number(amount), 0);
+    expect([kept(-6), figure('billedNotHere', -6)]).toEqual([400, '600']);
+    credited('C', [{ bill: 'B', quantity: 6, amount: 500 }], { date: T(-5) });
+    expect([kept(-6), kept(-5), figure('billedNotHere')]).toEqual([400, 500, '0']);
+    expect(model.costs.creditedShort()).toEqual([]);
+  });
+
+  it('EX-03-116 what an added cost can name', () => {
+    model.saveGroup('SERVICES');
+    done(model.saveItem({ ...ITEMS.ASSEMBLY, group: 'SERVICES' }));
+    model.money.saveGroupAccounts('SERVICES', { purchases: 'purchased services' });
+    buyDesks(100);
+    bought('W', [['ASSEMBLY', 1, { price: 30 }]]);
+    get('R', 10, -5);
+    billed('B', [{ goods: ordered('P'), quantity: 10, amount: 1000 }, { category: 'Freight', amount: 50 }, { goods: ordered('W'), quantity: 1, amount: 30 }], { date: T(-4) });
+    const add = (line: number) => addCost(`F${line}`, ['R'], { bill: { bill: 'B', line }, date: T(-3) });
+    expect(add(1)).toEqual(refusedBy(76));
+    done(add(2));
+    done(add(3));
+    expect(worth('R')).toEqual(['1080']);
+    closeThrough(T(-1));
+    expect(lines()).toEqual([{ stock: '1080', Freight: '-50', 'purchased services': '-30', 'cost of goods': '-1000' }]);
+  });
+
+  it('EX-03-117 a set cost, and then a price', () => {
+    moveTo(T(-5));
+    buyDesks(null);
+    get('R', 10, -10);
+    done(setCost('C', 'R', 90, { date: T(-8) }));
+    issued('I', [['DESK', 4]], { date: T(-7) });
+    reopen('P');
+    done(setLine('P', 1, { price: 100 }));
+    confirm('P');
+    moveTo(T());
+    billed('B', [{ goods: ordered('P'), quantity: 6, amount: 660 }], { date: T(-3) });
+    expect([-8, -7, -5, -3].map((day) => left('DESK', T(day)).value)).toEqual(['900', '540', '600', '636']);
+    expect(valueRows('I')).toEqual([[T(-7), 'average', '-360'], [T(-5), 'average', '-40'], [T(-3), 'average', '-24']]);
+    expect(valueRows('R').slice(-2)).toEqual([[T(-3), 'price, expected', '-600'], [T(-3), 'price', '660']]);
+
+    begin();
+    buyDesks(null);
+    get('R', 10, -10);
+    done(setCost('C1', 'R', 90, { date: T(-8) }));
+    done(setCost('C2', 'R', 95, { date: T(-6) }));
+    done(model.costs.reverse('C2', { date: T(-4) }));
+    done(setCost('C3', 'R', 80, { date: T(-7) }));
+    expect([-8, -7, -6, -5, -4, 0].map((day) => worth('R', T(day))[0])).toEqual(['900', '800', '950', '950', '800', '800']);
+  });
+
+  it.each([['3.33333', '-10', ['3.33', '3.34', '3.33'], 10], ['3.33667', '-10.01', ['3.34', '3.34', '3.33'], 10.01]] as const)(
+    'EX-03-118 brought back in parts, one on the same day: received at %s', (cost, gone, back, value) => {
+      received('R', [['DESK', 3, cost]], { date: T(-9) });
+      sold('A', [['DESK', 3]]);
+      done(deliver([['A', 1, 3]], { id: 'D', date: T(-8) }));
+      for (const day of [-8, -6, -4]) done(sendBack('D', [[1, 1]], { id: `E${day}`, date: T(day) }));
+      expect(worth('D')).toEqual([gone]);
+      expect([-8, -6, -4].flatMap((day) => worth(`E${day}`))).toEqual(back);
+      expect(left()).toEqual(stock(3, value));
+    });
+
+  it('EX-03-119 a return reversed between two others', () => {
+    bought('P', [['DESK', 3, { price: '3.33333' }]]);
+    get('R', 3, -10);
+    sold('A', [['DESK', 3]]);
+    done(deliver([['A', 1, 3]], { id: 'D', date: T(-8) }));
+    for (const day of [-8, -7]) done(sendBack('D', [[1, 1]], { id: `E${day}`, date: T(day) }));
+    expect(worth('E-7')).toEqual(['3.34']);
+    done(model.reverseDocument('E-7', 'X', { date: T(-6) }));
+    for (const day of [-5, -4]) done(sendBack('D', [[1, 1]], { id: `E${day}`, date: T(day) }));
+    expect([worth('E-7', T(-7)), worth('E-7'), worth('X')]).toEqual([['3.34'], ['3.33'], ['-3.33']]);
+    expect([worth('E-5'), worth('E-4'), left()]).toEqual([['3.34'], ['3.33'], stock(3, 10)]);
+    billed('B', [{ goods: ordered('P'), quantity: 3, amount: 10.6 }], { date: T(-2) });
+    expect(['D', 'E-8', 'E-7', 'E-5', 'E-4', 'X'].map((id) => valueRows(id).at(-1))).toEqual(
+      ['-0.6', '0.2', '0.2', '0.2', '0.2', '-0.2'].map((amount) => [T(-2), 'average', amount]));
+    expect(left()).toEqual(stock(3, 10.6));
+  });
+
+  it('EX-03-120 tax that is a cost, in euros', () => {
+    euro(T(-9), '0.784');
+    done(model.money.saveTaxRate({ code: 'NON-REFUNDABLE', percent: '7.25', isCost: true }));
+    bought('P', [['DESK', 10, { price: 13, taxRate: 'NON-REFUNDABLE' }]], { partner: 'HOLZ' });
+    get('R', 10);
+    expect(worth('R')).toEqual(['177.84']);
+    billed('B', [{ goods: ordered('P'), quantity: 10, amount: 130 }], { currency: 'EUR' });
+    expect(model.money.showBill('B').lines[0].tax).toBe('9.43');
+    expect(worth('R')).toEqual(['177.85']);
+    credited('C1', [{ bill: 'B', amount: 100 }], { currency: 'EUR' });
+    expect(worth('R')).toEqual(['41.05']);
+    credited('C2', [{ bill: 'B', amount: 30 }], { currency: 'EUR' });
+    expect(worth('R')).toEqual(['0']);
+  });
+
+  it('EX-03-121 a part went back, the rest has no cost', () => {
+    received('S', [['DESK', 2, '3.335']], { date: T(-9) });
+    buyDesks(null);
+    get('R', 10, -8);
+    done(sendBack('R', [[1, 3]], { id: 'E', date: T(-5) }));
+    expect([worth('R', T(-6)), worth('R'), worth('E')]).toEqual([['33.35'], ['33.36'], ['-10.01']]);
+    // With the 6.67 of the two others.
+    expect([figure('receivedNotBilled', -6), figure('receivedNotBilled')]).toEqual(['40.02', '30.02']);
+    expect(left()).toEqual(stock(9, 30.02));
+  });
+
+  it('EX-03-122 a plain receipt billed in part', () => {
+    received('R', [['DESK', 6, '10.001']], { date: T(-3) });
+    billed('B', [{ goods: plain('R'), quantity: 3, amount: 31.5 }]);
+    expect(valueRows('R')).toEqual([[T(-3), 'price, expected', '60.01'], [T(), 'price, expected', '-30'], [T(), 'price', '31.5']]);
+    expect(figure('receivedNotBilled')).toBe('30.01');
+  });
+
+  it('EX-03-123 freight on goods without a price', () => {
+    received('S', [['DESK', 10, 10]], { date: T(-5) });
+    buyDesks(null);
+    get('R', 10, -3);
+    done(addCost('F', ['R'], { amount: 50, date: T(-3) }));
+    expect(valueRows('R')).toEqual([[T(-3), 'added', '50'], [T(-3), 'average', '100']]);
+    expect([left(), missing()]).toEqual([stock(20, 250), ['DESK']]);
+  });
+
+  it('EX-03-124 freight that was credited in part', () => {
+    received('R', [['DESK', 10, 100]], { date: T(-9) });
+    billed('B', [{ goods: plain('R'), quantity: 10, amount: 1000 }], { date: T(-8) });
+    billed('FREIGHT', [{ category: 'Freight', amount: 100 }], { date: T(-7) });
+    credited('C', [{ bill: 'FREIGHT', amount: 20 }], { date: T(-6) });
+    done(addCost('F', ['R'], { bill: { bill: 'FREIGHT', line: 1 }, date: T(-5) }));
+    expect(worth('R')).toEqual(['1080']);
+    closeThrough(T(-1));
+    expect(lines()).toEqual([{ stock: '1080', Freight: '-80', 'cost of goods': '-1000' }]);
+  });
+
+  it('EX-03-125 freight entered late', () => {
+    for (const [order, quantity, price] of [['P1', 10, 90], ['P2', 30, 10], ['P3', 60, 5]] as const) {
+      buyDesks(price, quantity, order);
+      get(`R of ${order}`, quantity, -9, order);
+    }
+    billed('B1', [{ goods: ordered('P1'), quantity: 10, amount: 1000 }], { date: T(-3) });
+    done(addCost('F', ['R of P1', 'R of P2', 'R of P3'], { amount: 100, date: T(-5) }));
+    const added = () => ['P1', 'P2', 'P3'].map((order) => valueRows(`R of ${order}`).filter(([, kind]) => kind === 'added'));
+    const shares = ['62.5', '18.75', '18.75'].map((amount) => [[T(-5), 'added', amount]]);
+    expect(added()).toEqual(shares);
+    billed('B2', [{ goods: ordered('P2'), quantity: 30, amount: 360 }]);
+    expect(added()).toEqual(shares);
+  });
+
+  it('EX-03-126 a price that comes later', () => {
+    moveTo(T(-30));
+    buyDesks(null, 100);
+    moveTo(T(-2));
+    get('R', 100, -28);
+    issued('I', [['DESK', 40]], { date: T(-20) });
+    reopen('P');
+    done(setLine('P', 1, { price: 50 }));
+    confirm('P');
+    expect([left('DESK', T(-3)), left('DESK', T(-2))]).toEqual([stock(60, 0), stock(60, 3000)]);
+    expect([valueRows('R'), valueRows('I')]).toEqual([[[T(-2), 'price, expected', '5000']], [[T(-2), 'average', '-2000']]]);
+
+    begin();
+    euro(T(-9), '0.80');
+    euro(T(-2), '0.784');
+    moveTo(T(-5));
+    bought('P', [['DESK', 10, { price: 80 }]], { partner: 'HOLZ' });
+    get('R', 10, -5);
+    moveTo(T(-1));
+    reopen('P');
+    confirm('P');
+    expect([worth('R', T(-2)), worth('R', T(-1))]).toEqual([['1000'], ['1020.41']]);
+  });
+
+  it('EX-03-127 no rate yet', () => {
+    buy('P', [['DESK', 10, { price: 80 }]], { partner: 'HOLZ' });
+    expect(model.confirm('P')).toEqual(refusedBy(55));
+    euro(T(), '0.8');
+    done(model.confirm('P'));
+  });
+
+  it('EX-03-128 zero, but nothing is missing', () => {
+    received('R', [['SCREW', 200, '0.004']], { date: T(-3) });
+    done(countOf('SCREW', 201));
+    expect([worth(model.ledger().at(-1)!.document), missing()]).toEqual([['0'], []]);
+
+    begin();
+    received('R', [['DESK', 10]], { reason: 'opening stock', partner: undefined, date: T(-9) });
+    sold('A', [['DESK', 4]]);
+    done(deliver([['A', 1, 4]], { id: 'D', date: T(-8) }));
+    done(sendBack('D', [[1, 2]], { id: 'E', date: T(-7) }));
+    expect([worth('E'), model.costs.missing()]).toEqual([['0'], [{ item: 'DESK', document: 'R', line: 1 }]]);
+    done(setCost('C', 'R', 90));
+    expect([worth('E'), missing()]).toEqual([['180'], []]);
+  });
+
+  it('EX-03-129 the margin of a bill that is reversed', () => {
+    moveTo('2027-02-10');
+    received('R', [['DESK', 10, 115]], { date: '2027-01-10' });
+    sold('A', [['DESK', 10, { price: 180 }], ['ASSEMBLY', '3.5', { price: 40 }]]);
+    done(deliver([['A', 1, 10]], { date: '2027-01-20' }));
+    done(deliver([['A', 2, '3.5']], { date: '2027-01-20' }));
+    billed('B', [{ goods: ordered('A'), quantity: 10, amount: 1800 }], { side: 'sales', date: '2027-01-20' });
+    billReversed('B', '2027-02-02');
+    billed('B2', [{ goods: ordered('A', 2), quantity: 3.5, amount: 140 }], { side: 'sales', date: '2027-02-03' });
+    expect(marginsOf()).toEqual([
+      ['2027-01-20', '1800', '1150', '650'], ['2027-02-02', '-1800', '-1150', '-650'], ['2027-02-03', '140', '0', '140'],
+    ]);
+  });
+
+  it('EX-03-130 found without a count', () => {
+    received('R', [['DESK', 10, 10]], { date: T(-9) });
+    received('F', [['DESK', 2]], { reason: 'found', partner: undefined, date: T(-8) });
+    expect([worth('F'), missing()]).toEqual([['20'], []]);
+    closeThrough(T(-1));
+    expect(model.costs.closings()[0].changes).toEqual({ bought: '100', counts: '20' });
+    expect(lines()).toEqual([{ stock: '120', 'received, not billed': '-100', 'count differences': '-20' }]);
+  });
+
+  it('EX-03-131 reopened to the middle of a month', () => {
+    moveTo('2027-03-10');
+    const on = (day: string) => `2027-${day}`;
+    buyDesks(100);
+    done(receive([['P', 1, 10]], { date: on('01-05') }));
+    sold('A', [['DESK', 10]]);
+    done(deliver([['A', 1, 4]], { date: on('01-07') }));
+    issued('S', [['DESK', 1]], { reason: 'scrap', date: on('01-08') });
+    billed('B1', [{ goods: ordered('P'), quantity: 6, amount: 660 }], { date: on('01-09') });
+    done(deliver([['A', 1, 2]], { date: on('01-18') }));
+    done(deliver([['A', 1, 1]], { date: on('02-09') }));
+    const closeBoth = () => ['01-31', '02-28'].forEach((day) => closeThrough(on(day)));
+    closeBoth();
+    expect(left('DESK', on('01-15')).value).toBe('530');
+    expect(lines()).toEqual([
+      { stock: '318', scrap: '106', 'received, not billed': '-400', 'cost of goods': '-24' }, { stock: '-106', 'cost of goods': '106' },
+    ]);
+    done(model.closeAccounts(on('01-15')));
+    billed('B2', [{ goods: ordered('P'), quantity: 4, amount: 420 }], { date: on('01-20') });
+    closeThrough(on('01-31'));
+    expect(lines()).toEqual([{ stock: '6', scrap: '2', 'received, not billed': '400', 'cost of goods': '-408' }]);
+    closeThrough(on('02-28'));
+    expect(lines()).toEqual([{ stock: '-2', 'cost of goods': '2' }]);
+    expect(left('DESK', on('01-15')).value).toBe('530');
+    // Rule 89: the months begin where the closings that still held had ended.
+    expect(model.costs.closings().map(({ from, through }) => [from, through])).toEqual([
+      [null, on('01-31')], [on('02-01'), on('02-28')], [null, on('01-31')], [on('02-01'), on('02-28')],
+    ]);
+  });
+
+  it('EX-03-132 reversed as of a day when some of it was back', () => {
+    received('R', [['DESK', 10, 10]], { date: T(-9) });
+    sold('A', [['DESK', 10]]);
+    done(deliver([['A', 1, 10]], { id: 'D', date: T(-8) }));
+    done(sendBack('D', [[1, 3]], { id: 'E', date: T(-7) }));
+    done(model.reverseDocument('E', 'E back', { date: T(-2) }));
+    expect(model.reverseDocument('D', 'D back', { date: T(-5) })).toEqual(refusedBy(40));
+    done(model.reverseDocument('D', 'D back', { date: T(-2) }));
+    expect(left()).toEqual(stock(10, 100));
   });
 });

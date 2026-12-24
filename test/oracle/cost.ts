@@ -405,8 +405,8 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
 
   const closingOf = (day: Day): Closing => {
     const end = sinceTheBeginning(day);
-    const before = stock.accountsClosedThrough();
-    return { through: day, figures: figures(before === '' ? null : addDays(before, 1), day, end), accounts: accountsOf(end) };
+    const before = closed.at(-1);
+    return { through: day, figures: figures(before ? addDays(before.through, 1) : null, day, end), accounts: accountsOf(end) };
   };
   /** Rule 88, and rule 89 for the figures that are stored. A reopening waits for nothing and stores none. */
   const mayClose = (day: Day) => {

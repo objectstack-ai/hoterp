@@ -175,9 +175,7 @@ expect(changedWhenClosed(before, books)).toEqual([]);     // nothing in closed a
 - `missing()`, `addedToGone()` and `creditedShort()` are the three lists for Accounts. `orderCosts` shows what each Confirm wrote about an order line.
 
 It leaves out the production of stage 4 (rule 79 for work orders, the kinds *material* and *work*), so a story has either `costs` or
-`making`, not both; who sees which cost on which screen, and
-how far a run of the job came. Where the design can be read in two ways, the card of this calculation
-([#110](https://github.com/objectstack-ai/hoterp/issues/110)) lists what the model does for now.
+`making`, not both; who sees which cost on which screen, and how far a run of the job came.
 
 ## Checking work orders, issues and reports
 
