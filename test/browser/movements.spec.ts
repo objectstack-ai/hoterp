@@ -1,4 +1,4 @@
-import { devices, expect, test, type Page } from '@playwright/test';
+import { devices, expect, test, type Locator, type Page } from '@playwright/test';
 import { day, UNITS } from '../fixtures/stock-company';
 import type { User } from '../kit/app';
 import { runStockroom } from '../movements/stockroom';
@@ -134,6 +134,47 @@ for (const [screen, use] of [['a desktop', {}], ['a phone', phoneOf('iPhone 13')
       await row.getByRole('textbox', { name: 'Unit' }).fill(UNITS.box);
       await page.getByRole('button', { name: 'Save' }).click();
       await expect.poll(saved).toEqual([['SCREW', 3, UNITS.box, 600]]);
+    });
+
+    test('the lines of a saved draft keep the item and the unit that are entered after Edit', async ({ page }) => {
+      const draft = await room.draft({ type: 'receipt', to: 'MAIN', lines: [{ item: 'OIL', quantity: 1 }] });
+      await open(page, room.users.clerk, `erp_stock_movement/record/${draft.id}`);
+      await expect(page.getByText('Draft', { exact: true }).first()).toBeVisible();
+      const form = await openForm(page, use);
+      const rows = linesIn(form);
+      const enter = async (row: Locator, quantity: number, unit?: string) => {
+        await expect(row.getByRole('textbox', { name: 'Barcode' })).toHaveValue('');
+        await row.getByRole('spinbutton', { name: 'Quantity' }).fill(String(quantity));
+        if (unit) await row.getByRole('textbox', { name: 'Unit' }).fill(unit);
+      };
+      // Another item on a line that is there, a new line, and a new line on which the wrong item was chosen first. The screw has a barcode.
+      await chooseItem(rows.nth(0), 'Screw');
+      await enter(rows.nth(0), 3, UNITS.box);
+      await form.getByRole('button', { name: 'Add line' }).click();
+      await chooseItem(rows.nth(1), 'Screw');
+      await enter(rows.nth(1), 4, UNITS.box);
+      await form.getByRole('button', { name: 'Add line' }).click();
+      await chooseItem(rows.nth(2), 'Screw');
+      await chooseItem(rows.nth(2), 'Oil');
+      await enter(rows.nth(2), 6);
+      await form.getByRole('button', { name: 'Update' }).click();
+
+      const saved = async () => (await room.rows('erp_stock_movement_line', { stock_movement: draft.id }))
+        .sort((a, b) => a.line_number - b.line_number)
+        .map((line) => [room.codeOf(line.item), Number(line.quantity), line.unit, Number(line.base_quantity)]);
+      await expect.poll(saved).toEqual([['SCREW', 3, UNITS.box, 600], ['SCREW', 4, UNITS.box, 800], ['OIL', 6, UNITS.litre, 6]]);
+    });
+
+    test('a barcode that contradicts the chosen item is refused, and the message names both', async ({ page }) => {
+      await open(page, room.users.clerk, 'erp_stock_movement/new');
+      await fillHead(page, 'Receipt', 'Purchase', 'To Warehouse');
+      await page.getByRole('button', { name: 'Add line' }).click();
+      const row = linesIn(page.getByRole('main'));
+      await chooseItem(row, 'Oil');
+      await row.getByRole('spinbutton', { name: 'Quantity' }).fill('3');
+      await row.getByRole('textbox', { name: 'Barcode' }).fill(BARCODE);
+      await page.getByRole('button', { name: 'Save' }).click();
+      await expect(page.getByText(`${BARCODE} is DESK in H87, but the line says OIL in LTR.`).first()).toBeVisible();
     });
   });
 }

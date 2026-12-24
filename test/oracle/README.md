@@ -16,6 +16,9 @@ the design says who is right, and where the design is silent, the question goes 
 | `story.ts` | `story()`: random documents from a seed, with a switch for each kind |
 | `trade-story.ts` | the orders, receipts, deliveries, returns and reservations of a story |
 | `decimal.ts` | decimals as whole numbers |
+| `maintenance.ts` | equipment: `createWorkshop()` is the whole model with plans, jobs, standstills and parts on top, see below |
+| `maintenance-roles.ts`, `maintenance-holds.ts`, `maintenance-story.ts` | for equipment what `roles.ts`, `holds.ts` and `story.ts` are for the rest |
+| `calendar.ts` | days, weeks, months and years counted on, and the clock of a time zone |
 
 `examples.test.ts` and `examples-02.test.ts` hold the model to every worked example of the two stages, `rules.test.ts` and
 `rules-02.test.ts` to points of the rules that no example reaches. `bench.ts` is what the two of stage 2 share. The examples of
@@ -90,6 +93,46 @@ expect(takenFromReserved(before, books)).toEqual([]);     // not after a count, 
 It leaves out purchase requests (rules 46 and 49, and the request side of 47), a line's *warehouse* proposed by its order, addresses
 as records (an address is a text), notices, comments and the date of a reservation run. A document of stage 1 and one of stage 2 must
 not share an id; the model checks that only when the later one is of stage 2.
+
+## Checking maintenance
+
+`maintenance.ts` is part 6E-1 of [`docs/stages/06-equipment/design.md`](../../docs/stages/06-equipment/design.md), rules 151 to 173 as far
+as they speak of time. `examples-06-equipment.test.ts` holds it to every example of that part, `rules-06-equipment.test.ts` to what they
+do not reach. A story is a year in a workshop, with the hourly check about once a day:
+
+```ts
+const places = workplace(today);                          // create the same records in the app; PEOPLE says who holds which sets
+let moment = Date.parse(today);
+const workshop = createWorkshop({ timeZone, now: () => moment });
+furnish(workshop, places);
+
+for (const step of workshopStory({ seed, today, timeZone, days: 365, kinds: { reopen: false } })) {
+  moment = step.at;                                       // the app's clock too
+  const answer = await inTheApp(step);                    // yours: sign in as step.by and do it
+  expect(playWorkshop(workshop, step).ok).toBe(answer.ok);
+  expect(amiss(books)).toEqual([]);                       // `WorkshopBooks`, filled in from the app's database
+  if (step.do === 'check') expect(amissAfterCheck(books)).toEqual([]);
+}
+// then compare workshop.job(id), plan(id), standstills(), standstillsByMonth(), usedOnJob(id) and usedOnEquipment(code) with the app's
+```
+
+- **Match the jobs** as they are made. An action's answer names them: `made`, and `repair` for the one from steps that are not OK. Those
+  of a check have one job for each plan, so match them by plan. Which of them has the lower number is not a rule.
+- The drafts of Ask for Parts are called `J000007-1`, `J000007-2` and so on: `made` names them.
+- A standstill has no name in a step: it is the one of that machine which begins at `from`.
+- `WorkshopBooks` asks of a cancelled job on which day Cancel was pressed and whether it was due then (`countsAsDone`).
+- `reportedBy` is filled in only for Report a Fault and for a repair from steps, `plannedFor` of a job saved by hand only when it was given.
+- `usedOnJob` leaves out an item that comes to nothing, and shows less than zero when more came back than went out.
+- Hours are text without trailing zeros, `9.5`. They count real minutes, also in a night on which the clocks change.
+- `createWorkshop` has all calls of `createModel` too, so a story of stock can be played on it. `save` and `post` also take a technician.
+
+**Where the design is silent** the model has to do something, and a story keeps away from it: a job of a plan is not cancelled while the
+plan rests or has another *next due* than the job's *due on*; a step that went into a repair is not set to *not OK* once more after it was
+something else; a machine that rests does not begin a standstill, and does not go to rest in the minute in which one began; *Stands Still*
+is not pressed while the machine stands still; a part that was asked for is not deleted.
+
+It leaves out everything about a meter (part 6E-2), names, instructions, pictures of a machine, Copy, and who gets the notice of a person
+who is missing. Of the notices of rule 174 it knows who is told what, for the examples that ask.
 
 ## What it leaves out
 

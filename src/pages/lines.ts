@@ -1,10 +1,14 @@
 /**
  * The lines of a document on its page, to read. **Edit** then opens the form of the document over the page, with head and lines and one
- * Save. So no action, such as Post, is within reach while something on the screen is not saved.
+ * Save. So no action, such as Post, is within reach while something in that form is not saved.
  *
  * It is the section that does it. Where the platform finds the list of lines directly among the details, Edit turns the page itself into the
  * form and leaves the actions beside it, and they work with what was saved before (hoterp#99). Nothing in an action or a page can tell
  * that something is not saved, so such a page is not to be had.
+ *
+ * A single value can still be changed on the page itself, with the pencil or in the tab of the lines. The platform saves it when its field
+ * is left, so pressing an action saves it first. The action does not wait for that save: over a slow connection it can still work with the
+ * old value, and the field then says that it was not saved.
  *
  * On a wide screen the platform would then put the details into a narrow column beside the tabs: the object says `pinOverview: false`.
  */
@@ -15,7 +19,7 @@ export const linesToRead = (list: { objectName: string; relationshipField: strin
     children: [
       {
         type: 'record:related_list' as const,
-        properties: { ...list, sort: [{ field: 'line_number', order: 'asc' as const }], limit: 50, title: 'Lines' },
+        properties: { ...list, sort: [{ field: 'line_number', order: 'asc' as const }], limit: 50, title: { en: 'Lines', 'zh-Hans': '明细' } },
       },
     ],
   },

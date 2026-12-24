@@ -75,6 +75,11 @@ for (const [screen, use] of [['a desktop', {}], ['a phone', phoneOf('iPhone 13')
       const saved = async () => (await room.linesOf(id)).sort((a, b) => a.line_number - b.line_number)
         .map((line) => [room.codeOf(line.item), Number(line.counted_quantity)]);
       await expect.poll(saved).toEqual([['OIL', 2.5], ['DESK', 97]]);
+
+      // And so it is on a line that is saved already.
+      await chooseItem(rows.nth(1), 'Screw');
+      await page.getByRole('button', { name: 'Save', exact: true }).click();
+      await expect.poll(saved).toEqual([['OIL', 2.5], ['SCREW', 97]]);
       expect(await room.call('manager', 'DELETE', `/data/erp_stock_count/${id}`)).toMatchObject({ ok: true });
     });
   });
@@ -220,6 +225,7 @@ test('the counting sheet lists the goods and never what the system holds', async
     if (reader === page) await page.getByRole('button', { name: 'More actions', exact: true }).click();
     await reader.getByRole(reader === page ? 'menuitem' : 'button', { name: 'Print Counting Sheet' }).click();
     await expect(reader).toHaveURL(/erp_counting_sheet$/);
+    // The page of the count is gone: its warning is not on paper.
     await expect(reader.getByText('Post the drafts of this warehouse first')).toBeHidden();
     const lines = reader.getByRole('row');
     await expect(lines.filter({ hasText: 'Desk' })).toBeVisible();
