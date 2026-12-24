@@ -1,6 +1,9 @@
 import { F } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 
+/** A row stays when its stock is used up. The pages of an item, a warehouse and a batch leave it out, as the list does. */
+const IN_STOCK = { on_hand: { $ne: 0 } };
+
 /** What is on hand: the sum of the ledger for one item, warehouse and batch, kept so that checking stock is one read. */
 export const StockBalance = ObjectSchema.create({
   name: 'erp_stock_balance',
@@ -14,17 +17,43 @@ export const StockBalance = ObjectSchema.create({
   // Posting writes many of these at once, and the ledger is itself the history: no activity stream and no comments.
   enable: { activities: false, feeds: false },
   nameField: 'name',
-  highlightFields: ['item', 'warehouse', 'batch', 'on_hand'],
+  highlightFields: ['item', 'warehouse', 'batch', 'expires_on', 'on_hand'],
   fields: {
     name: {
       type: 'formula',
       label: 'Name',
       returnType: 'text',
-      expression: F`record.item.name + ' · ' + record.warehouse.name`,
+      // A phone cuts it off at the end: whatever the length of the item's name, its code and the warehouse stay readable.
+      expression: F`record.item.code + ' · ' + record.warehouse.name + ' · ' + record.item.name`,
     },
-    item: { type: 'lookup', label: 'Item', reference: 'erp_item', required: true, deleteBehavior: 'restrict' },
-    warehouse: { type: 'lookup', label: 'Warehouse', reference: 'erp_warehouse', required: true, deleteBehavior: 'restrict' },
-    batch: { type: 'lookup', label: 'Batch', reference: 'erp_batch', deleteBehavior: 'restrict' },
+    item: {
+      type: 'lookup',
+      label: 'Item',
+      reference: 'erp_item',
+      required: true,
+      deleteBehavior: 'restrict',
+      relatedListColumns: ['warehouse', 'batch', 'on_hand', 'expires_on'],
+      relatedListFilter: IN_STOCK,
+    },
+    // An item is shown by its name with the code beside it.
+    item_code: { type: 'formula', label: 'Item Code', returnType: 'text', expression: F`record.item.code` },
+    warehouse: {
+      type: 'lookup',
+      label: 'Warehouse',
+      reference: 'erp_warehouse',
+      required: true,
+      deleteBehavior: 'restrict',
+      relatedListColumns: ['item', 'item_code', 'batch', 'on_hand', 'expires_on'],
+      relatedListFilter: IN_STOCK,
+    },
+    batch: {
+      type: 'lookup',
+      label: 'Batch',
+      reference: 'erp_batch',
+      deleteBehavior: 'restrict',
+      relatedListColumns: ['warehouse', 'on_hand'],
+      relatedListFilter: IN_STOCK,
+    },
     on_hand: {
       type: 'number',
       label: 'On Hand',

@@ -1,4 +1,4 @@
-import { P } from '@objectstack/spec';
+import { F, P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 
 export const StockMovementLine = ObjectSchema.create({
@@ -49,6 +49,8 @@ export const StockMovementLine = ObjectSchema.create({
       descriptionField: 'code',
       lookupAutofill: [{ target: 'unit', source: 'base_unit', overwrite: true }],
     },
+    // An item is shown by its name with the code beside it.
+    item_code: { type: 'formula', label: 'Item Code', returnType: 'text', expression: F`record.item.code` },
     batch: {
       type: 'lookup',
       label: 'Batch',
