@@ -10,19 +10,26 @@ import { refusals } from '../posting/refusals.js';
  * It keeps the order of writes: the status, still a draft, then the balances as they are, and only then the ledger. So a posting beside it
  * is in both or in neither. Where Post would refuse lines, by rule 13, 22 or 23, the numbers are written all the same and the answer names
  * the lines. Anything else that Post refuses is refused here too.
+ *
+ * Goods the system does not know have no balance to hold, and get none here. Should their first receipt come between the two readings,
+ * the numbers would not fit together, and all of it starts again.
  */
 const WORK_OUT = `
 if (!ctx.user || !ctx.record || ctx.recordLoadDenied) throw { code: 'DOCUMENT_NOT_FOUND' };
-return ctx.api.transaction(async () => {
+let arrived;
+const workOut = () => ctx.api.transaction(async () => {
   if ((await Count.update({ status: 'draft' }, { multi: true, where: { id, status: 'draft' } })) !== 1) {
     const count = await Count.findOne({ where: { id } });
     throw count ? { code: 'ALREADY_POSTED', params: { document: count.count_number } } : { code: 'DOCUMENT_NOT_FOUND' };
   }
   const { today, lines } = await readCount();
-  // Goods the system does not know have no balance yet, and get none here.
-  const { written } = await writeBalances(changesOf(lines.map(({ item, warehouse, batch, unit }) => ({ item, warehouse, batch, unit, date: today, quantity: 0 }))), today);
+  const changes = changesOf(lines.map(({ item, warehouse, batch, unit }) => ({ item, warehouse, batch, unit, date: today, quantity: 0 })));
+  const { written } = await writeBalances(changes, today);
   const balances = new Map(written.map((balance) => [balanceKey(balance), { ...balance, on_hand: fromWhole(balance.before) }]));
   const refused = await compareWithSystem(lines, balances);
+  const unknown = new Map([...changes].filter(([key]) => !balances.has(key)));
+  arrived = unknown.size ? [...(await balancesOf(unknown)).keys()].find((key) => unknown.has(key)) : undefined;
+  if (arrived) throw await stockBusy(unknown.get(arrived));
   const corrected = lines.map((line) => {
     const change = line.counted - line.system;
     return { ...line, change, after: whole(balances.get(balanceKey(line))?.on_hand ?? 0) + change };
@@ -36,6 +43,14 @@ return ctx.api.transaction(async () => {
   await writeSystemQuantities(lines);
   if (again.size) return { outcome: 'count_again', count_again: namesOfLines(lines.filter((line) => again.has(line.id))) };
 }, { require: true });
+for (let tries = 1; ; tries++) {
+  arrived = undefined;
+  try {
+    return await workOut();
+  } catch (refusal) {
+    if (!arrived || tries === 5) throw refusal;
+  }
+}
 `;
 
 export const WorkOutDifferences = defineAction({

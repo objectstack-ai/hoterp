@@ -11,6 +11,9 @@ import { refusals } from '../posting/refusals.js';
  * - The moment of counting is when the quantity is first saved. A corrected quantity keeps the moment, and so does a corrected item or
  *   batch; an emptied quantity loses it, and the next one takes a new moment.
  * - What the system held, once Work Out Differences has written it, belongs to that moment and that item and batch, and goes with them.
+ *   It may have been written while this change waited for the count, after the platform read `previous`, so the line is read again.
+ * - The platform works a stored formula out from `previous` and from what is written (objectstack#44638). So the hook always writes the two
+ *   formulas of the line, the difference and `batch_key`, and everything they read.
  * - A barcode is looked up without the spaces around it, among the items and then their other units, sets the item, and is emptied. The
  *   line stays in the base unit.
  * - An item and batch is on a count once. The write to the count makes two people who add the same one wait for each other.
@@ -31,7 +34,8 @@ export const KeepCountingMoment = defineHook({
     language: 'js',
     source: `
       const Count = ctx.api.object('erp_stock_count');
-      const line = { ...ctx.previous, ...ctx.input };
+      let previous = ctx.previous;
+      let line = { ...previous, ...ctx.input };
       const byPerson = ctx.user && !ctx.session?.isSystem;
       const id = line.stocktake;
       if (ctx.previous && id !== ctx.previous.stocktake) throw { code: 'LINE_STAYS' };
@@ -49,6 +53,10 @@ export const KeepCountingMoment = defineHook({
         if (tries === 100) throw { code: 'DOCUMENT_BUSY', params: { document } };
       }
       if (ctx.event === 'beforeDelete') return;
+      if (previous) {
+        previous = (await ctx.api.object('erp_stock_count_line').findOne({ where: { id: previous.id } })) || previous;
+        line = { ...previous, ...ctx.input };
+      }
 
       if (line.counted_quantity == null) ctx.input.counted_on = null;
       else if (!line.counted_on) ctx.input.counted_on = new Date().toISOString();
@@ -64,8 +72,13 @@ export const KeepCountingMoment = defineHook({
         line.item = ctx.input.item = item ? item.id : unit.item;
       }
       if (!line.item) throw { code: 'ITEM_MISSING', params };
-      const same = ctx.previous && ['item', 'batch'].every((field) => (line[field] || null) === (ctx.previous[field] || null));
-      if (ctx.previous && (!same || line.counted_quantity == null) && ctx.previous.system_quantity != null) ctx.input.system_quantity = null;
+      const same = previous && ['item', 'batch'].every((field) => (line[field] || null) === (previous[field] || null));
+      if (previous) {
+        ctx.input.system_quantity = same && line.counted_quantity != null ? previous.system_quantity : null;
+        // The platform replaces the two empty ones by what they are.
+        const { counted_quantity = null, batch = null } = line;
+        Object.assign(ctx.input, { counted_quantity, batch, difference: null, batch_key: null });
+      }
       if (same || !id) return;
       const others = await ctx.api.object('erp_stock_count_line').find({ where: { stocktake: line.stocktake, item: line.item, batch_key: line.batch || '-' }, limit: 2 });
       const other = others.find(({ id }) => id !== ctx.previous?.id);
