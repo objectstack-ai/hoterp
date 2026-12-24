@@ -20,6 +20,7 @@ export const erp_purchase_order_line: ObjectTranslationData = {
     erp_change_purchase_dates: {
       label: '修改日期',
       description: '修改已确认订单中所勾选明细的日期。',
+      submitText: '修改日期',
       successMessage: '日期已修改。',
       params: { expected_on: { label: '预计到货日期', helpText: '留空表示清除日期。' } },
       refusals: refusalsOf(ChangePurchaseOrderDates),

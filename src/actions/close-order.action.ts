@@ -1,8 +1,22 @@
 import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
-import { notBuiltYet } from './not-built-yet.js';
+import { PURCHASE_ORDER, SALES_ORDER } from '../posting/drafts.js';
+import { ORDER_BUTTON_REFUSALS, orderButtonBody, type OrderSide } from '../posting/order-buttons.js';
+import { refusals } from '../posting/refusals.js';
 
-/** Card 5: rule 32. */
+/** Rule 32: nothing on the order is open or reserved any more. Changes that were not confirmed stay on its lines and count at the next Confirm. */
+const close = (side: OrderSide, capability: string) => ({
+  refusals: refusals(...ORDER_BUTTON_REFUSALS),
+  body: orderButtonBody(side, `
+const id = pressedOn('${capability}');
+return ctx.api.transaction(async () => {
+  const order = await takeOwn(id, [['confirmed', 'closed'], ['draft', 'closed']]);
+  if (!order.first_confirmed_at) refuseState({ ...order, status: 'draft' }, 'close');
+  await endLines(id);
+}, { require: true });
+`),
+});
+
 export const CloseSalesOrder = defineAction({
   name: 'erp_close_sales_order',
   label: 'Close',
@@ -16,7 +30,7 @@ export const CloseSalesOrder = defineAction({
   confirmText: 'Close {{ record.order_number }}? What is still open on it will not be delivered any more.',
   successMessage: '{{ record.order_number }} is closed.',
   refreshAfter: true,
-  ...notBuiltYet(['erp_keep_sales_orders']),
+  ...close(SALES_ORDER, 'erp_keep_sales_orders'),
 });
 
 export const ClosePurchaseOrder = defineAction({
@@ -32,5 +46,5 @@ export const ClosePurchaseOrder = defineAction({
   confirmText: 'Close {{ record.order_number }}? What is still open on it will not come any more.',
   successMessage: '{{ record.order_number }} is closed.',
   refreshAfter: true,
-  ...notBuiltYet(['erp_keep_purchase_orders']),
+  ...close(PURCHASE_ORDER, 'erp_keep_purchase_orders'),
 });

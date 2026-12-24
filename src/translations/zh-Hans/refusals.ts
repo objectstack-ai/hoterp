@@ -26,6 +26,9 @@ const REFUSALS: Translated = {
         message:
           '第 {{line}} 行：{{unit}} 不是 {{item}} 的单位代码。请在“单位”中填写以下代码之一：{{units}}。如果没有需要的单位，请找基础资料管理员添加。',
       },
+      price: {
+        message: '{{unit}} 不是 {{item}} 的单位代码。请在“单位”中填写以下代码之一：{{units}}。如果没有需要的单位，请找基础资料管理员添加。',
+      },
     },
   },
   TOO_MANY_DECIMALS: {

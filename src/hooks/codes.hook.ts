@@ -1,5 +1,6 @@
 import { P } from '@objectstack/spec';
 import { defineHook } from '@objectstack/spec/data';
+import { refusals } from '../posting/refusals.js';
 
 /**
  * A code is saved without the spaces around it and in capitals, whoever writes it: a form, an import or the API. So `a-1` and `A-1 `
@@ -16,12 +17,22 @@ export const KeepWarehouseCode = defineHook({ name: 'erp_warehouse_code', label,
 export const KeepCustomerCode = defineHook({ name: 'erp_customer_code', label, object: 'erp_customer', events, condition, body });
 export const KeepSupplierCode = defineHook({ name: 'erp_supplier_code', label, object: 'erp_supplier', events, condition, body });
 
-/** The number of a batch is its code. */
+/** The number of a batch is its code. And a service has no batches (rule 50). */
 export const KeepBatchNumber = defineHook({
   name: 'erp_batch_number',
-  label: 'A batch number is saved in capitals and without spaces around it',
+  label: 'A batch number is saved in capitals and without spaces around it, and a service has none',
   object: 'erp_batch',
   events,
-  condition: P`record.batch_number != null && record.batch_number != upper(trim(record.batch_number))`,
-  body: { ...body, source: "if (typeof ctx.input.batch_number === 'string') ctx.input.batch_number = ctx.input.batch_number.trim().toUpperCase();" },
+  condition: P`previous == null || (record.batch_number != null && record.batch_number != upper(trim(record.batch_number)))`,
+  refusals: refusals('SERVICE_NOT_IN_STOCK'),
+  body: {
+    ...body,
+    source: `
+      if (typeof ctx.input.batch_number === 'string') ctx.input.batch_number = ctx.input.batch_number.trim().toUpperCase();
+      if (ctx.previous || !ctx.input.item) return; // the item of a batch stays
+      const item = await ctx.api.object('erp_item').findOne({ where: { id: ctx.input.item }, fields: ['id', 'code', 'kind'] });
+      if (item?.kind === 'service') throw { code: 'SERVICE_NOT_IN_STOCK', reason: 'batches', params: { item: item.code } };
+    `,
+    capabilities: ['api.read'],
+  },
 });

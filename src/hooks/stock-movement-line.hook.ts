@@ -13,6 +13,7 @@ import { UNIT_ENTERED } from '../posting/units-entered.js';
  * without a unit is in the item's base unit. A line with neither item nor barcode is refused here, because the platform would complain
  * about the missing unit first, in words for a developer. So is a unit that someone enters and the item does not have, such as the word
  * "box": the grid of 19.0.0 has no picker for it (objectstack-ai/objectstack#44333), so the message names the codes of the item's units.
+ * A service is refused, because it is never in stock (rule 50).
  * A unit that the item had and lost stays on the line, and posting refuses it. Only a receipt has a unit cost.
  * Base units per unit and base quantity are computed here as the line is saved, so that posting writes only the lines where they
  * have changed since. They stay empty on a line that posting will refuse. How this was measured: docs/stages/01/trials.md.
@@ -28,7 +29,7 @@ export const KeepMovementLineWithDraft = defineHook({
   events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
   condition: P`previous == null ? record.base_quantity == null : (record.base_units_per_unit == previous.base_units_per_unit && record.base_quantity == previous.base_quantity)`,
   runAs: 'system', // the status of the movement is read-only for a person
-  refusals: refusals('JUST_POSTED', 'DOCUMENT_BUSY', 'ITEM_MISSING', 'BARCODE_UNKNOWN', 'COST_NOT_ON_RECEIPT', 'UNIT_NOT_OF_ITEM'),
+  refusals: refusals('JUST_POSTED', 'DOCUMENT_BUSY', 'ITEM_MISSING', 'BARCODE_UNKNOWN', 'COST_NOT_ON_RECEIPT', 'UNIT_NOT_OF_ITEM', 'SERVICE_NOT_IN_STOCK'),
   body: {
     language: 'js',
     source: `${QUANTITIES}${UNIT_ENTERED}
@@ -76,6 +77,7 @@ export const KeepMovementLineWithDraft = defineHook({
       }
       item = item || (await Item.findOne({ where: { id: line.item } }));
       if (!item) return; // the platform refuses a line of an item that does not exist
+      if (item.kind === 'service') throw { code: 'SERVICE_NOT_IN_STOCK', reason: 'line', params: { ...params, item: item.code } };
       if (!line.unit) line.unit = ctx.input.unit = item.base_unit;
       const unit = line.unit === item.base_unit ? undefined : await Unit.findOne({ where: { item: line.item, unit: line.unit } });
       if (!unit) await refuseUnitEntered(item);

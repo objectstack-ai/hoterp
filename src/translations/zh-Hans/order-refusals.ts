@@ -22,6 +22,9 @@ export const ORDER_REFUSALS = {
   ORDER_IS_CANCELLED: { message: '{{document}} 已取消，不能恢复。要再订同样的内容，请复制它。' },
   ORDER_WAS_CONFIRMED: { message: '{{document}} 曾经确认过，不能删除。请取消它；如果已有货物收发，请关闭它。' },
 
+  CURRENCY_MISSING: { message: '请填写币种：{{party}} 没有设置币种，公司也没有默认币种。' },
+  ADDRESS_OF_ANOTHER: { message: '{{address}} 不是 {{customer}} 的地址。请在“送货到”选择该客户的地址，或留空。' },
+
   ZERO_ON_NEW_LINE: { message: '第 {{line}} 行：{{item}} 的数量为零。请填写数量，或删除这一行。只有以前确认过的行可以为零。' },
 
   PRICE_MISSING: {

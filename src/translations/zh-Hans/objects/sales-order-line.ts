@@ -21,6 +21,7 @@ export const erp_sales_order_line: ObjectTranslationData = {
     erp_change_sales_dates: {
       label: '修改日期',
       description: '修改已确认订单中所勾选明细的日期。',
+      submitText: '修改日期',
       successMessage: '日期已修改。',
       params: { promised_on: { label: '承诺日期', helpText: '留空表示清除日期。' } },
       refusals: refusalsOf(ChangeSalesOrderDates),
