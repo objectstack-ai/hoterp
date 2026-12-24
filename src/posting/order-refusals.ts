@@ -189,6 +189,17 @@ export const ORDER_REFUSALS = {
     status: 409,
     params: ['line', 'party', 'barcode'],
   },
+  BARCODE_OF_ANOTHER_ITEM: {
+    message: 'Line {{line}}: {{barcode}} is {{item}}, but this line is for {{named_item}}. Enter the barcode on a new line, without an order line.',
+    status: 409,
+    params: ['line', 'barcode', 'item', 'named_item'],
+  },
+  // unit, named_unit: codes such as XBX, not names. Choosing an order line fills in its unit, so nobody may have typed it.
+  BARCODE_OF_ANOTHER_UNIT: {
+    message: 'Line {{line}}: {{barcode}} is {{item}} in {{unit}}, but the line says {{named_unit}}. Enter {{unit}} under Unit, or only the barcode.',
+    status: 409,
+    params: ['line', 'barcode', 'item', 'unit', 'named_unit'],
+  },
   ORDER_OF_ANOTHER_PARTY: {
     message: 'Line {{line}}: {{order}} is an order of {{other_party}}, and {{document}} is for {{party}}.',
     status: 409,
@@ -237,26 +248,36 @@ export const ORDER_REFUSALS = {
   },
 
   // 36: Deliver and Receive when no draft comes out
+  // `nothing_open` and `not_on_hand` each say it all. The others are lines above the message: src/posting/proposing.ts
   NOTHING_TO_DELIVER: {
     message: 'Nothing on {{orders}} can be delivered now.',
     status: 409,
-    params: ['orders', 'drafts', 'quantity', 'item', 'warehouse', 'holders', 'count'],
+    params: ['orders', 'drafts', 'quantity', 'item', 'warehouse', 'holders', 'goods', 'count'],
     reasons: {
-      // Each of these two says it all.
       nothing_open: { message: 'Nothing on {{orders}} is open.' },
       not_on_hand: { message: 'Nothing on {{orders}} can be delivered now: what is open is not on hand.' },
-      // Where the goods are: `drafts` once, `reserved` for each item and warehouse. refuseAll('NOTHING_TO_DELIVER', found, { orders }, null)
+      not_confirmed: { message: 'Not confirmed: {{orders}}.' },
+      // Where the goods are: `drafts` once, `reserved` for each item and warehouse.
       drafts: { message: 'Already on these drafts: {{drafts}}.' },
-      reserved: { message: '{{quantity}} {{item}} in {{warehouse}} reserved for {{holders}}.' },
+      reserved: { message: '{{quantity}} {{item}} in {{warehouse}} is reserved for {{holders}}.' },
+      // goods: 'DESK @ MAIN, OIL @ SHOP'
+      missing: { message: 'Not on hand: {{goods}}.' },
+      // What had the goods gave them back before it could be named.
+      changed: { message: 'The stock has just changed. Press again.' },
+      with_goods: { message: 'The services on {{orders}} go with its goods, and those are still open.' },
       more: MORE,
     },
   },
   NOTHING_TO_RECEIVE: {
-    message: 'Nothing on {{orders}} is open.',
+    message: 'Nothing on {{orders}} can be received now.',
     status: 409,
-    params: ['orders', 'drafts'],
+    params: ['orders', 'drafts', 'count'],
     reasons: {
-      drafts: { message: 'Nothing on {{orders}} is left to receive. These drafts already have it: {{drafts}}.' },
+      nothing_open: { message: 'Nothing on {{orders}} is open.' },
+      not_confirmed: { message: 'Not confirmed: {{orders}}.' },
+      drafts: { message: 'Already on these drafts: {{drafts}}.' },
+      with_goods: { message: 'The services on {{orders}} come with its goods, and those are still open.' },
+      more: MORE,
     },
   },
 
@@ -328,16 +349,18 @@ export const ORDER_REFUSALS = {
   },
 
   // 47: Order
+  // One line for each reason, as `reasons`. items: 'DESK @ MAIN, OIL @ SHOP'
   NOTHING_TO_ORDER: {
     message: 'Nothing was ordered.',
     status: 409,
-    params: ['drafts', 'items'],
+    params: ['items', 'drafts', 'supplier'],
     reasons: {
+      // All that was found, each once: refuseAll('NOTHING_TO_ORDER', found, {}, null). items: 'DESK @ MAIN, OIL @ SHOP'
+      not_low: { message: 'Not low, so there is nothing to order: {{items}}.' },
+      drafts: { message: 'These drafts already ask for {{items}}: {{drafts}}.' },
+      no_supplier: { message: 'No active supplier is preferred for {{items}}. Choose one on the item, or name a supplier when you press Order.' },
       // Says it all.
-      not_low: { message: 'Nothing was ordered. None of the ticked items is low.' },
-      // Either or both, each once: refuseAll('NOTHING_TO_ORDER', found, {}, null). items: 'DESK, OIL'
-      drafts: { message: 'These drafts already ask for these goods: {{drafts}}.' },
-      no_supplier: { message: 'These have no preferred supplier: {{items}}. Choose one on the item, or name a supplier here.' },
+      supplier_inactive: { message: 'Nothing was ordered, because {{supplier}} is inactive. Choose another supplier.' },
     },
   },
 

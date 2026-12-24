@@ -1,4 +1,5 @@
 import { expect } from 'vitest';
+import type { LineRef } from '../oracle/trade';
 import type { TradeKind } from '../oracle/trade-story';
 import type { Model } from '../oracle/model';
 import type { Answer } from '../kit/app';
@@ -8,6 +9,9 @@ import * as confirm from '../../src/actions/confirm-order.action';
 import * as end from '../../src/actions/close-order.action';
 import * as cancel from '../../src/actions/cancel-order.action';
 import * as dates from '../../src/actions/change-dates.action';
+import { DeliverLines } from '../../src/actions/deliver.action';
+import { ReceiveLines } from '../../src/actions/receive.action';
+import { shareOut } from './reserving/share-out';
 
 type Side = 'sales' | 'purchase';
 const ORDERS = {
@@ -24,6 +28,8 @@ interface Told { id: string; side: Side }
 /** Of the story that is told now. */
 const orders = new Map<string, Told>();
 const documents = new Map<string, Told>();
+/** Drafts that Deliver and Receive have just made, until `nameDrafts` finds which is which. */
+let unnamed: { as: string; side: Side; ids: string[] } | undefined;
 /** Where the app has a document that another card's act makes. */
 export const know = (stage: Stage, name: string, side: Side, id: string) => {
   documents.set(name, { id, side });
@@ -64,16 +70,46 @@ const saveLines = async (
 
 const press = (stage: Stage, object: string, action: string, name: string, by: string, params: Record<string, unknown> = {}) =>
   stage.room.call(by as 'sales', 'POST', `/actions/${object}/${action}/${(orders.get(name) ?? documents.get(name))!.id}`, { params });
-const pressLines = async (stage: Stage, order: string, lines: number[], action: (side: Side) => string, by: string, params: Record<string, unknown> = {}) => {
+const pressTicked = async (stage: Stage, side: Side, lines: LineRef[], action: string, by: string, params: Record<string, unknown> = {}) => {
+  const ids = await Promise.all(lines.map((line) => orderLine(stage, line)));
+  return stage.room.call(by as 'sales', 'POST', `/actions/${ORDERS[side].object}_line/${action}`, { params: { ...params, _selectedIds: ids } });
+};
+const pressLines = (stage: Stage, order: string, lines: number[], action: (side: Side) => string, by: string, params: Record<string, unknown> = {}) => {
   const { side } = orders.get(order)!;
-  const ids = await Promise.all(lines.map((line) => orderLine(stage, { order, line })));
-  return stage.room.call(by as 'sales', 'POST', `/actions/${ORDERS[side].object}_line/${action(side)}`, { params: { ...params, _selectedIds: ids } });
+  return pressTicked(stage, side, lines.map((line) => ({ order, line })), action(side), by, params);
 };
 /** The last is the platform's, for a button whose body names a price they may not see. */
 const NOT_THEIRS = ['PERMISSION_DENIED', 'NOT_ALLOWED', 'DOCUMENT_NOT_FOUND', 'RESOURCE_NOT_FOUND'];
 const button = (word: string, codes: readonly string[]) => async ({ order, by }: { order: string; by: string }, stage: Stage) => {
   const { side } = orders.get(order)!;
   return refusedWith(await press(stage, ORDERS[side].object, `erp_${word}_${side}_order`, order, by), [...codes, ...NOT_THEIRS]);
+};
+
+/**
+ * Deliver and Receive for ticked lines. The app refuses where nothing comes out, the second calculation answers that it made nothing: `same` finds a draft
+ * that only one of the two has.
+ */
+const proposal = (side: Side, action: { name: string; refusals?: object }, nothing: string) =>
+  async ({ lines, as, by }: { lines: LineRef[]; as: string; by: string }, stage: Stage) => {
+    const answer = await pressTicked(stage, side, lines, action.name, by);
+    if (answer.code === nothing) return { ok: true };
+    if (answer.ok) unnamed = { as, side, ids: answer.data.drafts.map(({ id }: { id: string }) => id) };
+    return refusedWith(answer, [...Object.keys(action.refusals!), ...NOT_THEIRS]);
+  };
+/** The design leaves open in which order the drafts of one press are made, so each gets the name of the one that has the same order line. */
+const nameDrafts = async (stage: Stage, model: Model) => {
+  if (!unnamed) return;
+  const { as, side, ids } = unnamed;
+  unnamed = undefined;
+  const { object, field } = DOCUMENTS[side];
+  const lines = (await stage.room.rows(`${object}_line`)).filter((line) => ids.includes(line[field]));
+  const names = model.documents().filter((name) => name.startsWith(`${as}-`));
+  for (const name of names) {
+    const [{ order, orderLine: line }] = model.document(name).lines;
+    const wanted = await orderLine(stage, { order, line });
+    know(stage, name, side, lines.find(({ order_line }) => order_line === wanted)?.[field]);
+  }
+  expect(names.map((name) => documentOf(name).id).sort(), `the drafts ${as}`).toEqual(ids.sort());
 };
 
 export const orderActs: Acts = {
@@ -120,6 +156,27 @@ export const orderActs: Acts = {
     if (answer.ok) orders.set(as, { id: answer.data.id, side });
     return refusedWith(answer, [...ORDER_BUTTON_REFUSALS, ...NOT_THEIRS]);
   },
+  async 'order low'({ levels, as, supplier, by }, stage) {
+    const { room } = stage;
+    const placeOf = ({ item, warehouse }: { item: string; warehouse: string }) => `${item} ${warehouse}`;
+    // The app puts the items on a draft by code, the second calculation as they were ticked, and the design leaves it open.
+    if (supplier) levels.sort((a, b) => (placeOf(a) < placeOf(b) ? -1 : 1));
+    const there = new Map((await room.rows('erp_reorder_level')).map(({ id, item, warehouse }) => [placeOf({ item: room.codeOf(item)!, warehouse: room.codeOf(warehouse)! }), id]));
+    const answer = await room.call(by as 'purchasing', 'POST', '/actions/erp_reorder_level/erp_order_low_stock', {
+      params: { ...(supplier ? { supplier: room.idOf(supplier) } : {}), _selectedIds: levels.map((level) => there.get(placeOf(level))) },
+    });
+    // The second calculation answers that it made nothing, and does not refuse it. After the step both have the same orders.
+    if (!answer.ok && answer.code === 'NOTHING_TO_ORDER') return { ok: true };
+    if (answer.ok) {
+      const numbers = new Set(answer.data.made.map(({ order }: { order: string }) => order));
+      const made = new Set((await room.rows('erp_purchase_order')).filter(({ order_number }) => numbers.has(order_number)).map(({ id }) => id as string));
+      const lines = new Map((await room.rows('erp_purchase_order_line')).filter(({ purchase_order }) => made.has(purchase_order))
+        .map(({ purchase_order, item, warehouse }) => [placeOf({ item: room.codeOf(item)!, warehouse: room.codeOf(warehouse)! }), purchase_order as string]));
+      // The first ticked level names the first draft.
+      [...new Set(levels.flatMap((level) => lines.get(placeOf(level)) ?? []))].forEach((id, i) => orders.set(`${as}-${i + 1}`, { id, side: 'purchase' }));
+    }
+    return refusedWith(answer, NOT_THEIRS);
+  },
   async 'change dates'({ order, lines, due, by }, stage) {
     const side = orders.get(order)!.side;
     const answer = await pressLines(stage, order, lines, () => `erp_change_${side}_dates`, by, { [ORDERS[side].due]: due });
@@ -129,6 +186,12 @@ export const orderActs: Acts = {
   async release({ order, lines, by }, stage) {
     const answer = lines ? await pressLines(stage, order, lines, () => 'erp_release_lines', by) : await press(stage, 'erp_sales_order', 'erp_release_stock', order, by);
     return refusedWith(answer, [...ORDER_BUTTON_REFUSALS, ...NOT_THEIRS]);
+  },
+  deliver: proposal('sales', DeliverLines, 'NOTHING_TO_DELIVER'),
+  receive: proposal('purchase', ReceiveLines, 'NOTHING_TO_RECEIVE'),
+  async 'share out'(_step, { room }) {
+    await shareOut(room.stack.kernel);
+    return { ok: true };
   },
   'may exceed': ({ item, mayExceed }, { room }) => room.call('masterData', 'PATCH', `/data/erp_item/${room.idOf(item)}`, { may_exceed_percent: Number(mayExceed) }),
   'switch partner': ({ kind, partner }, { room }) => room.call('masterData', 'PATCH', `/data/erp_${kind}/${room.idOf(partner.code)}`, { active: partner.active }),
@@ -165,39 +228,6 @@ export const orderActs: Acts = {
   },
 };
 
-/**
- * What cards 7, 8 and 10 have not built yet: Deliver, Receive, *Order* and the job of rule 43. Each of them takes its line out when it says in its
- * acts how the app does the step.
- */
-export const follow: NonNullable<Trade['follow']> = {
-  ...Object.fromEntries((['deliver', 'receive'] as const).map((step) => [step, async ({ as }: { as: string }, stage: Stage, model: Model) => {
-    for (let n = 1; model.documents().includes(`${as}-${n}`); n++) {
-      const { id, kind, partner, warehouse, date, lines } = model.document(`${as}-${n}`);
-      const saved = await orderActs['save document']!({ do: 'save document', document: {
-        id, kind: kind as 'delivery', partner, warehouse, date, lines: lines.map(({ line: _, ...line }) => line) }, by: 'manager' }, stage);
-      expect(saved).toMatchObject({ ok: true });
-    }
-  }])),
-  async 'order low'({ as }, stage, model) {
-    for (let n = 1; model.orders().includes(`${as}-${n}`); n++) {
-      const { id, partner, date, currency, lines } = model.order(`${as}-${n}`);
-      const saved = await orderActs['save order']!({ do: 'save order', order: {
-        id, kind: 'purchase', partner, date, currency, lines: lines.map(({ item, quantity, unit, warehouse, price }) => ({ item, quantity, unit, warehouse: warehouse ?? undefined, price })) }, by: 'purchasing' }, stage);
-      expect(saved).toMatchObject({ ok: true });
-    }
-  },
-  async 'share out'(_step, { room }, model) {
-    const engine = room.stack.kernel.getService<any>('objectql');
-    const rows = await room.rows('erp_sales_order_line');
-    for (const [name, { id, side }] of orders) {
-      if (side === 'sales') for (const { line, reserved } of model.order(name).lines) {
-        const row = rows.find((one) => one.sales_order === id && one.line_number === line)!;
-        if (Number(row.reserved_quantity ?? 0) !== Number(reserved)) await engine.update('erp_sales_order_line', { id: row.id, reserved_quantity: Number(reserved) }, { context: { isSystem: true } });
-      }
-    }
-  },
-};
-
 /** The currency of the company, which these tests set up nowhere: a partner without one gets it here. */
 const HOME = 'USD';
 
@@ -205,6 +235,7 @@ const HOME = 'USD';
 const prepare: Trade['prepare'] = async (room, places, unitOf) => {
   orders.clear();
   documents.clear();
+  unnamed = undefined;
   const { customers, suppliers, prices, offers } = places.market!;
   for (const [object, partners] of [['erp_customer', customers], ['erp_supplier', suppliers]] as const)
     for (const { code, currency = HOME, active = true } of partners) room.know(code, (await room.create('masterData', object, { code, name: code, currency, active })).id);
@@ -212,12 +243,19 @@ const prepare: Trade['prepare'] = async (room, places, unitOf) => {
     await room.create('masterData', 'erp_sales_price', { item: room.idOf(item), unit: unitOf(unit), currency, customer: customer && room.idOf(customer), valid_from: from, price: Number(price) });
   for (const { item, supplier, unit, currency, price } of offers)
     await room.create('purchasing', 'erp_supplier_item', { item: room.idOf(item), supplier: room.idOf(supplier), unit: unitOf(unit), currency, price: price === undefined ? null : Number(price) });
-  for (const { code, mayExceed = '0' } of places.items)
-    expect(await room.call('masterData', 'PATCH', `/data/erp_item/${room.idOf(code)}`, { may_exceed_percent: Number(mayExceed) })).toMatchObject({ ok: true });
+  for (const { code, mayExceed = '0', supplier } of places.items) {
+    const values = { may_exceed_percent: Number(mayExceed), preferred_supplier: supplier === undefined ? null : room.idOf(supplier) };
+    expect(await room.call('masterData', 'PATCH', `/data/erp_item/${room.idOf(code)}`, values)).toMatchObject({ ok: true });
+  }
+  await room.stack.kernel.getService<any>('objectql').delete('erp_reorder_level', { where: { id: { $ne: null } }, multi: true, context: { isSystem: true } });
+  for (const { item, warehouse, minimum, target } of places.levels)
+    await room.create('manager', 'erp_reorder_level', { item: room.idOf(item), warehouse: room.idOf(warehouse), minimum: Number(minimum), target: Number(target) });
 };
 
-/** Every order and every document is the same here and in the second calculation, prices and amounts included. */
-const same: Trade['same'] = async ({ room, unitOf }, model) => {
+/** Every order and every document is the same here and in the second calculation, prices and amounts included, and so is *Reserved Beyond Stock*. */
+const same: Trade['same'] = async (stage, model) => {
+  await nameDrafts(stage, model);
+  const { room, unitOf } = stage;
   const [inApp, inModel]: [Record<string, unknown>, Record<string, unknown>] = [{}, {}];
   const number = (value: unknown) => (value == null ? null : Number(value));
   const numbers = { ordered: 'ordered_quantity', delivered: 'delivered_quantity', returned: 'returned_quantity', toBeReplaced: 'to_replace_quantity', open: 'open_quantity', reserved: 'reserved_quantity' } as const;
@@ -278,7 +316,14 @@ const same: Trade['same'] = async ({ room, unitOf }, model) => {
     };
   }
   expect(inApp).toEqual(inModel);
+
+  const list = await room.call('sales', 'POST', '/actions/erp_sales_order_line/erp_reserved_beyond_stock', { params: {} });
+  expect(list, list.message).toMatchObject({ ok: true });
+  const orderOf = new Map((await room.rows('erp_sales_order')).map(({ id, order_number }) => [order_number, nameOf(id)]));
+  const quantities = <Row extends { usable: string; reserved: string }>(row: Row) => ({ ...row, usable: Number(row.usable), reserved: Number(row.reserved) });
+  expect(list.data.beyond.map(({ orders, ...row }: any) => quantities({ ...row, orders: orders.map((number: string) => orderOf.get(number)) })))
+    .toEqual(model.reservedBeyond().map(quantities));
 };
 
 /** For `tellStories`: a story with orders and with what `switches` leaves on of the rest. */
-export const trade = (switches: Partial<Record<TradeKind, boolean>> = {}): Trade => ({ switches, prepare, follow, same });
+export const trade = (switches: Partial<Record<TradeKind, boolean>> = {}): Trade => ({ switches, prepare, same });

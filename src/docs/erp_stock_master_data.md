@@ -41,7 +41,7 @@ old one and receive it as the new one.
 
 The code may change also after the item has moved. Change it on the page of the item: its stock, its reorder levels, its prices and its history then show the new one.
 
-- An item with many rows of **On Hand** takes a while, up to some 15 seconds with 1,000 of them, and whoever posts that item waits for it. Change
+- An item with many rows of **On Hand** takes a while, up to some 10 seconds with 1,000 of them, and whoever posts that item waits for it. Change
   its code when nobody posts.
 - With more than 1,000 rows the code cannot change any more. Reorder levels, prices and supplier items count too, and so does every batch in every warehouse that was
   ever in stock, also when it is used up and **On Hand** does not list it.

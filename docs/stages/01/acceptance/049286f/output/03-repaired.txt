@@ -1,0 +1,28 @@
+Check 3, issues 97 and 99, by the session of the first record, on a computer and at the size of a phone. The walk of the other session is in walk.md.
+
+=== 97 on a computer
+new draft: HNG-60 3 XBX 60
+wanted: SCR 3 XBX 750 | SCR 5 XBX 1250 | HNG 6 H87 6 | SCR 7 XBX 1750
+saved:  SCR-4X30 3 XBX 750 | SCR-4X30 5 XBX 1250 | HNG-60 6 H87 6 | SCR-4X30 7 XBX 1750
+
+=== 99 on a computer: a movement
+while 60 is not saved, Post cannot be pressed | Edit cannot be pressed
+Escape: the window stays open; saved is still 6
+the page is loaded again: the browser asks (beforeunload)
+Update, then Post: SM-000002 is posted. In the ledger 60 hinges.
+
+=== 97 and 99 on a phone
+The same, SM-000003. In the ledger 60 hinges.
+
+=== 98, by import, the thirteen rows of the repeat on 2547ce7: 6 created, 7 skipped
+Row 5: Line 6: 4012345000030 is SCR-4X30 in H87, but the line says XBX. Enter the item and the unit, or only the barcode.
+Row 8: Line 8: 4012345000030 is SCR-4X30 in H87, but the line says SCR-4X30 in XBX. Enter the item and the unit, or only the barcode.
+Row 9: Line 8: 4012345000917 is HNG-60 in XBX, but the line says STL-BAR in XBX. Enter the item and the unit, or only the barcode.
+Row 10: Line 8: 4012345000030 is SCR-4X30, but the line says STL-BAR. Enter the item, or only the barcode.
+Row 11: Line 8: XBX is not the code of a unit of STL-BAR. Under Unit, enter one of these codes: H87 (piece). If the unit is missing, ask whoever keeps the items to add it.
+Row 12: Line 8: no item or unit has the barcode 4099999999999.
+Row 13: Line 8: choose an item, or scan its barcode.
+
+=== A count
+Manager: the lines are read-only on the page and are entered under Edit, with one button.
+Clerk: 4 typed into the grid of the page and not saved, then Edit and Update in the window: the 4 is gone from the page and was never saved. Known, and the manual says to save first.

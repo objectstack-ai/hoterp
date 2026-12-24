@@ -1,0 +1,36 @@
+import type { Place } from './reserved.js';
+
+/**
+ * Rule 48 of docs/stages/02/design.md: how much of an item there will be in a warehouse once every order has moved, and whether that is low. The
+ * source text goes behind `QUANTITIES` and `SUMS_BY_PLACE`, and needs `inChunks`. ⛔ Never copy it by hand.
+ *
+ * **One text answers what is projected**, for the hourly check, for *Order* and for what else shows it. Quantities are whole numbers, see `quantities.ts`.
+ *
+ * What is open is read from the lines, where every action keeps it: it is zero on an order that is closed, cancelled or was never confirmed. Part 2B
+ * adds what is open on submitted requests in this one place.
+ *
+ * It holds nothing, so an order can move between two of its reads. What is coming is read first, then the stock, then what is going: a receipt or a
+ * delivery posted meanwhile then counts twice for the stock and is never missed. ⛔ Keep that order. The other way round something would look low that is not,
+ * and be ordered; this way it looks low a moment later. For the same reason *Order* reads the drafts before all of this. One that is reversed in such a
+ * moment is missed, and too much is suggested. That is accepted: it is rarer, and a buyer reads the draft.
+ */
+export interface ProjectedText {
+  /** By `item|warehouse`. `today` is the day it is where the company is: a batch that has expired by then cannot be used. */
+  projectedIn(places: Place[], today: string): Promise<Map<string, { usable: number; projected: number }>>;
+  /** Whether a level is low, and what is suggested then: up to the target. Null when it is not low. Not for an inactive item or warehouse: that is never low. */
+  suggestedBy(level: { minimum: number; target: number }, projected: number): number | null;
+}
+
+export const PROJECTED = `
+const projectedIn = async (places, today) => {
+  const open = (object) => sumByPlace(object, 'open_quantity', 'base_unit', places, { open_quantity: { $gt: 0 } });
+  const coming = await open('erp_purchase_order_line');
+  const usable = await usableIn(places, today);
+  const going = await open('erp_sales_order_line');
+  const of = (sums, place) => sums.get(placeOf(place)) ?? 0;
+  return new Map(places.map((place) => [placeOf(place), {
+    usable: of(usable, place), projected: of(usable, place) + of(coming, place) - of(going, place),
+  }]));
+};
+const suggestedBy = ({ minimum, target }, projected) => (projected < whole(minimum) ? whole(target) - projected : null);
+`;

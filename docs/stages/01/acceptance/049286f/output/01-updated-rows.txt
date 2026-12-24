@@ -1,0 +1,48 @@
+Older installations opened with 049286f. Every table before and after, over the columns that both have, compared row by row.
+The column barcode of the lines stays in the database, empty and unused.
+
+== the company with the field that a customer added (check 8), after the field was changed from C-02 to D-03 on the page of one item
+erp_batch                         5 the same | only before: - | new: __search
+erp_customer                      2 the same | only before: - | new: __search
+erp_item                         11 DIFFERENT 11 in: shelf__c updated_at | only before: - | new: __search
+erp_item_group                    5 the same | only before: - | new: __search
+erp_item_unit                     6 the same | only before: - | new: __search
+erp_low_stock_notice              3 the same | only before: - | new: __search
+erp_reorder_level                 5 the same | only before: - | new: item_code
+erp_stock_balance                15 the same | only before: - | new: item_code
+erp_stock_closing                 1 the same | only before: - | new: -
+erp_stock_count                   2 the same | only before: - | new: -
+erp_stock_count_line              6 the same | only before: - | new: __search,scanned_barcode
+erp_stock_ledger                 43 the same | only before: - | new: __search
+erp_stock_movement               23 the same | only before: - | new: -
+erp_stock_movement_line          52 the same | only before: - | new: __search,scanned_barcode
+erp_supplier                      2 the same | only before: - | new: __search
+erp_warehouse                     3 the same | only before: - | new: __search
+different tables: 1
+
+== the company of check 3, after the hourly check of 14:00
+erp_batch                         4 the same | only before: - | new: __search
+erp_customer                      2 the same | only before: - | new: __search
+erp_item                         10 the same | only before: - | new: __search
+erp_item_group                    5 the same | only before: - | new: __search
+erp_item_unit                     6 the same | only before: - | new: __search
+erp_low_stock_notice              4 the same | only before: - | new: __search
+erp_reorder_level                 5 DIFFERENT 5 in: updated_at | only before: - | new: item_code
+erp_stock_balance                15 DIFFERENT 15 in: updated_at | only before: - | new: item_code
+erp_stock_closing                 1 the same | only before: - | new: -
+erp_stock_count                   3 the same | only before: - | new: -
+erp_stock_count_line              9 the same | only before: - | new: __search,scanned_barcode
+erp_stock_ledger                 46 the same | only before: - | new: __search
+erp_stock_movement               27 the same | only before: - | new: -
+erp_stock_movement_line          46 the same | only before: - | new: __search,scanned_barcode
+erp_supplier                      2 the same | only before: - | new: __search
+erp_warehouse                     3 the same | only before: - | new: __search
+different tables: 2
+
+== a million ledger rows, compared at 13:48, before anything was posted there: all 16 tables the same
+
+Item codes on the balances and reorder levels of the company of check 3, at 13:47, after the update:
+{"balances":15,"balances_with_another_code":15,"levels":5,"levels_with_another_code":5}
+After the check of 14:00:
+at first: {"balances":15,"balances_with_another_code":0,"levels":5,"levels_with_another_code":0}
+Of the 51,719 balances of the large installation 5,178 had their code before 14:00, from postings, and 5,678 after it: 500 an hour.

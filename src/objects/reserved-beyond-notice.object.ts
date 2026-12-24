@@ -3,7 +3,7 @@ import { ObjectSchema } from '@objectstack/spec/data';
 /**
  * Rule 42: one row for each item and warehouse of which more is reserved than can be used, as long as that is so. The hourly check writes
  * and deletes it (`src/jobs/check-reorder-levels.job.ts`), and a flow sends it (`src/flows/reserved-beyond-notice.flow.ts`), as it is with
- * `erp_low_stock_notice`. No person reads or writes it: no permission set names it, and the API does not serve it.
+ * `erp_low_stock_notice`. Nobody writes it. Who may see what is free reads it, so that an overview can list what needs a decision.
  */
 export const ReservedBeyondNotice = ObjectSchema.create({
   name: 'erp_reserved_beyond_notice',
@@ -11,9 +11,10 @@ export const ReservedBeyondNotice = ObjectSchema.create({
   pluralLabel: 'Reserved Beyond Stock Notices',
   description: 'What the keeper of a warehouse is told when more of an item is reserved than can be used.',
   icon: 'bell-ring',
+  managedBy: 'engine-owned', // or an administrator could write one, and the keeper would be told of nothing
   sharingModel: 'public_read_write',
   ownership: 'none',
-  enable: { apiEnabled: false, activities: false, feeds: false },
+  enable: { activities: false, feeds: false },
   nameField: 'title',
   fieldGroups: [{ key: 'notice', label: 'Notice', fields: ['item', 'warehouse', 'keeper', 'title', 'message', 'told'] }],
   fields: {

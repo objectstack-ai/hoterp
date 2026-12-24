@@ -80,6 +80,13 @@ export const ORDER_REFUSALS = {
     message: '第 {{line}} 行：它对应的订单行已被删除。请选择另一个订单行，或删除这一行。',
     reasons: { link: { message: '第 {{line}} 行：它对应的销售订单行已被删除。请选择另一个，或留空。' } },
   },
+  BARCODE_OF_ANOTHER_UNIT: {
+    message:
+      '第 {{line}} 行：条码 {{barcode}} 对应 {{item}}，单位 {{unit}}，而这一行写的单位是 {{named_unit}}。请在“单位”中填写 {{unit}}，或只填写条码。',
+  },
+  BARCODE_OF_ANOTHER_ITEM: {
+    message: '第 {{line}} 行：条码 {{barcode}} 对应 {{item}}，而这一行是 {{named_item}}。请另起一行填写条码，不要选择订单行。',
+  },
   BARCODE_NOT_ORDERED: { message: '第 {{line}} 行：{{party}} 没有条码为 {{barcode}} 的未完成订单行。' },
   ORDER_OF_ANOTHER_PARTY: { message: '第 {{line}} 行：{{order}} 是 {{other_party}} 的订单，而 {{document}} 属于 {{party}}。' },
   NOT_THE_ORDERED_ITEM: { message: '第 {{line}} 行：{{order}} 的这一行要的是 {{other_item}}，不是 {{item}}。请重新选择订单行。' },
@@ -119,12 +126,22 @@ export const ORDER_REFUSALS = {
       not_on_hand: { message: '{{orders}} 现在没有可以发的货：未发的货物没有库存。' },
       drafts: { message: '已在这些草稿中：{{drafts}}。' },
       reserved: { message: '{{warehouse}} 的 {{item}} 有 {{quantity}} 已为 {{holders}} 预留。' },
+      not_confirmed: { message: '尚未确认：{{orders}}。' },
+      missing: { message: '没有库存：{{goods}}。' },
+      changed: { message: '库存刚刚有变动，请再试一次。' },
+      with_goods: { message: '{{orders}} 上的服务随货物一起发出，而货物还没有发完。' },
       more: MORE,
     },
   },
   NOTHING_TO_RECEIVE: {
-    message: '{{orders}} 没有未收的货物。',
-    reasons: { drafts: { message: '{{orders}} 没有剩下要收的货物。这些草稿已经包含它们：{{drafts}}。' } },
+    message: '{{orders}} 现在没有可以收的货。',
+    reasons: {
+      nothing_open: { message: '{{orders}} 没有未收的货物。' },
+      not_confirmed: { message: '尚未确认：{{orders}}。' },
+      drafts: { message: '已在这些草稿中：{{drafts}}。' },
+      with_goods: { message: '{{orders}} 上的服务随货物一起收，而货物还没有收完。' },
+      more: MORE,
+    },
   },
 
   NOTHING_TO_RETURN: {
@@ -163,9 +180,10 @@ export const ORDER_REFUSALS = {
   NOTHING_TO_ORDER: {
     message: '没有生成订单。',
     reasons: {
-      not_low: { message: '没有生成订单：勾选的物料都不是低库存。' },
-      drafts: { message: '这些草稿已经订购了这些物料：{{drafts}}。' },
-      no_supplier: { message: '以下物料没有首选供应商：{{items}}。请在物料上选择一个，或在这里指定供应商。' },
+      not_low: { message: '以下物料库存不低，不需要订购：{{items}}。' },
+      drafts: { message: '以下草稿中已经有 {{items}}：{{drafts}}。' },
+      no_supplier: { message: '以下物料没有启用的首选供应商：{{items}}。请在物料上选择一个，或在按“订购”时指定供应商。' },
+      supplier_inactive: { message: '没有生成订单：{{supplier}} 已停用。请选择其他供应商。' },
     },
   },
 

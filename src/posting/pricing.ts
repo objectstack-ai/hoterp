@@ -4,8 +4,7 @@ import type { OrderObject } from './orders.js';
 import type { SALES_ORDER, PURCHASE_ORDER } from './drafts.js';
 
 /**
- * What an order line costs: rules 27 and 28 of docs/stages/02/design.md. The source text goes behind `QUANTITIES` and `ORDER_LINE_QUANTITY`, as it does
- * in the hooks of the order lines. ⛔ Never copy it by hand.
+ * What an order line costs: rules 27 and 28 of docs/stages/02/design.md. The source text goes behind `QUANTITIES`. ⛔ Never copy it by hand.
  *
  * Copy (card 5) and *Order* (card 8) use these functions, because the lines they make pass the line hook by. ⛔ An action that a clerk or a stock manager
  * may press does not hold this text: it names prices, and the button would be gone for them (design, *Measured*).

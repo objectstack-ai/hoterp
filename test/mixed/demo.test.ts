@@ -237,7 +237,7 @@ describe('The demo company as a development server loads it', () => {
     }
   });
 
-  it('shows a reversal, a posted count, a batch that expires within 30 days and one item that runs low', async () => {
+  it('shows a reversal, a posted count, a batch that expires within 30 days and two items that run low', async () => {
     const reversals = (await rowsOf('erp_stock_movement')).filter(({ reverses }) => reverses);
     expect(reversals).toHaveLength(1);
     expect(await room.status(reversals[0].reverses)).toBe('reversed');
@@ -248,7 +248,9 @@ describe('The demo company as a development server loads it', () => {
     await room.stack.kernel.getService<any>('job').trigger('erp_check_reorder_levels');
     const low = (await rowsOf('erp_reorder_level')).filter(({ is_low }) => is_low);
     // 96 legs and 10 cartons of 4 came in, 30 desks and tables took 4 each: 16 are left, and 64 more reach the target of 80.
-    expect(low.map(({ item, usable_quantity, suggested_quantity }) => [room.codeOf(item), usable_quantity, suggested_quantity])).toEqual([['LEG-710', 16, 64]]);
+    // 4 upholstered chairs are there and a hotel waits for 12: 8 are missing, and 14 reach the target of 6.
+    const found = low.map(({ item, usable_quantity, projected_quantity, suggested_quantity }) => [room.codeOf(item), usable_quantity, projected_quantity, suggested_quantity]);
+    expect(found.sort()).toEqual([['CHR-UPH', 4, -8, 14], ['LEG-710', 16, 16, 64]]);
   });
 
   it('leaves a count of the shop that can be posted, also after its drafts', async () => {
