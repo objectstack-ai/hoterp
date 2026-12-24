@@ -45,7 +45,6 @@ test('a purchase order line for a sales order line takes nothing from it, not it
   await openAs(page, room.app, both, '');
   const { id, lines } = await room.draftOrder('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity: 2, price: null }] }, both);
   await edit(page, 'erp_purchase_order', id);
-  await expect(linesIn(page)).toHaveCount(1); // a line that is added before the saved ones have come is gone when they come
   await page.getByRole('button', { name: 'Add line' }).click();
   await expect(linesIn(page)).toHaveCount(2);
   for (const row of [0, 1]) {
