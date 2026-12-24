@@ -72,30 +72,28 @@ seconds, made some jobs in between without all the steps. A plan is therefore sa
 ## What the skeleton PR tried
 
 Measured on 2026-12-24 by the skeleton card ([#93](https://github.com/objectstack-ai/hoterp/issues/93)) with the same versions, on another machine of 4
-processors, against the real objects, rights, hooks and the new sets. Rules that are not written yet are stood in for by probes of the same writes
-(`test/trials/equipment/probes.ts`), so the times are what the platform needs and not what the finished rules will take. Measure again with
+processors, against the real objects, rights, hooks and the new sets. Probes stood in for the rules that were not written then. They are gone since all cards of
+part 6E-1 are together: the trials press the real buttons, and the times below and the races were measured again with them. Measure once more with
 `pnpm test:trials test/trials/equipment`. The screens were looked at by hand, with the size and the touch of a phone where it says so.
 
 ### Speed
 
 At 2,000 machines, 5,000 plans with 8 steps and 2 parts each, 100,000 jobs of which 1,500 are not finished, and 10,000 standstills (`loadMaintenance` in
-`test/fixtures/volume.ts`). The three times of the hourly check are those of the check as it is built (#184), which goes through the due plans in an order of its own on
-each server; the others are those of the probes.
+`test/fixtures/volume.ts`), with all cards of part 6E-1 together. Each server goes through the due plans in an order of its own.
 
 | | Measured | Target |
 |---|---|---|
-| The hourly check when nothing is due | 0.10 to 0.22 s | 5 s |
-| 200 jobs with 8 steps, 2 parts and a notice each, one server | 36 to 41 s | 60 s |
-| The same while three servers check at once | 27 to 29 s | 60 s |
-| Report a Fault | 0.25 to 0.46 s | 1 s |
-| Finish | 0.2 to 0.4 s | 1 s |
+| The hourly check when nothing is due | 0.1 to 0.2 s | 5 s |
+| 200 jobs with 8 steps, 2 parts and a notice each, one server | 36 to 42 s | 60 s |
+| The same while three servers check at once | 27 to 31 s | 60 s |
+| Report a Fault | 0.3 to 0.7 s | 1 s |
+| Finish | 0.2 to 0.8 s | 1 s |
 | The lists of jobs, plans and machines | 0.01 to 0.13 s | 2 s |
 | The calendar of one month | 0.04 s | 2 s |
 | Standstills by month, over all 10,000 | 0.2 s | 2 s |
 
-Three servers made 200 jobs, 1,600 steps, 400 parts and 200 notices: none twice, no refused key and no deadlock. **They are slower than one**, and near the target,
-because each tries every plan and waits for the one that has it. A check that looks once more just before it inserts, and begins somewhere else than the others,
-does less for nothing (card 3).
+Three servers made 200 jobs, 1,600 steps, 400 parts and 200 notices: none twice, no refused key and no deadlock. In the skeleton they were slower than one, 55 to 57 s,
+because each tried every plan in the same order and waited for the one that had it.
 
 ### Several at once, and in one go
 
@@ -107,8 +105,8 @@ does less for nothing (card 3).
 | 20 press Make Job Now on one plan | 1 job, 19 told that it has one |
 | 20 employees report one machine as standing still | 20 repairs, 1 standstill, 3 of 3 |
 | Two people change lines of one job, or one while another finishes it | each sees what the other saved (`test/postgres/maintenance-lines.test.ts`). **A hook takes the line again after it has waited**: `ctx.previous` is from before |
-| Finish and a fault report with a standstill on one machine at the same moment, 20 rounds of 4 and 4 presses, in both orders of the rows they take | **Job, plan, machine: 78 of 160 were ended by the database as a deadlock**, and the slowest round took 10.6 s. **Machine, job, plan: 160 of 160 worked**, the slowest round took 3.6 s. **Built:** machine first (`src/maintenance/locks.ts`) |
-| A machine deleted while a person reports a fault on it, presses Stands Still, saves a plan or enters a job, 12 rounds each | One of the two is refused, and nothing is left that names a deleted machine. **Built:** a hook takes the machine before it is deleted, and whatever is made of it takes it too. A draft movement does not: in two runs 4 and 6 of 12 kept the name of a deleted machine, as the design accepts |
+| Finish and a fault report with a standstill on one machine at the same moment, 20 rounds of 4 and 4 presses, in both orders of the rows they take | **Job, plan, machine: 78 of 160 were ended by the database as a deadlock**, and the slowest round took 10.6 s. **Machine, job, plan: 160 of 160 worked**, the slowest round took 3.6 s, and 2.5 s with the real buttons. **Built:** machine first (`src/maintenance/locks.ts`) |
+| A machine deleted while a person reports a fault on it, presses Stands Still, saves a plan or enters a job, 12 rounds each | One of the two is refused, and nothing is left that names a deleted machine. **Built:** a hook takes the machine before it is deleted, and whatever is made of it takes it too. A draft movement does not: in three runs 2 to 6 of 12 kept the name of a deleted machine, as the design accepts |
 | Steps or parts imported in one file | The rows of one import do not see each other, as the platform's manual says, so all got the same place. **Built:** the plan and the job remember how many places were given |
 | A plan is full at 100 steps | A file of 101 steps saves 100 and names the one left out, in 23 to 25 s. A file of 5 into a plan with room for 2 saves 2 and names the other 3. One more by hand is refused; one deleted and one added is saved, and the new one is last. **Built:** the lines are counted after they are written, because only then a row of a file sees the others |
 
@@ -116,7 +114,7 @@ does less for nothing (card 3).
 
 | Tried | Answer |
 |---|---|
-| A notice row written in a transaction that is rolled back | nobody is told, and the row is gone, 5 of 5. One that is committed is told once |
+| A notice row written in a transaction that is rolled back | nobody is told, and the row is gone, 5 of 5. One that is committed is told once. No button does it in this order, so the trial has one of its own (`test/trials/equipment/objectstack.config.ts`) |
 | Does an inbox notice reach a phone on which the app is not open? | **No.** The inbox shows it when the app is opened, with the number of unread ones on the bell. The browser app asks for no push messages. The platform sends them only to the ObjectStack app for phones, when the stack requires `push` and the server is bound to the ObjectStack cloud or has keys of its own from Apple and Google. HotERP does not require it, so the manual says that a technician has to look. To add it is a setting of the installation and one more channel in the flow, no new rule |
 
 ### Rights, pictures, certificates
