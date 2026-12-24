@@ -125,7 +125,7 @@ describe('A report is reversed', () => {
     const { id: counted } = await count.startCount();
     await count.add(counted, 'LEG', 960);
     expect(await count.postCount(counted)).toMatchObject({ ok: true });
-    expect(await done(report.id)).toMatchObject({ outcome: 'count_again', count_again: expect.stringMatching(/^LEG in MAIN/) });
+    expect(await done(report.id)).toMatchObject({ outcome: 'count_again', count_again: expect.stringMatching(/^LEG @ MAIN \(SC-/) });
     expect(Object.keys(await shop.toCountAgain())).toEqual(['LEG MAIN']);
   });
 
