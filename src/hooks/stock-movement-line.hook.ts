@@ -8,7 +8,7 @@ import { refusals } from '../posting/refusals.js';
  * the line. So the movement and the ledger never differ when a line is changed while someone posts.
  * It also numbers the line and fills it in. Nobody else sets a number, so none is there twice, however many people add or import lines
  * at once: a line that joins a movement gets the number after the movement's `last_line_number`, and keeps it. The number of a deleted
- * line is not used again. A barcode is looked up among the items and then their other units, sets item and unit, and is emptied. A line
+ * line is not used again. A barcode is looked up, without spaces around it, among the items and then their other units, sets item and unit, and is emptied. A line
  * without a unit is in the item's base unit. A line with neither item nor barcode is refused here, because the platform would complain
  * about the missing unit first, in words for a developer. Only a receipt has a unit cost.
  * Base units per unit and base quantity are computed here as the line is saved, so that posting writes only the lines where they
@@ -56,15 +56,16 @@ export const KeepMovementLineWithDraft = defineHook({
       const Unit = ctx.api.object('erp_item_unit');
       const params = { line: String(line.line_number) };
       let item;
-      if (line.barcode) {
-        const where = { barcode: line.barcode };
+      const barcode = typeof line.barcode === 'string' && line.barcode.trim(); // what is not a text the platform refuses
+      if (barcode) {
+        const where = { barcode };
         item = await Item.findOne({ where });
         const unit = item ? null : await Unit.findOne({ where });
-        if (!item && !unit) throw { code: 'BARCODE_UNKNOWN', params: { ...params, barcode: line.barcode } };
+        if (!item && !unit) throw { code: 'BARCODE_UNKNOWN', params: { ...params, barcode } };
         line.item = ctx.input.item = item ? item.id : unit.item;
         line.unit = ctx.input.unit = item ? item.base_unit : unit.unit;
-        ctx.input.barcode = null;
       }
+      if (barcode !== false) ctx.input.barcode = null;
       if (!line.item) throw { code: 'ITEM_MISSING', params };
       if (ctx.input.unit_cost != null) {
         const movement = await Movement.findOne({ where: { id: line.stock_movement } });

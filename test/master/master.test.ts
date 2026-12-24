@@ -197,6 +197,34 @@ describe('Units and barcodes', () => {
   });
 });
 
+describe('What is typed or scanned', () => {
+  it('finds a barcode scanned with spaces around it, and takes a blank one on a line as none', async () => {
+    const desk = await newItem({ barcode: 'Ab77' });
+    const { id: stock_movement } = await room.draft({ type: 'receipt', to: 'MAIN', lines: [] });
+    const line = (values: Record<string, unknown>) => room.call('clerk', 'POST', '/data/erp_stock_movement_line', { stock_movement, quantity: 1, ...values });
+    expect((await line({ barcode: ' Ab77 ' })).ok).toBe(true);
+    expect((await line({ item: room.idOf('DESK'), barcode: '  ' })).ok).toBe(true);
+    const lines = (await room.rows('erp_stock_movement_line', { stock_movement })).sort((a, b) => a.line_number - b.line_number);
+    expect(lines.map(({ item, barcode }) => [item, barcode])).toEqual([[room.idOf(desk), null], [room.idOf('DESK'), null]]);
+    expect(said(await line({ barcode: ' ab77 ' }))).toEqual([400, expect.stringMatching(/has the barcode ab77\.$/)]);
+  });
+
+  it('refuses a list or an object where a code or a barcode belongs', async () => {
+    const item = room.idOf('DESK');
+    const { id: stock_movement } = await room.draft({ type: 'receipt', to: 'MAIN', lines: [] });
+    const base = { name: 'New', base_unit: UNITS.piece, decimals: 0 };
+    for (const wrong of [['A-1'], { $ne: null }]) {
+      const text = (field: string) => [400, expect.stringContaining(`${field} has an invalid text value`)];
+      expect(await add('erp_item', { ...base, code: wrong })).toEqual(text('Code'));
+      expect(await editItem('DESK', { code: wrong })).toEqual(text('Code'));
+      expect(await add('erp_item', { ...base, code: 'NEW', barcode: wrong })).toEqual(text('Barcode'));
+      expect(await add('erp_item_unit', { item, unit: UNITS.box, base_units_per_unit: 2, barcode: wrong })).toEqual(text('Barcode'));
+      expect(await add('erp_batch', { item: room.idOf('GLUE'), expires_on: day(9), batch_number: wrong })).toEqual(text('Batch Number'));
+      expect(said(await room.call('clerk', 'POST', '/data/erp_stock_movement_line', { stock_movement, item, quantity: 1, barcode: wrong }))).toEqual(text('Barcode'));
+    }
+  });
+});
+
 describe('Item groups', () => {
   it('refuses a group that would belong to itself, at any depth', async () => {
     const top = await newGroup();
