@@ -135,6 +135,36 @@ describe('Importing master data', () => {
 });
 
 describe('Opening stock', () => {
+  it('a row whose barcode belongs to another item or unit than it names is refused, and the reason names both', async () => {
+    await load('masterData', 'erp_item', 'Code,Name,Base Unit,Decimals,Barcode\nSCR-4X30,Screw,piece,0,4012345000030\nHNG-60,Hinge,piece,0,\nSTL-BAR,Bar Stool,piece,0,\n');
+    await load('masterData', 'erp_item_unit', 'Item,Unit,Holds (Base Units),Barcode\nSCR-4X30,box,250,4012345000900\nHNG-60,box,20,4012345000917\n');
+    for (const code of ['SCR-4X30', 'HNG-60', 'STL-BAR']) room.know(code, (await only('erp_item', { code })).id);
+    const { id, movement_number } = await room.create('manager', 'erp_stock_movement', { movement_type: 'receipt', reason: 'opening_stock', to_warehouse: room.idOf('MAIN') });
+    const rows = [
+      'SCR-4X30,,3,box',
+      ',4012345000900,4,',
+      'SCR-4X30,4012345000900,8,box',
+      ',4012345000030,7,box',
+      'SCR-4X30,4012345000030,10,box',
+      'STL-BAR,4012345000917,11,box',
+      'STL-BAR,4012345000030,12,',
+    ].map((row) => `${movement_number},${row}`);
+    const both = 'Enter the item and the unit, or only the barcode.';
+    expect(await load('manager', 'erp_stock_movement_line', ['Movement,Item,Barcode,Quantity,Unit', ...rows].join('\n'))).toEqual({
+      created: 3,
+      updated: 0,
+      refused: [
+        [4, `Line 4: 4012345000030 is SCR-4X30 in H87, but the line says XBX. ${both}`],
+        [5, `Line 4: 4012345000030 is SCR-4X30 in H87, but the line says SCR-4X30 in XBX. ${both}`],
+        [6, `Line 4: 4012345000917 is HNG-60 in XBX, but the line says STL-BAR in XBX. ${both}`],
+        [7, 'Line 4: 4012345000030 is SCR-4X30, but the line says STL-BAR. Enter the item, or only the barcode.'],
+      ],
+    });
+    const lines = await room.rows('erp_stock_movement_line', { stock_movement: id });
+    const saved = lines.sort((a, b) => a.line_number - b.line_number).map((line) => [room.codeOf(line.item), Number(line.quantity), line.unit, Number(line.base_quantity)]);
+    expect(saved).toEqual([['SCR-4X30', 3, UNITS.box, 750], ['SCR-4X30', 4, UNITS.box, 1000], ['SCR-4X30', 8, UNITS.box, 2000]]);
+  });
+
   it('1,200 lines are imported once and posted as three receipts', { timeout: 300_000 }, async () => {
     await room.empty();
     // Every line has a quantity of its own. 100 items take turns, so that the test does not create 1,200 of them.

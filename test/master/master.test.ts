@@ -356,11 +356,11 @@ describe('What is typed or scanned', () => {
     const desk = await newItem({ barcode: 'Ab77' });
     const { id: stock_movement } = await room.draft({ type: 'receipt', to: 'MAIN', lines: [] });
     const line = (values: Record<string, unknown>) => room.call('clerk', 'POST', '/data/erp_stock_movement_line', { stock_movement, quantity: 1, ...values });
-    expect((await line({ barcode: ' Ab77 ' })).ok).toBe(true);
-    expect((await line({ item: room.idOf('DESK'), barcode: '  ' })).ok).toBe(true);
+    expect((await line({ scanned_barcode: ' Ab77 ' })).ok).toBe(true);
+    expect((await line({ item: room.idOf('DESK'), scanned_barcode: '  ' })).ok).toBe(true);
     const lines = (await room.rows('erp_stock_movement_line', { stock_movement })).sort((a, b) => a.line_number - b.line_number);
-    expect(lines.map(({ item, barcode }) => [item, barcode])).toEqual([[room.idOf(desk), null], [room.idOf('DESK'), null]]);
-    expect(said(await line({ barcode: ' ab77 ' }))).toEqual([400, expect.stringMatching(/has the barcode ab77\.$/)]);
+    expect(lines.map(({ item, scanned_barcode }) => [item, scanned_barcode])).toEqual([[room.idOf(desk), null], [room.idOf('DESK'), null]]);
+    expect(said(await line({ scanned_barcode: ' ab77 ' }))).toEqual([400, expect.stringMatching(/has the barcode ab77\.$/)]);
   });
 
   it('refuses a list or an object where a code or a barcode belongs', async () => {
@@ -374,7 +374,7 @@ describe('What is typed or scanned', () => {
       expect(await add('erp_item', { ...base, code: 'NEW', barcode: wrong })).toEqual(text('Barcode'));
       expect(await add('erp_item_unit', { item, unit: UNITS.box, base_units_per_unit: 2, barcode: wrong })).toEqual(text('Barcode'));
       expect(await add('erp_batch', { item: room.idOf('GLUE'), expires_on: day(9), batch_number: wrong })).toEqual(text('Batch Number'));
-      expect(said(await room.call('clerk', 'POST', '/data/erp_stock_movement_line', { stock_movement, item, quantity: 1, barcode: wrong }))).toEqual(text('Barcode'));
+      expect(said(await room.call('clerk', 'POST', '/data/erp_stock_movement_line', { stock_movement, item, quantity: 1, scanned_barcode: wrong }))).toEqual(text('Barcode'));
     }
   });
 });
