@@ -32,26 +32,29 @@ describe(`A document of ${LINES} lines, each of another item`, () => {
   };
 
   /** Saving the lines of two orders takes longer than what is measured, so it has a time of its own. */
-  const ordered = {} as Record<'sales' | 'purchase', string[]>;
+  const ordered = {} as Record<'sales' | 'purchase', { id: string; lines: string[] }>;
   beforeAll(async () => {
     const warehouse = room.idOf('MAIN');
     for (const [side, quantity] of [['purchase', 5], ['sales', 2]] as const) {
       const { id } = await room.draftOrder(side, { with: side === 'sales' ? 'NORTH' : 'MILL', lines: [] });
-      ordered[side] = await many(side === 'sales' ? 'sales' : 'purchasing', `erp_${side}_order_line`, items.map((item) => ({ [`${side}_order`]: id, item, warehouse, quantity, price: 1 })));
-      await room.did(side, 'confirm', { id });
+      const lines = await many(side === 'sales' ? 'sales' : 'purchasing', `erp_${side}_order_line`, items.map((item) => ({ [`${side}_order`]: id, item, warehouse, quantity, price: 1 })));
+      ordered[side] = { id, lines };
     }
   }, 300_000);
 
   it('is received, delivered and issued in time', async () => {
     const goods = async (side: 'sales' | 'purchase', quantity: number) => {
+      // The sales order once the goods are there: then all its lines hold a reservation, and the delivery has to work those off too.
+      await room.did(side, 'confirm', { id: ordered[side].id });
       const saved = await room.draftGoods(side, { with: side === 'sales' ? 'NORTH' : 'MILL', lines: [] });
       const [object, field] = side === 'sales' ? ['erp_delivery_line', 'delivery'] : ['erp_purchase_receipt_line', 'purchase_receipt'];
-      await many('clerk', object, ordered[side].map((order_line) => ({ [field]: saved.id, order_line, quantity })));
+      await many('clerk', object, ordered[side].lines.map((order_line) => ({ [field]: saved.id, order_line, quantity })));
       return saved;
     };
     const receipt = await goods('purchase', 5);
     const took = { receipt: await timed(() => room.postGoods('purchase', receipt)), delivery: 0, reversal: 0, issue: 0 };
     const delivery = await goods('sales', 2);
+    expect(await room.rows('erp_sales_order_line', { sales_order: ordered.sales.id, reserved_quantity: 2 })).toHaveLength(LINES);
     took.delivery = await timed(() => room.postGoods('sales', delivery));
     const issue = await room.draft({ type: 'issue', reason: 'own_use', from: 'MAIN', lines: [] });
     await many('clerk', 'erp_stock_movement_line', items.map((item) => ({ stock_movement: issue.id, item, quantity: 1 })));
