@@ -29,7 +29,11 @@ export const erp_reorder_level: ObjectTranslationData = {
       refusals: refusalsOf(OrderLowStock),
     },
   },
-  _validations: { erp_target_not_below_minimum: { message: '目标库存低于最低库存。请填写不低于最低库存的数量。' } },
+  _validations: {
+    erp_target_not_below_minimum: { message: '目标库存低于最低库存。请填写不低于最低库存的数量。' },
+    erp_minimum_decimals: { message: '最低库存的小数超过 5 位。请最多填写 5 位小数。' },
+    erp_target_decimals: { message: '目标库存的小数超过 5 位。请最多填写 5 位小数。' },
+  },
   _views: {
     default: {
       label: '全部补货设置',

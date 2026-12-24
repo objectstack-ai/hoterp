@@ -34,11 +34,6 @@ const takeNamed = async (named, hold) => {
   const orders = await takeOrders([{ object: 'erp_sales_order', ids: [...lines.values()].map((line) => line.sales_order) }]);
   return { lines: await orderLines('erp_sales_order_line', ids), orders };
 };
-/** When it was posted: the moment that is on its ledger rows. What has only services has none. */
-const postedAt = async (record) => {
-  const row = await ctx.api.object('erp_stock_ledger').findOne({ where: { source_object: DOC.object, source_record: record }, fields: ['id', 'posted_at'] });
-  return row ? row.posted_at : new Date().toISOString();
-};
 `;
 
 /** What the texts above and the posting routine may refuse with, in Post and in Reverse. */
@@ -147,13 +142,12 @@ return ctx.api.transaction(async () => {
   const overtaken = await postRows({ today, date, rows, locks, releases: releasesOf(moved), check: async () => {
     await writeOrderLines(OrderLine, moved);
     await writeReservations(reservations);
-  } });
+  }, atPosting: (posted_at) => Document.update({ id, posted_at }) });
   await writeProgress(DOC.order, orders.values());
   // On a draft only Fill in Batches has written them.
   for (const { line, base_units_per_unit, base_quantity } of checked)
     if (whole(line.base_units_per_unit) !== whole(base_units_per_unit) || whole(line.base_quantity) !== whole(base_quantity))
       await Line.update({ id: line.id, base_units_per_unit, base_quantity });
-  await Document.update({ id, posted_at: await postedAt(id) });
   return countAgainAnswer(overtaken);
 }, { require: true });
 `;

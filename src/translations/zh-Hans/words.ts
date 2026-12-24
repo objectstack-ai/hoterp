@@ -84,10 +84,13 @@ export const ORDER_LINE = {
   billed_quantity: { label: '已开票数量', help: '目前始终为零，开票在以后的版本提供。' },
 };
 
+/** What any line refuses when its quantity is saved. */
+export const LINE_VALIDATIONS = { erp_quantity_decimals: { message: '第 {{ record.line_number }} 行：数量的小数超过 5 位。请最多填写 5 位小数。' } };
+
 /** The fields that the lines of deliveries and of purchase receipts have in common. */
 export const GOODS_LINE = {
   line_number: { label: '行号' },
-  barcode: { label: '条码', help: '扫描或输入条码，保存时自动填入订单明细和单位。' },
+  scanned_barcode: { label: '条码', help: '扫描或输入条码，保存时自动填入订单明细和单位。' },
   order_line: { label: '订单明细' },
   item: { label: '物料' },
   item_code: { label: '物料编码' },

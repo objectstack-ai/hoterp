@@ -133,6 +133,24 @@ describe('Orders, receipts and deliveries', () => {
     }
   });
 
+  it.each(['draft', 'confirmed'])('deleting a sales order line empties the link of a purchase order line for whoever may change both, also on a %s order', async (status) => {
+    const sold = await room.draftOrder('sales', { with: 'NORTH', lines: [{ item: 'DESK', quantity: 2 }] });
+    const bought = await room.draftOrder('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity: 2 }] });
+    expect(await room.call('purchasing', 'PATCH', `/data/erp_purchase_order_line/${bought.lines[0]}`, { sales_order_line: sold.lines[0] })).toMatchObject({ ok: true });
+    await asConfirmed('erp_purchase_order', { id: bought.id, status });
+    if (status === 'confirmed') await asConfirmed('erp_purchase_order_line', { id: bought.lines[0], supplier: room.idOf('MILL') });
+    const [before] = await room.rows('erp_purchase_order_line', { id: bought.lines[0] });
+    expect(before.sales_order_line).toBe(sold.lines[0]);
+    const email = `both-${status}@example.com`;
+    const token = await room.stack.signUp(email);
+    const [{ id: user_id }] = await room.stack.rows('sys_user', { email });
+    for (const permission_set of ['erp_sales', 'erp_purchasing']) await room.stack.seed('sys_user_permission_set', [{ user_id, permission_set }]);
+    const answer = await room.stack.apiAs(token, 'DELETE', `/data/erp_sales_order_line/${sold.lines[0]}`);
+    expect([answer.status, await answer.text()]).toEqual([200, expect.any(String)]);
+    const [after] = await room.rows('erp_purchase_order_line', { id: bought.lines[0] });
+    expect(after).toEqual({ ...before, sales_order_line: null, updated_at: after.updated_at, updated_by: after.updated_by });
+  });
+
   it.each(DOCUMENTS)('a line of a $side order without a warehouse gets that of its order, and a service gets none', async ({ side, order, by }) => {
     const warehouse = async (id: string) => (await room.rows(`${order}_line`, { id }))[0].warehouse;
     const { id, lines } = await room.draftOrder(side, {
@@ -234,12 +252,17 @@ describe('Orders, receipts and deliveries', () => {
     expect((await room.call('masterData', 'POST', '/data/erp_sales_price', { ...price, valid_from: day(1) })).ok).toBe(true);
   });
 
-  it('goods that leave a batch lock the item, with a row that stays at zero', async () => {
+  it('goods that come into a batch bring the lock row of their item, which stays at zero', async () => {
     const lockRows = async () => (await room.rows('erp_stock_balance')).filter(({ item, batch }) => item === room.idOf('GLUE') && !batch);
     await room.batch('GLUE', 'L1');
     await room.receive('MAIN', [{ item: 'GLUE', batch: 'L1', quantity: 10 }]);
-    expect(await lockRows()).toEqual([]);
+    // With the receipt, so that two people who take out the first goods at once do not both create it.
+    const [{ id }] = await lockRows();
     await room.issue('MAIN', [{ item: 'GLUE', batch: 'L1', quantity: 4 }]);
+    expect((await lockRows()).map((row) => row.id)).toEqual([id]);
+    // As stage 1 left the stock of an installation that is upgraded.
+    await room.stack.kernel.getService<any>('objectql').delete('erp_stock_balance', { where: { id }, context: { isSystem: true } });
+    expect(await lockRows()).toEqual([]);
     await room.issue('MAIN', [{ item: 'GLUE', batch: 'L1', quantity: 1 }]);
     expect((await lockRows()).map(({ on_hand, warehouse }) => [Number(on_hand), warehouse])).toEqual([[0, room.idOf('MAIN')]]);
     expect(await room.onHand()).toEqual({ 'GLUE L1 MAIN': 5 });

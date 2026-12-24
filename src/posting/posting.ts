@@ -39,7 +39,7 @@ export interface PostingRoutine {
   /**
    * Creates, at zero, the balance rows that do not exist yet and that goods are to come into or were counted for. Runs before the
    * transaction: inside it, two first receipts collide. Where nothing was ever on hand and something is to go out, no row is needed to
-   * refuse it, but the lock rows of what goes out of a batch are created, and those of `locks`.
+   * refuse it. The lock row of an item comes with the first row of one of its batches, and those of `locks` are created too.
    */
   createMissingBalances(rows: PostingRow[], locks?: Lock[]): Promise<void>;
   /**
@@ -95,6 +95,11 @@ export interface Posting {
   locks?: Lock[];
   /** What the document gives back of its own reservations, for rule 42. */
   releases?: Release[];
+  /**
+   * Runs last, with the posting time that the ledger rows got: for the field *Posted At* of the document. Also when there are no rows, as for a delivery
+   * of services.
+   */
+  atPosting?(posted_at: string): Promise<void>;
   /**
    * What only this kind of document checks and what has to see the ledger as nobody can change it any more, such as rules 20 and
    * 22 for a count. Runs after the balances are written and before the ledger rows are. Throws to refuse. A reversal is itself written here,
@@ -236,9 +241,10 @@ const balancesOf = async (changes) => {
   return found;
 };
 const newBalance = ({ item, warehouse, batch, unit }) => ({ item, warehouse, batch, unit, on_hand: 0 });
-const createMissingBalances = async (rows, locks) => {
+const createMissingBalances = async (rows, locks = []) => {
   const Balance = ctx.api.object('erp_stock_balance');
-  const wanted = new Map([...changesOf(rows, locks)].filter(([, { change, counted_at, lock }]) => change > 0 || counted_at || lock));
+  const batches = rows.filter(({ batch }) => batch);
+  const wanted = new Map([...changesOf(rows, [...locks, ...batches])].filter(([, { change, counted_at, lock }]) => change > 0 || counted_at || lock));
   const found = await balancesOf(wanted);
   const missing = [...wanted].filter(([key]) => !found.has(key)).map(([, row]) => row);
   for (const some of inChunks(missing, 100)) {
@@ -305,8 +311,10 @@ const writeBalances = async (changes, today) => {
     if (balance) targets.push({ ...row, id: balance.id, ...heldBy(balance) });
     else if (row.change < 0) shortages.push({ ...row, before: 0 });
     else if (row.change > 0 || row.counted_at || row.lock) {
-      // Only when the document was changed after createMissingBalances. A collision here has already lost the transaction.
-      const { id } = await Balance.insert(newBalance(row)).catch(async () => { throw await stockBusy(row); });
+      // Only when the document was changed after createMissingBalances. When someone else creates the row in the same instant the transaction is lost,
+      // and nothing can be read in it any more: so the names for the refusal are read before.
+      const busy = await stockBusy(row);
+      const { id } = await Balance.insert(newBalance(row)).catch(() => { throw busy; });
       targets.push({ ...row, id, ...heldBy({ on_hand: 0 }) });
     }
   }
@@ -373,7 +381,7 @@ const daysBelowZero = async (balances) => {
   }
   return gaps;
 };
-const postRows = async ({ today, date, rows, locks, releases = [], check, refuseShortages, refuseClosed }) => {
+const postRows = async ({ today, date, rows, locks, releases = [], check, atPosting, refuseShortages, refuseClosed }) => {
   if (date === undefined) throw new Error('postRows needs the date of the document, or null for a count');
   const changes = changesOf(rows, locks);
   const { written, shortages } = await writeBalances(changes, today);
@@ -428,6 +436,7 @@ const postRows = async ({ today, date, rows, locks, releases = [], check, refuse
       source_object: source.object, source_record: source.record, source_line: source.line,
       source_line_number: source.line_number, source_document_number: source.document_number,
     })));
+  if (atPosting) await atPosting(posted.posted_at);
   return written.filter(({ overtaken }) => overtaken).map(({ item, warehouse, batch, last_stocktake }) => ({ item, warehouse, batch, last_stocktake }));
 };
 const countAgainAnswer = async (overtaken) => {

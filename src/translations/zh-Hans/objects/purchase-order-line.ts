@@ -1,7 +1,7 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
 import { ChangePurchaseOrderDates, ReceiveLines } from '../../../actions/index.js';
 import { refusalsOf } from '../refusals.js';
-import { ORDER_LINE } from '../words.js';
+import { LINE_VALIDATIONS, ORDER_LINE } from '../words.js';
 
 export const erp_purchase_order_line: ObjectTranslationData = {
   label: '采购订单明细',
@@ -32,6 +32,7 @@ export const erp_purchase_order_line: ObjectTranslationData = {
       refusals: refusalsOf(ReceiveLines),
     },
   },
+  _validations: LINE_VALIDATIONS,
   _views: {
     default: { label: '全部明细' },
     to_receive: { label: '待收货', bulkActions: { erp_receive_lines: { label: '收货' }, erp_change_purchase_dates: { label: '修改日期' } } },

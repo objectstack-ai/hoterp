@@ -16,5 +16,6 @@ export const erp_stock_count_line: ObjectTranslationData = {
     difference: { label: '差异' },
     batch_key: { label: '物料和批次' },
   },
+  _validations: { erp_counted_quantity_decimals: { message: '第 {{ record.line_number }} 行：盘点数量的小数超过 5 位。请最多填写 5 位小数。' } },
   _views: { default: { label: '全部明细' } },
 };

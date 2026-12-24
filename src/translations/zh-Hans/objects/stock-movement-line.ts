@@ -1,4 +1,5 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
+import { LINE_VALIDATIONS } from '../words.js';
 
 export const erp_stock_movement_line: ObjectTranslationData = {
   label: '出入库明细',
@@ -17,5 +18,6 @@ export const erp_stock_movement_line: ObjectTranslationData = {
     base_quantity: { label: '基本单位数量' },
     unit_cost: { label: '单位成本', help: '本行一个单位的成本，按公司本币填写。只用于入库。' },
   },
+  _validations: LINE_VALIDATIONS,
   _views: { default: { label: '全部明细' } },
 };

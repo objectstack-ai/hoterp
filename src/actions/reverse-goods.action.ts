@@ -95,8 +95,7 @@ return ctx.api.transaction(async () => {
       row.source = { object: DOC.object, record: reversal.id, line: lineIds.get(line_number), line_number, document_number: reversal[DOC.number] };
     });
   };
-  const overtaken = await postRows({ today, date, rows, releases: [...releasesOf(moved), ...given], check: write });
-  await Document.update({ id: reversal.id, posted_at: await postedAt(reversal.id) });
+  const overtaken = await postRows({ today, date, rows, releases: [...releasesOf(moved), ...given], check: write, atPosting: (posted_at) => Document.update({ id: reversal.id, posted_at }) });
   return { id: reversal.id, [DOC.number]: reversal[DOC.number], ...(await countAgainAnswer(overtaken)) };
 }, { require: true });
 `;

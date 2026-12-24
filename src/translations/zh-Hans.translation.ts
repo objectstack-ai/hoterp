@@ -56,7 +56,7 @@ export const zhHans: TranslationData = {
         draft_movements: { title: '草稿出入库单' },
         expiring_batches: { title: '30 天内到期的批次' },
         draft_counts: { title: '待过账的盘点单' },
-        count_again: { title: '需要重新盘点' },
+        count_again: { title: '需要重新盘点', description: '盘点之后又被出入库或冲销改动过的货物。这里为空时，不需要重新盘点。' },
       },
     },
   },
