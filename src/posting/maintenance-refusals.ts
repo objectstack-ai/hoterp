@@ -5,7 +5,7 @@
  *
  * - `machine`: name and code, as in 'Panel Saw (SAW)'; `job`: its number, as in 'MJ-000012'; `jobs`: several numbers, separated by commas; `plan`: its name;
  * - days as YYYY-MM-DD, moments as 'YYYY-MM-DD HH:MM' where the company is;
- * - `steps`: several steps as one text, as in 'line 2 (Grease the mast), line 5 (Check the chain)'.
+ * - `steps`: several steps as one text, as in '2. Grease the mast, 5. Check the chain'.
  *
  * Rules 156, 157, 158, 160, 165, 171, 173 and 174 decide what happens and refuse nothing. What a plan may look like needs nothing but its record: the limits of
  * rule 155 are on its fields and in its `validations`.
@@ -120,6 +120,7 @@ export const MAINTENANCE_REFUSALS = {
     reasons: {
       decimals: { message: '{{cost}} has more decimals than the {{decimals}} of {{currency}}.' },
       whole: { message: '{{currency}} has no decimals, so {{cost}} is not possible.' },
+      two_decimals: { message: '{{cost}} has more than two decimals.' }, // the company has chosen no currency
     },
   },
 

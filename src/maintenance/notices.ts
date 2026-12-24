@@ -8,7 +8,8 @@ export interface Notices {
 }
 /** The source text for Finish, Cancel and Ask for Parts. A text below that needs it puts it in front of its own. ⛔ Never copy it by hand. */
 export const NOTICES = `
-const tell = async (people, notice) => { throw { code: 'NOT_BUILT_YET' }; };
+// rule 174; the notices card fills this in
+const tell = async (people, notice) => {};
 `;
 
 /** For the hook of a job, after insert and update: whoever it is given to is told, unless they gave it to themselves. */

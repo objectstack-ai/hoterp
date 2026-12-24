@@ -62,6 +62,7 @@ export const erp_maintenance_job: ObjectTranslationData = {
         ...runsAgain,
       },
       refusals: refusalsOf(FinishMaintenance),
+      texts: { title: { message: '{{machine}}：{{job}} 已完成' }, message: { message: '{{subject}}。所做的工作：{{work_done}}' } },
     },
     erp_reopen_maintenance: {
       label: '重新打开',
@@ -84,6 +85,7 @@ export const erp_maintenance_job: ObjectTranslationData = {
       outcomeMessages: { drafts: '{{ record.job_number }} 已取消。以下草稿曾为它申请备件：{{ result.drafts }}。' },
       params: { reason: { label: '原因' }, ...runsAgain },
       refusals: refusalsOf(CancelMaintenance),
+      texts: { title: { message: '{{machine}}：{{job}} 已取消' }, message: { message: '{{subject}}。取消原因：{{reason}}' } },
     },
     erp_enter_maintenance_cost: {
       label: '填写费用',

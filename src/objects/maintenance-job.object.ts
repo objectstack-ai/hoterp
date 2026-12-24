@@ -143,7 +143,8 @@ export const MaintenanceJob = ObjectSchema.create({
     },
 
     // Whether its machine stands still, for the order of *My Maintenance Jobs* and for the dialogs of Start, Finish and Cancel: a list is not sorted by a field of
-    // another record. Whatever begins or ends a standstill writes it on the unfinished jobs of the machine, and a new job takes it from the machine.
+    // another record. Whatever begins or ends a standstill writes it on the unfinished jobs of the machine, and a new job and a reopened one take it
+    // from the machine. Finish and Cancel set it to no: what was is in the standstills.
     machine_stands_still: { type: 'boolean', label: 'Machine Stands Still', readonly: true, defaultValue: false },
     // A body is not told what day it is where the company is, but a formula knows.
     today: { type: 'formula', label: 'Today', returnType: 'date', expression: F`today()`, hidden: true },
