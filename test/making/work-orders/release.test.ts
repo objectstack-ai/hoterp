@@ -37,6 +37,36 @@ describe('A work order takes its bill of materials, and is released', () => {
     expect(await shop.onHand()).toEqual({ 'TOP MAIN': 8, 'BOARD MAIN': 4 });
   });
 
+  it('the operation that an order gets is named in the language of the company', async () => {
+    const speaks = async (locale: string) => {
+      const answer = await shop.stack.raw('/api/settings/localization', {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json', authorization: `Bearer ${await shop.stack.signIn()}` },
+        body: JSON.stringify({ locale }),
+      });
+      expect(answer.status, await answer.text()).toBe(200);
+    };
+    await speaks('zh-Hans');
+    try {
+      expect(await steps((await shop.released('TOP', 8)).id)).toEqual([[10, '生产', 0, true]]);
+    } finally {
+      await speaks('en');
+    }
+  });
+
+  it('may make as much more as its bill says, unless a percentage is entered, also 0', async () => {
+    await shop.activeBill({ ...BILL_OF_DESK, may_exceed_percent: 5 });
+    const percentOf = async (product: string, others = {}) => Number((await shop.order((await shop.draft(product, 10, others)).id)).may_exceed_percent);
+    expect(await percentOf('DESK')).toBe(5);
+    expect(await percentOf('DESK', { may_exceed_percent: null })).toBe(5);
+    expect(await percentOf('DESK', { may_exceed_percent: 0 })).toBe(0);
+    expect(await percentOf('DESK', { may_exceed_percent: 2.5 })).toBe(2.5);
+    const { id } = await shop.draft('TOP', 10);
+    expect((await shop.order(id)).may_exceed_percent).toBe(0);
+    expect(await shop.edit('erp_work_order', id, { may_exceed_percent: null })).toMatchObject({ ok: true });
+    expect((await shop.order(id)).may_exceed_percent).toBe(0);
+  });
+
   it('EX-04-04 without a bill, for a single job', async () => {
     await shop.activeBill(BILL_OF_DESK);
     const { id } = await shop.draft('DESK', 2, { bill: null, lines: [{ item: 'BOARD', base_quantity: 3, how_taken: 'by_hand' }, { item: 'LEG', base_quantity: 4, how_taken: 'when_reported' }] });

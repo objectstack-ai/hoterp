@@ -54,6 +54,7 @@ export const LoadBill = defineAction({
  */
 const RELEASE = `
 const id = pressedOn();
+const operationName = await ctx.text('operation'); // in the company's language, for an order without operations
 return ctx.api.transaction(async () => {
   const order = await takeOwn(id, [['draft', 'released']]);
   const now = await everythingOf(order);
@@ -65,7 +66,7 @@ return ctx.api.transaction(async () => {
   const find = (reason, params) => findings.push({ reason, params: { document, ...params } });
 
   if (!now.operations.length)
-    now.operations.push(await ctx.api.object('erp_work_order_operation').insert({ work_order: id, operation_number: 10, name: 'Make', reported: true }));
+    now.operations.push(await ctx.api.object('erp_work_order_operation').insert({ work_order: id, operation_number: 10, name: operationName, reported: true }));
   // The last by its number is always reported.
   const { operations } = now;
   const last = operations[operations.length - 1];
@@ -190,6 +191,7 @@ export const ReleaseWorkOrder = defineAction({
     short: '{{ record.order_number }} is released. This much is not in the stock: {{ result.missing }}.',
     no_materials: '{{ record.order_number }} is released. It has no materials, so nothing is taken from the stock for it.',
   },
+  texts: { operation: { message: 'Make' } },
   ai: {
     exposed: true,
     requiresConfirmation: true,
