@@ -323,7 +323,8 @@ Clerk*, *Stock Manager* and stage 4's *Fetches Materials*) and *Decide on held g
   inspections and holds; the printed receipt slip marks the lines that wait for inspection. **Work order page and *To do*:** pieces to
   inspect and pieces held of each operation, as two numbers.
 - **Quality Overview**, first under Quality: inspections open for more than 2 days, holds undecided for more than 7 days, blocked batches
-  with stock, what was held in the last 30 days by reason.
+  with stock, what was held in the last 30 days by reason. After sign-in quality managers see it first and inspectors see *To inspect*;
+  in stage 2's order of pages both come last.
 - **To print:** an inspection sheet, empty to fill in on paper or with its results; a label *HELD* with number, item, batch, quantity and
   reason; and a complaint for the supplier with what is wrong and the pictures.
 - The platform's import loads plans in two files, the plans and then their checks, and the plans of items by the plan's name.
