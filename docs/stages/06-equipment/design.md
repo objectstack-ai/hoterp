@@ -196,7 +196,7 @@ A job is never deleted. A done or cancelled job, its steps and its parts cannot 
      the job, one line each, and tells the warehouse's keeper. Stock hands them out and posts, as any issue: rules 1 to 17 apply
      unchanged. A part that has been asked for cannot be changed; when its line or draft is deleted, or its issue is reversed, it can
      be asked for again. Nothing left to ask for: no draft is made.
-173. An issue with the reason *own use* and a receipt with the new reason *brought back* may name a machine, or a job and then has the job's
+173. An issue with the reason *own use* and a receipt with the reason *brought back* may name a machine, or a job and then has the job's
      machine. On any other movement both fields are emptied when it is saved, as stage 1 empties what a type has no use for. The job may
      be in any state: parts are often written down afterwards. Parts brought back unused are such a receipt.
      **Used** on a job or a machine = what its posted issues took out less what its posted receipts brought back, by item, in the
@@ -274,12 +274,11 @@ the items: blades, belts, filters, oil.
 | Stage 1 | Change |
 |---|---|
 | Stock movement | two optional fields, *equipment* and *maintenance job*, on issues for own use and receipts of goods brought back, set while it is a draft and emptied on others |
-| Reasons for a receipt | one more, *brought back*: goods issued for own use that come back unused. It is no correction, so a clerk posts it. The reasons that stage 1 has are for customers, making and corrections |
 | Copy | takes both over |
 | Home and menu | the entries above |
 
-This is written against stage 1's design as [PR 39](https://github.com/objectstack-ai/hoterp/pull/39) changes it; there *posted* alone means that a
-movement is in force. Posting, reversing and counting are not touched, and no number in stage 1's examples changes. The shared files (the movement with its
+This is written against stage 1's design with the reason *brought back* for a receipt; there *posted* alone means that a movement is in
+force. Posting, reversing and counting are not touched, and no number in stage 1's examples changes. The shared files (the movement with its
 hook and Copy, menu, Home, permission sets, positions, capabilities, every `index.ts`) are also written by the skeletons of other
 stages: skeleton PRs land one after the other, never at the same time. The order is stage 2 first, right after stage 1's acceptance,
 then this one, then stage 4, and each takes main in before it starts.
