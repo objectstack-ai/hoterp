@@ -1,12 +1,13 @@
 /**
  * The stock rules, 1 to 25, of docs/stages/01/design.md a second time, to check posting against. Written from the design alone;
- * "rule 14" below is rule 14 there. What orders change in them comes from `trade.ts`. ⛔ A card that writes posting code does not
- * edit it.
+ * "rule 14" below is rule 14 there. What orders change in them comes from `trade.ts`, what work orders change from `making.ts`.
+ * ⛔ A card that writes posting code does not edit it.
  *
  * It keeps the ledger and no quantity derived from it: each one is added up from the rows when it is asked for. One call runs after
  * the other, and a refused call changes nothing.
  */
 import { formatDecimal, parseDecimal, PLACES, roundHalfAway } from './decimal';
+import type { MakingAnswer, MakingRefusal } from './making';
 import { ADMINISTRATOR, may, type Act, type PermissionSet } from './roles';
 
 /** A calendar day, `2026-12-23`. */
@@ -26,8 +27,10 @@ export interface Item {
   mayExceed?: Decimal;
   /** The preferred supplier. */
   supplier?: string;
+  /** Shelf life in days, for the batches we make. */
+  shelfLife?: number;
 }
-export interface Batch { item: string; number: string; expires?: Day }
+export interface Batch { item: string; number: string; expires?: Day; made?: Day }
 export interface ReorderLevel { item: string; warehouse: string; minimum: Decimal; target: Decimal }
 
 export interface MovementLine {
@@ -89,7 +92,7 @@ export interface Left { item: string; warehouse: string; why: 'nothing left to o
 /** Goods to count again. A movement also names the warehouse and the count that it came after. */
 export interface Again { item: string; batch: string | null; warehouse?: string; count?: string }
 export type Answer =
-  | {
+  | MakingAnswer & {
       ok: true;
       /** Done, but these are to be counted again: rule 22a for a movement, what Post would refuse by rule 13, 22 or 23 for a count. */
       again?: Again[];
@@ -101,7 +104,7 @@ export type Answer =
       /** The lines that Deliver or Receive passed over because their order is not confirmed. */
       passedOver?: { order: string; line: number }[];
     }
-  | {
+  | MakingRefusal & {
       ok: false;
       /** What refuses it. When several rules do, the first one found: compare whether both refuse, not which rule. */
       rule: Broken;
@@ -158,10 +161,21 @@ export interface OrderSide {
   protect: (changes: Change[]) => void;
   /** Rule 48: open on live purchase orders into the warehouse, less open on live sales orders from it. */
   coming: (item: string, warehouse: string) => bigint;
+  reserved: (item: string, warehouse: string) => bigint;
   /** Rule 50. */
   names: (item: string) => boolean;
   /** Rule 11 with orders. */
   hasOpenLines: (warehouse: string) => boolean;
+}
+
+/** What bills and work orders say to them. */
+export interface MakingSide {
+  /** Rule 50: a bill or a work order names the item. */
+  names: (item: string) => boolean;
+  /** Rule 4: a work order names it, or a bill that has been activated. */
+  holds: (item: string) => boolean;
+  /** Rule 11: a live work order names the warehouse. */
+  needs: (warehouse: string) => boolean;
 }
 
 export const keyOf = (...parts: (string | null)[]) => JSON.stringify(parts);
@@ -192,7 +206,9 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
   const closings: Day[] = [];
   const ledger: Row[] = [];
   /** `trade.ts` puts its own here. */
-  const orders: OrderSide = { protect: () => {}, coming: () => 0n, names: () => false, hasOpenLines: () => false };
+  const orders: OrderSide = { protect: () => {}, coming: () => 0n, reserved: () => 0n, names: () => false, hasOpenLines: () => false };
+  /** And `making.ts` here. */
+  const making: MakingSide = { names: () => false, holds: () => false, needs: () => false };
 
   // ---- Shared checks ----
 
@@ -296,6 +312,14 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     return [...days].sort()
       .map((day) => ({ day, left: total(rows.filter((row) => row.date <= day)) + quantity }))
       .find(({ left }) => left < 0n);
+  };
+
+  /** Rules 6 and 14: the most that can leave on this day. */
+  const canLeave = ({ item, warehouse, batch, date }: Pick<Change, 'item' | 'warehouse' | 'batch' | 'date'>) => {
+    const rows = rowsOf(item, warehouse, batch);
+    return [date, ...rows.map((row) => row.date).filter((day) => day > date)]
+      .map((day) => total(rows.filter((row) => row.date <= day)))
+      .reduce((least, left) => (left < least ? left : least));
   };
 
   /**
@@ -671,13 +695,14 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
       if (!Number.isInteger(item.decimals) || item.decimals < 0 || item.decimals > PLACES) refuse(2, `Not a number of decimals: ${item.decimals}`);
       const before = items.get(item.code);
       const fixed = ({ unit, decimals, batches: tracked = false }: Item) => keyOf(unit, String(decimals), String(tracked));
-      if (before && fixed(before) !== fixed(item) && ledger.some((row) => row.item === item.code)) {
-        refuse(4, `${item.code} has moved: its base unit, decimals and batch tracking stay`);
+      if (before && fixed(before) !== fixed(item) && (ledger.some((row) => row.item === item.code) || making.holds(item.code))) {
+        refuse(4, `${item.code} has moved or is being made or used: its base unit, decimals and batch tracking stay`);
       }
       // Rule 50. Batch tracking is stage 1's alone: an order line does not hold it.
       const ordered = ({ kind = 'stock', unit, decimals }: Item) => keyOf(kind, unit, String(decimals));
-      if (before && ordered(before) !== ordered(item) && (ledger.some((row) => row.item === item.code) || orders.names(item.code))) {
-        refuse(50, `${item.code} is on an order or has moved: its kind, base unit and decimals stay`);
+      const named = () => ledger.some((row) => row.item === item.code) || orders.names(item.code) || making.names(item.code);
+      if (before && ordered(before) !== ordered(item) && named()) {
+        refuse(50, `${item.code} is on an order or a bill, or has moved: its kind, base unit and decimals stay`);
       }
       if (item.kind === 'service' && item.batches) refuse(50, `${item.code} is a service and has no batches`);
       const percent = parseDecimal(item.mayExceed ?? 0);
@@ -711,6 +736,7 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
       allow(by, 'write master data');
       if (!active && sums().some((sum) => sum.warehouse === code)) refuse(11, `${code} holds stock`);
       if (!active && orders.hasOpenLines(code)) refuse(11, `${code} has open order lines`);
+      if (!active && making.needs(code)) refuse(11, `A live work order names ${code}`);
       warehouses.set(code, { active });
     }),
     saveBatch: (batch: Batch, by = ADMINISTRATOR) => answer(() => {
@@ -837,10 +863,10 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
   };
   return {
     calls,
-    /** For `trade.ts`. */
+    /** For `trade.ts` and `making.ts`. */
     inside: {
-      now, dayOf, answer, allow, known, limitDecimals, stepOf, itemOf, warehouseOf, batches, levels, movements, counts, orders, checkDate,
-      checkLineCount, checkWarehouse, checkBatchOn, checkUnits, convert, baseOf, write, mirror, markLate, markTakenBack, numbered, fillIn,
+      now, dayOf, answer, allow, known, limitDecimals, stepOf, itemOf, warehouseOf, batches, levels, movements, counts, ledger, orders, making,
+      canLeave, checkDate, checkLineCount, checkWarehouse, checkBatchOn, checkUnits, convert, baseOf, write, mirror, markLate, markTakenBack, numbered, fillIn,
       isGood, usable, lookAt,
     },
   };
