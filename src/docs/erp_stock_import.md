@@ -87,7 +87,7 @@ P-1,Willow Office Supplies,,USD,yes,Ada Brook,+1 802 555 0150,office@example.com
 ## Batches
 
 Write dates as year-month-day, such as `2027-03-31`. Other forms are refused, so that nobody takes March for April.
-A row whose item is not kept in batches is refused as well: tick **Kept in Batches** on the item first, or correct the code.
+A row whose item is not kept in batches is refused as well: correct the code, or tick **Kept in Batches** on an item that has not moved yet.
 
 ```csv
 Item,Batch Number,Expires On,Made On,Supplier's Batch Number

@@ -205,8 +205,13 @@ const REFUSALS = {
   },
 
   // 15: a batch and its item
+  ITEM_HAS_BATCHES: {
+    message: '{{item}} has batches, so it stays kept in batches. Delete its batches first.',
+    status: 409,
+    params: ['item'],
+  },
   ITEM_WITHOUT_BATCHES: {
-    message: '{{item}} is not kept in batches. Choose an item that is, or tick Kept in Batches on this one first.',
+    message: '{{item}} is not kept in batches, so it cannot have a batch. Leave the batch out, or correct the item.',
     status: 400,
     params: ['item'],
   },

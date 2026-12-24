@@ -96,10 +96,10 @@ describe('Importing master data', () => {
 
   it('refuses a batch of an item that is not kept in batches, and takes the other rows', async () => {
     const mapping = { Item: 'item', 'Batch Number': 'batch_number' };
-    expect(await load('masterData', 'erp_batch', 'Item,Batch Number\nDESK,ROWS-1\nGLUE,ROWS-2\n', { mapping })).toEqual({
+    expect(await load('masterData', 'erp_batch', 'Item,Batch Number\nDESK,ROWS-1\nGLUE,ROWS-2\n,ROWS-3\n', { mapping })).toEqual({
       created: 1,
       updated: 0,
-      refused: [[1, 'DESK is not kept in batches. Choose an item that is, or tick Kept in Batches on this one first.']],
+      refused: [[1, 'DESK is not kept in batches, so it cannot have a batch. Leave the batch out, or correct the item.'], [3, 'Item is required']],
     });
     expect(await room.rows('erp_batch', { batch_number: 'ROWS-1' })).toEqual([]);
     await only('erp_batch', { batch_number: 'ROWS-2' });
