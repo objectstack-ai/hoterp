@@ -1,0 +1,803 @@
+# Stage 6, quality half: worked examples
+
+The numbers this half must produce, worked out by hand from the rules in [`design.md`](design.md) and those of the earlier stages, before
+any code. Another session worked them out a second time from the questions alone. A test names the example it checks. An example is never removed or renumbered ([`AGENTS.md`](../../../AGENTS.md)). Numbers 1 to 99
+belong to the [equipment half](../06-equipment/examples.md).
+
+**T** is the day the test runs. Documents are dated T where no date is given. Each example starts with empty stock, no orders and no
+closing. "MAIN holds 30 PANEL" means usable stock from a posted receipt with the reason *opening stock*. "A receipt of 100 PANEL" is a
+posted stock movement into MAIN with the reason *purchase* and the supplier Board Mill, unless an order is named. "Finish with 8 rejected"
+means that all rows of the inspection have a result, one of them is not OK with a note, and the reason is *material*; "Finish" alone means
+that everything is OK and nothing is rejected. Quantities are in the base unit unless a unit is named, and orders are for MAIN. *Usable* is
+*usable here*: on hand − waiting − held of one warehouse and batch.
+
+| Item | Base unit | Decimals | Batches | Inspect when received | when made | when a customer returns it |
+|---|---|---|---|---|---|---|
+| PANEL | piece | 0 | no | plan PANEL | | |
+| LEG, TOP | piece | 0 | no | | | |
+| OIL | litre | 3 | no | plan LOOK | | |
+| GLUE | kilogram | 3 | yes | plan LOOK | | |
+| DESK | piece | 0 | no | | plan LOOK where the example says so | plan LOOK |
+| PAINT | litre | 3 | yes, shelf life 90 days | | plan LOOK | |
+
+**Plan PANEL:** 10 percent, at least 5. Checks: *Surface*, yes or no; *Thickness*, measured on 3 pieces, 17.8 to 18.2 millimetres. **Plan
+LOOK** has no checks and 100 percent.
+
+Board Mill and Quick Boards both supply PANEL; Quick Boards' supplier item says *received without inspection*.
+
+## Receiving
+
+### EX-06-101 The whole way
+
+A receipt of 100 PANEL. Its inspection is started and finished with 8 rejected. An issue of 93, then one of 92.
+
+**Answer.** To look at: 10. The inspection has 4 rows.
+
+| After | On hand | Waiting | Held | Usable |
+|---|---|---|---|---|
+| the receipt | 100 | 100 | 0 | 0 |
+| Finish | 100 | 0 | 8 | 92 |
+| the issue of 93 | refused | | | |
+| the issue of 92 | 8 | 0 | 8 | 0 |
+
+The ledger has two rows, +100 and −92.
+
+Rules 201, 203, 204, 205, 207.
+
+### EX-06-102 What is inspected
+
+Posted, each by itself: a receipt of 5 LEG; a receipt of 5 PANEL; one of 5 PANEL from Quick Boards; one of 5 PANEL without a supplier; 5 PANEL
+with the reason *opening stock*; 5 PANEL with the reason *brought back*.
+
+**Answer.** Two make an inspection: the 5 PANEL from Board Mill and those without a supplier. PANEL: on hand 25, waiting 10. LEG: usable 5.
+
+Rule 202.
+
+### EX-06-103 A receipt with three lines
+
+A receipt with 40 PANEL, 60 LEG and 10 PANEL.
+
+**Answer.** Two inspections, of 40 and of 10. PANEL: on hand 50, waiting 50. LEG: on hand 60, usable 60. The answer says 2.
+
+Rule 203.
+
+### EX-06-104 A plan given later
+
+MAIN holds 30 LEG. LEG gets the plan LOOK under *inspect when received*. A receipt of 20 LEG.
+
+**Answer.** On hand 50, waiting 20, usable 30.
+
+Rule 202.
+
+### EX-06-105 Nobody gets what waits
+
+A sales order for 1 PANEL is confirmed. A receipt of 100 PANEL. Then, each of 1 PANEL out of MAIN: an issue for own use, one with the reason
+*scrap* by a manager, a transfer to SHOP, a delivery for a sales order.
+
+**Answer.** All four are refused and name the inspection.
+
+Rule 204.
+
+### EX-06-106 Old stock beside new
+
+MAIN holds 30 PANEL. A receipt of 100 PANEL. An issue of 31, then one of 30.
+
+**Answer.** Refused, then posted. On hand 100, waiting 100.
+
+Rule 204.
+
+### EX-06-107 Filling in batches
+
+MAIN holds 10 GLUE of L1, expiring T+30. A receipt of 8 GLUE of L2, expiring T+10. A draft issue of 12 GLUE without a batch, *Fill in
+Batches*.
+
+**Answer.** L1 10, and a line without a batch of 2.
+
+Rules 17, 204.
+
+### EX-06-108 Forty people
+
+A receipt of 50 PANEL, Finish with 20 rejected. Forty users each post an issue of 3 at the same moment.
+
+**Answer.** 10 are posted, 30 refused. On hand 20, held 20.
+
+Rule 204.
+
+### EX-06-109 Finish while others wait for the goods
+
+A receipt of 50 PANEL. At the same moment its inspection is finished with 15 rejected and forty users each post an issue of 3.
+
+**Answer.** With n issues posted, n is at most 11, on hand is 50 − 3 × n, and held is 15.
+
+Rules 204, 207.
+
+## Inspecting
+
+### EX-06-110 How much to look at
+
+The plan PANEL, for 100, 61, 30 and 3 PANEL, and for 12.345 OIL.
+
+**Answer.** 10, 7, 5, 3 and 5.
+
+Rule 201.
+
+### EX-06-111 On the limit
+
+Measured thicknesses: 17.8, 18.2, 18.201, 17.79.
+
+**Answer.** OK, OK, not OK, not OK.
+
+Rule 206.
+
+### EX-06-112 Two panels
+
+A receipt of 2 PANEL. Its inspection is started.
+
+**Answer.** 3 rows: *Surface*, and *Thickness* twice. To look at: 2.
+
+Rules 201, 205.
+
+### EX-06-113 A row without an answer
+
+A receipt of 100 PANEL. Its inspection is started, *Surface* is OK, two of the three values are entered. Finish.
+
+**Answer.** Refused.
+
+Rule 207.
+
+### EX-06-114 Not OK, and still wanted
+
+A receipt of 100 PANEL. *Surface* is not OK, with the note *light scratches*. Finish with nothing rejected; Finish with 100 rejected; *Use as
+Is* of 100 without a note; the same with one.
+
+**Answer.** Refused; done, held 100; refused; done, usable 100. In the supplier report: inspected 100, not OK 100, 100.0 %.
+
+Rules 207, 213, 219.
+
+### EX-06-115 All OK, and two broken
+
+A receipt of 100 PANEL. All rows are OK. Finish with 2 rejected without a reason, then with *damaged on the way*.
+
+**Answer.** Refused, then done: held 2, usable 98.
+
+Rule 207.
+
+### EX-06-116 Twenty people press Finish
+
+A receipt of 50 PANEL, its inspection is filled in. Twenty inspectors press Finish at the same moment, the first with 1 rejected, the second
+with 2 and so on.
+
+**Answer.** One succeeds, 19 are told that it is done already. What is held is what that one rejected.
+
+Rule 207.
+
+### EX-06-117 Twenty for today
+
+A receipt of 100 PANEL. Split 20. The inspection of 20 is started and finished. Then, on the other one: Split 80; Start; Split 10.
+
+**Answer.** Usable 20, waiting 80. Both later splits are refused.
+
+Rule 208.
+
+### EX-06-118 A plan that changes
+
+A receipt of 100 PANEL. The highest thickness in the plan becomes 18.3. The inspection is started. The plan is set back to 18.2. A
+value of 18.25 is entered.
+
+**Answer.** OK.
+
+Rules 201, 205.
+
+### EX-06-119 The caliper
+
+*Thickness* asks for a calibrated device. The machine CAL-1 is active and has a yearly plan that asks for a certificate; it is next due on
+T−1 and has an unfinished job. CAL-2 has no plan. Values are entered with CAL-1, with CAL-2 and without a device. Then the job of CAL-1 is
+finished today with a certificate, and the value is entered with CAL-1 again.
+
+**Answer.** Three refusals, then saved. If the plan had been next due on T, the first would have been saved.
+
+Rule 206.
+
+### EX-06-120 Accept several
+
+Receipts of 5 GLUE of L1, 5 OIL and 5 PANEL. Their three inspections are ticked. *Accept*.
+
+**Answer.** GLUE and OIL are done and usable. The one of PANEL is left open and named.
+
+Rule 207.
+
+### EX-06-121 A look before delivery
+
+MAIN holds 10 DESK. *Inspect Goods* of 4 with the plan LOOK, then of 7. The first is finished with 1 rejected.
+
+**Answer.** The second is refused, because 6 are usable. At the end: held 1, usable 9.
+
+Rule 209.
+
+## Goods that are not OK
+
+### EX-06-122 Every kind of decision
+
+A receipt of 100 PANEL, Finish with 20 rejected. On the hold: *Good after All* 5, *Use as Is* 4 with a note, *Scrap* 3, *Inspect Again* 6,
+*Scrap* 3. Then the second inspection is finished with 1 rejected.
+
+**Answer.**
+
+| After | On hand | Waiting | Held | Usable | Left on the first hold |
+|---|---|---|---|---|---|
+| Finish | 100 | 0 | 20 | 80 | 20 |
+| *Good after All* 5 | 100 | 0 | 15 | 85 | 15 |
+| *Use as Is* 4 | 100 | 0 | 11 | 89 | 11 |
+| *Scrap* 3 | 97 | 0 | 8 | 89 | 8 |
+| *Inspect Again* 6 | 97 | 6 | 2 | 89 | 2 |
+| *Scrap* 3 | refused | | | | 2 |
+| the second Finish | 97 | 0 | 3 | 94 | 2 |
+
+There are two holds then, with 2 and 1 left. The ledger has two rows, +100 and −3.
+
+Rules 207, 213.
+
+### EX-06-123 What the supplier is told
+
+As EX-06-122.
+
+**Answer.** In the supplier report: inspected 100, not OK 15, 15.0 %.
+
+Rule 219.
+
+### EX-06-124 Back to the supplier
+
+A purchase order to Board Mill for 100 PANEL. A receipt for it, Finish with 8 rejected. *Return to Supplier* with a replacement; the draft is
+posted. Then a receipt of 8 for the order.
+
+**Answer.**
+
+| After | On hand | Waiting | Held | Usable | Open on the order |
+|---|---|---|---|---|---|
+| Finish | 100 | 0 | 8 | 92 | 0 |
+| the draft | 100 | 0 | 8 | 92 | 0 |
+| the return | 92 | 0 | 0 | 92 | 8 |
+| the second receipt | 100 | 8 | 0 | 92 | 0 |
+
+Rules 35, 38, 213, 214, 218.
+
+### EX-06-125 Only five fit into the van
+
+As EX-06-124 up to the draft, whose quantity is lowered to 5 and which is posted. Then *Return to Supplier* twice, and once more with 3
+typed in.
+
+**Answer.** Held 3, left 3. The first makes a draft of 3; the second offers nothing and names it, and the third is refused.
+
+Rules 213, 214.
+
+### EX-06-126 They would not take them
+
+As EX-06-124 up to the return, which is then reversed.
+
+**Answer.** On hand 100, held 8, usable 92, open on the order 0. The hold is open again with 8 left, and the decision is marked as taken back.
+
+Rules 40, 214.
+
+### EX-06-127 Twenty decisions at once
+
+A receipt of 20 PANEL, Finish with 20 rejected. Twenty quality managers each press *Scrap* with 3 at the same moment.
+
+**Answer.** 6 succeed, 14 are refused. On hand 2, held 2, left 2.
+
+Rule 213.
+
+### EX-06-128 A draft that comes too late
+
+A receipt of 100 PANEL, Finish with 8 rejected. *Return to Supplier* makes a draft of 8. *Scrap* 3. The draft is posted, then lowered to 5 and
+posted.
+
+**Answer.** Refused, then posted. On hand 92, held 0, the hold is decided. The return is an issue with the reason *returned to supplier*.
+
+Rules 213, 214.
+
+### EX-06-129 Six broken legs
+
+MAIN holds 50 LEG. A stock clerk presses *Hold Goods* with 6, then with 45, and then *Good after All* on the first hold, all three as a clerk.
+
+**Answer.** Held 6, usable 44; refused; refused, because a clerk does not decide.
+
+Rules 212, 213.
+
+### EX-06-130 Promised and broken
+
+MAIN holds 10 DESK. A sales order for 9 is confirmed. *Hold Goods* with 3. A delivery of 8 for the order, then one of 7.
+
+**Answer.** After the hold: usable 7, reserved 9, free −2, and DESK is listed under *Reserved beyond stock*. The delivery of 8 is refused, that
+of 7 posted: on hand 3, held 3, reserved 2.
+
+Rules 42, 44, 204, 212.
+
+### EX-06-131 Bought for an order
+
+A sales order for 10 PANEL is confirmed. A purchase order line for 10 names it. A receipt for it. Finish with 2 rejected. *Good after All* 2.
+
+**Answer.** Reserved for the sales order: 0, then 8, then 10.
+
+Rules 45, 207, 213.
+
+### EX-06-132 A customer brings a desk back
+
+MAIN holds 3 DESK. They are delivered for an order and returned into MAIN without a replacement. Finish with 1 rejected.
+
+**Answer.** After the return: on hand 3, waiting 3. After Finish: usable 2, held 1.
+
+Rules 38, 202.
+
+## Blocked batches
+
+### EX-06-133 A bad batch
+
+Since T−2 MAIN holds 10 GLUE of L1 and SHOP 4, expiring T+30. *Block Batch*. Then, by a manager: an issue of 1 for own use, dated T; the
+same dated T−1; a transfer of 2 from MAIN to SHOP; an issue of 3 from MAIN with the reason *scrap*. Then a receipt of 5 of L1. Then *Unblock
+Batch*.
+
+**Answer.** Refused, refused, posted, posted, posted. While it is blocked nothing of L1 counts as usable stock of GLUE. At the end MAIN has
+10 on hand, 5 of them
+waiting, 5 usable; SHOP has 6 usable.
+
+Rules 202, 215.
+
+### EX-06-134 The other batch
+
+MAIN holds 10 GLUE of L1, expiring T+5, and 5 of L2, expiring T+30. L1 is blocked. A draft issue of 7 without a batch, *Fill in Batches*.
+
+**Answer.** L2 5, and a line without a batch of 2.
+
+Rules 17, 215.
+
+### EX-06-135 Blocked while it is handed out
+
+MAIN holds 100 GLUE of L1. At the same moment L1 is blocked and ten users each post an issue of 3.
+
+**Answer.** Each issue is posted or refused. None has a posting time after *Block Batch* has answered.
+
+Rule 215.
+
+## Reversing and counting
+
+### EX-06-136 The wrong receipt
+
+A receipt of 100 PANEL is reversed.
+
+**Answer.** On hand 0, waiting 0. The inspection is cancelled.
+
+Rule 216.
+
+### EX-06-137 After the inspection
+
+A receipt of 100 PANEL, Finish with 8 rejected. It is reversed. In another case 1 PANEL was issued before.
+
+**Answer.** On hand 0, held 0, the hold is cancelled. In the other case it is refused.
+
+Rule 216.
+
+### EX-06-138 After some were scrapped
+
+A receipt of 100 PANEL, Finish with 8 rejected, *Scrap* 3. The receipt is reversed; then the issue that *Scrap* posted; then the receipt again.
+
+**Answer.** Refused, naming that issue. Then on hand 100, held 8, left 8. Then on hand 0, held 0.
+
+Rules 214, 216.
+
+### EX-06-139 Reversed while it is finished
+
+A receipt of 10 PANEL. At the same moment its inspection is finished with 4 rejected and the receipt is reversed.
+
+**Answer.** The reversal succeeds, and Finish either came before it or is refused. On hand 0, waiting 0, held 0.
+
+Rule 216.
+
+### EX-06-140 Counted
+
+A receipt of 100 PANEL, Finish with 20 rejected. A count finds 85. In another case it finds 15: Post; *Scrap* 5 with the note that they were
+not there; Post; the line is counted again, 15; Post.
+
+**Answer.** On hand 85, held 20, usable 65. In the other case: refused, naming the hold; then on hand 95, held 15, usable 80; refused,
+because the line was touched by a correction; posted: on hand 15, held 15, usable 0.
+
+Rules 21, 22, 217.
+
+## What follows from it
+
+### EX-06-141 Running low
+
+MAIN holds 20 PANEL, minimum 50, target 100. A receipt of 60 PANEL. Finish with 40 rejected.
+
+**Answer.**
+
+| After | Usable | Projected | Low | Suggestion |
+|---|---|---|---|---|
+| the start | 20 | 20 | yes | 80 |
+| the receipt | 20 | 80 | no | |
+| Finish | 40 | 40 | yes | 60 |
+
+Rules 48, 218.
+
+### EX-06-142 What is missing for an order (once 2B is there)
+
+As EX-06-131 up to the receipt. *Request What Is Missing* on the sales order. Then Finish with 4 rejected, and the button again. In another
+case the 4 were returned with a replacement wanted before the second press.
+
+**Answer.** Nothing to request; then a request of 4. In the other case nothing.
+
+Rules 49, 218.
+
+### EX-06-143 A supplier's month
+
+In one month from Board Mill: 100 PANEL, of which 20 were rejected and 5 of those good after all; 60 with nothing rejected; 40 of which 5
+were rejected and whose receipt was then reversed.
+
+**Answer.** Inspected 160, not OK 15, 9.4 % (9.375).
+
+Rule 219.
+
+### EX-06-144 Who may do it
+
+An employee, a stock clerk, an inspector and a quality manager each try to start and finish an inspection, to hold goods, to scrap from a
+hold, to block a batch, and to write *waiting* on a balance.
+
+**Answer.**
+
+| | Start, Finish | Hold Goods | Scrap | Block Batch | *waiting* |
+|---|---|---|---|---|---|
+| employee | no | no | no | no | no |
+| stock clerk | no | yes | no | no | no |
+| inspector | yes | yes | no | no | no |
+| quality manager | yes | yes | yes | yes | no |
+
+Rules 207, 212, 213, 215.
+
+## In the workshop (part 6Q-2)
+
+The bill of DESK makes 1 from 1 TOP and 4 LEG, both taken when reported and without an operation. Operations, both reported: 10
+*Assemble*, 20 *Pack*. "An order for 10 DESK" is made from it and released. MAIN is full: it holds 1,000 TOP and 1,000 LEG. "Assemble 10"
+is a posted report of 10 good pieces. **"Assemble is inspected"** means that this operation has the plan LOOK and DESK has no plan for *when
+made*.
+**"DESK is inspected"** means that DESK has the plan LOOK for *when made* and no operation has one.
+
+### EX-06-145 Between two operations
+
+Assemble is inspected. An order for 10 DESK. Assemble 10. Pack 1. Finish with 2 rejected. Pack 9. Pack 8.
+
+**Answer.** Pack 1 and Pack 9 are refused, Pack 8 is posted.
+
+| After | Assemble: good, waiting | Ready at Pack | DESK | Made | Open |
+|---|---|---|---|---|---|
+| Assemble 10 | 10, 10 | 0 | 0 | 0 | 10 |
+| Finish | 10, 2 | 8 | 0 | 0 | 10 |
+| Pack 8 | 10, 2 | 0 | 8 | 8 | 2 |
+
+LEG taken 40. Left to do at Assemble: 0.
+
+Rules 115, 116, 210.
+
+### EX-06-146 Two are made again
+
+As EX-06-145. *Scrap* 2 on the hold. Assemble 3, then Assemble 2, Finish, Pack 2.
+
+**Answer.** After *Scrap*: Assemble has 8 good, 2 scrapped, 0 waiting; left to do 2. Assemble 3 is refused, 2 is posted. At the end: DESK
+10, open
+0, TOP taken 12, LEG taken 48.
+
+Rules 115, 116, 210, 213.
+
+### EX-06-147 Two are repaired
+
+As EX-06-145. *Inspect Again* 2 on the hold. Pack 1. The second inspection is finished. Pack 2.
+
+**Answer.** Pack 1 is refused; waiting stays 2, left to do at Assemble 0. Pack 2 is posted. DESK 10, LEG taken 40.
+
+Rules 210, 213.
+
+### EX-06-148 Finished goods
+
+DESK is inspected. An order for 10 DESK. Assemble 10, Pack 10, Pack 1. Finish of the inspection with 1 rejected. Finish of the order. *Use
+as Is* 1.
+Finish of the order.
+
+**Answer.** Pack 1 is refused. The first Finish of the order is refused and names the hold, the second succeeds.
+
+| After | DESK | Made | Open | Pack: good, waiting |
+|---|---|---|---|---|
+| Pack 10 | 0 | 0 | 10 | 10, 10 |
+| Finish of the inspection | 9 | 9 | 1 | 10, 1 |
+| *Use as Is* 1 | 10 | 10 | 0 | 10, 0 |
+
+For DESK the ledger has two rows, +9 and +1. Both name the report of Pack and have the reason *made*.
+
+Rules 108, 210, 211.
+
+### EX-06-149 A report taken back
+
+As EX-06-148 up to the Finish of the inspection. The report of Pack is reversed. In a second case it is reversed after *Use as Is*. In a
+third, 1 DESK was issued before.
+
+**Answer.** DESK 0, made 0, Pack: good 0, waiting 0, and the hold is cancelled. In the second case the ledger gets two rows, −9 and −1, and
+DESK is 0.
+In the third it is refused.
+
+Rules 120, 211.
+
+### EX-06-150 Packed already
+
+As EX-06-145. The report of Assemble is reversed. Then that of Pack, then that of Assemble.
+
+**Answer.** Refused; reversed; reversed. The hold is cancelled, TOP and LEG 1,000 on hand.
+
+Rules 115, 120, 211.
+
+### EX-06-151 A batch of paint
+
+A bill of PAINT makes 100 from 60 OIL, taken when reported, and has no operations. On T−1 100 OIL were received with the reason *opening
+stock*. An order for 100 PAINT. 100 are reported, dated T−1. Finish today with 4.5 rejected.
+
+**Answer.** After the report: OIL 40, no PAINT, and an empty batch with the number of the work order, made on T−1, expiring T+89. After
+Finish: 95.5 of it on hand; the ledger row is dated T. 4.5 are held at the operation.
+
+Rules 118, 202, 211.
+
+### EX-06-152 Not while the order is changed
+
+Assemble is inspected. An order for 10 DESK. Assemble 10. The order is reopened. Finish of the inspection. The order is released. Finish.
+
+**Answer.** Refused, then done.
+
+Rule 211.
+
+### EX-06-153 Taken apart and made again
+
+MAIN is full and holds 3 DESK. DESK is inspected. *Hold Goods* with 3 DESK. An order without a bill for 3 DESK has the material DESK, 1, by
+hand; it is released.
+*Rework* with that order; the draft is posted. Make 3. Finish.
+
+**Answer.** After the issue: DESK 0, held 0, the hold is decided, issued 3. After Make: DESK 0, waiting pieces 3. After Finish: DESK 3,
+usable 3.
+
+Rules 106, 211, 213, 214.
+
+### EX-06-154 The next operation presses on
+
+Assemble is inspected. An order for 10 DESK. Assemble 10. At the same moment the inspection is finished with 4 rejected and five users each
+post a
+report of Pack 2.
+
+**Answer.** At most 3 reports are posted, so Pack never has more than 6.
+
+Rules 115, 210.
+
+### EX-06-155 What the good ones cost (part 4C)
+
+DESK is inspected. An order for 10 DESK, whose materials cost 600.00 and whose work 300.00. Assemble 10, Pack 10. Finish of the inspection
+with 1 rejected, *Scrap* 1. Finish of the order.
+
+**Answer.** 9 DESK on hand, worth 900.00 together, 100.00 each. The scrapped one has no value.
+
+Rules 129, 131, 211.
+
+## More about goods
+
+### EX-06-156 A return is not a sale
+
+A receipt of 100 PANEL, Finish with 8 rejected. *Return to Supplier* makes a draft. These changes are tried, each by itself, saved and
+posted: the reason *sale* with a customer; the warehouse SHOP, which holds 20 PANEL; the item LEG on its line; the quantity 9. Then the API
+sends the hold for a line of another draft issue.
+
+**Answer.** None of the four is posted: each is refused when it is saved or when it is posted. The other line is saved without the hold.
+MAIN: on hand 100, held 8.
+
+Rule 214.
+
+### EX-06-157 A return for an order that is taken back
+
+A sales order for 6 PANEL is confirmed. A purchase order line for 6 names it. A receipt for it, Finish with 2 rejected. *Return to Supplier*
+2 without a replacement; the draft is posted, then reversed. *Good after All* 2.
+
+**Answer.**
+
+| After | On hand | Held | Usable | Reserved |
+|---|---|---|---|---|
+| Finish | 6 | 2 | 4 | 4 |
+| the return | 4 | 0 | 4 | 4 |
+| its reversal | 6 | 2 | 4 | 4 |
+| *Good after All* | 6 | 0 | 6 | 6 |
+
+Rules 40, 42, 207, 214.
+
+### EX-06-158 Inspected three times, then reversed
+
+As EX-06-122. *Inspect Again* 1 on the second hold. The receipt is reversed; the issue that *Scrap* posted is reversed; the receipt again.
+
+**Answer.**
+
+| After | On hand | Waiting | Held | Usable |
+|---|---|---|---|---|
+| *Inspect Again* 1 | 97 | 1 | 2 | 94 |
+| the receipt reversed | refused, naming the issue | | | |
+| the issue reversed | 100 | 1 | 5 | 94 |
+| the receipt reversed | 0 | 0 | 0 | 0 |
+
+At the end both holds and the third inspection are cancelled.
+
+Rules 213, 214, 216.
+
+### EX-06-159 Scrapped, and found to be good
+
+A receipt of 100 PANEL, Finish with 8 rejected. *Scrap* 3, *Good after All* 5. The issue that *Scrap* posted is reversed.
+
+**Answer.** The hold is decided, then open again with 3 left. On hand 100, held 3, usable 97.
+
+Rule 214.
+
+### EX-06-160 A part inspected, then the receipt reversed
+
+A receipt of 100 PANEL. Split 0.5, then Split 20. Finish of the 20 with 5 rejected. The receipt is reversed.
+
+**Answer.** The first is refused. After Finish: waiting 80, held 5, usable 15. At the end everything is 0; the inspection of 80 and the hold
+are cancelled.
+
+Rules 208, 216.
+
+### EX-06-161 No caliper today
+
+As EX-06-119 up to the three refusals, for a receipt of 100 PANEL. The quality manager chooses the plan LOOK for the inspection, with a
+note. *Accept*.
+
+**Answer.** The inspection is open again and has no rows; then it is done, and 100 are usable. An inspector may not choose the plan.
+
+Rules 205, 207.
+
+### EX-06-162 Fewer came than the paper says
+
+A receipt of 100 PANEL. A count finds 90. Post. Finish of the inspection with 10 rejected, *Scrap* 10. The line is counted again, 90. Post.
+
+**Answer.** The first is refused, naming the inspection. At the end: on hand 90, held 0, usable 90, and the count has no difference.
+
+Rules 22, 217.
+
+### EX-06-163 A closed day
+
+A receipt of 100 PANEL. Stock is closed through T. Finish with 8 rejected; *Good after All* 5; *Scrap* 3.
+
+**Answer.** Done, done, refused. On hand 100, held 3.
+
+Rules 13, 207, 213.
+
+### EX-06-164 Inspecting a blocked batch
+
+MAIN holds 10 GLUE of L1. *Block Batch*. *Hold Goods* 4; *Inspect Goods* 3; *Hold Goods* 4; an issue of 1 for own use. *Unblock Batch*.
+
+**Answer.** Done, done, refused, refused. At the end: held 4, waiting 3, usable 3.
+
+Rules 209, 212, 215.
+
+### EX-06-165 Delivering what is left
+
+MAIN holds 10 DESK. A sales order for 9 is confirmed. *Hold Goods* with 3. *Deliver*; the draft is posted. *Deliver*.
+
+**Answer.** A draft of 7. Then no draft, and the answer names the hold.
+
+Rules 36, 218.
+
+### EX-06-166 Broken at first sight
+
+A receipt of 100 PANEL. The inspection is started, *Surface* is not OK with a note, nothing is measured. Finish with 99 rejected, then with
+100.
+
+**Answer.** Refused, done. Held 100.
+
+Rule 207.
+
+### EX-06-167 Who hears of it
+
+Ana, a quality manager, is the responsible person of the plan PANEL. An inspector finishes an inspection of PANEL with 2 rejected, and
+another one of PANEL with nothing rejected. Ana finishes one of PANEL with 1 rejected. A clerk puts 6 LEG in MAIN aside; the keeper of MAIN
+is Ben.
+
+**Answer.** Ana gets one notice, Ben gets one.
+
+Rule 220.
+
+### EX-06-168 The second inspection does not count
+
+As EX-06-122. *Good after All* 1 on the second hold.
+
+**Answer.** The supplier report still says inspected 100, not OK 15, 15.0 %. *Reasons*: material, 15 pieces.
+
+Rule 219.
+
+### EX-06-169 A plan that is refused
+
+A plan with 51 checks. One with 10 checks measured on 20 pieces and one *yes or no*. One with a lowest value of 18.3 and a highest of 18.2.
+One with a measured check without any limit. One that is to be made inactive while PANEL names it.
+
+**Answer.** Each is refused. Without the *yes or no* the second one is saved, with 200 rows.
+
+Rule 201.
+
+## More about the workshop (part 6Q-2)
+
+### EX-06-170 The first report taken back after two were made again
+
+As EX-06-146. Both reports of Pack are reversed, then the first one of Assemble.
+
+**Answer.** Assemble: good 2, scrapped 0, waiting 0, left to do 8. TOP taken 2, LEG taken 8. DESK 0. All of the first report's inspections
+are done or cancelled and its hold is cancelled.
+
+Rules 120, 211.
+
+### EX-06-171 Repaired twice
+
+As EX-06-145. *Inspect Again* 2. The second inspection is finished with 1 rejected. *Inspect Again* 1 on the new hold. Pack 1, Pack 1. The
+third inspection is finished. Pack 1.
+
+**Answer.** Posted, refused, posted. DESK 10, LEG taken 40.
+
+Rules 210, 213.
+
+### EX-06-172 Two reports, one batch
+
+The bill of PAINT from EX-06-151. On T−10 100 OIL were received with the reason *opening stock*. An order for 150 PAINT. 100 are reported,
+dated T−10; then 50, dated T−2. The inspection of the 50 is finished, then that of the 100.
+
+**Answer.** One batch, made on T−10, expiring T+80, with 50 and then 150 on hand.
+
+Rules 118, 211.
+
+### EX-06-173 Too many scrapped
+
+Assemble is inspected. An order for 10 DESK. Assemble 10, Finish with 2 rejected. *Scrap* 2. *Take Back*. In another case Assemble 2 is
+posted before *Take Back*.
+
+**Answer.** Good 8, scrapped 2; then good 10, scrapped 0, waiting 2, and 2 left on the hold. In the other case it is refused: 12 good ones
+for an order of 10.
+
+Rules 115, 213.
+
+### EX-06-174 A closed day in the workshop
+
+DESK is inspected. An order for 10 DESK. Assemble 10, Pack 10. Stock is closed through T. Finish of the inspection.
+
+**Answer.** Refused. The pieces still wait.
+
+Rules 13, 207, 211.
+
+### EX-06-175 A plan on a reopened order
+
+An order for 10 DESK by hand, without materials, with the operations 10 *Cut*, not reported, and 20 *Pack*, reported; neither has a plan,
+nor has DESK. Pack
+5. The order is reopened. Cut gets the plan LOOK; then Pack gets it. The order is released. Pack 5.
+
+**Answer.** The first is refused, the second saved. DESK 5; Pack: good 10, waiting 5.
+
+Rules 107, 210, 211.
+
+### EX-06-176 Made for a customer (part 4B)
+
+DESK is inspected. A sales order for 10 DESK is confirmed, and a work order for 10 is made for its line. Assemble 10, Pack 10. Finish of the
+inspection with 1 rejected. *Use as Is* 1.
+
+**Answer.** Reserved for the sales order: 0, then 9, then 10.
+
+Rules 126, 211.
+
+### EX-06-177 It is there already (part 4B)
+
+DESK has the plan LOOK for *when received*. A sales order for 10 DESK is confirmed. A purchase order line for 10 names it. A receipt for it.
+*Make What Is Missing* on the sales order.
+
+**Answer.** No draft.
+
+Rules 128, 218.
+
+### EX-06-178 What came in on two days (part 4C)
+
+As EX-06-155, but the held one is *Use as Is* a day after the inspection, and the order is finished the day after that.
+
+**Answer.** The row of 9 is worth 810.00 and the row of 1 90.00. 10 DESK on hand, 900.00 together.
+
+Rules 129, 131, 211.
