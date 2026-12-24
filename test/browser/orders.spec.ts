@@ -25,11 +25,11 @@ test.beforeAll(async () => {
 test.afterAll(() => room?.close());
 
 const linesIn = (page: Page) => page.getByRole('main').getByRole('row').filter({ has: page.getByRole('spinbutton', { name: 'Quantity' }) });
-/** Chooses the first record in the picker of a line that comes at this place. */
-const choose = async (line: Locator, picker: number) => {
+/** Chooses the record with this name, or the first one, in the picker of a line that comes at this place. */
+const choose = async (line: Locator, picker: number, name?: string) => {
   const page = line.page();
   await line.getByRole('cell').filter({ has: page.getByRole('button', { name: 'Browse all records' }) }).nth(picker).getByRole('button').first().click();
-  await page.getByRole('option').first().click();
+  await page.getByRole('option', { name }).first().click();
 };
 const edit = (page: Page, object: string, id: string) => page.goto(`${room.app.origin}/_console/apps/app.objectstack.hoterp/${object}/record/${id}/edit`);
 
@@ -54,6 +54,19 @@ test('a purchase order line for a sales order line takes nothing from it, not it
   await expect.poll(saved).toEqual([[sold.lines[0], null, null], [sold.lines[0], null, null]]);
   expect(lines).toHaveLength(1);
 });
+
+for (const [order, side, code] of [['erp_sales_order', 'sales', 'NORTH'], ['erp_purchase_order', 'purchase', 'MILL']] as const)
+  test(`${order}: a line takes the unit of its item, and not what is written about the item`, async ({ page }) => {
+    expect((await room.call('masterData', 'PATCH', `/data/erp_item/${room.idOf('OIL')}`, { description: 'Ask for a better price' })).ok).toBe(true);
+    await openAs(page, room.app, both, '');
+    const { id } = await room.draftOrder(side, { with: code, lines: [] }, both);
+    await edit(page, order, id);
+    await page.getByRole('button', { name: 'Add line' }).click();
+    const line = linesIn(page).first();
+    await choose(line, 0, 'Oil');
+    await expect(line.getByRole('textbox', { name: 'Unit' })).toHaveValue(UNITS.litre);
+    await expect(line.getByRole('textbox', { name: 'Description' })).toHaveValue('');
+  });
 
 for (const [object, party, code] of [['erp_purchase_receipt', 'supplier', 'MILL'], ['erp_delivery', 'customer', 'NORTH']] as const)
   test(`${object}: a line takes the unit of its order line, and its quantity is typed`, async ({ page }) => {
