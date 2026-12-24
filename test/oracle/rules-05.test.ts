@@ -365,6 +365,18 @@ describe('rules 259 to 261: dates and messages', () => {
 describe('rules 263 to 266: accepting and reserving', () => {
   beforeEach(() => beginPlanning());
 
+  it('254 a material without a warehouse is needed where the product goes', () => {
+    expect(model.planning.saveWarehouse('SHOP', 'by itself')).toEqual(OK);
+    plan('W', 'TOP', 5, { from: null, to: 'SHOP', start: T(20) });
+    expect(model.making.order('W').materials).toMatchObject([{ item: 'BOARD', warehouse: null }]);
+    const places = () => model.planning.suggestions().filter(({ item }) => item === 'BOARD').map(({ item, place, quantity }) => [item, place, quantity]);
+    run();
+    expect(places()).toEqual([['BOARD', 'SHOP', '10']]);
+    expect(change('W', ({ materials }) => ({ materials: materials.map((one) => ({ ...one, warehouse: 'MAIN' })) }))).toEqual(OK);
+    run();
+    expect(places()).toEqual([['BOARD', 'MAIN', '10']]);
+  });
+
   it('255 what a request line still brings', () => {
     const { planning } = model;
     const lines = [{ ...PIN, quantity: 10 }, { ...PIN, quantity: 20 }];
@@ -619,6 +631,17 @@ describe('rules 271 to 279: work done outside', () => {
     toMake('D', 5, 'DRAWER');
     expect(model.making.saveIssue({ id: 'first', kind: 'issue', order: 'D', warehouse: 'MAIN', operation: 10, pieces: 2, lines: [] })).toEqual(OK);
     expect(model.making.postIssue('first')).toEqual(refusedBy(274));
+  });
+
+  it('274 pieces alone go from the warehouse for materials, or else from that of the product', () => {
+    holds([['TUBE', 200]]);
+    for (const [id, from] of [['W', 'SHOP'], ['V', null]] as const) {
+      plan(id, 'FRAME', 5, { from });
+      expect(change(id, ({ materials }) => ({ materials: materials.filter(({ item }) => item === 'TUBE').map((one) => ({ ...one, warehouse: 'MAIN' })) }))).toEqual(OK);
+      release(id);
+      expect(did(id, WELD, 5)).toEqual(OK);
+      expect(send(id)).toMatchObject([{ warehouse: from ?? 'MAIN', pieces: 5, lines: [] }]);
+    }
   });
 
   it('274 the reversal of an issue takes back at most what is there', () => {

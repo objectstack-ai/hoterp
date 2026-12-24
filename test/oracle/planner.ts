@@ -165,7 +165,7 @@ export function createPlanner(stock: Stock['inside'], trade: ReturnType<typeof c
           order: order.id, number: order.number, product: order.product, to: order.to, live, start: order.start, due: order.due, entered: order.entered, for: madeFor.get(order.id),
           quantity: formatDecimal(live ? making.inside.openOf(order) : order.quantity),
           materials: order.materials.map((material) => ({
-            line: material.line, item: material.item, warehouse: material.warehouse,
+            line: material.line, item: material.item, warehouse: material.warehouse ?? order.to,
             quantity: formatDecimal(live ? making.inside.showMaterial(order, material, steps).stillNeeded : material.planned),
           })),
         };
