@@ -722,13 +722,20 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
     ...Object.fromEntries(Object.entries({ base, amount, tax, company }).flatMap(([name, value]) => (value === undefined ? [] : [[name, formatDecimal(sign * value)]]))) as
       { base?: string; amount?: string; tax?: string; company?: string },
   });
+  const creditedNow = ({ item, quantity, unit, credits: { bill: id, line } }: { item: string | null; quantity: string; unit: string | null; credits: { bill: string; line: number } }, currency: string) => {
+    const bill = billOf(id);
+    const left = leftOf(bill, bill.posted.find((one) => one.line === line)!);
+    const base = item === null ? null : stock.baseOf({ item, quantity, unit: unit! });
+    return base === null || base <= 0n || left.base < base ? null : divide(left.amount * base, left.base, cent(currency));
+  };
   /** What a draft comes to as it stands, as far as that can be said. */
   const comesTo = (bill: StoredBill) => {
     const lines = bill.lines.flatMap((line) => {
-      const amount = line.typed !== null ? parseDecimal(line.typed) : line.quantity === null || line.credits ? null : trade.amountOf({ ...line, quantity: line.quantity }, bill.currency);
+      const amount = line.typed !== null ? parseDecimal(line.typed) : line.quantity === null ? null
+        : line.credits ? creditedNow({ ...line, credits: line.credits, quantity: line.quantity }, bill.currency) : trade.amountOf({ ...line, quantity: line.quantity }, bill.currency);
       return amount === null ? [] : [{ amount, taxRate: line.taxRate }];
     });
-    return taxed(lines, bill.currency).total;
+    return taxed(lines, bill.currency, bill.typedTaxes).total;
   };
 
   const calls = {

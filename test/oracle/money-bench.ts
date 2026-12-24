@@ -2,6 +2,7 @@
 import { expect } from 'vitest';
 import { beginOn, model, next, OK, sold, start, deliver, T, type Goods as OrderGoods, type Rest } from './bench';
 import type { Bill, BillLine } from './bills';
+import { savedAgain } from './money-story';
 import type { Goods, ModelOptions, Payment, PaymentLine, Side } from './model';
 import type { PermissionSet } from './roles';
 
@@ -40,21 +41,7 @@ export const pressCredit = (...orders: string[]): string[] => {
 };
 
 /** A draft as it would be saved again, unchanged. */
-export const asSaved = (id: string): Bill => {
-  const { side, kind, partner, date, currency, terms, due, useDeposits, number, paper, lines } = model.money.showBill(id);
-  return {
-    id, side, kind, partner, date, currency, terms, due: due ?? undefined, useDeposits, number: number ?? undefined, paper: paper ?? undefined,
-    lines: lines.map((line): BillLine => {
-      const { goods, category, credits, quantity, unit, typed, price, discount } = line;
-      const isOfOrder = side === 'sales' && goods !== null && 'order' in goods;
-      return {
-        line: line.line, forGoodsSentBack: line.forGoodsSentBack, quantity: quantity ?? undefined, unit: unit ?? undefined, amount: typed ?? undefined,
-        ...(credits ? { credits } : goods ? { goods } : { category: category! }),
-        ...(credits || isOfOrder ? {} : { price: price ?? undefined, discount, taxRate: line.taxRate }),
-      };
-    }),
-  };
-};
+export const asSaved = (id: string) => savedAgain(model, id);
 /** Saves a draft again with changes. `line` changes its first line. */
 export const edit = (id: string, patch: Partial<Bill>, line: Partial<BillLine> = {}) => {
   const [first, ...rest] = asSaved(id).lines!;

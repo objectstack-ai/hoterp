@@ -789,6 +789,8 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
       accountsClosings.push(through);
     }),
 
+    accountsClosedThrough,
+
     // ---- Movements ----
 
     /** Creates a draft or replaces it, with all its lines: one that is no longer given is deleted. Rule 8: a posted document stays as it is. */
@@ -808,6 +810,7 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     /** Splits the lines of a draft that have no batch. Read them with `movement`. */
     fillBatches: (id: string, by = ADMINISTRATOR) => answer(() => fillBatches(id, by)),
     /** A movement as its reader sees it; once posted, its lines carry the conversion they were posted with. */
+    movements: () => [...movements.keys()],
     movement: (id: string, by = ADMINISTRATOR) => {
       const { postedLines, lines, lastLine: _, ...head } = movementOf(id);
       const shown: (NumberedLine & Partial<PostedLine>)[] = structuredClone(postedLines ?? lines);
