@@ -95,8 +95,8 @@ export function amiss(books: WorkshopBooks | MeterBooks): string[] {
       const counted = last.status === 'done' ? last.doneOn! : last.skippedOn ?? latest(last.cancelledOn, last.due);
       if (plan.countedFrom === 'when it was done') say(next === addTime(counted, every, unit), wrong);
       else {
-        // One of the dates, later than both days, and the date before it is not.
-        const passed = latest(counted, last.due);
+        // One of the dates, later than that day and than the date for which the job was done, and the date before it is not.
+        const passed = last.status === 'done' ? latest(counted, last.due) : counted;
         let times = 0;
         while (addTime(firstDue, times * every, unit) < next) times++;
         const isDate = addTime(firstDue, times * every, unit) === next;

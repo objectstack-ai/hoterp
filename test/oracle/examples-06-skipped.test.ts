@@ -1,10 +1,11 @@
-/** The worked examples 68 to 82 of docs/stages/06-equipment/examples.md: what a job skips that is cancelled when due, and other answers about meters. */
+/** The worked examples 68 to 83 of docs/stages/06-equipment/examples.md: what a job skips that is cancelled when due, and other answers about meters. */
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Plan } from './maintenance';
 import {
-  at, beginWithMeters, cancelled, changePlan, check, DANA, done, makeNow, nextDue, nextDueAt, NOON, OK, plan, planByRun, read, readingOf, refusedBy, setClock, shown,
+  at, beginWithMeters, cancelled, changePlan, check, clockNow, DANA, done, makeNow, nextDue, nextDueAt, NOON, OK, plan, planByRun, read, readingOf, refusedBy, setClock, shown,
   T, tryRead, workshop,
 } from './maintenance-bench';
+import { amiss, rewritten, workshopBooksOf } from './maintenance-holds';
 
 beforeEach(() => beginWithMeters());
 
@@ -214,6 +215,25 @@ describe('a job that is cancelled when it is due', () => {
     expect([workshop.job(id).due, nextDue('P')]).toEqual([T(57), due]);
     cancelled(id);
     expect([skipped(id), nextDue('P')]).toEqual([skips, then]);
+  });
+
+  it('EX-06-83 the same, on fixed dates', () => {
+    plan('P', '90 days', T(-123), { countedFrom: 'fixed dates' });
+    done(check()[0], T(-123));
+    done(check()[0], T(-33));
+    const id = makeNow('P');
+    expect(changePlan('P', { every: 30 })).toEqual(OK);
+    expect([workshop.job(id).due, nextDue('P')]).toEqual([T(57), T(-3)]);
+    const before = workshopBooksOf(workshop, clockNow());
+    cancelled(id);
+    const after = workshopBooksOf(workshop, clockNow());
+    expect([skipped(id)[0], nextDue('P')]).toEqual([T(), T(27)]);
+    expect([amiss(after), rewritten(before, after)]).toEqual([[], []]);
+    expect(check()).toEqual([]);
+    // Had it been done, the dates up to its own would be left out.
+    expect(workshop.reopenJob(id)).toEqual(OK);
+    done(id);
+    expect(nextDue('P')).toBe(T(87));
   });
 });
 
