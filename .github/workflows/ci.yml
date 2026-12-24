@@ -14,11 +14,36 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# The names of the required checks of `main` are Verify, On PostgreSQL, In a browser, Changeset and Worked examples. The first three
+# take long, so their tests run in parts, each on a machine of its own, and a job of that name answers for all of its parts.
 jobs:
-  verify:
-    name: Verify
+  changes:
+    name: What changed
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 5
+    outputs:
+      documents_only: ${{ steps.compare.outputs.documents_only }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+
+      # A pull request that changes nothing but these documents leaves out the tests in parts, none of which reads them. Whatever else
+      # changes, or when git cannot tell, everything runs, and always on `main`. The manual (src/docs) is part of the app.
+      # HEAD is the merge of the PR into main, and HEAD^1 the main it was merged into.
+      - id: compare
+        run: |
+          documents_only=false
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] &&
+            git diff --quiet HEAD^1 HEAD -- . ':(exclude)docs/' ':(exclude)README.md' ':(exclude)AGENTS.md' ':(exclude).changeset/*.md'; then
+            documents_only=true
+          fi
+          echo "documents_only=$documents_only" | tee -a "$GITHUB_OUTPUT"
+
+  checks:
+    name: Static checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
 
@@ -37,13 +62,40 @@ jobs:
       - run: pnpm i18n:check
       - run: pnpm typecheck
       - run: pnpm build
-      - run: pnpm test
 
-  postgres:
-    name: On PostgreSQL
+  tests:
+    name: Tests (${{ matrix.part }})
+    needs: changes
+    if: needs.changes.outputs.documents_only != 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-    services:
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      # By default vitest leaves one processor free, a quarter of this machine.
+      - run: pnpm test --maxWorkers=100% --shard=${{ matrix.part }}/${{ strategy.job-total }}
+
+  tests-postgres:
+    name: PostgreSQL tests (${{ matrix.part }})
+    needs: changes
+    if: needs.changes.outputs.documents_only != 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services: &postgres
       postgres:
         image: postgres:17
         env:
@@ -55,7 +107,7 @@ jobs:
           --health-interval 5s
           --health-timeout 3s
           --health-retries 10
-    env:
+    env: &postgres-url
       TEST_POSTGRES_URL: postgres://postgres:test@localhost:5432/postgres
     steps:
       - uses: actions/checkout@v7
@@ -66,26 +118,20 @@ jobs:
           cache: pnpm
 
       - run: pnpm install --frozen-lockfile
-      - run: pnpm test:postgres
+      - run: pnpm test:postgres --shard=${{ matrix.part }}/${{ strategy.job-total }}
 
-  browser:
-    name: In a browser
+  tests-browser:
+    name: Browser tests (${{ matrix.part }})
+    needs: changes
+    if: needs.changes.outputs.documents_only != 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
     runs-on: ubuntu-latest
-    timeout-minutes: 30
-    services:
-      postgres:
-        image: postgres:17
-        env:
-          POSTGRES_PASSWORD: test
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U postgres"
-          --health-interval 5s
-          --health-timeout 3s
-          --health-retries 10
-    env:
-      TEST_POSTGRES_URL: postgres://postgres:test@localhost:5432/postgres
+    timeout-minutes: 15
+    services: *postgres
+    env: *postgres-url
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -96,13 +142,44 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps --only-shell chromium
-      - run: pnpm test:browser
+      - run: pnpm test:browser --shard=${{ matrix.part }}/${{ strategy.job-total }}
       - uses: actions/upload-artifact@v7
         if: failure() || cancelled()
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.part }}
           path: playwright-report
           if-no-files-found: ignore
+
+  # `always()`: without it, this job would be skipped when a part fails, and GitHub takes a skipped check for a passed one.
+  verify:
+    name: Verify
+    needs: [changes, checks, tests]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps: &every-part-passed
+      - env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<<"$NEEDS"
+          jq -e '(.changes.result == "success" and .changes.outputs.documents_only == "true") as $documents_only
+            | all(.[]; .result == "success" or ($documents_only and .result == "skipped"))' <<<"$NEEDS"
+
+  postgres:
+    name: On PostgreSQL
+    needs: [changes, tests-postgres]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps: *every-part-passed
+
+  browser:
+    name: In a browser
+    needs: [changes, tests-browser]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps: *every-part-passed
 
   changeset:
     name: Changeset

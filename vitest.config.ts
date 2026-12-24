@@ -7,6 +7,9 @@ export default defineConfig({
   test: {
     // These need a PostgreSQL server and have commands of their own: `pnpm test:postgres`, `pnpm test:browser`, `pnpm test:trials`.
     exclude: [...configDefaults.exclude, 'test/postgres/**', 'test/browser/**', 'test/trials/**'],
+    // Each worker keeps one processor busy by itself. V8's helper threads (garbage collection, compiling) would only take time from the
+    // other workers: without them the same tests are done in four fifths of the time.
+    execArgv: ['--single-threaded'],
     // Booting the stack takes a few seconds, longer on a busy CI runner, and
     // the boot runs in a `beforeAll` hook: allow it more than the default 10s.
     hookTimeout: 60_000,
