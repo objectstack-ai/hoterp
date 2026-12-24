@@ -104,6 +104,19 @@ describe('Bills of materials, work orders, issues and reports', () => {
     expect(await room.call('production', 'DELETE', `/data/erp_work_order/${other.id}`)).toMatchObject({ ok: true });
   });
 
+  it.each([
+    { object: 'erp_bill_of_materials_line', field: 'quantity', by: 'production', called: 'bill of materials', column: 'Bill of Materials' },
+    { object: 'erp_bill_of_materials_operation', field: 'operation_number', by: 'production', called: 'bill of materials', column: 'Bill of Materials' },
+    { object: 'erp_work_order_material', field: 'base_quantity', by: 'production', called: 'work order', column: 'Work Order' },
+    { object: 'erp_work_order_operation', field: 'operation_number', by: 'production', called: 'work order', column: 'Work Order' },
+    { object: 'erp_material_issue_line', field: 'quantity', by: 'fetchesMaterials', called: 'issue or return', column: 'Issue or Return' },
+  ] as const)('$object: a line without its document says so, before anything else that is missing, also in an import', async ({ object, field, by, called, column }) => {
+    const message = `This line has no ${called}. If you import a file, its column ${column} is empty in this row, or the columns were not matched: assign them before you start the import.`;
+    for (const line of [{ [field]: 1 }, {}]) expect(await room.call(by, 'POST', `/data/${object}`, line)).toMatchObject({ status: 400, message });
+    const { data } = await room.call(by, 'POST', `/data/${object}/import`, { format: 'csv', csv: `${field}\n1\n2\n` });
+    expect(data).toMatchObject({ created: 0, results: [{ row: 1, ok: false, error: message }, { row: 2, ok: false, error: message }] });
+  });
+
   it('a material stays on its document', async () => {
     const [first, second] = [await room.draftBill({ item: 'DESK', lines: [{ item: 'LEG', quantity: 4 }] }), await room.draftBill({ item: 'TOP', lines: [] })];
     expect(await room.call('production', 'PATCH', `/data/erp_bill_of_materials_line/${first.lines[0]}`, { bill: second.id })).toMatchObject({

@@ -28,8 +28,8 @@ export const KeepBillLineWithDraft = defineHook({
   events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
   condition: 'previous == null ? record.line_number == null : record.base_quantity == previous.base_quantity',
   refusals: refusals(
-    'BILL_JUST_ACTIVATED', 'LINE_STAYS', 'DOCUMENT_BUSY', 'UNIT_NOT_OF_ITEM', 'SERVICE_NOT_IN_STOCK', 'MATERIAL_IS_PRODUCT', 'QUANTITY_NOT_ABOVE_ZERO', 'TOO_MANY_DECIMALS',
-    'MATERIAL_NOT_WHOLE', 'ROUNDS_TO_ZERO',
+    'BILL_JUST_ACTIVATED', 'LINE_STAYS', 'LINE_WITHOUT_DOCUMENT', 'DOCUMENT_BUSY', 'UNIT_NOT_OF_ITEM', 'SERVICE_NOT_IN_STOCK', 'MATERIAL_IS_PRODUCT', 'QUANTITY_NOT_ABOVE_ZERO',
+    'TOO_MANY_DECIMALS', 'MATERIAL_NOT_WHOLE', 'ROUNDS_TO_ZERO',
   ),
   runAs: 'system',
   body: {
@@ -47,7 +47,7 @@ export const KeepBillOperationWithDraft = defineHook({
   label: 'An operation changes only while its bill of materials is a draft',
   object: 'erp_bill_of_materials_operation',
   events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
-  refusals: refusals('BILL_JUST_ACTIVATED', 'LINE_STAYS', 'DOCUMENT_BUSY'),
+  refusals: refusals('BILL_JUST_ACTIVATED', 'LINE_STAYS', 'LINE_WITHOUT_DOCUMENT', 'DOCUMENT_BUSY'),
   runAs: 'system',
   body: { language: 'js', source: lineOfDraft(BILL_OPERATIONS) + billOperationAsSaved, capabilities: ['api.read', 'api.write'], timeoutMs: 30_000 },
 });
