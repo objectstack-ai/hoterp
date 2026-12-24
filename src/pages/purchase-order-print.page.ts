@@ -1,10 +1,10 @@
 import { definePage } from '@objectstack/spec/ui';
-import { companyHeader, details, heading, linesOf, linesWithoutPrice, onPaper, remark } from './on-paper.js';
+import { companyHeader, details, heading, linesOf, onPaper, remark, totalOf } from './on-paper.js';
 
 const CONFIRMED = "record.status in ['confirmed', 'closed']";
 /** As on the print of a sales order. */
 const SEES_PRICES = "current_user.hasCapability('erp_see_costs')";
-const ITEM = ['line_number', 'item_code', 'item', 'description', 'quantity', 'unit', 'warehouse'];
+const ITEM = ['line_number', 'item_code', 'supplier_code', 'item', 'description', 'quantity', 'unit', 'warehouse'];
 
 /** The order has no address of its own: its warehouse has. A line for another warehouse names that one in its column. */
 const TO = 'record.warehouse';
@@ -36,9 +36,7 @@ export const PurchaseOrderPrint = definePage({
         remark({ en: `Deliver to: ${DELIVER_TO}`, 'zh-Hans': `送货至：${DELIVER_TO}` }, '!isBlank(record.warehouse)'),
         linesOf('erp_lines', 'erp_purchase_order_line', 'purchase_order', [...ITEM, 'price', 'discount', 'amount', 'expected_on'], SEES_PRICES),
         linesOf('erp_lines_plain', 'erp_purchase_order_line', 'purchase_order', [...ITEM, 'expected_on'], `!${SEES_PRICES}`),
-        details(['total'], SEES_PRICES),
-        ...linesWithoutPrice('erp_purchase_order_line', 'purchase_order', SEES_PRICES),
-        remark({ en: 'Prices are without tax.', 'zh-Hans': '价格不含税。' }, SEES_PRICES),
+        totalOf('erp_purchase_order_line', 'purchase_order', SEES_PRICES),
       ],
     },
   ],

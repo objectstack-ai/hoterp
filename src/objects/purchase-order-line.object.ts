@@ -12,7 +12,7 @@ export const PurchaseOrderLine = ObjectSchema.create({
   ownership: 'none',
   nameField: 'name',
   highlightFields: ['item', 'open_quantity', 'expected_on', 'supplier', 'warehouse', 'sales_order_line'],
-  fieldGroups: orderLineGroups('purchase_order', 'supplier', ['expected_on', 'sales_order_line']),
+  fieldGroups: orderLineGroups('purchase_order', 'supplier', ['supplier_code', 'expected_on', 'sales_order_line']),
   fields: {
     // A receipt picks its lines by this.
     name: { type: 'formula', label: 'Name', returnType: 'text', expression: F`record.purchase_order.order_number + ' · ' + string(record.line_number)` },
@@ -38,12 +38,21 @@ export const PurchaseOrderLine = ObjectSchema.create({
         { name: 'warehouse', width: 140 },
         { name: 'sales_order_line', width: 160, autofill: false },
         { name: 'description', width: 200 },
+        { name: 'supplier_code', width: 160 },
       ],
       relatedListTitle: 'Lines',
       relatedListColumns: ['line_number', 'item', 'quantity', 'open_quantity', 'expected_on', 'price', 'amount', 'sales_order_line'],
     },
     supplier: partyOfLine('Supplier'),
     ...orderedItem(),
+    // *Their Code* of the supplier item, under a name that the supplier too understands on the paper. The line hook and Confirm write it.
+    supplier_code: {
+      type: 'text',
+      label: "Supplier's Code",
+      maxLength: 100,
+      readonly: true,
+      inlineHelpText: 'What the supplier calls the item: Their Code of the supplier item. Confirm takes the one of that moment.',
+    },
     ...priceOfLine('purchase_order', 'Received', 'erp_see_costs'),
     expected_on: { type: 'date', label: 'Expected On', inlineHelpText: 'When the supplier says it comes.' },
     // Rule 45: what is received for it is reserved for that line at once.

@@ -30,11 +30,23 @@ export const PurchasingPosition = definePosition({
   description: 'Orders from suppliers and sees that the goods come.',
   permissionSets: ['erp_purchasing'],
 });
+export const TechnicianPosition = definePosition({
+  name: 'erp_technician',
+  label: 'Technician',
+  description: 'Maintains and repairs machines.',
+  permissionSets: ['erp_technician'],
+});
+export const MaintenanceManagerPosition = definePosition({
+  name: 'erp_maintenance_manager',
+  label: 'Maintenance Manager',
+  description: 'Keeps the machines and their plans, and sees that they are maintained.',
+  permissionSets: ['erp_maintenance_manager'],
+});
 export const AdministratorPosition = definePosition({
   name: 'erp_administrator',
   label: 'HotERP Administrator',
-  description: 'Does what a clerk, a manager, a master data keeper, sales and purchasing do.',
-  permissionSets: ['erp_employee', 'erp_stock_clerk', 'erp_stock_manager', 'erp_master_data', 'erp_sales', 'erp_purchasing'],
+  description: 'Does what a clerk, a manager, a master data keeper, sales, purchasing, a technician and a maintenance manager do.',
+  permissionSets: ['erp_employee', 'erp_stock_clerk', 'erp_stock_manager', 'erp_master_data', 'erp_sales', 'erp_purchasing', 'erp_technician', 'erp_maintenance_manager'],
 });
 export const SeesCostsPosition = definePosition({
   name: 'erp_sees_costs',
