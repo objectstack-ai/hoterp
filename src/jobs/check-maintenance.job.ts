@@ -1,0 +1,84 @@
+import { defineJob } from '@objectstack/spec';
+import { DUE } from '../maintenance/due.js';
+import { tellOverdue } from '../maintenance/notices.js';
+import { hoursSoFar } from '../maintenance/standstills.js';
+import { DAYS } from '../posting/days.js';
+
+/** What the hooks of a new job answer when somebody was faster: another server made the job, or a person changed or deleted the plan. The next check looks again. */
+const SOMEBODY_WAS_FASTER = ['PLAN_HAS_JOB', 'PLAN_NOT_DUE', 'PLAN_INACTIVE', 'MACHINE_INACTIVE', 'DOCUMENT_NOT_FOUND', 'DUPLICATE_RECORD'];
+
+/**
+ * The maintenance check: rules 159, 160 and 171. First it makes the jobs of the plans that are due, then it writes what is overdue, both ways, and at last the hours of
+ * what still stands still. ⛔ Keep that order: a job that is made late is overdue at once. `tellOverdue` and `hoursSoFar` stand in braces of their own.
+ *
+ * It only inserts a job, each by itself, and the hooks of a new job do the rest and decide whether there is one, because this body has no transaction
+ * (objectstack-ai/objectstack#44521). So several servers may check at the same time. Each goes through the due plans in an order of its own, so that they do not all
+ * wait for the same machine, and leaves out a plan that has got its job meanwhile.
+ *
+ * A plan whose job cannot be made does not keep the others from theirs: it is in the log, and the run has failed in the end. Whatever is not made after eight of
+ * the ten minutes waits for the next hour, so that what is overdue is still written. It runs a quarter past the hour, when the check of the reorder levels is done.
+ */
+export const CheckMaintenance = defineJob({
+  name: 'erp_check_maintenance',
+  label: 'Check Maintenance',
+  description: 'Makes the maintenance jobs that are due and finds what is overdue, every hour.',
+  schedule: { type: 'cron', expression: '15 * * * *' },
+  timeoutMs: 600_000,
+  body: {
+    language: 'js',
+    source: `${DAYS}${DUE}
+      const begun = Date.now();
+      const today = (await dayWhereTheCompanyIs())(begun);
+      const Jobs = ctx.api.object('erp_maintenance_job');
+      const unfinished = { $in: ['open', 'in_progress'] };
+      const inPages = async (object, where, fields, each) => {
+        for (let last = ''; ;) {
+          const rows = await ctx.api.object(object).find({ where: { ...where, id: { $gt: last } }, fields: ['id', ...fields], orderBy: [{ field: 'id', order: 'asc' }], limit: 1000 });
+          if (!rows.length) return;
+          last = rows[rows.length - 1].id;
+          await each(rows);
+        }
+      };
+
+      const due = [];
+      await inPages('erp_maintenance_plan', { active: true, equipment: { active: true } }, ['name', 'equipment', 'next_due_on', 'days_before'], async (plans) => {
+        const now = plans.filter((plan) => isDue(plan, today));
+        if (!now.length) return;
+        const theirs = await Jobs.find({ where: { plan: { $in: now.map((plan) => plan.id) }, status: unfinished }, fields: ['id', 'plan'], limit: 1000 });
+        const haveOne = new Set(theirs.map((job) => job.plan));
+        due.push(...now.filter((plan) => !haveOne.has(plan.id)));
+      });
+      for (let i = due.length - 1; i > 0; i--) {
+        const other = Math.floor(Math.random() * (i + 1));
+        [due[i], due[other]] = [due[other], due[i]];
+      }
+      let failure;
+      for (const { id: plan, name: subject, equipment, next_due_on } of due) {
+        if (Date.now() - begun > 480_000) break;
+        if (await Jobs.findOne({ where: { plan, status: unfinished }, fields: ['id'] })) continue;
+        try {
+          await Jobs.insert({ plan, equipment, subject, due_on: String(next_due_on).slice(0, 10) });
+        } catch (error) {
+          if (${JSON.stringify(SOMEBODY_WAS_FASTER)}.includes(error?.code)) continue;
+          ctx.log.error('No maintenance job was made of the plan ' + subject + ' (' + plan + '): ' + (error?.message ?? error?.code));
+          failure ??= error;
+        }
+      }
+
+      // One job at a time, so that it never holds one while it waits for another that a standstill is writing. The condition is the whole rule: the job may have been finished since.
+      const late = { $lt: today };
+      for (const [overdue, due_on] of [[true, { due_on: late }], [false, { $or: [{ due_on: null }, { due_on: { $gte: today } }] }]]) {
+        const wrong = { status: unfinished, overdue: !overdue, ...due_on };
+        await inPages('erp_maintenance_job', wrong, [], async (jobs) => {
+          for (const { id } of jobs)
+            await Jobs.update({ overdue, overdue_since: overdue ? new Date().toISOString() : null }, { multi: true, where: { ...wrong, id } });
+        });
+      }
+      {${tellOverdue}}
+      {${hoursSoFar}}
+      if (failure) throw failure;
+    `,
+    capabilities: ['api.read', 'api.write', 'log'],
+    memoryMb: 64,
+  },
+});

@@ -33,7 +33,7 @@ await app.stop();
   configuration, it is the next version of the app on the data of this one, for what must survive an upgrade.
 - `app.serverLog()` is what the servers printed: look there when a call fails and its answer does not say why.
 - `app.database.query` reads the database directly. ⛔ Never write through it. Two exceptions: `test/fixtures/volume.ts` loads a
-  million ledger rows, and `test/postgres/low.test.ts` leaves a low stock notice as a killed server would, which nobody can do in the app.
+  million ledger rows and 100,000 maintenance jobs, and `test/postgres/low.test.ts` and `maintenance-notices.test.ts` leave a notice as a killed server would, which nobody can do in the app.
 
 `test/fixtures/stock` is a small app that exists only to prove this kit (`test/postgres/kit.test.ts`). It is not part of HotERP.
 

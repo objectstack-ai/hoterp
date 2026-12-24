@@ -1,7 +1,7 @@
 // The hooks in this directory. objectstack.config.ts hands every export of this file to the stack, and a hook file this
 // index does not export is never loaded.
 export { KeepBatchWithItsItem } from './batch.hook.js';
-export { KeepBatchNumber, KeepCustomerCode, KeepItemCode, KeepSupplierCode, KeepWarehouseCode } from './codes.hook.js';
+export { KeepBatchNumber, KeepCustomerCode, KeepEquipmentCode, KeepItemCode, KeepSupplierCode, KeepWarehouseCode } from './codes.hook.js';
 export { KeepItemUnit } from './item-unit.hook.js';
 export { KeepCountingMoment } from './stock-count-line.hook.js';
 export { FillInReorderLevel } from './reorder-level.hook.js';
@@ -21,5 +21,12 @@ export { KeepDeliveryWithDraft } from './delivery.hook.js';
 export { KeepDeliveryLineWithDraft } from './delivery-line.hook.js';
 export { KeepPurchaseReceiptWithDraft } from './purchase-receipt.hook.js';
 export { KeepPurchaseReceiptLineWithDraft } from './purchase-receipt-line.hook.js';
+export { DeletedEquipment, RestingEquipment } from './equipment.hook.js';
+export { KeepEquipmentStandstill, ShowEquipmentStandstill } from './equipment-standstill.hook.js';
+export { KeepMaintenanceJobPart, KeepMaintenanceJobStep } from './maintenance-job-line.hook.js';
+export { KeepUnfinishedMaintenanceJob, LinesOfNewMaintenanceJob, NewMaintenanceJob, TellWhoGetsMaintenanceJob } from './maintenance-job.hook.js';
+export {
+  KeepMaintenancePlan, KeepMaintenancePlanPart, KeepMaintenancePlanStep, RoomForMaintenancePlanPart, RoomForMaintenancePlanStep,
+} from './maintenance-plan.hook.js';
 export { WriteLowStockNotice } from './low-stock-notice.hook.js';
 export { WriteReservedBeyondNotice } from './reserved-beyond-notice.hook.js';
