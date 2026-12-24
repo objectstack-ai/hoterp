@@ -1,7 +1,7 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
 import { CopyMovement, FillInBatches, PostMovement, ReverseMovement } from '../../../actions/index.js';
 import { refusalsOf } from '../refusals.js';
-import { REASONS } from '../words.js';
+import { POSTING_STATUS, REASONS } from '../words.js';
 
 export const erp_stock_movement: ObjectTranslationData = {
   label: '出入库单',
@@ -9,7 +9,7 @@ export const erp_stock_movement: ObjectTranslationData = {
   description: '一次入库、出库或调拨。',
   fields: {
     movement_number: { label: '单号' },
-    status: { label: '状态', options: { draft: '草稿', posted: '已过账', reversed: '已冲销', reversal: '冲销单' } },
+    status: { label: '状态', options: POSTING_STATUS },
     movement_type: { label: '类型', options: { receipt: '入库', issue: '出库', transfer: '调拨' } },
     reason: {
       label: '原因',

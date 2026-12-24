@@ -1,13 +1,14 @@
 import type { refusals, RefusalCode } from '../../posting/refusals.js';
+import { ORDER_REFUSALS } from './order-refusals.js';
 
 type Declared = ReturnType<typeof refusals<RefusalCode>>;
-type Translated = {
+export type Translated = {
   [C in RefusalCode]: { message: string } & (Declared[C] extends { reasons: infer R } ? { reasons: Record<keyof R, { message: string }> } : unknown);
 };
 
 /**
- * The refusals of `src/posting/refusals.ts` in Simplified Chinese, each written once. `{{reason}}` is left out: a body passes the
- * English label of the reason, so the sentence says which kind of reason it is instead.
+ * The refusals of `src/posting/refusals.ts` in Simplified Chinese, each written once; those of stage 2 are in `order-refusals.ts`.
+ * `{{reason}}` is left out: a body passes the English label of the reason, so the sentence says which kind of reason it is instead.
  */
 const REFUSALS: Translated = {
   DOCUMENT_NOT_FOUND: { message: '这张单据已不存在，或者你无权查看。' },
@@ -128,7 +129,14 @@ const REFUSALS: Translated = {
     reasons: { batch: { message: '{{item}} 的批次 {{batch}} 已在本盘点单的第 {{line}} 行，请在那一行填写数量。' } },
   },
 
-  LINE_STAYS: { message: '明细行不能移到另一张盘点单。请在这里删除，再到那张盘点单添加。' },
+  LINE_STAYS: {
+    message: '明细行不能移到另一张盘点单。请在这里删除，再到那张盘点单添加。',
+    reasons: {
+      order: { message: '明细行不能移到另一张订单。请在这里删除，再到那张订单添加。' },
+      receipt: { message: '明细行不能移到另一张收货单。请在这里删除，再到那张收货单添加。' },
+      delivery: { message: '明细行不能移到另一张发货单。请在这里删除，再到那张发货单添加。' },
+    },
+  },
   WAREHOUSE_STAYS: { message: '{{document}} 已填写盘点数量，不能更换仓库。请为另一个仓库新建盘点单。' },
   TIME_ZONE_NOT_IN_SETTINGS: {
     message: '盘点要使用系统设置中的时区，而服务器用的是另一个时区。请管理员删除服务器上的环境变量 OS_LOCALIZATION_TIMEZONE，并在“系统设置 → 公司设置 → 语言与区域”中选择时区。',
@@ -149,6 +157,8 @@ const REFUSALS: Translated = {
     message: '{{group}} 不能属于自己。',
     reasons: { through: { message: '{{group}} 不能属于 {{parent}}，因为 {{parent}} 已经直接或间接属于 {{group}}。' } },
   },
+
+  ...ORDER_REFUSALS,
 };
 
 /** What an action or a hook refuses, by the codes it declares, so that a code added there needs its sentence only here. */

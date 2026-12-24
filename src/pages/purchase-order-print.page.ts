@@ -13,8 +13,8 @@ export const PurchaseOrderPrint = definePage({
       name: 'header',
       components: [
         companyHeader,
-        heading('Purchase Order', 'record.revision < 2'),
-        heading('Changed Purchase Order', 'record.revision >= 2'),
+        heading('Purchase Order', '采购订单', 'record.revision < 2'),
+        heading('Changed Purchase Order', '采购订单（变更）', 'record.revision >= 2'),
       ],
     },
     {
