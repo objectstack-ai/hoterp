@@ -19,7 +19,7 @@ start at 51. Changes to the earlier stages are listed under *What changes in sta
 | Word | Meaning |
 |---|---|
 | company currency | the default currency in Settings. Amounts in it are called *company amounts* |
-| goods line | what a bill bills: a sales or purchase order line, services included, or a **plain line**: a line of a posted stock movement with the reason sale or purchase, which has no order. A plain line whose movement names no customer or supplier is never *to bill*: it counts as settled outside, a sale with nothing owed and no margin, a receipt with its unit cost as final cost |
+| goods line | what a bill bills: a sales or purchase order line, services included, or a **plain line**: a line of a posted stock movement with the reason sale or purchase, which has no order. A plain line whose movement names no customer or supplier is never *to bill*: it counts as settled outside, a sale with nothing owed and no margin, a receipt with its unit cost, or the one *Set cost* gives it, as final cost. Its bill, if there is one, is booked in the accounting software directly, so the cost journal leaves such a receipt under *cost of goods* |
 | net delivered | as in stage 2. For a plain line its base quantity, or zero when the movement is reversed. On the purchase side read "net received" |
 | billed | on every goods line: the base quantity on posted bills, less the quantity credited |
 | to bill | net delivered − billed, when above zero |
@@ -251,21 +251,23 @@ rounding left, and the parts always add up.
     is zero the value is zero.
 78. **What comes in at the average.** These come in at the average of their day worked out without any of them, each by itself:
     goods found in a count, receipts without a cost, goods a customer brings back or an issue that is reversed on the same day
-    they left, goods that come back by a stock movement (reasons returned by customer and brought back), the part of a receipt
-    that was returned to the supplier, and a receipt that was reversed. So a mistyped cost or goods sent back do not stay in the
-    average. If nothing else was there that day, they come in at the item's last known cost (the average of the last earlier day
-    on which there was any), else at zero. Receipts without a cost of their own, and goods found that came in at zero, are listed
-    under *Costs missing* until a cost is set or billed. Until part 4C of production is installed, goods made by a production
-    report are such receipts, and a cost cannot be set for them.
-79. Goods that a customer brings back on a later day, and an issue reversed on a later day, come in at what they left at: the
-    value of the original row is shared over what came back, in posting order, also when that value changes later. For material
-    brought back from a work order (stage 4) the original is everything that left for that order on earlier days of that item and
-    batch.
+    they left, goods that come back by a stock movement without a unit cost (reasons returned by customer and brought back), the
+    part of a receipt that was returned to the supplier, and a receipt that was reversed. So a mistyped cost or goods sent back do
+    not stay in the average. If nothing else was there that day, they come in at the item's last known cost (the average of the
+    last earlier day on which there was any), else at zero. Receipts for orders and with the other reasons that have no cost of
+    their own, and goods found, returned or brought back that came in at zero, are listed under *Costs missing* until a cost is
+    set or billed. Until part 4C of production is installed, goods made by a production report are such receipts, and a cost
+    cannot be set for them.
+79. Goods that a customer brings back on a later day by a return that names their delivery, and an issue reversed on a later day,
+    come in at what they left at: the value of the original row is shared over what came back, in posting order, also when that
+    value changes later. For material brought back from a work order (stage 4) the original is everything that left for that order
+    on earlier days of that item and batch.
 80. **The costing job** runs every ten minutes and brings the value rows of kind *average* to what rules 77 to 79 give, by adding
     the difference. For each item it starts at the earliest date of a document posted since the item was last valued, and brings
     every day from there on to the state of rule 73. What it writes depends on the documents alone, not on when it ran or on what
-    else was posted meanwhile; only the expected cost of a work order is kept as the job first worked it out (stage 4). An item is
-    valued after the items it was made from (stage 4). *Average* rows are never *expected*.
+    else was posted meanwhile (*Upgrading* has one exception, the exchange rate of old orders); only the expected cost of a work
+    order is kept as the job first worked it out (stage 4). An item is valued after the items it was made from (stage 4).
+    *Average* rows are never *expected*.
 81. What is promised: all rows of one stock ledger row add up to its cost from all documents posted; on every day, an item with no
     stock has no value; nothing in a period closed for accounts changes; a day closed for stock only still changes by a bill dated
     in it. Costs of today are provisional until the day is over, because what comes in later today counts. The value on a past day
@@ -292,8 +294,9 @@ rounding left, and the parts always add up.
     one included, all with tax and at today's rate. An empty limit is none; zero means no credit. The accounts manager's **Approve
     credit** on the order lets it be confirmed, and holds until a later Confirm has a higher total. For a customer on hold no
     delivery is posted either, except on an approved order, and no issue with the reason sale; returns stay possible. A payment or
-    a new limit needs nothing else. The job of rule 43 passes over the orders of a customer on hold that are not approved. What
-    they hold already stays until it is released, and Home of Accounts and of Sales lists it.
+    a new limit needs nothing else. The job of rule 43 passes over the orders of a customer on hold that are not approved;
+    *Reserve* by hand and goods bought for the order (rule 45) still reserve. What they hold already stays until it is released,
+    and Home of Accounts and of Sales lists it.
 
 **Closing**
 
@@ -308,7 +311,8 @@ rounding left, and the parts always add up.
     - stock value at the start and at the end, and every change between by what caused it, as in the table below. Start + changes
       = end. The start is worked out, and the page says so where it differs from what the closing before stored;
     - received, not billed: the *expected* amounts of kind *price* at the end, and what receipts for orders or with the reason
-      purchase came in at while they have no cost of their own; and billed, not here (rule 74);
+      purchase came in at while they have no cost of their own, those that are never *to bill* left out; and billed, not here
+      (rule 74);
     - delivered, not billed, at cost and at price;
     - billed to customers and by suppliers, less credits, without tax, and tax per rate; of that, credited by suppliers for goods.
       *Opening* items stand on a line of their own, and so does the cost of suppliers' bills *settled outside*;
@@ -342,15 +346,15 @@ rounding left, and the parts always add up.
     since the export before, it adds the **cost journal**, one entry that balances and stands beside the bills, which book
     purchased goods to *cost of goods*: the change of stock value; the change of *received, not billed*, on the other side; the
     change of *billed, not here*; own use, samples, scrap, count differences and what was brought back to their accounts; opening
-    stock and the cost of what was *settled outside* to the account of opening stock; what was made and used in making to the
-    account of production; an added cost to the account of the bill line it names, on the other side; and *cost of goods* takes
-    the rest. With the bills that is the cost of what was sold, and, each on a line of its own, three things that have no account:
-    goods with the reason *other* and added costs that name no bill; what goods sent back to suppliers and reversed receipts left
-    at, less what they had come in at or, where no receipt is named, less what the supplier credited for them; and the difference
-    between a credit's exchange rate and its bill's. Tax of a rate that counts as cost stands on its line's account in the
-    spreadsheets, not under tax. A journal holds the difference between the figures of its closing and what the journals of
-    earlier exports already hold, so a month closed again after a reopening adds only what changed. The export keeps which
-    closings its journals took. The accounts are fields in Settings.
+    stock and the cost of what was *settled outside*, plain lines without a supplier left out, to the account of opening stock;
+    what was made and used in making to the account of production; an added cost to the account of the bill line it names, on the
+    other side; and *cost of goods* takes the rest. With the bills that is the cost of what was sold, and, each on a line of its
+    own, three things that have no account: goods with the reason *other* and added costs that name no bill; what goods sent back
+    to suppliers and reversed receipts left at, less what they had come in at or, where no receipt is named, less what the
+    supplier credited for them; and the difference between a credit's exchange rate and its bill's. Tax of a rate that counts as
+    cost stands on its line's account in the spreadsheets, not under tax. A journal holds the difference between the figures of
+    its closing and what the journals of earlier exports already hold, so a month closed again after a reopening adds only what
+    changed. The export keeps which closings its journals took. The accounts are fields in Settings.
 92. For **QuickBooks Online** it also offers bills to customers in the layout that product imports, at most 100 bills and fewer
     than 1,000 rows in a file. Credits, bills with a line below zero and payments are listed to be entered by hand or taken from
     the bank, because its import does not take them. In the United States it does not import invoices once sales tax is set up;
@@ -442,20 +446,21 @@ None of it changes a number in the examples of stages 1 and 2.
 
 **Upgrading.** Parts 3A and 3B write no value rows; installing 3C is an upgrade in this sense. The first valuation values all
 stock since the beginning by the same rules, with old orders at the price they have now and the exchange rate of the day they were
-first confirmed, as new orders have it (without one, the first rate after it; without any, the receipts are listed under *Costs
-missing*), and also writes the rows of kind *price* for receipts posted before. For these the job takes the purchase order, or the
-movement of a plain receipt, as a posting does (step 2 below), reads the rows again and adds only what is missing. Until that is
-done for an item its *valued through* is empty, and rule 88 refuses a closing. Receipts without a unit cost are listed under
-*Costs missing*. Old orders appear in *To bill* until they are billed or *settled outside*, for which all can be ticked at once.
+first confirmed (without one, the first rate after it; without any, the receipts are listed under *Costs missing*), and also
+writes the rows of kind *price* for receipts posted before. For these the job takes the purchase order, or the movement of a plain
+receipt, as a posting does (step 2 below), reads the rows again and adds only what is missing. Until that is done for an item its
+*valued through* is empty, and rule 88 refuses a closing. What has no cost is listed under *Costs missing* as in rule 78. Old
+orders appear in *To bill* until they are billed or *settled outside*, for which all can be ticked at once.
 
-An order line from before 3A has no tax rate. A bill for an order that was last confirmed before 3A is refused, and says so, until
+An order line from before 3A has no tax rate. *Bill* on an order that was last confirmed before 3A is refused, and says so, until
 the order has been reopened and confirmed once; an order that was closed is closed again afterwards. That Confirm gives each line
 that has no rate and nothing billed the rate a new line would get (rule 53), and works out tax and the total with tax. *Settled
 outside* is not refused.
 
 Rates for the days on which old orders in other currencies were first confirmed are entered before 3C is installed; the
 installation guide says so. The row the first valuation writes keeps its rate, also when an earlier rate is entered afterwards.
-Receipts listed for want of a rate are valued by the first run after one exists.
+Receipts listed for want of a rate are valued by the first run after one exists; until then the item counts as not valued, and
+nothing can be closed (rule 88).
 
 ## Left out of this stage
 

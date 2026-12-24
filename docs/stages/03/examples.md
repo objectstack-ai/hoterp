@@ -726,7 +726,7 @@ NORTH has a delivered order for 2 DESK at 180.00. For each attempt a separate us
 | Accounts | make and post NORTH's bill; post a payment; reverse either; post an *opening* bill | yes; yes; no; no |
 | Accounts | read the average of DESK; read a margin; close the accounts | yes; no; no |
 | Accounts manager | reverse the bill; read its margin; close the accounts | yes; yes; yes |
-| Accounts | press *Bill* on an issue with the reason sale; open NORTH; change NORTH's credit limit | yes; yes; no |
+| Accounts | press *Bill* on an issue to NORTH with the reason sale; open NORTH; change NORTH's credit limit | yes; yes; no |
 | Stock clerk | read the total with tax of NORTH's order | no |
 | Administrator | change an open amount, a value row or *billed* | no |
 
@@ -1004,11 +1004,10 @@ Rules 76, 91.
 ### EX-03-109 An order from before the tax
 
 NORTH's order for 10 DESK at 180.00 was confirmed before part 3A was installed, and 4 are delivered. NORTH now has the rate of 20
-percent. *Bill* is pressed and the draft posted. Then the order is reopened and confirmed, and *Bill* is pressed on it again and
-posted.
+percent. *Bill* is pressed. Then the order is reopened and confirmed, *Bill* is pressed again and the draft posted.
 
-**Answer.** Refused: the order has to be confirmed again. After that the line has the rate of 20 percent and the order a total
-with tax of 2,160.00; the bill is 720.00 + 144.00 = 864.00.
+**Answer.** The first *Bill* is refused and makes no draft: the order has to be confirmed again. After that the line has the rate
+of 20 percent and the order a total with tax of 2,160.00; the bill is 720.00 + 144.00 = 864.00.
 
 Rule 53, *Upgrading*.
 
@@ -1027,17 +1026,18 @@ Rules 43, 85.
 A receipt of 10 DESK at 100.00 with the reason purchase names no supplier. An issue of 3 with the reason sale names no customer.
 
 **Answer.** Neither is *to bill*. The receipt 1,000.00, final. *Received, not billed* and *delivered, not billed* are 0. The issue
-−300.00, and no margin line.
+−300.00, and no margin line. In the cost journal: stock 700.00 debit, *cost of goods* 700.00 credit; the account of opening stock
+is not touched.
 
 Rules 75, 89.
 
 ### EX-03-112 Samples that come back
 
-5 DESK go out as samples at an average of 115.00. In the next month, with 10 DESK in stock at that average, 2 come back by a
+10 DESK are in stock with 1,150.00 after 5 went out as samples at the same average of 115.00. In the next month 2 come back by a
 receipt with the reason *brought back* and no unit cost.
 
-**Answer.** The first month: samples −575.00. The second: brought back 230.00, samples and own use 0. The journal credits the
-account of brought back, or that of own use when none is entered, with 230.00.
+**Answer.** The first month: samples −575.00. The second: brought back 230.00, samples and own use 0; DESK is not listed under
+*Costs missing*. The journal credits the account of brought back, or that of own use when none is entered, with 230.00.
 
 Rules 78, 89, 91.
 
@@ -1048,7 +1048,7 @@ February. One USD buys: case 1, 0.90 EUR from 1 October and 0.80 from 1 February
 of 1 October is entered after the first run; case 3, no rate is entered until after the first run, then 0.80 from 1 February.
 
 **Answer.** The receipt is worth, *expected*: case 1, 4,444.44. Case 2, 5,000.00, before and after. Case 3, 0.00 and listed under
-*Costs missing*, and 5,000.00 after the next run.
+*Costs missing*, closing October is refused, and after the next run 5,000.00.
 
 Rule 74, *Upgrading*.
 
