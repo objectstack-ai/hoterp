@@ -1,0 +1,128 @@
+NEW-A
+  ok   receipt "ok"
+  ok   on hand 4.021
+  ok   rows [1.508,2.513]
+  ok   issue ["ok",2.821]
+  ok   reverse the receipt "NOT_ENOUGH_STOCK"
+Not enough VARNISH-EYIA in MAIN-EYI9: 4.021 asked, 2.821 on hand.
+  ok   reverse the issue ["ok",4.021]
+  ok   reverse the receipt ["ok",0]
+  DIFF rows got [1.508,2.513,-1.2,1.2,-1.508,-2.513] want [1.508,2.513,-1.2,1.2,-2.513,-1.508]
+NEW-B
+a Line 2: 3 times 7.5 is 22.5, and PADS-EYIB is kept in whole numbers. Change the quantity or the unit.
+  ok   a [false,0,0]
+b Line 2: 0.04 of ROPE-EYIC has more decimals than the 1 this item is kept in.
+  ok   b [false,0,0]
+c Line 2: 2.25 of ROPE-EYIC has more decimals than the 1 this item is kept in.
+  ok   c [false,0,0]
+d Line 2: 0.001 times 30.5 is less than the smallest quantity ROPE-EYIC is kept in.
+  ok   d [false,0,0]
+e {}
+  ok   e [true,61,30]
+NEW-C
+  ok   start [62,8]
+a Not enough OAKBOARD-EYID in MAIN-EYI9 on 2026-12-18: that day would end with -1.
+  ok   a [false,62,8]
+b {}
+  ok   b [true,15,8]
+c Not enough OAKBOARD-EYID in SHOP-EYI9: 9 asked, 8 on hand.
+  ok   c [false,15,8]
+d {}
+  ok   d [true,15,0]
+e Not enough OAKBOARD-EYID in MAIN-EYI9 on 2026-12-18: that day would end with -5.
+  ok   e [false,15,0]
+f {}
+  ok   f [true,0,15]
+g Not enough OAKBOARD-EYID in MAIN-EYI9: 84 asked, 0 on hand.
+  ok   g [false,0,15]
+  ok   end of D-8 [84,0]
+  ok   end of D-7 [37,0]
+  ok   end of D-6 [0,29]
+  ok   end of D-4 [0,0]
+  ok   end of D-2 [0,15]
+  ok   end of D0 [0,15]
+NEW-D
+  ok   receive P "ok"
+  ok   receive Q "ok"
+  ok   receive R "ok"
+  ok   receive S "ok"
+  ok   receive T "ok"
+  ok   transfer Q "ok"
+{"outcome":"partly","left":1}
+  ok   lines [[1,"Q",2.05],[2,"T",0.4],[3,"R",1.35],[4,"P",3.4],[5,"T",0.7],[6,"R",4.65],[7,"-",2.15]]
+  ok   post "BATCH_MISSING"
+Line 7: RESIN-EYIE is kept in batches. Choose the batch.
+  ok   post without line 7 "ok"
+  ok   left P Q R S T [0,0,0,9,0]
+sale today, clerk Line 1: batch S of RESIN-EYIE expired on 2026-12-23. After that day it can only be scrapped or returned to the supplier.
+  ok   sale today, clerk [false,9]
+sale today, manager Line 1: batch S of RESIN-EYIE expired on 2026-12-23. After that day it can only be scrapped or returned to the supplier.
+  ok   sale today, manager [false,9]
+returned, clerk {}
+  ok   returned, clerk [true,8]
+sale D-2, clerk Line 1: batch S of RESIN-EYIE expired on 2026-12-23. Only a stock manager still posts an issue of it that is dated back.
+  ok   sale D-2, clerk [false,8]
+sale D-2, manager {}
+  ok   sale D-2, manager [true,6]
+scrap, clerk Only a stock manager posts a movement with the reason Scrap.
+  ok   scrap, clerk [false,6]
+scrap, manager {}
+  ok   scrap, manager [true,5.5]
+transfer, clerk {}
+  ok   transfer, clerk [true,4]
+  ok   SHOP 1.5
+failures 1
+--- with the clock of the server set, for the checks at the full hour and the night
+NEW-E
+  ok   open "ok"
+  ok   1 102
+work out {"success":true}
+  ok   2 differences [113,-5]
+  ok   2 post ["ok",97]
+  ok   2 ledger row [{"q":-5,"d":"2026-12-24","reason":"count"}]
+  ok   not marked false
+3 answer {"outcome":"count_again","count_again":"FILTER-FS1U in MAIN-FS1T (SC-000001)"}
+  ok   3 [true,93,true]
+  ok   3 names the count true
+  ok   4 [true,91,true]
+  ok   5 ["ok",91,0,91,false,6]
+6 answer {"id":"3JV0Zhf72-QjsdKD","movement_number":"SM-000038","outcome":"count_again","count_again":"FILTER-FS1U in MAIN-FS1T (SC-000002)"}
+  ok   6 [true,108,true,true]
+  ok   7 found 109
+Count again in MAIN-FS1T, because its stock was counted or corrected, or a late movement was entered, since: FILTER-FS1U.
+  ok   7 refused ["COUNT_AGAIN",true]
+  ok   7 ["ok",109,-18,91,false]
+rows [113,-17,6,-5,-4,-2,17,1,-18]
+NEW-F
+Count again in MAIN-FS1T, because more is missing than is still on hand: HINGE-FS1V.
+  ok   a [false,true,7]
+  ok   b first [26,-2]
+patch ok
+  ok   emptied [null,null]
+  ok   b present [35,-11]
+  ok   b post ["ok",26,-2,33]
+NEW-G
+  ok   count SHOP ["ok",3]
+  ok   transfer [46,17]
+  ok   count MAIN ["ok",45]
+{"id":"Ik11t3F3HOCe7HFH","movement_number":"SM-000047","outcome":"count_again","count_again":"BRACKET-FS1X in MAIN-FS1T (SC-000007)"}
+  ok   reversed [true,59,3,true,false]
+NEW-J
+  ok   40 at once [14,26,2]
+NEW-H
+  ok   close D-5 "ok"
+5 on D-5 Stock is closed through 2026-12-19, so nothing dated 2026-12-19 is posted. Use a later date, or ask a stock manager to reopen the period.
+  ok   5 on D-5 [false,70]
+5 on D-4 {}
+  ok   5 on D-4 [true,65]
+6 on D-7 {}
+  ok   6 on D-7 [true,59]
+6 on D-8 Stock is closed through 2026-12-16, so nothing dated 2026-12-16 is posted. Use a later date, or ask a stock manager to reopen the period.
+  ok   6 on D-8 [false,59]
+reverse dated D-12 Not enough TAPE-FS1Z in MAIN-FS1T: 70 asked, 59 on hand.
+  ok   reverse dated D-12 [false,59]
+reverse today Not enough TAPE-FS1Z in MAIN-FS1T: 70 asked, 59 on hand.
+  ok   reverse today [false,59]
+Stock can be closed through today at the latest.
+  ok   close tomorrow false
+failures 0

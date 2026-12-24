@@ -1,0 +1,7 @@
+8080: rows in the copy of 07:52 41 | of them different or gone in the installation now 0 | rows now 41
+hoterp {"balances":15,"ledger":41,"ledger_rows_changed_after_writing":0,"double_balances":0,"below_zero":0,"differ":0}
+cust {"balances":15,"ledger":41,"ledger_rows_changed_after_writing":0,"double_balances":0,"below_zero":0,"differ":0}
+ex {"balances":143,"ledger":1560,"ledger_rows_changed_after_writing":0,"double_balances":0,"below_zero":0,"differ":0}
+clock {"balances":14,"ledger":27,"ledger_rows_changed_after_writing":0,"double_balances":0,"below_zero":0,"differ":0}
+vol {"balances":51560,"ledger":1011050,"ledger_rows_changed_after_writing":0,"double_balances":0,"below_zero":0,"differ":0}
+ex: rows before 1525 after a further run of the new examples 1560 | of the earlier rows different or gone: 0
