@@ -1,12 +1,13 @@
 # Stage 4: worked examples
 
-The numbers stage 4 must produce, worked out by hand from the rules in [`design.md`](design.md) and those of stages 1 and 2, before
-any code. A test names the example it checks. An example is never removed or renumbered ([`AGENTS.md`](../../../AGENTS.md)).
+The numbers stage 4 must produce, worked out by hand from the rules in [`design.md`](design.md) and those of stages 1 and 2, before any
+code; a second session worked them out from the rules alone and got the same. A test names the example it checks. An example is never
+removed or renumbered ([`AGENTS.md`](../../../AGENTS.md)).
 
 **T** is the day the test runs. Documents are dated T where no date is given. Each example starts with empty stock, no orders and no
-closing. "MAIN holds 50 LEG" means a posted receipt without an order. Quantities are in the base unit unless a unit is named.
-"Assemble 6" means that a report of 6 good pieces for that operation is posted; "6 + 1" means 6 good and 1 scrapped. Work orders take
-materials from MAIN and bring the product into MAIN.
+closing. "MAIN holds 50 LEG" means a posted receipt without an order. Quantities are in the base unit unless a unit is named. "Assemble 6"
+means that a report of 6 good pieces for that operation is posted; "6 + 1" means 6 good and 1 scrapped, with the reason *work* where none
+is named. Work orders take materials from MAIN and bring the product into MAIN.
 
 | Item | Base unit | Decimals | Batches | Other units |
 |---|---|---|---|---|
@@ -260,8 +261,7 @@ Rules 113, 116.
 MAIN holds 10 TOP, 20 LEG and 1,000 SCREW. An order for 10 DESK is released. Assemble 6, then Assemble 5.
 
 **Answer.** Release succeeds and names LEG (20 missing) and GLUE (0.5 missing). Assemble 6 is refused, names LEG and says that the stock
-allows 5 pieces; nothing has changed.
-Assemble 5 is posted: LEG 0, TOP 5, SCREW 916.
+allows 5 pieces; nothing has changed. Assemble 5 is posted: LEG 0, TOP 5, SCREW 916.
 
 Rules 6, 106, 116.
 
@@ -304,7 +304,8 @@ Rules 115, 116.
 
 MAIN is full. An order for 10 DESK. Assemble 5 + 1.
 
-**Answer.** Taken: TOP 6, LEG 24, SCREW 101. Ready at Check: 5. Left to do at Assemble: 5.
+**Answer.** Taken: TOP 6, LEG 24, SCREW 101. Ready at Check: 5. Left to do at Assemble: 5. Still needed for these 5: TOP 5, LEG 20, SCREW 84
+(needed 184.8, so 185).
 
 Rules 115, 116.
 
@@ -540,7 +541,7 @@ Rules 42, 124.
 ### EX-04-55 Who gets the legs
 
 MAIN holds no LEG and is otherwise full. An order for 10 DESK, start on T+3. A sales order of NORTH for 10 LEG, promised T+1, and one of
-SOUTH for 5, promised T+3, are confirmed after it. 30 LEG are received, and the job runs.
+SOUTH for 5, promised T+3, are confirmed after it. 30 LEG are received, and the job of rule 43 runs.
 
 **Answer.** NORTH 10, the work order 20, SOUTH 0.
 
@@ -585,7 +586,8 @@ Rules 126, 128.
 ## Cost (part 4C)
 
 Rates: Assemble 36.00 an hour, Check 24.00. The organization's currency is USD. The bill of DESK is used without SCREW and GLUE here. Every
-TOP was received at 20.00 and every LEG at 2.50.
+TOP was received at 20.00 and every LEG at 2.50. Unless an example names its stock, MAIN is full, and all its TOP came with one receipt.
+The costing job runs after every posting.
 
 ### EX-04-60 What ten desks cost
 
@@ -702,7 +704,7 @@ Rule 107.
 
 ### EX-04-70 Report anyway
 
-As EX-04-25, but Assemble 6 is reported with *Report anyway*. Then 40 LEG are received. Assemble 4.
+As EX-04-25, but instead of the two reports there Assemble 6 is reported with *Report anyway*. Then 40 LEG are received. Assemble 4.
 
 **Answer.** After the first report: TOP 4, SCREW 899, LEG 0; taken 20 LEG, owed 4. The second takes 20 LEG (40 − 20). At the end TOP 0, LEG
 20, SCREW 832, nothing owed.
@@ -799,9 +801,10 @@ Rules 118, 123.
 
 ### EX-04-81 A date mistyped
 
-As EX-04-38, but the first report of 40 is dated T−100; then it is reported again, dated T.
+As EX-04-38, but the first report of 40 is dated T−100; then it is reported again, dated T. Nothing else is reported.
 
-**Answer.** The first is refused: there was no OIL. The batch of the second is made on T and expires on T+90.
+**Answer.** The first is refused: there was no OIL. The batch of the second is made on T and expires on T+90, whether or not the refused
+report left an empty batch. PAINT 40, OIL 76.
 
 Rules 14, 118.
 
@@ -834,9 +837,9 @@ Rule 107.
 ### EX-04-85 Made inactive meanwhile
 
 MAIN is full. An order for 10 DESK. 0.5 GLUE is issued. DESK and GLUE are made inactive. Assemble 10, Check 10, a return of 0.1 GLUE. In
-another case GLUE is made inactive, and the order is reopened and released again. A new order for DESK is made and released.
+another case GLUE is made inactive, and the order is reopened and released again; then a new order for DESK is made and released.
 
-**Answer.** All posted; released again; the new order is refused.
+**Answer.** All posted. Released again; the new order is refused and GLUE is named.
 
 Rules 106, 117.
 
@@ -882,9 +885,10 @@ The books are closed through T−5. An order for 10 DESK. A report of 30 minutes
 
 Rules 12, 13, 117.
 
-### EX-04-91 A customer's legs (4A beside 2A, without 4B)
+### EX-04-91 A customer's legs (once 2A is there)
 
-MAIN holds 50 LEG and is otherwise full. NORTH's sales order for 45 LEG is confirmed. An order for 10 DESK. Assemble 2, then Assemble 1.
+MAIN holds 50 LEG and is otherwise full. NORTH's sales order for 45 LEG is confirmed. An order for 10 DESK, whose Release
+names 35 LEG as short. Assemble 2, then Assemble 1.
 
 **Answer.** Assemble 2 is refused, names LEG and says that the stock allows 1. Assemble 1 is posted: LEG 46, reserved 45, free 1.
 
@@ -901,8 +905,9 @@ Rules 42, 124.
 
 ### EX-04-93 Made for a customer, elsewhere (4B)
 
-SOUTH orders 6 DESK from MAIN, confirmed. A work order for 8 DESK names the line. Assemble 8, Check 8: with SHOP as the product's
-warehouse; with MAIN, while the sales order is reopened; with MAIN and the sales order confirmed, after which the Check is reversed.
+MAIN is full. SOUTH orders 6 DESK from MAIN, confirmed. A work order for 8 DESK names the line. Assemble 8, Check 8: with SHOP as the
+product's warehouse; with MAIN, while the sales order is reopened; with MAIN and the sales order confirmed, after which the Check is
+reversed.
 
 **Answer.** Reserved for SOUTH: 0; 0; 6, with 2 free. The reversal is refused until SOUTH's order gives its reservation back.
 
@@ -957,8 +962,8 @@ Rules 130, 131.
 
 ### EX-04-98 Three from four boards (4C)
 
-A bill of TOP makes 3 from 4 BOARD, taken when reported, and has no operations. BOARD was received at 25.00. An order for 3 TOP. 2 are
-reported, then 1. Finish.
+A bill of TOP makes 3 from 4 BOARD, taken when reported, and has no operations. MAIN holds 4 BOARD, received at 25.00. An order for 3 TOP.
+2 are reported, then 1. Finish.
 
 **Answer.** BOARD taken: 3 (2.67), then 1. Expected material 100.00; the reports are valued at 66.67 and 33.33. The order cost 100.00;
 nothing is added.
@@ -967,8 +972,102 @@ Rules 116, 130, 131.
 
 ### EX-04-99 Work in progress (4C)
 
-As EX-04-60, before Check 6; then after it, before Finish.
+As EX-04-60, before Check 6; after Check 6 and before Check 4; after Check 4 and before Finish.
 
-**Answer.** Before: cost 305.00 + 78.00, output 0.00, work in progress 383.00. After: cost 391.00, output 232.20, work in progress 158.80.
+| | Cost so far | Output | Work in progress |
+|---|---|---|---|
+| before Check 6 | 383.00 | 0.00 | 383.00 |
+| after Check 6 | 391.00 | 232.20 | 158.80 |
+| after Check 4 | 396.20 | 387.00 | 9.20 |
+
+**Answer.** As in the table.
 
 Rule 132.
+
+### EX-04-100 Two lines of one item
+
+MAIN holds 30 LEG. An order for 10 DESK without a bill has 4 LEG for each piece and a second line of 1 LEG, both taken when reported. A
+report of 10; then with *Report anyway*.
+
+**Answer.** The first is refused and says that the stock allows 6. The second takes 30 for the first line and none for the second; owed 10
+and 10.
+
+Rule 116.
+
+### EX-04-101 More came back than was needed
+
+As EX-04-70 to its end. The first report, of 6, is reversed. Then Assemble 6.
+
+**Answer.** The reversal brings back 20 LEG, not 24: on hand 40, taken 20 for 4 pieces that need 16. SCREW: taken 67, where 68 are due, so
+1 is owed. Assemble 6 takes 6 TOP, 20 LEG and 101 SCREW. At the end TOP 0, LEG 20, SCREW 832, nothing owed.
+
+Rules 116, 120.
+
+### EX-04-102 The legs came a day later
+
+As EX-04-26, but only the report dated T−2, with the tick *Report anyway*. Then a report of 10 minutes and no pieces for *Assemble*, dated
+T.
+
+**Answer.** The first takes TOP 10, SCREW 168 and no LEG: 40 are owed. The second takes 40 LEG. LEG 0, nothing owed.
+
+Rules 14, 116.
+
+### EX-04-103 Released again without a change
+
+As EX-04-77 to the reversal. The order is reopened and released unchanged. It is reopened, its quantity set to 9, and released.
+
+**Answer.** Released; then refused, because 11 are assembled and 9 are wanted.
+
+Rules 107, 115.
+
+### EX-04-104 Two issues, with reservations (4B)
+
+As EX-04-78, with part 4B.
+
+**Answer.** Reserved: A 5, B 1. The drafts are the same: 5, then 1, then none, and GLUE is named.
+
+Rules 112, 124.
+
+### EX-04-105 A reservation does not move (4B)
+
+MAIN holds 40 LEG and is otherwise full. An order for 10 DESK. It is reopened, and the warehouse of LEG is set to SHOP. In another case the
+quantity is set to 5, and the order is released.
+
+**Answer.** The first is refused. In the other case LEG reserved 20, free 20.
+
+Rules 107, 124.
+
+### EX-04-106 Making six, wanting ten (4B)
+
+A reorder level for DESK in MAIN: minimum 8, target 10. None is on hand. A work order for 6 DESK is released. The check runs. *Make* on
+the level; its draft is deleted; DESK has a preferred supplier; *Order* on the level.
+
+**Answer.** Projected 6, low, suggestion 4. A draft work order for 4; a draft purchase order for 4.
+
+Rules 47, 48, 127, 128.
+
+### EX-04-107 Released again before the job ran (4C)
+
+As EX-04-60 up to Check 6, but the costing job has not run yet. The order is reopened, its quantity set to 12, and released. The job runs.
+
+**Answer.** Expected for the order: material 360.00, work 89.40 + 14.40 = 103.80 (149 and 36 minutes), to make 12. Check 6 is valued at
+180.00 + 51.90.
+
+Rules 105, 130.
+
+### EX-04-108 The glue came back (4C)
+
+GLUE of L1 is worth 4.00 a kilogram on T−1. On that day 2.5 are issued for an order. On T goods are received that make the day's average
+5.00 without the return, and the 2.5 are returned.
+
+**Answer.** The return comes back at 10.00. The order's glue has cost 0.00.
+
+Rule 129.
+
+### EX-04-109 Reversed at another rate (4C)
+
+An order for 10. Assemble 10 in 130 minutes. The rate of Assemble is changed to 40.00. The report is reversed.
+
+**Answer.** The order has cost 0.00: neither 78.00 of work nor −8.67.
+
+Rule 129.
