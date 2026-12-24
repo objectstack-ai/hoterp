@@ -8,7 +8,10 @@ export const planSaved = `
       // Still to come, by card 3: next due on and last done on, and PLAN_KEEPS_JOBS.
 `;
 
-/** For the hooks of a plan's steps and parts, after `lineOf`: at most 100 steps and 50 parts (PLAN_TOO_LONG). */
+/**
+ * For the hooks of a plan's steps and parts, after `lineOf`: at most 100 steps and 50 parts (PLAN_TOO_LONG). The rows of one import do not see each other, so a count
+ * of the saved rows alone lets a long import through.
+ */
 export const roomOnPlan = (lines: 'steps' | 'parts') => `
       // Still to come, by card 3: PLAN_TOO_LONG for ${lines}.
 `;
