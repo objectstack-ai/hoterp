@@ -66,7 +66,7 @@ export const KeepMovementLineWithDraft = defineHook({
         ctx.input.barcode = null;
       }
       if (!line.item) throw { code: 'ITEM_MISSING', params };
-      if (ctx.input.unit_cost != null) {
+      if (ctx.input.unit_cost != null && line.stock_movement) {
         const movement = await Movement.findOne({ where: { id: line.stock_movement } });
         if (movement && movement.movement_type !== 'receipt') throw { code: 'COST_NOT_ON_RECEIPT', params };
       }
