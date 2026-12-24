@@ -25,9 +25,10 @@ export const PurchaseOrderLine = ObjectSchema.create({
       inlineEdit: 'grid',
       inlineTitle: 'Lines',
       // Narrow enough that item, quantity and unit are on a phone together.
-      // `autofill: false`: the grid would copy the fields that both lines have, and the sales price would become the purchase price.
+      // `autofill: false`: the grid would copy the fields that both records have. The sales price would become the purchase price, and what the
+      // company notes about an item for itself would be printed for the supplier.
       inlineColumns: [
-        { name: 'item', width: 140 },
+        { name: 'item', width: 140, autofill: false },
         { name: 'quantity', width: 90 },
         { name: 'unit', width: 110 },
         { name: 'price', width: 100 },
