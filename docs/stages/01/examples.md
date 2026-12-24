@@ -642,3 +642,23 @@ receipt of 10 SCREW with the reason *brought back*.
 **Answer.** Both are posted. On hand 46. Ledger: +100, −64, +10.
 
 The reasons, and the role table.
+
+### EX-01-65 An old count entered after a newer one
+
+MAIN has held 100 DESK since T−5. On T−2 a clerk counts 97 and writes it down. On T−1 the desks are counted again, 100 is entered on
+a count, and a manager posts it. On T the paper is entered on another count, with *counted at* on T−2, and the manager posts that.
+
+**Answer.** The first count is posted without a ledger row. The second is refused, naming DESK. On hand 100.
+
+Rules 20, 22.
+
+### EX-01-66 A closed day and a line that agrees
+
+MAIN has held 100 DESK and 400 SCREW since T−5. On T−1 a clerk enters 100 DESK and 398 SCREW on a count. On T a manager closes
+through T−1, presses Work Out Differences and posts the count. Then the clerk empties SCREW, counts again and enters 398, and the
+manager posts the count again.
+
+**Answer.** Work Out Differences writes 100 and 0 for DESK, 400 and −2 for SCREW, and names SCREW. The first posting is refused,
+naming SCREW, and on hand is unchanged. The second is posted with one ledger row, −2 SCREW dated T. On hand 100 DESK and 398 SCREW.
+
+Rules 13, 20, 23.
