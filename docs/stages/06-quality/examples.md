@@ -869,3 +869,24 @@ Again* 5, and all are accepted. *Scrap* 3.
 *scrapped pieces are paid*, the last row would be *delivered* 100, *open* 0 and 200.00.
 
 Rules 202, 211, 213, 219; 276, 291 of stage 5.
+
+### EX-06-184 The caliper by its meter (with part 6E-2 of equipment)
+
+As EX-06-119, but the plan of CAL-1 that asks for a certificate goes by run: *next due at* 500 measurements. A value is entered with CAL-1 when
+its run is 499, when it is 500 and when it is 501. Then the job is finished at 501 with a certificate, the interval is 500, and the value is
+entered with CAL-1 again.
+
+**Answer.** Saved, saved, refused. After the job *next due at* is 1001, and the value is saved.
+
+Rules 206; 156 of the equipment half.
+
+### EX-06-185 The pictures of what is wrong
+
+A receipt of 100 PANEL. Of its inspection's four rows, *Surface* is not OK and has picture A; the first *Thickness* is OK and has picture B; the
+other two are OK. Finish with 8 rejected and picture C. Then a receipt of 5 OIL, whose plan has no checks: Finish with 1 rejected and picture D,
+and *Good after All* 1 on that hold.
+
+**Answer.** The hold of PANEL has the pictures A and C, in this order, and B stays on its row. The hold of OIL has D. *Not OK in the end* is 8
+on the hold of PANEL and 0 on that of OIL.
+
+Rules 207, 219.
