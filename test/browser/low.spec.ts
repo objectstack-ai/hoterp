@@ -42,7 +42,7 @@ for (const [screen, use, item] of [['a desktop', {}, 'Desk'], ['a phone', iPhone
         await expect(notice.first()).toBeVisible({ timeout: 5_000 });
       }).toPass({ timeout: 40_000 });
       await notice.first().click();
-      await expect(page.getByText('To order: 60 piece, up to the target of 60 piece.').first()).toBeVisible();
+      await expect(page.getByText('To order: 60, up to the target of 60.').first()).toBeVisible();
 
       await page.goto(`${HOTERP()}/erp_reorder_level/view/running_low`);
       // The same order in the desktop's row and on the phone's card: usable, minimum, suggested.
