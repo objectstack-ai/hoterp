@@ -61,6 +61,11 @@ price list. Two things look for the price again:
 A sales order cannot be confirmed while a line has no price. Zero is a price: enter 0 for what you give away. A purchase order may have lines
 without a price; they are left out of the total.
 
+**On an order that you reopened**, another price or discount also holds for what was delivered or received at the old one and is not billed
+yet. The form of the line says how much that is, beside the price: **Delivered at This Price**, or **Received at This Price** on a purchase
+order. What is billed keeps its price. For another price on the rest only, lower the quantity of
+the line to what was delivered and enter a new line.
+
 ## Amount, Discount and Total
 
 **Amount** is quantity times price, less the **Discount** in percent, rounded once to the decimals of the currency: 7 × 12.345 less 2.5 %
