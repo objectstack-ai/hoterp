@@ -75,6 +75,7 @@ export const goodsFields = {
 export const GOODS_DATE = '货物实际收发的日期。可以早于今天，不能晚于今天。';
 
 export const lineValidations = { erp_quantity_decimals: atMostFiveDecimals('第 {{ record.line_number }} 行：数量') };
+export const pricedLineValidations = { ...lineValidations, erp_price_decimals: atMostFiveDecimals('第 {{ record.line_number }} 行：价格') };
 export const orderLineSections = { line: { label: '明细' }, price: { label: '价格' }, quantities: { label: '基本单位数量' } };
 
 /** The buttons that both orders have. */

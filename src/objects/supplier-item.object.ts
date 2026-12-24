@@ -1,5 +1,6 @@
 import { F, P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
+import { atMostFiveDecimals, PRICE } from './quantity.js';
 import { storedItemCode } from './stored-item-code.js';
 
 /** What a supplier calls an item and asks for it today. Earlier prices are in the audit log. */
@@ -45,14 +46,12 @@ export const SupplierItem = ObjectSchema.create({
       inlineHelpText: 'The three-letter code, such as USD. A price needs one.',
     },
     price: {
-      type: 'number',
+      ...PRICE,
       label: 'Price Today',
-      precision: 15,
-      scale: 5,
-      min: 0,
       requiredPermissions: ['erp_see_costs'],
       inlineHelpText: 'For one of the unit, without tax. New lines of purchase orders start with it.',
     },
   },
+  validations: [atMostFiveDecimals('price', 'The price')],
   indexes: [{ fields: ['item', 'supplier'], unique: 'organization' }, { fields: ['item_code'] }],
 });

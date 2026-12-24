@@ -297,6 +297,7 @@ describe('Units and barcodes', () => {
       ['erp_reorder_level', 'minimum', 'The minimum', { ...level, target: MOST }],
       ['erp_reorder_level', 'target', 'The target', { ...level, minimum: 0 }],
       ['erp_stock_movement_line', 'quantity', 'Line 1: the quantity', { stock_movement, item }],
+      ['erp_stock_movement_line', 'unit_cost', 'Line 2: the unit cost', { stock_movement, item, quantity: 1 }],
       ['erp_stock_count_line', 'counted_quantity', 'Line 1: the counted quantity', { stocktake, item }],
     ] as const) {
       const as = object === 'erp_item_unit' ? 'masterData' : 'manager';

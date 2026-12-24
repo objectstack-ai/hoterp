@@ -61,7 +61,7 @@ units one of it holds: 200 for a box of 200 screws. A receipt of 3 boxes then br
 
 ### Codes of Units
 
-On the screen you choose a unit by its name. Every unit also has a short international code: it stands on printed papers and in messages, and an
+On the screen you choose a unit by its name. Every unit also has a short international code: it stands in messages and in exported lists, and an
 import takes it too. An item takes only the units it has: its base unit and its other units.
 
 | Unit | Code | Unit | Code |

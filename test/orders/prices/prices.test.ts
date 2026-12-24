@@ -142,6 +142,20 @@ describe('The price of a line that is saved without one', () => {
   });
 });
 
+it('a price is kept with five decimals, and one with more is refused', async () => {
+  const more = (what: string) => ({ ok: false, status: 400, message: `${what} has more than 5 decimals. Enter at most 5.` });
+  expect(await salesPrice('SCREW', UNITS.piece, day(), 0.123456)).toMatchObject(more('The price'));
+  await priced('SCREW', UNITS.piece, day(), 0.12345);
+  const theirs = { item: room.idOf('DESK'), supplier: room.idOf('MILL'), unit: UNITS.piece, currency: 'USD' };
+  expect(await room.call('purchasing', 'POST', '/data/erp_supplier_item', { ...theirs, price: 0.123456 })).toMatchObject(more('The price'));
+  for (const side of ['sales', 'purchase'] as const) {
+    const { lines: [line] } = await room.draftOrder(side, { with: SIDES[side].with, lines: [{ item: 'DESK', quantity: 1, price: 0.12345 }] });
+    const change = (price: number) => room.call(SIDES[side].by, 'PATCH', `/data/${SIDES[side].order}_line/${line}`, { price });
+    expect(await change(0.123456)).toMatchObject(more('Line 1: the price'));
+    expect(Number((await room.rows(`${SIDES[side].order}_line`, { id: line }))[0].price)).toBe(0.12345);
+  }
+});
+
 describe('Amounts and the total', () => {
   it('EX-02-28: exact, and rounded once', async () => {
     const { id, lines } = await room.draftOrder('sales', {

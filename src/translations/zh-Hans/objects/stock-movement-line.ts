@@ -18,6 +18,6 @@ export const erp_stock_movement_line: ObjectTranslationData = {
     base_quantity: { label: '基本单位数量' },
     unit_cost: { label: '单位成本', help: '本行一个单位的成本，按公司本币填写。只用于入库。' },
   },
-  _validations: { erp_quantity_decimals: atMostFiveDecimals('第 {{ record.line_number }} 行：数量') },
+  _validations: { erp_quantity_decimals: atMostFiveDecimals('第 {{ record.line_number }} 行：数量'), erp_unit_cost_decimals: atMostFiveDecimals('第 {{ record.line_number }} 行：单位成本') },
   _views: { default: { label: '全部明细' } },
 };

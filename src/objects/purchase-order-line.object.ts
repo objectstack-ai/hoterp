@@ -1,6 +1,6 @@
 import { F } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
-import { lineValidations, orderLineGroups, orderQuantities, orderedItem, partyOfLine, priceOfLine } from './order-lines.js';
+import { pricedLineValidations, orderLineGroups, orderQuantities, orderedItem, partyOfLine, priceOfLine } from './order-lines.js';
 
 export const PurchaseOrderLine = ObjectSchema.create({
   name: 'erp_purchase_order_line',
@@ -49,7 +49,7 @@ export const PurchaseOrderLine = ObjectSchema.create({
     },
     ...orderQuantities('Received'),
   },
-  validations: lineValidations,
+  validations: pricedLineValidations,
   indexes: [
     { fields: ['purchase_order', 'line_number'] },
     { fields: ['item', 'warehouse'] }, // what is on order of an item

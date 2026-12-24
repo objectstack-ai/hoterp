@@ -79,4 +79,3 @@ Press **Print** there, and choose the printer or save it as a PDF. Every page ha
   nothing has moved yet, **Reversed Receipt** when it was taken back, and **Reversal of a Receipt** on the slip of the reversal, which
   names the movement it reverses. The slip of a draft can serve as a picking list.
 - Unit costs are never on a slip, whoever prints it.
-- Units appear as their international code here too, and a box is `XBX`.

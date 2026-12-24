@@ -148,6 +148,8 @@ const printLong = async (page: Page, info: TestInfo, { who, side, button, headin
     expect(all).toContain('Lines without a price, not in the total: 1');
     expect(all).toContain('Prices are without tax.');
     expect(all).toContain('$7,059.00');
+    // As it was entered, without zeros up to the fifth decimal, and the discount with its sign.
+    expect(all).toContain(' 3 litre ' + (side === 'purchase' ? 'Main Warehouse ' : '') + '102 2.00% $7,002.00 ');
   } else {
     // Neither a value nor an empty column under the name of a field.
     expect(all).not.toMatch(/price|discount|amount|total|tax|\$/i);
