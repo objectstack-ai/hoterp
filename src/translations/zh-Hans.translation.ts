@@ -208,11 +208,43 @@ export const zhHans: TranslationData = {
       label: '维护通知',
       nodes: {
         start: { label: '有需要通知的事项' },
+        words: { label: '是否需要填写内容' },
+        job: { label: '读取工单' },
+        machine: { label: '读取设备' },
+        news: { label: '发生了什么' },
+        say_given: { label: '说明工单已分配' },
+        say_overdue: { label: '说明工单已逾期' },
+        read: { label: '读取通知内容' },
+        whom: { label: '是否要向管理员说明原因' },
+        say_no_keeper: { label: '说明仓库需要负责人' },
+        say_nobody: { label: '说明接收人无法查看' },
+        read_again: { label: '再次读取通知内容' },
         about: { label: '通知的内容' },
         tell_about_parts: { label: '通知仓库负责人' },
         tell_about_job: { label: '通知相关人员' },
         mark_told: { label: '标记为已发送' },
         end: { label: '结束' },
+      },
+      records: {
+        say_given: {
+          fields: {
+            title: '{{ the_machine.name }}：{{ the_job.job_number }} 已分配给你',
+            message: '{{ the_job.subject }}。计划日期：{{ the_job.planned_for | date:iso }}。',
+          },
+        },
+        say_overdue: {
+          fields: {
+            title: '{{ the_machine.name }}：{{ the_job.job_number }} 已逾期',
+            message: '{{ the_job.subject }}。到期日：{{ the_job.due_on | date:iso }}。',
+          },
+        },
+        // The wide space: see `WHY` in src/flows/maintenance-notice.flow.ts.
+        say_no_keeper: { fields: { message: '{{ notice.message }}\u2003仓库没有可以接收通知的负责人，因此通知了管理员。请指定一位负责人。' } },
+        say_nobody: {
+          fields: {
+            message: '{{ notice.message }}\u2003接收人已被禁用或已离开公司，因此通知了管理员。如果工单还没有完成，请检查工单的负责人和设备的维护负责人。',
+          },
+        },
       },
     },
     erp_low_stock_notice: {

@@ -1,18 +1,49 @@
 import { P } from '@objectstack/spec';
 import { defineFlow } from '@objectstack/spec/automation';
 
-const tell = (sourceObject: 'erp_maintenance_job' | 'erp_stock_movement', sourceId: ReturnType<typeof P>) => ({
-  recipients: P`record.recipient != null ? [record.recipient] : ['role:owner', 'role:admin']`,
-  channels: ['inbox'],
-  title: '{{ record.title }}',
-  message: '{{ record.message }}',
-  sourceObject,
-  sourceId,
+type Value = ReturnType<typeof P>;
+const get = (id: string, label: string, objectName: string, record: Value, outputVariable: string) => ({
+  id,
+  type: 'get_record' as const,
+  label,
+  config: { objectName, filter: { id: record }, outputVariable },
 });
+/** Stores words in the language of the company, and not in that of whoever reads them. Their Chinese is under `records` of this flow. */
+const write = (id: string, label: string, words: { title?: string; message: string }) => ({
+  id,
+  type: 'update_record' as const,
+  label,
+  config: {
+    objectName: 'erp_maintenance_notice',
+    filter: { id: P`record.id` },
+    fields: Object.fromEntries(Object.entries(words).map(([field, source]) => [field, { dialect: 'template' as const, source }])),
+  },
+});
+const tell = (id: string, label: string, sourceObject: 'erp_maintenance_job' | 'erp_stock_movement', sourceId: Value) => ({
+  id,
+  type: 'notify' as const,
+  label,
+  config: {
+    recipients: P`record.recipient != null ? [record.recipient] : ['role:owner', 'role:admin']`,
+    channels: ['inbox'],
+    title: '{{ notice.title }}',
+    message: '{{ notice.message }}',
+    sourceObject,
+    sourceId,
+  },
+});
+/** The wide space before the sentence that says why something comes to the administrators. A notice that is sent once more has that sentence already, and is known by it. */
+const WHY = '\u2003';
+const next = (source: string, target: string) => ({ id: `${source}_${target}`, source, target, type: 'default' as const });
+const when = (source: string, target: string, label: string, condition: Value) => ({ ...next(source, target), type: 'conditional' as const, label, condition });
+const otherwise = (source: string, target: string, label: string) => ({ ...next(source, target), isDefault: true, label });
 
 /**
  * Rule 174: sends a notice when its row is created, then marks it as sent, as the flow of rule 25 does. It hangs on creating a row and not on a change of the job,
- * which would come more than once (docs/stages/06-equipment/trials.md). Nothing starts it until card 7 writes such rows.
+ * which would come more than once (docs/stages/06-equipment/trials.md).
+ *
+ * It starts when the row is committed. So it is here, and not in the hook or the check that wrote the row, that a notice whose key begins with `given|` or `overdue|` gets
+ * its words (src/maintenance/notices.ts). Here the administrators are also told why something comes to them.
  */
 export const MaintenanceNotice = defineFlow({
   name: 'erp_maintenance_notice',
@@ -23,9 +54,34 @@ export const MaintenanceNotice = defineFlow({
   runAs: 'system',
   nodes: [
     { id: 'start', type: 'start', label: 'There is something to tell', config: { objectName: 'erp_maintenance_notice', triggerType: 'record-after-create' } },
+
+    { id: 'words', type: 'decision', label: 'Does it need words?' },
+    get('job', 'Read the job', 'erp_maintenance_job', P`record.maintenance_job`, 'the_job'),
+    get('machine', 'Read the machine', 'erp_equipment', P`the_job.equipment`, 'the_machine'),
+    { id: 'news', type: 'decision', label: 'What is new?' },
+    write('say_given', 'Say that the job is theirs', {
+      title: '{{ the_machine.name }}: {{ the_job.job_number }} is assigned to you',
+      message: '{{ the_job.subject }}. Planned for {{ the_job.planned_for | date:iso }}.',
+    }),
+    write('say_overdue', 'Say that the job is overdue', {
+      title: '{{ the_machine.name }}: {{ the_job.job_number }} is overdue',
+      message: '{{ the_job.subject }}. It was due on {{ the_job.due_on | date:iso }}.',
+    }),
+    get('read', 'Read what it says', 'erp_maintenance_notice', P`record.id`, 'notice'),
+
+    { id: 'whom', type: 'decision', label: 'Are the administrators to be told why?' },
+    write('say_no_keeper', 'Say that the warehouse needs a keeper', {
+      message: `{{ notice.message }}${WHY}This goes to the administrators because the warehouse has no keeper who can read it. Choose one.`,
+    }),
+    write('say_nobody', 'Say that they cannot read it', {
+      message:
+        `{{ notice.message }}${WHY}This goes to the administrators because the person it is meant for is banned or has left. If the job is not finished, see who it is assigned to and who maintains the machine.`,
+    }),
+    get('read_again', 'Read what it says now', 'erp_maintenance_notice', P`record.id`, 'notice'),
+
     { id: 'about', type: 'decision', label: 'What is it about?' },
-    { id: 'tell_about_parts', type: 'notify', label: 'Tell the keeper', config: tell('erp_stock_movement', P`record.stock_movement`) },
-    { id: 'tell_about_job', type: 'notify', label: 'Tell them', config: tell('erp_maintenance_job', P`record.maintenance_job`) },
+    tell('tell_about_parts', 'Tell the keeper', 'erp_stock_movement', P`record.stock_movement`),
+    tell('tell_about_job', 'Tell them', 'erp_maintenance_job', P`record.maintenance_job`),
     {
       id: 'mark_told',
       type: 'update_record',
@@ -35,11 +91,28 @@ export const MaintenanceNotice = defineFlow({
     { id: 'end', type: 'end', label: 'End' },
   ],
   edges: [
-    { id: 'start_about', source: 'start', target: 'about', type: 'default' },
-    { id: 'about_parts', source: 'about', target: 'tell_about_parts', type: 'conditional', label: 'Parts', condition: P`record.stock_movement != null` },
-    { id: 'about_job', source: 'about', target: 'tell_about_job', type: 'default', isDefault: true, label: 'The job' },
-    { id: 'tell_about_parts_mark_told', source: 'tell_about_parts', target: 'mark_told', type: 'default' },
-    { id: 'tell_about_job_mark_told', source: 'tell_about_job', target: 'mark_told', type: 'default' },
-    { id: 'mark_told_end', source: 'mark_told', target: 'end', type: 'default' },
+    next('start', 'words'),
+    when('words', 'job', 'Yes', P`startsWith(record.key, 'given|') || startsWith(record.key, 'overdue|')`),
+    otherwise('words', 'read', 'No'),
+    next('job', 'machine'),
+    next('machine', 'news'),
+    when('news', 'say_given', 'It is given to somebody', P`startsWith(record.key, 'given|')`),
+    otherwise('news', 'say_overdue', 'It is overdue'),
+    next('say_given', 'read'),
+    next('say_overdue', 'read'),
+
+    next('read', 'whom'),
+    when('whom', 'say_no_keeper', 'Yes, about parts', P`record.recipient == null && !notice.message.contains(${WHY}) && record.stock_movement != null`),
+    when('whom', 'say_nobody', 'Yes, about the job', P`record.recipient == null && !notice.message.contains(${WHY}) && record.stock_movement == null`),
+    otherwise('whom', 'about', 'No'),
+    next('say_no_keeper', 'read_again'),
+    next('say_nobody', 'read_again'),
+    next('read_again', 'about'),
+
+    when('about', 'tell_about_parts', 'Parts', P`record.stock_movement != null`),
+    otherwise('about', 'tell_about_job', 'The job'),
+    next('tell_about_parts', 'mark_told'),
+    next('tell_about_job', 'mark_told'),
+    next('mark_told', 'end'),
   ],
 });

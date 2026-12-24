@@ -11,5 +11,3 @@
 - **Cancel Job** asks why. A job of a plan is cancelled by a maintenance manager, who can also **Reopen** a job.
 - **Enter Cost** notes what a firm from outside charged. Technicians and employees do not see it, and nothing is booked.
 - The demo company has jobs and repairs of the last months to look at.
-
-HotERP does not send notices about jobs yet. Until it does, tell the person who maintains a machine yourself when a fault is urgent.

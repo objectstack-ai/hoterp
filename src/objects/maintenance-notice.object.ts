@@ -17,7 +17,7 @@ export const MaintenanceNotice = ObjectSchema.create({
   nameField: 'title',
   fieldGroups: [{ key: 'notice', label: 'Notice', fields: ['recipient', 'title', 'message', 'maintenance_job', 'stock_movement', 'told'] }],
   fields: {
-    // What happened, to what, and who is told: the second row for the same is refused.
+    // What happened, to what and when, and a number for each who is told (src/maintenance/notices.ts). The second row for the same is refused.
     key: { type: 'text', label: 'Key', required: true, maxLength: 200 },
     recipient: { type: 'user', label: 'Recipient', deleteBehavior: 'set_null', inlineHelpText: 'Empty when there is nobody who can read it. Then the administrators are told.' },
     title: { type: 'text', label: 'Title', required: true, maxLength: 500 },
