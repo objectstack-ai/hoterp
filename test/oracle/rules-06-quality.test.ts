@@ -2,10 +2,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { bought, countOf, deliver, draftOf, line, model, move, moveTo, OK, onDay, onHand, receive, refusedBy, reserved, sendBack, sold, T, takeBack } from './bench';
 import { change, did, issueFor, reopen, step, stock, toMake, undo, without } from './making-bench';
+import type { Model } from './model';
 import { brokenInQuality, qualityBooksOf, type QualityBooks } from './quality-holds';
 import {
   ANA, arrives, beginQuality, beginWorkshop, came, CLERK, decide, fill, finish, has, INSPECTOR, left, lookAt, MILL, now, ok, own, paintBill, PANEL_PLAN, pass, person, putAside, QUICK,
-  reject, statusOf, THICKNESS, undoMovement,
+  reject, statusOf, THICKNESS, undoMovement, withCaliper,
 } from './quality-bench';
 
 beforeEach(beginQuality);
@@ -23,6 +24,7 @@ describe('plans, rule 201', () => {
     expect(save({ checks: [{ ...THICKNESS, lowest: '0.000001' }] })).toEqual(refusedBy(201));
     expect(save({ checks: [{ ...THICKNESS, lowest: '-5', highest: undefined }] })).toEqual(OK);
     expect(save({ checks: [{ ...THICKNESS, lowest: 18, highest: 18 }] })).toEqual(OK);
+    expect(save({ responsible: '' })).toEqual(refusedBy(201));
   });
 
   it('how much to look at', () => {
@@ -45,6 +47,9 @@ describe('plans, rule 201', () => {
     ok(model.making.saveBill({ id: 'B2', item: 'DESK', makes: 1, lines: [{ item: 'LEG', quantity: 4 }] }));
     ok(model.making.activate('B2'));
     expect(save({ active: false })).toEqual(refusedBy(201));
+    reopen('A');
+    expect(save({ active: false })).toEqual(refusedBy(201));
+    ok(model.making.release('A'));
     ok(model.making.cancel('A'));
     expect(save({ active: false })).toEqual(OK);
     expect(model.quality.deletePlan('NEW')).toEqual(refusedBy(201));
@@ -73,11 +78,62 @@ describe('plans, rule 201', () => {
     ok(model.making.release('A'));
   });
 
+  it('only an active plan is chosen for an inspection, a second one included', () => {
+    ok(save({ active: false }));
+    const id = arrives('PANEL', 10);
+    expect(model.quality.choosePlan(id, 'NEW', 'why')).toEqual(refusedBy(201));
+    const hold = reject(id, 4);
+    expect(decide(hold, 'Inspect Again', 1, { plan: 'NEW' })).toEqual(refusedBy(201));
+    ok(model.quality.setItemPlans('PANEL', {}));
+    ok(model.quality.savePlan({ ...PANEL_PLAN, active: false }));
+    expect(decide(hold, 'Inspect Again', 1)).toEqual(refusedBy(201));
+    expect(decide(hold, 'Inspect Again', 1, { plan: 'LOOK' })).toMatchObject(OK);
+  });
+
   it('a plan that an inspection has used is not deleted', () => {
     arrives('PANEL', 5);
     ok(model.quality.setItemPlans('PANEL', {}));
     expect(model.quality.deletePlan('PANEL')).toEqual(refusedBy(201));
     expect(model.quality.savePlan({ ...PANEL_PLAN, active: false })).toEqual(OK);
+  });
+});
+
+describe('who may do what', () => {
+  it('each action asks for its right', () => {
+    beginWorkshop('Assemble');
+    LOT('L1');
+    has([['LEG', 5]]);
+    const scrapped = () => {
+      ok(did('A', 10, 10));
+      const hold = reject(model.quality.inspections().at(-1)!, 4);
+      ok(decide(hold, 'Scrap'));
+      return hold;
+    };
+    toMake('A', 10);
+    const hold = scrapped();
+    const id = arrives('PANEL', 10);
+    ok(model.quality.block('GLUE', 'L1', 'why'));
+    const { quality } = model;
+    const deeds: [string, 'inspector' | 'quality manager', (by: ReturnType<typeof person>) => object][] = [
+      ['savePlan', 'quality manager', (by) => quality.savePlan({ id: 'NEW', responsible: 'Ana' }, by)],
+      ['deletePlan', 'quality manager', (by) => quality.deletePlan('NEW', by)],
+      ['setItemPlans', 'quality manager', (by) => quality.setItemPlans('LEG', { received: 'LOOK' }, by)],
+      ['trust', 'quality manager', (by) => quality.trust('LEG', 'BOARD MILL', true, by)],
+      ['choosePlan', 'quality manager', (by) => quality.choosePlan(id, 'LOOK', 'why', by)],
+      ['takeBack', 'quality manager', (by) => quality.takeBack(hold, 1, by)],
+      ['decide', 'quality manager', (by) => quality.decide(hold, 'Scrap', {}, by)],
+      ['unblock', 'quality manager', (by) => quality.unblock('GLUE', 'L1', by)],
+      ['block', 'quality manager', (by) => quality.block('GLUE', 'L1', 'why', by)],
+      ['split', 'inspector', (by) => quality.split(id, 1, by)],
+      ['start', 'inspector', (by) => quality.start(id, by)],
+      ['finish', 'inspector', (by) => quality.finish(id, {}, by)],
+      ['inspectGoods', 'inspector', (by) => quality.inspectGoods({ item: 'LEG', warehouse: 'MAIN', quantity: 1 }, 'LOOK', by)],
+    ];
+    for (const [name, least, deed] of deeds) {
+      const without = least === 'inspector' ? CLERK : INSPECTOR;
+      expect([name, deed(without)]).toEqual([name, refusedBy('role')]);
+      expect([name, deed(least === 'inspector' ? INSPECTOR : ANA)]).toMatchObject([name, OK]);
+    }
   });
 });
 
@@ -155,7 +211,7 @@ describe('nobody gets them, rules 204 and 42', () => {
     const [first] = [arrives('GLUE', 5, {}, 'L1'), arrives('GLUE', 5, {}, 'L2')];
     expect(own([['GLUE', 1, 'L1']])).toMatchObject({ rule: 204, keptBy: [first], ask: ['Ana'] });
     const { hold } = (has([['LEG', 5]]), ok(putAside('LEG', 5)));
-    expect(own([['LEG', 1]])).toMatchObject({ rule: 204, keptBy: [hold], ask: [] });
+    expect(own([['LEG', 1]])).toMatchObject({ rule: 204, keptBy: [hold], ask: [], says: expect.not.stringContaining('null') });
   });
 
   it('what is there on the day of the posting counts, not what waited on the day of the document', () => {
@@ -208,6 +264,35 @@ describe('inspecting, rules 205 to 208', () => {
     expect(model.quality.finish(id)).toEqual(refusedBy(207));
     ok(model.quality.fillRow(id, 2, { value: 18 }));
     expect(model.quality.finish(id)).toEqual(OK);
+  });
+
+  it('a calibrated device is active and has an active plan that asks for a certificate', () => {
+    const { workshop, measure, yearly } = withCaliper(T());
+    expect(measure('CAL-1')).toEqual(OK);
+    yearly({ certificate: false });
+    expect(measure('CAL-1')).toEqual(refusedBy(206));
+    yearly({ active: false });
+    expect(measure('CAL-1')).toEqual(refusedBy(206));
+    yearly();
+    ok(workshop.finishJob('J000001', { certificate: true }));
+    expect(measure('CAL-1')).toEqual(OK);
+    ok(workshop.saveEquipment({ code: 'CAL-1', responsible: 'Dana', active: false }));
+    expect(measure('CAL-1')).toEqual(refusedBy(206));
+  });
+
+  it('a device is asked for on a row of yes or no too, and looked at when a value or a device is saved, not with a note', () => {
+    const { workshop, yearly } = withCaliper(T());
+    ok(workshop.quality.savePlan({ id: 'GAUGE', responsible: 'Ana', checks: [{ what: 'Fits the gauge', kind: 'yes or no', device: true }] }));
+    ok(workshop.quality.choosePlan('IN-000001', 'GAUGE', 'why'));
+    ok(workshop.quality.start('IN-000001'));
+    const save = (given: Parameters<Model['quality']['fillRow']>[2]) => workshop.quality.fillRow('IN-000001', 1, given);
+    expect(save({ result: 'OK' })).toEqual(refusedBy(206));
+    expect(save({ result: 'OK', device: 'CAL-2' })).toEqual(refusedBy(206));
+    expect(save({ result: 'OK', device: 'CAL-1' })).toEqual(OK);
+    yearly({ active: false });
+    expect(save({ note: 'a little tight' })).toEqual(OK);
+    expect(save({ result: 'not OK' })).toEqual(refusedBy(206));
+    expect(workshop.quality.inspection('IN-000001').rows).toMatchObject([{ result: 'OK', device: 'CAL-1', note: 'a little tight' }]);
   });
 
   it('Finish starts an open inspection, and leaves it open when it is refused', () => {
@@ -276,6 +361,13 @@ describe('inspecting, rules 205 to 208', () => {
     expect([again, part, hold].map(statusOf)).toEqual(['cancelled', 'done', 'cancelled']);
   });
 
+  it('a split part keeps the plan that was chosen, and why', () => {
+    const id = arrives('PANEL', 10);
+    ok(model.quality.choosePlan(id, 'LOOK', 'caliper away'));
+    const [part] = ok(model.quality.split(id, 4)).inspections!;
+    expect(model.quality.inspection(part)).toMatchObject({ plan: 'LOOK', planNote: 'caliper away', status: 'open', quantity: '4' });
+  });
+
   it('another plan needs a note and an inspection that is not finished', () => {
     const id = arrives('PANEL', 10);
     expect(model.quality.choosePlan(id, 'LOOK')).toEqual(refusedBy(205));
@@ -322,6 +414,16 @@ describe('holds and decisions, rules 209, 212 and 213', () => {
     const hold = reject(ok(move('receipt', [['DESK', 3]], { reason: 'returned by customer', partner: 'NORTH' })).inspections![0], 1);
     expect(decide(hold, 'Return to Supplier')).toEqual(refusedBy(213));
     expect(decide(hold, 'Return to Supplier', 1, { supplier: 'MILL' })).toMatchObject(OK);
+  });
+
+  it('a rework is for a released order', () => {
+    has([['LEG', 10]]);
+    const { hold } = ok(putAside('LEG', 6));
+    without('A', 'DESK', 1, [{ item: 'LEG', quantity: 4 }]);
+    reopen('A');
+    expect(decide(hold!, 'Rework', 1, { order: 'A' })).toMatchObject({ ok: false });
+    ok(model.making.release('A'));
+    expect(decide(hold!, 'Rework', 1, { order: 'A' })).toMatchObject(OK);
   });
 
   it('drafts for a hold share what is left, of both kinds', () => {
@@ -418,14 +520,14 @@ describe('a line that names a hold, rules 214 and 216', () => {
   it('a draft of a rework keeps its order and its item', () => {
     has([['LEG', 10], ['TOP', 10]]);
     const { hold } = ok(putAside('LEG', 6));
-    for (const id of ['A', 'B']) without(id, 'DESK', 1, [{ item: 'LEG', quantity: 4, how: 'by hand' }, { item: 'TOP', quantity: 1, how: 'by hand' }]);
+    for (const id of ['A', 'B']) without(id, 'DESK', 1, [{ item: 'LEG', quantity: 5, how: 'by hand' }, { item: 'TOP', quantity: 1, how: 'by hand' }]);
     const { made: [draft] = [] } = ok(decide(hold!, 'Rework', 2, { order: 'A' }));
     const save = (more: object, lines: object = {}) => model.making.saveIssue({ id: draft, kind: 'issue', order: 'A', warehouse: 'MAIN', lines: [{ line: 1, item: 'LEG', quantity: 2, ...lines }], ...more });
     for (const answer of [save({ order: 'B' }), save({ warehouse: 'SHOP' }), save({ kind: 'return' }), save({}, { item: 'TOP' }), save({}, { quantity: 3 })]) expect(answer).toEqual(refusedBy(214));
     ok(save({}, { quantity: 1 }));
-    // It takes nothing of what is free, but is on its way to the material.
+    // It takes nothing of what is free, all 4 of it, but is on its way to the material.
     ok(model.making.proposeIssue('A', 'I'));
-    expect(model.making.issue('I-1').lines).toMatchObject([{ item: 'LEG', quantity: '3' }, { item: 'TOP', quantity: '1' }]);
+    expect(model.making.issue('I-1').lines).toMatchObject([{ item: 'LEG', quantity: '4' }, { item: 'TOP', quantity: '1' }]);
     expect(model.making.postIssue(draft)).toEqual(OK);
     expect([left(hold!), ...now('LEG')]).toEqual(['5', '9', '0', '5', '4']);
     expect(undo(draft)).toEqual(OK);
@@ -448,6 +550,20 @@ describe('a line that names a hold, rules 214 and 216', () => {
       const { made: [back] = [] } = ok(decide(hold!, 'Return to Supplier', 1, { supplier: 'MILL' }));
       expect(model.post(back)).toEqual(OK);
     });
+  });
+
+  it('Fill in Batches leaves a line of a hold as it is, and gives the others what is not held', () => {
+    LOT('L1');
+    has([['GLUE', 10, 'L1']]);
+    const { hold } = ok(putAside('GLUE', 4, CLERK, 'L1'));
+    const { made: [draft] = [] } = ok(decide(hold!, 'Return to Supplier', undefined, { supplier: 'MILL' }));
+    const lines = () => model.movement(draft).lines.map(({ batch, quantity, hold: its }) => [batch, quantity, its]);
+    ok(model.fillBatches(draft));
+    expect(lines()).toEqual([['L1', '4', hold]]);
+    const { status: _, ...given } = model.movement(draft);
+    ok(model.save({ ...given, lines: [...given.lines, { item: 'GLUE', quantity: 7 }] }));
+    ok(model.fillBatches(draft));
+    expect(lines()).toEqual([['L1', '4', hold], ['L1', '6', undefined], [undefined, '1', undefined]]);
   });
 
   it('the reversal of the receipt ends its drafts too, and is refused while goods of a hold are gone', () => {
@@ -479,6 +595,43 @@ describe('a line that names a hold, rules 214 and 216', () => {
 });
 
 describe('blocked batches, rule 215', () => {
+  it('is not blocked twice, nor unblocked when it is not blocked', () => {
+    LOT('L1');
+    expect(model.quality.unblock('GLUE', 'L1')).toEqual(refusedBy(215));
+    ok(model.quality.block('GLUE', 'L1', 'first'));
+    expect(model.quality.block('GLUE', 'L1', 'second')).toEqual(refusedBy(215));
+    expect(model.quality.blocked()).toMatchObject([{ reason: 'first' }]);
+  });
+
+  it('Deliver and Issue take what the other batches have, and name the blocked one', () => {
+    for (const number of ['L1', 'L2', 'L3']) LOT(number);
+    has([['GLUE', 5, 'L1'], ['GLUE', 3, 'L2'], ['GLUE', 2, 'L3']]);
+    ok(own([['GLUE', 2, 'L3']]));
+    sold('A', [['GLUE', 8]]);
+    // Of L3 nothing is there any more.
+    for (const number of ['L1', 'L3']) ok(model.quality.block('GLUE', number, 'why'));
+    const blocked = [{ item: 'GLUE', batch: 'L1' }];
+    expect(model.deliver('A', 'D')).toEqual({ ok: true, made: ['D-1'], blocked });
+    expect(draftOf('D-1').lines).toEqual([['A', 1, '3', 'kilogram']]);
+    ok(model.deleteDocument('D-1'));
+    ok(model.release('A'));
+    without('W', 'DESK', 1, [{ item: 'GLUE', quantity: 4, how: 'by hand' }]);
+    expect(model.making.proposeIssue('W', 'I')).toMatchObject({ made: ['I-1'], missing: [{ quantity: '1' }], blocked });
+  });
+
+  it('a blocked batch of which nothing is left keeps nothing back', () => {
+    for (const number of ['L1', 'L2']) LOT(number);
+    has([['GLUE', 5, 'L1'], ['GLUE', 5, 'L2']]);
+    ok(own([['GLUE', 5, 'L1']]));
+    sold('A', [['GLUE', 5]]);
+    ok(model.startCount({ id: 'C', warehouse: 'MAIN' }));
+    ok(model.enter('C', 'GLUE', 'L2', 3));
+    ok(model.postCount('C'));
+    ok(model.quality.block('GLUE', 'L1', 'why'));
+    ok(model.deliver('A', 'D'));
+    expect(draftOf('D-1').lines).toEqual([['A', 1, '5', 'kilogram']]);
+  });
+
   it('needs a reason and the right, and an issue of it is refused to a manager too', () => {
     LOT('L1');
     has([['GLUE', 5, 'L1']]);
@@ -513,7 +666,7 @@ describe('blocked batches, rule 215', () => {
     has([['GLUE', 5, 'L1']]);
     without('A', 'DESK', 1, [{ item: 'GLUE', quantity: 4 }]);
     ok(model.quality.block('GLUE', 'L1', 'why'));
-    expect(model.making.proposeIssue('A', 'I')).toMatchObject({ ok: true, made: [], missing: [{ item: 'GLUE', quantity: '4' }] });
+    expect(model.making.proposeIssue('A', 'I')).toMatchObject({ ok: true, made: [], missing: [{ item: 'GLUE', quantity: '4' }], blocked: [{ item: 'GLUE', batch: 'L1' }] });
     expect(issueFor('A', [['GLUE', 1, 'L1']])).toEqual(refusedBy(215));
   });
 });
@@ -594,6 +747,21 @@ describe('what follows from it, rules 217 to 220', () => {
     ok(undoMovement('S'));
     expect(model.quality.bySupplier()).toMatchObject([{ inspected: '10', notOk: '4' }]);
     expect(model.quality.reasons()).toMatchObject([{ quantity: '4' }]);
+  });
+
+  it('goods of which some are held a second time are counted once among the reasons', () => {
+    const hold = reject(arrives('PANEL', 100), 20);
+    const second = reject(ok(decide(hold, 'Inspect Again', 6)).inspections![0], 2);
+    expect(left(second)).toBe('2');
+    expect(model.quality.reasons()).toMatchObject([{ quantity: '20' }]);
+  });
+
+  it('who hears of goods put aside: the plan for what is received goes before that for what is made', () => {
+    ok(model.quality.savePlan({ id: 'PAINTED', responsible: 'Pia' }));
+    ok(model.quality.setItemPlans('LEG', { received: 'LOOK', made: 'PAINTED' }));
+    has([['LEG', 9]]);
+    ok(putAside('LEG', 1));
+    expect(model.quality.notices()).toMatchObject([{ to: 'Ana' }]);
   });
 
   it('who hears of goods put aside: whom the plan names, else the keeper, and nobody of what they did themselves', () => {

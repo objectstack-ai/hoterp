@@ -970,6 +970,7 @@ export function createMaking(stock: Stock['inside']) {
     const missing: OfMaterial[] = [];
     const drafts = new Set<string>();
     const keepers = new Set<string>();
+    const blocked = new Map<string, { item: string; batch: string }>();
     const made = new Map<string, IssueLine[]>();
     /** What this press gives, by item and warehouse. */
     const given = new Map<string, bigint>();
@@ -993,6 +994,7 @@ export function createMaking(stock: Stock['inside']) {
         for (const one of others) drafts.add(one.id);
         // Rule 218.
         for (const one of stock.quality.keepers()) if (one.item === item && one.warehouse === warehouse) keepers.add(one.document);
+        for (const batch of stock.blockedIn(item, warehouse)) blocked.set(keyOf(item, batch), { item, batch });
       }
       if (quantity === 0n) continue;
       given.set(key, (given.get(key) ?? 0n) + quantity);
@@ -1012,7 +1014,7 @@ export function createMaking(stock: Stock['inside']) {
     });
     return {
       made: ids, ...(missing.length > 0 ? { missing } : {}), ...(ids.length === 0 && drafts.size > 0 ? { drafts: [...drafts] } : {}),
-      ...(keepers.size > 0 ? { keptBy: [...keepers] } : {}),
+      ...(keepers.size > 0 ? { keptBy: [...keepers] } : {}), ...(blocked.size > 0 ? { blocked: [...blocked.values()] } : {}),
     };
   };
   /**

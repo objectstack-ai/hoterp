@@ -847,6 +847,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
 
     /** Rule 218: the inspections and holds that keep goods of which a line gets less than is open. */
     const keepers = new Set<string>();
+    const blocked = new Map<string, { item: string; batch: string }>();
     /** What this press gives to the lines, each from its own warehouse. */
     const given = new Map<StoredLine, bigint>();
     /** What draft deliveries from a warehouse, and those of this press, hold for the other lines beyond what these have reserved there. */
@@ -880,6 +881,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
         if (stock.isKeptBack(line.item, line.warehouse)) quantity = smaller(quantity, usable(line.item, line.warehouse) - own - alsoGiven);
         if (quantity < openOf(order, line) - own) {
           for (const one of stock.quality.keepers()) if (one.item === line.item && one.warehouse === line.warehouse) keepers.add(one.document);
+          for (const batch of stock.blockedIn(line.item, line.warehouse)) blocked.set(keyOf(line.item, batch), { item: line.item, batch });
         }
       }
       if (quantity <= 0n) continue;
@@ -909,7 +911,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     });
     return {
       made: ids, ...(drafts.size > 0 ? { drafts: [...drafts] } : {}), ...(passedOver.length > 0 ? { passedOver } : {}),
-      ...(keepers.size > 0 ? { keptBy: [...keepers] } : {}),
+      ...(keepers.size > 0 ? { keptBy: [...keepers] } : {}), ...(blocked.size > 0 ? { blocked: [...blocked.values()] } : {}),
     };
   };
 

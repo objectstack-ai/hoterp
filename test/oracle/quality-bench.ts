@@ -1,6 +1,7 @@
 /** Short ways to inspect, hold and decide, for the tests of the model. Items, plans and suppliers are those of docs/stages/06-quality/examples.md. */
 import { expect } from 'vitest';
 import { begin, holds, issue, model, move, next, OK, T } from './bench';
+import { createWorkshop, type Plan } from './maintenance';
 import type { Answer, Deciding, Decision, GoodsHere, InspectionPlan, Model, Movement, QualityPerson } from './model';
 import { recipe, toMake, without } from './making-bench';
 import type { PermissionSet } from './roles';
@@ -74,6 +75,27 @@ export const putAside = (item: string, quantity: number, by = CLERK, batch?: str
   model.quality.holdGoods({ item, warehouse: 'MAIN', batch, quantity }, { reason: 'other', what: 'broken' }, by);
 export const lookAt = (goods: Omit<GoodsHere, 'warehouse'>, plan = 'LOOK', by = INSPECTOR) => model.quality.inspectGoods({ warehouse: 'MAIN', ...goods }, plan, by);
 export const undoMovement = (id: string) => model.reverse(id, `${id} reversed ${next()}`);
+
+/** A workshop with two machines of which only CAL-1 has a plan, next due on that day, and an inspection of 100 PANEL that asks for a device. */
+export const withCaliper = (due: string) => {
+  let clock = Date.parse(`${T()}T12:00:00Z`);
+  const workshop = createWorkshop({ now: () => (clock += 1000) });
+  for (const code of ['CAL-1', 'CAL-2']) expect(workshop.saveEquipment({ code, responsible: 'Dana' })).toEqual(OK);
+  const yearly = (more: Partial<Plan> = {}) => expect(workshop.savePlan({
+    id: 'yearly', equipment: 'CAL-1', name: 'Calibrate', every: 1, unit: 'years', countedFrom: 'when it was done', firstDue: due, certificate: true, ...more,
+  })).toEqual(OK);
+  yearly();
+  expect(workshop.checkMaintenance()).toMatchObject({ made: ['J000001'] });
+  for (const code of ['DESK', 'OIL', 'GLUE']) expect(workshop.saveItem({ code, unit: 'piece', decimals: 0 })).toEqual(OK);
+  expect(workshop.saveWarehouse('MAIN')).toEqual(OK);
+  furnishQuality(workshop);
+  ok(workshop.quality.savePlan({ ...PANEL_PLAN, checks: [{ ...THICKNESS, device: true }] }));
+  expect(workshop.save({ id: 'R', type: 'receipt', reason: 'purchase', ...MILL, to: 'MAIN', lines: [{ item: 'PANEL', quantity: 100 }] })).toEqual(OK);
+  expect(workshop.post('R')).toEqual({ ok: true, inspections: ['IN-000001'] });
+  ok(workshop.quality.start('IN-000001', INSPECTOR));
+  const measure = (device?: string) => workshop.quality.fillRow('IN-000001', 1, { value: 18, device }, INSPECTOR);
+  return { workshop, measure, yearly };
+};
 
 /** On hand, waiting, held and usable here of one batch in a warehouse. */
 export const now = (item = 'PANEL', warehouse = 'MAIN', batch: string | null = null) => {

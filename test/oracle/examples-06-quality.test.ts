@@ -4,10 +4,10 @@ import {
   bought, countOf, deliver, draftOf, free, issue, line, model, move, OK, onDay, onHand, receive, refusedBy, reserved, rows, sell, sendBack, sold, T, takeBack, using,
 } from './bench';
 import { change, did, issueFor, material, reopen, step, stock, toMake, undo, without } from './making-bench';
-import { createWorkshop } from './maintenance';
+import type { Workshop } from './maintenance';
 import type { Model } from './model';
 import { allowedOutcomes, type Deed } from './orders';
-import { ANA, arrives, beginQuality, beginWorkshop, came, CLERK, decide, fill, finish, furnishQuality, has, INSPECTOR, lastDocument, left, lookAt, MILL, now, ok, own, paintBill, PANEL_PLAN, pass, person, putAside, QUICK, reject, statusOf, THICKNESS, undoMovement } from './quality-bench';
+import { ANA, arrives, beginQuality, beginWorkshop, came, CLERK, decide, fill, finish, has, INSPECTOR, lastDocument, left, lookAt, MILL, now, ok, own, paintBill, PANEL_PLAN, pass, person, putAside, QUICK, reject, statusOf, THICKNESS, undoMovement, withCaliper } from './quality-bench';
 
 beforeEach(beginQuality);
 
@@ -191,24 +191,7 @@ describe('inspecting', () => {
     expect(model.quality.inspection(id).rows[0].result).toBe('OK');
   });
 
-  /** A workshop with two machines of which only CAL-1 has a plan, next due on that day, and an inspection of 100 PANEL that asks for a device. */
-  const withCaliper = (due: string) => {
-    let clock = Date.parse(`${T()}T12:00:00Z`);
-    const workshop = createWorkshop({ now: () => (clock += 1000) });
-    for (const code of ['CAL-1', 'CAL-2']) expect(workshop.saveEquipment({ code, responsible: 'Dana' })).toEqual(OK);
-    expect(workshop.savePlan({ id: 'yearly', equipment: 'CAL-1', name: 'Calibrate', every: 1, unit: 'years', countedFrom: 'when it was done', firstDue: due, certificate: true })).toEqual(OK);
-    expect(workshop.checkMaintenance()).toMatchObject({ made: ['J000001'] });
-    for (const code of ['DESK', 'OIL', 'GLUE']) expect(workshop.saveItem({ code, unit: 'piece', decimals: 0 })).toEqual(OK);
-    expect(workshop.saveWarehouse('MAIN')).toEqual(OK);
-    furnishQuality(workshop);
-    ok(workshop.quality.savePlan({ ...PANEL_PLAN, checks: [{ ...THICKNESS, device: true }] }));
-    expect(workshop.save({ id: 'R', type: 'receipt', reason: 'purchase', ...MILL, to: 'MAIN', lines: [{ item: 'PANEL', quantity: 100 }] })).toEqual(OK);
-    expect(workshop.post('R')).toEqual({ ok: true, inspections: ['IN-000001'] });
-    ok(workshop.quality.start('IN-000001', INSPECTOR));
-    const measure = (device?: string) => workshop.quality.fillRow('IN-000001', 1, { value: 18, device }, INSPECTOR);
-    return { workshop, measure };
-  };
-  const calibrate = (workshop: ReturnType<typeof createWorkshop>) => expect(workshop.finishJob('J000001', { certificate: true })).toEqual(OK);
+  const calibrate = (workshop: Workshop) => expect(workshop.finishJob('J000001', { certificate: true })).toEqual(OK);
 
   it('EX-06-119 the caliper', () => {
     const { workshop, measure } = withCaliper(T(-1));

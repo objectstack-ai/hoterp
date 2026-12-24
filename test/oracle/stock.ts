@@ -496,7 +496,7 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     if (refused.length === 0) return;
     const keepers = refused.flatMap((one) => one.keepers);
     const says = refused.map((one) => `${one.warehouse} has ${formatDecimal(one.onHand)} ${one.item}, ${formatDecimal(one.stays)} of them wait or are held`);
-    refuse(204, `${says.join('; ')} (${keepers.map(({ document, ask }) => `${document}, ask ${ask}`).join('; ')})`, keptBy(keepers));
+    refuse(204, `${says.join('; ')} (${keepers.map(({ document, ask }) => `${document}${ask === null ? '' : `, ask ${ask}`}`).join('; ')})`, keptBy(keepers));
   };
   const keptBy = (keepers: Keeper[]) => (
     { keptBy: [...new Set(keepers.map(({ document }) => document))], ask: [...new Set(keepers.flatMap(({ ask }) => ask ?? []))] }
@@ -897,9 +897,11 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
   };
   const isGoodIn = (item: string, warehouse: string) => (one: Moved) => one.item === item && one.warehouse === warehouse && isGood(item, one.batch);
   const usable = (item: string, warehouse: string): bigint => total(ledger.filter(isGoodIn(item, warehouse))) - total(quality.keepers().filter(isGoodIn(item, warehouse)));
+  /** The blocked batches of an item that a warehouse has. */
+  const blockedIn = (item: string, warehouse: string) =>
+    sums().flatMap((sum) => (sum.item === item && sum.warehouse === warehouse && sum.batch !== null && quality.isBlocked(item, sum.batch) ? [sum.batch] : []));
   /** Whether something of an item in a warehouse waits, is held or is of a blocked batch. */
-  const isKeptBack = (item: string, warehouse: string) => quality.keepers().some((one) => one.item === item && one.warehouse === warehouse) ||
-    ledger.some((row) => row.item === item && row.warehouse === warehouse && row.batch !== null && quality.isBlocked(item, row.batch));
+  const isKeptBack = (item: string, warehouse: string) => quality.keepers().some((one) => one.item === item && one.warehouse === warehouse) || blockedIn(item, warehouse).length > 0;
   /** Rule 218: what waits is expected to pass. */
   const expected = (item: string, warehouse: string) => usable(item, warehouse) + total(quality.keepers().filter(({ waits }) => waits).filter(isGoodIn(item, warehouse)));
   /** Rules 48 and 218. */
@@ -1120,7 +1122,7 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     inside: {
       now, dayOf, answer, allow, known, limitDecimals, stepOf, itemOf, warehouseOf, batches, levels, movements, counts, ledger, orders, billing, costs, making, planning, outside,
       quality, undo, told, canLeave, accountsClosedThrough, checkDate, checkLineCount, checkWarehouse, checkBatchOn, checkUnits, convert, baseOf, write, mirror, markLate,
-      markTakenBack, numbered, keepHolds, fillIn, isGood, usable, usableHere, isKeptBack, expected, project, lookAt, parentGroups, warehouseCodes: () => [...warehouses.keys()], keptBy, post,
+      markTakenBack, numbered, keepHolds, fillIn, isGood, usable, usableHere, blockedIn, isKeptBack, expected, project, lookAt, parentGroups, warehouseCodes: () => [...warehouses.keys()], keptBy, post,
     },
   };
 }

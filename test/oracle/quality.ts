@@ -69,6 +69,8 @@ export interface QualityAnswer {
   hold?: string;
   /** Rule 218: the inspections and holds that keep goods from *Deliver* or *Issue*. */
   keptBy?: string[];
+  /** Rule 218: the blocked batches that they leave where they are. */
+  blocked?: { item: string; batch: string }[];
   /** Rule 218: lines on a new bill of which something waits or is held. */
   notSettled?: ({ order: string; line: number } | { movement: string; line: number })[];
   /** Rule 212: less is usable now than is reserved. */
@@ -403,8 +405,10 @@ export function createQuality(stock: Stock['inside'], trade: Trade['inside'], ma
     const quantity = quantityFor(one.item, asked, 208);
     if (quantity >= one.quantity) refuse(208, `${asked} is not below ${formatDecimal(one.quantity)}`);
     set(one, { quantity: one.quantity - quantity });
-    const { kind, plan, hold } = one;
-    return { inspections: [newInspection({ ...subjectOf(one, quantity), kind, plan }, hold)] };
+    const { kind, plan, planNote, hold } = one;
+    const part = newInspection({ ...subjectOf(one, quantity), kind, plan }, hold);
+    set(inspectionOf(part), { planNote });
+    return { inspections: [part] };
   };
 
   // ---- By hand ----

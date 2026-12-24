@@ -288,7 +288,7 @@ expect(takenFromReserved(before, books)).toEqual([]);     // also not after hold
   an inspection by the document and line it came from and its quantity, a hold by its inspection.
 - What decisions make is known as `<hold>-1`, `<hold>-2` and so on, one count for issues, returns and issues of materials together.
 - An answer names what a posting made (`inspections`, and `hold` for Finish), and what is in the way or left out: `keptBy` and `ask` of
-  a refusal, `keptBy` of *Deliver* and *Issue*, `notSettled` of *Bill*, `reservedBeyond` of *Hold Goods* and *Inspect Goods*.
+  a refusal, `keptBy` and `blocked` of *Deliver* and *Issue*, `notSettled` of *Bill*, `reservedBeyond` of *Hold Goods* and *Inspect Goods*.
 - `inStock()` shows `onHand`, `waiting`, `held` and `usable` (*usable here*) by warehouse and batch; `available(item, warehouse).usable` also
   leaves out expired and blocked batches.
 - `making.order(id)` shows `toInspect` and `held` of an operation where a plan has made some wait. `made` is what came into stock.
@@ -299,7 +299,8 @@ expect(takenFromReserved(before, books)).toEqual([]);     // also not after hold
 `rules-06-quality.test.ts`. Of EX-06-142, 155, 176, 177 and 178, which need parts 2B, 4B and 4C, only the quantities that those parts start
 from are the model's; the rest is worked out in the test.
 
-It leaves out the date of an inspection plan's change, pictures, printing, the Quality Overview, a person who is missing (rule 220), a
+It leaves out the date of an inspection plan's change, a quality manager who sets the plan of an operation (here it is saved with the bill or
+the work order, by whoever may write that), pictures, printing, the Quality Overview, a person who is missing (rule 220), a
 device whose plan goes by a meter (part 6E-2), and Copy of a document with held goods.
 
 ## Checking maintenance
