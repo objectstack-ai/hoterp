@@ -1,7 +1,7 @@
 import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
 import { PURCHASE_ORDER, SALES_ORDER } from '../posting/drafts.js';
-import { ORDER_BUTTON_REFUSALS, orderButtonBody, type OrderSide } from '../posting/order-buttons.js';
+import { countingRequests, ORDER_BUTTON_REFUSALS, orderButtonBody, type OrderSide } from '../posting/order-buttons.js';
 import { refusals } from '../posting/refusals.js';
 
 /**
@@ -15,10 +15,10 @@ const id = pressedOn('${capability}');
 return ctx.api.transaction(async () => {
   const order = await takeOwn(id, [['confirmed', 'draft'], ['closed', 'draft']], 'reopen');
   if (order.was !== 'closed') return;
-  for (const line of await Line.find({ where: { ${side.field}: id, confirmed: true }, limit: 1000 })) {
+  ${countingRequests(side, `for (const line of await Line.find({ where: { ${side.field}: id, confirmed: true }, limit: 1000 })) {
     const open = openOn(line, order);
     if (open) await Line.update({ id: line.id, open_quantity: fromWhole(open) });
-  }
+  }`)}
 }, { require: true });
 `),
 });

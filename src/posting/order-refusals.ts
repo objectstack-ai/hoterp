@@ -358,6 +358,10 @@ export const ORDER_REFUSALS = {
       // All that was found, each once: refuseAll('NOTHING_TO_ORDER', found, {}, null). items: 'DESK @ MAIN, OIL @ SHOP'
       not_low: { message: 'Not low, so there is nothing to order: {{items}}.' },
       drafts: { message: 'These drafts already ask for {{items}}: {{drafts}}.' },
+      // On lines of requests. items: 'RQ-000012 · 1 DESK, RQ-000012 · 3'
+      not_open: { message: 'Nothing is open any more: {{items}}.' },
+      no_item: { message: 'These lines have no item yet: {{items}}. Press Set Item on each of them.' },
+      no_warehouse: { message: 'These lines have no warehouse yet: {{items}}. Press Set Item on each of them.' },
       no_supplier: { message: 'No active supplier is preferred for {{items}}. Choose one on the item, or name a supplier when you press Order.' },
       // Says it all.
       supplier_inactive: { message: 'Nothing was ordered, because {{supplier}} is inactive. Choose another supplier.' },
@@ -366,7 +370,7 @@ export const ORDER_REFUSALS = {
 
   // 50: services, and what an item that is on an order keeps
   KIND_STAYS: {
-    message: '{{item}} is on an order or has moved in stock, so it cannot change between stock and service any more.',
+    message: '{{item}} is on an order or a purchase request, or has moved in stock, so it cannot change between stock and service any more.',
     status: 409,
     params: ['item'],
     reasons: {
@@ -374,7 +378,7 @@ export const ORDER_REFUSALS = {
     },
   },
   ITEM_IS_ORDERED: {
-    message: '{{item}} is on an order, so its base unit and its decimals cannot change any more.',
+    message: '{{item}} is on an order or a purchase request, so its base unit and its decimals cannot change any more.',
     status: 409,
     params: ['item'],
   },

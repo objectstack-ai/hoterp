@@ -1,14 +1,17 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { day, type Role } from '../fixtures/stock-company';
 import { PRESSED } from '../orders/who-may-press';
+import { requesting } from '../requests/acts';
 import { EVERYBODY, openWithEverybody, type Company, type Person } from './orders-people';
 
-// Who may press which button of an order, a delivery and a receipt: docs/stages/02/design.md, *Who may do what*. Every button by everybody, each time on a document
+// Who may press which button of an order, a delivery, a receipt and a purchase request: docs/stages/02/design.md, *Who may do what*. Every button by everybody, each time on a document
 // that lacks nothing but the right.
 describe('Who may press the buttons of orders', () => {
   let room: Company;
+  let requests: ReturnType<typeof requesting>;
   beforeAll(async () => {
     room = await openWithEverybody();
+    requests = requesting(room);
   });
   afterAll(() => room?.close());
   beforeEach(async () => {
@@ -45,8 +48,19 @@ describe('Who may press the buttons of orders', () => {
     return (await room.create('manager', 'erp_reorder_level', { item, warehouse: room.idOf('MAIN'), minimum: 5, target: 10 })).id;
   };
 
+  /** A sales order for more than there is of an item of its own, and a submitted request of an employee. */
+  const missing = async () => {
+    const code = `RARE-${++items}`;
+    room.know(code, (await room.create('masterData', 'erp_item', { code, name: 'Rare', base_unit: 'H87', decimals: 0 })).id);
+    return (await confirmed('sales', {}, code)).id;
+  };
+  const requested = async () => {
+    const { id, lines: [line] } = await requests.requested([['DESK', 2]]);
+    return { id, line };
+  };
+
   /** For each button that is built, a document on which it does something. `reads`: it only answers. */
-  const DOCUMENTS: Record<string, { document: (person: Person) => Promise<string>; params?: Record<string, unknown>; reads?: true }> = {
+  const DOCUMENTS: Record<string, { document: (person: Person) => Promise<string>; params?: Record<string, unknown> | (() => Record<string, unknown>); reads?: true }> = {
     erp_confirm_sales_order: { document: () => head(drafted('sales')) },
     erp_reopen_sales_order: { document: () => head(confirmed('sales')) },
     erp_close_sales_order: { document: () => head(confirmed('sales')) },
@@ -75,25 +89,35 @@ describe('Who may press the buttons of orders', () => {
     erp_reverse_receipt: { document: () => posted('purchase') },
     erp_return_receipt: { document: () => posted('purchase') },
     erp_order_low_stock: { document: () => low() },
+    erp_request_low_stock: { document: () => low() },
+    erp_request_missing: { document: () => missing() },
+    erp_order_requested: { document: async () => (await requested()).line, params: () => ({ supplier: room.idOf('MILL') }) },
+    erp_set_requested_item: { document: async () => (await requested()).line, params: () => ({ item: room.idOf('SCREW') }) },
+    erp_reject_request: { document: async () => (await requested()).id, params: { reason: 'Not this year' } },
+    erp_close_request: { document: async () => (await requested()).id },
     erp_stock_by_warehouse: { document: async () => room.idOf('DESK'), reads: true },
     erp_reserved_beyond_stock: { document: () => line(confirmed('sales')), reads: true },
     erp_item_reserved_beyond_stock: { document: async () => room.idOf('DESK'), reads: true },
   };
 
   const everything = async () =>
-    Object.fromEntries(await Promise.all(['erp_sales_order', 'erp_purchase_order', 'erp_delivery', 'erp_purchase_receipt'].flatMap((name) => [name, `${name}_line`]).concat('erp_stock_ledger', 'erp_stock_balance')
+    Object.fromEntries(await Promise.all(['erp_sales_order', 'erp_purchase_order', 'erp_delivery', 'erp_purchase_receipt', 'erp_purchase_request'].flatMap((name) => [name, `${name}_line`]).concat('erp_stock_ledger', 'erp_stock_balance')
       .map(async (name) => [name, await room.rows(name)])));
+  /** A button of one line, never of ticked ones. */
+  const onOne = ['erp_set_requested_item'];
   const press = (name: string, id: string, person: Person, params = {}) =>
-    PRESSED[name].on.endsWith('_line') ? room.pressTicked(PRESSED[name].on, name, [id], room.as(person), params) : room.press(PRESSED[name].on, name, id, room.as(person), params);
-  /** The administrator of HotERP holds every set. The installer holds none, and administers no stock. */
-  const mayPress = (name: string, person: Person) => person === 'administrator' || PRESSED[name].may.includes(person as Role);
+    PRESSED[name].on.endsWith('_line') && !onOne.includes(name) ? room.pressTicked(PRESSED[name].on, name, [id], room.as(person), params) : room.press(PRESSED[name].on, name, id, room.as(person), params);
+  /** The administrator of HotERP holds every set. The installer holds none, and administers no stock.
+   *  *Request* on what is low is for whoever may write a request, and asks for no capability of ours: the installer may write every record. */
+  const mayPress = (name: string, person: Person) => person === 'administrator' || (person === 'installer' && name === 'erp_request_low_stock') || PRESSED[name].may.includes(person as Role);
 
   it('every button is here', () => {
     expect(Object.keys(DOCUMENTS).sort()).toEqual(Object.keys(PRESSED).sort());
   });
 
   it.each(Object.keys(DOCUMENTS))('%s', async (name) => {
-    const { document, params, reads } = DOCUMENTS[name];
+    const { document, params: given, reads } = DOCUMENTS[name];
+    const params = typeof given === 'function' ? given() : given;
     const id = await document('clerk');
     const before = await everything();
     for (const person of EVERYBODY.filter((person) => !mayPress(name, person))) {

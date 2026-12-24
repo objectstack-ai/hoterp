@@ -1,6 +1,6 @@
 /** Short ways to write the documents of stage 2, for the tests of the model. The items, warehouses and partners are those of the worked examples. */
 import { expect } from 'vitest';
-import { createModel, type DocumentLine, type Model, type ModelOptions, type Movement, type Order, type OrderLine, type Return, type ReturnLine, type TradeDocument } from './model';
+import { createModel, type DocumentLine, type Model, type ModelOptions, type Movement, type Order, type OrderLine, type Person, type RequestLine, type Return, type ReturnLine, type TradeDocument } from './model';
 import type { PermissionSet } from './roles';
 
 const DAY = 86_400_000;
@@ -100,8 +100,8 @@ export const bought = (...order: Parameters<typeof buy>) => {
 /** Saves a draft order again with other lines and gives the answer. A line keeps its number and its price unless `price` is given. */
 export const change = (id: string, edit: (lines: OrderLine[]) => OrderLine[]) => {
   const { kind, partner, lines } = model.order(id);
-  const kept = lines.map(({ line, item, quantity, unit, warehouse, due, discount, for: link }) =>
-    ({ line, item, quantity, unit, warehouse: warehouse ?? undefined, due: due ?? undefined, discount, for: link ?? undefined }));
+  const kept = lines.map(({ line, item, quantity, unit, warehouse, due, discount, for: link, request }) =>
+    ({ line, item, quantity, unit, warehouse: warehouse ?? undefined, due: due ?? undefined, discount, for: link ?? undefined, request: request ?? undefined }));
   return model.saveOrder({ id, kind, partner, lines: edit(kept) });
 };
 export const setLine = (id: string, line: number, patch: Partial<OrderLine>) =>
@@ -166,3 +166,21 @@ export const runsLow = () => {
 export const SCREW_IN_MAIN = [{ item: 'SCREW', warehouse: 'MAIN' }];
 /** What races look at. */
 export const seen = (on: Model) => [on.balances(), on.orders().map((id) => on.order(id)), on.documents().map((id) => on.document(id).status).sort()];
+
+type Asked = [what: string | null, quantity: string | number, more?: Partial<RequestLine>];
+/** Saves a draft request for MAIN; an item is named by its code, `null` with a description is something not in the item list. */
+export const ask = (id: string, lines: Asked[], person?: Person) => {
+  const asked = lines.map(([item, quantity, more]) => ({ item: item ?? undefined, quantity, ...(item === 'ASSEMBLY' ? {} : { warehouse: 'MAIN' }), ...more }));
+  expect(model.saveRequest({ id, lines: asked }, person)).toEqual(OK);
+};
+export const submit = (id: string, person?: Person) => expect(model.submit(id, person)).toEqual(OK);
+export const requested = (...request: Parameters<typeof ask>) => {
+  ask(...request);
+  submit(request[0], request[2]);
+};
+export const asked = (request: string, number = 1) => model.request(request).lines.find((one) => one.line === number)!;
+/** What a request line has ordered and open. */
+export const stillAsked = (request: string, number = 1) => {
+  const { ordered, open } = asked(request, number);
+  return [ordered, open];
+};

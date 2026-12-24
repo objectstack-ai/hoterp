@@ -18,7 +18,7 @@ const newItem = async (values: Record<string, unknown> = {}) => {
   return code;
 };
 const change = (item: string, values: Record<string, unknown>) => room.call('masterData', 'PATCH', `/data/erp_item/${room.idOf(item)}`, values);
-const KIND_STAYS = (item: string) => `${item} is on an order or has moved in stock, so it cannot change between stock and service any more.`;
+const KIND_STAYS = (item: string) => `${item} is on an order or a purchase request, or has moved in stock, so it cannot change between stock and service any more.`;
 
 describe('EX-02-43: a service has no stock', () => {
   const refused = { ok: false, status: 400, message: expect.stringMatching(/^(Line \d+: )?ASSEMBLY is a service, and a service is never in stock\.$/) };
@@ -67,7 +67,7 @@ describe('What an item keeps', () => {
     const item = await newItem();
     expect(await change(item, { decimals: 1 })).toMatchObject({ ok: true });
     await room.draftOrder(side, { with: side === 'sales' ? 'NORTH' : 'MILL', lines: [{ item, quantity: 1 }] });
-    for (const values of [{ decimals: 2 }, { base_unit: UNITS.kilogram }]) expect(await change(item, values)).toMatchObject({ ok: false, status: 409, message: `${item} is on an order, so its base unit and its decimals cannot change any more.` });
+    for (const values of [{ decimals: 2 }, { base_unit: UNITS.kilogram }]) expect(await change(item, values)).toMatchObject({ ok: false, status: 409, message: `${item} is on an order or a purchase request, so its base unit and its decimals cannot change any more.` });
     for (const values of [{ batch_tracked: true }, { name: 'Renamed' }]) expect(await change(item, values)).toMatchObject({ ok: true });
   });
 

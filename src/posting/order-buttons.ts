@@ -1,6 +1,7 @@
 import type { PURCHASE_ORDER, SALES_ORDER } from './drafts.js';
 import { ORDERS, type OrderStatus } from './orders.js';
 import { POSTING_REFUSALS, postingBody } from './posting.js';
+import { REQUESTED } from './requests.js';
 import { RESERVING } from './reserving.js';
 
 /**
@@ -72,8 +73,21 @@ const takeTicked = async (ids, states, reason) => {
 };
 `;
 
-/** The body of such a button: the posting routine, the texts about orders, and the button's own source. */
-export const orderButtonBody = (side: OrderSide, source: string) => postingBody(ORDERS + RESERVING + ORDER_BUTTONS(side) + source);
+/**
+ * The body of such a button: the posting routine, the texts about orders, and the button's own source. On a purchase order also what is ordered of the
+ * request lines that its lines name: `requestedBy(id)` after the order is taken, and `writeRequested` after its lines are written.
+ */
+export const orderButtonBody = (side: OrderSide, source: string) =>
+  postingBody(ORDERS + RESERVING + (side.object === 'erp_purchase_order' ? REQUESTED : '') + ORDER_BUTTONS(side) + source);
+
+/**
+ * Rule 46: *ordered* on a request line changes with the status of an order that names it. Puts what the button writes to the order's lines between
+ * taking those requests and writing them, after the order `id` is taken. A sales order names none.
+ */
+export const countingRequests = (side: OrderSide, source: string) =>
+  side.object === 'erp_purchase_order' ? `const requested = await requestedBy(id);
+  ${source}
+  await writeRequested(requested);` : source;
 
 /** What these texts and the posting routine may refuse with. Every button of an order declares them, because the platform asks for each code that is in the body. */
 export const ORDER_BUTTON_REFUSALS = [

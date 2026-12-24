@@ -62,8 +62,8 @@ export const confirming = (room: Orderroom) => {
 };
 
 /** In this process, on an empty database. */
-export const openConfirming = async () => {
-  const room = await openOrderroom();
+export const openConfirming = async (...app: Parameters<typeof openOrderroom>) => {
+  const room = await openOrderroom(...app);
   /** Many lines at once, numbered, as an action that makes lines writes them. */
   const seedLines = (side: Side, order: string, lines: { item: string; quantity: number }[]) =>
     room.stack.seed(`erp_${side}_order_line`, lines.map(({ item, quantity }, i) => (

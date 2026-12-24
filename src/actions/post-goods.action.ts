@@ -5,6 +5,7 @@ import { LINE_CHECKS, LINE_REFUSALS } from '../posting/lines.js';
 import { MOVING } from '../posting/moving.js';
 import { POSTING_REFUSALS, postingBody } from '../posting/posting.js';
 import { refusals, type RefusalCode } from '../posting/refusals.js';
+import { REQUESTED_OF_CLOSED } from '../posting/requests.js';
 
 /**
  * What a receipt and a delivery differ in, for the bodies of Post and Reverse. The two orders behind them have the same fields, and so have the
@@ -208,12 +209,15 @@ return ctx.api.transaction(async () => {
     throw document ? { code: 'ALREADY_POSTED', params: { document: document[DOC.number] } } : { code: 'DOCUMENT_NOT_FOUND' };
   }
   const { date, today, warehouse, checked, orders, named, moved, rows, forOrders, locks } = await read(true);
-  const sales = await takeNamed(named, true);
+${kind === 'receipt' ? `  // Only a return is posted on a closed order.
+  const requested = await requestedOfClosed(named, orders);
+` : ''}  const sales = await takeNamed(named, true);
   // Rule 45 for goods that come in, and rule 42 for those that go back to a supplier: these give back what they held, as far as it is needed.
   const bought = boughtFor(forOrders, sales.lines, warehouse, today);
   const given = isReturn ? toRelease(bought) : [];
   const overtaken = await postRows({ today, date, rows, locks, releases: [...releasesOf(moved), ...given], check: async () => {
-    await writeOrderLines(OrderLine, moved);
+    await writeOrderLines(OrderLine, moved);${kind === 'receipt' ? `
+    await writeRequested(requested);` : ''}
     await writeReservations(isReturn ? afterRelease(bought, given) : toReserve(bought, sales.orders));
   }, atPosting: (posted_at) => Document.update({ id, posted_at }) });
   await writeProgress(DOC.order, orders.values());
@@ -242,7 +246,7 @@ const POST_REFUSALS = refusals(
   'NO_REPLACEMENT',
   ...LINE_REFUSALS,
 );
-const bodyOf = (kind: GoodsKind) => postingBody(LINE_CHECKS + MOVING + post(kind));
+const bodyOf = (kind: GoodsKind) => postingBody(LINE_CHECKS + MOVING + (kind === 'receipt' ? REQUESTED_OF_CLOSED : '') + post(kind));
 
 /** Sales posts a delivery that has only services. */
 export const PostDelivery = defineAction({

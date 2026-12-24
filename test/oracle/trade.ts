@@ -1,14 +1,14 @@
 /**
  * Buying and selling: rules 26 to 45, 47 (reorder levels), 48 and 50 of docs/stages/02/design.md, written from the design alone. It
- * goes on from the stock rules in `stock.ts`. The side of the purchase order of rules 272 to 279 of docs/stages/05/design.md, about
- * work done outside, is here too. ⛔ A card that writes posting code does not edit it.
+ * goes on from the stock rules in `stock.ts`. Purchase requests are in `requests.ts`. The side of the purchase order of rules 272 to
+ * 279 of docs/stages/05/design.md, about work done outside, is here too. ⛔ A card that writes posting code does not edit it.
  *
  * What an order line has delivered, returned and open is added up from the documents in force when it is asked for. Only *ordered*
  * and *reserved* are kept, because no document says them.
  */
 import { formatDecimal, parseDecimal, PLACES, roundHalfAway } from './decimal';
 import { ADMINISTRATOR, may, type Act, type PermissionSet } from './roles';
-import { compare, keyOf, refuse, type Again, type Broken, type Change, type Day, type Decimal, type Kept, type Left, type Moved, type Stock } from './stock';
+import { compare, keyOf, refuse, type Again, type Broken, type Change, type Day, type Decimal, type Kept, type Left, type Moved, type RequestRef, type Stock } from './stock';
 
 /** A customer or a supplier. */
 export interface Partner {
@@ -42,6 +42,8 @@ export interface OrderLine {
   wanted?: Day;
   /** The sales order line that a purchase order line is for. */
   for?: LineRef;
+  /** The line of a purchase request that a purchase order line names. */
+  request?: RequestRef;
   /** Stage 3. Left out, a new line looks for one (rule 53) and another keeps the one it has. `null` empties it. */
   taxRate?: string | null;
   /** Rule 272: the operation of a work order that this line is for, by its number. The warehouse is then that of the product when left out. */
@@ -102,6 +104,7 @@ export interface StoredLine {
   due: Day | null;
   wanted: Day | null;
   for: LineRef | null;
+  request: RequestRef | null;
   confirmed: boolean;
   ordered: bigint;
   /** Rule 26: what the unit held at the first Confirm with this unit. */
@@ -162,6 +165,21 @@ const WRITES = {
   purchase: { order: 'write a purchase order', document: 'write a receipt' },
 } as const satisfies Record<Order['kind'], Record<string, Act>>;
 
+/** What purchase requests say to orders and to stage 1's rules. Without requests: nothing. `requests.ts` puts its own here. */
+export interface RequestSide {
+  /** Rule 29: refuses a line of a request that is not submitted. */
+  checkNamed: (ref: RequestRef) => void;
+  itemOn: (ref: RequestRef) => string | null;
+  /** Rule 48: open on submitted requests for the warehouse. */
+  coming: (item: string, warehouse: string) => bigint;
+  /** Rule 47: what draft requests ask for. */
+  asking: (item: string, warehouse: string) => { id: string; base: bigint }[];
+  names: (item: string) => boolean;
+  hasOpenLines: (warehouse: string) => boolean;
+  /** Rule 31: these lines of a sales order are gone. */
+  unlink: (order: string, lines: number[]) => void;
+}
+
 export type Trade = ReturnType<typeof createTrade>;
 
 export function createTrade(stock: Stock['inside'], homeCurrency: string) {
@@ -176,6 +194,10 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
   let lastNumber = 0;
   const beyondNoticed = new Set<string>();
 
+  const requests: RequestSide = {
+    checkNamed: ({ request }) => { throw new Error(`The model does not know request ${request}`); },
+    itemOn: () => null, coming: () => 0n, asking: () => [], names: () => false, hasOpenLines: () => false, unlink: () => {},
+  };
   const { set, put, act, onRefusal } = stock.undo;
 
   // ---- Looking things up ----
@@ -337,12 +359,18 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
         if (orderOf(line.for.order).kind !== 'sales') throw new Error(`${line.for.order} is not a sales order`);
         lineOf(line.for);
       }
+      if (line.request) {
+        if (given.kind === 'sales') throw new Error('Only a purchase order line names a request line');
+        // The link of a line that had it before is not looked at again until Confirm.
+        if (old?.request?.request !== line.request.request || old.request.line !== line.request.line) requests.checkNamed(line.request);
+        requests.itemOn(line.request);
+      }
       const sameGoods = old !== undefined && old.item === line.item && old.unit === unit;
       // Rule 53: another item, customer or supplier looks up the rate anew.
       const isForSame = old?.item === line.item && before!.partner === given.partner;
       const saved: StoredLine = {
         line: line.line, item: line.item, quantity: formatDecimal(quantity), unit, warehouse, discount: discount!,
-        due: line.due ?? null, wanted: line.wanted ?? null, for: line.for ?? null,
+        due: line.due ?? null, wanted: line.wanted ?? null, for: line.for ?? null, request: line.request ?? null,
         price: sameGoods ? old.price : null,
         confirmed: old?.confirmed ?? false, ordered: old?.ordered ?? 0n, reserved: old?.reserved ?? 0n,
         perUnit: sameGoods ? old.perUnit : null, operation, paysScrap: line.paysScrap ?? (isSameWork && old!.paysScrap),
@@ -382,6 +410,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     }
     for (const { line } of gone) if (billing.names({ order: id, line })) refuse(31, `A bill names line ${line}`);
     for (const { line } of allLines('purchase')) if (line.for && isGone(line.for)) set(line, { for: null });
+    requests.unlink(id, gone.map(({ line }) => line));
   };
 
   const deleteOrder = (id: string, by: PermissionSet[]) => {
@@ -435,6 +464,10 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
       checkDue(order, line.due);
       checkDue(order, line.wanted);
       if (line.for && lineOf(line.for).item !== line.item) refuse(29, `Line ${line.line} is for a line of another item`);
+      if (line.request) {
+        if (!line.confirmed) requests.checkNamed(line.request);
+        if (requests.itemOn(line.request) !== line.item) refuse(29, `Line ${line.line} is for a requested line of another item`);
+      }
       if (order.kind === 'sales' && line.price === null) refuse(28, `Line ${line.line} has no price`);
       const { perUnit, base } = isZero ? { perUnit: line.perUnit, base: 0n } : convert(line, line.perUnit ?? undefined);
       if (line.confirmed && base < line.ordered && !fits({ order: id, line: line.line }, base)) refuse(31, `More of line ${line.line} was delivered`);
@@ -915,33 +948,58 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     };
   };
 
-  /** Rule 47: Order on ticked reorder levels. The orders are named `as-1`, `as-2` and so on. */
+  /**
+   * Rules 47 and 49: what is still to order or to request for a reorder level, and the drafts that ask for some of it: draft requests,
+   * and lines of draft orders that were never confirmed and name no request line, because what is requested is in *projected* already. A line added to an
+   * order that was reopened is one of these.
+   */
+  const lowQuantity = ({ item, warehouse }: { item: string; warehouse: string }) => {
+    const level = known(stock.levels.get(keyOf(item, warehouse)), `the reorder level of ${item} in ${warehouse}`);
+    const step = stepOf(itemOf(item));
+    const drafts = [
+      ...allLines('purchase')
+        .filter(({ order, line }) => order.status === 'draft' && !line.confirmed && line.request === null)
+        .filter(({ line }) => line.item === item && line.warehouse === warehouse)
+        .map(({ order, line }) => ({ id: order.id, base: baseOf(line) ?? 0n })),
+      ...requests.asking(item, warehouse),
+    ];
+    const suggested = stock.lookAt(level)?.suggested ?? 0n;
+    return { quantity: drafts.reduce((left, { base }) => left - base, (suggested + step - 1n) / step * step), asking: drafts.map(({ id }) => id) };
+  };
+  /** Rule 47: the chosen supplier, or else the item's preferred one, if it is active. */
+  const supplierFor = (item: string, chosen: string | undefined) => {
+    if (chosen !== undefined && partnerOf('purchase', chosen).active === false) refuse(29, `${chosen} is inactive`);
+    const supplier = chosen ?? itemOf(item).supplier;
+    return supplier === undefined || partnerOf('purchase', supplier).active === false ? undefined : supplier;
+  };
+  /** Rule 47: a draft for each supplier, and a further one after 500 lines. They are named `as-1`, `as-2` and so on. */
+  const saveDrafts = (wanted: { supplier: string; line: OrderLine }[], as: string, by: PermissionSet[]) => {
+    const bySupplier = new Map<string, OrderLine[]>();
+    for (const { supplier, line } of wanted) bySupplier.set(supplier, [...(bySupplier.get(supplier) ?? []), line]);
+    const parts = <T>(list: T[]) => Array.from({ length: Math.ceil(list.length / MAX_LINES) }, (_, i) => list.slice(i * MAX_LINES, (i + 1) * MAX_LINES));
+    return [...bySupplier].flatMap(([partner, lines]) => parts(lines).map((some) => ({ partner, lines: some })))
+      .map(({ partner, lines }, index) => saveOrder({ id: `${as}-${index + 1}`, kind: 'purchase', partner, lines }, by).id);
+  };
+  /** Rule 47: Order on ticked reorder levels. */
   const orderLow = (ticked: { item: string; warehouse: string }[], as: string, chosen: string | undefined, by: PermissionSet[]) => {
     allow(by, 'write a purchase order');
     const left: Left[] = [];
     const drafts = new Set<string>();
-    const bySupplier = new Map<string, OrderLine[]>();
+    const wanted: { supplier: string; line: OrderLine }[] = [];
     for (const { item, warehouse } of ticked) {
-      const level = known(stock.levels.get(keyOf(item, warehouse)), `the reorder level of ${item} in ${warehouse}`);
       if (stock.planning.isPlanned(item)) {
         left.push({ item, warehouse, why: 'planned by need' });
         continue;
       }
-      let quantity = stock.lookAt(level)?.suggested ?? 0n;
-      const asking: string[] = [];
-      for (const { order, line } of allLines('purchase')) {
-        if (order.status !== 'draft' || order.firstConfirmedAt !== null || line.item !== item || line.warehouse !== warehouse) continue;
-        quantity -= baseOf(line) ?? 0n;
-        asking.push(order.id);
-      }
-      const supplier = chosen ?? itemOf(item).supplier;
+      const { quantity, asking } = lowQuantity({ item, warehouse });
+      const supplier = supplierFor(item, chosen);
       if (quantity <= 0n) {
         left.push({ item, warehouse, why: 'nothing left to order' });
         for (const id of asking) drafts.add(id);
       } else if (supplier === undefined) left.push({ item, warehouse, why: 'no supplier' });
-      else bySupplier.set(supplier, [...(bySupplier.get(supplier) ?? []), { item, warehouse, quantity: formatDecimal(quantity) }]);
+      else wanted.push({ supplier, line: { item, warehouse, quantity: formatDecimal(quantity) } });
     }
-    const made = [...bySupplier].map(([partner, lines], index) => saveOrder({ id: `${as}-${index + 1}`, kind: 'purchase', partner, lines }, by).id);
+    const made = saveDrafts(wanted, as, by);
     return { made, ...(drafts.size > 0 ? { drafts: [...drafts] } : {}), ...(left.length > 0 ? { left } : {}) };
   };
 
@@ -952,10 +1010,10 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     coming: (item: string, warehouse: string) => allLines().reduce((sum, { order, line }) => {
       if (line.item !== item || line.warehouse !== warehouse) return sum;
       return order.kind === 'purchase' ? sum + openOf(order, line) : sum - openOf(order, line);
-    }, 0n),
+    }, requests.coming(item, warehouse)),
     reserved: reservedIn,
-    names: (item: string) => allLines().some(({ line }) => line.item === item),
-    hasOpenLines: (warehouse: string) => allLines().some(({ order, line }) => line.warehouse === warehouse && openOf(order, line) > 0n),
+    names: (item: string) => allLines().some(({ line }) => line.item === item) || requests.names(item),
+    hasOpenLines: (warehouse: string) => allLines().some(({ order, line }) => line.warehouse === warehouse && openOf(order, line) > 0n) || requests.hasOpenLines(warehouse),
   } satisfies typeof stock.orders);
 
   stock.making.isActive = (supplier: string) => partnerOf('purchase', supplier).active !== false;
@@ -1058,7 +1116,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
         ...(billing.installed && seesPrices ? { deposit: order.deposit, approved: order.approved !== null } : {}),
         ...(seesPrices ? { total: formatDecimal(amounts.reduce<bigint>((sum, amount) => sum + (amount ?? 0n), 0n)), withoutPrice: amounts.filter((amount) => amount === null).length } : {}),
         lines: order.lines.map((line, index) => ({
-          line: line.line, item: line.item, quantity: line.quantity, unit: line.unit, warehouse: line.warehouse, due: line.due, for: line.for,
+          line: line.line, item: line.item, quantity: line.quantity, unit: line.unit, warehouse: line.warehouse, due: line.due, for: line.for, request: line.request,
           confirmed: line.confirmed,
           ...(line.operation ? { operation: { order: line.operation.order, number: stock.outside.numberOf(line.operation) }, paysScrap: line.paysScrap } : {}),
           ...(billing.installed ? { billed: formatDecimal(billing.billed({ order: id, line: line.line })), ...(seesPrices ? { taxRate: line.taxRate } : {}) } : {}),
@@ -1104,8 +1162,9 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
   };
   return {
     calls,
-    /** For `bills.ts`, `money.ts` and `quality.ts`. */
+    /** For `requests.ts`, `bills.ts`, `money.ts` and `quality.ts`. */
     inside: {
+      requests, free, saveDrafts, supplierFor, lowQuantity,
       customers, suppliers, supplierItems, saveOrder, orders, documents, orderOf, lineOf, partnerOf, notTaken, allLines, moved, movedOn, isLive, openOf, findPrice, findTaxRate, amountOf, written, fits,
       reserveReceived, saveReturn,
     },

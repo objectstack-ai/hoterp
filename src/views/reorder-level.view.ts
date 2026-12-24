@@ -15,6 +15,8 @@ const columns = [
 
 /** Rule 47. It runs once for all ticked levels. */
 const ORDER = { name: 'erp_order_low_stock', operation: 'custom' as const, execution: 'aggregate' as const, label: 'Order', icon: 'shopping-cart' };
+/** Rule 49. */
+const REQUEST = { name: 'erp_request_low_stock', operation: 'custom' as const, execution: 'aggregate' as const, label: 'Request', icon: 'hand-helping' };
 
 export const ReorderLevelViews = defineView({
   list: {
@@ -23,7 +25,7 @@ export const ReorderLevelViews = defineView({
     data,
     columns,
     sort: [{ field: 'item_code', order: 'asc' }],
-    bulkActionDefs: [ORDER, { name: 'delete', operation: 'delete', label: 'Delete', icon: 'trash-2', confirmText: 'Delete {{ count }} reorder levels?' }],
+    bulkActionDefs: [ORDER, REQUEST, { name: 'delete', operation: 'delete', label: 'Delete', icon: 'trash-2', confirmText: 'Delete {{ count }} reorder levels?' }],
   },
   listViews: {
     running_low: {
@@ -34,7 +36,7 @@ export const ReorderLevelViews = defineView({
       filter: [{ field: 'is_low', operator: 'equals', value: true }],
       sort: [{ field: 'suggested_quantity', order: 'desc' }],
       userActions: { editInline: false },
-      bulkActionDefs: [ORDER],
+      bulkActionDefs: [ORDER, REQUEST],
     },
   },
 });
