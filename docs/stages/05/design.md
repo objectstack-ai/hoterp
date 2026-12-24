@@ -66,7 +66,7 @@ EX-05-93, 5C with EX-05-51 to EX-05-60.
 | `erp_warehouse`, new fields | *planned*: together with the main one (the default), by itself, together with another one that is named, or not at all |
 | `erp_work_center`, new field | supplier (optional): the one an outside operation there gets by default |
 | `erp_bill_of_materials_operation`, new field | service (optional): the item that is bought for each piece, if a supplier does the operation |
-| Settings | the main warehouse for planning (the only active one by default; without it nothing is planned), *reserve at most n days ahead* (1 to 999, empty by default), *tell me when something comes more than n days too early* (0 to 999, 7 by default, empty for never), *tell me when less is needed by more than n percent* (0 to 100, 5 by default) |
+| Settings | the main warehouse for planning (when 5A is installed the only active one, if there is just one; without it nothing is planned), *reserve at most n days ahead* (1 to 999, empty by default), *tell me when something comes more than n days too early* (0 to 999, 7 by default, empty for never), *tell me when less is needed by more than n percent* (0 to 100, 5 by default) |
 
 The minimum of a planned item is that of its reorder levels. Its levels say how much to keep; when and how much to order says the plan.
 
@@ -79,7 +79,7 @@ The minimum of a planned item is that of its reorder levels. Its levels say how 
 | `erp_suggestion` | item, its code, planning place, *order* or *make*, quantity, needed on, order on or start on, ready on, late by (days), supplier (the item's preferred one, for *order*), what it is for (a text), *for the minimum only* yes/no, *opened by the minimum* yes/no, *waits for* (the items it cannot get, up to five), status (open, accepted), and the document made from it |
 | `erp_plan_message` | *needed earlier*, *too early*, *less needed*, *not needed* or *still a draft*; the order line, request line or work order it is about; item, planning place, its quantity and date; the date or quantity that would do; seen by, seen at |
 | `erp_plan_late_line` | a sales order line that will not be served on its day: customer, order, item, quantity, its day, the day on which it can be, or what it waits for |
-| `erp_plan_item` | item, planning place, cover, and a text when the item could not be planned, or when something that needs it could not |
+| `erp_plan_item` | item, planning place, cover, and a text when the item could not be planned, when something that needs it could not, or when a work order for it waits for its own product |
 
 These are results. They are replaced by the next run, exported like any list, and never edited: what a person wants different is changed
 on the draft that comes from a suggestion. Only *seen* on a message is set by a person.
@@ -149,8 +149,9 @@ receipt makes is posted and reversed with the receipt and never alone.
      A day in the past counts as today. A sales order that was never confirmed is no need. What is reserved for a line or a material is
      covered already and taken from the usable stock; only the rest is a need below. If more is reserved in a place than is usable there,
      the reservations of the latest needs are not covered, as far as it takes; of one day those taken last by rule 257. A suggestion, and a
-     work order that exists, is *for the minimum only* if everything it covers is, what its surplus covers included. It passes that mark
-     down: what its materials need is a need for the minimum as well, on its own day.
+     work order that exists, released or not, is *for the minimum only* if it covers something and everything it covers is, what its surplus
+     covers included. It passes that mark down: what its materials need is a need for the minimum as well, on its own day. A work order that
+     takes its own product as a material does not pass it to that one.
 255. **Supplies**, each with a day:
 
      | Supply | Quantity | Day |
@@ -184,10 +185,10 @@ receipt makes is posted and reversed with the receipt and never alone.
      that is overdue is on the list. A work order whose own product is among its materials, as in rework, and that has nothing else to take
      it from, is never ready and waits for that product; it is named with it under *could not be planned*. What a need asks of an item that
      could not be planned is never served, as far as neither stock nor orders cover it: what is above it *waits for* that item (up to five
-     are named), and its sales order lines are on the list without a day. A suggestion that waits has no *ready on*, and stands before those
-     that are late. A suggestion for the minimum only is never late. One that a minimum opened and whose surplus covers an order is not for
-     the minimum only: it is late, and asks for what is below it, by the minimum's day. Items planned by level are not looked at. Lateness
-     changes no quantity and no other date.
+     are named), and its sales order lines are on the list without a day. A suggestion that waits has no *ready on* and no *late by*, and
+     stands before those that are late. A suggestion for the minimum only is never late. One that a minimum opened and whose surplus covers
+     an order is not for the minimum only: it is late, and asks for what is below it, by the minimum's day. Items planned by level are not
+     looked at. Lateness changes no quantity and no other date.
 260. **All levels.** An item is planned after everything that is made from it, by the active bills of the planned items that are made. The
      needs of its suggestions go into the planning place itself, whatever warehouse the materials will be taken from there. An item cannot
      be planned if it is inactive, if it is made from itself over any number of levels (by the active bills of all planned items we make,
@@ -229,18 +230,20 @@ receipt makes is posted and reversed with the receipt and never alone.
      with the place's warehouse for materials and product, its *start on*, and *due on* = *start on* + days to get it. If *order on* or
      *start on* has passed since the run, both days are counted from today. At most 500 at once. Left alone and named are a suggestion
      without an active supplier (not for *Request*, which names none) or bill, one whose item is not planned by need any more or whose place
-     is no longer one, and one that is **not the earliest** open one of its item and place, unless the earlier ones are accepted with it:
-     the next run would give what it brings to the earlier need and ask for it again. The answer names the drafts. Nothing is confirmed or
-     released by itself. A draft that is deleted or cancelled makes the next run suggest again.
+     is no longer one, and one that is **not the earliest** open one of its item and place, unless the earlier ones are ticked with it (rule
+     264 says which of them are accepted): the next run would give what it brings to the earlier need and ask for it again. The answer names
+     the drafts. Nothing is confirmed or released by itself. A draft that is deleted or cancelled makes the next run suggest again.
 264. **Never twice.** A suggestion is accepted once; of two people one gets the draft and the other is told. While a run writes, nothing is
      accepted, and the answer says to try again. And before a suggestion is accepted, the cover of its item is worked out as it is now, the
-     suggestion included, with what the active bills say of the suggestions to make that are still open or ticked in the same press. If that
-     is not above what the run left, it is accepted; if it is below, more is needed, and the next run suggests the rest. If it is above,
-     somebody has ordered or made meanwhile, or less is needed: then the item is planned once more, alone and as things are now. A ticked
-     suggestion is accepted if one with the same quantity and the same *needed on* comes out, and every earlier one that comes out is
-     accepted too. A *needed on* that has passed counts as today, and a suggestion opened by a need for the minimum, whose day moves on with
-     today, is the same as another one opened so. Otherwise it is refused, and *Calculate* puts it right. At most 50 items are planned again
-     in one press, by item code; those after them are refused. The others of the same press go on.
+     suggestion included, with what the active bills say of the suggestions to make that are still open. One that was accepted in the same
+     press counts once, as its draft, and one that was refused there is still open. If that is not above what the run left, it is accepted;
+     if it is below, more is needed, and the next run suggests the rest. If it is above, somebody has ordered or made meanwhile, or less is
+     needed: then the item is planned once more, alone and as things are now. A ticked suggestion is accepted if one with the same quantity
+     and the same *needed on* comes out that answers for no other ticked one, and if every earlier one that comes out answers for a ticked
+     one too. A *needed on* that has passed counts as today. For a suggestion opened by a minimum, the item's own or one passed down from a
+     suggestion, the *needed on* of another one opened so counts as the same, because it moves on with today; the quantity has to be the
+     same in every case. Otherwise it is refused, and *Calculate* puts it right. At most 50 items are planned again in one press, the first
+     by item code of those whose cover is above; the others of those are refused. The others of the same press go on.
 265. **What accepting changes.** A suggestion that was accepted as it was, with nothing else changed, leaves the quantity and days of every
      other suggestion of the next run as they are, on all levels. *Ready on*, the messages and, seldom, the mark *for the minimum only* may
      differ, because the new order takes its place by day.
@@ -327,17 +330,18 @@ These rules use the words of stage 3, rules 73 to 81, and of stage 4, rules 129 
 292. A work order costs its outside work too: rule 129 adds the rows of its operations. The value rows of what it made get a third kind,
      *outside*, beside *material* and *work*. The expected amount of rule 130 is the sum over its outside operations of *to make* × the cost
      of one on the purchase order line for the operation that was confirmed last, open or not, as rule 74 has it for an order line, one that
-     was deleted or whose order is cancelled left out; if that has no price, the supplier's price (rule 28), without tax, at today's rate;
-     else zero, in which case the order says so. It is worked out after a Release and it alone again after every Confirm of a line for the
-     operation, and after such a line is deleted or its order cancelled; reports valued before keep theirs. Finish settles it as rule 131
-     does the others, and a bill that comes after Finish is a later change of cost.
+     was deleted or whose order is cancelled left out; if there is none or it has no price, the supplier's price (rule 28), without tax, at
+     today's rate; else zero, in which case the order says so. It is worked out after a Release and it alone again after every Confirm of a
+     line for the operation, and after such a line is deleted or its order cancelled; reports valued before keep theirs. Finish settles it
+     as rule 131 does the others, and a bill that comes after Finish is a later change of cost.
 293. In rule 89 *production* holds outside work through what was made. Two lines of their own, *outside work received, not billed* and
      *outside work billed, not received*, have the *expected* part at the end and what is billed beyond the pieces kept (rule 74); neither
-     is in the lines for goods. In the cost journal (rule 91) its change stands against the account of production, and suppliers' bills for
-     outside work are booked there as well, also what they bill before it is received and what a credit differs by its exchange rate: the
-     accountant gives these services an item group of their own and names the account of production for it, and Settings lists services of
-     outside operations whose group has another one. What is left on that account is then work in progress, loss, and wages, as in stage 4,
-     and outside work that is billed and not received.
+     is in the lines for goods. In the cost journal (rule 91) the change of the first stands against the account of production; the second
+     has no entry, because the bill is on that account already, and suppliers' bills for outside work are booked there as well, also what
+     they bill before it is received and what a credit differs by its exchange rate: the accountant gives these services an item group of
+     their own and names the account of production for it, and Settings lists services of outside operations whose group has another one.
+     What is left on that account is then work in progress, loss, and wages, as in stage 4, and outside work that is billed and not
+     received. A service of that group that is bought without an operation stays there too, so the group is for outside work only.
 
 ## Who may do what
 
@@ -483,23 +487,24 @@ PostgreSQL; this is one.
    and released; what these are made for (rule 126) it reads beforehand, as a report does. Reopen, Finish and Cancel of a work order take
    that order only. Confirm, Close and Cancel of a purchase order, and deleting a line of it, take the order, then the work orders its
    lines name, because they write *on order*.
-3. The balance rows and lock rows in one sorted list, for all reports of the receipt together.
-4. The checks that read the ledger and reservations. On a receipt they are made for its goods and then for each report in turn, each
-   counting what those before it bring and take; on its reversal the other way round.
+3. The balance rows and lock rows in one sorted list, for the goods and all reports of the receipt together.
+4. The checks that read the ledger and reservations. On a receipt they are made for its goods and then for each report in turn (rule 276;
+   several work orders by their first line), each counting what those before it bring and take; on its reversal the other way round.
 5. Order lines, materials, operations, work orders, reports and ledger rows.
 
 - **Accepting** and **a run** meet at the one row of `erp_plan`. Accepting is one transaction. It takes that row by a write on condition
   that no run is writing, and counts itself there; then the suggestions by id, on condition that they are open; then, item by item from the
   top level down, it works out the cover, plans the item again where rule 264 says so, and makes its drafts or gives the suggestion back. It
   takes no order and no balance row.
-- **A run** takes its own row by a conditional write that gives the attempt a number, and reads in pages. Before it writes, it puts its
-  attempt into `erp_plan`, on condition that nothing was accepted since it began to read and, in the same transaction, that it is still the
-  attempt in force; if something was accepted it reads again, and the third time it puts itself there first and reads then. The plan is
-  written in one transaction. That begins with a write to the run on condition that the attempt is still the one in force, and ends by
-  setting the run to done and taking the attempt out of `erp_plan`.
+- **A run** takes its own row by a conditional write that gives the attempt a number, and reads in pages. Before it writes the plan, it
+  writes to its run on condition that the attempt is still the one in force, and then, in the same transaction, puts the attempt into
+  `erp_plan` on condition that nothing was accepted since it began to read; if something was, it reads again, and the third time it puts
+  itself there first and reads then. The plan is written in one transaction. That begins with a write to the run on condition that the
+  attempt is still the one in force, and ends by setting the run to done and taking the attempt out of `erp_plan`.
 - **A run that stops** at any point leaves the old plan as it was. Whoever gives it up, takes it over or notes that it failed raises the
-  number of the attempt and takes the old one out of `erp_plan` in the same transaction, and an attempt takes out only itself. The ten
-  minutes are far more than the longest write that was measured (79 seconds), during which a run cannot show that it lives.
+  number of the attempt, on condition that the run is still running with the old one, and takes the old one out of `erp_plan` in the same
+  transaction, and an attempt takes out only itself. The ten minutes are far more than the longest write that was measured (79 seconds),
+  during which a run cannot show that it lives.
 - Rows that are no longer true are deleted in portions, because the platform refuses to delete more than 10,000 at once where a hook looks
   at them.
 - *Order Outside Work* takes the work orders by id and then writes its drafts.
@@ -538,13 +543,13 @@ outside operations with 5 materials each within 3. These are targets, not measur
 3. What is on order is used before anything new is suggested, however late it comes: then a message asks to get it earlier. Anybody's draft
    counts as on order too, and one that nobody acts on in time gets a message.
 4. The minimum is part of the plan, but nothing is shown as late or asked for earlier because of it, unless the same suggestion also covers
-   an order. What is made for a minimum is never due by itself: its day moves on until somebody accepts it. Nothing says that stock is below
-   the minimum as long as enough is on order.
+   an order. What is made for a minimum is never due by itself: its day moves on until somebody accepts it, and its materials hurry nobody
+   afterwards either, also when it is released. Nothing says that stock is below the minimum as long as enough is on order.
 5. No forecast, no capacity and no working calendar yet. Offers are not planned. An order line without a date is needed today.
 6. All warehouses are planned as one place unless somebody says otherwise, so one for returned or damaged goods has to be marked. What is
    suggested comes into the main warehouse. Transfers are not suggested, and stock in the wrong warehouse is not pointed out.
 7. The plan is calculated every night and on demand, in the background; the old one stands until the new one is complete. While it is being
-   written, seconds on an ordinary day and up to ten minutes when the server stopped in the middle, nothing can be accepted.
+   written, seconds on an ordinary day and up to ten minutes at a time when the server stopped in the middle, nothing can be accepted.
 8. When less is needed than at the time of the plan, a suggestion is accepted only if it would still be the same; otherwise it is refused
    until the plan is calculated again.
 9. A company can choose to reserve stock only for orders of the next days, so that an order due in three months does not hold what

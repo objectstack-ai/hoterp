@@ -703,7 +703,8 @@ and presses *Order*. In another case PIN has multiples of 10 and no minimum, 3 a
 and *Order* is pressed on T+1 before the next run.
 
 **Answer.** The run says 50 for T+5 and 50 for T+40. Planned again only the 50 for T+40 come out, and the minimum has not opened them: those
-for T+5 are refused. In the other case the 10 for T are accepted, expected on T+6.
+for T+5 are refused. In the other case the 10 for T are accepted, expected on T+6. With a minimum of 20, no multiples, nothing needed and 12
+found, the 20 for T+5 are refused, because 8 would do.
 
 Rules 263, 264.
 
@@ -712,7 +713,8 @@ Rules 263, 264.
 After EX-05-01 Production ticks DESK and TOP and presses *Make* once. In another case a count has found 4 DESK before.
 
 **Answer.** Two drafts, for 26 DESK and for 16 TOP. In the other case the 26 DESK are refused, because 22 would do, and the 16 TOP are
-accepted, because the suggestion for DESK is still open.
+accepted, because the suggestion for DESK is still open. If the count has found 12 TOP instead, the 26 DESK are accepted and the 16 TOP
+refused, because 4 would do.
 
 Rules 263, 264.
 
@@ -903,9 +905,10 @@ Rule 292.
 
 As EX-05-53, but before *Pack* reports, a second purchase order for 20 COATING is confirmed at 600.00 and cancelled, and the job runs.
 
-**Answer.** The 4 are worth 52.00.
+**Answer.** The 4 are worth 52.00. If *Pack* reports the 4 and the job runs before the second order is cancelled, they are worth 2,428.00 until
+the work order is finished, because what was valued before is not worked out again.
 
-Rule 292.
+Rules 130, 292.
 
 ### EX-05-60 Billed before it is there
 
