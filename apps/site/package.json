@@ -11,7 +11,9 @@
     "dev": "pnpm collect && next dev -p 4003",
     "build": "pnpm collect && fumadocs-mdx && next build",
     "typecheck": "pnpm collect && fumadocs-mdx && next typegen && tsc --noEmit",
-    "check": "node scripts/check-links.mjs"
+    "check": "node scripts/check-links.mjs",
+    "preview": "wrangler dev --port 4104",
+    "release": "wrangler deploy"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^5.2.8",
@@ -30,6 +32,7 @@
     "@types/react-dom": "^19.2.3",
     "postcss": "^8.5.15",
     "tailwindcss": "^4.3.1",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "wrangler": "4.177.0"
   }
 }

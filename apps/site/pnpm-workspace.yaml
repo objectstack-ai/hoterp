@@ -4,3 +4,5 @@ onlyBuiltDependencies: [esbuild, sharp]
 allowBuilds:
   esbuild: true
   sharp: true
+# Its script only checks the downloaded program, which works without it.
+ignoredBuiltDependencies: [workerd]

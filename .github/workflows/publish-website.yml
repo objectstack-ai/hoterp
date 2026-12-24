@@ -1,0 +1,49 @@
+name: Publish the website
+
+# Puts hoterp.ai live from main: builds the files, follows every link, and uploads them to Cloudflare.
+#
+# Only by hand, until the site is open. The product owner decides when that is.
+on:
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-website
+
+jobs:
+  publish:
+    name: Publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: apps/site
+    steps:
+      # The button offers every branch.
+      - name: Only main is published
+        if: github.ref != 'refs/heads/main'
+        working-directory: .
+        run: |
+          echo "::error::hoterp.ai is published from main, and this run is on $GITHUB_REF. Start it again with main."
+          exit 1
+
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+          cache-dependency-path: apps/site/pnpm-lock.yaml
+
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm check
+
+      # The secrets reach this one step. Without them Wrangler stops with an error.
+      - run: pnpm release
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          WRANGLER_SEND_METRICS: 'false'

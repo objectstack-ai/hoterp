@@ -7,6 +7,7 @@ cd apps/site
 pnpm install
 pnpm dev      # http://localhost:4003
 pnpm build && pnpm check   # what CI runs: builds the site, then follows every link
+pnpm preview  # http://localhost:4104, the built files as Cloudflare serves them
 ```
 
 It is a project of its own, with its own lockfile. HotERP is installed and built without it.
@@ -17,3 +18,10 @@ It is a project of its own, with its own lockfile. HotERP is installed and built
 `src/docs/`, nothing has to be done here.
 
 The home page says that something works only when a release has it. Everything else is under *What comes next*.
+
+## Publishing
+
+Cloudflare serves the files at hoterp.ai; `wrangler.jsonc` and `public/_headers` say how. The workflow *Publish the website*
+(`.github/workflows/publish-website.yml`) builds `main`, checks it and uploads it. It runs only when somebody starts it. It reads two secrets
+of the repository: `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`, a token made from the template *Edit Cloudflare Workers* and limited
+to this one account and to hoterp.ai.
