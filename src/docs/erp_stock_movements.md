@@ -68,8 +68,8 @@ save such a draft, and a stock manager posts it.
 
 ## On a Phone
 
-On a phone it works the same way. **Copy** and **Edit** are in the menu with the three dots. In the ObjectStack mobile app the barcode
-field has a camera button. In a browser use a scanner that types.
+On a phone it works the same way. **Copy** and **Edit** are in the menu with the three dots. For the barcode use a
+scanner that types. The ObjectStack mobile app also offers a camera button on this field; HotERP has not been tested with that app yet.
 
 To enter many lines at once, import them from a spreadsheet. The lines are numbered as they are saved, after
 those that are there. A movement holds at most 500 lines when it is posted; split a longer one.

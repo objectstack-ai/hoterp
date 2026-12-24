@@ -296,8 +296,8 @@ Four permission sets, assigned through positions. "Read" of an object includes i
   when its code belongs to another item, or on a movement to another unit, than it names; the message names both. A code scanned
   over a saved line whose item and unit do not change replaces them. A count line stays in the base unit whichever code was
   scanned, so there only the item is compared. An unknown code is refused, and so is, in a count, an item and batch that already
-  has its line. For an item with batches the batch is entered next to the code. In the ObjectStack mobile app the field has a
-  camera button; in a browser a scanner that types works.
+  has its line. For an item with batches the batch is entered next to the code. In a browser a scanner that types works. The
+  ObjectStack mobile app brings a camera button on such a field; it belongs to the platform, and HotERP has not been tried with it.
 - *Edit* opens a movement or a count in a window over its page, so none of its buttons can be pressed while something in the
   window is not saved. Who may post a count sees its lines read-only on the page and edits them in that window; who only counts
   enters them on the page.
@@ -445,6 +445,8 @@ list opens within 2. A transfer of 500 lines writes twice as many balance rows, 
 of 500 lines also writes to its lines and may take 8. The 10 and the 8 hold until the platform can write many rows in one call
 ([#44290](https://github.com/objectstack-ai/objectstack/issues/44290)). Loading 500 lines into a count takes at most 5. These are
 targets, not measurements. Changing the code of an item with 100 rows that store it takes at most 1 second, with 1,000 at most 10.
+Version 0.2.0 does not reach the last two: it took up to 1.4 and 13.7 seconds, and may take 2 and 15. The next version does
+([#151](https://github.com/objectstack-ai/hoterp/issues/151)).
 
 ## Choices this design makes
 

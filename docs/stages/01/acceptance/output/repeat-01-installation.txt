@@ -1,0 +1,266 @@
+The repeat of check 1 on 2547ce7, in GitHub Actions: https://github.com/objectstack-ai/hoterp/actions/runs/51573604100
+
+######## a fresh clone
+it answers after 16 s
+DRIVER    VOLUME NAME
+local     hoterp_pgdata
+local     hoterp_uploads
+node "$T/first-day.cjs" http://localhost:8080 "$T" colleague; node "$T/files.cjs" http://localhost:8080 put "$T"
+11:18:19 1. Register at once
+11:18:23    registered, at http://localhost:8080/_console/apps/com.objectstack.workbench/component/workbench/home
+11:18:23 2. Give yourself the positions: All apps, Setup, Access & Sharing > Position Holders
+11:18:25 3. A colleague: Users & Organization > Users, Create User, the password left empty, then Stock Clerk under Position Holders
+11:18:26    the form: Create User Please provide the required information to continue. Email* Name Password (leave empty to generate) Require Password Change On First Login Permission Set Select… Optional. Grants this permission set to the new user, so they can open their apps on first sign-in. Cancel Confirm Close
+11:18:29    the answer: User Created Email cody.marsh@example.com Temporary password: *** it now, it is shown only once and never stored •••••••••••••••• Done Close
+11:18:30    buttons there: Copy Email, Hide value, Copy Temporary password: copy it now, it is shown only once and never stored, Done, Close
+11:18:30    a password of 16 characters
+11:18:37    Cody signs in with it: http://localhost:8080/_console/home | ObjectOS Opening your console… You must change your password An administrator set a temporary password for you. Choose a new password of your own to continue. Temporary password New password Use at le
+11:18:37 4. Time zone: Setup, Company Settings > Language & Region
+11:18:43    after a reload the zone is (UTC−05/−04) New York
+11:18:43 5. A little stock, over the same API the screens use
+11:18:44    post receipt 200 {"success":true,"data":{}}
+11:18:45    post transfer 200 {"success":true,"data":{}}
+11:18:45    post issue 200 {"success":true,"data":{}}
+11:18:47 done
+item with a picture created: Item "Picture Frame" created
+picture on the page of the item: 320 x 200, answered 200, the same bytes
+picture on the page of the item: 320 x 200, answered 200, the same bytes
+Attachments of SM-000001: Attachments (1) Upload note.pdf 193 B Olive Grant Dec 24
+a click on the file downloads it: the same bytes
+. "$T/lib.sh"; cd hoterp; save ../out
+docker compose restart 2>/dev/null; wait_for; same ../out
+docker compose down 2>/dev/null; docker compose up -d 2>/dev/null; wait_for; same ../out
+item,warehouse,batch,on_hand,unit
+CHAIR,MAIN,,36.000000000000000000000000000000,H87
+CHAIR,SHOP,,7.000000000000000000000000000000,H87
+GLUE,MAIN,G-1,12.345000000000000000000000000000,KGM
+it answers after 17 s
+on hand is the same
+the ledger is the same
+picture on the page of the item: 320 x 200, answered 200, the same bytes
+picture on the page of the item: 320 x 200, answered 200, the same bytes
+Attachments of SM-000001: Attachments (1) Upload note.pdf 193 B Olive Grant Dec 24
+a click on the file downloads it: the same bytes
+it answers after 17 s
+on hand is the same
+the ledger is the same
+picture on the page of the item: 320 x 200, answered 200, the same bytes
+picture on the page of the item: 320 x 200, answered 200, the same bytes
+Attachments of SM-000001: Attachments (1) Upload note.pdf 193 B Olive Grant Dec 24
+a click on the file downloads it: the same bytes
+. "$T/lib.sh"; cd hoterp; block README.md pg_dump > ../out/backup.sh; run ../out/backup.sh; ls -l backup* .env; tar -tvf backup-files.tar; cat backup-version.txt
+docker compose stop db 2>/dev/null; echo '=== a second backup while the database is stopped must leave the first as it was'; sha256sum backup.sql > ../out/sum; bash ../out/backup.sh || echo "it says that it failed: exit $?"; sha256sum -c ../out/sum; docker compose stop 2>/dev/null
+--- as the README says:
+(
+  umask 077 # the files hold your data and the hashes of passwords: only you may read them
+  docker compose exec -T db pg_dump -U objectstack hoterp > backup.new && mv backup.new backup.sql && git rev-parse HEAD > backup-version.txt
+  docker compose exec -T app tar -cC .objectstack/data uploads > backup.new && mv backup.new backup-files.tar
+)
+---
+exit 0
+-rw------- 1 runner runner    242 Dec 24 11:17 .env
+-rw------- 1 runner runner  10240 Dec 24 11:21 backup-files.tar
+-rw------- 1 runner runner     41 Dec 24 11:21 backup-version.txt
+-rw------- 1 runner runner 366961 Dec 24 11:21 backup.sql
+drwxr-xr-x node/node         0 2026-12-24 11:19 uploads/
+drwxr-xr-x node/node         0 2026-12-24 11:18 uploads/user/
+-rw-r--r-- node/node       990 2026-12-24 11:18 uploads/user/2ad38e5f-e3d1-4e1b-a90e-0f93f84919b1.png
+drwxr-xr-x node/node         0 2026-12-24 11:19 uploads/attachments/
+-rw-r--r-- node/node       193 2026-12-24 11:19 uploads/attachments/601fd046-799e-405a-ac91-6257054c91b3.pdf
+2547ce79d87ab120b27bf906292b6d42a2f5be14
+=== a second backup while the database is stopped must leave the first as it was
+service "db" is not running
+backup.sql: OK
+. "$T/lib.sh"; git clone -q https://github.com/objectstack-ai/hoterp.git second; cd second; cp ../hoterp/.env ../hoterp/backup.sql ../hoterp/backup-files.tar ../hoterp/backup-version.txt .
+block README.md 'backup-version.txt)"' > ../out/restore.sh; run ../out/restore.sh 2>&1 | tail -40; git log -1 --format=%H; wait_for; same ../out
+
+
+
+
+
+
+
+ Image second-app Built 
+ Volume second_uploads Creating 
+ Volume second_uploads Created 
+exit 0
+2547ce79d87ab120b27bf906292b6d42a2f5be14
+it answers after 16 s
+on hand is the same
+the ledger is the same
+picture on the page of the item: 320 x 200, answered 200, the same bytes
+picture on the page of the item: 320 x 200, answered 200, the same bytes
+Attachments of SM-000001: Attachments (1) Upload note.pdf 193 B Olive Grant Dec 24
+a click on the file downloads it: the same bytes
+. "$T/lib.sh"; cd second; docker compose down -v 2>/dev/null; bash -e ../out/restore.sh >/dev/null 2>&1; echo "exit $?"; wait_for; same ../out
+exit 0
+it answers after 17 s
+on hand is the same
+the ledger is the same
+picture on the page of the item: 320 x 200, answered 200, the same bytes
+picture on the page of the item: 320 x 200, answered 200, the same bytes
+Attachments of SM-000001: Attachments (1) Upload note.pdf 193 B Olive Grant Dec 24
+a click on the file downloads it: the same bytes
+with:
+  name: acceptance-fresh
+  path: tools/*.png
+out
+
+  if-no-files-found: warn
+  compression-level: 6
+  overwrite: false
+  include-hidden-files: false
+  archive: true
+Multiple search paths detected. Calculating the least common ancestor of all paths
+The least common ancestor is /home/runner/work/hoterp/hoterp. This will be the root directory of the artifact
+With the provided path, there will be 19 files uploaded
+Artifact name is valid!
+Root directory input is valid!
+Uploading artifact: acceptance-fresh.zip
+Beginning upload of artifact content to blob storage
+Uploaded bytes 1111930
+Finished uploading artifact content to blob storage!
+SHA256 digest of uploaded artifact is 7b7ce78a9b3e483a570ff6d0744b3772cb7894c518db8a875dc5a3c916155297
+Finalizing artifact upload
+Artifact acceptance-fresh successfully finalized. Artifact ID 17763281291
+Artifact acceptance-fresh has been successfully uploaded! Final size is 1111930 bytes. Artifact ID is 17763281291
+Artifact download URL: https://github.com/objectstack-ai/hoterp/actions/runs/51573604100/artifacts/17763281291
+Cleaning up orphan processes
+
+######## the update of an installation of fa64f5f6
+it answers after 9 s
+DRIVER    VOLUME NAME
+local     hoterp_pgdata
+. "$T/lib.sh"; node "$T/first-day.cjs" http://localhost:8080 "$T"; node "$T/files.cjs" http://localhost:8080 put "$T"; cd hoterp; save ../out
+11:18:04 1. Register at once
+11:18:06    registered, at http://localhost:8080/_console/apps/com.objectstack.workbench/component/workbench/home
+11:18:06 2. Give yourself the positions: All apps, Setup, Access & Sharing > Position Holders
+11:18:08 4. Time zone: Setup, Company Settings > Language & Region
+11:18:14    after a reload the zone is (UTC−05/−04) New York
+11:18:14 5. A little stock, over the same API the screens use
+11:18:15    post receipt 200 {"success":true,"data":{}}
+11:18:15    post transfer 200 {"success":true,"data":{}}
+11:18:15    post issue 200 {"success":true,"data":{}}
+11:18:17 done
+item with a picture created: Item "Picture Frame" created
+picture on the page of the item: 320 x 200, answered 200, the same bytes
+picture on the page of the item: 320 x 200, answered 200, the same bytes
+Attachments of SM-000001: Attachments (1) Upload note.pdf 193 B Olive Grant Dec 24
+a click on the file downloads it: the same bytes
+item,warehouse,batch,on_hand,unit
+CHAIR,MAIN,,36.000000000000000000000000000000,H87
+CHAIR,SHOP,,7.000000000000000000000000000000,H87
+GLUE,MAIN,G-1,12.345000000000000000000000000000,KGM
+. "$T/lib.sh"; cd hoterp; git show $NEW:README.md > ../out/README.md; sed -n '/^\*\*Update/,/^You need Docker/p' ../out/README.md
+block ../out/README.md pg_dump > ../out/backup.sh; run ../out/backup.sh; cat backup-version.txt; ls -l backup*; tar -tf backup-files.tar; mkdir ../old; cp backup* .env ../old/
+**Update.** Make the backup below first and check it: `tar -tf backup-files.tar` must list your files. Only then run `git pull` and
+`docker compose up -d --build`.
+
+⚠️ **No volume ending in `_uploads` in `docker volume ls`?** Then attached files and pictures are still inside the container, and the
+update deletes them. Bring them back after it: `docker compose exec -T app tar -xC .objectstack/data < backup-files.tar`.
+
+You need Docker. In the cloned directory, create the secrets, then start HotERP with its own PostgreSQL:
+--- as the README says:
+(
+  umask 077 # the files hold your data and the hashes of passwords: only you may read them
+  docker compose exec -T db pg_dump -U objectstack hoterp > backup.new && mv backup.new backup.sql && git rev-parse HEAD > backup-version.txt
+  docker compose exec -T app tar -cC .objectstack/data uploads > backup.new && mv backup.new backup-files.tar
+)
+---
+exit 0
+fa64f5f6f2cf92318a3eaa774bc95bffe07d12b1
+-rw------- 1 runner runner  10240 Dec 24 11:19 backup-files.tar
+-rw------- 1 runner runner     41 Dec 24 11:19 backup-version.txt
+-rw------- 1 runner runner 353707 Dec 24 11:19 backup.sql
+uploads/
+uploads/user/
+uploads/user/7ef9d6ad-1c6b-4d54-8431-2cf3744a5a9b.png
+uploads/attachments/
+uploads/attachments/79c503ec-7d50-449a-9656-35188a9cc547.pdf
+. "$T/lib.sh"; cd hoterp; docker volume ls; git pull 2>&1 | tail -2; git log -1 --format='%H %s'; docker compose up -d --build 2>&1 | tail -4; wait_for
+echo '=== before the files are brought back'; same ../out || true
+eval "$(grep -o 'docker compose exec -T app tar -xC .objectstack/data < backup-files.tar' ../out/README.md | head -1)"; echo "=== after it: exit $?"; same ../out
+docker compose down 2>/dev/null; docker compose up -d 2>/dev/null; wait_for; echo '=== after down and up'; same ../out
+DRIVER    VOLUME NAME
+local     hoterp_pgdata
+ create mode 100644 test/oracle/trade.ts
+ create mode 100644 test/posting/posting.test.ts
+2547ce79d87ab120b27bf906292b6d42a2f5be14 docs: lists stand in the order of the item code, which their rows store (#82)
+it answers after 9 s
+=== before the files are brought back
+on hand is the same
+the ledger is the same
+picture on the page of the item: 0 x 0, answered 404, OTHER BYTES
+NO PICTURE on the page of the item
+Attachments of SM-000001: Attachments (1) Upload note.pdf 193 B Olive Grant Dec 24
+a click on the file opens http://localhost:8080/_console/apps/app.objectstack.hoterp/erp_stock_movement/re
+=== after it: exit 0
+on hand is the same
+the ledger is the same
+picture on the page of the item: 320 x 200, answered 200, the same bytes
+picture on the page of the item: 320 x 200, answered 200, the same bytes
+Attachments of SM-000001: Attachments (1) Upload note.pdf 193 B Olive Grant Dec 24
+a click on the file downloads it: the same bytes
+it answers after 9 s
+=== after down and up
+on hand is the same
+the ledger is the same
+picture on the page of the item: 320 x 200, answered 200, the same bytes
+picture on the page of the item: 320 x 200, answered 200, the same bytes
+Attachments of SM-000001: Attachments (1) Upload note.pdf 193 B Olive Grant Dec 24
+a click on the file downloads it: the same bytes
+. "$T/lib.sh"; cd hoterp; bash -e ../out/backup.sh; cat backup-version.txt; docker compose down -v 2>/dev/null; block README.md 'backup-version.txt)"' > ../out/restore.sh; bash -e ../out/restore.sh >/dev/null 2>&1; echo "exit $?"; wait_for; same ../out; docker compose down -v 2>/dev/null
+2547ce79d87ab120b27bf906292b6d42a2f5be14
+exit 0
+it answers after 9 s
+on hand is the same
+the ledger is the same
+picture on the page of the item: 320 x 200, answered 200, the same bytes
+picture on the page of the item: 320 x 200, answered 200, the same bytes
+Attachments of SM-000001: Attachments (1) Upload note.pdf 193 B Olive Grant Dec 24
+a click on the file downloads it: the same bytes
+. "$T/lib.sh"; git clone -q https://github.com/objectstack-ai/hoterp.git third; cd third; cp ../old/backup* ../old/.env .; bash -e ../out/restore.sh 2>&1 | tail -5; git log -1 --format=%H; wait_for; same ../out
+echo '=== updated'; git checkout -q main; docker volume ls; docker compose up -d --build 2>&1 | tail -3; wait_for; docker compose exec -T app tar -xC .objectstack/data < backup-files.tar; same ../out
+fa64f5f6f2cf92318a3eaa774bc95bffe07d12b1
+it answers after 9 s
+on hand is the same
+the ledger is the same
+picture on the page of the item: 320 x 200, answered 200, the same bytes
+picture on the page of the item: 320 x 200, answered 200, the same bytes
+Attachments of SM-000001: Attachments (1) Upload note.pdf 193 B Olive Grant Dec 24
+a click on the file downloads it: the same bytes
+=== updated
+DRIVER    VOLUME NAME
+local     third_pgdata
+it answers after 9 s
+on hand is the same
+the ledger is the same
+picture on the page of the item: 320 x 200, answered 200, the same bytes
+picture on the page of the item: 320 x 200, answered 200, the same bytes
+Attachments of SM-000001: Attachments (1) Upload note.pdf 193 B Olive Grant Dec 24
+a click on the file downloads it: the same bytes
+with:
+  name: acceptance-update
+  path: tools/*.png
+out
+
+  if-no-files-found: warn
+  compression-level: 6
+  overwrite: false
+  include-hidden-files: false
+  archive: true
+Multiple search paths detected. Calculating the least common ancestor of all paths
+The least common ancestor is /home/runner/work/hoterp/hoterp. This will be the root directory of the artifact
+With the provided path, there will be 15 files uploaded
+Artifact name is valid!
+Root directory input is valid!
+Uploading artifact: acceptance-update.zip
+Beginning upload of artifact content to blob storage
+Uploaded bytes 735696
+Finished uploading artifact content to blob storage!
+SHA256 digest of uploaded artifact is 9db03bf20a3e58153b9fc54a2ec8876f3f125dc99d055e01ad209d078aba4102
+Finalizing artifact upload
+Artifact acceptance-update successfully finalized. Artifact ID 17762084873
+Artifact acceptance-update has been successfully uploaded! Final size is 735696 bytes. Artifact ID is 17762084873
+Artifact download URL: https://github.com/objectstack-ai/hoterp/actions/runs/51573604100/artifacts/17762084873
+Cleaning up orphan processes

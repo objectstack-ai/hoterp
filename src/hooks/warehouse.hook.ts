@@ -1,5 +1,6 @@
 import { P } from '@objectstack/spec';
 import { defineHook } from '@objectstack/spec/data';
+import { DELETE_EACH } from '../posting/delete-each.js';
 import { QUANTITIES } from '../posting/quantities.js';
 import { refusals } from '../posting/refusals.js';
 
@@ -27,7 +28,10 @@ export const KeepWarehouseWithStock = defineHook({
   },
 });
 
-/** A warehouse that nothing refers to can be deleted, like an unused item: item.hook.ts. */
+/**
+ * A warehouse that nothing refers to can be deleted, like an unused item: item.hook.ts. Its reorder levels, of which there may be thousands, go in
+ * one call: whoever writes several levels at once writes those of one item, and that has one in this warehouse.
+ */
 export const DeleteUnusedWarehouse = defineHook({
   name: 'erp_unused_warehouse',
   label: 'An unused warehouse goes with its reorder levels',
@@ -36,13 +40,13 @@ export const DeleteUnusedWarehouse = defineHook({
   runAs: 'system', // who keeps the warehouses may not delete a reorder level
   body: {
     language: 'js',
-    source: `
+    source: `${DELETE_EACH}
       const warehouse = ctx.previous.id;
       await ctx.api.object('erp_reorder_level').delete({ multi: true, where: { warehouse } });
       if (await ctx.api.object('erp_stock_ledger').findOne({ where: { warehouse }, fields: ['id'] })) return;
-      await ctx.api.object('erp_stock_balance').delete({ multi: true, where: { warehouse, on_hand: 0 } });
+      await deleteEach(ctx.api.object('erp_stock_balance'), { warehouse, on_hand: 0 });
     `,
     capabilities: ['api.read', 'api.write'],
-    timeoutMs: 5_000,
+    timeoutMs: 30_000,
   },
 });

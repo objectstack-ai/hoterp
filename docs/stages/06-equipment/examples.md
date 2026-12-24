@@ -619,8 +619,8 @@ A repair of LIFT without a plan, assigned to Priya, has the step *Check the brak
 worn". She enters the work done and presses Finish. The manager reopens the job. Attempts: delete *Check the brake* on the reopened
 job; delete the step of the new repair; change what that step says; add the step *Clean* to the new repair and delete it.
 
-**Answer.** Done, and one new repair with the one step *Check the brake* and "pads worn". Refused; refused; refused; saved and
-deleted.
+**Answer.** Done, and one new repair with the one step *Check the brake* and "pads worn". Refused; refused; not changed, the
+step still says *Check the brake*; saved and deleted.
 
 Rule 165, and *Document states*.
 

@@ -13,11 +13,11 @@ People can sign in only at the address that HotERP knows. Anywhere else the page
 Put it into `.env`, without a slash at the end, and start HotERP again:
 
 ```bash
-echo 'OS_BASE_URL=http://erp.example.lan:8080' >> .env   # when .env has the line already, change it there
+echo 'OS_BASE_URL=http://erp.example.lan:8080' >> .env
 docker compose up -d
 ```
 
-You can change it later in the same way. Tell people the new address: the old one no longer lets them in.
+To change it later, change the line in `.env` and run the second command again. Tell people the new address: the old one no longer lets them in.
 
 ## HTTPS
 

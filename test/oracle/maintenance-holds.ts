@@ -7,18 +7,21 @@ import { addDays, addTime, dayAt, MINUTE } from './calendar';
 import { hoursOf, type Equipment, type Job, type Plan, type Standstill, type Workshop, type WorkshopMovement } from './maintenance';
 import type { Day } from './stock';
 
+/** What names a line for good: its id in the app. ⛔ Not its place in the list, which changes when lines are moved or deleted. */
+type Named = number | string;
+
 export interface WorkshopBooks {
   now: number;
   timeZone: string;
   equipment: (Pick<Equipment, 'code'> & { active: boolean; standingSince: number | null })[];
   plans: (Required<Pick<Plan, 'id' | 'equipment' | 'name' | 'active' | 'every' | 'unit' | 'countedFrom' | 'firstDue' | 'daysBefore'>> & { nextDue: Day; lastDone: Day | null })[];
   jobs: (Pick<Job, 'id' | 'number' | 'kind' | 'equipment' | 'plan' | 'status' | 'due' | 'overdue' | 'faultOn' | 'foundBy' | 'doneOn' | 'cancelledOn' | 'cancelledWhenDue' | 'workDone' | 'startedAt' | 'certificateRequired' | 'machineStandsStill'> & {
-    steps: Pick<Job['steps'][number], 'step' | 'what' | 'result' | 'note' | 'repair' | 'fromSystem'>[];
-    parts: Pick<Job['parts'][number], 'part' | 'asked'>[];
+    steps: (Pick<Job['steps'][number], 'what' | 'result' | 'note' | 'repair' | 'fromSystem'> & { step: Named })[];
+    parts: { part: Named; asked: { movement: string; line: Named } | null }[];
   })[];
   standstills: Pick<Standstill, 'id' | 'equipment' | 'from' | 'to' | 'hours'>[];
   /** `status`: draft, posted, reversed or reversal. */
-  movements: (Pick<WorkshopMovement, 'id' | 'type' | 'reason'> & { status: string; equipment: string | null; job: string | null; lines: { line: number }[] })[];
+  movements: (Pick<WorkshopMovement, 'id' | 'type' | 'reason'> & { status: string; equipment: string | null; job: string | null; lines: { line: Named }[] })[];
 }
 
 type BookJob = WorkshopBooks['jobs'][number];
