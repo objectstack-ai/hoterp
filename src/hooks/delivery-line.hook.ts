@@ -12,7 +12,7 @@ export const KeepDeliveryLineWithDraft = defineHook({
   object: 'erp_delivery_line',
   events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
   condition: MOVED_LINE_WRITTEN_BY_HAND,
-  refusals: refusals('JUST_POSTED', 'DOCUMENT_BUSY', 'ORDER_LINE_GONE'),
+  refusals: refusals('JUST_POSTED', 'DOCUMENT_BUSY', 'UNIT_NOT_OF_ITEM', 'ORDER_LINE_GONE'),
   runAs: 'system', // the status of the delivery is read-only for a person
   body: {
     language: 'js',

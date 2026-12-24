@@ -1,3 +1,5 @@
+import { UNIT_ENTERED } from './units-entered.js';
+
 /**
  * Rule 8 of docs/stages/01/design.md for the documents of stage 2: an order, a receipt or a delivery changes only while it is a draft, and
  * so do its lines. Source texts for the hooks, because a body cannot import. ⛔ Never copy them by hand.
@@ -58,10 +60,14 @@ export const lineOfDraft = ({ object, number, refusal, field }: GuardedDocument 
  * After `lineOfDraft`: the item's base unit, in which the quantities of the line are kept, and it is the unit of a line that names none. An
  * item that is not there the platform refuses.
  */
-export const BASE_UNIT_OF_ITEM = `
+export const BASE_UNIT_OF_ITEM = `${UNIT_ENTERED}
       if (ctx.event !== 'beforeDelete' && line.item) {
         const item = await ctx.api.object('erp_item').findOne({ where: { id: line.item } });
-        if (item) Object.assign(ctx.input, { base_unit: item.base_unit, unit: line.unit || item.base_unit });
+        if (item) {
+          line.unit ||= item.base_unit;
+          await refuseUnitEntered(item);
+          Object.assign(ctx.input, { base_unit: item.base_unit, unit: line.unit });
+        }
       }
 `;
 /**
@@ -69,7 +75,7 @@ export const BASE_UNIT_OF_ITEM = `
  * unit holds then (rule 26). The note stays when the unit is changed back. Confirm removes it.
  */
 export const UNIT_CHANGED = `
-      if (ctx.event === 'beforeUpdate' && ctx.previous.confirmed && (ctx.input.unit ?? line.unit) !== ctx.previous.unit) ctx.input.unit_changed = true;
+      if (ctx.event === 'beforeUpdate' && ctx.previous.confirmed && line.unit !== ctx.previous.unit) ctx.input.unit_changed = true;
 `;
 
 /**
@@ -98,8 +104,12 @@ const orderLineNamed = (field: string, object: 'erp_sales_order' | 'erp_purchase
 /** For the line of a purchase order, which may name the sales order line that it is for. */
 export const SALES_ORDER_LINE_NAMED = orderLineNamed('sales_order_line', 'erp_sales_order');
 /** For the line of a receipt or a delivery: its item is that of the order line, and its base unit too, which is the unit of a line that names none. */
-export const itemOfOrderLine = (order: 'erp_sales_order' | 'erp_purchase_order') => `${orderLineNamed('order_line', order)}
-      if (named) Object.assign(ctx.input, { item: named.item, base_unit: named.base_unit, unit: line.unit || named.base_unit });
+export const itemOfOrderLine = (order: 'erp_sales_order' | 'erp_purchase_order') => `${orderLineNamed('order_line', order)}${UNIT_ENTERED}
+      if (named) {
+        Object.assign(line, { item: named.item, unit: line.unit || named.base_unit });
+        if (line.unit !== named.base_unit) await refuseUnitEntered(await ctx.api.object('erp_item').findOne({ where: { id: named.item } }));
+        Object.assign(ctx.input, { item: named.item, base_unit: named.base_unit, unit: line.unit });
+      }
 `;
 
 /** One document type each. The hooks of a document and of its lines take the same. */

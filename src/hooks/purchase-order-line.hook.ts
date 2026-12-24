@@ -13,7 +13,7 @@ export const KeepPurchaseOrderLineWithDraft = defineHook({
   object: 'erp_purchase_order_line',
   events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
   condition: orderLineWrittenByHand('ordered_quantity', 'delivered_quantity', 'returned_quantity', 'to_replace_quantity', 'open_quantity'),
-  refusals: refusals('ORDER_JUST_CHANGED', 'DOCUMENT_BUSY', 'ORDER_LINE_GONE'),
+  refusals: refusals('ORDER_JUST_CHANGED', 'DOCUMENT_BUSY', 'UNIT_NOT_OF_ITEM', 'ORDER_LINE_GONE'),
   runAs: 'system', // the status of the order is read-only for a person
   body: {
     language: 'js',

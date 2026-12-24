@@ -86,6 +86,51 @@ describe('Orders, receipts and deliveries', () => {
     expect(await save(more, { quantity: 4 })).toBe(false);
   });
 
+  it('refuses a unit that the item does not have when it is entered, on lines of orders and of what moves for them', async () => {
+    const bag = await room.create('masterData', 'erp_item_unit', { item: room.idOf('SCREW'), unit: 'XBG', base_units_per_unit: 50 });
+    for (const { side, line, moved, by } of [
+      { side: 'sales', line: 'erp_sales_order_line', moved: 'erp_delivery', by: 'sales' },
+      { side: 'purchase', line: 'erp_purchase_order_line', moved: 'erp_purchase_receipt', by: 'purchasing' },
+    ] as const) {
+      const party = side === 'sales' ? { customer: room.idOf('NORTH') } : { supplier: room.idOf('MILL') };
+      const order = await room.draftOrder(side, { with: side === 'sales' ? 'NORTH' : 'MILL', lines: [{ item: 'SCREW', quantity: 3, unit: 'XBG' }] });
+      const refused = (line: number) => ({
+        ok: false,
+        message: `Line ${line}: box is not the code of a unit of SCREW. Under Unit, enter one of these codes: H87 (piece), XBG (bag), XBX (box). If the unit is missing, ask whoever keeps the items to add it.`,
+      });
+      expect(await room.addOrderLine(side, order.id, { item: 'SCREW', quantity: 1, unit: 'box' })).toMatchObject(refused(2));
+      expect(await room.call(by, 'PATCH', `/data/${line}/${order.lines[0]}`, { unit: 'box' })).toMatchObject(refused(1));
+      const document = await room.create('clerk', moved, party);
+      const movedLine = { [moved.slice(4)]: document.id, order_line: order.lines[0], quantity: 1 };
+      expect(await room.call('clerk', 'POST', `/data/${moved}_line`, { ...movedLine, unit: 'box' })).toMatchObject(refused(1));
+      expect(await room.create('clerk', `${moved}_line`, { ...movedLine, unit: 'XBG' })).toMatchObject({ unit: 'XBG' });
+    }
+    // The item loses the unit. The lines keep it, and can still be changed.
+    expect((await room.call('masterData', 'DELETE', `/data/erp_item_unit/${bag.id}`)).ok).toBe(true);
+    const [line] = await room.rows('erp_sales_order_line');
+    expect(await room.call('sales', 'PATCH', `/data/erp_sales_order_line/${line.id}`, { unit: 'XBG', quantity: 4 })).toMatchObject({ ok: true });
+  });
+
+  it("prices and supplier items stand in the order of the item's code, also after it has changed", async () => {
+    const by = { erp_sales_price: 'masterData', erp_supplier_item: 'purchasing' } as const;
+    const codes = async (object: keyof typeof by) =>
+      (await room.call(by[object], 'GET', `/data/${object}?sort=item_code`)).data.records.map((row: any) => row.item_code);
+    const rows = { erp_sales_price: { currency: 'USD', valid_from: day(), price: 10 }, erp_supplier_item: { supplier: room.idOf('MILL') } };
+    const changed = async (code: string) => expect(await room.call('masterData', 'PATCH', `/data/erp_item/${room.idOf('DESK')}`, { code })).toMatchObject({ ok: true });
+    for (const [object, values] of Object.entries(rows) as [keyof typeof by, object][])
+      for (const [item, unit] of [['SCREW', UNITS.piece], ['DESK', UNITS.piece], ['OIL', UNITS.litre]])
+        await room.create(by[object], object, { item: room.idOf(item), unit, ...values, item_code: 'MINE' });
+    for (const object of Object.keys(by) as (keyof typeof by)[]) expect(await codes(object)).toEqual(['DESK', 'OIL', 'SCREW']);
+    await changed(' table ');
+    for (const object of Object.keys(by) as (keyof typeof by)[]) {
+      expect(await codes(object)).toEqual(['OIL', 'SCREW', 'TABLE']);
+      const [{ id }] = await room.rows(object, { item: room.idOf('DESK') });
+      await room.call(by[object], 'PATCH', `/data/${object}/${id}`, { item_code: 'MINE', item: room.idOf('GLUE'), unit: UNITS.litre });
+      expect(await codes(object)).toEqual(['GLUE', 'OIL', 'SCREW']);
+    }
+    await changed('DESK');
+  });
+
   it('one price for everybody from one day on', async () => {
     const price = { item: room.idOf('DESK'), unit: UNITS.piece, currency: 'USD', valid_from: day(), price: 10 };
     await room.create('masterData', 'erp_sales_price', price);

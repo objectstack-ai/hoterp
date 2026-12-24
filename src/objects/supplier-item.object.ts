@@ -1,5 +1,6 @@
 import { F } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
+import { storedItemCode } from './stored-item-code.js';
 
 /** What a supplier calls an item and asks for it today. Earlier prices are in the audit log. */
 export const SupplierItem = ObjectSchema.create({
@@ -26,6 +27,7 @@ export const SupplierItem = ObjectSchema.create({
       relatedListTitle: 'Suppliers',
       relatedListColumns: ['supplier', 'supplier_code', 'unit', 'price', 'currency'],
     },
+    item_code: storedItemCode,
     supplier: {
       type: 'lookup',
       label: 'Supplier',
@@ -50,5 +52,5 @@ export const SupplierItem = ObjectSchema.create({
       inlineHelpText: 'For one of the unit, without tax. New lines of purchase orders start with it.',
     },
   },
-  indexes: [{ fields: ['item', 'supplier'], unique: 'organization' }],
+  indexes: [{ fields: ['item', 'supplier'], unique: 'organization' }, { fields: ['item_code'] }],
 });

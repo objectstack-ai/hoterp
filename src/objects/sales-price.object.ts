@@ -1,5 +1,6 @@
 import { F, cel } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
+import { storedItemCode } from './stored-item-code.js';
 
 /** What an item costs a customer, or everybody. Rule 28 says which of them a line gets. */
 export const SalesPrice = ObjectSchema.create({
@@ -29,6 +30,7 @@ export const SalesPrice = ObjectSchema.create({
       lookupAutofill: [{ target: 'unit', source: 'base_unit', overwrite: true }],
       relatedListColumns: ['customer', 'unit', 'price', 'currency', 'valid_from'],
     },
+    item_code: storedItemCode,
     unit: {
       type: 'text',
       label: 'Unit',
@@ -72,5 +74,5 @@ export const SalesPrice = ObjectSchema.create({
       expression: F`has(record.customer) && record.customer != null ? record.customer : '-'`,
     },
   },
-  indexes: [{ fields: ['item', 'unit', 'currency', 'customer_key', 'valid_from'], unique: 'organization' }],
+  indexes: [{ fields: ['item', 'unit', 'currency', 'customer_key', 'valid_from'], unique: 'organization' }, { fields: ['item_code'] }],
 });

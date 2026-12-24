@@ -1,0 +1,53 @@
+import { P } from '@objectstack/spec';
+import { defineHook } from '@objectstack/spec/data';
+
+/**
+ * Prices and supplier items store the code of their item, because their lists are sorted by it. Each takes it on every save. When the code of
+ * an item changes, its prices are written, then its supplier items, each kind in the order of its ids and each row by itself, in one transaction
+ * with the item and after the item's own row. What is saved by somebody else in that instant may keep the old code until it is saved again. No action
+ * writes these two, so they have no place in the *Order of writes*.
+ *
+ * What changes the code itself passes the first hook by. A person cannot: the field is read-only, and the platform takes it out of what a
+ * person writes before it evaluates the condition.
+ */
+const storesItemCode = (name: string, object: string) =>
+  defineHook({
+    name,
+    label: "The item's code is the one the item has",
+    object,
+    events: ['beforeInsert', 'beforeUpdate'],
+    condition: P`previous == null || record.item_code == previous.item_code`,
+    body: {
+      language: 'js',
+      source: `
+        const item = await ctx.api.object('erp_item').findOne({ where: { id: ctx.input.item ?? ctx.previous?.item }, fields: ['id', 'code'] });
+        if (item) ctx.input.item_code = item.code; // the platform refuses an item that does not exist
+      `,
+      capabilities: ['api.read'],
+      timeoutMs: 5_000,
+    },
+  });
+export const KeepItemCodeOfPrice = storesItemCode('erp_sales_price_item_code', 'erp_sales_price');
+export const KeepItemCodeOfSupplierItem = storesItemCode('erp_supplier_item_item_code', 'erp_supplier_item');
+
+export const ChangeStoredItemCodes = defineHook({
+  name: 'erp_item_code_changed',
+  label: 'Prices and supplier items take the new code of their item',
+  object: 'erp_item',
+  events: ['afterUpdate'],
+  condition: P`record.code != previous.code`,
+  runAs: 'system', // who keeps the items need not keep the prices
+  body: {
+    language: 'js',
+    source: `
+      const item = ctx.previous.id;
+      const { code: item_code } = await ctx.api.object('erp_item').findOne({ where: { id: item }, fields: ['id', 'code'] });
+      for (const object of ['erp_sales_price', 'erp_supplier_item']) {
+        const rows = await ctx.api.object(object).find({ where: { item }, orderBy: [{ field: 'id', order: 'asc' }], fields: ['id'], limit: 5000 });
+        for (const { id } of rows) await ctx.api.object(object).update({ id, item_code });
+      }
+    `,
+    capabilities: ['api.read', 'api.write'],
+    timeoutMs: 30_000,
+  },
+});
