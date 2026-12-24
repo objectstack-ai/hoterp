@@ -1,0 +1,135 @@
+import type { ObjectTranslationData } from '@objectstack/spec/system';
+import {
+  CancelWorkOrder, ChangeWorkOrderDates, CheckMaterials, CopyWorkOrder, FinishWorkOrder, IssueMaterials, LoadBill, ReleaseWorkOrder, ReopenWorkOrder, ReturnMaterials,
+  ShortMaterials,
+} from '../../../actions/index.js';
+import { finishOutcomes } from '../../../actions/work-orders.action.js';
+import { BASE_UNIT, LAST_LINE, MAY_MAKE_MORE, NOTE, TODAY } from '../making-words.js';
+import { refusalsOf } from '../refusals.js';
+import { atMostFiveDecimals } from '../words.js';
+
+export const erp_work_order: ObjectTranslationData = {
+  label: '生产工单',
+  pluralLabel: '生产工单',
+  description: '要生产多少产品、需要哪些用料，以及做到了哪一步。',
+  fields: {
+    order_number: { label: '单号' },
+    revision: { label: '版次', help: '工单下达过的次数。' },
+    first_released_at: { label: '首次下达时间' },
+    status: { label: '状态', options: { draft: '草稿', released: '已下达', finished: '已完工', cancelled: '已取消' } },
+    product: { label: '产品', relatedListTitle: '生产工单' },
+    bill: {
+      label: '物料清单',
+      help: '新工单留空时使用当前使用中的版本。以后改选其他版本，要按“载入物料清单”才会生效。',
+      relatedListTitle: '生产工单',
+    },
+    bill_makes: { label: '清单产出数量', help: '用料数量和工序分钟数对应的产品数量。' },
+    quantity: { label: '数量' },
+    to_make_quantity: { label: '应产数量', help: '最近一次下达时的数量。' },
+    made_quantity: { label: '已完成数量', help: '最后一道工序报工的合格数量。' },
+    open_quantity: { label: '未完成数量', help: '还需要生产的数量。工单完工或取消后为零。' },
+    may_exceed_percent: { ...MAY_MAKE_MORE, help: '合格数量最多可以超出工单数量的百分比。新建工单时留空，就采用物料清单的百分比。' },
+    material_warehouse: { label: '用料仓库', help: '用料没有另选仓库时，从这里领取。已有的用料保持原来的仓库。' },
+    product_warehouse: { label: '成品仓库', help: '最后一道工序的合格品入到这个仓库。' },
+    start_on: { label: '计划开工日期' },
+    due_on: { label: '计划完工日期', help: '不能早于计划开工日期。' },
+    finished_on: { label: '完工日期' },
+    note: NOTE,
+    changed_since_release: { label: '下达后已修改' },
+    reopened_by: { label: '重新打开的人' },
+    reopened_at: { label: '重新打开时间' },
+    last_posted_on: { label: '最近过账日期', help: '最近一次为这张工单过账的日期；还没有过账时，为下达的日期。' },
+    base_unit: BASE_UNIT,
+    last_line_number: LAST_LINE,
+    today: TODAY,
+  },
+  _actions: {
+    erp_release_work_order: {
+      label: '下达',
+      confirmText: '确定下达 {{ record.order_number }}？下达后可以领料和报工。之后如需修改，要先重新打开。',
+      successMessage: '{{ record.order_number }} 已下达。',
+      outcomeMessages: {
+        short: '{{ record.order_number }} 已下达。库存还缺：{{ result.missing }}。',
+        no_materials: '{{ record.order_number }} 已下达。它没有用料，所以不会为它扣减库存。',
+      },
+      texts: { operation: { message: '生产' } },
+      refusals: refusalsOf(ReleaseWorkOrder),
+    },
+    erp_load_bill: {
+      label: '载入物料清单',
+      confirmText: '确定用物料清单替换 {{ record.order_number }} 现有的用料和工序？',
+      successMessage: '用料和工序已替换为物料清单中的内容。',
+      refusals: refusalsOf(LoadBill),
+    },
+    erp_issue_materials: {
+      label: '领料',
+      description: '为手动领取的用料生成领料单草稿：按还需要的数量，有多少库存列多少。',
+      successMessage: '已生成领料单草稿：{{ result.issues }}。',
+      outcomeMessages: { partly: '已生成领料单草稿：{{ result.issues }}。以下数量没有库存、已被预留，或已列在其他草稿中：{{ result.missing }}。' },
+      refusals: refusalsOf(IssueMaterials),
+    },
+    erp_return_materials: {
+      label: '退料',
+      description: '把已领用、还没有退回的用料全部列成退料单草稿。请减少或删除留下不退的部分。',
+      successMessage: '已生成退料单草稿：{{ result.issues }}。请减少或删除已经用掉的部分。',
+      refusals: refusalsOf(ReturnMaterials),
+    },
+    erp_reopen_work_order: {
+      label: '重新打开',
+      confirmText: '确定重新打开 {{ record.order_number }}？重新下达之前不能为它领料和报工。',
+      successMessage: '现在可以修改 {{ record.order_number }}，改好后请下达。',
+      refusals: refusalsOf(ReopenWorkOrder),
+    },
+    erp_change_work_order_dates: {
+      label: '修改日期',
+      description: '不用重新打开，直接修改 {{ record.order_number }} 的日期和备注。',
+      submitText: '保存',
+      successMessage: '{{ record.order_number }} 的日期已修改。',
+      refusals: refusalsOf(ChangeWorkOrderDates),
+    },
+    erp_finish_work_order: {
+      label: '完工',
+      description: '{{ record.order_number }} 未完成的数量将不再生产。',
+      submitText: '完工',
+      successMessage: '{{ record.order_number }} 已完工。',
+      outcomeMessages: finishOutcomes('{{ record.order_number }} 已完工。', {
+        waiting: '以下工序前还有等待的数量，不再生产：{{ result.waiting }}。',
+        beyond: '以下用料的扣减数量超过了已加工数量的需要：{{ result.beyond }}。',
+        drafts: '以下单据仍是草稿，现在不能过账：{{ result.drafts }}。',
+      }),
+      params: { finish_anyway: { label: '仍然完工', helpText: '即使还有用料没有扣减，或某种用料从未领用。' } },
+      refusals: refusalsOf(FinishWorkOrder),
+    },
+    erp_cancel_work_order: {
+      label: '取消工单',
+      confirmText: '确定取消 {{ record.order_number }}？取消后不能恢复。',
+      successMessage: '{{ record.order_number }} 已取消。',
+      refusals: refusalsOf(CancelWorkOrder),
+    },
+    erp_copy_work_order: {
+      label: '复制',
+      description: '新建一张产品、数量、用料和工序相同的草稿，不带日期。',
+      successMessage: '已新建草稿 {{ result.order_number }}，用料和工序相同。',
+      refusals: refusalsOf(CopyWorkOrder),
+    },
+    erp_check_materials: {
+      label: '检查用料',
+      description: '列出每种用料还需要多少、现有多少、缺多少。',
+      resultDialog: { title: '用料', acknowledge: '关闭' },
+      refusals: refusalsOf(CheckMaterials),
+    },
+    erp_short_materials: {
+      label: '缺料',
+      description: '按物料和仓库，列出全部已下达工单缺少的用料。',
+      resultDialog: { title: '缺料', acknowledge: '关闭' },
+      refusals: refusalsOf(ShortMaterials),
+    },
+    erp_print_job_sheet: { label: '打印派工单', description: '要生产什么，以及工序、作业说明和用料。' },
+    erp_print_material_list: { label: '打印领料清单', description: '要从仓库领取的用料。' },
+  },
+  _validations: { erp_quantity_decimals: atMostFiveDecimals('数量') },
+  _views: {
+    default: { label: '全部工单' }, released: { label: '已下达' }, drafts: { label: '草稿' }, reopened: { label: '修改中' }, ready_to_finish: { label: '可以完工' },
+  },
+  _sections: { order: { label: '工单' }, progress: { label: '进度' }, operations: { label: '工序' }, materials: { label: '用料' }, more: { label: '其他' } },
+};

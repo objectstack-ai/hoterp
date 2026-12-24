@@ -2,8 +2,8 @@ import type { VerifyStack } from '@objectstack/verify';
 import type { RunningApp, User } from '../kit/app';
 
 /**
- * The items, warehouses, customers and suppliers the worked examples use (docs/stages/01/examples.md and docs/stages/02/examples.md), and one
- * user for each permission set.
+ * The items, warehouses, customers and suppliers the worked examples use (docs/stages/01, 02 and 04, examples.md), and one user
+ * for each permission set.
  * `bootCompany` prepares them in process, `runCompany` on the running app and PostgreSQL. Stock starts empty.
  *
  * "Can" and "pail" are units of the company's own, which the platform keeps in `sys_unit`.
@@ -35,6 +35,12 @@ const ITEMS = {
     units: { [UNITS.usGallon]: 3.78541, [UNITS.can]: 1.0005 },
   },
   GLUE: { name: 'Glue', base_unit: UNITS.kilogram, decimals: 3, batch_tracked: true, units: { [UNITS.pail]: 2.5 } },
+  // What stage 4 makes desks of.
+  TOP: { name: 'Top', base_unit: UNITS.piece, decimals: 0, batch_tracked: false, units: {} },
+  LEG: { name: 'Leg', base_unit: UNITS.piece, decimals: 0, batch_tracked: false, units: {} },
+  BOARD: { name: 'Board', base_unit: UNITS.piece, decimals: 0, batch_tracked: false, units: {} },
+  PANEL: { name: 'Panel', base_unit: UNITS.piece, decimals: 0, batch_tracked: true, units: {} },
+  PAINT: { name: 'Paint', base_unit: UNITS.litre, decimals: 3, batch_tracked: true, shelf_life_days: 90, units: {} },
   ASSEMBLY: { name: 'Assembly', kind: 'service', base_unit: UNITS.hour, decimals: 2, batch_tracked: false, units: {} },
 };
 const WAREHOUSES = { MAIN: 'Main Warehouse', SHOP: 'Shop' };
@@ -52,6 +58,11 @@ export const PERMISSION_SETS = {
   seesCosts: 'erp_sees_costs',
   sales: 'erp_sales',
   purchasing: 'erp_purchasing',
+  production: 'erp_production',
+  shopFloor: 'erp_shop_floor',
+  fetchesMaterials: 'erp_fetches_materials',
+  technician: 'erp_technician',
+  maintenanceManager: 'erp_maintenance_manager',
 } as const;
 export type Role = keyof typeof PERMISSION_SETS;
 

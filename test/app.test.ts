@@ -63,7 +63,7 @@ describe('the order of the lists', () => {
     expect(sorts.length).toBeGreaterThan(20);
     for (const { object, field } of sorts) {
       const { type } = fieldsOf.get(object)?.[field] ?? { type: ['created_at', 'updated_at'].includes(field) ? 'datetime' : `unknown on ${object}` };
-      expect(['text', 'autonumber', 'number', 'date', 'datetime'], `${object}.${field}`).toContain(type);
+      expect(['text', 'autonumber', 'number', 'boolean', 'date', 'datetime'], `${object}.${field}`).toContain(type);
     }
   });
 });

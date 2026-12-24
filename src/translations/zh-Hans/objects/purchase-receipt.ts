@@ -27,12 +27,15 @@ export const erp_purchase_receipt: ObjectTranslationData = {
     erp_return_receipt: {
       label: '退货',
       description: '生成一张退货草稿，包含所有还没有退回的货物。',
+      submitText: '退货',
       successMessage: '已生成退货草稿 {{ result.receipt_number }}。',
+      outcomeMessages: { without_replacement: '已生成退货草稿 {{ result.receipt_number }}。以下行的订单已关闭，不能要求补货：{{ result.without }}。' },
+      params: { replacement_wanted: { label: '要求补货', helpText: '退回的数量会重新计入订单，等待补货。对所有行有效；如果只改某一行，请打开那一行。' } },
       refusals: refusalsOf(ReturnReceipt),
     },
     erp_reverse_receipt: {
       label: '冲销',
-      description: '用于本来就不该过账的收货单。货物确实退回供应商的，请用“退货”。',
+      description: '用于本来就不该过账的收货单或退货单。货物确实退回供应商的，请用“退货”。',
       submitText: '冲销',
       successMessage: '{{ record.receipt_number }} 已由 {{ result.receipt_number }} 冲销。',
       outcomeMessages: {

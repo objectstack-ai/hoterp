@@ -1,0 +1,69 @@
+import { F } from '@objectstack/spec';
+import { atMostFiveDecimals, QUANTITY } from './quantity.js';
+
+/**
+ * What the objects of production have in common. The words are those of docs/stages/04/design.md, *Words used here*. A quantity is in the base unit of the
+ * item of its own record: the product on a work order, its operations and reports, the material on a material.
+ */
+export const madeQuantity = (label: string, inlineHelpText?: string) => ({
+  ...QUANTITY,
+  label,
+  unitConfig: { unitMode: 'record' as const, unitField: 'base_unit' },
+  inlineHelpText,
+});
+
+/** A quantity that only actions and hooks write, never a person. */
+export const countedQuantity = (label: string, inlineHelpText?: string) => ({ ...madeQuantity(label, inlineHelpText), readonly: true, defaultValue: 0 });
+
+/** The item's base unit, stored: the platform shows the name of a stored unit, but only the code of one that a formula returns. */
+export const storedBaseUnit = { type: 'text' as const, label: 'Base Unit', readonly: true, hidden: true };
+
+export const wastePercent = {
+  type: 'percent' as const,
+  label: 'Waste',
+  precision: 5,
+  scale: 2,
+  min: 0,
+  max: 100,
+  defaultValue: 0,
+  percentDisplay: 'plain' as const,
+  inlineHelpText: 'What is lost on the way, in percent. That much more is planned.',
+};
+
+export const mayMakeMore = {
+  type: 'percent' as const,
+  label: 'May Make More By',
+  precision: 5,
+  scale: 2,
+  min: 0,
+  max: 100,
+  defaultValue: 0,
+  percentDisplay: 'plain' as const,
+  inlineHelpText: 'How many good pieces more than ordered may be reported, in percent.',
+};
+
+/** Rule 101: a line that says nothing gets the one its item allows. An item with batches is always issued by hand (rule 116). */
+export const howTaken = {
+  type: 'select' as const,
+  label: 'How It Is Taken',
+  options: [
+    { value: 'when_reported', label: 'When Reported', color: 'blue' },
+    { value: 'by_hand', label: 'By Hand', color: 'purple' },
+  ],
+  inlineHelpText: 'When reported: a report takes it from the stock by itself. By hand: somebody issues it, which every item kept in batches needs. Left empty, the item decides.',
+};
+
+/** An operation of a bill or of a work order. `quantity` says what its minutes are for. */
+export const operationFields = {
+  title: { type: 'formula' as const, label: 'Operation', returnType: 'text' as const, expression: F`string(record.operation_number) + ' · ' + record.name` },
+  operation_number: { type: 'number' as const, label: 'Number', required: true, scale: 0, min: 1, inlineHelpText: 'Operations are done in this order. Count in tens, to leave room for more.' },
+  name: { type: 'text' as const, label: 'Name', required: true, maxLength: 200 },
+  setup_minutes: { ...QUANTITY, label: 'Setup Minutes', min: 0, defaultValue: 0, inlineHelpText: 'Once for each work order, however much it makes.' },
+  minutes: { ...QUANTITY, label: 'Minutes', min: 0, defaultValue: 0, inlineHelpText: 'For the quantity that the bill of materials makes.' },
+  reported: { type: 'boolean' as const, label: 'Reported', defaultValue: false, inlineHelpText: 'Its pieces are reported. The last operation always is one that is reported.' },
+  instructions: { type: 'textarea' as const, label: 'Instructions', maxLength: 10000 },
+};
+export const operationValidations = [
+  atMostFiveDecimals('setup_minutes', 'The setup minutes of {{ record.name }}: the number'),
+  atMostFiveDecimals('minutes', 'The minutes of {{ record.name }}: the number'),
+];

@@ -1,5 +1,5 @@
 /**
- * What every print of stage 2 is put together from.
+ * What every print of stages 2 and 4 is put together from. Card 8 of stage 4 lays its prints out.
  *
  * PLATFORM-CANDIDATE objectstack-ai/objectstack#44078: the company's name and address are asked for as a company profile. Until then an
  * administrator writes them once into the first text of each print, which is the same in every language, and chooses Letter there where A4 is not the paper: src/docs/erp_orders_printing.md.
@@ -28,10 +28,13 @@ export const remark = (content: Text, visibleWhen?: string) => ({
 export const details = (fields: string[], visibleWhen?: string) => ({
   type: 'record:details' as const, visibleWhen, properties: { sections: [{ columns: 3 as const, fields }] },
 });
-/** The type of the lines. With its prices an order has more columns than the width of a sheet holds at the size of the rest. */
+/**
+ * The type of the lines. With its prices an order has more columns than the width of a sheet holds at the size of the rest, and a purchase order has the
+ * supplier's code besides: there the columns stand closer.
+ */
 const typeOf = (columns: string[]) => ({
   large: columns.length > 8
-    ? { '--text-sm': '0.63rem', '--text-xs': '0.6rem', '--spacing': '0.17rem' }
+    ? { '--text-sm': '0.63rem', '--text-xs': '0.6rem', '--spacing': columns.length > 11 ? '0.1rem' : '0.17rem' }
     : { '--text-sm': '0.72rem', '--text-xs': '0.66rem', '--spacing': '0.2rem' },
 });
 interface Table {
@@ -41,11 +44,12 @@ interface Table {
   parentId?: string;
   /** Its Chinese is in src/translations/zh-Hans.translation.ts, under the page and the id of the table: here a title has one language. */
   title: string;
-  /** Only lines with more than zero of this are printed. */
-  above: string;
+  /** Only lines with more than zero of this are printed. Without it, all of them. */
+  above?: string;
   sort: string[];
 }
-const table = (id: string, { above, sort, ...lines }: Table, columns: string[], visibleWhen?: string) => ({
+/** Stage 4 names its tables itself: a work order has two. */
+export const table = (id: string, { above, sort, ...lines }: Table, columns: string[], visibleWhen?: string) => ({
   type: 'page:section' as const,
   id: `${id}_section`,
   visibleWhen,
@@ -57,7 +61,7 @@ const table = (id: string, { above, sort, ...lines }: Table, columns: string[], 
       properties: {
         ...lines,
         readonly: true,
-        filter: [{ field: above, operator: 'greater_than' as const, value: 0 }],
+        ...(above ? { filter: [{ field: above, operator: 'greater_than' as const, value: 0 }] } : {}),
         sort: sort.map((field) => ({ field, order: 'asc' as const })),
         columns: columns.map((name) => ({ name })),
       },
@@ -79,24 +83,37 @@ export const openLinesOf = (customer: string, visibleWhen: string) =>
     visibleWhen,
   );
 
-/** How many lines have no price yet. The total leaves them out (rule 28). Only for who sees prices: the others may not ask by price. */
-export const linesWithoutPrice = (childObject: string, relationshipField: string, visibleWhen: string) => [
-  // Above the number and not its `prefix`, which has one language.
-  remark({ en: 'Lines without a price, not in the total:', 'zh-Hans': '没有价格的行数（未计入合计）：' }, visibleWhen),
-  {
-    type: 'element:number' as const,
-    id: 'erp_lines_without_price',
-    visibleWhen,
-    // The platform prints a number as large as on a dashboard.
-    responsiveStyles: { large: { '--text-3xl': '0.875rem' } },
-    dataSource: {
-      object: childObject,
-      filter: [
-        { field: relationshipField, operator: 'equals' as const, value: '{record_id}' },
-        { field: 'quantity', operator: 'greater_than' as const, value: 0 },
-        { field: 'price', operator: 'is_null' as const },
-      ],
-    },
-    properties: { aggregate: 'count' as const },
+/**
+ * What stands below the lines of an order for who sees prices: the total, how many lines have no price yet, which it leaves out (rule 28), and the tax.
+ * It is one block, so that no sheet ends between a label and its figure. The others may not even ask by price.
+ */
+export const totalOf = (childObject: string, relationshipField: string, visibleWhen: string) => ({
+  type: 'page:section' as const,
+  id: 'erp_total_section',
+  visibleWhen,
+  // Not in `responsiveStyles`: there the linter of 19.0.0 takes this property for a typing error (objectstack-ai/objectstack#45073).
+  style: { breakInside: 'avoid' },
+  properties: {
+    children: [
+      details(['total']),
+      // Above the number and not its `prefix`, which has one language.
+      remark({ en: 'Lines without a price, not in the total:', 'zh-Hans': '没有价格的行数（未计入合计）：' }),
+      {
+        type: 'element:number' as const,
+        id: 'erp_lines_without_price',
+        // The platform prints a number as large as on a dashboard.
+        responsiveStyles: { large: { '--text-3xl': '0.875rem' } },
+        dataSource: {
+          object: childObject,
+          filter: [
+            { field: relationshipField, operator: 'equals' as const, value: '{record_id}' },
+            { field: 'quantity', operator: 'greater_than' as const, value: 0 },
+            { field: 'price', operator: 'is_null' as const },
+          ],
+        },
+        properties: { aggregate: 'count' as const },
+      },
+      remark({ en: 'Prices are without tax.', 'zh-Hans': '价格不含税。' }),
+    ],
   },
-];
+});

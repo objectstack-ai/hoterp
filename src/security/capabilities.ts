@@ -22,7 +22,7 @@ export const PostCorrection = defineCapability({
 export const ReverseMovement = defineCapability({
   name: 'erp_reverse_movement',
   label: 'Reverse stock movements',
-  description: 'Reverse a posted movement, receipt or delivery.',
+  description: 'Reverse a posted movement, receipt or delivery, and an issue or return of materials.',
   scope: 'org',
 });
 export const PostCount = defineCapability({
@@ -34,7 +34,7 @@ export const PostCount = defineCapability({
 export const SeeCosts = defineCapability({
   name: 'erp_see_costs',
   label: 'See and enter costs',
-  description: 'See and enter the unit cost on receipt lines, and what suppliers ask: prices, discounts, amounts and totals in purchasing.',
+  description: 'See and enter the unit cost on receipt lines, what suppliers ask: prices, discounts, amounts and totals in purchasing, and the hourly rates of work centers.',
   scope: 'org',
 });
 export const SeeSalesPrices = defineCapability({
@@ -77,5 +77,73 @@ export const SeeFreeStock = defineCapability({
   name: 'erp_see_free_stock',
   label: 'See free and reserved stock',
   description: 'See for each warehouse how much of an item is reserved, free and on order.',
+  scope: 'org',
+});
+// Making (docs/stages/04/design.md).
+export const KeepBills = defineCapability({
+  name: 'erp_keep_bills',
+  label: 'Activate bills of materials',
+  description: 'Activate bills of materials and make new versions of them.',
+  scope: 'org',
+});
+export const KeepWorkOrders = defineCapability({
+  name: 'erp_keep_work_orders',
+  label: 'Release and change work orders',
+  description: 'Load a bill of materials into a work order, release, reopen, finish, cancel and copy work orders, and change their dates.',
+  scope: 'org',
+});
+export const EnterIssues = defineCapability({
+  name: 'erp_enter_issues',
+  label: 'Prepare issues and returns of materials',
+  description: 'Make draft issues and returns for a work order, and fill in batches.',
+  scope: 'org',
+});
+export const PostIssues = defineCapability({
+  name: 'erp_post_issues',
+  label: 'Post issues and returns of materials',
+  description: 'Post materials that are issued for a work order or brought back, except goods dated back of a batch that has expired since.',
+  scope: 'org',
+});
+export const ReportProduction = defineCapability({
+  name: 'erp_report_production',
+  label: 'Report production',
+  description: "Start and stop work at an operation, and post one's own production reports.",
+  scope: 'org',
+});
+export const ManageProductionReports = defineCapability({
+  name: 'erp_manage_production_reports',
+  label: 'Manage production reports',
+  description: "Post, stop and reverse everybody's production reports.",
+  scope: 'org',
+});
+export const TraceBatches = defineCapability({
+  name: 'erp_trace_batches',
+  label: 'Trace batches',
+  description: 'See where a batch went and what is in it.',
+  scope: 'org',
+});
+export const SeeShortMaterials = defineCapability({
+  name: 'erp_see_short_materials',
+  label: 'See short materials',
+  description: 'See which materials work orders still need, what is there for them and what is short.',
+  scope: 'org',
+});
+// Maintenance (docs/stages/06-equipment/design.md). The design names the capability for the costs. The two others say which set an action asks for.
+export const SeeMaintenanceCosts = defineCapability({
+  name: 'erp_see_maintenance_costs',
+  label: 'See and enter maintenance costs',
+  description: 'See and enter what an outside firm charged for a maintenance job.',
+  scope: 'org',
+});
+export const WorkOnMaintenance = defineCapability({
+  name: 'erp_work_on_maintenance',
+  label: 'Work on maintenance jobs',
+  description: 'Start and finish maintenance jobs, make the next job of a plan now, ask for parts, cancel a job without a plan, and say that a machine stands still or runs again.',
+  scope: 'org',
+});
+export const ManageMaintenance = defineCapability({
+  name: 'erp_manage_maintenance',
+  label: 'Manage maintenance jobs',
+  description: 'Cancel a maintenance job of a plan, and reopen a job.',
   scope: 'org',
 });

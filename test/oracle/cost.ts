@@ -94,8 +94,8 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
   const exports: { through: Day; accounts: Map<string, bigint>; closing: Closing }[][] = [];
   let ownAccountForBroughtBack = true;
 
-  const { through, days, itemOn, isStock, keeps, rowOf, orderLineOf, isReversed, billCosts } =
-    createValuation({ stock, trade, data, bills, entries, orderCosts, homeCurrency });
+  const valuations = createValuation({ stock, trade, data, bills, entries, orderCosts, homeCurrency });
+  const { through, days, itemOn, isStock, keeps, rowOf, orderLineOf, isReversed, billCosts } = valuations;
   const today = () => dayOf(now());
 
   // ---- What an order line is expected to cost ----
@@ -121,7 +121,8 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
     const { currency, lines } = trade.orderOf(id);
     const amounts = amountsWithTax(id);
     lines.forEach((line, at) => {
-      if (!line.confirmed || itemOf(line.item).kind === 'service') return;
+      // Rule 291: work done outside is a service with a cost.
+      if (!line.confirmed || (itemOf(line.item).kind === 'service' && line.operation === null)) return;
       const key = keyOf(id, String(line.line));
       const before = orderCosts.get(key) ?? [];
       const row: OrderCost = { day, amount: amounts[at], ordered: line.ordered, currency, confirmedOn: day, rate: rateFor(currency, day) };
@@ -521,6 +522,8 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
       { day, amount: amount === null ? null : formatDecimal(amount), ordered: formatDecimal(ordered), rate: rate && Number(rate.digits) / Number(rate.scale) }
     )),
     margins: (by = ADMINISTRATOR) => seen(by, 'read margins', margins),
+    /** For what work done outside costs. */
+    inside: { ...valuations, orderCosts },
 
     // ---- The month ----
 
