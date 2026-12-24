@@ -124,6 +124,22 @@ describe('bills', () => {
 });
 
 describe('work orders', () => {
+  it('rule 103: a draft that becomes a bill of another product takes the next number of that one', () => {
+    recipe('LEG 1', 'LEG', boards);
+    ok(model.making.newVersion('LEG 1', 'other'));
+    expect(model.making.saveBill({ id: 'other', item: 'TOP', makes: 1, lines: boards })).toEqual(OK);
+    expect(model.making.bill('other')).toMatchObject({ item: 'TOP', version: 1 });
+    expect(model.making.saveBill({ id: 'other', item: 'DESK', makes: 1, lines: boards })).toEqual(OK);
+    expect(model.making.bill('other')).toMatchObject({ item: 'DESK', version: 2 });
+    expect(model.making.saveBill({ id: 'other', item: 'DESK', makes: 2, lines: boards })).toEqual(OK);
+    expect(model.making.bill('other').version).toBe(2);
+    // Its number of legs is free again.
+    ok(model.making.newVersion('LEG 1', 'LEG 2'));
+    expect(model.making.bill('LEG 2').version).toBe(2);
+    ok(model.making.activate('other'));
+    expect(model.making.saveBill({ id: 'other', item: 'LEG', makes: 1, lines: boards })).toEqual(refusedBy(103));
+  });
+
   it('rule 104: takes a bill that was activated and makes its product, and all that the bill says', () => {
     ok(bill(boards, { makes: 3, mayExceed: '12.5', operations: [{ number: 20, setup: '0.5', minutes: 10 }] }));
     plan('A', 'TOP', 4);
@@ -173,11 +189,49 @@ describe('work orders', () => {
     expect(model.making.loadBill('B')).toEqual(refusedBy(104));
   });
 
-  it('rule 104: the numbers of the lines that Load Bill replaces are not given again', () => {
+  it('rule 104: the lines that Load Bill writes are numbered 1, 2, 3 again', () => {
     plan('A', 'DESK', 1);
+    ok(change('A', ({ materials, operations }) => ({
+      materials: [...materials.slice(1), { item: 'OIL', quantity: 1 }], operations: [...operations, { number: 30, reported: true }],
+    })));
+    expect(model.making.order('A').materials.map(({ line }) => line)).toEqual([2, 3, 4, 5]);
     ok(model.making.loadBill('A'));
-    expect(model.making.order('A').materials.map(({ line }) => line)).toEqual([5, 6, 7, 8]);
-    expect(model.making.order('A').operations.map(({ line }) => line)).toEqual([3, 4]);
+    expect(model.making.order('A').materials.map(({ line, item }) => [line, item])).toEqual(DESK_LINES.map(({ item }, index) => [index + 1, item]));
+    expect(model.making.order('A').operations.map(({ line, number }) => [line, number])).toEqual([[1, ASSEMBLE], [2, CHECK]]);
+    // What is added next goes on from there.
+    ok(change('A', ({ materials, operations }) => ({ materials: [...materials, { item: 'OIL', quantity: 1 }], operations: [...operations, { number: 30 }] })));
+    expect([material('OIL').line, model.making.order('A').operations.at(-1)!.line]).toEqual([5, 3]);
+  });
+
+  it('rule 104: may make more by is that of the bill when left out, and a 0 that was typed stays 0', () => {
+    recipe('TOP 1', 'TOP', boards, { mayExceed: 10 });
+    plan('A', 'TOP', 1);
+    plan('B', 'TOP', 1, { mayExceed: 0 });
+    plan('C', 'TOP', 1, { bill: null });
+    expect(['A', 'B', 'C'].map((id) => model.making.order(id).mayExceed)).toEqual(['10', '0', '0']);
+  });
+
+  it('rule 106: an order may name no warehouse for materials, but each material of a released one has its own', () => {
+    plan('A', 'DESK', 10, { from: null });
+    expect(model.making.order('A')).toMatchObject({ from: null, materials: DESK_LINES.map(() => ({ warehouse: null })) });
+    expect(model.making.checkMaterials('A')).toMatchObject(DESK_LINES.map(() => ({ warehouse: null, there: '0' })));
+    expect(model.making.release('A')).toEqual(refusedBy(106));
+    ok(change('A', ({ materials }) => ({ materials: materials.map((one) => ({ ...one, warehouse: one.item === 'LEG' ? 'SHOP' : 'MAIN' })) })));
+    release('A');
+    // Named by materials only, a warehouse is in use all the same.
+    expect(model.saveWarehouse('SHOP', false)).toEqual(refusedBy(11));
+    reopen('A');
+    ok(change('A', ({ materials }) => ({ materials: [...materials, { item: 'OIL', quantity: 1 }] })));
+    expect(model.making.release('A')).toEqual(refusedBy(106));
+    // It asks for nothing until Release, so the order can be finished with it.
+    expect(model.making.finish('A')).toEqual(OK);
+    reopen('A');
+    // Another warehouse for the order later is for what is added from then on.
+    ok(change('A', () => ({ from: 'SHOP' })));
+    expect([material('TOP').warehouse, material('OIL').warehouse]).toEqual(['MAIN', null]);
+    ok(setMaterial('A', 'OIL', { warehouse: undefined }));
+    expect(material('OIL').warehouse).toBe('SHOP');
+    release('A');
   });
 
   it.each<[string, () => unknown]>([
@@ -855,6 +909,29 @@ describe('issues and returns', () => {
     expect(model.making.proposeReturn('A', 'C')).toEqual({ ok: true, made: [], drafts: ['one', 'B', 'two'] });
   });
 
+  it('rule 113: without a warehouse on the order, Return makes a draft for each one that its materials name', () => {
+    full();
+    holds([['LEG', 10]], { to: 'SHOP' });
+    // GLUE and TOP come from MAIN, the legs between them from SHOP.
+    without('A', 'DESK', 1, [
+      { item: 'GLUE', quantity: 2, warehouse: 'MAIN' }, { item: 'LEG', quantity: 4, how: 'by hand', warehouse: 'SHOP' }, { item: 'TOP', quantity: 1, how: 'by hand', warehouse: 'MAIN' },
+    ], { from: null });
+    expect(model.making.proposeReturn('A', 'none')).toEqual({ ok: true, made: [] });
+    // The legs are fetched from MAIN after all, and go back to where the order has them.
+    ok(issueFor('A', [['GLUE', 2, 'L1'], ['LEG', 4], ['TOP', 1]]));
+    expect(model.making.proposeReturn('A', 'B')).toEqual({ ok: true, made: ['B-1', 'B-2'] });
+    expect(['B-1', 'B-2'].map(model.making.issue)).toMatchObject([
+      { kind: 'return', warehouse: 'MAIN', lines: [{ material: 1, batch: 'L1', quantity: '2' }, { material: 3, quantity: '1' }] },
+      { kind: 'return', warehouse: 'SHOP', lines: [{ material: 2, quantity: '4' }] },
+    ]);
+    expect(model.making.proposeReturn('A', 'C')).toEqual({ ok: true, made: [], drafts: ['B-1', 'B-2'] });
+    ok(model.making.deleteIssue('B-1'));
+    ok(model.making.postIssue('B-2'));
+    expect([model.onHand('LEG', 'MAIN'), model.onHand('LEG', 'SHOP')]).toEqual(['996', '14']);
+    // One warehouse left, and still a name of its own.
+    expect(model.making.proposeReturn('A', 'C')).toEqual({ ok: true, made: ['C-1'] });
+  });
+
   it('rule 113: a batch that has expired comes back', () => {
     model.saveBatch({ item: 'GLUE', number: 'L2', expires: T(5) });
     holds([['GLUE', 1, 'L2']]);
@@ -1025,6 +1102,20 @@ describe('reports', () => {
     expect(() => model.making.batch('PANEL', 'SCRAP')).toThrow();
   });
 
+  it('rule 118: a number of blanks counts as none', () => {
+    recipe('PAINT 1', 'PAINT', [{ item: 'OIL', quantity: 0.6 }]);
+    holds([['OIL', 50]]);
+    toMake('A', 50, 'PAINT');
+    ok(did('A', 10, 1, 0, { batch: '  ' }));
+    ok(did('A', 10, 1, 0, { batch: '' }));
+    expect(model.onHand('PAINT', 'MAIN', '000001')).toBe('2');
+    toMake('B', 2, 'PANEL', { bill: null, operations: DESK_STEPS });
+    ok(did('B', ASSEMBLE, 1, 0, { batch: ' ' }));
+    full();
+    toMake('C', 1);
+    ok(did('C', ASSEMBLE, 1, 0, { batch: ' ' }));
+  });
+
   it('rule 118: a batch of another item with the same number says nothing', () => {
     model.saveBatch({ item: 'GLUE', number: '000001' });
     holds([['GLUE', 1, '000001']]);
@@ -1082,6 +1173,14 @@ describe('reports', () => {
     expect(model.making.reportOf('three').minutes).toBe(0);
     reopen('A');
     expect(model.making.start('A', 20, 'Ann', 'four')).toEqual(refusedBy(107));
+  });
+
+  it('rule 119: a reason without anything scrapped is taken off', () => {
+    full();
+    toMake('A', 10);
+    ok(assemble(1, 0, { id: 'good', reason: 'work' }));
+    ok(assemble(1, 1, { id: 'bad', reason: 'work' }));
+    expect(['good', 'bad'].map((id) => model.making.reportOf(id).reason)).toEqual([undefined, 'work']);
   });
 
   it('rule 119: everybody has a started draft of their own at each operation of each order', () => {
@@ -1346,8 +1445,6 @@ describe('mistakes of a test', () => {
       () => model.making.whereDidItGo('GLUE', 'NONE'),
     ];
     for (const [index, mistake] of mistakes.entries()) expect(mistake, String(index)).toThrow();
-    ok(model.making.newVersion('DESK 1', 'DESK 2'));
-    expect(() => model.making.saveBill({ id: 'DESK 2', item: 'TOP', makes: 1, lines: [] })).toThrow();
   });
 });
 

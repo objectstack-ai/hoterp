@@ -91,6 +91,17 @@ describe('The notice of too much reserved', () => {
     ]);
   });
 
+  it('counts what can be used, not what is on order, also in a place that a level watches', async () => {
+    const level = await room.create('manager', 'erp_reorder_level', { item: room.idOf('DESK'), warehouse: room.idOf('MAIN'), minimum: 1, target: 60 });
+    await tooMuch();
+    await room.did('purchase', 'confirm', await room.draftOrder('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity: 20 }] }));
+    await room.check();
+    // Rule 48: 7 + 20 - 10 = 17, so it does not run low. Rule 42: 10 are reserved and 7 can be used.
+    const [{ usable_quantity, projected_quantity, is_low }] = await room.rows('erp_reorder_level', { id: level.id });
+    expect([Number(usable_quantity), Number(projected_quantity), Boolean(is_low)]).toEqual([7, 17, false]);
+    expect((await room.told(1)).map(({ title }) => title)).toEqual([TITLE]);
+  });
+
   it('writes one again that was never sent, and leaves alone one that is on its way', async () => {
     await tooMuch();
     const place = { item: room.idOf('DESK'), warehouse: room.idOf('MAIN') };

@@ -160,8 +160,9 @@ stage 1. A reversal cannot be reversed.
      the item has lost since stays on the line, and on a copy of it, and only the first Activate of the version refuses it.
 102. **Activate** makes this version the active one and retires the one that was; an item never has more than one active version. Several
      at once are carried out one after the other, by item code and version; the first that is refused ends it, and the answer names it and
-     how many are active; those stay active. The first Activate of a version computes the base quantity of every line and keeps it,
-     whatever a unit holds later. A retired version can be activated again, which computes nothing. Refused: a version that is active
+     how many are active; those stay active. One of several that is active already is passed over, so that the same rows can be ticked again.
+     After 15 seconds it ends too, says how many are left, and is pressed again for them. The first Activate of a version computes the base quantity of every line and keeps it,
+     whatever a unit holds later. A retired version can be activated again, which computes nothing. Refused: a single version that is active
      already, an inactive product or component, one whose base unit is no longer the one stored, at the first Activate a line whose unit
      the item no longer has, no line or more than 200, more than 50 operations, two operations with one number, a line whose operation is
      not a reported one of this bill, an item with batches that is taken *when reported* (rule 116), and a bill that comes back to its own
@@ -193,7 +194,9 @@ stage 1. A reversal cannot be reversed.
      number 10, *Make*, in the company's language. The last operation by number is always reported. The operation of a material is a reported one of this order. A
      material with batches is issued by hand. Both dates may be empty; the due date is not before the start. A material may be the product
      itself, to rework finished goods, but only by hand. Materials that are short do not stop Release: its answer names them, and says so
-     if the order has no materials at all.
+     if the order has no materials at all. The order's warehouse for materials may stay empty. Then a material without one can be
+     saved, because its line comes from the bill, and Release refuses it. A warehouse the order gets later goes only into lines that are
+     saved after it without one.
 107. A released or finished order is not edited: Reopen it. It keeps its number, and until it is released again *to make* and *required*
      stay as they were and nothing can be posted for it, a return or a reversal neither. **Change Dates** sets *start on*, *due on* and
      the note of a released order without reopening it; the due date is not before the start here either. On a reopened order:
@@ -250,7 +253,7 @@ stage 1. A reversal cannot be reversed.
      of which more was issued than returned, and that quantity in it, less what other draft returns for the order hold of it (a line
      without a material counts as in rule 112), to be lowered or deleted. Nothing left, no draft: the user is told which drafts hold it,
      or that nothing is out. An order that names no warehouse for materials gets one draft for each warehouse its materials name, as in
-     rule 112. Taken materials can be returned too, on lines added by hand. After every posting, no material and no batch of
+     rule 112, in the order in which the materials first name them. Taken materials can be returned too, on lines added by hand. After every posting, no material and no batch of
      it is ever used less than zero.
 
 ### Reporting
