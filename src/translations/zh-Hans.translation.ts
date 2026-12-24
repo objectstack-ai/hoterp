@@ -1,0 +1,99 @@
+import type { TranslationData } from '@objectstack/spec/system';
+import { datasets } from './zh-Hans/datasets.js';
+import { hookRefusals } from './zh-Hans/hooks.js';
+import * as objects from './zh-Hans/objects/index.js';
+
+/**
+ * Simplified Chinese (`zh-Hans`). Objects, datasets and refusals have files of their own in zh-Hans/, and the terms are listed in
+ * zh-Hans/words.ts. The headings of the printed pages are translated where they are written, in src/pages/.
+ */
+export const zhHans: TranslationData = {
+  objects,
+  datasets,
+  hooks: hookRefusals,
+  apps: {
+    erp_app: {
+      label: 'HotERP',
+      navigation: {
+        nav_home: { label: '首页' },
+        nav_stock: { label: '库存' },
+        nav_movements: { label: '出入库单' },
+        nav_counts: { label: '盘点单' },
+        nav_ledger: { label: '库存台账' },
+        nav_past_date: { label: '历史库存' },
+        nav_running_low: { label: '低库存' },
+        nav_expiring: { label: '即将到期的批次' },
+        nav_closing: { label: '库存关账' },
+        nav_master_data: { label: '基础资料' },
+        nav_items: { label: '物料' },
+        nav_item_groups: { label: '物料组' },
+        nav_warehouses: { label: '仓库' },
+        nav_batches: { label: '批次' },
+        nav_reorder_levels: { label: '补货设置' },
+        nav_customers: { label: '客户' },
+        nav_suppliers: { label: '供应商' },
+        nav_manual: { label: '用户手册' },
+      },
+    },
+  },
+  dashboards: {
+    erp_stock_home: {
+      label: '首页',
+      description: '今天库存中需要处理的事项。',
+      widgets: {
+        running_low: { title: '低库存' },
+        draft_movements: { title: '草稿出入库单' },
+        expiring_batches: { title: '30 天内到期的批次' },
+        draft_counts: { title: '待过账的盘点单' },
+        count_again: {
+          title: '需要重新盘点',
+          description: '盘点后又有出入库或冲销的货物。这里没有列出任何货物时，就不需要重新盘点。',
+        },
+      },
+    },
+  },
+  reports: {
+    erp_expiring_batches: { label: '即将到期的批次', description: '30 天内到期、仍有库存的批次，按仓库列出，最先到期的排在最前。' },
+    erp_stock_on_a_past_date: {
+      label: '历史库存',
+      description: '两个日期都要填写：第一笔出入库之前的某一天，以及要查询的那一天。否则显示今天的库存。',
+    },
+  },
+  positions: {
+    erp_administrator: { label: 'HotERP 管理员', description: '可以做仓管员、库存主管和基础资料管理员的全部工作。' },
+    erp_master_data: { label: '基础资料管理员', description: '维护物料、仓库、批次、客户和供应商。' },
+    erp_sees_costs: { label: '可查看成本', description: '可以查看和填写入库的单位成本。' },
+    erp_stock_clerk: { label: '仓管员', description: '办理入库、出库、调拨和盘点。' },
+    erp_stock_manager: { label: '库存主管', description: '可以做仓管员的全部工作，还可以更正库存、过账盘点单、冲销和关账。' },
+  },
+  permissions: {
+    erp_employee: { label: '员工', description: '可以查看物料、仓库和现有库存。每个成员都有这项权限。' },
+    erp_master_data: { label: '基础资料', description: '维护物料、仓库、批次、客户和供应商。' },
+    erp_sees_costs: { label: '可查看成本', description: '额外允许查看和填写入库明细的单位成本，适合由仓管员填写成本的公司。' },
+    erp_stock_clerk: { label: '仓管员', description: '办理入库、出库、调拨和盘点。' },
+    erp_stock_manager: { label: '库存主管', description: '包含仓管员的全部权限，还可以过账更正和盘点单、冲销、关账以及查看成本。' },
+  },
+  books: {
+    erp_user_manual: { label: 'HotERP 用户手册', description: '公司如何用 HotERP 管理库存。', groups: { stock: { label: '库存' } } },
+  },
+  mappings: {
+    erp_customer_spreadsheet: { label: '从表格导入客户' },
+    erp_item_spreadsheet: { label: '从表格导入物料' },
+    erp_item_unit_spreadsheet: { label: '从表格导入物料的其他单位' },
+    erp_stock_movement_line_spreadsheet: { label: '从表格导入出入库明细' },
+    erp_supplier_spreadsheet: { label: '从表格导入供应商' },
+    erp_warehouse_spreadsheet: { label: '从表格导入仓库' },
+  },
+  packages: { 'app.objectstack.hoterp': { name: 'HotERP' } },
+  pages: {
+    erp_count: { label: '盘点单' },
+    erp_counting_sheet: { label: '盘点表' },
+    erp_movement_slip: { label: '出入库单据' },
+  },
+  flows: {
+    erp_low_stock_notice: {
+      label: '低库存通知',
+      nodes: { start: { label: '物料低于最低库存' }, tell_keeper: { label: '通知仓库负责人' }, end: { label: '结束' } },
+    },
+  },
+};

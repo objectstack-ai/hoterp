@@ -1209,3 +1209,14 @@ MAIN holds 8 GLUE of L1. Order A for 100 DESK and then order B for 60 DESK are r
 **Answer.** Reserved: A 5, B 3. B's draft is of 3. The draft for A is of 5: what B's draft takes too much is not taken from A's reservation.
 
 Rules 112, 124.
+
+### EX-04-124 By hand from now on
+
+MAIN is full. An order for 10 DESK is released and reopened. LEG is set to *by hand*, then a draft issue of 40 LEG for that material is
+saved. The order is released, the draft is posted, Assemble 10. In another case the draft issue is saved first and LEG is set to *by hand*
+after it.
+
+**Answer.** Released and posted. Assemble takes TOP 10 and SCREW 168 and no LEG: LEG on hand 960, still needed 0. In the other case the
+change is refused, and LEG is taken when reported as before.
+
+Rules 107, 116.
