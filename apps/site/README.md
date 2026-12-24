@@ -19,7 +19,7 @@ import templates (`content/templates.md`) and the pages for whoever runs the ser
 are written in this directory. After a new page in `src/docs/`, nothing has to be done here.
 
 The documentation has four areas, the tabs at its top: *Start*, *User Manual*, *Install and Run*, *Make It Yours*. `areas` in `scripts/collect.mjs`
-says which page stands where. A new chapter of the manual comes from `src/books/user-manual.book.ts` and needs nothing there.
+says which page stands where. A new chapter of the manual comes from `src/books/user-manual.book.ts` and needs no change in `collect.mjs`.
 
 The home page says that something works only when a release has it. As long as the README says at its top that there is no release yet, the
 site says so too, in the same words. Everything else is under *What comes next*.

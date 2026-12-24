@@ -148,7 +148,11 @@ const areas = {
   run: ['Install and Run', 'For the administrator of the server', ['install', ...run]],
   make: ['Make It Yours', 'Fields of your own, the API, the source', [...make, 'change']],
 };
-for (const [area, [title, description, pages]] of Object.entries(areas)) write(`docs/(${area})/meta.json`, JSON.stringify({ title, description, root: true, pages }));
+for (const [area, [title, description, pages]] of Object.entries(areas)) {
+  const lost = readdirSync(join(out, `docs/(${area})`)).filter((name) => !pages.some((path) => path.split('/')[0] === name.replace(/\.md$/, '')));
+  if (lost.length > 0) fail(`docs/(${area}): ${lost.join(', ')} is not in the menu`);
+  write(`docs/(${area})/meta.json`, JSON.stringify({ title, description, root: true, pages }));
+}
 write('docs/meta.json', JSON.stringify({ pages: Object.keys(areas).map((area) => `(${area})`) }));
 
 // ── The roadmap ─────────────────────────────────────────────────────────────
