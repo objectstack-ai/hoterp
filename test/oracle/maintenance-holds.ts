@@ -12,8 +12,8 @@ export interface WorkshopBooks {
   timeZone: string;
   equipment: (Pick<Equipment, 'code'> & { active: boolean; standingSince: number | null })[];
   plans: (Required<Pick<Plan, 'id' | 'equipment' | 'active' | 'every' | 'unit' | 'countedFrom' | 'firstDue' | 'daysBefore'>> & { nextDue: Day; lastDone: Day | null })[];
-  jobs: (Pick<Job, 'id' | 'number' | 'kind' | 'equipment' | 'plan' | 'status' | 'due' | 'overdue' | 'faultOn' | 'foundBy' | 'doneOn' | 'cancelledOn' | 'countsAsDone' | 'workDone'> & {
-    steps: Pick<Job['steps'][number], 'step' | 'what' | 'result' | 'note'>[];
+  jobs: (Pick<Job, 'id' | 'number' | 'kind' | 'equipment' | 'plan' | 'status' | 'due' | 'overdue' | 'faultOn' | 'foundBy' | 'doneOn' | 'cancelledOn' | 'cancelledWhenDue' | 'workDone'> & {
+    steps: Pick<Job['steps'][number], 'step' | 'what' | 'result' | 'note' | 'repair'>[];
     parts: Pick<Job['parts'][number], 'part' | 'asked'>[];
   })[];
   standstills: Pick<Standstill, 'id' | 'equipment' | 'from' | 'to' | 'hours'>[];
@@ -35,7 +35,6 @@ const list = () => {
 export function amiss(books: WorkshopBooks): string[] {
   const { now, timeZone, equipment, plans, jobs, standstills, movements } = books;
   const jobCalled = new Map(jobs.map((job) => [job.id, job]));
-  const repairs = jobs.filter(({ foundBy }) => foundBy !== null);
   const { found, say } = list();
   const today = dayAt(now, timeZone);
 
@@ -63,7 +62,7 @@ export function amiss(books: WorkshopBooks): string[] {
     const days = own.filter((job) => !isUnfinished(job)).map((job) => (job.doneOn ?? job.cancelledOn)!);
     say(days.every((day, index) => index === 0 || day >= days[index - 1]), `rule 164: the jobs of ${plan.id} are not done in order: ${days.join(', ')}`);
 
-    const last = own.filter(({ status, countsAsDone }) => status === 'done' || (status === 'cancelled' && countsAsDone)).at(-1);
+    const last = own.filter(({ status, cancelledWhenDue }) => status === 'done' || (status === 'cancelled' && cancelledWhenDue)).at(-1);
     say(plan.lastDone === (own.filter(({ status }) => status === 'done').at(-1)?.doneOn ?? null), `${plan.id} was last done on ${plan.lastDone}`);
     const wrong = `rule 156: ${plan.id} is next due on ${plan.nextDue}, after ${last?.id}`;
     if (!last) say(plan.nextDue === plan.firstDue, wrong);
@@ -87,19 +86,19 @@ export function amiss(books: WorkshopBooks): string[] {
     say(!plan || plan.equipment === job.equipment, `${id} is for ${job.equipment}, and its plan is not`);
     say(isUnfinished(job) || !job.overdue, `rule 160: ${id} is ${status} and overdue`);
     say((status === 'done') === (doneOn !== null), `${id} is ${status}, done on ${doneOn}`);
-    if (foundBy !== null) say(jobCalled.get(foundBy)?.equipment === job.equipment, `rule 165: ${id} is not for the machine of ${foundBy}`);
+    if (foundBy !== null) {
+      const from = jobCalled.get(foundBy);
+      say(from?.equipment === job.equipment, `rule 165: ${id} is not for the machine of ${foundBy}`);
+      say(from?.steps.some(({ repair }) => repair === id) === true, `rule 165: ${id} is from no step of ${foundBy}`);
+    }
     for (const { part, asked } of job.parts) {
       const movement = movements.find((one) => one.id === asked?.movement);
       say(asked === null || (movement !== undefined && movement.status !== 'reversed' && movement.lines.some(({ line }) => line === asked.line)),
         `rule 172: part ${part} of ${id} has been asked for on a line that is gone or taken back`);
     }
-    // A step goes into a repair once. Told apart by their words, so this holds while nobody rewrites the steps of a repair.
-    const inRepairs = repairs.filter((one) => one.foundBy === id).flatMap((one) => one.steps.map(({ what }) => what));
-    const times = (words: string[], what: string) => words.filter((one) => one === what).length;
-    for (const what of new Set([...inRepairs, ...steps.map((step) => step.what)])) {
-      say(times(inRepairs, what) <= times(steps.map((step) => step.what), what), `rule 165: *${what}* of ${id} went into a repair twice`);
-      const broken = times(steps.filter(({ result }) => result === 'not OK').map((step) => step.what), what);
-      say(status !== 'done' || broken <= times(inRepairs, what), `rule 165: *${what}* of ${id} is not OK and went into no repair`);
+    for (const { step, result, repair } of steps) {
+      say(repair === null || jobCalled.get(repair)?.foundBy === id, `rule 165: step ${step} of ${id} went into ${repair}, which is not from ${id}`);
+      say(status !== 'done' || result !== 'not OK' || repair !== null, `rule 165: step ${step} of ${id} is not OK and went into no repair`);
     }
     if (status !== 'done') continue;
     say(doneOn! <= today, `rule 164: ${id} is done later than today`);
@@ -140,8 +139,11 @@ export function amissAfterCheck(books: WorkshopBooks): string[] {
 export function rewritten(before: WorkshopBooks, after: WorkshopBooks): string[] {
   const jobs = new Map(after.jobs.map((job) => [job.id, job]));
   const fixed = ({ number, equipment, plan, faultOn, foundBy, due }: BookJob) => [number, equipment, plan, faultOn, foundBy, plan === null ? null : due];
+  /** Rule 165: a step goes into a repair once, for good. */
+  const keepsRepairs = (was: BookJob, job: BookJob) =>
+    was.steps.every(({ step, repair }) => repair === null || job.steps.find((one) => one.step === step)?.repair === repair);
   const whole = (job: BookJob) => [
-    ...fixed(job), job.kind, job.overdue, job.doneOn, job.cancelledOn, job.countsAsDone, job.workDone, job.due,
+    ...fixed(job), job.kind, job.overdue, job.doneOn, job.cancelledOn, job.cancelledWhenDue, job.workDone, job.due,
     ...job.steps.flatMap(({ what, result, note }) => [what, result, note]),
   ];
   return before.jobs.flatMap((was) => {
@@ -150,7 +152,7 @@ export function rewritten(before: WorkshopBooks, after: WorkshopBooks): string[]
     const look = !isUnfinished(was) && job.status === was.status ? whole : fixed;
     const now = look(job);
     const then = look(was);
-    return then.length === now.length && then.every((value, index) => value === now[index]) ? [] : [`${was.id} was rewritten`];
+    return keepsRepairs(was, job) && then.length === now.length && then.every((value, index) => value === now[index]) ? [] : [`${was.id} was rewritten`];
   });
 }
 
