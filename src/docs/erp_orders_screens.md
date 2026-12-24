@@ -42,12 +42,13 @@ for example to one item.
 **To deliver what is there today:** filter **To Deliver** by warehouse, tick the lines and press **Deliver**. See
 [Delivering and Receiving](./erp_orders_delivering.md).
 
-On a phone each line is a card. Its buttons are behind the three dots, for that one line. To deliver or receive a whole order, open the order.
+On a phone each line is a card. A card under **To Deliver** does not show the date promised: open it for that. Its buttons are behind the three
+dots, for that one line. To deliver or receive a whole order, open the order.
 
 ## Stock by Warehouse
 
-Open an item and press **Stock by Warehouse**. There is a row for each active warehouse, and for an inactive one that
-still has the item.
+Open an item and press **Stock by Warehouse**. There is a row for each active warehouse, and for an inactive one while
+it still has the item or an open order.
 
 | Column | Is |
 |---|---|
