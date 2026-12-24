@@ -1,5 +1,6 @@
 import { P } from '@objectstack/spec';
 import { defineHook } from '@objectstack/spec/data';
+import { UNIT_NAMES } from '../mappings/units.js';
 import { QUANTITIES } from '../posting/quantities.js';
 import { refusals } from '../posting/refusals.js';
 
@@ -10,7 +11,9 @@ import { refusals } from '../posting/refusals.js';
  * at once: a line that joins a movement gets the number after the movement's `last_line_number`, and keeps it. The number of a deleted
  * line is not used again. A barcode is looked up, without spaces around it, among the items and then their other units, sets item and unit, and is emptied. A line
  * without a unit is in the item's base unit. A line with neither item nor barcode is refused here, because the platform would complain
- * about the missing unit first, in words for a developer. Only a receipt has a unit cost.
+ * about the missing unit first, in words for a developer. So is a unit that someone enters and the item does not have, such as the word
+ * "box": the grid of 19.0.0 has no picker for it (objectstack-ai/objectstack#44333), so the message names the codes of the item's units.
+ * A unit that the item had and lost stays on the line, and posting refuses it. Only a receipt has a unit cost.
  * Base units per unit and base quantity are computed here as the line is saved, so that posting writes only the lines where they
  * have changed since. They stay empty on a line that posting will refuse. How this was measured: docs/stages/01/trials.md.
  *
@@ -25,7 +28,7 @@ export const KeepMovementLineWithDraft = defineHook({
   events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
   condition: P`previous == null ? record.base_quantity == null : (record.base_units_per_unit == previous.base_units_per_unit && record.base_quantity == previous.base_quantity)`,
   runAs: 'system', // the status of the movement is read-only for a person
-  refusals: refusals('JUST_POSTED', 'DOCUMENT_BUSY', 'ITEM_MISSING', 'BARCODE_UNKNOWN', 'COST_NOT_ON_RECEIPT'),
+  refusals: refusals('JUST_POSTED', 'DOCUMENT_BUSY', 'ITEM_MISSING', 'BARCODE_UNKNOWN', 'COST_NOT_ON_RECEIPT', 'UNIT_NOT_OF_ITEM'),
   body: {
     language: 'js',
     source: `${QUANTITIES}
@@ -75,6 +78,12 @@ export const KeepMovementLineWithDraft = defineHook({
       if (!item) return; // the platform refuses a line of an item that does not exist
       if (!line.unit) line.unit = ctx.input.unit = item.base_unit;
       const unit = line.unit === item.base_unit ? undefined : await Unit.findOne({ where: { item: line.item, unit: line.unit } });
+      if (byPerson && ctx.input.unit && line.unit !== item.base_unit && !unit && (line.unit !== ctx.previous?.unit || line.item !== ctx.previous?.item)) {
+        const names = ${JSON.stringify(UNIT_NAMES)};
+        const codes = [item.base_unit, ...(await Unit.find({ where: { item: line.item }, limit: 100 })).map((other) => other.unit).sort()];
+        const units = codes.map((code) => (names[code] ? code + ' (' + names[code] + ')' : code)).join(', ');
+        throw { code: 'UNIT_NOT_OF_ITEM', reason: 'entered', params: { ...params, item: item.code, unit: String(line.unit), units } };
+      }
       const base = baseQuantity(line, item, unit);
       ctx.input.base_units_per_unit = base.refusal ? null : base.base_units_per_unit;
       ctx.input.base_quantity = base.refusal ? null : base.base_quantity;

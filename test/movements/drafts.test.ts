@@ -94,6 +94,24 @@ describe('A draft movement', () => {
       expect(await room.addLine(id, { quantity: 1 })).toMatchObject({ status: 400, message: 'Line 3: choose an item, or scan its barcode.' });
     });
 
+    it('in a unit of its item, and is told their codes when it is another one', async () => {
+      const { id } = await receipt();
+      const enter = (item: string, unit: string) => room.addLine(id, { item, quantity: 1, unit });
+      const refusal = (item: string, unit: string, codes: string) => ({
+        status: 400,
+        message: `Line 1: ${item} has no unit ${unit}. Under Unit, enter one of these codes: ${codes}.`,
+      });
+      expect(await enter('SCREW', 'box')).toMatchObject(refusal('SCREW', 'box', 'H87 (piece), XBX (box)'));
+      expect(await enter('SCREW', UNITS.kilogram)).toMatchObject(refusal('SCREW', 'KGM', 'H87 (piece), XBX (box)'));
+      expect(await enter('DESK', UNITS.box)).toMatchObject(refusal('DESK', 'XBX', 'H87 (piece)'));
+
+      const { data } = await enter('SCREW', UNITS.box);
+      const line = (data.record ?? data).id;
+      expect(await room.editLine(line, { unit: 'pieces' })).toMatchObject(refusal('SCREW', 'pieces', 'H87 (piece), XBX (box)'));
+      expect(await room.editLine(line, { item: room.idOf('DESK'), unit: UNITS.box })).toMatchObject(refusal('DESK', 'XBX', 'H87 (piece)'));
+      expect(await lineOf(line)).toMatchObject({ item: room.idOf('SCREW'), unit: UNITS.box, base_quantity: 200 });
+    });
+
     it('with a unit cost on receipts only', async () => {
       const costed = await room.draft({ type: 'receipt', to: 'MAIN', lines: [{ item: 'DESK', quantity: 1, unit_cost: 12.5 }] }, 'manager');
       const issue = await room.draft({ type: 'issue', from: 'MAIN', lines: [] });
@@ -199,7 +217,13 @@ describe('A draft movement', () => {
       room.know('TAPE', item);
       const { id } = await room.draft({ type: 'receipt', to: 'MAIN', lines: [{ item: 'TAPE', quantity: 1, unit: UNITS.box }] });
       expect(await room.call('masterData', 'DELETE', `/data/erp_item_unit/${unit.id}`)).toMatchObject({ ok: true });
-      expect(await room.post(id)).toMatchObject({ code: 'UNIT_NOT_OF_ITEM' });
+      // The grid sends every value of a line it saves, so a line that only gets another quantity is not refused for its unit.
+      const [line] = await room.rows('erp_stock_movement_line', { stock_movement: id });
+      expect(await room.editLine(line.id, { quantity: 2, unit: UNITS.box, item })).toMatchObject({ ok: true });
+      expect(await room.post(id)).toMatchObject({
+        code: 'UNIT_NOT_OF_ITEM',
+        message: 'Line 1: TAPE is not handled in this unit. Use its base unit, or add the unit to the item.',
+      });
     });
 
     it('with a batch where none belongs, or one of another item', async () => {

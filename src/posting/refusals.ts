@@ -41,7 +41,11 @@ const REFUSALS = {
   UNIT_NOT_OF_ITEM: {
     message: 'Line {{line}}: {{item}} is not handled in this unit. Use its base unit, or add the unit to the item.',
     status: 400,
-    params: ['line', 'item'],
+    params: ['line', 'item', 'unit', 'units'],
+    reasons: {
+      // units: 'H87 (piece), XBX (box)'
+      entered: { message: 'Line {{line}}: {{item}} has no unit {{unit}}. Under Unit, enter one of these codes: {{units}}.' },
+    },
   },
   TOO_MANY_DECIMALS: {
     message: 'Line {{line}}: {{quantity}} of {{item}} has more decimals than the {{decimals}} this item is kept in.',
@@ -277,7 +281,7 @@ const REFUSALS = {
     params: ['document'],
   },
   TIME_ZONE_NOT_IN_SETTINGS: {
-    message: 'A count needs the time zone from Settings, and the server uses another one. Ask an administrator to remove OS_LOCALIZATION_TIMEZONE from the server and to choose the time zone in Settings, under Localization.',
+    message: 'A count needs the time zone from Setup, and the server uses another one. Ask an administrator to remove OS_LOCALIZATION_TIMEZONE from the server and to choose the time zone in Setup, under Company Settings › Language & Region.',
     status: 409,
   },
   NOTHING_COUNTED: { message: 'Nothing has been counted on {{document}} yet.', status: 400, params: ['document'] },

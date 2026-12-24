@@ -37,13 +37,41 @@ old one and receive it as the new one.
 
 ### Other Units
 
-An item is often bought in another unit than it is kept in. Under **Other Units**, press **Add**, choose the unit, and enter in
-**Holds (Base Units)** how many base units one of it holds: 200 for a box of 200 screws. A receipt of 3 boxes then brings in 600 screws.
+An item is often bought in another unit than it is kept in. Under **Other Units**, press **Add** while you enter
+a new item, or **New** on the page of an item that is there already. Choose the unit, and enter in **Holds (Base Units)** how many base
+units one of it holds: 200 for a box of 200 screws. A receipt of 3 boxes then brings in 600 screws.
 
 - When a box holds 150 from now on, change the number. Documents that are posted already keep the 200 they were posted with.
 - A box may have a barcode of its own. Scanning it enters the item and the unit together.
 - A barcode belongs to one item or one unit only, so that a scan has one answer. HotERP says which item has it already. A
   barcode is kept exactly as it was scanned.
+
+### Codes of Units
+
+Every unit has a short international code. You need it in **Unit** on the line of a movement, and it stands on slips and in reports. An
+item takes only the units it has: its base unit and its other units.
+
+| Unit | Code | Unit | Code |
+|---|---|---|---|
+| piece | `H87` | kilogram | `KGM` |
+| pair | `PR` | gram | `GRM` |
+| dozen | `DZN` | tonne | `TNE` |
+| box | `XBX` | pound | `LBR` |
+| carton | `XCT` | ounce | `ONZ` |
+| case | `XCS` | litre | `LTR` |
+| crate | `XCR` | millilitre | `MLT` |
+| package | `XPK` | US gallon | `GLL` |
+| bag | `XBG` | cubic metre | `MTQ` |
+| sack | `XSA` | metre | `MTR` |
+| bottle | `XBO` | centimetre | `CMT` |
+| drum | `XDR` | millimetre | `MMT` |
+| roll | `XRO` | inch | `INH` |
+| bundle | `XBE` | foot | `FOT` |
+| pallet | `XPX` | yard | `YRD` |
+| square foot | `FTK` | square metre | `MTK` |
+
+The list of the **Base Unit** field shows the name and the code of every unit. A unit that is missing, such as a can, is added by an
+administrator in **Setup**, under **Currency & Units › Units of Measure**, with a code of your own.
 
 ### Groups
 

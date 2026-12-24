@@ -14,10 +14,12 @@ the rest. It keeps who posted what and when, and never lets more go out than is 
 
 ## Before You Start
 
-1. **Set the time zone.** An administrator presses **All apps** on the start page, opens **Setup**, then **Settings › Localization**, and
-   chooses the time zone of your company. It decides which day a movement belongs to. Do this before anything is posted.
-2. **Give people their positions.** One person keeps items and warehouses, one or two are stock managers, and whoever handles goods is a stock
-   clerk. Whoever installed HotERP holds none of these at first. See [Who May Do What](./erp_stock_roles.md).
+1. **Set the time zone.** An administrator presses **All apps** on the start page, opens **Setup**, then **Company Settings › Language &
+   Region**, and chooses the time zone of your company under **Default timezone**. It decides which day a movement belongs to. Do this
+   before anything is posted.
+2. **Give people accounts and positions.** An administrator makes the accounts in **Setup**, under **Users & Organization › Users**, with
+   **Create User**. Then each person gets a position: one person keeps items and warehouses, one or two are stock managers, and whoever
+   handles goods is a stock clerk. Whoever installed HotERP holds none of these at first. See [Who May Do What](./erp_stock_roles.md).
 
 ## Bring Your Lists
 

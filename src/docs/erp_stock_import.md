@@ -14,7 +14,7 @@ Whoever may enter a record may import it: a *Master Data Keeper* the master data
 1. Take the template from this page, or name the columns of your own spreadsheet **exactly** as here, with the same capitals. Do not use
    **Download template** in the import window: its column names, such as `Code *`, do not fit, and every row is refused with *Code: This
    field is required*. Columns you do not need can be left out, and other columns are ignored.
-2. Open the list, such as **Items**, and choose **Import**. Pick the file, or paste the rows.
+2. Open the list, such as **Items**, and press **Import** or **Import / Export**, whichever is there. Pick the file, or paste the rows.
 3. HotERP recognizes the columns and shows the mapping, such as *Items from a spreadsheet*. Look at the preview and start the import.
 4. The result says how many rows were saved. Rows that were refused can be downloaded, with the reason. Correct them and import them
    again.
@@ -40,14 +40,17 @@ GLUE-PVA,White Glue,,kg,3,yes,,,yes
 
 - **Group** must be there already. Item groups are imported first, with the columns **Name** and **Belongs To**, parents before what belongs
   to them.
-- **Base Unit**: write *piece*, *kg*, *litre*, *metre*, *box* and so on. When a row is refused at **Base Unit**, HotERP does not know the
-  word. Choose another, or look up the code of the unit in the list of the **Base Unit** field, for example `H87` for a piece. Units of
-  your own are always written with their code.
+- **Base Unit**: write *piece*, *kg*, *litre*, *metre*, *box* and so on. The code of the unit works too, such as `H87` for a piece,
+  and units of your own are always written with their code: see [Codes of Units](./erp_stock_master_data.md#codes-of-units).
+- **When HotERP does not know a unit**, the row is refused with *Base Unit: The database rejected this row (a value may be invalid or
+  already in use).* The message does not name the word. Look at **Base Unit** in that row and write another word, or the code.
 - **Decimals** and **Kept in Batches** cannot change once an item has moved. Check them before you load your stock.
 
 ## Other Units
 
 Open the list of [item units](/_console/apps/app.objectstack.hoterp/erp_item_unit) and import there. **Item** is the code of the item.
+**Unit** is written like **Base Unit** above. A word that HotERP does not know is refused with *Unit: The database rejected this row (a value
+may be invalid or already in use).*
 
 ```csv
 Item,Unit,Holds (Base Units),Barcode
@@ -57,7 +60,8 @@ GLUE-PVA,bottle,0.75,
 
 ## Warehouses
 
-**Keeper** is the e-mail address of a colleague who has an account.
+**Keeper** is the e-mail address of a colleague who has an account already: see
+[Giving Someone an Account](./erp_stock_roles.md#giving-someone-an-account).
 
 ```csv
 Code,Name,Keeper,Active,Street,City,State,Postal Code,Country

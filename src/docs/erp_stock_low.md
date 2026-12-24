@@ -16,7 +16,7 @@ Stock managers set the levels. Everyone else can read them.
 1. Open **Reorder Levels** and press **New Reorder Level**.
 2. Choose the item and the warehouse. Each item has one level in a warehouse.
 3. Enter the **Minimum** and the **Target**, both in the item's base unit. The target is at least the minimum.
-4. Press **Save**. The next check fills in the rest.
+4. Press **Create**. The next check fills in the rest.
 
 To set many levels at once, import them from a spreadsheet with **Import / Export**.
 
@@ -31,7 +31,7 @@ The check runs at the full hour. It fills in:
 |---|---|
 | Low | Less can be used than the minimum. At the minimum itself the item is not low. |
 | Low Since | Which check found it low first. |
-| Usable | What is on hand in this warehouse, without batches that have expired. A batch can still be used on its last day, which ends at midnight in the time zone under **Settings**, **Localization**. |
+| Usable | What is on hand in this warehouse, without batches that have expired. A batch can still be used on its last day, which ends at midnight in the time zone of the company. |
 | Suggested | How much to order: the target minus what can be used. Empty while the item is not low. |
 | Unchanged Since | Every check since then has found the same. |
 
@@ -69,6 +69,6 @@ empty for more than an hour on a level whose item and warehouse are active, ask 
 
 ## For the Administrator: the Time Zone
 
-The check takes the time zone from the organization's setting under **Settings**, **Localization**, and UTC when none is set there. Leave
-the environment variable `OS_LOCALIZATION_TIMEZONE` unset: the check does not read it, and while it is set, the settings do not let you
+The check takes the time zone from **Setup**, under **Company Settings › Language & Region**, and UTC when none is set there. Leave
+the environment variable `OS_LOCALIZATION_TIMEZONE` unset: the check does not read it, and while it is set, that page does not let you
 choose a zone. A batch could then expire a day early or late here.
