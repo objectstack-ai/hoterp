@@ -5,10 +5,13 @@ import { QUANTITIES } from '../posting/quantities.js';
 import { refusals } from '../posting/refusals.js';
 import { warehouseOfWorkOrders } from '../production/items-in-making.js';
 
-/** Rule 11: a warehouse that holds stock cannot be made inactive. ⛔ What a live work order adds (stage 4) is in src/production/items-in-making.ts. */
+/**
+ * Rule 11: a warehouse that holds stock cannot be made inactive, and none with open lines of live orders or submitted requests: *What changes in
+ * stage 1's rules* in docs/stages/02/design.md. ⛔ What a live work order adds (stage 4) is in src/production/items-in-making.ts.
+ */
 export const KeepWarehouseWithStock = defineHook({
   name: 'erp_warehouse_with_stock',
-  label: 'A warehouse that holds stock stays active',
+  label: 'A warehouse that holds stock or has open orders stays active',
   object: 'erp_warehouse',
   events: ['beforeUpdate'],
   condition: P`record.active != true && previous.active == true`,
@@ -24,6 +27,17 @@ export const KeepWarehouseWithStock = defineHook({
         const on_hand = inDecimals(whole(balance.on_hand), Number(item.decimals));
         throw { code: 'WAREHOUSE_HOLDS_STOCK', params: { warehouse: code, item: item.code, on_hand } };
       }
+      // Nothing is open but on live orders, reopened ones included, and on submitted requests.
+      const numbers = [];
+      for (const [object, number] of [['erp_sales_order', 'order_number'], ['erp_purchase_order', 'order_number'], ['erp_purchase_request', 'request_number']]) {
+        const field = object.slice(4);
+        const lines = await ctx.api.object(object + '_line').find({ where: { warehouse: id, open_quantity: { $gt: 0 } }, fields: ['id', field], limit: 1000 });
+        const heads = [...new Set(lines.map((line) => line[field]))];
+        if (heads.length)
+          numbers.push(...(await ctx.api.object(object).find({ where: { id: { $in: heads } }, fields: ['id', number], limit: 1000 })).map((head) => head[number]).sort());
+      }
+      if (numbers.length)
+        throw { code: 'WAREHOUSE_HAS_ORDERS', params: { warehouse: code, orders: [...numbers.slice(0, 10), ...(numbers.length > 10 ? ['…'] : [])].join(', ') } };
       ${warehouseOfWorkOrders}
     `,
     capabilities: ['api.read'],

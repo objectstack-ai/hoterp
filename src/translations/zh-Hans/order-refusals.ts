@@ -185,16 +185,19 @@ export const ORDER_REFUSALS = {
     reasons: {
       not_low: { message: '以下物料库存不低，不需要订购：{{items}}。' },
       drafts: { message: '以下草稿中已经有 {{items}}：{{drafts}}。' },
+      not_open: { message: '已经没有未订数量：{{items}}。' },
+      no_item: { message: '以下明细还没有物料：{{items}}。请逐行按“指定物料”。' },
+      no_warehouse: { message: '以下明细还没有仓库：{{items}}。请逐行按“指定物料”。' },
       no_supplier: { message: '以下物料没有启用的首选供应商：{{items}}。请在物料上选择一个，或在按“订购”时指定供应商。' },
       supplier_inactive: { message: '没有生成订单：{{supplier}} 已停用。请选择其他供应商。' },
     },
   },
 
   KIND_STAYS: {
-    message: '{{item}} 已在订单上或已有出入库记录，不能再在库存物料和服务之间更改。',
+    message: '{{item}} 已在订单或采购申请上，或已有出入库记录，不能再在库存物料和服务之间更改。',
     reasons: { levels: { message: '{{item}} 有补货设置，因此仍是库存物料。请先删除它的补货设置。' } },
   },
-  ITEM_IS_ORDERED: { message: '{{item}} 已在订单上，不能再修改基本单位和小数位数。' },
+  ITEM_IS_ORDERED: { message: '{{item}} 已在订单或采购申请上，不能再修改基本单位和小数位数。' },
   SERVICE_NOT_IN_STOCK: {
     message: '{{item}} 是服务，服务没有库存。',
     reasons: {

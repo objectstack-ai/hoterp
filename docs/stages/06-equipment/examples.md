@@ -691,3 +691,189 @@ used 4 FILTER and 3.785 litres. On hand 6 FILTER and 16.215 OIL. An employee is 
 was taken to what was brought back.
 
 Rules 2, 173.
+
+### EX-06-68 Not this time, when only the run is reached
+
+SAW has a plan every 180 days or every 500 hours, first due on T+100 and at 1,500. Readings: 1,480 on T−1 and 1,500 on T; the
+check runs. The job is cancelled today. In a second case it is done T with the reading 1,500.
+
+**Answer.** The job is due on T+100 and at 1,500, and is cancelled when due: skipped on T and at 1,500. Next due on T+180 and at
+2,000, as in the second case, and not on T+280. The check makes no job.
+
+Rules 155, 156, 157.
+
+### EX-06-69 Not this time, when only the date is reached
+
+SAW has a plan every 30 days or every 50 hours, first due on T and at 100. Its only reading is 60, on T−1. The check runs, and
+the job is cancelled today. In a second case SAW has no reading at all.
+
+**Answer.** Skipped on T and at 60: next due on T+30 and at 110, not at 150. In the second case nothing is skipped at: next due
+on T+30 and at 100.
+
+Rules 156, 157.
+
+### EX-06-70 Cancelled some days or some run before
+
+SAW has a plan every 180 days or every 500 hours, made 7 days before and 50 hours before, first due at 1,500. In each case SAW
+has one reading, on T−1, the check runs and the job is cancelled today.
+
+| First due on | Reading | The job | Answer: skipped on and at; next due on and at |
+|---|---|---|---|
+| T+5 | 1,300 | planned for T+5 | T+5 and 1,300; T+185 and 1,800 |
+| T+100 | 1,460 | planned for T | T and 1,500; T+180 and 2,000 |
+| T+5 | 1,460 | planned for T | T+5 and 1,500; T+185 and 2,000 |
+
+**Answer.** As in the table: what is within its days or its run before counts from when it is due, as in EX-06-18 and EX-06-20;
+what is not reached counts from today.
+
+Rules 157, 159.
+
+### EX-06-71 Twice in a row
+
+VAN has a plan every 180 days or every 5,000 kilometres, first due on T+100 and at 20,000. 20,000 is entered for T, the check
+runs, and the job is cancelled. 25,000 is entered for T, the check runs, and that job is cancelled too.
+
+**Answer.** After the first: next due on T+180 and at 25,000. The second job is due on T+180 and at 25,000. After the second:
+next due on T+180 and at 30,000. The date does not move on with every skip.
+
+Rule 157.
+
+### EX-06-72 The plan was changed while the job waited
+
+VAN has a plan every 180 days or every 10,000 kilometres whose last job was done T−80 with the reading 10,000. 15,000 is
+entered for T−1. *Make Job Now* is pressed, the plan is changed to every 5,000 kilometres, and the job is cancelled today. In
+a second case everything is the same, but the plan is every 5,000 kilometres from the start: the check makes the job after the
+15,000, the plan is changed to every 10,000 kilometres, and the job is cancelled today.
+
+**Answer.** The job is due on T+100 and at 20,000 and stays so. After the change next due at is 15,000. The job is cancelled
+when due, skipped on T and at 15,000: next due on T+180 and at 20,000, not at 25,000. In the second case the job is due at
+15,000, next due at is 20,000 after the change, and the cancellation skips nothing: next due on T+100 and at 20,000, and the
+check makes no job.
+
+Rules 157, 161.
+
+### EX-06-73 The plan is changed after the cancellation
+
+As EX-06-68, first case. One after the other: the time is changed to 90 days; the run to 250 hours; the run is taken away; 1,510 is
+entered for T; the plan gets *or every 250 hours* again, without *first due at*; the time is taken away. In a second case the
+plan of EX-06-20, cancelled at 1,230, gets *every 90 days* with *first due on* T+10.
+
+**Answer.** Next due on T+90 and at 2,000. On T+90 and at 1,750. On T+90, and no run. Then *first due at* is 1,760 and next due
+at is 1,750: it counts from the 1,500 at which the job was skipped. At last no date, and at 1,750. In the second case next due
+on T+90, not T+10, and at 1,730.
+
+Rules 155, 156, 157, 161.
+
+### EX-06-74 Reopened after it was skipped
+
+As EX-06-68, first case. The job is reopened. 1,500.5 is entered for T and the check runs. The job is cancelled again.
+
+**Answer.** After Reopen the job is open, nothing is written on it as skipped, and next due is on T+100 and at 1,500 again.
+After the reading it is overdue. After the second cancellation it is skipped on T and at 1,500.5: next due on T+180 and at
+2,000.5.
+
+Rules 157, 160, 167.
+
+### EX-06-75 A run for a plan whose last job was skipped
+
+SAW has 830 on T−12 and a plan every 30 days, first due on T. The check runs and the job is cancelled today. Then 900 is entered
+for T, and the plan gets *or every 250 hours* without *first due at*. In a second case SAW has no reading when the job is
+cancelled. In a third case the job, due on T−10, was cancelled on T−10 when due, before SAW had a meter, and nothing else is
+written on it; 830 is then entered for T−12 and 900 for T−5, and the plan gets its run.
+
+**Answer.** The job is skipped on T and at 830. Next due on T+30 and at 1,080; *first due at* is 1,150. In the second case
+nothing is skipped at: next due on T+30 and at 1,150. In the third case next due on T+20 and at 1,150, not at 1,080 as in
+EX-06-50, where the job was done.
+
+Rules 155, 156, 157.
+
+### EX-06-76 A reading where there is no meter
+
+LIFT has a plan every 30 days with an open job, and an open repair. SAW has 1,200 on T−1 and an open repair without a plan.
+PRESS, a machine entered without the unit of its meter, has an open repair. Every repair has its work done entered. One after
+the other: LIFT's planned job is finished with the reading 120; without a reading. LIFT's repair is finished with the reading
+0. SAW's repair is finished with the reading 1,210. PRESS's repair is finished with the reading 55; the manager gives PRESS the
+unit *hours*, and it is finished with 55 again.
+
+**Answer.** Refused: LIFT has no meter, and the job, the plan and LIFT are as before. Done; next due on T+30. Refused. Done: SAW
+shows 1,210, and the reading names the repair. Refused, and the repair is as before; then done, and PRESS shows 55.
+
+Rules 151, 152, 164.
+
+### EX-06-77 The readings of a machine that rests
+
+VAN has 10,000 on T−60 and a plan every 2,000 kilometres, first due at 12,000. Its job is made with *Make Job Now* and done
+T−10 with 123,000, typed for 12,300. 123,050 is entered for T−5. VAN is made inactive. One after the other: 123,100 is entered
+for T; the meter is replaced, last value 123,100 and first value 0; the manager deletes the reading 123,050, and corrects the
+job's reading to 12,300. The check runs. VAN is made active, and the check runs.
+
+**Answer.** Refused; refused. Deleted: VAN shows 123,000. Corrected: the job and VAN show 12,300, and next due at is 14,300, not
+125,000. No job is made, before or after.
+
+Rules 151, 154.
+
+### EX-06-78 A wrong reading made the job due
+
+VAN has 10,000 on T−60 and a plan every 2,000 kilometres, first due at 12,000, whose job was done T−10 with 12,300. A repair
+of VAN that was saved by hand is finished for T−3 with the reading 14,350, typed for 13,450, and the check runs. The plan's
+job is cancelled. The manager corrects the repair's reading to 13,450. The plan's job is reopened and cancelled again, and the
+check runs.
+
+**Answer.** The check makes the plan's job, due at 14,300 and overdue. Cancelled, it is skipped at 14,350: next due at 16,350.
+The correction leaves that: VAN shows 13,450. After Reopen next due at is 14,300, and the job is open and not overdue. The
+second cancellation skips nothing: next due at 14,300, and the check makes no job.
+
+Rules 154, 157, 167.
+
+### EX-06-79 Skipped at a run that was typed wrong
+
+VAN has 10,000 on T−60 and a plan every 30 days or every 2,000 kilometres, first due on T−40 and at 12,000. The check makes its
+job, which is done T−40 with 123,000, typed for 12,300. The check makes the next job, and it is cancelled today. The manager
+corrects the first job's reading to 12,300. The second job is reopened and cancelled again.
+
+**Answer.** The second job is due on T−10 and at 125,000. Cancelled, it is skipped on T and at 123,000: next due on T+30 and at
+125,000. The correction leaves that: VAN shows 12,300. After Reopen next due is on T−10 and at 14,300, and the job is still due
+at 125,000. Cancelled again, it is skipped on T and at 12,300: next due on T+30 and at 14,300.
+
+Rules 154, 157, 167.
+
+### EX-06-80 Skipped, and then a new meter
+
+VAN has 49,000 on T−10 and 49,900 on T−1, and a plan every 10,000 kilometres, first due at 50,000, made 500 kilometres before.
+The check runs and the job is cancelled today. The meter is replaced: last value 49,950, first value 0. The plan is changed to
+every 5,000 kilometres. 5,050 is read on the new meter, and the check runs.
+
+**Answer.** Skipped at 50,000: next due at 60,000. After the replacement VAN shows the value 0 and the run 49,950, and next due
+at is still 60,000. After the change it is 55,000, where the new meter will show 5,050. After that reading the check makes the
+job, due at 55,000.
+
+Rules 153, 157, 159, 161.
+
+### EX-06-81 A job made early, and its plan made shorter
+
+LIFT has a plan every 90 days whose last job was done T−33. *Make Job Now* is pressed. The plan is changed to every 30 days,
+and the job is cancelled today. In a second case the plan is not changed.
+
+**Answer.** The job is due on T+57 and stays so; after the change next due on is T−3. It is cancelled when due and skipped on
+T: next due on T+30, not T+87. In the second case nothing is skipped: next due on T+57.
+
+Rules 157, 161.
+
+### EX-06-82 A change that works out nothing
+
+As EX-06-50, first case, after the plan got its run: next due on T+20 and at 1,080. One after the other: 850 is entered for
+T−11; the plan's name is changed; a step is added to the plan; the run is changed to 400 hours.
+
+**Answer.** 1,080 after each of the first three. Then next due at 1,250: 850 + 400.
+
+Rules 154, 156, 161.
+
+### EX-06-83 A job made early, fixed dates
+
+LIFT has a plan every 90 days on fixed dates, first due on T−123, whose last job was due and done on T−33. *Make Job Now* is
+pressed. The plan is changed to every 30 days, and the job is cancelled today. The check runs.
+
+**Answer.** The job is due on T+57; after the change next due on is T−3. It is cancelled when due and skipped on T: next due on
+T+27, not T+87. The check makes no job.
+
+Rules 156, 157, 161.

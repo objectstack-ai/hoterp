@@ -5,6 +5,7 @@ import { ORDER_BUTTON_REFUSALS, orderButtonBody, type OrderSide } from '../posti
 import { PRICING } from '../posting/pricing.js';
 import { ORDER_LINE_QUANTITY } from '../posting/quantities.js';
 import { refusals } from '../posting/refusals.js';
+import { REFUSE_REQUEST } from '../posting/requests.js';
 import { SUPPLIER_CODES } from '../posting/supplier-codes.js';
 
 /** What the two kinds of order differ in: the customer or the supplier, the line's own dates, and which words a refusal uses. */
@@ -28,14 +29,14 @@ const confirm = (side: OrderSide, capability: string) => {
       ...ORDER_BUTTON_REFUSALS, 'ZERO_ON_NEW_LINE', 'QUANTITY_NOT_ABOVE_ZERO', 'UNIT_NOT_OF_ITEM', 'TOO_MANY_DECIMALS', 'NOT_WHOLE',
       'ROUNDS_TO_ZERO', 'BASE_UNIT_CHANGED', 'PARTY_INACTIVE', 'ORDER_WITHOUT_LINES', 'ORDER_TOO_LONG', 'ORDERED_ITEM_INACTIVE',
       'LINE_WAREHOUSE_INACTIVE', 'LINE_WAREHOUSE_MISSING', 'SERVICE_HAS_WAREHOUSE', 'FOR_ANOTHER_ITEM', 'BEFORE_ORDER_DATE', 'LESS_THAN_DELIVERED',
-      ...(sales ? (['PRICE_MISSING'] as const) : (['ORDER_LINE_GONE'] as const)),
+      ...(sales ? (['PRICE_MISSING'] as const) : (['ORDER_LINE_GONE', 'ANOTHER_ITEM_REQUESTED', 'REQUEST_NOT_OPEN'] as const)),
     ),
-    body: orderButtonBody(side, `${ORDER_LINE_QUANTITY}${PRICING}${sales ? '' : SUPPLIER_CODES}
+    body: orderButtonBody(side, `${ORDER_LINE_QUANTITY}${PRICING}${sales ? '' : SUPPLIER_CODES + REFUSE_REQUEST}
 const id = pressedOn('${capability}');
 const dayOnly = (date) => String(date).slice(0, 10);
 
 /** Reads the order and checks all of rule 29. Answers its lines as Confirm leaves them, before any of them reserves. */
-const read = async () => {
+const read = async (${sales ? '' : 'requested'}) => {
   const order = await Order.findOne({ where: { id } });
   if (!order) throw { code: 'DOCUMENT_NOT_FOUND' };
   const document = order.order_number;
@@ -73,7 +74,17 @@ const read = async () => {
       if (line[field] && dayOnly(line[field]) < order_date)
         throw { code: 'BEFORE_ORDER_DATE', ...(reason ? { reason } : {}), params: { ...params, date: dayOnly(line[field]), order_date } };${
           sales ? '' : `
-    if (line.sales_order_line) await refuseOtherItem(params, item, named.get(line.sales_order_line));`
+    if (line.sales_order_line) await refuseOtherItem(params, item, named.get(line.sales_order_line));
+    // Without the request line that somebody has just deleted: the platform empties the link.
+    const asked = requested.lines.get(line.purchase_request_line);
+    if (asked) {
+      const request = requested.requests.get(asked.purchase_request);
+      if (!line.confirmed) refuseRequest({ line: params.line }, request);
+      if (asked.item !== item.id) {
+        const other = (await byId('erp_item', [asked.item])).get(asked.item);
+        throw { code: 'ANOTHER_ITEM_REQUESTED', params: { ...params, request: request.request_number, request_line: String(asked.line_number), other_item: other ? other.code : '-' } };
+      }
+    }`
         }
     if (line.base_unit !== item.base_unit) throw { code: 'BASE_UNIT_CHANGED', params };
     const { refusal, base_units_per_unit, base_quantity } = orderLineQuantity(line, item, units.get(line.item + '|' + line.unit));
@@ -95,8 +106,10 @@ const read = async () => {
   }${
     sales ? `
   const unpriced = lines.filter((line) => line.price == null);
-  if (unpriced.length)
-    refuseAll('PRICE_MISSING', unpriced.map((line) => ({ reason: 'line', params: { line: String(line.line_number), item: items.get(line.item).code } })), { document }, 'only');` : ''
+  if (unpriced.length) {
+    const found = unpriced.map((line) => ({ reason: 'line', params: { line: String(line.line_number), item: items.get(line.item).code } }));
+    refuseAll('PRICE_MISSING', found, { document }, 'only');
+  }` : ''
   }
   return { order, today, confirmed };
 };
@@ -123,7 +136,8 @@ if (ctx.record.status === 'draft' && ctx.record.reserve_stock === 'when_confirme
 }
 return ctx.api.transaction(async () => {
   await takeOwn(id, [['draft', 'confirmed']]);
-  const { order, today, confirmed } = await read();${
+  ${sales ? '' : `const requested = await requestedBy(id);
+  `}const { order, today, confirmed } = await read(${sales ? '' : 'requested'});${
     sales ? `
   if (order.reserve_stock === 'when_confirmed') {
     const lines = confirmed.map(asConfirmed);
@@ -137,7 +151,8 @@ return ctx.api.transaction(async () => {
   // A line of which nothing changes is not written: that takes about 10 ms, and 500 of them wait for it.
   for (const { line, next } of confirmed)
     if (Object.entries(next).some(([field, value]) => (typeof value === 'number' ? line[field] == null || whole(line[field]) !== whole(value) : (line[field] || false) !== (value || false))))
-      await Line.update({ id: line.id, ...next });
+      await Line.update({ id: line.id, ...next });${sales ? '' : `
+  await writeRequested(requested);`}
   await Order.update({
     id, revision: (order.revision || 0) + 1, first_confirmed_at: order.first_confirmed_at || new Date().toISOString(),
     delivered: progressOf(confirmed.map(({ line, next }) => ({ ...line, ...next }))),

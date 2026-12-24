@@ -54,6 +54,7 @@ export interface Release extends Place {
 export const SUMS_BY_PLACE = `
 const placeOf = (row) => row.item + '|' + row.warehouse;
 const sumByPlace = async (object, field, unit, places, where, less = []) => {
+  // As many at a time as the hourly check reads levels: each of its sums is one query for them, and with 100 it took a fifth longer.
   const wanted = new Set(places.map(placeOf));
   const sums = new Map();
   const oneOf = (values) => ({ $in: [...new Set(values)] });

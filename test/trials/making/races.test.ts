@@ -83,7 +83,7 @@ describe('production with several people at once', () => {
       const sold = await Promise.all(sales.map((by, i) => orderroom(room).draftOrder('sales', { with: 'NORTH', lines: (i % 2 ? [LEG, DESK] : [DESK, LEG]).map((item) => ({ item, quantity: 2 })) }, by)));
       const [reported, confirmed] = await Promise.all([
         Promise.all(orders.map(({ steps }, i) => jitter().then(() => report(steps[0], 2, makers[i], { report_anyway: true })))),
-        Promise.all(sold.map(({ id }, i) => jitter().then(() => room.press('erp_sales_order', 'probe_confirm', id, sales[i])))),
+        Promise.all(sold.map(({ id }, i) => jitter().then(() => room.press('erp_sales_order', 'erp_confirm_sales_order', id, sales[i])))),
       ]);
       expect(outcomes([...reported, ...confirmed]), [...reported, ...confirmed].map(({ message }) => message).join()).toEqual({ ok: 20 });
       for (const item of [LEG, DESK]) {

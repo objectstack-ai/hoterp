@@ -3,6 +3,7 @@ import { MAINTENANCE_REFUSALS } from './maintenance-refusals.js';
 import { MAKING_REFUSALS } from './making-refusals.js';
 import { MORE, ORDER_REFUSALS } from './order-refusals.js';
 import { QUALITY_REFUSALS } from './quality-refusals.js';
+import { REQUEST_REFUSALS } from './request-refusals.js';
 
 type Declared = ReturnType<typeof refusals<RefusalCode>>;
 export type Translated = {
@@ -10,8 +11,9 @@ export type Translated = {
 };
 
 /**
- * The refusals of `src/posting/refusals.ts` in Simplified Chinese, each written once; those of stage 2 are in `order-refusals.ts`, those of stage 4 in
- * `making-refusals.ts`, those of maintenance in `maintenance-refusals.ts` and those of inspections and held goods in `quality-refusals.ts`. `{{reason}}` is left out: a body passes the
+ * The refusals of `src/posting/refusals.ts` in Simplified Chinese, each written once; those of stage 2 are in `order-refusals.ts` and
+ * `request-refusals.ts`, those of stage 4 in `making-refusals.ts`, those of maintenance in `maintenance-refusals.ts` and those of inspections and
+ * held goods in `quality-refusals.ts`. `{{reason}}` is left out: a body passes the
  * English label of the reason, so the sentence says which kind of reason it is instead.
  */
 const REFUSALS: Translated = {
@@ -36,6 +38,7 @@ const REFUSALS: Translated = {
         message:
           '第 {{line}} 行：{{unit}} 不是 {{item}} 的单位代码。请在“单位”中填写以下代码之一：{{units}}。如果没有需要的单位，请找基础资料管理员添加。',
       },
+      no_item: { message: '第 {{line}} 行：{{unit}} 不是单位代码。请将“单位”留空，在“说明”中写明需要多少。' },
       price: { message: '{{unit}} 不是 {{item}} 的单位代码。请在“单位”中填写以下代码之一：{{units}}。如果没有需要的单位，请找基础资料管理员添加。' },
     },
   },
@@ -55,6 +58,7 @@ const REFUSALS: Translated = {
       order: { message: '这一行没有订单。如果是在导入文件，说明这一行的“订单”一栏是空的，或者文件的各列没有对应上：请先指定每一列对应的字段，再开始导入。' },
       receipt: { message: '这一行没有收货单。如果是在导入文件，说明这一行的“收货单”一栏是空的，或者文件的各列没有对应上：请先指定每一列对应的字段，再开始导入。' },
       delivery: { message: '这一行没有发货单。如果是在导入文件，说明这一行的“发货单”一栏是空的，或者文件的各列没有对应上：请先指定每一列对应的字段，再开始导入。' },
+      request: { message: '这一行没有采购申请。如果是在导入文件，说明这一行的“采购申请”一栏是空的，或者文件的各列没有对应上：请先指定每一列对应的字段，再开始导入。' },
       bill: { message: '这一行没有物料清单。如果是在导入文件，说明这一行的“物料清单”一栏是空的，或者文件的各列没有对应上：请先指定每一列对应的字段，再开始导入。' },
       work_order: { message: '这一行没有生产工单。如果是在导入文件，说明这一行的“生产工单”一栏是空的，或者文件的各列没有对应上：请先指定每一列对应的字段，再开始导入。' },
       issue: { message: '这一行没有领料单或退料单。如果是在导入文件，说明这一行的“领料单或退料单”一栏是空的，或者文件的各列没有对应上：请先指定每一列对应的字段，再开始导入。' },
@@ -177,6 +181,7 @@ const REFUSALS: Translated = {
       order: { message: '明细行不能移到另一张订单。请在这里删除，再到那张订单添加。' },
       receipt: { message: '明细行不能移到另一张收货单。请在这里删除，再到那张收货单添加。' },
       delivery: { message: '明细行不能移到另一张发货单。请在这里删除，再到那张发货单添加。' },
+      request: { message: '明细行不能移到另一张采购申请。请在这里删除，再到那张申请添加。' },
       bill: { message: '这一行不能移到另一张物料清单。请在这里删除，再到那张物料清单添加。' },
       work_order: { message: '这一行不能移到另一张工单。请在这里删除，再到那张工单添加。' },
       issue: { message: '明细行不能移到另一张领料单或退料单。请在这里删除，再到那张单据添加。' },
@@ -224,6 +229,7 @@ const REFUSALS: Translated = {
   },
 
   ...ORDER_REFUSALS,
+  ...REQUEST_REFUSALS,
   ...MAKING_REFUSALS,
   ...MAINTENANCE_REFUSALS,
   ...QUALITY_REFUSALS,
