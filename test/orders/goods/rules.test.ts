@@ -79,6 +79,14 @@ describe('A receipt or a delivery', () => {
     expect(await room.goodsHead('sales', delivery)).toMatchObject({ delivery_address: 'Building Site 4' });
     const typed = await room.draftGoods('sales', { with: 'NORTH', delivery_address: 'Gate 2', lines: [{ for: site.line, quantity: 1 }] });
     expect(await room.goodsHead('sales', typed)).toMatchObject({ delivery_address: 'Gate 2' });
+
+    // Imported lines are looked at together, before the first is saved.
+    const none = await room.sold(3);
+    const imported = await room.draftGoods('sales', { with: 'NORTH', lines: [] });
+    const rows = [none, shop].map(({ line }) => ({ delivery: imported.id, order_line: line, quantity: 1 }));
+    expect(await room.call('clerk', 'POST', '/data/erp_delivery_line/import', { format: 'json', writeMode: 'insert', rows })).toMatchObject({ ok: true });
+    expect((await room.goodsLines('sales', imported)).map(({ line_number }) => line_number)).toEqual([1, 2]);
+    expect((await room.goodsHead('sales', imported)).delivery_address ?? null).toBeNull();
   });
 
   it('shows no base quantity that its line no longer says', async () => {

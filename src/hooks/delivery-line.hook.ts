@@ -5,12 +5,12 @@ import { refusals } from '../posting/refusals.js';
 /**
  * Rule 8 for the lines of a delivery, their numbers, the item from the order line, and the address of a delivery made by hand. **Card 6 owns this
  * file.** Still to come, after the write to the delivery: the barcode. Post computes the base quantity (rule 33).
+ * An import runs this for all its lines before it saves the first, so the first line is known by its number and not by looking for others.
  */
 const ADDRESS = `
-      if (joins && named) {
+      if (joins && named && line.line_number === 1) {
         const { delivery_address } = await ctx.api.object('erp_delivery').findOne({ where: { id }, fields: ['id', 'delivery_address'] });
-        const first = !delivery_address && !(await ctx.api.object('erp_delivery_line').findOne({ where: { delivery: id }, fields: ['id'] }));
-        const order = first && (await ctx.api.object('erp_sales_order').findOne({ where: { id: named.sales_order }, fields: ['id', 'delivery_address'] }));
+        const order = !delivery_address && (await ctx.api.object('erp_sales_order').findOne({ where: { id: named.sales_order }, fields: ['id', 'delivery_address'] }));
         if (order?.delivery_address) await ctx.api.object('erp_delivery').update({ id, delivery_address: order.delivery_address });
       }
 `;
