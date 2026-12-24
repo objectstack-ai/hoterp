@@ -107,7 +107,11 @@ describe('Master data with several people at once', () => {
     ]);
     expect(posted).toMatchObject({ ok: true });
     expect(deleted).toMatchObject({ code: 'DELETE_RESTRICTED', message: expect.stringContaining('is still referenced by') });
-    expect((await room.rows('erp_stock_balance', { [what]: room.idOf(code) })).map(({ on_hand }) => Number(on_hand))).toEqual([5, 5]);
+    const balances = await room.rows('erp_stock_balance', { [what]: room.idOf(code) });
+    const goods = balances.filter(({ batch }) => what === 'warehouse' || batch);
+    expect(goods.map(({ on_hand }) => Number(on_hand))).toEqual([5, 5]);
+    // An item with batches has one more row in the warehouse, without a batch and always at zero: the lock of its reservations (src/posting/posting.ts).
+    expect(balances.filter((balance) => !goods.includes(balance)).map(({ on_hand }) => Number(on_hand))).toEqual(what === 'item' ? [0] : []);
   });
 
   it('The codes of two items change back and forth while forty people transfer and issue them', async () => {
