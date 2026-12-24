@@ -440,7 +440,7 @@ for a batch of its own furniture oil, and one late. One batch of glue can be fol
 |---|---|---|
 | Posting routine | the card before both skeletons, see *What it depends on* | before 4A and 2A |
 | Rule 4 | nor once an activated bill or a work order names the item | 4A |
-| An item's code | its change also writes the item's bills of materials, after the item's own row and in the same transaction (an `after` hook), because Activate and New Version take the item first. Both write on their bill the code they read after taking the item | 4A |
+| An item's code | its change also writes the item's bills of materials, after its prices and supplier items and like them, because Activate and New Version take the item first. A bill's hook writes the item's code on every save of a draft, by a person, an import or an action, and Activate writes the code it reads after taking the item. A draft saved in the same instant may keep the old code until it is saved again or activated | 4A |
 | Posting routine | a row may take *up to* its quantity | 4A |
 | Rule 11 | a warehouse that a live work order names cannot be made inactive; an item that was made inactive can still be reported and returned (rule 117) | 4A |
 | Rule 17 | *Fill in Batches* also on a draft issue for a work order | 4A |
