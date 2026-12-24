@@ -1072,3 +1072,32 @@ An order for 10. Assemble 10 in 130 minutes. The rate of Assemble is changed to 
 **Answer.** The order has cost 0.00: neither 78.00 of work nor −8.67.
 
 Rule 129.
+
+### EX-04-110 Old glue, dated back
+
+MAIN holds 1 GLUE of L0, received on T−3, which expired on T−1. An order for 10 DESK. An issue of 0.5 of L0 for the order, dated T−2, is
+posted by a user who holds only *Fetches Materials*, then by one who holds only *Stock clerk*, then by one who holds only *Stock manager*.
+
+**Answer.** Refused; refused; posted. L0 0.5.
+
+Rules 16, 110.
+
+### EX-04-111 Released before orders were connected (4B)
+
+Part 4B is not installed yet. MAIN holds 30 LEG and is otherwise full. An order for 10 DESK is released. 4B is installed, and the job of
+rule 43 runs. An issue of 5 LEG with the reason sale. The order is reopened and released again, and the job runs. *Reserve* is pressed on
+the order. 10 LEG are received, and the job runs.
+
+**Answer.** LEG reserved after each step: 0; 0, the 5 are sold; 0; 25; 35. Free at the end 0, and 5 are still missing.
+
+Rules 43, 124, 125.
+
+### EX-04-112 Each for the other (4B)
+
+Work order A for 2 DESK, without a bill, has the material TOP 1. Work order B for 2 TOP, without a bill, has the material DESK 1 and is
+made for A's TOP. Now A is to be made for B's DESK. In another case a third order C, for 2 DESK with the material LEG 4, is to be made for
+B's DESK.
+
+**Answer.** For A it is refused. In the other case it is saved for C.
+
+Rule 126.
