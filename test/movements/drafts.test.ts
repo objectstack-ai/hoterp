@@ -99,6 +99,8 @@ describe('A draft movement', () => {
       const issue = await room.draft({ type: 'issue', from: 'MAIN', lines: [] });
       const refusal = { status: 400, message: 'Line 1: a unit cost is entered on receipts only. Remove it.' };
       expect(await room.addLine(issue.id, { item: 'DESK', quantity: 1, unit_cost: 12.5 }, 'manager')).toMatchObject(refusal);
+      const lost = { item: room.idOf('DESK'), quantity: 1, unit_cost: 12.5 };
+      expect(await room.call('manager', 'POST', '/data/erp_stock_movement_line', lost)).toMatchObject({ status: 400, message: 'Movement is required' });
       const toIssue = { movement_type: 'issue', reason: 'sale', from_warehouse: room.idOf('MAIN') };
       expect(await room.call('manager', 'PATCH', `/data/erp_stock_movement/${costed.id}`, toIssue)).toMatchObject(refusal);
       await room.editLine(costed.lines[0], { unit_cost: null }, 'manager');
