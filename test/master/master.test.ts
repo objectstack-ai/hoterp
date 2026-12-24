@@ -404,10 +404,13 @@ describe('Item groups', () => {
 describe('Deleting master data', () => {
   const levels = async (field: string, id: string) => (await room.rows('erp_reorder_level', { [field]: id })).length;
 
-  it('deletes an unused item with its units, its reorder levels and the empty balance that a refused receipt left', async () => {
+  it('deletes an unused item with its units, its prices, its supplier items, its reorder levels and the empty balance that a refused receipt left', async () => {
     const desk = await newItem();
     const item = room.idOf(desk);
     await room.create('masterData', 'erp_item_unit', { item, unit: UNITS.box, base_units_per_unit: 4 });
+    await room.create('masterData', 'erp_sales_price', { item, unit: UNITS.piece, valid_from: day(), currency: 'USD', price: 180 });
+    const supplier = (await room.create('masterData', 'erp_supplier', { code: `S-${++made}`, name: 'Timber' })).id;
+    await room.create('purchasing', 'erp_supplier_item', { item, supplier, unit: UNITS.piece, supplier_code: 'T-1' });
     await level(desk, 'MAIN');
     await room.closeThrough(day());
     const receipt = await room.draft({ type: 'receipt', to: 'MAIN', lines: [{ item: desk, quantity: 1 }] });
@@ -416,11 +419,11 @@ describe('Deleting master data', () => {
 
     // A draft still names it: refused, and nothing is gone.
     expect(await remove('erp_item', item)).toMatchObject({ code: 'DELETE_RESTRICTED', message: expect.stringMatching(/^This Item is still referenced by/) });
-    expect([await levels('item', item), (await room.rows('erp_stock_balance', { item })).length]).toEqual([1, 1]);
+    for (const object of ['erp_item_unit', 'erp_sales_price', 'erp_supplier_item', 'erp_reorder_level', 'erp_stock_balance']) expect(await room.rows(object, { item }), object).toHaveLength(1);
 
     expect((await room.call('clerk', 'DELETE', `/data/erp_stock_movement/${receipt.id}`)).ok).toBe(true);
     expect((await remove('erp_item', item)).ok).toBe(true);
-    for (const object of ['erp_item_unit', 'erp_reorder_level', 'erp_stock_balance']) expect(await room.rows(object, { item }), object).toEqual([]);
+    for (const object of ['erp_item_unit', 'erp_sales_price', 'erp_supplier_item', 'erp_reorder_level', 'erp_stock_balance']) expect(await room.rows(object, { item }), object).toEqual([]);
   });
 
   it('keeps an item and a warehouse that have moved, with their levels, also when nothing is left', async () => {
@@ -457,7 +460,7 @@ describe('Deleting master data', () => {
   it('is for master data only, and takes nothing along when refused', async () => {
     const desk = await newItem();
     await level(desk, 'MAIN');
-    for (const role of ['employee', 'clerk', 'manager'] as const)
+    for (const role of ['employee', 'clerk', 'manager', 'sales', 'purchasing'] as const)
       expect((await room.call(role, 'DELETE', `/data/erp_item/${room.idOf(desk)}`)).status, role).toBe(403);
     expect(await levels('item', room.idOf(desk))).toBe(1);
   });
