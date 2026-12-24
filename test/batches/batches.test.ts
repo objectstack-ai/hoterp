@@ -131,11 +131,11 @@ describe('Filling in batches', () => {
   });
 
   it('orders equal batches by number as a program compares text, not as the database sorts it', async () => {
-    for (const number of ['b', 'B', 'a10', 'a9']) await room.batch('GLUE', number);
-    await room.receive('MAIN', ['b', 'B', 'a10', 'a9'].map((batch) => glue(1, batch)));
+    for (const number of ['A_1', 'AB', 'A9', 'A10']) await room.batch('GLUE', number);
+    await room.receive('MAIN', ['A_1', 'AB', 'A9', 'A10'].map((batch) => glue(1, batch)));
     const draft = await issue(glue(4));
     await fill(draft.id);
-    expect((await linesOf(draft.id)).map(([, batch]) => batch)).toEqual(['B', 'a10', 'a9', 'b']);
+    expect((await linesOf(draft.id)).map(([, batch]) => batch)).toEqual(['A10', 'A9', 'AB', 'A_1']);
   });
 
   it('refuses a receipt and a posted movement', async () => {
