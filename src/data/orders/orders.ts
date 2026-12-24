@@ -41,12 +41,12 @@ interface Order {
   [field: string]: unknown;
 }
 
-const inDays = (days: number) => cel`daysFromNow(${days})`;
+export const inDays = (days: number) => cel`daysFromNow(${days})`;
 const BASE_UNITS: Record<string, string> = { 'OIL-NAT': 'LTR', 'GLU-WOOD': 'KGM', 'PCK-FILM': 'XRO', 'RUN-450': 'PR' };
 const amountOf = ({ quantity, price, discount = 0 }: Line) => Math.round(quantity * price * (100 - discount)) / 100;
 
 /** The order as it is stored, and its lines. `party` is the field that names the customer or the supplier. */
-const stored = (field: 'sales_order' | 'purchase_order', party: 'customer' | 'supplier', created_by: string, orders: Order[]) => ({
+export const stored = (field: 'sales_order' | 'purchase_order', party: 'customer' | 'supplier', created_by: string, orders: Order[]) => ({
   orders: orders.map(({ ago, confirmedAgo, revision = confirmedAgo === undefined ? 0 : 1, lines, ...order }) => ({
     currency: 'USD', warehouse: 'WORKSHOP', ...order, revision, created_by,
     order_date: cel`daysAgo(${ago})`,

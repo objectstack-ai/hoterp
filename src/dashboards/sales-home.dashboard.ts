@@ -52,5 +52,18 @@ export const SalesHome: Dashboard = {
       colorVariant: 'warning',
       layout: { x: 9, y: 0, w: 3, h: 2 },
     },
+    {
+      // Rule 42: what the hourly check has found. Which orders hold it, and how much, the button Reserved beyond Stock works out at that moment.
+      id: 'reserved_beyond_stock',
+      type: 'table',
+      title: 'Reserved beyond Stock',
+      description: 'Where more is reserved than can be used, as the hourly check found it. When nothing is listed, there is enough for every reservation.',
+      dataset: 'erp_reserved_beyond_notice',
+      dimensions: ['item', 'warehouse'],
+      values: ['found_at'],
+      // With a limit the table has no line of totals, which would be the latest of these moments.
+      options: { sortBy: 'found_at', sortOrder: 'desc', limit: 500 },
+      layout: { x: 0, y: 2, w: 12, h: 4 },
+    },
   ],
 };

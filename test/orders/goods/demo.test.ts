@@ -28,6 +28,6 @@ describe('The draft receipts and deliveries of the demo company', () => {
     await room.ordersAddUp();
     const progress = async (object: string) => new Set((await room.rows(object, { status: 'confirmed' })).map(({ delivered }) => delivered));
     expect(await progress('erp_sales_order')).toEqual(new Set(['nothing', 'partly']));
-    expect(await progress('erp_purchase_order')).toEqual(new Set(['all', 'partly']));
+    expect(await progress('erp_purchase_order')).toEqual(new Set(['nothing', 'all', 'partly']));
   });
 });

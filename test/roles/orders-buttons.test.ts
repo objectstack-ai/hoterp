@@ -74,13 +74,13 @@ describe('Who may press the buttons of orders', () => {
     erp_reverse_receipt: { document: () => posted('purchase') },
     erp_order_low_stock: { document: () => low() },
     erp_stock_by_warehouse: { document: async () => room.idOf('DESK'), reads: true },
+    erp_reserved_beyond_stock: { document: () => line(confirmed('sales')), reads: true },
+    erp_item_reserved_beyond_stock: { document: async () => room.idOf('DESK'), reads: true },
   };
   // ⛔ A card that writes one of these gives it a document above.
   const LATER: Record<string, () => Promise<string>> = {
     erp_return_delivery: () => posted('sales'),
     erp_return_receipt: () => posted('purchase'),
-    erp_reserved_beyond_stock: () => line(confirmed('sales')),
-    erp_item_reserved_beyond_stock: async () => room.idOf('DESK'),
   };
 
   const everything = async () =>
