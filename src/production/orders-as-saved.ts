@@ -31,9 +31,10 @@ export const orderAsSaved = `
         const params = bill && { item: await codeOf(bill.item), version: String(bill.version) };
         if (bill && bill.item !== order.product) throw { code: 'BILL_NOT_USABLE', reason: 'other_item', params: { ...params, product: product ? product.code : '' } };
         if (bill && bill.status === 'draft') throw { code: 'BILL_NOT_USABLE', params };
-        // What another bill makes counts from Load Bill on. A form sends 0 for a percentage that nobody has entered.
-        if (bill && !id) Object.assign(ctx.input, { bill_makes: bill.makes, may_exceed_percent: Number(ctx.input.may_exceed_percent) || bill.may_exceed_percent });
+        // What another bill makes counts from Load Bill on. A percentage that is entered stays, also 0.
+        if (bill && !id) Object.assign(ctx.input, { bill_makes: bill.makes, may_exceed_percent: ctx.input.may_exceed_percent ?? bill.may_exceed_percent });
       }
+      if (id ? ctx.input.may_exceed_percent === null : ctx.input.may_exceed_percent == null) ctx.input.may_exceed_percent = 0;
 
       if (id && before.first_released_at) {
         // 106: refused when it is entered, because Release accepts a warehouse that was made inactive only later.

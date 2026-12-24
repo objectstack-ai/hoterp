@@ -28,7 +28,7 @@ export const erp_work_order: ObjectTranslationData = {
     to_make_quantity: { label: '应产数量', help: '最近一次下达时的数量。' },
     made_quantity: { label: '已完成数量', help: '最后一道工序报工的合格数量。' },
     open_quantity: { label: '未完成数量', help: '还需要生产的数量。工单完工或取消后为零。' },
-    may_exceed_percent: MAY_MAKE_MORE,
+    may_exceed_percent: { ...MAY_MAKE_MORE, help: '合格数量最多可以超出工单数量的百分比。新建工单时留空，就采用物料清单的百分比。' },
     material_warehouse: { label: '用料仓库', help: '用料没有另选仓库时，从这里领取。已有的用料保持原来的仓库。' },
     product_warehouse: { label: '成品仓库', help: '最后一道工序的合格品入到这个仓库。' },
     start_on: { label: '计划开工日期' },
@@ -52,6 +52,7 @@ export const erp_work_order: ObjectTranslationData = {
         short: '{{ record.order_number }} 已下达。库存还缺：{{ result.missing }}。',
         no_materials: '{{ record.order_number }} 已下达。它没有用料，所以不会为它扣减库存。',
       },
+      texts: { operation: { message: '生产' } },
       refusals: refusalsOf(ReleaseWorkOrder),
     },
     erp_load_bill: {
