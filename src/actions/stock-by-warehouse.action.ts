@@ -37,7 +37,7 @@ for (const { id, code, active } of warehouses.sort((a, b) => (a.code < b.code ? 
   const held = reserved.get(place) ?? 0;
   const counts = { on_hand: onHand.get(place) ?? 0, usable, reserved: held, free: usable - held, on_order: onOrder.get(place) ?? 0, projected };
   if (active === false && !Object.values(counts).some(Boolean)) continue;
-  rows.push({ warehouse: code, ...Object.fromEntries(Object.entries(counts).map(([name, count]) => [name, inDecimals(count, item.decimals)])) });
+  rows.push({ warehouse: code, ...Object.fromEntries(Object.entries(counts).map(([name, count]) => [name, fromWhole(count)])) });
 }
 return { stock: rows };
 `;

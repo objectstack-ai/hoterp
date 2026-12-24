@@ -1,0 +1,119 @@
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { day, type Role } from '../fixtures/stock-company';
+import { PRESSED } from '../orders/who-may-press';
+import { EVERYBODY, openWithEverybody, type Company, type Person } from './orders-people';
+
+// Who may press which button of an order, a delivery and a receipt: docs/stages/02/design.md, *Who may do what*. Every button by everybody, each time on a document
+// that lacks nothing but the right.
+describe('Who may press the buttons of orders', () => {
+  let room: Company;
+  beforeAll(async () => {
+    room = await openWithEverybody();
+  });
+  afterAll(() => room?.close());
+  beforeEach(async () => {
+    await room.start();
+    await room.batch('GLUE', 'L1');
+    await room.receive('MAIN', [{ item: 'DESK', quantity: 100 }, { item: 'GLUE', batch: 'L1', quantity: 100 }]);
+  });
+  afterEach(async () => {
+    await room.addsUp();
+    await room.ordersAddUp();
+  });
+
+  type Side = 'sales' | 'purchase';
+  const partner = { sales: 'NORTH', purchase: 'MILL' };
+  const drafted = (side: Side) => room.draftOrder(side, { with: partner[side], lines: [{ item: 'DESK', quantity: 2, price: 10 }] });
+  const confirmed = (side: Side, others: Record<string, unknown> = {}, item = 'DESK') =>
+    room.confirmed(side, { with: partner[side], lines: [{ item, quantity: 2, price: 10 }], ...others });
+  const goods = async (side: Side, item = 'DESK') => {
+    const { lines: [line] } = await confirmed(side, {}, item);
+    return room.draftGoods(side, { with: partner[side], warehouse: item === 'ASSEMBLY' ? null : 'MAIN', lines: [{ for: line, quantity: 1 }] });
+  };
+  const posted = async (side: Side) => {
+    const document = await goods(side);
+    expect(await room.postGoods(side, document, 'manager')).toMatchObject({ ok: true });
+    return document.id;
+  };
+  const line = async (order: Promise<{ lines: string[] }>) => (await order).lines[0];
+  const head = async (order: Promise<{ id: string }>) => (await order).id;
+
+  /** For each button that is built, a document on which it does something. `reads`: it only answers. */
+  const DOCUMENTS: Record<string, { document: (person: Person) => Promise<string>; params?: Record<string, unknown>; reads?: true }> = {
+    erp_confirm_sales_order: { document: () => head(drafted('sales')) },
+    erp_reopen_sales_order: { document: () => head(confirmed('sales')) },
+    erp_close_sales_order: { document: () => head(confirmed('sales')) },
+    erp_cancel_sales_order: { document: () => head(confirmed('sales')) },
+    erp_copy_sales_order: { document: () => head(confirmed('sales')) },
+    erp_change_sales_dates: { document: () => line(confirmed('sales')), params: { promised_on: day(9) } },
+    erp_reserve_stock: { document: () => head(confirmed('sales', { reserve_stock: 'by_hand' })) },
+    erp_release_stock: { document: () => head(confirmed('sales')) },
+    erp_release_lines: { document: () => line(confirmed('sales')) },
+    erp_deliver: { document: () => head(confirmed('sales')) },
+    erp_deliver_lines: { document: () => line(confirmed('sales')) },
+    erp_fill_in_delivery_batches: { document: () => head(goods('sales', 'GLUE')) },
+    // Sales posts what has only services: orders.test.ts has the rest of that rule.
+    erp_post_delivery: { document: (person) => head(goods('sales', person === 'sales' ? 'ASSEMBLY' : 'DESK')) },
+    erp_reverse_delivery: { document: () => posted('sales') },
+    erp_confirm_purchase_order: { document: () => head(drafted('purchase')) },
+    erp_reopen_purchase_order: { document: () => head(confirmed('purchase')) },
+    erp_close_purchase_order: { document: () => head(confirmed('purchase')) },
+    erp_cancel_purchase_order: { document: () => head(confirmed('purchase')) },
+    erp_copy_purchase_order: { document: () => head(confirmed('purchase')) },
+    erp_change_purchase_dates: { document: () => line(confirmed('purchase')), params: { expected_on: day(9) } },
+    erp_receive: { document: () => head(confirmed('purchase')) },
+    erp_receive_lines: { document: () => line(confirmed('purchase')) },
+    erp_post_receipt: { document: () => head(goods('purchase')) },
+    erp_reverse_receipt: { document: () => posted('purchase') },
+    erp_stock_by_warehouse: { document: async () => room.idOf('DESK'), reads: true },
+  };
+  // ⛔ A card that writes one of these gives it a document above.
+  const LATER: Record<string, () => Promise<string>> = {
+    erp_return_delivery: () => posted('sales'),
+    erp_return_receipt: () => posted('purchase'),
+    erp_reserved_beyond_stock: () => line(confirmed('sales')),
+    erp_item_reserved_beyond_stock: async () => room.idOf('DESK'),
+    erp_order_low_stock: async () => (await room.create('manager', 'erp_reorder_level', { item: room.idOf('DESK'), warehouse: room.idOf('SHOP'), minimum: 5, target: 10 })).id,
+  };
+
+  const everything = async () =>
+    Object.fromEntries(await Promise.all(['erp_sales_order', 'erp_purchase_order', 'erp_delivery', 'erp_purchase_receipt'].flatMap((name) => [name, `${name}_line`]).concat('erp_stock_ledger', 'erp_stock_balance')
+      .map(async (name) => [name, await room.rows(name)])));
+  const press = (name: string, id: string, person: Person, params = {}) =>
+    PRESSED[name].on.endsWith('_line') ? room.pressTicked(PRESSED[name].on, name, [id], room.as(person), params) : room.press(PRESSED[name].on, name, id, room.as(person), params);
+  /** The administrator of HotERP holds every set. The installer holds none, and administers no stock. */
+  const mayPress = (name: string, person: Person) => person === 'administrator' || PRESSED[name].may.includes(person as Role);
+
+  it('every button is here', () => {
+    expect([...Object.keys(DOCUMENTS), ...Object.keys(LATER)].sort()).toEqual(Object.keys(PRESSED).sort());
+  });
+
+  it.each(Object.keys(DOCUMENTS))('%s', async (name) => {
+    const { document, params, reads } = DOCUMENTS[name];
+    const id = await document('clerk');
+    const before = await everything();
+    for (const person of EVERYBODY.filter((person) => !mayPress(name, person))) {
+      const answer = await press(name, id, person, params);
+      expect(answer, person).toMatchObject({ ok: false });
+      // 404 where the body names a price that they do not see: *Measured* in the design.
+      expect([403, 404], `${person}: ${answer.message}`).toContain(answer.status);
+    }
+    expect(await everything()).toEqual(before);
+    for (const person of EVERYBODY.filter((person) => mayPress(name, person))) {
+      const own = await document(person);
+      const until = await everything();
+      const answer = await press(name, own, person, params);
+      expect([person, answer.ok, answer.message]).toEqual([person, true, undefined]);
+      if (reads) expect(await everything()).toEqual(until);
+      else expect(await everything(), person).not.toEqual(until);
+    }
+  });
+
+  it.each(Object.keys(LATER))('%s lets in who may press it, and nobody else', async (name) => {
+    const id = await LATER[name]();
+    for (const person of EVERYBODY) {
+      const { status } = await press(name, id, person);
+      expect([person, [403, 404].includes(status)]).toEqual([person, !mayPress(name, person)]);
+    }
+  });
+});
