@@ -186,6 +186,12 @@ describe('Jobs of a plan', () => {
     await expect(insert()).rejects.toMatchObject({ code: 'PLAN_HAS_JOB' });
   });
 
+  it('a plan that has just been deleted makes no job', async () => {
+    const plan = await room.ofLift();
+    expect(await room.call('maintenanceManager', 'DELETE', `/data/${PLAN}/${plan.id}`)).toMatchObject({ ok: true });
+    await expect(room.asSystem(JOB, { plan: plan.id, equipment: room.idOf('LIFT'), subject: 'Service' })).rejects.toMatchObject({ code: 'DOCUMENT_NOT_FOUND' });
+  });
+
   it('one plan whose job cannot be made does not keep the others from theirs, and the run says that it failed', async () => {
     const names = ['A', 'B', 'C', 'D', 'E'];
     for (const name of names) await room.ofLift({ name, steps: ['Look'] });
