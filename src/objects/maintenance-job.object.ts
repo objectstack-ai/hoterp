@@ -1,0 +1,161 @@
+import { F, P, cel } from '@objectstack/spec';
+import { ObjectSchema } from '@objectstack/spec/data';
+import { activeEquipment, JOB_CLOSED_STATES, lastPlaces } from './maintenance-fields.js';
+
+const FROM_A_PLAN = P`has(record.plan) && record.plan != null`;
+const CANCELLED = P`has(record.status) && record.status == 'cancelled'`;
+
+/**
+ * One piece of work on a machine: planned work or a repair, so that a machine has one history. The status is written by the actions only, and
+ * `closedStates` closes a done or cancelled job together with its steps and parts. What the system writes is `readonly`, or `readonlyWhen` a plan
+ * made the job; so a job that somebody saves by hand has no plan. A job is never deleted: no permission set allows it.
+ */
+export const MaintenanceJob = ObjectSchema.create({
+  name: 'erp_maintenance_job',
+  label: 'Maintenance Job',
+  pluralLabel: 'Maintenance Jobs',
+  description: 'Planned work or a repair on a machine, with its steps, its parts and what was done.',
+  icon: 'wrench',
+  sharingModel: 'public_read_write',
+  ownership: 'none',
+  nameField: 'job_number',
+  stageField: false,
+  closedStates: JOB_CLOSED_STATES,
+  // A phone shows the first three after the number.
+  highlightFields: ['job_number', 'subject', 'equipment', 'status', 'due_on', 'assigned_to', 'waiting_for'],
+  searchableFields: ['job_number', 'subject', 'work_done'],
+  relatedLists: ['erp_stock_movement', 'erp_equipment_standstill', 'erp_maintenance_job'],
+  pinOverview: false, // see src/pages/lines.ts
+  enable: { files: true, clone: false },
+  fieldGroups: [
+    {
+      key: 'job',
+      label: 'Job',
+      fields: ['job_number', 'status', 'kind', 'equipment', 'subject', 'details', 'picture', 'assigned_to', 'planned_for', 'due_on', 'overdue', 'overdue_since', 'machine_stands_still', 'waiting_for', 'supplier'],
+    },
+    { key: 'steps', label: 'Steps', relatedList: 'erp_maintenance_job_step.maintenance_job' },
+    { key: 'parts', label: 'Parts', relatedList: 'erp_maintenance_job_part' },
+    { key: 'work', label: 'What Was Done', fields: ['work_done', 'hours_worked', 'done_on', 'certificate_required', 'certificate', 'outside_cost', 'cancelled_on', 'cancelled_when_due', 'cancellation_reason'] },
+    { key: 'origin', label: 'Origin', fields: ['plan', 'reported_by', 'reported_at', 'found_by', 'started_at'] },
+  ],
+  fields: {
+    job_number: { type: 'autonumber', label: 'Number', autonumberFormat: 'MJ-{000000}' },
+    status: {
+      type: 'select',
+      label: 'Status',
+      readonly: true,
+      defaultValue: 'open',
+      options: [
+        { value: 'open', label: 'Open', color: 'blue' },
+        { value: 'in_progress', label: 'In Progress', color: 'yellow' },
+        { value: 'done', label: 'Done', color: 'green' },
+        { value: 'cancelled', label: 'Cancelled', color: 'gray' },
+      ],
+    },
+    kind: {
+      type: 'select',
+      label: 'Kind',
+      required: true,
+      defaultValue: 'repair',
+      readonlyWhen: FROM_A_PLAN,
+      options: [
+        { value: 'maintenance', label: 'Maintenance', color: 'blue' },
+        { value: 'repair', label: 'Repair', color: 'orange' },
+      ],
+    },
+    equipment: { ...activeEquipment, inlineHelpText: 'It cannot be changed later. Cancel a job for the wrong machine and make it again.' },
+    subject: { type: 'text', label: 'What Is Wrong or to Be Done', required: true, maxLength: 500 },
+    details: { type: 'textarea', label: 'Details', maxLength: 5000 },
+    picture: { type: 'image', label: 'Picture' },
+
+    // Where the job comes from. Written when it is made.
+    plan: { type: 'lookup', label: 'Plan', reference: 'erp_maintenance_plan', readonly: true, deleteBehavior: 'restrict' },
+    plan_job_number: { type: 'number', label: 'Number Within the Plan', scale: 0, readonly: true, hidden: true },
+    reported_by: { type: 'user', label: 'Reported By', readonly: true, deleteBehavior: 'set_null' },
+    reported_at: { type: 'datetime', label: 'Reported', readonly: true },
+    // A repair for the steps of another job that were not OK (rule 165)
+    found_by: { type: 'lookup', label: 'Found By', reference: 'erp_maintenance_job', readonly: true, deleteBehavior: 'restrict', relatedListTitle: 'Repairs It Found' },
+
+    due_on: { type: 'date', label: 'Due On', readonlyWhen: FROM_A_PLAN, inlineHelpText: 'After this day the job is overdue. It stays when the work is planned for another day.' },
+    overdue: { type: 'boolean', label: 'Overdue', readonly: true, defaultValue: false, inlineHelpText: 'Checked every hour.' },
+    // Since when: a job that is overdue again is told again, so this is part of the key of its notice (rule 174).
+    overdue_since: { type: 'datetime', label: 'Overdue Since', readonly: true, visibleWhen: P`has(record.overdue) && record.overdue == true` },
+    planned_for: { type: 'date', label: 'Planned For', required: true, defaultValue: cel`today()`, inlineHelpText: 'When somebody means to do it. The calendar shows this day.' },
+    // PLATFORM-GAP: a user field says `reference` where a list has a quick filter for it. Without one, the filter of 19.0.0 finds nobody (objectstack-ai/objectstack#44863).
+    assigned_to: { type: 'user', label: 'Assigned To', reference: 'sys_user', deleteBehavior: 'set_null' },
+    waiting_for: {
+      type: 'select',
+      label: 'Waiting For',
+      defaultValue: 'nothing',
+      options: [
+        { value: 'nothing', label: 'Nothing', color: 'gray' },
+        { value: 'parts', label: 'Parts', color: 'orange' },
+        { value: 'outside_firm', label: 'Outside Firm', color: 'purple' },
+        { value: 'production', label: 'Production', color: 'blue' },
+      ],
+    },
+    supplier: {
+      type: 'lookup',
+      label: 'Outside Firm',
+      reference: 'erp_supplier',
+      deleteBehavior: 'restrict',
+      descriptionField: 'code',
+      lookupFilters: [{ field: 'active', operator: 'eq', value: true }],
+      inlineHelpText: 'The supplier that does the work, if you do not do it yourselves.',
+    },
+
+    // What was done. Finish asks for these too.
+    started_at: { type: 'datetime', label: 'Started', readonly: true },
+    work_done: { type: 'textarea', label: 'Work Done', maxLength: 5000 },
+    hours_worked: { type: 'number', label: 'Hours Worked', precision: 8, scale: 2, min: 0.01 },
+    done_on: { type: 'date', label: 'Done On', readonly: true, inlineHelpText: 'The day the work was done.' },
+    // As the plan said when the job was made. What the plan says later changes nothing for a job that is not finished (rule 161).
+    certificate_required: {
+      type: 'boolean',
+      label: 'Certificate Required',
+      readonly: true,
+      defaultValue: false,
+      visibleWhen: P`has(record.certificate_required) && record.certificate_required == true`,
+      inlineHelpText: 'The job cannot be finished without one.',
+    },
+    certificate: { type: 'file', label: 'Certificate', inlineHelpText: 'Some plans ask for one before the job can be finished.' },
+    // *Enter Cost* writes it, also on a done job. ⛔ No body that a technician starts may name it: the platform then answers 404 (docs/stages/06-equipment/trials.md).
+    outside_cost: {
+      type: 'currency',
+      label: 'Cost of Outside Work',
+      readonly: true,
+      min: 0,
+      currencyConfig: { currencyMode: 'dynamic' },
+      requiredPermissions: ['erp_see_maintenance_costs'],
+      inlineHelpText: 'Without tax.',
+    },
+
+    cancelled_on: { type: 'date', label: 'Cancelled On', readonly: true, visibleWhen: CANCELLED },
+    cancellation_reason: { type: 'textarea', label: 'Why It Was Cancelled', readonly: true, maxLength: 1000, visibleWhen: CANCELLED },
+    // Whether it was due when it was cancelled. Then the plan counts on from it as if it had been done (rule 157), also when that is worked out again later.
+    cancelled_when_due: {
+      type: 'boolean',
+      label: 'Cancelled When Due',
+      readonly: true,
+      defaultValue: false,
+      visibleWhen: CANCELLED,
+      inlineHelpText: 'Yes: not this time, and the plan counts on from the day it was due, or from this one if that is later. No: the plan makes the job again when it is due.',
+    },
+
+    // Whether its machine stands still, for the order of *My Maintenance Jobs* and for the dialogs of Start, Finish and Cancel: a list is not sorted by a field of
+    // another record. Whatever begins or ends a standstill writes it on the unfinished jobs of the machine, and a new job and a reopened one take it
+    // from the machine. Finish and Cancel set it to no: what was is in the standstills.
+    machine_stands_still: { type: 'boolean', label: 'Machine Stands Still', readonly: true, defaultValue: false },
+    // A body is not told what day it is where the company is, but a formula knows.
+    today: { type: 'formula', label: 'Today', returnType: 'date', expression: F`today()`, hidden: true },
+    ...lastPlaces,
+  },
+  indexes: [
+    { fields: ['plan', 'plan_job_number'], unique: 'organization' }, // the second lock of rule 159
+    { fields: ['status', 'planned_for'] },
+    { fields: ['equipment', 'status'] },
+    { fields: ['assigned_to', 'status'] },
+    { fields: ['status', 'due_on'] }, // the check for what is overdue
+    { fields: ['found_by'] },
+  ],
+});

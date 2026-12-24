@@ -35,9 +35,9 @@ return ctx.api.transaction(async () => {
     for (const unit of await ctx.api.object('erp_item_unit').find({ where: { item: { $in: some } }, limit: 5000 })) units.set(unit.item + '|' + unit.unit, unit);
   }
 
-  const { movement_type, reason, from_warehouse, to_warehouse, supplier, customer, party_document_number, note } = original;
+  const { movement_type, reason, from_warehouse, to_warehouse, supplier, customer, party_document_number, equipment, maintenance_job, note } = original;
   const copy = await Movement.insert({
-    movement_type, reason, from_warehouse, to_warehouse, supplier, customer, party_document_number, note, last_line_number: lines.length,
+    movement_type, reason, from_warehouse, to_warehouse, supplier, customer, party_document_number, equipment, maintenance_job, note, last_line_number: lines.length,
   });
   const computed = [];
   const refused = [];

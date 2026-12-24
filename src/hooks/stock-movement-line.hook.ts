@@ -1,5 +1,6 @@
 import { P } from '@objectstack/spec';
 import { defineHook } from '@objectstack/spec/data';
+import { partsOfDeletedLine } from '../maintenance/parts.js';
 import { UNIT_WORDS } from '../mappings/units.js';
 import { QUANTITIES } from '../posting/quantities.js';
 import { refusals } from '../posting/refusals.js';
@@ -69,7 +70,8 @@ export const KeepMovementLineWithDraft = defineHook({
         ctx.previous = now;
         Object.assign(line, now, ctx.input);
       }
-      if (ctx.event === 'beforeDelete') return;
+      if (ctx.event === 'beforeDelete') {${partsOfDeletedLine}        return;
+      }
       if (!line.stock_movement) throw { code: 'LINE_WITHOUT_DOCUMENT' };
 
       const Item = ctx.api.object('erp_item');

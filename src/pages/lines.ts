@@ -12,14 +12,19 @@
  *
  * On a wide screen the platform would then put the details into a narrow column beside the tabs: the object says `pinOverview: false`.
  */
-export const linesToRead = (list: { objectName: string; relationshipField: string; columns: string[] }, visibleWhen?: string) => ({
+export const linesToRead = (
+  { title = { en: 'Lines', 'zh-Hans': '明细' }, sortedBy = 'line_number', ...list }: {
+    objectName: string; relationshipField: string; columns: string[]; title?: { en: string; 'zh-Hans': string }; sortedBy?: string;
+  },
+  visibleWhen?: string,
+) => ({
   type: 'page:section' as const,
   visibleWhen,
   properties: {
     children: [
       {
         type: 'record:related_list' as const,
-        properties: { ...list, sort: [{ field: 'line_number', order: 'asc' as const }], limit: 50, title: { en: 'Lines', 'zh-Hans': '明细' } },
+        properties: { ...list, sort: [{ field: sortedBy, order: 'asc' as const }], limit: 50, title },
       },
     ],
   },

@@ -5,6 +5,7 @@ import { ORDER_BUTTON_REFUSALS, orderButtonBody, type OrderSide } from '../posti
 import { PRICING } from '../posting/pricing.js';
 import { ORDER_LINE_QUANTITY } from '../posting/quantities.js';
 import { refusals } from '../posting/refusals.js';
+import { SUPPLIER_CODES } from '../posting/supplier-codes.js';
 
 /** What the two kinds of order differ in: the customer or the supplier, the line's own dates, and which words a refusal uses. */
 const SIDES = {
@@ -29,7 +30,7 @@ const confirm = (side: OrderSide, capability: string) => {
       'LINE_WAREHOUSE_INACTIVE', 'LINE_WAREHOUSE_MISSING', 'SERVICE_HAS_WAREHOUSE', 'FOR_ANOTHER_ITEM', 'BEFORE_ORDER_DATE', 'LESS_THAN_DELIVERED',
       ...(sales ? (['PRICE_MISSING'] as const) : (['ORDER_LINE_GONE'] as const)),
     ),
-    body: orderButtonBody(side, `${ORDER_LINE_QUANTITY}${PRICING}
+    body: orderButtonBody(side, `${ORDER_LINE_QUANTITY}${PRICING}${sales ? '' : SUPPLIER_CODES}
 const id = pressedOn('${capability}');
 const dayOnly = (date) => String(date).slice(0, 10);
 
@@ -56,7 +57,8 @@ const read = async () => {
   for (const some of inChunks([...new Set(lines.filter((line) => line.unit !== line.base_unit).map((line) => line.item))], 100))
     for (const unit of await ctx.api.object('erp_item_unit').find({ where: { item: { $in: some } }, limit: 5000 })) units.set(unit.item + '|' + unit.unit, unit);${
     sales ? '' : `
-  const named = await byId('erp_sales_order_line', lines.map((line) => line.sales_order_line));`
+  const named = await byId('erp_sales_order_line', lines.map((line) => line.sales_order_line));
+  const codes = await supplierCodes(order.supplier, lines.map((line) => line.item));`
   }
   const confirmed = [];
   for (const line of lines) {
@@ -86,7 +88,8 @@ const read = async () => {
     const open_quantity = fromWhole(openOn({ ...line, ordered_quantity }, { status: 'confirmed' }));
     const next = { ${party}: order.${party}, base_units_per_unit, base_quantity, ordered_quantity, open_quantity, confirmed: true, unit_changed: false };${
       sales ? `
-    next.reserved_quantity = Math.min(line.reserved_quantity, open_quantity);` : ''
+    next.reserved_quantity = Math.min(line.reserved_quantity, open_quantity);` : `
+    next.supplier_code = codes.get(line.item) ?? null;`
     }
     confirmed.push({ line, next });
   }${
@@ -133,7 +136,7 @@ return ctx.api.transaction(async () => {
   }
   // A line of which nothing changes is not written: that takes about 10 ms, and 500 of them wait for it.
   for (const { line, next } of confirmed)
-    if (Object.entries(next).some(([field, value]) => (typeof value === 'number' ? line[field] == null || whole(line[field]) !== whole(value) : (line[field] || false) !== value)))
+    if (Object.entries(next).some(([field, value]) => (typeof value === 'number' ? line[field] == null || whole(line[field]) !== whole(value) : (line[field] || false) !== (value || false))))
       await Line.update({ id: line.id, ...next });
   await Order.update({
     id, revision: (order.revision || 0) + 1, first_confirmed_at: order.first_confirmed_at || new Date().toISOString(),

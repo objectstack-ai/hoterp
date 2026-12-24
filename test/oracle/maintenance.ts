@@ -189,7 +189,7 @@ export type Workshop = ReturnType<typeof createWorkshop>;
 /** The stock rules, buying and selling, making, and maintenance on top of them. */
 export function createWorkshop({ currency = 'USD', ...options }: ModelOptions = {}) {
   const { calls, inside } = createStock(options);
-  return { ...calls, ...createTrade(inside, currency), making: createMaking(inside), ...createMaintenance({ calls, inside }, options.timeZone) };
+  return { ...calls, ...createTrade(inside, currency), making: createMaking(inside).calls, ...createMaintenance({ calls, inside }, options.timeZone) };
 }
 
 /** `currencyDecimals`: those of the organization's currency (rule 168). */

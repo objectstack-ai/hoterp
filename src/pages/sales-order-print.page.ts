@@ -1,5 +1,5 @@
 import { definePage } from '@objectstack/spec/ui';
-import { companyHeader, details, heading, linesOf, linesWithoutPrice, onPaper, remark } from './on-paper.js';
+import { companyHeader, details, heading, linesOf, onPaper, totalOf } from './on-paper.js';
 
 const OFFER = "record.status == 'draft' && isBlank(record.first_confirmed_at)";
 const CONFIRMED = "record.status in ['confirmed', 'closed']";
@@ -33,9 +33,7 @@ export const SalesOrderPrint = definePage({
         details(['order_date', 'customer', 'customer_order_number', 'delivery_address', 'currency']),
         linesOf('erp_lines', 'erp_sales_order_line', 'sales_order', [...ITEM, 'price', 'discount', 'amount', 'promised_on'], SEES_PRICES),
         linesOf('erp_lines_plain', 'erp_sales_order_line', 'sales_order', [...ITEM, 'promised_on'], `!${SEES_PRICES}`),
-        details(['total'], SEES_PRICES),
-        ...linesWithoutPrice('erp_sales_order_line', 'sales_order', SEES_PRICES),
-        remark({ en: 'Prices are without tax.', 'zh-Hans': '价格不含税。' }, SEES_PRICES),
+        totalOf('erp_sales_order_line', 'sales_order', SEES_PRICES),
       ],
     },
   ],

@@ -4,7 +4,9 @@
  * 过账 post, 冲销 reverse, 关账 closing, 补货设置 reorder level, 仓库负责人 keeper, 仓管员 stock clerk, 库存主管 stock manager,
  * 基础资料 master data. With orders: 销售订单 sales order, 采购订单 purchase order, 发货单 delivery, 收货单 purchase receipt, 退货 return,
  * 确认 confirm, 关闭 close, 取消 cancel, 重新打开 reopen, 预留 reserve, 释放预留 release, 未预留 free, 可用数量 usable, 预计数量 projected,
- * 未发 and 未收 open, 已发 delivered, 已收 received, 补货 replacement, 服务 service, 版次 revision.
+ * 未发 and 未收 open, 已发 delivered, 已收 received, 补货 replacement, 服务 service, 版次 revision. Of maintenance: 设备 machine and equipment,
+ * 维护计划 maintenance plan, 维护工单 maintenance job, 维护 maintenance and 维修 repair, 步骤 step, 备件 part, 领用 taken, 退回 brought back, 停机 standstill,
+ * 恢复运行 runs again, 报障 report a fault, 到期日 due on, 逾期 overdue, 技术员 technician, 设备主管 maintenance manager, 维护负责人 maintained by, 外协 outside work.
  */
 export const REASONS = {
   purchase: '采购',

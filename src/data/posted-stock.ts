@@ -44,6 +44,8 @@ export const postedStock: Seed[] = [
   defineSeed(StockLedger, {
     env,
     externalId: 'id',
+    // Its source is named by an object and a record, which is not a lookup, so the loader does not see by itself that the documents come first.
+    dependsOn: ['erp_stock_movement', 'erp_stock_count'],
     records: saved.ledger.map((row) => ({ ...row, ledger_date: day(row.ledger_date), posted_at: moment(row.posted_at) })),
   }),
   defineSeed(StockBalance, {
