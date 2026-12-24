@@ -1,5 +1,5 @@
 import { definePage } from '@objectstack/spec/ui';
-import { companyHeader, details, heading, linesOf, onPaper } from './on-paper.js';
+import { companyHeader, details, heading, onPaper, table } from './on-paper.js';
 
 /** What goes with a job through the shop: product, quantity, operations with their instructions, and materials. Opened by *Print Job Sheet*. */
 export const JobSheet = definePage({
@@ -15,8 +15,16 @@ export const JobSheet = definePage({
       components: [
         details(['order_number', 'product', 'to_make_quantity', 'start_on', 'due_on', 'product_warehouse', 'note']),
         details(['revision'], 'record.revision >= 2'),
-        linesOf('erp_work_order_operation', 'work_order', ['operation_number', 'name', 'work_center', 'planned_minutes', 'instructions'], 'operation_number'),
-        linesOf('erp_work_order_material', 'work_order', ['item_code', 'item', 'required_quantity', 'base_unit', 'how_taken', 'operation', 'warehouse']),
+        table(
+          'erp_operations',
+          { childObject: 'erp_work_order_operation', relationshipField: 'work_order', title: 'Operations', sort: ['operation_number'] },
+          ['operation_number', 'name', 'work_center', 'planned_minutes', 'instructions'],
+        ),
+        table(
+          'erp_materials',
+          { childObject: 'erp_work_order_material', relationshipField: 'work_order', title: 'Materials', sort: ['line_number'] },
+          ['item_code', 'item', 'required_quantity', 'base_unit', 'how_taken', 'operation', 'warehouse'],
+        ),
       ],
     },
   ],

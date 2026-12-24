@@ -13,7 +13,7 @@ export const ReorderLevel = ObjectSchema.create({
   sharingModel: 'public_read_write',
   ownership: 'none',
   nameField: 'name',
-  highlightFields: ['usable_quantity', 'minimum', 'suggested_quantity', 'target'], // what a phone shows below the name
+  highlightFields: ['usable_quantity', 'projected_quantity', 'suggested_quantity', 'minimum', 'target'], // a phone shows the first three below the name
   fieldGroups: [
     { key: 'level', label: 'Level', fields: ['item', 'item_code', 'warehouse', 'minimum', 'target'] },
     { key: 'last_check', label: 'Last Check', fields: ['is_low', 'low_since', 'usable_quantity', 'projected_quantity', 'suggested_quantity', 'checked_at'] },
@@ -41,7 +41,7 @@ export const ReorderLevel = ObjectSchema.create({
       required: true,
       min: 0,
       unitConfig: { unitMode: 'record', unitField: 'unit' },
-      inlineHelpText: 'In the base unit of the item. The item is low when less than this can be used.',
+      inlineHelpText: 'In the base unit of the item. The item is low when less than this is projected.',
     },
     target: {
       ...QUANTITY,
@@ -61,7 +61,7 @@ export const ReorderLevel = ObjectSchema.create({
       unitConfig: { unitMode: 'record', unitField: 'unit' },
       inlineHelpText: 'On hand in this warehouse, without batches that have expired.',
     },
-    // Rule 48. Until the check counts orders it stays empty.
+    // Rule 48
     projected_quantity: {
       ...QUANTITY,
       label: 'Projected',
@@ -74,7 +74,7 @@ export const ReorderLevel = ObjectSchema.create({
       label: 'Suggested',
       readonly: true,
       unitConfig: { unitMode: 'record', unitField: 'unit' },
-      inlineHelpText: 'How much to order: the target minus what can be used. Empty while the item is not low.',
+      inlineHelpText: 'How much to order: the target minus what is projected. Empty while the item is not low.',
     },
     // Tells one time that the level is low from the next. The check writes it together with `is_low`.
     low_since: { type: 'datetime', label: 'Low Since', readonly: true, inlineHelpText: 'Which hourly check found it low first.' },

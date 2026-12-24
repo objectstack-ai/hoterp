@@ -146,7 +146,7 @@ describe('Counting with several people at once', () => {
       expect(await inMain(desk)).toBe(100);
       const marked = (await room.toCountAgain())[`${desk} MAIN`];
       if (posted.ok) {
-        expect(moved.data).toMatchObject({ outcome: 'count_again', count_again: `${desk} in MAIN (${count.number})` });
+        expect(moved.data).toMatchObject({ outcome: 'count_again', count_again: `${desk} @ MAIN (${count.number})` });
         expect(marked).toBe(count.number);
       } else {
         expect(posted.code).toBe('COUNT_AGAIN');
@@ -217,6 +217,18 @@ describe('Counting with several people at once', () => {
       expect(outcomes(await both(count, line, { counted_quantity: 98 }, second))).toEqual({ ok: 2 });
       expect(await room.differences(count)).toEqual({ [desk]: [100, -2] });
       expect(Number((await room.lineOf(count, desk)).counted_quantity)).toBe(98);
+    }
+
+    for (const itemFirst of [true, false]) {
+      const [one, other] = [await newDesk(100), await newDesk(7)];
+      const count = await counted({ [one]: 97 });
+      expect(await room.workOut(count)).toMatchObject({ ok: true });
+      const { id: line } = await room.lineOf(count, one);
+      const changes = [{ item: room.idOf(other) }, { counted_quantity: 98 }];
+      const [first, second] = itemFirst ? changes : [...changes].reverse();
+      expect(outcomes(await both(count, line, first, second))).toEqual({ ok: 2 });
+      const [now] = await room.linesOf(count);
+      expect([now.item, Number(now.counted_quantity), now.system_quantity, now.difference]).toEqual([room.idOf(other), 98, null, null]);
     }
 
     await room.batch('GLUE', 'RACE');

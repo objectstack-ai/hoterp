@@ -1,0 +1,33 @@
+Check 11 on 1c8c090: the manual's new chapter Basics (six pages), and the changed pages on imports, phones and assistants, sentence by sentence
+beside the screens, as clerk, manager, keeper of the master data and a new colleague without a position. Nothing in them is wrong. What the
+screens said, shortened:
+
+Signing In
+  first sign-in: You must change your password. Fields: Temporary password / New password / Confirm new password. Button: Change password & continue
+  7 characters: This password is too short. Use at least 8 characters.
+  Forgot password?, no mail set up: A reset link can't be emailed here ... Ask an administrator: they can set a new password for you
+  menu of the name: Account Settings / Connect an AI Assistant / Language / Log out
+  Preferences: Where you start after signing in: The workbench, The app I used last. Languages with * : App content shows in the default language. Theme: Light, Dark, System
+  the fourth wrong attempt in a row: Too many requests. Please try again later.
+Finding Your Way
+  Ctrl K, count: Stock > Counts / New Stock Count
+  page of a movement: Close / Previous record / Next record; Details / Lines 10 / Reversed By / Attachments / Activity 14; Show 4 empty fields
+  Edit on an item: Cancel, Save. Edit on a movement: Cancel, Update
+  phone: opens with the menu; at the bottom Home / Notifications / Approvals and the search; the circle at the top right is the account
+Lists
+  Filter, Status, Draft: 35 rows become 11; then Add filter / Reset / Save as my view. The view My drafts is there afterwards
+  title of a column: Sort ascending / Sort descending / Hide column
+  View settings: shown columns, drag to change the order, Add column, Group, Restore defaults
+  Export, manager: movements, counts, on hand, ledger, batches, reorder levels, items, customers, suppliers, warehouses
+  Export, keeper: items, customers, suppliers; warehouses only Import
+Pictures and Attachments
+  own file: Download / Rename / Delete attachment. A colleague's file: Download
+  item, Edit: Upload image, then Save; the picture is on the page
+Tasks, Notes, Comments and Notices
+  New Task: Title, Description, Status, Due, Assignee: the person who is signed in. Colleagues do not find it in their list
+  Notification Settings: quiet hours, and a choice for each topic
+Working With an AI Assistant
+  Connect an AI Assistant: which assistant, the address, the steps for it; claude.ai is struck out at an address that the internet cannot reach
+hoterp.ai/docs/templates, /docs/run/backup, /docs/run/update: there
+
+Not walked here: Authorize and Revoke for an assistant, a mail with a link for a new password, dragging a column.

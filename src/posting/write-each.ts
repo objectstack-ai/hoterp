@@ -10,6 +10,7 @@ export const WRITE_EACH = `
     const ids = [];
     for (let some; !some || some.length === 500; ids.push(...some.map(({ id }) => id)))
       some = await rows.find({ where: { item, ...(some ? { id: { $gt: some[some.length - 1].id } } : {}) }, orderBy: [{ field: 'id', order: 'asc' }], fields: ['id'], limit: 500 });
-    for (const id of ids.sort((a, b) => (a < b ? -1 : 1))) await rows.update(values, { multi: true, where: { id } });
+    // By id alone the platform reads each row again for its formulas, with its item, warehouse and batch, which takes as long again.
+    for (const id of ids.sort((a, b) => (a < b ? -1 : 1))) await rows.update(values, { multi: true, where: { id, item } });
   };
 `;

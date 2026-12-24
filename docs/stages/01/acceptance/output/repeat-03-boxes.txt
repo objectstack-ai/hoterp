@@ -1,0 +1,31 @@
+The repeat of check 3 on 2547ce7: 3 boxes chosen, scanned, and changed on a saved draft. Columns: line, item, quantity, unit, in base units.
+Under Edit, line 2 was typed as XBX and is saved as H87: issue 97.
+
+  save: Stock Movement "SM-000007" created
+computer, new draft
+    1	SCR-4X30		3	XBX	750
+    2	HNG-60		3	XBX	60
+    3	SCR-4X30		3	XBX	750
+    4	SCR-4X30		3	H87	3
+    5	SCR-4X30		3	H87	3
+  line 2, item chosen: unit now H87
+  line 3, item chosen: unit now H87
+  save: 
+after Edit: qty 4 | HNG->SCR, XBX | SCR->HNG | XBX | box scanned
+    1	SCR-4X30		4	XBX	1000
+    2	SCR-4X30		3	H87	3
+    3	HNG-60		3	H87	3
+    4	SCR-4X30		3	XBX	750
+    5	SCR-4X30		3	XBX	750
+  the word box: 
+after it
+    1	SCR-4X30		4	XBX	1000
+    2	SCR-4X30		3	H87	3
+    3	HNG-60		3	H87	3
+    4	SCR-4X30		3	XBX	750
+    5	SCR-4X30		3	XBX	750
+  save: 
+  Post: SM-000007 is posted.
+
+
+On a phone every line came out the same.

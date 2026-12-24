@@ -1,0 +1,118 @@
+API, no movement and no item: {"ok":false,"status":400,"code":"VALIDATION_ERROR","message":"Line undefined: choose an item, or scan its barcode."}
+API, no movement, unknown barcode: {"ok":false,"status":400,"code":"VALIDATION_ERROR","message":"Line undefined: no item or unit has the barcode 999."}
+API, no movement, item: {"ok":false,"status":400,"code":"VALIDATION_FAILED","message":"Movement is required"}
+
+== desktop zh-CN
+Movement,Item,Barcode,Batch,Quantity,Unit
+SM-000019,SCR-4X30,,,3,box
+SM-000019,SCR-4X30,4012345000030,,10,box
+SM-000019,SCR-4X30,,,4,盒
+SM-000019,HNG-60,4012345000030,,5,
+saved mapping choices 从表格导入出入库明细
+RESULT 导入出入库明细
+  1. 上传
+  2. 字段映射
+  3. 预览
+  导入完成，但有错误
+  新建 1 条
+  已跳过 3 条
+  第 2 行：第 2 行：条码 4012345000030 对应 SCR-4X30，单位 H87，而这一行写的是 SCR-4X30，单位 XBX。请填写物料和单位，或只填写条码。
+  第 3 行：第 2 行：盒 不是 SCR-4X30 的单位代码。请在“单位”中填写以下代码之一：H87 (piece), XBX (box)。如果没有需要的单位，请找基础资料管理员添加。
+  第 4 行：第 2 行：条码 4012345000030 对应 SCR-4X30，而这一行写的是 HNG-60。请填写物料，或只填写条码。
+  下载失败行
+  关闭
+  关闭
+SAVED 1.000000000000000000000000000000 | SCR-4X30 | 3 | XBX | 750
+
+== phone zh-CN
+Movement,Item,Barcode,Batch,Quantity,Unit
+SM-000020,SCR-4X30,,,3,box
+SM-000020,SCR-4X30,4012345000030,,10,box
+SM-000020,SCR-4X30,,,4,盒
+SM-000020,HNG-60,4012345000030,,5,
+saved mapping choices 从表格导入出入库明细
+RESULT 导入出入库明细
+  1. 上传
+  2. 字段映射
+  3. 预览
+  导入完成，但有错误
+  新建 1 条
+  已跳过 3 条
+  第 2 行：第 2 行：条码 4012345000030 对应 SCR-4X30，单位 H87，而这一行写的是 SCR-4X30，单位 XBX。请填写物料和单位，或只填写条码。
+  第 3 行：第 2 行：盒 不是 SCR-4X30 的单位代码。请在“单位”中填写以下代码之一：H87 (piece), XBX (box)。如果没有需要的单位，请找基础资料管理员添加。
+  第 4 行：第 2 行：条码 4012345000030 对应 SCR-4X30，而这一行写的是 HNG-60。请填写物料，或只填写条码。
+  下载失败行
+  关闭
+  关闭
+SAVED 1.000000000000000000000000000000 | SCR-4X30 | 3 | XBX | 750
+
+== desktop en-US
+Document,Product,Code,Lot,Pieces,Per
+SM-000021,SCR-4X30,,,3,box
+SM-000021,SCR-4X30,4012345000030,,10,box
+SM-000021,SCR-4X30,,,4,盒
+SM-000021,HNG-60,4012345000030,,5,
+saved mapping choices Movement lines from a spreadsheet
+RESULT Import Movement Line
+  1. Upload
+  2. Mapping
+  3. Preview
+  Import failed
+  0 imported
+  4 skipped
+  Row 1: Line undefined: choose an item, or scan its barcode.
+  Row 2: Line undefined: choose an item, or scan its barcode.
+  Row 3: Line undefined: choose an item, or scan its barcode.
+  Row 4: Line undefined: choose an item, or scan its barcode.
+  Download failed rows
+  Close
+  Close
+SAVED 
+
+
+== desktop: Chinese import
+出入库单,物料,条码,批次,数量,单位
+SM-000017,SCR-4X30,,,3,box
+SM-000017,SCR-4X30,4012345000030,,10,box
+SM-000017,SCR-4X30,,,4,盒
+SM-000017,HNG-60,4012345000030,,5,
+MAP 导入出入库明细 / 将列映射到对象字段。 / 1. 上传 / 2. 字段映射 / 3. 预览 / 已保存的映射： / 从表格导入出入库明细 / 映射“从表格导入出入库明细”将在服务端应用重命名 + 转换 + 类型强转，列映射为只读。 / 列	映射到	转换 / Movement	出入库单	— / Item	物料	— / Barcode	条码	— / Batch	批次	— / Quantity	数量	— / Unit	单位	map / Unit Cost	unit_cost	— / 取消 / 上一步 / 下一步 / 关闭
+RESULT 导入出入库明细
+  1. 上传
+  2. 字段映射
+  3. 预览
+  导入失败
+  已导入 0 条
+  已跳过 4 条
+  第 1 行：第 undefined 行：请选择物料，或扫描条码。
+  第 2 行：第 undefined 行：请选择物料，或扫描条码。
+  第 3 行：第 undefined 行：请选择物料，或扫描条码。
+  第 4 行：第 undefined 行：请选择物料，或扫描条码。
+  下载失败行
+  关闭
+  关闭
+SAVED 
+
+== phone: Chinese import
+出入库单,物料,条码,批次,数量,单位
+SM-000018,SCR-4X30,,,3,box
+SM-000018,SCR-4X30,4012345000030,,10,box
+SM-000018,SCR-4X30,,,4,盒
+SM-000018,HNG-60,4012345000030,,5,
+MAP 导入出入库明细 / 将列映射到对象字段。 / 1. 上传 / 2. 字段映射 / 3. 预览 / 已保存的映射： / 从表格导入出入库明细 / 映射“从表格导入出入库明细”将在服务端应用重命名 + 转换 + 类型强转，列映射为只读。 / 列	映射到	转换 / Movement	出入库单	— / Item	物料	— / Barcode	条码	— / Batch	批次	— / Quantity	数量	— / Unit	单位	map / Unit Cost	unit_cost	— / 取消 / 上一步 / 下一步 / 关闭
+RESULT 导入出入库明细
+  1. 上传
+  2. 字段映射
+  3. 预览
+  导入失败
+  已导入 0 条
+  已跳过 4 条
+  第 1 行：第 undefined 行：请选择物料，或扫描条码。
+  第 2 行：第 undefined 行：请选择物料，或扫描条码。
+  第 3 行：第 undefined 行：请选择物料，或扫描条码。
+  第 4 行：第 undefined 行：请选择物料，或扫描条码。
+  下载失败行
+  关闭
+  关闭
+SAVED 
+
