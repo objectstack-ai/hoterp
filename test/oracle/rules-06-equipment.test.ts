@@ -327,7 +327,7 @@ describe('a machine that is deleted', () => {
 describe('the steps and parts of a job', () => {
   const steps = (id: string) => workshop.job(id).steps.map(({ step, what }) => [step, what]);
 
-  it('a new step comes last, and the place of a deleted one is not given again', () => {
+  it('a new step comes last, and the number of a deleted one is not given again', () => {
     const id = byHand({ steps: ['A', 'B'] });
     expect([workshop.addStep(id, 'C'), workshop.removeStep(id, 3), workshop.removeStep(id, 1), workshop.addStep(id, 'D')]).toEqual([OK, OK, OK, OK]);
     expect(steps(id)).toEqual([[2, 'B'], [4, 'D']]);
@@ -347,8 +347,8 @@ describe('the steps and parts of a job', () => {
   it('a step of the plan keeps its words, and takes a result and a note', () => {
     plan('P', '30 days', T(), { steps: ['A'] });
     const [id] = check();
-    expect(workshop.setStep(id, 1, { what: 'B', result: 'OK' })).toEqual(refusedBy('document'));
-    expect(workshop.job(id).steps[0]).toMatchObject({ what: 'A', result: null, fromSystem: true });
+    expect(workshop.setStep(id, 1, { what: 'B', result: 'OK' })).toEqual(OK);
+    expect(workshop.job(id).steps[0]).toMatchObject({ what: 'A', result: 'OK', fromSystem: true });
     expect(workshop.setStep(id, 1, { result: 'put right', note: 'loose' })).toEqual(OK);
   });
 
