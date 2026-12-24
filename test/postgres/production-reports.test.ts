@@ -165,8 +165,9 @@ describe('Production is reported by several people at once', () => {
       // Every other time somebody stops it in the same moment.
       const answers = await Promise.all(round % 2 ? posts : [...posts, press('erp_stop_work', 'production')]);
       expect(answers.filter(({ ok }) => ok), said(answers)).toHaveLength(1);
-      for (const { ok, code } of answers) if (!ok) expect(['ALREADY_POSTED', 'DOCUMENT_NOT_FOUND']).toContain(code);
       const posted = answers.slice(0, 2).some(({ ok }) => ok);
+      // The platform itself says that a record is not there any more, when it was stopped before the button read it.
+      for (const { ok, code } of answers) if (!ok) expect(posted ? ['ALREADY_POSTED'] : ['DOCUMENT_NOT_FOUND', 'RECORD_NOT_FOUND']).toContain(code);
       seen[posted ? 'posted' : 'stopped']++;
 
       expect([await onHand(LEG), await onHand(DESK)]).toEqual(posted ? [12, 2] : [20, 0]);
