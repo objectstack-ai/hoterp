@@ -110,6 +110,9 @@ page('change', 'Change HotERP', 'Where the definitions of HotERP are, and how to
 write('docs/index.md', readFileSync(join(site, 'content/index.md'), 'utf8').replace(/^(---\n[\s\S]*?\n---\n\n)/, (head) => head + quoted));
 cpSync(join(site, 'content/run'), join(out, 'docs/run'), { recursive: true });
 const run = ['people', 'address', 'mail', 'backup', 'update', 'trouble'].map((name) => `run/${name}`);
+for (const file of readdirSync(join(site, 'content/run'))) {
+  if (!run.includes(`run/${file.replace(/\.md$/, '')}`)) fail(`content/run/${file} is not in the menu`);
+}
 write(
   'docs/meta.json',
   JSON.stringify({

@@ -40,6 +40,6 @@ Restore with the version that made the backup, and update afterwards. Without a 
 git checkout "$(cat backup-version.txt)" # to update later: git checkout main
 docker compose up -d --wait db
 docker compose exec -T db psql -q -v ON_ERROR_STOP=1 -U objectstack hoterp < backup.sql
-docker compose up -d
+docker compose up -d --build
 docker compose exec -T app sh -c 'mkdir -p .objectstack/data && tar -xC .objectstack/data' < backup-files.tar
 ```

@@ -14,7 +14,8 @@ Keep the supplier's delivery note, a signed slip or a photo of the damage where 
 2. Press **Upload**, or drop the file there.
 
 Everyone who can open the movement can download the file. Only you can rename or delete what you uploaded yourself, in the menu with the three
-dots beside it. To keep a wrong file from confusing people, ask whoever uploaded it to delete it.
+dots beside it. To keep a wrong file from confusing people, ask whoever uploaded it to delete it. When they have left the company, ask the
+administrator.
 
 A copy of a movement does not take its files along.
 

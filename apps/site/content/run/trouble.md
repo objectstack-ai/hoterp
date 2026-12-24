@@ -3,7 +3,7 @@ title: When Something Is Wrong
 description: What to look at first when HotERP does not start, nobody can sign in, or nothing is checked.
 ---
 
-Look at two things first, in the directory of HotERP:
+Start with these commands, in the directory of HotERP:
 
 ```bash
 docker compose ps                  # are app and db running?

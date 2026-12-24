@@ -93,7 +93,7 @@ docker compose up -d      # http://localhost:8080/_console/
 
 - **Create the secrets once** and keep the `.env` file. Do not run the first command again: new secrets no longer open the existing
   database.
-- **Another address.** If people will open HotERP at another address, add it to `.env` before the first start, for example
+- **Another address.** If people will open HotERP at another address, add it to `.env` and run `docker compose up -d` again, for example
   `OS_BASE_URL=http://erp.example.lan:8080`. Without it, sign-in works only at `http://localhost:8080`.
 - **An empty start.** An installation of your own begins without the demo company. The image sets `NODE_ENV=production`. Do not change it:
   any other value loads the demo company into an empty database.
