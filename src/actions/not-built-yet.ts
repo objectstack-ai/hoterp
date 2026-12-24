@@ -1,4 +1,8 @@
 import { refusals } from '../posting/refusals.js';
+import { TICKED } from './ticked.js';
+
+/** When what the button is pressed on is not the caller's to see. */
+const HIDDEN = { 'one record': '!ctx.record || ctx.recordLoadDenied', 'ticked lines': '!ticked.length', 'no record': 'false' };
 
 /**
  * Body and refusals of an action that a later card of stage 2A or 6E-1 writes. It checks what every action here checks first, so that the rights
@@ -9,12 +13,12 @@ import { refusals } from '../posting/refusals.js';
  * everyone who may see the record.
  * ⛔ The file goes when the last card has landed.
  */
-export const notBuiltYet = (capabilities: string[], record: 'one record' | 'ticked lines' = 'one record') => ({
+export const notBuiltYet = (capabilities: string[], record: keyof typeof HIDDEN = 'one record') => ({
   refusals: refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'NOT_BUILT_YET'),
   body: {
     language: 'js' as const,
-    source: `
-      if (!ctx.user${record === 'one record' ? ' || !ctx.record || ctx.recordLoadDenied' : ' || !(input._selectedIds ?? []).length'}) throw { code: 'DOCUMENT_NOT_FOUND' };
+    source: `${record === 'ticked lines' ? TICKED : ''}
+      if (!ctx.user || ${HIDDEN[record]}) throw { code: 'DOCUMENT_NOT_FOUND' };
       const needed = ${JSON.stringify(capabilities)};
       if (needed.length && !(ctx.user.systemPermissions ?? []).some((capability) => needed.includes(capability))) throw { code: 'NOT_ALLOWED' };
       throw { code: 'NOT_BUILT_YET' };

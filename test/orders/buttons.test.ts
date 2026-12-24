@@ -38,10 +38,17 @@ describe('The buttons of orders, deliveries and receipts', () => {
   });
   afterAll(() => room?.close());
 
-  const press = (name: string, by: Role) => {
+  /** A button of the row's own menu is pressed there, and for ticked rows. */
+  const inRow = (name: string) => !!actions.get(name)!.locations?.includes('record_row');
+  const press = async (name: string, by: Role) => {
     const { on, status } = PRESSED[name];
     const id = records[on][status];
-    return actions.get(name)!.locations?.length ? room.press(on, name, id, by) : room.pressTicked(on, name, [id], by);
+    const answer = await room.press(on, name, id, by);
+    if (inRow(name)) {
+      const { ok, status, code, message } = await room.pressTicked(on, name, [id], by);
+      expect({ ok, status, code, message }, `${by} ticks one`).toMatchObject({ ok: answer.ok, status: answer.status, code: answer.code, message: answer.message });
+    }
+    return answer;
   };
 
   it('are all named here', () => {
@@ -49,6 +56,12 @@ describe('The buttons of orders, deliveries and receipts', () => {
     const theirs = [...actions.values()].filter(({ objectName }) => objects.has(objectName!)).map(({ name }) => name);
     expect(theirs.sort()).toEqual([...ORDER_BUTTONS].sort());
     for (const name of ORDER_BUTTONS) expect([name, actions.get(name)!.type]).toEqual([name, PRINTED.includes(name) ? 'url' : 'script']);
+  });
+
+  it('a button for ticked rows is in the menu of the row too, because one ticked row offers only that', () => {
+    const views = config.views!.flatMap((view) => [view.list, ...Object.values(view.listViews ?? {})]) as { bulkActionDefs?: { name: string; operation: string }[] }[];
+    const ticked = new Set(views.flatMap((view) => view?.bulkActionDefs ?? []).filter(({ operation }) => operation === 'custom').map(({ name }) => name));
+    expect([...ticked].sort()).toEqual(Object.keys(PRESSED).filter(inRow).sort());
   });
 
   it.each(Object.keys(PRESSED))('%s is refused to whoever may not press it', async (name) => {

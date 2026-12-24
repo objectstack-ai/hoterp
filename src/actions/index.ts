@@ -22,6 +22,7 @@ export { Receive, ReceiveLines } from './receive.action.js';
 export { ReleaseLines, ReleaseStock } from './release-stock.action.js';
 export { ReopenPurchaseOrder, ReopenSalesOrder } from './reopen-order.action.js';
 export { ReserveStock } from './reserve-stock.action.js';
+export { ItemReservedBeyondStock, ReservedBeyondStock } from './reserved-beyond-stock.action.js';
 export { ReturnDelivery, ReturnReceipt } from './return-goods.action.js';
 export { ReverseDelivery, ReverseReceipt } from './reverse-goods.action.js';
 export { ReverseMovement } from './reverse-movement.action.js';

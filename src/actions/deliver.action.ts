@@ -1,6 +1,7 @@
 import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
 import { notBuiltYet } from './not-built-yet.js';
+import { TICKED_ROWS } from './ticked.js';
 
 /** Card 7: rule 36. From an order, and once for ticked lines of several orders: the view *To Deliver* names that one (`bulkActionDefs`). */
 export const Deliver = defineAction({
@@ -32,8 +33,9 @@ export const DeliverLines = defineAction({
   objectName: 'erp_sales_order_line',
   icon: 'truck',
   type: 'script',
-  locations: [],
+  ...TICKED_ROWS,
   requiredPermissions: ['erp_enter_deliveries'],
+  visible: P`record.open_quantity > 0`,
   description: 'Makes draft deliveries of what can leave now of the ticked lines: one for each customer, address and warehouse.',
   successMessage: 'Draft deliveries are made: {{ result.deliveries }}.',
   refreshAfter: true,

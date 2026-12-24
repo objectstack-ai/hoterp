@@ -34,7 +34,8 @@ const totalOf = (amounts, currency) => { throw { code: 'NOT_BUILT_YET' }; };
 
 /**
  * For the hook of an order's line, after `itemOfLine` and `keptOnLine`: the price of a line that a person saves without one, the amount, and the total
- * of the order. **Card 4 (#89) writes it.** The line is as it will be in `line`, its item in `item`, and the order is held.
+ * of the order. **Card 4 (#89) writes it.** The line is as it will be in `line`, as it is now in `before`, its item
+ * in `item`, and the order is held.
  *
  * - What an action writes to a line that is there gets no price (rule 28), and writes nothing to the order: it can be a confirmed one.
  * - A deleted line leaves the total too.

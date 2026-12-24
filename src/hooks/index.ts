@@ -1,5 +1,6 @@
 // The hooks in this directory. objectstack.config.ts hands every export of this file to the stack, and a hook file this
 // index does not export is never loaded.
+export { KeepBatchWithItsItem } from './batch.hook.js';
 export { KeepBatchNumber, KeepCustomerCode, KeepEquipmentCode, KeepItemCode, KeepSupplierCode, KeepWarehouseCode } from './codes.hook.js';
 export { KeepItemUnit } from './item-unit.hook.js';
 export { KeepCountingMoment } from './stock-count-line.hook.js';

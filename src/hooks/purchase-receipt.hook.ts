@@ -10,5 +10,5 @@ export const KeepPurchaseReceiptWithDraft = defineHook({
   events: ['beforeUpdate', 'beforeDelete'],
   refusals: refusals('JUST_POSTED'),
   runAs: 'system', // the status is read-only for a person
-  body: { language: 'js', source: draftOnly(PURCHASE_RECEIPT), capabilities: ['api.write'], timeoutMs: 5_000 },
+  body: { language: 'js', source: draftOnly(PURCHASE_RECEIPT), capabilities: ['api.read', 'api.write'], timeoutMs: 5_000 },
 });

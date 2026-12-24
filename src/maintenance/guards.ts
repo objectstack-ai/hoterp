@@ -21,9 +21,9 @@ export const UNFINISHED_JOB = `
       };
 `;
 
-/** For the hook of the job itself, before update and delete. */
+/** For the hook of the job itself, before update and delete. Leaves `before`, the job as it is now. ⛔ Whatever comes after this text takes that and not `ctx.previous`. */
 export const unfinishedOnly = `
-      if (ctx.previous && byPerson) await takeUnfinishedJob(ctx.previous.id);
+      const before = (ctx.previous && byPerson && (await takeUnfinishedJob(ctx.previous.id))) || ctx.previous;
 `;
 
 interface Lines {
@@ -34,7 +34,9 @@ interface Lines {
 }
 /**
  * For the hook of the steps or parts of a job or a plan, before insert, update and delete. A line stays where it is, and one that is saved without a place in the
- * list comes last. An action that makes lines gives them their places itself. Leaves `line`, the line as it will be, and `on`, the job or the plan if it was taken.
+ * list comes last. An action that makes lines gives them their places itself. Leaves `line`, the line as it will be, `on`, the job or the plan if it was taken, and
+ * `before`: the line as it is now, undefined for a new one. ⛔ Whatever comes after this text takes `before` and not `ctx.previous`, which was read before the
+ * wait: somebody else may have given the line another item since.
  */
 export const lineOf = ({ object, field, called }: Lines) => `
       const line = { ...ctx.previous, ...ctx.input };
@@ -46,6 +48,11 @@ export const lineOf = ({ object, field, called }: Lines) => `
           where: { ${field}: on.id, position: { $ne: null } }, orderBy: [{ field: 'position', order: 'desc' }], fields: ['id', 'position'], limit: 1,
         });
         ctx.input.position = line.position = (last ? Number(last.position) : 0) + 1;
+      }
+      let before = ctx.previous;
+      if (before && byPerson) {
+        before = (await ctx.api.object('${object}').findOne({ where: { id: before.id } })) || before;
+        Object.assign(line, before, ctx.input);
       }
 `;
 
