@@ -427,7 +427,7 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
       if (bill.status !== 'posted' || bill.kind === 'credit') refuse(57, `${bill.id} is ${bill.status === 'posted' ? 'a credit' : bill.status}`);
       if (bill.side !== side || bill.partner !== partner || bill.currency !== currency) refuse(57, `${bill.id} is not a bill of ${partner} in ${currency}`);
       if (date < bill.date) refuse(57, `${date} is before ${bill.id}, dated ${bill.date}`);
-      if (side === 'purchase' && stock.costs.names(bill.id, billLine.line)) refuse(76, `A cost entry names line ${billLine.line} of ${bill.id}`);
+      if (side === 'purchase' && stock.costs.names(bill.id, billLine.line, date)) refuse(76, `A cost entry names line ${billLine.line} of ${bill.id}`);
       if (billLine.goods) checkBehind(billLine.goods, credit);
 
       const key = keyOf(bill.id, String(billLine.line));
@@ -547,7 +547,7 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
     money.checkDay(date);
     const credit = allBills().find((one) => one.kind === 'credit' && one.status === 'posted' && one.posted.some((line) => line.credits?.bill === id));
     if (credit) refuse(59, `${credit.id} names ${id}: reverse it first`);
-    if (bill.posted.some(({ line }) => stock.costs.names(id, line))) refuse(76, `A cost entry names a line of ${id}`);
+    if (bill.posted.some(({ line }) => stock.costs.names(id, line, date))) refuse(76, `A cost entry names a line of ${id}`);
     for (const { goods } of bill.posted) {
       if (goods && 'order' in goods && !['confirmed', 'closed'].includes(orderOf(goods.order).status)) refuse(30, `${goods.order} is ${orderOf(goods.order).status}`);
     }

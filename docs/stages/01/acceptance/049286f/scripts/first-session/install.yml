@@ -1,0 +1,86 @@
+# Temporary: the installation part of the acceptance of stage 1 (issue 15), after the repairs. Never merged.
+name: Acceptance install
+on:
+  push:
+    branches: [claude/project-thread-l4ebk4]
+    paths: ['.github/workflows/acceptance-install.yml', '.github/acceptance/**']
+permissions:
+  contents: read
+env:
+  NEW: @NEW@
+  OLD: fa64f5f6f2cf92318a3eaa774bc95bffe07d12b1
+  T: ${{ github.workspace }}/tools
+defaults:
+  run:
+    shell: bash -eo pipefail {0}
+jobs:
+  fresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - &tools
+        name: Tools of the acceptance, apart from the installation
+        run: |
+          mkdir -p "$T" out; curl -fsSL https://codeload.github.com/${{ github.repository }}/tar.gz/${{ github.sha }} | tar -xz --strip-components=3 -C "$T" --wildcards '*/.github/acceptance/*'; ls "$T"
+          cd "$T"; npm init -y >/dev/null; npm i playwright@1.63.0 >/dev/null; npx playwright install --with-deps --only-shell chromium >/dev/null; docker version --format '{{.Server.Version}}'; docker compose version
+      - name: A fresh clone, and the README's commands
+        run: |
+          . "$T/lib.sh"; git clone -q https://github.com/objectstack-ai/hoterp.git; cd hoterp; git checkout -q -B main $NEW; git log -1 --format='%H %s'
+          block README.md 'openssl rand' > ../out/install.sh; run ../out/install.sh 2>&1 | tail -30; wait_for; docker volume ls
+      - name: The README's steps in the browser, a little stock, a picture and a file
+        run: node "$T/first-day.cjs" http://localhost:8080 "$T" colleague; node "$T/files.cjs" http://localhost:8080 put "$T"
+      - name: Restart, then down and up
+        run: |
+          . "$T/lib.sh"; cd hoterp; save ../out
+          docker compose restart 2>/dev/null; wait_for; same ../out
+          docker compose down 2>/dev/null; docker compose up -d 2>/dev/null; wait_for; same ../out
+      - name: Backup
+        run: |
+          . "$T/lib.sh"; cd hoterp; block README.md pg_dump > ../out/backup.sh; run ../out/backup.sh; ls -l backup* .env; tar -tvf backup-files.tar; cat backup-version.txt
+          docker compose stop db 2>/dev/null; echo '=== a second backup while the database is stopped must leave the first as it was'; sha256sum backup.sql > ../out/sum; bash ../out/backup.sh || echo "it says that it failed: exit $?"; sha256sum -c ../out/sum; docker compose stop 2>/dev/null
+      - name: Restore on a new machine, by the README
+        env: { COMPOSE_PROJECT_NAME: second }
+        run: |
+          . "$T/lib.sh"; git clone -q https://github.com/objectstack-ai/hoterp.git second; cd second; cp ../hoterp/.env ../hoterp/backup.sql ../hoterp/backup-files.tar ../hoterp/backup-version.txt .
+          block README.md 'backup-version.txt)"' > ../out/restore.sh; run ../out/restore.sh 2>&1 | tail -40; git log -1 --format=%H; wait_for; same ../out
+      - name: Restore where HotERP has run already
+        env: { COMPOSE_PROJECT_NAME: second }
+        run: . "$T/lib.sh"; cd second; docker compose down -v 2>/dev/null; bash -e ../out/restore.sh >/dev/null 2>&1; echo "exit $?"; wait_for; same ../out
+      - &keep
+        uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: acceptance-${{ github.job }}
+          path: |
+            tools/*.png
+            out
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - *tools
+      - name: The version that was accepted, installed by its own README
+        run: |
+          . "$T/lib.sh"; git clone -q https://github.com/objectstack-ai/hoterp.git; cd hoterp; git checkout -q -B main $OLD; git branch -q -u origin/main; git log -1 --format='%H %s'
+          block README.md 'openssl rand' > ../out/install.sh; bash -e ../out/install.sh >/dev/null 2>&1; wait_for; docker volume ls
+      - name: Its first day, a picture and a file
+        run: . "$T/lib.sh"; node "$T/first-day.cjs" http://localhost:8080 "$T"; node "$T/files.cjs" http://localhost:8080 put "$T"; cd hoterp; save ../out
+      - name: The update, by the README of the new version. First the backup
+        run: |
+          . "$T/lib.sh"; cd hoterp; git show $NEW:README.md > ../out/README.md; sed -n '/^\*\*Update/,/^You need Docker/p' ../out/README.md
+          block ../out/README.md pg_dump > ../out/backup.sh; run ../out/backup.sh; cat backup-version.txt; ls -l backup*; tar -tf backup-files.tar; mkdir ../old; cp backup* .env ../old/
+      - name: git pull, docker compose up -d --build, and the files brought back
+        run: |
+          . "$T/lib.sh"; cd hoterp; docker volume ls; git pull 2>&1 | tail -2; git log -1 --format='%H %s'; docker compose up -d --build 2>&1 | tail -4; wait_for
+          echo '=== before the files are brought back'; same ../out || true
+          eval "$(grep -o 'docker compose exec -T app tar -xC .objectstack/data < backup-files.tar' ../out/README.md | head -1)"; echo "=== after it: exit $?"; same ../out
+          docker compose down 2>/dev/null; docker compose up -d 2>/dev/null; wait_for; echo '=== after down and up'; same ../out; codes
+      - name: Backup and restore of the updated installation
+        run: |
+          . "$T/lib.sh"; cd hoterp; bash -e ../out/backup.sh; cat backup-version.txt; docker compose down -v 2>/dev/null; block README.md 'backup-version.txt)"' > ../out/restore.sh; bash -e ../out/restore.sh >/dev/null 2>&1; echo "exit $?"; wait_for; same ../out; docker compose down -v 2>/dev/null
+      - name: The old backup, restored with the version that made it, and then updated
+        env: { COMPOSE_PROJECT_NAME: third }
+        run: |
+          . "$T/lib.sh"; git clone -q https://github.com/objectstack-ai/hoterp.git third; cd third; cp ../old/backup* ../old/.env .; bash -e ../out/restore.sh 2>&1 | tail -5; git log -1 --format=%H; wait_for; same ../out
+          echo '=== updated'; git checkout -q main; docker volume ls; docker compose up -d --build 2>&1 | tail -3; wait_for; docker compose exec -T app tar -xC .objectstack/data < backup-files.tar; same ../out; codes
+      - *keep

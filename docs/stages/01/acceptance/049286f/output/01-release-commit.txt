@@ -1,0 +1,290 @@
+Check 1 on 1c8c090, the commit of the release, in GitHub Actions: https://github.com/objectstack-ai/hoterp/actions/runs/51620963559
+The tag v0.2.0 did not exist yet. A copy of the repository on that machine had it, and git was told to use the copy, so that the commands of the
+README, of the changelog and of the pages Back Up and Update ran as they stand. v0.3.0 is the same commit with another version number.
+
+######## a new installation, by the README and the pages of the website
+29.4.2
+Docker Compose version v5.1.3
+
+=== The tag v0.2.0 does not exist yet. A copy of the repository on this machine has it, and a later v0.3.0, and git is told to use the copy
+v0.2.0 is 1c8c09005f60771e6e9dae28b1e5867a3dd72f06 docs: what 0.2.0 does not reach, and the camera button that was not tried
+v0.3.0 is a later version
+ objectstack.config.ts | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+=== The README's commands, as they stand
+exit 0
+1c8c09005f60771e6e9dae28b1e5867a3dd72f06  (HEAD, tag: v0.2.0, origin/claude/project-thread-phtob5)
+it answers after 12 s
+DRIVER    VOLUME NAME
+local     hoterp_pgdata
+local     hoterp_uploads
+HotERP 0.2.0
+
+=== The README's steps in the browser, a little stock, a picture and a file
+16:07:43 1. Register at once
+16:07:47    registered, at http://localhost:8080/_console/apps/com.objectstack.workbench/component/workbench/home
+16:07:47 2. Give yourself the positions: All apps, Setup, Access & Sharing > Position Holders
+16:07:49 3. A colleague: Users & Organization > Users, Create User, the password left empty, then Stock Clerk under Position Holders
+16:07:50    the form: Create User Please provide the required information to continue. Email* Name Password (leave empty to generate) Require Password Change On First Login Permission Set Select… Optional. Grants this permission set to the new user, so they ca
+16:07:53    the answer: User Created Email cody.marsh@example.com Temporary password: *** it now, it is shown only once and never stored •••••••••••••••• Done Close
+16:07:54    buttons there: Copy Email, Hide value, Copy Temporary password: copy it now, it is shown only once and never stored, Done, Close
+16:07:54    a password of 16 characters
+16:08:00    Cody signs in with it: http://localhost:8080/_console/home | ObjectOS Opening your console… You must change your password An administrator set a temporary password for you. Choose a new password of your own to continue. Temporary password New passw
+16:08:00 4. Time zone: Setup, Company Settings > Language & Region
+16:08:06    after a reload the zone is (UTC−05/−04) New York
+16:08:07 5. A little stock, over the same API the screens use
+16:08:07    post receipt 200 {"success":true,"data":{}}
+16:08:08    post transfer 200 {"success":true,"data":{}}
+16:08:08    post issue 200 {"success":true,"data":{}}
+16:08:10 done
+item with a picture created: Item "Picture Frame" created
+picture on the page of the item: 320 x 200, answered 200, the same bytes
+picture on the page of the item: 320 x 200, answered 200, the same bytes
+Attachments of SM-000001: Attachments (1) Upload note.pdf 193 B Olive Grant Dec 24
+a click on the file downloads it: the same bytes
+
+=== Restart, then down and up
+item,warehouse,batch,on_hand,unit
+CHAIR,MAIN,,36.000000000000000000000000000000,H87
+CHAIR,SHOP,,7.000000000000000000000000000000,H87
+GLUE,MAIN,G-1,12.345000000000000000000000000000,KGM
+it answers after 14 s
+on hand is the same
+the ledger is the same
+picture on the page of the item: 320 x 200, answered 200, the same bytes
+picture on the page of the item: 320 x 200, answered 200, the same bytes
+Attachments of SM-000001: Attachments (1) Upload note.pdf 193 B Olive Grant Dec 24
+a click on the file downloads it: the same bytes
+it answers after 14 s
+on hand is the same
+the ledger is the same
+picture on the page of the item: 320 x 200, answered 200, the same bytes
+picture on the page of the item: 320 x 200, answered 200, the same bytes
+Attachments of SM-000001: Attachments (1) Upload note.pdf 193 B Olive Grant Dec 24
+a click on the file downloads it: the same bytes
+
+=== Backup, by the page of the website
+--- as the page says:
+(
+  umask 077 # the files hold your data and the hashes of passwords: only you may read them
+  docker compose exec -T db pg_dump -U objectstack hoterp > backup.new && mv backup.new backup.sql && git rev-parse HEAD > backup-version.txt
+  docker compose exec -T app tar -cC .objectstack/data uploads > backup.new && mv backup.new backup-files.tar
+)
+---
+exit 0
+-rw------- 1 runner runner    242 Dec 24 16:06 .env
+-rw------- 1 runner runner  10240 Dec 24 16:10 backup-files.tar
+-rw------- 1 runner runner     41 Dec 24 16:10 backup-version.txt
+-rw------- 1 runner runner 460082 Dec 24 16:10 backup.sql
+drwxr-xr-x node/node         0 2026-12-24 16:08 uploads/
+drwxr-xr-x node/node         0 2026-12-24 16:08 uploads/user/
+-rw-r--r-- node/node       990 2026-12-24 16:08 uploads/user/ab99f99c-c5e0-48d2-8674-d3b79bc73ae2.png
+drwxr-xr-x node/node         0 2026-12-24 16:08 uploads/attachments/
+-rw-r--r-- node/node       193 2026-12-24 16:08 uploads/attachments/0ad6b723-c3db-4949-a004-f64b1a2d30ad.pdf
+1c8c09005f60771e6e9dae28b1e5867a3dd72f06
+=== a second backup while the database is stopped must leave the first as it was
+service "db" is not running
+backup.sql: OK
+
+=== Restore on a new machine, by the page of the website
+exit 0
+1c8c09005f60771e6e9dae28b1e5867a3dd72f06  (HEAD, tag: v0.2.0, origin/claude/project-thread-phtob5)
+it answers after 14 s
+on hand is the same
+the ledger is the same
+picture on the page of the item: 320 x 200, answered 200, the same bytes
+picture on the page of the item: 320 x 200, answered 200, the same bytes
+Attachments of SM-000001: Attachments (1) Upload note.pdf 193 B Olive Grant Dec 24
+a click on the file downloads it: the same bytes
+
+=== Restore where HotERP has run already
+exit 0
+it answers after 14 s
+on hand is the same
+the ledger is the same
+picture on the page of the item: 320 x 200, answered 200, the same bytes
+picture on the page of the item: 320 x 200, answered 200, the same bytes
+Attachments of SM-000001: Attachments (1) Upload note.pdf 193 B Olive Grant Dec 24
+a click on the file downloads it: the same bytes
+
+=== Update to a later version, by the page of the website
+HotERP 0.2.0
+exit 0
+9505d25b5c43975d7629c397584a924e9751271b  (HEAD, tag: v0.3.0)
+it answers after 14 s
+HotERP 0.3.0
+on hand is the same
+the ledger is the same
+picture on the page of the item: 320 x 200, answered 200, the same bytes
+picture on the page of the item: 320 x 200, answered 200, the same bytes
+Attachments of SM-000001: Attachments (1) Upload note.pdf 193 B Olive Grant Dec 24
+a click on the file downloads it: the same bytes
+=== back to the old version, by restoring the backup
+exit 0
+it answers after 14 s
+HotERP 0.2.0
+on hand is the same
+the ledger is the same
+picture on the page of the item: 320 x 200, answered 200, the same bytes
+picture on the page of the item: 320 x 200, answered 200, the same bytes
+Attachments of SM-000001: Attachments (1) Upload note.pdf 193 B Olive Grant Dec 24
+a click on the file downloads it: the same bytes
+
+=== Another address, by the README
+before: 200
+it answers after 14 s
+picture on the page of the item: 320 x 200, answered 200, the same bytes
+picture on the page of the item: 320 x 200, answered 200, the same bytes
+Attachments of SM-000001: Attachments (1) Upload note.pdf 193 B Olive Grant Dec 24
+a click on the file downloads it: the same bytes
+
+######## an installation of fa64f5f6, by the steps of the changelog
+29.4.2
+Docker Compose version v5.1.3
+
+=== The tag v0.2.0 does not exist yet. A copy of the repository on this machine has it, and a later v0.3.0, and git is told to use the copy
+v0.2.0 is 1c8c09005f60771e6e9dae28b1e5867a3dd72f06 docs: what 0.2.0 does not reach, and the camera button that was not tried
+v0.3.0 is a later version
+ objectstack.config.ts | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+=== The version of the first pass, installed by its own README
+fa64f5f6f2cf92318a3eaa774bc95bffe07d12b1 feat: counts that are overtaken, reasons of a workshop, and Work Out Differences (#50)
+it answers after 12 s
+DRIVER    VOLUME NAME
+local     hoterp_pgdata
+
+=== Its first day, a picture and a file
+16:07:52 1. Register at once
+16:07:56    registered, at http://localhost:8080/_console/apps/com.objectstack.workbench/component/workbench/home
+16:07:56 2. Give yourself the positions: All apps, Setup, Access & Sharing > Position Holders
+16:07:58 4. Time zone: Setup, Company Settings > Language & Region
+16:08:04    after a reload the zone is (UTC−05/−04) New York
+16:08:04 5. A little stock, over the same API the screens use
+16:08:05    post receipt 200 {"success":true,"data":{}}
+16:08:06    post transfer 200 {"success":true,"data":{}}
+16:08:06    post issue 200 {"success":true,"data":{}}
+16:08:08 done
+item with a picture created: Item "Picture Frame" created
+picture on the page of the item: 320 x 200, answered 200, the same bytes
+picture on the page of the item: 320 x 200, answered 200, the same bytes
+Attachments of SM-000001: Attachments (1) Upload note.pdf 193 B Olive Grant Dec 24
+a click on the file downloads it: the same bytes
+item,warehouse,batch,on_hand,unit
+CHAIR,MAIN,,36.000000000000000000000000000000,H87
+CHAIR,SHOP,,7.000000000000000000000000000000,H87
+GLUE,MAIN,G-1,12.345000000000000000000000000000,KGM
+
+=== The changelog's steps 1 and 2, while the old version runs
+### If you installed HotERP before this release
+Versions before 0.2.0 were commits for evaluation. These steps are for commits from `fa64f5f` (2026-12-24) on, and keep your data. With an older
+one, start anew: enter what is on hand as opening stock. Reversals and returns from before that commit would not be right any more.
+In the directory of HotERP, in this order:
+1. **Save the attached files while the old version still runs.** Until 2026-12-24 they were kept inside the container, and an update deletes
+   them: `docker compose exec -T app tar -cC .objectstack/data uploads > backup-files.tar`. If it answers `No such file or directory`,
+   nobody has attached any, and step 4 falls away. Check that `tar -tf backup-files.tar` lists your files.
+2. **[Back up](https://hoterp.ai/docs/run/backup) the database.**
+3. If people open HotERP at another address than `http://localhost:8080`, set `OS_BASE_URL` in `.env`. Then `git fetch --tags`,
+   `git checkout v0.2.0` and `docker compose up -d --build`.
+4. `docker compose exec -T app tar -xC .objectstack/data < backup-files.tar`
+Afterwards:
+- If `OS_LOCALIZATION_TIMEZONE` is set on the server, remove it and choose the time zone in **Setup**, under **Company Settings › Language &
+  Region**.
+- **On Hand** and **Reorder Levels** are now in the order of the item codes. The hourly check fills the code in, on 500 rows of On Hand each
+  hour; until then those rows stand together at one end of the list, and the first posting that moves them takes longer: up to 10 seconds
+  for a receipt of 500 lines, and 16 for a transfer.
+- Whoever may post counts now enters quantities with **Edit** on the count.
+- A batch that was created for an item that is not kept in batches stays, and no movement and no count takes it.
+- Programs that write lines through the API send a barcode as `scanned_barcode`.
+--- as the page says:
+docker compose exec -T app tar -cC .objectstack/data uploads > backup-files.tar
+---
+exit 0
+uploads/
+uploads/user/
+uploads/user/e9936005-2fb0-4eb2-8376-51441631e6ab.png
+uploads/attachments/
+uploads/attachments/54eb9b12-8030-48ca-a890-e67419cc86a7.pdf
+--- as the page says:
+(
+  umask 077 # the files hold your data and the hashes of passwords: only you may read them
+  docker compose exec -T db pg_dump -U objectstack hoterp > backup.new && mv backup.new backup.sql && git rev-parse HEAD > backup-version.txt
+  docker compose exec -T app tar -cC .objectstack/data uploads > backup.new && mv backup.new backup-files.tar
+)
+---
+exit 0
+fa64f5f6f2cf92318a3eaa774bc95bffe07d12b1
+-rw------- 1 runner runner  10240 Dec 24 16:08 backup-files.tar
+-rw------- 1 runner runner     41 Dec 24 16:08 backup-version.txt
+-rw------- 1 runner runner 353709 Dec 24 16:08 backup.sql
+
+=== Steps 3 and 4
+exit 0
+1c8c09005f60771e6e9dae28b1e5867a3dd72f06  (HEAD, tag: v0.2.0, origin/claude/project-thread-phtob5)
+it answers after 13 s
+HotERP 0.2.0
+=== before step 4
+on hand is the same
+the ledger is the same
+picture on the page of the item: 0 x 0, answered 404, OTHER BYTES
+NO PICTURE on the page of the item
+Attachments of SM-000001: Attachments (1) Upload note.pdf 193 B Olive Grant Dec 24
+a click on the file opens http://localhost:8080/_console/apps/app.objectstack.hoterp/erp_stock_movement/re
+--- as the page says:
+docker compose exec -T app tar -xC .objectstack/data < backup-files.tar
+---
+exit 0
+=== after step 4
+on hand is the same
+the ledger is the same
+picture on the page of the item: 320 x 200, answered 200, the same bytes
+picture on the page of the item: 320 x 200, answered 200, the same bytes
+Attachments of SM-000001: Attachments (1) Upload note.pdf 193 B Olive Grant Dec 24
+a click on the file downloads it: the same bytes
+it answers after 12 s
+=== after down and up
+on hand is the same
+the ledger is the same
+picture on the page of the item: 320 x 200, answered 200, the same bytes
+picture on the page of the item: 320 x 200, answered 200, the same bytes
+Attachments of SM-000001: Attachments (1) Upload note.pdf 193 B Olive Grant Dec 24
+a click on the file downloads it: the same bytes
+code,on_the_balance,count
+CHAIR,,2
+GLUE,,1
+
+=== Backup and restore of the updated installation
+1c8c09005f60771e6e9dae28b1e5867a3dd72f06
+exit 0
+it answers after 13 s
+on hand is the same
+the ledger is the same
+picture on the page of the item: 320 x 200, answered 200, the same bytes
+picture on the page of the item: 320 x 200, answered 200, the same bytes
+Attachments of SM-000001: Attachments (1) Upload note.pdf 193 B Olive Grant Dec 24
+a click on the file downloads it: the same bytes
+
+=== The old backup, restored with the version that made it, and then updated
+fa64f5f6f2cf92318a3eaa774bc95bffe07d12b1
+it answers after 12 s
+on hand is the same
+the ledger is the same
+picture on the page of the item: 320 x 200, answered 200, the same bytes
+picture on the page of the item: 320 x 200, answered 200, the same bytes
+Attachments of SM-000001: Attachments (1) Upload note.pdf 193 B Olive Grant Dec 24
+a click on the file downloads it: the same bytes
+=== updated
+DRIVER    VOLUME NAME
+local     third_pgdata
+it answers after 13 s
+HotERP 0.2.0
+on hand is the same
+the ledger is the same
+picture on the page of the item: 320 x 200, answered 200, the same bytes
+picture on the page of the item: 320 x 200, answered 200, the same bytes
+Attachments of SM-000001: Attachments (1) Upload note.pdf 193 B Olive Grant Dec 24
+a click on the file downloads it: the same bytes
+code,on_the_balance,count
+CHAIR,,2
+GLUE,,1
