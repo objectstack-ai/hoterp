@@ -40,6 +40,48 @@ describe('order lines', () => {
     expect(line('A').ordered).toBe('750');
   });
 
+  it('rule 26: a unit that the item does not have is refused when it is entered, on every document', () => {
+    bought('P', [['SCREW', 10]]);
+    sold('A', [['SCREW', 10]]);
+    receive([['P', 1, 10]], { id: 'R' });
+    const unit = 'crate';
+    const goods = orderLines([['SCREW', 1, { unit }]]);
+    expect(model.saveOrder({ id: 'B', kind: 'sales', partner: 'NORTH', lines: goods })).toEqual(refusedBy(2));
+    expect(model.saveOrder({ id: 'Q', kind: 'purchase', partner: 'MILL', lines: goods })).toEqual(refusedBy(2));
+    for (const [kind, partner, order] of [['delivery', 'NORTH', 'A'], ['receipt', 'MILL', 'P']] as const) {
+      expect(model.saveDocument({ id: 'D', kind, partner, warehouse: 'MAIN', lines: [{ order, orderLine: 1, quantity: 1, unit }] })).toEqual(refusedBy(2));
+    }
+    expect(model.saveReturn({ id: 'D', of: 'R', lines: [{ returns: 1, quantity: 1, unit }] })).toEqual(refusedBy(2));
+    expect([model.orders(), model.documents()]).toEqual([['P', 'A'], ['R']]);
+  });
+
+  it('rule 26: a unit that the item has lost since stays, and is refused unless the line keeps what it held', () => {
+    holds([['SCREW', 1000]]);
+    sold('A', [['SCREW', 2, { unit: 'box' }]]);
+    sell('B', [['SCREW', 1, { unit: 'box' }]]);
+    draftDocument('delivery', [['A', 1, 1, { unit: 'box' }]], { id: 'D' });
+    model.deleteUnit('SCREW', 'box');
+    expect(setLine('B', 1, { quantity: 2 })).toEqual(OK);
+    expect(model.confirm('B')).toEqual(refusedBy(2));
+    expect(model.postDocument('D')).toEqual(refusedBy(2));
+    // A was confirmed with 200 in a box and goes on with them, until it is saved in another unit.
+    reopen('A');
+    expect(setLine('A', 1, { quantity: 3 })).toEqual(OK);
+    confirm('A');
+    expect(line('A').ordered).toBe('600');
+    reopen('A');
+    expect(setLine('A', 1, { quantity: 600, unit: 'piece', price: 1 })).toEqual(OK);
+    expect(setLine('A', 1, { quantity: 3, unit: 'box' })).toEqual(refusedBy(2));
+  });
+
+  it('rule 30: Copy brings along a unit that the item has lost, and Confirm refuses it', () => {
+    sold('A', [['SCREW', 2, { unit: 'box' }]]);
+    model.deleteUnit('SCREW', 'box');
+    expect(model.copyOrder('A', 'B')).toEqual(OK);
+    expect(line('B')).toMatchObject({ quantity: '2', unit: 'box' });
+    expect(model.confirm('B')).toEqual(refusedBy(2));
+  });
+
   it.each([
     [{ price: '1.000001' }, 27], [{ price: '-0.01' }, 27], [{ discount: '100.01' }, 27], [{ discount: '-1' }, 27], [{ discount: '2.555' }, 27],
     [{ discount: '1.000001' }, 27], [{ quantity: '-1' }, 1], [{ quantity: '1.000001' }, 1],
@@ -88,10 +130,13 @@ describe('order lines', () => {
     expect(line('A').amount).toBe('0');
   });
 
-  it('rule 28: no price is found for a unit that the item does not have', () => {
-    model.addSalesPrice({ item: 'DESK', unit: 'piece', currency: 'USD', from: T(), price: 7 });
-    sell('A', [['DESK', 1, { ...unpriced, unit: 'crate' }]]);
-    expect(line('A').price).toBeNull();
+  it('rule 28: no price in the base unit counts for a unit that the item has lost since', () => {
+    model.saveUnit('DESK', 'crate', 4);
+    buy('P', [['DESK', 1, { ...unpriced, unit: 'crate' }]]);
+    model.saveSupplierItem({ item: 'DESK', supplier: 'MILL', unit: 'piece', currency: 'USD', price: 7 });
+    model.deleteUnit('DESK', 'crate');
+    expect(setLine('P', 1, { quantity: 2 })).toEqual(OK);
+    expect(line('P').price).toBeNull();
   });
 
   it('rules 27 and 28: prices are not below zero, and may be zero', () => {

@@ -371,19 +371,27 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     return { lines, lastLine };
   };
 
+  type UnitOnLine = Pick<MovementLine, 'item' | 'unit' | 'line'>;
+  /**
+   * Refuses a unit that the item does not have, on a line as it is entered. One that the item has lost since the line was saved
+   * (`before`) stays, and posting refuses it.
+   */
+  const checkUnits = (lines: UnitOnLine[], before: UnitOnLine[] = []) => {
+    for (const { line, item: code, unit } of lines) {
+      const item = itemOf(code);
+      if (unit === undefined || unit === item.unit || item.units.has(unit)) continue;
+      const stays = line !== undefined && before.some((old) => old.line === line && old.item === code && old.unit === unit);
+      if (!stays) refuse(2, `${code} is not handled in ${unit}`);
+    }
+  };
+
   /** What a draft needs before it can be saved, and `before` is it as it was. Everything else is checked when it is posted. */
   const checkDraft = ({ type, reason, from, to, lines }: Movement, before?: StoredMovement) => {
     if (type === 'transfer' ? reason !== undefined : !REASONS[type].includes(reason ?? '')) refuse('document', `Not a reason for a ${type}: ${reason}`);
     if ((type !== 'receipt') !== (from !== undefined)) refuse('document', `The from warehouse does not fit a ${type}`);
     if ((type !== 'issue') !== (to !== undefined)) refuse('document', `The to warehouse does not fit a ${type}`);
-    for (const { line, item: code, unit, unitCost } of lines) {
-      if (unitCost !== undefined && type !== 'receipt') refuse('document', 'Only a receipt has a unit cost');
-      const item = itemOf(code);
-      if (unit === undefined || unit === item.unit || item.units.has(unit)) continue;
-      // A unit that the item has lost since the line was entered stays, and posting refuses it.
-      const stays = line !== undefined && before?.lines.some((old) => old.line === line && old.item === code && old.unit === unit);
-      if (!stays) refuse(2, `${code} is not handled in ${unit}`);
-    }
+    if (type !== 'receipt' && lines.some((line) => line.unitCost !== undefined)) refuse('document', 'Only a receipt has a unit cost');
+    checkUnits(lines, before?.lines);
   };
 
   /** Rules 15 and 16. */
@@ -832,8 +840,8 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     /** For `trade.ts`. */
     inside: {
       now, dayOf, answer, allow, known, limitDecimals, stepOf, itemOf, warehouseOf, batches, levels, movements, counts, orders, checkDate,
-      checkLineCount, checkWarehouse, checkBatchOn, convert, baseOf, write, mirror, markLate, markTakenBack, numbered, fillIn, isGood, usable,
-      lookAt,
+      checkLineCount, checkWarehouse, checkBatchOn, checkUnits, convert, baseOf, write, mirror, markLate, markTakenBack, numbered, fillIn,
+      isGood, usable, lookAt,
     },
   };
 }

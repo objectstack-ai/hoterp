@@ -261,7 +261,8 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
 
   // ---- Orders ----
 
-  const saveOrder = (given: Order, by: PermissionSet[]) => {
+  /** `isCopy`: nobody enters the lines, so a unit that an item has lost comes along, and Confirm refuses it. */
+  const saveOrder = (given: Order, by: PermissionSet[], isCopy = false) => {
     allow(by, WRITES[given.kind].order);
     const before = orders.get(given.id);
     if (!before) notTaken(given.id);
@@ -317,6 +318,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
       }
       return saved;
     });
+    if (!isCopy) stock.checkUnits(given.lines, before?.lines);
 
     const gone = before?.lines.filter((old) => !lines.some((line) => line.line === old.line)) ?? [];
     dropLines(given.id, gone);
@@ -431,7 +433,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
       lines: lines.filter((line) => parseDecimal(line.quantity)! > 0n).map(({ item, quantity, unit, warehouse, price, discount }) => ({
         item, quantity, unit, warehouse: warehouse ?? undefined, price: price === null ? null : formatDecimal(price), discount: formatDecimal(discount),
       })),
-    }, by);
+    }, by, true);
   };
 
   // ---- Reserving ----
@@ -518,6 +520,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     const before = documents.get(document.id);
     if (!before) notTaken(document.id);
     else if (before.status !== 'draft') refuse(8, `${document.id} is already ${before.status}`);
+    stock.checkUnits(lines, before?.lines);
     const first = lines[0] && orderOf(lines[0].order);
     documents.set(document.id, {
       ...document, ...stock.numbered<Omit<StoredDocumentLine, 'line'> & { line?: number }>(lines, before),
