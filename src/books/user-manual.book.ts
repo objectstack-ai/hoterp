@@ -6,5 +6,8 @@ export const UserManual = defineBook({
   description: 'How a company keeps its stock with HotERP.',
   icon: 'book-open',
   order: 1,
-  groups: [{ key: 'stock', label: 'Stock', order: 1, include: 'erp_stock_*' }],
+  groups: [
+    { key: 'basics', label: 'Basics', order: 0, include: 'erp_basics_*' },
+    { key: 'stock', label: 'Stock', order: 1, include: 'erp_stock_*' },
+  ],
 });
