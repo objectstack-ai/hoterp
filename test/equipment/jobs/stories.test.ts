@@ -175,7 +175,7 @@ describe('Random stories of a workshop come out as the second calculation has th
             workDone: job.work_done ?? null, hoursWorked: job.hours_worked == null ? null : Number(job.hours_worked), certificate: job.certificate != null,
             certificateRequired: Boolean(job.certificate_required), doneOn: dayOf(job.done_on), cancelledOn: dayOf(job.cancelled_on), cancelledWhenDue: Boolean(job.cancelled_when_due),
             reason: job.cancellation_reason ?? null, plannedFor: model.job(id).plannedFor === null ? 'any' : dayOf(job.planned_for)!,
-            stands: ['open', 'in_progress'].includes(job.status) && Boolean(job.machine_stands_still),
+            stands: Boolean(job.machine_stands_still),
             steps: (stepsIn.get(job.id) ?? []).map(({ what, result, note, repair, copied }) => ({
               what, result: STEP_RESULTS[result as keyof typeof STEP_RESULTS] ?? null, note: note ?? null, repair: jobCalled(repair), fromSystem: Boolean(copied),
             })),
