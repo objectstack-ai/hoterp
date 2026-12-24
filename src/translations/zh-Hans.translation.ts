@@ -41,6 +41,7 @@ export const zhHans: TranslationData = {
         nav_receipts: { label: '收货单' },
         nav_supplier_items: { label: '供应商物料' },
         nav_maintenance: { label: '设备维护' },
+        nav_maintenance_home: { label: '概览' },
         nav_my_maintenance_jobs: { label: '我的维护工单' },
         nav_maintenance_jobs: { label: '全部维护工单' },
         nav_maintenance_calendar: { label: '日历' },
@@ -54,6 +55,8 @@ export const zhHans: TranslationData = {
         nav_maintenance_cost: { label: '外协费用' },
         nav_parts_taken: { label: '领用的备件' },
         nav_parts_brought_back: { label: '退回的备件' },
+        nav_parts_taken_by_job: { label: '各工单领用的备件' },
+        nav_parts_brought_back_by_job: { label: '各工单退回的备件' },
         nav_master_data: { label: '基础资料' },
         nav_items: { label: '物料' },
         nav_item_groups: { label: '物料组' },
@@ -89,6 +92,15 @@ export const zhHans: TranslationData = {
         },
       },
     },
+    erp_maintenance_home: {
+      label: '设备概览',
+      description: '停机中的设备，以及等待处理的维修和维护。',
+      widgets: {
+        machines_standing_still: { title: '停机中的设备' },
+        open_repairs: { title: '未完成的维修' },
+        overdue_jobs: { title: '逾期的维护' },
+      },
+    },
     erp_stock_home: {
       label: '首页',
       description: '今天库存中需要处理的事项。',
@@ -107,9 +119,11 @@ export const zhHans: TranslationData = {
   reports: {
     erp_standstills_by_month: { label: '每月停机', description: '每台设备停机的时长和次数。小时数全部计入停机开始的月份。' },
     erp_maintenance_by_machine: { label: '各设备的维护工作', description: '每台设备已完成的工单和工时。' },
-    erp_maintenance_cost_by_machine: { label: '各设备的外协费用', description: '外协单位为每台设备已完成的工单收取的费用，不含税。' },
+    erp_maintenance_cost_by_machine: { label: '各设备的外协费用', description: '外协单位收取的费用，不含税。选择期间时，只计算期间内完成的工单。' },
     erp_parts_taken_by_machine: { label: '各设备领用的备件', description: '为每台设备从库存领用的备件，其中一部分可能已经退回。' },
     erp_parts_brought_back_by_machine: { label: '各设备退回的备件', description: '为每台设备领用后未使用而退回的备件。' },
+    erp_parts_taken_by_job: { label: '各工单领用的备件', description: '为每张维护工单从库存领用的备件，其中一部分可能已经退回。' },
+    erp_parts_brought_back_by_job: { label: '各工单退回的备件', description: '为每张维护工单领用后未使用而退回的备件。' },
     erp_expiring_batches: { label: '即将到期的批次', description: '30 天内到期、仍有库存的批次，按仓库列出，最先到期的排在最前。' },
     erp_stock_on_a_past_date: {
       label: '历史库存',
@@ -165,6 +179,7 @@ export const zhHans: TranslationData = {
   pages: {
     erp_count: { label: '盘点单' },
     erp_counting_sheet: { label: '盘点表' },
+    erp_equipment: { label: '设备' },
     erp_maintenance_job: { label: '维护工单' },
     erp_maintenance_plan: { label: '维护计划' },
     erp_maintenance_job_sheet: { label: '纸质维护工单' },
