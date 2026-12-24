@@ -1203,4 +1203,26 @@ describe('what the second calculation asked', () => {
     expect(each('taken', ['TOP', 'SCREW', 'LEG'])).toEqual(['10', '168', first ? '40' : '0']);
     expect([...stock('LEG'), material('LEG').stillNeeded]).toEqual(['960', '0']);
   });
+
+  it.each([null, 'MAIN'])('EX-04-125 a return, the warehouse on the order being %s', (from) => {
+    full();
+    holds([['LEG', 100]], { to: 'SHOP' });
+    plan('A', 'DESK', 10, { from });
+    expect(change('A', ({ materials }) => ({ materials: materials.map((one) => ({ ...one, warehouse: one.item === 'LEG' ? 'SHOP' : 'MAIN' })) }))).toEqual(OK);
+    release('A');
+    const linesOf = (id: string) => model.making.issue(id).lines.map(({ item, quantity, batch }) => [item, quantity, batch]);
+    expect(model.making.proposeIssue('A', 'I')).toMatchObject({ ok: true, made: ['I-1'] });
+    expect(model.making.issue('I-1').warehouse).toBe('MAIN');
+    expect(model.making.fillBatches('I-1')).toEqual(OK);
+    expect(linesOf('I-1')).toEqual([['GLUE', '0.5', 'L1']]);
+    expect(model.making.postIssue('I-1')).toEqual(OK);
+    expect(issueFor('A', [['LEG', 5]], { warehouse: 'SHOP' })).toEqual(OK);
+    expect(model.onHand('LEG', 'SHOP')).toBe('95');
+
+    const names = from === null ? ['R-1', 'R-2'] : ['R'];
+    expect(model.making.proposeReturn('A', 'R')).toEqual({ ok: true, made: names });
+    const [glue, legs] = [['GLUE', '0.5', 'L1'], ['LEG', '5', undefined]];
+    // LEG is the second material and GLUE the fourth.
+    expect(names.map((id) => [model.making.issue(id).warehouse, linesOf(id)])).toEqual(from === null ? [['SHOP', [legs]], ['MAIN', [glue]]] : [['MAIN', [legs, glue]]]);
+  });
 });
