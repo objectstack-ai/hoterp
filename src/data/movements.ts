@@ -3,9 +3,8 @@ import { defineSeed, type Seed } from '@objectstack/spec/data';
 import { StockMovementLine } from '../objects/stock-movement-line.object.js';
 import { StockMovement } from '../objects/stock-movement.object.js';
 
-// Five drafts of Maple Lane Furniture, to try posting on. In this order all of them post, also where nothing is in stock yet: goods come in
-// yesterday and today, desks and chairs go to the shop, and one order is delivered from there. Posted the other way round, they show
-// what HotERP refuses. Oil and glue are left out, because their lines need a batch.
+// Five drafts of Maple Lane Furniture, to try posting on. In this order all of them post: goods come in yesterday and today, desks and
+// chairs go to the shop, and one order is delivered from there. Oil and glue are left out, because their lines need a batch.
 //
 // The drafts have ids of their own: their number is given when they are saved, and everything else on them is there to be changed.
 // The line hook numbers the lines in the order they are written here.

@@ -149,7 +149,9 @@ const EMPTIED = ['erp_stock_count_line', 'erp_stock_count', 'erp_stock_ledger', 
 
 /** The stockroom in this process, on an empty database. A test may add to the app what only it needs, such as a permission set. */
 export const openStockroom = async (app: Parameters<typeof bootStack>[0] = config) => {
-  const stack = await bootStack(app);
+  // Where a test switches scheduled work on, it starts a job itself. ⛔ Never let the clock do it too when the test runs over a full hour.
+  const jobs = (app.jobs as typeof config.jobs)?.map((job) => ({ ...job, schedule: { type: 'interval' as const, intervalMs: 86_400_000 } }));
+  const stack = await bootStack({ ...app, jobs } as typeof app);
   const company = await bootCompany(stack);
   const answerOf = async (response: Response): Promise<Answer> => {
     const json = await response.json().catch(() => ({}));

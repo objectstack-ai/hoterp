@@ -1,23 +1,48 @@
 import { definePage } from '@objectstack/spec/ui';
 
-/** The receipt, issue or transfer slip that goes with the goods. Opened by *Print Slip*. */
+const heading = (content: string, visibleWhen: string) => ({ type: 'element:text' as const, visibleWhen, properties: { content, variant: 'h1' as const } });
+
+/** Says at once whether the goods have moved: a slip of a draft, or of what was taken back, must not pass for a real one. */
+const headings = [
+  { type: 'receipt', label: 'Receipt', of: 'a Receipt' },
+  { type: 'issue', label: 'Issue', of: 'an Issue' },
+  { type: 'transfer', label: 'Transfer', of: 'a Transfer' },
+].flatMap(({ type, label, of }) => [
+  heading(`Draft ${label}`, `record.movement_type == '${type}' && record.status == 'draft'`),
+  heading(label, `record.movement_type == '${type}' && record.status == 'posted' && isBlank(record.reverses)`),
+  heading(`Reversal of ${of}`, `record.movement_type == '${type}' && record.status == 'posted' && !isBlank(record.reverses)`),
+  heading(`Reversed ${label}`, `record.movement_type == '${type}' && record.status == 'reversed'`),
+]);
+
+const details = (fields: string[], visibleWhen?: string) => ({ type: 'record:details' as const, visibleWhen, properties: { sections: [{ columns: 3 as const, fields }] } });
+
+/** The receipt, issue or transfer slip that goes with the goods. ⛔ Never what they cost. Opened by *Print Slip*. */
 export const MovementSlip = definePage({
   name: 'erp_movement_slip',
   label: 'Movement Slip',
   type: 'record',
   object: 'erp_stock_movement',
-  print: { paperSize: 'A4', margins: { top: 15, right: 12, bottom: 15, left: 12 }, pageNumbers: true },
+  print: { paperSize: 'A4', margins: { top: 15, right: 12, bottom: 15, left: 12 }, pageNumbers: true, repeatHeader: true },
   regions: [
+    { name: 'header', components: [...headings, details(['movement_number', 'movement_date', 'reverses'])] },
     {
       name: 'main',
       components: [
-        { type: 'record:details', properties: { sections: [{ group: 'movement' }] } },
+        details(['reason', 'from_warehouse', 'to_warehouse']),
+        // An empty field prints as a dash, so whichever of the two there is none of is left out.
+        details(['supplier', 'party_document_number', 'note'], '!isBlank(record.supplier) && isBlank(record.customer)'),
+        details(['customer', 'party_document_number', 'note'], 'isBlank(record.supplier) && !isBlank(record.customer)'),
+        details(['supplier', 'customer', 'party_document_number', 'note'], '!isBlank(record.supplier) && !isBlank(record.customer)'),
+        details(['party_document_number', 'note'], 'isBlank(record.supplier) && isBlank(record.customer)'),
         {
           type: 'record:line_items',
           properties: {
             childObject: 'erp_stock_movement_line',
             relationshipField: 'stock_movement',
-            columns: [{ name: 'line_number' }, { name: 'item' }, { name: 'batch' }, { name: 'quantity' }, { name: 'unit' }],
+            title: 'Lines',
+            readonly: true,
+            sort: [{ field: 'line_number', order: 'asc' }],
+            columns: [{ name: 'line_number' }, { name: 'item_code' }, { name: 'item' }, { name: 'batch' }, { name: 'quantity' }, { name: 'unit' }],
           },
         },
       ],

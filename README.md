@@ -8,7 +8,7 @@ You host it yourself, on PostgreSQL. The whole application is readable definitio
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Built on ObjectStack](https://img.shields.io/badge/built%20on-ObjectStack-orange.svg)](https://github.com/objectstack-ai/objectstack)
 
-[What works today](#what-works-today) · [Try it](#try-it-in-five-minutes) · [Install it](#install-it-for-your-company) · [Roadmap](docs/ROADMAP.md) · [Contribute](#contribute)
+[What works today](#what-works-today) · [Try it](#try-it) · [Install it](#install-it-for-your-company) · [Roadmap](docs/ROADMAP.md) · [Contribute](#contribute)
 
 > **Early development, no release yet.** The stock module is nearly complete and you can try it with a demo company. Purchasing,
 > sales, receivables and production are not built yet. Do not run your business on it before the first release.
@@ -28,9 +28,13 @@ You host it yourself, on PostgreSQL. The whole application is readable definitio
 - **Positions** for stock clerks, stock managers and whoever keeps the master data. Only those you choose see costs.
 - **A user manual** inside the app, starting with how to leave your spreadsheet.
 
-| It never lets more go out than is there | Every quantity can be explained |
-|---|---|
-| ![A draft issue of 20 oak chairs. Posting it is refused with the message: Not enough CHR-OAK in STORE, 20 asked, 15 on hand.](docs/images/not-enough.png) | ![The ledger of the item Oak Chair: each sale, transfer and receipt with its document, date, signed quantity and warehouse.](docs/images/item-ledger.png) |
+**It never lets more go out than is there.** Here a clerk wants to hand out 20 oak chairs, and the shop has 15:
+
+![A draft issue of the Shop. Posting it is refused with the message: Not enough CHR-OAK in STORE, 20 asked, 15 on hand.](docs/images/not-enough.png)
+
+**Every quantity can be explained.** An item shows each receipt, issue and transfer behind its number, with the document:
+
+![The ledger of the item Oak Chair: each sale, transfer and receipt with its document, date, signed quantity and warehouse.](docs/images/item-ledger.png)
 
 It works the same on a phone:
 
@@ -49,9 +53,9 @@ It works the same on a phone:
   tests hold the app to them. A second model of the ledger, which shares no code with the app, must agree with it on random stories of
   receipts, issues, transfers, counts and reversals.
 
-## Try it in five minutes
+## Try it
 
-You need [Node.js](https://nodejs.org) 22 and [pnpm](https://pnpm.io) 10.
+You need [Node.js](https://nodejs.org) 22 and [pnpm](https://pnpm.io) 10.15 or later.
 
 ```bash
 git clone https://github.com/objectstack-ai/hoterp.git
@@ -77,20 +81,28 @@ HotERP looks for what runs low at every full hour. The development server does s
 
 ## Install it for your company
 
-You need Docker. In the cloned directory, create the secrets once, then start HotERP with its own PostgreSQL:
+⚠️ Until the first release this is for evaluation. Nobody promises yet that your data survives an update from one commit to the next.
+
+You need Docker. In the cloned directory, create the secrets, then start HotERP with its own PostgreSQL:
 
 ```bash
-printf 'POSTGRES_PASSWORD=%s\nOS_AUTH_SECRET=%s\nOS_SECRET_KEY=%s\n' \
-  "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" > .env
+(umask 077; printf 'POSTGRES_PASSWORD=%s\nOS_AUTH_SECRET=%s\nOS_SECRET_KEY=%s\n' \
+  "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" > .env)
 docker compose up -d      # http://localhost:8080/_console/
 ```
 
-Keep the `.env` file: the installation needs the same secrets every time it starts. An installation of your own begins empty, without the
-demo company.
+- **Create the secrets once** and keep the `.env` file. Do not run the first command again: new secrets no longer open the existing
+  database.
+- **Another address.** If people will open HotERP at another address, add it to `.env` before the first start, for example
+  `OS_BASE_URL=http://erp.example.lan:8080`. Without it, sign-in works only at `http://localhost:8080`.
+- **An empty start.** An installation of your own begins without the demo company. The image sets `NODE_ENV=production`. Do not change it:
+  any other value loads the demo company into an empty database.
+- **Backup.** `docker compose exec -T db pg_dump -U objectstack hoterp > backup.sql` saves the database. Keep a copy of `.env` with it.
+  `docker compose down -v` deletes all data.
 
 Then, before anything is posted:
 
-1. **Register.** The first person to do so owns the installation, but holds no HotERP position yet.
+1. **Register at once.** Whoever registers first owns the installation, but holds no HotERP position yet.
 2. **Give yourself the positions.** Press **All apps** on the start page and open **Setup**. Under **Access & Sharing › Position
    Holders** pick **HotERP Administrator**, press **Add holder**, tick your name and press **Confirm**. Give your colleagues theirs,
    such as *Stock Clerk*, on the same page.
