@@ -14,9 +14,9 @@ You host it yourself, on PostgreSQL. The whole application is readable definitio
 
 [What works today](#what-works-today) · [Try it](#try-it) · [Install it](#install-it-for-your-company) · [Roadmap](docs/ROADMAP.md) · [Contribute](#contribute)
 
-> **No version is released yet.** Stock is finished and accepted. Its release waits for a new version of the platform, because today a
-> number such as 1.05 that is typed into a table of lines can be stored as 15. Until then HotERP is for trying, not for running your
-> business on it. Purchasing and sales are being built and come next.
+> **No version is released yet.** Stock is finished and accepted. A preview comes first, on a preview of the platform, because on the
+> platform's current version a number such as 1.05 that is typed into a table of lines can be stored as 15. Until the first full version
+> HotERP is for trying, not for running your business on it. Purchasing and sales are being built and come next.
 
 ![The On Hand list of a furniture maker: each item with its code, warehouse, quantity and unit, and the batch and expiry date where the item has them.](docs/images/on-hand.png)
 
@@ -86,8 +86,8 @@ HotERP looks for what runs low at every full hour. The development server does s
 
 ## Install it for your company
 
-⚠️ Until the first release this is for evaluation: `main` holds what is being built, and nobody promises that your data survives an update
-from one commit to the next.
+⚠️ Until the first full version HotERP is for evaluation, and so is a preview: `main` holds what is being built, and nobody promises that
+your data survives an update from one commit or preview to the next.
 
 You need Docker. Get HotERP, create the secrets, then start it with its own PostgreSQL.
 
@@ -138,12 +138,12 @@ claude mcp add --transport http hoterp http://localhost:4002/api/v1/mcp    # the
 
 | Stage | State |
 |---|---|
-| Stock | finished, released with the next version of the platform |
+| Stock | finished, comes in a preview first |
 | Purchasing and sales | being built |
 | Receivables and payables, costs and margin | designed |
 | Production | designed |
 | Planning and subcontracting | planned |
-| Quality | planned |
+| Quality | designed |
 | Equipment and maintenance | designed |
 
 The [roadmap](docs/ROADMAP.md) says what each stage contains and when it counts as done. General ledger, tax and payroll are left out

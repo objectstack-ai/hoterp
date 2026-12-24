@@ -26,7 +26,7 @@ jobs:
           persist-credentials: false
 
       # Other lines of package.json change too, for example a dependency. A version that goes back gets no tag, and neither does one
-      # whose earlier version cannot be read. For `sort -V` 1.0.0 is lower than 1.0.0-rc.1: after a pre-release this needs another way.
+      # whose earlier version cannot be read. A preview, 1.0.0-preview.1, is lower than 1.0.0: `sort -V` knows that only for a `~`.
       - id: version
         env:
           BEFORE: ${{ github.event.before }}
@@ -35,7 +35,7 @@ jobs:
           new=$(jq -er .version package.json)
           old=$(git show "$BEFORE:package.json" | jq -er .version)
           echo "$old, now $new"
-          higher=$(printf '%s\n' "$old" "$new" | sort -V | tail -n 1)
+          higher=$(printf '%s\n' "$old" "$new" | sed 's/-/~/' | sort -V | tail -n 1 | sed 's/~/-/')
           if [ "$new" != "$old" ] && [ "$new" = "$higher" ]; then echo "new=$new" >> "$GITHUB_OUTPUT"; fi
 
       - if: steps.version.outputs.new
@@ -51,4 +51,6 @@ jobs:
           fi
           # The links of the changelog start at the root of the repository, and a page under Releases stands elsewhere.
           sed -i -E "s#\]\((docs|src|apps)/#](https://github.com/$GITHUB_REPOSITORY/blob/v$NEW/\1/#g" /tmp/notes.md
-          gh release create "v$NEW" --target "$GITHUB_SHA" --title "HotERP $NEW" --notes-file /tmp/notes.md
+          preview=()
+          if [[ "$NEW" == *-* ]]; then preview=(--prerelease); fi
+          gh release create "v$NEW" "${preview[@]}" --target "$GITHUB_SHA" --title "HotERP $NEW" --notes-file /tmp/notes.md
