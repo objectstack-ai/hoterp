@@ -1,10 +1,12 @@
 import { Client } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { User } from '../kit/app';
+import { day } from '../fixtures/stock-company';
+import type { Answer, User } from '../kit/app';
 import { allAtOnce, outcomes } from '../kit/concurrency';
 import { ledgerDifferences } from '../kit/ledger';
 import { runStockroom } from '../movements/stockroom';
 import { countroom } from '../counts/countroom';
+import { reversing } from '../reverse/reversing';
 
 describe('Counting with several people at once', () => {
   let room: Awaited<ReturnType<typeof open>>;
@@ -77,12 +79,8 @@ describe('Counting with several people at once', () => {
     }
   });
 
-  // The scrap and then the count wait for the same balance row. The count has already seen that nothing moved since the counting, so only
-  // its second look, once the row is its own, finds the scrap.
-  it('goods written off after the count has read the ledger are to be counted again', async () => {
-    const desk = await newDesk(100);
-    const count = await counted({ [desk]: 97 });
-    const scrap = await room.draft({ type: 'issue', reason: 'scrap', from: 'MAIN', lines: [{ item: desk, quantity: 3 }] });
+  /** Lets both begin while someone else holds the balance row, the second once the first waits for it, so that the first writes it first. */
+  const oneAfterTheOther = async (desk: string, first: () => Promise<Answer>, second: () => Promise<Answer>) => {
     const waiting = async (sessions: number) =>
       expect.poll(async () => {
         const waits = await room.app.database.query("select 1 from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'");
@@ -93,17 +91,85 @@ describe('Counting with several people at once', () => {
     try {
       await holder.query('begin');
       await holder.query('select 1 from erp_stock_balance where item = $1 for update', [room.idOf(desk)]);
-      const scrapped = room.post(scrap.id, 'manager');
+      const answers = [first()];
       await waiting(1);
-      const posted = room.postCount(count);
+      answers.push(second());
       await waiting(2);
       await holder.query('commit');
-      expect(await scrapped).toMatchObject({ ok: true });
-      expect(await posted).toMatchObject({ code: 'COUNT_AGAIN' });
+      return await Promise.all(answers);
     } finally {
       await holder.end();
     }
+  };
+
+  // The count has already seen that nothing moved since the counting, so only its second look, once the row is its own, finds the scrap.
+  it('goods written off after the count has read the ledger are to be counted again', async () => {
+    const desk = await newDesk(100);
+    const count = await counted({ [desk]: 97 });
+    const scrap = await room.draft({ type: 'issue', reason: 'scrap', from: 'MAIN', lines: [{ item: desk, quantity: 3 }] });
+    const [scrapped, posted] = await oneAfterTheOther(desk, () => room.post(scrap.id, 'manager'), () => room.postCount(count));
+    expect(scrapped).toMatchObject({ ok: true });
+    expect(posted).toMatchObject({ code: 'COUNT_AGAIN' });
     expect(await inMain(desk)).toBe(97);
+  });
+
+  // Rules 22 and 22a. Either the count sees the other one and is refused, or the other one sees the count and marks the goods. The count
+  // finds no difference, so on hand stays the same and only the last counting on the balance tells the second that it has come too late.
+  describe.each(['a late issue', 'a reversal'])('%s and a count at the same moment', (which) => {
+    const story = async () => {
+      const desk = await newDesk();
+      await room.receive('MAIN', [{ item: desk, quantity: 100 }], { date: day(-5) });
+      const receipt = await room.receive('MAIN', [{ item: desk, quantity: 10 }]);
+      const issue = await room.draft({ type: 'issue', from: 'MAIN', date: day(-1), lines: [{ item: desk, quantity: 10 }] });
+      const count = await room.startCount();
+      await room.add(count.id, desk, 110);
+      return {
+        desk, count,
+        moves: () => (which === 'a reversal' ? reversing(room).reverse(receipt.id) : room.post(issue.id)),
+        posts: () => room.postCount(count.id),
+      };
+    };
+    const check = async ({ desk, count }: Awaited<ReturnType<typeof story>>, moved: Answer, posted: Answer) => {
+      expect(moved).toMatchObject({ ok: true });
+      expect(await inMain(desk)).toBe(100);
+      const marked = (await room.toCountAgain())[`${desk} MAIN`];
+      if (posted.ok) {
+        expect(moved.data).toMatchObject({ outcome: 'count_again', count_again: `${desk} in MAIN (${count.number})` });
+        expect(marked).toBe(count.number);
+      } else {
+        expect(posted.code).toBe('COUNT_AGAIN');
+        expect([moved.data?.outcome, marked]).toEqual([undefined, undefined]);
+      }
+      return posted.ok;
+    };
+
+    it('with the count first', async () => {
+      const told = await story();
+      const [posted, moved] = await oneAfterTheOther(told.desk, told.posts, told.moves);
+      expect(await check(told, moved, posted)).toBe(true);
+    });
+    it('with the count second', async () => {
+      const told = await story();
+      const [moved, posted] = await oneAfterTheOther(told.desk, told.moves, told.posts);
+      expect(await check(told, moved, posted)).toBe(false);
+    });
+    it('with chance deciding', async () => {
+      for (let round = 0; round < 15; round++) {
+        const told = await story();
+        const [moved, posted] = await Promise.all([told.moves(), told.posts()]);
+        await check(told, moved, posted);
+      }
+    });
+  });
+
+  it('Work Out Differences beside other postings has each of them on both sides or on neither', async () => {
+    const desk = await newDesk(100);
+    const count = await counted({ [desk]: 97 });
+    const others = managers.slice(1);
+    const drafts = await Promise.all(others.map(() => room.draft({ type: 'issue', from: 'MAIN', lines: [{ item: desk, quantity: 1 }] })));
+    const [worked, issued] = await Promise.all([room.workOut(count), allAtOnce(others, (manager, i) => room.post(drafts[i].id, manager))]);
+    expect(outcomes([worked, ...issued])).toEqual({ ok: managers.length });
+    expect(await room.differences(count)).toEqual({ [desk]: [100, -3] });
   });
 
   it('one count posted by two people is posted once', async () => {

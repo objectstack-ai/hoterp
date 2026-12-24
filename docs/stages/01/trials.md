@@ -85,6 +85,21 @@ What the posting card has to keep for this:
   around them. Its formula fields cost nothing here: without them the times were the same.
 - Only many conditional writes in one call would make this much shorter, and that is for the platform to offer.
 
+**Counting and reversing**, 2026-12-24, the same machine and ledger with nothing else running, three times each, in seconds:
+
+| 500 lines | load | Work Out Differences | Post (target 8) |
+|---|---|---|---|
+| every other line with a difference | 1.5 to 2.0 | | 5.5 to 5.8 |
+| no line with a difference | 1.5 | | 5.3 to 5.6 |
+| every other line with a difference, after Work Out Differences | 1.4 to 1.8 | 3.5 | 3.9 to 4.4 |
+
+- Posting writes the balance of every counted line, and *In the System* on each line where another number stands. After Work Out Differences
+  the numbers are there.
+- The reversal of a transfer of 500 lines took 7.4 to 7.9 s (target 10), and Copy 1.5 to 1.7.
+- **A reversal holds up whoever saves a new movement.** It takes its number inside its transaction, and the platform gives nobody else a
+  number until that ends. With the number taken first, one new movement waited 6.6 s of the 6.9 s that a transfer of 500 lines took. Now the
+  balances are written first: 34 movements were saved in 0.03 to 0.13 s each, and the one that came at the end waited 2.8 s.
+
 Other times at this size: the first 50 rows of on hand 0.03 s (target 2 s), the ledger of one item 0.02 s, stock on a past day 0.5 s for
 everything and 0.3 s for one warehouse. **Slow:** importing 500 lines into one document takes about 42 s, because the hook runs for each line.
 

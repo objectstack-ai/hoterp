@@ -3,7 +3,7 @@
 ---
 
 A posted movement can now be taken back and entered again. **Reverse**, for stock managers, posts a new movement with the opposite
-quantities, exactly as they were posted, and marks the original as reversed. It refuses when goods have already been used, today or on
+quantities, exactly as they were posted, and marks the original as reversed and the new one as a reversal. It refuses when goods have already been used, today or on
 a day since, and in a closed period. **Copy**, for everyone who enters movements, opens a new draft of today with the same details and
 lines.
 

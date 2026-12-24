@@ -54,7 +54,7 @@ test('the list says which movement a reversal takes back', async ({ page }) => {
   await expect(page.getByRole('columnheader', { name: 'Reverses' })).toBeInViewport({ ratio: 1 });
   // The newest movement is the first of the list, the one it takes back the second.
   const [reversal, original] = [page.getByRole('row').nth(1), page.getByRole('row').nth(2)];
-  await expect(reversal).toContainText(new RegExp(`${answer.data.movement_number}.*Posted.*${receipt.number}`));
+  await expect(reversal).toContainText(new RegExp(`${answer.data.movement_number}.*Reversal.*${receipt.number}`));
   await expect(original).toContainText(new RegExp(`${receipt.number}.*Reversed`));
 });
 
@@ -67,7 +67,7 @@ test.describe('on a phone', () => {
     const draft = await room.draft({ type: 'receipt', to: 'MAIN', lines: [] });
     await openAs(page, room.app, room.users.clerk, 'erp_stock_movement');
     // The reversal names the movement it takes back.
-    for (const says of [`${draft.number} .*Draft`, `${data.movement_number} .*Posted.*${receipt.number}`, `${receipt.number} .*Reversed`])
+    for (const says of [`${draft.number} .*Draft`, `${data.movement_number} .*Reversal.*${receipt.number}`, `${receipt.number} .*Reversed`])
       await expect(page.getByRole('button', { name: new RegExp(`^${says}`) })).toBeVisible();
   });
 });

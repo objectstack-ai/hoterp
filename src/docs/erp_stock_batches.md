@@ -30,6 +30,9 @@ A batch can be used **through** its expiry date. What counts is the date of the 
 - an issue is refused, unless its reason is **Scrap** or **Returned to Supplier**;
 - receiving, transferring, counting and reversing stay possible.
 
+Goods that left while the batch was still good, but are entered after it has expired: the issue is dated back, and a stock manager posts
+it.
+
 A batch without an expiry date never expires.
 
 ## Filling in Batches
@@ -41,8 +44,8 @@ chooses the batches for you:
 2. of two that expire on the same day, the one that came in first;
 3. of two that also came in on the same day, the one whose batch number sorts first.
 
-A batch that has expired on the movement's date is left out. When one batch is not enough, the line is split. For example, you issue 12 kg,
-and there are 4 kg that expire in ten days, 5 kg that expire in thirty, and 10 kg that never do. The line becomes three: 4 kg, 5 kg and
+A batch that has expired on the movement's date, or by today, is left out. When one batch is not enough, the line is split. For example,
+you issue 12 kg, and there are 4 kg that expire in ten days, 5 kg that expire in thirty, and 10 kg that never do. The line becomes three: 4 kg, 5 kg and
 3 kg. The new lines are added at the end, in the item's base unit.
 
 Good to know:
@@ -50,7 +53,6 @@ Good to know:
 - Lines that already name a batch stay as they are, and what they take is not given to another line.
 - Filling in changes nothing on hand and reserves nothing. If someone else posts first, Post tells you that there is not enough. Remove
   the batch from that line and fill in again.
-- What counts is the date of the movement. A draft dated back may get a batch that was still good on that date and has expired since.
 - Check the result and change it if you take other goods from the shelf than HotERP chose.
 
 | Message | What to do |

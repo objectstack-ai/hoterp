@@ -29,6 +29,9 @@ Each tile is a number of things to look at. Press it to see them.
 | **Batches Expiring Within 30 Days** | batches in stock that expire within 30 days, today included. A batch in two warehouses counts once and is listed for each of them. |
 | **Counts Waiting to Be Posted** | counts that are still drafts |
 
+Below them, **To Be Counted Again** lists goods for which a movement was posted that their last count may already have seen, also when none are
+left. See [Counting](./erp_stock_counting.md#to-be-counted-again).
+
 You see the tiles of what you may see. Whoever holds no stock position has *Running Low* and *Batches Expiring Within 30 Days*.
 
 ## On Hand

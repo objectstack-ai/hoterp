@@ -10,12 +10,13 @@ import { refusals } from '../posting/refusals.js';
  * - A line stays on its count. On another one its quantity would count for another warehouse or another time.
  * - The moment of counting is when the quantity is first saved. A corrected quantity keeps the moment, and so does a corrected item or
  *   batch; an emptied quantity loses it, and the next one takes a new moment.
+ * - What the system held, once Work Out Differences has written it, belongs to that moment and that item and batch, and goes with them.
  * - A barcode is looked up without the spaces around it, among the items and then their other units, sets the item, and is emptied. The
  *   line stays in the base unit.
  * - An item and batch is on a count once. The write to the count makes two people who add the same one wait for each other.
  *
- * Load Stock and Post write lines without this hook, which saves a sandbox of 30 ms for each: they set what its `condition` looks for,
- * the line's number and what the system held. A person cannot: both are read-only, and the platform takes them out of what a person
+ * Load Stock, Post and Work Out Differences write lines without this hook, which saves a sandbox of 30 ms for each: they set what its
+ * `condition` looks for, the line's number and what the system held. A person cannot: both are read-only, and the platform takes them out of what a person
  * writes before it evaluates the condition.
  */
 export const KeepCountingMoment = defineHook({
@@ -64,6 +65,7 @@ export const KeepCountingMoment = defineHook({
       }
       if (!line.item) throw { code: 'ITEM_MISSING', params };
       const same = ctx.previous && ['item', 'batch'].every((field) => (line[field] || null) === (ctx.previous[field] || null));
+      if (ctx.previous && (!same || line.counted_quantity == null) && ctx.previous.system_quantity != null) ctx.input.system_quantity = null;
       if (same || !id) return;
       const others = await ctx.api.object('erp_stock_count_line').find({ where: { stocktake: line.stocktake, item: line.item, batch_key: line.batch || '-' }, limit: 2 });
       const other = others.find(({ id }) => id !== ctx.previous?.id);

@@ -188,6 +188,7 @@ const saved = async (room: Stage['room'], midnight: number) => {
     })),
     balances: balances.map((row) => ({
       id: idOf(row.id), item: code(row.item), warehouse: code(row.warehouse), batch: code(row.batch), on_hand: row.on_hand, unit: row.unit,
+      last_counted_at: row.last_counted_at && at(row.last_counted_at), last_stocktake: idOf(row.last_stocktake),
     })),
   };
   const withoutEmpty = (_: string, value: unknown) => value ?? undefined;

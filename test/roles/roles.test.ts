@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { StockHome } from '../../src/dashboards/stock-home.dashboard';
+import { ISSUE_REASONS, RECEIPT_REASONS } from '../../src/objects/stock-reasons';
 import { countroom } from '../counts/countroom';
 import config from '../fixtures/config';
 import { day, PERMISSION_SETS, type Role } from '../fixtures/stock-company';
@@ -117,6 +118,14 @@ describe('Who may do what', () => {
         return id;
       },
     },
+    erp_work_out_differences: {
+      may: ['manager'],
+      document: async () => {
+        const { id } = await room.loaded();
+        await room.enter(id, 'DESK', 4);
+        return id;
+      },
+    },
   };
   /** A link to a page. Whoever may read the document may print it, and the page shows them what they may read. */
   const LINKS = ['erp_print_count', 'erp_print_movement'];
@@ -149,15 +158,38 @@ describe('Who may do what', () => {
     });
   });
 
-  it.each([['receipt', 'opening_stock'], ['receipt', 'found'], ['issue', 'scrap']] as const)(
+  it.each([['receipt', 'opening_stock'], ['receipt', 'found'], ['receipt', 'other'], ['issue', 'scrap'], ['issue', 'other']] as const)(
     'a %s with the reason %s is posted by a manager and stays a draft for a clerk', async (type, reason) => {
       await room.receive('MAIN', [{ item: 'DESK', quantity: 5 }]);
       const place = type === 'receipt' ? { to: 'MAIN' } : { from: 'MAIN' };
-      const { id } = await room.draft({ type, reason, ...place, lines: [{ item: 'DESK', quantity: 1 }] });
+      const { id } = await room.draft({ type, reason, note: 'What happened', ...place, lines: [{ item: 'DESK', quantity: 1 }] });
       expect(await room.post(id, 'clerk')).toMatchObject({ ok: false, code: 'REASON_NOT_ALLOWED' });
       expect(await room.status(id)).toBe('draft');
       expect(await room.post(id, 'manager')).toMatchObject(yes);
     });
+
+  it.each([...RECEIPT_REASONS.map(({ value }) => ['receipt', value]), ...ISSUE_REASONS.map(({ value }) => ['issue', value])]
+    .filter(([, reason]) => !['opening_stock', 'found', 'scrap'].includes(reason)))('a clerk posts a %s with the reason %s', async (type, reason) => {
+    await room.receive('MAIN', [{ item: 'DESK', quantity: 5 }]);
+    const place = type === 'receipt' ? { to: 'MAIN' } : { from: 'MAIN' };
+    expect(await room.move({ type: type as 'receipt' | 'issue', reason, ...place, lines: [{ item: 'DESK', quantity: 1 }] })).toMatchObject(yes);
+  });
+
+  it('an issue of a batch that has expired since is posted by a manager, and by a clerk only when it goes back to the supplier', async () => {
+    await room.batch('GLUE', 'L1', day(-1));
+    await room.receive('MAIN', [{ item: 'GLUE', batch: 'L1', quantity: 5 }], { date: day(-5) });
+    const issue = (reason: string, note?: string) =>
+      room.draft({ type: 'issue', reason, note, from: 'MAIN', date: day(-1), lines: [{ item: 'GLUE', batch: 'L1', quantity: 1 }] });
+    for (const reason of ['sale', 'used_in_making', 'own_use', 'sample']) {
+      const { id } = await issue(reason);
+      expect(await room.post(id, 'clerk'), reason).toMatchObject({ ...no, code: 'BATCH_EXPIRED_SINCE' });
+      expect(await room.status(id)).toBe('draft');
+    }
+    for (const reason of ['scrap', 'other']) expect(await room.post((await issue(reason, 'It leaked')).id, 'clerk'), reason).toMatchObject({ ...no, code: 'REASON_NOT_ALLOWED' });
+    expect(await room.post((await issue('returned_to_supplier')).id, 'clerk')).toMatchObject(yes);
+    expect(await room.post((await issue('sale')).id, 'manager')).toMatchObject(yes);
+    expect(await room.onHand()).toEqual({ 'GLUE L1 MAIN': 3 });
+  });
 
   // Holding everything there is to hold does not open the books.
   it.each(['administrator', 'installer'] as const)('%s writes no ledger row, no balance and no status, and changes nothing that is posted', async (person) => {
@@ -246,15 +278,15 @@ describe('Who may do what', () => {
   it('a tile on Home counts what the reader may see, and is refused to the others', async () => {
     const seenBy = async (person: Person) => {
       const seen: string[] = [];
-      for (const { id, dataset, values, filter } of StockHome.widgets) {
-        const selection = { dimensions: [], measures: values, runtimeFilter: filter };
+      for (const { id, dataset, dimensions = [], values, filter } of StockHome.widgets) {
+        const selection = { dimensions, measures: values, runtimeFilter: filter };
         const answer = await room.call(room.as(person), 'POST', '/analytics/dataset/query', { datasetName: dataset, selection });
         if (answer.ok) seen.push(id);
         else assert.equal(answer.status, 403, answer.message);
       }
       return seen.sort();
     };
-    const all = ['draft_counts', 'draft_movements', 'expiring_batches', 'running_low'];
+    const all = ['count_again', 'draft_counts', 'draft_movements', 'expiring_batches', 'running_low'];
     const everyone = ['expiring_batches', 'running_low'];
     expect(StockHome.widgets.map(({ id }) => id).sort()).toEqual(all);
     expect({

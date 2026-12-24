@@ -2,11 +2,11 @@
  * Random documents, the same for the same seed. `story()` returns plain steps; a test plays each one on the model (`play`) and on
  * the app, and compares the answers, every balance and every ledger row.
  *
- * A story takes place on one day, `today`, with documents dated up to 12 days back. Codes are capitals and digits of one length,
- * so that they sort the same everywhere.
+ * A story begins on the day `today` and goes on for up to three more days, with documents dated up to 12 days back. Codes are
+ * capitals and digits of one length, so that they sort the same everywhere.
  */
 import { onTestFailed } from 'vitest';
-import { createModel, type Answer, type Day, type Model, type Movement, type MovementLine, type ReorderLevel } from './model';
+import { CORRECTIONS, createModel, type Again, type Answer, type Day, type Model, type Movement, type MovementLine, type ReorderLevel } from './model';
 
 const DAY = 86_400_000;
 const addDays = (day: Day, days: number): Day => new Date(Date.parse(day) + days * DAY).toISOString().slice(0, 10);
@@ -74,17 +74,20 @@ export function settle(model: Model, { groups, items, warehouses, inactiveWareho
 
 export type Who = 'clerk' | 'manager';
 export type Step =
+  /** Midnight: from here on it is `day`. The test moves its clock and the app's there. */
+  | { do: 'next day'; day: Day }
   | { do: 'save'; movement: Movement & { date: Day }; by: Who }
   | { do: 'fill batches'; movement: string; by: Who }
   | { do: 'post'; movement: string; by: Who }
   | { do: 'reverse'; movement: string; as: string; date: Day; by: Who }
   /**
    * A count written on paper has a *counted at*: right after an earlier step of the story (`countedAfter`, its index), or a moment
-   * on an earlier day (`countedAt`), when the system held nothing yet.
+   * on a day before the story (`countedAt`), when the system held nothing yet.
    */
   | { do: 'start count'; count: string; warehouse: string; group?: string; countedAfter?: number; countedAt?: string; by: Who }
   | { do: 'load stock'; count: string; by: Who }
   | { do: 'enter'; count: string; item: string; batch: string | null; quantity: string | null; by: Who }
+  | { do: 'work out'; count: string; by: Who }
   | { do: 'post count'; count: string; by: Who }
   | { do: 'close'; through: Day; by: Who }
   /** By the administrator. */
@@ -98,6 +101,7 @@ export type Step =
  */
 export function play(model: Model, step: Step, moments: number[], { items }: World): Answer {
   switch (step.do) {
+    case 'next day': return { ok: true };
     case 'save': return model.save(step.movement, [step.by]);
     case 'fill batches': return model.fillBatches(step.movement, [step.by]);
     case 'post': return model.post(step.movement, [step.by]);
@@ -109,6 +113,7 @@ export function play(model: Model, step: Step, moments: number[], { items }: Wor
     }
     case 'load stock': return model.loadStock(step.count, [step.by]);
     case 'enter': return model.enter(step.count, step.item, step.batch, step.quantity, [step.by]);
+    case 'work out': return model.workOut(step.count, [step.by]);
     case 'post count': return model.postCount(step.count, [step.by]);
     case 'close': return model.close(step.through, [step.by]);
     case 'change unit': return model.saveUnit(step.item, step.unit, step.holds);
@@ -123,7 +128,7 @@ export function play(model: Model, step: Step, moments: number[], { items }: Wor
 // ---- The generator ----
 
 export const KINDS = [
-  'receipt', 'issue', 'transfer', 'reversal', 'count', 'closing', 'fill batches', 'master data',
+  'receipt', 'issue', 'transfer', 'reversal', 'count', 'closing', 'fill batches', 'master data', 'next day',
   /** Not documents of their own, but what the others may contain. */
   'batches', 'dates in the past', 'refusals',
 ] as const;
@@ -133,6 +138,7 @@ export interface StoryOptions {
   seed: number;
   /** About how many steps. */
   length?: number;
+  /** The first day. */
   today: Day;
   /** Everything is on unless switched off. `fill batches` needs `batches`. */
   kinds?: Partial<Record<Kind, boolean>>;
@@ -178,18 +184,19 @@ export function story(options: StoryOptions): Step[] {
   const batchesOf = (item: string) => places.batches.filter((batch) => batch.item === item);
   const expiryOf = (item: string, batch: string | null) => places.batches.find((b) => b.item === item && b.number === batch)?.expires;
 
-  // The story is played while it is written, so that most of it makes sense. One step a second, from midnight.
+  // The story is played while it is written, so that most of it makes sense. One step a second, each day from midnight.
   const steps: Step[] = [];
   const moments: number[] = [];
-  const midnight = Date.parse(today);
-  const model = createModel({ now: () => midnight + (steps.length + 1) * 1000 });
+  let day = today;
+  const now = () => Date.parse(day) + (steps.length + 1) * 1000;
+  const model = createModel({ now });
   settle(model, places);
 
   /** Adds the step, or leaves it out when it is refused and refusals are switched off. */
   const tell = (step: Step): Answer => {
     const answer = play(model, step, moments, places);
     if (answer.ok || on('refusals')) {
-      moments.push(midnight + (steps.length + 1) * 1000);
+      moments.push(now());
       steps.push(step);
     }
     return answer;
@@ -205,12 +212,13 @@ export function story(options: StoryOptions): Step[] {
   const anyone = (): Who => pick(['clerk', 'manager']);
 
   /** How many days back is still open, 12 at most. */
-  const daysOpen = () => Math.min(12, (Date.parse(today) - Date.parse(closedThrough)) / DAY - 1);
+  const daysOpen = () => Math.min(12, (Date.parse(day) - Date.parse(closedThrough)) / DAY - 1);
   const someDate = () => {
-    if (!on('dates in the past') || chance(0.5)) return today;
+    if (!on('dates in the past') || chance(0.5)) return day;
     const back = slip(0.05) ? 12 : daysOpen();
-    return back > 0 ? addDays(today, -between(1, back)) : today;
+    return back > 0 ? addDays(day, -between(1, back)) : day;
   };
+  const daysTold = () => (Date.parse(day) - Date.parse(today)) / DAY;
 
   // Quantities are drawn as whole numbers of the item's smallest quantity.
   const decimal = (whole: number, decimals: number) => (whole / 10 ** decimals).toFixed(decimals);
@@ -242,9 +250,11 @@ export function story(options: StoryOptions): Step[] {
 
   /** Lines that take goods out of a warehouse, together mostly no more than there is. `blank`: some of them name no batch. */
   const takenLines = (warehouse: string, date: Day, expiredToo: boolean, blank: boolean) => {
+    // Batches that have expired by today are not filled in, whatever the date.
+    const goodOn = blank ? day : date;
     const there = model.balances()
       .filter((balance) => balance.warehouse === warehouse && items.some(({ code }) => code === balance.item))
-      .filter(({ item, batch }) => expiredToo || (expiryOf(item, batch) ?? date) >= date || (!blank && slip(0.1)))
+      .filter(({ item, batch }) => expiredToo || (expiryOf(item, batch) ?? goodOn) >= goodOn || (!blank && slip(0.1)))
       .map(({ item, batch }) => ({ item, batch, left: room(item, warehouse, batch, date) }));
     const lines: MovementLine[] = [];
     const takeOne = (withBatch: boolean) => {
@@ -286,7 +296,7 @@ export function story(options: StoryOptions): Step[] {
       ...(movement.type === 'receipt' ? [] : [withFirst({ ...first, unit: undefined, quantity: '99999' })]),
       ...(on('batches') ? [withFirst({ ...first, batch: tracked ? undefined : 'R1' })] : []),
       { ...movement, lines: [] },
-      { ...movement, date: addDays(today, 1) },
+      { ...movement, date: addDays(day, 1) },
       movement.type === 'receipt' ? { ...movement, to: places.inactiveWarehouse } : { ...movement, from: places.inactiveWarehouse },
       ...(movement.type === 'transfer' ? [{ ...movement, to: movement.from }] : []),
     ]);
@@ -295,8 +305,11 @@ export function story(options: StoryOptions): Step[] {
   const saveAndPost = (movement: Movement & { date: Day }, fill = false) => {
     if (!tell({ do: 'save', movement, by: anyone() }).ok) return;
     if (fill) tell({ do: 'fill batches', movement: movement.id, by: anyone() });
-    const corrects = ['opening stock', 'found', 'scrap'].includes(movement.reason ?? '');
-    const by = corrects ? (slip(0.15) ? 'clerk' : 'manager') : anyone();
+    // For a manager: corrections, and goods that left before their batch expired and are entered after it.
+    const expired = ({ item, batch }: MovementLine) => batch !== undefined && (expiryOf(item, batch) ?? day) < day;
+    const forManager = CORRECTIONS.includes(movement.reason ?? '') ||
+      (movement.type === 'issue' && movement.reason !== 'returned to supplier' && movement.lines.some(expired));
+    const by = forManager ? (slip(0.15) ? 'clerk' : 'manager') : anyone();
     if (tell({ do: 'post', movement: movement.id, by }).ok) posted.push(movement.id);
   };
 
@@ -304,19 +317,20 @@ export function story(options: StoryOptions): Step[] {
     const from = type === 'receipt' ? undefined : pick(places.warehouses);
     const to = type === 'issue' ? undefined : pick(places.warehouses.filter((code) => code !== from));
     // Batches are filled in from the stock of now, so an earlier date often does not fit.
-    const date = fill && chance(0.7) ? today : someDate();
+    const date = fill && chance(0.7) ? day : someDate();
     const reason = {
-      receipt: () => pick(['purchase', 'purchase', 'returned', 'other', 'opening stock', 'found']),
-      issue: () => pick(['sale', 'sale', 'own use', 'sample', 'returned to supplier', 'scrap', 'other']),
+      receipt: () => pick(['purchase', 'purchase', 'returned by customer', 'made', 'brought back', 'opening stock', 'found', 'other']),
+      issue: () => pick(['sale', 'sale', 'used in making', 'own use', 'sample', 'returned to supplier', 'scrap', 'other']),
       transfer: () => undefined,
     }[type]();
     const expiredToo = !fill && (type === 'transfer' || reason === 'scrap' || reason === 'returned to supplier');
     const lines = from === undefined ? Array.from({ length: between(1, 4) }, received) : takenLines(from, date, expiredToo, fill);
     if (lines.length === 0) return;
     const movement: Movement & { date: Day } = { id: newId('M'), type, reason, date, from, to, lines };
+    if (reason === 'other' && !slip(0.1)) movement.note = 'As the manager said';
     saveAndPost(slip(0.1) ? spoil(movement) : movement, fill);
     if (slip(0.04)) tell({ do: 'post', movement: movement.id, by: 'manager' });
-    if (slip(0.04)) tell({ do: 'save', movement: { ...movement, date: today }, by: 'manager' });
+    if (slip(0.04)) tell({ do: 'save', movement: { ...movement, date: day }, by: 'manager' });
   };
 
   /**
@@ -327,19 +341,20 @@ export function story(options: StoryOptions): Step[] {
     const open = daysOpen();
     if (open < 3) return;
     const item = pick(items.filter(({ code }) => code !== 'LAMP'));
-    const batch = item.batches ? pick(batchesOf(item.code).filter(({ expires }) => expires === undefined || expires > today)).number : undefined;
+    const batch = item.batches ? pick(batchesOf(item.code).filter(({ expires }) => expires === undefined || expires > day)).number : undefined;
     const [warehouse, other] = chance(0.5) ? places.warehouses : [...places.warehouses].reverse();
     const cameIn = between(3, open);
     const allLeft = between(1, cameIn - 2);
     const goods = between(5, 60) * 10 ** item.decimals;
     const line = (whole: number): MovementLine[] => [{ item: item.code, quantity: decimal(whole, item.decimals), ...(batch ? { batch } : {}) }];
-    const into = (back: number) => saveAndPost({ id: newId('M'), type: 'receipt', reason: 'purchase', date: addDays(today, -back), to: warehouse, lines: line(goods) });
+    const into = (back: number) =>
+      saveAndPost({ id: newId('M'), type: 'receipt', reason: 'purchase', date: addDays(day, -back), to: warehouse, lines: line(goods) });
     const outOf = (back: number, whole: number) => {
-      const movement = { id: newId('M'), date: addDays(today, -back), from: warehouse, lines: line(whole) };
+      const movement = { id: newId('M'), date: addDays(day, -back), from: warehouse, lines: line(whole) };
       saveAndPost(chance(0.3) ? { ...movement, type: 'transfer', to: other } : { ...movement, type: 'issue', reason: 'sale' });
     };
     into(cameIn);
-    outOf(allLeft, room(item.code, warehouse, batch ?? null, addDays(today, -allLeft)));
+    outOf(allLeft, room(item.code, warehouse, batch ?? null, addDays(day, -allLeft)));
     into(0);
     outOf(between(allLeft + 1, cameIn), between(1, goods));
   };
@@ -350,7 +365,7 @@ export function story(options: StoryOptions): Step[] {
   const tellReversal = () => {
     const dateFor = (movement: string) => {
       const { date } = model.movement(movement);
-      return slip(0.03) ? addDays(date, -1) : date > closedThrough && chance(0.3) ? date : today;
+      return slip(0.03) ? addDays(date, -1) : date > closedThrough && chance(0.3) ? date : day;
     };
     const wanted = (slip(0.1) && reversed.length > 0 ? reversed : posted).map((movement) => ({ movement, date: dateFor(movement) }));
     const good = slip(0.15) ? wanted : wanted.filter(({ movement, date }) => reversible(movement, date));
@@ -369,10 +384,19 @@ export function story(options: StoryOptions): Step[] {
     const held = inSteps(item, model.onHand(item, warehouse, batch));
     return decimal(Math.max(0, chance(0.4) ? held : held + between(-5, 5)), itemOf(item).decimals);
   };
+  /** The items and batches a count names are emptied and counted again. */
+  const countAgain = (count: string, warehouse: string, again: Again[]) => {
+    for (const { item, batch } of again) {
+      tell({ do: 'enter', count, item, batch, quantity: null, by: 'clerk' });
+      tell({ do: 'enter', count, item, batch, quantity: found(item, warehouse, batch), by: 'clerk' });
+    }
+  };
   const startCount = () => {
     const count = newId('C');
     const warehouse = pick(places.warehouses);
-    const paperDay = on('dates in the past') && daysOpen() > 0 && chance(0.2) ? addDays(today, -between(1, Math.min(3, daysOpen()))) : undefined;
+    // A day before the story, so that everything the system holds came later.
+    const paperDays = Math.min(3, daysOpen() - daysTold());
+    const paperDay = on('dates in the past') && paperDays > 0 && chance(0.2) ? addDays(today, -between(1, paperDays)) : undefined;
     const countedAfter = paperDay === undefined && steps.length > 0 && chance(0.2) ? between(Math.max(0, steps.length - 15), steps.length - 1) : undefined;
     const group = chance(0.3) ? pick(places.groups).code : undefined;
     const countedAt = paperDay && `${paperDay}T12:00:00Z`;
@@ -386,14 +410,17 @@ export function story(options: StoryOptions): Step[] {
     const { warehouse, lines } = model.count(count);
     const done = () => openCounts.splice(openCounts.indexOf(open), 1);
     if (lines.some((line) => line.counted !== null) ? chance(0.4) : slip(0.05)) {
+      if (chance(0.4)) {
+        const looked = tell({ do: 'work out', count, by: slip(0.05) ? 'clerk' : 'manager' });
+        if (looked.again && chance(0.5)) countAgain(count, warehouse, looked.again);
+        // Some counts are left for later, perhaps for the next day.
+        if (chance(0.3)) return;
+      }
       const postIt = () => tell({ do: 'post count', count, by: slip(0.05) ? 'clerk' : 'manager' });
       const answer = postIt();
       if (answer.ok) return void done();
       const again = answer.again ?? [];
-      for (const { item, batch } of again) {
-        tell({ do: 'enter', count, item, batch, quantity: null, by: 'clerk' });
-        tell({ do: 'enter', count, item, batch, quantity: found(item, warehouse, batch), by: 'clerk' });
-      }
+      countAgain(count, warehouse, again);
       // A count on paper keeps its moment, so counting again does not help it: some stay drafts.
       if (again.length > 0 && chance(0.7) ? postIt().ok || chance(0.5) : chance(0.3)) done();
       return;
@@ -404,7 +431,7 @@ export function story(options: StoryOptions): Step[] {
         return { item: item.code, batch: item.batches ? pick(batchesOf(item.code)).number : null };
       };
       const line = lines.length > 0 && chance(paperDay ? 0.3 : 0.8) ? pick(lines) : byHand();
-      // Everything of an earlier day is entered late in a story that takes place today, and asks for a new count.
+      // Everything of a day before the story is entered late, and asks for a new count.
       const enteredLate = paperDay !== undefined && model.ledger().some((row) =>
         row.item === line.item && row.batch === line.batch && row.warehouse === warehouse && row.date <= paperDay);
       if (enteredLate && !slip(0.2)) continue;
@@ -425,15 +452,79 @@ export function story(options: StoryOptions): Step[] {
         { item: 'BOLT', unit: 'box', holds: ['100', '200', '250'] },
         { item: 'PNT1', unit: 'can', holds: ['1.0005', '0.7505', '2.12345'] },
       ]);
-      const now = pick(holds);
-      tell({ do: 'change unit', item, unit, holds: now });
-      itemOf(item).units![unit] = now;
+      const size = pick(holds);
+      tell({ do: 'change unit', item, unit, holds: size });
+      itemOf(item).units![unit] = size;
     }
   };
 
-  const tellClosing = () => {
-    const through = addDays(today, slip(0.1) ? 1 : -between(5, 14));
+  const tellClosing = (through = addDays(day, slip(0.1) ? 1 : -between(5, 14))) => {
     if (tell({ do: 'close', through, by: slip(0.1) ? 'clerk' : 'manager' }).ok) closedThrough = through;
+  };
+
+  /** Starts a count on the screen of some of these goods. */
+  const countSome = (warehouse: string, goods: Again[]) => {
+    const count = newId('C');
+    tell({ do: 'start count', count, warehouse, by: 'clerk' });
+    for (const { item, batch } of goods) tell({ do: 'enter', count, item, batch, quantity: found(item, warehouse, batch), by: 'clerk' });
+    return count;
+  };
+  const postOrKeep = (count: string) => {
+    if (!tell({ do: 'post count', count, by: 'manager' }).ok) openCounts.push({ count });
+  };
+  /** Rule 23: goods that nobody found are sold before the count is posted. */
+  const tellFoundLater = () => {
+    const there = model.balances().filter(({ item, batch, onHand }) =>
+      items.some(({ code }) => code === item) && inSteps(item, onHand) > 1 && (expiryOf(item, batch) ?? day) >= day);
+    if (there.length === 0) return;
+    const { item, warehouse, batch, onHand } = pick(there);
+    const count = newId('C');
+    tell({ do: 'start count', count, warehouse, by: 'clerk' });
+    tell({ do: 'enter', count, item, batch, quantity: '0', by: 'clerk' });
+    const quantity = decimal(between(1, inSteps(item, onHand) - 1), itemOf(item).decimals);
+    const lines = [{ item, quantity, ...(batch === null ? {} : { batch }) }];
+    saveAndPost({ id: newId('M'), type: 'issue', reason: 'sale', date: day, from: warehouse, lines });
+    postOrKeep(count);
+  };
+  /** Rule 22a: what is to be counted again is counted again, not always at once. */
+  const tellRecount = () => {
+    const marked = model.countings().filter(({ againSince }) => againSince !== null);
+    if (marked.length === 0) return;
+    const { warehouse } = pick(marked);
+    postOrKeep(countSome(warehouse, marked.filter((goods) => goods.warehouse === warehouse)));
+  };
+  /** Midnight, often in the middle of a count. */
+  const tellNextDay = () => {
+    if (daysTold() >= 3) return;
+    const warehouse = pick(places.warehouses);
+    const there = model.balances().filter((balance) => balance.warehouse === warehouse);
+    const from = between(0, Math.max(0, there.length - 3));
+    const count = on('count') && there.length > 0 && chance(0.7) ? countSome(warehouse, there.slice(from, from + 2)) : undefined;
+    day = addDays(day, 1);
+    tell({ do: 'next day', day });
+    if (count === undefined) return;
+    for (const { item, batch } of there.slice(from + 2, from + 3)) {
+      if (chance(0.7)) tell({ do: 'enter', count, item, batch, quantity: found(item, warehouse, batch), by: 'clerk' });
+    }
+    // What was counted yesterday can then no longer be posted.
+    if (on('closing') && slip(0.2)) tellClosing(addDays(day, -1));
+    if (chance(0.8)) postOrKeep(count);
+    else openCounts.push({ count });
+  };
+  /** Rule 22: a sheet of paper from just before a counting that found no difference is entered after it. */
+  const tellOldPaper = () => {
+    const quiet = model.countings().flatMap(({ item, warehouse, batch, countedAt }) => {
+      const countedAfter = moments.filter((moment) => moment < countedAt).length - 1;
+      const touched = model.ledger().some((row) =>
+        row.item === item && row.warehouse === warehouse && row.batch === batch && row.postedAt > moments[countedAfter]);
+      return countedAfter < 0 || touched ? [] : [{ item, warehouse, batch, countedAfter }];
+    });
+    if (quiet.length === 0) return;
+    const { item, warehouse, batch, countedAfter } = pick(quiet);
+    const count = newId('C');
+    tell({ do: 'start count', count, warehouse, countedAfter, by: 'clerk' });
+    tell({ do: 'enter', count, item, batch, quantity: found(item, warehouse, batch), by: 'clerk' });
+    tell({ do: 'post count', count, by: 'manager' });
   };
 
   const tellers: [weight: number, teller: () => void, ...needs: Kind[]][] = [
@@ -445,8 +536,12 @@ export function story(options: StoryOptions): Step[] {
     [2, tellLaterGap, 'refusals', 'dates in the past', 'receipt', 'issue', 'transfer'],
     [4, tellReversal, 'reversal'],
     [10, () => (openCounts.length === 0 || (openCounts.length < 3 && chance(0.2)) ? startCount() : goOnCounting()), 'count'],
-    [1, tellClosing, 'closing'],
+    [1, () => tellClosing(), 'closing'],
     [2, tellMasterData, 'master data'],
+    [2, tellNextDay, 'next day'],
+    [2, tellRecount, 'count'],
+    [1, tellFoundLater, 'refusals', 'count', 'issue'],
+    [1, tellOldPaper, 'refusals', 'count'],
   ];
   const bag = tellers.filter(([, , ...needs]) => needs.every(on)).flatMap(([weight, teller]) => Array<() => void>(weight).fill(teller));
   if (bag.length === 0) throw new Error('Every kind of document is switched off');

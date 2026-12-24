@@ -79,7 +79,7 @@ export const StockCountLine = ObjectSchema.create({
       precision: 15,
       scale: 5,
       requiredPermissions: ['erp_post_count'],
-      inlineHelpText: 'What the system held at the time of counting. Worked out when the count is posted.',
+      inlineHelpText: 'What the system held at the time of counting, as worked out by Work Out Differences or by Post.',
     },
     difference: {
       type: 'number',
