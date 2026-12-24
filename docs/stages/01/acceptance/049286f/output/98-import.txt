@@ -1,0 +1,50 @@
+
+== desktop
+Movement,Item,Barcode,Batch,Quantity,Unit,Unit Cost
+SM-000006,SCR-4X30,,,3,box,
+SM-000006,,4012345000900,,4,,
+SM-000006,SCR-4X30,4012345000900,,8,box,
+SM-000006,,4012345000030,,7,box,
+SM-000006,SCR-4X30,4012345000030,,10,box,
+SM-000006,STL-BAR,4012345000917,,11,box,
+SM-000006,STL-BAR,4012345000030,,12,,
+SM-000006,SCR-4X30,4012345000900,,15,,
+buttons Comments||All Lines 23|View settings||Import|New Movement Line||Sorted by Line|Filter||||||||||||||||||||||||Add calculation|Add calculation|Add calculation|Add calculation|Add calculation|Add calculation
+Import Movement Line
+  1. Upload
+  2. Mapping
+  3. Preview
+  Import finished with errors
+  4 created
+  4 skipped
+  Row 4: Line 4: 4012345000030 is SCR-4X30 in H87, but the line says XBX. Enter the item and the unit, or only the barcode.
+  Row 5: Line 4: 4012345000030 is SCR-4X30 in H87, but the line says SCR-4X30 in XBX. Enter the item and the unit, or only the barcode.
+  Row 6: Line 4: 4012345000917 is HNG-60 in XBX, but the line says STL-BAR in XBX. Enter the item and the unit, or only the barcode.
+  Row 7: Line 4: 4012345000030 is SCR-4X30, but the line says STL-BAR. Enter the item, or only the barcode.
+  Download failed rows
+  Close
+  Close
+SAVED
+1.000000000000000000000000000000 | SCR-4X30 | 3 | XBX | 750
+2.000000000000000000000000000000 | SCR-4X30 | 4 | XBX | 1000
+3.000000000000000000000000000000 | SCR-4X30 | 8 | XBX | 2000
+4.000000000000000000000000000000 | SCR-4X30 | 15 | XBX | 3750
+
+== phone
+Movement,Item,Barcode,Batch,Quantity,Unit,Unit Cost
+SM-000007,SCR-4X30,,,3,box,
+SM-000007,,4012345000900,,4,,
+SM-000007,SCR-4X30,4012345000900,,8,box,
+SM-000007,,4012345000030,,7,box,
+SM-000007,SCR-4X30,4012345000030,,10,box,
+SM-000007,STL-BAR,4012345000917,,11,box,
+SM-000007,STL-BAR,4012345000030,,12,,
+SM-000007,SCR-4X30,4012345000900,,15,,
+buttons |All Lines 27|1|||— Line 1  ·  Screw 4x30 Open menu|Open menu|— Line 1  ·  Screw 4x30 Open menu|Open menu|— Line 1  ·  Screw 4x30 Open menu|Open menu|— Line 1  ·  Screw 4x30 Open menu|Open menu|— Line 1  ·  Screw 4x30 Open menu|Open menu|— Line 1  ·  Screw 4x30 Open menu|Open menu|— Line 2  ·  Screw
+import buttons on phone 0
+ERR locator.click: Timeout 15000ms exceeded.
+Call log:
+[2m  - waiting for getByRole('button', { name: /Import/ }).first()[22m
+
+SAVED
+

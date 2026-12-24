@@ -1,0 +1,2 @@
+The installation of the first record in which an agent had added the field Shelf to items, updated from fa64f5f6 to 049286f.
+Every row of every table is the same (01-updated-rows.txt). On the page of SCR-4X30: Shelf | C-02. Changed there to D-03 and saved, and D-03 is in the database.
