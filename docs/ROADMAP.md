@@ -40,7 +40,7 @@ for their empty objects and first trials, those of [equipment](https://github.co
 | 2 Purchasing and sales | being built | design agreed by the product owner on 2026-12-23 ([design](stages/02/design.md)); being built |
 | 3 Receivables and payables | designed | design agreed by the product owner on 2026-12-24 ([design](stages/03/design.md)); its code starts when stage 2 is done |
 | 4 Production | designed | design agreed by the product owner on 2026-12-24 ([design](stages/04/design.md)); its code starts after that of equipment |
-| 5 Planning and subcontracting | planned | not started; its design needs those of stages 2 and 4 |
+| 5 Planning and subcontracting | designed | design agreed by the product owner on 2026-12-24 ([design](stages/05/design.md)); its code starts after the orders of stage 2 and the production of stage 4 |
 | 6 Quality and equipment | designed | both designs agreed by the product owner on 2026-12-24. [Equipment](stages/06-equipment/design.md): its code starts after the orders of stage 2. [Quality](stages/06-quality/design.md): its code starts after orders, equipment and the main part of production, first goods, then the workshop |
 
 The website shows the column *In short*.
