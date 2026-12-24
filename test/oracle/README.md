@@ -154,19 +154,16 @@ for (const step of workshopStory({ seed, today, timeZone, days: 365, kinds: { re
   of a check have one job for each plan, so match them by plan. Which of them has the lower number is not a rule.
 - The drafts of Ask for Parts are called `J000007-1`, `J000007-2` and so on: `made` names them.
 - A standstill has no name in a step: it is the one of that machine which begins at `from`.
-- `WorkshopBooks` asks of a cancelled job on which day Cancel was pressed and whether it was due then (`countsAsDone`).
+- `WorkshopBooks` asks of a cancelled job on which day Cancel was pressed and whether it was due then (`cancelledWhenDue`), and of a step
+  which repair was made for it. `rewritten` compares two looks: take them around each step, so that it sees a new repair as Finish made it.
+- `certificateRequired` is what the plan asked for when the job was made: a later change of the plan does not reach an unfinished job.
 - `reportedBy` is filled in only for Report a Fault and for a repair from steps, `plannedFor` of a job saved by hand only when it was given.
 - `usedOnJob` leaves out an item that comes to nothing, and shows less than zero when more came back than went out.
 - Hours are text without trailing zeros, `9.5`. They count real minutes, also in a night on which the clocks change.
 - `createWorkshop` has all calls of `createModel` too, so a story of stock can be played on it. `save` and `post` also take a technician.
 
-**Where the design is silent** the model has to do something, and a story keeps away from it: a job of a plan is not cancelled while the
-plan rests or has another *next due* than the job's *due on*; a step that went into a repair is not set to *not OK* once more after it was
-something else; a machine that rests does not begin a standstill, and does not go to rest in the minute in which one began; *Stands Still*
-is not pressed while the machine stands still; a part that was asked for is not deleted.
-
-It leaves out everything about a meter (part 6E-2), names, instructions, pictures of a machine, Copy, and who gets the notice of a person
-who is missing. Of the notices of rule 174 it knows who is told what, for the examples that ask.
+The model of maintenance leaves out everything about a meter (part 6E-2), names, instructions, pictures of a machine, Copy, and who gets
+the notice of a person who is missing. Of the notices of rule 174 it knows who is told what, for the examples that ask.
 
 ## What it leaves out
 
