@@ -1,5 +1,5 @@
 import { ObjectSchema } from '@objectstack/spec/data';
-import { movedLine, movedLineGroups } from './order-lines.js';
+import { lineValidations, movedLine, movedLineGroups } from './order-lines.js';
 
 export const DeliveryLine = ObjectSchema.create({
   name: 'erp_delivery_line',
@@ -34,6 +34,7 @@ export const DeliveryLine = ObjectSchema.create({
     },
     ...movedLine('erp_sales_order_line', 'erp_delivery_line'),
   },
+  validations: lineValidations,
   // By order line: the sums of what is in force, and what drafts already hold. By returned line: what other returns brought.
   indexes: [{ fields: ['delivery', 'line_number'] }, { fields: ['order_line'] }, { fields: ['returned_line'] }],
 });

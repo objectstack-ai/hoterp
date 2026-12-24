@@ -47,9 +47,11 @@ export const draftOnly = ({ object, number, refusal }: GuardedDocument) => `
  * else may have given the line another item since.
  *
  * What an action writes to a line that is there writes nothing to the document, which may be a confirmed one: so rule 31 empties the link of a
- * purchase order line.
+ * purchase order line. The same holds when the platform empties a link because the record it names is deleted: then the hook does nothing
+ * (`referentialFieldClear`), or its write to a confirmed order would refuse the delete for everybody (objectstack-ai/objectstack#44797).
  */
 export const lineOfDraft = ({ object, number, refusal, field, called }: GuardedLines) => `
+      if (ctx.referentialFieldClear) return;
       const line = { ...ctx.previous, ...ctx.input };
       const byPerson = ctx.user && !ctx.session?.isSystem;
       const id = line.${field};
