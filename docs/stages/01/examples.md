@@ -215,8 +215,9 @@ Rule 13.
 
 Receive 50 DESK into MAIN, issue 12, reverse the issue. Try to reverse it again, and to reverse the reversing movement.
 
-**Answer.** On hand 38, then 50. The issue is reversed, the new movement is posted. Three ledger rows: +50, −12, +12, and the last
-names the second. Both further attempts are refused.
+**Answer.** On hand 38, then 50. The issue has the status *reversed*, the new movement *reversal*. Of the movements with the status
+*posted*, receipts add up to 50 and issues to 0. Three ledger rows: +50, −12, +12, and the last names the second. Both further
+attempts are refused.
 
 Rule 18.
 
@@ -523,3 +524,91 @@ MAIN holds 10 DESK. For each attempt a separate user holds only the named set.
 **Answer.** As in the table. On hand 9 at the end: 10, −1 sold, −1 scrapped, +1 reversed.
 
 The role table.
+
+## Before the first release
+
+Added on 2026-12-24, after the second analysis of the design.
+
+### EX-01-53 A movement reversed after the count
+
+Receive 100 DESK into MAIN, and 10 DESK by a receipt that was entered twice. A clerk counts and enters 100, and a manager posts the
+count. Then the manager reverses the second receipt. Afterwards DESK is counted again, 100 is entered and the count is posted.
+
+**Answer.** After the first count 100 on hand. The reversal is posted, on hand 90; its answer names the count, and DESK in MAIN is to
+be counted again. The second count writes +10: on hand 100, and nothing is to be counted again. Ledger: +100, +10, −10, −10, +10.
+
+Rules 18, 21, 22a.
+
+### EX-01-54 A movement entered late after the count
+
+MAIN has held 100 DESK since T−5. A clerk counts and enters 90, and the count is posted. Then an issue of 5, dated T, is posted, and
+after it an issue of 10, dated T−1.
+
+**Answer.** On hand 90, 85, 75. After the first issue nothing is to be counted again; the second marks DESK in MAIN and its answer
+names the count.
+
+Rules 14, 21, 22a.
+
+### EX-01-55 A count posted the next day
+
+MAIN has held 100 DESK since T−5. On T−1 a clerk enters 97 on a count, and after that 10 DESK are issued, dated T−1. On T a manager
+posts the count. Separately, from the same start, the manager first closes through T−1.
+
+**Answer.** On hand 87. The ledger row of the count is −3, dated T−1, and the stock on T−1 is 87. With the closing the count is
+refused and on hand stays 90.
+
+Rules 13, 20, 23.
+
+### EX-01-56 The differences before posting
+
+MAIN holds 100 DESK and 400 SCREW. A clerk enters 1000 DESK and 398 SCREW. A manager presses Work Out Differences. The clerk corrects
+DESK to 100, and the manager posts the count.
+
+**Answer.** Before posting the manager reads: DESK 100 in the system, difference +900; SCREW 400 and −2. The clerk sees neither
+number, the ledger has no new row, and on hand is unchanged. Posting writes one row, −2 SCREW. On hand 100 DESK and 398 SCREW.
+
+Rules 20, 21, and the role table.
+
+### EX-01-57 Other is a correction
+
+MAIN holds 100 DESK. A clerk enters 103 on a count. The clerk posts a receipt of 3 DESK with the reason *other* and a note. A manager
+posts the same receipt, first without the note, then with it. Then the manager posts the count.
+
+**Answer.** The clerk is refused, and so is the manager without the note. With the note it is posted, on hand 103. The count is
+refused, naming DESK. On hand 103.
+
+Rule 22, the reasons, and the role table.
+
+### EX-01-58 Made in the workshop
+
+MAIN holds 100 SCREW. A clerk posts a receipt of 4 DESK with the reason *made* and an issue of 64 SCREW with the reason *used in
+making*.
+
+**Answer.** Both are posted. On hand 4 DESK and 36 SCREW, and the two ledger rows carry the two reasons.
+
+The reasons, and the role table.
+
+### EX-01-59 An expired batch and yesterday's date
+
+Batch L2 expired on T−1, and MAIN has held 5 kg of it since T−5. A clerk posts an issue of 1 kg with the reason *sale*, dated T−1. A
+manager posts the same issue. The clerk then posts an issue of 1 kg with the reason *returned to supplier*, dated T.
+
+**Answer.** The clerk's sale is refused, 5 kg. The manager's is posted, 4 kg. The return is posted, 3 kg.
+
+Rule 16.
+
+### EX-01-60 A receipt reversed after more arrived
+
+Receive 50 DESK into MAIN, issue 45, receive 45, and reverse the first receipt.
+
+**Answer.** Posted. On hand 0. Ledger: +50, −45, +45, −50.
+
+Rules 6, 18.
+
+### EX-01-61 Gallons out of litres
+
+Receive 3 US gallons of OIL into MAIN on one line. Issue 1 US gallon three times.
+
+**Answer.** 11.356 litres come in and 3.785 go out each time. On hand 0.001 litre.
+
+Rule 2.
