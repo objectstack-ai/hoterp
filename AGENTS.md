@@ -97,6 +97,7 @@ pnpm test:browser    # walks through screens, on the running app and PostgreSQL;
    numbers and where the rule comes from.
    **Fable analyses every design** before the owner sees it, and a choice the designing session is unsure of goes to Fable first (product
    owner's rule, 2026-12-23). A claim it makes about behaviour is measured, not taken over.
+   Fable analyses a design at effort `xhigh` (product owner's rule, 2026-12-24): a mistake here is paid for again in code, data and tests.
 2. **Second calculation.** Another session works out the examples from the questions alone. A difference is settled before any code.
 3. **The product owner agrees to the design** once, for the whole stage. That settles every choice the design lists, and opens the
    stage's epic. Only a later change that is hard to undo and that no agreed design settles is asked again, as a design.
@@ -129,6 +130,8 @@ in the PR.
   `.claude/**` or `.github/workflows/**`, and one that changes who can see or change what in a released object, deletes or renames
   an existing object or field, or crosses a platform major version. New objects' permissions follow the stage's agreed role table
   and are reviewed the ordinary way.
+- **Effort of a code review:** the reviewer's default, and `high` for a PR that touches permissions or changes the structure of released
+  data (product owner's rule, 2026-12-24).
 - **A PR stays a draft until its review and checks have passed on its last commit.** The session that runs the stage then merges it.
 - Seats, claims, card states and labels follow objectstack `.claude/skills/pm-dispatch` as it stands. ⛔ Not restated here. Where this
   file asks the owner less often, this file holds for this repository (product owner's decision, 2026-12-23).

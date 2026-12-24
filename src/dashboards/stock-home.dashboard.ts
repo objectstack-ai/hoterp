@@ -30,9 +30,11 @@ export const StockHome: Dashboard = {
       id: 'expiring_batches',
       type: 'metric',
       title: 'Batches Expiring Within 30 Days',
-      dataset: 'erp_batch',
+      dataset: 'erp_stock_balance',
       values: ['batches'],
-      filter: { expires_on: { $gte: '{today}', $lte: '{30_days_from_now}' } },
+      // What the report *Batches Expiring Soon* lists. The path `batch.expires_on` and not the dimension's name, because a click lists the
+      // records by the same filter.
+      filter: { on_hand: { $gt: 0 }, 'batch.expires_on': { $gte: '{today}', $lte: '{30_days_from_now}' } },
       colorVariant: 'warning',
       layout: { x: 6, y: 0, w: 3, h: 2 },
     },

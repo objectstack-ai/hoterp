@@ -22,16 +22,19 @@ afterAll(async () => {
   await rm(folder, { recursive: true, force: true });
 });
 
-const movements = async () => (await stack.rows('erp_stock_movement')).sort((a, b) => (a.movement_number < b.movement_number ? -1 : 1));
+/** The drafts, which come after the posted movements of the last two months. */
+const DRAFTS = config.data!.flatMap(({ object, records }) => (object === 'erp_stock_movement' ? records : [])).filter(({ status }) => !status).map(({ id }) => id);
+const drafts = async () =>
+  (await stack.rows('erp_stock_movement')).filter(({ id }) => DRAFTS.includes(id)).sort((a, b) => (a.movement_number < b.movement_number ? -1 : 1));
 const linesOf = async (stock_movement: string) =>
   (await stack.rows('erp_stock_movement_line', { stock_movement })).sort((a, b) => a.line_number - b.line_number);
 
 it('there are receipts, a transfer and an issue, with their lines numbered', async () => {
-  const drafts = await movements();
-  expect(drafts.map(({ movement_type, status }) => [movement_type, status])).toEqual(
+  const found = await drafts();
+  expect(found.map(({ movement_type, status }) => [movement_type, status])).toEqual(
     ['receipt', 'receipt', 'receipt', 'transfer', 'issue'].map((type) => [type, 'draft']),
   );
-  const numbers = await Promise.all(drafts.map(async ({ id }) => (await linesOf(id)).map(({ line_number }) => line_number)));
+  const numbers = await Promise.all(found.map(async ({ id }) => (await linesOf(id)).map(({ line_number }) => line_number)));
   expect(numbers).toEqual([[1, 2, 3], [1, 2, 3], [1, 2], [1, 2], [1]]);
 });
 
@@ -41,13 +44,24 @@ it('a clerk can post them one after the other, and a restart brings nothing back
   const [{ id: user_id }] = await stack.rows('sys_user', { email: 'clerk@example.com' });
   await stack.seed('sys_user_permission_set', [{ user_id, permission_set: 'erp_stock_clerk' }]);
 
-  for (const { id, movement_number } of await movements()) {
+  const codes = Object.fromEntries([...(await stack.rows('erp_item')), ...(await stack.rows('erp_warehouse'))].map(({ id, code }) => [id, code]));
+  const onHand = async () => {
+    const sums: Record<string, number> = {};
+    for (const { item, warehouse, on_hand } of await stack.rows('erp_stock_balance')) {
+      const place = `${codes[item]} ${codes[warehouse]}`;
+      sums[place] = (sums[place] ?? 0) + Number(on_hand);
+    }
+    return sums;
+  };
+  const before = await onHand();
+  /** By how much the drafts have changed what is on hand. */
+  const changes = async () =>
+    Object.fromEntries(Object.entries(await onHand()).map(([place, now]) => [place, now - (before[place] ?? 0)]).filter(([, change]) => change !== 0));
+
+  for (const { id, movement_number } of await drafts()) {
     const answer = await stack.apiAs(clerk, 'POST', `/actions/erp_stock_movement/erp_post_movement/${id}`, { params: {} });
     expect(answer.status, `${movement_number}: ${await answer.text()}`).toBe(200);
   }
-  const codes = Object.fromEntries([...(await stack.rows('erp_item')), ...(await stack.rows('erp_warehouse'))].map(({ id, code }) => [id, code]));
-  const onHand = async () =>
-    Object.fromEntries((await stack.rows('erp_stock_balance')).map((row) => [`${codes[row.item]} ${codes[row.warehouse]}`, Number(row.on_hand)]));
   const expected = {
     'SCR-4X40 WORKSHOP': 4800,
     'SCR-6X60 WORKSHOP': 500,
@@ -60,11 +74,12 @@ it('a clerk can post them one after the other, and a restart brings nothing back
     'DSK-120 STORE': 2,
     'CHR-OAK STORE': 2,
   };
-  expect(await onHand()).toEqual(expected);
+  expect(await changes()).toEqual(expected);
 
   await stack.stop();
   await start();
-  expect((await movements()).map(({ status }) => status)).toEqual(Array(5).fill('posted'));
-  expect((await stack.rows('erp_stock_movement_line')).length).toBe(11);
-  expect(await onHand()).toEqual(expected);
+  expect((await drafts()).map(({ status }) => status)).toEqual(Array(5).fill('posted'));
+  const lines = await Promise.all((await drafts()).map(({ id }) => linesOf(id)));
+  expect(lines.flat().length).toBe(11);
+  expect(await changes()).toEqual(expected);
 });

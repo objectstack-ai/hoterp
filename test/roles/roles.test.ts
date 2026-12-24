@@ -1,6 +1,265 @@
-import { describe, it } from 'vitest';
+import assert from 'node:assert/strict';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { StockHome } from '../../src/dashboards/stock-home.dashboard';
+import { countroom } from '../counts/countroom';
+import config from '../fixtures/config';
+import { day, PERMISSION_SETS, type Role } from '../fixtures/stock-company';
+import { openStockroom } from '../movements/stockroom';
+import { reversing } from '../reverse/reversing';
 
-// Written by https://github.com/objectstack-ai/hoterp/issues/14. Company, users and dates: test/fixtures/stock-company.ts.
+// The role table of docs/stages/01/design.md, once documents are posted. What each role reads, saves and exports: matrix.test.ts.
+type Person = Role | 'administrator' | 'installer' | `holder of ${string}`;
+
+/** The company with more people: whoever holds a position, and `installer`, who administers the installation and holds nothing of ours. */
+const open = async () => {
+  const stockroom = await openStockroom();
+  const { stack } = stockroom;
+  const tokens = stockroom.tokens as Record<Person, string>;
+  /** Signs someone up and gives them positions, as an administrator does under Position Holders. */
+  const hire = async (person: Person, positions: string[]) => {
+    const email = `${person.replaceAll(/[ _]/g, '-')}@example.com`;
+    tokens[person] = await stack.signUp(email);
+    const [{ id }] = await stack.rows('sys_user', { email });
+    for (const position of positions) await stack.seed('sys_user_position', [{ user_id: id, position }]);
+  };
+  tokens.installer = await stack.signIn();
+  await hire('administrator', ['erp_administrator']);
+  // Both rooms have an `addLine`: that of a count, and that of a movement under a name of its own.
+  const room = { ...countroom(stockroom), ...reversing(stockroom), addMovementLine: stockroom.addLine };
+  return { ...room, hire, empty: stockroom.empty, close: stockroom.close, as: (person: Person) => person as Role };
+};
+
 describe('Who may do what', () => {
-  it.todo('EX-01-48 The role table');
+  let room: Awaited<ReturnType<typeof open>>;
+  beforeAll(async () => {
+    room = await open();
+  });
+  afterAll(() => room?.close());
+  beforeEach(() => room.empty());
+  afterEach(() => room.addsUp());
+
+  const ask = (person: Person, method: string, path: string, body?: unknown) => room.call(room.as(person), method, `/data/${path}`, body);
+  const yes = { ok: true };
+  const no = { ok: false, status: 403 };
+
+  it('EX-01-48 The role table', async () => {
+    const issue = { type: 'issue' as const, from: 'MAIN', lines: [{ item: 'DESK', quantity: 1 }] };
+    const newMovement = { movement_type: 'receipt', reason: 'purchase', to_warehouse: room.idOf('MAIN') };
+    const newItem = (code: string) => ({ code, name: 'New', base_unit: 'H87', decimals: 0 });
+    await room.receive('MAIN', [{ item: 'DESK', quantity: 10 }]);
+    const [balance] = await room.rows('erp_stock_balance');
+    const [ledgerRow] = await room.rows('erp_stock_ledger');
+
+    // Employee
+    expect(await ask('employee', 'GET', 'erp_stock_balance')).toMatchObject(yes);
+    expect(await ask('employee', 'GET', 'erp_stock_ledger')).toMatchObject(no);
+    expect(await ask('employee', 'POST', 'erp_stock_movement', newMovement)).toMatchObject(no);
+
+    // Stock clerk
+    const sale = await room.draft({ ...issue, reason: 'sale' });
+    expect(await room.post(sale.id)).toMatchObject(yes);
+    const scrap = await room.draft({ ...issue, reason: 'scrap' });
+    expect(await room.post(scrap.id)).toMatchObject({ ok: false, code: 'REASON_NOT_ALLOWED' });
+    expect(await room.move({ type: 'receipt', to: 'MAIN', reason: 'found', lines: [{ item: 'DESK', quantity: 1 }] }))
+      .toMatchObject({ ok: false, code: 'REASON_NOT_ALLOWED' });
+
+    expect(await room.reverse(sale.id, {}, 'clerk')).toMatchObject(no);
+    const count = await room.loaded();
+    await room.enter(count.id, 'DESK', 9);
+    expect(await room.postCount(count.id, 'clerk')).toMatchObject(no);
+    // Posted by a manager, so that there is a quantity to read. Nothing differs, so nothing moves.
+    expect(await room.postCount(count.id)).toMatchObject(yes);
+    const countLine = `erp_stock_count_line/${(await room.lineOf(count.id, 'DESK')).id}`;
+    expect(Number((await ask('manager', 'GET', countLine)).data.record.system_quantity)).toBe(9);
+    const read = (await ask('clerk', 'GET', countLine)).data.record;
+    expect(Number(read.counted_quantity)).toBe(9);
+    expect(read).not.toHaveProperty('system_quantity');
+    expect(read).not.toHaveProperty('difference');
+
+    expect(await ask('clerk', 'PATCH', `erp_stock_balance/${balance.id}`, { on_hand: 99 })).toMatchObject(no);
+    expect(await ask('clerk', 'PATCH', `erp_stock_ledger/${ledgerRow.id}`, { quantity: 99 })).toMatchObject(no);
+    await ask('clerk', 'PATCH', `erp_stock_movement/${scrap.id}`, { status: 'posted' });
+    expect(await room.status(scrap.id)).toBe('draft');
+
+    // Stock manager
+    expect(await room.post(scrap.id, 'manager')).toMatchObject(yes);
+    expect(await room.reverse(sale.id, {}, 'manager')).toMatchObject(yes);
+    expect(await ask('manager', 'POST', 'erp_stock_closing', { closed_through: day(-30) })).toMatchObject(yes);
+    expect(await ask('manager', 'POST', 'erp_item', newItem('BENCH'))).toMatchObject(no);
+    expect(await ask('manager', 'PATCH', `erp_stock_balance/${balance.id}`, { on_hand: 99 })).toMatchObject(no);
+
+    // Master data
+    expect(await ask('masterData', 'POST', 'erp_item', newItem('STOOL'))).toMatchObject(yes);
+    expect(await ask('masterData', 'POST', 'erp_stock_movement', newMovement)).toMatchObject(no);
+
+    // Administrator, of HotERP and of the installation
+    for (const person of ['administrator', 'installer'] as const) {
+      expect(await ask(person, 'PATCH', `erp_stock_ledger/${ledgerRow.id}`, { quantity: 99 })).toMatchObject(no);
+      expect(await ask(person, 'PATCH', `erp_stock_balance/${balance.id}`, { on_hand: 99 })).toMatchObject(no);
+    }
+
+    expect(await room.onHand()).toEqual({ 'DESK MAIN': 9 });
+    expect(await room.quantities()).toEqual([10, -1, -1, 1]);
+  });
+
+  /** Who may press which button, each on a document that lacks nothing but the right. */
+  const BUTTONS: Record<string, { may: Role[]; document: () => Promise<string> }> = {
+    erp_post_movement: { may: ['clerk', 'manager'], document: async () => (await room.draft(transfer)).id },
+    erp_reverse_movement: { may: ['manager'], document: async () => (await room.moved(transfer)).id },
+    erp_copy_movement: { may: ['clerk', 'manager'], document: async () => (await room.moved(transfer)).id },
+    erp_fill_in_batches: { may: ['clerk', 'manager'], document: async () => (await room.draft({ ...transfer, lines: [{ item: 'GLUE', quantity: 1 }] })).id },
+    erp_load_stock: { may: ['clerk', 'manager'], document: async () => (await room.startCount()).id },
+    erp_post_count: {
+      may: ['manager'],
+      document: async () => {
+        const { id } = await room.loaded();
+        await room.enter(id, 'DESK', 4);
+        return id;
+      },
+    },
+  };
+  /** A link to a page. Whoever may read the document may print it, and the page shows them what they may read. */
+  const LINKS = ['erp_print_count', 'erp_print_movement'];
+  const transfer = { type: 'transfer' as const, from: 'MAIN', to: 'SHOP', lines: [{ item: 'DESK', quantity: 1 }] };
+
+  it('names every button of the app', () => {
+    expect([...Object.keys(BUTTONS), ...LINKS].sort()).toEqual(config.actions!.map(({ name }) => name).sort());
+    for (const { name, type } of config.actions!) expect([name, type]).toEqual([name, LINKS.includes(name) ? 'url' : 'script']);
+  });
+
+  describe.each(Object.keys(BUTTONS))('%s', (button) => {
+    it.each([...Object.keys(PERMISSION_SETS), 'administrator', 'installer'] as Person[])('pressed by %s', async (person) => {
+      const { may, document } = BUTTONS[button];
+      await room.batch('GLUE', 'L1');
+      await room.receive('MAIN', [{ item: 'DESK', quantity: 5 }, { item: 'GLUE', batch: 'L1', quantity: 5 }]);
+      const object = config.actions!.find(({ name }) => name === button)!.objectName!;
+      const id = await document();
+      const everything = async () =>
+        Object.fromEntries(await Promise.all(['erp_stock_movement', 'erp_stock_movement_line', 'erp_stock_count', 'erp_stock_count_line', 'erp_stock_ledger', 'erp_stock_balance']
+          .map(async (name) => [name, await room.rows(name)])));
+      const before = await everything();
+      const answer = await room.call(room.as(person), 'POST', `/actions/${object}/${button}/${id}`, { params: {} });
+      if (person === 'administrator' || may.includes(person as Role)) {
+        expect(answer).toMatchObject(yes);
+        expect(await everything()).not.toEqual(before);
+      } else {
+        expect(answer).toMatchObject({ ...no, code: 'PERMISSION_DENIED' });
+        expect(await everything()).toEqual(before);
+      }
+    });
+  });
+
+  it.each([['receipt', 'opening_stock'], ['receipt', 'found'], ['issue', 'scrap']] as const)(
+    'a %s with the reason %s is posted by a manager and stays a draft for a clerk', async (type, reason) => {
+      await room.receive('MAIN', [{ item: 'DESK', quantity: 5 }]);
+      const place = type === 'receipt' ? { to: 'MAIN' } : { from: 'MAIN' };
+      const { id } = await room.draft({ type, reason, ...place, lines: [{ item: 'DESK', quantity: 1 }] });
+      expect(await room.post(id, 'clerk')).toMatchObject({ ok: false, code: 'REASON_NOT_ALLOWED' });
+      expect(await room.status(id)).toBe('draft');
+      expect(await room.post(id, 'manager')).toMatchObject(yes);
+    });
+
+  // Holding everything there is to hold does not open the books.
+  it.each(['administrator', 'installer'] as const)('%s writes no ledger row, no balance and no status, and changes nothing that is posted', async (person) => {
+    const posted = await room.receive('MAIN', [{ item: 'DESK', quantity: 5 }]);
+    const draft = await room.draft(transfer);
+    const draftCount = await room.startCount('SHOP');
+    const count = await room.loaded();
+    await room.enter(count.id, 'DESK', 4);
+    expect(await room.postCount(count.id)).toMatchObject(yes);
+    const [{ id: balance, ...balanceValues }] = await room.rows('erp_stock_balance');
+    const [{ id: ledgerRow, ...ledgerValues }] = await room.rows('erp_stock_ledger');
+    const countLine = (await room.lineOf(count.id, 'DESK')).id;
+
+    const forbidden = { ok: false, status: 403, code: 'PERMISSION_DENIED' };
+    const locked = { ok: false, status: 409, code: 'RECORD_LOCKED' };
+    // The ledger and the balances.
+    const newBalance = { ...balanceValues, warehouse: room.idOf('SHOP') };
+    expect(await ask(person, 'POST', 'erp_stock_ledger', ledgerValues), 'a new ledger row').toMatchObject(forbidden);
+    expect(await ask(person, 'PATCH', `erp_stock_ledger/${ledgerRow}`, { quantity: 99 }), 'another quantity in the ledger').toMatchObject(forbidden);
+    expect(await ask(person, 'DELETE', `erp_stock_ledger/${ledgerRow}`), 'a ledger row away').toMatchObject(forbidden);
+    expect(await ask(person, 'POST', 'erp_stock_balance', newBalance), 'a new balance').toMatchObject(forbidden);
+    expect(await ask(person, 'PATCH', `erp_stock_balance/${balance}`, { on_hand: 99 }), 'another balance').toMatchObject(forbidden);
+    expect(await ask(person, 'DELETE', `erp_stock_balance/${balance}`), 'a balance away').toMatchObject(forbidden);
+    // A posted movement and a posted count, with their lines.
+    const [line] = posted.lines;
+    const onCount = { item: room.idOf('SCREW'), counted_quantity: 1 };
+    expect(await ask(person, 'PATCH', `erp_stock_movement/${posted.id}`, { movement_date: day(-1) }), 'another date').toMatchObject(locked);
+    expect(await ask(person, 'DELETE', `erp_stock_movement/${posted.id}`), 'a movement away').toMatchObject(locked);
+    expect(await ask(person, 'PATCH', `erp_stock_movement_line/${line}`, { quantity: 99 }), 'another quantity').toMatchObject(locked);
+    expect(await ask(person, 'DELETE', `erp_stock_movement_line/${line}`), 'a line away').toMatchObject(locked);
+    expect(await room.addMovementLine(posted.id, { item: 'DESK', quantity: 1 }, room.as(person)), 'one more line').toMatchObject(locked);
+    expect(await ask(person, 'PATCH', `erp_stock_count_line/${countLine}`, { counted_quantity: 99 }), 'another count').toMatchObject(locked);
+    expect(await ask(person, 'DELETE', `erp_stock_count_line/${countLine}`), 'a counted line away').toMatchObject(locked);
+    expect(await room.addLine(count.id, onCount, room.as(person)), 'one more counted line').toMatchObject(locked);
+    expect(await ask(person, 'DELETE', `erp_stock_count/${count.id}`), 'a count away').toMatchObject(locked);
+
+    // A status that someone sends along is left out, whether or not the rest is saved.
+    await ask(person, 'PATCH', `erp_stock_movement/${draft.id}`, { status: 'posted' });
+    await ask(person, 'PATCH', `erp_stock_count/${draftCount.id}`, { status: 'posted' });
+    await ask(person, 'PATCH', `erp_stock_movement/${posted.id}`, { status: 'draft' });
+    await ask(person, 'PATCH', `erp_stock_count/${count.id}`, { status: 'draft' });
+    await ask(person, 'POST', 'erp_stock_movement', { movement_type: 'receipt', reason: 'purchase', to_warehouse: room.idOf('MAIN'), status: 'posted' });
+    expect((await room.rows('erp_stock_movement', { status: 'posted' })).map(({ id }) => id)).toEqual([posted.id]);
+    expect([await room.status(draft.id), await room.statusOf(draftCount.id), await room.statusOf(count.id)]).toEqual(['draft', 'draft', 'posted']);
+    expect(await room.quantities()).toEqual([5, -1]);
+    expect(await room.onHand()).toEqual({ 'DESK MAIN': 4 });
+  });
+
+  // The tables above are about permission sets. People get theirs through a position.
+  it.each([
+    ['erp_stock_clerk', { movement: 201, closing: 403, item: 403 }],
+    ['erp_stock_manager', { movement: 201, closing: 201, item: 403 }],
+    ['erp_master_data', { movement: 403, closing: 403, item: 201 }],
+    ['erp_sees_costs', { movement: 403, closing: 403, item: 403 }],
+    ['erp_administrator', { movement: 201, closing: 201, item: 201 }],
+  ])('the position %s gives its holder its rights', async (position, rights) => {
+    const holder: Person = `holder of ${position}`;
+    await room.hire(holder, [position]);
+    expect({
+      movement: (await ask(holder, 'POST', 'erp_stock_movement', { movement_type: 'receipt', reason: 'purchase', to_warehouse: room.idOf('MAIN') })).status,
+      closing: (await ask(holder, 'POST', 'erp_stock_closing', { closed_through: day(-400) })).status,
+      item: (await ask(holder, 'POST', 'erp_item', { code: position, name: position, base_unit: 'H87', decimals: 0 })).status,
+    }).toEqual(rights);
+  });
+
+  it('a clerk who also holds the position Sees Costs sees and enters the unit cost', async () => {
+    const { lines } = await room.receive('MAIN', [{ item: 'DESK', quantity: 1, unit_cost: 100 }]);
+    await room.hire('holder of both', ['erp_stock_clerk', 'erp_sees_costs']);
+    const costSeenBy = async (person: Person) => (await ask(person, 'GET', `erp_stock_movement_line/${lines[0]}`)).data.record.unit_cost;
+    expect(await costSeenBy('clerk')).toBeUndefined();
+    expect(Number(await costSeenBy('holder of both'))).toBe(100);
+
+    const draft = await room.draft({ type: 'receipt', to: 'MAIN', lines: [] });
+    const withCost = { item: 'DESK', quantity: 1, unit_cost: 90 };
+    expect(await room.addMovementLine(draft.id, withCost, 'clerk')).toMatchObject({ ...no, code: 'PERMISSION_DENIED' });
+    expect(await room.rows('erp_stock_movement_line', { stock_movement: draft.id })).toEqual([]);
+    expect(await room.addMovementLine(draft.id, withCost, room.as('holder of both'))).toMatchObject(yes);
+  });
+
+  it('no printed page names what a role is not shown', () => {
+    const printed = config.pages!.filter((page) => page.print);
+    expect(printed.map(({ name }) => name).sort()).toEqual(['erp_counting_sheet', 'erp_movement_slip']);
+    expect(JSON.stringify(printed)).not.toMatch(/unit_cost|system_quantity|difference/);
+  });
+
+  it('a tile on Home counts what the reader may see, and is refused to the others', async () => {
+    const seenBy = async (person: Person) => {
+      const seen: string[] = [];
+      for (const { id, dataset, values, filter } of StockHome.widgets) {
+        const selection = { dimensions: [], measures: values, runtimeFilter: filter };
+        const answer = await room.call(room.as(person), 'POST', '/analytics/dataset/query', { datasetName: dataset, selection });
+        if (answer.ok) seen.push(id);
+        else assert.equal(answer.status, 403, answer.message);
+      }
+      return seen.sort();
+    };
+    const all = ['draft_counts', 'draft_movements', 'expiring_batches', 'running_low'];
+    const everyone = ['expiring_batches', 'running_low'];
+    expect(StockHome.widgets.map(({ id }) => id).sort()).toEqual(all);
+    expect({
+      employee: await seenBy('employee'), clerk: await seenBy('clerk'), manager: await seenBy('manager'),
+      masterData: await seenBy('masterData'), seesCosts: await seenBy('seesCosts'),
+    }).toEqual({ employee: everyone, clerk: all, manager: all, masterData: everyone, seesCosts: everyone });
+  });
 });
