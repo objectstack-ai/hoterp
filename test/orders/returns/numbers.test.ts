@@ -21,7 +21,7 @@ const NEW = {
   erp_purchase_order: ['purchasing', () => ({ supplier: room.idOf('S-1004'), currency: 'USD' })],
   erp_purchase_receipt: ['clerk', () => ({ supplier: room.idOf('S-1004'), receipt_date: day(0), warehouse: room.idOf('WORKSHOP') })],
   erp_delivery: ['clerk', () => ({ customer: room.idOf('C-2001'), delivery_date: day(0), warehouse: room.idOf('WORKSHOP') })],
-  erp_maintenance_job: ['maintenanceManager', () => ({ equipment: room.idOf('EDGE-1'), subject: 'The guard rattles' })],
+  erp_maintenance_job: ['technician', () => ({ equipment: room.idOf('DRILL-1'), subject: 'The table slips' })],
 } as const;
 const numbered = config.objects!.flatMap(({ name, fields }) =>
   Object.entries(fields).filter(([, { type }]) => type === 'autonumber').map(([field]) => ({ object: name, field })));
