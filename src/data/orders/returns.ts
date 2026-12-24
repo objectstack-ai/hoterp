@@ -16,7 +16,8 @@ import { Warehouse } from '../../objects/warehouse.object.js';
 // went out. Four came back scratched, into the warehouse *Returns*, and four others are to follow. They are reserved.
 //
 // This is what the buttons would have written. test/orders/returns/demo.test.ts plays the story with the buttons and compares, and takes this one back
-// with them. The documents are posted, so their numbers stand on the ledger too: they are the ones after the drafts of goods.ts.
+// with them. The documents get their numbers when they are saved, after the drafts of goods.ts, and the ledger names those. ⛔ Never write such a number on
+// a document here: its counter would not know, and the next new document would be refused for having a number that exists.
 const env: Seed['env'] = ['dev'];
 const HANDLE = { item: 'HDL-128', unit: 'H87', base_unit: 'H87' };
 const BOX = { unit: 'XBX', base_units_per_unit: 25 };
@@ -76,7 +77,7 @@ const documents: Seed[] = [
     env,
     externalId: 'id',
     records: [{
-      ...posted, id: RECEIPT, receipt_number: 'PR-000003', kind: 'receipt', supplier: 'S-1004', supplier_document_number: 'AF-5521', receipt_date: cel`daysAgo(10)`,
+      ...posted, id: RECEIPT, kind: 'receipt', supplier: 'S-1004', supplier_document_number: 'AF-5521', receipt_date: cel`daysAgo(10)`,
       warehouse: 'WORKSHOP', created_at: at(10, '8h30m'), posted_at: at(10, '8h40m'),
     }],
   }),
@@ -90,11 +91,11 @@ const documents: Seed[] = [
     externalId: 'id',
     records: [
       {
-        ...posted, id: DELIVERY, delivery_number: 'DL-000003', kind: 'delivery', customer: 'C-2001', delivery_address: ADDRESS, delivery_date: cel`daysAgo(9)`, warehouse: 'WORKSHOP',
+        ...posted, id: DELIVERY, kind: 'delivery', customer: 'C-2001', delivery_address: ADDRESS, delivery_date: cel`daysAgo(9)`, warehouse: 'WORKSHOP',
         created_at: at(9, '13h5m'), posted_at: at(9, '13h20m'),
       },
       {
-        ...posted, id: RETURN, delivery_number: 'DL-000004', kind: 'return', customer: 'C-2001', delivery_address: ADDRESS, delivery_date: cel`daysAgo(4)`, warehouse: 'RETURNS',
+        ...posted, id: RETURN, kind: 'return', customer: 'C-2001', delivery_address: ADDRESS, delivery_date: cel`daysAgo(4)`, warehouse: 'RETURNS',
         note: 'Four are scratched. They want others.', created_at: at(4, '10h45m'), posted_at: at(4, '10h50m'),
       },
     ],

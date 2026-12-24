@@ -1,0 +1,40 @@
+import { afterAll, beforeAll, expect, it } from 'vitest';
+import config from '../../../objectstack.config';
+import { day } from '../../fixtures/stock-company';
+import { openOrderroom } from '../orderroom';
+
+// A number that a seed writes is not seen by the counter of that field once it has given a number itself. The next document then gets one that is
+// there already. Saved by itself it takes another, but not in a transaction, and in one the form saves a document with its lines, and every button works.
+const staff = { object: 'sys_user', externalId: 'email', records: config.demoStaff!.map(({ name, email }) => ({ name, email })) };
+let room: Awaited<ReturnType<typeof openOrderroom>>;
+beforeAll(async () => {
+  room = await openOrderroom({ ...config, data: [staff, ...config.data!] } as typeof config);
+  for (const object of ['erp_warehouse', 'erp_customer', 'erp_supplier']) for (const row of await room.rows(object)) room.know(row.code, row.id);
+});
+afterAll(() => room?.close());
+
+/** What each kind of document asks for, and who writes it. */
+const NEW = {
+  erp_stock_movement: ['clerk', () => ({ movement_type: 'receipt', reason: 'purchase', movement_date: day(0), to_warehouse: room.idOf('WORKSHOP') })],
+  erp_stock_count: ['clerk', () => ({ warehouse: room.idOf('WORKSHOP') })],
+  erp_sales_order: ['sales', () => ({ customer: room.idOf('C-2001'), currency: 'USD' })],
+  erp_purchase_order: ['purchasing', () => ({ supplier: room.idOf('S-1004'), currency: 'USD' })],
+  erp_purchase_receipt: ['clerk', () => ({ supplier: room.idOf('S-1004'), receipt_date: day(0), warehouse: room.idOf('WORKSHOP') })],
+  erp_delivery: ['clerk', () => ({ customer: room.idOf('C-2001'), delivery_date: day(0), warehouse: room.idOf('WORKSHOP') })],
+} as const;
+const numbered = config.objects!.flatMap(({ name, fields }) =>
+  Object.entries(fields).filter(([, { type }]) => type === 'autonumber').map(([field]) => ({ object: name, field })));
+
+it('every kind of document is tried', () => {
+  expect(numbered.map(({ object }) => object).sort()).toEqual(Object.keys(NEW).sort());
+});
+
+it.each(numbered)('the first new $object of the demo company gets the number after the last one', async ({ object, field }) => {
+  const [by, values] = NEW[object as keyof typeof NEW];
+  const there = (await room.rows(object)).map((row) => row[field] as string).sort();
+  const answer = await room.call(by, 'POST', '/batch', { operations: [{ object, action: 'create', data: values() }], atomic: true });
+  expect(answer).toMatchObject({ ok: true });
+  const [added, ...others] = (await room.rows(object)).map((row) => row[field] as string).filter((number) => !there.includes(number));
+  expect(others).toEqual([]);
+  expect(Number(added.replace(/\D/g, ''))).toBe(Number(there.at(-1)!.replace(/\D/g, '')) + 1);
+});
