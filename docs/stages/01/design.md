@@ -34,9 +34,9 @@ Codes of items, warehouses, customers and suppliers, and batch numbers, are save
 (JavaScript's `toUpperCase`), so that `a-1` and `A-1` are one code. An import finds a record only by its code as it is stored.
 
 A barcode is optional and unique within an organization, across items and their other units together, so that a scan has one answer.
-It is saved without spaces around it, otherwise as scanned, and compared exactly.
-An item is shown by its name with the code beside it. The item of a batch, and the item and unit of an `erp_item_unit`, cannot be
-changed after creation.
+It is saved without spaces around it, otherwise as scanned, and compared exactly. A barcode scanned or typed on a line is looked up
+the same way: spaces around it dropped, then character for character. An item is shown by its name with the code beside it. The item
+of a batch, and the item and unit of an `erp_item_unit`, cannot be changed after creation.
 
 Units are the platform's (`unitConfig`, `sys_unit`), never free text. Conversion between units is not in the platform yet, so
 `erp_item_unit` is ours and is marked `PLATFORM-CANDIDATE`.
@@ -127,7 +127,9 @@ unit, never by the database's collation.
 **Dates**
 
 12. The date is today by default, may be earlier and may not be later than today, in the organization's time zone. The same holds
-    for a closing date. *Counted at* is a moment and is not later than now.
+    for a closing date. *Counted at* is a moment and is not later than now. The organization's time zone is the one in Settings, and
+    UTC when none is set there. A zone that is set only by the environment variable `OS_LOCALIZATION_TIMEZONE` is not supported, and
+    the README says so.
 13. A document dated on or before the closed-through date in force is refused. In force is the row added last, whatever its date: a
     manager adds a later date to close more, or an earlier date to reopen.
 14. A document dated before today that takes stock out must leave each balance (item, warehouse and batch) at zero or more at the
@@ -180,9 +182,8 @@ unit, never by the database's collation.
     posted on a later day than its own date and dated on or before the day of counting. Each of these may already be part of what
     was counted. Touched means a ledger row posted after the counting time; a count that found no difference wrote none and touches
     nothing. An ordinary movement of the same day is taken as having happened when it was posted, so the count page lists the
-    warehouse's draft movements and asks to post them before counting. Days are those of the time zone in Settings. A zone that is
-    set only by an environment variable is not seen there; when today is another day by it, the count is refused until the zone is
-    in Settings.
+    warehouse's draft movements and asks to post them before counting. A count is also refused while the platform's today is another
+    day than today in the time zone of rule 12, and the message asks for the zone to be set in Settings.
 23. A difference that would make stock negative, now, or at the end of the count's day or of any later day (rule 14), refuses the
     count and names the lines to count again. A count is dated the day it is posted, or the day of *counted at*, and rules 13 and 14
     apply to it.
@@ -194,10 +195,11 @@ unit, never by the database's collation.
     whose item or warehouse is inactive is not low, whatever is on hand, and has no usable or suggested quantity.
 25. The warehouse's keeper gets one notice when a level becomes low, and no other until a check has found it not low. The check
     writes a notice row for each low level that has none for its *low since*, and the notice is sent when the row is created; the
-    unique key lets one of several runs win. A row that is not marked told after 10 minutes is written again. A server that stops
-    between sending and marking therefore sends that notice twice, which is accepted. Rows of an earlier time the level was low are
-    deleted by the check. When the keeper is banned or missing, the notice goes to the organization's owner and administrators and
-    says that the warehouse needs a keeper.
+    unique key lets one of several runs win. A check that finds a row not marked told more than 10 minutes after it was created
+    deletes it and creates it again, which sends it again. A server that stops between sending and marking therefore sends that
+    notice twice, which is accepted. The check deletes a row whose level is gone, is no longer low, or has become low anew. When the
+    keeper is banned, is no longer a member of the organization, or is missing, the notice goes to the organization's owner and
+    administrators and says that the warehouse needs a keeper.
 
 ## Who may do what
 
@@ -215,6 +217,7 @@ Four permission sets, assigned through positions. "Read" of an object includes i
 | Unit cost on a receipt line | | not shown | read, write | |
 | Counts | | read without the system's quantity and the difference, create, enter quantities | everything, delete any draft, post | |
 | Closing | | read | read, create | |
+| Low-stock notices (the rows behind them) | | | | |
 | Export | | | everything readable | items, customers, suppliers |
 
 - Copy, Fill in batches and Load stock are for whoever may create that document. Editing a draft includes adding and deleting its
@@ -335,8 +338,8 @@ make one item group the parent of the other's; whatever walks the groups stops a
 HotERP adds no plugin and no route. Objects, views, permissions, validations and the app are declared. Only posting, reversing,
 filling in batches, loading a count and the hourly check are action or job bodies, because no declaration expresses them. Rules 4, 8
 (a line's change writes to its document), 11 and 20 (the moment of counting) and the barcode field are validations or short hooks.
-The notice of rule 25 is a flow that runs when the check marks a level low. What the platform lacks is asked of the platform, under
-the topic [#44151](https://github.com/objectstack-ai/objectstack/issues/44151):
+The notice of rule 25 is a flow that runs when the check creates an `erp_low_stock_notice` row. What the platform lacks is asked of
+the platform, under the topic [#44151](https://github.com/objectstack-ai/objectstack/issues/44151):
 
 | Missing in the platform | In stage 1 |
 |---|---|
@@ -359,9 +362,9 @@ past date.
 On the acceptance machine with 10,000 items, 50,000 balance rows and 1,000,000 ledger rows: a 20-line movement posts within 1
 second, a receipt or an issue of 500 lines within 5, a first receipt of 500 items new to the warehouse within 6, and the on-hand
 list opens within 2. A transfer of 500 lines writes twice as many balance rows, and so does its reversal: they may take 10. A count
-of 500 lines also writes to its lines and may take 8; loading 500 lines into it takes at most 5. All three hold until the platform
-can write many rows in one call ([#44290](https://github.com/objectstack-ai/objectstack/issues/44290)). These are targets, not
-measurements.
+of 500 lines also writes to its lines and may take 8. The 10 and the 8 hold until the platform can write many rows in one call
+([#44290](https://github.com/objectstack-ai/objectstack/issues/44290)). Loading 500 lines into a count takes at most 5. These are
+targets, not measurements.
 
 ## Choices this design makes
 
