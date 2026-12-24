@@ -82,7 +82,31 @@ describe('lines', () => {
   it('a unit cost is for receipts and has at most 5 decimals', () => {
     expect(post('R1', 'receipt', [{ ...desk(5), unitCost: '1.23456' }])).toEqual(OK);
     expect(post('R2', 'receipt', [{ ...desk(5), unitCost: '1.234567' }])).toEqual(refusedBy('document'));
-    expect(post('I', 'issue', [{ ...desk(5), unitCost: '1' }])).toEqual(refusedBy('document'));
+    // Anywhere else it is refused when it is saved.
+    expect(save('I', 'issue', [{ ...desk(5), unitCost: '1' }])).toEqual(refusedBy('document'));
+    expect(save('T', 'transfer', [desk(5), { ...desk(5), unitCost: '1' }])).toEqual(refusedBy('document'));
+  });
+
+  it('a unit that the item does not have is refused when it is entered', () => {
+    model.saveUnit('DESK', 'pair', 2);
+    model.saveUnit('GLUE', 'pail', 5);
+    expect(save('R', 'receipt', [{ ...desk(1), unit: 'pail' }])).toEqual(refusedBy(2));
+    expect(save('R', 'receipt', [{ ...desk(1), unit: 'piece' }, { ...desk(1), unit: 'pair' }])).toEqual(OK);
+  });
+
+  it('a unit that the item has lost since stays on the line, and posting refuses it', () => {
+    model.saveUnit('DESK', 'pair', 2);
+    model.saveItem({ code: 'SHELF', unit: 'piece', decimals: 0 });
+    save('R', 'receipt', [{ ...desk(1), unit: 'pair' }, desk(1)]);
+    expect(model.deleteUnit('DESK', 'pair')).toEqual(OK);
+    expect(save('R', 'receipt', [{ ...desk(3), line: 1, unit: 'pair' }, { ...desk(1), line: 2 }])).toEqual(OK);
+    expect(model.post('R')).toEqual(refusedBy(2));
+    // Entered again, on another line or for another item, it is refused.
+    for (const line of [{ ...desk(3), unit: 'pair' }, { ...desk(3), line: 2, unit: 'pair' }, { item: 'SHELF', quantity: 3, line: 1, unit: 'pair' }]) {
+      expect(save('R', 'receipt', [line])).toEqual(refusedBy(2));
+    }
+    expect(save('R', 'receipt', [{ ...desk(3), line: 1 }])).toEqual(OK);
+    expect(model.post('R')).toEqual(OK);
   });
 
   it('role table: a clerk who does not see costs cannot save one', () => {
@@ -121,15 +145,6 @@ describe('line numbers', () => {
       [1, 'GLUE', 'L1', '2'], [2, 'DESK', undefined, 9], [3, 'GLUE', 'L2', '1'],
       [5, 'GLUE', 'L2', '1'], [6, 'GLUE', 'L3', '2'], [7, 'GLUE', undefined, '1'],
     ]);
-  });
-
-  it('rule 17: a piece has no unit cost, which only a receipt has', () => {
-    model.saveBatch({ item: 'GLUE', number: 'L1' });
-    post('R', 'receipt', [glue(5, 'L1')]);
-    save('I', 'issue', [{ ...glue(3), unitCost: '1' }]);
-    expect(model.fillBatches('I')).toEqual(OK);
-    expect(model.movement('I').lines[0].unitCost).toBeUndefined();
-    expect(model.post('I')).toEqual(OK);
   });
 });
 
