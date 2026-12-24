@@ -65,7 +65,7 @@ const orders: Seed[] = [
     env,
     externalId: 'id',
     records: [{
-      ...confirmed, ...BOX, id: `${PURCHASE}_1`, purchase_order: PURCHASE, supplier: 'S-1004', quantity: 2, price: 98.75, amount: 197.5, expected_on: cel`daysAgo(10)`,
+      ...confirmed, ...BOX, id: `${PURCHASE}_1`, purchase_order: PURCHASE, supplier: 'S-1004', supplier_code: 'AF-B128', quantity: 2, price: 98.75, amount: 197.5, expected_on: cel`daysAgo(10)`,
       open_quantity: 0, sales_order_line: `${SALES}_1`,
     }],
   }),
