@@ -129,6 +129,20 @@ for (const [screen, use] of SCREENS) {
       await shot(page, `${screen}-plan`);
     });
 
+    test('the lists of machines and jobs, and the page of a job, which begins with Start and Finish', async ({ page }) => {
+      await openAs(page, room.app, people.erp_technician, 'erp_equipment');
+      const main = page.getByRole('main');
+      for (const machine of ['Panel Saw', 'Delivery Van', 'Forklift']) await expect(main.getByText(machine).first()).toBeVisible();
+      await shot(page, `${screen}-machines`);
+      await goTo(page, JOB);
+      for (const { number } of Object.values(jobs)) await expect(main.getByText(number).first()).toBeVisible();
+      await shot(page, `${screen}-jobs`);
+      await goTo(page, `${JOB}/record/${jobs.planned.id}`);
+      for (const button of ['Start', 'Finish']) await expect(page.getByRole('button', { name: button, exact: true }).first()).toBeVisible();
+      await expect(main.getByText('Chain and mast').first()).toBeVisible();
+      await shot(page, `${screen}-job`);
+    });
+
     test('Coming Up lists the active plans, the earliest first, and the calendar shows the jobs by the day they are planned for', async ({ page }) => {
       await openAs(page, room.app, people.erp_maintenance_manager, 'erp_maintenance_plan/view/coming_up');
       const plans = page.getByRole(desktop ? 'row' : 'button').filter({ hasText: /Yearly Inspection|Change the Blade|Battery/ });
@@ -159,13 +173,23 @@ for (const [screen, use] of SCREENS) {
 
     test.describe('in Chinese', () => {
       test.use({ locale: 'zh-CN' });
+      test('my jobs', async ({ page }) => {
+        await openInChinese(page, people.erp_technician, `${JOB}/view/mine`);
+        await expect(page.getByRole('main').getByText('设备停机').first()).toBeVisible({ timeout: 15_000 });
+        await expect(page.getByRole('main').getByText('The blade guard rattles').first()).toBeVisible();
+        await shot(page, `${screen}-zh-my-jobs`);
+      });
       test('the screens of equipment', async ({ page }) => {
+        test.setTimeout(120_000); // thirteen pages
         await openInChinese(page, people.erp_maintenance_manager, 'dashboard/erp_maintenance_home');
         const main = page.getByRole('main');
         for (const [path, texts] of [
           ['', ['设备概览', '停机中的设备', '未完成的维修', '逾期的维护']],
           [`erp_equipment/record/${room.idOf('SAW')}`, ['设备停机中', '未完成的工单']],
           [`erp_maintenance_plan/record/${plan}`, ['未完成的工单']],
+          ['erp_equipment', ['Panel Saw']],
+          [JOB, [jobs.horn.number]],
+          [`${JOB}/record/${jobs.planned.id}`, ['步骤']],
           ['erp_maintenance_plan/view/coming_up', ['近期维护']],
           [`${JOB}/view/calendar`, ['日历']],
           ['report/erp_maintenance_by_machine', ['各设备的维护工作']],
@@ -176,7 +200,7 @@ for (const [screen, use] of SCREENS) {
         ] as const) {
           if (path) await goTo(page, path);
           for (const text of texts) await expect(main.getByText(text).filter({ visible: true }).first(), `${path} says ${text}`).toBeVisible({ timeout: 15_000 });
-          await shot(page, `${screen}-zh-${path.replace(/\/(record|page)\/[\w-]{12,}/, '').replace(/\W+/g, '-') || 'overview'}`);
+          await shot(page, `${screen}-zh-${path.replace(/record\/[^/]+/, 'record').replace(/\W+/g, '-') || 'overview'}`);
         }
       });
     });
