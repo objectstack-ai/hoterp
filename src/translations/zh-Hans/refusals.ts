@@ -1,0 +1,171 @@
+import type { refusals, RefusalCode } from '../../posting/refusals.js';
+
+type Declared = ReturnType<typeof refusals<RefusalCode>>;
+type Translated = {
+  [C in RefusalCode]: { message: string } & (Declared[C] extends { reasons: infer R } ? { reasons: Record<keyof R, { message: string }> } : unknown);
+};
+
+/**
+ * The refusals of `src/posting/refusals.ts` in Simplified Chinese, each written once. `{{reason}}` is left out: a body passes the
+ * English label of the reason, so the sentence says which kind of reason it is instead.
+ */
+const REFUSALS: Translated = {
+  DOCUMENT_NOT_FOUND: { message: '这张单据已不存在，或者你无权查看。' },
+  NOT_ALLOWED: { message: '你没有这项操作的权限，请找管理员开通。' },
+  REASON_NOT_ALLOWED: {
+    message: '期初库存、账外发现、报废和其他原因会更正系统库存，只有库存主管可以过账。',
+    reasons: { reversing: { message: '原因为期初库存、账外发现、报废或其他的单据，只有库存主管可以冲销。' } },
+  },
+  REASON_NOT_OF_TYPE: { message: '{{document}} 的原因与类型不符。请重新选择原因，再过账。' },
+  NOTE_MISSING: { message: '{{document}} 的原因是“其他”，需要在备注里说明情况。请填写备注，再过账。' },
+  WAREHOUSE_MISSING: { message: '{{document}} 没有选择仓库。请选择仓库，再过账。' },
+
+  QUANTITY_NOT_ABOVE_ZERO: { message: '第 {{line}} 行：{{item}} 的数量必须大于零。' },
+  UNIT_NOT_OF_ITEM: {
+    message: '第 {{line}} 行：{{item}} 不使用这个单位。请改用基本单位，或先给物料添加这个单位。',
+    reasons: {
+      entered: {
+        message:
+          '第 {{line}} 行：{{unit}} 不是 {{item}} 的单位代码。请在“单位”中填写以下代码之一：{{units}}。如果没有需要的单位，请找基础资料管理员添加。',
+      },
+    },
+  },
+  TOO_MANY_DECIMALS: {
+    message: '第 {{line}} 行：{{item}} 的数量 {{quantity}} 小数位太多，该物料最多保留 {{decimals}} 位小数。',
+    reasons: { whole: { message: '第 {{line}} 行：{{item}} 只能按整数记数，不能填写 {{quantity}}。' } },
+  },
+  NOT_WHOLE: {
+    message: '第 {{line}} 行：{{quantity}} 乘以 {{base_units_per_unit}} 等于 {{product}}，而 {{item}} 只能按整数记数。请修改数量或单位。',
+  },
+  ROUNDS_TO_ZERO: { message: '第 {{line}} 行：{{quantity}} 乘以 {{base_units_per_unit}}，小于 {{item}} 能记录的最小数量。' },
+
+  ITEM_MISSING: { message: '第 {{line}} 行：请选择物料，或扫描条码。' },
+  UNIT_IS_BASE_UNIT: { message: '这已经是 {{item}} 的基本单位，这里只添加它的其他单位。' },
+  COST_NOT_ON_RECEIPT: { message: '第 {{line}} 行：只有入库单可以填写单位成本，请清空单位成本。' },
+
+  ITEM_HAS_MOVED: { message: '{{item}} 已有出入库记录，不能再修改基本单位、小数位数和是否按批次管理。' },
+  BASE_UNIT_IS_OTHER_UNIT: { message: '这个单位已经是 {{item}} 的其他单位。请先在其他单位中删除它，或选择另一个基本单位。' },
+
+  NOT_ENOUGH_STOCK: {
+    message: '{{warehouse}} 的 {{item}} 库存不足：需要 {{asked}}，现有 {{on_hand}}。',
+    reasons: {
+      several: { message: '库存不足：{{items}}。' },
+      batch: { message: '{{warehouse}} 的 {{item}} 批次 {{batch}} 库存不足：需要 {{asked}}，现有 {{on_hand}}。' },
+    },
+  },
+
+  ALREADY_POSTED: { message: '{{document}} 已经过账。' },
+  ALREADY_REVERSED: { message: '{{document}} 已经冲销过。' },
+  JUST_POSTED: { message: '{{document}} 刚刚已过账，你的修改没有保存。' },
+  STOCK_BUSY: { message: '现在有很多人在操作 {{warehouse}} 的 {{item}}，本次没有过账。请重试。' },
+
+  DOCUMENT_BUSY: { message: '现在有很多人在修改 {{document}}，你的修改没有保存。请重试。' },
+  ITEM_CHANGED: { message: '{{item}} 的基本单位、小数位数或批次管理设置刚刚被修改，本次没有过账。请重试。' },
+
+  SAME_WAREHOUSE: { message: '调拨需要两个不同的仓库，现在两边都是 {{warehouse}}。' },
+
+  NO_LINES: { message: '{{document}} 还没有明细行。请至少添加一行，再过账。' },
+  TOO_MANY_LINES: {
+    message: '{{document}} 有 {{lines}} 行，一次最多过账 500 行。请拆分成几张单据。',
+    reasons: { filled: { message: '分配批次后，{{document}} 会有 {{lines}} 行，而一次最多过账 500 行。请先拆分成几张单据。' } },
+  },
+
+  ITEM_INACTIVE: { message: '第 {{line}} 行：{{item}} 已停用，不能入库。' },
+  WAREHOUSE_INACTIVE: {
+    message: '{{warehouse}} 已停用，请选择其他仓库。',
+    reasons: { reversing: { message: '{{warehouse}} 已停用。请先重新启用，再冲销。' } },
+  },
+  WAREHOUSE_HOLDS_STOCK: { message: '{{warehouse}} 还有库存，不能停用。{{item}} 现有 {{on_hand}}。' },
+
+  DATE_IN_FUTURE: {
+    message: '日期 {{date}} 晚于今天（{{today}}）。',
+    reasons: { counted_at: { message: '盘点时间晚于现在。' } },
+  },
+  CLOSING_AFTER_TODAY: { message: '库存最晚只能关账到今天。' },
+
+  PERIOD_CLOSED: {
+    message: '库存已关账到 {{closed_through}}，日期为 {{date}} 的单据不能过账。请改用更晚的日期，或请库存主管重新开放该期间。',
+    reasons: {
+      count: {
+        message: '库存已关账到 {{closed_through}}，而以下各行是在此之前盘点的，并且有差异：{{items}}。请重新盘点，或请库存主管重新开放该期间。',
+      },
+    },
+  },
+
+  NOT_ENOUGH_STOCK_THEN: {
+    message: '{{warehouse}} 的 {{item}} 在 {{date}} 库存不足：当天结存会变成 {{ending}}。',
+    reasons: {
+      several: { message: '过去的日期库存不足：{{items}}。' },
+      batch: { message: '{{warehouse}} 的 {{item}} 批次 {{batch}} 在 {{date}} 库存不足：当天结存会变成 {{ending}}。' },
+    },
+  },
+
+  ITEM_HAS_BATCHES: { message: '{{item}} 已有批次，必须继续按批次管理。如需更改，请先删除它的批次。' },
+  ITEM_WITHOUT_BATCHES: { message: '{{item}} 不按批次管理，不能有批次。请去掉批次，或更正物料。' },
+
+  BATCH_MISSING: { message: '第 {{line}} 行：{{item}} 按批次管理，请选择批次。' },
+  BATCH_NOT_USED: { message: '第 {{line}} 行：{{item}} 不按批次管理，请清空批次。' },
+  BATCH_OF_ANOTHER_ITEM: { message: '第 {{line}} 行：批次 {{batch}} 不属于 {{item}}。' },
+  BATCH_EXPIRED: { message: '第 {{line}} 行：{{item}} 的批次 {{batch}} 已于 {{expires_on}} 到期。到期后只能报废或退回供应商。' },
+  BATCH_EXPIRED_SINCE: {
+    message: '第 {{line}} 行：{{item}} 的批次 {{batch}} 已于 {{expires_on}} 到期。补录到期前的出库，只有库存主管可以过账。',
+  },
+
+  NOTHING_TO_FILL: { message: '只有草稿状态的出库单和调拨单可以分配批次。' },
+
+  NOT_POSTED: { message: '{{document}} 还是草稿，请直接修改或删除。' },
+  IS_A_REVERSAL: { message: '{{document}} 是冲销单，不能再冲销。请重新录入原来的出入库单。' },
+  REVERSED_TOO_EARLY: { message: '{{document}} 的日期是 {{document_date}}，冲销日期不能更早。' },
+
+  NOTHING_TO_LOAD: {
+    message: '{{warehouse}} 的现有库存都已在草稿盘点单中。',
+    reasons: { nothing_on_hand: { message: '{{warehouse}} 没有库存，或没有该物料组的库存。' } },
+  },
+  COUNT_IS_FULL: { message: '{{document}} 已有 500 行。请把其余的载入另一张盘点单。' },
+
+  ITEM_ALREADY_COUNTED: {
+    message: '{{item}} 已在本盘点单的第 {{line}} 行，请在那一行填写数量。',
+    reasons: { batch: { message: '{{item}} 的批次 {{batch}} 已在本盘点单的第 {{line}} 行，请在那一行填写数量。' } },
+  },
+
+  LINE_STAYS: { message: '明细行不能移到另一张盘点单。请在这里删除，再到那张盘点单添加。' },
+  WAREHOUSE_STAYS: { message: '{{document}} 已填写盘点数量，不能更换仓库。请为另一个仓库新建盘点单。' },
+  TIME_ZONE_NOT_IN_SETTINGS: {
+    message: '盘点要使用系统设置中的时区，而服务器用的是另一个时区。请管理员删除服务器上的环境变量 OS_LOCALIZATION_TIMEZONE，并在“系统设置 → 公司设置 → 语言与区域”中选择时区。',
+  },
+  NOTHING_COUNTED: { message: '{{document}} 还没有填写任何盘点数量。' },
+  COUNT_AGAIN: {
+    message: '请在 {{warehouse}} 重新盘点以下物料，因为盘点后它们又被盘点或更正过，或补录了更早的出入库：{{items}}。',
+    reasons: {
+      negative: { message: '请在 {{warehouse}} 重新盘点以下物料，因为盘亏的数量超过了现有库存：{{items}}。' },
+      negative_then: { message: '请在 {{warehouse}} 重新盘点以下物料，因为盘亏的数量超过了过去某天的结存：{{items}}。' },
+    },
+  },
+
+  BARCODE_UNKNOWN: { message: '第 {{line}} 行：没有物料或单位使用条码 {{barcode}}。' },
+  BARCODE_CONTRADICTS: {
+    message:
+      '第 {{line}} 行：条码 {{barcode}} 对应 {{item}}，单位 {{unit}}，而这一行写的是 {{named_item}}，单位 {{named_unit}}。请填写物料和单位，或只填写条码。',
+    reasons: {
+      base_unit: {
+        message:
+          '第 {{line}} 行：条码 {{barcode}} 对应 {{item}}，单位 {{unit}}，而这一行写的是 {{named_item}}，单位 {{named_unit}}。选择物料时会自动填入它的基本单位。如果应该是 {{unit}}，请在“单位”中填写，或另起一行只扫描条码，不选物料。',
+      },
+      item: { message: '第 {{line}} 行：条码 {{barcode}} 对应 {{item}}，而这一行写的是 {{named_item}}。请填写物料，或只填写条码。' },
+      unit: {
+        message:
+          '第 {{line}} 行：条码 {{barcode}} 对应 {{item}}，单位 {{unit}}，而这一行写的单位是 {{named_unit}}。请填写物料和单位，或只填写条码。',
+      },
+    },
+  },
+  BARCODE_TAKEN: { message: '条码 {{barcode}} 已被 {{item}} 使用。' },
+
+  GROUP_INSIDE_ITSELF: {
+    message: '{{group}} 不能属于自己。',
+    reasons: { through: { message: '{{group}} 不能属于 {{parent}}，因为 {{parent}} 已经直接或间接属于 {{group}}。' } },
+  },
+};
+
+/** What an action or a hook refuses, by the codes it declares, so that a code added there needs its sentence only here. */
+export const refusalsOf = ({ refusals: declared = {} }: { refusals?: object }) =>
+  Object.fromEntries((Object.keys(declared) as RefusalCode[]).map((code) => [code, REFUSALS[code]]));

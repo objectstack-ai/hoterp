@@ -1,0 +1,45 @@
+/**
+ * What several objects share. The words of the business, one for each term everywhere: 物料 item, 仓库 warehouse, 批次 batch,
+ * 出入库单 stock movement, 入库 receipt, 出库 issue, 调拨 transfer, 盘点单 stock count, 现有库存 on hand, 库存台账 ledger,
+ * 过账 post, 冲销 reverse, 关账 closing, 补货设置 reorder level, 仓库负责人 keeper, 仓管员 stock clerk, 库存主管 stock manager,
+ * 基础资料 master data.
+ */
+export const REASONS = {
+  purchase: '采购',
+  returned_by_customer: '客户退货',
+  made: '完工入库',
+  brought_back: '领用退回',
+  opening_stock: '期初库存',
+  found: '账外发现',
+  sale: '销售',
+  returned_to_supplier: '退回供应商',
+  used_in_making: '生产领用',
+  own_use: '内部领用',
+  sample: '样品',
+  scrap: '报废',
+  other: '其他',
+};
+
+/** The fields and sections that customers and suppliers have in common. */
+export const PARTY = {
+  fields: {
+    code: { label: '编码' },
+    name: { label: '名称' },
+    tax_number: { label: '税号' },
+    contact_person: { label: '联系人' },
+    phone: { label: '电话' },
+    email: { label: '邮箱' },
+    billing_address: { label: '开票地址' },
+    delivery_address: { label: '收货地址' },
+    currency: { label: '币种', help: '三位字母代码，例如 CNY。' },
+    active: { label: '启用' },
+  },
+  _sections: {
+    company: { label: '公司' },
+    contact: { label: '联系方式' },
+    addresses: { label: '地址' },
+  },
+};
+
+/** The message of `atMostFiveDecimals` in src/objects/quantity.ts. */
+export const atMostFiveDecimals = (subject: string) => ({ message: `${subject}最多保留 5 位小数，请修改。` });
