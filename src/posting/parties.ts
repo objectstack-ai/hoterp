@@ -18,9 +18,7 @@ export const partyOnOrder = ({ object }: typeof SALES_ORDER | typeof PURCHASE_OR
   const party = object === 'erp_sales_order' ? 'customer' : 'supplier';
   return `
       if (ctx.event === 'beforeInsert' || (ctx.event === 'beforeUpdate' && ctx.user && !ctx.session?.isSystem)) {
-        // Read again, because the order is held only now.
-        const now = ctx.previous && ((await ctx.api.object('${object}').findOne({ where: { id: ctx.previous.id } })) || ctx.previous);
-        const next = { ...now, ...ctx.input };
+        const next = { ...before, ...ctx.input };
         const isEmpty = (value) => value == null || (typeof value === 'string' && !value.trim());
         // The platform refuses an order without one, or of one that does not exist.
         const party = isEmpty(next.${party}) ? null : await ctx.api.object('erp_${party}').findOne({ where: { id: next.${party} } });
@@ -39,14 +37,14 @@ export const partyOnOrder = ({ object }: typeof SALES_ORDER | typeof PURCHASE_OR
 
 const ADDRESS = `
         if (party) {
-          const otherCustomer = now && next.customer !== now.customer;
+          const otherCustomer = before && next.customer !== before.customer;
           let place = isEmpty(next.customer_address) ? null : await ctx.api.object('erp_customer_address').findOne({ where: { id: next.customer_address } });
           if (place && place.customer !== party.id) {
-            if (!otherCustomer || next.customer_address !== now.customer_address) throw { code: 'ADDRESS_OF_ANOTHER', params: { address: place.name, customer: party.code } };
+            if (!otherCustomer || next.customer_address !== before.customer_address) throw { code: 'ADDRESS_OF_ANOTHER', params: { address: place.name, customer: party.code } };
             ctx.input.customer_address = next.customer_address = place = null;
           }
-          const sameText = now && next.delivery_address === now.delivery_address;
-          const otherPlace = now && (otherCustomer || (next.customer_address || null) !== (now.customer_address || null));
+          const sameText = before && next.delivery_address === before.delivery_address;
+          const otherPlace = before && (otherCustomer || (next.customer_address || null) !== (before.customer_address || null));
           if (isEmpty(next.delivery_address) || (otherPlace && sameText)) {
             const { name, contact_person, phone } = place || party;
             const address = place ? place.address : party.delivery_address || party.billing_address;
