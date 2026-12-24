@@ -127,6 +127,32 @@ describe('Production is reported by several people at once', () => {
     console.log(JSON.stringify(seen));
   });
 
+  it('EX-04-49 reopened while somebody reports, and released while others do', async () => {
+    const seen = { reported: 0, refused: 0 };
+    for (let round = 0; round < 10; round++) {
+      const [LEG, DESK] = [await newItem(40), await newItem()];
+      const { id, steps } = await released(DESK, 3, [[LEG, 4]], { operations: ['Assemble', 'Check'] });
+      const button = (action: string) => room.press('erp_work_order', `erp_${action}_work_order`, id, 'production');
+      const [reopened, reported] = await Promise.all([jitter().then(() => button('reopen')), jitter().then(() => report(steps[0], 3, makers[0]))]);
+      expect(reopened.ok, said([reopened])).toBe(true);
+      if (!reported.ok) expect(reported.code).toBe('WORK_ORDER_NOT_RELEASED');
+      seen[reported.ok ? 'reported' : 'refused']++;
+      const pieces = async () => (await room.rows('erp_work_order_operation', { id: steps[0] })).map(({ good_quantity }) => Number(good_quantity))[0];
+      expect([await pieces(), await onHand(LEG)]).toEqual(reported.ok ? [3, 28] : [0, 40]);
+      expect((await room.rows('erp_work_order', { id }))[0].status).toBe('draft');
+
+      // Whoever is too early is refused, and nobody finds an order that is half released.
+      const [again, ...early] = await Promise.all([button('release'), ...makers.slice(0, 4).map((by) => jitter(60).then(() => report(steps[reported.ok ? 1 : 0], 1, by)))]);
+      expect(again.ok, said([again])).toBe(true);
+      const posted = early.filter(({ ok }) => ok).length;
+      expect(Object.keys(outcomes(early)).filter((outcome) => !['ok', 'WORK_ORDER_NOT_RELEASED', reported.ok ? 'MORE_THAN_GIVEN' : 'MORE_THAN_WANTED'].includes(outcome)), said(early)).toEqual([]);
+      expect(await onHand(LEG)).toBe(reported.ok ? 28 : 40 - 4 * posted);
+      expect(await onHand(DESK)).toBe(reported.ok ? posted : 0);
+      await room.workAddsUp();
+    }
+    console.log(JSON.stringify(seen));
+  }, 120_000);
+
   it('a report is reversed once, whoever is faster', async () => {
     const [LEG, DESK] = [await newItem(20), await newItem()];
     const { steps } = await released(DESK, 5, [[LEG, 4]]);
