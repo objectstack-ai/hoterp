@@ -27,6 +27,9 @@ describe('Equipment and plans from a spreadsheet', () => {
     expect(await load('erp_maintenance_plan', plans('no'))).toEqual({ created: 1, updated: 0, refused: [] });
     expect(await load('erp_maintenance_plan_step', 'Plan,What to Do or Check\nCrane inspection,Check the hook\nCrane inspection,Check the rope\n')).toEqual({ created: 2, updated: 0, refused: [] });
     expect(await load('erp_maintenance_plan_part', 'Plan,Item,Quantity,Unit\nCrane inspection,FILTER,2,piece\n')).toEqual({ created: 1, updated: 0, refused: [] });
+    expect(await load('erp_maintenance_plan_part', 'Plan,Item,Quantity,Unit\nCrane inspection,OIL,0.123456,\n')).toEqual({
+      created: 0, updated: 0, refused: [[1, 'Line 2: the quantity has more than 5 decimals. Enter at most 5.']],
+    });
     expect(await load('erp_maintenance_plan', plans('yes'))).toEqual({ created: 0, updated: 1, refused: [] });
 
     const [plan, ...more] = await room.rows('erp_maintenance_plan', { equipment: crane.id });

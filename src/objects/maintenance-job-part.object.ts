@@ -1,5 +1,5 @@
 import { ObjectSchema } from '@objectstack/spec/data';
-import { partColumns, partFields } from './maintenance-fields.js';
+import { partColumns, partFields, partValidations } from './maintenance-fields.js';
 
 export const MaintenanceJobPart = ObjectSchema.create({
   name: 'erp_maintenance_job_part',
@@ -36,5 +36,6 @@ export const MaintenanceJobPart = ObjectSchema.create({
       relatedList: false,
     },
   },
+  validations: partValidations,
   indexes: [{ fields: ['maintenance_job', 'position'] }, { fields: ['movement_line'] }],
 });

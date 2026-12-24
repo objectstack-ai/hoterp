@@ -1,4 +1,5 @@
 import { P } from '@objectstack/spec';
+import { atMostFiveDecimals, QUANTITY } from './quantity.js';
 
 /** What several objects of docs/stages/06-equipment/design.md have in common. */
 
@@ -49,15 +50,15 @@ export const partFields = {
     lookupAutofill: [{ target: 'unit', source: 'base_unit', overwrite: true }],
   },
   quantity: {
-    type: 'number' as const,
+    ...QUANTITY,
     label: 'Quantity',
     required: true,
-    precision: 15,
-    scale: 5,
     unitConfig: { unitMode: 'record' as const, unitField: 'unit' },
   },
   unit: { type: 'text' as const, label: 'Unit', inlineHelpText: "The item's base unit or one of its other units." },
 };
+/** In the words of a movement's line. */
+export const partValidations = [atMostFiveDecimals('quantity', 'Line {{ record.position }}: the quantity')];
 /** Narrow enough to be on a phone together. */
 export const partColumns = [
   { name: 'item', width: 160 },
