@@ -66,10 +66,13 @@ describe('a year in a workshop', () => {
         if ('drafts' in answer && answer.drafts?.length) accepted.add('drafts of a cancelled job');
         if ('there' in answer && answer.there?.length) accepted.add(`${step.do}, with one there`);
         if (step.do === 'finish' || step.do === 'cancel') {
-          const { due, doneOn, cancelledOn, countsAsDone } = workshop.job(step.job);
+          const { due, doneOn, cancelledOn, cancelledWhenDue, certificateRequired, plan: id } = workshop.job(step.job);
+          const plan = id === null ? null : workshop.plan(id);
           const day = doneOn ?? cancelledOn!;
           if (due !== null) accepted.add(`${step.do}, ${day < due ? 'early' : day > due ? 'late' : 'in time'}`);
-          if (countsAsDone !== null) accepted.add(`cancel, ${countsAsDone ? '' : 'not '}due`);
+          if (cancelledWhenDue !== null) accepted.add(`cancel, ${cancelledWhenDue ? '' : 'not '}due`);
+          if (step.do === 'cancel' && plan?.active === false) accepted.add('cancel, while the plan rests');
+          if (step.do === 'finish' && plan && certificateRequired !== (plan.certificate ?? false)) accepted.add('finish, with another certificate than the plan');
           if (step.do === 'finish' && step.how.runsAgain !== undefined) accepted.add('runs again with a job');
         }
       });
@@ -78,12 +81,13 @@ describe('a year in a workshop', () => {
       expect(months.size).toBeGreaterThan(8);
     }
     // Of stage 1's rules, only those that an issue may meet.
-    expect([...met].filter((rule) => typeof rule === 'string' || rule > 150).sort()).toEqual([151, 155, 159, 163, 164, 166, 167, 169, 'document', 'role'].sort());
+    expect([...met].filter((rule) => typeof rule === 'string' || rule > 150).sort()).toEqual([151, 155, 159, 163, 164, 166, 167, 169, 172, 'document', 'role'].sort());
     expect([...accepted].sort()).toEqual([
       'a repair from a step', 'add a part', 'ask for parts', 'cancel', 'cancel, due', 'cancel, early', 'cancel, in time', 'cancel, late', 'cancel, not due',
+      'cancel, while the plan rests',
       'change a plan', 'check', 'correct a standstill', 'delete a movement', 'delete a standstill', 'drafts of a cancelled job', 'edit a job',
-      'enter a standstill', 'finish', 'finish, early', 'finish, in time', 'finish, late', 'make a job now', 'make a job now, with one there', 'overdue',
-      'post', 'reopen', 'report a fault', 'report a fault, with one there', 'reverse', 'runs again', 'runs again with a job', 'save a job',
+      'enter a standstill', 'finish', 'finish, early', 'finish, in time', 'finish, late', 'finish, with another certificate than the plan', 'make a job now', 'make a job now, with one there', 'overdue',
+      'post', 'remove a part', 'reopen', 'report a fault', 'report a fault, with one there', 'reverse', 'runs again', 'runs again with a job', 'save a job',
       'save a movement', 'set a step', 'stands still', 'start', 'switch a machine',
     ]);
     expect(refused / all).toBeLessThan(0.15);

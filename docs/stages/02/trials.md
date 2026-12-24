@@ -107,6 +107,22 @@ At 1,000,000 ledger rows and 100,000 order lines, 5,000 of them waiting (`test/f
 - ***Reserved beyond stock* worked out as it is opened**: 0.4 to 0.7 s over 5,000 places. An item's stock in every warehouse, with free and
   projected: under 0.1 s.
 
+### What prices add to saving an order
+
+Milliseconds a line for an order of 100 lines (#89), three rounds each, without prices as the skeleton had it and with them:
+
+| | Without | With |
+|---|---|---|
+| New order in one save, no price entered | 84 / 77 / 79 | 92 / 86 / 86 |
+| New order in one save, prices entered | 90 / 84 / 76 | 79 / 79 / 80 |
+| Import, no price entered | 77 / 68 / 72 | 71 / 72 / 70 |
+| Import, prices entered | 73 / 70 / 68 | 67 / 62 / 64 |
+| All 100 lines of a saved order changed in one save | 77 / 78 / 77 | 114 / 117 / 107 |
+
+The target of 10 ms a line holds but for the last row, which is accepted: 3 to 4 s more, for something rarely done. There each line holds its
+order with a write, and that write starts the hook of the order, a sandbox of 20 ms. **To be measured again** when the platform writes many rows
+in one call ([objectstack#44290](https://github.com/objectstack-ai/objectstack/issues/44290)).
+
 ### Other questions
 
 | Tried | Answer |

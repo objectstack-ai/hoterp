@@ -8,6 +8,7 @@
 import { formatDecimal, parseDecimal, PLACES, roundHalfAway } from './decimal';
 import { ADMINISTRATOR, may, type Act, type PermissionSet } from './roles';
 import { compare, keyOf, refuse, type Again, type Broken, type Change, type Day, type Decimal, type Left, type Stock } from './stock';
+import { createUndo } from './undo';
 
 /** A customer or a supplier. */
 export interface Partner {
@@ -146,24 +147,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
   let lastNumber = 0;
   const beyondNoticed = new Set<string>();
 
-  // ---- Changes that a refusal takes back ----
-
-  const undo: (() => void)[] = [];
-  const set = <T extends object>(target: T, patch: Partial<T>) => {
-    const before = Object.fromEntries(Object.keys(patch).map((key) => [key, target[key as keyof T]])) as Partial<T>;
-    undo.push(() => void Object.assign(target, before));
-    Object.assign(target, patch);
-  };
-  /** An answer whose refusal leaves no trace. */
-  const act = (work: Parameters<typeof stock.answer>[0]) => stock.answer(() => {
-    undo.length = 0;
-    try {
-      return work();
-    } catch (error) {
-      for (const back of undo.reverse()) back();
-      throw error;
-    }
-  });
+  const { set, act } = createUndo(stock.answer);
 
   // ---- Looking things up ----
 
@@ -796,6 +780,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
       if (line.item !== item || line.warehouse !== warehouse) return sum;
       return order.kind === 'purchase' ? sum + openOf(order, line) : sum - openOf(order, line);
     }, 0n),
+    reserved: reservedIn,
     names: (item: string) => allLines().some(({ line }) => line.item === item),
     hasOpenLines: (warehouse: string) => allLines().some(({ order, line }) => line.warehouse === warehouse && openOf(order, line) > 0n),
   } satisfies typeof stock.orders);

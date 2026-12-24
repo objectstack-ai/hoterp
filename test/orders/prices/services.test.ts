@@ -79,10 +79,11 @@ describe('What an item keeps', () => {
     expect(await change(item, { kind: 'service' })).toMatchObject({ message: KIND_STAYS(item) });
   });
 
-  it('an item that becomes a service has no reorder levels any more', async () => {
+  it('an item with reorder levels stays a stock item until they are deleted', async () => {
     const item = await newItem();
-    await room.create('manager', 'erp_reorder_level', { item: room.idOf(item), warehouse: room.idOf('MAIN'), minimum: 1, target: 5 });
+    const { id } = await room.create('manager', 'erp_reorder_level', { item: room.idOf(item), warehouse: room.idOf('MAIN'), minimum: 1, target: 5 });
+    expect(await change(item, { kind: 'service' })).toMatchObject({ ok: false, status: 409, message: `${item} has reorder levels, so it stays a stock item. Delete them first.` });
+    expect(await room.call('manager', 'DELETE', `/data/erp_reorder_level/${id}`)).toMatchObject({ ok: true });
     expect(await change(item, { kind: 'service' })).toMatchObject({ ok: true });
-    expect(await room.rows('erp_reorder_level', { item: room.idOf(item) })).toEqual([]);
   });
 });

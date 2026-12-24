@@ -49,7 +49,7 @@ export const Item = ObjectSchema.create({
       label: 'Base Unit',
       required: true,
       unitConfig: { unitMode: 'code' },
-      inlineHelpText: 'Stock is kept in this unit. It cannot change once the item has moved.',
+      inlineHelpText: 'Stock is kept in this unit. It cannot change once the item has moved or an order names it.',
     },
     decimals: {
       type: 'number',

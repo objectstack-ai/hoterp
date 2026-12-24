@@ -112,6 +112,15 @@ describe('The price of a line that is saved without one', () => {
     expect(await costs('sales', id)).toEqual([[10, 10]]);
   });
 
+  it('is a new one when it is zero and the line had none, also with another item', async () => {
+    await priced('SCREW', UNITS.piece, day(-1), 0.05);
+    const { id, lines: [line] } = await room.draftOrder('sales', { with: 'NORTH', lines: [{ item: 'DESK', quantity: 2, ...NO_PRICE }] });
+    await saveLine('sales', line, { item: room.idOf('SCREW'), price: 0 });
+    expect(await costs('sales', id)).toEqual([[0, 0]]);
+    await saveLine('sales', line, { unit: UNITS.box });
+    expect(await costs('sales', id)).toEqual([[10, 20]]);
+  });
+
   it('stays when the customer of a draft is changed', async () => {
     await priced('DESK', UNITS.piece, day(-1), 180);
     await priced('DESK', UNITS.piece, day(-1), 150, 'SOUTH');
@@ -134,6 +143,48 @@ describe('Amounts and the total', () => {
     expect(await total('sales', id)).toBe(85.26);
   });
 
+  describe('that an import works out', () => {
+    type Row = [order: string, quantity: number, price: number | null, others?: object];
+    const load = async (rows: Row[], how: object = { writeMode: 'insert' }) => {
+      const records = rows.map(([sales_order, quantity, price, others]) => ({ sales_order, item: room.idOf('DESK'), quantity, price, ...others }));
+      const answer = await room.call('sales', 'POST', '/data/erp_sales_order_line/import', { format: 'json', rows: records, ...how });
+      return answer.data.results.map(({ ok }: { ok: boolean }) => ok);
+    };
+    const orders = async (count: number) => {
+      const made: string[] = [];
+      while (made.length < count) made.push((await room.draftOrder('sales', { with: 'NORTH', lines: [] })).id);
+      return made;
+    };
+    const sum = async (order: string) => (await costs('sales', order)).reduce((all: number, [, amount]: number[]) => all + (amount ?? 0), 0);
+
+    it('of several lines, also of two orders in turn, and of a line without a price at the end', async () => {
+      const [one, two] = await orders(2);
+      expect(await load([[one, 1, 10], [two, 1, 20], [one, 1, 30], [two, 1, 40], [one, 1, null]])).toEqual([true, true, true, true, true]);
+      expect([await total('sales', one), await total('sales', two)]).toEqual([40, 60]);
+      // More of them, for an order that has lines, and with the newest line gone.
+      await load([[one, 2, 5], [one, 1, 7]], { writeMode: 'upsert', matchFields: ['id'] });
+      expect(await total('sales', one)).toBe(57);
+      const newest = (await room.rows('erp_sales_order_line', { sales_order: one })).sort((a, b) => b.line_number - a.line_number)[0];
+      expect(await room.call('sales', 'DELETE', `/data/erp_sales_order_line/${newest.id}`)).toMatchObject({ ok: true });
+      expect(await total('sales', one)).toBe(50);
+      await load([[one, 1, 1], [one, 1, 2]]);
+      expect(await total('sales', one)).toBe(53);
+      expect(await sum(one)).toBe(53);
+    });
+
+    it.each([
+      ['quantity', [1.234567, 20]], ['price', [1, 20.123456]], ['price below zero', [1, -20]], ['discount', [1, 20, { discount: 2.555 }]],
+      ['discount over a hundred', [1, 20, { discount: 101 }]], ['description', [1, 20, { description: 'x'.repeat(4001) }]], ['unit', [1, 20, { unit: UNITS.box }]],
+      ['item', [1, 20, { item: 'nothing' }]], ['warehouse', [1, 20, { warehouse: 'nothing' }]], ['date', [1, 20, { wanted_on: 'soon' }]],
+    ] as [string, [number, number, object?]][])('without the row that is refused for its %s', async (_, refused) => {
+      const [order] = await orders(1);
+      expect(await load([[order, 1, 10], [order, ...refused], [order, 1, 30]])).toEqual([true, false, true]);
+      expect(await total('sales', order)).toBe(40);
+      await load([[order, 1, 5]]);
+      expect(await total('sales', order)).toBe(45);
+    });
+  });
+
   it('EX-02-29: currencies with other decimals', async () => {
     const of = async (currency: string, item: string, quantity: number, price: number) => {
       const { id } = await room.draftOrder('sales', { with: 'NORTH', currency, lines: [{ item, quantity, price }] });
@@ -146,6 +197,25 @@ describe('Amounts and the total', () => {
   it.each([{ price: 0.123456 }, { price: -1 }, { discount: 101 }, { discount: -1 }, { discount: 2.555 }])('refuses %j (rule 27)', async (values) => {
     const { id } = await room.draftOrder('sales', { with: 'NORTH', lines: [] });
     expect(await room.addOrderLine('sales', id, { item: 'DESK', quantity: 1, ...values })).toMatchObject({ ok: false, status: 400 });
+  });
+
+  it('a clerk finds them by no other way either: history, sorting, filtering, search and export', async () => {
+    const { id, lines: [line] } = await room.draftOrder('sales', { with: 'NORTH', lines: [{ item: 'DESK', quantity: 1, price: 77.31 }] });
+    await saveLine('sales', line, { price: 77.32 });
+    const cheap = encodeURIComponent(JSON.stringify({ price: { $gt: 1 } }));
+    const ways = [
+      '/data/sys_audit_log', '/data/sys_activity', `/data/sys_activity?filter=${encodeURIComponent(JSON.stringify({ record_id: id }))}`,
+      '/data/erp_sales_order_line?sort=price', `/data/erp_sales_order_line?filter=${cheap}`, '/data/erp_sales_order_line?select=id,price,amount',
+      '/data/erp_sales_order_line/export?format=csv', '/data/erp_sales_order/export?format=csv',
+      '/data/erp_sales_order_line/export?format=csv&fields=line_number,price,amount', '/search?q=DESK',
+    ];
+    for (const path of ways) {
+      const response = await room.stack.apiAs(room.tokens.clerk, 'GET', path);
+      const text = await response.text();
+      expect(text, path).not.toContain('77.3');
+      // Asked for by name, a price is refused: an order of the rows would tell it as well.
+      if (/sort=price|filter=.*price/.test(decodeURIComponent(path))) expect(response.ok, path).toBe(false);
+    }
   });
 
   it('nobody else sees them, in no list and on no record', async () => {

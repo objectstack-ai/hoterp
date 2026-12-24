@@ -47,7 +47,7 @@ export const movedLine: Fields = {
   batch: { label: '批次' },
   base_units_per_unit: { label: '折合基本单位', help: '过账时，一个这种单位等于多少基本单位。' },
   returned_line: { label: '退回的明细行', help: '这些货物原来所在的明细行。' },
-  replacement_wanted: { label: '要求补货', help: '这些货物在订单上重新变为未完成。' },
+  replacement_wanted: { label: '要求补货', help: '退回的数量会重新计入订单，等待补货。' },
 };
 
 /** What both orders keep. */
@@ -80,7 +80,7 @@ export const orderLineSections = { line: { label: '明细' }, price: { label: '�
 /** The buttons that both orders have. */
 export const CONFIRM = {
   label: '确认',
-  confirmText: '确定确认 {{ record.order_number }}？确认后如需修改，要先重新打开。',
+  confirmText: '要确认 {{ record.order_number }} 吗？确认后如需修改，要先重新打开。',
   successMessage: '{{ record.order_number }} 已确认。',
 };
 export const COPY = {
@@ -88,7 +88,7 @@ export const COPY = {
   description: '新建一张明细和价格相同的草稿，日期为今天。',
   successMessage: '已新建草稿 {{ result.order_number }}，明细相同。',
 };
-export const CHANGE_DATES = { label: '修改日期', description: '修改已确认订单中勾选行的日期。', successMessage: '日期已修改。' };
+export const CHANGE_DATES = { label: '修改日期', description: '只修改日期，订单保持已确认。', submitText: '修改日期', successMessage: '日期已修改。' };
 export const EMPTY_DATE = '留空表示去掉日期。';
 /** On the list *Reserved* and on an item. */
 export const RESERVED_BEYOND_STOCK = { label: '超额预留', description: '列出预留数量超过可用库存的地方，以及是哪些订单预留的。' };

@@ -36,6 +36,7 @@ const NAMES: Record<string, string[]> = {
   MTQ: ['cubic metre', 'cubic metres', 'cubic meter', 'cubic meters', 'm³', 'm3'],
   LTR: ['litre', 'litres', 'liter', 'liters', 'l'],
   MLT: ['millilitre', 'millilitres', 'milliliter', 'milliliters', 'ml'],
+  HUR: ['hour', 'hours', 'hr', 'hrs', 'h'],
   GLL: ['US gallon', 'US gallons', 'gallon', 'gallons', 'gal'],
 };
 
