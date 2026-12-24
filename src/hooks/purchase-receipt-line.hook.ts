@@ -13,7 +13,7 @@ export const KeepPurchaseReceiptLineWithDraft = defineHook({
   object: 'erp_purchase_receipt_line',
   events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
   condition: MOVED_LINE_WRITTEN_BY_HAND,
-  refusals: refusals('JUST_POSTED', 'LINE_STAYS', 'DOCUMENT_BUSY', 'UNIT_NOT_OF_ITEM', 'BARCODE_UNKNOWN', 'BARCODE_NOT_ORDERED', 'BARCODE_OF_ANOTHER_ITEM'),
+  refusals: refusals('JUST_POSTED', 'LINE_STAYS', 'DOCUMENT_BUSY', 'UNIT_NOT_OF_ITEM', 'BARCODE_UNKNOWN', 'BARCODE_NOT_ORDERED', 'BARCODE_OF_ANOTHER_ITEM', 'BARCODE_OF_ANOTHER_UNIT'),
   runAs: 'system', // the status of the receipt is read-only for a person
   body: {
     language: 'js',

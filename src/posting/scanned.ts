@@ -1,10 +1,13 @@
+import { UNIT_WORDS } from '../mappings/units.js';
 import type { DELIVERY, PURCHASE_RECEIPT } from './drafts.js';
 
 /**
  * A barcode on the line of a receipt or a delivery picks the order line. Source text for the hooks of the lines, after `lineOfDraft` and before
  * `itemOfOrderLine`, which then takes the item and the base unit from the order line. ⛔ Never copy it by hand.
  *
- * It is looked up as in stage 1: without spaces around it, among the items and then their other units. It gives the unit, and the field is emptied. A line
+ * It is looked up as in stage 1: without spaces around it, among the items and then their other units. It gives the unit, and the field is emptied. Another
+ * unit that is entered with it is refused, because nobody would see which of the two was taken. The grid fills in the unit of an order line that is
+ * chosen, so that unit too. A barcode alone on a saved line is a scan over it, and its unit replaces what the line had. A line
  * that names an order line keeps it, and a barcode of another item is refused there: a box scanned over a saved line must not move that line to another
  * order. For a line that names none it is, of the order lines with that item:
  *
@@ -31,6 +34,16 @@ export const orderLineOfBarcode = ({ object, field }: typeof DELIVERY | typeof P
           const codeOf = (id) => codes.find((one) => one.id === id)?.code;
           throw { code: 'BARCODE_OF_ANOTHER_ITEM', params: { ...params, item: codeOf(item), named_item: codeOf(chosen.item) } };
         }
+        const unit = scannedItem ? scannedItem.base_unit : scannedUnit.unit;
+        if (line.unit && line.unit !== ctx.previous?.unit) {
+          // The word is as good as the code here: box, xbx.
+          const words = ${JSON.stringify(UNIT_WORDS)};
+          const entered = String(line.unit).trim();
+          if (![line.unit, entered.toUpperCase(), words[entered.toLowerCase()]].includes(unit)) {
+            const { code } = scannedItem || (await ctx.api.object('erp_item').findOne({ where: { id: item } }));
+            throw { code: 'BARCODE_OF_ANOTHER_UNIT', params: { ...params, item: code, unit, named_unit: String(line.unit) } };
+          }
+        }
         const pick = async () => {
           const others = await ctx.api.object('${object}_line').find({ where: { ${field}: id, item }, fields: ['id', 'order_line'], orderBy: [{ field: 'line_number', order: 'asc' }], limit: 1000 });
           const other = others.find((one) => one.order_line);
@@ -54,7 +67,7 @@ export const orderLineOfBarcode = ({ object, field }: typeof DELIVERY | typeof P
           throw { code: 'BARCODE_NOT_ORDERED', params: { ...params, party: whose.code } };
         };
         if (!chosen) line.order_line = ctx.input.order_line = await pick();
-        line.unit = ctx.input.unit = scannedItem ? scannedItem.base_unit : scannedUnit.unit;
+        line.unit = ctx.input.unit = unit;
       }
 `;
 };

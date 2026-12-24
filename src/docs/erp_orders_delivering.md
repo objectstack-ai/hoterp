@@ -61,5 +61,7 @@ On a draft, scan the goods into **Barcode** instead of choosing the order line. 
 - If the draft already has a line with that item, the new line is for the same order line.
 - If not, it takes the first order of this customer or supplier on which the item is open, those for the warehouse of the draft first. So you can
   also start an empty draft and scan what is on the pallet.
+- **… but the line says …** means that the barcode is for another unit, a box and not a piece. Choosing an order line fills in its unit. Enter the unit
+  of the barcode, or only the barcode.
 - **… is …, but this line is for …** means that the box holds another item than the line. Scan it on a new line.
 - **… has nothing open with the barcode …** means that this customer or supplier has not ordered the item, or has all of it.

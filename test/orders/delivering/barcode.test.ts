@@ -58,6 +58,13 @@ describe('A barcode picks the order line', () => {
     // An order line that is chosen beside the barcode stays when it is for that item, and the unit is that of the barcode.
     expect(await picked(chosen, { scanned_barcode: '111', order_line: second.lines[0] })).toEqual([second.lines[0], UNITS.piece, 'DESK']);
     expect(await picked(chosen, { scanned_barcode: '222', order_line: second.lines[2] })).toEqual([second.lines[2], UNITS.piece, 'SCREW']);
+    // Another unit beside the barcode is refused, as in stage 1. The word for its unit is as good as the code.
+    expect(await scan(chosen, { scanned_barcode: '223', order_line: second.lines[2], unit: UNITS.piece })).toMatchObject({
+      ok: false,
+      status: 409,
+      message: 'Line 5: 223 is SCREW in XBX, but the line says H87. Enter XBX under Unit, or only the barcode.',
+    });
+    expect(await picked(chosen, { scanned_barcode: '223', unit: 'box' })).toEqual([second.lines[2], UNITS.box, 'SCREW']);
     // A line that names an order line keeps it: a box scanned over it gives its unit, and one of another item is refused.
     const [, line] = (await room.rows(`${document}_line`, { [document.slice(4)]: draft })).sort((a, b) => a.line_number - b.line_number);
     const over = (values: Record<string, unknown>) => room.call('clerk', 'PATCH', `/data/${document}_line/${line.id}`, values);
@@ -71,7 +78,7 @@ describe('A barcode picks the order line', () => {
     });
     expect(await over({ scanned_barcode: '111' })).toMatchObject(refused(2, '111', 'DESK', 'SCREW'));
     expect((await room.rows(`${document}_line`, { id: line.id }))[0]).toMatchObject(saved);
-    expect(await scan(chosen, { scanned_barcode: '111', order_line: second.lines[2] })).toMatchObject(refused(5, '111', 'DESK', 'SCREW'));
+    expect(await scan(chosen, { scanned_barcode: '111', order_line: second.lines[2] })).toMatchObject(refused(6, '111', 'DESK', 'SCREW'));
   });
 
   it.each(SIDES)('on the $side side: refuses a barcode that nothing has, and goods that the party has not ordered or whose order is not confirmed', async ({ side, document, party, who, other }) => {
