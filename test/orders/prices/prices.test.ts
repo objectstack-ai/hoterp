@@ -121,6 +121,18 @@ describe('The price of a line that is saved without one', () => {
     expect(await costs('sales', id)).toEqual([[10, 20]]);
   });
 
+  for (const [side, item, unit] of [['sales', 'DESK', UNITS.piece], ['purchase', 'OIL', UNITS.litre]] as const)
+    it(`rule 31: says beside it what was ${side === 'sales' ? 'delivered' : 'received'} at it, to who sees prices (${side})`, async () => {
+      const { order, by } = SIDES[side];
+      const { lines: [line] } = await room.draftOrder(side, { with: SIDES[side].with, lines: [{ item, quantity: 4, price: 10 }] });
+      const moved = (delivered_quantity: number) => room.stack.kernel.getService<any>('objectql').update(`${order}_line`, { id: line, delivered_quantity }, { context: { isSystem: true } });
+      const says = async (role: Parameters<typeof room.call>[0]) => (await room.call(role, 'GET', `/data/${order}_line/${line}`)).data.record.delivered_at_price;
+      expect(await says(by)).toBe('');
+      await moved(3);
+      expect([await says(by), await says('clerk')]).toEqual([`3 ${unit}`, undefined]);
+      await moved(0);
+    });
+
   it('stays when the customer of a draft is changed', async () => {
     await priced('DESK', UNITS.piece, day(-1), 180);
     await priced('DESK', UNITS.piece, day(-1), 150, 'SOUTH');

@@ -26,7 +26,7 @@ export const erp_item: ObjectTranslationData = {
     description: { label: '说明' },
     active: { label: '启用', help: '停用的物料仍可以出库、调拨和盘点，但不能再入库。' },
   },
-  _validations: { erp_service_not_in_batches: { message: '服务没有库存，不能按批次管理。请取消勾选“按批次管理”，或把类别改为“库存物料”。' } },
+  _validations: { erp_service_not_in_batches: { message: '服务没有库存，不能按批次管理。请取消勾选“按批次管理”，或把类型改为“库存物料”。' } },
   _actions: {
     erp_stock_by_warehouse: {
       label: '各仓库库存',
