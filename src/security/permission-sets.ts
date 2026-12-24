@@ -101,7 +101,7 @@ const inspecting = {
  * The plans of an item and whom it is received from without inspection are the quality manager's, and everything else about the two is for whoever keeps them. Somebody may
  * hold both sets. ⛔ The platform then asks every set that names the field, and one that says nothing gives nothing: so each of them names every field.
  */
-const PLANS_OF = { erp_item: ['inspect_when_received', 'inspect_when_returned', 'inspect_when_made'], erp_supplier_item: ['received_without_inspection'] };
+const PLANS_OF = { erp_item: ['inspect_when_received', 'inspect_when_returned'], erp_supplier_item: ['received_without_inspection'] };
 const fieldsOf = { erp_item: Object.keys(Item.fields), erp_supplier_item: Object.keys(SupplierItem.fields) };
 const writes = (object: keyof typeof PLANS_OF, what: 'plans' | 'rest') =>
   Object.fromEntries(fieldsOf[object].map((field) => [`${object}.${field}`, { readable: true, editable: PLANS_OF[object].includes(field) === (what === 'plans') }]));

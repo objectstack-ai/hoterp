@@ -4,3 +4,4 @@ export { CustomerMapping, ItemMapping, ItemUnitMapping, MovementLineMapping, Sup
 export { EquipmentGroupMapping, EquipmentMapping, MaintenancePlanMapping, MaintenancePlanPartMapping, MaintenancePlanStepMapping } from './maintenance.mapping.js';
 export { CustomerAddressMapping, SalesPriceMapping, SupplierItemMapping } from './prices.mapping.js';
 export { BillLineMapping, BillOfMaterialsMapping, BillOperationMapping, WorkCenterMapping } from './making.mapping.js';
+export { InspectionPlanCheckMapping, InspectionPlanMapping, ItemInspectionMapping } from './quality.mapping.js';

@@ -2,6 +2,7 @@ import type { refusals, RefusalCode } from '../../posting/refusals.js';
 import { MAINTENANCE_REFUSALS } from './maintenance-refusals.js';
 import { MAKING_REFUSALS } from './making-refusals.js';
 import { MORE, ORDER_REFUSALS } from './order-refusals.js';
+import { QUALITY_REFUSALS } from './quality-refusals.js';
 
 type Declared = ReturnType<typeof refusals<RefusalCode>>;
 export type Translated = {
@@ -10,7 +11,7 @@ export type Translated = {
 
 /**
  * The refusals of `src/posting/refusals.ts` in Simplified Chinese, each written once; those of stage 2 are in `order-refusals.ts`, those of stage 4 in
- * `making-refusals.ts` and those of maintenance in `maintenance-refusals.ts`. `{{reason}}` is left out: a body passes the
+ * `making-refusals.ts`, those of maintenance in `maintenance-refusals.ts` and those of inspections and held goods in `quality-refusals.ts`. `{{reason}}` is left out: a body passes the
  * English label of the reason, so the sentence says which kind of reason it is instead.
  */
 const REFUSALS: Translated = {
@@ -225,6 +226,7 @@ const REFUSALS: Translated = {
   ...ORDER_REFUSALS,
   ...MAKING_REFUSALS,
   ...MAINTENANCE_REFUSALS,
+  ...QUALITY_REFUSALS,
 };
 
 /** What an action or a hook refuses, by the codes it declares, so that a code added there needs its sentence only here. */

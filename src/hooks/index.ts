@@ -36,3 +36,5 @@ export { KeepBillLineWithDraft, KeepBillOperationWithDraft, KeepBillWithDraft } 
 export { FillInWorkOrder, KeepWorkOrderMaterialWithDraft, KeepWorkOrderOperationWithDraft, KeepWorkOrderWithDraft } from './work-order.hook.js';
 export { KeepIssueLineWithDraft, KeepIssueWithDraft } from './material-issue.hook.js';
 export { KeepReportWithDraft } from './production-report.hook.js';
+export { KeepInspectionPlan, KeepInspectionPlanCheck, RoomForInspectionPlanCheck } from './inspection-plan.hook.js';
+export { FillInInspectionCheck } from './inspection-check.hook.js';

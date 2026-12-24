@@ -11,18 +11,23 @@ their maintenance jobs. Everyone reports faults. The other rights come with a po
 
 | Position | For whoever |
 |---|---|
-| Stock Clerk | receives, issues, moves, delivers and counts goods. Orders are shown without prices. Issues materials for work orders |
+| Stock Clerk | receives, issues, moves, delivers and counts goods, and holds goods that are not OK. Orders are shown without prices. Issues materials for work orders |
 | Stock Manager | also corrects stock, posts counts, reverses movements, closes periods and sees costs |
 | Master Data Keeper | keeps items, warehouses, batches, customers, suppliers and sales prices |
 | Sales | takes and confirms sales orders, reserves stock for them, prepares deliveries, and sees sales prices |
 | Purchasing | orders from suppliers, keeps what they ask, and prepares receipts |
 | Production | keeps work centers, bills of materials and work orders, prepares issues of materials, and reports and reverses what was made |
 | Shop Floor | sees work orders and what there is to do, and reports what they made |
-| Fetches Materials | also issues materials for work orders and brings them back. Give it beside another position |
+| Fetches Materials | also issues materials for work orders and brings them back, and holds goods that are not OK. Give it beside another position |
 | Technician | enters, starts and finishes maintenance jobs, and asks for the parts they need |
 | Maintenance Manager | also keeps machines, their plans and standstills, cancels planned jobs, reopens jobs, and sees what outside work cost |
+| Inspector | inspects goods before anybody uses them, and holds goods that are not OK |
+| Quality Manager | also keeps inspection plans, says which items are inspected and which supplier is trusted, decides what happens to held goods, and blocks batches |
 | Sees Costs | sees and enters the unit cost on receipts, and sees the prices of purchase orders and the hourly rates of work centers, without being a manager |
 | HotERP Administrator | does all of this |
+
+Which plan an item is inspected by, and which supplier is trusted with it, is the quality manager's to say. Whoever keeps the item changes
+everything else on it. Somebody who holds both positions does both.
 
 ## Giving Someone an Account
 
@@ -42,3 +47,8 @@ An administrator of the installation does this, for themselves too: whoever inst
 3. Tick the person and press **Confirm**.
 
 If the menu does not change at once, reload the page.
+
+## Permission Sets of Your Own
+
+If your company adds a permission set that opens items or the items of suppliers for editing, let it name the fields it is for. A set that
+names none gives nothing on the fields of these two to somebody who is also a quality manager, a master data keeper or a purchaser.

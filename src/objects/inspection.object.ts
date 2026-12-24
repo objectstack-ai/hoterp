@@ -1,6 +1,6 @@
 import { P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
-import { goods, goodsQuantity, INSPECTION_CLOSED_STATES, madeAt, source, whereTheyStand } from './quality-fields.js';
+import { activePlan, goods, goodsQuantity, INSPECTION_CLOSED_STATES, madeAt, source, whereTheyStand } from './quality-fields.js';
 
 const DONE = P`has(record.status) && record.status == 'done'`;
 
@@ -33,7 +33,7 @@ export const Inspection = ObjectSchema.create({
     },
     { key: 'checks', label: 'Checks', relatedList: 'erp_inspection_check' },
     { key: 'result', label: 'Result', fields: ['accepted_quantity', 'rejected_quantity', 'not_ok_quantity', 'started_at', 'finished_at'] },
-    { key: 'origin', label: 'Origin', fields: ['source_document_number', 'source_line_number', 'source_reversed', 'hold', 'supplier', 'customer', 'work_order', 'operation'] },
+    { key: 'origin', label: 'Origin', fields: ['source_document_number', 'source_line_number', 'source_line', 'source_reversed', 'hold', 'supplier', 'customer', 'work_order', 'operation'] },
   ],
   fields: {
     inspection_number: { type: 'autonumber', label: 'Number', autonumberFormat: 'IN-{000000}' },
@@ -69,7 +69,7 @@ export const Inspection = ObjectSchema.create({
     ...source,
     // The hold that sent the goods back to be inspected again (rule 213). Such an inspection does not count for the supplier (rule 219).
     hold: { type: 'lookup', label: 'Inspected Again From', reference: 'erp_hold', readonly: true, deleteBehavior: 'restrict', relatedListTitle: 'Second Inspections' },
-    plan: { type: 'lookup', label: 'Plan', reference: 'erp_inspection_plan', required: true, readonly: true, deleteBehavior: 'restrict' },
+    plan: { ...activePlan, label: 'Plan', required: true, readonly: true },
     look_at_quantity: goodsQuantity('To Look At', 'How much to take out and look at. It decides nothing.'),
     where_they_stand: whereTheyStand,
     inspector: { type: 'user', label: 'Inspector', reference: 'sys_user', readonly: true, deleteBehavior: 'set_null' },

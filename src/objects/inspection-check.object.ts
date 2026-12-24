@@ -21,7 +21,7 @@ export const InspectionCheck = ObjectSchema.create({
   nameField: 'what',
   highlightFields: ['line_number', 'what', 'piece', 'value', 'result', 'note'],
   fieldGroups: [
-    { key: 'check', label: 'Check', fields: ['inspection', 'line_number', 'what', 'piece', 'how_to', 'how_to_picture', 'lowest', 'highest', 'unit'] },
+    { key: 'check', label: 'Check', fields: ['inspection', 'line_number', 'what', 'piece', 'how_to', 'how_to_picture', 'lowest', 'highest', 'unit', 'device_needed'] },
     { key: 'answer', label: 'Answer', fields: ['value', 'result', 'device', 'note', 'picture'] },
   ],
   fields: {
@@ -47,7 +47,7 @@ export const InspectionCheck = ObjectSchema.create({
         { name: 'picture', width: 120 },
       ],
       relatedListTitle: 'Checks',
-      relatedListColumns: ['line_number', 'what', 'piece', 'value', 'result', 'lowest', 'highest', 'unit', 'device', 'note'],
+      relatedListColumns: ['line_number', 'what', 'piece', 'value', 'result', 'lowest', 'highest', 'unit', 'device_needed', 'device', 'note'],
     },
     ...place,
     ...fixed(checkFields),

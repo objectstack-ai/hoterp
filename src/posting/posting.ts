@@ -373,7 +373,7 @@ const writeBalances = async (changes, today) => {
   for (const target of targets.sort((a, b) => (a.id < b.id ? -1 : 1))) {
     for (let tries = 1; ; tries++) {
       const { id, unit, on_hand, waiting, held, last_stocktake, count_again_since } = target;
-      const [before, waited, was] = [on_hand, waiting, held].map((count) => whole(count || 0));
+      const [before, waited, was] = [on_hand, waiting, held].map(whole);
       const usable = before - waited - was;
       // Somebody took some of what a row with \`up_to\` would have taken: it takes less.
       if (target.taking && usable + usableChange(target) < 0) {
@@ -492,7 +492,7 @@ const writeTaking = async ({ today, rows, locks, releases }) => {
   const stateOf = (key) => {
     const row = changes.get(key);
     const { on_hand = 0, waiting = 0, held = 0 } = found.get(key) ?? {};
-    return { after: whole(on_hand) + row.change, blocked: whole(waiting || 0) + whole(held || 0) + row.waits + row.holds, more: usableChange(row) };
+    return { after: whole(on_hand) + row.change, blocked: whole(waiting) + whole(held) + row.waits + row.holds, more: usableChange(row) };
   };
   const expected = shareOut(asked, await mostOf({ places, stateOf, today, releases }));
   asked.forEach((row, i) => {

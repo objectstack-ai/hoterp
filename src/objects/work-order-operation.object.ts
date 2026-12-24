@@ -1,5 +1,4 @@
 import { ObjectSchema } from '@objectstack/spec/data';
-import { planOfOperation } from './quality-fields.js';
 import { countedQuantity, operationFields, storedBaseUnit, operationValidations } from './making.js';
 
 /** *Ready* and *left to do* are stored, and so are the order's product and due date, because a list filters and sorts by its own fields only: *To Do* is a list of these. */
@@ -79,10 +78,6 @@ export const WorkOrderOperation = ObjectSchema.create({
     },
     released: { type: 'boolean', label: 'Released', readonly: true, defaultValue: false, inlineHelpText: 'Was part of the order when that was released.' },
     base_unit: storedBaseUnit,
-    // Rule 210: good pieces that it has reported and not passed on yet. Part 6Q-2 writes and shows them.
-    inspection_plan: planOfOperation,
-    to_inspect_quantity: { ...countedQuantity('To Inspect'), hidden: true },
-    held_quantity: { ...countedQuantity('Held'), hidden: true },
   },
   validations: operationValidations,
   indexes: [

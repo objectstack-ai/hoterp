@@ -89,8 +89,6 @@ export const activePlan = {
   deleteBehavior: 'restrict' as const,
   lookupFilters: [{ field: 'active', operator: 'eq' as const, value: true }],
 };
-/** Which plan the pieces of an operation are inspected by. Part 6Q-2 lets it be entered: until then nobody sees it. */
-export const planOfOperation = { ...activePlan, label: 'Inspected By', readonly: true, hidden: true, relatedList: false as const };
 /** The hold whose goods a line takes (rule 214). *Scrap*, *Return to Supplier* and *Rework* write it, and never a person. */
 export const holdOfLine = {
   type: 'lookup' as const,

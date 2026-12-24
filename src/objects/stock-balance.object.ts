@@ -22,7 +22,7 @@ export const StockBalance = ObjectSchema.create({
   // Posting writes many of these at once, and the ledger is itself the history: no activity stream and no comments.
   enable: { activities: false, feeds: false },
   nameField: 'name',
-  highlightFields: ['item', 'warehouse', 'batch', 'expires_on', 'on_hand'],
+  highlightFields: ['item', 'warehouse', 'batch', 'expires_on', 'batch_blocked', 'on_hand', 'usable_here', 'waiting', 'held'],
   fields: {
     name: {
       type: 'formula',
@@ -37,7 +37,7 @@ export const StockBalance = ObjectSchema.create({
       reference: 'erp_item',
       required: true,
       deleteBehavior: 'restrict',
-      relatedListColumns: ['warehouse', 'batch', 'on_hand', 'expires_on'],
+      relatedListColumns: ['warehouse', 'batch', 'on_hand', 'waiting', 'held', 'expires_on'],
       relatedListFilter: IN_STOCK,
     },
     // An item is shown by its name with the code beside it. A copy, because a list is sorted by a stored column of its own object only.
@@ -49,7 +49,7 @@ export const StockBalance = ObjectSchema.create({
       reference: 'erp_warehouse',
       required: true,
       deleteBehavior: 'restrict',
-      relatedListColumns: ['item', 'item_code', 'batch', 'on_hand', 'expires_on'],
+      relatedListColumns: ['item', 'item_code', 'batch', 'on_hand', 'waiting', 'held', 'expires_on'],
       relatedListFilter: IN_STOCK,
     },
     batch: {
@@ -57,7 +57,7 @@ export const StockBalance = ObjectSchema.create({
       label: 'Batch',
       reference: 'erp_batch',
       deleteBehavior: 'restrict',
-      relatedListColumns: ['warehouse', 'on_hand'],
+      relatedListColumns: ['warehouse', 'on_hand', 'waiting', 'held'],
       relatedListFilter: IN_STOCK,
     },
     on_hand: {
@@ -85,6 +85,12 @@ export const StockBalance = ObjectSchema.create({
       label: 'Expires On',
       returnType: 'date',
       expression: F`record.batch.?expires_on.orValue(null)`,
+    },
+    batch_blocked: {
+      type: 'formula',
+      label: 'Batch Blocked',
+      returnType: 'boolean',
+      expression: F`record.batch.?blocked_since.orValue(null) != null`,
     },
     // Rule 22a. A count writes the first two for every line it posts, also for one without a difference. A movement that may already have
     // been part of that counting writes the third, and the next line that was counted after it takes it away.

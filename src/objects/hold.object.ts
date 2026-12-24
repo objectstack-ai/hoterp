@@ -35,10 +35,10 @@ export const Hold = ObjectSchema.create({
     {
       key: 'goods',
       label: 'Held Goods',
-      fields: ['hold_number', 'status', 'kind', 'item', 'quantity', 'left_quantity', 'warehouse', 'batch', 'reason', 'what_is_wrong', 'pictures', 'where_they_stand', 'responsible'],
+      fields: ['hold_number', 'status', 'kind', 'item', 'quantity', 'left_quantity', 'not_ok_quantity', 'warehouse', 'batch', 'reason', 'what_is_wrong', 'pictures', 'where_they_stand', 'responsible'],
     },
     { key: 'cause', label: 'Cause', fields: ['cause', 'what_we_change'] },
-    { key: 'origin', label: 'Origin', fields: ['inspection', 'source_document_number', 'source_line_number', 'supplier', 'work_order', 'operation'] },
+    { key: 'origin', label: 'Origin', fields: ['inspection', 'source_document_number', 'source_line_number', 'source_line', 'supplier', 'work_order', 'operation'] },
   ],
   fields: {
     hold_number: { type: 'autonumber', label: 'Number', autonumberFormat: 'HG-{000000}' },
@@ -67,6 +67,8 @@ export const Hold = ObjectSchema.create({
     ...goods,
     quantity: { ...goodsQuantity('Quantity'), required: true },
     left_quantity: goodsQuantity('Left', 'What nobody has decided about yet.'),
+    // Rule 219, for the list of reasons: what is held, less what was good after all.
+    not_ok_quantity: goodsQuantity('Not OK in the End', 'What was held, less what turned out to be good after all.'),
     inspection: { type: 'lookup', label: 'Inspection', reference: 'erp_inspection', readonly: true, deleteBehavior: 'restrict' },
     ...madeAt,
     ...source,
@@ -77,6 +79,9 @@ export const Hold = ObjectSchema.create({
     responsible: { type: 'user', label: 'Responsible', reference: 'sys_user', readonly: true, deleteBehavior: 'set_null', inlineHelpText: 'Who was told, and whom to ask.' },
     cause: { type: 'textarea', label: 'Cause', maxLength: 5000, inlineHelpText: 'Why it happened.' },
     what_we_change: { type: 'textarea', label: 'What We Change', maxLength: 5000, inlineHelpText: 'So that it does not happen again.' },
+    // Rule 220: what the notice says, in the language of the company. The flow writes both (src/flows/hold-notice.flow.ts).
+    notice_title: { type: 'text', label: 'Title of the Notice', readonly: true, hidden: true, maxLength: 500 },
+    notice_message: { type: 'textarea', label: 'Text of the Notice', readonly: true, hidden: true },
   },
   indexes: [
     { fields: ['status', 'hold_number'] }, // Held Goods

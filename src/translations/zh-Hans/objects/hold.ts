@@ -1,0 +1,98 @@
+import type { ObjectTranslationData } from '@objectstack/spec/system';
+import {
+  HeldGoodsGoodAfterAll, HeldGoodsInspectAgain, HeldGoodsReturnToSupplier, HeldGoodsScrap, HeldGoodsUseAsIs, HoldGoods,
+} from '../../../actions/index.js';
+import { goods, REASONS_TO_HOLD, source, upToUsable, where_they_stand } from '../quality-words.js';
+import { refusalsOf } from '../refusals.js';
+
+const quantity = { label: '数量', helpText: '按基本单位填写。留空表示全部剩余数量。' };
+const note = { label: '备注' };
+const submitText = '确定';
+const DECIDED = '决定已记录在 {{ record.hold_number }}。';
+
+export const erp_hold: ObjectTranslationData = {
+  label: '扣留单',
+  pluralLabel: '扣留单',
+  description: '不合格或被隔离的货物，以及对它们的处理决定。',
+  fields: {
+    hold_number: { label: '单号' },
+    status: { label: '状态', options: { open: '待处理', decided: '已处理', cancelled: '已取消' } },
+    kind: { label: '类型', options: { goods: '库存货物', pieces: '工序中的产品' } },
+    ...goods,
+    quantity: { label: '数量' },
+    left_quantity: { label: '剩余', help: '还没有作出决定的数量。' },
+    not_ok_quantity: { label: '最终不合格数量', help: '扣留的数量减去复判合格的数量。' },
+    inspection: { label: '检验单' },
+    ...source,
+    reason: { label: '原因', options: REASONS_TO_HOLD },
+    what_is_wrong: { label: '问题说明' },
+    pictures: { label: '照片' },
+    where_they_stand,
+    responsible: { label: '负责人', help: '收到通知的人，也是可以询问的人。' },
+    cause: { label: '根本原因', help: '为什么会发生。' },
+    what_we_change: { label: '改进措施', help: '怎样避免再次发生。' },
+    notice_title: { label: '通知标题' },
+    notice_message: { label: '通知内容' },
+  },
+  _actions: {
+    erp_held_goods_good_after_all: {
+      label: '复判合格',
+      description: '货物本来就合格。从现在起可以使用，也不计入供应商的不合格数量。',
+      submitText,
+      successMessage: DECIDED,
+      params: { quantity, note },
+      refusals: refusalsOf(HeldGoodsGoodAfterAll),
+    },
+    erp_held_goods_use_as_is: {
+      label: '让步接收',
+      description: '货物不合格，但仍然接收。从现在起可以使用。',
+      submitText,
+      successMessage: DECIDED,
+      params: { quantity, note: { label: '原因' } },
+      refusals: refusalsOf(HeldGoodsUseAsIs),
+    },
+    erp_held_goods_inspect_again: {
+      label: '重新检验',
+      description: '用于已经修理或挑选过的货物。它们会等待新的检验。',
+      submitText,
+      successMessage: '{{ record.hold_number }} 的货物等待重新检验。',
+      params: { quantity, plan: { helpText: '留空表示使用原来的检验方案。' }, note },
+      refusals: refusalsOf(HeldGoodsInspectAgain),
+    },
+    erp_held_goods_scrap: {
+      label: '报废',
+      description: '立即过账一张原因为报废的出库单，日期为今天。',
+      submitText,
+      successMessage: '{{ record.hold_number }} 的货物已报废。',
+      params: { quantity, note },
+      refusals: refusalsOf(HeldGoodsScrap),
+    },
+    erp_held_goods_return_to_supplier: {
+      label: '退回供应商',
+      description: '生成一张草稿。过账之前，货物仍然扣留。',
+      submitText,
+      successMessage: '草稿已记录在 {{ record.hold_number }}。',
+      params: {
+        quantity,
+        supplier: { label: '供应商', helpText: '留空表示退回给原来的供应商。' },
+        replacement: { label: '需要补货', helpText: '仅用于随采购订单的收货单到货的货物。' },
+        note,
+      },
+      refusals: refusalsOf(HeldGoodsReturnToSupplier),
+    },
+    erp_print_held_label: { label: '打印标签', description: '贴在货物上，让每个人都知道它们已被扣留。' },
+    erp_print_complaint: { label: '打印质量投诉', description: '写明问题并附照片，交给供应商。' },
+  },
+  _views: { default: { label: '全部扣留单' }, open: { label: '待处理' } },
+  _sections: { goods: { label: '扣留的货物' }, cause: { label: '根本原因' }, origin: { label: '来源' } },
+};
+
+/** The button of held goods that stands on what is on hand. */
+export const holdGoods = {
+  label: '扣留货物',
+  description: '从现在起谁都不能使用这些货物，直到质量主管作出决定。',
+  submitText: '扣留',
+  successMessage: '货物已扣留。',
+  params: { quantity: upToUsable, pictures: { helpText: '需要时可以拍照或选择照片。' } },
+  refusals: refusalsOf(HoldGoods),
+};
