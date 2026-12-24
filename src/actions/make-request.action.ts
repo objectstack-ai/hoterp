@@ -180,7 +180,7 @@ export const RequestMissing = defineAction({
   objectName: 'erp_sales_order',
   icon: 'hand-helping',
   type: 'script',
-  order: 4,
+  order: 9, // after what changes the order itself, which stays on the page and not in its menu
   locations: ['record'],
   visible: P`record.status == 'confirmed' || (record.status == 'draft' && record.first_confirmed_at != null)`,
   description: 'Makes a draft purchase request of what this order needs and neither stock nor purchasing covers yet.',

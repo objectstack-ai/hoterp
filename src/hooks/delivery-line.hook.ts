@@ -1,10 +1,11 @@
 import { defineHook } from '@objectstack/spec/data';
 import { BASE_QUANTITY_GONE, MOVED_LINE_WRITTEN_BY_HAND, itemOfOrderLine, lineOfDraft, DELIVERY } from '../posting/drafts.js';
 import { refusals } from '../posting/refusals.js';
+import { orderLineOfBarcode } from '../posting/scanned.js';
 
 /**
- * Rule 8 for the lines of a delivery, their numbers, the item from the order line, and the address of a delivery made by hand. **Card 6 owns this
- * file.** Still to come, after the write to the delivery: the barcode. Post computes the base quantity (rule 33).
+ * Rule 8 for the lines of a delivery, their numbers, the order line from a barcode, the item from the order line, and the address of a delivery made by
+ * hand. **Card 6 owns this file.** Post computes the base quantity (rule 33).
  * An import runs this for all its lines before it saves the first, so the first line is known by its number and not by looking for others.
  */
 const ADDRESS = `
@@ -21,11 +22,11 @@ export const KeepDeliveryLineWithDraft = defineHook({
   object: 'erp_delivery_line',
   events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
   condition: MOVED_LINE_WRITTEN_BY_HAND,
-  refusals: refusals('JUST_POSTED', 'LINE_STAYS', 'DOCUMENT_BUSY', 'UNIT_NOT_OF_ITEM'),
+  refusals: refusals('JUST_POSTED', 'LINE_STAYS', 'DOCUMENT_BUSY', 'UNIT_NOT_OF_ITEM', 'BARCODE_UNKNOWN', 'BARCODE_NOT_ORDERED', 'BARCODE_OF_ANOTHER_ITEM', 'BARCODE_OF_ANOTHER_UNIT'),
   runAs: 'system', // the status of the delivery is read-only for a person
   body: {
     language: 'js',
-    source: lineOfDraft(DELIVERY) + itemOfOrderLine('erp_sales_order') + BASE_QUANTITY_GONE + ADDRESS,
+    source: lineOfDraft(DELIVERY) + orderLineOfBarcode(DELIVERY) + itemOfOrderLine('erp_sales_order') + BASE_QUANTITY_GONE + ADDRESS,
     capabilities: ['api.read', 'api.write'],
     // Somebody may be saving a hundred lines of the same delivery, for which this one waits.
     timeoutMs: 30_000,

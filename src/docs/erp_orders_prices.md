@@ -35,7 +35,7 @@ it, change it.
 
 ## What Suppliers Ask
 
-Under **Supplier Items** you say who sells an item, what they call it (**Their Code**, which is printed on the order) and what it costs there
+Under **Supplier Items** you say who sells an item, what they call it (**Their Code**) and what it costs there
 today. There is one row for each item and supplier. When the supplier raises the price, change the row; what it was before stays under
 **Activity**. The price may be left empty when you ask for it with every order.
 

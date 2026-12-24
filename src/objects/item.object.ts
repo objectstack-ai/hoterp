@@ -43,14 +43,14 @@ export const Item = ObjectSchema.create({
         { value: 'stock', label: 'Stock', color: 'blue' },
         { value: 'service', label: 'Service', color: 'purple' },
       ],
-      inlineHelpText: 'A service is bought and sold but never in stock. The kind cannot change once an order names the item.',
+      inlineHelpText: 'A service is bought and sold but never in stock. The kind cannot change once an order or a purchase request names the item.',
     },
     base_unit: {
       type: 'text',
       label: 'Base Unit',
       required: true,
       unitConfig: { unitMode: 'code' },
-      inlineHelpText: 'Stock is kept in this unit. It cannot change once the item has moved or an order names it.',
+      inlineHelpText: 'Stock is kept in this unit. It cannot change once the item has moved, or an order or a purchase request names it.',
     },
     decimals: {
       type: 'number',

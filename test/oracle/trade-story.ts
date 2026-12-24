@@ -203,8 +203,8 @@ export function tradeTellers(tools: Tools): [weight: number, teller: () => void]
   /** The order as it would be saved again: lines keep their prices. */
   const again = ({ id, kind, partner, date, lines }: Shown): Order & { date: Day } => ({
     id, kind, partner, date,
-    lines: lines.map(({ line, item, quantity, unit, warehouse, discount, due, for: link, request }) => ({
-      line, item, quantity, unit, discount, warehouse: warehouse ?? undefined, due: due ?? undefined, for: link ?? undefined, ...(request ? { request } : {}),
+    lines: lines.map(({ line, item, quantity, unit, warehouse, discount, due, for: link }) => ({
+      line, item, quantity, unit, discount, warehouse: warehouse ?? undefined, due: due ?? undefined, for: link ?? undefined,
     })),
   });
   const edit = (order: Shown) => {
@@ -278,9 +278,7 @@ export function tradeTellers(tools: Tools): [weight: number, teller: () => void]
   };
   const tellOrderLow = () => {
     if (levels.length === 0) return;
-    // In the order in which the app puts them on a draft.
-    const ticked = someOf(levels, 2).sort((a, b) => (a.item + a.warehouse < b.item + b.warehouse ? -1 : 1));
-    tell({ do: 'order low', levels: ticked, as: newId('P'), ...(chance(0.3) ? { supplier: pick(suppliers).code } : {}), by: writer('purchase') });
+    tell({ do: 'order low', levels: someOf(levels, 2), as: newId('P'), ...(chance(0.3) ? { supplier: pick(suppliers).code } : {}), by: writer('purchase') });
   };
 
   // ---- Receipts, deliveries and returns ----

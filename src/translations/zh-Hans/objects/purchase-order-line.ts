@@ -19,11 +19,23 @@ export const erp_purchase_order_line: ObjectTranslationData = {
     erp_receive_lines: {
       label: '收货',
       description: '为勾选行的未收货物生成收货单草稿，每个供应商和仓库各一张。',
-      successMessage: '已生成收货单草稿：{{ result.receipts }}。',
+      resultDialog: {
+        title: '收货单草稿',
+        acknowledge: '关闭',
+        fields: { drafts: '新草稿' },
+        columns: { drafts: { number: '收货单', party: '供应商', warehouse: '仓库', lines: '行数' } },
+      },
+      texts: {
+        not_confirmed: { message: '订单尚未确认。' },
+        nothing_open: { message: '没有未收的货物。' },
+        drafts: { message: '已在这些草稿中：{{ drafts }}。' },
+        with_goods: { message: '服务随本订单的货物一起收，而货物还没有收完。' },
+      },
       refusals: refusalsOf(ReceiveLines),
     },
     erp_change_purchase_dates: {
       ...CHANGE_DATES,
+      submitText: '修改日期',
       params: { expected_on: { label: '预计到货日期', helpText: EMPTY_DATE } },
       refusals: refusalsOf(ChangePurchaseOrderDates),
     },

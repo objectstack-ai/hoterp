@@ -1,12 +1,20 @@
+import { P } from '@objectstack/spec';
 import * as UI from '@objectstack/spec/ui';
 
 // The one app of this package, and its menu. A stage adds its group here.
 // Without a label an entry shows the object's name in the singular. An entry is hidden from someone
 // who may not read its object.
+// A dashboard is not hidden by itself: the overviews are for whoever reads orders, and those are the ones who see what is free.
+const readsOrders = ['erp_see_free_stock'];
 const mainApp: UI.App = {
   name: 'erp_app',
   label: 'HotERP',
   icon: 'boxes',
+  // Whoever is not named here begins at Home, the first entry. Someone with both positions begins with Sales.
+  landing: [
+    { item: 'nav_sales_home', visible: P`'erp_sales' in current_user.positions` },
+    { item: 'nav_purchasing_home', visible: P`'erp_purchasing' in current_user.positions` },
+  ],
   navigation: [
     { id: 'nav_home', type: 'dashboard', dashboardName: 'erp_stock_home', label: 'Home', icon: 'house' },
     {
@@ -15,6 +23,7 @@ const mainApp: UI.App = {
       label: 'Sales',
       icon: 'shopping-cart',
       children: [
+        { id: 'nav_sales_home', type: 'dashboard', dashboardName: 'erp_sales_home', label: 'Overview', icon: 'layout-dashboard', requiredPermissions: readsOrders },
         { id: 'nav_sales_orders', type: 'object', objectName: 'erp_sales_order', label: 'Sales Orders', icon: 'shopping-cart' },
         { id: 'nav_to_deliver', type: 'object', objectName: 'erp_sales_order_line', viewName: 'to_deliver', label: 'To Deliver', icon: 'list-checks' },
         { id: 'nav_reserved', type: 'object', objectName: 'erp_sales_order_line', viewName: 'reserved', label: 'Reserved', icon: 'lock' },
@@ -28,6 +37,7 @@ const mainApp: UI.App = {
       label: 'Purchasing',
       icon: 'clipboard-list',
       children: [
+        { id: 'nav_purchasing_home', type: 'dashboard', dashboardName: 'erp_purchasing_home', label: 'Overview', icon: 'layout-dashboard', requiredPermissions: readsOrders },
         { id: 'nav_purchase_requests', type: 'object', objectName: 'erp_purchase_request', label: 'Purchase Requests', icon: 'hand-helping' },
         {
           id: 'nav_to_order',

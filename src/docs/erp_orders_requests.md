@@ -1,0 +1,88 @@
+---
+title: Purchase Requests
+description: How to ask Purchasing for something, and how Purchasing orders it.
+order: 5
+---
+
+# Purchase Requests
+
+Everybody can ask for something with a **purchase request**. Purchasing sees all of them, makes purchase orders from them with one button, and
+says why when something is not bought. You see your own requests, and how much of each line is ordered.
+
+## Asking for Something
+
+1. Open **Purchasing**, **Purchase Requests** and press **New Purchase Request**.
+2. Add a line for each thing: the item, how many, and the unit. If it is not in the item list yet, leave **Item** empty and say in
+   **Description** what you need.
+3. Fill in where it is needed and by when, if you know. A service has no warehouse.
+4. Save, then press **Submit**. Until then nobody orders it.
+
+While the request is a **Draft**, only you can change or delete it, with **Delete Draft** and **Delete Line**. After you submitted it:
+
+| Status | Means |
+|---|---|
+| **Submitted** | Purchasing can order it. To change something, press **Withdraw**: it is a draft again. That works until a purchase order names one of its lines. |
+| **Rejected** | It is not bought. You get a notice with the reason, which is also on the request. |
+| **Closed** | Nothing more is ordered for it. What was ordered still comes. |
+
+Rejected and closed are for good. If you still need it, write a new request.
+
+A line shows **Ordered** and **Open**, in the base unit of the item:
+
+| Example: 500 screws are requested | Ordered | Open |
+|---|---|---|
+| Two boxes of 200 are on a confirmed order | 400 | 100 |
+| Another box is | 600 | 0 |
+| Only 150 came of the first order, and it is closed | 350 | 150 |
+| The second order is cancelled | 150 | 350 |
+
+A draft purchase order does not count here, and more may be ordered than was asked for.
+
+## Requests That HotERP Writes
+
+These buttons make a draft request for you. Check it, then submit it.
+
+- **Request**, on ticked lines of **Running Low** or **Reorder Levels**, asks for what is missing up to the target. It is for those who do not order
+  themselves: the quantities are the same as with **Order** in [Ordering What Runs Low](./erp_orders_running_low.md). Of more than 500 levels, the rest goes
+  on a second request.
+- **Request What Is Missing**, on a confirmed sales order, asks for what this order still needs: what is open, less what is reserved for it, what is free,
+  and what is already requested or ordered for it. **Needed By** is the date promised to the customer. When the goods come, they are
+  reserved for this order.
+
+Pressed twice, neither of them asks for the same goods twice.
+
+## Ordering What Was Requested
+
+This is for Purchasing. **To Order** lists every line with something open, what is needed first on top.
+
+1. Tick the lines and press **Order**. Leave **Supplier** empty to order each item from its preferred supplier, or choose one for all of them.
+2. Press **Next**, then **Run**. There is a draft for each supplier, with the lines of all the requests that it is for.
+3. Look through the drafts under **Purchase Orders**, then **Confirm** them. From then on the requests show what is ordered.
+
+On a phone, order the lines one by one from the menu of each.
+
+What is left out is listed with the reason:
+
+| Reason | What to do |
+|---|---|
+| **Drafts already ask for it** | Confirm that draft, or take the line off it and press **Order** again. |
+| **No active preferred supplier** | Press **Order** again and choose a supplier. |
+| **No item yet**, **No warehouse** | Press **Set Item** on the line. Enter the item in the item list first if it is new. |
+| **Nothing open** | Somebody has ordered it, or the request is closed. |
+
+To order by hand, choose the line of the request on a line of the purchase order, under **For Request Line**.
+
+**Set Item** says which item was meant and where it goes. It works while no purchase order names the line. If the item does not have the unit of the
+line, the button says which units it has: reject or close the request, and ask for a new one.
+
+**Reject** needs a reason, and sends it to the writer. When something is ordered already, use **Close** instead: what is open is then not ordered
+any more.
+
+## Messages
+
+| Message | What to do |
+|---|---|
+| **… already orders from …, so it cannot be withdrawn** | Ask Purchasing to cancel that order, then press **Withdraw** again. |
+| **… is closed, so nothing is ordered for it any more** | You confirm an order for a request that was closed meanwhile. Reopen the line, empty **For Request Line**, or ask for a new request. |
+| **… orders …, but line … asks for …** | The purchase order names a request line of another item. Choose the right line, or none. |
+| **… cannot be made inactive, because something is still open for it** | The warehouse is on these orders and requests. Finish, close or change them first. |
