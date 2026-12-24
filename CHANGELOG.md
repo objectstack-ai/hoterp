@@ -21,7 +21,8 @@ The first release. It covers **stock**, for one company on its own server, and r
 - **A user manual** inside the app, and pages for whoever runs the server on [hoterp.ai/docs](https://hoterp.ai/docs): people, HTTPS, mail,
   backups and updates.
 
-How it was tried before the release, and what was not tried, is in the [acceptance record](docs/stages/01/acceptance.md).
+How it was tried before the release, and what was not tried, is in the [acceptance record](docs/stages/01/acceptance.md). The record is about
+the commit `049286f`. After it came only the mark in the menu, one sentence in Chinese, pages of the manual and of the website, and tests.
 
 ### Good to know
 
@@ -53,8 +54,8 @@ Afterwards:
 - If `OS_LOCALIZATION_TIMEZONE` is set on the server, remove it and choose the time zone in **Setup**, under **Company Settings › Language &
   Region**.
 - **On Hand** and **Reorder Levels** are now in the order of the item codes. The hourly check fills the code in, on 500 rows of On Hand each
-  hour; until then those rows stand together at one end of the list, and the first posting that moves one of them takes longer: some
-  10 seconds for a receipt of 500 lines.
+  hour; until then those rows stand together at one end of the list, and the first posting that moves them takes longer: up to 10 seconds
+  for a receipt of 500 lines, and 16 for a transfer.
 - Whoever may post counts now enters quantities with **Edit** on the count.
 - A batch that was created for an item that is not kept in batches stays, and no movement and no count takes it.
 - Programs that write lines through the API send a barcode as `scanned_barcode`.
