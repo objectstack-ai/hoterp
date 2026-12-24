@@ -83,6 +83,9 @@ const holdersOf = async ({ item, warehouse }, given) => {
   return [...numbers.slice(0, 10), ...(numbers.length > 10 ? ['…'] : [])].join(', ');
 };
 const refuseReserved = async ({ today, rows, releases }) => {
+  // Nothing of what was bought for an order is given back until it turns out below that the posting needs it, also when nothing is looked at.
+  const most = new Map(releases.filter(({ if_needed }) => if_needed).map((release) => [release, release.quantity]));
+  for (const release of most.keys()) release.quantity = 0;
   // A count and scrap say what is already so.
   const asked = rows.filter(({ reason }) => reason !== 'count' && reason !== 'scrap');
   if (!asked.some(({ quantity }) => quantity < 0)) return;
@@ -108,7 +111,7 @@ const refuseReserved = async ({ today, rows, releases }) => {
     for (const { quantity } of own.filter(({ if_needed }) => !if_needed)) [held, beyond] = [held - quantity, beyond - quantity];
     // Of what was bought for an order, only as much as makes one of the two come out.
     for (const release of own.filter(({ if_needed }) => if_needed)) {
-      release.quantity = Math.max(0, Math.min(release.quantity, beyond, held - left));
+      release.quantity = Math.max(0, Math.min(most.get(release), beyond, held - left));
       [held, beyond] = [held - release.quantity, beyond - release.quantity];
     }
     if (beyond > 0 && left < held) refused.push({ ...place, usable: left + place.asked, reserved: held });

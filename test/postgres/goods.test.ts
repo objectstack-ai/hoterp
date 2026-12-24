@@ -71,9 +71,11 @@ describe('Receipts and deliveries with several people at once', () => {
       const order = await sold(desk, 5);
       const draft = await delivery([{ for: order.line, quantity: 5 }], managers[0]);
       const later = (milliseconds: number) => new Promise((done) => setTimeout(done, milliseconds));
+      // The first two rounds leave no doubt who comes first, also on a busy machine; in the others it is close.
+      const [post, reopen] = round < 2 ? [round * 1500, (1 - round) * 1500] : [(round % 3) * 15, (round % 4) * 10];
       const [posted, reopened] = await Promise.all([
-        later((round % 3) * 15).then(() => room.postGoods('sales', draft, managers[0])),
-        later((round % 4) * 10).then(() => room.act('sales', 'reopen', order, {}, sellers[0])),
+        later(post).then(() => room.postGoods('sales', draft, managers[0])),
+        later(reopen).then(() => room.act('sales', 'reopen', order, {}, sellers[0])),
       ]);
       expect(reopened.ok).toBe(true);
       expect((await room.head('sales', order)).status).toBe('draft');
@@ -101,6 +103,7 @@ describe('Receipts and deliveries with several people at once', () => {
     }
   });
 
+  // It checks the outcome. It does not show that Post holds the lock row of the warehouse (`locksOf`): without it these rounds come out the same.
   it('EX-02-83 A receipt for one order while another is confirmed', async () => {
     for (let round = 0; round < 8; round++) {
       const glue = await newItem(0, { batch_tracked: true });
@@ -192,6 +195,23 @@ describe('Receipts and deliveries with several people at once', () => {
     expect(outcomes(answers)).toEqual({ ok: answers.length });
     expect(room.app.serverLog()).not.toMatch(/deadlock/i);
   }, 120_000);
+
+  // Without reading the order lines again after the order is taken, Reverse loses what was delivered in between.
+  it('a delivery is reversed beside other deliveries of the same order line', async () => {
+    for (let round = 0; round < 6; round++) {
+      const desk = await newItem(50);
+      const { line } = await sold(desk, 30);
+      const sent = await room.delivered({ with: 'NORTH', lines: [{ for: line, quantity: 3 }] }, 'manager');
+      const five = managers.slice(0, 5);
+      const drafts = await Promise.all(five.map((by) => delivery([{ for: line, quantity: 2 }], by)));
+      const answers = await Promise.all([
+        ...five.map((by, i) => room.postGoods('sales', drafts[i], by)),
+        new Promise((done) => setTimeout(done, round * 12)).then(() => room.reverseGoods('sales', sent, {}, managers[6])),
+      ]);
+      expect(outcomes(answers)).toEqual({ ok: 6 });
+      expect(await room.line('sales', line)).toMatchObject({ delivered: 10, open: 20 });
+    }
+  });
 
   it('one delivery that several people post and reverse is posted once and reversed once', async () => {
     const desk = await newItem(50);
