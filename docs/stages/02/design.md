@@ -46,8 +46,8 @@ All quantities below are in the item's base unit and are kept on the order line.
 |---|---|
 | `erp_item`, new fields | kind (stock or service; stock by default, and an item from before the upgrade without a kind counts as stock), *may exceed the order by* (a percentage from 0 to 100 with at most 2 decimals, 0 by default), preferred supplier (optional) |
 | `erp_customer_address` | customer, name, address, contact person, phone, active. Further places to deliver to; the address on the customer stays the default |
-| `erp_sales_price` | item, unit, currency, customer (optional), valid from, price. One row for each combination of the first five: unique on a `customer_key` that holds the customer's id, or `-` for everybody, because an empty value does not collide in a unique index |
-| `erp_supplier_item` | item, supplier, the supplier's own code for it, unit, currency, price today (optional). One row per item and supplier; earlier prices are in the audit log |
+| `erp_sales_price` | item, the item's code (a copy, as in stage 1), unit, currency, customer (optional), valid from, price. One row for each combination of item, unit, currency, customer and valid from: unique on a `customer_key` that holds the customer's id, or `-` for everybody, because an empty value does not collide in a unique index |
+| `erp_supplier_item` | item, the item's code (a copy, as in stage 1), supplier, the supplier's own code for it, unit, currency, price today (optional). One row per item and supplier; earlier prices are in the audit log |
 
 ### Documents
 
@@ -180,21 +180,22 @@ line now: rule 2 with what the unit holds today, and nothing for a line that bre
     or *to be replaced* falls, with the percentage the item has at that moment; a percentage lowered later makes nothing wrong that
     was posted before. A refused receipt says what can be done: receive the rest as a stock movement, or ask Purchasing to change
     the order.
-36. **Deliver** on an order makes one draft delivery for each warehouse from which something can leave now, and **Receive** makes
-    one draft receipt for each warehouse with something open. A line's quantity is what is open, less what other drafts already
-    hold for it; when delivering a stock item, also not more than its reservation plus what is free (if above zero), less the same
-    drafts. From what is free of the item in a warehouse, Deliver first takes off, for every other order line, what the draft
-    deliveries from that warehouse together hold for it beyond what it has reserved there, down to zero and no further. A line of
-    the same order is another line, and a line whose own warehouse is another has nothing reserved there. Lines share the rest in
-    order of order number and line number. A line with nothing left is not on the draft. A line of a reopened order is passed over
-    and named in the answer, and the other lines go on. Services go on the first, by warehouse code, of the drafts that hold a line
-    of their order. If there is none, they wait for the goods while their order has a line of a stock item open; otherwise they go
-    on a draft without a warehouse, one for each customer and delivery address, or for each supplier. If no draft comes out, the
-    user is told so and, where the goods are there, which drafts and which orders hold them. The quantity is written in the order
-    line's unit if that unit still holds what the line keeps by rule 26 and either the quantity to go equals *ordered*, or dividing
-    by the base units per unit comes out exactly with at most 5 decimals. Otherwise it is in the base unit. Ticked lines of several
-    orders go through the same action, with one draft for each supplier and warehouse, or for each customer, delivery address and
-    warehouse.
+36. **Deliver** on an order makes one draft delivery for each warehouse from which something can leave now, and **Receive**
+    makes one draft receipt for each warehouse with something open. A line's quantity is what is open, less what other drafts
+    already hold for it; when delivering a stock item, also not more than its reservation plus what is free (if above zero),
+    less the same drafts. From what is free of the item in a warehouse, Deliver first takes off, for every other order line,
+    what the draft deliveries from that warehouse together hold for it beyond what it has reserved there, down to zero and no
+    further. A line of the same order is another line, and a line whose own warehouse is another has nothing reserved there.
+    Lines share the rest in order of order number and line number. A line with nothing left is not on the draft. A line of an
+    order that is not confirmed at that moment, whether a draft, reopened, closed or cancelled, is passed over and named in the
+    answer, and the other lines go on. Services go on the first, by warehouse code, of the drafts that hold a line of their
+    order. If there is none, they wait for the goods while their order has a line of a stock item open; otherwise they go on a
+    draft without a warehouse, one for each customer and delivery address, or for each supplier. If no draft comes out, the user
+    is told so and, where the goods are there, which drafts and which orders hold them. The quantity is written in the order
+    line's unit if that unit still holds what the line keeps by rule 26 and either the quantity to go equals *ordered*, or
+    dividing by the base units per unit comes out exactly with at most 5 decimals. Otherwise it is in the base unit. Ticked
+    lines of several orders go through the same action, with one draft for each supplier and warehouse, or for each customer,
+    delivery address and warehouse.
 37. **Fill in batches** (rule 17) works on a draft delivery too; the new lines name the same order line. Rule 16 holds for a
     delivery as for an issue with the reason sale: one dated back, of a batch that has expired by today, is posted only by someone
     who may post corrections.
@@ -322,6 +323,8 @@ total. Who enters new customers holds *Master data* too, as in stage 1.
 ## Screens
 
 - **Menu:** Sales (orders, to deliver, deliveries, prices), Purchasing (requests, orders, to receive, receipts, supplier items).
+- Prices and supplier items are sorted by item code. *To deliver* and *To receive* stay sorted by date and store no item code; a
+  person narrows them with the filter *Item*.
 - **To deliver** and **To receive** list open order lines with their date, late ones first; tick lines and press Deliver or Receive.
 - **Item page:** by warehouse on hand, usable, reserved, free, on order and projected; which orders hold the reservations.
 - **Home:** orders to deliver this week, late lines on both sides, submitted requests with something open, *Reserved beyond stock*,
@@ -351,6 +354,7 @@ reserved for the next customer; the manual advises it.
 | Posting routine | takes rule 42 as one more check after the balances are written. For an item with batches it also writes the item's row without batch, creates that row at zero if it is missing, and does not take it for an error (see *Order of writes*) |
 | Speed | an issue of 500 lines posts within 6 seconds instead of 5, for the added check; a transfer keeps its 10. For items with batches both get 3 seconds more, for one more write of about 6 ms per item ([#44290](https://github.com/objectstack-ai/objectstack/issues/44290)). To be measured in the skeleton PR |
 | Rule 4 | base unit and decimals cannot change either once an order or request line names the item (rule 50) |
+| An item's code | its change also writes the item's sales prices, then its supplier items, each kind in the order of its ids, after the item's own row and in the same transaction (an `after` hook). The hook of a price and of a supplier item writes the item's code on every save, and so finds the new one. One saved by somebody else in that instant may keep the old code until it is saved again. No action writes these two, so they take no place in the order of writes. The rows without batch are balance rows and carry the code like any other |
 | Rule 11 | an inactive item can come back from a customer and be received for an order that was confirmed (rule 39); a warehouse with open lines of live orders or submitted requests cannot be made inactive |
 | Rules 22 and 22a | "movement" covers receipts, deliveries and returns, and "reversal" theirs: entered late or reversed after a posted count, they mark the balance *to be counted again* |
 | Rule 24 | what is low and the suggestion are worked out from *projected* (rule 48) instead of *usable*; the rest stays |
