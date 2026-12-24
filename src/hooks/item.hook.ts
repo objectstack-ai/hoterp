@@ -9,7 +9,8 @@ import { refusals } from '../posting/refusals.js';
  * A ledger row is never deleted, so one that is there refuses at once. Without one the balance rows of the item are written, in the
  * order of their ids like posting does, and then the ledger is looked at again. So this waits for a posting under way and sees its
  * ledger rows, and a posting that waits for this looks at the item again. Two changes of one item wait for each other the same way.
- * ⛔ Never one write for all rows: it locks them in another order, and a transfer and it could wait for each other.
+ * ⛔ Never one write for all rows, and never in the order the database sorts them: most databases put the id "a" before "B", and posting,
+ * which sorts them in JavaScript, "B" before "a". A transfer and this could then wait for each other.
  *
  * With 1,000 rows it takes 9 seconds on PostgreSQL. More are refused, until the platform writes many rows in one call:
  * objectstack-ai/objectstack#44290.
@@ -44,12 +45,10 @@ export const KeepItemThatMoved = defineHook({
       if (previous.batch_tracked && !batch_tracked && (await ctx.api.object('erp_batch').findOne({ where: { item }, fields: ['id'] })))
         throw { code: 'ITEM_HAS_BATCHES', params: { item: code } };
       const writeEach = async (rows, values) => {
-        for (let last = ''; ; ) {
-          const some = await rows.find({ where: { item, id: { $gt: last } }, orderBy: [{ field: 'id', order: 'asc' }], fields: ['id'], limit: 100 });
-          if (!some.length) break;
-          for (const { id } of some) await rows.update(values, { multi: true, where: { id } });
-          last = some[some.length - 1].id;
-        }
+        const ids = [];
+        for (let some; !some || some.length === 500; ids.push(...some.map(({ id }) => id)))
+          some = await rows.find({ where: { item, ...(some ? { id: { $gt: some[some.length - 1].id } } : {}) }, orderBy: [{ field: 'id', order: 'asc' }], fields: ['id'], limit: 500 });
+        for (const id of ids.sort((a, b) => (a < b ? -1 : 1))) await rows.update(values, { multi: true, where: { id } });
       };
       if (recoded) await writeEach(Level, { item_code: code });
       if (recoded || keptOtherwise) await writeEach(Balance, { item_code: code, unit: base_unit });

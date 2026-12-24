@@ -286,7 +286,8 @@ const writeBalances = async (changes, today) => {
       targets.push({ ...row, id, ...heldBy(created) });
     }
   }
-  // In the order of their ids: two documents that take the same rows in opposite order would block each other.
+  // In the order of their ids, as JavaScript sorts them: two documents that take the same rows in opposite order would block each other. A new
+  // code of an item writes them in the same order (item.hook.ts).
   for (const target of targets.sort((a, b) => (a.id < b.id ? -1 : 1))) {
     for (let tries = 1; ; tries++) {
       const { id, unit, change, on_hand, last_stocktake, count_again_since } = target;

@@ -63,6 +63,24 @@ describe('Master data with several people at once', () => {
     }
   });
 
+  // JavaScript puts the id with "B" first, the database the one with "a". The test holds the second until both wait for a row.
+  it('The code changes while the item is transferred between rows that the database sorts otherwise than the app', async () => {
+    const part = await newItem();
+    const item = room.idOf(part);
+    for (const warehouse of ['MAIN', 'SHOP']) await room.receive(warehouse, [{ item: part, quantity: 10 }]);
+    await room.app.database.query(`update erp_stock_balance set id = case warehouse when '${room.idOf('MAIN')}' then 'a' else 'B' end || id where item = '${item}'`);
+    const [first] = await room.app.database.query<{ id: string }>(`select id from erp_stock_balance where item = '${item}' order by id`);
+    expect(first.id).toMatch(/^a/);
+    const transfer = await room.draft({ type: 'transfer', from: 'MAIN', to: 'SHOP', lines: [{ item: part, quantity: 1 }] });
+    const held = room.app.database.query(`begin; select 1 from erp_stock_balance where id = '${first.id}' for update; select pg_sleep(3); commit`);
+    const [recoded, posted] = await Promise.all([
+      later(500).then(() => room.call('masterData', 'PATCH', `/data/erp_item/${item}`, { code: `${part}-A` })),
+      later(1500).then(() => room.post(transfer.id)),
+      held,
+    ]);
+    expect(outcomes([recoded, posted])).toEqual({ ok: 2 });
+  });
+
   it('The codes of two items change back and forth while forty people transfer and issue them', async () => {
     const parts = [await newItem(), await newItem()];
     for (const warehouse of ['MAIN', 'SHOP']) await room.receive(warehouse, parts.map((item) => ({ item, quantity: 1000 })));
