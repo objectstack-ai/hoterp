@@ -2,8 +2,9 @@
 
 The stock rules of [`docs/stages/01/design.md`](../../docs/stages/01/design.md), those of buying and selling of
 [`docs/stages/02/design.md`](../../docs/stages/02/design.md), those of bills, money and costs of
-[`docs/stages/03/design.md`](../../docs/stages/03/design.md), and those of making, part 4A of
-[`docs/stages/04/design.md`](../../docs/stages/04/design.md), written a second time, to check posting against.
+[`docs/stages/03/design.md`](../../docs/stages/03/design.md), those of making, part 4A of
+[`docs/stages/04/design.md`](../../docs/stages/04/design.md), and those of inspection of
+[`docs/stages/06-quality/design.md`](../../docs/stages/06-quality/design.md), written a second time, to check posting against.
 It comes from the design alone, by a session that writes no posting code. ⛔ A posting card does not edit it: where the two differ,
 the design says who is right, and where the design is silent, the question goes to the card.
 
@@ -17,8 +18,9 @@ the design says who is right, and where the design is silent, the question goes 
 | `export.ts`, `month.ts` | what an export holds (rules 90 to 92 without the cost journal), and bills and money of the *month in figures* (rule 89) |
 | `money-data.ts`, `sharing.ts` | exchange and tax rates, terms, categories and accounts; *Sharing an amount* |
 | `making.ts` | bills of materials, work orders, issues, returns, reports and the trail of a batch: everything under `model.making` |
+| `quality.ts` | inspection plans, inspections, held goods, decisions, blocked batches and the two reports: everything under `model.quality` |
 | `holds.ts` | what must hold after every step of stage 2, as checks on plain data |
-| `money-holds.ts`, `making-holds.ts` | the same for bills and money, and for stage 4 |
+| `money-holds.ts`, `making-holds.ts`, `quality-holds.ts` | the same for bills and money, for stage 4, and for inspection |
 | `undo.ts` | an action that is refused half-way leaves nothing behind |
 | `roles.ts` | the role table, as far as the rules and the examples ask about it |
 | `orders.ts` | `allowedOutcomes()`: what may come out when several people act at once |
@@ -26,6 +28,7 @@ the design says who is right, and where the design is silent, the question goes 
 | `trade-story.ts` | the orders, receipts, deliveries, returns and reservations of a story |
 | `money-story.ts` | its bills and payments |
 | `making-story.ts` | the bills of materials, work orders, issues, returns and reports of a story |
+| `quality-story.ts` | its inspections, holds, decisions and blocked batches |
 | `cost.ts` | what goods cost: `model.costs` with cost entries, the costing job, the value ledger, margins, the month in figures and the cost journal, see below |
 | `valuation.ts` | what every movement of goods was worth, from the documents dated through a day: rules 73 to 79 |
 | `cost-holds.ts`, `cost-story.ts` | for costs what `holds.ts` and `trade-story.ts` are for orders |
@@ -40,7 +43,7 @@ the design says who is right, and where the design is silent, the question goes 
 stage 2 about requests, screens, notices, imports and speed (EX-02-01, 44 to 48, 73, 74, 76, 78, 80, 84, 95, the first case of 79,
 the request rows of 53) are not here. `examples-03.test.ts` holds it to the examples of stage 3 that need no cost, `rules-03.test.ts` to
 points of its rules; `money-bench.ts` is what these two share. `examples-03-cost.test.ts`, `rules-03-cost.test.ts` and
-`cost-bench.ts` are the same for costs.
+`cost-bench.ts` are the same for costs, `examples-06-quality.test.ts`, `rules-06-quality.test.ts` and `quality-bench.ts` for inspection.
 
 ## Checking posting against it
 
@@ -205,6 +208,37 @@ rest on the examples and `rules-04.test.ts`: compare them with the model's.
 
 It leaves out parts 4B and 4C, notices, what a work center costs (only that the bill and the order name one), customers and suppliers
 in the trail, printing, and whose draft it is.
+
+## Checking inspections and held goods
+
+`story({ …, quality: true })` with `world(today, trade, making, money, true)` adds plans, inspections, holds, decisions and blocked batches,
+with or without the other stages: with `trade` returns to suppliers are returns of a receipt and Finish reserves, with `making` pieces are
+inspected too. `quality` also takes switches: `{ plans: false, rejections: false, holds: false, decisions: false, 'blocked batches':
+false }`. `play` does the steps; `QualityStep` lists them, and `playQuality` says which person does what for each set.
+
+```ts
+expect(brokenInQuality(books)).toEqual([]);               // after every step; the model's own: qualityBooksOf(model)
+expect(takenFromReserved(before, books)).toEqual([]);     // also not after hold goods, inspect goods and block batch
+// then compare inStock(), quality.inspection(id), quality.hold(id), bySupplier(), byOperation(), reasons() and notices() with the app's
+```
+
+- **Inspections and holds** are numbered `IN-000001` and `HO-000001` in the order the model makes them. The app's numbers may differ: match
+  an inspection by the document and line it came from and its quantity, a hold by its inspection.
+- What decisions make is known as `<hold>-1`, `<hold>-2` and so on, one count for issues, returns and issues of materials together.
+- An answer names what a posting made (`inspections`, and `hold` for Finish), and what is in the way or left out: `keptBy` and `ask` of
+  a refusal, `keptBy` of *Deliver* and *Issue*, `notSettled` of *Bill*, `reservedBeyond` of *Hold Goods* and *Inspect Goods*.
+- `inStock()` shows `onHand`, `waiting`, `held` and `usable` (*usable here*) by warehouse and batch; `available(item, warehouse).usable` also
+  leaves out expired and blocked batches.
+- `making.order(id)` shows `toInspect` and `held` of an operation where a plan has made some wait. `made` is what came into stock.
+- A device is one of the machines of `createWorkshop`. In `createModel` there are none, so no plan of a story asks for one.
+- `makingBooksOf` also wants the pieces that decisions have scrapped (`decidedScrap`).
+
+`quality-holds.ts` does not see what Finish reserves, how much to look at, the reports or who is told: those rest on the examples and
+`rules-06-quality.test.ts`. Of EX-06-142, 155, 176, 177 and 178, which need parts 2B, 4B and 4C, only the quantities that those parts start
+from are the model's; the rest is worked out in the test.
+
+It leaves out the date of an inspection plan's change, pictures, printing, the Quality Overview, a person who is missing (rule 220), a
+device whose plan goes by a meter (part 6E-2), and Copy of a document with held goods.
 
 ## Checking maintenance
 

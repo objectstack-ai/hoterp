@@ -1,14 +1,16 @@
 /**
  * The stock rules, 1 to 25, of docs/stages/01/design.md a second time, to check posting against. Written from the design alone;
  * "rule 14" below is rule 14 there. What orders change in them comes from `trade.ts`, what bills change from `bills.ts`, what work
- * orders change from `making.ts`. ⛔ A card that writes posting code does not edit it.
+ * orders change from `making.ts`, what inspections and holds change from `quality.ts`. ⛔ A card that writes posting code does not edit it.
  *
  * It keeps the ledger and no quantity derived from it: each one is added up from the rows when it is asked for. One call runs after
  * the other, and a refused call changes nothing.
  */
 import { formatDecimal, parseDecimal, PLACES, roundHalfAway } from './decimal';
 import type { MakingAnswer, MakingRefusal } from './making';
+import type { QualityAnswer, QualityRefusal } from './quality';
 import { ADMINISTRATOR, may, type Act, type PermissionSet } from './roles';
+import { createUndo } from './undo';
 
 /** A calendar day, `2026-12-23`. */
 export type Day = string;
@@ -43,6 +45,8 @@ export interface MovementLine {
   quantity: Decimal;
   unit?: string;
   unitCost?: Decimal;
+  /** Rule 214: the hold whose goods it takes. Only a decision writes it; from anybody else it is ignored. */
+  hold?: string;
 }
 export interface Movement {
   id: string;
@@ -96,7 +100,7 @@ export interface Left { item: string; warehouse: string; why: 'nothing left to o
 /** Goods to count again. A movement also names the warehouse and the count that it came after. */
 export interface Again { item: string; batch: string | null; warehouse?: string; count?: string }
 export type Answer =
-  | MakingAnswer & {
+  | MakingAnswer & QualityAnswer & {
       ok: true;
       /** Done, but these are to be counted again: rule 22a for a movement, what Post would refuse by rule 13, 22 or 23 for a count. */
       again?: Again[];
@@ -110,7 +114,7 @@ export type Answer =
       /** Bills with a line below zero of which *Credit* takes goods: it does not give that line back (rule 58). */
       deductions?: string[];
     }
-  | MakingRefusal & {
+  | MakingRefusal & QualityRefusal & {
       ok: false;
       /** What refuses it. When several rules do, the first one found: compare whether both refuse, not which rule. */
       rule: Broken;
@@ -130,6 +134,8 @@ export type Answer =
       toBill?: string;
     };
 type Done = Omit<Extract<Answer, { ok: true }>, 'ok'>;
+/** What an action does. It gives what its answer says besides yes, or the goods to count again. */
+export type Work = () => Again[] | Done | void;
 
 export const REASONS = {
   receipt: ['purchase', 'returned by customer', 'made', 'brought back', 'opening stock', 'found', 'other'],
@@ -149,6 +155,8 @@ export const refuse = (...why: ConstructorParameters<typeof Refusal>): never => 
 
 interface Row extends Omit<LedgerRow, 'row' | 'quantity'> { quantity: bigint }
 export type Change = Omit<Row, 'document' | 'postedAt'>;
+/** So much more or less of some goods. */
+export type Moved = Pick<Change, 'item' | 'warehouse' | 'batch' | 'quantity'>;
 export interface StoredItem extends Item { units: Map<string, bigint> }
 interface StoredMovement extends Movement {
   /** In order of their numbers. */
@@ -168,7 +176,7 @@ interface StoredLevel { item: string; warehouse: string; minimum: bigint; target
 /** What orders say to stage 1's rules. Without orders: nothing is reserved, on order or named. */
 export interface OrderSide {
   /** Rule 42: refuses a posting that takes what is reserved for others. */
-  protect: (changes: Change[]) => void;
+  protect: (changes: Moved[]) => void;
   /** Rule 48: open on live purchase orders into the warehouse, less open on live sales orders from it. */
   coming: (item: string, warehouse: string) => bigint;
   reserved: (item: string, warehouse: string) => bigint;
@@ -222,6 +230,58 @@ export interface MakingSide {
   needs: (warehouse: string) => boolean;
 }
 
+/** Goods that wait for inspection or are held, and the inspection or hold that keeps them. */
+export interface Kept extends Moved {
+  document: string;
+  /** Of the document that is posted or reversed. */
+  line?: number;
+}
+export interface Keeper extends Kept {
+  waits: boolean;
+  /** Whom to ask. */
+  ask: string | null;
+}
+/** The goods lines of a document that is being posted. */
+export interface Posting {
+  document: string;
+  reason: string;
+  /** Where they come in, or go out. */
+  warehouse: string;
+  partner?: string;
+  lines: { line: number; item: string; batch: string | null; base: bigint; hold?: string }[];
+}
+/** What a posting changes of what waits and is held: checked before its ledger rows are written, and `done` after them. */
+export interface QualityStep {
+  /** More of it, or less when below zero. */
+  kept: Kept[];
+  /** The numbers of the lines that are inspected. */
+  inspected: number[];
+  /** Gives the inspections that it has made. */
+  done: () => string[];
+}
+/** What the quality half of stage 6 says to the earlier stages. Without it nothing waits, is held or is blocked. */
+export interface QualitySide {
+  /** What waits or is held in stock, by inspection and hold. */
+  keepers: () => Keeper[];
+  isBlocked: (item: string, batch: string) => boolean;
+  /** Rules 202, 203 and 214. */
+  posting: (posting: Posting) => QualityStep;
+  /** Rules 211, 214 and 216, for the reversal of a document. */
+  reversing: (document: string) => QualityStep;
+  /** Rule 210: of an operation, by the `line` that names it. `scrapped`: good pieces of reports that a decision scrapped. */
+  pieces: (order: string, operation: number) => { toInspect: bigint; held: bigint; scrapped: bigint; keptBy: string[] };
+  /** The plan under *inspect when made*. */
+  whenMade: (product: string) => string | null;
+  /** Makes the inspection of a report's good pieces. */
+  inspectPieces: (pieces: { report: string; order: string; operation: number; item: string; batch: string | null; quantity: bigint; plan: string }) => string;
+  /** The inspections and holds of what a line of a document brought in that are not finished or decided. */
+  openFor: (document: string, line: number) => string[];
+  /** Rule 201: refused unless it is active. */
+  checkPlan: (plan: string) => void;
+  /** What is left on a hold. */
+  left: (hold: string) => bigint;
+}
+
 export const keyOf = (...parts: (string | null)[]) => JSON.stringify(parts);
 export const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 export const total = (rows: { quantity: bigint }[]) => rows.reduce((sum, row) => sum + row.quantity, 0n);
@@ -261,9 +321,17 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
   /** And `making.ts` here. */
   const making: MakingSide = { names: () => false, holds: () => false, needs: () => false };
 
+  /** And `quality.ts` here. */
+  const nothing: QualityStep = { kept: [], inspected: [], done: () => [] };
+  const quality: QualitySide = {
+    keepers: () => [], isBlocked: () => false, posting: () => nothing, reversing: () => nothing, whenMade: () => null, inspectPieces: () => '', openFor: () => [],
+    pieces: () => ({ toInspect: 0n, held: 0n, scrapped: 0n, keptBy: [] }), checkPlan: (plan) => void known(undefined, `plan ${plan}`),
+    left: () => 0n,
+  };
+
   // ---- Shared checks ----
 
-  const answer = (work: () => Again[] | Done | void): Answer => {
+  const answer = (work: Work): Answer => {
     try {
       const done = work() ?? {};
       if (!Array.isArray(done)) return { ok: true, ...done };
@@ -273,6 +341,11 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
       return { ok: false, rule: error.rule, says: error.message, ...error.details };
     }
   };
+  const undo = createUndo(answer);
+  /** What a posting answers. */
+  const told = (again: Again[], inspections: string[]): Done => (
+    { ...(again.length > 0 ? { again } : {}), ...(inspections.length > 0 ? { inspections } : {}) }
+  );
   const allow = (by: PermissionSet[], act: Act) => {
     if (!may(by, act)) refuse('role', `${by.join(', ') || 'nobody'} may not ${act}`);
   };
@@ -293,6 +366,11 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
 
   const rowsOf = (item: string, warehouse: string, batch: string | null) =>
     ledger.filter((row) => row.item === item && row.warehouse === warehouse && row.batch === batch);
+
+  const keepersOf = (item: string, warehouse: string, batch: string | null) =>
+    quality.keepers().filter((one) => one.item === item && one.warehouse === warehouse && one.batch === batch);
+  /** Rule 204: on hand less what waits and is held, whether the batch is good or not. */
+  const usableHere = (item: string, warehouse: string, batch: string | null) => total(rowsOf(item, warehouse, batch)) - total(keepersOf(item, warehouse, batch));
 
   /** Rows of the ledger, up to the end of a day, per item, warehouse and batch. */
   const sums = (through?: Day) => {
@@ -373,11 +451,29 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
       .reduce((least, left) => (left < least ? left : least));
   };
 
+  /** Rule 204, once the posting has changed what waits and is held by `kept`. */
+  const checkKept = (out: Change[], kept: Kept[]) => {
+    const refused = out.flatMap(({ item, warehouse, batch, quantity }) => {
+      const keepers = keepersOf(item, warehouse, batch);
+      const onHand = total(rowsOf(item, warehouse, batch));
+      const stays = total(keepers) + total(kept.filter((one) => one.item === item && one.warehouse === warehouse && one.batch === batch));
+      return onHand + quantity < stays ? [{ item, warehouse, onHand, stays, keepers: keepers.filter(({ document }) => !kept.some((one) => one.document === document)) }] : [];
+    });
+    if (refused.length === 0) return;
+    const keepers = refused.flatMap((one) => one.keepers);
+    const says = refused.map((one) => `${one.warehouse} has ${formatDecimal(one.onHand)} ${one.item}, ${formatDecimal(one.stays)} of them wait or are held`);
+    refuse(204, `${says.join('; ')} (${keepers.map(({ document, ask }) => `${document}, ask ${ask}`).join('; ')})`, keptBy(keepers));
+  };
+  const keptBy = (keepers: Keeper[]) => (
+    { keptBy: [...new Set(keepers.map(({ document }) => document))], ask: [...new Set(keepers.flatMap(({ ask }) => ask ?? []))] }
+  );
+
   /**
-   * Rules 5, 6, 7 and 14, then `lastCheck` and the ledger rows, and returns when they were posted. Everything that can refuse a
-   * document comes before the first row. Changes of the same goods have the same date.
+   * Rules 5, 6, 7, 14 and 204, then `lastCheck` and the ledger rows, and returns when they were posted. Everything that can refuse a
+   * document comes before the first row. Changes of the same goods have the same date. `lastCheck` sees what changes of the goods that
+   * neither wait nor are held.
    */
-  const write = (document: string, changes: Change[], lastCheck: (changes: Change[]) => void = () => {}): number => {
+  const write = (document: string, changes: Change[], lastCheck: (changes: Moved[]) => void = () => {}, kept: Kept[] = []): number => {
     const totals = new Map<string, Change>();
     for (const change of changes) {
       const key = keyOf(change.item, change.warehouse, change.batch);
@@ -398,7 +494,8 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
       const left = formatDecimal(gap.left);
       refuse(14, `${change.item} in ${change.warehouse} would end ${gap.day} with ${left}`, { day: gap.day, left });
     }
-    lastCheck(changes);
+    checkKept(out, kept);
+    lastCheck([...changes, ...kept.map((one) => ({ ...one, quantity: -one.quantity }))]);
     const postedAt = now();
     ledger.push(...changes.map((change) => ({ ...change, document, postedAt })));
     return postedAt;
@@ -431,7 +528,11 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
   const markLate = (changes: Change[], postedAt: number, date: Day) =>
     dayOf(postedAt) > date ? markAgain(changes, postedAt, (countedAt) => date <= dayOf(countedAt)) : [];
   const markTakenBack = (changes: Change[], postedAt: number) =>
-    changes.length === 0 ? [] : markAgain(changes, postedAt, (countedAt) => ledger[changes[0].reverses! - 1].postedAt <= countedAt);
+    changes.flatMap((change, index) => {
+      // A report has a row for each time that pieces of it came into stock: the first counts.
+      const isFirst = changes.findIndex(({ item, warehouse, batch }) => item === change.item && warehouse === change.warehouse && batch === change.batch) === index;
+      return isFirst ? markAgain([change], postedAt, (countedAt) => ledger[change.reverses! - 1].postedAt <= countedAt) : [];
+    });
 
   /**
    * The lines of a draft as they are saved: one that is no longer given is deleted, a number that is not one of the draft's own is
@@ -444,6 +545,26 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
       .map((line) => ({ ...line, line: line.line !== undefined && own.delete(line.line) ? line.line : ++lastLine }))
       .sort((a, b) => a.line - b.line);
     return { lines, lastLine };
+  };
+
+  type HoldLine = Pick<NumberedLine, 'line' | 'item' | 'batch' | 'quantity' | 'unit' | 'hold'>;
+  /**
+   * Rule 214 for the lines of a draft that is saved again: one that names a hold stays as the decision made it or goes, may ask for
+   * less, and for more up to what is left on the hold. `head` is what the decision gave the document.
+   */
+  const keepHolds = <T extends HoldLine>(lines: T[], before: T[] = [], head: { now: unknown[]; was: unknown[] }, isSame: (line: T, old: T) => boolean = () => true): T[] => {
+    const holding = before.filter(({ hold, line }) => hold !== undefined && lines.some((one) => one.line === line));
+    if (holding.length > 0 && JSON.stringify(head.now) !== JSON.stringify(head.was)) refuse(214, 'What a decision made keeps its type, reason and warehouse');
+    for (const old of holding) {
+      const line = lines.find((one) => one.line === old.line)!;
+      if (line.item !== old.item || (line.batch ?? null) !== (old.batch ?? null) || !isSame(line, old)) refuse(214, `Line ${old.line} takes ${old.item} of ${old.hold}`);
+      const [asked, had, left] = [baseOf(line), baseOf(old), quality.left(old.hold!)];
+      if (asked !== null && asked > left && (had === null || asked > had)) refuse(214, `${formatDecimal(left)} are left of ${old.hold}, not ${formatDecimal(asked)}`);
+    }
+    return lines.map(({ hold: _, ...line }) => {
+      const hold = holding.find((old) => old.line === line.line)?.hold;
+      return (hold === undefined ? line : { ...line, hold }) as T;
+    });
   };
 
   type UnitOnLine = Pick<MovementLine, 'item' | 'unit' | 'line'>;
@@ -469,12 +590,14 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     checkUnits(lines, before?.lines);
   };
 
-  /** Rules 15 and 16. */
+  /** Rules 15, 16 and 215. */
   const checkBatchOn = (line: MovementLine, { type, reason, date }: Pick<StoredMovement, 'type' | 'reason' | 'date'>, by: PermissionSet[]) => {
     const item = itemOf(line.item);
     checkBatch(item, line.batch ?? null);
     const expires = line.batch === undefined ? undefined : batches.get(keyOf(item.code, line.batch))?.expires;
-    if (type === 'issue' && expires !== undefined && reason !== 'scrap' && reason !== 'returned to supplier') {
+    const mustBeGood = type === 'issue' && reason !== 'scrap' && reason !== 'returned to supplier';
+    if (mustBeGood && line.batch !== undefined && quality.isBlocked(item.code, line.batch)) refuse(215, `${item.code} ${line.batch} is blocked`);
+    if (mustBeGood && expires !== undefined) {
       if (date > expires) refuse(16, `${item.code} ${line.batch} expired on ${expires}`);
       if (dayOf(now()) > expires) allow(by, 'post an issue of a batch that has expired since');
     }
@@ -487,7 +610,7 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     if (line.unitCost !== undefined) limitDecimals(line.unitCost, 'document', 'The unit cost');
   };
 
-  const post = (id: string, by: PermissionSet[]): Again[] => {
+  const post = (id: string, by: PermissionSet[]): Done => {
     allow(by, 'post a movement');
     const movement = movementOf(id);
     if (movement.status !== 'draft') refuse(8, `${id} is already ${movement.status}`);
@@ -512,7 +635,9 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
       ];
     });
     // Rule 42: scrap reports what is already so.
-    const postedAt = write(id, changes, reason === 'scrap' ? undefined : orders.protect);
+    const goods = converted.map(({ line: { line, item, batch = null, hold }, base }) => ({ line, item, batch, base, hold }));
+    const step = quality.posting({ document: id, reason: reason ?? type, warehouse: (from ?? to)!, partner: movement.partner, lines: goods });
+    const postedAt = write(id, changes, reason === 'scrap' ? undefined : orders.protect, step.kept);
     movement.status = 'posted';
     movement.postedLines = converted.map(({ line, perUnit, base }) => ({
       ...line,
@@ -520,11 +645,11 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
       baseUnitsPerUnit: formatDecimal(perUnit),
       baseQuantity: formatDecimal(base),
     }));
-    return markLate(changes, postedAt, date);
+    return told(markLate(changes, postedAt, date), step.done());
   };
 
   /** Rule 18. */
-  const reverse = (id: string, as: string, date: Day, by: PermissionSet[]): Again[] => {
+  const reverse = (id: string, as: string, date: Day, by: PermissionSet[]): Done => {
     allow(by, 'reverse a movement');
     const original = movementOf(id);
     if (movements.has(as)) throw new Error(`${as} is taken`);
@@ -533,14 +658,16 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     if (original.status === 'reversal') refuse(18, `${id} is itself a reversal`);
     if (original.lines.some(({ line }) => billing.billed({ movement: id, line }) > 0n)) refuse(59, `${id} is billed: reverse the bill first`);
     const changes = mirror(id, original.date, date);
-    const postedAt = write(as, changes, orders.protect);
+    const step = quality.reversing(id);
+    const postedAt = write(as, changes, orders.protect, step.kept);
     original.status = 'reversed';
     const postedLines = known(original.postedLines, `the lines of ${id}`).map(({ line, item, batch, baseQuantity }) => (
       { line, item, batch, quantity: baseQuantity, unit: itemOf(item).unit, baseUnitsPerUnit: '1', baseQuantity }
     ));
     const [from, to] = original.type === 'transfer' ? [original.to, original.from] : [original.from, original.to];
     movements.set(as, { ...original, id: as, date, from, to, status: 'reversal', reverses: id, lines: postedLines, postedLines });
-    return markTakenBack(changes, postedAt);
+    step.done();
+    return told(markTakenBack(changes, postedAt), []);
   };
 
   /** A line of a draft in the base unit, or `null` for a quantity that posting will refuse. */
@@ -553,12 +680,12 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     }
   };
 
-  /** Rule 17, for a draft that takes its stock from `from`. A line's further fields go on to its pieces. */
+  /** Rules 17 and 215, for a draft that takes its stock from `from`. A line's further fields go on to its pieces. */
   const fillIn = <T extends NumberedLine>(movement: { date: Day; lines: T[]; lastLine: number }, from: string) => {
     const free = new Map<string, bigint>();
-    for (const sum of sums()) if (sum.warehouse === from && sum.batch !== null) free.set(keyOf(sum.item, sum.batch), sum.quantity);
+    for (const sum of sums()) if (sum.warehouse === from && sum.batch !== null) free.set(keyOf(sum.item, sum.batch), usableHere(sum.item, from, sum.batch));
     for (const line of movement.lines) {
-      if (line.batch === undefined) continue;
+      if (line.batch === undefined || line.hold !== undefined) continue;
       const key = keyOf(line.item, line.batch);
       free.set(key, (free.get(key) ?? 0n) - (baseOf(line) ?? 0n));
     }
@@ -569,7 +696,7 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     const goodOn = [movement.date, dayOf(now())].sort()[1];
     const inOrder = (item: string) =>
       [...batches.values()]
-        .filter((batch) => batch.item === item && (batch.expires === undefined || batch.expires >= goodOn))
+        .filter((batch) => batch.item === item && !quality.isBlocked(item, batch.number) && (batch.expires === undefined || batch.expires >= goodOn))
         .map((batch) => ({ number: batch.number, expires: batch.expires ?? '9999-12-31', received: firstReceipt(item, batch.number) }))
         .sort((a, b) => compare(a.expires, b.expires) || compare(a.received, b.received) || compare(a.number, b.number));
 
@@ -682,10 +809,13 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
       (dayOf(row.postedAt) > row.date && row.date <= one.change.date)));
     // With rule 14: below zero now, or at the end of any day since the line's date.
     const missing = counted.filter(({ change }) => change.quantity < 0n && firstDayBelowZero(change) !== undefined);
+    // Rule 217.
+    const kept = counted.filter(({ change: { item, warehouse, batch, quantity } }) => quantity < 0n && usableHere(item, warehouse, batch) + quantity < 0n);
     const refused = [
       { rule: 13, why: 'The day it was counted is closed', lines: closed },
       { rule: 22, why: 'Corrected or counted since it was counted', lines: touched },
       { rule: 23, why: 'More is missing than there was', lines: missing },
+      { rule: 217, why: 'Less would be left than waits and is held', lines: kept },
     ];
     return { counted, refused };
   };
@@ -705,7 +835,9 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     for (const { rule, why, lines } of refused) {
       if (lines.length === 0) continue;
       const again = lines.map(({ line: { item, batch } }) => ({ item, batch }));
-      refuse(rule, `${why}: count ${again.map(({ item, batch }) => (batch === null ? item : `${item} ${batch}`)).join(', ')} again`, { again });
+      const keepers = lines.flatMap(({ change: { item, warehouse, batch } }) => (rule === 217 ? keepersOf(item, warehouse, batch) : []));
+      const says = `${why}: count ${again.map(({ item, batch }) => (batch === null ? item : `${item} ${batch}`)).join(', ')} again`;
+      refuse(rule, says, { again, ...(rule === 217 ? keptBy(keepers) : {}) });
     }
 
     write(id, counted.map(({ change }) => change).filter(({ quantity }) => quantity !== 0n));
@@ -723,19 +855,26 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
 
   // ---- Running low ----
 
-  /** Rule 24. */
+  /** Rules 24 and 215. */
   const isGood = (item: string, batch: string | null) => {
+    if (batch !== null && quality.isBlocked(item, batch)) return false;
     const expires = batch === null ? undefined : batches.get(keyOf(item, batch))?.expires;
     return expires === undefined || expires >= dayOf(now());
   };
-  const usable = (item: string, warehouse: string): bigint =>
-    total(ledger.filter((row) => row.item === item && row.warehouse === warehouse && isGood(item, row.batch)));
+  const isGoodIn = (item: string, warehouse: string) => (one: Moved) => one.item === item && one.warehouse === warehouse && isGood(item, one.batch);
+  const usable = (item: string, warehouse: string): bigint => total(ledger.filter(isGoodIn(item, warehouse))) - total(quality.keepers().filter(isGoodIn(item, warehouse)));
+  /** Whether something of an item in a warehouse waits, is held or is of a blocked batch. */
+  const isKeptBack = (item: string, warehouse: string) => quality.keepers().some((one) => one.item === item && one.warehouse === warehouse) ||
+    ledger.some((row) => row.item === item && row.warehouse === warehouse && row.batch !== null && quality.isBlocked(item, row.batch));
+  /** Rules 48 and 218: what waits is expected to pass. */
+  const project = (item: string, warehouse: string) =>
+    usable(item, warehouse) + total(quality.keepers().filter(({ waits }) => waits).filter(isGoodIn(item, warehouse))) + orders.coming(item, warehouse);
 
   /** Rules 24 and 48: what a level is, worked out now, or `null` when its item or warehouse is inactive. */
   const lookAt = ({ item, warehouse, minimum, target }: StoredLevel) => {
     if (itemOf(item).active === false || !warehouseOf(warehouse).active) return null;
     const there = usable(item, warehouse);
-    const projected = there + orders.coming(item, warehouse);
+    const projected = project(item, warehouse);
     const low = projected < minimum;
     return { usable: there, projected, low, suggested: low ? target - projected : null };
   };
@@ -835,7 +974,9 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
       checkDraft(movement, before);
       for (const line of movement.lines) checkMoves(itemOf(line.item));
       if (movement.lines.some((line) => line.unitCost !== undefined)) allow(by, 'see and write unit costs');
-      movements.set(movement.id, { ...movement, ...numbered(movement.lines, before), date: movement.date ?? dayOf(now()), status: 'draft' });
+      const { lines, lastLine } = numbered(movement.lines, before);
+      const head = { now: [movement.type, movement.reason, movement.from, movement.to], was: before ? [before.type, before.reason, before.from, before.to] : [] };
+      movements.set(movement.id, { ...movement, lines: keepHolds(lines, before?.lines, head), lastLine, date: movement.date ?? dayOf(now()), status: 'draft' });
     }),
     post: (id: string, by = ADMINISTRATOR) => answer(() => post(id, by)),
     /** Posts a new movement `as` that takes back `id`, dated today unless a date is given. */
@@ -916,6 +1057,12 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
         ? [{ item, warehouse, usable: formatDecimal(there), suggested: formatDecimal(suggested) }]
         : [];
     }),
+    /** Rule 204: what is on hand by warehouse and batch, how much of it waits and is held, and *usable here*. */
+    inStock: () => sums().map(({ quantity, ...key }) => {
+      const keepers = keepersOf(key.item, key.warehouse, key.batch);
+      const [waiting, held] = [true, false].map((waits) => total(keepers.filter((one) => one.waits === waits)));
+      return { ...key, onHand: formatDecimal(quantity), waiting: formatDecimal(waiting), held: formatDecimal(held), usable: formatDecimal(quantity - waiting - held) };
+    }),
     /** The reorder levels as the last check left them. The suggestion is `null` where nothing is low. */
     levels: () => [...levels.values()].map((level) => ({
       item: level.item,
@@ -928,11 +1075,11 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
   };
   return {
     calls,
-    /** For `trade.ts`, `bills.ts`, `money.ts` and `making.ts`. */
+    /** For `trade.ts`, `bills.ts`, `money.ts`, `making.ts` and `quality.ts`. */
     inside: {
-      now, dayOf, answer, allow, known, limitDecimals, stepOf, itemOf, warehouseOf, batches, levels, movements, counts, ledger, orders, billing, costs, making,
+      now, dayOf, answer, allow, known, limitDecimals, stepOf, itemOf, warehouseOf, batches, levels, movements, counts, ledger, orders, billing, costs, making, quality, undo, told,
       canLeave, accountsClosedThrough, checkDate, checkLineCount, checkWarehouse, checkBatchOn, checkUnits, convert, baseOf, write, mirror, markLate,
-      markTakenBack, numbered, fillIn, isGood, usable, lookAt, parentGroups,
+      markTakenBack, numbered, keepHolds, fillIn, isGood, usable, usableHere, isKeptBack, project, lookAt, parentGroups, keptBy, post,
     },
   };
 }

@@ -7,8 +7,7 @@
  */
 import { formatDecimal, parseDecimal, PLACES, roundHalfAway } from './decimal';
 import { ADMINISTRATOR, may, type Act, type PermissionSet } from './roles';
-import { compare, keyOf, refuse, type Again, type Broken, type Change, type Day, type Decimal, type Left, type Stock } from './stock';
-import { createUndo } from './undo';
+import { compare, keyOf, refuse, type Broken, type Change, type Day, type Decimal, type Kept, type Left, type Moved, type Stock } from './stock';
 
 /** A customer or a supplier. */
 export interface Partner {
@@ -116,7 +115,7 @@ export interface StoredOrder extends Required<Omit<Order, 'lines' | 'address' | 
   /** Rule 85: the total with tax at which the accounts manager approved the credit. */
   approved: bigint | null;
 }
-interface StoredDocumentLine extends DocumentLine { line: number; item: string; returns?: number; replacement?: boolean }
+interface StoredDocumentLine extends DocumentLine { line: number; item: string; returns?: number; replacement?: boolean; hold?: string }
 interface PostedDocumentLine extends StoredDocumentLine { base: bigint }
 interface StoredDocument {
   id: string;
@@ -162,7 +161,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
   let lastNumber = 0;
   const beyondNoticed = new Set<string>();
 
-  const { set, act } = createUndo(stock.answer);
+  const { set, put, act } = stock.undo;
 
   // ---- Looking things up ----
 
@@ -509,7 +508,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
   /** What a posting has released of its own reservations, and the purchase order lines whose goods it takes out. */
   interface Releases { own: Map<string, bigint>; boughtFor: { ref: LineRef; item: string; quantity: bigint }[] }
   /** Rule 42. The own releases have been made already; those for goods bought for an order are made here, as far as they are needed. */
-  const protect = (changes: Change[], { own, boughtFor }: Releases = { own: new Map(), boughtFor: [] }) => {
+  const protect = (changes: Moved[], { own, boughtFor }: Releases = { own: new Map(), boughtFor: [] }) => {
     const taken = new Map<string, bigint>();
     for (const { item, warehouse, batch, quantity } of changes) {
       if (!stock.isGood(item, batch)) continue;
@@ -534,9 +533,11 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     }
   };
   /** The lines of a receipt that goes back whose goods were bought for a sales order line. */
-  const boughtFor = (lines: PostedDocumentLine[]): Releases['boughtFor'] => lines.flatMap((one) => {
+  const boughtFor = (lines: PostedDocumentLine[], kept: Kept[]): Releases['boughtFor'] => lines.flatMap((one) => {
     const ref = lineOf(refOf(one)).for;
-    return ref && stock.isGood(one.item, one.batch ?? null) ? [{ ref, item: one.item, quantity: one.base }] : [];
+    // What waited or was held is not taken out of usable stock.
+    const quantity = kept.reduce((sum, { line, quantity }) => (line === one.line ? sum + quantity : sum), one.base);
+    return ref && stock.isGood(one.item, one.batch ?? null) ? [{ ref, item: one.item, quantity }] : [];
   });
   /** Rule 45. */
   const reserveReceived = (warehouse: string | undefined, lines: PostedDocumentLine[]) => {
@@ -552,15 +553,17 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
 
   // ---- Receipts, deliveries and returns ----
 
-  const save = (document: Omit<StoredDocument, 'status' | 'lines' | 'lastLine' | 'posted' | 'address'>, lines: Omit<StoredDocumentLine, 'line'>[], by: PermissionSet[]) => {
+  const save = (document: Omit<StoredDocument, 'status' | 'lines' | 'lastLine' | 'posted' | 'address'>, lines: Omit<StoredDocumentLine, 'line'>[], by: PermissionSet[], forHold = false) => {
     allow(by, WRITES[document.side].document);
     const before = documents.get(document.id);
     if (!before) notTaken(document.id);
     else if (before.status !== 'draft') refuse(8, `${document.id} is already ${before.status}`);
     stock.checkUnits(lines, before?.lines);
     const first = lines[0] && orderOf(lines[0].order);
-    documents.set(document.id, {
-      ...document, ...stock.numbered<Omit<StoredDocumentLine, 'line'> & { line?: number }>(lines, before),
+    const numbered = stock.numbered<Omit<StoredDocumentLine, 'line'> & { line?: number }>(lines, before);
+    const head = { now: [document.of, document.warehouse], was: [before?.of, before?.warehouse] };
+    put(documents, document.id, {
+      ...document, ...numbered, lines: forHold ? numbered.lines : stock.keepHolds(numbered.lines, before?.lines, head, (line, old) => line.returns === old.returns),
       address: before?.address ?? first?.address ?? '', status: 'draft', posted: [],
     });
   };
@@ -572,12 +575,13 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
       return { ...line, item: lineOf(refOf(line)).item };
     }), by);
   };
-  const saveReturn = ({ id, of, warehouse, date, lines }: Return, by: PermissionSet[]) => {
+  /** `hold`: a decision makes it, for goods of that hold (rule 213). */
+  const saveReturn = ({ id, of, warehouse, date, lines }: Return, by: PermissionSet[], hold?: string) => {
     const { side, partner, warehouse: from, lines: sent } = documentOf(of);
     save({ id, side, kind: 'return', of, partner, warehouse: warehouse ?? from, date: date ?? dayOf(now()) }, lines.map((line) => {
       const { order, orderLine, item, batch } = known(sent.find((one) => one.line === line.returns), `line ${line.returns} of ${of}`);
-      return { batch, ...line, order, orderLine, item };
-    }), by);
+      return { batch, ...line, order, orderLine, item, ...(hold === undefined ? {} : { hold }) };
+    }), by, hold !== undefined);
   };
 
   /** Whether posting it takes stock out. */
@@ -627,7 +631,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     return own;
   };
 
-  const post = (id: string, by: PermissionSet[]): Again[] => {
+  const post = (id: string, by: PermissionSet[]) => {
     const document = documentOf(id);
     const { side, kind, partner, warehouse, date, lines } = document;
     const servicesOnly = lines.length > 0 && lines.every(({ item }) => isService(item));
@@ -658,14 +662,17 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     const changes = posted.filter(({ item }) => !isService(item)).map(({ line, item, batch, base }): Change => (
       { date, item, warehouse: warehouse!, batch: batch ?? null, quantity: out ? -base : base, reason, line, reverses: null }
     ));
-    const releases = { own, boughtFor: side === 'purchase' && out ? boughtFor(posted) : [] };
-    const postedAt = stock.write(id, changes, () => protect(changes, releases));
-    if (kind === 'receipt') reserveReceived(warehouse, posted);
-    return stock.markLate(changes, postedAt, date);
+    const goods = posted.filter(({ item }) => !isService(item)).map(({ line, item, batch = null, base, hold }) => ({ line, item, batch, base, hold }));
+    const step = stock.quality.posting({ document: id, reason, warehouse: warehouse ?? '', partner, lines: goods });
+    const releases = { own, boughtFor: side === 'purchase' && out ? boughtFor(posted, step.kept) : [] };
+    const postedAt = stock.write(id, changes, (moved) => protect(moved, releases), step.kept);
+    // What is inspected is reserved when it is accepted (rule 207).
+    if (kind === 'receipt') reserveReceived(warehouse, posted.filter(({ line }) => !step.inspected.includes(line)));
+    return stock.told(stock.markLate(changes, postedAt, date), step.done());
   };
 
   /** Rule 40. */
-  const reverse = (id: string, as: string, date: Day, by: PermissionSet[]): Again[] => {
+  const reverse = (id: string, as: string, date: Day, by: PermissionSet[]) => {
     allow(by, 'reverse a receipt or delivery');
     const original = documentOf(id);
     notTaken(as);
@@ -695,12 +702,14 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     // Only a wanted replacement lowers *to be replaced*.
     if (original.kind === 'return') checkFits(original.posted.filter((line) => line.replacement), 35);
     const own = settle(original, original.posted, false);
-    const releases = { own, boughtFor: original.kind === 'receipt' ? boughtFor(original.posted) : [] };
-    const postedAt = stock.write(as, changes, () => protect(changes, releases));
-    const lines = original.posted.map(({ base, ...line }) => ({ ...line, unit: undefined, quantity: formatDecimal(base) }));
+    const step = stock.quality.reversing(id);
+    const releases = { own, boughtFor: original.kind === 'receipt' ? boughtFor(original.posted, step.kept) : [] };
+    const postedAt = stock.write(as, changes, (moved) => protect(moved, releases), step.kept);
+    step.done();
+    const lines = original.posted.map(({ base, hold: _, ...line }) => ({ ...line, unit: undefined, quantity: formatDecimal(base) }));
     documents.set(as, { ...original, id: as, date, status: 'reversal', reverses: id, lines });
-    if (original.side === 'purchase' && original.kind === 'return') reserveReceived(original.warehouse, original.posted);
-    return stock.markTakenBack(changes, postedAt);
+    if (original.side === 'purchase' && original.kind === 'return') reserveReceived(original.warehouse, original.posted.filter(({ hold }) => hold === undefined));
+    return stock.told(stock.markTakenBack(changes, postedAt), []);
   };
 
   const fillBatches = (id: string, by: PermissionSet[]) => {
@@ -762,6 +771,8 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
       made.set(key, draft);
     };
 
+    /** Rule 218: the inspections and holds that keep goods of which a line gets less than is open. */
+    const keepers = new Set<string>();
     /** What this press gives to the lines, each from its own warehouse. */
     const given = new Map<StoredLine, bigint>();
     /** What draft deliveries from a warehouse, and those of this press, hold for the other lines beyond what these have reserved there. */
@@ -790,6 +801,12 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
         const wanted = smaller(quantity, line.reserved + there - own);
         quantity = smaller(quantity, line.reserved + notBelowZero(there - others.sum) - own);
         if (quantity < wanted) for (const id of others.ids) drafts.add(id);
+        // Rule 218: no more than is usable, also when more is reserved. Where nothing waits, is held or is blocked, all stays as it was.
+        const alsoGiven = [...given].reduce((sum, [other, base]) => (other.item === line.item && other.warehouse === line.warehouse ? sum + base : sum), 0n);
+        if (stock.isKeptBack(line.item, line.warehouse)) quantity = smaller(quantity, usable(line.item, line.warehouse) - own - alsoGiven);
+        if (quantity < openOf(order, line) - own) {
+          for (const one of stock.quality.keepers()) if (one.item === line.item && one.warehouse === line.warehouse) keepers.add(one.document);
+        }
       }
       if (quantity <= 0n) continue;
       put(from, line.warehouse, quantity);
@@ -816,7 +833,10 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
       }, by);
       return id;
     });
-    return { made: ids, ...(drafts.size > 0 ? { drafts: [...drafts] } : {}), ...(passedOver.length > 0 ? { passedOver } : {}) };
+    return {
+      made: ids, ...(drafts.size > 0 ? { drafts: [...drafts] } : {}), ...(passedOver.length > 0 ? { passedOver } : {}),
+      ...(keepers.size > 0 ? { keptBy: [...keepers] } : {}),
+    };
   };
 
   /** Rule 47: Order on ticked reorder levels. The orders are named `as-1`, `as-2` and so on. */
@@ -848,7 +868,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
   // ---- What stage 1's rules ask ----
 
   Object.assign(stock.orders, {
-    protect: (changes: Change[]) => protect(changes),
+    protect: (changes: Moved[]) => protect(changes),
     coming: (item: string, warehouse: string) => allLines().reduce((sum, { order, line }) => {
       if (line.item !== item || line.warehouse !== warehouse) return sum;
       return order.kind === 'purchase' ? sum + openOf(order, line) : sum - openOf(order, line);
@@ -977,7 +997,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
       usable: formatDecimal(usable(item, warehouse)),
       reserved: formatDecimal(reservedIn(item, warehouse)),
       free: formatDecimal(free(item, warehouse)),
-      projected: formatDecimal(usable(item, warehouse) + stock.orders.coming(item, warehouse)),
+      projected: formatDecimal(stock.project(item, warehouse)),
     }),
     /** The list *Reserved beyond stock*, with the orders that hold reservations. */
     reservedBeyond: beyond,
@@ -993,9 +1013,10 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
   };
   return {
     calls,
-    /** For `bills.ts` and `money.ts`. */
+    /** For `bills.ts`, `money.ts` and `quality.ts`. */
     inside: {
       customers, suppliers, orders, documents, orderOf, lineOf, partnerOf, notTaken, allLines, moved, movedOn, isLive, openOf, findPrice, findTaxRate, amountOf, written, fits,
+      reserveReceived, saveReturn,
     },
   };
 }
