@@ -1,4 +1,5 @@
 import { definePage } from '@objectstack/spec/ui';
+import { linesToRead } from './lines.js';
 
 const columns = ['movement_number', 'movement_type', 'reason', 'movement_date', 'created_by'];
 const draftsWith = (relationshipField: string, title: { en: string; 'zh-Hans': string }) => ({
@@ -16,31 +17,13 @@ const draftsWith = (relationshipField: string, title: { en: string; 'zh-Hans': s
   },
 });
 
-/** The grid of a draft count, to type the quantities into. Narrow enough that the item and the quantity are on a phone together. */
-const grid = (visibleWhen: string, more: { name: string; width: number }[] = []) => ({
-  type: 'record:line_items' as const,
-  visibleWhen: `record.status == 'draft' && ${visibleWhen}`,
-  properties: {
-    childObject: 'erp_stock_count_line',
-    relationshipField: 'stocktake',
-    columns: [
-      { name: 'item', width: 140 },
-      { name: 'counted_quantity', width: 90 },
-      { name: 'batch', width: 140 },
-      { name: 'scanned_barcode', width: 120 },
-      ...more,
-    ],
-    sort: [{ field: 'line_number', order: 'asc' as const }],
-  },
-});
-
 /**
  * The page of a count. Rule 22 takes an ordinary movement as having happened when it was posted, so what already left or came in on
  * paper is posted before the counting: the page lists the warehouse's draft movements above the count.
  *
- * While the count is a draft, its lines are a grid. Who may post it sees at its end what the system held and the difference, empty until
- * Work Out Differences has written them. Nobody else may read the two, and the grid would show their columns with nothing in them, so
- * there are two grids. Afterwards the lines are the ordinary list.
+ * While the count is a draft, who counts types the quantities into a grid on the page and saves every few lines. Who may post it finds Post
+ * and Work Out Differences on the page, and they must not stand beside quantities that are not saved. They read the lines, with what the
+ * system held and the difference, and enter quantities with Edit: see `linesToRead`. Afterwards everyone reads them.
  */
 export const CountPage = definePage({
   name: 'erp_count',
@@ -70,21 +53,31 @@ export const CountPage = definePage({
     ],
     details: [
       { type: 'record:details', properties: { sections: [{ group: 'count' }] } },
-      grid("current_user.hasCapability('erp_post_count')", [{ name: 'system_quantity', width: 110 }, { name: 'difference', width: 100 }]),
-      grid("!current_user.hasCapability('erp_post_count')"),
       {
-        type: 'record:related_list',
-        visibleWhen: "record.status == 'posted'",
+        type: 'record:line_items',
+        visibleWhen: "record.status == 'draft' && !current_user.hasCapability('erp_post_count')",
         properties: {
+          childObject: 'erp_stock_count_line',
+          relationshipField: 'stocktake',
+          // Narrow enough that the item and the quantity are on a phone together.
+          columns: [
+            { name: 'item', width: 140 },
+            { name: 'counted_quantity', width: 90 },
+            { name: 'batch', width: 140 },
+            { name: 'scanned_barcode', width: 120 },
+          ],
+          sort: [{ field: 'line_number', order: 'asc' }],
+        },
+      },
+      linesToRead(
+        {
           objectName: 'erp_stock_count_line',
           relationshipField: 'stocktake',
           // A phone shows the first four.
           columns: ['item', 'batch', 'counted_quantity', 'difference', 'system_quantity', 'counted_on', 'line_number'],
-          sort: [{ field: 'line_number', order: 'asc' }],
-          limit: 50,
-          title: { en: 'Lines', 'zh-Hans': '明细' },
         },
-      },
+        "record.status == 'posted' || current_user.hasCapability('erp_post_count')",
+      ),
     ],
   },
 });
