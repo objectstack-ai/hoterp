@@ -95,14 +95,13 @@ const totalOf = (amounts, currency) => {
 
 /**
  * For the hook of an order's line, after `itemOfLine` and `keptOnLine`: the price of a line that is saved without one, the amount, and the total
- * of the order. The line is as it will be in `line`, its item in `item`, and the order is held.
+ * of the order. The line is as it will be in `line`, as it is now in `before`, its item in `item`, and the order is held.
  *
  * - A price is looked for when the line is made, by whomever, and when a person saves it without one. When a person changes its item or its unit and
  *   enters no new price with that, the price is replaced, and is empty when there is none. A price that comes along unchanged is not a new one: a form may
  *   send every field.
  * - What an action writes to a line that is there gets no price, and writes nothing to the order: it can be a confirmed one.
- * - The line is read again with the others, after the order is held: `ctx.previous` is from before that, and somebody else may have changed the
- *   line meanwhile.
+ * - The database adds up the other lines, because reading a hundred of them takes longer than the rest of this.
  * - A deleted line leaves the total too.
  */
 export const priceOnLine = ({ object, field }: typeof SALES_ORDER | typeof PURCHASE_ORDER) => `
@@ -110,24 +109,24 @@ export const priceOnLine = ({ object, field }: typeof SALES_ORDER | typeof PURCH
         ${QUANTITIES}${ORDER_LINE_QUANTITY}${PRICING}
         const Order = ctx.api.object('${object}');
         const order = await Order.findOne({ where: { id: line.${field} } });
-        const fields = ['id', 'item', 'unit', 'quantity', 'price', 'discount', 'amount', 'confirmed', 'unit_changed', 'base_units_per_unit'];
-        const lines = order ? await ctx.api.object('${object}_line').find({ where: { ${field}: order.id }, fields, limit: 5000 }) : [];
-        const now = lines.find((other) => other.id === ctx.previous?.id);
-        const amounts = lines.filter((other) => other !== now).map((other) => other.amount);
-        if (order && item) {
-          const next = { ...now, ...ctx.input, item: item.id, unit: line.unit };
-          const none = next.price == null || next.price === '';
-          const ofAnother = now && (next.item !== now.item || next.unit !== now.unit) && Number(next.price) === Number(now.price);
-          if (none || ofAnother) {
-            const unit = next.unit === item.base_unit ? undefined : await ctx.api.object('erp_item_unit').findOne({ where: { item: item.id, unit: next.unit } });
-            const base_units_per_unit = baseUnitsOf(next, item, unit);
-            [next.price] = await findPrices('${object}', order, [{ item: item.id, unit: next.unit, base_unit: item.base_unit, base_units_per_unit }]);
-            ctx.input.price = next.price;
+        if (order) {
+          const Line = ctx.api.object('${object}_line');
+          const others = await Line.find({ where: { ${field}: order.id }, fields: ['id', 'amount'], limit: 5000 });
+          const amounts = others.filter((other) => other.id !== before?.id).map((other) => other.amount);
+          if (item) {
+            const none = line.price == null || line.price === '';
+            const ofAnother = before && (line.item !== before.item || line.unit !== before.unit) && Number(line.price) === Number(before.price);
+            if (none || ofAnother) {
+              const unit = line.unit === item.base_unit ? undefined : await ctx.api.object('erp_item_unit').findOne({ where: { item: item.id, unit: line.unit } });
+              const base_units_per_unit = baseUnitsOf({ ...line, ...ctx.input }, item, unit);
+              [ctx.input.price] = await findPrices('${object}', order, [{ item: item.id, unit: line.unit, base_unit: item.base_unit, base_units_per_unit }]);
+              line.price = ctx.input.price;
+            }
+            ctx.input.amount = amountOf(line, order.currency);
+            amounts.push(ctx.input.amount);
           }
-          ctx.input.amount = amountOf(next, order.currency);
-          amounts.push(ctx.input.amount);
+          const total = totalOf(amounts, order.currency);
+          if (order.total == null || Number(order.total) !== total) await Order.update({ total }, { multi: true, where: { id: order.id } });
         }
-        const total = order && totalOf(amounts, order.currency);
-        if (order && (order.total == null || Number(order.total) !== total)) await Order.update({ total }, { multi: true, where: { id: order.id } });
       }
 `;
