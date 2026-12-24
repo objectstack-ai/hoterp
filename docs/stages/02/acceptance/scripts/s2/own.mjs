@@ -1,0 +1,2 @@
+import {failures,say} from './or.mjs'; import * as a from './own1.mjs'; import * as b from './own2.mjs'; const all={...a,...b}; const want=(process.argv[2]||'ABCDEFGHIJKL').split(''); const run=async(k)=>{try{await all[k+'_']();}catch(e){say('  DIFF example',k,'stopped:',String(e.message).slice(0,400));}};
+if(process.env.JOB==='on') await Promise.all(want.map(run)); else for(const k of want) await run(k); say(failures(),'differences'); process.exit(0);

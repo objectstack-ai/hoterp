@@ -1,0 +1,1 @@
+await login('sara.lane'); await go('erp_sales_order'); await shot('ph-list'); const d=await newRec('erp_sales_order'); await addLine(d); await wait(500); await shot('ph-new'); console.log(await gridCols(d).catch(e=>e.message)); console.log((await d.ariaSnapshot()).slice(1500,5000));
