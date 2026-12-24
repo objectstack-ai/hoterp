@@ -122,11 +122,11 @@ export default defineStack({
   // then the source is held, and nothing is indexed or sent anywhere.
   knowledgeSources: Object.values(knowledge),
 
-  // The first version ships in English only. To add a language: a file in
+  // English is the source: labels are written in it. To add a language: a file in
   // src/translations/, its entry in the bundle there, and its tag here.
   i18n: {
     defaultLocale: 'en',
-    supportedLocales: ['en'],
+    supportedLocales: ['en', 'zh-Hans'],
     fallbackLocale: 'en',
     sourceLocale: 'en',
   },
