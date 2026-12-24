@@ -75,7 +75,7 @@ export interface Again { item: string; batch: string | null; warehouse?: string;
 export type Answer =
   | {
       ok: true;
-      /** Done, but these are to be counted again: rule 22a for a movement, what Post would refuse by rule 22 or 23 for a count. */
+      /** Done, but these are to be counted again: rule 22a for a movement, what Post would refuse by rule 13, 22 or 23 for a count. */
       again?: Again[];
     }
   | {
@@ -88,12 +88,12 @@ export type Answer =
       /** Rule 14: the first day that would end below zero, and with how much. */
       day?: Day;
       left?: string;
-      /** Rules 22 and 23: what to count again. */
+      /** Rules 13, 22 and 23 for a count: what to count again. */
       again?: Again[];
     };
 
 export const REASONS = {
-  receipt: ['purchase', 'returned by customer', 'made', 'opening stock', 'found', 'other'],
+  receipt: ['purchase', 'returned by customer', 'made', 'brought back', 'opening stock', 'found', 'other'],
   issue: ['sale', 'returned to supplier', 'used in making', 'own use', 'sample', 'scrap', 'other'],
 };
 export const CORRECTIONS = ['opening stock', 'found', 'scrap', 'other'];
@@ -200,11 +200,12 @@ export function createModel({ timeZone = 'UTC', now = Date.now }: ModelOptions =
       .sort((a, b) => compare(a.item, b.item) || compare(a.warehouse, b.warehouse) || compare(a.batch ?? '', b.batch ?? ''));
   };
 
+  /** Rule 13. */
+  const isClosed = (date: Day) => date <= (closings.at(-1) ?? '');
   /** Rules 12 and 13. */
   const checkDate = (date: Day) => {
     if (date > dayOf(now())) refuse(12, `${date} is later than today`);
-    const closedThrough = closings.at(-1);
-    if (closedThrough !== undefined && date <= closedThrough) refuse(13, `${date} is closed, through ${closedThrough}`);
+    if (isClosed(date)) refuse(13, `${date} is closed, through ${closings.at(-1)}`);
   };
   /** Rule 10. */
   const checkLineCount = ({ length }: unknown[]) => {
@@ -475,7 +476,7 @@ export function createModel({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     if (counted === null) delete line.system;
   };
 
-  /** What the system held (rule 20), after every check that Post makes but two: the lines that rules 22 and 23 refuse are told apart. */
+  /** What the system held (rule 20), after every check of Post but three: the lines that rules 13, 22 and 23 refuse are named. */
   const lookThrough = ({ warehouse, countedAt, lines }: StoredCount) => {
     checkLineCount(lines);
     checkWarehouse(warehouse);
@@ -498,30 +499,37 @@ export function createModel({ timeZone = 'UTC', now = Date.now }: ModelOptions =
       return [{ line, moment, since, system, change }];
     });
     if (counted.length === 0) refuse(21, 'Nothing was counted');
-    for (const { change } of counted) checkDate(change.date);
 
-    const touched = counted.filter(({ since, change }) => since.some((row) =>
+    // A line without a difference writes no row, so its day may be closed.
+    const closed = counted.filter(({ change }) => change.quantity !== 0n && isClosed(change.date));
+    const countedLater = ({ moment, change: { item, warehouse, batch } }: (typeof counted)[number]) =>
+      (countings.get(keyOf(item, warehouse, batch))?.countedAt ?? moment) > moment;
+    const touched = counted.filter((one) => countedLater(one) || one.since.some((row) =>
       counts.has(row.document) || row.reverses !== null || CORRECTIONS.includes(row.reason) ||
-      (dayOf(row.postedAt) > row.date && row.date <= change.date)));
+      (dayOf(row.postedAt) > row.date && row.date <= one.change.date)));
     // With rule 14: below zero now, or at the end of any day since the line's date.
     const missing = counted.filter(({ change }) => change.quantity < 0n && firstDayBelowZero(change) !== undefined);
-    return { counted, touched, missing };
+    const refused = [
+      { rule: 13, why: 'The day it was counted is closed', lines: closed },
+      { rule: 22, why: 'Corrected or counted since it was counted', lines: touched },
+      { rule: 23, why: 'More is missing than there was', lines: missing },
+    ];
+    return { counted, refused };
   };
 
   /** Rule 20: Work Out Differences. */
   const workOut = (id: string, by: PermissionSet[]): Again[] => {
     allow(by, 'post a count');
-    const { counted, touched, missing } = lookThrough(draftCount(id));
+    const { counted, refused } = lookThrough(draftCount(id));
     for (const { line, system } of counted) line.system = system;
-    return counted.filter((one) => touched.includes(one) || missing.includes(one)).map(({ line: { item, batch } }) => ({ item, batch }));
+    return counted.filter((one) => refused.some(({ lines }) => lines.includes(one))).map(({ line: { item, batch } }) => ({ item, batch }));
   };
 
   const postCount = (id: string, by: PermissionSet[]) => {
     allow(by, 'post a count');
     const count = draftCount(id);
-    const { counted, touched, missing } = lookThrough(count);
-    const refusals = [[22, 'Corrected since it was counted', touched], [23, 'More is missing than there was', missing]] as const;
-    for (const [rule, why, lines] of refusals) {
+    const { counted, refused } = lookThrough(count);
+    for (const { rule, why, lines } of refused) {
       if (lines.length === 0) continue;
       const again = lines.map(({ line: { item, batch } }) => ({ item, batch }));
       refuse(rule, `${why}: count ${again.map(({ item, batch }) => (batch === null ? item : `${item} ${batch}`)).join(', ')} again`, { again });
@@ -530,12 +538,12 @@ export function createModel({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     write(id, counted.map(({ change }) => change).filter(({ quantity }) => quantity !== 0n));
     for (const { line, moment, system, change: { item, warehouse, batch } } of counted) {
       line.system = system;
-      // Rule 22a, with or without a difference. An older counting that is posted later is not the last one.
+      // Rule 22a, with or without a difference. Rule 22 has seen to it that no later counting is there.
       const key = keyOf(item, warehouse, batch);
-      const before = countings.get(key);
-      const againSince = before?.againSince ?? null;
-      const last = before && before.countedAt > moment ? before : { item, warehouse, batch, countedAt: moment, count: id };
-      countings.set(key, { ...last, againSince: againSince !== null && moment > againSince ? null : againSince });
+      const againSince = countings.get(key)?.againSince ?? null;
+      countings.set(key, {
+        item, warehouse, batch, countedAt: moment, count: id, againSince: againSince !== null && moment > againSince ? null : againSince,
+      });
     }
     count.status = 'posted';
   };

@@ -7,7 +7,7 @@ const SEEDS = Array.from({ length: 40 }, (_, i) => i + 1);
 const all = (on: boolean) => Object.fromEntries(KINDS.map((kind) => [kind, on])) as Record<Kind, boolean>;
 
 /** Plays a story from the beginning, the way a posting card's test does. */
-function retell(options: Omit<StoryOptions, 'today'>, look: (model: Model, step: Step, answer: Answer) => void = () => {}) {
+function retell(options: Omit<StoryOptions, 'today'>, look: (model: Model, step: Step, answer: Answer, moments: number[]) => void = () => {}) {
   const steps = story({ today: TODAY, ...options });
   const moments: number[] = [];
   const places = world(TODAY);
@@ -17,7 +17,7 @@ function retell(options: Omit<StoryOptions, 'today'>, look: (model: Model, step:
   const answers = steps.map((step) => {
     moments.push((moment = step.do === 'next day' ? Date.parse(step.day) : moment + 60_000));
     const answer = play(model, step, moments, places);
-    look(model, step, answer);
+    look(model, step, answer, moments);
     return answer;
   });
   return { steps, answers, model };
@@ -57,7 +57,8 @@ describe('random stories', () => {
   it('between them do everything and meet every reason to refuse', () => {
     const met = new Set<number | string>();
     const accepted = new Set<string>();
-    const reasons = new Set<string | undefined>();
+    const reasons = { receipt: new Set<string>(), issue: new Set<string>() };
+    const refusedCounts = new Set<string>();
     const postings = { all: 0, accepted: 0 };
     let withLaterGap = 0;
     for (const seed of SEEDS) {
@@ -65,8 +66,12 @@ describe('random stories', () => {
       const papers = new Set<string>();
       let today = TODAY;
       let marked = 0;
-      retell({ seed }, (model, step, answer) => {
+      const started = new Map<string, { warehouse: string; countedAt?: number }>();
+      retell({ seed }, (model, step, answer, moments) => {
         if (step.do === 'next day') today = step.day;
+        if (step.do === 'start count') {
+          started.set(step.count, { warehouse: step.warehouse, countedAt: step.countedAfter === undefined ? undefined : moments[step.countedAfter] });
+        }
         if (step.do === 'start count' && (step.countedAt || step.countedAfter !== undefined)) papers.add(step.count);
         if (step.do === 'post' || step.do === 'reverse' || step.do === 'post count') {
           postings.all++;
@@ -74,6 +79,15 @@ describe('random stories', () => {
         }
         if (!answer.ok) {
           met.add(answer.rule);
+          if (step.do === 'post count' && answer.rule === 13) refusedCounts.add('of a closed day');
+          if (step.do === 'post count' && answer.rule === 22) {
+            // No row came since: only the counting itself says that there is a later one.
+            const { warehouse, countedAt } = started.get(step.count)!;
+            const rows = model.ledger().filter((row) => row.warehouse === warehouse && row.postedAt > (countedAt ?? Infinity));
+            if (countedAt !== undefined && answer.again!.every(({ item, batch }) => !rows.some((row) => row.item === item && row.batch === batch))) {
+              refusedCounts.add('older than a posted one, and nothing else');
+            }
+          }
           // Rule 14 on a later day than the document's own: checking that day alone would let it pass.
           if (step.do === 'post' && answer.day !== undefined && answer.day > model.movement(step.movement).date) laterGap = true;
           return;
@@ -81,8 +95,8 @@ describe('random stories', () => {
         accepted.add(step.do);
         if (step.do === 'start count' && step.group) accepted.add('count of a group');
         if (step.do === 'post') {
-          const { reason, lines } = model.movement(step.movement);
-          reasons.add(reason);
+          const { type, reason, lines } = model.movement(step.movement);
+          if (type !== 'transfer') reasons[type].add(reason!);
           if (lines.some((line) => line.batch !== undefined)) accepted.add('batches');
         }
         if (step.do === 'post count') {
@@ -99,7 +113,8 @@ describe('random stories', () => {
     }
     // Rule 4 is not among them: a story never tries to change the base unit of an item.
     expect([...met].sort()).toEqual([1, 2, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 21, 22, 23, 'document', 'role'].sort());
-    expect([...reasons].sort()).toEqual([...REASONS.receipt, ...REASONS.issue.filter((reason) => reason !== 'other'), undefined].sort());
+    for (const type of ['receipt', 'issue'] as const) expect([...reasons[type]].sort()).toEqual([...REASONS[type]].sort());
+    expect([...refusedCounts].sort()).toEqual(['of a closed day', 'older than a posted one, and nothing else']);
     // A warehouse that holds stock is the only one a story tries to close, so that step is always refused.
     expect([...accepted].sort()).toEqual([
       'batches', 'change unit', 'close', 'count of a group', 'count of an earlier day', 'count over two days', 'counted again', 'enter',

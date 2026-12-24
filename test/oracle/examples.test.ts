@@ -875,4 +875,44 @@ describe('before the first release', () => {
     expect(model.postCount('C', manager)).toEqual(OK);
     expect(model.onHand('DESK', 'MAIN')).toBe('87');
   });
+
+  it('EX-01-64 material that comes back', () => {
+    receive([['SCREW', 100]]);
+    expect(issue([['SCREW', 64]], { reason: 'used in making', by: clerk })).toEqual(OK);
+    expect(model.onHand('SCREW', 'MAIN')).toBe('36');
+    expect(receive([['SCREW', 10]], { reason: 'brought back', by: clerk })).toEqual(OK);
+    expect(model.onHand('SCREW', 'MAIN')).toBe('46');
+    expect(model.ledger().slice(1).map((row) => [row.quantity, row.reason])).toEqual([['-64', 'used in making'], ['10', 'brought back']]);
+  });
+
+  it('EX-01-65 an old count entered after a newer one', () => {
+    heldSinceT5([['DESK', 100]], -1);
+    count('new', [['DESK', 100]]);
+    expect(model.postCount('new', manager)).toEqual(OK);
+    clock = NOON;
+    model.startCount({ id: 'old', warehouse: 'MAIN', countedAt: NOON - 2 * DAY }, clerk);
+    model.enter('old', 'DESK', null, 97, clerk);
+    expect(model.postCount('old', manager)).toEqual(expect.objectContaining({ rule: 22, again: [{ item: 'DESK', batch: null }] }));
+    expect(model.count('old').status).toBe('draft');
+    expect(model.onHand('DESK', 'MAIN')).toBe('100');
+    expect(quantities()).toEqual(['100']);
+    expect(model.countings().map((counting) => counting.count)).toEqual(['new']);
+  });
+
+  it('EX-01-66 a closed day and a line that agrees', () => {
+    heldSinceT5([['DESK', 100], ['SCREW', 400]], -1);
+    count('C', [['DESK', 100], ['SCREW', 398]]);
+    clock = NOON;
+    expect(model.close(T(-1), manager)).toEqual(OK);
+    const again = [{ item: 'SCREW', batch: null }];
+    expect(model.workOut('C', manager)).toEqual({ ok: true, again });
+    expect(worked('C')).toEqual([['DESK', '100', '0'], ['SCREW', '400', '-2']]);
+    expect(model.postCount('C', manager)).toEqual(expect.objectContaining({ rule: 13, again }));
+    expect(model.onHand('SCREW', 'MAIN')).toBe('400');
+    model.enter('C', 'SCREW', null, null, clerk);
+    model.enter('C', 'SCREW', null, 398, clerk);
+    expect(model.postCount('C', manager)).toEqual(OK);
+    expect(rows().slice(2)).toEqual([['SCREW', '-2', T()]]);
+    expect([model.onHand('DESK', 'MAIN'), model.onHand('SCREW', 'MAIN')]).toEqual(['100', '398']);
+  });
 });

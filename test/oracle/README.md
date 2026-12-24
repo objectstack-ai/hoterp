@@ -36,7 +36,7 @@ for (const [i, step] of steps.entries()) {
   clock to midnight of `step.day` and answers with that moment. A test that cannot do so switches it off: `{ 'next day': false }`.
 - `countings()` says when goods were last counted, by which posted count, and since when they are to be counted again (rule 22a),
   also for goods at zero. An answer with `again` names such goods: a movement was posted but may be part of what was counted, or
-  Work Out Differences wrote its numbers although Post would refuse the count.
+  Work Out Differences wrote its numbers although Post would refuse the count by rule 13, 22 or 23.
 - `balances()` leaves out combinations at zero; the app may keep a row for them.
 - Quantities are text without trailing zeros. Sort the ledger rows of one document before comparing: their order is not a rule.
 - When several rules refuse a document, the app may name another one than the model. Compare that both refuse.

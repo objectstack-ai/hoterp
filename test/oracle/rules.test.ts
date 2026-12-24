@@ -565,16 +565,21 @@ describe('working out differences', () => {
     expect(model.countings()).toEqual([]);
   });
 
-  it('rule 20: it is for whoever may post the count, and any other rule refuses it too', () => {
+  it('rule 20: it is for whoever may post the count, and other rules than 13, 22 and 23 refuse it too', () => {
     model.startCount({ id: 'C', warehouse: 'MAIN' });
     expect(model.workOut('C')).toEqual(refusedBy(10));
     model.enter('C', 'DESK', null, null);
     expect(model.workOut('C')).toEqual(refusedBy(21));
     model.enter('C', 'DESK', null, 3);
     expect(model.workOut('C', ['clerk'])).toEqual(refusedBy('role'));
-    model.close(T());
-    expect(model.workOut('C')).toEqual(refusedBy(13));
+    model.saveWarehouse('MAIN', false);
+    expect(model.workOut('C')).toEqual(refusedBy(11));
     expect(system('C')).toEqual([undefined]);
+    model.saveWarehouse('MAIN');
+    model.close(T());
+    expect(model.workOut('C')).toEqual({ ok: true, again: [{ item: 'DESK', batch: null }] });
+    expect(system('C')).toEqual(['0']);
+    expect(model.postCount('C')).toEqual(refusedBy(13));
     model.close(T(-1));
     expect(model.postCount('C')).toEqual(OK);
     expect(model.workOut('C')).toEqual(refusedBy(8));
@@ -694,20 +699,39 @@ describe('overtaken counts, rule 22a', () => {
     post('I1', 'issue', [desk(1)], { date: T(-1) });
     const [{ againSince }] = model.countings();
     expect(againSince).toBe(model.ledger().at(-1)!.postedAt);
-    expect(post('I2', 'issue', [desk(1)], { date: T(-1) })).toEqual(names('C1'));
-    expect(model.countings()[0].againSince).toBe(againSince);
-    // Counted before the mark was set. Of what came since, nothing asks for a new count, as T−3 was before all of it.
-    expect(countDesks('paper', 100, { countedAt: NOON - 3 * DAY })).toEqual(OK);
-    expect(last()).toEqual(['C1', true]);
-    expect(countDesks('C2', 98)).toEqual(OK);
-    expect(last()).toEqual(['C2', false]);
+    // Counted at the very moment the mark was set, and so not after it.
+    expect(countDesks('C2', 99, { countedAt: againSince! })).toEqual(OK);
+    expect(post('I2', 'issue', [desk(1)], { date: T(-1) })).toEqual(names('C2'));
+    expect(model.countings()).toMatchObject([{ count: 'C2', againSince }]);
+    expect(countDesks('C3', 98)).toEqual(OK);
+    expect(last()).toEqual(['C3', false]);
   });
 
-  it('a counting posted later than a newer one is not the last', () => {
-    countDesks('new', 100);
-    countDesks('old', 100, { countedAt: NOON - 3 * DAY });
+  it('rule 22: goods counted later by a posted count refuse an older counting, and only those goods there', () => {
+    for (const code of ['LAMP', 'SOFA']) model.saveItem({ code, unit: 'piece', decimals: 0 });
+    const paper = (id: string, items: string[], warehouse = 'MAIN') => {
+      model.startCount({ id, warehouse, countedAt: NOON - 3 * DAY });
+      for (const item of items) model.enter(id, item, null, item === 'DESK' && warehouse === 'MAIN' ? 100 : 0);
+    };
+    paper('old', ['LAMP', 'DESK', 'SOFA']);
+    // A later count that is still a draft, or of another warehouse, is no reason.
+    model.startCount({ id: 'draft', warehouse: 'MAIN' });
+    model.enter('draft', 'DESK', null, 100);
+    countDesks('shop', 0, { warehouse: 'SHOP' });
+    expect(model.workOut('old')).toEqual(OK);
+    expect(countDesks('new', 100)).toEqual(OK);
+    const again = [{ item: 'DESK', batch: null }];
+    expect(model.workOut('old')).toEqual({ ok: true, again });
+    expect(model.postCount('old')).toMatchObject({ rule: 22, again });
+    paper('others', ['LAMP', 'SOFA']);
+    expect(model.postCount('others')).toEqual(OK);
     expect(last()).toEqual(['new', false]);
-    expect(post('I', 'issue', [desk(1)], { date: T(-1) })).toEqual(names('new'));
+  });
+
+  it('rule 22a: of two countings of the same moment, the one posted later is the last', () => {
+    countDesks('C1', 100, { countedAt: NOON - 2 * DAY });
+    expect(countDesks('C2', 100, { countedAt: NOON - 2 * DAY })).toEqual(OK);
+    expect(last()).toEqual(['C2', false]);
   });
 
   it('a refused movement marks nothing', () => {

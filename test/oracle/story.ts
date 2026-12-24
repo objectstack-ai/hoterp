@@ -319,7 +319,7 @@ export function story(options: StoryOptions): Step[] {
     // Batches are filled in from the stock of now, so an earlier date often does not fit.
     const date = fill && chance(0.7) ? day : someDate();
     const reason = {
-      receipt: () => pick(['purchase', 'purchase', 'returned by customer', 'made', 'opening stock', 'found', 'other']),
+      receipt: () => pick(['purchase', 'purchase', 'returned by customer', 'made', 'brought back', 'opening stock', 'found', 'other']),
       issue: () => pick(['sale', 'sale', 'used in making', 'own use', 'sample', 'returned to supplier', 'scrap', 'other']),
       transfer: () => undefined,
     }[type]();
@@ -458,9 +458,7 @@ export function story(options: StoryOptions): Step[] {
     }
   };
 
-  const tellClosing = () => {
-    // Yesterday, when goods counted yesterday may still wait on a draft.
-    const through = addDays(day, slip(0.1) ? 1 : daysTold() > 0 && openCounts.length > 0 && slip(0.2) ? -1 : -between(5, 14));
+  const tellClosing = (through = addDays(day, slip(0.1) ? 1 : -between(5, 14))) => {
     if (tell({ do: 'close', through, by: slip(0.1) ? 'clerk' : 'manager' }).ok) closedThrough = through;
   };
 
@@ -508,8 +506,25 @@ export function story(options: StoryOptions): Step[] {
     for (const { item, batch } of there.slice(from + 2, from + 3)) {
       if (chance(0.7)) tell({ do: 'enter', count, item, batch, quantity: found(item, warehouse, batch), by: 'clerk' });
     }
+    // What was counted yesterday can then no longer be posted.
+    if (on('closing') && slip(0.2)) tellClosing(addDays(day, -1));
     if (chance(0.8)) postOrKeep(count);
     else openCounts.push({ count });
+  };
+  /** Rule 22: a sheet of paper from just before a counting that found no difference is entered after it. */
+  const tellOldPaper = () => {
+    const quiet = model.countings().flatMap(({ item, warehouse, batch, countedAt }) => {
+      const countedAfter = moments.filter((moment) => moment < countedAt).length - 1;
+      const touched = model.ledger().some((row) =>
+        row.item === item && row.warehouse === warehouse && row.batch === batch && row.postedAt > moments[countedAfter]);
+      return countedAfter < 0 || touched ? [] : [{ item, warehouse, batch, countedAfter }];
+    });
+    if (quiet.length === 0) return;
+    const { item, warehouse, batch, countedAfter } = pick(quiet);
+    const count = newId('C');
+    tell({ do: 'start count', count, warehouse, countedAfter, by: 'clerk' });
+    tell({ do: 'enter', count, item, batch, quantity: found(item, warehouse, batch), by: 'clerk' });
+    tell({ do: 'post count', count, by: 'manager' });
   };
 
   const tellers: [weight: number, teller: () => void, ...needs: Kind[]][] = [
@@ -521,11 +536,12 @@ export function story(options: StoryOptions): Step[] {
     [2, tellLaterGap, 'refusals', 'dates in the past', 'receipt', 'issue', 'transfer'],
     [4, tellReversal, 'reversal'],
     [10, () => (openCounts.length === 0 || (openCounts.length < 3 && chance(0.2)) ? startCount() : goOnCounting()), 'count'],
-    [1, tellClosing, 'closing'],
+    [1, () => tellClosing(), 'closing'],
     [2, tellMasterData, 'master data'],
     [2, tellNextDay, 'next day'],
     [2, tellRecount, 'count'],
     [1, tellFoundLater, 'refusals', 'count', 'issue'],
+    [1, tellOldPaper, 'refusals', 'count'],
   ];
   const bag = tellers.filter(([, , ...needs]) => needs.every(on)).flatMap(([weight, teller]) => Array<() => void>(weight).fill(teller));
   if (bag.length === 0) throw new Error('Every kind of document is switched off');
