@@ -317,6 +317,24 @@ const REFUSALS = {
 
   // A barcode has one answer, across items and their other units
   BARCODE_UNKNOWN: { message: 'Line {{line}}: no item or unit has the barcode {{barcode}}.', status: 400, params: ['line', 'barcode'] },
+  // unit, named_unit: codes such as XBX, not names
+  BARCODE_CONTRADICTS: {
+    message:
+      'Line {{line}}: {{barcode}} is {{item}} in {{unit}}, but the line says {{named_item}} in {{named_unit}}. Enter the item and the unit, or only the barcode.',
+    status: 400,
+    params: ['line', 'barcode', 'item', 'unit', 'named_item', 'named_unit'],
+    reasons: {
+      // The item is the barcode's, and the line has its base unit, which nobody may have typed.
+      base_unit: {
+        message:
+          'Line {{line}}: {{barcode}} is {{item}} in {{unit}}, but the line says {{named_item}} in {{named_unit}}. Choosing an item fills in its base unit. If {{unit}} is right, enter it under Unit, or scan on a new line without choosing the item.',
+      },
+      item: { message: 'Line {{line}}: {{barcode}} is {{item}}, but the line says {{named_item}}. Enter the item, or only the barcode.' },
+      unit: {
+        message: 'Line {{line}}: {{barcode}} is {{item}} in {{unit}}, but the line says {{named_unit}}. Enter the item and the unit, or only the barcode.',
+      },
+    },
+  },
   BARCODE_TAKEN: { message: 'The barcode {{barcode}} already belongs to {{item}}.', status: 409, params: ['barcode', 'item'] },
 
   // The tree of item groups
