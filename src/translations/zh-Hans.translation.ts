@@ -145,7 +145,7 @@ export const zhHans: TranslationData = {
   reports: {
     erp_standstills_by_month: { label: '每月停机', description: '每台设备停机的时长和次数。小时数全部计入停机开始的月份。' },
     erp_maintenance_by_machine: { label: '各设备的维护工作', description: '每台设备已完成的工单和工时。' },
-    erp_maintenance_cost_by_machine: { label: '各设备的外协费用', description: '外协单位收取的费用，不含税。选择期间时，只计算期间内完成的工单。' },
+    erp_maintenance_cost_by_machine: { label: '各设备的外协费用', description: '外协单位收取的费用，不含税，包括已取消的工单。选择期间时，只计算期间内完成的工单。' },
     erp_parts_taken_by_machine: { label: '各设备领用的备件', description: '为每台设备从库存领用的备件，其中一部分可能已经退回。' },
     erp_parts_brought_back_by_machine: { label: '各设备退回的备件', description: '为每台设备领用后未使用而退回的备件。' },
     erp_parts_taken_by_job: { label: '各工单领用的备件', description: '为每张维护工单从库存领用的备件，其中一部分可能已经退回。' },
