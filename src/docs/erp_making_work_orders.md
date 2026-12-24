@@ -1,0 +1,139 @@
+---
+title: Work Orders
+description: Releasing, changing, finishing and cancelling a work order.
+order: 2
+---
+
+# Work Orders
+
+A **work order** says how much of a product to make, what for it is needed, and how far the work is. Production keeps them.
+
+| Status | What it means | What you can do |
+|---|---|---|
+| Draft | It is being planned. Nothing can be issued or reported for it. | Change it, **Release Order**, **Load Bill of Materials**, **Cancel Order**. Delete it if it was never released, or **Finish** it if it was |
+| Released | The workshop is at it. Materials are issued and pieces reported. | **Change Dates**, **Reopen**, **Finish**, **Cancel Order** if nothing is posted for it |
+| Finished | What is still open will not be made. | **Reopen** |
+| Cancelled | It will never be made. This is for good. | Copy it |
+
+**Copy** works in every status.
+
+## Entering a Work Order
+
+1. Open **Work Orders** and press **New**, on a phone the round **+** at the bottom right.
+2. Choose the **Product** and enter the **Quantity**.
+3. Leave the **Bill of Materials** empty to take the one that is active. To make the product by an older version, choose that one.
+4. Choose the **Warehouse for Materials** that they come from, and the **Warehouse for the Product** that the pieces go to. **Start On** and **Due On** may
+   stay empty. **May Make More By** left empty is that of the bill of materials; 0 is nothing more.
+5. Press **Create**. The draft gets its number, and the materials and operations of the bill of materials.
+
+Now change what is different for this job: press **Edit** to add, change or delete materials and operations. The bill of materials stays as it is, and a bill
+that changes later changes no order that exists.
+
+- **Per product.** The quantity of a material is for as many pieces as **The Bill Makes**. **Planned** is what the whole order needs, with waste, and it is
+  rounded up: 7 desks with 16 screws each and 5 percent waste need 118 screws, not 117.6.
+- **How it is taken.** *When reported* means that the stock goes down by itself when somebody reports the pieces. *By hand* means that somebody issues it. An
+  item with batches is always issued by hand, because only you know which batch it was.
+- **Another warehouse.** A material keeps the warehouse that it got when it was added. Changing the one of the order counts for the materials that you
+  add afterwards.
+- **A single job.** For a product that has no active bill of materials the order starts empty, and you enter what it needs. The quantities are then
+  for one piece. For a product that has one, save the order, then empty **Bill of Materials** and delete the materials and operations that this job does not
+  need.
+- **Repairs and repainting.** A material may be the product itself, issued by hand: two desks go out, are painted and come in again.
+
+**Load Bill of Materials** starts again: it replaces all materials and operations by those of the bill of materials that the order names. Use it when you have
+chosen another version. It works until the order is released for the first time.
+
+The product of an order does not change once it is saved. Delete the draft and make a new order for the other product.
+
+## Releasing
+
+Open the draft and press **Release Order**. Either the whole order is released or nothing changes, and the message says all that is to be put right. Every
+release raises the **Revision** by one, so that you can see whether the job sheet on the workbench is the latest.
+
+**What is not in the stock does not stop a release.** The message names what is missing and how much, so that you can buy or make it. Another order may count on the same stock.
+
+An order without operations gets one, called *Make* in the language of your company. The last operation is always one that is reported, because it brings the pieces into the stock.
+
+| Message | What to do |
+|---|---|
+| **The quantity … must be above zero**, **… has more decimals** | Correct the quantity of the order. |
+| **… is inactive** | The product, a material, a warehouse or a work center is no longer used. Choose another one, or ask who keeps the master data. |
+| **… is not reported** | A material is used at an operation that nobody reports. Mark the operation as reported, or choose another one for the material. |
+| **… so it is issued by hand** | Set the material to *by hand*. |
+| **It is due before it starts** | Correct one of the two dates. |
+| **… operations with number …** | Give each operation a number of its own. |
+| **At most 200 materials** | Make parts of the product on an order of their own. |
+
+## Changing a Released Order
+
+**Dates and note.** Press **Change Dates**. The order stays released.
+
+**Everything else.** Press **Reopen**. The order is a draft again, but it keeps its number and everything that is issued and reported. Change it, then
+press **Release Order** once more. ⚠️ Until then nothing can be issued, brought back or reported for it, so do not leave it open. **Being Changed** lists the orders that wait for
+that, with who reopened them and when.
+
+Two more desks: reopen, enter 12 instead of 10, release. Each material is then required for 12, and the next report also takes what the pieces that
+are already done need more.
+
+What a reopened order does not let you change:
+
+- **The product and the bill of materials.** Change the materials and operations on the order.
+- **Item and warehouse of a material that was released.** Set its quantity to zero and add a line for the other one.
+- **Deleting a material that was issued, brought back or taken**, or that a draft of an issue names. From then on it also stays *when reported* or *by hand*, as it is.
+- **Deleting an operation that has reports**, or no longer reporting it.
+- **The last operation, once pieces are reported.** Nothing comes after it.
+- **A quantity that is smaller than what is done.** If 6 desks are assembled, an order for 5 is not released.
+
+A material that is not needed any more can always be set to zero.
+
+## Finishing
+
+An order that is made in full is listed under **Ready to Finish**. It is not finished by itself, because materials may still come back. Bring back what is
+left over, then press **Finish**. You can also finish an order of which only a part was made: what is still open is not made then.
+
+Finish asks you to look again in two cases:
+
+- **… have been used but not yet taken from the stock.** Pieces were reported while a material was not there. Once it is, make a report for that operation without
+  pieces: it takes the material.
+- **… but no … was issued.** Pieces were made without a material that is issued by hand. Usually somebody forgot to issue it.
+
+If it is right as it is, tick **Finish Anyway**.
+
+The message then names what is left behind: pieces that wait before an operation, materials of which more was taken than the pieces needed, and drafts
+that cannot be posted any more. Work that somebody has started and not reported is taken off the list.
+
+If something turns up afterwards, press **Reopen** and then **Release Order**.
+
+## Cancelling
+
+**Cancel Order** is for an order for which nothing is posted. Reverse its issues and reports first, or finish it. A cancelled order stays in the list, so that its
+number is explained. A draft that was never released can also be deleted.
+
+## Copying
+
+**Copy** makes a new draft from any order: the same product, bill of materials, quantity, warehouses, materials and operations. Dates, the note and materials
+at zero are left out. The materials are those of the copied order, also when there is a new version of the bill of materials. To take that one, choose it
+and press **Load Bill of Materials**.
+
+## Reading the Numbers
+
+| On the order | |
+|---|---|
+| **To Make** | The quantity when it was last released |
+| **Made** | Good pieces that the last operation has reported |
+| **Open** | What is still to be made. Zero once the order is finished or cancelled |
+
+| Of an operation | |
+|---|---|
+| **Ready** | Pieces that lie in front of it and can be worked on now |
+| **Left to Do** | What it still has to pass on. Scrap of later operations is made again and counts here |
+
+| Of a material | |
+|---|---|
+| **Planned** | What the whole order needs |
+| **Used** | What was issued and taken, less what came back |
+| **Still Needed** | What the rest of the order needs. Pieces that were scrapped need it a second time |
+| **Owed** | Used by pieces that are reported, and not taken from the stock yet, because it was not there |
+| **More Than Planned** | Used beyond what the order needs |
+
+An AI assistant that is connected to HotERP can release and finish orders for you: see [Working With an AI Assistant](./erp_stock_agents.md). It asks you first.

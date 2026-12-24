@@ -1,5 +1,8 @@
 // One file per object, exported under the object's name.
 export { erp_batch } from './batch.js';
+export { erp_bill_of_materials } from './bill-of-materials.js';
+export { erp_bill_of_materials_line } from './bill-of-materials-line.js';
+export { erp_bill_of_materials_operation } from './bill-of-materials-operation.js';
 export { erp_customer } from './customer.js';
 export { erp_customer_address } from './customer-address.js';
 export { erp_delivery } from './delivery.js';
@@ -18,6 +21,10 @@ export { erp_maintenance_notice } from './maintenance-notice.js';
 export { erp_maintenance_plan } from './maintenance-plan.js';
 export { erp_maintenance_plan_part } from './maintenance-plan-part.js';
 export { erp_maintenance_plan_step } from './maintenance-plan-step.js';
+export { erp_material_issue } from './material-issue.js';
+export { erp_material_issue_line } from './material-issue-line.js';
+export { erp_production_report } from './production-report.js';
+export { erp_production_report_cost } from './production-report-cost.js';
 export { erp_purchase_order } from './purchase-order.js';
 export { erp_purchase_order_line } from './purchase-order-line.js';
 export { erp_purchase_receipt } from './purchase-receipt.js';
@@ -37,3 +44,7 @@ export { erp_stock_movement_line } from './stock-movement-line.js';
 export { erp_supplier } from './supplier.js';
 export { erp_supplier_item } from './supplier-item.js';
 export { erp_warehouse } from './warehouse.js';
+export { erp_work_center } from './work-center.js';
+export { erp_work_order } from './work-order.js';
+export { erp_work_order_material } from './work-order-material.js';
+export { erp_work_order_operation } from './work-order-operation.js';
