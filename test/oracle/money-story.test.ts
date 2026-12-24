@@ -1,0 +1,201 @@
+import { describe, expect, it } from 'vitest';
+import { booksOf, broken } from './holds';
+import { createModel, type Answer, type Model } from './model';
+import { brokenMoney, moneyBooksOf, writtenIntoClosed, type MoneyBooks } from './money-holds';
+import { MONEY_KINDS, MONEY_STEPS } from './money-story';
+import { KINDS, play, settle, story, world, type AnyStep, type Kind, type StoryOptions } from './story';
+
+const TODAY = '2026-12-23';
+const SEEDS = Array.from({ length: 40 }, (_, i) => i + 1);
+
+/** Plays a story with bills from the beginning, the way a posting card's test does. */
+function retell(options: Omit<StoryOptions, 'today'>, look: (model: Model, step: AnyStep, answer: Answer) => void = () => {}) {
+  const steps = story({ today: TODAY, trade: true, money: true, length: 300, ...options });
+  const moments: number[] = [];
+  const places = world(TODAY, true, options.making !== undefined, true);
+  let moment = Date.parse(TODAY);
+  const model = createModel({ now: () => moment, billing: true });
+  settle(model, places);
+  const answers = steps.map((step) => {
+    moments.push((moment = step.do === 'next day' ? Date.parse(step.day) : moment + 60_000));
+    const answer = play(model, step, moments, places);
+    look(model, step, answer);
+    return answer;
+  });
+  return { steps, answers, model };
+}
+const NOTHING: MoneyBooks = { items: [], entries: [], bills: [], payments: [], billed: [], exports: [] };
+
+describe('random stories with bills and payments', () => {
+  it.each(SEEDS.slice(0, 25))('seed %i leaves what the design promises', (seed) => {
+    let books = NOTHING;
+    let closed = '';
+    let state: string | undefined;
+    const { model } = retell({ seed }, (model, step, answer) => {
+      const now = moneyBooksOf(model);
+      const told = JSON.stringify([now, model.money.matches(), model.ledger(), model.orders().map((id) => model.order(id))]);
+      expect(brokenMoney(now), JSON.stringify(step)).toEqual([]);
+      expect(writtenIntoClosed(books, now, closed), JSON.stringify(step)).toEqual([]);
+      if (!answer.ok && state !== undefined) expect(told, `${JSON.stringify(step)} was refused`).toBe(state);
+      [books, state, closed] = [now, told, model.accountsClosedThrough()];
+    });
+    expect(broken(booksOf(model))).toEqual([]);
+  });
+
+  it('are the same for the same seed, and leave the stories without bills as they were', () => {
+    expect(story({ seed: 7, today: TODAY, trade: true, money: true })).toEqual(story({ seed: 7, today: TODAY, trade: true, money: true }));
+    expect(story({ seed: 7, today: TODAY, trade: true, money: false })).toEqual(story({ seed: 7, today: TODAY, trade: true }));
+  });
+
+  it('reach what bills and payments can do, and most of what refuses them', () => {
+    const met = new Set<string>();
+    const accepted = new Set<string>();
+    const postings = { all: 0, accepted: 0 };
+    for (const seed of SEEDS) {
+      const { model } = retell({ seed }, (now, step, answer) => {
+        const isPosting = step.do === 'post money bill' || step.do === 'post payment';
+        if (isPosting) postings.all++;
+        if (!answer.ok) return void met.add(`${MONEY_STEPS.has(step.do) ? 'money' : step.do} ${answer.rule}`);
+        if (isPosting) postings.accepted++;
+        accepted.add(step.do);
+        if (step.do === 'post money bill') {
+          const { side, kind, lines, currency, total, accepted: isAccepted } = now.money.showBill(step.bill);
+          const orders = new Set(lines.flatMap(({ goods }) => (goods && 'order' in goods ? [goods.order] : [])));
+          const which = [
+            `${side} ${kind}`, currency, ...(total === '0' ? ['a total of zero'] : []), ...(isAccepted ? ['a difference accepted'] : []), ...(orders.size > 1 ? ['one bill for several orders'] : []),
+            ...lines.map(({ goods, credits, quantity, forGoodsSentBack }) =>
+              (forGoodsSentBack ? 'for goods sent back' : credits ? `${side} credit ${quantity === null ? 'price only' : 'with quantity'}` : goods && 'movement' in goods ? 'a plain line' : '')),
+          ];
+          for (const one of which) accepted.add(one);
+        }
+        if (step.do === 'post payment') {
+          const { kind, lines } = now.money.payment(step.payment);
+          accepted.add(kind);
+          for (const { order, writeOff } of lines) if (order || writeOff) accepted.add(order ? 'a deposit' : 'paid and written off');
+        }
+        if (step.do === 'bill' && answer.passedOver) accepted.add('an order passed over');
+      });
+      if (model.money.matches().some(({ items }) => items.some((item) => item.includes('/')))) accepted.add('a deposit used');
+      for (const { id } of model.money.exports()) {
+        const { bills, matches } = model.money.exported(id);
+        if (bills.some(({ reverses }) => reverses !== null)) accepted.add('a reversal exported');
+        if (matches.some(({ isUndo }) => isUndo)) accepted.add('an Undo exported');
+      }
+    }
+    const rules = [30, 52, 54, 55, 56, 57, 58, 59, 60, 62, 63, 64, 65, 66, 68, 69, 71, 72, 86, 87, 90, 'role'];
+    expect(rules.filter((rule) => !met.has(`money ${rule}`))).toEqual([]);
+    expect(['confirm 85', 'post document 85', 'reverse document 40', 'reverse 59', 'cancel 32'].filter((one) => !met.has(one))).toEqual([]);
+    const all = [
+      ...MONEY_STEPS, 'sales bill', 'sales credit', 'sales opening', 'sales settled outside', 'purchase bill', 'purchase credit', 'purchase opening', 'purchase settled outside',
+      'USD', 'JPY', 'KWD', 'a total of zero', 'a difference accepted', 'one bill for several orders', 'for goods sent back', 'a plain line', 'sales credit price only',
+      'sales credit with quantity', 'purchase credit price only', 'purchase credit with quantity', 'received', 'paid back', 'paid', 'received back', 'a deposit', 'a deposit used',
+      'paid and written off', 'an order passed over', 'a reversal exported', 'an Undo exported',
+    ];
+    expect(all.filter((name) => !accepted.has(name))).toEqual([]);
+    expect(postings.accepted / postings.all).toBeGreaterThan(2 / 3);
+  });
+
+  it('hold nothing that is refused when refusals are off', () => {
+    for (const seed of SEEDS) {
+      const { steps, answers } = retell({ seed, kinds: { refusals: false } });
+      expect(steps.length).toBeGreaterThanOrEqual(300);
+      expect(answers.filter((answer) => !answer.ok)).toEqual([]);
+    }
+  });
+
+  it('hold only the kinds that are switched on, and dates in the past only when asked for', () => {
+    const off = Object.fromEntries(KINDS.map((kind) => [kind, false])) as Record<Kind, boolean>;
+    const none = Object.fromEntries(MONEY_KINDS.map((kind) => [kind, false]));
+    const doneBy = (money: StoryOptions['money']) =>
+      new Set(SEEDS.slice(0, 10).flatMap((seed) => retell({ seed, kinds: { ...off, receipt: true, reversal: true }, money }).steps.map((step) => step.do)).filter((step) => MONEY_STEPS.has(step)));
+    expect([...doneBy(none)]).toEqual([]);
+    expect(doneBy({ ...none, "suppliers' bills": true })).toContain('post money bill');
+    expect(doneBy({ ...none, "suppliers' bills": true })).not.toContain('save payment');
+    expect(doneBy({ ...none, payments: true })).toContain('post payment');
+    expect(doneBy({ ...none, exports: true })).toEqual(new Set(['make export', 'take back money export']));
+    const { model } = retell({ seed: 3, kinds: { 'dates in the past': false, 'next day': false } });
+    expect(new Set(model.money.bills().map((id) => model.money.showBill(id)).filter(({ status }) => status !== 'draft').map(({ date }) => date))).toEqual(new Set([TODAY]));
+  });
+
+  it('say the same in the balance, the ageing, the statement and the figures of a month', () => {
+    const [from, middle, next] = ['2026-11-01', '2026-12-20', '2026-12-21'];
+    for (const seed of SEEDS.slice(0, 20)) {
+      const { money } = retell({ seed }).model;
+      const through = '2026-12-26';
+      for (const side of ['sales', 'purchase'] as const) {
+        for (const day of [middle, through]) {
+          for (const row of money.ageing(side, day)) {
+            const { partner, currency, total } = row;
+            const shown = money.statement(side, partner, { currency, from, to: day });
+            expect([shown.end, shown.rows.at(-1)?.balance]).toEqual([total, total]);
+            expect(money.balance(side, partner, { currency, through: day })).toBe(total);
+            const { before } = money.statement(side, partner, { currency, from: next, to: through });
+            if (day === middle) expect(before).toBe(total);
+          }
+        }
+        const months = [money.monthOfMoney(from, middle), money.monthOfMoney(next, through), money.monthOfMoney(from, through)];
+        const [first, second, both] = months.map((month) => month[side].billed);
+        expect(Number(first) + Number(second), `seed ${seed}`).toBeCloseTo(Number(both), 5);
+      }
+    }
+  });
+
+  it('leave the figures of a day as they were when something is reversed later', () => {
+    let looked = 0;
+    for (const seed of SEEDS.slice(0, 25)) {
+      let today = TODAY;
+      let yesterday = '';
+      let figures = '';
+      retell({ seed, kinds: { 'dates in the past': false } }, (model, step, answer) => {
+        if (step.do === 'next day') [yesterday, today] = [today, step.day];
+        if (yesterday === '') return;
+        const now = JSON.stringify(model.money.monthOfMoney('2000-01-01', yesterday));
+        if ('as' in step && step.do.startsWith('reverse') && 'date' in step && (step.date ?? today) > yesterday && answer.ok) {
+          looked++;
+          expect(now, `seed ${seed}: ${JSON.stringify(step)}`).toBe(figures);
+        }
+        figures = now;
+      });
+    }
+    expect(looked).toBeGreaterThan(50);
+  });
+
+  it('can be told together with those of making', () => {
+    for (const seed of SEEDS.slice(0, 8)) {
+      const { model, answers } = retell({ seed, making: true, kinds: { refusals: false } });
+      expect(answers.filter(({ ok }) => !ok)).toEqual([]);
+      expect(brokenMoney(moneyBooksOf(model))).toEqual([]);
+      expect(model.making.orders().length).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe('the checks', () => {
+  /** A story in which everything happened, with one thing changed. */
+  let told: MoneyBooks | undefined;
+  const books = () => (told ??= moneyBooksOf(retell({ seed: 1 }).model));
+  const wrong = (change: (books: MoneyBooks) => void) => {
+    const copy = structuredClone(books());
+    change(copy);
+    return brokenMoney(copy);
+  };
+  const posted = (kind: string) => (one: { kind: string; status: string }) => one.kind === kind && one.status === 'posted';
+
+  it('find nothing in the model', () => expect(brokenMoney(books())).toEqual([]));
+  it('find an open amount that its entries do not give', () =>
+    expect(wrong(({ items }) => (items[0].open = '0.01'))).toContainEqual(expect.stringContaining('its entries say otherwise')));
+  it('find an entry that is missing', () => expect(wrong(({ entries }) => entries.splice(entries.findIndex(({ kind }) => kind === 'matched'), 1))).not.toEqual([]));
+  it('find an entry on another day', () =>
+    expect(wrong(({ entries }) => (entries.find(({ kind }) => kind === 'matched')!.date = '2026-01-01'))).toContainEqual(expect.stringContaining('is open on 2026-01-01')));
+  it('find a tax that does not add up', () =>
+    expect(wrong(({ bills }) => (bills.find((bill) => posted('bill')(bill) && bill.taxes.length > 0)!.taxes[0].tax = '0.01'))).toContainEqual(expect.stringContaining('do not add up')));
+  it('find a wrong billed quantity', () =>
+    expect(wrong(({ billed }) => (billed.find((one) => one.billed !== '0')!.billed = '0.5'))).toContainEqual(expect.stringContaining('by the documents')));
+  it('find a document that was exported twice', () => expect(wrong(({ exports, payments }) => exports.push([payments[0].id], [payments[0].id]))).not.toEqual([]));
+  it('find what was written into a closed day', () => {
+    const later = structuredClone(books());
+    later.entries.push({ ...later.entries[0], amount: '1' });
+    expect(writtenIntoClosed(books(), later, '2026-12-31')).toHaveLength(1);
+    expect(writtenIntoClosed(books(), later, '2020-01-01')).toEqual([]);
+  });
+});

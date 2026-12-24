@@ -209,7 +209,7 @@ describe('jobs', () => {
     const answer = workshop.finishJob(job, {}, PRIYA);
     expect(repairs()).toEqual([expect.objectContaining({
       equipment: 'LIFT', status: 'open', assignedTo: 'Priya', foundBy: job, what: 'B', plannedFor: T(), reportedBy: 'Priya',
-      steps: [{ step: 1, what: 'B', result: null, note: 'chain worn', repair: null }],
+      steps: [{ step: 1, what: 'B', result: null, note: 'chain worn', repair: null, fromSystem: true }],
     })]);
     expect(answer).toEqual({ ok: true, repair: repairs()[0].id });
     begin();
@@ -622,5 +622,153 @@ describe('cost and roles', () => {
       expect(changePlan('P', { nextDue: T(5) } as Partial<Plan>)).toEqual(no);
       expect(nextDue('P')).toBe(T(-40));
     });
+  });
+});
+
+describe('answers to the skeleton', () => {
+  const no = refusedBy('role');
+  const stays = refusedBy('document');
+  const machine = (code: string, active = true) => workshop.saveEquipment({ code, responsible: 'Dana', active }, DANA);
+
+  it('EX-06-60 taking a line off a job', () => {
+    stock(['BELT', 2], ['FILTER', 10]);
+    plan('P', '90 days', T(30), { steps: ['Check the chain'], parts: [{ item: 'BELT', quantity: 1 }, { item: 'FILTER', quantity: 2 }] });
+    const job = makeNow('P');
+    workshop.startJob(job, {}, PRIYA);
+    expect(workshop.addStep(job, 'Check the horn', PRIYA)).toEqual(OK);
+    expect(workshop.removeStep(job, 2, TECHNICIAN)).toEqual(OK);
+    expect([workshop.removeStep(job, 1, TECHNICIAN), workshop.removeStep(job, 1, DANA)]).toEqual([stays, stays]);
+    expect(workshop.removePart(job, 2, TECHNICIAN)).toEqual(OK);
+    const draft = madeBy(workshop.askForParts(job, 'MAIN', TECHNICIAN));
+    expect(workshop.movement(draft).lines).toEqual([expect.objectContaining({ item: 'BELT', quantity: '1' })]);
+    expect(workshop.removePart(job, 1, TECHNICIAN)).toEqual(refusedBy(172));
+    expect(workshop.save({ id: draft, type: 'issue', reason: 'own use', from: 'MAIN', job, lines: [] }, CLERK.sets)).toEqual(OK);
+    expect(workshop.removePart(job, 1, TECHNICIAN)).toEqual(OK);
+    expect(workshop.askForParts(job, 'MAIN', TECHNICIAN)).toEqual({ ok: true, made: [] });
+    workshop.setStep(job, 1, { result: 'does not apply' }, TECHNICIAN);
+    expect(workshop.finishJob(job, {}, TECHNICIAN)).toEqual(OK);
+    expect(workshop.job(job)).toMatchObject({ status: 'done', steps: [{ what: 'Check the chain' }], parts: [] });
+    expect(workshop.job(makeNow('P'))).toMatchObject({
+      steps: [{ what: 'Check the chain', result: null }], parts: [{ item: 'BELT', quantity: '1' }, { item: 'FILTER', quantity: '2' }],
+    });
+  });
+
+  it('EX-06-61 a step that became a repair', () => {
+    const job = madeBy(workshop.saveJob({ kind: 'repair', equipment: 'LIFT', what: 'It brakes badly', assignedTo: 'Priya' }, PRIYA));
+    workshop.addStep(job, 'Check the brake', PRIYA);
+    workshop.setStep(job, 1, { result: 'not OK', note: 'pads worn' }, PRIYA);
+    const { repair } = workshop.finishJob(job, { workDone: 'Looked at it' }, PRIYA) as { repair: string };
+    const theStep = [expect.objectContaining({ what: 'Check the brake', note: 'pads worn', result: null })];
+    expect(repairs().map(({ id }) => id)).toEqual([job, repair]);
+    expect(workshop.job(repair).steps).toEqual(theStep);
+    expect(workshop.reopenJob(job, DANA)).toEqual(OK);
+    expect(workshop.removeStep(job, 1, PRIYA)).toEqual(stays);
+    expect(workshop.removeStep(repair, 1, PRIYA)).toEqual(stays);
+    expect(workshop.setStep(repair, 1, { what: 'Check the horn' }, PRIYA)).toEqual(stays);
+    expect(workshop.addStep(repair, 'Clean', PRIYA)).toEqual(OK);
+    expect(workshop.removeStep(repair, 2, PRIYA)).toEqual(OK);
+    expect(workshop.job(repair).steps).toEqual(theStep);
+  });
+
+  it('EX-06-62 deleting a machine', () => {
+    const remove = () => workshop.deleteEquipment('PRESS', DANA);
+    machine('PRESS');
+    expect(remove()).toEqual(OK);
+    expect(workshop.machines()).not.toContain('PRESS');
+
+    machine('PRESS');
+    plan('P', '1 months', T(30), { equipment: 'PRESS' });
+    expect(remove()).toEqual(stays);
+    expect(workshop.deletePlan('P', DANA)).toEqual(OK);
+    expect(remove()).toEqual(OK);
+
+    machine('PRESS');
+    workshop.enterStandstill({ equipment: 'PRESS', from: at(T(-1), '08:00'), to: at(T(-1), '10:00'), cause: 'other' }, DANA);
+    expect(remove()).toEqual(stays);
+    expect(workshop.deleteStandstill(workshop.standstills()[0].id, DANA)).toEqual(OK);
+    expect(remove()).toEqual(OK);
+
+    machine('PRESS');
+    stock(['OIL', 20]);
+    issue([['OIL', '0.5']], { equipment: 'PRESS' });
+    expect(remove()).toEqual(stays);
+    expect(machine('PRESS', false)).toEqual(OK);
+    expect(workshop.equipment('PRESS').active).toBe(false);
+    expect(workshop.deleteEquipment('LIFT', TECHNICIAN)).toEqual(no);
+  });
+
+  it('EX-06-63 a machine that rests does not stand still', () => {
+    const yesterday = (time: string) => at(T(-1), time);
+    expect(machine('LIFT', false)).toEqual(OK);
+    expect(workshop.standsStill('LIFT', { cause: 'breakdown' }, TECHNICIAN)).toEqual(refusedBy(151));
+    expect(workshop.enterStandstill({ equipment: 'LIFT', from: yesterday('08:00'), to: yesterday('10:00'), cause: 'other' }, DANA)).toEqual(OK);
+    expect(workshop.standstills()).toEqual([expect.objectContaining({ hours: '2' })]);
+    expect(workshop.enterStandstill({ equipment: 'LIFT', from: yesterday('12:00'), cause: 'other' }, DANA)).toEqual(refusedBy(151));
+
+    begin();
+    expect(workshop.standsStill('LIFT', { cause: 'breakdown', since: yesterday('08:00') }, TECHNICIAN)).toEqual(OK);
+    expect(machine('LIFT', false)).toEqual(OK);
+    expect(workshop.standstills()).toEqual([expect.objectContaining({ from: yesterday('08:00'), to: NOON })]);
+    expect(workshop.equipment('LIFT').standingSince).toBeNull();
+    expect(workshop.reportFault({ equipment: 'LIFT', what: 'It leaks' }, EMPLOYEE)).toEqual(refusedBy(151));
+  });
+
+  it('EX-06-64 answers that do not apply', () => {
+    const since = at(T(-1), '08:00');
+    const fault = (answers = {}) => workshop.reportFault({ equipment: 'LIFT', what: 'It leaks', ...answers }, EMPLOYEE);
+    const standstill = { equipment: 'LIFT', from: since, to: null as number | null, cause: 'breakdown' };
+    expect(fault({ standsStill: false, standsStillSince: since })).toEqual(refusedBy(162));
+    expect(workshop.jobs()).toEqual([]);
+
+    const first = madeBy(fault());
+    expect(workshop.equipment('LIFT').standingSince).toBeNull();
+    done(first, T(), { workDone: 'Tightened', runsAgain: true });
+    expect(workshop.standstills()).toEqual([]);
+
+    const second = madeBy(fault({ standsStillSince: since }));
+    expect(workshop.standstills()).toEqual([expect.objectContaining(standstill)]);
+    expect(workshop.startJob(second, { stops: true }, PRIYA)).toEqual(OK);
+    expect(workshop.job(second).status).toBe('in progress');
+    done(second, T(), { workDone: 'New hose' });
+    expect(workshop.standstills()).toEqual([expect.objectContaining(standstill)]);
+    expect(workshop.equipment('LIFT').standingSince).toBe(since);
+    expect(workshop.runsAgain('LIFT', { since: at(T(-1), '09:30') }, PRIYA)).toEqual(OK);
+    expect(workshop.standstills()).toEqual([expect.objectContaining({ ...standstill, to: at(T(-1), '09:30'), hours: '1.5' })]);
+  });
+
+  /** Without the files: the model has no import. */
+  it('EX-06-65 two plans of one name', () => {
+    const yearly = (id: string, equipment: string) => tryPlan(id, '1 years', T(30), { equipment, name: 'Yearly service' });
+    expect([yearly('of LIFT', 'LIFT'), yearly('of SAW', 'SAW')]).toEqual([OK, OK]);
+    expect(yearly('second', 'LIFT')).toEqual(stays);
+    expect(changePlan('of LIFT', { every: 2 })).toEqual(OK);
+    expect(workshop.plans().map((id) => workshop.plan(id).every)).toEqual([2, 1]);
+  });
+
+  /** Without the file. */
+  it('EX-06-66 a hundred steps', () => {
+    const steps = Array.from({ length: 100 }, (_, index) => `Step ${index + 1}`);
+    const parts = Array(50).fill({ item: 'BELT', quantity: 1 });
+    plan('P', '30 days', T(30), { steps, parts });
+    expect(changePlan('P', { steps: [...steps, 'One more'] })).toEqual(stays);
+    expect(changePlan('P', { parts: [...parts, parts[0]] })).toEqual(stays);
+    expect(changePlan('P', { steps: [...steps.filter((step) => step !== 'Step 37'), 'One more'] })).toEqual(OK);
+    expect(workshop.plan('P').steps).toHaveLength(100);
+    expect(workshop.plan('P').steps.at(-1)).toBe('One more');
+  });
+
+  it('EX-06-67 taken and brought back', () => {
+    stock(['FILTER', 10], ['OIL', 20]);
+    const job = madeBy(workshop.saveJob({ kind: 'maintenance', equipment: 'SAW', what: 'Look' }));
+    issue([['FILTER', 3]], { job });
+    issue([['FILTER', 2], ['OIL', 1, 'US gallon']], { equipment: 'SAW' });
+    bringBack([['FILTER', 1]], { job });
+    expect(workshop.reverse(issue([['FILTER', 5]], { job }), 'back')).toEqual(OK);
+    expect(workshop.takenAndBroughtBackOnJob(job, PRIYA)).toEqual({ taken: { FILTER: '3' }, broughtBack: { FILTER: '1' } });
+    expect(workshop.usedOnJob(job)).toEqual({ FILTER: '2' });
+    expect(workshop.takenAndBroughtBackOnEquipment('SAW', PRIYA)).toEqual({ taken: { FILTER: '5', OIL: '3.785' }, broughtBack: { FILTER: '1' } });
+    expect(workshop.usedOnEquipment('SAW')).toEqual({ FILTER: '4', OIL: '3.785' });
+    expect(Object.fromEntries(workshop.balances().map(({ item, onHand }) => [item, onHand]))).toEqual({ FILTER: '6', OIL: '16.215' });
+    expect(() => workshop.takenAndBroughtBackOnJob(job, EMPLOYEE)).toThrow('may not read stock movements');
   });
 });

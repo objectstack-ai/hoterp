@@ -33,7 +33,12 @@ const choose = async (line: Locator, picker: number, name: string) => {
   await line.getByRole('cell').filter({ has: page.getByRole('button', { name: 'Browse all records' }) }).nth(picker).getByRole('button').first().click();
   await page.getByRole('option', { name }).click();
 };
-const edit = (page: Page, object: string, id: string) => page.goto(`${room.app.origin}/_console/apps/app.objectstack.hoterp/${object}/record/${id}/edit`);
+/** The saved lines come after the page, and replace a line that was added before them: objectstack-ai/objectstack#44936. So this waits for them. */
+const edit = async (page: Page, object: string, id: string) => {
+  const lines = page.waitForResponse((response) => response.url().includes(`/data/${object}_line?`) && response.url().includes('sort='));
+  await page.goto(`${room.app.origin}/_console/apps/app.objectstack.hoterp/${object}/record/${id}/edit`);
+  await (await lines).finished();
+};
 
 // The grid copies the fields that a line and the record chosen on it have in common, unless the column says no.
 test('a purchase order line for a sales order line takes nothing from it, not its price either', async ({ page }) => {
