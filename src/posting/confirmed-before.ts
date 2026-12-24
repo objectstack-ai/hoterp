@@ -45,7 +45,13 @@ export const keptOnLine = ({ object, number, field }: typeof SALES_ORDER | typeo
           throw { code: 'LINE_IS_NAMED',${moved.reason} params: { ...(await paramsOfLine()), other } };
         }${
           object === 'erp_sales_order' ? `
-        await ctx.api.object('erp_purchase_order_line').update({ sales_order_line: null }, { multi: true, where: { sales_order_line: before.id } });` : ''
+        // One by one, those of an order by their numbers as Confirm writes them, or the two wait for each other. Sorted here and not by the database.
+        const Named = ctx.api.object('erp_purchase_order_line');
+        for (let links; !links || links.length === 500; ) {
+          links = await Named.find({ where: { sales_order_line: before.id }, fields: ['id', 'purchase_order', 'line_number'], limit: 500 });
+          const inOrder = (a, b) => (a.purchase_order === b.purchase_order ? a.line_number - b.line_number : a.purchase_order < b.purchase_order ? -1 : 1);
+          for (const { id } of links.sort(inOrder)) await Named.update({ id, sales_order_line: null });
+        }` : ''
         }
       }
 `;

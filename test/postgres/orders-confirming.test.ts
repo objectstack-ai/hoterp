@@ -73,4 +73,18 @@ describe('Confirming and reserving with several people at once', () => {
       expect(await room.line('sales', order.lines[0])).toMatchObject({ ordered: quantity, open: quantity, reserved: quantity });
     }
   });
+
+  it('a sales order line is deleted while a purchase order that names it on many lines is confirmed', async () => {
+    const desk = await newDesk(1);
+    for (let round = 0; round < 4; round++) {
+      const [order] = await drafts(1, () => [{ item: desk, quantity: 12 }]);
+      const purchase = await room.draftOrder('purchase', { with: 'MILL', lines: Array.from({ length: 12 }, () => ({ item: desk, quantity: 1, sales_order_line: order.lines[0] })) });
+      const confirming = room.act('purchase', 'confirm', purchase);
+      await new Promise((resolve) => setTimeout(resolve, round * 100));
+      expect(await room.call('sales', 'DELETE', `/data/erp_sales_order_line/${order.lines[0]}`)).toMatchObject({ ok: true });
+      expect(await confirming).toMatchObject({ ok: true });
+      const lines = await room.rows('erp_purchase_order_line', { purchase_order: purchase.id });
+      expect(lines.map((line) => line.sales_order_line)).toEqual(Array(12).fill(null));
+    }
+  });
 });
