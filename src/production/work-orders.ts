@@ -36,6 +36,30 @@ export interface WorkOrders {
   operationsOf(id: string): Promise<Operation[]>;
 }
 
+/**
+ * What every button of a work order does first. It goes behind `WORK_ORDERS` and `ORDER_NUMBERS`. An action body has the system's rights, so it checks for the
+ * caller that they may see the order, which the platform read as the caller for `ctx.record`, and that they may keep work orders.
+ */
+export interface WorkOrderButtons {
+  /** The id of the order that the button is on, for a caller who may press it. */
+  pressedOn(): string;
+  /**
+   * Step 1: changes the status of the order from the first of these states that it has, or refuses with the state it is in. Answers the order as it is then.
+   * With the same status twice it holds the order. `reason` is that of WORK_ORDER_IS_DRAFT.
+   */
+  takeOwn(id: string, moves: [from: WorkOrder['status'], to: WorkOrder['status']][], reason?: string): Promise<WorkOrder>;
+  /** What the numbers of an order are worked out from: its materials and operations, the items of both and of the product, and their decimals. */
+  everythingOf(order: WorkOrder): Promise<{
+    order: WorkOrder; materials: Material[]; operations: Operation[]; items: Map<string, Record<string, unknown>>; decimals: Map<string, number>;
+  }>;
+  /** YYYY-MM-DD of a date as it is read. */
+  dayOnly(date: unknown): string;
+  /** Number and name, as in '10 Assemble'. */
+  titleOf(operation: Operation): string;
+  /** A few names as one text, and what is left out of a long list as '…'. */
+  listOf(names: string[]): string;
+}
+
 export type WorkOrder = Record<string, unknown> & {
   id: string;
   order_number: string;
@@ -78,6 +102,15 @@ export type Operation = Record<string, unknown> & {
 };
 
 export const WORK_ORDER_REFUSALS = ['DOCUMENT_NOT_FOUND', 'WORK_ORDER_NOT_RELEASED'] satisfies RefusalCode[];
+export const WORK_ORDER_BUTTON_REFUSALS = [
+  ...WORK_ORDER_REFUSALS,
+  'NOT_ALLOWED',
+  'DOCUMENT_BUSY',
+  'WORK_ORDER_IS_DRAFT',
+  'WORK_ORDER_ALREADY_RELEASED',
+  'WORK_ORDER_IS_FINISHED',
+  'WORK_ORDER_IS_CANCELLED',
+] satisfies RefusalCode[];
 
 export const WORK_ORDERS = `
 const materialsOf = (work_order) => ctx.api.object('erp_work_order_material').find({ where: { work_order }, orderBy: [{ field: 'line_number', order: 'asc' }], limit: 500 });
@@ -95,4 +128,37 @@ const takeWorkOrder = async (id) => {
   if (!held) refuseNotReleased(order);
   return { order, materials: await materialsOf(id), operations: await operationsOf(id) };
 };
+`;
+
+export const WORK_ORDER_BUTTONS = `
+const Order = ctx.api.object('erp_work_order');
+const pressedOn = () => {
+  if (!ctx.user || !ctx.record || ctx.recordLoadDenied) throw { code: 'DOCUMENT_NOT_FOUND' };
+  if (!callerMay('erp_keep_work_orders')) throw { code: 'NOT_ALLOWED' };
+  return ctx.recordId;
+};
+const refuseState = ({ order_number: document, status }, reason) => {
+  const code = { draft: 'WORK_ORDER_IS_DRAFT', released: 'WORK_ORDER_ALREADY_RELEASED', finished: 'WORK_ORDER_IS_FINISHED', cancelled: 'WORK_ORDER_IS_CANCELLED' }[status];
+  throw { code, ...(status === 'draft' && reason ? { reason } : {}), params: { document } };
+};
+const takeOwn = async (id, moves, reason) => {
+  for (let tries = 1; ; tries++) {
+    let taken = false;
+    for (const [from, to] of moves) taken ||= await takeDocument('erp_work_order', id, from, to);
+    const order = await Order.findOne({ where: { id } });
+    if (!order) throw { code: 'DOCUMENT_NOT_FOUND' };
+    if (taken) return order;
+    if (!moves.some(([from]) => from === order.status)) refuseState(order, reason);
+    // It changed from one of these states to another between two tries.
+    if (tries === 100) throw { code: 'DOCUMENT_BUSY', params: { document: order.order_number } };
+  }
+};
+const everythingOf = async (order) => {
+  const materials = await materialsOf(order.id);
+  const items = await byId('erp_item', [order.product, ...materials.map(({ item }) => item)]);
+  return { order, materials, operations: await operationsOf(order.id), items, decimals: new Map([...items].map(([id, { decimals }]) => [id, Number(decimals)])) };
+};
+const dayOnly = (date) => String(date).slice(0, 10);
+const titleOf = ({ operation_number, name }) => operation_number + ' ' + name;
+const listOf = (names) => names.slice(0, 10).join(', ') + (names.length > 10 ? ', …' : '');
 `;
