@@ -7,8 +7,9 @@ type By = Role | User;
 type Params = Record<string, unknown>;
 export const JOB = 'erp_maintenance_job';
 export const STEP = 'erp_maintenance_job_step';
-export const dayOf = (value: unknown) => (value == null ? null : String(value).slice(0, 10));
-export const momentOf = (value: unknown) => (value == null ? null : Date.parse(String(value)));
+/** A day as the app answers it, or as PostgreSQL does. */
+export const dayOf = (value: unknown) => (value == null ? null : value instanceof Date ? value.toLocaleDateString('sv') : String(value).slice(0, 10));
+export const momentOf = (value: unknown) => (value == null ? null : Number(new Date(value as string)));
 /** An answer that is a refusal with this code. The numbers and names in its message are checked where they matter. */
 export const refused = (code: string, message?: string) => expect.objectContaining({ ok: false, code, ...(message ? { message: expect.stringContaining(message) } : {}) });
 
