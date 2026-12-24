@@ -84,7 +84,10 @@ test('Sales confirms the ticked drafts, one that is refused is named, and one ti
   const draft = (line: object) => room.draftOrder('sales', { with: 'SOUTH', lines: [{ item: 'DESK', quantity: 1, ...line }] });
   const [later, sooner, wrong] = [await draft({ promised_on: day(9) }), await draft({ promised_on: day(2) }), await draft({ quantity: 1.5 })];
   const status = async ({ id }: { id: string }) => (await room.rows('erp_sales_order', { id }))[0].status;
-  const tick = (...orders: { number: string }[]) => Promise.all(orders.map(({ number }) => page.getByRole('row').filter({ hasText: number }).getByRole('checkbox').click()));
+  const tick = async (...orders: { number: string }[]) => {
+    for (const { number } of orders) await page.getByRole('row').filter({ hasText: number }).getByRole('checkbox').click();
+    await expect(page.getByText(`${orders.length} selected`)).toBeVisible();
+  };
   const inTheBar = page.getByRole('region', { name: 'Bulk actions' }).getByRole('button', { name: 'Confirm', exact: true });
   await openAs(page, room.app, room.users.sales, 'erp_sales_order/view/drafts');
   await tick(later, sooner, wrong);
