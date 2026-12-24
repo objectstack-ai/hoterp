@@ -18,6 +18,9 @@ export const ORDER_REFUSALS = {
   ORDER_IS_CANCELLED: { message: '{{document}} 已取消，不能恢复。如需再次订购相同内容，请复制它。' },
   ORDER_WAS_CONFIRMED: { message: '{{document}} 曾经确认过，不能删除。请取消它；如果已有收货或发货，请关闭它。' },
 
+  CURRENCY_MISSING: { message: '请填写币种。{{party}} 没有币种，公司也没有设置默认币种。' },
+  ADDRESS_OF_ANOTHER: { message: '{{address}} 不是 {{customer}} 的地址。请在“送货地点”中选择该客户的地址，或留空。' },
+
   ZERO_ON_NEW_LINE: { message: '第 {{line}} 行：{{item}} 的数量为零。请填写数量，或删除这一行。只有以前确认过的行才可以是零。' },
 
   PRICE_MISSING: {
@@ -143,7 +146,10 @@ export const ORDER_REFUSALS = {
     },
   },
 
-  KIND_STAYS: { message: '{{item}} 已在订单上或已有出入库记录，不能再在库存物料和服务之间更改。' },
+  KIND_STAYS: {
+    message: '{{item}} 已在订单上或已有出入库记录，不能再在库存物料和服务之间更改。',
+    reasons: { levels: { message: '{{item}} 有补货设置，因此仍是库存物料。请先删除它的补货设置。' } },
+  },
   ITEM_IS_ORDERED: { message: '{{item}} 已在订单上，不能再修改基本单位和小数位数。' },
   SERVICE_NOT_IN_STOCK: {
     message: '{{item}} 是服务，服务没有库存。',
