@@ -45,6 +45,18 @@ export const ORDER_REFUSALS = {
     params: ['document'],
   },
 
+  // What an order takes from its customer or supplier
+  CURRENCY_MISSING: {
+    message: 'Enter a currency. {{party}} has none, and no default currency is set for the company.',
+    status: 400,
+    params: ['party'],
+  },
+  ADDRESS_OF_ANOTHER: {
+    message: '{{address}} is not an address of {{customer}}. Choose one of theirs under Deliver To, or leave it empty.',
+    status: 400,
+    params: ['address', 'customer'],
+  },
+
   // 26: what a line asks for
   ZERO_ON_NEW_LINE: {
     message: 'Line {{line}}: the quantity of {{item}} is zero. Enter one, or delete the line. Only a line that was confirmed before may be zero.',
@@ -52,7 +64,7 @@ export const ORDER_REFUSALS = {
     params: ['line', 'item'],
   },
 
-  // 28: prices. Their decimals and limits are on the fields (rule 27), and the platform says what is wrong with them.
+  // 28: prices. That a price is for a unit the item has is UNIT_NOT_OF_ITEM, like the unit of a line. Their decimals and limits are on the fields (rule 27), and the platform says what is wrong with them.
   PRICE_MISSING: {
     message: '{{document}} is not confirmed. Enter a price on each line. Zero is a price too.',
     status: 409,

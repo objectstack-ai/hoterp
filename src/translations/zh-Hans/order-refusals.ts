@@ -24,6 +24,9 @@ export const ORDER_REFUSALS = {
 
   ZERO_ON_NEW_LINE: { message: '第 {{line}} 行：{{item}} 的数量为零。请填写数量，或删除这一行。只有以前确认过的行可以为零。' },
 
+  CURRENCY_MISSING: { message: '请填写币种。{{party}} 没有设置币种，公司也没有默认币种。' },
+  ADDRESS_OF_ANOTHER: { message: '{{address}} 不是 {{customer}} 的地址。请在“收货地址”中选择该客户的地址，或留空。' },
+
   PRICE_MISSING: {
     message: '{{document}} 没有确认。请逐行填写价格，零也是价格。',
     reasons: {

@@ -220,7 +220,7 @@ describe('Orders, receipts and deliveries', () => {
     for (const object of Object.keys(by) as (keyof typeof by)[]) {
       expect(await codes(object)).toEqual(['OIL', 'SCREW', 'TABLE']);
       const [{ id }] = await room.rows(object, { item: room.idOf('DESK') });
-      await room.call(by[object], 'PATCH', `/data/${object}/${id}`, { item_code: 'MINE', item: room.idOf('GLUE'), unit: UNITS.litre });
+      await room.call(by[object], 'PATCH', `/data/${object}/${id}`, { item_code: 'MINE', item: room.idOf('GLUE'), unit: UNITS.kilogram });
       expect(await codes(object)).toEqual(['GLUE', 'OIL', 'SCREW']);
     }
     await changed('DESK');

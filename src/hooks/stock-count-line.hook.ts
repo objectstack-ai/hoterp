@@ -16,6 +16,7 @@ import { refusals } from '../posting/refusals.js';
  *   formulas of the line, the difference and `batch_key`, and everything they read.
  * - A barcode is looked up without the spaces around it, among the items and then their other units, sets the item, and is emptied. The
  *   line stays in the base unit.
+ * - A service is refused, because it is never in stock (rule 50).
  * - An item and batch is on a count once. The write to the count makes two people who add the same one wait for each other.
  *
  * Load Stock, Post and Work Out Differences write lines without this hook, which saves a sandbox of 30 ms for each: they set what its
@@ -29,7 +30,7 @@ export const KeepCountingMoment = defineHook({
   events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
   condition: P`previous == null ? (record.line_number == null || (record.counted_quantity != null && record.counted_on == null)) : record.system_quantity == previous.system_quantity`,
   runAs: 'system', // the status of the count is read-only for a person
-  refusals: refusals('JUST_POSTED', 'LINE_STAYS', 'DOCUMENT_BUSY', 'ITEM_MISSING', 'BARCODE_UNKNOWN', 'ITEM_ALREADY_COUNTED'),
+  refusals: refusals('JUST_POSTED', 'LINE_STAYS', 'DOCUMENT_BUSY', 'ITEM_MISSING', 'BARCODE_UNKNOWN', 'ITEM_ALREADY_COUNTED', 'SERVICE_NOT_IN_STOCK'),
   body: {
     language: 'js',
     source: `
@@ -79,11 +80,13 @@ export const KeepCountingMoment = defineHook({
         const { counted_quantity = null, batch = null } = line;
         Object.assign(ctx.input, { counted_quantity, batch, difference: null, batch_key: null });
       }
-      if (same || !id) return;
+      if (same) return;
+      const item = await ctx.api.object('erp_item').findOne({ where: { id: line.item } });
+      if (item?.kind === 'service') throw { code: 'SERVICE_NOT_IN_STOCK', reason: 'line', params: { ...params, item: item.code } };
+      if (!id) return;
       const others = await ctx.api.object('erp_stock_count_line').find({ where: { stocktake: line.stocktake, item: line.item, batch_key: line.batch || '-' }, limit: 2 });
       const other = others.find(({ id }) => id !== ctx.previous?.id);
       if (!other) return;
-      const item = await ctx.api.object('erp_item').findOne({ where: { id: line.item } });
       const batch = line.batch && (await ctx.api.object('erp_batch').findOne({ where: { id: line.batch } }));
       const twice = { line: String(other.line_number), item: item.code };
       throw { code: 'ITEM_ALREADY_COUNTED', ...(batch ? { reason: 'batch', params: { ...twice, batch: batch.batch_number } } : { params: twice }) };

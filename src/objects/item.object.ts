@@ -1,3 +1,4 @@
+import { P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 
 /** Something that is kept in stock, or a service, which never is (rule 50). An item from before there were services has no kind and counts as stock. */
@@ -97,4 +98,12 @@ export const Item = ObjectSchema.create({
       inlineHelpText: 'An inactive item can still be issued, moved and counted, but no longer received.',
     },
   },
+  validations: [
+    {
+      name: 'erp_service_not_in_batches',
+      type: 'script',
+      condition: P`record.kind == 'service' && record.batch_tracked == true`,
+      message: 'A service is never in stock, so it is not kept in batches. Untick Kept in Batches, or choose the kind Stock.',
+    },
+  ],
 });
