@@ -131,6 +131,11 @@ const REFUSALS = {
     message: '{{document}} has {{lines}} lines, and at most 500 are posted at once. Split it into several documents.',
     status: 400,
     params: ['document', 'lines'],
+    reasons: {
+      filled: {
+        message: 'With its batches filled in {{document}} would have {{lines}} lines, and at most 500 are posted at once. Split it into several documents first.',
+      },
+    },
   },
 
   // 11: inactive items and warehouses

@@ -1,6 +1,137 @@
 import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
-import { NOT_BUILT_YET, refusals } from '../posting/refusals.js';
+import { QUANTITIES } from '../posting/quantities.js';
+import { refusals } from '../posting/refusals.js';
+
+/**
+ * Rule 17 of docs/stages/01/design.md: splits the lines of a draft issue or transfer that have no batch over the batches on hand.
+ *
+ * It starts with a write to the movement on condition that it is a draft, as every change of a line does (rule 8). Post and other
+ * people's changes wait for that write, so the movement stays as it was read until the lines are written. Stock is not held: Post
+ * checks it again.
+ *
+ * It gives the lines it writes their base quantity, so that the line hook passes them by, and numbers them itself
+ * (src/posting/posting.ts).
+ *
+ * The body has the system's rights, so it checks for the caller that they may see the movement, which the platform read as the caller
+ * for `ctx.record`, and that they may enter movements. What else is read here belongs to that movement.
+ */
+const FILL = `
+if (!ctx.user || !ctx.record || ctx.recordLoadDenied) throw { code: 'DOCUMENT_NOT_FOUND' };
+if (!(ctx.user.systemPermissions ?? []).includes('erp_enter_stock')) throw { code: 'NOT_ALLOWED' };
+const Movement = ctx.api.object('erp_stock_movement');
+const Line = ctx.api.object('erp_stock_movement_line');
+const id = ctx.recordId;
+
+const inChunks = (list, size) => Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, (i + 1) * size));
+/** Every record that has one of these values in a field, read page by page: nothing limits how many batches an item has. */
+const recordsOf = async (object, field, values, where = {}) => {
+  const found = [];
+  for (const some of inChunks([...new Set(values)], 100)) {
+    let page;
+    do {
+      const after = page ? [{ id: { $gt: page[page.length - 1].id } }] : [];
+      page = await ctx.api.object(object).find({
+        where: { $and: [where, { [field]: { $in: some } }, ...after] }, orderBy: [{ field: 'id', order: 'asc' }], limit: 1000,
+      });
+      found.push(...page);
+    } while (page.length === 1000);
+  }
+  return found;
+};
+const placeOf = (item, batch) => item + '|' + batch;
+/** By UTF-16 code unit, never by the collation of the database. */
+const compare = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
+
+return await ctx.api.transaction(async () => {
+  const drafts = await Movement.update({ status: 'draft' }, { multi: true, where: { id, status: 'draft' } });
+  const movement = await Movement.findOne({ where: { id } });
+  if (!movement) throw { code: 'DOCUMENT_NOT_FOUND' };
+  const { movement_number: document, from_warehouse: warehouse } = movement;
+  if (drafts !== 1) throw { code: 'ALREADY_POSTED', params: { document } };
+  if (movement.movement_type === 'receipt') throw { code: 'NOTHING_TO_FILL' };
+  const lines = await Line.find({ where: { stock_movement: id }, orderBy: [{ field: 'line_number', order: 'asc' }], limit: 501 });
+  if (lines.length > 500) throw { code: 'TOO_MANY_LINES', params: { document, lines: String(await Line.count({ where: { stock_movement: id } })) } };
+
+  const items = new Map((await recordsOf('erp_item', 'id', lines.map((line) => line.item))).map((item) => [item.id, item]));
+  const inOtherUnits = lines.filter((line) => line.unit !== items.get(line.item).base_unit).map((line) => line.item);
+  const units = new Map((await recordsOf('erp_item_unit', 'item', inOtherUnits)).map((unit) => [unit.item + '|' + unit.unit, unit]));
+  /** The base quantity in hundred-thousandths, 0 for a line that breaks rule 1 or 2. */
+  const baseOf = (line) => {
+    const { refusal, base_quantity } = baseQuantity(line, items.get(line.item), units.get(line.item + '|' + line.unit));
+    return refusal ? 0 : whole(base_quantity);
+  };
+  const without = lines.filter((line) => !line.batch && items.get(line.item).batch_tracked);
+
+  // What is free: on hand now, less what the lines of this movement that name a batch take.
+  const balances = (await recordsOf('erp_stock_balance', 'item', without.map((line) => line.item), { warehouse, on_hand: { $gt: 0 } }))
+    .filter((balance) => balance.batch);
+  const free = new Map(balances.map((balance) => [placeOf(balance.item, balance.batch), whole(balance.on_hand)]));
+  for (const line of lines) {
+    const place = placeOf(line.item, line.batch);
+    if (free.has(place)) free.set(place, free.get(place) - baseOf(line));
+  }
+
+  // In which order it is taken: earliest expiry, earliest day on which any came in, batch number.
+  const date = String(movement.movement_date).slice(0, 10);
+  const batches = (await recordsOf('erp_batch', 'id', balances.map((balance) => balance.batch)))
+    .map((batch) => ({ ...batch, last_day: batch.expires_on ? String(batch.expires_on).slice(0, 10) : '9999-12-31' }))
+    .filter((batch) => batch.last_day >= date);
+  const cameIn = new Map();
+  for (const some of inChunks(batches, 100)) {
+    const rows = await ctx.api.object('erp_stock_ledger').aggregate({
+      where: { item: { $in: [...new Set(some.map((batch) => batch.item))] }, batch: { $in: some.map((batch) => batch.id) }, quantity: { $gt: 0 } },
+      groupBy: ['batch'],
+      aggregations: [{ function: 'min', field: 'ledger_date', alias: 'first_day' }],
+    });
+    for (const row of rows) cameIn.set(row.batch, String(row.first_day).slice(0, 10));
+  }
+  batches.sort((a, b) =>
+    compare(a.last_day, b.last_day) || compare(cameIn.get(a.id), cameIn.get(b.id)) || compare(a.batch_number, b.batch_number));
+  const batchesOf = new Map();
+  for (const batch of batches) batchesOf.set(batch.item, [...(batchesOf.get(batch.item) || []), batch.id]);
+
+  // Lines that did not come through the line hook may have a higher number than the last one it gave.
+  let last = Math.max(movement.last_line_number || 0, ...lines.map((line) => line.line_number || 0));
+  let left = 0;
+  const changed = [];
+  const added = [];
+  for (const line of without) {
+    let missing = baseOf(line);
+    const parts = [];
+    for (const batch of missing ? batchesOf.get(line.item) || [] : []) {
+      const place = placeOf(line.item, batch);
+      const taken = Math.min(free.get(place), missing);
+      if (taken <= 0) continue;
+      parts.push([batch, taken]);
+      free.set(place, free.get(place) - taken);
+      missing -= taken;
+    }
+    if (missing || !parts.length) left++;
+    if (!parts.length) continue;
+    if (missing) parts.push([null, missing]);
+    const [first, ...others] = parts.map(([batch, quantity]) => ({
+      batch, quantity: fromWhole(quantity), unit: items.get(line.item).base_unit, base_units_per_unit: 1, base_quantity: fromWhole(quantity),
+    }));
+    changed.push({ line, first });
+    for (const other of others) added.push({ stock_movement: id, item: line.item, line_number: ++last, ...other });
+  }
+
+  // Rule 10 for the lines there would be. Nothing is written yet but the status, which the refusal takes back.
+  const total = lines.length + added.length;
+  if (total > 500) throw { code: 'TOO_MANY_LINES', reason: 'filled', params: { document, lines: String(total) } };
+
+  // The line hook passes a line by only when its base quantity changes, and one that is taken from a single batch keeps it. Emptied
+  // here in one write, such lines are passed by too: 500 of them took 24 seconds and take 8.
+  const kept = changed.filter(({ line, first }) => line.base_units_per_unit === 1 && line.base_quantity === first.base_quantity);
+  for (const some of inChunks(kept, 100))
+    await Line.update({ base_units_per_unit: null, base_quantity: null }, { multi: true, where: { id: { $in: some.map(({ line }) => line.id) } } });
+  for (const { line, first } of changed) await Line.update({ id: line.id, ...first });
+  for (const some of inChunks(added, 100)) await Line.insert(some);
+  if (added.length) await Movement.update({ id, last_line_number: last });
+  return { outcome: !without.length ? 'nothing' : left ? 'partly' : 'filled', left };
+}, { require: true });
+`;
 
 export const FillInBatches = defineAction({
   name: 'erp_fill_in_batches',
@@ -13,6 +144,12 @@ export const FillInBatches = defineAction({
   visible: P`record.status == 'draft' && record.movement_type in ['issue', 'transfer']`,
   description: 'Splits each line without a batch over the batches on hand, the one that expires first coming first.',
   successMessage: 'Batches are filled in.',
-  refusals: refusals('NOT_BUILT_YET', 'DOCUMENT_NOT_FOUND', 'ALREADY_POSTED', 'NOTHING_TO_FILL', 'JUST_POSTED'),
-  body: { language: 'js', source: NOT_BUILT_YET, capabilities: ['api.read', 'api.write', 'api.transaction'], timeoutMs: 30_000 },
+  outcomeMessages: {
+    partly: 'Not every line has a batch. Lines still without one: {{ result.left }}.',
+    nothing: 'No line needs a batch.',
+  },
+  refreshAfter: true,
+  refusals: refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'ALREADY_POSTED', 'NOTHING_TO_FILL', 'TOO_MANY_LINES'),
+  // The platform's ceiling, as for Post.
+  body: { language: 'js', source: `${QUANTITIES}${FILL}`, capabilities: ['api.read', 'api.write', 'api.transaction'], timeoutMs: 30_000 },
 });
