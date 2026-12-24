@@ -1419,7 +1419,3 @@ describe('from the second calculation', () => {
     expect(model.order('P').revision).toBe(2);
   });
 });
-
-it('fails on purpose, to be taken out again', () => {
-  expect(1).toBe(2);
-});

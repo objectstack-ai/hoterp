@@ -836,7 +836,3 @@ describe('running low', () => {
     expect(model.levels()).toMatchObject([{ usable: '20', low: false, suggested: null }]);
   });
 });
-
-it('fails on purpose, to be taken out again', () => {
-  expect(1).toBe(2);
-});

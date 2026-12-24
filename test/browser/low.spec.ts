@@ -51,7 +51,3 @@ for (const [screen, use, item] of [['a desktop', {}, 'Desk'], ['a phone', iPhone
     });
   });
 }
-
-test('fails on purpose, to be taken out again', () => {
-  expect(1).toBe(2);
-});

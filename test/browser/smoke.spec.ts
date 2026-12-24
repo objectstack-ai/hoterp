@@ -23,7 +23,3 @@ test('an ordinary user signs in and opens HotERP', async ({ page }) => {
   await page.getByRole('navigation', { name: 'App navigation' }).getByRole('link', { name: 'Task' }).click();
   await expect(page.getByRole('heading', { name: 'Tasks', level: 1 })).toBeVisible();
 });
-
-test('fails on purpose, to be taken out again', () => {
-  expect(1).toBe(2);
-});

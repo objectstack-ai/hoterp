@@ -85,7 +85,3 @@ describe('Filling in batches with several people at once', () => {
     });
   });
 });
-
-it('fails on purpose, to be taken out again', () => {
-  expect(1).toBe(2);
-});

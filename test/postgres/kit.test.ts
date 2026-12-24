@@ -100,7 +100,3 @@ describe('issuing stock from many people at once', () => {
     expect(await onHand(stock)).toBe(50);
   });
 });
-
-it('fails on purpose, to be taken out again', () => {
-  expect(1).toBe(2);
-});
