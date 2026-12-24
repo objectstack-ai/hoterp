@@ -28,24 +28,33 @@ describe(`A return of ${LINES} lines, each of another item`, () => {
     return { took: performance.now() - start, id: answer.data.id as string };
   };
 
-  it('goes to the supplier, comes from the customer and is reversed in time', async () => {
+  /** Saving 500 items and the lines of two orders takes longer than what is measured, so it has a time of its own. */
+  const orders = {} as Record<'sales' | 'purchase', { id: string }>;
+  beforeAll(async () => {
     const items = await many('masterData', 'erp_item', Array.from({ length: LINES }, (_, i) => ({ code: `FAST-${i}`, name: `Fast ${i}`, base_unit: 'H87', decimals: 0 })));
     items.forEach((id, i) => room.know(`FAST-${i}`, id));
     const warehouse = room.idOf('MAIN');
-    /** An order of every item, and how a number of each is moved for it. `links` are the lines of the sales order that a purchase order is for. */
-    const moved = async (side: 'sales' | 'purchase', quantity: number, links: string[] = []) => {
+    /** A confirmed order of every item. `links` are the lines of the sales order that a purchase order is for. */
+    const ordered = async (side: 'sales' | 'purchase', links: string[] = []) => {
       const party = side === 'sales' ? 'NORTH' : 'MILL';
       const { id } = await room.draftOrder(side, { with: party, lines: [] });
       const lines = await many(side === 'sales' ? 'sales' : 'purchasing', `erp_${side}_order_line`,
-        items.map((item, i) => ({ [`${side}_order`]: id, item, warehouse, quantity, price: 1, ...(links.length && i % 2 ? { sales_order_line: links[i] } : {}) })));
+        items.map((item, i) => ({ [`${side}_order`]: id, item, warehouse, quantity: 5, price: 1, ...(links.length && i % 2 ? { sales_order_line: links[i] } : {}) })));
       await room.did(side, 'confirm', { id });
-      return { lines, send: async (count: number) => {
-        const saved = await room.draftGoods(side, { with: party, lines: [] });
-        const [object, field] = side === 'sales' ? ['erp_delivery_line', 'delivery'] : ['erp_purchase_receipt_line', 'purchase_receipt'];
-        await many('clerk', object, lines.map((order_line) => ({ [field]: saved.id, order_line, quantity: count })));
-        expect(await room.postGoods(side, saved)).toMatchObject({ ok: true });
-        return saved;
-      } };
+      return { id, lines };
+    };
+    // Every second line is bought for a line of the sales order, so the return to the supplier also writes what those reserve.
+    const sold = await ordered('sales');
+    Object.assign(orders, { sales: sold, purchase: await ordered('purchase', sold.lines) });
+  }, 300_000);
+
+  it('goes to the supplier, comes from the customer and is reversed in time', async () => {
+    /** Deliver or Receive on the order, and Post: both write 500 lines at once, which takes a tenth of the time of saving them as a person does. */
+    const sent = async (side: 'sales' | 'purchase', { id }: { id: string }) => {
+      const drafted = side === 'sales' ? await room.press('erp_sales_order', 'erp_deliver', id, 'clerk') : await room.press('erp_purchase_order', 'erp_receive', id, 'clerk');
+      expect(drafted).toMatchObject({ ok: true });
+      expect(await room.postGoods(side, drafted.data)).toMatchObject({ ok: true });
+      return drafted.data as { id: string };
     };
     const times: Record<string, number> = {};
     const returned = async (what: string, side: 'sales' | 'purchase', document: { id: string }) => {
@@ -54,10 +63,8 @@ describe(`A return of ${LINES} lines, each of another item`, () => {
       times[`${what}: posted`] = (await timed(() => room.postGoods(side, made))).took;
       times[`${what}: reversed`] = (await timed(() => room.reverseGoods(side, made))).took;
     };
-    // Every second line was bought for a line of the sales order, so the return to the supplier also writes what those reserve.
-    const sold = await moved('sales', 5);
-    await returned('to a supplier', 'purchase', await (await moved('purchase', 5, sold.lines)).send(5));
-    await returned('from a customer', 'sales', await sold.send(2));
+    await returned('to a supplier', 'purchase', await sent('purchase', orders.purchase));
+    await returned('from a customer', 'sales', await sent('sales', orders.sales));
     for (const [what, took] of Object.entries(times)) expect(took, `${what}, ${JSON.stringify(times)}`).toBeLessThan(15_000);
     await room.ordersAddUp();
     await room.addsUp();
