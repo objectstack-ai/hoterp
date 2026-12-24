@@ -19,7 +19,6 @@ export const CountingSheet = definePage({
             relationshipField: 'stocktake',
             columns: [{ name: 'item' }, { name: 'batch' }, { name: 'counted_quantity' }],
             sort: [{ field: 'line_number', order: 'asc' }],
-            title: 'Lines',
             readonly: true,
           },
         },

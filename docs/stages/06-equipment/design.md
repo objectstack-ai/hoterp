@@ -50,15 +50,18 @@ It is agreed once and **built in two parts** (see the end): everything by time f
 
 | Object | What it holds |
 |---|---|
-| `erp_maintenance_job` | number, kind (maintenance, repair), equipment, plan, what is to be done or what is wrong, details, picture, reported by and when, the job that found it, due on, due at (a run), overdue yes/no, planned for (a date), assigned to, waiting for (nothing, parts, outside firm, production), status, supplier that does the work (optional), work done, hours worked, done on, reading at the end, certificate, attachments, reason of a cancellation, cost of outside work |
-| `erp_maintenance_job_step` | what to do or to check, result (*OK*, *put right*, *not OK*, *does not apply*), note |
+| `erp_maintenance_job` | number, kind (maintenance, repair), equipment, plan, what is to be done or what is wrong, details, picture, reported by and when, the job that found it, due on, due at (a run), overdue yes/no, planned for (a date), assigned to, waiting for (nothing, parts, outside firm, production), status, started at (a moment), supplier that does the work (optional), work done, hours worked, done on, reading at the end, certificate, certificate required yes/no (the plan's when the job was made), attachments, reason of a cancellation, cancelled on (a day), cancelled when due yes/no, cost of outside work |
+| `erp_maintenance_job_step` | what to do or to check, result (*OK*, *put right*, *not OK*, *does not apply*), note, the repair made for it |
 | `erp_maintenance_job_part` | item, quantity, unit, and the line of the stock movement on which it was asked for |
 | `erp_meter_reading` | equipment, read on (a day), value, run (computed), what is carried over, new meter yes/no, the job that wrote it, who and when |
 | `erp_equipment_standstill` | equipment, from, to, hours (computed), cause (breakdown, maintenance, other), job (optional), note |
 
-Written by the system only: on every job its *plan*, *due at*, *overdue*, *reported by and when*, *the job that found it* and *status*, and
-on a job with a plan also *kind*, *equipment* and *due on*. So a job that somebody saves by hand has no plan. The equipment of a job or a
-plan cannot be changed after it is created: a report for the wrong machine is cancelled and made again.
+Written by the system only: on every job its *plan*, *due at*, *overdue*, *reported by and when*, *the job that found it*,
+*status*, *started at*, *cancelled on* and *cancelled when due*, and on a job with a plan also *kind*, *equipment*, *due on* and
+*certificate required*. So a job that somebody saves by hand has no plan. Start writes *started at*, and it stays. Cancel writes
+*cancelled on*, today, and *cancelled when due*; Reopen empties both and the reason. Finish writes on a step the repair made for
+it, for good. The equipment of a job or a plan cannot be changed after it is created: a report for the wrong machine is
+cancelled and made again.
 
 Every document number has six digits, as in stage 1. *Hours worked* is above zero, with at most 2 decimals. *First due at* and the run before are zero or more, with at most 2 decimals. A
 part is a stock item and its quantity follows rule 1; rule 2 is applied when its issue is posted. A plan has at most 100 steps and
@@ -89,10 +92,11 @@ A job is never deleted. A done or cancelled job, its steps and its parts cannot 
 
 **Equipment and its meter**
 
-151. Equipment that is not active gets no jobs, no fault reports and no readings, and its plans rest. It cannot be made inactive
-     while it has an unfinished job. A standstill that is going on ends at that moment. Active again, it gets the jobs that have
-     become due meanwhile, one for each plan. Stock movements may still name it: parts come back after a machine is retired. The
-     unit of the meter cannot change once there is a reading or a plan with a run.
+151. Equipment that is not active gets no jobs, no fault reports and no readings, and its plans rest. No standstill begins on
+     it; a manager can still enter or correct a past one. It cannot be made inactive while it has an unfinished job. A
+     standstill that is going on ends at that moment. Active again, it gets the jobs that have become due meanwhile, one for
+     each plan. Stock movements may still name it: parts come back after a machine is retired. The unit of the meter cannot
+     change once there is a reading or a plan with a run.
 152. Only a machine with a meter has readings. A reading is zero or more, has at most 2 decimals and is not dated later than today.
      Readings are in order of their day, and within a day in order of entry. The run of a new one is not below the run of any
      reading of the same day or earlier, and not above that of any later day. Where the unit is hours, the run cannot have grown
@@ -125,10 +129,12 @@ A job is never deleted. A done or cancelled job, its steps and its parts cannot 
        *first due at*;
      - *fixed dates*: the dates are *first due on*, and that date plus once, twice, three times the time, and so on. Next due on is
        the first of them that is later than both D and the job's own due date. Dates that were missed are not made up for.
-157. A job that is cancelled when it is due counts like one that was done: with D the day it was cancelled or its due date, whichever
-     is later, and with the machine's run at that moment or the job's *due at*, whichever is higher. Due means here that rule 159
-     would make it at that moment. A job cancelled before that, for example one made by mistake, skips nothing: *next due* stays, and
-     the plan gets its job again when it is due.
+157. A job that is cancelled when it is due counts like one that was done: with D the day it was cancelled or its due date,
+     whichever is later, and with the machine's run at that moment or the job's *due at*, whichever is higher. Due means here
+     that, by the plan as it is then, active or not, today is *next due on* less the days before, or later, or the run is *next
+     due at* less the run before, or higher. The job's own *due on* does not count. A job cancelled before that, for example one
+     made by mistake, skips nothing: *next due* stays, and the plan gets its job again when it is due. *Last done on* is the day
+     of the plan's last job that was done; a cancellation never moves it.
 158. Adding months or years keeps the day of the month, or takes the last day of a shorter month. For *fixed dates* every date is
      counted from *first due on*, so 31 January, 28 February, 31 March.
 159. Every hour the **maintenance check** makes a job for each active plan of active equipment that has no unfinished job, once today is
@@ -139,9 +145,10 @@ A job is never deleted. A done or cancelled job, its steps and its parts cannot 
      run, that is, the run is still below *next due at* less the run before; otherwise today. **Make Job
      Now** on an active plan of active equipment does the same at once, whatever is due; if there is an unfinished job already, it
      makes none and names that one.
-160. An unfinished job is **overdue** when today is later than its *due on*, or the machine's run is higher than its *due at*. A job
-     without either is never overdue. On a job without a plan *due on* may be entered. The maintenance check writes *overdue*, both
-     ways, after it has made the jobs of that run, so a job that is made late is overdue at once, and a list can be an hour behind.
+160. An unfinished job is **overdue** when today is later than its *due on*, or the machine's run is higher than its *due at*. A
+     job without either is never overdue. On a job without a plan *due on* may be entered. The maintenance check writes
+     *overdue*, both ways, after it has made the jobs of that run, so a job that is made late is overdue at once, and a list can
+     be an hour behind. Finish and Cancel set *overdue* to no themselves.
 161. A change to a plan changes its *next due* at once and counts for the jobs made after it. An unfinished job stays as it is, and the
      plan's page shows it in the place of *next due*. A plan with jobs is not deleted but made inactive.
 
@@ -157,14 +164,15 @@ A job is never deleted. A done or cancelled job, its steps and its parts cannot 
      everything that is missing, while
      - a step has no result, or one that was *put right* or is *not OK* has no note;
      - a repair has no *work done*;
-     - the plan requires a certificate and none is attached;
+     - the plan required a certificate when the job was made, and none is attached;
      - the plan has a run and no reading is given.
      The reading is dated the day the work was done and follows rule 152.
-165. When steps are *not OK* that have not gone into a repair yet, Finish makes one repair for the same machine, planned for today,
-     reported by who pressed Finish, and assigned to the same person, or to the person responsible for the machine if the job has
-     nobody. It has these steps and their notes as its steps, without results, and says what is wrong in the words of the first one.
-     Finish names it in its answer, and it names the job that found it. A step goes into a repair once: a job that is finished again
-     makes a repair only for steps that are *not OK* now and were not before.
+165. When steps are *not OK* that have not gone into a repair yet, Finish makes one repair for the same machine, planned for
+     today, reported by who pressed Finish, and assigned to the same person, or to the person responsible for the machine if the
+     job has nobody. It has these steps and their notes as its steps, without results, and says what is wrong in the words of
+     the first one. Finish names it in its answer, and it names the job that found it. A step goes into a repair once, whatever
+     its result was in between: a job that is finished again makes a repair only for steps that are *not OK* and never went into
+     one.
 166. **Cancel** needs a reason. For a planned job that is due it means *not this time* (rule 157). Its answer names the draft issues
      that were made for the job.
 167. **Reopen** is refused when the plan has a later job, in any state, and when the equipment is not active. It deletes the reading that
@@ -175,27 +183,28 @@ A job is never deleted. A done or cancelled job, its steps and its parts cannot 
 
 **Standstills**
 
-169. A machine has at most one standstill at a time, and two of them never overlap; one may start at the minute another ended. A fault
-     report (cause breakdown), Start (cause maintenance), or **Stands Still** on the machine, which asks for the cause, begins one. A
-     manager can also enter a past one with both its times. If one is going on already, it stays the only one, and the report or
-     Start is done all the same. *From* and *to* are not later than now, are kept to the minute, and *to* is later than *from*; one that
-     Finish, Cancel or Runs Again ends in the minute it began is deleted. One that would overlap another is refused, and the other's
-     times are named.
+169. A machine has at most one standstill at a time, and two of them never overlap; one may start at the minute another ended. A
+     fault report (cause breakdown), Start (cause maintenance), or **Stands Still** on the machine, which asks for the cause,
+     begins one. A manager can also enter a past one with both its times. If one is going on already, it stays the only one, and
+     the report or Start is done all the same. Stands Still is then refused and says since when it stands still. *From* and *to*
+     are not later than now, are kept to the minute, and *to* is later than *from*; one that is going on and ends in the minute
+     it began, whatever ends it, is deleted. One that would overlap another is refused, and the other's times are named.
 170. If the machine stands still when a job is finished or cancelled, the user is asked whether it runs again and since when: now by
      default if the work was done today, and to be entered for an earlier day. Saying no leaves it standing. **Runs Again** on the
      machine does the same without a job. A manager can correct the times and the cause, within rule 169.
-171. Hours of a standstill = its minutes ÷ 60, rounded to 2 decimals; a half cannot occur. They are clock hours, nights and weekends
-     included. One that is going on has its hours up to the last maintenance check, which writes them. In reports the rounded hours
-     are added up, and all of them count in the month in which the standstill began, in the organization's time zone. *Breakdowns* are
-     the standstills with that cause.
+171. Hours of a standstill = its minutes ÷ 60, rounded to 2 decimals; a half cannot occur. They are the time that passed, nights
+     and weekends included: 20:00 to 08:00 is 11 hours the night the clocks go forward and 13 when they go back. One that is
+     going on has its hours up to the last maintenance check, which writes them. In reports the rounded hours are added up, and
+     all of them count in the month in which the standstill began, in the organization's time zone. *Breakdowns* are the
+     standstills with that cause.
 
 **Parts**
 
 172. A technician writes the parts on the job; those of the plan are there already. **Ask for Parts**, on an open job or one in
-     progress, with a warehouse, puts every part that has not been asked for on one draft issue with the reason *own use* that names
-     the job, one line each, and tells the warehouse's keeper. Stock hands them out and posts, as any issue: rules 1 to 17 apply
-     unchanged. A part that has been asked for cannot be changed; when its line or draft is deleted, or its issue is reversed, it can
-     be asked for again. Nothing left to ask for: no draft is made.
+     progress, with a warehouse, puts every part that has not been asked for on one draft issue with the reason *own use* that
+     names the job, one line each, and tells the warehouse's keeper. Stock hands them out and posts, as any issue: rules 1 to 17
+     apply unchanged. A part that has been asked for cannot be changed or deleted; when its line or draft is deleted, or its
+     issue is reversed, it can be asked for again. Nothing left to ask for: no draft is made.
 173. An issue with the reason *own use* and a receipt with the reason *brought back* may name a machine, or a job and then has the job's
      machine. On any other movement both fields are emptied when it is saved, as stage 1 empties what a type has no use for. The job may
      be in any state: parts are often written down afterwards. Parts brought back unused are such a receipt.
@@ -208,7 +217,7 @@ A job is never deleted. A done or cancelled job, its steps and its parts cannot 
 174. Told in their inbox:
      - who a job is assigned to, when it is made or given to them, unless they did that themselves;
      - the same person and the person responsible for the machine, when a job becomes overdue;
-     - who reported a fault, when it is done or cancelled;
+     - who reported a fault, or pressed Finish on the job that found it (rule 165), when it is done or cancelled;
      - the keeper of the warehouse, when parts are asked for.
      Each comes once, and one person gets one notice of one thing. A job that is no longer overdue, for whatever reason (a
      reading deleted or corrected, a later *due on*, a Reopen after it was done), and becomes overdue again is told again. Someone who is banned, no longer a member, or missing is replaced as in rule 25.
