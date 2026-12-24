@@ -108,7 +108,10 @@ describe('Receipts and deliveries', () => {
       await room.desks(5);
       const north = await room.confirmed('sales', { with: 'NORTH', lines: [{ item: 'ASSEMBLY', quantity: 2 }] });
       const south = await room.confirmed('sales', { with: 'SOUTH', lines: [{ item: 'DESK', quantity: 1 }, { item: 'ASSEMBLY', quantity: 1 }] });
-      const services = await room.movedGoods('sales', { with: 'NORTH', warehouse: null, lines: [{ for: north.lines[0], quantity: 2 }] }, 'sales');
+      const services = await room.draftGoods('sales', { with: 'NORTH', warehouse: null, lines: [{ for: north.lines[0], quantity: 2 }] }, 'sales');
+      expect(await room.postGoods('sales', services, 'purchasing')).toMatchObject({ ok: false, status: 403 });
+      expect(await room.goodsHead('sales', services)).toMatchObject({ status: 'draft' });
+      expect(await room.postGoods('sales', services, 'sales')).toMatchObject({ ok: true });
       expect(await line(north.lines[0])).toMatchObject({ delivered: 2, open: 0 });
       expect(await room.head('sales', north)).toMatchObject({ delivered: 'all' });
       expect(await room.goodsHead('sales', services)).toMatchObject({ status: 'posted', posted_at: expect.anything() });

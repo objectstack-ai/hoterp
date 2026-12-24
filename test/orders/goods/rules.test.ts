@@ -31,6 +31,33 @@ describe('A receipt or a delivery', () => {
     expect(new Set((await room.rows('erp_purchase_receipt')).map(({ status, posted_at }) => `${status} ${posted_at}`))).toEqual(new Set(['draft null']));
   });
 
+  it('still brings in and takes out what was ordered before its item became inactive, and uses no inactive warehouse (rule 11)', async () => {
+    const active = async (object: 'erp_item' | 'erp_warehouse', code: string, value: boolean) =>
+      expect(await room.call('masterData', 'PATCH', `/data/${object}/${room.idOf(code)}`, { active: value })).toMatchObject({ ok: true });
+    await room.desks(5);
+    const [order, { line }] = [await bought(5), await room.sold(3)];
+    const receipt = await room.draftGoods('purchase', { with: 'MILL', lines: [{ for: order.lines[0], quantity: 4 }] });
+    await active('erp_item', 'DESK', false);
+    try {
+      expect(await room.postGoods('purchase', receipt)).toMatchObject({ ok: true });
+      expect(await room.deliver(line, 2)).toMatchObject({ ok: true });
+    } finally {
+      await active('erp_item', 'DESK', true);
+    }
+    const [elsewhere, delivery] = [
+      await room.draftGoods('purchase', { with: 'MILL', warehouse: 'SHOP', lines: [{ for: order.lines[0], quantity: 1 }] }),
+      await room.draftGoods('sales', { with: 'NORTH', warehouse: 'SHOP', lines: [{ for: line, quantity: 1 }] }),
+    ];
+    await active('erp_warehouse', 'SHOP', false);
+    try {
+      expect(await room.postGoods('purchase', elsewhere)).toMatchObject({ ok: false, code: 'WAREHOUSE_INACTIVE' });
+      expect(await room.postGoods('sales', delivery)).toMatchObject({ ok: false, code: 'WAREHOUSE_INACTIVE' });
+    } finally {
+      await active('erp_warehouse', 'SHOP', true);
+    }
+    expect(await room.onHand()).toEqual({ 'DESK MAIN': 7 });
+  });
+
   it('is posted once and reversed once, and a reversal is not reversed', async () => {
     const order = await bought(5);
     const receipt = await room.received({ with: 'MILL', lines: [{ for: order.lines[0], quantity: 5 }] });
