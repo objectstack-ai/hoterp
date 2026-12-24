@@ -142,7 +142,7 @@ claude mcp add --transport http hoterp http://localhost:4002/api/v1/mcp    # the
 | Purchasing and sales | being built |
 | Receivables and payables, costs and margin | designed |
 | Production | designed |
-| Planning and subcontracting | planned |
+| Planning and subcontracting | designed |
 | Quality | designed |
 | Equipment and maintenance | designed |
 
