@@ -13,9 +13,9 @@ export const SalesOrderPrint = definePage({
       name: 'header',
       components: [
         companyHeader,
-        heading('Offer', '报价单', 'isBlank(record.first_confirmed_at)'),
-        heading('Order Confirmation', '订单确认书', '!isBlank(record.first_confirmed_at) && record.revision < 2'),
-        heading('Changed Order Confirmation', '订单确认书（变更）', '!isBlank(record.first_confirmed_at) && record.revision >= 2'),
+        heading({ en: 'Offer', 'zh-Hans': '报价单' }, 'isBlank(record.first_confirmed_at)'),
+        heading({ en: 'Order Confirmation', 'zh-Hans': '订单确认书' }, '!isBlank(record.first_confirmed_at) && record.revision < 2'),
+        heading({ en: 'Changed Order Confirmation', 'zh-Hans': '订单确认书（变更）' }, '!isBlank(record.first_confirmed_at) && record.revision >= 2'),
       ],
     },
     {
