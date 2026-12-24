@@ -67,6 +67,7 @@ export const MAINTENANCE_REFUSALS = {
     reasons: {
       decimals: { message: '{{cost}} 的小数位太多，{{currency}} 最多 {{decimals}} 位小数。' },
       whole: { message: '{{currency}} 没有小数，不能填写 {{cost}}。' },
+      too_high: { message: '{{cost}} 太大，不能作为费用。' },
       two_decimals: { message: '{{cost}} 的小数位太多，最多两位。' },
     },
   },
