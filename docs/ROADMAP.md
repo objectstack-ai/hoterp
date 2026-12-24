@@ -34,7 +34,7 @@ open; today that is [stage 1's](https://github.com/objectstack-ai/hoterp/issues/
 | 0 Foundation | done; one check is off until a platform release repairs it, [#19](https://github.com/objectstack-ai/hoterp/issues/19) |
 | 1 Stock | being built, see below |
 | 2 Purchasing and sales | design agreed by the product owner on 2026-12-23 ([pull request](https://github.com/objectstack-ai/hoterp/pull/21)); merged, and its code started, after stage 1 is accepted |
-| 3 Receivables and payables | design agreed by the product owner on 2026-12-24 ([pull request](https://github.com/objectstack-ai/hoterp/pull/49)) |
+| 3 Receivables and payables | design agreed by the product owner on 2026-12-24 ([pull request](https://github.com/objectstack-ai/hoterp/pull/49)); its code starts when stage 1 is accepted and stage 2 is done |
 | 4 Production | design agreed by the product owner on 2026-12-24 ([pull request](https://github.com/objectstack-ai/hoterp/pull/42)) |
 | 5 Planning and subcontracting | not started; its design needs those of stages 2 and 4 |
 | 6 Quality and equipment | equipment: design agreed by the product owner on 2026-12-24 ([pull request](https://github.com/objectstack-ai/hoterp/pull/44)); quality not started |

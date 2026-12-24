@@ -19,7 +19,7 @@ start at 51. Changes to the earlier stages are listed under *What changes in sta
 | Word | Meaning |
 |---|---|
 | company currency | the default currency in Settings. Amounts in it are called *company amounts* |
-| goods line | what a bill bills: a sales or purchase order line, services included, or a **plain line**: a line of a posted stock movement with the reason sale or purchase, which has no order |
+| goods line | what a bill bills: a sales or purchase order line, services included, or a **plain line**: a line of a posted stock movement with the reason sale or purchase, which has no order. A plain line whose movement names no customer or supplier is never *to bill*: it counts as settled outside, a sale with nothing owed and no margin, a receipt with its unit cost as final cost |
 | net delivered | as in stage 2. For a plain line its base quantity, or zero when the movement is reversed. On the purchase side read "net received" |
 | billed | on every goods line: the base quantity on posted bills, less the quantity credited |
 | to bill | net delivered − billed, when above zero |
@@ -41,7 +41,7 @@ start at 51. Changes to the earlier stages are listed under *What changes in sta
 | `erp_money_account` | name, kind (bank, cash, card, other), currency, account in the accounting software, active |
 | `erp_customer`, new fields | payment terms, tax rate (optional), credit limit (optional, company currency), on hold |
 | `erp_supplier`, new fields | payment terms, tax rate (optional) |
-| Settings, new fields | accounts in the accounting software for stock, *received, not billed*, *billed, not here*, cost of goods, own use, samples, scrap, count differences, opening stock, production |
+| Settings, new fields | accounts in the accounting software for stock, *received, not billed*, *billed, not here*, cost of goods, own use, samples, scrap, count differences, brought back (that of own use when empty), opening stock, production |
 
 | `erp_item`, `erp_item_group`, new fields | item: tax rate (optional). Group: account for sales and, for services, account for purchases in the accounting software; stock items are bought to *cost of goods*. Both are taken from the nearest group above when empty |
 
@@ -63,8 +63,9 @@ Exchange rates are the platform's (`sys_exchange_rate`): how much of the other c
 | `erp_accounts_closing` | closed through (a date), note, and the *month in figures* as they were at that moment (rule 89). Only added to; the newest row is in force |
 | `erp_accounting_export` | number, through (a date), note, status (made, taken back) |
 
-Every document has at most 500 lines, payments and cost entries too; posting refuses more. Orders of both kinds get a tax rate per
-line, tax and a total with tax, and the sales order a *deposit* (a percentage of that total, optional).
+Every document has at most 500 lines, payments and cost entries too; posting refuses more. Every document number has six digits,
+as in stage 1. Orders of both kinds get a tax rate per line, tax and a total with tax, and the sales order a *deposit* (a
+percentage of that total, optional).
 
 ### Written by posting and by the costing job only
 
@@ -111,7 +112,7 @@ rounding left, and the parts always add up.
     neither now nor counted with the deliveries and returns dated through the bill date only. What is wanted before that is a
     deposit (rule 61). Orders are confirmed or closed; customer and currency are the order's. A price changed on the order (rule
     31) holds for everything not billed yet; posted bills keep theirs, and a draft that still has the old price, discount or tax
-    rate is refused and names the line.
+    rate is refused and names the line. That line is deleted and *Bill* pressed again.
 53. Amounts follow rule 27, line by line. Tax is computed per rate: the amounts of its lines are added up and multiplied by the
     percentage, and the result is rounded. Where the tax of a single line is needed, it is the line's share of that tax, by
     *Sharing an amount* over the amounts of the rate's lines in line order. A line without a rate has no tax. Total = amounts +
@@ -211,12 +212,13 @@ rounding left, and the parts always add up.
 
 73. **The value ledger.** Each row gives an amount to one row of the stock ledger; all its rows together are what that movement of
     goods was worth. Transfers have none: an item has one cost for the whole company, whatever warehouse or batch. Services have
-    none either. Rows are dated so that every day is right by itself: for each row of the stock ledger, its value rows dated
-    through a day add up to what rules 74 to 79 give from the documents dated through that day, and from no later one. A document
-    counts from its own date; a price changed on a purchase order counts from the day of that Confirm. So a row is never dated
-    before the movement it values or before the document that brought it, and a document entered late changes each day from its
-    own date on by what was missing there. No row is dated in a period closed for accounts, because no document is (rules 13, 86
-    and 87); a row that would be all the same takes the first open day.
+    none either. Every other row of the stock ledger is valued, whatever document wrote it: one the job does not know goes out at
+    the day's average and comes in as rule 78 has it. Rows are dated so that every day is right by itself: for each row of the
+    stock ledger, its value rows dated through a day add up to what rules 74 to 79 give from the documents dated through that day,
+    and from no later one. A document counts from its own date; a price changed on a purchase order counts from the day of that
+    Confirm. So a row is never dated before the movement it values or before the document that brought it, and a document entered
+    late changes each day from its own date on by what was missing there. No row is dated in a period closed for accounts, because
+    no document is (rules 13, 86 and 87); a row that would be all the same takes the first open day.
 74. **Bought for an order.** What a receipt line *keeps* is its quantity less posted returns that name it, and nothing when it is
     reversed. The quantity billed for an order line is laid on what its receipt lines keep, first posted first; the bill lines too
     are used in the order they were posted, each less the quantity credited on it. A bill line's cost is its company amount less
@@ -253,7 +255,8 @@ rounding left, and the parts always add up.
     that was returned to the supplier, and a receipt that was reversed. So a mistyped cost or goods sent back do not stay in the
     average. If nothing else was there that day, they come in at the item's last known cost (the average of the last earlier day
     on which there was any), else at zero. Receipts without a cost of their own, and goods found that came in at zero, are listed
-    under *Costs missing* until a cost is set or billed.
+    under *Costs missing* until a cost is set or billed. Until part 4C of production is installed, goods made by a production
+    report are such receipts, and a cost cannot be set for them.
 79. Goods that a customer brings back on a later day, and an issue reversed on a later day, come in at what they left at: the
     value of the original row is shared over what came back, in posting order, also when that value changes later. For material
     brought back from a work order (stage 4) the original is everything that left for that order on earlier days of that item and
@@ -289,7 +292,8 @@ rounding left, and the parts always add up.
     one included, all with tax and at today's rate. An empty limit is none; zero means no credit. The accounts manager's **Approve
     credit** on the order lets it be confirmed, and holds until a later Confirm has a higher total. For a customer on hold no
     delivery is posted either, except on an approved order, and no issue with the reason sale; returns stay possible. A payment or
-    a new limit needs nothing else.
+    a new limit needs nothing else. The job of rule 43 passes over the orders of a customer on hold that are not approved. What
+    they hold already stays until it is released, and Home of Accounts and of Sales lists it.
 
 **Closing**
 
@@ -317,7 +321,8 @@ rounding left, and the parts always add up.
     | sent back to suppliers | returns to suppliers, at the average. It differs from what suppliers credit when the average moved |
     | added cost | cost entries of the kind *added cost*. A *set cost* counts with the line it values |
     | sold | deliveries and issues with the reason sale, less returns from customers and reversals |
-    | own use, samples, scrap, opening stock, other | the reasons of stage 1; own use less what a stock movement *brought back* |
+    | own use, samples, scrap, opening stock, other | the reasons of stage 1 |
+    | brought back | what stock movements with that reason brought in. They do not say what the goods had been issued for |
     | counts | what was found and what was missing |
     | production | what was made, less what was used in making; what a work order's return brought back counts here |
 
@@ -336,16 +341,16 @@ rounding left, and the parts always add up.
     accounts, tax, payments with what they settled when the export was made, and matches and write-offs. For each month closed
     since the export before, it adds the **cost journal**, one entry that balances and stands beside the bills, which book
     purchased goods to *cost of goods*: the change of stock value; the change of *received, not billed*, on the other side; the
-    change of *billed, not here*; own use, samples, scrap and count differences to their accounts; opening stock and the cost of
-    what was *settled outside* to the account of opening stock; what was made and used in making to the account of production; an
-    added cost to the account of the bill line it names, on the other side; and *cost of goods* takes the rest. With the bills
-    that is the cost of what was sold, and, each on a line of its own, three things that have no account: goods with the reason
-    *other* and added costs that name no bill; what goods sent back to suppliers and reversed receipts left at, less what they had
-    come in at or, where no receipt is named, less what the supplier credited for them; and the difference between a credit's
-    exchange rate and its bill's. Tax of a rate that counts as cost stands on its line's account in the spreadsheets, not under
-    tax. A journal holds the difference between the figures of its closing and what the journals of earlier exports already hold,
-    so a month closed again after a reopening adds only what changed. The export keeps which closings its journals took. The
-    accounts are fields in Settings.
+    change of *billed, not here*; own use, samples, scrap, count differences and what was brought back to their accounts; opening
+    stock and the cost of what was *settled outside* to the account of opening stock; what was made and used in making to the
+    account of production; an added cost to the account of the bill line it names, on the other side; and *cost of goods* takes
+    the rest. With the bills that is the cost of what was sold, and, each on a line of its own, three things that have no account:
+    goods with the reason *other* and added costs that name no bill; what goods sent back to suppliers and reversed receipts left
+    at, less what they had come in at or, where no receipt is named, less what the supplier credited for them; and the difference
+    between a credit's exchange rate and its bill's. Tax of a rate that counts as cost stands on its line's account in the
+    spreadsheets, not under tax. A journal holds the difference between the figures of its closing and what the journals of
+    earlier exports already hold, so a month closed again after a reopening adds only what changed. The export keeps which
+    closings its journals took. The accounts are fields in Settings.
 92. For **QuickBooks Online** it also offers bills to customers in the layout that product imports, at most 100 bills and fewer
     than 1,000 rows in a file. Credits, bills with a line below zero and payments are listed to be entered by hand or taken from
     the bank, because its import does not take them. In the United States it does not import invoices once sales tax is set up;
@@ -374,6 +379,8 @@ sees margins. "Read" is without them for everybody else.
 | Exports | | | | read, make, download | the same, take back | |
 | Payment terms, tax rates, categories, money accounts | read | read | | read | everything | read |
 | Orders of both kinds, deliveries, receipts | as in stage 2 | as in stage 2 | as in stage 2 | read, with prices | read, with prices | |
+| Customers, suppliers | as in stage 2 | as in stage 2 | as in stage 1 | read | read, and write credit limit and hold | as in stage 1 |
+| Stock movements with their lines and unit cost, stock ledger | as in stage 2 | as in stage 2 | as in stage 1 | read | read | |
 
 - Employee and Stock clerk get nothing new. *HotERP Administrator* holds the new sets too. A small company gives one person
   several.
@@ -395,7 +402,7 @@ sees margins. "Read" is without them for everybody else.
 - **Reports**, each for a chosen day or period, so that they add up to the figures a closing stored: stock value on a day,
   received and not billed, billed and not here, margins by customer, item and month, ageing on a day.
 - **Home of Accounts:** to bill, overdue on both sides, drafts waiting, deposits to give back, costs missing, costs added to goods
-  that are gone.
+  that are gone, stock reserved for customers on hold.
 - Entering a payment, looking up a customer's balance and photographing a supplier's bill work on a phone.
 - **To print:** bill, credit, deposit request, statement (with the overdue ones marked, as a reminder), receipt for a payment. A
   bill says that it is not a tax invoice where the administrator turns that line on in the print's header.
@@ -407,7 +414,8 @@ sees margins. "Read" is without them for everybody else.
 *Maple Lane Furniture* goes on: its orders of stage 2 are billed and paid in every state, among them one bill for two deliveries,
 a part payment, an overpayment, a deposit used by two bills, a credit for a returned desk, one supplier in EUR, freight spread
 over a receipt, goods received and not billed, a bill ahead of its goods, one customer over the limit, a closed month and one
-export. The ledgers are made by running the real actions and the job.
+export. The ledgers are made by running the real actions and the job. The closing stays the last step of the script, so that later
+stages can add documents to the same months.
 
 ## What changes in stages 1 and 2
 
@@ -417,25 +425,37 @@ export. The ledgers are made by running the real actions and the job.
 | Stage 1, movement lines | *billed* on lines with the reason purchase or sale. A movement with a billed line cannot be reversed before the bill is |
 | Rule 13 | rule 87 |
 | Rule 30 | no bill or credit is posted for a reopened order, on either side |
-| Rule 31 | an order line that a bill names, draft or posted, cannot be deleted. Confirm refuses a purchase order line whose base quantity is lowered to below its *billed* |
+| Rule 31 | an order line that a bill names, draft or posted, cannot be deleted. Confirm refuses a purchase order line whose base quantity is lowered to below its *billed*. The tax rate of a line can be changed on a reopened order while nothing of it is billed. The form of a line with something billed says that posted bills keep their price |
+| Copy of an order | takes the tax rates and the deposit, never the approval of credit |
 | Rule 32 | Cancel of a purchase order is refused while a line has *billed* above zero: the bill is credited or reversed first. Close is not; what is *billed, not here* on a closed order stays listed until it is credited |
 | Rule 38 | a return brings back at most what its line still has on the return's date and on every later day, counted with the returns and reversals dated through that day |
 | Rule 40 | a delivery is not reversed if more would then be *to credit* on one of its lines than before (rule 58). A receipt can be |
+| Rule 43 | passes over orders of a customer on hold, see rule 85 |
 | Stage 2, orders | tax rate per line, tax, total with tax, deposit; purchase orders keep what each Confirm made of cost and exchange rate |
 | Confirm of a sales order; posting a delivery or an issue with the reason sale | rule 85 |
 | Confirm of a purchase order; posting or reversing a receipt, a return to a supplier or a stock movement that is a receipt | bring value rows to the state of rules 74 and 75, after the stock ledger rows. A clerk who posts sees nothing of it |
+| Role tables | Accounts and Accounts manager read customers, suppliers, stock movements and the stock ledger. Tax, total with tax and deposit on an order are prices in the sense of stage 2: hidden with them, and in the build's list of words that no action of a clerk may mention |
 | Prints of orders | show tax |
 | Stage 2, *what later stages build on*: billing before delivery for a prepayment | dropped for sales: a deposit does it (rule 61). A supplier may bill ahead (rule 70) |
 
 None of it changes a number in the examples of stages 1 and 2.
 
 **Upgrading.** Parts 3A and 3B write no value rows; installing 3C is an upgrade in this sense. The first valuation values all
-stock since the beginning by the same rules, with old orders at the price they have now and the exchange rate of their order date
-(without one, the first rate after it; without any, the receipts are listed under *Costs missing*), and also writes the rows of
-kind *price* for receipts posted before. For these the job takes the purchase order, or the movement of a plain receipt, as a
-posting does (step 2 below), reads the rows again and adds only what is missing. Until that is done for an item its *valued
-through* is empty, and rule 88 refuses a closing. Receipts without a unit cost are listed under *Costs missing*. Old orders appear
-in *To bill* until they are billed or *settled outside*, for which all can be ticked at once.
+stock since the beginning by the same rules, with old orders at the price they have now and the exchange rate of the day they were
+first confirmed, as new orders have it (without one, the first rate after it; without any, the receipts are listed under *Costs
+missing*), and also writes the rows of kind *price* for receipts posted before. For these the job takes the purchase order, or the
+movement of a plain receipt, as a posting does (step 2 below), reads the rows again and adds only what is missing. Until that is
+done for an item its *valued through* is empty, and rule 88 refuses a closing. Receipts without a unit cost are listed under
+*Costs missing*. Old orders appear in *To bill* until they are billed or *settled outside*, for which all can be ticked at once.
+
+An order line from before 3A has no tax rate. A bill for an order that was last confirmed before 3A is refused, and says so, until
+the order has been reopened and confirmed once; an order that was closed is closed again afterwards. That Confirm gives each line
+that has no rate and nothing billed the rate a new line would get (rule 53), and works out tax and the total with tax. *Settled
+outside* is not refused.
+
+Rates for the days on which old orders in other currencies were first confirmed are entered before 3C is installed; the
+installation guide says so. The row the first valuation writes keeps its rate, also when an earlier rate is entered afterwards.
+Receipts listed for want of a rate are valued by the first run after one exists.
 
 ## Left out of this stage
 
@@ -466,9 +486,9 @@ in *To bill* until they are billed or *settled outside*, for which all can be ti
 Rules 1 to 50 keep their order of writes. Inside one transaction a posting of this stage does:
 
 1. The document's own status, on condition that it still has the old one.
-2. The documents behind it, each by a write that changes nothing: receipts and movements, then purchase orders, then sales orders,
-   each kind sorted by id; for a supplier's bill the supplier last, so that its number is checked by one at a time. Then
-   everything is read again and checked.
+2. The documents behind it, each by a write that changes nothing: the bills that a credit or a cost entry names, then receipts and
+   movements, then purchase orders, then sales orders, each kind sorted by id; for a supplier's bill the supplier last, so that
+   its number is checked by one at a time. Then everything is read again and checked.
 3. Open items in order of id, each on condition that its open amount is still the one read; if not, read again and try again, as
    for a balance in stage 1. If other items are needed than were read at first, the action starts again from step 1. New ones are
    inserted.
@@ -500,13 +520,15 @@ The figures of a statement, of ageing and of the running month are worked out wh
 | An app may write its own append-only ledger from an action ([#44280](https://github.com/objectstack-ai/objectstack/issues/44280)) | works today with a notice in the log |
 | A report "as of" a day ([topic #44151](https://github.com/objectstack-ai/objectstack/issues/44151)) | ageing and stock value on a day are pages that ask for the day |
 | Starting a job from a button ([#44154](https://github.com/objectstack-ai/objectstack/issues/44154)) | the job runs every ten minutes; closing says when to try again |
+| A transaction in a job body: it opens none, so a condition written there holds no lock ([#44521](https://github.com/objectstack-ai/objectstack/issues/44521)) | the costing job waits for it: part 3C is not accepted before the job runs inside one |
 
 **To try in the skeleton PR, before a card relies on it:** a permission set of the app lets the accounts manager enter exchange
 rates; the home amount of a bill whose total a hook writes; the 500-line receipt with value rows; the first valuation of a
-customer's old data while people work; fields and order of an export chosen in one request; that the platform's command which
-recomputes company amounts leaves posted documents alone; the headings of the QuickBooks Online layout against its own sample
-file. Importing the file for real needs a test company there; until there is one, the manual says the layout was made from the
-maker's description.
+customer's old data while people work; two servers that value one item at the same moment; a run that is killed half way through
+an item; a bill of 500 plain lines, which writes *billed* on lines of posted stock movements; fields and order of an export chosen
+in one request; that the platform's command which recomputes company amounts leaves posted documents alone; the headings of the
+QuickBooks Online layout against its own sample file. Importing the file for real needs a test company there; until there is one,
+the manual says the layout was made from the maker's description.
 
 ## Built in four parts
 
@@ -516,6 +538,11 @@ The stage is agreed once and built and accepted in four parts, each of which can
 - **3B Suppliers:** suppliers' bills with accepted differences, payments made, payables.
 - **3C Costs:** value ledger, average, cost entries, margins, closing accounts and the month in figures.
 - **3D Export:** the standard spreadsheets, the cost journal and the file for QuickBooks Online.
+
+**The skeleton PR** of this stage writes files that the skeletons of other stages write too: the movement and its line, Post and
+Reverse of a movement, Confirm of both orders, the orders, item, item group, customer and supplier, Settings, menu, Home,
+permission sets, positions and every `index.ts`. Skeleton PRs land one after the other, never at the same time, and each takes
+main in first. This one lands after that of equipment and before that of production's main part (4A).
 
 ## Speed the stage is held to
 

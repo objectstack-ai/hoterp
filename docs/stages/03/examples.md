@@ -726,6 +726,8 @@ NORTH has a delivered order for 2 DESK at 180.00. For each attempt a separate us
 | Accounts | make and post NORTH's bill; post a payment; reverse either; post an *opening* bill | yes; yes; no; no |
 | Accounts | read the average of DESK; read a margin; close the accounts | yes; no; no |
 | Accounts manager | reverse the bill; read its margin; close the accounts | yes; yes; yes |
+| Accounts | press *Bill* on an issue with the reason sale; open NORTH; change NORTH's credit limit | yes; yes; no |
+| Stock clerk | read the total with tax of NORTH's order | no |
 | Administrator | change an open amount, a value row or *billed* | no |
 
 **Answer.** As in the table.
@@ -998,3 +1000,65 @@ nothing is sold. The month is closed and exported.
 stand at 0.00.
 
 Rules 76, 91.
+
+### EX-03-109 An order from before the tax
+
+NORTH's order for 10 DESK at 180.00 was confirmed before part 3A was installed, and 4 are delivered. NORTH now has the rate of 20
+percent. *Bill* is pressed and the draft posted. Then the order is reopened and confirmed, and *Bill* is pressed on it again and
+posted.
+
+**Answer.** Refused: the order has to be confirmed again. After that the line has the rate of 20 percent and the order a total
+with tax of 2,160.00; the bill is 720.00 + 144.00 = 864.00.
+
+Rule 53, *Upgrading*.
+
+### EX-03-110 Stock for a customer on hold
+
+NORTH has a confirmed order for 30 DESK promised for T+2, 10 of them reserved, and is put on hold. SOUTH's confirmed order for 15
+is promised for T+5. Both reserve *when confirmed*. 20 DESK are received and the job of rule 43 runs.
+
+**Answer.** SOUTH's order has 15 reserved, NORTH's still 10, and 5 are free. Home lists the 10. After *Approve credit* on NORTH's
+order the next run gives it the 5.
+
+Rules 43, 85.
+
+### EX-03-111 Bought and sold without a name
+
+A receipt of 10 DESK at 100.00 with the reason purchase names no supplier. An issue of 3 with the reason sale names no customer.
+
+**Answer.** Neither is *to bill*. The receipt 1,000.00, final. *Received, not billed* and *delivered, not billed* are 0. The issue
+−300.00, and no margin line.
+
+Rules 75, 89.
+
+### EX-03-112 Samples that come back
+
+5 DESK go out as samples at an average of 115.00. In the next month, with 10 DESK in stock at that average, 2 come back by a
+receipt with the reason *brought back* and no unit cost.
+
+**Answer.** The first month: samples −575.00. The second: brought back 230.00, samples and own use 0. The journal credits the
+account of brought back, or that of own use when none is entered, with 230.00.
+
+Rules 78, 89, 91.
+
+### EX-03-113 The rate of an old order
+
+HOLZ's order for 50 DESK at EUR 80.00 was first confirmed on 10 October and received on 20 October. Part 3C is installed on 10
+February. One USD buys: case 1, 0.90 EUR from 1 October and 0.80 from 1 February; case 2, 0.80 from 1 February only, and the rate
+of 1 October is entered after the first run; case 3, no rate is entered until after the first run, then 0.80 from 1 February.
+
+**Answer.** The receipt is worth, *expected*: case 1, 4,444.44. Case 2, 5,000.00, before and after. Case 3, 0.00 and listed under
+*Costs missing*, and 5,000.00 after the next run.
+
+Rule 74, *Upgrading*.
+
+### EX-03-114 The price changes when a part is billed
+
+NORTH orders 12 DESK at 150.00. 7 are delivered. A bill for 5 is posted and a draft holds the other 2. The order is reopened, the
+price set to 135.00 and the order confirmed. The draft is posted; its line is deleted, *Bill* pressed again and posted; the last 5
+are delivered and billed.
+
+**Answer.** The first bill stays 750.00. The old draft is refused and names its line. The new one is 270.00, the last 675.00.
+NORTH is billed 1,695.00; the order says 1,620.00.
+
+Rules 31, 51, 52.
