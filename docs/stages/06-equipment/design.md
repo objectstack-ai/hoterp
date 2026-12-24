@@ -161,7 +161,8 @@ posted movement stays for good and is made inactive. A group that has machines i
        there is none, *first due at*. For a cancelled job the run is what it was *skipped at*, and if that is empty, *first due
        at*;
      - *fixed dates*: the dates are *first due on*, and that date plus once, twice, three times the time, and so on. Next due on is
-       the first of them that is later than both D and the job's own due date. Dates that were missed are not made up for.
+       the first of them that is later than D and, where the job was done, also later than its own due date. Dates that were
+       missed are not made up for.
 157. A job that is cancelled when it is due counts like one that was done, on the day and at the run that Cancel writes on it.
      Due means here that, by the plan as it is then, active or not, its date is reached, that is, today is *next due on* less
      the days before, or later; or its run is reached, that is, the machine's run is *next due at* less the run before, or
@@ -500,9 +501,9 @@ With the meter: that a number field of a dialog that nobody touched arrives empt
 - **6E-2 By meter:** readings, Replace Meter, Correct Reading, plans by run, and Copy to Other Equipment. Until then no unit
   of a meter can be entered and no reading can be saved, in the app or over the API, and what the rules and screens say about
   a meter, a reading or a run does not apply. 6E-2 only adds to 6E-1, except that a job made early whose plan was then made
-  shorter counts on as rule 157 says (EX-06-81).
+  shorter counts on as rule 157 says (EX-06-81, 83).
 
-6E-2 is accepted with examples EX-06-14 to 16, 20 to 24, 29, 45, 46, 50, 52, 56, 58 and 68 to 82, the rows of 17 that say
+6E-2 is accepted with examples EX-06-14 to 16, 20 to 24, 29, 45, 46, 50, 52, 56, 58 and 68 to 83, the rows of 17 that say
 *hours*, and the attempts of 44 about a reading or a meter; 6E-1 with all others, in which SAW and VAN are machines without a
 meter.
 

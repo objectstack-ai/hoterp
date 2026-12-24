@@ -867,3 +867,13 @@ T−11; the plan's name is changed; a step is added to the plan; the run is chan
 **Answer.** 1,080 after each of the first three. Then next due at 1,250: 850 + 400.
 
 Rules 154, 156, 161.
+
+### EX-06-83 A job made early, fixed dates
+
+LIFT has a plan every 90 days on fixed dates, first due on T−123, whose last job was due and done on T−33. *Make Job Now* is
+pressed. The plan is changed to every 30 days, and the job is cancelled today. The check runs.
+
+**Answer.** The job is due on T+57; after the change next due on is T−3. It is cancelled when due and skipped on T: next due on
+T+27, not T+87. The check makes no job.
+
+Rules 156, 157, 161.
