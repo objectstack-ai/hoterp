@@ -45,7 +45,7 @@ return ctx.api.transaction(async () => {
  * What is free goes first to draft deliveries of other lines, as far as these have it not reserved, and to the lines before (rule 36).
  */
 const REQUEST_MISSING = `
-if (!ctx.user || !ctx.record || ctx.recordLoadDenied) throw { code: 'DOCUMENT_NOT_FOUND' };
+if (!ctx.user || !ctx.recordId || !ctx.record || ctx.recordLoadDenied) throw { code: 'DOCUMENT_NOT_FOUND' };
 const id = ctx.recordId;
 const Order = ctx.api.object('erp_sales_order');
 const takeOrder = async () => {

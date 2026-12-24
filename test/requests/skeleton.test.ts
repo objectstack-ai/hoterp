@@ -1,8 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import config from '../fixtures/config';
 import { day, PERMISSION_SETS, UNITS, type Role } from '../fixtures/stock-company';
 import { openOrderroom } from '../orders/orderroom';
-import { WRITERS_ONLY } from '../orders/who-may-press';
 
 /** What stands before any rule of part 2B is written: whose a request is, its lines and their numbers, and what is locked. */
 describe('Purchase requests', () => {
@@ -59,6 +57,9 @@ describe('Purchase requests', () => {
 
   it('a line names an item or says what is needed, in a unit that the item has', async () => {
     const { id, lines } = await write('employee', [{ item: room.idOf('SCREW') }]);
+    expect(await room.call('employee', 'POST', '/data/erp_purchase_request_line', { purchase_request: id, description: 'Tape', quantity: 2, unit: 'box' })).toMatchObject({
+      ok: false, message: 'Line 2: box is not the code of a unit. Leave Unit empty, and say in the description how much you need.',
+    });
     const add = (values: Record<string, unknown>) => room.call('employee', 'POST', '/data/erp_purchase_request_line', { purchase_request: id, quantity: 1, ...values });
     expect(await add({})).toMatchObject({ ok: false, message: expect.stringContaining('choose an item, or describe what you need.') });
     expect(await add({ item: room.idOf('SCREW'), unit: 'box' })).toMatchObject({
@@ -88,7 +89,8 @@ describe('Purchase requests', () => {
       await patch('employee', object, of, forbidden[object]);
       expect(await now(of), object).toMatchObject({ ...kept[object], ...(object === 'erp_purchase_request' ? { last_line_number: before.last_line_number } : { line_number: 1 }) });
       const made = await room.call('employee', 'POST', `/data/${object}`, { ...valid[object], ...forbidden[object] });
-      if (made.ok) expect(await now((made.data.record ?? made.data).id), `${object}, new`).toMatchObject(kept[object]);
+      expect(made.ok, `${object}, new`).toBe(true);
+      expect(await now((made.data.record ?? made.data).id), `${object}, new`).toMatchObject(kept[object]);
     }
     expect((await room.rows('erp_purchase_request_line', { line_number: 9 }))).toEqual([]);
   });
@@ -121,12 +123,19 @@ describe('Purchase requests', () => {
     expect([await room.rows('erp_purchase_request'), await room.rows('erp_purchase_request_line')]).toEqual([[], []]);
   });
 
-  const EMPTY = config.actions!.filter(({ name, body }) => WRITERS_ONLY.includes(name) && (body as { source: string }).source.includes('NOT_BUILT_YET')).map(({ name }) => name);
-  it.runIf(EMPTY.length).each(EMPTY)('%s is for the writer alone, and says that it is not built yet', async (action) => {
+  it.each(['erp_submit_request', 'erp_withdraw_request'])('%s is for the writer alone', async (action) => {
     const { id } = await write('employee');
-    expect(await press(action, id, 'employee')).toMatchObject({ ok: false, code: 'NOT_BUILT_YET' });
+    if (action === 'erp_withdraw_request') expect(await press('erp_submit_request', id, 'employee')).toMatchObject({ ok: true });
     expect(await press(action, id, 'purchasing')).toMatchObject({ ok: false, status: 403, code: 'NOT_YOUR_REQUEST' });
-    expect((await press(action, id, 'manager')).status).toBe(404);
+    for (const other of OTHERS.filter((role) => role !== 'employee')) expect((await press(action, id, other)).status, other).toBe(404);
+    expect(await press(action, id, 'employee')).toMatchObject({ ok: true });
+  });
+
+  it('a deletion that names no record deletes nothing', async () => {
+    await write('employee');
+    for (const [object, action] of [['erp_purchase_request', 'erp_delete_request'], ['erp_purchase_request_line', 'erp_delete_request_line']])
+      expect((await room.call('employee', 'POST', `/actions/${object}/${action}`, {})).ok, action).toBe(false);
+    expect([await room.rows('erp_purchase_request'), await room.rows('erp_purchase_request_line')].map(({ length }) => length)).toEqual([1, 1]);
   });
 
   it.each(['draft', 'submitted'])('deleting a sales order line empties the link on a line of a %s request, whose it may be (rule 31)', async (status) => {

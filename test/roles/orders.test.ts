@@ -4,7 +4,7 @@ import { day } from '../fixtures/stock-company';
 import { openWithEverybody, type Company, type Person } from './orders-people';
 
 // The role table of docs/stages/02/design.md, *Who may do what*. Reading, saving and exporting each object: matrix.test.ts. Prices: orders-prices.test.ts.
-// The buttons: orders-buttons.test.ts. Purchase requests are not built yet.
+// The buttons: orders-buttons.test.ts. Purchase requests: requests.test.ts.
 describe('Who may do what with orders', () => {
   let room: Company;
   beforeAll(async () => {
@@ -21,7 +21,7 @@ describe('Who may do what with orders', () => {
   const no = { ok: false, status: 403 };
   const recordOf = async (person: Person, path: string) => (await room.ask(person, 'GET', path)).data.record as Record<string, unknown>;
 
-  it('EX-02-53 The role table, without the requests', async () => {
+  it('EX-02-53 The role table, without the requests, which are in requests.test.ts', async () => {
     await room.desks(10);
     const order = await room.confirmed('sales', { with: 'SOUTH', lines: [{ item: 'DESK', quantity: 2, price: 100 }] });
     const bought = await room.draftOrder('purchase', { with: 'MILL', lines: [{ item: 'SCREW', quantity: 5, price: 3 }] });

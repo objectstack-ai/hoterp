@@ -4,7 +4,7 @@ import { refusals } from '../posting/refusals.js';
 import { REQUEST_BUTTON_REFUSALS, requestButtonBody } from '../posting/requests.js';
 
 const DECIDES = `
-if (!ctx.user || !ctx.record || ctx.recordLoadDenied) throw { code: 'DOCUMENT_NOT_FOUND' };
+if (!ctx.user || !ctx.recordId || !ctx.record || ctx.recordLoadDenied) throw { code: 'DOCUMENT_NOT_FOUND' };
 if (!(ctx.user.systemPermissions ?? []).includes('erp_decide_on_requests')) throw { code: 'NOT_ALLOWED' };
 const id = ctx.recordId;
 `;

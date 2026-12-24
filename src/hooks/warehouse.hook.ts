@@ -25,7 +25,7 @@ export const KeepWarehouseWithStock = defineHook({
         const on_hand = inDecimals(whole(balance.on_hand), Number(item.decimals));
         throw { code: 'WAREHOUSE_HOLDS_STOCK', params: { warehouse: code, item: item.code, on_hand } };
       }
-      // Nothing is open but on live orders and submitted requests.
+      // Nothing is open but on live orders, reopened ones included, and on submitted requests.
       const numbers = [];
       for (const [object, number] of [['erp_sales_order', 'order_number'], ['erp_purchase_order', 'order_number'], ['erp_purchase_request', 'request_number']]) {
         const field = object.slice(4);

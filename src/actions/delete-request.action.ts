@@ -14,7 +14,7 @@ const deleting = (what: 'request' | 'line') => ({
   body: {
     language: 'js' as const,
     source: `
-if (!ctx.user || !ctx.record || ctx.recordLoadDenied) throw { code: 'DOCUMENT_NOT_FOUND' };
+if (!ctx.user || !ctx.recordId || !ctx.record || ctx.recordLoadDenied) throw { code: 'DOCUMENT_NOT_FOUND' };
 const Request = ctx.api.object('erp_purchase_request');
 return ctx.api.transaction(async () => {
   const id = ${what === 'line' ? 'ctx.record.purchase_request' : 'ctx.recordId'};
@@ -59,7 +59,7 @@ export const DeleteRequestLine = defineAction({
   variant: 'danger',
   order: 9,
   locations: ['record_related'],
-  visible: P`record.request_status == 'draft'`,
+  visible: P`record.request_status == 'draft' && record.request_owner == current_user.id`,
   confirmText: 'Delete line {{ record.line_number }}?',
   successMessage: 'Line {{ record.line_number }} is deleted.',
   refreshAfter: true,

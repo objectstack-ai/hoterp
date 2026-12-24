@@ -2,8 +2,8 @@ import type { REQUEST_REFUSALS as ENGLISH } from '../../posting/request-refusals
 
 /** The refusals of `src/posting/request-refusals.ts` in Simplified Chinese. `refusals.ts` beside it puts them together with the others. */
 export const REQUEST_REFUSALS = {
-  REQUEST_JUST_CHANGED: { message: '{{document}} 刚刚已提交，你的修改没有保存。如需修改，请先撤回它。' },
-  REQUEST_IS_DRAFT: { message: '{{document}} 还是草稿，尚未提交。' },
+  REQUEST_JUST_CHANGED: { message: '{{document}} 刚刚提交，你的修改没有保存。如需修改，请先撤回它。' },
+  REQUEST_IS_DRAFT: { message: '{{document}} 还是草稿，申请人提交后才能处理。' },
   REQUEST_IS_SUBMITTED: {
     message: '{{document}} 已经提交。',
     reasons: { change: { message: '{{document}} 已提交。请先撤回，再修改或删除。' } },

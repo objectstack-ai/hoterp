@@ -4,7 +4,7 @@ import config from '../fixtures/config';
 import { bootCompany, day, type Company, type Role } from '../fixtures/stock-company';
 import { NOT_SERVED } from './not-served';
 
-/** Everybody sees and writes their own: test/requests/skeleton.test.ts. */
+/** Everybody sees and writes their own: requests.test.ts. */
 const PRIVATE = ['erp_purchase_request', 'erp_purchase_request_line'];
 
 // The role table of docs/stages/01/design.md, and of stage 2 below, as far as nothing has to be posted for it. Posting: roles.test.ts.

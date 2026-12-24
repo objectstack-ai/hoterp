@@ -60,6 +60,8 @@ const REFUSALS = {
         message:
           'Line {{line}}: {{unit}} is not the code of a unit of {{item}}. Under Unit, enter one of these codes: {{units}}. If the unit is missing, ask whoever keeps the items to add it.',
       },
+      // On a request line that says in words what is needed
+      no_item: { message: 'Line {{line}}: {{unit}} is not the code of a unit. Leave Unit empty, and say in the description how much you need.' },
       // The same on a price or a supplier item, which has no lines
       price: {
         message:

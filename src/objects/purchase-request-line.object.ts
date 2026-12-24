@@ -52,6 +52,7 @@ export const PurchaseRequestLine = ObjectSchema.create({
     },
     // For the buttons of a line: an action's condition reads the line alone.
     request_status: { type: 'formula', label: 'Request Status', returnType: 'text', expression: F`record.purchase_request.status`, hidden: true },
+    request_owner: { type: 'formula', label: 'Requested By', returnType: 'text', expression: F`record.purchase_request.owner_id`, hidden: true },
     line_number,
     item: { ...item, required: false },
     item_code,

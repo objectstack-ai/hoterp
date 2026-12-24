@@ -11,6 +11,7 @@ export const erp_purchase_request_line: ObjectTranslationData = {
     name: { label: '名称' },
     purchase_request: document('采购申请'),
     request_status: { label: '申请状态' },
+    request_owner: { label: '申请人' },
     line_number: { label: '行号' },
     item: { label: '物料' },
     item_code: { label: '物料编码' },
@@ -24,7 +25,7 @@ export const erp_purchase_request_line: ObjectTranslationData = {
     needed_by: { label: '需要日期' },
     sales_order_line: { label: '对应销售订单行', help: '为哪个订单需要它。采购订单也会带上这个对应关系。', relatedListTitle: '为它申请' },
     ordered_quantity: { label: '已订数量', help: '采购订单已为它订购的数量。已关闭的订单只计算收到的部分。' },
-    open_quantity: { label: '未订数量', help: '还要订购的数量。申请不在已提交状态时为零。' },
+    open_quantity: { label: '未订数量', help: '还要订购的数量。草稿没有这个数量；申请被驳回或关闭后为零。' },
   },
   _actions: {
     erp_order_requested: {

@@ -4,7 +4,7 @@ import { refusals } from '../posting/refusals.js';
 import { REQUEST_BUTTON_REFUSALS, requestButtonBody, WRITER_ONLY } from '../posting/requests.js';
 
 const WRITER = `
-if (!ctx.user || !ctx.record || ctx.recordLoadDenied) throw { code: 'DOCUMENT_NOT_FOUND' };
+if (!ctx.user || !ctx.recordId || !ctx.record || ctx.recordLoadDenied) throw { code: 'DOCUMENT_NOT_FOUND' };
 ${WRITER_ONLY}
 const id = ctx.recordId;
 `;
@@ -48,11 +48,6 @@ export const SubmitRequest = defineAction({
   confirmText: 'Submit {{ record.request_number }}? Purchasing can order it then. Until they do, you can withdraw it.',
   successMessage: '{{ record.request_number }} is submitted.',
   refreshAfter: true,
-  ai: {
-    exposed: true,
-    requiresConfirmation: true,
-    description: 'Submits a draft purchase request of the caller, so that Purchasing can order what it asks for.',
-  },
   refusals: refusals(...REQUEST_BUTTON_REFUSALS, 'NOT_YOUR_REQUEST', 'REQUEST_WITHOUT_LINES', 'REQUEST_TOO_LONG'),
   body: requestButtonBody(SUBMIT),
 });

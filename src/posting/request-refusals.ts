@@ -10,7 +10,7 @@ export const REQUEST_REFUSALS = {
     status: 409,
     params: ['document'],
   },
-  REQUEST_IS_DRAFT: { message: '{{document}} is a draft, and nobody has asked for it yet.', status: 409, params: ['document'] },
+  REQUEST_IS_DRAFT: { message: '{{document}} is still a draft. Whoever wrote it submits it first.', status: 409, params: ['document'] },
   REQUEST_IS_SUBMITTED: {
     message: '{{document}} is submitted already.',
     status: 409,

@@ -25,7 +25,12 @@ export const KeepRequestLineWithDraft = defineHook({
         line.unit ||= item.base_unit;
         await refuseUnitEntered(item);
         Object.assign(ctx.input, { base_unit: item.base_unit, unit: line.unit });
-      } else ctx.input.base_unit = null;
+      } else {
+        // The platform knows all codes, and would name them all: a word such as "box" gets an answer that helps.
+        if (byPerson && ctx.input.unit && !/^[A-Z0-9]{2,3}$/.test(ctx.input.unit))
+          throw { code: 'UNIT_NOT_OF_ITEM', reason: 'no_item', params: { unit: String(ctx.input.unit), line: String(line.line_number) } };
+        ctx.input.base_unit = null;
+      }
 `,
     capabilities: ['api.read', 'api.write'],
     // Somebody may be saving a hundred lines of the same request, for which this one waits.

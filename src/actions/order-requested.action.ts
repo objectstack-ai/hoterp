@@ -85,7 +85,6 @@ return ctx.api.transaction(async () => {
   }
   const lineNames = (some) => (some.length ? listed(some.map(({ line }) => line)) : undefined);
   if (!bySupplier.size) {
-
     const found = Object.keys(left).filter((why) => left[why].length)
       .map((why) => ({ reason: why, params: { items: lineNames(left[why]), ...(why === 'drafts' ? { drafts: allDrafts(left.drafts) } : {}) } }));
     refuseAll('NOTHING_TO_ORDER', found, {}, null);
@@ -110,7 +109,7 @@ export const OrderRequested = defineAction({
   type: 'script',
   order: 1,
   ...TICKED_ROWS,
-  visible: P`record.open_quantity > 0`,
+  visible: P`record.open_quantity != null && record.open_quantity > 0`,
   requiredPermissions: ['erp_keep_purchase_orders'],
   description: 'Makes draft purchase orders of what is still open, one for each supplier. What drafts already ask for is not ordered again.',
   submitText: 'Order',

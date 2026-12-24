@@ -39,8 +39,8 @@ export const PurchaseRequest = ObjectSchema.create({
         { value: 'closed', label: 'Closed', color: 'blue' },
       ],
     },
-    // The platform's own field, which decides whose request it is. Named here for its label.
-    owner_id: { type: 'lookup', label: 'Requested By', reference: 'sys_user' },
+    // The platform's own field, which decides whose request it is: whoever writes it. It does not pass to somebody else.
+    owner_id: { type: 'lookup', label: 'Requested By', reference: 'sys_user', readonlyWhen: P`true` },
     note: { type: 'textarea', label: 'Note', maxLength: 2000, inlineHelpText: 'What it is for. Purchasing reads it.' },
     // Reject writes it.
     rejection_reason: {
