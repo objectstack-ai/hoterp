@@ -8,7 +8,7 @@ import { refusalsOf } from '../refusals.js';
 export const erp_sales_order: ObjectTranslationData = {
   label: '销售订单',
   pluralLabel: '销售订单',
-  description: '客户订购的货物，以及已经发出多少。',
+  description: '客户订购的货物和服务，以及已经发出多少。',
   fields: {
     ...orderFields,
     delivered: { label: '发货进度', help: '待补发的数量不计算在内。', options: { nothing: '未发', partly: '部分发货', all: '全部发货' } },

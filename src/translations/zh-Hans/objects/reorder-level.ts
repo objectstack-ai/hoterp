@@ -26,7 +26,7 @@ export const erp_reorder_level: ObjectTranslationData = {
   _actions: {
     erp_order_low_stock: {
       label: '订购',
-      description: '为库存偏低的物料生成采购订单草稿，每个供应商一张。',
+      description: '为低库存的物料生成采购订单草稿，每个供应商一张。',
       successMessage: '已生成采购订单草稿：{{ result.orders }}。',
       params: { supplier: { label: '供应商', helpText: '留空时，每种物料向它的首选供应商订购。' } },
       refusals: refusalsOf(OrderLowStock),

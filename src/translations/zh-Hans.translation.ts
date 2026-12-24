@@ -82,14 +82,14 @@ export const zhHans: TranslationData = {
   permissions: {
     erp_employee: { label: '员工', description: '可以查看物料、仓库和现有库存。每个成员都有这项权限。' },
     erp_master_data: { label: '基础资料', description: '维护物料、仓库、批次、客户、供应商和销售价格。' },
-    erp_sees_costs: { label: '可查看成本', description: '额外允许查看和填写成本：入库明细的单位成本，以及采购订单的价格。适合由仓管员填写成本的公司。' },
+    erp_sees_costs: { label: '可查看成本', description: '额外允许查看和填写成本：入库明细的单位成本，以及采购订单的价格。' },
     erp_purchasing: { label: '采购', description: '向供应商订货，维护供应商的价格，并准备收货单。' },
     erp_sales: { label: '销售', description: '接收并确认销售订单，为它们预留库存，并准备发货单。' },
     erp_stock_clerk: { label: '仓管员', description: '办理入库、出库、调拨、发货和盘点。' },
     erp_stock_manager: { label: '库存主管', description: '包含仓管员的全部权限，还可以过账更正和盘点单、冲销、关账以及查看成本。' },
   },
   books: {
-    erp_user_manual: { label: 'HotERP 用户手册', description: '公司如何用 HotERP 管理库存。', groups: { stock: { label: '库存' }, orders: { label: '采购与销售' } } },
+    erp_user_manual: { label: 'HotERP 用户手册', description: '公司如何用 HotERP 管理库存、采购和销售。', groups: { stock: { label: '库存' }, orders: { label: '采购与销售' } } },
   },
   mappings: {
     erp_customer_spreadsheet: { label: '从表格导入客户' },
