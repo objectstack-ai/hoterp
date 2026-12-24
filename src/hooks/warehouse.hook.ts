@@ -30,7 +30,8 @@ export const KeepWarehouseWithStock = defineHook({
 
 /**
  * A warehouse that nothing refers to can be deleted, like an unused item: item.hook.ts. Its reorder levels, of which there may be thousands, go in
- * one call: whoever writes several levels at once writes those of one item, and that has one in this warehouse.
+ * one call: one after the other, 5,000 do not go within the 30 seconds. ⚠️ Beside somebody who presses *Order* on several of them, the database can
+ * stop one of the two. Nothing of that one is written then, and it works when pressed again.
  */
 export const DeleteUnusedWarehouse = defineHook({
   name: 'erp_unused_warehouse',
