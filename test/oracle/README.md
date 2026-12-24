@@ -196,7 +196,8 @@ expect(brokenInMaking(books)).toEqual([]);                // after every step; t
   `moreThanPlanned` and `beyond`, and of each operation `good`, `scrapped`, `ready`, `leftToDo` and its minutes.
 - A material and an operation are known by `line`, which never changes; `operation` elsewhere is the number people see. Lists given to
   `making.save` replace those of the order, so give each line that stays its `line`.
-- Issue makes the drafts `<as>-1`, `<as>-2` and so on, one for each warehouse; Return makes the one draft `<as>`.
+- Issue makes the drafts `<as>-1`, `<as>-2` and so on, one for each warehouse; Return makes the one draft `<as>`, or
+  `<as>-1` and so on when the order names no warehouse for materials (`from: null`).
 - What an action warns of is in its answer: `missing`, `drafts`, `waiting`, `beyond`, `again`, `withoutMaterials`, `replacedExpiry`
   (rule 118). A report refused by rule 116 has `short` and `allows`.
 - Rule 112 takes an order's drafts by their numbers. The model has none for issues and takes them in the order they were saved first.

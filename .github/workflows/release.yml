@@ -1,5 +1,5 @@
-# Gives a new version its tag and its page under Releases, on the commit of main that brought it. The commands in the README
-# install a tag, so a version without one cannot be installed.
+# Gives a new version its tag and its page under Releases, on the commit of main that brought it. A company
+# installs a tag, so a version without one cannot be installed.
 #
 # The version in package.json changes in the release pull request alone, which is merged last: after the acceptance record.
 # The words of the page are those of CHANGELOG.md.
@@ -12,9 +12,6 @@ on:
 
 permissions: {}
 
-concurrency:
-  group: release
-
 jobs:
   tag:
     name: Tag and publish
@@ -26,9 +23,10 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       # Other lines of package.json change too, for example a dependency. A version that goes back gets no tag, and neither does one
-      # whose earlier version cannot be read.
+      # whose earlier version cannot be read. A preview, 1.0.0-preview.1, is lower than 1.0.0: `sort -V` knows that only for a `~`.
       - id: version
         env:
           BEFORE: ${{ github.event.before }}
@@ -37,7 +35,7 @@ jobs:
           new=$(jq -er .version package.json)
           old=$(git show "$BEFORE:package.json" | jq -er .version)
           echo "$old, now $new"
-          higher=$(printf '%s\n' "$old" "$new" | sort -V | tail -n 1)
+          higher=$(printf '%s\n' "$old" "$new" | sed 's/-/~/' | sort -V | tail -n 1 | sed 's/~/-/')
           if [ "$new" != "$old" ] && [ "$new" = "$higher" ]; then echo "new=$new" >> "$GITHUB_OUTPUT"; fi
 
       - if: steps.version.outputs.new
@@ -53,4 +51,6 @@ jobs:
           fi
           # The links of the changelog start at the root of the repository, and a page under Releases stands elsewhere.
           sed -i -E "s#\]\((docs|src|apps)/#](https://github.com/$GITHUB_REPOSITORY/blob/v$NEW/\1/#g" /tmp/notes.md
-          gh release create "v$NEW" --target "$GITHUB_SHA" --title "HotERP $NEW" --notes-file /tmp/notes.md
+          preview=()
+          if [[ "$NEW" == *-* ]]; then preview=(--prerelease); fi
+          gh release create "v$NEW" "${preview[@]}" --target "$GITHUB_SHA" --title "HotERP $NEW" --notes-file /tmp/notes.md

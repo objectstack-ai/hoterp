@@ -151,12 +151,12 @@ export function makingTellers(tools: MakingTools): [weight: number, teller: () =
 
   // ---- Work orders ----
 
-  const newMaterial = (product: string): Material => {
+  const newMaterial = (product: string, from: string | null): Material => {
     const { code, batches, decimals } = pick(items.filter((item) => item.kind !== 'service' && (item.code !== product || chance(0.2))));
     const how: How = batches || code === product || chance(0.3) ? 'by hand' : 'when reported';
     return {
       item: code, quantity: some(code, between(1, decimals > 0 ? 2500 : 3)), how: slip(0.05) ? 'when reported' : how,
-      ...(chance(0.3) ? { waste: decimal(between(1, 1000), 2) } : {}), ...(chance(0.2) ? { warehouse: pick(warehouses) } : {}),
+      ...(chance(0.3) ? { waste: decimal(between(1, 1000), 2) } : {}), ...(chance(0.2) || (from === null && !slip(0.05)) ? { warehouse: pick(warehouses) } : {}),
     };
   };
   const quantityOf = (product: string) => some(product, product === 'VARN' ? between(500, 30_000) : between(1, product === 'TABL' ? 6 : 15));
@@ -165,15 +165,18 @@ export function makingTellers(tools: MakingTools): [weight: number, teller: () =
     const id = newId('W');
     const bare = chance(0.2);
     const old = making.bills().filter((one) => making.bill(one).item === product && (making.bill(one).status === 'retired' || slip(0.05)));
-    const from = pick(warehouses);
+    const usual = pick(warehouses);
+    const from = chance(0.25) ? null : usual;
     const start = chance(0.5) ? addDays(today(), between(-3, 5)) : null;
     const order: WorkOrder = {
-      id, product, quantity: slip(0.03) ? pick(['0', '-1', '2.55555']) : quantityOf(product), from, to: chance(0.7) ? from : pick(warehouses),
+      id, product, quantity: slip(0.03) ? pick(['0', '-1', '2.55555']) : quantityOf(product), from, to: chance(0.7) ? usual : pick(warehouses),
       start, due: start !== null && chance(0.6) ? addDays(start, slip(0.05) ? -1 : between(0, 9)) : null,
-      ...(bare ? { bill: null, materials: Array.from({ length: between(0, 3) }, () => newMaterial(product)) } : old.length > 0 && chance(0.2) ? { bill: pick(old) } : {}),
+      ...(bare ? { bill: null, materials: Array.from({ length: between(0, 3) }, () => newMaterial(product, from)) } : old.length > 0 && chance(0.2) ? { bill: pick(old) } : {}),
       ...(bare && chance(0.4) ? { operations: [{ number: 10, reported: true }, { number: 20, ...(slip(0.1) ? { workCenter: 'OLD1' } : {}) }] } : {}),
     };
-    if (tell({ do: 'save work order', order, by: planner() }).ok && chance(0.93)) tell({ do: 'release work order', order: id, by: planner() });
+    if (!tell({ do: 'save work order', order, by: planner() }).ok) return;
+    sayWhere(id);
+    if (chance(0.93)) tell({ do: 'release work order', order: id, by: planner() });
   };
 
   /** The order as it would be saved again. */
@@ -184,9 +187,16 @@ export function makingTellers(tools: MakingTools): [weight: number, teller: () =
       { line, number, name, setup, minutes, reported, workCenter: workCenter ?? undefined, ...(plan ? { plan } : {}) }
     )),
   });
+  /** On an order without a warehouse for materials each of them says where it comes from. */
+  const sayWhere = (id: string) => {
+    const next = again(making.order(id));
+    if (next.materials.every(({ warehouse }) => warehouse !== null)) return;
+    next.materials = next.materials.map((one) => (slip(0.05) ? one : { ...one, warehouse: one.warehouse ?? pick(warehouses) }));
+    tell({ do: 'save work order', order: next, by: planner() });
+  };
   const edit = (order: Shown) => {
     const next = again(order);
-    const material = next.materials.length > 0 ? pick(next.materials) : newMaterial(order.product);
+    const material = next.materials.length > 0 ? pick(next.materials) : newMaterial(order.product, order.from);
     const operation = next.operations.length > 0 ? pick(next.operations) : { number: 10 };
     const isNamed = making.issues().some((id) => making.issue(id).lines.some((line) => making.issue(id).order === order.id && line.material === material.line)) ||
       order.materials.some(({ line, taken }) => line === material.line && taken !== '0');
@@ -197,7 +207,7 @@ export function makingTellers(tools: MakingTools): [weight: number, teller: () =
       () => void (next.quantity = quantityOf(order.product)),
       () => void (next.mayExceed = decimal(between(0, 2000), 2)),
       () => void Object.assign(material, { quantity: some(material.item, between(0, itemOf(material.item).decimals > 0 ? 3000 : 5)) }),
-      () => void next.materials.push(newMaterial(order.product)),
+      () => void next.materials.push(newMaterial(order.product, order.from)),
       () => void ((!isNamed || slip(0.3)) && next.materials.splice(next.materials.indexOf(material), 1)),
       () => void (slip(0.3) && Object.assign(material, pick([{ how: 'by hand' }, { warehouse: pick(warehouses) }, { item: 'WIRE', quantity: '1.5' }]))),
       () => void ((!hasReports || slip(0.3)) && next.operations.push({ number: last + 10, name: 'Pack' })),
@@ -218,15 +228,16 @@ export function makingTellers(tools: MakingTools): [weight: number, teller: () =
     if (chance(0.5)) {
       if (!does('issues')) return [];
       const more = again(order);
-      if (chance(0.7)) tell({ do: 'save work order', order: { ...more, materials: [...more.materials, newMaterial(order.product)] }, by: planner() });
+      if (chance(0.7)) tell({ do: 'save work order', order: { ...more, materials: [...more.materials, newMaterial(order.product, order.from)] }, by: planner() });
       const { materials } = making.order(id);
       if (materials.length === 0) return [];
-      const { line, item, released: wasReleased } = pick(materials.some((one) => !one.released) ? materials.filter((one) => !one.released) : materials);
-      const there = holding(item, from, today());
+      const { line, item, warehouse: named, released: wasReleased } = pick(materials.some((one) => !one.released) ? materials.filter((one) => !one.released) : materials);
+      const warehouse = from ?? named ?? pick(warehouses);
+      const there = holding(item, warehouse, today());
       if (there.length === 0 && !slip(0.2)) return [];
       const issue = newId('I');
       const lines = [{ material: line, quantity: some(item, 1), ...(there.length > 0 && there[0].batch !== null ? { batch: there[0].batch } : {}) }];
-      if (!tell({ do: 'save material issue', issue: { id: issue, kind: 'issue', order: id, warehouse: from, date: today(), lines }, by: carrier() }).ok) return [];
+      if (!tell({ do: 'save material issue', issue: { id: issue, kind: 'issue', order: id, warehouse, date: today(), lines }, by: carrier() }).ok) return [];
       if (!wasReleased && slip(0.9)) {
         const next = again(making.order(id));
         const others = items.filter(({ code, kind, batches }) => kind !== 'service' && !batches === !itemOf(item).batches && ![item, order.product].includes(code));
@@ -279,7 +290,10 @@ export function makingTellers(tools: MakingTools): [weight: number, teller: () =
     if (drafts.length === 0) return;
     const order = pick(drafts);
     if (chance(0.3)) edit(order);
-    if (chance(0.2) && order.bill !== null && (order.revision === 0 || slip(0.3))) tell({ do: 'load bill', order: order.id, by: planner() });
+    if (chance(0.2) && order.bill !== null && (order.revision === 0 || slip(0.3))) {
+      tell({ do: 'load bill', order: order.id, by: planner() });
+      sayWhere(order.id);
+    }
     if (chance(0.1) && (order.revision === 0 || slip(0.3))) tell({ do: 'delete work order', order: order.id, by: planner() });
     else tell({ do: 'release work order', order: order.id, by: planner() });
   };
@@ -331,7 +345,8 @@ export function makingTellers(tools: MakingTools): [weight: number, teller: () =
     const known = released();
     if (known.length === 0) return;
     const { id: order, from, materials } = pick(known);
-    const warehouse = chance(0.8) ? from : pick(warehouses);
+    const usual = from ?? (materials.length > 0 ? pick(materials).warehouse : null);
+    const warehouse = chance(0.8) && usual !== null ? usual : pick(warehouses);
     // Rather on an earlier day: goods that were counted since are then to be counted again.
     const date = [someDate(), someDate()].sort()[0];
     const lines = Array.from({ length: between(1, 3) }, () => {
@@ -352,15 +367,17 @@ export function makingTellers(tools: MakingTools): [weight: number, teller: () =
   const tellReturn = () => {
     const known = released().filter(({ materials }) => materials.some(({ used }) => used !== '0'));
     if (known.length === 0) return;
-    const { id: order, from, materials } = pick(known);
-    if (chance(0.3)) {
+    // Rather one whose goods may go back to several warehouses.
+    const several = known.filter(({ from, materials }) => from === null && new Set(materials.filter(({ issued }) => issued !== '0').map(({ warehouse }) => warehouse)).size > 1);
+    const { id: order, from, materials } = pick(several.length > 0 && chance(0.7) ? several : known);
+    if (chance(from === null ? 0.7 : 0.3)) {
       const answer = tell({ do: 'return materials', order, as: newId('I'), by: carrier() });
       for (const id of answer.ok ? answer.made ?? [] : []) {
-        const { lines, date } = making.issue(id);
+        const { warehouse, lines, date } = making.issue(id);
         const fewer = lines.filter(() => chance(0.7)).map(({ line, material, item, batch, quantity }) => (
           { line, material, batch, quantity: some(item, between(1, inSteps(item, quantity))) }
         ));
-        if (fewer.length > 0) tell({ do: 'save material issue', issue: { id, kind: 'return', order, warehouse: from, date, lines: fewer }, by: carrier() });
+        if (fewer.length > 0) tell({ do: 'save material issue', issue: { id, kind: 'return', order, warehouse, date, lines: fewer }, by: carrier() });
         postIssue(id);
       }
       return;
@@ -373,7 +390,7 @@ export function makingTellers(tools: MakingTools): [weight: number, teller: () =
     const whole = slip(0.1) ? inSteps(item, used) + 1 : between(1, Math.max(1, Math.ceil(inSteps(item, used) / 2)));
     const id = newId('I');
     const lines = [{ ...(chance(0.5) ? { material: line } : { item }), quantity: some(item, whole), ...(batch === undefined ? {} : { batch }) }];
-    if (tell({ do: 'save material issue', issue: { id, kind: 'return', order, warehouse: chance(0.8) ? from : pick(warehouses), date: someDate(), lines }, by: carrier() }).ok) postIssue(id);
+    if (tell({ do: 'save material issue', issue: { id, kind: 'return', order, warehouse: chance(0.8) ? from ?? material.warehouse! : pick(warehouses), date: someDate(), lines }, by: carrier() }).ok) postIssue(id);
   };
 
   // ---- Reports ----
@@ -415,7 +432,7 @@ export function makingTellers(tools: MakingTools): [weight: number, teller: () =
     if (known.length === 0) return;
     // Work goes on rather where there is something to work with.
     const supplied = known.filter(({ materials }) => materials.every(({ item, how, warehouse, stillNeeded }) => (
-      how === 'by hand' || stillNeeded === '0' || Number(model.available(item, warehouse).free) > 0
+      how === 'by hand' || stillNeeded === '0' || Number(model.available(item, warehouse!).free) > 0
     )));
     const work = newWork(pick(supplied.length > 0 && chance(0.4) ? supplied : known));
     if (!work) return;

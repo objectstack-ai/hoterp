@@ -119,6 +119,11 @@ export function qualityTellers(tools: QualityTools): [weight: number, teller: ()
   /** From one of its smallest quantity to all of it. */
   const partOf = (item: string, quantity: string) => some(item, slip(0.04) ? inSteps(item, quantity) + 1 : between(1, inSteps(item, quantity)));
   const unfinished = () => quality.inspections().map((id) => quality.inspection(id)).filter(({ status }) => status === 'open' || status === 'in progress');
+  /** Pieces are few beside goods, so they come first more often than not. */
+  const pickOne = <T extends { isGoods: boolean }>(list: T[]): T => {
+    const pieces = list.filter(({ isGoods }) => !isGoods);
+    return pick(pieces.length > 0 && chance(0.6) ? pieces : list);
+  };
   /** Mostly what can be done: pieces wait for the release of their order. */
   const isReady = ({ isGoods, order }: Inspection | Hold) => isGoods || making.order(order!).status === 'released' || slip(0.2);
 
@@ -189,11 +194,11 @@ export function qualityTellers(tools: QualityTools): [weight: number, teller: ()
     const known = unfinished().filter(isReady);
     if (known.length === 0) return;
     if (chance(0.2)) {
-      const ticked = known.filter(() => chance(0.6)).map(({ id }) => id);
+      const ticked = known.filter(({ isGoods }) => chance(isGoods ? 0.6 : 0.2)).map(({ id }) => id);
       if (ticked.length > 0) tell({ do: 'accept', inspections: ticked, by: inspector() });
       return;
     }
-    inspect(pick(known));
+    inspect(pickOne(known));
     if (slip(0.03)) tell({ do: 'finish inspection', inspection: pick(quality.inspections()), by: 'inspector' });
   };
 
@@ -261,6 +266,7 @@ export function qualityTellers(tools: QualityTools): [weight: number, teller: ()
     if (!answer.ok) return;
     if (decision === 'Scrap') {
       answer.made?.forEach(wasPosted);
+      if (!isGoods && chance(0.4)) tell({ do: 'take back', hold: id, decision: quality.hold(id).decisions.length, by: manager() });
       // Rule 216 refuses it as long as the scrap is in force.
       if (isGoods && hold.source !== null && model.movements().includes(hold.source.document) && slip(0.5)) {
         tell({ do: 'reverse', movement: hold.source.document, as: newId('M'), date: today(), by: 'manager' });
@@ -271,7 +277,7 @@ export function qualityTellers(tools: QualityTools): [weight: number, teller: ()
     const holds = quality.holds().map((id) => quality.hold(id)).filter(({ status }) => status === 'open' || slip(0.03)).filter(isReady);
     // Rather what an inspection found than what was put aside by hand.
     const found = holds.filter(({ inspection }) => inspection !== null);
-    if (holds.length > 0) decide(pick(found.length > 0 && chance(0.7) ? found : holds));
+    if (holds.length > 0) decide(pickOne(found.length > 0 && chance(0.7) ? found : holds));
   };
   /** A draft that was left lying, though the goods may be decided by now. */
   const tellOldDraft = () => {
