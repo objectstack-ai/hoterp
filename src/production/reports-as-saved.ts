@@ -11,4 +11,5 @@ export const reportAsSaved = `
         if (order) Object.assign(ctx.input, { product: order.product, base_unit: order.base_unit });
         if (!id && ctx.user) ctx.input.person ??= ctx.user.id;
       }
+      // Still to come, by card 7: only for an order that was released at least once and is not cancelled (110), and what of rule 114 a draft is checked for.
 `;

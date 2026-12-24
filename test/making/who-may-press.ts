@@ -10,9 +10,9 @@ const READS: Role[] = ['production', 'shopFloor', 'fetchesMaterials', 'clerk', '
  * Who may press which button of production: the table *Who may do what* of docs/stages/04/design.md. The object it is on, and the state in which the test
  * presses it: on a report, a draft is one that the caller has entered. What a rule adds, such as what rule 16 leaves to corrections, is tested with the rule.
  */
-export const PRESSED: Record<string, { on: string; status: 'draft' | 'released' | 'posted'; may: Role[] }> = {
+export const PRESSED: Record<string, { on: string; status: 'draft' | 'active' | 'released' | 'posted'; may: Role[] }> = {
   erp_activate_bill: { on: 'erp_bill_of_materials', status: 'draft', may: PRODUCTION },
-  erp_new_bill_version: { on: 'erp_bill_of_materials', status: 'draft', may: PRODUCTION },
+  erp_new_bill_version: { on: 'erp_bill_of_materials', status: 'active', may: PRODUCTION },
   erp_load_bill: { on: 'erp_work_order', status: 'draft', may: PRODUCTION },
   erp_release_work_order: { on: 'erp_work_order', status: 'draft', may: PRODUCTION },
   erp_reopen_work_order: { on: 'erp_work_order', status: 'released', may: PRODUCTION },

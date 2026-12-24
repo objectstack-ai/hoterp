@@ -23,7 +23,7 @@ describe('Bills of materials, work orders, issues and reports', () => {
     const bill = await room.draftBill(BILL_OF_DESK);
     const [desk] = await room.rows('erp_bill_of_materials', { id: bill.id });
     expect(desk).toMatchObject({ status: 'draft', item_code: 'DESK', base_unit: UNITS.piece });
-    expect((await room.call('production', 'GET', `/data/erp_bill_of_materials/${bill.id}`)).data.record.name).toBe('Desk');
+    expect((await room.call('production', 'GET', `/data/erp_bill_of_materials/${bill.id}`)).data.record.name).toBe('DESK');
     const lines = (await room.rows('erp_bill_of_materials_line', { bill: bill.id })).sort((a, b) => a.line_number - b.line_number);
     expect(lines.map(({ line_number, item, quantity, unit, base_unit }) => [line_number, room.codeOf(item), Number(quantity), unit, base_unit])).toEqual([
       [1, 'TOP', 1, UNITS.piece, UNITS.piece],
@@ -161,12 +161,11 @@ describe('Bills of materials, work orders, issues and reports', () => {
     const versions = [await seed('erp_bill_of_materials', { item: room.idOf('DESK'), version: 1 }), await seed('erp_bill_of_materials', { item: room.idOf('DESK'), version: 2 })];
     const other = await seed('erp_bill_of_materials', { item: room.idOf('TOP'), version: 1 });
     await write('erp_bill_of_materials', { id: versions[0].id, status: 'active' });
-    const codes = async () => Promise.all([...versions, other].map(async ({ id }) => (await row('erp_bill_of_materials', id)).item_code));
-    expect(await codes()).toEqual(['DESK', 'DESK', 'TOP']);
-    expect((await room.call('production', 'GET', `/data/erp_bill_of_materials/${versions[1].id}`)).data.record.name).toBe('Desk · 2');
+    const codes = async () => Promise.all([...versions, other].map(async ({ id }) => (await row('erp_bill_of_materials', id)).name));
+    expect(await codes()).toEqual(['DESK · 1', 'DESK · 2', 'TOP · 1']);
     const rename = (code: string) => room.call('masterData', 'PATCH', `/data/erp_item/${room.idOf('DESK')}`, { code });
     expect(await rename('WRITING DESK')).toMatchObject({ ok: true });
-    expect(await codes()).toEqual(['WRITING DESK', 'WRITING DESK', 'TOP']);
+    expect(await codes()).toEqual(['WRITING DESK · 1', 'WRITING DESK · 2', 'TOP · 1']);
     expect((await row('erp_bill_of_materials', versions[0].id)).status).toBe('active');
     expect(await rename('DESK')).toMatchObject({ ok: true });
   });

@@ -47,7 +47,7 @@ export const MAKING_REFUSALS = {
   BILL_NOT_ACTIVATED: {
     message: 'Version {{version}} of {{item}} is not activated.',
     status: 409,
-    params: ['item', 'version', 'line', 'material', 'lines', 'operations', 'number', 'operation', 'items', 'count'],
+    params: ['item', 'version', 'line', 'material', 'unit', 'lines', 'operations', 'number', 'operation', 'items', 'count'],
     reasons: {
       product_inactive: { message: '{{item}} is inactive.' },
       product_unit: { message: 'The base unit of {{item}} has changed since this bill of materials was saved. Save the quantity it makes again.' },
@@ -57,6 +57,7 @@ export const MAKING_REFUSALS = {
       same_number: { message: 'Two operations have the number {{number}}. Give each its own.' },
       material_inactive: { message: 'Line {{line}}: {{material}} is inactive.' },
       material_unit: { message: 'Line {{line}}: the base unit of {{material}} has changed since the line was saved. Save the line again.' },
+      unit_gone: { message: 'Line {{line}}: {{material}} no longer has the unit {{unit}}. Choose another unit.' },
       operation_not_reported: { message: 'Line {{line}}: {{operation}}, which uses {{material}}, is not reported. Mark it as reported, or choose another operation.' },
       batches: { message: 'Line {{line}}: {{material}} is kept in batches, so it is issued by hand.' },
       // items: 'DESK, TOP, DESK'
@@ -65,6 +66,8 @@ export const MAKING_REFUSALS = {
     },
   },
   BILL_ALREADY_ACTIVE: { message: 'Version {{version}} of {{item}} is already active.', status: 409, params: ['item', 'version'] },
+  // 103: New Version
+  BILL_IS_DRAFT: { message: 'Version {{version}} of {{item}} is a draft. Change it there instead of making a new version.', status: 409, params: ['item', 'version'] },
   // 103: an activated bill
   BILL_JUST_ACTIVATED: {
     message: 'This bill of materials, version {{document}}, has just been activated, so your change was not saved. Make a new version to change it.',
@@ -165,11 +168,18 @@ export const MAKING_REFUSALS = {
   },
   DUE_BEFORE_START: { message: 'The order cannot be due on {{due_on}}, because it starts on {{start_on}}.', status: 400, params: ['due_on', 'start_on'] },
 
-  // 107: what stays on an order that was released before
+  // 106: on an order that was released before
+  WORK_CENTER_INACTIVE: { message: '{{work_center}} is inactive. Choose another work center.', status: 409, params: ['work_center'] },
+
+  // 104, 107: what stays on an order
   WORK_ORDER_KEEPS_PRODUCT: {
-    message: '{{document}} has been released before, so its product stays. Copy it for another product.',
+    message: 'The product of {{document}} does not change any more. Delete this draft and make a new order for the other product.',
     status: 409,
     params: ['document'],
+    reasons: {
+      released: { message: '{{document}} has been released before, so its product stays. Make a new order for the other product.' },
+      bill: { message: '{{document}} has been released before, so its bill of materials stays. Change its materials and operations on the order.' },
+    },
   },
   MATERIAL_STAYS: {
     message: 'Line {{line}} of {{document}} has been released, so its item and its warehouse stay. Lower its quantity instead, and add a line for the other one.',
@@ -254,7 +264,8 @@ export const MAKING_REFUSALS = {
   NOTHING_TO_BRING_BACK: {
     message: 'Nothing that was issued for {{document}} is left to bring back.',
     status: 409,
-    params: ['document'],
+    params: ['document', 'drafts'],
+    reasons: { drafts: { message: 'These draft returns already hold what can come back: {{drafts}}.' } },
   },
 
   // 114: what a report needs

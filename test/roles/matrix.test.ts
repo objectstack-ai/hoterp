@@ -88,6 +88,7 @@ describe('Who may do what, before posting is built', () => {
     const n = ++next;
     const { items, warehouses, customers, suppliers } = company;
     const parent = async (master: string) => seed(master, (await sample(master))[0]);
+    const released = () => seed('erp_work_order', { product: items.DESK, quantity: 10, status: 'released', first_released_at: new Date().toISOString() });
     const newItem = () => seed('erp_item', { code: `P${n}`, name: `Part ${n}`, base_unit: 'H87', decimals: 0 });
     const named = [{ code: `C${n}`, name: `Name ${n}` }, { name: `Renamed ${n}` }] as const;
     switch (object) {
@@ -161,14 +162,14 @@ describe('Who may do what, before posting is built', () => {
       case 'erp_work_order_operation':
         return [{ work_order: await parent('erp_work_order'), operation_number: 10, name: 'Assemble', minutes: 12 }, { minutes: 15 }];
       case 'erp_material_issue':
-        return [{ work_order: await parent('erp_work_order'), warehouse: warehouses.MAIN }, { note: 'By noon' }];
+        return [{ work_order: await released(), warehouse: warehouses.MAIN }, { note: 'By noon' }];
       case 'erp_material_issue_line': {
-        const [work_order, warehouse] = [await parent('erp_work_order'), warehouses.MAIN];
+        const [work_order, warehouse] = [await released(), warehouses.MAIN];
         const material = await seed('erp_work_order_material', { work_order, item: items.LEG, base_quantity: 4 });
         return [{ material_issue: await seed('erp_material_issue', { work_order, warehouse }), material, item: items.LEG, quantity: 1 }, { quantity: 2 }];
       }
       case 'erp_production_report': {
-        const work_order = await parent('erp_work_order');
+        const work_order = await released();
         return [{ work_order, operation: await seed('erp_work_order_operation', { work_order, operation_number: 10, name: 'Assemble' }), good_quantity: 1 }, { good_quantity: 2 }];
       }
       case 'erp_production_report_cost':

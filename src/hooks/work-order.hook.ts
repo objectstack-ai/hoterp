@@ -16,7 +16,7 @@ export const KeepWorkOrderWithDraft = defineHook({
   object: 'erp_work_order',
   events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
   condition: P`previous == null || (record.status == previous.status && record.made_quantity == previous.made_quantity && record.open_quantity == previous.open_quantity)`,
-  refusals: refusals('WORK_ORDER_JUST_CHANGED', 'WORK_ORDER_WAS_RELEASED', 'WORK_ORDER_KEEPS_PRODUCT', 'BILL_NOT_USABLE'),
+  refusals: refusals('WORK_ORDER_JUST_CHANGED', 'WORK_ORDER_WAS_RELEASED', 'WORK_ORDER_KEEPS_PRODUCT', 'BILL_NOT_USABLE', 'WAREHOUSE_INACTIVE'),
   runAs: 'system', // the status is read-only for a person
   body: { language: 'js', source: draftOnly(WORK_ORDER) + orderAsSaved, capabilities: ['api.read', 'api.write'], timeoutMs: 5_000 },
 });
@@ -39,7 +39,7 @@ export const KeepWorkOrderMaterialWithDraft = defineHook({
   condition: orderLineWrittenByHand(
     'planned_quantity', 'required_quantity', 'issued_quantity', 'returned_quantity', 'taken_quantity', 'owed_quantity', 'still_needed_quantity', 'more_than_planned_quantity',
   ),
-  refusals: refusals('WORK_ORDER_JUST_CHANGED', 'LINE_STAYS', 'DOCUMENT_BUSY', 'SERVICE_NOT_IN_STOCK', 'TOO_MANY_DECIMALS', 'BATCHES_ARE_ISSUED', 'MATERIAL_STAYS'),
+  refusals: refusals('WORK_ORDER_JUST_CHANGED', 'LINE_STAYS', 'DOCUMENT_BUSY', 'SERVICE_NOT_IN_STOCK', 'TOO_MANY_DECIMALS', 'BATCHES_ARE_ISSUED', 'MATERIAL_STAYS', 'WAREHOUSE_INACTIVE'),
   runAs: 'system',
   body: {
     language: 'js',
@@ -56,7 +56,7 @@ export const KeepWorkOrderOperationWithDraft = defineHook({
   object: 'erp_work_order_operation',
   events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
   condition: P`previous == null || (record.good_quantity == previous.good_quantity && record.scrapped_quantity == previous.scrapped_quantity && record.minutes_reported == previous.minutes_reported && record.ready_quantity == previous.ready_quantity && record.left_to_do_quantity == previous.left_to_do_quantity)`,
-  refusals: refusals('WORK_ORDER_JUST_CHANGED', 'LINE_STAYS', 'DOCUMENT_BUSY', 'OPERATION_STAYS'),
+  refusals: refusals('WORK_ORDER_JUST_CHANGED', 'LINE_STAYS', 'DOCUMENT_BUSY', 'OPERATION_STAYS', 'WORK_CENTER_INACTIVE'),
   runAs: 'system',
   body: { language: 'js', source: lineOfDraft(WORK_ORDER_OPERATIONS) + operationAsSaved, capabilities: ['api.read', 'api.write'], timeoutMs: 30_000 },
 });

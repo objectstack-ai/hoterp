@@ -29,6 +29,7 @@ export const NewBillVersion = defineAction({
   order: 2,
   locations: ['record'],
   requiredPermissions: ['erp_keep_bills'],
+  visible: P`record.status != 'draft'`,
   description: 'Makes a draft with the same materials and operations and the next version number.',
   successMessage: 'Version {{ result.version }} is a new draft with the same materials and operations.',
   onSuccess: { navigate: '/apps/app.objectstack.hoterp/erp_bill_of_materials/record/${result.id}' },

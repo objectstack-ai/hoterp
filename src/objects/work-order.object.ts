@@ -99,6 +99,9 @@ export const WorkOrder = ObjectSchema.create({
     due_on: { type: 'date', label: 'Due On', inlineHelpText: 'Not before the start.' },
     finished_on: { type: 'date', label: 'Finished On', readonly: true },
     note: { type: 'textarea', label: 'Note', maxLength: 2000 },
+    // Rule 115: whether an operation was added, deleted or got another number or mark since the last release, or *may make more by* has changed. Hooks set it when
+    // that is saved, also when it is put back afterwards, and Release takes it off.
+    changed_since_release: { type: 'boolean', label: 'Changed Since Its Last Release', readonly: true, hidden: true, defaultValue: false },
     // Who holds the job up: nothing can be reported while an order is reopened. Reopen writes them, and Release empties them.
     reopened_by: { type: 'user', label: 'Reopened By', readonly: true, deleteBehavior: 'set_null', visibleWhen: P`has(record.reopened_at) && record.reopened_at != null` },
     reopened_at: { type: 'datetime', label: 'Reopened', readonly: true, visibleWhen: P`has(record.reopened_at) && record.reopened_at != null` },

@@ -17,7 +17,9 @@ describe('The buttons of production', () => {
     const seed = async (object: string, values: Record<string, unknown>) => (await room.stack.seed(object, [values]))[0].id as string;
     const [DESK, LEG, GLUE, MAIN] = ['DESK', 'LEG', 'GLUE', 'MAIN'].map(room.idOf);
     records = { erp_work_order: {}, erp_work_order_operation: {}, erp_material_issue: {}, erp_production_report: {} };
-    records.erp_bill_of_materials = { draft: await seed('erp_bill_of_materials', { item: DESK, version: 1 }) };
+    records.erp_bill_of_materials = {
+      draft: await seed('erp_bill_of_materials', { item: DESK, version: 1 }), active: await seed('erp_bill_of_materials', { item: DESK, version: 2, status: 'active' }),
+    };
     records.erp_batch = { draft: await seed('erp_batch', { item: GLUE, batch_number: 'L1' }) };
     for (const status of ['draft', 'released']) {
       const work_order = await seed('erp_work_order', { product: DESK, quantity: 10, status });

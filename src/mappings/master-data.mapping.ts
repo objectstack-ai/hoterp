@@ -4,8 +4,8 @@ import { UNIT_CODES } from './units.js';
 // Each has the columns of a template in the manual (src/docs/erp_stock_import.md). Keep the two the same. A row whose key is there already
 // changes that record, so a corrected spreadsheet can be imported again.
 
-const same = (...columns: [source: string, target: string][]) => columns.map(([source, target]) => ({ source, target }));
-const unit = (source: string, target: string) => ({ source, target, transform: 'map' as const, params: { valueMap: UNIT_CODES } });
+export const same = (...columns: [source: string, target: string][]) => columns.map(([source, target]) => ({ source, target }));
+export const unit = (source: string, target: string) => ({ source, target, transform: 'map' as const, params: { valueMap: UNIT_CODES } });
 const address = (prefix: string, field: string) =>
   same(
     [`${prefix}Street`, `${field}.street`],

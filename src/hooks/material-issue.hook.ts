@@ -1,17 +1,17 @@
 import { defineHook } from '@objectstack/spec/data';
 import { MATERIAL_ISSUE, MOVED_LINE_WRITTEN_BY_HAND, draftOnly, lineOfDraft } from '../posting/drafts.js';
 import { refusals } from '../posting/refusals.js';
-import { issueLineAsSaved } from '../production/issues-as-saved.js';
+import { issueAsSaved, issueLineAsSaved } from '../production/issues-as-saved.js';
 
-/** Rule 8 for an issue or a return and its lines. ⛔ Card 6 writes in the shared text and not here. A new refusal is the one thing to add to this file. */
+/** Rule 8 for an issue or a return and its lines. ⛔ Card 6 writes in the shared texts and not here. A new refusal is the one thing to add to this file. */
 export const KeepIssueWithDraft = defineHook({
   name: 'erp_material_issue_of_draft',
   label: 'An issue or a return changes only while it is a draft',
   object: 'erp_material_issue',
-  events: ['beforeUpdate', 'beforeDelete'],
-  refusals: refusals('JUST_POSTED'),
+  events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
+  refusals: refusals('JUST_POSTED', 'WORK_ORDER_NOT_RELEASED'),
   runAs: 'system', // the status is read-only for a person
-  body: { language: 'js', source: draftOnly(MATERIAL_ISSUE), capabilities: ['api.read', 'api.write'], timeoutMs: 5_000 },
+  body: { language: 'js', source: draftOnly(MATERIAL_ISSUE) + issueAsSaved, capabilities: ['api.read', 'api.write'], timeoutMs: 5_000 },
 });
 
 export const KeepIssueLineWithDraft = defineHook({

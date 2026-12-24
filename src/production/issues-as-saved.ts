@@ -1,5 +1,10 @@
 import { UNIT_ENTERED } from '../posting/units-entered.js';
 
+/** Behind `draftOnly(MATERIAL_ISSUE)`, when a draft issue or return is saved. **Card 6 writes it.** */
+export const issueAsSaved = `
+      // Still to come, by card 6: only for an order that was released at least once and is not cancelled (110).
+`;
+
 /**
  * What the hook of an issue's line does besides rule 8. It goes behind `lineOfDraft(MATERIAL_ISSUE)` (src/posting/drafts.ts). **Card 6 writes it**: the barcode, as
  * on the line of a stock movement, and rule 110. ⛔ Never copy it by hand.

@@ -17,7 +17,7 @@ export const BillOfMaterials = ObjectSchema.create({
   stageField: false,
   closedStates: { status: ['active', 'retired'] },
   highlightFields: ['item', 'version', 'status', 'makes', 'may_exceed_percent'],
-  searchableFields: ['item_code', 'note'],
+  searchableFields: ['name', 'item_code', 'note'],
   enable: { files: true, clone: false }, // New Version brings lines and operations along
   fieldGroups: [
     { key: 'bill', label: 'Bill of Materials', fields: ['item', 'item_code', 'version', 'status', 'makes', 'may_exceed_percent', 'note'] },
@@ -25,7 +25,8 @@ export const BillOfMaterials = ObjectSchema.create({
     { key: 'lines', label: 'Materials', relatedList: 'erp_bill_of_materials_line' },
   ],
   fields: {
-    name: { type: 'formula', label: 'Name', returnType: 'text', expression: F`record.item.name + (has(record.version) && record.version != null ? ' · ' + string(record.version) : '')` },
+    // Stored, so that an import of lines and operations finds the bill by it: 'DESK · 1'. A formula is not found (docs/stages/04/trials.md).
+    name: { type: 'text', label: 'Name', readonly: true, maxLength: 100, expression: F`(has(record.item_code) && record.item_code != null ? record.item_code : '') + (has(record.version) && record.version != null ? ' · ' + string(record.version) : '')` },
     item: {
       type: 'lookup',
       label: 'Product',
@@ -62,6 +63,7 @@ export const BillOfMaterials = ObjectSchema.create({
     { fields: ['item', 'version'], unique: 'organization' },
     { fields: ['active_key'], unique: 'organization' },
     { fields: ['item_code'] },
+    { fields: ['name'] },
     { fields: ['status'] },
   ],
 });

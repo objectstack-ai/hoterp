@@ -11,7 +11,7 @@ export const KeepReportWithDraft = defineHook({
   object: 'erp_production_report',
   events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
   condition: P`previous == null || record.status == previous.status`,
-  refusals: refusals('JUST_POSTED', 'MADE_QUANTITY_NOT_POSSIBLE', 'OPERATION_NOT_REPORTED'),
+  refusals: refusals('JUST_POSTED', 'WORK_ORDER_NOT_RELEASED', 'MADE_QUANTITY_NOT_POSSIBLE', 'OPERATION_NOT_REPORTED'),
   runAs: 'system', // the status is read-only for a person
   body: { language: 'js', source: draftOnly(PRODUCTION_REPORT) + reportAsSaved, capabilities: ['api.read', 'api.write'], timeoutMs: 5_000 },
 });
