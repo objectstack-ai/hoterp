@@ -3,8 +3,8 @@
 An open-source ERP for small and mid-size manufacturers and traders, built on
 [ObjectStack](https://github.com/objectstack-ai/objectstack).
 
-> **Early development.** The app installs and starts, but no business module ships yet. What comes when is in the
-> [roadmap](docs/ROADMAP.md).
+> **Early development, no release yet.** The stock module is nearly complete and can be tried from this repository. What is done, what
+> is in work and what comes next is in the [roadmap](docs/ROADMAP.md).
 
 It will cover purchasing, sales, stock, receivables and payables, production, planning, quality and equipment. General ledger, tax
 and payroll stay in the software you already use for them.
@@ -34,8 +34,9 @@ start page and open **Setup**. Under **Access & Sharing › Position Holders** p
 your name and press **Confirm**.
 Give your colleagues their positions, such as *Stock Clerk*, on the same page.
 
-Before the first posting, set your company's time zone in **Setup**, under **Settings › Localization**. HotERP reads it there and does not
-see one that is set by the environment variable `OS_LOCALIZATION_TIMEZONE`.
+Before the first posting, set your company's time zone in **Setup**, under **Settings › Localization**, and leave the environment
+variable `OS_LOCALIZATION_TIMEZONE` unset. HotERP does not read that variable, and while it is set, Settings
+does not let you choose a time zone.
 
 ## Work on it
 
