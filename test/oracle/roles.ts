@@ -1,11 +1,11 @@
-/** The role tables of docs/stages/01/design.md, docs/stages/02/design.md and docs/stages/04/design.md, as far as the model and the worked examples ask about them. */
+/** The role tables of docs/stages/01 to 04/design.md, as far as the model and the worked examples ask about them. */
 export type PermissionSet =
   | 'employee' | 'clerk' | 'manager' | 'master data' | 'sees costs' | 'sales' | 'purchasing'
-  | 'production' | 'shop floor' | 'fetches materials';
+  | 'accounts' | 'accounts manager' | 'production' | 'shop floor' | 'fetches materials';
 
 const TABLE = {
   'read on hand': ['employee', 'clerk', 'manager', 'master data', 'production', 'shop floor', 'fetches materials'],
-  'read the ledger': ['clerk', 'manager', 'production'],
+  'read the ledger': ['clerk', 'manager', 'accounts', 'accounts manager', 'production'],
   'write a movement': ['clerk', 'manager'],
   'post a movement': ['clerk', 'manager'],
   'post a correction': ['manager'],
@@ -21,14 +21,14 @@ const TABLE = {
   'write a reorder level': ['manager'],
   'see and write unit costs': ['manager', 'sees costs'],
   // Stage 2
-  'read a sales order': ['sales', 'purchasing', 'clerk', 'manager'],
+  'read a sales order': ['sales', 'purchasing', 'clerk', 'manager', 'accounts', 'accounts manager'],
   'write a sales order': ['sales'],
   'reserve and release': ['sales', 'manager'],
-  'see sales prices': ['sales', 'master data'],
+  'see sales prices': ['sales', 'master data', 'accounts', 'accounts manager'],
   'write a sales price': ['master data'],
-  'read a purchase order': ['sales', 'purchasing', 'clerk', 'manager'],
+  'read a purchase order': ['sales', 'purchasing', 'clerk', 'manager', 'accounts', 'accounts manager'],
   'write a purchase order': ['purchasing'],
-  'see purchase prices': ['purchasing', 'manager', 'sees costs'],
+  'see purchase prices': ['purchasing', 'manager', 'sees costs', 'accounts', 'accounts manager'],
   'write a supplier item': ['purchasing'],
   // Returns to suppliers and from customers are among the receipts and deliveries.
   'write a receipt': ['purchasing', 'clerk', 'manager'],
@@ -37,6 +37,27 @@ const TABLE = {
   'post a delivery': ['clerk', 'manager'],
   'post a delivery of services only': ['sales', 'clerk', 'manager'],
   'reverse a receipt or delivery': ['manager'],
+  // Stage 3, parts 3A and 3B
+  'read a sales bill': ['sales', 'accounts', 'accounts manager'],
+  'write a sales bill': ['accounts', 'accounts manager'],
+  'read a purchase bill': ['purchasing', 'accounts', 'accounts manager'],
+  'write a purchase bill': ['accounts', 'accounts manager'],
+  'accept a difference': ['purchasing', 'accounts manager'],
+  'post an opening or settled outside': ['accounts manager'],
+  'reverse a bill or payment': ['accounts manager'],
+  'read receivables': ['sales', 'accounts', 'accounts manager'],
+  'read payables': ['purchasing', 'accounts', 'accounts manager'],
+  'write a payment': ['accounts', 'accounts manager'],
+  'match and undo': ['accounts', 'accounts manager'],
+  'change a due date': ['accounts', 'accounts manager'],
+  'write off a discount, bank charge or withheld tax': ['accounts', 'accounts manager'],
+  'write off for any reason': ['accounts manager'],
+  'set a credit limit': ['accounts manager'],
+  'approve credit': ['accounts manager'],
+  'close the accounts': ['accounts manager'],
+  'make an export': ['accounts', 'accounts manager'],
+  'take back an export': ['accounts manager'],
+  'write terms, rates and accounts': ['accounts manager'],
   // Stage 4, part 4A
   'read a bill': ['production', 'manager'],
   'write a bill': ['production'],
@@ -57,6 +78,7 @@ const TABLE = {
   'write a balance': [],
   "set a document's status": [],
   "set an order line's delivered or reserved quantity": [],
+  "set an open amount or an order line's billed quantity": [],
   "set a work order's made or good quantity": [],
 } satisfies Record<string, PermissionSet[]>;
 
@@ -64,7 +86,7 @@ export type Act = keyof typeof TABLE;
 
 /** The administrator holds every set of the role table. */
 export const ADMINISTRATOR: PermissionSet[] = [
-  'employee', 'clerk', 'manager', 'master data', 'sales', 'purchasing', 'production', 'shop floor', 'fetches materials',
+  'employee', 'clerk', 'manager', 'master data', 'sales', 'purchasing', 'accounts', 'accounts manager', 'production', 'shop floor', 'fetches materials',
 ];
 
 export const may = (sets: PermissionSet[], act: Act): boolean =>
