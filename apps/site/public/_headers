@@ -1,0 +1,9 @@
+# Cloudflare. The names under /_next/static change with their content. A day and not a year, because a missing file is answered with the same header.
+/_next/static/*
+  Cache-Control: public, max-age=86400
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+# The file has no extension; without a type it is sent uncompressed.
+/api/search
+  Content-Type: application/json; charset=utf-8

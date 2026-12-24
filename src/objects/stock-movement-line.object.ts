@@ -1,5 +1,6 @@
 import { F, P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
+import { atMostFiveDecimals, QUANTITY } from './quantity.js';
 
 export const StockMovementLine = ObjectSchema.create({
   name: 'erp_stock_movement_line',
@@ -62,24 +63,20 @@ export const StockMovementLine = ObjectSchema.create({
       dependsOn: ['item'],
     },
     quantity: {
-      type: 'number',
+      ...QUANTITY,
       label: 'Quantity',
       required: true,
-      precision: 15,
-      scale: 5,
       unitConfig: { unitMode: 'record', unitField: 'unit' },
     },
     unit: { type: 'text', label: 'Unit', inlineHelpText: "The item's base unit or one of its other units." },
     base_units_per_unit: {
-      type: 'number',
+      ...QUANTITY,
       label: 'Base Units per Unit',
       readonly: true,
-      precision: 15,
-      scale: 5,
       inlineHelpText: 'What the unit held when the movement was posted.',
     },
     // Quantity times base units per unit, rounded half away from zero to the item's decimals, line by line. Written by posting.
-    base_quantity: { type: 'number', label: 'In Base Units', readonly: true, precision: 15, scale: 5 },
+    base_quantity: { ...QUANTITY, label: 'In Base Units', readonly: true },
     unit_cost: {
       type: 'number',
       label: 'Unit Cost',
@@ -90,5 +87,6 @@ export const StockMovementLine = ObjectSchema.create({
       inlineHelpText: "What one unit of this line cost, in the company's own currency. For receipts only.",
     },
   },
+  validations: [atMostFiveDecimals('quantity', 'Line {{ record.line_number }}: the quantity')],
   indexes: [{ fields: ['stock_movement', 'line_number'] }],
 });
