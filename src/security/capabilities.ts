@@ -10,13 +10,13 @@ export const EnterStock = defineCapability({
 export const PostMovement = defineCapability({
   name: 'erp_post_movement',
   label: 'Post stock movements',
-  description: 'Post a movement, except with the reasons opening stock, found and scrap.',
+  description: 'Post a movement, except with the reasons opening stock, found, scrap and other, and except an issue dated back of a batch that has expired since.',
   scope: 'org',
 });
 export const PostCorrection = defineCapability({
   name: 'erp_post_correction',
   label: 'Post stock corrections',
-  description: 'Post a movement with the reason opening stock, found or scrap.',
+  description: 'Post a movement with the reason opening stock, found, scrap or other, and an issue dated back of a batch that has expired since.',
   scope: 'org',
 });
 export const ReverseMovement = defineCapability({
@@ -28,7 +28,7 @@ export const ReverseMovement = defineCapability({
 export const PostCount = defineCapability({
   name: 'erp_post_count',
   label: 'Post stock counts',
-  description: 'Post a count, and see what the system held and by how much the count differs.',
+  description: 'Post a count, work out its differences before that, and see what the system held and by how much the count differs.',
   scope: 'org',
 });
 export const SeeCosts = defineCapability({

@@ -56,7 +56,7 @@ describe('The templates of the manual page', () => {
     expect(String((await only('erp_batch', { batch_number: 'L-2041' })).expires_on)).toMatch(/^2027-03-31/);
 
     const receipt = await room.create('manager', 'erp_stock_movement', { movement_type: 'receipt', reason: 'opening_stock', to_warehouse: store.id });
-    expect(await load('manager', 'erp_stock_movement_line', lines.replaceAll('SM-00001', receipt.movement_number))).toEqual(saved(2));
+    expect(await load('manager', 'erp_stock_movement_line', lines.replaceAll('SM-000001', receipt.movement_number))).toEqual(saved(2));
     expect((await room.post(receipt.id, 'manager')).ok).toBe(true);
     const onHand = await room.rows('erp_stock_balance', { warehouse: store.id });
     expect(onHand.map(({ on_hand }) => Number(on_hand)).sort((a, b) => a - b)).toEqual([12.5, 6000]); // 12.5 kg, and 30 boxes of 200

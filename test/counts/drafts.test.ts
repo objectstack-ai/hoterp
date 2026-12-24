@@ -309,7 +309,7 @@ describe('A draft count', () => {
       const { id } = await room.startCount('MAIN', { counted_at: `${day(-3)}T12:00:00Z` });
       await room.add(id, 'DESK', 1);
       await room.closeThrough(day(-2));
-      expect(await refused(id)).toMatchObject({ code: 'PERIOD_CLOSED', message: expect.stringContaining(`so a count dated ${day(-3)} is not posted. Ask a stock manager to reopen the period.`) });
+      expect(await refused(id)).toMatchObject({ code: 'PERIOD_CLOSED', message: `Stock is closed through ${day(-2)}, and these lines were counted by then and have a difference: DESK. Count them again, or ask a stock manager to reopen the period.` });
       expect(await room.change(id, { counted_at: null })).toMatchObject(OK);
       expect(await room.postCount(id)).toMatchObject(OK);
       expect(await room.corrections(id)).toEqual({ DESK: -4 });
@@ -323,7 +323,7 @@ describe('A draft count', () => {
       for (const code of ['DESK', 'L1', 'SCREW']) await room.enter(id, code, 5);
       await room.receive('MAIN', lines.slice(0, 2), { reason: 'found' });
       expect(await refused(id)).toMatchObject({
-        message: 'Count again in MAIN, because its stock was corrected or a late movement was entered since: DESK, GLUE (L1).',
+        message: 'Count again in MAIN, because its stock was counted or corrected, or a late movement was entered, since: DESK, GLUE (L1).',
       });
     });
   });

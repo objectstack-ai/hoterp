@@ -9,24 +9,32 @@ import { createModel } from '../oracle/model';
 import { play, settle, story, world } from '../oracle/story';
 import { reverse, reversing } from '../reverse/reversing';
 
-/** Stories in which goods are counted and a movement from before the count is reversed after it, which few have. */
-const SEEDS = [2, 15];
+/**
+ * Stories in which goods are counted and a movement from before the count is reversed after it, which few have. 17 also has a count over two
+ * days, a late entry that marks goods and a new count that takes the mark away, and 24 an old counting that is refused after a newer one.
+ */
+const SEEDS = [17, 24];
+/** Without such a reversal, but with an old counting and a count of a closed day. */
+const CLOSED_DAY = 20;
 
 tellStories('All kinds of documents together come out as the second calculation has them', {
   kinds: { count: true, reversal: true, 'fill batches': true },
   acts: { ...countingActs, 'fill batches': fillBatches, reverse },
-  seeds: SEEDS,
+  seeds: [...SEEDS, CLOSED_DAY],
 });
 
 it.each(SEEDS)('the story of seed %i has a reversal after a count of the same goods', (seed) => {
   const today = day();
   const places = world(today);
   const moments: number[] = [];
-  const model = createModel({ now: () => Date.parse(today) + moments.length * 1000 });
+  // The clock of tellStories.
+  let now = Date.parse(today) + 12 * 3_600_000;
+  const model = createModel({ now: () => now });
   settle(model, places);
   let found = 0;
   for (const step of story({ seed, today, length: LENGTH })) {
-    moments.push(Date.parse(today) + (moments.length + 1) * 1000);
+    now = step.do === 'next day' ? Date.parse(step.day) : now + 1000;
+    moments.push(now);
     const before = model.ledger();
     if (!play(model, step, moments, places).ok || step.do !== 'reverse') continue;
     found += model.ledger().slice(before.length).filter(({ item, warehouse, batch, reverses }) => before.slice(reverses!).some((row) =>

@@ -72,11 +72,12 @@ return await ctx.api.transaction(async () => {
     if (free.has(place)) free.set(place, free.get(place) - baseOf(line));
   }
 
-  // In which order it is taken: earliest expiry, earliest day on which any came in, batch number.
-  const date = String(movement.movement_date).slice(0, 10);
+  // In which order it is taken: earliest expiry, earliest day on which any came in, batch number. A
+  // draft may be dated back, and a batch has to be good on its day and today.
+  const [date, today] = [movement.movement_date, movement.today].map((day) => String(day).slice(0, 10));
   const batches = (await recordsOf('erp_batch', 'id', balances.map((balance) => balance.batch)))
     .map((batch) => ({ ...batch, last_day: batch.expires_on ? String(batch.expires_on).slice(0, 10) : '9999-12-31' }))
-    .filter((batch) => batch.last_day >= date);
+    .filter((batch) => batch.last_day >= date && batch.last_day >= today);
   const cameIn = new Map();
   for (const some of inChunks(batches, 100)) {
     const rows = await ctx.api.object('erp_stock_ledger').aggregate({

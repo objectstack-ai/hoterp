@@ -43,8 +43,7 @@ Stage 1 in detail:
 
 - **Merged:** items, units, warehouses, customers and suppliers; import from a spreadsheet; receipts, issues and transfers; reversing and
   copying; batches and expiry; stock counts; low-stock reminders; looking stock up now, on a past date and in the ledger; printed slips;
-  a demo company with two months of stock; a test of who may do what; the changed design of [#39](https://github.com/objectstack-ai/hoterp/pull/39).
-- **In work:** what a second analysis of the design wants changed before a customer's ledger exists
+  a demo company with two months of stock; a test of who may do what; what a second analysis of the design wanted changed before a customer's ledger exists
   ([card](https://github.com/objectstack-ai/hoterp/issues/40)).
 - **Then:** acceptance on a clean installation ([card](https://github.com/objectstack-ai/hoterp/issues/15)), a review of its record, and the release.
 

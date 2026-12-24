@@ -4,7 +4,8 @@ import { refusals } from '../posting/refusals.js';
 
 /**
  * Rules 8, 12 and 20: a count changed or deleted while someone posts it is either posted as changed or the change is refused,
- * *Counted At* is not later than now, and the warehouse stays once something was counted in it.
+ * *Counted At* is not later than now, the warehouse stays once something was counted in it, and what the system held is worked out again
+ * for another *Counted At*.
  *
  * It writes to the count on condition that it is still a draft. That write waits for a posting under way, and because it is in one
  * transaction with the change, posting waits for the change. The write of an action passes: an action does this by itself.
@@ -31,12 +32,15 @@ export const KeepCountWithDraft = defineHook({
       }
       if (ctx.event !== 'beforeDelete' && ctx.input.counted_at && Date.parse(ctx.input.counted_at) > Date.now())
         throw { code: 'DATE_IN_FUTURE', reason: 'counted_at' };
-      if (ctx.event === 'beforeUpdate' && ctx.input.warehouse !== undefined) {
-        // Read now, after the write above: whoever was entering a quantity or changing the warehouse has finished.
-        const { warehouse, count_number: document } = await Count.findOne({ where: { id } });
-        const counted = { stocktake: id, counted_quantity: { $ne: null } };
-        if (ctx.input.warehouse !== warehouse && (await ctx.api.object('erp_stock_count_line').findOne({ where: counted })))
+      if (ctx.event === 'beforeUpdate' && (ctx.input.warehouse !== undefined || ctx.input.counted_at !== undefined)) {
+        // Read now, after the write above: whoever was entering a quantity, changing these or working out the differences has finished.
+        const { warehouse, counted_at, count_number: document } = await Count.findOne({ where: { id } });
+        const Line = ctx.api.object('erp_stock_count_line');
+        if (ctx.input.warehouse !== undefined && ctx.input.warehouse !== warehouse && (await Line.findOne({ where: { stocktake: id, counted_quantity: { $ne: null } } })))
           throw { code: 'WAREHOUSE_STAYS', params: { document } };
+        const moment = (value) => (value ? Date.parse(value) : null);
+        if (ctx.input.counted_at !== undefined && moment(ctx.input.counted_at) !== moment(counted_at))
+          await Line.update({ system_quantity: null }, { multi: true, where: { stocktake: id, system_quantity: { $ne: null } } });
       }
     `,
     capabilities: ['api.read', 'api.write'],

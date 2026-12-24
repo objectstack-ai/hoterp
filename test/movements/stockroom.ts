@@ -129,6 +129,22 @@ export const stockroom = (company: Company, call: Call, rows: Rows) => {
         .map((row) => ({ ...row, item: codeOf(row.item), warehouse: codeOf(row.warehouse), batch: codeOf(row.batch), quantity: Number(row.quantity) }) as Record<string, any>)
         .sort((a, b) => Number(new Date(a.posted_at)) - Number(new Date(b.posted_at)) || a.source_line_number - b.source_line_number || a.quantity - b.quantity);
     },
+    /** What the ledger adds up to at the end of a day, written like `onHand`. */
+    async stockOn(date: string): Promise<OnHand> {
+      const stock: OnHand = {};
+      for (const { item, batch, warehouse, quantity, ledger_date } of await room.ledger()) {
+        const place = [item, batch, warehouse].filter(Boolean).join(' ');
+        if (String(ledger_date).slice(0, 10) <= date) stock[place] = Math.round(((stock[place] ?? 0) + quantity) * 1e5) / 1e5;
+      }
+      return stock;
+    },
+    /** Goods marked to be counted again, each with the number of the count that is overtaken: `{ 'DESK MAIN': 'SC-000001' }` (rule 22a). */
+    async toCountAgain(): Promise<Record<string, string>> {
+      const counts = new Map((await rows('erp_stock_count')).map(({ id, count_number }) => [id, count_number]));
+      const marked = (await rows('erp_stock_balance')).filter(({ count_again_since }) => count_again_since != null);
+      return Object.fromEntries(marked.map(({ item, batch, warehouse, last_stocktake }) =>
+        [[codeOf(item), codeOf(batch), codeOf(warehouse)].filter(Boolean).join(' '), counts.get(last_stocktake)]));
+    },
     quantities: async () => (await room.ledger()).map(({ quantity }) => quantity),
     /** AGENTS.md: after every test that posts, on-hand still equals the sum of the ledger. */
     async addsUp() {
@@ -145,7 +161,8 @@ export const stockroom = (company: Company, call: Call, rows: Rows) => {
 };
 export type Stockroom = ReturnType<typeof stockroom>;
 
-const EMPTIED = ['erp_stock_count_line', 'erp_stock_count', 'erp_stock_ledger', 'erp_stock_balance', 'erp_stock_movement_line', 'erp_stock_movement', 'erp_stock_closing', 'erp_batch', 'erp_supplier', 'erp_customer'];
+// Each before what it names.
+const EMPTIED = ['erp_stock_count_line', 'erp_stock_ledger', 'erp_stock_balance', 'erp_stock_count', 'erp_stock_movement_line', 'erp_stock_movement', 'erp_stock_closing', 'erp_batch', 'erp_supplier', 'erp_customer'];
 
 /** The stockroom in this process, on an empty database. A test may add to the app what only it needs, such as a permission set. */
 export const openStockroom = async (app: Parameters<typeof bootStack>[0] = config) => {

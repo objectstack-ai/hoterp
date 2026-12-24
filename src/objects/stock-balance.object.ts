@@ -71,6 +71,16 @@ export const StockBalance = ObjectSchema.create({
       returnType: 'date',
       expression: F`record.batch.?expires_on.orValue(null)`,
     },
+    // Rule 22a. A count writes the first two for every line it posts, also for one without a difference. A movement that may already have
+    // been part of that counting writes the third, and the next line that was counted after it takes it away.
+    last_counted_at: { type: 'datetime', label: 'Last Counted', readonly: true },
+    last_stocktake: { type: 'lookup', label: 'Last Count', reference: 'erp_stock_count', readonly: true, deleteBehavior: 'restrict', relatedList: false },
+    count_again_since: {
+      type: 'datetime',
+      label: 'To Be Counted Again Since',
+      readonly: true,
+      inlineHelpText: 'Since then a movement is posted that may already have been part of the last count.',
+    },
     // An empty batch would not collide in a unique index, so the index is on this text.
     batch_key: {
       type: 'text',
