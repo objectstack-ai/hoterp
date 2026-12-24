@@ -84,7 +84,8 @@ again with `pnpm test:trials`. The parts on a phone and in the dialogs were look
 | 20 orders of the same two items in opposite order, confirmed and then delivered. One item is kept in batches, and its stock was posted by stage 1's routine, without a lock row | all confirmed and all delivered, no deadlock, 2 of 2 |
 | *Order* pressed ten times at once on one level | one order. The level is taken by a write that changes nothing, with its target as a second condition: a condition on the id alone answers no count |
 | 20 people add a line to one draft order | the total has all lines in 3 of 3 |
-| An order line deleted while a delivery line is saved for it | **8 of 40 delivery lines were left naming nothing.** The platform looks for lines that name the order line before it deletes it, and holds nothing meanwhile. The hooks of delivery, receipt and purchase order lines now take the order of the line they name first (`src/posting/drafts.ts`): 0 of 40, and 0 of 20 for a purchase order line that names a sales order line |
+| An order line deleted while a delivery line is saved for it | 8 of 40 delivery lines were left naming nothing. The platform looks for lines that name the order line before it deletes it, and holds nothing meanwhile. **Accepted:** it is a draft, and Post and Confirm read the named lines again and refuse it |
+| The same with a lock: the hook takes the order of the line it names first | 0 of 40, but **not built**. Two drafts saved at once with lines of the same two orders the other way round block each other, and the database ended one of them in 20 of 20; beside a posting of both orders it ended the posting in 16 of 20. Without the lock all are saved and posted, 20 of 20 (`test/postgres/orders.test.ts`, `test/trials/orders/races.test.ts`) |
 
 ### Speed
 
@@ -100,8 +101,9 @@ At 1,000,000 ledger rows and 100,000 order lines, 5,000 of them waiting (`test/f
 - Delivery lines cost about 0.1 s each to import, because the line hook runs for each: 50 s for 500. An action that makes lines, such as
   *Deliver*, writes what the hook would and passes it by.
 - **One run of rule 43 with 5,000 waiting lines**, as an action, because a job has no transaction yet: 0.6 s when nothing is free, 10 s when
-  200 lines can be served, about 48 ms for each. When all can be served it stops at 20 s with about 410 served, and the next run goes on
-  from there. After a very large receipt the last of 5,000 lines therefore gets its stock two hours later, unless Reserve is pressed.
+  200 lines can be served, about 48 ms for each. When all could be served the probe stopped at 20 s with about 410 served, which would give the last of 5,000 lines its stock
+  two hours after a very large receipt. **So a run goes on while it can serve, up to eight minutes**, of the ten a job may run. The target is 5,000 lines within
+  5 minutes: at 48 ms each they take 4.
 - ***Reserved beyond stock* worked out as it is opened**: 0.4 to 0.7 s over 5,000 places. An item's stock in every warehouse, with free and
   projected: under 0.1 s.
 
@@ -110,6 +112,7 @@ At 1,000,000 ledger rows and 100,000 order lines, 5,000 of them waiting (`test/f
 | Tried | Answer |
 |---|---|
 | Can a line hook tell what a person saves from what an action writes (rule 28)? | **Yes**: what an action writes comes as the system. The hook looks for a price only when a person saves. An action that makes lines numbers them itself and its lines pass the hook by, so Copy and *Order* look the prices up themselves, with the same shared text |
+| Sorting by a date that some lines do not have | PostgreSQL puts lines without a date last, as *To deliver* and *To receive* need it. SQLite, on which `pnpm test` runs, puts them first: the platform leaves it to the database |
 | The day of an order (rule 29) | The day where the company is, at UTC+14 and at UTC−12 |
 | Who sees a sales price | No clerk, stock manager or employee: not on the record, by naming the field, sorting or filtering by it (403), in an export, in the audit log or the activity stream, nor over MCP. **A clerk's print of an order shows no price, but the headings *price*, *discount* and *amount* over empty columns**, in the raw names of the fields |
 | Deleting a sales order line that a purchase order line names | The platform empties the link with the rights of who deletes. **Refused for Sales**, who may not change a purchase order, and on a confirmed purchase order for everyone. When the hook of the sales order line empties the link first, as the system, all are deleted and the link is empty |

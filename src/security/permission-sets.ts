@@ -64,7 +64,7 @@ export const StockClerkPermissions = definePermissionSet({
     erp_stock_count_line: { ...enter, ...remove },
     erp_stock_closing: read,
   },
-  systemPermissions: ['erp_enter_stock', 'erp_post_movement', 'erp_enter_deliveries', 'erp_enter_receipts'],
+  systemPermissions: ['erp_enter_stock', 'erp_post_movement', 'erp_enter_deliveries', 'erp_enter_receipts', 'erp_see_free_stock'],
 });
 
 export const StockManagerPermissions = definePermissionSet({
@@ -97,6 +97,7 @@ export const StockManagerPermissions = definePermissionSet({
     'erp_enter_deliveries',
     'erp_enter_receipts',
     'erp_reserve_stock',
+    'erp_see_free_stock',
   ],
   // `closedStates` keeps posted and reversed documents from being deleted by anyone.
   rowLevelSecurity: deletesAll('erp_stock_movement', 'erp_stock_count', 'erp_reorder_level', 'erp_delivery', 'erp_purchase_receipt'),
@@ -147,7 +148,7 @@ export const SalesPermissions = definePermissionSet({
     erp_sales_order: { ...enter, ...remove, ...exportable },
     erp_sales_order_line: { ...enter, ...remove, ...exportable },
   },
-  systemPermissions: ['erp_keep_sales_orders', 'erp_see_sales_prices', 'erp_reserve_stock', 'erp_enter_deliveries'],
+  systemPermissions: ['erp_keep_sales_orders', 'erp_see_sales_prices', 'erp_reserve_stock', 'erp_enter_deliveries', 'erp_see_free_stock'],
   // `closedStates` and the hook of the order keep every order that was confirmed once.
   rowLevelSecurity: deletesAll('erp_sales_order'),
 });
@@ -165,7 +166,7 @@ export const PurchasingPermissions = definePermissionSet({
     erp_purchase_order: { ...enter, ...remove, ...exportable },
     erp_purchase_order_line: { ...enter, ...remove, ...exportable },
   },
-  systemPermissions: ['erp_keep_purchase_orders', 'erp_see_costs', 'erp_enter_receipts'],
+  systemPermissions: ['erp_keep_purchase_orders', 'erp_see_costs', 'erp_enter_receipts', 'erp_see_free_stock'],
   rowLevelSecurity: deletesAll('erp_purchase_order', 'erp_supplier_item'),
 });
 

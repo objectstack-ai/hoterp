@@ -1,6 +1,6 @@
 import { cel } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
-import { ORDER_CLOSED_STATES, forBodies, orderHistory, orderTotal } from './order-lines.js';
+import { ORDER_CLOSED_STATES, forBodies, orderHistory, orderProgress, orderTotal } from './order-lines.js';
 
 /** What the company has ordered from a supplier. Closed as a sales order is; receiving it is the business of `erp_purchase_receipt`. */
 export const PurchaseOrder = ObjectSchema.create({
@@ -22,7 +22,7 @@ export const PurchaseOrder = ObjectSchema.create({
     {
       key: 'order',
       label: 'Order',
-      fields: ['order_number', 'revision', 'status', 'supplier', 'order_date', 'currency', 'warehouse', 'total'],
+      fields: ['order_number', 'revision', 'status', 'delivered', 'supplier', 'order_date', 'currency', 'warehouse', 'total'],
     },
     { key: 'lines', label: 'Lines', relatedList: 'erp_purchase_order_line' },
     { key: 'more', label: 'More', fields: ['note', 'first_confirmed_at'] },
@@ -30,6 +30,7 @@ export const PurchaseOrder = ObjectSchema.create({
   fields: {
     order_number: { type: 'autonumber', label: 'Number', autonumberFormat: 'PO-{000000}' },
     ...orderHistory,
+    delivered: orderProgress('Received'),
     supplier: {
       type: 'lookup',
       label: 'Supplier',
@@ -54,7 +55,7 @@ export const PurchaseOrder = ObjectSchema.create({
       deleteBehavior: 'restrict',
       descriptionField: 'code',
       lookupFilters: [{ field: 'active', operator: 'eq', value: true }],
-      inlineHelpText: 'Where its lines are received, unless a line names another warehouse.',
+      inlineHelpText: 'Where its lines are received, unless a line names another warehouse. Lines that are there already keep theirs.',
     },
     note: { type: 'textarea', label: 'Note', maxLength: 2000 },
     total: orderTotal('erp_see_costs'),

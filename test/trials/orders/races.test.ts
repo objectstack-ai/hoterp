@@ -147,34 +147,23 @@ describe('orders with several people at once', () => {
       expect((await room.rows('erp_purchase_order_line', { item: room.idOf(item) })).map(({ quantity }) => Number(quantity))).toEqual([20]);
     }), 180_000);
 
-  it('an order line is deleted, or a delivery line is saved for it, never both', () => {
-    const ends: Record<string, number> = {};
-    return rounds(40, async () => {
-      const { lines: [order_line] } = await order('DESK', 1);
-      const { id: delivery } = await room.create('clerk', 'erp_delivery', { customer: room.idOf('NORTH'), warehouse: room.idOf('MAIN') });
-      const [deleted, saved]: Answer[] = await Promise.all([
-        jitter().then(() => sales[0].call('DELETE', `/data/erp_sales_order_line/${order_line}`)),
-        jitter().then(() => clerks[0].call('POST', '/data/erp_delivery_line', { delivery, order_line, quantity: 1, unit: UNITS.piece })),
-      ]);
-      const left = { order: (await room.rows('erp_sales_order_line', { id: order_line })).length, delivery: (await room.rows('erp_delivery_line', { delivery })).length };
-      const end = `${deleted.ok ? 'deleted' : 'kept'}, ${saved.ok ? 'saved' : 'refused'}: ${left.order} order line, ${left.delivery} delivery line`;
-      ends[end] = (ends[end] ?? 0) + 1;
-    }).then(() => {
-      console.log('order line deleted beside a delivery line:', ends);
-      expect(Object.keys(ends).filter((end) => end.startsWith('deleted, saved') || end.includes('0 order line, 1'))).toEqual([]);
-    });
-  }, 180_000);
-
-  it('a sales order line is deleted, or a purchase order line is saved for it, never both', () =>
+  // The deliveries name the same two orders in opposite order while both orders are posted. Nothing that saves a draft holds an order, so nobody is ended.
+  it('two drafts are saved with lines of two orders the other way round, beside a posting of both orders', () =>
     rounds(20, async () => {
-      const { lines: [sales_order_line] } = await order('DESK', 1);
-      const { id: purchase_order } = await room.create('purchasing', 'erp_purchase_order', { supplier: room.idOf('MILL'), currency: 'USD' });
-      await Promise.all([
-        jitter().then(() => sales[0].call('DELETE', `/data/erp_sales_order_line/${sales_order_line}`)),
-        jitter().then(() => buyers[0].call('POST', '/data/erp_purchase_order_line', { purchase_order, item: room.idOf('DESK'), warehouse: room.idOf('MAIN'), quantity: 1, unit: UNITS.piece, sales_order_line })),
-      ]);
-      const left = await room.rows('erp_sales_order_line', { id: sales_order_line });
-      for (const line of await room.rows('erp_purchase_order_line', { purchase_order })) if (line.sales_order_line) expect(left).toHaveLength(1);
+      const item = await newItem();
+      await room.receive('MAIN', [{ item, quantity: 100 }]);
+      const orders = await Promise.all([1, 2].map(() => order(item, 10)));
+      for (const { id } of orders) await confirm(id, sales[0]);
+      const named = orders.map(({ lines: [line] }) => line);
+      const posting = await goods('delivery', named.map((order_line) => ({ order_line, quantity: 1 })));
+      const save = async (by: User, order_lines: string[]) => {
+        const { id: delivery } = await room.create(by, 'erp_delivery', { customer: room.idOf('NORTH'), warehouse: room.idOf('MAIN') });
+        const operations = order_lines.map((order_line) => ({ object: 'erp_delivery_line', action: 'create', data: { delivery, order_line, quantity: 1, unit: UNITS.piece } }));
+        await jitter();
+        return by.call('POST', '/batch', { operations, atomic: true });
+      };
+      const answers: Answer[] = await Promise.all([save(clerks[0], named), save(clerks[1], [...named].reverse()), jitter().then(() => post('delivery', posting, clerks[2]))]);
+      expect(outcomes(answers)).toEqual({ ok: 3 });
     }), 180_000);
 
   it('20 people add a line to one draft order, and its total has them all', () =>

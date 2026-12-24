@@ -33,6 +33,7 @@ describe('The buttons of orders, deliveries and receipts', () => {
         (records[document] ??= {})[status] = id;
       }
     }
+    records.erp_item = { draft: DESK };
     records.erp_reorder_level = { draft: await seed('erp_reorder_level', { item: DESK, warehouse: MAIN, minimum: 1, target: 5 }) };
   });
   afterAll(() => room?.close());
@@ -44,7 +45,7 @@ describe('The buttons of orders, deliveries and receipts', () => {
   };
 
   it('are all named here', () => {
-    const objects = new Set(['erp_sales_order', 'erp_purchase_order', 'erp_delivery', 'erp_purchase_receipt', 'erp_reorder_level'].flatMap((name) => [name, `${name}_line`]));
+    const objects = new Set(['erp_sales_order', 'erp_purchase_order', 'erp_delivery', 'erp_purchase_receipt', 'erp_reorder_level', 'erp_item'].flatMap((name) => [name, `${name}_line`]));
     const theirs = [...actions.values()].filter(({ objectName }) => objects.has(objectName!)).map(({ name }) => name);
     expect(theirs.sort()).toEqual([...ORDER_BUTTONS].sort());
     for (const name of ORDER_BUTTONS) expect([name, actions.get(name)!.type]).toEqual([name, PRINTED.includes(name) ? 'url' : 'script']);

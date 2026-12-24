@@ -2,8 +2,8 @@
 type Rows = (object: string) => Promise<Record<string, any>[]>;
 
 const SIDES = [
-  { order: 'erp_sales_order', document: 'erp_delivery', name: 'delivery', kind: 'delivery' },
-  { order: 'erp_purchase_order', document: 'erp_purchase_receipt', name: 'purchase_receipt', kind: 'receipt' },
+  { order: 'erp_sales_order', party: 'customer', document: 'erp_delivery', name: 'delivery', kind: 'delivery' },
+  { order: 'erp_purchase_order', party: 'supplier', document: 'erp_purchase_receipt', name: 'purchase_receipt', kind: 'receipt' },
 ];
 const whole = (quantity: unknown) => Math.round(Number(quantity ?? 0) * 1e5);
 
@@ -15,6 +15,7 @@ const whole = (quantity: unknown) => Math.round(Number(quantity ?? 0) * 1e5);
  * - open is what rules 32 and *Words used here* make of them;
  * - reserved is between zero and open, and zero on an order that is not live;
  * - rule 35 holds, to be replaced is between zero and returned, and returned is at most delivered;
+ * - a confirmed order says whether nothing, a part or all is delivered, less what is to be replaced, and its lines whose order it is;
  * - no document in force names a line of an order that is cancelled or was never confirmed.
  *
  * What part 2B adds, about request lines, comes with it.
@@ -22,12 +23,13 @@ const whole = (quantity: unknown) => Math.round(Number(quantity ?? 0) * 1e5);
 export const ordersOutOfBalance = async (rows: Rows) => {
   const wrong: string[] = [];
   const items = new Map((await rows('erp_item')).map((item) => [item.id, item]));
-  for (const { order, document, name, kind } of SIDES) {
+  for (const { order, party, document, name, kind } of SIDES) {
     const orders = new Map((await rows(order)).map((row) => [row.id, row]));
     const documents = new Map((await rows(document)).map((row) => [row.id, row]));
     const inForce = (await rows(`${document}_line`)).filter((line) => documents.get(line[name])?.status === 'posted');
+    const gone = new Map<string, { net: number; ordered: number }[]>();
     for (const line of await rows(`${order}_line`)) {
-      const { status, order_number, first_confirmed_at } = orders.get(line[order.slice(4)])!;
+      const { id, status, order_number, first_confirmed_at, [party]: whose } = orders.get(line[order.slice(4)])!;
       const live = status === 'confirmed' || (status === 'draft' && first_confirmed_at != null);
       const naming = inForce.filter(({ order_line }) => order_line === line.id);
       const sum = (of: typeof naming) => of.reduce((total, { base_quantity }) => total + whole(base_quantity), 0);
@@ -40,6 +42,7 @@ export const ordersOutOfBalance = async (rows: Rows) => {
       const step = 10 ** (5 - Number(item.decimals));
       const most = Math.floor((has('ordered') * (1 + Number(item.may_exceed_percent ?? 0) / 100)) / step + 1e-6) * step;
       const open = live ? Math.max(0, has('ordered') - delivered + to_replace) : 0;
+      gone.set(id, [...(gone.get(id) ?? []), { net: delivered - to_replace, ordered: has('ordered') }]);
       const checks: [string, boolean][] = [
         [`delivered is ${line.delivered_quantity}, not the ${delivered / 1e5} of its documents`, has('delivered') === delivered],
         [`returned is ${line.returned_quantity}, not the ${returned / 1e5} of its documents`, has('returned') === returned],
@@ -48,9 +51,15 @@ export const ordersOutOfBalance = async (rows: Rows) => {
         [`${line.reserved_quantity} are reserved of ${line.open_quantity} open`, has('reserved') >= 0 && has('reserved') <= has('open')],
         [`more was delivered than ordered allows`, delivered - to_replace <= most],
         [`returned is not between what is to be replaced and what was delivered`, to_replace >= 0 && to_replace <= returned && returned <= delivered],
+        [`it is a line of ${line[party]}, and the order of ${whose}`, status !== 'confirmed' || line[party] === whose],
         [`a document in force names it, and the order is ${status}`, !naming.length || live || status === 'closed'],
       ];
       wrong.push(...checks.filter(([, holds]) => !holds).map(([what]) => `${order_number} line ${line.line_number}: ${what}`));
+    }
+    for (const [id, lines] of gone) {
+      const { status, order_number, delivered } = orders.get(id)!;
+      const progress = !lines.some(({ net }) => net > 0) ? 'nothing' : lines.every(({ net, ordered }) => net >= ordered) ? 'all' : 'partly';
+      if (status === 'confirmed' && delivered !== progress) wrong.push(`${order_number}: ${delivered} is delivered instead of ${progress}`);
     }
   }
   return wrong;

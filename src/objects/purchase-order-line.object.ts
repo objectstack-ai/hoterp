@@ -1,6 +1,6 @@
 import { F } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
-import { orderLineGroups, orderQuantities, orderedItem, priceOfLine } from './order-lines.js';
+import { orderLineGroups, orderQuantities, orderedItem, partyOfLine, priceOfLine } from './order-lines.js';
 
 export const PurchaseOrderLine = ObjectSchema.create({
   name: 'erp_purchase_order_line',
@@ -11,8 +11,8 @@ export const PurchaseOrderLine = ObjectSchema.create({
   sharingModel: 'controlled_by_parent',
   ownership: 'none',
   nameField: 'name',
-  highlightFields: ['item', 'open_quantity', 'expected_on', 'warehouse', 'sales_order_line'],
-  fieldGroups: orderLineGroups('purchase_order', ['expected_on', 'sales_order_line']),
+  highlightFields: ['item', 'open_quantity', 'expected_on', 'supplier', 'warehouse', 'sales_order_line'],
+  fieldGroups: orderLineGroups('purchase_order', 'supplier', ['expected_on', 'sales_order_line']),
   fields: {
     // A receipt picks its lines by this.
     name: { type: 'formula', label: 'Name', returnType: 'text', expression: F`record.purchase_order.order_number + ' · ' + string(record.line_number)` },
@@ -39,6 +39,7 @@ export const PurchaseOrderLine = ObjectSchema.create({
       relatedListTitle: 'Lines',
       relatedListColumns: ['line_number', 'item', 'quantity', 'open_quantity', 'expected_on', 'price', 'amount', 'sales_order_line'],
     },
+    supplier: partyOfLine('Supplier'),
     ...orderedItem(),
     ...priceOfLine('purchase_order', 'erp_see_costs'),
     expected_on: { type: 'date', label: 'Expected On', inlineHelpText: 'When the supplier says it comes.' },

@@ -1,6 +1,6 @@
 import { P, cel } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
-import { POSTED_CLOSED_STATES, forBodies, postedStatus } from './order-lines.js';
+import { POSTED_CLOSED_STATES, forBodies, postedAt, postedStatus } from './order-lines.js';
 
 /** Goods that come from a supplier for one or more purchase orders, or go back to them. Posted and reversed like a stock movement. */
 export const PurchaseReceipt = ObjectSchema.create({
@@ -22,7 +22,7 @@ export const PurchaseReceipt = ObjectSchema.create({
     {
       key: 'receipt',
       label: 'Receipt',
-      fields: ['receipt_number', 'status', 'kind', 'supplier', 'supplier_document_number', 'receipt_date', 'warehouse', 'reverses'],
+      fields: ['receipt_number', 'status', 'kind', 'supplier', 'supplier_document_number', 'receipt_date', 'warehouse', 'reverses', 'posted_at'],
     },
     { key: 'lines', label: 'Lines', relatedList: 'erp_purchase_receipt_line' },
     { key: 'more', label: 'More', fields: ['note'] },
@@ -72,6 +72,7 @@ export const PurchaseReceipt = ObjectSchema.create({
       inlineHelpText: 'Where the goods come in, or leave from. Not needed for services only.',
     },
     note: { type: 'textarea', label: 'Note', maxLength: 2000 },
+    posted_at: postedAt,
     ...forBodies,
     reverses: {
       type: 'lookup',

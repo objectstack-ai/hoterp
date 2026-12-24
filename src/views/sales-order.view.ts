@@ -5,6 +5,7 @@ const columns = [
   { field: 'order_number', link: true },
   { field: 'customer' },
   { field: 'status' },
+  { field: 'delivered' },
   { field: 'order_date' },
   { field: 'customer_order_number' },
   { field: 'warehouse' },

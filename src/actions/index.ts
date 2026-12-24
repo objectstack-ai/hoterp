@@ -25,4 +25,5 @@ export { ReserveStock } from './reserve-stock.action.js';
 export { ReturnDelivery, ReturnReceipt } from './return-goods.action.js';
 export { ReverseDelivery, ReverseReceipt } from './reverse-goods.action.js';
 export { ReverseMovement } from './reverse-movement.action.js';
+export { StockByWarehouse } from './stock-by-warehouse.action.js';
 export { WorkOutDifferences } from './work-out-differences.action.js';

@@ -72,13 +72,28 @@ export const orderedItem = () => ({
     deleteBehavior: 'restrict' as const,
     descriptionField: 'code',
     lookupFilters: [{ field: 'active', operator: 'eq' as const, value: true }],
-    inlineHelpText: "Leave empty for the order's warehouse. A service has none.",
+    inlineHelpText: "Left empty, it becomes the order's warehouse. A service has none.",
   },
   // Whether the line was part of an order when that was confirmed. Never read from the ordered quantity, which can be zero then too (rule 26).
   confirmed: { type: 'boolean' as const, label: 'Confirmed', readonly: true, defaultValue: false },
   // Whether the line was saved with another unit since the last Confirm. The next one then takes what its unit holds at that moment, also when it is
   // again the unit the line had, and sets this back (rule 26).
   unit_changed: { type: 'boolean' as const, label: 'Unit Changed', readonly: true, hidden: true, defaultValue: false },
+});
+
+/**
+ * Whose order the line is on, for the lists *To Deliver*, *To Receive* and *Reserved*: a list reaches no further than one record. Confirm writes it on every
+ * line. A line that was never confirmed has nothing open and none, and on an order that was confirmed it stays (rule 31).
+ */
+export const partyOfLine = (label: 'Customer' | 'Supplier') => ({
+  type: 'lookup' as const,
+  label,
+  reference: label === 'Customer' ? 'erp_customer' : 'erp_supplier',
+  readonly: true,
+  deleteBehavior: 'restrict' as const,
+  relatedList: false as const,
+  descriptionField: 'code',
+  inlineHelpText: 'From the order, when it is confirmed.',
 });
 
 /** Price, discount and amount of an order line, for who holds the capability. `order` is the name of the line's order field. */
@@ -122,6 +137,23 @@ export const orderTotal = (capability: string) => ({
   inlineHelpText: 'Without tax.',
 });
 
+/**
+ * How far an order is delivered. Confirm, Post and Reverse write it with `progressOf` (src/posting/orders.ts) and nothing else does: a summary field is worked
+ * out again on every write of a line (objectstack-ai/objectstack#44309). It does not follow the status. Stage 3 adds one like it for what is billed.
+ */
+export const orderProgress = (label: 'Delivered' | 'Received') => ({
+  type: 'select' as const,
+  label,
+  readonly: true,
+  defaultValue: 'nothing',
+  options: [
+    { value: 'nothing', label: 'Nothing', color: 'gray' },
+    { value: 'partly', label: 'Partly', color: 'yellow' },
+    { value: 'all', label: 'All', color: 'green' },
+  ],
+  inlineHelpText: 'What is still to be replaced does not count.',
+});
+
 /** What both orders keep about being confirmed, and what the bodies that work on any document read. */
 export const orderHistory = {
   revision: { type: 'number' as const, label: 'Revision', scale: 0, readonly: true, defaultValue: 0, inlineHelpText: 'How often the order was confirmed.' },
@@ -155,6 +187,9 @@ export const postedStatus = {
   ],
 };
 export const POSTED_CLOSED_STATES = { status: ['posted', 'reversed', 'reversal'] };
+
+/** When a receipt, a delivery or a return was posted. Services have no ledger row that would say so. Post writes it. */
+export const postedAt = { type: 'datetime' as const, label: 'Posted', readonly: true };
 
 /** The fields for the bodies, on every document. */
 export const forBodies = {
@@ -234,11 +269,11 @@ export const movedLine = (orderLine: string, own: string) => ({
 });
 
 /** The groups on the page of an order line. `more` are the fields that only one side has, `quantities` those besides the common ones. */
-export const orderLineGroups = (order: string, more: string[], quantities: string[] = []) => [
+export const orderLineGroups = (order: string, party: string, more: string[], quantities: string[] = []) => [
   {
     key: 'line',
     label: 'Line',
-    fields: [order, 'line_number', 'item', 'item_code', 'description', 'quantity', 'unit', 'base_quantity', 'base_units_per_unit', 'warehouse', 'confirmed', ...more],
+    fields: [order, party, 'line_number', 'item', 'item_code', 'description', 'quantity', 'unit', 'base_quantity', 'base_units_per_unit', 'warehouse', 'confirmed', ...more],
   },
   { key: 'price', label: 'Price', fields: ['price', 'discount', 'amount'] },
   {

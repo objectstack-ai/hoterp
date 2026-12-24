@@ -1,16 +1,23 @@
 import { defineView } from '@objectstack/spec';
 
 const data = { provider: 'object' as const, object: 'erp_sales_order_line' };
+// The order, whose it is and the item first: a phone shows those.
 const columns = [
   { field: 'sales_order', link: true },
+  { field: 'customer' },
   { field: 'item' },
   { field: 'open_quantity' },
   { field: 'reserved_quantity' },
   { field: 'promised_on' },
   { field: 'warehouse' },
 ];
+const filters = [{ field: 'customer' }, { field: 'item' }, { field: 'warehouse' }, { field: 'promised_on', type: 'date-range' as const }];
+const release = { name: 'erp_release_lines', operation: 'custom' as const, execution: 'aggregate' as const, label: 'Release', icon: 'lock-open' };
 
-/** *To Deliver*: what is open, late lines first. The buttons run once for all ticked lines, also of several orders. */
+/**
+ * *To Deliver*: what is open, late lines first and lines without a date last. *Reserved*: which orders hold the stock of an item. The buttons run once for
+ * all ticked lines, also of several orders.
+ */
 export const SalesOrderLineViews = defineView({
   // No menu opens this one. The lines on an order's page take their order from it.
   list: { label: 'All Lines', type: 'grid', data, columns, sort: [{ field: 'line_number', order: 'asc' }] },
@@ -21,13 +28,33 @@ export const SalesOrderLineViews = defineView({
       data,
       columns,
       filter: [{ field: 'open_quantity', operator: 'greater_than', value: 0 }],
+      userFilters: { element: 'dropdown', fields: filters },
       sort: [{ field: 'promised_on', order: 'asc' }],
       userActions: { editInline: false },
       bulkActionDefs: [
         { name: 'erp_deliver_lines', operation: 'custom', execution: 'aggregate', label: 'Deliver', icon: 'truck' },
         { name: 'erp_change_sales_dates', operation: 'custom', execution: 'aggregate', label: 'Change Dates', icon: 'calendar' },
-        { name: 'erp_release_lines', operation: 'custom', execution: 'aggregate', label: 'Release', icon: 'lock-open' },
+        release,
       ],
+    },
+    reserved: {
+      label: 'Reserved',
+      type: 'grid',
+      data,
+      columns: [
+        { field: 'item' },
+        { field: 'warehouse' },
+        { field: 'reserved_quantity' },
+        { field: 'sales_order', link: true },
+        { field: 'customer' },
+        { field: 'open_quantity' },
+        { field: 'promised_on' },
+      ],
+      filter: [{ field: 'reserved_quantity', operator: 'greater_than', value: 0 }],
+      userFilters: { element: 'dropdown', fields: [{ field: 'item' }, { field: 'warehouse' }] },
+      sort: [{ field: 'promised_on', order: 'asc' }], // the order in which they are served: a link would be sorted by its id
+      userActions: { editInline: false },
+      bulkActionDefs: [release],
     },
   },
 });

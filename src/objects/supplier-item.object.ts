@@ -1,4 +1,4 @@
-import { F } from '@objectstack/spec';
+import { F, P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 import { storedItemCode } from './stored-item-code.js';
 
@@ -41,7 +41,13 @@ export const SupplierItem = ObjectSchema.create({
     },
     supplier_code: { type: 'text', label: 'Their Code', maxLength: 100, inlineHelpText: 'What the supplier calls the item. It is printed on the order.' },
     unit: { type: 'text', label: 'Unit', required: true, unitConfig: { unitMode: 'code' }, inlineHelpText: 'The unit the price is for.' },
-    currency: { type: 'text', label: 'Currency', valueDomain: 'iso_4217_currency', inlineHelpText: 'The three-letter code, such as USD.' },
+    currency: {
+      type: 'text',
+      label: 'Currency',
+      valueDomain: 'iso_4217_currency',
+      requiredWhen: P`has(record.price) && record.price != null`, // rule 28 takes only a price in the order's currency
+      inlineHelpText: 'The three-letter code, such as USD. A price needs one.',
+    },
     price: {
       type: 'number',
       label: 'Price Today',

@@ -18,6 +18,12 @@ interface GuardedDocument {
   /** What is thrown when someone was faster: `JUST_POSTED`, or `ORDER_JUST_CHANGED` for an order. */
   refusal: 'JUST_POSTED' | 'ORDER_JUST_CHANGED';
 }
+interface GuardedLines extends GuardedDocument {
+  /** The field of the line for its document. */
+  field: string;
+  /** The reason of `LINE_STAYS`: what the document is called. */
+  called: 'order' | 'delivery' | 'receipt';
+}
 
 /** For the hook of the document itself, before update and delete. Leaves `id`: the id of the document, or undefined for a new one. */
 export const draftOnly = ({ object, number, refusal }: GuardedDocument) => `
@@ -29,49 +35,54 @@ export const draftOnly = ({ object, number, refusal }: GuardedDocument) => `
 `;
 
 /**
- * For the hook of the lines, before insert, update and delete. It also numbers a line that joins a document: it gets the number after the
- * document's `last_line_number`, and keeps it. An action that inserts lines numbers them itself and writes `last_line_number`.
- * `field` is the line's field for its document. Leaves `line`, the line as it will be, and `byPerson`.
+ * For the hook of the lines, before insert, update and delete. A line stays on its document: on another order it would keep what was ordered,
+ * delivered and reserved on the first. A new line gets the number after the document's `last_line_number`, and keeps it. An action that
+ * inserts lines numbers them itself and writes `last_line_number`. Leaves `line`, the line as it will be, and `byPerson`.
+ *
+ * What an action writes to a line that is there writes nothing to the document, which may be a confirmed one: so rule 31 empties the link of a
+ * purchase order line.
  */
-export const lineOfDraft = ({ object, number, refusal, field }: GuardedDocument & { field: string }) => `
+export const lineOfDraft = ({ object, number, refusal, field, called }: GuardedLines) => `
       const line = { ...ctx.previous, ...ctx.input };
       const byPerson = ctx.user && !ctx.session?.isSystem;
-      // In one order, or lines that move both ways between two drafts would block each other.
-      for (const id of [...new Set([line.${field}, ctx.previous?.${field}].filter(Boolean))].sort()) {
-        const joins = ctx.event !== 'beforeDelete' && id !== ctx.previous?.${field};
-        if (!joins && !byPerson) continue;
-        for (let tries = 1; ; tries++) {
-          const found = await ctx.api.object('${object}').findOne({ where: { id } });
-          if (!found) break; // the platform refuses a line of a document that does not exist
-          const { status, last_line_number, ${number}: document } = found;
-          if (byPerson && status !== 'draft') throw { code: '${refusal}', params: { document } };
-          const last = (last_line_number || 0) + (joins ? 1 : 0);
-          if ((await ctx.api.object('${object}').update({ last_line_number: last }, { multi: true, where: { id, status, last_line_number } })) === 1) {
-            if (joins) ctx.input.line_number = line.line_number = last;
-            break;
-          }
-          // Someone else was faster: they changed the status or added a line.
-          if (tries === 100) throw { code: 'DOCUMENT_BUSY', params: { document } };
+      const id = line.${field};
+      if (ctx.previous && id !== ctx.previous.${field}) throw { code: 'LINE_STAYS', reason: '${called}' };
+      const joins = !ctx.previous;
+      for (let tries = 1; id && (joins || byPerson); tries++) {
+        const found = await ctx.api.object('${object}').findOne({ where: { id } });
+        if (!found) break; // the platform refuses a line of a document that does not exist
+        const { status, last_line_number, ${number}: document } = found;
+        if (byPerson && status !== 'draft') throw { code: '${refusal}', params: { document } };
+        const last = (last_line_number || 0) + (joins ? 1 : 0);
+        if ((await ctx.api.object('${object}').update({ last_line_number: last }, { multi: true, where: { id, status, last_line_number } })) === 1) {
+          if (joins) ctx.input.line_number = line.line_number = last;
+          break;
         }
+        // Someone else was faster: they changed the status or added a line.
+        if (tries === 100) throw { code: 'DOCUMENT_BUSY', params: { document } };
       }
 `;
 
 /**
- * After `lineOfDraft`: the item's base unit, in which the quantities of the line are kept, and it is the unit of a line that names none. An
- * item that is not there the platform refuses.
+ * After `lineOfDraft`, on the line of an order: the item's base unit, in which the quantities of the line are kept, and it is the unit of a line that
+ * names none. A line of a stock item that is saved without a warehouse gets that of its order, because what is reserved, open and asked for is
+ * looked up by the line's own; a service has none. An action that makes lines does the same itself. Leaves `item`, which is
+ * undefined when the line is deleted. An item that is not there the platform refuses.
  */
-export const BASE_UNIT_OF_ITEM = `${UNIT_ENTERED}
-      if (ctx.event !== 'beforeDelete' && line.item) {
-        const item = await ctx.api.object('erp_item').findOne({ where: { id: line.item } });
-        if (item) {
-          line.unit ||= item.base_unit;
-          await refuseUnitEntered(item);
-          Object.assign(ctx.input, { base_unit: item.base_unit, unit: line.unit });
+export const itemOfLine = ({ object, field }: Pick<GuardedLines, 'object' | 'field'>) => `${UNIT_ENTERED}
+      const item = ctx.event !== 'beforeDelete' && line.item ? await ctx.api.object('erp_item').findOne({ where: { id: line.item } }) : undefined;
+      if (item) {
+        line.unit ||= item.base_unit;
+        await refuseUnitEntered(item);
+        Object.assign(ctx.input, { base_unit: item.base_unit, unit: line.unit });
+        if (!line.warehouse && item.kind !== 'service') {
+          const order = await ctx.api.object('${object}').findOne({ where: { id: line.${field} } });
+          if (order?.warehouse) ctx.input.warehouse = line.warehouse = order.warehouse;
         }
       }
 `;
 /**
- * After `BASE_UNIT_OF_ITEM`, on the line of an order: notes that a line that was confirmed got another unit, so that the next Confirm takes what the
+ * After `itemOfLine`, on the line of an order: notes that a line that was confirmed got another unit, so that the next Confirm takes what the
  * unit holds then (rule 26). The note stays when the unit is changed back. Confirm removes it.
  */
 export const UNIT_CHANGED = `
@@ -79,32 +90,15 @@ export const UNIT_CHANGED = `
 `;
 
 /**
- * Before a line that names an order line is saved: holds that line's order until the change is, and leaves `named`, the order line as it is
- * then, or undefined. The platform looks for lines that name an order line before it deletes one, and holds nothing meanwhile, so without this
- * the two could pass each other and leave a line that names nothing (docs/stages/02/trials.md). Whoever deletes an order line has written to its
- * order first. `field` is the field of the line, `object` the order.
+ * After `lineOfDraft`, on the line of a receipt or a delivery: its item is that of the order line, and its base unit too, which is the unit of a line
+ * that names none. Leaves `named`, the order line.
+ *
+ * ⛔ It does not hold the order. Drafts that name the same orders the other way round would then block each other, and end a posting
+ * (docs/stages/02/trials.md). So a draft can be left naming an order line that was deleted in the same instant, and so can a purchase
+ * order line: whatever posts or confirms reads the named lines again and refuses it with ORDER_LINE_GONE.
  */
-const orderLineNamed = (field: string, object: 'erp_sales_order' | 'erp_purchase_order') => `
-      const findNamed = () => ctx.api.object('${object}_line').findOne({ where: { id: line.${field} } });
-      let named = ctx.event !== 'beforeDelete' && line.${field} ? await findNamed() : undefined;
-      if (named && line.${field} !== ctx.previous?.${field}) {
-        const id = named.${object.slice(4)};
-        for (let tries = 1; ; tries++) {
-          const order = await ctx.api.object('${object}').findOne({ where: { id } });
-          if (!order) break;
-          const { status } = order;
-          if ((await ctx.api.object('${object}').update({ status }, { multi: true, where: { id, status } })) === 1) break;
-          // Someone else was faster and changed its status.
-          if (tries === 100) throw { code: 'DOCUMENT_BUSY', params: { document: order.order_number } };
-        }
-        named = await findNamed();
-        if (!named) throw { code: 'ORDER_LINE_GONE' };
-      }
-`;
-/** For the line of a purchase order, which may name the sales order line that it is for. */
-export const SALES_ORDER_LINE_NAMED = orderLineNamed('sales_order_line', 'erp_sales_order');
-/** For the line of a receipt or a delivery: its item is that of the order line, and its base unit too, which is the unit of a line that names none. */
-export const itemOfOrderLine = (order: 'erp_sales_order' | 'erp_purchase_order') => `${orderLineNamed('order_line', order)}${UNIT_ENTERED}
+export const itemOfOrderLine = (order: 'erp_sales_order' | 'erp_purchase_order') => `${UNIT_ENTERED}
+      const named = ctx.event !== 'beforeDelete' && line.order_line ? await ctx.api.object('${order}_line').findOne({ where: { id: line.order_line } }) : undefined;
       if (named) {
         Object.assign(line, { item: named.item, unit: line.unit || named.base_unit });
         if (line.unit !== named.base_unit) await refuseUnitEntered(await ctx.api.object('erp_item').findOne({ where: { id: named.item } }));
@@ -113,15 +107,18 @@ export const itemOfOrderLine = (order: 'erp_sales_order' | 'erp_purchase_order')
 `;
 
 /** One document type each. The hooks of a document and of its lines take the same. */
-export const SALES_ORDER = { object: 'erp_sales_order', number: 'order_number', refusal: 'ORDER_JUST_CHANGED', field: 'sales_order' } as const;
-export const PURCHASE_ORDER = { object: 'erp_purchase_order', number: 'order_number', refusal: 'ORDER_JUST_CHANGED', field: 'purchase_order' } as const;
-export const DELIVERY = { object: 'erp_delivery', number: 'delivery_number', refusal: 'JUST_POSTED', field: 'delivery' } as const;
-export const PURCHASE_RECEIPT = { object: 'erp_purchase_receipt', number: 'receipt_number', refusal: 'JUST_POSTED', field: 'purchase_receipt' } as const;
+export const SALES_ORDER = { object: 'erp_sales_order', number: 'order_number', refusal: 'ORDER_JUST_CHANGED', field: 'sales_order', called: 'order' } as const;
+export const PURCHASE_ORDER = { object: 'erp_purchase_order', number: 'order_number', refusal: 'ORDER_JUST_CHANGED', field: 'purchase_order', called: 'order' } as const;
+export const DELIVERY = { object: 'erp_delivery', number: 'delivery_number', refusal: 'JUST_POSTED', field: 'delivery', called: 'delivery' } as const;
+export const PURCHASE_RECEIPT = { object: 'erp_purchase_receipt', number: 'receipt_number', refusal: 'JUST_POSTED', field: 'purchase_receipt', called: 'receipt' } as const;
 
 /**
  * When the hook of an order's line runs. An action that changes one of the quantities of the line, or inserts a numbered line, passes it
  * by, which saves a sandbox of 30 ms for each. A person cannot: these fields are read-only, and the platform takes them out of what a
  * person writes before it evaluates the condition.
+ *
+ * ⚠️ An action that writes a line and leaves these quantities as they are still runs the hook, at about 30 ms for each line: Change dates, or a
+ * Confirm that writes a line of which nothing changed. So write only the lines that change.
  */
 export const orderLineWrittenByHand = (...quantities: string[]) =>
   `previous == null ? record.line_number == null : (${quantities.map((field) => `record.${field} == previous.${field}`).join(' && ')})`;

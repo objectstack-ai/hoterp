@@ -37,6 +37,7 @@ export const PRESSED: Record<string, { on: string; status: 'draft' | 'confirmed'
   erp_post_receipt: { on: 'erp_purchase_receipt', status: 'draft', may: ['clerk', 'manager'] },
   erp_reverse_receipt: { on: 'erp_purchase_receipt', status: 'posted', may: ['manager'] },
   erp_return_receipt: { on: 'erp_purchase_receipt', status: 'posted', may: RECEIVES },
+  erp_stock_by_warehouse: { on: 'erp_item', status: 'draft', may: ['clerk', 'manager', 'sales', 'purchasing'] },
   erp_order_low_stock: { on: 'erp_reorder_level', status: 'draft', may: PURCHASING },
 };
 /** A link to a page. Whoever may read the document may print it, and the page shows them what they may read. */

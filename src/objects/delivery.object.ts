@@ -1,6 +1,6 @@
 import { P, cel } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
-import { POSTED_CLOSED_STATES, forBodies, postedStatus } from './order-lines.js';
+import { POSTED_CLOSED_STATES, forBodies, postedAt, postedStatus } from './order-lines.js';
 
 /** Goods that go to a customer for one or more of their orders, or come back from them. Posted and reversed like a stock movement. */
 export const Delivery = ObjectSchema.create({
@@ -19,7 +19,7 @@ export const Delivery = ObjectSchema.create({
   searchableFields: ['delivery_number', 'note'],
   enable: { files: true, clone: false },
   fieldGroups: [
-    { key: 'delivery', label: 'Delivery', fields: ['delivery_number', 'status', 'kind', 'customer', 'delivery_date', 'warehouse', 'reverses'] },
+    { key: 'delivery', label: 'Delivery', fields: ['delivery_number', 'status', 'kind', 'customer', 'delivery_date', 'warehouse', 'reverses', 'posted_at'] },
     { key: 'lines', label: 'Lines', relatedList: 'erp_delivery_line' },
     { key: 'address', label: 'Address', fields: ['delivery_address', 'note'] },
   ],
@@ -68,6 +68,7 @@ export const Delivery = ObjectSchema.create({
       inlineHelpText: 'Where the goods leave from, or come back to. Not needed for services only.',
     },
     note: { type: 'textarea', label: 'Note', maxLength: 2000 },
+    posted_at: postedAt,
     ...forBodies,
     reverses: {
       type: 'lookup',

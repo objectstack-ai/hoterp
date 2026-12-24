@@ -158,7 +158,15 @@ export const ORDER_REFUSALS = {
 
   // 34: whose order, which item, in which state
   ORDER_LINE_MISSING: { message: 'Line {{line}}: choose the order line, or scan a barcode.', status: 400, params: ['line'] },
-  ORDER_LINE_GONE: { message: 'This order line has just been deleted, so the line was not saved. Choose another one.', status: 409 },
+  // A line can name an order line that was deleted while the line was saved (src/posting/drafts.ts). Post says so, and Confirm of a purchase order.
+  ORDER_LINE_GONE: {
+    message: 'Line {{line}}: the order line it was for has been deleted. Choose another one, or delete this line.',
+    status: 409,
+    params: ['line'],
+    reasons: {
+      link: { message: 'Line {{line}}: the sales order line it was for has been deleted. Choose another one, or leave it empty.' },
+    },
+  },
   BARCODE_NOT_ORDERED: {
     message: 'Line {{line}}: {{party}} has nothing open with the barcode {{barcode}}.',
     status: 409,

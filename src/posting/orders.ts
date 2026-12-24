@@ -31,8 +31,16 @@ export interface Orders {
    * names it. Without `states` it is held in any state, as rule 45 needs it.
    */
   takeOrders(wanted: { object: OrderObject; ids: string[]; states?: OrderStatus[] }[]): Promise<Map<string, TakenOrder>>;
-  /** The order lines with these ids, by id. Read them after their orders are taken. */
+  /**
+   * The order lines with these ids, by id. Read them after their orders are taken. A draft can name one that was deleted: it is not in the answer then,
+   * and the body refuses with ORDER_LINE_GONE.
+   */
   orderLines(object: `${OrderObject}_line`, ids: string[]): Promise<Map<string, OrderLine>>;
+  /**
+   * How far an order is delivered or received, for its field `delivered`. Confirm, Post and Reverse write it, each with all lines of the order as they
+   * are then. It does not follow the status. On a line, delivered less *to be replaced* counts, and a service counts like any other.
+   */
+  progressOf(lines: OrderLine[]): 'nothing' | 'partly' | 'all';
   /** What is open on a line, as a whole number, while its order has this status: *Words used here*. */
   openOn(line: OrderLine, order: { status: OrderStatus; first_confirmed_at: string | null }): number;
 }
@@ -44,6 +52,9 @@ export type OrderLine = Record<string, unknown> & {
   id: string;
   line_number: number;
   item: string;
+  /** Whose it is, on the line of an order that was confirmed: `customer` or `supplier`. Confirm writes it. */
+  customer?: string | null;
+  supplier?: string | null;
   warehouse: string | null;
   base_unit: string;
   ordered_quantity: number;
@@ -70,8 +81,15 @@ const takeOrders = async (wanted) => {
         if (!order) throw { code: 'DOCUMENT_NOT_FOUND' };
         const states = needed.get(id);
         const ready = !states || states.includes(order.status);
-        taken.set(id, { ...order, ready });
-        if (!ready || (await takeDocument(object, id, order.status, order.status))) break;
+        if (!ready) {
+          taken.set(id, { ...order, ready });
+          break;
+        }
+        if (await takeDocument(object, id, order.status, order.status)) {
+          // Read again: another action may have changed it, and not its status, while this one waited.
+          taken.set(id, { ...(await ctx.api.object(object).findOne({ where: { id } })), ready });
+          break;
+        }
         // Someone else was faster and changed its status.
         if (tries === 100) throw { code: 'DOCUMENT_BUSY', params: { document: order.order_number } };
       }
@@ -80,6 +98,11 @@ const takeOrders = async (wanted) => {
   return taken;
 };
 const orderLines = (object, ids) => byId(object, ids);
+const progressOf = (lines) => {
+  const gone = (line) => whole(line.delivered_quantity) - whole(line.to_replace_quantity);
+  if (!lines.some((line) => gone(line) > 0)) return 'nothing';
+  return lines.every((line) => gone(line) >= whole(line.ordered_quantity)) ? 'all' : 'partly';
+};
 const openOn = (line, { status, first_confirmed_at }) => {
   if (status === 'closed' || status === 'cancelled' || (status === 'draft' && !first_confirmed_at)) return 0;
   return Math.max(0, whole(line.ordered_quantity) - whole(line.delivered_quantity) + whole(line.to_replace_quantity));

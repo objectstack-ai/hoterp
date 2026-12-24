@@ -181,6 +181,35 @@ describe('Who may do what, before posting is built', () => {
     expect(allowed).toEqual(EXPORTS[role]);
   });
 
+  // Who reads what each price is, of those who read the record at all. The others get it without the prices. Before the test that gives the clerk Sees Costs.
+  it.each([
+    { objects: ['erp_sales_order', 'erp_sales_order_line'], sees: ['sales'], writes: 'sales' },
+    { objects: ['erp_purchase_order', 'erp_purchase_order_line', 'erp_supplier_item'], sees: ['manager', 'purchasing'], writes: 'purchasing' },
+  ] as { objects: string[]; sees: Role[]; writes: Role }[])('prices of $objects are for $sees', async ({ objects, sees, writes }) => {
+    const PRICES: Record<string, Record<string, number>> = { order: { total: 80 }, line: { price: 100, discount: 20, amount: 80 }, item: { price: 100 } };
+    for (const object of objects) {
+      const prices = PRICES[object.split('_').at(-1)!];
+      const id = await seed(object, { ...(await sample(object))[0], ...(object === 'erp_supplier_item' ? { currency: 'USD' } : {}), ...prices });
+      const path = `${object}/${id}`;
+      const seen = (record: Record<string, unknown>) => Object.fromEntries(Object.keys(prices).filter((field) => field in record).map((field) => [field, Number(record[field])]));
+      const readers = ROLES.filter((role) => TABLE[object][role].includes('r'));
+      expect(readers).toEqual(expect.arrayContaining(sees));
+      for (const role of readers) {
+        expect(seen((await call(role, 'GET', path)).record), `${role}, ${object}`).toEqual(sees.includes(role) ? prices : {});
+        const field = Object.keys(prices)[0];
+        const asked = await stack.apiAs(company.tokens[role], 'GET', `/data/${object}?sort=${field}`);
+        expect(asked.status, `${role} sorts ${object} by ${field}`).toBe(sees.includes(role) ? 200 : 403);
+        if (role !== writes) await call(role, 'PATCH', path, { price: 1, discount: 1 });
+      }
+      const [row] = await stack.rows(object, { id });
+      expect(seen(row), `${object}, after everybody tried`).toEqual(prices);
+      if ('price' in prices) {
+        expect((await call(writes, 'PATCH', path, { price: 90 })).status).toBe(200);
+        expect(Number((await stack.rows(object, { id }))[0].price)).toBe(90);
+      }
+    }
+  });
+
   it('a clerk neither reads nor writes the unit cost of a receipt line, unless they hold Sees Costs too', async () => {
     const stock_movement = await seed('erp_stock_movement', { movement_type: 'receipt', reason: 'purchase', to_warehouse: company.warehouses.MAIN });
     const values = { stock_movement, line_number: 1, item: company.items.DESK, quantity: 1, unit: 'H87', unit_cost: 100 };
@@ -200,6 +229,15 @@ describe('Who may do what, before posting is built', () => {
     expect(Number((await call('clerk', 'GET', path)).record.unit_cost)).toBe(90);
     expect((await call('clerk', 'PATCH', path, { unit_cost: 80 })).status).toBe(200);
     expect(await cost()).toBe(80);
+  });
+
+  it('a clerk who holds Sees Costs too reads the prices of purchase orders, and none of sales orders', async () => {
+    const [bought, sold] = [await seed('erp_purchase_order_line', { ...(await sample('erp_purchase_order_line'))[0], price: 100 }), await seed('erp_sales_order_line', { ...(await sample('erp_sales_order_line'))[0], price: 100 })];
+    const [clerk] = await stack.rows('sys_user', { email: 'clerk@example.com' });
+    if (!(await stack.rows('sys_user_permission_set', { user_id: clerk.id, permission_set: 'erp_sees_costs' })).length)
+      await stack.seed('sys_user_permission_set', [{ user_id: clerk.id, permission_set: 'erp_sees_costs' }]);
+    expect(Number((await call('clerk', 'GET', `erp_purchase_order_line/${bought}`)).record.price)).toBe(100);
+    expect((await call('clerk', 'GET', `erp_sales_order_line/${sold}`)).record).not.toHaveProperty('price');
   });
 
   it('a clerk does not see what the system holds on a count line', async () => {

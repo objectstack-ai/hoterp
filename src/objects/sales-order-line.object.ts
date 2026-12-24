@@ -1,6 +1,6 @@
 import { F } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
-import { orderLineGroups, orderQuantities, orderedItem, priceOfLine, reservedQuantity } from './order-lines.js';
+import { orderLineGroups, orderQuantities, orderedItem, partyOfLine, priceOfLine, reservedQuantity } from './order-lines.js';
 
 export const SalesOrderLine = ObjectSchema.create({
   name: 'erp_sales_order_line',
@@ -11,8 +11,8 @@ export const SalesOrderLine = ObjectSchema.create({
   sharingModel: 'controlled_by_parent',
   ownership: 'none',
   nameField: 'name',
-  highlightFields: ['item', 'open_quantity', 'reserved_quantity', 'promised_on', 'warehouse'],
-  fieldGroups: orderLineGroups('sales_order', ['wanted_on', 'promised_on'], ['reserved_quantity']),
+  highlightFields: ['item', 'open_quantity', 'reserved_quantity', 'customer', 'promised_on', 'warehouse'],
+  fieldGroups: orderLineGroups('sales_order', 'customer', ['wanted_on', 'promised_on'], ['reserved_quantity']),
   fields: {
     // A delivery picks its lines by this.
     name: { type: 'formula', label: 'Name', returnType: 'text', expression: F`record.sales_order.order_number + ' · ' + string(record.line_number)` },
@@ -39,6 +39,7 @@ export const SalesOrderLine = ObjectSchema.create({
       relatedListTitle: 'Lines',
       relatedListColumns: ['line_number', 'item', 'quantity', 'open_quantity', 'reserved_quantity', 'promised_on', 'price', 'amount'],
     },
+    customer: partyOfLine('Customer'),
     ...orderedItem(),
     ...priceOfLine('sales_order', 'erp_see_sales_prices'),
     wanted_on: { type: 'date', label: 'Wanted On', inlineHelpText: 'When the customer would like it.' },

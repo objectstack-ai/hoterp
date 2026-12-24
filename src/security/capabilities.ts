@@ -73,3 +73,9 @@ export const EnterReceipts = defineCapability({
   description: 'Make receipts from purchase orders, and returns from receipts.',
   scope: 'org',
 });
+export const SeeFreeStock = defineCapability({
+  name: 'erp_see_free_stock',
+  label: 'See free and reserved stock',
+  description: 'See for each warehouse how much of an item is reserved, free and on order.',
+  scope: 'org',
+});

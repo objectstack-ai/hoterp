@@ -3,8 +3,8 @@ import { MOVED_LINE_WRITTEN_BY_HAND, itemOfOrderLine, lineOfDraft, DELIVERY } fr
 import { refusals } from '../posting/refusals.js';
 
 /**
- * Rule 8 for the lines of a delivery, their numbers, and the item from the order line. Still to come here, after the write to the delivery: the
- * barcode, and the base quantity (rule 33).
+ * Rule 8 for the lines of a delivery, their numbers, and the item from the order line. **Card 6 owns this file.** Still to come, after the write to
+ * the delivery: the barcode, and the address of a delivery that is made by hand, from the order of its first line. Post computes the base quantity (rule 33).
  */
 export const KeepDeliveryLineWithDraft = defineHook({
   name: 'erp_delivery_line_of_draft',
@@ -12,7 +12,7 @@ export const KeepDeliveryLineWithDraft = defineHook({
   object: 'erp_delivery_line',
   events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
   condition: MOVED_LINE_WRITTEN_BY_HAND,
-  refusals: refusals('JUST_POSTED', 'DOCUMENT_BUSY', 'UNIT_NOT_OF_ITEM', 'ORDER_LINE_GONE'),
+  refusals: refusals('JUST_POSTED', 'LINE_STAYS', 'DOCUMENT_BUSY', 'UNIT_NOT_OF_ITEM'),
   runAs: 'system', // the status of the delivery is read-only for a person
   body: {
     language: 'js',

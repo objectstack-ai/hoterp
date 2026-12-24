@@ -1,6 +1,6 @@
 import { cel } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
-import { ORDER_CLOSED_STATES, forBodies, orderHistory, orderTotal } from './order-lines.js';
+import { ORDER_CLOSED_STATES, forBodies, orderHistory, orderProgress, orderTotal } from './order-lines.js';
 
 /**
  * What a customer wants. The status is written by the actions only, and `closedStates` closes an order that is not a draft together with
@@ -25,7 +25,7 @@ export const SalesOrder = ObjectSchema.create({
     {
       key: 'order',
       label: 'Order',
-      fields: ['order_number', 'revision', 'status', 'customer', 'customer_order_number', 'order_date', 'currency', 'warehouse', 'reserve_stock', 'total'],
+      fields: ['order_number', 'revision', 'status', 'delivered', 'customer', 'customer_order_number', 'order_date', 'currency', 'warehouse', 'reserve_stock', 'total'],
     },
     { key: 'lines', label: 'Lines', relatedList: 'erp_sales_order_line' },
     { key: 'delivery', label: 'Delivery', fields: ['customer_address', 'delivery_address', 'note', 'first_confirmed_at'] },
@@ -33,6 +33,7 @@ export const SalesOrder = ObjectSchema.create({
   fields: {
     order_number: { type: 'autonumber', label: 'Number', autonumberFormat: 'SO-{000000}' },
     ...orderHistory,
+    delivered: orderProgress('Delivered'),
     customer: {
       type: 'lookup',
       label: 'Customer',
@@ -49,7 +50,7 @@ export const SalesOrder = ObjectSchema.create({
       type: 'lookup',
       label: 'Deliver To',
       reference: 'erp_customer_address',
-      deleteBehavior: 'set_null',
+      deleteBehavior: 'restrict', // an address that an order names is made inactive
       dependsOn: ['customer'],
       relatedList: false,
       lookupFilters: [{ field: 'active', operator: 'eq', value: true }],
@@ -70,7 +71,7 @@ export const SalesOrder = ObjectSchema.create({
       deleteBehavior: 'restrict',
       descriptionField: 'code',
       lookupFilters: [{ field: 'active', operator: 'eq', value: true }],
-      inlineHelpText: 'From where its lines are delivered, unless a line names another warehouse.',
+      inlineHelpText: 'From where its lines are delivered, unless a line names another warehouse. Lines that are there already keep theirs.',
     },
     reserve_stock: {
       type: 'select',

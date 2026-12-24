@@ -61,13 +61,108 @@ describe('Orders, receipts and deliveries', () => {
     expect(await room.call('sales', 'DELETE', `/data/erp_sales_order/${await orderIn('draft')}`)).toMatchObject({ ok: true });
   });
 
-  it('nobody writes what the actions keep', async () => {
-    const order = await room.draftOrder('sales', { with: 'NORTH', lines: [{ item: 'DESK', quantity: 2 }] });
-    await room.call('sales', 'PATCH', `/data/erp_sales_order/${order.id}`, { status: 'confirmed', revision: 7, total: 1, first_confirmed_at: new Date().toISOString() });
-    await room.call('sales', 'PATCH', `/data/erp_sales_order_line/${order.lines[0]}`, { ordered_quantity: 9, delivered_quantity: 9, open_quantity: 9, reserved_quantity: 9, billed_quantity: 9 });
-    expect((await room.rows('erp_sales_order', { id: order.id }))[0]).toMatchObject({ status: 'draft', revision: 0, first_confirmed_at: null });
-    const [line] = await room.rows('erp_sales_order_line', { id: order.lines[0] });
-    expect(['ordered', 'delivered', 'open', 'reserved', 'billed'].map((field) => Number(line[`${field}_quantity`]))).toEqual([0, 0, 0, 0, 0]);
+  /** The four documents with lines, and who enters them. */
+  const DOCUMENTS = [
+    { side: 'sales', order: 'erp_sales_order', party: 'customer', by: 'sales', moved: 'erp_delivery', kind: 'delivery', called: 'delivery' },
+    { side: 'purchase', order: 'erp_purchase_order', party: 'supplier', by: 'purchasing', moved: 'erp_purchase_receipt', kind: 'receipt', called: 'receipt' },
+  ] as const;
+  type Documents = (typeof DOCUMENTS)[number];
+  const withOf = (side: Documents['side']) => (side === 'sales' ? 'NORTH' : 'MILL');
+
+  it.each(DOCUMENTS)('nobody writes what the actions keep, on the $side side, neither on a new record nor later', async ({ side, order, party, by, moved, kind }) => {
+    const first = await room.draftOrder(side, { with: withOf(side), lines: [{ item: 'DESK', quantity: 2, discount: 0 }] });
+    const whose = { [party]: room.idOf(withOf(side)) };
+    const mine = new Date(0).toISOString();
+    const document = await room.create(by, moved, whose);
+    const movedLine = { [moved.slice(4)]: document.id, order_line: first.lines[0], quantity: 1 };
+    const goods = await room.create(by, `${moved}_line`, movedLine);
+    const other = { customer: { customer: room.idOf('SOUTH') }, supplier: { supplier: room.idOf('PAINTCO') } }[party];
+    const cases: [object: string, values: Record<string, unknown>, forbidden: Record<string, unknown>, kept: Record<string, unknown>][] = [
+      [order, whose, { status: 'confirmed', revision: 7, total: 1, first_confirmed_at: mine, delivered: 'all', last_line_number: 7 }, { status: 'draft', revision: 0, first_confirmed_at: null, delivered: 'nothing' }],
+      [
+        `${order}_line`, { [order.slice(4)]: first.id, item: room.idOf('DESK'), quantity: 2 },
+        {
+          line_number: 9, confirmed: true, unit_changed: true, base_units_per_unit: 9, base_quantity: 9, amount: 9, ...other,
+          ...Object.fromEntries(['ordered', 'delivered', 'returned', 'to_replace', 'open', 'billed', ...(side === 'sales' ? ['reserved'] : [])].map((name) => [`${name}_quantity`, 9])),
+        },
+        {
+          confirmed: false, unit_changed: false, base_units_per_unit: null, base_quantity: null, amount: null, [party]: null,
+          ...Object.fromEntries(['ordered', 'delivered', 'returned', 'to_replace', 'open', 'billed', ...(side === 'sales' ? ['reserved'] : [])].map((name) => [`${name}_quantity`, 0])),
+        },
+      ],
+      [moved, whose, { kind: 'return', status: 'posted', posted_at: mine, reverses: document.id, last_line_number: 7 }, { kind, status: 'draft', posted_at: null, reverses: null }],
+      [
+        `${moved}_line`, movedLine, { line_number: 9, item: room.idOf('OIL'), base_units_per_unit: 9, base_quantity: 9, returned_line: goods.id },
+        { item: room.idOf('DESK'), base_units_per_unit: null, base_quantity: null, returned_line: null },
+      ],
+    ];
+    for (const [object, values, forbidden, kept] of cases) {
+      const now = async (id: string) => {
+        const [row] = await room.rows(object, { id });
+        for (const field of Object.keys(kept)) if (typeof kept[field] === 'number') row[field] = Number(row[field]);
+        return row;
+      };
+      const made = await room.call(by, 'POST', `/data/${object}`, { ...values, ...forbidden });
+      // Refused or taken without them: never kept.
+      const id = made.ok ? (made.data.record ?? made.data).id : (await room.create(by, object, values)).id;
+      const before = await now(id);
+      expect(before, `${object}, created`).toMatchObject(kept);
+      expect(before.line_number, object).not.toBe(9);
+      await room.call(by, 'PATCH', `/data/${object}/${id}`, forbidden);
+      const after = await now(id);
+      expect(after, `${object}, edited`).toMatchObject(kept);
+      for (const field of ['line_number', 'last_line_number', 'total']) expect(after[field], `${object}.${field}`).toEqual(before[field]);
+    }
+  });
+
+  it.each(DOCUMENTS)('a line on the $side side stays on its order and its $called, also when it was confirmed', async ({ side, order, party, by, moved, called }) => {
+    const whose = { [party]: room.idOf(withOf(side)) };
+    const [first, second] = [await room.draftOrder(side, { with: withOf(side), lines: [{ item: 'DESK', quantity: 2 }] }), await room.draftOrder(side, { with: withOf(side), lines: [] })];
+    const [here, there] = [await room.create(by, moved, whose), await room.create(by, moved, whose)];
+    const goods = await room.create(by, `${moved}_line`, { [moved.slice(4)]: here.id, order_line: first.lines[0], quantity: 1 });
+    await asConfirmed(order, { id: first.id, first_confirmed_at: new Date().toISOString() });
+    await asConfirmed(`${order}_line`, { id: first.lines[0], confirmed: true });
+    for (const [object, id, field, to, name] of [[`${order}_line`, first.lines[0], order.slice(4), second.id, 'order'], [`${moved}_line`, goods.id, moved.slice(4), there.id, called]]) {
+      const [before] = await room.rows(object, { id });
+      expect(await room.call(by, 'PATCH', `/data/${object}/${id}`, { [field]: to })).toMatchObject({
+        ok: false, status: 409, message: `A line does not move to another ${name}. Delete it here and add it there.`,
+      });
+      expect((await room.rows(object, { id }))[0]).toEqual(before);
+      // Saving the whole form names the document it is on.
+      expect(await room.call(by, 'PATCH', `/data/${object}/${id}`, { [field]: before[field], quantity: 1 })).toMatchObject({ ok: true });
+    }
+  });
+
+  it.each(DOCUMENTS)('a line of a $side order without a warehouse gets that of its order, and a service gets none', async ({ side, order, by }) => {
+    const warehouse = async (id: string) => (await room.rows(`${order}_line`, { id }))[0].warehouse;
+    const { id, lines } = await room.draftOrder(side, {
+      with: withOf(side), warehouse: room.idOf('SHOP'),
+      lines: [{ item: 'DESK', quantity: 1, warehouse: null }, { item: 'DESK', quantity: 1, warehouse: 'MAIN' }, { item: 'ASSEMBLY', quantity: 1, warehouse: null }],
+    });
+    expect(await Promise.all(lines.map(warehouse))).toEqual([room.idOf('SHOP'), room.idOf('MAIN'), null]);
+    expect(await room.call(by, 'PATCH', `/data/${order}_line/${lines[1]}`, { warehouse: null })).toMatchObject({ ok: true });
+    expect(await warehouse(lines[1])).toBe(room.idOf('SHOP'));
+    // Another warehouse on the order is for the lines that come after it, and with none at all Confirm asks for one.
+    expect(await room.call(by, 'PATCH', `/data/${order}/${id}`, { warehouse: null })).toMatchObject({ ok: true });
+    const added = await room.addOrderLine(side, id, { item: 'DESK', quantity: 1, warehouse: null });
+    expect(await warehouse((added.data.record ?? added.data).id)).toBeNull();
+    expect(await warehouse(lines[0])).toBe(room.idOf('SHOP'));
+  });
+
+  it('an address that an order names cannot be deleted', async () => {
+    const address = await room.create('masterData', 'erp_customer_address', { customer: room.idOf('NORTH'), name: 'Shop Downtown', address: { street: 'Mill Road 1' } });
+    const order = await room.create('sales', 'erp_sales_order', { customer: room.idOf('NORTH'), currency: 'USD', customer_address: address.id });
+    expect(await room.call('masterData', 'DELETE', `/data/erp_customer_address/${address.id}`)).toMatchObject({ ok: false });
+    expect(await room.call('masterData', 'PATCH', `/data/erp_customer_address/${address.id}`, { active: false })).toMatchObject({ ok: true });
+    expect((await room.rows('erp_sales_order', { id: order.id }))[0].customer_address).toBe(address.id);
+  });
+
+  it("a supplier's price needs its currency", async () => {
+    const values = { item: room.idOf('DESK'), supplier: room.idOf('MILL'), unit: UNITS.piece };
+    expect(await room.call('purchasing', 'POST', '/data/erp_supplier_item', { ...values, price: 12 })).toMatchObject({ ok: false, message: expect.stringContaining('Currency') });
+    const { id } = await room.create('purchasing', 'erp_supplier_item', values);
+    expect(await room.call('purchasing', 'PATCH', `/data/erp_supplier_item/${id}`, { price: 0 })).toMatchObject({ ok: false });
+    expect(await room.call('purchasing', 'PATCH', `/data/erp_supplier_item/${id}`, { price: 0, currency: 'USD' })).toMatchObject({ ok: true });
   });
 
   it.each(['sales', 'purchase'] as const)('a confirmed line of a %s order keeps in mind that it got another unit, also when it got the old one back (EX-02-121)', async (side) => {

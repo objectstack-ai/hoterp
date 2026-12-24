@@ -42,3 +42,29 @@ const baseQuantity = (line, item, unit) => {
   return { base_units_per_unit, base_quantity: fromWhole(Number(steps) * smallest) };
 };
 `;
+
+/**
+ * Rule 26 of docs/stages/02/design.md: the base quantity of an order's line. It goes behind `QUANTITIES`. **Card 5 (#90) owns it**, for Confirm, which
+ * alone writes it to the line. Card 4 takes `baseUnitsOf` for a price that is for the base unit (rule 28).
+ *
+ * - `baseUnitsOf(line, item, unit)`: how many base units one of the line's unit is. A line that was confirmed keeps what its unit held then, until it
+ *   is saved with another unit. Undefined when the item has no such unit.
+ * - `orderLineQuantity(line, item, unit)` answers as `baseQuantity` does. A line may be zero once it was confirmed, and only then.
+ *
+ * `unit` is the `erp_item_unit` of the line, and undefined when the item has none like it.
+ */
+export const ORDER_LINE_QUANTITY = `
+const unitOfLine = (line, unit) => (line.confirmed && !line.unit_changed ? { base_units_per_unit: line.base_units_per_unit } : unit);
+const baseUnitsOf = (line, item, unit) => {
+  if (!line.unit || line.unit === item.base_unit) return 1;
+  const held = unitOfLine(line, unit);
+  return held && fromWhole(whole(held.base_units_per_unit));
+};
+const orderLineQuantity = (line, item, unit) => {
+  if (whole(line.quantity) !== 0) return baseQuantity(line, item, unitOfLine(line, unit));
+  const params = { line: String(line.line_number), item: item.code };
+  if (!line.confirmed) return { refusal: { code: 'ZERO_ON_NEW_LINE', params } };
+  const base_units_per_unit = baseUnitsOf(line, item, unit);
+  return base_units_per_unit === undefined ? { refusal: { code: 'UNIT_NOT_OF_ITEM', params } } : { base_units_per_unit, base_quantity: 0 };
+};
+`;

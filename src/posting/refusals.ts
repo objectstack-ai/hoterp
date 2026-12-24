@@ -280,7 +280,15 @@ const REFUSALS = {
   },
 
   // 21 to 23: posting a count
-  LINE_STAYS: { message: 'A line does not move to another count. Delete it here and add it there.', status: 409 },
+  LINE_STAYS: {
+    message: 'A line does not move to another count. Delete it here and add it there.',
+    status: 409,
+    reasons: {
+      order: { message: 'A line does not move to another order. Delete it here and add it there.' },
+      receipt: { message: 'A line does not move to another receipt. Delete it here and add it there.' },
+      delivery: { message: 'A line does not move to another delivery. Delete it here and add it there.' },
+    },
+  },
   WAREHOUSE_STAYS: {
     message: '{{document}} has counted quantities, so its warehouse stays. Start a new count for the other warehouse.',
     status: 409,
