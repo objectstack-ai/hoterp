@@ -68,7 +68,7 @@ Every quantity that an action of this half asks for is above zero and has no mor
 
 | Object | What it holds |
 |---|---|
-| `erp_inspection` | number, kind (received, returned by a customer, made, in stock), source (object, record, line, document number), the hold that sent it back to be inspected again (optional), item, warehouse, batch, quantity, unit, supplier or customer, work order, operation, plan, quantity to look at, where the goods stand (text), status, inspector, started at, finished at, accepted, rejected, *not OK in the end* and *source reversed* yes/no (rule 219), note, attachments |
+| `erp_inspection` | number, kind (received, returned by a customer, made, in stock), source (object, record, line, document number), the hold that sent it back to be inspected again (optional), item, warehouse, batch, quantity, unit, supplier or customer, work order, operation, plan, quantity to look at, where the goods stand (text), status, inspector, started at, finished at, accepted, rejected, *not OK in the end* (a quantity) and *source reversed* yes/no (rule 219), note, attachments |
 | `erp_inspection_check` | number, what to check, piece, kind, unit, lowest and highest, value, result (*OK*, *not OK*, *does not apply*), device, note, picture |
 | `erp_hold` | number, kind (goods in stock, pieces at an operation), the inspection it comes from (optional), source as on the inspection, item, warehouse, batch, quantity, left, unit, supplier, work order, operation, reason, what is wrong, pictures, where the goods stand (text), responsible, status, cause and what we change (texts, optional) |
 | `erp_hold_decision` | hold, date, decision, quantity, note, who, the document or inspection it made, taken back yes/no. Written by the system only |
@@ -135,9 +135,9 @@ a hold can be written at any time, also after it is decided.
 
 205. **Start** sets the inspector, copies the checks of the plan as it is now, and works out how much to look at. A measured check gets one
      row for each piece to measure, for an item with 0 decimals not more than the inspection's quantity. Until Finish the quality manager
-     can choose another plan for the inspection; one that was started is then open again and loses its rows; that change needs a note, which
-     is kept on the inspection. That is the way out for the wrong plan and for a check that cannot be done today. Whoever finishes an open
-     inspection starts it with that. A second Start is told that it is started already.
+     can choose another plan for the inspection; one that was started is then open again and loses its rows. Every such choice needs a note,
+     which is kept on the inspection. That is the way out for the wrong plan and for a check that cannot be done today. Whoever finishes an
+     open inspection starts it with that. A second Start is told that it is started already.
 206. A measured row is OK when its value is not below the lowest and not above the highest, limits included, compared exactly; the program
      says so, and a person does not change it. A value may be below zero and has at most 5 decimals. A *yes or no* row is OK, not OK or does
      not apply. A row that is not OK needs a note: the row is saved without it, so that no measured value is lost, and Finish asks for it.
@@ -148,7 +148,7 @@ a hold can be written at any time, also after it is decided.
      a device is saved, and not again later.
 207. **Finish** asks how much is rejected (nothing, unless somebody types it), the reason and what is wrong. What is not rejected is
      *accepted*. What is rejected is not above the quantity and has no more decimals than the item. Finish is refused while a row has no
-     result, unless everything is rejected, while a row that is not OK has no note, when something is rejected without a reason, and **when
+     result (unless everything is rejected), while a row that is not OK has no note, when something is rejected without a reason, and **when
      a row is not OK and nothing is rejected**: whoever wants to use such goods all the same rejects them, and the quality manager decides
      *use as is*. Rejecting is allowed also when every row is OK. Then:
      - goods in stock: the whole quantity no longer waits; what was rejected is held, on a new hold; what was accepted is usable. If it came
@@ -220,12 +220,12 @@ a hold can be written at any time, also after it is decided.
      pieces, an issue for own use. Nothing of a hold is decided by itself, however old it gets.
 214. **A line that names a hold** is made by *Scrap*, *Return to Supplier* and *Rework* only. Its item, batch and hold do not change, and
      its document keeps the type, the reason, the warehouse and, for an issue of materials, the work order that the decision gave it; the
-     line does not move to another document or name another receipt line, and Copy leaves the hold out. Its quantity can be lowered, and
-     raised up to what is left on the hold; date, note, unit, supplier and whether a replacement is wanted can change, lines without a hold
-     can be added, and the line or the whole draft can be deleted: the goods are held all the while. A change that is not allowed is refused
-     when it is saved, or at the latest when the document is posted. When it is posted, the document must still be so, the hold must be open
-     and of the line's item and batch in the document's warehouse, and the line's base quantity must still be left on it; on hand, *held*
-     and *left* go down by it, and the decision is written. It takes nothing usable, so rule 42 does not concern it. Rule 16 and rule 215
+     line does not move to another document or name another receipt line, and Copy leaves the hold out. Its quantity can be lowered; date,
+     note, unit, the supplier of an issue (to another one) and whether a replacement is wanted can change, lines without a hold can be
+     added, and the line or the whole draft can be deleted: the goods are held all the while. A change that is not allowed is refused when
+     it is saved, or at the latest when the document is posted. When it is posted, the document must still be so, the hold must be open and
+     of the line's item and batch in the document's warehouse, and the line's base quantity must still be left on it; on hand, *held* and
+     *left* go down by it, and the decision is written. It takes nothing usable, so rule 42 does not concern it. Rule 16 and rule 215
      concern it as any line of its reason. When its document is reversed, the goods are held again on the same hold, *left* goes up, and the
      decision is marked as taken back. Such a reversal reserves nothing, whatever rule 40 says of a return to a supplier: the goods are
      held, and are reserved when they are decided to be good.
@@ -295,7 +295,7 @@ Clerk*, *Stock Manager* and stage 4's *Fetches Materials*) and *Decide on held g
 | Drafts made by a decision | | read | read | as the document they are, see stages 1, 2 and 4 | | read | as in stage 2 | |
 | Items, batches, on hand, suppliers, customers, work orders, equipment, to read | by stage 1 | yes | yes | as before | as before | as before | as before | as before |
 | Receipts, returns, stock movements, deliveries, production reports, to read, without prices | by stage 1 | yes | yes | as before | as before | as before | as before | as before |
-| Export | | | plans, inspections, holds | | | | | |
+| Export | | | plans, inspections, holds | stock manager: what that position reads, as in stage 1 | | | | |
 
 - *Scrap* posts an issue although a quality manager may not post corrections: the decision is the right to it. Whoever may reverse stock
   movements reverses it.
@@ -351,7 +351,7 @@ as is, one desk reworked and passed, two pieces scrapped and made again, and one
 | Rules 36, 45, 112 | *Deliver* and *Issue* put no more on a draft than is usable (rule 218); nothing of a blocked batch is reserved; goods that wait are reserved when they are accepted (rule 207) |
 | Movement lines, receipt lines, issue lines for work orders | the hold a line takes goods from |
 | Suppliers' items | *received without inspection* |
-| Rules 101, 102, 106 | an operation with a plan is a reported one, and Activate and Release set that mark as they do for the last one. Load Bill and the first save copy the plan with the operation. Another plan does not count as a change of the operation (rule 115) |
+| Rules 101, 102, 106 | an operation with a plan is a reported one, and Activate and Release set that mark as they do for the last one, and refuse an operation whose plan is no longer active (rule 201). Load Bill and the first save copy the plan with the operation. Another plan does not count as a change of the operation (rule 115) |
 | Rules 107, 108 | on a reopened order the plan can be changed: it counts for the reports posted after that. Finish waits for inspections and holds (rule 211) |
 | Rule 115, *ready*, *made*, *open* | *passed on* instead of *good*, see rule 210 |
 | Rules 117, 118, 120, 126 | the last operation's pieces come into stock when they pass; the report still makes or dates the batch, see rule 211 |
@@ -454,10 +454,10 @@ hold whose transaction is rolled back, which must send nothing.
 | **6Q-2 Workshop** | operations with a plan, finished goods, *Rework* | 6Q-1 and part 4A of stage 4 |
 
 Until 6Q-2 is there, *inspect when made* and the plan of an operation cannot be entered. 6Q-1 is accepted with the examples that name no
-part, 6Q-2 with those that do. What a part of this half changes in 2B, 4B, 4C or stage 3 is built with that part of this half, or with the
-other part if that lands later. An example that needs stage 2's part 2B says so and is tested once that is there. Skeleton PRs land one
-after the other: that of 6Q-1 after that of 4A, wherever stage 3's stands then, and 6Q-2 has one of its own for the files of stage 4 that it
-changes.
+part, 6Q-2 with those that do. What a part of this half changes in 2B, 4B, 4C or stage 3 is built with that part of this half, or with 2B,
+4B, 4C or stage 3 if that lands later. An example that needs 2B, 4B or 4C says so and is tested once that is there; EX-06-177 is accepted
+with 6Q-1. Skeleton PRs land one after the other: that of 6Q-1 after that of 4A, wherever stage 3's stands then, and 6Q-2 has one of its own
+for the files of stage 4 that it changes.
 
 **Done when** goods that failed inspection cannot be issued or delivered, with forty people trying at once.
 
