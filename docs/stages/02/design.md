@@ -55,11 +55,11 @@ All quantities below are in the item's base unit and are kept on the order line.
 | `erp_purchase_request` | number, requested by, note, status, reason of a rejection |
 | `erp_purchase_request_line` | item, or a description of something not in the item list yet, quantity, unit, base units per unit, base quantity, warehouse, needed by, the sales order line it is for (optional), ordered |
 | `erp_purchase_order` | number, revision, first confirmed at, supplier, order date, currency, warehouse (default for its lines), note, status, total |
-| `erp_purchase_order_line` | item, description, quantity, unit, base units per unit, base quantity, warehouse, price, discount, amount, expected on, the request line and the sales order line it is for (both optional), and the quantities of the table above |
+| `erp_purchase_order_line` | item, description, quantity, unit, base units per unit, base quantity, warehouse, price, discount, amount, confirmed yes/no, expected on, the request line and the sales order line it is for (both optional), and the quantities of the table above |
 | `erp_purchase_receipt` | number, kind (receipt, return), supplier, date, warehouse, the supplier's document number, note, attachments, status, the document it reverses |
 | `erp_purchase_receipt_line` | the order line, item, barcode, batch, quantity, unit, base units per unit, base quantity; on a return the receipt line that is sent back and *replacement wanted* |
 | `erp_sales_order` | number, revision, first confirmed at, customer, their order number, order date, delivery address (text, filled from the customer or one of its addresses), currency, warehouse (default for its lines), reserve stock (*when confirmed* or *by hand*), note, status, total |
-| `erp_sales_order_line` | item, description, quantity, unit, base units per unit, base quantity, warehouse, price, discount, amount, wanted on, promised on, and the quantities of the table above |
+| `erp_sales_order_line` | item, description, quantity, unit, base units per unit, base quantity, warehouse, price, discount, amount, confirmed yes/no, wanted on, promised on, and the quantities of the table above |
 | `erp_delivery` | number, kind (delivery, return), customer, delivery address, date, warehouse, note, attachments, status, the document it reverses |
 | `erp_delivery_line` | as on a receipt line |
 
@@ -82,7 +82,7 @@ has lines.
 | `erp_reserved_beyond_notice` | one row for each item and warehouse on the list of rule 42, as long as it is there: item, warehouse, keeper, title, message, told yes/no. Unique per item and warehouse |
 
 A receipt or delivery line stores and shows no price; stage 3 reads the order line's. A delivery takes its address from the orders
-it is made from (rule 36), and it can be changed on the draft.
+it is made from (rule 36), one made by hand from the order of its first line, and it can be changed on the draft.
 
 ## Document states
 
@@ -117,7 +117,8 @@ nothing on it is open, and it leaves the lists of open work.
     keeps the base units per unit of its first Confirm for as long as its unit is not changed, whatever the unit holds later. A
     quantity changed on a reopened order counts from the next Confirm on; until then *ordered* and *reserved* stay as they were.
     On a reopened order a line that has been confirmed may be set to 0, for example when the only delivery that names it was
-    reversed and it cannot be deleted. It stays on the order with nothing open and is left off the prints.
+    reversed and it cannot be deleted. It stays on the order with nothing open and is left off the prints. Whether a line has been
+    confirmed is kept on the line and never read from *ordered*, which is 0 then too.
 27. Price has at most 5 decimals, is per unit of the line, without tax, and not below zero. Discount is a percentage from 0 to 100
     with at most 2 decimals. Amount = quantity × price × (100 − discount) ÷ 100, rounded half away from zero to the decimals of
     the order's currency (the platform's currency list: two for USD and EUR, none for JPY, three for KWD), computed exactly as in
@@ -143,16 +144,17 @@ nothing on it is open, and it leaves the lists of open work.
     on* or *expected on* of ticked lines of a confirmed order, or empties it; the date is checked as in rule 29. For everything
     else Reopen it: it keeps its number, its quantities and its reservations, and no receipt, delivery, return or reversal can be
     posted for it until it is confirmed again. Each Confirm raises the revision by one; the first is 1. **Copy** makes a new draft
-    from any order, with its lines and prices, dated today, without line dates, quantities moved or links to other documents.
-    Prices stay when the customer of a draft is changed, and the help text of that field says so.
+    from any order, with its lines above zero and their prices, dated today, without line dates, quantities moved or links to
+    other documents. Prices stay when the customer of a draft is changed, and the help text of that field says so.
 31. On a reopened order the item and the warehouse of a line that has been confirmed do not change, and neither do customer,
     supplier and currency. A line that no receipt or delivery names, whatever its state, can be deleted; its reservation is free
     then, and purchase order and request lines that were for it stay without the link. Confirm refuses a line whose base quantity
     is lower than its *ordered* if rule 35 would be broken with the new quantity. When Confirm lowers what is open, the
-    reservation is cut to it. A price or a discount belongs to the whole line: changed on a reopened order, it
-    also holds for what was delivered before and has not been billed, so that a wrong price can still be put right. On a line with
-    something delivered the form says so. Another price only for the rest goes on a new line, and the old line is set to what was
-    delivered.
+    reservation is cut to it, on all lines before any line reserves anew. A price or a discount belongs to the whole line: changed
+    on a reopened order, it also holds for what was delivered before and has not been billed, so that a wrong price can still be
+    put right. On a line with something delivered the form says so. Another price only for the rest goes on a new line, and the
+    old line is set to what was delivered; purchase order lines that were for the old line are then pointed at the new one by
+    Purchasing.
 32. Close sets *open* to zero and releases the reservations. On a reopened order the changes not yet confirmed stay on the lines and
     count at the next Confirm. Cancel does the same as Close, for good, and is refused when any line has something delivered;
     reversed deliveries do not count. Drafts of receipts and deliveries that name such an order stay and cannot be posted.
@@ -173,12 +175,13 @@ nothing on it is open, and it leaves the lists of open work.
     one draft receipt for each warehouse with something open. A line's quantity is what is open, less what other drafts already
     hold for it; when delivering a stock item, also not more than its reservation plus what is free (if above zero), less the same
     drafts. Lines share what is free in order of order number and line number. A line with nothing left is not on the draft.
-    Services go on the first of the drafts by warehouse code. If there is none, they get one of their own when the order has no
-    line of a stock item open, and otherwise wait for the goods. If no draft comes out, the user is told so and, where the goods
-    are there, which drafts and which orders hold them. The quantity is written in the order line's unit if that unit still holds
-    what it held at Confirm and either the quantity to go equals *ordered*, or dividing by the base units per unit comes out
-    exactly with at most 5 decimals. Otherwise it is in the base unit. Ticked lines of several orders go through the same action,
-    with one draft for each supplier and warehouse, or for each customer, delivery address and warehouse.
+    Services go on the first, by warehouse code, of the drafts that hold a line of their order. If there is none, they get one of
+    their own when the order has no line of a stock item open, and otherwise wait for the goods. If no draft comes out, the user
+    is told so and, where the goods are there, which drafts and which orders hold them. The quantity is written in the order
+    line's unit if that unit still holds what it held at Confirm and either the quantity to go equals *ordered*, or dividing by
+    the base units per unit comes out exactly with at most 5 decimals. Otherwise it is in the base unit. Ticked lines of several
+    orders go through the same action, with one draft for each supplier and warehouse, or for each customer, delivery address and
+    warehouse.
 37. **Fill in batches** (rule 17) works on a draft delivery too; the new lines name the same order line. Rule 16 holds for a
     delivery as for an issue with the reason sale: one dated back, of a batch that has expired by today, is posted only by someone
     who may post corrections.
@@ -195,9 +198,10 @@ nothing on it is open, and it leaves the lists of open work.
     reason *returned by customer*. Otherwise rule 33 holds for both. An item that has been made inactive can still come back from a
     customer, and can still be received for an order that was confirmed.
 40. Reversing (rule 18) is for a document that should never have been posted; goods that really came back are a return. It takes
-    the document's base quantities off the order line again, those of services included, and restores no reservation. A receipt or
-    delivery with a posted return that is not itself reversed cannot be reversed. Reversing a return is refused if rule 35 does not
-    hold afterwards, for example when the replacement has already gone out. The orders are confirmed or closed.
+    the document's base quantities off the order line again, those of services included, and restores no reservation, except that
+    the reversal of a return to a supplier reserves as a receipt does by rule 45. A receipt or delivery with a posted return that
+    is not itself reversed cannot be reversed. Reversing a return is refused if rule 35 does not hold afterwards, for example when
+    the replacement has already gone out. The orders are confirmed or closed.
 
 **Reserving stock**
 
@@ -207,17 +211,18 @@ nothing on it is open, and it leaves the lists of open work.
     order to *when confirmed*. **Release**, on a confirmed or reopened order or on ticked lines of one, gives the reservations
     back and sets the order to *by hand*, so that rule 43 does not take them again.
 42. **Reserved stock is not for others.** A posting that takes more usable stock of an item out of a warehouse than it releases of
-    its own reservations is refused if usable would then be below everything that is reserved, its own releases taken off. Its own
-    releases are what rule 44 takes off the lines it changes. A return to a supplier, or the reversal of a receipt, whose
-    purchase order line names a sales order line also releases what that line has reserved in the warehouse, as far as the
-    posting needs it; the order goes on reserving as before. The rule holds for deliveries, issues, transfers, returns to a
-    supplier and reversals, and for the reason *other* too. A count, and an issue with the reason scrap, report what is already
-    so and are posted. If usable is below what is reserved, after one of these or because a batch expired,
+    its own reservations there is refused if usable would then be below everything that is reserved there, its own releases taken
+    off. Its own releases are what rule 44 takes off the lines it changes. A return to a supplier, or the reversal of a receipt,
+    whose purchase order line names a sales order line of the same item also releases what that line has reserved in the
+    warehouse, whatever state its order is in: as far as the posting needs it, line by line in the document's order, and for each
+    line no more than the posting takes out for it. The order goes on reserving as before. The rule holds for deliveries, issues,
+    transfers, returns to a supplier and reversals, and for the reason *other* too. A count, and an issue with the reason scrap,
+    report what is already so and are posted. If usable is below what is reserved, after one of these or because a batch expired,
     nobody's reservation is cut: the item is listed under *Reserved beyond stock* with the orders that hold reservations, in the
     order of rule 43, and a person decides whose reservation to release. The list is worked out when it is opened, never stored;
-    the hourly check of rule 24 creates a notice row when it first finds an item on it and deletes the row when the item is off it.
-    The row is sent to the warehouse's keeper, sent again and sent to others in the keeper's place as rule 25 has it. A posting
-    refused for want of stock names that list.
+    the hourly check of rule 24 creates a notice row when it first finds an item on it and deletes the row when the item is off
+    it. The row is sent to the warehouse's keeper, sent again and sent to others in the keeper's place as rule 25 has it. A
+    posting that this rule refuses names the orders that hold the reservations.
 43. Every ten minutes the lines of confirmed orders that reserve *when confirmed* and still wait take what has become free, in this
     order: earliest *promised on* first and lines without one last, then the order that was first confirmed earlier, then order
     number, then line number. An order confirmed between two runs takes what is free at that moment, also when others wait.
@@ -231,11 +236,12 @@ nothing on it is open, and it leaves the lists of open work.
 **Requests and running low**
 
 46. A request line's base quantity follows rules 1 and 2 and is kept from Submit on. A line without an item has none and nothing
-    open. On a submitted request Purchasing may set the item and the warehouse of a line, and nothing else on it changes; the base
-    quantity is computed when the item is set. A line of a draft request that only cancelled orders name can be deleted, and their
-    lines stay without the link. *Ordered* on it is the sum over the purchase order lines that name it: *ordered* for a live
-    order, net received for a closed one, nothing for a cancelled one. Open is base quantity − ordered, never below zero, and zero
-    unless the request is submitted. Ordering more than was requested is allowed.
+    open. On a submitted request Purchasing may set the item and the warehouse of a line that no purchase order line names
+    (cancelled orders do not count), and nothing else on it changes; the base quantity is computed when the item is set. A line of
+    a draft request that only cancelled orders name can be deleted, and their lines stay without the link. *Ordered* on it is the
+    sum over the purchase order lines that name it: *ordered* for a live order, net received for a closed one, nothing for a
+    cancelled one. Open is base quantity − ordered, never below zero, and zero unless the request is submitted. Ordering more than
+    was requested is allowed.
 47. **Order** on ticked reorder levels or on ticked lines of submitted requests makes draft purchase orders, one for each
     supplier: the chosen one, or else each item's preferred supplier. A line gets the item and warehouse and, from a request line,
     the link to it and to the sales order line it is for. From a reorder level the quantity is the suggestion of rule 48, worked
@@ -243,19 +249,21 @@ nothing on it is open, and it leaves the lists of open work.
     that item and warehouse: draft requests, and lines of purchase orders never confirmed that name no request line, because what
     is requested is in *projected* already. From a request line it is what is open, less what purchase orders never confirmed hold
     for it, in the unit rule 36 would use, with Submit in place of Confirm and the line's base quantity in place of *ordered*.
-    Lines with nothing left are not on the draft, and the answer names the drafts that already ask for them. Lines without an
-    item, without a supplier, or of a stock item without a warehouse are left alone and named in the answer.
+    Lines with nothing left are not on the draft, and the answer names the drafts that already ask for them; of drafts that the
+    caller may not read it gives only the number. Lines without an item, without a supplier, or of a stock item without a
+    warehouse are left alone and named in the answer.
 48. In rule 24 *usable* gives way to **projected**, for what is low and what is suggested: **projected** = usable + open on live
     purchase orders into the warehouse + open on submitted requests for it − open on live sales orders from it. A level is low
-    when projected is below the minimum, and the suggestion is target − projected. Without orders and requests these are the
-    numbers of stage 1. A level whose item or warehouse is inactive is not low and has no projected quantity either. A request line
-    without an item or a warehouse counts nowhere.
+    when projected is below the minimum, and the suggestion is target − projected. A level that is not low has no suggestion, and
+    *Order* and *Request* make nothing of it. Without orders and requests these are the numbers of stage 1. A level whose item or
+    warehouse is inactive is not low and has no projected quantity either. A request line without an item or a warehouse counts
+    nowhere.
 49. **Request** on ticked reorder levels makes one draft request with the same quantities as *Order* on them; levels with nothing
-    left are not on it. **Request what is missing** on a sales order makes one with, for each line of a stock item, what is open −
-    reserved − what is free (if above zero), shared as in rule 36 − what live purchase orders and requests for the line will still
-    bring (a submitted request its *open*; a draft request, or a purchase order never confirmed whose line names no request line,
-    its base quantity). Lines with nothing missing are left out, and without any line no request is made. The quantities are in
-    the base unit.
+    left are not on it, and the answer says why, as for *Order*. **Request what is missing** on a sales order makes one with, for
+    each line of a stock item, what is open − reserved − what is free (if above zero), shared as in rule 36 − what live purchase
+    orders and requests for the line will still bring (a submitted request its *open*; a draft request, or a purchase order never
+    confirmed whose line names no request line, its base quantity). Lines with nothing missing are left out, and without any line
+    no request is made. The quantities are in the base unit.
 50. A service is never in stock: it is not tracked in batches, and has no reorder level, movement or count. The kind of an item
     cannot change once an order line, a request line or a ledger row names it, and neither can its base unit and decimals. The
     ledger is looked at first, as in rule 4. Confirm, Submit and posting refuse a line that stores another base unit than its item
@@ -303,16 +311,16 @@ total. Who enters new customers holds *Master data* too, as in stage 1.
 - **To deliver** and **To receive** list open order lines with their date, late ones first; tick lines and press Deliver or Receive.
 - **Item page:** by warehouse on hand, usable, reserved, free, on order and projected; which orders hold the reservations.
 - **Home:** orders to deliver this week, late lines on both sides, submitted requests with something open, *Reserved beyond stock*,
-  live orders left in draft, orders that reserve *by hand* with open lines that have nothing reserved.
+  live orders left in draft, orders that reserve *by hand* with open lines of stock items that are not fully reserved.
 - Receiving and delivering work on a phone. A barcode picks the order line: the first line of the document with that item, and its
   unit as in stage 1.
 - **To print:** purchase order, order confirmation, picking slip and delivery note. An order is printed once confirmed, with its
   revision from 2 on; a sales order that was never confirmed prints as an *Offer*, so that nobody confirms one just to quote. The
   delivery note shows what of the order is still open.
 - Open orders are brought over with the platform's import, with the quantity that is still open, and confirmed from the list. Who
-  confirms first reserves first: the manual says to bring in the orders before the opening stock, so that the job of rule 43 shares
-  it out by promised date. Goods delivered before that and sent back later are a stock movement with the reason *returned by
-  customer*.
+  confirms first reserves first: the manual says to bring in the orders before the opening stock, so that the job of rule 43
+  shares it out by promised date; where stock is already there, the orders are confirmed in the order of their promised dates.
+  Goods delivered before that and sent back later are a stock movement with the reason *returned by customer*.
 - Confirm, Deliver, Receive and Post are offered to an AI agent through MCP as in stage 1.
 
 ## Demo data
@@ -361,6 +369,8 @@ None of it changes a number in stage 1's examples.
   before delivery for a prepayment. Closing an order gives up what is open, not what is unbilled. What a return makes creditable is
   billed − net delivered, less the part of *to be replaced* that is still open: with 10 billed and 2 sent back for replacement
   nothing is credited, without replacement 2 are.
+- **Another currency**: an order keeps its currency and dates, and a receipt its date, but no exchange rate. Stage 3 says which
+  day's rate values a receipt, those from before it included.
 - **One text answers how much is reserved.** Every rule and list takes that sum from the same shared source. Stage 4 adds material
   reserved for a work order, on the line that needs it, in that one place.
 - **Demand and supply have dates**: *promised on* and *expected on* feed the planning of stage 5, which replaces rule 48 for items
@@ -400,16 +410,16 @@ Details and conditions are in [`trials.md`](trials.md).
    orders, each kind sorted by id. The condition is the state the action needs; for a request that is *submitted* when a purchase
    order line naming one of its lines is saved or confirmed for the first time, and none otherwise. A sales order that a purchase
    order line of a receipt, a return or a reversal names is taken too, without a condition; its state is read afterwards and
-   decides rules 42 and 45. This is what makes two deliveries for one order wait for each other. Then the document, its lines and
-   the order lines are read again and checked, and for a return also the document it returns and that document's other returns.
+   decides rule 45. This is what makes two deliveries for one order wait for each other. Then the document, its lines and the
+   order lines are read again and checked, and for a return also the document it returns and that document's other returns.
 3. The balance rows, all in one list sorted by id. Whatever reserves or takes stock out also writes, unchanged, the row without
    batch of the same item and warehouse, for every item with batches: that one row is the lock for the item's reservations in the
    warehouse. For an item without batches it is the stock row itself. Whoever is to write that row and does not find it creates it
    at zero before the transaction, as stage 1 creates missing balance rows; the write then has to hit exactly one row. It always
    stays at zero and is shown, loaded and counted nowhere. The lock rows are in the same list, by id; Confirm, Reserve and the job
-   write only lock rows. A receipt that reserves by rule 45 writes them too: it raises usable and the reservations, and who reads
-   the two one after the other without that lock can see the one and not the other. The balance rows get the marks of rule 22a in
-   the same write.
+   write only lock rows. A receipt, or the reversal of a return to a supplier, for a purchase order line that names a sales order
+   line writes them too: it raises usable and the reservations, and who reads the two one after the other without that lock can
+   see the one and not the other. The balance rows get the marks of rule 22a in the same write.
 4. Now read usable, the reservations, the ledger and the closing date, and check rules 13, 14, 20, 22 and 42, with the document's
    own releases already taken off what is reserved.
 5. The order lines, the request lines, then the ledger rows.
@@ -426,17 +436,20 @@ Details and conditions are in [`trials.md`](trials.md).
 - Two people who press Deliver or Receive at the same moment get two drafts with the same quantities. That is accepted: posting
   stops the second (rule 35). Nothing would stop a second order or request, so there the second press waits and finds the first
   draft.
-- When a line is deleted that lines of other documents name, the write that empties their link writes those lines only and takes no
-  document. Otherwise it would run against the order above.
+- When a line is deleted that lines of other documents name, the write that empties their link writes those lines only, purchase
+  order lines before request lines, and takes no document. Otherwise it would run against the order above.
+- The hourly check writes one reorder level at a time and holds none while it waits for the next, because *Order* and *Request*
+  take several.
 - A posting of 500 lines holds its orders and stock rows for about 10 seconds, and who posts one of those items meanwhile waits.
 
 ## Built from metadata
 
 Objects, views, permissions, validations and prints are declared. Action bodies: Confirm, Reopen, Close, Cancel, Copy and Change
 dates for both orders; Reserve, Release and Request what is missing for the sales order; Deliver, Receive, Return, Post, Reverse
-and Fill in batches; Submit, Withdraw, Reject and Close for a request; Order and Request. One job body: rule 43. Hooks: the draft
-guard of stage 1, and base quantity, price, amount and the order's total as a line is saved. The parts they share are source texts
-put into the bodies at build time, as the posting routine is.
+and Fill in batches; Submit, Withdraw, Reject and Close for a request; Order and Request. One job body: rule 43. One flow sends
+the notice of a rejected request, another the notice of rule 42. Hooks: the draft guard of stage 1, and base quantity, price,
+amount and the order's total as a line is saved. The parts they share are source texts put into the bodies at build time, as the
+posting routine is.
 
 | Missing in the platform | In stage 2 |
 |---|---|
@@ -444,7 +457,7 @@ put into the bodies at build time, as the posting routine is.
 | A body that reads a record together with the records it refers to gets each shared one only once ([#44371](https://github.com/objectstack-ai/objectstack/issues/44371), fixed after 19.0.0) | bodies read the related records by themselves |
 | A summary field is worked out again on every write of a line, also when the summed field did not change. It would cost 4 to 5 seconds on 500 lines ([#44309](https://github.com/objectstack-ai/objectstack/issues/44309)) | the line's hook writes the order's total; a summary field replaces it once the platform skips such writes |
 | The refusal to edit a confirmed order says it "is closed" ([#44310](https://github.com/objectstack-ai/objectstack/issues/44310)) | wrong word for a user, nothing else |
-| A transaction in a job body: it opens none, so a condition written there holds no lock ([#44521](https://github.com/objectstack-ai/objectstack/issues/44521)) | the job of rule 43 waits for it. Until then what has become free is taken with *Reserve*; no other card needs it |
+| A transaction in a job body: it opens none, so a condition written there holds no lock ([#44521](https://github.com/objectstack-ai/objectstack/issues/44521)) | the job of rule 43 waits for it, and part 2A is not accepted before that job runs. No other card needs it |
 | Conversion between units ([#44152](https://github.com/objectstack-ai/objectstack/issues/44152)) | our own, as in stage 1 |
 | Company name and address on a print ([#44078](https://github.com/objectstack-ai/objectstack/issues/44078) is about a company profile) | the administrator writes them once into the print's header |
 
@@ -459,10 +472,12 @@ and against an issue from another batch; *Order* pressed twice on one level; an 
 for it; two people saving lines of one draft order, for its total.
 
 **For the test kit.** After every test: *delivered*, *returned* and *to be replaced* of an order line equal the sums over the
-documents in force that name it; reserved is between zero and open, and zero on an order that is not live; rule 35 holds; no
-action but a count, scrap or an expiring batch takes free below zero or further below it. *Ordered* on a request line is written
-in seven places, and leaving one out breaks rule 46: Confirm, Reopen, Close and Cancel of a purchase order, deleting its line, and
-posting or reversing a receipt or return for a closed one.
+documents in force that name it; reserved is between zero and open, and zero on an order that is not live; rule 35 holds; to be
+replaced is between zero and returned, and returned at most delivered; no document in force names a line of an order that is
+cancelled or was never confirmed; no line of a purchase order that is not cancelled names a line of a draft request; no action but
+a count, scrap or an expiring batch takes free below zero or further below it. *Ordered* on a request line is written in seven
+places, and leaving one out breaks rule 46: Confirm, Reopen, Close and Cancel of a purchase order, deleting its line, and posting
+or reversing a receipt or return for a closed one.
 
 ## Built in two parts
 
