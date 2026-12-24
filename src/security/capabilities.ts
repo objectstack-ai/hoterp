@@ -55,6 +55,12 @@ export const KeepPurchaseOrders = defineCapability({
   description: 'Order what runs low, and confirm, reopen, close, cancel and copy purchase orders, and change their dates.',
   scope: 'org',
 });
+export const DecideOnRequests = defineCapability({
+  name: 'erp_decide_on_requests',
+  label: 'Decide on purchase requests',
+  description: 'Set the item and the warehouse on a submitted request, and reject or close it.',
+  scope: 'org',
+});
 export const ReserveStock = defineCapability({
   name: 'erp_reserve_stock',
   label: 'Reserve and release stock',

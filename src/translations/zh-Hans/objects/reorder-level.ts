@@ -1,9 +1,9 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
-import { OrderLowStock } from '../../../actions/index.js';
+import { OrderLowStock, RequestLowStock } from '../../../actions/index.js';
 import { refusalsOf } from '../refusals.js';
 import { atMostFiveDecimals } from '../words.js';
 
-const order = { erp_order_low_stock: { label: '订购' } };
+const order = { erp_order_low_stock: { label: '订购' }, erp_request_low_stock: { label: '申请采购' } };
 
 export const erp_reorder_level: ObjectTranslationData = {
   label: '补货设置',
@@ -38,6 +38,11 @@ export const erp_reorder_level: ObjectTranslationData = {
       },
       params: { supplier: { label: '供应商', helpText: '留空时，每种物料向它的首选供应商订购。' } },
       refusals: refusalsOf(OrderLowStock),
+    },
+    erp_request_low_stock: {
+      label: '申请采购',
+      description: '为低库存的物料生成一张采购申请草稿。草稿中已有的数量不会重复申请。',
+      refusals: refusalsOf(RequestLowStock),
     },
   },
   _validations: {

@@ -34,6 +34,8 @@ const orders = {
 };
 const deliveries = { erp_delivery: { ...enter, ...remove }, erp_delivery_line: { ...enter, ...remove } };
 const receipts = { erp_purchase_receipt: { ...enter, ...remove }, erp_purchase_receipt_line: { ...enter, ...remove } };
+/** Everybody writes requests, and sees their own: the object is private. No set may delete: src/actions/delete-request.action.ts says why. */
+const requests = { erp_purchase_request: { ...enter, readScope: 'own' as const }, erp_purchase_request_line: enter };
 /** Every one of these can be exported too. */
 const exported = <O extends object>(objects: O) =>
   Object.fromEntries(Object.entries(objects).map(([object, rights]) => [object, { ...rights, ...exportable }]));
@@ -41,9 +43,9 @@ const exported = <O extends object>(objects: O) =>
 export const EmployeePermissions = definePermissionSet({
   name: 'erp_employee',
   label: 'Employee',
-  description: 'Sees items, warehouses and what is on hand. Every member has it.',
+  description: 'Sees items, warehouses and what is on hand, and writes purchase requests. Every member has it.',
   isDefault: true,
-  objects: { ...masterData, erp_stock_balance: read },
+  objects: { ...masterData, ...requests, erp_stock_balance: read },
 });
 
 export const StockClerkPermissions = definePermissionSet({
@@ -156,17 +158,20 @@ export const SalesPermissions = definePermissionSet({
 export const PurchasingPermissions = definePermissionSet({
   name: 'erp_purchasing',
   label: 'Purchasing',
-  description: 'Orders from suppliers, keeps what they ask, and prepares receipts.',
+  description: 'Decides on purchase requests, orders from suppliers, keeps what they ask, and prepares receipts.',
   objects: {
     ...masterData,
     erp_stock_balance: read,
     ...orders,
     erp_supplier_item: { ...enter, ...remove },
+    // Everybody's to read, and their own to write.
+    erp_purchase_request: { ...enter, readScope: 'org' },
+    erp_purchase_request_line: enter,
     ...receipts,
     erp_purchase_order: { ...enter, ...remove, ...exportable },
     erp_purchase_order_line: { ...enter, ...remove, ...exportable },
   },
-  systemPermissions: ['erp_keep_purchase_orders', 'erp_see_costs', 'erp_enter_receipts', 'erp_see_free_stock'],
+  systemPermissions: ['erp_keep_purchase_orders', 'erp_decide_on_requests', 'erp_see_costs', 'erp_enter_receipts', 'erp_see_free_stock'],
   rowLevelSecurity: deletesAll('erp_purchase_order', 'erp_supplier_item'),
 });
 

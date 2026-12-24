@@ -5,6 +5,7 @@
  * 基础资料 master data. With orders: 销售订单 sales order, 采购订单 purchase order, 发货单 delivery, 收货单 purchase receipt, 退货 return,
  * 确认 confirm, 关闭 close, 取消 cancel, 重新打开 reopen, 预留 reserve, 释放预留 release, 未预留 free, 可用数量 usable, 预计数量 projected,
  * 未发 and 未收 open, 已发 delivered, 已收 received, 补货 replacement, 服务 service, 版次 revision.
+ * With requests: 采购申请 purchase request, 申请人 requested by, 提交 submit, 撤回 withdraw, 驳回 reject, 未订 open, 已订 ordered.
  */
 export const REASONS = {
   purchase: '采购',

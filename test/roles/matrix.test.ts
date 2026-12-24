@@ -4,6 +4,9 @@ import config from '../fixtures/config';
 import { bootCompany, day, type Company, type Role } from '../fixtures/stock-company';
 import { NOT_SERVED } from './not-served';
 
+/** Everybody sees and writes their own: test/requests/skeleton.test.ts. */
+const PRIVATE = ['erp_purchase_request', 'erp_purchase_request_line'];
+
 // The role table of docs/stages/01/design.md, and of stage 2 below, as far as nothing has to be posted for it. Posting: roles.test.ts.
 // r read, c create, e edit, d delete any, o delete only what one created. Movements and counts are drafts here.
 const TABLE: Record<string, Record<Role, string>> = {
@@ -137,7 +140,7 @@ describe('Who may do what, before posting is built', () => {
   };
 
   it('covers every object of the app', () => {
-    expect([...Object.keys(TABLE), ...Object.keys(NOT_SERVED)].sort()).toEqual(config.objects!.map((object) => object.name).sort());
+    expect([...Object.keys(TABLE), ...PRIVATE, ...Object.keys(NOT_SERVED)].sort()).toEqual(config.objects!.map((object) => object.name).sort());
   });
 
   it.each(Object.keys(NOT_SERVED))('%s does not exist for anyone', async (object) => {

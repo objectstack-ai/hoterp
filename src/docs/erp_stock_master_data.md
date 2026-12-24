@@ -119,7 +119,7 @@ The lists open with what is active. Choose **All Items**, **All Customers** or *
 | Message | What to do |
 |---|---|
 | **… has already moved in stock, so its base unit …** | See [Items](#items) above. The name and everything else can still change. |
-| **… is on an order …** | An order names the item already. Its kind, base unit and decimals stay. See [Items](#items). |
+| **… is on an order …** | An order or a purchase request names the item already. Its kind, base unit and decimals stay. See [Items](#items). |
 | **… still holds stock, so it cannot be made inactive** | The message names one item that is there. **On Hand** shows them all. |
 | **The barcode … already belongs to …** | Correct the barcode, or remove it from the other item first. |
 | **This is already the base unit of …** | The base unit is not entered again under **Other Units**. |

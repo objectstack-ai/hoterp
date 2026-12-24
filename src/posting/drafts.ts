@@ -15,14 +15,14 @@ interface GuardedDocument {
   /** The object of the document, such as `erp_sales_order`, and the field with its number. */
   object: string;
   number: string;
-  /** What is thrown when someone was faster: `JUST_POSTED`, or `ORDER_JUST_CHANGED` for an order. */
-  refusal: 'JUST_POSTED' | 'ORDER_JUST_CHANGED';
+  /** What is thrown when someone was faster: `JUST_POSTED`, or `ORDER_JUST_CHANGED` for an order, and `REQUEST_JUST_CHANGED` for a request. */
+  refusal: 'JUST_POSTED' | 'ORDER_JUST_CHANGED' | 'REQUEST_JUST_CHANGED';
 }
 interface GuardedLines extends GuardedDocument {
   /** The field of the line for its document. */
   field: string;
   /** The reason of `LINE_STAYS`: what the document is called. */
-  called: 'order' | 'delivery' | 'receipt';
+  called: 'order' | 'delivery' | 'receipt' | 'request';
 }
 
 /**
@@ -126,6 +126,7 @@ export const SALES_ORDER = { object: 'erp_sales_order', number: 'order_number', 
 export const PURCHASE_ORDER = { object: 'erp_purchase_order', number: 'order_number', refusal: 'ORDER_JUST_CHANGED', field: 'purchase_order', called: 'order' } as const;
 export const DELIVERY = { object: 'erp_delivery', number: 'delivery_number', refusal: 'JUST_POSTED', field: 'delivery', called: 'delivery' } as const;
 export const PURCHASE_RECEIPT = { object: 'erp_purchase_receipt', number: 'receipt_number', refusal: 'JUST_POSTED', field: 'purchase_receipt', called: 'receipt' } as const;
+export const PURCHASE_REQUEST = { object: 'erp_purchase_request', number: 'request_number', refusal: 'REQUEST_JUST_CHANGED', field: 'purchase_request', called: 'request' } as const;
 
 /**
  * When the hook of an order's line runs. An action that changes one of the quantities of the line, or inserts a numbered line, passes it

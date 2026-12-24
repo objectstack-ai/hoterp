@@ -21,6 +21,7 @@ export const Item = ObjectSchema.create({
     'erp_reorder_level',
     'erp_sales_order_line',
     'erp_purchase_order_line',
+    'erp_purchase_request_line',
     'erp_sales_price',
     'erp_supplier_item',
   ],

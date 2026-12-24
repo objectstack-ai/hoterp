@@ -326,7 +326,7 @@ export const ORDER_REFUSALS = {
 
   // 50: services, and what an item that is on an order keeps
   KIND_STAYS: {
-    message: '{{item}} is on an order or has moved in stock, so it cannot change between stock and service any more.',
+    message: '{{item}} is on an order or a purchase request, or has moved in stock, so it cannot change between stock and service any more.',
     status: 409,
     params: ['item'],
     reasons: {
@@ -334,7 +334,7 @@ export const ORDER_REFUSALS = {
     },
   },
   ITEM_IS_ORDERED: {
-    message: '{{item}} is on an order, so its base unit and its decimals cannot change any more.',
+    message: '{{item}} is on an order or a purchase request, so its base unit and its decimals cannot change any more.',
     status: 409,
     params: ['item'],
   },

@@ -8,4 +8,5 @@ export { DeliveryNote } from './delivery-note.page.js';
 export { PickingSlip } from './picking-slip.page.js';
 export { PurchaseOrderPrint } from './purchase-order-print.page.js';
 export { SalesOrderPrint } from './sales-order-print.page.js';
+export { PurchaseRequestPage } from './purchase-request.page.js';
 export { DeliveryPage, PurchaseOrderPage, PurchaseReceiptPage, SalesOrderPage } from './trade-documents.page.js';

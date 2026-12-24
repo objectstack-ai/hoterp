@@ -158,10 +158,10 @@ export const ORDER_REFUSALS = {
   },
 
   KIND_STAYS: {
-    message: '{{item}} 已在订单上或已有出入库记录，不能再在库存物料和服务之间更改。',
+    message: '{{item}} 已在订单或采购申请上，或已有出入库记录，不能再在库存物料和服务之间更改。',
     reasons: { levels: { message: '{{item}} 有补货设置，因此仍是库存物料。请先删除它的补货设置。' } },
   },
-  ITEM_IS_ORDERED: { message: '{{item}} 已在订单上，不能再修改基本单位和小数位数。' },
+  ITEM_IS_ORDERED: { message: '{{item}} 已在订单或采购申请上，不能再修改基本单位和小数位数。' },
   SERVICE_NOT_IN_STOCK: {
     message: '{{item}} 是服务，服务没有库存。',
     reasons: {

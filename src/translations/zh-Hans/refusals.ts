@@ -1,12 +1,14 @@
 import type { refusals, RefusalCode } from '../../posting/refusals.js';
 import { MORE, ORDER_REFUSALS } from './order-refusals.js';
+import { REQUEST_REFUSALS } from './request-refusals.js';
 
 type Declared = ReturnType<typeof refusals<RefusalCode>>;
 export type Translated = {
   [C in RefusalCode]: { message: string } & (Declared[C] extends { reasons: infer R } ? { reasons: Record<keyof R, { message: string }> } : unknown);
 };
 
-/** The refusals of `src/posting/refusals.ts` in Simplified Chinese, each written once; those of stage 2 are in `order-refusals.ts`. */
+/** The refusals of `src/posting/refusals.ts` in Simplified Chinese, each written once; those of stage 2 are in `order-refusals.ts` and
+ * `request-refusals.ts`. */
 const REFUSALS: Translated = {
   DOCUMENT_NOT_FOUND: { message: '这张单据已不存在，或者你无权查看。' },
   NOT_ALLOWED: { message: '你没有这项操作的权限，请找管理员开通。' },
@@ -138,6 +140,7 @@ const REFUSALS: Translated = {
       order: { message: '明细行不能移到另一张订单。请在这里删除，再到那张订单添加。' },
       receipt: { message: '明细行不能移到另一张收货单。请在这里删除，再到那张收货单添加。' },
       delivery: { message: '明细行不能移到另一张发货单。请在这里删除，再到那张发货单添加。' },
+      request: { message: '明细行不能移到另一张采购申请。请在这里删除，再到那张申请添加。' },
     },
   },
   WAREHOUSE_STAYS: { message: '{{document}} 已填写盘点数量，不能更换仓库。请为另一个仓库新建盘点单。' },
@@ -180,6 +183,7 @@ const REFUSALS: Translated = {
   },
 
   ...ORDER_REFUSALS,
+  ...REQUEST_REFUSALS,
 };
 
 /** What an action or a hook refuses, by the codes it declares, so that a code added there needs its sentence only here. */

@@ -28,6 +28,16 @@ const mainApp: UI.App = {
       label: 'Purchasing',
       icon: 'clipboard-list',
       children: [
+        { id: 'nav_purchase_requests', type: 'object', objectName: 'erp_purchase_request', label: 'Purchase Requests', icon: 'hand-helping' },
+        {
+          id: 'nav_to_order',
+          type: 'object',
+          objectName: 'erp_purchase_request_line',
+          viewName: 'to_order',
+          label: 'To Order',
+          icon: 'list-checks',
+          requiredPermissions: ['erp_keep_purchase_orders'], // everybody reads the lines of their own requests
+        },
         { id: 'nav_purchase_orders', type: 'object', objectName: 'erp_purchase_order', label: 'Purchase Orders', icon: 'clipboard-list' },
         { id: 'nav_to_receive', type: 'object', objectName: 'erp_purchase_order_line', viewName: 'to_receive', label: 'To Receive', icon: 'list-checks' },
         { id: 'nav_receipts', type: 'object', objectName: 'erp_purchase_receipt', label: 'Receipts', icon: 'package-check' },
