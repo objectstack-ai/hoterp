@@ -32,7 +32,8 @@ Fields that are empty are hidden. Press **Show … empty fields** to see them.
 
 ## Changing Something
 
-Press **Edit**, change it and press **Save**. **Cancel** drops what you typed. A posted document has no way back into a draft: see
+Press **Edit**, change it and press **Save**. A movement or a count opens in a window with its lines, where the button is **Update**.
+**Cancel** drops what you typed. A posted document has no way back into a draft: see
 [Correcting a Posted Movement](./erp_stock_reversing.md).
 
 ## On a Phone
