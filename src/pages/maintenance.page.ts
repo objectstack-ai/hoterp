@@ -13,7 +13,7 @@ const linesOf = (record: 'job' | 'plan', lines: 'step' | 'part', columns: string
     relationshipField: `maintenance_${record}`,
     columns,
     title: lines === 'step' ? STEPS : PARTS,
-    sortedBy: 'position', // the number of the line is a formula
+    sortBy: 'position', // the number of the line is a formula
   });
 
 /** What is to be done now, above everything else: the tab *Maintenance Jobs* has the done ones too. */

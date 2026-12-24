@@ -15,6 +15,7 @@ export const KeepItemCode = defineHook({ name: 'erp_item_code', label, object: '
 export const KeepWarehouseCode = defineHook({ name: 'erp_warehouse_code', label, object: 'erp_warehouse', events, condition, body });
 export const KeepCustomerCode = defineHook({ name: 'erp_customer_code', label, object: 'erp_customer', events, condition, body });
 export const KeepSupplierCode = defineHook({ name: 'erp_supplier_code', label, object: 'erp_supplier', events, condition, body });
+export const KeepWorkCenterCode = defineHook({ name: 'erp_work_center_code', label, object: 'erp_work_center', events, condition, body });
 export const KeepEquipmentCode = defineHook({ name: 'erp_equipment_code', label, object: 'erp_equipment', events, condition, body });
 
 /** The number of a batch is its code. */

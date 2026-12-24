@@ -1,5 +1,5 @@
 /**
- * What every print of stage 2 is put together from.
+ * What every print of stages 2 and 4 is put together from. Card 8 of stage 4 lays its prints out.
  *
  * PLATFORM-CANDIDATE objectstack-ai/objectstack#44078: the company's name and address are asked for as a company profile. Until then an
  * administrator writes them once into the first text of each print, which is the same in every language, and chooses Letter there where A4 is not the paper: src/docs/erp_orders_printing.md.
@@ -44,11 +44,12 @@ interface Table {
   parentId?: string;
   /** Its Chinese is in src/translations/zh-Hans.translation.ts, under the page and the id of the table: here a title has one language. */
   title: string;
-  /** Only lines with more than zero of this are printed. */
-  above: string;
+  /** Only lines with more than zero of this are printed. Without it, all of them. */
+  above?: string;
   sort: string[];
 }
-const table = (id: string, { above, sort, ...lines }: Table, columns: string[], visibleWhen?: string) => ({
+/** Stage 4 names its tables itself: a work order has two. */
+export const table = (id: string, { above, sort, ...lines }: Table, columns: string[], visibleWhen?: string) => ({
   type: 'page:section' as const,
   id: `${id}_section`,
   visibleWhen,
@@ -60,7 +61,7 @@ const table = (id: string, { above, sort, ...lines }: Table, columns: string[], 
       properties: {
         ...lines,
         readonly: true,
-        filter: [{ field: above, operator: 'greater_than' as const, value: 0 }],
+        ...(above ? { filter: [{ field: above, operator: 'greater_than' as const, value: 0 }] } : {}),
         sort: sort.map((field) => ({ field, order: 'asc' as const })),
         columns: columns.map((name) => ({ name })),
       },

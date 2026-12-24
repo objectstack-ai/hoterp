@@ -43,7 +43,7 @@ The code may change also after the item has moved. Change it on the page of the 
 
 - An item with many rows of **On Hand** takes a while, up to some 10 seconds with 1,000 of them, and whoever posts that item waits for it. Change
   its code when nobody posts.
-- With more than 1,000 rows the code cannot change any more. Reorder levels, prices and supplier items count too, and so does every batch in every warehouse that was
+- With more than 1,000 rows the code cannot change any more. Reorder levels, prices, supplier items and bills of materials count too, and so does every batch in every warehouse that was
   ever in stock, also when it is used up and **On Hand** does not list it.
 
 An import cannot change a code, because it finds an item by it: a row with another code makes a new item.

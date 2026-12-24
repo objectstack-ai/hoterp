@@ -1,0 +1,62 @@
+import { P } from '@objectstack/spec';
+import { defineHook } from '@objectstack/spec/data';
+import { WORK_ORDER, WORK_ORDER_MATERIALS, WORK_ORDER_OPERATIONS, draftOnly, lineOfDraft, orderLineWrittenByHand } from '../posting/drafts.js';
+import { refusals } from '../posting/refusals.js';
+import { afterOrderSaved, materialAsSaved, operationAsSaved, orderAsSaved } from '../production/orders-as-saved.js';
+
+/**
+ * Rule 8 for a work order, its materials and its operations: what is saved while someone releases, finishes or cancels it is either part of that or refused.
+ * Posting changes quantities only, and passes these hooks by.
+ *
+ * ⛔ Card 5 writes in the shared texts and not here. A new refusal is the one thing to add to this file.
+ */
+export const KeepWorkOrderWithDraft = defineHook({
+  name: 'erp_work_order_of_draft',
+  label: 'A work order changes only while it is a draft',
+  object: 'erp_work_order',
+  events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
+  condition: P`previous == null || (record.status == previous.status && record.made_quantity == previous.made_quantity && record.open_quantity == previous.open_quantity)`,
+  refusals: refusals('WORK_ORDER_JUST_CHANGED', 'WORK_ORDER_WAS_RELEASED', 'WORK_ORDER_KEEPS_PRODUCT', 'BILL_NOT_USABLE', 'WAREHOUSE_INACTIVE'),
+  runAs: 'system', // the status is read-only for a person
+  body: { language: 'js', source: draftOnly(WORK_ORDER) + orderAsSaved, capabilities: ['api.read', 'api.write'], timeoutMs: 30_000 },
+});
+
+export const FillInWorkOrder = defineHook({
+  name: 'erp_work_order_saved',
+  label: 'A new work order takes the materials and operations of its bill',
+  object: 'erp_work_order',
+  events: ['afterInsert'],
+  runAs: 'system',
+  body: { language: 'js', source: afterOrderSaved, capabilities: ['api.read', 'api.write'], timeoutMs: 30_000 },
+});
+
+export const KeepWorkOrderMaterialWithDraft = defineHook({
+  name: 'erp_work_order_material_of_draft',
+  label: 'A material changes only while its work order is a draft',
+  object: 'erp_work_order_material',
+  events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
+  // Without a number it is on its way out: DELETE_LINES in src/production/orders-as-saved.ts. So is an operation without a product.
+  condition: `(previous == null || record.line_number != null) && (${orderLineWrittenByHand(
+    'planned_quantity', 'required_quantity', 'issued_quantity', 'returned_quantity', 'taken_quantity', 'owed_quantity', 'still_needed_quantity', 'more_than_planned_quantity',
+  )})`,
+  refusals: refusals('WORK_ORDER_JUST_CHANGED', 'LINE_STAYS', 'DOCUMENT_BUSY', 'SERVICE_NOT_IN_STOCK', 'TOO_MANY_DECIMALS', 'BATCHES_ARE_ISSUED', 'MATERIAL_STAYS', 'WAREHOUSE_INACTIVE'),
+  runAs: 'system',
+  body: {
+    language: 'js',
+    // ⛔ In this order: the order is taken first, and each text uses what the ones before it leave.
+    source: lineOfDraft(WORK_ORDER_MATERIALS) + materialAsSaved,
+    capabilities: ['api.read', 'api.write'],
+    timeoutMs: 30_000,
+  },
+});
+
+export const KeepWorkOrderOperationWithDraft = defineHook({
+  name: 'erp_work_order_operation_of_draft',
+  label: 'An operation changes only while its work order is a draft',
+  object: 'erp_work_order_operation',
+  events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
+  condition: P`previous == null ? record.product == null : (record.product != null && record.planned_minutes == previous.planned_minutes && record.good_quantity == previous.good_quantity && record.scrapped_quantity == previous.scrapped_quantity && record.minutes_reported == previous.minutes_reported && record.ready_quantity == previous.ready_quantity && record.left_to_do_quantity == previous.left_to_do_quantity)`,
+  refusals: refusals('WORK_ORDER_JUST_CHANGED', 'LINE_STAYS', 'DOCUMENT_BUSY', 'OPERATION_STAYS', 'WORK_CENTER_INACTIVE'),
+  runAs: 'system',
+  body: { language: 'js', source: lineOfDraft(WORK_ORDER_OPERATIONS) + operationAsSaved, capabilities: ['api.read', 'api.write'], timeoutMs: 30_000 },
+});

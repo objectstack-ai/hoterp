@@ -169,7 +169,7 @@ export const stockroom = (company: Company, call: Call, rows: Rows) => {
 export type Stockroom = ReturnType<typeof stockroom>;
 
 // Each before what it names.
-const EMPTIED = ['erp_delivery_line', 'erp_delivery', 'erp_purchase_receipt_line', 'erp_purchase_receipt', 'erp_purchase_order_line', 'erp_purchase_order', 'erp_sales_order_line', 'erp_sales_order', 'erp_sales_price', 'erp_supplier_item', 'erp_customer_address', 'erp_stock_count_line', 'erp_stock_ledger', 'erp_stock_balance', 'erp_stock_count', 'erp_stock_movement_line', 'erp_stock_movement', 'erp_stock_closing', 'erp_batch', 'erp_supplier', 'erp_customer'];
+const EMPTIED = ['erp_production_report_cost', 'erp_production_report', 'erp_material_issue_line', 'erp_material_issue', 'erp_work_order_material', 'erp_work_order_operation', 'erp_work_order', 'erp_bill_of_materials_line', 'erp_bill_of_materials_operation', 'erp_bill_of_materials', 'erp_work_center', 'erp_delivery_line', 'erp_delivery', 'erp_purchase_receipt_line', 'erp_purchase_receipt', 'erp_purchase_order_line', 'erp_purchase_order', 'erp_sales_order_line', 'erp_sales_order', 'erp_sales_price', 'erp_supplier_item', 'erp_customer_address', 'erp_stock_count_line', 'erp_stock_ledger', 'erp_stock_balance', 'erp_stock_count', 'erp_stock_movement_line', 'erp_stock_movement', 'erp_stock_closing', 'erp_batch', 'erp_supplier', 'erp_customer'];
 
 /** The stockroom in this process, on an empty database. A test may add to the app what only it needs, such as a permission set. */
 export const openStockroom = async (app: Parameters<typeof bootStack>[0] = config) => {

@@ -1,0 +1,39 @@
+import type { ObjectTranslationData } from '@objectstack/spec/system';
+import { atMostFiveDecimals } from './words.js';
+
+/** What the objects of production have in common: the Chinese of `src/objects/making.ts`. */
+type Fields = NonNullable<ObjectTranslationData['fields']>;
+
+export const NOTE = { label: '备注' };
+export const TODAY = { label: '今天' };
+export const LAST_LINE = { label: '最后行号' };
+export const BASE_UNIT = { label: '基本单位' };
+export const MAY_MAKE_MORE = { label: '允许超产', help: '合格数量最多可以超出工单数量的百分比。' };
+export const WASTE = { label: '损耗', help: '加工中损耗的百分比，计划用量会相应增加。' };
+export const HOW_TAKEN = {
+  label: '用料方式',
+  help: '报工时扣减：报工会自动从库存扣减。手动领料：由人领用，按批次管理的物料都要这样。留空时由物料决定。',
+  options: { when_reported: '报工时扣减', by_hand: '手动领料' },
+};
+export const OPERATION_OF_MATERIAL = { label: '工序', help: '使用它的工序。留空时为第一道报工的工序。' };
+
+/** The operations of a bill and of a work order. */
+export const operationFields = {
+  title: { label: '工序' },
+  operation_number: { label: '序号', help: '工序按这个顺序进行。请按 10、20、30 填写，方便以后插入。' },
+  name: { label: '名称' },
+  setup_minutes: { label: '准备分钟数', help: '每张工单一次，与生产数量无关。' },
+  minutes: { label: '加工分钟数', help: '按物料清单的产出数量计算。' },
+  reported: { label: '报工', help: '这道工序要报工。最后一道工序总是要报工。' },
+  instructions: { label: '作业说明' },
+  work_center: { label: '工作中心' },
+} satisfies Fields;
+export const operationValidations = {
+  erp_setup_minutes_decimals: atMostFiveDecimals('{{ record.name }} 的准备分钟数'),
+  erp_minutes_decimals: atMostFiveDecimals('{{ record.name }} 的加工分钟数'),
+};
+export const lineValidation = atMostFiveDecimals('第 {{ record.line_number }} 行：数量');
+
+/** The states of an issue, a return and a report. */
+export const POSTED_STATUS = { label: '状态', options: { draft: '草稿', posted: '已过账', reversed: '已冲销', reversal: '冲销单' } };
+export const REVERSES = { label: '冲销的单据' };

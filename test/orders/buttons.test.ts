@@ -60,7 +60,7 @@ describe('The buttons of orders, deliveries and receipts', () => {
 
   it('a button for ticked rows is in the menu of the row too, because one ticked row offers only that', () => {
     const views = config.views!.flatMap((view) => [view.list, ...Object.values(view.listViews ?? {})]) as { bulkActionDefs?: { name: string; operation: string }[] }[];
-    const ticked = new Set(views.flatMap((view) => view?.bulkActionDefs ?? []).filter(({ operation }) => operation === 'custom').map(({ name }) => name));
+    const ticked = new Set(views.flatMap((view) => view?.bulkActionDefs ?? []).filter(({ name, operation }) => operation === 'custom' && ORDER_BUTTONS.includes(name)).map(({ name }) => name));
     expect([...ticked].sort()).toEqual(Object.keys(PRESSED).filter(inRow).sort());
   });
 

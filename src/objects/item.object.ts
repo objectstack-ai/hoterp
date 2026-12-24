@@ -23,10 +23,13 @@ export const Item = ObjectSchema.create({
     'erp_purchase_order_line',
     { list: 'erp_sales_price', columns: ['customer', 'unit', 'price', 'currency', 'valid_from'] },
     { list: 'erp_supplier_item', label: 'Suppliers', columns: ['supplier', 'supplier_code', 'unit', 'price', 'currency'] },
+    { list: 'erp_bill_of_materials', columns: ['name', 'version', 'status', 'makes'] },
+    { list: 'erp_bill_of_materials_line', label: 'Used In', columns: ['bill', 'quantity', 'how_taken'] },
+    { list: 'erp_work_order', columns: ['order_number', 'status', 'quantity', 'open_quantity', 'due_on'] },
   ],
   fieldGroups: [
     { key: 'item', label: 'Item', fields: ['code', 'name', 'item_group', 'barcode', 'active', 'picture', 'description'] },
-    { key: 'stock', label: 'How It Is Kept', fields: ['kind', 'base_unit', 'decimals', 'batch_tracked'] },
+    { key: 'stock', label: 'How It Is Kept', fields: ['kind', 'base_unit', 'decimals', 'batch_tracked', 'shelf_life_days'] },
     { key: 'trade', label: 'Buying and Selling', fields: ['preferred_supplier', 'may_exceed_percent'] },
     {
       key: 'units',
@@ -73,6 +76,15 @@ export const Item = ObjectSchema.create({
       label: 'Kept in Batches',
       defaultValue: false,
       inlineHelpText: 'Every receipt, issue and count then names the batch.',
+    },
+    // Rule 118: when a batch that we make expires. An item without it has batches that do not.
+    shelf_life_days: {
+      type: 'number',
+      label: 'Shelf Life in Days',
+      scale: 0,
+      min: 1,
+      visibleWhen: P`has(record.batch_tracked) && record.batch_tracked == true`,
+      inlineHelpText: 'For the batches we make: how many days after it was made a batch expires.',
     },
     preferred_supplier: {
       type: 'lookup',

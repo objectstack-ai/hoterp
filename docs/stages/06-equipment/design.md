@@ -208,8 +208,8 @@ posted movement stays for good and is made inactive. A group that has machines i
 167. **Reopen** is refused when the plan has a later job, in any state, and when the equipment is not active. It deletes the reading that
      Finish wrote. *Next due* and *last done on* are worked out again by rule 156, from the job before and with the plan as it is now. A
      repair made by rule 165 and a standstill that Finish ended stay as they are.
-168. The cost of outside work is one amount, without tax, in the organization's currency with at most that currency's decimals. It is
-     entered on a job in any state and only for information: it posts nothing.
+168. The cost of outside work is one amount, without tax, in the organization's currency with at most that currency's decimals, and
+     below a trillion. It is entered on a job in any state and only for information: it posts nothing.
 
 **Standstills**
 

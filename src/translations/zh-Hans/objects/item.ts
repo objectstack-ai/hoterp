@@ -21,6 +21,7 @@ export const erp_item: ObjectTranslationData = {
     batch_tracked: { label: '按批次管理', help: '勾选后，每次入库、出库和盘点都要写明批次。' },
     preferred_supplier: { label: '首选供应商', help: '库存偏低时向它订购。' },
     may_exceed_percent: { label: '允许超出订单', help: '收货或发货最多可以超出订购数量的百分比。' },
+    shelf_life_days: { label: '保质期天数', help: '用于自己生产的批次：生产后多少天到期。' },
     barcode: { label: '条码' },
     picture: { label: '图片' },
     description: { label: '说明' },
@@ -46,5 +47,5 @@ export const erp_item: ObjectTranslationData = {
   },
   _views: { default: { label: '启用的物料' }, all: { label: '全部物料' } },
   _sections: { item: { label: '物料' }, stock: { label: '库存管理方式' }, trade: { label: '采购与销售' }, units: { label: '其他单位' } },
-  _relatedLists: { erp_supplier_item: { label: '供应商' } },
+  _relatedLists: { erp_supplier_item: { label: '供应商' }, erp_bill_of_materials_line: { label: '用于哪些产品' } },
 };

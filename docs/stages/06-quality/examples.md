@@ -849,3 +849,23 @@ made inactive. Release. Then POLISH is set on LEG for *when received*.
 **Answer.** Done, refused, refused.
 
 Rule 201.
+
+### EX-06-183 Coated outside, and eight are bad (part 6Q-2, with stage 5)
+
+The last operation of an order for 100 frames is done by a coater, for 2.00 each; *scrapped pieces are paid* is off, and the operation has a
+plan. The receipt names 100 good ones. Finish of the inspection with 8 rejected. The coater does 5 of them again for nothing: *Inspect
+Again* 5, and all are accepted. *Scrap* 3.
+
+**Answer.** The inspection and the hold name the coater.
+
+| After | Good, scrapped, waiting | In stock | *Delivered*, *open* on the purchase order | The line keeps |
+|---|---|---|---|---|
+| Receipt | 100, 0, 100 | 0 | 100, 0 | 200.00 |
+| Finish, 8 rejected | 100, 0, 8 | 92 | 100, 0 | 200.00 |
+| The 5 accepted | 100, 0, 3 | 97 | 100, 0 | 200.00 |
+| *Scrap* 3 | 97, 3, 0 | 97 | 97, 3 | 194.00 |
+
+*How good a supplier is* has, for the coater and frames, 100 inspected and 8 not OK, 8.0 %; the row of the operation says the same. With
+*scrapped pieces are paid*, the last row would be *delivered* 100, *open* 0 and 200.00.
+
+Rules 202, 211, 213, 219; 276, 291 of stage 5.
