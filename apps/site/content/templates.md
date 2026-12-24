@@ -14,7 +14,7 @@ and suppliers fits both lists: use one copy for each.
 - ⚠️ **Watch what the spreadsheet changes by itself.** It may write a long barcode as `4.0E+12`, drop the first zero of the postal code `05999`, or turn
   `2027-03-31` into another form of date, which HotERP refuses. Set these columns to *Text* before you fill them in.
 - **Everything in one column?** Then your spreadsheet expects semicolons. Bring the file in with its own import of text files and choose the comma.
-- **Saving as CSV:** if you are offered several kinds, take *CSV UTF-8*. Another one can spoil letters such as *é* and *ß*.
+- **Save the filled file as an Excel workbook, `.xlsx`.** A CSV file works only with commas: with semicolons between the columns every row is refused.
 - **Opening stock** needs its receipts first, and their numbers in the column **Movement**: see [Opening Stock](/docs/stock/import#opening-stock).
 
 How to import, and what a refused row means, is in [Importing From a Spreadsheet](/docs/stock/import).

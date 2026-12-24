@@ -15,8 +15,7 @@ Everything on the screens can be reached over HTTP with JSON, under the same rul
 ⚠️ Whoever holds the key can do what the account can, and that may include posting. Keep it on your server, never in a web page or an app that others can open,
 and send it only to an `https://` address.
 
-A key works for 90 days, unless your administrator has set another time, and is refused earlier when nobody has used it for 90 days. Make the next one in
-time, give it to the program, and press **Revoke** beside the old one.
+A key works for 90 days, unless your administrator has set another time. Make the next one before that, give it to the program, and press **Revoke** beside the old one.
 
 ```bash
 HOTERP=https://erp.example.com/api/v1
