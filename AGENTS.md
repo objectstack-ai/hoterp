@@ -169,6 +169,7 @@ The product is written in English, and its screens are kept in Simplified Chines
 fails for a missing label and `pnpm typecheck` for a missing refusal; nothing checks a page text. The README and the demo data are in
 English only for now.
 
-The manual gets its Chinese page by page (product owner's yes, 2026-12-24: 「好」, to a manual in Chinese). `src/docs/<page>.zh-Hans.md`
-stands beside `<page>.md` with the same front matter keys and sections, and names every button as the Chinese screen does. ⛔ A PR that
-changes an English page that has a Chinese one changes both. A page without one stays English, and nobody waits for it.
+The manual gets its Chinese page by page. `src/docs/<page>.zh-Hans.md` stands beside `<page>.md` with the same front matter keys and
+sections, and names every button as the Chinese screen does. ⛔ A PR that changes an English page that has a Chinese one changes both,
+and one that gives a page its Chinese also turns the links to its headings in the other Chinese pages. Nothing checks this. A page
+without a Chinese one stays English, and nobody waits for it.
