@@ -119,7 +119,8 @@ a hold can be written at any time, also after it is decided.
 
      Nothing else is inspected by itself: opening stock, found goods, goods brought back, a stock movement with the reason *made*, transfers,
      reversals, and services. A plan that is given to an item later changes nothing for goods that are there: *Inspect Goods* is for
-     those.
+     those. A report that a receipt for outside work made (rule 276 of stage 5) is inspected as a report, by the plan of its operation,
+     whatever the supplier's item says; its inspection and hold name the supplier.
 203. Goods that are to be inspected are received as ever: they are on hand, *received* on their order, can be billed and have a cost.
      In the same moment they are *waiting*, and the posting makes one open inspection for each such line, with the line's base quantity.
      Its answer says how many. Rule 45 reserves nothing of them yet (rule 207).
@@ -218,6 +219,11 @@ a hold can be written at any time, also after it is decided.
      released, and the operation may not have more good pieces with them than rule 115 allows. What earlier operations have made again
      meanwhile stays, as after the reversal of a report. Work and materials of a small rework are entered as any other: a report without
      pieces, an issue for own use. Nothing of a hold is decided by itself, however old it gets.
+
+     Pieces of an outside operation (stage 5) that the supplier does again for nothing stay held, and are *inspected again* when they are
+     back. *Scrap* makes them scrapped pieces of their receipt line too: unless *scrapped pieces are paid*, *delivered* goes down by them
+     and with it what the line keeps (rules 276 and 291), dated that day, and *open* and *on order* go up (rule 278); the purchase order is
+     confirmed or closed. *Take Back* undoes this. So a bad piece is paid or not whether it was seen at the door or by the inspector.
 214. **A line that names a hold** is made by *Scrap*, *Return to Supplier* and *Rework* only. Its item, batch and hold do not change, and
      its document keeps the type, the reason, the warehouse and, for an issue of materials, the work order that the decision gave it; the
      line does not move to another document or name another receipt line, and Copy leaves the hold out. Its base quantity can be lowered; date,
@@ -272,7 +278,8 @@ a hold can be written at any time, also after it is decided.
      less what was *good after all*, and the second as a percentage of the first with one decimal. An inspection whose receipt, return or
      report was reversed does not count, finished or not; one whose goods were sent back does. The month is that of Finish, in the
      organization's time zone, and the percentage is rounded half away from zero. *Good after all* counts on the inspection that made the
-     hold: on the hold of a second inspection it changes nothing of the first. The same for the kind *made*, by item and operation.
+     hold: on the hold of a second inspection it changes nothing of the first. The same for the kind *made*, by item and operation;
+     pieces of outside work count there, and in the rows of their supplier as well, under the product. The two lists are never added up.
      **Reasons:** what was held, on holds that are not cancelled, by reason, month and unit, less *good after all*, goods and pieces apart,
      without the holds of second inspections, whose goods were counted before.
 220. **Who is told:** the *responsible* of a hold, when it is made, unless they made it themselves. That is the responsible person of the
@@ -369,7 +376,8 @@ No number in the examples of the earlier stages changes: without a plan, a hold 
 ## What later stages build on
 
 - **Planning** (stage 5) counts what waits as stock that is coming, as rule 218 does, and leaves out what is held.
-- **Subcontracting** (stage 5): what comes back from a subcontractor is a receipt and is inspected like one.
+- **Subcontracting** (stage 5): what comes back from an outside operation is a report of that operation (rule 276) and is inspected
+  like one (rules 210 and 211) when the operation has a plan. The inspection and the hold name the supplier (rules 202, 213, 219).
 - **What bad goods cost:** *Scrap* is an issue with its value in stage 3, by reason and month.
 
 ## Left out
