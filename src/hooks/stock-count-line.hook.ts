@@ -15,7 +15,7 @@ import { refusals } from '../posting/refusals.js';
  * - The platform works a stored formula out from `previous` and from what is written (objectstack#44638). So the hook always writes the two
  *   formulas of the line, the difference and `batch_key`, and everything they read.
  * - A barcode is looked up without the spaces around it, among the items and then their other units, sets the item, and is emptied. The
- *   line stays in the base unit.
+ *   line stays in the base unit. As on a movement line, a barcode of another item than the one that is entered with it is refused.
  * - An item and batch is on a count once. The write to the count makes two people who add the same one wait for each other.
  *
  * Load Stock, Post and Work Out Differences write lines without this hook, which saves a sandbox of 30 ms for each: they set what its
@@ -29,7 +29,7 @@ export const KeepCountingMoment = defineHook({
   events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
   condition: P`previous == null ? (record.line_number == null || (record.counted_quantity != null && record.counted_on == null)) : record.system_quantity == previous.system_quantity`,
   runAs: 'system', // the status of the count is read-only for a person
-  refusals: refusals('JUST_POSTED', 'LINE_STAYS', 'DOCUMENT_BUSY', 'ITEM_MISSING', 'BARCODE_UNKNOWN', 'ITEM_ALREADY_COUNTED'),
+  refusals: refusals('JUST_POSTED', 'LINE_STAYS', 'DOCUMENT_BUSY', 'ITEM_MISSING', 'BARCODE_UNKNOWN', 'BARCODE_CONTRADICTS', 'ITEM_ALREADY_COUNTED'),
   body: {
     language: 'js',
     source: `
@@ -62,14 +62,22 @@ export const KeepCountingMoment = defineHook({
       else if (!line.counted_on) ctx.input.counted_on = new Date().toISOString();
 
       const params = { line: String(line.line_number) };
-      const barcode = (line.barcode || '').trim();
-      if (line.barcode) ctx.input.barcode = null;
+      const barcode = (line.scanned_barcode || '').trim();
+      if (line.scanned_barcode) ctx.input.scanned_barcode = null;
       if (barcode) {
         const where = { barcode };
-        const item = await ctx.api.object('erp_item').findOne({ where });
+        const Item = ctx.api.object('erp_item');
+        const item = await Item.findOne({ where });
         const unit = item ? null : await ctx.api.object('erp_item_unit').findOne({ where });
         if (!item && !unit) throw { code: 'BARCODE_UNKNOWN', params: { ...params, barcode } };
-        line.item = ctx.input.item = item ? item.id : unit.item;
+        const found = item ? item.id : unit.item;
+        if (line.item && line.item !== previous?.item && line.item !== found) {
+          const named = await Item.findOne({ where: { id: line.item } });
+          if (!named) return; // the platform refuses a line of an item that does not exist
+          const { code } = item || (await Item.findOne({ where: { id: found } }));
+          throw { code: 'BARCODE_CONTRADICTS', reason: 'item', params: { ...params, barcode, item: code, named_item: named.code } };
+        }
+        line.item = ctx.input.item = found;
       }
       if (!line.item) throw { code: 'ITEM_MISSING', params };
       const same = previous && ['item', 'batch'].every((field) => (line[field] || null) === (previous[field] || null));
