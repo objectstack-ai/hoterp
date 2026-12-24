@@ -446,8 +446,8 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
     run,
     notValued,
     entries: () => entries.map(({ id, kind, date, reversedOn }) => ({ id, kind, date, reversedOn: reversedOn ?? null })),
-    /** The day the accounts are closed through, empty when they never were. */
-    closedThrough: () => stock.accountsClosedThrough(),
+    /** Whether a cost entry in force names the line of a supplier's bill. */
+    isUsed: names,
 
     // ---- What the rules leave behind ----
 

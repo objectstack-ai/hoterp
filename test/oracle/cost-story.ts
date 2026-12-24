@@ -1,7 +1,7 @@
 /** Random exchange rates, cost entries, runs of the costing job, closings of the accounts and exports: the part of `story.ts` that stage 3C adds. */
-import type { AddedCost, Answer, Day, ExchangeRate, Model, SetCost, TaxRate } from './model';
+import type { AddedCost, Answer, Day, ExchangeRate, Model, SetCost } from './model';
+import type { MoneyStep } from './money-story';
 import type { PermissionSet } from './roles';
-import type { Market } from './trade-story';
 
 export type CostWho = 'clerk' | 'manager' | 'accounts' | 'accounts manager';
 export type CostStep =
@@ -10,24 +10,11 @@ export type CostStep =
   | { do: 'reverse cost entry'; entry: string; date: Day; by: CostWho }
   /** One run of the costing job, over all items. Also the app is to run it here: a closing looks at when it last did. */
   | { do: 'value' }
-  | { do: 'close accounts'; through: Day; by: CostWho }
   /** Only its cost journals are looked at. */
   | { do: 'export' | 'take back export'; by: CostWho };
-
-export interface Rates { exchange: ExchangeRate[]; tax: TaxRate[] }
-
-/** What a story with costs needs besides the market. The dinar begins after some of the days that a story goes back to. */
-export const books = (today: Day, addDays: (day: Day, days: number) => Day, { customers, suppliers, ...market }: Market): { market: Market; rates: Rates } => ({
-  market: { ...market, customers, suppliers: suppliers.map((supplier) => (supplier.code === 'SU2' ? { ...supplier, taxRate: 'DUTY' } : { ...supplier, taxRate: 'VAT' })) },
-  rates: {
-    exchange: [
-      { currency: 'JPY', from: addDays(today, -40), buys: '157.31' },
-      { currency: 'JPY', from: addDays(today, -5), buys: '149.8' },
-      { currency: 'KWD', from: addDays(today, -7), buys: '0.30715' },
-    ],
-    tax: [{ code: 'VAT', percent: '19' }, { code: 'DUTY', percent: '7.125', isCost: true }],
-  },
-});
+export const COST_STEPS = new Set<string>([
+  'save exchange rate', 'cost entry', 'reverse cost entry', 'value', 'export', 'take back export',
+] satisfies CostStep['do'][]);
 
 export function playCosts(model: Model, step: CostStep): Answer {
   const by: PermissionSet[] = 'by' in step ? [step.by] : [];
@@ -38,7 +25,6 @@ export function playCosts(model: Model, step: CostStep): Answer {
     case 'value':
       model.costs.run();
       return { ok: true };
-    case 'close accounts': return model.closeAccounts(step.through, by);
     case 'export': {
       const made = model.costs.export(by);
       return Array.isArray(made) ? { ok: true } : made;
@@ -54,7 +40,7 @@ export type CostKind = (typeof COST_KINDS)[number];
 /** What `story()` lends to the tellers below. */
 export interface CostTools {
   model: Model;
-  tell: (step: CostStep) => Answer;
+  tell: (step: CostStep | Extract<MoneyStep, { do: 'close accounts' }>) => Answer;
   between: (from: number, to: number) => number;
   chance: (share: number) => boolean;
   pick: <T>(list: readonly T[]) => T;
@@ -73,7 +59,7 @@ export function costTellers({ model, tell, between, chance, pick, slip, on, does
   const someDate = () => {
     if (!on('dates in the past') || chance(0.5)) return slip(0.03) ? addDays(today(), 1) : today();
     const date = addDays(today(), -between(1, 12));
-    return date > model.costs.closedThrough() || slip(0.3) ? date : today();
+    return date > model.accountsClosedThrough() || slip(0.3) ? date : today();
   };
   const linesOf = (some: { document: string; line: number }[], most: number) => {
     const left = some.map(({ document, line }) => ({ document, line }));
@@ -97,10 +83,16 @@ export function costTellers({ model, tell, between, chance, pick, slip, on, does
     const rows = cameIn().filter(({ document }) => !document.startsWith('C') || slip(0.05));
     if (rows.length === 0) return;
     const lines = linesOf(rows, 4);
+    // Freight on a supplier's bill, now and then a line that is used already.
+    const fromBills = model.money.bills().map((id) => model.money.showBill(id)).filter(({ side, kind, status }) => side === 'purchase' && kind === 'bill' && status === 'posted')
+      .flatMap(({ id, lines: billed }) => billed.filter(({ category, amount }) => category !== null && !amount!.startsWith('-')).map(({ line }) => ({ bill: id, line })))
+      .filter(({ bill, line }) => !model.costs.isUsed(bill, line) || slip(0.2));
+    const fromBill = fromBills.length > 0 && chance(0.7) ? pick(fromBills) : undefined;
     tell({
       do: 'cost entry', by: slip(0.05) ? 'manager' : pick(['accounts', 'accounts manager']),
       entry: {
-        id: newId('E'), kind: 'added cost', date: someDate(), spread: pick(['by value', 'by quantity']), amount: slip(0.03) ? '0' : decimal(between(1, 50_000), 2),
+        id: newId('E'), kind: 'added cost', date: someDate(), spread: pick(['by value', 'by quantity']),
+        ...(fromBill ? { bill: fromBill } : { amount: slip(0.03) ? '0' : decimal(between(1, 50_000), 2) }),
         lines: slip(0.03) ? [...lines, lines[0]] : lines,
       },
     });

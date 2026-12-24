@@ -93,5 +93,5 @@ export const outOfBalance = ({ lines }: Journal): string => formatDecimal(Object
 export const costBooksOf = (model: Model): CostBooks => ({
   ledger: model.ledger().map(({ row, date, item, reason, quantity }) => ({ row, date, item, reason, quantity })),
   values: model.costs.valueRows(),
-  closedThrough: model.costs.closedThrough(),
+  closedThrough: model.accountsClosedThrough(),
 });

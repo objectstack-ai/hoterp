@@ -3,15 +3,16 @@ import { brokenCosts, brokenMonth, changedWhenClosed, costBooksOf, outOfBalance,
 import { COST_KINDS } from './cost-story';
 import { formatDecimal, parseDecimal } from './decimal';
 import { createModel, type Answer, type Model } from './model';
-import { play, settle, story, world, type StoryOptions } from './story';
+import { brokenMoney, moneyBooksOf } from './money-holds';
+import { divide } from './sharing';
+import { play, settle, story, world, type AnyStep, type StoryOptions } from './story';
 
 const TODAY = '2026-12-23';
 const SEEDS = Array.from({ length: 30 }, (_, i) => i + 1);
-type AnyStep = ReturnType<typeof story>[number];
 
 /** Plays a story with costs from the beginning, the way a posting card's test does. */
 function retell(options: Omit<StoryOptions, 'today'>, look: (model: Model, step: AnyStep, answer: Answer, at: number) => void = () => {}) {
-  const steps: AnyStep[] = story({ today: TODAY, trade: true, costs: true, ...options });
+  const steps = story({ today: TODAY, trade: true, money: true, costs: true, length: 250, ...options });
   const moments: number[] = [];
   const places = world(TODAY, true, true);
   let moment = Date.parse(TODAY);
@@ -26,13 +27,33 @@ function retell(options: Omit<StoryOptions, 'today'>, look: (model: Model, step:
   return { steps, answers, model };
 }
 const sum = (amounts: string[]) => formatDecimal(amounts.reduce((all, one) => all + parseDecimal(one)!, 0n));
+const minus = (amount: string) => sum([amount.startsWith('-') ? amount.slice(1) : `-${amount}`]);
+/** What bills and credits of suppliers book to *cost of goods*, each at its own exchange rate and with the tax that is a cost. */
+const boughtBy = (model: Model, through: string) => sum(model.money.bills().map((id) => model.money.showBill(id)).flatMap(({ side, kind, status, date, exchange, lines }) => {
+  if (side !== 'purchase' || (kind !== 'bill' && kind !== 'credit') || status === 'draft' || date > through) return [];
+  const [digits, scale] = exchange!.split('/').map(BigInt);
+  return lines.flatMap(({ item, category, company, tax, taxRate }) => {
+    if (category !== null || model.item(item!).kind === 'service') return [];
+    const cost = sum([company!, taxRate === 'DUTY' ? formatDecimal(divide(parseDecimal(tax!)! * scale, digits, 1000n)) : '0']);
+    return [kind === 'credit' ? minus(cost) : cost];
+  });
+}));
+/** What came from nobody in particular: its bill is booked in the accounting software directly. */
+const notNamed = (model: Model, through: string) => {
+  const movements = model.movements().map((id) => model.movement(id)).filter(({ reason, partner }) => reason === 'purchase' && partner === undefined);
+  const reversed = new Set(model.ledger().filter(({ reverses, date }) => reverses !== null && date <= through).map(({ reverses }) => reverses));
+  const rows = model.ledger().filter(({ row, document, reverses }) => reverses === null && !reversed.has(row) && movements.some(({ id }) => id === document)).map(({ row }) => row);
+  return sum(model.costs.valueRows().filter(({ row, kind, date }) => kind !== 'added' && date <= through && rows.includes(row)).map(({ amount }) => amount));
+};
 const isOfCosts = ({ do: what }: AnyStep) => ['cost entry', 'reverse cost entry', 'close accounts', 'export', 'take back export'].includes(what);
-const state = (model: Model) => JSON.stringify([model.costs.valueRows(), model.costs.entries(), model.costs.closings(), model.costs.closedThrough()]);
+const state = (model: Model) => JSON.stringify([model.costs.valueRows(), model.costs.entries(), model.costs.closings(), model.accountsClosedThrough()]);
 
 describe('random stories with costs', () => {
-  it('are the same for the same seed', () => {
-    const told = () => story({ seed: 7, today: TODAY, trade: true, costs: true });
-    expect(told()).toEqual(told());
+  it('are the same for the same seed, with bills or without', () => {
+    for (const money of [true, false]) {
+      const told = () => story({ seed: 7, today: TODAY, trade: true, costs: true, money });
+      expect(told()).toEqual(told());
+    }
   });
 
   it.each(SEEDS)('seed %i leaves what the design promises', (seed) => {
@@ -62,16 +83,19 @@ describe('random stories with costs', () => {
     for (const month of model.costs.closings()) expect(brokenMonth(month)).toEqual([]);
   });
 
-  it.each(SEEDS)('seed %i gives journals that balance and hold what the last closing says', (seed) => {
+  it.each(SEEDS)('seed %i gives journals that balance and, with the bills, come to the cost of what was sold', (seed) => {
     const { model } = retell({ seed, costs: { exports: false } });
+    expect(brokenMoney(moneyBooksOf(model))).toEqual([]);
     const journals = model.costs.export();
     if (!Array.isArray(journals)) throw new Error('refused');
     expect(journals.map(outOfBalance)).toEqual(journals.map(() => '0'));
     if (journals.length === 0) return;
     const through = journals.at(-1)!.through;
     const account = (name: string) => sum(journals.map(({ lines }) => lines[name] ?? '0'));
-    const { end, receivedNotBilled, billedNotHere } = model.costs.figures(null, through);
-    expect([account('stock'), account('received, not billed'), account('billed, not here')]).toEqual([end, sum([`-${receivedNotBilled}`]), billedNotHere]);
+    const { end, receivedNotBilled, billedNotHere, changes } = model.costs.figures(null, through);
+    expect([account('stock'), account('received, not billed'), account('billed, not here')]).toEqual([end, minus(receivedNotBilled), billedNotHere]);
+    const sold = minus(changes.sold ?? '0');
+    expect(sum([account('cost of goods'), boughtBy(model, through), notNamed(model, through)])).toBe(sold);
   });
 
   it('between them do everything and meet every reason to refuse', () => {
@@ -89,6 +113,7 @@ describe('random stories with costs', () => {
         accepted.add(step.do);
         if (step.do === 'cost entry') {
           accepted.add(step.entry.kind);
+          if ('bill' in step.entry) accepted.add('added cost from a bill');
           if (step.entry.date < TODAY) accepted.add(`${step.entry.kind}, dated back`);
         }
       });
@@ -101,7 +126,7 @@ describe('random stories with costs', () => {
     expect([...met].map(String).sort()).toEqual(['18', '75', '76', '8', '86', '87', '88', '90', 'document', 'role']);
     const wanted = [
       'save exchange rate', 'cost entry', 'reverse cost entry', 'value', 'close accounts', 'export', 'take back export', 'set cost', 'added cost',
-      'set cost, dated back', 'added cost, dated back', 'added to goods that are gone', 'costs missing', 'closed twice', 'price', 'price, expected', 'added',
+      'set cost, dated back', 'added cost, dated back', 'added cost from a bill', 'added to goods that are gone', 'costs missing', 'closed twice', 'price', 'price, expected', 'added',
       'average', 'bought', 'sent back to suppliers', 'sold', 'own use', 'samples', 'scrap', 'opening stock', 'other', 'brought back', 'counts', 'production',
     ];
     expect(wanted.filter((name) => !accepted.has(name))).toEqual([]);
