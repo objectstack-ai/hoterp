@@ -30,9 +30,10 @@ The whole stage is agreed once and built in three parts, each of which can be in
 the same few texts that 2A introduces (what is reserved, what is projected, who gets what came in) and cannot be written before
 them. For 4A and 2A to run side by side:
 
-- **One small card comes before both.** It moves the checks of rules 10 to 12, 15 and 16 out of the action that posts a movement into
-  the shared posting text, lets the routine refuse a closed period for a document that moves no stock, and names the warehouse of each
-  shortage. Receipts, deliveries, issues and reports all need this, and it is written once.
+- **One small card comes before both** ([#43](https://github.com/objectstack-ai/hoterp/issues/43)). It moves the checks of rules 10 to 12,
+  15 and 16 out of the action that posts a movement into the shared posting text, lets the routine refuse a closed period for a document
+  that moves no stock, and names the warehouse of each shortage. Receipts, deliveries, issues and reports all need this, and it is written
+  once.
 - **2A's skeleton PR lands before 4A's**, because it changes the posting routine. Both also touch the menu, the permission sets and the
   demo data. The cards after them run side by side.
 - 4A's skeleton PR adds one thing to the routine: a row may take *up to* its quantity (rule 116). The routine writes that balance row
@@ -200,12 +201,12 @@ stage 1. A reversal cannot be reversed.
      company that wants to see what lies at the machines makes a warehouse for it, moves goods there by a transfer, and names it as
      the order's warehouse for materials.
 110. An issue is posted like a stock issue and a return like a stock receipt: rules 5 to 16 apply, with the ledger reason *used in making*
-     on both. A line names a material of the order, and its item is that material's; the warehouse need not be. A line of an issue may
-     name an item only: posting then puts it on the first material line of that item that still needs something, or else on the first of
-     that item, or else adds it to the order as a material nobody planned: *by hand*, in the issue's warehouse, with nothing required, as
-     long as there are no more than 200. A service is refused. The product itself can be added this way too (rule 106). A line of a return
-     that names an item only goes on the first material of that item of which the order has used at least that much of that batch; without
-     one it is refused.
+     on an issue and *brought back* on a return. A line names a material of the order, and its item is that material's; the warehouse need
+     not be. A line of an issue may name an item only: posting then puts it on the first material line of that item that still needs
+     something, or else on the first of that item, or else adds it to the order as a material nobody planned: *by hand*, in the issue's
+     warehouse, with nothing required, as long as there are no more than 200. A service is refused. The product itself can be added this
+     way too (rule 106). A line of a return that names an item only goes on the first material of that item of which the order has used at
+     least that much of that batch; without one it is refused.
 111. More than required can be issued. The order shows it as *more than planned*: what was used beyond *required*, or taken beyond the sum
      of rule 116, whichever is more.
 112. **Issue** on a released order makes one draft for each warehouse with something to hand out: for each material issued by hand, in the
