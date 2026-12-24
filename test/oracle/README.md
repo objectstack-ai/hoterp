@@ -15,6 +15,9 @@ the design says who is right, and where the design is silent, the question goes 
 | `orders.ts` | `allowedOutcomes()`: what may come out when several people act at once |
 | `story.ts` | `story()`: random documents from a seed, with a switch for each kind |
 | `trade-story.ts` | the orders, receipts, deliveries, returns and reservations of a story |
+| `cost.ts` | what goods cost: `model.costs` with cost entries, the costing job, the value ledger, margins, the month in figures and the cost journal, see below |
+| `valuation.ts` | what every movement of goods was worth, from the documents dated through a day: rules 73 to 79 |
+| `cost-holds.ts`, `cost-story.ts` | for costs what `holds.ts` and `trade-story.ts` are for orders |
 | `decimal.ts` | decimals as whole numbers |
 | `maintenance.ts` | equipment: `createWorkshop()` is the whole model with plans, jobs, standstills and parts on top, see below |
 | `maintenance-roles.ts`, `maintenance-holds.ts`, `maintenance-story.ts` | for equipment what `roles.ts`, `holds.ts` and `story.ts` are for the rest |
@@ -93,6 +96,41 @@ expect(takenFromReserved(before, books)).toEqual([]);     // not after a count, 
 It leaves out purchase requests (rules 46 and 49, and the request side of 47), a line's *warehouse* proposed by its order, addresses
 as records (an address is a text), notices, comments and the date of a reservation run. A document of stage 1 and one of stage 2 must
 not share an id; the model checks that only when the later one is of stage 2.
+
+## Checking costs
+
+`createModel({ costs: true })` has costs from the beginning, `model.costs.install()` puts them on what is there already (*Upgrading*).
+Everything about costs is under `model.costs`; the bills that it reads are those of `model.money`.
+
+The model keeps no value ledger. It works out what every row of the stock ledger is worth from the documents dated through each day, and
+the value rows are the differences from one day to the next. So its answers are those of the app **after the costing job has run**, and
+the app may have written more rows for the same thing. Add the app's rows up before comparing:
+
+```ts
+await runTheCostingJob();                                 // yours
+model.costs.run();                                        // changes no amount: rule 88 asks when the job last ran
+expect(summed(rows)).toEqual(model.costs.valueRows());    // rule 73: by stock ledger row, day, kind and expected
+expect(brokenCosts({ ledger, values: rows, closedThrough })).toEqual([]);
+expect(changedWhenClosed(before, books)).toEqual([]);     // nothing in closed accounts changes
+```
+
+- `row` of a value row is the place of its stock ledger row in `model.ledger()`, from 1. Match those with the app's by document, line,
+  warehouse and batch first.
+- `story({ …, trade: true, costs: true })` with `world(today, true, true)` adds unit costs, suppliers and customers on movements without
+  an order, exchange rates, tax that is a cost, cost entries, their reversals, closings of the accounts and exports. `costs` also takes
+  switches: `{ 'set costs': false, 'added costs': false, 'exchange rates': false, 'closed accounts': false, exports: false }`.
+- At the step `value` the app's costing job is to run over all items, and at no other time: the closings of the story count on it.
+- `average(item)` gives a value and the quantity it is for, because the average is never rounded. `byWarehouse` shares an item's value
+  over the warehouses in the order of their codes.
+- `figures(from, through)` and `closings()` are the part of the month in figures that speaks of stock and cost, `export()` only the cost
+  journals of an export, without a number for it. Bills and money are `model.money.monthOfMoney` and `model.money.makeExport`.
+- A journal shows what is debited above zero and what is credited below. The accounts go by the names of the fields in Settings, the
+  account of an added cost by that of its category.
+- `missing()` and `addedToGone()` are the two lists for Accounts. `orderCosts` shows what each Confirm wrote about an order line.
+
+It leaves out the production of stage 4 (rule 79 for work orders, the kinds *material* and *work*), who sees which cost on which screen, and
+how far a run of the job came. Where the design can be read in two ways, the card of this calculation
+([#110](https://github.com/objectstack-ai/hoterp/issues/110)) lists what the model does for now.
 
 ## Checking maintenance
 
