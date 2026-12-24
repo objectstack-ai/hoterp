@@ -326,7 +326,7 @@ Clerk*, *Stock Manager* and stage 4's *Fetches Materials*) and *Decide on held g
   with stock, what was held in the last 30 days by reason.
 - **To print:** an inspection sheet, empty to fill in on paper or with its results; a label *HELD* with number, item, batch, quantity and
   reason; and a complaint for the supplier with what is wrong and the pictures.
-- The platform's import loads plans with their checks, and the plans of items by the plan's name.
+- The platform's import loads plans in two files, the plans and then their checks, and the plans of items by the plan's name.
 - Hold Goods, Start and filling in rows are offered to an AI agent through MCP under the permissions of the person it works for. Finish is
   not, because it cannot be undone and no agent can ask for a person's yes yet
   ([objectstack#34321](https://github.com/objectstack-ai/objectstack/issues/34321)); neither are the decisions. Every action's name says

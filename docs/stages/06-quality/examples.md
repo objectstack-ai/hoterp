@@ -843,8 +843,8 @@ Rules 115, 213.
 
 ### EX-06-182 A plan that is no longer used (part 6Q-2)
 
-A draft work order that was never released has the plan LOOK on its operation *Pack*, and nothing else names LOOK. LOOK is made inactive.
-Release. Then LOOK is set on LEG for *when received*.
+The plan POLISH has no checks. A draft work order that was never released names it on its operation *Pack*, and nothing else does. POLISH is
+made inactive. Release. Then POLISH is set on LEG for *when received*.
 
 **Answer.** Done, refused, refused.
 
