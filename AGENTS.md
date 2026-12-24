@@ -111,7 +111,9 @@ pnpm test:browser    # walks through screens, on the running app and PostgreSQL;
    works out by hand at least five new examples with numbers no existing example uses, and runs them. They join `examples.md` afterwards.
 7. **Release** when the acceptance record is complete and lists nothing as failed, Fable has reviewed it against the agreed design,
    and everything it lists as not verified is something that design does not promise. The release PR is merged after the record, and
-   its commit gets the tag and the page under Releases by itself (`.github/workflows/release.yml`).
+   its commit gets the tag and the page under Releases by itself (`.github/workflows/release.yml`). A version for customers to work with
+   is built on an official version of the platform. A **preview** (`0.3.0-preview.1`) may be built on the platform's `next` and may hold
+   what is merged and not yet accepted; its page says both.
 
 ⛔ The session that writes the examples does not write the code. ⛔ A card that implements a rule does not change an example: that is
 its own PR, with the reason. An example is never removed or renumbered, only marked withdrawn. CI holds both
