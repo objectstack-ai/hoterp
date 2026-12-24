@@ -96,6 +96,9 @@ describe('random stories with costs', () => {
     expect([account('stock'), account('received, not billed'), account('billed, not here')]).toEqual([end, minus(receivedNotBilled), billedNotHere]);
     const sold = minus(changes.sold ?? '0');
     expect(sum([account('cost of goods'), boughtBy(model, through), notNamed(model, through)])).toBe(sold);
+    // The margins of a time add up to what was billed in it.
+    const earned = model.costs.margins()!.filter(({ date }) => date <= through).map(({ amount }) => amount);
+    expect(sum(['0', ...earned])).toBe(model.money.monthOfMoney('2026-01-01', through).sales.billed);
   });
 
   it('between them do everything and meet every reason to refuse', () => {

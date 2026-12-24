@@ -68,7 +68,7 @@ export interface MonthInFigures {
   receivedNotBilled: string;
   billedNotHere: string;
   deliveredNotBilledAtCost: string;
-  /** What suppliers' bills *settled outside* cost, in this time. */
+  /** What suppliers' bills *settled outside* cost, in this time, before credits that name them. */
   settledOutside: string;
 }
 /** Rule 91: the accounts with what is debited (above zero) or credited. */
@@ -94,7 +94,7 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
   const exports: { through: Day; accounts: Map<string, bigint>; closing: Closing }[][] = [];
   let ownAccountForBroughtBack = true;
 
-  const { through, days, keeps, rowOf, orderLineOf, isReversed, billCosts, billsInForce } =
+  const { through, days, itemOn, isStock, keeps, rowOf, orderLineOf, isReversed, billCosts } =
     createValuation({ stock, trade, data, bills, entries, orderCosts, homeCurrency });
   const today = () => dayOf(now());
 
@@ -114,6 +114,7 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
     }
     return amounts.map((amount, at) => (amount === null ? null : amount + taxes[at]));
   };
+  /** *Upgrading*: an order from before the costs may have to wait for the first rate of its currency. */
   const rateFor = (currency: string, day: Day) => data.exchangeOn(currency, day) ?? data.exchangeAfter(currency, day) ?? null;
   /** Adds a row to each line where it differs from the newest one, also one that says that there is no price any more. */
   const writeOrderCosts = (id: string, day: Day) => {
@@ -128,6 +129,13 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
       const same = newest && newest.amount === row.amount && newest.ordered === row.ordered && newest.rate?.digits === row.rate?.digits && newest.rate?.scale === row.rate?.scale;
       if (!same) orderCosts.set(key, [...before, row]);
     });
+  };
+  /** Rule 74: Confirm of a purchase order. */
+  const confirmed = (id: string) => {
+    if (!stock.costs.installed) return;
+    const { currency } = trade.orderOf(id);
+    if (!data.exchangeOn(currency, today())) refuse(55, `There is no exchange rate for ${currency} on ${today()}`);
+    writeOrderCosts(id, today());
   };
   /** *Upgrading*: the orders confirmed before the costs were installed. */
   const install = () => {
@@ -157,7 +165,7 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
   const names = (bill: string, line: number) => inForce().some((entry) => entry.bill?.bill === bill && entry.bill.line === line);
 
   /** Rule 76. */
-  const spread = ({ bill, amount, spread: how, lines }: AddedCost) => {
+  const spread = ({ bill, amount, spread: how, lines }: AddedCost, date: Day) => {
     const rows = lines.map((line) => {
       const index = receiptRow(line, 76);
       if (stock.counts.has(line.document)) refuse(76, 'Costs are added to receipts only');
@@ -168,12 +176,12 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
     if (bill) {
       const found = billCosts(LAST_DAY).find((one) => one.bill.id === bill.bill && one.line.line === bill.line);
       if (!found) return refuse(76, `${bill.bill} has no line ${bill.line} in force`);
+      if (found.line.goods && isStock(found.line.goods)) refuse(76, `Line ${bill.line} of ${bill.bill} is for goods, whose receipt has its cost`);
+      if (date < found.bill.date) refuse(76, `${date} is before ${bill.bill}, dated ${found.bill.date}`);
       if (names(bill.bill, bill.line)) refuse(76, `Line ${bill.line} of ${bill.bill} is used already`);
       whole = found.cost;
-    } else {
-      whole = parseDecimal(known(amount, 'an added cost without an amount')) ?? 0n;
-      if (whole <= 0n || whole % step !== 0n) refuse(76, `Not an amount: ${amount}`);
-    }
+    } else whole = parseDecimal(known(amount, 'an added cost without an amount')) ?? 0n;
+    if (whole <= 0n || whole % step !== 0n) refuse(76, `Not an amount to add: ${amount ?? formatDecimal(whole)}`);
     const { rows: values } = through(LAST_DAY);
     const worth = rows.map((index) => values.get(index)!.final + values.get(index)!.expected);
     const byValue = how === 'by value' && worth.some((one) => one !== 0n);
@@ -198,7 +206,7 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
     if (lines.length < 1 || lines.length > MAX_LINES) refuse('document', `A document is posted with 1 to ${MAX_LINES} lines, not ${lines.length}`);
     checkDate(date);
     if (new Set(lines.map(({ document, line }) => keyOf(document, String(line)))).size < lines.length) refuse('document', 'A line is named twice');
-    const amounts = entry.kind === 'set cost' ? entry.lines.map(costToSet) : spread(entry);
+    const amounts = entry.kind === 'set cost' ? entry.lines.map(costToSet) : spread(entry, date);
     entries.push({
       id, kind, date, ...(entry.kind === 'added cost' && entry.bill ? { bill: entry.bill } : {}),
       lines: lines.map(({ document, line }, at) => ({ document, line, amount: amounts[at] })),
@@ -217,7 +225,7 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
 
   /** Everything that an item is valued from. It is new to the job when this has changed. */
   const basisOf = (item: string) => {
-    const isOf = (goods: Goods | undefined) => goods !== undefined && itemOfGoods(goods) === item;
+    const isOf = (goods: Goods | undefined) => goods !== undefined && itemOn(goods) === item;
     return JSON.stringify([
       ledger.filter((row) => row.item === item).length,
       bills().filter(({ lines }) => lines.some((line) => isOf(line.goods))).map(({ id, reversedBy }) => [id, reversedBy]),
@@ -228,8 +236,6 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
       }).map(([, costs]) => costs.map(({ rate }) => rate !== null)),
     ]);
   };
-  const itemOfGoods = (goods: Goods) => ('order' in goods ? trade.lineOf(goods).item
-    : known(movements.get(goods.movement)?.lines.find(({ line }) => line === goods.line), `line ${goods.line} of ${goods.movement}`).item);
   const movedItems = () => [...new Set(ledger.map((row) => row.item))].sort(compare);
   const run = () => {
     for (const costs of orderCosts.values()) for (const cost of costs) cost.rate ??= rateFor(cost.currency, cost.confirmedOn);
@@ -245,22 +251,27 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
   /** Rule 78. A return document and a reversal are not among them: no cost can be set for these. */
   const costsMissing = ({ rows }: Valuation) => [...rows].filter(([index, value]) => {
     const { reverses, reason } = ledger[index];
-    return reverses === null && value.costlessQuantity > 0n && (!cameInLater.has(reason) || value.costless === 0n);
+    return reverses === null && value.costlessQuantity > 0n && (!cameInLater.has(reason) || value.hadNoAverage);
   }).map(([index]) => ledger[index]);
 
   // ---- Margins ----
 
-  /** What was delivered on a goods line of the sales side through a day and is not reversed: how much, and what it had left at. */
+  /**
+   * What was delivered on a goods line of the sales side through a day, less what came back and what was reversed: how much, and what it
+   * had left at. When all came back, what came back is not taken off.
+   */
   const deliveredOn = (goods: Goods, { rows }: Valuation, day: Day) => {
-    const found = { quantity: 0n, worth: 0n };
+    const [out, back] = [{ quantity: 0n, worth: 0n }, { quantity: 0n, worth: 0n }];
     ledger.forEach((row, index) => {
-      if (row.date > day || row.reason !== 'sale' || row.quantity > 0n || row.reverses !== null || isReversed(index, day)) return;
-      const of: Goods | undefined = orderLineOf(row) ?? { movement: row.document, line: row.line };
+      if (row.date > day || (row.reason !== 'sale' && row.reason !== 'returned by customer') || row.reverses !== null || isReversed(index, day)) return;
+      const of: Goods = orderLineOf(row) ?? { movement: row.document, line: row.line };
       if (goodsKey(of) !== goodsKey(goods)) return;
+      const found = row.quantity < 0n ? out : back;
       found.quantity -= row.quantity;
       found.worth -= worthOf(rows.get(index));
     });
-    return found;
+    const rest = { quantity: out.quantity + back.quantity, worth: out.worth + back.worth };
+    return rest.quantity === 0n ? out : rest;
   };
   /** Rule 82. */
   const costOf = (quantity: bigint, delivered: { quantity: bigint; worth: bigint }) =>
@@ -268,13 +279,14 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
   const margins = (): Margin[] => {
     const valuation = through(LAST_DAY);
     const missing = new Set(costsMissing(valuation).map(({ item }) => item));
-    const inForce = billsInForce(LAST_DAY, 'sales');
-    const billLine = (ref: { bill: string; line: number }) => inForce.find(({ id }) => id === ref.bill)!.lines.find(({ line }) => line === ref.line)!;
-    return inForce.flatMap((bill) => bill.lines.map((line) => {
-      const sign = bill.kind === 'credit' ? -1n : 1n;
+    const posted = bills().filter(({ side }) => side === 'sales');
+    const billLine = (ref: { bill: string; line: number }) => posted.find(({ id }) => id === ref.bill)!.lines.find(({ line }) => line === ref.line)!;
+    return posted.flatMap((bill) => bill.lines.map((line) => {
+      // A bill that is reversed keeps its rows, and its reversal has them as minus.
+      const sign = (bill.kind === 'credit') === (bill.reverses === null) ? -1n : 1n;
       const quantity = line.quantity ?? 0n;
       const goods = line.goods ?? (line.credits && billLine(line.credits).goods);
-      const item = goods ? itemOfGoods(goods) : null;
+      const item = goods ? itemOn(goods) : null;
       const amount = sign * data.toCompany(line.amount, bill.rate);
       const cost = goods && quantity > 0n ? sign * costOf(quantity, deliveredOn(goods, valuation, LAST_DAY)) : 0n;
       const isMissing = item !== null && quantity > 0n && missing.has(item);
@@ -287,7 +299,6 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
 
   // ---- The month ----
 
-  const isStock = (goods: Goods | undefined): goods is Goods => goods !== undefined && itemOf(itemOfGoods(goods)).kind !== 'service';
   /** The figures of rule 89 that speak of stock and cost, from the beginning through a day. */
   const sinceTheBeginning = (day: Day) => {
     const valuation = through(day);
@@ -306,9 +317,10 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
       if (cause === 'sent back to suppliers') sentBackAndReversed += value.average;
     }
 
-    const purchases = billCosts(day).filter(({ line }) => isStock(line.goods));
-    const settledOutside = purchases.reduce((sum, { bill, cost }) => (bill.kind === 'settled outside' ? sum + cost : sum), 0n);
+    const purchases = billCosts(day).filter(({ line }) => line.goods && isStock(line.goods));
+    const settledOutside = purchases.reduce((sum, { bill, before }) => (bill.kind === 'settled outside' ? sum + before : sum), 0n);
     const creditedForGoodsSentBack = purchases.reduce((sum, one) => sum + one.creditedForGoodsSentBack, 0n);
+    const creditedShort = valuation.creditedShort.reduce((sum, { amount }) => sum + amount, 0n);
     const rateDifference = purchases.reduce((sum, one) => sum + one.rateDifference, 0n);
 
     const added = new Map<string, bigint>();
@@ -347,7 +359,7 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
     const stockValue = [...valuation.items.values()].reduce((sum, { value }) => sum + value, 0n);
     return {
       stock: stockValue, causes, receivedNotBilled, billedNotHere: valuation.billedNotHere, deliveredNotBilled, settledOutside, added,
-      sentBackAndReversed: sentBackAndReversed + creditedForGoodsSentBack, rateDifference,
+      sentBackAndReversed: sentBackAndReversed + creditedForGoodsSentBack, creditedShort, rateDifference,
     };
   };
   type Figures = ReturnType<typeof sinceTheBeginning>;
@@ -355,7 +367,7 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
   const accountOf = ({ bill, line }: { bill: string; line: number }) => {
     const { category, goods } = bills().find(({ id }) => id === bill)!.lines.find((one) => one.line === line)!;
     if (category !== undefined) return data.categoryOf(category).account ?? category;
-    const item = itemOfGoods(goods!);
+    const item = itemOn(goods!);
     return data.accountOf('purchase', item) ?? item;
   };
 
@@ -371,7 +383,7 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
   };
 
   /** Rule 91: what every account has been debited with since the beginning. */
-  const accountsOf = ({ stock: value, causes, receivedNotBilled, billedNotHere, settledOutside, added, sentBackAndReversed, rateDifference }: Figures) => {
+  const accountsOf = ({ stock: value, causes, receivedNotBilled, billedNotHere, settledOutside, added, sentBackAndReversed, creditedShort, rateDifference }: Figures) => {
     const of = (cause: Cause) => causes.get(cause) ?? 0n;
     const lines = new Map<string, bigint>([
       ['stock', value], ['received, not billed', -receivedNotBilled], ['billed, not here', billedNotHere], ['own use', -of('own use')], ['samples', -of('samples')],
@@ -384,6 +396,7 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
     const apart = [
       ['cost of goods: other, and costs added without a bill', -of('other') - (added.get('') ?? 0n)],
       ['cost of goods: sent back and reversed', -sentBackAndReversed],
+      ['cost of goods: credited short', creditedShort],
       ["cost of goods: exchange rate of a credit and its bill's", rateDifference],
     ] as const;
     const booked = [...lines.values(), ...apart.map(([, amount]) => amount)].reduce((sum, amount) => sum + amount, 0n);
@@ -428,7 +441,7 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
     { through: day, lines: Object.fromEntries([...accounts].filter(([, amount]) => amount !== 0n).map(([account, amount]) => [account, formatDecimal(amount)])) }
   );
 
-  Object.assign(stock.costs, { confirmed: (id: string) => stock.costs.installed && writeOrderCosts(id, today()), names, mayClose });
+  Object.assign(stock.costs, { confirmed, names, mayClose });
 
   /** For who may see it. */
   const seen = <T>(by: PermissionSet[], act: Parameters<typeof may>[1], work: () => T): T | null => (may(by, act) ? work() : null);
@@ -499,6 +512,8 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
     missing: () => costsMissing(through(LAST_DAY)).map(({ item, document, line }) => ({ item, document, line })),
     /** *Added to goods that are gone*: the cost entries that name a line which keeps nothing any more. */
     addedToGone: () => inForce().filter(({ kind, lines }) => kind === 'added cost' && lines.some((one) => keeps(rowOf(one.document, one.line)!, LAST_DAY) === 0n)).map(({ id }) => id),
+    /** *Credited short*: lines of suppliers' bills whose goods are all credited, but not all the money. */
+    creditedShort: () => through(LAST_DAY).creditedShort.map((one) => ({ ...one, amount: formatDecimal(one.amount) })),
     /** What an order line is expected to cost, from which day on. */
     orderCosts: ({ order, line }: LineRef) => (orderCosts.get(keyOf(order, String(line))) ?? []).map(({ day, amount, ordered, rate }) => (
       { day, amount: amount === null ? null : formatDecimal(amount), ordered: formatDecimal(ordered), rate: rate && Number(rate.digits) / Number(rate.scale) }

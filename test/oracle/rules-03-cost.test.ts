@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
-  bought, confirm, countOf, deliver, ITEMS, model, move, OK, receive, refusedBy, reopen, sendBack, sold, T, using,
+  bought, buy, confirm, countOf, deliver, ITEMS, model, move, OK, receive, refusedBy, reopen, sendBack, sold, T, using,
 } from './bench';
 import { addCost, begin, billed, billReversed, credit, credited, issued, left, missing, ordered, plain, received, setCost, valueRows, worth } from './cost-bench';
 import { brokenCosts, brokenMonth, changedWhenClosed, costBooksOf, outOfBalance, summed, type CostBooks } from './cost-holds';
+import type { Journal } from './cost';
 import { startMoney } from './money-bench';
 import { allowedOutcomes } from './orders';
 
@@ -97,6 +98,17 @@ describe('bought for an order', () => {
     ]);
   });
 
+  it('rule 74: an order is not confirmed on a day without a rate for its currency', () => {
+    buy('P', [['DESK', 10, { price: 8 }]], { partner: 'HOLZ' });
+    done(model.money.saveExchangeRate({ currency: 'EUR', from: T(1), buys: '0.8' }));
+    expect(model.confirm('P')).toEqual(refusedBy(55));
+    expect([model.order('P').status, model.costs.orderCosts({ order: 'P', line: 1 })]).toEqual(['draft', []]);
+    done(model.money.saveExchangeRate({ currency: 'EUR', from: T(0), buys: '0.5' }));
+    done(model.confirm('P'));
+    get('R', 10);
+    expect(worth('R')).toEqual(['160']);
+  });
+
   it('rule 74: a Confirm that changes neither price nor quantity writes no cost row, and one of a service none at all', () => {
     bought('P', [['DESK', 10, { price: 10 }], ['ASSEMBLY', 2, { price: 60 }]]);
     reopen('P');
@@ -154,6 +166,17 @@ describe('bought without an order', () => {
     expect([T(-5), T(-3), T(-1)].map((day) => worth('R', day)[0])).toEqual(['1000', '100.05', '1000']);
   });
 
+  it('rule 75: of several costs the latest date holds, and of one day the one posted last', () => {
+    received('R', [['DESK', 10]], { date: T(-9) });
+    done(setCost('C1', 'R', 30, { date: T(-4) }));
+    done(setCost('C2', 'R', 20, { date: T(-6) }));
+    expect([T(-6), T(-4)].map((day) => worth('R', day)[0])).toEqual(['200', '300']);
+    done(setCost('C3', 'R', 40, { date: T(-4) }));
+    expect(worth('R')).toEqual(['400']);
+    done(model.costs.reverse('C3', { date: T(-2) }));
+    expect([T(-3), T(-2)].map((day) => worth('R', day)[0])).toEqual(['400', '300']);
+  });
+
   it('rule 75: where no cost can be set', () => {
     bought('P', [['DESK', 10, { price: 10 }]]);
     get('R', 10, -5);
@@ -167,6 +190,16 @@ describe('bought without an order', () => {
     expect(setCost('tomorrow', 'M', 1, { date: T(1) })).toEqual(refusedBy(86));
     done(model.reverse('M', 'M back'));
     expect(setCost('reversed', 'M', 1)).toEqual(refusedBy(75));
+  });
+});
+
+describe('costs missing', () => {
+  it('rule 78: what was found is listed when there was no average, not when it rounds to nothing', () => {
+    received('R', [['SCREW', 100, '0.004']], { date: T(-3) });
+    done(countOf('SCREW', 101));
+    done(countOf('DESK', 1));
+    expect(model.ledger().slice(1).map(({ document }) => worth(document))).toEqual([['0'], ['0']]);
+    expect(missing()).toEqual(['DESK']);
   });
 });
 
@@ -215,6 +248,35 @@ describe('added cost', () => {
     billReversed('C');
     billReversed('B');
     expect(addCost('F3', ['R'], fromBill)).toEqual(refusedBy(76));
+  });
+
+  it('rule 76: a bill line for a service can be named, one for goods cannot', () => {
+    bought('P', [['DESK', 10, { price: 10 }], ['ASSEMBLY', 1, { price: 60 }]]);
+    get('R', 10, -3);
+    billed('B', [{ goods: ordered('P'), quantity: 10, amount: 100 }, { goods: ordered('P', 2), quantity: 1, amount: 60 }], { date: T(-2) });
+    expect(addCost('F1', ['R'], { bill: { bill: 'B', line: 1 } })).toEqual(refusedBy(76));
+    done(addCost('F2', ['R'], { bill: { bill: 'B', line: 2 } }));
+    expect(worth('R')).toEqual(['160']);
+  });
+
+  it('rule 76: a cost entry is not dated before the bill whose line it names', () => {
+    received('R', [['DESK', 10, 10]], { date: T(-5) });
+    billed('B', [{ category: 'Freight', amount: 50 }], { date: T(-3) });
+    expect(addCost('F', ['R'], { bill: { bill: 'B', line: 1 }, date: T(-4) })).toEqual(refusedBy(76));
+    done(addCost('F', ['R'], { bill: { bill: 'B', line: 1 }, date: T(-3) }));
+  });
+
+  it('rule 76: it is put back when the return that emptied its line is reversed', () => {
+    bought('P', [['DESK', 10, { price: 10 }]]);
+    get('R', 10, -9);
+    done(addCost('F', ['R'], { amount: 30, date: T(-8) }));
+    done(sendBack('R', [[1, 10]], { id: 'S', date: T(-6) }));
+    expect(model.costs.addedToGone()).toEqual(['F']);
+    done(model.reverseDocument('S', 'S back', { date: T(-4) }));
+    expect(model.costs.addedToGone()).toEqual([]);
+    expect([T(-7), T(-5), T(-4)].map((day) => left('DESK', day))).toEqual([stock(10, 130), stock(0, 0), stock(10, 130)]);
+    const addedIn = (from: number, to: number) => model.costs.figures(T(from), T(to)).changes['added cost'];
+    expect([addedIn(-9, -7), addedIn(-6, -5), addedIn(-4, 0)]).toEqual(['30', '-30', '30']);
   });
 
   it('rule 76: what cannot be named, and what is no amount', () => {
@@ -305,13 +367,50 @@ describe('the average', () => {
     expect(left()).toEqual(stock(8, 120));
   });
 
-  it('rule 79: what comes back in parts takes its shares in the order of posting, not of dates', () => {
+  /** Three leave at 10.00. */
+  const threeLeft = () => {
     received('R', [['DESK', 3, '3.33333']], { date: T(-9) });
     sold('A', [['DESK', 3]]);
     done(deliver([['A', 1, 3]], { id: 'D', date: T(-8) }));
-    done(sendBack('D', [[1, 1]], { id: 'E1', date: T(-5) }));
-    done(sendBack('D', [[1, 1]], { id: 'E2', date: T(-7) }));
-    expect([worth('E1'), worth('E2')]).toEqual([['3.33'], ['3.34']]);
+  };
+  const back = (id: string, quantity: number, day: number) => done(sendBack('D', [[1, quantity]], { id, date: T(day) }));
+
+  it('rule 79: what comes back in parts takes its shares by date', () => {
+    threeLeft();
+    back('E1', 1, -5);
+    back('E2', 1, -7);
+    expect([worth('E1'), worth('E2')]).toEqual([['3.34'], ['3.33']]);
+  });
+
+  it('rule 79: what came back on the day itself comes off first', () => {
+    threeLeft();
+    back('E1', 1, -8);
+    back('E2', 1, -5);
+    back('E3', 1, -5);
+    expect([worth('D'), worth('E1'), worth('E2'), worth('E3')]).toEqual([['-10'], ['3.33'], ['3.34'], ['3.33']]);
+    expect(left()).toEqual(stock(3, 10));
+  });
+
+  it('rule 79: nothing is left to share when the day itself took more than there was', () => {
+    received('R', [['SCREW', 6, '0.005']], { date: T(-9) });
+    sold('A', [['SCREW', 6]]);
+    done(deliver([['A', 1, 6]], { id: 'D', date: T(-8) }));
+    // Each at 0.005, which is 0.01. The delivery takes six of eleven, worth 0.08.
+    for (const id of ['E1', 'E2', 'E3', 'E4', 'E5']) back(id, 1, -8);
+    back('E6', 1, -7);
+    expect([worth('D'), worth('E5'), worth('E6')]).toEqual([['-0.04'], ['0.01'], ['0']]);
+  });
+
+  it('rule 78: a return that is reversed comes in at the average of its day', () => {
+    received('R1', [['DESK', 10, 100]], { date: T(-9) });
+    sold('A', [['DESK', 5]]);
+    done(deliver([['A', 1, 5]], { id: 'D', date: T(-8) }));
+    received('R2', [['DESK', 5, 200]], { date: T(-7) });
+    back('E', 5, -6);
+    expect([worth('E'), left()]).toEqual([['500'], stock(15, 2000)]);
+    done(model.reverseDocument('E', 'E back', { date: T(-4) }));
+    expect([worth('E', T(-5)), worth('E'), worth('E back')]).toEqual([['500'], ['750'], ['-750']]);
+    expect([left('DESK', T(-5)), left()]).toEqual([stock(15, 2000), stock(10, 1500)]);
   });
 
   it('rule 79: a return that is reversed gives its share back', () => {
@@ -393,8 +492,37 @@ describe('margins', () => {
     done(deliver([['A', 1, 4]], { id: 'D2', date: T(-5) }));
     billed('B', [{ goods: ordered('A'), quantity: 4, amount: 720 }], { side: 'sales' });
     expect(model.costs.margins()).toMatchObject([{ cost: '420', margin: '300' }]);
+  });
+
+  it('rule 82: what came back is taken off, unless all of it did', () => {
+    received('R1', [['DESK', 4, 100]], { date: T(-9) });
+    sold('A', [['DESK', 8, { price: 180 }]]);
+    done(deliver([['A', 1, 4]], { id: 'D1', date: T(-8) }));
+    received('R2', [['DESK', 4, 150]], { date: T(-7) });
+    done(deliver([['A', 1, 4]], { id: 'D2', date: T(-6) }));
+    billed('B', [{ goods: ordered('A'), quantity: 7, amount: 1260 }], { side: 'sales' });
+    expect(model.costs.margins()).toMatchObject([{ cost: '875' }]);
     done(sendBack('D2', [[1, 1]]));
-    expect(model.costs.margins()).toMatchObject([{ cost: '420', margin: '300' }]);
+    // 1,000 less 150, for seven.
+    expect(model.costs.margins()).toMatchObject([{ cost: '850', margin: '410' }]);
+    done(sendBack('D1', [[1, 4]]));
+    done(sendBack('D2', [[1, 3]]));
+    expect(model.costs.margins()).toMatchObject([{ cost: '875' }]);
+  });
+
+  it('rule 82: a bill that is reversed keeps its margin, and its reversal has it as minus', () => {
+    received('R', [['DESK', 4, 100]], { date: T(-9) });
+    sold('A', [['DESK', 4, { price: 180 }]]);
+    done(deliver([['A', 1, 4]], { id: 'D', date: T(-8) }));
+    billed('B', [{ goods: ordered('A'), quantity: 4, amount: 720 }], { side: 'sales', date: T(-7) });
+    done(sendBack('D', [[1, 1]], { date: T(-6) }));
+    credited('C', [{ bill: 'B', quantity: 1 }], { side: 'sales', date: T(-6) });
+    billReversed('C', T(-5));
+    billReversed('B', T(-4));
+    expect(model.costs.margins()!.map(({ bill, date, quantity, amount, cost, margin }) => [bill, date, quantity, amount, cost, margin])).toEqual([
+      ['B', T(-7), '4', '720', '400', '320'], ['C', T(-6), '-1', '-180', '-100', '-80'],
+      ['C reversed', T(-5), '1', '180', '100', '80'], ['B reversed', T(-4), '-4', '-720', '-400', '-320'],
+    ]);
   });
 });
 
@@ -430,9 +558,11 @@ describe('the month and the journal', () => {
     expect(model.costs.closings()).toHaveLength(1);
   });
 
-  it('rule 88: an item waits while the rate of its order is missing, however often the job runs', () => {
+  it('rule 88: an item waits while the rate of an order from before the costs is missing, however often the job runs', () => {
+    begin(false);
     bought('P', [['DESK', 10, { price: 8 }]], { partner: 'HOLZ' });
     get('R', 10);
+    model.costs.install();
     model.costs.run();
     expect([model.costs.notValued(), missing(), worth('R')]).toEqual([['DESK'], ['DESK'], ['0']]);
     done(model.money.saveExchangeRate({ currency: 'EUR', from: T(1), buys: '0.8' }));
@@ -490,6 +620,44 @@ describe('the month and the journal', () => {
     billed('O', [{ goods: ordered('P'), quantity: 4, amount: 44 }], { kind: 'settled outside', date: T(-8) });
     closeThrough(-1);
     expect(model.costs.export()).toMatchObject([{ lines: { stock: '104', 'received, not billed': '-60', 'opening stock': '-44' } }]);
+  });
+
+  it('rules 89 and 91: what was settled outside is taken before the credits that name it', () => {
+    bought('P', [['DESK', 10, { price: 10 }]]);
+    get('R', 10, -9);
+    billed('O', [{ goods: ordered('P'), quantity: 10, amount: 110 }], { kind: 'settled outside', date: T(-8) });
+    done(sendBack('R', [[1, 4]], { date: T(-7) }));
+    credited('C', [{ bill: 'O', quantity: 4, amount: 44 }], { date: T(-6) });
+    expect(model.costs.figures(null, T()).settledOutside).toBe('110');
+    closeThrough(-1);
+    // The credit books the other 44 to cost of goods as minus.
+    expect(model.costs.export()).toEqual([{ through: T(-1), lines: { stock: '66', 'opening stock': '-110', 'cost of goods': '44' } }]);
+  });
+
+  it('rules 74 and 91: a credit for all the goods, but not all the money', () => {
+    bought('P', [['DESK', 10, { price: 100 }]]);
+    get('R', 10, -9);
+    billed('B', [{ goods: ordered('P'), quantity: 10, amount: 1000 }], { date: T(-8) });
+    done(sendBack('R', [[1, 10]], { date: T(-7) }));
+    credited('C', [{ bill: 'B', quantity: 10, amount: 900 }], { date: T(-6) });
+    expect(model.costs.creditedShort()).toEqual([{ bill: 'B', line: 1, amount: '100' }]);
+    expect([left(), model.costs.figures(null, T()).billedNotHere]).toEqual([stock(0, 0), '0']);
+    closeThrough(-1);
+    expect(model.costs.export()).toEqual([{ through: T(-1), lines: { 'cost of goods: credited short': '100', 'cost of goods': '-100' } }]);
+  });
+
+  it('rule 91: after a reopening only the journals through that day or an earlier one are taken off', () => {
+    received('R', [['DESK', 10, 10]], { date: T(-9) });
+    const exported = () => (model.costs.export() as Journal[]).map(({ through, lines }) => [through, lines.stock, lines['own use']]);
+    closeThrough(-5);
+    expect(exported()).toEqual([[T(-5), '100', undefined]]);
+    done(model.closeAccounts(T(-7)));
+    done(model.close(T(-7)));
+    issued('I', [['DESK', 1]], { date: T(-6) });
+    closeThrough(-6);
+    expect(exported()).toEqual([[T(-6), '90', '10']]);
+    closeThrough(-4);
+    expect(exported()).toEqual([[T(-4), '-100', undefined]]);
   });
 
   it('rules 90 and 91: an export that is taken back frees its journals', () => {

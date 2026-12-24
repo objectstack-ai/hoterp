@@ -172,7 +172,7 @@ expect(changedWhenClosed(before, books)).toEqual([]);     // nothing in closed a
   journals of an export, without a number for it. Bills and money are `model.money.monthOfMoney` and `model.money.makeExport`.
 - A journal shows what is debited above zero and what is credited below. The accounts go by the names of the fields in Settings, the
   account of an added cost by that of its category.
-- `missing()` and `addedToGone()` are the two lists for Accounts. `orderCosts` shows what each Confirm wrote about an order line.
+- `missing()`, `addedToGone()` and `creditedShort()` are the three lists for Accounts. `orderCosts` shows what each Confirm wrote about an order line.
 
 It leaves out the production of stage 4 (rule 79 for work orders, the kinds *material* and *work*), so a story has either `costs` or
 `making`, not both; who sees which cost on which screen, and
