@@ -72,7 +72,7 @@ a part. Every step and part has a place in its list: a new one comes last, and a
 order: the line grid numbers all lines of the list again when one is added, moved or deleted there, so a place never names a
 line, and it can change on a line that cannot be changed otherwise. *Machine stands still* is written on every unfinished job
 of a machine by whatever begins or ends a standstill of it, in the same transaction; a new job and a reopened one take it from
-the machine.
+the machine, and Finish and Cancel set it to no.
 
 Every document number has six digits, as in stage 1. *Hours worked* is above zero, with at most 2 decimals. *First due at* and
 the run before are zero or more, with at most 2 decimals. A part is a stock item and its quantity follows rule 1; rule 2 is
@@ -239,7 +239,10 @@ posted movement stays for good and is made inactive. A group that has machines i
      progress, with a warehouse, puts every part that has not been asked for on one draft issue with the reason *own use* that
      names the job, one line each, and tells the warehouse's keeper. Stock hands them out and posts, as any issue: rules 1 to 17
      apply unchanged. A part that has been asked for cannot be changed or deleted, only moved in the list; when its line or
-     draft is deleted, or its issue is reversed, it can be asked for again. Nothing left to ask for: no draft is made.
+     draft is deleted, or its issue is reversed, it can be asked for again. It counts as asked for only while the movement with the
+     line it was last put on is an issue that names this job. So a draft that is pointed at another job or at none, or made a transfer or
+     a receipt, leaves the part free, until it is pointed back. When the part was asked for again before that, the first draft is an issue
+     like one made by hand. Nothing left to ask for: no draft is made.
 173. An issue with the reason *own use* and a receipt with the reason *brought back* may name a machine, or a job and then has
      the job's machine. On any other movement both fields are emptied when it is saved, as stage 1 empties what a type has no
      use for. The job may be in any state: parts are often written down afterwards. Parts brought back unused are such a
@@ -255,11 +258,12 @@ posted movement stays for good and is made inactive. A group that has machines i
 **Notices**
 
 174. Told in their inbox:
-     - who a job is assigned to, when it is made or given to them, unless they did that themselves;
+     - who a job is assigned to, when it is made or given to them;
      - the same person and the person responsible for the machine, when a job becomes overdue;
      - who reported a fault, or pressed Finish on the job that found it (rule 165), when it is done or cancelled;
      - the keeper of the warehouse, when parts are asked for.
-     Each comes once, and one person gets one notice of one thing. A job that is no longer overdue, for whatever reason (a
+     Nobody is told what they did themselves, except that a job is overdue. Each comes once, and one person gets one notice of
+     one thing. A job that is no longer overdue, for whatever reason (a
      reading deleted or corrected, a later *due on*, a Reopen after it was done), and becomes overdue again is told again.
      Someone who is banned, no longer a member, or missing is replaced as in rule 25. The inbox shows a notice when the app is
      open, with the number of unread ones on the bell; nothing rings a phone. Whoever reports a machine that stands still, and
@@ -309,7 +313,9 @@ capability adds no right of its own: the table says what the two sets may do. *S
 - **Calendar** of jobs by *planned for*, for everybody or one person. A job exists only from its days before on; further ahead,
   **Coming up** lists the active plans by *next due on*, those past their date first.
 - Next to a *due at* stands what the meter will show then, after a replacement too.
-- **Home:** machines standing still, open repairs, overdue maintenance, and meters not read for 30 days on machines whose plans need them.
+- **Equipment Overview**, first in its menu group: machines standing still, open repairs, overdue maintenance, and meters not
+  read for 30 days on machines whose plans need them. Home stays as stage 1 made it, for the reason stage 2 gives. After sign-in
+  technicians and whoever plans maintenance see this page first.
 - **Reports:** standstill hours and number of breakdowns by machine and month; parts taken, and parts brought back, by machine
   and item; done jobs by machine with hours worked; and, for those who see it, the cost of outside work by machine, as a
   report of its own, because a report that names the cost is refused whole to who may not see it.
@@ -340,14 +346,14 @@ the items: blades, belts, filters, oil.
 |---|---|
 | Stock movement | two optional fields, *equipment* and *maintenance job*, on issues for own use and receipts of goods brought back, set while it is a draft and emptied on others |
 | Copy | takes both over |
-| Home and menu | the entries above |
+| Menu | the entries above |
 
 This is written against stage 1's design with the reason *brought back* for a receipt; there *posted* alone means that a
 movement is in force. Post empties the two fields on a movement that has no use for them, as it empties a warehouse. Nothing
-else of posting, reversing and counting is touched, and no number in stage 1's examples changes. The shared files (the
-movement with its hook and Copy, menu, Home, permission sets, positions, capabilities, every `index.ts`) are also written by
-the skeletons of other stages: skeleton PRs land one after the other, never at the same time. The order is stage 2's first
-part (2A), then this one, then production's main part (4A), then stage 3, and each takes main in before it starts.
+else of posting, reversing and counting is touched, and no number in stage 1's examples changes. The shared files (the movement
+with its hook and Copy, menu, the page after sign-in, permission sets, positions, capabilities, every `index.ts`) are also
+written by the skeletons of other stages: skeleton PRs land one after the other, never at the same time. The order is stage 2's
+first part (2A), then this one, then production's main part (4A), then stage 3, and each takes main in before it starts.
 
 ## Left out
 
