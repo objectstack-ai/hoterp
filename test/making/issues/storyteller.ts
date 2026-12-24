@@ -141,7 +141,7 @@ const MAKING_ACTS: { [Does in MakingStep['do']]?: MakingAct<Does> } = {
 };
 
 /** The drafts that Issue and Return have just made get their names, and what the buttons said about the rest is compared. */
-const nameDrafts = async (step: AnyStep, { room, documents }: Shop, { answer }: Did, expected: ReturnType<typeof play>) => {
+const nameDrafts = async (step: AnyStep, { room, documents }: Shop, { answer }: Did, expected: ReturnType<typeof play>, model: Model) => {
   if ((step.do !== 'issue materials' && step.do !== 'return materials') || !expected.ok) return;
   const { made = [], missing = [], drafts = [] } = expected;
   const inApp = await room.rows('erp_material_issue');
@@ -154,10 +154,15 @@ const nameDrafts = async (step: AnyStep, { room, documents }: Shop, { answer }: 
   }
   // Nothing was left to hand out: the second calculation says so with no draft, and the app refuses. It names the drafts that hold the goods.
   const said = answer!.message!;
+  // The second calculation also names a draft of another order that asks for goods of which none are there. It holds nothing, so the app does not.
+  const holds = (name: string) => {
+    const { order, warehouse, lines } = model.making.issue(name);
+    return order === step.order || lines.some(({ item }) => missing.some((one) => one.item === item && one.warehouse === warehouse) && Number(model.available(item, warehouse).free) > 0);
+  };
   expect(inApp.map(({ issue_number }) => issue_number).filter((number) => said.includes(number)).sort(), said)
-    .toEqual(drafts.map((name) => inApp.find(({ id }) => id === documents.get(name)!.id)!.issue_number).sort());
+    .toEqual(drafts.filter(holds).map((name) => inApp.find(({ id }) => id === documents.get(name)!.id)!.issue_number).sort());
   // Goods that are there and all on drafts are not called missing.
-  if (!drafts.length) for (const { item } of missing) expect(said).toContain(item);
+  if (!drafts.some(holds)) for (const { item } of missing) expect(said).toContain(item);
 };
 
 const QUANTITIES = {
@@ -301,7 +306,7 @@ export const tellMakingStories = (
         const named = expected.ok ? (expected.again ?? []).map(({ item, batch, warehouse }) => item + (batch === null ? '' : ` (${batch})`) + (warehouse ? ` in ${warehouse}` : '')).sort() : [];
         expect(again, name).toEqual(named);
         try {
-          await nameDrafts(step, shop, did, expected);
+          await nameDrafts(step, shop, did, expected, model);
           if (did.ok && step.do in MAKING_ACTS) await expectSameWork(shop, model);
         } catch (error) {
           throw new Error(`After ${name}: ${(error as Error).message}`, { cause: error });

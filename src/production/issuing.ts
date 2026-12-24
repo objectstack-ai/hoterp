@@ -29,7 +29,10 @@ export interface Issuing {
   draftsOf(work_order: string, kind: 'issue' | 'return', book: Book, items: Map<string, Record<string, unknown>>): Promise<DraftLine[]>;
   /** Makes a draft of today for each warehouse with the lines that `lines` has for it, numbered from 1, and gives the documents. */
   makeDrafts(kind: 'issue' | 'return', order: WorkOrder, lines: Map<string, Record<string, unknown>[]>): Promise<Record<string, unknown>[]>;
-  /** Writes records of an order that is held, each with other values. Many at once: a body that waits for one after the other loses some milliseconds at each. */
+  /**
+   * Writes records of an order that is held, each with other values. Many at once: a body that waits for one after the other loses some milliseconds at each. When
+   * one is refused, the others are waited for before the transaction ends.
+   */
   updateAll(object: string, records: { id: string }[]): Promise<void>;
 }
 export interface Book {
@@ -64,7 +67,10 @@ const IssueLine = ctx.api.object('erp_material_issue_line');
 const itemsOf = (records) => byId('erp_item', records.map(({ item }) => item));
 const batchKey = (material, batch) => material + '|' + (batch || '-');
 const updateAll = async (object, records) => {
-  for (const some of inChunks(records, 100)) await Promise.all(some.map((record) => ctx.api.object(object).update(record)));
+  for (const some of inChunks(records, 100)) {
+    const refused = (await Promise.allSettled(some.map((record) => ctx.api.object(object).update(record)))).find(({ status }) => status === 'rejected');
+    if (refused) throw refused.reason;
+  }
 };
 const makeDrafts = async (kind, order, made) => {
   const issues = [];

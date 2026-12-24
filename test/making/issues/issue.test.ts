@@ -259,4 +259,40 @@ describe('Materials are issued for a work order', () => {
     expect(await add({ material: 2, quantity: 1 })).toMatchObject({ ok: true });
     expect(await shop.linesOf(draft)).toEqual([[2, 'LEG', null, 1]]);
   });
+
+  it('rule 110: the materials are looked at again when an issue is posted', async () => {
+    await shop.holds({ LEG: 5, TOP: 5 });
+    const [a, b] = [await shop.released('DESK', 10), await shop.released('DESK', 10)];
+    const draft = await shop.draftIssue(a.id, { lines: [{ material: 2, quantity: 1 }] });
+    const mine = await shop.material(a.id, 'LEG');
+    // Written beneath the app, which keeps a person from it.
+    await shop.write('erp_work_order_material', { id: mine.id, item: shop.idOf('OIL') });
+    expect(await shop.post(draft)).toMatchObject({ code: 'NOT_THE_MATERIALS_ITEM', message: expect.stringContaining('OIL and not LEG') });
+    await shop.write('erp_work_order_material', { id: mine.id, item: shop.idOf('LEG') });
+    // A draft can be moved to another order.
+    const move = (to: string) => shop.call('clerk', 'PATCH', `/data/erp_material_issue/${draft}`, { work_order: to });
+    expect(await move(b.id)).toMatchObject({ ok: true });
+    expect(await shop.post(draft)).toMatchObject({ code: 'MATERIAL_NOT_OF_ORDER', message: expect.stringMatching(`belongs to ${a.number}.*for ${b.number}`) });
+    expect(await move(a.id)).toMatchObject({ ok: true });
+    // One that a line names stays, and stays on its order.
+    await shop.reopen(a.id);
+    expect(await shop.remove('erp_work_order_material', mine.id)).toMatchObject({ ok: false, status: 409 });
+    expect(await shop.edit('erp_work_order_material', mine.id, { work_order: b.id })).toMatchObject({ ok: false });
+    await shop.release(a.id);
+    expect(await shop.post(draft)).not.toHaveProperty('code');
+    expect((await shop.onHand())['LEG MAIN']).toBe(4);
+  });
+
+  it('rule 110: an order has at most 200 materials', async () => {
+    await shop.holds({ OIL: 5, LEG: 5 });
+    const { id, number } = await shop.draft('DESK', 1, { bill: null });
+    for (let i = 0; i < 199; i++) await shop.seed('erp_work_order_material', { work_order: id, line_number: i + 1, item: shop.idOf('SCREW'), base_unit: (await shop.row('erp_item', shop.idOf('SCREW'))).base_unit, base_quantity: 1, how_taken: 'by_hand', warehouse: shop.idOf('MAIN') });
+    await shop.release(id);
+    // The last one that finds room, and one too many.
+    await shop.issued(id, [{ item: 'OIL', quantity: 1 }]);
+    const refused = await shop.post(await shop.draftIssue(id, { lines: [{ item: 'LEG', quantity: 1 }] }));
+    expect(refused).toMatchObject({ code: 'TOO_MANY_MATERIALS', message: expect.stringContaining(number) });
+    await shop.issued(id, [{ item: 'OIL', quantity: 1 }]);
+    expect(await shop.materials(id)).toHaveLength(200);
+  });
 });

@@ -34,6 +34,8 @@ describe('Issues and returns with several people at once', () => {
   afterAll(async () => {
     // After everything below, on hand is the sum of the ledger, and every order says what its documents say.
     if (shop) {
+      // The database broke no deadlock, also none that was tried again.
+      expect(shop.app.serverLog()).not.toMatch(/deadlock/i);
       expect(await ledgerDifferences(shop.app.database, TABLES)).toEqual([]);
       await shop.workAddsUp();
     }
@@ -104,6 +106,33 @@ describe('Issues and returns with several people at once', () => {
       const answers = await Promise.all([shop.post(back, clerks[0]), shop.reverse(issue, managers[0])]);
       expect(outcomes(answers), `round ${round}`).toEqual({ ok: 1, LESS_USED_THAN_ZERO: 1 });
       expect(await inMain(part)).toBe(answers[0].code ? 10 : 7);
+    }
+  });
+
+  it('rule 113: two returns of the same goods at once: no more comes back than was used', async () => {
+    for (let round = 0; round < 5; round++) {
+      const [part] = await items(10);
+      const id = await order([[part, 1]]);
+      await shop.issued(id, [{ item: part, quantity: 5 }], {}, clerks[0]);
+      const backs = await Promise.all(clerks.slice(0, 2).map((clerk) => shop.draftIssue(id, { kind: 'return', lines: [{ item: part, quantity: 3 }] }, clerk)));
+      expect(outcomes(await Promise.all(backs.map((back, i) => shop.post(back, clerks[i])))), `round ${round}`).toEqual({ ok: 1, LESS_USED_THAN_ZERO: 1 });
+      expect(await inMain(part)).toBe(8);
+    }
+  });
+
+  it('rule 107: Finish beside Post: the issue is posted first, or it is refused', async () => {
+    for (let round = 0; round < 8; round++) {
+      const [part] = await items(10);
+      const id = await order([[part, 1]]);
+      const draft = await shop.draftIssue(id, { lines: [{ item: part, quantity: 5 }] }, clerks[0]);
+      const finish = () => shop.press('erp_work_order', 'erp_finish_work_order', id, 'production', { finish_anyway: true });
+      const wait = (ms: number) => new Promise((done) => { setTimeout(done, ms); });
+      // Now one is ahead and now the other.
+      const [posted, finished] = await Promise.all([wait(round % 2 ? 60 : 0).then(() => shop.post(draft, clerks[0])), wait(round % 2 ? 0 : 60).then(finish)]);
+      expect(finished, `round ${round}: ${finished.message}`).toMatchObject({ ok: true });
+      if (posted.code) expect(posted, `round ${round}`).toMatchObject({ code: 'WORK_ORDER_NOT_RELEASED' });
+      expect([await inMain(part), ...(await shop.numbersAt(id, 1, 'issued'))]).toEqual(posted.code ? [10, 0] : [5, 5]);
+      expect((await shop.rows('erp_work_order', { id }))[0].status).toBe('finished');
     }
   });
 
