@@ -849,6 +849,7 @@ describe('reports', () => {
     for (const [index, [order, operation, person]] of starts.entries()) {
       expect(model.making.start(order, operation, person, 'again')).toEqual({ ok: true, made: [], drafts: [`S${index}`] });
     }
+    expect(model.making.start('A', 10, 'Ann', 'again', ['clerk'])).toEqual(refusedBy('role'));
     // Saved again as a draft, it stays the work that Ann started.
     ok(model.making.saveReport({ id: 'S0', order: 'A', operation: 10, good: 3 }));
     ok(model.making.report({ order: 'A', operation: 10, good: 1 }, 'Ann', 'x'));
