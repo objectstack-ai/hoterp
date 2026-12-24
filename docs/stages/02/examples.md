@@ -1151,3 +1151,75 @@ confirmed.
 **Answer.** Reserved 2 and 8, then 6 and 4. Free 0.
 
 Rules 31, 41.
+
+## From the second calculation
+
+### EX-02-116 A box that changes under a draft
+
+MAIN holds 1,000 SCREW. An order for 5 boxes is confirmed and *Deliver* is pressed. On the draft the quantity is changed to 2 boxes.
+Then a box is changed to hold 250, and *Deliver* is pressed again. The first draft is posted, then the second.
+
+**Answer.** Ordered 1,000. The first draft was saved as 400 pieces and now counts for 500, as posting takes it. The second draft has
+500 pieces. Both are posted: delivered 500, then 1,000; open 0, on hand 0.
+
+Rules 2, 33, 35, 36.
+
+### EX-02-117 Goods on a draft are not proposed again
+
+MAIN holds 10 DESK. NORTH's order for 3 is confirmed and *Deliver* is pressed. SOUTH's order A, set to reserve by hand, has two lines
+of 4 DESK and is confirmed; *Deliver* is pressed on it twice. SOUTH's order B for 2, also set to reserve by hand, is confirmed and
+*Deliver* is pressed. The two drafts are posted.
+
+**Answer.** NORTH's draft has its 3 reserved pieces and takes nothing from the 7 that are free. A's first draft has 4 and 3. The
+second press makes none, and neither does the press on B: the 7 are on A's draft, and the answers name it. Posted: on hand 0, A's
+second line open 1, B open 2.
+
+Rules 36, 41.
+
+### EX-02-118 A percentage that is lowered
+
+DESK may exceed the order by 10 percent, MAIN holds 30. An order for 10 is confirmed and 11 are delivered. 1 is returned without
+replacement. Then the percentage is set to 0, and the return is reversed. A second order for 10 is confirmed, and a delivery of 11
+for it is posted.
+
+**Answer.** The reversal is posted, as it neither raises *delivered* nor lowers *to be replaced*: delivered 11, returned 0, open 0,
+on hand 19. The 11 for the second order are refused: at most 10 now. On hand 19, 10 of them reserved.
+
+Rules 35, 40.
+
+### EX-02-119 An expired batch goes back with a good one
+
+SOUTH's order for 3 GLUE is confirmed. A purchase order to PAINTCO has a line of 3 GLUE that names SOUTH's line and a line of 3 GLUE
+that names none. The first is received as batch L1, the second as L2, both expiring T+30. Then the expiry of L1 is corrected to T−1.
+A return to PAINTCO has the 3 of L1 and the 3 of L2, without replacement; then another return has only the 3 of L1. What if L1 had
+not expired?
+
+**Answer.** After the receipt: reserved 3, free 3. After the correction: usable 3, reserved 3, free 0. The first return is refused:
+the 3 of L1 take no usable stock out, so nothing is released for them, and without L2 nothing usable would be left for 3 reserved.
+The second is posted: on hand 3 of L2, reserved 3, free 0. With L1 still good the first return is posted: it releases SOUTH's 3, and
+on hand is 0.
+
+Rules 16, 42, 45.
+
+### EX-02-120 A price that comes later
+
+PAINTCO has no price for OIL. A purchase order to PAINTCO for 10 litres of OIL, without a price, is confirmed, and 4 litres are
+received. Then PAINTCO's price is entered: 2.50 USD a litre. The other 6 litres are received. *Copy* is pressed. The first order is
+reopened, its line is set to 12 litres, and it is confirmed.
+
+**Answer.** After the second receipt the line still has no price and the total is 0.00: no action looks for one on a line that is
+there. The copy's line has 2.50, amount 25.00. The reopened line gets 2.50 when it is saved: amount 30.00, total 30.00, revision 2,
+open 2.
+
+Rules 27, 28, 30, 31.
+
+### EX-02-121 A unit changed and changed back
+
+An order to MILL for 3 boxes of SCREW, without a price, is confirmed. Then a box is changed to hold 250, and the order is reopened.
+In case A the line is saved as 600 pieces and then as 3 boxes again. In case B only the quantity is changed, to 4 boxes. The order
+is confirmed and *Receive* is pressed.
+
+**Answer.** Until the second Confirm ordered stays 600. A: ordered 750; the draft has 3 boxes. B: ordered 800, because the unit was
+never changed; the draft has 800 pieces. Revision 2 in both.
+
+Rules 26, 30, 36.
