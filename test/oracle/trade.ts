@@ -8,6 +8,7 @@
 import { formatDecimal, parseDecimal, PLACES, roundHalfAway } from './decimal';
 import { ADMINISTRATOR, may, type Act, type PermissionSet } from './roles';
 import { compare, keyOf, refuse, type Again, type Broken, type Change, type Day, type Decimal, type Left, type Stock } from './stock';
+import { createUndo } from './undo';
 
 /** A customer or a supplier. */
 export interface Partner {
@@ -146,24 +147,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
   let lastNumber = 0;
   const beyondNoticed = new Set<string>();
 
-  // ---- Changes that a refusal takes back ----
-
-  const undo: (() => void)[] = [];
-  const set = <T extends object>(target: T, patch: Partial<T>) => {
-    const before = Object.fromEntries(Object.keys(patch).map((key) => [key, target[key as keyof T]])) as Partial<T>;
-    undo.push(() => void Object.assign(target, before));
-    Object.assign(target, patch);
-  };
-  /** An answer whose refusal leaves no trace. */
-  const act = (work: Parameters<typeof stock.answer>[0]) => stock.answer(() => {
-    undo.length = 0;
-    try {
-      return work();
-    } catch (error) {
-      for (const back of undo.reverse()) back();
-      throw error;
-    }
-  });
+  const { set, act } = createUndo(stock.answer);
 
   // ---- Looking things up ----
 
@@ -227,11 +211,11 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
   /** Rule 28: the price found for a line, or `null`. */
   const findPrice = (order: Pick<StoredOrder, 'kind' | 'partner' | 'currency' | 'date'>, line: Pick<StoredLine, 'item' | 'unit' | 'perUnit'>) => {
     const item = itemOf(line.item);
-    const inLineUnit = (price: Decimal, unit: string): bigint => {
+    const inLineUnit = (price: Decimal, unit: string): bigint | null => {
       const exact = parseDecimal(price)!;
       if (unit === line.unit) return exact;
-      const perUnit = line.perUnit ?? known(item.units.get(line.unit), `${line.unit} of ${line.item}`);
-      return roundHalfAway(exact * perUnit, ONE) / ONE;
+      const perUnit = line.perUnit ?? item.units.get(line.unit);
+      return perUnit === undefined ? null : roundHalfAway(exact * perUnit, ONE) / ONE;
     };
     if (order.kind === 'purchase') {
       const offer = supplierItems.get(keyOf(line.item, order.partner));
@@ -245,7 +229,9 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
           .filter((one) => one.item === line.item && one.unit === unit && one.customer === customer)
           .filter((one) => one.currency === order.currency && one.from <= order.date)
           .sort((a, b) => compare(b.from, a.from))[0];
-        if (latest) return inLineUnit(latest.price, unit);
+        // `null` where the line's unit is lost, so that a price for the base unit cannot be converted: the search goes on.
+        const price = latest ? inLineUnit(latest.price, unit) : null;
+        if (price !== null) return price;
       }
     }
     return null;
@@ -261,7 +247,8 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
 
   // ---- Orders ----
 
-  const saveOrder = (given: Order, by: PermissionSet[]) => {
+  /** `isCopy`: nobody enters the lines, so a unit that an item has lost comes along, and Confirm refuses it. */
+  const saveOrder = (given: Order, by: PermissionSet[], isCopy = false) => {
     allow(by, WRITES[given.kind].order);
     const before = orders.get(given.id);
     if (!before) notTaken(given.id);
@@ -317,6 +304,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
       }
       return saved;
     });
+    if (!isCopy) stock.checkUnits(given.lines, before?.lines);
 
     const gone = before?.lines.filter((old) => !lines.some((line) => line.line === old.line)) ?? [];
     dropLines(given.id, gone);
@@ -431,7 +419,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
       lines: lines.filter((line) => parseDecimal(line.quantity)! > 0n).map(({ item, quantity, unit, warehouse, price, discount }) => ({
         item, quantity, unit, warehouse: warehouse ?? undefined, price: price === null ? null : formatDecimal(price), discount: formatDecimal(discount),
       })),
-    }, by);
+    }, by, true);
   };
 
   // ---- Reserving ----
@@ -518,6 +506,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     const before = documents.get(document.id);
     if (!before) notTaken(document.id);
     else if (before.status !== 'draft') refuse(8, `${document.id} is already ${before.status}`);
+    stock.checkUnits(lines, before?.lines);
     const first = lines[0] && orderOf(lines[0].order);
     documents.set(document.id, {
       ...document, ...stock.numbered<Omit<StoredDocumentLine, 'line'> & { line?: number }>(lines, before),
@@ -791,6 +780,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
       if (line.item !== item || line.warehouse !== warehouse) return sum;
       return order.kind === 'purchase' ? sum + openOf(order, line) : sum - openOf(order, line);
     }, 0n),
+    reserved: reservedIn,
     names: (item: string) => allLines().some(({ line }) => line.item === item),
     hasOpenLines: (warehouse: string) => allLines().some(({ order, line }) => line.warehouse === warehouse && openOf(order, line) > 0n),
   } satisfies typeof stock.orders);

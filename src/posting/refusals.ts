@@ -88,6 +88,11 @@ const REFUSALS = {
     status: 409,
     params: ['item'],
   },
+  ITEM_CODE_ON_TOO_MANY_ROWS: {
+    message: 'The code of {{item}} cannot change, because its stock and reorder levels together are more than 1,000 rows, and each holds the code.',
+    status: 409,
+    params: ['item'],
+  },
   BASE_UNIT_IS_OTHER_UNIT: {
     message: '{{item}} already has this as one of its other units. Delete it there first, or choose another base unit.',
     status: 409,
@@ -204,6 +209,18 @@ const REFUSALS = {
     },
   },
 
+  // 15: a batch and its item
+  ITEM_HAS_BATCHES: {
+    message: '{{item}} has batches, so it stays kept in batches. Delete its batches first.',
+    status: 409,
+    params: ['item'],
+  },
+  ITEM_WITHOUT_BATCHES: {
+    message: '{{item}} is not kept in batches, so it cannot have a batch. Leave the batch out, or correct the item.',
+    status: 400,
+    params: ['item'],
+  },
+
   // 15, 16: batches on a line
   BATCH_MISSING: {
     message: 'Line {{line}}: {{item}} is kept in batches. Choose the batch.',
@@ -305,6 +322,24 @@ const REFUSALS = {
 
   // A barcode has one answer, across items and their other units
   BARCODE_UNKNOWN: { message: 'Line {{line}}: no item or unit has the barcode {{barcode}}.', status: 400, params: ['line', 'barcode'] },
+  // unit, named_unit: codes such as XBX, not names
+  BARCODE_CONTRADICTS: {
+    message:
+      'Line {{line}}: {{barcode}} is {{item}} in {{unit}}, but the line says {{named_item}} in {{named_unit}}. Enter the item and the unit, or only the barcode.',
+    status: 400,
+    params: ['line', 'barcode', 'item', 'unit', 'named_item', 'named_unit'],
+    reasons: {
+      // The item is the barcode's, and the line has its base unit, which nobody may have typed.
+      base_unit: {
+        message:
+          'Line {{line}}: {{barcode}} is {{item}} in {{unit}}, but the line says {{named_item}} in {{named_unit}}. Choosing an item fills in its base unit. If {{unit}} is right, enter it under Unit, or scan on a new line without choosing the item.',
+      },
+      item: { message: 'Line {{line}}: {{barcode}} is {{item}}, but the line says {{named_item}}. Enter the item, or only the barcode.' },
+      unit: {
+        message: 'Line {{line}}: {{barcode}} is {{item}} in {{unit}}, but the line says {{named_unit}}. Enter the item and the unit, or only the barcode.',
+      },
+    },
+  },
   BARCODE_TAKEN: { message: 'The barcode {{barcode}} already belongs to {{item}}.', status: 409, params: ['barcode', 'item'] },
 
   // The tree of item groups

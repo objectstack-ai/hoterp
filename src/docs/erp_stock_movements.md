@@ -24,14 +24,18 @@ more. A posted mistake is put right by reversing the movement.
 2. Choose the **Type**, then the **Reason** and the warehouse. A transfer has no reason, but two warehouses.
 3. Leave **Date** empty for today. If the goods moved earlier, enter that day. A later day than today is not possible.
 4. Press **Add line** for each item. Choose the item, or put the cursor in **Barcode** and scan. Enter the quantity.
-5. Press **Create**. The new draft opens. To change it later, open it and press **Edit**, then **Save**.
+5. Press **Create**. The new draft opens. To change it later, open it and press **Edit**. Head and lines open in a window:
+   change them there and press **Update**. **Post** is out of reach until you have saved or cancelled.
 
 - **Unit.** A line starts in the item's base unit. To receive screws by the box, scan the code on the box, or write the code of the
   unit in **Unit**: `XBX` is a box. The usual ones are in [Codes of Units](./erp_stock_master_data.md#codes-of-units). If you do not
   know the code, write the word, such as *box*: the line is not saved, and the message names the codes this item has. After saving, the
   line shows how many base units that is.
 - **Barcode.** An item has a barcode, and so may each of its other units: scanning the code on a box enters the item *and* the unit
-  *box*. The code is looked up when you save, and the field is then empty again. It replaces whatever item the line had.
+  *box*. The code is looked up when you save, and the field is then empty again. Scanned on a line that is saved already, it
+  replaces the item and the unit of that line. If you choose the item **and** scan, the two must say the same. Otherwise the line is not
+  saved, and the message names both. Choosing an item fills in its base unit, so a box that is scanned after choosing the item is refused
+  too: enter the unit of the box under **Unit**, or delete the line and scan on a new one without choosing the item.
 - **Batch.** An item kept in batches needs its batch on every line. Create the batch first if the goods are new.
 - **Unit cost.** Stock managers, and whoever holds *Sees Costs*, may note on a receipt what one unit cost.
 - **Supplier, customer and their document number** are optional. They let you find a movement by the number on a delivery note.

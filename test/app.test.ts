@@ -35,3 +35,35 @@ describe('the app boots and is served to a signed-in user', () => {
     expect(config.manifest?.version).toBe(pkg.version);
   });
 });
+
+// The platform fills a number up with zeros to its scale, so 3 pieces would be shown as 3.00000.
+it('a quantity is shown without zeros at its end', () => {
+  const quantities = config.objects!.flatMap((object) =>
+    Object.entries(object.fields as Record<string, { type: string; scale?: number; unitConfig?: { unitMode?: string } }>)
+      .filter(([, { type, unitConfig }]) => type === 'number' && unitConfig?.unitMode === 'record')
+      .map(([name, { scale }]) => [`${object.name}.${name}`, scale]));
+  expect(quantities.length).toBeGreaterThan(5);
+  expect(quantities.filter(([, scale]) => scale !== undefined)).toEqual([]);
+});
+
+// The platform sorts a link by the id of its record, which nobody can follow. Such a list stores what it is sorted by, as `item_code`.
+describe('the order of the lists', () => {
+  const fieldsOf = new Map(config.objects!.map((object) => [object.name, object.fields as Record<string, { type: string }>]));
+  const sorts: { object: string; field: string }[] = [];
+  const walk = (node: unknown, object?: string): void => {
+    if (typeof node !== 'object' || node === null) return;
+    const { sort, data, objectName, childObject, ...rest } = node as Record<string, any>;
+    const here = childObject ?? objectName ?? data?.object ?? object;
+    for (const { field } of Array.isArray(sort) ? sort : []) sorts.push({ object: here, field });
+    for (const child of Object.values({ ...rest, data })) walk(child, here);
+  };
+  walk([config.views, config.pages]);
+
+  it('follows what a row stores itself, and never a link', () => {
+    expect(sorts.length).toBeGreaterThan(20);
+    for (const { object, field } of sorts) {
+      const { type } = fieldsOf.get(object)?.[field] ?? { type: ['created_at', 'updated_at'].includes(field) ? 'datetime' : `unknown on ${object}` };
+      expect(['text', 'autonumber', 'number', 'date', 'datetime'], `${object}.${field}`).toContain(type);
+    }
+  });
+});

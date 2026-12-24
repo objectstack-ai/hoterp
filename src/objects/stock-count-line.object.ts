@@ -1,5 +1,6 @@
 import { F, P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
+import { atMostFiveDecimals, QUANTITY } from './quantity.js';
 
 /**
  * One item and batch of a count. What the system held is shown to those who post counts only, so that nobody counts
@@ -23,11 +24,10 @@ export const StockCountLine = ObjectSchema.create({
       deleteBehavior: 'cascade',
       inlineEdit: 'grid',
       inlineTitle: 'Lines',
-      // Narrow enough that the item and the quantity are on a phone together. `autofill: false`: the grid would copy the
-      // chosen item's barcode into the line, where it stays when an item without one is chosen after it, and a barcode sets the item.
+      // Narrow enough that the item and the quantity are on a phone together.
       inlineColumns: [
-        { name: 'barcode', width: 120 },
-        { name: 'item', width: 140, autofill: false },
+        { name: 'scanned_barcode', width: 120 },
+        { name: 'item', width: 140 },
         { name: 'counted_quantity', width: 90 },
         { name: 'batch', width: 140 },
       ],
@@ -36,8 +36,8 @@ export const StockCountLine = ObjectSchema.create({
     },
     // The line hook and Load Stock write it: nobody sets a number, so none is there twice.
     line_number: { type: 'number', label: 'Line', scale: 0, readonly: true },
-    // The line hook looks the barcode up, fills in the item, and empties this field.
-    barcode: {
+    // The line hook looks the barcode up, fills in the item, and empties this field. Its name: as on a movement line.
+    scanned_barcode: {
       type: 'text',
       label: 'Barcode',
       maxLength: 100,
@@ -47,7 +47,7 @@ export const StockCountLine = ObjectSchema.create({
       type: 'lookup',
       label: 'Item',
       reference: 'erp_item',
-      requiredWhen: P`isBlank(record.barcode)`,
+      requiredWhen: P`isBlank(record.scanned_barcode)`,
       deleteBehavior: 'restrict',
       descriptionField: 'code',
     },
@@ -60,10 +60,8 @@ export const StockCountLine = ObjectSchema.create({
       dependsOn: ['item'],
     },
     counted_quantity: {
-      type: 'number',
+      ...QUANTITY,
       label: 'Counted',
-      precision: 15,
-      scale: 5,
       min: 0,
       inlineHelpText: "In the item's base unit. Leave empty what was not counted; 0 means none were there.",
     },
@@ -74,22 +72,18 @@ export const StockCountLine = ObjectSchema.create({
       inlineHelpText: 'When the quantity was first saved. To count again, empty the quantity, save, and enter it anew.',
     },
     system_quantity: {
-      type: 'number',
+      ...QUANTITY,
       label: 'In the System',
       readonly: true,
-      precision: 15,
-      scale: 5,
       requiredPermissions: ['erp_post_count'],
       inlineHelpText: 'What the system held at the time of counting, as worked out by Work Out Differences or by Post.',
     },
     difference: {
-      type: 'number',
+      ...QUANTITY,
       label: 'Difference',
       readonly: true,
-      precision: 15,
-      scale: 5,
       requiredPermissions: ['erp_post_count'],
-      expression: F`has(record.counted_quantity) && record.counted_quantity != null && has(record.system_quantity) && record.system_quantity != null ? double(record.counted_quantity) - double(record.system_quantity) : null`,
+      expression: F`has(record.counted_quantity) && record.counted_quantity != null && has(record.system_quantity) && record.system_quantity != null ? round((double(record.counted_quantity) - double(record.system_quantity)) * 100000.0) / 100000.0 : null`,
     },
     // An empty batch would not collide in a unique index, so the index is on this text.
     batch_key: {
@@ -100,5 +94,6 @@ export const StockCountLine = ObjectSchema.create({
       expression: F`has(record.batch) && record.batch != null ? record.batch : '-'`,
     },
   },
+  validations: [atMostFiveDecimals('counted_quantity', 'Line {{ record.line_number }}: the counted quantity')],
   indexes: [{ fields: ['stocktake', 'item', 'batch_key'], unique: 'organization' }],
 });

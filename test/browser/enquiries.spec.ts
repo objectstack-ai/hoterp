@@ -55,8 +55,8 @@ test.describe('on a phone', () => {
 
     await page.getByRole('link', { name: 'Back to the app menu' }).click();
     await page.getByText('On Hand', { exact: true }).click();
-    await expect(page.getByRole('button', { name: /^DESK · Main Warehouse · Desk On Hand 22\.00000 piece/ })).toBeVisible();
-    await expect(page.getByRole('button', { name: /^GLUE · Main Warehouse · Glue L1 .* On Hand 3\.78500 kilogram/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^DESK · Main Warehouse · Desk On Hand 22 piece/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^GLUE · Main Warehouse · Glue L1 .* On Hand 3\.785 kilogram/ })).toBeVisible();
     await expect(page.getByText('4 records')).toBeVisible();
     await expect(page.getByText('L3')).toBeHidden();
 
@@ -137,7 +137,20 @@ test('a clerk looks up the stock on a past date, and the ledger behind it', asyn
 
   await page.goto(`${room.app.origin}/_console/apps/app.objectstack.hoterp/erp_stock_ledger`);
   await expect(page.getByRole('row').filter({ hasText: 'DESK' })).toHaveCount(3);
-  await expect(page.getByRole('row').filter({ hasText: 'DESK' }).filter({ hasText: '-8.00000 piece' })).toBeVisible();
+  await expect(page.getByRole('row').filter({ hasText: 'DESK' }).filter({ hasText: '-8 piece' })).toBeVisible();
+});
+
+test('On Hand and Reorder Levels stand in the order of the item codes', async ({ page }) => {
+  for (const [item, warehouse] of [['SCREW', 'MAIN'], ['GLUE', 'SHOP'], ['OIL', 'MAIN'], ['DESK', 'SHOP'], ['GLUE', 'MAIN']])
+    await room.create('manager', 'erp_reorder_level', { item: room.idOf(item), warehouse: room.idOf(warehouse), minimum: 1, target: 2 });
+  await open(page, room.users.manager, 'erp_reorder_level');
+  const codes = async () => (await page.getByRole('row').allTextContents()).flatMap((row) => /DESK|GLUE|OIL|SCREW/.exec(row) ?? []);
+  await expect(page.getByRole('button', { name: 'Sorted by Item Code' })).toBeVisible();
+  await expect.poll(codes).toEqual(['DESK', 'GLUE', 'GLUE', 'OIL', 'SCREW']);
+  await page.goto(`${room.app.origin}/_console/apps/app.objectstack.hoterp/erp_stock_balance`);
+  await expect(page.getByRole('button', { name: 'Sorted by Item Code' })).toBeVisible();
+  await expect.poll(async () => (await codes()).length).toBeGreaterThan(3);
+  expect(await codes()).toEqual((await codes()).sort());
 });
 
 test('a manager exports quantities in full and with their unit', async ({ page }) => {

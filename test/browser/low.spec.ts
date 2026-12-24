@@ -46,7 +46,7 @@ for (const [screen, use, item] of [['a desktop', {}, 'Desk'], ['a phone', iPhone
 
       await page.goto(`${HOTERP()}/erp_reorder_level/view/running_low`);
       // The same order in the desktop's row and on the phone's card: usable, minimum, suggested.
-      const quantities = String.raw`0\.00000\s*piece.*20\.00000\s*piece.*60\.00000\s*piece`;
+      const quantities = String.raw`(?<!\d)0\s*piece.*(?<!\d)20\s*piece.*(?<!\d)60\s*piece`;
       await expect(page.locator('main')).toContainText(new RegExp(`${item}.*Main Warehouse.*${quantities}`));
     });
   });

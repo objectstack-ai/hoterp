@@ -49,9 +49,9 @@ Units are the platform's (`unitConfig`, `sys_unit`), never free text. Conversion
 | Object | What it holds |
 |---|---|
 | `erp_stock_movement` | number, type (receipt, issue, transfer), reason, date, from warehouse, to warehouse, supplier or customer (optional), their document number (optional), note (required for the reason *other*), attachments, status, the movement it reverses |
-| `erp_stock_movement_line` | item, barcode (only to enter an item, always saved empty), batch, quantity, unit, base units per unit as they were at posting, base quantity (computed), unit cost (receipts only, optional) |
+| `erp_stock_movement_line` | item, `scanned_barcode` (label *Barcode*; only to enter an item and its unit, always saved empty), batch, quantity, unit, base units per unit as they were at posting, base quantity (computed), unit cost (receipts only, optional) |
 | `erp_stock_count` | number, warehouse, item group (optional, narrows what is loaded), counted at (optional, for a paper sheet), note, status |
-| `erp_stock_count_line` | item, barcode (as on a movement line), batch, counted quantity, counted on (set when the quantity is first saved, read-only), quantity in the system at counting time (written by Work Out Differences and by Post), difference (computed from the two). The last two are shown to managers only. One line per item and batch |
+| `erp_stock_count_line` | item, `scanned_barcode` (as on a movement line), batch, counted quantity, counted on (set when the quantity is first saved, read-only), quantity in the system at counting time (written by Work Out Differences and by Post), difference (computed from the two). The last two are shown to managers only. One line per item and batch |
 | `erp_stock_closing` | closed through (a date), note. A list that is only added to; the newest row is the one in force |
 
 Reasons for a receipt: purchase, returned by customer, made, brought back, opening stock, found, other. For an issue: sale, returned to
@@ -64,13 +64,13 @@ the equipment stage's receipts write it too.
 Movements and counts are numbered with six digits, `SM-000001` and `SC-000001`, because lists sort a number as text.
 
 A draft can be saved once it has its type, the warehouses that type needs, and a reason if it is a receipt or an issue;
-everything else is checked at posting, except what a line cannot be understood without: its item or a known barcode, a
-quantity, a unit cost only on a receipt, and a unit that the item has when someone enters it. A unit the item has lost since
-stays on the line, and posting refuses it. A line without a unit is in the item's base unit. The system numbers the lines, 1,
-2, 3 in the order they are saved. Nobody else sets or changes a number, a number sent with a line is ignored, the number of a
-deleted line is not used again, and a line moved to another document gets the next number there. An action that writes lines
-sets their numbers: Reverse by rule 18, Fill in batches by rule 17, and Copy 1, 2, 3 in the original's order. The lines of a
-count are numbered the same way.
+everything else is checked at posting, except what a line cannot be understood without: its item or a known barcode that agrees
+with the line, a quantity, a unit cost only on a receipt, and a unit that the item has when someone enters it. A unit the item
+has lost since stays on the line, and posting refuses it. A line without a unit is in the item's base unit. The system numbers
+the lines, 1, 2, 3 in the order they are saved. Nobody else sets or changes a number, a number sent with a line is ignored, the
+number of a deleted line is not used again, and a line moved to another document gets the next number there. An action that
+writes lines sets their numbers: Reverse by rule 18, Fill in batches by rule 17, and Copy 1, 2, 3 in the original's order. The
+lines of a count are numbered the same way.
 
 Unit cost is per unit of the line, in the organization's own currency, with at most 5 decimals.
 
@@ -289,11 +289,18 @@ Four permission sets, assigned through positions. "Read" of an object includes i
 - **Stock on a past date:** the ledger summed up to a chosen date, by item and warehouse.
 - **Home:** what runs low, drafts waiting, batches that expire within 30 days, counts waiting to be posted, goods to be counted
   again.
-- Receiving, issuing and counting work on a phone. A movement line and a count line have a barcode field: on saving, a scanned or
-  typed code replaces the line's item and, on a movement, its unit with the unit the code belongs to (the base unit for the item's
-  own code), and the field is saved empty. A count line stays in the base unit whichever code was scanned. An unknown code is
-  refused, and so is, in a count, an item and batch that already has its line. For an item with batches the batch is entered next to
-  the code. In the ObjectStack mobile app the field has a camera button; in a browser a scanner that types works.
+- Receiving, issuing and counting work on a phone. A movement line and a count line have a barcode field, `scanned_barcode`, so
+  named because the line grid copies fields of the same name from the chosen item. It is saved empty. A line that names only the
+  code, or an item without a unit, takes what is missing from the code: the item and, on a movement, the unit the code belongs
+  to (the base unit for the item's own code). A line that is new, or whose item or unit changes in the same save, is refused
+  when its code belongs to another item, or on a movement to another unit, than it names; the message names both. A code scanned
+  over a saved line whose item and unit do not change replaces them. A count line stays in the base unit whichever code was
+  scanned, so there only the item is compared. An unknown code is refused, and so is, in a count, an item and batch that already
+  has its line. For an item with batches the batch is entered next to the code. In the ObjectStack mobile app the field has a
+  camera button; in a browser a scanner that types works.
+- *Edit* opens a movement or a count in a window over its page, so none of its buttons can be pressed while something in the
+  window is not saved. Who may post a count sees its lines read-only on the page and edits them in that window; who only counts
+  enters them on the page.
 - The platform's import loads items, units, warehouses, customers, suppliers, batches and movement lines from a spreadsheet. Opening
   stock is a receipt with the reason *opening stock*, in as many documents as the 500-line limit needs.
 - **To print:** a counting sheet without the system's quantity, and a receipt, issue or transfer slip.
@@ -382,19 +389,23 @@ ledger looked at again, so that the change waits for a posting under way. The po
 An item's code may change at any time, also after the item has moved. Whoever creates a balance row or a reorder level, or moves
 a level to another item, writes the code with it. When the code changes, the item's own write first writes, in one transaction
 with it and with the system's rights, the item's reorder levels in the order of their ids and then its balance rows in the order
-of their ids, those at zero too, each row by itself. A save that changes the code and the base unit goes over the balance rows
-once. So the change waits for a posting under way, a posting waits for the change, and neither can deadlock the other. Posting
-does not write the code in step 3. In step 4, where it reads the items again, it writes the code in force on each of its balance
-rows that carries another. An item with more than 1,000 rows that store its code, all objects together, keeps its code: the
-change is refused and says so, until the platform writes many rows in one call
+of their ids, those at zero too, each row by itself. Here and wherever rows are locked in the order of their ids, the program
+sorts them, character by character, and never takes the order from the database: PostgreSQL sorts capitals and small letters by
+its own language, and two orders are a deadlock. A save that changes the code and the base unit goes over the balance rows once.
+So the change waits for a posting under way, a posting waits for the change, and neither can deadlock the other. Posting does
+not write the code in step 3. In step 4, where it reads the items again, it writes the code in force on each of its balance rows
+that carries another. An item with more than 1,000 rows that store its code, all objects together, keeps its code: the change is
+refused and says so, until the platform writes many rows in one call
 ([#44290](https://github.com/objectstack-ai/objectstack/issues/44290)).
 
 Some things that happen in the same instant are let through, and are accepted. Beside a posting: a closing is entered, a
 warehouse is made inactive, and rule 4's three values are changed on an item that has no ledger row yet, while a balance row is
 being created for it. An item's code is changed while a balance row or a reorder level is being created for it; the new row may
 then keep the old code until the next posting writes that balance row, or the next hourly check reads that level. Beside each
-other: one barcode is given to an item and to a unit of an item; a scan then finds the item. Or two people each make one item
-group the parent of the other's; whatever walks the groups stops at a group it has already seen.
+other: somebody saves an item with its code unchanged while somebody else changes the code; the older code can then come back on
+the item, and the rows that store it get it with the next posting or hourly check. Or one barcode is given to an item and to a
+unit of an item; a scan then finds the item. Or two people each make one item group the parent of the other's; whatever walks
+the groups stops at a group it has already seen.
 
 ## Built from metadata
 

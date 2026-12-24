@@ -87,6 +87,7 @@ P-1,Willow Office Supplies,,USD,yes,Ada Brook,+1 802 555 0150,office@example.com
 ## Batches
 
 Write dates as year-month-day, such as `2027-03-31`. Other forms are refused, so that nobody takes March for April.
+A row whose item is not kept in batches is refused as well: correct the code, or tick **Kept in Batches** on an item that has not moved yet.
 
 ```csv
 Item,Batch Number,Expires On,Made On,Supplier's Batch Number
@@ -114,7 +115,10 @@ SM-000001,GLUE-PVA,,L-2041,12.5,,
 
 - ⚠ **Quantity** and **Unit Cost** have a decimal point and nothing between the thousands: `1200` or `12.5`. See
   [Decimal Commas](#decimal-commas) if your spreadsheet writes `12,5`.
-- **Unit** may stay empty: then the quantity is in the base unit of the item. Instead of the item you may give a **Barcode**.
+- ⚠ **Fill in the item and the unit, or the barcode.** A row whose **Barcode** belongs to another item or another unit than the row names is
+  refused, and the reason names both. This happens when a list has the barcode of the single piece in every row and *box* under **Unit**:
+  leave the column **Barcode** out then.
+- **Unit** may stay empty: then the quantity is in the base unit of the item, or in the unit that the **Barcode** belongs to.
 - **Validate data** in the import window reports an empty **Unit** as an error, and the button then counts fewer rows. You may import all the
   same: these rows are saved too. When it reports a unit it does not know, correct the word.
 - A row with a **Unit** that its item does not have is refused, and the reason names the codes the item has.

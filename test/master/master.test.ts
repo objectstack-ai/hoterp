@@ -73,6 +73,129 @@ describe('Rule 4: what an item that has moved keeps', () => {
   });
 });
 
+describe('A batch and its item', () => {
+  it('an item that has batches stays kept in batches until they are deleted', async () => {
+    const glue = await newItem({ batch_tracked: true });
+    const batch = await room.create('masterData', 'erp_batch', { item: room.idOf(glue), batch_number: 'STAYS' });
+    expect(await editItem(glue, { batch_tracked: false })).toEqual([409, `${glue} has batches, so it stays kept in batches. Delete its batches first.`]);
+    expect(await editItem(glue, { decimals: 2 })).toBe('ok');
+    expect((await remove('erp_batch', batch.id)).ok).toBe(true);
+    expect(await editItem(glue, { batch_tracked: false })).toBe('ok');
+  });
+
+  it.each([
+    ['erp_batch', { batch_number: 'NONE' }],
+    ['erp_item_unit', { unit: UNITS.box, base_units_per_unit: 4 }],
+  ])('%s without an item asks for one', async (object, values) => {
+    for (const item of [undefined, null, '']) expect(await add(object, { ...values, item })).toEqual([400, 'Item is required']);
+    expect((await add(object, { ...values, item: { $ne: null } }))[0]).toBe(400);
+  });
+});
+
+describe('The copies of a code', () => {
+  const copies = async (item: string) => [
+    ...(await room.rows('erp_reorder_level', { item: room.idOf(item) })),
+    ...(await room.rows('erp_stock_balance', { item: room.idOf(item) })),
+  ].map(({ item_code }) => item_code);
+  /** On two reorder levels, one balance with stock and one at zero. */
+  const usedItem = async () => {
+    const item = await newItem();
+    await level(item, 'MAIN');
+    await level(item, 'SHOP');
+    await room.receive('MAIN', [{ item, quantity: 5 }]);
+    await room.moved({ type: 'transfer', from: 'MAIN', to: 'SHOP', lines: [{ item, quantity: 5 }] });
+    return item;
+  };
+  const writeBeneath = (object: string, where: Record<string, unknown>, values: Record<string, unknown>) =>
+    room.stack.kernel.getService<any>('objectql').update(object, values, { where, multi: true, context: { isSystem: true } });
+
+  it('are changed with it, on every balance and reorder level, by who may write neither', async () => {
+    const item = await usedItem();
+    const other = await usedItem();
+    expect(await copies(item)).toEqual(Array(4).fill(item));
+    expect((await room.call('masterData', 'PATCH', `/data/erp_reorder_level/${(await room.rows('erp_reorder_level', { item: room.idOf(item) }))[0].id}`, { target: 9 })).ok).toBe(false);
+    expect(await editItem(item, { code: ' new-1' })).toBe('ok');
+    expect(await copies(item)).toEqual(Array(4).fill('NEW-1'));
+    expect(await copies(other)).toEqual(Array(4).fill(other));
+    // Goods still move, and the next first receipt takes the new code.
+    await newWarehouse();
+    await room.receive(`STORE-${made}`, [{ item, quantity: 1 }]);
+    expect(await copies(item)).toEqual(Array(5).fill('NEW-1'));
+  });
+
+  it('stay when the change is refused', async () => {
+    const [item, other] = [await usedItem(), await newItem()];
+    expect(await editItem(item, { code: other })).toEqual([409, 'A record with this Code already exists']);
+    expect(await editItem(item, { code: ' ' })).toEqual([400, expect.stringMatching(/^Code /)]);
+    expect((await editItem(item, { code: 'X'.repeat(51) }))[1]).toMatch(/^Code /);
+    expect(await editItem(item, { code: 'NEW-2', base_unit: UNITS.kilogram })).toEqual([409, expect.stringContaining('has already moved')]);
+    expect(await copies(item)).toEqual(Array(4).fill(item));
+  });
+
+  it('change with the base unit in one save', async () => {
+    const item = await newItem();
+    await level(item, 'MAIN');
+    await room.closeThrough(day());
+    const receipt = await room.draft({ type: 'receipt', to: 'MAIN', lines: [{ item, quantity: 1 }] });
+    expect((await room.post(receipt.id)).code).toBe('PERIOD_CLOSED');
+    expect(await editItem(item, { code: 'NEW-3', base_unit: UNITS.kilogram })).toBe('ok');
+    expect(await copies(item)).toEqual(['NEW-3', 'NEW-3']);
+    expect((await room.rows('erp_stock_balance', { item: room.idOf(item) })).map(({ unit }) => unit)).toEqual([UNITS.kilogram]);
+  });
+
+  it('are nobody\'s to write', async () => {
+    const levelOfNothing = await room.call('manager', 'POST', '/data/erp_reorder_level', { warehouse: room.idOf('MAIN'), minimum: 1, target: 2 });
+    expect(said(levelOfNothing)).toEqual([400, 'Item is required']);
+    const item = await newItem();
+    const values = { item: room.idOf(item), warehouse: room.idOf('MAIN'), minimum: 1, target: 2, item_code: 'WRONG' };
+    const { id } = await room.create('manager', 'erp_reorder_level', values);
+    expect(await copies(item)).toEqual([item]);
+    await room.call('manager', 'PATCH', `/data/erp_reorder_level/${id}`, { item_code: 'WRONG', target: 3 });
+    expect(await copies(item)).toEqual([item]);
+    // Moved to another item, a level takes that one's code.
+    const other = await newItem();
+    expect(await room.call('manager', 'PATCH', `/data/erp_reorder_level/${id}`, { item: room.idOf(other), item_code: 'WRONG' })).toMatchObject({ ok: true });
+    expect(await copies(other)).toEqual([other]);
+  });
+
+  it('of another organization with the same code stay as they are', async () => {
+    const item = await usedItem();
+    const system = { context: { isSystem: true } };
+    const engine = room.stack.kernel.getService<any>('objectql');
+    const [warehouse] = await room.rows('erp_warehouse', { code: 'MAIN' });
+    const theirs = { organization_id: 'another' };
+    const { id } = await engine.insert('erp_item', { ...theirs, code: item, name: 'Theirs', base_unit: UNITS.piece, decimals: 0 }, system);
+    await engine.insert('erp_stock_balance', { ...theirs, item: id, item_code: item, warehouse: warehouse.id, on_hand: 0, unit: UNITS.piece }, system);
+    expect(await editItem(item, { code: 'NEW-6' })).toBe('ok');
+    expect(await copies(item)).toEqual(Array(4).fill('NEW-6'));
+    expect((await room.rows('erp_stock_balance', theirs)).map(({ item_code }) => item_code)).toEqual([item]);
+  });
+
+  // A balance or a level saved in the instant its item gets another code may keep the old one. Here it is written beneath the app.
+  it('are put right by the next posting that touches the balance', async () => {
+    const item = await usedItem();
+    await writeBeneath('erp_stock_balance', { item: room.idOf(item) }, { item_code: 'OLD' });
+    await room.moved({ type: 'transfer', from: 'SHOP', to: 'MAIN', lines: [{ item, quantity: 2 }] });
+    expect(await copies(item)).toEqual(Array(4).fill(item));
+  });
+
+  it('keep an item that has more than 1,000 of them as it is', async () => {
+    const item = await newItem({ batch_tracked: true });
+    const numbers = Array.from({ length: 1000 }, (_, i) => `${item}-${i}`);
+    await room.stack.seed('erp_batch', numbers.map((batch_number) => ({ item: room.idOf(item), batch_number })));
+    const batches = await room.rows('erp_batch', { item: room.idOf(item) });
+    await room.stack.seed('erp_stock_balance', batches.map(({ id }) => (
+      { item: room.idOf(item), item_code: item, warehouse: room.idOf('MAIN'), batch: id, on_hand: 0, unit: UNITS.piece })));
+    expect(await copies(item)).toHaveLength(1000);
+    expect(await editItem(item, { code: 'NEW-4' })).toBe('ok');
+    expect(new Set(await copies(item))).toEqual(new Set(['NEW-4']));
+    await level(item, 'MAIN');
+    const refused = 'The code of NEW-4 cannot change, because its stock and reorder levels together are more than 1,000 rows, and each holds the code.';
+    expect(await editItem(item, { code: 'NEW-5' })).toEqual([409, refused]);
+    expect(await editItem(item, { code: 'NEW-4', name: 'Other Name' })).toBe('ok');
+  }, 120_000);
+});
+
 describe('Rule 11: inactive items and warehouses', () => {
   it('EX-01-37 Inactive items and warehouses', async () => {
     const desk = await newItem();
@@ -157,6 +280,37 @@ describe('Units and barcodes', () => {
     ]);
   });
 
+  it('takes a quantity with ten digits before the point and five after it, and refuses more', async () => {
+    const oil = await newItem({ base_unit: UNITS.litre, decimals: 5 });
+    const item = room.idOf(oil);
+    const stock_movement = (await room.draft({ type: 'receipt', to: 'MAIN', lines: [] })).id;
+    const stocktake = (await room.create('manager', 'erp_stock_count', { warehouse: room.idOf('MAIN') })).id;
+    const level = { item, warehouse: room.idOf('MAIN') };
+    const MOST = 9_999_999_999.99999;
+    for (const [object, field, name, rest] of [
+      ['erp_item_unit', 'base_units_per_unit', 'What the unit holds', { item, unit: UNITS.can }],
+      ['erp_reorder_level', 'minimum', 'The minimum', { ...level, target: MOST }],
+      ['erp_reorder_level', 'target', 'The target', { ...level, minimum: 0 }],
+      ['erp_stock_movement_line', 'quantity', 'Line 1: the quantity', { stock_movement, item }],
+      ['erp_stock_count_line', 'counted_quantity', 'Line 1: the counted quantity', { stocktake, item }],
+    ] as const) {
+      const as = object === 'erp_item_unit' ? 'masterData' : 'manager';
+      const save = async (id: string | undefined, quantity: number) =>
+        said(await room.call(as, id ? 'PATCH' : 'POST', `/data/${object}${id ? `/${id}` : ''}`, id ? { [field]: quantity } : { ...rest, [field]: quantity }));
+      for (const refused of [0.123456, 1.0000001]) {
+        expect(await save(undefined, refused), field).toEqual([400, `${name} has more than 5 decimals. Enter at most 5.`]);
+      }
+      expect(await save(undefined, 10_000_000_000), field).toEqual([400, expect.any(String)]);
+      const { id } = await room.create(as, object, { ...rest, [field]: MOST });
+      const saved = async () => Number((await room.rows(object, { id }))[0][field]);
+      expect(await save(id, 0.123456), field).toEqual([400, `${name} has more than 5 decimals. Enter at most 5.`]);
+      expect(await saved(), field).toBe(MOST);
+      expect(await save(id, 0.00001), field).toBe('ok');
+      expect(await saved(), field).toBe(0.00001);
+      expect((await room.call(as, 'DELETE', `/data/${object}/${id}`)).ok).toBe(true);
+    }
+  });
+
   it('gives a barcode one answer across items and other units', async () => {
     const desk = await newItem({ barcode: '4001' });
     const chair = await newItem();
@@ -202,11 +356,11 @@ describe('What is typed or scanned', () => {
     const desk = await newItem({ barcode: 'Ab77' });
     const { id: stock_movement } = await room.draft({ type: 'receipt', to: 'MAIN', lines: [] });
     const line = (values: Record<string, unknown>) => room.call('clerk', 'POST', '/data/erp_stock_movement_line', { stock_movement, quantity: 1, ...values });
-    expect((await line({ barcode: ' Ab77 ' })).ok).toBe(true);
-    expect((await line({ item: room.idOf('DESK'), barcode: '  ' })).ok).toBe(true);
+    expect((await line({ scanned_barcode: ' Ab77 ' })).ok).toBe(true);
+    expect((await line({ item: room.idOf('DESK'), scanned_barcode: '  ' })).ok).toBe(true);
     const lines = (await room.rows('erp_stock_movement_line', { stock_movement })).sort((a, b) => a.line_number - b.line_number);
-    expect(lines.map(({ item, barcode }) => [item, barcode])).toEqual([[room.idOf(desk), null], [room.idOf('DESK'), null]]);
-    expect(said(await line({ barcode: ' ab77 ' }))).toEqual([400, expect.stringMatching(/has the barcode ab77\.$/)]);
+    expect(lines.map(({ item, scanned_barcode }) => [item, scanned_barcode])).toEqual([[room.idOf(desk), null], [room.idOf('DESK'), null]]);
+    expect(said(await line({ scanned_barcode: ' ab77 ' }))).toEqual([400, expect.stringMatching(/has the barcode ab77\.$/)]);
   });
 
   it('refuses a list or an object where a code or a barcode belongs', async () => {
@@ -220,7 +374,7 @@ describe('What is typed or scanned', () => {
       expect(await add('erp_item', { ...base, code: 'NEW', barcode: wrong })).toEqual(text('Barcode'));
       expect(await add('erp_item_unit', { item, unit: UNITS.box, base_units_per_unit: 2, barcode: wrong })).toEqual(text('Barcode'));
       expect(await add('erp_batch', { item: room.idOf('GLUE'), expires_on: day(9), batch_number: wrong })).toEqual(text('Batch Number'));
-      expect(said(await room.call('clerk', 'POST', '/data/erp_stock_movement_line', { stock_movement, item, quantity: 1, barcode: wrong }))).toEqual(text('Barcode'));
+      expect(said(await room.call('clerk', 'POST', '/data/erp_stock_movement_line', { stock_movement, item, quantity: 1, scanned_barcode: wrong }))).toEqual(text('Barcode'));
     }
   });
 });

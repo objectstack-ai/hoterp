@@ -1,5 +1,6 @@
 import { F, P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
+import { atMostFiveDecimals, QUANTITY } from './quantity.js';
 
 /** Below which quantity an item runs low in a warehouse. The fields of the last check are written by the hourly check. */
 export const ReorderLevel = ObjectSchema.create({
@@ -13,7 +14,7 @@ export const ReorderLevel = ObjectSchema.create({
   nameField: 'name',
   highlightFields: ['usable_quantity', 'minimum', 'suggested_quantity', 'target'], // what a phone shows below the name
   fieldGroups: [
-    { key: 'level', label: 'Level', fields: ['item', 'warehouse', 'minimum', 'target'] },
+    { key: 'level', label: 'Level', fields: ['item', 'item_code', 'warehouse', 'minimum', 'target'] },
     { key: 'last_check', label: 'Last Check', fields: ['is_low', 'low_since', 'usable_quantity', 'suggested_quantity', 'checked_at'] },
   ],
   fields: {
@@ -24,6 +25,8 @@ export const ReorderLevel = ObjectSchema.create({
       expression: F`record.item.name + ' · ' + record.warehouse.name`,
     },
     item: { type: 'lookup', label: 'Item', reference: 'erp_item', required: true, deleteBehavior: 'cascade', descriptionField: 'code' },
+    // A copy to sort by, like the one on the balance. The hook writes it, and an item whose code changes.
+    item_code: { type: 'text', label: 'Item Code', readonly: true },
     warehouse: {
       type: 'lookup',
       label: 'Warehouse',
@@ -33,21 +36,17 @@ export const ReorderLevel = ObjectSchema.create({
       descriptionField: 'code',
     },
     minimum: {
-      type: 'number',
+      ...QUANTITY,
       label: 'Minimum',
       required: true,
-      precision: 15,
-      scale: 5,
       min: 0,
       unitConfig: { unitMode: 'record', unitField: 'unit' },
       inlineHelpText: 'In the base unit of the item. The item is low when less than this can be used.',
     },
     target: {
-      type: 'number',
+      ...QUANTITY,
       label: 'Target',
       required: true,
-      precision: 15,
-      scale: 5,
       min: 0,
       unitConfig: { unitMode: 'record', unitField: 'unit' },
       inlineHelpText: 'Fill up to this quantity.',
@@ -56,20 +55,16 @@ export const ReorderLevel = ObjectSchema.create({
     unit: { type: 'text', label: 'Unit', readonly: true, hidden: true },
     is_low: { type: 'boolean', label: 'Low', readonly: true, defaultValue: false },
     usable_quantity: {
-      type: 'number',
+      ...QUANTITY,
       label: 'Usable',
       readonly: true,
-      precision: 15,
-      scale: 5,
       unitConfig: { unitMode: 'record', unitField: 'unit' },
       inlineHelpText: 'On hand in this warehouse, without batches that have expired.',
     },
     suggested_quantity: {
-      type: 'number',
+      ...QUANTITY,
       label: 'Suggested',
       readonly: true,
-      precision: 15,
-      scale: 5,
       unitConfig: { unitMode: 'record', unitField: 'unit' },
       inlineHelpText: 'How much to order: the target minus what can be used. Empty while the item is not low.',
     },
@@ -84,6 +79,8 @@ export const ReorderLevel = ObjectSchema.create({
     },
   },
   validations: [
+    atMostFiveDecimals('minimum', 'The minimum'),
+    atMostFiveDecimals('target', 'The target'),
     {
       name: 'erp_target_not_below_minimum',
       type: 'script',
@@ -91,5 +88,5 @@ export const ReorderLevel = ObjectSchema.create({
       message: 'The target is below the minimum. Enter a target of at least the minimum.',
     },
   ],
-  indexes: [{ fields: ['item', 'warehouse'], unique: 'organization' }],
+  indexes: [{ fields: ['item', 'warehouse'], unique: 'organization' }, { fields: ['item_code'] }],
 });

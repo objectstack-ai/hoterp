@@ -257,7 +257,7 @@ describe('Receipts, issues and transfers', () => {
       code: 'TOO_MANY_DECIMALS', message: 'Line 1: 1.0005 of OIL has more decimals than the 3 this item is kept in.',
     });
     expect(await receive({ item: 'OIL', quantity: 0.0001, unit: UNITS.usGallon })).toMatchObject({ code: 'ROUNDS_TO_ZERO' });
-    // More than 5 decimals: the field refuses it, so there is not even a draft.
+    // More than 5 decimals: the line is not saved, so there is not even a draft.
     const draft = await room.draft({ type: 'receipt', to: 'MAIN', lines: [] });
     const line = { item: 'OIL', quantity: 0.123456, unit: UNITS.usGallon };
     expect(await room.addLine(draft.id, line)).toMatchObject({ ok: false, status: 400 });

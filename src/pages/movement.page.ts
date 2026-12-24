@@ -1,0 +1,23 @@
+import { definePage } from '@objectstack/spec/ui';
+import { linesToRead } from './lines.js';
+
+/** The page of a movement is the platform's, except that Edit opens a form over it: see `linesToRead`. */
+export const MovementPage = definePage({
+  name: 'erp_movement',
+  label: 'Stock Movement',
+  type: 'record',
+  object: 'erp_stock_movement',
+  kind: 'slotted',
+  isDefault: true,
+  slots: {
+    details: [
+      { type: 'record:details', properties: { sections: [{ group: 'movement' }] } },
+      linesToRead({
+        objectName: 'erp_stock_movement_line',
+        relationshipField: 'stock_movement',
+        columns: ['line_number', 'item', 'batch', 'quantity', 'base_quantity', 'unit_cost'],
+      }),
+      { type: 'record:details', properties: { sections: [{ group: 'party' }] } },
+    ],
+  },
+});

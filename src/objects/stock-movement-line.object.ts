@@ -1,5 +1,6 @@
 import { F, P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
+import { atMostFiveDecimals, QUANTITY } from './quantity.js';
 
 export const StockMovementLine = ObjectSchema.create({
   name: 'erp_stock_movement_line',
@@ -20,11 +21,9 @@ export const StockMovementLine = ObjectSchema.create({
       inlineEdit: 'grid',
       inlineTitle: 'Lines',
       // In the order of the work, and narrow enough that barcode, item and quantity are on a phone together.
-      // `autofill: false`: the grid would copy the chosen item's barcode into the line, and a barcode sets item and unit.
-      // It would also stay there when an item without a barcode is chosen after it.
       inlineColumns: [
-        { name: 'barcode', width: 120 },
-        { name: 'item', width: 140, autofill: false },
+        { name: 'scanned_barcode', width: 120 },
+        { name: 'item', width: 140 },
         { name: 'quantity', width: 90 },
         { name: 'unit', width: 110 },
         { name: 'batch', width: 140 },
@@ -36,7 +35,9 @@ export const StockMovementLine = ObjectSchema.create({
     // The line hook writes it: nobody sets a number, so none is there twice.
     line_number: { type: 'number', label: 'Line', scale: 0, readonly: true },
     // The line hook looks the barcode up, fills in the item and its unit, and empties this field.
-    barcode: {
+    // Its name is not the item's `barcode`: a grid of lines copies what a chosen record has under the name of a column into that
+    // column, and the barcode of a chosen item would then overrule the unit that is typed (test/movements/line-fields.test.ts).
+    scanned_barcode: {
       type: 'text',
       label: 'Barcode',
       maxLength: 100,
@@ -46,7 +47,7 @@ export const StockMovementLine = ObjectSchema.create({
       type: 'lookup',
       label: 'Item',
       reference: 'erp_item',
-      requiredWhen: P`isBlank(record.barcode)`,
+      requiredWhen: P`isBlank(record.scanned_barcode)`,
       deleteBehavior: 'restrict',
       descriptionField: 'code',
       lookupAutofill: [{ target: 'unit', source: 'base_unit', overwrite: true }],
@@ -62,24 +63,20 @@ export const StockMovementLine = ObjectSchema.create({
       dependsOn: ['item'],
     },
     quantity: {
-      type: 'number',
+      ...QUANTITY,
       label: 'Quantity',
       required: true,
-      precision: 15,
-      scale: 5,
       unitConfig: { unitMode: 'record', unitField: 'unit' },
     },
     unit: { type: 'text', label: 'Unit', inlineHelpText: "The item's base unit or one of its other units." },
     base_units_per_unit: {
-      type: 'number',
+      ...QUANTITY,
       label: 'Base Units per Unit',
       readonly: true,
-      precision: 15,
-      scale: 5,
       inlineHelpText: 'What the unit held when the movement was posted.',
     },
     // Quantity times base units per unit, rounded half away from zero to the item's decimals, line by line. Written by posting.
-    base_quantity: { type: 'number', label: 'In Base Units', readonly: true, precision: 15, scale: 5 },
+    base_quantity: { ...QUANTITY, label: 'In Base Units', readonly: true },
     unit_cost: {
       type: 'number',
       label: 'Unit Cost',
@@ -90,5 +87,6 @@ export const StockMovementLine = ObjectSchema.create({
       inlineHelpText: "What one unit of this line cost, in the company's own currency. For receipts only.",
     },
   },
+  validations: [atMostFiveDecimals('quantity', 'Line {{ record.line_number }}: the quantity')],
   indexes: [{ fields: ['stock_movement', 'line_number'] }],
 });

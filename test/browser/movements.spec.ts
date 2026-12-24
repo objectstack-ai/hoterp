@@ -1,8 +1,8 @@
-import { devices, expect, test, type Page } from '@playwright/test';
+import { devices, expect, test, type Locator, type Page } from '@playwright/test';
 import { day, UNITS } from '../fixtures/stock-company';
 import type { User } from '../kit/app';
 import { runStockroom } from '../movements/stockroom';
-import { chooseItem, linesIn } from './line-grid';
+import { chooseItem, linesIn, openForm } from './line-grid';
 import { openAs } from './sign-in';
 
 const BARCODE = '4006381333931';
@@ -71,6 +71,30 @@ for (const [screen, use] of [['a desktop', {}], ['a phone', phoneOf('iPhone 13')
       expect((await room.onHand())['DESK MAIN']).toBe(before + 5);
     });
 
+    test('a corrected quantity is posted only once it is saved', async ({ page }) => {
+      const { id, number } = await room.draft({ type: 'receipt', to: 'MAIN', lines: [{ item: 'OIL', quantity: 3 }] });
+      const before = (await room.onHand())['OIL MAIN'] ?? 0;
+      await open(page, room.users.clerk, `erp_stock_movement/record/${id}`);
+      const shown = (quantity: string) => page.getByRole('main').getByText(new RegExp(`^${quantity}(\\D|$)`)).first();
+      await expect(shown('3')).toBeVisible();
+      let form = await openForm(page, use);
+      await form.getByRole('spinbutton', { name: 'Quantity' }).fill('30');
+      await expect(page.getByRole('button', { name: 'Post', exact: true })).toBeHidden();
+      await form.getByRole('button', { name: 'Cancel' }).click();
+      await expect(form).toBeHidden();
+      await expect(shown('3')).toBeVisible();
+
+      form = await openForm(page, use);
+      await form.getByRole('spinbutton', { name: 'Quantity' }).fill('30');
+      await form.getByRole('button', { name: 'Update' }).click();
+      await expect(form).toBeHidden();
+      await expect(shown('30')).toBeVisible();
+      await page.getByRole('button', { name: 'Post', exact: true }).click();
+      await page.getByRole('alertdialog').or(page.getByRole('dialog')).getByRole('button', { name: 'Post' }).click();
+      await expect(page.getByText(`${number} is posted.`)).toBeVisible();
+      expect((await room.onHand())['OIL MAIN']).toBe(before + 30);
+    });
+
     test('a line of an item that has a barcode keeps the unit that was typed', async ({ page }) => {
       await open(page, room.users.clerk, 'erp_stock_movement/new');
       await fillHead(page, 'Receipt', 'Purchase', 'To Warehouse');
@@ -111,13 +135,54 @@ for (const [screen, use] of [['a desktop', {}], ['a phone', phoneOf('iPhone 13')
       await page.getByRole('button', { name: 'Save' }).click();
       await expect.poll(saved).toEqual([['SCREW', 3, UNITS.box, 600]]);
     });
+
+    test('the lines of a saved draft keep the item and the unit that are entered after Edit', async ({ page }) => {
+      const draft = await room.draft({ type: 'receipt', to: 'MAIN', lines: [{ item: 'OIL', quantity: 1 }] });
+      await open(page, room.users.clerk, `erp_stock_movement/record/${draft.id}`);
+      await expect(page.getByText('Draft', { exact: true }).first()).toBeVisible();
+      const form = await openForm(page, use);
+      const rows = linesIn(form);
+      const enter = async (row: Locator, quantity: number, unit?: string) => {
+        await expect(row.getByRole('textbox', { name: 'Barcode' })).toHaveValue('');
+        await row.getByRole('spinbutton', { name: 'Quantity' }).fill(String(quantity));
+        if (unit) await row.getByRole('textbox', { name: 'Unit' }).fill(unit);
+      };
+      // Another item on a line that is there, a new line, and a new line on which the wrong item was chosen first. The screw has a barcode.
+      await chooseItem(rows.nth(0), 'Screw');
+      await enter(rows.nth(0), 3, UNITS.box);
+      await form.getByRole('button', { name: 'Add line' }).click();
+      await chooseItem(rows.nth(1), 'Screw');
+      await enter(rows.nth(1), 4, UNITS.box);
+      await form.getByRole('button', { name: 'Add line' }).click();
+      await chooseItem(rows.nth(2), 'Screw');
+      await chooseItem(rows.nth(2), 'Oil');
+      await enter(rows.nth(2), 6);
+      await form.getByRole('button', { name: 'Update' }).click();
+
+      const saved = async () => (await room.rows('erp_stock_movement_line', { stock_movement: draft.id }))
+        .sort((a, b) => a.line_number - b.line_number)
+        .map((line) => [room.codeOf(line.item), Number(line.quantity), line.unit, Number(line.base_quantity)]);
+      await expect.poll(saved).toEqual([['SCREW', 3, UNITS.box, 600], ['SCREW', 4, UNITS.box, 800], ['OIL', 6, UNITS.litre, 6]]);
+    });
+
+    test('a barcode that contradicts the chosen item is refused, and the message names both', async ({ page }) => {
+      await open(page, room.users.clerk, 'erp_stock_movement/new');
+      await fillHead(page, 'Receipt', 'Purchase', 'To Warehouse');
+      await page.getByRole('button', { name: 'Add line' }).click();
+      const row = linesIn(page.getByRole('main'));
+      await chooseItem(row, 'Oil');
+      await row.getByRole('spinbutton', { name: 'Quantity' }).fill('3');
+      await row.getByRole('textbox', { name: 'Barcode' }).fill(BARCODE);
+      await page.getByRole('button', { name: 'Save' }).click();
+      await expect(page.getByText(`${BARCODE} is DESK in H87, but the line says OIL in LTR.`).first()).toBeVisible();
+    });
   });
 }
 
 test('a clerk sees quantities with their unit, on hand and in the report', async ({ page }) => {
   await room.receive('SHOP', [{ item: 'DESK', quantity: 4 }]);
   await open(page, room.users.clerk, 'erp_stock_balance');
-  await expect(page.getByRole('row').filter({ hasText: 'Shop' })).toContainText(/Desk.*4\.00000\s*piece/);
+  await expect(page.getByRole('row').filter({ hasText: 'Shop' })).toContainText(/Desk.*Shop4\s*piece/);
   await page.goto(`${room.app.origin}/_console/apps/app.objectstack.hoterp/report/erp_stock_on_a_past_date`);
   await expect(page.getByRole('row').filter({ hasText: 'Shop' })).toContainText(/Desk.*4/);
 });
