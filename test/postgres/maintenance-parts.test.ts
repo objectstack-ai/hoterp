@@ -43,6 +43,7 @@ describe('Parts that several people ask for, change and hand out at once', () =>
       const { id } = await room.job({ machine: 'SAW', parts: [['BELT', 1]] });
       expect(outcomes(await allAtOnce(technicians.slice(0, 2), (by) => parts.ask(id, by))), `round ${round}`).toEqual({ ok: 1, NOTHING_TO_ASK_FOR: 1 });
       expect(await parts.draftsOf(id), `round ${round}`).toEqual([[['BELT', 1]]]);
+      expect(await room.rows('erp_maintenance_notice', { maintenance_job: id, recipient: room.people.Marcus }), `round ${round}`).toHaveLength(1);
     }
   });
 

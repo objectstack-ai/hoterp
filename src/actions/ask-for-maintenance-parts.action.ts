@@ -1,5 +1,6 @@
 import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
+import { TEXTS_BEFORE } from '../maintenance/job-buttons.js';
 import { LOCKS } from '../maintenance/locks.js';
 import { NOTICES } from '../maintenance/notices.js';
 import { HOLDS_PART_OF } from '../maintenance/parts.js';
@@ -24,6 +25,8 @@ const MOST_LINES = 500; // as many as a movement can have when it is posted. Wha
 const Part = ctx.api.object('erp_maintenance_job_part');
 const Movement = ctx.api.object('erp_stock_movement');
 const Line = ctx.api.object('erp_stock_movement_line');
+const title = await ctx.text('title', holes('draft', 'job'));
+const message = await ctx.text('message', holes('machine', 'subject', 'warehouse'));
 const inChunks = (list, size) => Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, (i + 1) * size));
 const byId = async (object, ids, fields) => {
   const found = new Map();
@@ -82,8 +85,8 @@ return ctx.api.transaction(async () => {
   const machine = await ctx.api.object('erp_equipment').findOne({ where: { id: job.equipment } });
   await tell([warehouse.keeper], {
     about: 'parts_asked_for:' + draft.id,
-    title: draft.movement_number + ' asks for the parts of ' + job_number,
-    message: machineOf(machine) + ': ' + job.subject + '. Check the draft, hand the parts out from ' + warehouse.name + ' and post it.',
+    title: filled(title, { draft: draft.movement_number, job: job_number }),
+    message: filled(message, { machine: machine.name, subject: job.subject, warehouse: warehouse.name }),
     maintenance_job: job.id,
     stock_movement: draft.id,
   });
@@ -110,9 +113,14 @@ export const AskForMaintenanceParts = defineAction({
   refusals: refusals(
     'DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'JOB_ALREADY_DONE', 'JOB_IS_CANCELLED', 'NOTHING_TO_ASK_FOR', 'WAREHOUSE_INACTIVE', 'SERVICE_NOT_IN_STOCK', 'DOCUMENT_BUSY',
   ),
+  // What the keeper is told (rule 174).
+  texts: {
+    title: { message: '{{draft}} asks for the parts of {{job}}', params: ['draft', 'job'] },
+    message: { message: '{{machine}}: {{subject}}. Check the draft, hand the parts out from {{warehouse}} and post it.', params: ['machine', 'subject', 'warehouse'] },
+  },
   body: {
     language: 'js',
-    source: `${LOCKS}${QUANTITIES}${NOTICES}${HOLDS_PART_OF}${ASK}`,
+    source: `${LOCKS}${QUANTITIES}${NOTICES}${TEXTS_BEFORE}${HOLDS_PART_OF}${ASK}`,
     capabilities: ['api.read', 'api.write', 'api.transaction'],
     timeoutMs: 30_000,
   },

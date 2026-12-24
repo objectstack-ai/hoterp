@@ -76,6 +76,10 @@ export const erp_maintenance_job: ObjectTranslationData = {
       submitText: '申请',
       successMessage: '已用 {{ result.movement_number }} 申请备件。',
       refusals: refusalsOf(AskForMaintenanceParts),
+      texts: {
+        title: { message: '{{draft}} 为 {{job}} 申请备件' },
+        message: { message: '{{machine}}：{{subject}}。请核对草稿，从 {{warehouse}} 发放备件，然后过账。' },
+      },
     },
     erp_cancel_maintenance: {
       label: '取消工单',

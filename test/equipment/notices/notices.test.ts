@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { day as T } from '../../fixtures/stock-company';
 import { allowed, JOB } from '../jobs/bench';
+import { asking } from '../parts/asking';
 import { openNotices, titles, type Notices } from './bench';
 
 const NOTICE = 'erp_maintenance_notice';
@@ -185,18 +186,44 @@ describe('Notices of maintenance', () => {
     });
   });
 
-  /** Ask for Parts writes this row (card 6). Here it is written as it does, to see what the flow makes of it. */
-  it('the keeper is told of parts, and the notice opens the draft', async () => {
-    const { id } = await room.job({ machine: 'LIFT', parts: [['BELT', 1]] });
-    const draft = await room.draft({ type: 'issue', reason: 'own_use', from: 'MAIN', lines: [{ item: 'BELT', quantity: 1 }], maintenance_job: id });
-    const row = { title: 'Parts for the forklift', message: '1 Belt.', maintenance_job: id, stock_movement: draft.id };
-    await room.asSystem(NOTICE, { key: 'parts|1', recipient: Marcus, ...row });
-    await room.asSystem(NOTICE, { key: 'parts|2', recipient: null, ...row });
-    const about = { title: row.title, opens: `/erp_stock_movement/${draft.id}` };
-    expect((await room.news()).sort((a) => (a.to === 'Marcus' ? -1 : 1))).toEqual([
-      { to: 'Marcus', message: '1 Belt.', ...about },
-      { to: ADMIN, message: '1 Belt.\u2003This goes to the administrators because the warehouse has no keeper who can read it. Choose one.', ...about },
-    ]);
+  describe('the keeper of the warehouse', () => {
+    const asked = async () => {
+      const { id, job_number } = await room.job({ machine: 'LIFT', parts: [['BELT', 1]] });
+      const { id: draft, movement_number } = allowed(await asking(room).ask(id));
+      return {
+        title: `${movement_number} asks for the parts of ${job_number}`, opens: `/erp_stock_movement/${draft}`,
+        message: `Forklift: It squeaks. Check the draft, hand the parts out from ${(await room.rows('erp_warehouse', { code: 'MAIN' }))[0].name} and post it.`,
+      };
+    };
+
+    it('is told of parts, and the notice opens the draft', async () => {
+      const notice = await asked();
+      expect(await room.news()).toEqual([{ to: 'Marcus', ...notice }]);
+    });
+
+    it('is replaced by the administrators when they are banned', async () => {
+      try {
+        await setBanned(Marcus, true);
+        const notice = await asked();
+        const why = '\u2003This goes to the administrators because the warehouse has no keeper who can read it. Choose one.';
+        expect(await room.news()).toEqual([{ to: ADMIN, ...notice, message: notice.message + why }]);
+      } finally {
+        await setBanned(Marcus, false);
+      }
+    });
+
+    it('is not told when they ask themselves', async () => {
+      const main = room.idOf('MAIN');
+      const keptBy = (keeper: string) => room.asSystem('erp_warehouse', { id: main, keeper });
+      try {
+        await keptBy(Priya); // who presses it
+        await asked();
+        expect(await room.news()).toEqual([]);
+        expect(await room.rows(NOTICE)).toEqual([]);
+      } finally {
+        await keptBy(Marcus);
+      }
+    });
   });
 
   describe('someone who cannot read it is replaced by the administrators', () => {
@@ -319,6 +346,13 @@ describe('Notices of maintenance in a company whose language is Chinese', () => 
     await room.news();
     allowed(await room.cancel(second, { reason: '重复报障' }));
     expect(await room.news()).toMatchObject([{ to: 'employee', title: `Forklift：${cancelled} 已取消`, message: '链条异响。取消原因：重复报障' }]);
+
+    const { id: third, job_number: waits } = await room.job({ machine: 'LIFT', subject: '更换皮带', parts: [['BELT', 1]] });
+    const { movement_number } = allowed(await asking(room).ask(third));
+    const warehouse = (await room.rows('erp_warehouse', { code: 'MAIN' }))[0].name;
+    expect(await room.news()).toMatchObject([
+      { to: 'Marcus', title: `${movement_number} 为 ${waits} 申请备件`, message: `Forklift：更换皮带。请核对草稿，从 ${warehouse} 发放备件，然后过账。` },
+    ]);
 
     const { job_number: late } = await room.job({ machine: 'LIFT', subject: '润滑链条', assigned_to: Priya, due_on: T(-1) });
     const overdue = { title: `Forklift：${late} 已逾期`, message: `润滑链条。到期日：${T(-1)}。` };
