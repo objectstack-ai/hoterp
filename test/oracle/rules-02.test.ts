@@ -1177,3 +1177,7 @@ describe('what must hold after every step', () => {
     expect(takenFromReserved(all('-5', '-5', '0'), all('-5', '-5', '-1'))).toEqual(['DESK in MAIN: free 0, then -1']);
   });
 });
+
+it('fails on purpose, to be taken out again', () => {
+  expect(1).toBe(2);
+});

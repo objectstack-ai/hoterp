@@ -44,3 +44,7 @@ function phoneOf(name: string) {
   const { defaultBrowserType: _, ...phone } = devices[name];
   return phone;
 }
+
+test('fails on purpose, to be taken out again', () => {
+  expect(1).toBe(2);
+});
