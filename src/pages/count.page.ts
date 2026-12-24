@@ -67,8 +67,9 @@ export const CountPage = definePage({
           dismissible: true,
         },
       },
-      draftsWith('from_warehouse', { en: 'Drafts Going Out', 'zh-Hans': '出库草稿' }),
-      draftsWith('to_warehouse', { en: 'Drafts Coming In', 'zh-Hans': '入库草稿' }),
+      // A phone cuts these titles off after some seven letters, so they differ from the first one on.
+      draftsWith('from_warehouse', { en: 'Outgoing Drafts', 'zh-Hans': '出库草稿' }),
+      draftsWith('to_warehouse', { en: 'Incoming Drafts', 'zh-Hans': '入库草稿' }),
     ],
     details: [
       { type: 'record:details', properties: { sections: [{ group: 'count' }] } },

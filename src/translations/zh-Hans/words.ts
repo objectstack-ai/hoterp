@@ -40,3 +40,6 @@ export const PARTY = {
     addresses: { label: '地址' },
   },
 };
+
+/** The message of `atMostFiveDecimals` in src/objects/quantity.ts. */
+export const atMostFiveDecimals = (subject: string) => ({ message: `${subject}最多保留 5 位小数，请修改。` });

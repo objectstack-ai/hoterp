@@ -1,4 +1,5 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
+import { atMostFiveDecimals } from '../words.js';
 
 export const erp_reorder_level: ObjectTranslationData = {
   label: '补货设置',
@@ -17,7 +18,11 @@ export const erp_reorder_level: ObjectTranslationData = {
     low_since: { label: '低库存开始时间', help: '每小时检查一次，这是最先发现低库存的那次检查。' },
     checked_at: { label: '结果未变起始时间', help: '从那时起，每小时检查的结果都相同。' },
   },
-  _validations: { erp_target_not_below_minimum: { message: '目标库存低于最低库存。请填写不低于最低库存的数量。' } },
+  _validations: {
+    erp_minimum_decimals: atMostFiveDecimals('最低库存'),
+    erp_target_decimals: atMostFiveDecimals('目标库存'),
+    erp_target_not_below_minimum: { message: '目标库存低于最低库存。请填写不低于最低库存的数量。' },
+  },
   _views: { default: { label: '全部补货设置' }, running_low: { label: '低库存' } },
   _sections: { level: { label: '补货设置' }, last_check: { label: '最近检查' } },
 };
