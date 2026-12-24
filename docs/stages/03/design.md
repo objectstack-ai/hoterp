@@ -43,7 +43,7 @@ start at 51. Changes to the earlier stages are listed under *What changes in sta
 | `erp_supplier`, new fields | payment terms, tax rate (optional) |
 | Settings, new fields | accounts in the accounting software for stock, *received, not billed*, *billed, not here*, cost of goods, own use, samples, scrap, count differences, opening stock, production |
 
-| `erp_item`, `erp_item_group`, new fields | item: tax rate (optional). Group: account for sales and account for purchases in the accounting software, taken from the nearest group above when empty |
+| `erp_item`, `erp_item_group`, new fields | item: tax rate (optional). Group: account for sales and, for services, account for purchases in the accounting software; stock items are bought to *cost of goods*. Both are taken from the nearest group above when empty |
 
 Exchange rates are the platform's (`sys_exchange_rate`): how much of the other currency one unit of the company currency buys.
 
@@ -178,7 +178,7 @@ rounding left, and the parts always add up.
     document with its reversal cannot be undone, and an open item of a reversed document takes no other match, payment line or
     write-off. So on no day is an item open for more than its amount, or with the other sign.
 67. When a bill with *use deposits* is posted, the open deposits of each order on it are matched with it, oldest first by date and
-    number, up to what the lines of that order make of the bill's total, tax included, and never more than the bill has open.
+    number, up to the amounts of that order's lines with their tax, and never more than the bill has open.
     Lines without goods count for the order when the bill has only one. So a deposit is used by the bills of its order in turn
     until it is gone. A deposit on a closed or cancelled order, or on one with nothing left to deliver or bill, is listed under
     *Deposits to give back*.
@@ -202,7 +202,8 @@ rounding left, and the parts always add up.
     afterwards takes the acceptance away. A lower price on the line needs nobody.
 72. A supplier's credit follows rule 57. With quantity it is at most billed − net received; no draft is proposed for goods to be
     replaced. For goods that were sent back by a stock movement, and not by a return that names their receipt, it is *price only*
-    and marked *for goods sent back*. Such a credit changes no cost (rule 74): the goods have left at the average.
+    and the bookkeeper marks it *for goods sent back*. Such a credit changes no cost (rule 74): the goods have left at the
+    average.
 
 **What goods cost**
 
@@ -318,7 +319,8 @@ rounding left, and the parts always add up.
     | counts | what was found and what was missing |
     | production | what was made, less what was used in making; what a work order's return brought back counts here |
 
-    The page can be opened for the running period too. After a reopening the next closing stores new figures beside the old ones.
+    The page can be opened for the running period too. A reopening stores no figures; the next closing stores new ones beside the
+    old.
 
 **To the accounting software**
 
@@ -337,11 +339,11 @@ rounding left, and the parts always add up.
     added cost to the account of the bill line it names, on the other side; and *cost of goods* takes the rest. With the bills
     that is the cost of what was sold, and, each on a line of its own, three things that have no account: goods with the reason
     *other* and added costs that name no bill; what goods sent back to suppliers and reversed receipts left at, less what they had
-    come in at, and what the supplier did not credit of them; and the difference between a credit's exchange rate and its bill's.
-    Tax of a rate that counts as cost stands on its line's account in the spreadsheets, not under tax. A journal holds the
-    difference between the figures of its closing and what the journals of earlier exports already hold, so a month closed again
-    after a reopening adds only what changed. The export keeps which closings its journals took. The accounts are fields in
-    Settings.
+    come in at or, where no receipt is named, less what the supplier credited for them; and the difference between a credit's
+    exchange rate and its bill's. Tax of a rate that counts as cost stands on its line's account in the spreadsheets, not under
+    tax. A journal holds the difference between the figures of its closing and what the journals of earlier exports already hold,
+    so a month closed again after a reopening adds only what changed. The export keeps which closings its journals took. The
+    accounts are fields in Settings.
 92. For **QuickBooks Online** it also offers bills to customers in the layout that product imports, at most 100 bills and fewer
     than 1,000 rows in a file. Credits, bills with a line below zero and payments are listed to be entered by hand or taken from
     the bank, because its import does not take them. In the United States it does not import invoices once sales tax is set up;
