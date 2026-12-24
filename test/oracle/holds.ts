@@ -83,8 +83,8 @@ export function broken({ orders, documents, items }: Books): string[] {
 }
 
 /**
- * The goods whose free stock went below zero, or further below it, between two looks. Only a count, scrap and a batch that expires
- * may do that: do not ask after one of these.
+ * The goods whose free stock went below zero, or further below it, between two looks. Only a count, scrap and a batch that expires,
+ * by midnight or by a corrected expiry, may do that: do not ask after one of these.
  */
 export const takenFromReserved = (before: Books, after: Books): string[] => after.free.flatMap(({ item, warehouse, free }) => {
   const was = before.free.find((one) => one.item === item && one.warehouse === warehouse)?.free ?? '0';

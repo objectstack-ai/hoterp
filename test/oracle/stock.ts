@@ -95,11 +95,11 @@ export type Answer =
       again?: Again[];
       /** The drafts that Deliver, Receive or Order made. Empty when nothing was left. */
       made?: string[];
-      /** The drafts that already hold or ask for some of what was asked for. */
+      /** The drafts that hold some of what Deliver or Receive was asked for, or ask for all that Order was. */
       drafts?: string[];
       left?: Left[];
-      /** The lines of reopened orders that Deliver or Receive passed over. */
-      reopened?: { order: string; line: number }[];
+      /** The lines that Deliver or Receive passed over because their order is not confirmed. */
+      passedOver?: { order: string; line: number }[];
     }
   | {
       ok: false;
@@ -486,7 +486,8 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     movement.lines = movement.lines.flatMap((line) => {
       let open = itemOf(line.item).batches && line.batch === undefined ? baseOf(line) : null;
       if (open === null) return [line];
-      const inBase = { ...line, unit: undefined };
+      // A piece is in the base unit and has no unit cost.
+      const inBase = { ...line, unit: undefined, unitCost: undefined };
       const pieces: T[] = [];
       for (const { number } of inOrder(line.item)) {
         const key = keyOf(line.item, number);

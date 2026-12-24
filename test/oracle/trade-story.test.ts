@@ -26,9 +26,9 @@ function retell(options: Omit<StoryOptions, 'today'>, look: (model: Model, step:
 }
 const state = (model: Model) =>
   JSON.stringify([model.ledger(), model.countings(), model.orders().map((id) => model.order(id)), model.documents().map((id) => model.document(id))]);
-/** What may take free stock below zero: a count, scrap, and midnight, when a batch expires. */
+/** What may take free stock below zero: a count, scrap, midnight, when a batch expires, and an expiry that is corrected. */
 const mayTake = (model: Model, step: AnyStep) =>
-  step.do === 'post count' || step.do === 'next day' || (step.do === 'post' && model.movement(step.movement).reason === 'scrap');
+  step.do === 'post count' || step.do === 'next day' || step.do === 'correct batch' || (step.do === 'post' && model.movement(step.movement).reason === 'scrap');
 
 describe('random stories with orders', () => {
   it('are the same for the same seed, and leave the stories without orders as they were', () => {
@@ -64,7 +64,8 @@ describe('random stories with orders', () => {
         if (!answer.ok) return void met.add(answer.rule);
         accepted.add(step.do);
         if (answer.again && (step.do === 'post document' || step.do === 'reverse document')) accepted.add(`${step.do}, to be counted again`);
-        if (step.do === 'deliver' && answer.reopened) accepted.add('a reopened order passed over');
+        if (step.do === 'deliver' && answer.passedOver) accepted.add('an order passed over');
+        if (step.do === 'save order' && step.order.currency && step.order.lines.length > 0) accepted.add('another currency');
         if (step.do === 'order low' && answer.made!.length > 0) accepted.add('order low made one');
         if (step.do === 'post document') {
           const { kind, side, lines } = model.document(step.document);
@@ -78,14 +79,13 @@ describe('random stories with orders', () => {
         if (orders.some(({ lines }) => lines.some((line) => Number(line.delivered) > Number(line.ordered) && line.toBeReplaced === '0'))) accepted.add('more than ordered');
       });
     }
-    // Not met: 50, as a story never makes a service of an item.
-    for (const rule of [6, 8, 13, 14, 16, 18, 26, 27, 28, 29, 30, 31, 32, 34, 35, 38, 40, 41, 42, 'role']) expect([...met]).toContain(rule);
+    for (const rule of [6, 8, 13, 14, 16, 18, 26, 27, 28, 29, 30, 31, 32, 34, 35, 38, 40, 41, 42, 50, 'role']) expect([...met]).toContain(rule);
     const all: string[] = [
       'save order', 'delete order', 'confirm', 'reopen', 'close order', 'cancel', 'reserve', 'release', 'change dates', 'copy order', 'order low',
       'share out', 'deliver', 'receive', 'save document', 'save return', 'fill delivery', 'delete document', 'post document', 'reverse document', 'may exceed',
       'post document, to be counted again', 'reverse document, to be counted again', 'order low made one', 'receipt, purchase', 'delivery, sales',
       'return, purchase', 'return, sales', 'one document for several orders', 'replacement wanted', 'a fourth revision', 'reserved beyond stock', 'more than ordered',
-      'a reopened order passed over',
+      'an order passed over', 'another currency', 'switch partner', 'correct batch',
     ];
     expect(all.filter((name) => !accepted.has(name))).toEqual([]);
     expect(postings.accepted / postings.all).toBeGreaterThan(2 / 3);

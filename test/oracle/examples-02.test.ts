@@ -845,7 +845,7 @@ describe('running low', () => {
     level(200, 400);
     buy('P', [['SCREW', 100]]);
     expect(runsLow()).toEqual({ projected: '90', low: true, suggested: '310' });
-    expect(model.orderLow(SCREW_IN_MAIN, 'Q')).toEqual({ ok: true, made: ['Q-1'], drafts: ['P'] });
+    expect(model.orderLow(SCREW_IN_MAIN, 'Q')).toEqual({ ok: true, made: ['Q-1'] });
     expect(quantitiesOf('Q-1')).toEqual([['SCREW', '210', 'piece']]);
   });
 

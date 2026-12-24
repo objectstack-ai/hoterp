@@ -21,7 +21,13 @@ export type TradeStep =
   | { do: 'fill delivery' | 'delete document' | 'post document'; document: string; by: OrderWho }
   | { do: 'reverse document'; document: string; as: string; date: Day; by: OrderWho }
   /** By the administrator: how much an item may exceed the order by, in percent. */
-  | { do: 'may exceed'; item: string; mayExceed: string };
+  | { do: 'may exceed'; item: string; mayExceed: string }
+  /** By the administrator: *active* of a customer or supplier. */
+  | { do: 'switch partner'; kind: 'customer' | 'supplier'; partner: Partner }
+  /** By a stock manager: another expiry than the batch had. Like a batch that expires, it may take free stock below zero. */
+  | { do: 'correct batch'; item: string; number: string; expires: Day }
+  /** By the administrator: makes a service of an item that an order names, which rule 50 refuses. */
+  | { do: 'make a service'; item: string };
 
 /** What a story with orders needs besides the stockroom. */
 export interface Market {
@@ -84,6 +90,9 @@ export function playTrade(model: Model, step: TradeStep): Answer {
     case 'post document': return model.postDocument(step.document, by);
     case 'reverse document': return model.reverseDocument(step.document, step.as, { date: step.date, by });
     case 'may exceed': return model.saveItem({ ...model.item(step.item), mayExceed: step.mayExceed });
+    case 'switch partner': return step.kind === 'customer' ? model.saveCustomer(step.partner) : model.saveSupplier(step.partner);
+    case 'correct batch': return model.saveBatch({ item: step.item, number: step.number, expires: step.expires });
+    case 'make a service': return model.saveItem({ ...model.item(step.item), kind: 'service' });
   }
 }
 
@@ -109,8 +118,9 @@ export interface Tools {
   warehouses: string[];
   batches: { item: string; number: string; expires?: Day }[];
   levels: { item: string; warehouse: string }[];
-  customers: string[];
-  suppliers: string[];
+  /** The active ones. */
+  customers: Partner[];
+  suppliers: Partner[];
   decimal: (whole: number, decimals: number) => string;
   inSteps: (item: string, quantity: string) => number;
   partOf: (item: string, most: number) => Pick<MovementLine, 'quantity' | 'unit'>;
@@ -180,7 +190,7 @@ export function tradeTellers(tools: Tools): [weight: number, teller: () => void]
     const id = newId(kind === 'sales' ? 'S' : 'P');
     const date = someDate();
     const order: Order & { date: Day } = {
-      id, kind, date, partner: pick(kind === 'sales' ? customers : suppliers),
+      id, kind, date, partner: pick(kind === 'sales' ? customers : suppliers).code,
       ...(kind === 'sales' && (!does('reservations') || chance(0.25)) ? { reserve: 'by hand' } : {}),
       ...(kind === 'sales' && chance(0.3) ? { address: 'Site' } : {}),
       lines: Array.from({ length: between(1, 4) }, () => newLine(kind, date)),
@@ -216,6 +226,12 @@ export function tradeTellers(tools: Tools): [weight: number, teller: () => void]
       () => (slip(0.5) ? [...others, { ...line, item: 'WIRE', unit: 'metre', quantity: '1' }] : next.lines),
       () => next.lines,
     ])();
+    // Another currency goes only on a draft without lines that was never confirmed.
+    const otherCurrency = { currency: pick(['USD', 'JPY', 'KWD'].filter((one) => one !== order.currency)) };
+    if (order.revision === 0 ? chance(0.3) : slip(0.1)) {
+      if (order.revision === 0 && chance(0.7) || slip(0.3)) tell({ do: 'save order', order: { ...next, lines: [] }, by: writer(order.kind) });
+      if (model.order(order.id).lines.length === 0 || slip(0.5)) Object.assign(next, otherCurrency, { lines: next.lines.map((one) => ({ ...one, line: undefined })) });
+    }
     tell({ do: 'save order', order: next, by: writer(order.kind) });
   };
   const tellChange = () => {
@@ -262,7 +278,7 @@ export function tradeTellers(tools: Tools): [weight: number, teller: () => void]
   };
   const tellOrderLow = () => {
     if (levels.length === 0) return;
-    tell({ do: 'order low', levels: someOf(levels, 2), as: newId('P'), ...(chance(0.3) ? { supplier: pick(suppliers) } : {}), by: writer('purchase') });
+    tell({ do: 'order low', levels: someOf(levels, 2), as: newId('P'), ...(chance(0.3) ? { supplier: pick(suppliers).code } : {}), by: writer('purchase') });
   };
 
   // ---- Receipts, deliveries and returns ----
@@ -282,14 +298,19 @@ export function tradeTellers(tools: Tools): [weight: number, teller: () => void]
   /** A batch for goods that come in. */
   const batchFor = (item: string) => pick(batches.filter((one) => one.item === item)).number;
 
-  const openLines = (kind: Order['kind'], reopened = false) =>
-    orders(kind).filter(({ status }) => status === 'confirmed' || (reopened && status === 'draft')).flatMap((order) => order.lines.filter((line) => Number(line.open) > 0).map((line) => ({ order, line })));
+  const openLines = (kind: Order['kind']) =>
+    orders(kind).filter(({ status }) => status === 'confirmed').flatMap((order) => order.lines.filter((line) => Number(line.open) > 0).map((line) => ({ order, line })));
   type OpenLine = ReturnType<typeof openLines>[number];
   const tellProposal = (kind: 'deliver' | 'receive') => {
-    const open = openLines(kind === 'deliver' ? 'sales' : 'purchase', true);
+    const open = openLines(kind === 'deliver' ? 'sales' : 'purchase');
     if (open.length === 0) return;
     const { order } = pick(open);
-    const ticked = chance(0.6) ? open.filter((one) => one.order.id === order.id) : someOf(open, 5);
+    // Now and then a line that is not on the list, as its order is not confirmed.
+    const notConfirmed = orders(order.kind).filter(({ status }) => status !== 'confirmed').flatMap((one) => one.lines.map((line) => ({ order: one, line })));
+    const ticked = [
+      ...(chance(0.6) ? open.filter((one) => one.order.id === order.id) : someOf(open, 5)),
+      ...(chance(0.15) && notConfirmed.length > 0 ? someOf(notConfirmed, 2) : []),
+    ];
     const side = kind === 'deliver' ? 'sales' : 'purchase';
     const answer = tell({ do: kind, lines: ticked.map((one) => ({ order: one.order.id, line: one.line.line })), as: newId('D'), by: saver(side) });
     if (!answer.ok) return;
@@ -381,15 +402,33 @@ export function tradeTellers(tools: Tools): [weight: number, teller: () => void]
   };
   const tellMore = () => void tell({ do: 'may exceed', item: pick(['WIRE', 'BOLT']), mayExceed: decimal(chance(0.2) ? 0 : between(1, 1000), 2) });
 
+  const tellMasterData = () => {
+    const what = between(1, 3);
+    if (what === 1) {
+      const kind = pick(['customer', 'supplier'] as const);
+      tell({ do: 'switch partner', kind, partner: { ...pick(kind === 'customer' ? customers : suppliers), active: chance(0.6) } });
+    } else if (what === 2) {
+      const correctable = batches.filter(({ item, number }) => ['R3', 'S1'].includes(number) && items.some(({ code }) => code === item));
+      if (correctable.length === 0) return;
+      const batch = pick(correctable);
+      batch.expires = addDays(today(), between(-3, 20));
+      tell({ do: 'correct batch', item: batch.item, number: batch.number, expires: batch.expires });
+    } else if (slip(0.5)) {
+      const named = orders().flatMap(({ lines }) => lines).filter(({ item }) => !isService(item));
+      if (named.length > 0) tell({ do: 'make a service', item: pick(named).item });
+    }
+  };
+
   return [
     [9, () => tellOrder('sales')],
     [7, () => tellOrder('purchase')],
-    [4, tellChange],
+    [6, tellChange],
     [3, tellDraftOrder],
     [2, tellEnd],
     [2, tellCopyOrDates],
     [1, tellOrderLow],
     [1, tellMore],
+    [2, tellMasterData],
     ...(does('reservations') ? [[4, tellReserving] satisfies [number, () => void]] : []),
     ...(does('order receipts') ? [[5, () => tellProposal('receive')], [5, () => tellByHand('receipt')]] satisfies [number, () => void][] : []),
     ...(does('deliveries') ? [[6, () => tellProposal('deliver')], [6, () => tellByHand('delivery')]] satisfies [number, () => void][] : []),

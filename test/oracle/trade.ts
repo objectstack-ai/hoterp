@@ -269,8 +269,11 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     if (before && before.kind !== given.kind) throw new Error(`${given.id} is another kind of order`);
     const partner = partnerOf(given.kind, given.partner);
     const currency = given.currency ?? before?.currency ?? partner.currency ?? homeCurrency;
+    if (before && before.firstConfirmedAt !== null) {
+      if (before.partner !== given.partner) refuse(31, `${given.id} has been confirmed for ${before.partner}`);
+      if (before.currency !== currency) refuse(31, `${given.id} has been confirmed in ${before.currency}`);
+    }
     if (before && currency !== before.currency && before.lines.length > 0) refuse('document', 'The currency stays once the order has lines');
-    if (before && before.firstConfirmedAt !== null && before.partner !== given.partner) refuse(31, `${given.id} has been confirmed for ${before.partner}`);
     const head = {
       id: given.id,
       kind: given.kind,
@@ -665,10 +668,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     return { quantity: formatDecimal(quantity), unit: item.unit };
   };
 
-  /**
-   * Rule 36: Deliver or Receive, on an order or on ticked lines. The drafts are named `as-1`, `as-2` and so on. A line that is not on
-   * a confirmed or reopened order has nothing open, so nothing is made of it.
-   */
+  /** Rule 36: Deliver or Receive, on an order or on ticked lines. The drafts are named `as-1`, `as-2` and so on. */
   const propose = (kind: TradeDocument['kind'], what: string | LineRef[], as: string, by: PermissionSet[]) => {
     const side = kind === 'delivery' ? 'sales' : 'purchase';
     allow(by, WRITES[side].document);
@@ -676,9 +676,8 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     const ticked = refs.map((ref) => ({ order: orderOf(ref.order), line: lineOf(ref) }))
       .sort((a, b) => a.order.number - b.order.number || a.line.line - b.line.line);
     for (const { order } of ticked) if (order.kind !== side) throw new Error(`${order.id} is no order for a ${kind}`);
-    const isReopened = ({ order }: InOrder) => order.status === 'draft' && isLive(order);
-    const reopened = ticked.filter(isReopened).map(({ order, line }) => ({ order: order.id, line: line.line }));
-    const picked = ticked.filter((one) => !isReopened(one));
+    const picked = ticked.filter(({ order }) => order.status === 'confirmed');
+    const passedOver = ticked.filter(({ order }) => order.status !== 'confirmed').map(({ order, line }) => ({ order: order.id, line: line.line }));
 
     /** The drafts to name in the answer. */
     const drafts = new Set<string>();
@@ -755,7 +754,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
       }, by);
       return id;
     });
-    return { made: ids, ...(drafts.size > 0 ? { drafts: [...drafts] } : {}), ...(reopened.length > 0 ? { reopened } : {}) };
+    return { made: ids, ...(drafts.size > 0 ? { drafts: [...drafts] } : {}), ...(passedOver.length > 0 ? { passedOver } : {}) };
   };
 
   /** Rule 47: Order on ticked reorder levels. The orders are named `as-1`, `as-2` and so on. */
@@ -767,14 +766,17 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     for (const { item, warehouse } of ticked) {
       const level = known(stock.levels.get(keyOf(item, warehouse)), `the reorder level of ${item} in ${warehouse}`);
       let quantity = stock.lookAt(level)?.suggested ?? 0n;
+      const asking: string[] = [];
       for (const { order, line } of allLines('purchase')) {
         if (order.status !== 'draft' || order.firstConfirmedAt !== null || line.item !== item || line.warehouse !== warehouse) continue;
         quantity -= baseOf(line) ?? 0n;
-        drafts.add(order.id);
+        asking.push(order.id);
       }
       const supplier = chosen ?? itemOf(item).supplier;
-      if (quantity <= 0n) left.push({ item, warehouse, why: 'nothing left to order' });
-      else if (supplier === undefined) left.push({ item, warehouse, why: 'no supplier' });
+      if (quantity <= 0n) {
+        left.push({ item, warehouse, why: 'nothing left to order' });
+        for (const id of asking) drafts.add(id);
+      } else if (supplier === undefined) left.push({ item, warehouse, why: 'no supplier' });
       else bySupplier.set(supplier, [...(bySupplier.get(supplier) ?? []), { item, warehouse, quantity: formatDecimal(quantity) }]);
     }
     const made = [...bySupplier].map(([partner, lines], index) => saveOrder({ id: `${as}-${index + 1}`, kind: 'purchase', partner, lines }, by).id);

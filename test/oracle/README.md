@@ -67,7 +67,7 @@ the other kinds work for these steps too. `play` does the new steps; `TradeStep`
 
 ```ts
 expect(broken(books)).toEqual([]);                        // after every step
-expect(takenFromReserved(before, books)).toEqual([]);     // after a step that is no count, no scrap and no midnight
+expect(takenFromReserved(before, books)).toEqual([]);     // not after a count, scrap, midnight or a corrected expiry
 ```
 
 - `order(id)` shows a line's `ordered`, `delivered`, `returned`, `toBeReplaced`, `open` and `reserved` in the base unit.
@@ -75,9 +75,14 @@ expect(takenFromReserved(before, books)).toEqual([]);     // after a step that i
   or customer and by warehouse. Which one is first, and the order of the lines on them, is not a rule.
 - `price` of an order line is what somebody entered. Leave it out to have the price looked up, or to keep the one the line has.
 - When several people act at once and the orders are many, give `allowedOutcomes` its fourth argument, or it does not finish.
-- What Deliver and Receive answer: `made`, the new drafts; `drafts`, those that already hold some of it; `reopened`, the lines of
-  reopened orders that were passed over. Of an order that is closed, cancelled or never confirmed nothing is made, without a refusal.
+- What Deliver and Receive answer: `made`, the new drafts; `drafts`, those that already hold some of it, to compare only when none
+  was made; `passedOver`, the lines whose order is not confirmed.
+- When the test saves an order again, let it write only the lines that changed. The model leaves a line that is given unchanged as it
+  is, while the app looks for a price whenever a person saves a line that has none (rule 28).
 - `items` in `Books` wants the highest percentage an item has had, not today's.
+
+`holds.ts` does not reach the numbers of rules 27, 28, 36, 43 to 45 and 47. That the model has them right rests on the examples and
+`rules-02.test.ts` alone, so a test of the app has to compare them with the model's, and not only call the checks.
 
 It leaves out purchase requests (rules 46 and 49, and the request side of 47), a line's *warehouse* proposed by its order, addresses
 as records (an address is a text), notices, comments and the date of a reservation run. A document of stage 1 and one of stage 2 must

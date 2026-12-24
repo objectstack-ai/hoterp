@@ -583,8 +583,8 @@ export function story(options: StoryOptions): (Step | TradeStep)[] {
       model, tell, between, chance, pick, slip, on, does: (kind) => switches[kind] !== false, newId, today: () => day, someDate, addDays, decimal,
       inSteps, partOf, room, items: all, warehouses: places.warehouses, batches: places.batches,
       levels: places.levels.filter(({ item }) => all.some(({ code }) => code === item)),
-      customers: places.market!.customers.filter(({ active }) => active !== false).map(({ code }) => code),
-      suppliers: places.market!.suppliers.filter(({ active }) => active !== false).map(({ code }) => code),
+      customers: places.market!.customers.filter(({ active }) => active !== false),
+      suppliers: places.market!.suppliers.filter(({ active }) => active !== false),
     }));
   }
   const bag = tellers.filter(([, , ...needs]) => needs.every(on)).flatMap(([weight, teller]) => Array<() => void>(weight).fill(teller));

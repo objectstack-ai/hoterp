@@ -226,9 +226,19 @@ describe('changing, closing and cancelling', () => {
     const lines = orderLines([['DESK', 1, { line: 1 }]]);
     expect(model.saveOrder({ id: 'A', kind: 'sales', partner: 'SOUTH', lines })).toEqual(refusedBy(31));
     expect(setLine('A', 1, { warehouse: 'SHOP' })).toEqual(refusedBy(31));
+    for (const own of [lines, []]) expect(model.saveOrder({ id: 'A', kind: 'sales', partner: 'NORTH', currency: 'EUR', lines: own })).toEqual(refusedBy(31));
     // Of a line that has not been confirmed both may change.
     change('A', (own) => [...own, ...orderLines([['DESK', 1]])]);
     expect(setLine('A', 2, { warehouse: 'SHOP', item: 'SCREW' })).toEqual(OK);
+  });
+
+  it('rule 31: the currency stays once the order was confirmed, also when all its lines are deleted', () => {
+    sold('A', [['DESK', 1]]);
+    reopen('A');
+    const save = (currency?: string) => model.saveOrder({ id: 'A', kind: 'sales', partner: 'NORTH', currency, lines: [] });
+    expect(save()).toEqual(OK);
+    expect(save('EUR')).toEqual(refusedBy(31));
+    expect(model.order('A').currency).toBe('USD');
   });
 
   it('rule 31: a deleted line gives its reservation back, and who was for it stays without the link', () => {
@@ -499,21 +509,19 @@ describe('Deliver and Receive', () => {
     expect(model.receive(all('P', 'Q'), 'X')).toMatchObject({ made: ['X-1'] });
   });
 
-  it('rule 36: nothing is made of a closed order', () => {
-    sold('A', [['ASSEMBLY', 5]]);
-    model.closeOrder('A');
-    expect(model.deliver('A', 'X')).toEqual({ ok: true, made: [] });
-  });
-
-  it('rule 36: a line of a reopened order is passed over and named, and the others go on', () => {
+  it('rule 36: a line of an order that is not confirmed is passed over and named, and the others go on', () => {
     holds([['DESK', 9]]);
     sold('A', [['DESK', 2], ['ASSEMBLY', 1]]);
     sold('B', [['DESK', 3]]);
+    for (const id of ['C', 'D']) sold(id, [['ASSEMBLY', 1]]);
+    sell('E', [['DESK', 1]]);
     reopen('A');
-    const reopened = [{ order: 'A', line: 1 }, { order: 'A', line: 2 }];
-    expect(model.deliver(all('A', 'B'), 'X')).toEqual({ ok: true, made: ['X-1'], reopened });
+    model.closeOrder('C');
+    model.cancel('D');
+    const passedOver = all('A', 'C', 'D', 'E');
+    expect(model.deliver(all('A', 'B', 'C', 'D', 'E'), 'X')).toEqual({ ok: true, made: ['X-1'], passedOver });
     expect(draftOf('X-1').lines).toEqual([['B', 1, '3', 'piece']]);
-    expect(model.deliver('A', 'Y')).toEqual({ ok: true, made: [], reopened });
+    expect(model.deliver('A', 'Y')).toEqual({ ok: true, made: [], passedOver: all('A') });
   });
 
   it('rule 36: a draft takes from what is free only what its lines have not reserved there, down to zero', () => {
@@ -541,12 +549,6 @@ describe('Deliver and Receive', () => {
     draftDocument('delivery', [['A', 1, 3]], { id: 'D' });
     expect(model.deliver('A', 'X')).toEqual({ ok: true, made: ['X-1'], drafts: ['D'] });
     expect(draftOf('X-1').lines).toEqual([['A', 1, '7', 'piece'], ['A', 2, '10', 'piece']]);
-  });
-
-  it('rule 36: nothing is made of an order that was never confirmed', () => {
-    holds([['DESK', 10]]);
-    sell('A', [['DESK', 1]]);
-    expect(model.deliver('A', 'X')).toEqual({ ok: true, made: [] });
   });
 
   it('rule 36: a receipt is for all that is open, a delivery not when too much is reserved', () => {
@@ -898,8 +900,10 @@ describe('running low, services and warehouses', () => {
     buy('P', [['SCREW', 4], ['SCREW', 2, { warehouse: 'SHOP' }]]);
     model.cancel('P');
     buy('Q', [['SCREW', 2, { warehouse: 'SHOP' }], ['SCREW', 3]]);
-    expect(model.orderLow(SCREW_IN_MAIN, 'R')).toMatchObject({ made: ['R-1'], drafts: ['Q'] });
+    // Drafts are named for what has nothing left only.
+    expect(model.orderLow(SCREW_IN_MAIN, 'R')).toEqual({ ok: true, made: ['R-1'] });
     expect(line('R-1').quantity).toBe('6');
+    expect(model.orderLow(SCREW_IN_MAIN, 'X')).toMatchObject({ made: [], drafts: ['Q', 'R-1'] });
   });
 
   it('rule 47: a reopened order is in projected, and not taken off once more', () => {
