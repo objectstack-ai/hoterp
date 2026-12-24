@@ -8,6 +8,7 @@
 import { formatDecimal, parseDecimal, PLACES, roundHalfAway } from './decimal';
 import { ADMINISTRATOR, may, type Act, type PermissionSet } from './roles';
 import { compare, keyOf, refuse, type Again, type Broken, type Change, type Day, type Decimal, type Left, type Stock } from './stock';
+import { createUndo } from './undo';
 
 /** A customer or a supplier. */
 export interface Partner {
@@ -16,6 +17,9 @@ export interface Partner {
   /** Where to deliver to, when an order does not say. */
   address?: string;
   active?: boolean;
+  /** Stage 3. */
+  terms?: string;
+  taxRate?: string;
 }
 export interface SalesPrice { item: string; unit: string; currency: string; customer?: string; from: Day; price: Decimal }
 export interface SupplierItem { item: string; supplier: string; unit: string; currency: string; price?: Decimal }
@@ -38,6 +42,8 @@ export interface OrderLine {
   wanted?: Day;
   /** The sales order line that a purchase order line is for. */
   for?: LineRef;
+  /** Stage 3. Left out, a new line looks for one (rule 53) and another keeps the one it has. `null` empties it. */
+  taxRate?: string | null;
 }
 export interface Order {
   id: string;
@@ -50,6 +56,8 @@ export interface Order {
   address?: string;
   /** *When confirmed* when left out. */
   reserve?: 'when confirmed' | 'by hand';
+  /** Stage 3, of a sales order: the percentage of the total with tax that is asked for in advance. */
+  deposit?: Decimal;
   lines: OrderLine[];
 }
 
@@ -75,7 +83,7 @@ export interface Return {
   lines: ReturnLine[];
 }
 
-interface StoredLine {
+export interface StoredLine {
   line: number;
   item: string;
   quantity: string;
@@ -91,8 +99,9 @@ interface StoredLine {
   /** Rule 26: what the unit held at the first Confirm with this unit. */
   perUnit: bigint | null;
   reserved: bigint;
+  taxRate: string | null;
 }
-interface StoredOrder extends Required<Omit<Order, 'lines' | 'address'>> {
+export interface StoredOrder extends Required<Omit<Order, 'lines' | 'address' | 'deposit'>> {
   /** Counts the orders, so that those of one kind have the sequence of their order numbers. */
   number: number;
   address: string;
@@ -101,6 +110,11 @@ interface StoredOrder extends Required<Omit<Order, 'lines' | 'address'>> {
   firstConfirmedAt: number | null;
   lines: StoredLine[];
   lastLine: number;
+  deposit: string | null;
+  /** Confirmed since stage 3 was installed, so that its lines have their tax rates. */
+  taxed: boolean;
+  /** Rule 85: the total with tax at which the accounts manager approved the credit. */
+  approved: bigint | null;
 }
 interface StoredDocumentLine extends DocumentLine { line: number; item: string; returns?: number; replacement?: boolean }
 interface PostedDocumentLine extends StoredDocumentLine { base: bigint }
@@ -126,7 +140,7 @@ const MAX_LINES = 500;
 const smaller = (a: bigint, b: bigint) => (a < b ? a : b);
 const notBelowZero = (value: bigint) => (value > 0n ? value : 0n);
 /** The world's list of currencies: two decimals for USD, none for JPY, three for KWD. */
-const currencyDecimals = (currency: string) =>
+export const currencyDecimals = (currency: string) =>
   new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions().maximumFractionDigits ?? 2;
 
 const WRITES = {
@@ -134,8 +148,10 @@ const WRITES = {
   purchase: { order: 'write a purchase order', document: 'write a receipt' },
 } as const satisfies Record<Order['kind'], Record<string, Act>>;
 
+export type Trade = ReturnType<typeof createTrade>;
+
 export function createTrade(stock: Stock['inside'], homeCurrency: string) {
-  const { now, dayOf, allow, known, limitDecimals, stepOf, itemOf, warehouseOf, convert, baseOf, usable } = stock;
+  const { now, dayOf, allow, known, limitDecimals, stepOf, itemOf, warehouseOf, convert, baseOf, usable, billing } = stock;
 
   const customers = new Map<string, Partner>();
   const suppliers = new Map<string, Partner>();
@@ -146,24 +162,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
   let lastNumber = 0;
   const beyondNoticed = new Set<string>();
 
-  // ---- Changes that a refusal takes back ----
-
-  const undo: (() => void)[] = [];
-  const set = <T extends object>(target: T, patch: Partial<T>) => {
-    const before = Object.fromEntries(Object.keys(patch).map((key) => [key, target[key as keyof T]])) as Partial<T>;
-    undo.push(() => void Object.assign(target, before));
-    Object.assign(target, patch);
-  };
-  /** An answer whose refusal leaves no trace. */
-  const act = (work: Parameters<typeof stock.answer>[0]) => stock.answer(() => {
-    undo.length = 0;
-    try {
-      return work();
-    } catch (error) {
-      for (const back of undo.reverse()) back();
-      throw error;
-    }
-  });
+  const { set, act } = createUndo(stock.answer);
 
   // ---- Looking things up ----
 
@@ -183,11 +182,11 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
 
   // ---- The words of the design ----
 
-  /** Delivered, returned and to be replaced: the sums over the documents in force. */
-  const moved = ({ order, line }: LineRef) => {
+  /** Delivered, returned and to be replaced: the sums over the documents in force, all or those dated through a day. */
+  const moved = ({ order, line }: LineRef, through = '9999-12-31') => {
     const sum = { delivered: 0n, returned: 0n, toBeReplaced: 0n };
-    for (const { status, kind, posted } of documents.values()) {
-      if (status !== 'posted') continue;
+    for (const { status, kind, posted, date } of documents.values()) {
+      if (status !== 'posted' || date > through) continue;
       for (const one of posted) {
         if (one.order !== order || one.orderLine !== line) continue;
         if (kind !== 'return') sum.delivered += one.base;
@@ -254,12 +253,15 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
   };
 
   /** Rule 27. `null` without a price. */
-  const amountOf = ({ quantity, price, discount }: StoredLine, currency: string) => {
+  const amountOf = ({ quantity, price, discount }: Pick<StoredLine, 'quantity' | 'price' | 'discount'>, currency: string) => {
     if (price === null) return null;
     // Quantity and price count in 5 decimals each, the percentage in 5 and its hundred: 17 in all.
     const exact = parseDecimal(quantity)! * price * (HUNDRED - discount);
     return roundHalfAway(exact, 10n ** BigInt(17 - currencyDecimals(currency))) / 10n ** 12n;
   };
+
+  /** Rule 53: the rate of a new line. */
+  const findTaxRate = (kind: Order['kind'], partner: string, item: string) => partnerOf(kind, partner).taxRate ?? itemOf(item).taxRate ?? null;
 
   // ---- Orders ----
 
@@ -285,6 +287,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
       date: given.date ?? before?.date ?? dayOf(now()),
       address: given.address ?? before?.address ?? partner.address ?? '',
       reserve: given.reserve ?? before?.reserve ?? 'when confirmed',
+      deposit: given.deposit === undefined ? before?.deposit ?? null : formatDecimal(limitDecimals(given.deposit, 61, 'The deposit')),
     } as const;
 
     const { lines: numberedLines, lastLine } = stock.numbered(given.lines, before);
@@ -309,7 +312,9 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
         price: sameGoods ? old.price : null,
         confirmed: old?.confirmed ?? false, ordered: old?.ordered ?? 0n, reserved: old?.reserved ?? 0n,
         perUnit: sameGoods ? old.perUnit : null,
+        taxRate: !billing.installed ? null : line.taxRate ?? (line.taxRate === undefined && old?.item === line.item ? old.taxRate : old?.item === line.item ? null : findTaxRate(given.kind, given.partner, line.item)),
       };
+      if (old && saved.taxRate !== old.taxRate && billing.billed({ order: given.id, line: line.line }) > 0n) refuse(31, `Line ${line.line} is billed: its tax rate stays`);
       if (line.price === undefined || line.price === null) {
         const untouched = line.price === undefined && old !== undefined && JSON.stringify(saved, plain) === JSON.stringify(old, plain);
         if (line.price === null) saved.price = null;
@@ -327,6 +332,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     const order: StoredOrder = {
       number: before?.number ?? ++lastNumber,
       status: 'draft', revision: before?.revision ?? 0, firstConfirmedAt: before?.firstConfirmedAt ?? null,
+      taxed: before?.taxed ?? false, approved: before?.approved ?? null,
       ...head, lines, lastLine,
     };
     orders.set(given.id, order);
@@ -340,6 +346,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     for (const document of documents.values()) {
       if (document.lines.some((line) => isGone(refOf(line)))) refuse(31, `${document.id} names a line that would be deleted`);
     }
+    for (const { line } of gone) if (billing.names({ order: id, line })) refuse(31, `A bill names line ${line}`);
     for (const { line } of allLines('purchase')) if (line.for && isGone(line.for)) set(line, { for: null });
   };
 
@@ -391,14 +398,22 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
       if (order.kind === 'sales' && line.price === null) refuse(28, `Line ${line.line} has no price`);
       const { perUnit, base } = isZero ? { perUnit: line.perUnit, base: 0n } : convert(line, line.perUnit ?? undefined);
       if (line.confirmed && base < line.ordered && !fits({ order: id, line: line.line }, base)) refuse(31, `More of line ${line.line} was delivered`);
+      if (order.kind === 'purchase' && base < billing.billed({ order: id, line: line.line })) refuse(31, `More of line ${line.line} is billed`);
       return { line, perUnit, base };
     });
     if (worked.every(({ base }) => base === 0n)) refuse(29, 'Nothing is ordered');
 
     for (const { line, perUnit, base } of worked) set(line, { ordered: base, perUnit, confirmed: true });
+    if (billing.installed && !order.taxed) {
+      // *Upgrading*: also a line of which something is settled outside.
+      for (const line of order.lines) if (line.taxRate === null && order.firstConfirmedAt !== null) set(line, { taxRate: findTaxRate(order.kind, order.partner, line.item) });
+      set(order, { taxed: true });
+    }
     set(order, { status: 'confirmed', revision: order.revision + 1, firstConfirmedAt: order.firstConfirmedAt ?? now() });
+    if (order.kind === 'sales') billing.checkCredit(id);
     for (const line of order.lines) cutToOpen(order, line);
     if (order.kind === 'sales' && order.reserve === 'when confirmed') for (const line of order.lines) reserveFree(order, line);
+    if (order.kind === 'purchase') stock.costs.confirmed(id);
   };
 
   const reopen = (id: string, by: PermissionSet[]) => {
@@ -414,6 +429,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     allow(by, WRITES[order.kind].order);
     if (status === 'closed' ? !isLive(order) : order.status !== 'draft' && order.status !== 'confirmed') refuse(32, `${id} is ${order.status}`);
     if (status === 'cancelled' && order.lines.some(({ line }) => moved({ order: id, line }).delivered > 0n)) refuse(32, `${id} has something delivered`);
+    if (status === 'cancelled' && order.kind === 'purchase' && order.lines.some(({ line }) => billing.billed({ order: id, line }) > 0n)) refuse(32, `${id} has something billed`);
     set(order, { status });
     for (const line of order.lines) set(line, { reserved: 0n });
   };
@@ -428,12 +444,12 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
   };
 
   const copyOrder = (id: string, as: string, by: PermissionSet[]) => {
-    const { kind, partner, currency, address, reserve, lines } = orderOf(id);
+    const { kind, partner, currency, address, reserve, deposit, lines } = orderOf(id);
     notTaken(as);
     saveOrder({
-      id: as, kind, partner, currency, address, reserve,
-      lines: lines.filter((line) => parseDecimal(line.quantity)! > 0n).map(({ item, quantity, unit, warehouse, price, discount }) => ({
-        item, quantity, unit, warehouse: warehouse ?? undefined, price: price === null ? null : formatDecimal(price), discount: formatDecimal(discount),
+      id: as, kind, partner, currency, address, reserve, deposit: deposit ?? undefined,
+      lines: lines.filter((line) => parseDecimal(line.quantity)! > 0n).map(({ item, quantity, unit, warehouse, price, discount, taxRate }) => ({
+        taxRate: taxRate ?? undefined, item, quantity, unit, warehouse: warehouse ?? undefined, price: price === null ? null : formatDecimal(price), discount: formatDecimal(discount),
       })),
     }, by, true);
   };
@@ -462,10 +478,12 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
   const byPromise = (a: InOrder, b: InOrder) =>
     compare(a.line.due ?? '9999-12-31', b.line.due ?? '9999-12-31') || a.order.firstConfirmedAt! - b.order.firstConfirmedAt! ||
     a.order.number - b.order.number || a.line.line - b.line.line;
+  /** Rule 85: the customer is on hold and nobody has approved the order. */
+  const isHeldUp = ({ partner, approved }: StoredOrder) => approved === null && billing.onHold(partner);
   /** Rule 43: one run of the job. */
   const shareOut = () => {
     const waiting = allLines('sales').filter(({ order, line }) =>
-      order.status === 'confirmed' && order.reserve === 'when confirmed' && openOf(order, line) > line.reserved);
+      order.status === 'confirmed' && order.reserve === 'when confirmed' && !isHeldUp(order) && openOf(order, line) > line.reserved);
     for (const { order, line } of waiting.sort(byPromise)) reserveFree(order, line);
   };
   const holders = (item: string, warehouse: string) => [...new Set(allLines('sales')
@@ -601,6 +619,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
       if (order.partner !== partner) refuse(34, `${line.order} is of ${order.partner}`);
       if (lineOf(refOf(line)).item !== line.item) refuse(34, `Line ${line.orderLine} of ${line.order} is of another item now`);
       if (kind !== 'return' && order.status !== 'confirmed') refuse(34, `${line.order} is ${order.status}`);
+      if (kind === 'delivery' && isHeldUp(order)) refuse(85, `${partner} is on hold and ${line.order} is not approved`);
       stock.checkBatchOn(line, { type, reason, date }, by);
       return { ...line, base: convert(line).base };
     });
@@ -634,7 +653,10 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     }
     const changes = stock.mirror(id, original.date, date);
 
+    const goods = original.kind === 'delivery' ? original.posted.map(refOf) : [];
+    const toCredit = goods.map(billing.toCredit);
     set(original, { status: 'reversed' });
+    if (goods.some((one, index) => billing.toCredit(one) > toCredit[index])) refuse(40, `${id} is billed: more would be to credit`);
     // Only a wanted replacement lowers *to be replaced*.
     if (original.kind === 'return') checkFits(original.posted.filter((line) => line.replacement), 35);
     const own = settle(original, original.posted, false);
@@ -816,7 +838,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     return Object.fromEntries(Object.entries(quantities).map(([name, value]) => [name, formatDecimal(value)])) as Record<keyof typeof quantities, string>;
   };
 
-  return {
+  const calls = {
     // ---- Master data ----
 
     saveCustomer: (customer: Partner, by = ADMINISTRATOR) => act(() => {
@@ -887,10 +909,12 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
       const seesPrices = may(by, kind === 'sales' ? 'see sales prices' : 'see purchase prices');
       return {
         id, kind, partner, date, currency, address, reserve, status, revision,
+        ...(billing.installed && seesPrices ? { deposit: order.deposit, approved: order.approved !== null } : {}),
         ...(seesPrices ? { total: formatDecimal(amounts.reduce<bigint>((sum, amount) => sum + (amount ?? 0n), 0n)), withoutPrice: amounts.filter((amount) => amount === null).length } : {}),
         lines: order.lines.map((line, index) => ({
           line: line.line, item: line.item, quantity: line.quantity, unit: line.unit, warehouse: line.warehouse, due: line.due, for: line.for,
           confirmed: line.confirmed,
+          ...(billing.installed ? { billed: formatDecimal(billing.billed({ order: id, line: line.line })), ...(seesPrices ? { taxRate: line.taxRate } : {}) } : {}),
           ...(seesPrices ? {
             price: line.price === null ? null : formatDecimal(line.price),
             discount: formatDecimal(line.discount),
@@ -929,6 +953,13 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
       beyondNoticed.clear();
       for (const key of keys) beyondNoticed.add(key);
       return found;
+    },
+  };
+  return {
+    calls,
+    /** For `bills.ts` and `money.ts`. */
+    inside: {
+      customers, suppliers, orders, documents, orderOf, lineOf, partnerOf, notTaken, allLines, moved, isLive, openOf, findPrice, findTaxRate, amountOf, written, fits,
     },
   };
 }

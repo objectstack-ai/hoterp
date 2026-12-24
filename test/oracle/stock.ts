@@ -1,7 +1,7 @@
 /**
  * The stock rules, 1 to 25, of docs/stages/01/design.md a second time, to check posting against. Written from the design alone;
- * "rule 14" below is rule 14 there. What orders change in them comes from `trade.ts`. ⛔ A card that writes posting code does not
- * edit it.
+ * "rule 14" below is rule 14 there. What orders change in them comes from `trade.ts`, what bills change from `bills.ts`. ⛔ A card
+ * that writes posting code does not edit it.
  *
  * It keeps the ledger and no quantity derived from it: each one is added up from the rows when it is asked for. One call runs after
  * the other, and a refused call changes nothing.
@@ -26,6 +26,8 @@ export interface Item {
   mayExceed?: Decimal;
   /** The preferred supplier. */
   supplier?: string;
+  /** Stage 3: the tax rate of a new line, where the customer or supplier has none. */
+  taxRate?: string;
 }
 export interface Batch { item: string; number: string; expires?: Day }
 export interface ReorderLevel { item: string; warehouse: string; minimum: Decimal; target: Decimal }
@@ -49,6 +51,8 @@ export interface Movement {
   to?: string;
   /** Posting asks for one when the reason is *other*. */
   note?: string;
+  /** The customer or supplier. Stage 3 bills what is sold to one or bought from one without an order. */
+  partner?: string;
   lines: MovementLine[];
 }
 export type NumberedLine = MovementLine & { line: number };
@@ -115,6 +119,10 @@ export type Answer =
       again?: Again[];
       /** Rule 42: the orders that hold the reservations. */
       reservedFor?: string[];
+      /** Rule 52 and 57: the line of the bill or credit, what it asks for, and what is to bill or left. */
+      billLine?: number;
+      asked?: string;
+      toBill?: string;
     };
 type Done = Omit<Extract<Answer, { ok: true }>, 'ok'>;
 
@@ -164,6 +172,32 @@ export interface OrderSide {
   hasOpenLines: (warehouse: string) => boolean;
 }
 
+/** A line of a sales or purchase order, or of a stock movement with the reason sale or purchase: what a bill bills. */
+export type Goods = { order: string; line: number } | { movement: string; line: number };
+/** What bills say to the earlier stages, once stage 3 is `installed`. */
+export interface BillingSide {
+  installed: boolean;
+  /** The base quantity on posted bills, less the quantity credited. */
+  billed: (goods: Goods) => bigint;
+  /** Rule 58: *to credit*. */
+  toCredit: (goods: Goods) => bigint;
+  /** Whether a bill names the line. */
+  names: (goods: Goods) => boolean;
+  /** Rule 85: refuses to confirm a sales order. */
+  checkCredit: (order: string) => void;
+  onHold: (customer: string) => boolean;
+}
+
+/** And what the costs of part 3C say. */
+export interface CostSide {
+  /** After every Confirm of a purchase order. */
+  confirmed: (order: string) => void;
+  /** Rule 76: whether a cost entry in force names the line of a supplier's bill. */
+  names: (bill: string, line: number) => boolean;
+  /** Rule 88: refuses to close the accounts. */
+  mayClose: (through: Day) => void;
+}
+
 export const keyOf = (...parts: (string | null)[]) => JSON.stringify(parts);
 export const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 export const total = (rows: { quantity: bigint }[]) => rows.reduce((sum, row) => sum + row.quantity, 0n);
@@ -193,6 +227,13 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
   const ledger: Row[] = [];
   /** `trade.ts` puts its own here. */
   const orders: OrderSide = { protect: () => {}, coming: () => 0n, names: () => false, hasOpenLines: () => false };
+  /** And `bills.ts` here. */
+  const billing: BillingSide = {
+    installed: false, billed: () => 0n, toCredit: () => 0n, names: () => false, checkCredit: () => {}, onHold: () => false,
+  };
+  const accountsClosings: Day[] = [];
+  const accountsClosedThrough = () => accountsClosings.at(-1) ?? '';
+  const costs: CostSide = { confirmed: () => {}, names: () => false, mayClose: () => {} };
 
   // ---- Shared checks ----
 
@@ -420,6 +461,7 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     if (CORRECTIONS.includes(reason ?? '')) allow(by, 'post a correction');
     if (reason === 'other' && !note?.trim()) refuse('document', 'The reason *other* needs a note');
     if (type === 'transfer' && from === to) refuse(9, 'The two warehouses of a transfer must differ');
+    if (type === 'issue' && reason === 'sale' && movement.partner !== undefined && billing.onHold(movement.partner)) refuse(85, `${movement.partner} is on hold`);
     checkLineCount(lines);
     checkDate(date);
     for (const warehouse of [from, to]) if (warehouse !== undefined) checkWarehouse(warehouse);
@@ -455,6 +497,7 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     if (original.status === 'draft') refuse(18, `${id} is not posted`);
     if (original.status === 'reversed') refuse(8, `${id} is already reversed`);
     if (original.status === 'reversal') refuse(18, `${id} is itself a reversal`);
+    if (original.lines.some(({ line }) => billing.billed({ movement: id, line }) > 0n)) refuse(59, `${id} is billed: reverse the bill first`);
     const changes = mirror(id, original.date, date);
     const postedAt = write(as, changes, orders.protect);
     original.status = 'reversed';
@@ -732,7 +775,16 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     close: (through: Day, by = ADMINISTRATOR) => answer(() => {
       allow(by, 'add a closing');
       if (through > dayOf(now())) refuse(12, `${through} is later than today`);
+      if (through < accountsClosedThrough()) refuse(87, `The accounts are closed through ${accountsClosedThrough()}`);
       closings.push(through);
+    }),
+    /** Rule 87: closes the accounts through a day, or reopens them with an earlier one. */
+    closeAccounts: (through: Day, by = ADMINISTRATOR) => answer(() => {
+      allow(by, 'close the accounts');
+      if (through >= dayOf(now())) refuse(87, `${through} is not over`);
+      if (!isClosed(through)) refuse(87, 'Stock is not closed through that day');
+      costs.mayClose(through);
+      accountsClosings.push(through);
     }),
 
     // ---- Movements ----
@@ -837,11 +889,11 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
   };
   return {
     calls,
-    /** For `trade.ts`. */
+    /** For `trade.ts`, `bills.ts` and `money.ts`. */
     inside: {
-      now, dayOf, answer, allow, known, limitDecimals, stepOf, itemOf, warehouseOf, batches, levels, movements, counts, orders, checkDate,
+      now, dayOf, answer, allow, known, limitDecimals, stepOf, itemOf, warehouseOf, batches, levels, movements, counts, orders, billing, costs, ledger, accountsClosedThrough, checkDate,
       checkLineCount, checkWarehouse, checkBatchOn, checkUnits, convert, baseOf, write, mirror, markLate, markTakenBack, numbered, fillIn,
-      isGood, usable, lookAt,
+      isGood, usable, lookAt, parentGroups,
     },
   };
 }
