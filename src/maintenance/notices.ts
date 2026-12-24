@@ -23,15 +23,19 @@ export interface Notices {
  * one of them tells. They are written in one statement, so all of them are there or none.
  */
 export const NOTICES = `
-const tell = async (people, { about, maintenance_job, stock_movement = null, title, message }) => {
-  const meant = [...new Set(people.filter(Boolean))];
-  if (!meant.length) return;
+/** Each of these people who can read a notice about this job, and null for the others. */
+const readers = async (meant, maintenance_job) => {
   const { organization_id } = await ctx.api.object('erp_maintenance_job').findOne({ where: { id: maintenance_job }, fields: ['id', 'organization_id'] });
   const users = await ctx.api.object('sys_user').find({ where: { id: { $in: meant } }, fields: ['id', 'banned'] });
   const members = await ctx.api.object('sys_member').find({ where: { user_id: { $in: meant } }, fields: ['user_id', 'organization_id'] });
   // Someone who has left the organization finds nothing of it in the inbox.
   const canRead = (id) => users.some((user) => user.id === id && !user.banned) && members.some((member) => member.user_id === id && member.organization_id === organization_id);
-  const recipients = [...new Set(meant.map((id) => (canRead(id) ? id : null)))];
+  return meant.map((id) => (canRead(id) ? id : null));
+};
+const tell = async (people, { about, maintenance_job, stock_movement = null, title, message }) => {
+  const meant = [...new Set(people.filter(Boolean))];
+  if (!meant.length) return;
+  const recipients = [...new Set(await readers(meant, maintenance_job))];
   await ctx.api.object('erp_maintenance_notice').insert(recipients.map((recipient, i) => ({ key: about + '|' + (i + 1), recipient, title, message, maintenance_job, stock_movement })));
 };
 `;
@@ -68,7 +72,8 @@ export const tellOverdue = `${NOTICES}
           for (const { id, key, recipient, title, message, maintenance_job, stock_movement } of lost) {
             const untold = { id: { $in: [id] }, told: false };
             if (!key.endsWith(LOST) && (await Notices.update({ key: key + LOST }, { multi: true, where: { ...untold, key } })) !== 1) continue;
-            await unlessThere(() => Notices.insert({ key: key.replace(LOST, ''), recipient, title, message, maintenance_job, stock_movement }));
+            const [reader] = recipient ? await readers([recipient], maintenance_job) : [null]; // they may have left since
+            await unlessThere(() => Notices.insert({ key: key.replace(LOST, ''), recipient: reader, title, message, maintenance_job, stock_movement }));
             await Notices.delete({ multi: true, where: untold });
           }
         });

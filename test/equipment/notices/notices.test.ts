@@ -243,6 +243,20 @@ describe('Notices of maintenance', () => {
     await room.check();
     expect(await room.news()).toEqual([]);
   });
+
+  it('a notice that is written again goes to the administrators when its reader has been banned since', async () => {
+    const { job_number } = allowed(await room.report('LIFT'));
+    await room.news();
+    const [{ id }] = await room.rows(NOTICE);
+    await room.engine.update(NOTICE, { told: false, created_at: new Date(Date.now() - 660_000).toISOString() }, { where: { id }, multi: true, context: { isSystem: true, preserveAudit: true } });
+    try {
+      await setBanned(Dana, true);
+      await room.check();
+      expect(titles(await room.news())).toEqual([`${ADMIN}: Forklift: ${job_number} is assigned to you`]);
+    } finally {
+      await setBanned(Dana, false);
+    }
+  });
 });
 
 /** The language is that of the company, and not of whoever reads or writes. */
