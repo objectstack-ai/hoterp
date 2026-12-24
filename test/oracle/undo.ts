@@ -1,5 +1,7 @@
 import type { Stock } from './stock';
 
+export type Undo = ReturnType<typeof createUndo>;
+
 /** Changes that a refusal takes back: `act` gives an answer whose refusal leaves no trace of what was changed with `set`. */
 export function createUndo(answer: Stock['inside']['answer']) {
   const undo: (() => void)[] = [];
