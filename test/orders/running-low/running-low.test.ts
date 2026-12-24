@@ -126,10 +126,12 @@ describe('What runs low counts orders', () => {
 describe('Order on reorder levels', () => {
   it('EX-02-75: orders up to the target, and nothing on the second press', async () => {
     const level = await screws(100, 400);
+    await room.create('purchasing', 'erp_supplier_item', { item: room.idOf('SCREW'), supplier: room.idOf('MILL'), unit: UNITS.piece, supplier_code: 'M-7' });
     const first = await room.order([level]);
     const [number] = await numbers();
     expect(first).toMatchObject({ ok: true, data: { made: [{ order: number, supplier: 'Mill', lines: '1' }] } });
     expect(await room.bought()).toEqual([['MILL', ['SCREW', 'MAIN', 310, UNITS.piece]]]);
+    expect(await room.rows('erp_purchase_order_line')).toMatchObject([{ supplier_code: 'M-7' }]);
 
     expect(await room.order([level])).toMatchObject({ ok: false, status: 409, code: 'NOTHING_TO_ORDER', message: `These drafts already ask for SCREW @ MAIN: ${number}.\nNothing was ordered.` });
     expect(await numbers()).toEqual([number]);

@@ -19,7 +19,7 @@ const sales = stored('sales_order', 'customer', 'Owen Castellano', [
 const purchases = stored('purchase_order', 'supplier', 'Greta Lindholm', [
   {
     id: 'maple_lane_po_school_glue', status: 'confirmed', ago: 6, confirmedAgo: 6, supplier: 'S-1006', note: 'For the order of the school.',
-    lines: [{ item: 'GLU-WOOD', quantity: 1, unit: 'XDR', holds: 25, price: 140, expected_on: inDays(5) }],
+    lines: [{ item: 'GLU-WOOD', supplier_code: 'OA-D3', quantity: 1, unit: 'XDR', holds: 25, price: 140, expected_on: inDays(5) }],
   },
 ]);
 

@@ -1,0 +1,104 @@
+/**
+ * Work done outside, where purchase orders and work orders meet: rules 273 and 278 of docs/stages/05/design.md, written from the design
+ * alone. What a purchase order line and a receipt do is in `trade.ts`, what a work order and an issue do in `making.ts`. ⛔ A card that
+ * writes posting code does not edit it.
+ */
+import { formatDecimal, parseDecimal } from './decimal';
+import type { Making } from './making';
+import { ADMINISTRATOR, type PermissionSet } from './roles';
+import type { Stock } from './stock';
+import type { OrderLine, Trade } from './trade';
+import type { Undo } from './undo';
+
+/** An outside operation as the lists *Outside work* show it. */
+export interface OutsideWork {
+  order: string; operation: number; service: string; supplier: string | null;
+  onOrder: string; sent: string; good: string; scrapped: string; atSupplier: string; ready: string; leftToDo: string;
+  /** The pieces that can still go: what is ready and not there yet. None for the first operation. */
+  toSend: string;
+  /** What is on order and *not needed any more*. */
+  notNeeded: string;
+}
+export interface TickedWork { order: string; operation: number }
+
+const notBelowZero = (value: bigint) => (value > 0n ? value : 0n);
+
+export function createOutside(stock: Stock['inside'], trade: Trade['inside'], making: Making['inside'], { act }: Undo) {
+  const { orderOf, operationOf, progress, sentFor } = making;
+  type WorkOrder = ReturnType<typeof orderOf>;
+  type Operation = WorkOrder['operations'][number];
+
+  const linesOf = (order: WorkOrder, { line }: Operation) => stock.outside.lines(order.id, line);
+  const onOrder = (order: WorkOrder, operation: Operation) => linesOf(order, operation).reduce((sum, { open }) => sum + open, 0n);
+  /** *Left to do* is zero for an order that is not released, as stage 4 shows it. */
+  const stepOf = (order: WorkOrder, { line }: Operation) => progress(order).find(({ operation }) => operation.line === line)!;
+
+  /** Rule 278: what stands on the list *not needed any more*. A reopened order says nothing: it is being changed. */
+  const notNeeded = (order: WorkOrder, operation: Operation) => {
+    const ordered = onOrder(order, operation);
+    switch (order.status) {
+      case 'released': return notBelowZero(ordered - stepOf(order, operation).leftToDo);
+      case 'draft': return order.revision > 0 ? 0n : notBelowZero(ordered - order.quantity);
+      default: return ordered;
+    }
+  };
+  const show = (order: WorkOrder, operation: Operation): OutsideWork => {
+    const { good, scrapped, ready, leftToDo } = stepOf(order, operation);
+    const isReleased = order.status === 'released';
+    const { sent, atSupplier } = sentFor(order, operation);
+    return {
+      order: order.id, operation: operation.number, service: operation.service!, supplier: operation.supplier, onOrder: formatDecimal(onOrder(order, operation)),
+      sent: formatDecimal(sent), good: formatDecimal(good), scrapped: formatDecimal(scrapped), atSupplier: formatDecimal(atSupplier),
+      ready: formatDecimal(isReleased ? ready : 0n), leftToDo: formatDecimal(isReleased ? leftToDo : 0n),
+      toSend: formatDecimal(isReleased && progress(order)[0].operation !== operation ? notBelowZero(ready - atSupplier) : 0n), notNeeded: formatDecimal(notNeeded(order, operation)),
+    };
+  };
+  const all = () => [...making.orders.values()].flatMap((order) => order.operations.filter(({ service }) => service !== null).map((operation) => show(order, operation)));
+
+  /** Rule 273: **Order Outside Work**. The drafts are named `as-1`, `as-2` and so on. */
+  const orderWork = (ticked: TickedWork[], as: string, by: PermissionSet[]) => {
+    stock.allow(by, 'order outside work');
+    const bySupplier = new Map<string, OrderLine[]>();
+    const drafts = new Set<string>();
+    const left: TickedWork[] = [];
+    for (const { order: id, operation: number } of ticked) {
+      const order = orderOf(id);
+      const operation = operationOf(order, number);
+      if (order.status !== 'released' || operation.service === null) {
+        left.push({ order: id, operation: number });
+        continue;
+      }
+      const { leftToDo } = stepOf(order, operation);
+      const lines = linesOf(order, operation);
+      const quantity = lines.reduce((rest, { open, waiting }) => rest - open - waiting, leftToDo);
+      if (quantity <= 0n) {
+        for (const line of lines) if (line.open + line.waiting > 0n) drafts.add(line.order);
+        continue;
+      }
+      const isLast = progress(order).at(-1)!.operation === operation;
+      const today = stock.dayOf(stock.now());
+      const due = isLast && order.due !== null ? (order.due > today ? order.due : today) : undefined;
+      const line: OrderLine = { item: operation.service, quantity: formatDecimal(quantity), operation: { order: id, number }, due };
+      bySupplier.set(operation.supplier!, [...(bySupplier.get(operation.supplier!) ?? []), line]);
+    }
+    const made = [...bySupplier].map(([partner, lines], index) => trade.saveOrder({ id: `${as}-${index + 1}`, kind: 'purchase', partner, lines }, by).id);
+    return { made, ...(drafts.size > 0 ? { drafts: [...drafts] } : {}), ...(left.length > 0 ? { notReleased: left } : {}) };
+  };
+
+  return {
+    order: (ticked: TickedWork[], as: string, by = ADMINISTRATOR) => act(() => orderWork(ticked, as, by)),
+    /** An outside operation with what is on order, sent and at the supplier. */
+    of: (order: string, operation: number) => show(orderOf(order), operationOf(orderOf(order), operation)),
+    /** The four lists *Outside work*. */
+    lists: () => {
+      const work = all();
+      const has = (value: string) => parseDecimal(value)! > 0n;
+      return {
+        toOrder: work.filter(({ leftToDo, onOrder: ordered }) => parseDecimal(leftToDo)! > parseDecimal(ordered)!),
+        toSend: work.filter(({ toSend }) => has(toSend)),
+        atSupplier: work.filter(({ atSupplier }) => has(atSupplier)),
+        notNeeded: work.filter((one) => has(one.notNeeded)),
+      };
+    },
+  };
+}
