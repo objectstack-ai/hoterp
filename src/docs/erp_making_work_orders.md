@@ -23,7 +23,7 @@ A **work order** says how much of a product to make, what for it is needed, and 
 2. Choose the **Product** and enter the **Quantity**.
 3. Leave the **Bill of Materials** empty to take the one that is active. To make the product by an older version, choose that one.
 4. Choose the **Warehouse for Materials** that they come from, and the **Warehouse for the Product** that the pieces go to. **Start On** and **Due On** may
-   stay empty.
+   stay empty. **May Make More By** left empty is that of the bill of materials; 0 is nothing more.
 5. Press **Create**. The draft gets its number, and the materials and operations of the bill of materials.
 
 Now change what is different for this job: press **Edit** to add, change or delete materials and operations. The bill of materials stays as it is, and a bill
@@ -52,7 +52,7 @@ release raises the **Revision** by one, so that you can see whether the job shee
 
 **What is not in the stock does not stop a release.** The message names what is missing and how much, so that you can buy or make it. Another order may count on the same stock.
 
-An order without operations gets one, called *Make*. The last operation is always one that is reported, because it brings the pieces into the stock.
+An order without operations gets one, called *Make* in the language of your company. The last operation is always one that is reported, because it brings the pieces into the stock.
 
 | Message | What to do |
 |---|---|

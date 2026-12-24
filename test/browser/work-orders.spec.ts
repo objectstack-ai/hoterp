@@ -7,7 +7,7 @@ let room: Awaited<ReturnType<typeof runWorkshop>>;
 test.beforeAll(async () => {
   test.setTimeout(180_000);
   room = await runWorkshop();
-  const { id } = await room.draftBill(BILL_OF_DESK);
+  const { id } = await room.draftBill({ ...BILL_OF_DESK, may_exceed_percent: 5 });
   expect(await room.press('erp_bill_of_materials', 'erp_activate_bill', id, 'production')).toMatchObject({ ok: true });
   await room.receive('MAIN', [{ item: 'TOP', quantity: 50 }, { item: 'LEG', quantity: 20 }, { item: 'SCREW', quantity: 1000 }]);
 });
@@ -16,6 +16,22 @@ test.afterAll(() => room?.close());
 const orderOfDesks = () => room.draftWorkOrder({ product: 'DESK', quantity: 10, start_on: '2026-12-01', due_on: '2026-12-10' });
 const statusOf = async (id: string) => (await room.rows('erp_work_order', { id }))[0].status;
 const dialogOf = (page: Page) => page.getByRole('dialog').or(page.getByRole('alertdialog'));
+
+test('a new order takes May Make More By from its bill when nobody enters it, and 0 stays 0', async ({ page }) => {
+  await openAs(page, room.app, room.users.production, 'erp_work_order');
+  for (const [entered, percent] of [[undefined, 5], ['0', 0]] as const) {
+    const before = (await room.rows('erp_work_order')).map(({ id }) => id);
+    await page.goto(`${room.app.origin}/_console/apps/app.objectstack.hoterp/erp_work_order`);
+    await page.getByRole('button', { name: /^(New|Create)/ }).first().click();
+    const form = page.getByRole('dialog');
+    await form.getByRole('button', { name: /Product/ }).first().click();
+    await page.getByRole('option', { name: 'Desk' }).click();
+    await form.getByRole('spinbutton', { name: 'Quantity' }).fill('10');
+    if (entered) await form.getByRole('spinbutton', { name: 'May Make More By' }).fill(entered);
+    await form.getByRole('button', { name: 'Create', exact: true }).click();
+    await expect.poll(async () => (await room.rows('erp_work_order')).filter(({ id }) => !before.includes(id)).map((order) => Number(order.may_exceed_percent))).toEqual([percent]);
+  }
+});
 
 test('Production releases an order, sees what is missing, and what is left to do', async ({ page }) => {
   const { id, number } = await orderOfDesks();
