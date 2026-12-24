@@ -23,11 +23,10 @@ export const StockCountLine = ObjectSchema.create({
       deleteBehavior: 'cascade',
       inlineEdit: 'grid',
       inlineTitle: 'Lines',
-      // Narrow enough that the item and the quantity are on a phone together. `autofill: false`: the grid would copy the
-      // chosen item's barcode into the line, where it stays when an item without one is chosen after it, and a barcode sets the item.
+      // Narrow enough that the item and the quantity are on a phone together.
       inlineColumns: [
-        { name: 'barcode', width: 120 },
-        { name: 'item', width: 140, autofill: false },
+        { name: 'scanned_barcode', width: 120 },
+        { name: 'item', width: 140 },
         { name: 'counted_quantity', width: 90 },
         { name: 'batch', width: 140 },
       ],
@@ -36,8 +35,8 @@ export const StockCountLine = ObjectSchema.create({
     },
     // The line hook and Load Stock write it: nobody sets a number, so none is there twice.
     line_number: { type: 'number', label: 'Line', scale: 0, readonly: true },
-    // The line hook looks the barcode up, fills in the item, and empties this field.
-    barcode: {
+    // The line hook looks the barcode up, fills in the item, and empties this field. Its name: as on a movement line.
+    scanned_barcode: {
       type: 'text',
       label: 'Barcode',
       maxLength: 100,
@@ -47,7 +46,7 @@ export const StockCountLine = ObjectSchema.create({
       type: 'lookup',
       label: 'Item',
       reference: 'erp_item',
-      requiredWhen: P`isBlank(record.barcode)`,
+      requiredWhen: P`isBlank(record.scanned_barcode)`,
       deleteBehavior: 'restrict',
       descriptionField: 'code',
     },

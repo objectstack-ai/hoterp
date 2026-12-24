@@ -31,7 +31,9 @@ more. A posted mistake is put right by reversing the movement.
   know the code, write the word, such as *box*: the line is not saved, and the message names the codes this item has. After saving, the
   line shows how many base units that is.
 - **Barcode.** An item has a barcode, and so may each of its other units: scanning the code on a box enters the item *and* the unit
-  *box*. The code is looked up when you save, and the field is then empty again. It replaces whatever item the line had.
+  *box*. The code is looked up when you save, and the field is then empty again. Scanned on a line that is saved already, it
+  replaces the item and the unit of that line. If you choose an item or a unit **and** scan, the two must say the same. Otherwise the line is
+  not saved, and the message names both: empty **Barcode**, or delete the line and scan on a new one.
 - **Batch.** An item kept in batches needs its batch on every line. Create the batch first if the goods are new.
 - **Unit cost.** Stock managers, and whoever holds *Sees Costs*, may note on a receipt what one unit cost.
 - **Supplier, customer and their document number** are optional. They let you find a movement by the number on a delivery note.
