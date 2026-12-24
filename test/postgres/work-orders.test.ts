@@ -42,13 +42,13 @@ describe('work orders on PostgreSQL', () => {
     for (let round = 0; round < 12; round++) {
       const { id } = await entered(4);
       if (round % 2) await press(people[0], id, 'release_work_order');
-      const before = (await order(id)).revision;
+      const before = Number((await order(id)).revision);
       const answers = await allAtOnce(people, (by, i) => press(by, id, buttons[i % 3]));
       const done = outcomes(answers);
       for (const [outcome, count] of Object.entries(done)) said[outcome] = (said[outcome] ?? 0) + count;
       expect(Object.keys(done).filter((outcome) => !['ok', 'WORK_ORDER_IS_DRAFT', 'WORK_ORDER_ALREADY_RELEASED', 'WORK_ORDER_IS_FINISHED'].includes(outcome)), `round ${round}`).toEqual([]);
       const { status, revision, open_quantity, first_released_at } = await order(id);
-      expect(revision, `round ${round}`).toBe(before + answers.filter(({ ok }, i) => ok && i % 3 === 0).length);
+      expect(Number(revision), `round ${round}`).toBe(before + answers.filter(({ ok }, i) => ok && i % 3 === 0).length);
       expect(Number(open_quantity), `round ${round}`).toBe(status === 'finished' || !first_released_at ? 0 : 10);
       await room.workAddsUp();
     }
@@ -125,7 +125,6 @@ describe('work orders on PostgreSQL', () => {
       expect(await press(people[0], id, button)).toMatchObject({ ok: true });
       times[`${button}${times[button] ? ' again' : ''}`] = Math.round(performance.now() - start);
     }
-    console.log(JSON.stringify(times));
     for (const [button, took] of Object.entries(times)) expect(took, button).toBeLessThan(6_000);
   });
 });
