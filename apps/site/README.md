@@ -14,9 +14,14 @@ It is a project of its own, with its own lockfile. HotERP is installed and built
 
 **Write a text where it belongs, not here.** `scripts/collect.mjs` takes the manual from `src/docs/`, trying and installing from the
 [README](../../README.md), the stages from the [roadmap](../../docs/ROADMAP.md) and the screenshots from `docs/images/`. Only the home page
-(`app/page.tsx`), the first page of the documentation (`content/index.md`), the words around the
+(`lib/home/`), the first page of the documentation (`content/index.md`), the words around the
 import templates (`content/templates.md`) and the pages for whoever runs the server (`content/run/`) or changes HotERP (`content/make/`)
 are written in this directory. After a new page in `src/docs/`, nothing has to be done here.
+
+The home page is there in English (`/`) and in Simplified Chinese (`/zh`). Both have the layout of `components/home.tsx`; their texts are in
+`lib/home/en.tsx` and `lib/home/zh.tsx`, and a change of one is a change of both. The build stops when the Chinese has no words for the state
+of a stage or another text it takes from the README or the roadmap, and names the text. Its pictures are in `docs/images/zh/`. The
+documentation is in English only for now.
 
 The home page says that something works only when a release has it. As long as the README says at its top that there is no release yet, the
 site says so too, in the same words. Everything else is under *What comes next*.

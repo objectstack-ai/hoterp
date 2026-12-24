@@ -1,7 +1,7 @@
 import '@fontsource-variable/archivo/wdth.css';
 import './global.css';
 import type { Metadata } from 'next';
-import { RootProvider } from 'fumadocs-ui/provider/next';
+import { Document } from '@/components/document';
 import { site } from '@/lib/site';
 
 export const metadata: Metadata = {
@@ -13,12 +13,5 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  return (
-    <html lang="en" suppressHydrationWarning>
-      <body className="flex min-h-screen flex-col">
-        {/* The index is a file that the browser loads when somebody opens the search. */}
-        <RootProvider search={{ options: { type: 'static' } }}>{children}</RootProvider>
-      </body>
-    </html>
-  );
+  return <Document>{children}</Document>;
 }
