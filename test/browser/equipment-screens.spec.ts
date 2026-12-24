@@ -175,7 +175,7 @@ for (const [screen, use] of SCREENS) {
           [`${JOB}/record/${jobs.overhaul.id}/page/erp_maintenance_job_sheet`, [`维护工单 ${jobs.overhaul.number}`, '步骤', '完成情况']],
         ] as const) {
           if (path) await goTo(page, path);
-          for (const text of texts) await expect(main.getByText(text).first(), `${path} says ${text}`).toBeVisible();
+          for (const text of texts) await expect(main.getByText(text).filter({ visible: true }).first(), `${path} says ${text}`).toBeVisible({ timeout: 15_000 });
           await shot(page, `${screen}-zh-${path.replace(/\/(record|page)\/[\w-]{12,}/, '').replace(/\W+/g, '-') || 'overview'}`);
         }
       });
@@ -197,7 +197,8 @@ const FIGURES: Record<string, string> = Object.fromEntries([...[...'0123456789']
 /** The text of each sheet that comes out of the printer. */
 const paper = async (page: Page, name: string) => {
   const main = page.getByRole('main');
-  await expect(main.getByText('Loading')).toHaveCount(0, { timeout: 20_000 });
+  // The names of the items arrive after the lines.
+  await expect(main.getByRole('cell', { name: 'Loading' })).toHaveCount(0, { timeout: 20_000 });
   const file = await page.pdf({ ...(SHOTS ? { path: `${SHOTS}/${name}.pdf` } : {}), preferCSSPageSize: true });
   const { text } = await extractText(await getDocumentProxy(new Uint8Array(file)), { mergePages: false });
   return text.map((sheet) => sheet.replace(/[\ue000-\uf8ff]/g, (code) => FIGURES[code] ?? code).replace(/\s+/g, ' '));
@@ -205,7 +206,7 @@ const paper = async (page: Page, name: string) => {
 
 test('the job sheet prints 100 steps, with the job and the headings on every page, and never the cost', async ({ page }) => {
   await openAs(page, room.app, people.erp_maintenance_manager, `${JOB}/record/${jobs.overhaul.id}`);
-  await expect(page.getByText('Overhaul').first()).toBeVisible();
+  await expect(page.getByText('Overhaul').first()).toBeVisible({ timeout: 20_000 });
   await page.getByRole('button', { name: 'Print Job Sheet' }).or(page.getByRole('button', { name: 'More actions', exact: true })).first().click();
   if (!/\/page\//.test(page.url())) await page.getByRole('menuitem', { name: 'Print Job Sheet' }).or(page.getByRole('button', { name: 'Print Job Sheet' })).click();
   await expect(page).toHaveURL(/erp_maintenance_job_sheet$/);
