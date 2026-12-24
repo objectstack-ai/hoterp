@@ -3,6 +3,7 @@
 Measured on 2026-12-24 by the design session with ObjectStack 19.0.0, Node 22 and PostgreSQL 16 on one machine of 4 processors, with real
 users over HTTP and the test kit (`test/kit`). Trial objects and bodies were added to a throwaway copy of the app. They show what the
 platform does, not that the rules are built: the trial had no meter replacement, no calendar arithmetic and no standstill entered by hand.
+The two new sets did not exist: a stock clerk stood in for the technician, and a stock manager for the maintenance manager.
 Nothing was looked at in a browser.
 
 ## Several at once
@@ -10,7 +11,7 @@ Nothing was looked at in a browser.
 | Tried | Answer |
 |---|---|
 | 20 employees report one machine as standing still at the same moment; the action writes *standing still since* on condition that it is empty | 20 repairs and 1 standstill in 5 of 5 rounds |
-| 200 plans fall due while three servers each run the check every 3 seconds | 200 jobs, 200 different keys. The server that comes second meets the unique key, and the platform writes a warning with a long stack into the log for each. So the check takes the plan's row first |
+| 200 plans fall due while three servers each run the check every 3 seconds | 200 jobs, 200 different keys. The server that comes second meets the unique key, and the platform writes a warning with a long stack into the log for each. See *A job body has no transaction* |
 | The same check on 20,000 plans of which 500 fall due | 500 jobs in 11 seconds, no plan twice |
 | 20 technicians press Finish on one job | 1 done, 19 refused, the plan moved on once |
 | Finish refused after its first write, because a step has no result | status, day and plan as before |
@@ -46,6 +47,22 @@ never name it.
 |---|---|
 | An issue that names a job is posted and reversed by stage 1's actions as they are | works; the reversal does not name the job |
 | A dataset over movement lines that joins their movement: posted, `reverses` empty, by the movement's machine, type, item and unit | 10 issued and 3 returned are shown as two rows with the machine's and the item's names; an issue of 50 that was reversed is not in it |
+
+| The same dataset asked by an employee, who may not read movements | refused, 403 |
+| A line of a draft, or the whole draft, is deleted while a part of a job names it | the link on the part becomes empty, also when the job is done |
+
+## A job body has no transaction
+
+| Tried | Answer |
+|---|---|
+| The check takes the plan's row, looks for an unfinished job and makes one, all inside `ctx.api.transaction` in the job body; three servers, 200 plans | 200 jobs, but 32 to 48 refused keys: the servers did not wait for each other |
+| The database's statement log during that | no `BEGIN` |
+| 62 rows written inside it, then an error | all 62 stayed. The same with `{ require: true }`; in an action body the rows go |
+| The check only inserts the job. A hook before the insert takes the plan's row by a write that changes nothing, looks for an unfinished job, and fills in the key and the due date; a hook after it (`onError: 'abort'`) copies the steps. Three servers, 200 due plans with 8 steps each | 200 jobs, 1,600 steps, no refused key, no deadlock, 34 seconds |
+| The copying fails | neither the job nor a step is left |
+
+The design therefore puts everything that belongs to a new job into its hooks, which run in the transaction of the insert whoever makes the
+job. The platform's seat has a draft of a card about it.
 
 ## Something to know
 
