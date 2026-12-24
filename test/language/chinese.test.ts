@@ -75,6 +75,7 @@ describe('What HotERP refuses is said to a Chinese reader in Chinese', () => {
     { object: 'erp_purchase_order_line', by: 'purchasing', called: '订单' },
     { object: 'erp_delivery_line', by: 'clerk', called: '发货单' },
     { object: 'erp_purchase_receipt_line', by: 'clerk', called: '收货单' },
+    { object: 'erp_purchase_request_line', by: 'employee', called: '采购申请' },
     { object: 'erp_bill_of_materials_line', by: 'production', called: '物料清单' },
     { object: 'erp_work_order_material', by: 'production', called: '生产工单' },
     { object: 'erp_material_issue_line', by: 'production', called: '领料单或退料单' },

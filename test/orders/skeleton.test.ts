@@ -74,6 +74,7 @@ describe('Orders, receipts and deliveries', () => {
     { object: 'erp_purchase_order_line', by: 'purchasing', called: 'order', column: 'Order' },
     { object: 'erp_delivery_line', by: 'clerk', called: 'delivery', column: 'Delivery' },
     { object: 'erp_purchase_receipt_line', by: 'clerk', called: 'receipt', column: 'Receipt' },
+    { object: 'erp_purchase_request_line', by: 'employee', called: 'request', column: 'Request' },
   ] as const)('$object: a line without its document says so, before anything else that is missing, also in an import', async ({ object, by, called, column }) => {
     const message = `This line has no ${called}. If you import a file, its column ${column} is empty in this row, or the columns were not matched: assign them before you start the import.`;
     for (const line of [{ item: room.idOf('DESK'), quantity: 1 }, { quantity: 1 }, { unit: 'box' }])

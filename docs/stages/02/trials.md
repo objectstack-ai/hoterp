@@ -68,9 +68,10 @@ reservation. Every line another item without batches. Several runs each.
 ## What the skeleton PR tried
 
 Measured on 2026-12-24 by the skeleton card ([#66](https://github.com/objectstack-ai/hoterp/issues/66)) with the same versions, on another machine
-of 4 processors, against the real objects, rights, hooks and posting routine. Rules that are not written yet are stood in for by probes of
-the same writes (`test/trials/orders/probes.ts`), so the times are what the platform needs and not what the finished rules will take. Measure
-again with `pnpm test:trials`. The parts on a phone and in the dialogs were looked at by hand in the browser.
+of 4 processors, against the real objects, rights, hooks and posting routine, with probes in the place of the rules that were not written yet.
+Since part 2A is built, the trials press the real buttons ([#204](https://github.com/objectstack-ai/hoterp/issues/204)): the races came out the
+same, and the times below are those of the real buttons. Measure again with `pnpm test:trials`. The parts on a phone and in the dialogs were
+looked at by hand in the browser.
 
 ### Races
 
@@ -82,7 +83,7 @@ again with `pnpm test:trials`. The parts on a phone and in the dialogs were look
 | Ten deliveries of 3 at once for one order of 10 | 3 posted, 7 refused in 3 of 3 |
 | Reopen against posting a delivery of the order | one or the other in 15 of 15 |
 | 20 orders of the same two items in opposite order, confirmed and then delivered. One item is kept in batches, and its stock was posted by stage 1's routine, without a lock row | all confirmed and all delivered, no deadlock, 2 of 2 |
-| *Order* pressed ten times at once on one level | one order. The level is taken by a write that changes nothing, with its target as a second condition: a condition on the id alone answers no count |
+| *Order* pressed ten times at once on one level | one order, and nine are told that there is nothing to order, in 5 of 5. The level is taken by a write that changes nothing, with its target as a second condition: a condition on the id alone answers no count |
 | 20 people add a line to one draft order | the total has all lines in 3 of 3 |
 | An order line deleted while a delivery line is saved for it | 8 of 40 delivery lines were left naming nothing. The platform looks for lines that name the order line before it deletes it, and holds nothing meanwhile. **Accepted:** it is a draft, and Post and Confirm read the named lines again and refuse it |
 | The same with a lock: the hook takes the order of the line it names first | 0 of 40, but **not built**. Two drafts saved at once with lines of the same two orders the other way round block each other, and the database ended one of them in 20 of 20; beside a posting of both orders it ended the posting in 16 of 20. Without the lock all are saved and posted, 20 of 20 (`test/postgres/orders.test.ts`, `test/trials/orders/races.test.ts`) |
@@ -91,29 +92,45 @@ again with `pnpm test:trials`. The parts on a phone and in the dialogs were look
 
 At 1,000,000 ledger rows and 100,000 order lines, 5,000 of them waiting (`test/fixtures/volume.ts`). Every line another item.
 
-| | 20 lines | 100 lines | 500 lines | 500 lines in batches, each item with 10 batches |
-|---|---|---|---|---|
-| Confirm | 0.4 s | 1.4 s | 5.6 s | 6.4 s |
-| Post a delivery | 0.5 s | 1.6 s | 6.6 s | 8.2 s (target 15 s) |
-| Post an issue of stage 1 | | | 2.9 s | 5.4 s |
-| The same with the check of rule 42 | | | 2.9 s (target 6 s) | 5.3 s (target 9 s) |
+The middle of three rounds with the real buttons (`test/trials/orders/speed.test.ts`), in the evening of 2026-12-24, before returns (#216) were
+merged. 500 lines were not measured with them. **Bold** misses its target:
 
+| | 20 lines (target 1 s) | 100 lines (target 4 s) | 500 lines (target 15 s, an issue 6 s) | 500 lines in batches, each item with 10 batches (target 15 s, an issue 9 s) |
+|---|---|---|---|---|
+| Confirm a sales order | 0.7 s | 2.5 s | 10.2 s | 11.8 s |
+| Post a delivery | **1.06 s** | 3.6 s | 14.9 s | **16.5 s** |
+| Confirm a purchase order | 0.4 s | 1.7 s | 5.0 s | 8.6 s |
+| Post a receipt | 0.8 s | 3.0 s | 12.0 s | **19.7 s** |
+| Post an issue of what nobody has ordered | 0.3 s | 0.8 s | 3.6 s | **10.8 s** |
+| Post an issue of what is reserved in part | 0.4 s | 1.0 s | 3.3 s | **10.5 s** |
+
+- **This machine was about half as fast as that of the morning**, and not steady: a delivery of 500 lines took 14.0 to 19.2 s in rounds that did
+  the same. The code of the skeleton with its probes (d0eec8d), run again in the same hours, took:
+
+  | 500 lines, with the probes | Morning | Evening |
+  |---|---|---|
+  | Confirm | 5.6 s, in batches 6.4 | 10.4 and 11.9 s, in batches 10.6 and 12.1 |
+  | Post a delivery | 6.6 s, in batches 8.2 | 10.3 and 13.9 s, in batches 22.2 |
+  | Post an issue, with the check of rule 42 | 2.9 s, in batches 5.3 | 5.0 s, in batches 11.2 |
+
+  So Confirm and an issue cost no more with the finished rules than with the probes, and an issue in batches misses its target here with either. Whether
+  the targets for 500 lines in batches hold is for the acceptance machine to say. No receipt was measured in the morning.
+- **With returns merged** (#216), the same evening, 20 lines again: a delivery **1.23 s** and a receipt **1.02 s**. Both miss their target; everything else of 20 and 100 lines kept its own.
+- **Post writes base units and base quantity on every line of a delivery and a receipt**, unless *Fill in Batches* has. For 500 lines that is about 3 s:
+  a delivery took 14.8 s, and 12.0 s when its lines had them already. That is the middle of three rounds each, in turns (14.0 to 19.2 s and 9.6 to 12.0 s).
 - Delivery lines cost about 0.1 s each to import, because the line hook runs for each: 50 s for 500. An action that makes lines, such as
   *Deliver*, writes what the hook would and passes it by.
-- **One run of rule 43 with 5,000 waiting lines**, as an action, because a job has no transaction yet: 0.6 s when nothing is free, 10 s when
-  200 lines can be served, about 48 ms for each. When all could be served the probe stopped at 20 s with about 410 served, which would give the last of 5,000 lines its stock
-  two hours after a very large receipt. **So a run goes on while it can serve, up to eight minutes**, of the ten a job may run. The target is 5,000 lines within
-  8 minutes: at 48 ms each they take 4.
-- **The job as it is built** (#153), measured as an action in runs of 20 s (`test/trials/orders/share-out.test.ts`): nothing free 1.0 s, 200 lines 20 s,
-  **all 5,000 lines 5.9 minutes**, 71 ms for each (target 8 minutes for one run). The longest transaction was open for 0.23 s (target 5 s). Each run went on
-  where the one before had stopped, in the order of rule 43, and no line was written twice. Of the 71 ms the database takes less than 10. The rest is the platform
-  around each write, the record of the change included.
+- **The job of rule 43 with 5,000 waiting lines** (`test/trials/orders/share-out.test.ts`), as an action in runs of 20 s, because a job has no
+  transaction yet: 1.3 s when nothing is free and 14 s when 200 lines can be served (target 1 minute), and **5.6 minutes for all 5,000**, 67 ms for each
+  (target 8 minutes for one run). The longest transaction was open for 0.57 s (target 5 s). Each run went on where the one before had stopped, in
+  the order of rule 43, and no line was written twice. Most of the 67 ms is the platform around each write, the record of the change included; the
+  database takes less than 10. The skeleton's probe stopped after 20 s, which would have given the last of 5,000 lines its stock two hours after a very
+  large receipt. **So a run goes on while it can serve, up to eight minutes**, of the ten a job may run.
 - **The hourly check with *projected* and the notices of rule 42**, 10,000 levels, 5,000 places with a reservation and nothing new
   (`test/trials/running-low`, #104, #153): 3.4 to 3.5 s, the middle of five runs on a server just started (target 4 s). Taken in turns on a server that is
   warm it is 3.0 s, where the check of stage 1 takes 2.4 s. The notices are 0.3 s of it, most of that one sum over the reserved lines. With the sums read for
   100 places at a time and not for 200 it was 4.2 s and missed the target. Posting an issue of 500 lines takes the same either way, about 4 s.
-- ***Reserved beyond stock* worked out as it is opened**: 0.4 to 0.7 s over 5,000 places. An item's stock in every warehouse, with free and
-  projected: under 0.1 s.
+- ***Reserved beyond Stock* worked out as it is opened**: 0.4 to 0.5 s over 5,000 places. *Stock by Warehouse* of an item: 0.1 s.
 
 ### What prices add to saving an order
 

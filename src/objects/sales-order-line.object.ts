@@ -12,7 +12,7 @@ export const SalesOrderLine = ObjectSchema.create({
   ownership: 'none',
   nameField: 'name',
   highlightFields: ['item', 'open_quantity', 'reserved_quantity', 'customer', 'promised_on', 'warehouse'],
-  relatedLists: [{ list: 'erp_purchase_order_line', label: 'Bought for It' }, '*'],
+  relatedLists: [{ list: 'erp_purchase_request_line', label: 'Requested for It' }, { list: 'erp_purchase_order_line', label: 'Bought for It' }, '*'],
   fieldGroups: orderLineGroups('sales_order', 'customer', ['wanted_on', 'promised_on'], ['reserved_quantity']),
   fields: {
     // A delivery picks its lines by this.

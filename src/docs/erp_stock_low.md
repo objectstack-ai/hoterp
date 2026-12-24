@@ -32,7 +32,7 @@ The check runs at the full hour. It fills in:
 | Low | Less is projected than the minimum. At the minimum itself the item is not low. |
 | Low Since | Which check found it low first. |
 | Usable | What is on hand in this warehouse, without batches that have expired. A batch can still be used on its last day, which ends at midnight in the time zone of the company. |
-| Projected | What can be used, with what is still to come on purchase orders and without what is still to go out on sales orders. Without orders it is the same as *Usable*. |
+| Projected | What can be used, with what is still to come on purchase orders, what is requested and not ordered yet, and without what is still to go out on sales orders. Without orders and requests it is the same as *Usable*. |
 | Suggested | How much to order: the target minus what is projected. Empty while the item is not low. |
 | Unchanged Since | Every check since then has found the same. |
 

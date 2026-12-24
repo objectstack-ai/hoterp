@@ -23,8 +23,8 @@ export const keptOnOrder = ({ object, number }: typeof SALES_ORDER | typeof PURC
 
 /**
  * For the hook of an order's line, after `itemOfLine`, so that an emptied warehouse is the order's by then: item and warehouse of a line that was
- * confirmed stay (LINE_KEEPS_ITEM), and a line that a receipt or delivery names is not deleted (LINE_IS_NAMED). The lines of purchase orders that were
- * for a deleted sales order line lose the link, written here as the system: whoever deletes it may not change a purchase order
+ * confirmed stay (LINE_KEEPS_ITEM), and a line that a receipt or delivery names is not deleted (LINE_IS_NAMED). The lines of purchase orders and requests that were
+ * for a deleted sales order line lose the link, written here as the system: whoever deletes it may not change those
  * (docs/stages/02/trials.md).
  */
 export const keptOnLine = ({ object, number, field }: typeof SALES_ORDER | typeof PURCHASE_ORDER) => {
@@ -46,11 +46,14 @@ export const keptOnLine = ({ object, number, field }: typeof SALES_ORDER | typeo
         }${
           object === 'erp_sales_order' ? `
         // One by one, those of an order by their numbers as Confirm writes them, or the two wait for each other. Sorted here and not by the database.
-        const Named = ctx.api.object('erp_purchase_order_line');
-        for (let links; !links || links.length === 500; ) {
-          links = await Named.find({ where: { sales_order_line: before.id }, fields: ['id', 'purchase_order', 'line_number'], limit: 500 });
-          const inOrder = (a, b) => (a.purchase_order === b.purchase_order ? a.line_number - b.line_number : a.purchase_order < b.purchase_order ? -1 : 1);
-          for (const { id } of links.sort(inOrder)) await Named.update({ id, sales_order_line: null });
+        // Purchase order lines before request lines (*Order of writes*).
+        for (const document of ['purchase_order', 'purchase_request']) {
+          const Named = ctx.api.object('erp_' + document + '_line');
+          for (let links; !links || links.length === 500; ) {
+            links = await Named.find({ where: { sales_order_line: before.id }, fields: ['id', document, 'line_number'], limit: 500 });
+            const inOrder = (a, b) => (a[document] === b[document] ? a.line_number - b.line_number : a[document] < b[document] ? -1 : 1);
+            for (const { id } of links.sort(inOrder)) await Named.update({ id, sales_order_line: null });
+          }
         }` : ''
         }
       }

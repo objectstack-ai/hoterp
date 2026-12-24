@@ -91,8 +91,8 @@ export const goods = (room: Orderroom) => {
 };
 
 /** In this process, on an empty database. */
-export const openGoods = async () => {
-  const room = await openConfirming();
+export const openGoods = async (...app: Parameters<typeof openConfirming>) => {
+  const room = await openConfirming(...app);
   const { moved, ...acts } = goods(room);
   /** Before every example. One that changed what an item may exceed its order by has changed it for its own story only. */
   const start = async () => {

@@ -12,7 +12,7 @@ export const PurchaseOrderLine = ObjectSchema.create({
   ownership: 'none',
   nameField: 'name',
   highlightFields: ['item', 'open_quantity', 'expected_on', 'supplier', 'warehouse', 'sales_order_line'],
-  fieldGroups: orderLineGroups('purchase_order', 'supplier', ['supplier_code', 'expected_on', 'sales_order_line']),
+  fieldGroups: orderLineGroups('purchase_order', 'supplier', ['supplier_code', 'expected_on', 'purchase_request_line', 'sales_order_line']),
   fields: {
     // A receipt picks its lines by this.
     name: { type: 'formula', label: 'Name', returnType: 'text', expression: F`record.purchase_order.order_number + ' · ' + string(record.line_number)` },
@@ -38,6 +38,15 @@ export const PurchaseOrderLine = ObjectSchema.create({
     },
     ...priceOfLine('purchase_order', 'Received', 'erp_see_costs'),
     expected_on: { type: 'date', label: 'Expected On', inlineHelpText: 'When the supplier says it comes.' },
+    // Rule 46: what it orders counts for that line.
+    purchase_request_line: {
+      type: 'lookup',
+      label: 'For Request Line',
+      reference: 'erp_purchase_request_line',
+      deleteBehavior: 'set_null',
+      descriptionField: 'description',
+      inlineHelpText: 'The purchase request this is ordered for.',
+    },
     // Rule 45: what is received for it is reserved for that line at once.
     sales_order_line: {
       type: 'lookup',
@@ -54,6 +63,7 @@ export const PurchaseOrderLine = ObjectSchema.create({
     { fields: ['purchase_order', 'line_number'] },
     { fields: ['item', 'warehouse'] }, // what is on order of an item
     { fields: ['sales_order_line'] },
+    { fields: ['purchase_request_line'] },
     { fields: ['open_quantity', 'expected_on'] }, // To Receive
   ],
 });

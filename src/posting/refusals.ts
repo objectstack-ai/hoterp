@@ -1,10 +1,11 @@
 import { MAINTENANCE_REFUSALS } from './maintenance-refusals.js';
 import { MAKING_REFUSALS } from './making-refusals.js';
 import { MORE, ORDER_REFUSALS } from './order-refusals.js';
+import { REQUEST_REFUSALS } from './request-refusals.js';
 
 /**
  * Every refusal of stage 1, by rule of docs/stages/01/design.md: the one place where their sentences are written. Those of stage 2
- * are in `order-refusals.ts`, those of stage 4 in `making-refusals.ts`, and those of equipment and its maintenance in `maintenance-refusals.ts`.
+ * are in `order-refusals.ts` and `request-refusals.ts`, those of stage 4 in `making-refusals.ts`, and those of equipment and its maintenance in `maintenance-refusals.ts`.
  * A body throws `{ code, params }`, and the platform answers with the sentence; `refusals(…)` puts the ones a body can throw
  * on its action, hook or job.
  *
@@ -61,6 +62,8 @@ const REFUSALS = {
         message:
           'Line {{line}}: {{unit}} is not a unit of {{item}}. Under Unit, choose one of these: {{units}}. If the unit is missing, ask whoever keeps the items to add it.',
       },
+      // On a request line that says in words what is needed
+      no_item: { message: 'Line {{line}}: {{unit}} is not the code of a unit. Leave Unit empty, and say in the description how much you need.' },
       // The same on a price or a supplier item, which has no lines
       price: {
         message:
@@ -109,6 +112,10 @@ const REFUSALS = {
       delivery: {
         message:
           'This line has no delivery. If you import a file, its column Delivery is empty in this row, or the columns were not matched: assign them before you start the import.',
+      },
+      request: {
+        message:
+          'This line has no request. If you import a file, its column Request is empty in this row, or the columns were not matched: assign them before you start the import.',
       },
       bill: {
         message:
@@ -358,6 +365,7 @@ const REFUSALS = {
       order: { message: 'A line does not move to another order. Delete it here and add it there.' },
       receipt: { message: 'A line does not move to another receipt. Delete it here and add it there.' },
       delivery: { message: 'A line does not move to another delivery. Delete it here and add it there.' },
+      request: { message: 'A line does not move to another request. Delete it here and add it there.' },
       bill: { message: 'This does not move to another bill of materials. Delete it here and add it there.' },
       work_order: { message: 'This does not move to another work order. Delete it here and add it there.' },
       issue: { message: 'A line does not move to another issue or return. Delete it here and add it there.' },
@@ -421,6 +429,7 @@ const REFUSALS = {
     },
   },
   ...ORDER_REFUSALS,
+  ...REQUEST_REFUSALS,
   ...MAKING_REFUSALS,
   ...MAINTENANCE_REFUSALS,
 } satisfies Record<string, { message: string; status: number; params?: string[]; reasons?: Record<string, { message: string }> }>;

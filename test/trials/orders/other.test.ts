@@ -10,7 +10,7 @@ const later = (milliseconds: number) => new Promise((done) => setTimeout(done, m
 describe('orders on the running app', () => {
   let room: Awaited<ReturnType<typeof runOrderroom>>;
   beforeAll(async () => {
-    room = await runOrderroom('test/trials/orders/objectstack.config.ts');
+    room = await runOrderroom();
   });
   afterAll(() => room?.close());
 
@@ -27,7 +27,7 @@ describe('orders on the running app', () => {
     // Numbers that nothing else in an answer can be.
     const order = await room.draftOrder('sales', { with: 'NORTH', lines: [{ item: 'DESK', quantity: 2, price: 7341.25 }] });
     await room.call('sales', 'PATCH', `/data/erp_sales_order_line/${order.lines[0]}`, { price: 8462.75, discount: 13.5, note: undefined });
-    await room.press('erp_sales_order', 'probe_confirm', order.id, 'sales');
+    expect(await room.press('erp_sales_order', 'erp_confirm_sales_order', order.id, 'sales')).toMatchObject({ ok: true });
     const secret = /7341|8462|13\.5|73.?41|84.?62/;
     const line = order.lines[0];
     const filter = encodeURIComponent(JSON.stringify({ id: line }));
@@ -61,14 +61,18 @@ describe('orders on the running app', () => {
   });
 
   it('a line hook tells what a person saves from what an action writes', async () => {
-    const priceOf = async (id: string) => (await room.rows('erp_sales_order_line', { id }))[0].price;
-    const order = await room.draftOrder('sales', { with: 'NORTH', lines: [{ item: 'OIL', quantity: 2, price: null }] });
-    const line = order.lines[0];
-    await room.create('masterData', 'erp_sales_price', { item: room.idOf('OIL'), unit: UNITS.litre, currency: 'USD', valid_from: day(), price: 2.5 });
-    expect(await room.press('erp_sales_order', 'probe_touch', order.id, 'sales')).toMatchObject({ ok: true });
-    expect((await room.rows('erp_sales_order_line', { id: line }))[0]).toMatchObject({ description: 'written by an action', price: null });
-    expect((await room.call('sales', 'PATCH', `/data/erp_sales_order_line/${line}`, { quantity: 3 })).ok).toBe(true);
-    expect(Number(await priceOf(line))).toBe(2.5);
+    // A purchase order may be confirmed without a price (rule 28), and Change Dates writes a line of a confirmed order.
+    const { id, lines: [line] } = await room.draftOrder('purchase', { with: 'PAINTCO', lines: [{ item: 'OIL', quantity: 2, price: null }] });
+    const press = (button: string) => room.press('erp_purchase_order', button, id, 'purchasing');
+    expect(await press('erp_confirm_purchase_order')).toMatchObject({ ok: true });
+    await room.create('purchasing', 'erp_supplier_item', { item: room.idOf('OIL'), supplier: room.idOf('PAINTCO'), unit: UNITS.litre, price: 2.5, currency: 'USD' });
+    expect(await room.pressTicked('erp_purchase_order_line', 'erp_change_purchase_dates', [line], 'purchasing', { expected_on: day(3) })).toMatchObject({ ok: true });
+    const [written] = await room.rows('erp_purchase_order_line', { id: line });
+    expect(new Intl.DateTimeFormat('en-CA').format(written.expected_on)).toBe(day(3));
+    expect(written.price).toBeNull();
+    expect(await press('erp_reopen_purchase_order')).toMatchObject({ ok: true });
+    expect(await room.call('purchasing', 'PATCH', `/data/erp_purchase_order_line/${line}`, { quantity: 3 })).toMatchObject({ ok: true });
+    expect(Number((await room.rows('erp_purchase_order_line', { id: line }))[0].price)).toBe(2.5);
   });
 
   it('deleting a sales order line that a purchase order line names', async () => {
@@ -82,11 +86,11 @@ describe('orders on the running app', () => {
       for (const status of ['draft', 'confirmed']) {
         const sold = await room.draftOrder('sales', { with: 'NORTH', lines: [{ item: 'DESK', quantity: 2 }] }, by);
         const bought = await room.draftOrder('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity: 2, sales_order_line: sold.lines[0] }] });
-        await room.app.database.query(`update erp_purchase_order set status = '${status}' where id = '${bought.id}'`);
+        if (status === 'confirmed') expect(await room.press('erp_purchase_order', 'erp_confirm_purchase_order', bought.id, 'purchasing')).toMatchObject({ ok: true });
         const deleted = await by.call('DELETE', `/data/erp_sales_order_line/${sold.lines[0]}`);
         const [line] = await room.rows('erp_purchase_order_line', { id: bought.lines[0] });
         console.log(`${who}, a ${status} purchase order names it: ${deleted.ok ? 'deleted' : `${deleted.status} ${deleted.code} ${deleted.message}`}; its link is ${line.sales_order_line === null ? 'empty' : 'kept'}`);
-        expect(line.sales_order_line === null).toBe(deleted.ok);
+        expect([deleted.ok, line.sales_order_line]).toEqual([true, null]);
       }
   });
 
@@ -99,7 +103,7 @@ describe('orders on the running app', () => {
     await holder.query(`update erp_stock_balance set on_hand = on_hand where item = '${room.idOf('DESK')}'`);
     const start = performance.now();
     const waited = () => `${Math.round((performance.now() - start) / 100) / 10} s`;
-    const pressed = room.press('erp_sales_order', 'probe_confirm', order.id, 'sales').then((answer) => ({ answer, after: waited() }));
+    const pressed = room.press('erp_sales_order', 'erp_confirm_sales_order', order.id, 'sales').then((answer) => ({ answer, after: waited() }));
     await later(seconds * 1_000);
     await holder.query('rollback');
     await holder.end();
@@ -108,7 +112,7 @@ describe('orders on the running app', () => {
     const [{ status }] = await room.rows('erp_sales_order', { id: order.id });
     console.log(`waited for ${seconds} s, answered after ${after}: ${answer.status} ${answer.code ?? 'ok'} ${answer.message ?? ''}. The order is ${status}`);
     expect(status).toBe(answer.ok ? 'confirmed' : 'draft');
-    if (!answer.ok) expect(await room.press('erp_sales_order', 'probe_confirm', order.id, 'sales')).toMatchObject({ ok: true });
+    if (!answer.ok) expect(await room.press('erp_sales_order', 'erp_confirm_sales_order', order.id, 'sales')).toMatchObject({ ok: true });
   }, 180_000);
 
   it('the day of an order is the day where the organization is', async () => {
