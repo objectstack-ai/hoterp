@@ -330,7 +330,7 @@ export const ORDER_REFUSALS = {
       // Says it all.
       not_low: { message: 'Nothing was ordered. None of the ticked items is low.' },
       // Either or both, each once: refuseAll('NOTHING_TO_ORDER', found, {}, null). items: 'DESK, OIL'
-      drafts: { message: 'These drafts already ask for it: {{drafts}}.' },
+      drafts: { message: 'These drafts already ask for these goods: {{drafts}}.' },
       no_supplier: { message: 'These have no preferred supplier: {{items}}. Choose one on the item, or name a supplier here.' },
     },
   },

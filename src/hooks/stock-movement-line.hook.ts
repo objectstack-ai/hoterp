@@ -1,5 +1,6 @@
 import { P } from '@objectstack/spec';
 import { defineHook } from '@objectstack/spec/data';
+import { UNIT_WORDS } from '../mappings/units.js';
 import { QUANTITIES } from '../posting/quantities.js';
 import { refusals } from '../posting/refusals.js';
 import { UNIT_ENTERED } from '../posting/units-entered.js';
@@ -9,7 +10,9 @@ import { UNIT_ENTERED } from '../posting/units-entered.js';
  * the line. So the movement and the ledger never differ when a line is changed while someone posts.
  * It also numbers the line and fills it in. Nobody else sets a number, so none is there twice, however many people add or import lines
  * at once: a line that joins a movement gets the number after the movement's `last_line_number`, and keeps it. The number of a deleted
- * line is not used again. A barcode is looked up, without spaces around it, among the items and then their other units, sets item and unit, and is emptied. A line
+ * line is not used again. A barcode is looked up, without spaces around it, among the items and then their other units, sets item and unit, and is emptied. On a
+ * line that is new, or whose item or unit changes in the same save, it is refused when it belongs to another item or unit than is named there: in a file nobody
+ * would see which of the two was taken. A barcode alone on a saved line is a scan over it, and replaces what the line had. A line
  * without a unit is in the item's base unit. A line with neither item nor barcode is refused here, because the platform would complain
  * about the missing unit first, in words for a developer. So is a unit that someone enters and the item does not have, such as the word
  * "box": the grid of 19.0.0 has no picker for it (objectstack-ai/objectstack#44333), so the message names the codes of the item's units.
@@ -29,7 +32,7 @@ export const KeepMovementLineWithDraft = defineHook({
   events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
   condition: P`previous == null ? record.base_quantity == null : (record.base_units_per_unit == previous.base_units_per_unit && record.base_quantity == previous.base_quantity)`,
   runAs: 'system', // the status of the movement is read-only for a person
-  refusals: refusals('JUST_POSTED', 'DOCUMENT_BUSY', 'ITEM_MISSING', 'BARCODE_UNKNOWN', 'COST_NOT_ON_RECEIPT', 'UNIT_NOT_OF_ITEM', 'SERVICE_NOT_IN_STOCK'),
+  refusals: refusals('JUST_POSTED', 'DOCUMENT_BUSY', 'ITEM_MISSING', 'BARCODE_UNKNOWN', 'BARCODE_CONTRADICTS', 'COST_NOT_ON_RECEIPT', 'UNIT_NOT_OF_ITEM', 'SERVICE_NOT_IN_STOCK'),
   body: {
     language: 'js',
     source: `${QUANTITIES}${UNIT_ENTERED}
@@ -60,16 +63,36 @@ export const KeepMovementLineWithDraft = defineHook({
       const Unit = ctx.api.object('erp_item_unit');
       const params = { line: String(line.line_number) };
       let item;
-      const barcode = typeof line.barcode === 'string' && line.barcode.trim(); // what is not a text the platform refuses
+      const barcode = typeof line.scanned_barcode === 'string' && line.scanned_barcode.trim(); // what is not a text the platform refuses
       if (barcode) {
         const where = { barcode };
         item = await Item.findOne({ where });
-        const unit = item ? null : await Unit.findOne({ where });
-        if (!item && !unit) throw { code: 'BARCODE_UNKNOWN', params: { ...params, barcode } };
-        line.item = ctx.input.item = item ? item.id : unit.item;
-        line.unit = ctx.input.unit = item ? item.base_unit : unit.unit;
+        const other = item ? null : await Unit.findOne({ where });
+        if (!item && !other) throw { code: 'BARCODE_UNKNOWN', params: { ...params, barcode } };
+        item = item || (await Item.findOne({ where: { id: other.item } }));
+        const found = { item: item.id, unit: other ? other.unit : item.base_unit };
+        const changes = (field) => line[field] && line[field] !== ctx.previous?.[field];
+        if (changes('item') || changes('unit')) {
+          // The grid sends what has changed only. When the old unit is the base unit of the new item too, the grid may have filled it in.
+          const unit = changes('item') && !ctx.input.unit && line.unit === item.base_unit ? null : line.unit;
+          // The word is as good as the code here: box, xbx.
+          const words = ${JSON.stringify(UNIT_WORDS)};
+          const means = (code) => [String(unit), String(unit).trim().toUpperCase(), words[String(unit).trim().toLowerCase()]].includes(code);
+          const otherItem = line.item && line.item !== found.item;
+          if (otherItem || (unit && !means(found.unit))) {
+            const named = line.item && (await Item.findOne({ where: { id: line.item } }));
+            if (line.item && !named) return; // the platform refuses a line of an item that does not exist
+            const says = { ...params, barcode, item: item.code, unit: found.unit };
+            if (named) says.named_item = named.code;
+            if (unit) says.named_unit = String(unit);
+            const reason = !named ? 'unit' : !unit ? 'item' : !otherItem && means(item.base_unit) ? 'base_unit' : undefined;
+            throw { code: 'BARCODE_CONTRADICTS', ...(reason ? { reason } : {}), params: says };
+          }
+        }
+        Object.assign(line, found);
+        Object.assign(ctx.input, found);
       }
-      if (barcode !== false) ctx.input.barcode = null;
+      if (barcode !== false) ctx.input.scanned_barcode = null;
       if (!line.item) throw { code: 'ITEM_MISSING', params };
       if (ctx.input.unit_cost != null && line.stock_movement) {
         const movement = await Movement.findOne({ where: { id: line.stock_movement } });

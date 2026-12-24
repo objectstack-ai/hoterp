@@ -11,8 +11,8 @@ const REFUSALS: Translated = {
   DOCUMENT_NOT_FOUND: { message: '这张单据已不存在，或者你无权查看。' },
   NOT_ALLOWED: { message: '你没有这项操作的权限，请找管理员开通。' },
   REASON_NOT_ALLOWED: {
-    message: '期初库存、账外发现、报废和其他原因会更正系统库存，只有库存主管可以过账。',
-    reasons: { reversing: { message: '原因为期初库存、账外发现、报废或其他的单据，只有库存主管可以冲销。' } },
+    message: '原因为“期初库存”“账外发现”“报废”或“其他”的单据，只有库存主管可以过账。',
+    reasons: { reversing: { message: '原因为“期初库存”“账外发现”“报废”或“其他”的单据，只有库存主管可以冲销。' } },
   },
   REASON_NOT_OF_TYPE: { message: '{{document}} 的原因与类型不符。请重新选择原因，再过账。' },
   NOTE_MISSING: { message: '{{document}} 的原因是“其他”，需要在备注里说明情况。请填写备注，再过账。' },
@@ -165,6 +165,21 @@ const REFUSALS: Translated = {
   },
 
   BARCODE_UNKNOWN: { message: '第 {{line}} 行：没有物料或单位使用条码 {{barcode}}。' },
+  BARCODE_CONTRADICTS: {
+    message:
+      '第 {{line}} 行：条码 {{barcode}} 对应 {{item}}，单位 {{unit}}，而这一行写的是 {{named_item}}，单位 {{named_unit}}。请填写物料和单位，或只填写条码。',
+    reasons: {
+      base_unit: {
+        message:
+          '第 {{line}} 行：条码 {{barcode}} 对应 {{item}}，单位 {{unit}}，而这一行写的是 {{named_item}}，单位 {{named_unit}}。选择物料时会自动填入它的基本单位。如果应该是 {{unit}}，请在“单位”中填写，或另起一行只扫描条码，不选物料。',
+      },
+      item: { message: '第 {{line}} 行：条码 {{barcode}} 对应 {{item}}，而这一行写的是 {{named_item}}。请填写物料，或只填写条码。' },
+      unit: {
+        message:
+          '第 {{line}} 行：条码 {{barcode}} 对应 {{item}}，单位 {{unit}}，而这一行写的单位是 {{named_unit}}。请填写物料和单位，或只填写条码。',
+      },
+    },
+  },
   BARCODE_TAKEN: { message: '条码 {{barcode}} 已被 {{item}} 使用。' },
 
   GROUP_INSIDE_ITSELF: {

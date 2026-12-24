@@ -47,3 +47,6 @@ export const UNIT_CODES: Record<string, string> = Object.fromEntries(
     [code.toLowerCase(), ...names].flatMap((name) => [name, capitalized(name), name.toLowerCase(), name.toUpperCase()].map((spelling) => [spelling, code])),
   ),
 );
+
+/** The code of each name and code in small letters, for a body that looks up what a person typed. */
+export const UNIT_WORDS: Record<string, string> = Object.fromEntries(Object.entries(UNIT_CODES).filter(([word]) => word === word.toLowerCase()));

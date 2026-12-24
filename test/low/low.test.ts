@@ -260,7 +260,7 @@ describe('Running low in a company whose language is Chinese', () => {
     await room.level('DESK', 'SHOP', 20, 60);
     await room.check();
     expect((await room.notices()).map(({ message }) => message)).toContain(
-      '可用 0，最低库存 20。建议订货 60，补足到目标库存 60。Shop 没有可以接收通知的负责人，所以通知发给了管理员。请为它指定负责人。',
+      '可用 0，最低库存 20。建议订货 60，补足到目标库存 60。Shop 没有可以接收通知的仓库负责人，所以通知发给了管理员。请为它指定负责人。',
     );
   });
 });
@@ -276,7 +276,9 @@ describe('The notice of too much reserved', () => {
       await write('DESK', keeper);
       await write('OIL', null);
       const what = 'Press Reserved beyond Stock on the item to see which orders hold it, then decide whose reservation is released.';
-      await vi.waitFor(async () => expect((await room.notices()).map(({ title, message }) => ({ title, message }))).toEqual([
+      // The two are sent side by side, so either can arrive first.
+      const arrived = async () => (await room.notices()).map(({ title, message }) => ({ title, message })).sort((a, b) => a.title.localeCompare(b.title));
+      await vi.waitFor(async () => expect(await arrived()).toEqual([
         { title: 'More Desk is reserved in Main Warehouse than can be used', message: what },
         {
           title: 'More Oil is reserved in Main Warehouse than can be used',

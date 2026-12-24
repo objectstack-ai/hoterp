@@ -4,7 +4,7 @@ import { refusalsOf } from './refusals.js';
 
 const NUMBERS = '可用 {{usable}}，最低库存 {{minimum}}。建议订货 {{to_order}}，补足到目标库存 {{target}}。';
 const RESERVED_BEYOND = '请在物料上点击“超额预留”，查看哪些订单占用了库存，再决定释放哪一张订单的预留。';
-const WITHOUT_KEEPER = '{{warehouse}} 没有可以接收通知的负责人，所以通知发给了管理员。请为它指定负责人。';
+const WITHOUT_KEEPER = '{{warehouse}} 没有可以接收通知的仓库负责人，所以通知发给了管理员。请为它指定负责人。';
 
 /** What hooks write into records, by hook. */
 const TEXTS = {
