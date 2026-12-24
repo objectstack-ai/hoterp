@@ -62,6 +62,8 @@ jobs:
       - run: pnpm i18n:check
       - run: pnpm typecheck
       - run: pnpm build
+      # Fails when there is no browser test at all. The parts do not: with `--shard`, Playwright is content to find none.
+      - run: pnpm exec playwright test --list
 
   tests:
     name: Tests (${{ matrix.part }})
@@ -142,7 +144,7 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
       # Without `--with-deps`: the machine has every library Chromium needs, and that option asks a package server that was once so slow
-      # that it took 2.5 minutes.
+      # that it took 2.5 minutes. It also brings fonts: without them Chinese text is drawn as boxes in the pictures of a failed test.
       - run: pnpm exec playwright install --only-shell chromium
       - run: pnpm test:browser --shard=${{ matrix.part }}/${{ strategy.job-total }}
       - uses: actions/upload-artifact@v7
@@ -165,7 +167,8 @@ jobs:
         run: |
           jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<<"$NEEDS"
           jq -e '(.changes.result == "success" and .changes.outputs.documents_only == "true") as $documents_only
-            | all(.[]; .result == "success" or ($documents_only and .result == "skipped"))' <<<"$NEEDS"
+            | all(to_entries[]; .value.result == "success"
+                or ($documents_only and .value.result == "skipped" and (.key | startswith("tests"))))' <<<"$NEEDS"
 
   postgres:
     name: On PostgreSQL
