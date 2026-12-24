@@ -1,12 +1,13 @@
 /** Short ways to write the bills and payments of stage 3, beside those of `bench.ts`. */
 import { expect } from 'vitest';
 import { beginOn, model, next, OK, sold, start, deliver, T, type Goods as OrderGoods, type Rest } from './bench';
-import type { Bill, BillLine, Goods, Payment, PaymentLine, Side } from './model';
+import type { Bill, BillLine } from './bills';
+import type { Goods, ModelOptions, Payment, PaymentLine, Side } from './model';
 import type { PermissionSet } from './roles';
 
 /** The company of the worked examples: `bench.ts`, with HOLZ, who bills in EUR, a bank account and what bill lines are for. */
-export function startMoney({ billing = true } = {}) {
-  const fresh = start({ billing });
+export function startMoney(options: ModelOptions = { billing: true }) {
+  const fresh = start(options);
   fresh.saveSupplier({ code: 'HOLZ', currency: 'EUR' });
   fresh.money.saveMoneyAccount({ code: 'BANK', kind: 'bank', currency: 'USD' });
   for (const code of ['Delivery', 'Freight', 'Goodwill']) fresh.money.saveCategory({ code });

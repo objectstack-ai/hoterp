@@ -9,7 +9,6 @@ import { createTrade } from './trade';
 import { createUndo } from './undo';
 
 export * from './stock';
-export type { Bill, BillLine } from './bills';
 export type { Payment, PaymentLine, Side, WriteOffReason } from './money';
 export type { Category, ExchangeRate, MoneyAccount, TaxRate, Terms } from './money-data';
 export type { DocumentLine, LineRef, Order, OrderLine, Partner, Return, ReturnLine, SalesPrice, SupplierItem, TradeDocument } from './trade';

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import type { Bill } from './bills';
 import {
   bought, change, confirm, deliver, free, holds, line, model, move, OK, onDay, receive, refusedBy, reopen, REPLACED, reserved, sell, sendBack, setLine,
   sold, T, using,
@@ -8,7 +9,6 @@ import {
   stands, startMoney, taxRate, weOwe, write,
 } from './money-bench';
 import { allowedOutcomes, type Deed } from './orders';
-import type { Bill } from './model';
 import type { PermissionSet } from './roles';
 
 // The model against the worked examples of docs/stages/03/examples.md that need no cost: 01 to 46, 74 to 78, 80 to 83, 92 to 96, 100 to
