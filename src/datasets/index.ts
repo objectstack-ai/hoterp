@@ -1,6 +1,7 @@
 // The datasets in this directory. objectstack.config.ts hands every export of this file to the stack, and a dataset file
 // this index does not export is never loaded.
 export { BatchDataset } from './batch.dataset.js';
+export { LastCountingDataset } from './last-counting.dataset.js';
 export { ReorderLevelDataset } from './reorder-level.dataset.js';
 export { StockBalanceDataset } from './stock-balance.dataset.js';
 export { StockCountDataset } from './stock-count.dataset.js';

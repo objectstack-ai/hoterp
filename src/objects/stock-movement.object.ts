@@ -4,7 +4,7 @@ import { ISSUE_REASONS, OTHER_REASON, RECEIPT_REASONS } from './stock-reasons.js
 
 /**
  * Goods that come in, go out or change warehouse. The status is written by the actions only, and `closedStates` closes a
- * posted or reversed movement together with its lines.
+ * posted movement, a reversed one and a reversal together with their lines.
  */
 export const StockMovement = ObjectSchema.create({
   name: 'erp_stock_movement',
@@ -16,8 +16,8 @@ export const StockMovement = ObjectSchema.create({
   ownership: 'none',
   nameField: 'movement_number',
   stageField: false,
-  closedStates: { status: ['posted', 'reversed'] },
-  // A phone shows the first three after the number. Without *Reverses* a reversal looks like any other movement there.
+  closedStates: { status: ['posted', 'reversed', 'reversal'] },
+  // A phone shows the first three after the number.
   highlightFields: ['movement_number', 'movement_type', 'status', 'reverses', 'reason', 'movement_date'],
   searchableFields: ['movement_number', 'party_document_number', 'note'],
   enable: { files: true, clone: false }, // our own Copy brings the lines along,
@@ -31,7 +31,7 @@ export const StockMovement = ObjectSchema.create({
     { key: 'party', label: 'Supplier or Customer', fields: ['supplier', 'customer', 'party_document_number', 'note'] },
   ],
   fields: {
-    movement_number: { type: 'autonumber', label: 'Number', autonumberFormat: 'SM-{00000}' },
+    movement_number: { type: 'autonumber', label: 'Number', autonumberFormat: 'SM-{000000}' },
     status: {
       type: 'select',
       label: 'Status',
@@ -41,6 +41,7 @@ export const StockMovement = ObjectSchema.create({
         { value: 'draft', label: 'Draft', color: 'gray' },
         { value: 'posted', label: 'Posted', color: 'green' },
         { value: 'reversed', label: 'Reversed', color: 'orange' },
+        { value: 'reversal', label: 'Reversal', color: 'yellow' },
       ],
     },
     movement_type: {
@@ -59,7 +60,7 @@ export const StockMovement = ObjectSchema.create({
       dependsOn: ['movement_type'],
       visibleWhen: P`has(record.movement_type) && record.movement_type in ['receipt', 'issue']`,
       requiredWhen: P`has(record.movement_type) && record.movement_type in ['receipt', 'issue']`,
-      inlineHelpText: 'Opening stock, found and scrap correct what the system holds, so only a manager posts them.',
+      inlineHelpText: 'Opening stock, found, scrap and other correct what the system holds, so only a manager posts them. Other needs a note.',
       options: [
         ...RECEIPT_REASONS.map((reason) => ({
           ...reason,
@@ -124,7 +125,7 @@ export const StockMovement = ObjectSchema.create({
       inlineHelpText: "The number on the supplier's delivery note or the customer's order.",
       visibleWhen: P`has(record.movement_type) && record.movement_type in ['receipt', 'issue']`,
     },
-    note: { type: 'textarea', label: 'Note', maxLength: 2000 },
+    note: { type: 'textarea', label: 'Note', maxLength: 2000, inlineHelpText: 'With the reason Other, say what happened: such a movement is not posted without a note.' },
     // The highest number a line has had. The line hook gives a new line the next one.
     last_line_number: { type: 'number', label: 'Last Line', scale: 0, defaultValue: 0, readonly: true, hidden: true },
     // For the bodies that post. A body is not told what day it is where the company is, but a formula knows.

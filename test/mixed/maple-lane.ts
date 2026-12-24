@@ -43,9 +43,9 @@ const [BOX, CARTON, ROLL, BAG, DRUM, GALLON, PALLET, BUNDLE, CASE, BOTTLE] = ['X
 
 /** Material for the week's work leaves the main warehouse in the morning. */
 const used = (ago: number, lines: Line[], others: Partial<Moved> = {}): Moved => (
-  { ago, at: '08:10', type: 'issue', reason: 'own_use', from: 'WORKSHOP', note: "Material for this week's work.", lines, ...others });
+  { ago, at: '08:10', type: 'issue', reason: 'used_in_making', from: 'WORKSHOP', note: "Material for this week's work.", lines, ...others });
 const finished = (ago: number, lines: Line[]): Moved => (
-  { ago, at: '16:20', type: 'receipt', reason: 'other', to: 'WORKSHOP', note: 'Finished in the workshop this week.', lines });
+  { ago, at: '16:20', type: 'receipt', reason: 'made', to: 'WORKSHOP', note: 'Finished in the workshop this week.', lines });
 const soldInShop = (ago: number, lines: Line[]): Moved => (
   { ago, at: '17:05', type: 'issue', reason: 'sale', from: 'STORE', note: 'Sold in the shop this week.', lines });
 const sold = (ago: number, customer: string, theirNumber: string, lines: Line[]): Moved => (
@@ -120,7 +120,7 @@ export const STORY: Event[] = [
     ['PCK-DESK', 8],
   ]),
   {
-    ago: 35, at: '10:50', type: 'receipt', reason: 'returned', to: 'WORKSHOP', customer: 'C-2007', theirNumber: 'QW-55810',
+    ago: 35, at: '10:50', type: 'receipt', reason: 'returned_by_customer', to: 'WORKSHOP', customer: 'C-2007', theirNumber: 'QW-55810',
     note: 'One chair came back with a split leg.', lines: [['CHR-OAK', 1]],
   },
   { ago: 34, at: '09:30', by: 'manager', type: 'issue', reason: 'scrap', from: 'WORKSHOP', note: 'The chair with the split leg.', lines: [['CHR-OAK', 1]] },
@@ -151,7 +151,7 @@ export const STORY: Event[] = [
     ago: 20, at: '09:00', counts: 'WORKSHOP', group: 'Hardware', note: 'The hardware shelves, before the month ends.',
     // 37 screws and one handle fewer than the system holds, and a handful of dowels more.
     found: { 'DOW-8X40': 1604, 'HDL-128': 114, 'HNG-35': 158, 'LEG-710': 44, 'RUN-450': 17, 'SCR-4X40': 4943, 'SCR-6X60': 1200 },
-    meanwhile: { type: 'issue', reason: 'own_use', from: 'WORKSHOP', note: 'Taken while the shelves were counted.', lines: [['SCR-4X40', 60]] },
+    meanwhile: { type: 'issue', reason: 'used_in_making', from: 'WORKSHOP', note: 'Taken while the shelves were counted.', lines: [['SCR-4X40', 60]] },
   },
   finished(19, [['TBL-180', 2], ['DSK-120', 2], ['CHR-OAK', 10], ['CAB-2D', 3], ['SHF-5', 4]]),
   sold(18, 'C-2009', 'RSD-2217', [['DSK-120', 4], ['SHF-5', 6], ['CHR-OAK', 8]]),

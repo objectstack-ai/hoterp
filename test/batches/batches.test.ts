@@ -119,14 +119,14 @@ describe('Filling in batches', () => {
     expect(await linesOf(draft.id)).toEqual([[1, 'L1', 1, kg], [2, 'L2', 2, kg], [3, 'L2', 1, kg], [4, null, 1, UNITS.piece]]);
   });
 
-  it("uses a batch through its expiry date, by the movement's date", async () => {
+  it('uses a batch through its expiry date, and not one that has expired by today for a draft that is dated back', async () => {
     await room.batch('GLUE', 'L1', day(-2));
-    await room.batch('GLUE', 'L2');
+    await room.batch('GLUE', 'L2', day());
     await room.receive('MAIN', [glue(3, 'L1'), glue(3, 'L2')], { date: day(-5) });
-    for (const [date, batch] of [[day(-2), 'L1'], [day(-1), 'L2']]) {
+    for (const date of [day(-2), day()]) {
       const draft = await room.draft({ type: 'issue', from: 'MAIN', date, lines: [glue(2)] });
       await fill(draft.id);
-      expect(await linesOf(draft.id)).toEqual([[1, batch, 2, kg]]);
+      expect(await linesOf(draft.id)).toEqual([[1, 'L2', 2, kg]]);
     }
   });
 

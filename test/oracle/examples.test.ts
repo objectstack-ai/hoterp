@@ -316,13 +316,15 @@ describe('dates', () => {
 
 describe('reversing', () => {
   it('EX-01-22 reversing an issue', () => {
-    receive([['DESK', 50]]);
+    receive([['DESK', 50]], { id: 'R' });
     issue([['DESK', 12]], { id: 'I' });
     expect(model.onHand('DESK', 'MAIN')).toBe('38');
     expect(model.reverse('I', 'X')).toEqual(OK);
     expect(model.onHand('DESK', 'MAIN')).toBe('50');
     expect(model.movement('I').status).toBe('reversed');
-    expect(model.movement('X').status).toBe('posted');
+    expect(model.movement('X').status).toBe('reversal');
+    const posted = ['R', 'I', 'X'].map((id) => model.movement(id)).filter(({ status }) => status === 'posted');
+    expect(posted.map(({ type, lines }) => [type, lines[0].baseQuantity])).toEqual([['receipt', '50']]);
     expect(model.ledger().map((row) => [row.quantity, row.reverses])).toEqual([['50', null], ['-12', null], ['12', 2]]);
     expect(model.reverse('I', 'Y')).toEqual(refusedBy(8));
     expect(model.reverse('X', 'Z')).toEqual(refusedBy(18));
@@ -721,5 +723,196 @@ describe('who may do what', () => {
     expect(model.saveItem(newItem, masterData)).toEqual(OK);
     expect(model.save(newMovement, masterData)).toEqual(refusedBy('role'));
     expect(model.onHand('DESK', 'MAIN')).toBe('9');
+  });
+});
+
+describe('before the first release', () => {
+  const again = (id: string) => ({ ok: true, again: [{ item: 'DESK', warehouse: 'MAIN', batch: null, count: id }] });
+  /** What is to be counted again. */
+  const marked = () => model.countings().filter(({ againSince }) => againSince !== null).map(({ item }) => item);
+  const rows = () => model.ledger().map((row) => [row.item, row.quantity, row.date]);
+  /** Each line of a count: what the system held, and the difference. */
+  const worked = (id: string, by?: PermissionSet[]) => model.count(id, by).lines.map((line) => [line.item, line.system, line.difference]);
+  /** Posts a receipt into MAIN on T−5 and then goes to noon of day T + n. */
+  const heldSinceT5 = (lines: Line[], n = 0) => {
+    clock = NOON - 5 * DAY;
+    receive(lines);
+    clock = NOON + n * DAY;
+  };
+
+  it('EX-01-53 a movement reversed after the count', () => {
+    receive([['DESK', 100]]);
+    receive([['DESK', 10]], { id: 'never came' });
+    count('C1', [['DESK', 100]]);
+    expect(model.postCount('C1', manager)).toEqual(OK);
+    expect(model.onHand('DESK', 'MAIN')).toBe('100');
+    expect(model.reverse('never came', 'X', { by: manager })).toEqual(again('C1'));
+    expect(model.onHand('DESK', 'MAIN')).toBe('90');
+    expect(marked()).toEqual(['DESK']);
+    count('C2', [['DESK', 100]]);
+    expect(model.postCount('C2', manager)).toEqual(OK);
+    expect(model.onHand('DESK', 'MAIN')).toBe('100');
+    expect(marked()).toEqual([]);
+    expect(quantities()).toEqual(['100', '10', '-10', '-10', '10']);
+  });
+
+  it('EX-01-54 a movement entered late after the count', () => {
+    heldSinceT5([['DESK', 100]]);
+    count('C', [['DESK', 90]]);
+    expect(model.postCount('C')).toEqual(OK);
+    expect(issue([['DESK', 5]])).toEqual(OK);
+    expect(model.onHand('DESK', 'MAIN')).toBe('85');
+    expect(marked()).toEqual([]);
+    expect(issue([['DESK', 10]], { date: T(-1) })).toEqual(again('C'));
+    expect(model.onHand('DESK', 'MAIN')).toBe('75');
+    expect(marked()).toEqual(['DESK']);
+  });
+
+  it.each([false, true])('EX-01-55 a count posted the next day, closed before: %s', (closed) => {
+    heldSinceT5([['DESK', 100]], -1);
+    count('C', [['DESK', 97]]);
+    issue([['DESK', 10]]);
+    clock = NOON;
+    if (closed) {
+      expect(model.close(T(-1), manager)).toEqual(OK);
+      expect(model.postCount('C', manager)).toEqual(refusedBy(13));
+      expect(model.count('C').status).toBe('draft');
+      expect(model.onHand('DESK', 'MAIN')).toBe('90');
+    } else {
+      expect(model.postCount('C', manager)).toEqual(OK);
+      expect(rows()).toEqual([['DESK', '100', T(-5)], ['DESK', '-10', T(-1)], ['DESK', '-3', T(-1)]]);
+      expect(model.onHand('DESK', 'MAIN')).toBe('87');
+      expect(model.balances(T(-1))).toEqual([{ item: 'DESK', warehouse: 'MAIN', batch: null, onHand: '87' }]);
+    }
+  });
+
+  it('EX-01-56 the differences before posting', () => {
+    receive([['DESK', 100], ['SCREW', 400]]);
+    count('C', [['DESK', 1000], ['SCREW', 398]]);
+    expect(model.workOut('C', manager)).toEqual(OK);
+    expect(worked('C')).toEqual([['DESK', '100', '900'], ['SCREW', '400', '-2']]);
+    expect(worked('C', clerk)).toEqual([['DESK', undefined, undefined], ['SCREW', undefined, undefined]]);
+    expect(model.count('C').status).toBe('draft');
+    expect(quantities()).toEqual(['100', '400']);
+    model.enter('C', 'DESK', null, 100, clerk);
+    expect(worked('C')).toEqual([['DESK', '100', '0'], ['SCREW', '400', '-2']]);
+    expect(model.postCount('C', manager)).toEqual(OK);
+    expect(quantities()).toEqual(['100', '400', '-2']);
+    expect([model.onHand('DESK', 'MAIN'), model.onHand('SCREW', 'MAIN')]).toEqual(['100', '398']);
+  });
+
+  it('EX-01-57 other is a correction', () => {
+    receive([['DESK', 100]]);
+    count('C', [['DESK', 103]]);
+    expect(receive([['DESK', 3]], { id: 'R', reason: 'other', note: 'Behind the shelf', by: clerk })).toEqual(refusedBy('role'));
+    expect(receive([['DESK', 3]], { id: 'R', reason: 'other', by: manager })).toEqual(refusedBy('document'));
+    expect(model.onHand('DESK', 'MAIN')).toBe('100');
+    expect(receive([['DESK', 3]], { id: 'R', reason: 'other', note: 'Behind the shelf', by: manager })).toEqual(OK);
+    expect(model.postCount('C', manager)).toEqual(expect.objectContaining({ rule: 22, again: [{ item: 'DESK', batch: null }] }));
+    expect(model.onHand('DESK', 'MAIN')).toBe('103');
+  });
+
+  it('EX-01-58 made in the workshop', () => {
+    receive([['SCREW', 100]]);
+    expect(receive([['DESK', 4]], { reason: 'made', by: clerk })).toEqual(OK);
+    expect(issue([['SCREW', 64]], { reason: 'used in making', by: clerk })).toEqual(OK);
+    expect([model.onHand('DESK', 'MAIN'), model.onHand('SCREW', 'MAIN')]).toEqual(['4', '36']);
+    expect(model.ledger().slice(1).map((row) => row.reason)).toEqual(['made', 'used in making']);
+  });
+
+  it("EX-01-59 an expired batch and yesterday's date", () => {
+    model.saveBatch({ item: 'GLUE', number: 'L2', expires: T(-1) });
+    heldSinceT5([['GLUE', 5, 'L2']]);
+    expect(issue([['GLUE', 1, 'L2']], { id: 'I', date: T(-1), by: clerk })).toEqual(refusedBy('role'));
+    expect(model.post('I', manager)).toEqual(OK);
+    expect(model.onHand('GLUE', 'MAIN')).toBe('4');
+    expect(issue([['GLUE', 1, 'L2']], { reason: 'returned to supplier', by: clerk })).toEqual(OK);
+    expect(model.onHand('GLUE', 'MAIN')).toBe('3');
+  });
+
+  it('EX-01-60 a receipt reversed after more arrived', () => {
+    receive([['DESK', 50]], { id: 'first' });
+    issue([['DESK', 45]]);
+    receive([['DESK', 45]]);
+    expect(model.reverse('first', 'X')).toEqual(OK);
+    expect(model.onHand('DESK', 'MAIN')).toBe('0');
+    expect(quantities()).toEqual(['50', '-45', '45', '-50']);
+  });
+
+  it('EX-01-61 gallons out of litres', () => {
+    receive([['OIL', 3, { unit: 'US gallon' }]]);
+    expect(model.onHand('OIL', 'MAIN')).toBe('11.356');
+    for (let i = 0; i < 3; i++) expect(issue([['OIL', 1, { unit: 'US gallon' }]])).toEqual(OK);
+    expect(quantities()).toEqual(['11.356', '-3.785', '-3.785', '-3.785']);
+    expect(model.onHand('OIL', 'MAIN')).toBe('0.001');
+  });
+
+  it('EX-01-62 a count that takes two days', () => {
+    heldSinceT5([['DESK', 100], ['SCREW', 400]], -1);
+    count('C', [['DESK', 97]]);
+    clock = NOON;
+    model.enter('C', 'SCREW', null, 398, clerk);
+    expect(model.postCount('C', manager)).toEqual(OK);
+    expect(rows().slice(2)).toEqual([['DESK', '-3', T(-1)], ['SCREW', '-2', T()]]);
+    expect([model.onHand('DESK', 'MAIN'), model.onHand('SCREW', 'MAIN')]).toEqual(['97', '398']);
+    expect(model.balances(T(-1)).map(({ item, onHand }) => [item, onHand])).toEqual([['DESK', '97'], ['SCREW', '400']]);
+  });
+
+  it("EX-01-63 the paper's time is corrected", () => {
+    clock = NOON - 5 * HOUR;
+    receive([['DESK', 100]]);
+    clock = NOON;
+    issue([['DESK', 10]]);
+    clock = NOON + 2 * HOUR;
+    expect(model.startCount({ id: 'C', warehouse: 'MAIN', countedAt: NOON + HOUR }, clerk)).toEqual(OK);
+    model.enter('C', 'DESK', null, 97, clerk);
+    expect(model.workOut('C', manager)).toEqual(OK);
+    expect(worked('C')).toEqual([['DESK', '90', '7']]);
+    expect(model.setCountedAt('C', NOON - 4 * HOUR, manager)).toEqual(OK);
+    expect(worked('C')).toEqual([['DESK', undefined, undefined]]);
+    expect(model.workOut('C', manager)).toEqual(OK);
+    expect(worked('C')).toEqual([['DESK', '100', '-3']]);
+    expect(model.postCount('C', manager)).toEqual(OK);
+    expect(model.onHand('DESK', 'MAIN')).toBe('87');
+  });
+
+  it('EX-01-64 material that comes back', () => {
+    receive([['SCREW', 100]]);
+    expect(issue([['SCREW', 64]], { reason: 'used in making', by: clerk })).toEqual(OK);
+    expect(model.onHand('SCREW', 'MAIN')).toBe('36');
+    expect(receive([['SCREW', 10]], { reason: 'brought back', by: clerk })).toEqual(OK);
+    expect(model.onHand('SCREW', 'MAIN')).toBe('46');
+    expect(model.ledger().slice(1).map((row) => [row.quantity, row.reason])).toEqual([['-64', 'used in making'], ['10', 'brought back']]);
+  });
+
+  it('EX-01-65 an old count entered after a newer one', () => {
+    heldSinceT5([['DESK', 100]], -1);
+    count('new', [['DESK', 100]]);
+    expect(model.postCount('new', manager)).toEqual(OK);
+    clock = NOON;
+    model.startCount({ id: 'old', warehouse: 'MAIN', countedAt: NOON - 2 * DAY }, clerk);
+    model.enter('old', 'DESK', null, 97, clerk);
+    expect(model.postCount('old', manager)).toEqual(expect.objectContaining({ rule: 22, again: [{ item: 'DESK', batch: null }] }));
+    expect(model.count('old').status).toBe('draft');
+    expect(model.onHand('DESK', 'MAIN')).toBe('100');
+    expect(quantities()).toEqual(['100']);
+    expect(model.countings().map((counting) => counting.count)).toEqual(['new']);
+  });
+
+  it('EX-01-66 a closed day and a line that agrees', () => {
+    heldSinceT5([['DESK', 100], ['SCREW', 400]], -1);
+    count('C', [['DESK', 100], ['SCREW', 398]]);
+    clock = NOON;
+    expect(model.close(T(-1), manager)).toEqual(OK);
+    const again = [{ item: 'SCREW', batch: null }];
+    expect(model.workOut('C', manager)).toEqual({ ok: true, again });
+    expect(worked('C')).toEqual([['DESK', '100', '0'], ['SCREW', '400', '-2']]);
+    expect(model.postCount('C', manager)).toEqual(expect.objectContaining({ rule: 13, again }));
+    expect(model.onHand('SCREW', 'MAIN')).toBe('400');
+    model.enter('C', 'SCREW', null, null, clerk);
+    model.enter('C', 'SCREW', null, 398, clerk);
+    expect(model.postCount('C', manager)).toEqual(OK);
+    expect(rows().slice(2)).toEqual([['SCREW', '-2', T()]]);
+    expect([model.onHand('DESK', 'MAIN'), model.onHand('SCREW', 'MAIN')]).toEqual(['100', '398']);
   });
 });
