@@ -74,6 +74,28 @@ describe('order lines', () => {
     expect(setLine('A', 1, { quantity: 3, unit: 'box' })).toEqual(refusedBy(2));
   });
 
+  it('rule 26: a draft receipt, delivery or return keeps a unit that the item has lost, and posting refuses it', () => {
+    const unit = 'box';
+    holds([['SCREW', 1000]]);
+    bought('P', [['SCREW', 400]]);
+    sold('A', [['SCREW', 400]]);
+    receive([['P', 1, 400]], { id: 'R' });
+    const save = {
+      receipt: (quantity: number, line?: number) =>
+        model.saveDocument({ id: 'receipt', kind: 'receipt', partner: 'MILL', warehouse: 'MAIN', lines: [{ line, order: 'P', orderLine: 1, quantity, unit }] }),
+      delivery: (quantity: number, line?: number) =>
+        model.saveDocument({ id: 'delivery', kind: 'delivery', partner: 'NORTH', warehouse: 'MAIN', lines: [{ line, order: 'A', orderLine: 1, quantity, unit }] }),
+      return: (quantity: number, line?: number) => model.saveReturn({ id: 'return', of: 'R', lines: [{ line, returns: 1, quantity, unit }] }),
+    };
+    for (const one of Object.values(save)) expect(one(1)).toEqual(OK);
+    model.deleteUnit('SCREW', 'box');
+    for (const [id, one] of Object.entries(save)) {
+      expect(one(2, 1)).toEqual(OK);
+      expect(model.postDocument(id)).toEqual(refusedBy(2));
+      expect(one(2)).toEqual(refusedBy(2));
+    }
+  });
+
   it('rule 30: Copy brings along a unit that the item has lost, and Confirm refuses it', () => {
     sold('A', [['SCREW', 2, { unit: 'box' }]]);
     model.deleteUnit('SCREW', 'box');
@@ -137,6 +159,17 @@ describe('order lines', () => {
     model.deleteUnit('DESK', 'crate');
     expect(setLine('P', 1, { quantity: 2 })).toEqual(OK);
     expect(line('P').price).toBeNull();
+  });
+
+  it("rule 28: where a customer's price for the base unit cannot be converted, everybody's for the line's unit counts", () => {
+    model.saveUnit('DESK', 'crate', 4);
+    sell('A', [['DESK', 1, { ...unpriced, unit: 'crate' }]]);
+    const price = { item: 'DESK', currency: 'USD', from: T() };
+    model.addSalesPrice({ ...price, unit: 'piece', customer: 'NORTH', price: 7 });
+    model.addSalesPrice({ ...price, unit: 'crate', price: 25 });
+    model.deleteUnit('DESK', 'crate');
+    expect(setLine('A', 1, { quantity: 2 })).toEqual(OK);
+    expect(line('A').price).toBe('25');
   });
 
   it('rules 27 and 28: prices are not below zero, and may be zero', () => {

@@ -245,7 +245,9 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
           .filter((one) => one.item === line.item && one.unit === unit && one.customer === customer)
           .filter((one) => one.currency === order.currency && one.from <= order.date)
           .sort((a, b) => compare(b.from, a.from))[0];
-        if (latest) return inLineUnit(latest.price, unit);
+        // `null` where the line's unit is lost, so that a price for the base unit cannot be converted: the search goes on.
+        const price = latest ? inLineUnit(latest.price, unit) : null;
+        if (price !== null) return price;
       }
     }
     return null;
