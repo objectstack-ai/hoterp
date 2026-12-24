@@ -7,6 +7,7 @@ import { startApp, type RunningApp, type User } from '../kit/app';
 describe('posting at 1,000,000 ledger rows', () => {
   let app: RunningApp;
   let clerk: User;
+  let manager: User;
   let volume: Awaited<ReturnType<typeof loadVolume>>;
   let heads: Record<string, Record<string, unknown>>;
   let next = 1;
@@ -14,7 +15,7 @@ describe('posting at 1,000,000 ledger rows', () => {
   beforeAll(async () => {
     app = await startApp('objectstack.config.ts');
     const { users, warehouses } = await runCompany(app);
-    clerk = users.clerk;
+    ({ clerk, manager } = users);
     volume = await loadVolume(app);
     const { warehouse } = volume;
     heads = {
@@ -66,5 +67,27 @@ describe('posting at 1,000,000 ledger rows', () => {
     }
     console.log(`${kind}, ${lines} lines: ${times.join(', ')} ms`);
     expect(times.sort((a, b) => a - b)[1]).toBeLessThan(target);
+  }, 400_000);
+
+  // A reversal of a transfer writes as many balances as the transfer did. Copy has no target and is only printed.
+  it.each([
+    { kind: 'receipt', lines: 500, target: 5_000 },
+    { kind: 'transfer', lines: 500, target: 10_000 },
+  ])('a $kind of $lines lines is reversed within $target ms', async ({ kind, lines, target }) => {
+    const times: Record<'Reverse' | 'Copy', number[]> = { Reverse: [], Copy: [] };
+    for (let round = 0; round < 3; round++) {
+      const movement = await draft(kind, lines);
+      const timed = async (button: 'Reverse' | 'Copy') => {
+        const start = performance.now();
+        const answer = await manager.action('erp_stock_movement', `erp_${button.toLowerCase()}_movement`, {}, movement);
+        times[button].push(Math.round(performance.now() - start));
+        expect(answer.ok).toBe(true);
+      };
+      expect((await clerk.action('erp_stock_movement', 'erp_post_movement', {}, movement)).ok).toBe(true);
+      await timed('Reverse');
+      await timed('Copy');
+    }
+    console.log(`Reverse and Copy of a ${kind}, ${lines} lines: ${times.Reverse.join(', ')} and ${times.Copy.join(', ')} ms`);
+    expect(times.Reverse.sort((a, b) => a - b)[1]).toBeLessThan(target);
   }, 400_000);
 });
