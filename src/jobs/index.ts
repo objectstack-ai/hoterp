@@ -2,3 +2,4 @@
 // does not export is never loaded.
 export { CheckReorderLevels } from './check-reorder-levels.job.js';
 export { ShareOutFreeStock } from './share-out-free-stock.job.js';
+export { CheckMaintenance } from './check-maintenance.job.js';
