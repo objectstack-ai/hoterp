@@ -1,4 +1,154 @@
-import type { Seed } from '@objectstack/spec/data';
+import { cel } from '@objectstack/spec';
+import { defineSeed, type Seed } from '@objectstack/spec/data';
+import { PurchaseOrderLine } from '../../objects/purchase-order-line.object.js';
+import { PurchaseOrder } from '../../objects/purchase-order.object.js';
+import { SalesOrderLine } from '../../objects/sales-order-line.object.js';
+import { SalesOrder } from '../../objects/sales-order.object.js';
 
-/** Card 5: sales and purchase orders in every state. Empty until that card has landed. */
-export const orders: Seed[] = [];
+// Orders of Maple Lane Furniture in every state: what customers have ordered, partly reserved, and what is on order for the workshop. Nothing is
+// delivered or received for them yet. The drafts are there to try Confirm on.
+//
+// What the buttons would have written is worked out here from what was entered, and test/orders/confirming/demo.test.ts confirms the live ones once
+// more to see that nothing changes. Orders have ids of their own: their numbers are given in the order they are written here.
+const env: Seed['env'] = ['dev'];
+
+type Status = 'draft' | 'confirmed' | 'closed' | 'cancelled';
+interface Line {
+  item: string;
+  quantity: number;
+  unit?: string;
+  /** Base units per unit, when it is not the base unit. */
+  holds?: number;
+  price: number;
+  discount?: number;
+  /** What the line asked for at the last Confirm, when it was changed since. */
+  ordered?: number;
+  reserved?: number;
+  warehouse?: string;
+  promised_on?: Day;
+  wanted_on?: Day;
+  expected_on?: Day;
+}
+type Day = ReturnType<typeof cel>;
+interface Order {
+  id: string;
+  status: Status;
+  /** Days since it was entered, and since its first Confirm. */
+  ago: number;
+  confirmedAgo?: number;
+  revision?: number;
+  lines: Line[];
+  [field: string]: unknown;
+}
+
+const inDays = (days: number) => cel`daysFromNow(${days})`;
+const BASE_UNITS: Record<string, string> = { 'OIL-NAT': 'LTR', 'GLU-WOOD': 'KGM', 'PCK-FILM': 'XRO', 'RUN-450': 'PR' };
+const amountOf = ({ quantity, price, discount = 0 }: Line) => Math.round(quantity * price * (100 - discount)) / 100;
+
+/** The order as it is stored, and its lines. `party` is the field that names the customer or the supplier. */
+const stored = (field: 'sales_order' | 'purchase_order', party: 'customer' | 'supplier', created_by: string, orders: Order[]) => ({
+  orders: orders.map(({ ago, confirmedAgo, revision = confirmedAgo === undefined ? 0 : 1, lines, ...order }) => ({
+    currency: 'USD', warehouse: 'WORKSHOP', ...order, revision, created_by,
+    order_date: cel`daysAgo(${ago})`,
+    created_at: cel`daysAgo(${ago}) + duration('14h5m')`,
+    ...(confirmedAgo === undefined ? {} : { first_confirmed_at: cel`daysAgo(${confirmedAgo}) + duration('15h20m')` }),
+    last_line_number: lines.length,
+    total: Math.round(lines.reduce((sum, line) => sum + amountOf(line), 0) * 100) / 100,
+  })),
+  lines: orders.flatMap(({ id, status, confirmedAgo, lines, [party]: whose }) => lines.map(({ holds = 1, ordered, reserved, ...line }, i) => {
+    const base_unit = BASE_UNITS[line.item] ?? 'H87';
+    const confirmed = confirmedAgo !== undefined;
+    const ordered_quantity = ordered ?? line.quantity * holds;
+    return {
+      id: `${id}_${i + 1}`, [field]: id, line_number: i + 1, warehouse: 'WORKSHOP', unit: base_unit, base_unit, discount: 0, ...line, amount: amountOf(line),
+      ...(confirmed ? {
+        [party]: whose, confirmed, base_units_per_unit: holds, base_quantity: ordered_quantity, ordered_quantity,
+        open_quantity: status === 'closed' || status === 'cancelled' ? 0 : ordered_quantity,
+      } : {}),
+      ...(reserved === undefined ? {} : { reserved_quantity: reserved }),
+    };
+  })),
+});
+
+const sales = stored('sales_order', 'customer', 'Owen Castellano', [
+  {
+    id: 'maple_lane_so_rentals', status: 'cancelled', ago: 24, confirmedAgo: 24, customer: 'C-2010', customer_order_number: 'PER-331', note: 'The event was called off.',
+    lines: [{ item: 'CHR-OAK', quantity: 40, price: 189, discount: 10 }],
+  },
+  {
+    id: 'maple_lane_so_stores', status: 'closed', ago: 20, confirmedAgo: 19, customer: 'C-2007', customer_order_number: 'QHS-7702',
+    note: 'They changed their range, so nothing more goes out for this order.',
+    lines: [{ item: 'SHF-5', quantity: 6, price: 319, discount: 15 }, { item: 'CAB-2D', quantity: 4, price: 449, discount: 15 }],
+  },
+  {
+    id: 'maple_lane_so_library', status: 'confirmed', ago: 9, confirmedAgo: 9, customer: 'C-2003', customer_order_number: 'MPL-2-118',
+    lines: [
+      { item: 'SHF-5', quantity: 4, price: 319, wanted_on: inDays(7), promised_on: inDays(10), reserved: 1 },
+      { item: 'TBL-180', quantity: 2, price: 1290, wanted_on: inDays(7), promised_on: inDays(10), reserved: 2 },
+    ],
+  },
+  {
+    id: 'maple_lane_so_hotel', status: 'confirmed', ago: 8, confirmedAgo: 7, revision: 2, customer: 'C-2006', customer_order_number: 'LH-0452',
+    note: 'Two more chairs than first ordered.',
+    lines: [
+      { item: 'CHR-UPH', quantity: 12, price: 229, discount: 5, promised_on: cel`daysAgo(1)`, reserved: 4 },
+      { item: 'CAB-2D', quantity: 1, price: 449, promised_on: inDays(5), reserved: 1 },
+    ],
+  },
+  {
+    // The school asks for no stock to be held until its budget is approved.
+    id: 'maple_lane_so_school', status: 'confirmed', ago: 5, confirmedAgo: 4, customer: 'C-2009', customer_order_number: 'RSD-24-090', reserve_stock: 'by_hand',
+    note: 'Hold no stock for it before the budget is approved.',
+    lines: [{ item: 'CHR-OAK', quantity: 30, price: 189, discount: 12, wanted_on: inDays(30), promised_on: inDays(28) }],
+  },
+  {
+    // Reopened: they want six desks in place of four, and that is not confirmed yet.
+    id: 'maple_lane_so_coworking', status: 'draft', ago: 3, confirmedAgo: 3, customer: 'C-2002', customer_order_number: 'SC-1907',
+    note: 'They want six desks and not four. Confirm it when they have answered about the date.',
+    lines: [{ item: 'DSK-120', quantity: 6, price: 640, ordered: 4, promised_on: inDays(12), reserved: 1 }],
+  },
+  {
+    id: 'maple_lane_so_dental', status: 'draft', ago: 0, customer: 'C-2005', note: 'For the new reception.',
+    lines: [
+      { item: 'DSK-160', quantity: 1, price: 780, wanted_on: inDays(14) },
+      { item: 'CHR-UPH', quantity: 2, price: 229, wanted_on: inDays(14), warehouse: 'STORE' },
+    ],
+  },
+]);
+
+const purchases = stored('purchase_order', 'supplier', 'Greta Lindholm', [
+  {
+    id: 'maple_lane_po_glue', status: 'cancelled', ago: 18, supplier: 'S-1006', note: 'We still have enough.',
+    lines: [{ item: 'GLU-WOOD', quantity: 2, unit: 'XDR', holds: 25, price: 142 }],
+  },
+  {
+    id: 'maple_lane_po_film', status: 'closed', ago: 16, confirmedAgo: 16, supplier: 'S-1007', note: 'They cannot deliver it before spring.',
+    lines: [{ item: 'PCK-FILM', quantity: 4, unit: 'XCS', holds: 6, price: 58.5 }],
+  },
+  {
+    id: 'maple_lane_po_panels', status: 'confirmed', ago: 12, confirmedAgo: 12, supplier: 'S-1001',
+    lines: [
+      { item: 'BRD-OAK-18', quantity: 1, unit: 'XPX', holds: 40, price: 3480, expected_on: cel`daysAgo(2)` },
+      { item: 'BRD-MDF-18', quantity: 20, price: 46.2, expected_on: inDays(4) },
+    ],
+  },
+  {
+    id: 'maple_lane_po_fittings', status: 'confirmed', ago: 6, confirmedAgo: 6, supplier: 'S-1004',
+    lines: [
+      { item: 'HDL-128', quantity: 4, unit: 'XBX', holds: 25, price: 98.75, discount: 5, expected_on: inDays(6) },
+      { item: 'RUN-450', quantity: 3, unit: 'XCT', holds: 10, price: 84, expected_on: inDays(6) },
+    ],
+  },
+  {
+    id: 'maple_lane_po_oil', status: 'draft', ago: 1, supplier: 'S-1005', currency: 'EUR', note: 'Ask whether they still have the small drums.',
+    lines: [{ item: 'OIL-NAT', quantity: 2, unit: 'XDR', holds: 20, price: 318 }],
+  },
+]);
+
+/** An order before its lines, which name it. */
+export const orders: Seed[] = [
+  defineSeed(SalesOrder, { env, externalId: 'id', records: sales.orders }),
+  defineSeed(SalesOrderLine, { env, externalId: 'id', records: sales.lines }),
+  defineSeed(PurchaseOrder, { env, externalId: 'id', records: purchases.orders }),
+  defineSeed(PurchaseOrderLine, { env, externalId: 'id', records: purchases.lines }),
+];
