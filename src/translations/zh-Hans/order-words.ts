@@ -88,7 +88,7 @@ export const COPY = {
   description: '新建一张明细和价格相同的草稿，日期为今天。',
   successMessage: '已新建草稿 {{ result.order_number }}，明细相同。',
 };
-export const CHANGE_DATES = { label: '修改日期', description: '修改已确认订单中勾选行的日期。', successMessage: '日期已修改。' };
+export const CHANGE_DATES = { label: '修改日期', description: '只修改日期，订单保持已确认。', submitText: '修改日期', successMessage: '日期已修改。' };
 export const EMPTY_DATE = '留空表示去掉日期。';
 /** On the list *Reserved* and on an item. */
 export const RESERVED_BEYOND_STOCK = { label: '超额预留', description: '列出预留数量超过可用库存的地方，以及是哪些订单预留的。' };
