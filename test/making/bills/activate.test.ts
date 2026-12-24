@@ -218,6 +218,10 @@ describe('Activate', () => {
     const inOrder = versions[0] < versions[1] ? [older.id, newer.id] : [newer.id, older.id];
     expect(await bench.pressTicked(BILL, 'erp_activate_bill', [newer.id, older.id], 'production')).toMatchObject({ ok: true, data: { bills: 'TOP · 1, TOP · 2' } });
     expect(await bench.statuses(inOrder)).toEqual(['retired', 'active']);
-    expect(await bench.pressTicked(BILL, 'erp_activate_bill', [board.id, inOrder[1]], 'production')).toMatchObject(refused('BILL_NOT_ACTIVATED', 'All of them are active already.'));
+    // Of the two versions of TOP the older one stays retired, unless it is ticked without the other.
+    expect(await bench.pressTicked(BILL, 'erp_activate_bill', [board.id, ...inOrder], 'production')).toMatchObject(refused('BILL_NOT_ACTIVATED', 'There is nothing left to activate: they are active already, or a newer version that is ticked as well is.'));
+    expect(await bench.pressTicked(BILL, 'erp_activate_bill', [board.id, inOrder[0]], 'production')).toMatchObject({ ok: true, data: { bills: 'TOP · 1' } });
+    expect(await bench.pressTicked(BILL, 'erp_activate_bill', [board.id, inOrder[1]], 'production')).toMatchObject({ ok: true, data: { bills: 'TOP · 2' } });
+    expect(await bench.pressTicked(BILL, 'erp_activate_bill', [board.id, inOrder[1]], 'production')).toMatchObject(refused('BILL_NOT_ACTIVATED', 'There is nothing left to activate: they are active already, or a newer version that is ticked as well is.'));
   });
 });

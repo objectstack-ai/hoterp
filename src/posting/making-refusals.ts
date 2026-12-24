@@ -69,7 +69,7 @@ export const MAKING_REFUSALS = {
       others_active: { message: 'Activated ({{count}}): {{bills}}. Then {{item}} · {{version}} was refused, and those after it are as they were.' },
       none_active: { message: '{{item}} · {{version}} was refused, and no other one was activated.' },
       time_is_up: { message: 'Activated ({{count}}): {{bills}}. The other {{left}} are as they were, because one press has time for no more. Press Activate again for them.' },
-      already_active: { message: 'All of them are active already.' },
+      already_active: { message: 'There is nothing left to activate: they are active already, or a newer version that is ticked as well is.' },
       more: MORE,
     },
   },
