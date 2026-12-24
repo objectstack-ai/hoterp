@@ -143,16 +143,16 @@ describe('random stories with bills and payments', () => {
 
 describe('the checks', () => {
   /** A story in which everything happened, with one thing changed. */
-  const { model } = retell({ seed: 1 });
-  const books = moneyBooksOf(model);
+  let told: MoneyBooks | undefined;
+  const books = () => (told ??= moneyBooksOf(retell({ seed: 1 }).model));
   const wrong = (change: (books: MoneyBooks) => void) => {
-    const copy = structuredClone(books);
+    const copy = structuredClone(books());
     change(copy);
     return brokenMoney(copy);
   };
   const posted = (kind: string) => (one: { kind: string; status: string }) => one.kind === kind && one.status === 'posted';
 
-  it('find nothing in the model', () => expect(brokenMoney(books)).toEqual([]));
+  it('find nothing in the model', () => expect(brokenMoney(books())).toEqual([]));
   it('find an open amount that its entries do not give', () =>
     expect(wrong(({ items }) => (items[0].open = '0.01'))).toContainEqual(expect.stringContaining('its entries say otherwise')));
   it('find an entry that is missing', () => expect(wrong(({ entries }) => entries.splice(entries.findIndex(({ kind }) => kind === 'matched'), 1))).not.toEqual([]));
@@ -164,9 +164,9 @@ describe('the checks', () => {
     expect(wrong(({ billed }) => (billed.find((one) => one.billed !== '0')!.billed = '0.5'))).toContainEqual(expect.stringContaining('by the documents')));
   it('find a document that was exported twice', () => expect(wrong(({ exports, payments }) => exports.push([payments[0].id], [payments[0].id]))).not.toEqual([]));
   it('find what was written into a closed day', () => {
-    const later = structuredClone(books);
+    const later = structuredClone(books());
     later.entries.push({ ...later.entries[0], amount: '1' });
-    expect(writtenIntoClosed(books, later, '2026-12-31')).toHaveLength(1);
-    expect(writtenIntoClosed(books, later, '2020-01-01')).toEqual([]);
+    expect(writtenIntoClosed(books(), later, '2026-12-31')).toHaveLength(1);
+    expect(writtenIntoClosed(books(), later, '2020-01-01')).toEqual([]);
   });
 });
