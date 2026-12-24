@@ -189,6 +189,11 @@ export const ORDER_REFUSALS = {
     status: 409,
     params: ['line', 'party', 'barcode'],
   },
+  BARCODE_OF_ANOTHER_ITEM: {
+    message: 'Line {{line}}: {{barcode}} is {{item}}, but this line is for {{named_item}}. Enter the barcode on a new line, without an order line.',
+    status: 409,
+    params: ['line', 'barcode', 'item', 'named_item'],
+  },
   ORDER_OF_ANOTHER_PARTY: {
     message: 'Line {{line}}: {{order}} is an order of {{other_party}}, and {{document}} is for {{party}}.',
     status: 409,

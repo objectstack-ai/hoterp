@@ -39,8 +39,8 @@ describe('A barcode picks the order line', () => {
     const picked = async (draft: string, values: Record<string, unknown>) => {
       const answer = await scan(draft, values);
       expect(answer).toMatchObject({ ok: true });
-      const { order_line, unit, item, base_unit, barcode } = answer.data.record ?? answer.data;
-      expect([barcode ?? null, base_unit]).toEqual([null, UNITS.piece]);
+      const { order_line, unit, item, base_unit, scanned_barcode } = answer.data.record ?? answer.data;
+      expect([scanned_barcode ?? null, base_unit]).toEqual([null, UNITS.piece]);
       return [order_line, unit, room.codeOf(item)];
     };
     await order([{ item: 'DESK', quantity: 1 }], other);
@@ -49,19 +49,29 @@ describe('A barcode picks the order line', () => {
     const draft = (await room.create('clerk', document, { [party]: room.idOf(who), warehouse: room.idOf('MAIN') })).id;
 
     // Nothing on the draft yet: the first that is open, those for its warehouse before the others.
-    expect(await picked(draft, { barcode: ' 111 ' })).toEqual([second.lines[0], UNITS.piece, 'DESK']);
-    expect(await picked(draft, { barcode: '223' })).toEqual([first.lines[0], UNITS.box, 'SCREW']);
+    expect(await picked(draft, { scanned_barcode: ' 111 ' })).toEqual([second.lines[0], UNITS.piece, 'DESK']);
+    expect(await picked(draft, { scanned_barcode: '223' })).toEqual([first.lines[0], UNITS.box, 'SCREW']);
     // Now the draft has the item, on the line that somebody chose.
     const chosen = (await room.create('clerk', document, { [party]: room.idOf(who), warehouse: room.idOf('MAIN') })).id;
     expect(await picked(chosen, { order_line: second.lines[1] })).toEqual([second.lines[1], UNITS.piece, 'DESK']);
-    expect(await picked(chosen, { barcode: '111' })).toEqual([second.lines[1], UNITS.piece, 'DESK']);
+    expect(await picked(chosen, { scanned_barcode: '111' })).toEqual([second.lines[1], UNITS.piece, 'DESK']);
     // An order line that is chosen beside the barcode stays when it is for that item, and the unit is that of the barcode.
-    expect(await picked(chosen, { barcode: '111', order_line: second.lines[0] })).toEqual([second.lines[0], UNITS.piece, 'DESK']);
-    expect(await picked(chosen, { barcode: '222', order_line: second.lines[2] })).toEqual([second.lines[2], UNITS.piece, 'SCREW']);
-    // A line that is there gets another item by its barcode.
-    const [line] = (await room.rows(`${document}_line`, { [document.slice(4)]: draft })).sort((a, b) => a.line_number - b.line_number);
-    expect(await room.call('clerk', 'PATCH', `/data/${document}_line/${line.id}`, { barcode: '222' })).toMatchObject({ ok: true });
-    expect((await room.rows(`${document}_line`, { id: line.id }))[0]).toMatchObject({ order_line: first.lines[0], item: room.idOf('SCREW'), unit: UNITS.piece, barcode: null });
+    expect(await picked(chosen, { scanned_barcode: '111', order_line: second.lines[0] })).toEqual([second.lines[0], UNITS.piece, 'DESK']);
+    expect(await picked(chosen, { scanned_barcode: '222', order_line: second.lines[2] })).toEqual([second.lines[2], UNITS.piece, 'SCREW']);
+    // A line that names an order line keeps it: a box scanned over it gives its unit, and one of another item is refused.
+    const [, line] = (await room.rows(`${document}_line`, { [document.slice(4)]: draft })).sort((a, b) => a.line_number - b.line_number);
+    const over = (values: Record<string, unknown>) => room.call('clerk', 'PATCH', `/data/${document}_line/${line.id}`, values);
+    expect(await over({ scanned_barcode: '222' })).toMatchObject({ ok: true });
+    const saved = { order_line: first.lines[0], item: room.idOf('SCREW'), unit: UNITS.piece, scanned_barcode: null };
+    expect((await room.rows(`${document}_line`, { id: line.id }))[0]).toMatchObject(saved);
+    const refused = (number: number, barcode: string, item: string, named: string) => ({
+      ok: false,
+      status: 409,
+      message: `Line ${number}: ${barcode} is ${item}, but this line is for ${named}. Enter the barcode on a new line, without an order line.`,
+    });
+    expect(await over({ scanned_barcode: '111' })).toMatchObject(refused(2, '111', 'DESK', 'SCREW'));
+    expect((await room.rows(`${document}_line`, { id: line.id }))[0]).toMatchObject(saved);
+    expect(await scan(chosen, { scanned_barcode: '111', order_line: second.lines[2] })).toMatchObject(refused(5, '111', 'DESK', 'SCREW'));
   });
 
   it.each(SIDES)('on the $side side: refuses a barcode that nothing has, and goods that the party has not ordered or whose order is not confirmed', async ({ side, document, party, who, other }) => {
@@ -69,7 +79,7 @@ describe('A barcode picks the order line', () => {
     await room.did(side, 'reopen', late);
     await room.confirmed(side, { with: other, lines: [{ item: 'DESK', quantity: 5 }] });
     const draft = (await room.create('clerk', document, { [party]: room.idOf(who), warehouse: room.idOf('MAIN') })).id;
-    const scan = (barcode: string) => room.call('clerk', 'POST', `/data/${document}_line`, { [document.slice(4)]: draft, quantity: 1, barcode });
+    const scan = (barcode: string) => room.call('clerk', 'POST', `/data/${document}_line`, { [document.slice(4)]: draft, quantity: 1, scanned_barcode: barcode });
     expect(await scan('999')).toMatchObject({ ok: false, status: 400, message: 'Line 1: no item or unit has the barcode 999.' });
     expect(await scan('111')).toMatchObject({ ok: false, status: 409, message: `Line 1: ${who} has nothing open with the barcode 111.` });
     expect(await room.rows(`${document}_line`)).toEqual([]);

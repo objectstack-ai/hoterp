@@ -87,7 +87,7 @@ export const ORDER_LINE = {
 /** The fields that the lines of deliveries and of purchase receipts have in common. */
 export const GOODS_LINE = {
   line_number: { label: '行号' },
-  barcode: { label: '条码', help: '扫描或输入条码，保存时自动填入订单明细和单位。' },
+  scanned_barcode: { label: '条码', help: '扫描或输入条码，保存时自动填入订单明细和单位。' },
   order_line: { label: '订单明细' },
   item: { label: '物料' },
   item_code: { label: '物料编码' },

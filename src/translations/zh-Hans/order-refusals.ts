@@ -84,6 +84,7 @@ export const ORDER_REFUSALS = {
     reasons: { link: { message: '第 {{line}} 行：它对应的销售订单明细已被删除。请重新选择，或留空。' } },
   },
   BARCODE_NOT_ORDERED: { message: '第 {{line}} 行：{{party}} 没有条码为 {{barcode}} 的未完成订单明细。' },
+  BARCODE_OF_ANOTHER_ITEM: { message: '第 {{line}} 行：条码 {{barcode}} 是 {{item}}，但这一行是 {{named_item}}。请新增一行只输入条码，不要选择订单明细。' },
   ORDER_OF_ANOTHER_PARTY: { message: '第 {{line}} 行：{{order}} 是 {{other_party}} 的订单，而 {{document}} 属于 {{party}}。' },
   NOT_THE_ORDERED_ITEM: { message: '第 {{line}} 行：{{order}} 在那一行要的是 {{other_item}}，不是 {{item}}。请重新选择订单明细。' },
   ORDER_NOT_READY: {

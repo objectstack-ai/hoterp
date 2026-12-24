@@ -4,19 +4,19 @@ import type { DELIVERY, PURCHASE_RECEIPT } from './drafts.js';
  * A barcode on the line of a receipt or a delivery picks the order line. Source text for the hooks of the lines, after `lineOfDraft` and before
  * `itemOfOrderLine`, which then takes the item and the base unit from the order line. ⛔ Never copy it by hand.
  *
- * It is looked up as in stage 1: without spaces around it, among the items and then their other units. It gives the unit, and the field is emptied. The
- * order line is, of those with that item:
+ * It is looked up as in stage 1: without spaces around it, among the items and then their other units. It gives the unit, and the field is emptied. A line
+ * that names an order line keeps it, and a barcode of another item is refused there: a box scanned over a saved line must not move that line to another
+ * order. For a line that names none it is, of the order lines with that item:
  *
- * 1. the one that the line names already;
- * 2. that of the first other line of the document;
- * 3. but for a return, the first that is open on a confirmed order of this customer or supplier, by order number and line number. Those for the
+ * 1. that of the first line of the document;
+ * 2. but for a return, the first that is open on a confirmed order of this customer or supplier, by order number and line number. Those for the
  *    warehouse of the document come before all others.
  */
 export const orderLineOfBarcode = ({ object, field }: typeof DELIVERY | typeof PURCHASE_RECEIPT) => {
   const [order, party] = field === 'delivery' ? ['sales_order', 'customer'] : ['purchase_order', 'supplier'];
   return `
-      const barcode = ctx.event !== 'beforeDelete' && typeof line.barcode === 'string' && line.barcode.trim(); // what is not a text the platform refuses
-      if (barcode !== false) ctx.input.barcode = null;
+      const barcode = ctx.event !== 'beforeDelete' && typeof line.scanned_barcode === 'string' && line.scanned_barcode.trim(); // what is not a text the platform refuses
+      if (barcode !== false) ctx.input.scanned_barcode = null;
       if (barcode) {
         const where = { barcode };
         const scannedItem = await ctx.api.object('erp_item').findOne({ where });
@@ -25,10 +25,15 @@ export const orderLineOfBarcode = ({ object, field }: typeof DELIVERY | typeof P
         if (!scannedItem && !scannedUnit) throw { code: 'BARCODE_UNKNOWN', params };
         const item = scannedItem ? scannedItem.id : scannedUnit.item;
         const OrderLine = ctx.api.object('erp_${order}_line');
+        const chosen = line.order_line && (await OrderLine.findOne({ where: { id: line.order_line } }));
+        if (chosen && chosen.item !== item) {
+          const codes = await ctx.api.object('erp_item').find({ where: { id: { $in: [item, chosen.item] } }, fields: ['id', 'code'], limit: 2 });
+          const codeOf = (id) => codes.find((one) => one.id === id)?.code;
+          throw { code: 'BARCODE_OF_ANOTHER_ITEM', params: { ...params, item: codeOf(item), named_item: codeOf(chosen.item) } };
+        }
         const pick = async () => {
-          if (line.order_line && (await OrderLine.findOne({ where: { id: line.order_line, item } }))) return line.order_line;
           const others = await ctx.api.object('${object}_line').find({ where: { ${field}: id, item }, fields: ['id', 'order_line'], orderBy: [{ field: 'line_number', order: 'asc' }], limit: 1000 });
-          const other = others.find((one) => one.order_line && one.id !== line.id);
+          const other = others.find((one) => one.order_line);
           if (other) return other.order_line;
           const document = await ctx.api.object('${object}').findOne({ where: { id } });
           if (!document) return line.order_line; // the platform refuses a line of a document that does not exist
@@ -48,7 +53,7 @@ export const orderLineOfBarcode = ({ object, field }: typeof DELIVERY | typeof P
           const whose = await ctx.api.object('erp_${party}').findOne({ where: { id: document.${party} } });
           throw { code: 'BARCODE_NOT_ORDERED', params: { ...params, party: whose.code } };
         };
-        line.order_line = ctx.input.order_line = await pick();
+        if (!chosen) line.order_line = ctx.input.order_line = await pick();
         line.unit = ctx.input.unit = scannedItem ? scannedItem.base_unit : scannedUnit.unit;
       }
 `;
