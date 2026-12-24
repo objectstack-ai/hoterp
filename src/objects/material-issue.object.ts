@@ -13,6 +13,7 @@ export const MaterialIssue = ObjectSchema.create({
   ownership: 'none',
   nameField: 'issue_number',
   stageField: false,
+  pinOverview: false, // see src/pages/lines.ts
   closedStates: POSTED_CLOSED_STATES,
   // A phone shows the first three after the number.
   highlightFields: ['issue_number', 'kind', 'status', 'work_order', 'issue_date', 'warehouse', 'reverses'],

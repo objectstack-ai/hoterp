@@ -15,6 +15,7 @@ export const WorkOrder = ObjectSchema.create({
   ownership: 'none',
   nameField: 'order_number',
   stageField: false,
+  pinOverview: false, // see src/pages/lines.ts
   closedStates: { status: ['released', 'finished', 'cancelled'] },
   // A phone shows the first three after the number.
   highlightFields: ['order_number', 'product', 'status', 'open_quantity', 'due_on', 'made_quantity', 'revision'],

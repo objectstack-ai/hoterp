@@ -10,3 +10,6 @@ export { PurchaseOrderPrint } from './purchase-order-print.page.js';
 export { SalesOrderPrint } from './sales-order-print.page.js';
 export { JobSheet } from './job-sheet.page.js';
 export { MaterialList } from './material-list.page.js';
+export { BillOfMaterialsPage } from './bill-of-materials.page.js';
+export { MaterialIssuePage } from './material-issue.page.js';
+export { WorkOrderPage } from './work-order.page.js';

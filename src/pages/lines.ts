@@ -1,3 +1,12 @@
+interface LinesToRead {
+  objectName: string;
+  relationshipField: string;
+  columns: string[];
+  /** Where a document has several tables, each says how it is called and what orders it. */
+  title?: { en: string; 'zh-Hans': string };
+  sortBy?: string;
+}
+
 /**
  * The lines of a document on its page, to read. **Edit** then opens the form of the document over the page, with head and lines and one
  * Save. So no action, such as Post, is within reach while something in that form is not saved.
@@ -12,14 +21,17 @@
  *
  * On a wide screen the platform would then put the details into a narrow column beside the tabs: the object says `pinOverview: false`.
  */
-export const linesToRead = (list: { objectName: string; relationshipField: string; columns: string[] }, visibleWhen?: string) => ({
+export const linesToRead = (
+  { sortBy = 'line_number', title = { en: 'Lines', 'zh-Hans': '明细' }, ...list }: LinesToRead,
+  visibleWhen?: string,
+) => ({
   type: 'page:section' as const,
   visibleWhen,
   properties: {
     children: [
       {
         type: 'record:related_list' as const,
-        properties: { ...list, sort: [{ field: 'line_number', order: 'asc' as const }], limit: 50, title: { en: 'Lines', 'zh-Hans': '明细' } },
+        properties: { ...list, sort: [{ field: sortBy, order: 'asc' as const }], limit: 50, title },
       },
     ],
   },

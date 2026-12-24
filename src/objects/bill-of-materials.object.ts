@@ -16,6 +16,7 @@ export const BillOfMaterials = ObjectSchema.create({
   ownership: 'none',
   nameField: 'name',
   stageField: false,
+  pinOverview: false, // see src/pages/lines.ts
   closedStates: { status: ['active', 'retired'] },
   highlightFields: ['item', 'version', 'status', 'makes', 'may_exceed_percent'],
   searchableFields: ['name', 'item_code', 'note'],
