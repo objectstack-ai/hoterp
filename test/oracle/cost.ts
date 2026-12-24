@@ -180,7 +180,7 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
       if (!found) return refuse(76, `${bill.bill} has no line ${bill.line} in force`);
       if (found.line.goods && isStock(found.line.goods)) refuse(76, `Line ${bill.line} of ${bill.bill} is for goods, whose receipt has its cost`);
       if (date < found.bill.date) refuse(76, `${date} is before ${bill.bill}, dated ${found.bill.date}`);
-      if (names(bill.bill, bill.line)) refuse(76, `Line ${bill.line} of ${bill.bill} is used already`);
+      if (names(bill.bill, bill.line, date)) refuse(76, `Another cost entry has line ${bill.line} of ${bill.bill} after ${date}`);
       whole = found.cost;
     } else whole = parseDecimal(known(amount, 'an added cost without an amount')) ?? 0n;
     if (whole <= 0n || whole % step !== 0n) refuse(76, `Not an amount to add: ${amount ?? formatDecimal(whole)}`);

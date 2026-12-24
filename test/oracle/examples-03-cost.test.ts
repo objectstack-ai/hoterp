@@ -932,4 +932,17 @@ describe('what the second calculation asked', () => {
     expect(left()).toEqual(stock(20, 300));
     expect(missing()).toEqual(['DESK']);
   });
+
+  it('EX-03-160 freight added a second time', () => {
+    received('R', [['DESK', 10, 100]], { date: T(-9) });
+    billed('B', [{ goods: plain('R'), quantity: 10, amount: 1000 }], { date: T(-9) });
+    billed('FREIGHT', [{ category: 'Freight', amount: 50 }], { date: T(-8) });
+    const add = (id: string, day: number) => addCost(id, ['R'], { bill: { bill: 'FREIGHT', line: 1 }, date: T(day) });
+    done(add('F1', -7));
+    done(model.costs.reverse('F1', { date: T(-3) }));
+    expect(add('F2', -5)).toEqual(refusedBy(76));
+    done(add('F2', -3));
+    expect(left('DESK', T(-8))).toEqual(stock(10, 1000));
+    for (let day = -7; day <= 0; day++) expect(left('DESK', T(day))).toEqual(stock(10, 1050));
+  });
 });
