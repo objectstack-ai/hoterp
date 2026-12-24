@@ -14,6 +14,7 @@ import { COST_STEPS, costTellers, playCosts, type CostKind, type CostStep } from
 import { CORRECTIONS, createModel, type Again, type Answer, type Day, type Item, type Model, type Movement, type MovementLine, type ReorderLevel } from './model';
 import { madeBatches, madeItems, makingTellers, playMaking, workshop, type MakingKind, type MakingStep, type Workshop } from './making-story';
 import { books, MONEY_STEPS, moneyTellers, office, playMoney, type MoneyKind, type MoneyStep, type Office, type Rates } from './money-story';
+import { isRequest, playRequest, requestTellers, type RequestStep } from './request-story';
 import { market, playTrade, tradeTellers, type Market, type TradeKind, type TradeStep } from './trade-story';
 
 const DAY = 86_400_000;
@@ -131,7 +132,7 @@ export function settle(model: Model, { groups, items, warehouses, inactiveWareho
 
 export type Who = 'clerk' | 'manager';
 /** Any step that a story may hold. */
-export type AnyStep = CostStep | Step | TradeStep | MakingStep | MoneyStep;
+export type AnyStep = CostStep | RequestStep | Step | TradeStep | MakingStep | MoneyStep;
 export type Step =
   /** Midnight: from here on it is `day`. The test moves its clock and the app's there. */
   | { do: 'next day'; day: Day }
@@ -181,7 +182,7 @@ export function play(model: Model, step: AnyStep, moments: number[], { items }: 
       return model.saveItem({ ...item, mayExceed: model.item(step.item).mayExceed, active: step.active });
     }
     case 'close warehouse': return model.saveWarehouse(step.warehouse, false);
-    default: return isMoney(step) ? playMoney(model, step) : isCosts(step) ? playCosts(model, step) : isMaking(step) ? playMaking(model, step) : playTrade(model, step);
+    default: return isRequest(step) ? playRequest(model, step) : isMoney(step) ? playMoney(model, step) : isCosts(step) ? playCosts(model, step) : isMaking(step) ? playMaking(model, step) : playTrade(model, step);
   }
 }
 const isMoney = (step: TradeStep | MakingStep | MoneyStep | CostStep): step is MoneyStep => MONEY_STEPS.has(step.do);
@@ -215,6 +216,8 @@ export interface StoryOptions {
    * is on. The switches in `kinds` hold for these documents too, where they fit.
    */
   trade?: boolean | Partial<Record<TradeKind, boolean>>;
+  /** Part 2B of stage 2: purchase requests and what is ordered from them, left out unless asked for. It needs `trade`. */
+  requests?: boolean;
   /** Stage 3, parts 3A and 3B: bills and payments, left out unless asked for, with switches as `trade` has them. It needs `trade`. */
   money?: boolean | Partial<Record<MoneyKind, boolean>>;
   /** Stage 3, part 3C: what goods cost, in the same way. It needs `trade`; with `money` too, an added cost may come from a supplier's bill. */
@@ -250,13 +253,14 @@ export function nameOnFailure(options: { seed: number }, teller = 'story') {
  * Most documents of a story are posted. With `refusals`, it also holds steps that break a rule, by accident or on purpose.
  * Without, every step is accepted. The seed is printed when the test fails.
  */
-export function story(options: StoryOptions & { trade?: false; making?: false; money?: false; costs?: false }): Step[];
-export function story(options: StoryOptions & { making?: false; money?: false; costs?: false }): (Step | TradeStep)[];
+export function story(options: StoryOptions & { trade?: false; requests?: false; making?: false; money?: false; costs?: false }): Step[];
+export function story(options: StoryOptions & { requests?: false; making?: false; money?: false; costs?: false }): (Step | TradeStep)[];
 export function story(options: StoryOptions): AnyStep[];
 export function story(options: StoryOptions): AnyStep[] {
   nameOnFailure(options);
-  const { seed, length = 200, today, kinds = {}, trade = false, making = false, money = false, costs = false } = options;
+  const { seed, length = 200, today, kinds = {}, trade = false, requests = false, making = false, money = false, costs = false } = options;
   if ((money || costs) && !trade) throw new Error('A story of bills or costs needs orders: trade');
+  if (requests && !trade) throw new Error('A story of requests needs orders: trade');
   if (costs && making) throw new Error('The model does not know yet what made goods cost');
   const { between, chance, pick } = dice(seed);
   const on = (kind: Kind) => kinds[kind] !== false;
@@ -641,6 +645,13 @@ export function story(options: StoryOptions): AnyStep[] {
       inSteps, partOf, room, items: all, warehouses: places.warehouses, batches: places.batches,
       levels: places.levels.filter(({ item }) => all.some(({ code }) => code === item)),
       customers: places.market!.customers.filter(({ active }) => active !== false),
+      suppliers: places.market!.suppliers.filter(({ active }) => active !== false),
+    }));
+  }
+  if (requests) {
+    tellers.push(...requestTellers({
+      model, tell, between, chance, pick, slip, newId, today: () => day, addDays, partOf, warehouses: places.warehouses,
+      items: places.items.filter((item) => on('batches') || !item.batches), levels: places.levels,
       suppliers: places.market!.suppliers.filter(({ active }) => active !== false),
     }));
   }

@@ -1,4 +1,4 @@
-/** The whole model: the stock rules and, on top of them, buying and selling, what they are worth in money, and making. */
+/** The whole model: the stock rules and, on top of them, buying and selling, purchase requests, what they are worth in money, and making. */
 import { createBills } from './bills';
 import { createCosts } from './cost';
 import { createExports } from './export';
@@ -6,6 +6,7 @@ import { createMaking } from './making';
 import { createOwed } from './money';
 import { createMoneyData } from './money-data';
 import { createMonth } from './month';
+import { createRequests } from './requests';
 import { createStock, type ModelOptions as StockOptions } from './stock';
 import { createTrade } from './trade';
 import { createUndo } from './undo';
@@ -15,6 +16,7 @@ export type { AddedCost, CostLine, Journal, Margin, MonthInFigures, SetCost, Val
 export type { Payment, PaymentLine, Side, WriteOffReason } from './money';
 export type { Category, ExchangeRate, MoneyAccount, TaxRate, Terms } from './money-data';
 export type { Bill, BillLine, MaterialIssue, Material, Operation, Report, WorkCenter, WorkOrder } from './making';
+export type { Person, PurchaseRequest, RequestLine } from './requests';
 export type { DocumentLine, LineRef, Order, OrderLine, Partner, Return, ReturnLine, SalesPrice, SupplierItem, TradeDocument } from './trade';
 
 export interface ModelOptions extends StockOptions {
@@ -30,6 +32,7 @@ export type Model = ReturnType<typeof createModel>;
 export function createModel({ currency = 'USD', costs: withCosts = false, billing = withCosts, ...options }: ModelOptions = {}) {
   const stock = createStock(options);
   const trade = createTrade(stock.inside, currency);
+  const requests = createRequests(stock.inside, trade.inside);
   const data = createMoneyData(stock.inside, currency);
   const undo = createUndo(stock.inside.answer);
   const owed = createOwed(stock.inside, trade.inside, data.inside, undo, currency);
@@ -42,6 +45,7 @@ export function createModel({ currency = 'USD', costs: withCosts = false, billin
   return {
     ...stock.calls,
     ...trade.calls,
+    ...requests,
     making: createMaking(stock.inside),
     money: {
       ...data.calls, ...owed.calls, ...bills.calls, ...exports.calls, ...month,

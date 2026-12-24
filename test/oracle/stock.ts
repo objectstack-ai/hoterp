@@ -93,6 +93,10 @@ export type Broken = number | 'role' | 'document';
 export interface Shortage { item: string; warehouse: string; batch: string | null; asked: string; onHand: string }
 /** Something *Order* on reorder levels left alone, and why. */
 export interface Left { item: string; warehouse: string; why: 'nothing left to order' | 'no supplier' }
+/** A line of a purchase request: the request's id and the line's number. */
+export interface RequestRef { request: string; line: number }
+/** A ticked line of a request that *Order* left alone, and why. */
+export interface LeftLine extends RequestRef { why: 'not submitted' | 'no item' | 'nothing left to order' | 'no warehouse' | 'no supplier' }
 /** Goods to count again. A movement also names the warehouse and the count that it came after. */
 export interface Again { item: string; batch: string | null; warehouse?: string; count?: string }
 export type Answer =
@@ -105,6 +109,7 @@ export type Answer =
       /** The drafts that hold some of what Deliver or Receive was asked for, or ask for all that Order was. */
       drafts?: string[];
       left?: Left[];
+      leftLines?: LeftLine[];
       /** The lines that Deliver or Receive passed over because their order is not confirmed. */
       passedOver?: { order: string; line: number }[];
     }
@@ -167,7 +172,7 @@ interface StoredLevel { item: string; warehouse: string; minimum: bigint; target
 export interface OrderSide {
   /** Rule 42: refuses a posting that takes what is reserved for others. */
   protect: (changes: Change[]) => void;
-  /** Rule 48: open on live purchase orders into the warehouse, less open on live sales orders from it. */
+  /** Rule 48: open on live purchase orders into the warehouse and on submitted requests for it, less open on live sales orders from it. */
   coming: (item: string, warehouse: string) => bigint;
   reserved: (item: string, warehouse: string) => bigint;
   /** Rule 50. */

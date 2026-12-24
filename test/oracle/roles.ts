@@ -30,6 +30,11 @@ const TABLE = {
   'write a purchase order': ['purchasing'],
   'see purchase prices': ['purchasing', 'manager', 'sees costs', 'accounts', 'accounts manager'],
   'write a supplier item': ['purchasing'],
+  // Everybody writes, submits and withdraws their own requests and reads no others.
+  'write a request': ['employee', 'sales', 'purchasing', 'clerk', 'manager', 'master data'],
+  "read everybody's requests": ['purchasing'],
+  // Set item and warehouse, reject, close.
+  'decide on a request': ['purchasing'],
   // Returns to suppliers and from customers are among the receipts and deliveries.
   'write a receipt': ['purchasing', 'clerk', 'manager'],
   'post a receipt': ['clerk', 'manager'],
@@ -84,6 +89,7 @@ const TABLE = {
   'write a balance': [],
   "set a document's status": [],
   "set an order line's delivered or reserved quantity": [],
+  "set a request line's ordered quantity": [],
   'write a value row': [],
   "set an open amount or an order line's billed quantity": [],
   "set a work order's made or good quantity": [],
