@@ -335,6 +335,15 @@ describe('the steps and parts of a job', () => {
     expect(steps(id)).toEqual([[2, 'B'], [4, 'E']]);
   });
 
+  it('a step that a person added can still be put in other words after it went into a repair', () => {
+    const id = byHand({ steps: ['A'] });
+    workshop.setStep(id, 1, { result: 'not OK', note: 'worn' });
+    done(id);
+    workshop.reopenJob(id);
+    expect(workshop.setStep(id, 1, { what: 'B' })).toEqual(OK);
+    expect(workshop.removeStep(id, 1)).toEqual(refusedBy('document'));
+  });
+
   it('a step of the plan keeps its words, and takes a result and a note', () => {
     plan('P', '30 days', T(), { steps: ['A'] });
     const [id] = check();
@@ -577,6 +586,12 @@ describe('standstills', () => {
     expect(workshop.standstills()[1]).toMatchObject({ from: NOON - 2 * HOUR, cause: 'breakdown', job: id });
     // On another machine nothing overlaps.
     expect(enter('VAN', NOON - 3 * HOUR, NOON)).toEqual(OK);
+  });
+
+  it('rule 162: a report that says yes and no time means now', () => {
+    setClock(NOON + 42_000);
+    const id = madeBy(workshop.reportFault({ equipment: 'SAW', what: 'It smokes', standsStill: true }, EMPLOYEE));
+    expect(only()).toMatchObject({ from: NOON, to: null, cause: 'breakdown', job: id });
   });
 
   it('rule 169: Start stops the machine for maintenance', () => {
