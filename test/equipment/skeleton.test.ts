@@ -46,11 +46,11 @@ describe('Machines, plans and maintenance jobs', () => {
         'erp_maintenance_job', job,
         {
           status: 'done', plan: plan.id, plan_job_number: 7, reported_by: room.people.Priya, reported_at: mine, found_by: other.id, overdue: true, overdue_since: mine, started_at: mine,
-          done_on: '2020-01-01', outside_cost: 5, cancelled_on: '2020-01-01', cancellation_reason: 'Mine', cancelled_when_due: true, machine_stands_still: true,
+          done_on: '2020-01-01', outside_cost: 5, cancelled_on: '2020-01-01', cancellation_reason: 'Mine', cancelled_when_due: true, machine_stands_still: true, certificate_required: true,
         },
         {
           status: 'open', plan: null, plan_job_number: null, reported_by: null, reported_at: null, found_by: null, overdue: false, overdue_since: null, started_at: null, done_on: null,
-          outside_cost: null, cancelled_on: null, cancellation_reason: null, cancelled_when_due: false, machine_stands_still: false,
+          outside_cost: null, cancelled_on: null, cancellation_reason: null, cancelled_when_due: false, machine_stands_still: false, certificate_required: false,
         },
       ],
       ['erp_maintenance_job_step', { maintenance_job: other.id, what: 'Check' }, { repair: other.id, copied: true }, { repair: null, copied: false }],

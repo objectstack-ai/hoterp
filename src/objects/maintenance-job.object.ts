@@ -34,7 +34,7 @@ export const MaintenanceJob = ObjectSchema.create({
     },
     { key: 'steps', label: 'Steps', relatedList: 'erp_maintenance_job_step.maintenance_job' },
     { key: 'parts', label: 'Parts', relatedList: 'erp_maintenance_job_part' },
-    { key: 'work', label: 'What Was Done', fields: ['work_done', 'hours_worked', 'done_on', 'certificate', 'outside_cost', 'cancelled_on', 'cancelled_when_due', 'cancellation_reason'] },
+    { key: 'work', label: 'What Was Done', fields: ['work_done', 'hours_worked', 'done_on', 'certificate_required', 'certificate', 'outside_cost', 'cancelled_on', 'cancelled_when_due', 'cancellation_reason'] },
     { key: 'origin', label: 'Origin', fields: ['plan', 'reported_by', 'reported_at', 'found_by', 'started_at'] },
   ],
   fields: {
@@ -80,7 +80,7 @@ export const MaintenanceJob = ObjectSchema.create({
     // Since when: a job that is overdue again is told again, so this is part of the key of its notice (rule 174).
     overdue_since: { type: 'datetime', label: 'Overdue Since', readonly: true, visibleWhen: P`has(record.overdue) && record.overdue == true` },
     planned_for: { type: 'date', label: 'Planned For', required: true, defaultValue: cel`today()`, inlineHelpText: 'When somebody means to do it. The calendar shows this day.' },
-    // PLATFORM-GAP: a user field says `reference` where a list has a quick filter for it. Without one, the filter of 19.0.0 finds nobody (docs/stages/06-equipment/trials.md).
+    // PLATFORM-GAP: a user field says `reference` where a list has a quick filter for it. Without one, the filter of 19.0.0 finds nobody (objectstack-ai/objectstack#44863).
     assigned_to: { type: 'user', label: 'Assigned To', reference: 'sys_user', deleteBehavior: 'set_null' },
     waiting_for: {
       type: 'select',
@@ -108,6 +108,15 @@ export const MaintenanceJob = ObjectSchema.create({
     work_done: { type: 'textarea', label: 'Work Done', maxLength: 5000 },
     hours_worked: { type: 'number', label: 'Hours Worked', precision: 8, scale: 2, min: 0.01 },
     done_on: { type: 'date', label: 'Done On', readonly: true, inlineHelpText: 'The day the work was done.' },
+    // As the plan said when the job was made. What the plan says later changes nothing for a job that is not finished (rule 161).
+    certificate_required: {
+      type: 'boolean',
+      label: 'Certificate Required',
+      readonly: true,
+      defaultValue: false,
+      visibleWhen: P`has(record.certificate_required) && record.certificate_required == true`,
+      inlineHelpText: 'The job cannot be finished without one.',
+    },
     certificate: { type: 'file', label: 'Certificate', inlineHelpText: 'Some plans ask for one before the job can be finished.' },
     // *Enter Cost* writes it, also on a done job. ⛔ No body that a technician starts may name it: the platform then answers 404 (docs/stages/06-equipment/trials.md).
     outside_cost: {

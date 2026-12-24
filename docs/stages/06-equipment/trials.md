@@ -106,7 +106,7 @@ does less for nothing (card 3).
 | 20 press Make Job Now on one plan | 1 job, 19 told that it has one |
 | 20 employees report one machine as standing still | 20 repairs, 1 standstill, 3 of 3 |
 | Two people change lines of one job, or one while another finishes it | each sees what the other saved (`test/postgres/maintenance-lines.test.ts`). **A hook takes the line again after it has waited**: `ctx.previous` is from before |
-| Steps or parts imported in one file | The rows of one import do not see each other, so all got the place 1. **Built:** the plan and the job remember the last place given. The same goes for the limit of 100 steps: count with `last_step` too, not only the rows that are there (card 3) |
+| Steps or parts imported in one file | The rows of one import do not see each other, as the platform's manual says, so all got the place 1. **Built:** the plan and the job remember the last place given. The same goes for the limit of 100 steps: count with `last_step` too, not only the rows that are there (card 3) |
 
 ### Notices
 
@@ -127,8 +127,8 @@ does less for nothing (card 3).
 
 | Tried | Answer |
 |---|---|
-| A draft line, or the whole draft, deleted by a stock clerk while its part belongs to a done job | **Refused, 403.** The platform empties the link with the rights of who deletes, and a clerk may not change a job. **Built:** the hook of the movement line empties it first, as the system. Then both are deleted and the link is empty. By hand the part of a done job still cannot be changed, 409 |
-| Parts used as one number, taken less brought back | **Not possible in 19.0.0.** Whether a line was taken or brought back stands on its movement, and a measure cannot be limited by a field of the movement. A limit on the whole dataset can, so reversed movements are left out. Used is therefore **two rows, issue and receipt**, right beyond 1,000 movements too. The report is a plain table: the totals of a summary or a matrix would add both rows, and pieces to litres |
+| A draft line, or the whole draft, deleted by a stock clerk while its part belongs to a done job | **Refused, 403.** The platform empties the link with the rights of who deletes ([objectstack#44797](https://github.com/objectstack-ai/objectstack/issues/44797)), and a clerk may not change a job. **Built:** the hook of the movement line empties it first, as the system. Then both are deleted and the link is empty. By hand the part of a done job still cannot be changed, 409 |
+| Parts used as one number, taken less brought back | **Not possible in 19.0.0.** Whether a line was taken or brought back stands on its movement, and a measure cannot be limited by a field of the movement ([objectstack#33878](https://github.com/objectstack-ai/objectstack/issues/33878)). A limit on the whole dataset can, so reversed movements are left out. Used is therefore **two rows, issue and receipt**, right beyond 1,000 movements too. The report is a plain table: the totals of a summary or a matrix would add both rows, and pieces to litres |
 
 ### Screens
 
@@ -137,8 +137,8 @@ does less for nothing (card 3).
 | A dialog field that shows only while the machine stands still | **Not possible in 19.0.0**: the condition of a dialog field does not see the record, and the field is shown when its condition fails. **Built:** Start and Finish always ask, and what is chosen beforehand ends nothing and begins nothing. A later version can ask the action before it opens its dialog (objectstack-ai/objectstack#44049) |
 | Steps ticked in the line grid on a phone | **Yes**: tap *Result*, choose, and one Save for all of them. A long step is cut off in the grid |
 | The steps on the page of a job | They came in any order until each kind of line had a view of its own that sorts by place. **Built** for steps and parts of jobs and plans |
-| *My Maintenance Jobs* in the order of the design | **Yes**: machine stands still, overdue, then by day. On a computer the first are red and the overdue ones amber. **On a phone the cards have no color and do not say why a job is on top**: they show number, subject, machine and status |
-| The calendar for one person | **Yes**, by the filter *Assigned To* above it. It found nobody until the field named `sys_user` as what it refers to. A phone opens the calendar on one day, with the same filter |
+| *My Maintenance Jobs* in the order of the design | **Yes**: machine stands still, overdue, then by day. On a computer the first are red and the overdue ones amber. **On a phone the cards have no color and do not say why a job is on top** ([objectstack#44867](https://github.com/objectstack-ai/objectstack/issues/44867)): they show number, subject, machine and status |
+| The calendar for one person | **Yes**, by the filter *Assigned To* above it. It found nobody until the field named `sys_user` as what it refers to ([objectstack#44863](https://github.com/objectstack-ai/objectstack/issues/44863)). A phone opens the calendar on one day, with the same filter |
 | Standstills by month in the time zone of the organization | **Yes**: EX-06-37 in New York gives 9.5 hours in June with 2 breakdowns and nothing in July, where UTC would divide them |
 | The job sheet to print | Steps and parts in their order with an empty column for the result, for the technician too, under ⋯ |
 | Machines, plans, steps and parts from a spreadsheet, by who has only the new set | **Yes** (`test/equipment/import.test.ts`). Steps find their plan by its name, so two plans of one name are refused with a clear message: in the file each plan needs a name of its own |

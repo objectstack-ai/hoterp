@@ -5,7 +5,7 @@ import { defineDataset } from '@objectstack/spec/ui';
  *
  * Whatever shows it shows the two side by side, by `movement_type`, and never their sum.
  * PLATFORM-GAP: a measure of a line cannot be limited by a field of its movement, because lines take their rights from the movement and are therefore not read by a
- * join. So the two cannot be two measures, nor one the difference of them (docs/stages/06-equipment/trials.md).
+ * join. So the two cannot be two measures, nor one the difference of them (objectstack-ai/objectstack#33878).
  */
 export const MaintenancePartsDataset = defineDataset({
   name: 'erp_maintenance_parts',
