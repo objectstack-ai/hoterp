@@ -3,10 +3,12 @@ title: Update
 description: Move HotERP to a newer version without losing anything.
 ---
 
-Your data stays. Do it when nobody works in HotERP: it is away for some minutes.
+From the first release on, your data stays. Until then there is no version to update to, and nobody promises it.
+
+Do it when nobody works in HotERP: it is away for some minutes.
 
 1. Read in the [changelog](https://github.com/objectstack-ai/hoterp/blob/main/CHANGELOG.md) what the new version asks of you. Coming from a commit before
-   0.2.0, the first release, follow its own steps there: attached files need one more.
+   the first release, follow the steps under 0.2.0 there: attached files need one more.
 2. Make a [backup](/docs/run/backup) and check it: `tar -tf backup-files.tar` must list your files, if you have any.
 3. In the directory of HotERP, with the number of the new version in place of `v0.3.0`:
 
