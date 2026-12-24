@@ -2,7 +2,6 @@
 import { expect } from 'vitest';
 import { momentAt } from './calendar';
 import { createWorkshop, type Job, type Person, type Plan, type Workshop, type WorkshopMovement, type WorkshopSet } from './maintenance';
-import type { Model } from './model';
 import { allowedOutcomes, type Deed } from './orders';
 import type { Broken, Day, Decimal } from './stock';
 
@@ -120,5 +119,5 @@ export const issue = (goods: Goods[], rest: Rest = {}) => move({ type: 'issue', 
 export const bringBack = (goods: Goods[], rest: Rest = {}) => move({ type: 'receipt', reason: 'brought back', to: 'MAIN' }, goods, rest);
 
 /** `allowedOutcomes` for people in a workshop. */
-export const inEveryOrder = <R>(start: () => Workshop, deeds: ((workshop: Workshop, person: number) => void)[], read: (workshop: Workshop) => R): R[] =>
-  allowedOutcomes(start, deeds as Deed[], read as (model: Model) => R);
+export const inEveryOrder = <R>(start: () => Workshop, deeds: Deed<Workshop>[], read: (workshop: Workshop) => R): R[] =>
+  allowedOutcomes(start, deeds, read);

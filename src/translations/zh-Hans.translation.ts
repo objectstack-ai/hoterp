@@ -89,7 +89,11 @@ export const zhHans: TranslationData = {
     erp_stock_manager: { label: '库存主管', description: '包含仓管员的全部权限，还可以过账更正和盘点单、冲销、关账以及查看成本。' },
   },
   books: {
-    erp_user_manual: { label: 'HotERP 用户手册', description: '公司如何用 HotERP 管理库存、采购和销售。', groups: { stock: { label: '库存' }, orders: { label: '采购与销售' } } },
+    erp_user_manual: {
+      label: 'HotERP 用户手册',
+      description: '公司如何用 HotERP 管理库存、采购和销售。',
+      groups: { basics: { label: '基本操作' }, stock: { label: '库存' }, orders: { label: '采购与销售' } },
+    },
   },
   mappings: {
     erp_customer_address_spreadsheet: { label: '从表格导入客户地址' },

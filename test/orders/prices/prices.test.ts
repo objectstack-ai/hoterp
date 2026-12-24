@@ -121,6 +121,18 @@ describe('The price of a line that is saved without one', () => {
     expect(await costs('sales', id)).toEqual([[10, 20]]);
   });
 
+  for (const [side, item, unit] of [['sales', 'DESK', UNITS.piece], ['purchase', 'OIL', UNITS.litre]] as const)
+    it(`rule 31: says beside it what was ${side === 'sales' ? 'delivered' : 'received'} at it, to who sees prices (${side})`, async () => {
+      const { order, by } = SIDES[side];
+      const { lines: [line] } = await room.draftOrder(side, { with: SIDES[side].with, lines: [{ item, quantity: 4, price: 10 }] });
+      const moved = (delivered_quantity: number) => room.stack.kernel.getService<any>('objectql').update(`${order}_line`, { id: line, delivered_quantity }, { context: { isSystem: true } });
+      const says = async (role: Parameters<typeof room.call>[0]) => (await room.call(role, 'GET', `/data/${order}_line/${line}`)).data.record.delivered_at_price;
+      expect(await says(by)).toBe('');
+      await moved(3);
+      expect([await says(by), await says('clerk')]).toEqual([`3 ${unit}`, undefined]);
+      await moved(0);
+    });
+
   it('stays when the customer of a draft is changed', async () => {
     await priced('DESK', UNITS.piece, day(-1), 180);
     await priced('DESK', UNITS.piece, day(-1), 150, 'SOUTH');
@@ -176,6 +188,7 @@ describe('Amounts and the total', () => {
       ['quantity', [1.234567, 20]], ['price', [1, 20.123456]], ['price below zero', [1, -20]], ['discount', [1, 20, { discount: 2.555 }]],
       ['discount over a hundred', [1, 20, { discount: 101 }]], ['description', [1, 20, { description: 'x'.repeat(4001) }]], ['unit', [1, 20, { unit: UNITS.box }]],
       ['item', [1, 20, { item: 'nothing' }]], ['warehouse', [1, 20, { warehouse: 'nothing' }]], ['date', [1, 20, { wanted_on: 'soon' }]],
+      ['quantity over the most', [10_000_000_000, 20]], ['price over the most', [1, 10_000_000_000]],
     ] as [string, [number, number, object?]][])('without the row that is refused for its %s', async (_, refused) => {
       const [order] = await orders(1);
       expect(await load([[order, 1, 10], [order, ...refused], [order, 1, 30]])).toEqual([true, false, true]);
