@@ -1,0 +1,1 @@
+await login('cody.marsh'); for(const n of ['SM-000008','SM-000011']){ await open('erp_stock_movement',await id('erp_stock_movement','movement_number',n)); await press('Print Slip',false); await wait(2200); await main('Print Slip of '+n,1100);} 
