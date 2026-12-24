@@ -56,7 +56,8 @@ Reasons for a receipt: purchase, returned by customer, made, brought back, openi
 supplier, used in making, own use, sample, scrap, other. A transfer has none. *Opening stock*, *found*, *scrap* and *other* are
 **corrections**: they put right what the system holds, so only a manager posts them, and *other* needs a note that says what it was.
 *Made* and *used in making* are for what a workshop produces and the material it takes; stage 4's documents write the same two.
-*Brought back* is for goods that were issued for own use, as a sample or for making and come back unused.
+*Brought back* is for goods that were issued for own use, as a sample or for making and come back unused; stage 4's returns and
+the equipment stage's receipts write it too.
 
 Movements and counts are numbered with six digits, `SM-000001` and `SC-000001`, because lists sort a number as text.
 

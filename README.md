@@ -126,10 +126,10 @@ claude mcp add --transport http hoterp http://localhost:4002/api/v1/mcp    # the
 | Stock | nearly complete |
 | Purchasing and sales | designed, built next |
 | Receivables and payables, costs and margin | being designed |
-| Production | being designed |
+| Production | designed |
 | Planning and subcontracting | planned |
 | Quality | planned |
-| Equipment and maintenance | being designed |
+| Equipment and maintenance | designed |
 
 The [roadmap](docs/ROADMAP.md) says what each stage contains and when it counts as done. General ledger, tax and payroll are left out
 on purpose: they stay in the software you already use for them, and HotERP will export to it. The first version is in English only.
