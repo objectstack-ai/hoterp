@@ -94,7 +94,7 @@ describe('A count where only OS_LOCALIZATION_TIMEZONE sets the time zone', () =>
       expect(await room.postCount(id)).toMatchObject({
         status: 409,
         code: 'TIME_ZONE_NOT_IN_SETTINGS',
-        message: expect.stringContaining('to choose the time zone in Settings, under Localization.'),
+        message: expect.stringContaining('to choose the time zone in Setup, under Company Settings › Language & Region.'),
       });
       expect(await room.statusOf(id)).toBe('draft');
       expect(await room.onHand()).toEqual({ 'DESK MAIN': 90 });

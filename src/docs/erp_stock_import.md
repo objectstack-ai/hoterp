@@ -14,7 +14,7 @@ Whoever may enter a record may import it: a *Master Data Keeper* the master data
 1. Take the template from this page, or name the columns of your own spreadsheet **exactly** as here, with the same capitals. Do not use
    **Download template** in the import window: its column names, such as `Code *`, do not fit, and every row is refused with *Code: This
    field is required*. Columns you do not need can be left out, and other columns are ignored.
-2. Open the list, such as **Items**, and choose **Import**. Pick the file, or paste the rows.
+2. Open the list, such as **Items**, and press **Import** or **Import / Export**, whichever is there. Pick the file, or paste the rows.
 3. HotERP recognizes the columns and shows the mapping, such as *Items from a spreadsheet*. Look at the preview and start the import.
 4. The result says how many rows were saved. Rows that were refused can be downloaded, with the reason. Correct them and import them
    again.
@@ -30,6 +30,13 @@ already exists*.
 **Import in this order**, because each names what came before: item groups, items, other units, warehouses, batches, opening stock.
 Customers and suppliers can come at any time.
 
+## Decimal Commas
+
+⚠ **Write decimals with a point: `0.755`, not `0,755`.** In an import a comma followed by three digits stands between thousands, so `0,755`
+is saved as 755 and `1,250` as 1250, without a warning. Other commas, as in `12,5`, are refused. So when a row is refused because `12,5` *is
+not a valid number*, do not correct that row alone: the others may be saved a thousand times too large. Set the whole column to a decimal
+point in your spreadsheet before you import. This is true of every number, also of **Holds (Base Units)** and of reorder levels.
+
 ## Items
 
 ```csv
@@ -40,14 +47,17 @@ GLUE-PVA,White Glue,,kg,3,yes,,,yes
 
 - **Group** must be there already. Item groups are imported first, with the columns **Name** and **Belongs To**, parents before what belongs
   to them.
-- **Base Unit**: write *piece*, *kg*, *litre*, *metre*, *box* and so on. When a row is refused at **Base Unit**, HotERP does not know the
-  word. Choose another, or look up the code of the unit in the list of the **Base Unit** field, for example `H87` for a piece. Units of
-  your own are always written with their code.
+- **Base Unit**: write *piece*, *kg*, *litre*, *metre*, *box* and so on. The code of the unit works too, such as `H87` for a piece,
+  and units of your own are always written with their code: see [Codes of Units](./erp_stock_master_data.md#codes-of-units).
+- **When HotERP does not know a unit**, the row is refused with *Base Unit: The database rejected this row (a value may be invalid or
+  already in use).* The message does not name the word. Look at **Base Unit** in that row and write another word, or the code.
 - **Decimals** and **Kept in Batches** cannot change once an item has moved. Check them before you load your stock.
 
 ## Other Units
 
 Open the list of [item units](/_console/apps/app.objectstack.hoterp/erp_item_unit) and import there. **Item** is the code of the item.
+**Unit** is written like **Base Unit** above. A word that HotERP does not know is refused with *Unit: The database rejected this row (a value
+may be invalid or already in use).*
 
 ```csv
 Item,Unit,Holds (Base Units),Barcode
@@ -57,7 +67,8 @@ GLUE-PVA,bottle,0.75,
 
 ## Warehouses
 
-**Keeper** is the e-mail address of a colleague who has an account.
+**Keeper** is the e-mail address of a colleague who has an account already: see
+[Giving Someone an Account](./erp_stock_roles.md#giving-someone-an-account).
 
 ```csv
 Code,Name,Keeper,Active,Street,City,State,Postal Code,Country
@@ -101,11 +112,15 @@ SM-000001,SCREW-5X50,,,30,box,8.40
 SM-000001,GLUE-PVA,,L-2041,12.5,,
 ```
 
-- **Quantity** and **Unit Cost** have a decimal point and nothing between the thousands: `1200` or `12.5`, not `1,200` or `12,5`.
+- ⚠ **Quantity** and **Unit Cost** have a decimal point and nothing between the thousands: `1200` or `12.5`. See
+  [Decimal Commas](#decimal-commas) if your spreadsheet writes `12,5`.
 - **Unit** may stay empty: then the quantity is in the base unit of the item. Instead of the item you may give a **Barcode**.
 - **Validate data** in the import window reports an empty **Unit** as an error, and the button then counts fewer rows. You may import all the
   same: these rows are saved too. When it reports a unit it does not know, correct the word.
-- **Unit Cost** is what one of that unit cost you. It is optional.
+- A row with a **Unit** that its item does not have is refused, and the reason names the codes the item has.
+- **Unit Cost** is what one of that unit cost you. It is optional. Only a stock manager, or whoever holds *Sees Costs*, may enter it. From
+  anyone else a row with a cost is refused with *Field write denied: not permitted to edit [unit_cost]*: empty that column, or ask one of
+  them to import the file.
 - ⚠ **Lines have no code of their own, so importing a file twice adds its lines twice.** Import only the refused rows again. If it
   happened, delete the draft and start over: nothing has moved yet.
 - **When an import breaks off**, because the connection or the server stopped, some of the lines may be there. Look how many lines each

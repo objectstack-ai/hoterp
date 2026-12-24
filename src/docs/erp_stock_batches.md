@@ -16,10 +16,11 @@ can no longer be changed.
 
 Create the batch before you receive its goods. Stock clerks, stock managers and whoever keeps the master data can do this.
 
-1. Open **Batches** and press **New**.
+1. Open **Batches** and press **New Batch**.
 2. Enter the **Batch Number**. An item has each number only once; another item may have the same.
 3. Choose the **Item**. It cannot be changed later.
 4. Enter **Expires On** if the goods expire, and the supplier's own batch number if you want to find it again.
+5. Press **Create**.
 
 The page of a batch shows where it is on hand and everything that ever came in or went out.
 
