@@ -1,7 +1,7 @@
 // Collects what the site shows from the files that own it, so that nothing is written twice:
 //
 //   src/docs/*.md     the manual inside the app   → /docs/stock/…, a chapter for each prefix (erp_stock_*, erp_trade_*)
-//   README.md         trying, installing, agents  → /docs/try, /docs/install, /docs/agents, /docs/change
+//   README.md         trying, installing          → /docs/try, /docs/install, /docs/change
 //                     and "no release yet"        → the home page, /docs, /docs/install
 //   docs/ROADMAP.md   the stages and their state  → the home page
 //   docs/images/      the screenshots             → /images
@@ -96,7 +96,6 @@ const quoted = notice && `> ${notice}\n\n`;
 
 page('try', 'Try the Demo Company', 'Start HotERP on your own computer, with a furniture maker’s stock in it.', section('Try it'));
 page('install', 'Install, Update and Back Up', 'Run HotERP for your company with Docker and PostgreSQL.', quoted + section('Install it for your company'));
-page('agents', 'Connect Your AI Agent', 'Let your own agent look things up and prepare drafts, under your permissions.', section('Work with your AI agent'));
 page('change', 'Change HotERP', 'Where the definitions of HotERP are, and how to check a change.', section('Change it'));
 
 // ── Pages of the site itself ────────────────────────────────────────────────
@@ -104,7 +103,7 @@ write('docs/index.md', readFileSync(join(site, 'content/index.md'), 'utf8').repl
 write(
   'docs/meta.json',
   JSON.stringify({
-    pages: ['index', '---Start---', 'try', 'install', '---User Manual---', ...chapters.keys(), '---Make It Yours---', 'agents', 'change'],
+    pages: ['index', '---Start---', 'try', 'install', '---User Manual---', ...chapters.keys(), '---Make It Yours---', 'change'],
   }),
 );
 

@@ -142,8 +142,12 @@ Then, before anything is posted:
 
 ## Work with your AI agent
 
-HotERP is open to AI agents over [MCP](https://modelcontextprotocol.io). Your agent signs in as you and works under your permissions. It can
-look things up and prepare a movement as a draft. Posting changes your stock, so you do that yourself, in HotERP.
+HotERP has no AI of its own and needs no AI key. You connect the assistant you already use, over [MCP](https://modelcontextprotocol.io).
+It signs in as you and works under your permissions. It can look things up and prepare a movement as a draft. Posting changes your stock,
+so you do that yourself, in HotERP. [How to connect it, and what to ask](src/docs/erp_stock_agents.md)
+
+⚠️ Connect it by signing in, not with an API key. A key is for your own programs: whoever holds it can also post. An installation offers the
+sign-in only at an `https://` address, at `localhost` or at a private IP address, and not at a name such as `http://erp.example.lan:8080`.
 
 ```bash
 claude mcp add --transport http hoterp http://localhost:4002/api/v1/mcp    # the demo server, in Claude Code
@@ -170,6 +174,11 @@ English and Simplified Chinese, the manual and the demo company in English.
 HotERP is a metadata application on [ObjectStack](https://github.com/objectstack-ai/objectstack), an open-source platform. Objects, screens,
 permissions and rules are typed files under `src/`, and the platform turns them into the database, the API and the user interface. Add a
 field to a file, and it is in all three.
+
+**An AI agent can do it.** In the repository it finds the rules in `AGENTS.md` and the platform's skills in `.claude/skills/`. In a running
+installation, an administrator adds a field in **Studio**. After the first such change, the administrator's assistant can draft further ones
+too, [connected by signing in](src/docs/erp_stock_agents.md), and a person publishes them in Studio. Changes made this way are kept apart
+from HotERP's own files, so an update leaves them in place.
 
 ```
 src/objects/       items, warehouses, movements, counts, the ledger …
