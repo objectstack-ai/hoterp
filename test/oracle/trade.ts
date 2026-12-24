@@ -182,11 +182,17 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
 
   // ---- The words of the design ----
 
-  /** Delivered, returned and to be replaced: the sums over the documents in force, all or those dated through a day. */
+  /**
+   * Delivered, returned and to be replaced: the sums over the documents in force or, for a day, over those and the reversals dated
+   * through it. So a document that was reversed later still counts on the days before its reversal.
+   */
   const moved = ({ order, line }: LineRef, through = '9999-12-31') => {
     const sum = { delivered: 0n, returned: 0n, toBeReplaced: 0n };
-    for (const { status, kind, posted, date } of documents.values()) {
-      if (status !== 'posted' || date > through) continue;
+    const isReversedLater = (id: string) => [...documents.values()].some(({ reverses, date }) => reverses === id && date > through);
+    const stood = ({ id, status, date }: StoredDocument) => date <= through && (status === 'posted' || (status === 'reversed' && isReversedLater(id)));
+    for (const document of documents.values()) {
+      if (!stood(document)) continue;
+      const { kind, posted } = document;
       for (const one of posted) {
         if (one.order !== order || one.orderLine !== line) continue;
         if (kind !== 'return') sum.delivered += one.base;

@@ -166,7 +166,7 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
   const partnerOn = (goods: Goods) => ('order' in goods ? orderOf(goods.order).partner : movementLine(goods).movement.partner);
   const isService = (item: string) => itemOf(item).kind === 'service';
 
-  /** Net delivered or received, of all documents in force or of those dated through a day. */
+  /** Net delivered or received, by the documents in force or by those dated through a day. */
   const net = (goods: Goods, through = FOREVER) => {
     if ('order' in goods) {
       const { delivered, returned } = trade.moved(goods, through);
@@ -195,6 +195,8 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
   // ---- Prices ----
 
   const perUnitOf = (item: string, unit: string) => (unit === itemOf(item).unit ? ONE : itemOf(item).units.get(unit) ?? null);
+  /** How much the unit of an order line holds. A reopened order may have a new unit on a line, which Confirm fixes later. */
+  const holdsOn = ({ item, unit, perUnit }: { item: string; unit: string; perUnit: bigint | null }) => perUnit ?? perUnitOf(item, unit)!;
   /** Rule 51: the order's price for the unit of the bill line. */
   const priceFrom = (goods: Goods, unit: string, { side, partner, currency, date }: Pick<StoredBill, 'side' | 'partner' | 'currency' | 'date'>) => {
     const item = itemOn(goods);
@@ -202,7 +204,7 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
     const line = lineOf(goods);
     const perUnit = perUnitOf(item, unit);
     if (line.price === null || perUnit === null) return null;
-    const ofOrder = line.perUnit ?? perUnitOf(item, line.unit)!;
+    const ofOrder = holdsOn(line);
     return unit === line.unit && perUnit === ofOrder ? line.price : divide(line.price * perUnit, ofOrder);
   };
   const discountFrom = (goods: Goods) => ('order' in goods ? lineOf(goods).discount : 0n);
@@ -661,9 +663,9 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
   /** Tax and total with tax of an order, or of a part of it: `base` gives how much of a line, in the base unit. */
   const worth = ({ lines, currency }: StoredOrder, base?: (line: StoredOrder['lines'][number]) => bigint) => {
     const amounts = lines.map((line) => {
-      const { price, discount, taxRate, perUnit } = line;
+      const { price, discount, taxRate } = line;
       const exact = base === undefined ? trade.amountOf(line, currency)
-        : price === null ? null : divide(base(line) * price * (HUNDRED - discount), (perUnit ?? ONE) * HUNDRED, cent(currency));
+        : price === null ? null : divide(base(line) * price * (HUNDRED - discount), holdsOn(line) * HUNDRED, cent(currency));
       return { amount: exact ?? 0n, taxRate };
     });
     const { taxes, total } = taxed(amounts, currency);
@@ -828,5 +830,5 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
         ...(goods === null || quantity === null ? {} : { quantity: base }),
       })),
     }));
-  return { calls, inside: { books, billOf, allBills, net, billed, billedThrough, priceFrom, itemOn, partnerOn, billFigures } };
+  return { calls, inside: { books, billOf, allBills, net, billed, billedThrough, priceFrom, holdsOn, itemOn, partnerOn, billFigures } };
 }
