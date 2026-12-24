@@ -26,12 +26,17 @@ Names carry `erp_`. "Unique" means within one organization.
 | `erp_item_unit` | another unit an item is handled in: unit (not the base unit), how many base units it holds (above zero, at most 5 decimals), barcode. One row per item and unit |
 | `erp_warehouse` | code (unique), name, address, keeper (a user, required), active |
 | `erp_batch` | item, batch number (unique per item), supplier's batch number, made on, expires on |
-| `erp_reorder_level` | item, warehouse, minimum, target. One row per item and warehouse. And, written by the hourly check: usable quantity, suggested quantity, their unit, low yes/no, and since when these four have been the same. The check writes a level only when one of the four has changed |
+| `erp_reorder_level` | item, warehouse, minimum, target. One row per item and warehouse. And, written by the hourly check: usable quantity, suggested quantity, their unit, low yes/no, and since when these four have been the same, and, while it is low, since when it is low. The check writes a level only when one of the four has changed |
+| `erp_low_stock_notice` | written by the check only, one row for each time a level became low: level, low since, keeper, title, message, told yes/no. Unique per level and low since. The next check deletes it when its level is gone |
 | `erp_customer`, `erp_supplier` | code (unique), name, tax number, contact person, phone, email, billing address, delivery address, currency, active |
 
+Codes of items, warehouses, customers and suppliers, and batch numbers, are saved without spaces around them and in capitals
+(JavaScript's `toUpperCase`), so that `a-1` and `A-1` are one code. An import finds a record only by its code as it is stored.
+
 A barcode is optional and unique within an organization, across items and their other units together, so that a scan has one answer.
-An item is shown by its name with the code beside it. The item of a batch, and the item and unit of an `erp_item_unit`, cannot be
-changed after creation.
+It is saved without spaces around it, otherwise as scanned, and compared exactly. A barcode scanned or typed on a line is looked up
+the same way: spaces around it dropped, then character for character. An item is shown by its name with the code beside it. The item
+of a batch, and the item and unit of an `erp_item_unit`, cannot be changed after creation.
 
 Units are the platform's (`unitConfig`, `sys_unit`), never free text. Conversion between units is not in the platform yet, so
 `erp_item_unit` is ours and is marked `PLATFORM-CANDIDATE`.
@@ -122,7 +127,9 @@ unit, never by the database's collation.
 **Dates**
 
 12. The date is today by default, may be earlier and may not be later than today, in the organization's time zone. The same holds
-    for a closing date. *Counted at* is a moment and is not later than now.
+    for a closing date. *Counted at* is a moment and is not later than now. The organization's time zone is the one in Settings, and
+    UTC when none is set there. A zone that is set only by the environment variable `OS_LOCALIZATION_TIMEZONE` is not supported, and
+    the README says so.
 13. A document dated on or before the closed-through date in force is refused. In force is the row added last, whatever its date: a
     manager adds a later date to close more, or an earlier date to reopen.
 14. A document dated before today that takes stock out must leave each balance (item, warehouse and batch) at zero or more at the
@@ -158,7 +165,8 @@ unit, never by the database's collation.
 19. **Load stock** adds a line for every item and batch on hand in the warehouse that is on no draft count of that warehouse yet, in
     order of item code and batch number, until the document has 500. With an item group, the items of that group and of every group
     below it are loaded. A large warehouse is loaded into several counts one after the other. Lines can also be added by hand. An
-    item and batch has one line in a count.
+    item and batch has one line in a count. Once a line has a counted quantity, the warehouse of the count cannot change. A line
+    does not move to another count.
 20. The quantity in the system is what the system held at counting time: the moment the counted quantity was first saved, or the
     document's *counted at* when the count was written on paper and entered later. Correcting a quantity keeps the moment. To count
     again, the quantity is emptied and saved, and the next entry takes a new moment; where *counted at* is set, it is changed or
@@ -174,7 +182,8 @@ unit, never by the database's collation.
     posted on a later day than its own date and dated on or before the day of counting. Each of these may already be part of what
     was counted. Touched means a ledger row posted after the counting time; a count that found no difference wrote none and touches
     nothing. An ordinary movement of the same day is taken as having happened when it was posted, so the count page lists the
-    warehouse's draft movements and asks to post them before counting.
+    warehouse's draft movements and asks to post them before counting. A count is also refused while the platform's today is another
+    day than today in the time zone of rule 12, and the message asks for the zone to be set in Settings.
 23. A difference that would make stock negative, now, or at the end of the count's day or of any later day (rule 14), refuses the
     count and names the lines to count again. A count is dated the day it is posted, or the day of *counted at*, and rules 13 and 14
     apply to it.
@@ -184,7 +193,13 @@ unit, never by the database's collation.
 24. Every hour each reorder level is checked. Usable quantity = on hand in that warehouse over all batches that have not expired. It
     is low when usable is below the minimum, and the suggestion is target minus usable. The target is not below the minimum. A level
     whose item or warehouse is inactive is not low, whatever is on hand, and has no usable or suggested quantity.
-25. The warehouse's keeper gets one notice when a level becomes low, and no other until a check has found it not low.
+25. The warehouse's keeper gets one notice when a level becomes low, and no other until a check has found it not low. The check
+    writes a notice row for each low level that has none for its *low since*, and the notice is sent when the row is created; the
+    unique key lets one of several runs win. A check that finds a row not marked told more than 10 minutes after it was created
+    deletes it and creates it again, which sends it again. A server that stops between sending and marking therefore sends that
+    notice twice, which is accepted. The check deletes a row whose level is gone, is no longer low, or has become low anew. When the
+    keeper is banned, is no longer a member of the organization, or is missing, the notice goes to the organization's owner and
+    administrators and says that the warehouse needs a keeper.
 
 ## Who may do what
 
@@ -202,6 +217,7 @@ Four permission sets, assigned through positions. "Read" of an object includes i
 | Unit cost on a receipt line | | not shown | read, write | |
 | Counts | | read without the system's quantity and the difference, create, enter quantities | everything, delete any draft, post | |
 | Closing | | read | read, create | |
+| Low-stock notices (the rows behind them) | | | | |
 | Export | | | everything readable | items, customers, suppliers |
 
 - Copy, Fill in batches and Load stock are for whoever may create that document. Editing a draft includes adding and deleting its
@@ -308,20 +324,22 @@ the ones that read the ledger: rules 13, 14, 20 and 22.
 5. Take the posting time and write the ledger rows.
 
 Missing balance rows are created at zero before the transaction. When an item's base unit, decimals or batch tracking is changed,
-all its balance rows are written first, with the new base unit, and only then is the ledger looked at for rule 4, so that the change
-waits for a posting under way. The posting reads these three again in step 4.
+the ledger is looked at first, and the change is refused at once if the item has a row there: ledger rows are never deleted, so that
+answer stays right. Only when there is none are its balance rows written in the order of their ids, with the new base unit, and the
+ledger looked at again, so that the change waits for a posting under way. The posting reads these three again in step 4.
 
 Some things that happen in the same instant are let through, and are accepted. Beside a posting: a closing is entered, a warehouse
 is made inactive, and rule 4's three values are changed on an item that has no ledger row yet, while a balance row is being created
-for it. Beside each other: one barcode is given to an item and to a unit of an item; a scan then finds the item.
+for it. Beside each other: one barcode is given to an item and to a unit of an item; a scan then finds the item. Or two people each
+make one item group the parent of the other's; whatever walks the groups stops at a group it has already seen.
 
 ## Built from metadata
 
 HotERP adds no plugin and no route. Objects, views, permissions, validations and the app are declared. Only posting, reversing,
 filling in batches, loading a count and the hourly check are action or job bodies, because no declaration expresses them. Rules 4, 8
 (a line's change writes to its document), 11 and 20 (the moment of counting) and the barcode field are validations or short hooks.
-The notice of rule 25 is a flow that runs when the check marks a level low. What the platform lacks is asked of the platform, under
-the topic [#44151](https://github.com/objectstack-ai/objectstack/issues/44151):
+The notice of rule 25 is a flow that runs when the check creates an `erp_low_stock_notice` row. What the platform lacks is asked of
+the platform, under the topic [#44151](https://github.com/objectstack-ai/objectstack/issues/44151):
 
 | Missing in the platform | In stage 1 |
 |---|---|
@@ -343,8 +361,9 @@ past date.
 
 On the acceptance machine with 10,000 items, 50,000 balance rows and 1,000,000 ledger rows: a 20-line movement posts within 1
 second, a receipt or an issue of 500 lines within 5, a first receipt of 500 items new to the warehouse within 6, and the on-hand
-list opens within 2. A transfer of 500 lines writes twice as many balance rows, and so does its reversal: they may take 10, until
-the platform can write many rows in one call ([#44290](https://github.com/objectstack-ai/objectstack/issues/44290)). These are
+list opens within 2. A transfer of 500 lines writes twice as many balance rows, and so does its reversal: they may take 10. A count
+of 500 lines also writes to its lines and may take 8. The 10 and the 8 hold until the platform can write many rows in one call
+([#44290](https://github.com/objectstack-ai/objectstack/issues/44290)). Loading 500 lines into a count takes at most 5. These are
 targets, not measurements.
 
 ## Choices this design makes
