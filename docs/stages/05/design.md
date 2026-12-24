@@ -309,7 +309,8 @@ receipt makes is posted and reversed with the receipt and never alone.
      cannot be reversed alone. A report from before the operation was given to a supplier has no receipt and is reversed as in stage 4. Nor
      are the pieces of an outside operation sent back with a return to the supplier. Pieces that have to be done again and count as good by
      now are a work order of their own whose material is the product (rule 106), with the outside operation, at a price of zero if the
-     supplier does it for nothing; or the receipt that should not have counted them is reversed, and entered again without them.
+     supplier does it for nothing; or the receipt that should not have counted them is reversed, and entered again without them. Pieces
+     that an inspection holds are decided on their hold (rule 213 of stage 6).
 278. A purchase order is not cancelled while a receipt in force names a line of it for outside work, also one that brought nothing but
      scrap that is not paid. *On order* is written whenever *open* changes on a line that names the operation, whatever state the work
      order is in: by Confirm, Close, Cancel, receipts and their reversals, and when a line that was confirmed is deleted from a reopened

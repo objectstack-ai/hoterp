@@ -3,6 +3,7 @@ import { defineHook } from '@objectstack/spec/data';
 import { DELETE_EACH } from '../posting/delete-each.js';
 import { refusals } from '../posting/refusals.js';
 import { WRITE_EACH } from '../posting/write-each.js';
+import { keptOnBills, keptOnWorkOrders } from '../production/items-in-making.js';
 
 /**
  * Rule 4: once an item has a ledger row, its base unit, decimals and batch tracking stay. Rule 50: so does whether it is a service, and once a line of an
@@ -20,6 +21,8 @@ import { WRITE_EACH } from '../posting/write-each.js';
  *
  * With 1,000 rows it takes 5 seconds on PostgreSQL. More are refused, until the platform writes many rows in one call:
  * objectstack-ai/objectstack#44290.
+ *
+ * ⛔ What an activated bill of materials or a work order adds (stage 4) is in src/production/items-in-making.ts.
  */
 export const KeepItemThatMoved = defineHook({
   name: 'erp_item_that_moved',
@@ -29,7 +32,7 @@ export const KeepItemThatMoved = defineHook({
   priority: 200, // after the hook that puts the code in capitals
   condition: P`record.code != previous.code || record.base_unit != previous.base_unit || record.decimals != previous.decimals || record.batch_tracked != previous.batch_tracked || record.kind != previous.kind`,
   runAs: 'system', // nobody writes a balance, and who keeps the items does not see the ledger
-  refusals: refusals('ITEM_HAS_MOVED', 'BASE_UNIT_IS_OTHER_UNIT', 'KIND_STAYS', 'ITEM_IS_ORDERED', 'ITEM_HAS_BATCHES', 'ITEM_CODE_ON_TOO_MANY_ROWS'),
+  refusals: refusals('ITEM_HAS_MOVED', 'BASE_UNIT_IS_OTHER_UNIT', 'KIND_STAYS', 'ITEM_IS_ORDERED', 'ITEM_HAS_BATCHES', 'ITEM_CODE_ON_TOO_MANY_ROWS', 'ITEM_IS_MADE'),
   body: {
     language: 'js',
     source: `${WRITE_EACH}
@@ -46,7 +49,7 @@ export const KeepItemThatMoved = defineHook({
       const Level = ctx.api.object('erp_reorder_level');
       if (recoded) {
         let rows = 0;
-        for (const object of ['erp_stock_balance', 'erp_reorder_level', 'erp_sales_price', 'erp_supplier_item']) rows += await ctx.api.object(object).count({ where: { item } });
+        for (const object of ['erp_stock_balance', 'erp_reorder_level', 'erp_sales_price', 'erp_supplier_item', 'erp_bill_of_materials']) rows += await ctx.api.object(object).count({ where: { item } });
         if (rows > 1000) throw { code: 'ITEM_CODE_ON_TOO_MANY_ROWS', params: { item: previous.code } };
       }
       if (keptOtherwise && (await ctx.api.object('erp_item_unit').findOne({ where: { item, unit: base_unit } })))
@@ -66,6 +69,8 @@ export const KeepItemThatMoved = defineHook({
       if (recoded) await writeEach(Level, item, { item_code: code });
       if (recoded || keptOtherwise) await writeEach(Balance, item, { item_code: code, unit: base_unit });
       await refuseIfMoved();
+      ${keptOnBills}
+      ${keptOnWorkOrders}
     `,
     capabilities: ['api.read', 'api.write'],
     timeoutMs: 30_000,
@@ -101,21 +106,22 @@ export const KeepItemBarcode = defineHook({
 });
 
 /**
- * An item that nothing refers to can be deleted. Its reorder levels go with it, and so do balance rows at zero that a receipt left
+ * An item that nothing refers to can be deleted. Its reorder levels and supplier items go with it, and so do balance rows at zero that a receipt left
  * behind which was refused: nobody could delete those. Whatever else refers to the item, the platform refuses after this, and then
- * nothing is gone.
+ * nothing is gone. What goes this way is not in the recycle bin: an item that is restored has its other units, but no levels and no supplier items.
  */
 export const DeleteUnusedItem = defineHook({
   name: 'erp_unused_item',
-  label: 'An unused item goes with its reorder levels',
+  label: 'An unused item goes with its reorder levels and supplier items',
   object: 'erp_item',
   events: ['beforeDelete'],
-  runAs: 'system', // who keeps the items may not delete a reorder level
+  runAs: 'system', // who keeps the items may delete neither a reorder level nor a supplier item
   body: {
     language: 'js',
     source: `${DELETE_EACH}
       const item = ctx.previous.id;
       await deleteEach(ctx.api.object('erp_reorder_level'), { item });
+      await deleteEach(ctx.api.object('erp_supplier_item'), { item });
       if (await ctx.api.object('erp_stock_ledger').findOne({ where: { item }, fields: ['id'] })) return;
       await deleteEach(ctx.api.object('erp_stock_balance'), { item, on_hand: 0 });
     `,

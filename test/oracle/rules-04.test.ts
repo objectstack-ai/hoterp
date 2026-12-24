@@ -691,15 +691,26 @@ describe('issues and returns', () => {
     return answer.ok ? model.making.issue(id).lines.map(({ material: line }) => line) : answer;
   };
 
-  it('rule 110: lines of one issue are placed one after the other, on materials taken when reported as well', () => {
+  it('rule 110: lines of one issue are placed one after the other', () => {
     holds([['LEG', 100]]);
-    without('A', 'DESK', 10, [{ item: 'LEG', quantity: 1 }, { item: 'LEG', quantity: 1, how: 'by hand' }]);
-    ok(did('A', 10, 4));
-    // Line 1 still needs 6, and what is issued by hand does not count for it.
-    expect(unnamed('issue', [['LEG', 6], ['LEG', 7], ['LEG', 3], ['LEG', 2]])).toEqual([1, 2, 2, 1]);
+    without('A', 'DESK', 10, [{ item: 'LEG', quantity: 1, how: 'by hand' }, { item: 'LEG', quantity: 1, how: 'by hand' }]);
+    expect(unnamed('issue', [['LEG', 9], ['LEG', 7], ['LEG', 3], ['LEG', 7], ['LEG', 2]])).toEqual([1, 1, 2, 2, 1]);
     expect(unnamed('issue', [['LEG', 1]])).toEqual([1]);
-    expect(unnamed('return', [['LEG', 12], ['LEG', 2]])).toEqual([1, 2]);
-    expect(unnamed('return', [['LEG', 9]])).toEqual(refusedBy(110));
+    expect(unnamed('return', [['LEG', 19], ['LEG', 10]])).toEqual([1, 2]);
+    expect(unnamed('return', [['LEG', 1]])).toEqual(refusedBy(110));
+  });
+
+  it('rule 110: what is issued of a material taken when reported leaves it as much needed, in the same document as in the one before', () => {
+    holds([['LEG', 100]]);
+    without('A', 'DESK', 10, [{ item: 'LEG', quantity: 1, how: 'by hand' }, { item: 'LEG', quantity: 1 }, { item: 'LEG', quantity: 1, how: 'by hand' }]);
+    ok(did('A', 10, 4));
+    // Line 2 still needs 6, whatever is issued of it.
+    expect(unnamed('issue', [['LEG', 10], ['LEG', 6], ['LEG', 7], ['LEG', 1]])).toEqual([1, 2, 2, 2]);
+    expect(unnamed('issue', [['LEG', 1]])).toEqual([2]);
+    expect(material('LEG').stillNeeded).toBe('0');
+    expect(model.making.order('A').materials[1]).toMatchObject({ taken: '4', issued: '15', stillNeeded: '6' });
+    ok(did('A', 10, 6));
+    expect(unnamed('issue', [['LEG', 1]])).toEqual([3]);
   });
 
   it('rule 110: a return goes on the first line that has used so much of that batch', () => {
@@ -824,6 +835,16 @@ describe('issues and returns', () => {
     ok(model.making.saveIssue({ id: 'R', kind: 'return', order: 'A', warehouse: 'MAIN', lines: [{ material: 2, quantity: 3 }] }));
     ok(model.making.proposeIssue('A', 'J'));
     expect(linesOf('J-1')).toEqual([[2, '6']]);
+  });
+
+  it('rule 112: a draft whose lines go on a material taken when reported holds nothing for the one after it', () => {
+    holds([['LEG', 100]]);
+    without('A', 'DESK', 5, [{ item: 'LEG', quantity: 1 }, { item: 'LEG', quantity: 2, how: 'by hand' }]);
+    ok(model.making.saveIssue({ id: 'I', kind: 'issue', order: 'A', warehouse: 'MAIN', lines: [{ material: 1, quantity: 7 }, { item: 'LEG', quantity: 4 }] }));
+    ok(model.making.proposeIssue('A', 'J'));
+    expect(linesOf('J-1')).toEqual([[2, '10']]);
+    ok(model.making.postIssue('I'));
+    expect(model.making.issue('I').lines.map(({ material: line }) => line)).toEqual([1, 1]);
   });
 
   it('rule 112: what a draft of the order holds is not taken off twice, and a draft of more than is needed makes none', () => {

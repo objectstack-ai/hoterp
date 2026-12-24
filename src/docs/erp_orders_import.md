@@ -122,8 +122,8 @@ The result of an import names each refused row with its reason. Press **Download
 | Message | What to do |
 |---|---|
 | **Customer: No matching record for "…"** and the like | There is no customer, supplier, item or warehouse with this code. Correct the code, or enter the record first. Codes are in capitals. |
-| **Order: No matching record for "…"** | There is no order with this number. Look the number up again: the order may have been refused. |
-| **This line has no order** | The column **Order** is empty in this row. Mostly the old number was not found in the exported sheet. |
+| **Order: No matching record for "…"** | There is no order with this number. If the message names `#N/A`, the old number was not found among the exported orders: the order may have been refused, or the number is mistyped. |
+| **This line has no order** | The column **Order** is empty in this row. |
 | **Rows … of this import have the same match key** | Two orders of a customer have the same **Their Order Number**. Give each its own, and import both rows again. |
 | **… is not the code of a unit of …** | The message names the codes the item has. If the unit is missing, whoever keeps the items adds it under **Other Units**. |
 | **Quantity: "1,05" is not a valid number** | It has a decimal comma. Do not correct this row alone: see [Decimal Commas](./erp_stock_import.md#decimal-commas). |

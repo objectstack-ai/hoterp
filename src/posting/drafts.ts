@@ -1,7 +1,7 @@
 import { UNIT_ENTERED } from './units-entered.js';
 
 /**
- * Rule 8 of docs/stages/01/design.md for the documents of stage 2: an order, a receipt or a delivery changes only while it is a draft, and
+ * Rule 8 of docs/stages/01/design.md for the documents of stages 2 and 4: an order, a receipt or a delivery, a bill of materials, a work order or an issue changes only while it is a draft, and
  * so do its lines. Source texts for the hooks, because a body cannot import. ⛔ Never copy them by hand.
  *
  * Every change writes to the document first, on condition that it is still a draft. That write waits for an action under way, and because
@@ -15,14 +15,18 @@ interface GuardedDocument {
   /** The object of the document, such as `erp_sales_order`, and the field with its number. */
   object: string;
   number: string;
-  /** What is thrown when someone was faster: `JUST_POSTED`, or `ORDER_JUST_CHANGED` for an order. */
-  refusal: 'JUST_POSTED' | 'ORDER_JUST_CHANGED';
+  /** What is thrown when someone was faster: `JUST_POSTED`, or a refusal of its own for a document that is not posted. It names the `number`. */
+  refusal: 'JUST_POSTED' | 'ORDER_JUST_CHANGED' | 'BILL_JUST_ACTIVATED' | 'WORK_ORDER_JUST_CHANGED';
 }
 interface GuardedLines extends GuardedDocument {
   /** The field of the line for its document. */
   field: string;
-  /** The reason of `LINE_STAYS`: what the document is called. */
-  called: 'order' | 'delivery' | 'receipt';
+  /** The reason of `LINE_STAYS` and `LINE_WITHOUT_DOCUMENT`: what the document is called. */
+  called: 'order' | 'delivery' | 'receipt' | 'bill' | 'work_order' | 'issue';
+  /** The object of the lines, where it is not `${object}_line`. */
+  lines?: string;
+  /** False for lines without a `line_number`, such as operations, whose number a person enters. */
+  numbered?: boolean;
 }
 
 /**
@@ -41,8 +45,8 @@ export const draftOnly = ({ object, number, refusal }: GuardedDocument) => `
 
 /**
  * For the hook of the lines, before insert, update and delete. A line stays on its document: on another order it would keep what was ordered,
- * delivered and reserved on the first. A new line gets the number after the document's `last_line_number`, and keeps it. An action that
- * inserts lines numbers them itself and writes `last_line_number`. Leaves `line`, the line as it will be, `byPerson`, and `before`: the line as it is
+ * delivered and reserved on the first. A new line without a document is refused, before anything else that is missing on it. With one it gets the
+ * number after the document's `last_line_number`, and keeps it. An action that inserts lines numbers them itself and writes `last_line_number`. Leaves `line`, the line as it will be, `byPerson`, and `before`: the line as it is
  * now, undefined for a new one. ⛔ Whatever comes after this text takes `before` and not `ctx.previous`, which was read before the wait: somebody
  * else may have given the line another item since.
  *
@@ -50,21 +54,22 @@ export const draftOnly = ({ object, number, refusal }: GuardedDocument) => `
  * purchase order line. The same holds when the platform empties a link because the record it names is deleted: then the hook does nothing
  * (`referentialFieldClear`), or its write to a confirmed order would refuse the delete for everybody (objectstack-ai/objectstack#44797).
  */
-export const lineOfDraft = ({ object, number, refusal, field, called }: GuardedLines) => `
+export const lineOfDraft = ({ object, number, refusal, field, called, lines = `${object}_line`, numbered = true }: GuardedLines) => `
       if (ctx.referentialFieldClear) return;
       const line = { ...ctx.previous, ...ctx.input };
       const byPerson = ctx.user && !ctx.session?.isSystem;
       const id = line.${field};
       if (ctx.previous && id !== ctx.previous.${field}) throw { code: 'LINE_STAYS', reason: '${called}' };
       const joins = !ctx.previous;
-      for (let tries = 1; id && (joins || byPerson); tries++) {
+      if (joins && !id) throw { code: 'LINE_WITHOUT_DOCUMENT', reason: '${called}' };
+      for (let tries = 1; joins || byPerson; tries++) {
         const found = await ctx.api.object('${object}').findOne({ where: { id } });
         if (!found) break; // the platform refuses a line of a document that does not exist
         const { status, last_line_number, ${number}: document } = found;
         if (byPerson && status !== 'draft') throw { code: '${refusal}', params: { document } };
-        const last = (last_line_number || 0) + (joins ? 1 : 0);
+        const last = (last_line_number || 0) + (${numbered ? 'joins ? 1 : 0' : '0'});
         if ((await ctx.api.object('${object}').update({ last_line_number: last }, { multi: true, where: { id, status, last_line_number } })) === 1) {
-          if (joins) ctx.input.line_number = line.line_number = last;
+          ${numbered ? 'if (joins) ctx.input.line_number = line.line_number = last;' : ''}
           break;
         }
         // Someone else was faster: they changed the status or added a line.
@@ -72,7 +77,7 @@ export const lineOfDraft = ({ object, number, refusal, field, called }: GuardedL
       }
       let before = ctx.previous;
       if (before && byPerson) {
-        before = (await ctx.api.object('${object}_line').findOne({ where: { id: before.id } })) || before;
+        before = (await ctx.api.object('${lines}').findOne({ where: { id: before.id } })) || before;
         Object.assign(line, before, ctx.input);
       }
 `;
@@ -84,7 +89,6 @@ export const lineOfDraft = ({ object, number, refusal, field, called }: GuardedL
  * undefined when the line is deleted. An item that is not there the platform refuses.
  */
 export const itemOfLine = ({ object, field }: Pick<GuardedLines, 'object' | 'field'>) => `${UNIT_ENTERED}
-      if (ctx.event === 'beforeInsert' && !line.${field}) throw { code: 'LINE_WITHOUT_DOCUMENT', reason: 'order' }; // from an import
       const item = ctx.event !== 'beforeDelete' && line.item ? await ctx.api.object('erp_item').findOne({ where: { id: line.item } }) : undefined;
       if (item) {
         line.unit ||= item.base_unit;
@@ -136,6 +140,14 @@ export const SALES_ORDER = { object: 'erp_sales_order', number: 'order_number', 
 export const PURCHASE_ORDER = { object: 'erp_purchase_order', number: 'order_number', refusal: 'ORDER_JUST_CHANGED', field: 'purchase_order', called: 'order' } as const;
 export const DELIVERY = { object: 'erp_delivery', number: 'delivery_number', refusal: 'JUST_POSTED', field: 'delivery', called: 'delivery' } as const;
 export const PURCHASE_RECEIPT = { object: 'erp_purchase_receipt', number: 'receipt_number', refusal: 'JUST_POSTED', field: 'purchase_receipt', called: 'receipt' } as const;
+// Making (docs/stages/04/design.md). A bill and a work order have two kinds of lines each.
+export const BILL = { object: 'erp_bill_of_materials', number: 'version', refusal: 'BILL_JUST_ACTIVATED', field: 'bill', called: 'bill' } as const;
+export const BILL_OPERATIONS = { ...BILL, lines: 'erp_bill_of_materials_operation', numbered: false } as const;
+export const WORK_ORDER = { object: 'erp_work_order', number: 'order_number', refusal: 'WORK_ORDER_JUST_CHANGED', field: 'work_order', called: 'work_order' } as const;
+export const WORK_ORDER_MATERIALS = { ...WORK_ORDER, lines: 'erp_work_order_material' } as const;
+export const WORK_ORDER_OPERATIONS = { ...WORK_ORDER, lines: 'erp_work_order_operation', numbered: false } as const;
+export const MATERIAL_ISSUE = { object: 'erp_material_issue', number: 'issue_number', refusal: 'JUST_POSTED', field: 'material_issue', called: 'issue' } as const;
+export const PRODUCTION_REPORT = { object: 'erp_production_report', number: 'report_number', refusal: 'JUST_POSTED' } as const;
 
 /**
  * When the hook of an order's line runs. An action that changes one of the quantities of the line, or inserts a numbered line, passes it
@@ -147,6 +159,6 @@ export const PURCHASE_RECEIPT = { object: 'erp_purchase_receipt', number: 'recei
  */
 export const orderLineWrittenByHand = (...quantities: string[]) =>
   `previous == null ? record.line_number == null : (${quantities.map((field) => `record.${field} == previous.${field}`).join(' && ')})`;
-/** The same for the line of a receipt or a delivery, of which an action writes the base quantity. */
+/** The same for the line of a receipt, a delivery or an issue, of which an action writes the base quantity. */
 export const MOVED_LINE_WRITTEN_BY_HAND =
   'previous == null ? record.line_number == null : (record.base_units_per_unit == previous.base_units_per_unit && record.base_quantity == previous.base_quantity)';

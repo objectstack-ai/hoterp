@@ -9,10 +9,12 @@ const staff = { object: 'sys_user', externalId: 'email', records: config.demoSta
 let room: Awaited<ReturnType<typeof openOrderroom>>;
 beforeAll(async () => {
   room = await openOrderroom({ ...config, data: [staff, ...config.data!] } as typeof config);
-  for (const object of ['erp_warehouse', 'erp_customer', 'erp_supplier', 'erp_equipment']) for (const row of await room.rows(object)) room.know(row.code, row.id);
+  for (const object of ['erp_warehouse', 'erp_customer', 'erp_supplier', 'erp_equipment', 'erp_item']) for (const row of await room.rows(object)) room.know(row.code, row.id);
 });
 afterAll(() => room?.close());
 
+/** A released work order of the demo company. */
+const LIBRARY = 'demo-work-order-library';
 /** What each kind of document asks for, and who writes it. */
 const NEW = {
   erp_stock_movement: ['clerk', () => ({ movement_type: 'receipt', reason: 'purchase', movement_date: day(0), to_warehouse: room.idOf('WORKSHOP') })],
@@ -20,6 +22,9 @@ const NEW = {
   erp_sales_order: ['sales', () => ({ customer: room.idOf('C-2001'), currency: 'USD' })],
   erp_purchase_order: ['purchasing', () => ({ supplier: room.idOf('S-1004'), currency: 'USD' })],
   erp_purchase_receipt: ['clerk', () => ({ supplier: room.idOf('S-1004'), receipt_date: day(0), warehouse: room.idOf('WORKSHOP') })],
+  erp_work_order: ['production', () => ({ product: room.idOf('CHR-OAK'), quantity: 1, product_warehouse: room.idOf('WORKSHOP') })],
+  erp_material_issue: ['production', () => ({ kind: 'issue', work_order: LIBRARY, warehouse: room.idOf('WORKSHOP') })],
+  erp_production_report: ['production', () => ({ work_order: LIBRARY, operation: `${LIBRARY}-op-20` })],
   erp_delivery: ['clerk', () => ({ customer: room.idOf('C-2001'), delivery_date: day(0), warehouse: room.idOf('WORKSHOP') })],
   erp_maintenance_job: ['technician', () => ({ equipment: room.idOf('DRILL-1'), subject: 'The table slips' })],
 } as const;

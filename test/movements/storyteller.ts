@@ -45,7 +45,7 @@ export const refusedWith = (answer: Answer, codes: string[]) => {
   return { ok: answer.ok, again: answer.data?.count_again as string | undefined, message: answer.message };
 };
 
-const ACTS: Acts = {
+export const ACTS: Acts = {
   async save({ movement, by }, { room, documents, unitOf }) {
     const { id, type, reason, date, from, to, note, lines } = movement;
     const old = documents.get(id);
