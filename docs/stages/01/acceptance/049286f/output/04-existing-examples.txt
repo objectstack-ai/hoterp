@@ -1,0 +1,230 @@
+All examples and rules on 049286f, a new installation. ok: the answer is the calculated one.
+
+######## old.mjs
+EX-01-01, 02
+  ok   1 [38,[50,-12]]
+Not enough DESK-GHEA in MAIN-GHE9: 40 asked, 38 on hand.
+  ok   2 ["NOT_ENOUGH_STOCK",38,"draft"]
+EX-01-03, 04
+  ok   3 ["NOT_ENOUGH_STOCK",10,100]
+Not enough DESK-GHEC in MAIN-GHEB: 11 asked, 10 on hand.
+  ok   4 refused "NOT_ENOUGH_STOCK"
+  ok   4 ["ok",0,[10,-6,-4]]
+EX-01-07
+  ok   two press Post {"ok":1,"ALREADY_POSTED":1}
+  ok   two press Post {"ok":1,"ALREADY_POSTED":1}
+  ok   two press Post {"ok":1,"ALREADY_POSTED":1}
+  ok   two press Post {"ok":1,"ALREADY_POSTED":1}
+  ok   two press Post {"ok":1,"ALREADY_POSTED":1}
+  ok   on hand 25
+EX-01-08
+  ok   650 650
+Line 1: 0.333 times 200 is 66.6, and SCREW-GHEH is kept in whole numbers. Change the quantity or the unit.
+  ok   350 ["NOT_WHOLE",350]
+EX-01-09, 61
+  ok   11.355 11.355
+  ok   22.711 22.711
+  ok   0.001 0.001
+EX-01-10
+  ok   1 1
+  ok   0 0
+EX-01-11, 45, 12
+  ok   500 500
+  ok   45 reversal takes 400 ["ok",100]
+  ok   13 rows [12,8]
+  ok   45 transfer ["NOT_ENOUGH_STOCK",12,5]
+DESK-GHEO has already moved in stock, so its base unit, its decimals and whether it is kept in batches cannot change any more.
+  ok   12 base_unit false
+DESK-GHEO has already moved in stock, so its base unit, its decimals and whether it is kept in batches cannot change any more.
+  ok   12 decimals false
+DESK-GHEO has already moved in stock, so its base unit, its decimals and whether it is kept in batches cannot change any more.
+  ok   12 batch_tracked false
+  ok   12 name true
+EX-01-14
+  ok   6 "NOT_ENOUGH_STOCK"
+A transfer needs two different warehouses. Both are MAIN-GHEP.
+  ok   same "SAME_WAREHOUSE"
+EX-01-15, 16
+  ok   no batch "BATCH_MISSING"
+  ok   6 of L1 "NOT_ENOUGH_STOCK"
+  ok   own use L1 "ok"
+  ok   own use L2 "BATCH_EXPIRED"
+  ok   scrap L2 "ok"
+  ok   transfer "ok"
+  ok   left [4,4,1]
+  ok   a batch on an item without false
+EX-01-17
+{"outcome":"filled","left":0}
+  ok   12 [["L2",4],["L1",5],["L3",3]]
+{"outcome":"partly","left":1}
+  ok   20 [["L2",4],["L1",5],["L3",10],["-",1]]
+  ok   no change 25
+EX-01-18, 19, 20
+  ok   T-4 "NOT_ENOUGH_STOCK_THEN"
+  ok   T-3 ["ok",17,17]
+Not enough DESK-GHEX in SHOP-GHEW on 2026-12-22: that day would end with -1.
+  ok   19 ["NOT_ENOUGH_STOCK_THEN",33]
+  ok   20 "DATE_IN_FUTURE"
+EX-01-22, 23, 60
+  ok   22 ["ok",50,"reversed","reversal",[50,-12,12]]
+SM-000140 has already been reversed. SM-000141 reverses another movement and cannot be reversed itself. Enter the movement again.
+  ok   again ["ALREADY_REVERSED","IS_A_REVERSAL"]
+  ok   23 ["NOT_ENOUGH_STOCK","posted"]
+  ok   60 ["ok",0]
+  ok   clerk reverses 403
+EX-01-24, 25, 30
+  ok   load "ok"
+  ok   in order of code ["DESK","GLUE","OIL","SCREW"]
+  ok   24 ["ok",87,400,0,9]
+  ok   25 ["ok",10,35]
+EX-01-26, 31, 32, 39
+  ok   26 refused "COUNT_AGAIN"
+  ok   26 ["ok",1]
+  ok   32 ["ok","COUNT_AGAIN",97]
+  ok   39 [{"ok":1,"COUNT_AGAIN":1},97]
+  ok   39 [{"COUNT_AGAIN":1,"ok":1},97]
+  ok   39 [{"ok":1,"COUNT_AGAIN":1},97]
+  ok   39 [{"COUNT_AGAIN":1,"ok":1},97]
+EX-01-35, 34
+Line 1: the quantity of DESK-GHFD must be above zero.
+Line 1: the quantity of DESK-GHFD must be above zero.
+Line 1: 1.0005 of OIL-GHFE has more decimals than the 3 this item is kept in.
+Line 1: the quantity has more than 5 decimals. Enter at most 5.
+Line 1: 0.0001 times 3.78541 is less than the smallest quantity OIL-GHFE is kept in.
+  ok   all refused [false,false,false,false,false]
+  ok   34 1.001
+EX-01-37
+  ok   receive "ITEM_INACTIVE"
+  ok   issue "ok"
+SHOP-GHFF still holds stock, so it cannot be made inactive. DESK-GHFG: 1 on hand.
+  ok   SHOP holds 1 false
+  ok   empty true
+  ok   transfer "WAREHOUSE_INACTIVE"
+  ok   6 6
+EX-01-38, 40, 41, 50, 06
+  ok   38 [{"ok":1,"ALREADY_REVERSED":1},50]
+  ok   40 [{"NOT_ENOUGH_STOCK_THEN":1,"ok":1},10]
+  ok   41 change RESOURCE_CONFLICT ["ok",100]
+  ok   50 post ok change RESOURCE_CONFLICT -> posted sale false
+  ok   50 on hand 1
+  ok   38 [{"ALREADY_REVERSED":1,"ok":1},50]
+  ok   40 [{"NOT_ENOUGH_STOCK_THEN":1,"ok":1},10]
+  ok   41 change RESOURCE_CONFLICT ["ok",100]
+  ok   50 post ok change RESOURCE_CONFLICT -> posted sale false
+  ok   50 on hand 1
+  ok   38 [{"ok":1,"ALREADY_REVERSED":1},50]
+  ok   40 [{"ok":1,"NOT_ENOUGH_STOCK_THEN":1},13]
+  ok   41 change RESOURCE_CONFLICT ["ok",100]
+  ok   50 post ok change RESOURCE_CONFLICT -> posted sale false
+  ok   50 on hand 1
+  ok   38 [{"ok":1,"ALREADY_REVERSED":1},50]
+  ok   40 [{"NOT_ENOUGH_STOCK_THEN":1,"ok":1},10]
+  ok   41 change RESOURCE_CONFLICT ["ok",100]
+  ok   50 post REASON_NOT_ALLOWED change ok -> draft scrap false
+  ok   50 on hand 0
+  ok   06 [{"ok":30},30,1]
+EX-01-42, 43, 44, 51, 53, 54
+  ok   42 refused "COUNT_AGAIN"
+  ok   42 ["ok",90]
+  ok   43 ["COUNT_AGAIN",97]
+  ok   44 ["ok",87]
+  ok   51 100 first ["ok","ok",97]
+  ok   51 97 first ["ok","COUNT_AGAIN",97]
+  ok   53 count ["ok",100]
+  ok   53 reversed ["ok",true,90,true]
+  ok   53 again ["ok",100,false,[100,10,-10,-10,10]]
+  ok   54 today [85,false,false]
+  ok   54 late [75,true,true]
+EX-01-46, 52
+  ok   46 [["L7",3],["L5",1]]
+  ok   52 [["L7",1],["L5",3],["-",1],["L7",2]]
+EX-01-56, 57, 58, 64, 59
+  ok   56 [[100,900],[400,-2],100]
+  ok   56 post ["ok",100,398]
+  ok   56 clerk works out 403
+Only a stock manager posts a movement with the reason Other. The reason of SM-000260 is Other, so it needs a note that says what happened. Write one, then post it.
+  ok   57 ["REASON_NOT_ALLOWED","NOTE_MISSING","ok",103,"COUNT_AGAIN",103]
+  ok   58 ["ok","ok",4,36]
+  ok   64 ["ok",46]
+  ok   59 ["BATCH_EXPIRED_SINCE","ok","ok",3]
+EX-01-36
+SM-000268 has 501 lines, and at most 500 are posted at once. Split it into several documents.
+  ok   36 ["TOO_MANY_LINES","ok",500]
+failures 0
+
+######## old2.mjs
+EX-01-05
+  ok   16 and 24 [16,24,2]
+EX-01-33
+  ok   posted "ok"
+  ok   issued "ok"
+  ok   370; 200, 400, 12; clerk no cost [370,200,400,12,false]
+EX-01-49
+  ok   late issue "ok"
+Count again in MAIN-J6EU, because its stock was counted or corrected, or a late movement was entered, since: DESK-J6EV.
+  ok   refused, 90 ["COUNT_AGAIN",90]
+EX-01-21
+Stock is closed through 2026-12-17, so nothing dated 2026-12-17 is posted. Use a later date, or ask a stock manager to reopen the period.
+  ok   21 [[false,true,true,false],2]
+EX-01-47
+Stock can be closed through today at the latest.
+Stock is closed through 2026-12-24, and these lines were counted by then and have a difference: DESK-J6EZ. Count them again, or ask a stock manager to reopen the period.
+  ok   47 [false,"PERIOD_CLOSED","ok",9]
+failures 0
+
+######## old3.mjs
+EX-01-63, with seconds in place of hours
+  ok   63 [[90,7],[null,null],[100,-3],"ok",87]
+{"k":{"id":"wV7I6VTpykrgm7GV","code":"SCREW BARCODE-JEXT"},"q":{"id":"-n1sUv-oUmt7r126","code":"SCREW PLAIN-JEXU"},"w":"MAIN-JEXV"}
+
+######## old4.mjs
+EX-01-13
+  ok   12 and 8, two new rows [12,8,[-8,8,20]]
+EX-01-30
+  ok   88, row -2 ["ok",88,-2]
+EX-01-31, with seconds in place of an hour
+  ok   87, row -3 ["ok",87,-3]
+failures 0
+
+######## exact.mjs
+EX-01-15
+  ok   without a batch "BATCH_MISSING"
+  ok   6 of L1 "NOT_ENOUGH_STOCK"
+  ok   6 of L2 "ok"
+  ok   L1 5, L2 1 [5,1]
+EX-01-16
+  ok   own use L1, L2 ["ok","BATCH_EXPIRED"]
+  ok   scrap, transfer ["ok","ok"]
+  ok   L1 4; L2 2 and 1 [4,2,1]
+EX-01-41, run 1
+  ok   change RESOURCE_CONFLICT, post ok, the line 5, on hand 95 true
+EX-01-41, run 2
+  ok   change RESOURCE_CONFLICT, post ok, the line 5, on hand 95 true
+EX-01-41, run 3
+  ok   change RESOURCE_CONFLICT, post ok, the line 5, on hand 95 true
+EX-01-41, run 4
+  ok   change RESOURCE_CONFLICT, post ok, the line 5, on hand 95 true
+EX-01-41, run 5
+  ok   change RESOURCE_CONFLICT, post ok, the line 5, on hand 95 true
+EX-01-45
+  ok   400 out, 0 left [400,"ok",0]
+  ok   the transfer ["NOT_ENOUGH_STOCK",12,5]
+EX-01-50, run 1
+  ok   change RESOURCE_CONFLICT, post ok, posted as sale, on hand 9 true
+EX-01-50, run 2
+  ok   change RESOURCE_CONFLICT, post ok, posted as sale, on hand 9 true
+EX-01-50, run 3
+  ok   change ok, post REASON_NOT_ALLOWED, draft as scrap, on hand 10 true
+EX-01-50, run 4
+  ok   change ok, post REASON_NOT_ALLOWED, draft as scrap, on hand 10 true
+EX-01-50, run 5
+  ok   change ok, post REASON_NOT_ALLOWED, draft as scrap, on hand 10 true
+failures 0
+
+######## ex74.mjs
+  ok   reversal dated T-12 ["PERIOD_CLOSED",70]
+  ok   T-5, T-4 ["PERIOD_CLOSED","ok",65]
+  ok   T-7, T-8 ["ok","PERIOD_CLOSED",59]
+  ok   reversal dated T "NOT_ENOUGH_STOCK"
+  ok   closing T+1 false
+failures 0
