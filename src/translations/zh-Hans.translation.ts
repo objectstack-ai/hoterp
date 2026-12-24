@@ -36,6 +36,7 @@ export const zhHans: TranslationData = {
         nav_receipts: { label: '收货单' },
         nav_supplier_items: { label: '供应商物料' },
         nav_production: { label: '生产' },
+        nav_production_home: { label: '概览' },
         nav_to_do: { label: '待办工序' },
         nav_being_worked_on: { label: '进行中' },
         nav_work_orders: { label: '生产工单' },
@@ -71,6 +72,12 @@ export const zhHans: TranslationData = {
           title: '需要重新盘点',
           description: '盘点后又有出入库或冲销的货物。这里没有列出任何货物时，就不需要重新盘点。',
         },
+      },
+    },
+    erp_production_home: {
+      label: '生产',
+      description: '今天生产中需要处理的事项。',
+      widgets: {
         orders_to_start: { title: '本周计划开工的工单' },
         orders_due: { title: '本周计划完工的工单' },
         orders_late: { title: '逾期的工单' },

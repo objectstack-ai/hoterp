@@ -103,11 +103,13 @@ export const erp_work_order: ObjectTranslationData = {
     erp_check_materials: {
       label: '检查用料',
       description: '列出每种用料还需要多少、现有多少、缺多少。',
+      resultDialog: { title: '用料', acknowledge: '关闭' },
       refusals: refusalsOf(CheckMaterials),
     },
     erp_short_materials: {
       label: '缺料',
       description: '按物料和仓库，列出全部已下达工单缺少的用料。',
+      resultDialog: { title: '缺料', acknowledge: '关闭' },
       refusals: refusalsOf(ShortMaterials),
     },
     erp_print_job_sheet: { label: '打印派工单', description: '要生产什么，以及工序、作业说明和用料。' },

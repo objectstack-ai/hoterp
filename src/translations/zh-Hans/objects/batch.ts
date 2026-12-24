@@ -17,11 +17,13 @@ export const erp_batch: ObjectTranslationData = {
     erp_where_did_it_go: {
       label: '批次去向',
       description: '列出哪些工单用了这个批次、做出了什么，再逐级往下，以及卖给了谁。',
+      resultDialog: { title: '批次去向', acknowledge: '关闭' },
       refusals: refusalsOf(WhereDidItGo),
     },
     erp_what_is_in_it: {
       label: '批次来源',
       description: '列出哪些工单生产了这个批次、用了什么，再逐级往上，以及来自哪个供应商。',
+      resultDialog: { title: '批次来源', acknowledge: '关闭' },
       refusals: refusalsOf(WhatIsInIt),
     },
   },

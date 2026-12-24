@@ -71,6 +71,15 @@ const mainApp: UI.App = {
       label: 'Production',
       icon: 'factory',
       children: [
+        // A dashboard is not hidden by itself from who may not read what it shows.
+        {
+          id: 'nav_production_home',
+          type: 'dashboard',
+          dashboardName: 'erp_production_home',
+          label: 'Overview',
+          icon: 'layout-dashboard',
+          requiredPermissions: ['erp_see_short_materials'],
+        },
         { id: 'nav_to_do', type: 'object', objectName: 'erp_work_order_operation', viewName: 'to_do', label: 'To Do', icon: 'list-checks' },
         { id: 'nav_being_worked_on', type: 'object', objectName: 'erp_production_report', viewName: 'being_worked_on', label: 'Being Worked On', icon: 'timer' },
         { id: 'nav_work_orders', type: 'object', objectName: 'erp_work_order', label: 'Work Orders', icon: 'factory' },

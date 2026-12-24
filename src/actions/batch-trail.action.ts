@@ -19,6 +19,8 @@ export const WhereDidItGo = defineAction({
     requiresConfirmation: false,
     description: 'Lists level by level which work orders used a batch, what they made of it, and where that went. Changes nothing.',
   },
+  // Card 8 adds the table. Without its own word the button would say "I have saved this".
+  resultDialog: { title: 'Where Did It Go', acknowledge: 'Close' },
   ...notBuiltYet(['erp_trace_batches']),
 });
 
@@ -36,5 +38,7 @@ export const WhatIsInIt = defineAction({
     requiresConfirmation: false,
     description: 'Lists level by level which work orders made a batch, what they used, and which supplier that came from. Changes nothing.',
   },
+  // Card 8 adds the table. Without its own word the button would say "I have saved this".
+  resultDialog: { title: 'What Is in It', acknowledge: 'Close' },
   ...notBuiltYet(['erp_trace_batches']),
 });

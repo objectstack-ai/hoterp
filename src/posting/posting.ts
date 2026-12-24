@@ -138,10 +138,9 @@ export interface PostingRow {
    */
   quantity: number;
   /**
-   * Rule 116: take as much of the quantity as can go, down to nothing, and answer how much that was. The routine writes the balance unchanged first and
-   * only then reads what is there. It takes not more than is on hand, nor than there is at the end of any day from the date on (rule 14), nor than leaves
-   * what is reserved for others (rule 42). Several rows of one item and warehouse share it in the order of the rows. Only for what goes out, and for an
-   * item without batches: which batch it was, nobody could tell.
+   * Rule 116: take as much of the quantity as can go, down to nothing, and answer how much that was (`writeTaking`). It takes not more than is on hand, nor
+   * than there is at the end of any day from the date on (rule 14), nor than leaves what is reserved for others (rule 42). Several rows
+   * of one item and warehouse share it in the order of the rows. Only for what goes out, and for an item without batches: which batch it was, nobody could tell.
    */
   up_to?: boolean;
   /** The item's base unit. */
@@ -488,7 +487,10 @@ const writeTaking = async ({ today, rows, locks, releases }) => {
   const corrections = new Map();
   for (const [key, balance] of held) {
     const taking = asked.reduce((sum, row, i) => (balanceKey(row) === key ? sum + shares[i] : sum), 0);
-    if (taking !== balance.taking) corrections.set(key, { ...balance, on_hand: fromWhole(balance.after), change: balance.taking - taking, taking: 0 });
+    if (taking === balance.taking) continue;
+    // The date of the row: where there was nothing to take before, the balance was written without one.
+    const { date } = asked.find((row) => balanceKey(row) === key);
+    corrections.set(key, { ...balance, date, on_hand: fromWhole(balance.after), change: balance.taking - taking, taking: 0 });
   }
   for (const { after, change, ...balance } of (await writeBalances(corrections, today)).written) {
     const before = held.get(balanceKey(balance));

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { ProductionHome } from '../../src/dashboards/production.dashboard';
 import { StockHome } from '../../src/dashboards/stock-home.dashboard';
 import { ISSUE_REASONS, RECEIPT_REASONS } from '../../src/objects/stock-reasons';
 import { countroom } from '../counts/countroom';
@@ -287,10 +288,11 @@ describe('Who may do what', () => {
     expect(JSON.stringify(printed.filter(({ name }) => !name.endsWith('order_print')))).not.toMatch(/price|discount|amount|total/);
   });
 
-  it('a tile on Home counts what the reader may see, and is refused to the others', async () => {
+  it('a tile on Home or of production counts what the reader may see, and is refused to the others', async () => {
+    const tiles = [...StockHome.widgets, ...ProductionHome.widgets];
     const seenBy = async (person: Person) => {
       const seen: string[] = [];
-      for (const { id, dataset, dimensions = [], values, filter } of StockHome.widgets) {
+      for (const { id, dataset, dimensions = [], values, filter } of tiles) {
         const selection = { dimensions, measures: values, runtimeFilter: filter };
         const answer = await room.call(room.as(person), 'POST', '/analytics/dataset/query', { datasetName: dataset, selection });
         if (answer.ok) seen.push(id);
@@ -303,12 +305,12 @@ describe('Who may do what', () => {
     // Work orders and reports. Whoever only fetches materials reads no reports.
     const orders = ['orders_due', 'orders_late', 'orders_owing', 'orders_ready_to_finish', 'orders_reopened', 'orders_resting', 'orders_to_start'];
     const making = [...orders, 'scrap_by_reason'];
-    expect(StockHome.widgets.map(({ id }) => id).sort()).toEqual([...stock, ...making].sort());
+    expect(tiles.map(({ id }) => id).sort()).toEqual([...stock, ...making].sort());
     const TILES: Record<Role, string[]> = {
       employee: everyone, clerk: [...stock, ...making], manager: [...stock, ...making], masterData: everyone, seesCosts: everyone,
       sales: [...everyone, ...making], purchasing: [...everyone, ...making], production: [...everyone, ...making], shopFloor: [...everyone, ...making],
       fetchesMaterials: [...everyone, ...orders],
     };
-    for (const [role, tiles] of Object.entries(TILES)) expect([role, await seenBy(role as Role)]).toEqual([role, tiles.sort()]);
+    for (const [role, theirs] of Object.entries(TILES)) expect([role, await seenBy(role as Role)]).toEqual([role, theirs.sort()]);
   });
 });

@@ -17,6 +17,8 @@ export const CheckMaterials = defineAction({
   requiredPermissions: ['erp_see_short_materials'],
   visible: P`record.status in ['draft', 'released']`,
   description: 'Shows for each material what is still needed, what is there for it and what is short.',
+  // Card 8 adds the table. Without its own word the button would say "I have saved this".
+  resultDialog: { title: 'Materials', acknowledge: 'Close' },
   ...notBuiltYet(['erp_see_short_materials']),
 });
 
@@ -29,5 +31,7 @@ export const ShortMaterials = defineAction({
   locations: ['list'],
   requiredPermissions: ['erp_see_short_materials'],
   description: 'Shows which materials are short over all released work orders, by item and warehouse.',
+  // Card 8 adds the table. Without its own word the button would say "I have saved this".
+  resultDialog: { title: 'Short Materials', acknowledge: 'Close' },
   ...notBuiltYet(['erp_see_short_materials'], 'no record'),
 });
