@@ -75,8 +75,11 @@ describe('What HotERP refuses is said to a Chinese reader in Chinese', () => {
     { object: 'erp_purchase_order_line', by: 'purchasing', called: '订单' },
     { object: 'erp_delivery_line', by: 'clerk', called: '发货单' },
     { object: 'erp_purchase_receipt_line', by: 'clerk', called: '收货单' },
+    { object: 'erp_bill_of_materials_line', by: 'production', called: '物料清单' },
+    { object: 'erp_work_order_material', by: 'production', called: '生产工单' },
+    { object: 'erp_material_issue_line', by: 'production', called: '领料单或退料单' },
   ] as const)('when a line of $object has no document', async ({ object, by, called }) => {
-    expect(await inBoth(by, `/data/${object}`, { quantity: 1 }, [])).toEqual([
+    expect(await inBoth(by, `/data/${object}`, {}, [])).toEqual([
       `这一行没有${called}。如果是在导入文件，说明这一行的“${called}”一栏是空的，或者文件的各列没有对应上：请先指定每一列对应的字段，再开始导入。`,
     ]);
   });

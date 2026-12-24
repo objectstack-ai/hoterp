@@ -28,6 +28,15 @@ export { ReverseDelivery, ReverseReceipt } from './reverse-goods.action.js';
 export { ReverseMovement } from './reverse-movement.action.js';
 export { StockByWarehouse } from './stock-by-warehouse.action.js';
 export { WorkOutDifferences } from './work-out-differences.action.js';
+export { WhatIsInIt, WhereDidItGo } from './batch-trail.action.js';
+export { ActivateBill, NewBillVersion } from './bills-of-materials.action.js';
+export { FillInIssueBatches, IssueMaterials, PostMaterialIssue, ReturnMaterials, ReverseMaterialIssue } from './material-issues.action.js';
+export { PrintJobSheet, PrintMaterialList } from './print-work-order.action.js';
+export { PostProductionReport, ReportOperation, ReverseProductionReport, StartOperation, StopWork } from './production-reports.action.js';
+export { CheckMaterials, ShortMaterials } from './short-materials.action.js';
+export {
+  CancelWorkOrder, ChangeWorkOrderDates, CopyWorkOrder, FinishWorkOrder, LoadBill, ReleaseWorkOrder, ReopenWorkOrder,
+} from './work-orders.action.js';
 export { AskForMaintenanceParts } from './ask-for-maintenance-parts.action.js';
 export { CancelMaintenance } from './cancel-maintenance.action.js';
 export { EnterMaintenanceCost } from './enter-maintenance-cost.action.js';

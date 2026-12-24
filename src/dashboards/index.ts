@@ -4,3 +4,4 @@ export { MaintenanceHome } from './maintenance-home.dashboard.js';
 export { PurchasingHome } from './purchasing-home.dashboard.js';
 export { SalesHome } from './sales-home.dashboard.js';
 export { StockHome } from './stock-home.dashboard.js';
+export { ProductionHome } from './production.dashboard.js';
