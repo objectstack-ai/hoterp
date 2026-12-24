@@ -10,6 +10,8 @@ export function createUndo(answer: Stock['inside']['answer']) {
     undo.push(() => void Object.assign(target, before));
     Object.assign(target, patch);
   };
+  /** Has something done when the answer is a refusal, for what is changed without `set`. */
+  const onRefusal = (back: () => void) => void undo.push(back);
   const act = (work: Parameters<typeof answer>[0]) => answer(() => {
     undo.length = 0;
     try {
@@ -19,5 +21,5 @@ export function createUndo(answer: Stock['inside']['answer']) {
       throw error;
     }
   });
-  return { set, act };
+  return { set, act, onRefusal };
 }

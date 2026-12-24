@@ -1,0 +1,911 @@
+/** Points of the rules of docs/stages/05/design.md that its examples do not reach, on the model. */
+import { beforeEach, describe, expect, it } from 'vitest';
+import { bought, buy, confirm, holds, line, model, onDay, OK, receive, refusedBy, reopen as reopenPurchase, reserved, sendBack, sold, T, takeBack } from './bench';
+import { addCost, begin, billed, billReversed, ordered, received, setCost } from './cost-bench';
+import { change, did, material, plan, recipe, release, reopen, toMake, undo } from './making-bench';
+import { buys } from './money-bench';
+import { beginOutside, BRIGHT, COAT, coat, coating, FRAME_LINES, FRAME_STEPS, OAK, orderOutside, PACK, pieces, receiveWork, returned, send, sent, usualOrder, WELD, workLine } from './outside-bench';
+import { workOut, type PlanBooks, type PlanItem } from './planning';
+import { beginPlanning, everything, needs, of, pin, planItem, run, suggested } from './planning-bench';
+import type { PermissionSet } from './roles';
+
+/** A plan for one bought item, PIN, which takes 5 days. */
+const books = (rest: Partial<PlanBooks> = {}, item: Partial<PlanItem> = {}): PlanBooks => ({
+  today: T(), main: 'MAIN', tooEarly: 7, lessNeeded: 5, warehouses: [{ code: 'MAIN', active: true, planned: 'with the main one' }],
+  items: [{ code: 'PIN', decimals: 0, planned: 'by need', by: 'buying', days: 5, ...item }], bills: [], levels: [], stock: [], sales: [], workOrders: [], purchases: [], requests: [], ...rest,
+});
+const PIN = { item: 'PIN', warehouse: 'MAIN' };
+const sale = (quantity: number, day: number, number = 1, rest = {}) => ({ order: `S${number}`, number, line: 1, customer: 'NORTH', ...PIN, quantity, promised: T(day), ...rest });
+const purchase = (quantity: number, day: number, number = 1, rest = {}) => ({ order: `P${number}`, number, line: 1, ...PIN, quantity, confirmed: true, expected: T(day), date: T(), entered: T(), ...rest });
+const asked = (quantity: number, day: number, number = 1, rest = {}) => ({ request: `R${number}`, number, line: 1, ...PIN, quantity, submitted: true, neededBy: T(day), entered: T(), ...rest });
+const suggestions = (of: PlanBooks) => workOut(of).suggestions.map(({ item, quantity, neededOn, on }) => [item, Number(quantity), neededOn, on]);
+const about = (of: PlanBooks) => workOut(of).messages.map(({ kind, document, would }) => [kind, document, would]);
+
+describe('rules 251 to 253: what is planned, and where', () => {
+  beforeEach(() => beginPlanning());
+
+  it('251 what an item planned by need has to say', () => {
+    const how = { item: 'PIN', by: 'buying' } as const;
+    expect(model.planning.saveItem({ item: 'ASSEMBLY', by: 'buying' })).toEqual(refusedBy(251));
+    expect(model.planning.saveItem({ item: 'PIN' })).toEqual(refusedBy(251));
+    for (const wrong of [{ days: 1000 }, { days: -1 }, { days: 1.5 }, { together: 366 }, { smallest: 0 }, { smallest: '0.5' }, { multiples: 0 }, { multiples: '2.5' }]) {
+      expect(model.planning.saveItem({ ...how, ...wrong })).toEqual(refusedBy(251));
+    }
+    expect(model.planning.saveItem({ ...how, days: 999, together: 365, smallest: 1, multiples: 1 })).toEqual(OK);
+    expect(model.planning.saveItem({ ...how, days: 0, together: 0 })).toEqual(OK);
+    expect(model.planning.saveItem({ item: 'PIN', planned: 'by level' })).toEqual(OK);
+  });
+
+  it('251 its levels are never low, and it does not become a service', () => {
+    expect(model.saveLevel({ item: 'PIN', warehouse: 'MAIN', minimum: 100, target: 1000 })).toEqual(OK);
+    const isLow = () => {
+      model.checkLevels();
+      return model.levels().find(({ item }) => item === 'PIN')?.low;
+    };
+    expect(isLow()).toBe(false);
+    expect(model.saveItem({ ...model.item('PIN'), kind: 'service' })).toEqual(refusedBy(50));
+    pin({ planned: 'by level' });
+    expect(isLow()).toBe(true);
+  });
+
+  it('251 and 127 the projected quantity of an item by level counts released work orders only', () => {
+    for (const item of ['DESK', 'TOP']) {
+      planItem({ item, planned: 'by level', by: 'making' });
+      expect(model.saveLevel({ item, warehouse: 'MAIN', minimum: 50, target: 100 })).toEqual(OK);
+    }
+    holds([['TOP', 40]]);
+    const projected = () => {
+      model.checkLevels();
+      return ['DESK', 'TOP'].map((code) => model.levels().find(({ item }) => item === code)?.projected);
+    };
+    plan('W', 'DESK', 10);
+    expect(projected()).toEqual(['0', '40']);
+    release('W');
+    expect(projected()).toEqual(['10', '30']);
+    // What it makes comes into another warehouse.
+    toMake('V', 7, 'DESK', { to: 'SHOP' });
+    expect(projected()).toEqual(['10', '23']);
+  });
+
+  it('252 warehouses that are planned together', () => {
+    for (const code of ['A', 'B']) model.saveWarehouse(code);
+    const how = model.planning.saveWarehouse;
+    expect(how('A', { with: 'B' })).toEqual(refusedBy(252));
+    expect(how('A', { with: 'A' })).toEqual(refusedBy(252));
+    expect(how('B', 'by itself')).toEqual(OK);
+    expect(how('A', { with: 'B' })).toEqual(OK);
+    expect(how('B', 'not at all')).toEqual(refusedBy(252));
+    expect(model.planning.places()).toEqual({ places: { B: ['A', 'B'], MAIN: ['MAIN', 'SHOP'] }, leftOut: [] });
+    expect(how('A', 'with the main one')).toEqual(OK);
+    expect(how('B', 'not at all')).toEqual(OK);
+    expect(model.planning.places()).toEqual({ places: { MAIN: ['A', 'MAIN', 'SHOP'] }, leftOut: ['B'] });
+  });
+
+  it('252 the main one is the main one and nothing else', () => {
+    for (const code of ['A', 'B']) model.saveWarehouse(code);
+    const { saveWarehouse: how, saveSettings } = model.planning;
+    for (const wrong of ['by itself', 'not at all', { with: 'SHOP' }] as const) expect(how('MAIN', wrong)).toEqual(refusedBy(252));
+    expect(how('A', { with: 'MAIN' })).toEqual(refusedBy(252));
+    expect(how('B', 'by itself')).toEqual(OK);
+    expect(how('A', { with: 'B' })).toEqual(OK);
+    expect(saveSettings({ main: 'B' })).toEqual(refusedBy(252));
+    expect(saveSettings({ main: 'SHOP' })).toEqual(OK);
+    expect(how('A', 'with the main one')).toEqual(OK);
+    // It has another choice than the default until somebody takes that back.
+    expect(saveSettings({ main: 'B' })).toEqual(refusedBy(252));
+    expect(how('B', 'with the main one')).toEqual(OK);
+    expect(saveSettings({ main: 'B' })).toEqual(OK);
+    expect(model.planning.places()).toEqual({ places: { B: ['A', 'B', 'MAIN', 'SHOP'] }, leftOut: [] });
+  });
+
+  it('252 an inactive warehouse counts, but a place named after one is not planned', () => {
+    const old = { code: 'OLD', active: false };
+    const of = (planned: PlanBooks['warehouses'][number]['planned'], rest: Partial<PlanBooks> = {}) =>
+      books({ warehouses: [...books().warehouses, { ...old, planned }], stock: [{ item: 'PIN', warehouse: 'OLD', quantity: 6 }], sales: [sale(10, 20)], ...rest });
+    expect(suggestions(of('with the main one'))).toEqual([['PIN', 4, T(20), T(15)]]);
+    expect(suggestions(of('by itself'))).toEqual([['PIN', 10, T(20), T(15)]]);
+    expect(workOut(of('by itself')).leftOut).toEqual(['OLD']);
+    // Rule 254: the minimum of its level does not count.
+    const levels = ['MAIN', 'OLD'].map((warehouse) => ({ item: 'PIN', warehouse, minimum: 3 }));
+    expect(suggestions(of('with the main one', { levels, sales: [], stock: [] }))).toEqual([['PIN', 3, T(5), T()]]);
+    expect(workOut(books({ main: null, sales: [sale(10, 20)] }))).toMatchObject({ suggestions: [], cover: [], leftOut: ['MAIN'] });
+  });
+});
+
+describe('rules 254 to 258: needs, supplies and new suggestions', () => {
+  it('255 what is open on a request, and what each state counts for', () => {
+    beginPlanning();
+    const { saveRequest, submitRequest, ordersFrom, read } = model.planning;
+    const lines = [{ item: 'PIN', warehouse: 'MAIN', quantity: 10 }, { item: 'PIN', warehouse: 'MAIN', quantity: 20 }];
+    for (const id of ['R', 'Q']) expect(saveRequest(id, lines)).toEqual(OK);
+    submitRequest('R');
+    expect(saveRequest('R', lines)).toEqual(refusedBy(46));
+    expect(saveRequest('Q', lines)).toEqual(OK);
+    const requests = () => read().requests.map(({ request, number, line: which, quantity }) => [request, number, which, Number(quantity)]);
+    const others = [['R', 1, 2, 20], ['Q', 2, 1, 10], ['Q', 2, 2, 20]];
+    buy('P', [['PIN', 7]]);
+    ordersFrom('P', 1, { document: 'R', line: 1 });
+    expect(requests()).toEqual([['R', 1, 1, 10], ...others]);
+    confirm('P');
+    expect(requests()).toEqual([['R', 1, 1, 3], ...others]);
+    // Closed, it counts for what has come and stayed.
+    expect(receive([['P', 1, 6]], { id: 'came' })).toEqual(OK);
+    expect(sendBack('came', [[1, 2]])).toEqual(OK);
+    expect(model.closeOrder('P')).toEqual(OK);
+    expect(requests()).toEqual([['R', 1, 1, 6], ...others]);
+    bought('O', [['PIN', 12]]);
+    ordersFrom('O', 1, { document: 'R', line: 1 });
+    expect(requests()).toEqual([['R', 1, 1, 0], ...others]);
+    expect(read().purchases.map(({ order, quantity }) => [order, quantity])).toEqual([['O', '12']]);
+  });
+
+  it('256 what names a line covers it first, and the rest is for everybody', () => {
+    const [early, latest] = [sale(4, 10, 1), sale(4, 30, 2)];
+    const forLatest = { for: { document: 'S2', line: 1 } };
+    expect(suggestions(books({ sales: [early, latest], purchases: [purchase(4, 8, 1, forLatest)] }))).toEqual([['PIN', 4, T(10), T(5)]]);
+    expect(suggestions(books({ sales: [early, latest], purchases: [purchase(6, 8, 1, forLatest)] }))).toEqual([['PIN', 2, T(10), T(5)]]);
+  });
+
+  it('257 drafts come last on their day, and purchase orders before requests', () => {
+    const sales = [sale(4, 10)];
+    // What is left over is not needed.
+    const left = (rest: Partial<PlanBooks>) => about(books({ sales, ...rest })).filter(([kind]) => kind === 'not needed').map(([, document]) => document);
+    expect(left({ purchases: [purchase(4, 10, 1, { confirmed: false }), purchase(4, 10, 2)] })).toEqual(['P1']);
+    expect(left({ purchases: [purchase(4, 10, 1), purchase(4, 10, 2)] })).toEqual(['P2']);
+    expect(left({ purchases: [purchase(4, 10, 9)], requests: [asked(4, 10, 1)] })).toEqual(['R1']);
+    expect(left({ purchases: [purchase(4, 10, 1, { confirmed: false })], requests: [asked(4, 10, 1)] })).toEqual(['P1']);
+    expect(left({ purchases: [purchase(4, 11, 1)], requests: [asked(4, 10, 1, { submitted: false })] })).toEqual(['P1']);
+  });
+
+  it('257 lines of one document in their turn, and suggestions by product and line', () => {
+    const second = { order: 'P1', line: 2 };
+    expect(about(books({ sales: [sale(4, 10)], purchases: [purchase(4, 10, 1, second), purchase(4, 10)] }))).toEqual([['not needed', 'P1', null]]);
+    expect(workOut(books({ sales: [sale(4, 10)], purchases: [purchase(4, 10, 1, second), purchase(4, 10)] })).messages[0].line).toBe(2);
+    const made = (code: string): PlanItem => ({ code, decimals: 0, planned: 'by need', by: 'making', days: 1 });
+    const of = (item: string, number: number, line = 1) => ({ ...sale(1, 20, number, { line }), item });
+    const parts = (count: number) => Array.from({ length: count }, () => ({ item: 'PIN', quantity: 1 }));
+    const found = workOut({
+      ...books({ levels: [{ ...PIN, minimum: 2 }], sales: [sale(1, 19, 9), sale(1, 19, 10), sale(1, 19, 9, { line: 2 }), of('BOX', 1), of('ARM', 2)] }, { together: 30 }),
+      items: [{ ...books().items[0], together: 30 }, made('BOX'), made('ARM')], bills: [{ item: 'BOX', makes: 1, lines: parts(2) }, { item: 'ARM', makes: 1, lines: parts(1) }],
+    });
+    expect(found.suggestions.find(({ item }) => item === 'PIN')?.for).toEqual(['minimum', 'S9/1', 'S9/2', 'S10/1', 'ARM', 'BOX', 'BOX']);
+  });
+
+  it('260 what is bought asks for nothing, also when it has a bill', () => {
+    const wire: PlanItem = { code: 'WIRE', decimals: 0, planned: 'by need', by: 'buying' };
+    // Were PIN made, this would be a circle.
+    const bills = [{ item: 'PIN', makes: 1, lines: [{ item: 'WIRE', quantity: 2 }, { item: 'PIN', quantity: 1 }] }];
+    const found = workOut({ ...books({ sales: [sale(4, 20)], bills }), items: [...books().items, wire] });
+    expect([found.suggestions.map(({ item }) => item), found.couldNot]).toEqual([['PIN'], []]);
+  });
+
+  it('254 and 255 a line with nothing open is no need and no supply', () => {
+    expect(workOut(books({ sales: [sale(0, -3)], purchases: [purchase(0, -3)], requests: [asked(0, -3)] }))).toMatchObject({ suggestions: [], messages: [], late: [] });
+  });
+
+  it('258 the days together count from the day on which it can be there', () => {
+    const three = (last: number) => books({ sales: [sale(1, 1, 1), sale(1, 7, 2), sale(1, last, 3)] }, { together: 3 });
+    expect(suggestions(three(8))).toEqual([['PIN', 3, T(1), T()]]);
+    expect(suggestions(three(9))).toEqual([['PIN', 2, T(1), T()], ['PIN', 1, T(9), T(4)]]);
+  });
+
+  it('258 the smallest order first, then the multiple, then the decimals', () => {
+    const of = (quantity: number, item: Partial<PlanItem>) => suggestions(books({ sales: [sale(quantity, 20)] }, item))[0][1];
+    expect(of(3, { smallest: 10, multiples: 4 })).toBe(12);
+    expect(of(13, { smallest: 10, multiples: 4 })).toBe(16);
+    expect(of(10, { smallest: 10 })).toBe(10);
+    expect(of(11, { smallest: 10 })).toBe(11);
+  });
+
+  it('254 materials of a work order: when it starts, or its due day less the days to make it', () => {
+    const work = (rest: object) => ({ order: 'W', number: 1, product: 'BOX', to: 'MAIN', quantity: 1, live: true, entered: T(), materials: [{ line: 1, ...PIN, quantity: 2 }], ...rest });
+    const box: PlanItem = { code: 'BOX', decimals: 0, planned: 'by level', by: 'making', days: 3 };
+    const of = (rest: object) => suggestions({ ...books({ workOrders: [work(rest)] }), items: [...books().items, box] })[0]?.[2];
+    expect(of({ start: T(9), due: T(30) })).toBe(T(9));
+    expect(of({ due: T(30) })).toBe(T(27));
+    expect(of({})).toBe(T());
+    expect(of({ start: T(-4) })).toBe(T());
+  });
+});
+
+describe('rules 259 to 261: dates and messages', () => {
+  const kinds = (of: PlanBooks) => about(of).map(([kind]) => kind);
+
+  it('259 an item that waits says for what, over every level', () => {
+    const made = (code: string): PlanItem => ({ code, decimals: 0, planned: 'by need', by: 'making', days: 1 });
+    const bill = (item: string, ...parts: string[]) => ({ item, makes: 1, lines: parts.map((part) => ({ item: part, quantity: 1 })) });
+    const found = workOut({
+      ...books(), items: [...books().items, ...['BOX', 'LID', 'KNOB'].map(made)], bills: [bill('BOX', 'LID', 'PIN'), bill('LID', 'KNOB')], sales: [{ ...sale(2, 20), item: 'BOX' }],
+    });
+    expect(found.couldNot).toEqual([{ item: 'KNOB', why: 'no active bill' }]);
+    expect(found.suggestions.map(({ item, readyOn, waitsFor }) => [item, readyOn, waitsFor])).toEqual([['BOX', null, ['KNOB']], ['LID', null, ['KNOB']], ['PIN', T(19), []]]);
+    expect(found.late).toMatchObject([{ order: 'S1', possible: null, waitsFor: ['KNOB'] }]);
+  });
+
+  it('260 a base unit that is not the one of the bill any more', () => {
+    const box: PlanItem = { code: 'BOX', decimals: 0, planned: 'by need', by: 'making', days: 1 };
+    const found = workOut({ ...books(), items: [...books().items, box], bills: [{ item: 'BOX', makes: 1, lines: [{ item: 'PIN', quantity: 1 }], otherUnit: true }], sales: [{ ...sale(2, 20), item: 'BOX' }] });
+    expect(found).toMatchObject({ suggestions: [], couldNot: [{ item: 'BOX', why: 'another base unit' }], misses: [{ item: 'PIN', of: 'BOX' }] });
+  });
+
+  it('261 too early by more than the days in Settings, and never when they are empty', () => {
+    const early = (day: number, tooEarly: number | null = 7) => kinds(books({ tooEarly, sales: [sale(4, day)], purchases: [purchase(4, 10)] }));
+    expect([early(17), early(18), early(60, null), early(11, 0)]).toEqual([[], ['too early'], [], ['too early']]);
+  });
+
+  it('261 not too early when it also covers part of the minimum', () => {
+    const levels = [{ ...PIN, minimum: 3 }];
+    expect(kinds(books({ levels, sales: [sale(4, 40)], purchases: [purchase(7, 10)] }))).toEqual([]);
+    expect(kinds(books({ levels, sales: [sale(4, 40)], purchases: [purchase(3, 5, 1), purchase(4, 10, 2)] }))).toEqual(['too early']);
+  });
+
+  it('261 less needed by more than the percentage, after rounding up as for a new order', () => {
+    const less = (needed: number, item: Partial<PlanItem> = {}, lessNeeded = 5) => about(books({ lessNeeded, sales: [sale(needed, 10)], purchases: [purchase(100, 10)] }, item));
+    expect([less(95), less(94), less(94, { multiples: 50 }), less(94, {}, 6)]).toEqual([[], [['less needed', 'P1', '94']], [], []]);
+    expect(less(40, { smallest: 60 })).toEqual([['less needed', 'P1', '60']]);
+  });
+
+  it('261 still a draft, from the day after it should have been ordered', () => {
+    const draft = (day: number, needed = day) => kinds(books({ sales: [sale(4, needed)], purchases: [purchase(4, day, 1, { confirmed: false })] }));
+    expect([draft(5), draft(4), draft(4, 6)]).toEqual([[], ['still a draft'], []]);
+    // A submitted request too, a confirmed order never.
+    expect(kinds(books({ sales: [sale(4, 4)], requests: [asked(4, 4)] }))).toEqual(['still a draft']);
+    expect(kinds(books({ sales: [sale(4, 4)], purchases: [purchase(4, 4)] }))).toEqual([]);
+  });
+
+  it('261 "still a draft" is seen for seven days at most', () => {
+    beginPlanning();
+    needs([4, 4]);
+    buy('P', [['PIN', 4, { due: T(4) }]]);
+    run();
+    const [{ id }] = model.planning.messages();
+    expect(model.planning.seen(id)).toEqual(OK);
+    expect(model.planning.messages()).toEqual([]);
+    expect(onDay(6, () => model.planning.messages())).toEqual([]);
+    expect(onDay(7, () => model.planning.messages())).toHaveLength(1);
+  });
+
+  it('261 a day that is only counted from today does not bring back what was seen', () => {
+    beginPlanning();
+    // Neither order says a day: one comes five days from today, and the other is needed today.
+    bought('P', [['PIN', 4]]);
+    sold('S', [['PIN', 4]]);
+    run();
+    const shown = () => model.planning.messages().map(({ kind, day, would }) => [kind, day, would]);
+    expect(shown()).toEqual([['needed earlier', T(5), T()]]);
+    expect(model.planning.seen(model.planning.messages()[0].id)).toEqual(OK);
+    onDay(1, () => run());
+    expect(shown()).toEqual([]);
+    expect(model.changeDates('P', [1], T(9))).toEqual(OK);
+    onDay(1, () => run());
+    expect(shown()).toEqual([['needed earlier', T(9), T(1)]]);
+  });
+
+  it('261 what the day of a message rests on', () => {
+    const work = (rest: object) => ({ order: 'W', number: 1, product: 'PIN', to: 'MAIN', quantity: 4, live: true, entered: T(-9), materials: [], ...rest });
+    const on = (rest: Partial<PlanBooks>) => workOut(books(rest)).messages[0].restsOn.day;
+    expect(on({ workOrders: [work({})] })).toBe(null);
+    expect(on({ workOrders: [work({ start: T(2) })] })).toBe(T(7));
+    expect(on({ workOrders: [work({ due: T(2) })] })).toBe(T(2));
+    expect(on({ workOrders: [work({ live: false })] })).toBe(T(-4));
+    const bare = { expected: null };
+    expect(on({ purchases: [purchase(4, 0, 1, bare)] })).toBe(null);
+    expect(on({ purchases: [purchase(4, 0, 1, { ...bare, date: T(3) })] })).toBe(T(8));
+    expect(on({ purchases: [purchase(4, -2)] })).toBe(T(-2));
+  });
+
+  it('262 a run that is overtaken twice takes the plan before it reads again', () => {
+    beginPlanning();
+    needs([4, 10], [5, 12], [6, 14]);
+    run();
+    expect(model.planning.calculate('Ann')).toEqual(OK);
+    const attempt = model.planning.begin()!;
+    const accepting = (id: string) => model.planning.accept('order', of('PIN').slice(0, 1), id).ok;
+    for (const id of ['A', 'B']) {
+      expect(model.planning.readAndCalculate(attempt)).toBe(true);
+      expect(accepting(id)).toBe(true);
+      expect(model.planning.take(attempt)).toBe(id === 'A' ? 'read again' : 'writing');
+    }
+    expect(accepting('C')).toBe(false);
+    expect(model.planning.write(attempt)).toBe(true);
+    expect(model.planning.suggestions().filter(({ item }) => item === 'PIN')).toMatchObject([{ quantity: '6' }]);
+    expect(model.planning.runs().map(({ id, status }) => [id, status])).toEqual([[1, 'done'], [2, 'done']]);
+  });
+
+  /** DESK takes 2 days and is on a work order for 5, from T+8 to T+10, that needs 5 PIN. They come on T+30. */
+  const making = (rest: Partial<PlanBooks> = {}, material = 'PIN') => books({
+    items: [...books().items, { code: 'DESK', decimals: 0, planned: 'by need', by: 'making', days: 2 }], purchases: [purchase(5, 30)],
+    workOrders: [{ order: 'W', number: 1, product: 'DESK', to: 'MAIN', quantity: 5, live: true, start: T(8), due: T(10), entered: T(), materials: [{ line: 1, item: material, warehouse: 'MAIN', quantity: 5 }] }], ...rest,
+  });
+  const desks = (quantity: number, day: number) => sale(quantity, day, 1, { item: 'DESK' });
+
+  it('254 a work order that is only for the minimum hurries nobody', () => {
+    const levels = [{ item: 'DESK', warehouse: 'MAIN', minimum: 5 }];
+    expect(about(making({ levels }))).toEqual([]);
+    // What is suggested for it is for the minimum only, on the day it starts.
+    expect(workOut(making({ levels, purchases: [] })).suggestions.filter(({ item }) => item === 'PIN')).toMatchObject([{ quantity: '5', neededOn: T(8), minimumOnly: true, openedByMinimum: false, lateBy: 0 }]);
+    // Also what it has too much covers a customer: then it is not.
+    expect(about(making({ levels: [{ ...levels[0], minimum: 4 }], sales: [desks(1, 60)] }))).toEqual([['needed earlier', 'P1', T(8)]]);
+    expect(about(making({ sales: [desks(5, 10)] }))).toEqual([['needed earlier', 'P1', T(8)]]);
+    // The same for a material that no bill names and whose code comes first.
+    const items: PlanItem[] = [{ code: 'BOLT', decimals: 0, planned: 'by need', by: 'buying' }, { code: 'DESK', decimals: 0, planned: 'by need', by: 'making', days: 2 }];
+    const bolts = { items, purchases: [purchase(5, 30, 1, { item: 'BOLT' })] };
+    expect(about(making({ ...bolts, levels }, 'BOLT'))).toEqual([]);
+    expect(about(making({ ...bolts, sales: [desks(5, 10)] }, 'BOLT'))).toEqual([['needed earlier', 'P1', T(8)]]);
+  });
+
+  it('259 rework that has nothing to take its product from waits for itself', () => {
+    const waits = workOut(making({ sales: [desks(5, 10)] }, 'DESK'));
+    expect(waits.stuck).toEqual([{ order: 'W', item: 'DESK' }]);
+    expect(waits.late).toMatchObject([{ order: 'S1', possible: null, waitsFor: ['DESK'] }]);
+    const there = workOut(making({ sales: [desks(5, 10)], stock: [{ item: 'DESK', warehouse: 'MAIN', quantity: 5 }] }, 'DESK'));
+    expect([there.stuck, there.late]).toEqual([[], []]);
+  });
+
+  it('259 at most five are named that something waits for', () => {
+    const parts = ['A', 'B', 'C', 'D', 'E', 'F'];
+    const items = [...parts, 'DESK'].map((code): PlanItem => ({ code, decimals: 0, planned: 'by need', by: code === 'DESK' ? 'making' : 'buying', active: code === 'DESK' }));
+    const { suggestions: [desk], late: [line] } = workOut(books({ items, sales: [desks(5, 10)], bills: [{ item: 'DESK', makes: 1, lines: parts.map((item) => ({ item, quantity: 1 })) }] }));
+    expect(desk).toMatchObject({ readyOn: null, lateBy: null, waitsFor: ['A', 'B', 'C', 'D', 'E'] });
+    expect(line).toMatchObject({ possible: null, waitsFor: ['A', 'B', 'C', 'D', 'E'] });
+  });
+
+  it('262 more than a run can take', () => {
+    const items = (count: number) => Array.from({ length: count }, (_, index): PlanItem => ({ code: `I${index}`, decimals: 0, planned: 'by need', by: 'buying' }));
+    expect(workOut(books({}, {})).suggestions).toEqual([]);
+    expect(() => workOut({ ...books(), items: items(30_001) })).toThrow('30000');
+    expect(workOut({ ...books(), items: items(30_000) }).suggestions).toEqual([]);
+    const bill = (lines: number) => [{ item: 'PIN', makes: 1, lines: Array.from({ length: lines }, () => ({ item: 'OTHER', quantity: 1 })) }];
+    expect(() => workOut(books({ bills: bill(200_001) }))).toThrow('200000');
+    expect(workOut(books({ bills: bill(200_000) })).suggestions).toEqual([]);
+    expect(() => workOut(books({ bills: bill(199_999), sales: [sale(1, 1)], purchases: [purchase(1, 1)] }))).toThrow('200000');
+  });
+});
+
+describe('rules 263 to 266: accepting and reserving', () => {
+  beforeEach(() => beginPlanning());
+
+  it('255 what a request line still brings', () => {
+    const { planning } = model;
+    const lines = [{ ...PIN, quantity: 10 }, { ...PIN, quantity: 20 }];
+    expect(planning.saveRequest('R1', [{ ...PIN, quantity: 1 }])).toEqual(OK);
+    expect(planning.saveRequest('R1', lines)).toEqual(OK);
+    expect(planning.saveRequest('R2', lines)).toEqual(OK);
+    const open = () => planning.read().requests.map(({ request, number, line: at, quantity }) => [request, number, at, Number(quantity)]);
+    expect(open()).toEqual([['R1', 1, 1, 10], ['R1', 1, 2, 20], ['R2', 2, 1, 10], ['R2', 2, 2, 20]]);
+    for (const id of ['R1', 'R2']) planning.submitRequest(id);
+    expect(planning.saveRequest('R1', lines)).toEqual(refusedBy(46));
+    // An order that is live counts with all it ordered, a draft not at all, and a closed one with what it brought and kept.
+    buy('P', [['PIN', 1], ['PIN', 8]]);
+    planning.ordersFrom('P', 2, { document: 'R1', line: 2 });
+    expect(open()[1]).toEqual(['R1', 1, 2, 20]);
+    confirm('P');
+    expect(open()).toEqual([['R1', 1, 1, 10], ['R1', 1, 2, 12], ['R2', 2, 1, 10], ['R2', 2, 2, 20]]);
+    expect(receive([['P', 2, 5]], { id: 'came' })).toEqual(OK);
+    expect(sendBack('came', [[1, 2]])).toEqual(OK);
+    expect(open()[1][3]).toBe(12);
+    expect(model.closeOrder('P')).toEqual(OK);
+    expect(open()[1][3]).toBe(17);
+    bought('Q', [['PIN', 30]]);
+    planning.ordersFrom('Q', 1, { document: 'R1', line: 2 });
+    expect(open()[1][3]).toBe(0);
+  });
+
+  it('263 a request in base units, one for all, and only what is to be ordered', () => {
+    everything();
+    expect(model.planning.accept('request', of('LEG', 'DESK', 'GLUE'), 'Q')).toMatchObject({ ok: true, made: ['Q'], left: [{ id: of('DESK')[0], why: 'another kind' }] });
+    expect(model.planning.request('Q')).toMatchObject({ status: 'draft', lines: [{ item: 'GLUE', quantity: '2.5' }, { item: 'LEG', quantity: '100', neededBy: T(18) }] });
+  });
+
+  it('263 days that have passed count from today', () => {
+    everything();
+    expect(onDay(12, () => model.planning.accept('order', of('LEG'), 'Q', { supplier: 'PAINTCO' }))).toMatchObject({ ok: true, made: ['Q-1'] });
+    expect(model.order('Q-1')).toMatchObject({ partner: 'PAINTCO', lines: [{ due: T(22) }] });
+  });
+
+  it('263 what is left alone, and named', () => {
+    everything();
+    const why = (way: 'order' | 'make', item: string) => {
+      const answer = model.planning.accept(way, of(item), `${way} ${item}`);
+      return answer.ok ? answer.left.map((one) => one.why) : answer;
+    };
+    expect(model.saveSupplier({ code: 'MILL', active: false })).toEqual(OK);
+    expect(why('order', 'LEG')).toEqual(['no active supplier']);
+    planItem({ item: 'GLUE', planned: 'by level', by: 'buying' });
+    expect(why('order', 'GLUE')).toEqual(['not planned by need']);
+    expect(model.planning.accept('order', Array.from({ length: 501 }, (_, index) => index), 'Q')).toEqual(refusedBy(263));
+    expect(model.planning.accept('order', Array.from({ length: 500 }, (_, index) => -index), 'Q')).toMatchObject({ ok: true, made: [] });
+  });
+
+  it('263 a place that is none any more', () => {
+    expect(model.planning.saveWarehouse('SHOP', 'by itself')).toEqual(OK);
+    sold('A', [['PIN', 4, { due: T(10), warehouse: 'SHOP' }], ['PIN', 3, { due: T(10) }]]);
+    run();
+    expect(model.planning.saveWarehouse('SHOP', 'with the main one')).toEqual(OK);
+    const [main, shop] = of('PIN');
+    expect(model.planning.accept('order', [shop], 'Q')).toEqual({ ok: true, made: [], left: [{ id: shop, why: 'no place any more' }] });
+    // Those 4 are needed in the main one now, so more is needed there than the plan knew.
+    expect(model.planning.accept('order', [main], 'Q')).toEqual({ ok: true, made: ['Q-1'], left: [] });
+  });
+
+  it('264 accepted as it is while no more is there than the plan left', () => {
+    needs([5, 10], [5, 30]);
+    run();
+    // The first day is not asked for any more, but as much is needed as before.
+    expect(model.cancel('N1')).toEqual(OK);
+    sold('N3', [['PIN', 5, { due: T(40) }]]);
+    expect(model.planning.accept('order', of('PIN').slice(0, 1), 'Q')).toEqual({ ok: true, made: ['Q-1'], left: [] });
+  });
+
+  it('264 when planned again, an earlier one comes first', () => {
+    needs([4, 10], [5, 30], [5, 50]);
+    run();
+    const [first, second] = of('PIN');
+    // Instead of 4 on the first day 3 are needed in between: nobody has accepted what is made for them.
+    expect(model.cancel('N1')).toEqual(OK);
+    sold('N4', [['PIN', 3, { due: T(20) }]]);
+    const why = 'would be different now';
+    expect(model.planning.accept('order', [first, second], 'Q')).toEqual({ ok: true, made: [], left: [{ id: first, why }, { id: second, why }] });
+  });
+
+  it('264 at most 50 items of a press are planned again', () => {
+    const codes = Array.from({ length: 52 }, (_, index) => `N${String(index).padStart(2, '0')}`);
+    for (const code of codes) {
+      expect(model.saveItem({ code, unit: 'piece', decimals: 0, supplier: 'MILL' })).toEqual(OK);
+      planItem({ item: code, by: 'buying', days: 1 });
+    }
+    sold('S', codes.map((code) => [code, 5, { due: T(10) }]));
+    run();
+    // Something else has come for each of them, so that less is needed; it is all still the same for none.
+    bought('P', codes.map((code) => [code, 1, { due: T(9) }]));
+    const answer = model.planning.accept('order', of(...codes), 'Q');
+    const names = new Map(model.planning.suggestions().map(({ id, item }) => [id, item]));
+    const left = (why: string) => (answer.ok ? answer.left.filter((one) => one.why === why).map(({ id }) => names.get(id)) : []);
+    expect([left('would be different now'), left('too many to plan again')]).toEqual([codes.slice(0, 50), codes.slice(50)]);
+  });
+
+  it('264 a suggestion that a minimum opened moves on with today, also when it serves a customer', () => {
+    pin({ multiples: 50 });
+    expect(model.saveLevel({ item: 'PIN', warehouse: 'MAIN', minimum: 10, target: 20 })).toEqual(OK);
+    needs([30, 10], [1, 12]);
+    run();
+    // One needs less by the next day, so PIN is planned again, and comes out as needed a day later.
+    expect(model.closeOrder('N2')).toEqual(OK);
+    expect(onDay(1, () => model.planning.accept('order', of('PIN'), 'Q'))).toEqual({ ok: true, made: ['Q-1'], left: [] });
+  });
+
+  it('264 the cover is that of the item in its place', () => {
+    expect(model.planning.saveWarehouse('SHOP', 'by itself')).toEqual(OK);
+    pin({ multiples: 10 });
+    sold('A', [['PIN', 4, { due: T(10) }], ['PIN', 9, { due: T(10), warehouse: 'SHOP' }]]);
+    run();
+    // Two more in SHOP than its plan left: it is planned again, and comes out the same.
+    bought('P', [['PIN', 2, { due: T(9), warehouse: 'SHOP' }]]);
+    expect(suggested('PIN')).toEqual([['PIN', 10, 10, 5], ['PIN', 10, 10, 5]]);
+    expect(model.planning.accept('order', of('PIN'), 'Q')).toMatchObject({ ok: true, made: ['Q-1', 'Q-2'], left: [] });
+    // Four more are too many.
+    run();
+    expect(suggested('PIN')).toEqual([]);
+    sold('B', [['PIN', 9, { due: T(20), warehouse: 'SHOP' }], ['PIN', 9, { due: T(20) }]]);
+    run();
+    bought('R', [['PIN', 9, { due: T(9), warehouse: 'SHOP' }]]);
+    const answer = model.planning.accept('order', of('PIN'), 'Z');
+    expect(answer).toMatchObject({ ok: true, made: ['Z-1'], left: [{ why: 'would be different now' }] });
+    expect(model.order('Z-1').lines).toMatchObject([{ warehouse: 'MAIN' }]);
+  });
+
+  it('264 what is left in another place says nothing', () => {
+    expect(model.planning.saveWarehouse('SHOP', 'by itself')).toEqual(OK);
+    pin({ multiples: 10 });
+    holds([['PIN', 100]]);
+    sold('A', [['PIN', 9, { due: T(10), warehouse: 'SHOP' }]]);
+    run();
+    bought('P', [['PIN', 9, { due: T(9), warehouse: 'SHOP' }]]);
+    expect(model.planning.accept('order', of('PIN'), 'Q')).toMatchObject({ ok: true, made: [], left: [{ why: 'would be different now' }] });
+  });
+
+  it('266 a line without a date is reserved, and one on the last day too', () => {
+    model.planning.saveSettings({ reserveAhead: 30 });
+    holds([['DESK', 10]]);
+    sold('A', [['DESK', 1]]);
+    sold('B', [['DESK', 1, { due: T(30) }]]);
+    sold('C', [['DESK', 1, { due: T(31) }]]);
+    sold('D', [['DESK', 1, { wanted: T(31) }]]);
+    sold('E', [['DESK', 1, { wanted: T(31), due: T(3) }]]);
+    expect(reserved('A', 'B', 'C', 'D', 'E')).toEqual(['1', '1', '0', '0', '1']);
+    // What is there stays when the number changes.
+    model.planning.saveSettings({ reserveAhead: 1 });
+    expect(model.shareOut()).toEqual(OK);
+    expect(reserved('B')).toEqual(['1']);
+  });
+
+  it('266 what was bought for a line is reserved for it, whatever its day', () => {
+    model.planning.saveSettings({ reserveAhead: 30 });
+    sold('A', [['DESK', 4, { due: T(90) }]]);
+    bought('P', [['DESK', 4, { for: { order: 'A', line: 1 } }]]);
+    expect(receive([['P', 1, 4]])).toEqual(OK);
+    expect(reserved('A')).toEqual(['4']);
+  });
+
+  it('who may', () => {
+    everything();
+    const may = (set: PermissionSet, act: (by: PermissionSet[]) => { ok: boolean }) => act([set]).ok;
+    const { planning } = model;
+    const all: PermissionSet[] = ['purchasing', 'production', 'clerk', 'manager', 'sales', 'master data', 'shop floor'];
+    const those = (act: (by: PermissionSet[]) => { ok: boolean }) => all.filter((set) => may(set, act));
+    expect(those((by) => planning.calculate('', by))).toEqual(['purchasing']); // Production finds that one waits already.
+    planning.work();
+    expect(those((by) => planning.accept('order', [], 'Q', { by }))).toEqual(['purchasing']);
+    expect(those((by) => planning.accept('request', [], 'Q', { by }))).toEqual(['purchasing', 'production']);
+    expect(those((by) => planning.accept('make', [], 'Q', { by }))).toEqual(['production']);
+    expect(those((by) => planning.saveItem({ item: 'PIN', by: 'buying' }, by))).toEqual(['purchasing', 'production', 'master data']);
+    expect(those((by) => planning.saveWarehouse('SHOP', 'by itself', by))).toEqual(['master data']);
+  });
+});
+
+describe('rules 271 to 279: work done outside', () => {
+  beforeEach(() => beginOutside());
+  const setCoat = (id: string, patch: object) => change(id, ({ operations }) => ({ operations: operations.map((one) => (one.number === COAT ? { ...one, ...patch } : one)) }));
+
+  it('271 an outside operation is reported and has no time', () => {
+    recipe('FRAME 2', 'FRAME', FRAME_LINES, { operations: FRAME_STEPS.map((one) => ({ ...one, setup: 5, minutes: 3, ...(one.number === COAT ? { reported: false } : {}) })) });
+    plan('W', 'FRAME', 20);
+    expect(model.making.order('W').operations.find(({ number }) => number === COAT)).toMatchObject({ reported: true, setup: '0', minutes: '0', supplier: BRIGHT, service: 'COATING' });
+  });
+
+  it('271 a supplier that is missing or inactive stops Release', () => {
+    plan('W', 'FRAME', 20);
+    expect(setCoat('W', { supplier: OAK })).toEqual(OK);
+    expect(model.saveSupplier({ code: OAK, active: false })).toEqual(OK);
+    expect(model.making.release('W')).toEqual(refusedBy(271));
+    expect(model.saveSupplier({ code: OAK })).toEqual(OK);
+    release('W');
+    // Rule 279: now a live work order names it.
+    expect(model.saveSupplier({ code: OAK, active: false })).toEqual(refusedBy(279));
+    expect(model.saveItem({ ...model.item('COATING'), active: false })).toEqual(refusedBy(279));
+    expect(model.making.saveWorkCenter({ code: 'COATER', supplier: BRIGHT, active: false })).toEqual(refusedBy(279));
+    expect(model.making.finish('W')).toMatchObject(OK);
+    expect(model.saveSupplier({ code: OAK, active: false })).toEqual(OK);
+  });
+
+  it('272 what Confirm asks', () => {
+    usualOrder();
+    const line = (more: object) => model.saveOrder({ id: 'P', kind: 'purchase', partner: BRIGHT, lines: [{ item: 'COATING', quantity: 5, operation: { order: 'W', number: COAT }, ...more }] });
+    expect(line({ item: 'DRAWER WORK' })).toEqual(refusedBy(272));
+    expect(line({ operation: { order: 'W', number: PACK } })).toEqual(refusedBy(272));
+    expect(line({ warehouse: 'SHOP' })).toEqual(OK);
+    confirm('P');
+    // Once confirmed, a line is for that operation for good.
+    toMake('V', 20, 'FRAME');
+    reopenPurchase('P');
+    expect(line({ line: 1, warehouse: 'SHOP', operation: { order: 'V', number: COAT } })).toEqual(refusedBy(272));
+    expect(line({ line: 1, quantity: 7, warehouse: 'SHOP' })).toEqual(OK);
+    expect(model.making.finish('W')).toMatchObject({ ok: true, ordered: [{ order: 'P', line: 1 }] });
+    expect(model.confirm('P')).toEqual(refusedBy(272));
+  });
+
+  it('273 one draft for each supplier, less what other drafts hold', () => {
+    usualOrder();
+    toMake('D', 10, 'DRAWER');
+    buy('mine', [workLine(4)], { partner: BRIGHT });
+    const answer = model.outside.order([{ order: 'W', operation: COAT }, { order: 'D', operation: 10 }, { order: 'W', operation: PACK }], 'P');
+    expect(answer).toEqual({ ok: true, made: ['P-1', 'P-2'], notReleased: [{ order: 'W', operation: PACK }] });
+    expect(['P-1', 'P-2'].map((id) => [model.order(id).partner, model.order(id).lines[0].quantity])).toEqual([[BRIGHT, '16'], [OAK, '10']]);
+    // A reopened one still holds its lines, a cancelled one does not.
+    confirm('mine');
+    reopenPurchase('mine');
+    expect(model.outside.order([{ order: 'W', operation: COAT }], 'Q')).toEqual({ ok: true, made: [], drafts: ['mine', 'P-1'] });
+    expect(model.cancel('P-1')).toEqual(OK);
+    expect(orderOutside('W', COAT, 'Q')).toMatchObject([[BRIGHT, ['COATING', 16, '6', null]]]);
+  });
+
+  it('273 expected when the work order is due, but only for its last operation and not before today', () => {
+    for (const [due, expected] of [[T(9), T(9)], [T(-3), T()], [undefined, null]] as const) {
+      beginOutside();
+      toMake('D', 10, 'DRAWER', { due });
+      toMake('W', 10, 'FRAME', { due });
+      expect(orderOutside('D', 10)).toEqual([[OAK, ['DRAWER WORK', 10, '9', expected]]]);
+      expect(orderOutside('W', COAT, 'Q')).toEqual([[BRIGHT, ['COATING', 10, '6', null]]]);
+    }
+  });
+
+  it('274 other drafts hold pieces, and pieces need no materials', () => {
+    usualOrder();
+    expect(model.making.saveIssue({ id: 'five', kind: 'issue', order: 'W', warehouse: 'MAIN', operation: COAT, pieces: 5, lines: [] })).toEqual(OK);
+    expect(send()).toMatchObject([{ pieces: 7 }]);
+    expect(model.making.saveIssue({ id: 'none', kind: 'issue', order: 'W', warehouse: 'MAIN', operation: COAT, pieces: 0, lines: [] })).toEqual(OK);
+    expect(model.making.postIssue('none')).toMatchObject({ ok: false });
+    // The first operation is given nothing that could be sent.
+    toMake('D', 5, 'DRAWER');
+    expect(model.making.saveIssue({ id: 'first', kind: 'issue', order: 'D', warehouse: 'MAIN', operation: 10, pieces: 2, lines: [] })).toEqual(OK);
+    expect(model.making.postIssue('first')).toEqual(refusedBy(274));
+  });
+
+  it('274 the reversal of an issue takes back at most what is there', () => {
+    usualOrder();
+    coating('P', 20);
+    sent(12, 'all');
+    expect(receiveWork('P', 1)).toEqual(OK);
+    expect(undo('all')).toEqual(refusedBy(274));
+    expect(pieces('return', 12)).toEqual(refusedBy(274));
+    returned(11);
+    expect(coat()[4]).toBe(0);
+  });
+
+  it('276 good or scrapped above zero, and a reason for what is scrapped', () => {
+    usualOrder();
+    coating('P', 20);
+    expect(receiveWork('P', 0)).toEqual(refusedBy(114));
+    expect(receiveWork('P', 1, 1, { line: { reason: undefined } })).toEqual(refusedBy(114));
+    expect(receiveWork('P', 1, 0, { date: T(1) })).toMatchObject({ ok: false });
+    expect(coat()[2]).toBe(0);
+  });
+
+  it('276 materials that are taken when reported go with the receipt and come back with its reversal', () => {
+    holds([['TUBE', 200], ['HANGER', 50]]);
+    plan('W', 'FRAME', 20);
+    expect(change('W', ({ materials }) => ({ materials: materials.map((one) => (one.item === 'HANGER' ? { ...one, how: 'when reported' } : one)) }))).toEqual(OK);
+    release('W');
+    expect(did('W', WELD, 12)).toEqual(OK);
+    coating('P', 20);
+    expect(receiveWork('P', 5, 1, { id: 'R' })).toEqual(OK);
+    expect([material('HANGER', 'W').taken, model.onHand('HANGER', 'MAIN')]).toEqual(['12', '38']);
+    expect(takeBack('R')).toEqual(OK);
+    expect([material('HANGER', 'W').taken, model.onHand('HANGER', 'MAIN')]).toEqual(['0', '50']);
+  });
+
+  it('276 the purchase order may be closed for a line that only takes what is owed', () => {
+    holds([['TUBE', 200], ['HANGER', 4]]);
+    plan('W', 'FRAME', 20);
+    expect(change('W', ({ materials }) => ({ materials: materials.map((one) => (one.item === 'HANGER' ? { ...one, how: 'when reported' } : one)) }))).toEqual(OK);
+    release('W');
+    expect(did('W', WELD, 12)).toEqual(OK);
+    coating('P', 20);
+    expect(receiveWork('P', 5, 0, { line: { anyway: true } })).toEqual(OK);
+    expect(model.closeOrder('P')).toEqual(OK);
+    holds([['HANGER', 10]]);
+    expect(receiveWork('P', 1)).toMatchObject({ ok: false });
+    expect(receiveWork('P', 0)).toEqual(OK);
+    expect(material('HANGER', 'W')).toMatchObject({ taken: '10', owed: '0' });
+  });
+
+  it('277 a receipt can be reversed when its purchase order is closed, and not when it is reopened', () => {
+    usualOrder();
+    coating('P', 20);
+    expect(receiveWork('P', 5, 0, { id: 'R' })).toEqual(OK);
+    reopenPurchase('P');
+    expect(takeBack('R')).toEqual(refusedBy(40));
+    confirm('P');
+    expect(model.closeOrder('P')).toEqual(OK);
+    reopen('W');
+    expect(takeBack('R')).toMatchObject({ ok: false });
+    release('W');
+    expect(takeBack('R')).toEqual(OK);
+    expect(line('P').delivered).toBe('0');
+  });
+
+  it('278 the lists', () => {
+    usualOrder();
+    const names = () => Object.fromEntries(Object.entries(model.outside.lists()).map(([list, all]) => [list, all.map(({ order }) => order)]));
+    expect(names()).toEqual({ toOrder: ['W'], toSend: ['W'], atSupplier: [], notNeeded: [] });
+    coating('P', 22);
+    sent(12);
+    expect(names()).toEqual({ toOrder: [], toSend: [], atSupplier: ['W'], notNeeded: ['W'] });
+    toMake('E', 6, 'FRAME');
+    coating('for E', 6, {}, 'E');
+    // The first operation is given nothing, so nothing is sent for it.
+    toMake('D', 5, 'DRAWER');
+    expect(names()).toEqual({ toOrder: ['D'], toSend: [], atSupplier: ['W'], notNeeded: ['W'] });
+    plan('V', 'FRAME', 5);
+    coating('Q', 6, {}, 'V');
+    expect(model.outside.of('V', COAT)).toMatchObject({ onOrder: '6', notNeeded: '1', leftToDo: '0' });
+    expect(model.making.cancel('V')).toMatchObject({ ok: true, ordered: [{ order: 'Q', line: 1, open: '6' }] });
+    expect(model.outside.of('V', COAT)).toMatchObject({ onOrder: '6', notNeeded: '6' });
+  });
+
+  it('279 what is named is not deleted', () => {
+    plan('W', 'FRAME', 5);
+    const withoutCoat = () => change('W', ({ operations, materials }) => ({
+      operations: operations.filter(({ number }) => number !== COAT), materials: materials.map((one) => ({ ...one, operation: one.operation === COAT ? PACK : one.operation })),
+    }));
+    buy('P', [workLine(5)], { partner: BRIGHT });
+    expect(withoutCoat()).toEqual(refusedBy(279));
+    expect(model.making.delete('W')).toEqual(refusedBy(279));
+    expect(model.cancel('P')).toEqual(OK);
+    expect(withoutCoat()).toEqual(OK);
+    expect(model.making.delete('W')).toEqual(OK);
+  });
+});
+
+describe('rules 291 to 293: what it costs', () => {
+  beforeEach(() => beginOutside(begin));
+  const costs = () => model.costs.outside;
+  const started = (quantity = 20, welded = quantity) => {
+    received('stock', [['TUBE', 200, 2], ['HANGER', 50, 0.5]]);
+    toMake('W', quantity, 'FRAME');
+    expect(did('W', WELD, welded)).toEqual(OK);
+  };
+  const bill = (id: string, quantity: number, amount: number, rest = {}) => billed(id, [{ goods: ordered('P'), quantity, amount }], { partner: BRIGHT, ...rest });
+
+  it('291 bills are laid on the receipts in turn, and the rest is expected', () => {
+    started();
+    coating('P', 20);
+    for (const [id, good] of [['R1', 5], ['R2', 5], ['R3', 2]] as const) expect(receiveWork('P', good, 0, { id })).toEqual(OK);
+    bill('B1', 7, 49);
+    expect(costs().received('P')).toEqual([
+      { document: 'R1', line: 1, keeps: '5', billed: '35', expected: '0' }, { document: 'R2', line: 1, keeps: '5', billed: '14', expected: '18' }, { document: 'R3', line: 1, keeps: '2', billed: '0', expected: '12' },
+    ]);
+    expect([costs().cost('W').outside, costs().notBilled()]).toEqual(['79', '30']);
+    // A receipt that is reversed keeps nothing, and the bill goes to the others.
+    expect(takeBack('R1')).toEqual(OK);
+    expect(costs().received('P').map(({ billed: final, expected }) => [final, expected])).toEqual([['0', '0'], ['35', '0'], ['14', '0']]);
+    billReversed('B1');
+    expect(costs().received('P').map(({ billed: final, expected }) => [final, expected])).toEqual([['0', '0'], ['0', '30'], ['0', '12']]);
+  });
+
+  it('291 a receipt without a price costs nothing until there is one, and takes no other cost', () => {
+    started();
+    model.saveSupplierItem({ item: 'COATING', supplier: BRIGHT, unit: 'piece', currency: 'USD' });
+    coating('Q', 20);
+    expect(receiveWork('Q', 5, 0, { id: 'R' })).toEqual(OK);
+    expect([costs().cost('W').outside, costs().withoutPrice('W')]).toEqual(['0', [{ document: 'R', line: 1 }]]);
+    expect(setCost('C', 'R', 5)).toEqual(refusedBy(75));
+    expect(addCost('A', ['R'], { amount: 5 })).toEqual(refusedBy(76));
+    billed('B', [{ goods: ordered('Q'), quantity: 5, amount: 30 }], { partner: BRIGHT });
+    expect([costs().cost('W').outside, costs().withoutPrice('W')]).toEqual(['30', []]);
+  });
+
+  it('291 each day stands by itself', () => {
+    started();
+    coating('P', 20);
+    expect(receiveWork('P', 10)).toEqual(OK);
+    onDay(4, () => bill('B', 10, 65, { date: T(4) }));
+    expect([costs().cost('W', T(3)).outside, costs().cost('W', T(4)).outside, costs().notBilled(T(3))]).toEqual(['60', '65', '60']);
+  });
+
+  it('292 the newest confirmed line, else the supplier\'s price at the rate of today', () => {
+    received('stock', [['TUBE', 200, 2], ['HANGER', 50, 0.5]]);
+    buys('EUR', { [T()]: '0.5' });
+    expect(model.saveSupplierItem({ item: 'COATING', supplier: BRIGHT, price: 3, unit: 'piece', currency: 'EUR' })).toEqual(OK);
+    toMake('W', 20, 'FRAME');
+    model.costs.run();
+    expect(costs().expected('W')).toEqual({ toMake: '20', material: '140', outside: '120', withoutValue: [], withoutPrice: [] });
+    coating('P', 5, { price: 7 });
+    coating('Q', 5, { price: 8, discount: 50 });
+    model.costs.run();
+    expect(costs().expected('W')).toMatchObject({ outside: '80' });
+    // Confirmed again, it is the newest one again, at what it says then.
+    reopenPurchase('P');
+    expect(model.saveOrder({ id: 'P', kind: 'purchase', partner: BRIGHT, lines: [{ line: 1, item: 'COATING', quantity: 5, operation: { order: 'W', number: COAT }, price: 9 }] })).toEqual(OK);
+    confirm('P');
+    model.costs.run();
+    expect(costs().expected('W')).toMatchObject({ outside: '180' });
+    // A draft and a line for another work order say nothing.
+    buy('R', [workLine(5, 'W', COAT, { price: 1 })], { partner: BRIGHT });
+    model.costs.run();
+    expect(costs().expected('W')).toMatchObject({ outside: '180' });
+  });
+
+  it('292 a price in a currency without a rate is no price', () => {
+    expect(model.saveSupplierItem({ item: 'COATING', supplier: BRIGHT, price: 3, unit: 'piece', currency: 'GBP' })).toEqual(OK);
+    started();
+    model.costs.run();
+    expect(costs().expected('W')).toMatchObject({ outside: '0', withoutPrice: [COAT] });
+  });
+
+  it('130 and 292 after another Release everything is worked out again, but what was valued keeps its amounts', () => {
+    started(20, 8);
+    coating('P', 20);
+    expect(pieces('issue', 8, [['HANGER', 40]])).toEqual(OK);
+    expect(receiveWork('P', 8)).toEqual(OK);
+    expect(did('W', PACK, 4, 0, { id: 'first' })).toEqual(OK);
+    model.costs.run();
+    expect(costs().worth('first').together).toBe('52');
+    reopen('W');
+    expect(change('W', () => ({ quantity: 10 }))).toEqual(OK);
+    release('W');
+    model.costs.run();
+    expect(costs().expected('W')).toMatchObject({ toMake: '10', material: '70', outside: '60' });
+    expect(costs().worth('first').together).toBe('52');
+  });
+
+  it('131 Finish shares what the order cost, and the last report takes what rounding leaves', () => {
+    started(3);
+    coating('P', 3);
+    expect(receiveWork('P', 3)).toEqual(OK);
+    for (const id of ['one', 'two', 'three']) expect(did('W', PACK, 1, 0, { id })).toEqual(OK);
+    bill('B', 3, 20);
+    expect(model.making.finish('W', { anyway: true })).toMatchObject(OK);
+    model.costs.run();
+    expect(['one', 'two', 'three'].map((id) => costs().worth(id))).toEqual([
+      { material: '6', outside: '6.67', together: '12.67' }, { material: '6', outside: '6.67', together: '12.67' }, { material: '6', outside: '6.66', together: '12.66' },
+    ]);
+    // The rows since then add only what differs, dated when the cost changed.
+    onDay(3, () => {
+      billReversed('B', T(3));
+      model.costs.run();
+    });
+    expect(costs().rows('W').filter(({ date }) => date === T(3))).toEqual([
+      { date: T(3), report: 'one', kind: 'outside', amount: '-0.67' }, { date: T(3), report: 'two', kind: 'outside', amount: '-0.67' }, { date: T(3), report: 'three', kind: 'outside', amount: '-0.66' },
+    ]);
+  });
+
+  it('131 the last one is the one that was posted last', () => {
+    started(3);
+    coating('P', 3);
+    expect(receiveWork('P', 3)).toEqual(OK);
+    bill('B', 3, 20);
+    for (const id of ['one', 'two', 'three']) expect(model.making.saveReport({ id, order: 'W', operation: PACK, good: 1, scrapped: 0 })).toEqual(OK);
+    for (const id of ['two', 'three', 'one']) expect(model.making.postReport(id)).toEqual(OK);
+    expect(model.making.finish('W', { anyway: true })).toMatchObject(OK);
+    model.costs.run();
+    expect(['one', 'two', 'three'].map((id) => costs().worth(id).outside)).toEqual(['6.66', '6.67', '6.67']);
+  });
+
+  it('131 a report that is reversed is worth nothing, and the others carry its part', () => {
+    started(4);
+    coating('P', 4);
+    expect(receiveWork('P', 4)).toEqual(OK);
+    for (const id of ['one', 'two']) expect(did('W', PACK, 2, 0, { id })).toEqual(OK);
+    model.costs.run();
+    expect(costs().worth('one').outside).toBe('12');
+    expect(undo('one')).toEqual(OK);
+    expect(model.making.finish('W', { anyway: true })).toMatchObject(OK);
+    model.costs.run();
+    expect([costs().worth('one').together, costs().worth('two')]).toEqual(['0', { material: '24', outside: '24', together: '48' }]);
+  });
+
+  it('291 a receipt that is reversed on its own day, and receipts in the order of posting', () => {
+    started();
+    coating('P', 20);
+    for (const id of ['A', 'B']) {
+      expect(model.saveDocument({ id, kind: 'receipt', partner: BRIGHT, warehouse: 'MAIN', lines: [{ order: 'P', orderLine: 1, quantity: 5 }] })).toEqual(OK);
+    }
+    for (const id of ['B', 'A']) expect(model.postDocument(id)).toEqual(OK);
+    bill('bill', 5, 35);
+    expect(costs().received('P').map(({ document, billed: final }) => [document, final])).toEqual([['B', '35'], ['A', '0']]);
+    expect(takeBack('B')).toEqual(OK);
+    expect(costs().received('P', 1, T()).map(({ document, keeps, billed: final }) => [document, keeps, final])).toEqual([['B', '0', '0'], ['A', '5', '35']]);
+  });
+
+  it('291 to 293 two work orders at once, and goods on the same purchase order', () => {
+    started();
+    toMake('V', 10, 'FRAME');
+    expect(did('V', WELD, 10)).toEqual(OK);
+    bought('P', [workLine(20), workLine(10, 'V', COAT, { price: 9 }), ['HANGER', 10, { price: 1 }]], { partner: BRIGHT });
+    model.costs.run();
+    expect(['W', 'V'].map((order) => costs().expected(order)!.outside)).toEqual(['120', '90']);
+    const lines = [[1, 20], [2, 10], [3, 10]].map(([orderLine, quantity]) => ({ order: 'P', orderLine, quantity }));
+    expect(model.saveDocument({ id: 'R', kind: 'receipt', partner: BRIGHT, warehouse: 'MAIN', lines })).toEqual(OK);
+    expect(model.postDocument('R')).toEqual(OK);
+    expect(['W', 'V'].map((order) => costs().cost(order).outside)).toEqual(['120', '90']);
+    billed('B', [{ goods: ordered('P', 1), quantity: 20, amount: 120 }, { goods: ordered('P', 3), quantity: 10, amount: 10 }], { partner: BRIGHT });
+    expect(costs().production()).toMatchObject({ billed: '120', notBilled: '90' });
+  });
+
+  it('293 what is billed beyond the pieces kept', () => {
+    started();
+    coating('P', 20);
+    expect(receiveWork('P', 12, 0, { id: 'R' })).toEqual(OK);
+    bill('B', 15, 90);
+    const ahead = () => [costs().billedAhead(), costs().notBilled()];
+    expect(ahead()).toEqual(['18', '0']);
+    expect(takeBack('R')).toEqual(OK);
+    expect(ahead()).toEqual(['90', '0']);
+    expect(receiveWork('P', 20)).toEqual(OK);
+    expect(ahead()).toEqual(['0', '30']);
+  });
+
+  it('293 what stands on the account of production', () => {
+    started(4);
+    coating('P', 4);
+    expect(receiveWork('P', 4)).toEqual(OK);
+    // Nothing made: all of it is work in progress.
+    expect(costs().production()).toEqual({ billed: '0', used: '24', made: '0', notBilled: '24', left: '48' });
+    expect(costs().elsewhere('PRODUCTION')).toEqual(['COATING', 'DRAWER WORK']);
+    model.saveGroup('WORK');
+    model.money.saveGroupAccounts('WORK', { purchases: 'PRODUCTION' });
+    expect(model.saveItem({ ...model.item('COATING'), group: 'WORK' })).toEqual(OK);
+    expect(costs().elsewhere('PRODUCTION')).toEqual(['DRAWER WORK']);
+  });
+});

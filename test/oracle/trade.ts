@@ -1,6 +1,7 @@
 /**
  * Buying and selling: rules 26 to 45, 47 (reorder levels), 48 and 50 of docs/stages/02/design.md, written from the design alone. It
- * goes on from the stock rules in `stock.ts`. ⛔ A card that writes posting code does not edit it.
+ * goes on from the stock rules in `stock.ts`. The side of the purchase order of rules 272 to 279 of docs/stages/05/design.md, about
+ * work done outside, is here too. ⛔ A card that writes posting code does not edit it.
  *
  * What an order line has delivered, returned and open is added up from the documents in force when it is asked for. Only *ordered*
  * and *reserved* are kept, because no document says them.
@@ -8,7 +9,7 @@
 import { formatDecimal, parseDecimal, PLACES, roundHalfAway } from './decimal';
 import { ADMINISTRATOR, may, type Act, type PermissionSet } from './roles';
 import { compare, keyOf, refuse, type Again, type Broken, type Change, type Day, type Decimal, type Left, type Stock } from './stock';
-import { createUndo } from './undo';
+import { createUndo, type Undo } from './undo';
 
 /** A customer or a supplier. */
 export interface Partner {
@@ -44,6 +45,10 @@ export interface OrderLine {
   for?: LineRef;
   /** Stage 3. Left out, a new line looks for one (rule 53) and another keeps the one it has. `null` empties it. */
   taxRate?: string | null;
+  /** Rule 272: the operation of a work order that this line is for, by its number. The warehouse is then that of the product when left out. */
+  operation?: { order: string; number: number };
+  /** *Scrapped pieces are paid*. */
+  paysScrap?: boolean;
 }
 export interface Order {
   id: string;
@@ -61,7 +66,11 @@ export interface Order {
   lines: OrderLine[];
 }
 
-export interface DocumentLine { line?: number; order: string; orderLine: number; quantity: Decimal; unit?: string; batch?: string }
+export interface DocumentLine {
+  line?: number; order: string; orderLine: number; quantity: Decimal; unit?: string; batch?: string;
+  /** Rule 276, for work done outside: `quantity` is then the good pieces, and `batch` the one that the last operation makes. */
+  scrapped?: Decimal; reason?: string; anyway?: boolean;
+}
 export interface TradeDocument {
   id: string;
   kind: 'receipt' | 'delivery';
@@ -100,10 +109,15 @@ export interface StoredLine {
   perUnit: bigint | null;
   reserved: bigint;
   taxRate: string | null;
+  /** The operation's own `line`. */
+  operation: { order: string; line: number } | null;
+  paysScrap: boolean;
 }
 export interface StoredOrder extends Required<Omit<Order, 'lines' | 'address' | 'deposit'>> {
   /** Counts the orders, so that those of one kind have the sequence of their order numbers. */
   number: number;
+  /** The day it was entered. */
+  entered: Day;
   address: string;
   status: 'draft' | 'confirmed' | 'closed' | 'cancelled';
   revision: number;
@@ -117,7 +131,8 @@ export interface StoredOrder extends Required<Omit<Order, 'lines' | 'address' | 
   approved: bigint | null;
 }
 interface StoredDocumentLine extends DocumentLine { line: number; item: string; returns?: number; replacement?: boolean }
-interface PostedDocumentLine extends StoredDocumentLine { base: bigint }
+/** `base` is what it adds to *delivered*. `work` are the pieces of work done outside. */
+interface PostedDocumentLine extends StoredDocumentLine { base: bigint; work?: { good: bigint; scrapped: bigint } }
 interface StoredDocument {
   id: string;
   side: Order['kind'];
@@ -150,7 +165,7 @@ const WRITES = {
 
 export type Trade = ReturnType<typeof createTrade>;
 
-export function createTrade(stock: Stock['inside'], homeCurrency: string) {
+export function createTrade(stock: Stock['inside'], homeCurrency: string, { set, act, onRefusal }: Undo = createUndo(stock.answer)) {
   const { now, dayOf, allow, known, limitDecimals, stepOf, itemOf, warehouseOf, convert, baseOf, usable, billing } = stock;
 
   const customers = new Map<string, Partner>();
@@ -161,8 +176,6 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
   const documents = new Map<string, StoredDocument>();
   let lastNumber = 0;
   const beyondNoticed = new Set<string>();
-
-  const { set, act } = createUndo(stock.answer);
 
   // ---- Looking things up ----
 
@@ -304,7 +317,15 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     const lines = numberedLines.map((line): StoredLine => {
       const old = before?.lines.find((one) => one.line === line.line);
       const item = itemOf(line.item);
-      const { unit = item.unit, warehouse = null } = line;
+      const { unit = item.unit } = line;
+      const work = line.operation && stock.outside.operation(line.operation.order, { number: line.operation.number });
+      const operation = work ? { order: line.operation!.order, line: work.line } : null;
+      const warehouse = line.warehouse ?? work?.to ?? null;
+      const isSameWork = old !== undefined && old.operation?.order === operation?.order && old.operation?.line === operation?.line;
+      if (old?.confirmed && !isSameWork) refuse(272, `Line ${line.line} has been confirmed: its operation stays`);
+      if (work && given.kind === 'sales') throw new Error('Only a purchase order line is for work done outside');
+      if (work && (!isSameWork || old!.item !== line.item) && work.service !== line.item) refuse(272, `Operation ${work.number} of ${operation!.order} is not ${line.item}`);
+      if (work && unit !== item.unit) refuse(272, `Work done outside is ordered in ${item.unit}`);
       if (old?.confirmed && (old.item !== line.item || old.warehouse !== warehouse)) refuse(31, `Line ${line.line} has been confirmed: its item and warehouse stay`);
       const quantity = limitDecimals(line.quantity, 1, 'The quantity');
       if (quantity < 0n) refuse(1, `The quantity is below zero: ${line.quantity}`);
@@ -323,7 +344,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
         due: line.due ?? null, wanted: line.wanted ?? null, for: line.for ?? null,
         price: sameGoods ? old.price : null,
         confirmed: old?.confirmed ?? false, ordered: old?.ordered ?? 0n, reserved: old?.reserved ?? 0n,
-        perUnit: sameGoods ? old.perUnit : null,
+        perUnit: sameGoods ? old.perUnit : null, operation, paysScrap: line.paysScrap ?? false,
         taxRate: !billing.installed ? null : line.taxRate ?? (!isForSame ? findTaxRate(given.kind, given.partner, line.item) : line.taxRate === null ? null : old!.taxRate),
       };
       if (old && saved.taxRate !== old.taxRate && billing.billed({ order: given.id, line: line.line }) > 0n) refuse(31, `Line ${line.line} is billed: its tax rate stays`);
@@ -342,7 +363,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     const gone = before?.lines.filter((old) => !lines.some((line) => line.line === old.line)) ?? [];
     dropLines(given.id, gone);
     const order: StoredOrder = {
-      number: before?.number ?? ++lastNumber,
+      number: before?.number ?? ++lastNumber, entered: before?.entered ?? dayOf(now()),
       status: 'draft', revision: before?.revision ?? 0, firstConfirmedAt: before?.firstConfirmedAt ?? null,
       taxed: before?.taxed ?? false, approved: before?.approved ?? null,
       ...head, lines, lastLine,
@@ -387,6 +408,12 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     if (line.reserved > open) set(line, { reserved: open });
   };
 
+  /** Rule 266: whether the day of the line has come near enough for the program to reserve it. */
+  const isNear = ({ due, wanted }: StoredLine) => {
+    const [day, through] = [due ?? wanted, stock.planning.reserveThrough()];
+    return day === null || through === null || day <= through;
+  };
+
   const confirm = (id: string, by: PermissionSet[]) => {
     const order = orderOf(id);
     allow(by, WRITES[order.kind].order);
@@ -403,7 +430,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
         if (line.warehouse !== null && !warehouseOf(line.warehouse).active) refuse(29, `${line.warehouse} is inactive`);
         if (isZero) refuse(26, `Line ${line.line} asks for nothing`);
       }
-      if ((item.kind === 'service') !== (line.warehouse === null)) refuse(29, 'A line of a stock item names a warehouse, a line of a service none');
+      if ((item.kind === 'service' && line.operation === null) !== (line.warehouse === null)) refuse(29, 'A line of a stock item names a warehouse, a line of a service none');
       checkDue(order, line.due);
       checkDue(order, line.wanted);
       if (line.for && lineOf(line.for).item !== line.item) refuse(29, `Line ${line.line} is for a line of another item`);
@@ -411,6 +438,11 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
       const { perUnit, base } = isZero ? { perUnit: line.perUnit, base: 0n } : convert(line, line.perUnit ?? undefined);
       if (line.confirmed && base < line.ordered && !fits({ order: id, line: line.line }, base)) refuse(31, `More of line ${line.line} was delivered`);
       if (order.kind === 'purchase' && base < billing.billed({ order: id, line: line.line })) refuse(31, `More of line ${line.line} is billed`);
+      if (line.operation && base > moved({ order: id, line: line.line }).delivered) {
+        const { service, supplier, status } = stock.outside.operation(line.operation.order, line.operation);
+        if (service !== line.item || supplier !== order.partner) refuse(272, `${line.operation.order} has it done by ${supplier}, as ${service}`);
+        if (status === 'finished' || status === 'cancelled') refuse(272, `${line.operation.order} is ${status}`);
+      }
       return { line, perUnit, base };
     });
     if (worked.every(({ base }) => base === 0n)) refuse(29, 'Nothing is ordered');
@@ -428,7 +460,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
       if (order.approved === null) billing.checkCredit(id);
     }
     for (const line of order.lines) cutToOpen(order, line);
-    if (order.kind === 'sales' && order.reserve === 'when confirmed') for (const line of order.lines) reserveFree(order, line);
+    if (order.kind === 'sales' && order.reserve === 'when confirmed') for (const line of order.lines) if (isNear(line)) reserveFree(order, line);
     if (order.kind === 'purchase') stock.costs.confirmed(id);
     billing.confirmed(id);
   };
@@ -446,6 +478,8 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     allow(by, WRITES[order.kind].order);
     if (status === 'closed' ? !isLive(order) : order.status !== 'draft' && order.status !== 'confirmed') refuse(32, `${id} is ${order.status}`);
     if (status === 'cancelled' && order.lines.some(({ line }) => moved({ order: id, line }).delivered > 0n)) refuse(32, `${id} has something delivered`);
+    const report = [...documents.values()].find((one) => one.status === 'posted' && one.posted.some(({ order: of, work }) => of === id && work));
+    if (status === 'cancelled' && report) refuse(278, `${report.id} has reported work for ${id}`);
     if (status === 'cancelled' && order.kind === 'purchase' && order.lines.some(({ line }) => billing.billed({ order: id, line }) > 0n)) refuse(32, `${id} has something billed`);
     set(order, { status });
     for (const line of order.lines) set(line, { reserved: 0n });
@@ -500,7 +534,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
   /** Rule 43: one run of the job. */
   const shareOut = () => {
     const waiting = allLines('sales').filter(({ order, line }) =>
-      order.status === 'confirmed' && order.reserve === 'when confirmed' && !isHeldUp(order) && openOf(order, line) > line.reserved);
+      order.status === 'confirmed' && order.reserve === 'when confirmed' && !isHeldUp(order) && isNear(line) && openOf(order, line) > line.reserved);
     for (const { order, line } of waiting.sort(byPromise)) reserveFree(order, line);
   };
   const holders = (item: string, warehouse: string) => [...new Set(allLines('sales')
@@ -630,7 +664,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
   const post = (id: string, by: PermissionSet[]): Again[] => {
     const document = documentOf(id);
     const { side, kind, partner, warehouse, date, lines } = document;
-    const servicesOnly = lines.length > 0 && lines.every(({ item }) => isService(item));
+    const servicesOnly = lines.length > 0 && lines.every((line) => isService(line.item) && workOf(line) === null);
     allow(by, side === 'purchase' ? 'post a receipt' : servicesOnly && kind === 'delivery' ? 'post a delivery of services only' : 'post a delivery');
     if (document.status !== 'draft') refuse(8, `${id} is already ${document.status}`);
     stock.checkLineCount(lines);
@@ -645,7 +679,10 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
       const order = orderOf(line.order);
       if (order.partner !== partner) refuse(34, `${line.order} is of ${order.partner}`);
       if (lineOf(refOf(line)).item !== line.item) refuse(34, `Line ${line.orderLine} of ${line.order} is of another item now`);
-      if (kind !== 'return' && order.status !== 'confirmed') refuse(34, `${line.order} is ${order.status}`);
+      const work = kind === 'return' ? null : piecesOf(line);
+      const takesOnlyOwed = work !== null && work.good + work.scrapped === 0n && order.status === 'closed';
+      if (kind !== 'return' && order.status !== 'confirmed' && !takesOnlyOwed) refuse(34, `${line.order} is ${order.status}`);
+      if (work) return { ...line, base: deliveredBy(line, work), work };
       if (kind === 'delivery' && isHeldUp(order)) refuse(85, `${partner} is on hold and ${line.order} is not approved`);
       stock.checkBatchOn(line, { type, reason, date }, by);
       return { ...line, base: convert(line).base };
@@ -659,10 +696,35 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
       { date, item, warehouse: warehouse!, batch: batch ?? null, quantity: out ? -base : base, reason, line, reverses: null }
     ));
     const releases = { own, boughtFor: side === 'purchase' && out ? boughtFor(posted) : [] };
+    const rows = stock.ledger.length;
+    onRefusal(() => void (stock.ledger.length = rows));
     const postedAt = stock.write(id, changes, () => protect(changes, releases));
     if (kind === 'receipt') reserveReceived(warehouse, posted);
-    return stock.markLate(changes, postedAt, date);
+    // Rule 276: the goods of the receipt first, then its reports.
+    const again = inTurn(posted).flatMap(({ line, reason, batch, anyway, work, operation }) =>
+      stock.outside.report({ id: `${id}/${line}`, order: operation.order, operation: operation.line, date, warehouse: warehouse!, ...work, reason, batch, anyway }));
+    return [...stock.markLate(changes, postedAt, date), ...again];
   };
+
+  /** What a line of a document is for, if it is work done outside. */
+  const workOf = (line: Pick<DocumentLine, 'order' | 'orderLine'>) => lineOf(refOf(line)).operation;
+  /** The good and scrapped pieces of a receipt line for work done outside, or `null`. */
+  const piecesOf = (line: StoredDocumentLine) => {
+    if (workOf(line) === null) return null;
+    if (line.unit !== undefined && line.unit !== itemOf(line.item).unit) refuse(272, `Work done outside is received in ${itemOf(line.item).unit}`);
+    const [good, scrapped] = [line.quantity, line.scrapped ?? 0].map((value) => {
+      const pieces = limitDecimals(value, 1, 'The pieces');
+      return pieces < 0n || pieces % stepOf(itemOf(line.item)) !== 0n ? refuse(1, `Not a number of pieces: ${value}`) : pieces;
+    });
+    return { good, scrapped };
+  };
+  /** Rule 276: what they add to *delivered*. */
+  const deliveredBy = (line: StoredDocumentLine, { good, scrapped }: { good: bigint; scrapped: bigint }) => good + (lineOf(refOf(line)).paysScrap ? scrapped : 0n);
+  /** The lines for work done outside, by work order and number of the operation. */
+  const inTurn = (lines: PostedDocumentLine[]) => lines.flatMap((line) => {
+    const operation = line.work && workOf(line);
+    return operation ? [{ ...line, work: line.work!, operation, number: stock.outside.operation(operation.order, operation).number }] : [];
+  }).sort((a, b) => compare(a.operation.order, b.operation.order) || a.number - b.number || a.line - b.line);
 
   /** Rule 40. */
   const reverse = (id: string, as: string, date: Day, by: PermissionSet[]): Again[] => {
@@ -696,11 +758,15 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     if (original.kind === 'return') checkFits(original.posted.filter((line) => line.replacement), 35);
     const own = settle(original, original.posted, false);
     const releases = { own, boughtFor: original.kind === 'receipt' ? boughtFor(original.posted) : [] };
+    const rows = stock.ledger.length;
+    onRefusal(() => void (stock.ledger.length = rows));
+    // Rule 277: the last operation first, so that no other one is without the pieces it was given.
+    const again = original.kind === 'return' ? [] : inTurn(original.posted).reverse().flatMap(({ line }) => stock.outside.takeBack(`${id}/${line}`, date, `${as}/${line}`));
     const postedAt = stock.write(as, changes, () => protect(changes, releases));
-    const lines = original.posted.map(({ base, ...line }) => ({ ...line, unit: undefined, quantity: formatDecimal(base) }));
+    const lines = original.posted.map(({ base, work, ...line }) => ({ ...line, unit: undefined, quantity: formatDecimal(work?.good ?? base) }));
     documents.set(as, { ...original, id: as, date, status: 'reversal', reverses: id, lines });
     if (original.side === 'purchase' && original.kind === 'return') reserveReceived(original.warehouse, original.posted);
-    return stock.markTakenBack(changes, postedAt);
+    return [...stock.markTakenBack(changes, postedAt), ...again];
   };
 
   const fillBatches = (id: string, by: PermissionSet[]) => {
@@ -730,6 +796,8 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     return { quantity: formatDecimal(quantity), unit: item.unit };
   };
 
+  /** What a line of a draft holds of its order line. */
+  const heldOn = (line: StoredDocumentLine) => (workOf(line) === null ? baseOf(line) ?? 0n : deliveredBy(line, piecesOf(line)!));
   /** Rule 36: Deliver or Receive, on an order or on ticked lines. The drafts are named `as-1`, `as-2` and so on. */
   const propose = (kind: TradeDocument['kind'], what: string | LineRef[], as: string, by: PermissionSet[]) => {
     const side = kind === 'delivery' ? 'sales' : 'purchase';
@@ -745,7 +813,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     const drafts = new Set<string>();
     /** What the drafts of this kind hold, as posting would take it now. */
     const held = [...documents.values()].filter((document) => document.status === 'draft' && document.kind === kind)
-      .flatMap(({ id, warehouse, lines }) => lines.map((one) => ({ id, warehouse, line: lineOf(refOf(one)), base: baseOf(one) ?? 0n })));
+      .flatMap(({ id, warehouse, lines }) => lines.map((one) => ({ id, warehouse, line: lineOf(refOf(one)), base: heldOn(one) })));
     const heldFor = ({ line }: InOrder) => {
       const own = held.filter((one) => one.line === line);
       for (const { id } of own) drafts.add(id);
@@ -827,6 +895,10 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     const bySupplier = new Map<string, OrderLine[]>();
     for (const { item, warehouse } of ticked) {
       const level = known(stock.levels.get(keyOf(item, warehouse)), `the reorder level of ${item} in ${warehouse}`);
+      if (stock.planning.isPlanned(item)) {
+        left.push({ item, warehouse, why: 'planned by need' });
+        continue;
+      }
       let quantity = stock.lookAt(level)?.suggested ?? 0n;
       const asking: string[] = [];
       for (const { order, line } of allLines('purchase')) {
@@ -858,6 +930,14 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     hasOpenLines: (warehouse: string) => allLines().some(({ order, line }) => line.warehouse === warehouse && openOf(order, line) > 0n),
   } satisfies typeof stock.orders);
 
+  stock.making.isActive = (supplier: string) => partnerOf('purchase', supplier).active !== false;
+  stock.outside.lines = (id: string, operation: number) => allLines('purchase')
+    .filter(({ order, line }) => order.status !== 'cancelled' && line.operation?.order === id && line.operation.line === operation)
+    .map(({ order, line }) => ({
+      order: order.id, line: line.line, open: openOf(order, line), canBeConfirmed: order.status === 'draft',
+      waiting: order.status === 'draft' && !line.confirmed ? baseOf(line) ?? 0n : 0n,
+    }));
+
   const beyond = () => {
     const goods = new Map(allLines('sales').flatMap(({ line }) =>
       line.warehouse !== null && line.reserved > 0n ? [[keyOf(line.item, line.warehouse), { item: line.item, warehouse: line.warehouse }] as const] : []));
@@ -883,6 +963,8 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     }),
     saveSupplier: (supplier: Partner, by = ADMINISTRATOR) => act(() => {
       allow(by, 'write master data');
+      const usedBy = supplier.active === false ? stock.making.uses('supplier', supplier.code) : undefined;
+      if (usedBy !== undefined) refuse(279, `${usedBy} has work done outside by ${supplier.code}`);
       suppliers.set(supplier.code, { ...supplier });
     }),
     /** Adds a price. There is one for each item, unit, currency, customer and day. */
@@ -950,6 +1032,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
         lines: order.lines.map((line, index) => ({
           line: line.line, item: line.item, quantity: line.quantity, unit: line.unit, warehouse: line.warehouse, due: line.due, for: line.for,
           confirmed: line.confirmed,
+          ...(line.operation ? { operation: { order: line.operation.order, number: stock.outside.operation(line.operation.order, line.operation).number }, paysScrap: line.paysScrap } : {}),
           ...(billing.installed ? { billed: formatDecimal(billing.billed({ order: id, line: line.line })), ...(seesPrices ? { taxRate: line.taxRate } : {}) } : {}),
           ...(seesPrices ? {
             price: line.price === null ? null : formatDecimal(line.price),
@@ -995,7 +1078,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     calls,
     /** For `bills.ts` and `money.ts`. */
     inside: {
-      customers, suppliers, orders, documents, orderOf, lineOf, partnerOf, notTaken, allLines, moved, movedOn, isLive, openOf, findPrice, findTaxRate, amountOf, written, fits,
+      customers, suppliers, supplierItems, saveOrder, orders, documents, orderOf, lineOf, partnerOf, notTaken, allLines, moved, movedOn, isLive, openOf, findPrice, findTaxRate, amountOf, written, fits,
     },
   };
 }
