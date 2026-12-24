@@ -641,6 +641,8 @@ export function createQuality(stock: Stock['inside'], trade: Trade['inside'], ma
       const isIts = ({ source }: Subject) => (source?.document === document && source.line === line) || source?.document === `${document}/${line}`;
       return [...[...inspections.values()].filter((one) => isIts(one) && isUnfinished(one)), ...[...holds.values()].filter((one) => isIts(one) && leftOf(one) > 0n)].map(({ id }) => id);
     },
+    waitingFrom: (document, line) => sum([...inspections.values()]
+      .filter((one) => one.isGoods && isUnfinished(one) && one.source?.document === document && one.source.line === line).map(({ quantity }) => quantity)),
     checkPlan: (plan) => void activePlan(plan),
   } satisfies typeof quality);
 

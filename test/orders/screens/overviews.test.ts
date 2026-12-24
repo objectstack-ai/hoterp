@@ -3,10 +3,11 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { PurchasingHome } from '../../../src/dashboards/purchasing-home.dashboard';
 import { SalesHome } from '../../../src/dashboards/sales-home.dashboard';
 import { day, PERMISSION_SETS, type Role } from '../../fixtures/stock-company';
+import { requesting } from '../../requests/acts';
 import { openGoods, type Goodsroom } from '../goods/acts';
 
 // The tiles of the overviews of Sales and Purchasing (docs/stages/02/design.md, *Screens*), asked for as the page asks. That a click lists what was counted: test/browser/orders-screens.spec.ts.
-const TILES = ['to_deliver_this_week', 'late_to_deliver', 'late_to_receive', 'to_reserve_by_hand', 'sales_orders_reopened', 'purchase_orders_reopened'] as const;
+const TILES = ['to_deliver_this_week', 'late_to_deliver', 'late_to_receive', 'to_reserve_by_hand', 'sales_orders_reopened', 'purchase_orders_reopened', 'requested_to_order'] as const;
 type Tile = (typeof TILES)[number];
 const WIDGETS = [...SalesHome.widgets, ...PurchasingHome.widgets];
 
@@ -101,16 +102,32 @@ describe('The overviews count what orders wait for', () => {
     }
   });
 
+  it('a requested line waits until it is ordered in full or its request is closed', async () => {
+    const requests = requesting(room);
+    const waiting = () => tile('requested_to_order', 'purchasing');
+    await requests.wanted([['DESK', 1]]);
+    const { id, lines: [desks] } = await requests.requested([['DESK', 4], ['SCREW', 100]]);
+    expect(await waiting()).toBe(2);
+    for (const quantity of [3, 1]) {
+      expect(await waiting()).toBe(2);
+      await room.confirmed('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity, purchase_request_line: desks }] });
+    }
+    expect(await waiting()).toBe(1);
+    await requests.asks('close', id);
+    expect(await waiting()).toBe(0);
+  });
+
   it('who may not read orders gets none of these numbers', async () => {
     const reads: Role[] = ['clerk', 'manager', 'sales', 'purchasing'];
     for (const role of Object.keys(PERMISSION_SETS) as Role[]) {
       const numbers = await Promise.all(TILES.map((id) => tile(id, role)));
-      expect([role, numbers]).toEqual([role, TILES.map(() => (reads.includes(role) ? 0 : 403))]);
+      // Everybody writes requests, and counts their own.
+      expect([role, numbers]).toEqual([role, TILES.map((id) => (reads.includes(role) || id === 'requested_to_order' ? 0 : 403))]);
     }
   });
 
   // The table is filled by the hourly check: test/orders/reserving/notice.test.ts has who gets its rows, test/browser/orders-reserving.spec.ts how it looks.
-  it('are these six and one table, and none of them asks by a price', () => {
+  it('are these seven and one table, and none of them asks by a price', () => {
     expect(WIDGETS.map(({ id }) => id).sort()).toEqual([...TILES, 'reserved_beyond_stock'].sort());
     for (const widget of WIDGETS) assert.doesNotMatch(JSON.stringify(widget), /price|discount|amount|total/);
   });
