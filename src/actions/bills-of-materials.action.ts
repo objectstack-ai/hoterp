@@ -61,13 +61,13 @@ const circleOf = async (product, materials) => {
   return undefined;
 };
 
-// PLATFORM-FREE: \`REFUSE_ALL\` of #118 does this but for the last sentence, which says how far it came. ⛔ Take that once it is here.
+// PLATFORM-FREE: \`REFUSE_ALL\` of #118 does this but for the first sentence, which says how far it came. ⛔ Take that once it is here.
 const refuse = (found, params) => {
   if (found.length === 1 && ticked.length === 1) throw { code: 'BILL_NOT_ACTIVATED', reason: found[0].reason, params: { ...params, ...found[0].params } };
   const reasons = found.slice(0, 5).map(({ reason, params: own }) => ({ reason, params: { ...params, ...own } }));
   if (found.length > 5) reasons.push({ reason: 'more', params: { count: String(found.length - 5) } });
-  if (done.length) reasons.push({ reason: 'others_active', params: { count: String(done.length), bills: listed(done) } });
-  else if (ticked.length > 1) reasons.push({ reason: 'none_active' });
+  if (done.length) reasons.unshift({ reason: 'others_active', params: { ...params, count: String(done.length), bills: listed(done) } });
+  else if (ticked.length > 1) reasons.unshift({ reason: 'none_active', params });
   throw { code: 'BILL_NOT_ACTIVATED', params, reasons };
 };
 const listed = (names) => names.slice(0, 20).join(', ') + (names.length > 20 ? ' …' : '');

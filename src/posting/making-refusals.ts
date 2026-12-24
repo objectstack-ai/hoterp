@@ -64,10 +64,10 @@ export const MAKING_REFUSALS = {
       batches: { message: 'Line {{line}}: {{material}} is kept in batches, so it is issued by hand.' },
       // items: 'DESK, TOP, DESK'
       circle: { message: '{{item}} would be made of itself: {{items}}.' },
-      // Several ticked in the list, as the last sentence. bills: 'DESK · 2, TOP · 1'
+      // Several ticked in the list, as the first sentence. bills: 'DESK · 2, TOP · 1'
+      others_active: { message: 'Activated ({{count}}): {{bills}}. Then {{item}} · {{version}} was refused, and those after it are as they were.' },
+      none_active: { message: '{{item}} · {{version}} was refused, and none of the others is activated.' },
       already_active: { message: 'It is already active.' },
-      others_active: { message: 'Activated before it ({{count}}): {{bills}}. Those after it are as they were.' },
-      none_active: { message: 'None of the others is activated.' },
       more: MORE,
     },
   },

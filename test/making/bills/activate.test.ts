@@ -197,15 +197,11 @@ describe('Activate', () => {
     const board = await bench.draftBill({ item: 'BOARD', lines: [{ item: 'OIL', quantity: 1 }] });
     const answer = await bench.pressTicked(BILL, 'erp_activate_bill', [newer.id, older.id, board.id, leg.id], 'production');
     expect(answer).toMatchObject({ ok: false, code: 'BILL_NOT_ACTIVATED' });
-    expect(answer.message).toContain('Version 1 of LEG is not activated.');
-    expect(answer.message).toContain('It has no materials yet.');
-    expect(answer.message).toContain('Activated before it (1): BOARD · 1. Those after it are as they were.');
+    expect(answer.message).toBe('Activated (1): BOARD · 1. Then LEG · 1 was refused, and those after it are as they were.\nIt has no materials yet. Add at least one.\nVersion 1 of LEG is not activated.');
     expect(await bench.statuses([board.id, leg.id, older.id, newer.id])).toEqual(['active', 'draft', 'draft', 'draft']);
     // The active one among them is refused like any other.
     const again = await bench.pressTicked(BILL, 'erp_activate_bill', [newer.id, board.id], 'production');
-    expect(again.message).toContain('Version 1 of BOARD is not activated.');
-    expect(again.message).toContain('It is already active.');
-    expect(again.message).toContain('None of the others is activated.');
+    expect(again.message).toBe('BOARD · 1 was refused, and none of the others is activated.\nIt is already active.\nVersion 1 of BOARD is not activated.');
     const versions = await Promise.all([older.id, newer.id].map(async (id) => (await bench.bill(id)).version));
     const inOrder = versions[0] < versions[1] ? [older.id, newer.id] : [newer.id, older.id];
     expect(await bench.pressTicked(BILL, 'erp_activate_bill', [newer.id, older.id], 'production')).toMatchObject({ ok: true, data: { bills: 'TOP · 1, TOP · 2' } });

@@ -31,7 +31,7 @@ is possible as long as whole pieces come out: 0.335 box of 200 is 67 screws, and
 - **Quantity** and **Unit**: for the quantity that the bill of materials makes, in the base unit of the item or in one of its other units. Under **Unit** enter its code, such as
   `XBX` for a box: see [Codes of Units](./erp_stock_master_data.md#codes-of-units).
 - **Waste** in percent is added to what a work order asks for. 4 legs with 5 percent for 100 tables are 420.
-- **How It Is Taken**: *When reported* takes the material out of stock by itself when somebody reports what was made. *By hand* means that somebody issues it. An item that
+- **How It Is Taken**: *When Reported* takes the material out of stock by itself when somebody reports what was made. *By Hand* means that somebody issues it. An item that
   is kept in batches is always issued by hand, because a report cannot know which batch was used.
 - **Operation** is the one that uses the material. Left empty, it is the first one that is reported.
 
@@ -49,8 +49,8 @@ retired version cannot be edited any more. Work orders that are there already st
 
 - **From then on the quantities are fixed.** When a box holds 250 screws instead of 200 one day, a version that was activated before still means 200. A new version takes
   what the box holds then.
-- **Several at once**: tick them in the list **Drafts** and press **Activate**. They are activated one after the other. When one is refused, those before it are active, and the
-  ones after it are still drafts. The message names how many are active, which one was refused, and why.
+- **Several at once**: tick them in the list **Drafts** and press **Activate**. They are activated one after the other, in the order of their item codes, and leave
+  the list. When one is refused, those before it are active, and the ones after it are still drafts. The message names those that are active, the one that was refused, and why.
 - **An old version** can be activated again. It has the quantities it had.
 - **The product, its base unit, its decimals and whether it has batches** cannot change any more once a version was activated, and neither can those of its materials.
 
@@ -59,7 +59,7 @@ When Activate refuses, the message names every line that has to be corrected. Of
 | It says | What to do |
 |---|---|
 | … is inactive | Choose another material, or ask whoever keeps the items to make it active again. |
-| … is kept in batches, so it is issued by hand | Set **How It Is Taken** to *By hand* on that line. |
+| … is kept in batches, so it is issued by hand | Set **How It Is Taken** to *By Hand* on that line. |
 | … is not reported | Tick **Reported** on the operation, or choose another one on the line. |
 | … no longer has the unit … | Choose another unit on that line. |
 | … would be made of itself | The way round is written there, such as *DESK, TOP, DESK*. One of these bills of materials names something that contains the product. |
@@ -111,13 +111,13 @@ TRAY · 1,10,Saw,SAW,5,40,yes,
 ```
 
 **4. Materials**, in the list of [materials](/_console/apps/app.objectstack.hoterp/erp_bill_of_materials_line). **Unit** is written like a base unit, such as *box*, and left empty it is the
-base unit. **How It Is Taken** is *When reported* or *By hand*, and may stay empty.
+base unit. **How It Is Taken** is *When Reported* or *By Hand*, and may stay empty.
 
 ```csv
 Bill of Materials,Item,Quantity,Unit,Waste,How It Is Taken,Operation
-TABLE · 1,BOARD,1,,0,When reported,
+TABLE · 1,BOARD,1,,0,When Reported,
 TABLE · 1,SCREW,0.16,box,5,,Assemble
-TRAY · 1,BOARD,1,,,By hand,
+TRAY · 1,BOARD,1,,,By Hand,
 ```
 
 Then open the list **Drafts**, look at a few of them, tick them and press **Activate**.
