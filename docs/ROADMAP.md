@@ -26,33 +26,20 @@ and the demo data in English only for now. The equipment half of stage 6 does no
 
 ## Where it stands
 
-As of 2026-12-24. No version is released yet. A stage that is being built has a tracking issue, which lists its cards and shows which are
-open; today those are [stage 1's](https://github.com/objectstack-ai/hoterp/issues/4) and [stage 2's](https://github.com/objectstack-ai/hoterp/issues/62).
+As of 2026-12-24. **Version 0.2.0 is released: stock.** A stage that is being built has a tracking issue, which lists its cards and shows which are
+open; today those are [stage 2's](https://github.com/objectstack-ai/hoterp/issues/62) and those of the stages whose first cards run beside it.
 
 | Stage | In short | State |
 |---|---|---|
 | 0 Foundation | done | done; one check is off until a platform release repairs it, [#19](https://github.com/objectstack-ai/hoterp/issues/19) |
-| 1 Stock | being accepted | built; being accepted, see below |
-| 2 Purchasing and sales | being built | design agreed by the product owner on 2026-12-23 ([design](stages/02/design.md)); being built beside the acceptance of stage 1, and merged after its release |
+| 1 Stock | released | released as 0.2.0 on 2026-12-24, see its [acceptance](stages/01/acceptance.md) |
+| 2 Purchasing and sales | being built | design agreed by the product owner on 2026-12-23 ([design](stages/02/design.md)); being built |
 | 3 Receivables and payables | designed | design agreed by the product owner on 2026-12-24 ([design](stages/03/design.md)); its code starts when stage 2 is done |
 | 4 Production | designed | design agreed by the product owner on 2026-12-24 ([design](stages/04/design.md)); its code starts after that of equipment |
 | 5 Planning and subcontracting | planned | not started; its design needs those of stages 2 and 4 |
 | 6 Quality and equipment | equipment designed, quality planned | equipment: design agreed by the product owner on 2026-12-24 ([design](stages/06-equipment/design.md)), its code starts after the orders of stage 2; quality not started |
 
 The website shows the column *In short*.
-
-Stage 1 in detail:
-
-- **Merged:** items, units, warehouses, customers and suppliers; import from a spreadsheet; receipts, issues and transfers; reversing and
-  copying; batches and expiry; stock counts; low-stock reminders; looking stock up now, on a past date and in the ledger; printed slips;
-  a demo company with two months of stock; a test of who may do what; what a second analysis of the design wanted changed before a customer's ledger exists
-  ([card](https://github.com/objectstack-ai/hoterp/issues/40)).
-- **Acceptance** on a clean installation ([card](https://github.com/objectstack-ai/hoterp/issues/15)): every number of the examples was right, alone and
-  with forty people at once.
-  Three of eleven checks failed, for a unit that was lost when a line is typed in, attached files that did not outlive an upgrade, and
-  words on screens and in the manual. The faults are open
-  [issues](https://github.com/objectstack-ai/hoterp/issues) and are being repaired.
-- **Then:** the failed checks again, and the release.
 
 A stage may be designed while an earlier one is still being built. Its code may be written while the stage before it is being accepted, and
 is merged once that one is released, so that no release holds half of the next stage. The next code is stage 2, then equipment, then the

@@ -37,7 +37,7 @@ empty. ⚠️ Where HotERP has run already, `docker compose down -v` comes first
 Restore with the version that made the backup, and update afterwards. Without a `backup-files.tar`, leave out its line.
 
 ```bash
-git checkout "$(cat backup-version.txt)" # to update later: git checkout main
+git checkout "$(cat backup-version.txt)"
 docker compose up -d --wait db
 docker compose exec -T db psql -q -v ON_ERROR_STOP=1 -U objectstack hoterp < backup.sql
 docker compose up -d --build

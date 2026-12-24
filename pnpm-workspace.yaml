@@ -1,5 +1,5 @@
 # Older pnpm needs this key; empty because this project is not a monorepo.
-packages: []
+packages: ["."]
 
 # Build-script approvals for pnpm 10.0–10.25, which do not read allowBuilds.
 onlyBuiltDependencies:
