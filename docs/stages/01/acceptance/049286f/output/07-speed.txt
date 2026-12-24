@@ -1,0 +1,35 @@
+049286f on a million ledger rows. A machine with 4 CPUs, PostgreSQL 16, nothing else running. Three runs each; the targets are the design's.
+
+issue of 20 lines                                366, 329, 334            ms | target 1000 | within
+receipt of 20 lines                              322, 309, 304            ms | target 1000 | within
+first of 20 lines                                269, 296, 270            ms | target 1000 | within
+transfer of 20 lines                             494, 428, 436            ms | target 1000 | within
+issue of 500 lines                               3711, 3516, 3524         ms | target 5000 | within
+receipt of 500 lines                             3392, 3504, 3541         ms | target 5000 | within
+first of 500 lines                               3881, 3455, 3642         ms | target 6000 | within
+transfer of 500 lines                            6205, 6928, 6851         ms | target 10000 | within
+reversal of a transfer of 500 lines              8214, 8749, 8796         ms | target 10000 | within
+Load Stock, 500 lines                            2188, 2130, 2169         ms | target 5000 | within
+posting a count of 500 lines, half differ        6547, 6587, 6918         ms | target 8000 | within
+erp_stock_balance?top=50&sort=item               51, 24, 25, 24, 23       ms | target 2000 | within
+erp_stock_ledger?top=50&sort=-posted_at          493, 169, 404, 166, 149  ms | target 2000 | within
+erp_stock_balance?top=50&filter={"on_hand":{"$   52, 43, 37, 39, 32       ms | target 2000 | within
+DONE Thu Dec 24 14:46:36 UTC 2026
+
+"first" is a receipt that makes a new balance for every line. In this run the balances of these items were there already from earlier runs.
+With new ones, 049286f: 4656, 4655, 4975 ms; fa64f5f6 on the same machine half an hour before: 4818, 4965, 4916 ms.
+
+######## Updated from fa64f5f6, item codes not filled in yet: the first posting of each balance writes its code
+receipt of 500 lines                             9021, 7932, 10289        ms | target 5000 | OVER     (fa64f5f6 beside it: 4006, 3635, 3922)
+transfer of 500 lines                            15952, 15655             ms | target 10000 | OVER
+A posting is given up after 30 seconds.
+
+######## A new code for an item, target 1000 ms with 100 rows and 10000 with 1000: issue 151
+at first: {"balances":2301,"balances_with_another_code":0,"levels":6,"levels_with_another_code":0}
+the code of an item with 100 rows changed: 1306, 1400, 1403 ms saved
+the code of an item with 1000 rows changed: 11450, 11728, 13672 ms saved
+the code of an item with 1001 rows changed: 132, 27, 37 ms refused: The code of CODE-1001-MY1NO3Q5 cannot change, because its stock and reorder levels together are more than 1,000 rows, and each holds the code.
+at the end: {"balances":4402,"balances_with_another_code":0,"levels":6,"levels_with_another_code":0}
+
+=== The first page of On Hand, 50 rows with stock, in the order of the item code, as the screen asks for it since #117. Build of 1c8c090, 54,719 balances
+sort=item_code: 271 124 134 95 99 92 144 120 96 ms

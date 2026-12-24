@@ -4,7 +4,7 @@ import { ORDERS } from '../posting/orders.js';
 import { POSTING_REFUSALS, postingBody } from '../posting/posting.js';
 import { refusals, type RefusalCode } from '../posting/refusals.js';
 import { ORDER_NUMBERS } from '../production/order-numbers.js';
-import { FILL_ORDER } from '../production/orders-as-saved.js';
+import { DELETE_LINES, FILL_ORDER } from '../production/orders-as-saved.js';
 import { WORK_ORDER_BUTTON_REFUSALS, WORK_ORDER_BUTTONS, WORK_ORDERS } from '../production/work-orders.js';
 
 /** The body of a button, behind the texts it uses, and what they and the button may refuse with. */
@@ -25,8 +25,7 @@ return ctx.api.transaction(async () => {
   if (order.first_released_at) throw { code: 'BILL_NOT_LOADED', params: { document } };
   if (!order.bill) throw { code: 'BILL_NOT_LOADED', reason: 'no_bill', params: { document } };
   const { makes: bill_makes, may_exceed_percent } = await ctx.api.object('erp_bill_of_materials').findOne({ where: { id: order.bill } });
-  // Materials first: they name operations.
-  for (const object of ['erp_work_order_material', 'erp_work_order_operation']) await ctx.api.object(object).delete({ multi: true, where: { work_order: id } });
+  await deleteLines(id);
   await Order.update({ id, bill_makes, may_exceed_percent });
   await fillOrder({ ...order, bill_makes }, await linesOfBill(order.bill));
 }, { require: true });
@@ -42,7 +41,7 @@ export const LoadBill = defineAction({
   visible: P`record.status == 'draft' && record.first_released_at == null && record.bill != null`,
   confirmText: 'Replace the materials and operations of {{ record.order_number }} by those of its bill of materials?',
   successMessage: 'The materials and operations are those of the bill of materials.',
-  ...button(FILL_ORDER + LOAD_BILL, 'BILL_NOT_LOADED'),
+  ...button(DELETE_LINES + FILL_ORDER + LOAD_BILL, 'BILL_NOT_LOADED'),
 });
 
 /**
@@ -141,10 +140,14 @@ return ctx.api.transaction(async () => {
 
   refuseFindings('WORK_ORDER_NOT_READY', document, findings);
 
+  // The day of what was posted last stays when the order is released again.
+  let posted = false;
+  if (order.first_released_at)
+    for (const object of ['erp_material_issue', 'erp_production_report']) posted ||= Boolean(await ctx.api.object(object).findOne({ where: { work_order: id, status: { $ne: 'draft' } }, fields: ['id'] }));
   const released = {
     order: {
       to_make_quantity: order.quantity, revision: (order.revision || 0) + 1, first_released_at: order.first_released_at || new Date().toISOString(),
-      changed_since_release: false, reopened_by: null, reopened_at: null, last_posted_on: today,
+      changed_since_release: false, reopened_by: null, reopened_at: null, ...(posted ? {} : { last_posted_on: today }),
     },
     // Only what changes: each material takes a call.
     materials: materials.flatMap((material) => {
@@ -370,6 +373,7 @@ return ctx.api.transaction(async () => {
   const { start_on, due_on } = { ...order, ...changes };
   if (start_on && due_on && dayOnly(due_on) < dayOnly(start_on)) throw { code: 'DUE_BEFORE_START', params: { due_on: dayOnly(due_on), start_on: dayOnly(start_on) } };
   if (Object.keys(changes).length) await Order.update({ id, ...changes });
+  if ('due_on' in changes) await ctx.api.object('erp_work_order_operation').update({ due_on: changes.due_on }, { multi: true, where: { work_order: id } });
 }, { require: true });
 `;
 

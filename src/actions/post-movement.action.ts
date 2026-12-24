@@ -35,7 +35,7 @@ const read = async () => {
   const today = String(movement.today).slice(0, 10);
   if (type !== 'transfer' && !REASONS[type].includes(reason)) throw { code: 'REASON_NOT_OF_TYPE', params: { document } };
   if (type !== 'transfer' && CORRECTIONS[reason] && !callerMay('erp_post_correction'))
-    throw { code: 'REASON_NOT_ALLOWED', params: { reason: CORRECTIONS[reason] } };
+    throw { code: 'REASON_NOT_ALLOWED' };
   if (type !== 'transfer' && reason === 'other' && !(movement.note || '').trim()) throw { code: 'NOTE_MISSING', params: { document } };
 
   const from = type === 'receipt' ? null : movement.from_warehouse;

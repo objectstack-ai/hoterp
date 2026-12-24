@@ -68,9 +68,11 @@ Kept by the system besides, and written by nobody else: on a job, its number wit
 since when it is overdue (part of the key of that notice, as *low since* is in rule 25), and *machine stands still*, a copy of
 what the machine says, because a list is sorted only by fields of its own; on a step and a part of a job, whether the system
 put it there, from the plan or from the job that found the repair; on a job and a plan, the last place given to a step and to
-a part. Every step and part has a place in its list: a new one comes last, a person can move it, and the place of a deleted
-line is not given again. *Machine stands still* is written on every unfinished job of a machine by whatever begins or ends a
-standstill of it, in the same transaction; a new job and a reopened one take it from the machine.
+a part. Every step and part has a place in its list: a new one comes last, and a person can move it. A place says only the
+order: the line grid numbers all lines of the list again when one is added, moved or deleted there, so a place never names a
+line, and it can change on a line that cannot be changed otherwise. *Machine stands still* is written on every unfinished job
+of a machine by whatever begins or ends a standstill of it, in the same transaction; a new job and a reopened one take it from
+the machine.
 
 Every document number has six digits, as in stage 1. *Hours worked* is above zero, with at most 2 decimals. *First due at* and
 the run before are zero or more, with at most 2 decimals. A part is a stock item and its quantity follows rule 1; rule 2 is
@@ -103,8 +105,9 @@ While a job is unfinished, a technician or a manager can take a line off it agai
 added, and any part that has not been asked for (rule 172), also one that came from the plan, because a part that is not
 needed this time would otherwise be asked for with every Ask for Parts. A step that the system put there stays, with the words
 it has: one from the plan gets the result *does not apply* when it is not done, and one that came with a repair (rule 165)
-says what is to be repaired. A step that has gone into a repair stays too; if a person added it, its words can still be
-changed, because the repair has its own. The steps and parts of a plan are the manager's to change and to delete at any time.
+says what is to be repaired. The screen shows those words as text only, and other words sent past it are ignored, as a line
+number is in stage 1. A step that has gone into a repair stays too; if a person added it, its words can still be changed,
+because the repair has its own. The steps and parts of a plan are the manager's to change and to delete at any time.
 
 Equipment is deleted only while nothing names it: no job, plan, standstill, reading or stock movement, a draft included. So a
 machine that was entered by mistake loses its plans, its standstills and its readings first, and one that has a job or a
@@ -235,8 +238,8 @@ posted movement stays for good and is made inactive. A group that has machines i
 172. A technician writes the parts on the job; those of the plan are there already. **Ask for Parts**, on an open job or one in
      progress, with a warehouse, puts every part that has not been asked for on one draft issue with the reason *own use* that
      names the job, one line each, and tells the warehouse's keeper. Stock hands them out and posts, as any issue: rules 1 to 17
-     apply unchanged. A part that has been asked for cannot be changed or deleted; when its line or draft is deleted, or its
-     issue is reversed, it can be asked for again. Nothing left to ask for: no draft is made.
+     apply unchanged. A part that has been asked for cannot be changed or deleted, only moved in the list; when its line or
+     draft is deleted, or its issue is reversed, it can be asked for again. Nothing left to ask for: no draft is made.
 173. An issue with the reason *own use* and a receipt with the reason *brought back* may name a machine, or a job and then has
      the job's machine. On any other movement both fields are emptied when it is saved, as stage 1 empties what a type has no
      use for. The job may be in any state: parts are often written down afterwards. Parts brought back unused are such a

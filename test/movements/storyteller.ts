@@ -2,7 +2,8 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { PostMovement } from '../../src/actions/post-movement.action';
 import { day } from '../fixtures/stock-company';
 import { createModel, type Again, type Model } from '../oracle/model';
-import { play, settle, story, world, type Kind, type Step } from '../oracle/story';
+import { play, settle, story, world, type Kind, type Step, type World } from '../oracle/story';
+import type { TradeKind, TradeStep } from '../oracle/trade-story';
 import type { Answer } from '../kit/app';
 import { openStockroom } from './stockroom';
 
@@ -22,14 +23,26 @@ export interface Stage {
   /** The code of a unit of the story. */
   unitOf: (name: string) => string;
 }
+type AnyStep = Step | TradeStep;
 /** Does one step in the app. `again`: the goods it answers are to be counted again. */
-type Act<Does extends Step['do']> = (step: Extract<Step, { do: Does }>, stage: Stage) => Promise<{ ok: boolean; again?: string }>;
-export type Acts = { [Does in Step['do']]?: Act<Does> };
+type Act<Does extends AnyStep['do']> = (step: Extract<AnyStep, { do: Does }>, stage: Stage) => Promise<{ ok: boolean; again?: string; message?: string }>;
+export type Acts = { [Does in AnyStep['do']]?: Act<Does> };
+
+/** What a story with orders needs on top: `test/orders/storyteller.ts`. */
+export interface Trade {
+  switches: Partial<Record<TradeKind, boolean>>;
+  /** Before every story, on the empty stockroom. */
+  prepare: (room: Stage['room'], places: World, unitOf: Stage['unitOf']) => Promise<void>;
+  /** Steps whose card is not built yet. The second calculation has done the step, and the app is brought to where that is. */
+  follow?: { [Does in AnyStep['do']]?: (step: Extract<AnyStep, { do: Does }>, stage: Stage, model: Model) => Promise<void> };
+  /** After every step that was accepted. */
+  same: (stage: Stage, model: Model) => Promise<void>;
+}
 
 /** An action refuses with one of these codes: those it declares, unless a story also presses a button the platform keeps from the caller. */
 export const refusedWith = (answer: Answer, codes: string[]) => {
   if (!answer.ok) expect(codes, answer.message).toContain(answer.code);
-  return { ok: answer.ok, again: answer.data?.count_again as string | undefined };
+  return { ok: answer.ok, again: answer.data?.count_again as string | undefined, message: answer.message };
 };
 
 export const ACTS: Acts = {
@@ -101,7 +114,7 @@ export const expectSameStock = async (room: Stage['room'], model: Model, documen
 
 /** The goods the second calculation wants counted again, as the app names them. Counts have a number there and a name in the story. */
 const named = (again: Again[] = []) =>
-  again.map(({ item, batch, warehouse }) => item + (batch === null ? '' : ` (${batch})`) + (warehouse ? ` in ${warehouse}` : '')).sort();
+  again.map(({ item, batch, warehouse }) => item + (batch === null ? '' : ` (${batch})`) + (warehouse ? ` @ ${warehouse}` : '')).sort();
 
 /**
  * Tells random stories to the app and to the second calculation (test/oracle/README.md), and compares every answer, balance and ledger
@@ -110,10 +123,10 @@ const named = (again: Again[] = []) =>
  */
 export const tellStories = (
   title: string,
-  { kinds, acts, seeds }: { kinds?: Partial<Record<Kind, boolean>>; acts?: Acts; seeds?: number[] } = {},
+  { kinds, acts, seeds, length = LENGTH, trade }: { kinds?: Partial<Record<Kind, boolean>>; acts?: Acts; seeds?: number[]; length?: number; trade?: Trade } = {},
 ) => describe(title, () => {
   const today = day();
-  const places = world(today);
+  const places = world(today, trade !== undefined);
   const unitOf = (name: string) => `STORY_${name.toUpperCase()}`;
   const does = { ...ACTS, ...acts };
   let room: Stage['room'];
@@ -132,8 +145,8 @@ export const tellStories = (
     for (const { code, parent } of places.groups) {
       room.know(code, (await room.create('masterData', 'erp_item_group', { name: code, parent_group: parent && room.idOf(parent) })).id);
     }
-    for (const { code, group, unit, decimals, batches = false, units = {} } of places.items) {
-      const values = { code, name: code, item_group: room.idOf(group), base_unit: unitOf(unit), decimals, batch_tracked: batches };
+    for (const { code, group, unit, decimals, batches = false, kind = 'stock', units = {} } of places.items) {
+      const values = { code, name: code, item_group: room.idOf(group), base_unit: unitOf(unit), decimals, batch_tracked: batches, kind };
       const item = (await room.create('masterData', 'erp_item', values)).id;
       room.know(code, item);
       for (const [name, holds] of Object.entries(units)) {
@@ -152,6 +165,7 @@ export const tellStories = (
     await room.call('masterData', 'PATCH', `/data/erp_item/${room.idOf('LAMP')}`, { active: true });
     for (const { code, units = {} } of places.items) for (const [name, holds] of Object.entries(units)) await room.unitHolds(code, unitOf(name), Number(holds));
     for (const { item, number, expires } of places.batches) await room.batch(item, number, expires);
+    await trade?.prepare(room, places, unitOf);
   });
 
   it.each(process.env.STORIES ? SEEDS : (seeds ?? SEEDS))('seed %i', async (seed) => {
@@ -160,7 +174,8 @@ export const tellStories = (
     settle(model, places);
     const documents: Stage['documents'] = new Map();
 
-    const told = story({ seed, today, length: LENGTH, kinds: { count: false, reversal: false, 'fill batches': false, ...kinds } });
+    const told = story({ seed, today, length, kinds: { count: false, reversal: false, 'fill batches': false, ...kinds }, trade: trade?.switches ?? false });
+    const stage: Stage = { room, documents, moments, unitOf };
     let posted = 0;
     for (const [i, step] of told.entries()) {
       const act = does[step.do] as Act<any> | undefined;
@@ -171,18 +186,27 @@ export const tellStories = (
         vi.setSystemTime(Date.now() + 1000);
         continue;
       }
+      const follow = trade?.follow?.[step.do] as ((step: AnyStep, stage: Stage, model: Model) => Promise<void>) | undefined;
+      if (!act && follow) {
+        moments.push(Date.now());
+        if (play(model, step, moments, places).ok) await follow(step, stage, model);
+        vi.setSystemTime(Date.now() + 1000);
+        continue;
+      }
       if (!act) throw new Error(`No such step here: ${step.do}`);
-      const { ok, again } = await act(step, { room, documents, moments, unitOf });
+      const { ok, again, message } = await act(step, stage);
       moments.push(Date.now());
       const expected = play(model, step, moments, places);
-      expect(ok, `step ${i}, ${JSON.stringify(step)}: the second calculation says ${JSON.stringify(expected)}`).toBe(expected.ok);
+      expect(ok, `step ${i}, ${JSON.stringify(step)}: ${message ?? ''} The second calculation says ${JSON.stringify(expected)}`).toBe(expected.ok);
       const inApp = again?.split(', ').map((goods) => goods.replace(/ \(SC-\d+\)$/, '')).sort() ?? [];
       expect(inApp, `step ${i}, ${JSON.stringify(step)}`).toEqual(expected.ok ? named(expected.again) : []);
+      if (ok && trade) await trade.same(stage, model).catch((error) => { throw new Error(`After step ${i}, ${JSON.stringify(step)}`, { cause: error }); });
       vi.setSystemTime(Date.now() + 1000);
-      if (ok && ['post', 'post count', 'reverse'].includes(step.do)) posted++;
+      if (ok && ['post', 'post count', 'reverse', 'post document', 'reverse document'].includes(step.do)) posted++;
     }
-    expect(posted).toBeGreaterThan(20);
+    // Orders take many of the steps.
+    expect(posted).toBeGreaterThan(trade ? 10 : 20);
 
     await expectSameStock(room, model, documents);
-  }, 180_000);
+  }, 300_000);
 });

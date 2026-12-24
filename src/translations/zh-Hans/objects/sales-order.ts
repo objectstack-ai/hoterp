@@ -28,8 +28,15 @@ export const erp_sales_order: ObjectTranslationData = {
     erp_confirm_sales_order: { ...CONFIRM, refusals: refusalsOf(ConfirmSalesOrder) },
     erp_deliver: {
       label: '发货',
-      description: '为现在可以发的货物生成发货单草稿。',
-      successMessage: '已生成发货单草稿 {{ result.delivery_number }}，包含现在可以发的货物。',
+      description: '为现在可以发的货物生成发货单草稿，每个仓库一张。',
+      successMessage: '已生成发货单草稿 {{ result.drafts }}，包含现在可以发的货物。',
+      outcomeMessages: {
+        several: '已生成发货单草稿 {{ result.drafts }}，包含现在可以发的货物，每个仓库一张。',
+        not_on_hand: '已生成发货单草稿 {{ result.drafts }}，包含现在可以发的货物。没有库存：{{ result.not_on_hand }}。',
+        held: '已生成发货单草稿 {{ result.drafts }}，包含现在可以发的货物。未包含：{{ result.left_out }}，已由 {{ result.held_by }} 占用。',
+        held_and_not_on_hand:
+          '已生成发货单草稿 {{ result.drafts }}，包含现在可以发的货物。未包含：{{ result.left_out }}，已由 {{ result.held_by }} 占用。没有库存：{{ result.not_on_hand }}。',
+      },
       refusals: refusalsOf(Deliver),
     },
     erp_reserve_stock: {

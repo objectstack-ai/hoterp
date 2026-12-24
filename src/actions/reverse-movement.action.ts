@@ -31,7 +31,7 @@ return ctx.api.transaction(async () => {
   if (reversed !== 1)
     throw { code: original.status === 'reversal' ? 'IS_A_REVERSAL' : original.status === 'draft' ? 'NOT_POSTED' : 'ALREADY_REVERSED', params: { document } };
   if (CORRECTIONS[reason] && !callerMay('erp_post_correction'))
-    throw { code: 'REASON_NOT_ALLOWED', reason: 'reversing', params: { reason: CORRECTIONS[reason] } };
+    throw { code: 'REASON_NOT_ALLOWED', reason: 'reversing' };
 
   const today = String(original.today).slice(0, 10);
   const document_date = String(original.movement_date).slice(0, 10);

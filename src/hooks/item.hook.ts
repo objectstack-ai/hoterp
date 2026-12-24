@@ -1,41 +1,50 @@
 import { P } from '@objectstack/spec';
 import { defineHook } from '@objectstack/spec/data';
+import { DELETE_EACH } from '../posting/delete-each.js';
 import { refusals } from '../posting/refusals.js';
 import { WRITE_EACH } from '../posting/write-each.js';
 import { keptOnBills, keptOnWorkOrders } from '../production/items-in-making.js';
 
 /**
- * Rule 4: once an item has a ledger row, its base unit, decimals and batch tracking stay. Its code may change at any time, and then the rows
- * that hold a copy of it to be sorted by get the new one: the reorder levels, and the balances with their base unit. The prices and the supplier
- * items follow after the item's own row (stored-item-code.hook.ts).
+ * Rule 4: once an item has a ledger row, its base unit, decimals and batch tracking stay. Rule 50: so does whether it is a service, and once a line of an
+ * order names the item, its kind, base unit and decimals stay too. The ledger is looked at first. A line of an order that is saved in the same instant
+ * stores the base unit it found, and Confirm refuses it when the item has another one. What has reorder levels becomes no service: a minimum that
+ * somebody entered does not disappear beside another change.
+ *
+ * Its code may change at any time, and then the rows that hold a copy of it to be sorted by get the new one: the reorder levels, and the balances
+ * with their base unit. The prices and the supplier items follow after the item's own row (stored-item-code.hook.ts).
  *
  * A ledger row is never deleted, so one that is there refuses at once. Without one the balance rows of the item are written, in the
  * order of their ids like posting does, and then the ledger is looked at again. So this waits for a posting under way and sees its
  * ledger rows, and a posting that waits for this looks at the item again. Two changes of one item wait for each other the same way.
  * How the rows are written: src/posting/write-each.ts.
  *
- * With 1,000 rows it takes 9 seconds on PostgreSQL. More are refused, until the platform writes many rows in one call:
+ * With 1,000 rows it takes 5 seconds on PostgreSQL. More are refused, until the platform writes many rows in one call:
  * objectstack-ai/objectstack#44290.
  *
  * ⛔ What an activated bill of materials or a work order adds (stage 4) is in src/production/items-in-making.ts.
  */
 export const KeepItemThatMoved = defineHook({
   name: 'erp_item_that_moved',
-  label: 'An item that has moved keeps its base unit, decimals and batches, and its stock has its code',
+  label: 'An item that has moved or was ordered keeps its kind, base unit and decimals, and its stock has its code',
   object: 'erp_item',
   events: ['beforeUpdate'],
   priority: 200, // after the hook that puts the code in capitals
-  condition: P`record.code != previous.code || record.base_unit != previous.base_unit || record.decimals != previous.decimals || record.batch_tracked != previous.batch_tracked`,
+  condition: P`record.code != previous.code || record.base_unit != previous.base_unit || record.decimals != previous.decimals || record.batch_tracked != previous.batch_tracked || record.kind != previous.kind`,
   runAs: 'system', // nobody writes a balance, and who keeps the items does not see the ledger
-  refusals: refusals('ITEM_HAS_MOVED', 'BASE_UNIT_IS_OTHER_UNIT', 'ITEM_HAS_BATCHES', 'ITEM_CODE_ON_TOO_MANY_ROWS', 'ITEM_IS_MADE'),
+  refusals: refusals('ITEM_HAS_MOVED', 'BASE_UNIT_IS_OTHER_UNIT', 'KIND_STAYS', 'ITEM_IS_ORDERED', 'ITEM_HAS_BATCHES', 'ITEM_CODE_ON_TOO_MANY_ROWS', 'ITEM_IS_MADE'),
   body: {
     language: 'js',
     source: `${WRITE_EACH}
       const { previous } = ctx;
       const item = previous.id;
-      const { code, base_unit, decimals, batch_tracked } = { ...previous, ...ctx.input };
+      const next = { ...previous, ...ctx.input };
+      const { code, base_unit, decimals, batch_tracked } = next;
+      const isService = ({ kind }) => kind === 'service'; // without a kind it is from before there were services, and is stock
+      const otherKind = isService(next) !== isService(previous);
       const recoded = typeof code === 'string' && code !== '' && code !== previous.code; // the platform refuses an empty one
-      const keptOtherwise = base_unit !== previous.base_unit || Number(decimals) !== Number(previous.decimals) || Boolean(batch_tracked) !== Boolean(previous.batch_tracked);
+      const otherUnit = base_unit !== previous.base_unit || Number(decimals) !== Number(previous.decimals);
+      const keptOtherwise = otherKind || otherUnit || Boolean(batch_tracked) !== Boolean(previous.batch_tracked);
       const Balance = ctx.api.object('erp_stock_balance');
       const Level = ctx.api.object('erp_reorder_level');
       if (recoded) {
@@ -45,12 +54,18 @@ export const KeepItemThatMoved = defineHook({
       }
       if (keptOtherwise && (await ctx.api.object('erp_item_unit').findOne({ where: { item, unit: base_unit } })))
         throw { code: 'BASE_UNIT_IS_OTHER_UNIT', params: { item: code } };
+      const params = { item: code };
       const refuseIfMoved = async () => {
-        if (keptOtherwise && (await ctx.api.object('erp_stock_ledger').findOne({ where: { item }, fields: ['id'] }))) throw { code: 'ITEM_HAS_MOVED', params: { item: code } };
+        if (!keptOtherwise) return;
+        if (await ctx.api.object('erp_stock_ledger').findOne({ where: { item }, fields: ['id'] })) throw { code: otherKind ? 'KIND_STAYS' : 'ITEM_HAS_MOVED', params };
+        if (!otherKind && !otherUnit) return;
+        for (const line of ['erp_sales_order_line', 'erp_purchase_order_line'])
+          if (await ctx.api.object(line).findOne({ where: { item }, fields: ['id'] })) throw { code: otherKind ? 'KIND_STAYS' : 'ITEM_IS_ORDERED', params };
       };
       await refuseIfMoved();
       if (previous.batch_tracked && !batch_tracked && (await ctx.api.object('erp_batch').findOne({ where: { item }, fields: ['id'] })))
-        throw { code: 'ITEM_HAS_BATCHES', params: { item: code } };
+        throw { code: 'ITEM_HAS_BATCHES', params };
+      if (otherKind && isService(next) && (await Level.findOne({ where: { item }, fields: ['id'] }))) throw { code: 'KIND_STAYS', reason: 'levels', params };
       if (recoded) await writeEach(Level, item, { item_code: code });
       if (recoded || keptOtherwise) await writeEach(Balance, item, { item_code: code, unit: base_unit });
       await refuseIfMoved();
@@ -103,13 +118,13 @@ export const DeleteUnusedItem = defineHook({
   runAs: 'system', // who keeps the items may not delete a reorder level
   body: {
     language: 'js',
-    source: `
+    source: `${DELETE_EACH}
       const item = ctx.previous.id;
-      await ctx.api.object('erp_reorder_level').delete({ multi: true, where: { item } });
+      await deleteEach(ctx.api.object('erp_reorder_level'), { item });
       if (await ctx.api.object('erp_stock_ledger').findOne({ where: { item }, fields: ['id'] })) return;
-      await ctx.api.object('erp_stock_balance').delete({ multi: true, where: { item, on_hand: 0 } });
+      await deleteEach(ctx.api.object('erp_stock_balance'), { item, on_hand: 0 });
     `,
     capabilities: ['api.read', 'api.write'],
-    timeoutMs: 5_000,
+    timeoutMs: 30_000,
   },
 });
