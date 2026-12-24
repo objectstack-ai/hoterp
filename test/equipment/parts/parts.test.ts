@@ -170,6 +170,24 @@ describe('Parts of a maintenance job', () => {
     expect(await parts.removePart(belt.id)).toMatchObject({ ok: false, status: 409, message: expect.stringContaining('BELT has been asked for on') });
   });
 
+  it('its unit alone cannot change either', async () => {
+    const { id } = await room.job({ machine: 'SAW', parts: [['OIL', 1]] });
+    const { data: { movement_number } } = await parts.ask(id);
+    const oil = await parts.partNamed(id, 'OIL');
+    expect(await parts.changePart(oil.id, { unit: UNITS.usGallon })).toMatchObject({ ok: false, status: 409, message: expect.stringContaining(`OIL has been asked for on ${movement_number}`) });
+    expect(await parts.partNamed(id, 'OIL')).toMatchObject({ unit: UNITS.litre });
+  });
+
+  it('an item that has become a service since it was put on the job is not asked for, and neither is anything beside it', async () => {
+    const setup = await room.create('masterData', 'erp_item', { code: 'SETUP', name: 'Setup', base_unit: UNITS.piece, decimals: 0 });
+    const { id } = await room.job({ machine: 'SAW', parts: [['BELT', 1]] });
+    expect(await room.call('technician', 'POST', '/data/erp_maintenance_job_part', { maintenance_job: id, item: setup.id, quantity: 1 })).toMatchObject({ ok: true });
+    expect(await room.call('masterData', 'PATCH', `/data/erp_item/${setup.id}`, { kind: 'service' })).toMatchObject({ ok: true });
+    expect(await parts.ask(id)).toMatchObject({ ok: false, message: 'Line 2: SETUP is a service, and a service is never in stock.' });
+    expect(await room.rows('erp_stock_movement')).toEqual([]);
+    expect(await parts.partNamed(id, 'BELT')).toMatchObject({ movement_line: null, asked_document: null });
+  });
+
   it('a draft that asks for parts goes on like any other: lines get the next numbers, and what cannot be posted is put right there', async () => {
     await room.receive('MAIN', [{ item: 'OIL', quantity: 20 }, { item: 'BELT', quantity: 9 }]);
     const { id } = await room.job({ machine: 'SAW' });
