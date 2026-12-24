@@ -23,13 +23,12 @@ test.beforeAll(async () => {
   await room.call('masterData', 'PATCH', `/data/erp_item/${room.idOf('DESK')}`, { barcode: BARCODE });
   await room.receive('MAIN', [{ item: 'DESK', quantity: 40 }, { item: 'SCREW', quantity: 1000 }]);
   await room.receive('SHOP', [{ item: 'DESK', quantity: 3 }]);
-  const ordered = { order_date: day(-30) };
-  await room.confirmed('sales', { ...ordered, with: 'NORTH', lines: [{ item: 'DESK', quantity: 4, promised_on: day(-3) }, { item: 'SCREW', quantity: 2, promised_on: day() }] }); // SO-000001
-  await room.confirmed('sales', { ...ordered, with: 'SOUTH', lines: [{ item: 'DESK', quantity: 30, promised_on: day(20) }, { item: 'OIL', quantity: 5 }] }); // SO-000002
-  await room.confirmed('sales', { ...ordered, with: 'NORTH', reserve_stock: 'by_hand', lines: [{ item: 'DESK', quantity: 8, promised_on: day(15) }, { item: 'ASSEMBLY', quantity: 2, promised_on: day(-1) }] }); // SO-000003
-  await room.did('sales', 'reopen', await room.confirmed('sales', { ...ordered, with: 'SOUTH', lines: [{ item: 'DESK', quantity: 1 }] })); // SO-000004
-  await room.confirmed('purchase', { ...ordered, with: 'MILL', lines: [{ item: 'DESK', quantity: 25, expected_on: day(-2) }, { item: 'SCREW', quantity: 5, expected_on: day(6) }] }); // PO-000001
-  await room.did('purchase', 'reopen', await room.confirmed('purchase', { ...ordered, with: 'PAINTCO', lines: [{ item: 'OIL', quantity: 20 }] })); // PO-000002
+  await room.confirmed('sales', { order_date: day(-30), with: 'NORTH', lines: [{ item: 'DESK', quantity: 4, promised_on: day(-3) }, { item: 'SCREW', quantity: 2, promised_on: day() }] }); // SO-000001
+  await room.confirmed('sales', { order_date: day(-30), with: 'SOUTH', lines: [{ item: 'DESK', quantity: 30, promised_on: day(20) }, { item: 'OIL', quantity: 5 }] }); // SO-000002
+  await room.confirmed('sales', { order_date: day(-30), with: 'NORTH', reserve_stock: 'by_hand', lines: [{ item: 'DESK', quantity: 8, promised_on: day(15) }, { item: 'ASSEMBLY', quantity: 2, promised_on: day(-1) }] }); // SO-000003
+  await room.did('sales', 'reopen', await room.confirmed('sales', { order_date: day(-30), with: 'SOUTH', lines: [{ item: 'DESK', quantity: 1 }] })); // SO-000004
+  await room.confirmed('purchase', { order_date: day(-30), with: 'MILL', lines: [{ item: 'DESK', quantity: 25, expected_on: day(-2) }, { item: 'SCREW', quantity: 5, expected_on: day(6) }] }); // PO-000001
+  await room.did('purchase', 'reopen', await room.confirmed('purchase', { order_date: day(-30), with: 'PAINTCO', lines: [{ item: 'OIL', quantity: 20 }] })); // PO-000002
 });
 test.afterAll(() => room?.close());
 test.use({ actionTimeout: 10_000 });
@@ -55,8 +54,8 @@ const TILES = {
     ['Orders to Confirm Again', ['PO-000002']],
   ],
 } as const;
-const records = (page: Page, desktop: boolean, scope = page.locator('main')) =>
-  desktop ? scope.getByRole('row').filter({ has: page.getByRole('cell') }).filter({ hasText: /[SP]O-\d{6}/ }) : scope.getByText(/^[SP]O-\d{6}( · \d+)?$/);
+/** The records of a list: rows on a computer, cards on a phone. */
+const records = (page: Page, desktop: boolean) => page.getByRole(desktop ? 'row' : 'button').filter({ hasText: /[SP]O-\d{6}/ });
 /** The menu of one line of a list: on a computer under its ticked box, on a phone behind ⋮. */
 const pressOnLine = async (page: Page, desktop: boolean, line: string, name: string) => {
   const [order, number] = line.split(' · ');
@@ -103,8 +102,7 @@ for (const [screen, use] of SCREENS) {
       await page.getByRole('button', { name: 'Item', exact: true }).first().click();
       await page.getByRole('button', { name: 'Search Item…' }).click();
       await page.getByRole('textbox', { name: 'Search Item…' }).fill('Screw');
-      await page.getByText('Screw', { exact: true }).last().click();
-      await page.keyboard.press('Escape');
+      await page.getByRole('checkbox', { name: 'Screw' }).click();
       await expect(lines).toHaveCount(1);
       await expect(lines).toContainText('SO-000001');
     });
@@ -117,6 +115,10 @@ for (const [screen, use] of SCREENS) {
       await expect(table.getByRole('row', { name: 'MAIN 40 40 35 5 25 22' })).toBeVisible();
       await expect(table.getByRole('row', { name: 'SHOP 3 3 0 3 0 3' })).toBeVisible();
       await shot(page, `${screen}-stock-by-warehouse`);
+      // Upright, the table is wider than a phone (https://github.com/objectstack-ai/objectstack/issues/44801). The manual says to turn it.
+      if (!desktop) await page.setViewportSize({ width: 844, height: 390 });
+      await expect(table.getByRole('columnheader', { name: 'Projected' })).toBeInViewport({ ratio: 1 });
+      if (!desktop) await shot(page, `${screen}-turned-stock-by-warehouse`);
     });
   });
 }
@@ -135,7 +137,7 @@ for (const [screen, use] of SCREENS) {
     test.use(use);
 
     test('Sales releases a line from the list Reserved', async ({ page }) => {
-      const order = await room.confirmed('sales', { with: 'NORTH', lines: [{ item: 'SCREW', quantity: 7, promised_on: day(-9) }] });
+      const order = await room.confirmed('sales', { order_date: day(-30), with: 'NORTH', lines: [{ item: 'SCREW', quantity: 7, promised_on: day(-9) }] });
       await openAs(page, room.app, people.erp_sales, 'erp_sales_order_line/view/reserved');
       await expect(page.getByText(new RegExp(`^${order.number}`)).first()).toBeVisible();
       await shot(page, `${screen}-reserved`);
@@ -147,7 +149,7 @@ for (const [screen, use] of SCREENS) {
     });
 
     test('a clerk delivers one line of an order from the list, and posts it', async ({ page }) => {
-      const order = await room.confirmed('sales', { with: 'SOUTH', lines: [{ item: 'SCREW', quantity: 6, promised_on: day(-9) }, { item: 'DESK', quantity: 1, promised_on: day(-8) }] });
+      const order = await room.confirmed('sales', { order_date: day(-30), with: 'SOUTH', lines: [{ item: 'SCREW', quantity: 6, promised_on: day(-9) }, { item: 'DESK', quantity: 1, promised_on: day(-8) }] });
       await openAs(page, room.app, people.erp_stock_clerk, 'erp_sales_order_line/view/to_deliver');
       await expect(page.getByText(new RegExp(`^${order.number}`)).first()).toBeVisible();
       await pressOnLine(page, desktop, `${order.number} · 1`, 'Deliver');
@@ -192,18 +194,30 @@ for (const [screen, use] of SCREENS) {
         ['erp_purchase_order_line/view/to_receive', '待收货', 'erp_stock_clerk'],
       ] as const)
         test(`${path} is ${heading}`, async ({ page }) => {
-          await page.goto(`${room.app.origin}/_console/`);
-          await page.locator('input[type=email]').fill(people[by].email);
-          await page.locator('input[type=password]').fill(people[by].password);
-          await page.keyboard.press('Enter');
-          await expect(page).toHaveURL(/\/apps\//, { timeout: 30_000 });
-          await expect(page.locator('input[type=password]')).toBeHidden();
-          await page.goto(`${room.app.origin}/_console/apps/app.objectstack.hoterp/${path}`);
+          await openInChinese(page, people[by], path);
           await expect(page.getByText(heading, { exact: true }).last()).toBeVisible();
           await shot(page, `${screen}-zh-${path.split('/').at(-1)}`);
         });
+
+      test('the stock of an item by warehouse', async ({ page }) => {
+        await openInChinese(page, people.erp_sales, `erp_item/record/${room.idOf('DESK')}`);
+        await page.getByRole('button', { name: '各仓库库存' }).click();
+        await expect(page.getByRole('dialog').getByRole('columnheader', { name: '仓库' })).toBeVisible();
+        await shot(page, `${screen}-zh-stock-by-warehouse`);
+      });
     });
   });
+}
+
+/** As `openAs`, whose names of the fields are English. */
+async function openInChinese(page: Page, { email, password }: User, path: string) {
+  await page.goto(`${room.app.origin}/_console/`);
+  await page.locator('input[type=email]').fill(email);
+  await page.locator('input[type=password]').fill(password);
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/apps\//, { timeout: 30_000 });
+  await expect(page.locator('input[type=password]')).toBeHidden();
+  await page.goto(`${room.app.origin}/_console/apps/app.objectstack.hoterp/${path}`);
 }
 
 /** Presses Post on a document and says yes. */
