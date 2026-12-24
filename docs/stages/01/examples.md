@@ -531,7 +531,7 @@ Added on 2026-12-24, after the second analysis of the design.
 
 ### EX-01-53 A movement reversed after the count
 
-Receive 100 DESK into MAIN, and 10 DESK by a receipt that was entered twice. A clerk counts and enters 100, and a manager posts the
+Receive 100 DESK into MAIN. A second receipt, of 10 DESK, is posted for goods that never came. A clerk counts and enters 100, and a manager posts the
 count. Then the manager reverses the second receipt. Afterwards DESK is counted again, 100 is entered and the count is posted.
 
 **Answer.** After the first count 100 on hand. The reversal is posted, on hand 90; its answer names the count, and DESK in MAIN is to
@@ -551,8 +551,8 @@ Rules 14, 21, 22a.
 
 ### EX-01-55 A count posted the next day
 
-MAIN has held 100 DESK since T−5. On T−1 a clerk enters 97 on a count, and after that 10 DESK are issued, dated T−1. On T a manager
-posts the count. Separately, from the same start, the manager first closes through T−1.
+MAIN has held 100 DESK since T−5. On T−1 a clerk enters 97 on a count, and after that an issue of 10 DESK, dated T−1, is
+posted on the same day. On T a manager posts the count. Separately, the manager closes through T−1 before posting the count.
 
 **Answer.** On hand 87. The ledger row of the count is −3, dated T−1, and the stock on T−1 is 87. With the closing the count is
 refused and on hand stays 90.
@@ -590,7 +590,7 @@ The reasons, and the role table.
 
 ### EX-01-59 An expired batch and yesterday's date
 
-Batch L2 expired on T−1, and MAIN has held 5 kg of it since T−5. A clerk posts an issue of 1 kg with the reason *sale*, dated T−1. A
+T−1 is the last good day of batch L2, and MAIN has held 5 kg of it since T−5. A clerk posts an issue of 1 kg with the reason *sale*, dated T−1. A
 manager posts the same issue. The clerk then posts an issue of 1 kg with the reason *returned to supplier*, dated T.
 
 **Answer.** The clerk's sale is refused, 5 kg. The manager's is posted, 4 kg. The return is posted, 3 kg.
@@ -612,3 +612,24 @@ Receive 3 US gallons of OIL into MAIN on one line. Issue 1 US gallon three times
 **Answer.** 11.356 litres come in and 3.785 go out each time. On hand 0.001 litre.
 
 Rule 2.
+
+### EX-01-62 A count that takes two days
+
+MAIN has held 100 DESK and 400 SCREW since T−5. On T−1 a clerk enters 97 DESK on a count, and on T, in the same count, 398 SCREW. On
+T a manager posts the count.
+
+**Answer.** On hand 97 DESK and 398 SCREW. Two ledger rows: −3 DESK dated T−1 and −2 SCREW dated T. The stock on T−1 is 97 DESK and 400
+SCREW.
+
+Rules 20, 23.
+
+### EX-01-63 The paper's time is corrected
+
+MAIN holds 100 DESK. At 8:00 a clerk counts 97 and writes it down. At 12:00 an issue of 10 DESK is posted. The count is entered with
+*counted at* 13:00, and a manager presses Work Out Differences. The manager then corrects *counted at* to 8:00, presses Work Out
+Differences again and posts the count.
+
+**Answer.** First 90 in the system and a difference of +7. With the new time both are empty again, then 100 and −3. Posting writes −3.
+On hand 87.
+
+Rules 20, 21.
