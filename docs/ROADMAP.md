@@ -24,6 +24,31 @@ depend on production and may run beside stage 4.
 "Done when" is the headline. The full gate is the stage's worked examples and acceptance record, described in
 [`AGENTS.md`](../AGENTS.md) under *How a stage is built*.
 
+## Where it stands
+
+As of 2026-12-24. No version is released yet. A stage that is being built has a tracking issue, which lists its cards and shows which are
+open; today that is [stage 1's](https://github.com/objectstack-ai/hoterp/issues/4).
+
+| Stage | State |
+|---|---|
+| 0 Foundation | done; one check is off until a platform release repairs it, [#19](https://github.com/objectstack-ai/hoterp/issues/19) |
+| 1 Stock | being built, see below |
+| 2 Purchasing and sales | design agreed by the product owner on 2026-12-23 ([pull request](https://github.com/objectstack-ai/hoterp/pull/21)); merged, and its code started, after stage 1 is accepted |
+| 3 Receivables and payables | being designed |
+| 4 Production | being designed |
+| 5 Planning and subcontracting | not started; its design needs those of stages 2 and 4 |
+| 6 Quality and equipment | equipment being designed; quality not started |
+
+Stage 1 in detail:
+
+- **Merged:** items, units, warehouses, customers and suppliers; import from a spreadsheet; receipts, issues and transfers; reversing and
+  copying; batches and expiry; stock counts; low-stock reminders; looking stock up now, on a past date and in the ledger; printed slips.
+- **In work:** the demo company with two months of stock, a test of who may do what, and the manual's first page
+  ([card](https://github.com/objectstack-ai/hoterp/issues/14)).
+- **Then:** acceptance on a clean installation ([card](https://github.com/objectstack-ai/hoterp/issues/15)), a review of its record, and the release.
+
+A stage may be designed while an earlier one is still being built. Its code starts when the stages it builds on are accepted.
+
 ## Whose design each stage follows
 
 **ERPNext is the main reference for documents**: which ones exist, their fields, states and flow. Its scope is nearly ours and it is
@@ -51,7 +76,12 @@ Odoo sets the bar for simplicity. What may be read, and by whom, is in [`AGENTS.
 - **Stock is kept by item, warehouse and batch from the first day.** Adding batch later would mean migrating every customer's stock.
 - **Planning runs as a background job.** Measured on ObjectStack 19.0.0 with 256 MB: 30,000 items with 90,000 bill lines took 3.4
   seconds and matched the reference answer, but froze the server for 2.8 seconds while it read them. So it reads and computes in
-  slices. A run larger than the stated limit is refused with a clear message.
+  slices. A run larger than the stated limit is refused with a clear message. The platform has since moved a job's computing off the
+  server's own thread ([objectstack#44155](https://github.com/objectstack-ai/objectstack/issues/44155)); 19.0.0 does not have that yet.
+- **A button that starts a background job** and shows when it is finished will come from the platform, as a new type of action. The
+  platform builds it once HotERP shows a job that takes more than the 30 seconds a button has, measured on PostgreSQL
+  ([objectstack#44154](https://github.com/objectstack-ai/objectstack/issues/44154)). No such job exists yet: the 3.4 seconds above were
+  measured on an in-memory database. The designs of stage 5 (planning) and stage 3 (costing) measure it.
 - **The first version is self-hosted on PostgreSQL.**
 - **One app package** for all stages. The platform does not let independent packages relate their data, and customers install one thing.
 - **Document numbers are unique and increasing, not gapless.** That is what the platform's auto-number promises.
@@ -63,4 +93,3 @@ Odoo sets the bar for simplicity. What may be read, and by whom, is in [`AGENTS.
   in the reference products (stage 3).
 - Before the hosted cloud can be offered, multi-line documents must be atomic on its Turso database:
   [objectstack#32500](https://github.com/objectstack-ai/objectstack/issues/32500).
-- How a user starts a background job from a button and sees it finish: asked of the platform, needed by stage 5 and useful in stage 3.
