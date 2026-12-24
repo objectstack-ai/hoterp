@@ -103,7 +103,7 @@ export const KeepItemBarcode = defineHook({
 /**
  * An item that nothing refers to can be deleted. Its reorder levels and supplier items go with it, and so do balance rows at zero that a receipt left
  * behind which was refused: nobody could delete those. Whatever else refers to the item, the platform refuses after this, and then
- * nothing is gone.
+ * nothing is gone. What goes this way is not in the recycle bin: an item that is restored has its other units, but no levels and no supplier items.
  */
 export const DeleteUnusedItem = defineHook({
   name: 'erp_unused_item',
