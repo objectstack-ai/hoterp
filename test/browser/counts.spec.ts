@@ -166,12 +166,14 @@ test('the counting sheet lists the goods and never what the system holds', async
   for (const [reader, user] of [[clerk, room.users.clerk], [page, room.users.manager]] as const) {
     await openAs(reader, room.app, user, `erp_stock_count/record/${id}`);
     // The platform opens the wrong address when the button is pressed before the record is there.
-    await expect(reader.getByText('What Was Counted')).toBeVisible();
+    await expect(reader.getByText('Line Items')).toBeVisible();
+    await expect(reader.getByText('Post the drafts of this warehouse first')).toBeVisible();
     // A manager has more buttons than fit, and this one is in the menu.
     if (reader === page) await page.getByRole('button', { name: 'More actions', exact: true }).click();
     await reader.getByRole(reader === page ? 'menuitem' : 'button', { name: 'Print Counting Sheet' }).click();
     await expect(reader).toHaveURL(/erp_counting_sheet$/);
-    await expect(reader.getByText('What Was Counted')).toBeHidden();
+    // The page of the count is gone: its warning is not on paper.
+    await expect(reader.getByText('Post the drafts of this warehouse first')).toBeHidden();
     const lines = reader.getByRole('row');
     await expect(lines.filter({ hasText: 'Desk' })).toBeVisible();
     await expect(lines.filter({ hasText: 'Screw' })).toBeVisible();
