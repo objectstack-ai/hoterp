@@ -24,8 +24,8 @@ export const loadVolume = async ({ database }: RunningApp) => {
     select 'volume-i' || i, ${stamp}, 'V' || lpad(i::text, 5, '0'), 'Volume item ' || i, 'H87', 0, false, true
     from generate_series(1, ${ITEMS}) i`);
   await database.query(`
-    insert into erp_stock_balance (id, organization_id, created_by, updated_by, item, warehouse, batch_key, on_hand, unit)
-    select 'volume-b' || i || '-' || w, ${stamp}, 'volume-i' || i, 'volume-w' || w, '-', 100, 'H87'
+    insert into erp_stock_balance (id, organization_id, created_by, updated_by, item, item_code, warehouse, batch_key, on_hand, unit)
+    select 'volume-b' || i || '-' || w, ${stamp}, 'volume-i' || i, 'V' || lpad(i::text, 5, '0'), 'volume-w' || w, '-', 100, 'H87'
     from generate_series(1, ${ITEMS}) i, generate_series(1, ${WAREHOUSES}) w`);
   // Per balance, one day in ten: 20 in, then 10 out, which leaves 100 after 20 rows.
   await database.query(`

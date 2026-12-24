@@ -10,7 +10,7 @@ export const erp_delivery: ObjectTranslationData = {
   fields: {
     ...goodsFields,
     delivery_number: { label: '单号' },
-    kind: { label: '类别', options: { delivery: '发货', return: '退货' } },
+    kind: { label: '类型', options: { delivery: '发货', return: '退货' } },
     customer: { label: '客户' },
     delivery_address: { label: '收货地址', help: '留空时取第一行所属订单的地址，可以修改。' },
     delivery_date: { label: '日期', help: GOODS_DATE },

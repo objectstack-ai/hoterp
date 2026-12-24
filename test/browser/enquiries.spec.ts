@@ -140,6 +140,19 @@ test('a clerk looks up the stock on a past date, and the ledger behind it', asyn
   await expect(page.getByRole('row').filter({ hasText: 'DESK' }).filter({ hasText: '-8 piece' })).toBeVisible();
 });
 
+test('On Hand and Reorder Levels stand in the order of the item codes', async ({ page }) => {
+  for (const [item, warehouse] of [['SCREW', 'MAIN'], ['GLUE', 'SHOP'], ['OIL', 'MAIN'], ['DESK', 'SHOP'], ['GLUE', 'MAIN']])
+    await room.create('manager', 'erp_reorder_level', { item: room.idOf(item), warehouse: room.idOf(warehouse), minimum: 1, target: 2 });
+  await open(page, room.users.manager, 'erp_reorder_level');
+  const codes = async () => (await page.getByRole('row').allTextContents()).flatMap((row) => /DESK|GLUE|OIL|SCREW/.exec(row) ?? []);
+  await expect(page.getByRole('button', { name: 'Sorted by Item Code' })).toBeVisible();
+  await expect.poll(codes).toEqual(['DESK', 'GLUE', 'GLUE', 'OIL', 'SCREW']);
+  await page.goto(`${room.app.origin}/_console/apps/app.objectstack.hoterp/erp_stock_balance`);
+  await expect(page.getByRole('button', { name: 'Sorted by Item Code' })).toBeVisible();
+  await expect.poll(async () => (await codes()).length).toBeGreaterThan(3);
+  expect(await codes()).toEqual((await codes()).sort());
+});
+
 test('a manager exports quantities in full and with their unit', async ({ page }) => {
   await open(page, room.users.manager, '');
   for (const [path, line] of [

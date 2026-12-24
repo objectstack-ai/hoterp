@@ -86,6 +86,12 @@ describe('Importing master data', () => {
     expect((await only('erp_item', { code: 'LAMP' })).name).toBe('Lamp');
   });
 
+  it('makes a new item of a row with another code, and leaves the first as it is', async () => {
+    await load('masterData', 'erp_item', 'Code,Name,Base Unit,Decimals\nSTOOL,Stool,piece,0\n');
+    expect(await load('masterData', 'erp_item', 'Code,Name,Base Unit,Decimals\nSTOOL-2,Stool,piece,0\n')).toEqual({ created: 1, updated: 0, refused: [] });
+    expect((await room.rows('erp_item', { name: 'Stool' })).map(({ code }) => code).sort()).toEqual(['STOOL', 'STOOL-2']);
+  });
+
   it('refuses a batch and an item group that are there already', async () => {
     const batches = [`Item,Batch Number,Expires On\nGLUE,TWICE,2027-03-31\n`, { mapping: { Item: 'item', 'Batch Number': 'batch_number', 'Expires On': 'expires_on' } }] as const;
     const groups = ['Name\nTwice\n', { mapping: { Name: 'name' } }] as const;

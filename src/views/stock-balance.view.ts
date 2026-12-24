@@ -18,7 +18,7 @@ export const StockBalanceViews = defineView({
     ],
     filter: [{ field: 'on_hand', operator: 'not_equals', value: 0 }],
     userFilters: { element: 'dropdown', fields: [{ field: 'item' }, { field: 'warehouse' }] },
-    sort: [{ field: 'item', order: 'asc' }, { field: 'warehouse', order: 'asc' }],
+    sort: [{ field: 'item_code', order: 'asc' }],
     // No search box: it would look in the row's own texts only and find no item. The filter *Item* does.
     userActions: { editInline: false, search: false },
   },

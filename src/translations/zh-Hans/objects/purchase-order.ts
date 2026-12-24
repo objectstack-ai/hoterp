@@ -6,7 +6,7 @@ import { refusalsOf } from '../refusals.js';
 export const erp_purchase_order: ObjectTranslationData = {
   label: '采购订单',
   pluralLabel: '采购订单',
-  description: '向供应商订购的货物，以及已经收到多少。',
+  description: '向供应商订购的货物和服务，以及已经收到多少。',
   fields: {
     ...orderFields,
     delivered: { label: '收货进度', help: '待补收的数量不计算在内。', options: { nothing: '未收', partly: '部分收货', all: '全部收货' } },
