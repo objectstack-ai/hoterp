@@ -410,7 +410,11 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
       set(order, { taxed: true });
     }
     set(order, { status: 'confirmed', revision: order.revision + 1, firstConfirmedAt: order.firstConfirmedAt ?? now() });
-    if (order.kind === 'sales') billing.checkCredit(id);
+    if (order.kind === 'sales') {
+      // Rule 85: an approval holds until a Confirm has a higher total.
+      if (order.approved !== null && billing.totalWithTax(id) > order.approved) set(order, { approved: null });
+      if (order.approved === null) billing.checkCredit(id);
+    }
     for (const line of order.lines) cutToOpen(order, line);
     if (order.kind === 'sales' && order.reserve === 'when confirmed') for (const line of order.lines) reserveFree(order, line);
     if (order.kind === 'purchase') stock.costs.confirmed(id);
@@ -686,7 +690,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
   // ---- What the app proposes ----
 
   /** Rule 36: the quantity in the order line's unit where that comes out, else in the base unit. */
-  const written = (line: StoredLine, quantity: bigint): Pick<DocumentLine, 'quantity' | 'unit'> => {
+  const written = (line: Pick<StoredLine, 'item' | 'unit' | 'quantity' | 'perUnit' | 'ordered'>, quantity: bigint): Pick<DocumentLine, 'quantity' | 'unit'> => {
     const item = itemOf(line.item);
     if (line.unit !== item.unit && item.units.get(line.unit) === line.perUnit) {
       if (quantity === line.ordered) return { quantity: line.quantity, unit: line.unit };
