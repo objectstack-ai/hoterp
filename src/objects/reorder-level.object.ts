@@ -61,11 +61,9 @@ export const ReorderLevel = ObjectSchema.create({
     },
     // Rule 48. Until the check counts orders it stays empty.
     projected_quantity: {
-      type: 'number',
+      ...QUANTITY,
       label: 'Projected',
       readonly: true,
-      precision: 15,
-      scale: 5,
       unitConfig: { unitMode: 'record', unitField: 'unit' },
       inlineHelpText: 'What can be used, with what is still to come from suppliers and without what is still to go to customers.',
     },

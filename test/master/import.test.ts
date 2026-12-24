@@ -59,7 +59,8 @@ describe('The templates of the manual page', () => {
     expect(await load('manager', 'erp_stock_movement_line', lines.replaceAll('SM-000001', receipt.movement_number))).toEqual(saved(2));
     expect((await room.post(receipt.id, 'manager')).ok).toBe(true);
     const onHand = await room.rows('erp_stock_balance', { warehouse: store.id });
-    expect(onHand.map(({ on_hand }) => Number(on_hand)).sort((a, b) => a - b)).toEqual([12.5, 6000]); // 12.5 kg, and 30 boxes of 200
+    // 12.5 kg, and 30 boxes of 200. The glue has its lock row besides, at zero and without a batch.
+    expect(onHand.filter(({ item, batch }) => batch || item !== glue.id).map(({ on_hand }) => Number(on_hand)).sort((a, b) => a - b)).toEqual([12.5, 6000]);
   });
 });
 

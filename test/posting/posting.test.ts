@@ -17,7 +17,9 @@ const Probe = defineAction({
   type: 'script',
   params: [{ name: 'posting', label: 'Posting', type: 'text' }],
   refusals: refusals(...POSTING_REFUSALS),
-  body: postingBody(`await ctx.api.transaction(() => postRows(JSON.parse(input.posting)), { require: true });`),
+  body: postingBody(`await ctx.api.transaction(() => postRows({
+    ...JSON.parse(input.posting), atPosting: async (posted_at) => { await ctx.api.object('erp_stock_movement').update({ id: ctx.recordId, note: posted_at }); },
+  }), { require: true });`),
 });
 const app = {
   ...config,
@@ -56,6 +58,17 @@ describe('The posting routine', () => {
       message: `Stock is closed through ${day(-3)}, so nothing dated ${day(-3)} is posted. Use a later date, or ask a stock manager to reopen the period.`,
     });
     expect(await probe({ date: day(-2), rows: [] })).toMatchObject({ ok: true });
+  });
+
+  it('answers the posting time of its rows, and one for a document without any', async () => {
+    await room.receive('MAIN', [{ item: 'DESK', quantity: 10 }]);
+    const time = async () => Date.parse((await room.rows('erp_stock_movement')).find(({ note }) => note)!.note);
+    expect(await probe({ date: day(), rows: [issueOf('DESK', 'MAIN', 1)] })).toMatchObject({ ok: true });
+    const [row] = await room.rows('erp_stock_ledger', { source_record: 'probe' });
+    expect(await time()).toBe(Date.parse(row.posted_at));
+    await room.empty();
+    expect(await probe({ date: day(), rows: [] })).toMatchObject({ ok: true });
+    expect(Date.now() - (await time())).toBeLessThan(60_000);
   });
 
   it('names the warehouse of every shortage', async () => {

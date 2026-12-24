@@ -1,5 +1,5 @@
 import { ObjectSchema } from '@objectstack/spec/data';
-import { movedLine, movedLineGroups } from './order-lines.js';
+import { lineValidations, movedLine, movedLineGroups } from './order-lines.js';
 
 export const PurchaseReceiptLine = ObjectSchema.create({
   name: 'erp_purchase_receipt_line',
@@ -21,9 +21,11 @@ export const PurchaseReceiptLine = ObjectSchema.create({
       inlineEdit: 'grid',
       inlineTitle: 'Lines',
       // In the order of the work, and narrow enough that barcode, order line and quantity are on a phone together.
+      // `autofill: false`: only the unit comes from the order line, as the field declares it. The grid would copy the quantity too, and what has
+      // come or gone out is typed.
       inlineColumns: [
-        { name: 'barcode', width: 120 },
-        { name: 'order_line', width: 140 },
+        { name: 'scanned_barcode', width: 120 },
+        { name: 'order_line', width: 140, autofill: false },
         { name: 'quantity', width: 90 },
         { name: 'item', width: 140 },
         { name: 'unit', width: 110 },
@@ -34,6 +36,7 @@ export const PurchaseReceiptLine = ObjectSchema.create({
     },
     ...movedLine('erp_purchase_order_line', 'erp_purchase_receipt_line'),
   },
+  validations: lineValidations,
   // By order line: the sums of what is in force, and what drafts already hold. By returned line: what other returns brought.
   indexes: [{ fields: ['purchase_receipt', 'line_number'] }, { fields: ['order_line'] }, { fields: ['returned_line'] }],
 });
