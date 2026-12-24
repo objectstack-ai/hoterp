@@ -15,7 +15,8 @@ export const MaintenanceJobDataset = defineDataset({
   include: ['equipment'],
   dimensions,
   measures: [
-    { name: 'jobs', aggregate: 'count', label: 'Jobs', description: 'How many jobs.', synonyms: ['work orders'] },
+    // Counted by a field that each of them has: the list that a number opens shows the counted field beside the number of the job.
+    { name: 'jobs', aggregate: 'count', field: 'subject', label: 'Jobs', description: 'How many jobs.', synonyms: ['work orders'] },
     { name: 'hours_worked', aggregate: 'sum', field: 'hours_worked', format: '0,0.00', label: 'Hours Worked', description: 'The hours entered on the jobs.', synonyms: ['labour'] },
   ],
 });
@@ -28,7 +29,7 @@ export const MaintenanceCostDataset = defineDataset({
   include: ['equipment'],
   dimensions,
   measures: [
-    { name: 'jobs_with_cost', aggregate: 'count', label: 'Jobs', description: 'How many jobs.', synonyms: ['work orders'] },
+    { name: 'jobs_with_cost', aggregate: 'count', field: 'outside_cost', label: 'Jobs', description: 'How many jobs have such a cost.', synonyms: ['work orders'] },
     { name: 'outside_cost', aggregate: 'sum', field: 'outside_cost', label: 'Cost of Outside Work', description: 'What outside firms charged, without tax.', synonyms: ['repair cost'] },
   ],
 });

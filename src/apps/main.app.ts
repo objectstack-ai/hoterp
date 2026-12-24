@@ -1,3 +1,4 @@
+import { P } from '@objectstack/spec';
 import * as UI from '@objectstack/spec/ui';
 
 // The one app of this package, and its menu. A stage adds its group here.
@@ -7,6 +8,8 @@ const mainApp: UI.App = {
   name: 'erp_app',
   label: 'HotERP',
   icon: 'boxes',
+  // Whoever is not named here begins at Home, the first entry.
+  landing: [{ item: 'nav_maintenance_home', visible: P`'erp_technician' in current_user.positions || 'erp_maintenance_manager' in current_user.positions` }],
   navigation: [
     { id: 'nav_home', type: 'dashboard', dashboardName: 'erp_stock_home', label: 'Home', icon: 'house' },
     {
@@ -71,6 +74,7 @@ const mainApp: UI.App = {
       label: 'Maintenance',
       icon: 'wrench',
       children: [
+        { id: 'nav_maintenance_home', type: 'dashboard', dashboardName: 'erp_maintenance_home', label: 'Overview', icon: 'layout-dashboard' },
         { id: 'nav_my_maintenance_jobs', type: 'object', objectName: 'erp_maintenance_job', viewName: 'mine', label: 'My Maintenance Jobs', icon: 'user-check' },
         { id: 'nav_maintenance_jobs', type: 'object', objectName: 'erp_maintenance_job', label: 'All Maintenance Jobs', icon: 'wrench' },
         { id: 'nav_maintenance_calendar', type: 'object', objectName: 'erp_maintenance_job', viewName: 'calendar', label: 'Calendar', icon: 'calendar' },
@@ -93,6 +97,8 @@ const mainApp: UI.App = {
         ...[
           { id: 'nav_parts_taken', reportName: 'erp_parts_taken_by_machine', label: 'Parts Taken' },
           { id: 'nav_parts_brought_back', reportName: 'erp_parts_brought_back_by_machine', label: 'Parts Brought Back' },
+          { id: 'nav_parts_taken_by_job', reportName: 'erp_parts_taken_by_job', label: 'Parts Taken by Job' },
+          { id: 'nav_parts_brought_back_by_job', reportName: 'erp_parts_brought_back_by_job', label: 'Parts Brought Back by Job' },
         ].map((entry) => ({ ...entry, type: 'report' as const, icon: 'chart-column', visible: "current_user.can('erp_stock_movement', 'read')" })),
       ],
     },

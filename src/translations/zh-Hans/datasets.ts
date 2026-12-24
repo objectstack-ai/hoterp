@@ -31,6 +31,15 @@ export const datasets: TranslationData['datasets'] = {
     dimensions: { item: item('批次所属的物料。'), expires_on: expiresOn },
     measures: { batches: { label: '批次数', description: '所有物料的批次数。' } },
   },
+  erp_equipment: {
+    label: '设备',
+    dimensions: {
+      equipment_group: { label: '设备组', description: '设备所属的组。' },
+      responsible: { label: '维护负责人', description: '接收这台设备报障的人。' },
+      active: { label: '启用', description: '设备是否仍在使用。' },
+    },
+    measures: { standing_still: { label: '停机中的设备', description: '目前不能使用的设备数。' } },
+  },
   erp_equipment_standstill: {
     label: '停机记录',
     dimensions: {
@@ -54,7 +63,7 @@ export const datasets: TranslationData['datasets'] = {
   erp_maintenance_cost: {
     label: '外协费用',
     dimensions: jobs,
-    measures: { jobs_with_cost: numberOfJobs, outside_cost: { label: '外协费用', description: '外协单位收取的费用，不含税。' } },
+    measures: { jobs_with_cost: { label: '工单数', description: '填写了外协费用的工单数。' }, outside_cost: { label: '外协费用', description: '外协单位收取的费用，不含税。' } },
   },
   erp_parts_taken: {
     label: '领用的备件',

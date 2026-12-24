@@ -19,6 +19,7 @@ export const Equipment = ObjectSchema.create({
   highlightFields: ['code', 'name', 'standing_still_since', 'warranty_until', 'place', 'responsible', 'active'],
   searchableFields: ['code', 'name', 'serial_number'],
   relatedLists: ['erp_maintenance_job', 'erp_maintenance_plan', 'erp_equipment_standstill', 'erp_stock_movement'],
+  pinOverview: false, // see src/pages/lines.ts
   enable: { files: true },
   fieldGroups: [
     { key: 'machine', label: 'Machine', fields: ['code', 'name', 'equipment_group', 'place', 'responsible', 'active', 'standing_still_since', 'picture'] },

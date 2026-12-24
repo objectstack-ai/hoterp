@@ -5,6 +5,8 @@ import { linesToRead } from './lines.js';
 export const STEPS = { en: 'Steps', 'zh-Hans': '步骤' };
 export const PARTS = { en: 'Parts', 'zh-Hans': '备件' };
 
+const details = (group: string) => ({ type: 'record:details' as const, properties: { sections: [{ group }] } });
+
 const linesOf = (record: 'job' | 'plan', lines: 'step' | 'part', columns: string[]) =>
   linesToRead({
     objectName: `erp_maintenance_${record}_${lines}`,
@@ -14,24 +16,79 @@ const linesOf = (record: 'job' | 'plan', lines: 'step' | 'part', columns: string
     sortedBy: 'position', // the number of the line is a formula
   });
 
+/** What is to be done now, above everything else: the tab *Maintenance Jobs* has the done ones too. */
+const unfinishedJobs = (relationshipField: 'equipment' | 'plan', title: { en: string; 'zh-Hans': string }, columns: string[]) => ({
+  type: 'page:section' as const,
+  properties: {
+    children: [
+      {
+        type: 'record:related_list' as const,
+        properties: {
+          objectName: 'erp_maintenance_job',
+          relationshipField,
+          columns,
+          filter: [{ field: 'status', operator: 'in' as const, value: ['open', 'in_progress'] }],
+          sort: [{ field: 'planned_for', order: 'asc' as const }],
+          limit: 10,
+          title,
+        },
+      },
+    ],
+  },
+});
+
+type Block = ReturnType<typeof details> | ReturnType<typeof unfinishedJobs>;
+
 /**
  * The page of a job or a plan is the platform's, except that Edit opens a form over it: see `linesToRead`. So nobody presses Finish while a result, or Make Job Now
  * while a step, is on the screen and not saved.
  */
-const maintenancePage = (record: 'job' | 'plan', label: string, groups: { first: string[]; last: string[] }, columns: { step: string[]; part: string[] }) => {
-  const details = (group: string) => ({ type: 'record:details' as const, properties: { sections: [{ group }] } });
-  return definePage({
+const maintenancePage = (record: 'job' | 'plan', label: string, around: { first: Block[]; last: Block[] }, columns: { step: string[]; part: string[] }) =>
+  definePage({
     name: `erp_maintenance_${record}`,
     label,
     type: 'record',
     object: `erp_maintenance_${record}`,
     kind: 'slotted',
     isDefault: true,
-    slots: { details: [...groups.first.map(details), linesOf(record, 'step', columns.step), linesOf(record, 'part', columns.part), ...groups.last.map(details)] },
+    slots: { details: [...around.first, linesOf(record, 'step', columns.step), linesOf(record, 'part', columns.part), ...around.last] },
   });
-};
 
 export const MaintenanceJobPage = maintenancePage(
-  'job', 'Maintenance Job', { first: ['job'], last: ['work', 'origin'] }, { step: ['what', 'result', 'note', 'repair'], part: ['item', 'quantity', 'unit', 'movement_line'] },
+  'job', 'Maintenance Job', { first: [details('job')], last: [details('work'), details('origin')] },
+  { step: ['what', 'result', 'note', 'repair'], part: ['item', 'quantity', 'unit', 'movement_line'] },
 );
-export const MaintenancePlanPage = maintenancePage('plan', 'Maintenance Plan', { first: ['plan', 'due'], last: [] }, { step: ['what'], part: ['item', 'quantity', 'unit'] });
+/** Rule 161: the page of a plan shows its unfinished job, because *next due* moves only when that one is done. A plan has one at most. */
+export const MaintenancePlanPage = maintenancePage(
+  'plan', 'Maintenance Plan',
+  { first: [unfinishedJobs('plan', { en: 'Unfinished Job', 'zh-Hans': '未完成的工单' }, ['job_number', 'status', 'due_on', 'planned_for', 'assigned_to']), details('plan'), details('due')], last: [] },
+  { step: ['what'], part: ['item', 'quantity', 'unit'] },
+);
+
+/** Whoever stands before a machine with a phone sees first whether it runs, and what is known already. The other lists are in the tabs. */
+export const MachinePage = definePage({
+  name: 'erp_equipment',
+  label: 'Machine',
+  type: 'record',
+  object: 'erp_equipment',
+  kind: 'slotted',
+  isDefault: true,
+  slots: {
+    alerts: [
+      {
+        type: 'record:alert',
+        properties: { severity: 'error', title: { en: 'This machine stands still', 'zh-Hans': '设备停机中' }, visible: 'record.standing_still_since != null' },
+      },
+      {
+        type: 'record:alert',
+        properties: { severity: 'success', title: { en: 'This machine runs', 'zh-Hans': '设备运行中' }, visible: 'record.active == true && record.standing_still_since == null' },
+      },
+    ],
+    highlights: [{ type: 'record:highlights', properties: { fields: ['standing_still_since', 'warranty_until', 'supplier', 'place'] } }],
+    details: [
+      unfinishedJobs('equipment', { en: 'Unfinished Jobs', 'zh-Hans': '未完成的工单' }, ['subject', 'kind', 'status', 'planned_for', 'overdue', 'assigned_to']),
+      details('machine'),
+      details('origin'),
+    ],
+  },
+});

@@ -21,7 +21,7 @@ const mostUrgent = [
   { field: 'overdue', order: 'desc' as const },
   { field: 'planned_for', order: 'asc' as const },
 ];
-/** The colour says on a phone too why a job is at the top. */
+/** The colour says why a job is at the top. */
 const conditionalFormatting = [
   { condition: P`record.machine_stands_still == true`, style: { backgroundColor: 'rgba(239, 68, 68, 0.12)' } },
   { condition: P`record.overdue == true`, style: { backgroundColor: 'rgba(245, 158, 11, 0.14)' } },
@@ -39,6 +39,8 @@ export const MaintenanceJobViews = defineView({
       columns: ['subject', 'equipment', 'machine_stands_still', 'overdue', 'planned_for', 'status', 'waiting_for', 'job_number'].map((field) => ({ field, link: field === 'subject' })),
       filter: [unfinished, { field: 'assigned_to', operator: 'equals', value: '{current_user_id}' }],
       sort: mostUrgent, conditionalFormatting,
+      // The heading says on a phone what the colour says on a computer: cards have none (objectstack-ai/objectstack#44867).
+      grouping: { fields: [{ field: 'machine_stands_still', order: 'desc' }] },
     },
     unfinished: { label: 'Not Finished', type: 'grid', data, columns, filter: [unfinished], userFilters: filters, sort: mostUrgent, conditionalFormatting },
     repairs: {
