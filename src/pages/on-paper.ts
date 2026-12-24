@@ -1,8 +1,8 @@
 /**
- * What every print of stage 2 is put together from. Card 11 lays the prints out.
+ * What every print of stage 2 is put together from.
  *
  * PLATFORM-CANDIDATE objectstack-ai/objectstack#44078: the company's name and address are asked for as a company profile. Until then an
- * administrator writes them once into the first text of each print.
+ * administrator writes them once into the first text of each print, and chooses Letter there where A4 is not the paper: src/docs/erp_orders_printing.md.
  */
 export const onPaper = {
   print: { paperSize: 'A4' as const, margins: { top: 15, right: 12, bottom: 15, left: 12 }, pageNumbers: true, repeatHeader: true },
@@ -12,20 +12,80 @@ export const companyHeader = {
   type: 'element:text' as const,
   properties: { content: 'Your company, street, postcode and city', variant: 'body' as const },
 };
+/** `${record.…}` in it is the field's value. The heading stands on every sheet, so it carries the number of the document. */
 export const heading = (content: string, visibleWhen?: string) => ({
-  type: 'element:text' as const, visibleWhen, properties: { content, variant: 'h1' as const },
+  type: 'element:text' as const, visibleWhen, properties: { content, variant: 'h2' as const },
+});
+/** A sentence below the lines. */
+export const remark = (content: string, visibleWhen?: string) => ({
+  type: 'element:text' as const, visibleWhen, properties: { content, variant: 'body' as const },
 });
 export const details = (fields: string[], visibleWhen?: string) => ({
   type: 'record:details' as const, visibleWhen, properties: { sections: [{ columns: 3 as const, fields }] },
 });
-export const linesOf = (childObject: string, relationshipField: string, columns: string[]) => ({
-  type: 'record:line_items' as const,
+/** The type of the lines. With its prices an order has more columns than the width of a sheet holds at the size of the rest. */
+const typeOf = (columns: string[]) => ({
+  large: columns.length > 8
+    ? { '--text-sm': '0.63rem', '--text-xs': '0.6rem', '--spacing': '0.17rem' }
+    : { '--text-sm': '0.72rem', '--text-xs': '0.66rem', '--spacing': '0.2rem' },
+});
+interface Table {
+  childObject: string;
+  relationshipField: string;
+  /** Lines are those of the record on the page, unless this names another. */
+  parentId?: string;
+  title: string;
+  /** Only lines with more than zero of this are printed. */
+  above: string;
+  sort: string[];
+}
+const table = (id: string, { above, sort, ...lines }: Table, columns: string[], visibleWhen?: string) => ({
+  type: 'page:section' as const,
+  id,
+  visibleWhen,
+  responsiveStyles: typeOf(columns),
   properties: {
-    childObject,
-    relationshipField,
-    title: 'Lines',
-    readonly: true,
-    sort: [{ field: 'line_number', order: 'asc' as const }],
-    columns: columns.map((name) => ({ name })),
+    children: [{
+      type: 'record:line_items' as const,
+      properties: {
+        ...lines,
+        readonly: true,
+        filter: [{ field: above, operator: 'greater_than' as const, value: 0 }],
+        sort: sort.map((field) => ({ field, order: 'asc' as const })),
+        columns: columns.map((name) => ({ name })),
+      },
+    }],
   },
+});
+/** The lines of a document. One of a confirmed order that is not wanted any more stays on it with the quantity zero, and is left off (rule 26). */
+export const linesOf = (id: string, childObject: string, relationshipField: string, columns: string[], visibleWhen?: string) =>
+  table(id, { childObject, relationshipField, title: 'Lines', above: 'quantity', sort: ['line_number'] }, columns, visibleWhen);
+/**
+ * What is still to come to a customer, on all their orders: a delivery may be made from several of them, and names none itself.
+ * In base units, as *open* is kept.
+ */
+export const openLinesOf = (customer: string, visibleWhen: string) =>
+  table(
+    'erp_open_lines',
+    { childObject: 'erp_sales_order_line', relationshipField: 'customer', parentId: customer, title: 'Still to Come', above: 'open_quantity', sort: ['sales_order', 'line_number'] },
+    ['name', 'item_code', 'item', 'open_quantity', 'base_unit', 'promised_on'],
+    visibleWhen,
+  );
+
+/** How many lines have no price yet. The total leaves them out (rule 28). Only for who sees prices: the others may not ask by price. */
+export const linesWithoutPrice = (childObject: string, relationshipField: string, visibleWhen: string) => ({
+  type: 'element:number' as const,
+  id: 'erp_lines_without_price',
+  visibleWhen,
+  // The platform prints a number as large as on a dashboard.
+  responsiveStyles: { large: { '--text-3xl': '0.875rem' } },
+  dataSource: {
+    object: childObject,
+    filter: [
+      { field: relationshipField, operator: 'equals' as const, value: '{record_id}' },
+      { field: 'quantity', operator: 'greater_than' as const, value: 0 },
+      { field: 'price', operator: 'is_null' as const },
+    ],
+  },
+  properties: { aggregate: 'count' as const, prefix: 'Lines without a price, not in the total: ' },
 });
