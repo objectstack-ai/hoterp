@@ -289,6 +289,10 @@ const REFUSALS = {
       negative: {
         message: 'Count again in {{warehouse}}, because more is missing than is still on hand: {{items}}.',
       },
+      // items: 'DESK on 2026-12-03, GLUE (L1) on 2026-12-05'
+      negative_then: {
+        message: 'Count again in {{warehouse}}, because more is missing than there was at the end of a past day: {{items}}.',
+      },
     },
   },
 

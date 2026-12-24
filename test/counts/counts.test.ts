@@ -62,6 +62,30 @@ describe('Counting', () => {
     expect(await room.onHand()).toEqual({ 'DESK MAIN': 1 });
   });
 
+  it('a count that no longer fits a past day names the goods and the day (rule 23)', async () => {
+    const [yesterday, earlier] = [day(-1), day(-5)];
+    vi.useFakeTimers({ toFake: ['Date'], now: at(earlier, 9) });
+    await room.batch('GLUE', 'L1');
+    const goods = (quantity: number) => [{ item: 'DESK', quantity }, { item: 'GLUE', batch: 'L1', quantity }];
+    await room.receive('MAIN', goods(100));
+    vi.setSystemTime(at(yesterday, 9));
+    const { id } = await room.loaded();
+    await room.enter(id, 'DESK', 5);
+    await room.enter(id, 'L1', 5);
+    vi.setSystemTime(at(yesterday, 10));
+    await room.issue('MAIN', goods(97));
+    vi.setSystemTime(Date.parse(yesterday) + 24 * 3_600_000 + 60_000);
+    await room.receive('MAIN', goods(100));
+    // 8 of each would be left now, and 92 were missing at the end of yesterday.
+    const [desk, glue] = (await room.linesOf(id)).sort((a, b) => a.line_number - b.line_number).map((line) => (line.batch ? 'GLUE (L1)' : 'DESK'));
+    expect(await room.postCount(id)).toMatchObject({
+      code: 'COUNT_AGAIN',
+      message: `Count again in MAIN, because more is missing than there was at the end of a past day: ${desk} on ${yesterday}, ${glue} on ${yesterday}.`,
+    });
+    expect(await room.onHand()).toEqual({ 'DESK MAIN': 103, 'GLUE L1 MAIN': 103 });
+    expect(await room.workOut(id)).toMatchObject({ data: { count_again: `${desk}, ${glue}` } });
+  });
+
   it('EX-01-30 Goods leave between loading and counting', async () => {
     await room.receive('MAIN', HUNDRED_DESKS);
     const { id } = await room.loaded();

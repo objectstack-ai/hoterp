@@ -79,8 +79,11 @@ describe('Counting with several people at once', () => {
     }
   });
 
-  /** Lets both begin while someone else holds the balance row, the second once the first waits for it, so that the first writes it first. */
-  const oneAfterTheOther = async (desk: string, first: () => Promise<Answer>, second: () => Promise<Answer>) => {
+  /**
+   * Runs `story` while someone else holds the balance row of `desk`, and lets go of the row after it. The story can wait until so many
+   * sessions wait for a lock. What it starts and does not await goes on afterwards.
+   */
+  const whileHeld = async <T>(desk: string, story: (waiting: (sessions: number) => Promise<void>) => Promise<T>) => {
     const waiting = async (sessions: number) =>
       expect.poll(async () => {
         const waits = await room.app.database.query("select 1 from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'");
@@ -91,15 +94,23 @@ describe('Counting with several people at once', () => {
     try {
       await holder.query('begin');
       await holder.query('select 1 from erp_stock_balance where item = $1 for update', [room.idOf(desk)]);
-      const answers = [first()];
-      await waiting(1);
-      answers.push(second());
-      await waiting(2);
+      const told = await story(waiting);
       await holder.query('commit');
-      return await Promise.all(answers);
+      return told;
     } finally {
       await holder.end();
     }
+  };
+  /** Lets both begin while the balance row is held, the second once the first waits, so that the first writes first. */
+  const oneAfterTheOther = async (desk: string, first: () => Promise<Answer>, second: () => Promise<Answer>) => {
+    const answers = await whileHeld(desk, async (waiting) => {
+      const begun = [first()];
+      await waiting(1);
+      begun.push(second());
+      await waiting(2);
+      return begun;
+    });
+    return Promise.all(answers);
   };
 
   // The count has already seen that nothing moved since the counting, so only its second look, once the row is its own, finds the scrap.
@@ -170,6 +181,41 @@ describe('Counting with several people at once', () => {
     const [worked, issued] = await Promise.all([room.workOut(count), allAtOnce(others, (manager, i) => room.post(drafts[i].id, manager))]);
     expect(outcomes([worked, ...issued])).toEqual({ ok: managers.length });
     expect(await room.differences(count)).toEqual({ [desk]: [100, -3] });
+  });
+
+  // The change has read the line before the number was there, and waits for the count.
+  it('a line changed beside Work Out Differences has the number and the difference that belong to it', async () => {
+    const other = await newDesk(7);
+    const changes = [
+      [{ item: room.idOf(other) }, [null, null]],
+      [{ counted_quantity: null }, [null, null]],
+      [{ counted_quantity: 98 }, [100, -2]],
+    ] as const;
+    for (const [change, numbers] of changes) {
+      const desk = await newDesk(100);
+      const count = await counted({ [desk]: 97 });
+      const { id: line } = await room.lineOf(count, desk);
+      const [worked, changed] = await oneAfterTheOther(desk, () => room.workOut(count), () => room.editLine(line, change));
+      expect([worked, changed]).toMatchObject([{ ok: true }, { ok: true }]);
+      const [now] = await room.linesOf(count);
+      expect([now.system_quantity, now.difference].map((value) => (value == null ? null : Number(value)))).toEqual(numbers);
+      expect(now.item).toBe('item' in change ? change.item : room.idOf(desk));
+    }
+  });
+
+  // Nobody can hold goods that have no balance yet. The other item of the count is held, between the two readings.
+  it('a first receipt beside Work Out Differences is on both sides or on neither', async () => {
+    const [desk, unknown] = [await newDesk(100), await newDesk()];
+    const count = await counted({ [desk]: 97, [unknown]: 3 });
+    const receipt = await room.draft({ type: 'receipt', to: 'MAIN', lines: [{ item: unknown, quantity: 5 }] });
+    const [worked] = await whileHeld(desk, async (waiting) => {
+      const begun = room.workOut(count);
+      await waiting(1);
+      expect(await room.post(receipt.id)).toMatchObject({ ok: true });
+      return [begun];
+    });
+    expect(await worked).toMatchObject({ ok: true });
+    expect(await room.differences(count)).toEqual({ [desk]: [100, -3], [unknown]: [0, 3] });
   });
 
   it('one count posted by two people is posted once', async () => {
