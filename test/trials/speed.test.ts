@@ -1,9 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { runCompany } from '../fixtures/stock-company';
 import { loadVolume } from '../fixtures/volume';
-import { startApp, type RunningApp, type User } from '../kit/app';
+import { startApp, type Answer, type RunningApp, type User } from '../kit/app';
 
-// How long Post takes on the loaded ledger. The numbers are printed; what is checked are the targets.
+// How long posting takes on the loaded ledger, and loading a count. The numbers are printed; what is checked are the targets.
 describe('posting at 1,000,000 ledger rows', () => {
   let app: RunningApp;
   let clerk: User;
@@ -67,6 +67,36 @@ describe('posting at 1,000,000 ledger rows', () => {
     }
     console.log(`${kind}, ${lines} lines: ${times.join(', ')} ms`);
     expect(times.sort((a, b) => a - b)[1]).toBeLessThan(target);
+  }, 400_000);
+
+  // The warehouse holds 10,000 items, and a count takes the next 500 that are on no other draft count.
+  // Posting writes 500 balances and 500 lines one by one: objectstack-ai/objectstack#44290.
+  it('a count of 500 lines is loaded within 5000 ms and posted within 8000 ms', async () => {
+    const times: Record<'load' | 'post', number[]> = { load: [], post: [] };
+    const timed = async (what: keyof typeof times, work: () => Promise<Answer>) => {
+      const start = performance.now();
+      const answer = await work();
+      times[what].push(Math.round(performance.now() - start));
+      expect(answer).toMatchObject({ ok: true });
+    };
+    for (let round = 0; round < 3; round++) {
+      const count = (await clerk.create('erp_stock_count', { warehouse: volume.warehouse('W4') })).id;
+      await timed('load', () => clerk.action('erp_stock_count', 'erp_load_stock', {}, count));
+      const lines = await app.database.query<{ id: string; line_number: string }>(
+        `select id, line_number from erp_stock_count_line where stocktake = '${count}'`);
+      expect(lines).toHaveLength(500);
+      // Every other line has a difference.
+      const operations = lines.map(({ id, line_number }) => ({
+        object: 'erp_stock_count_line', action: 'update', id, data: { counted_quantity: 99 + (Number(line_number) % 2) },
+      }));
+      for (let i = 0; i < 500; i += 100)
+        expect(await clerk.call('POST', '/batch', { operations: operations.slice(i, i + 100), atomic: true })).toMatchObject({ ok: true });
+      await timed('post', () => manager.action('erp_stock_count', 'erp_post_count', {}, count));
+    }
+    console.log(`count of 500 lines: load ${times.load.join(', ')} ms; post ${times.post.join(', ')} ms`);
+    const median = (all: number[]) => all.sort((a, b) => a - b)[1];
+    expect(median(times.load)).toBeLessThan(5_000);
+    expect(median(times.post)).toBeLessThan(8_000);
   }, 400_000);
 
   // A reversal of a transfer writes as many balances as the transfer did. Copy has no target and is only printed.

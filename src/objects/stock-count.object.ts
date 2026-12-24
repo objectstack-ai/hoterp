@@ -1,3 +1,4 @@
+import { F } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 
 /** What was found in a warehouse. Posting adds the difference to what is on hand then; it never overwrites it. */
@@ -52,6 +53,10 @@ export const StockCount = ObjectSchema.create({
       inlineHelpText: 'Only for a count that was written on paper and is entered later: the moment of the counting.',
     },
     note: { type: 'textarea', label: 'Note', maxLength: 2000 },
+    // The highest number a line has had. The line hook and Load Stock give a new line the next one.
+    last_line_number: { type: 'number', label: 'Last Line', scale: 0, defaultValue: 0, readonly: true, hidden: true },
+    // For Post. A body is not told what day it is where the company is, but a formula knows.
+    today: { type: 'formula', label: 'Today', returnType: 'date', expression: F`today()`, hidden: true },
   },
   indexes: [{ fields: ['warehouse', 'status'] }],
 });
