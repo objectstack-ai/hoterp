@@ -178,8 +178,8 @@ Rule 254.
 PIN: an order for 3 promised T−4, one for 2 wanted T+8 and never promised, one for 1 without a date, all by hand. A purchase order brings 2,
 expected T−1. The orders are dated T−10.
 
-**Answer.** The needs are 3 and 1 today and 2 on T+8. The 2 on order count as coming today. Order 2 for T, late by 5, and 2 for T+8 on
-T+3. *Late for customers*: the 3 and the 1, possible T+5.
+**Answer.** The needs are 3 and 1 today and 2 on T+8. The 2 on order count as coming today. Order 2 for T, late by 5, and 2 for T+8 on T+3.
+*Late for customers*: the 3 and the 1, possible T+5. If 10 PIN were there, the 3 would still be on the list, possible T.
 
 Rules 254, 255, 259.
 
@@ -599,7 +599,7 @@ Rule 261.
 ### EX-05-69 A work order that is half done
 
 No stock. A released order for 10 DESK, start T+2, due T+8, of which Assemble and Check have reported 4. It took what these needed from
-stock that is gone now, and has all its GLUE. A sales order needs 6 DESK on T+8.
+stock that is gone now, and has all its GLUE. The 4 desks are delivered. A sales order needs 6 DESK on T+8.
 
 **Answer.** On order: 6 DESK. Needs on T+2: 6 TOP, 24 LEG, 100 SCREW (168 less 68 taken). Make 6 TOP for T+2 (start T, ready T+10, because
 12 BOARD are needed today: order 20, ready T+7). Order 50 LEG for T+2, ready T+10, and 200 SCREW for T+2, ready T+5, with the minimum.
@@ -663,8 +663,10 @@ Rules 263, 264.
 
 As EX-05-61, with a confirmed purchase order for 50 LEG expected T+30.
 
-**Answer.** Make 5 DESK as before, ready T+32, but not late, and no message for the LEG. If the 5 DESK were needed by a customer on T+12, the
-suggestion is late by 20 and the LEG are *needed earlier*: T+10.
+**Answer.** Make 5 DESK as before, ready T+32, but not late, and no message for the LEG. *Make* and a run: still no message, and nothing is
+late. If a customer needed 5 DESK on T+12 and there were no minimum, the suggestion is late by 20 and the LEG are *needed earlier*: T+10. If
+DESK has the minimum and a smallest order of 10, and a customer needs 5 on T+60: make 10 DESK for T+12, late by 20, and the same message,
+although the customer is served in time.
 
 Rules 254, 259, 261.
 
@@ -672,7 +674,8 @@ Rules 254, 259, 261.
 
 EX-05-04. After the run the order for 5 on T+30 is cancelled. Purchasing orders the 4 for T+10. Then the 5 for T+12 and the 5 for T+30.
 
-**Answer.** The 4 are accepted: planned again they are the same. Then the 5 for T+12 are accepted and those for T+30 refused.
+**Answer.** The 4 are accepted: planned again they are the same. Then the 5 for T+12 are accepted and those for T+30 refused. If the order
+for 4 is cancelled instead and all three are ticked, the 4 are refused and both fives accepted.
 
 Rule 264.
 
@@ -692,6 +695,26 @@ PIN with a minimum of 10 and multiples of 50. 30 are needed on T+10.
 **Answer.** Order 50 for T+5, on T: 10 for the minimum, and 30 of the surplus for the order. It is not marked as for the minimum only.
 
 Rules 254, 258.
+
+### EX-05-30 The same quantity, another need
+
+PIN with a minimum of 10 and multiples of 50; 50 are needed on T+40. After the run a count finds 10. Purchasing ticks the earlier suggestion
+and presses *Order*. In another case PIN has multiples of 10 and no minimum, 3 are promised T−4 by hand, a count finds 2 after the run of T,
+and *Order* is pressed on T+1 before the next run.
+
+**Answer.** The run says 50 for T+5 and 50 for T+40. Planned again only the 50 for T+40 come out, and the minimum has not opened them: those
+for T+5 are refused. In the other case the 10 for T are accepted, expected on T+6.
+
+Rules 263, 264.
+
+### EX-05-80 Two levels in one press
+
+After EX-05-01 Production ticks DESK and TOP and presses *Make* once. In another case a count has found 4 DESK before.
+
+**Answer.** Two drafts, for 26 DESK and for 16 TOP. In the other case the 26 DESK are refused, because 22 would do, and the 16 TOP are
+accepted, because the suggestion for DESK is still open.
+
+Rules 263, 264.
 
 ## More on outside work
 
@@ -795,6 +818,15 @@ The usual order, 12 sent. Receive 0 + 1, not paid. The purchase order is cancell
 
 Rule 278.
 
+### EX-05-93 Goods that the report takes
+
+HANGER is *when reported* from COATER, which is empty. *Weld* has reported 12, all are sent. One receipt brings 40 HANGER into COATER and
+10 + 0 for *Coat*. Then it is reversed.
+
+**Answer.** Posted; COATER holds 20. The reversal is posted too, the report first: COATER holds 0, *Coat* has good 0.
+
+Rules 276, 277.
+
 ## What outside work costs (part 5C)
 
 TUBE costs 2.00, HANGER 0.50. Work centers have no rate.
@@ -866,3 +898,21 @@ As EX-05-54, but *Pack* reports nothing before the purchase order at 6.00 is con
 **Answer.** 52.00, as in EX-05-53.
 
 Rule 292.
+
+### EX-05-59 A price that was wrong
+
+As EX-05-53, but before *Pack* reports, a second purchase order for 20 COATING is confirmed at 600.00 and cancelled, and the job runs.
+
+**Answer.** The 4 are worth 52.00.
+
+Rule 292.
+
+### EX-05-60 Billed before it is there
+
+An order for 20 FRAME. *Weld* 20, everything sent, 20 COATING on order at 6.00 and billed. The month is closed for accounts. The pieces come
+in the next month.
+
+**Answer.** *Outside work billed, not received*: 120.00 in the first month, 0 in the next. On the account of production in the first month:
+the bill 120.00 and used in making 140.00.
+
+Rule 293.

@@ -56,12 +56,13 @@ Afterwards the ledger was added up and equalled every balance row.
 ## The rules themselves
 
 The rules 254 to 261 were written down as a small program of their own, outside the app, and run on 20,000 random cases of 3 to 8 items on
-several levels. In every case the cover was never below zero, no item had a suggestion and an order that is *less needed* at once, and
-after all suggestions, or for each item a random number of them from the earliest on, were accepted, the rest of the plan was the same in
-item, quantity and day (rule 265). In 7,734 of them a message came, went or named another order after accepting. When a later suggestion
-was accepted without the earlier one, the rest changed in about a third of the cases that had one; that is why rule 263 does not allow it.
-The numbers of the planning examples were compared with this program, and with a second one that Fable wrote from the text of an earlier
-draft.
+several levels. In every case the cover was never below zero, no item had a suggestion and an order that is *less needed* at once, and after
+all suggestions, or for each item a random number of them from the earliest on, were accepted, the rest of the plan was the same in item,
+quantity and day (rule 265). In 7,612 of them a message came, went or named another order after accepting, and in 10 the mark *for the
+minimum only* did. When a later suggestion was accepted without the earlier one, the rest changed in about a third of the cases that had
+one; that is why rule 263 does not allow it. The program does not know accepting, the order of writes, or parts 5B and 5C; lateness and
+messages are compared with it by the examples only. The numbers of the planning examples were compared with this program, and with a second
+one that Fable wrote from the text of an earlier draft.
 
 ## Not tried
 
