@@ -5,7 +5,7 @@ import {
   assemble, ASSEMBLE, beginMaking, bringBack, change, check, CHECK, DESK_LINES, DESK_STEPS, did, each, full, issueFor, material, ok, plan, recipe,
   release, reopen, setMaterial, step, stock, toMake, undo, without,
 } from './making-bench';
-import type { Answer } from './model';
+import type { Answer, BillLine } from './model';
 import { allowedOutcomes, type Deed } from './orders';
 import { ADMINISTRATOR, may, type PermissionSet } from './roles';
 
@@ -231,7 +231,7 @@ describe('issuing and bringing back', () => {
     holds([['GLUE', 2, 'L1'], ['GLUE', 2, 'L2'], ['GLUE', 3, 'L0']]);
     toMake('A', 100);
     expect(material('GLUE').required).toBe('5');
-    expect(model.making.proposeIssue('A', 'I')).toEqual({ ok: true, made: ['I-1'] });
+    expect(model.making.proposeIssue('A', 'I')).toMatchObject({ made: ['I-1'] });
     const lines = () => model.making.issue('I-1').lines.map(({ batch, quantity }) => [batch, quantity]);
     expect(lines()).toEqual([[undefined, '4']]);
     expect(model.making.fillBatches('I-1')).toEqual(OK);
@@ -553,7 +553,7 @@ describe('batches of what we make', () => {
     toMake('A', 100, 'PAINT');
     expect(did('A', 10, 40, 0, { date: T(-100) })).toEqual(refusedBy(116));
     if (left) model.saveBatch({ item: 'PAINT', number: '000001', made: T(-100), expires: T(-10) });
-    expect(did('A', 10, 40)).toEqual(OK);
+    ok(did('A', 10, 40));
     expect(model.making.batch('PAINT', '000001')).toMatchObject({ made: T(), expires: T(90) });
     expect(stock('PAINT', 'OIL')).toEqual(['40', '76']);
   });
@@ -1039,5 +1039,152 @@ describe('more cases', () => {
     expect(did('A', 10, 10)).toMatchObject({ ok: false, rule: 116, allows: '6', short: [{ item: 'LEG', asked: '50', onHand: '30' }] });
     expect(did('A', 10, 10, 0, { anyway: true })).toEqual(OK);
     expect(model.making.order('A').materials.map(({ taken, owed: rest }) => [taken, rest])).toEqual([['30', '10'], ['0', '10']]);
+  });
+});
+
+describe('what the second calculation asked', () => {
+  const issues = (made: string[] = []) => made.map((id) => [model.making.issue(id).warehouse, ...model.making.issue(id).lines.map(({ quantity }) => quantity)]);
+
+  it.each([false, true])('EX-04-113 a step added behind; the mark of Saw is taken off: %s', (off) => {
+    recipe('TOP 1', 'TOP', [{ item: 'BOARD', quantity: 2 }], { operations: [{ number: 10, name: 'Read the drawing' }, { number: 20, name: 'Saw' }] });
+    holds([['BOARD', 20]]);
+    toMake('A', 5, 'TOP');
+    reopen('A');
+    expect(change('A', ({ operations: [read, saw] }) => ({ operations: [read, { ...saw, reported: !off }, { number: 30, name: 'Sand' }] }))).toEqual(OK);
+    release('A');
+    expect(model.making.order('A').operations.map(({ reported }) => reported)).toEqual([false, !off, true]);
+    if (!off) {
+      expect(did('A', 30, 5)).toEqual(refusedBy(115));
+      expect(did('A', 20, 5)).toEqual(OK);
+    }
+    expect(did('A', 30, 5)).toEqual(OK);
+    expect(stock('TOP', 'BOARD')).toEqual(['5', '10']);
+  });
+
+  it('EX-04-114 one glue, two lines', () => {
+    holds([['GLUE', 5, 'L1']]);
+    without('A', 'TOP', 10, [{ item: 'GLUE', quantity: '0.3' }, { item: 'GLUE', quantity: '0.4' }]);
+    const answer = model.making.proposeIssue('A', 'I');
+    expect(answer).toMatchObject({ ok: true, made: ['I-1'] });
+    expect(issues(answer.ok ? answer.made : [])).toEqual([['MAIN', '3', '2']]);
+
+    beginMaking();
+    holds([['GLUE', 3, 'L1']]);
+    holds([['GLUE', 2, 'L1']], { to: 'SHOP' });
+    without('A', 'TOP', 10, [{ item: 'GLUE', quantity: '0.5' }]);
+    ok(model.making.saveIssue({ id: 'D', kind: 'issue', order: 'A', warehouse: 'SHOP', lines: [{ item: 'GLUE', quantity: 2 }] }));
+    expect(model.making.proposeIssue('A', 'I')).toEqual({ ok: true, made: ['I-1'] });
+    expect(issues(['I-1'])).toEqual([['MAIN', '3']]);
+  });
+
+  it('EX-04-115 Return pressed twice', () => {
+    full();
+    toMake('A', 10);
+    issueFor('A', [['GLUE', '0.5', 'L1']]);
+    expect(model.making.proposeReturn('A', 'one')).toEqual({ ok: true, made: ['one'] });
+    expect(issues(['one'])).toEqual([['MAIN', '0.5']]);
+    expect(model.making.proposeReturn('A', 'two')).toEqual({ ok: true, made: [], drafts: ['one'] });
+    ok(model.making.saveIssue({ id: 'one', kind: 'return', order: 'A', warehouse: 'MAIN', lines: [{ material: 4, quantity: '0.2', batch: 'L1' }] }));
+    expect(model.making.proposeReturn('A', 'two')).toEqual({ ok: true, made: ['two'] });
+    expect(issues(['two'])).toEqual([['MAIN', '0.3']]);
+    for (const id of ['one', 'two']) expect(model.making.postIssue(id)).toEqual(OK);
+    expect(material('GLUE').used).toBe('0');
+    expect(stock('GLUE')).toEqual(['100']);
+    expect(model.making.proposeReturn('A', 'three')).toEqual({ ok: true, made: [] });
+  });
+
+  it('EX-04-116 a unit that is gone', () => {
+    const box = { line: 1, item: 'SCREW', quantity: 1, unit: 'box' };
+    const save = (...lines: BillLine[]) => model.making.saveBill({ id: 'LEG 1', item: 'LEG', makes: 48, lines });
+    ok(save(box));
+    model.deleteUnit('SCREW', 'box');
+    // The model has no notes: the bill is saved as it is.
+    expect(save(box)).toEqual(OK);
+    expect(save({ ...box, waste: 5 })).toEqual(OK);
+    expect(model.making.activate('LEG 1')).toEqual(refusedBy(102));
+    expect(save({ ...box, waste: 5 }, { item: 'SCREW', quantity: 2, unit: 'box' })).toEqual(refusedBy(2));
+    expect(save({ line: 1, item: 'SCREW', quantity: 200, waste: 5 })).toEqual(OK);
+    expect(model.making.activate('LEG 1')).toEqual(OK);
+    expect(model.making.bill('LEG 1').status).toBe('active');
+  });
+
+  it('EX-04-117 the expiry somebody typed', () => {
+    const typed = { made: T(-9), expires: T(60) };
+    model.saveBatch({ item: 'PANEL', number: 'P-1', ...typed });
+    model.saveBatch({ item: 'PAINT', number: 'P-2', ...typed });
+    without('A', 'PANEL', 10, []);
+    without('B', 'PAINT', 10, []);
+    expect(did('A', 10, 10, 0, { batch: 'P-1' })).toEqual(OK);
+    expect(did('B', 10, 10, 0, { batch: 'P-2' })).toEqual({ ok: true, replacedExpiry: T(60) });
+    expect(model.making.batch('PANEL', 'P-1')).toMatchObject({ made: T(), expires: T(60) });
+    expect(model.making.batch('PAINT', 'P-2')).toMatchObject({ made: T(), expires: T(90) });
+  });
+
+  it('EX-04-118 a batch number in the wrong place', () => {
+    full();
+    toMake('A', 10);
+    expect(assemble(5, 0, { batch: 'D-1' }).ok).toBe(false);
+    expect(assemble(5)).toEqual(OK);
+    expect(check(5, 0, { batch: 'D-1' })).toEqual(refusedBy(15));
+    expect(check(5)).toEqual(OK);
+
+    recipe('PAINT 1', 'PAINT', [{ item: 'OIL', quantity: '0.6' }], { operations: [{ number: 10, name: 'Mix', reported: true }, { number: 20, name: 'Fill' }] });
+    holds([['OIL', 100]]);
+    toMake('B', 10, 'PAINT');
+    expect(did('B', 10, 10, 0, { batch: 'P-9' })).toEqual(refusedBy(118));
+    expect(did('B', 10, 10)).toEqual(OK);
+    expect(did('B', 20, 0, 1, { batch: 'P-9' })).toEqual(OK);
+    expect(() => model.making.batch('PAINT', 'P-9')).toThrow();
+  });
+
+  it('EX-04-119 the wrong product', () => {
+    recipe('TOP 1', 'TOP', [{ item: 'BOARD', quantity: 1 }]);
+    plan('A', 'DESK', 10);
+    const { materials, operations } = model.making.order('A');
+    const save = (product: string, bill: string | null) => model.making.save({ id: 'A', product, quantity: 10, from: 'MAIN', to: 'MAIN', bill });
+    expect(save('TOP', 'TOP 1')).toEqual(refusedBy(104));
+    expect(save('DESK', null)).toEqual(OK);
+    expect(model.making.order('A')).toMatchObject({ product: 'DESK', bill: null, materials, operations });
+    expect(model.making.loadBill('A')).toEqual(refusedBy(104));
+    expect(model.making.delete('A')).toEqual(OK);
+    expect(model.making.orders()).toEqual([]);
+  });
+
+  it('EX-04-120 entered while it is inactive', () => {
+    full();
+    ok(model.making.saveWorkCenter({ code: 'BENCH' }));
+    recipe('DESK 2', 'DESK', DESK_LINES, { operations: [DESK_STEPS[0], { ...DESK_STEPS[1], workCenter: 'BENCH' }] });
+    toMake('A', 10);
+    reopen('A');
+    ok(model.making.saveWorkCenter({ code: 'BENCH', active: false }));
+    expect(model.saveWarehouse('SHOP', false)).toEqual(OK);
+    expect(change('A', () => ({ to: 'SHOP' }))).toEqual(refusedBy(106));
+    expect(change('A', ({ operations: [first, ...rest] }) => ({ operations: [{ ...first, workCenter: 'BENCH' }, ...rest] }))).toEqual(refusedBy(106));
+    expect(model.making.release('A')).toEqual(OK);
+    expect(step(CHECK).workCenter).toBe('BENCH');
+  });
+
+  it('EX-04-121 too early for a report', () => {
+    const issue = { id: 'I', kind: 'issue' as const, order: 'A', warehouse: 'MAIN', lines: [{ item: 'GLUE', quantity: 1 }] };
+    plan('A', 'DESK', 10);
+    expect(model.making.saveIssue(issue)).toEqual(refusedBy(110));
+    expect(model.making.saveReport({ id: 'R', order: 'A', operation: ASSEMBLE, good: 1 })).toEqual(refusedBy(110));
+    expect(model.making.delete('A')).toEqual(OK);
+    toMake('A', 10);
+    reopen('A');
+    expect(model.making.saveIssue(issue)).toEqual(OK);
+    expect(model.making.delete('A')).toEqual(refusedBy(107));
+  });
+
+  it('EX-04-122 a date mistyped, and posted', () => {
+    recipe('PAINT 1', 'PAINT', [{ item: 'OIL', quantity: '0.6' }]);
+    holds([['OIL', 100]], { date: T(-200) });
+    toMake('A', 100, 'PAINT');
+    expect(did('A', 10, 40, 0, { id: 'first', date: T(-100) })).toEqual(OK);
+    expect(model.making.batch('PAINT', '000001')).toMatchObject({ made: T(-100), expires: T(-10) });
+    expect(undo('first')).toEqual(OK);
+    expect(did('A', 10, 40)).toEqual({ ok: true, replacedExpiry: T(-10) });
+    expect(model.making.batch('PAINT', '000001')).toMatchObject({ made: T(), expires: T(90) });
+    expect(stock('PAINT', 'OIL')).toEqual(['40', '76']);
   });
 });

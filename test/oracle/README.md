@@ -113,16 +113,14 @@ expect(brokenInMaking(books)).toEqual([]);                // after every step; t
 - A material and an operation are known by `line`, which never changes; `operation` elsewhere is the number people see. Lists given to
   `making.save` replace those of the order, so give each line that stays its `line`.
 - Issue makes the drafts `<as>-1`, `<as>-2` and so on, one for each warehouse; Return makes the one draft `<as>`.
-- What an action warns of is in its answer: `missing`, `drafts`, `waiting`, `beyond`, `again`, `withoutMaterials`. A report refused by
-  rule 116 has `short` and `allows`.
+- What an action warns of is in its answer: `missing`, `drafts`, `waiting`, `beyond`, `again`, `withoutMaterials`, `replacedExpiry`
+  (rule 118). A report refused by rule 116 has `short` and `allows`.
+- Rule 112 takes an order's drafts by their numbers. The model has none for issues and takes them in the order they were saved first.
 - The clock of Start and Report is `now` of `createModel`: play each on the moment the app wrote down, or the minutes differ.
 - `making.whereDidItGo` and `making.whatIsInIt` give orders level by level. Within a level they stand by number.
 
 `making-holds.ts` sees the sums of rules 107 to 118 on orders, not the batches chosen, the dates, the warnings or the trail. Those
 rest on the examples and `rules-04.test.ts`: compare them with the model's.
-
-Where the design leaves a point of making open, what the model does for now is listed on
-[#91](https://github.com/objectstack-ai/hoterp/issues/91).
 
 It leaves out parts 4B and 4C, notices, what a work center costs (only that the bill and the order name one), customers and suppliers
 in the trail, printing, and whose draft it is.
