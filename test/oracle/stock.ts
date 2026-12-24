@@ -206,8 +206,8 @@ export interface CostSide {
   installed: boolean;
   /** After every Confirm of a purchase order. */
   confirmed: (order: string) => void;
-  /** Rule 76: whether a cost entry in force names the line of a supplier's bill. */
-  names: (bill: string, line: number) => boolean;
+  /** Rule 76: whether a cost entry that is in force after that day names the line of a supplier's bill. */
+  names: (bill: string, line: number, day: Day) => boolean;
   /** Rule 88: refuses to close the accounts. */
   mayClose: (through: Day) => void;
 }

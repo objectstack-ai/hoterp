@@ -488,7 +488,7 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
       if (bill.status !== 'posted' || bill.kind === 'credit') refuse(57, `${bill.id} is ${bill.status === 'posted' ? 'a credit' : bill.status}`);
       if (bill.side !== side || bill.partner !== partner || bill.currency !== currency) refuse(57, `${bill.id} is not a bill of ${partner} in ${currency}`);
       if (date < bill.date) refuse(57, `${date} is before ${bill.id}, dated ${bill.date}`);
-      if (side === 'purchase' && stock.costs.names(bill.id, billLine.line)) refuse(76, `A cost entry names line ${billLine.line} of ${bill.id}`);
+      if (side === 'purchase' && stock.costs.names(bill.id, billLine.line, date)) refuse(76, `A cost entry names line ${billLine.line} of ${bill.id}`);
       if (billLine.goods) checkBehind(billLine.goods, credit);
 
       const key = keyOf(bill.id, String(billLine.line));
@@ -634,7 +634,7 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
     // Until a credit is reversed it has taken from what is billed.
     const until = naming.find((one) => one.status === 'reversal' && one.date > date);
     if (until) refuse(59, `${until.reverses} held until ${until.date}`, { day: until.date });
-    if (bill.posted.some(({ line }) => stock.costs.names(id, line))) refuse(76, `A cost entry names a line of ${id}`);
+    if (bill.posted.some(({ line }) => stock.costs.names(id, line, date))) refuse(76, `A cost entry names a line of ${id}`);
     if (bill.side === 'sales' && bill.kind === 'credit') checkBilledAgain(bill, date);
     set(books, { turn: books.turn + 1 });
     put({ ...bill, id: as, date, due: null, status: 'reversal', reverses: id, turn: books.turn });
