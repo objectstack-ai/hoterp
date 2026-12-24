@@ -23,26 +23,25 @@ const table = () => {
 };
 
 export function createMonth(stock: Stock['inside'], trade: Trade['inside'], data: MoneyData['inside'], owed: Owed['inside'], bills: Bills['inside'], homeCurrency: string) {
-  /** Amounts in company currency unless a currency is the key. A reversal counts as minus on its own date. */
+  /** Amounts in company currency unless a currency is the key. A reversal counts as minus on its own date. *Settled outside* is a cost: see `cost.ts`. */
   const monthOfMoney = (from: Day, through: Day) => {
     const within = (date: Day) => date >= from && date <= through;
     const sides = SIDES.map((side) => {
-      const sum = { billed: 0n, forGoods: 0n, opening: 0n, settledOutside: 0n };
+      const sum = { billed: 0n, forGoods: 0n, opening: 0n };
       const taxes = table();
       for (const bill of bills.allBills()) {
         if (bill.side !== side || bill.status === 'draft' || !within(bill.date)) continue;
         const sign = (bill.kind === 'credit') === (bill.status === 'reversal') ? 1n : -1n;
         const total = (lines: PostedBillLine[]) => lines.reduce((all, { company }) => all + company, 0n);
         if (bill.kind === 'opening') sum.opening += sign * bill.company;
-        else if (bill.kind === 'settled outside') sum.settledOutside += sign * total(bill.posted);
-        else {
+        else if (bill.kind !== 'settled outside') {
           sum.billed += sign * total(bill.posted);
-          if (bill.kind === 'credit') sum.forGoods -= sign * total(bill.posted.filter((line) => line.forGoodsSentBack || (line.goods !== null && line.quantity !== null)));
+          if (bill.kind === 'credit') sum.forGoods -= sign * total(bill.posted.filter((line) => line.forGoodsSentBack || (line.quantity !== null && isStocked(line))));
           for (const { rate, tax } of bill.taxes) taxes.add(rate, sign * data.toCompany(tax, bill.exchange!));
         }
       }
       const { billed, ...rest } = Object.fromEntries(Object.entries(sum).map(([name, value]) => [name, formatDecimal(value)])) as Record<keyof typeof sum, string>;
-      return [side, { billed, taxes: taxes.show(), creditedForGoods: rest.forGoods, opening: rest.opening, settledOutside: rest.settledOutside }] as const;
+      return [side, { billed, taxes: taxes.show(), creditedForGoods: rest.forGoods, opening: rest.opening }] as const;
     });
 
     const [received, paid] = [table(), table()];
@@ -62,7 +61,10 @@ export function createMonth(stock: Stock['inside'], trade: Trade['inside'], data
     const ends = SIDES.map((side) => {
       const [atEnd, deposits] = [table(), table()];
       for (const item of owed.books.items.values()) {
-        if (item.side === side) (item.kind === 'deposit' ? deposits : atEnd).add(item.currency, owed.open(item.id, through));
+        if (item.side !== side) continue;
+        const open = owed.open(item.id, through);
+        if (item.kind === 'deposit') deposits.add(item.currency, -open);
+        else atEnd.add(item.currency, open);
       }
       return [side, { open: atEnd.show(), deposits: deposits.show() }] as const;
     });
@@ -74,6 +76,7 @@ export function createMonth(stock: Stock['inside'], trade: Trade['inside'], data
       deliveredNotBilled: formatDecimal(deliveredNotBilled(through)),
     };
   };
+  const isStocked = ({ goods, item }: PostedBillLine) => goods !== null && stock.itemOf(item!).kind !== 'service';
 
   /** At price: after discount, without tax, at the price the order has now and the rate of the day. */
   const deliveredNotBilled = (through: Day) => {
@@ -87,7 +90,7 @@ export function createMonth(stock: Stock['inside'], trade: Trade['inside'], data
       if (left <= 0n) return all;
       const partner = bills.partnerOn(one)!;
       const currency = 'order' in one ? trade.orderOf(one.order).currency : trade.partnerOf('sales', partner).currency ?? homeCurrency;
-      const plain = () => bills.priceFrom(one, stock.itemOf(bills.itemOn(one)).unit, { side: 'sales', partner, currency, date: through });
+      const plain = () => bills.priceFrom(one, stock.itemOf(bills.itemOn(one)).unit, { side: 'sales', partner, currency });
       const ordered = 'order' in one ? trade.lineOf(one) : null;
       const { price, discount, holds } = ordered ? { ...ordered, holds: bills.holdsOn(ordered) } : { price: plain(), discount: 0n, holds: HUNDRED / 100n };
       const amount = divide(left * (price ?? 0n) * (HUNDRED - discount), holds * HUNDRED, cent(currency));

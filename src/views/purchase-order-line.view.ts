@@ -22,7 +22,7 @@ export const PurchaseOrderLineViews = defineView({
       data,
       columns,
       filter: [{ field: 'open_quantity', operator: 'greater_than', value: 0 }],
-      userFilters: { element: 'dropdown', fields: [{ field: 'supplier' }, { field: 'warehouse' }, { field: 'expected_on', type: 'date-range' }] },
+      userFilters: { element: 'dropdown', fields: [{ field: 'supplier' }, { field: 'item' }, { field: 'warehouse' }, { field: 'expected_on', type: 'date-range' }] },
       sort: [{ field: 'expected_on', order: 'asc' }],
       userActions: { editInline: false },
       bulkActionDefs: [

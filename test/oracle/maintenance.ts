@@ -620,12 +620,12 @@ export function createMaintenance({ calls, inside }: Stock, timeZone = 'UTC', cu
     }),
     setStep: (id: string, number: number, { result, note, what }: { result?: Result | null; note?: string | null; what?: string }, by = ADMIN) => answer(() => {
       const step = stepOf(editable(id, by), number);
-      if (what !== undefined && step.fromSystem) refuse('document', `Step ${number} of ${id} keeps its words`);
-      if (what !== undefined) step.what = what;
+      // Other words for a step that the system put there are ignored.
+      if (what !== undefined && !step.fromSystem) step.what = what;
       if (result !== undefined) step.result = result;
       if (note !== undefined) step.note = note;
     }),
-    /** It comes last. The place of one that was deleted is not given again. */
+    /** It comes last. The number of one that was deleted is not given again: it names the step, and is not its place. */
     addStep: (id: string, what: string, by = ADMIN) => answer(() => {
       const job = editable(id, by);
       job.steps.push(newStep(what, job.lastStep++, false));

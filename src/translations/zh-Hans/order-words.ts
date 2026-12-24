@@ -28,6 +28,7 @@ export const orderLine = ({ moved, open, replace, movedHelp }: { moved: string; 
   unit_changed: { label: '单位已改' },
   price: { label: '价格', help: '本行一个单位的不含税价格，按订单币种。' },
   discount: { label: '折扣' },
+  delivered_at_price: { label: `按此价格${moved}`, help: `新的价格或折扣也适用于${moved}但还没有开票的数量。` },
   amount: { label: '金额' },
   ordered_quantity: { label: '已订数量', help: '订单最近一次确认时，这一行订购的数量。' },
   delivered_quantity: { label: `${moved}数量`, help: movedHelp },
@@ -88,7 +89,16 @@ export const COPY = {
   description: '新建一张明细和价格相同的草稿，日期为今天。',
   successMessage: '已新建草稿 {{ result.order_number }}，明细相同。',
 };
-export const CHANGE_DATES = { label: '修改日期', description: '修改已确认订单中勾选行的日期。', successMessage: '日期已修改。' };
+export const CHANGE_DATES = { label: '修改日期', description: '只修改日期，订单仍为已确认状态。', submitText: '修改日期', successMessage: '日期已修改。' };
 export const EMPTY_DATE = '留空表示去掉日期。';
 /** On the list *Reserved* and on an item. */
-export const RESERVED_BEYOND_STOCK = { label: '超额预留', description: '列出预留数量超过可用库存的地方，以及是哪些订单预留的。' };
+export const RESERVED_BEYOND_STOCK = {
+  label: '超额预留',
+  description: '列出预留数量超过可用库存的地方，以及是哪些订单预留的。',
+  resultDialog: {
+    title: '超额预留',
+    description: '列出预留数量超过可用数量的物料。请决定让哪张订单等待，并在该订单上点“释放预留”。没有数据时，表示所有预留都有足够的库存。',
+    acknowledge: '关闭',
+    columns: { beyond: { item: '物料', warehouse: '仓库', usable: '可用数量', reserved: '已预留', orders: '订单' } },
+  },
+};

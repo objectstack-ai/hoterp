@@ -52,7 +52,7 @@ export const Item = ObjectSchema.create({
       label: 'Base Unit',
       required: true,
       unitConfig: { unitMode: 'code' },
-      inlineHelpText: 'Stock is kept in this unit. It cannot change once the item has moved.',
+      inlineHelpText: 'Stock is kept in this unit. It cannot change once the item has moved or an order names it.',
     },
     decimals: {
       type: 'number',
@@ -110,4 +110,12 @@ export const Item = ObjectSchema.create({
       inlineHelpText: 'An inactive item can still be issued, moved and counted, but no longer received.',
     },
   },
+  validations: [
+    {
+      name: 'erp_service_not_in_batches',
+      type: 'script',
+      condition: P`record.kind == 'service' && record.batch_tracked == true`,
+      message: 'A service is never in stock, so it is not kept in batches. Untick Kept in Batches, or choose the kind Stock.',
+    },
+  ],
 });

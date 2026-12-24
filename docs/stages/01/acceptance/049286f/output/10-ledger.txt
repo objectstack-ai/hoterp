@@ -1,0 +1,6 @@
+On hand against the sum of the ledger, at the end. fup: the company of check 3, updated. fex: examples, rules, many at once. fn: 97 to 99. fcust: the customer's own field. fvol: a million rows.
+fup {"balances":15,"ledger":46,"ledger_rows_changed_after_writing":0,"double_balances":0,"below_zero":0,"differ":0}
+fex {"balances":5172,"ledger":7429,"ledger_rows_changed_after_writing":0,"double_balances":0,"below_zero":0,"differ":0}
+fn {"balances":2,"ledger":8,"ledger_rows_changed_after_writing":0,"double_balances":0,"below_zero":0,"differ":0}
+fcust {"balances":15,"ledger":43,"ledger_rows_changed_after_writing":0,"double_balances":0,"below_zero":0,"differ":0}
+fvol {"balances":54719,"ledger":1037950,"ledger_rows_changed_after_writing":0,"double_balances":0,"below_zero":0,"differ":0}

@@ -1,0 +1,5 @@
+module.exports=async({page,T,shot,step,go,btns,items,wait,txt})=>{ await go('');
+await step('name',async()=>{ await page.locator('button',{hasText:'Cody Marsh'}).last().click(); await wait(600); console.log('menu of the name:',await items()); await page.getByRole('menuitem',{name:/Account Settings/}).click(); await wait(2500); await T('account',700); });
+for(const n of ['Profile','Preferences','Active Sessions','Notification Settings']) await step(n,async()=>{ await page.getByRole('link',{name:n}).or(page.getByRole('button',{name:n})).or(page.getByRole('tab',{name:n})).first().click(); await wait(2000); await T(n,1500,n==='Profile'?'':'' ); await shot('acc-'+n.replace(/ /g,'')); });
+await step('lang',async()=>{ await page.getByRole('link',{name:'Preferences'}).or(page.getByRole('button',{name:'Preferences'})).first().click(); await wait(1500); const cb=page.locator('main').getByRole('combobox'); for(let i=0;i<await cb.count();i++){ await cb.nth(i).click(); await wait(500); console.log('  options',i,(await page.getByRole('option').allInnerTexts()).join(' / ').replace(/\n/g,' ').slice(0,600)); await page.keyboard.press('Escape'); await wait(300);} });
+};

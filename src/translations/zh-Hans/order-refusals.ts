@@ -1,5 +1,8 @@
 import type { ORDER_REFUSALS as ENGLISH } from '../../posting/order-refusals.js';
 
+/** The last line where more was found than is listed. */
+export const MORE = { message: '另外还有 {{count}} 项。' };
+
 /** The refusals of `src/posting/order-refusals.ts` in Simplified Chinese. `refusals.ts` beside it puts them together with those of stage 1. */
 export const ORDER_REFUSALS = {
   NOT_BUILT_YET: { message: '这项功能还没有做好。' },
@@ -18,11 +21,18 @@ export const ORDER_REFUSALS = {
   ORDER_IS_CANCELLED: { message: '{{document}} 已取消，不能恢复。如需再次订购相同内容，请复制它。' },
   ORDER_WAS_CONFIRMED: { message: '{{document}} 曾经确认过，不能删除。请取消它；如果已有收货或发货，请关闭它。' },
 
+  CURRENCY_MISSING: { message: '请填写币种。{{party}} 没有币种，公司也没有设置默认币种。' },
+  ADDRESS_OF_ANOTHER: { message: '{{address}} 不是 {{customer}} 的地址。请在“送货地点”中选择该客户的地址，或留空。' },
+
   ZERO_ON_NEW_LINE: { message: '第 {{line}} 行：{{item}} 的数量为零。请填写数量，或删除这一行。只有以前确认过的行才可以是零。' },
 
   PRICE_MISSING: {
-    message: '{{document}} 没有确认，因为第 {{line}} 行 {{item}} 没有价格。请填写价格，价格可以是零。',
-    reasons: { several: { message: '{{document}} 没有确认，因为以下各行没有价格：{{items}}。请逐行填写价格，价格可以是零。' } },
+    message: '{{document}} 没有确认。请逐行填写价格，价格可以是零。',
+    reasons: {
+      only: { message: '{{document}} 没有确认，因为第 {{line}} 行的 {{item}} 没有价格。请填写价格，价格可以是零。' },
+      line: { message: '第 {{line}} 行：{{item}} 没有价格。' },
+      more: MORE,
+    },
   },
 
   ORDER_WITHOUT_LINES: {
@@ -70,6 +80,13 @@ export const ORDER_REFUSALS = {
     message: '第 {{line}} 行：它对应的订单行已被删除。请选择另一个订单行，或删除这一行。',
     reasons: { link: { message: '第 {{line}} 行：它对应的销售订单行已被删除。请选择另一个，或留空。' } },
   },
+  BARCODE_OF_ANOTHER_UNIT: {
+    message:
+      '第 {{line}} 行：条码 {{barcode}} 对应 {{item}}，单位 {{unit}}，而这一行写的单位是 {{named_unit}}。请在“单位”中填写 {{unit}}，或只填写条码。',
+  },
+  BARCODE_OF_ANOTHER_ITEM: {
+    message: '第 {{line}} 行：条码 {{barcode}} 对应 {{item}}，而这一行是 {{named_item}}。请另起一行填写条码，不要选择订单行。',
+  },
   BARCODE_NOT_ORDERED: { message: '第 {{line}} 行：{{party}} 没有条码为 {{barcode}} 的未完成订单行。' },
   ORDER_OF_ANOTHER_PARTY: { message: '第 {{line}} 行：{{order}} 是 {{other_party}} 的订单，而 {{document}} 属于 {{party}}。' },
   NOT_THE_ORDERED_ITEM: { message: '第 {{line}} 行：{{order}} 的这一行要的是 {{other_item}}，不是 {{item}}。请重新选择订单行。' },
@@ -79,35 +96,49 @@ export const ORDER_REFUSALS = {
       never: { message: '第 {{line}} 行：{{order}} 还没有确认。请先确认它，再过账 {{document}}。' },
       closed: { message: '第 {{line}} 行：{{order}} 已关闭。请重新打开并确认它，再过账 {{document}}。' },
       cancelled: { message: '第 {{line}} 行：{{order}} 已取消。请删除这一行。' },
+      reversing: { message: '第 {{line}} 行：{{order}} 正在修改。订单重新确认后，才能冲销 {{document}}。' },
     },
   },
 
   MORE_THAN_ORDERED: {
-    message:
-      '第 {{line}} 行：{{item}} 的数量 {{quantity}} 超出了 {{order}}。已订 {{ordered}}，已发 {{delivered}}，最多还能发 {{rest}}。请减少数量，或请销售修改订单。',
+    message: '本次没有过账。',
     reasons: {
+      delivered: {
+        message:
+          '第 {{line}} 行：{{item}} 的数量 {{quantity}} 超出了 {{order}}。已订 {{ordered}}，已发 {{delivered}}，最多还能发 {{rest}}。请减少数量，或请销售修改订单。',
+      },
       received: {
         message:
           '第 {{line}} 行：{{item}} 的数量 {{quantity}} 超出了 {{order}}。已订 {{ordered}}，已收 {{delivered}}，最多还能收 {{rest}}。多出的部分请用出入库单入库，或请采购修改订单。',
       },
       replaced: { message: '第 {{line}} 行：{{order}} 的 {{item}} 退回了 {{quantity}}，替换的货物已经收发，所以这次退货不能冲销。' },
+      more: MORE,
     },
   },
 
   NOTHING_TO_DELIVER: {
-    message: '{{orders}} 现在没有可以发的货：未发的货物没有库存。',
+    message: '{{orders}} 现在没有可以发的货。',
     reasons: {
       nothing_open: { message: '{{orders}} 没有未发的货物。' },
-      drafts: { message: '{{orders}} 现在没有可以发的货。这些草稿已经包含它们：{{drafts}}。' },
-      reserved: { message: '{{orders}} 现在没有可以发的货。以下货物已为其他订单预留：{{items}}。' },
-      drafts_and_reserved: {
-        message: '{{orders}} 现在没有可以发的货。这些草稿已经包含其中一部分：{{drafts}}。以下货物已为其他订单预留：{{items}}。',
-      },
+      not_on_hand: { message: '{{orders}} 现在没有可以发的货：未发的货物没有库存。' },
+      drafts: { message: '已在这些草稿中：{{drafts}}。' },
+      reserved: { message: '{{warehouse}} 的 {{item}} 有 {{quantity}} 已为 {{holders}} 预留。' },
+      not_confirmed: { message: '尚未确认：{{orders}}。' },
+      missing: { message: '没有库存：{{goods}}。' },
+      changed: { message: '库存刚刚有变动，请再试一次。' },
+      with_goods: { message: '{{orders}} 上的服务随货物一起发出，而货物还没有发完。' },
+      more: MORE,
     },
   },
   NOTHING_TO_RECEIVE: {
-    message: '{{orders}} 没有未收的货物。',
-    reasons: { drafts: { message: '{{orders}} 没有剩下要收的货物。这些草稿已经包含它们：{{drafts}}。' } },
+    message: '{{orders}} 现在没有可以收的货。',
+    reasons: {
+      nothing_open: { message: '{{orders}} 没有未收的货物。' },
+      not_confirmed: { message: '尚未确认：{{orders}}。' },
+      drafts: { message: '已在这些草稿中：{{drafts}}。' },
+      with_goods: { message: '{{orders}} 上的服务随货物一起收，而货物还没有收完。' },
+      more: MORE,
+    },
   },
 
   NOTHING_TO_RETURN: {
@@ -128,22 +159,32 @@ export const ORDER_REFUSALS = {
   SERVICE_NOT_RETURNED: { message: '第 {{line}} 行：{{item}} 是服务，服务不能退回。' },
   NO_REPLACEMENT: { message: '第 {{line}} 行：{{order}} 已关闭，不会再为它补货。请重新打开并确认订单，或退回 {{item}} 而不要求补货。' },
 
+  GOODS_ON_DELIVERY: { message: '第 {{line}} 行：{{item}} 要从仓库发出，所以 {{document}} 要由仓管员或库存主管过账。' },
+
   HAS_RETURN: { message: '{{document}} 不能冲销，因为它的货物已由 {{returns}} 退回。请先冲销退货单。' },
 
   RESERVED_FOR_OTHERS: {
-    message: '{{item}} 不能从 {{warehouse}} 出库 {{asked}}：那里的可用数量是 {{usable}}，其中 {{reserved}} 已为 {{orders}} 预留。',
-    reasons: { several: { message: '以下货物已预留，不能出库：{{items}}。' } },
-  },
-
-  NOTHING_TO_ORDER: {
-    message: '没有生成订单：勾选的物料库存都不低。',
+    message: '本次没有过账。',
     reasons: {
-      drafts: { message: '没有生成订单。这些草稿已经订购了它们：{{drafts}}。' },
-      no_supplier: { message: '没有生成订单。以下物料没有首选供应商：{{items}}。请在物料上选择一个，或在这里指定供应商。' },
+      item: { message: '{{item}} 不能从 {{warehouse}} 出库 {{asked}}：那里的可用数量是 {{usable}}，其中 {{reserved}} 已为 {{orders}} 预留。' },
+      more: MORE,
     },
   },
 
-  KIND_STAYS: { message: '{{item}} 已在订单上或已有出入库记录，不能再在库存物料和服务之间更改。' },
+  NOTHING_TO_ORDER: {
+    message: '没有生成订单。',
+    reasons: {
+      not_low: { message: '以下物料库存不低，不需要订购：{{items}}。' },
+      drafts: { message: '以下草稿中已经有 {{items}}：{{drafts}}。' },
+      no_supplier: { message: '以下物料没有启用的首选供应商：{{items}}。请在物料上选择一个，或在按“订购”时指定供应商。' },
+      supplier_inactive: { message: '没有生成订单：{{supplier}} 已停用。请选择其他供应商。' },
+    },
+  },
+
+  KIND_STAYS: {
+    message: '{{item}} 已在订单上或已有出入库记录，不能再在库存物料和服务之间更改。',
+    reasons: { levels: { message: '{{item}} 有补货设置，因此仍是库存物料。请先删除它的补货设置。' } },
+  },
   ITEM_IS_ORDERED: { message: '{{item}} 已在订单上，不能再修改基本单位和小数位数。' },
   SERVICE_NOT_IN_STOCK: {
     message: '{{item}} 是服务，服务没有库存。',

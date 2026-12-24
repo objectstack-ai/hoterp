@@ -1,8 +1,150 @@
 import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
-import { notBuiltYet } from './not-built-yet.js';
+import { PURCHASE_ORDER, SALES_ORDER } from '../posting/drafts.js';
+import { ORDER_BUTTON_REFUSALS, orderButtonBody, type OrderSide } from '../posting/order-buttons.js';
+import { PRICING } from '../posting/pricing.js';
+import { ORDER_LINE_QUANTITY } from '../posting/quantities.js';
+import { refusals } from '../posting/refusals.js';
 
-/** Card 5: rules 26, 29, 31, and for a sales order rule 41. */
+/** What the two kinds of order differ in: the customer or the supplier, the line's own dates, and which words a refusal uses. */
+const SIDES = {
+  erp_sales_order: { party: 'customer', dates: { wanted_on: 'wanted', promised_on: 'promised' }, less: undefined },
+  erp_purchase_order: { party: 'supplier', dates: { expected_on: undefined }, less: 'received' },
+} as const;
+
+/**
+ * Rules 26, 29 and 31, and for a sales order rule 41. Whatever it refuses, it refuses by what it reads after the status has changed, as Post does:
+ * a header or a line changed before that is seen here, and one changed later is refused by the hooks.
+ *
+ * Each line is written once, with all its quantities, and only when one of them changes. What the new quantities give back of the reservations is
+ * worked out for all lines before any line reserves anew (rule 31).
+ */
+const confirm = (side: OrderSide, capability: string) => {
+  const { party, dates, less } = SIDES[side.object];
+  const sales = side.object === 'erp_sales_order';
+  return {
+    refusals: refusals(
+      ...ORDER_BUTTON_REFUSALS, 'ZERO_ON_NEW_LINE', 'QUANTITY_NOT_ABOVE_ZERO', 'UNIT_NOT_OF_ITEM', 'TOO_MANY_DECIMALS', 'NOT_WHOLE',
+      'ROUNDS_TO_ZERO', 'BASE_UNIT_CHANGED', 'PARTY_INACTIVE', 'ORDER_WITHOUT_LINES', 'ORDER_TOO_LONG', 'ORDERED_ITEM_INACTIVE',
+      'LINE_WAREHOUSE_INACTIVE', 'LINE_WAREHOUSE_MISSING', 'SERVICE_HAS_WAREHOUSE', 'FOR_ANOTHER_ITEM', 'BEFORE_ORDER_DATE', 'LESS_THAN_DELIVERED',
+      ...(sales ? (['PRICE_MISSING'] as const) : (['ORDER_LINE_GONE'] as const)),
+    ),
+    body: orderButtonBody(side, `${ORDER_LINE_QUANTITY}${PRICING}
+const id = pressedOn('${capability}');
+const dayOnly = (date) => String(date).slice(0, 10);
+
+/** Reads the order and checks all of rule 29. Answers its lines as Confirm leaves them, before any of them reserves. */
+const read = async () => {
+  const order = await Order.findOne({ where: { id } });
+  if (!order) throw { code: 'DOCUMENT_NOT_FOUND' };
+  const document = order.order_number;
+  const [today, order_date] = [dayOnly(order.today), dayOnly(order.order_date)];
+  refuseFuture(order_date, today);
+  if (!order.first_confirmed_at) {
+    const { active, name } = (await byId('erp_${party}', [order.${party}])).get(order.${party});
+    if (active === false) throw { code: 'PARTY_INACTIVE', params: { party: name, document } };
+  }
+  const where = { ${side.field}: id };
+  const lines = await Line.find({ where, orderBy: [{ field: 'line_number', order: 'asc' }], limit: 501 });
+  if (!lines.length) throw { code: 'ORDER_WITHOUT_LINES', params: { document } };
+  if (lines.length > 500) throw { code: 'ORDER_TOO_LONG', params: { document, lines: String(await Line.count({ where })) } };
+  if (!lines.some((line) => whole(line.quantity) > 0)) throw { code: 'ORDER_WITHOUT_LINES', reason: 'zero', params: { document } };
+
+  const items = await byId('erp_item', lines.map((line) => line.item));
+  const warehouses = await byId('erp_warehouse', lines.map((line) => line.warehouse), ['code', 'active']);
+  const units = new Map();
+  for (const some of inChunks([...new Set(lines.filter((line) => line.unit !== line.base_unit).map((line) => line.item))], 100))
+    for (const unit of await ctx.api.object('erp_item_unit').find({ where: { item: { $in: some } }, limit: 5000 })) units.set(unit.item + '|' + unit.unit, unit);${
+    sales ? '' : `
+  const named = await byId('erp_sales_order_line', lines.map((line) => line.sales_order_line));`
+  }
+  const confirmed = [];
+  for (const line of lines) {
+    const item = items.get(line.item);
+    const warehouse = warehouses.get(line.warehouse);
+    const params = { line: String(line.line_number), item: item.code };
+    if (!line.confirmed && item.active === false) throw { code: 'ORDERED_ITEM_INACTIVE', params };
+    if (item.kind === 'service' && line.warehouse) throw { code: 'SERVICE_HAS_WAREHOUSE', params };
+    if (item.kind !== 'service' && !line.warehouse) throw { code: 'LINE_WAREHOUSE_MISSING', params };
+    if (!line.confirmed && warehouse && warehouse.active === false) throw { code: 'LINE_WAREHOUSE_INACTIVE', params: { ...params, warehouse: warehouse.code } };
+    for (const [field, reason] of ${JSON.stringify(Object.entries(dates))})
+      if (line[field] && dayOnly(line[field]) < order_date)
+        throw { code: 'BEFORE_ORDER_DATE', ...(reason ? { reason } : {}), params: { ...params, date: dayOnly(line[field]), order_date } };${
+          sales ? '' : `
+    if (line.sales_order_line) await refuseOtherItem(params, item, named.get(line.sales_order_line));`
+        }
+    if (line.base_unit !== item.base_unit) throw { code: 'BASE_UNIT_CHANGED', params };
+    const { refusal, base_units_per_unit, base_quantity } = orderLineQuantity(line, item, units.get(line.item + '|' + line.unit));
+    if (refusal) throw refusal;
+    const ordered_quantity = base_quantity;
+    // Rule 31. What a percentage that was lowered since makes too much is left alone, as rule 35 has it, unless the line asks for less.
+    const gone = whole(line.delivered_quantity) - whole(line.to_replace_quantity);
+    if (whole(ordered_quantity) < whole(line.ordered_quantity) && gone > mostFor(whole(ordered_quantity), item)) {
+      const inWords = (count) => inDecimals(count, Number(item.decimals));
+      throw { code: 'LESS_THAN_DELIVERED',${less ? ` reason: '${less}',` : ''} params: { ...params, quantity: inWords(whole(ordered_quantity)), delivered: inWords(gone) } };
+    }
+    const open_quantity = fromWhole(openOn({ ...line, ordered_quantity }, { status: 'confirmed' }));
+    const next = { ${party}: order.${party}, base_units_per_unit, base_quantity, ordered_quantity, open_quantity, confirmed: true, unit_changed: false };${
+      sales ? `
+    next.reserved_quantity = Math.min(line.reserved_quantity, open_quantity);` : ''
+    }
+    confirmed.push({ line, next });
+  }${
+    sales ? `
+  const unpriced = lines.filter((line) => line.price == null);
+  if (unpriced.length)
+    refuseAll('PRICE_MISSING', unpriced.map((line) => ({ reason: 'line', params: { line: String(line.line_number), item: items.get(line.item).code } })), { document }, 'only');` : ''
+  }
+  return { order, today, confirmed };
+};
+${
+  sales ? '' : `/** Rule 29: a line that is for a sales order line has its item. */
+const refuseOtherItem = async (params, item, named) => {
+  if (!named) throw { code: 'ORDER_LINE_GONE', reason: 'link', params: { line: params.line } };
+  if (named.item === item.id) return;
+  const order = (await byId('erp_sales_order', [named.sales_order])).get(named.sales_order);
+  const other = (await byId('erp_item', [named.item])).get(named.item);
+  throw { code: 'FOR_ANOTHER_ITEM', params: {
+    ...params, order: order.order_number, order_line: String(named.line_number), other_item: other.code,
+  } };
+};
+`
+}${
+  sales ? `
+const asConfirmed = ({ line, next }) => ({ ...line, ...next });
+if (ctx.record.status === 'draft' && ctx.record.reserve_stock === 'when_confirmed') {
+  // An order that is refused gets no rows for its stock, or its items could not be deleted any more.
+  const draft = await read().catch((refusal) => { if (refusal && refusal.code) return null; throw refusal; });
+  if (draft) await createMissingBalances([], placesOf(draft.confirmed.map(asConfirmed)));
+}` : ''
+}
+return ctx.api.transaction(async () => {
+  await takeOwn(id, [['draft', 'confirmed']]);
+  const { order, today, confirmed } = await read();${
+    sales ? `
+  if (order.reserve_stock === 'when_confirmed') {
+    const lines = confirmed.map(asConfirmed);
+    const given = confirmed.map(({ line, next }) => (
+      { item: line.item, warehouse: line.warehouse, quantity: whole(line.reserved_quantity) - whole(next.reserved_quantity) }));
+    await lockStock(placesOf(lines), today);
+    const nexts = new Map(confirmed.map(({ line, next }) => [line.id, next]));
+    for (const { line, reserved } of await shareFree(lines, today, given)) nexts.get(line.id).reserved_quantity = fromWhole(reserved);
+  }` : ''
+  }
+  // A line of which nothing changes is not written: that takes about 10 ms, and 500 of them wait for it.
+  for (const { line, next } of confirmed)
+    if (Object.entries(next).some(([field, value]) => (typeof value === 'number' ? line[field] == null || whole(line[field]) !== whole(value) : (line[field] || false) !== value)))
+      await Line.update({ id: line.id, ...next });
+  await Order.update({
+    id, revision: (order.revision || 0) + 1, first_confirmed_at: order.first_confirmed_at || new Date().toISOString(),
+    delivered: progressOf(confirmed.map(({ line, next }) => ({ ...line, ...next }))),
+    total: totalOf(confirmed.map(({ line }) => line.amount), order.currency),
+  });
+}, { require: true });
+`),
+  };
+};
+
 export const ConfirmSalesOrder = defineAction({
   name: 'erp_confirm_sales_order',
   label: 'Confirm',
@@ -23,7 +165,7 @@ export const ConfirmSalesOrder = defineAction({
     description:
       'Confirms a draft sales order: from then on it can be delivered, and stock is reserved for it as far as it is free. To change a confirmed order, reopen it and confirm it again.',
   },
-  ...notBuiltYet(['erp_keep_sales_orders']),
+  ...confirm(SALES_ORDER, 'erp_keep_sales_orders'),
 });
 
 export const ConfirmPurchaseOrder = defineAction({
@@ -46,5 +188,5 @@ export const ConfirmPurchaseOrder = defineAction({
     description:
       'Confirms a draft purchase order: from then on goods can be received for it. To change a confirmed order, reopen it and confirm it again.',
   },
-  ...notBuiltYet(['erp_keep_purchase_orders']),
+  ...confirm(PURCHASE_ORDER, 'erp_keep_purchase_orders'),
 });

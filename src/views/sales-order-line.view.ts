@@ -11,7 +11,7 @@ const columns = [
   { field: 'promised_on' },
   { field: 'warehouse' },
 ];
-const filters = [{ field: 'customer' }, { field: 'warehouse' }, { field: 'promised_on', type: 'date-range' as const }];
+const filters = [{ field: 'customer' }, { field: 'item' }, { field: 'warehouse' }, { field: 'promised_on', type: 'date-range' as const }];
 const release = { name: 'erp_release_lines', operation: 'custom' as const, execution: 'aggregate' as const, label: 'Release', icon: 'lock-open' };
 
 /**
