@@ -16,3 +16,11 @@ export const partOfJob = `
 export const partOfPlan = `
       // Still to come, by card 6: rule 1 for the quantity.
 `;
+
+/**
+ * For the hook of a movement's line, before it is deleted: the parts that were asked for with it can be asked for again (rule 172). It is written and not a card's.
+ * The platform would empty the link by itself, but with the rights of whoever deletes the line, and a stock clerk may not change a job.
+ */
+export const partsOfDeletedLine = `
+        await ctx.api.object('erp_maintenance_job_part').update({ movement_line: null }, { multi: true, where: { movement_line: ctx.previous.id } });
+`;

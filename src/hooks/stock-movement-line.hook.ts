@@ -1,5 +1,6 @@
 import { P } from '@objectstack/spec';
 import { defineHook } from '@objectstack/spec/data';
+import { partsOfDeletedLine } from '../maintenance/parts.js';
 import { QUANTITIES } from '../posting/quantities.js';
 import { refusals } from '../posting/refusals.js';
 import { UNIT_ENTERED } from '../posting/units-entered.js';
@@ -53,7 +54,8 @@ export const KeepMovementLineWithDraft = defineHook({
           if (tries === 100) throw { code: 'DOCUMENT_BUSY', params: { document } };
         }
       }
-      if (ctx.event === 'beforeDelete') return;
+      if (ctx.event === 'beforeDelete') {${partsOfDeletedLine}        return;
+      }
 
       const Item = ctx.api.object('erp_item');
       const Unit = ctx.api.object('erp_item_unit');
