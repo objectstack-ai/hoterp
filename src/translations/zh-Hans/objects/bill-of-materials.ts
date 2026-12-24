@@ -35,6 +35,7 @@ export const erp_bill_of_materials: ObjectTranslationData = {
       label: '新建版本',
       description: '新建一张用料和工序相同的草稿，版本号加一。',
       successMessage: '已新建草稿版本 {{ result.version }}，用料和工序相同。',
+      outcomeMessages: { attachments_stay: '已新建草稿版本 {{ result.version }}，用料和工序相同。附件仍留在版本 {{ result.old_version }}，请把还适用的重新添加。' },
       refusals: refusalsOf(NewBillVersion),
     },
   },

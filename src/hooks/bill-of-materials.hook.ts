@@ -16,7 +16,7 @@ export const KeepBillWithDraft = defineHook({
   object: 'erp_bill_of_materials',
   events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
   condition: P`previous == null || (record.item_code == previous.item_code && record.status == previous.status)`,
-  refusals: refusals('BILL_JUST_ACTIVATED', 'SERVICE_NOT_IN_STOCK', 'MADE_QUANTITY_NOT_POSSIBLE'),
+  refusals: refusals('BILL_JUST_ACTIVATED', 'DOCUMENT_BUSY', 'SERVICE_NOT_IN_STOCK', 'MADE_QUANTITY_NOT_POSSIBLE', 'MATERIAL_IS_PRODUCT'),
   runAs: 'system', // the status is read-only for a person
   body: { language: 'js', source: draftOnly(BILL) + billAsSaved, capabilities: ['api.read', 'api.write'], timeoutMs: 5_000 },
 });
@@ -29,7 +29,7 @@ export const KeepBillLineWithDraft = defineHook({
   condition: 'previous == null ? record.line_number == null : record.base_quantity == previous.base_quantity',
   refusals: refusals(
     'BILL_JUST_ACTIVATED', 'LINE_STAYS', 'DOCUMENT_BUSY', 'UNIT_NOT_OF_ITEM', 'SERVICE_NOT_IN_STOCK', 'MATERIAL_IS_PRODUCT', 'QUANTITY_NOT_ABOVE_ZERO', 'TOO_MANY_DECIMALS',
-    'MATERIAL_NOT_WHOLE', 'ROUNDS_TO_ZERO', 'BATCHES_ARE_ISSUED',
+    'MATERIAL_NOT_WHOLE', 'ROUNDS_TO_ZERO',
   ),
   runAs: 'system',
   body: {
