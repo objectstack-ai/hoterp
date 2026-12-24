@@ -24,7 +24,8 @@ more. A posted mistake is put right by reversing the movement.
 2. Choose the **Type**, then the **Reason** and the warehouse. A transfer has no reason, but two warehouses.
 3. Leave **Date** empty for today. If the goods moved earlier, enter that day. A later day than today is not possible.
 4. Press **Add line** for each item. Choose the item, or put the cursor in **Barcode** and scan. Enter the quantity.
-5. Press **Create**. The new draft opens. To change it later, open it and press **Edit**, then **Save**.
+5. Press **Create**. The new draft opens. To change it later, open it and press **Edit**. Head and lines open in a window:
+   change them there and press **Update**. **Post** is out of reach until you have saved or cancelled.
 
 - **Unit.** A line starts in the item's base unit. To receive screws by the box, scan the code on the box, or write the code of the
   unit in **Unit**: `XBX` is a box. The usual ones are in [Codes of Units](./erp_stock_master_data.md#codes-of-units). If you do not

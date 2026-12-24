@@ -2,7 +2,7 @@ import { devices, expect, test, type Page } from '@playwright/test';
 import { day, UNITS } from '../fixtures/stock-company';
 import type { User } from '../kit/app';
 import { runStockroom } from '../movements/stockroom';
-import { chooseItem, linesIn } from './line-grid';
+import { chooseItem, linesIn, openForm } from './line-grid';
 import { openAs } from './sign-in';
 
 const BARCODE = '4006381333931';
@@ -69,6 +69,30 @@ for (const [screen, use] of [['a desktop', {}], ['a phone', phoneOf('iPhone 13')
       await expect(page.getByText(`Not enough DESK in MAIN: ${before + 6} asked, ${before + 5} on hand.`)).toBeVisible();
       await expect(page.getByText('Draft', { exact: true }).first()).toBeVisible();
       expect((await room.onHand())['DESK MAIN']).toBe(before + 5);
+    });
+
+    test('a corrected quantity is posted only once it is saved', async ({ page }) => {
+      const { id, number } = await room.draft({ type: 'receipt', to: 'MAIN', lines: [{ item: 'OIL', quantity: 3 }] });
+      const before = (await room.onHand())['OIL MAIN'] ?? 0;
+      await open(page, room.users.clerk, `erp_stock_movement/record/${id}`);
+      const shown = (quantity: string) => page.getByRole('main').getByText(new RegExp(`^${quantity}(\\D|$)`)).first();
+      await expect(shown('3')).toBeVisible();
+      let form = await openForm(page, use);
+      await form.getByRole('spinbutton', { name: 'Quantity' }).fill('30');
+      await expect(page.getByRole('button', { name: 'Post', exact: true })).toBeHidden();
+      await form.getByRole('button', { name: 'Cancel' }).click();
+      await expect(form).toBeHidden();
+      await expect(shown('3')).toBeVisible();
+
+      form = await openForm(page, use);
+      await form.getByRole('spinbutton', { name: 'Quantity' }).fill('30');
+      await form.getByRole('button', { name: 'Update' }).click();
+      await expect(form).toBeHidden();
+      await expect(shown('30')).toBeVisible();
+      await page.getByRole('button', { name: 'Post', exact: true }).click();
+      await page.getByRole('alertdialog').or(page.getByRole('dialog')).getByRole('button', { name: 'Post' }).click();
+      await expect(page.getByText(`${number} is posted.`)).toBeVisible();
+      expect((await room.onHand())['OIL MAIN']).toBe(before + 30);
     });
 
     test('a line of an item that has a barcode keeps the unit that was typed', async ({ page }) => {

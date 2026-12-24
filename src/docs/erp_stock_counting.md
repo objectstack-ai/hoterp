@@ -29,8 +29,12 @@ Broken or lost goods that you are about to write off: do it before you count, or
    The moment of counting is when you save, so save as soon as you have counted.
 4. Goods that are there and not on the list: press **Add line**, choose the item or scan its **Barcode**, and enter the quantity.
 
+**If you may post counts**, the page shows the lines to read, because nobody should post quantities that are not saved yet. Press **Edit** to
+enter or correct quantities, and **Update** every few lines.
+
 - **0 and empty are different.** 0 means none were there. An empty line was not counted, and posting leaves its stock alone.
 - **You do not see what the system holds**, so that you count and do not copy. Only stock managers see it.
+- **Save before you press Edit.** Quantities on the page that are not saved are lost when you save in the window that opens.
 - **A typing mistake** you can correct until the count is posted. The moment of counting stays the first one.
 - **To count again**, empty the quantity and save, then enter the new one and save. The line gets a new moment.
 - **An item and batch is on a count once.** Add up what lies in two places.
@@ -45,7 +49,8 @@ On a phone it works the same way: item and quantity are next to each other, and 
 1. Load the stock as above and press **Print Counting Sheet**. Whoever may post counts finds it in the menu with the three dots. The
    sheet lists the goods with room for the quantities, and never shows what the system holds.
 2. Write down when you counted.
-3. Later, open the count, press **Edit**, enter that time in **Counted At** and save. Then enter the quantities.
+3. Later, open the count and press **Edit**. Enter that time in **Counted At** and the quantities in the lines below it, and press
+   **Update**. It saves both. At most 200 changed lines are saved at once, so press **Update** in between when there are more.
 
 ⚠️ **Do this on a computer or phone that is set to the time zone of your company.** HotERP reads the time you type in the time zone of the
 device, and shows it in that of the company. When the page shows another time than you typed, set the device to the company's time
