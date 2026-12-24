@@ -134,7 +134,7 @@ export const loadWorkOrders = async ({ database }: RunningApp) => {
 
 /**
  * Loads two trails, for the speed of *Where Did It Go*, after `loadWorkOrders`: batches that one batch went into, level by level. `volume-tb-1` is in 1,000 batches
- * and `volume-tb-2` in 280, both in 6 levels. Each batch was issued to the order that made the next one, together with another of its level, and a third of it came
+ * and `volume-tb-2` in 189, which lists some 800 rows, both in 6 levels. Each batch was issued to the order that made the next one, together with another of its level, and a third of it came
  * back. Every third batch was sold as well, and each one of the last level twice.
  */
 export const loadTrail = async ({ database }: RunningApp) => {
@@ -142,7 +142,7 @@ export const loadTrail = async ({ database }: RunningApp) => {
     `select concat_ws(', ', quote_literal(organization_id), quote_literal(keeper), quote_literal(keeper)) as stamp from erp_warehouse where id = 'volume-w1'`,
   );
   const by = 'id, organization_id, created_by, updated_by';
-  for (const [trail, sizes] of [[1, [1, 4, 20, 100, 300, 575]], [2, [1, 3, 10, 36, 80, 150]]] as const) {
+  for (const [trail, sizes] of [[1, [1, 4, 20, 100, 300, 575]], [2, [1, 3, 8, 25, 50, 102]]] as const) {
     // The batches, counted from 1 in the order of their levels; `a` and `b` are the two they were made of.
     await database.query(`
       create temporary table trail as
@@ -165,9 +165,9 @@ export const loadTrail = async ({ database }: RunningApp) => {
         select 'volume-ti-' || kind || key, ${stamp}, 'VT' || kind || key, kind, 'posted', now(), 'volume-to-' || key, current_date - 21, 'volume-w1', 2
         from named, (values ('issue'), ('return')) kinds (kind) where level > 1;
       insert into erp_material_issue_line (${by}, material_issue, line_number, item, batch, quantity, unit, base_units_per_unit, base_quantity, base_unit)
-        select 'volume-tl-' || kind || key || '-' || number, ${stamp}, 'volume-ti-' || kind || key, number, of.item, of.batch, some, 'H87', 1, some, 'H87'
-        from (select *, a as made_of, 1 as number from named union all select *, b, 2 from named where b <> a) made join named of on of.t = made.made_of,
-          (values ('issue', 3), ('return', 1)) kinds (kind, some);
+        select 'volume-tl-' || kind || made.key || '-' || number, ${stamp}, 'volume-ti-' || kind || made.key, number, source.item, source.batch, amount, 'H87', 1, amount, 'H87'
+        from (select *, a as made_of, 1 as number from named union all select *, b, 2 from named where b <> a) made join named source on source.t = made.made_of,
+          (values ('issue', 3), ('return', 1)) kinds (kind, amount);
       insert into erp_stock_ledger (${by}, ledger_date, item, warehouse, batch, quantity, unit, reason, source_object, source_record, source_line, source_line_number, source_document_number, posted_by, posted_at)
         select 'volume-ts-' || key || '-' || n, ${stamp}, current_date - 10, item, 'volume-w1', batch, -1, 'H87', 'sale', 'erp_stock_movement', 'volume-m2-1-0', 'volume-ts-' || key || '-' || n, 1,
           'V2-1-0', created_by, now() from named, generate_series(1, 2) n, (select keeper as created_by from erp_warehouse where id = 'volume-w1') k where last or (n = 1 and t % 3 = 0);

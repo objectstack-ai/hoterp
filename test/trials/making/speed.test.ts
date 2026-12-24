@@ -73,14 +73,14 @@ describe('production at 1,000,000 ledger rows and 10,000 work orders', () => {
     }
     console.log(`issue, 200 lines: ${times.join(', ')} ms`);
     expect(median(times)).toBeLessThan(6_000);
-  }, 120_000);
+  }, 300_000); // importing the lines is what takes long
 
   // As the lists of src/views/work-order-operation.view.ts and work-order.view.ts ask for them.
   it.each([
     { list: 'To Do', object: 'erp_work_order_operation', filter: { reported: true, ready_quantity: { $gt: 0 }, left_to_do_quantity: { $gt: 0 } }, sort: 'due_on', expand: 'product,work_center,work_order', total: 500 },
     { list: 'To Do of one work center', object: 'erp_work_order_operation', filter: { reported: true, ready_quantity: { $gt: 0 }, work_center: 'volume-wc-3' }, sort: 'due_on', expand: 'product,work_center,work_order', total: 50 },
     { list: 'released work orders', object: 'erp_work_order', filter: { status: 'released' }, sort: 'due_on', expand: 'product', total: 500 },
-    { list: 'all work orders', object: 'erp_work_order', filter: {}, sort: '-order_number', expand: 'product', total: 11_278 },
+    { list: 'all work orders', object: 'erp_work_order', filter: {}, sort: '-order_number', expand: 'product', total: 11_000 },
   ])('the list $list of 10,000 orders, within 2,000 ms', async ({ list, object, filter, sort, expand, total }) => {
     const times: number[] = [];
     for (let i = 0; i < 4; i++) {

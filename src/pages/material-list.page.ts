@@ -14,7 +14,7 @@ export const MaterialList = definePage({
       name: 'main',
       components: [
         details(['order_number', 'product', 'to_make_quantity', 'start_on', 'material_warehouse']),
-        linesOf('erp_work_order_material', 'work_order', ['line_number', 'item_code', 'item', 'still_needed_quantity', 'how_taken', 'warehouse'], { title: 'Materials' }),
+        linesOf('erp_work_order_material', 'work_order', ['item_code', 'item', 'still_needed_quantity', 'base_unit', 'how_taken', 'warehouse'], { title: 'Materials' }),
       ],
     },
   ],

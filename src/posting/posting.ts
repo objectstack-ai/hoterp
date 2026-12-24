@@ -221,7 +221,7 @@ const refuseFuture = (date, today) => {
 const balanceKey = (row) => row.item + '|' + row.warehouse + '|' + (row.batch || '-');
 /**
  * One change for each balance row: rule 7. Quantities are whole numbers from here on, see quantities.ts. And one of zero for each lock row that
- * is not among them. A row that takes up to its quantity changes nothing here: takeUpTo says how much it takes, once its balance is held.
+ * is not among them. A row that takes up to its quantity changes nothing here: writeTaking says how much it takes.
  */
 const changesOf = (rows, locks = []) => {
   const changes = new Map();
@@ -349,8 +349,14 @@ const writeBalances = async (changes, today) => {
   // In the order of their ids: two documents that take the same rows in opposite order would block each other.
   for (const target of targets.sort((a, b) => (a.id < b.id ? -1 : 1))) {
     for (let tries = 1; ; tries++) {
-      const { id, unit, change, on_hand, last_stocktake, count_again_since } = target;
+      const { id, unit, on_hand, last_stocktake, count_again_since } = target;
       const before = whole(on_hand);
+      // Somebody took some of what a row with \`up_to\` would have taken: it takes less.
+      if (target.taking && before + target.change < 0) {
+        const less = Math.min(target.taking, -before - target.change);
+        Object.assign(target, { taking: target.taking - less, change: target.change + less });
+      }
+      const { change } = target;
       const after = before + change;
       if (after < 0 && change < 0) {
         shortages.push({ ...target, before });
@@ -415,48 +421,86 @@ const daysBelowZero = async (balances) => {
   return gaps;
 };
 /**
- * Rule 116, after the balances are held: how much of each row with \`up_to\` goes out. Writes those balances, and answers the rows with what they take, the
- * written balances with it, and what to tell the caller.
+ * Rule 116: how much may go out of each of these places, by \`balanceKey\`: no day ends below zero, and what is reserved for others stays. \`stateOf\` answers for
+ * a key what is on hand without what the rows with \`up_to\` take, and by how much that is more than the database says at this moment.
  */
-const takeUpTo = async ({ today, rows, written, releases }) => {
-  const asked = rows.filter(({ up_to }) => up_to);
-  if (!asked.length) return { rows, written, taken: [] };
-  if (asked.some(({ batch, quantity }) => batch || quantity > 0)) throw new Error('Only what goes out of an item without batches is taken up to its quantity');
-  const held = new Map(written.map((balance) => [balanceKey(balance), balance]));
-  const places = [...new Map(asked.map((row) => [balanceKey(row), row])).values()].filter((row) => held.has(balanceKey(row)));
-  const left = new Map();
+const mostOf = async ({ places, stateOf, today, releases }) => {
+  const most = new Map();
   for (const some of inChunks(places, 100)) {
     const days = await movedLater(some);
     const free = await freeIn(some, today, releases);
     for (const row of some) {
       const key = balanceKey(row);
-      const { after } = held.get(key);
+      const { after, more } = stateOf(key);
       let ending = after - days.get(key).reduce((sum, { moved }) => sum + moved, 0);
-      let least = Math.min(after, ending, free.get(placeOf(row)));
+      let least = Math.min(after, ending, free.get(placeOf(row)) + more);
       for (const { moved } of days.get(key)) least = Math.min(least, (ending += moved));
-      left.set(key, Math.max(0, least));
+      most.set(key, Math.max(0, least));
     }
   }
-  const most = new Map(left);
-  const taken = asked.map((row) => {
+  return most;
+};
+/** What each row with \`up_to\` takes, in their order, as a whole number. */
+const shareOut = (asked, most) => {
+  const left = new Map(most);
+  return asked.map((row) => {
     const key = balanceKey(row);
-    const wanted = -whole(row.quantity);
-    const some = Math.min(wanted, left.get(key) || 0);
+    const some = Math.min(-whole(row.quantity), left.get(key) || 0);
     left.set(key, (left.get(key) || 0) - some);
-    return { row, item: row.item, warehouse: row.warehouse, line: row.source.line, asked: fromWhole(wanted), taken: fromWhole(some), most: fromWhole(most.get(key) || 0) };
+    return some;
   });
-  const quantities = new Map(taken.map((some) => [some.row, 0 - some.taken]));
-  const posted = rows.map(({ up_to, ...row }, i) => (up_to ? { ...row, quantity: quantities.get(rows[i]) } : row));
-  const going = await writeBalances(changesOf(posted.filter((row, i) => rows[i].up_to && row.quantity !== 0)), today);
-  for (const balance of going.written) {
-    const before = held.get(balanceKey(balance));
-    held.set(balanceKey(balance), { ...before, date: balance.date, change: before.change + balance.change, after: balance.after, overtaken: before.overtaken || balance.overtaken });
+};
+/**
+ * Writes the balances of a posting, those of rows with \`up_to\` with what they take. How much that is can only be known once the balance is held, and a
+ * balance is held by writing it. So it is worked out twice: before, to write the balance once with what will nearly always be right, and after, when
+ * nobody else can change it. Only where somebody was faster the balance is written a second time.
+ */
+const writeTaking = async ({ today, rows, locks, releases }) => {
+  const changes = changesOf(rows, locks);
+  const asked = rows.filter(({ up_to }) => up_to);
+  if (!asked.length) return { ...(await writeBalances(changes, today)), rows, taken: [] };
+  if (asked.some(({ batch, quantity }) => batch || quantity > 0)) throw new Error('Only what goes out of an item without batches is taken up to its quantity');
+  const places = [...new Map(asked.map((row) => [balanceKey(row), row])).values()];
+  const found = await balancesOf(new Map(places.map((row) => [balanceKey(row), row])));
+  const stateOf = (key) => {
+    const { change } = changes.get(key);
+    return { after: whole(found.get(key)?.on_hand || 0) + change, more: change };
+  };
+  const expected = shareOut(asked, await mostOf({ places, stateOf, today, releases }));
+  asked.forEach((row, i) => {
+    const target = changes.get(balanceKey(row));
+    if (expected[i]) Object.assign(target, { date: row.date, change: target.change - expected[i], taking: (target.taking || 0) + expected[i] });
+  });
+
+  const { written, shortages } = await writeBalances(changes, today);
+  if (shortages.length) return { written, shortages };
+  const held = new Map(written.map((balance) => [balanceKey(balance), { taking: 0, ...balance }]));
+  const most = await mostOf({
+    places: places.filter((row) => held.has(balanceKey(row))), today, releases,
+    stateOf: (key) => ({ after: held.get(key).after + held.get(key).taking, more: held.get(key).taking }),
+  });
+  const shares = shareOut(asked, most);
+  const corrections = new Map();
+  for (const [key, balance] of held) {
+    const taking = asked.reduce((sum, row, i) => (balanceKey(row) === key ? sum + shares[i] : sum), 0);
+    if (taking !== balance.taking) corrections.set(key, { ...balance, on_hand: fromWhole(balance.after), change: balance.taking - taking, taking: 0 });
   }
-  return { rows: posted, written: [...held.values()], taken: taken.map(({ row, ...told }) => told) };
+  for (const { after, change, ...balance } of (await writeBalances(corrections, today)).written) {
+    const before = held.get(balanceKey(balance));
+    held.set(balanceKey(balance), { ...before, date: balance.date, after, change: before.change + change, overtaken: before.overtaken || balance.overtaken });
+  }
+  const shareOf = new Map(asked.map((row, i) => [row, shares[i]]));
+  return {
+    shortages, written: [...held.values()],
+    rows: rows.map((row) => (row.up_to ? { ...row, quantity: 0 - fromWhole(shareOf.get(row)) } : row)),
+    taken: asked.map((row, i) => ({
+      item: row.item, warehouse: row.warehouse, line: row.source.line, asked: -row.quantity, taken: fromWhole(shares[i]), most: fromWhole(most.get(balanceKey(row)) || 0),
+    })),
+  };
 };
 const postRows = async ({ today, date, rows: wanted, locks, releases = [], check, atPosting, refuseShortages, refuseClosed }) => {
   if (date === undefined) throw new Error('postRows needs the date of the document, or null for a count');
-  const { written: held, shortages } = await writeBalances(changesOf(wanted, locks), today);
+  const { rows, written, shortages, taken } = await writeTaking({ today, rows: wanted, locks, releases });
   const told = ({ item, warehouse, batch, change, before, day }) => ({
     item, warehouse, batch, asked: fromWhole(-change), on_hand: fromWhole(before),
     ...(day ? { day: { date: day.date, ending: fromWhole(day.ending) } } : {}),
@@ -467,8 +511,6 @@ const postRows = async ({ today, date, rows: wanted, locks, releases = [], check
       ({ change, before }, decimals) => ({ asked: inDecimals(-change, decimals), on_hand: inDecimals(before, decimals) }),
       ({ asked, on_hand }) => asked + ' asked, ' + on_hand + ' on hand');
   }
-
-  const { rows, written, taken } = await takeUpTo({ today, rows: wanted, written: held, releases });
 
   // 4. What reads anything else comes last, when nobody else can change these balances any more. First the items: a base unit that was
   // changed beside their first posting would stay wrong for good.
