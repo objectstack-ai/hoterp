@@ -41,7 +41,14 @@ const REFUSALS = {
   UNIT_NOT_OF_ITEM: {
     message: 'Line {{line}}: {{item}} is not handled in this unit. Use its base unit, or add the unit to the item.',
     status: 400,
-    params: ['line', 'item'],
+    params: ['line', 'item', 'unit', 'units'],
+    reasons: {
+      // units: 'H87 (piece), XBX (box)'
+      entered: {
+        message:
+          'Line {{line}}: {{unit}} is not the code of a unit of {{item}}. Under Unit, enter one of these codes: {{units}}. If the unit is missing, ask whoever keeps the items to add it.',
+      },
+    },
   },
   TOO_MANY_DECIMALS: {
     message: 'Line {{line}}: {{quantity}} of {{item}} has more decimals than the {{decimals}} this item is kept in.',
@@ -93,8 +100,8 @@ const REFUSALS = {
     status: 409,
     params: ['item', 'warehouse', 'asked', 'on_hand', 'batch', 'items'],
     reasons: {
-      // items: 'DESK (11 asked, 10 on hand), GLUE L1 (2 asked, 0 on hand)'
-      several: { message: 'Not enough stock in {{warehouse}}: {{items}}.' },
+      // items: 'DESK (11 asked, 10 on hand) in MAIN, GLUE L1 (2 asked, 0 on hand) in SHOP'
+      several: { message: 'Not enough stock: {{items}}.' },
       batch: { message: 'Not enough {{item}} of batch {{batch}} in {{warehouse}}: {{asked}} asked, {{on_hand}} on hand.' },
     },
   },
@@ -191,8 +198,8 @@ const REFUSALS = {
     status: 409,
     params: ['item', 'warehouse', 'date', 'ending', 'batch', 'items'],
     reasons: {
-      // items: 'DESK (2026-12-03 would end with -2), GLUE L1 (2026-12-05 would end with -1)'
-      several: { message: 'Not enough stock in {{warehouse}} on past days: {{items}}.' },
+      // items: 'DESK (2026-12-03 would end with -2) in MAIN, GLUE L1 (2026-12-05 would end with -1) in SHOP'
+      several: { message: 'Not enough stock on past days: {{items}}.' },
       batch: { message: 'Not enough {{item}} of batch {{batch}} in {{warehouse}} on {{date}}: that day would end with {{ending}}.' },
     },
   },
@@ -277,7 +284,7 @@ const REFUSALS = {
     params: ['document'],
   },
   TIME_ZONE_NOT_IN_SETTINGS: {
-    message: 'A count needs the time zone from Settings, and the server uses another one. Ask an administrator to remove OS_LOCALIZATION_TIMEZONE from the server and to choose the time zone in Settings, under Localization.',
+    message: 'A count needs the time zone from Setup, and the server uses another one. Ask an administrator to remove OS_LOCALIZATION_TIMEZONE from the server and to choose the time zone in Setup, under Company Settings › Language & Region.',
     status: 409,
   },
   NOTHING_COUNTED: { message: 'Nothing has been counted on {{document}} yet.', status: 400, params: ['document'] },

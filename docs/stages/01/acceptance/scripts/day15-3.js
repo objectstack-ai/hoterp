@@ -1,0 +1,4 @@
+await login('martin.voss'); await go('dashboard/erp_stock_home'); await wait(1500); await main('Home, as the manager sees it: a draft waits, 7.225 of T-101 are left, the benches are to be counted again',5000); await shot('310-home');
+await go('report/erp_stock_on_a_past_date'); await wait(1500); await main('Stock on a Past Date, as it opens',1500); await shot('311-past'); 
+await go('report/erp_expiring_batches'); await wait(1500); await main('Expiring batches',1500);
+const sm=await id('erp_stock_movement','movement_number','SM-000007'); await open('erp_stock_movement',sm); const [p]=await Promise.all([ctx.waitForEvent('page',{timeout:5000}).catch(()=>null),press('Print Slip',false)]); await wait(2500); const q=p||page; console.log('\n--- Print Slip of SM-000007, '+q.url()+'\n'+text(await q.locator('main').innerText()).slice(0,2500)); await q.screenshot({path:'/home/user/acc/shots/312-slip.png'});

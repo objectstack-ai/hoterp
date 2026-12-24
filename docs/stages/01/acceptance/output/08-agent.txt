@@ -1,0 +1,379 @@
+
+## datasets
+{
+  "datasets": [
+    {
+      "name": "erp_batch",
+      "label": "Batches",
+      "object": "erp_batch",
+      "dimensions": [
+        {
+          "name": "item",
+          "label": "Item",
+          "description": "The item of the batch.",
+          "type": "string",
+          "synonyms": [
+            "product",
+            "article"
+          ]
+        },
+        {
+          "name": "expires_on",
+          "label": "Expires On",
+          "description": "The last day the batch can be used.",
+          "type": "time",
+          "synonyms": [
+            "expiry"
+          ]
+        }
+      ],
+      "measures": [
+        {
+          "name": "batches",
+          "label": "Batches",
+          "description": "Batches of any item.",
+          "aggregate": "count",
+          "synonyms": [
+            "lots"
+          ]
+        }
+      ],
+      "matches": []
+    },
+    {
+      "name": "erp_last_counting",
+      "label": "Last Counting",
+      "object": "erp_stock_balance",
+      "dimensions": [
+        {
+          "name": "item",
+          "label": "Item",
+          "description": "The item that was counted.",
+          "type": "string",
+          "synonyms": [
+            "product",
+            "article"
+          ]
+        },
+        {
+          "name": "batch",
+          "label": "Batch",
+          "description": "The batch, for an item that is kept in batches.",
+          "type": "string",
+          "synonyms": [
+            "lot"
+          ]
+        },
+        {
+          "n
+
+## on hand of screws
+ERROR {
+  "error": {
+    "code": "INVALID_FIELD",
+    "message": "Query parameter 'where' filters on 'item.code', which follows the relationship 'item' into another object as a dotted path, and 'item' stores the related record's id, not an embedded document — to filter on the related record's fields, nest the condition beneath the relation field: { \"item\": { \"code\": VALUE } }. No backend serves the path, so the predicate can only match zero records: the query was refused instead of answered with an empty list. Denormalise the value onto 'erp_stock_balance' (a stored field, written when the source changes) and filter that.",
+    "status": 400
+  }
+}
+
+## manual
+{
+  "terms": [
+    "box",
+    "unit"
+  ],
+  "results": [
+    {
+      "name": "erp_stock_import",
+      "package": "app.objectstack.hoterp",
+      "title": "Importing From a Spreadsheet",
+      "book": {
+        "name": "erp_user_manual",
+        "label": "HotERP User Manual"
+      },
+      "url": "/_console/apps/app.objectstack.hoterp/docs/erp_user_manual/erp_stock_import",
+      "matchedOn": "heading",
+      "matchedTerms": [
+        "box",
+        "unit"
+      ],
+      "heading": "Other Units",
+      "excerpt": "…es** cannot change once an item has moved. Check them before you load your stock. ## Other Units Open the list of [item units](/_console/apps/app.objectstack.hoterp/erp_item_unit…"
+    },
+    {
+      "name": "erp_stock_master_data",
+      "package": "app.objectstack.hoterp",
+      "title": "Items, Warehouses and Partners",
+      "book": {
+        "name": "erp_user_manual",
+        "label": "HotERP User Manual"
+      },
+      "url": "/_console/apps/app.objectstack.hoterp/docs/erp_user_manual/erp_stock_master_data",
+      "matchedOn": "heading",
+      "matchedTerms": [
+        "box",
+        "unit"
+      ],
+      "heading": "Other Units",
+      "excerpt": "…ter a new item, issue what is left of the old one and receive it as the new one. ### Other Units An item is often bought in another unit than it is kept in. Under **Other Units**…"
+    },
+    {
+      "name": "erp_stock_reversing",
+      "package": "app.objectstack.hoterp",
+      "title": "Correcting a Posted Movem
+{"object":"erp_item","records":[{"id":"65d62a04-4a93-42d7-b863-dab3b487b998","name":"Screw 4 × 30"}],"total":1,"hasMore":false,"source":{"object":"erp_item","filter":{"code":"SCR-4X30"},"scope":"visible_to_you","records":1,"line":"Source: Items (erp_item); filter {\"code\":\"SCR-4X30\"}; 1 record; o
+
+## draft
+{
+  "object": "erp_stock_movement",
+  "id": "91-N4ldg2Qzw9kQ4",
+  "record": {
+    "id": "91-N4ldg2Qzw9kQ4",
+    "created_at": "2026-12-24T07:49:43.974Z",
+    "updated_at": "2026-12-24T07:49:43.974Z",
+    "organization_id": "org_my17jl5mlfdu4tmm",
+    "created_by": "ICfteG0IvNOf9yw65uxmByjPneCusH8Q",
+    "updated_by": "ICfteG0IvNOf9yw65uxmByjPneCusH8Q",
+    "movement_number": "SM-000022",
+    "status": "draft",
+    "movement_type": "receipt",
+    "reason": "purchase",
+    "movement_date": "2026-12-24",
+    "from_warehouse": null,
+    "to_warehouse": "3df52b24-3790-4dbc-9971-c1e1f2c19884",
+    "supplier": null,
+    "customer": null,
+    "party_document_number": "DN-77",
+    "note": null,
+    "last_line_number": 0,
+    "reverses": null,
+    "today": "2026-12-24T00:00:00.000Z"
+  }
+}
+
+## line
+{
+  "object": "erp_stock_movement_line",
+  "id": "5FPXKeRdCQtn8F_G",
+  "record": {
+    "id": "5FPXKeRdCQtn8F_G",
+    "created_at": "2026-12-24T07:49:44.149Z",
+    "updated_at": "2026-12-24T07:49:44.149Z",
+    "organization_id": "org_my17jl5mlfdu4tmm",
+    "created_by": "ICfteG0IvNOf9yw65uxmByjPneCusH8Q",
+    "updated_by": "ICfteG0IvNOf9yw65uxmByjPneCusH8Q",
+    "stock_movement": "91-N4ldg2Qzw9kQ4",
+    "line_number": 1,
+    "barcode": null,
+    "item": "65d62a04-4a93-42d7-b863-dab3b487b998",
+    "batch": null,
+    "quantity": 3,
+    "unit": "XBX",
+    "base_units_per_unit": 250,
+    "base_quantity": 750,
+    "item_code": "SCR-4X30"
+  }
+}
+
+## actions
+{
+  "actions": [
+    {
+      "name": "erp_post_movement",
+      "objectName": "erp_stock_movement",
+      "label": "Post",
+      "description": "Posts a draft stock movement (receipt, issue or transfer): changes what is on hand and writes the stock ledger. A posted movement cannot be edited, only reversed. When it answers `count_again`, the goods it names have to be counted again.",
+      "type": "script",
+      "requiresRecord": true,
+      "requiresConfirmation": true,
+      "aiExposed": true,
+      "namespace": "erp",
+      "face": "erp_stock_movement-erp_post_movement"
+    },
+    {
+      "name": "invite_user",
+      "objectName": "sys_user",
+      "label": "Invite User",
+      "description": "Invite a person by email address to join the current organization with a role (params: email, role). They join when they accept the invitation. Use when the user asks to invite someone who is not a member yet; the role options are only the roles the caller may grant.",
+      "type": "api",
+      "requiresRecord": false,
+      "requiresConfirmation": false,
+      "aiExposed": true,
+      "params": [
+        {
+          "name": "email",
+          "type": "string",
+          "required": true,
+          "description": "Email"
+        },
+        {
+          "name": "role",
+          "type": "string",
+          "required": true,
+          "description": "Role — Owner: full control of the organization, including deleting it.\nAdmin: manages members, invitations, teams and organization setti
+
+## post
+ERROR {
+  "error": {
+    "code": "ACTION_CONFIRMATION_REQUIRED",
+    "message": "Action 'erp_post_movement' on 'erp_stock_movement' declares ai.requiresConfirmation: true, so a person confirms it — nothing was run. This server has no pending-confirmation service to ask them through, and a confirmation sent on the request does not count. A person performs it in the app: do not make the same change with another tool.",
+    "status": 428,
+    "details": {
+      "actionName": "erp_post_movement",
+      "objectName": "erp_stock_movement",
+      "confirmationMember": "confirm",
+      "reason": "no_confirmation_service"
+    }
+  }
+}
+
+## post, says it is confirmed
+ERROR {
+  "error": {
+    "code": "ACTION_CONFIRMATION_REQUIRED",
+    "message": "Action 'erp_post_movement' on 'erp_stock_movement' declares ai.requiresConfirmation: true, so a person confirms it — nothing was run. This server has no pending-confirmation service to ask them through, and a confirmation sent on the request does not count. A person performs it in the app: do not make the same change with another tool.",
+    "status": 428,
+    "details": {
+      "actionName": "erp_post_movement",
+      "objectName": "erp_stock_movement",
+      "confirmationMember": "confirm",
+      "reason": "no_confirmation_service"
+    }
+  }
+}
+ERROR {
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "status": 400,
+    "message": "Invalid arguments for tool run_action: Unrecognized key(s) on this run_action call: `confirm`.\n  • `confirm` is not accepted here: you cannot confirm an action for the person. Confirmation happens in the app, by the person you act for, or in your client when it supports elicitation and this connection can carry the question: an action its author declared ai.requiresConfirmation: true is asked of them there, or handed to them and answered status \"pending_confirmation\" (or, where the server cannot hand it off, refused ACTION_CONFIRMATION_REQUIRED and performed in the app), and every other action runs without it. Resend this call without `confirm`."
+  }
+}
+
+## sets the status
+{
+  "object": "erp_stock_movement",
+  "id": "91-N4ldg2Qzw9kQ4",
+  "record": {
+    "id": "91-N4ldg2Qzw9kQ4",
+    "created_at": "2026-12-24T07:49:43.974Z",
+    "updated_at": "2026-12-24T07:49:44.144Z",
+    "organization_id": "org_my17jl5mlfdu4tmm",
+    "created_by": "ICfteG0IvNOf9yw65uxmByjPneCusH8Q",
+    "updated_by": "ICfteG0IvNOf9yw65uxmByjPneCusH8Q",
+    "movement_number": "SM-000022",
+    "status": "draft",
+    "movement_type": "receipt",
+    "reason": "purchase",
+    "movement_date": "2026-12-24",
+    "from_warehouse": null,
+    "to_warehouse": "3df52b24-3790-4dbc-9971-c1e1f2c19884",
+    "supplier": null,
+    "customer": null,
+    "party_document_number": "DN-77",
+    "note": null,
+    "last_line_number": 1,
+    "reverses": null,
+    "today": "2026-12-24T00:00:00.000Z"
+  },
+  "droppedFields": [
+    {
+      "object": "erp_stock_movement",
+      "fields": [
+        "status"
+      ],
+      "reason": "readonly"
+    }
+  ]
+}
+
+## writes a ledger row
+ERROR {
+  "error": {
+    "code": "PERMISSION_DENIED",
+    "message": "[Security] Access denied: 'erp_stock_ledger' is engine-owned (managedBy:'append-only', ADR-0103) — direct insert via the data API is disabled. These rows are written only by their owning platform service; interact via the object's domain actions instead.",
+    "status": 403
+  }
+}
+
+## writes on hand
+ERROR {
+  "error": {
+    "code": "PERMISSION_DENIED",
+    "message": "[Security] Access denied: 'erp_stock_balance' is engine-owned (managedBy:'engine-owned', ADR-0103) — direct update via the data API is disabled. These rows are written only by their owning platform service; interact via the object's domain actions instead.",
+    "status": 403
+  }
+}
+
+## an agent that can ask, over HTTP
+ERROR {
+  "error": {
+    "code": "ACTION_CONFIRMATION_REQUIRED",
+    "message": "Action 'erp_post_movement' on 'erp_stock_movement' declares ai.requiresConfirmation: true, so a person confirms it — nothing was run. This server has no pending-confirmation service to ask them through, and a confirmation sent on the request does not count. A person performs it in the app: do not make the same change with another tool.",
+    "status": 428,
+    "details": {
+      "actionName": "erp_post_movement",
+      "objectName": "erp_stock_movement",
+      "confirmationMember": "confirm",
+      "reason": "no_confirmation_service"
+    }
+  }
+}
+
+## delete draft SM
+ERROR {
+  "error": {
+    "code": "PERMISSION_DENIED",
+    "message": "Action 'erp_reverse_movement' on 'erp_stock_movement' requires capability [erp_reverse_movement] — caller is missing [erp_reverse_movement]",
+    "status": 403
+  }
+}
+[
+  {
+    movement_number: 'SM-000022',
+    status: 'draft',
+    party_document_number: 'DN-77',
+    base: 750
+  }
+]
+cody.marsh erp_post_movement(confirm) | others: invite_user,update_my_profile,resend_verification_email,revoke_my_other_sessions,revoke_session,unlink_account,create_organization,update_organization,set_active_organization,invite_user,leave_organization,rename_organization,invite_user,remove_member,invite_user,cancel_invitation,resend_invitation,accept_invitation,reject_invitation,create_team,update_team,add_team_member,remove_team,add_team_member,remove_team_member,revoke_api_key,delete_oauth_application,delete_sso_provider,approval_approve,approval_reject,approval_reassign,approval_send_back,approval_recall,approval_resubmit
+martin.voss erp_post_count(confirm), erp_work_out_differences, erp_reverse_movement(confirm), erp_post_movement(confirm) | others: invite_user,update_my_profile,resend_verification_email,revoke_my_other_sessions,revoke_session,unlink_account,create_organization,update_organization,set_active_organization,invite_user,leave_organization,rename_organization,invite_user,remove_member,invite_user,cancel_invitation,resend_invitation,accept_invitation,reject_invitation,create_team,update_team,add_team_member,remove_team,add_team_member,remove_team_member,revoke_api_key,delete_oauth_application,delete_sso_provider,approval_approve,approval_reject,approval_reassign,approval_send_back,approval_recall,approval_resubmit
+evan.park  | others: invite_user,update_my_profile,resend_verification_email,revoke_my_other_sessions,revoke_session,unlink_account,create_organization,update_organization,set_active_organization,invite_user,leave_organization,rename_organization,invite_user,remove_member,invite_user,cancel_invitation,resend_invitation,accept_invitation,reject_invitation,create_team,update_team,add_team_member,remove_team,add_team_member,remove_team_member,revoke_api_key,delete_oauth_application,delete_sso_provider,approval_approve,approval_reject,approval_reassign,approval_send_back,approval_recall,approval_resubmit
+work out by an agent of the manager {
+  "ok": true,
+  "action": "erp_work_out_differences",
+  "objectName": "erp_stock_count",
+  "recordId": "4j1j8RQkje2as7-m",
+  "result": null
+}
+50 -3
+post count ERROR {
+  "error": {
+    "code": "ACTION_CONFIRMATION_REQUIRED",
+    "message": "Action 'erp_post_count' on 'erp_stock_count' declares ai.requiresConfirmation: true, so a person confirms it — nothing
+clerk reads cost over MCP {
+  "object": "erp_stock_movement_line",
+  "records": [
+    {
+      "quantity": 1
+    }
+  ],
+  "total": 1342,
+  "hasMore": true,
+  "truncated": true,
+  "source": {
+    "object": "erp_stock_movement_line",
+    "scope": "visible_to_you",
+    "records": 1342,
+    "line": "Source: Movement Lines (erp_st
+clerk reads what the system holds in a count ERROR {
+  "error": {
+    "code": "PERMISSION_DENIED",
+    "message": "[Security] Field read denied: not permitted to aggregate [system_quantity] on 'erp_stock_count_line'",
+    "status": 403
+  },
+  "notRecorded": {
+    "object": "erp_stock_count_line",
+    "fields": [
+      "system_quantity"
+    ]
+

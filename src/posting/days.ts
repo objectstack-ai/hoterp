@@ -5,7 +5,7 @@
  * action reads a formula field with `today()` instead. In a job that gives the day in UTC, so a job uses `dayOf(new Date())`.
  *
  * PLATFORM-GAP objectstack-ai/objectstack#44366: a body is not told the time zone of its organization, and a formula cannot turn a moment into a day. So this reads
- * the setting the platform itself reads (Settings, Localization). ⚠ It does not see a time zone that the environment variable
+ * the setting the platform itself reads (Company Settings, Language & Region). ⚠ It does not see a time zone that the environment variable
  * OS_LOCALIZATION_TIMEZONE sets.
  */
 export const DAYS = `

@@ -1,0 +1,37 @@
+# From https://github.com/objectstack-ai/hoterp/actions/runs/51541802283 (GitHub Actions, Docker)
+##[group]Run curl -fsSL https://raw.githubusercontent.com/objectstack-ai/hoterp/0b774db59399074ae703b278f8b0fdccab35686d/.github/acceptance/attachment.mjs -o attachment.mjs
+curl -fsSL https://raw.githubusercontent.com/objectstack-ai/hoterp/0b774db59399074ae703b278f8b0fdccab35686d/.github/acceptance/attachment.mjs -o attachment.mjs
+git clone -q https://github.com/objectstack-ai/hoterp.git; cd hoterp; git checkout -q fa64f5f6f2cf92318a3eaa774bc95bffe07d12b1; git log -1 --format='%H %s'
+awk '/^```bash$/{b="";f=1;next} /^```$/{if(f&&b~/docker compose up -d/)printf "%s",b;f=0;next} f{b=b $0 "\n"}' README.md > ../commands.sh; bash -e ../commands.sh > /dev/null 2>&1
+echo 'until curl -sf http://localhost:8080/api/v1/health >/dev/null; do sleep 1; done' > ../wait.sh; bash ../wait.sh; docker compose ps --format '{{.Service}} {{.State}}'
+shell: /usr/bin/bash -e {0}
+##[endgroup]
+fa64f5f6f2cf92318a3eaa774bc95bffe07d12b1 feat: counts that are overtaken, reasons of a workshop, and Work Out Differences (#50)
+app running
+db running
+##[group]Run node attachment.mjs attach
+node attachment.mjs attach
+shell: /usr/bin/bash -e {0}
+##[endgroup]
+uploaded 200 200 200 {"success":true,"data":{"fileId":"a6ca9f9b-fbd0-4088-8326-661564f80aa6","path":"attachments/a6ca9f9b-fbd0-4088-8326-661564f80aa6.txt","name":"note.txt","size":18,"mimeType":"text/plain","lastModified":"2026-12-24T08:05:57.673Z","created":"2026-12-24T08:05:57.609Z","etag":null,"attachmentId":"rWBmJRM
+GET the file 200 "Delivery note DN-1"
+the list of attachments still names ["note.txt"]
+##[group]Run cd hoterp; docker compose restart 2>/dev/null; bash ../wait.sh; node ../attachment.mjs read
+cd hoterp; docker compose restart 2>/dev/null; bash ../wait.sh; node ../attachment.mjs read
+shell: /usr/bin/bash -e {0}
+##[endgroup]
+GET the file 200 "Delivery note DN-1"
+the list of attachments still names ["note.txt"]
+##[group]Run cd hoterp; docker compose down 2>/dev/null; docker compose up -d 2>/dev/null; bash ../wait.sh; node ../attachment.mjs read; docker compose exec -T app sh -c 'find / -path /proc -prune -o -path "*uploads*" -type f -print 2>/dev/null' || true
+cd hoterp; docker compose down 2>/dev/null; docker compose up -d 2>/dev/null; bash ../wait.sh; node ../attachment.mjs read; docker compose exec -T app sh -c 'find / -path /proc -prune -o -path "*uploads*" -type f -print 2>/dev/null' || true
+shell: /usr/bin/bash -e {0}
+##[endgroup]
+GET the file 404 {"success":false,"error":{"code":"FILE_NOT_FOUND","message":"File not found"}}
+the list of attachments still names ["note.txt"]
+##[group]Run cd hoterp; $(grep -o 'docker compose exec -T db pg_dump -U objectstack hoterp' README.md | head -1) > ../backup.sql; grep -c 'Delivery note DN-1' ../backup.sql || echo 'the text of the attached file is not in the backup'
+cd hoterp; $(grep -o 'docker compose exec -T db pg_dump -U objectstack hoterp' README.md | head -1) > ../backup.sql; grep -c 'Delivery note DN-1' ../backup.sql || echo 'the text of the attached file is not in the backup'
+shell: /usr/bin/bash -e {0}
+##[endgroup]
+0
+the text of the attached file is not in the backup
+Cleaning up orphan processes

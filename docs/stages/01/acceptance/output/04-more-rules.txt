@@ -1,0 +1,154 @@
+# Rules that no example covers, or not wholly
+
+=== Closing alone refuses a reversal (rules 13, 18; what NEW-H was meant to show)
+refused: Stock is closed through 2026-12-19, so nothing dated 2026-12-12 is posted. Use a later date, or ask a stock manager to reopen the period.
+  ok   refused for the closing, 70 on hand ["PERIOD_CLOSED",70]
+  ok   dated today it is reversed ["ok",0]
+
+=== A reversal dated before its original (rule 18)
+refused: SM-000717 is dated 2026-12-20. Its reversal cannot be dated earlier.
+  ok   refused, 14 [false,14]
+  ok   on its own day ["ok",9]
+
+=== Line numbers (Documents; rules 17, 18)
+  ok   1, 2, 3; a number sent is ignored [[1,"A"],[2,"B"],[3,"C"]]
+  ok   the number of a deleted line is not used again, nor can one be changed [1,2,4]
+moved to another draft: accepted
+  ok   gets the next number there [[1,"A"],[2,"B"]]
+copy {"id":"xmXQQPmcf1-bI201","movement_number":"SM-000721"}
+  ok   the copy is numbered 1, 2 [[1,"A",1],[2,"C",3]]
+[{"status":"draft","d":"2026-12-24","reason":"purchase"}]
+  ok   the reversal keeps 1 and 4 [1,4]
+  ok   a count the same way [1,3]
+
+=== Fixed after creation, and after the first ledger row (Master data, rule 4)
+the item of a batch: accepted
+the item of another unit: accepted
+the unit of another unit: accepted
+  ok   unchanged [true,{"item":"6q028JCLHx6i8q9T","unit":"XPK"}]
+  ok   before a ledger row base unit, decimals and batches change "ok"
+{"base_unit":"KGM"} refused: OIL-5MQT has already moved in stock, so its base unit, its decimals and whether it is kept in batches cannot change any more.
+  ok   refused false
+{"decimals":4} refused: OIL-5MQT has already moved in stock, so its base unit, its decimals and whether it is kept in batches cannot change any more.
+  ok   refused false
+{"decimals":2} refused: OIL-5MQT has already moved in stock, so its base unit, its decimals and whether it is kept in batches cannot change any more.
+  ok   refused false
+{"batch_tracked":false} refused: OIL-5MQT has already moved in stock, so its base unit, its decimals and whether it is kept in batches cannot change any more.
+  ok   refused false
+  ok   what it holds can change "ok"
+
+=== Codes and barcodes: spaces, capitals, one owner (Master data)
+  ok   stored {"code":"AB-5MQV","barcode":"Bar-5mqv"}
+the same code in capitals: refused: A record with this Code already exists
+its barcode on a unit of another item: refused: The barcode Bar-5mqv already belongs to AB-5MQV.
+  ok   scanned with spaces "ok"
+scanned in other letters: refused: Line 2: no item or unit has the barcode BAR-5mqv.
+[{"barcode":null,"unit":"H87","quantity":1}]
+
+=== Load stock by group with groups below it; goods on another draft; the fixed warehouse (rule 19)
+{"success":true}
+  ok   wood and the two groups below, by code and batch number, without the metal, the shop and what is on the other draft [["A-board",null],["Varnish","V10"],["Varnish","V9"],["Z-board",null]]
+again: Everything on hand in MAIN-5MQY is already on a draft count.
+  ok   nothing counted yet: the warehouse can change "ok"
+after a quantity is entered: refused: SC-000090 has counted quantities, so its warehouse stays. Start a new count for the other warehouse.
+  ok   refused false
+a line to another count: refused: A line does not move to another count. Delete it here and add it there.
+  ok   stays "VE73m61pz6QSdPRF"
+the same goods a second time: refused: A-BOARD-5MR5 is already on line 1 of this count. Enter the quantity there.
+
+=== A count without a counted line (rule 21)
+no lines: refused: SC-000091 has no lines yet. Add at least one, then post it.
+one line, left empty: refused: Nothing has been counted on SC-000091 yet.
+  ok   both refused [false,false,5]
+
+=== EX-01-36: loading a warehouse of 750 combinations
+receipt ok
+receipt ok
+count 1: {"success":true} in 1877 ms
+count 2: {"success":true} in 1073 ms
+count 3: Everything on hand in MAIN-5MRA is already on a draft count. in 259 ms
+  ok   500, 250, 0 [500,250,0]
+  ok   every combination once, in order of code [750,true]
+
+=== What a draft needs to be saved (Documents)
+no type: refused: Type is required
+receipt without warehouse: refused: To Warehouse is required
+receipt without reason: refused: Reason is required
+issue with a reason of receipts: refused: Reason: option 'purchase' is not available; This is not a reason for an issue. Choose another one.
+transfer with one warehouse: refused: To Warehouse is required
+transfer into the same warehouse: accepted
+other without a note: accepted
+a transfer with both: accepted
+posting a transfer into the same warehouse: refused: A transfer needs two different warehouses. Both are MAIN-5MRC.
+posting *other* without a note: refused: The reason of SM-000736 is Other, so it needs a note that says what happened. Write one, then post it.
+posting without lines: refused: SM-000733 has no lines yet. Add at least one, then post it.
+
+=== Inactive items and warehouses (rule 11)
+a warehouse with stock made inactive: refused: MAIN-5MRE still holds stock, so it cannot be made inactive. OLD-5MRF: 10 on hand.
+received: refused: Line 1: OLD-5MRF is inactive and cannot be received.
+  ok   issued, moved, counted ["ok","ok","ok",0,8]
+received into an inactive warehouse: refused: MAIN-5MRE is inactive. Choose another warehouse.
+
+=== The audit log of master data (Screens)
+the batch read by administrator: 403 PERMISSION_DENIED
+the batch read by owner: create | null | {"id":"L7JPtekkSDuy5Tfg","created_at":"2026-12-24T08:52:50.729Z","updated_at":"2026-12-24T08:52:50.729Z","organization_id":"org_my18b34nqwa1qbj8","created_by":"ncRzPGJ9Fnh2OK1a5hexH5bvmd6ZzUiJ","updated_by":"ncRzPGJ9Fnh2OK1a5hexH5bvmd6ZzUiJ","batch_number":"T1","item":"nTqPciRAn02w8xJ3","supplier_batch_number":null,"made_on":null,"expires_on":"2027-01-23"} // update | {"expires_on":"2027-01-23"} | {"expires_on":"2027-02-22"}
+the batch read by manager: 403 PERMISSION_DENIED
+the batch read by master data: 403 PERMISSION_DENIED
+the unit read by administrator: 403 PERMISSION_DENIED
+the unit read by owner: create | null | {"id":"eFxFnQmVA5N-vCHA","created_at":"2026-12-24T08:52:50.755Z","updated_at":"2026-12-24T08:52:50.755Z","organization_id":"org_my18b34nqwa1qbj8","created_by":"ncRzPGJ9Fnh2OK1a5hexH5bvmd6ZzUiJ","updated_by":"ncRzPGJ9Fnh2OK1a5hexH5bvmd6ZzUiJ","item":"nTqPciRAn02w8xJ3","unit":"XPK","base_units_per_unit":5,"barcode":null} // update | {"base_units_per_unit":5} | {"base_units_per_unit":4.5}
+the unit read by manager: 403 PERMISSION_DENIED
+the unit read by master data: 403 PERMISSION_DENIED
+failures 0
+
+##### Rule 12 and the last sentence of rule 22, on a clean installation. The server's clock stands at 03:30 UTC on 2027-01-07, 22:30 on the 6th in New York
+=== No zone in Settings, none in the environment
+owner true 
+receipt without a date: accepted
+its date and status {"d":"2027-01-07","status":"posted"}
+dated 2027-01-07: accepted
+dated 2027-01-08: refused: The date 2027-01-08 is later than today, 2027-01-07.
+ledger dates [{"d":"2027-01-07","q":10},{"d":"2027-01-07","q":1}]
+closing through 2027-01-07: accepted
+closing through 2027-01-08: refused: Stock can be closed through today at the latest.
+Work Out Differences: accepted
+Post of a count: accepted
+on hand 9
+
+=== No zone in Settings, OS_LOCALIZATION_TIMEZONE=America/New_York in the environment
+receipt without a date: accepted
+its date and status {"d":"2027-01-06","status":"posted"}
+dated 2027-01-07: refused: The date 2027-01-07 is later than today, 2027-01-06.
+dated 2027-01-08: refused: The date 2027-01-08 is later than today, 2027-01-06.
+ledger dates [{"d":"2027-01-06","q":10}]
+closing through 2027-01-07: refused: Stock can be closed through today at the latest.
+closing through 2027-01-08: refused: Stock can be closed through today at the latest.
+Work Out Differences: refused: A count needs the time zone from Settings, and the server uses another one. Ask an administrator to remove OS_LOCALIZATION_TIMEZONE from the server and to choose the time zone in Settings, under Localization.
+Post of a count: refused: A count needs the time zone from Settings, and the server uses another one. Ask an administrator to remove OS_LOCALIZATION_TIMEZONE from the server and to choose the time zone in Settings, under Localization.
+on hand 10
+
+##### Rules 24 and 25, with the clock of the server set to a minute before the hour
+=== one, the server's clock starts at 2027-01-08 15:59:10 UTC
+a target below the minimum: refused: The target is below the minimum. Enter a target of at least the minimum.
+the check of 2027-01-08T16:00:00Z {"status":"success","ms":410}
+  ok   again: low, told once [{"is_low":true,"u":3,"g":27},1]
+  ok   gone: low, told once [{"is_low":true,"u":3,"g":27},1]
+  ok   late: low, told once [{"is_low":true,"u":3,"g":27},1]
+  ok   an inactive item: not low, no quantities, nobody told [{"is_low":false,"u":null,"g":null},0]
+Now, by hand in the database, the notice of AGAIN is set to not told, as if the server had stopped before marking it. The level GONE is deleted, 10 of LATE are received.
+  ok   level deleted "ok"
+Mona Reed, keeper of the barn, is banned: ok
+failures 0
+=== two, the server's clock starts at 2027-01-08 16:59:10 UTC
+the check of 2027-01-08T17:00:00Z {"status":"success","ms":329}
+  ok   AGAIN is told a second time and marked [2,[true]]
+  ok   the row of the level that is gone is deleted []
+  ok   LATE is no longer low, its row is deleted [false,[]]
+  ok   BARREL is low {"is_low":true,"u":1,"g":7}
+who was told of BARREL: [{"who":"olive.grant@example.com","title":"BARREL runs low in Barn","body":"Usable: 1 piece. Minimum: 5 piece. To order: 7 piece, up to the target of 8 piece. This goes to the administrators because Barn has no keeper who can read it. Choose one."}]
+Mona Reed comes back: ok
+failures 0
+=== three, the server's clock starts at 2027-01-08 17:59:10 UTC
+the check of 2027-01-08T18:00:00Z {"status":"success","ms":77}
+  ok   nobody is told again [2]
+BARREL, all notices: ["olive.grant@example.com"]
+failures 0

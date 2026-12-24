@@ -1,0 +1,507 @@
+# A further day on a copy of the company, through the screens. What stands under a title is the text of the page.
+
+
+--- On Hand, as the clerk sees it (two of the 15 balances are at zero)
+    On Hand
+    On Hand
+    13
+    View settings
+    Item
+    Warehouse
+    Sorted by Item (by ID)
+    +1
+    On Hand: Does not equal 0
+    Filter
+    Item | Item Code | Warehouse | On Hand | Batch | Expires On
+    Oak Board 27 mm, 2 m | BRD-OAK | Main Store | 74.00000 piece | — | —
+    Hide Glue | GLU-HID | Main Store | 7.15500 kilogram | H-7 | —
+    Tung Oil | OIL-TNG | Main Store | 12.50000 litre | T-103 | Jan 20, 2027
+    Tung Oil | OIL-TNG | Main Store | 29.72500 litre | T-101 | Jul 12, 2027
+    Screw 4 × 30 | SCR-4X30 | Main Store | 3,154.00000 piece | — | —
+    Garden Bench | BNC-GRD | Showroom | 8.00000 piece | — | —
+    Hinge 60 mm | HNG-60 | Main Store | 206.00000 piece | — | —
+    Hinge 60 mm | HNG-60 | Showroom | 8.00000 piece | — | —
+    Ash Board 27 mm | BRD-ASH | Main Store | 104.00000 piece | — | —
+    Bar Stool | STL-BAR | Main Store | 2.00000 piece | — | —
+    Bar Stool | STL-BAR | Showroom | 11.00000 piece | — | —
+    Grey Felt | FLT-GRY | Main Store | 58.75000 metre | — | —
+    Brass Knob 30 mm | KNB-BRS | Main Store | 1,180.00000 piece | — | —
+    13 records
+
+--- The page of an item
+    Items
+    Comments
+    Tung Oil
+    Details
+    On Hand
+    2
+    Stock Ledger
+    5
+    Batches
+    3
+    Reorder Levels
+    1
+    Activity
+    1
+    Item
+    Code
+    OIL-TNG
+    Group
+    Liquids
+    Barcode
+    4012345000047
+    Active
+    Yes
+    How It Is Kept
+    Base Unit
+    litre
+    Decimals
+    3
+    Kept in Batches
+    Yes
+    Other Units
+    0
+    Unit | Holds (Base Units) | Barcode
+    No related records found
+    System information
+    Show 2 empty fields
+  tab /^On Hand/:     On Hand / Sort / Filter / Warehouse | Batch | On Hand | Expires On / Main Store | T-103 | 12.50000 litre | Jan 20, 2027 / Main Store | T-101 | 29.72500 litre | Jul 12, 2027 / 2 records
+  tab /^Stock Ledger/:     Stock Ledger / Sort / Filter / Document | Date | Quantity | Warehouse | Batch | Reason / SM-000020 | Dec 24 | 12.50000 litre | Main Store | T-103 | Purchase / SM-000008 | Dec 15 | -2.00000 litre | Main Store | T-101 | Used in Making / SM-000008 | Dec 15 | -3.00000 litre | Main Store | T-102 | Used in Making / SM-000001 | Dec 10 | 3.00000 litre | Main Store | T-102 | Opening Stock / SM-000001 | Dec 10 | 31.72500 litre | Main Store | T-101 | Opening Stock / 5 records
+  tab /^Batches/:     Batches / New / Sort / Filter / Batch Number | Expires On | Supplier's Batch Number / T-102 | Jan 13, 2027 | — / T-103 | Jan 20, 2027 | — / T-101 | Jul 12, 2027 | VW-88 / 3 records
+  tab /^Reorder Levels/:     Reorder Levels / Sort / Filter / Name | Usable | Minimum | Target / Tung Oil · Main Store | 42.22500 litre | 20.00000 litre | 60.00000 litre / 1 record
+
+--- Fill in Batches, Post
+  save: Stock Movement "SM-000023" created
+  Fill in Batches: Batches are filled in.
+
+--- SM-000023 after Fill in Batches
+    Stock Movements
+    Comments
+    SM-000023
+    Post
+    Fill in Batches
+    Print Slip
+    Edit
+    Details
+    Lines
+    2
+    Reversed By
+    Attachments
+    Activity
+    3
+    Movement
+    Status
+    Draft
+    Type
+    Issue
+    Reason
+    Sale
+    Date
+    Dec 24, 2026
+    From Warehouse
+    Main Store
+    Lines
+    2
+    New
+    Line | Item | Batch | Quantity | In Base Units | Actions
+    1 | Tung Oil | T-103 | 12.50000 litre | 12.50000 | 2 | Tung Oil | T-101 | 22.50000 litre | 22.50000 | System information
+    Show 4 empty fields
+  Post: SM-000023 is posted.
+
+--- Copy
+  Copy: SM-000024 is a new draft with the same lines.
+
+--- the copy SM-000024
+    Stock Movements
+    Comments
+    SM-000024
+    Post
+    Fill in Batches
+    Print Slip
+    Edit
+    Details
+    Lines
+    2
+    Reversed By
+    Attachments
+    Activity
+    1
+    Movement
+    Status
+    Draft
+    Type
+    Issue
+    Reason
+    Sale
+    Date
+    Dec 24, 2026
+    From Warehouse
+    Main Store
+    Lines
+    2
+    New
+    Line | Item | Batch | Quantity | In Base Units | Actions
+    1 | Tung Oil | T-103 | 12.50000 litre | 12.50000 | 2 | Tung Oil | T-101 | 22.50000 litre | 22.50000 | System information
+    Show 4 empty fields
+
+--- A late entry after a count: SC-000002 counted the benches in SHOP today, now a sale of yesterday is entered
+  save: Stock Movement "SM-000025" created
+  Post: SM-000025 is posted. What it moved may already have been part of a count, so count these again: BNC-GRD in SHOP (SC-000002).
+
+--- Closed through 2026-12-20
+  save: Stock Movement "SM-000026" created
+  Post: Stock is closed through 2026-12-20, so nothing dated 2026-12-20 is posted. Use a later date, or ask a stock manager to reopen the period.
+
+
+--- Home, as the manager sees it: a draft waits, 7.225 of T-101 are left, the benches are to be counted again
+    Home
+    What needs attention in stock today.
+    Refresh All
+    Running Low
+    3
+    Levels
+    Draft Movements
+    5
+    Movements
+    Batches Expiring Within 30 Days
+    0
+    Batches
+    Counts Waiting to Be Posted
+    0
+    Counts
+    To Be Counted Again
+    Item | Batch | Warehouse | Last Count | Last Counted
+    Garden Bench | — | Showroom | SC-000002 | Dec 24, 2026, 02:42 AM
+
+--- Stock on a Past Date, as it opens
+    Stock on a Past Date
+    Enter both dates: a day before your first movement, and the day you want. Otherwise it shows today.
+    Custom…
+    Export
+    Item | Item Code | Warehouse | Unit | Quantity
+    Garden Bench | BNC-GRD | Main Store | H87 | 0.00000
+    Garden Bench | BNC-GRD | Showroom | H87 | 7.00000
+    Ash Board 27 mm | BRD-ASH | Main Store | H87 | 104.00000
+    Oak Board 27 mm, 2 m | BRD-OAK | Main Store | H87 | 74.00000
+    Grey Felt | FLT-GRY | Main Store | MTR | 58.75000
+    Hide Glue | GLU-HID | Main Store | KGM | 7.15500
+    Hinge 60 mm | HNG-60 | Main Store | H87 | 206.00000
+    Hinge 60 mm | HNG-60 | Showroom | H87 | 8.00000
+    Brass Knob 30 mm | KNB-BRS | Main Store | H87 | 1,180.00000
+    Tung Oil | OIL-TNG | Main Store | LTR | 7.22500
+    Screw 4 × 30 | SCR-4X30 | Main Store | H87 | 3,154.00000
+    Bar Stool | STL-BAR | Main Store | H87 | 2.00000
+    Bar Stool | STL-BAR | Showroom | H87 | 11.00000
+
+--- Expiring batches
+    Batches Expiring Soon
+    Batches on hand that expire within 30 days, by warehouse. The one that expires first is at the top.
+    The dataset returned no rows for this report’s scope.
+  Print Slip: 
+
+--- Print Slip of SM-000007, http://localhost:8087/_console/apps/app.objectstack.hoterp/erp_stock_movement/record/uUeATB8wJUy0majJ/page/erp_movement_slip
+    Stock Movements
+    SM-000007
+    Print Slip
+    Reverse
+    Copy
+    Edit
+    This record is closed, so it can't be changed.
+    Print
+    Receipt
+    Number
+    SM-000007
+    Date
+    Dec 11, 2026
+    Reason
+    Purchase
+    To Warehouse
+    Main Store
+    Supplier
+    Hill Sawmill
+    Their Document Number
+    DN-4471
+    Note
+    —
+    Lines
+    # | Line | Item Code | Item | Batch | Quantity | Unit
+    1 | 1 | SCR-4X30 | Screw 4 × 30 | — | 3 | XBX
+    2 | 2 | HNG-60 | Hinge 60 mm | — | 2 | XBX
+    Attachments
+    Upload
+    Loading attachments…
+    Created by
+    Cody Marsh
+    ·
+    1h ago
+    Updated by
+    Cody Marsh
+    ·
+    1h ago
+
+  save: Stock Movement "SM-000027" created
+  Post: SM-000027 is posted.
+
+--- A new count of SHOP by the clerk
+  save: Stock Count "SC-000003" created
+  Load Stock: The lines are loaded.
+
+--- The count SC-000003 as the clerk sees it
+    Stock Counts
+    Comments
+    SC-000003
+    Load Stock
+    Print Counting Sheet
+    Edit
+    Post the drafts of this warehouse first
+    Goods that have already come in or gone out must be posted before you count. Otherwise the count takes them for a difference.
+    Drafts Going Out
+    0
+    No related records found
+    New
+    Drafts Coming In
+    0
+    No related records found
+    New
+    Details
+    Lines
+    3
+    Activity
+    2
+    Count
+    Status
+    Draft
+    Warehouse
+    Showroom
+    What Was Counted
+    Save
+    # | Item | Counted | Batch | Barcode | 1 | Garden Bench |  | — |  | 2 | Hinge 60 mm |  | — |  | 3 | Bar Stool |  | — |  | Add line
+    System information
+    Show 3 empty fields
+  Print Counting Sheet: 
+
+--- The counting sheet, erp_counting_sheet
+    Stock Counts
+    SC-000003
+    Load Stock
+    Print Counting Sheet
+    Edit
+    Print
+    Count
+    Number
+    SC-000003
+    Status
+    Draft
+    Warehouse
+    Showroom
+    Item Group
+    —
+    Counted At
+    —
+    Note
+    —
+    Lines
+    # | Item | Batch | Counted
+    1 | Garden Bench | — | —
+    2 | Hinge 60 mm | — | —
+    3 | Bar Stool | — | —
+    Created by
+    Cleo Finch
+    ·
+    just now
+    Updated by
+    Cleo Finch
+    ·
+    just now
+
+--- A phone (iPhone 13, 390 × 844): Cleo enters the count SC-000003
+  fields for quantities: 3
+  save: 
+
+--- The same phone: an issue of 2 stools from SHOP, entered and posted
+  save: Stock Movement "SM-000028" created
+  Post: SM-000028 is posted.
+
+
+--- Home as the manager sees it now: 4 litres of T-103 expire on Jan 20, SC-000003 waits
+    Home
+    What needs attention in stock today.
+    Refresh All
+    Running Low
+    3
+    Levels
+    Draft Movements
+    5
+    Movements
+    Batches Expiring Within 30 Days
+    1
+    Batches
+    Counts Waiting to Be Posted
+    1
+    Counts
+    To Be Counted Again
+    Item | Batch | Warehouse | Last Count | Last Counted
+    Garden Bench | — | Showroom | SC-000002 | Dec 24, 2026, 02:42 AM
+
+--- Expiring batches
+    Batches Expiring Soon
+    Batches on hand that expire within 30 days, by warehouse. The one that expires first is at the top.
+    Export
+    Expires On | Item | Batch | Warehouse | Unit | On Hand
+    2027-01-20 | Tung Oil | T-103 | Main Store | LTR | 4.00000
+  Work Out Differences: The differences are worked out. Nothing is posted yet.
+
+--- SC-000003 after Work Out Differences, as the manager sees it (2 stools were sold after the counting)
+    Stock Counts
+    Comments
+    SC-000003
+    Post
+    Work Out Differences
+    Load Stock
+    Edit
+    Post the drafts of this warehouse first
+    Goods that have already come in or gone out must be posted before you count. Otherwise the count takes them for a difference.
+    Drafts Going Out
+    0
+    No related records found
+    New
+    Drafts Coming In
+    0
+    No related records found
+    New
+    Details
+    Lines
+    3
+    Activity
+    2
+    Count
+    Status
+    Draft
+    Warehouse
+    Showroom
+    What Was Counted
+    Save
+    # | Item | Counted | Batch | Barcode | In the System | Difference | 1 | Garden Bench |  | — |  |  | 0 | 2 | Hinge 60 mm |  | — |  |  | 0 | 3 | Bar Stool |  | — |  |  | 0 | Add line
+    System information
+    Show 3 empty fields
+  Post: SC-000003 is posted.
+
+--- Home afterwards: the benches are no longer listed
+    Home
+    What needs attention in stock today.
+    Refresh All
+    Running Low
+    3
+    Levels
+    Draft Movements
+    5
+    Movements
+    Batches Expiring Within 30 Days
+    1
+    Batches
+    Counts Waiting to Be Posted
+    0
+    Counts
+    To Be Counted Again
+    No data yet
+    This widget loaded successfully and its query returned no records yet.
+    Source: erp_last_counting
+
+--- On Hand
+    On Hand
+    On Hand
+    13
+    View settings
+    Item
+    Warehouse
+    Export
+    Sorted by Item (by ID)
+    +1
+    On Hand: Does not equal 0
+    Filter
+    Item | Item Code | Warehouse | On Hand | Batch | Expires On
+    Oak Board 27 mm, 2 m | BRD-OAK | Main Store | 74.00000 piece | — | —
+    Hide Glue | GLU-HID | Main Store | 7.15500 kilogram | H-7 | —
+    Tung Oil | OIL-TNG | Main Store | 4.00000 litre | T-103 | Jan 20, 2027
+    Tung Oil | OIL-TNG | Main Store | 7.22500 litre | T-101 | Jul 12, 2027
+    Screw 4 × 30 | SCR-4X30 | Main Store | 3,154.00000 piece | — | —
+    Garden Bench | BNC-GRD | Showroom | 7.00000 piece | — | —
+    Hinge 60 mm | HNG-60 | Main Store | 206.00000 piece | — | —
+    Hinge 60 mm | HNG-60 | Showroom | 8.00000 piece | — | —
+    Ash Board 27 mm | BRD-ASH | Main Store | 104.00000 piece | — | —
+    Bar Stool | STL-BAR | Main Store | 2.00000 piece | — | —
+    Bar Stool | STL-BAR | Showroom | 9.00000 piece | — | —
+    Grey Felt | FLT-GRY | Main Store | 58.75000 metre | — | —
+    Brass Knob 30 mm | KNB-BRS | Main Store | 1,180.00000 piece | — | —
+    13 records
+
+  Print Slip: 
+
+--- Print Slip of SM-000008
+    Stock Movements
+    SM-000008
+    Print Slip
+    Copy
+    Edit
+    This record is closed, so it can't be changed.
+    Print
+    Issue
+    Number
+    SM-000008
+    Date
+    Dec 15, 2026
+    Reason
+    Used in Making
+    From Warehouse
+    Main Store
+    Lines
+    # | Line | Item Code | Item | Batch | Quantity | Unit
+    1 | 1 | BRD-OAK | Oak Board 27 mm, 2 m | — | 12 | H87
+    2 | 2 | SCR-4X30 | Screw 4 × 30 | — | 96 | H87
+    3 | 3 | GLU-HID | Hide Glue | H-7 | 1.25 | KGM
+    4 | 4 | OIL-TNG | Tung Oil | T-102 | 3 | LTR
+    5 | 5 | OIL-TNG | Tung Oil | T-101 | 2 | LTR
+    Attachments
+    Upload
+    Loading attachments…
+    Created by
+    Cody Marsh
+    ·
+    1h ago
+    Updated by
+    Cody Marsh
+    ·
+    1h ago
+  Print Slip: 
+
+--- Print Slip of SM-000011
+    Stock Movements
+    SM-000011
+    Print Slip
+    Copy
+    Edit
+    This record is closed, so it can't be changed.
+    Print
+    Transfer
+    Number
+    SM-000011
+    Date
+    Dec 18, 2026
+    From Warehouse
+    Main Store
+    To Warehouse
+    Showroom
+    Lines
+    # | Line | Item Code | Item | Batch | Quantity | Unit
+    1 | 1 | BNC-GRD | Garden Bench | — | 3 | H87
+    Attachments
+    Upload
+    Loading attachments…
+    Created by
+    Cody Marsh
+    ·
+    1h ago
+    Updated by
+    Cody Marsh
+    ·
+    1h ago

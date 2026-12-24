@@ -1,0 +1,6 @@
+init { name: 'objectstack', version: '19.0.0' }
+tools list_objects describe_object validate_expression query_records aggregate_records get_record create_record update_record delete_record delete_records list_datasets query_dataset
+person says no: MCP error -32602: Tool run_action not found
+on hand 0
+person says yes: MCP error -32602: Tool run_action not found
+on hand 0

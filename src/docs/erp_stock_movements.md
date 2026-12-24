@@ -20,14 +20,16 @@ more. A posted mistake is put right by reversing the movement.
 
 ## Entering a Movement
 
-1. Open **Movements** and press **New**.
+1. Open **Movements** and press **New Stock Movement**, on a phone the round **+** at the bottom right.
 2. Choose the **Type**, then the **Reason** and the warehouse. A transfer has no reason, but two warehouses.
 3. Leave **Date** empty for today. If the goods moved earlier, enter that day. A later day than today is not possible.
 4. Press **Add line** for each item. Choose the item, or put the cursor in **Barcode** and scan. Enter the quantity.
-5. Press **Save**. The list of movements opens again, with the new draft at the top.
+5. Press **Create**. The new draft opens. To change it later, open it and press **Edit**, then **Save**.
 
-- **Unit.** A line starts in the item's base unit. To receive screws by the box, press **Open row** on the line and
-  choose the unit there. After saving, the line shows how many base units that is.
+- **Unit.** A line starts in the item's base unit. To receive screws by the box, scan the code on the box, or write the code of the
+  unit in **Unit**: `XBX` is a box. The usual ones are in [Codes of Units](./erp_stock_master_data.md#codes-of-units). If you do not
+  know the code, write the word, such as *box*: the line is not saved, and the message names the codes this item has. After saving, the
+  line shows how many base units that is.
 - **Barcode.** An item has a barcode, and so may each of its other units: scanning the code on a box enters the item *and* the unit
   *box*. The code is looked up when you save, and the field is then empty again. It replaces whatever item the line had.
 - **Batch.** An item kept in batches needs its batch on every line. Create the batch first if the goods are new.
@@ -62,8 +64,8 @@ save such a draft, and a stock manager posts it.
 
 ## On a Phone
 
-On a phone it works the same way. In the ObjectStack mobile app the barcode field has a camera button. In a browser use a scanner that
-types.
+On a phone it works the same way. **Copy** and **Edit** are in the menu with the three dots. In the ObjectStack mobile app the barcode
+field has a camera button. In a browser use a scanner that types.
 
 To enter many lines at once, import them from a spreadsheet. The lines are numbered as they are saved, after
 those that are there. A movement holds at most 500 lines when it is posted; split a longer one.
@@ -79,6 +81,7 @@ a draft, and the message says what to correct. What it may say:
 | **… that day would end with −3** | The movement is dated in the past, and the goods were not there yet, or left on a day since. Use a later date, or enter what is missing before it. |
 | **The date … is later than today** | Change the date. A draft can wait until that day. |
 | **Stock is closed through …** | A stock manager has closed that period. Use a later date, or ask them to reopen it. |
+| **… is not handled in this unit** | The item had this unit when the line was saved and has it no longer. Enter another one of its units. |
 | **… is kept in whole numbers** | Half a desk is not possible, nor a part of a box that is no whole number of screws. Change the quantity or the unit. |
 | **Choose the batch** | The item is kept in batches. |
 | **Batch … expired on …** | Expired goods can only be scrapped, returned to the supplier or transferred. The last day itself is still good. When the goods left before that day and you enter it late, a stock manager posts it. |
@@ -100,8 +103,8 @@ manager posts them.
 
 When a month is checked, a stock manager closes it, so that nobody changes it by posting something with an old date:
 
-1. Open **Closing** and press **New**.
-2. Enter the last day of the period in **Closed Through** and press **Save**. Close through yesterday at the latest, not through today:
+1. Open **Closing** and press **New Closing**.
+2. Enter the last day of the period in **Closed Through** and press **Create**. Close through yesterday at the latest, not through today:
    after closing today, nothing more can be posted until tomorrow. Post the counts of the period first.
 
 From then on nothing dated on that day or before is posted, reversed or counted. The newest entry is the one in force. To reopen a

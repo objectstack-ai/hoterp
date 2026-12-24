@@ -21,8 +21,8 @@ Broken or lost goods that you are about to write off: do it before you count, or
 
 ## Counting on Screen
 
-1. Open **Counts** and press **New**. Choose the **Warehouse**. To count only some goods, choose an **Item Group**: the groups below it
-   are included. Press **Save** and open the new count.
+1. Open **Counts** and press **New Stock Count**, on a phone the round **+** at the bottom right. Choose the **Warehouse**. To count
+   only some goods, choose an **Item Group**: the groups below it are included. Press **Create**. The new count opens.
 2. Press **Load Stock**. You get a line for everything the system has on hand there, by item code and batch number. What is on
    another draft count of the same warehouse is left out, so several people can each count a part.
 3. Go to the shelves. Enter what is there in **Counted**, in the item's base unit, and press **Save** every few lines.
@@ -47,6 +47,10 @@ On a phone it works the same way: item and quantity are next to each other, and 
 2. Write down when you counted.
 3. Later, open the count, press **Edit**, enter that time in **Counted At** and save. Then enter the quantities.
 
+⚠️ **Do this on a computer or phone that is set to the time zone of your company.** HotERP reads the time you type in the time zone of the
+device, and shows it in that of the company. When the page shows another time than you typed, set the device to the company's time
+zone, reload the page and enter the time again.
+
 **Counted At** then counts for every line, instead of the time you typed. Leave it empty for a count on screen. When the time was wrong,
 correct it: differences that were worked out before are emptied.
 
@@ -67,9 +71,9 @@ A stock manager opens the count and presses **Post**. Either all counted lines a
 differences are in the **Ledger** with the reason *Count*. Each is dated the day its line was counted, or the day of **Counted At**, also
 when the count is posted days later or its lines were counted on several days.
 
-The days of a count are those of the time zone in **Settings**, under **Localization**. An administrator chooses it there once. A time
-zone that is set on the server instead, with `OS_LOCALIZATION_TIMEZONE`, cannot be used for counting: while it makes today another
-day, no count is posted.
+The days of a count are those of your company's time zone. An administrator chooses it once in **Setup**, under **Company Settings ›
+Language & Region**. A time zone that is set on the server instead, with `OS_LOCALIZATION_TIMEZONE`, cannot be used for counting: while it
+makes today another day, no count is posted.
 
 A posted count can be neither changed nor reversed. If it was wrong, count again.
 
@@ -82,8 +86,8 @@ When something is wrong, nothing changes, the count stays a draft, and the messa
 | **Count again …, because more is missing than is still on hand** | So many have left since that the difference no longer fits. Count the goods named again. |
 | **Count again …, because more is missing than there was at the end of a past day** | The difference is dated the day of the counting, and on the day named more goods had gone out than would then have been there. Count the goods named again. |
 | **Stock is closed through …, and these lines were counted by then and have a difference** | Count the goods named again, or have a stock manager reopen the period. A line without a difference is not in the way. Close through yesterday only when the counts of yesterday are posted. |
-| **Counted At is later than now** | Correct the time. |
-| **A count needs the time zone from Settings …** | Ask an administrator to remove `OS_LOCALIZATION_TIMEZONE` from the server and to choose the time zone in **Settings**, under **Localization**. |
+| **Counted At is later than now** | Correct the time. If it is right, the device is set to another time zone than the company: see [Counting on Paper](#counting-on-paper). |
+| **A count needs the time zone from Setup …** | Ask an administrator to remove `OS_LOCALIZATION_TIMEZONE` from the server and to choose the time zone in **Setup**, under **Company Settings › Language & Region**. |
 | **… has counted quantities, so its warehouse stays** | Start a new count for the other warehouse. |
 | **… is kept in whole numbers**, **Choose the batch**, **Remove the batch** | Correct the line. |
 | **Many people are moving …** | Try again. |

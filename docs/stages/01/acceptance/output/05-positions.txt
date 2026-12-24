@@ -1,0 +1,455 @@
+# yes: done. -: refused with 403 or 404. ?: not tried in this part, see *The delete cells* and *The export cells* below. An import answers ok also when it refuses its rows, so *created* and *errors* are given.
+item                 employee        list yes(3)  create -  edit -  delete ?
+item                 clerk           list yes(3)  create -  edit -  delete ?
+item                 manager         list yes(3)  create -  edit -  delete ?
+item                 master data     list yes(3)  create yes  edit yes  delete yes
+item                 clerk+costs     list yes(3)  create -  edit -  delete ?
+item                 administrator   list yes(3)  create yes  edit yes  delete yes
+item                 platform owner  list yes(3)  create yes  edit yes  delete yes
+
+item_group           employee        list yes(1)  create -  edit -  delete ?
+item_group           clerk           list yes(1)  create -  edit -  delete ?
+item_group           manager         list yes(1)  create -  edit -  delete ?
+item_group           master data     list yes(1)  create yes  edit yes  delete yes
+item_group           clerk+costs     list yes(1)  create -  edit -  delete ?
+item_group           administrator   list yes(1)  create yes  edit yes  delete yes
+item_group           platform owner  list yes(1)  create yes  edit yes  delete yes
+
+item_unit            employee        list yes(3)  create -  edit -  delete ?
+item_unit            clerk           list yes(3)  create -  edit -  delete ?
+item_unit            manager         list yes(3)  create -  edit -  delete ?
+item_unit            master data     list yes(3)  create yes  edit yes  delete yes
+item_unit            clerk+costs     list yes(3)  create -  edit -  delete ?
+item_unit            administrator   list yes(3)  create yes  edit yes  delete yes
+item_unit            platform owner  list yes(3)  create yes  edit yes  delete yes
+
+warehouse            employee        list yes(3)  create -  edit -  delete ?
+warehouse            clerk           list yes(3)  create -  edit -  delete ?
+warehouse            manager         list yes(3)  create -  edit -  delete ?
+warehouse            master data     list yes(3)  create yes  edit yes  delete yes
+warehouse            clerk+costs     list yes(3)  create -  edit -  delete ?
+warehouse            administrator   list yes(3)  create yes  edit yes  delete yes
+warehouse            platform owner  list yes(3)  create yes  edit yes  delete yes
+
+batch                employee        list yes(3)  create -  edit -  delete ?
+batch                clerk           list yes(3)  create yes  edit -  delete -
+batch                manager         list yes(3)  create yes  edit yes  delete -
+batch                master data     list yes(3)  create yes  edit yes  delete yes
+batch                clerk+costs     list yes(3)  create yes  edit -  delete -
+batch                administrator   list yes(3)  create yes  edit yes  delete yes
+batch                platform owner  list yes(3)  create yes  edit yes  delete yes
+
+reorder_level        employee        list yes(1)  create -  edit -  delete ?
+reorder_level        clerk           list yes(1)  create -  edit -  delete ?
+reorder_level        manager         list yes(1)  create yes  edit yes  delete yes
+reorder_level        master data     list yes(1)  create -  edit -  delete ?
+reorder_level        clerk+costs     list yes(1)  create -  edit -  delete ?
+reorder_level        administrator   list yes(2)  create yes  edit yes  delete yes
+reorder_level        platform owner  list yes(1)  create yes  edit yes  delete yes
+
+customer             employee        list -  create -  edit -  delete ?
+customer             clerk           list yes(1)  create -  edit -  delete ?
+customer             manager         list yes(1)  create -  edit -  delete ?
+customer             master data     list yes(1)  create yes  edit yes  delete yes
+customer             clerk+costs     list yes(1)  create -  edit -  delete ?
+customer             administrator   list yes(1)  create yes  edit yes  delete yes
+customer             platform owner  list yes(1)  create yes  edit yes  delete yes
+
+supplier             employee        list -  create -  edit -  delete ?
+supplier             clerk           list yes(1)  create -  edit -  delete ?
+supplier             manager         list yes(1)  create -  edit -  delete ?
+supplier             master data     list yes(1)  create yes  edit yes  delete yes
+supplier             clerk+costs     list yes(1)  create -  edit -  delete ?
+supplier             administrator   list yes(1)  create yes  edit yes  delete yes
+supplier             platform owner  list yes(1)  create yes  edit yes  delete yes
+
+stock_balance        employee        list yes(3)  create -  edit -  delete -
+stock_balance        clerk           list yes(3)  create -  edit -  delete -
+stock_balance        manager         list yes(3)  create -  edit -  delete -
+stock_balance        master data     list yes(3)  create -  edit -  delete -
+stock_balance        clerk+costs     list yes(3)  create -  edit -  delete -
+stock_balance        administrator   list yes(3)  create -  edit -  delete -
+stock_balance        platform owner  list yes(3)  create -  edit -  delete -
+
+stock_ledger         employee        list -  create -  edit -  delete -
+stock_ledger         clerk           list yes(3)  create -  edit -  delete -
+stock_ledger         manager         list yes(3)  create -  edit -  delete -
+stock_ledger         master data     list -  create -  edit -  delete -
+stock_ledger         clerk+costs     list yes(3)  create -  edit -  delete -
+stock_ledger         administrator   list yes(3)  create -  edit -  delete -
+stock_ledger         platform owner  list yes(3)  create -  edit -  delete -
+
+stock_movement       employee        list -  create -  edit -  delete ?
+stock_movement       clerk           list yes(3)  create yes  edit yes  delete yes
+stock_movement       manager         list yes(3)  create yes  edit yes  delete yes
+stock_movement       master data     list -  create -  edit -  delete ?
+stock_movement       clerk+costs     list yes(3)  create yes  edit yes  delete yes
+stock_movement       administrator   list yes(3)  create yes  edit yes  delete yes
+stock_movement       platform owner  list yes(3)  create yes  edit yes  delete yes
+
+stock_movement_line  employee        list -  create -  edit -  delete ?
+stock_movement_line  clerk           list yes(3)  create yes  edit yes  delete yes
+stock_movement_line  manager         list yes(3)  create yes  edit yes  delete yes
+stock_movement_line  master data     list -  create -  edit -  delete ?
+stock_movement_line  clerk+costs     list yes(3)  create yes  edit yes  delete yes
+stock_movement_line  administrator   list yes(3)  create yes  edit yes  delete yes
+stock_movement_line  platform owner  list yes(3)  create yes  edit yes  delete yes
+
+stock_count          employee        list -  create -  edit -  delete ?
+stock_count          clerk           list yes(3)  create yes  edit yes  delete -
+stock_count          manager         list yes(3)  create yes  edit yes  delete yes
+stock_count          master data     list -  create -  edit -  delete ?
+stock_count          clerk+costs     list yes(3)  create yes  edit yes  delete -
+stock_count          administrator   list yes(3)  create yes  edit yes  delete yes
+stock_count          platform owner  list yes(3)  create yes  edit yes  delete yes
+
+stock_count_line     employee        list -  create -  edit -  delete ?
+stock_count_line     clerk           list yes(3)  create yes  edit yes  delete yes
+stock_count_line     manager         list yes(3)  create yes  edit yes  delete yes
+stock_count_line     master data     list -  create -  edit -  delete ?
+stock_count_line     clerk+costs     list yes(3)  create no(409 RESOURCE_CONFLICT)  edit yes  delete ?
+stock_count_line     administrator   list yes(3)  create yes  edit yes  delete yes
+stock_count_line     platform owner  list yes(3)  create yes  edit yes  delete yes
+
+stock_closing        employee        list -  create -  edit -  delete -
+stock_closing        clerk           list yes(3)  create -  edit -  delete -
+stock_closing        manager         list yes(3)  create yes  edit -  delete -
+stock_closing        master data     list -  create -  edit -  delete -
+stock_closing        clerk+costs     list yes(3)  create -  edit -  delete -
+stock_closing        administrator   list yes(3)  create yes  edit -  delete -
+stock_closing        platform owner  list yes(3)  create yes  edit -  delete -
+
+low_stock_notice     employee        list -  create -  edit no(0 none)  delete ?
+low_stock_notice     clerk           list -  create -  edit no(0 none)  delete ?
+low_stock_notice     manager         list -  create -  edit no(0 none)  delete ?
+low_stock_notice     master data     list -  create -  edit no(0 none)  delete ?
+low_stock_notice     clerk+costs     list -  create -  edit no(0 none)  delete ?
+low_stock_notice     administrator   list -  create -  edit no(0 none)  delete ?
+low_stock_notice     platform owner  list -  create -  edit no(0 none)  delete ?
+
+--- cost and system quantity
+employee PERMISSION_DENIED PERMISSION_DENIED filter by cost: PERMISSION_DENIED sort by system qty: PERMISSION_DENIED filter by system qty: PERMISSION_DENIED
+   writes cost: 403 PERMISSION_DENIED You do not have permission to perform this action. Contact your administrator if you need access.
+   export erp_item 403
+   export erp_customer 403
+   export erp_stock_movement 403
+   export erp_stock_ledger 403
+   export erp_stock_balance 403
+   export erp_stock_count_line 403
+   export erp_stock_movement_line 403
+clerk {"unit_cost":"(absent)","quantity":2} {"counted_quantity":98,"system_quantity":"(absent)","difference":"(absent)"} filter by cost: PERMISSION_DENIED sort by system qty: PERMISSION_DENIED filter by system qty: PERMISSION_DENIED
+   writes cost: 403 PERMISSION_DENIED [Security] Field write denied: not permitted to edit [unit_cost] on 'erp_stock_movement_line'
+   export erp_item 403
+   export erp_customer 403
+   export erp_stock_movement 403
+   export erp_stock_ledger 403
+   export erp_stock_balance 403
+   export erp_stock_count_line 403
+   export erp_stock_movement_line 403
+manager {"unit_cost":12.5,"quantity":2} {"counted_quantity":98,"system_quantity":100,"difference":-2} filter by cost: 2 rows sort by system qty: 2 rows filter by system qty: 22 rows
+   writes cost: yes
+   export erp_item 200 Created At,Created By,Last Modified At,Last Modified By,Code,Name,Group,Base Unit,Decimals,Kept in Batches,Barcode,Picture,Description,Active
+   export erp_customer 200 Created At,Created By,Last Modified At,Last Modified By,Code,Name,Tax Number,Contact Person,Phone,Email,Billing Address,Delivery Address,Currency,Active
+   export erp_stock_movement 200 Created At,Created By,Last Modified At,Last Modified By,Number,Status,Type,Reason,Date,From Warehouse,To Warehouse,Supplier,Customer,Their Document Number,Note,Reverses
+   export erp_stock_ledger 200 Created At,Created By,Last Modified At,Last Modified By,Date,Item,Item Code,Warehouse,Batch,Quantity,Unit,Reason,Source Object,Source Record,Source Line,Line,Document,Reverses,Posted By,Posted At
+   export erp_stock_balance 200 Created At,Created By,Last Modified At,Last Modified By,Name,Item,Item Code,Warehouse,Batch,On Hand,Unit,Expires On,Last Counted,Last Count,To Be Counted Again Since
+   export erp_stock_count_line 200 Created At,Created By,Last Modified At,Last Modified By,Count,Line,Barcode,Item,Batch,Counted,Counted On,In the System,Difference
+   export erp_stock_movement_line 200 Created At,Created By,Last Modified At,Last Modified By,Movement,Line,Barcode,Item,Item Code,Batch,Quantity,Unit,Base Units per Unit,In Base Units,Unit Cost
+master data PERMISSION_DENIED PERMISSION_DENIED filter by cost: PERMISSION_DENIED sort by system qty: PERMISSION_DENIED filter by system qty: PERMISSION_DENIED
+   writes cost: 403 PERMISSION_DENIED You do not have permission to perform this action. Contact your administrator if you need access.
+   export erp_item 200 Created At,Created By,Last Modified At,Last Modified By,Code,Name,Group,Base Unit,Decimals,Kept in Batches,Barcode,Picture,Description,Active
+   export erp_customer 200 Created At,Created By,Last Modified At,Last Modified By,Code,Name,Tax Number,Contact Person,Phone,Email,Billing Address,Delivery Address,Currency,Active
+   export erp_stock_movement 403
+   export erp_stock_ledger 403
+   export erp_stock_balance 403
+   export erp_stock_count_line 403
+   export erp_stock_movement_line 403
+clerk+costs {"unit_cost":12.5,"quantity":2} {"counted_quantity":98,"system_quantity":"(absent)","difference":"(absent)"} filter by cost: 2 rows sort by system qty: PERMISSION_DENIED filter by system qty: PERMISSION_DENIED
+   writes cost: yes
+   export erp_item 403
+   export erp_customer 403
+   export erp_stock_movement 403
+   export erp_stock_ledger 403
+   export erp_stock_balance 403
+   export erp_stock_count_line 403
+   export erp_stock_movement_line 403
+administrator {"unit_cost":12.5,"quantity":2} {"counted_quantity":98,"system_quantity":100,"difference":-2} filter by cost: 2 rows sort by system qty: 2 rows filter by system qty: 22 rows
+   writes cost: yes
+   export erp_item 200 Created At,Created By,Last Modified At,Last Modified By,Code,Name,Group,Base Unit,Decimals,Kept in Batches,Barcode,Picture,Description,Active
+   export erp_customer 200 Created At,Created By,Last Modified At,Last Modified By,Code,Name,Tax Number,Contact Person,Phone,Email,Billing Address,Delivery Address,Currency,Active
+   export erp_stock_movement 200 Created At,Created By,Last Modified At,Last Modified By,Number,Status,Type,Reason,Date,From Warehouse,To Warehouse,Supplier,Customer,Their Document Number,Note,Reverses
+   export erp_stock_ledger 200 Created At,Created By,Last Modified At,Last Modified By,Date,Item,Item Code,Warehouse,Batch,Quantity,Unit,Reason,Source Object,Source Record,Source Line,Line,Document,Reverses,Posted By,Posted At
+   export erp_stock_balance 200 Created At,Created By,Last Modified At,Last Modified By,Name,Item,Item Code,Warehouse,Batch,On Hand,Unit,Expires On,Last Counted,Last Count,To Be Counted Again Since
+   export erp_stock_count_line 200 Created At,Created By,Last Modified At,Last Modified By,Count,Line,Barcode,Item,Batch,Counted,Counted On,In the System,Difference
+   export erp_stock_movement_line 200 Created At,Created By,Last Modified At,Last Modified By,Movement,Line,Barcode,Item,Item Code,Batch,Quantity,Unit,Base Units per Unit,In Base Units,Unit Cost
+platform owner {"unit_cost":"(absent)","quantity":2} {"counted_quantity":98,"system_quantity":"(absent)","difference":"(absent)"} filter by cost: PERMISSION_DENIED sort by system qty: PERMISSION_DENIED filter by system qty: PERMISSION_DENIED
+   writes cost: 403 PERMISSION_DENIED [Security] Field write denied: not permitted to edit [unit_cost] on 'erp_stock_movement_line'
+   export erp_item 403
+   export erp_customer 403
+   export erp_stock_movement 403
+   export erp_stock_ledger 403
+   export erp_stock_balance 403
+   export erp_stock_count_line 403
+   export erp_stock_movement_line 403
+--- actions
+employee {"receipt purchase":"-","receipt opening_stock":"-","receipt other":"-","issue sale":"-","reverse":"-403","issue scrap":"-","issue own use, expired":"-","issue returned, expired":"-","transfer":"-","copy":"403 PERMISSION_DENIED","fill":"403 PERMISSION_DENIED","delete a draft of the clerk":"403 PERMISSION_DENIED","load":"403 PERMISSION_DENIED","work out":"403 PERMISSION_DENIED","post count":"403 PERMISSION_DENIED","set status by hand":"403, is draft"}
+clerk {"receipt purchase":"yes","receipt opening_stock":"-","receipt other":"-","issue sale":"yes","reverse":"403 PERMISSION_DENIED","issue scrap":"-","issue own use, expired":"BATCH_EXPIRED","issue returned, expired":"yes","transfer":"yes","copy":"yes","fill":"yes","delete a draft of the clerk":"yes","load":"409 NOTHING_TO_LOAD","work out":"403 PERMISSION_DENIED","post count":"403 PERMISSION_DENIED","set status by hand":"answered ok, is draft"}
+manager {"receipt purchase":"yes","receipt opening_stock":"yes","receipt other":"yes","issue sale":"yes","reverse":"yes","issue scrap":"yes","issue own use, expired":"BATCH_EXPIRED","issue returned, expired":"yes","transfer":"yes","copy":"yes","fill":"yes","delete a draft of the clerk":"yes","load":"409 NOTHING_TO_LOAD","work out":"yes","post count":"yes","set status by hand":"answered ok, is draft"}
+master data {"receipt purchase":"-","receipt opening_stock":"-","receipt other":"-","issue sale":"-","reverse":"-403","issue scrap":"-","issue own use, expired":"-","issue returned, expired":"-","transfer":"-","copy":"403 PERMISSION_DENIED","fill":"403 PERMISSION_DENIED","delete a draft of the clerk":"403 PERMISSION_DENIED","load":"403 PERMISSION_DENIED","work out":"403 PERMISSION_DENIED","post count":"403 PERMISSION_DENIED","set status by hand":"403, is draft"}
+clerk+costs {"receipt purchase":"yes","receipt opening_stock":"-","receipt other":"-","issue sale":"yes","reverse":"403 PERMISSION_DENIED","issue scrap":"-","issue own use, expired":"BATCH_EXPIRED","issue returned, expired":"yes","transfer":"yes","copy":"yes","fill":"yes","delete a draft of the clerk":"403 PERMISSION_DENIED","load":"409 NOTHING_TO_LOAD","work out":"403 PERMISSION_DENIED","post count":"403 PERMISSION_DENIED","set status by hand":"answered ok, is draft"}
+administrator {"receipt purchase":"yes","receipt opening_stock":"yes","receipt other":"yes","issue sale":"yes","reverse":"yes","issue scrap":"yes","issue own use, expired":"BATCH_EXPIRED","issue returned, expired":"yes","transfer":"yes","copy":"yes","fill":"yes","delete a draft of the clerk":"yes","load":"409 NOTHING_TO_LOAD","work out":"yes","post count":"yes","set status by hand":"answered ok, is draft"}
+platform owner {"receipt purchase":"-","receipt opening_stock":"-","receipt other":"-","issue sale":"-","reverse":"-403","issue scrap":"-","issue own use, expired":"-","issue returned, expired":"-","transfer":"-","copy":"403 PERMISSION_DENIED","fill":"403 PERMISSION_DENIED","delete a draft of the clerk":"yes","load":"403 PERMISSION_DENIED","work out":"403 PERMISSION_DENIED","post count":"403 PERMISSION_DENIED","set status by hand":"answered ok, is draft"}
+--- other ways to the cost and to the system's quantity, and changing what is posted
+clerk line?select=unit_cost,qua 200 1 rows  
+clerk line?fields=unit_cost,qua 200 1 rows  
+clerk line?groupBy=unit_cost 400 INVALID_QUERY  
+clerk line?aggregate=sum(unit_c 400 INVALID_FIELD  
+clerk line?aggregations=%5B%7B% 400 INVALID_QUERY  
+clerk post query agg 403 PERMISSION_DENIED  
+clerk post query agg by cost 403 PERMISSION_DENIED  
+clerk count agg 403 PERMISSION_DENIED  
+clerk expand 400 INVALID_FIELD  
+clerk sys_audit_log 403 PERMISSION_DENIED  
+clerk sys_activity 200 5 rows  
+clerk sys_record_history 404 OBJECT_NOT_FOUND  
+clerk sys_field_history 404 OBJECT_NOT_FOUND  
+clerk audit of line 403 PERMISSION_DENIED  
+clerk activity of line 200 1 rows  
+clerk analytics 403 PERMISSION_DENIED  
+clerk search 200 {"hits":[],"pages":[],"totalObjects":28,"totalHits":0,"truncated":false}  
+emp line?select=unit_cost,qua 403 PERMISSION_DENIED  
+emp line?fields=unit_cost,qua 403 PERMISSION_DENIED  
+emp line?groupBy=unit_cost 400 INVALID_QUERY  
+emp line?aggregate=sum(unit_c 400 INVALID_FIELD  
+emp line?aggregations=%5B%7B% 400 INVALID_QUERY  
+emp post query agg 403 PERMISSION_DENIED  
+emp post query agg by cost 403 PERMISSION_DENIED  
+emp count agg 403 PERMISSION_DENIED  
+emp expand 400 INVALID_FIELD  
+emp sys_audit_log 403 PERMISSION_DENIED  
+emp sys_activity 200 5 rows  
+emp sys_record_history 404 OBJECT_NOT_FOUND  
+emp sys_field_history 404 OBJECT_NOT_FOUND  
+emp audit of line 403 PERMISSION_DENIED  
+emp activity of line 200 0 rows  
+emp analytics 403 PERMISSION_DENIED  
+emp search 200 {"hits":[],"pages":[],"totalObjects":20,"totalHits":0,"truncated":false}  
+clerk copies a receipt that has costs ok {"id":"hC2NzE7yUGcpVILF","movement_number":"SM-000679"}
+costs on the copy, in the database [{"quantity":2,"unit_cost":null}]
+no sign-in 401 UNAUTHENTICATED
+no sign-in, post 401 UNAUTHENTICATED
+clerk edits a posted line RECORD_LOCKED | cost of it PERMISSION_DENIED | head RECORD_LOCKED | deletes PERMISSION_DENIED | adds a line RECORD_LOCKED | imports the ledger: created 0, errors 1 | imports a balance: created 0, errors 1 | edits a balance PERMISSION_DENIED
+manager edits a posted line RECORD_LOCKED | cost of it RECORD_LOCKED | head RECORD_LOCKED | deletes RECORD_LOCKED | adds a line RECORD_LOCKED | imports the ledger: created 0, errors 1 | imports a balance: created 0, errors 1 | edits a balance PERMISSION_DENIED
+admin edits a posted line RECORD_LOCKED | cost of it RECORD_LOCKED | head RECORD_LOCKED | deletes RECORD_LOCKED | adds a line RECORD_LOCKED | imports the ledger: created 0, errors 1 | imports a balance: created 0, errors 1 | edits a balance PERMISSION_DENIED
+owner edits a posted line RECORD_LOCKED | cost of it PERMISSION_DENIED | head RECORD_LOCKED | deletes RECORD_LOCKED | adds a line RECORD_LOCKED | imports the ledger: created 0, errors 1 | imports a balance: created 0, errors 1 | edits a balance PERMISSION_DENIED
+stored line [{"quantity":2,"unit_cost":77.78}]
+[{"c":2,"q":102}]
+
+=== The delete cells: a fresh record nobody uses, one for each role. The answer, and whether the record is still there
+  ok   item                 employee     403 PERMISSION_DENIED false
+  ok   item                 clerk        403 PERMISSION_DENIED false
+  ok   item                 manager      403 PERMISSION_DENIED false
+  ok   item                 master data  deleted true
+  ok   item                 clerk+costs  403 PERMISSION_DENIED false
+  ok   item_group           employee     403 PERMISSION_DENIED false
+  ok   item_group           clerk        403 PERMISSION_DENIED false
+  ok   item_group           manager      403 PERMISSION_DENIED false
+  ok   item_group           master data  deleted true
+  ok   item_group           clerk+costs  403 PERMISSION_DENIED false
+  ok   item_unit            employee     403 PERMISSION_DENIED false
+  ok   item_unit            clerk        403 PERMISSION_DENIED false
+  ok   item_unit            manager      403 PERMISSION_DENIED false
+  ok   item_unit            master data  deleted true
+  ok   item_unit            clerk+costs  403 PERMISSION_DENIED false
+  ok   warehouse            employee     403 PERMISSION_DENIED false
+  ok   warehouse            clerk        403 PERMISSION_DENIED false
+  ok   warehouse            manager      403 PERMISSION_DENIED false
+  ok   warehouse            master data  deleted true
+  ok   warehouse            clerk+costs  403 PERMISSION_DENIED false
+  ok   batch                employee     403 PERMISSION_DENIED false
+  ok   batch                clerk        403 PERMISSION_DENIED false
+  ok   batch                manager      403 PERMISSION_DENIED false
+  ok   batch                master data  deleted true
+  ok   batch                clerk+costs  403 PERMISSION_DENIED false
+  ok   reorder_level        employee     403 PERMISSION_DENIED false
+  ok   reorder_level        clerk        403 PERMISSION_DENIED false
+  ok   reorder_level        manager      deleted true
+  ok   reorder_level        master data  403 PERMISSION_DENIED false
+  ok   reorder_level        clerk+costs  403 PERMISSION_DENIED false
+  ok   customer             employee     403 PERMISSION_DENIED false
+  ok   customer             clerk        403 PERMISSION_DENIED false
+  ok   customer             manager      403 PERMISSION_DENIED false
+  ok   customer             master data  deleted true
+  ok   customer             clerk+costs  403 PERMISSION_DENIED false
+  ok   supplier             employee     403 PERMISSION_DENIED false
+  ok   supplier             clerk        403 PERMISSION_DENIED false
+  ok   supplier             manager      403 PERMISSION_DENIED false
+  ok   supplier             master data  deleted true
+  ok   supplier             clerk+costs  403 PERMISSION_DENIED false
+  ok   stock_movement       employee     403 PERMISSION_DENIED false
+  ok   stock_movement       clerk        403 PERMISSION_DENIED false
+  ok   stock_movement       manager      deleted true
+  ok   stock_movement       master data  403 PERMISSION_DENIED false
+  ok   stock_movement       clerk+costs  403 PERMISSION_DENIED false
+  ok   stock_movement own   clerk        deleted true
+  ok   stock_movement own   manager      deleted true
+  ok   stock_movement own   clerk+costs  deleted true
+  ok   stock_count          employee     403 PERMISSION_DENIED false
+  ok   stock_count          clerk        403 PERMISSION_DENIED false
+  ok   stock_count          manager      deleted true
+  ok   stock_count          master data  403 PERMISSION_DENIED false
+  ok   stock_count          clerk+costs  403 PERMISSION_DENIED false
+  ok   stock_count own      clerk        403 PERMISSION_DENIED false
+  ok   stock_count own      manager      deleted true
+  ok   stock_count own      clerk+costs  403 PERMISSION_DENIED false
+master data deletes an item that a movement uses: 409 DELETE_RESTRICTED This Item is still referenced by 1 On Hand record(s) through “Item”. Delete or reassign them first.
+=== The export cells
+employee     erp_item                 403 EXPORT_NOT_PERMITTED
+employee     erp_item_group           403 EXPORT_NOT_PERMITTED
+employee     erp_item_unit            403 EXPORT_NOT_PERMITTED
+employee     erp_warehouse            403 EXPORT_NOT_PERMITTED
+employee     erp_batch                403 EXPORT_NOT_PERMITTED
+employee     erp_reorder_level        403 EXPORT_NOT_PERMITTED
+employee     erp_customer             403 EXPORT_NOT_PERMITTED
+employee     erp_supplier             403 EXPORT_NOT_PERMITTED
+employee     erp_stock_balance        403 EXPORT_NOT_PERMITTED
+employee     erp_stock_ledger         403 EXPORT_NOT_PERMITTED
+employee     erp_stock_movement       403 EXPORT_NOT_PERMITTED
+employee     erp_stock_movement_line  403 EXPORT_NOT_PERMITTED
+employee     erp_stock_count          403 EXPORT_NOT_PERMITTED
+employee     erp_stock_count_line     403 EXPORT_NOT_PERMITTED
+employee     erp_stock_closing        403 EXPORT_NOT_PERMITTED
+employee     erp_low_stock_notice     404 OBJECT_API_DISABLED
+clerk        erp_item                 403 EXPORT_NOT_PERMITTED
+clerk        erp_item_group           403 EXPORT_NOT_PERMITTED
+clerk        erp_item_unit            403 EXPORT_NOT_PERMITTED
+clerk        erp_warehouse            403 EXPORT_NOT_PERMITTED
+clerk        erp_batch                403 EXPORT_NOT_PERMITTED
+clerk        erp_reorder_level        403 EXPORT_NOT_PERMITTED
+clerk        erp_customer             403 EXPORT_NOT_PERMITTED
+clerk        erp_supplier             403 EXPORT_NOT_PERMITTED
+clerk        erp_stock_balance        403 EXPORT_NOT_PERMITTED
+clerk        erp_stock_ledger         403 EXPORT_NOT_PERMITTED
+clerk        erp_stock_movement       403 EXPORT_NOT_PERMITTED
+clerk        erp_stock_movement_line  403 EXPORT_NOT_PERMITTED
+clerk        erp_stock_count          403 EXPORT_NOT_PERMITTED
+clerk        erp_stock_count_line     403 EXPORT_NOT_PERMITTED
+clerk        erp_stock_closing        403 EXPORT_NOT_PERMITTED
+clerk        erp_low_stock_notice     404 OBJECT_API_DISABLED
+manager      erp_item                 yes: Created At,Created By,Last Modified At,Last Modified By,Code,Name,Group,Base Unit,Decimals,Kept in Batches,Barcode,Picture,Description,Active
+manager      erp_item_group           yes: Created At,Created By,Last Modified At,Last Modified By,Name,Belongs To
+manager      erp_item_unit            yes: Created At,Created By,Last Modified At,Last Modified By,Item,Unit,Holds (Base Units),Barcode
+manager      erp_warehouse            yes: Created At,Created By,Last Modified At,Last Modified By,Code,Name,Keeper,Address,Active
+manager      erp_batch                yes: Created At,Created By,Last Modified At,Last Modified By,Batch Number,Item,Supplier's Batch Number,Made On,Expires On
+manager      erp_reorder_level        yes: Created At,Created By,Last Modified At,Last Modified By,Name,Item,Warehouse,Minimum,Target,Low,Usable,Suggested,Low Since,Unchanged Since
+manager      erp_customer             yes: Created At,Created By,Last Modified At,Last Modified By,Code,Name,Tax Number,Contact Person,Phone,Email,Billing Address,Delivery Address,Currency,Active
+manager      erp_supplier             yes: Created At,Created By,Last Modified At,Last Modified By,Code,Name,Tax Number,Contact Person,Phone,Email,Billing Address,Delivery Address,Currency,Active
+manager      erp_stock_balance        yes: Created At,Created By,Last Modified At,Last Modified By,Name,Item,Item Code,Warehouse,Batch,On Hand,Unit,Expires On,Last Counted,Last Count,To Be Counted Again Since
+manager      erp_stock_ledger         yes: Created At,Created By,Last Modified At,Last Modified By,Date,Item,Item Code,Warehouse,Batch,Quantity,Unit,Reason,Source Object,Source Record,Source Line,Line,Document,Reverses,Posted By,Posted At
+manager      erp_stock_movement       yes: Created At,Created By,Last Modified At,Last Modified By,Number,Status,Type,Reason,Date,From Warehouse,To Warehouse,Supplier,Customer,Their Document Number,Note,Reverses
+manager      erp_stock_movement_line  yes: Created At,Created By,Last Modified At,Last Modified By,Movement,Line,Barcode,Item,Item Code,Batch,Quantity,Unit,Base Units per Unit,In Base Units,Unit Cost
+manager      erp_stock_count          yes: Created At,Created By,Last Modified At,Last Modified By,Number,Status,Warehouse,Item Group,Counted At,Note
+manager      erp_stock_count_line     yes: Created At,Created By,Last Modified At,Last Modified By,Count,Line,Barcode,Item,Batch,Counted,Counted On,In the System,Difference
+manager      erp_stock_closing        yes: Created At,Created By,Last Modified At,Last Modified By,Closed Through,Note
+manager      erp_low_stock_notice     404 OBJECT_API_DISABLED
+master data  erp_item                 yes: Created At,Created By,Last Modified At,Last Modified By,Code,Name,Group,Base Unit,Decimals,Kept in Batches,Barcode,Picture,Description,Active
+master data  erp_item_group           403 EXPORT_NOT_PERMITTED
+master data  erp_item_unit            403 EXPORT_NOT_PERMITTED
+master data  erp_warehouse            403 EXPORT_NOT_PERMITTED
+master data  erp_batch                403 EXPORT_NOT_PERMITTED
+master data  erp_reorder_level        403 EXPORT_NOT_PERMITTED
+master data  erp_customer             yes: Created At,Created By,Last Modified At,Last Modified By,Code,Name,Tax Number,Contact Person,Phone,Email,Billing Address,Delivery Address,Currency,Active
+master data  erp_supplier             yes: Created At,Created By,Last Modified At,Last Modified By,Code,Name,Tax Number,Contact Person,Phone,Email,Billing Address,Delivery Address,Currency,Active
+master data  erp_stock_balance        403 EXPORT_NOT_PERMITTED
+master data  erp_stock_ledger         403 EXPORT_NOT_PERMITTED
+master data  erp_stock_movement       403 EXPORT_NOT_PERMITTED
+master data  erp_stock_movement_line  403 EXPORT_NOT_PERMITTED
+master data  erp_stock_count          403 EXPORT_NOT_PERMITTED
+master data  erp_stock_count_line     403 EXPORT_NOT_PERMITTED
+master data  erp_stock_closing        403 EXPORT_NOT_PERMITTED
+master data  erp_low_stock_notice     404 OBJECT_API_DISABLED
+clerk+costs  erp_item                 403 EXPORT_NOT_PERMITTED
+clerk+costs  erp_item_group           403 EXPORT_NOT_PERMITTED
+clerk+costs  erp_item_unit            403 EXPORT_NOT_PERMITTED
+clerk+costs  erp_warehouse            403 EXPORT_NOT_PERMITTED
+clerk+costs  erp_batch                403 EXPORT_NOT_PERMITTED
+clerk+costs  erp_reorder_level        403 EXPORT_NOT_PERMITTED
+clerk+costs  erp_customer             403 EXPORT_NOT_PERMITTED
+clerk+costs  erp_supplier             403 EXPORT_NOT_PERMITTED
+clerk+costs  erp_stock_balance        403 EXPORT_NOT_PERMITTED
+clerk+costs  erp_stock_ledger         403 EXPORT_NOT_PERMITTED
+clerk+costs  erp_stock_movement       403 EXPORT_NOT_PERMITTED
+clerk+costs  erp_stock_movement_line  403 EXPORT_NOT_PERMITTED
+clerk+costs  erp_stock_count          403 EXPORT_NOT_PERMITTED
+clerk+costs  erp_stock_count_line     403 EXPORT_NOT_PERMITTED
+clerk+costs  erp_stock_closing        403 EXPORT_NOT_PERMITTED
+clerk+costs  erp_low_stock_notice     404 OBJECT_API_DISABLED
+=== clerk+costs adds a count line (it was a duplicate line in the first run)
+  ok   adds true
+the same item again 409 RESOURCE_CONFLICT USED-8AY is already on line 1 of this count. Enter the quantity there.
+  ok   deletes it true
+=== Importing ledger rows and balances: the whole answers
+rows before [1600,{"c":155,"h":12561.313}]
+employee erp_stock_ledger insert 200 created 0, updated 0, errors 1: [Security] Access denied: 'erp_stock_ledger' is engine-owned (managedBy:'append-only', ADR-0103) — direct insert via the data API is disabled. These rows are written only by their owning platform service; interact via the object's domain actions instead.
+employee erp_stock_ledger upsert 200 created 0, updated 0, errors 1: You do not have permission to perform this action. Contact your administrator if you need access.
+employee erp_stock_balance insert 200 created 0, updated 0, errors 1: [Security] Access denied: 'erp_stock_balance' is engine-owned (managedBy:'engine-owned', ADR-0103) — direct insert via the data API is disabled. These rows are written only by their owning platform service; interact via the object's domain actions instead.
+employee erp_stock_balance upsert 200 created 0, updated 0, errors 1: [Security] Access denied: 'erp_stock_balance' is engine-owned (managedBy:'engine-owned', ADR-0103) — direct insert via the data API is disabled. These rows are written only by their owning platform service; interact via the object's domain actions instead.
+clerk erp_stock_ledger insert 200 created 0, updated 0, errors 1: [Security] Access denied: 'erp_stock_ledger' is engine-owned (managedBy:'append-only', ADR-0103) — direct insert via the data API is disabled. These rows are written only by their owning platform service; interact via the object's domain actions instead.
+clerk erp_stock_ledger upsert 200 created 0, updated 0, errors 1: [Security] Access denied: 'erp_stock_ledger' is engine-owned (managedBy:'append-only', ADR-0103) — direct update via the data API is disabled. These rows are written only by their owning platform service; interact via the object's domain actions instead.
+clerk erp_stock_balance insert 200 created 0, updated 0, errors 1: [Security] Access denied: 'erp_stock_balance' is engine-owned (managedBy:'engine-owned', ADR-0103) — direct insert via the data API is disabled. These rows are written only by their owning platform service; interact via the object's domain actions instead.
+clerk erp_stock_balance upsert 200 created 0, updated 0, errors 1: [Security] Access denied: 'erp_stock_balance' is engine-owned (managedBy:'engine-owned', ADR-0103) — direct insert via the data API is disabled. These rows are written only by their owning platform service; interact via the object's domain actions instead.
+manager erp_stock_ledger insert 200 created 0, updated 0, errors 1: [Security] Access denied: 'erp_stock_ledger' is engine-owned (managedBy:'append-only', ADR-0103) — direct insert via the data API is disabled. These rows are written only by their owning platform service; interact via the object's domain actions instead.
+manager erp_stock_ledger upsert 200 created 0, updated 0, errors 1: [Security] Access denied: 'erp_stock_ledger' is engine-owned (managedBy:'append-only', ADR-0103) — direct update via the data API is disabled. These rows are written only by their owning platform service; interact via the object's domain actions instead.
+manager erp_stock_balance insert 200 created 0, updated 0, errors 1: [Security] Access denied: 'erp_stock_balance' is engine-owned (managedBy:'engine-owned', ADR-0103) — direct insert via the data API is disabled. These rows are written only by their owning platform service; interact via the object's domain actions instead.
+manager erp_stock_balance upsert 200 created 0, updated 0, errors 1: [Security] Access denied: 'erp_stock_balance' is engine-owned (managedBy:'engine-owned', ADR-0103) — direct insert via the data API is disabled. These rows are written only by their owning platform service; interact via the object's domain actions instead.
+master data erp_stock_ledger insert 200 created 0, updated 0, errors 1: [Security] Access denied: 'erp_stock_ledger' is engine-owned (managedBy:'append-only', ADR-0103) — direct insert via the data API is disabled. These rows are written only by their owning platform service; interact via the object's domain actions instead.
+master data erp_stock_ledger upsert 200 created 0, updated 0, errors 1: You do not have permission to perform this action. Contact your administrator if you need access.
+master data erp_stock_balance insert 200 created 0, updated 0, errors 1: [Security] Access denied: 'erp_stock_balance' is engine-owned (managedBy:'engine-owned', ADR-0103) — direct insert via the data API is disabled. These rows are written only by their owning platform service; interact via the object's domain actions instead.
+master data erp_stock_balance upsert 200 created 0, updated 0, errors 1: [Security] Access denied: 'erp_stock_balance' is engine-owned (managedBy:'engine-owned', ADR-0103) — direct insert via the data API is disabled. These rows are written only by their owning platform service; interact via the object's domain actions instead.
+clerk+costs erp_stock_ledger insert 200 created 0, updated 0, errors 1: [Security] Access denied: 'erp_stock_ledger' is engine-owned (managedBy:'append-only', ADR-0103) — direct insert via the data API is disabled. These rows are written only by their owning platform service; interact via the object's domain actions instead.
+clerk+costs erp_stock_ledger upsert 200 created 0, updated 0, errors 1: [Security] Access denied: 'erp_stock_ledger' is engine-owned (managedBy:'append-only', ADR-0103) — direct update via the data API is disabled. These rows are written only by their owning platform service; interact via the object's domain actions instead.
+clerk+costs erp_stock_balance insert 200 created 0, updated 0, errors 1: [Security] Access denied: 'erp_stock_balance' is engine-owned (managedBy:'engine-owned', ADR-0103) — direct insert via the data API is disabled. These rows are written only by their owning platform service; interact via the object's domain actions instead.
+clerk+costs erp_stock_balance upsert 200 created 0, updated 0, errors 1: [Security] Access denied: 'erp_stock_balance' is engine-owned (managedBy:'engine-owned', ADR-0103) — direct insert via the data API is disabled. These rows are written only by their owning platform service; interact via the object's domain actions instead.
+administrator erp_stock_ledger insert 200 created 0, updated 0, errors 1: [Security] Access denied: 'erp_stock_ledger' is engine-owned (managedBy:'append-only', ADR-0103) — direct insert via the data API is disabled. These rows are written only by their owning platform service; interact via the object's domain actions instead.
+administrator erp_stock_ledger upsert 200 created 0, updated 0, errors 1: [Security] Access denied: 'erp_stock_ledger' is engine-owned (managedBy:'append-only', ADR-0103) — direct update via the data API is disabled. These rows are written only by their owning platform service; interact via the object's domain actions instead.
+administrator erp_stock_balance insert 200 created 0, updated 0, errors 1: [Security] Access denied: 'erp_stock_balance' is engine-owned (managedBy:'engine-owned', ADR-0103) — direct insert via the data API is disabled. These rows are written only by their owning platform service; interact via the object's domain actions instead.
+administrator erp_stock_balance upsert 200 created 0, updated 0, errors 1: [Security] Access denied: 'erp_stock_balance' is engine-owned (managedBy:'engine-owned', ADR-0103) — direct insert via the data API is disabled. These rows are written only by their owning platform service; interact via the object's domain actions instead.
+owner erp_stock_ledger insert 200 created 0, updated 0, errors 1: [Security] Access denied: 'erp_stock_ledger' is engine-owned (managedBy:'append-only', ADR-0103) — direct insert via the data API is disabled. These rows are written only by their owning platform service; interact via the object's domain actions instead.
+owner erp_stock_ledger upsert 200 created 0, updated 0, errors 1: [Security] Access denied: 'erp_stock_ledger' is engine-owned (managedBy:'append-only', ADR-0103) — direct update via the data API is disabled. These rows are written only by their owning platform service; interact via the object's domain actions instead.
+owner erp_stock_balance insert 200 created 0, updated 0, errors 1: [Security] Access denied: 'erp_stock_balance' is engine-owned (managedBy:'engine-owned', ADR-0103) — direct insert via the data API is disabled. These rows are written only by their owning platform service; interact via the object's domain actions instead.
+owner erp_stock_balance upsert 200 created 0, updated 0, errors 1: [Security] Access denied: 'erp_stock_balance' is engine-owned (managedBy:'engine-owned', ADR-0103) — direct insert via the data API is disabled. These rows are written only by their owning platform service; interact via the object's domain actions instead.
+  ok   rows after are the rows before [1600,{"c":155,"h":12561.313}]
+=== The activity record and the search, whole answers, with a cost of 77.78 written, changed and posted
+  ok   clerk /data/sys_activity?top=200&sort=-created_at 200, 200 rows, carries the cost or the system's quantity false
+  ok   clerk /data/sys_activity?top=50&record_id=<movement line> 200, 1 rows, carries the cost or the system's quantity false
+    [{"created_by":"IWXe3ie8zIZpAqJetyy1B7V70tEDkYxB","updated_by":"IWXe3ie8zIZpAqJetyy1B7V70tEDkYxB","timestamp":"2026-12-24T08:30:18.927Z","type":"created","summary":"Created Movement Line \"UhIdrEKQry_dbchx\"","actor_id":"IWXe3ie8zIZpAqJetyy1B7V70tEDkYxB","actor_name":"Martin Voss","object_name":"erp_stock_movement_line","record_id":"UhIdrEKQry_dbchx","record_label":"UhIdrEKQry_dbchx","metadata":"{\"old\":null,\"new\":{\"id\":\"UhIdrEKQry_dbchx\",\"created_at\":\"2026-12-24T08:30:18.790Z\",\"updated_at\":\"2026-12-24T08:30:18.790Z\",\"created_by\":\"IWXe3ie8zIZpAqJetyy1B7V70tEDkYxB\",\"updated_by\":\"IWXe3ie8zIZpAqJetyy1B7V70tEDkYxB\",\"stock_movement\":\"9SL2iXRpRfFjmi_R\",\"line_number\":1,\"barcode\":null,\"item\":\"aB1EVSCTBoVjReCj\",\"batch\":null,\"quantity\":2,\"unit\":\"H87\",\"base_units_per_unit\":1,\"base_quantity\":2}}","changed_fields":[]}]
+  ok   clerk /data/sys_activity?top=50&record_id=<movement> 200, 3 rows, carries the cost or the system's quantity false
+    [{"created_by":"IWXe3ie8zIZpAqJetyy1B7V70tEDkYxB","updated_by":"IWXe3ie8zIZpAqJetyy1B7V70tEDkYxB","timestamp":"2026-12-24T08:30:18.901Z","type":"updated","summary":"Last Line: 0 → 1","actor_id":"IWXe3ie8zIZpAqJetyy1B7V70tEDkYxB","actor_name":"Martin Voss","object_name":"erp_stock_movement","record_id":"9SL2iXRpRfFjmi_R","record_label":"SM-000640","metadata":"{\"old\":{\"last_line_number\":0},\"new\":{\"last_line_number\":1},\"summary_message\":{\"key\":\"fieldChanges\",\"object\":\"erp_stock_movement\",\"changes\":[{\"field\":\"last_line_number\",\"from\":{\"text\":\"0\"},\"to\":{\"text\":\"1\"}}]}}","changed_fields":["last_line_number"]},{"created_by":"IWXe3ie8zIZpAqJetyy1B7V70tEDkYxB","updated_by":"IWXe3ie8zIZpAqJetyy1B7V70tEDkYxB","timestamp":"2026-12-24T08:30:19.521Z","type":"updated","summary":"Status: Draft → Posted","actor_id":"IWXe3ie8zIZpAqJetyy1B7V70tEDkYxB","actor_name":"Martin Voss","object_name":"erp_stock_movement","record_id":"9SL2iXRpRfFjmi_R","record_label":"SM-000640","metadata":"{\"old\":{\"status\":\"draft\"},\"new\":{\"status\":\"posted\"},\"summary_message\":{\"key\":\"fieldChanges\",\"object\":\"erp_stock_movement\",\"changes\":[{\"field\":\"status\",\"from\":{\"text\":\"Draft\",\"option\":\"draft\"},\"to\":{\"text\":\"Posted\",\"option\":\"posted\"}}]}}","changed_fields":["status"]},{"created_by":"IWXe3ie8zIZpAqJetyy1B7V70tEDkYxB","updated_by":"IWXe3ie8zIZpAqJetyy1B7V70tEDkYxB","timestamp":"2026-12-24T08:30:18.768Z","type":"created","summary":"Created Stock Movement \"SM-000640\"","actor_id":"IWXe3ie8zIZpAqJetyy1B7V70tEDkYxB","actor_name":"Martin Voss","object_name":"erp_stock_movement","record_id":"9SL2iXRpRfFjmi_R","record_label":"SM-000640","metadata":"{\"old\":null,\"new\":{\"id\":\"9SL2iXRpRfFjmi_R\",\"created_at\":\"2026-12-24T08:30:18.748Z\",\"updated_at\":\"2026-12-24T08:30:18.748Z\",\"created_by\":\"IWXe3ie8zIZpAqJetyy1B7V70tEDkYxB\",\"updated_by\":\"IWXe3ie8zIZpAqJetyy1B7V70tEDkYxB\",\"movement_number\":\"SM-000640\",\"status\":\"draft\",\"movement_type\":\"receipt\",\"reason\":\"purchase\",\"movement_date\":\"2026-12-24\",\"from_warehouse\":null,\"to_warehouse\":\"U19gRKJfvGUrLMER\",\"supplier\":null,\"customer\":null,\"party_document_number\":null,\"note\":null,\"last_line_number\":0,\"reverses\":null}}","changed_fields":[]}]
+  ok   clerk /data/sys_activity?top=50&record_id=<count line> 200, 1 rows, carries the cost or the system's quantity false
+    [{"created_by":"H69rl6lqRqC5GTN0HoivC50sh74yuiun","updated_by":"H69rl6lqRqC5GTN0HoivC50sh74yuiun","timestamp":"2026-12-24T08:30:19.185Z","type":"created","summary":"Created Count Line \"Yk7QM08_e-3V9hmg\"","actor_id":"H69rl6lqRqC5GTN0HoivC50sh74yuiun","actor_name":"Cody Marsh","object_name":"erp_stock_count_line","record_id":"Yk7QM08_e-3V9hmg","record_label":"Yk7QM08_e-3V9hmg","metadata":"{\"old\":null,\"new\":{\"id\":\"Yk7QM08_e-3V9hmg\",\"created_at\":\"2026-12-24T08:30:19.058Z\",\"updated_at\":\"2026-12-24T08:30:19.058Z\",\"created_by\":\"H69rl6lqRqC5GTN0HoivC50sh74yuiun\",\"updated_by\":\"H69rl6lqRqC5GTN0HoivC50sh74yuiun\",\"stocktake\":\"865Y3hndyb9ZGQsb\",\"line_number\":1,\"barcode\":null,\"item\":\"aB1EVSCTBoVjReCj\",\"batch\":null,\"counted_quantity\":4,\"counted_on\":\"2026-12-24T08:30:19.174Z\",\"batch_key\":\"-\"}}","changed_fields":[]}]
+  ok   clerk /search?q=77.78 200, 0 rows, carries the cost or the system's quantity false
+  ok   employee /data/sys_activity?top=200&sort=-created_at 200, 200 rows, carries the cost or the system's quantity false
+  ok   employee /data/sys_activity?top=50&record_id=<movement line> 200, 0 rows, carries the cost or the system's quantity false
+    []
+  ok   employee /data/sys_activity?top=50&record_id=<movement> 200, 0 rows, carries the cost or the system's quantity false
+    []
+  ok   employee /data/sys_activity?top=50&record_id=<count line> 200, 0 rows, carries the cost or the system's quantity false
+    []
+  ok   employee /search?q=77.78 200, 0 rows, carries the cost or the system's quantity false
+  ok   master data /data/sys_activity?top=200&sort=-created_at 200, 200 rows, carries the cost or the system's quantity false
+  ok   master data /data/sys_activity?top=50&record_id=<movement line> 200, 0 rows, carries the cost or the system's quantity false
+    []
+  ok   master data /data/sys_activity?top=50&record_id=<movement> 200, 0 rows, carries the cost or the system's quantity false
+    []
+  ok   master data /data/sys_activity?top=50&record_id=<count line> 200, 0 rows, carries the cost or the system's quantity false
+    []
+  ok   master data /search?q=77.78 200, 0 rows, carries the cost or the system's quantity false
+      manager, for comparison /data/sys_activity?top=200&sort=-created_at 200, 200 rows, carries the cost or the system's quantity true
+      manager, for comparison /data/sys_activity?top=50&record_id=<movement line> 200, 2 rows, carries the cost or the system's quantity true
+    [{"created_by":"IWXe3ie8zIZpAqJetyy1B7V70tEDkYxB","updated_by":"IWXe3ie8zIZpAqJetyy1B7V70tEDkYxB","timestamp":"2026-12-24T08:30:18.927Z","type":"created","summary":"Created Movement Line \"UhIdrEKQry_dbchx\"","actor_id":"IWXe3ie8zIZpAqJetyy1B7V70tEDkYxB","actor_name":"Martin Voss","object_name":"erp_stock_movement_line","record_id":"UhIdrEKQry_dbchx","record_label":"UhIdrEKQry_dbchx","metadata":"{\"old\":null,\"new\":{\"id\":\"UhIdrEKQry_dbchx\",\"created_at\":\"2026-12-24T08:30:18.790Z\",\"updated_at\":\"2026-12-24T08:30:18.790Z\",\"created_by\":\"IWXe3ie8zIZpAqJetyy1B7V70tEDkYxB\",\"updated_by\":\"IWXe3ie8zIZpAqJetyy1B7V70tEDkYxB\",\"stock_movement\":\"9SL2iXRpRfFjmi_R\",\"line_number\":1,\"barcode\":null,\"item\":\"aB1EVSCTBoVjReCj\",\"batch\":null,\"quantity\":2,\"unit\":\"H87\",\"base_units_per_unit\":1,\"base_quantity\":2,\"unit_cost\":77.77}}","changed_fields":[]},{"created_by":"IWXe3ie8zIZpAqJetyy1B7V70tEDkYxB","updated_by":"IWXe3ie8zIZpAqJetyy1B7V70tEDkYxB","timestamp":"2026-12-24T08:30:19.003Z","type":"updated","summary":"Unit Cost: 77.77 → 77.78","actor_id":"IWXe3ie8zIZpAqJetyy1B7V70tEDkYxB","actor_name":"Martin Voss","object_name":"erp_stock_movement_line","record_id":"UhIdrEKQry_dbchx","record_label":"UhIdrEKQry_dbchx","metadata":"{\"old\":{\"unit_cost\":77.77},\"new\":{\"unit_cost\":77.78},\"summary_message\":{\"key\":\"fieldChanges\",\"object\":\"erp_stock_movement_line\",\"changes\":[{\"field\":\"unit_cost\",\"from\":{\"text\":\"77.77\"},\"to\":{\"text\":\"77.78\"}}]}}","changed_fields":["unit_cost"]}]
+      manager, for comparison /data/sys_activity?top=50&record_id=<movement> 200, 3 rows, carries the cost or the system's quantity false
+    [{"created_by":"IWXe3ie8zIZpAqJetyy1B7V70tEDkYxB","updated_by":"IWXe3ie8zIZpAqJetyy1B7V70tEDkYxB","timestamp":"2026-12-24T08:30:18.901Z","type":"updated","summary":"Last Line: 0 → 1","actor_id":"IWXe3ie8zIZpAqJetyy1B7V70tEDkYxB","actor_name":"Martin Voss","object_name":"erp_stock_movement","record_id":"9SL2iXRpRfFjmi_R","record_label":"SM-000640","metadata":"{\"old\":{\"last_line_number\":0},\"new\":{\"last_line_number\":1},\"summary_message\":{\"key\":\"fieldChanges\",\"object\":\"erp_stock_movement\",\"changes\":[{\"field\":\"last_line_number\",\"from\":{\"text\":\"0\"},\"to\":{\"text\":\"1\"}}]}}","changed_fields":["last_line_number"]},{"created_by":"IWXe3ie8zIZpAqJetyy1B7V70tEDkYxB","updated_by":"IWXe3ie8zIZpAqJetyy1B7V70tEDkYxB","timestamp":"2026-12-24T08:30:19.521Z","type":"updated","summary":"Status: Draft → Posted","actor_id":"IWXe3ie8zIZpAqJetyy1B7V70tEDkYxB","actor_name":"Martin Voss","object_name":"erp_stock_movement","record_id":"9SL2iXRpRfFjmi_R","record_label":"SM-000640","metadata":"{\"old\":{\"status\":\"draft\"},\"new\":{\"status\":\"posted\"},\"summary_message\":{\"key\":\"fieldChanges\",\"object\":\"erp_stock_movement\",\"changes\":[{\"field\":\"status\",\"from\":{\"text\":\"Draft\",\"option\":\"draft\"},\"to\":{\"text\":\"Posted\",\"option\":\"posted\"}}]}}","changed_fields":["status"]},{"created_by":"IWXe3ie8zIZpAqJetyy1B7V70tEDkYxB","updated_by":"IWXe3ie8zIZpAqJetyy1B7V70tEDkYxB","timestamp":"2026-12-24T08:30:18.768Z","type":"created","summary":"Created Stock Movement \"SM-000640\"","actor_id":"IWXe3ie8zIZpAqJetyy1B7V70tEDkYxB","actor_name":"Martin Voss","object_name":"erp_stock_movement","record_id":"9SL2iXRpRfFjmi_R","record_label":"SM-000640","metadata":"{\"old\":null,\"new\":{\"id\":\"9SL2iXRpRfFjmi_R\",\"created_at\":\"2026-12-24T08:30:18.748Z\",\"updated_at\":\"2026-12-24T08:30:18.748Z\",\"created_by\":\"IWXe3ie8zIZpAqJetyy1B7V70tEDkYxB\",\"updated_by\":\"IWXe3ie8zIZpAqJetyy1B7V70tEDkYxB\",\"movement_number\":\"SM-000640\",\"status\":\"draft\",\"movement_type\":\"receipt\",\"reason\":\"purchase\",\"movement_date\":\"2026-12-24\",\"from_warehouse\":null,\"to_warehouse\":\"U19gRKJfvGUrLMER\",\"supplier\":null,\"customer\":null,\"party_document_number\":null,\"note\":null,\"last_line_number\":0,\"reverses\":null}}","changed_fields":[]}]
+      manager, for comparison /data/sys_activity?top=50&record_id=<count line> 200, 2 rows, carries the cost or the system's quantity true
+    [{"created_by":"H69rl6lqRqC5GTN0HoivC50sh74yuiun","updated_by":"H69rl6lqRqC5GTN0HoivC50sh74yuiun","timestamp":"2026-12-24T08:30:19.185Z","type":"created","summary":"Created Count Line \"Yk7QM08_e-3V9hmg\"","actor_id":"H69rl6lqRqC5GTN0HoivC50sh74yuiun","actor_name":"Cody Marsh","object_name":"erp_stock_count_line","record_id":"Yk7QM08_e-3V9hmg","record_label":"Yk7QM08_e-3V9hmg","metadata":"{\"old\":null,\"new\":{\"id\":\"Yk7QM08_e-3V9hmg\",\"created_at\":\"2026-12-24T08:30:19.058Z\",\"updated_at\":\"2026-12-24T08:30:19.058Z\",\"created_by\":\"H69rl6lqRqC5GTN0HoivC50sh74yuiun\",\"updated_by\":\"H69rl6lqRqC5GTN0HoivC50sh74yuiun\",\"stocktake\":\"865Y3hndyb9ZGQsb\",\"line_number\":1,\"barcode\":null,\"item\":\"aB1EVSCTBoVjReCj\",\"batch\":null,\"counted_quantity\":4,\"counted_on\":\"2026-12-24T08:30:19.174Z\",\"system_quantity\":null,\"difference\":null,\"batch_key\":\"-\"}}","changed_fields":[]},{"created_by":"IWXe3ie8zIZpAqJetyy1B7V70tEDkYxB","updated_by":"IWXe3ie8zIZpAqJetyy1B7V70tEDkYxB","timestamp":"2026-12-24T08:30:19.343Z","type":"updated","summary":"In the System: ∅ → 5; Difference: ∅ → -1","actor_id":"IWXe3ie8zIZpAqJetyy1B7V70tEDkYxB","actor_name":"Martin Voss","object_name":"erp_stock_count_line","record_id":"Yk7QM08_e-3V9hmg","record_label":"Yk7QM08_e-3V9hmg","metadata":"{\"old\":{\"system_quantity\":null,\"difference\":null},\"new\":{\"system_quantity\":5,\"difference\":-1},\"summary_message\":{\"key\":\"fieldChanges\",\"object\":\"erp_stock_count_line\",\"changes\":[{\"field\":\"system_quantity\",\"from\":{\"text\":\"∅\"},\"to\":{\"text\":\"5\"}},{\"field\":\"difference\",\"from\":{\"text\":\"∅\"},\"to\":{\"text\":\"-1\"}}]}}","changed_fields":["difference","system_quantity"]}]
+      manager, for comparison /search?q=77.78 200, 0 rows, carries the cost or the system's quantity false
+failures 0
