@@ -27,7 +27,7 @@ Names carry `erp_`. "Unique" means within one organization.
 | `erp_warehouse` | code (unique), name, address, keeper (a user, required), active |
 | `erp_batch` | item, batch number (unique per item), supplier's batch number, made on, expires on |
 | `erp_reorder_level` | item, warehouse, minimum, target. One row per item and warehouse. And, written by the hourly check: usable quantity, suggested quantity, their unit, low yes/no, and since when these four have been the same, and, while it is low, since when it is low. The check writes a level only when one of the four has changed |
-| `erp_low_stock_notice` | written by the check only, one row for each time a level became low: level, low since, keeper, title, message, told yes/no. Unique per level and low since. Deleted with its level |
+| `erp_low_stock_notice` | written by the check only, one row for each time a level became low: level, low since, keeper, title, message, told yes/no. Unique per level and low since. The next check deletes it when its level is gone |
 | `erp_customer`, `erp_supplier` | code (unique), name, tax number, contact person, phone, email, billing address, delivery address, currency, active |
 
 Codes of items, warehouses, customers and suppliers, and batch numbers, are saved without spaces around them and in capitals
@@ -163,7 +163,8 @@ unit, never by the database's collation.
 19. **Load stock** adds a line for every item and batch on hand in the warehouse that is on no draft count of that warehouse yet, in
     order of item code and batch number, until the document has 500. With an item group, the items of that group and of every group
     below it are loaded. A large warehouse is loaded into several counts one after the other. Lines can also be added by hand. An
-    item and batch has one line in a count.
+    item and batch has one line in a count. Once a line has a counted quantity, the warehouse of the count cannot change. A line
+    does not move to another count.
 20. The quantity in the system is what the system held at counting time: the moment the counted quantity was first saved, or the
     document's *counted at* when the count was written on paper and entered later. Correcting a quantity keeps the moment. To count
     again, the quantity is emptied and saved, and the next entry takes a new moment; where *counted at* is set, it is changed or
@@ -179,7 +180,9 @@ unit, never by the database's collation.
     posted on a later day than its own date and dated on or before the day of counting. Each of these may already be part of what
     was counted. Touched means a ledger row posted after the counting time; a count that found no difference wrote none and touches
     nothing. An ordinary movement of the same day is taken as having happened when it was posted, so the count page lists the
-    warehouse's draft movements and asks to post them before counting.
+    warehouse's draft movements and asks to post them before counting. Days are those of the time zone in Settings. A zone that is
+    set only by an environment variable is not seen there; when today is another day by it, the count is refused until the zone is
+    in Settings.
 23. A difference that would make stock negative, now, or at the end of the count's day or of any later day (rule 14), refuses the
     count and names the lines to count again. A count is dated the day it is posted, or the day of *counted at*, and rules 13 and 14
     apply to it.
