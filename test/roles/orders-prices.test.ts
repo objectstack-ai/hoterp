@@ -53,11 +53,13 @@ describe('A price never reaches somebody who may not see it', () => {
   });
   afterAll(() => room?.close());
 
+  /** Hidden with the price, but not one: how much was delivered or received, such as "1 H87", which everybody who reads the line sees in *Delivered* too. */
+  const NO_PRICE = ['delivered_at_price'];
   it('every price field is asked for here, and has the number that is looked for', async () => {
     for (const text of ['{"amount":2397.4}', '{"amount":"2397.40"}', 'Amount: $2,397.40', '2397.4,1', '2397.4']) expect(has(text, 2397.4), text).toBe(true);
     for (const text of ['12397.4', '2397.41', '"2026-12-24T14:50:12397.4Z"']) expect(has(text, 2397.4), text).toBe(false);
     const priced = config.objects!.flatMap(({ name, fields }) =>
-      Object.entries(fields).filter(([field, { requiredPermissions }]) => requiredPermissions?.length && /price|discount|amount|total/.test(field)).map(([field]) => `${name}.${field}`));
+      Object.entries(fields).filter(([field, { requiredPermissions }]) => requiredPermissions?.length && /price|discount|amount|total/.test(field) && !NO_PRICE.includes(field)).map(([field]) => `${name}.${field}`));
     expect(PRICES.map(({ object, field }) => `${object}.${field}`).sort()).toEqual(priced.sort());
     for (const { object, field, value } of PRICES) expect([object, field, Number((await room.rows(object, { id: ids[object] }))[0][field])]).toEqual([object, field, value]);
   });
