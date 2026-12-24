@@ -3,13 +3,14 @@ import {
   bought, change, confirm, deliver, holds, line, model, OK, onDay, receive, refusedBy, reopen, REPLACED, sell, sendBack, setLine, sold, T, takeBack,
 } from './bench';
 import type { Bill } from './bills';
+import { begin as beginCosts, left } from './cost-bench';
 import {
   asSaved, beginMoney, billed, boughtPlain, buys, credit, edit, figuresOf, goodwill, open, owed, owes, paid, paper, pay, pressBill, pressCredit, soldAndDelivered,
   stands, taxRate, weOwe, write,
 } from './money-bench';
 
 // The model against EX-03-133 to 157 of docs/stages/03/examples.md, which came with the answers to the questions on issue 109. Each number
-// below is the example's. What 143 and 144 say of the cost of the desks is not here.
+// below is the example's.
 
 beforeEach(beginMoney);
 
@@ -234,17 +235,18 @@ describe('bills', () => {
     expect(totalsOf(credited())).toEqual(['360', '72', '432']);
     expect([owed(), model.money.billed(A1)]).toEqual(['-432', '8']);
 
-    beginMoney();
+    beginCosts();
     bought('P', [['DESK', 10, { price: 100, taxRate: taxRate(7.25, true) }]]);
     expect(receive([['P', 1, 10]])).toEqual(OK);
+    expect(left().value).toBe('1072.5');
     expect(write({ id: 'S', side: 'purchase', kind: 'settled outside', partner: 'MILL', lines: [{ goods: P1, quantity: 10 }] })).toEqual(OK);
-    expect(weOwe()).toBe('0');
+    expect([weOwe(), left().value]).toEqual(['0', '1072.5']);
   });
 
   it('EX-03-144 a paper for goods that came without an order', () => {
     const goods = { movement: 'M', line: 1 };
     const paperSays = (price: number, total: number | string, more = {}) => {
-      beginMoney();
+      beginCosts();
       const rate = taxRate(7.25, true);
       boughtPlain('M', 20);
       const [id] = pressBill(goods);
@@ -258,6 +260,7 @@ describe('bills', () => {
     expect(paperSays(19.5, 195)).toEqual([OK, '195']);
     expect(paperSays(20, '214.50', { taxRate: true })).toEqual([OK, '214.5']);
     expect(figuresOf(model.money.bills()[0])).toMatchObject({ net: '200', tax: ['14.5'] });
+    expect(left()).toEqual({ quantity: '10', value: '214.5' });
   });
 });
 
