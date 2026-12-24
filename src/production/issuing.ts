@@ -27,6 +27,8 @@ export interface Issuing {
    * undefined for a line that is for none of the order's.
    */
   draftsOf(work_order: string, kind: 'issue' | 'return', book: Book, items: Map<string, Record<string, unknown>>): Promise<DraftLine[]>;
+  /** Writes records of an order that is held, each with other values. Many at once: a body that waits for one after the other loses some milliseconds at each. */
+  updateAll(object: string, records: { id: string }[]): Promise<void>;
 }
 export interface Book {
   materials: Material[];
@@ -40,7 +42,7 @@ export interface Book {
   add(item: string, warehouse: string, line_number: number): Material;
   /** Puts a quantity on a material. Taking it back is a quantity below zero. */
   move(material: Material, batch: string | null, quantity: { issued?: number; returned?: number }): void;
-  /** What has changed on the materials that the order had, for `writeNumbers`. */
+  /** What has changed on the materials that the order had, for `updateAll`. */
   changes(): (Partial<Material> & { id: string })[];
   /** The materials that were added, each with an `id` that is only good in here. */
   added: Material[];
@@ -59,6 +61,9 @@ const Issue = ctx.api.object('erp_material_issue');
 const IssueLine = ctx.api.object('erp_material_issue_line');
 const itemsOf = (records) => byId('erp_item', records.map(({ item }) => item));
 const batchKey = (material, batch) => material + '|' + (batch || '-');
+const updateAll = async (object, records) => {
+  for (const some of inChunks(records, 100)) await Promise.all(some.map((record) => ctx.api.object(object).update(record)));
+};
 /** Every record, read page by page. */
 const every = async (object, where) => {
   const found = [];

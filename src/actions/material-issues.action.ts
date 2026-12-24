@@ -235,7 +235,8 @@ return ctx.api.transaction(async () => {
     check: async () => {
       const ids = new Map();
       for (const { id: added, ...material } of book.added) ids.set(added, (await ctx.api.object('erp_work_order_material').insert({ ...material, work_order: issue.work_order })).id);
-      await writeNumbers(issue.work_order, { materials: book.changes(), order: { last_posted_on: today, ...(ids.size ? { last_line_number: last } : {}) } });
+      await updateAll('erp_work_order_material', book.changes());
+      await writeNumbers(issue.work_order, { order: { last_posted_on: today, ...(ids.size ? { last_line_number: last } : {}) } });
       const changed = lines.flatMap(({ line, material, base_units_per_unit, base_quantity }) => {
         const same = Number(line.base_units_per_unit) === base_units_per_unit && Number(line.base_quantity) === base_quantity;
         return same && line.material ? [] : [{ same, id: line.id, material: ids.get(material.id) || material.id, base_units_per_unit, base_quantity }];
@@ -243,7 +244,7 @@ return ctx.api.transaction(async () => {
       // The line hook passes a line by only when its base quantity changes: src/actions/fill-in-batches.action.ts.
       for (const some of inChunks(changed.filter(({ same }) => same), 100))
         await IssueLine.update({ base_units_per_unit: null, base_quantity: null }, { multi: true, where: { id: { $in: some.map((line) => line.id) } } });
-      for (const some of inChunks(changed, 20)) await Promise.all(some.map(({ same, ...line }) => IssueLine.update(line)));
+      await updateAll('erp_material_issue_line', changed.map(({ same, ...line }) => line));
     },
     atPosting: (posted_at) => Issue.update({ id, posted_at }),
   });
@@ -299,7 +300,8 @@ return ctx.api.transaction(async () => {
   // The reversal is written after the balances and the order: from its number on, nobody else can save a new document until this transaction ends.
   let reversal;
   const write = async () => {
-    await writeNumbers(work_order, { materials: book.changes(), order: { last_posted_on: today } });
+    await updateAll('erp_work_order_material', book.changes());
+    await writeNumbers(work_order, { order: { last_posted_on: today } });
     const { note, last_line_number } = original;
     reversal = await Issue.insert({ status: 'reversal', reverses: id, kind, work_order, warehouse, issue_date: date, note, last_line_number });
     const lineIds = new Map();
