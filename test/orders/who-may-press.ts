@@ -45,7 +45,7 @@ export const PRESSED: Record<string, { on: string; status: 'draft' | 'confirmed'
   erp_item_reserved_beyond_stock: { on: 'erp_item', status: 'draft', may: ['clerk', 'manager', 'sales', 'purchasing'] },
   erp_order_low_stock: { on: 'erp_reorder_level', status: 'draft', may: PURCHASING },
   erp_request_low_stock: { on: 'erp_reorder_level', status: 'draft', may: EVERYBODY },
-  erp_request_missing: { on: 'erp_sales_order', status: 'confirmed', may: READS_ORDERS },
+  erp_request_missing: { on: 'erp_sales_order', status: 'confirmed', may: SALES },
   erp_reject_request: { on: 'erp_purchase_request', status: 'submitted', may: PURCHASING, asks: 'reason' },
   erp_close_request: { on: 'erp_purchase_request', status: 'submitted', may: PURCHASING },
   erp_set_requested_item: { on: 'erp_purchase_request_line', status: 'submitted', may: PURCHASING, asks: 'item' },

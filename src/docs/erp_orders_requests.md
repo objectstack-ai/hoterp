@@ -45,7 +45,7 @@ These buttons make a draft request for you. Check it, then submit it.
 - **Request**, on ticked lines of **Running Low** or **Reorder Levels**, asks for what is missing up to the target. It is for those who do not order
   themselves: the quantities are the same as with **Order** in [Ordering What Runs Low](./erp_orders_running_low.md). Of more than 500 levels, the rest goes
   on a second request.
-- **Request What Is Missing**, on a confirmed sales order, asks for what this order still needs: what is open, less what is reserved for it, what is free,
+- **Request What Is Missing**, on a confirmed sales order, is for Sales. It asks for what this order still needs: what is open, less what is reserved for it, what is free,
   and what is already requested or ordered for it. **Needed By** is the date promised to the customer. When the goods come, they are
   reserved for this order.
 

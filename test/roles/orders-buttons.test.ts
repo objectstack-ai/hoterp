@@ -110,10 +110,9 @@ describe('Who may press the buttons of orders', () => {
   const onOne = ['erp_set_requested_item'];
   const press = (name: string, id: string, person: Person, params = {}) =>
     PRESSED[name].on.endsWith('_line') && !onOne.includes(name) ? room.pressTicked(PRESSED[name].on, name, [id], room.as(person), params) : room.press(PRESSED[name].on, name, id, room.as(person), params);
-  /** For whoever may write a request, which the installer may as they may write every record: these ask for no capability of ours. */
-  const REQUESTS = ['erp_request_low_stock', 'erp_request_missing'];
-  /** The administrator of HotERP holds every set. The installer holds none, and administers no stock. */
-  const mayPress = (name: string, person: Person) => person === 'administrator' || (person === 'installer' && REQUESTS.includes(name)) || PRESSED[name].may.includes(person as Role);
+  /** The administrator of HotERP holds every set. The installer holds none, and administers no stock.
+   *  *Request* on what is low is for whoever may write a request, and asks for no capability of ours: the installer may write every record. */
+  const mayPress = (name: string, person: Person) => person === 'administrator' || (person === 'installer' && name === 'erp_request_low_stock') || PRESSED[name].may.includes(person as Role);
 
   it('every button is here', () => {
     expect([...Object.keys(DOCUMENTS), ...Object.keys(LATER)].sort()).toEqual(Object.keys(PRESSED).sort());

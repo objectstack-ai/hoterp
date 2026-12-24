@@ -43,10 +43,11 @@ export interface Release extends Place {
 export const SUMS_BY_PLACE = `
 const placeOf = (row) => row.item + '|' + row.warehouse;
 const sumByPlace = async (object, field, unit, places, where) => {
+  // As many at a time as the hourly check reads levels: each of its sums is one query for them, and with 100 it took a fifth longer.
   const wanted = new Set(places.map(placeOf));
   const sums = new Map();
   const oneOf = (values) => ({ $in: [...new Set(values)] });
-  for (const some of inChunks([...new Map(places.map((place) => [placeOf(place), place])).values()], 100)) {
+  for (const some of inChunks([...new Map(places.map((place) => [placeOf(place), place])).values()], 200)) {
     const rows = await ctx.api.object(object).aggregate({
       where: { item: oneOf(some.map(({ item }) => item)), warehouse: oneOf(some.map(({ warehouse }) => warehouse)), ...where },
       groupBy: ['item', 'warehouse', unit], // one unit for each item; the platform adds no quantities without it

@@ -275,8 +275,7 @@ export function createRequests(stock: Stock['inside'], trade: Trade['inside']) {
   };
   /** Rule 49: Request what is missing, on a sales order. */
   const requestMissing = (id: string, as: string, by: PermissionSet[], who: string) => {
-    allow(by, 'read a sales order');
-    allow(by, 'write a request');
+    allow(by, 'write a sales order');
     const sales = orderOf(id);
     if (sales.kind !== 'sales') throw new Error(`${id} is not a sales order`);
     /** What each line of this order takes from what is free. */

@@ -3,7 +3,7 @@ import { runCompany } from '../../fixtures/stock-company';
 import { loadOrders, loadVolume } from '../../fixtures/volume';
 import { startApp, type RunningApp } from '../../kit/app';
 
-/** Rules 47 and 48 of docs/stages/02/design.md: 10,000 levels on the loaded stock, 100,000 sales order lines and 20,000 purchase order lines, of which 5,000 are open each. */
+/** Rules 47 and 48 of docs/stages/02/design.md: 10,000 levels on the loaded stock, 100,000 sales order lines, 20,000 purchase order lines and 10,000 request lines, of which 5,000 are open each. */
 describe('running low at 10,000 levels', () => {
   let app: RunningApp;
   let users: Awaited<ReturnType<typeof runCompany>>['users'];
@@ -12,7 +12,7 @@ describe('running low at 10,000 levels', () => {
     ({ users } = await runCompany(app));
     await loadVolume(app);
     await loadOrders(app);
-    // One level for each item in W5, as the check leaves it when nothing is low. 100 are there; 150 are to go of the first half; 60 are to come of the items 2501 to 7500.
+    // One level for each item in W5, as the check leaves it when nothing is low. 100 are there; 150 are to go of the first half; 60 are to come of the items 2501 to 7500, and 10 are requested of the second half.
     await app.database.query(`
       create table kept as select organization_id, keeper from erp_warehouse where id = 'volume-w5';
       insert into erp_supplier (id, organization_id, created_by, updated_by, code, name, currency, active) select 'volume-s', organization_id, keeper, keeper, 'VOLUME', 'Volume', 'USD', true from kept;
@@ -24,8 +24,15 @@ describe('running low at 10,000 levels', () => {
         select 'volume-pl' || n, organization_id, keeper, keeper, 'volume-p' || (n - 1) / 20 + 1, 'volume-s', (n - 1) % 20 + 1, 'volume-i' || (n - 1) % 10000 + 1, 'volume-w5', 60, 'H87', 'H87', 1,
           60, 10, 0, 600, true, 60, case when open then 0 else 60 end, 0, 0, case when open then 60 else 0 end, 0
         from kept, generate_series(1, 20000) n, lateral (select n between 2501 and 7500 as open) w;
+      insert into erp_purchase_request (id, organization_id, owner_id, created_by, updated_by, request_number, status, last_line_number, created_at)
+        select 'volume-q' || q, organization_id, keeper, keeper, keeper, 'VQ' || lpad(q::text, 5, '0'), case when q <= 500 then 'closed' else 'submitted' end, 10, now() from kept, generate_series(1, 1000) q;
+      insert into erp_purchase_request_line (id, organization_id, created_by, updated_by, purchase_request, line_number, item, warehouse, quantity, unit, base_unit, base_units_per_unit, base_quantity,
+          ordered_quantity, open_quantity)
+        select 'volume-ql' || n, organization_id, keeper, keeper, 'volume-q' || (n - 1) / 10 + 1, (n - 1) % 10 + 1, 'volume-i' || n, 'volume-w5', 10, 'H87', 'H87', 1, 10,
+          case when n <= 5000 then 10 else 0 end, case when n <= 5000 then 0 else 10 end
+        from kept, generate_series(1, 10000) n;
       insert into erp_reorder_level (id, organization_id, created_by, updated_by, item, item_code, warehouse, minimum, target, unit, is_low, usable_quantity, projected_quantity)
-        select 'volume-r' || i, organization_id, keeper, keeper, 'volume-i' || i, 'V' || lpad(i::text, 5, '0'), 'volume-w5', 0, 400, 'H87', false, 100, 100 - case when i <= 5000 then 150 else 0 end + case when i between 2501 and 7500 then 60 else 0 end
+        select 'volume-r' || i, organization_id, keeper, keeper, 'volume-i' || i, 'V' || lpad(i::text, 5, '0'), 'volume-w5', 0, 400, 'H87', false, 100, 100 - case when i <= 5000 then 150 else 0 end + case when i between 2501 and 7500 then 60 else 0 end + case when i > 5000 then 10 else 0 end
         from kept, generate_series(1, 10000) i;
       update erp_reorder_level set is_low = true, low_since = now(), suggested_quantity = 400 - projected_quantity where projected_quantity < 0;
       insert into erp_low_stock_notice (id, organization_id, created_by, updated_by, level, key, title, message, told, low_since)

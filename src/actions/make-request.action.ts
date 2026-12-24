@@ -46,6 +46,7 @@ return ctx.api.transaction(async () => {
  */
 const REQUEST_MISSING = `
 if (!ctx.user || !ctx.recordId || !ctx.record || ctx.recordLoadDenied) throw { code: 'DOCUMENT_NOT_FOUND' };
+if (!(ctx.user.systemPermissions ?? []).includes('erp_keep_sales_orders')) throw { code: 'NOT_ALLOWED' };
 const id = ctx.recordId;
 const Order = ctx.api.object('erp_sales_order');
 const takeOrder = async () => {
@@ -183,9 +184,10 @@ export const RequestMissing = defineAction({
   order: 9, // after what changes the order itself, which stays on the page and not in its menu
   locations: ['record'],
   visible: P`record.status == 'confirmed' || (record.status == 'draft' && record.first_confirmed_at != null)`,
+  requiredPermissions: ['erp_keep_sales_orders'],
   description: 'Makes a draft purchase request of what this order needs and neither stock nor purchasing covers yet.',
   successMessage: '{{ result.request }} is a draft with what is missing. Check it, then submit it.',
   onSuccess: { navigate: '/apps/app.objectstack.hoterp/erp_purchase_request/record/${result.id}' },
-  refusals: refusals('DOCUMENT_NOT_FOUND', 'DOCUMENT_BUSY', 'ORDER_IS_DRAFT', 'ORDER_IS_CLOSED', 'ORDER_IS_CANCELLED', 'NOTHING_TO_REQUEST'),
+  refusals: refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'DOCUMENT_BUSY', 'ORDER_IS_DRAFT', 'ORDER_IS_CLOSED', 'ORDER_IS_CANCELLED', 'NOTHING_TO_REQUEST'),
   body: bodyOf(QUANTITIES + READING + SUMS_BY_PLACE + MAKE_REQUESTS + REQUEST_MISSING),
 });

@@ -497,6 +497,13 @@ describe('rule 49: Request', () => {
     expect(model.requestMissing('S', 'Q', EMPLOYEE)).toEqual(refusedBy('role'));
   });
 
+  it('for an order is for Sales alone, whoever else may read the order', () => {
+    sell('S', [['DESK', 5]]);
+    confirm('S');
+    for (const set of ['clerk', 'manager', 'purchasing'] as const) expect(model.requestMissing('S', 'R', { who: set, by: [set] })).toEqual(refusedBy('role'));
+    expect(model.requestMissing('S', 'R', { who: 'seller', by: ['sales'] })).toEqual({ ok: true, made: ['R'] });
+  });
+
   it('for an order brings what goes to the line and no other', () => {
     holds([['DESK', 2]]);
     sold('S', [['DESK', 5], ['DESK', 4]]);

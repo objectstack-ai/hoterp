@@ -182,7 +182,7 @@ export function requestTellers(tools: RequestTools): [weight: number, teller: ()
   };
   const tellMissing = () => {
     const sales = model.orders().map((id) => model.order(id)).filter(({ kind, status }) => kind === 'sales' && (status === 'confirmed' || chance(0.1)));
-    if (sales.length > 0) tell({ do: 'request missing', order: pick(sales).id, as: newId('R'), by: slip(0.05) ? 'employee 1' : pick(['sales', 'clerk', 'buyer']) });
+    if (sales.length > 0) tell({ do: 'request missing', order: pick(sales).id, as: newId('R'), by: slip(0.05) ? pick(['employee 1', 'clerk', 'buyer']) : 'sales' });
   };
 
   return [[8, tellRequest], [3, tellDraft], [2, tellDecision], [3, tellSetting], [7, tellOrder], [3, tellOrderByHand], [1, tellLow], [4, tellMissing], [3, tellRestNotComing]];
