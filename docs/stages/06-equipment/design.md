@@ -60,7 +60,7 @@ Written by the system only: on every job its *plan*, *due at*, *overdue*, *repor
 on a job with a plan also *kind*, *equipment* and *due on*. So a job that somebody saves by hand has no plan. The equipment of a job or a
 plan cannot be changed after it is created: a report for the wrong machine is cancelled and made again.
 
-*Hours worked* is above zero, with at most 2 decimals. *First due at* and the run before are zero or more, with at most 2 decimals. A
+Every document number has six digits, as in stage 1. *Hours worked* is above zero, with at most 2 decimals. *First due at* and the run before are zero or more, with at most 2 decimals. A
 part is a stock item and its quantity follows rule 1; rule 2 is applied when its issue is posted. A plan has at most 100 steps and
 50 parts. Codes of equipment are saved as stage 1 saves codes.
 
@@ -280,8 +280,8 @@ the items: blades, belts, filters, oil.
 This is written against stage 1's design with the reason *brought back* for a receipt; there *posted* alone means that a movement is in
 force. Posting, reversing and counting are not touched, and no number in stage 1's examples changes. The shared files (the movement with its
 hook and Copy, menu, Home, permission sets, positions, capabilities, every `index.ts`) are also written by the skeletons of other
-stages: skeleton PRs land one after the other, never at the same time. The order is stage 2 first, right after stage 1's acceptance,
-then this one, then stage 4, and each takes main in before it starts.
+stages: skeleton PRs land one after the other, never at the same time. The order is stage 2's first part (2A), then
+this one, then production's main part (4A), then stage 3, and each takes main in before it starts.
 
 ## Left out
 
@@ -303,8 +303,8 @@ then this one, then stage 4, and each takes main in before it starts.
 
 ## What later stages build on
 
-- **Production** (stage 4) has its own places where work is done and does not need this register, nor the other way round. Whichever is
-  built second adds the optional link from a machine to its place of work. With it, a standstill can lower what planning takes as
+- **Production** (stage 4) has its own places where work is done and does not need this register, nor the other way round. Its main
+  part (4A), which is built after this one, adds the optional link from a machine to its place of work. With it, a standstill can lower what planning takes as
   available, and reported pieces or hours can become readings.
 - **Purchasing and bills** (stages 2 and 3): an order or a bill for outside work can name the job; until then its cost is typed. Once stock
   is valued, the parts used have a cost, and the cost of a machine is the two together.
@@ -407,6 +407,6 @@ that makes 200 jobs within 60, Finish and Report a Fault within 1, the lists wit
 10. Parts are handed out by the ordinary stock issue that names the job. The technician asks, the stock clerk posts.
 11. Standstills are kept by machine and never overlap. Their hours are clock hours, all in the month in which they began.
 12. The cost of outside work is a note, not a posting, until bills can name the job.
-13. Machines here and work centers in production are two lists, until the later of the two stages links them.
+13. Machines here and work centers in production are two lists, until production's main part (4A) links them.
 14. No purchase value, no depreciation, no planning of technicians' hours.
 15. Built in two parts, by time first and the meter second. This agreement covers the equipment half of stage 6 only.
