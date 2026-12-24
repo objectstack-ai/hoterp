@@ -50,7 +50,7 @@ export interface PostingRoutine {
   lockStock(locks: Lock[], today: string): Promise<void>;
   /**
    * Runs inside the caller's transaction and throws a refusal, which rolls everything back. Rules 6, 7, 13, 14 and 22a are applied here, and
-   * that the items are still kept in the unit, the decimals and the batches of the rows.
+   * that the items are still kept in the unit, the decimals and the batches of the rows, and that none has become a service (rule 50).
    * A refusal for missing stock names every balance that is short, not the first: all of them are looked at before it is thrown.
    * Answers the balances whose last counting this posting has overtaken, each with its `last_stocktake`: rule 22a.
    */
@@ -172,6 +172,7 @@ export const POSTING_REFUSALS = [
   'PERIOD_CLOSED',
   'STOCK_BUSY',
   'ITEM_CHANGED',
+  'SERVICE_NOT_IN_STOCK',
 ] satisfies RefusalCode[];
 
 const POSTING_ROUTINE = `
@@ -394,9 +395,10 @@ const postRows = async ({ today, date, rows, locks, releases = [], check, refuse
   // 4. What reads anything else comes last, when nobody else can change these balances any more. First the items: a base unit that was
   // changed beside their first posting would stay wrong for good.
   // Row by row: two halves of a desk make a whole one on the balance, but not in the ledger.
-  const kept = await byId('erp_item', rows.map((row) => row.item), ['code', 'base_unit', 'decimals', 'batch_tracked']);
+  const kept = await byId('erp_item', rows.map((row) => row.item), ['code', 'base_unit', 'decimals', 'batch_tracked', 'kind']);
   for (const { item, unit, batch, quantity } of rows) {
-    const { code, base_unit, decimals, batch_tracked } = kept.get(item);
+    const { code, base_unit, decimals, batch_tracked, kind } = kept.get(item);
+    if (kind === 'service') throw { code: 'SERVICE_NOT_IN_STOCK', params: { item: code } }; // it became one after the line was saved
     if (base_unit !== unit || Boolean(batch_tracked) !== Boolean(batch) || whole(quantity) % 10 ** (5 - Number(decimals)) !== 0)
       throw { code: 'ITEM_CHANGED', params: { item: code } };
   }

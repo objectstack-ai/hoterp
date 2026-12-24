@@ -51,6 +51,11 @@ const REFUSALS = {
         message:
           'Line {{line}}: {{unit}} is not the code of a unit of {{item}}. Under Unit, enter one of these codes: {{units}}. If the unit is missing, ask whoever keeps the items to add it.',
       },
+      // The same on a price or a supplier item, which has no lines
+      price: {
+        message:
+          '{{unit}} is not the code of a unit of {{item}}. Under Unit, enter one of these codes: {{units}}. If the unit is missing, ask whoever keeps the items to add it.',
+      },
     },
   },
   TOO_MANY_DECIMALS: {

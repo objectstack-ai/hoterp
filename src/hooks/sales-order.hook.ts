@@ -15,7 +15,7 @@ export const KeepSalesOrderWithDraft = defineHook({
   label: 'A sales order changes only while it is a draft',
   object: 'erp_sales_order',
   events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
-  refusals: refusals('ORDER_JUST_CHANGED', 'ORDER_WAS_CONFIRMED', 'ORDER_KEEPS_PARTY'),
+  refusals: refusals('ORDER_JUST_CHANGED', 'ORDER_WAS_CONFIRMED', 'ORDER_KEEPS_PARTY', 'CURRENCY_MISSING', 'ADDRESS_OF_ANOTHER'),
   runAs: 'system', // the status is read-only for a person
   body: {
     language: 'js',
