@@ -35,19 +35,21 @@ open; today that is [stage 1's](https://github.com/objectstack-ai/hoterp/issues/
 | 1 Stock | being built, see below |
 | 2 Purchasing and sales | design agreed by the product owner on 2026-12-23 ([pull request](https://github.com/objectstack-ai/hoterp/pull/21)); merged, and its code started, after stage 1 is accepted |
 | 3 Receivables and payables | being designed |
-| 4 Production | being designed |
+| 4 Production | design agreed by the product owner on 2026-12-24 ([pull request](https://github.com/objectstack-ai/hoterp/pull/42)) |
 | 5 Planning and subcontracting | not started; its design needs those of stages 2 and 4 |
-| 6 Quality and equipment | equipment being designed; quality not started |
+| 6 Quality and equipment | equipment: design agreed by the product owner on 2026-12-24 ([pull request](https://github.com/objectstack-ai/hoterp/pull/44)); quality not started |
 
 Stage 1 in detail:
 
 - **Merged:** items, units, warehouses, customers and suppliers; import from a spreadsheet; receipts, issues and transfers; reversing and
-  copying; batches and expiry; stock counts; low-stock reminders; looking stock up now, on a past date and in the ledger; printed slips.
-- **In work:** the demo company with two months of stock, a test of who may do what, and the manual's first page
-  ([card](https://github.com/objectstack-ai/hoterp/issues/14)).
+  copying; batches and expiry; stock counts; low-stock reminders; looking stock up now, on a past date and in the ledger; printed slips;
+  a demo company with two months of stock; a test of who may do what; the changed design of [#39](https://github.com/objectstack-ai/hoterp/pull/39).
+- **In work:** what a second analysis of the design wants changed before a customer's ledger exists
+  ([card](https://github.com/objectstack-ai/hoterp/issues/40)).
 - **Then:** acceptance on a clean installation ([card](https://github.com/objectstack-ai/hoterp/issues/15)), a review of its record, and the release.
 
-A stage may be designed while an earlier one is still being built. Its code starts when the stages it builds on are accepted.
+A stage may be designed while an earlier one is still being built. Its code starts when the stages it builds on are accepted. The next code
+is stage 2, then equipment, then the main part of production, because they change some of the same files.
 
 ## Whose design each stage follows
 
