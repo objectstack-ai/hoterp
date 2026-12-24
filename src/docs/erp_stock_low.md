@@ -30,9 +30,10 @@ The check runs at the full hour. It fills in:
 | Field | Meaning |
 |---|---|
 | Low | Less can be used than the minimum. At the minimum itself the item is not low. |
-| Usable | What is on hand in this warehouse, without batches that have expired. A batch can still be used on its last day. |
-| Suggested | What is missing to the target. Empty while the item is not low. |
-| Unchanged Since | When a check last found another result than the one before. |
+| Low Since | Which check found it low first. |
+| Usable | What is on hand in this warehouse, without batches that have expired. A batch can still be used on its last day, which ends at midnight in the time zone under **Settings**, **Localization**. |
+| Suggested | How much to order: the target minus what can be used. Empty while the item is not low. |
+| Unchanged Since | Every check since then has found the same. |
 
 For example, desks have the minimum 20 and the target 60. With 20 on hand they are not low. With 19 they are, and 41 are suggested.
 
@@ -48,6 +49,11 @@ No other comes while it stays low. Once a check has found the item not low, the 
 
 To have someone else told, change the **Keeper** of the warehouse. They get the notices from then on, not those already sent.
 
+When the keeper can no longer sign in, because their account is banned, the owner and the administrators of the organization get the
+notice instead. It says that the warehouse needs a keeper: choose one in **Warehouses**.
+
+If the server stops in the middle of a check, the next one sends what is missing. In rare cases a notice then comes twice.
+
 ## Inactive Items and Warehouses
 
 A level of an inactive item, or in an inactive warehouse, is not low and has no usable or suggested quantity. It works again
@@ -58,3 +64,9 @@ when both are active. Delete the level if you no longer need it.
 The check needs scheduled work switched on where HotERP is installed. The files HotERP comes with switch it on. If **Usable** stays
 empty for more than an hour on a level whose item and warehouse are active, ask your administrator whether
 `OS_AUTOMATION_SCHEDULED_WORK_ENABLED` is `true`.
+
+## For the Administrator: the Time Zone
+
+The check takes the time zone from the organization's setting under **Settings**, **Localization**, and UTC when none is set there. It does
+not see one that is set with the environment variable `OS_LOCALIZATION_TIMEZONE`. If you use that variable, set the same zone in the
+settings too, or a batch may expire a day early or late here.

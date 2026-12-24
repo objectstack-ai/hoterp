@@ -1,6 +1,7 @@
-import { devices, expect, test, type Page } from '@playwright/test';
+import { devices, expect, test } from '@playwright/test';
 import { runCompany } from '../fixtures/stock-company';
 import { startApp, type RunningApp } from '../kit/app';
+import { openAs } from './sign-in';
 
 let app: RunningApp;
 let company: Awaited<ReturnType<typeof runCompany>>;
@@ -17,13 +18,6 @@ test.beforeAll(async () => {
 test.afterAll(() => app?.stop());
 
 const HOTERP = () => `${app.origin}/_console/apps/app.objectstack.hoterp`;
-const signIn = async (page: Page) => {
-  await page.goto(`${app.origin}/_console/`);
-  await page.getByRole('textbox', { name: 'Email' }).fill(company.users.manager.email);
-  await page.getByRole('textbox', { name: 'Password' }).fill(company.users.manager.password);
-  await page.getByRole('button', { name: 'Sign In' }).click();
-  await expect(page.getByRole('textbox', { name: 'Password' })).toBeHidden();
-};
 
 const iPhone = (({ defaultBrowserType: _, ...phone }) => phone)(devices['iPhone 13']); // a describe block cannot change the browser
 for (const [screen, use, item] of [['a desktop', {}, 'Desk'], ['a phone', iPhone, 'Screw']] as const) {
@@ -31,8 +25,7 @@ for (const [screen, use, item] of [['a desktop', {}, 'Desk'], ['a phone', iPhone
     test.use(use);
 
     test('a stock manager sets a level and is told that the item runs low', async ({ page }) => {
-      await signIn(page);
-      await page.goto(`${HOTERP()}/erp_reorder_level/new`);
+      await openAs(page, app, company.users.manager, 'erp_reorder_level/new');
       await page.getByRole('button', { name: /^Item\b/ }).click();
       await page.getByRole('option', { name: item }).click();
       await page.getByRole('button', { name: /^Warehouse\b/ }).click();
@@ -49,7 +42,7 @@ for (const [screen, use, item] of [['a desktop', {}, 'Desk'], ['a phone', iPhone
         await expect(notice.first()).toBeVisible({ timeout: 5_000 });
       }).toPass({ timeout: 40_000 });
       await notice.first().click();
-      await expect(page.getByText('60 more would reach the target of 60.').first()).toBeVisible();
+      await expect(page.getByText('To order: 60 piece, up to the target of 60 piece.').first()).toBeVisible();
 
       await page.goto(`${HOTERP()}/erp_reorder_level/view/running_low`);
       // The same order in the desktop's row and on the phone's card: usable, minimum, suggested.

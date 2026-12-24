@@ -28,7 +28,8 @@ await app.stop();
   callers, repeat the race.
 - 40 callers are 40 HTTP requests at once, not 40 open transactions: the server shares about 5 database connections among them.
 - `app.owner` is the administrator: prepare data as the owner, ⛔ never do the work under test as the owner.
-- `app.serverLog()` is what the server printed: look there when a call fails and its answer does not say why.
+- `await app.startAnother()` starts a second server on the same build and database, for work that both may do at once.
+- `app.serverLog()` is what the servers printed: look there when a call fails and its answer does not say why.
 - `app.database.query` reads the database directly. ⛔ Never write through it. The one exception is `test/fixtures/volume.ts`, which
   loads a million ledger rows.
 

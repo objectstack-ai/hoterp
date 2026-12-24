@@ -98,8 +98,9 @@ describe('Who may do what, before posting is built', () => {
     }
   };
 
-  it('covers every object of the app', () => {
-    expect(Object.keys(TABLE).sort()).toEqual(config.objects!.map((object) => object.name).sort());
+  it('covers every object that the API serves', () => {
+    const served = config.objects!.filter((object) => object.enable?.apiEnabled !== false);
+    expect(Object.keys(TABLE).sort()).toEqual(served.map((object) => object.name).sort());
   });
 
   describe.each(Object.keys(TABLE))('%s', (object) => {

@@ -14,7 +14,7 @@ export const ReorderLevel = ObjectSchema.create({
   highlightFields: ['usable_quantity', 'minimum', 'suggested_quantity', 'target'], // what a phone shows below the name
   fieldGroups: [
     { key: 'level', label: 'Level', fields: ['item', 'warehouse', 'minimum', 'target'] },
-    { key: 'last_check', label: 'Last Check', fields: ['is_low', 'usable_quantity', 'suggested_quantity', 'checked_at'] },
+    { key: 'last_check', label: 'Last Check', fields: ['is_low', 'low_since', 'usable_quantity', 'suggested_quantity', 'checked_at'] },
   ],
   fields: {
     name: {
@@ -71,14 +71,16 @@ export const ReorderLevel = ObjectSchema.create({
       precision: 15,
       scale: 5,
       unitConfig: { unitMode: 'record', unitField: 'unit' },
-      inlineHelpText: 'What is missing to the target. Empty while the item is not low.',
+      inlineHelpText: 'How much to order: the target minus what can be used. Empty while the item is not low.',
     },
+    // Tells one time that the level is low from the next. The check writes it together with `is_low`.
+    low_since: { type: 'datetime', label: 'Low Since', readonly: true, inlineHelpText: 'Which hourly check found it low first.' },
     // Only a check that finds something else writes a level, so this is not when the last one ran.
     checked_at: {
       type: 'datetime',
       label: 'Unchanged Since',
       readonly: true,
-      inlineHelpText: 'When a check last found another result than the one before. It runs every hour.',
+      inlineHelpText: 'Every hourly check since then has found the same.',
     },
   },
   validations: [

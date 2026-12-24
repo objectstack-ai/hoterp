@@ -17,7 +17,7 @@ export const FillInReorderLevel = defineHook({
     source: `
       const item = await ctx.api.object('erp_item').findOne({ where: { id: ctx.input.item ?? ctx.previous.item }, fields: ['id', 'base_unit'] });
       if (item) ctx.input.unit = item.base_unit; // the platform refuses a level of an item that does not exist
-      Object.assign(ctx.input, { is_low: false, usable_quantity: null, suggested_quantity: null, checked_at: null });
+      Object.assign(ctx.input, { is_low: false, low_since: null, usable_quantity: null, suggested_quantity: null, checked_at: null });
     `,
     capabilities: ['api.read'],
     timeoutMs: 5_000,

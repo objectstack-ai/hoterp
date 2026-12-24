@@ -11,7 +11,8 @@ const withoutDefault = defineStack({
   objects: config.objects!.map(({ actions, ...object }) => object), // an action the stack already lists is refused twice
   permissions: config.permissions!.map((set) => ({ ...set, isDefault: false })),
 } as Parameters<typeof defineStack>[0]);
-const objects = config.objects!.map((object) => object.name);
+// To the API, an object it does not serve does not exist.
+const objects = config.objects!.map((object) => [object.name, object.enable?.apiEnabled === false ? 404 : 403] as const);
 
 describe('A user who holds none of the permission sets', () => {
   let stack: VerifyStack;
@@ -25,12 +26,12 @@ describe('A user who holds none of the permission sets', () => {
   });
   afterAll(() => stack?.stop());
 
-  it.each(objects)('reads and writes no %s', async (object) => {
+  it.each(objects)('reads and writes no %s', async (object, status) => {
     const answers = [
       await stack.apiAs(stranger, 'GET', `/data/${object}`),
       await stack.apiAs(stranger, 'POST', `/data/${object}`, {}),
     ];
-    expect(answers.map((answer) => answer.status)).toEqual([403, 403]);
+    expect(answers.map((answer) => answer.status)).toEqual([status, status]);
   });
 
   it('opens, changes and deletes no record it knows the id of', async () => {

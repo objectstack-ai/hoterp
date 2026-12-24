@@ -8,4 +8,6 @@ notice in the inbox each time an item runs low.
 
 - The check runs only where scheduled work is switched on: `OS_AUTOMATION_SCHEDULED_WORK_ENABLED=true`, as in the compose file.
 - Enter or import opening stock before the levels. While nothing is on hand, every level is low and sends a notice.
+- When the keeper is banned, the owner and the administrators get the notice instead, and are asked to choose another keeper.
+- With several servers on one database, each notice is still sent once.
 - An inactive item or warehouse is never low.

@@ -1,5 +1,5 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { day, type Role } from '../fixtures/stock-company';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { day, UNITS, type Role } from '../fixtures/stock-company';
 import { openStockroom, type LineOf } from '../movements/stockroom';
 
 /** The stockroom of the examples, with its reorder levels and the hourly check. */
@@ -7,8 +7,9 @@ const openWithCheck = async () => {
   process.env.OS_AUTOMATION_SCHEDULED_WORK_ENABLED = 'true'; // without it no job runs; the deployment files set it
   const room = await openStockroom();
   const { kernel } = room.stack;
+  const engine = kernel.getService<any>('objectql');
   const forget = (object: string) =>
-    kernel.getService<any>('objectql').delete(object, { where: { id: { $ne: null } }, multi: true, context: { isSystem: true } });
+    engine.delete(object, { where: { id: { $ne: null } }, multi: true, context: { isSystem: true } });
   const change = async (as: Role, object: string, id: string, values: Record<string, unknown>) => {
     const answer = await room.call(as, 'PATCH', `/data/${object}/${id}`, values);
     expect(answer, answer.message).toMatchObject({ ok: true });
@@ -17,6 +18,7 @@ const openWithCheck = async () => {
   return {
     ...room,
     change,
+    engine,
     level: async (item: string, warehouse: string, minimum: number, target: number): Promise<string> =>
       (await room.create('manager', 'erp_reorder_level', { item: room.idOf(item), warehouse: room.idOf(warehouse), minimum, target })).id,
     /** What happens at the full hour. The job service keeps a failure to its log, so the test looks there. */
@@ -44,7 +46,7 @@ const openWithCheck = async () => {
       if (difference < 0) await room.issue('MAIN', lines);
     },
     async empty() {
-      for (const object of ['erp_reorder_level', 'sys_inbox_message']) await forget(object);
+      for (const object of ['erp_low_stock_notice', 'erp_reorder_level', 'sys_inbox_message']) await forget(object);
       await room.empty();
     },
   };
@@ -115,7 +117,7 @@ describe('Running low', () => {
       {
         to: 'clerk@example.com',
         title: 'Desk runs low in Shop',
-        message: '19 can be used, and the minimum is 20. 41 more would reach the target of 60.',
+        message: 'Usable: 19 piece. Minimum: 20 piece. To order: 41 piece, up to the target of 60 piece.',
       },
     ]);
     await room.change('masterData', 'erp_warehouse', room.idOf('SHOP'), { keeper });
@@ -154,6 +156,51 @@ describe('Running low', () => {
     expect(await room.found(level)).toEqual(NOTHING);
     await room.check();
     expect((await room.notices()).map(({ title }) => title)).toEqual(['Desk runs low in Main Warehouse', 'Oil runs low in Main Warehouse']);
+  });
+
+  it('checks more levels than one page of 200', async () => {
+    const numbers = Array.from({ length: 401 }, (_, i) => i + 1);
+    const items = await room.stack.seed('erp_item', numbers.map((n) => ({ code: `P${n}`, name: `Part ${n}`, base_unit: UNITS.piece, decimals: 0 })));
+    await room.stack.seed('erp_reorder_level', items.map(({ id }) => ({ item: id, warehouse: room.idOf('MAIN'), minimum: 20, target: 60 })));
+    await room.check();
+    const levels = await room.rows('erp_reorder_level');
+    expect(levels.filter(({ is_low, suggested_quantity }) => is_low && suggested_quantity === 60)).toHaveLength(401);
+    expect(new Set((await room.notices()).map(({ title }) => title)).size).toBe(401);
+  }, 120_000);
+
+  it('does not mark a level that a manager changes while it is checked', async () => {
+    const level = await room.level('DESK', 'MAIN', 20, 60);
+    await room.haveDesks(19);
+    // The check adds up what is on hand after it has read the levels and before it writes them.
+    const aggregate = vi.spyOn(room.engine, 'aggregate').mockImplementationOnce(async (...query) => {
+      aggregate.mockRestore();
+      await room.change('manager', 'erp_reorder_level', level, { minimum: 10 });
+      return room.engine.aggregate(...query);
+    });
+    await room.check();
+    expect(await room.found(level)).toEqual(NOTHING);
+    await room.check();
+    expect(await room.found(level)).toEqual({ is_low: false, usable_quantity: 19, suggested_quantity: null });
+    expect(await room.notices()).toEqual([]);
+  });
+
+  it('keeps its list of notices to itself, and a notice opens the level', async () => {
+    const level = await room.level('DESK', 'MAIN', 20, 60);
+    await room.check();
+    const [{ id }] = await room.rows('erp_low_stock_notice');
+    for (const role of ['employee', 'manager'] as const) {
+      expect((await room.call(role, 'GET', '/data/erp_low_stock_notice')).ok).toBe(false);
+      expect((await room.call(role, 'PATCH', `/data/erp_low_stock_notice/${id}`, { told: false })).ok).toBe(false);
+    }
+    expect((await room.rows('sys_inbox_message')).map(({ action_url }) => action_url)).toEqual([`/erp_reorder_level/${level}`]);
+  });
+
+  it('names a unit of the company\'s own', async () => {
+    const { id } = await room.create('masterData', 'erp_item', { code: 'PAINT', name: 'Paint', base_unit: UNITS.can, decimals: 0 });
+    room.know('PAINT', id);
+    await room.level('PAINT', 'MAIN', 2, 5);
+    await room.check();
+    expect((await room.notices())[0].message).toBe('Usable: 0 Can. Minimum: 2 Can. To order: 5 Can, up to the target of 5 Can.');
   });
 
   it('writes nothing while nothing changes', async () => {
