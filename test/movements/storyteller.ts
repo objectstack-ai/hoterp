@@ -1,13 +1,16 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { PostMovement } from '../../src/actions/post-movement.action';
 import { day } from '../fixtures/stock-company';
-import { createModel } from '../oracle/model';
+import { createModel, type Model } from '../oracle/model';
 import { play, settle, story, world, type Kind, type Step } from '../oracle/story';
 import type { Answer } from '../kit/app';
 import { openStockroom } from './stockroom';
 
 /** How many stories, and from which seed: `STORIES=40 FROM_SEED=100 pnpm vitest run test/movements/stories.test.ts` tells others. */
 const SEEDS = Array.from({ length: Number(process.env.STORIES ?? 3) }, (_, i) => Number(process.env.FROM_SEED ?? 1) + i);
+
+/** About how many steps a story has. */
+export const LENGTH = 120;
 
 /** Where a story is told: the company in the app, and what the documents of the story are there. */
 export interface Stage {
@@ -58,12 +61,39 @@ const ACTS: Acts = {
   'switch item': ({ item, active }, { room }) => room.call('masterData', 'PATCH', `/data/erp_item/${room.idOf(item)}`, { active }),
 };
 
+/** The app and the second calculation hold the same balances and ledger rows, and in the app the two agree. */
+export const expectSameStock = async (room: Stage['room'], model: Model, documents: Stage['documents']) => {
+  const placeOf = ({ item, batch, warehouse }: { item: string; batch: string | null; warehouse: string }) => [item, batch, warehouse].filter(Boolean).join(' ');
+  const balances = model.balances().map((balance): [string, number] => [placeOf(balance), Number(balance.onHand)]);
+  expect(await room.onHand()).toEqual(Object.fromEntries(balances));
+
+  const documentOf = new Map([...documents].map(([name, { id }]) => [id, name]));
+  const inOrder = (rows: Record<string, any>[]) => rows.map((row) => JSON.stringify(row)).sort();
+  const inApp = await room.ledger();
+  // A row that reverses another one is compared with what it reverses: document, line and place.
+  const nameInApp = (row: Record<string, any>) => [documentOf.get(row.source_record), row.source_line_number, placeOf(row as any)].join(' ');
+  const reversedInApp = new Map(inApp.map((row) => [row.id, nameInApp(row)]));
+  const inModel = model.ledger();
+  const nameInModel = (row: (typeof inModel)[number]) => [row.document, row.line, placeOf(row)].join(' ');
+  expect(inOrder(inApp.map((row) => ({
+    row: nameInApp(row), quantity: row.quantity, date: String(row.ledger_date).slice(0, 10), reason: row.reason.replaceAll('_', ' '),
+    reverses: row.reverses == null ? null : reversedInApp.get(row.reverses),
+  })))).toEqual(inOrder(inModel.map((row) => ({
+    row: nameInModel(row), quantity: Number(row.quantity), date: row.date, reason: row.reason,
+    reverses: row.reverses === null ? null : nameInModel(inModel[row.reverses - 1]),
+  }))));
+  await room.addsUp();
+};
+
 /**
  * Tells random stories to the app and to the second calculation (test/oracle/README.md), and compares every answer, balance and ledger
  * row. Without options they are of receipts, issues, transfers, closings and master data. A card that builds more switches its `kinds`
- * on and says in `acts` how the app does their steps.
+ * on and says in `acts` how the app does their steps. `seeds` tells stories chosen for what happens in them, unless STORIES asks for others.
  */
-export const tellStories = (title: string, { kinds, acts }: { kinds?: Partial<Record<Kind, boolean>>; acts?: Acts } = {}) => describe(title, () => {
+export const tellStories = (
+  title: string,
+  { kinds, acts, seeds }: { kinds?: Partial<Record<Kind, boolean>>; acts?: Acts; seeds?: number[] } = {},
+) => describe(title, () => {
   const today = day();
   const places = world(today);
   const unitOf = (name: string) => `STORY_${name.toUpperCase()}`;
@@ -103,13 +133,13 @@ export const tellStories = (title: string, { kinds, acts }: { kinds?: Partial<Re
     for (const { item, number, expires } of places.batches) await room.batch(item, number, expires);
   });
 
-  it.each(SEEDS)('seed %i', async (seed) => {
+  it.each(process.env.STORIES ? SEEDS : (seeds ?? SEEDS))('seed %i', async (seed) => {
     const moments: number[] = [];
     const model = createModel({ now: () => moments.at(-1) ?? Date.now() });
     settle(model, places);
     const documents: Stage['documents'] = new Map();
 
-    const told = story({ seed, today, length: 120, kinds: { count: false, reversal: false, 'fill batches': false, ...kinds } });
+    const told = story({ seed, today, length: LENGTH, kinds: { count: false, reversal: false, 'fill batches': false, ...kinds } });
     let posted = 0;
     for (const [i, step] of told.entries()) {
       const act = does[step.do] as Act<any> | undefined;
@@ -128,25 +158,6 @@ export const tellStories = (title: string, { kinds, acts }: { kinds?: Partial<Re
     }
     expect(posted).toBeGreaterThan(20);
 
-    const placeOf = ({ item, batch, warehouse }: { item: string; batch: string | null; warehouse: string }) => [item, batch, warehouse].filter(Boolean).join(' ');
-    const balances = model.balances().map((balance): [string, number] => [placeOf(balance), Number(balance.onHand)]);
-    expect(await room.onHand()).toEqual(Object.fromEntries(balances));
-
-    const documentOf = new Map([...documents].map(([name, { id }]) => [id, name]));
-    const inOrder = (rows: Record<string, any>[]) => rows.map((row) => JSON.stringify(row)).sort();
-    const inApp = await room.ledger();
-    // A row that reverses another one is compared with what it reverses: document, line and place.
-    const nameInApp = (row: Record<string, any>) => [documentOf.get(row.source_record), row.source_line_number, placeOf(row as any)].join(' ');
-    const reversedInApp = new Map(inApp.map((row) => [row.id, nameInApp(row)]));
-    const inModel = model.ledger();
-    const nameInModel = (row: (typeof inModel)[number]) => [row.document, row.line, placeOf(row)].join(' ');
-    expect(inOrder(inApp.map((row) => ({
-      row: nameInApp(row), quantity: row.quantity, date: String(row.ledger_date).slice(0, 10), reason: row.reason.replaceAll('_', ' '),
-      reverses: row.reverses == null ? null : reversedInApp.get(row.reverses),
-    })))).toEqual(inOrder(inModel.map((row) => ({
-      row: nameInModel(row), quantity: Number(row.quantity), date: row.date, reason: row.reason,
-      reverses: row.reverses === null ? null : nameInModel(inModel[row.reverses - 1]),
-    }))));
-    await room.addsUp();
+    await expectSameStock(room, model, documents);
   }, 180_000);
 });

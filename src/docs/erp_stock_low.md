@@ -69,6 +69,6 @@ empty for more than an hour on a level whose item and warehouse are active, ask 
 
 ## For the Administrator: the Time Zone
 
-The check takes the time zone from the organization's setting under **Settings**, **Localization**, and UTC when none is set there. It does
-not see one that is set with the environment variable `OS_LOCALIZATION_TIMEZONE`. If you use that variable, set the same zone in the
-settings too, or a batch may expire a day early or late here.
+The check takes the time zone from the organization's setting under **Settings**, **Localization**, and UTC when none is set there. Leave
+the environment variable `OS_LOCALIZATION_TIMEZONE` unset: the check does not read it, and while it is set, the settings do not let you
+choose a zone. A batch could then expire a day early or late here.
