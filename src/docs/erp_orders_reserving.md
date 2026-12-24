@@ -85,5 +85,6 @@ Example: 10 desks are reserved, 6 for one order and 4 for another, and a count f
 second order and reserve again: it now holds 1 and waits for 3.
 
 **The keeper of the warehouse is told.** The check that looks for low stock every hour also looks for this, and sends one notice when it first finds it.
-No other comes while it stays so. When it is put right and happens again, a new one comes. If the warehouse has no keeper who can read it, the owner and
+No other comes while it stays so. When it is put right and happens again, a new one comes. The page of the
+warehouse lists the notices that are still open. If the warehouse has no keeper who can read it, the owner and
 the administrators get the notice.

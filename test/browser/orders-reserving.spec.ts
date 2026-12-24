@@ -41,7 +41,7 @@ for (const [screen, use] of [['a desktop', {}], ['a phone', phoneOf('iPhone 13')
         await expect(row).toContainText('MAIN');
         await expect(row).toContainText(new RegExp(`7\\s*10\\s*${sooner}\\s*${later}`));
         await shot(page, `${place}-beyond`);
-        await dialog.getByRole('button', { name: 'Close' }).filter({ hasText: 'Close' }).click();
+        await dialog.getByRole('button', { name: 'Close' }).filter({ hasText: 'Close' }).first().click();
         await expect(dialog).toBeHidden();
       };
       const item = `erp_item/record/${room.idOf('DESK')}`;
@@ -55,6 +55,23 @@ for (const [screen, use] of [['a desktop', {}], ['a phone', phoneOf('iPhone 13')
         await page.goto(`${room.app.origin}/_console/apps/app.objectstack.hoterp/${item}`);
       }
       await seen('item');
+    });
+
+    test('the keeper finds the notice on the page of the warehouse', async ({ page }) => {
+      // As the hourly check writes it (test/orders/reserving/notice.test.ts).
+      await room.app.database.query(`
+        insert into erp_reserved_beyond_notice (id, organization_id, item, warehouse, keeper, title, message, told, created_at, updated_at)
+        select 'notice', i.organization_id, i.id, w.id, w.keeper, 'More Desk is reserved in Main Warehouse than can be used', 'x', true, now(), now()
+        from erp_item i, erp_warehouse w where i.code = 'DESK' and w.code = 'MAIN' on conflict do nothing`);
+      await openAs(page, room.app, room.users.clerk, `erp_warehouse/record/${room.idOf('MAIN')}`);
+      const list = page.getByText('Reserved Beyond Stock Notices').filter({ visible: true }).first();
+      const more = page.getByText(/^More \d$/).first();
+      await expect(list.or(more).first()).toBeVisible();
+      if (await more.isVisible()) await more.click();
+      await shot(page, 'warehouse');
+      await list.click();
+      await expect(page.getByText('More Desk is reserved in Main Warehouse than can be used').first()).toBeVisible();
+      await shot(page, 'warehouse-notice');
     });
   });
 }

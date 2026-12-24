@@ -47,7 +47,7 @@ const shown = {
   description: 'Shows where more is reserved than there is usable stock, and which orders hold it.',
   resultDialog: {
     title: 'Reserved beyond Stock',
-    description: 'Here more is reserved than can be used. Decide which order waits, and press Release on it.',
+    description: 'Where more is reserved than can be used. Decide which order waits, and press Release on it. When nothing is listed, there is enough for every reservation.',
     acknowledge: 'Close',
     fields: [{
       path: 'beyond',
@@ -79,5 +79,6 @@ export const ItemReservedBeyondStock = defineAction({
   name: 'erp_item_reserved_beyond_stock',
   objectName: 'erp_item',
   locations: ['record'],
+  order: 5, // after Stock by Warehouse, which is asked for more often
   body: list('!ctx.record || ctx.recordLoadDenied', '{ item: ctx.recordId }'),
 });
