@@ -83,6 +83,12 @@ HotERP looks for what runs low at every full hour. The development server does s
 
 ⚠️ Until the first release this is for evaluation. Nobody promises yet that your data survives an update from one commit to the next.
 
+**Update.** Make the backup below first and check it: `tar -tf backup-files.tar` must list your files. Only then run `git pull` and
+`docker compose up -d --build`.
+
+⚠️ **No volume ending in `_uploads` in `docker volume ls`?** Then attached files and pictures are still inside the container, and the
+update deletes them. Bring them back after it: `docker compose exec -T app tar -xC .objectstack/data < backup-files.tar`.
+
 You need Docker. In the cloned directory, create the secrets, then start HotERP with its own PostgreSQL:
 
 ```bash
@@ -97,27 +103,30 @@ docker compose up -d      # http://localhost:8080/_console/
   `OS_BASE_URL=http://erp.example.lan:8080`. Without it, sign-in works only at `http://localhost:8080`.
 - **An empty start.** An installation of your own begins without the demo company. The image sets `NODE_ENV=production`. Do not change it:
   any other value loads the demo company into an empty database.
-- **Backup.** Two commands, in this order. Keep a copy of `.env` with the two files, because its secrets belong to them.
+- **Backup.** In the directory of HotERP. A backup that fails leaves the one before it as it was. Keep a copy of `.env` with the three
+  files, because its secrets belong to them.
 
   ```bash
-  docker compose exec -T db pg_dump -U objectstack hoterp > backup.sql              # the database
-  docker compose exec -T app tar -cC .objectstack/data uploads > backup-files.tar   # attached files and pictures
+  (
+    umask 077 # the files hold your data and the hashes of passwords: only you may read them
+    docker compose exec -T db pg_dump -U objectstack hoterp > backup.new && mv backup.new backup.sql && git rev-parse HEAD > backup-version.txt
+    docker compose exec -T app tar -cC .objectstack/data uploads > backup.new && mv backup.new backup-files.tar
+  )
   ```
 
-  `docker compose down -v` deletes all data.
-- **Restore.** Clone HotERP on the new machine and put the old `.env`, `backup.sql` and `backup-files.tar` into the directory. Do not create
-  new secrets. The database must be empty: where HotERP has run already, `docker compose down -v` comes first, and deletes what is there.
+  The attached files and pictures are in `backup-files.tar`. If the last command answers `No such file or directory`, nobody has attached any
+  yet. `docker compose down -v` deletes all data.
+- **Restore.** Clone HotERP on the new machine and put the old `.env` and the three files into the directory. Do not create new secrets. The
+  database must be empty: where HotERP has run already, `docker compose down -v` comes first, and deletes what is there. Restore with the
+  version that made the backup, and update afterwards. Without a `backup-files.tar`, leave out its line.
 
   ```bash
+  git checkout "$(cat backup-version.txt)" # to update later: git checkout main
   docker compose up -d --wait db
   docker compose exec -T db psql -q -v ON_ERROR_STOP=1 -U objectstack hoterp < backup.sql
-  docker compose run --rm -T app tar -xC .objectstack/data < backup-files.tar
   docker compose up -d
+  docker compose exec -T app sh -c 'mkdir -p .objectstack/data && tar -xC .objectstack/data' < backup-files.tar
   ```
-
-- **Installed before 25 December 2026?** Attached files and pictures were kept inside the container then, and an update deletes them.
-  Before you run `docker compose up -d --build`, save them with the second command of the backup. If it finds no `uploads`, there are
-  none. After the update, bring them back: `docker compose exec -T app tar -xC .objectstack/data < backup-files.tar`.
 
 Then, before anything is posted:
 

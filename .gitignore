@@ -10,3 +10,5 @@ playwright-report/
 # The backup of the README. It holds the data of the company.
 /backup.sql
 /backup-files.tar
+/backup-version.txt
+/backup.new
