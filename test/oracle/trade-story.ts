@@ -278,7 +278,9 @@ export function tradeTellers(tools: Tools): [weight: number, teller: () => void]
   };
   const tellOrderLow = () => {
     if (levels.length === 0) return;
-    tell({ do: 'order low', levels: someOf(levels, 2), as: newId('P'), ...(chance(0.3) ? { supplier: pick(suppliers).code } : {}), by: writer('purchase') });
+    // In the order in which the app puts them on a draft.
+    const ticked = someOf(levels, 2).sort((a, b) => (a.item + a.warehouse < b.item + b.warehouse ? -1 : 1));
+    tell({ do: 'order low', levels: ticked, as: newId('P'), ...(chance(0.3) ? { supplier: pick(suppliers).code } : {}), by: writer('purchase') });
   };
 
   // ---- Receipts, deliveries and returns ----

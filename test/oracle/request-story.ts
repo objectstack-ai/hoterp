@@ -78,6 +78,8 @@ export function requestTellers(tools: RequestTools): [weight: number, teller: ()
     const left = [...list];
     return Array.from({ length: Math.min(left.length, between(1, most)) }, () => left.splice(between(0, left.length - 1), 1)[0]);
   };
+  /** The levels that are ticked, in the order in which the app puts them on a draft. */
+  const levelsOf = (list: typeof levels) => someOf(list, 2).sort((a, b) => (a.item + a.warehouse < b.item + b.warehouse ? -1 : 1));
   const isService = (code: string) => items.find((item) => item.code === code)!.kind === 'service';
 
   const newLine = (): RequestLine => {
@@ -176,7 +178,7 @@ export function requestTellers(tools: RequestTools): [weight: number, teller: ()
   };
   const tellLow = () => {
     const known = levels.filter(({ item }) => items.some(({ code }) => code === item));
-    if (known.length > 0) tell({ do: 'request low', levels: someOf(known, 2), as: newId('R'), by: asker() });
+    if (known.length > 0) tell({ do: 'request low', levels: levelsOf(known), as: newId('R'), by: asker() });
   };
   const tellMissing = () => {
     const sales = model.orders().map((id) => model.order(id)).filter(({ kind, status }) => kind === 'sales' && (status === 'confirmed' || chance(0.1)));
