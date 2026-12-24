@@ -52,7 +52,7 @@ const openWithCheck = async () => {
       for (const object of ['erp_low_stock_notice', 'erp_reorder_level', 'sys_inbox_message']) await forget(object);
       await room.empty();
       for (const item of ['DESK', 'SCREW', 'OIL', 'GLUE']) await change('erp_item', item, { preferred_supplier: null, active: true });
-      await change('erp_warehouse', 'MAIN', { active: true });
+      await change('erp_warehouse', 'SHOP', { active: true });
       for (const supplier of ['MILL', 'PAINTCO']) await change('erp_supplier', supplier, { active: true });
     },
   };
@@ -232,9 +232,9 @@ describe('Order on reorder levels', () => {
     await room.change('erp_item', 'SCREW', { active: false });
     expect(await room.order([level])).toMatchObject({ ok: false, code: 'NOTHING_TO_ORDER' });
     await room.change('erp_item', 'SCREW', { active: true });
-    await room.change('erp_warehouse', 'MAIN', { active: false });
-    expect(await room.order([level])).toMatchObject({ ok: false, message: 'Not low, so there is nothing to order: SCREW @ MAIN.' });
-    await room.change('erp_warehouse', 'MAIN', { active: true });
+    const inShop = await room.level('SCREW', 100, 400, 'SHOP');
+    await room.change('erp_warehouse', 'SHOP', { active: false });
+    expect(await room.order([inShop])).toMatchObject({ ok: false, message: 'Not low, so there is nothing to order: SCREW @ SHOP.' });
     expect(await numbers()).toEqual([]);
   });
 
