@@ -1,25 +1,34 @@
 # The second calculation
 
 The stock rules of [`docs/stages/01/design.md`](../../docs/stages/01/design.md), those of buying and selling of
-[`docs/stages/02/design.md`](../../docs/stages/02/design.md), and those of making, part 4A of
+[`docs/stages/02/design.md`](../../docs/stages/02/design.md), those of bills, money and costs of
+[`docs/stages/03/design.md`](../../docs/stages/03/design.md), and those of making, part 4A of
 [`docs/stages/04/design.md`](../../docs/stages/04/design.md), written a second time, to check posting against.
 It comes from the design alone, by a session that writes no posting code. ⛔ A posting card does not edit it: where the two differ,
 the design says who is right, and where the design is silent, the question goes to the card.
 
 | File | What it is |
 |---|---|
-| `model.ts` | `createModel()`: the rules in memory, put together from the next three |
+| `model.ts` | `createModel()`: the rules in memory, put together from the files below |
 | `stock.ts` | the stock rules: `save`, `post`, `reverse`, `fillBatches`, `workOut`, `postCount`, `balances`, `ledger`, `countings` and the rest |
 | `trade.ts` | buying and selling: `saveOrder`, `confirm`, `reserve`, `deliver`, `receive`, `saveDocument`, `saveReturn`, `postDocument`, `reverseDocument`, `orderLow`, `order`, `document`, `available` and the rest |
-| `making.ts` | bills, work orders, issues, returns, reports and the trail of a batch: everything under `model.making` |
+| `bills.ts` | bills and credits on both sides, credit limit: `saveBill`, `postBill`, `reverseBill`, `bill`, `credit`, `acceptDifference`, `showBill` and the rest, all in `model.money` |
+| `money.ts` | who owes what: payments, `match`, `undo`, `writeOff`, `items`, `entries`, `balance`, `ageing`, `statement` |
+| `export.ts`, `month.ts` | what an export holds (rules 90 to 92 without the cost journal), and bills and money of the *month in figures* (rule 89) |
+| `money-data.ts`, `sharing.ts` | exchange and tax rates, terms, categories and accounts; *Sharing an amount* |
+| `making.ts` | bills of materials, work orders, issues, returns, reports and the trail of a batch: everything under `model.making` |
 | `holds.ts` | what must hold after every step of stage 2, as checks on plain data |
-| `making-holds.ts` | the same for stage 4 |
+| `money-holds.ts`, `making-holds.ts` | the same for bills and money, and for stage 4 |
 | `undo.ts` | an action that is refused half-way leaves nothing behind |
 | `roles.ts` | the role table, as far as the rules and the examples ask about it |
 | `orders.ts` | `allowedOutcomes()`: what may come out when several people act at once |
 | `story.ts` | `story()`: random documents from a seed, with a switch for each kind |
 | `trade-story.ts` | the orders, receipts, deliveries, returns and reservations of a story |
-| `making-story.ts` | the bills, work orders, issues, returns and reports of a story |
+| `money-story.ts` | its bills and payments |
+| `making-story.ts` | the bills of materials, work orders, issues, returns and reports of a story |
+| `cost.ts` | what goods cost: `model.costs` with cost entries, the costing job, the value ledger, margins, the month in figures and the cost journal, see below |
+| `valuation.ts` | what every movement of goods was worth, from the documents dated through a day: rules 73 to 79 |
+| `cost-holds.ts`, `cost-story.ts` | for costs what `holds.ts` and `trade-story.ts` are for orders |
 | `decimal.ts` | decimals as whole numbers |
 | `maintenance.ts` | equipment: `createWorkshop()` is the whole model with plans, jobs, standstills and parts on top, see below |
 | `maintenance-roles.ts`, `maintenance-holds.ts`, `maintenance-story.ts` | for equipment what `roles.ts`, `holds.ts` and `story.ts` are for the rest |
@@ -29,7 +38,9 @@ the design says who is right, and where the design is silent, the question goes 
 `rules.test.ts`, `rules-02.test.ts` and `rules-04.test.ts` to points of the rules that no example reaches. `bench.ts` and
 `making-bench.ts` are what the tests of a stage share. Of stage 4 the examples that name no part are here. The examples of
 stage 2 about requests, screens, notices, imports and speed (EX-02-01, 44 to 48, 73, 74, 76, 78, 80, 84, 95, the first case of 79,
-the request rows of 53) are not here.
+the request rows of 53) are not here. `examples-03.test.ts` holds it to the examples of stage 3 that need no cost, `rules-03.test.ts` to
+points of its rules; `money-bench.ts` is what these two share. `examples-03-cost.test.ts`, `rules-03-cost.test.ts` and
+`cost-bench.ts` are the same for costs.
 
 ## Checking posting against it
 
@@ -100,6 +111,74 @@ It leaves out purchase requests (rules 46 and 49, and the request side of 47), a
 as records (an address is a text), notices, comments and the date of a reservation run. A document of stage 1 and one of stage 2 must
 not share an id; the model checks that only when the later one is of stage 2.
 
+## Checking bills and payments
+
+`createModel({ billing: true })` has parts 3A and 3B of stage 3 from the beginning, `model.money.install()` installs them later (EX-03-109).
+Without them the model answers as before. `story({ …, trade: true, money: true })` with `world(today, true, false, true)` tells of bills, credits,
+payments, matches, write-offs, credit limits, closings of the accounts and exports, on both sides; `money` takes switches too
+(`MONEY_KINDS`), and the switches in `kinds` hold for these steps as well. `MoneyStep` lists the steps.
+
+`money-holds.ts` looks at `MoneyBooks`, which `moneyBooksOf(model)` fills in from the model and a test of the app from its database:
+
+```ts
+expect(brokenMoney(books)).toEqual([]);                          // after every step
+expect(writtenIntoClosed(before, books, closedThrough)).toEqual([]);  // `closedThrough`: of the accounts, before the step
+// then compare money.showBill(id), items(side), entries(), billed(goods), ageing(side, day), statement(…) and exported(id) with the app's
+```
+
+- **Goods lines** have a name of two parts, `{ order, line }` or, for goods without an order, `{ movement, line }`.
+- **An open item** is named after its document; a deposit is `<payment>/<order>`, and what sets it off when the payment is reversed
+  `<reversal>/<order>`.
+- The drafts of Bill and Credit are known as `<as>-1`, `<as>-2` and so on: match them with the app's by party and currency.
+- **Matches and write-offs** are numbered from 1 in the order the model writes them, and `undo` takes that number. Find the app's by their
+  items and amount.
+- `price`, `discount` and `taxRate` of a sales line that has an order are the order's and cannot be given. Elsewhere, leave them out to
+  have them proposed, or to keep what the line has. `amount` is typed over, except for a credit without a quantity, which is *price only*.
+- To pass on a draft as it is, use `savedAgain(model, id)`. A line keeps its number, and saving takes *Accept difference* away.
+- `showBill` of a reversal has the opposite amounts and base quantities. A credit has positive ones.
+- `today` counts: Undo, a write-off of ticked items and a document without a date are dated by the clock of the model.
+
+It leaves out what is only shown or printed, *Pay* and *Propose*, *inactive* of terms, rates and accounts, a bill's address and note, what
+`make export` writes into files, and who downloads them. Where the design is silent the model has to do something; the questions, with what it
+does for now, are on [issue 109](https://github.com/objectstack-ai/hoterp/issues/109).
+
+## Checking costs
+
+`createModel({ costs: true })` has costs from the beginning, `model.costs.install()` puts them on what is there already (*Upgrading*).
+Everything about costs is under `model.costs`; the bills that it reads are those of `model.money`.
+
+The model keeps no value ledger. It works out what every row of the stock ledger is worth from the documents dated through each day, and
+the value rows are the differences from one day to the next. So its answers are those of the app **after the costing job has run**, and
+the app may have written more rows for the same thing. Add the app's rows up before comparing:
+
+```ts
+await runTheCostingJob();                                 // yours
+model.costs.run();                                        // changes no amount: rule 88 asks when the job last ran
+expect(summed(rows)).toEqual(model.costs.valueRows());    // rule 73: by stock ledger row, day, kind and expected
+expect(brokenCosts({ ledger, values: rows, closedThrough })).toEqual([]);
+expect(changedWhenClosed(before, books)).toEqual([]);     // nothing in closed accounts changes
+```
+
+- `row` of a value row is the place of its stock ledger row in `model.ledger()`, from 1. Match those with the app's by document, line,
+  warehouse and batch first.
+- `story({ …, trade: true, costs: true })` with `world(today, true, false, true)` adds unit costs, suppliers and customers on movements without
+  an order, exchange rates, tax that is a cost, cost entries, their reversals, closings of the accounts and exports. With `money: true`
+  besides, the bills change what goods cost, and an added cost may come from the line of one. `costs` also takes
+  switches: `{ 'set costs': false, 'added costs': false, 'exchange rates': false, 'closed accounts': false, exports: false }`.
+- At the step `value` the app's costing job is to run over all items, and at no other time: the closings of the story count on it.
+- `average(item)` gives a value and the quantity it is for, because the average is never rounded. `byWarehouse` shares an item's value
+  over the warehouses in the order of their codes.
+- `figures(from, through)` and `closings()` are the part of the month in figures that speaks of stock and cost, `export()` only the cost
+  journals of an export, without a number for it. Bills and money are `model.money.monthOfMoney` and `model.money.makeExport`.
+- A journal shows what is debited above zero and what is credited below. The accounts go by the names of the fields in Settings, the
+  account of an added cost by that of its category.
+- `missing()` and `addedToGone()` are the two lists for Accounts. `orderCosts` shows what each Confirm wrote about an order line.
+
+It leaves out the production of stage 4 (rule 79 for work orders, the kinds *material* and *work*), so a story has either `costs` or
+`making`, not both; who sees which cost on which screen, and
+how far a run of the job came. Where the design can be read in two ways, the card of this calculation
+([#110](https://github.com/objectstack-ai/hoterp/issues/110)) lists what the model does for now.
+
 ## Checking work orders, issues and reports
 
 `story({ …, making: true })` with `world(today, trade, true)` adds bills, work orders, issues, returns, reports and their reversals,
@@ -156,8 +235,12 @@ for (const step of workshopStory({ seed, today, timeZone, days: 365, kinds: { re
 - A standstill has no name in a step: it is the one of that machine which begins at `from`.
 - `WorkshopBooks` asks of a cancelled job on which day Cancel was pressed and whether it was due then (`cancelledWhenDue`), and of a step
   which repair was made for it. `rewritten` compares two looks: take them around each step, so that it sees a new repair as Finish made it.
+- It asks for `fromSystem` of a step, which is yes for one from the plan or from the job that found the repair, and for
+  `machineStandsStill` of a job, which is looked at only while the job is unfinished.
+- An answer in a dialog that lacks its yes is `standsStill: false` beside a time, or `runsAgain: { no: moment }`.
 - `certificateRequired` is what the plan asked for when the job was made: a later change of the plan does not reach an unfinished job.
 - `reportedBy` is filled in only for Report a Fault and for a repair from steps, `plannedFor` of a job saved by hand only when it was given.
+- The app shows what was taken and what was brought back, as `takenAndBroughtBackOnJob` and `takenAndBroughtBackOnEquipment` do.
 - `usedOnJob` leaves out an item that comes to nothing, and shows less than zero when more came back than went out.
 - Hours are text without trailing zeros, `9.5`. They count real minutes, also in a night on which the clocks change.
 - `createWorkshop` has all calls of `createModel` too, so a story of stock can be played on it. `save` and `post` also take a technician.

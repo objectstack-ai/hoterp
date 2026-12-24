@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/icon.svg" alt="HotERP" width="96" height="96"/>
+</p>
+
 # HotERP
 
 **An open-source ERP for small and mid-size manufacturers and traders who run on spreadsheets today.**
@@ -83,12 +87,6 @@ HotERP looks for what runs low at every full hour. The development server does s
 
 ⚠️ Until the first release this is for evaluation. Nobody promises yet that your data survives an update from one commit to the next.
 
-**Update.** Make the backup below first and check it: `tar -tf backup-files.tar` must list your files. Only then run `git pull` and
-`docker compose up -d --build`.
-
-⚠️ **No volume ending in `_uploads` in `docker volume ls`?** Then attached files and pictures are still inside the container, and the
-update deletes them. Bring them back after it: `docker compose exec -T app tar -xC .objectstack/data < backup-files.tar`.
-
 You need Docker. In the cloned directory, create the secrets, then start HotERP with its own PostgreSQL:
 
 ```bash
@@ -99,34 +97,12 @@ docker compose up -d      # http://localhost:8080/_console/
 
 - **Create the secrets once** and keep the `.env` file. Do not run the first command again: new secrets no longer open the existing
   database.
-- **Another address.** If people will open HotERP at another address, add it to `.env` before the first start, for example
+- **Another address.** If people will open HotERP at another address, add it to `.env` and run `docker compose up -d` again, for example
   `OS_BASE_URL=http://erp.example.lan:8080`. Without it, sign-in works only at `http://localhost:8080`.
 - **An empty start.** An installation of your own begins without the demo company. The image sets `NODE_ENV=production`. Do not change it:
   any other value loads the demo company into an empty database.
-- **Backup.** In the directory of HotERP. A backup that fails leaves the one before it as it was. Keep a copy of `.env` with the three
-  files, because its secrets belong to them.
-
-  ```bash
-  (
-    umask 077 # the files hold your data and the hashes of passwords: only you may read them
-    docker compose exec -T db pg_dump -U objectstack hoterp > backup.new && mv backup.new backup.sql && git rev-parse HEAD > backup-version.txt
-    docker compose exec -T app tar -cC .objectstack/data uploads > backup.new && mv backup.new backup-files.tar
-  )
-  ```
-
-  The attached files and pictures are in `backup-files.tar`. If the last command answers `No such file or directory`, nobody has attached any
-  yet. `docker compose down -v` deletes all data.
-- **Restore.** Clone HotERP on the new machine and put the old `.env` and the three files into the directory. Do not create new secrets. The
-  database must be empty: where HotERP has run already, `docker compose down -v` comes first, and deletes what is there. Restore with the
-  version that made the backup, and update afterwards. Without a `backup-files.tar`, leave out its line.
-
-  ```bash
-  git checkout "$(cat backup-version.txt)" # to update later: git checkout main
-  docker compose up -d --wait db
-  docker compose exec -T db psql -q -v ON_ERROR_STOP=1 -U objectstack hoterp < backup.sql
-  docker compose up -d
-  docker compose exec -T app sh -c 'mkdir -p .objectstack/data && tar -xC .objectstack/data' < backup-files.tar
-  ```
+- **Backup and update.** [Back up](https://hoterp.ai/docs/run/backup) every day, and before every [update](https://hoterp.ai/docs/run/update).
+  ⚠️ `docker compose down -v` deletes all data.
 
 Then, before anything is posted:
 
@@ -142,8 +118,12 @@ Then, before anything is posted:
 
 ## Work with your AI agent
 
-HotERP is open to AI agents over [MCP](https://modelcontextprotocol.io). Your agent signs in as you and works under your permissions. It can
-look things up and prepare a movement as a draft. Posting changes your stock, so you do that yourself, in HotERP.
+HotERP has no AI of its own and needs no AI key. You connect the assistant you already use, over [MCP](https://modelcontextprotocol.io).
+It signs in as you and works under your permissions. It can look things up and prepare a movement as a draft. Posting changes your stock,
+so you do that yourself, in HotERP. [How to connect it, and what to ask](src/docs/erp_stock_agents.md)
+
+⚠️ Connect it by signing in, not with an API key. A key is for your own programs: whoever holds it can also post. An installation offers the
+sign-in only at an `https://` address, at `localhost` or at a private IP address, and not at a name such as `http://erp.example.lan:8080`.
 
 ```bash
 claude mcp add --transport http hoterp http://localhost:4002/api/v1/mcp    # the demo server, in Claude Code
@@ -170,6 +150,11 @@ English and Simplified Chinese, the manual and the demo company in English.
 HotERP is a metadata application on [ObjectStack](https://github.com/objectstack-ai/objectstack), an open-source platform. Objects, screens,
 permissions and rules are typed files under `src/`, and the platform turns them into the database, the API and the user interface. Add a
 field to a file, and it is in all three.
+
+**An AI agent can do it.** In the repository it finds the rules in `AGENTS.md` and the platform's skills in `.claude/skills/`. In a running
+installation, an administrator adds a field in **Studio**. After the first such change, the administrator's assistant can draft further ones
+too, [connected by signing in](src/docs/erp_stock_agents.md), and a person publishes them in Studio. Changes made this way are kept apart
+from HotERP's own files, so an update leaves them in place.
 
 ```
 src/objects/       items, warehouses, movements, counts, the ledger …
