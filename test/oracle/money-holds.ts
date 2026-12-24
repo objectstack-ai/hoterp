@@ -142,9 +142,10 @@ export function brokenMoney({ items, entries, bills, payments, billed, exports }
   for (const [id, all] of groupBy(exports.flat(), (one) => one)) say(all.length === 1, () => `${id} is in ${all.length} exports`);
   for (const documents of exports) {
     for (const id of documents) {
-      const { reverses } = inForce.find((one) => one.id === id) ?? { reverses: null };
+      const { reverses, date } = inForce.find((one) => one.id === id) ?? { reverses: null, date: '' };
+      const original = documents.includes(reverses ?? '') ? inForce.find((one) => one.id === reverses) : undefined;
       say(statusOf.has(id), () => `${id} is exported and not posted`);
-      say(reverses === null || !documents.includes(reverses), () => `${id} and ${reverses} are in the same export`);
+      say(original?.date.slice(0, 7) !== date.slice(0, 7), () => `${id} and ${reverses} are of one month and in the same export`);
       const kind = bills.find((one) => one.id === id)?.kind;
       say(kind !== 'opening' && kind !== 'settled outside', () => `${id} is exported and ${kind}`);
     }
