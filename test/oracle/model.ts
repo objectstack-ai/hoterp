@@ -1,14 +1,15 @@
 /** The whole model: the stock rules and, on top of them, buying and selling, and what they are worth in money. */
 import { createBills } from './bills';
 import { createCosts } from './cost';
+import { createExports } from './export';
 import { createOwed } from './money';
 import { createMoneyData } from './money-data';
+import { createMonth } from './month';
 import { createStock, type ModelOptions as StockOptions } from './stock';
 import { createTrade } from './trade';
 import { createUndo } from './undo';
 
 export * from './stock';
-export type { Bill, BillLine } from './bills';
 export type { AddedCost, CostLine, Journal, Margin, MonthInFigures, SetCost, ValueRow } from './cost';
 export type { Payment, PaymentLine, Side, WriteOffReason } from './money';
 export type { Category, ExchangeRate, MoneyAccount, TaxRate, Terms } from './money-data';
@@ -31,6 +32,8 @@ export function createModel({ currency = 'USD', costs: withCosts = false, billin
   const undo = createUndo(stock.inside.answer);
   const owed = createOwed(stock.inside, trade.inside, data.inside, undo, currency);
   const bills = createBills(stock.inside, trade.inside, data.inside, owed.inside, undo, currency);
+  const exports = createExports(stock.inside, data.inside, owed.inside, bills.inside, undo);
+  const month = createMonth(stock.inside, trade.inside, data.inside, owed.inside, bills.inside, currency);
   stock.inside.billing.installed = billing;
   const costs = createCosts(stock.inside, trade.inside, data.inside, currency, bills.inside.billFigures);
   if (withCosts) costs.install();
@@ -38,7 +41,7 @@ export function createModel({ currency = 'USD', costs: withCosts = false, billin
     ...stock.calls,
     ...trade.calls,
     money: {
-      ...data.calls, ...owed.calls, ...bills.calls,
+      ...data.calls, ...owed.calls, ...bills.calls, ...exports.calls, ...month,
       /** Parts 3A and 3B come to a company that has worked with the earlier stages. */
       install: () => void (stock.inside.billing.installed = true),
     },

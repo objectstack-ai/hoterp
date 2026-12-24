@@ -173,13 +173,17 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
       return delivered - returned;
     }
     const { movement, line } = movementLine(goods);
-    if (movement.status !== 'posted' || movement.date > through) return 0n;
+    const back = [...movements.values()].find(({ reverses }) => reverses === movement.id);
+    if (movement.status === 'draft' || movement.reverses || movement.date > through || (back && back.date <= through)) return 0n;
     return parseDecimal(known(movement.postedLines?.find((one) => one.line === line.line), say(goods)).baseQuantity)!;
   };
   /** What a document in force adds to *billed*. */
   const billedBy = ({ kind, posted }: StoredBill, goods: Goods) =>
     sum(posted.filter((line) => isSame(line.goods, goods)).map(({ base }) => (kind === 'credit' ? -base : base)));
   const billed = (goods: Goods) => sum(allBills().filter(({ status }) => status === 'posted').map((bill) => billedBy(bill, goods)));
+  /** The same from the documents dated through a day. */
+  const billedThrough = (goods: Goods, through: Day) => sum(allBills().filter(({ status, date }) => status !== 'draft' && date <= through)
+    .map((bill) => (bill.status === 'reversal' ? -billedBy(bill, goods) : billedBy(bill, goods))));
   const toBill = (goods: Goods) => (partnerOn(goods) === undefined ? 0n : notBelowZero(net(goods) - billed(goods)));
   /** Rule 58. */
   const toCredit = (goods: Goods) => {
@@ -713,9 +717,9 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
 
   // ---- What is read ----
 
-  const showLine = ({ price, discount, ...line }: StoredBillLine & Partial<PostedBillLine>) => ({
+  const showLine = ({ price, discount, base, amount, tax, company, ...line }: StoredBillLine & Partial<PostedBillLine>, sign = 1n) => ({
     ...line, price: price === null ? null : formatDecimal(price), discount: formatDecimal(discount),
-    ...Object.fromEntries((['base', 'amount', 'tax', 'company'] as const).flatMap((name) => (line[name] === undefined ? [] : [[name, formatDecimal(line[name]!)]]))) as
+    ...Object.fromEntries(Object.entries({ base, amount, tax, company }).flatMap(([name, value]) => (value === undefined ? [] : [[name, formatDecimal(sign * value)]]))) as
       { base?: string; amount?: string; tax?: string; company?: string },
   });
   /** What a draft comes to as it stands, as far as that can be said. */
@@ -771,14 +775,18 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
       set(order, { approved: worth(order).total });
     }),
 
-    /** A bill as it stands. Amounts and taxes are there once it is posted; a draft shows the total it comes to for now. */
+    /**
+     * A bill as it stands. Amounts and taxes are there once it is posted; a draft shows the total it comes to for now. A reversal has the
+     * opposite amounts and base quantities.
+     */
     showBill: (id: string) => {
+      const sign = billOf(id).status === 'reversal' ? -1n : 1n;
       const { lines, posted, lastLine: _, typedTaxes: _typed, exchange, opening: _opening, net: before, total, company, taxes, turn: _turn, ...head } = billOf(id);
       return {
-        ...head, net: formatDecimal(before), total: formatDecimal(head.status === 'draft' ? comesTo(billOf(id)) : total), company: formatDecimal(company),
+        ...head, net: formatDecimal(sign * before), total: formatDecimal(head.status === 'draft' ? comesTo(billOf(id)) : sign * total), company: formatDecimal(sign * company),
         exchange: exchange === null ? null : `${exchange.digits}/${exchange.scale}`,
-        taxes: taxes.map(({ taxed: amount, tax, ...rate }) => ({ ...rate, taxed: formatDecimal(amount), tax: formatDecimal(tax) })),
-        lines: head.status === 'draft' ? lines.map(showLine) : posted.map(showLine),
+        taxes: taxes.map(({ taxed: amount, tax, ...rate }) => ({ ...rate, taxed: formatDecimal(sign * amount), tax: formatDecimal(sign * tax) })),
+        lines: head.status === 'draft' ? lines.map((line) => showLine(line)) : posted.map((line) => showLine(line, sign)),
       };
     },
     bills: () => [...books.bills.keys()],
@@ -813,5 +821,5 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
         ...(goods === null || quantity === null ? {} : { quantity: base }),
       })),
     }));
-  return { calls, inside: { books, billOf, allBills, net, billed, toBill, worth, goodsOf, nameOf, billFigures } };
+  return { calls, inside: { books, billOf, allBills, net, billed, billedThrough, priceFrom, itemOn, partnerOn, billFigures } };
 }

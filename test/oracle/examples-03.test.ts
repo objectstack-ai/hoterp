@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import type { Bill } from './bills';
 import {
   bought, change, confirm, deliver, free, holds, line, model, move, OK, onDay, receive, refusedBy, reopen, REPLACED, reserved, sell, sendBack, setLine,
   sold, T, using,
@@ -8,7 +9,6 @@ import {
   stands, startMoney, taxRate, weOwe, write,
 } from './money-bench';
 import { allowedOutcomes, type Deed } from './orders';
-import type { Bill } from './model';
 import type { PermissionSet } from './roles';
 
 // The model against the worked examples of docs/stages/03/examples.md that need no cost: 01 to 46, 74 to 78, 80 to 83, 92 to 96, 100 to
@@ -196,6 +196,8 @@ describe('bills to customers', () => {
     expect(write({ id: 'B', side: 'sales', kind: 'settled outside', partner: 'NORTH', lines: [{ goods: A1, quantity: 10 }] }, ['accounts manager'])).toEqual(OK);
     expect([model.money.billed(A1), model.money.toBill(A1), owed()]).toEqual(['10', '0', '0']);
     expect(model.money.items('sales')).toEqual([]);
+    expect(model.money.makeExport('E', T())).toEqual(OK);
+    expect(model.money.exported('E').bills).toEqual([]);
   });
 
   it('EX-03-16 opening balances', () => {
@@ -580,6 +582,100 @@ describe('what later parts value, as far as it is billed', () => {
   });
 });
 
+describe('month and accounting', () => {
+  it('EX-03-73 the month in figures, as far as it is about bills and money', () => {
+    bought('P', [['DESK', 10, { price: 100 }]], { date: T(-10) });
+    expect(receive([['P', 1, 10]], { date: T(-10) })).toEqual(OK);
+    sold('A', [['DESK', 4, { price: 180 }]], { date: T(-8) });
+    expect(deliver([['A', 1, 4]], { date: T(-8) })).toEqual(OK);
+    expect(move('issue', [['DESK', 1]], { reason: 'scrap', date: T(-7) })).toEqual(OK);
+    const id = 'B1';
+    expect(fromMill(id, 6, 110, 660, { date: T(-6) })).toEqual(refusedBy(71));
+    expect(model.money.acceptDifference(id)).toEqual(OK);
+    expect(model.money.postBill(id)).toEqual(OK);
+    const [second] = pressBill('A');
+    edit(second, { date: T(-5) }, { quantity: 3 });
+    expect(model.money.postBill(second)).toEqual(OK);
+    paid('M', 300, [{ item: second, amount: 300 }], { date: T(-4) });
+    expect(model.money.monthOfMoney(T(-30), T())).toMatchObject({
+      sales: { billed: '540' }, purchase: { billed: '660' }, deliveredNotBilled: '180', received: { BANK: '300' }, paid: {},
+      atEnd: { sales: { open: { USD: '240' } }, purchase: { open: { USD: '660' } } },
+    });
+  });
+
+  const names = (id: string) => {
+    const { bills, payments } = model.money.exported(id);
+    return [...bills, ...payments].map((one) => one.id);
+  };
+  const exportNow = (id: string, through = T()) => expect(model.money.makeExport(id, through, ['accounts'])).toEqual(OK);
+
+  it('EX-03-74 exported once', () => {
+    owes('A', 100);
+    owes('B', 100);
+    paid('M', 100, [{ item: 'A', amount: 100 }]);
+    exportNow('E1');
+    owes('C', 100);
+    owes('D', 100);
+    expect(model.money.reverseBill('D', 'D back')).toEqual(OK);
+    expect(model.money.reverseBill('A', 'A back')).toEqual(OK);
+    exportNow('E2');
+    expect(model.money.takeBackExport('E1', ['accounts manager'])).toEqual(refusedBy(90));
+    expect(model.money.takeBackExport('E2', ['accounts'])).toEqual(refusedBy('role'));
+    expect(model.money.takeBackExport('E2', ['accounts manager'])).toEqual(OK);
+    exportNow('E3');
+    expect([names('E1'), names('E2')]).toEqual([['A', 'B', 'M'], ['A back', 'C']]);
+    expect(model.money.exported('E3')).toEqual(model.money.exported('E2'));
+    // The payment is loose again, and A is settled by its reversal.
+    expect(model.money.exported('E2').matches.map(({ items, amount }) => [...items, amount])).toEqual([['A', 'M', '-100'], ['A', 'A back', '100']]);
+  });
+
+  it('EX-03-75 files for QuickBooks Online', () => {
+    const bills = (count: number, lines: number) => Array.from({ length: count }, (_, index) => {
+      const id = `B${String(index).padStart(3, '0')}`;
+      expect(write({ id, side: 'sales', kind: 'bill', partner: 'NORTH', lines: Array.from({ length: lines }, () => ({ category: 'Delivery', price: 1 })) })).toEqual(OK);
+    });
+    bills(205, 1);
+    exportNow('E1');
+    expect(model.money.quickBooks('E1').files.map((file) => file.bills.length)).toEqual([100, 100, 5]);
+    beginMoney();
+    bills(90, 12);
+    exportNow('E2');
+    expect(model.money.quickBooks('E2').files.map((file) => [file.bills.length, file.rows])).toEqual([[83, 996], [7, 84]]);
+    beginMoney();
+    bills(2, 1);
+    goodwill('C', 1);
+    exportNow('E3');
+    expect(model.money.quickBooks('E3')).toEqual({ files: [{ bills: ['B000', 'B001'], rows: 2 }], byHand: ['C'] });
+  });
+
+  it('EX-03-78 the standard spreadsheets', () => {
+    holds([['DESK', 2]]);
+    soldAndDelivered('A', [['DESK', 2, { price: 180, taxRate: taxRate(20) }], ['ASSEMBLY', 3.5, { price: 40 }]]);
+    const id = billed('A');
+    owes('B', 100, { partner: 'SOUTH' });
+    paid('M', 200, [{ item: id, amount: 200 }]);
+    exportNow('E1');
+    const { bills, lines, taxes, payments, matches, customers, suppliers } = model.money.exported('E1');
+    expect(bills.map(({ total }) => total).sort()).toEqual(['100', '572']);
+    expect(lines.map(({ amount }) => amount).sort()).toEqual(['100', '140', '360']);
+    expect(taxes).toMatchObject([{ taxed: '360', tax: '72' }]);
+    expect(payments).toMatchObject([{ amount: '200', settled: [{ item: id, amount: '200' }] }]);
+    expect(matches).toMatchObject([{ amount: '200' }]);
+    expect([customers, suppliers]).toEqual([['NORTH', 'SOUTH'], []]);
+  });
+
+  it('EX-03-92 reversed in the next month', () => {
+    const day = (date: string) => (Date.parse(date) - Date.parse(T())) / 86_400_000;
+    onDay(day('2027-02-03'), () => {
+      owes('B', 100, { date: '2027-01-20' });
+      expect(model.money.reverseBill('B', 'R', { date: '2027-02-02' })).toEqual(OK);
+      exportNow('E1', '2027-01-31');
+    });
+    onDay(day('2027-03-01'), () => exportNow('E2', '2027-02-28'));
+    expect([names('E1'), names('E2')]).toEqual([['B'], ['R']]);
+  });
+});
+
 describe('limits and roles', () => {
   it('EX-03-76 five hundred lines', () => {
     const bill = (id: string, count: number) =>
@@ -767,6 +863,8 @@ describe('where two rules meet', () => {
     expect(pay('M1', 1000, lines, { kind: 'paid', partner: 'HOLZ' })).toEqual(refusedBy(63));
     paid('M2', 1000, lines, { kind: 'paid', partner: 'HOLZ', inAccount: '1262.50' });
     expect(open('B', 'M2')).toEqual(['0', '0']);
+    expect(model.money.makeExport('E', T())).toEqual(OK);
+    expect(model.money.exported('E').payments).toMatchObject([{ currency: 'EUR', amount: '1000', inAccount: '1262.5' }]);
   });
 
   it('EX-03-106 a deposit and a deduction', () => {

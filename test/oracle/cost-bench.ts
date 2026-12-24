@@ -1,7 +1,8 @@
 /** Short ways to write what the examples of cost need. They work on the model of `bench.ts`, which `begin` replaces with one that has costs. */
 import { expect } from 'vitest';
 import { beginOn, model, move, OK, T } from './bench';
-import type { AddedCost, Bill, BillLine, Decimal, Goods, Movement, SetCost } from './model';
+import type { Bill, BillLine } from './bills';
+import type { AddedCost, Decimal, Goods, Movement, SetCost } from './model';
 import { startMoney } from './money-bench';
 
 export const begin = (costs = true) => {

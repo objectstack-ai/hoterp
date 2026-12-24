@@ -1,7 +1,8 @@
 /** Short ways to write the bills and payments of stage 3, beside those of `bench.ts`. */
 import { expect } from 'vitest';
 import { beginOn, model, next, OK, sold, start, deliver, T, type Goods as OrderGoods, type Rest } from './bench';
-import type { Bill, BillLine, Goods, ModelOptions, Payment, PaymentLine, Side } from './model';
+import type { Bill, BillLine } from './bills';
+import type { Goods, ModelOptions, Payment, PaymentLine, Side } from './model';
 import type { PermissionSet } from './roles';
 
 /** The company of the worked examples: `bench.ts`, with HOLZ, who bills in EUR, a bank account and what bill lines are for. */

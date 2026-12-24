@@ -317,7 +317,7 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
       if (keeps(index, day) <= 0n || ledger[index].quantity < 0n) continue;
       for (const entry of entries) {
         if (entry.kind !== 'added cost' || entry.date > day || (entry.reversedOn !== undefined && entry.reversedOn <= day)) continue;
-        const account = entry.bill ? (bills().find(({ id }) => id === entry.bill!.bill)!.lines.find((one) => one.line === entry.bill!.line)!.category ?? 'purchases') : '';
+        const account = entry.bill ? accountOf(entry.bill) : '';
         for (const one of entry.lines) if (one.document === document && one.line === line) added.set(account, (added.get(account) ?? 0n) + one.amount);
       }
     }
@@ -351,6 +351,13 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
     };
   };
   type Figures = ReturnType<typeof sinceTheBeginning>;
+  /** The account of a bill line: that of its category or of its item, or their code when they have none. */
+  const accountOf = ({ bill, line }: { bill: string; line: number }) => {
+    const { category, goods } = bills().find(({ id }) => id === bill)!.lines.find((one) => one.line === line)!;
+    if (category !== undefined) return data.categoryOf(category).account ?? category;
+    const item = itemOfGoods(goods!);
+    return data.accountOf('purchase', item) ?? item;
+  };
 
   const figures = (from: Day | null, day: Day, end = sinceTheBeginning(day)): MonthInFigures => {
     const start = from === null ? undefined : sinceTheBeginning(addDays(from, -1));
@@ -372,7 +379,8 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
     ]);
     const broughtBack = ownAccountForBroughtBack ? 'brought back' : 'own use';
     lines.set(broughtBack, (lines.get(broughtBack) ?? 0n) - of('brought back'));
-    for (const [account, amount] of added) if (account !== '') lines.set(account, (lines.get(account) ?? 0n) - amount);
+    // *Cost of goods* takes the rest anyway.
+    for (const [account, amount] of added) if (account !== '' && account !== 'cost of goods') lines.set(account, (lines.get(account) ?? 0n) - amount);
     const apart = [
       ['cost of goods: other, and costs added without a bill', -of('other') - (added.get('') ?? 0n)],
       ['cost of goods: sent back and reversed', -sentBackAndReversed],
