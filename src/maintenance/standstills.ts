@@ -67,7 +67,7 @@ const HOURS = `
  */
 export const standstillEntered = `${CLOCK}${HOURS}
       const entersTimes = ctx.event === 'beforeInsert' || (ctx.event === 'beforeUpdate' && ['started_at', 'ended_at'].some((field) => field in ctx.input));
-      const machine = entersTimes || byPerson || ctx.event === 'beforeDelete' ? await takeMachine((ctx.previous || ctx.input).equipment) : null;
+      const machine = entersTimes || byPerson || ctx.event === 'beforeDelete' ? await takeMachine((ctx.previous || ctx.input).equipment ?? null) : null;
       if (machine && entersTimes) {
         const Standstills = ctx.api.object('erp_equipment_standstill');
         const id = ctx.previous?.id;

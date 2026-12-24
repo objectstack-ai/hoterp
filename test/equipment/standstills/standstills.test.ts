@@ -158,6 +158,11 @@ describe('Standstills', () => {
     expect(await room.standingSince('LIFT')).toBeNull();
   });
 
+  it('one without a machine is told what is missing', async () => {
+    const values = { started_at: room.iso(minuteOf(NOW) - HOUR), cause: 'other' };
+    expect(await room.call('maintenanceManager', 'POST', '/data/erp_equipment_standstill', values)).toMatchObject({ ok: false, message: 'Machine is required' });
+  });
+
   it('a manager corrects times and cause, and deletes', async () => {
     const at = (hours: number) => minuteOf(NOW) + hours * HOUR;
     await room.enter('SAW', at(-5), at(-4));
