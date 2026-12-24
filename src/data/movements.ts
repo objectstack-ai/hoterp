@@ -36,7 +36,7 @@ const movements = defineSeed(StockMovement, {
     {
       id: 'maple_lane_draft_finished',
       movement_type: 'receipt',
-      reason: 'other',
+      reason: 'made',
       movement_date: cel`daysAgo(1)`,
       to_warehouse: 'WORKSHOP',
       note: 'Finished in the workshop this week.',

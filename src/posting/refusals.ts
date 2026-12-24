@@ -12,9 +12,6 @@
  * - `items`: several items as one text, each with its batch in brackets, separated by commas. Every one that is wrong, not the first.
  */
 const REFUSALS = {
-  // Not a rule of the design: a part of the app that a later card writes. The last card removes it.
-  NOT_BUILT_YET: { message: 'This part of HotERP is not built yet.', status: 409 },
-
   // What an action checks for itself (Who may do what)
   DOCUMENT_NOT_FOUND: { message: 'This document no longer exists, or you may not see it.', status: 404 },
   NOT_ALLOWED: { message: 'You may not do this. Ask an administrator for the permission.', status: 403 },
@@ -28,6 +25,11 @@ const REFUSALS = {
   },
   // Two people change a draft at once, one the type and one the reason or the warehouse
   REASON_NOT_OF_TYPE: { message: 'The reason of {{document}} does not fit its type. Choose another one, then post it.', status: 409, params: ['document'] },
+  NOTE_MISSING: {
+    message: 'The reason of {{document}} is Other, so it needs a note that says what happened. Write one, then post it.',
+    status: 400,
+    params: ['document'],
+  },
   WAREHOUSE_MISSING: { message: '{{document}} has no warehouse. Choose one, then post it.', status: 409, params: ['document'] },
 
   // 1, 2: quantities and units
@@ -173,10 +175,13 @@ const REFUSALS = {
   PERIOD_CLOSED: {
     message: 'Stock is closed through {{closed_through}}, so nothing dated {{date}} is posted. Use a later date, or ask a stock manager to reopen the period.',
     status: 409,
-    params: ['date', 'closed_through'],
+    params: ['date', 'closed_through', 'items'],
     reasons: {
-      // Nobody chooses the date of a count.
-      count: { message: 'Stock is closed through {{closed_through}}, so a count dated {{date}} is not posted. Ask a stock manager to reopen the period.' },
+      // Nobody chooses the date of a count line: it is the day of the counting.
+      count: {
+        message:
+          'Stock is closed through {{closed_through}}, and these lines were counted by then and have a difference: {{items}}. Count them again, or ask a stock manager to reopen the period.',
+      },
     },
   },
 
@@ -212,6 +217,12 @@ const REFUSALS = {
     message:
       'Line {{line}}: batch {{batch}} of {{item}} expired on {{expires_on}}. After that day it can only be scrapped or returned to the supplier.',
     status: 409,
+    params: ['line', 'item', 'batch', 'expires_on'],
+  },
+  BATCH_EXPIRED_SINCE: {
+    message:
+      'Line {{line}}: batch {{batch}} of {{item}} expired on {{expires_on}}. Only a stock manager still posts an issue of it that is dated back.',
+    status: 403,
     params: ['line', 'item', 'batch', 'expires_on'],
   },
 
@@ -271,7 +282,7 @@ const REFUSALS = {
   },
   NOTHING_COUNTED: { message: 'Nothing has been counted on {{document}} yet.', status: 400, params: ['document'] },
   COUNT_AGAIN: {
-    message: 'Count again in {{warehouse}}, because its stock was corrected or a late movement was entered since: {{items}}.',
+    message: 'Count again in {{warehouse}}, because its stock was counted or corrected, or a late movement was entered, since: {{items}}.',
     status: 409,
     params: ['warehouse', 'items'],
     reasons: {
@@ -301,6 +312,3 @@ export type RefusalCode = keyof typeof REFUSALS;
 /** The refusals a body can throw, as its action, hook or job declares them. */
 export const refusals = <C extends RefusalCode>(...codes: C[]) =>
   Object.fromEntries(codes.map((code) => [code, REFUSALS[code]])) as { [K in C]: (typeof REFUSALS)[K] };
-
-/** The body of an action that a later card writes. */
-export const NOT_BUILT_YET = `throw { code: 'NOT_BUILT_YET' };`;

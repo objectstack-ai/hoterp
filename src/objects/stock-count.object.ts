@@ -20,7 +20,7 @@ export const StockCount = ObjectSchema.create({
     { key: 'lines', label: 'Lines', relatedList: 'erp_stock_count_line' },
   ],
   fields: {
-    count_number: { type: 'autonumber', label: 'Number', autonumberFormat: 'SC-{00000}' },
+    count_number: { type: 'autonumber', label: 'Number', autonumberFormat: 'SC-{000000}' },
     status: {
       type: 'select',
       label: 'Status',

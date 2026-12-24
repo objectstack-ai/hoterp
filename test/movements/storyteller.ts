@@ -1,7 +1,7 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PostMovement } from '../../src/actions/post-movement.action';
 import { day } from '../fixtures/stock-company';
-import { createModel, type Model } from '../oracle/model';
+import { createModel, type Again, type Model } from '../oracle/model';
 import { play, settle, story, world, type Kind, type Step } from '../oracle/story';
 import type { Answer } from '../kit/app';
 import { openStockroom } from './stockroom';
@@ -22,23 +22,23 @@ export interface Stage {
   /** The code of a unit of the story. */
   unitOf: (name: string) => string;
 }
-/** Does one step in the app. `at` is the time the app wrote down for it, where a later step depends on that; otherwise it is now. */
-type Act<Does extends Step['do']> = (step: Extract<Step, { do: Does }>, stage: Stage) => Promise<{ ok: boolean; at?: number }>;
+/** Does one step in the app. `again`: the goods it answers are to be counted again. */
+type Act<Does extends Step['do']> = (step: Extract<Step, { do: Does }>, stage: Stage) => Promise<{ ok: boolean; again?: string }>;
 export type Acts = { [Does in Step['do']]?: Act<Does> };
 
 /** An action refuses with one of these codes: those it declares, unless a story also presses a button the platform keeps from the caller. */
 export const refusedWith = (answer: Answer, codes: string[]) => {
   if (!answer.ok) expect(codes, answer.message).toContain(answer.code);
-  return { ok: answer.ok };
+  return { ok: answer.ok, again: answer.data?.count_again as string | undefined };
 };
 
 const ACTS: Acts = {
   async save({ movement, by }, { room, documents, unitOf }) {
-    const { id, type, reason, date, from, to, lines } = movement;
+    const { id, type, reason, date, from, to, note, lines } = movement;
     const old = documents.get(id);
     // A story saves a movement a second time only to give it another date.
     if (old) return room.call(by, 'PATCH', `/data/erp_stock_movement/${old.id}`, { movement_date: date });
-    const draft = await room.draft({ type, reason: reason?.replaceAll(' ', '_'), date, from, to, lines: [] }, by);
+    const draft = await room.draft({ type, reason: reason?.replaceAll(' ', '_'), date, from, to, note, lines: [] }, by);
     let whole = true;
     for (const { unit, quantity, ...line } of lines) {
       const saved = await room.addLine(draft.id, { ...line, quantity: Number(quantity), ...(unit ? { unit: unitOf(unit) } : {}) }, by);
@@ -56,6 +56,10 @@ const ACTS: Acts = {
   close: ({ through, by }, { room }) => room.call(by, 'POST', '/data/erp_stock_closing', { closed_through: through }),
   async 'change unit'({ item, unit, holds }, { room, unitOf }) {
     await room.unitHolds(item, unitOf(unit), Number(holds));
+    return { ok: true };
+  },
+  async 'next day'({ day }) {
+    vi.setSystemTime(Date.parse(day));
     return { ok: true };
   },
   'switch item': ({ item, active }, { room }) => room.call('masterData', 'PATCH', `/data/erp_item/${room.idOf(item)}`, { active }),
@@ -83,7 +87,21 @@ export const expectSameStock = async (room: Stage['room'], model: Model, documen
     reverses: row.reverses === null ? null : nameInModel(inModel[row.reverses - 1]),
   }))));
   await room.addsUp();
+
+  const counts = new Map((await room.rows('erp_stock_count')).map(({ id }) => [id, documentOf.get(id)]));
+  const moment = (value: unknown) => (value == null ? null : Date.parse(String(value)));
+  const countings = (await room.rows('erp_stock_balance')).filter(({ last_stocktake }) => last_stocktake != null).map((row) => ({
+    place: placeOf({ item: room.codeOf(row.item)!, batch: room.codeOf(row.batch), warehouse: room.codeOf(row.warehouse)! }),
+    countedAt: moment(row.last_counted_at), count: counts.get(row.last_stocktake), againSince: moment(row.count_again_since),
+  }));
+  expect(inOrder(countings)).toEqual(inOrder(model.countings().map((counting) => ({
+    place: placeOf(counting), countedAt: counting.countedAt, count: counting.count, againSince: counting.againSince,
+  }))));
 };
+
+/** The goods the second calculation wants counted again, as the app names them. Counts have a number there and a name in the story. */
+const named = (again: Again[] = []) =>
+  again.map(({ item, batch, warehouse }) => item + (batch === null ? '' : ` (${batch})`) + (warehouse ? ` in ${warehouse}` : '')).sort();
 
 /**
  * Tells random stories to the app and to the second calculation (test/oracle/README.md), and compares every answer, balance and ledger
@@ -124,9 +142,12 @@ export const tellStories = (
     }
   });
   afterAll(() => room?.close());
+  afterEach(() => vi.useRealTimers());
 
   beforeEach(async () => {
     await room.empty();
+    // The app's clock stands still during a step and goes on by a second after it, from noon on, until the story says it is the next day.
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.parse(today) + 12 * 3_600_000 });
     // What the story before this one may have changed.
     await room.call('masterData', 'PATCH', `/data/erp_item/${room.idOf('LAMP')}`, { active: true });
     for (const { code, units = {} } of places.items) for (const [name, holds] of Object.entries(units)) await room.unitHolds(code, unitOf(name), Number(holds));
@@ -147,13 +168,17 @@ export const tellStories = (
       // keeps its place, because a later step may name an earlier one by its index.
       if (!act && step.do === 'close warehouse') {
         moments.push(Date.now());
+        vi.setSystemTime(Date.now() + 1000);
         continue;
       }
       if (!act) throw new Error(`No such step here: ${step.do}`);
-      const { ok, at = Date.now() } = await act(step, { room, documents, moments, unitOf });
-      moments.push(at);
+      const { ok, again } = await act(step, { room, documents, moments, unitOf });
+      moments.push(Date.now());
       const expected = play(model, step, moments, places);
       expect(ok, `step ${i}, ${JSON.stringify(step)}: the second calculation says ${JSON.stringify(expected)}`).toBe(expected.ok);
+      const inApp = again?.split(', ').map((goods) => goods.replace(/ \(SC-\d+\)$/, '')).sort() ?? [];
+      expect(inApp, `step ${i}, ${JSON.stringify(step)}`).toEqual(expected.ok ? named(expected.again) : []);
+      vi.setSystemTime(Date.now() + 1000);
       if (ok && ['post', 'post count', 'reverse'].includes(step.do)) posted++;
     }
     expect(posted).toBeGreaterThan(20);

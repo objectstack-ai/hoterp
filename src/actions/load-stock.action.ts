@@ -83,6 +83,7 @@ export const LoadStock = defineAction({
   objectName: 'erp_stock_count',
   icon: 'list-plus',
   type: 'script',
+  order: 3,
   locations: ['record'],
   requiredPermissions: ['erp_enter_stock'],
   visible: P`record.status == 'draft'`,
