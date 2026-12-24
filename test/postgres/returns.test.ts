@@ -63,9 +63,11 @@ describe('Returns with several people at once', () => {
       const desk = await newItem(5);
       const { order, delivery } = await delivered(desk, 5);
       const back = await room.draftReturn('sales', delivery, room.some(delivery, 2), managers[0]);
+      // The first two rounds leave no doubt who comes first, also on a busy machine; in the others it is close.
+      const [post, reverse] = round < 2 ? [round * 1500, (1 - round) * 1500] : [(round % 3) * 15, (round % 4) * 10];
       const [returned, reversed] = await Promise.all([
-        later((round % 3) * 15).then(() => room.postGoods('sales', back, managers[0])),
-        later((round % 4) * 10).then(() => room.reverseGoods('sales', delivery, {}, managers[1])),
+        later(post).then(() => room.postGoods('sales', back, managers[0])),
+        later(reverse).then(() => room.reverseGoods('sales', delivery, {}, managers[1])),
       ]);
       expect([returned.ok, reversed.ok].filter(Boolean)).toHaveLength(1);
       if (returned.ok) expect(reversed).toMatchObject({ code: 'HAS_RETURN' });
