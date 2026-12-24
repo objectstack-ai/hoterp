@@ -17,11 +17,14 @@ It is a project of its own, with its own lockfile. HotERP is installed and built
 (`app/page.tsx`) and the first page of the documentation (`content/index.md`) are written in this directory. After a new page in
 `src/docs/`, nothing has to be done here.
 
-The home page says that something works only when a release has it. Everything else is under *What comes next*.
+The home page says that something works only when a release has it. As long as the README says at its top that there is no release yet, the
+site says so too, in the same words. Everything else is under *What comes next*.
 
 ## Publishing
 
 Cloudflare serves the files at hoterp.ai; `wrangler.jsonc` and `public/_headers` say how. The workflow *Publish the website*
-(`.github/workflows/publish-website.yml`) builds `main`, checks it and uploads it. It runs only when somebody starts it. It reads two secrets
-of the repository: `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`, a token made from the template *Edit Cloudflare Workers* and limited
-to this one account and to hoterp.ai.
+(`.github/workflows/publish-website.yml`) builds `main`, checks it and uploads it. It runs only when somebody starts it.
+
+It reads `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`, a token made from the template *Edit Cloudflare Workers* and limited to this
+one account and to hoterp.ai. Both belong to the environment `website` of the repository (Settings, Environments), whose *Deployment
+branches* allow `main` alone. ⛔ Not to the secrets of the repository: a workflow on any branch can read those.

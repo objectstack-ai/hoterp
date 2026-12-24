@@ -2,12 +2,13 @@
 //
 //   src/docs/*.md     the manual inside the app   → /docs/stock/…, a chapter for each prefix (erp_stock_*, erp_trade_*)
 //   README.md         trying, installing, agents  → /docs/try, /docs/install, /docs/agents, /docs/change
+//                     and "no release yet"        → the home page, /docs, /docs/install
 //   docs/ROADMAP.md   the stages and their state  → the home page
 //   docs/images/      the screenshots             → /images
 //   content/          the pages only the site has
 //
 // It stops with a message when a file no longer has the shape it reads. A page that is quietly missing would be worse.
-import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -39,20 +40,21 @@ const pageOf = (file) => {
 
 /** Links as they work in the repository or in the app → links as they work on the site. */
 const relink = (text, from) =>
-  text.replace(/(?<!!)\[([^\]]+)\]\(([^)\s]+)\)/g, (whole, label, href) => {
+  text.replace(/(?<!!)\[([^\]]+)\]\(([^)\s]+)(?: "[^"]*")?\)/g, (whole, label, href) => {
     if (/^(https?:|mailto:|#)/.test(href)) return whole;
     // A screen of the running app. The site cannot open it.
     if (href.startsWith('/_console/')) return label;
     const [path, anchor] = href.split('#');
     const hash = anchor ? `#${anchor}` : '';
     const file = new URL(path, `file:///${from}`).pathname.slice(1);
+    if (!existsSync(join(repo, file))) fail(`${from}: ${href} leads nowhere`);
     if (!file.startsWith('src/docs/')) return `[${label}](${github}${file}${hash})`;
     const { chapter, page } = pageOf(file.slice('src/docs/'.length));
     return `[${label}](/docs/${chapter}/${page}${hash})`;
   });
 
 const chapters = new Map();
-for (const file of readdirSync(join(repo, 'src/docs')).filter((f) => /^[^.]+\.md$/.test(f))) {
+for (const file of readdirSync(join(repo, 'src/docs')).filter((f) => f.endsWith('.md') && !/\.[a-z]{2}(-[A-Z]{2})?\.md$/.test(f))) {
   const { chapter, page } = pageOf(file);
   const text = read(`src/docs/${file}`);
   const [, head, body] = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(text) ?? fail(`src/docs/${file} has no front matter`);
@@ -72,20 +74,33 @@ const readme = read('README.md');
 const section = (heading) => {
   const start = readme.indexOf(`\n## ${heading}\n`);
   if (start < 0) fail(`README.md has no section "${heading}"`);
-  const from = start + heading.length + 5;
-  const end = readme.indexOf('\n## ', from);
-  return relink(readme.slice(from, end < 0 ? undefined : end), 'README.md');
+  const lines = readme.slice(start + heading.length + 5).split('\n');
+  // A line that starts with ## inside a code block is a comment of the shell, not the next section.
+  let code = false;
+  const end = lines.findIndex((line) => {
+    if (line.startsWith('```')) code = !code;
+    return !code && line.startsWith('## ');
+  });
+  return relink(lines.slice(0, end < 0 ? undefined : end).join('\n'), 'README.md');
 };
 const page = (name, title, description, body) =>
   write(`docs/${name}.md`, `---\ntitle: ${title}\ndescription: ${description}\n---\n\n${body.trim()}\n`);
 
+// ── Before the first release ────────────────────────────────────────────────
+// The README says at its top that there is no release yet. While it does, the site says the same words.
+const notice = readme.split('\n## ')[0].split('\n').filter((line) => line.startsWith('> ')).map((line) => line.slice(2)).join(' ');
+const roadmap = read('docs/ROADMAP.md');
+if (Boolean(notice) !== roadmap.includes('No version is released yet'))
+  fail('README.md (the quotation at its top) and docs/ROADMAP.md ("Where it stands") disagree about whether a version is released');
+const quoted = notice && `> ${notice}\n\n`;
+
 page('try', 'Try the Demo Company', 'Start HotERP on your own computer, with a furniture maker’s stock in it.', section('Try it'));
-page('install', 'Install, Update and Back Up', 'Run HotERP for your company with Docker and PostgreSQL.', section('Install it for your company'));
+page('install', 'Install, Update and Back Up', 'Run HotERP for your company with Docker and PostgreSQL.', quoted + section('Install it for your company'));
 page('agents', 'Connect Your AI Agent', 'Let your own agent look things up and prepare drafts, under your permissions.', section('Work with your AI agent'));
 page('change', 'Change HotERP', 'Where the definitions of HotERP are, and how to check a change.', section('Change it'));
 
 // ── Pages of the site itself ────────────────────────────────────────────────
-cpSync(join(site, 'content'), join(out, 'docs'), { recursive: true });
+write('docs/index.md', readFileSync(join(site, 'content/index.md'), 'utf8').replace(/^(---\n[\s\S]*?\n---\n\n)/, (head) => head + quoted));
 write(
   'docs/meta.json',
   JSON.stringify({
@@ -94,7 +109,6 @@ write(
 );
 
 // ── The roadmap ─────────────────────────────────────────────────────────────
-const roadmap = read('docs/ROADMAP.md');
 const rows = (heading, columns) => {
   const text = roadmap.split(`\n## ${heading}\n`)[1]?.split('\n## ')[0] ?? fail(`docs/ROADMAP.md has no section "${heading}"`);
   const [header, , ...body] = text.split('\n').filter((line) => line.startsWith('|')).map((line) => line.split('|').slice(1, -1).map((cell) => cell.trim()));
@@ -110,6 +124,6 @@ const stages = [...content.values()]
     what,
     state: state.get(stage)?.[1] ?? fail(`docs/ROADMAP.md says nothing about "${stage}" under "Where it stands"`),
   }));
-write('roadmap.json', JSON.stringify(stages, null, 2));
+write('home.json', JSON.stringify({ notice: notice.replaceAll('**', ''), stages }, null, 2));
 
 console.log(`collect: ${[...chapters.values()].flat().length} pages of the manual, ${stages.length} stages`);

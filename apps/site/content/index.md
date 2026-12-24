@@ -14,4 +14,4 @@ description: Try it, install it, and keep your stock with it.
 | The administrator of the server | [Install, Update and Back Up](/docs/install) |
 | A developer | [Change HotERP](/docs/change) |
 
-The user manual is the one inside the app, under the question mark at the top right.
+The user manual is the one inside the app.

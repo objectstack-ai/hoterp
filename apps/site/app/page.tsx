@@ -5,11 +5,11 @@ import { Rush } from '@/components/rush';
 import { sizeOf } from '@/lib/image';
 import { baseOptions } from '@/lib/layout';
 import { site } from '@/lib/site';
-import stages from '@/.collected/roadmap.json';
+import { notice, stages } from '@/.collected/home.json';
 
 export const metadata: Metadata = { alternates: { canonical: '/' } };
 
-const TODAY = [
+const STOCK = [
   ['Receive, issue, transfer', 'By hand, by barcode or from a spreadsheet, in any unit you buy or sell in: a box of 200 screws or a drum of oil.', '/docs/stock/movements'],
   ['Batches and expiry dates', 'One button picks what expires first. Expired goods cannot be sold.', '/docs/stock/batches'],
   ['Counting', 'On screen or on paper, while others go on working.', '/docs/stock/counting'],
@@ -25,8 +25,8 @@ const LEAVING = [
   ['Stop changing the spreadsheet', 'From here on you enter what comes in and goes out. HotERP works out the rest.'],
 ] as const;
 
-function Screen({ name, alt, eager }: { name: string; alt: string; eager?: boolean }) {
-  return <img className="screen" src={`/images/${name}`} alt={alt} {...sizeOf(name)} loading={eager ? 'eager' : 'lazy'} />;
+function Screen({ name, alt }: { name: string; alt: string }) {
+  return <img className="screen" src={`/images/${name}`} alt={alt} {...sizeOf(name)} loading="lazy" />;
 }
 
 function Section({ title, children, id }: { title: string; children: React.ReactNode; id?: string }) {
@@ -47,8 +47,9 @@ export default function Home() {
         <header className="pt-16 pb-14 md:pt-24">
           <h1 className="display max-w-4xl text-[2.6rem] md:text-7xl">Know what is on the shelf. Never hand out what is not there.</h1>
           <p className="mt-7 max-w-2xl text-lg text-fd-muted-foreground md:text-xl">
-            HotERP is an open-source ERP for small manufacturers and traders, built in stages. Stock works today. You host it yourself.
+            HotERP is an open-source ERP for small manufacturers and traders, built in stages. {notice ? 'Stock comes first.' : 'Stock works today.'} You host it yourself.
           </p>
+          {notice && <p className="mt-6 max-w-2xl border-l-2 border-hot pl-4 text-fd-muted-foreground">{notice}</p>}
           <div className="mt-8 flex flex-wrap gap-3">
             <Link href="/docs/try" className="rounded-md bg-fd-foreground px-5 py-3 font-semibold text-fd-background hover:opacity-90">
               Run it on your computer
@@ -60,7 +61,7 @@ export default function Home() {
         </header>
         <div className="pb-16 md:pb-24">
           <div className="max-md:hidden">
-            <Screen eager name="on-hand.png" alt="The On Hand list of a furniture maker: each item with its code, warehouse, quantity and unit, and the batch and expiry date where the item has them." />
+            <Screen name="on-hand.png" alt="The On Hand list of a furniture maker: each item with its code, warehouse, quantity and unit, and the batch and expiry date where the item has them." />
           </div>
           {/* A list this wide cannot be read on a phone. A phone shows the phone. */}
           <div className="mx-auto max-w-[320px] md:hidden">
@@ -80,9 +81,9 @@ export default function Home() {
           </div>
         </Section>
 
-        <Section title="What it does today">
+        <Section title={notice ? 'What the first release does' : 'What it does today'}>
           <dl className="grid gap-x-12 md:grid-cols-2">
-            {TODAY.map(([name, text, href]) => (
+            {STOCK.map(([name, text, href]) => (
               <div key={name} className="border-t py-5">
                 <dt className="font-semibold">
                   <Link href={href} className="hover:text-hot">{name}</Link>
@@ -107,7 +108,7 @@ export default function Home() {
           </div>
         </Section>
 
-        <Section title="Leave your spreadsheet in four steps">
+        <Section title="How you leave your spreadsheet">
           <div className="grid items-start gap-12 md:grid-cols-[3fr_2fr]">
             <div>
               <ol>

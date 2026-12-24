@@ -17,6 +17,8 @@ jobs:
     name: Publish
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # Holds the two secrets and gives them to main alone. The step below is only a message: a branch can carry a copy without it.
+    environment: website
     defaults:
       run:
         working-directory: apps/site
