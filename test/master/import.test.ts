@@ -71,7 +71,10 @@ describe('Importing master data', () => {
 
     await load('masterData', 'erp_item_unit', 'Item,Unit,Holds (Base Units)\nHOOK,Box,20\n');
     expect(await load('masterData', 'erp_item_unit', 'Item,Unit,Holds (Base Units)\nHOOK,box,25\n')).toEqual({ created: 0, updated: 1, refused: [] });
-    expect(await only('erp_item_unit', { item: (await only('erp_item', { code: 'HOOK' })).id })).toMatchObject({ base_units_per_unit: 25 });
+    // Another unit of the same item is a record of its own.
+    expect(await load('masterData', 'erp_item_unit', 'Item,Unit,Holds (Base Units)\nHOOK,case,100\nHOOK,box,30\n')).toEqual({ created: 1, updated: 1, refused: [] });
+    const units = await room.rows('erp_item_unit', { item: (await only('erp_item', { code: 'HOOK' })).id });
+    expect(units.map(({ base_units_per_unit }) => Number(base_units_per_unit)).sort((a, b) => a - b)).toEqual([30, 100]);
   });
 
   it('saves codes in capitals, and finds a record only by the code as it is saved', async () => {
@@ -80,6 +83,15 @@ describe('Importing master data', () => {
     expect(await load('masterData', 'erp_item', 'Code,Name,Base Unit,Decimals\nlamp,Desk Lamp,piece,0\n')).toEqual({ created: 0, updated: 0, refused: [[1, 'A record with this Code already exists']] });
     expect(await load('masterData', 'erp_item_unit', 'Item,Unit,Holds (Base Units)\nlamp,box,4\n')).toEqual({ created: 0, updated: 0, refused: [[1, expect.stringContaining('lamp')]] });
     expect((await only('erp_item', { code: 'LAMP' })).name).toBe('Lamp');
+  });
+
+  it('refuses a batch and an item group that are there already', async () => {
+    const batches = [`Item,Batch Number,Expires On\nGLUE,TWICE,2027-03-31\n`, { mapping: { Item: 'item', 'Batch Number': 'batch_number', 'Expires On': 'expires_on' } }] as const;
+    const groups = ['Name\nTwice\n', { mapping: { Name: 'name' } }] as const;
+    for (const [object, [csv, how]] of [['erp_batch', batches], ['erp_item_group', groups]] as const) {
+      expect(await load('masterData', object, csv, how)).toEqual({ created: 1, updated: 0, refused: [] });
+      expect(await load('masterData', object, csv, how)).toEqual({ created: 0, updated: 0, refused: [[1, expect.stringContaining('already exists')]] });
+    }
   });
 
   it('takes a unit by its names in capital or small letters, and by its code', async () => {
