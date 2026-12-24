@@ -37,7 +37,7 @@ the commit `049286f`. After it came only the mark in the menu, one sentence in C
   What the assistant reads goes to the company that runs it.
 - **200 lines at once.** *Edit* refuses to save when 200 lines or more were changed or added in it; 199 are fine. Save in between, or import
   the lines.
-- **A new code** for an item with many batches takes a moment, up to 15 seconds with 1,000 of them.
+- **A new code** for an item with many batches takes a moment, up to 10 seconds with 1,000 of them.
 - **On a Chinese screen** the goods inside a message that names several are listed in English, and the low stock notices are in English.
 
 ### If you installed HotERP before the first release

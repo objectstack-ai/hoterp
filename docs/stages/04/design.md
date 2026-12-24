@@ -567,11 +567,12 @@ Details and conditions are in [`trials.md`](trials.md).
 
 - Release, Reopen, Finish, Cancel, Change Dates, Issue, Return, Reserve and Free Materials take their own work order and no other
   document: a sales order line or another order's material is only read. Make What Is Missing takes the order it is pressed on.  Deleting
-  a sales order line or a material empties the link on the work orders that name it by a write to each of them. A sales order comes before
+  a sales order line or a material empties the link on the work orders that name it by a write to each of them, sorted by id. A sales order comes before
   all work orders. Who deletes materials, also with *Load Bill* or with their draft order, reads first what names them: lines of purchase
   orders, lines of requests, work orders. It takes the documents of those in the order of step 2, each kind sorted by id, its own order
   among the work orders; reads the links again, and starts over if they have changed, as a report does. Only then the links are emptied
-  (rule 107) and the materials deleted. So no line is written while another holds its document.
+  (rule 107) and the materials deleted. So no line that names a material is written while another
+  holds its document.
 - Missing balance rows and a missing batch are created before the transaction, after the document was checked once. If posting is
   then refused, an empty batch may stay; the next report uses it.
 - Activate takes the item by a write that changes nothing, then retires, then activates. The unique key of the active version is a
@@ -580,7 +581,8 @@ Details and conditions are in [`trials.md`](trials.md).
   the draft is a started one.
 - Two bills activated at the same moment can make each other's product. That is accepted, as for item groups in stage 1: whatever
   follows bills stops at an item it has already seen.
-- Every change of a draft's lines writes to its document, as rule 8 has it.
+- Every change of a draft's lines writes to its document, as rule 8 has it. For a deleted material that write is the one that takes its own
+  order above, in its place among the work orders and not before them.
 - Everyone who reports for one order waits for the one before: about 0.2 s each.
 
 ## Built from metadata

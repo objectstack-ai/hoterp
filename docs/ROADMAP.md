@@ -45,8 +45,8 @@ for their empty objects and first trials, those of [equipment](https://github.co
 The website shows the column *In short*.
 
 A stage may be designed while an earlier one is still being built. Its code may be written while the stage before it is being accepted, and
-is merged once that one is released, so that no release holds half of the next stage. The first release waits for the platform, so stage 2 is
-merged before it: that release is made from stage 1 as it was accepted, or holds stage 2 as well when that has been accepted by then. The next code is stage 2, then equipment, then the
+is merged once that one is released, so that no release holds half of the next stage. The first release waits for the platform, so the
+orders of stage 2 are merged before it and are released with it, once they are accepted too. The next code is stage 2, then equipment, then the
 main part of production, because they change some of the same files.
 
 ## Whose design each stage follows
