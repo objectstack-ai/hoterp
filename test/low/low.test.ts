@@ -205,6 +205,24 @@ describe('Running low', () => {
     await room.check();
     expect(await room.rows('erp_reorder_level', { id: level })).toEqual([first]);
   });
+
+  it('puts a wrong copy of the item code right, which is not a change of what it finds', async () => {
+    const level = await room.level('DESK', 'MAIN', 20, 60);
+    await room.check();
+    const [first] = await room.rows('erp_reorder_level', { id: level });
+    await room.engine.update('erp_reorder_level', { item_code: 'OLD' }, { where: { id: level }, multi: true, context: { isSystem: true } });
+    await room.check();
+    const [{ item_code, checked_at }] = await room.rows('erp_reorder_level', { id: level });
+    expect([item_code, checked_at]).toEqual(['DESK', first.checked_at]);
+  });
+
+  it('gives a balance of before the update the code of its item', async () => {
+    await room.haveDesks(5);
+    await room.engine.update('erp_stock_balance', { item_code: null }, { where: { on_hand: 5 }, multi: true, context: { isSystem: true } });
+    expect((await room.rows('erp_stock_balance')).map(({ item_code }) => item_code)).toEqual([null]);
+    await room.check();
+    expect((await room.rows('erp_stock_balance')).map(({ item_code }) => item_code)).toEqual(['DESK']);
+  });
 });
 
 // Rule 24: a batch can be used through its last day, where the company is. 14 hours ahead of UTC and 12 behind it, at least one is on

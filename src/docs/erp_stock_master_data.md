@@ -35,6 +35,9 @@ Think about base unit, decimals and batches before the first receipt. **Once an 
 quantity in its history was written with them. If one of them was wrong, make the item inactive, enter a new item, issue what is left of the
 old one and receive it as the new one.
 
+The code may change at any time. Change it on the page of the item: its stock, its reorder levels and its history then show the new one.
+An import cannot change a code, because it finds an item by it: a row with another code makes a new item.
+
 ### Other Units
 
 An item is often bought in another unit than it is kept in. Under **Other Units**, press **Add** while you enter
