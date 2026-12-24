@@ -31,6 +31,9 @@ start page and open **Setup**. Under **Access & Sharing › Position Holders** p
 your name and press **Confirm**.
 Give your colleagues their positions, such as *Stock Clerk*, on the same page.
 
+Before the first posting, set your company's time zone in **Setup**, under **Settings › Localization**. HotERP reads it there and does not
+see one that is set by the environment variable `OS_LOCALIZATION_TIMEZONE`.
+
 ## Work on it
 
 ```bash
