@@ -18,6 +18,8 @@ export const BEYOND_STOCK_NOTICES = `${BEYOND_STOCK}
         if (some.length < 1000) break;
         last = some[some.length - 1].id;
       }
+      // Read anew where a notice is: what the check found usable there is older than what is reserved now.
+      for (const notice of written) usableAt.delete(placeOf(notice));
       const untold = new Map((await beyondStock(today, {}, usableAt)).map((place) => [placeOf(place), place]));
       for (const { id, item, warehouse, told, created_at } of written) {
         const remove = (condition) => Beyond.delete({ multi: true, where: { id: { $in: [id] }, ...condition } });

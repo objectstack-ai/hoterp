@@ -11,6 +11,7 @@ export const ReservedBeyondNotice = ObjectSchema.create({
   pluralLabel: 'Reserved Beyond Stock Notices',
   description: 'What the keeper of a warehouse is told when more of an item is reserved than can be used.',
   icon: 'bell-ring',
+  managedBy: 'engine-owned', // or an administrator could write one, and the keeper would be told of nothing
   sharingModel: 'public_read_write',
   ownership: 'none',
   enable: { activities: false, feeds: false },

@@ -10,7 +10,7 @@ const SHARE_OUT = `
 const started = Date.now();
 const Order = ctx.api.object('erp_sales_order');
 const Line = ctx.api.object('erp_sales_order_line');
-const today = (await dayWhereTheCompanyIs())(started);
+const dayOf = await dayWhereTheCompanyIs();
 const waiting = { status: 'confirmed', reserve_stock: 'when_confirmed' };
 
 const linesThatWait = async () => {
@@ -28,6 +28,7 @@ const linesThatWait = async () => {
 };
 /** Answers how much is still free at the line's place, or undefined when its order does not wait any more. */
 const serve = ({ id, sales_order }) => ctx.api.transaction(async () => {
+  const today = dayOf(Date.now()); // a run may go on past midnight
   if ((await Order.update({ status: 'confirmed' }, { multi: true, where: { id: sales_order, ...waiting } })) !== 1) return undefined;
   const line = await Line.findOne({ where: { id } });
   if (!line || !waitsFor(line)) return undefined;
@@ -40,18 +41,19 @@ const serve = ({ id, sales_order }) => ctx.api.transaction(async () => {
 }, { require: true });
 
 let failed;
-for (let served = 1; served > 0;) {
+const late = () => Date.now() - started > 480_000;
+for (let served = 1; served > 0 && !late();) {
   served = 0;
   const lines = await linesThatWait();
   const places = placesOf(lines);
-  const [usable, reserved] = [await usableIn(places, today), await reservedIn(places)];
+  const [usable, reserved] = [await usableIn(places, dayOf(Date.now())), await reservedIn(places)];
   const isFree = new Set(places.map(placeOf).filter((place) => (usable.get(place) || 0) > (reserved.get(place) || 0)));
   const queue = await inTurn(lines.filter((line) => isFree.has(placeOf(line))));
   await createMissingBalances([], placesOf(queue));
   for (const line of queue) {
     if (!isFree.has(placeOf(line))) continue;
     // The next run starts from the top, so that nobody who comes later is served first.
-    if (Date.now() - started > 480_000) return;
+    if (late()) break;
     try {
       const { taken, wanted } = (await serve(line)) || {};
       if (taken) served++;
@@ -75,8 +77,9 @@ const { timeoutMs: _, ...body } = postingBody(RESERVING + SHARE_OUT);
  * A run goes on while it can serve somebody, and stops by itself after eight minutes. Several servers on one database may run it at the same moment:
  * each line is read again when its order and its goods are held, so what is free is given once.
  *
- * ⚠ It is switched off until the app is on a version of the platform that gives the body of a job a transaction (objectstack-ai/objectstack#44521 and
- * hoterp#129): on 19.0.0 the platform refuses the first line, and nothing is written. Part 2A is not accepted before this job runs.
+ * ⛔ It is switched off until the app is on a version of the platform that gives the body of a job a transaction (objectstack-ai/objectstack#44521 and
+ * hoterp#129). 19.0.0 runs it without one and does not say so: it would hold no lock, and could give the same goods to two orders. Only `enabled: false`
+ * protects the stock there. Part 2A is not accepted before this job runs.
  */
 export const ShareOutFreeStock = defineJob({
   name: 'erp_share_out_free_stock',

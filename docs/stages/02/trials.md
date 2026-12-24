@@ -103,7 +103,7 @@ At 1,000,000 ledger rows and 100,000 order lines, 5,000 of them waiting (`test/f
 - **One run of rule 43 with 5,000 waiting lines**, as an action, because a job has no transaction yet: 0.6 s when nothing is free, 10 s when
   200 lines can be served, about 48 ms for each. When all could be served the probe stopped at 20 s with about 410 served, which would give the last of 5,000 lines its stock
   two hours after a very large receipt. **So a run goes on while it can serve, up to eight minutes**, of the ten a job may run. The target is 5,000 lines within
-  5 minutes: at 48 ms each they take 4.
+  8 minutes: at 48 ms each they take 4.
 - **The job as it is built** (#153), measured as an action in runs of 20 s (`test/trials/orders/share-out.test.ts`): nothing free 1.0 s, 200 lines 20 s,
   **all 5,000 lines 5.9 minutes**, 71 ms for each (target 8 minutes for one run). The longest transaction was open for 0.23 s (target 5 s). Each run went on
   where the one before had stopped, in the order of rule 43, and no line was written twice. Of the 71 ms the database takes less than 10. The rest is the platform

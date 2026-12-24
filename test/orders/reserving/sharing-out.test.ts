@@ -77,6 +77,19 @@ describe('Sharing out what has become free', () => {
       expect({ a: ofA, b: ofB, free: await room.free('DESK') }).toEqual(expected);
     });
 
+  it('of two orders promised for the same day, the one that was confirmed first comes first, also with the higher number', async () => {
+    const drafts = [];
+    for (let i = 0; i < 2; i++) drafts.push(await room.draftOrder('sales', { with: 'NORTH', lines: [{ item: 'DESK', quantity: 5, promised_on: day(3) }] }));
+    const [lower, higher] = drafts;
+    expect(lower.number < higher.number).toBe(true);
+    await room.did('sales', 'confirm', higher);
+    await new Promise((done) => setTimeout(done, 5));
+    await room.did('sales', 'confirm', lower);
+    await room.desks(6);
+    await room.shareOut();
+    expect(await room.reserved({ line: higher.lines[0] }, { line: lower.lines[0] })).toEqual([5, 1]);
+  });
+
   it('EX-02-57 Between two runs of the job', async () => {
     const a = await room.sold(5);
     await room.desks(5);
@@ -168,5 +181,24 @@ describe('Sharing out what has become free', () => {
     expect(await room.reserved(first, second, { line: oil })).toEqual([0, 0, 2]);
     await room.shareOut();
     expect(await room.reserved(first, second)).toEqual([3, 1]);
+  });
+
+  it('looks again when it is through, and gives out what has come in meanwhile', async () => {
+    const [desk, oil] = [await room.sold(3), await room.sold(1, { lines: [{ item: 'OIL', quantity: 2 }] })];
+    await room.desks(3);
+    const engine = room.stack.kernel.getService<any>('objectql');
+    const find = engine.find;
+    let looked = 0;
+    const watched = vi.spyOn(engine, 'find').mockImplementation(async function (this: unknown, ...given: any[]) {
+      // What the job asks for when it begins a round.
+      if (given[0] === 'erp_sales_order_line' && given[1]?.where?.open_quantity && ++looked === 2) await room.receive('MAIN', [{ item: 'OIL', quantity: 2 }]);
+      return find.apply(engine, given);
+    });
+    try {
+      await room.shareOut();
+    } finally {
+      watched.mockRestore();
+    }
+    expect(await room.reserved(desk, oil)).toEqual([3, 2]);
   });
 });

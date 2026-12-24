@@ -108,17 +108,20 @@ describe('The notice of too much reserved', () => {
     expect((await room.told(2)).filter(({ to }) => to === 'manager@example.com')).toHaveLength(1);
   });
 
-  it('goes to the administrators when the keeper cannot read it', async () => {
+  it.each(['is banned', 'does not belong to the organization any more'])('goes to the administrators when the keeper %s', async (why) => {
     await tooMuch();
     const [manager] = await room.rows('sys_user', { email: 'manager@example.com' });
     const ban = (banned: boolean) => room.engine.update('sys_user', { id: manager.id, banned }, room.system);
-    await ban(true);
+    const keptBy = (keeper: string) => room.engine.update('erp_warehouse', { id: room.idOf('MAIN'), keeper }, room.system);
+    if (why === 'is banned') await ban(true);
+    else await keptBy((await room.engine.insert('sys_user', { name: 'Gone', email: 'gone@example.com' }, room.system)).id);
     await room.check();
     const told = await room.told(1);
     await ban(false);
+    await keptBy(manager.id);
     expect(told.map(({ title }) => title)).toEqual(told.map(() => TITLE));
     expect(told.length).toBeGreaterThan(0);
-    expect(told.map(({ to }) => to)).not.toContain('manager@example.com');
+    for (const { to } of told) expect(['manager@example.com', 'gone@example.com']).not.toContain(to);
     expect((await room.notices())[0].keeper).toBe(null);
   });
 

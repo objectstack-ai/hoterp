@@ -51,6 +51,22 @@ describe('Sharing out what has become free with several people at once', () => {
     }
   }, 120_000);
 
+  it('beside Confirm of another order it gives what has come in to one of the two', async () => {
+    for (let round = 0; round < 8; round++) {
+      const goods = await Promise.all([1, 2, 3, 4].map(() => newItem()));
+      for (const item of goods) await sold(item, 10);
+      for (const item of goods) await comesIn(item, 10);
+      // One order for each item, so that some are confirmed while the job is at that very item.
+      const others = await Promise.all(goods.map((item) => room.draftOrder('sales', { with: 'SOUTH', lines: [{ item, quantity: 10 }] })));
+      const answers = await Promise.all([
+        room.shareOut(),
+        ...others.map((order, i) => later(i * 60 + round * 15).then(() => room.act('sales', 'confirm', order, {}, sellers[i]))),
+      ]);
+      expect(outcomes(answers)).toEqual({ ok: 5 });
+      for (const item of goods) expect(await room.free(item), `${item}, round ${round}`).toBe(0);
+    }
+  }, 180_000);
+
   it('two servers that share out at the same moment give what is free once, and to whose turn it is', async () => {
     for (let round = 0; round < 4; round++) {
       const goods = [await newItem(), await newItem(), await newItem()];

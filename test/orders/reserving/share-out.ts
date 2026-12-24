@@ -7,7 +7,7 @@ type Kernel = Awaited<ReturnType<typeof openGoods>>['stack']['kernel'];
 
 /**
  * Runs the job of rule 43 once, in this process. It is what the platform does from objectstack-ai/objectstack#44521 on: the body gets the engine as the
- * system, with transactions. 19.0.0 gives it none, so the job is switched off and `trigger()` could only fail. ⛔ Once the app is on a version with that
+ * system, with transactions. 19.0.0 gives it none, so the job is switched off and `trigger()` would run it without a lock. ⛔ Once the app is on a version with that
  * repair, this triggers the job itself.
  */
 export const shareOut = async (kernel: Kernel) => {
