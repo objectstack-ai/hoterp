@@ -22,6 +22,11 @@ export const activeEquipment = {
 
 /** Where a step or a part stands in its list, and what a message calls its line. The grid writes it when rows are dragged, and the hook when it is empty. */
 export const position = { type: 'number' as const, label: 'Line', scale: 0, min: 1 };
+/** The last place given to a step and to a part of a plan or a job. Only the hook of the line reads and writes them. */
+export const lastPlaces = {
+  last_step: { type: 'number' as const, label: 'Last Step', scale: 0, defaultValue: 0, readonly: true, hidden: true },
+  last_part: { type: 'number' as const, label: 'Last Part', scale: 0, defaultValue: 0, readonly: true, hidden: true },
+};
 
 /** What to do or to check, on a plan and on a job. */
 export const whatToDo = { type: 'text' as const, label: 'What to Do or Check', required: true, maxLength: 500 };

@@ -4,7 +4,7 @@ Measured on 2026-12-24 by the design session with ObjectStack 19.0.0, Node 22 an
 users over HTTP and the test kit (`test/kit`). Trial objects and bodies were added to a throwaway copy of the app. They show what the
 platform does, not that the rules are built: the trial had no meter replacement, no calendar arithmetic and no standstill entered by hand.
 The two new sets did not exist: a stock clerk stood in for the technician, and a stock manager for the maintenance manager.
-Nothing was looked at in a browser.
+Nothing was looked at in a browser. The skeleton PR has repeated the races and answered what was left open ([below](#what-the-skeleton-pr-tried)).
 
 ## Several at once
 
@@ -68,3 +68,77 @@ job. It is filed with the platform as
 
 Steps are copied when the job is made. In the trial, plans were saved first and their steps a moment later, and the check, running every 3
 seconds, made some jobs in between without all the steps. A plan is therefore saved together with its steps, or loaded as inactive.
+
+## What the skeleton PR tried
+
+Measured on 2026-12-24 by the skeleton card ([#93](https://github.com/objectstack-ai/hoterp/issues/93)) with the same versions, on another machine of 4
+processors, against the real objects, rights, hooks and the new sets. Rules that are not written yet are stood in for by probes of the same writes
+(`test/trials/equipment/probes.ts`), so the times are what the platform needs and not what the finished rules will take. Measure again with
+`pnpm test:trials test/trials/equipment`. The screens were looked at by hand, with the size and the touch of a phone where it says so.
+
+### Speed
+
+At 2,000 machines, 5,000 plans with 8 steps and 2 parts each, 100,000 jobs of which 1,500 are not finished, and 10,000 standstills (`loadMaintenance` in
+`test/fixtures/volume.ts`).
+
+| | Measured | Target |
+|---|---|---|
+| The hourly check when nothing is due | 0.08 to 0.14 s | 5 s |
+| 200 jobs with 8 steps, 2 parts and a notice each, one server | 37 to 38 s | 60 s |
+| The same while three servers check at once | 55 to 57 s | 60 s |
+| Report a Fault | 0.25 to 0.46 s | 1 s |
+| Finish | 0.2 to 0.4 s | 1 s |
+| The lists of jobs, plans and machines | 0.01 to 0.13 s | 2 s |
+| The calendar of one month | 0.04 s | 2 s |
+| Standstills by month, over all 10,000 | 0.2 s | 2 s |
+
+Three servers made 200 jobs, 1,600 steps, 400 parts and 200 notices: none twice, no refused key and no deadlock. **They are slower than one**, and near the target,
+because each tries every plan and waits for the one that has it. A check that looks once more just before it inserts, and begins somewhere else than the others,
+does less for nothing (card 3).
+
+### Several at once, and in one go
+
+| Tried | Answer |
+|---|---|
+| A plan with its steps and parts saved in one go, as the form does | **Yes**, all or nothing: with a unit the item does not have in one part, nothing is saved. The lines are numbered 1, 2 |
+| 20 such plans that are due at once, saved while the check runs every 3 seconds | each job has all 8 steps. So only an import, which brings plans and steps in two files, still needs the plan to be inactive |
+| The plan's hook takes the plan's own row first; 10 people save the plan while its job is finished | *next due on* right in 5 of 5 |
+| 20 press Make Job Now on one plan | 1 job, 19 told that it has one |
+| 20 employees report one machine as standing still | 20 repairs, 1 standstill, 3 of 3 |
+| Two people change lines of one job, or one while another finishes it | each sees what the other saved (`test/postgres/maintenance-lines.test.ts`). **A hook takes the line again after it has waited**: `ctx.previous` is from before |
+| Steps or parts imported in one file | The rows of one import do not see each other, so all got the place 1. **Built:** the plan and the job remember the last place given. The same goes for the limit of 100 steps: count with `last_step` too, not only the rows that are there (card 3) |
+
+### Notices
+
+| Tried | Answer |
+|---|---|
+| A notice row written in a transaction that is rolled back | nobody is told, and the row is gone, 5 of 5. One that is committed is told once |
+| Does an inbox notice reach a phone on which the app is not open? | **No.** The inbox shows it when the app is opened, with the number of unread ones on the bell. The browser app asks for no push messages. The platform sends them only to the ObjectStack app for phones, when the stack requires `push` and the server is bound to the ObjectStack cloud or has keys of its own from Apple and Google. HotERP does not require it, so the manual says that a technician has to look. To add it is a setting of the installation and one more channel in the flow, no new rule |
+
+### Rights, pictures, certificates
+
+| Tried | Answer |
+|---|---|
+| The certificate checked in the body of Finish | **Yes**: without one it is refused, and the body reads the file's name and who uploaded it from `sys_file`. An employee can open it on the job |
+| An id of a file that does not exist, in a form | refused by the platform, 400. In an action it is still saved, as measured above, so the body checks it |
+| The picture in Report a Fault on a phone | **Yes**: the button asks the phone for a picture, a small one shows in the dialog, and it is saved on the job |
+
+### Parts
+
+| Tried | Answer |
+|---|---|
+| A draft line, or the whole draft, deleted by a stock clerk while its part belongs to a done job | **Refused, 403.** The platform empties the link with the rights of who deletes, and a clerk may not change a job. **Built:** the hook of the movement line empties it first, as the system. Then both are deleted and the link is empty. By hand the part of a done job still cannot be changed, 409 |
+| Parts used as one number, taken less brought back | **Not possible in 19.0.0.** Whether a line was taken or brought back stands on its movement, and a measure cannot be limited by a field of the movement. A limit on the whole dataset can, so reversed movements are left out. Used is therefore **two rows, issue and receipt**, right beyond 1,000 movements too. The report is a plain table: the totals of a summary or a matrix would add both rows, and pieces to litres |
+
+### Screens
+
+| Tried | Answer |
+|---|---|
+| A dialog field that shows only while the machine stands still | **Not possible in 19.0.0**: the condition of a dialog field does not see the record, and the field is shown when its condition fails. **Built:** Start and Finish always ask, and what is chosen beforehand ends nothing and begins nothing. A later version can ask the action before it opens its dialog (objectstack-ai/objectstack#44049) |
+| Steps ticked in the line grid on a phone | **Yes**: tap *Result*, choose, and one Save for all of them. A long step is cut off in the grid |
+| The steps on the page of a job | They came in any order until each kind of line had a view of its own that sorts by place. **Built** for steps and parts of jobs and plans |
+| *My Maintenance Jobs* in the order of the design | **Yes**: machine stands still, overdue, then by day. On a computer the first are red and the overdue ones amber. **On a phone the cards have no color and do not say why a job is on top**: they show number, subject, machine and status |
+| The calendar for one person | **Yes**, by the filter *Assigned To* above it. It found nobody until the field named `sys_user` as what it refers to. A phone opens the calendar on one day, with the same filter |
+| Standstills by month in the time zone of the organization | **Yes**: EX-06-37 in New York gives 9.5 hours in June with 2 breakdowns and nothing in July, where UTC would divide them |
+| The job sheet to print | Steps and parts in their order with an empty column for the result, for the technician too, under ⋯ |
+| Machines, plans, steps and parts from a spreadsheet, by who has only the new set | **Yes** (`test/equipment/import.test.ts`). Steps find their plan by its name, so two plans of one name are refused with a clear message: in the file each plan needs a name of its own |

@@ -2,7 +2,7 @@ import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
 import { notBuiltYet } from './not-built-yet.js';
 
-/** Card 4: rule 162. For everybody who sees the machine: it asks for no capability. */
+/** Card 4: rule 162. For everybody who sees the machine: it asks for no capability. It also asks whether the machine stands still when it does already: src/maintenance/runs-again.ts says why. */
 export const ReportMaintenanceFault = defineAction({
   name: 'erp_report_maintenance_fault',
   label: 'Report a Fault',
@@ -18,8 +18,8 @@ export const ReportMaintenanceFault = defineAction({
   params: [
     { name: 'what', label: 'What Is Wrong', type: 'textarea', required: true },
     { name: 'picture', label: 'Picture', type: 'image', helpText: 'Take one or choose one, if it helps.' },
-    { name: 'stands_still', label: 'The Machine Stands Still', type: 'boolean', defaultValue: false, visible: P`record.standing_still_since == null` },
-    { name: 'since', label: 'Standing Still Since', type: 'datetime', helpText: 'Leave empty for now.', visible: P`record.standing_still_since == null` },
+    { name: 'stands_still', label: 'The Machine Stands Still', type: 'boolean', defaultValue: false, helpText: 'So that it cannot be used.' },
+    { name: 'since', label: 'Standing Still Since', type: 'datetime', helpText: 'Leave empty for now.' },
   ],
   successMessage: '{{ result.job_number }} is reported.',
   outcomeMessages: { others: '{{ result.job_number }} is reported. These repairs of the machine are not finished yet: {{ result.others }}.' },

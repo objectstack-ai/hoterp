@@ -1,6 +1,6 @@
 import { F, P, cel } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
-import { activeEquipment, JOB_CLOSED_STATES } from './maintenance-fields.js';
+import { activeEquipment, JOB_CLOSED_STATES, lastPlaces } from './maintenance-fields.js';
 
 const FROM_A_PLAN = P`has(record.plan) && record.plan != null`;
 const CANCELLED = P`has(record.status) && record.status == 'cancelled'`;
@@ -80,7 +80,8 @@ export const MaintenanceJob = ObjectSchema.create({
     // Since when: a job that is overdue again is told again, so this is part of the key of its notice (rule 174).
     overdue_since: { type: 'datetime', label: 'Overdue Since', readonly: true, visibleWhen: P`has(record.overdue) && record.overdue == true` },
     planned_for: { type: 'date', label: 'Planned For', required: true, defaultValue: cel`today()`, inlineHelpText: 'When somebody means to do it. The calendar shows this day.' },
-    assigned_to: { type: 'user', label: 'Assigned To', deleteBehavior: 'set_null' },
+    // PLATFORM-GAP: a user field says `reference` where a list has a quick filter for it. Without one, the filter of 19.0.0 finds nobody (docs/stages/06-equipment/trials.md).
+    assigned_to: { type: 'user', label: 'Assigned To', reference: 'sys_user', deleteBehavior: 'set_null' },
     waiting_for: {
       type: 'select',
       label: 'Waiting For',
@@ -136,6 +137,7 @@ export const MaintenanceJob = ObjectSchema.create({
     machine_stands_still: { type: 'boolean', label: 'Machine Stands Still', readonly: true, defaultValue: false },
     // A body is not told what day it is where the company is, but a formula knows.
     today: { type: 'formula', label: 'Today', returnType: 'date', expression: F`today()`, hidden: true },
+    ...lastPlaces,
   },
   indexes: [
     { fields: ['plan', 'plan_job_number'], unique: 'organization' }, // the second lock of rule 159

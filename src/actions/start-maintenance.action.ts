@@ -17,10 +17,7 @@ export const StartMaintenance = defineAction({
   description: 'A job that nobody has yet becomes yours.',
   submitText: 'Start',
   params: [
-    {
-      name: 'stands_still', label: 'The Machine Stands Still for the Work', type: 'boolean', defaultValue: false,
-      visible: P`record.machine_stands_still != true`, helpText: 'Yes begins a standstill now.',
-    },
+    { name: 'stands_still', label: 'The Machine Stands Still for the Work', type: 'boolean', defaultValue: false, helpText: 'Begins a standstill now, unless it stands still already.' },
   ],
   successMessage: '{{ record.job_number }} is in progress.',
   refreshAfter: true,

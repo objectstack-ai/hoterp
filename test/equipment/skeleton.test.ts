@@ -130,7 +130,7 @@ describe('Machines, plans and maintenance jobs', () => {
     // Dragged to the front, as the grid writes it.
     expect(await save('technician', 'erp_maintenance_job_step', last.id, { position: 1 })).toMatchObject({ ok: true });
     await room.create('technician', 'erp_maintenance_job_step', { maintenance_job: job.id, what: 'D' });
-    expect((await room.stepsOf('erp_maintenance_job', job.id)).map(({ position, what }) => `${position} ${what}`)).toEqual(expect.arrayContaining(['1 C', '3 D']));
+    expect((await room.stepsOf('erp_maintenance_job', job.id)).map(({ position, what }) => `${position} ${what}`)).toEqual(expect.arrayContaining(['1 C', '4 D']));
   });
 
   it('a plan makes its job fewer days before than it has between two dates (EX-06-17, but for what a meter needs)', async () => {

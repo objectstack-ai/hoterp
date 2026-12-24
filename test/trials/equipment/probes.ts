@@ -122,10 +122,10 @@ return ctx.api.transaction(async () => {
   const machine = await takeMachine(job.equipment);
   const steps = await ctx.api.object('erp_maintenance_job_step').find({ where: { maintenance_job: job.id }, limit: 200 });
   const open = steps.filter(({ result }) => !result);
-  const missing = open.length ? [{ reason: 'result' }] : [];
+  const missing = open.length ? [{ reason: 'result', params: { steps: open.map(({ what }) => what).join(', ') } }] : [];
   const file = job.certificate && (await ctx.api.object('sys_file').findOne({ where: { id: typeof job.certificate === 'object' ? job.certificate.id : job.certificate } }));
-  if (plan && plan.certificate_required && !file) missing.push({ reason: 'certificate' });
-  if (missing.length) throw { code: 'JOB_INCOMPLETE', params: { job: job.job_number, steps: open.map(({ what }) => what).join(', ') }, reasons: missing.map((why) => ({ ...why, params: {} })) };
+  if (plan && plan.certificate_required && !file) missing.push({ reason: 'certificate', params: {} });
+  if (missing.length) throw { code: 'JOB_INCOMPLETE', params: { job: job.job_number, steps: '' }, reasons: missing };
   const done_on = input.done_on || String(job.today).slice(0, 10);
   await ctx.api.object('erp_maintenance_job').update({ id: job.id, status: 'done', done_on, work_done: input.work_done ?? null, hours_worked: input.hours_worked ?? null });
   if (plan) await ctx.api.object('erp_maintenance_plan').update({ id: plan.id, ...(await nextDue(plan)) });

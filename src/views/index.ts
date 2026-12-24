@@ -30,3 +30,7 @@ export { EquipmentStandstillViews } from './equipment-standstill.view.js';
 export { EquipmentViews } from './equipment.view.js';
 export { MaintenanceJobViews } from './maintenance-job.view.js';
 export { MaintenancePlanViews } from './maintenance-plan.view.js';
+export { MaintenanceJobStepViews } from './maintenance-job-step.view.js';
+export { MaintenanceJobPartViews } from './maintenance-job-part.view.js';
+export { MaintenancePlanStepViews } from './maintenance-plan-step.view.js';
+export { MaintenancePlanPartViews } from './maintenance-plan-part.view.js';

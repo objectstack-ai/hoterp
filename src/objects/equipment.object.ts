@@ -32,6 +32,7 @@ export const Equipment = ObjectSchema.create({
     responsible: {
       type: 'user',
       label: 'Maintained By',
+      reference: 'sys_user',
       required: true,
       deleteBehavior: 'restrict',
       inlineHelpText: 'Who gets the fault reports of this machine, and the jobs of a plan without a technician.',
