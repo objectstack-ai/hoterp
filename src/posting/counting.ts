@@ -1,6 +1,8 @@
+import { LINE_CHECKS } from './lines.js';
+
 /**
  * What Post and Work Out Differences of a count share: rules 10, 12, 15, 19 to 22. The source text goes in front of their sources, after the
- * posting routine, whose functions it uses. ⛔ Never copy it by hand.
+ * posting routine, whose functions it uses, and has those of lines.ts in it. ⛔ Never copy it by hand.
  *
  * - `readCount()` reads the count and checks all that needs no ledger. It answers the counted lines, each with the moment it was counted
  *   and that day as its `date`.
@@ -13,7 +15,7 @@
  * What the system held is what is on hand less what was posted since. The two are read one after the other, so they fit together only
  * when nobody can change these balances meanwhile.
  */
-export const COUNTING = `
+export const COUNTING = `${LINE_CHECKS}
 const Count = ctx.api.object('erp_stock_count');
 const Line = ctx.api.object('erp_stock_count_line');
 const id = ctx.recordId;
@@ -28,14 +30,12 @@ const readCount = async () => {
   const today = String(count.today).slice(0, 10);
   if (today !== asked && today !== dayOf(new Date())) throw { code: 'TIME_ZONE_NOT_IN_SETTINGS' };
   const { count_number: document, counted_at } = count;
-  const warehouse = await ctx.api.object('erp_warehouse').findOne({ where: { id: count.warehouse } });
-  if (warehouse.active === false) throw { code: 'WAREHOUSE_INACTIVE', params: { warehouse: warehouse.code } };
+  const warehouses = await byId('erp_warehouse', [count.warehouse]);
+  refuseInactive(warehouses);
+  const warehouse = warehouses.get(count.warehouse);
   if (counted_at && Date.parse(counted_at) > Date.now()) throw { code: 'DATE_IN_FUTURE', reason: 'counted_at' };
 
-  const all = await Line.find({ where: { stocktake: id }, orderBy: [{ field: 'line_number', order: 'asc' }], limit: 501 });
-  if (!all.length) throw { code: 'NO_LINES', params: { document } };
-  if (all.length > 500) throw { code: 'TOO_MANY_LINES', params: { document, lines: String(await Line.count({ where: { stocktake: id } })) } };
-  const counted = all.filter((line) => line.counted_quantity != null);
+  const counted = (await linesToPost(Line, { stocktake: id }, document)).filter((line) => line.counted_quantity != null);
   if (!counted.length) throw { code: 'NOTHING_COUNTED', params: { document } };
 
   const items = await byId('erp_item', counted.map((line) => line.item));
@@ -43,10 +43,7 @@ const readCount = async () => {
   const lines = counted.map((line) => {
     const item = items.get(line.item);
     const batch = line.batch ? batches.get(line.batch) : null;
-    const refuse = (code, params) => { throw { code, params: { line: String(line.line_number), item: item.code, ...params } }; };
-    if (item.batch_tracked && !batch) refuse('BATCH_MISSING');
-    if (!item.batch_tracked && batch) refuse('BATCH_NOT_USED');
-    if (batch && batch.item !== line.item) refuse('BATCH_OF_ANOTHER_ITEM', { batch: batch.batch_number });
+    checkBatch(line, item, batch);
     // A count line is in the base unit, and none may have been there.
     const { refusal } = whole(line.counted_quantity) === 0 ? {} : baseQuantity({ line_number: line.line_number, quantity: line.counted_quantity }, item);
     if (refusal) throw refusal;
