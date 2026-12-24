@@ -1,8 +1,9 @@
 # Stage 6, quality half: worked examples
 
 The numbers this half must produce, worked out by hand from the rules in [`design.md`](design.md) and those of the earlier stages, before
-any code. Another session worked them out a second time from the questions alone. A test names the example it checks. An example is never removed or renumbered ([`AGENTS.md`](../../../AGENTS.md)). Numbers 1 to 99
-belong to the [equipment half](../06-equipment/examples.md).
+any code. They were worked out a second time from the questions and the rules alone. A test names the example it checks. An example is
+never removed or renumbered ([`AGENTS.md`](../../../AGENTS.md)). Numbers 1 to 99 belong to the
+[equipment half](../06-equipment/examples.md).
 
 **T** is the day the test runs. Documents are dated T where no date is given. Each example starts with empty stock, no orders and no
 closing. "MAIN holds 30 PANEL" means usable stock from a posted receipt with the reason *opening stock*. "A receipt of 100 PANEL" is a
