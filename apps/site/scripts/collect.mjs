@@ -55,8 +55,9 @@ const relink = (text, from) =>
     return `[${label}](/docs/${chapter}/${page}${hash})`;
   });
 
+// A page in another language stands beside the English one, as erp_basics_lists.zh-Hans.md. Only the app shows it so far.
 const chapters = new Map();
-for (const file of readdirSync(join(repo, 'src/docs')).filter((f) => f.endsWith('.md') && !/\.[a-z]{2}(-[A-Z]{2})?\.md$/.test(f))) {
+for (const file of readdirSync(join(repo, 'src/docs')).filter((f) => /^[^.]+\.md$/.test(f))) {
   const { chapter, page } = pageOf(file);
   const text = read(`src/docs/${file}`);
   const [, head, body] = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(text) ?? fail(`src/docs/${file} has no front matter`);
