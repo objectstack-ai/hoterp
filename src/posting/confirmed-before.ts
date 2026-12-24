@@ -2,7 +2,7 @@ import type { PURCHASE_ORDER, SALES_ORDER } from './drafts.js';
 
 /**
  * Rule 31 of docs/stages/02/design.md: what stays on an order that was confirmed before and is a draft again. Source texts for the hooks of orders and
- * their lines. **Card 5 (#90) writes them.** What Confirm checks of the rule belongs into its own body.
+ * their lines. What was there is in `before`. **Card 5 (#90) writes them.** What Confirm checks of the rule belongs into its own body.
  */
 
 /**
@@ -10,8 +10,8 @@ import type { PURCHASE_ORDER, SALES_ORDER } from './drafts.js';
  * confirmed once is not deleted: other documents may name it, and its number stands for something. That holds for people.
  */
 export const keptOnOrder = ({ object, number }: typeof SALES_ORDER | typeof PURCHASE_ORDER) => `
-      if (ctx.event === 'beforeDelete' && ctx.user && !ctx.session?.isSystem && ctx.previous.first_confirmed_at)
-        throw { code: 'ORDER_WAS_CONFIRMED', params: { document: ctx.previous.${number} } };
+      if (ctx.event === 'beforeDelete' && ctx.user && !ctx.session?.isSystem && before.first_confirmed_at)
+        throw { code: 'ORDER_WAS_CONFIRMED', params: { document: before.${number} } };
       // Still to come, by card 5: ORDER_KEEPS_PARTY of ${object}.
 `;
 
