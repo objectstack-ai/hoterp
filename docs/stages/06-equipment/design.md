@@ -246,7 +246,8 @@ posted movement stays for good and is made inactive. A group that has machines i
 173. An issue with the reason *own use* and a receipt with the reason *brought back* may name a machine, or a job and then has
      the job's machine. On any other movement both fields are emptied when it is saved, as stage 1 empties what a type has no
      use for. The job may be in any state: parts are often written down afterwards. Parts brought back unused are such a
-     receipt.
+     receipt. Posting keeps the date of such a movement on its lines as well, because the platform narrows a report to a period
+     only by a date of its own rows.
      **Used** on a job or a machine = what its posted issues took out less what its posted receipts brought back, by item, in
      the base unit. Movements that were reversed, and the reversals, are left out; a reversal names neither machine nor job.
      Parts asked for but not posted are not used, and do not keep a job from being finished.

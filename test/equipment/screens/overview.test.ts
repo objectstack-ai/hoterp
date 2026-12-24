@@ -17,8 +17,8 @@ describe('What the overview and the reports of equipment count', () => {
   afterAll(() => room?.close());
   beforeEach(() => room.empty());
 
-  const query = (by: Role, datasetName: string, dimensions: string[], measures: string[], runtimeFilter: unknown) =>
-    room.call(by, 'POST', '/analytics/dataset/query', { datasetName, selection: { dimensions, measures, runtimeFilter } });
+  const query = (by: Role, datasetName: string, dimensions: string[], measures: string[], runtimeFilter: unknown, timeDimensions?: unknown) =>
+    room.call(by, 'POST', '/analytics/dataset/query', { datasetName, selection: { dimensions, measures, runtimeFilter, timeDimensions } });
   /** The number on a tile, or 403 when it is refused. */
   const tile = async (id: string, by: Role) => {
     const { dataset, values, filter } = MaintenanceHome.widgets.find((widget) => widget.id === id) as any;
@@ -26,9 +26,9 @@ describe('What the overview and the reports of equipment count', () => {
     return answer.ok ? Number(answer.data.rows[0]?.[values[0]] ?? 0) : answer.status;
   };
   const counted = async (by: Role = 'technician') => Object.fromEntries(await Promise.all(TILES.map(async (id) => [id, await tile(id, by)])));
-  /** The rows of a report as it shows them, by name, or 403. */
-  const report = async ({ dataset, rows, values, runtimeFilter }: any, by: Role, during: Record<string, unknown> = {}) => {
-    const answer = await query(by, dataset, rows, values, { ...runtimeFilter, ...during });
+  /** The rows of a report as it shows them, by name, or 403. With both days of a period it asks as the page does once they are entered: a filter is something else. */
+  const report = async ({ dataset, rows, values, runtimeFilter, dateRange }: any, by: Role, ...period: string[]) => {
+    const answer = await query(by, dataset, rows, values, runtimeFilter, period.length ? [{ dimension: dateRange.dimension, dateRange: period }] : undefined);
     return answer.ok ? answer.data.rows.map((row: any) => [...rows, ...values].map((field) => (values.includes(field) ? Number(row[field]) : row[field]))).sort() : answer.status;
   };
 
@@ -86,10 +86,10 @@ describe('What the overview and the reports of equipment count', () => {
 
     const done = [[lift, 'Maintenance', 1, 0.25], [lift, 'Repair', 2, 3.5], [saw, 'Repair', 1, 3]].sort();
     for (const role of ['employee', 'technician', 'maintenanceManager'] as const) expect([role, await report(MaintenanceByMachine, role)]).toEqual([role, done]);
-    expect(await report(MaintenanceByMachine, 'employee', { done_on: { $gte: T(-7), $lte: T() } })).toEqual([[lift, 'Maintenance', 1, 0.25], [lift, 'Repair', 1, 1.5], [saw, 'Repair', 1, 3]].sort());
+    expect(await report(MaintenanceByMachine, 'employee', T(-7), T())).toEqual([[lift, 'Maintenance', 1, 0.25], [lift, 'Repair', 1, 1.5], [saw, 'Repair', 1, 3]].sort());
 
     expect(await report(MaintenanceCostByMachine, 'maintenanceManager')).toEqual([[lift, 'Repair', 2, 200.5], [saw, 'Repair', 1, 60]].sort());
-    expect(await report(MaintenanceCostByMachine, 'maintenanceManager', { done_on: { $gte: T(-7), $lte: T() } })).toEqual([[lift, 'Repair', 1, 120]]);
+    expect(await report(MaintenanceCostByMachine, 'maintenanceManager', T(-7), T())).toEqual([[lift, 'Repair', 1, 120]]);
     for (const role of Object.keys(PERMISSION_SETS) as Role[]) if (role !== 'maintenanceManager') expect([role, await report(MaintenanceCostByMachine, role)]).toEqual([role, 403]);
   });
 
@@ -111,6 +111,38 @@ describe('What the overview and the reports of equipment count', () => {
     for (const role of Object.keys(PERMISSION_SETS) as Role[]) {
       expect([role, await report(PartsTakenByJob, role)]).toEqual([role, reads.includes(role) ? taken : 403]);
       expect([role, await report(PartsBroughtBackByJob, role)]).toEqual([role, reads.includes(role) ? brought_back : 403]);
+      expect([role, await report(PartsTakenByJob, role, T(), T())]).toEqual([role, reads.includes(role) ? taken : 403]);
     }
+  });
+
+  it('parts for each job in a period, by the day of the movement, and only of movements that count', async () => {
+    const job = await room.job({ machine: 'LIFT' });
+    const forJob = { maintenance_job: job.id, equipment: room.idOf('LIFT') };
+    await room.receive('MAIN', [{ item: 'FILTER', quantity: 100 }, { item: 'BELT', quantity: 100 }], { date: T(-60) });
+    const own_use = (quantity: number, date: string) => room.issue('MAIN', [{ item: 'FILTER', quantity }, { item: 'BELT', quantity }], { reason: 'own_use', date, ...forJob });
+    for (const [quantity, ago] of [[1, -40], [2, -8], [4, -7], [8, -1], [16, 0]]) await own_use(quantity, T(ago));
+    await room.receive('MAIN', [{ item: 'FILTER', quantity: 1 }], { reason: 'brought_back', date: T(-7), ...forJob });
+    await room.receive('MAIN', [{ item: 'FILTER', quantity: 2 }], { reason: 'brought_back', date: T(), ...forJob });
+    // Neither the reversed movement nor its reversal counts.
+    const { id: wrong } = await own_use(32, T(-3));
+    allowed(await room.press('erp_stock_movement', 'erp_reverse_movement', wrong, 'manager', { movement_date: T(-2) }));
+
+    // Posting writes the date on lines for a machine alone, and nobody else does.
+    const { data: draft } = await room.call('clerk', 'POST', '/data/erp_stock_movement', { movement_type: 'issue', reason: 'own_use', from_warehouse: room.idOf('MAIN'), movement_date: T(-7), ...forJob });
+    await room.call('clerk', 'POST', '/data/erp_stock_movement_line', { stock_movement: draft.id, item: room.idOf('BELT'), quantity: 5, machine_date: T(-7) });
+    const plain = await room.issue('MAIN', [{ item: 'BELT', quantity: 1 }]);
+    for (const stock_movement of [draft.id, plain.id]) {
+      const lines = await room.rows('erp_stock_movement_line', { stock_movement });
+      expect(lines.map(({ machine_date }) => machine_date ?? null)).toEqual([null]);
+    }
+
+    const row = (item: string, code: string, quantity: number) => [job.job_number, 'Forklift', item, code, 'H87', quantity];
+    const taken = (quantity: number) => [row('Belt', 'BELT', quantity), row('Filter', 'FILTER', quantity)];
+    for (const [from, to, quantity] of [[-7, -1, 12], [-8, -8, 2], [-39, 0, 30], [-60, 0, 31]] as const)
+      expect([from, to, await report(PartsTakenByJob, 'technician', T(from), T(to))]).toEqual([from, to, taken(quantity)]);
+    expect(await report(PartsTakenByJob, 'technician', T(-6), T(-2))).toEqual([]);
+    expect(await report(PartsBroughtBackByJob, 'technician', T(-7), T(-1))).toEqual([row('Filter', 'FILTER', 1)]);
+    expect(await report(PartsBroughtBackByJob, 'technician', T(-7), T())).toEqual([row('Filter', 'FILTER', 3)]);
+    expect(await report(PartsBroughtBackByJob, 'employee', T(-7), T())).toBe(403);
   });
 });
