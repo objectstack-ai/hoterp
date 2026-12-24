@@ -209,7 +209,7 @@ test('goods whose count a reversal has overtaken are named to the manager, and o
   await count(0);
   await page.getByRole('link', { name: 'Home' }).first().click();
   await expect(page.getByText('To Be Counted Again', { exact: true })).toBeVisible();
-  await expect(page.getByText('When none are listed, nothing has to be counted again.')).toBeVisible();
+  await expect(page.getByText('Nothing has to be counted again')).toBeVisible();
   await expect(page.getByText(number)).toBeHidden();
 });
 
