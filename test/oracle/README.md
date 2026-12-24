@@ -194,8 +194,12 @@ for (const step of workshopStory({ seed, today, timeZone, days: 365, kinds: { re
 - A standstill has no name in a step: it is the one of that machine which begins at `from`.
 - `WorkshopBooks` asks of a cancelled job on which day Cancel was pressed and whether it was due then (`cancelledWhenDue`), and of a step
   which repair was made for it. `rewritten` compares two looks: take them around each step, so that it sees a new repair as Finish made it.
+- It asks for `fromSystem` of a step, which is yes for one from the plan or from the job that found the repair, and for
+  `machineStandsStill` of a job, which is looked at only while the job is unfinished.
+- An answer in a dialog that lacks its yes is `standsStill: false` beside a time, or `runsAgain: { no: moment }`.
 - `certificateRequired` is what the plan asked for when the job was made: a later change of the plan does not reach an unfinished job.
 - `reportedBy` is filled in only for Report a Fault and for a repair from steps, `plannedFor` of a job saved by hand only when it was given.
+- The app shows what was taken and what was brought back, as `takenAndBroughtBackOnJob` and `takenAndBroughtBackOnEquipment` do.
 - `usedOnJob` leaves out an item that comes to nothing, and shows less than zero when more came back than went out.
 - Hours are text without trailing zeros, `9.5`. They count real minutes, also in a night on which the clocks change.
 - `createWorkshop` has all calls of `createModel` too, so a story of stock can be played on it. `save` and `post` also take a technician.

@@ -217,6 +217,17 @@ describe('when something is due', () => {
     expect(tryPlan('P', '1 days', T(), { parts: many(51).map(() => ({ item: 'BELT', quantity: 1 })) })).toEqual(refusedBy('document'));
   });
 
+  it('a machine has one plan of a name, active or not', () => {
+    const named = (id: string, equipment: string) => tryPlan(id, '30 days', T(60), { equipment, name: 'Clean' });
+    expect([named('P', 'LIFT'), named('Q', 'SAW')]).toEqual([OK, OK]);
+    changePlan('P', { active: false });
+    expect(named('R', 'LIFT')).toEqual(refusedBy('document'));
+    // The plan itself is saved again.
+    expect(changePlan('P', { active: true })).toEqual(OK);
+    plan('R', '30 days', T(60));
+    expect(changePlan('R', { name: 'Clean' })).toEqual(refusedBy('document'));
+  });
+
   it('rule 161: a plan with jobs is not deleted, and no plan moves to another machine', () => {
     plan('P', '30 days', T(60));
     plan('Q', '30 days', T(60));
@@ -279,6 +290,74 @@ describe('a machine that rests', () => {
     expect(rest('LIFT', true)).toEqual(OK);
     expect(check().map((id) => workshop.job(id).plan)).toEqual(['P', 'Q']);
     expect(check()).toEqual([]);
+  });
+});
+
+describe('a machine that is deleted', () => {
+  const entered = (code = 'PRESS') => expect(workshop.saveEquipment({ code, responsible: 'Dana' })).toEqual(OK);
+  const remove = (code = 'PRESS') => workshop.deleteEquipment(code);
+
+  it.each<[string, () => unknown]>([
+    ['a job, also a cancelled one', () => cancelled(byHand({ equipment: 'PRESS' }))],
+    ['a plan that rests', () => plan('P', '30 days', T(), { equipment: 'PRESS', active: false })],
+    ['a standstill that is going on', () => stops('PRESS', NOON)],
+    ['a draft', () => workshop.save({ id: 'M', type: 'issue', reason: 'own use', from: 'MAIN', lines: [], equipment: 'PRESS' })],
+    ['a movement that was reversed', () => {
+      stock(['BELT', 1]);
+      workshop.reverse(issue([['BELT', 1]], { equipment: 'PRESS' }), 'back');
+    }],
+  ])('has nothing that names it, not even %s', (_, name) => {
+    entered();
+    name();
+    expect(remove()).toEqual(refusedBy('document'));
+    expect(workshop.machines()).toContain('PRESS');
+  });
+
+  it('is not held by what names another one, or by a draft that is gone', () => {
+    entered();
+    report('LIFT', NOON);
+    plan('P', '30 days', T());
+    workshop.save({ id: 'M', type: 'issue', reason: 'own use', from: 'MAIN', lines: [], equipment: 'PRESS' });
+    workshop.deleteMovement('M');
+    expect(remove()).toEqual(OK);
+    expect(() => remove()).toThrow('PRESS');
+  });
+});
+
+describe('the steps and parts of a job', () => {
+  const steps = (id: string) => workshop.job(id).steps.map(({ step, what }) => [step, what]);
+
+  it('a new step comes last, and the place of a deleted one is not given again', () => {
+    const id = byHand({ steps: ['A', 'B'] });
+    expect([workshop.addStep(id, 'C'), workshop.removeStep(id, 3), workshop.removeStep(id, 1), workshop.addStep(id, 'D')]).toEqual([OK, OK, OK, OK]);
+    expect(steps(id)).toEqual([[2, 'B'], [4, 'D']]);
+    expect(workshop.setStep(id, 4, { what: 'E' })).toEqual(OK);
+    expect(steps(id)).toEqual([[2, 'B'], [4, 'E']]);
+  });
+
+  it('a step that a person added can still be put in other words after it went into a repair', () => {
+    const id = byHand({ steps: ['A'] });
+    workshop.setStep(id, 1, { result: 'not OK', note: 'worn' });
+    done(id);
+    workshop.reopenJob(id);
+    expect(workshop.setStep(id, 1, { what: 'B' })).toEqual(OK);
+    expect(workshop.removeStep(id, 1)).toEqual(refusedBy('document'));
+  });
+
+  it('a step of the plan keeps its words, and takes a result and a note', () => {
+    plan('P', '30 days', T(), { steps: ['A'] });
+    const [id] = check();
+    expect(workshop.setStep(id, 1, { what: 'B', result: 'OK' })).toEqual(refusedBy('document'));
+    expect(workshop.job(id).steps[0]).toMatchObject({ what: 'A', result: null, fromSystem: true });
+    expect(workshop.setStep(id, 1, { result: 'put right', note: 'loose' })).toEqual(OK);
+  });
+
+  it('a done job keeps its steps, and an employee takes none off', () => {
+    const id = byHand({ steps: ['A'] });
+    expect([workshop.addStep(id, 'B', EMPLOYEE), workshop.removeStep(id, 1, EMPLOYEE)]).toEqual([refusedBy('role'), refusedBy('role')]);
+    workshop.setStep(id, 1, { result: 'OK' });
+    done(id);
+    expect([workshop.addStep(id, 'B'), workshop.removeStep(id, 1)]).toEqual([refusedBy('document'), refusedBy('document')]);
   });
 });
 
@@ -354,7 +433,7 @@ describe('finishing and cancelling', () => {
     report('LIFT');
     byHand({ equipment: 'SAW' });
     done(second, T(), FIXED_IT);
-    expect(workshop.reportFault({ equipment: 'SAW', what: 'It rattles again' }, EMPLOYEE)).toEqual({ ok: true, made: [expect.any(String)], there: [first] });
+    expect(workshop.reportFault({ equipment: 'SAW', what: 'It rattles again' }, EMPLOYEE)).toEqual({ ok: true, made: [expect.any(String)], there: [first], wentTo: 'Dana' });
   });
 
   it('rule 163: Start gives the job to who pressed it when nobody has it', () => {
@@ -368,7 +447,7 @@ describe('finishing and cancelling', () => {
     const id = byHand({ due: T(9), plannedFor: T(7), assignedTo: 'Tom', steps: ['A'] });
     expect(workshop.job(id)).toMatchObject({
       kind: 'maintenance', due: T(9), plannedFor: T(7), assignedTo: 'Tom', plan: null, reportedBy: null, faultOn: null, foundBy: null, status: 'open', reason: null,
-      doneOn: null, cancelledOn: null, cancelledWhenDue: null, workDone: null, hoursWorked: null, cost: null, steps: [{ step: 1, what: 'A', result: null, note: null, repair: null }],
+      doneOn: null, cancelledOn: null, cancelledWhenDue: null, workDone: null, hoursWorked: null, cost: null, steps: [{ step: 1, what: 'A', result: null, note: null, repair: null, fromSystem: false }],
     });
   });
 
@@ -461,6 +540,34 @@ describe('standstills', () => {
     expect(only()).toMatchObject({ from: NOON - HOUR, to: null, cause: 'breakdown', job: null });
   });
 
+  it('rule 170: a time without the yes is refused, whether the machine stands still or runs', () => {
+    const id = byHand();
+    const answer = { reason: 'Twice', runsAgain: { no: NOON - HOUR } };
+    for (const stand of [() => {}, () => stops('LIFT', NOON - 2 * HOUR)]) {
+      stand();
+      expect(workshop.finishJob(id, answer)).toEqual(refusedBy(170));
+      expect(workshop.cancelJob(id, answer)).toEqual(refusedBy(170));
+    }
+    expect(workshop.job(id).status).toBe('open');
+    expect(only().to).toBeNull();
+  });
+
+  it('rule 169: a manager who enters one minute as from and to is refused', () => {
+    expect(enter('SAW', NOON - HOUR, NOON - HOUR + 59_999)).toEqual(refusedBy(169));
+    stops('SAW', NOON - HOUR);
+    expect(workshop.correctStandstill(only().id, { to: NOON - HOUR }, DANA)).toEqual(refusedBy(169));
+    expect(only().to).toBeNull();
+  });
+
+  it('an unfinished job says what its machine says', () => {
+    const [first, second] = [byHand(), byHand({ equipment: 'SAW' })];
+    const say = () => [first, second].map((id) => workshop.job(id).machineStandsStill);
+    stops('LIFT', NOON - HOUR);
+    expect(say()).toEqual([true, false]);
+    workshop.runsAgain('LIFT');
+    expect(say()).toEqual([false, false]);
+  });
+
   it('rule 169: Stands Still on a machine that stands still says since when', () => {
     stops('SAW', NOON - HOUR);
     expect(workshop.standsStill('SAW', { cause: 'other' })).toEqual(refusedBy(169, {
@@ -479,6 +586,12 @@ describe('standstills', () => {
     expect(workshop.standstills()[1]).toMatchObject({ from: NOON - 2 * HOUR, cause: 'breakdown', job: id });
     // On another machine nothing overlaps.
     expect(enter('VAN', NOON - 3 * HOUR, NOON)).toEqual(OK);
+  });
+
+  it('rule 162: a report that says yes and no time means now', () => {
+    setClock(NOON + 42_000);
+    const id = madeBy(workshop.reportFault({ equipment: 'SAW', what: 'It smokes', standsStill: true }, EMPLOYEE));
+    expect(only()).toMatchObject({ from: NOON, to: null, cause: 'breakdown', job: id });
   });
 
   it('rule 169: Start stops the machine for maintenance', () => {
@@ -724,6 +837,9 @@ describe('what must hold', () => {
     ['a standstill with seconds', (b) => (b.standstills[0].to! += 1), /to the minute/],
     ['wrong hours', (b) => (b.standstills[0].hours = '1.01'), /rule 171/],
     ['a machine that stands still without a standstill', (b) => (b.equipment.find(({ code }) => code === 'LIFT')!.standingSince = NOON), /LIFT stands still since/],
+    ['an unfinished job that says its machine runs', (b) => b.jobs.push({ ...jobOf(b, 'open'), id: 'J9', number: 9, plan: null, equipment: 'SAW' }), /J9 says that its machine runs/],
+    ['a plan of a machine that is gone', (b) => (b.equipment = b.equipment.filter(({ code }) => code !== 'VAN')), /F is for VAN, which is gone/],
+    ['two plans of one name', (b) => b.plans.push({ ...b.plans[0], id: 'Z' }), /LIFT has two plans \*Service P\*/],
     ['two unfinished jobs of a plan', (b) => Object.assign(jobOf(b, 'cancelled'), { status: 'open', cancelledOn: null }), /rule 159: P has two/],
     ['a wrong *next due*', (b) => (b.plans[0].nextDue = T(1)), /rule 156: P/],
     ['a wrong *next due* on fixed dates', (b) => (b.plans[1].nextDue = addTime(T(-40), 3, 'months')), /rule 156: F/],
@@ -772,6 +888,8 @@ describe('what must hold', () => {
     ['was started at another moment', (b) => (jobOf(b, 'open').startedAt = NOON + MINUTE)],
     ['was never started after all', (b) => (jobOf(b, 'open').startedAt = null)],
     ['asks for a certificate all at once', (b) => (jobOf(b, 'open').certificateRequired = true)],
+    ['lost a step of the plan', (b) => jobOf(b, 'open').steps.shift()],
+    ['has a step of the plan in other words', (b) => (jobOf(b, 'open').steps[0].what = 'Z')],
     ['of a plan is due on another day', (b) => (jobOf(b, 'open').due = T(1))],
   ])('finds that a job %s', (_, spoil) => {
     const books = lived();
