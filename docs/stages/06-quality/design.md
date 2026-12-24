@@ -100,11 +100,12 @@ a hold can be written at any time, also after it is decided.
 
 201. A plan has 0 to 50 checks. A plan without checks is one look at the goods: *accept or reject*. A measured check has a lowest value, a
      highest value or both, with at most 5 decimals and the lowest not above the highest, and is measured on 1 to 20 pieces. All checks
-     together make at most 200 rows, where *yes or no* is one row and *measured* one for each piece. The percentage is from 0 to 100 with
-     at most 2 decimals, and *at least* is a whole number from 0. **To look at** = the quantity × the percentage ÷ 100, rounded up to a
-     whole base unit, or *at least* if that is more, and never more than the quantity. It tells the inspector how much to take out and
-     decides nothing. A plan that an item, a bill that is not retired or a live work order names is not made inactive, and one that
-     anything names is not deleted. A changed plan counts for inspections that are started after that.
+     together make at most 200 rows, where *yes or no* is one row and *measured* one for each piece. The percentage is from 0 to 100 with at
+     most 2 decimals, and *at least* is a whole number from 0. **To look at** = the quantity × the percentage ÷ 100, rounded up to a whole
+     base unit, or *at least* if that is more, and never more than the quantity. It tells the inspector how much to take out and decides
+     nothing. A plan that an item, a bill that is not retired or a live work order names is not made inactive, and one that anything names
+     is not deleted. Only an active plan can be set on an item or an operation or chosen for an inspection, and Activate and Release refuse
+     an operation whose plan is no longer active. A changed plan counts for inspections that are started after that.
 
 ### What is inspected
 
@@ -139,16 +140,17 @@ a hold can be written at any time, also after it is decided.
      inspection starts it with that. A second Start is told that it is started already.
 206. A measured row is OK when its value is not below the lowest and not above the highest, limits included, compared exactly; the program
      says so, and a person does not change it. A value may be below zero and has at most 5 decimals. A *yes or no* row is OK, not OK or does
-     not apply. A row that is not OK needs a note. Where a **calibrated device** is needed, the row names one of the machines of the
-     equipment half, and saving the value is refused unless it is active, has an active maintenance plan that asks for a certificate, and no
-     such plan has a *next due on* before today or a *next due at* below the machine's run (rule 156). It does not matter whether the hourly
-     check has made the job. A job that is cancelled when it is due moves the date (rule 157), and with it the permission to measure: the
-     manual says so. That is looked at when a value or a device is saved, and not again later.
+     not apply. A row that is not OK needs a note: the row is saved without it, so that no measured value is lost, and Finish asks for it.
+     Where a **calibrated device** is needed, the row names one of the machines of the equipment half, and saving the value is refused
+     unless it is active, has an active maintenance plan that asks for a certificate, and no such plan has a *next due on* before today or a
+     *next due at* below the machine's run (rule 156). It does not matter whether the hourly check has made the job. A job that is cancelled
+     when it is due moves the date (rule 157), and with it the permission to measure: the manual says so. That is looked at when a value or
+     a device is saved, and not again later.
 207. **Finish** asks how much is rejected (nothing, unless somebody types it), the reason and what is wrong. What is not rejected is
      *accepted*. What is rejected is not above the quantity and has no more decimals than the item. Finish is refused while a row has no
-     result, unless everything is rejected, when something is rejected without a reason, and **when a row is not OK and nothing is
-     rejected**: whoever wants to use such goods all the same rejects them, and the quality manager decides *use as is*. Rejecting is
-     allowed also when every row is OK. Then:
+     result, unless everything is rejected, while a row that is not OK has no note, when something is rejected without a reason, and **when
+     a row is not OK and nothing is rejected**: whoever wants to use such goods all the same rejects them, and the quality manager decides
+     *use as is*. Rejecting is allowed also when every row is OK. Then:
      - goods in stock: the whole quantity no longer waits; what was rejected is held, on a new hold; what was accepted is usable. If it came
        by a receipt for a purchase order line that names a sales order line or, with part 4B, a material of a work order (rule 128), the
        accepted quantity is reserved for that line or material now, as rule 45 has it and on its conditions of this moment;
@@ -207,23 +209,26 @@ a hold can be written at any time, also after it is decided.
      | Use as Is * | no longer held | passed on |
      | Inspect Again | on a new inspection, for goods that were repaired or sorted, with the plan of the first or another one; for a hold made by hand a plan is chosen. It has the kind of the first, or *in stock*. The goods wait again | the same; they stay waiting pieces |
      | Scrap | an issue with the reason *scrap* is posted at once, today, and names the hold | go from *good* to *scrapped* of their operation, so that they can be made again |
-     | Return to Supplier | makes a draft and stays held until it is posted. From a receipt for an order: a return of that receipt line, for which the button asks whether a replacement is wanted. Otherwise an issue with the reason *returned to supplier*, to the supplier of the hold or one that is chosen | |
+     | Return to Supplier | makes a draft and stays held until it is posted. From a receipt for an order: a return of that receipt line, for which the button asks whether a replacement is wanted. Otherwise an issue with the reason *returned to supplier*, to the supplier of the hold or one that is chosen; without either it is refused | |
      | Rework | makes a draft issue of materials for a released work order that is chosen, and stays held until it is posted | |
 
      *Good after all* says that the goods were right; *use as is* that they were not, and were accepted. What becomes usable by one of the
      two is reserved as rule 207 has it for accepted goods. The drafts are made with the right to decide, whoever posts them later. Pieces
      that were scrapped by mistake come back with **Take Back** on that decision: they are held again on the same hold, the order must be
-     released, and rule 115 must hold with them. Work and materials of a small rework are entered as any other: a report without pieces, an
-     issue for own use. Nothing of a hold is decided by itself, however old it gets.
+     released, and the operation may not have more good pieces with them than rule 115 allows. What earlier operations have made again
+     meanwhile stays, as after the reversal of a report. Work and materials of a small rework are entered as any other: a report without
+     pieces, an issue for own use. Nothing of a hold is decided by itself, however old it gets.
 214. **A line that names a hold** is made by *Scrap*, *Return to Supplier* and *Rework* only. Its item, batch and hold do not change, and
-     its document keeps the type, the reason, the warehouse and, for an issue of materials, the work order that the decision gave it; its
-     quantity can be lowered, the line stays on its document, and Copy leaves the hold out. Any other change is refused when it is saved, or
-     at the latest when the document is posted. When it is posted, the document must still be so, the hold must be open and of the line's
-     item and batch in the document's warehouse, and the line's base quantity must still be left on it; on hand, *held* and *left* go down
-     by it, and the decision is written. It takes nothing usable, so rule 42 does not concern it. Rule 16 and rule 215 concern it as any
-     line of its reason. When its document is reversed, the goods are held again on the same hold, *left* goes up, and the decision is
-     marked as taken back. Such a reversal reserves nothing, whatever rule 40 says of a return to a supplier: the goods are held, and are
-     reserved when they are decided to be good.
+     its document keeps the type, the reason, the warehouse and, for an issue of materials, the work order that the decision gave it; the
+     line does not move to another document or name another receipt line, and Copy leaves the hold out. Its quantity can be lowered, and
+     raised up to what is left on the hold; date, note, unit, supplier and whether a replacement is wanted can change, lines without a hold
+     can be added, and the line or the whole draft can be deleted: the goods are held all the while. A change that is not allowed is refused
+     when it is saved, or at the latest when the document is posted. When it is posted, the document must still be so, the hold must be open
+     and of the line's item and batch in the document's warehouse, and the line's base quantity must still be left on it; on hand, *held*
+     and *left* go down by it, and the decision is written. It takes nothing usable, so rule 42 does not concern it. Rule 16 and rule 215
+     concern it as any line of its reason. When its document is reversed, the goods are held again on the same hold, *left* goes up, and the
+     decision is marked as taken back. Such a reversal reserves nothing, whatever rule 40 says of a return to a supplier: the goods are
+     held, and are reserved when they are decided to be good.
 215. **Block Batch** needs a reason and holds for the whole batch, in every warehouse, also for what comes in later. Nothing of it is
      usable. A blocked batch is refused wherever rule 16 refuses a batch that has expired by today, and with the same exceptions, *scrap*
      and *returned to supplier*, but whatever the document's date is and whoever posts. Receiving, moving, counting and reversing it stay
@@ -254,20 +259,22 @@ a hold can be written at any time, also after it is decided.
        expired or is blocked.
      - *Request What Is Missing* and *Make What Is Missing* (rules 49 and 128) also subtract what waits from receipts for the line they are
        pressed for.
-     - *Deliver* (rule 36) and *Issue* (rule 112) put no more on their drafts than is usable, also when more is reserved, and name in their
-       answer what waits or is held.
+     - *Deliver* (rule 36) and *Issue* (rule 112) put no more on their drafts than is usable, also when more is reserved, where something of
+       the item waits, is held or is blocked in that warehouse; they name it in their answer. Where nothing does, for example after a count,
+       they work as before. From what is usable they take off what drafts already hold for the same order line or material and what the same
+       press has put on its drafts, not the drafts of others: who posts first is served.
      - Goods that were rejected stay *received* on their order until their return is posted. With a replacement wanted they are open again
        then (rule 38).
      - *Bill* on purchase orders (stage 3) names in its answer the lines of which something waits or is held, and makes its draft
        all the same: whether to pay before that is settled is for the bookkeeper.
-219. **How good a supplier is:** by supplier, item and month, over finished inspections of the kind *received* that are not second ones: the
-     quantity inspected, the quantity *not OK in the end*, which is what was rejected less what was *good after all*, and the second as a
-     percentage of the first with one decimal. An inspection whose receipt, return or report was reversed does not count, finished or not;
-     one whose goods were sent back does. The month is that of Finish, in the organization's time zone, and the percentage is rounded half
-     away from zero. *Good after all* counts on the inspection that made the hold: on the hold of a second inspection it changes nothing of
-     the first. The same for the kind *made*, by item and operation. **Reasons:** what was held, on holds that are not cancelled, by reason,
-     month and unit, less *good after all*, goods and pieces apart, without the holds of second inspections, whose goods were counted
-     before.
+219. **How good a supplier is:** by supplier, item and month, over finished inspections of the kind *received* that are not second ones,
+     those without a supplier in a row of their own: the quantity inspected, the quantity *not OK in the end*, which is what was rejected
+     less what was *good after all*, and the second as a percentage of the first with one decimal. An inspection whose receipt, return or
+     report was reversed does not count, finished or not; one whose goods were sent back does. The month is that of Finish, in the
+     organization's time zone, and the percentage is rounded half away from zero. *Good after all* counts on the inspection that made the
+     hold: on the hold of a second inspection it changes nothing of the first. The same for the kind *made*, by item and operation.
+     **Reasons:** what was held, on holds that are not cancelled, by reason, month and unit, less *good after all*, goods and pieces apart,
+     without the holds of second inspections, whose goods were counted before.
 220. **Who is told:** the *responsible* of a hold, when it is made, unless they made it themselves. That is the responsible person of the
      inspection's plan; for a hold by hand that of the item's plan under *inspect when received*, else *inspect when made*, else the keeper
      of the warehouse. Someone who is banned, no longer a member, or missing is replaced as in rule 25. Nobody is told that something waits:
@@ -315,8 +322,8 @@ Clerk*, *Stock Manager* and stage 4's *Fetches Materials*) and *Decide on held g
 - **Item page:** its plans, its inspections. **Batch page:** its inspections and holds, Block Batch. **Receipt, return and report:** their
   inspections and holds; the printed receipt slip marks the lines that wait for inspection. **Work order page and *To do*:** pieces to
   inspect and pieces held of each operation, as two numbers.
-- **Home:** inspections open for more than 2 days, holds undecided for more than 7 days, blocked batches with stock, what was held in the
-  last 30 days by reason.
+- **Quality Overview**, first under Quality: inspections open for more than 2 days, holds undecided for more than 7 days, blocked batches
+  with stock, what was held in the last 30 days by reason.
 - **To print:** an inspection sheet, empty to fill in on paper or with its results; a label *HELD* with number, item, batch, quantity and
   reason; and a complaint for the supplier with what is wrong and the pictures.
 - The platform's import loads plans with their checks, and the plans of items by the plan's name.
@@ -351,9 +358,9 @@ as is, one desk reworked and passed, two pieces scrapped and made again, and one
 | Rule 128 | both buttons subtract what waits (rule 218); accepted goods are reserved for their material (rule 207) |
 | Rule 42 and its test | *free* can also fall below zero by *Hold Goods*, *Inspect Goods* and *Block Batch*, as by a count |
 | Stage 2's manual, a warehouse *Returns* for broken goods | not needed for an item with *inspect when a customer returns it* |
-| Rule 123 | *What is in it* also shows the inspections of a batch |
+| Rule 123 | *What is in it* also shows the inspections of a batch. What an order has *made* is what came into stock; the pieces that wait or are held are shown beside it |
 | Rules 130, 131 (part 4C) | where they speak of the good pieces of a report of the last operation, they mean what each row with the reason *made* brought into stock: every such row is valued by itself. Pieces that wait or are held are in no such row, so what they cost is work in progress until they pass or are scrapped; then the good ones carry it |
-| Scrap of the last 30 days on Home (stage 4) | also counts pieces scrapped by a decision, with the hold's reason |
+| Scrap of the last 30 days on *Production Overview* (stage 4) | also counts pieces scrapped by a decision, with the hold's reason |
 
 No number in the examples of the earlier stages changes: without a plan, a hold and a blocked batch everything stays as it was.
 

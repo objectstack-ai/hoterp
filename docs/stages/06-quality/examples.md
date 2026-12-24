@@ -802,3 +802,50 @@ As EX-06-155, but the held one is *Use as Is* a day after the inspection, and th
 **Answer.** The row of 9 is worth 810.00 and the row of 1 90.00. 10 DESK on hand, 900.00 together.
 
 Rules 129, 131, 211.
+
+## Found by the second calculation
+
+### EX-06-179 Reserved, but not there
+
+MAIN holds 10 DESK. A sales order for 5 is confirmed. A count finds 3. *Deliver*. In another case there is no count, but *Hold Goods* with
+7. *Deliver*.
+
+**Answer.** A draft of 5, as in stage 2; it is refused when it is posted. In the other case a draft of 3, and the answer names the hold.
+
+Rules 36, 218.
+
+### EX-06-180 Not OK, and nobody says why
+
+A receipt of 100 PANEL. The inspection is started. *Surface* is not OK, without a note; the row is saved. Finish with 100 rejected and the
+reason *material*. The note is added. Finish again.
+
+**Answer.** Saved, refused, saved, done.
+
+Rules 206, 207.
+
+### EX-06-181 Made again, and then found (part 6Q-2)
+
+DESK is inspected. An order for 10 DESK. Assemble 10, Pack 10, Finish of the inspection with 2 rejected. *Scrap* 2. Assemble 2. *Take Back*.
+*Good after All* 2. Pack 2.
+
+**Answer.**
+
+| After | Assemble: good, left to do | Pack: good, scrapped, waiting | Ready at Pack | DESK |
+|---|---|---|---|---|
+| *Scrap* 2 | 10, 2 | 8, 2, 0 | 0 | 8 |
+| Assemble 2 | 12, 0 | 8, 2, 0 | 2 | 8 |
+| *Take Back* | 12, 0 | 10, 0, 2 | 2 | 8 |
+| *Good after All* 2 | 12, 0 | 10, 0, 0 | 2 | 10 |
+
+Pack 2 is refused: 12 good ones for an order of 10.
+
+Rules 115, 213.
+
+### EX-06-182 A plan that is no longer used (part 6Q-2)
+
+A draft work order that was never released has the plan LOOK on its operation *Pack*, and nothing else names LOOK. LOOK is made inactive.
+Release. Then LOOK is set on LEG for *when received*.
+
+**Answer.** Done, refused, refused.
+
+Rule 201.
