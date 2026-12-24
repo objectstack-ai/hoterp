@@ -220,7 +220,7 @@ a hold can be written at any time, also after it is decided.
      pieces, an issue for own use. Nothing of a hold is decided by itself, however old it gets.
 214. **A line that names a hold** is made by *Scrap*, *Return to Supplier* and *Rework* only. Its item, batch and hold do not change, and
      its document keeps the type, the reason, the warehouse and, for an issue of materials, the work order that the decision gave it; the
-     line does not move to another document or name another receipt line, and Copy leaves the hold out. Its quantity can be lowered; date,
+     line does not move to another document or name another receipt line, and Copy leaves the hold out. Its base quantity can be lowered; date,
      note, unit, the supplier of an issue (to another one) and whether a replacement is wanted can change, lines without a hold can be
      added, and the line or the whole draft can be deleted: the goods are held all the while. A change that is not allowed is refused when
      it is saved, or at the latest when the document is posted. When it is posted, the document must still be so, the hold must be open and
@@ -324,7 +324,7 @@ Clerk*, *Stock Manager* and stage 4's *Fetches Materials*) and *Decide on held g
   inspect and pieces held of each operation, as two numbers.
 - **Quality Overview**, first under Quality: inspections open for more than 2 days, holds undecided for more than 7 days, blocked batches
   with stock, what was held in the last 30 days by reason. After sign-in quality managers see it first and inspectors see *To inspect*;
-  in stage 2's order of pages both come last.
+  in stage 2's order of pages they come last, in this order.
 - **To print:** an inspection sheet, empty to fill in on paper or with its results; a label *HELD* with number, item, batch, quantity and
   reason; and a complaint for the supplier with what is wrong and the pictures.
 - The platform's import loads plans in two files, the plans and then their checks, and the plans of items by the plan's name.
@@ -357,6 +357,7 @@ as is, one desk reworked and passed, two pieces scrapped and made again, and one
 | Rule 115, *ready*, *made*, *open* | *passed on* instead of *good*, see rule 210 |
 | Rules 117, 118, 120, 126 | the last operation's pieces come into stock when they pass; the report still makes or dates the batch, see rule 211 |
 | Rule 128 | both buttons subtract what waits (rule 218); accepted goods are reserved for their material (rule 207) |
+| Stage 2's order of pages after sign-in | those of the quality manager and the inspector come after Equipment |
 | Rule 42 and its test | *free* can also fall below zero by *Hold Goods*, *Inspect Goods* and *Block Batch*, as by a count |
 | Stage 2's manual, a warehouse *Returns* for broken goods | not needed for an item with *inspect when a customer returns it* |
 | Rule 123 | *What is in it* also shows the inspections of a batch. What an order has *made* is what came into stock; the pieces that wait or are held are shown beside it |
