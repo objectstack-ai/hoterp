@@ -34,7 +34,7 @@ open; today that is [stage 1's](https://github.com/objectstack-ai/hoterp/issues/
 | 0 Foundation | done; one check is off until a platform release repairs it, [#19](https://github.com/objectstack-ai/hoterp/issues/19) |
 | 1 Stock | being built, see below |
 | 2 Purchasing and sales | design agreed by the product owner on 2026-12-23 ([pull request](https://github.com/objectstack-ai/hoterp/pull/21)); merged, and its code started, after stage 1 is accepted |
-| 3 Receivables and payables | being designed |
+| 3 Receivables and payables | [designed](stages/03/design.md), waits for the product owner |
 | 4 Production | design agreed by the product owner on 2026-12-24 ([pull request](https://github.com/objectstack-ai/hoterp/pull/42)) |
 | 5 Planning and subcontracting | not started; its design needs those of stages 2 and 4 |
 | 6 Quality and equipment | equipment: design agreed by the product owner on 2026-12-24 ([pull request](https://github.com/objectstack-ai/hoterp/pull/44)); quality not started |
@@ -90,8 +90,7 @@ Odoo sets the bar for simplicity. What may be read, and by whom, is in [`AGENTS.
 
 ## Open
 
-- Which accounting software to connect first (stage 3). Until then, export to a standard spreadsheet.
-- Which costing methods come first: moving average and first-in-first-out are proposed; month-end weighted average has no ready model
-  in the reference products (stage 3).
+- Which accounting software to connect first, and which costing method comes first: [stage 3's design](stages/03/design.md) proposes
+  spreadsheets and a file for QuickBooks Online, then a live connection to it, and an average cost per item and day.
 - Before the hosted cloud can be offered, multi-line documents must be atomic on its Turso database:
   [objectstack#32500](https://github.com/objectstack-ai/objectstack/issues/32500).
