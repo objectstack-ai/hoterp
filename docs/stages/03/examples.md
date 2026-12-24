@@ -1171,7 +1171,7 @@ Rules 74, 76, 91.
 ### EX-03-125 Freight entered late
 
 Three orders: 10 DESK at 90.00, 30 at 10.00 and 60 at 5.00, all received on T−9. On T−3 the first is billed at 100.00. On T a cost
-entry of 100.00, by value, is posted, dated T−5. Afterwards the second order is billed at 12.00.
+entry of 100.00, by value, is posted, dated T−5. Afterwards the second order is billed at 12.00, accepted.
 
 **Answer.** 62.50, 18.75 and 18.75, dated T−5, and they stay so after the second bill.
 
@@ -1209,7 +1209,8 @@ Rules 78, 79.
 
 ### EX-03-129 The margin of a bill that is reversed
 
-The bill of EX-03-71 is dated 20 January and reversed on 2 February. Another bill has 3.5 hours of ASSEMBLY at 40.00.
+10 DESK in stock at 115.00 are delivered to NORTH for an order at 180.00 and billed, both dated 20 January. The bill is reversed
+on 2 February. Another bill has 3.5 hours of ASSEMBLY at 40.00.
 
 **Answer.** January: 1,800.00 − 1,150.00 = 650.00. February: −1,800.00 + 1,150.00 = −650.00. ASSEMBLY: 140.00, cost 0.00, margin
 140.00, not *cost missing*.
@@ -1229,7 +1230,7 @@ Rules 78, 89, 91.
 
 5 January: 10 DESK received for an order at 100.00. 7: 4 delivered to NORTH. 8: 1 scrapped. 9: MILL bills 6 at 110.00, accepted.
 18: 2 delivered. 9 February: 1 delivered. January and February are closed and exported. Accounts are reopened to 15 January, MILL
-bills the other 4 at 105.00, dated 20 January, and January is closed and exported again; then February.
+bills the other 4 at 105.00, accepted and dated 20 January, and January is closed and exported again; then February.
 
 **Answer.** The first two journals: debit stock 318.00 and scrap 106.00, credit *received, not billed* 400.00 and cost of goods
 24.00; credit stock 106.00, debit cost of goods 106.00. The third: debit stock 6.00, scrap 2.00 and *received, not billed* 400.00,
@@ -1271,8 +1272,9 @@ Rules 52, 58, 59.
 
 ### EX-03-135 What hangs on a bill that is left out
 
-A bill of 100.00 to NORTH and a payment of 100.00 for it are dated T−5. On T the bill is reversed, dated T−4. An export through
-T−3 is made, then one through T. In another case the 100.00 are an *opening* item and nothing is reversed.
+A bill of 100.00 to NORTH and a payment of 100.00 for it are dated T−5. On T the bill is reversed, dated T−4, in the same calendar
+month. An export through T−3 is made, then one through T. In another case the 100.00 are an *opening* item and nothing is
+reversed.
 
 **Answer.** The first export has the payment, with nothing settled, and no match. The second has nothing. The bill, its reversal,
 the match of the two, the match with the payment and its Undo are in no export. In the other case the first export has the payment
@@ -1486,3 +1488,12 @@ bills and 1 credit from suppliers and 1 payment to a supplier. The layout of Qui
 **Answer.** The file has 2 bills. The list has the other 8 documents.
 
 Rule 92.
+
+### EX-03-157 A bill reversed as of a day on which its credit still held
+
+NORTH's bill of 1,800.00 for 10 DESK is dated 5 January. All come back on 10 January and are credited that day. On 1 February the
+credit is reversed, dated that day. Then the bill is reversed, dated 20 January; then dated 1 February.
+
+**Answer.** Refused: from 20 to 31 January, −10 would be billed. Dated 1 February it is posted: billed 0, nothing is owed.
+
+Rules 57, 59.
