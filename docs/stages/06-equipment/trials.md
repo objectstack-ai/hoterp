@@ -47,7 +47,6 @@ never name it.
 |---|---|
 | An issue that names a job is posted and reversed by stage 1's actions as they are | works; the reversal does not name the job |
 | A dataset over movement lines that joins their movement: posted, `reverses` empty, by the movement's machine, type, item and unit | 10 issued and 3 returned are shown as two rows with the machine's and the item's names; an issue of 50 that was reversed is not in it |
-
 | The same dataset asked by an employee, who may not read movements | refused, 403 |
 | A line of a draft, or the whole draft, is deleted while a part of a job names it | the link on the part becomes empty, also when the job is done |
 
@@ -62,7 +61,8 @@ never name it.
 | The copying fails | neither the job nor a step is left |
 
 The design therefore puts everything that belongs to a new job into its hooks, which run in the transaction of the insert whoever makes the
-job. The platform's seat has a draft of a card about it.
+job. It is filed with the platform as
+[objectstack#44521](https://github.com/objectstack-ai/objectstack/issues/44521).
 
 ## Something to know
 

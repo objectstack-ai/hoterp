@@ -8,6 +8,8 @@ The numbers this half must produce, worked out by hand from the rules in [`desig
 jobs, no readings and no closing. The organization's time zone is UTC and its currency USD. The maintenance check runs only where
 the example says so. "Done D" means that Finish was pressed with that day. A plan counts from *when it was done*, has no days before,
 no run before, no steps, no parts, no technician of its own and needs no certificate, unless the example says otherwise.
+A stock movement that names a machine or a job is posted, and is an issue for *own use* or a receipt of *returned* goods, unless the
+example says otherwise.
 
 Equipment, all active, responsible: Dana:
 
@@ -232,7 +234,7 @@ Rule 152.
 ### EX-06-23 A new meter
 
 SAW has 4,900 on T−10 and a plan every 1,000 hours, first due at 5,000. Today the meter is replaced: last value 4,980, first value 0. Then 20
-is read on the new one. In a second case the new meter begins at 3 and 23 is read.
+is read on the new one, and the check runs. In a second case the new meter begins at 3 and 23 is read.
 
 **Answer.** After the replacement: value 0, run 4,980. After the reading: value 20, run 5,000, and the check makes the job, due at 5,000. In the
 second case 4,977 is carried over, and 23 also gives a run of 5,000.
@@ -272,7 +274,7 @@ Rules 164, 174.
 ### EX-06-27 A step that is not OK
 
 A planned job of LIFT, assigned to Priya, has the steps A, B and C with the results *OK*, *not OK* with the note "chain worn", and *does not
-apply*. Finish is pressed. In a second case B is *put right* with the note "chain replaced".
+apply*. Priya presses Finish. In a second case B is *put right* with the note "chain replaced".
 
 **Answer.** Done, and one new open repair for LIFT, assigned to Priya, that names the job and has the one step B with "chain worn". In the
 second case done without a repair. Without the note Finish is refused in both.
@@ -287,7 +289,7 @@ A job of a plan every 30 days. Twenty technicians press Finish for T at the same
 
 Rule 164.
 
-### EX-06-29 Reopened to correct a reading
+### EX-06-29 Reopened to correct the reading of a done job
 
 SAW has a plan every 500 hours, first due at 1,200. Readings: 1,150 on T−10. The job is made with *Make Job Now* and done T−1 with 1,230, a mistake for
 1,203. On T 1,240 is read. The job is reopened, and done T−1 with 1,203.
@@ -328,7 +330,7 @@ Rules 151, 159.
 ### EX-06-33 Two faults, one standstill
 
 Yesterday someone reported a fault on SAW, standing still since 08:00, and someone else another one, standing still since 09:30. The first
-job is finished and the machine does not run yet. The second is finished; it ran again at 11:20.
+job is finished and the machine does not run yet. The second is finished; it ran again yesterday at 11:20.
 
 **Answer.** Two repairs, one standstill, from 08:00 to 11:20: 200 minutes, 3.33 hours.
 
@@ -344,7 +346,7 @@ Rule 171.
 
 ### EX-06-35 No overlap
 
-LIFT stood still yesterday from 08:00 to 10:00. Each attempt starts from this one, with an end where one is given.
+The manager enters standstills with their times. LIFT stood still yesterday from 08:00 to 10:00. Each attempt starts from this one, with an end where one is given.
 
 | Attempt, yesterday | Answer |
 |---|---|
@@ -413,7 +415,7 @@ Rule 172.
 
 ### EX-06-42 Without a job
 
-MAIN holds 20 OIL. An issue of 0.5 OIL names SAW and no job. An issue that names a job of LIFT is saved with SAW as its machine. A transfer names
+MAIN holds 20 OIL. An issue of 0.5 OIL names SAW and no job and is posted. An issue that names a job of LIFT is saved with SAW as its machine. A transfer names
 SAW.
 
 **Answer.** Used on SAW 0.5 litre. The second is saved with LIFT. The transfer is saved without a machine.
@@ -439,15 +441,17 @@ For each attempt a separate user holds only the named set.
 | Employee | report a fault with a picture; open the job; start it; create a job directly | yes; yes; no; no |
 | Employee | enter a reading; delete it; open the plan; change it | yes; no; yes; no |
 | Employee | see the parts used on a machine | no |
+| Employee | report a fault with a picture that someone else uploaded; with one that does not exist | no; no |
 | Technician | start a job assigned to someone else; finish it | yes; yes |
 | Technician | cancel a repair; cancel a job with a plan; reopen one; change a plan | yes; no; no; no |
-| Technician | make a job now; replace a meter; correct a reading | yes; no; no |
-| Technician | read a posted issue; its unit cost | yes; no |
+| Technician | make a job now; replace a meter; correct the reading of a done job | yes; no; no |
+| Technician | read a posted issue; read a posted receipt of returned parts; the unit cost on that receipt | yes; yes; no |
+| Technician | save a job by hand that names a plan | saved without the plan |
 | Technician | delete their own reading; someone else's | yes; no |
 | Technician | ask for parts; post the draft | yes; no |
 | Technician | correct the times of an ended standstill; enter the cost of outside work | no; no |
 | Maintenance manager | cancel a job with a plan; reopen; make a job now; enter the cost; delete a job | yes; yes; yes; yes; no |
-| Maintenance manager | replace a meter; correct a reading; see the unit cost of a part | yes; yes; no |
+| Maintenance manager | replace a meter; correct the reading of a done job; see the unit cost on a posted receipt | yes; yes; no |
 | Maintenance manager | post the draft of parts | no |
 | Stock clerk | post the draft of parts; finish the job | yes; no |
 | Administrator | set the status of a job or *next due on* of a plan | no |
@@ -524,7 +528,7 @@ Rules 156, 157, 167.
 ### EX-06-52 Overdue by mistake
 
 VAN has a plan every 5,000 kilometres, first due at 20,000, technician Priya. 21,000 is entered for T−1, typed for 12,000, and the check runs. The
-manager corrects it to 12,000, and the check runs. 20,100 is entered for T, and the check runs twice.
+manager deletes it and enters 12,000 for T−1, and the check runs. 20,100 is entered for T, and the check runs twice.
 
 **Answer.** First one job, overdue, and Priya and Dana have one notice each that it is. Then the same job, not overdue. In the end overdue again,
 and each has two.
@@ -533,7 +537,7 @@ Rules 154, 160, 174.
 
 ### EX-06-53 Twenty press Make Job Now
 
-LIFT has a plan every 30 days that is due. Twenty technicians press *Make Job Now* while the check runs.
+LIFT has a plan every 30 days with two steps that is due. Twenty technicians press *Make Job Now* while the check runs.
 
 **Answer.** One job, with every step of the plan once. Whoever did not make it is told its number.
 
@@ -573,3 +577,23 @@ As EX-06-27, first case. The job is reopened and finished again, B still *not OK
 **Answer.** One repair in all.
 
 Rules 165, 167.
+
+### EX-06-58 A corrected reading and a plan changed meanwhile
+
+VAN has 10,000 on T−60 and a plan every 30 days or every 2,000 kilometres, first due on T−40 and at 12,000. The check makes its job, which is done T−40
+with 123,000, typed for 12,300. The check makes the next job. The plan is changed to every 5,000 kilometres. The manager corrects the reading to
+12,300. The job is done T with 13,900.
+
+**Answer.** After the first Finish next due on T−10 and at 125,000, and the second job is due on T−10 and at 125,000. After the change next due at
+is 128,000 and the job is still due at 125,000. After the correction next due at is 17,300 and the job is due at 14,300. In the end next due
+on T+30 and at 18,900.
+
+Rules 154, 156, 161.
+
+### EX-06-59 A second step after Reopen
+
+As EX-06-27, first case. The job is reopened, C is set to *not OK* with the note "horn silent", and it is finished again, B still *not OK*.
+
+**Answer.** Two repairs in all: the first with B, the second with C alone.
+
+Rule 165.

@@ -82,8 +82,8 @@ calendar shows *planned for*.
 | open, in progress | Cancel | cancelled | without a plan: technician, manager. With a plan: manager |
 | done, cancelled | Reopen | in progress if it had been started, otherwise open | manager |
 
-A job is never deleted. A done or cancelled job, its steps and its parts cannot be edited; *Enter Cost* is the one exception, because
-the outside firm's bill comes later. Equipment that has jobs or readings is made inactive, not deleted.
+A job is never deleted. A done or cancelled job, its steps and its parts cannot be edited. Two actions still write to a done job:
+*Enter Cost*, because the outside firm's bill comes later, and *Correct Reading* (rule 154). Equipment that has jobs or readings is made inactive, not deleted.
 
 ## Rules
 
@@ -96,17 +96,19 @@ the outside firm's bill comes later. Equipment that has jobs or readings is made
 152. Only a machine with a meter has readings. A reading is zero or more, has at most 2 decimals and is not dated later than today.
      Readings are in order of their day, and within a day in order of entry. The run of a new one is not below the run of any
      reading of the same day or earlier, and not above that of any later day. Where the unit is hours, the run cannot have grown
-     since the reading before it by more than 24 for each day from that reading's day to its own, both days counted; that catches a
-     digit too many. The first reading of a machine has nothing to be compared with.
+     since the reading before it by more than 24 for each day from that reading's day to its own, both days counted, and the same holds for the
+     reading after it; that catches a digit too many. The first reading of a machine has nothing to be compared with.
 153. The run of a reading is its value plus what is carried over: nothing for the first reading, and otherwise what is carried over at
      the reading before it in order. **Replace Meter** takes the last value of the old meter and the first one of the new. It writes
      two readings of today: the old meter's, and the new meter's with the same run, so that from there on that run less the new
      meter's first value is carried over. A reading dated before the day of a replacement belongs to the old meter.
-154. A reading is not edited: it is deleted and entered again. One that a done job wrote is not deleted either. For these there is
-     **Correct Reading**, which replaces the value, within rule 152 against the readings around it; the job's reading follows, and
-     if *next due at* was counted from it, that and the *due at* of the plan's unfinished job are worked out again. The two readings of
-     a replacement are deleted together, and not while there are later ones. The machine then shows its newest reading again; a job
-     that was made meanwhile stays.
+154. A reading is not edited: it is deleted and entered again. One that a done job wrote is not deleted either; for it, and for no other
+     reading, there is **Correct Reading**, which replaces the value, within rule 152 against the readings around it. The job's reading
+     follows. If that job is the one from which rule 156 counts, *next due at* is worked out again, and the *due at* of the plan's
+     unfinished job, where it has one, moves by as much as the run of the reading has changed; nothing else of that job changes (rule
+     161). The two readings of a replacement are deleted together, and not while there are later ones. After a deletion or a correction
+     the machine shows its newest reading again. No *next due* is worked out again because a reading that no job wrote is entered or
+     deleted, and a job that was made meanwhile stays.
 
 **When something is due**
 
@@ -133,12 +135,13 @@ the outside firm's bill comes later. Equipment that has jobs or readings is made
      *next due on* less the days before, or later, or the run is *next due at* less the run before, or higher. So a plan never has two
      unfinished jobs, however late it is. The job takes over the plan's name, instructions, steps and parts as they are then, *next due
      on* and *next due at* as its *due on* and *due at*, and the plan's technician, or else the person responsible for the machine, as
-     *assigned to*. *Planned for* is the due date if that is later than today and the run has not been reached, otherwise today. **Make Job
+     *assigned to*. *Planned for* is the due date if that is later than today and the job is not made for its
+     run, that is, the run is still below *next due at* less the run before; otherwise today. **Make Job
      Now** on an active plan of active equipment does the same at once, whatever is due; if there is an unfinished job already, it
      makes none and names that one.
 160. An unfinished job is **overdue** when today is later than its *due on*, or the machine's run is higher than its *due at*. A job
      without either is never overdue. On a job without a plan *due on* may be entered. The maintenance check writes *overdue*, both
-     ways, so a list can be an hour behind.
+     ways, after it has made the jobs of that run, so a job that is made late is overdue at once, and a list can be an hour behind.
 161. A change to a plan changes its *next due* at once and counts for the jobs made after it. An unfinished job stays as it is, and the
      plan's page shows it in the place of *next due*. A plan with jobs is not deleted but made inactive.
 
@@ -147,20 +150,21 @@ the outside firm's bill comes later. Equipment that has jobs or readings is made
 162. **Report a Fault** asks what is wrong, for a picture (optional), and whether the machine stands still and since when. It makes a
      repair, planned for today and assigned to the person responsible for the machine, and tells the reporter its number and which
      other repairs of that machine are unfinished. A second report is not refused: it may be another fault.
-163. **Start** sets *assigned to* to who pressed it, if it is empty, and may stop the machine for the work (rule 169, cause
-     maintenance). A job that needs no Start can be finished from open.
+163. **Start** sets *assigned to* to who pressed it, if it is empty, and may stop the machine for the work (rule 169). A job that needs no Start can be finished from open.
 164. **Finish** asks for the day the work was done, today by default, for *work done* and *hours worked*, and for the reading where the
-     machine has a meter. The day is not later than today, not earlier than the day on which the plan's job before it was done or
-     cancelled, and for a job made by Report a Fault not earlier than the day of the report. Finish is refused, and names
+     machine has a meter. The day is not later than today, not earlier than the day on which the plan's job before it was done, or
+     on which that one's Cancel was pressed, and for a job made by Report a Fault not earlier than the day of the report. Finish is refused, and names
      everything that is missing, while
      - a step has no result, or one that was *put right* or is *not OK* has no note;
      - a repair has no *work done*;
      - the plan requires a certificate and none is attached;
      - the plan has a run and no reading is given.
      The reading is dated the day the work was done and follows rule 152.
-165. When steps are *not OK*, Finish makes one repair for the same machine, assigned to the same person, with these steps and their notes
-     as its steps, and names it in its answer. The repair names the job that found it. A job that has made a repair makes no second
-     one when it is finished again.
+165. When steps are *not OK* that have not gone into a repair yet, Finish makes one repair for the same machine, planned for today,
+     reported by who pressed Finish, and assigned to the same person, or to the person responsible for the machine if the job has
+     nobody. It has these steps and their notes as its steps, without results, and says what is wrong in the words of the first one.
+     Finish names it in its answer, and it names the job that found it. A step goes into a repair once: a job that is finished again
+     makes a repair only for steps that are *not OK* now and were not before.
 166. **Cancel** needs a reason. For a planned job that is due it means *not this time* (rule 157). Its answer names the draft issues
      that were made for the job.
 167. **Reopen** is refused when the plan has a later job, in any state, and when the equipment is not active. It deletes the reading that
@@ -172,9 +176,11 @@ the outside firm's bill comes later. Equipment that has jobs or readings is made
 **Standstills**
 
 169. A machine has at most one standstill at a time, and two of them never overlap; one may start at the minute another ended. A fault
-     report, Start, or **Stands Still** on the machine begins one. If one is going on already, it stays the only one, and the report or
+     report (cause breakdown), Start (cause maintenance), or **Stands Still** on the machine, which asks for the cause, begins one. A
+     manager can also enter a past one with both its times. If one is going on already, it stays the only one, and the report or
      Start is done all the same. *From* and *to* are not later than now, are kept to the minute, and *to* is later than *from*; one that
-     is ended in the minute it began is deleted. A beginning inside an earlier standstill is refused with its times.
+     Finish, Cancel or Runs Again ends in the minute it began is deleted. One that would overlap another is refused, and the other's
+     times are named.
 170. If the machine stands still when a job is finished or cancelled, the user is asked whether it runs again and since when: now by
      default if the work was done today, and to be entered for an earlier day. Saying no leaves it standing. **Runs Again** on the
      machine does the same without a job. A manager can correct the times and the cause, within rule 169.
@@ -199,13 +205,13 @@ the outside firm's bill comes later. Equipment that has jobs or readings is made
 
 **Notices**
 
-174. Told in their inbox, and by e-mail where the organization has set that up:
+174. Told in their inbox:
      - who a job is assigned to, when it is made or given to them, unless they did that themselves;
      - the same person and the person responsible for the machine, when a job becomes overdue;
      - who reported a fault, when it is done or cancelled;
      - the keeper of the warehouse, when parts are asked for.
-     Each comes once, and one person gets one notice of one thing. A job that is no longer overdue, because a reading was corrected,
-     and becomes overdue again is told again. Someone who is banned, no longer a member, or missing is replaced as in rule 25.
+     Each comes once, and one person gets one notice of one thing. A job that is no longer overdue, for whatever reason (a
+     reading deleted or corrected, a later *due on*, a Reopen after it was done), and becomes overdue again is told again. Someone who is banned, no longer a member, or missing is replaced as in rule 25.
 
 ## Who may do what
 
@@ -219,7 +225,7 @@ Two sets are added, *Technician* and *Maintenance manager*, and one capability, 
 | Report a Fault | yes | yes | yes |
 | Jobs, their steps and parts | read | read, create, edit; start, finish, make now, ask for parts; cancel one without a plan | the same, cancel any, reopen |
 | Readings | read, enter | read, enter, delete own | everything, correct, replace a meter |
-| Standstills | read | read, begin and end | the same, correct, delete |
+| Standstills | read | read, begin and end | the same, enter past ones, correct, delete |
 | Cost of outside work | | | read, enter |
 | Suppliers | | read | read |
 | Stock movements and their lines, to read, without unit cost | by the sets of stage 1 | read | read |
@@ -249,7 +255,8 @@ Two sets are added, *Technician* and *Maintenance manager*, and one capability, 
   worked and, for those who see it, the cost of outside work.
 - **To print:** a maintenance job sheet with steps and parts, for those who work on paper.
 - **Copy to Other Equipment** on a plan (second part) makes the same plan, with steps and parts, for the machines chosen, with one
-  *first due on*. A plan with a run goes only to machines with the same unit; the answer names the others.
+  *first due on*. A plan with a run goes only to machines with the same unit, and *first due at* is not copied: each machine gets its own
+  run plus the interval (rule 155), so one without any reading is left out as well. The answer names those left out.
 - The platform's import loads groups, equipment, plans, steps and parts. A calendar kept in a spreadsheet comes in as plans, with the
   next date of each as *first due on*. The manual says to load plans as inactive and to activate them once their steps are in.
 - Report a Fault, Start and Finish are offered to an AI agent through MCP as in stage 1. Every action's name says *maintenance*, because
@@ -272,7 +279,8 @@ the items: blades, belts, filters, oil.
 
 Posting, reversing and counting are not touched, and no number in stage 1's examples changes. The shared files (the movement with its
 hook and Copy, menu, Home, permission sets, positions, capabilities, every `index.ts`) are also written by the skeletons of other
-stages: skeleton PRs land one after the other, never at the same time, and the session that runs the stages sets the order.
+stages: skeleton PRs land one after the other, never at the same time. The order is stage 2 first, right after stage 1's acceptance,
+then this one, then stage 4, and each takes main in before it starts.
 
 ## Left out
 
@@ -289,6 +297,7 @@ stages: skeleton PRs land one after the other, never at the same time, and the s
 | A priority, and somebody who sorts fault reports first | after the first version, if customers ask; *stands still* comes first in every list |
 | Standstill in working hours only | after the first version, if customers ask |
 | Machines made of machines | after the first version, if customers ask |
+| Notices by e-mail | with e-mail from the app, as in stage 2 |
 | Printed labels with a code | after the first version; search finds a machine by its code |
 
 ## What later stages build on
@@ -312,27 +321,33 @@ Details are in [`trials.md`](trials.md).
 | Three servers make the jobs of 200 due plans at once, with 8 steps each, that way | 200 jobs, all 1,600 steps, no refused key, no deadlock, 34 s | as above |
 | Copying the steps fails | no job and no step is left | as above |
 | 20 people press Finish at once | 1 succeeds, *next due* moves once | the job is taken first, by a conditional write |
-| Finish refused for an open step | job, plan and machine as before | one transaction |
+| Finish refused for an open step | the job as before | one transaction |
 | 20 readings of one machine at once | the machine shows the highest one afterwards, 10 of 10 | each writes to the machine's row first |
 | A notice sent by a flow when a row is created, three servers | one for each row | every notice of rule 174 is a row |
 | A notice sent by a flow when a job is changed, three servers | 255 and 286 notices for 200 jobs | not used |
 | An employee without the right to create a job presses Report a Fault, with a picture | done; the technician sees the picture | an action, no right to create |
 | The same with a picture that does not exist | saved with the wrong value | the action looks the file up and checks who uploaded it |
 | The cost of a done job: entered by a manager; read by a technician | entered; not shown | an action for the cost, a capability on the field |
-| Parts used by machine, over lines and their movements | one query, reversed movements left out; refused to an employee, who may not read movements | a dataset, nothing stored |
-| A draft issue is deleted whose lines a done job's parts name | the links are emptied | nothing more is needed |
+| Parts used by machine, over lines and their movements | one query with one row for what was issued and one for what came back, reversed movements left out; refused to an employee, who may not read movements | a dataset, nothing stored |
+| A draft issue is deleted whose lines a done job's parts name | the links are emptied; tried without the guard of a job's parts | tried again with the guard in the skeleton PR |
 
 **Order of writes.** One transaction, in this order: the job, on condition that it still has the status it was read with; its plan; the
-machine; then standstill, reading, steps, parts, notices.
+machine; then standstill, reading, steps, parts, the repair of rule 165, notices. Whatever can refuse comes before a job is inserted and
+before the first notice row: Report a Fault checks its standstill (rule 169) before it inserts the repair.
 
 - **Every new job**, whoever makes it, goes through the hooks on creating one. Before it is written: take the plan's row, then the
   machine's, by writes that change nothing and count only if they are active; only then read the plan and look for an unfinished
-  job. After it is written, in the same transaction: copy steps and parts, write the notice. The check, Make Job Now, Report a Fault
-  and rule 165 therefore only insert a job. The unique key of the plan and the number of its job stays as a second lock.
-- Whatever works out *next due* (Finish, Cancel, Reopen, Correct Reading, a plan being saved) takes the plan's row in that way first and
-  reads the plan and its jobs only after that. Reopen looks for a later job then. Correct Reading begins with the job that wrote it.
-- Every change of a job by a person, and of its steps and parts, first writes to the job on condition that it is unfinished, as rule 8
-  does for a movement. Ask for Parts takes the job first too, so that two people get one draft.
+  job. A job that the check makes is made only if rule 159 still holds for the plan as it is read then; Make Job Now does not
+  ask that. After it is written, in the same transaction: copy steps and parts, write the notice. The check, Make Job Now, Report a
+  Fault and rule 165 therefore only insert a job. The unique key of the plan and the number of its job stays as a second lock.
+- Whatever works out *next due* (Finish, Cancel, Reopen, Correct Reading, a plan being saved) first takes the plan's row by a write that
+  changes nothing, whether the plan is active or not, and reads the plan and its jobs only after that. Reopen looks for a later job
+  then. Correct Reading takes the job that wrote the reading, then the plan's unfinished job where there is one, and only then the
+  plan and the machine, so that a job is always taken before its plan; if the plan, once taken, shows another unfinished job, it changes
+  nothing and asks to be pressed again.
+- Every change that a person makes to a job, its steps or its parts first writes to the job on condition that it is unfinished, as rule 8
+  does for a movement. The actions are not held by this, and neither is the emptying of a part's link when its line or draft is
+  deleted. Ask for Parts takes the job first too, so that two people get one draft.
 - Every reading and standstill takes the machine's row first. Making a machine inactive writes its row and then looks for unfinished
   jobs.
 
@@ -347,22 +362,27 @@ is.
 
 | Missing in the platform | In this stage |
 |---|---|
-| A transaction in a job body (card draft handed to the platform's seat for [#44151](https://github.com/objectstack-ai/objectstack/issues/44151)) | the hooks above do the work of the check |
+| A transaction in a job body ([objectstack#44521](https://github.com/objectstack-ai/objectstack/issues/44521)) | the hooks above do the work of the check |
 
 **To try in the skeleton PR, before a card relies on it:** the picture in the dialog on a phone; a dialog field that shows only while the
 machine stands still, and otherwise ends nothing by its default; steps ticked in the line grid on a phone; the calendar for one
 person; *my maintenance jobs* in the order above; a plan with steps and parts saved in one go; the certificate checked in the body; a
 plan's hook that takes the plan's own row first; reports by month in the organization's time zone; whether an inbox notice reaches a
-phone on which the app is not open.
+phone on which the app is not open; a notice row written in a transaction that is rolled back afterwards, which must send nothing; a
+draft line deleted while its part belongs to a done job, with the guard in place; parts used as one number for an item, issued less
+brought back.
 
 ## Built in two parts
 
 - **6E-1 By time:** equipment, plans by time, jobs, repairs, parts, standstills, notices, reports.
 - **6E-2 By meter:** readings, Replace Meter, Correct Reading, plans by run, and Copy to Other Equipment. Until then no unit of a meter can
-  be entered, and what the rules say about a run does not apply.
+  be entered and no reading can be saved, in the app or over the API, and what the rules and screens say about a meter, a reading or
+  a run does not apply. 6E-2 only adds to what 6E-1 released.
 
-6E-2 is accepted with examples EX-06-14 to 16, 20 to 24, 29, 45, 46, 50, 52 and 56, and the rows with a meter in 17 and 44; 6E-1 with all
-others. **Done when** a year of plans gives the jobs of the hand-kept calendar, and twenty reports at once give one standstill.
+6E-2 is accepted with examples EX-06-14 to 16, 20 to 24, 29, 45, 46, 50, 52, 56 and 58, the rows of 17 that say *hours*, and the attempts of
+44 about a reading or a meter; 6E-1 with all others, in which SAW and VAN are machines without a meter.
+
+**Done when** a year of plans gives the jobs of the hand-kept calendar, and twenty reports at once give one standstill.
 
 ## Speed the stage is held to
 
@@ -380,7 +400,7 @@ that makes 200 jobs within 60, Finish and Report a Fault within 1, the lists wit
 5. A plan can go by time, by meter, or by whichever comes first. Everybody may enter a reading; the driver sees the kilometres.
 6. A plan never has more than one unfinished job. Missed dates are not made up for. Further ahead only the plans show what comes.
 7. Skipping a job that is due is a cancellation with a reason, by the manager. Cancelling one that was made too early skips nothing.
-8. A check that is not OK becomes a repair. One that was put right at once is marked so.
+8. A step that is not OK becomes a repair. One that was put right at once is marked so.
 9. Jobs are never deleted. The manager can reopen a done one and change it, also an inspection with a certificate; the audit log keeps
    what it was.
 10. Parts are handed out by the ordinary stock issue that names the job. The technician asks, the stock clerk posts.
