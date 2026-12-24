@@ -59,11 +59,11 @@ describe('Standstills', () => {
     ['12:00', '12:00', 'The standstill of Forklift (LIFT) from 2026-12-22 12:00 cannot end at 2026-12-22 12:00. It has to end later than it begins.', 400],
   ])('EX-06-35 No overlap: %s to %s', async (from, to, answer, status?: number) => {
     expect(await room.enter('LIFT', yesterday('08:00'), yesterday('10:00'))).toMatchObject({ ok: true });
-    const entered = await room.enter('LIFT', yesterday(from), to && yesterday(to));
+    const entered = await room.enter('LIFT', yesterday(from), to === null ? null : yesterday(to));
     if (typeof answer === 'string') expect(entered).toMatchObject(refused(answer, status));
     else expect(entered, entered.message).toMatchObject({ ok: true });
     const added = (await room.standstills()).filter((one) => one.from !== yesterday('08:00'));
-    expect(added.map(({ to, hours }) => [to, hours])).toEqual(typeof answer === 'string' ? [] : [[to && yesterday(to), answer]]);
+    expect(added.map(({ to, hours }) => [to, hours])).toEqual(typeof answer === 'string' ? [] : [[to === null ? null : yesterday(to), answer]]);
     expect(await room.standingSince('LIFT')).toBe(answer === null ? yesterday('10:00') : null);
   });
 
@@ -156,6 +156,11 @@ describe('Standstills', () => {
     expect(await end()).toMatchObject({ ok: true });
     expect(await room.standstills()).toEqual([]);
     expect(await room.standingSince('LIFT')).toBeNull();
+  });
+
+  it('one without a machine is told what is missing', async () => {
+    const values = { started_at: room.iso(minuteOf(NOW) - HOUR), cause: 'other' };
+    expect(await room.call('maintenanceManager', 'POST', '/data/erp_equipment_standstill', values)).toMatchObject({ ok: false, message: 'Machine is required' });
   });
 
   it('a manager corrects times and cause, and deletes', async () => {
