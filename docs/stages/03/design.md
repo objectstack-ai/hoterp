@@ -109,7 +109,9 @@ rounding left, and the parts always add up.
     such a line may have a quantity below zero, a goods line may not.
 52. A sales bill bills only what has been delivered: when it is posted, no goods line may end with *billed* above *net delivered*,
     neither now nor counted with the deliveries and returns dated through the bill date only. What is wanted before that is a
-    deposit (rule 61). Orders are confirmed or closed; customer and currency are the order's.
+    deposit (rule 61). Orders are confirmed or closed; customer and currency are the order's. A price changed on the order (rule
+    31) holds for everything not billed yet; posted bills keep theirs, and a draft that still has the old price, discount or tax
+    rate is refused and names the line.
 53. Amounts follow rule 27, line by line. Tax is computed per rate: the amounts of its lines are added up and multiplied by the
     percentage, and the result is rounded. Where the tax of a single line is needed, it is the line's share of that tax, by
     *Sharing an amount* over the amounts of the rate's lines in line order. A line without a rate has no tax. Total = amounts +
@@ -428,11 +430,12 @@ export. The ledgers are made by running the real actions and the job.
 None of it changes a number in the examples of stages 1 and 2.
 
 **Upgrading.** Parts 3A and 3B write no value rows; installing 3C is an upgrade in this sense. The first valuation values all
-stock since the beginning by the same rules, with old orders at the price they have now, and also writes the rows of kind *price*
-for receipts posted before. For these the job takes the purchase order, or the movement of a plain receipt, as a posting does
-(step 2 below), reads the rows again and adds only what is missing. Until that is done for an item its *valued through* is empty,
-and rule 88 refuses a closing. Receipts without a unit cost are listed under *Costs missing*. Old orders appear in *To bill* until
-they are billed or *settled outside*, for which all can be ticked at once.
+stock since the beginning by the same rules, with old orders at the price they have now and the exchange rate of their order date
+(without one, the first rate after it; without any, the receipts are listed under *Costs missing*), and also writes the rows of
+kind *price* for receipts posted before. For these the job takes the purchase order, or the movement of a plain receipt, as a
+posting does (step 2 below), reads the rows again and adds only what is missing. Until that is done for an item its *valued
+through* is empty, and rule 88 refuses a closing. Receipts without a unit cost are listed under *Costs missing*. Old orders appear
+in *To bill* until they are billed or *settled outside*, for which all can be ticked at once.
 
 ## Left out of this stage
 
