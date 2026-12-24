@@ -3,7 +3,7 @@ title: HotERP Documentation
 description: Try it, install it, and keep your stock with it.
 ---
 
-**New here?** [Try the demo company](/docs/try) on your own computer. It takes four commands.
+**New here?** See [what HotERP does](/docs/what), or [try the demo company](/docs/try) on your own computer. It takes four commands.
 
 | You are | Start with |
 |---|---|
@@ -14,6 +14,7 @@ description: Try it, install it, and keep your stock with it.
 | Someone who works with an AI assistant | [Working With an AI Assistant](/docs/stock/agents) |
 | The keeper of items and warehouses | [Items, Warehouses and Partners](/docs/stock/master-data) |
 | The administrator of the server | [Install](/docs/install), [Back Up and Restore](/docs/run/backup) |
-| A developer | [Change HotERP](/docs/change) |
+| Someone who misses a field | [Your First Change](/docs/make/first-change) |
+| A developer | [Change HotERP](/docs/change), [The API](/docs/make/api) |
 
 The user manual is the one inside the app.

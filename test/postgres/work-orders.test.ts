@@ -26,7 +26,7 @@ describe('work orders on PostgreSQL', () => {
     const { id, number } = await room.draftWorkOrder({ product: 'DESK', quantity, bill: null }, people[0]);
     const line = (object: string, data: object) => ({ object, action: 'create', data: { work_order: id, ...data } });
     const operations = [
-      line('erp_work_order_operation', { operation_number: 10, name: 'Assemble', reported: true }), line('erp_work_order_operation', { operation_number: 20, name: 'Check', reported: true }),
+      line('erp_work_order_operation', { operation_number: 10, name: 'Assemble', minutes: 3, reported: true }), line('erp_work_order_operation', { operation_number: 20, name: 'Check', minutes: 3, reported: true }),
       ...Array.from({ length: count }, (_, i) => line('erp_work_order_material', { item: room.idOf(['TOP', 'LEG', 'SCREW', 'OIL'][i % 4]), base_quantity: 1 + (i % 7), waste_percent: 5 })),
     ];
     for (let i = 0; i < operations.length; i += 50) {
@@ -53,6 +53,31 @@ describe('work orders on PostgreSQL', () => {
       await room.workAddsUp();
     }
     expect(said.ok).toBeGreaterThan(12);
+  });
+
+  it('one draft is released once, however many press', async () => {
+    const { id } = await entered(4);
+    expect(outcomes(await allAtOnce(people, (by) => press(by, id, 'release_work_order')))).toEqual({ ok: 1, WORK_ORDER_ALREADY_RELEASED: people.length - 1 });
+    expect(Number((await order(id)).revision)).toBe(1);
+  });
+
+  it('two people who save a draft at the same moment leave the lines as the last of them has it', async () => {
+    const ends: Record<string, number> = {};
+    for (let round = 0; round < 14; round++) {
+      const { id } = await entered(4);
+      expect(await people[0].call('PATCH', `/data/erp_work_order/${id}`, { due_on: '2027-01-10' })).toMatchObject({ ok: true });
+      const saved = await allAtOnce(people.slice(0, 2), (by, i) => by.call('PATCH', `/data/erp_work_order/${id}`, i ? { quantity: 10, due_on: '2027-01-10' } : { quantity: 12, due_on: '2027-01-20' }));
+      expect(outcomes(saved), `round ${round}`).toEqual({ ok: 2 });
+      const { quantity, due_on } = await order(id);
+      ends[Number(quantity)] = (ends[Number(quantity)] ?? 0) + 1;
+      const [top] = await room.rows('erp_work_order_material', { work_order: id, item: room.idOf('TOP') });
+      const operations = await room.rows('erp_work_order_operation', { work_order: id });
+      const dayOf = (date: unknown) => new Date(String(date)).toISOString().slice(0, 10);
+      const day = dayOf(due_on);
+      expect([day, Number(top.planned_quantity), ...operations.map((operation) => [Number(operation.planned_minutes), dayOf(operation.due_on)])], `round ${round}`)
+        .toEqual(Number(quantity) === 12 ? ['2027-01-20', 13, [36, day], [36, day]] : ['2027-01-10', 11, [30, day], [30, day]]);
+    }
+    expect(Object.values(ends).reduce((sum, count) => sum + count)).toBe(14);
   });
 
   it('what is saved while somebody releases is part of that or refused', async () => {
@@ -126,5 +151,33 @@ describe('work orders on PostgreSQL', () => {
       times[`${button}${times[button] ? ' again' : ''}`] = Math.round(performance.now() - start);
     }
     for (const [button, took] of Object.entries(times)) expect(took, button).toBeLessThan(6_000);
+  });
+
+  it('at the limits, 200 materials and 50 operations, a bill is loaded and a draft is deleted within 10 seconds', async () => {
+    const { id: bill } = await room.draftBill({ item: 'DESK', makes: 1, lines: [] }, people[0]);
+    const line = (object: string, data: object) => ({ object, action: 'create', data: { bill, ...data } });
+    const lines = [
+      ...Array.from({ length: 50 }, (_, i) => line('erp_bill_of_materials_operation', { operation_number: (i + 1) * 10, name: `Step ${i + 1}`, minutes: 1, reported: true })),
+      ...Array.from({ length: 200 }, (_, i) => line('erp_bill_of_materials_line', { item: room.idOf(['TOP', 'LEG', 'SCREW', 'OIL'][i % 4]), quantity: 1 + (i % 7), waste_percent: 5 })),
+    ];
+    for (let i = 0; i < lines.length; i += 50) expect(await people[0].call('POST', '/batch', { operations: lines.slice(i, i + 50), atomic: true })).toMatchObject({ ok: true });
+    expect(await room.press('erp_bill_of_materials', 'erp_activate_bill', bill, people[0])).toMatchObject({ ok: true });
+    const times: Record<string, number> = {};
+    const timed = async <T extends { ok: boolean }>(what: string, call: () => Promise<T>) => {
+      const start = performance.now();
+      const answer = await call();
+      expect(answer, what).toMatchObject({ ok: true });
+      times[what] = Math.round(performance.now() - start);
+      return answer;
+    };
+    const { data } = await timed('create', () => people[0].call('POST', '/data/erp_work_order', { product: room.idOf('DESK'), quantity: 10, material_warehouse: room.idOf('MAIN'), product_warehouse: room.idOf('MAIN') }));
+    const id = data.id ?? data.record?.id;
+    await timed('change', () => people[0].call('PATCH', `/data/erp_work_order/${id}`, { quantity: 11, due_on: '2027-01-10' }));
+    await timed('load', () => press(people[0], id, 'load_bill'));
+    expect(await room.rows('erp_work_order_material', { work_order: id })).toHaveLength(200);
+    expect(await room.rows('erp_work_order_operation', { work_order: id })).toHaveLength(50);
+    await timed('delete', () => people[0].call('DELETE', `/data/erp_work_order/${id}`));
+    expect(await room.rows('erp_work_order_material', { work_order: id })).toHaveLength(0);
+    for (const [what, took] of Object.entries(times)) expect(took, what).toBeLessThan(10_000);
   });
 });

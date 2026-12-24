@@ -1,0 +1,5 @@
+import {site} from './lib.mjs'; const s=site(process.env.O,process.env.DB); const k=await s.as('keira.lund'); const keeper=(await s.sql("select id from sys_user where email='cleo.finch@example.com'"))[0].id; const mk=async(o,b)=>{const r=await k.call('POST','/data/'+o,b); if(!r.ok) console.log(o,JSON.stringify(b),r.message??r.raw); return r.data?.id??r.data?.record?.id;};
+await mk('erp_warehouse',{code:'MAIN',name:'Main Store',keeper}); await mk('erp_warehouse',{code:'SHOP',name:'Showroom',keeper});
+const got=async(o,b)=>(await s.sql(`select id from ${o} where code='${b.code}'`))[0]?.id??await mk(o,b);
+const scr=await got('erp_item',{code:'SCR-4X30',name:'Screw 4 × 30',base_unit:'H87',decimals:0,barcode:'4012345000030'}); const h=await got('erp_item',{code:'HNG-60',name:'Hinge 60 mm',base_unit:'H87',decimals:0}); await got('erp_item',{code:'STL-BAR',name:'Bar Stool',base_unit:'H87',decimals:0,barcode:'4012345000054'});
+await mk('erp_item_unit',{item:scr,unit:'XBX',base_units_per_unit:250,barcode:'4012345000900'}); await mk('erp_item_unit',{item:h,unit:'XBX',base_units_per_unit:20,barcode:'4012345000917'});

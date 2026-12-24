@@ -18,7 +18,7 @@ const quantity = (label: string, inlineHelpText?: string) => ({
 /** The quantities of an order line, in the item's base unit. Only actions write them, never a person. */
 export const orderQuantities = (delivered: 'Delivered' | 'Received') => ({
   ordered_quantity: quantity('Ordered', 'What the line asked for when the order was last confirmed.'),
-  delivered_quantity: quantity(delivered, `What has ${delivered === 'Received' ? 'come' : 'gone out'} so far. Returns are not taken off.`),
+  delivered_quantity: quantity(delivered, `What has ${delivered === 'Received' ? 'come' : 'gone out'} so far. Returns are not taken off. Another price or discount also holds for it, as far as it is not billed yet.`),
   returned_quantity: quantity('Returned', 'What was sent back.'),
   to_replace_quantity: quantity('To Be Replaced', 'The part of what was returned for which a replacement was asked.'),
   open_quantity: quantity('Open', `What is still to be ${delivered.toLowerCase()}. Zero while the order is closed or cancelled.`),
@@ -29,6 +29,7 @@ export const reservedQuantity = quantity('Reserved', 'The part of what is open f
 /** For the lines of all documents here, in the words of a movement's line. */
 export const lineValidations = [atMostFiveDecimals('quantity', 'Line {{ record.line_number }}: the quantity')];
 
+export const LONGEST_DESCRIPTION = 4000;
 /** The item of an order line and how much of it. */
 export const orderedItem = () => ({
   // The line hook writes it: nobody sets a number, so none is there twice.
@@ -45,7 +46,7 @@ export const orderedItem = () => ({
   },
   // An item is shown by its name with the code beside it.
   item_code: { type: 'formula' as const, label: 'Item Code', returnType: 'text' as const, expression: F`record.item.code` },
-  description: { type: 'textarea' as const, label: 'Description', maxLength: 4000, inlineHelpText: 'Printed beside the item.' },
+  description: { type: 'textarea' as const, label: 'Description', maxLength: LONGEST_DESCRIPTION, inlineHelpText: 'Printed beside the item.' },
   quantity: {
     ...QUANTITY,
     label: 'Quantity',
@@ -95,7 +96,7 @@ export const partyOfLine = (label: 'Customer' | 'Supplier') => ({
 });
 
 /** Price, discount and amount of an order line, for who holds the capability. `order` is the name of the line's order field. */
-export const priceOfLine = (order: string, capability: string) => ({
+export const priceOfLine = (order: string, delivered: 'Delivered' | 'Received', capability: string) => ({
   price: {
     type: 'number' as const,
     label: 'Price',
@@ -115,6 +116,16 @@ export const priceOfLine = (order: string, capability: string) => ({
     defaultValue: 0,
     percentDisplay: 'plain' as const,
     requiredPermissions: [capability],
+  },
+  // Rule 31: whoever changes the price of a reopened order is told what else it holds for. In the grid of the order `delivered_quantity` and its help say so.
+  delivered_at_price: {
+    type: 'formula' as const,
+    label: `${delivered} at This Price`,
+    returnType: 'text' as const,
+    expression: F`record.delivered_quantity > 0 ? string(record.delivered_quantity) + ' ' + record.base_unit : ''`,
+    visibleWhen: P`record.delivered_quantity > 0`,
+    requiredPermissions: [capability],
+    inlineHelpText: `Another price or discount also holds for what was ${delivered.toLowerCase()} and is not billed yet.`,
   },
   amount: {
     type: 'currency' as const,
@@ -271,7 +282,7 @@ export const orderLineGroups = (order: string, party: string, more: string[], qu
     label: 'Line',
     fields: [order, party, 'line_number', 'item', 'item_code', 'description', 'quantity', 'unit', 'base_quantity', 'base_units_per_unit', 'warehouse', 'confirmed', ...more],
   },
-  { key: 'price', label: 'Price', fields: ['price', 'discount', 'amount'] },
+  { key: 'price', label: 'Price', fields: ['price', 'discount', 'delivered_at_price', 'amount'] },
   {
     key: 'quantities',
     label: 'In Base Units',

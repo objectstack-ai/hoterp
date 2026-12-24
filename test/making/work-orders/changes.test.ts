@@ -120,6 +120,52 @@ describe('A released work order is reopened and changed', () => {
     expect(await shop.remove('erp_work_order_material', (await shop.material(id, 'TOP')).id)).toMatchObject({ ok: true });
   });
 
+  it('115: an operation put before one that has worked has passed nothing on, so the order is not released', async () => {
+    await shop.holds(FULL);
+    const { id } = await shop.released('DESK', 10);
+    await shop.reports(id, 10, 6);
+    await shop.reports(id, 20, 6);
+    await shop.reopen(id);
+    const { id: paint } = await shop.create('production', 'erp_work_order_operation', { work_order: id, operation_number: 15, name: 'Paint', reported: true });
+    expect(await shop.tryRelease(id)).toMatchObject(refused('WORK_ORDER_NOT_READY', '20 Check has already processed 6, and 15 Paint before it has passed on 0.'));
+    expect(await shop.remove('erp_work_order_operation', paint)).toMatchObject({ ok: true });
+    await shop.release(id);
+  });
+
+  it('the day of the last posting stays when the order is released again, and without one it is the day of the release', async () => {
+    await shop.holds(FULL);
+    const again = async (id: string) => {
+      await shop.write('erp_work_order', { id, last_posted_on: '2026-01-05' });
+      await shop.reopen(id);
+      await shop.release(id);
+      return String((await shop.order(id)).last_posted_on).slice(0, 10);
+    };
+    const idle = await shop.released('DESK', 10);
+    const today = String((await shop.order(idle.id)).last_posted_on).slice(0, 10);
+    expect(today).not.toBe('2026-01-05');
+    expect(await again(idle.id)).toBe(today);
+    const busy = await shop.released('DESK', 10);
+    await shop.reports(busy.id, 10, 6);
+    expect(await again(busy.id)).toBe('2026-01-05');
+  });
+
+  it('4 and 50: the base unit and the kind of an item stay once an order names it, and 11: so does an active warehouse of a live one', async () => {
+    const { id, number } = await shop.draft('BOARD', 5, { lines: [{ item: 'OIL', base_quantity: 1 }] }); // neither is on a bill
+    const change = (item: string, values: object) => shop.call('masterData', 'PATCH', `/data/erp_item/${shop.idOf(item)}`, values);
+    for (const item of ['BOARD', 'OIL']) {
+      expect(await change(item, { decimals: 4 })).toMatchObject(kept(`${item} is on a bill of materials or a work order, so its base unit`));
+      expect(await change(item, { kind: 'service' })).toMatchObject(kept(`${item} is on a bill of materials or a work order, so it cannot change between stock and service`));
+    }
+    // An item from before there were services has no kind, and is stock.
+    await shop.write('erp_item', { id: shop.idOf('OIL'), kind: null });
+    expect(await change('OIL', { kind: 'stock' })).toMatchObject({ ok: true });
+
+    const close = (warehouse: string) => shop.call('masterData', 'PATCH', `/data/erp_warehouse/${shop.idOf(warehouse)}`, { active: false });
+    await shop.edit('erp_work_order_material', (await shop.material(id, 'OIL')).id, { warehouse: shop.idOf('SHOP') });
+    await shop.release(id);
+    for (const warehouse of ['MAIN', 'SHOP']) expect(await close(warehouse)).toMatchObject(kept(`${warehouse} cannot be made inactive, because something is still open for it on ${number}.`));
+  });
+
   it('EX-04-73 a fifth leg is owed for the desks that are assembled', async () => {
     await shop.holds(FULL);
     const { id } = await shop.released('DESK', 10);

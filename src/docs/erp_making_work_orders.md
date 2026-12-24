@@ -10,7 +10,7 @@ A **work order** says how much of a product to make, what for it is needed, and 
 
 | Status | What it means | What you can do |
 |---|---|---|
-| Draft | It is being planned. Nothing can be issued or reported for it. | Change it, **Release Order**, **Load Bill of Materials**, **Cancel Order**, delete it if it was never released |
+| Draft | It is being planned. Nothing can be issued or reported for it. | Change it, **Release Order**, **Load Bill of Materials**, **Cancel Order**. Delete it if it was never released, or **Finish** it if it was |
 | Released | The workshop is at it. Materials are issued and pieces reported. | **Change Dates**, **Reopen**, **Finish**, **Cancel Order** if nothing is posted for it |
 | Finished | What is still open will not be made. | **Reopen** |
 | Cancelled | It will never be made. This is for good. | Copy it |

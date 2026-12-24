@@ -153,8 +153,8 @@ describe('A work order takes its bill of materials, and is released', () => {
     await shop.activeBill(BILL_OF_DESK);
     const { id } = await shop.draft('DESK', 10);
     const glue = await shop.material(id, 'GLUE');
-    const saved = await shop.edit('erp_work_order_material', glue.id, { how_taken: 'when_reported' });
-    if (saved.ok) expect(await shop.tryRelease(id)).toMatchObject({ ok: false, code: 'WORK_ORDER_NOT_READY', message: expect.stringContaining('GLUE') });
+    expect(await shop.edit('erp_work_order_material', glue.id, { how_taken: 'when_reported' })).toMatchObject({ ok: true });
+    expect(await shop.tryRelease(id)).toMatchObject({ ok: false, code: 'WORK_ORDER_NOT_READY', message: 'Line 4: GLUE is kept in batches, so it is issued by hand.' });
     expect(await shop.order(id)).toMatchObject({ status: 'draft', revision: 0 });
   });
 
@@ -178,6 +178,10 @@ describe('A work order takes its bill of materials, and is released', () => {
     expect(await refusal(silent.id)).toEqual([false, 'WORK_ORDER_NOT_READY', expect.stringMatching(/^Line 2: 10 Assemble, which uses LEG, is not reported/)]);
 
     expect(await refusal((await shop.draft('DESK', 2.5)).id)).toEqual([false, 'WORK_ORDER_NOT_READY', '2.5 of DESK has more decimals than the 0 this item is kept in.']);
+    const served = await shop.draft('DESK', 10);
+    await shop.addMaterial(served.id, { item: 'ASSEMBLY', base_quantity: 1, how_taken: 'by_hand' });
+    expect(await refusal(served.id)).toEqual([false, 'WORK_ORDER_NOT_READY', 'Line 5: ASSEMBLY is a service, and a service is never in stock.']);
+
     const several = await shop.draft('DESK', 2.5, { start_on: '2027-01-05', due_on: '2027-01-01' });
     expect((await refusal(several.id))[2]).toBe(`2.5 of DESK has more decimals than the 0 this item is kept in.\nIt is due before it starts.\n${several.number} is not released.`);
   });

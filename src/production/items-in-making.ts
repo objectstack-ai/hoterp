@@ -22,7 +22,8 @@ export const keptOnBills = `
 /** Rules 4 and 50: nor once a work order names it, whatever its state. `previous` and `keptOtherwise` are the hook's, and rule 50 lets it run for another kind too. */
 export const keptOnWorkOrders = `
       {
-        const otherKind = (ctx.input.kind ?? previous.kind) !== previous.kind;
+        const isService = ({ kind }) => kind === 'service'; // as above
+        const otherKind = isService({ ...previous, ...ctx.input }) !== isService(previous);
         const onWorkOrder = async () =>
           (await ctx.api.object('erp_work_order').findOne({ where: { product: item }, fields: ['id'] })) || (await ctx.api.object('erp_work_order_material').findOne({ where: { item }, fields: ['id'] }));
         if ((keptOtherwise || otherKind) && (await onWorkOrder())) throw { code: 'ITEM_IS_MADE', ...(otherKind ? { reason: 'kind' } : {}), params: { item: code } };

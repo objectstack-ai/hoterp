@@ -278,7 +278,11 @@ describe('Reversing and copying', () => {
       const [line] = await linesOf(byClerk.data.id);
       expect(line.unit_cost).toBeNull();
       const seen = await room.call('clerk', 'GET', `/data/erp_stock_movement_line/${line.id}`);
-      expect(JSON.stringify(seen)).not.toMatch(/cost|12\.5/i);
+      const { record } = seen.data;
+      expect(record.id).toBe(line.id);
+      expect(Object.keys(record).filter((field) => /cost/i.test(field))).toEqual([]);
+      // Field by field: in the whole answer, a time such as 14:42:12.579 reads as the cost too.
+      expect(Object.values(record).map(Number)).not.toContain(12.5);
     });
 
     it('is for those who enter movements', async () => {
@@ -303,7 +307,7 @@ describe('Reversing opening stock, found goods and scrap', () => {
       const found = await room.receive('MAIN', [{ item: 'DESK', quantity: 5 }], { reason: 'found' });
       const purchase = await room.receive('MAIN', [{ item: 'DESK', quantity: 2 }]);
       expect(await reverse(found.id, {}, 'seesCosts')).toMatchObject({
-        code: 'REASON_NOT_ALLOWED', message: 'Only a stock manager reverses a movement with the reason Found.',
+        code: 'REASON_NOT_ALLOWED', message: 'Only a stock manager reverses a movement with the reason Opening Stock, Found, Scrap or Other.',
       });
       expect(await room.status(found.id)).toBe('posted');
       expect(await reverse(purchase.id, {}, 'seesCosts')).toMatchObject({ ok: true });

@@ -32,14 +32,13 @@ const postBill = (id: string, { side = 'purchase', kind = 'bill', currency, part
   const bill: Bill = { id, side, kind, partner, currency, ...head, lines };
   expect(model.money.saveBill(bill)).toEqual(OK);
   if (side === 'purchase' && kind !== 'settled outside') {
-    const paper = kind === 'credit' ? lines.reduce((sum, { amount }) => sum + Number(amount), 0) : model.money.showBill(id).total;
-    expect(model.money.saveBill({ ...bill, number: id, paper, lines: lines.map((line, index) => ({ ...line, line: index + 1 })) })).toEqual(OK);
+    expect(model.money.saveBill({ ...bill, number: id, paper: model.money.showBill(id).total, lines: lines.map((line, index) => ({ ...line, line: index + 1 })) })).toEqual(OK);
     expect(model.money.acceptDifference(id)).toEqual(OK);
   }
   return model.money.postBill(id);
 };
 export const billed = (id: string, lines: Billed[], rest: BillRest = {}) => {
-  const priced = lines.map(({ amount, ...line }) => ({ ...line, ...(rest.side === 'sales' ? {} : { price: amount / (line.quantity ?? 1) }) }));
+  const priced = lines.map(({ amount, ...line }) => ({ ...line, ...(rest.side === 'sales' ? {} : { price: Number((amount / (line.quantity ?? 1)).toFixed(5)) }) }));
   expect(postBill(id, rest, priced)).toEqual(OK);
   expect(model.money.showBill(id).lines.map(({ amount }) => Number(amount))).toEqual(lines.map(({ amount }) => amount));
 };

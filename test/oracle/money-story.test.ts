@@ -6,14 +6,16 @@ import { MONEY_KINDS, MONEY_STEPS } from './money-story';
 import { KINDS, play, settle, story, world, type AnyStep, type Kind, type StoryOptions } from './story';
 
 const TODAY = '2026-12-23';
+/** Early in a month, what is undone or reversed is often of the month before, so that both go into an export. */
+const EARLY = '2027-01-04';
 const SEEDS = Array.from({ length: 40 }, (_, i) => i + 1);
 
 /** Plays a story with bills from the beginning, the way a posting card's test does. */
-function retell(options: Omit<StoryOptions, 'today'>, look: (model: Model, step: AnyStep, answer: Answer) => void = () => {}) {
-  const steps = story({ today: TODAY, trade: true, money: true, length: 300, ...options });
+function retell({ today = TODAY, ...options }: Omit<StoryOptions, 'today'> & { today?: string }, look: (model: Model, step: AnyStep, answer: Answer) => void = () => {}) {
+  const steps = story({ today, trade: true, money: true, length: 300, ...options });
   const moments: number[] = [];
-  const places = world(TODAY, true, options.making !== undefined, true);
-  let moment = Date.parse(TODAY);
+  const places = world(today, true, options.making !== undefined, true);
+  let moment = Date.parse(today);
   const model = createModel({ now: () => moment, billing: true });
   settle(model, places);
   const answers = steps.map((step) => {
@@ -24,6 +26,7 @@ function retell(options: Omit<StoryOptions, 'today'>, look: (model: Model, step:
   });
   return { steps, answers, model };
 }
+const exportTheRest = ({ money }: Model) => expect(money.makeExport('the rest', '2099-12-31')).toEqual({ ok: true });
 const NOTHING: MoneyBooks = { items: [], entries: [], bills: [], payments: [], billed: [], exports: [] };
 
 describe('random stories with bills and payments', () => {
@@ -52,7 +55,7 @@ describe('random stories with bills and payments', () => {
     const accepted = new Set<string>();
     const postings = { all: 0, accepted: 0 };
     for (const seed of SEEDS) {
-      const { model } = retell({ seed }, (now, step, answer) => {
+      const { model } = retell({ seed, today: seed % 2 === 0 ? EARLY : TODAY }, (now, step, answer) => {
         const isPosting = step.do === 'post money bill' || step.do === 'post payment';
         if (isPosting) postings.all++;
         if (!answer.ok) return void met.add(`${MONEY_STEPS.has(step.do) ? 'money' : step.do} ${answer.rule}`);
@@ -75,6 +78,7 @@ describe('random stories with bills and payments', () => {
         }
         if (step.do === 'bill' && answer.passedOver) accepted.add('an order passed over');
       });
+      exportTheRest(model);
       if (model.money.matches().some(({ items }) => items.some((item) => item.includes('/')))) accepted.add('a deposit used');
       for (const { id } of model.money.exports()) {
         const { bills, matches } = model.money.exported(id);
@@ -136,6 +140,40 @@ describe('random stories with bills and payments', () => {
         const months = [money.monthOfMoney(from, middle), money.monthOfMoney(next, through), money.monthOfMoney(from, through)];
         const [first, second, both] = months.map((month) => month[side].billed);
         expect(Number(first) + Number(second), `seed ${seed}`).toBeCloseTo(Number(both), 5);
+      }
+    }
+  });
+
+  it('leave the accounting software with what is open here, and with no name that it does not have', () => {
+    for (const seed of SEEDS) {
+      const { model } = retell({ seed, today: seed % 2 === 0 ? EARLY : TODAY, kinds: { refusals: seed % 4 < 2 } });
+      const { money } = model;
+      exportTheRest(model);
+      const items = new Map([...money.items('sales'), ...money.items('purchase')].map((item) => [item.id, item]));
+      const documentOf = (item: string) => items.get(item)!.document;
+      const isOpening = (id: string) => money.bills().includes(id) && money.showBill(id).kind === 'opening';
+      const there = new Set<string>();
+      const stands = new Map<string, number>();
+      for (const { id, status } of money.exports()) {
+        if (status !== 'made') continue;
+        const { bills, lines, payments, matches } = money.exported(id);
+        for (const one of [...bills, ...payments]) there.add(one.id);
+        const named = [
+          ...[...bills, ...payments].flatMap(({ reverses }) => reverses ?? []),
+          ...lines.flatMap(({ credits }) => (credits === null || credits === 'settled outside' ? [] : credits.bill)),
+          ...matches.flatMap((match) => match.items.filter((item) => !match.opening.includes(item)).map(documentOf)),
+          ...payments.flatMap(({ settled }) => settled.map(({ item }) => documentOf(item)).filter((document) => !isOpening(document))),
+        ];
+        expect(named.filter((document) => !there.has(document)), `seed ${seed}`).toEqual([]);
+        for (const { items: both, amount } of matches) {
+          for (const item of both) stands.set(item, (stands.get(item) ?? 0) - Math.sign(Number(items.get(item)!.amount)) * Number(amount));
+        }
+      }
+      for (const { id, document, amount, open } of items.values()) {
+        // An opening item that was reversed is not known there as reversed.
+        if (isOpening(document) && money.showBill(document).status !== 'posted') continue;
+        const has = there.has(document) || isOpening(document) ? Number(amount) + (stands.get(id) ?? 0) : 0;
+        expect(has, `seed ${seed}: ${id}`).toBeCloseTo(Number(open), 5);
       }
     }
   });

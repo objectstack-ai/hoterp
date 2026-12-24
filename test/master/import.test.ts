@@ -28,7 +28,11 @@ describe('The templates of the manual page', () => {
   const saved = (created: number) => ({ created, updated: 0, refused: [] });
 
   it('load as they stand, in the order of the page', async () => {
-    const [items, units, warehouses, partners, batches, lines] = templates;
+    const [groups, items, units, warehouses, partners, batches, lines] = templates;
+    expect(await load('masterData', 'erp_item_group', groups, { mapping: { Name: 'name', 'Belongs To': 'parent_group' } })).toEqual(saved(2));
+    const hardware = await only('erp_item_group', { name: 'Hardware' });
+    expect(await only('erp_item_group', { name: 'Screws' })).toMatchObject({ parent_group: hardware.id });
+
     expect(await load('masterData', 'erp_item', items)).toEqual(saved(2));
     expect(await only('erp_item', { code: 'SCREW-5X50' })).toMatchObject({ base_unit: UNITS.piece, decimals: 0, batch_tracked: false, active: true });
     const glue = await only('erp_item', { code: 'GLUE-PVA' });
@@ -164,6 +168,15 @@ describe('Opening stock', () => {
     const lines = await room.rows('erp_stock_movement_line', { stock_movement: id });
     const saved = lines.sort((a, b) => a.line_number - b.line_number).map((line) => [room.codeOf(line.item), Number(line.quantity), line.unit, Number(line.base_quantity)]);
     expect(saved).toEqual([['SCR-4X30', 3, UNITS.box, 750], ['SCR-4X30', 4, UNITS.box, 1000], ['SCR-4X30', 8, UNITS.box, 2000]]);
+  });
+
+  it('a file whose columns are not matched is refused row by row, and the reason says so', async () => {
+    const refused = (what: string) =>
+      [1, 2].map((row) => [row, `This line has no ${what.toLowerCase()}. If you import a file, its column ${what} is empty in this row, or the columns were not matched: assign them before you start the import.`]);
+    const file = 'Document,Product,Code,Lot,Pieces,Per\nSM-1,DESK,,,3,box\nSM-1,DESK,,,4,box\n';
+    expect(await load('manager', 'erp_stock_movement_line', file)).toEqual({ created: 0, updated: 0, refused: refused('Movement') });
+    // An import of a count has no mapping of its own: the wizard sends the columns that somebody assigned.
+    expect(await load('manager', 'erp_stock_count_line', 'Pieces\n3\n4\n', { mapping: { Pieces: 'counted_quantity' } })).toEqual({ created: 0, updated: 0, refused: refused('Count') });
   });
 
   it('1,200 lines are imported once and posted as three receipts', { timeout: 300_000 }, async () => {

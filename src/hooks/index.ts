@@ -21,6 +21,8 @@ export { KeepDeliveryWithDraft } from './delivery.hook.js';
 export { KeepDeliveryLineWithDraft } from './delivery-line.hook.js';
 export { KeepPurchaseReceiptWithDraft } from './purchase-receipt.hook.js';
 export { KeepPurchaseReceiptLineWithDraft } from './purchase-receipt-line.hook.js';
+export { WriteLowStockNotice } from './low-stock-notice.hook.js';
+export { WriteReservedBeyondNotice } from './reserved-beyond-notice.hook.js';
 export { KeepBillLineWithDraft, KeepBillOperationWithDraft, KeepBillWithDraft } from './bill-of-materials.hook.js';
 export { FillInWorkOrder, KeepWorkOrderMaterialWithDraft, KeepWorkOrderOperationWithDraft, KeepWorkOrderWithDraft } from './work-order.hook.js';
 export { KeepIssueLineWithDraft, KeepIssueWithDraft } from './material-issue.hook.js';

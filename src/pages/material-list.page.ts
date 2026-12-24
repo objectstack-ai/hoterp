@@ -1,5 +1,5 @@
 import { definePage } from '@objectstack/spec/ui';
-import { companyHeader, details, heading, linesOf, onPaper } from './on-paper.js';
+import { companyHeader, details, heading, onPaper, table } from './on-paper.js';
 
 /** What to fetch from the warehouse for a released work order. Opened by *Print Picking List*. */
 export const MaterialList = definePage({
@@ -14,7 +14,11 @@ export const MaterialList = definePage({
       name: 'main',
       components: [
         details(['order_number', 'product', 'to_make_quantity', 'start_on', 'material_warehouse']),
-        linesOf('erp_work_order_material', 'work_order', ['item_code', 'item', 'still_needed_quantity', 'base_unit', 'how_taken', 'warehouse']),
+        table(
+          'erp_materials',
+          { childObject: 'erp_work_order_material', relationshipField: 'work_order', title: 'Materials', sort: ['line_number'] },
+          ['item_code', 'item', 'still_needed_quantity', 'base_unit', 'how_taken', 'warehouse'],
+        ),
       ],
     },
   ],

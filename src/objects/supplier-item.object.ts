@@ -39,7 +39,7 @@ export const SupplierItem = ObjectSchema.create({
       relatedListTitle: 'Items',
       relatedListColumns: ['item', 'supplier_code', 'unit', 'price', 'currency'],
     },
-    supplier_code: { type: 'text', label: 'Their Code', maxLength: 100, inlineHelpText: 'What the supplier calls the item. It is printed on the order.' },
+    supplier_code: { type: 'text', label: 'Their Code', maxLength: 100, inlineHelpText: 'What the supplier calls the item.' },
     unit: { type: 'text', label: 'Unit', required: true, unitConfig: { unitMode: 'code' }, inlineHelpText: 'The unit the price is for.' },
     currency: {
       type: 'text',

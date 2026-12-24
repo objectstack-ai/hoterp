@@ -1,5 +1,7 @@
 import { P } from '@objectstack/spec';
 import { defineHook } from '@objectstack/spec/data';
+import { refusals } from '../posting/refusals.js';
+import { UNIT_ENTERED } from '../posting/units-entered.js';
 import { WRITE_EACH } from '../posting/write-each.js';
 
 /**
@@ -11,23 +13,29 @@ import { WRITE_EACH } from '../posting/write-each.js';
  *
  * A bill takes its code in the hook that keeps it a draft (bill-of-materials.hook.ts), and Activate writes the one it reads.
  *
+ * A unit that somebody enters and the item does not have is refused, as on a line: no order would ever find a price for it.
+ *
  * What changes the code itself passes the first hook by. A person cannot: the field is read-only, and the platform takes it out of what a
  * person writes before it evaluates the condition.
  */
 const storesItemCode = (name: string, object: string) =>
   defineHook({
     name,
-    label: "The item's code is the one the item has",
+    label: "The item's code is the one the item has, and the unit is one of its units",
     object,
     events: ['beforeInsert', 'beforeUpdate'],
     condition: P`previous == null || record.item_code == previous.item_code`,
+    refusals: refusals('UNIT_NOT_OF_ITEM'),
     body: {
       language: 'js',
-      source: `
-        const id = ctx.input.item ?? ctx.previous?.item;
-        if (typeof id !== 'string') return; // the platform asks for an item, and the hook below writes the code itself
-        const item = await ctx.api.object('erp_item').findOne({ where: { id }, fields: ['id', 'code'] });
-        if (item) ctx.input.item_code = item.code; // the platform refuses an item that does not exist
+      source: `${UNIT_ENTERED}
+        const line = { ...ctx.previous, ...ctx.input };
+        const byPerson = ctx.user && !ctx.session?.isSystem;
+        if (typeof line.item !== 'string') return; // the platform asks for an item, and the hook below writes the code itself
+        const item = await ctx.api.object('erp_item').findOne({ where: { id: line.item }, fields: ['id', 'code', 'base_unit'] });
+        if (!item) return; // the platform refuses an item that does not exist
+        ctx.input.item_code = item.code;
+        await refuseUnitEntered(item);
       `,
       capabilities: ['api.read'],
       timeoutMs: 5_000,

@@ -2,18 +2,24 @@ import type { PURCHASE_ORDER, SALES_ORDER } from './drafts.js';
 
 /**
  * Rule 31 of docs/stages/02/design.md: what stays on an order that was confirmed before and is a draft again. Source texts for the hooks of orders and
- * their lines. What was there is in `before`. **Card 5 (#90) writes them.** What Confirm checks of the rule belongs into its own body.
+ * their lines. What was there is in `before`. What Confirm checks of the rule is in its own body. An action changes none of this, and what it writes passes.
  */
 
 /**
  * For the hook of an order, after `draftOnly`: customer or supplier and currency stay once it was confirmed (ORDER_KEEPS_PARTY). An order that was
  * confirmed once is not deleted: other documents may name it, and its number stands for something. That holds for people.
  */
-export const keptOnOrder = ({ object, number }: typeof SALES_ORDER | typeof PURCHASE_ORDER) => `
+export const keptOnOrder = ({ object, number }: typeof SALES_ORDER | typeof PURCHASE_ORDER) => {
+  const [party, reason] = object === 'erp_sales_order' ? ['customer', ''] : ['supplier', " reason: 'supplier',"];
+  return `
       if (ctx.event === 'beforeDelete' && ctx.user && !ctx.session?.isSystem && before.first_confirmed_at)
         throw { code: 'ORDER_WAS_CONFIRMED', params: { document: before.${number} } };
-      // Still to come, by card 5: ORDER_KEEPS_PARTY of ${object}.
+      if (ctx.event === 'beforeUpdate' && ctx.user && !ctx.session?.isSystem && before.first_confirmed_at)
+        for (const field of ['${party}', 'currency'])
+          if (field in ctx.input && (ctx.input[field] || null) !== (before[field] || null))
+            throw { code: 'ORDER_KEEPS_PARTY',${reason} params: { document: before.${number} } };
 `;
+};
 
 /**
  * For the hook of an order's line, after `itemOfLine`, so that an emptied warehouse is the order's by then: item and warehouse of a line that was
@@ -21,6 +27,32 @@ export const keptOnOrder = ({ object, number }: typeof SALES_ORDER | typeof PURC
  * for a deleted sales order line lose the link, written here as the system: whoever deletes it may not change a purchase order
  * (docs/stages/02/trials.md).
  */
-export const keptOnLine = ({ object }: typeof SALES_ORDER | typeof PURCHASE_ORDER) => `
-      // Still to come, by card 5: rule 31 for the lines of ${object}.
+export const keptOnLine = ({ object, number, field }: typeof SALES_ORDER | typeof PURCHASE_ORDER) => {
+  const moved = object === 'erp_sales_order'
+    ? { document: 'erp_delivery', number: 'delivery_number', reason: '' }
+    : { document: 'erp_purchase_receipt', number: 'receipt_number', reason: " reason: 'received'," };
+  return `
+      const paramsOfLine = async () => {
+        const order = await ctx.api.object('${object}').findOne({ where: { id: line.${field} } });
+        return { document: order.${number}, line: String(line.line_number) };
+      };
+      if (ctx.event === 'beforeUpdate' && before.confirmed && ['item', 'warehouse'].some((field) => (line[field] || null) !== (before[field] || null)))
+        throw { code: 'LINE_KEEPS_ITEM', params: await paramsOfLine() };
+      if (ctx.event === 'beforeDelete') {
+        const naming = await ctx.api.object('${moved.document}_line').findOne({ where: { order_line: before.id } });
+        if (naming) {
+          const { ${moved.number}: other } = await ctx.api.object('${moved.document}').findOne({ where: { id: naming.${moved.document.slice(4)} } });
+          throw { code: 'LINE_IS_NAMED',${moved.reason} params: { ...(await paramsOfLine()), other } };
+        }${
+          object === 'erp_sales_order' ? `
+        // One by one, those of an order by their numbers as Confirm writes them, or the two wait for each other. Sorted here and not by the database.
+        const Named = ctx.api.object('erp_purchase_order_line');
+        for (let links; !links || links.length === 500; ) {
+          links = await Named.find({ where: { sales_order_line: before.id }, fields: ['id', 'purchase_order', 'line_number'], limit: 500 });
+          const inOrder = (a, b) => (a.purchase_order === b.purchase_order ? a.line_number - b.line_number : a.purchase_order < b.purchase_order ? -1 : 1);
+          for (const { id } of links.sort(inOrder)) await Named.update({ id, sales_order_line: null });
+        }` : ''
+        }
+      }
 `;
+};

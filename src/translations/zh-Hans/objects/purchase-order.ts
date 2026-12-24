@@ -18,8 +18,12 @@ export const erp_purchase_order: ObjectTranslationData = {
     erp_confirm_purchase_order: { ...CONFIRM, refusals: refusalsOf(ConfirmPurchaseOrder) },
     erp_receive: {
       label: '收货',
-      description: '为未收的货物生成收货单草稿。',
-      successMessage: '已生成收货单草稿 {{ result.receipt_number }}，包含未收的货物。',
+      description: '为未收的货物生成收货单草稿，每个仓库一张。',
+      successMessage: '已生成收货单草稿 {{ result.drafts }}，包含未收的货物。',
+      outcomeMessages: {
+        several: '已生成收货单草稿 {{ result.drafts }}，包含未收的货物，每个仓库一张。',
+        held: '已生成收货单草稿 {{ result.drafts }}，包含未收的货物。未包含：{{ result.left_out }}，已在这些草稿中：{{ result.held_by }}。',
+      },
       refusals: refusalsOf(Receive),
     },
     erp_reopen_purchase_order: {

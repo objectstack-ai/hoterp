@@ -1,7 +1,10 @@
 import { definePage } from '@objectstack/spec/ui';
-import { companyHeader, details, heading, linesOf, onPaper } from './on-paper.js';
+import { companyHeader, details, heading, linesOf, onPaper, openLinesOf } from './on-paper.js';
 
-/** The note that goes with the goods. ⛔ Never a price. Opened by *Print Delivery Note*. */
+const DELIVERY = "record.kind == 'delivery'";
+const REVERSED = "record.status in ['reversed', 'reversal']";
+
+/** The note that goes with the goods, out or back. ⛔ Never a price. Opened by *Print Delivery Note*. */
 export const DeliveryNote = definePage({
   name: 'erp_delivery_note',
   label: 'Delivery Note',
@@ -13,14 +16,20 @@ export const DeliveryNote = definePage({
       name: 'header',
       components: [
         companyHeader,
-        heading({ en: 'Delivery Note', 'zh-Hans': '送货单' }),
+        heading({ en: 'Delivery Note ${record.delivery_number}', 'zh-Hans': '送货单 ${record.delivery_number}' }, `record.status == 'posted' && ${DELIVERY}`),
+        heading({ en: 'Return ${record.delivery_number}', 'zh-Hans': '退货单 ${record.delivery_number}' }, `record.status == 'posted' && !(${DELIVERY})`),
+        // No button leads here. A print of goods that did not move must not pass for one of goods that did.
+        heading({ en: 'Draft ${record.delivery_number}, Not Posted', 'zh-Hans': '草稿 ${record.delivery_number}（未过账）' }, "record.status == 'draft'"),
+        heading({ en: 'Reversed Delivery Note ${record.delivery_number}', 'zh-Hans': '送货单 ${record.delivery_number}（已冲销）' }, `${REVERSED} && ${DELIVERY}`),
+        heading({ en: 'Reversed Return ${record.delivery_number}', 'zh-Hans': '退货单 ${record.delivery_number}（已冲销）' }, `${REVERSED} && !(${DELIVERY})`),
       ],
     },
     {
       name: 'main',
       components: [
-        details(['delivery_number', 'delivery_date', 'customer', 'delivery_address', 'note']),
-        linesOf('erp_delivery_line', 'delivery', ['line_number', 'item_code', 'item', 'batch', 'quantity', 'unit', 'order_line']),
+        details(['delivery_date', 'customer', 'delivery_address', 'note']),
+        linesOf('erp_lines', 'erp_delivery_line', 'delivery', ['order_line', 'item_code', 'item', 'batch', 'quantity', 'unit']),
+        openLinesOf('${record.customer.id}', DELIVERY),
       ],
     },
   ],
