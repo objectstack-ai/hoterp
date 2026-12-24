@@ -7,13 +7,16 @@ Everything on the screens can be reached over HTTP with JSON, under the same rul
 
 ## A Key
 
-1. In **Setup**, create an account for the program, such as *Web Shop*, and give it the position it needs and no more. A shop that hands out goods is
-   a *Stock Clerk*. See [Who May Do What](/docs/stock/roles).
+1. In **Setup**, create an account for the program, such as *Web Shop*, and give it no more than it needs. To read items and what is on hand it
+   needs no position. To enter receipts and issues it is a *Stock Clerk*. See [Who May Do What](/docs/stock/roles).
 2. Sign in with that account, press the name and choose **Connect an AI Assistant**. Under **Connected** press **New API key** and name it.
 3. Copy the key now: it is shown once. Keep it where you keep passwords.
 
-⚠️ Whoever holds the key can do what the account can, and that includes posting. A key works for 90 days. Make the next one before
-that, give it to the program, and press **Revoke** beside the old one.
+⚠️ Whoever holds the key can do what the account can, and that may include posting. Keep it on your server, never in a web page or an app that others can open,
+and send it only to an `https://` address.
+
+A key works for 90 days, unless your administrator has set another time, and is refused earlier when nobody has used it for 90 days. Make the next one in
+time, give it to the program, and press **Revoke** beside the old one.
 
 ```bash
 HOTERP=https://erp.example.com/api/v1
@@ -30,7 +33,11 @@ curl -sG "$HOTERP/data/erp_stock_balance" -H "x-api-key: $KEY" \
   --data-urlencode 'expand=item,warehouse'
 ```
 
-The answer has the rows under `records`, each with `on_hand` in the base unit. The parameters `select`, `sort`, `top` and `skip` choose the columns, the order and
+The answer has the rows under `records`, each with `on_hand` in the base unit.
+
+⚠️ An item that is kept in batches has one row for each batch. Add them up, without those whose `expires_on` has passed: expired goods cannot be sold.
+
+The parameters `select`, `sort`, `top` and `skip` choose the columns, the order and
 the page. A wrong name is refused and not ignored.
 
 | Name | Holds |
@@ -62,6 +69,8 @@ curl -s "$HOTERP/batch" -H "x-api-key: $KEY" -H 'content-type: application/json'
 }'
 ```
 
+A line of an item that is kept in batches also names its `batch`. One request takes 200 operations, so a movement and 199 lines.
+
 Put the number of your order into `party_document_number`. When a connection breaks off, look for that number before you send the order again: otherwise it is
 there twice.
 
@@ -74,13 +83,19 @@ curl -s "$HOTERP/actions/erp_stock_movement/erp_post_movement" -H "x-api-key: $K
 
 ## When It Is Refused
 
-The status is 400 or higher, and `userMessage` says why in the words that a person would see. When goods are missing the status is 409:
+The status is 400 or higher. Reading and `/batch` answer with the reason in `error` and a `code` for your program:
+
+```json
+{ "error": "Reason is required", "code": "VALIDATION_FAILED" }
+```
+
+Nothing of the request is saved then. Posting puts the reason one level deeper, in `userMessage`. When goods are missing the status is 409:
 
 ```json
 { "success": false, "error": { "declaredCode": "NOT_ENOUGH_STOCK",
   "userMessage": "Not enough CHR-OAK in STORE: 2000 asked, 13 on hand." } }
 ```
 
-Nothing is posted then. The draft stays, and someone has to look after it.
+Nothing is posted, but the draft stays, so someone has to look after it.
 
 More about filters, pages and large amounts is in the [documentation of the platform](https://objectstack.ai/docs/api/data-api).

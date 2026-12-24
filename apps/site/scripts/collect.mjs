@@ -1,7 +1,8 @@
 // Collects what the site shows from the files that own it, so that nothing is written twice:
 //
 //   src/docs/*.md     the manual inside the app   → /docs/stock/…, a chapter for each prefix (erp_stock_*, erp_trade_*)
-//   README.md         trying, installing          → /docs/try, /docs/install, /docs/change
+//                     the templates to import     → /templates/*.csv, /docs/templates
+//   README.md         trying, installing          → /docs/try, /docs/install, /docs/change, /docs/what
 //                     and "no release yet"        → the home page, /docs, /docs/install
 //   docs/ROADMAP.md   the stages and their state  → the home page
 //   docs/images/      the screenshots             → /images
@@ -91,7 +92,7 @@ const section = (heading) => {
   return relink(lines.slice(0, end < 0 ? undefined : end).join('\n'), 'README.md');
 };
 // The README stands beside docs/images, the site serves them from /images. HTML would leave its pictures out here, so it goes, with the line that leads to it.
-const pictures = (text) => text.replace(/^[^\n]+:\n\n<p[\s\S]*?<\/p>\n/gm, '').replaceAll('docs/images/', '/images/');
+const pictures = (text) => text.replace(/^[^\n]+:\n\n<p[ >][\s\S]*?<\/p>\n/gm, '').replaceAll('docs/images/', '/images/');
 const page = (name, title, description, body) =>
   write(`docs/${name}.md`, `---\ntitle: ${title}\ndescription: ${description}\n---\n\n${body.trim()}\n`);
 
@@ -105,6 +106,7 @@ const quoted = notice && `> ${notice}\n\n`;
 
 page('try', 'Try the Demo Company', 'Start HotERP on your own computer, with a furniture maker’s stock in it.', section('Try it'));
 page('install', 'Install', 'Run HotERP for your company with Docker and PostgreSQL.', quoted + section('Install it for your company'));
+if (/<(p|img)[ >]/.test(pictures(section('What works today')))) fail('README.md, "What works today": HTML that the site would leave out');
 page('what', 'What HotERP Does', 'What it does today, why you can trust its numbers, and what comes next.',
   quoted + pictures(section('What works today')) + '\n\n## Numbers You Can Trust\n' + section('Numbers you can trust') + '\n\n## What Comes Next\n' + section('What comes next'));
 page('change', 'Change HotERP', 'Where the definitions of HotERP are, and how to check a change.', section('Change it'));

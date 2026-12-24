@@ -11,8 +11,8 @@ Whoever may enter a record may import it: a *Master Data Keeper* the master data
 
 ## How It Works
 
-1. Take the template from this page, download it as a file from [hoterp.ai/docs/templates](https://hoterp.ai/docs/templates), or name the columns of your own spreadsheet **exactly** as here, with the same capitals. Do not use
-   **Download template** in the import window: its column names, such as `Code *`, do not fit, and every row is refused with *Code: This
+1. Take the template from this page, or as a file from [hoterp.ai/docs/templates](https://hoterp.ai/docs/templates). Or name the columns
+   of your own spreadsheet **exactly** as here, with the same capitals. Do not use **Download template** in the import window: its column names, such as `Code *`, do not fit, and every row is refused with *Code: This
    field is required*. Columns you do not need can be left out, and other columns are ignored.
 2. Open the list, such as **Items**, and press **Import** or **Import / Export**, whichever is there. Pick the file, or paste the rows.
 3. HotERP recognizes the columns and shows the mapping, such as *Items from a spreadsheet*. Look at the preview and start the import.

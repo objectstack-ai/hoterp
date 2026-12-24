@@ -1,6 +1,6 @@
 ---
 title: Your First Change
-description: Add a field of your own to HotERP, without a developer, and keep it through every update.
+description: Add a field of your own to HotERP, without a developer, and beside HotERP's own files.
 ---
 
 Your company writes down something that HotERP has no field for. Take the care instructions of a piece of furniture. An administrator adds the field in a few
@@ -25,9 +25,8 @@ A list does not show the field by itself. Each person can add the column under *
 
 ## After an Update of HotERP
 
-Your field and what was entered in it stay. They are in the database and not in HotERP's own files, so a [backup](/docs/run/backup) holds them too.
-
-After each [update](/docs/run/update) open one item that has the field filled in, and look whether it is as before.
+An update replaces HotERP's own files. Your field and what was entered in it are in the database, so they stay, and a [backup](/docs/run/backup) holds
+them too. Make one before every [update](/docs/run/update), as always, and read there what is promised so far. Afterwards open one item that has the field filled in, and look whether it is as before.
 
 ## Before You Go On
 
