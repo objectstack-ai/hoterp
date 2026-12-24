@@ -2,4 +2,5 @@
 // index does not export is never loaded.
 export { CountPage } from './count.page.js';
 export { CountingSheet } from './counting-sheet.page.js';
+export { MovementPage } from './movement.page.js';
 export { MovementSlip } from './movement-slip.page.js';
