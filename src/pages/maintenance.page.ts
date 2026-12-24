@@ -9,7 +9,7 @@ const linesOf = (record: 'job' | 'plan', lines: 'step' | 'part', columns: string
   linesToRead({
     objectName: `erp_maintenance_${record}_${lines}`,
     relationshipField: `maintenance_${record}`,
-    columns: ['line_number', ...columns],
+    columns,
     title: lines === 'step' ? STEPS : PARTS,
     sortedBy: 'position', // the number of the line is a formula
   });
@@ -31,7 +31,8 @@ const maintenancePage = (record: 'job' | 'plan', label: string, groups: { first:
   });
 };
 
+// A phone shows the first four. Where a part was asked for matters more there than the number of its line.
 export const MaintenanceJobPage = maintenancePage(
-  'job', 'Maintenance Job', { first: ['job'], last: ['work', 'origin'] }, { step: ['what', 'result', 'note', 'repair'], part: ['item', 'quantity', 'unit', 'movement_line'] },
+  'job', 'Maintenance Job', { first: ['job'], last: ['work', 'origin'] }, { step: ['line_number', 'what', 'result', 'note', 'repair'], part: ['item', 'quantity', 'unit', 'asked_document', 'line_number'] },
 );
-export const MaintenancePlanPage = maintenancePage('plan', 'Maintenance Plan', { first: ['plan', 'due'], last: [] }, { step: ['what'], part: ['item', 'quantity', 'unit'] });
+export const MaintenancePlanPage = maintenancePage('plan', 'Maintenance Plan', { first: ['plan', 'due'], last: [] }, { step: ['line_number', 'what'], part: ['line_number', 'item', 'quantity', 'unit'] });

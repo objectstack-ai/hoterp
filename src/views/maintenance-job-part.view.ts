@@ -11,7 +11,7 @@ export const MaintenanceJobPartViews = defineView({
       { field: 'line_number' },
       { field: 'item' },
       { field: 'quantity' },
-      { field: 'movement_line' },
+      { field: 'asked_document' },
     ],
     sort: [{ field: 'position', order: 'asc' }],
   },
