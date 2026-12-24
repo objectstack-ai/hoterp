@@ -31,7 +31,7 @@ export const ReverseReceipt = defineAction({
   locations: ['record'],
   requiredPermissions: ['erp_reverse_movement'],
   visible: P`record.status == 'posted'`,
-  description: 'For a receipt that should never have been posted. Goods that really came back are a return.',
+  description: 'For a receipt that should never have been posted. Goods that really went back are a return.',
   submitText: 'Reverse',
   params: [{ name: 'receipt_date', label: 'Date', type: 'date', helpText: 'Leave empty for today. Not earlier than the receipt and not later than today.' }],
   successMessage: '{{ record.receipt_number }} is reversed by {{ result.receipt_number }}.',

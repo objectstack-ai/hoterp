@@ -9,6 +9,8 @@ import type { PURCHASE_ORDER, SALES_ORDER } from './drafts.js';
  *   filled when it is empty, and again when the customer or *Deliver To* changes and no new text comes with that. Only the text counts afterwards.
  * - ***Deliver To*** is emptied when the customer changes, unless one of the new customer comes with it.
  *
+ * - ***Deliver To*** is an address of the customer. One of another customer is refused: the form does not offer it, but an import and the API could name it.
+ *
  * A Copy brings its currency and address along, and what an action writes is left as it is.
  */
 export const partyOnOrder = ({ object }: typeof SALES_ORDER | typeof PURCHASE_ORDER) => `

@@ -55,8 +55,8 @@ test.describe('on a phone', () => {
 
     await page.getByRole('link', { name: 'Back to the app menu' }).click();
     await page.getByText('On Hand', { exact: true }).click();
-    await expect(page.getByRole('button', { name: /^DESK · Main Warehouse · Desk On Hand 22\.00000 piece/ })).toBeVisible();
-    await expect(page.getByRole('button', { name: /^GLUE · Main Warehouse · Glue L1 .* On Hand 3\.78500 kilogram/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^DESK · Main Warehouse · Desk On Hand 22 piece/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^GLUE · Main Warehouse · Glue L1 .* On Hand 3\.785 kilogram/ })).toBeVisible();
     await expect(page.getByText('4 records')).toBeVisible();
     await expect(page.getByText('L3')).toBeHidden();
 
@@ -137,7 +137,7 @@ test('a clerk looks up the stock on a past date, and the ledger behind it', asyn
 
   await page.goto(`${room.app.origin}/_console/apps/app.objectstack.hoterp/erp_stock_ledger`);
   await expect(page.getByRole('row').filter({ hasText: 'DESK' })).toHaveCount(3);
-  await expect(page.getByRole('row').filter({ hasText: 'DESK' }).filter({ hasText: '-8.00000 piece' })).toBeVisible();
+  await expect(page.getByRole('row').filter({ hasText: 'DESK' }).filter({ hasText: '-8 piece' })).toBeVisible();
 });
 
 test('a manager exports quantities in full and with their unit', async ({ page }) => {

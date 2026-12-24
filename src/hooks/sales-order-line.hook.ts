@@ -1,7 +1,8 @@
 import { defineHook } from '@objectstack/spec/data';
 import { keptOnLine } from '../posting/confirmed-before.js';
 import { itemOfLine, lineOfDraft, orderLineWrittenByHand, SALES_ORDER, UNIT_CHANGED } from '../posting/drafts.js';
-import { priceOnLine } from '../posting/pricing.js';
+import { PRICING, priceOnLine } from '../posting/pricing.js';
+import { ORDER_LINE_QUANTITY, QUANTITIES } from '../posting/quantities.js';
 import { refusals } from '../posting/refusals.js';
 
 /**
@@ -9,7 +10,7 @@ import { refusals } from '../posting/refusals.js';
  * a confirmed line got another unit. The base quantity is not written here: Confirm computes it (rule 26).
  *
  * ⛔ Cards write in the shared texts and not here: `keptOnLine` (rule 31) is card 5's (#90), `priceOnLine` (rules 27 and 28) card 4's (#89). A new refusal is
- * the one thing to add to this file.
+ * the one thing to add to this file. `NOT_BUILT_YET` is for the empty `PRICING` and goes with it.
  */
 export const KeepSalesOrderLineWithDraft = defineHook({
   name: 'erp_sales_order_line_of_draft',
@@ -17,12 +18,12 @@ export const KeepSalesOrderLineWithDraft = defineHook({
   object: 'erp_sales_order_line',
   events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
   condition: orderLineWrittenByHand('ordered_quantity', 'delivered_quantity', 'returned_quantity', 'to_replace_quantity', 'open_quantity', 'reserved_quantity'),
-  refusals: refusals('ORDER_JUST_CHANGED', 'LINE_STAYS', 'DOCUMENT_BUSY', 'UNIT_NOT_OF_ITEM', 'LINE_KEEPS_ITEM', 'LINE_IS_NAMED'),
+  refusals: refusals('ORDER_JUST_CHANGED', 'LINE_STAYS', 'DOCUMENT_BUSY', 'UNIT_NOT_OF_ITEM', 'LINE_KEEPS_ITEM', 'LINE_IS_NAMED', 'NOT_BUILT_YET'),
   runAs: 'system', // the status of the order is read-only for a person
   body: {
     language: 'js',
     // ⛔ In this order: the order is taken first, and each text uses what the ones before it leave.
-    source: lineOfDraft(SALES_ORDER) + itemOfLine(SALES_ORDER) + UNIT_CHANGED + keptOnLine(SALES_ORDER) + priceOnLine(SALES_ORDER),
+    source: QUANTITIES + ORDER_LINE_QUANTITY + PRICING + lineOfDraft(SALES_ORDER) + itemOfLine(SALES_ORDER) + UNIT_CHANGED + keptOnLine(SALES_ORDER) + priceOnLine(SALES_ORDER),
     capabilities: ['api.read', 'api.write'],
     // Somebody may be saving a hundred lines of the same order, for which this one waits.
     timeoutMs: 30_000,

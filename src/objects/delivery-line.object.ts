@@ -1,5 +1,5 @@
 import { ObjectSchema } from '@objectstack/spec/data';
-import { movedLine, movedLineGroups } from './order-lines.js';
+import { lineValidations, movedLine, movedLineGroups } from './order-lines.js';
 
 export const DeliveryLine = ObjectSchema.create({
   name: 'erp_delivery_line',
@@ -22,7 +22,7 @@ export const DeliveryLine = ObjectSchema.create({
       inlineTitle: 'Lines',
       // In the order of the work, and narrow enough that barcode, order line and quantity are on a phone together.
       inlineColumns: [
-        { name: 'barcode', width: 120 },
+        { name: 'scanned_barcode', width: 120 },
         { name: 'order_line', width: 140 },
         { name: 'quantity', width: 90 },
         { name: 'item', width: 140 },
@@ -34,6 +34,7 @@ export const DeliveryLine = ObjectSchema.create({
     },
     ...movedLine('erp_sales_order_line', 'erp_delivery_line'),
   },
+  validations: lineValidations,
   // By order line: the sums of what is in force, and what drafts already hold. By returned line: what other returns brought.
   indexes: [{ fields: ['delivery', 'line_number'] }, { fields: ['order_line'] }, { fields: ['returned_line'] }],
 });
