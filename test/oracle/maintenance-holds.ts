@@ -28,6 +28,8 @@ export interface WorkshopBooks {
     lastDone: Day | null;
   })[];
   jobs: (Pick<Job, 'id' | 'number' | 'kind' | 'equipment' | 'plan' | 'status' | 'due' | 'overdue' | 'faultOn' | 'foundBy' | 'doneOn' | 'cancelledOn' | 'cancelledWhenDue' | 'workDone' | 'startedAt' | 'certificateRequired' | 'machineStandsStill'> & {
+    /** Rule 157: the day from which a job that was cancelled when due counts. `null`, or left out, on one that was cancelled before the app wrote it. */
+    skippedOn?: Day | null;
     steps: (Pick<Job['steps'][number], 'what' | 'result' | 'note' | 'repair' | 'fromSystem'> & { step: Named })[];
     parts: { part: Named; asked: { movement: string; line: Named } | null }[];
   })[];
@@ -90,7 +92,7 @@ export function amiss(books: WorkshopBooks | MeterBooks): string[] {
     if (every === null || !unit || firstDue === null || next === null) say(every === null && next === null, wrong);
     else if (!last) say(next === firstDue, wrong);
     else {
-      const counted = last.status === 'done' ? last.doneOn! : latest(last.cancelledOn, last.due);
+      const counted = last.status === 'done' ? last.doneOn! : last.skippedOn ?? latest(last.cancelledOn, last.due);
       if (plan.countedFrom === 'when it was done') say(next === addTime(counted, every, unit), wrong);
       else {
         // One of the dates, later than both days, and the date before it is not.
@@ -112,6 +114,8 @@ export function amiss(books: WorkshopBooks | MeterBooks): string[] {
     say(isUnfinished(job) || !job.machineStandsStill, `${id} is ${status} and says that its machine stands still`);
     say(isUnfinished(job) || !job.overdue, `rule 160: ${id} is ${status} and overdue`);
     say((status === 'done') === (doneOn !== null), `${id} is ${status}, done on ${doneOn}`);
+    const { skippedOn = null, cancelledOn, cancelledWhenDue } = job;
+    say(skippedOn === null || (status === 'cancelled' && cancelledWhenDue === true && skippedOn >= cancelledOn!), `rule 157: ${id} is ${status}, on ${cancelledOn}, and skipped on ${skippedOn}`);
     if (foundBy !== null) {
       const from = jobCalled.get(foundBy);
       say(from?.equipment === job.equipment, `rule 165: ${id} is not for the machine of ${foundBy}`);
@@ -191,7 +195,7 @@ export function rewritten(before: WorkshopBooks | MeterBooks, after: WorkshopBoo
     });
   };
   const whole = (job: BookJob) => [
-    ...fixed(job), job.kind, job.overdue, job.doneOn, job.cancelledOn, job.cancelledWhenDue, job.workDone, job.due,
+    ...fixed(job), job.kind, job.overdue, job.doneOn, job.cancelledOn, job.cancelledWhenDue, job.skippedOn, job.workDone, job.due,
     ...job.steps.flatMap(({ what, result, note }) => [what, result, note]),
   ];
   const byMeter = withMeters(before) && withMeters(after) ? rewrittenByMeter(before, after) : [];

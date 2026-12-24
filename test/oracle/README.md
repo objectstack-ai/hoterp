@@ -309,9 +309,9 @@ included: that a row is valued when it comes into stock belongs to part 4C.
 ## Checking maintenance
 
 `maintenance.ts` is [`docs/stages/06-equipment/design.md`](../../docs/stages/06-equipment/design.md), rules 151 to 173, by time and by
-meter. `examples-06-equipment.test.ts` holds it to every example of part 6E-1 and `examples-06-meters.test.ts` to those of 6E-2,
-`rules-06-equipment.test.ts` and `rules-06-meters.test.ts` to what they do not reach. A story is a year in a workshop, with the hourly
-check about once a day:
+meter. `examples-06-equipment.test.ts` holds it to every example of part 6E-1, `examples-06-meters.test.ts` and
+`examples-06-skipped.test.ts` to those of 6E-2, `rules-06-equipment.test.ts` and `rules-06-meters.test.ts` to what they do not reach. A
+story is a year in a workshop, with the hourly check about once a day:
 
 ```ts
 const places = workplace(today);                          // create the same records in the app; PEOPLE says who holds which sets
@@ -365,13 +365,12 @@ meters* and *copied plans* can be switched off in `kinds`; readings are always e
 - The copies of a plan are called P12-SAW2 and so on: `plans` in the answer names them. Match them by machine and name.
 - `change a plan` gives the whole plan. Without `firstDueAt` the plan's *first due at* is empty, and is worked out anew when it is saved;
   without `every`, `unit` and `firstDue`, or without `run`, the plan has none.
-- *Next due* is kept and not worked out when it is asked for, because the design says when it moves. A plan whose last job was done without
+- *Next due* is kept and not worked out when it is asked for, because the design says when it moves. `rewritten` says when it moved with
+  something else, for example with a new name or step of the plan (rule 161). A plan whose last job was done without
   a reading counts from the newest reading of that day or earlier **at the moment** at which it is worked out.
-- `cancelledAtRun` of a job is the machine's run when Cancel was pressed. The app has to keep it, or the higher of it and *due at*: a run
-  that comes to the plan later is counted from it.
+- `skippedOn` and `skippedAt` of a job are what Cancel wrote on it (rule 157). `rewritten` works both out from the plan, the job and the
+  machine as they were just before the Cancel. On a job that was cancelled when due before the app kept them both are `null`.
 - `meterAt(equipment, run)` is what stands beside a *due at*: what the meter of today will show then.
-- No story corrects a reading of a machine that rests, or finishes a job of a machine without a meter with a reading: the design is asked
-  about both on #241.
 - Two readings at once, or a reading beside the hourly check: `rules-06-meters.test.ts` shows how to get the allowed outcomes.
 
 The model of maintenance leaves out names, instructions, pictures of a machine, Copy of a movement, *meters not read for 30 days*, and who
