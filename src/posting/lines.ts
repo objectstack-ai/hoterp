@@ -18,7 +18,7 @@ import type { RefusalCode } from './refusals.js';
  * (step 2 of the order of writes).
  */
 export interface LineChecks {
-  /** Rule 10: the lines of the document, in the order of their numbers. `Line` is `ctx.api.object(…)` of the lines, `where` finds them. */
+  /** Rule 10: the lines of the document, in the order of their numbers. All of them count towards the 500, on a receipt or delivery also those of services. `Line` is `ctx.api.object(…)` of the lines, `where` finds them. */
   linesToPost(Line: unknown, where: Record<string, string>, document: string): Promise<LineToCheck[]>;
   /** Rule 15 of one line. `batch` is the record of the line's batch, if it has one. */
   checkBatch(line: LineToCheck, item: Record<string, unknown>, batch?: Record<string, unknown> | null): void;

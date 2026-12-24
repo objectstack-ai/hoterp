@@ -1,6 +1,7 @@
 import { F, P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 import { atMostFiveDecimals, QUANTITY } from './quantity.js';
+import { storedItemCode } from './stored-item-code.js';
 
 /** Below which quantity an item runs low in a warehouse. The fields of the last check are written by the hourly check. */
 export const ReorderLevel = ObjectSchema.create({
@@ -12,10 +13,10 @@ export const ReorderLevel = ObjectSchema.create({
   sharingModel: 'public_read_write',
   ownership: 'none',
   nameField: 'name',
-  highlightFields: ['usable_quantity', 'minimum', 'suggested_quantity', 'target'], // what a phone shows below the name
+  highlightFields: ['usable_quantity', 'projected_quantity', 'suggested_quantity', 'minimum', 'target'], // a phone shows the first three below the name
   fieldGroups: [
     { key: 'level', label: 'Level', fields: ['item', 'item_code', 'warehouse', 'minimum', 'target'] },
-    { key: 'last_check', label: 'Last Check', fields: ['is_low', 'low_since', 'usable_quantity', 'suggested_quantity', 'checked_at'] },
+    { key: 'last_check', label: 'Last Check', fields: ['is_low', 'low_since', 'usable_quantity', 'projected_quantity', 'suggested_quantity', 'checked_at'] },
   ],
   fields: {
     name: {
@@ -25,8 +26,7 @@ export const ReorderLevel = ObjectSchema.create({
       expression: F`record.item.name + ' · ' + record.warehouse.name`,
     },
     item: { type: 'lookup', label: 'Item', reference: 'erp_item', required: true, deleteBehavior: 'cascade', descriptionField: 'code' },
-    // A copy to sort by, like the one on the balance. The hook writes it, and an item whose code changes.
-    item_code: { type: 'text', label: 'Item Code', readonly: true },
+    item_code: storedItemCode,
     warehouse: {
       type: 'lookup',
       label: 'Warehouse',
@@ -41,7 +41,7 @@ export const ReorderLevel = ObjectSchema.create({
       required: true,
       min: 0,
       unitConfig: { unitMode: 'record', unitField: 'unit' },
-      inlineHelpText: 'In the base unit of the item. The item is low when less than this can be used.',
+      inlineHelpText: 'In the base unit of the item. The item is low when less than this is projected.',
     },
     target: {
       ...QUANTITY,
@@ -61,12 +61,20 @@ export const ReorderLevel = ObjectSchema.create({
       unitConfig: { unitMode: 'record', unitField: 'unit' },
       inlineHelpText: 'On hand in this warehouse, without batches that have expired.',
     },
+    // Rule 48
+    projected_quantity: {
+      ...QUANTITY,
+      label: 'Projected',
+      readonly: true,
+      unitConfig: { unitMode: 'record', unitField: 'unit' },
+      inlineHelpText: 'What can be used, with what is still to come from suppliers and without what is still to go to customers.',
+    },
     suggested_quantity: {
       ...QUANTITY,
       label: 'Suggested',
       readonly: true,
       unitConfig: { unitMode: 'record', unitField: 'unit' },
-      inlineHelpText: 'How much to order: the target minus what can be used. Empty while the item is not low.',
+      inlineHelpText: 'How much to order: the target minus what is projected. Empty while the item is not low.',
     },
     // Tells one time that the level is low from the next. The check writes it together with `is_low`.
     low_since: { type: 'datetime', label: 'Low Since', readonly: true, inlineHelpText: 'Which hourly check found it low first.' },

@@ -11,6 +11,7 @@ export const Customer = ObjectSchema.create({
   nameField: 'name',
   highlightFields: ['code', 'name', 'contact_person', 'phone', 'active'],
   searchableFields: ['code', 'name', 'tax_number'],
+  relatedLists: ['erp_customer_address', 'erp_sales_order', 'erp_delivery', 'erp_sales_price'],
   fieldGroups: [
     { key: 'company', label: 'Company', fields: ['code', 'name', 'tax_number', 'currency', 'active'] },
     { key: 'contact', label: 'Contact', fields: ['contact_person', 'phone', 'email'] },

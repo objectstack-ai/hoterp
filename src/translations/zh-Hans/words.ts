@@ -2,7 +2,9 @@
  * What several objects share. The words of the business, one for each term everywhere: 物料 item, 仓库 warehouse, 批次 batch,
  * 出入库单 stock movement, 入库 receipt, 出库 issue, 调拨 transfer, 盘点单 stock count, 现有库存 on hand, 库存台账 ledger,
  * 过账 post, 冲销 reverse, 关账 closing, 补货设置 reorder level, 仓库负责人 keeper, 仓管员 stock clerk, 库存主管 stock manager,
- * 基础资料 master data.
+ * 基础资料 master data. With orders: 销售订单 sales order, 采购订单 purchase order, 发货单 delivery, 收货单 purchase receipt, 退货 return,
+ * 确认 confirm, 关闭 close, 取消 cancel, 重新打开 reopen, 预留 reserve, 释放预留 release, 未预留 free, 可用数量 usable, 预计数量 projected,
+ * 未发 and 未收 open, 已发 delivered, 已收 received, 补货 replacement, 服务 service, 版次 revision.
  */
 export const REASONS = {
   purchase: '采购',

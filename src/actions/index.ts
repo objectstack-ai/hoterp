@@ -1,11 +1,30 @@
 // The actions in this directory. objectstack.config.ts hands every export of this file to the stack, and an action file this
 // index does not export is never loaded.
+export { CancelPurchaseOrder, CancelSalesOrder } from './cancel-order.action.js';
+export { ChangePurchaseOrderDates, ChangeSalesOrderDates } from './change-dates.action.js';
+export { ClosePurchaseOrder, CloseSalesOrder } from './close-order.action.js';
+export { ConfirmPurchaseOrder, ConfirmSalesOrder } from './confirm-order.action.js';
 export { CopyMovement } from './copy-movement.action.js';
+export { CopyPurchaseOrder, CopySalesOrder } from './copy-order.action.js';
+export { Deliver, DeliverLines } from './deliver.action.js';
 export { FillInBatches } from './fill-in-batches.action.js';
+export { FillInDeliveryBatches } from './fill-in-delivery-batches.action.js';
 export { LoadStock } from './load-stock.action.js';
+export { OrderLowStock } from './order-low-stock.action.js';
 export { PostCount } from './post-count.action.js';
+export { PostDelivery, PostReceipt } from './post-goods.action.js';
 export { PostMovement } from './post-movement.action.js';
 export { PrintCount } from './print-count.action.js';
+export { PrintDeliveryNote, PrintPickingSlip } from './print-delivery.action.js';
 export { PrintMovement } from './print-movement.action.js';
+export { PrintPurchaseOrder, PrintSalesOrder } from './print-order.action.js';
+export { Receive, ReceiveLines } from './receive.action.js';
+export { ReleaseLines, ReleaseStock } from './release-stock.action.js';
+export { ReopenPurchaseOrder, ReopenSalesOrder } from './reopen-order.action.js';
+export { ReserveStock } from './reserve-stock.action.js';
+export { ItemReservedBeyondStock, ReservedBeyondStock } from './reserved-beyond-stock.action.js';
+export { ReturnDelivery, ReturnReceipt } from './return-goods.action.js';
+export { ReverseDelivery, ReverseReceipt } from './reverse-goods.action.js';
 export { ReverseMovement } from './reverse-movement.action.js';
+export { StockByWarehouse } from './stock-by-warehouse.action.js';
 export { WorkOutDifferences } from './work-out-differences.action.js';

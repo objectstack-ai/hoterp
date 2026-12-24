@@ -11,10 +11,12 @@ come with a position:
 
 | Position | For whoever |
 |---|---|
-| Stock Clerk | receives, issues, moves and counts goods |
+| Stock Clerk | receives, issues, moves, delivers and counts goods. Orders are shown without prices |
 | Stock Manager | also corrects stock, posts counts, reverses movements, closes periods and sees costs |
-| Master Data Keeper | keeps items, warehouses, batches, customers and suppliers |
-| Sees Costs | sees and enters the unit cost on receipts without being a manager |
+| Master Data Keeper | keeps items, warehouses, batches, customers, suppliers and sales prices |
+| Sales | takes and confirms sales orders, reserves stock for them, prepares deliveries, and sees sales prices |
+| Purchasing | orders from suppliers, keeps what they ask, and prepares receipts |
+| Sees Costs | sees and enters the unit cost on receipts, and sees the prices of purchase orders, without being a manager |
 | HotERP Administrator | does all of this |
 
 ## Giving Someone an Account

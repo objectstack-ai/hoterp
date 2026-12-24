@@ -10,7 +10,7 @@ export const EnterStock = defineCapability({
 export const PostMovement = defineCapability({
   name: 'erp_post_movement',
   label: 'Post stock movements',
-  description: 'Post a movement, except with the reasons opening stock, found, scrap and other, and except an issue dated back of a batch that has expired since.',
+  description: 'Post receipts and deliveries for orders, and movements, except with the reasons opening stock, found, scrap and other, and except goods dated back of a batch that has expired since.',
   scope: 'org',
 });
 export const PostCorrection = defineCapability({
@@ -22,7 +22,7 @@ export const PostCorrection = defineCapability({
 export const ReverseMovement = defineCapability({
   name: 'erp_reverse_movement',
   label: 'Reverse stock movements',
-  description: 'Reverse a posted movement.',
+  description: 'Reverse a posted movement, receipt or delivery.',
   scope: 'org',
 });
 export const PostCount = defineCapability({
@@ -34,6 +34,48 @@ export const PostCount = defineCapability({
 export const SeeCosts = defineCapability({
   name: 'erp_see_costs',
   label: 'See and enter costs',
-  description: 'See and enter the unit cost on receipt lines.',
+  description: 'See and enter the unit cost on receipt lines, and what suppliers ask: prices, discounts, amounts and totals in purchasing.',
+  scope: 'org',
+});
+export const SeeSalesPrices = defineCapability({
+  name: 'erp_see_sales_prices',
+  label: 'See and enter sales prices',
+  description: 'See and enter what customers pay: prices, discounts, amounts and totals in sales.',
+  scope: 'org',
+});
+export const KeepSalesOrders = defineCapability({
+  name: 'erp_keep_sales_orders',
+  label: 'Confirm and change sales orders',
+  description: 'Confirm, reopen, close, cancel and copy sales orders, and change their dates.',
+  scope: 'org',
+});
+export const KeepPurchaseOrders = defineCapability({
+  name: 'erp_keep_purchase_orders',
+  label: 'Confirm and change purchase orders',
+  description: 'Order what runs low, and confirm, reopen, close, cancel and copy purchase orders, and change their dates.',
+  scope: 'org',
+});
+export const ReserveStock = defineCapability({
+  name: 'erp_reserve_stock',
+  label: 'Reserve and release stock',
+  description: 'Reserve stock for a confirmed sales order, and give reservations back.',
+  scope: 'org',
+});
+export const EnterDeliveries = defineCapability({
+  name: 'erp_enter_deliveries',
+  label: 'Prepare deliveries',
+  description: 'Make deliveries from sales orders and returns from deliveries, and fill in batches. Post a delivery that has only services.',
+  scope: 'org',
+});
+export const EnterReceipts = defineCapability({
+  name: 'erp_enter_receipts',
+  label: 'Prepare receipts',
+  description: 'Make receipts from purchase orders, and returns from receipts.',
+  scope: 'org',
+});
+export const SeeFreeStock = defineCapability({
+  name: 'erp_see_free_stock',
+  label: 'See free and reserved stock',
+  description: 'See for each warehouse how much of an item is reserved, free and on order.',
   scope: 'org',
 });

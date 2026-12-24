@@ -190,9 +190,14 @@ describe('The copies of a code', () => {
     expect(await editItem(item, { code: 'NEW-4' })).toBe('ok');
     expect(new Set(await copies(item))).toEqual(new Set(['NEW-4']));
     await level(item, 'MAIN');
-    const refused = 'The code of NEW-4 cannot change, because its stock and reorder levels together are more than 1,000 rows, and each holds the code.';
+    const refused = 'The code of NEW-4 cannot change, because its stock, reorder levels, prices and supplier items together are more than 1,000 rows, and each holds the code.';
     expect(await editItem(item, { code: 'NEW-5' })).toEqual([409, refused]);
     expect(await editItem(item, { code: 'NEW-4', name: 'Other Name' })).toBe('ok');
+    // Prices count like reorder levels: the thousand and first row is one or the other.
+    const [{ id }] = await room.rows('erp_reorder_level', { item: room.idOf(item) });
+    expect((await room.call('manager', 'DELETE', `/data/erp_reorder_level/${id}`)).ok).toBe(true);
+    await room.create('masterData', 'erp_sales_price', { item: room.idOf(item), unit: UNITS.piece, currency: 'USD', price: 1 });
+    expect(await editItem(item, { code: 'NEW-5' })).toEqual([409, refused]);
   }, 120_000);
 });
 

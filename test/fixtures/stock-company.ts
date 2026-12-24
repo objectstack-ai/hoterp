@@ -2,7 +2,8 @@ import type { VerifyStack } from '@objectstack/verify';
 import type { RunningApp, User } from '../kit/app';
 
 /**
- * The items and warehouses the worked examples use (docs/stages/01/examples.md), and one user for each permission set.
+ * The items, warehouses, customers and suppliers the worked examples use (docs/stages/01/examples.md and docs/stages/02/examples.md), and one
+ * user for each permission set.
  * `bootCompany` prepares them in process, `runCompany` on the running app and PostgreSQL. Stock starts empty.
  *
  * "Can" and "pail" are units of the company's own, which the platform keeps in `sys_unit`.
@@ -15,6 +16,7 @@ export const UNITS = {
   kilogram: 'KGM',
   can: 'CAN_OIL',
   pail: 'PAIL',
+  hour: 'HUR',
 } as const;
 
 const OWN_UNITS = [
@@ -33,8 +35,13 @@ const ITEMS = {
     units: { [UNITS.usGallon]: 3.78541, [UNITS.can]: 1.0005 },
   },
   GLUE: { name: 'Glue', base_unit: UNITS.kilogram, decimals: 3, batch_tracked: true, units: { [UNITS.pail]: 2.5 } },
+  ASSEMBLY: { name: 'Assembly', kind: 'service', base_unit: UNITS.hour, decimals: 2, batch_tracked: false, units: {} },
 };
 const WAREHOUSES = { MAIN: 'Main Warehouse', SHOP: 'Shop' };
+const CUSTOMERS = { NORTH: 'North', SOUTH: 'South' };
+const SUPPLIERS = { MILL: 'Mill', PAINTCO: 'Paintco' };
+/** What orders are in unless an example says otherwise. */
+const CURRENCY = 'USD';
 
 /** One user holds exactly one set, besides Employee, which everyone has. */
 export const PERMISSION_SETS = {
@@ -43,6 +50,8 @@ export const PERMISSION_SETS = {
   manager: 'erp_stock_manager',
   masterData: 'erp_master_data',
   seesCosts: 'erp_sees_costs',
+  sales: 'erp_sales',
+  purchasing: 'erp_purchasing',
 } as const;
 export type Role = keyof typeof PERMISSION_SETS;
 
@@ -50,6 +59,8 @@ export type Role = keyof typeof PERMISSION_SETS;
 export interface Company {
   items: Record<keyof typeof ITEMS, string>;
   warehouses: Record<keyof typeof WAREHOUSES, string>;
+  customers: Record<keyof typeof CUSTOMERS, string>;
+  suppliers: Record<keyof typeof SUPPLIERS, string>;
 }
 
 /** Creates a record and returns its id. */
@@ -66,7 +77,14 @@ const createCompany = async (create: Create, keeper: string): Promise<Company> =
       await create('erp_item_unit', { item: items[code], unit, base_units_per_unit });
     }
   }
-  return { items, warehouses } as Company;
+  const partners = async (object: string, names: Record<string, string>) => {
+    const ids: Record<string, string> = {};
+    for (const [code, name] of Object.entries(names)) ids[code] = await create(object, { code, name, currency: CURRENCY });
+    return ids;
+  };
+  const customers = await partners('erp_customer', CUSTOMERS);
+  const suppliers = await partners('erp_supplier', SUPPLIERS);
+  return { items, warehouses, customers, suppliers } as Company;
 };
 
 /** Today in the time zone of the company, moved by some days, as the examples write it: `day(-5)` is T−5. */

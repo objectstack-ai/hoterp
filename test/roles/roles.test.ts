@@ -6,6 +6,7 @@ import { countroom } from '../counts/countroom';
 import config from '../fixtures/config';
 import { day, PERMISSION_SETS, type Role } from '../fixtures/stock-company';
 import { openStockroom } from '../movements/stockroom';
+import { ORDER_BUTTONS } from '../orders/who-may-press';
 import { reversing } from '../reverse/reversing';
 
 // The role table of docs/stages/01/design.md, once documents are posted. What each role reads, saves and exports: matrix.test.ts.
@@ -131,9 +132,10 @@ describe('Who may do what', () => {
   const LINKS = ['erp_print_count', 'erp_print_movement'];
   const transfer = { type: 'transfer' as const, from: 'MAIN', to: 'SHOP', lines: [{ item: 'DESK', quantity: 1 }] };
 
-  it('names every button of the app', () => {
-    expect([...Object.keys(BUTTONS), ...LINKS].sort()).toEqual(config.actions!.map(({ name }) => name).sort());
-    for (const { name, type } of config.actions!) expect([name, type]).toEqual([name, LINKS.includes(name) ? 'url' : 'script']);
+  it('names every button of the app, but those of orders, deliveries and receipts: test/orders/buttons.test.ts', () => {
+    const ours = config.actions!.filter(({ name }) => !ORDER_BUTTONS.includes(name));
+    expect([...Object.keys(BUTTONS), ...LINKS].sort()).toEqual(ours.map(({ name }) => name).sort());
+    for (const { name, type } of ours) expect([name, type]).toEqual([name, LINKS.includes(name) ? 'url' : 'script']);
   });
 
   describe.each(Object.keys(BUTTONS))('%s', (button) => {
@@ -202,6 +204,8 @@ describe('Who may do what', () => {
     const [{ id: balance, ...balanceValues }] = await room.rows('erp_stock_balance');
     const [{ id: ledgerRow, ...ledgerValues }] = await room.rows('erp_stock_ledger');
     const countLine = (await room.lineOf(count.id, 'DESK')).id;
+    const notice = { item: room.idOf('DESK'), warehouse: room.idOf('MAIN') };
+    const [{ id: told } = (await room.stack.seed('erp_reserved_beyond_notice', [notice]))[0]] = await room.rows('erp_reserved_beyond_notice');
 
     const forbidden = { ok: false, status: 403, code: 'PERMISSION_DENIED' };
     const locked = { ok: false, status: 409, code: 'RECORD_LOCKED' };
@@ -213,6 +217,10 @@ describe('Who may do what', () => {
     expect(await ask(person, 'POST', 'erp_stock_balance', newBalance), 'a new balance').toMatchObject(forbidden);
     expect(await ask(person, 'PATCH', `erp_stock_balance/${balance}`, { on_hand: 99 }), 'another balance').toMatchObject(forbidden);
     expect(await ask(person, 'DELETE', `erp_stock_balance/${balance}`), 'a balance away').toMatchObject(forbidden);
+    // The notices of too much reserved: a new one would be sent.
+    expect(await ask(person, 'POST', 'erp_reserved_beyond_notice', { ...notice, warehouse: room.idOf('SHOP') }), 'a new notice').toMatchObject(forbidden);
+    expect(await ask(person, 'PATCH', `erp_reserved_beyond_notice/${told}`, { told: false }), 'another notice').toMatchObject(forbidden);
+    expect(await ask(person, 'DELETE', `erp_reserved_beyond_notice/${told}`), 'a notice away').toMatchObject(forbidden);
     // A posted movement and a posted count, with their lines.
     const [line] = posted.lines;
     const onCount = { item: room.idOf('SCREW'), counted_quantity: 1 };
@@ -271,8 +279,12 @@ describe('Who may do what', () => {
 
   it('no printed page names what a role is not shown', () => {
     const printed = config.pages!.filter((page) => page.print);
-    expect(printed.map(({ name }) => name).sort()).toEqual(['erp_counting_sheet', 'erp_movement_slip']);
+    expect(printed.map(({ name }) => name).sort()).toEqual([
+      'erp_counting_sheet', 'erp_delivery_note', 'erp_movement_slip', 'erp_picking_slip', 'erp_purchase_order_print', 'erp_sales_order_print',
+    ]);
     expect(JSON.stringify(printed)).not.toMatch(/unit_cost|system_quantity|difference/);
+    // An order has its prices on it, for whoever sees them. What goes with the goods never has.
+    expect(JSON.stringify(printed.filter(({ name }) => !name.endsWith('order_print')))).not.toMatch(/price|discount|amount|total/);
   });
 
   it('a tile on Home counts what the reader may see, and is refused to the others', async () => {

@@ -1,0 +1,32 @@
+import type { Dashboard } from '@objectstack/spec/ui';
+
+/** Where Purchasing begins: what suppliers owe. A click on a number lists exactly the records it counted, as on the overview of Sales. */
+export const PurchasingHome: Dashboard = {
+  name: 'erp_purchasing_home',
+  label: 'Purchasing Overview',
+  description: 'What suppliers are late with, and which purchase orders need somebody.',
+  columns: 12,
+  widgets: [
+    {
+      id: 'late_to_receive',
+      type: 'metric',
+      title: 'Late Lines to Receive',
+      dataset: 'erp_purchase_order_line',
+      values: ['purchase_lines'],
+      filter: { open_quantity: { $gt: 0 }, expected_on: { $lt: '{today}' } },
+      colorVariant: 'danger',
+      layout: { x: 0, y: 0, w: 3, h: 2 },
+    },
+    {
+      // Reopened and not confirmed since: nothing is received for them meanwhile (rule 30).
+      id: 'purchase_orders_reopened',
+      type: 'metric',
+      title: 'Orders to Confirm Again',
+      dataset: 'erp_purchase_order',
+      values: ['purchase_orders'],
+      filter: { status: 'draft', first_confirmed_at: { $ne: null } },
+      colorVariant: 'warning',
+      layout: { x: 3, y: 0, w: 3, h: 2 },
+    },
+  ],
+};
