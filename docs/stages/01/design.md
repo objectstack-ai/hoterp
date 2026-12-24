@@ -61,11 +61,14 @@ the equipment stage's receipts write it too.
 
 Movements and counts are numbered with six digits, `SM-000001` and `SC-000001`, because lists sort a number as text.
 
-A draft can be saved once it has its type, the warehouses that type needs, and a reason if it is a receipt or an issue; everything
-else is checked at posting. A line without a unit is in the item's base unit. The system numbers the lines, 1, 2, 3 in the order
-they are saved. Nobody else sets or changes a number, a number sent with a line is ignored, the number of a deleted line is not used
-again, and a line moved to another document gets the next number there. An action that writes lines sets their numbers: Reverse by
-rule 18, Fill in batches by rule 17, and Copy 1, 2, 3 in the original's order. The lines of a count are numbered the same way.
+A draft can be saved once it has its type, the warehouses that type needs, and a reason if it is a receipt or an issue;
+everything else is checked at posting, except what a line cannot be understood without: its item or a known barcode, a unit
+cost only on a receipt, and a unit that the item has when someone enters it. A unit the item has lost since stays on the
+line, and posting refuses it. A line without a unit is in the item's base unit. The system numbers the lines, 1, 2, 3 in the
+order they are saved. Nobody else sets or changes a number, a number sent with a line is ignored, the number of a deleted
+line is not used again, and a line moved to another document gets the next number there. An action that writes lines sets
+their numbers: Reverse by rule 18, Fill in batches by rule 17, and Copy 1, 2, 3 in the original's order. The lines of a count
+are numbered the same way.
 
 Unit cost is per unit of the line, in the organization's own currency, with at most 5 decimals.
 

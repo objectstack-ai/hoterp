@@ -27,17 +27,17 @@ depend on production and may run beside stage 4.
 ## Where it stands
 
 As of 2026-12-24. No version is released yet. A stage that is being built has a tracking issue, which lists its cards and shows which are
-open; today that is [stage 1's](https://github.com/objectstack-ai/hoterp/issues/4).
+open; today those are [stage 1's](https://github.com/objectstack-ai/hoterp/issues/4) and [stage 2's](https://github.com/objectstack-ai/hoterp/issues/62).
 
 | Stage | State |
 |---|---|
 | 0 Foundation | done; one check is off until a platform release repairs it, [#19](https://github.com/objectstack-ai/hoterp/issues/19) |
-| 1 Stock | being built, see below |
-| 2 Purchasing and sales | design agreed by the product owner on 2026-12-23 ([pull request](https://github.com/objectstack-ai/hoterp/pull/21)); merged, and its code started, after stage 1 is accepted |
-| 3 Receivables and payables | design agreed by the product owner on 2026-12-24 ([pull request](https://github.com/objectstack-ai/hoterp/pull/49)); its code starts when stage 1 is accepted and stage 2 is done |
-| 4 Production | design agreed by the product owner on 2026-12-24 ([pull request](https://github.com/objectstack-ai/hoterp/pull/42)) |
+| 1 Stock | built; being accepted, see below |
+| 2 Purchasing and sales | design agreed by the product owner on 2026-12-23 ([design](stages/02/design.md)); being built beside the acceptance of stage 1, and merged after its release |
+| 3 Receivables and payables | design agreed by the product owner on 2026-12-24 ([design](stages/03/design.md)); its code starts when stage 2 is done |
+| 4 Production | design agreed by the product owner on 2026-12-24 ([design](stages/04/design.md)); its code starts after that of equipment |
 | 5 Planning and subcontracting | not started; its design needs those of stages 2 and 4 |
-| 6 Quality and equipment | equipment: design agreed by the product owner on 2026-12-24 ([pull request](https://github.com/objectstack-ai/hoterp/pull/44)); quality not started |
+| 6 Quality and equipment | equipment: design agreed by the product owner on 2026-12-24 ([design](stages/06-equipment/design.md)), its code starts after the orders of stage 2; quality not started |
 
 Stage 1 in detail:
 
@@ -45,10 +45,14 @@ Stage 1 in detail:
   copying; batches and expiry; stock counts; low-stock reminders; looking stock up now, on a past date and in the ledger; printed slips;
   a demo company with two months of stock; a test of who may do what; what a second analysis of the design wanted changed before a customer's ledger exists
   ([card](https://github.com/objectstack-ai/hoterp/issues/40)).
-- **Then:** acceptance on a clean installation ([card](https://github.com/objectstack-ai/hoterp/issues/15)), a review of its record, and the release.
+- **Acceptance** on a clean installation ([card](https://github.com/objectstack-ai/hoterp/issues/15)): every number was right, alone and with forty people at once.
+  Three of eleven checks failed, for a unit that was lost when a line is typed in, attached files that did not outlive an upgrade, and
+  words on screens and in the manual. The faults are open issues of the tracking issue and are being repaired.
+- **Then:** the failed checks again, and the release.
 
-A stage may be designed while an earlier one is still being built. Its code starts when the stages it builds on are accepted. The next code
-is stage 2, then equipment, then the main part of production, because they change some of the same files.
+A stage may be designed while an earlier one is still being built. Its code may be written while the stage before it is being accepted, and
+is merged once that one is released, so that no release holds half of the next stage. The next code is stage 2, then equipment, then the
+main part of production, because they change some of the same files.
 
 ## Whose design each stage follows
 
