@@ -4,7 +4,7 @@ import { source } from '@/lib/source';
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <DocsLayout tree={source.getPageTree()} {...baseOptions}>
+    <DocsLayout tree={source.getPageTree()} tabMode="top" {...baseOptions}>
       {children}
     </DocsLayout>
   );
