@@ -19,6 +19,8 @@ export const StockLedgerDataset = defineDataset({
       name: 'quantity',
       aggregate: 'sum',
       field: 'quantity',
+      // Without it a sum is cut to two decimals, on the screen and in the CSV. A quantity has up to five.
+      format: '0,0.[00000]',
       label: 'Quantity',
       description: "What came in less what went out, in each item's base unit. Up to a day, it is the stock at the end of that day.",
       synonyms: ['stock', 'on hand'],

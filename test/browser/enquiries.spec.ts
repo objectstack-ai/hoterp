@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { devices, expect, test, type Page } from '@playwright/test';
 import { day } from '../fixtures/stock-company';
 import type { User } from '../kit/app';
@@ -19,7 +20,7 @@ test.beforeAll(async () => {
   await room.receive('MAIN', [{ item: 'DESK', quantity: 20 }], { date: day(-3) });
   const supplier = (await room.create('masterData', 'erp_supplier', { code: 'TIMBER', name: 'Timber & Co' })).id;
   slips.Receipt = (await room.receive('MAIN', [
-    { item: 'GLUE', batch: 'L1', quantity: 5, unit_cost: 98.76 },
+    { item: 'GLUE', batch: 'L1', quantity: 5.785, unit_cost: 98.76 },
     { item: 'GLUE', batch: 'L2', quantity: 7, unit_cost: 98.76 },
     { item: 'GLUE', batch: 'L3', quantity: 1, unit_cost: 98.76 },
   ], { supplier, party_document_number: 'DN-4711' })).id;
@@ -47,21 +48,21 @@ test.describe('on a phone', () => {
     await expect(main).not.toContainText('Draft Movements');
     await main.getByText('Batches Expiring Within 30 Days').click();
     const listed = page.getByRole('dialog', { name: 'Batches Expiring Within 30 Days' });
-    await expect(listed.getByRole('button', { name: /^Glue \(GLUE\) · Main Warehouse L1/ })).toBeVisible();
-    await expect(listed.getByRole('button', { name: /^Glue \(GLUE\) · Shop L1/ })).toBeVisible();
+    await expect(listed.getByRole('button', { name: /^GLUE · Main Warehouse · Glue L1/ })).toBeVisible();
+    await expect(listed.getByRole('button', { name: /^GLUE · Shop · Glue L1/ })).toBeVisible();
     await expect(listed).toContainText('2 records');
     await listed.getByRole('button', { name: 'Close' }).click();
 
     await page.getByRole('link', { name: 'Back to the app menu' }).click();
     await page.getByText('On Hand', { exact: true }).click();
-    await expect(page.getByRole('button', { name: /^Desk \(DESK\) · Main Warehouse On Hand 22\.00000 piece/ })).toBeVisible();
-    await expect(page.getByRole('button', { name: /^Glue \(GLUE\) · Main Warehouse L1 .* On Hand 3\.00000 kilogram/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^DESK · Main Warehouse · Desk On Hand 22\.00000 piece/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^GLUE · Main Warehouse · Glue L1 .* On Hand 3\.78500 kilogram/ })).toBeVisible();
     await expect(page.getByText('4 records')).toBeVisible();
     await expect(page.getByText('L3')).toBeHidden();
 
     await page.getByRole('button', { name: 'Item', exact: true }).click();
     await page.getByRole('button', { name: 'Search Item…' }).click();
-    await page.getByRole('textbox', { name: 'Search Item…' }).fill('desk');
+    await page.getByRole('textbox', { name: 'Search Item…' }).fill('DESK');
     await page.getByRole('checkbox', { name: 'Desk' }).click();
     await expect(page.getByText('1 record', { exact: true })).toBeVisible();
     await expect(page.getByRole('main')).not.toContainText('Glue');
@@ -80,7 +81,7 @@ test.describe('on a phone', () => {
 });
 
 for (const [type, lines] of [
-  ['Receipt', [/GLUE.*Glue.*L1.*5/, /GLUE.*Glue.*L2.*7/, /GLUE.*Glue.*L3.*1/]],
+  ['Receipt', [/GLUE.*Glue.*L1.*5\.785/, /GLUE.*Glue.*L2.*7/, /GLUE.*Glue.*L3.*1/]],
   ['Issue', [/GLUE.*Glue.*L3.*1/]],
   ['Transfer', [/GLUE.*Glue.*L1.*2/]],
 ] as const) {
@@ -108,11 +109,19 @@ for (const [type, lines] of [
   });
 }
 
-test('the slip of a reversal says what it takes back', async ({ page }) => {
+test('the slip of a draft, of a reversal and of what it took back say so', async ({ page }) => {
+  const draft = await room.draft({ type: 'issue', from: 'MAIN', lines: [{ item: 'DESK', quantity: 1 }] });
   const receipt = await room.receive('SHOP', [{ item: 'SCREW', quantity: 1 }]);
   const reversal = await room.call('manager', 'POST', `/actions/erp_stock_movement/erp_reverse_movement/${receipt.id}`, { params: {} });
-  await open(page, room.users.manager, `erp_stock_movement/record/${reversal.data.id}/page/erp_movement_slip`);
+  const heading = page.getByRole('main').getByRole('heading', { level: 1 });
+  const slip = (id: string) => `erp_stock_movement/record/${id}/page/erp_movement_slip`;
+  await open(page, room.users.manager, slip(reversal.data.id));
+  await expect(heading).toHaveText('Reversal of a Receipt');
   await expect(page.getByRole('main')).toContainText(new RegExp(`Reverses\\s*${receipt.number}`));
+  await page.goto(`${room.app.origin}/_console/apps/app.objectstack.hoterp/${slip(receipt.id)}`);
+  await expect(heading).toHaveText('Reversed Receipt');
+  await page.goto(`${room.app.origin}/_console/apps/app.objectstack.hoterp/${slip(draft.id)}`);
+  await expect(heading).toHaveText('Draft Issue');
 });
 
 test('a clerk looks up the stock on a past date, and the ledger behind it', async ({ page }) => {
@@ -123,12 +132,28 @@ test('a clerk looks up the stock on a past date, and the ledger behind it', asyn
   const [from, to] = [page.locator('input[type=date]').nth(0), page.locator('input[type=date]').nth(1)];
   await from.fill('2000-01-01');
   await to.fill(day(-4));
-  await expect(desk).toContainText(/Desk.*Main Warehouse.*H87\s*2$/);
+  await expect(desk).toContainText(/Desk.*Main Warehouse.*H87\s*2\.00000$/);
   await expect(page.getByRole('row').filter({ hasText: 'GLUE' })).toHaveCount(0);
 
   await page.goto(`${room.app.origin}/_console/apps/app.objectstack.hoterp/erp_stock_ledger`);
   await expect(page.getByRole('row').filter({ hasText: 'DESK' })).toHaveCount(3);
   await expect(page.getByRole('row').filter({ hasText: 'DESK' }).filter({ hasText: '-8.00000 piece' })).toBeVisible();
+});
+
+test('a manager exports quantities in full and with their unit', async ({ page }) => {
+  await open(page, room.users.manager, '');
+  for (const [path, line] of [
+    ['report/erp_stock_on_a_past_date', /^Glue,GLUE,Main Warehouse,KGM,10\.78500$/m],
+    ['report/erp_expiring_batches', /,Glue,L1,Main Warehouse,KGM,3\.78500$/m],
+    ['erp_stock_balance', /^Glue,GLUE,Main Warehouse,3\.785,L1,.*,KGM$/m],
+    ['erp_stock_ledger', /,Glue,GLUE,Main Warehouse,5\.785,.*,KGM,/m],
+  ] as const) {
+    await page.goto(`${room.app.origin}/_console/apps/app.objectstack.hoterp/${path}`);
+    await page.getByRole('button', { name: 'Export' }).click();
+    const download = page.waitForEvent('download');
+    await page.getByRole('button', { name: /CSV/ }).or(page.getByRole('menuitem', { name: /CSV/ })).first().click();
+    expect((await readFile(await (await download).path(), 'utf8')).replaceAll('\r', '')).toMatch(line);
+  }
 });
 
 /** The size, touch and browser name of a phone. Its default browser is left out: a describe block cannot change it. */

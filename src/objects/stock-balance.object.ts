@@ -23,7 +23,8 @@ export const StockBalance = ObjectSchema.create({
       type: 'formula',
       label: 'Name',
       returnType: 'text',
-      expression: F`record.item.name + ' (' + record.item.code + ') · ' + record.warehouse.name`,
+      // A phone cuts it off at the end: whatever the length of the item's name, its code and the warehouse stay readable.
+      expression: F`record.item.code + ' · ' + record.warehouse.name + ' · ' + record.item.name`,
     },
     item: {
       type: 'lookup',

@@ -35,8 +35,11 @@ You see the tiles of what you may see. Whoever holds no stock position has *Runn
 
 **On Hand** has a row for each item, warehouse and batch, with the quantity in the item's base unit. What is used up is not listed.
 
-- To find an item, press **Item** above the list and type a part of its name. **Warehouse** works the same way, and both can be used together.
+- To find an item, press **Item** above the list and type a part of its name or its code. **Warehouse** works the same way, and both can be used together.
 - The rows of one item stand together, but the items are not in the order of the alphabet.
+- On a phone each row starts with the item's code and the warehouse, so that a long name does not hide them.
+- Stock managers can save the list, and the ledger, as a spreadsheet with **Export**. The unit has a column of its own there, as its
+  international code.
 
 The page of an item answers the same for that item alone, under **On Hand**. Stock clerks and stock managers also find its ledger rows
 there. The pages of a warehouse and of a batch show what is in them in the same way.
@@ -68,9 +71,10 @@ The report opens with what is on hand now. To see the end of another day:
 ## Printing a Slip
 
 Open a movement and press **Print Slip**. The slip opens as a page that names the movement, the supplier or customer, and every line.
-Press **Print** there, and choose the printer or save it as a PDF. Long slips repeat the headings and number the pages.
+Press **Print** there, and choose the printer or save it as a PDF. Every page has the heading, the number and the date.
 
-- The heading says **Receipt**, **Issue** or **Transfer**, and **Status** whether the movement is posted. The slip of a draft can serve
-  as a picking list.
+- The heading says what the paper stands for: **Receipt**, **Issue** or **Transfer** when the movement is posted, **Draft Issue** while
+  nothing has moved yet, **Reversed Receipt** when it was taken back, and **Reversal of a Receipt** on the slip of the reversal, which
+  names the movement it reverses. The slip of a draft can serve as a picking list.
 - Unit costs are never on a slip, whoever prints it.
 - Units appear as their international code here too, and a box is `XBX`.

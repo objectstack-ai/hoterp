@@ -8,7 +8,7 @@ export const StockLedgerViews = defineView({
     columns: [
       { field: 'posted_at' },
       { field: 'source_document_number', link: true },
-      { field: 'item' },
+      { field: 'item', width: 200 },
       { field: 'item_code' },
       { field: 'warehouse' },
       // A screen of 1280 shows the columns up to this one in full.
@@ -16,6 +16,8 @@ export const StockLedgerViews = defineView({
       { field: 'ledger_date' },
       { field: 'batch' },
       { field: 'reason' },
+      // For the export, which writes a quantity without its unit.
+      { field: 'unit', hidden: true },
       { field: 'source_line_number', hidden: true },
       { field: 'source_line', hidden: true },
       { field: 'reverses', hidden: true },

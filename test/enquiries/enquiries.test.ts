@@ -4,6 +4,7 @@ import { StockHome } from '../../src/dashboards/stock-home.dashboard';
 import { StockBalance } from '../../src/objects/stock-balance.object';
 import { StockOnAPastDate } from '../../src/reports/stock-on-a-past-date.report';
 import { StockBalanceViews } from '../../src/views/stock-balance.view';
+import { countroom } from '../counts/countroom';
 import { day, type Role } from '../fixtures/stock-company';
 import { openStockroom } from '../movements/stockroom';
 
@@ -111,7 +112,7 @@ describe('What the screens show', () => {
   it('an item is shown by name and code, and a quantity with its unit', async () => {
     await room.receive('MAIN', [{ item: 'SCREW', quantity: 3, unit: 'XBX' }]);
     const [balance] = await find('employee', 'erp_stock_balance', {});
-    expect(balance).toMatchObject({ name: 'Screw (SCREW) · Main Warehouse', item_code: 'SCREW', unit: 'H87' });
+    expect(balance).toMatchObject({ name: 'SCREW · Main Warehouse · Screw', item_code: 'SCREW', unit: 'H87' });
     expect((await find('clerk', 'erp_stock_ledger', {}))[0]).toMatchObject({ item_code: 'SCREW', unit: 'H87' });
     expect((await stockOn()).data.rows).toEqual([{ item: 'Screw', item_code: 'SCREW', warehouse: 'Main Warehouse', unit: 'H87', quantity: 600 }]);
   });
@@ -124,6 +125,25 @@ describe('What the screens show', () => {
     // The page leaves out a tile that is refused.
     expect(await tile('draft_movements')).toBe(403);
     expect(await tile('draft_counts')).toBe(403);
+  });
+
+  it('a count shows a clerk nothing of what the system held before it is posted', async () => {
+    await room.receive('MAIN', [{ item: 'DESK', quantity: 10 }]);
+    const counts = countroom(room);
+    const { id } = await counts.loaded();
+    await counts.enter(id, 'DESK', 9);
+    // On Hand and the ledger are what they were, and no screen of these names the count.
+    expect(await onHandList('clerk')).toEqual({ 'DESK MAIN': 10 });
+    expect(await ledgerList()).toEqual([['DESK', 'MAIN', 10]]);
+    expect(await tile('draft_counts', 'clerk')).toBe(1);
+    const lines = await find('clerk', 'erp_stock_count_line', { stocktake: id });
+    expect(lines.map(({ system_quantity = null, difference = null }) => [system_quantity, difference])).toEqual([[null, null]]);
+
+    expect(await counts.postCount(id)).toMatchObject({ ok: true });
+    expect(await onHandList('clerk')).toEqual({ 'DESK MAIN': 9 });
+    expect(await ledgerList()).toEqual(expect.arrayContaining([['DESK', 'MAIN', 10], ['DESK', 'MAIN', -1]]));
+    expect(await stockAt()).toEqual({ 'DESK Main Warehouse': 9 });
+    expect(await tile('draft_counts', 'clerk')).toBe(0);
   });
 
   it('Home counts the drafts, what runs low and the batches in stock that expire within 30 days', async () => {

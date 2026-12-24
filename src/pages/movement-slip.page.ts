@@ -1,6 +1,20 @@
 import { definePage } from '@objectstack/spec/ui';
 
-const title = (content: string, visibleWhen: string) => ({ type: 'element:text' as const, visibleWhen, properties: { content, variant: 'h1' as const } });
+const heading = (content: string, visibleWhen: string) => ({ type: 'element:text' as const, visibleWhen, properties: { content, variant: 'h1' as const } });
+
+/** Says at once whether the goods have moved: a slip of a draft, or of what was taken back, must not pass for a real one. */
+const headings = [
+  { type: 'receipt', label: 'Receipt', of: 'a Receipt' },
+  { type: 'issue', label: 'Issue', of: 'an Issue' },
+  { type: 'transfer', label: 'Transfer', of: 'a Transfer' },
+].flatMap(({ type, label, of }) => [
+  heading(`Draft ${label}`, `record.movement_type == '${type}' && record.status == 'draft'`),
+  heading(label, `record.movement_type == '${type}' && record.status == 'posted' && isBlank(record.reverses)`),
+  heading(`Reversal of ${of}`, `record.movement_type == '${type}' && record.status == 'posted' && !isBlank(record.reverses)`),
+  heading(`Reversed ${label}`, `record.movement_type == '${type}' && record.status == 'reversed'`),
+]);
+
+const details = (fields: string[], visibleWhen?: string) => ({ type: 'record:details' as const, visibleWhen, properties: { sections: [{ columns: 3 as const, fields }] } });
 
 /** The receipt, issue or transfer slip that goes with the goods. ⛔ Never what they cost. Opened by *Print Slip*. */
 export const MovementSlip = definePage({
@@ -8,15 +22,18 @@ export const MovementSlip = definePage({
   label: 'Movement Slip',
   type: 'record',
   object: 'erp_stock_movement',
-  print: { paperSize: 'A4', margins: { top: 15, right: 12, bottom: 15, left: 12 }, pageNumbers: true },
+  print: { paperSize: 'A4', margins: { top: 15, right: 12, bottom: 15, left: 12 }, pageNumbers: true, repeatHeader: true },
   regions: [
+    { name: 'header', components: [...headings, details(['movement_number', 'movement_date', 'reverses'])] },
     {
       name: 'main',
       components: [
-        title('Receipt', "record.movement_type == 'receipt'"),
-        title('Issue', "record.movement_type == 'issue'"),
-        title('Transfer', "record.movement_type == 'transfer'"),
-        { type: 'record:details', properties: { sections: [{ group: 'movement' }, { group: 'party' }] } },
+        details(['reason', 'from_warehouse', 'to_warehouse']),
+        // An empty field prints as a dash, so whichever of the two there is none of is left out.
+        details(['supplier', 'party_document_number', 'note'], '!isBlank(record.supplier) && isBlank(record.customer)'),
+        details(['customer', 'party_document_number', 'note'], 'isBlank(record.supplier) && !isBlank(record.customer)'),
+        details(['supplier', 'customer', 'party_document_number', 'note'], '!isBlank(record.supplier) && !isBlank(record.customer)'),
+        details(['party_document_number', 'note'], 'isBlank(record.supplier) && isBlank(record.customer)'),
         {
           type: 'record:line_items',
           properties: {

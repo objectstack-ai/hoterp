@@ -21,6 +21,8 @@ export const StockBalanceDataset = defineDataset({
       name: 'on_hand',
       aggregate: 'sum',
       field: 'on_hand',
+      // Without it a sum is cut to two decimals, on the screen and in the CSV. A quantity has up to five.
+      format: '0,0.[00000]',
       label: 'On Hand',
       description: "What is in stock now, in each item's base unit.",
       synonyms: ['stock', 'quantity'],
