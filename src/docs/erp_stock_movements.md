@@ -77,7 +77,7 @@ a draft, and the message says what to correct. What it may say:
 
 | Message | What to do |
 |---|---|
-| **Not enough … in …** | More goes out than is on hand. The message names the item, what you asked and what there is. Lines of the same item count together. Correct the quantity, or first post the receipt that is still a draft. |
+| **Not enough … in …** | More goes out than is on hand. The message names the item, what you asked and what there is, in a sentence for each item; of more than five it names the first five and says how many more there are. Lines of the same item count together. Correct the quantity, or first post the receipt that is still a draft. |
 | **… that day would end with −3** | The movement is dated in the past, and the goods were not there yet, or left on a day since. Use a later date, or enter what is missing before it. |
 | **The date … is later than today** | Change the date. A draft can wait until that day. |
 | **Stock is closed through …** | A stock manager has closed that period. Use a later date, or ask them to reopen it. |

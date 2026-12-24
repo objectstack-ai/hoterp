@@ -117,7 +117,7 @@ describe('Running low', () => {
       {
         to: 'clerk@example.com',
         title: 'Desk runs low in Shop',
-        message: 'Usable: 19 piece. Minimum: 20 piece. To order: 41 piece, up to the target of 60 piece.',
+        message: 'Usable: 19. Minimum: 20. To order: 41, up to the target of 60.',
       },
     ]);
     await room.change('masterData', 'erp_warehouse', room.idOf('SHOP'), { keeper });
@@ -190,12 +190,11 @@ describe('Running low', () => {
     expect((await room.rows('sys_inbox_message')).map(({ action_url }) => action_url)).toEqual([`/erp_reorder_level/${level}`]);
   });
 
-  it('names a unit of the company\'s own', async () => {
-    const { id } = await room.create('masterData', 'erp_item', { code: 'PAINT', name: 'Paint', base_unit: UNITS.can, decimals: 0 });
-    room.know('PAINT', id);
-    await room.level('PAINT', 'MAIN', 2, 5);
+  it('writes the quantities in the decimals of the item', async () => {
+    await room.level('OIL', 'MAIN', 0.7, 1.25);
+    await room.receive('MAIN', [{ item: 'OIL', quantity: 0.1 }]);
     await room.check();
-    expect((await room.notices())[0].message).toBe('Usable: 0 Can. Minimum: 2 Can. To order: 5 Can, up to the target of 5 Can.');
+    expect((await room.notices())[0].message).toBe('Usable: 0.100. Minimum: 0.700. To order: 1.150, up to the target of 1.250.');
   });
 
   it('writes nothing while nothing changes', async () => {
@@ -230,5 +229,62 @@ describe.each(['Etc/GMT-14', 'Etc/GMT+12'])('The last day of a batch where the t
     await room.receive('MAIN', [{ item: 'GLUE', batch: 'LAST DAY', quantity: 15 }, { item: 'GLUE', batch: 'DAY AFTER', quantity: 10 }]);
     await room.check();
     expect(await room.found(level)).toEqual({ is_low: true, usable_quantity: 15, suggested_quantity: 45 });
+  });
+});
+
+// Rule 25: the company's language, not that of whoever reads the notice or changed the setting.
+describe('Running low in a company whose language is Chinese', () => {
+  let room: Room;
+  beforeAll(async () => {
+    room = await openWithCheck();
+    const answer = await room.stack.raw('/api/settings/localization', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json', authorization: `Bearer ${await room.stack.signIn()}` },
+      body: JSON.stringify({ locale: 'zh-CN' }),
+    });
+    expect(answer.status, await answer.text()).toBe(200);
+  });
+  afterAll(() => room?.close());
+
+  it('says so in Chinese, also that a warehouse has no keeper', async () => {
+    const [{ email }] = await room.rows('sys_user', { id: (await room.rows('erp_warehouse', { id: room.idOf('MAIN') }))[0].keeper });
+    await room.level('OIL', 'MAIN', 0.7, 1.25);
+    await room.check();
+    expect(await room.notices()).toEqual([
+      { to: email, title: 'Main Warehouse 的 Oil 库存偏低', message: '可用 0.000，最低库存 0.700。建议订货 1.250，补足到目标库存 1.250。' },
+    ]);
+
+    const [clerk] = await room.rows('sys_user', { email: 'clerk@example.com' });
+    await room.change('masterData', 'erp_warehouse', room.idOf('SHOP'), { keeper: clerk.id });
+    await room.engine.update('sys_user', { id: clerk.id, banned: true }, { context: { isSystem: true } });
+    await room.level('DESK', 'SHOP', 20, 60);
+    await room.check();
+    expect((await room.notices()).map(({ message }) => message)).toContain(
+      '可用 0，最低库存 20。建议订货 60，补足到目标库存 60。Shop 没有可以接收通知的负责人，所以通知发给了管理员。请为它指定负责人。',
+    );
+  });
+});
+
+// Rule 42. Nothing writes such a row before the hourly check does.
+describe('The notice of too much reserved', () => {
+  it('says what and where, and what to do when nobody keeps the warehouse', async () => {
+    const room = await openWithCheck();
+    try {
+      const [{ keeper }] = await room.rows('erp_warehouse', { id: room.idOf('MAIN') });
+      const write = (item: string, to: string | null) =>
+        room.engine.insert('erp_reserved_beyond_notice', { item: room.idOf(item), warehouse: room.idOf('MAIN'), keeper: to }, { context: { isSystem: true } });
+      await write('DESK', keeper);
+      await write('OIL', null);
+      const what = 'Press Reserved beyond Stock on the item to see which orders hold it, then decide whose reservation is released.';
+      await vi.waitFor(async () => expect((await room.notices()).map(({ title, message }) => ({ title, message }))).toEqual([
+        { title: 'More Desk is reserved in Main Warehouse than can be used', message: what },
+        {
+          title: 'More Oil is reserved in Main Warehouse than can be used',
+          message: `${what} This goes to the administrators because Main Warehouse has no keeper who can read it. Choose one.`,
+        },
+      ]), { timeout: 10_000 });
+    } finally {
+      await room.close();
+    }
   });
 });

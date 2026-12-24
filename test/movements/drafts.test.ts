@@ -101,14 +101,14 @@ describe('A draft movement', () => {
         status: 400,
         message: `Line 1: ${unit} is not the code of a unit of ${item}. Under Unit, enter one of these codes: ${codes}. If the unit is missing, ask whoever keeps the items to add it.`,
       });
-      expect(await enter('SCREW', 'box')).toMatchObject(refusal('SCREW', 'box', 'H87 (piece), XBX (box)'));
-      expect(await enter('SCREW', UNITS.kilogram)).toMatchObject(refusal('SCREW', 'KGM', 'H87 (piece), XBX (box)'));
-      expect(await enter('DESK', UNITS.box)).toMatchObject(refusal('DESK', 'XBX', 'H87 (piece)'));
+      expect(await enter('SCREW', 'box')).toMatchObject(refusal('SCREW', 'box', 'H87, XBX'));
+      expect(await enter('SCREW', UNITS.kilogram)).toMatchObject(refusal('SCREW', 'KGM', 'H87, XBX'));
+      expect(await enter('DESK', UNITS.box)).toMatchObject(refusal('DESK', 'XBX', 'H87'));
 
       const { data } = await enter('SCREW', UNITS.box);
       const line = (data.record ?? data).id;
-      expect(await room.editLine(line, { unit: 'pieces' })).toMatchObject(refusal('SCREW', 'pieces', 'H87 (piece), XBX (box)'));
-      expect(await room.editLine(line, { item: room.idOf('DESK'), unit: UNITS.box })).toMatchObject(refusal('DESK', 'XBX', 'H87 (piece)'));
+      expect(await room.editLine(line, { unit: 'pieces' })).toMatchObject(refusal('SCREW', 'pieces', 'H87, XBX'));
+      expect(await room.editLine(line, { item: room.idOf('DESK'), unit: UNITS.box })).toMatchObject(refusal('DESK', 'XBX', 'H87'));
       expect(await lineOf(line)).toMatchObject({ item: room.idOf('SCREW'), unit: UNITS.box, base_quantity: 200 });
     });
 
@@ -194,14 +194,14 @@ describe('A draft movement', () => {
     it('by a clerk when it corrects what the system holds', async () => {
       const correction = (type: 'receipt' | 'issue', reason: string) =>
         refused({ type, reason, ...(type === 'receipt' ? { to: 'MAIN' } : { from: 'MAIN' }), lines: [desk] });
-      const refusal = (reason: string) => ({
-        status: 403, code: 'REASON_NOT_ALLOWED', message: `Only a stock manager posts a movement with the reason ${reason}.`,
-      });
-      expect(await correction('receipt', 'opening_stock')).toMatchObject(refusal('Opening Stock'));
-      expect(await correction('receipt', 'found')).toMatchObject(refusal('Found'));
-      expect(await correction('issue', 'scrap')).toMatchObject(refusal('Scrap'));
-      expect(await correction('receipt', 'other')).toMatchObject(refusal('Other'));
-      expect(await correction('issue', 'other')).toMatchObject(refusal('Other'));
+      const refusal = {
+        status: 403, code: 'REASON_NOT_ALLOWED', message: 'Only a stock manager posts a movement with the reason Opening Stock, Found, Scrap or Other.',
+      };
+      expect(await correction('receipt', 'opening_stock')).toMatchObject(refusal);
+      expect(await correction('receipt', 'found')).toMatchObject(refusal);
+      expect(await correction('issue', 'scrap')).toMatchObject(refusal);
+      expect(await correction('receipt', 'other')).toMatchObject(refusal);
+      expect(await correction('issue', 'other')).toMatchObject(refusal);
       await room.receive('MAIN', [desk], { reason: 'found' });
       expect(await room.onHand()).toEqual({ 'DESK MAIN': 1 });
     });
@@ -263,12 +263,14 @@ describe('A draft movement', () => {
         room.move({ type: 'issue', from: 'MAIN', date, lines: [{ item: 'DESK', quantity: desks }, { item: 'GLUE', batch: 'L1', quantity: glue }] });
       const now = await issue(day(), 11, 6);
       expect(now.code).toBe('NOT_ENOUGH_STOCK');
-      expect(now.message).toContain('DESK (11 asked, 10 on hand)');
-      expect(now.message).toContain('GLUE L1 (6.000 asked, 5.000 on hand)');
+      expect(now.message).toBe(
+        'Not enough DESK in MAIN: 11 asked, 10 on hand.\nNot enough GLUE of batch L1 in MAIN: 6.000 asked, 5.000 on hand.\nNothing was posted.',
+      );
       const then = await issue(day(-5), 1, 2);
       expect(then.code).toBe('NOT_ENOUGH_STOCK_THEN');
-      expect(then.message).toContain(`DESK (${day(-5)} would end with -1)`);
-      expect(then.message).toContain(`GLUE L1 (${day(-5)} would end with -2.000)`);
+      expect(then.message).toBe(
+        `Not enough DESK in MAIN on ${day(-5)}: that day would end with -1.\nNot enough GLUE of batch L1 in MAIN on ${day(-5)}: that day would end with -2.000.\nNothing was posted.`,
+      );
       await room.addsUp();
     });
   });
