@@ -21,7 +21,7 @@ A warehouse is a place whose stock you want to know and count by itself: the mai
 
 ## Items
 
-An item is something you keep in stock. Open **Items**, press **New Item** and enter:
+An item is something you keep in stock, or a service you buy or sell. Open **Items**, press **New Item** and enter:
 
 - **Code**: short and unique, such as `SCR-4X40`. People type it, and messages name the item by it.
 - **Base Unit**: the unit its stock is kept in, usually the smallest one you handle: the piece, not the box.
@@ -29,10 +29,14 @@ An item is something you keep in stock. Open **Items**, press **New Item** and e
   kilograms kept to the gram.
 - **Kept in Batches**: tick it when you must know which delivery something came from or when it expires. Every receipt, issue and count then
   names the batch.
+- **Kind**: *Stock* for goods. *Service* for work such as assembly, which is bought and sold but never in stock: see
+  [Services](./erp_orders_prices.md#services).
 - **Group** and **Barcode**, if you use them.
+- **Preferred Supplier**: from whom the item is ordered when it runs low.
+- **May Exceed the Order By**: how many percent more than ordered may come in or go out. Leave it at 0 where the quantity must be exact.
 
 Think about base unit, decimals and batches before the first receipt. **Once an item has moved, these three cannot change any more**, because every
-quantity in its history was written with them. If one of them was wrong, make the item inactive, enter a new item, issue what is left of the
+quantity in its history was written with them. **An item that an order names keeps its kind, base unit and decimals** too. If one of them was wrong, make the item inactive, enter a new item, issue what is left of the
 old one and receive it as the new one.
 
 ### Other Units
@@ -69,6 +73,7 @@ item takes only the units it has: its base unit and its other units.
 | bundle | `XBE` | foot | `FOT` |
 | pallet | `XPX` | yard | `YRD` |
 | square foot | `FTK` | square metre | `MTK` |
+| hour | `HUR` | | |
 
 The list of the **Base Unit** field shows the name and the code of every unit. A unit that is missing, such as a can, is added by an
 administrator in **Setup**, under **Currency & Units › Units of Measure**, with a code of your own.
@@ -80,7 +85,11 @@ Groups sort items for lists, for reports and for counting a part of a warehouse.
 ## Customers and Suppliers
 
 Enter whom you sell to and whom you buy from, each with a code. Contact, addresses, tax number and currency are optional. The
-currency is the three-letter code, such as `USD`.
+currency is the three-letter code, such as `USD`. It is the one their orders start with: see
+[The Currency of an Order](./erp_orders_prices.md#the-currency-of-an-order).
+
+A customer may want goods at several places. The **Delivery Address** is the usual one; add the others on the page of the customer, under
+**Other Addresses**, and choose one of them on an order.
 
 ## When Something Is No Longer Used
 
@@ -101,6 +110,7 @@ The lists open with what is active. Choose **All Items**, **All Customers** or *
 | Message | What to do |
 |---|---|
 | **… has already moved in stock, so its base unit …** | See [Items](#items) above. The name and everything else can still change. |
+| **… is on an order …** | An order names the item already. Its kind, base unit and decimals stay. See [Items](#items). |
 | **… still holds stock, so it cannot be made inactive** | The message names one item that is there. **On Hand** shows them all. |
 | **The barcode … already belongs to …** | Correct the barcode, or remove it from the other item first. |
 | **This is already the base unit of …** | The base unit is not entered again under **Other Units**. |

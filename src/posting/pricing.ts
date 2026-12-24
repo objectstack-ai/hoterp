@@ -1,10 +1,10 @@
 import { CURRENCY_FRACTION_DIGITS } from '@objectstack/spec/data';
 import type { OrderObject } from './orders.js';
 import type { SALES_ORDER, PURCHASE_ORDER } from './drafts.js';
-import { ORDER_LINE_QUANTITY, QUANTITIES } from './quantities.js';
 
 /**
- * What an order line costs: rules 27 and 28 of docs/stages/02/design.md. The source text goes behind `QUANTITIES`. ⛔ Never copy it by hand.
+ * What an order line costs: rules 27 and 28 of docs/stages/02/design.md. The source text goes behind `QUANTITIES` and `ORDER_LINE_QUANTITY`, as it does
+ * in the hooks of the order lines. ⛔ Never copy it by hand.
  *
  * Copy (card 5) and *Order* (card 8) use these functions, because the lines they make pass the line hook by. ⛔ An action that a clerk or a stock manager
  * may press does not hold this text: it names prices, and the button would be gone for them (design, *Measured*).
@@ -106,7 +106,6 @@ const totalOf = (amounts, currency) => {
  */
 export const priceOnLine = ({ object, field }: typeof SALES_ORDER | typeof PURCHASE_ORDER) => `
       if (line.${field} && (!ctx.previous || byPerson) && (item || ctx.event === 'beforeDelete')) {
-        ${QUANTITIES}${ORDER_LINE_QUANTITY}${PRICING}
         const Order = ctx.api.object('${object}');
         const order = await Order.findOne({ where: { id: line.${field} } });
         if (order) {
@@ -118,7 +117,7 @@ export const priceOnLine = ({ object, field }: typeof SALES_ORDER | typeof PURCH
             const ofAnother = before && (line.item !== before.item || line.unit !== before.unit) && Number(line.price) === Number(before.price);
             if (none || ofAnother) {
               const unit = line.unit === item.base_unit ? undefined : await ctx.api.object('erp_item_unit').findOne({ where: { item: item.id, unit: line.unit } });
-              const base_units_per_unit = baseUnitsOf({ ...line, ...ctx.input }, item, unit);
+              const base_units_per_unit = baseUnitsOf(line, item, unit);
               [ctx.input.price] = await findPrices('${object}', order, [{ item: item.id, unit: line.unit, base_unit: item.base_unit, base_units_per_unit }]);
               line.price = ctx.input.price;
             }

@@ -1,5 +1,6 @@
 import { F } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
+import { QUANTITY } from './quantity.js';
 
 /** A row stays when its stock is used up. The pages of an item, a warehouse and a batch leave it out, as the list does. */
 const IN_STOCK = { on_hand: { $ne: 0 } };
@@ -55,11 +56,9 @@ export const StockBalance = ObjectSchema.create({
       relatedListFilter: IN_STOCK,
     },
     on_hand: {
-      type: 'number',
+      ...QUANTITY,
       label: 'On Hand',
       required: true,
-      precision: 15,
-      scale: 5,
       min: 0,
       unitConfig: { unitMode: 'record', unitField: 'unit' },
     },

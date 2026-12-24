@@ -1,7 +1,8 @@
 import { defineHook } from '@objectstack/spec/data';
 import { keptOnLine } from '../posting/confirmed-before.js';
 import { itemOfLine, lineOfDraft, orderLineWrittenByHand, PURCHASE_ORDER, UNIT_CHANGED } from '../posting/drafts.js';
-import { priceOnLine } from '../posting/pricing.js';
+import { PRICING, priceOnLine } from '../posting/pricing.js';
+import { ORDER_LINE_QUANTITY, QUANTITIES } from '../posting/quantities.js';
 import { refusals } from '../posting/refusals.js';
 
 /**
@@ -22,7 +23,7 @@ export const KeepPurchaseOrderLineWithDraft = defineHook({
   body: {
     language: 'js',
     // ⛔ In this order: the order is taken first, and each text uses what the ones before it leave.
-    source: lineOfDraft(PURCHASE_ORDER) + itemOfLine(PURCHASE_ORDER) + UNIT_CHANGED + keptOnLine(PURCHASE_ORDER) + priceOnLine(PURCHASE_ORDER),
+    source: QUANTITIES + ORDER_LINE_QUANTITY + PRICING + lineOfDraft(PURCHASE_ORDER) + itemOfLine(PURCHASE_ORDER) + UNIT_CHANGED + keptOnLine(PURCHASE_ORDER) + priceOnLine(PURCHASE_ORDER),
     capabilities: ['api.read', 'api.write'],
     // Somebody may be saving a hundred lines of the same order, for which this one waits.
     timeoutMs: 30_000,

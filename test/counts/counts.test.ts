@@ -303,6 +303,14 @@ describe('Counting', () => {
     expect(await room.onHand()).toEqual({ 'DESK MAIN': 100, 'SCREW MAIN': 398 });
   });
 
+  it('a difference has no more decimals than its two quantities', async () => {
+    await room.receive('MAIN', [{ item: 'OIL', quantity: 0.3 }]);
+    const { id } = await room.startCount('MAIN');
+    await room.add(id, 'OIL', 0.1);
+    expect((await room.workOut(id)).ok).toBe(true);
+    expect(await room.lineOf(id, 'OIL')).toMatchObject({ difference: -0.2 }); // 0.1 - 0.3 is -0.19999999999999998
+  });
+
   it('Work Out Differences names the lines that Post would refuse, and writes their numbers too (rules 20, 22, 23)', async () => {
     await room.batch('GLUE', 'L1');
     await room.receive('MAIN', [...HUNDRED_DESKS, { item: 'SCREW', quantity: 400 }, { item: 'OIL', quantity: 4 }, { item: 'GLUE', batch: 'L1', quantity: 9 }], { date: day(-5) });
