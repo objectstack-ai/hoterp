@@ -10,7 +10,8 @@ export default defineConfig({
     exclude: [...configDefaults.exclude, 'docs/**', 'test/postgres/**', 'test/browser/**', 'test/trials/**'],
     // Each worker keeps one processor busy by itself. V8's helper threads (garbage collection, compiling) would only take time from the
     // other workers: without them the same tests are done in four fifths of the time.
-    execArgv: ['--single-threaded'],
+    // Clock of the test: a job runs on a thread of its own (test/kit/clock.mjs).
+    execArgv: ['--single-threaded', '--import', new URL('./test/kit/clock.mjs', import.meta.url).href],
     // Booting the stack takes a few seconds, longer on a busy CI runner, and
     // the boot runs in a `beforeAll` hook: allow it more than the default 10s.
     hookTimeout: 60_000,
