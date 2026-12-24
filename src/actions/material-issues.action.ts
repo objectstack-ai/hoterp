@@ -28,7 +28,8 @@ const id = ctx.recordId;
 
 /**
  * Rule 112. The order is held, so that a second person who presses at the same moment finds the drafts of the first. Stock is not: Post checks it again, and on two
- * orders both can be offered the same. Nothing is reserved for materials before part 4B, so a draft for any other material counts in full.
+ * orders both can be offered the same. What sales orders have reserved is not free (rule 42). Nothing is reserved for materials before part 4B, so a draft for any
+ * other material counts in full.
  */
 const ISSUE = `${pressedBy('erp_enter_issues')}
 return ctx.api.transaction(async () => {
@@ -78,7 +79,7 @@ return ctx.api.transaction(async () => {
     }
     if (quantity === want) continue;
     uncovered.push({ item: item.code, warehouse: warehouses.get(material.warehouse).code, quantity: fromWhole(want - quantity) });
-    // What is there and on a draft is held; the rest is not in the stock.
+    // What is free and on a draft is held; the rest is not in the stock, or reserved.
     const held = Math.min(there, sum(here));
     if (held) for (const line of here.filter((line) => line.quantity)) holding.add(line.document);
     if (want - quantity > held) missing.add(item.code);
@@ -328,7 +329,7 @@ export const IssueMaterials = defineAction({
   description: 'Makes draft issues of the materials that are issued by hand: what is still needed, as far as it is there.',
   successMessage: 'Draft issues are made: {{ result.issues }}.',
   outcomeMessages: {
-    partly: 'Draft issues are made: {{ result.issues }}. This much is not in the stock, or is on other drafts: {{ result.missing }}.',
+    partly: 'Draft issues are made: {{ result.issues }}. This much is not in the stock, is reserved, or is on other drafts: {{ result.missing }}.',
   },
   onSuccess: { navigate: '/apps/app.objectstack.hoterp/erp_material_issue/record/${result.id}' },
   ai: {

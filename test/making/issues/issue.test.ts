@@ -171,6 +171,17 @@ describe('Materials are issued for a work order', () => {
     expect(await shop.drafts(b.id)).toHaveLength(1);
   });
 
+  it.each(['finished', 'cancelled'])('rule 112: the draft for an order that is %s holds nothing', async (status) => {
+    await shop.holds({ GLUE: 6 });
+    const [a, b] = [await shop.released('DESK', 100), await shop.released('DESK', 100)];
+    await shop.issueMaterials(a.id);
+    expect(await (status === 'finished' ? shop.tryFinish(a.id, true) : shop.tryCancel(a.id))).toMatchObject({ ok: true });
+    expect(await shop.drafts(a.id)).toHaveLength(1);
+    const { id: draft, outcome } = await shop.issueMaterials(b.id);
+    expect(outcome).toBeUndefined();
+    expect(await shop.linesOf(draft)).toEqual([[GLUE, 'GLUE', null, 5]]);
+  });
+
   it('EX-04-114 one glue, two lines', async () => {
     await shop.holds({ GLUE: 5 });
     const { id } = await glued('TOP', 10, 0.3, 0.4);

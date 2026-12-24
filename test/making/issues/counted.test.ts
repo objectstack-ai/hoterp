@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { countroom, type Countroom } from '../../counts/countroom';
+import { UNITS } from '../../fixtures/stock-company';
 import { BILL_OF_DESK, FULL } from '../work-orders/jobs';
 import { day, openIssues, type Issues } from './issues';
 
@@ -54,11 +55,29 @@ describe('Issues and returns beside counts and other movements', () => {
 
     const today = await shop.post(await shop.draftIssue(id, { lines: legs(1) }));
     expect(today.outcome).toBeUndefined();
-    const told = { outcome: 'count_again', count_again: `LEG in MAIN (${count.number})` };
+    const told = { outcome: 'count_again', count_again: `LEG @ MAIN (${count.number})` };
     expect(await shop.post(await shop.draftIssue(id, { date: day(-1), lines: legs(1) }))).toMatchObject(told);
     expect(await shop.post(await shop.draftIssue(id, { kind: 'return', date: day(-1), lines: legs(1) }))).toMatchObject(told);
     expect(await shop.reverse(early)).toMatchObject(told);
     expect((await shop.onHand())['LEG MAIN']).toBe(1009);
+  });
+
+  it('rule 42: what is reserved for a customer is neither offered nor issued', async () => {
+    const { id } = await shop.released('DESK', 100); // 5 of glue, by hand
+    const [{ id: sales_order }] = await shop.stack.seed('erp_sales_order', [{ customer: shop.idOf('NORTH'), currency: 'USD', status: 'confirmed' }]);
+    const reserve = (quantity: number) => ({ item: shop.idOf('GLUE'), warehouse: shop.idOf('MAIN'), quantity, unit: UNITS.kilogram, base_unit: UNITS.kilogram, reserved_quantity: quantity });
+    await shop.stack.seed('erp_sales_order_line', [{ sales_order, ...reserve(97) }]);
+
+    const offered = await shop.issueMaterials(id);
+    expect(offered).toMatchObject({ outcome: 'partly', missing: 'GLUE 2 (MAIN)' });
+    expect((await shop.linesOf(offered.id)).map(([, item, , quantity]) => [item, quantity])).toEqual([['GLUE', 3]]);
+    expect(await shop.fillIn(offered.id)).not.toHaveProperty('code');
+    expect(await shop.post(offered.id)).not.toHaveProperty('code');
+    expect(await shop.issueMaterials(id)).toMatchObject({ code: 'NOTHING_TO_ISSUE', message: expect.stringContaining('GLUE') });
+    const more = await shop.draftIssue(id, { lines: [{ item: 'GLUE', batch: 'L1', quantity: 1 }] });
+    expect(await shop.post(more)).toMatchObject({ code: 'RESERVED_FOR_OTHERS', message: expect.stringContaining('GLUE cannot leave MAIN') });
+    expect((await shop.issue(more)).status).toBe('draft');
+    expect((await shop.onHand())['GLUE L1 MAIN']).toBe(97);
   });
 
   it('EX-04-46 what came back has gone on', async () => {
