@@ -38,6 +38,13 @@ describe('Who may press the buttons of orders', () => {
   const line = async (order: Promise<{ lines: string[] }>) => (await order).lines[0];
   const head = async (order: Promise<{ id: string }>) => (await order).id;
 
+  let items = 0;
+  /** A reorder level that is low, each of an item of its own: what a draft asks for already is not ordered again. */
+  const low = async () => {
+    const { id: item } = await room.create('masterData', 'erp_item', { code: `LOW-${++items}`, name: 'Low', base_unit: 'H87', decimals: 0, preferred_supplier: room.idOf('MILL') });
+    return (await room.create('manager', 'erp_reorder_level', { item, warehouse: room.idOf('MAIN'), minimum: 5, target: 10 })).id;
+  };
+
   /** For each button that is built, a document on which it does something. `reads`: it only answers. */
   const DOCUMENTS: Record<string, { document: (person: Person) => Promise<string>; params?: Record<string, unknown>; reads?: true }> = {
     erp_confirm_sales_order: { document: () => head(drafted('sales')) },
@@ -65,6 +72,7 @@ describe('Who may press the buttons of orders', () => {
     erp_receive_lines: { document: () => line(confirmed('purchase')) },
     erp_post_receipt: { document: () => head(goods('purchase')) },
     erp_reverse_receipt: { document: () => posted('purchase') },
+    erp_order_low_stock: { document: () => low() },
     erp_stock_by_warehouse: { document: async () => room.idOf('DESK'), reads: true },
   };
   // ⛔ A card that writes one of these gives it a document above.
@@ -73,7 +81,6 @@ describe('Who may press the buttons of orders', () => {
     erp_return_receipt: () => posted('purchase'),
     erp_reserved_beyond_stock: () => line(confirmed('sales')),
     erp_item_reserved_beyond_stock: async () => room.idOf('DESK'),
-    erp_order_low_stock: async () => (await room.create('manager', 'erp_reorder_level', { item: room.idOf('DESK'), warehouse: room.idOf('SHOP'), minimum: 5, target: 10 })).id,
   };
 
   const everything = async () =>

@@ -1,8 +1,8 @@
 import { defineHook } from '@objectstack/spec/data';
 import { QUANTITIES } from '../posting/quantities.js';
 
-const NUMBERS = 'Usable: {{usable}}. Minimum: {{minimum}}. To order: {{to_order}}, up to the target of {{target}}.';
-const HOLES = ['usable', 'minimum', 'to_order', 'target'];
+const NUMBERS = 'Usable: {{usable}}. Projected: {{projected}}. Minimum: {{minimum}}. To order: {{to_order}}, up to the target of {{target}}.';
+const HOLES = ['usable', 'projected', 'minimum', 'to_order', 'target'];
 
 /**
  * Rule 25: what a low stock notice says, in the company's language. Everybody who gets the notice reads the same stored words, and a job cannot
@@ -29,7 +29,8 @@ export const WriteLowStockNotice = defineHook({
       const { name: warehouse } = await ctx.api.object('erp_warehouse').findOne({ where: { id: level.warehouse }, fields: ['id', 'name'] });
       const quantity = (value) => inDecimals(whole(value), Number(item.decimals));
       const numbers = {
-        usable: quantity(level.usable_quantity), minimum: quantity(level.minimum), to_order: quantity(level.suggested_quantity), target: quantity(level.target),
+        usable: quantity(level.usable_quantity), projected: quantity(level.projected_quantity), minimum: quantity(level.minimum),
+        to_order: quantity(level.suggested_quantity), target: quantity(level.target),
       };
       ctx.input.title = await ctx.text('title', { item: item.name, warehouse });
       ctx.input.message = ctx.input.keeper ? await ctx.text('message', numbers) : await ctx.text('message_without_keeper', { ...numbers, warehouse });

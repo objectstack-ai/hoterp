@@ -174,9 +174,10 @@ export const ORDER_REFUSALS = {
   NOTHING_TO_ORDER: {
     message: '没有生成订单。',
     reasons: {
-      not_low: { message: '没有生成订单：勾选的物料都不是低库存。' },
-      drafts: { message: '这些草稿已经订购了这些物料：{{drafts}}。' },
-      no_supplier: { message: '以下物料没有首选供应商：{{items}}。请在物料上选择一个，或在这里指定供应商。' },
+      not_low: { message: '以下物料库存不低，不需要订购：{{items}}。' },
+      drafts: { message: '以下草稿中已经有 {{items}}：{{drafts}}。' },
+      no_supplier: { message: '以下物料没有启用的首选供应商：{{items}}。请在物料上选择一个，或在按“订购”时指定供应商。' },
+      supplier_inactive: { message: '没有生成订单：{{supplier}} 已停用。请选择其他供应商。' },
     },
   },
 
