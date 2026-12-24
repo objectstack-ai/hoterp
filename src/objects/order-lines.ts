@@ -105,8 +105,7 @@ export const priceOfLine = (order: string, capability: string) => ({
     min: 0,
     requiredPermissions: [capability],
     // Rule 31: the form says so always, because a help text cannot depend on what is delivered.
-    inlineHelpText:
-      'For one of the unit of this line, without tax, in the currency of the order. A new price or discount also holds for what is already delivered or received and not yet billed. For another price on the rest only, add a line.',
+    inlineHelpText: 'For one of the unit of this line, without tax, in the currency of the order.',
   },
   discount: {
     type: 'percent' as const,

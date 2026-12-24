@@ -14,6 +14,5 @@ Purchase receipts and deliveries can now be posted and reversed, and reserved st
 - **Fill in Batches** chooses the batches of a delivery, those that expire first before the others. A new batch can be created while you
   enter a receipt.
 - **Reverse** takes a posted receipt or delivery back as a whole, for stock managers. A delivery with nothing but services can be posted by Sales.
-- The form of an order line says that a new price also holds for what is already delivered.
 - The demo company has two receipts and two deliveries to try this on.
 - The manual has a new page: *Posting Receipts and Deliveries*.
