@@ -635,7 +635,6 @@ export function createQuality(stock: Stock['inside'], trade: Trade['inside'], ma
       return [...[...inspections.values()].filter((one) => isIts(one) && isUnfinished(one)), ...[...holds.values()].filter((one) => isIts(one) && leftOf(one) > 0n)].map(({ id }) => id);
     },
     checkPlan: (plan) => void activePlan(plan),
-    left: (hold) => leftOf(holdOf(hold)),
   } satisfies typeof quality);
 
   // ---- Reports ----

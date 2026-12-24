@@ -278,8 +278,6 @@ export interface QualitySide {
   openFor: (document: string, line: number) => string[];
   /** Rule 201: refused unless it is active. */
   checkPlan: (plan: string) => void;
-  /** What is left on a hold. */
-  left: (hold: string) => bigint;
 }
 
 export const keyOf = (...parts: (string | null)[]) => JSON.stringify(parts);
@@ -326,7 +324,6 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
   const quality: QualitySide = {
     keepers: () => [], isBlocked: () => false, posting: () => nothing, reversing: () => nothing, whenMade: () => null, inspectPieces: () => '', openFor: () => [],
     pieces: () => ({ toInspect: 0n, held: 0n, scrapped: 0n, keptBy: [] }), checkPlan: (plan) => void known(undefined, `plan ${plan}`),
-    left: () => 0n,
   };
 
   // ---- Shared checks ----
@@ -549,8 +546,8 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
 
   type HoldLine = Pick<NumberedLine, 'line' | 'item' | 'batch' | 'quantity' | 'unit' | 'hold'>;
   /**
-   * Rule 214 for the lines of a draft that is saved again: one that names a hold stays as the decision made it or goes, may ask for
-   * less, and for more up to what is left on the hold. `head` is what the decision gave the document.
+   * Rule 214 for the lines of a draft that is saved again: one that names a hold stays as the decision made it or goes, and may ask
+   * for less, never for more. `head` is what the decision gave the document.
    */
   const keepHolds = <T extends HoldLine>(lines: T[], before: T[] = [], head: { now: unknown[]; was: unknown[] }, isSame: (line: T, old: T) => boolean = () => true): T[] => {
     const holding = before.filter(({ hold, line }) => hold !== undefined && lines.some((one) => one.line === line));
@@ -558,8 +555,8 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     for (const old of holding) {
       const line = lines.find((one) => one.line === old.line)!;
       if (line.item !== old.item || (line.batch ?? null) !== (old.batch ?? null) || !isSame(line, old)) refuse(214, `Line ${old.line} takes ${old.item} of ${old.hold}`);
-      const [asked, had, left] = [baseOf(line), baseOf(old), quality.left(old.hold!)];
-      if (asked !== null && asked > left && (had === null || asked > had)) refuse(214, `${formatDecimal(left)} are left of ${old.hold}, not ${formatDecimal(asked)}`);
+      const [asked, most] = [baseOf(line), baseOf(old)];
+      if (asked !== null && most !== null && asked > most) refuse(214, `Line ${old.line} takes at most ${formatDecimal(most)} of ${old.hold}`);
     }
     return lines.map(({ hold: _, ...line }) => {
       const hold = holding.find((old) => old.line === line.line)?.hold;
@@ -976,7 +973,10 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
       if (movement.lines.some((line) => line.unitCost !== undefined)) allow(by, 'see and write unit costs');
       const { lines, lastLine } = numbered(movement.lines, before);
       const head = { now: [movement.type, movement.reason, movement.from, movement.to], was: before ? [before.type, before.reason, before.from, before.to] : [] };
-      movements.set(movement.id, { ...movement, lines: keepHolds(lines, before?.lines, head), lastLine, date: movement.date ?? dayOf(now()), status: 'draft' });
+      const kept = keepHolds(lines, before?.lines, head);
+      // To another one, but not to nobody.
+      if (before?.partner !== undefined && movement.partner === undefined && kept.some(({ hold }) => hold !== undefined)) refuse(214, 'What goes back needs a supplier');
+      movements.set(movement.id, { ...movement, lines: kept, lastLine, date: movement.date ?? dayOf(now()), status: 'draft' });
     }),
     post: (id: string, by = ADMINISTRATOR) => answer(() => post(id, by)),
     /** Posts a new movement `as` that takes back `id`, dated today unless a date is given. */

@@ -384,20 +384,19 @@ describe('a line that names a hold, rules 214 and 216', () => {
     ok(save([{ ...own1, quantity: 3 }, { returns: 2, quantity: 3 }]));
     // The other line finds 2 that neither wait nor are held.
     expect(model.postDocument(draft)).toEqual(refusedBy(204));
-    ok(save([{ ...own1, quantity: 1 }]));
     ok(save([{ ...own1, quantity: 3 }]));
+    expect(save([own1])).toEqual(refusedBy(214));
     expect(model.postDocument(draft)).toEqual(OK);
     expect([left(hold), ...now()]).toEqual(['1', '7', '4', '1', '2']);
   });
 
-  it('a quantity goes up to what is left, one that is not raised stays, and a line or a draft that goes leaves the goods held', () => {
+  it('a quantity goes down and not up again, also below what is left, and a line or a draft that goes leaves the goods held', () => {
     const { hold, draft } = draftReturn();
     const save = (quantity?: number) => model.saveReturn({ id: draft, of: 'R', lines: quantity === undefined ? [{ returns: 2, quantity: 1 }] : [{ line: 1, returns: 1, quantity }] });
     ok(decide(hold, 'Scrap', 2));
     ok(save(4));
     ok(save(1));
-    expect(save(3)).toEqual(refusedBy(214));
-    ok(save(2));
+    expect(save(2)).toEqual(refusedBy(214));
     ok(save());
     expect(model.document(draft).lines[0].hold).toBeUndefined();
     const { made } = ok(decide(hold, 'Return to Supplier'));
@@ -406,13 +405,23 @@ describe('a line that names a hold, rules 214 and 216', () => {
     expect([left(hold), now()[2], ok(decide(hold, 'Return to Supplier')).made!.length]).toEqual(['2', '2', 1]);
   });
 
+  it('an issue goes back to another supplier, but not to nobody', () => {
+    const hold = reject(arrives('PANEL', 10), 4);
+    const { status: _, partner, ...given } = model.movement(ok(decide(hold, 'Return to Supplier')).made![0]);
+    expect(partner).toBe('BOARD MILL');
+    expect(model.save(given)).toEqual(refusedBy(214));
+    expect(model.save({ ...given, ...QUICK, note: 'they made it', date: T() })).toEqual(OK);
+    expect(model.post(given.id)).toEqual(OK);
+    expect(statusOf(hold)).toBe('decided');
+  });
+
   it('a draft of a rework keeps its order and its item', () => {
     has([['LEG', 10], ['TOP', 10]]);
     const { hold } = ok(putAside('LEG', 6));
     for (const id of ['A', 'B']) without(id, 'DESK', 1, [{ item: 'LEG', quantity: 4, how: 'by hand' }, { item: 'TOP', quantity: 1, how: 'by hand' }]);
     const { made: [draft] = [] } = ok(decide(hold!, 'Rework', 2, { order: 'A' }));
     const save = (more: object, lines: object = {}) => model.making.saveIssue({ id: draft, kind: 'issue', order: 'A', warehouse: 'MAIN', lines: [{ line: 1, item: 'LEG', quantity: 2, ...lines }], ...more });
-    for (const answer of [save({ order: 'B' }), save({ warehouse: 'SHOP' }), save({ kind: 'return' }), save({}, { item: 'TOP' }), save({}, { quantity: 7 })]) expect(answer).toEqual(refusedBy(214));
+    for (const answer of [save({ order: 'B' }), save({ warehouse: 'SHOP' }), save({ kind: 'return' }), save({}, { item: 'TOP' }), save({}, { quantity: 3 })]) expect(answer).toEqual(refusedBy(214));
     ok(save({}, { quantity: 1 }));
     // It takes nothing of what is free, but is on its way to the material.
     ok(model.making.proposeIssue('A', 'I'));
