@@ -353,9 +353,10 @@ export function story(options: StoryOptions): (Step | TradeStep | CostStep)[] {
     ]);
   };
 
+  /** Gives whether there is a draft of it now, or a posted one. */
   const saveAndPost = (movement: Movement & { date: Day }, fill = false) => {
     const writer = movement.lines.some(({ unitCost }) => unitCost !== undefined) ? (slip(0.03) ? 'clerk' : 'manager') : anyone();
-    if (!tell({ do: 'save', movement, by: writer }).ok) return;
+    if (!tell({ do: 'save', movement, by: writer }).ok) return false;
     if (fill) tell({ do: 'fill batches', movement: movement.id, by: anyone() });
     // For a manager: corrections, and goods that left before their batch expired and are entered after it.
     const expired = ({ item, batch }: MovementLine) => batch !== undefined && (expiryOf(item, batch) ?? day) < day;
@@ -363,6 +364,7 @@ export function story(options: StoryOptions): (Step | TradeStep | CostStep)[] {
       (movement.type === 'issue' && movement.reason !== 'returned to supplier' && movement.lines.some(expired));
     const by = forManager ? (slip(0.15) ? 'clerk' : 'manager') : anyone();
     if (tell({ do: 'post', movement: movement.id, by }).ok) posted.push(movement.id);
+    return true;
   };
 
   const tellMovement = (type: Movement['type'], fill = false) => {
@@ -381,7 +383,7 @@ export function story(options: StoryOptions): (Step | TradeStep | CostStep)[] {
     const movement: Movement & { date: Day } = { id: newId('M'), type, reason, date, from, to, lines };
     if (reason === 'other' && !slip(0.1)) movement.note = 'As the manager said';
     if (costs && (reason === 'purchase' || reason === 'sale') && chance(0.6)) movement.partner = reason === 'sale' ? 'CU1' : 'SU1';
-    saveAndPost(slip(0.1) ? spoil(movement) : movement, fill);
+    if (!saveAndPost(slip(0.1) ? spoil(movement) : movement, fill)) return;
     if (slip(0.04)) tell({ do: 'post', movement: movement.id, by: 'manager' });
     if (slip(0.04)) tell({ do: 'save', movement: { ...movement, date: day }, by: 'manager' });
   };

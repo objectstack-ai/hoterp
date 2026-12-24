@@ -1,15 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { brokenCosts, brokenMonth, changedWhenClosed, costBooksOf, outOfBalance, summed, type CostBooks } from './cost-holds';
-import { COST_KINDS, type CostStep } from './cost-story';
+import { COST_KINDS } from './cost-story';
+import { formatDecimal, parseDecimal } from './decimal';
 import { createModel, type Answer, type Model } from './model';
-import { KINDS, play, settle, story, world, type StoryOptions } from './story';
+import { play, settle, story, world, type StoryOptions } from './story';
 
 const TODAY = '2026-12-23';
-const SEEDS = Array.from({ length: 24 }, (_, i) => i + 1);
-type AnyStep = ReturnType<typeof story>[number] | CostStep;
+const SEEDS = Array.from({ length: 30 }, (_, i) => i + 1);
+type AnyStep = ReturnType<typeof story>[number];
 
+/** Plays a story with costs from the beginning, the way a posting card's test does. */
 function retell(options: Omit<StoryOptions, 'today'>, look: (model: Model, step: AnyStep, answer: Answer, at: number) => void = () => {}) {
-  const steps = story({ today: TODAY, trade: true, costs: true, ...options });
+  const steps: AnyStep[] = story({ today: TODAY, trade: true, costs: true, ...options });
   const moments: number[] = [];
   const places = world(TODAY, true, true);
   let moment = Date.parse(TODAY);
@@ -23,15 +25,99 @@ function retell(options: Omit<StoryOptions, 'today'>, look: (model: Model, step:
   });
   return { steps, answers, model };
 }
-describe('x', () => {
-  it.each(SEEDS)('seed %i', (seed) => {
-    let books: CostBooks | undefined;
-    retell({ seed }, (model, step, answer, at) => {
-      if (at % 10 !== 0 && step.do !== 'close accounts') return;
-      const now = costBooksOf(model);
-      expect(brokenCosts(now)).toEqual([]);
-      if (books) expect(changedWhenClosed(books, now), JSON.stringify(step)).toEqual([]);
-      books = now;
+const sum = (amounts: string[]) => formatDecimal(amounts.reduce((all, one) => all + parseDecimal(one)!, 0n));
+const isOfCosts = ({ do: what }: AnyStep) => ['cost entry', 'reverse cost entry', 'close accounts', 'export', 'take back export'].includes(what);
+const state = (model: Model) => JSON.stringify([model.costs.valueRows(), model.costs.entries(), model.costs.closings(), model.costs.closedThrough()]);
+
+describe('random stories with costs', () => {
+  it('are the same for the same seed', () => {
+    const told = () => story({ seed: 7, today: TODAY, trade: true, costs: true });
+    expect(told()).toEqual(told());
+  });
+
+  it.each(SEEDS)('seed %i leaves what the design promises', (seed) => {
+    let before: CostBooks | undefined;
+    let last = '';
+    const { model } = retell({ seed }, (now, step, answer, at) => {
+      // Looking takes long, so not after every step.
+      if (at % 5 !== 0 && !isOfCosts(step)) return void (last = '');
+      const reached = state(now);
+      if (!answer.ok && last !== '') expect(reached, JSON.stringify(step)).toBe(last);
+      last = reached;
+      const books = costBooksOf(now);
+      expect(brokenCosts(books), JSON.stringify(step)).toEqual([]);
+      if (before) expect(changedWhenClosed(before, books), JSON.stringify(step)).toEqual([]);
+      before = books;
     });
+
+    // The value ledger, the items and the month in figures say the same.
+    const { values, ledger } = costBooksOf(model);
+    expect(summed(values)).toEqual(values);
+    const today = model.costs.figures(null, '2026-12-31');
+    expect(brokenMonth(today)).toEqual([]);
+    expect(sum(values.map(({ amount }) => amount))).toBe(today.end);
+    const items = [...new Set(ledger.map(({ item }) => item))];
+    expect(sum(items.map((item) => model.costs.onDay(item).value))).toBe(today.end);
+    expect(sum(items.flatMap((item) => model.costs.byWarehouse(item).map(({ value }) => value)))).toBe(today.end);
+    for (const month of model.costs.closings()) expect(brokenMonth(month)).toEqual([]);
+  });
+
+  it.each(SEEDS)('seed %i gives journals that balance and hold what the last closing says', (seed) => {
+    const { model } = retell({ seed, costs: { exports: false } });
+    const journals = model.costs.export();
+    if (!Array.isArray(journals)) throw new Error('refused');
+    expect(journals.map(outOfBalance)).toEqual(journals.map(() => '0'));
+    if (journals.length === 0) return;
+    const through = journals.at(-1)!.through;
+    const account = (name: string) => sum(journals.map(({ lines }) => lines[name] ?? '0'));
+    const { end, receivedNotBilled, billedNotHere } = model.costs.figures(null, through);
+    expect([account('stock'), account('received, not billed'), account('billed, not here')]).toEqual([end, sum([`-${receivedNotBilled}`]), billedNotHere]);
+  });
+
+  it('between them do everything and meet every reason to refuse', () => {
+    const met = new Set<number | string>();
+    const accepted = new Set<string>();
+    const all = { steps: 0, refused: 0 };
+    for (const seed of SEEDS) {
+      const { model } = retell({ seed }, (_, step, answer) => {
+        if (!isOfCosts(step) && step.do !== 'save exchange rate' && step.do !== 'value') return;
+        all.steps++;
+        if (!answer.ok) {
+          all.refused++;
+          return void met.add(answer.rule);
+        }
+        accepted.add(step.do);
+        if (step.do === 'cost entry') {
+          accepted.add(step.entry.kind);
+          if (step.entry.date < TODAY) accepted.add(`${step.entry.kind}, dated back`);
+        }
+      });
+      if (model.costs.addedToGone().length > 0) accepted.add('added to goods that are gone');
+      if (model.costs.missing().length > 0) accepted.add('costs missing');
+      if (model.costs.closings().length > 1) accepted.add('closed twice');
+      for (const { kind, expected } of model.costs.valueRows()) accepted.add(`${kind}${expected ? ', expected' : ''}`);
+      for (const cause of Object.keys(model.costs.figures(null, '2026-12-31').changes)) accepted.add(cause);
+    }
+    expect([...met].map(String).sort()).toEqual(['18', '75', '76', '8', '86', '87', '88', '90', 'document', 'role']);
+    const wanted = [
+      'save exchange rate', 'cost entry', 'reverse cost entry', 'value', 'close accounts', 'export', 'take back export', 'set cost', 'added cost',
+      'set cost, dated back', 'added cost, dated back', 'added to goods that are gone', 'costs missing', 'closed twice', 'price', 'price, expected', 'added',
+      'average', 'bought', 'sent back to suppliers', 'sold', 'own use', 'samples', 'scrap', 'opening stock', 'other', 'brought back', 'counts', 'production',
+    ];
+    expect(wanted.filter((name) => !accepted.has(name))).toEqual([]);
+    expect(all.refused / all.steps).toBeLessThan(1 / 3);
+  });
+
+  it('hold nothing that is refused when refusals are off, and only the kinds that are switched on', () => {
+    for (const seed of SEEDS) {
+      const { answers } = retell({ seed, kinds: { refusals: false } });
+      expect(answers.filter((answer) => !answer.ok)).toEqual([]);
+    }
+    const none = Object.fromEntries(COST_KINDS.map((kind) => [kind, false]));
+    const doneBy = (costs: StoryOptions['costs']) => new Set(SEEDS.flatMap((seed) => retell({ seed, costs }).steps.map((step) => step.do)));
+    const bare = doneBy(none);
+    for (const step of ['save exchange rate', 'cost entry', 'reverse cost entry', 'close accounts', 'export', 'take back export'] as const) expect(bare).not.toContain(step);
+    expect(bare).toContain('value');
+    expect(doneBy({ ...none, 'added costs': true })).toContain('cost entry');
   });
 });
