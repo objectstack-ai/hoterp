@@ -627,7 +627,8 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     const changes = stock.mirror(id, original.date, date);
 
     set(original, { status: 'reversed' });
-    if (original.kind === 'return') checkFits(original.posted, 35);
+    // Only a wanted replacement lowers *to be replaced*.
+    if (original.kind === 'return') checkFits(original.posted.filter((line) => line.replacement), 35);
     const own = settle(original, original.posted, false);
     const releases = { own, boughtFor: original.kind === 'receipt' ? boughtFor(original.posted) : [] };
     const postedAt = stock.write(as, changes, () => protect(changes, releases));
@@ -664,30 +665,31 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     return { quantity: formatDecimal(quantity), unit: item.unit };
   };
 
-  /** Rule 36: Deliver or Receive, on an order or on ticked lines. The drafts are named `as-1`, `as-2` and so on. */
+  /**
+   * Rule 36: Deliver or Receive, on an order or on ticked lines. The drafts are named `as-1`, `as-2` and so on. A line that is not on
+   * a confirmed or reopened order has nothing open, so nothing is made of it.
+   */
   const propose = (kind: TradeDocument['kind'], what: string | LineRef[], as: string, by: PermissionSet[]) => {
     const side = kind === 'delivery' ? 'sales' : 'purchase';
     allow(by, WRITES[side].document);
     const refs = typeof what === 'string' ? orderOf(what).lines.map(({ line }) => ({ order: what, line })) : what;
-    const picked = refs.map((ref) => ({ order: orderOf(ref.order), line: lineOf(ref) }))
+    const ticked = refs.map((ref) => ({ order: orderOf(ref.order), line: lineOf(ref) }))
       .sort((a, b) => a.order.number - b.order.number || a.line.line - b.line.line);
+    for (const { order } of ticked) if (order.kind !== side) throw new Error(`${order.id} is no order for a ${kind}`);
+    const isReopened = ({ order }: InOrder) => order.status === 'draft' && isLive(order);
+    const reopened = ticked.filter(isReopened).map(({ order, line }) => ({ order: order.id, line: line.line }));
+    const picked = ticked.filter((one) => !isReopened(one));
+
+    /** The drafts to name in the answer. */
     const drafts = new Set<string>();
-    const heldFor = ({ order, line }: InOrder) => {
-      let held = 0n;
-      for (const document of documents.values()) {
-        if (document.status !== 'draft' || document.kind !== kind) continue;
-        for (const one of document.lines) {
-          if (one.order !== order.id || one.orderLine !== line.line) continue;
-          held += baseOf(one) ?? 0n;
-          drafts.add(document.id);
-        }
-      }
-      return held;
+    /** What the drafts of this kind hold, as posting would take it now. */
+    const held = [...documents.values()].filter((document) => document.status === 'draft' && document.kind === kind)
+      .flatMap(({ id, warehouse, lines }) => lines.map((one) => ({ id, warehouse, line: lineOf(refOf(one)), base: baseOf(one) ?? 0n })));
+    const heldFor = ({ line }: InOrder) => {
+      const own = held.filter((one) => one.line === line);
+      for (const { id } of own) drafts.add(id);
+      return own.reduce((sum, { base }) => sum + base, 0n);
     };
-    for (const { order } of picked) {
-      if (order.kind !== side) throw new Error(`${order.id} is no order for a ${kind}`);
-      if (order.status !== 'confirmed') refuse(34, `${order.id} is ${order.status}`);
-    }
 
     interface Draft { partner: string; address: string; warehouse: string | null; lines: { from: InOrder; quantity: bigint }[] }
     const made = new Map<string, Draft>();
@@ -699,21 +701,38 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
       made.set(key, draft);
     };
 
-    /** What this press has left of the free stock. */
-    const pool = new Map<string, bigint>();
+    /** What this press gives to the lines, each from its own warehouse. */
+    const given = new Map<StoredLine, bigint>();
+    /** What draft deliveries from a warehouse, and those of this press, hold for the other lines beyond what these have reserved there. */
+    const heldByOthers = (line: StoredLine, warehouse: string) => {
+      const from = held.filter((one) => one.warehouse === warehouse && one.line.item === line.item && one.line !== line);
+      const others = new Set([...from.map((one) => one.line), ...[...given.keys()].filter((one) => one.item === line.item && one.warehouse === warehouse)]);
+      let sum = 0n;
+      const ids: string[] = [];
+      for (const other of others) {
+        const mine = from.filter((one) => one.line === other);
+        const all = mine.reduce((total, { base }) => total + base, other.warehouse === warehouse ? (given.get(other) ?? 0n) - other.reserved : 0n);
+        if (all <= 0n) continue;
+        sum += all;
+        ids.push(...mine.map(({ id }) => id));
+      }
+      return { sum, ids };
+    };
     for (const from of picked) {
       const { order, line } = from;
       if (line.warehouse === null) continue;
-      const held = heldFor(from);
-      let quantity = openOf(order, line) - held;
+      const own = heldFor(from);
+      let quantity = openOf(order, line) - own;
       if (kind === 'delivery') {
-        const key = keyOf(line.item, line.warehouse);
-        const there = pool.get(key) ?? notBelowZero(free(line.item, line.warehouse));
-        quantity = smaller(quantity, line.reserved + there - held);
-        const ownLeft = notBelowZero(line.reserved - held);
-        pool.set(key, there - notBelowZero(quantity - ownLeft));
+        const there = notBelowZero(free(line.item, line.warehouse));
+        const others = heldByOthers(line, line.warehouse);
+        const wanted = smaller(quantity, line.reserved + there - own);
+        quantity = smaller(quantity, line.reserved + notBelowZero(there - others.sum) - own);
+        if (quantity < wanted) for (const id of others.ids) drafts.add(id);
       }
-      if (quantity > 0n) put(from, line.warehouse, quantity);
+      if (quantity <= 0n) continue;
+      put(from, line.warehouse, quantity);
+      given.set(line, quantity);
     }
     for (const from of picked) {
       const { order, line } = from;
@@ -736,7 +755,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
       }, by);
       return id;
     });
-    return { made: ids, ...(drafts.size > 0 ? { drafts: [...drafts] } : {}) };
+    return { made: ids, ...(drafts.size > 0 ? { drafts: [...drafts] } : {}), ...(reopened.length > 0 ? { reopened } : {}) };
   };
 
   /** Rule 47: Order on ticked reorder levels. The orders are named `as-1`, `as-2` and so on. */

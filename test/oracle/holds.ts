@@ -2,8 +2,6 @@
  * What must hold after every step, from *For the test kit* in docs/stages/02/design.md. It looks at plain data, so a test of the app
  * can fill in `Books` from its database and call the same checks; `booksOf` fills them in from the model. That on hand equals the
  * sum of the ledger is in `test/kit/ledger.ts`.
- *
- * Rule 35 is held to the percentage of now. When it is lowered after more was delivered, the check names that line, rightly or not.
  */
 import { formatDecimal, parseDecimal, PLACES } from './decimal';
 import type { Model } from './model';
@@ -28,6 +26,7 @@ export interface Books {
     status: string;
     lines: { order: string; orderLine: number; baseQuantity?: string; replacement?: boolean }[];
   }[];
+  /** `mayExceed`: the highest percentage the item has had, as one that is lowered makes nothing wrong that was posted before. */
   items: { code: string; decimals: number; mayExceed: string }[];
   /** Free stock, for every item and warehouse that has any or is on an order line. */
   free: { item: string; warehouse: string; free: string }[];
@@ -101,10 +100,9 @@ export function booksOf(model: Model): Books {
   return {
     orders,
     documents: model.documents().map((id) => model.document(id)),
-    items: [...new Set(orders.flatMap(({ lines }) => lines.map(({ item }) => item)))].map((code) => {
-      const { decimals, mayExceed = 0 } = model.item(code);
-      return { code, decimals, mayExceed: String(mayExceed) };
-    }),
+    items: [...new Set(orders.flatMap(({ lines }) => lines.map(({ item }) => item)))].map((code) => (
+      { code, decimals: model.item(code).decimals, mayExceed: model.highestExceed(code) }
+    )),
     free: [...goods.values()].map(({ item, warehouse }) => ({ item, warehouse, free: model.available(item, warehouse).free })),
   };
 }

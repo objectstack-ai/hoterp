@@ -75,8 +75,9 @@ expect(takenFromReserved(before, books)).toEqual([]);     // after a step that i
   or customer and by warehouse. Which one is first, and the order of the lines on them, is not a rule.
 - `price` of an order line is what somebody entered. Leave it out to have the price looked up, or to keep the one the line has.
 - When several people act at once and the orders are many, give `allowedOutcomes` its fourth argument, or it does not finish.
-- The questions that the design leaves open are on [#65](https://github.com/objectstack-ai/hoterp/issues/65), each with what the
-  model does for now. The stories stay away from most of them; compare no case of them before the design answers.
+- What Deliver and Receive answer: `made`, the new drafts; `drafts`, those that already hold some of it; `reopened`, the lines of
+  reopened orders that were passed over. Of an order that is closed, cancelled or never confirmed nothing is made, without a refusal.
+- `items` in `Books` wants the highest percentage an item has had, not today's.
 
 It leaves out purchase requests (rules 46 and 49, and the request side of 47), a line's *warehouse* proposed by its order, addresses
 as records (an address is a text), notices, comments and the date of a reservation run. A document of stage 1 and one of stage 2 must

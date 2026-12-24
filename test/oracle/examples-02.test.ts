@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
-  begin, batch, bought, buy, change, confirm, countOf, deliver, draftOf, free, holds, issue, ITEMS, level, line, model, move,
+  begin, batch, bought, buy, change, confirm, countOf, deliver, draftDocument, draftOf, free, holds, issue, ITEMS, level, line, model, move,
   next, OK, onHand, orderLines, receive, refusedBy, reopen, REPLACED, reserved, rows, runsLow, SCREW_IN_MAIN, seen, sell,
   sendBack, setLine, sold, start, T, takeBack, using, type Goods, type Rest,
 } from './bench';
@@ -1321,5 +1321,101 @@ describe('from the second review', () => {
     setLine('A', 2, { quantity: 4 });
     confirm('A');
     expect([...both(), free()]).toEqual(['6', '4', '0']);
+  });
+});
+
+describe('from the second calculation', () => {
+  it('EX-02-116 a box that changes under a draft', () => {
+    holds([['SCREW', 1000]]);
+    sold('A', [['SCREW', 5, { unit: 'box' }]]);
+    expect(line('A').ordered).toBe('1000');
+    model.deliver('A', 'D');
+    draftDocument('delivery', [['A', 1, 2, { line: 1, unit: 'box' }]], { id: 'D-1' });
+    model.saveUnit('SCREW', 'box', 250);
+    model.deliver('A', 'E');
+    expect(draftOf('E-1').lines).toEqual([['A', 1, '500', 'piece']]);
+    expect(model.postDocument('D-1')).toEqual(OK);
+    expect(line('A').delivered).toBe('500');
+    expect(model.postDocument('E-1')).toEqual(OK);
+    expect([line('A').delivered, line('A').open, onHand('SCREW')]).toEqual(['1000', '0', '0']);
+  });
+
+  it('EX-02-117 goods on a draft are not proposed again', () => {
+    holds([['DESK', 10]]);
+    sold('N', [['DESK', 3]]);
+    expect(model.deliver('N', 'N')).toEqual({ ok: true, made: ['N-1'] });
+    sold('A', [['DESK', 4], ['DESK', 4]], { partner: 'SOUTH', reserve: 'by hand' });
+    expect(model.deliver('A', 'A')).toEqual({ ok: true, made: ['A-1'] });
+    expect(draftOf('A-1').lines).toEqual([['A', 1, '4', 'piece'], ['A', 2, '3', 'piece']]);
+    expect(model.deliver('A', 'X')).toEqual({ ok: true, made: [], drafts: ['A-1'] });
+    sold('B', [['DESK', 2]], { partner: 'SOUTH', reserve: 'by hand' });
+    expect(model.deliver('B', 'Y')).toEqual({ ok: true, made: [], drafts: ['A-1'] });
+    for (const id of ['N-1', 'A-1']) expect(model.postDocument(id)).toEqual(OK);
+    expect([onHand(), line('A', 2).open, line('B').open]).toEqual(['0', '1', '2']);
+  });
+
+  it('EX-02-118 a percentage that is lowered', () => {
+    model.saveItem({ ...ITEMS.DESK, mayExceed: 10 });
+    holds([['DESK', 30]]);
+    sold('A', [['DESK', 10]]);
+    expect(deliver([['A', 1, 11]], { id: 'D' })).toEqual(OK);
+    expect(sendBack('D', [[1, 1]], { id: 'R' })).toEqual(OK);
+    model.saveItem({ ...ITEMS.DESK, mayExceed: 0 });
+    expect(takeBack('R')).toEqual(OK);
+    expect(line('A')).toMatchObject({ delivered: '11', returned: '0', open: '0' });
+    expect(onHand()).toBe('19');
+    sold('B', [['DESK', 10]]);
+    expect(deliver([['B', 1, 11]])).toEqual(refusedBy(35));
+    expect([onHand(), ...reserved('B')]).toEqual(['19', '10']);
+  });
+
+  it.each([true, false])('EX-02-119 an expired batch goes back with a good one: %s', (hasExpired) => {
+    for (const number of ['L1', 'L2']) batch(number, T(30));
+    sold('S', [['GLUE', 3]], { partner: 'SOUTH' });
+    bought('P', [['GLUE', 3, { for: { order: 'S', line: 1 } }], ['GLUE', 3]], { partner: 'PAINTCO' });
+    expect(receive([['P', 1, 3, 'L1'], ['P', 2, 3, 'L2']], { id: 'R' })).toEqual(OK);
+    expect([...reserved('S'), free('GLUE')]).toEqual(['3', '3']);
+    if (!hasExpired) {
+      expect(sendBack('R', [[1, 3], [2, 3]])).toEqual(OK);
+      expect([onHand('GLUE'), ...reserved('S')]).toEqual(['0', '0']);
+      return;
+    }
+    batch('L1', T(-1));
+    expect(model.available('GLUE', 'MAIN')).toMatchObject({ usable: '3', reserved: '3', free: '0' });
+    expect(sendBack('R', [[1, 3], [2, 3]])).toEqual(refusedBy(42));
+    expect(sendBack('R', [[1, 3]])).toEqual(OK);
+    expect(model.balances()).toMatchObject([{ item: 'GLUE', batch: 'L2', onHand: '3' }]);
+    expect([...reserved('S'), free('GLUE')]).toEqual(['3', '0']);
+  });
+
+  it('EX-02-120 a price that comes later', () => {
+    bought('P', [['OIL', 10, { price: undefined }]], { partner: 'PAINTCO' });
+    expect(receive([['P', 1, 4]])).toEqual(OK);
+    model.saveSupplierItem({ item: 'OIL', supplier: 'PAINTCO', unit: 'litre', currency: 'USD', price: '2.50' });
+    expect(receive([['P', 1, 6]])).toEqual(OK);
+    expect([line('P').price, model.order('P').total]).toEqual([null, '0']);
+    expect(model.copyOrder('P', 'Q')).toEqual(OK);
+    expect(line('Q')).toMatchObject({ price: '2.5', amount: '25' });
+    reopen('P');
+    expect(setLine('P', 1, { quantity: 12 })).toEqual(OK);
+    confirm('P');
+    expect(line('P')).toMatchObject({ price: '2.5', amount: '30', open: '2' });
+    expect(model.order('P')).toMatchObject({ total: '30', revision: 2 });
+  });
+
+  it.each(['A', 'B'])('EX-02-121 a unit changed and changed back: case %s', (which) => {
+    bought('P', [['SCREW', 3, { unit: 'box', price: undefined }]]);
+    model.saveUnit('SCREW', 'box', 250);
+    reopen('P');
+    if (which === 'A') {
+      expect(setLine('P', 1, { quantity: 600, unit: 'piece' })).toEqual(OK);
+      expect(setLine('P', 1, { quantity: 3, unit: 'box' })).toEqual(OK);
+    } else expect(setLine('P', 1, { quantity: 4 })).toEqual(OK);
+    expect(line('P').ordered).toBe('600');
+    confirm('P');
+    expect(line('P').ordered).toBe(which === 'A' ? '750' : '800');
+    model.receive('P', 'D');
+    expect(draftOf('D-1').lines).toEqual([which === 'A' ? ['P', 1, '3', 'box'] : ['P', 1, '800', 'piece']]);
+    expect(model.order('P').revision).toBe(2);
   });
 });

@@ -502,7 +502,51 @@ describe('Deliver and Receive', () => {
   it('rule 36: nothing is made of a closed order', () => {
     sold('A', [['ASSEMBLY', 5]]);
     model.closeOrder('A');
-    expect(model.deliver('A', 'X')).toEqual(refusedBy(34));
+    expect(model.deliver('A', 'X')).toEqual({ ok: true, made: [] });
+  });
+
+  it('rule 36: a line of a reopened order is passed over and named, and the others go on', () => {
+    holds([['DESK', 9]]);
+    sold('A', [['DESK', 2], ['ASSEMBLY', 1]]);
+    sold('B', [['DESK', 3]]);
+    reopen('A');
+    const reopened = [{ order: 'A', line: 1 }, { order: 'A', line: 2 }];
+    expect(model.deliver(all('A', 'B'), 'X')).toEqual({ ok: true, made: ['X-1'], reopened });
+    expect(draftOf('X-1').lines).toEqual([['B', 1, '3', 'piece']]);
+    expect(model.deliver('A', 'Y')).toEqual({ ok: true, made: [], reopened });
+  });
+
+  it('rule 36: a draft takes from what is free only what its lines have not reserved there, down to zero', () => {
+    holds([['DESK', 10]]);
+    holds([['DESK', 6]], { to: 'SHOP' });
+    sold('A', [['DESK', 6]]);
+    sold('B', [['DESK', 4]], { reserve: 'by hand' });
+    sold('C', [['DESK', 9, { warehouse: 'SHOP' }]], { reserve: 'by hand' });
+    // A has 6 reserved in MAIN and nothing in SHOP, so a draft of 5 from SHOP leaves 1 of the 6 there.
+    draftDocument('delivery', [['A', 1, 5]], { warehouse: 'SHOP', id: 'D' });
+    expect(model.deliver('B', 'X')).toEqual({ ok: true, made: ['X-1'] });
+    expect(draftOf('X-1').lines).toEqual([['B', 1, '4', 'piece']]);
+    expect(model.deliver('C', 'Y')).toEqual({ ok: true, made: ['Y-1'], drafts: ['D'] });
+    expect(draftOf('Y-1').lines).toEqual([['C', 1, '1', 'piece']]);
+    // B's draft holds the 4 that are free, and 3 more do not take away what E has reserved itself.
+    draftDocument('delivery', [['B', 1, 7]]);
+    sold('E', [['DESK', 4]]);
+    expect(reserved('E')).toEqual(['4']);
+    expect(model.deliver('E', 'Z')).toEqual({ ok: true, made: ['Z-1'] });
+  });
+
+  it('rule 36: what a draft holds counts once for its own line, and not for another item', () => {
+    holds([['DESK', 10], ['SCREW', 10]]);
+    sold('A', [['DESK', 10], ['SCREW', 10]], { reserve: 'by hand' });
+    draftDocument('delivery', [['A', 1, 3]], { id: 'D' });
+    expect(model.deliver('A', 'X')).toEqual({ ok: true, made: ['X-1'], drafts: ['D'] });
+    expect(draftOf('X-1').lines).toEqual([['A', 1, '7', 'piece'], ['A', 2, '10', 'piece']]);
+  });
+
+  it('rule 36: nothing is made of an order that was never confirmed', () => {
+    holds([['DESK', 10]]);
+    sell('A', [['DESK', 1]]);
+    expect(model.deliver('A', 'X')).toEqual({ ok: true, made: [] });
   });
 
   it('rule 36: a receipt is for all that is open, a delivery not when too much is reserved', () => {
@@ -620,6 +664,19 @@ describe('returns and reversals', () => {
     model.closeOrder('A');
     expect(takeBack('B')).toEqual(OK);
     expect(line('A')).toMatchObject({ returned: '0', toBeReplaced: '0', open: '0' });
+  });
+
+  it('rule 40: of a return, only the lines with a wanted replacement are checked by rule 35 when it is reversed', () => {
+    model.saveItem({ ...ITEMS.DESK, mayExceed: 10 });
+    holds([['DESK', 11], ['SCREW', 10]]);
+    sold('A', [['DESK', 10], ['SCREW', 5]]);
+    deliver([['A', 1, 11], ['A', 2, 5]], { id: 'D' });
+    sendBack('D', [[1, 1], [2, 1, REPLACED]], { id: 'R' });
+    model.saveItem({ ...ITEMS.DESK, mayExceed: 0 });
+    deliver([['A', 2, 1]], { id: 'E' });
+    expect(takeBack('R')).toEqual(refusedBy(35));
+    takeBack('E');
+    expect(takeBack('R')).toEqual(OK);
   });
 });
 
@@ -1012,9 +1069,11 @@ describe('what must hold after every step', () => {
   it('is read from the model, for every item and warehouse that has stock or is on an order', () => {
     holds([['SCREW', 3]]);
     sold('A', [['DESK', 1, { warehouse: 'SHOP' }], ['ASSEMBLY', 2]]);
+    // The highest percentage there was, whatever it is now.
+    for (const mayExceed of [5, 10, 0]) model.saveItem({ ...ITEMS.DESK, mayExceed });
     const { free, items } = booksOf(model);
     expect(free).toEqual([{ item: 'SCREW', warehouse: 'MAIN', free: '3' }, { item: 'DESK', warehouse: 'SHOP', free: '0' }]);
-    expect(items).toEqual([{ code: 'DESK', decimals: 0, mayExceed: '0' }, { code: 'ASSEMBLY', decimals: 2, mayExceed: '0' }]);
+    expect(items).toEqual([{ code: 'DESK', decimals: 0, mayExceed: '10' }, { code: 'ASSEMBLY', decimals: 2, mayExceed: '0' }]);
   });
 
   it('names goods whose free stock was taken', () => {

@@ -20,8 +20,8 @@ export type TradeStep =
   | { do: 'save return'; back: Return & { date: Day }; by: OrderWho }
   | { do: 'fill delivery' | 'delete document' | 'post document'; document: string; by: OrderWho }
   | { do: 'reverse document'; document: string; as: string; date: Day; by: OrderWho }
-  /** By the administrator: how much an item may exceed the order by, in percent. Only ever raised. */
-  | { do: 'allow more'; item: string; mayExceed: string };
+  /** By the administrator: how much an item may exceed the order by, in percent. */
+  | { do: 'may exceed'; item: string; mayExceed: string };
 
 /** What a story with orders needs besides the stockroom. */
 export interface Market {
@@ -83,7 +83,7 @@ export function playTrade(model: Model, step: TradeStep): Answer {
     case 'delete document': return model.deleteDocument(step.document, by);
     case 'post document': return model.postDocument(step.document, by);
     case 'reverse document': return model.reverseDocument(step.document, step.as, { date: step.date, by });
-    case 'allow more': return model.saveItem({ ...model.item(step.item), mayExceed: step.mayExceed });
+    case 'may exceed': return model.saveItem({ ...model.item(step.item), mayExceed: step.mayExceed });
   }
 }
 
@@ -246,8 +246,7 @@ export function tradeTellers(tools: Tools): [weight: number, teller: () => void]
     const known = orders();
     if (known.length === 0) return;
     const { id, kind, status, date, lines } = pick(known);
-    // A line without a price is left out of it: when such a price is looked for is a question of the card.
-    if (chance(0.3) && lines.every((line) => line.price !== null)) tell({ do: 'copy order', order: id, as: newId(kind === 'sales' ? 'S' : 'P'), by: writer(kind) });
+    if (chance(0.3)) tell({ do: 'copy order', order: id, as: newId(kind === 'sales' ? 'S' : 'P'), by: writer(kind) });
     else if ((status === 'confirmed' || slip(0.1)) && lines.length > 0) {
       const due = chance(0.2) ? null : addDays(date, slip(0.1) ? -1 : between(0, 15));
       tell({ do: 'change dates', order: id, lines: someOf(lines, 2).map(({ line }) => line), due, by: writer(kind) });
@@ -280,26 +279,17 @@ export function tradeTellers(tools: Tools): [weight: number, teller: () => void]
     if (!answer.ok && chance(0.6)) tell({ do: 'delete document', document: id, by: 'manager' });
     if (answer.ok && slip(0.03)) tell({ do: 'post document', document: id, by: 'manager' });
   };
-  /** A batch for goods that come in. Of goods bought for an order never an expired one: what then goes back is a question of the card. */
-  const batchFor = (item: string, linked: boolean) => pick(batches.filter((one) => one.item === item && (!linked || isGood(item, one.number)))).number;
+  /** A batch for goods that come in. */
+  const batchFor = (item: string) => pick(batches.filter((one) => one.item === item)).number;
 
-  const openLines = (kind: Order['kind']) =>
-    orders(kind).filter(({ status }) => status === 'confirmed').flatMap((order) => order.lines.filter((line) => Number(line.open) > 0).map((line) => ({ order, line })));
+  const openLines = (kind: Order['kind'], reopened = false) =>
+    orders(kind).filter(({ status }) => status === 'confirmed' || (reopened && status === 'draft')).flatMap((order) => order.lines.filter((line) => Number(line.open) > 0).map((line) => ({ order, line })));
   type OpenLine = ReturnType<typeof openLines>[number];
-  /** Leaves out what the card asks about: goods that a draft holds beside another line of them, and services of several orders on their own. */
-  const clear = (ticked: OpenLine[]) => {
-    const held = documents().filter(({ status }) => status === 'draft').flatMap(({ lines }) => lines);
-    const isHeld = ({ order, line }: OpenLine) => held.some((one) => one.order === order.id && one.orderLine === line.line);
-    const same = (a: OpenLine, b: OpenLine) => a.line.item === b.line.item && a.line.warehouse === b.line.warehouse;
-    const wholeOrders = ticked.filter((one, index) => !isService(one.line.item) || ticked.findIndex((other) => isService(other.line.item)) === index);
-    return wholeOrders.filter((one) => !wholeOrders.some((other) => other !== one && same(one, other) && (isHeld(one) || isHeld(other))));
-  };
   const tellProposal = (kind: 'deliver' | 'receive') => {
-    const open = openLines(kind === 'deliver' ? 'sales' : 'purchase');
+    const open = openLines(kind === 'deliver' ? 'sales' : 'purchase', true);
     if (open.length === 0) return;
     const { order } = pick(open);
-    const ticked = clear(chance(0.6) ? open.filter((one) => one.order.id === order.id) : someOf(open, 5));
-    if (ticked.length === 0) return;
+    const ticked = chance(0.6) ? open.filter((one) => one.order.id === order.id) : someOf(open, 5);
     const side = kind === 'deliver' ? 'sales' : 'purchase';
     const answer = tell({ do: kind, lines: ticked.map((one) => ({ order: one.order.id, line: one.line.line })), as: newId('D'), by: saver(side) });
     if (!answer.ok) return;
@@ -308,7 +298,7 @@ export function tradeTellers(tools: Tools): [weight: number, teller: () => void]
       if (document.lines.some(({ item, batch }) => itemOf(item).batches && batch === undefined)) {
         if (kind === 'deliver' && on('fill batches')) tell({ do: 'fill delivery', document: id, by: saver(side) });
         else {
-          const lines = document.lines.map((line) => ({ ...line, ...(itemOf(line.item).batches ? { batch: batchFor(line.item, true) } : {}) }));
+          const lines = document.lines.map((line) => ({ ...line, ...(itemOf(line.item).batches ? { batch: batchFor(line.item) } : {}) }));
           const kept = lines.map(({ line, order, orderLine, quantity, unit, batch }) => ({ line, order, orderLine, quantity, unit, batch }));
           tell({ do: 'save document', document: { ...document, kind: kind === 'deliver' ? 'delivery' : 'receipt', lines: kept }, by: saver(side) });
         }
@@ -330,10 +320,9 @@ export function tradeTellers(tools: Tools): [weight: number, teller: () => void]
     const date = someDate();
     const lines = someOf(mine, 3).flatMap(({ order: { id }, line }) => {
       const { decimals, batches: tracked } = itemOf(line.item);
-      const linked = kind === 'receipt' && line.for !== null;
       const holding = model.balances().filter((one) => one.item === line.item && one.warehouse === warehouse && (one.batch === null || isGood(line.item, one.batch) || chance(0.2)));
       if (kind === 'delivery' && !isService(line.item) && holding.length === 0) return [];
-      const batch = !tracked ? undefined : kind === 'delivery' ? pick(holding).batch! : batchFor(line.item, linked);
+      const batch = !tracked ? undefined : kind === 'delivery' ? pick(holding).batch! : batchFor(line.item);
       const free = inSteps(line.item, model.available(line.item, warehouse).free) + (line.warehouse === warehouse ? wholeOf(line, 'reserved') : 0);
       const most = kind === 'receipt' || isService(line.item) ? wholeOf(line, 'open')
         : Math.min(wholeOf(line, 'open'), ...(slip(0.1) ? [] : [free, room(line.item, warehouse, batch ?? null, date)]));
@@ -390,11 +379,7 @@ export function tradeTellers(tools: Tools): [weight: number, teller: () => void]
     if (chance(0.5)) postIt(id);
     else tell({ do: 'delete document', document: id, by: 'manager' });
   };
-  const tellMore = () => {
-    const item = pick(['WIRE', 'BOLT']);
-    const now = Number(model.item(item).mayExceed ?? 0);
-    if (now < 10) tell({ do: 'allow more', item, mayExceed: String(now + pick([0.5, 1.25, 2])) });
-  };
+  const tellMore = () => void tell({ do: 'may exceed', item: pick(['WIRE', 'BOLT']), mayExceed: decimal(chance(0.2) ? 0 : between(1, 1000), 2) });
 
   return [
     [9, () => tellOrder('sales')],
@@ -413,13 +398,3 @@ export function tradeTellers(tools: Tools): [weight: number, teller: () => void]
     ...(on('reversal') ? [[3, tellReversal]] satisfies [number, () => void][] : []),
   ];
 }
-
-/** Whether a unit may change now: not while a draft counts in it, because how much such a draft holds is a question of the card. */
-export const unitIsQuiet = (model: Model, item: string, unit: string) =>
-  !model.documents().some((id) => {
-    const { status, lines } = model.document(id);
-    return status === 'draft' && lines.some((line) => line.item === item && line.unit === unit);
-  }) && !model.orders().some((id) => {
-    const { kind, revision, status, lines } = model.order(id);
-    return kind === 'purchase' && status === 'draft' && revision === 0 && lines.some((line) => line.item === item && line.unit === unit);
-  });

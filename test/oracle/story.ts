@@ -9,7 +9,7 @@
  */
 import { onTestFailed } from 'vitest';
 import { CORRECTIONS, createModel, type Again, type Answer, type Day, type Item, type Model, type Movement, type MovementLine, type ReorderLevel } from './model';
-import { market, playTrade, tradeTellers, unitIsQuiet, type Market, type TradeKind, type TradeStep } from './trade-story';
+import { market, playTrade, tradeTellers, type Market, type TradeKind, type TradeStep } from './trade-story';
 
 const DAY = 86_400_000;
 const addDays = (day: Day, days: number): Day => new Date(Date.parse(day) + days * DAY).toISOString().slice(0, 10);
@@ -485,7 +485,6 @@ export function story(options: StoryOptions): (Step | TradeStep)[] {
         { item: 'BOLT', unit: 'box', holds: ['100', '200', '250'] },
         { item: 'PNT1', unit: 'can', holds: ['1.0005', '0.7505', '2.12345'] },
       ]);
-      if (trade && !unitIsQuiet(model, item, unit)) return;
       const size = pick(holds);
       tell({ do: 'change unit', item, unit, holds: size });
       itemOf(item).units![unit] = size;
