@@ -190,7 +190,7 @@ describe('The price lists', () => {
   });
 
   it('refuse a unit that the item does not have', async () => {
-    const message = 'box is not the code of a unit of SCREW. Under Unit, enter one of these codes: H87 (piece), XBX (box). If the unit is missing, ask whoever keeps the items to add it.';
+    const message = 'box is not the code of a unit of SCREW. Under Unit, enter one of these codes: H87, XBX. If the unit is missing, ask whoever keeps the items to add it.';
     expect(await salesPrice('SCREW', 'box', day(), 9)).toMatchObject({ ok: false, message });
     expect(await salesPrice('DESK', UNITS.box, day(), 9)).toMatchObject({ ok: false, message: expect.stringMatching(/^XBX is not the code of a unit of DESK\./) });
     const values = { item: room.idOf('SCREW'), supplier: room.idOf('MILL'), unit: 'box' };
