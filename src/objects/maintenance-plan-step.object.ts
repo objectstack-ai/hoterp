@@ -1,5 +1,5 @@
 import { ObjectSchema } from '@objectstack/spec/data';
-import { position, whatToDo } from './maintenance-fields.js';
+import { place, whatToDo } from './maintenance-fields.js';
 
 export const MaintenancePlanStep = ObjectSchema.create({
   name: 'erp_maintenance_plan_step',
@@ -10,7 +10,7 @@ export const MaintenancePlanStep = ObjectSchema.create({
   sharingModel: 'controlled_by_parent',
   ownership: 'none',
   nameField: 'what',
-  highlightFields: ['position', 'what'],
+  highlightFields: ['line_number', 'what'],
   fields: {
     maintenance_plan: {
       type: 'master_detail',
@@ -22,9 +22,9 @@ export const MaintenancePlanStep = ObjectSchema.create({
       inlineTitle: 'Steps',
       inlineColumns: [{ name: 'what', width: 320 }],
       relatedListTitle: 'Steps',
-      relatedListColumns: ['position', 'what'],
+      relatedListColumns: ['line_number', 'what'],
     },
-    position,
+    ...place,
     what: whatToDo,
   },
   indexes: [{ fields: ['maintenance_plan', 'position'] }],

@@ -6,11 +6,65 @@ const batch = { label: '批次', description: '按批次管理的物料才有批
 const expiresOn = { label: '到期日', description: '该批次可以使用的最后一天。' };
 const unit = { label: '单位', description: '物料的基本单位。' };
 
+const machine = (description: string) => ({ label: '设备', description });
+const machineCode = { label: '设备编码', description: '设备的编码。' };
+const jobs = {
+  equipment: machine('工单对应的设备。'),
+  equipment_code: machineCode,
+  kind: { label: '类型', description: '维护或维修。' },
+  status: { label: '状态', description: '待处理、进行中、已完成或已取消。' },
+  done_on: { label: '完成日期', description: '工作完成的日期。' },
+};
+const numberOfJobs = { label: '工单数', description: '工单的数量。' };
+const parts = {
+  equipment: machine('备件用在哪台设备上。'),
+  maintenance_job: { label: '工单', description: '备件用在哪张维护工单上。' },
+  item: item('备件。'),
+  item_code: { label: '物料编码', description: '备件的编码。' },
+  unit,
+  movement_date: { label: '日期', description: '出入库的日期。' },
+};
+
 export const datasets: TranslationData['datasets'] = {
   erp_batch: {
     label: '批次',
     dimensions: { item: item('批次所属的物料。'), expires_on: expiresOn },
     measures: { batches: { label: '批次数', description: '所有物料的批次数。' } },
+  },
+  erp_equipment_standstill: {
+    label: '停机记录',
+    dimensions: {
+      equipment: machine('停机的设备。'),
+      equipment_code: machineCode,
+      month: { label: '月份', description: '停机开始的月份。' },
+      started_at: { label: '开始日期', description: '停机开始的日期。' },
+      cause: { label: '原因', description: '故障、维护或其他。' },
+    },
+    measures: {
+      hours: { label: '小时数', description: '实际经过的时间，包括夜间和周末。' },
+      standstills: { label: '停机次数', description: '停机的次数。' },
+      breakdowns: { label: '故障次数', description: '因故障停机的次数。' },
+    },
+  },
+  erp_maintenance_job: {
+    label: '维护工单',
+    dimensions: jobs,
+    measures: { jobs: numberOfJobs, hours_worked: { label: '工时', description: '工单上填写的工时。' } },
+  },
+  erp_maintenance_cost: {
+    label: '外协费用',
+    dimensions: jobs,
+    measures: { jobs_with_cost: numberOfJobs, outside_cost: { label: '外协费用', description: '外协单位收取的费用，不含税。' } },
+  },
+  erp_parts_taken: {
+    label: '领用的备件',
+    dimensions: parts,
+    measures: { taken: { label: '领用数量', description: '为设备或工单从库存领用的数量。减去退回数量就是实际用量。' } },
+  },
+  erp_parts_brought_back: {
+    label: '退回的备件',
+    dimensions: parts,
+    measures: { brought_back: { label: '退回数量', description: '为设备或工单领用后未使用而退回的数量。领用数量减去它就是实际用量。' } },
   },
   erp_last_counting: {
     label: '最近盘点',

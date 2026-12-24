@@ -1,4 +1,4 @@
-import { P } from '@objectstack/spec';
+import { F, P } from '@objectstack/spec';
 import { atMostFiveDecimals, QUANTITY } from './quantity.js';
 
 /** What several objects of docs/stages/06-equipment/design.md have in common. */
@@ -21,12 +21,19 @@ export const activeEquipment = {
   lookupFilters: [{ field: 'active', operator: 'eq' as const, value: true }],
 };
 
-/** Where a step or a part stands in its list, and what a message calls its line. The grid writes it when rows are dragged, and the hook when it is empty. */
-export const position = { type: 'number' as const, label: 'Line', scale: 0, min: 1 };
-/** The last place given to a step and to a part of a plan or a job. Only the hook of the line reads and writes them. */
+/**
+ * Where a step or a part stands in its list, counted from 0, and the number that people see. ⛔ The grid of ObjectStack finds a field of this name by itself: whenever a row
+ * is added, deleted or dragged it numbers all rows, 0, 1, 2 and so on, and saves those that changed. So every row that is there may get another place, also one that otherwise
+ * stays as it is. The hook gives a place to a line that is saved without one.
+ */
+export const place = {
+  position: { type: 'number' as const, label: 'Place', scale: 0, min: 0, hidden: true },
+  line_number: { type: 'formula' as const, label: 'Line', returnType: 'number' as const, expression: F`has(record.position) && record.position != null ? record.position + 1 : null` },
+};
+/** How many places were given to the steps and to the parts of a plan or a job. Only the hook of the line reads and writes them. */
 export const lastPlaces = {
-  last_step: { type: 'number' as const, label: 'Last Step', scale: 0, defaultValue: 0, readonly: true, hidden: true },
-  last_part: { type: 'number' as const, label: 'Last Part', scale: 0, defaultValue: 0, readonly: true, hidden: true },
+  last_step: { type: 'number' as const, label: 'Places Given to Steps', scale: 0, defaultValue: 0, readonly: true, hidden: true },
+  last_part: { type: 'number' as const, label: 'Places Given to Parts', scale: 0, defaultValue: 0, readonly: true, hidden: true },
 };
 
 /** What to do or to check, on a plan and on a job. */
@@ -34,7 +41,7 @@ export const whatToDo = { type: 'text' as const, label: 'What to Do or Check', r
 
 /** A part, on a plan and on a job. Rule 1 holds for its quantity; rule 2 is applied when its issue is posted. */
 export const partFields = {
-  position,
+  ...place,
   item: {
     type: 'lookup' as const,
     label: 'Item',
@@ -57,8 +64,8 @@ export const partFields = {
   },
   unit: { type: 'text' as const, label: 'Unit', inlineHelpText: "The item's base unit or one of its other units." },
 };
-/** In the words of a movement's line. */
-export const partValidations = [atMostFiveDecimals('quantity', 'Line {{ record.position }}: the quantity')];
+/** It names the quantity and not the line: a message cannot count, and the number of the line is a formula, which does not exist yet when it is checked. */
+export const partValidations = [atMostFiveDecimals('quantity', 'The quantity {{ record.quantity }}')];
 /** Narrow enough to be on a phone together. */
 export const partColumns = [
   { name: 'item', width: 160 },

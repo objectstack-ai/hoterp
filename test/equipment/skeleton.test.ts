@@ -21,8 +21,8 @@ describe('Machines, plans and maintenance jobs', () => {
     room.know('PRESS-1', machine.id);
     const plan = await room.plan({ machine: 'LIFT', every: [90, 'days'], steps: ['Check the chain', 'Grease the mast'], parts: [['FILTER', 2], ['BELT', 1]] });
     expect(plan).toMatchObject({ counted_from: 'when_done', days_before: 0, active: true, certificate_required: false });
-    expect((await room.stepsOf('erp_maintenance_plan', plan.id)).map(({ position, what }) => [position, what])).toEqual([[1, 'Check the chain'], [2, 'Grease the mast']]);
-    expect((await room.partsOf('erp_maintenance_plan', plan.id)).map(({ position, item }) => [position, room.codeOf(item)])).toEqual([[1, 'FILTER'], [2, 'BELT']]);
+    expect((await room.stepsOf('erp_maintenance_plan', plan.id)).map(({ position, what }) => [position, what])).toEqual([[0, 'Check the chain'], [1, 'Grease the mast']]);
+    expect((await room.partsOf('erp_maintenance_plan', plan.id)).map(({ position, item }) => [position, room.codeOf(item)])).toEqual([[0, 'FILTER'], [1, 'BELT']]);
 
     const fault = await room.create('technician', 'erp_maintenance_job', { equipment: machine.id, subject: 'It leaks oil', kind: 'repair' });
     expect(fault).toMatchObject({ job_number: expect.stringMatching(/^MJ-\d{6}$/), status: 'open', planned_for: day(), overdue: false, plan: null });
@@ -129,15 +129,88 @@ describe('Machines, plans and maintenance jobs', () => {
         ok: false, status: 409, message: `A line does not move to another ${called}. Delete it here and add it there.`,
       });
     // Dragged to the front, as the grid writes it.
-    expect(await save('technician', 'erp_maintenance_job_step', last.id, { position: 1 })).toMatchObject({ ok: true });
+    expect(await save('technician', 'erp_maintenance_job_step', last.id, { position: 0 })).toMatchObject({ ok: true });
     await room.create('technician', 'erp_maintenance_job_step', { maintenance_job: job.id, what: 'D' });
-    expect((await room.stepsOf('erp_maintenance_job', job.id)).map(({ position, what }) => `${position} ${what}`)).toEqual(expect.arrayContaining(['1 C', '4 D']));
+    expect((await room.stepsOf('erp_maintenance_job', job.id)).map(({ position, what }) => `${position} ${what}`)).toEqual(expect.arrayContaining(['0 C', '3 D']));
+  });
+
+  it('while a job is unfinished, another technician takes a step or a part off it again', async () => {
+    const job = await room.job({ machine: 'LIFT', steps: ['Check the horn'], parts: [['BELT', 1]] }, 'maintenanceManager');
+    const copied = await room.asSystem('erp_maintenance_job_part', { maintenance_job: job.id, item: room.idOf('FILTER'), quantity: 2, unit: 'H87', position: 1, copied: true });
+    const [step] = await room.stepsOf('erp_maintenance_job', job.id);
+    const [part] = await room.partsOf('erp_maintenance_job', job.id);
+    const remove = (by: Parameters<typeof room.call>[0], object: string, id: string) => room.call(by, 'DELETE', `/data/${object}/${id}`);
+    expect(await remove('employee', 'erp_maintenance_job_step', step.id)).toMatchObject({ ok: false, status: 403 });
+    expect(await remove('technician', 'erp_maintenance_job_step', step.id)).toMatchObject({ ok: true });
+    // One that came from the plan too: it is not needed this time.
+    for (const { id } of [part, copied]) expect(await remove('technician', 'erp_maintenance_job_part', id)).toMatchObject({ ok: true });
+    expect([await room.stepsOf('erp_maintenance_job', job.id), await room.partsOf('erp_maintenance_job', job.id)]).toEqual([[], []]);
+
+    const { id } = await room.create('technician', 'erp_maintenance_job_step', { maintenance_job: job.id, what: 'Clean' });
+    await room.asSystem('erp_maintenance_job', { id: job.id, status: 'done' });
+    expect(await remove('maintenanceManager', 'erp_maintenance_job_step', id)).toMatchObject({ ok: false, status: 409 });
+  });
+
+  it('a step that came with the job keeps its words, and gets its result', async () => {
+    const job = await room.job({ machine: 'LIFT' });
+    const { id } = await room.asSystem('erp_maintenance_job_step', { maintenance_job: job.id, what: 'Check the chain', position: 0, copied: true });
+    await save('technician', 'erp_maintenance_job_step', id, { what: 'Nothing' });
+    expect(await save('technician', 'erp_maintenance_job_step', id, { result: 'does_not_apply' })).toMatchObject({ ok: true });
+    expect(await one('erp_maintenance_job_step', id)).toMatchObject({ what: 'Check the chain', result: 'does_not_apply' });
+  });
+
+  it('EX-06-62 Deleting a machine', async () => {
+    const enter = async () => (await room.create('maintenanceManager', 'erp_equipment', { code: 'PRESS', name: 'Press', responsible: room.people.Dana })).id as string;
+    const remove = async (object: string, id: string, by: Parameters<typeof room.call>[0] = 'maintenanceManager') => (await room.call(by, 'DELETE', `/data/${object}/${id}`)).ok;
+    expect(await remove('erp_equipment', await enter())).toBe(true);
+
+    let press = await enter();
+    const plan = await room.create('maintenanceManager', 'erp_maintenance_plan', { equipment: press, name: 'Service', every: 1, every_unit: 'months', first_due_on: day(30) });
+    expect([await remove('erp_equipment', press), await remove('erp_maintenance_plan', plan.id), await remove('erp_equipment', press)]).toEqual([false, true, true]);
+
+    press = await enter();
+    const standstill = await room.create('maintenanceManager', 'erp_equipment_standstill', {
+      equipment: press, cause: 'other', started_at: `${day(-1)}T08:00:00Z`, ended_at: `${day(-1)}T10:00:00Z`,
+    });
+    expect([await remove('erp_equipment', press), await remove('erp_equipment_standstill', standstill.id), await remove('erp_equipment', press)]).toEqual([false, true, true]);
+
+    press = await enter();
+    await room.receive('MAIN', [{ item: 'OIL', quantity: 20 }]);
+    await room.issue('MAIN', [{ item: 'OIL', quantity: 0.5 }], { reason: 'own_use', equipment: press });
+    expect(await remove('erp_equipment', press)).toBe(false);
+    expect(await save('maintenanceManager', 'erp_equipment', press, { active: false })).toMatchObject({ ok: true });
+    expect(await one('erp_equipment', press)).toMatchObject({ active: false });
+    expect(await remove('erp_equipment', room.idOf('LIFT'), 'technician')).toBe(false);
+  });
+
+  it('a row is deleted in the grid, which numbers all rows again from 0', async () => {
+    const plan = await room.plan({ machine: 'LIFT' });
+    const job = await room.job({ machine: 'LIFT', steps: ['A', 'B', 'C', 'D'] });
+    const [a, b, c, d] = await room.stepsOf('erp_maintenance_job', job.id);
+    expect([a, d].map(({ line_number }) => line_number)).toEqual([1, 4]);
+    // What the grid of ObjectStack 19.0.0 sends when a row is taken out, another added and one dragged to the front.
+    const step = (values: Record<string, unknown>) => ({ object: 'erp_maintenance_job_step', ...values });
+    const saved = await room.call('technician', 'POST', '/batch', {
+      operations: [
+        step({ action: 'update', id: d.id, data: { position: 0 } }), step({ action: 'update', id: a.id, data: { position: 1 } }), step({ action: 'update', id: c.id, data: { position: 2 } }),
+        step({ action: 'create', data: { maintenance_job: job.id, what: 'E', position: 3 } }), step({ action: 'delete', id: b.id }),
+      ],
+      atomic: true,
+    });
+    expect(saved, saved.message).toMatchObject({ ok: true });
+    await room.create('technician', 'erp_maintenance_job_step', { maintenance_job: job.id, what: 'F' });
+    const lines = (await room.stepsOf('erp_maintenance_job', job.id)).map(({ line_number, what }) => `${line_number} ${what}`);
+    expect(lines).toEqual(['1 D', '2 A', '3 C', '4 E', '5 F']);
+
+    // In the form of a new record the first row has the place 0 too.
+    const first = { object: 'erp_maintenance_plan_step', action: 'create', data: { maintenance_plan: plan.id, what: 'First', position: 0 } };
+    expect(await room.call('maintenanceManager', 'POST', '/batch', { operations: [first], atomic: true })).toMatchObject({ ok: true });
   });
 
   it('a plan makes its job fewer days before than it has between two dates (EX-06-17, but for what a meter needs)', async () => {
     const saved = async (every: [number, 'days' | 'weeks' | 'months' | 'years'], days_before: number) =>
       (await room.call('maintenanceManager', 'POST', '/data/erp_maintenance_plan', {
-        equipment: room.idOf('LIFT'), name: 'Service', every: every[0], every_unit: every[1], first_due_on: day(), days_before,
+        equipment: room.idOf('LIFT'), name: `${days_before} before ${every.join(' ')}`, every: every[0], every_unit: every[1], first_due_on: day(), days_before,
       })).ok;
     expect([await saved([1, 'months'], 27), await saved([1, 'months'], 28)]).toEqual([true, false]);
     expect([await saved([2, 'weeks'], 13), await saved([2, 'weeks'], 14)]).toEqual([true, false]);
@@ -215,12 +288,12 @@ describe('Machines, plans and maintenance jobs', () => {
     expect(await one('erp_maintenance_job_part', id)).toMatchObject({ movement_line: draft.lines[0] });
     expect(await room.call('clerk', 'DELETE', what === 'line' ? `/data/erp_stock_movement_line/${draft.lines[0]}` : `/data/erp_stock_movement/${draft.id}`)).toMatchObject({ ok: true });
     const part = await one('erp_maintenance_job_part', id);
-    expect([part.movement_line, Number(part.quantity), part.position]).toEqual([null, 1, 1]);
+    expect([part.movement_line, Number(part.quantity), part.position]).toEqual([null, 1, 0]);
   });
 
   it('a part that names no unit is in the base unit of its item, and one that the item does not have is refused', async () => {
     const job = await room.job({ machine: 'LIFT', parts: [['OIL', 0.5]] });
-    expect((await room.partsOf('erp_maintenance_job', job.id))[0]).toMatchObject({ unit: UNITS.litre, position: 1 });
+    expect((await room.partsOf('erp_maintenance_job', job.id))[0]).toMatchObject({ unit: UNITS.litre, position: 0 });
     expect(await room.call('technician', 'POST', '/data/erp_maintenance_job_part', { maintenance_job: job.id, item: room.idOf('OIL'), quantity: 1, unit: 'gallon' })).toMatchObject({
       ok: false, message: expect.stringMatching(/^Line 2: gallon is not the code of a unit of OIL\./),
     });

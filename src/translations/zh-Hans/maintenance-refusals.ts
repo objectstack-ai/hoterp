@@ -1,0 +1,91 @@
+import type { MAINTENANCE_REFUSALS as ENGLISH } from '../../posting/maintenance-refusals.js';
+
+/** The refusals of `src/posting/maintenance-refusals.ts` in Simplified Chinese. `refusals.ts` beside it puts them together with those of stages 1 and 2. */
+export const MAINTENANCE_REFUSALS = {
+  MACHINE_INACTIVE: {
+    message: '{{machine}} 已停用，不会再有维护工单。请先启用它。',
+    reasons: {
+      report: { message: '{{machine}} 已停用，不能报障。' },
+      reopen: { message: '{{job}} 不能重新打开，因为 {{machine}} 已停用。请先启用它。' },
+      standstill: { message: '{{machine}} 已停用，不算停机。' },
+    },
+  },
+  MACHINE_HAS_JOBS: { message: '{{machine}} 不能停用，因为以下工单还没有完成：{{jobs}}。请先完成或取消它们。' },
+
+  PLAN_TOO_LONG: {
+    message: '{{plan}} 已有 100 个步骤，一个计划最多 100 个。',
+    reasons: { parts: { message: '{{plan}} 已有 50 种备件，一个计划最多 50 种。' } },
+  },
+
+  PLAN_INACTIVE: { message: '{{plan}} 已停用，不会生成工单。请先启用计划。' },
+  PLAN_HAS_JOB: { message: '{{machine}} 的 {{plan}} 已有一张未完成的工单：{{job}}，到期日 {{due_on}}。' },
+  PLAN_NOT_DUE: { message: '{{machine}} 的 {{plan}} 下次到期日是 {{due_on}}，现在还不生成工单。' },
+  PLAN_KEEPS_JOBS: { message: '{{plan}} 已有工单，不能删除。请停用它。' },
+
+  PICTURE_NOT_FOUND: { message: '找不到这张照片，或者它是别人上传的。请重新上传。' },
+
+  JOB_JUST_CLOSED: { message: '{{job}} 刚刚被完成或取消，你的修改没有保存。' },
+  JOB_ALREADY_STARTED: { message: '{{job}} 已经开始。' },
+  JOB_ALREADY_DONE: { message: '{{job}} 已经完成。' },
+  JOB_IS_CANCELLED: { message: '{{job}} 已取消。设备主管可以重新打开它。' },
+  JOB_INCOMPLETE: {
+    message: '{{job}} 还不能完成。',
+    reasons: {
+      result: { message: '请填写这些步骤的结果：{{steps}}。' },
+      note: { message: '请在这些步骤上写明处理了什么，或者哪里不合格：{{steps}}。' },
+      work_done: { message: '请填写所做的工作。' },
+      certificate: { message: '请附上计划要求的证书。' },
+    },
+  },
+  DONE_TOO_EARLY: {
+    message: '{{job}} 的完成日期不能是 {{date}}，因为同一计划的上一张工单 {{other}} 在 {{other_date}} 完成。',
+    reasons: {
+      cancelled: { message: '{{job}} 的完成日期不能是 {{date}}，因为同一计划的上一张工单 {{other}} 在 {{other_date}} 取消。' },
+      reported: { message: '{{job}} 的完成日期不能是 {{date}}，因为它在 {{other_date}} 才报障。' },
+    },
+  },
+  CANCEL_REASON_MISSING: { message: '请写明为什么取消 {{job}}。' },
+  CANCEL_NOT_ALLOWED: { message: '{{job}} 属于计划 {{plan}}，只有设备主管可以取消。' },
+  JOB_NOT_CLOSED: { message: '{{job}} 既没有完成也没有取消，不需要重新打开。' },
+  PLAN_HAS_LATER_JOB: { message: '{{job}} 不能重新打开，因为它的计划已有更晚的工单：{{later}}，到期日 {{due_on}}。' },
+
+  STEP_STAYS: {
+    message: '步骤“{{step}}”是工单自带的，不能删除。如果这次不做，请把结果填为“不适用”。',
+    reasons: {
+      to_repair: { message: '步骤“{{step}}”说明要维修什么，不能删除。' },
+      repair: { message: '步骤“{{step}}”已转入维修工单 {{repair}}，不能删除。' },
+    },
+  },
+
+  TIME_WITHOUT_ANSWER: {
+    message: '你填写了开始时间，但没有说明 {{machine}} 已停机。请同时勾选，或把时间留空。',
+    reasons: { runs_again: { message: '你填写了时间，但没有说明 {{machine}} 已恢复运行。请同时勾选，或把时间留空。' } },
+  },
+
+  COST_NOT_POSSIBLE: {
+    message: '外协费用不能小于零。',
+    reasons: {
+      decimals: { message: '{{cost}} 的小数位太多，{{currency}} 最多 {{decimals}} 位小数。' },
+      whole: { message: '{{currency}} 没有小数，不能填写 {{cost}}。' },
+    },
+  },
+
+  STANDSTILL_OVERLAPS: {
+    message: '{{machine}} 从 {{from}} 到 {{to}} 已有停机记录，两次停机不能重叠。',
+    reasons: { going_on: { message: '{{machine}} 从 {{from}} 起一直停机，两次停机不能重叠。' } },
+  },
+  STANDSTILL_IN_FUTURE: { message: '{{moment}} 晚于现在。' },
+  STANDSTILL_WITHOUT_LENGTH: { message: '{{machine}} 从 {{from}} 开始的停机不能在 {{to}} 结束，结束时间必须晚于开始时间。' },
+  STANDS_STILL_ALREADY: { message: '{{machine}} 从 {{from}} 起已经停机。' },
+  RUNS_ALREADY: { message: '{{machine}} 没有停机。' },
+  RUNS_SINCE_MISSING: { message: '工作在 {{date}} 完成，请填写 {{machine}} 从什么时候起恢复运行。' },
+
+  NOTHING_TO_ASK_FOR: {
+    message: '{{job}} 的备件都已经申请过。',
+    reasons: { no_parts: { message: '{{job}} 还没有备件。请先添加，再申请。' } },
+  },
+  PART_ASKED_FOR: {
+    message: '第 {{line}} 行：{{item}} 已在 {{document}} 中申请，不能修改。请先从那张草稿中删除它。',
+    reasons: { handed_out: { message: '第 {{line}} 行：{{item}} 已随 {{document}} 发出，不能修改。如需更多，请另加一行。' } },
+  },
+} satisfies Record<keyof typeof ENGLISH, { message: string; reasons?: Record<string, { message: string }> }>;

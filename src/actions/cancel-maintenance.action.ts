@@ -14,7 +14,7 @@ export const CancelMaintenance = defineAction({
   locations: ['record'],
   requiredPermissions: ['erp_work_on_maintenance'],
   visible: P`record.status in ['open', 'in_progress']`,
-  description: 'For a planned job that is due it means: not this time. Its plan then counts on from today.',
+  description: 'For a planned job that is due it means: not this time. Its plan then counts on from today, or from the day it is due if that is later.',
   submitText: 'Cancel Job',
   params: [{ name: 'reason', label: 'Why', type: 'textarea', required: true }, ...runsAgain],
   successMessage: '{{ record.job_number }} is cancelled.',

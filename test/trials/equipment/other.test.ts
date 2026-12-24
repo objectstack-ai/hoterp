@@ -47,7 +47,7 @@ describe('maintenance on the running app', () => {
     const saved = await save(2);
     console.log(`saved in one go: ${saved.ok ? 'ok' : `${saved.status} ${saved.code} ${saved.message}`}`);
     const [plan] = await room.rows('erp_maintenance_plan', { name: 'In one go' });
-    expect((await room.stepsOf('erp_maintenance_plan', plan.id)).map(({ position, what }) => [Number(position), what])).toEqual([[1, 'Change the oil'], [2, 'Check the belt']]);
+    expect((await room.stepsOf('erp_maintenance_plan', plan.id)).map(({ position, what }) => [Number(position), what])).toEqual([[0, 'Change the oil'], [1, 'Check the belt']]);
     expect(await room.partsOf('erp_maintenance_plan', plan.id)).toHaveLength(1);
     // The maintenance check runs every three seconds here: a plan that is due is never made a job of before its steps are there.
     const due = await Promise.all(Array.from({ length: 20 }, (_, i) =>
@@ -89,7 +89,7 @@ describe('maintenance on the running app', () => {
     const managers = await room.app.users(10, 'erp_maintenance_manager');
     const technicians = await room.app.users(1, 'erp_technician');
     for (let round = 1; round <= 5; round++) {
-      const plan = await room.plan({ machine: 'SAW', first_due_on: day(40) });
+      const plan = await room.plan({ machine: 'SAW', name: `Round ${round}`, first_due_on: day(40) });
       const job = await jobOf(plan.id);
       // Ten people save the plan while somebody finishes its job. Whoever comes last works it out from the finished job.
       const [finished, ...saved] = await Promise.all([
@@ -111,7 +111,7 @@ describe('maintenance on the running app', () => {
     const technicians = await room.app.users(20, 'erp_technician');
     const employees = await room.app.users(20);
     for (let round = 1; round <= 3; round++) {
-      const plan = await room.plan({ machine: 'SAW', first_due_on: day(40) });
+      const plan = await room.plan({ machine: 'SAW', name: `At once ${round}`, first_due_on: day(40) });
       const made = outcomes(await allAtOnce(technicians, (by) => room.press('erp_maintenance_plan', 'erp_make_maintenance_job_now', plan.id, by)));
       await room.app.database.query(`update erp_equipment set standing_still_since = null where id = '${room.idOf('LIFT')}'; update erp_equipment_standstill set ended_at = now() where ended_at is null`);
       const before = (await room.rows('erp_equipment_standstill')).length;
@@ -125,7 +125,7 @@ describe('maintenance on the running app', () => {
   it('a notice of a transaction that is rolled back is not sent', async () => {
     const { data: session } = await room.users.maintenanceManager.call('GET', '/auth/get-session');
     const inbox = async () => (await room.rows('sys_inbox_message', { user_id: session.user.id })).filter(({ title }) => title === 'This must not arrive').length;
-    const plan = await room.plan({ machine: 'LIFT', first_due_on: day(40) });
+    const plan = await room.plan({ machine: 'LIFT', name: 'Rolled back', first_due_on: day(40) });
     const job = await jobOf(plan.id);
     for (let i = 0; i < 5; i++) expect((await room.press('erp_maintenance_job', 'erp_reopen_maintenance', job, 'maintenanceManager')).code).toBe('JOB_NOT_CLOSED');
     await settled(4_000);
@@ -162,25 +162,23 @@ describe('maintenance on the running app', () => {
     const reversed = await room.issue('MAIN', [{ item: 'FILTER', quantity: 50 }], { reason: 'own_use', ...about });
     expect(await room.call('manager', 'POST', `/actions/erp_stock_movement/erp_reverse_movement/${reversed.id}`, { params: {} })).toMatchObject({ ok: true });
     await room.draft({ type: 'issue', reason: 'own_use', from: 'MAIN', lines: [{ item: 'FILTER', quantity: 7 }], ...about });
-    const query = (by: 'technician' | 'employee') => room.call(by, 'POST', '/analytics/dataset/query', {
-      datasetName: 'erp_maintenance_parts', selection: { dimensions: ['equipment', 'item', 'unit', 'movement_type'], measures: ['quantity'] },
-    });
-    const answer = await query('technician');
-    expect(answer.ok, `${answer.code} ${answer.message}`).toBe(true);
-    const { data } = answer;
-    console.log(JSON.stringify(data.rows));
+    const query = async (by: 'technician' | 'employee', datasetName: string, measure: string) => {
+      const answer = await room.call(by, 'POST', '/analytics/dataset/query', { datasetName, selection: { dimensions: ['equipment', 'item', 'unit'], measures: [measure] } });
+      return { ...answer, numbers: (answer.data?.rows as Record<string, unknown>[] | undefined)?.map((row) => Number(row[measure])).sort() };
+    };
+    const [taken, back] = [() => query('technician', 'erp_parts_taken', 'taken'), () => query('technician', 'erp_parts_brought_back', 'brought_back')];
     // The issue that was reversed, its reversal and the draft are not in it.
-    expect((data.rows as Record<string, unknown>[]).map(({ quantity }) => Number(quantity)).sort()).toEqual([10, 3]);
+    expect([(await taken()).numbers, (await back()).numbers]).toEqual([[10], [3]]);
     // Many more, written past the app: the platform reads at most 1,000 movements where it cannot look them up in the same query.
     const { id, lines } = await room.issue('MAIN', [{ item: 'BELT', quantity: 1 }], { reason: 'own_use', ...about });
     const again = (table: string, of: string, changed: string) => room.app.database.query(
       `insert into ${table} select (jsonb_populate_record(t, jsonb_build_object(${changed}))).* from ${table} t, generate_series(1, 1100) n where t.id = '${of}'`);
     await again('erp_stock_movement', id, `'id', 'many' || n, 'movement_number', 'MANY' || n`);
     await again('erp_stock_movement_line', lines[0], `'id', 'manyl' || n, 'stock_movement', 'many' || n`);
-    const many = (await query('technician')).data?.rows as Record<string, unknown>[] | undefined;
+    const many = [(await taken()).numbers, (await back()).numbers];
     console.log('after more than 1,000 movements:', JSON.stringify(many));
-    expect(many?.map(({ quantity }) => Number(quantity)).sort()).toEqual([10, 1101, 3]);
-    expect(await query('employee')).toMatchObject({ ok: false, status: 403 });
+    expect(many).toEqual([[10, 1101], [3]]);
+    expect(await query('employee', 'erp_parts_taken', 'taken')).toMatchObject({ ok: false, status: 403 });
   });
 
   it('standstills by month where the organization is (EX-06-37)', async () => {

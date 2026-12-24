@@ -30,7 +30,7 @@ export const MaintenancePlan = ObjectSchema.create({
   ],
   fields: {
     equipment: activeEquipment,
-    name: { type: 'text', label: 'Name', required: true, maxLength: 200, inlineHelpText: 'What is to be done, such as Yearly Inspection. Its jobs have this name.' },
+    name: { type: 'text', label: 'Name', required: true, maxLength: 200, inlineHelpText: 'What is to be done, such as Yearly Inspection. Its jobs have this name, and no other plan of the machine has it.' },
     instructions: { type: 'textarea', label: 'Instructions', maxLength: 5000, inlineHelpText: 'Copied into every job.' },
     every: { type: 'number', label: 'Every', required: true, scale: 0, min: 1, max: 999 },
     every_unit: {
@@ -80,5 +80,5 @@ export const MaintenancePlan = ObjectSchema.create({
       message: 'The job is made fewer days before than the plan has between two dates. A month counts as 28 days here, and a year as 365.',
     },
   ],
-  indexes: [{ fields: ['active', 'next_due_on'] }, { fields: ['equipment'] }],
+  indexes: [{ fields: ['active', 'next_due_on'] }, { fields: ['equipment', 'name'], unique: 'organization' }],
 });

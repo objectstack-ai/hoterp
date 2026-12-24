@@ -21,6 +21,10 @@ export default defineStack({
   ...hoterp,
   objects: hoterp.objects?.map(({ actions: _, ...object }) => object),
   hooks,
-  actions: hoterp.actions!.map((action) => ({ ...action, ...BODIES[action.name] })),
+  // The Chinese is keyed by what the action refuses today, so that stays declared.
+  actions: hoterp.actions!.map((action) => {
+    const probe = BODIES[action.name];
+    return probe ? { ...action, ...probe, refusals: { ...action.refusals, ...probe.refusals } } : action;
+  }),
   jobs: hoterp.jobs!.map((job) => (job.name === 'erp_check_maintenance' ? { ...job, enabled: true, schedule: { type: 'interval' as const, intervalMs: 3_000 }, body: CHECK } : job)),
 } as typeof hoterp);

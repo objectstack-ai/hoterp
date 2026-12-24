@@ -2,7 +2,7 @@ import { FinishMaintenance } from '../../../src/actions/finish-maintenance.actio
 import { ReportMaintenanceFault } from '../../../src/actions/report-maintenance-fault.action';
 import { LOCKS } from '../../../src/maintenance/locks';
 import { tellAssigned } from '../../../src/maintenance/notices';
-import { jobOfPlan, linesOfPlan, planSaved } from '../../../src/maintenance/plans';
+import { jobOfPlan, linesOfPlan, planSaved, roomOnPlan } from '../../../src/maintenance/plans';
 import { DAYS } from '../../../src/posting/days';
 import { refusals } from '../../../src/posting/refusals';
 
@@ -31,11 +31,12 @@ const nextDue = async (plan) => {
 /** In the place of the texts that let everything pass. A job names the due date it was made for, unless *Make Job Now* made it. */
 export const TEXTS: [is: string, probe: string][] = [
   [jobOfPlan, `
-if (ctx.input.plan) {
-  const plan = await takePlan(ctx.input.plan);
+const its = ctx.input.plan && (await ctx.api.object('erp_maintenance_plan').findOne({ where: { id: ctx.input.plan } }));
+const machine = await takeMachine(its ? its.equipment : ctx.input.equipment);
+if (machine && !machine.active) throw { code: 'MACHINE_INACTIVE', params: { machine: machineOf(machine) } };
+if (its) {
+  const plan = await takePlan(its.id);
   if (!plan.active) throw { code: 'PLAN_INACTIVE', params: { plan: plan.name } };
-  const machine = await takeMachine(plan.equipment);
-  if (!machine.active) throw { code: 'MACHINE_INACTIVE', params: { machine: machineOf(machine) } };
   const Jobs = ctx.api.object('erp_maintenance_job');
   const [last] = await Jobs.find({ where: { plan: plan.id }, orderBy: [{ field: 'plan_job_number', order: 'desc' }], limit: 1 });
   if (last && ['open', 'in_progress'].includes(last.status)) throw { code: 'PLAN_HAS_JOB', params: { plan: plan.name, machine: machineOf(machine), job: last.job_number, due_on: '-' } };
@@ -51,20 +52,27 @@ if (ctx.input.plan) {
   const copy = async (lines, fields) => {
     const found = await ctx.api.object('erp_maintenance_plan_' + lines).find({ where: { maintenance_plan: ctx.input.plan }, orderBy: [{ field: 'position', order: 'asc' }], limit: 200 });
     if (found.length) await ctx.api.object('erp_maintenance_job_' + lines).insert(found.map((line, i) => (
-      { maintenance_job: ctx.result.id, position: i + 1, copied: true, ...Object.fromEntries(fields.map((field) => [field, line[field]])) })));
+      { maintenance_job: ctx.result.id, position: i, copied: true, ...Object.fromEntries(fields.map((field) => [field, line[field]])) })));
   };
   await copy('step', ['what']);
   await copy('part', ['item', 'quantity', 'unit']);
 }`],
   [tellAssigned, `${TELL}
 await tell([ctx.result.assigned_to], ctx.result.id + '|assigned', ctx.result.job_number + ' is yours', ctx.result.id);`],
-  // Whoever saves a plan takes its row first and reads it and its jobs only then.
+  // A new plan takes its machine. Whoever changes a plan takes its row first and reads it and its jobs only then.
   [planSaved, `${NEXT}
-if (ctx.event === 'beforeInsert') ctx.input.next_due_on = String(ctx.input.first_due_on).slice(0, 10);
+if (ctx.event === 'beforeInsert') {
+  await takeMachine(ctx.input.equipment);
+  ctx.input.next_due_on = String(ctx.input.first_due_on).slice(0, 10);
+}
 if (ctx.event === 'beforeUpdate' && byPerson) {
   const plan = await takePlan(ctx.previous.id);
   Object.assign(ctx.input, await nextDue({ ...plan, ...ctx.input, id: plan.id }));
 }`],
+  ...([['steps', 100], ['parts', 50]] as const).map(([lines, most]): [string, string] => [roomOnPlan(lines), `
+const plan = ctx.result.maintenance_plan;
+if ((await ctx.api.object('erp_maintenance_plan_${lines.slice(0, -1)}').count({ where: { maintenance_plan: plan } })) > ${most})
+  throw { code: 'PLAN_TOO_LONG', params: { plan }${lines === 'parts' ? ", reason: 'parts'" : ''} };`]),
 ];
 
 /** Rules 159, 160 and 171: makes what is due, then writes what is overdue, both ways, and the hours of what stands still. */
@@ -116,10 +124,10 @@ const press = (source: string) => ({ language: 'js' as const, capabilities: ['ap
 const FINISH = `${LOCKS}${NEXT}${TELL}
 if (!ctx.record || ctx.recordLoadDenied) throw { code: 'DOCUMENT_NOT_FOUND' };
 return ctx.api.transaction(async () => {
+  const machine = await takeMachine(ctx.record.equipment);
   const job = await takeJob(ctx.recordId);
   if (!['open', 'in_progress'].includes(job.status)) throw { code: 'JOB_ALREADY_DONE', params: { job: job.job_number } };
   const plan = job.plan && (await takePlan(job.plan));
-  const machine = await takeMachine(job.equipment);
   const steps = await ctx.api.object('erp_maintenance_job_step').find({ where: { maintenance_job: job.id }, limit: 200 });
   const open = steps.filter(({ result }) => !result);
   const missing = open.length ? [{ reason: 'result', params: { steps: open.map(({ what }) => what).join(', ') } }] : [];
@@ -132,7 +140,7 @@ return ctx.api.transaction(async () => {
   const bad = steps.filter(({ result, repair }) => result === 'not_ok' && !repair);
   if (bad.length) {
     const repair = await ctx.api.object('erp_maintenance_job').insert({ equipment: machine.id, subject: bad[0].what, found_by: job.id, assigned_to: job.assigned_to, reported_by: ctx.user.id });
-    await ctx.api.object('erp_maintenance_job_step').insert(bad.map(({ what, note }, i) => ({ maintenance_job: repair.id, position: i + 1, what, note, copied: true })));
+    await ctx.api.object('erp_maintenance_job_step').insert(bad.map(({ what, note }, i) => ({ maintenance_job: repair.id, position: i, what, note, copied: true })));
     for (const { id } of bad) await ctx.api.object('erp_maintenance_job_step').update({ id, repair: repair.id });
   }
   await tell([job.reported_by], job.id + '|done', job.job_number + ' is done', job.id);
@@ -148,6 +156,7 @@ if (input.picture) {
 }
 return ctx.api.transaction(async () => {
   const machine = await takeMachine(ctx.recordId);
+  if (!machine) throw { code: 'DOCUMENT_NOT_FOUND' };
   if (!machine.active) throw { code: 'MACHINE_INACTIVE', params: { machine: machineOf(machine) } };
   const Jobs = ctx.api.object('erp_maintenance_job');
   const others = await Jobs.find({ where: { equipment: machine.id, kind: 'repair', status: { $in: ['open', 'in_progress'] } }, fields: ['job_number'], limit: 20 });
@@ -165,6 +174,19 @@ return ctx.api.transaction(async () => {
   return { job_number: job.job_number, id: job.id, others: others.map((other) => other.job_number).join(', '), outcome: others.length ? 'others' : undefined };
 }, { require: true });`;
 
+/** Rule 169, *Stands Still* on the machine. */
+const STANDS_STILL = `${LOCKS}
+if (!ctx.record || ctx.recordLoadDenied) throw { code: 'DOCUMENT_NOT_FOUND' };
+return ctx.api.transaction(async () => {
+  const machine = await takeMachine(ctx.recordId);
+  if (!machine) throw { code: 'DOCUMENT_NOT_FOUND' };
+  if (machine.standing_still_since) throw { code: 'STANDS_STILL_ALREADY', params: { machine: machineOf(machine), from: '-' } };
+  const now = new Date(Math.floor(Date.now() / 60000) * 60000).toISOString();
+  await ctx.api.object('erp_equipment_standstill').insert({ equipment: machine.id, started_at: now, cause: input.cause });
+  await ctx.api.object('erp_equipment').update({ id: machine.id, standing_still_since: now });
+  await ctx.api.object('erp_maintenance_job').update({ machine_stands_still: true }, { multi: true, where: { equipment: machine.id, status: { $in: ['open', 'in_progress'] } } });
+}, { require: true });`;
+
 /** Tells somebody, and only then refuses a job that is not done. */
 const TELL_AND_FAIL = `${TELL}
 return ctx.api.transaction(async () => {
@@ -174,9 +196,10 @@ return ctx.api.transaction(async () => {
 }, { require: true });`;
 
 /** The buttons, as they are, with these bodies. */
-export const BODIES: Record<string, object> = {
+export const BODIES: Record<string, { body: object; refusals: object }> = {
   [FinishMaintenance.name]: { body: press(FINISH), refusals: refusals('DOCUMENT_NOT_FOUND', 'JOB_ALREADY_DONE', 'JOB_INCOMPLETE', 'DOCUMENT_BUSY') },
   [ReportMaintenanceFault.name]: { body: press(REPORT), refusals: refusals('DOCUMENT_NOT_FOUND', 'PICTURE_NOT_FOUND', 'MACHINE_INACTIVE', 'DOCUMENT_BUSY') },
+  erp_maintenance_stands_still: { body: press(STANDS_STILL), refusals: refusals('DOCUMENT_NOT_FOUND', 'STANDS_STILL_ALREADY', 'DOCUMENT_BUSY') },
   erp_make_maintenance_job_now: {
     body: press(`const { job_number, id } = await ctx.api.object('erp_maintenance_job').insert({ plan: ctx.recordId, equipment: '-', subject: '-' }); return { job_number, id };`),
     refusals: refusals('PLAN_INACTIVE', 'PLAN_HAS_JOB', 'MACHINE_INACTIVE', 'DOCUMENT_BUSY'),

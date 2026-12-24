@@ -1,9 +1,18 @@
 import { defineMapping } from '@objectstack/spec/data';
 import { UNIT_CODES } from './units.js';
 
-// Machines and the calendar a company keeps today. The columns belong into the manual (src/docs/erp_maintenance_start.md). Keep the two the same.
+// Groups, machines and the calendar a company keeps today. The columns belong into the manual (src/docs/erp_maintenance_start.md). Keep the two the same.
 
 const same = (...columns: [source: string, target: string][]) => columns.map(([source, target]) => ({ source, target }));
+
+export const EquipmentGroupMapping = defineMapping({
+  name: 'erp_equipment_group_spreadsheet',
+  label: 'Equipment groups from a spreadsheet',
+  targetObject: 'erp_equipment_group',
+  mode: 'upsert',
+  upsertKey: ['name'],
+  fieldMapping: same(['Name', 'name']),
+});
 
 export const EquipmentMapping = defineMapping({
   name: 'erp_equipment_spreadsheet',

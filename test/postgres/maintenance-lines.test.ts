@@ -17,7 +17,7 @@ describe('Steps and parts that several people save at once', () => {
     const job = await room.job({ machine: 'SAW' });
     for (let round = 0; round < 4; round++)
       expect(outcomes(await allAtOnce(technicians, (by, i) => by.call('POST', '/data/erp_maintenance_job_step', { maintenance_job: job.id, what: `Step ${i}` })))).toEqual({ ok: 10 });
-    expect((await room.stepsOf('erp_maintenance_job', job.id)).map(({ position }) => Number(position))).toEqual(Array.from({ length: 40 }, (_, i) => i + 1));
+    expect((await room.stepsOf('erp_maintenance_job', job.id)).map(({ position }) => Number(position))).toEqual(Array.from({ length: 40 }, (_, i) => i));
   });
 
   it('two people change one part, and its unit is that of its item', async () => {

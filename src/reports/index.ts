@@ -3,5 +3,5 @@
 export { ExpiringBatches } from './expiring-batches.report.js';
 export { StockOnAPastDate } from './stock-on-a-past-date.report.js';
 export { MaintenanceByMachine, MaintenanceCostByMachine } from './maintenance-by-machine.report.js';
-export { PartsByMachine } from './parts-by-machine.report.js';
+export { PartsBroughtBackByMachine, PartsTakenByMachine } from './parts-by-machine.report.js';
 export { StandstillsByMonth } from './standstills-by-month.report.js';

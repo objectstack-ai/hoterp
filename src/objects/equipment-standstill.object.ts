@@ -26,7 +26,7 @@ export const EquipmentStandstill = ObjectSchema.create({
       readonly: true,
       precision: 12,
       scale: 2,
-      inlineHelpText: 'Clock hours, nights and weekends included. While it goes on, up to the last hourly check.',
+      inlineHelpText: 'The time that passed, nights and weekends included. While it goes on, up to the last hourly check.',
     },
     cause: {
       type: 'select',

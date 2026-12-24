@@ -8,7 +8,7 @@ export const MaintenancePlanStepViews = defineView({
     data: { provider: 'object', object: 'erp_maintenance_plan_step' },
     columns: [
       { field: 'maintenance_plan', link: true },
-      { field: 'position' },
+      { field: 'line_number' },
       { field: 'what' },
     ],
     sort: [{ field: 'position', order: 'asc' }],

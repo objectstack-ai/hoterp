@@ -1,4 +1,5 @@
 import type { refusals, RefusalCode } from '../../posting/refusals.js';
+import { MAINTENANCE_REFUSALS } from './maintenance-refusals.js';
 import { ORDER_REFUSALS } from './order-refusals.js';
 
 type Declared = ReturnType<typeof refusals<RefusalCode>>;
@@ -7,7 +8,8 @@ type Translated = {
 };
 
 /**
- * The refusals of `src/posting/refusals.ts` in Simplified Chinese, each written once; those of stage 2 are in `order-refusals.ts`. `{{reason}}` is left out: a body passes the
+ * The refusals of `src/posting/refusals.ts` in Simplified Chinese, each written once; those of stage 2 are in `order-refusals.ts` and those of maintenance in
+ * `maintenance-refusals.ts`. `{{reason}}` is left out: a body passes the
  * English label of the reason, so the sentence says which kind of reason it is instead.
  */
 const REFUSALS: Translated = {
@@ -135,6 +137,8 @@ const REFUSALS: Translated = {
       order: { message: '明细行不能移到另一张订单。请在这里删除，再到那张订单添加。' },
       receipt: { message: '明细行不能移到另一张收货单。请在这里删除，再到那张收货单添加。' },
       delivery: { message: '明细行不能移到另一张发货单。请在这里删除，再到那张发货单添加。' },
+      job: { message: '明细行不能移到另一张工单。请在这里删除，再到那张工单添加。' },
+      plan: { message: '明细行不能移到另一个计划。请在这里删除，再到那个计划添加。' },
     },
   },
   WAREHOUSE_STAYS: { message: '{{document}} 已填写盘点数量，不能更换仓库。请为另一个仓库新建盘点单。' },
@@ -173,6 +177,7 @@ const REFUSALS: Translated = {
     reasons: { through: { message: '{{group}} 不能属于 {{parent}}，因为 {{parent}} 已经直接或间接属于 {{group}}。' } },
   },
   ...ORDER_REFUSALS,
+  ...MAINTENANCE_REFUSALS,
 };
 
 /** What an action or a hook refuses, by the codes it declares, so that a code added there needs its sentence only here. */

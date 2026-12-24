@@ -111,10 +111,10 @@ export const loadMaintenance = async ({ database }: RunningApp) => {
     from generate_series(1, ${PLANS}) p`);
   await database.query(`
     insert into erp_maintenance_plan_step (id, organization_id, created_by, updated_by, maintenance_plan, position, what)
-    select 'volume-ps' || p || '-' || n, ${stamp}, 'volume-p' || p, n, 'Check ' || n from generate_series(1, ${PLANS}) p, generate_series(1, ${STEPS_PER_PLAN}) n`);
+    select 'volume-ps' || p || '-' || n, ${stamp}, 'volume-p' || p, n - 1, 'Check ' || n from generate_series(1, ${PLANS}) p, generate_series(1, ${STEPS_PER_PLAN}) n`);
   await database.query(`
     insert into erp_maintenance_plan_part (id, organization_id, created_by, updated_by, maintenance_plan, position, item, quantity, unit)
-    select 'volume-pp' || p || '-' || n, ${stamp}, 'volume-p' || p, n, '${item}', 1, '${unit}' from generate_series(1, ${PLANS}) p, generate_series(1, ${PARTS_PER_PLAN}) n`);
+    select 'volume-pp' || p || '-' || n, ${stamp}, 'volume-p' || p, n - 1, '${item}', 1, '${unit}' from generate_series(1, ${PLANS}) p, generate_series(1, ${PARTS_PER_PLAN}) n`);
   // The last ones are repairs that nobody has begun, one in five of them overdue. Before them, each plan has its jobs in turn, the newest of some being open.
   await database.query(`
     insert into erp_maintenance_job (id, organization_id, created_by, updated_by, created_at, job_number, status, kind, equipment, subject, plan, plan_job_number, due_on, overdue,
@@ -129,7 +129,7 @@ export const loadMaintenance = async ({ database }: RunningApp) => {
         else current_date - (${JOBS} - j) / 100 - 1 end as day) dates`);
   await database.query(`
     insert into erp_maintenance_job_step (id, organization_id, created_by, updated_by, maintenance_job, position, what, result, copied)
-    select 'volume-js' || j || '-' || n, ${stamp}, 'volume-j' || j, n, 'Check ' || n, case when j <= ${JOBS - REPAIRS - PLANS_AT_WORK} then 'ok' end, true
+    select 'volume-js' || j || '-' || n, ${stamp}, 'volume-j' || j, n - 1, 'Check ' || n, case when j <= ${JOBS - REPAIRS - PLANS_AT_WORK} then 'ok' end, true
     from generate_series(1, ${JOBS}) j, generate_series(1, ${STEPS_PER_JOB}) n`);
   await database.query(`
     insert into erp_equipment_standstill (id, organization_id, created_by, updated_by, equipment, started_at, ended_at, cause, hours)

@@ -9,7 +9,7 @@ export const MaintenancePlanPart = ObjectSchema.create({
   icon: 'package',
   sharingModel: 'controlled_by_parent',
   ownership: 'none',
-  highlightFields: ['position', 'item', 'quantity', 'unit'],
+  highlightFields: ['line_number', 'item', 'quantity', 'unit'],
   fields: {
     maintenance_plan: {
       type: 'master_detail',
@@ -21,7 +21,7 @@ export const MaintenancePlanPart = ObjectSchema.create({
       inlineTitle: 'Parts',
       inlineColumns: partColumns,
       relatedListTitle: 'Parts',
-      relatedListColumns: ['position', 'item', 'quantity', 'unit'],
+      relatedListColumns: ['line_number', 'item', 'quantity', 'unit'],
     },
     ...partFields,
   },

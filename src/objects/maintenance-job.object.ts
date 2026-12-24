@@ -138,7 +138,7 @@ export const MaintenanceJob = ObjectSchema.create({
       readonly: true,
       defaultValue: false,
       visibleWhen: CANCELLED,
-      inlineHelpText: 'Yes: not this time, and the plan counts on from here. No: the plan makes the job again when it is due.',
+      inlineHelpText: 'Yes: not this time, and the plan counts on from the day it was due, or from this one if that is later. No: the plan makes the job again when it is due.',
     },
 
     // Whether its machine stands still, for the order of *My Maintenance Jobs* and for the dialogs of Start, Finish and Cancel: a list is not sorted by a field of

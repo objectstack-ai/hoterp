@@ -31,7 +31,7 @@ interface Lines {
   object: string;
   field: 'maintenance_job' | 'maintenance_plan';
   called: 'job' | 'plan';
-  /** The field of the job or the plan with the last place given. */
+  /** The field of the job or the plan that counts the places it has given. */
   counter: 'last_step' | 'last_part';
 }
 /**
@@ -49,9 +49,9 @@ export const lineOf = ({ object, field, called, counter }: Lines) => `
         const [last] = await ctx.api.object('${object}').find({
           where: { ${field}: on.id, position: { $ne: null } }, orderBy: [{ field: 'position', order: 'desc' }], fields: ['id', 'position'], limit: 1,
         });
-        // Rows of one import do not see each other: their hooks all run before the first is saved. So the ${called} remembers the last place given.
-        ctx.input.position = line.position = Math.max(last ? Number(last.position) : 0, on.${counter} || 0) + 1;
-        await ctx.api.object('erp_${field}').update({ ${counter}: line.position }, { multi: true, where: { id: on.id } });
+        // Rows of one import do not see each other: their hooks all run before the first is saved. So the ${called} counts the places it has given.
+        ctx.input.position = line.position = Math.max(last ? Number(last.position) + 1 : 0, on.${counter} || 0);
+        await ctx.api.object('erp_${field}').update({ ${counter}: line.position + 1 }, { multi: true, where: { id: on.id } });
       }
       let before = ctx.previous;
       if (before && byPerson) {
@@ -68,7 +68,7 @@ export const itemOfPart = `${UNIT_ENTERED}
       const item = ctx.event !== 'beforeDelete' && line.item ? await ctx.api.object('erp_item').findOne({ where: { id: line.item } }) : undefined;
       if (item) {
         line.unit ||= item.base_unit;
-        line.line_number = line.position; // what the message calls the line
+        line.line_number = Number(line.position) + 1; // what the message calls the line
         await refuseUnitEntered(item);
         ctx.input.unit = line.unit;
       }

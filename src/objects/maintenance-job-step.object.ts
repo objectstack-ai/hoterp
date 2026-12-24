@@ -1,6 +1,6 @@
 import { P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
-import { position, whatToDo } from './maintenance-fields.js';
+import { place, whatToDo } from './maintenance-fields.js';
 
 export const MaintenanceJobStep = ObjectSchema.create({
   name: 'erp_maintenance_job_step',
@@ -11,7 +11,7 @@ export const MaintenanceJobStep = ObjectSchema.create({
   sharingModel: 'controlled_by_parent',
   ownership: 'none',
   nameField: 'what',
-  highlightFields: ['position', 'what', 'result', 'note'],
+  highlightFields: ['line_number', 'what', 'result', 'note'],
   fields: {
     maintenance_job: {
       type: 'master_detail',
@@ -28,10 +28,11 @@ export const MaintenanceJobStep = ObjectSchema.create({
         { name: 'note', width: 180 },
       ],
       relatedListTitle: 'Steps',
-      relatedListColumns: ['position', 'what', 'result', 'note', 'repair'],
+      relatedListColumns: ['line_number', 'what', 'result', 'note', 'repair'],
     },
-    position,
-    what: whatToDo,
+    ...place,
+    // The words of a step that came with the job stay: they say what the plan asks for, or what is to be repaired.
+    what: { ...whatToDo, readonlyWhen: P`has(record.copied) && record.copied == true` },
     result: {
       type: 'select',
       label: 'Result',

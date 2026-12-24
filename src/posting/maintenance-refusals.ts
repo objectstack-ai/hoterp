@@ -93,6 +93,25 @@ export const MAINTENANCE_REFUSALS = {
     params: ['job', 'later', 'due_on'],
   },
 
+  // Document states: what stays on a job
+  STEP_STAYS: {
+    message: 'The step "{{step}}" came with the job, so it stays. When it is not done, enter the result Does Not Apply.',
+    status: 409,
+    params: ['step', 'repair'],
+    reasons: {
+      to_repair: { message: 'The step "{{step}}" says what is to be repaired, so it stays.' },
+      repair: { message: 'The step "{{step}}" has gone into the repair {{repair}}, so it stays.' },
+    },
+  },
+
+  // 162 and 170: an answer of a dialog that would otherwise be dropped in silence
+  TIME_WITHOUT_ANSWER: {
+    message: 'You entered since when, but not that {{machine}} stands still. Say so too, or leave the time empty.',
+    status: 400,
+    params: ['machine'],
+    reasons: { runs_again: { message: 'You entered since when, but not that {{machine}} runs again. Say so too, or leave the time empty.' } },
+  },
+
   // 168: the cost of outside work
   COST_NOT_POSSIBLE: {
     message: 'The cost of outside work is zero or more.',

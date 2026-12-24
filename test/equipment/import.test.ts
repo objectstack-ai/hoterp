@@ -28,21 +28,39 @@ describe('Equipment and plans from a spreadsheet', () => {
     expect(await load('erp_maintenance_plan_step', 'Plan,What to Do or Check\nCrane inspection,Check the hook\nCrane inspection,Check the rope\n')).toEqual({ created: 2, updated: 0, refused: [] });
     expect(await load('erp_maintenance_plan_part', 'Plan,Item,Quantity,Unit\nCrane inspection,FILTER,2,piece\n')).toEqual({ created: 1, updated: 0, refused: [] });
     expect(await load('erp_maintenance_plan_part', 'Plan,Item,Quantity,Unit\nCrane inspection,OIL,0.123456,\n')).toEqual({
-      created: 0, updated: 0, refused: [[1, 'Line 2: the quantity has more than 5 decimals. Enter at most 5.']],
+      created: 0, updated: 0, refused: [[1, 'The quantity 0.123456 has more than 5 decimals. Enter at most 5.']],
     });
     expect(await load('erp_maintenance_plan', plans('yes'))).toEqual({ created: 0, updated: 1, refused: [] });
 
     const [plan, ...more] = await room.rows('erp_maintenance_plan', { equipment: crane.id });
     expect(more).toEqual([]);
     expect(plan).toMatchObject({ every: 1, every_unit: 'years', counted_from: 'fixed_dates', active: true });
-    expect((await room.stepsOf('erp_maintenance_plan', plan.id)).map(({ position, what }) => [position, what])).toEqual([[1, 'Check the hook'], [2, 'Check the rope']]);
+    expect((await room.stepsOf('erp_maintenance_plan', plan.id)).map(({ position, what }) => [position, what])).toEqual([[0, 'Check the hook'], [1, 'Check the rope']]);
     expect((await room.partsOf('erp_maintenance_plan', plan.id)).map(({ item, quantity }) => [room.codeOf(item), Number(quantity)])).toEqual([['FILTER', 2]]);
   });
 
-  it('a plan is found by its name, so a step is refused when two machines have a plan of that name', async () => {
-    for (const machine of ['SAW', 'VAN'] as const) await room.plan({ machine, name: 'Yearly service' });
-    expect(await load('erp_maintenance_plan_step', 'Plan,What to Do or Check\nYearly service,Check the oil\n')).toEqual({
-      created: 0, updated: 0, refused: [[1, expect.stringContaining('"Yearly service" matches more than one record')]],
-    });
+  it('groups come first, and a group that is there already stays one', async () => {
+    const csv = 'Name\nCranes\nPumps\n';
+    expect(await load('erp_equipment_group', csv)).toEqual({ created: 2, updated: 0, refused: [] });
+    expect(await load('erp_equipment_group', csv)).toMatchObject({ created: 0, refused: [] });
+    expect(await load('erp_equipment', 'Code,Name,Group,Maintained By\nPUMP,Pump,Pumps,technician@example.com\n')).toEqual({ created: 1, updated: 0, refused: [] });
+    const [{ id }] = await room.rows('erp_equipment_group', { name: 'Pumps' });
+    expect(await room.rows('erp_equipment', { code: 'PUMP' })).toEqual([expect.objectContaining({ equipment_group: id })]);
+  });
+
+  it('EX-06-65 Two plans of one name', async () => {
+    const plan = (machine: 'LIFT' | 'SAW') => room.plan({ machine, name: 'Yearly service', every: [1, 'years'], first_due_on: day(30) });
+    const [lift, saw] = [await plan('LIFT'), await plan('SAW')];
+    const again = await room.call('maintenanceManager', 'POST', '/data/erp_maintenance_plan', { equipment: room.idOf('LIFT'), name: 'Yearly service', every: 1, every_unit: 'years', first_due_on: day(30) });
+    expect(again).toMatchObject({ ok: false, status: 409 });
+    const step = (named: string) => load('erp_maintenance_plan_step', `Plan,What to Do or Check\n${named},Check the oil\n`);
+    expect(await step('Yearly service')).toEqual({ created: 0, updated: 0, refused: [[1, expect.stringContaining('"Yearly service" matches more than one record')]] });
+    expect(await step(lift.id)).toEqual({ created: 1, updated: 0, refused: [] });
+    expect((await room.stepsOf('erp_maintenance_plan', lift.id)).map(({ position, what }) => [position, what])).toEqual([[0, 'Check the oil']]);
+    expect(await room.stepsOf('erp_maintenance_plan', saw.id)).toEqual([]);
+
+    expect(await load('erp_maintenance_plan', `Machine,Name,Every,Unit of Time,First Due On\nLIFT,Yearly service,2,Years,${day(30)}\n`)).toEqual({ created: 0, updated: 1, refused: [] });
+    const plans = (await room.rows('erp_maintenance_plan', { name: 'Yearly service' })).map(({ equipment, every }) => [room.codeOf(equipment), every]).sort();
+    expect(plans).toEqual([['LIFT', 2], ['SAW', 1]]);
   });
 });

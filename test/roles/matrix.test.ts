@@ -42,8 +42,8 @@ const TABLE: Record<string, Record<Role, string>> = {
   erp_maintenance_plan_step: { ...EVERYBODY_READS, technician: 'r', maintenanceManager: 'rced' },
   erp_maintenance_plan_part: { ...EVERYBODY_READS, technician: 'r', maintenanceManager: 'rced' },
   erp_maintenance_job: { ...EVERYBODY_READS, technician: 'rce', maintenanceManager: 'rce' },
-  erp_maintenance_job_step: { ...EVERYBODY_READS, technician: 'rce', maintenanceManager: 'rce' },
-  erp_maintenance_job_part: { ...EVERYBODY_READS, technician: 'rce', maintenanceManager: 'rce' },
+  erp_maintenance_job_step: { ...EVERYBODY_READS, technician: 'rced', maintenanceManager: 'rced' },
+  erp_maintenance_job_part: { ...EVERYBODY_READS, technician: 'rced', maintenanceManager: 'rced' },
   erp_equipment_standstill: { ...EVERYBODY_READS, technician: 'r', maintenanceManager: 'rced' },
 };
 const MAINTENANCE = Object.keys(TABLE).filter((object) => /^erp_(equipment|maintenance)/.test(object));

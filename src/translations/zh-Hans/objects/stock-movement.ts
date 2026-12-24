@@ -22,6 +22,8 @@ export const erp_stock_movement: ObjectTranslationData = {
     supplier: { label: '供应商' },
     customer: { label: '客户' },
     party_document_number: { label: '对方单号', help: '供应商送货单或客户订单上的号码。' },
+    equipment: { label: '设备', help: '这些备件用在哪台设备上。填写工单后，自动改为工单的设备。', relatedListTitle: '领用和退回的备件' },
+    maintenance_job: { label: '维护工单', help: '这些备件用在哪张工单上。工单可以已经完成。', relatedListTitle: '领用和退回的备件' },
     note: { label: '备注', help: '原因选“其他”时请说明情况，没有备注不能过账。' },
     last_line_number: { label: '最后行号' },
     today: { label: '今天' },

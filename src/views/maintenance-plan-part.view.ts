@@ -8,7 +8,7 @@ export const MaintenancePlanPartViews = defineView({
     data: { provider: 'object', object: 'erp_maintenance_plan_part' },
     columns: [
       { field: 'maintenance_plan', link: true },
-      { field: 'position' },
+      { field: 'line_number' },
       { field: 'item' },
       { field: 'quantity' },
     ],

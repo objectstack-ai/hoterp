@@ -9,7 +9,7 @@ export const MaintenanceJobPart = ObjectSchema.create({
   icon: 'package',
   sharingModel: 'controlled_by_parent',
   ownership: 'none',
-  highlightFields: ['position', 'item', 'quantity', 'unit', 'movement_line'],
+  highlightFields: ['line_number', 'item', 'quantity', 'unit', 'movement_line'],
   fields: {
     maintenance_job: {
       type: 'master_detail',
@@ -21,7 +21,7 @@ export const MaintenanceJobPart = ObjectSchema.create({
       inlineTitle: 'Parts',
       inlineColumns: partColumns,
       relatedListTitle: 'Parts',
-      relatedListColumns: ['position', 'item', 'quantity', 'unit', 'movement_line'],
+      relatedListColumns: ['line_number', 'item', 'quantity', 'unit', 'movement_line'],
     },
     ...partFields,
     // The system copied it from the plan, or from the job that found it (src/maintenance/guards.ts).

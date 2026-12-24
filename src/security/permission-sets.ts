@@ -46,8 +46,12 @@ const maintenance = {
   erp_maintenance_job_part: read,
   erp_equipment_standstill: read,
 };
-/** Nobody deletes a job. Its steps and parts: created and edited, as the role table says. */
-const jobs = { erp_maintenance_job: enter, erp_maintenance_job_step: enter, erp_maintenance_job_part: enter };
+/** Nobody deletes a job. The hooks of its steps and parts say which of them may go, whoever added them. */
+const jobs = {
+  erp_maintenance_job: enter,
+  erp_maintenance_job_step: { ...enter, ...remove },
+  erp_maintenance_job_part: { ...enter, ...remove },
+};
 /** What parts and outside work need. The unit cost on a line is for who holds `erp_see_costs`. */
 const partsAndFirms = { erp_supplier: read, erp_stock_movement: read, erp_stock_movement_line: read };
 /** Every one of these can be exported too. */

@@ -19,10 +19,10 @@ export const ReportMaintenanceFault = defineAction({
     { name: 'what', label: 'What Is Wrong', type: 'textarea', required: true },
     { name: 'picture', label: 'Picture', type: 'image', helpText: 'Take one or choose one, if it helps.' },
     { name: 'stands_still', label: 'The Machine Stands Still', type: 'boolean', defaultValue: false, helpText: 'So that it cannot be used.' },
-    { name: 'since', label: 'Standing Still Since', type: 'datetime', helpText: 'Leave empty for now.' },
+    { name: 'since', label: 'Standing Still Since', type: 'datetime', helpText: 'Only when it stands still. Leave empty for now.' },
   ],
-  successMessage: '{{ result.job_number }} is reported.',
-  outcomeMessages: { others: '{{ result.job_number }} is reported. These repairs of the machine are not finished yet: {{ result.others }}.' },
+  successMessage: '{{ result.job_number }} is reported to {{ result.responsible }}.',
+  outcomeMessages: { others: '{{ result.job_number }} is reported to {{ result.responsible }}. These repairs of the machine are not finished yet: {{ result.others }}.' },
   refreshAfter: true,
   ai: {
     exposed: true,

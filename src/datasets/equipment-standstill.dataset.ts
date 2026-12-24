@@ -14,7 +14,7 @@ export const EquipmentStandstillDataset = defineDataset({
     { name: 'cause', field: 'cause', type: 'string', label: 'Cause', description: 'Breakdown, maintenance or other.', synonyms: ['reason'] },
   ],
   measures: [
-    { name: 'hours', aggregate: 'sum', field: 'hours', format: '0,0.00', label: 'Hours', description: 'Clock hours, nights and weekends included.', synonyms: ['downtime'] },
+    { name: 'hours', aggregate: 'sum', field: 'hours', format: '0,0.00', label: 'Hours', description: 'The time that passed, nights and weekends included.', synonyms: ['downtime'] },
     { name: 'standstills', aggregate: 'count', label: 'Standstills', description: 'How often it stood still.', synonyms: ['stops'] },
     {
       name: 'breakdowns', aggregate: 'count', filter: { cause: 'breakdown' }, label: 'Breakdowns', description: 'How often a breakdown was the cause.', synonyms: ['failures'],

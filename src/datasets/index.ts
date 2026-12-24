@@ -9,4 +9,4 @@ export { StockLedgerDataset } from './stock-ledger.dataset.js';
 export { StockMovementDataset } from './stock-movement.dataset.js';
 export { EquipmentStandstillDataset } from './equipment-standstill.dataset.js';
 export { MaintenanceCostDataset, MaintenanceJobDataset } from './maintenance-job.dataset.js';
-export { MaintenancePartsDataset } from './maintenance-parts.dataset.js';
+export { PartsBroughtBackDataset, PartsTakenDataset } from './maintenance-parts.dataset.js';

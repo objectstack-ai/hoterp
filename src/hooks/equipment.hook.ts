@@ -25,3 +25,17 @@ export const RestingEquipment = defineHook({
     timeoutMs: 30_000,
   },
 });
+
+/**
+ * A machine is deleted only while nothing names it. The platform looks for that (`deleteBehavior: 'restrict'`), after this hook and in the same transaction; the
+ * hook only takes the machine first, as whatever makes a job, a plan or a standstill of it does. So one that is being made is waited for and then found.
+ */
+export const DeletedEquipment = defineHook({
+  name: 'erp_equipment_deleted',
+  label: 'A machine is not deleted under a job that is being made',
+  object: 'erp_equipment',
+  events: ['beforeDelete'],
+  refusals: refusals('DOCUMENT_BUSY'),
+  runAs: 'system',
+  body: { language: 'js', source: `${LOCKS}await takeMachine(ctx.previous.id);`, capabilities: ['api.read', 'api.write'], timeoutMs: 30_000 },
+});

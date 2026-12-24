@@ -8,7 +8,11 @@ export const machineOfMovement = `
       // Still to come, by card 6 of stage 6E-1: the machine of the job.
 `;
 
-/** For the hook of a job's part, after `itemOfPart`: a part that has been asked for stays as it is (PART_ASKED_FOR), and its quantity follows rule 1. */
+/**
+ * For the hook of a job's part, after `itemOfPart`, before insert, update and delete: a part that has been asked for is neither changed nor deleted (PART_ASKED_FOR), any
+ * other may be, also one from the plan. ⛔ Its place may change all the same: the grid numbers every row again when one is added, deleted or dragged. Its quantity
+ * follows rule 1.
+ */
 export const partOfJob = `
       // Still to come, by card 6: PART_ASKED_FOR, and rule 1 for the quantity.
 `;
