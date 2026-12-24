@@ -19,6 +19,9 @@ pnpm dev        # http://localhost:4002/_console/
 ```
 
 On an empty database the development server creates an administrator, `admin@objectos.ai` / `admin123`. Development only.
+It also loads a demo company, *Maple Lane Furniture*, and three people of it who sign in with the same password: `priya.nair@example.com`
+keeps the master data, `dana.whitfield@example.com` is a stock manager and `marcus.reyes@example.com` a stock clerk. An installation of your
+own starts empty.
 
 To run it with PostgreSQL in containers, create the `.env` file described in [`docker-compose.yml`](docker-compose.yml), then:
 
@@ -30,6 +33,9 @@ The first person to register owns the installation but holds no HotERP role yet.
 start page and open **Setup**. Under **Access & Sharing › Position Holders** pick **HotERP Administrator**, press **Add holder**, tick
 your name and press **Confirm**.
 Give your colleagues their positions, such as *Stock Clerk*, on the same page.
+
+Before the first posting, set your company's time zone in **Setup**, under **Settings › Localization**. HotERP reads it there and does not
+see one that is set by the environment variable `OS_LOCALIZATION_TIMEZONE`.
 
 ## Work on it
 

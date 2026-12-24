@@ -1,27 +1,84 @@
+import { P } from '@objectstack/spec';
 import { defineHook } from '@objectstack/spec/data';
-import { NOT_BUILT_YET, refusals } from '../posting/refusals.js';
+import { QUANTITIES } from '../posting/quantities.js';
+import { refusals } from '../posting/refusals.js';
 
 /**
  * Rule 8: a line's change writes to its movement, on condition that the movement is still a draft, in one transaction with
  * the line. So the movement and the ledger never differ when a line is changed while someone posts.
- * It also fills the line in. A barcode is looked up among the items and then their other units, sets item and unit, and is emptied. A
- * line without a unit is in the item's base unit. A line with neither item nor barcode is refused here, because the platform would
- * complain about the missing unit first, in words for a developer. Only a receipt has a unit cost.
+ * It also numbers the line and fills it in. Nobody else sets a number, so none is there twice, however many people add or import lines
+ * at once: a line that joins a movement gets the number after the movement's `last_line_number`, and keeps it. The number of a deleted
+ * line is not used again. A barcode is looked up, without spaces around it, among the items and then their other units, sets item and unit, and is emptied. A line
+ * without a unit is in the item's base unit. A line with neither item nor barcode is refused here, because the platform would complain
+ * about the missing unit first, in words for a developer. Only a receipt has a unit cost.
  * Base units per unit and base quantity are computed here as the line is saved, so that posting writes only the lines where they
- * have changed since; posting's own write skips this hook by its `condition`.
- * How this was measured, and the body that held: docs/stages/01/trials.md.
+ * have changed since. They stay empty on a line that posting will refuse. How this was measured: docs/stages/01/trials.md.
  *
- * Not built yet: it refuses a barcode, which would leave the line without an item, and lets every other line through.
+ * An action that inserts lines with a base quantity, or changes one, skips this hook by its `condition`, which saves a sandbox of 30 ms
+ * for each line. What it then writes itself: src/posting/posting.ts. A person cannot skip it: both fields are read-only, and the platform
+ * takes them out of what a person writes before it evaluates the condition.
  */
 export const KeepMovementLineWithDraft = defineHook({
   name: 'erp_movement_line_of_draft',
   label: 'A line changes only while its movement is a draft',
   object: 'erp_stock_movement_line',
   events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
-  refusals: refusals('NOT_BUILT_YET', 'JUST_POSTED', 'ITEM_MISSING', 'BARCODE_UNKNOWN', 'COST_NOT_ON_RECEIPT'),
+  condition: P`previous == null ? record.base_quantity == null : (record.base_units_per_unit == previous.base_units_per_unit && record.base_quantity == previous.base_quantity)`,
+  runAs: 'system', // the status of the movement is read-only for a person
+  refusals: refusals('JUST_POSTED', 'DOCUMENT_BUSY', 'ITEM_MISSING', 'BARCODE_UNKNOWN', 'COST_NOT_ON_RECEIPT'),
   body: {
     language: 'js',
-    source: `if (ctx.input && ctx.input.barcode) ${NOT_BUILT_YET}`,
+    source: `${QUANTITIES}
+      const Movement = ctx.api.object('erp_stock_movement');
+      const line = { ...ctx.previous, ...ctx.input };
+      const byPerson = ctx.user && !ctx.session?.isSystem;
+      // In one order, or lines that move both ways between two drafts would block each other.
+      for (const id of [...new Set([line.stock_movement, ctx.previous?.stock_movement].filter(Boolean))].sort()) {
+        const joins = ctx.event !== 'beforeDelete' && id !== ctx.previous?.stock_movement;
+        if (!joins && !byPerson) continue;
+        for (let tries = 1; ; tries++) {
+          const movement = await Movement.findOne({ where: { id } });
+          if (!movement) break; // the platform refuses a line of a movement that does not exist
+          const { status, last_line_number, movement_number: document } = movement;
+          if (byPerson && status !== 'draft') throw { code: 'JUST_POSTED', params: { document } };
+          const last = (last_line_number || 0) + (joins ? 1 : 0);
+          if ((await Movement.update({ last_line_number: last }, { multi: true, where: { id, status, last_line_number } })) === 1) {
+            if (joins) ctx.input.line_number = line.line_number = last;
+            break;
+          }
+          // Someone else was faster: they posted the movement or added a line.
+          if (tries === 100) throw { code: 'DOCUMENT_BUSY', params: { document } };
+        }
+      }
+      if (ctx.event === 'beforeDelete') return;
+
+      const Item = ctx.api.object('erp_item');
+      const Unit = ctx.api.object('erp_item_unit');
+      const params = { line: String(line.line_number) };
+      let item;
+      const barcode = typeof line.barcode === 'string' && line.barcode.trim(); // what is not a text the platform refuses
+      if (barcode) {
+        const where = { barcode };
+        item = await Item.findOne({ where });
+        const unit = item ? null : await Unit.findOne({ where });
+        if (!item && !unit) throw { code: 'BARCODE_UNKNOWN', params: { ...params, barcode } };
+        line.item = ctx.input.item = item ? item.id : unit.item;
+        line.unit = ctx.input.unit = item ? item.base_unit : unit.unit;
+      }
+      if (barcode !== false) ctx.input.barcode = null;
+      if (!line.item) throw { code: 'ITEM_MISSING', params };
+      if (ctx.input.unit_cost != null && line.stock_movement) {
+        const movement = await Movement.findOne({ where: { id: line.stock_movement } });
+        if (movement && movement.movement_type !== 'receipt') throw { code: 'COST_NOT_ON_RECEIPT', params };
+      }
+      item = item || (await Item.findOne({ where: { id: line.item } }));
+      if (!item) return; // the platform refuses a line of an item that does not exist
+      if (!line.unit) line.unit = ctx.input.unit = item.base_unit;
+      const unit = line.unit === item.base_unit ? undefined : await Unit.findOne({ where: { item: line.item, unit: line.unit } });
+      const base = baseQuantity(line, item, unit);
+      ctx.input.base_units_per_unit = base.refusal ? null : base.base_units_per_unit;
+      ctx.input.base_quantity = base.refusal ? null : base.base_quantity;
+    `,
     capabilities: ['api.read', 'api.write'],
     timeoutMs: 5_000,
   },

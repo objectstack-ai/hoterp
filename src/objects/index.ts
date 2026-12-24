@@ -5,6 +5,7 @@ export { Customer } from './customer.object.js';
 export { Item } from './item.object.js';
 export { ItemGroup } from './item-group.object.js';
 export { ItemUnit } from './item-unit.object.js';
+export { LowStockNotice } from './low-stock-notice.object.js';
 export { ReorderLevel } from './reorder-level.object.js';
 export { StockBalance } from './stock-balance.object.js';
 export { StockClosing } from './stock-closing.object.js';

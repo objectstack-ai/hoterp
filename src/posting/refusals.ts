@@ -17,11 +17,18 @@ const REFUSALS = {
 
   // What an action checks for itself (Who may do what)
   DOCUMENT_NOT_FOUND: { message: 'This document no longer exists, or you may not see it.', status: 404 },
+  NOT_ALLOWED: { message: 'You may not do this. Ask an administrator for the permission.', status: 403 },
   REASON_NOT_ALLOWED: {
     message: 'Only a stock manager posts a movement with the reason {{reason}}.',
     status: 403,
     params: ['reason'],
+    reasons: {
+      reversing: { message: 'Only a stock manager reverses a movement with the reason {{reason}}.' },
+    },
   },
+  // Two people change a draft at once, one the type and one the reason or the warehouse
+  REASON_NOT_OF_TYPE: { message: 'The reason of {{document}} does not fit its type. Choose another one, then post it.', status: 409, params: ['document'] },
+  WAREHOUSE_MISSING: { message: '{{document}} has no warehouse. Choose one, then post it.', status: 409, params: ['document'] },
 
   // 1, 2: quantities and units
   QUANTITY_NOT_ABOVE_ZERO: {
@@ -72,6 +79,11 @@ const REFUSALS = {
     status: 409,
     params: ['item'],
   },
+  BASE_UNIT_IS_OTHER_UNIT: {
+    message: '{{item}} already has this as one of its other units. Delete it there first, or choose another base unit.',
+    status: 409,
+    params: ['item'],
+  },
 
   // 6, 7: never negative, lines of one item, warehouse and batch taken together
   NOT_ENOUGH_STOCK: {
@@ -99,6 +111,17 @@ const REFUSALS = {
     params: ['item', 'warehouse'],
   },
 
+  DOCUMENT_BUSY: {
+    message: 'Many people are changing {{document}} right now, so your change was not saved. Try again.',
+    status: 409,
+    params: ['document'],
+  },
+  ITEM_CHANGED: {
+    message: 'The base unit, the decimals or the batch setting of {{item}} was changed at this moment, so nothing was posted. Try again.',
+    status: 409,
+    params: ['item'],
+  },
+
   // 9: transfers
   SAME_WAREHOUSE: { message: 'A transfer needs two different warehouses. Both are {{warehouse}}.', status: 400, params: ['warehouse'] },
 
@@ -108,6 +131,11 @@ const REFUSALS = {
     message: '{{document}} has {{lines}} lines, and at most 500 are posted at once. Split it into several documents.',
     status: 400,
     params: ['document', 'lines'],
+    reasons: {
+      filled: {
+        message: 'With its batches filled in {{document}} would have {{lines}} lines, and at most 500 are posted at once. Split it into several documents first.',
+      },
+    },
   },
 
   // 11: inactive items and warehouses
@@ -116,7 +144,14 @@ const REFUSALS = {
     status: 409,
     params: ['line', 'item'],
   },
-  WAREHOUSE_INACTIVE: { message: '{{warehouse}} is inactive. Choose another warehouse.', status: 409, params: ['warehouse'] },
+  WAREHOUSE_INACTIVE: {
+    message: '{{warehouse}} is inactive. Choose another warehouse.',
+    status: 409,
+    params: ['warehouse'],
+    reasons: {
+      reversing: { message: '{{warehouse}} is inactive. Make it active again, then reverse the movement.' },
+    },
+  },
   WAREHOUSE_HOLDS_STOCK: {
     message: '{{warehouse}} still holds stock, so it cannot be made inactive. {{item}}: {{on_hand}} on hand.',
     status: 409,
@@ -139,6 +174,10 @@ const REFUSALS = {
     message: 'Stock is closed through {{closed_through}}, so nothing dated {{date}} is posted. Use a later date, or ask a stock manager to reopen the period.',
     status: 409,
     params: ['date', 'closed_through'],
+    reasons: {
+      // Nobody chooses the date of a count.
+      count: { message: 'Stock is closed through {{closed_through}}, so a count dated {{date}} is not posted. Ask a stock manager to reopen the period.' },
+    },
   },
 
   // 14: enough stock on every day since
@@ -220,6 +259,16 @@ const REFUSALS = {
   },
 
   // 21 to 23: posting a count
+  LINE_STAYS: { message: 'A line does not move to another count. Delete it here and add it there.', status: 409 },
+  WAREHOUSE_STAYS: {
+    message: '{{document}} has counted quantities, so its warehouse stays. Start a new count for the other warehouse.',
+    status: 409,
+    params: ['document'],
+  },
+  TIME_ZONE_NOT_IN_SETTINGS: {
+    message: 'A count needs the time zone from Settings, and the server uses another one. Ask an administrator to remove OS_LOCALIZATION_TIMEZONE from the server and to choose the time zone in Settings, under Localization.',
+    status: 409,
+  },
   NOTHING_COUNTED: { message: 'Nothing has been counted on {{document}} yet.', status: 400, params: ['document'] },
   COUNT_AGAIN: {
     message: 'Count again in {{warehouse}}, because its stock was corrected or a late movement was entered since: {{items}}.',
@@ -235,6 +284,16 @@ const REFUSALS = {
   // A barcode has one answer, across items and their other units
   BARCODE_UNKNOWN: { message: 'Line {{line}}: no item or unit has the barcode {{barcode}}.', status: 400, params: ['line', 'barcode'] },
   BARCODE_TAKEN: { message: 'The barcode {{barcode}} already belongs to {{item}}.', status: 409, params: ['barcode', 'item'] },
+
+  // The tree of item groups
+  GROUP_INSIDE_ITSELF: {
+    message: '{{group}} cannot belong to itself.',
+    status: 409,
+    params: ['group', 'parent'],
+    reasons: {
+      through: { message: '{{group}} cannot belong to {{parent}}, because {{parent}} already belongs to {{group}}, directly or through other groups.' },
+    },
+  },
 } satisfies Record<string, { message: string; status: number; params?: string[]; reasons?: Record<string, { message: string }> }>;
 
 export type RefusalCode = keyof typeof REFUSALS;

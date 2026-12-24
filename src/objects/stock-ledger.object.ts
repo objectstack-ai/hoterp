@@ -30,8 +30,10 @@ export const StockLedger = ObjectSchema.create({
       required: true,
       precision: 15,
       scale: 5,
+      unitConfig: { unitMode: 'record', unitField: 'unit' },
       description: 'In the base unit: above zero came in, below zero went out.',
     },
+    unit: { type: 'text', label: 'Unit', required: true, description: "The item's base unit." },
     reason: {
       type: 'select',
       label: 'Reason',

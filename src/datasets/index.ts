@@ -2,6 +2,7 @@
 // this index does not export is never loaded.
 export { BatchDataset } from './batch.dataset.js';
 export { ReorderLevelDataset } from './reorder-level.dataset.js';
+export { StockBalanceDataset } from './stock-balance.dataset.js';
 export { StockCountDataset } from './stock-count.dataset.js';
 export { StockLedgerDataset } from './stock-ledger.dataset.js';
 export { StockMovementDataset } from './stock-movement.dataset.js';

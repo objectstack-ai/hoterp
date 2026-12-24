@@ -36,6 +36,7 @@ const mainApp: UI.App = {
           label: 'Running Low',
           icon: 'bell-ring',
         },
+        { id: 'nav_expiring', type: 'report', reportName: 'erp_expiring_batches', label: 'Batches Expiring Soon', icon: 'hourglass' },
         { id: 'nav_closing', type: 'object', objectName: 'erp_stock_closing', label: 'Closing', icon: 'lock' },
       ],
     },

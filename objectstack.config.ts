@@ -14,6 +14,7 @@ import * as skills from './src/skills';
 import * as picklists from './src/picklists';
 import { capabilities, permissionSets, positions } from './src/security';
 import * as datasets from './src/datasets';
+import * as mappings from './src/mappings/index.js';
 // Sample rows, knowledge sources and translations are not directories
 // `objectstack generate` writes into; their barrels are read the same way.
 import * as data from './src/data/index.js';
@@ -101,10 +102,19 @@ export default defineStack({
   permissions: exportsOf(permissionSets),
   positions: exportsOf(positions),
   datasets: exportsOf(datasets),
+  mappings: exportsOf(mappings),
 
   // The demo company (src/data/): each boot inserts a row that is missing and
   // leaves one that exists as it is. Every file there holds a list of seeds.
+  // Only the development server loads them, and only it creates the people
+  // below, whom the demo company's warehouses name as their keepers. They sign
+  // in with the password of the development administrator.
   data: exportsOf(data).flat(),
+  demoStaff: [
+    { name: 'Dana Whitfield', email: 'dana.whitfield@example.com', position: 'erp_stock_manager' },
+    { name: 'Marcus Reyes', email: 'marcus.reyes@example.com', position: 'erp_stock_clerk' },
+    { name: 'Priya Nair', email: 'priya.nair@example.com', position: 'erp_master_data' },
+  ],
 
   // Knowledge sources (src/knowledge/). One needs no entry in `requires`: the
   // source itself brings the knowledge service, which serves it only once an

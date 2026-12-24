@@ -1,0 +1,143 @@
+import { readFileSync } from 'node:fs';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { day, UNITS, type Role } from '../fixtures/stock-company';
+import { openStockroom } from '../movements/stockroom';
+
+let room: Awaited<ReturnType<typeof openStockroom>>;
+beforeAll(async () => {
+  room = await openStockroom();
+});
+afterAll(() => room?.close());
+
+/** Imports the text of a CSV file as the import wizard does. Answers how many rows were saved, and the refused rows with their reasons. */
+const load = async (as: Role, object: string, csv: string, how: Record<string, unknown> = { mappingName: `${object}_spreadsheet` }) => {
+  const answer = await room.call(as, 'POST', `/data/${object}/import`, { format: 'csv', csv, ...how });
+  if (!answer.ok) throw new Error(`import ${object}: ${answer.status} ${answer.message}`);
+  const { created, updated, results } = answer.data;
+  return { created, updated, refused: results.filter((row: any) => !row.ok).map((row: any) => [row.row, row.error]) };
+};
+const only = async (object: string, where: Record<string, unknown>) => {
+  const found = await room.rows(object, where);
+  expect(found).toHaveLength(1);
+  return found[0];
+};
+
+describe('The templates of the manual page', () => {
+  const page = readFileSync(new URL('../../src/docs/erp_stock_import.md', import.meta.url), 'utf8');
+  const templates = [...page.matchAll(/```csv\n([^`]*)```/g)].map(([, csv]) => csv);
+  const saved = (created: number) => ({ created, updated: 0, refused: [] });
+
+  it('load as they stand, in the order of the page', async () => {
+    const [items, units, warehouses, partners, batches, lines] = templates;
+    expect(await load('masterData', 'erp_item', items)).toEqual(saved(2));
+    expect(await only('erp_item', { code: 'SCREW-5X50' })).toMatchObject({ base_unit: UNITS.piece, decimals: 0, batch_tracked: false, active: true });
+    const glue = await only('erp_item', { code: 'GLUE-PVA' });
+    expect(glue).toMatchObject({ base_unit: UNITS.kilogram, decimals: 3, batch_tracked: true });
+
+    expect(await load('masterData', 'erp_item_unit', units)).toEqual(saved(2));
+    expect(await only('erp_item_unit', { item: glue.id })).toMatchObject({ unit: 'XBO', base_units_per_unit: 0.75 });
+
+    // The company of the tests has a MAIN and another keeper.
+    expect(await load('masterData', 'erp_warehouse', warehouses.replace('MAIN', 'STORE').replace('keeper@', 'manager@'))).toEqual(saved(1));
+    const [manager] = await room.rows('sys_user', { email: 'manager@example.com' });
+    const address = { street: '1 Mill Road', city: 'Millbrook', state: 'VT', postalCode: '05999', countryCode: 'US' };
+    const store = await only('erp_warehouse', { code: 'STORE' });
+    expect(store).toMatchObject({ keeper: manager.id, address });
+
+    for (const object of ['erp_customer', 'erp_supplier']) {
+      expect(await load('masterData', object, partners)).toEqual(saved(1));
+      const billing_address = { ...address, street: '5 Hill Street' };
+      expect(await only(object, { code: 'P-1' })).toMatchObject({ name: 'Willow Office Supplies', currency: 'USD', billing_address, delivery_address: null });
+    }
+
+    // The wizard finds these columns by the names of the fields.
+    const mapping = { Item: 'item', 'Batch Number': 'batch_number', 'Expires On': 'expires_on', 'Made On': 'made_on', "Supplier's Batch Number": 'supplier_batch_number' };
+    expect(await load('masterData', 'erp_batch', batches, { mapping })).toEqual(saved(1));
+    expect(String((await only('erp_batch', { batch_number: 'L-2041' })).expires_on)).toMatch(/^2027-03-31/);
+
+    const receipt = await room.create('manager', 'erp_stock_movement', { movement_type: 'receipt', reason: 'opening_stock', to_warehouse: store.id });
+    expect(await load('manager', 'erp_stock_movement_line', lines.replaceAll('SM-00001', receipt.movement_number))).toEqual(saved(2));
+    expect((await room.post(receipt.id, 'manager')).ok).toBe(true);
+    const onHand = await room.rows('erp_stock_balance', { warehouse: store.id });
+    expect(onHand.map(({ on_hand }) => Number(on_hand)).sort((a, b) => a - b)).toEqual([12.5, 6000]); // 12.5 kg, and 30 boxes of 200
+  });
+});
+
+describe('Importing master data', () => {
+  it('changes a record whose code is there, and leaves alone what an empty cell or a missing column says nothing about', async () => {
+    await load('masterData', 'erp_item', 'Code,Name,Base Unit,Decimals,Barcode,Active\nHOOK,Coat Hook,piece,0,777,yes\n');
+    expect(await load('masterData', 'erp_item', 'Code,Name,Barcode\nHOOK,Brass Coat Hook,\n')).toEqual({ created: 0, updated: 1, refused: [] });
+    expect(await only('erp_item', { code: 'HOOK' })).toMatchObject({ name: 'Brass Coat Hook', barcode: '777', active: true, base_unit: UNITS.piece });
+
+    await load('masterData', 'erp_item_unit', 'Item,Unit,Holds (Base Units)\nHOOK,Box,20\n');
+    expect(await load('masterData', 'erp_item_unit', 'Item,Unit,Holds (Base Units)\nHOOK,box,25\n')).toEqual({ created: 0, updated: 1, refused: [] });
+    // Another unit of the same item is a record of its own.
+    expect(await load('masterData', 'erp_item_unit', 'Item,Unit,Holds (Base Units)\nHOOK,case,100\nHOOK,box,30\n')).toEqual({ created: 1, updated: 1, refused: [] });
+    const units = await room.rows('erp_item_unit', { item: (await only('erp_item', { code: 'HOOK' })).id });
+    expect(units.map(({ base_units_per_unit }) => Number(base_units_per_unit)).sort((a, b) => a - b)).toEqual([30, 100]);
+  });
+
+  it('saves codes in capitals, and finds a record only by the code as it is saved', async () => {
+    expect(await load('masterData', 'erp_item', 'Code,Name,Base Unit,Decimals\n lamp ,Lamp,piece,0\n')).toEqual({ created: 1, updated: 0, refused: [] });
+    await only('erp_item', { code: 'LAMP' });
+    expect(await load('masterData', 'erp_item', 'Code,Name,Base Unit,Decimals\nlamp,Desk Lamp,piece,0\n')).toEqual({ created: 0, updated: 0, refused: [[1, 'A record with this Code already exists']] });
+    expect(await load('masterData', 'erp_item_unit', 'Item,Unit,Holds (Base Units)\nlamp,box,4\n')).toEqual({ created: 0, updated: 0, refused: [[1, expect.stringContaining('lamp')]] });
+    expect((await only('erp_item', { code: 'LAMP' })).name).toBe('Lamp');
+  });
+
+  it('refuses a batch and an item group that are there already', async () => {
+    const batches = [`Item,Batch Number,Expires On\nGLUE,TWICE,2027-03-31\n`, { mapping: { Item: 'item', 'Batch Number': 'batch_number', 'Expires On': 'expires_on' } }] as const;
+    const groups = ['Name\nTwice\n', { mapping: { Name: 'name' } }] as const;
+    for (const [object, [csv, how]] of [['erp_batch', batches], ['erp_item_group', groups]] as const) {
+      expect(await load('masterData', object, csv, how)).toEqual({ created: 1, updated: 0, refused: [] });
+      expect(await load('masterData', object, csv, how)).toEqual({ created: 0, updated: 0, refused: [[1, expect.stringContaining('already exists')]] });
+    }
+  });
+
+  it('takes a unit by its names in capital or small letters, and by its code', async () => {
+    const units = { piece: 'H87', Pieces: 'H87', KG: 'KGM', litre: 'LTR', Liters: 'LTR', 'Square Metre': 'MTK', m: 'MTR', 'US gallon': 'GLL', H87: 'H87', h87: 'H87', [UNITS.pail]: UNITS.pail };
+    const rows = Object.keys(units).map((unit, i) => `U${i},Unit ${i},${unit},0`);
+    expect(await load('masterData', 'erp_item', ['Code,Name,Base Unit,Decimals', ...rows].join('\n'))).toEqual({ created: rows.length, updated: 0, refused: [] });
+    for (const [i, code] of Object.values(units).entries()) expect((await only('erp_item', { code: `U${i}` })).base_unit, rows[i]).toBe(code);
+  });
+
+  it('holds to the rules of the app, row by row', async () => {
+    await load('masterData', 'erp_item', 'Code,Name,Base Unit,Decimals,Barcode\nTRAY,Tray,piece,0,888\n');
+    await room.receive('MAIN', [{ item: 'DESK', quantity: 1 }]);
+    const items = await load('masterData', 'erp_item', 'Code,Name,Base Unit,Decimals,Barcode\nLID,Lid,piece,0,888\nDESK,Desk,kg,0,\nCUP,Cup,piece,0,889\n');
+    expect(items).toMatchObject({ created: 1, updated: 0 });
+    expect(items.refused).toEqual([
+      [1, 'The barcode 888 already belongs to TRAY.'],
+      [2, expect.stringMatching(/^DESK has already moved in stock/)],
+    ]);
+    expect((await load('masterData', 'erp_item_unit', 'Item,Unit,Holds (Base Units)\nTRAY,piece,1\n')).refused).toEqual([
+      [1, 'This is already the base unit of TRAY. Add only the other units it is handled in.'],
+    ]);
+    expect((await load('clerk', 'erp_item', 'Code,Name,Base Unit,Decimals\nBOWL,Bowl,piece,0\n')).created).toBe(0);
+  });
+});
+
+describe('Opening stock', () => {
+  it('1,200 lines are imported once and posted as three receipts', { timeout: 300_000 }, async () => {
+    await room.empty();
+    // Every line has a quantity of its own. 100 items take turns, so that the test does not create 1,200 of them.
+    const items = Array.from({ length: 100 }, (_, i) => `STOCK-${i}`);
+    expect(await load('masterData', 'erp_item', ['Code,Name,Base Unit,Decimals', ...items.map((code) => `${code},${code},piece,0`)].join('\n'))).toMatchObject({ created: 100 });
+    for (const code of items) room.know(code, (await only('erp_item', { code })).id);
+    const receipts: Record<string, any>[] = [];
+    for (let i = 0; i < 3; i++)
+      receipts.push(await room.create('manager', 'erp_stock_movement', { movement_type: 'receipt', reason: 'opening_stock', to_warehouse: room.idOf('SHOP'), movement_date: day(-1) }));
+
+    const lines = Array.from({ length: 1200 }, (_, i) => `${receipts[Math.floor(i / 500)].movement_number},${items[i % 100]},${i + 1},2.5`);
+    expect(await load('manager', 'erp_stock_movement_line', ['Movement,Item,Quantity,Unit Cost', ...lines].join('\n'))).toEqual({ created: 1200, updated: 0, refused: [] });
+    for (const { id } of receipts) expect(await room.post(id, 'manager')).toMatchObject({ ok: true });
+
+    const counts: number[] = [];
+    for (const { id } of receipts) counts.push((await room.rows('erp_stock_ledger', { source_record: id })).length);
+    expect(counts).toEqual([500, 500, 200]);
+    // STOCK-0 is on lines 1, 101, … 1101: twelve lines, 12 × 1 + 100 × (0 + 1 + … + 11) = 6,612. Every next item has 12 more.
+    const onHand = await room.onHand();
+    expect(items.map((code) => onHand[`${code} SHOP`])).toEqual(items.map((_, i) => 6612 + 12 * i));
+    await room.addsUp();
+  });
+});

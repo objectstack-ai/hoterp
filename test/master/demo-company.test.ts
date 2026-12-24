@@ -1,0 +1,38 @@
+import { afterAll, beforeAll, expect, it } from 'vitest';
+import { bootStack, type VerifyStack } from '@objectstack/verify';
+import config from '../../objectstack.config';
+
+// What a development server shows. `bootStack` creates no demo staff, so the two warehouses, which need a keeper, are left out here, and
+// so is the count of one of them. The last test writes them itself.
+const KEPT = ['erp_warehouse', 'erp_stock_count', 'erp_stock_count_line'];
+let stack: VerifyStack;
+beforeAll(async () => {
+  stack = await bootStack({ ...config, data: config.data!.filter(({ object }) => !KEPT.includes(object)) });
+});
+afterAll(() => stack?.stop());
+
+it('Maple Lane Furniture has its items, units and partners, and the rules accept every one of them', async () => {
+  const count = async (object: string) => (await stack.rows(object)).length;
+  expect([await count('erp_item'), await count('erp_supplier'), await count('erp_customer')]).toEqual([25, 8, 10]);
+  for (const { object, records } of config.data!.filter(({ object }) => ['erp_item_group', 'erp_item_unit'].includes(object)))
+    expect(await count(object), object).toBe(records.length);
+});
+
+it('is loaded by the development server only', () => {
+  expect(config.data!.map(({ object, env }) => [object, env])).toEqual(config.data!.map(({ object }) => [object, ['dev']]));
+});
+
+it('counts its shop: the lines are numbered, and those with a quantity have their moment', async () => {
+  const [admin] = await stack.rows('sys_user');
+  const ids = new Map<unknown, unknown>((await stack.rows('erp_item')).map(({ code, id }) => [code, id]));
+  // What the seed loader does with the names in the seeds.
+  const byId = (record: Record<string, unknown>) =>
+    Object.fromEntries(Object.entries(record).map(([field, value]) => [field, field === 'keeper' ? admin.id : (ids.get(value) ?? value)]));
+  for (const { object, records } of config.data!.filter(({ object }) => KEPT.includes(object)))
+    for (const row of await stack.seed(object, records.map(byId))) if (object === 'erp_warehouse') ids.set(row.code, row.id);
+
+  expect(await stack.rows('erp_stock_count')).toMatchObject([{ status: 'draft', warehouse: ids.get('STORE'), last_line_number: 7 }]);
+  const lines = await stack.rows('erp_stock_count_line');
+  expect(lines.map(({ line_number }) => line_number).sort()).toEqual([1, 2, 3, 4, 5, 6, 7]);
+  expect(lines.filter(({ counted_on }) => counted_on).map(({ counted_quantity }) => counted_quantity).sort()).toEqual([14, 3, 6]);
+});

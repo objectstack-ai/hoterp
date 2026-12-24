@@ -7,17 +7,13 @@ import { startApp, type Answer, type RunningApp, type User } from '../kit/app';
 const DOCUMENTS = 60;
 const later = (milliseconds: number) => new Promise((done) => setTimeout(done, milliseconds));
 
-describe.each([
-  { hooks: 'closedStates alone', guards: '0' },
-  { hooks: 'the hooks of the trial', guards: '1' },
-])('a document changed while it is posted, with $hooks', ({ guards }) => {
+describe('a document changed while it is posted', () => {
   let app: RunningApp;
   let clerk: User;
   let company: Awaited<ReturnType<typeof runCompany>>;
 
   beforeAll(async () => {
-    process.env.TRIAL_GUARDS = guards;
-    app = await startApp('test/trials/objectstack.config.ts');
+    app = await startApp('objectstack.config.ts');
     company = await runCompany(app);
     clerk = company.users.clerk;
     const { movement } = await draft('receipt', 100_000);
@@ -53,11 +49,9 @@ describe.each([
       }
     };
     await Promise.all([worker(), worker()]);
-    console.log(guards === '1' ? 'with hooks' : 'closedStates alone', JSON.stringify(result));
+    console.log(JSON.stringify(result));
     return result;
   };
-  const hold = (differ: number) => (guards === '1' ? expect(differ).toBe(0) : expect(differ).toBeGreaterThan(0));
-
   const REASONS = ['scrap', 'own_use', 'sample', 'other', 'sale'];
   const TEN = Array.from({ length: 10 }, (_, i) => i);
 
@@ -67,7 +61,7 @@ describe.each([
         await later(i * 25 + (round % 5) * 5);
         return clerk.call('PATCH', `/data/erp_stock_movement/${movement}`, { reason: REASONS[i % 5] });
       });
-    hold((await race(edits)).differ);
+    expect((await race(edits)).differ).toBe(0);
   });
   it('the quantity of a line', async () => {
     const edits = (_: string, line: string, round: number) =>
@@ -75,12 +69,12 @@ describe.each([
         await later(i * 25 + (round % 5) * 5);
         return clerk.call('PATCH', `/data/erp_stock_movement_line/${line}`, { quantity: 10 + i });
       });
-    hold((await race(edits)).differ);
+    expect((await race(edits)).differ).toBe(0);
   });
   it('a line deleted', async () => {
-    hold((await race((_, line, round) => [later((round % 30) * 8).then(() => clerk.call('DELETE', `/data/erp_stock_movement_line/${line}`))])).differ);
+    expect((await race((_, line, round) => [later((round % 30) * 8).then(() => clerk.call('DELETE', `/data/erp_stock_movement_line/${line}`))])).differ).toBe(0);
   });
   it('the whole movement deleted', async () => {
-    hold((await race((movement, _, round) => [later((round % 30) * 8).then(() => clerk.call('DELETE', `/data/erp_stock_movement/${movement}`))])).differ);
+    expect((await race((movement, _, round) => [later((round % 30) * 8).then(() => clerk.call('DELETE', `/data/erp_stock_movement/${movement}`))])).differ).toBe(0);
   });
 });
