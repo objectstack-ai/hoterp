@@ -1018,7 +1018,7 @@ Rule 53, *Upgrading*.
 NORTH has a confirmed order for 30 DESK promised for T+2, 10 of them reserved, and is put on hold. SOUTH's confirmed order for 15
 is promised for T+5. Both reserve *when confirmed*. 20 DESK are received and the job of rule 43 runs.
 
-**Answer.** SOUTH's order has 15 reserved, NORTH's still 10, and 5 are free. Home lists the 10. After *Approve credit* on NORTH's
+**Answer.** SOUTH's order has 15 reserved, NORTH's still 10, and 5 are free. The Accounts Overview lists the 10. After *Approve credit* on NORTH's
 order the next run gives it the 5.
 
 Rules 43, 85.

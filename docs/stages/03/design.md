@@ -363,8 +363,8 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     on the order lets it be confirmed, and holds until a later Confirm has a higher total. For a customer on hold no delivery is
     posted either, except on an approved order, and no issue with the reason sale; returns stay possible. A payment or a new limit
     needs nothing else. The job of rule 43 passes over the orders of a customer on hold that are not approved; *Reserve* by hand
-    and goods bought for the order (rule 45) still reserve. What they hold already stays until it is released, and Home of
-    Accounts and of Sales lists it.
+    and goods bought for the order (rule 45) still reserve. What they hold already stays until it is released, and the
+    overviews of Accounts and of Sales list it.
 
 **Closing**
 
@@ -490,7 +490,7 @@ sees margins. "Read" is without them for everybody else.
   item's value by quantity, by *Sharing an amount* in order of warehouse code.
 - **Reports**, each for a chosen day or period, so that they add up to the figures a closing stored: stock value on a day,
   received and not billed, billed and not here, margins by customer, item and month, ageing on a day.
-- **Home of Accounts:** to bill, overdue on both sides, drafts waiting, deposits to give back, costs missing, costs added to goods
+- **Accounts Overview**, first under its menu group and what the people of Accounts see first after sign-in: to bill, overdue on both sides, drafts waiting, deposits to give back, costs missing, costs added to goods
   that are gone, bill lines credited short, stock reserved for customers on hold.
 - Entering a payment, looking up a customer's balance and photographing a supplier's bill work on a phone.
 - **To print:** bill, credit, deposit request, statement (with the overdue ones marked, as a reminder), receipt for a payment. A
@@ -632,8 +632,8 @@ The stage is agreed once and built and accepted in four parts, each of which can
 - **3D Export:** the standard spreadsheets, the cost journal and the file for QuickBooks Online.
 
 **The skeleton PR** of this stage writes files that the skeletons of other stages write too: the movement and its line, Post and
-Reverse of a movement, Confirm of both orders, the orders, item, item group, customer and supplier, Settings, menu, Home,
-permission sets, positions and every `index.ts`. Skeleton PRs land one after the other, never at the same time, and each takes
+Reverse of a movement, Confirm of both orders, the orders, item, item group, customer and supplier, Settings, menu, the page after
+sign-in, permission sets, positions and every `index.ts`. Skeleton PRs land one after the other, never at the same time, and each takes
 main in first. This one lands after that of production's main part (4A).
 
 ## Speed the stage is held to
