@@ -72,7 +72,7 @@ describe('Machines, plans and maintenance jobs', () => {
   });
 
   it('the machine of a job, a plan and a standstill stays, and so does what a job has from its plan', async () => {
-    const plan = await room.plan({ machine: 'LIFT' });
+    const plan = await room.plan({ machine: 'LIFT', first_due_on: day(3), days_before: 3 });
     const job = await room.job({ machine: 'LIFT' });
     const planned = await room.asSystem('erp_maintenance_job', { equipment: room.idOf('LIFT'), plan: plan.id, plan_job_number: 1, kind: 'maintenance', subject: plan.name, due_on: day(3) });
     for (const [object, id] of [['erp_maintenance_plan', plan.id], ['erp_maintenance_job', job.id], ['erp_maintenance_job', planned.id]]) {
@@ -255,6 +255,7 @@ describe('Machines, plans and maintenance jobs', () => {
       expect(await save('clerk', 'erp_stock_movement', back.id, { equipment, maintenance_job })).toMatchObject({ ok: true });
       expect(await named(back.id)).toEqual([null, null]);
       // A machine that rests may still be named: parts come back after it is retired.
+      await room.asSystem('erp_maintenance_job', { id: maintenance_job, status: 'done' }); // it rests only without an unfinished job
       await room.asSystem('erp_equipment', { id: equipment, active: false });
       expect(await save('clerk', 'erp_stock_movement', back.id, { reason: 'brought_back', equipment })).toMatchObject({ ok: true });
       expect(await named(back.id)).toEqual([equipment, null]);
