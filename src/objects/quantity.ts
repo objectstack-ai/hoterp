@@ -19,3 +19,14 @@ export const atMostFiveDecimals = (field: string, subject: string) => ({
   },
   message: `${subject} has more than 5 decimals. Enter at most 5.`,
 });
+
+/** The same for what has two decimals at most, such as the run of a machine. */
+export const atMostTwoDecimals = (field: string, subject: string) => ({
+  name: `erp_${field}_decimals`,
+  type: 'script' as const,
+  condition: {
+    dialect: 'cel' as const,
+    source: `has(record.${field}) && record.${field} != null && !matches(string(double(record.${field})), '^-?[0-9]+([.][0-9]{1,2})?$')`,
+  },
+  message: `${subject} has more than 2 decimals. Enter at most 2.`,
+});

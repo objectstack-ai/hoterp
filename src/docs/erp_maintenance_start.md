@@ -1,7 +1,7 @@
 ---
 title: The First Machines
 description: How to load your machines and the maintenance calendar you keep today, and what everybody finds in HotERP afterwards.
-order: 7
+order: 8
 ---
 
 # The First Machines
@@ -36,14 +36,15 @@ Vehicles
 Under **Equipment**.
 
 ```csv
-Code,Name,Group,Place,Maintained By,Maker,Model,Serial Number,Bought On,Supplier,Under Warranty Until,Note,Active
-SAW-1,Panel Saw,Saws,Hall 2,keeper@example.com,,,,2024-05-02,,2027-05-01,,yes
-VAN-1,Delivery Van,Vehicles,Yard,keeper@example.com,,,,,,,,yes
+Code,Name,Group,Place,Maintained By,Maker,Model,Serial Number,Bought On,Supplier,Under Warranty Until,Unit of the Meter,Note,Active
+SAW-1,Panel Saw,Saws,Hall 2,keeper@example.com,,,,2024-05-02,,2027-05-01,,,yes
+VAN-1,Delivery Van,Vehicles,Yard,keeper@example.com,,,,,,,kilometre,,yes
 ```
 
 - **Code** is yours to choose, such as the number on the plate. Write it in capitals: HotERP saves it that way.
 - **Maintained By** is the e-mail address of the person who is told when somebody reports a fault. It cannot be empty.
 - **Supplier** is the code of a supplier that is there already.
+- **Unit of the Meter** is for a machine whose meter you read, such as *hour* or *kilometre*. See [Meters and Plans by Run](./erp_maintenance_meters.md).
 - A row whose code is there already changes that machine.
 
 ## Plans
@@ -51,15 +52,18 @@ VAN-1,Delivery Van,Vehicles,Yard,keeper@example.com,,,,,,,,yes
 Under **Plans**. One row for everything that comes back on one machine: the yearly inspection of the forklift is one plan, changing its battery another.
 
 ```csv
-Machine,Name,Every,Unit of Time,Counted From,First Due On,Make the Job Days Before,Technician,Certificate Required,Instructions,Active
-SAW-1,Change the Blade,2,Months,When It Was Done,2027-01-15,3,,no,,no
-VAN-1,Yearly Inspection of the Van,1,Years,Fixed Dates,2027-03-31,14,,yes,Book it with the garage.,no
+Machine,Name,Every,Unit of Time,Counted From,First Due On,Make the Job Days Before,Or Every Run Of,First Due at the Run,Make the Job at Less Run,Technician,Certificate Required,Instructions,Active
+SAW-1,Change the Blade,2,Months,When It Was Done,2027-01-15,3,,,,,no,,no
+VAN-1,Yearly Inspection of the Van,1,Years,Fixed Dates,2027-03-31,14,,,,,yes,Book it with the garage.,no
+VAN-1,Oil Change of the Van,1,Years,When It Was Done,2027-06-30,14,10000,40000,500,,no,,no
 ```
 
 - **First Due On** is the next date in your calendar. You do not enter when it was done last. A date that has passed is allowed: its job
   is overdue at once.
 - **Unit of Time** is *Days*, *Weeks*, *Months* or *Years*.
 - **Counted From** is *Fixed Dates* for an inspection whose date stays when it is done late, and *When It Was Done* for everything else.
+- **Or Every Run Of** is for work that goes by the meter, in its unit. **First Due at the Run** cannot be empty as long as the meter has not been read, and
+  every machine starts without a reading. For work that goes by the meter alone, leave **Every**, **Unit of Time** and **First Due On** empty.
 - **Technician** is an e-mail address. Leave it empty for the person who maintains the machine.
 - ⚠ **Active: write `no` for now.** An active plan whose day has come gets its job at the next check, a quarter past every hour, and a job takes over the steps and parts
   that the plan has at that moment. Steps you load later are only in the jobs after it.
@@ -93,17 +97,19 @@ Change the Blade,BLADE-300,1,piece
 Look at two or three plans. Then write `yes` under **Active** in your file of plans and import it once more. At the next quarter past the hour HotERP makes the
 jobs of the plans that are due, and tells the technicians. **Coming Up** shows what follows.
 
+Enter one [reading](./erp_maintenance_meters.md#entering-a-reading) for each machine whose plans go by its meter: without one they make no jobs.
+
 ## What Everybody Finds
 
 Technicians and maintenance managers begin at **Maintenance → Overview** when they open HotERP on a computer. On a phone it is in the menu.
 
 | Under **Maintenance** | What it shows |
 |---|---|
-| Overview | How many machines stand still, how many repairs are open and how many jobs are overdue. Press a number to see which. A job can be in two of them. |
+| Overview | How many machines stand still, how many repairs are open, how many jobs are overdue, and how many meters nobody has read for 30 days. Press a number to see which. A job can be in two of them. |
 | My Maintenance Jobs | What is assigned to you and not finished: first the jobs of machines that stand still, under a heading of their own, then what is overdue, then by the day it is planned for. |
 | Calendar | The jobs by **Planned For**, for everybody or one person. On a phone choose **Day**, because a month has no room for words there. |
 | Coming Up | The plans by the day they are due next, also those that have no job yet. |
-| Equipment | The machines. The page of a machine says since when it stands still, how long and by whom it is under warranty, and what is not finished. Its plans, past jobs, standstills and parts are beside it. |
+| Equipment | The machines. The page of a machine says since when it stands still, how long and by whom it is under warranty, and what is not finished. Its plans, past jobs, standstills, readings and parts are beside it. |
 
 **A period in a report needs both days**, the first and the last. Without a period a report counts everything.
 

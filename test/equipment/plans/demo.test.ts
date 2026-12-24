@@ -16,9 +16,21 @@ describe('The machines of Maple Lane Furniture', () => {
   afterAll(() => stack?.stop());
 
   it('every machine, plan, step and part is there', async () => {
-    for (const { object, records } of maintenancePlans.filter(({ object }) => /^erp_(equipment|maintenance)/.test(object)))
+    for (const { object, records } of maintenancePlans.filter(({ object }) => /^erp_(equipment|maintenance|meter)/.test(object)))
       expect(await stack.rows(object), object).toHaveLength(records.length);
     expect(await stack.rows('erp_equipment')).toHaveLength(10);
+  });
+
+  it('three have meters that show their newest reading, and plans that go by them', async () => {
+    const date = (value: unknown) => (value == null ? null : String(value).slice(0, 10));
+    const machines = (await stack.rows('erp_equipment')).filter(({ meter_needed }) => meter_needed);
+    expect(machines.map((machine) => [machine.code, machine.meter_unit, Number(machine.meter_run), date(machine.meter_read_on)]).sort()).toEqual([
+      ['COMP-1', 'HUR', 5630, day(-41)], ['SAW-1', 'HUR', 8420, day(-8)], ['VAN-1', 'KMT', 37_020, day(-3)],
+    ]);
+    const plans = (await stack.rows('erp_maintenance_plan')).filter(({ every_run }) => every_run != null);
+    expect(plans.map(({ name, next_due_run, next_due_on }) => [name, Number(next_due_run), date(next_due_on)]).sort()).toEqual([
+      ['Check the Valves of the Compressor', 6000, null], ['Grease the Spindle of the Saw', 8500, null], ['Oil Change of the Van', 40_000, day(160)],
+    ]);
   });
 
   it('the first check makes the jobs that are due, each with the steps and parts of its plan', async () => {

@@ -40,9 +40,17 @@ export const CheckMaintenance = defineJob({
         }
       };
 
+      /** How much the machines of these plans or jobs have run, by the id of the machine. */
+      const runsOf = async (rows) => {
+        const ids = [...new Set(rows.map((row) => row.equipment))];
+        const machines = ids.length ? await ctx.api.object('erp_equipment').find({ where: { id: { $in: ids } }, fields: ['id', 'meter_run'], limit: 1000 }) : [];
+        return new Map(machines.map((machine) => [machine.id, machine.meter_run]));
+      };
+
       const due = [];
-      await inPages('erp_maintenance_plan', { active: true, equipment: { active: true } }, ['name', 'equipment', 'next_due_on', 'days_before'], async (plans) => {
-        const now = plans.filter((plan) => isDue(plan, today));
+      await inPages('erp_maintenance_plan', { active: true, equipment: { active: true } }, ['name', 'equipment', 'next_due_on', 'days_before', 'next_due_run', 'run_before'], async (plans) => {
+        const runs = await runsOf(plans.filter((plan) => plan.next_due_run != null));
+        const now = plans.filter((plan) => isDue(plan, today, runs.get(plan.equipment)));
         if (!now.length) return;
         const theirs = await Jobs.find({ where: { plan: { $in: now.map((plan) => plan.id) }, status: unfinished }, fields: ['id', 'plan'], limit: 1000 });
         const haveOne = new Set(theirs.map((job) => job.plan));
@@ -53,11 +61,11 @@ export const CheckMaintenance = defineJob({
         [due[i], due[other]] = [due[other], due[i]];
       }
       let failure;
-      for (const { id: plan, name: subject, equipment, next_due_on } of due) {
+      for (const { id: plan, name: subject, equipment, next_due_on, next_due_run } of due) {
         if (Date.now() - begun > 480_000) break;
         if (await Jobs.findOne({ where: { plan, status: unfinished }, fields: ['id'] })) continue;
         try {
-          await Jobs.insert({ plan, equipment, subject, due_on: String(next_due_on).slice(0, 10) });
+          await Jobs.insert({ plan, equipment, subject, due_on: next_due_on ? String(next_due_on).slice(0, 10) : null, due_run: next_due_run });
         } catch (error) {
           if (${JSON.stringify(SOMEBODY_WAS_FASTER)}.includes(error?.code)) continue;
           ctx.log.error('No maintenance job was made of the plan ' + subject + ' (' + plan + '): ' + (error?.message ?? error?.code));
@@ -66,14 +74,23 @@ export const CheckMaintenance = defineJob({
       }
 
       // One job at a time, so that it never holds one while it waits for another that a standstill is writing. The condition is the whole rule: the job may have been finished since.
+      const written = (overdue) => ({ overdue, overdue_since: overdue ? new Date().toISOString() : null });
       const late = { $lt: today };
       for (const [overdue, due_on] of [[true, { due_on: late }], [false, { $or: [{ due_on: null }, { due_on: { $gte: today } }] }]]) {
-        const wrong = { status: unfinished, overdue: !overdue, ...due_on };
+        const wrong = { status: unfinished, overdue: !overdue, due_run: null, ...due_on };
         await inPages('erp_maintenance_job', wrong, [], async (jobs) => {
-          for (const { id } of jobs)
-            await Jobs.update({ overdue, overdue_since: overdue ? new Date().toISOString() : null }, { multi: true, where: { ...wrong, id } });
+          for (const { id } of jobs) await Jobs.update(written(overdue), { multi: true, where: { ...wrong, id } });
         });
       }
+      // One that is due at a run is overdue once the machine has run more than that. A condition cannot compare it with its machine.
+      await inPages('erp_maintenance_job', { status: unfinished, due_run: { $ne: null } }, ['equipment', 'due_on', 'due_run', 'overdue'], async (jobs) => {
+        const runs = await runsOf(jobs);
+        for (const { id, equipment, due_on, due_run, overdue } of jobs) {
+          const run = runs.get(equipment);
+          const now = Boolean(due_on && String(due_on).slice(0, 10) < today) || (run != null && Number(run) > Number(due_run));
+          if (now !== Boolean(overdue)) await Jobs.update(written(now), { multi: true, where: { id, status: unfinished, overdue: !now } });
+        }
+      });
       {${tellOverdue}}
       {${hoursSoFar}}
       if (failure) throw failure;

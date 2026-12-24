@@ -1,5 +1,7 @@
+import { P } from '@objectstack/spec';
 import { defineHook } from '@objectstack/spec/data';
 import { BY_PERSON, itemOfPart, lineOf, PLAN_PARTS, PLAN_STEPS } from '../maintenance/guards.js';
+import { machineNeedsMeter } from '../maintenance/meters.js';
 import { partOfPlan } from '../maintenance/parts.js';
 import { planSaved, roomOnPlan } from '../maintenance/plans.js';
 import { refusals } from '../posting/refusals.js';
@@ -13,9 +15,27 @@ export const KeepMaintenancePlan = defineHook({
   label: 'A plan knows when it is next due',
   object: 'erp_maintenance_plan',
   events,
-  refusals: refusals('PLAN_KEEPS_JOBS', 'DOCUMENT_BUSY'),
+  refusals: refusals('PLAN_KEEPS_JOBS', 'MACHINE_WITHOUT_METER', 'FIRST_RUN_MISSING', 'DOCUMENT_BUSY'),
   runAs: 'system', // next due is read-only for a person
   body: { language: 'js', source: BY_PERSON + planSaved, capabilities, timeoutMs: 30_000 },
+});
+
+/** Whether a plan of the machine goes by its meter. After an update only when that may have changed: every Finish writes on the plan too. */
+const byMeter = {
+  object: 'erp_maintenance_plan',
+  onError: 'abort' as const,
+  runAs: 'system' as const,
+  body: { language: 'js' as const, source: machineNeedsMeter, capabilities, timeoutMs: 30_000 },
+};
+export const DeletedPlanNeedsNoMeter = defineHook({
+  ...byMeter, name: 'erp_maintenance_plan_by_meter_deleted', label: 'A machine knows that a plan by its meter is gone', events: ['afterDelete'],
+});
+export const MachineNeedsMeter = defineHook({
+  ...byMeter,
+  name: 'erp_maintenance_plan_by_meter',
+  label: 'A machine knows whether a plan goes by its meter',
+  events: ['afterInsert', 'afterUpdate'],
+  condition: P`previous == null || record.active != previous.active || (has(record.every_run) ? record.every_run : null) != (has(previous.every_run) ? previous.every_run : null)`,
 });
 
 /** The places of a plan's steps and parts. ⛔ `partOfPlan` is card 6's. */

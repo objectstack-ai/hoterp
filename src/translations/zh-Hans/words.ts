@@ -9,7 +9,8 @@
  * report, 开工 start, 合格 good, 报废 scrapped, 欠扣 owed, 生产计划 Production, 车间 Shop Floor, 领料员 Fetches Materials.
  * Of maintenance: 设备 machine and equipment,
  * 维护计划 maintenance plan, 维护工单 maintenance job, 维护 maintenance and 维修 repair, 步骤 step, 备件 part, 领用 taken, 退回 brought back, 停机 standstill,
- * 恢复运行 runs again, 报障 report a fault, 到期日 due on, 逾期 overdue, 技术员 technician, 设备主管 maintenance manager, 维护负责人 maintained by, 外协 outside work.
+ * 恢复运行 runs again, 报障 report a fault, 到期日 due on, 逾期 overdue, 技术员 technician, 设备主管 maintenance manager, 维护负责人 maintained by, 外协 outside work,
+ * 表计 meter, 表计单位 unit of the meter, 读数 reading, 运行量 run, 累计运行量 run in all, 更换表计 replace meter, 更正读数 correct reading.
  */
 export const REASONS = {
   purchase: '采购',
@@ -50,3 +51,4 @@ export const PARTY = {
 
 /** The message of `atMostFiveDecimals` in src/objects/quantity.ts. */
 export const atMostFiveDecimals = (subject: string) => ({ message: `${subject}最多保留 5 位小数，请修改。` });
+export const atMostTwoDecimals = (subject: string) => ({ message: `${subject}最多保留 2 位小数，请修改。` });

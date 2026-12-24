@@ -28,6 +28,7 @@ const NAMES: Record<string, string[]> = {
   MTR: ['metre', 'metres', 'meter', 'meters', 'm'],
   CMT: ['centimetre', 'centimetres', 'centimeter', 'centimeters', 'cm'],
   MMT: ['millimetre', 'millimetres', 'millimeter', 'millimeters', 'mm'],
+  KMT: ['kilometre', 'kilometres', 'kilometer', 'kilometers', 'km'],
   INH: ['inch', 'inches', 'in'],
   FOT: ['foot', 'feet', 'ft'],
   YRD: ['yard', 'yards', 'yd'],
