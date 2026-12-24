@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { UNITS } from '../fixtures/stock-company';
 import { runOrderroom } from '../orders/orderroom';
 import type { User } from '../kit/app';
+import { openForm } from './line-grid';
 import { openAs } from './sign-in';
 
 let room: Awaited<ReturnType<typeof runOrderroom>>;
@@ -32,7 +33,12 @@ const choose = async (line: Locator, picker: number, name: string) => {
   await line.getByRole('cell').filter({ has: page.getByRole('button', { name: 'Browse all records' }) }).nth(picker).getByRole('button').first().click();
   await page.getByRole('option', { name }).click();
 };
-const edit = (page: Page, object: string, id: string) => page.goto(`${room.app.origin}/_console/apps/app.objectstack.hoterp/${object}/record/${id}/edit`);
+/** The saved lines come after the page, and replace a line that was added before them: objectstack-ai/objectstack#44936. So this waits for them. */
+const edit = async (page: Page, object: string, id: string) => {
+  const lines = page.waitForResponse((response) => response.url().includes(`/data/${object}_line?`) && response.url().includes('sort='));
+  await page.goto(`${room.app.origin}/_console/apps/app.objectstack.hoterp/${object}/record/${id}/edit`);
+  await (await lines).finished();
+};
 
 // The grid copies the fields that a line and the record chosen on it have in common, unless the column says no.
 test('a purchase order line for a sales order line takes nothing from it, not its price either', async ({ page }) => {
@@ -79,4 +85,31 @@ for (const [object, party, code] of [['erp_purchase_receipt', 'supplier', 'MILL'
     await choose(line, 0, (object === 'erp_delivery' ? sold : bought).number);
     await expect(line.getByRole('textbox', { name: 'Unit' })).toHaveValue(UNITS.box);
     await expect(line.getByRole('spinbutton', { name: 'Quantity' })).toHaveValue('');
+  });
+
+// So nothing is confirmed or posted while something is not saved: src/pages/lines.ts.
+for (const [object, lineObject, parent] of [
+  ['erp_sales_order', 'erp_sales_order_line', 'sales_order'], ['erp_purchase_order', 'erp_purchase_order_line', 'purchase_order'],
+  ['erp_delivery', 'erp_delivery_line', 'delivery'], ['erp_purchase_receipt', 'erp_purchase_receipt_line', 'purchase_receipt'],
+] as const)
+  test(`${object}: Edit opens head and lines in a window, and the page has the lines to read`, async ({ page }) => {
+    const side = object === 'erp_sales_order' || object === 'erp_delivery' ? 'sales' : 'purchase';
+    const party = side === 'sales' ? 'NORTH' : 'MILL';
+    const order = object.endsWith('_order');
+    const { id } = order
+      ? await room.draftOrder(side, { with: party, lines: [{ item: 'DESK', quantity: 2 }] }, both)
+      : await room.create('clerk', object, { [side === 'sales' ? 'customer' : 'supplier']: room.idOf(party), warehouse: room.idOf('MAIN') });
+    if (!order) await room.create('clerk', lineObject, { [parent]: id, order_line: (side === 'sales' ? sold : bought).lines[0], quantity: 2, unit: UNITS.box });
+    await openAs(page, room.app, order ? both : room.users.clerk, `${object}/record/${id}`);
+    const main = page.getByRole('main');
+    await expect(main.getByRole('row').filter({ hasText: order ? 'Desk' : 'Screw' })).toBeVisible();
+    await expect(main.getByRole('spinbutton')).toHaveCount(0);
+
+    const form = await openForm(page, {});
+    const quantity = form.getByRole('spinbutton', { name: 'Quantity' }).first();
+    await expect(quantity).toHaveValue('2');
+    await quantity.fill('3');
+    await form.getByRole('button', { name: 'Update' }).click();
+    await expect.poll(async () => (await room.rows(lineObject, { [parent]: id })).map((line) => Number(line.quantity))).toEqual([3]);
+    await expect(form).toBeHidden();
   });

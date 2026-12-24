@@ -11,7 +11,7 @@ export const erp_supplier_item: ObjectTranslationData = {
     supplier: { label: '供应商', relatedListTitle: '物料' },
     supplier_code: { label: '对方编码', help: '供应商对该物料的编码，会打印在订单上。' },
     unit: { label: '单位', help: '价格所对应的单位。' },
-    currency: { label: '币种', help: '三位字母代码，例如 CNY。填写价格时必须填写。' },
+    currency: { label: '币种', help: '三位字母代码，例如 CNY。填写价格后，必须同时填写币种。' },
     price: { label: '目前价格', help: '一个单位的不含税价格。采购订单的新明细行会先填入它。' },
   },
   _views: { default: { label: '全部供应商物料' } },

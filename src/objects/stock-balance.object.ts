@@ -1,6 +1,7 @@
 import { F } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 import { QUANTITY } from './quantity.js';
+import { storedItemCode } from './stored-item-code.js';
 
 /** A row stays when its stock is used up. The pages of an item, a warehouse and a batch leave it out, as the list does. */
 const IN_STOCK = { on_hand: { $ne: 0 } };
@@ -36,8 +37,9 @@ export const StockBalance = ObjectSchema.create({
       relatedListColumns: ['warehouse', 'batch', 'on_hand', 'expires_on'],
       relatedListFilter: IN_STOCK,
     },
-    // An item is shown by its name with the code beside it.
-    item_code: { type: 'formula', label: 'Item Code', returnType: 'text', expression: F`record.item.code` },
+    // An item is shown by its name with the code beside it. A copy, because a list is sorted by a stored column of its own object only.
+    // Posting writes it with a new row, and an item whose code changes writes it again.
+    item_code: { ...storedItemCode, required: true },
     warehouse: {
       type: 'lookup',
       label: 'Warehouse',
@@ -89,5 +91,5 @@ export const StockBalance = ObjectSchema.create({
       expression: F`has(record.batch) && record.batch != null ? record.batch : '-'`,
     },
   },
-  indexes: [{ fields: ['item', 'warehouse', 'batch_key'], unique: 'organization' }, { fields: ['warehouse'] }],
+  indexes: [{ fields: ['item', 'warehouse', 'batch_key'], unique: 'organization' }, { fields: ['warehouse'] }, { fields: ['item_code'] }],
 });
