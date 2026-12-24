@@ -33,6 +33,8 @@ FROM ghcr.io/objectstack-ai/objectstack:19.0.0
 # Not development, where an empty database is filled with the demo company.
 ENV NODE_ENV=production
 COPY --from=build --chown=node:node /app/dist/objectstack.json /srv/app/objectstack.json
+# Uploaded files. The volume of docker-compose.yml takes its owner from this directory: without it only root could write there.
+RUN mkdir -p /srv/app/.objectstack/data/uploads
 
 # OS_DATABASE_URL, OS_AUTH_SECRET, and OS_SECRET_KEY are injected at runtime —
 # never bake them into the image.
