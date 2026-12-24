@@ -8,6 +8,7 @@ export const erp_reorder_level: ObjectTranslationData = {
   fields: {
     name: { label: '名称' },
     item: { label: '物料' },
+    item_code: { label: '物料编码' },
     warehouse: { label: '仓库' },
     minimum: { label: '最低库存', help: '按物料的基本单位填写。可用数量低于它就是低库存。' },
     target: { label: '目标库存', help: '补货时补到这个数量。' },
