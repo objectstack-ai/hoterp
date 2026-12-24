@@ -81,6 +81,35 @@ describe('Master data with several people at once', () => {
     expect(outcomes([recoded, posted])).toEqual({ ok: 2 });
   });
 
+  // A refused receipt leaves balances at zero, which a deletion takes along. The test holds one of the two until both wait for a row.
+  it.each([
+    { what: 'item', object: 'erp_item' },
+    { what: 'warehouse', object: 'erp_warehouse' },
+  ])('deleting the $what beside its first posting: the posting goes on, and the deletion is refused in words', async ({ what, object }) => {
+    const code = `NEW-${what}`.toUpperCase();
+    room.know(code, (await room.create('masterData', object, { code, name: code, ...(what === 'item' ? { base_unit: UNITS.piece, decimals: 0, batch_tracked: true } : { keeper: (await room.rows('erp_warehouse'))[0].keeper }) })).id);
+    if (what === 'item') for (const batch of ['FIRST', 'SECOND']) await room.batch(code, batch);
+    const lines = what === 'item' ? ['FIRST', 'SECOND'].map((batch) => ({ item: code, batch, quantity: 5 })) : [{ item: await newItem(), quantity: 5 }, { item: await newItem(), quantity: 5 }];
+    const receipt = (date: string) => room.draft({ type: 'receipt', to: what === 'item' ? 'MAIN' : code, date, lines });
+    expect((await room.post((await receipt(day(-1))).id)).code).toBe('PERIOD_CLOSED');
+
+    const { query } = room.app.database;
+    const where = `${what} = '${room.idOf(code)}'`;
+    const [first, second] = await query<{ id: string }>(`select id from erp_stock_balance where ${where} order by ctid`);
+    await query(`update erp_stock_balance set id = 'a' || id where id = '${first.id}'`);
+    await query(`update erp_stock_balance set id = 'B' || id where id = '${second.id}'`);
+    const { id } = await receipt(day());
+    const held = query(`begin; select 1 from erp_stock_balance where id = 'a${first.id}' for update; select pg_sleep(3); commit`);
+    const [deleted, posted] = await Promise.all([
+      later(500).then(() => room.call('masterData', 'DELETE', `/data/${object}/${room.idOf(code)}`)),
+      later(1500).then(() => room.post(id)),
+      held,
+    ]);
+    expect(posted).toMatchObject({ ok: true });
+    expect(deleted).toMatchObject({ code: 'DELETE_RESTRICTED', message: expect.stringContaining('is still referenced by') });
+    expect((await room.rows('erp_stock_balance', { [what]: room.idOf(code) })).map(({ on_hand }) => Number(on_hand))).toEqual([5, 5]);
+  });
+
   it('The codes of two items change back and forth while forty people transfer and issue them', async () => {
     const parts = [await newItem(), await newItem()];
     for (const warehouse of ['MAIN', 'SHOP']) await room.receive(warehouse, parts.map((item) => ({ item, quantity: 1000 })));

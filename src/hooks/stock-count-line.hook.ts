@@ -29,7 +29,7 @@ export const KeepCountingMoment = defineHook({
   events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
   condition: P`previous == null ? (record.line_number == null || (record.counted_quantity != null && record.counted_on == null)) : record.system_quantity == previous.system_quantity`,
   runAs: 'system', // the status of the count is read-only for a person
-  refusals: refusals('JUST_POSTED', 'LINE_STAYS', 'DOCUMENT_BUSY', 'ITEM_MISSING', 'BARCODE_UNKNOWN', 'BARCODE_CONTRADICTS', 'ITEM_ALREADY_COUNTED'),
+  refusals: refusals('JUST_POSTED', 'LINE_STAYS', 'DOCUMENT_BUSY', 'LINE_WITHOUT_DOCUMENT', 'ITEM_MISSING', 'BARCODE_UNKNOWN', 'BARCODE_CONTRADICTS', 'ITEM_ALREADY_COUNTED'),
   body: {
     language: 'js',
     source: `
@@ -53,6 +53,7 @@ export const KeepCountingMoment = defineHook({
         if (tries === 100) throw { code: 'DOCUMENT_BUSY', params: { document } };
       }
       if (ctx.event === 'beforeDelete') return;
+      if (!id) throw { code: 'LINE_WITHOUT_DOCUMENT', reason: 'count' };
       if (previous) {
         previous = (await ctx.api.object('erp_stock_count_line').findOne({ where: { id: previous.id } })) || previous;
         line = { ...previous, ...ctx.input };

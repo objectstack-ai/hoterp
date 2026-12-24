@@ -169,6 +169,15 @@ describe('Opening stock', () => {
     expect(saved).toEqual([['SCR-4X30', 3, UNITS.box, 750], ['SCR-4X30', 4, UNITS.box, 1000], ['SCR-4X30', 8, UNITS.box, 2000]]);
   });
 
+  it('a file whose columns are not matched is refused row by row, and the reason says so', async () => {
+    const refused = (what: string) =>
+      [1, 2].map((row) => [row, `This line has no ${what.toLowerCase()}. If you import a file, its column ${what} is empty in this row, or the columns were not matched: assign them before you start the import.`]);
+    const file = 'Document,Product,Code,Lot,Pieces,Per\nSM-1,DESK,,,3,box\nSM-1,DESK,,,4,box\n';
+    expect(await load('manager', 'erp_stock_movement_line', file)).toEqual({ created: 0, updated: 0, refused: refused('Movement') });
+    // An import of a count has no mapping of its own: the wizard sends the columns that somebody assigned.
+    expect(await load('manager', 'erp_stock_count_line', 'Pieces\n3\n4\n', { mapping: { Pieces: 'counted_quantity' } })).toEqual({ created: 0, updated: 0, refused: refused('Count') });
+  });
+
   it('1,200 lines are imported once and posted as three receipts', { timeout: 300_000 }, async () => {
     await room.empty();
     // Every line has a quantity of its own. 100 items take turns, so that the test does not create 1,200 of them.
