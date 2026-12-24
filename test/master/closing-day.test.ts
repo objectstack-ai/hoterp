@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { bootStack, type VerifyStack } from '@objectstack/verify';
+import type { VerifyStack } from '@objectstack/verify';
+import { bootStack } from '../kit/boot';
 import config from '../fixtures/config';
 import { bootCompany, type Company, type Role } from '../fixtures/stock-company';
 

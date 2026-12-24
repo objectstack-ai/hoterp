@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { bootStack } from '@objectstack/verify';
+import { bootStack } from '../kit/boot';
 import config from '../fixtures/config';
 import { bootCompany, runCompany, UNITS, type Company, type Role } from '../fixtures/stock-company';
 import { startApp, type Answer, type User } from '../kit/app';

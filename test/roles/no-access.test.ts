@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { defineStack } from '@objectstack/spec';
-import { bootStack, type VerifyStack } from '@objectstack/verify';
+import type { VerifyStack } from '@objectstack/verify';
+import { bootStack } from '../kit/boot';
 import config from '../fixtures/config';
 import { bootCompany, type Company } from '../fixtures/stock-company';
 import { NOT_SERVED } from './not-served';
