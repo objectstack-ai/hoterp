@@ -124,7 +124,7 @@ export const tellStories = (title: string, { kinds, acts }: { kinds?: Partial<Re
       moments.push(at);
       const expected = play(model, step, moments, places);
       expect(ok, `step ${i}, ${JSON.stringify(step)}: the second calculation says ${JSON.stringify(expected)}`).toBe(expected.ok);
-      if (ok && step.do === 'post') posted++;
+      if (ok && ['post', 'post count', 'reverse'].includes(step.do)) posted++;
     }
     expect(posted).toBeGreaterThan(20);
 

@@ -73,8 +73,8 @@ describe('A draft count', () => {
       expect(await room.load(none.id)).toMatchObject({
         code: 'NOTHING_TO_LOAD', message: 'Nothing is on hand in MAIN, or nothing of this item group.',
       });
-      // Groups in a circle, which older data may have, do not make it run for ever.
-      await room.stack.kernel.getService<any>('objectql').update('erp_item_group', { id: furniture, parent_group: tables }, { context: { isSystem: true } });
+      // Groups in a circle, which two people can make at the same moment, do not make it run for ever. Here without the hook that refuses it.
+      await room.stack.kernel.getService<any>('objectql').update('erp_item_group', { id: furniture, parent_group: tables }, { context: { isSystem: true, skipAutomations: true } });
       await room.receive('SHOP', [{ item: 'SCREW', quantity: 1 }, { item: 'DESK', quantity: 1 }]);
       expect(await loadedInto((await room.loaded('SHOP', { item_group: tables })).id)).toEqual([[1, 'DESK'], [2, 'SCREW']]);
       await put('DESK', null);
@@ -142,9 +142,20 @@ describe('A draft count', () => {
       const scan = (barcode: string) => room.addLine(id, { barcode, counted_quantity: 2 });
       expect(await lineById(idOfAdded(await scan('4006381333931')))).toMatchObject({ item: room.idOf('DESK'), barcode: null });
       expect(await lineById(idOfAdded(await scan('96385074')))).toMatchObject({ item: room.idOf('SCREW'), barcode: null, counted_quantity: 2 });
-      expect(await scan('0000')).toMatchObject({ status: 400, message: 'Line 3: no item or unit has the barcode 0000.' });
+      expect(await scan(' 0000 ')).toMatchObject({ status: 400, message: 'Line 3: no item or unit has the barcode 0000.' });
       expect(await scan('4006381333931')).toMatchObject({ message: 'DESK is already on line 1 of this count. Enter the quantity there.' });
       expect(await room.addLine(id, { counted_quantity: 1 })).toMatchObject({ status: 400, message: 'Line 3: choose an item, or scan its barcode.' });
+      expect(await scan('  ')).toMatchObject({ status: 400, message: 'Line 3: choose an item, or scan its barcode.' });
+
+      // As it was scanned, but for the spaces around it.
+      await room.call('masterData', 'PATCH', `/data/erp_item/${room.idOf('OIL')}`, { barcode: 'Ab77' });
+      expect(await scan('AB77')).toMatchObject({ status: 400, message: 'Line 3: no item or unit has the barcode AB77.' });
+      expect(await lineById(idOfAdded(await scan(' Ab77 ')))).toMatchObject({ item: room.idOf('OIL'), barcode: null });
+    });
+
+    it('on a count: a line without one is refused in words of the platform', async () => {
+      const line = { item: room.idOf('DESK'), counted_quantity: 1 };
+      expect(await room.call('clerk', 'POST', '/data/erp_stock_count_line', line)).toMatchObject({ status: 400, message: expect.stringContaining('Count is required') });
     });
 
     it('with an item and batch once', async () => {
