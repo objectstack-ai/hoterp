@@ -843,15 +843,16 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
 
   /**
    * Rules 47 and 49: what is still to order or to request for a reorder level, and the drafts that ask for some of it: draft requests,
-   * and orders never confirmed whose line names no request line, because what is requested is in *projected* already.
+   * and lines of draft orders that were never confirmed and name no request line, because what is requested is in *projected* already. A line added to an
+   * order that was reopened is one of these.
    */
   const lowQuantity = ({ item, warehouse }: { item: string; warehouse: string }) => {
     const level = known(stock.levels.get(keyOf(item, warehouse)), `the reorder level of ${item} in ${warehouse}`);
     const step = stepOf(itemOf(item));
     const drafts = [
       ...allLines('purchase')
-        .filter(({ order }) => order.status === 'draft' && order.firstConfirmedAt === null)
-        .filter(({ line }) => line.request === null && line.item === item && line.warehouse === warehouse)
+        .filter(({ order, line }) => order.status === 'draft' && !line.confirmed && line.request === null)
+        .filter(({ line }) => line.item === item && line.warehouse === warehouse)
         .map(({ order, line }) => ({ id: order.id, base: baseOf(line) ?? 0n })),
       ...requests.asking(item, warehouse),
     ];

@@ -14,6 +14,7 @@ beforeEach(begin);
 const named = (request: string, line = 1) => ({ request: { request, line } });
 const quantitiesOf = (order: string) => model.order(order).lines.map(({ item, quantity, unit }) => [item, quantity, unit]);
 const askedFor = (request: string) => model.request(request).lines.map(({ item, quantity, unit }) => [item, quantity, unit]);
+const lines = (request: string, ...numbers: number[]) => numbers.map((line) => ({ request, line }));
 const EMPLOYEE = { by: ['employee'] satisfies PermissionSet[], who: 'Employee 1' };
 
 describe('the worked examples', () => {
@@ -341,8 +342,6 @@ describe('rule 46: a request and its lines', () => {
 });
 
 describe('rule 47: Order on request lines', () => {
-  const lines = (request: string, ...numbers: number[]) => numbers.map((line) => ({ request, line }));
-
   it('makes one order for several requests, and leaves out what cannot be ordered', () => {
     model.saveItem({ ...ITEMS.SCREW, supplier: 'MILL' });
     model.saveItem({ ...ITEMS.OIL, supplier: 'PAINTCO' });
@@ -361,7 +360,7 @@ describe('rule 47: Order on request lines', () => {
     expect(model.orderRequested(lines('A', 3), 'Q', { supplier: 'PAINTCO' })).toEqual(refusedBy(29));
   });
 
-  it('takes off what orders never confirmed hold, with what their unit holds now', () => {
+  it('takes off what lines never confirmed hold, with what their unit holds now', () => {
     requested('R', [['SCREW', 1000]]);
     buy('P', [['SCREW', 2, { unit: 'box', ...named('R') }]]);
     model.saveUnit('SCREW', 'box', 250);
@@ -370,6 +369,18 @@ describe('rule 47: Order on request lines', () => {
     expect(model.orderRequested(lines('R', 1), 'X', { supplier: 'MILL' })).toEqual({
       ok: true, made: [], drafts: ['P', 'Q-1'], leftLines: [{ request: 'R', line: 1, why: 'nothing left to order' }],
     });
+  });
+
+  it('takes off a line that was added to a reopened order', () => {
+    requested('R', [['DESK', 10]]);
+    bought('P', [['DESK', 4, named('R')]]);
+    reopen('P');
+    change('P', (lines) => [...lines, { item: 'DESK', quantity: 5, warehouse: 'MAIN', ...named('R') }]);
+    expect(stillAsked('R')).toEqual(['4', '6']);
+    model.orderRequested(lines('R', 1), 'Q', { supplier: 'MILL' });
+    expect(quantitiesOf('Q-1')).toEqual([['DESK', '1', 'piece']]);
+    expect([model.confirm('P'), model.confirm('Q-1')]).toEqual([OK, OK]);
+    expect(stillAsked('R')).toEqual(['10', '0']);
   });
 
   it('orders a service without a warehouse', () => {
@@ -396,6 +407,17 @@ describe('rule 47: Order on request lines', () => {
     expect(quantitiesOf('P-1')).toEqual([['SCREW', '61', 'piece']]);
     expect(model.orderLow(SCREW_IN_MAIN, 'Q')).toMatchObject({ made: [], drafts: ['P-1', 'R'] });
   });
+
+  it('on a level leaves out a line that was added to a reopened order', () => {
+    model.saveItem({ ...ITEMS.SCREW, supplier: 'MILL' });
+    model.saveLevel({ item: 'SCREW', warehouse: 'MAIN', minimum: 50, target: 100 });
+    bought('P', [['SCREW', 10]]);
+    reopen('P');
+    change('P', (lines) => [...lines, { item: 'SCREW', quantity: 30, warehouse: 'MAIN' }]);
+    model.orderLow(SCREW_IN_MAIN, 'Q');
+    expect(quantitiesOf('Q-1')).toEqual([['SCREW', '60', 'piece']]);
+    expect(model.requestLow(SCREW_IN_MAIN, 'R')).toMatchObject({ made: [], drafts: ['P', 'Q-1'] });
+  });
 });
 
 describe('rule 49: Request', () => {
@@ -411,6 +433,25 @@ describe('rule 49: Request', () => {
     model.deleteRequest('R', EMPLOYEE);
     model.requestLow(SCREW_IN_MAIN, 'Q');
     expect(asked('Q').quantity).toBe('8');
+  });
+
+  it('on more than 500 levels makes a further request', () => {
+    const levels = Array.from({ length: 501 }, (_, i) => ({ item: `PART${i}`, warehouse: 'MAIN' }));
+    for (const { item, warehouse } of levels) {
+      model.saveItem({ ...ITEMS.DESK, code: item });
+      model.saveLevel({ item, warehouse, minimum: 1, target: 2 });
+    }
+    expect(model.requestLow(levels, 'R', EMPLOYEE)).toEqual({ ok: true, made: ['R', 'R-2'] });
+    expect(['R', 'R-2'].map((id) => model.request(id).lines.length)).toEqual([500, 1]);
+  });
+
+  it('for an order is needed by the day that the line is promised on', () => {
+    sold('S', [['DESK', 5, { due: T(9) }], ['OIL', 2]]);
+    model.requestMissing('S', 'R');
+    expect(model.request('R').lines.map(({ item, neededBy }) => [item, neededBy])).toEqual([['DESK', T(9)], ['OIL', null]]);
+    submit('R');
+    model.orderRequested(lines('R', 1), 'P', { supplier: 'MILL' });
+    expect(line('P-1')).toMatchObject({ due: null, for: { order: 'S', line: 1 } });
   });
 
   it('for an order counts drafts and what is ordered from requests once', () => {

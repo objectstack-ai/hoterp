@@ -71,7 +71,8 @@ export function createRequests(stock: Stock['inside'], trade: Trade['inside']) {
   const all = (): InRequest[] => [...requests.values()].flatMap((request) => request.lines.map((line) => ({ request, line })));
   const naming = (ref: RequestRef) => allLines('purchase').filter(({ line }) => line.request?.request === ref.request && line.request.line === ref.line);
   const isService = (item: string) => itemOf(item).kind === 'service';
-  const isNeverConfirmed = ({ status, firstConfirmedAt }: StoredOrder) => status === 'draft' && firstConfirmedAt === null;
+  /** A line that nobody has confirmed yet, also one added to an order that was reopened. */
+  const isNeverConfirmed = ({ order, line }: ReturnType<typeof naming>[number]) => order.status === 'draft' && !line.confirmed;
 
   // ---- The words of the design ----
 
@@ -185,7 +186,7 @@ export function createRequests(stock: Stock['inside'], trade: Trade['inside']) {
     allow(by, 'decide on a request');
     checkSubmitted(request);
     if (reason.trim() === '') refuse('document', 'A rejection says why');
-    // *For now*, asked on card 168: what is on order is closed and not rejected.
+    // What is ordered in part is closed and not rejected.
     checkNotNamed(request, request.lines);
     set(request, { status: 'rejected', reason: reason.trim() });
   };
@@ -225,7 +226,7 @@ export function createRequests(stock: Stock['inside'], trade: Trade['inside']) {
       if (request.status !== 'submitted') { leave('not submitted'); continue; }
       const { item, base, perUnit } = line;
       if (item === null || base === null) { leave('no item'); continue; }
-      const holding = naming(ref).filter((one) => isNeverConfirmed(one.order));
+      const holding = naming(ref).filter(isNeverConfirmed);
       const quantity = openOn({ request, line }) - holding.reduce((sum, one) => sum + (baseOf(one.line) ?? 0n), 0n);
       if (quantity <= 0n) {
         leave('nothing left to order');
@@ -247,12 +248,13 @@ export function createRequests(stock: Stock['inside'], trade: Trade['inside']) {
     return { made, ...(drafts.size > 0 ? { drafts: [...drafts] } : {}), ...(leftLines.length > 0 ? { leftLines } : {}) };
   };
 
-  /** One draft request, or none when nothing is asked for. */
-  const ask = (as: string, lines: RequestLine[], by: PermissionSet[], who: string) => {
-    if (lines.length === 0) return [];
-    save({ id: as, lines }, by, who);
-    return [as];
-  };
+  /** A draft request, and a further one after 500 lines: `as`, `as-2` and so on. None when nothing is asked for. */
+  const ask = (as: string, lines: RequestLine[], by: PermissionSet[], who: string) =>
+    Array.from({ length: Math.ceil(lines.length / MAX_LINES) }, (_, i) => {
+      const id = i === 0 ? as : `${as}-${i + 1}`;
+      save({ id, lines: lines.slice(i * MAX_LINES, (i + 1) * MAX_LINES) }, by, who);
+      return id;
+    });
   /** Rule 49: Request on ticked reorder levels. */
   const requestLow = (ticked: { item: string; warehouse: string }[], as: string, by: PermissionSet[], who: string) => {
     allow(by, 'write a request');
@@ -267,7 +269,7 @@ export function createRequests(stock: Stock['inside'], trade: Trade['inside']) {
   const stillComing = (ref: LineRef) => {
     const isFor = (line: { for: LineRef | null }) => line.for?.order === ref.order && line.for.line === ref.line;
     const byOrders = allLines('purchase').filter(({ line }) => isFor(line)).reduce((sum, { order: one, line }) => (
-      sum + openOf(one, line) + (isNeverConfirmed(one) && line.request === null ? baseOf(line) ?? 0n : 0n)
+      sum + openOf(one, line) + (isNeverConfirmed({ order: one, line }) && line.request === null ? baseOf(line) ?? 0n : 0n)
     ), 0n);
     return all().filter(({ line }) => isFor(line)).reduce((sum, one) => sum + openOn(one) + (one.request.status === 'draft' ? drafted(one.line) : 0n), byOrders);
   };
@@ -303,7 +305,7 @@ export function createRequests(stock: Stock['inside'], trade: Trade['inside']) {
       taken.set(line, takes);
       const ref = { order: id, line: line.line };
       const missing = waiting - takes - stillComing(ref);
-      return missing > 0n ? [{ item: line.item, warehouse: line.warehouse, quantity: formatDecimal(missing), for: ref }] : [];
+      return missing > 0n ? [{ item: line.item, warehouse: line.warehouse, quantity: formatDecimal(missing), neededBy: line.due ?? undefined, for: ref }] : [];
     });
     return { made: ask(as, lines, by, who) };
   };
