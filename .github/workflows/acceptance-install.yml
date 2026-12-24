@@ -1,0 +1,92 @@
+# Temporary: the installation part of the acceptance of stage 1 (issue 15). Never merged.
+name: Acceptance install
+on:
+  push:
+    branches: [claude/project-thread-l4ebk4]
+    paths: ['.github/workflows/acceptance-install.yml', '.github/acceptance/**']
+permissions:
+  contents: read
+jobs:
+  install:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TOOLS: ${{ github.workspace }}/tools
+      SHOTS: ${{ github.workspace }}/shots
+      Q_ON_HAND: select i.code item, w.code warehouse, b.batch_number batch, s.on_hand, s.unit from erp_stock_balance s join erp_item i on i.id=s.item join erp_warehouse w on w.id=s.warehouse left join erp_batch b on b.id=s.batch order by 1,2,3
+      Q_LEDGER: select * from erp_stock_ledger order by id
+    steps:
+      - name: Tools of the acceptance, apart from the installation
+        run: |
+          mkdir -p "$TOOLS" "$SHOTS" out; cd "$TOOLS"
+          curl -fsSL https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/.github/acceptance/first-day.cjs -o first-day.cjs
+          npm init -y >/dev/null; npm i playwright@1.63.0 >/dev/null; npx playwright install --with-deps --only-shell chromium >/dev/null
+          docker version --format '{{.Server.Version}}'; docker compose version; nproc; free -g | head -2
+      - name: A fresh clone, and the README's two commands as they stand there
+        run: |
+          git clone https://github.com/objectstack-ai/hoterp.git
+          cd hoterp; git checkout -q fa64f5f6f2cf92318a3eaa774bc95bffe07d12b1; git log -1 --format='%H %s'
+          awk '/^```bash$/{b="";f=1;next} /^```$/{if(f&&b~/docker compose up -d/)printf "%s",b;f=0;next} f{b=b $0 "\n"}' README.md > ../out/commands.sh
+          echo '--- commands from README.md:'; cat ../out/commands.sh; echo '---'
+          time bash -e ../out/commands.sh
+          stat -c '%a %n' .env; cut -d= -f1 .env
+      - name: Until it answers
+        run: |
+          s=$(date +%s); until curl -sf http://localhost:8080/api/v1/health; do sleep 1; [ $(( $(date +%s) - s )) -lt 180 ] || { cd hoterp; docker compose logs; exit 1; }; done; echo; echo "answered $(( $(date +%s) - s )) s after the command returned"
+          cd hoterp; docker compose ps
+      - name: Register, positions, time zone, a little stock
+        run: node "$TOOLS/first-day.cjs" http://localhost:8080 "$SHOTS"
+      - name: What is there
+        run: |
+          cd hoterp
+          docker compose exec -T db psql -U objectstack hoterp --csv -c "$Q_ON_HAND" | tee ../out/on-hand-1.csv
+          docker compose exec -T db psql -U objectstack hoterp --csv -c "$Q_LEDGER" > ../out/ledger-1.csv; wc -l ../out/ledger-1.csv
+          docker compose exec -T db psql -U objectstack hoterp -c 'select count(*) as demo_customers from erp_customer'
+      - name: Restart the containers
+        run: |
+          cd hoterp; docker compose restart
+          s=$(date +%s); until curl -sf http://localhost:8080/api/v1/health >/dev/null; do sleep 1; done; echo "answers again after $(( $(date +%s) - s )) s"
+          docker compose exec -T db psql -U objectstack hoterp --csv -c "$Q_ON_HAND" | diff ../out/on-hand-1.csv - && echo 'on hand is the same'
+          docker compose exec -T db psql -U objectstack hoterp --csv -c "$Q_LEDGER" | diff ../out/ledger-1.csv - && echo 'the ledger is the same'
+          curl -s -X POST http://localhost:8080/api/v1/auth/sign-in/email -H 'content-type: application/json' -H 'origin: http://localhost:8080' -d '{"email":"olive.grant@example.com","password":"Maple-Oak-2026"}' -o /dev/null -w 'sign-in after the restart: %{http_code}\n'
+          docker compose down; docker compose up -d
+          s=$(date +%s); until curl -sf http://localhost:8080/api/v1/health >/dev/null; do sleep 1; done; echo "after down and up it answers in $(( $(date +%s) - s )) s"
+          docker compose exec -T db psql -U objectstack hoterp --csv -c "$Q_ON_HAND" | diff ../out/on-hand-1.csv - && echo 'on hand is the same'
+      - name: The README's backup
+        run: |
+          cd hoterp; grep -o 'docker compose exec -T db pg_dump[^`]*' README.md | tee ../out/backup.sh; bash -e ../out/backup.sh; ls -l backup.sql; tail -3 backup.sql
+          docker compose stop
+      - name: Restore A, into a second installation that has started once (the README does not say how)
+        if: always()
+        env: { COMPOSE_PROJECT_NAME: second-a }
+        run: |
+          git clone -q https://github.com/objectstack-ai/hoterp.git second-a; cd second-a; git checkout -q fa64f5f6f2cf92318a3eaa774bc95bffe07d12b1; cp ../hoterp/.env .
+          docker compose up -d 2>&1 | tail -3
+          until curl -sf http://localhost:8080/api/v1/health >/dev/null; do sleep 1; done
+          docker compose exec -T db psql -U objectstack hoterp < ../hoterp/backup.sql > ../out/restore-a.log 2>&1 || true
+          echo "errors: $(grep -c ERROR ../out/restore-a.log)"; grep ERROR ../out/restore-a.log | cut -c1-140 | sort | uniq -c | sort -rn | head -5
+          docker compose exec -T db psql -U objectstack hoterp --csv -c "$Q_ON_HAND" | diff ../out/on-hand-1.csv - && echo 'on hand is the same' || echo 'on hand DIFFERS'
+          docker compose exec -T db psql -U objectstack hoterp --csv -c "$Q_LEDGER" | diff ../out/ledger-1.csv - >/dev/null && echo 'the ledger is the same' || echo 'the ledger DIFFERS'
+          docker compose down -v
+      - name: Restore B, into a second installation whose database is empty
+        if: always()
+        env: { COMPOSE_PROJECT_NAME: second-b }
+        run: |
+          git clone -q https://github.com/objectstack-ai/hoterp.git second-b; cd second-b; git checkout -q fa64f5f6f2cf92318a3eaa774bc95bffe07d12b1; cp ../hoterp/.env .
+          docker compose up -d --wait db
+          docker compose exec -T db psql -v ON_ERROR_STOP=1 -U objectstack hoterp < ../hoterp/backup.sql > ../out/restore-b.log 2>&1; echo "psql: $?"
+          docker compose up -d
+          s=$(date +%s); until curl -sf http://localhost:8080/api/v1/health >/dev/null; do sleep 1; done; echo "answers after $(( $(date +%s) - s )) s"
+          docker compose exec -T db psql -U objectstack hoterp --csv -c "$Q_ON_HAND" | diff ../out/on-hand-1.csv - && echo 'on hand is the same'
+          docker compose exec -T db psql -U objectstack hoterp --csv -c "$Q_LEDGER" | diff ../out/ledger-1.csv - && echo 'the ledger is the same'
+          curl -s -X POST http://localhost:8080/api/v1/auth/sign-in/email -H 'content-type: application/json' -H 'origin: http://localhost:8080' -d '{"email":"olive.grant@example.com","password":"Maple-Oak-2026"}' -o /dev/null -w 'sign-in with the old password: %{http_code}\n'
+          docker compose exec -T db psql -U objectstack hoterp -c "select i.code, w.code, sum(l.quantity) ledger, max(s.on_hand) on_hand from erp_stock_ledger l join erp_stock_balance s on s.item=l.item and s.warehouse=l.warehouse and s.batch is not distinct from l.batch join erp_item i on i.id=l.item join erp_warehouse w on w.id=l.warehouse group by 1,2 order by 1,2"
+          docker compose logs app | tail -40
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: acceptance-install
+          path: |
+            shots
+            out/*.csv
+            out/*.log
