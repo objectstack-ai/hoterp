@@ -3,3 +3,4 @@
 export { LowStockNotice } from './low-stock-notice.flow.js';
 export { RejectedRequestNotice } from './rejected-request-notice.flow.js';
 export { ReservedBeyondNotice } from './reserved-beyond-notice.flow.js';
+export { MaintenanceNotice } from './maintenance-notice.flow.js';

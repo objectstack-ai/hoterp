@@ -31,6 +31,8 @@ interface Line {
   expected_on?: Day;
   /** The line of a request it is for: requests.ts. */
   purchase_request_line?: string;
+  /** As the supplier items of prices.ts have it. */
+  supplier_code?: string;
 }
 type Day = ReturnType<typeof cel>;
 interface Order {
@@ -122,29 +124,29 @@ const sales = stored('sales_order', 'customer', 'Owen Castellano', [
 const purchases = stored('purchase_order', 'supplier', 'Greta Lindholm', [
   {
     id: 'maple_lane_po_glue', status: 'cancelled', ago: 18, supplier: 'S-1006', note: 'We still have enough.',
-    lines: [{ item: 'GLU-WOOD', quantity: 2, unit: 'XDR', holds: 25, price: 142 }],
+    lines: [{ item: 'GLU-WOOD', supplier_code: 'OA-D3', quantity: 2, unit: 'XDR', holds: 25, price: 142 }],
   },
   {
     id: 'maple_lane_po_film', status: 'closed', ago: 16, confirmedAgo: 16, supplier: 'S-1007', note: 'They cannot deliver it before spring.',
-    lines: [{ item: 'PCK-FILM', quantity: 4, unit: 'XCS', holds: 6, price: 58.5 }],
+    lines: [{ item: 'PCK-FILM', supplier_code: 'GF-FILM', quantity: 4, unit: 'XCS', holds: 6, price: 58.5 }],
   },
   {
     id: 'maple_lane_po_panels', status: 'confirmed', ago: 12, confirmedAgo: 12, supplier: 'S-1001',
     lines: [
-      { item: 'BRD-OAK-18', quantity: 1, unit: 'XPX', holds: 40, price: 3480, expected_on: cel`daysAgo(2)` },
-      { item: 'BRD-MDF-18', quantity: 20, price: 46.2, expected_on: inDays(4) },
+      { item: 'BRD-OAK-18', supplier_code: 'NW-OAK-18-A', quantity: 1, unit: 'XPX', holds: 40, price: 3480, expected_on: cel`daysAgo(2)` },
+      { item: 'BRD-MDF-18', supplier_code: 'NW-MDF-18-W', quantity: 20, price: 46.2, expected_on: inDays(4) },
     ],
   },
   {
     id: 'maple_lane_po_fittings', status: 'confirmed', ago: 6, confirmedAgo: 6, supplier: 'S-1004',
     lines: [
-      { item: 'HDL-128', quantity: 4, unit: 'XBX', holds: 25, price: 98.75, discount: 5, expected_on: inDays(6), purchase_request_line: 'maple_lane_rq_workshop_1' },
-      { item: 'RUN-450', quantity: 3, unit: 'XCT', holds: 10, price: 84, expected_on: inDays(6) },
+      { item: 'HDL-128', supplier_code: 'AF-B128', quantity: 4, unit: 'XBX', holds: 25, price: 98.75, discount: 5, expected_on: inDays(6), purchase_request_line: 'maple_lane_rq_workshop_1' },
+      { item: 'RUN-450', supplier_code: 'AF-R450', quantity: 3, unit: 'XCT', holds: 10, price: 84, expected_on: inDays(6) },
     ],
   },
   {
     id: 'maple_lane_po_oil', status: 'draft', ago: 1, supplier: 'S-1005', currency: 'EUR', note: 'Ask whether they still have the small drums.',
-    lines: [{ item: 'OIL-NAT', quantity: 2, unit: 'XDR', holds: 20, price: 318 }],
+    lines: [{ item: 'OIL-NAT', supplier_code: 'HH-NATUR-20', quantity: 2, unit: 'XDR', holds: 20, price: 318 }],
   },
 ]);
 

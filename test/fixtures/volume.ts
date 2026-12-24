@@ -78,3 +78,67 @@ export const loadOrders = async ({ database }: RunningApp) => {
     from generate_series(1, ${ORDERS}) o, generate_series(1, ${LINES_PER_ORDER}) n, lateral (select (o - 1) * ${LINES_PER_ORDER} + n <= 5000 as waits) w`);
   await database.query('analyze');
 };
+
+const MACHINES = 2_000;
+const PLANS = 5_000;
+const STEPS_PER_PLAN = 8;
+const PARTS_PER_PLAN = 2;
+const JOBS = 100_000;
+const STEPS_PER_JOB = 2;
+/** The plans that have an unfinished job, and the machines with an open repair. */
+const PLANS_AT_WORK = 1_000;
+const REPAIRS = 500;
+
+/**
+ * The maintenance that the speed of stage 6E-1 is measured with: 2,000 machines `VM0001` to `VM2000`, 5,000 plans of 8 steps and 2 parts, 100,000 jobs of
+ * 2 steps, and 10,000 standstills. Nothing is due and all that is overdue is marked, so the maintenance check finds nothing new. 1,500 jobs are
+ * unfinished. It needs a machine, whose organization and responsible person it takes, and an item. Jobs are `VJ000001` to `VJ100000`. Written past
+ * the app, like the volume above.
+ */
+export const loadMaintenance = async ({ database }: RunningApp) => {
+  const [{ stamp, person, item, unit }] = await database.query<Record<'stamp' | 'person' | 'item' | 'unit', string>>(`
+    select concat_ws(', ', quote_literal(machine.organization_id), quote_literal(responsible), quote_literal(responsible)) as stamp, responsible as person,
+      item.id as item, base_unit as unit
+    from erp_equipment machine, erp_item item where item.active and item.kind <> 'service' order by item.code limit 1`);
+  await database.query(`
+    insert into erp_equipment (id, organization_id, created_by, updated_by, code, name, responsible, active)
+    select 'volume-m' || m, ${stamp}, 'VM' || lpad(m::text, 4, '0'), 'Machine ' || m, '${person}', true from generate_series(1, ${MACHINES}) m`);
+  await database.query(`
+    insert into erp_maintenance_plan (id, organization_id, created_by, updated_by, equipment, name, instructions, every, every_unit, counted_from, first_due_on, days_before,
+      certificate_required, active, next_due_on, last_done_on)
+    select 'volume-p' || p, ${stamp}, 'volume-m' || (p - 1) % ${MACHINES} + 1, 'Service ' || p, 'As in the manual of the maker.', 3, 'months', 'when_done', current_date - 1000, 7,
+      false, true, current_date + 8 + p % 80, current_date + 8 + p % 80 - interval '3 months'
+    from generate_series(1, ${PLANS}) p`);
+  await database.query(`
+    insert into erp_maintenance_plan_step (id, organization_id, created_by, updated_by, maintenance_plan, position, what)
+    select 'volume-ps' || p || '-' || n, ${stamp}, 'volume-p' || p, n - 1, 'Check ' || n from generate_series(1, ${PLANS}) p, generate_series(1, ${STEPS_PER_PLAN}) n`);
+  await database.query(`
+    insert into erp_maintenance_plan_part (id, organization_id, created_by, updated_by, maintenance_plan, position, item, quantity, unit)
+    select 'volume-pp' || p || '-' || n, ${stamp}, 'volume-p' || p, n - 1, '${item}', 1, '${unit}' from generate_series(1, ${PLANS}) p, generate_series(1, ${PARTS_PER_PLAN}) n`);
+  // The last ones are repairs that nobody has begun, one in five of them overdue. Before them, each plan has its jobs in turn, the newest of some being open.
+  await database.query(`
+    insert into erp_maintenance_job (id, organization_id, created_by, updated_by, created_at, job_number, status, kind, equipment, subject, plan, plan_job_number, due_on, overdue,
+      overdue_since, planned_for, assigned_to, waiting_for, work_done, hours_worked, done_on, cancelled_when_due, machine_stands_still)
+    select 'volume-j' || j, ${stamp}, day, 'VJ' || lpad(j::text, 6, '0'), case when unfinished then 'open' else 'done' end, case when repair then 'repair' else 'maintenance' end,
+      'volume-m' || (j - 1) % ${MACHINES} + 1, 'Work ' || j, case when repair then null else 'volume-p' || p end, case when repair then null else (j - 1) / ${PLANS} + 1 end,
+      day, repair and j % 5 = 0, case when repair and j % 5 = 0 then now() end, day, '${person}', 'nothing', case when unfinished then null else 'Done.' end,
+      case when unfinished then null else 1 end, case when unfinished then null else day end, false, false
+    from generate_series(1, ${JOBS}) j,
+      lateral (select (j - 1) % ${PLANS} + 1 as p, j > ${JOBS - REPAIRS} as repair, j > ${JOBS - REPAIRS - PLANS_AT_WORK} as unfinished) which,
+      lateral (select case when repair then current_date + case when j % 5 = 0 then -1 else j % 30 end when unfinished then current_date + 8 + p % 80
+        else current_date - (${JOBS} - j) / 100 - 1 end as day) dates`);
+  await database.query(`
+    insert into erp_maintenance_job_step (id, organization_id, created_by, updated_by, maintenance_job, position, what, result, copied)
+    select 'volume-js' || j || '-' || n, ${stamp}, 'volume-j' || j, n - 1, 'Check ' || n, case when j <= ${JOBS - REPAIRS - PLANS_AT_WORK} then 'ok' end, true
+    from generate_series(1, ${JOBS}) j, generate_series(1, ${STEPS_PER_JOB}) n`);
+  await database.query(`
+    insert into erp_equipment_standstill (id, organization_id, created_by, updated_by, equipment, started_at, ended_at, cause, hours)
+    select 'volume-s' || m || '-' || n, ${stamp}, 'volume-m' || m, day, day + interval '2 hours', 'breakdown', 2
+    from generate_series(1, ${MACHINES}) m, generate_series(1, 5) n, lateral (select date_trunc('minute', now()) - n * interval '60 days' as day) d`);
+  await database.query('analyze');
+  return {
+    /** Lets so many plans fall due today that have no unfinished job, on as many machines. */
+    fallDue: (plans: number) => database.query(`update erp_maintenance_plan set next_due_on = current_date where id in (
+      select 'volume-p' || p from generate_series(1, ${MACHINES}) p order by p limit ${plans})`),
+  };
+};

@@ -24,10 +24,11 @@ const mainApp: UI.App = {
   icon: 'boxes',
   // Beside the app's name in the menu, and on the browser tab.
   branding: { logo: HOTERP_ICON, favicon: HOTERP_ICON },
-  // Whoever is not named here begins at Home, the first entry. Someone with both positions begins with Sales.
+  // Whoever is not named here begins at Home, the first entry. Someone with several of these positions begins with the first that fits.
   landing: [
     { item: 'nav_sales_home', visible: P`'erp_sales' in current_user.positions` },
     { item: 'nav_purchasing_home', visible: P`'erp_purchasing' in current_user.positions` },
+    { item: 'nav_maintenance_home', visible: P`'erp_technician' in current_user.positions || 'erp_maintenance_manager' in current_user.positions` },
   ],
   navigation: [
     { id: 'nav_home', type: 'dashboard', dashboardName: 'erp_stock_home', label: 'Home', icon: 'house' },
@@ -97,6 +98,40 @@ const mainApp: UI.App = {
         },
         { id: 'nav_expiring', type: 'report', reportName: 'erp_expiring_batches', label: 'Batches Expiring Soon', icon: 'hourglass' },
         { id: 'nav_closing', type: 'object', objectName: 'erp_stock_closing', label: 'Closing', icon: 'lock' },
+      ],
+    },
+    {
+      id: 'nav_maintenance',
+      type: 'group',
+      label: 'Maintenance',
+      icon: 'wrench',
+      children: [
+        { id: 'nav_maintenance_home', type: 'dashboard', dashboardName: 'erp_maintenance_home', label: 'Overview', icon: 'layout-dashboard' },
+        { id: 'nav_my_maintenance_jobs', type: 'object', objectName: 'erp_maintenance_job', viewName: 'mine', label: 'My Maintenance Jobs', icon: 'user-check' },
+        { id: 'nav_maintenance_jobs', type: 'object', objectName: 'erp_maintenance_job', label: 'All Maintenance Jobs', icon: 'wrench' },
+        { id: 'nav_maintenance_calendar', type: 'object', objectName: 'erp_maintenance_job', viewName: 'calendar', label: 'Calendar', icon: 'calendar' },
+        { id: 'nav_maintenance_coming_up', type: 'object', objectName: 'erp_maintenance_plan', viewName: 'coming_up', label: 'Coming Up', icon: 'calendar-clock' },
+        { id: 'nav_equipment', type: 'object', objectName: 'erp_equipment', label: 'Equipment', icon: 'cog' },
+        { id: 'nav_maintenance_plans', type: 'object', objectName: 'erp_maintenance_plan', label: 'Plans', icon: 'calendar-sync' },
+        { id: 'nav_standstills', type: 'object', objectName: 'erp_equipment_standstill', label: 'Standstills', icon: 'circle-pause' },
+        { id: 'nav_equipment_groups', type: 'object', objectName: 'erp_equipment_group', label: 'Equipment Groups', icon: 'folder' },
+        { id: 'nav_standstills_by_month', type: 'report', reportName: 'erp_standstills_by_month', label: 'Standstills by Month', icon: 'chart-column' },
+        { id: 'nav_maintenance_by_machine', type: 'report', reportName: 'erp_maintenance_by_machine', label: 'Work Done by Machine', icon: 'chart-column' },
+        // A report is not hidden by itself from who may not read what it shows.
+        {
+          id: 'nav_maintenance_cost',
+          type: 'report',
+          reportName: 'erp_maintenance_cost_by_machine',
+          label: 'Cost of Outside Work',
+          icon: 'chart-column',
+          requiredPermissions: ['erp_see_maintenance_costs'],
+        },
+        ...[
+          { id: 'nav_parts_taken', reportName: 'erp_parts_taken_by_machine', label: 'Parts Taken' },
+          { id: 'nav_parts_brought_back', reportName: 'erp_parts_brought_back_by_machine', label: 'Parts Brought Back' },
+          { id: 'nav_parts_taken_by_job', reportName: 'erp_parts_taken_by_job', label: 'Parts Taken by Job' },
+          { id: 'nav_parts_brought_back_by_job', reportName: 'erp_parts_brought_back_by_job', label: 'Parts Brought Back by Job' },
+        ].map((entry) => ({ ...entry, type: 'report' as const, icon: 'chart-column', visible: "current_user.can('erp_stock_movement', 'read')" })),
       ],
     },
     {

@@ -221,9 +221,11 @@ describe('Purchase requests, the rules', () => {
       expect((await room.order(open.lines, 'MILL')).data).toMatchObject({ no_warehouse: `${open.number} · 2 DESK` });
     });
 
-    it('two lines of one request for one supplier are one order, and a service needs no warehouse', async () => {
+    it('two lines of one request for one supplier are one order with the codes of that supplier, and a service needs no warehouse', async () => {
+      await room.create('purchasing', 'erp_supplier_item', { item: room.idOf('ASSEMBLY'), supplier: room.idOf('MILL'), unit: UNITS.hour, supplier_code: 'M-9' });
       const { lines } = await room.requested([['DESK', 1], ['ASSEMBLY', 2]]);
       await room.order(lines, 'MILL');
+      expect(new Set((await room.rows('erp_purchase_order_line')).map(({ item, supplier_code }) => [room.codeOf(item), supplier_code ?? null].join()))).toEqual(new Set(['DESK,', 'ASSEMBLY,M-9']));
       expect((await room.purchaseOrders()).map((order) => order.lines)).toEqual([[['DESK', 'MAIN', 1, piece], ['ASSEMBLY', null, 2, UNITS.hour]]]);
     });
 

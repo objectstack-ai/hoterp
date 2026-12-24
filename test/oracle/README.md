@@ -45,7 +45,7 @@ the design says who is right, and where the design is silent, the question goes 
 `examples.test.ts`, `examples-02.test.ts` and `examples-04.test.ts` hold the model to the worked examples of the stages,
 `rules.test.ts`, `rules-02.test.ts` and `rules-04.test.ts` to points of the rules that no example reaches. `bench.ts` and
 `making-bench.ts` are what the tests of a stage share. Of stage 4 the examples that name no part are here. The examples of
-stage 2 about screens, notices, imports and speed are not here; `requests.test.ts` has those about requests, and points of their rules. `examples-03.test.ts` holds it to the examples of stage 3 that need no cost, `rules-03.test.ts` to
+stage 2 about screens, notices, imports, paper and speed are not here; `requests.test.ts` has those about requests, and points of their rules. `examples-03.test.ts` holds it to the examples of stage 3 that need no cost, `rules-03.test.ts` to
 points of its rules; `money-bench.ts` is what these two share. `examples-03-cost.test.ts`, `rules-03-cost.test.ts` and
 `cost-bench.ts` are the same for costs. `examples-05-planning.test.ts`, `examples-05-outside.test.ts` and
 `examples-05-cost.test.ts` hold it to every example of stage 5, `rules-05.test.ts` to points of its rules; `planning-bench.ts` and
