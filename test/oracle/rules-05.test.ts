@@ -1,6 +1,6 @@
 /** Points of the rules of docs/stages/05/design.md that its examples do not reach, on the model. */
 import { beforeEach, describe, expect, it } from 'vitest';
-import { bought, buy, confirm, holds, line, model, onDay, OK, receive, refusedBy, reopen as reopenPurchase, reserved, sendBack, sold, T, takeBack } from './bench';
+import { bought, buy, confirm, countOf, holds, line, model, onDay, OK, receive, refusedBy, reopen as reopenPurchase, reserved, sendBack, sold, T, takeBack } from './bench';
 import { addCost, begin, billed, billReversed, ordered, received, setCost } from './cost-bench';
 import { change, did, material, plan, recipe, release, reopen, toMake, undo } from './making-bench';
 import { buys } from './money-bench';
@@ -525,6 +525,22 @@ describe('rules 263 to 266: accepting and reserving', () => {
     // One needs less by the next day, so PIN is planned again, and comes out as needed a day later.
     expect(model.closeOrder('N2')).toEqual(OK);
     expect(onDay(1, () => model.planning.accept('order', of('PIN'), 'Q'))).toEqual({ ok: true, made: ['Q-1'], left: [] });
+  });
+
+  it('264 one for the minimum that has moved behind the order of a customer meanwhile', () => {
+    planItem({ item: 'DESK', by: 'making', days: 2, multiples: 10 });
+    expect(model.saveLevel({ item: 'DESK', warehouse: 'MAIN', minimum: 10, target: 10 })).toEqual(OK);
+    sold('S', [['DESK', 10, { due: T(13) }]]);
+    run();
+    expect(suggested('DESK')).toEqual([['DESK', 10, 12, 10], ['DESK', 10, 13, 11]]);
+    expect(countOf('DESK', 2)).toEqual(OK);
+    const [minimum, customer] = of('DESK');
+    onDay(2, () => {
+      // By now what the customer needs comes out first, and nobody has ticked it. In the plan the one for the minimum still stands before it.
+      expect(model.planning.accept('make', [minimum], 'M')).toEqual({ ok: true, made: [], left: [{ id: minimum, why: 'would be different now' }] });
+      expect(model.planning.accept('make', [customer], 'M')).toEqual({ ok: true, made: [], left: [{ id: customer, why: 'not the earliest' }] });
+      expect(model.planning.accept('make', [minimum, customer], 'M')).toEqual({ ok: true, made: ['M-1', 'M-2'], left: [] });
+    });
   });
 
   it('264 the cover is that of the item in its place', () => {

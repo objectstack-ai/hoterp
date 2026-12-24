@@ -314,6 +314,18 @@ export function createPlanner(stock: Stock['inside'], trade: ReturnType<typeof c
       return books;
     };
     const againFor = new Set<string>();
+    /** The ticked ones that come out of a plan made again. From the first one that answers for none of them on, the rest has to wait. */
+    const answered = (found: Suggestion[], those: Row[]) => {
+      const left = new Set(those);
+      for (const one of found) {
+        const row = [...left].find((other) => other.quantity === one.quantity && (dayFrom(other.neededOn) === one.neededOn || (other.openedByMinimum && one.openedByMinimum)));
+        if (!row) break;
+        left.delete(row);
+      }
+      return new Set(those.filter((row) => !left.has(row)));
+    };
+    /** By item and place, as things were before this press took anything of that item. */
+    const stillSame = new Map<string, Set<Row>>();
     const isAccepted = (row: Row) => accepted.some((other) => other.row === row);
     const isAsBefore = (row: Row): boolean | null => {
       const open: OpenSuggestion[] = openRows().filter((one) => !isAccepted(one));
@@ -321,9 +333,9 @@ export function createPlanner(stock: Stock['inside'], trade: ReturnType<typeof c
       if (cover <= coverLeft(row)) return true;
       againFor.add(row.item);
       if (againFor.size > MOST_AGAIN) return null;
-      // What this press accepted is on order by now, so whatever else comes out first answers for no ticked one.
-      const [first] = plan();
-      return first?.quantity === row.quantity && ((row.openedByMinimum && first.openedByMinimum) || first.neededOn === dayFrom(row.neededOn));
+      const key = keyOf(row.item, row.place);
+      if (!stillSame.has(key)) stillSame.set(key, answered(plan(), ticked.filter((one) => one.item === row.item && one.place === row.place)));
+      return stillSame.get(key)!.has(row);
     };
     for (const row of ticked) {
       const earlier = openRows().some((one) => one.item === row.item && one.place === row.place && one.neededOn < row.neededOn && !ticked.includes(one));
