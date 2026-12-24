@@ -175,7 +175,7 @@ stage 1. A reversal cannot be reversed.
 104. A new work order takes the active bill of its product, or another version that Production chooses among those that were activated.
      Saving it for the first time copies the lines and operations, and Production can change, add and delete them on the draft. Another
      bill chosen later changes nothing until **Load Bill** is pressed, which on a draft that was never released replaces them by those of
-     its bill and also takes what that bill makes and *may make more by*. On a new order that field may be left empty and then takes the bill's; 0 stays 0. Without a bill it is refused. The product of an order does not
+     its bill, numbered 1, 2, 3 again, and also takes what that bill makes and *may make more by*. On a new order that field may be left empty and then takes the bill's; 0 stays 0. Without a bill it is refused. The product of an order does not
      change once the order is saved: a draft for the wrong product is deleted and a new one made. An order that has been released keeps
      its bill too. What the bill makes is not changed on an order by hand, and stays as it was when the bill is emptied; *may make more
      by* can be changed. An order made without a bill is possible for a single job: its materials are entered by hand, for a bill that
@@ -248,7 +248,8 @@ stage 1. A reversal cannot be reversed.
 113. **Return** on a released order makes a draft return for the order's warehouse for materials, with a line for each material and batch
      of which more was issued than returned, and that quantity in it, less what other draft returns for the order hold of it (a line
      without a material counts as in rule 112), to be lowered or deleted. Nothing left, no draft: the user is told which drafts hold it,
-     or that nothing is out. Taken materials can be returned too, on lines added by hand. After every posting, no material and no batch of
+     or that nothing is out. An order that names no warehouse for materials gets one draft for each warehouse its materials name, as in
+     rule 112. Taken materials can be returned too, on lines added by hand. After every posting, no material and no batch of
      it is ever used less than zero.
 
 ### Reporting
@@ -348,8 +349,8 @@ stage 1. A reversal cannot be reversed.
      orders from it.
 128. **Make** makes draft work orders for items that have an active bill, one for each line, into the line's warehouse:
      - on ticked reorder levels with the suggestion, worked out anew when the button is pressed, less what drafts already ask for that
-       item and warehouse: work orders never released, draft requests, and lines of purchase orders never confirmed that name no request
-       line;
+       item and warehouse: work orders never released, draft requests, and purchase order lines never confirmed that name no request
+       line, as rule 47 counts them;
      - as **Make What Is Missing** on a sales order and on a live work order: what is open or still needed, less what is reserved for
        the line and what is free (shared as in rule 36), less what live purchase orders and requests for the line will still bring,
        less open on live work orders for the line and the quantity of those never released. The draft names the line it is for. Its
@@ -565,7 +566,9 @@ Details and conditions are in [`trials.md`](trials.md).
 
 - Release, Reopen, Finish, Cancel, Change Dates, Issue, Return, Reserve and Free Materials take their own work order and no other
   document: a sales order line or another order's material is only read. Make What Is Missing takes the order it is pressed on.  Deleting
-  a sales order line or a material empties the link on the work orders that name it by a write to each of them, after its own document.
+  a sales order line or a material empties the link on the work orders that name it by a write to each of them. A sales order comes before
+  all work orders. Who deletes a material, or a draft order with its materials, reads first which work orders are made for them and takes those
+  and its own sorted by id, as a report does; only then is anything deleted.
 - Missing balance rows and a missing batch are created before the transaction, after the document was checked once. If posting is
   then refused, an empty batch may stay; the next report uses it.
 - Activate takes the item by a write that changes nothing, then retires, then activates. The unique key of the active version is a

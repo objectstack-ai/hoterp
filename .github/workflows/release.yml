@@ -27,21 +27,25 @@ jobs:
         with:
           fetch-depth: 0
 
-      # Other lines of package.json change too, for example a dependency.
+      # Other lines of package.json change too, for example a dependency. A version that goes back gets no tag, and neither does one
+      # whose earlier version cannot be read.
       - id: version
         env:
           BEFORE: ${{ github.event.before }}
         run: |
-          new=$(jq -r .version package.json)
-          old=$(git show "$BEFORE:package.json" | jq -r .version)
+          set -euo pipefail
+          new=$(jq -er .version package.json)
+          old=$(git show "$BEFORE:package.json" | jq -er .version)
           echo "$old, now $new"
-          if [ "$new" != "$old" ]; then echo "new=$new" >> "$GITHUB_OUTPUT"; fi
+          higher=$(printf '%s\n' "$old" "$new" | sort -V | tail -n 1)
+          if [ "$new" != "$old" ] && [ "$new" = "$higher" ]; then echo "new=$new" >> "$GITHUB_OUTPUT"; fi
 
       - if: steps.version.outputs.new
         env:
           GH_TOKEN: ${{ github.token }}
           NEW: ${{ steps.version.outputs.new }}
         run: |
+          set -euo pipefail
           awk -v title="## $NEW" '$0 == title { on = 1; next } on && /^## / { exit } on' CHANGELOG.md > /tmp/notes.md
           if ! grep -q '[^[:space:]]' /tmp/notes.md; then
             echo "::error::CHANGELOG.md has no section \"## $NEW\"."

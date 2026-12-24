@@ -130,7 +130,7 @@ button: nothing on it is open, and it leaves the lists of open work.
 ## Rules
 
 "A receipt or delivery" means one that brings what was ordered. Returns are named where they are meant. What a draft holds or asks
-for (a draft receipt, delivery or request, or a line of an order never confirmed) is what Post, Submit or Confirm would make of its
+for (a draft receipt, delivery or request, or an order line never confirmed, also a new line on a reopened order) is what Post, Submit or Confirm would make of its
 line now: rule 2 with what the unit holds today, and nothing for a line that breaks rule 1 or 2.
 
 **Order lines**
@@ -288,9 +288,9 @@ line now: rule 2 with what the unit holds today, and nothing for a line that bre
     one. A line gets the item and warehouse and, from a request line, the link to it and to the sales order line it is for. From
     a reorder level the quantity is the suggestion of rule 48, worked out when the button is pressed and never taken from the
     last hourly check, in the base unit and rounded up to the item's decimals, less what drafts already ask for that item and
-    warehouse: draft requests, and lines of purchase orders that were never confirmed and name no request line, because what is requested
-    is in *projected* already. From a request line it is what is open, less what lines never confirmed hold for it (also a new line on a reopened order), in
-    the unit rule 36 would use, with Submit in place of Confirm and the line's base quantity in place of *ordered*. Lines with
+    warehouse: draft requests, and purchase order lines never confirmed that name no request line, because what is requested
+    is in *projected* already. A new line on a reopened order was never confirmed, the lines beside it were. From a request line
+    it is what is open, less what purchase order lines never confirmed hold for it, in the unit rule 36 would use, with Submit in place of Confirm and the line's base quantity in place of *ordered*. Lines with
     nothing left are not on the draft, and the answer names the drafts that already ask for them; of drafts that the caller may
     not read it gives only the number. Lines without an item, without an active supplier, or of a stock item without a warehouse
     are left alone and named in the answer.

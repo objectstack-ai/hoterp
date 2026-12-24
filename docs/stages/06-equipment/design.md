@@ -239,7 +239,8 @@ posted movement stays for good and is made inactive. A group that has machines i
      progress, with a warehouse, puts every part that has not been asked for on one draft issue with the reason *own use* that
      names the job, one line each, and tells the warehouse's keeper. Stock hands them out and posts, as any issue: rules 1 to 17
      apply unchanged. A part that has been asked for cannot be changed or deleted, only moved in the list; when its line or
-     draft is deleted, or its issue is reversed, it can be asked for again. Nothing left to ask for: no draft is made.
+     draft is deleted, or its issue is reversed, it can be asked for again. It counts as asked for only while the movement with its
+     line is an issue that names this job: a draft that is pointed at another job or at none, or made a transfer, sets it free. Nothing left to ask for: no draft is made.
 173. An issue with the reason *own use* and a receipt with the reason *brought back* may name a machine, or a job and then has
      the job's machine. On any other movement both fields are emptied when it is saved, as stage 1 empties what a type has no
      use for. The job may be in any state: parts are often written down afterwards. Parts brought back unused are such a
