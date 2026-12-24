@@ -96,7 +96,7 @@ cd hoterp
 docker compose up -d      # http://localhost:8080/_console/
 ```
 
-- **Create the secrets once** and keep the `.env` file. Do not run the first command again: new secrets no longer open the existing
+- **Create the secrets once** and keep the `.env` file. Do not run the command that makes it again: new secrets no longer open the existing
   database.
 - **Another address.** If people will open HotERP at another address, add it to `.env` and run `docker compose up -d` again, for example
   `OS_BASE_URL=http://erp.example.lan:8080`. Without it, sign-in works only at `http://localhost:8080`.
