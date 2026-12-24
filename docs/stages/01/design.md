@@ -92,12 +92,12 @@ so every sum of the ledger or of what is on hand is grouped by item or finer and
 The balance and the reorder level also store the item's code, as `item_code`, read-only. The platform sorts a list by a stored
 column of its own object, by the record id where that column is a link, and has decided against sorting by a field of the linked
 record ([#43828](https://github.com/objectstack-ai/objectstack/issues/43828)). *On hand* and *Reorder levels* are sorted by this
-copy, so they stand in the order of the item list. This is the one pattern for every object whose rows are kept per item, in
-every stage: it stores `item_code` and no other copy. Not the item's name, and not the warehouse's code, for which every balance
-row of a warehouse would have to be written again. A document line and a ledger row never store it: lines are read by their
-numbers, lists of lines across documents by a date, and the ledger is never rewritten. No view names a link in its `sort`. A
-list is sorted as the database orders texts; rules 17 and 19 keep their own order, and the two can differ where codes hold other
-characters than letters and digits.
+copy, so they stand in the order of the item list. This is the one pattern, in every stage, for an object whose list is sorted
+by its item: it stores `item_code` and no other copy. Each stage's table names them. Not the item's name, and not the
+warehouse's code, for which every balance row of a warehouse would have to be written again. A document line and a ledger row
+never store it: lines are read by their numbers, lists of lines across documents by a date, and the ledger is never rewritten.
+No view names a link in its `sort`. A list is sorted as the database orders texts; rules 17 and 19 keep their own order, and the
+two can differ where codes hold other characters than letters and digits.
 
 A ledger row stores no running balance and no money. Its source is written as object and record, not as one lookup per document
 type, so that later stages add documents without adding columns to the ledger. The posting time is taken after the balance rows of
@@ -379,14 +379,15 @@ the ledger is looked at first, and the change is refused at once if the item has
 answer stays right. Only when there is none are its balance rows written in the order of their ids, with the new base unit, and the
 ledger looked at again, so that the change waits for a posting under way. The posting reads these three again in step 4.
 
-An item's code may change at any time, also after the item has moved. Whoever creates a balance row or a reorder level writes
-the code with it. When the code changes, the item's own write first writes, in one transaction with it and with the system's
-rights, the item's reorder levels in the order of their ids and then its balance rows in the order of their ids, those at zero
-too, each row by itself. A save that changes the code and the base unit goes over the balance rows once. So the change waits for
-a posting under way, a posting waits for the change, and neither can deadlock the other. Posting does not write the code in step
-3. In step 4, where it reads the items again, it writes the code in force on each of its balance rows that carries another. An
-item on more than 1,000 balance rows keeps its code: the change is refused and says so, until the platform writes many rows in
-one call ([#44290](https://github.com/objectstack-ai/objectstack/issues/44290)).
+An item's code may change at any time, also after the item has moved. Whoever creates a balance row or a reorder level, or moves
+a level to another item, writes the code with it. When the code changes, the item's own write first writes, in one transaction
+with it and with the system's rights, the item's reorder levels in the order of their ids and then its balance rows in the order
+of their ids, those at zero too, each row by itself. A save that changes the code and the base unit goes over the balance rows
+once. So the change waits for a posting under way, a posting waits for the change, and neither can deadlock the other. Posting
+does not write the code in step 3. In step 4, where it reads the items again, it writes the code in force on each of its balance
+rows that carries another. An item with more than 1,000 rows that store its code, all objects together, keeps its code: the
+change is refused and says so, until the platform writes many rows in one call
+([#44290](https://github.com/objectstack-ai/objectstack/issues/44290)).
 
 Some things that happen in the same instant are let through, and are accepted. Beside a posting: a closing is entered, a
 warehouse is made inactive, and rule 4's three values are changed on an item that has no ledger row yet, while a balance row is
@@ -417,8 +418,8 @@ barcode field are validations or short hooks. The notice of rule 25 is a flow th
 | A person's yes to an agent's Post over MCP: no agent can ask for it on 19.0.0 ([#34321](https://github.com/objectstack-ai/objectstack/issues/34321)) | the agent prepares the draft, and the person opens it in HotERP and presses Post; an agent's Post is refused |
 | A time typed in the company's time zone, whatever the device is set to ([#42896](https://github.com/objectstack-ai/objectstack/issues/42896), fixed after 19.0.0) | the manual says that *Counted at* is entered on a device set to the company's time zone |
 | A row with an unknown unit refused in an import with the word and the column named ([#44370](https://github.com/objectstack-ai/objectstack/issues/44370)) | the manual quotes the message and says which column it means |
-| A number such as `0,755` in an import read as 755 (objectstack-ai/hoterp#76) | the manual says to write decimals with a point |
-| A refusal in words for people when an import names a column the person may not write (objectstack-ai/hoterp#77) | the manual says who may import a unit cost |
+| A number such as `0,755` refused in an import, not read as 755 ([#44691](https://github.com/objectstack-ai/objectstack/issues/44691)) | the manual says to write decimals with a point |
+| A refusal in words for people when an import has a column the person may not write ([#44692](https://github.com/objectstack-ai/objectstack/issues/44692)) | the manual says who may import a unit cost |
 | A deadlock answered as something the caller may try again, not as invalid input (objectstack#42843, fixed after 19.0.0) | the fixed order of writes avoids it |
 
 **To try in the skeleton PR, before a card relies on it:** the hourly check's write starts the notice flow; the import finds a
@@ -432,7 +433,7 @@ second, a receipt or an issue of 500 lines within 5, a first receipt of 500 item
 list opens within 2. A transfer of 500 lines writes twice as many balance rows, and so does its reversal: they may take 10. A count
 of 500 lines also writes to its lines and may take 8. The 10 and the 8 hold until the platform can write many rows in one call
 ([#44290](https://github.com/objectstack-ai/objectstack/issues/44290)). Loading 500 lines into a count takes at most 5. These are
-targets, not measurements. Changing the code of an item on 100 balance rows takes at most 1 second, on 1,000 at most 10.
+targets, not measurements. Changing the code of an item with 100 rows that store it takes at most 1 second, with 1,000 at most 10.
 
 ## Choices this design makes
 

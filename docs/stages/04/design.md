@@ -408,7 +408,7 @@ the person has the set that sees them.
   *Load Bill of Materials* and *Release Order*, because *Release* on a sales order gives a reservation back. Reports are called
   *production reports*.
 - **Menu:** Production (to do, work orders, short materials, issues and returns, production reports, bills of materials, work centers),
-  and with 4C loss in production and work in progress for *Sees costs*.
+  and with 4C loss in production and work in progress for *Sees costs*. Bills of materials are sorted by item code.
 - **To do**, made for a phone: reported operations of released orders with something ready and something left to do, by work center,
   earliest due date first, with the drawings. Buttons Start and Report. *Being worked on* lists the started drafts, with Stop; Production
   can stop another person's. Orders that somebody has reopened are listed apart, with who and since when, because nothing can be reported
@@ -440,7 +440,7 @@ for a batch of its own furniture oil, and one late. One batch of glue can be fol
 |---|---|---|
 | Posting routine | the card before both skeletons, see *What it depends on* | before 4A and 2A |
 | Rule 4 | nor once an activated bill or a work order names the item | 4A |
-| An item's code | its change also writes the item's bills of materials | 4A |
+| An item's code | its change also writes the item's bills of materials, after the item's own row and in the same transaction (an `after` hook), because Activate and New Version take the item first. Both write on their bill the code they read after taking the item | 4A |
 | Posting routine | a row may take *up to* its quantity | 4A |
 | Rule 11 | a warehouse that a live work order names cannot be made inactive; an item that was made inactive can still be reported and returned (rule 117) | 4A |
 | Rule 17 | *Fill in Batches* also on a draft issue for a work order | 4A |
