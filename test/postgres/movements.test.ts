@@ -183,6 +183,51 @@ describe('Receipts, issues and transfers with several people at once', () => {
     }
   });
 
+  // Both have read the line before either is saved, and wait for its movement in this order.
+  describe('Two people change one line of a draft at once', () => {
+    const oneThenTheOther = async (movement: string, first: () => Promise<Answer>, second: () => Promise<Answer>) => {
+      const held = room.app.database.query(`begin; select 1 from erp_stock_movement where id = '${movement}' for update; select pg_sleep(3); commit`);
+      const answers = await Promise.all([later(500).then(first), later(1500).then(second), held]);
+      return answers.slice(0, 2) as Answer[];
+    };
+    /** An item in boxes of so many. */
+    const boxed = async (holds: number) => {
+      const item = await newDesk();
+      await room.create('masterData', 'erp_item_unit', { item: room.idOf(item), unit: 'XBX', base_units_per_unit: holds });
+      return item;
+    };
+
+    it.each([
+      { change: 'the item and the quantity', other: (item: string) => ({ item: room.idOf(item) }), one: { quantity: 3 }, saved: [3, 'XBX', 12, 36] },
+      { change: 'the item and the unit', other: (item: string) => ({ item: room.idOf(item) }), one: { unit: 'H87' }, saved: [2, 'H87', 1, 2] },
+      { change: 'the unit and the quantity', other: () => ({ unit: 'H87' }), one: { quantity: 3 }, saved: [3, 'H87', 1, 3] },
+    ])('$change: the base quantity belongs to what the line has in the end', async ({ other, one, saved }) => {
+      for (const swapped of [false, true]) {
+        const [tens, twelves] = [await boxed(10), await boxed(12)];
+        const draft = await room.draft({ type: 'receipt', to: 'MAIN', lines: [{ item: tens, quantity: 2, unit: 'XBX' }] });
+        const [line] = draft.lines;
+        const changes = [() => room.editLine(line, other(twelves), clerks[0]), () => room.editLine(line, one, clerks[1])];
+        if (swapped) changes.reverse();
+        expect(outcomes(await oneThenTheOther(draft.id, changes[0], changes[1]))).toEqual({ ok: 2 });
+        const [now] = await room.rows('erp_stock_movement_line', { id: line });
+        expect([now.quantity, now.unit, now.base_units_per_unit, now.base_quantity].map((value) => (value === now.unit ? value : Number(value)))).toEqual(saved);
+      }
+    });
+
+    it('a line that has gone to another movement is not changed as a line of the first', async () => {
+      const [one, two] = [await room.draft({ type: 'receipt', to: 'MAIN', lines: [{ item: await newDesk(), quantity: 2 }] }), await room.draft({ type: 'receipt', to: 'MAIN', lines: [] })];
+      const [line] = one.lines;
+      const [moved, changed] = await oneThenTheOther(one.id,
+        () => room.editLine(line, { stock_movement: two.id }, clerks[0]),
+        () => room.editLine(line, { quantity: 5 }, clerks[1]),
+      );
+      expect(moved).toMatchObject({ ok: true });
+      expect(changed).toMatchObject({ status: 409, message: `Many people are changing ${two.number} right now, so your change was not saved. Try again.` });
+      const [now] = await room.rows('erp_stock_movement_line', { id: line });
+      expect([now.stock_movement, Number(now.quantity), Number(now.base_quantity)]).toEqual([two.id, 2, 2]);
+    });
+  });
+
   it('a balance row at zero takes the base unit the item has by now', async () => {
     const item = await newDesk(3);
     await room.issue('MAIN', [{ item, quantity: 3 }]);

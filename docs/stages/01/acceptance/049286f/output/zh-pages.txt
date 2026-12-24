@@ -1,0 +1,96 @@
+
+== desktop clerk menu: HotERP / 收起侧边栏 / 搜索… / ⌘ / K / 首页 / 库存 / 现有库存 / 出入库单 / 盘点单 / 库存台账 / 历史库存 / 低库存 / 即将到期的批次 / 库存关账 / 基础资料 / 物料 / 物料组 / 仓库 / 批次 / 补货设置 / 客户 / 供应商 / 任务 / 备忘 / 用户手册 / 最近使用 / US / user2
+[desktop clerk home] 首页 今天库存中需要处理的事项。 全部刷新 低库存 0 补货设置数 草稿出入库单 8 出入库单数 30 天内到期的批次 0 批次数 待过账的盘点单 0 盘点单数 需要重新盘点 盘点后又有出入库或冲销的货物。这里没有列出任何货物时，就不需要重新盘点。 暂时还没有数据 该组件已成功加载，只是查询目前没有返回任何记录。 数据源： erp_last_counting
+    ENGLISH: ["erp_last_counting","title:HotERP"]
+[desktop clerk onhand] 现有库存 现有库存 2 视图设置 物料 仓库 按 物料编码 排序 现有库存：不等于 0 筛选 物料 物料编码 仓库 现有库存 批次 到期日 Hinge 60 mm HNG-60 Shop 2 件 — — Bar Stool STL-BAR Main Warehouse 60 件 — — 2 条记录 添加统计 添加统计 添加统计 添加统计 添加统计 添加统计
+    ENGLISH: ["title:HotERP","title:Hinge 60 mm","title:HNG-60","title:Shop","title:Bar Stool","title:STL-BAR","title:Main Warehouse"]
+[desktop clerk movements] 出入库单 评论 全部出入库单 12 视图设置 导入 新建出入库单 按 单号 排序 筛选 单号 类型 出库仓库 入库仓库 状态 冲销的单据 日期 原因 SM-000012 入库 — Main Warehouse 草稿 — 12月24日 采购 SM-000011 入库 — Shop 已过账 — 12月24日 采购 SM-000010 入库 — Main Warehouse 已过账 — 12月24日 采购 SM-000009 入库 — Sho
+    ENGLISH: ["title:HotERP","title:receipt","title:Main Warehouse","title:draft","title:purchase","title:Shop","title:posted"]
+[desktop clerk movement-new] 出入库单 / 新建出入库单 出入库 明细 供应商或客户 出入库 类型* 请选择 入库 出库 调拨 日期 货物实际出入库的日期。可以早于今天，不能晚于今天。 保存时自动设置。 明细 # 条码 物料 数量 * 单位 批次 暂无条目，点击“添加行”开始添加。 合计 0 添加行 供应商或客户 备注 0/2000 已输入 0 个字符，最多 2000 个 原因选“其他”时请说明情况，没有备注不能过账。 取消 保存
+    ENGLISH: ["title:HotERP","placeholder:YYYY/MM/DD"]
+[desktop clerk counts] 盘点单 评论 全部盘点单 2 视图设置 导入 新建盘点单 按 单号 排序 筛选 单号 仓库 物料组 盘点时间 状态 创建人 SC-000010 Shop — — 已过账 user3 SC-000004 Shop — — 已过账 user3 2 条记录 添加统计 添加统计 添加统计 添加统计 添加统计 添加统计
+    ENGLISH: ["title:HotERP","title:Shop","title:posted","title:user3"]
+[desktop clerk count-new] 盘点单 / 新建盘点单 盘点 明细 盘点 仓库* 选择… 物料组 选择… 只载入这个组及其下级组的物料。 盘点时间 只在先写在纸上、事后录入时填写：实际盘点的时间。 备注 0/2000 已输入 0 个字符，最多 2000 个 明细 # 条码 物料 盘点数量 批次 暂无条目，点击“添加行”开始添加。 合计 0 添加行 取消 保存
+    ENGLISH: ["title:HotERP","placeholder:YYYY/MM/DD HH:mm"]
+[desktop clerk ledger] 库存台账 全部记录 6 视图设置 物料 仓库 原因 按 过账时间 排序 筛选 过账时间 单据号 物料 物料编码 仓库 数量 日期 批次 原因 2026年12月24日 下午1:59 SC-000010 Hinge 60 mm HNG-60 Shop -1 件 12月24日 — 盘点 2026年12月24日 下午1:57 SM-000011 Hinge 60 mm HNG-60 Shop 1 件 12月24日 — 采购 2026年12月24
+    ENGLISH: ["title:HotERP","title:Hinge 60 mm","title:HNG-60","title:Shop","title:count","title:purchase","title:Bar Stool","title:STL-BAR","title:Main Warehouse"]
+[desktop clerk closing] 库存关账 评论 全部关账记录 0 视图设置 按 创建时间 排序 筛选 暂无事件记录 这是一份不可变更的审计日志。记录由平台在事件发生时写入——你可以导出历史，但无法在此处创建条目。
+    ENGLISH: ["title:HotERP"]
+[desktop clerk items] 物料 评论 启用的物料 7 视图设置 按 编码 排序 启用：是 筛选 编码 名称 物料组 基本单位 按批次管理 条码 DESK Desk — 件 — GLUE Glue — 千克 — HNG-60 Hinge 60 mm — 件 — OIL Oil — 升 — SCR-4X30 Screw 4x30 — 件 4012345000030 SCREW Screw — 件 — STL-BAR Bar Stool — 件 — 7 条记录 添加统
+    ENGLISH: ["title:HotERP","title:DESK","title:Desk","title:false","title:GLUE","title:Glue","title:KGM","title:true","title:HNG-60","title:Hinge 60 mm","title:OIL","title:Oil","title:LTR","title:SCR-4X30","title:Screw 4x30","title:SCREW","title:Screw","title:STL-BAR","title:Bar Stool"]
+[desktop clerk item-new] 物料 / 新建物料 您没有创建物料的权限，字段均为只读。 物料 库存管理方式 其他单位 物料 编码* 您没有此字段的编辑权限。 名称* 您没有此字段的编辑权限。 物料组 选择… 您没有此字段的编辑权限。 条码 您没有此字段的编辑权限。 启用 停用的物料仍可以出库、调拨和盘点，但不能再入库。 图片 上传图片 您没有此字段的编辑权限。 说明 0/4000 已输入 0 个字符，最多 4000 个 您没有此字段的编辑权限。 库存管理方式 基本单
+    ENGLISH: ["title:HotERP"]
+[desktop clerk groups] 物料组 评论 全部物料组 0 视图设置 按 名称 排序 筛选 没有你可查看的记录 这里没有你有权查看的记录。如果你认为应该能看到，请联系管理员开通权限。
+    ENGLISH: ["title:HotERP"]
+[desktop clerk warehouses] 仓库 评论 全部仓库 2 视图设置 按 编码 排序 筛选 编码 名称 仓库负责人 启用 MAIN Main Warehouse OW owner SHOP Shop OW owner 2 条记录 添加统计 添加统计 添加统计 添加统计
+    ENGLISH: ["title:HotERP","title:MAIN","title:Main Warehouse","title:owner","title:true","title:SHOP","title:Shop"]
+[desktop clerk batches] 批次 评论 全部批次 0 视图设置 导入 新建批次 按 到期日 排序 筛选 这里还没有数据 创建第一条记录即可开始。 添加记录
+    ENGLISH: ["title:HotERP"]
+[desktop clerk levels] 补货设置 评论 全部补货设置 0 视图设置 按 物料编码 排序 筛选 没有你可查看的记录 这里没有你有权查看的记录。如果你认为应该能看到，请联系管理员开通权限。
+    ENGLISH: ["title:HotERP"]
+[desktop clerk customers] 客户 评论 启用的客户 0 视图设置 按 编码 排序 启用：是 筛选 没有匹配的记录 没有符合该视图筛选条件的记录。
+    ENGLISH: ["title:HotERP"]
+[desktop clerk suppliers] 供应商 评论 启用的供应商 0 视图设置 按 编码 排序 启用：是 筛选 没有匹配的记录 没有符合该视图筛选条件的记录。
+    ENGLISH: ["title:HotERP"]
+[desktop clerk lines] 出入库明细 评论 全部明细 35 视图设置 导入 新建出入库明细 按 行号 排序 筛选 出入库单 行号 物料 批次 数量 基本单位数量 SM-000012 1 Screw 4x30 — 3 盒 750 SM-000003 1 Screw 4x30 — 3 盒 750 SM-000006 1 Screw 4x30 — 3 盒 750 SM-000005 1 Screw 4x30 — 3 盒 750 SM-000009 1 Hinge 60
+    ENGLISH: ["title:HotERP","title:Screw 4x30","title:XBX","title:Hinge 60 mm","title:Bar Stool"]
+
+== desktop manager menu: HotERP / 收起侧边栏 / 搜索… / ⌘ / K / 首页 / 库存 / 现有库存 / 出入库单 / 盘点单 / 库存台账 / 历史库存 / 低库存 / 即将到期的批次 / 库存关账 / 基础资料 / 物料 / 物料组 / 仓库 / 批次 / 补货设置 / 客户 / 供应商 / 任务 / 备忘 / 用户手册 / 最近使用 / US / user3
+[desktop manager home] 首页 今天库存中需要处理的事项。 全部刷新 低库存 0 补货设置数 草稿出入库单 8 出入库单数 30 天内到期的批次 0 批次数 待过账的盘点单 0 盘点单数 需要重新盘点 盘点后又有出入库或冲销的货物。这里没有列出任何货物时，就不需要重新盘点。 暂时还没有数据 该组件已成功加载，只是查询目前没有返回任何记录。 数据源： erp_last_counting
+    ENGLISH: ["erp_last_counting","title:HotERP"]
+[desktop manager count-new] 盘点单 / 新建盘点单 盘点 明细 盘点 仓库* 选择… 物料组 选择… 只载入这个组及其下级组的物料。 盘点时间 只在先写在纸上、事后录入时填写：实际盘点的时间。 备注 0/2000 已输入 0 个字符，最多 2000 个 明细 # 条码 物料 盘点数量 批次 暂无条目，点击“添加行”开始添加。 合计 0 添加行 取消 保存
+    ENGLISH: ["title:HotERP","placeholder:YYYY/MM/DD HH:mm"]
+[desktop manager closing] 库存关账 评论 全部关账记录 0 视图设置 导出 新建库存关账 按 创建时间 排序 筛选 暂无事件记录 这是一份不可变更的审计日志。记录由平台在事件发生时写入——你可以导出历史，但无法在此处创建条目。 添加记录
+    ENGLISH: ["title:HotERP"]
+[desktop manager item-new] 物料 / 新建物料 您没有创建物料的权限，字段均为只读。 物料 库存管理方式 其他单位 物料 编码* 您没有此字段的编辑权限。 名称* 您没有此字段的编辑权限。 物料组 选择… 您没有此字段的编辑权限。 条码 您没有此字段的编辑权限。 启用 停用的物料仍可以出库、调拨和盘点，但不能再入库。 图片 上传图片 您没有此字段的编辑权限。 说明 0/4000 已输入 0 个字符，最多 4000 个 您没有此字段的编辑权限。 库存管理方式 基本单
+    ENGLISH: ["title:HotERP"]
+[desktop manager levels] 补货设置 评论 全部补货设置 0 视图设置 导入 / 导出 新建补货设置 按 物料编码 排序 筛选 这里还没有数据 创建第一条记录即可开始。 添加记录
+    ENGLISH: ["title:HotERP"]
+
+== desktop masterData menu: 工作台 / 收起侧边栏 / 搜索… / ⌘ / K / 首页 / 审批 / 任务 / 备忘 / US / user4
+[desktop masterData home] 首页 今天库存中需要处理的事项。 全部刷新 低库存 0 补货设置数 30 天内到期的批次 0 批次数
+    ENGLISH: ["title:HotERP"]
+[desktop masterData count-new] 未找到对象 对象"erp_stock_count"不存在，或者您无权访问它。 返回
+    ENGLISH: ["对象\"erp_stock_count\"不存在，或者您无权访问它。","title:HotERP"]
+[desktop masterData closing] 未找到对象 对象"erp_stock_closing"不存在，或者您无权访问它。 请检查您的应用导航设置或从侧边栏选择其他对象。 返回应用起始页
+    ENGLISH: ["对象\"erp_stock_closing\"不存在，或者您无权访问它。","title:HotERP"]
+[desktop masterData item-new] 物料 / 新建物料 物料 库存管理方式 其他单位 物料 编码* 名称* 物料组 选择… 条码 启用 停用的物料仍可以出库、调拨和盘点，但不能再入库。 图片 上传图片 说明 0/4000 已输入 0 个字符，最多 4000 个 库存管理方式 基本单位* 选择… 库存按这个单位记数。物料有出入库记录后不能再修改。 小数位数* 基本单位的数量最多保留几位小数：按件填 0，按千克并精确到克填 3。 按批次管理 勾选后，每次入库、出库和盘点都要写
+    ENGLISH: ["title:HotERP"]
+[desktop masterData levels] 补货设置 评论 全部补货设置 0 视图设置 按 物料编码 排序 筛选 没有你可查看的记录 这里没有你有权查看的记录。如果你认为应该能看到，请联系管理员开通权限。
+    ENGLISH: ["title:HotERP"]
+
+== phone clerk menu: 首页 / 通知 / 审批
+[phone clerk home] 首页 库存 现有库存 出入库单 盘点单 库存台账 历史库存 低库存 即将到期的批次 库存关账 基础资料 物料 物料组 仓库 批次 补货设置 客户 供应商 任务 备忘 用户手册 首页 通知 审批
+    ENGLISH: ["title:HotERP"]
+[phone clerk onhand] 现有库存 2 1 物料 仓库 HNG-60 · Shop · Hinge 60 mm 现有库存 2 件 STL-BAR · Main Warehouse · Bar Stool 现有库存 60 件 2 条记录
+    ENGLISH: []
+[phone clerk movements] 全部出入库单 12 1 SM-000012 入库 · 草稿 更多操作 SM-000011 入库 · 已过账 更多操作 SM-000010 入库 · 已过账 更多操作 SM-000009 入库 · 已过账 更多操作 SM-000008 入库 · 已过账 更多操作 SM-000007 入库 · 草稿 更多操作 SM-000006 入库 · 草稿 更多操作 SM-000005 入库 · 草稿 更多操作 SM-000004 入库 · 草稿 更多
+    ENGLISH: []
+[phone clerk movement-new] 出入库单 / 新建出入库单 出入库 明细 供应商或客户 出入库 类型* 请选择 入库 出库 调拨 日期 货物实际出入库的日期。可以早于今天，不能晚于今天。 保存时自动设置。 明细 # 条码 物料 数量 * 单位 批次 暂无条目，点击“添加行”开始添加。 合计 0 添加行 供应商或客户 备注 0/2000 已输入 0 个字符，最多 2000 个 原因选“其他”时请说明情况，没有备注不能过账。 取消 保存
+    ENGLISH: ["title:HotERP","placeholder:YYYY/MM/DD"]
+[phone clerk counts] 全部盘点单 2 1 SC-000010 Shop 更多操作 SC-000004 Shop 更多操作 2 条记录
+    ENGLISH: ["aria-label:Shop","title:Shop"]
+[phone clerk count-new] 盘点单 / 新建盘点单 盘点 明细 盘点 仓库* 选择… 物料组 选择… 只载入这个组及其下级组的物料。 盘点时间 只在先写在纸上、事后录入时填写：实际盘点的时间。 备注 0/2000 已输入 0 个字符，最多 2000 个 明细 # 条码 物料 盘点数量 批次 暂无条目，点击“添加行”开始添加。 合计 0 添加行 取消 保存
+    ENGLISH: ["title:HotERP","placeholder:YYYY/MM/DD HH:mm"]
+[phone clerk ledger] 全部记录 6 1 物料 仓库 原因 SC-000010 12月24日 · Hinge 60 mm · Shop SM-000011 12月24日 · Hinge 60 mm · Shop SM-000010 12月24日 · Bar Stool · Main Warehouse SC-000004 12月24日 · Hinge 60 mm · Shop SM-000009 12月24日 · Hinge 60 mm · Shop SM-0
+    ENGLISH: ["aria-label:Hinge 60 mm","title:Hinge 60 mm","aria-label:Shop","title:Shop","aria-label:Bar Stool","title:Bar Stool","aria-label:Main Warehouse","title:Main Warehouse"]
+[phone clerk closing] 全部关账记录 0 1 暂无事件记录 这是一份不可变更的审计日志。记录由平台在事件发生时写入——你可以导出历史，但无法在此处创建条目。
+    ENGLISH: []
+[phone clerk items] 启用的物料 7 1 Desk DESK · 件 Glue GLUE · 千克 Hinge 60 mm HNG-60 · 件 Oil OIL · 升 Screw 4x30 SCR-4X30 · 件 Screw SCREW · 件 Bar Stool STL-BAR · 件 7 条记录
+    ENGLISH: ["aria-label:DESK","title:DESK","aria-label:GLUE","title:GLUE","title:KGM","aria-label:HNG-60","title:HNG-60","aria-label:OIL","title:OIL","title:LTR","aria-label:SCR-4X30","title:SCR-4X30","aria-label:SCREW","title:SCREW","aria-label:STL-BAR","title:STL-BAR"]
+[phone clerk item-new] 物料 / 新建物料 您没有创建物料的权限，字段均为只读。 物料 库存管理方式 其他单位 物料 编码* 您没有此字段的编辑权限。 名称* 您没有此字段的编辑权限。 物料组 选择… 您没有此字段的编辑权限。 条码 您没有此字段的编辑权限。 启用 停用的物料仍可以出库、调拨和盘点，但不能再入库。 图片 上传图片 您没有此字段的编辑权限。 说明 0/4000 已输入 0 个字符，最多 4000 个 您没有此字段的编辑权限。 库存管理方式 基本单
+    ENGLISH: ["title:HotERP"]
+[phone clerk groups] 全部物料组 0 1 没有你可查看的记录 这里没有你有权查看的记录。如果你认为应该能看到，请联系管理员开通权限。
+    ENGLISH: []
+[phone clerk warehouses] 全部仓库 2 1 Main Warehouse MAIN · OW owner · Shop SHOP · OW owner · 2 条记录
+    ENGLISH: ["aria-label:MAIN","title:MAIN","aria-label:OWowner","title:OWowner","title:owner","aria-label:SHOP","title:SHOP"]
+[phone clerk batches] 全部批次 0 1 这里还没有数据 创建第一条记录即可开始。 添加记录
+    ENGLISH: []
+[phone clerk levels] 全部补货设置 0 1 没有你可查看的记录 这里没有你有权查看的记录。如果你认为应该能看到，请联系管理员开通权限。
+    ENGLISH: []
+[phone clerk customers] 启用的客户 0 1 没有匹配的记录 没有符合该视图筛选条件的记录。
+    ENGLISH: []
+[phone clerk suppliers] 启用的供应商 0 1 没有匹配的记录 没有符合该视图筛选条件的记录。
+    ENGLISH: []
+[phone clerk lines] 全部明细 35 1 — 行号 1 · Screw 4x30 更多操作 — 行号 1 · Screw 4x30 更多操作 — 行号 1 · Screw 4x30 更多操作 — 行号 1 · Screw 4x30 更多操作 — 行号 1 · Hinge 60 mm 更多操作 — 行号 1 · Screw 4x30 更多操作 — 行号 1 · Bar Stool 更多操作 — 行号 1 · Hinge 60 mm 更多操作 — 行号 1 · 
+    ENGLISH: ["aria-label:Screw 4x30","title:Screw 4x30","aria-label:Hinge 60 mm","title:Hinge 60 mm","aria-label:Bar Stool","title:Bar Stool"]

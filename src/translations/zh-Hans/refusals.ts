@@ -39,6 +39,12 @@ const REFUSALS: Translated = {
   },
   ROUNDS_TO_ZERO: { message: '第 {{line}} 行：{{quantity}} 乘以 {{base_units_per_unit}}，小于 {{item}} 能记录的最小数量。' },
 
+  LINE_WITHOUT_DOCUMENT: {
+    message: '这一行没有出入库单。如果是在导入文件，说明这一行的“出入库单”一栏是空的，或者文件的各列没有对应上：请先指定每一列对应的字段，再开始导入。',
+    reasons: {
+      count: { message: '这一行没有盘点单。如果是在导入文件，说明这一行的“盘点单”一栏是空的，或者文件的各列没有对应上：请先指定每一列对应的字段，再开始导入。' },
+    },
+  },
   ITEM_MISSING: { message: '第 {{line}} 行：请选择物料，或扫描条码。' },
   UNIT_IS_BASE_UNIT: { message: '这已经是 {{item}} 的基本单位，这里只添加它的其他单位。' },
   COST_NOT_ON_RECEIPT: { message: '第 {{line}} 行：只有入库单可以填写单位成本，请清空单位成本。' },

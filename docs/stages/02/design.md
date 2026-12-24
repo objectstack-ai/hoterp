@@ -81,7 +81,8 @@ no ledger row to tell it. It is the posting time of step 5 in the *Order of writ
 text.
 
 An order's currency is the customer's or supplier's, or the organization's when they have none, and can be changed until the
-order has lines. Where neither has one and none is entered, the order is not saved, and the message asks for a currency.
+order has lines; a deleted line counts until it is gone from the recycle bin. Where neither has one and none is entered, the
+order is not saved, and the message asks for a currency.
 
 ### Written by the hourly check only
 
@@ -129,7 +130,7 @@ button: nothing on it is open, and it leaves the lists of open work.
 ## Rules
 
 "A receipt or delivery" means one that brings what was ordered. Returns are named where they are meant. What a draft holds or asks
-for (a draft receipt, delivery or request, or a line of an order never confirmed) is what Post, Submit or Confirm would make of its
+for (a draft receipt, delivery or request, or an order line never confirmed, also a new line on a reopened order) is what Post, Submit or Confirm would make of its
 line now: rule 2 with what the unit holds today, and nothing for a line that breaks rule 1 or 2.
 
 **Order lines**
@@ -274,7 +275,10 @@ line now: rule 2 with what the unit holds today, and nothing for a line that bre
 
 46. A request line's base quantity follows rules 1 and 2 and is kept from Submit on. A line without an item has none and nothing
     open. On a submitted request Purchasing may set the item and the warehouse of a line that no purchase order line names
-    (cancelled orders do not count), and nothing else on it changes; the base quantity is computed when the item is set. A line of
+    (cancelled orders do not count), and nothing else on it changes; the base quantity is computed when the item is set,
+    and an item that is not handled in the line's unit is refused with the units it has. Submit takes 1 to 500 lines of active items and
+    warehouses; a line without a warehouse passes, and Purchasing can set it. *Reject* is refused, as *Withdraw* is, once a purchase order
+    that is not cancelled names a line; then *Close* is the way. A line of
     a draft request that only cancelled orders name can be deleted, and their lines stay without the link. *Ordered* on it is the
     sum over the purchase order lines that name it: *ordered* for a live order, net received for a closed one, nothing for a
     cancelled one. Open is base quantity − ordered, never below zero, and zero unless the request is submitted. Ordering more than
@@ -284,9 +288,9 @@ line now: rule 2 with what the unit holds today, and nothing for a line that bre
     one. A line gets the item and warehouse and, from a request line, the link to it and to the sales order line it is for. From
     a reorder level the quantity is the suggestion of rule 48, worked out when the button is pressed and never taken from the
     last hourly check, in the base unit and rounded up to the item's decimals, less what drafts already ask for that item and
-    warehouse: draft requests, and lines of purchase orders never confirmed that name no request line, because what is requested
-    is in *projected* already. From a request line it is what is open, less what purchase orders never confirmed hold for it, in
-    the unit rule 36 would use, with Submit in place of Confirm and the line's base quantity in place of *ordered*. Lines with
+    warehouse: draft requests, and purchase order lines never confirmed that name no request line, because what is requested
+    is in *projected* already. A new line on a reopened order was never confirmed, the lines beside it were. From a request line
+    it is what is open, less what purchase order lines never confirmed hold for it, in the unit rule 36 would use, with Submit in place of Confirm and the line's base quantity in place of *ordered*. Lines with
     nothing left are not on the draft, and the answer names the drafts that already ask for them; of drafts that the caller may
     not read it gives only the number. Lines without an item, without an active supplier, or of a stock item without a warehouse
     are left alone and named in the answer.
@@ -296,11 +300,11 @@ line now: rule 2 with what the unit holds today, and nothing for a line that bre
     *Order* and *Request* make nothing of it. Without orders and requests these are the numbers of stage 1. A level whose item or
     warehouse is inactive is not low and has no projected quantity either. A request line without an item or a warehouse counts
     nowhere.
-49. **Request** on ticked reorder levels makes one draft request with the same quantities as *Order* on them; levels with nothing
+49. **Request** on ticked reorder levels makes one draft request with the same quantities as *Order* on them, and above 500 lines a further one; levels with nothing
     left are not on it, and the answer says why, as for *Order*. **Request what is missing** on a sales order makes one with, for
     each line of a stock item, what is open − reserved − what is free (if above zero), shared as in rule 36 − what live purchase
-    orders and requests for the line will still bring (a submitted request its *open*; a draft request, or a purchase order never
-    confirmed whose line names no request line, its base quantity). Lines with nothing missing are left out, and without any line
+    orders and requests for the line will still bring (a submitted request its *open*; a draft request, or a purchase order line
+    never confirmed that names no request line, its base quantity). *Needed by* is the day the sales line is promised for. Lines with nothing missing are left out, and without any line
     no request is made. The quantities are in the base unit.
 50. A service is never in stock: it is not tracked in batches, and has no reorder level, movement or count. An item with reorder
     levels does not become a service until they are deleted: the change is refused and says so. The kind of an item cannot
@@ -330,7 +334,7 @@ total. Who enters new customers holds *Master data* too, as in stage 1.
 | Free and reserved stock | | read | read | read | read | |
 
 - Deliver, Receive, Return, Order and Request are for whoever may create the document they make and read what they start from.
-  Sales presses *Request what is missing*, Purchasing *Order*, and everybody who may edit an order Copy and Change dates.
+  Two are narrower: *Request what is missing* is for Sales alone, and *Order* for Purchasing. Copy and Change dates are for everybody who may edit an order.
 - Every action checks the role, the organization and each record a parameter names, as in stage 1. An action body finds the
   caller's capabilities in `ctx.user.systemPermissions`; a hook body does not have them.
 - *Ordered*, *delivered*, *returned*, *to be replaced*, *reserved*, *billed*, *progress*, the customer or supplier on a line,
@@ -355,9 +359,13 @@ total. Who enters new customers holds *Master data* too, as in stage 1.
 - **Item page:** the button *Stock by Warehouse* answers with a table: warehouse, on hand, usable, reserved, free, on order,
   projected. **Reserved**, under Sales, lists the order lines that hold a reservation, earliest *promised on* first, filtered by
   item and warehouse, with Release for ticked lines. The button *Reserved beyond Stock* is on the item page and on *Reserved*.
-- **Home:** orders to deliver this week, late lines on both sides, submitted requests with something open, the notice rows of
-  *Reserved beyond stock*, live orders left in draft, orders that reserve *by hand* with open lines of stock items that are not
-  fully reserved.
+- **Sales Overview**, first under Sales: order lines to deliver this week, late ones, the notice rows of *Reserved beyond
+  stock*, live orders left in draft, and lines of stock items on orders that reserve *by hand* and are not fully reserved.
+  **Purchasing Overview**, first under Purchasing: late order lines, submitted requests with something open, live orders left in
+  draft. *This week* is from today to Sunday; what was promised before today is late, and in no other tile. **Home stays as
+  stage 1 made it:** on a phone a page shows all its numbers before its first list, and those of other areas would push what a
+  stock clerk has to count again out of sight. After sign-in the people of Sales and of Purchasing see their own Overview first,
+  everybody else Home; who holds several positions sees the first of Production, Sales, Purchasing, Equipment that they hold.
 - Receiving and delivering work on a phone. There Deliver and Receive are pressed on the order or on one line; several lines at
   once wait for the platform ([#44583](https://github.com/objectstack-ai/objectstack/issues/44583)). A barcode picks the order
   line of a line that names none: that of the first line of the document with that item, or else the first open line with that
@@ -562,8 +570,9 @@ with all others.
 
 On the acceptance machine with stage 1's volume, 100,000 order lines and 5,000 lines waiting: Confirm and Post with 20 lines
 within 1 second, with 100 lines within 4 and with 500 lines within 15, the lists of open lines within 2, and a run of rule 43
-that can serve all 5,000 within 5 minutes. These are targets, not measurements. Limits in the bodies are the platform's ceiling
-of 30 seconds, and of ten minutes for the job.
+within 1 minute when little became free, and within 8 when it serves all 5,000, one line in one transaction, so that nobody
+waits for it longer than a moment. What a run leaves, the next one takes on; two runs never overlap. The hourly
+check of 10,000 reorder levels takes 4 seconds at most. These are targets, not measurements. Limits in the bodies are the platform's ceiling of 30 seconds, and of ten minutes for the job.
 
 ## Choices this design makes
 

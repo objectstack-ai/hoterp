@@ -1,0 +1,51 @@
+ledger columns source_line_number,created_at,ledger_date,quantity,posted_at,updated_at,batch,unit,reason,source_object,source_record,source_line,source_document_number,reverses,posted_by,id,__search,organization_id,created_by,updated_by,item,warehouse
+
+== desktop: 99a receipt of 3 stools, 30 typed
+before Edit: Post [can be pressed], Copy [can be pressed]
+30 typed: Post [covered], Copy [covered], Cancel [can be pressed], Update [can be pressed]
+Escape pressed: window open true | []
+after Cancel saved: 1.000000000000000000000000000000 | STL-BAR | 3 | H87 | 3
+after Update: 1.000000000000000000000000000000 | STL-BAR | 30 | H87 | 30 | Post [can be pressed], Copy [can be pressed]
+SM-000008 posted | said SM-000008 is posted. | on hand 0 -> 30
+
+== desktop: 99b count as manager, 5 saved, 2 typed
+to 3: posted
+new count: Post [can be pressed], Work Out Differences [can be pressed], Load Stock [can be pressed]
+loaded 1 | HNG-60 |  |  |
+5 saved 1 | HNG-60 | 5 |  | | Post [can be pressed], Work Out Differences [can be pressed], Load Stock [can be pressed]
+2 typed: Post [covered], Work Out Differences [covered], Load Stock [covered], Cancel [can be pressed], Update [can be pressed]
+2 saved 1 | HNG-60 | 2 |  | note Top shelf | Post [can be pressed], Work Out Differences [can be pressed], Load Stock [can be pressed]
+worked out 1 | HNG-60 | 2 | 3 | -1
+SC-000004 posted | said SC-000004 is posted. | on hand 3 -> 2
+
+== desktop: 99c clerk counts in the grid of the page
+new Load Stock [can be pressed], Save [off]
+4 typed, not saved: Load Stock [can be pressed], Save [can be pressed] | saved 1 | HNG-60 |  |  |
+Load Stock pressed over it: screen 4 | saved 1 | HNG-60 |  |  | | said Everything on hand in SHOP is already on a draft count. || The lines are loaded.
+Save: saved 1 | HNG-60 | 4 |  | | Load Stock [can be pressed], Save [off]
+opened again: screen 4 | system quantity on the page [ 'System information' ]
+delete true
+
+== phone: 99a receipt of 3 stools, 30 typed
+before Edit: Post [can be pressed]
+30 typed: Post [covered], Cancel [can be pressed], Update [can be pressed]
+Escape pressed: window open true | []
+after Cancel saved: 1.000000000000000000000000000000 | STL-BAR | 3 | H87 | 3
+after Update: 1.000000000000000000000000000000 | STL-BAR | 30 | H87 | 30 | Post [can be pressed]
+SM-000010 posted | said SM-000010 is posted. || Stock Movement "SM-000010" updated | on hand 30 -> 60
+
+== phone: 99b count as manager, 5 saved, 2 typed
+to 3: posted
+new count: Post [can be pressed], Work Out Differences [can be pressed]
+ERR locator.click: Timeout 15000ms exceeded.
+Call log:
+[2m  - waiting for getByRole('button', { name: 'Load Stock', exact: true })[22m
+
+
+== phone: 99c clerk counts in the grid of the page
+new Save [off], Load Stock [can be pressed]
+4 typed, not saved: Save [can be pressed], Load Stock [can be pressed] | saved 1 | HNG-60 |  |  |
+Load Stock pressed over it: screen 4 | saved 1 | HNG-60 |  |  | | said Everything on hand in SHOP is already on a draft count. || The lines are loaded.
+Save: saved 1 | HNG-60 | 4 |  | | Save [off], Load Stock [can be pressed]
+opened again: screen 4 | system quantity on the page [ 'System information' ]
+delete true
