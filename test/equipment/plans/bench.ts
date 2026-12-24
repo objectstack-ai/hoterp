@@ -43,8 +43,8 @@ export const openPlans = async () => {
     finish: (job: { id: string; plan?: string }, done_on: string) => close(job, { status: 'done', done_on, work_done: 'Oiled' }),
     /** Rule 157: whether it was due is asked of the plan as it is now. */
     async cancel(job: { id: string; plan?: string }) {
-      const plan = job.plan && (await one(PLAN, job.plan));
-      const cancelled_when_due = Boolean(plan) && T() >= addDays(dayOf(plan.next_due_on)!, -(plan.days_before ?? 0));
+      const plan = job.plan ? await one(PLAN, job.plan) : undefined;
+      const cancelled_when_due = plan !== undefined && T() >= addDays(dayOf(plan.next_due_on)!, -(plan.days_before ?? 0));
       await close(job, { status: 'cancelled', cancelled_on: T(), cancelled_when_due, cancellation_reason: 'Not this time' });
     },
     /** What a plan says it is next due, and was last done. */
