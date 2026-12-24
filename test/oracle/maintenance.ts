@@ -308,7 +308,7 @@ export function createMaintenance({ calls, inside }: Stock, timeZone = 'UTC', cu
     if (!last) return firstDue;
     const day = (last.doneOn ?? last.skippedOn)!;
     if (countedFrom !== 'fixed dates') return addTime(day, every, unit);
-    const passed = later(day, last.due);
+    const passed = last.status === 'done' ? later(day, last.due) : day;
     let times = 0;
     while (addTime(firstDue, times * every, unit) <= passed) times++;
     return addTime(firstDue, times * every, unit);
