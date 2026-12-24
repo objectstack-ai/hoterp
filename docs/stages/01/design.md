@@ -27,12 +27,14 @@ Names carry `erp_`. "Unique" means within one organization.
 | `erp_item_unit` | another unit an item is handled in: unit (not the base unit), how many base units it holds (above zero, at most 5 decimals), barcode. One row per item and unit |
 | `erp_warehouse` | code (unique), name, address, keeper (a user, required), active |
 | `erp_batch` | item, batch number (unique per item), supplier's batch number, made on, expires on |
-| `erp_reorder_level` | item, warehouse, minimum, target. One row per item and warehouse. And, written by the hourly check: usable quantity, suggested quantity, their unit, low yes/no, and since when these four have been the same, and, while it is low, since when it is low. The check writes a level only when one of the four has changed |
+| `erp_reorder_level` | item, the item's code (a copy, to sort by), warehouse, minimum, target. One row per item and warehouse. And, written by the hourly check: usable quantity, suggested quantity, their unit, low yes/no, and since when these four have been the same, and, while it is low, since when it is low. The check writes a level only when one of the four has changed. It also puts right a level's copy of the item's code, which does not count as a change of the four |
 | `erp_low_stock_notice` | written by the check only, one row for each time a level became low: level, low since, keeper, title, message, told yes/no. Unique per level and low since. The next check deletes it when its level is gone |
 | `erp_customer`, `erp_supplier` | code (unique), name, tax number, contact person, phone, email, billing address, delivery address, currency, active |
 
 Codes of items, warehouses, customers and suppliers, and batch numbers, are saved without spaces around them and in capitals
 (JavaScript's `toUpperCase`), so that `a-1` and `A-1` are one code. An import finds a record only by its code as it is stored.
+So the import cannot change a code: a row with another code is a new record. A code is changed on the record's form, or through
+the API by the record's id.
 
 A barcode is optional and unique within an organization, across items and their other units together, so that a scan has one answer.
 It is saved without spaces around it, otherwise as scanned, and compared exactly. A barcode scanned or typed on a line is looked up
@@ -77,7 +79,7 @@ Unit cost is per unit of the line, in the organization's own currency, with at m
 | Object | What it holds |
 |---|---|
 | `erp_stock_ledger` | date, item, warehouse, batch, signed quantity in the base unit, that unit, reason (*count* and *transfer* where a document has none), its source (object, record, line, line number and document number), the row it reverses, who posted it and when |
-| `erp_stock_balance` | item, warehouse, batch, on-hand quantity, its unit, when it was last counted and by which count, and since when it is to be counted again (rule 22a). One row for each combination |
+| `erp_stock_balance` | item, the item's code (a copy, to sort by), warehouse, batch, on-hand quantity, its unit, when it was last counted and by which count, and since when it is to be counted again (rule 22a). One row for each combination |
 
 The ledger is the truth and the balance is its sum, kept so that a check against stock is one read. The balance has a unique index
 on item, warehouse and a `batch_key` text that holds the batch's id, or `-` for an item without batches, because an empty value
@@ -86,6 +88,16 @@ would not collide in a unique index.
 Both store the item's base unit beside the quantity, although rule 4 keeps the two equal: the platform shows a unit's name, *piece*
 and not `H87`, for a stored unit but not for one that a formula returns. The platform adds such quantities up only within one unit,
 so every sum of the ledger or of what is on hand is grouped by item or finer and by unit.
+
+The balance and the reorder level also store the item's code, as `item_code`, read-only. The platform sorts a list by a stored
+column of its own object, by the record id where that column is a link, and has decided against sorting by a field of the linked
+record ([#43828](https://github.com/objectstack-ai/objectstack/issues/43828)). *On hand* and *Reorder levels* are sorted by this
+copy, so they stand in the order of the item list. This is the one pattern, in every stage, for an object whose list is sorted
+by its item: it stores `item_code` and no other copy. Each stage's table names them. Not the item's name, and not the
+warehouse's code, for which every balance row of a warehouse would have to be written again. A document line and a ledger row
+never store it: lines are read by their numbers, lists of lines across documents by a date, and the ledger is never rewritten.
+No view names a link in its `sort`. A list is sorted as the database orders texts; rules 17 and 19 keep their own order, and the
+two can differ where codes hold other characters than letters and digits.
 
 A ledger row stores no running balance and no money. Its source is written as object and record, not as one lookup per document
 type, so that later stages add documents without adding columns to the ledger. The posting time is taken after the balance rows of
@@ -259,6 +271,8 @@ Four permission sets, assigned through positions. "Read" of an object includes i
 - Nobody, an administrator of any kind included, can write a ledger row or a balance, or set a document's status, other than through
   the actions. This is declared: the ledger is `managedBy: 'append-only'`, the balance `managedBy: 'engine-owned'`, the status
   `readonly: true`, and `closedStates` closes posted and reversed documents and reversals, with their lines.
+- Nobody writes `item_code`. It is read-only, and what a form, an import or the API sends for it is ignored. Who keeps the items
+  may change a code without the right to write a balance or a reorder level: the copies are written with the system's rights.
 - An action's body runs with the system's rights, so each one checks for itself what the platform would check for a person: that the
   caller can read the document and everything named by a parameter, that the caller holds the capability the document's type and
   reason need, and that all of it belongs to the caller's organization. The review of a posting card goes through this list.
@@ -268,7 +282,9 @@ Four permission sets, assigned through positions. "Read" of an object includes i
 
 - **Menu:** Stock (on hand, movements, counts, ledger, running low, closing), Master data (items, groups, warehouses, batches,
   reorder levels, customers, suppliers).
-- **On hand** hides combinations at zero, and shows item, warehouse, batch, expiry and quantity with its unit.
+- **On hand** hides combinations at zero, shows item, its code, warehouse, quantity with its unit, batch and expiry, and is
+  sorted by item code. **Reorder levels** are sorted by item code, *Running low* by the suggested quantity, largest first. On
+  the page of a warehouse a person sorts the stock by the column *Item Code*.
 - **Item page:** stock by warehouse and batch, recent ledger rows, units, reorder levels.
 - **Stock on a past date:** the ledger summed up to a chosen date, by item and warehouse.
 - **Home:** what runs low, drafts waiting, batches that expire within 30 days, counts waiting to be posted, goods to be counted
@@ -288,7 +304,9 @@ Four permission sets, assigned through positions. "Read" of an object includes i
 
 A furniture workshop, *Maple Lane Furniture*, with one main warehouse and one shop: about 25 items (panels, screws by the box, oil
 and glue in batches, finished desks and chairs), 8 suppliers, 10 customers and two months of movements. The posted part is produced
-by running the real actions and saving the result, so it obeys every rule above. A test checks that ledger and balances agree.
+by running the real actions and saving the result, so it obeys every rule above. A test checks that ledger and balances agree,
+and that every stored item code is its item's. Both are questions to the database, asked after every test story; in a customer's
+database they are the check, and changing a code and changing it back writes every copy of that item again.
 
 ## Left out of this stage
 
@@ -361,10 +379,22 @@ the ledger is looked at first, and the change is refused at once if the item has
 answer stays right. Only when there is none are its balance rows written in the order of their ids, with the new base unit, and the
 ledger looked at again, so that the change waits for a posting under way. The posting reads these three again in step 4.
 
-Some things that happen in the same instant are let through, and are accepted. Beside a posting: a closing is entered, a warehouse
-is made inactive, and rule 4's three values are changed on an item that has no ledger row yet, while a balance row is being
-created for it. Beside each other: one barcode is given to an item and to a unit of an item; a scan then finds the item. Or two
-people each make one item group the parent of the other's; whatever walks the groups stops at a group it has already seen.
+An item's code may change at any time, also after the item has moved. Whoever creates a balance row or a reorder level, or moves
+a level to another item, writes the code with it. When the code changes, the item's own write first writes, in one transaction
+with it and with the system's rights, the item's reorder levels in the order of their ids and then its balance rows in the order
+of their ids, those at zero too, each row by itself. A save that changes the code and the base unit goes over the balance rows
+once. So the change waits for a posting under way, a posting waits for the change, and neither can deadlock the other. Posting
+does not write the code in step 3. In step 4, where it reads the items again, it writes the code in force on each of its balance
+rows that carries another. An item with more than 1,000 rows that store its code, all objects together, keeps its code: the
+change is refused and says so, until the platform writes many rows in one call
+([#44290](https://github.com/objectstack-ai/objectstack/issues/44290)).
+
+Some things that happen in the same instant are let through, and are accepted. Beside a posting: a closing is entered, a
+warehouse is made inactive, and rule 4's three values are changed on an item that has no ledger row yet, while a balance row is
+being created for it. An item's code is changed while a balance row or a reorder level is being created for it; the new row may
+then keep the old code until the next posting writes that balance row, or the next hourly check reads that level. Beside each
+other: one barcode is given to an item and to a unit of an item; a scan then finds the item. Or two people each make one item
+group the parent of the other's; whatever walks the groups stops at a group it has already seen.
 
 ## Built from metadata
 
@@ -388,6 +418,8 @@ barcode field are validations or short hooks. The notice of rule 25 is a flow th
 | A person's yes to an agent's Post over MCP: no agent can ask for it on 19.0.0 ([#34321](https://github.com/objectstack-ai/objectstack/issues/34321)) | the agent prepares the draft, and the person opens it in HotERP and presses Post; an agent's Post is refused |
 | A time typed in the company's time zone, whatever the device is set to ([#42896](https://github.com/objectstack-ai/objectstack/issues/42896), fixed after 19.0.0) | the manual says that *Counted at* is entered on a device set to the company's time zone |
 | A row with an unknown unit refused in an import with the word and the column named ([#44370](https://github.com/objectstack-ai/objectstack/issues/44370)) | the manual quotes the message and says which column it means |
+| A number such as `0,755` refused in an import, not read as 755 ([#44691](https://github.com/objectstack-ai/objectstack/issues/44691)) | the manual says to write decimals with a point |
+| A refusal in words for people when an import has a column the person may not write ([#44692](https://github.com/objectstack-ai/objectstack/issues/44692)) | the manual says who may import a unit cost |
 | A deadlock answered as something the caller may try again, not as invalid input (objectstack#42843, fixed after 19.0.0) | the fixed order of writes avoids it |
 
 **To try in the skeleton PR, before a card relies on it:** the hourly check's write starts the notice flow; the import finds a
@@ -401,7 +433,7 @@ second, a receipt or an issue of 500 lines within 5, a first receipt of 500 item
 list opens within 2. A transfer of 500 lines writes twice as many balance rows, and so does its reversal: they may take 10. A count
 of 500 lines also writes to its lines and may take 8. The 10 and the 8 hold until the platform can write many rows in one call
 ([#44290](https://github.com/objectstack-ai/objectstack/issues/44290)). Loading 500 lines into a count takes at most 5. These are
-targets, not measurements.
+targets, not measurements. Changing the code of an item with 100 rows that store it takes at most 1 second, with 1,000 at most 10.
 
 ## Choices this design makes
 

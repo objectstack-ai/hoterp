@@ -93,7 +93,7 @@ litre.
 |---|---|
 | `erp_item`, new field | shelf life in days (optional), for the batches we make |
 | `erp_work_center` | code (unique), name, hourly rate (optional, seen with *Sees costs* only), note, active. A place, a machine or a group of people where an operation is done |
-| `erp_bill_of_materials` | item (the product), version (1, 2, 3 per item, given by the program), makes (a quantity of the product), may make more by (a percentage, 0 by default), note, attachments, status |
+| `erp_bill_of_materials` | item (the product), the item's code (a copy to sort by, as in stage 1), version (1, 2, 3 per item, given by the program), makes (a quantity of the product), may make more by (a percentage, 0 by default), note, attachments, status |
 | `erp_bill_of_materials_line` | item, quantity, unit, base units per unit, base quantity, waste (a percentage, 0 by default), how it is taken (*when reported* or *by hand*), the operation that uses it (optional) |
 | `erp_bill_of_materials_operation` | number (10, 20, 30), name, work center, setup minutes, minutes for the quantity the bill makes, reported yes/no, instructions, attachments |
 
@@ -408,7 +408,7 @@ the person has the set that sees them.
   *Load Bill of Materials* and *Release Order*, because *Release* on a sales order gives a reservation back. Reports are called
   *production reports*.
 - **Menu:** Production (to do, work orders, short materials, issues and returns, production reports, bills of materials, work centers),
-  and with 4C loss in production and work in progress for *Sees costs*.
+  and with 4C loss in production and work in progress for *Sees costs*. Bills of materials are sorted by item code.
 - **To do**, made for a phone: reported operations of released orders with something ready and something left to do, by work center,
   earliest due date first, with the drawings. Buttons Start and Report. *Being worked on* lists the started drafts, with Stop; Production
   can stop another person's. Orders that somebody has reopened are listed apart, with who and since when, because nothing can be reported
@@ -440,6 +440,7 @@ for a batch of its own furniture oil, and one late. One batch of glue can be fol
 |---|---|---|
 | Posting routine | the card before both skeletons, see *What it depends on* | before 4A and 2A |
 | Rule 4 | nor once an activated bill or a work order names the item | 4A |
+| An item's code | its change also writes the item's bills of materials, after its prices and supplier items and like them, because Activate and New Version take the item first. A bill's hook writes the item's code on every save of a draft, by a person, an import or an action, and Activate writes the code it reads after taking the item. A draft saved in the same instant may keep the old code until it is saved again or activated | 4A |
 | Posting routine | a row may take *up to* its quantity | 4A |
 | Rule 11 | a warehouse that a live work order names cannot be made inactive; an item that was made inactive can still be reported and returned (rule 117) | 4A |
 | Rule 17 | *Fill in Batches* also on a draft issue for a work order | 4A |
