@@ -14,7 +14,7 @@ const TEXTS = {
     message_without_keeper: { message: NUMBERS + WITHOUT_KEEPER },
   },
   erp_reserved_beyond_notice_words: {
-    title: { message: '{{warehouse}} 的 {{item}} 预留超过可用库存' },
+    title: { message: '{{warehouse}} 的 {{item}} 预留数量超过可用数量' },
     message: { message: RESERVED_BEYOND },
     message_without_keeper: { message: RESERVED_BEYOND + WITHOUT_KEEPER },
   },

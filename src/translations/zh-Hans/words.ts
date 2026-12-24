@@ -2,8 +2,9 @@
  * What several objects share. The words of the business, one for each term everywhere: 物料 item, 仓库 warehouse, 批次 batch,
  * 出入库单 stock movement, 入库 receipt, 出库 issue, 调拨 transfer, 盘点单 stock count, 现有库存 on hand, 库存台账 ledger,
  * 过账 post, 冲销 reverse, 关账 closing, 补货设置 reorder level, 仓库负责人 keeper, 仓管员 stock clerk, 库存主管 stock manager,
- * 基础资料 master data. For orders: 销售订单 sales order, 采购订单 purchase order, 发货单 delivery, 收货单 purchase receipt,
- * 退货单 return, 补货 replacement, 预留 reserve, 释放 release, 确认 confirm, 重新打开 reopen, 关闭 close, 取消 cancel.
+ * 基础资料 master data. With orders: 销售订单 sales order, 采购订单 purchase order, 发货单 delivery, 收货单 purchase receipt, 退货 return,
+ * 确认 confirm, 关闭 close, 取消 cancel, 重新打开 reopen, 预留 reserve, 释放预留 release, 未预留 free, 可用数量 usable, 预计数量 projected,
+ * 未发 and 未收 open, 已发 delivered, 已收 received, 补货 replacement, 服务 service, 版次 revision.
  */
 export const REASONS = {
   purchase: '采购',
@@ -40,65 +41,6 @@ export const PARTY = {
     contact: { label: '联系方式' },
     addresses: { label: '地址' },
   },
-};
-
-/** Of every document that is posted. */
-export const POSTING_STATUS = { draft: '草稿', posted: '已过账', reversed: '已冲销', reversal: '冲销单' };
-
-export const ORDER_STATUS = { draft: '草稿', confirmed: '已确认', closed: '已关闭', cancelled: '已取消' };
-
-/** The fields that sales orders and purchase orders have in common. */
-export const ORDER = {
-  order_number: { label: '单号' },
-  revision: { label: '版本', help: '订单确认过几次。' },
-  first_confirmed_at: { label: '首次确认时间' },
-  status: { label: '状态', options: ORDER_STATUS },
-  order_date: { label: '订单日期', help: '不能晚于今天。' },
-  note: { label: '备注' },
-  total: { label: '合计', help: '不含税。' },
-  last_line_number: { label: '最后行号' },
-  today: { label: '今天' },
-};
-
-/** The fields that the lines of sales orders and of purchase orders have in common. */
-export const ORDER_LINE = {
-  name: { label: '名称' },
-  line_number: { label: '行号' },
-  item: { label: '物料' },
-  item_code: { label: '物料编码' },
-  description: { label: '说明', help: '打印在物料下方。' },
-  quantity: { label: '数量' },
-  unit: { label: '单位', help: '物料的基本单位或其他单位之一。' },
-  base_units_per_unit: { label: '折合基本单位', help: '本行首次确认时，一个这种单位等于多少基本单位。' },
-  base_quantity: { label: '基本单位数量' },
-  base_unit: { label: '基本单位' },
-  warehouse: { label: '仓库', help: '留空时自动填入订单的仓库。服务没有仓库。' },
-  confirmed: { label: '已确认' },
-  unit_changed: { label: '单位已变更' },
-  price: { label: '价格', help: '本行一个单位的价格，不含税，按订单币种。改价格或折扣时，已发货或已收货但还没开票的数量也按新的算。只想改剩余部分的价格，请另加一行。' },
-  discount: { label: '折扣' },
-  amount: { label: '金额' },
-  ordered_quantity: { label: '订购数量', help: '订单最近一次确认时本行的数量。' },
-  returned_quantity: { label: '退回数量', help: '已经退回的数量。' },
-  to_replace_quantity: { label: '待补数量', help: '退回的数量中要求补货的部分。' },
-  billed_quantity: { label: '已开票数量', help: '目前始终为零，开票在以后的版本提供。' },
-};
-
-/** The fields that the lines of deliveries and of purchase receipts have in common. */
-export const GOODS_LINE = {
-  line_number: { label: '行号' },
-  scanned_barcode: { label: '条码', help: '扫描或输入条码，保存时自动填入订单明细和单位。' },
-  order_line: { label: '订单明细' },
-  item: { label: '物料' },
-  item_code: { label: '物料编码' },
-  batch: { label: '批次' },
-  quantity: { label: '数量' },
-  unit: { label: '单位', help: '物料的基本单位或其他单位之一。' },
-  base_units_per_unit: { label: '折合基本单位', help: '过账时，一个这种单位等于多少基本单位。' },
-  base_quantity: { label: '基本单位数量' },
-  base_unit: { label: '基本单位' },
-  returned_line: { label: '退回的明细', help: '这些货物原来所在的明细行。' },
-  replacement_wanted: { label: '需要补货', help: '这些数量会重新计入订单的未完成数量。' },
 };
 
 /** The message of `atMostFiveDecimals` in src/objects/quantity.ts. */

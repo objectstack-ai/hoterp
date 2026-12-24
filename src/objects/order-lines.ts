@@ -45,7 +45,7 @@ export const orderedItem = () => ({
   },
   // An item is shown by its name with the code beside it.
   item_code: { type: 'formula' as const, label: 'Item Code', returnType: 'text' as const, expression: F`record.item.code` },
-  description: { type: 'textarea' as const, label: 'Description', maxLength: 4000, inlineHelpText: 'Printed below the item.' },
+  description: { type: 'textarea' as const, label: 'Description', maxLength: 4000, inlineHelpText: 'Printed beside the item.' },
   quantity: {
     ...QUANTITY,
     label: 'Quantity',

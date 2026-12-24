@@ -13,7 +13,7 @@ export const PickingSlip = definePage({
       name: 'header',
       components: [
         companyHeader,
-        heading('Picking Slip', '拣货单'),
+        heading({ en: 'Picking Slip', 'zh-Hans': '拣货单' }),
       ],
     },
     {
