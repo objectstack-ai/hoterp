@@ -102,7 +102,7 @@ describe('production with several people at once', () => {
       const [LEG, DESK] = [await newItem(), await newItem()];
       await room.receive('MAIN', [{ item: LEG, quantity: 8 }]);
       const { id, steps } = await order(DESK, 2, { [LEG]: 4 });
-      const [posted, reopened] = await Promise.all([jitter().then(() => report(steps[0], 2, makers[0])), later(Math.random() * 150).then(() => room.press('erp_work_order', 'probe_reopen_work', id, 'production'))]);
+      const [posted, reopened] = await Promise.all([jitter().then(() => report(steps[0], 2, makers[0])), later(Math.random() * 600).then(() => room.press('erp_work_order', 'probe_reopen_work', id, 'production'))]);
       expect(reopened).toMatchObject({ ok: true, data: { reopened: true } });
       if (!posted.ok) expect(posted.code).toBe('WORK_ORDER_NOT_RELEASED');
       seen[posted.ok ? 'posted, then reopened' : 'reopened, and refused']++;

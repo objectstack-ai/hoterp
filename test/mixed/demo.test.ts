@@ -213,7 +213,7 @@ describe('The demo company as a development server loads it', () => {
     const records: Record<string, number> = {};
     for (const { object, records: { length } } of config.data!) records[object] = (records[object] ?? 0) + length;
     // What openStockroom adds for the worked examples.
-    const others: Record<string, number> = { erp_item: 5, erp_item_unit: 4, erp_warehouse: 2, erp_customer: 2, erp_supplier: 2 };
+    const others: Record<string, number> = { erp_item: 10, erp_item_unit: 4, erp_warehouse: 2, erp_customer: 2, erp_supplier: 2 };
     for (const [object, count] of Object.entries(records)) expect([object, (await rowsOf(object)).length]).toEqual([object, count + (others[object] ?? 0)]);
     const tracked = new Set((await rowsOf('erp_item')).filter((item) => item.batch_tracked).map(({ id }) => id));
     // The one balance row without batch that an item kept in batches may have is its lock, at zero: `Lock` in src/posting/posting.ts.

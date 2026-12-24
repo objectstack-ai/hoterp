@@ -191,9 +191,9 @@ describe('Running low', () => {
   });
 
   it('names a unit of the company\'s own', async () => {
-    const { id } = await room.create('masterData', 'erp_item', { code: 'PAINT', name: 'Paint', base_unit: UNITS.can, decimals: 0 });
-    room.know('PAINT', id);
-    await room.level('PAINT', 'MAIN', 2, 5);
+    const { id } = await room.create('masterData', 'erp_item', { code: 'LACQUER', name: 'Lacquer', base_unit: UNITS.can, decimals: 0 });
+    room.know('LACQUER', id);
+    await room.level('LACQUER', 'MAIN', 2, 5);
     await room.check();
     expect((await room.notices())[0].message).toBe('Usable: 0 Can. Minimum: 2 Can. To order: 5 Can, up to the target of 5 Can.');
   });
