@@ -327,7 +327,7 @@ describe('a machine that is deleted', () => {
 describe('the steps and parts of a job', () => {
   const steps = (id: string) => workshop.job(id).steps.map(({ step, what }) => [step, what]);
 
-  it('a new step comes last, and the place of a deleted one is not given again', () => {
+  it('a new step comes last, and the number of a deleted one is not given again', () => {
     const id = byHand({ steps: ['A', 'B'] });
     expect([workshop.addStep(id, 'C'), workshop.removeStep(id, 3), workshop.removeStep(id, 1), workshop.addStep(id, 'D')]).toEqual([OK, OK, OK, OK]);
     expect(steps(id)).toEqual([[2, 'B'], [4, 'D']]);
@@ -347,8 +347,8 @@ describe('the steps and parts of a job', () => {
   it('a step of the plan keeps its words, and takes a result and a note', () => {
     plan('P', '30 days', T(), { steps: ['A'] });
     const [id] = check();
-    expect(workshop.setStep(id, 1, { what: 'B', result: 'OK' })).toEqual(refusedBy('document'));
-    expect(workshop.job(id).steps[0]).toMatchObject({ what: 'A', result: null, fromSystem: true });
+    expect(workshop.setStep(id, 1, { what: 'B', result: 'OK' })).toEqual(OK);
+    expect(workshop.job(id).steps[0]).toMatchObject({ what: 'A', result: 'OK', fromSystem: true });
     expect(workshop.setStep(id, 1, { result: 'put right', note: 'loose' })).toEqual(OK);
   });
 
@@ -586,6 +586,13 @@ describe('standstills', () => {
     expect(workshop.standstills()[1]).toMatchObject({ from: NOON - 2 * HOUR, cause: 'breakdown', job: id });
     // On another machine nothing overlaps.
     expect(enter('VAN', NOON - 3 * HOUR, NOON)).toEqual(OK);
+  });
+
+  it('rule 162: a time without the yes is refused, also when the machine stands still already', () => {
+    stops('SAW', NOON - HOUR);
+    const answer = workshop.reportFault({ equipment: 'SAW', what: 'It smokes', standsStill: false, standsStillSince: NOON - HOUR }, EMPLOYEE);
+    expect(answer).toEqual(refusedBy(162));
+    expect(workshop.jobs()).toEqual([]);
   });
 
   it('rule 162: a report that says yes and no time means now', () => {
@@ -838,6 +845,9 @@ describe('what must hold', () => {
     ['wrong hours', (b) => (b.standstills[0].hours = '1.01'), /rule 171/],
     ['a machine that stands still without a standstill', (b) => (b.equipment.find(({ code }) => code === 'LIFT')!.standingSince = NOON), /LIFT stands still since/],
     ['an unfinished job that says its machine runs', (b) => b.jobs.push({ ...jobOf(b, 'open'), id: 'J9', number: 9, plan: null, equipment: 'SAW' }), /J9 says that its machine runs/],
+    ['an unfinished job that says its machine stands still', (b) => (jobOf(b, 'open').machineStandsStill = true), /says that its machine stands still/],
+    ['a job of a machine that is gone', (b) => (jobOf(b, 'open').equipment = 'PRESS'), /is for PRESS, which is gone/],
+    ['a standstill of a machine that is gone', (b) => (b.standstills[0].equipment = 'PRESS'), /is for PRESS, which is gone/],
     ['a plan of a machine that is gone', (b) => (b.equipment = b.equipment.filter(({ code }) => code !== 'VAN')), /F is for VAN, which is gone/],
     ['two plans of one name', (b) => b.plans.push({ ...b.plans[0], id: 'Z' }), /LIFT has two plans \*Service P\*/],
     ['two unfinished jobs of a plan', (b) => Object.assign(jobOf(b, 'cancelled'), { status: 'open', cancelledOn: null }), /rule 159: P has two/],
@@ -889,6 +899,7 @@ describe('what must hold', () => {
     ['was never started after all', (b) => (jobOf(b, 'open').startedAt = null)],
     ['asks for a certificate all at once', (b) => (jobOf(b, 'open').certificateRequired = true)],
     ['lost a step of the plan', (b) => jobOf(b, 'open').steps.shift()],
+    ['has a step of the plan that is not marked as one', (b) => (jobOf(b, 'open').steps[0].fromSystem = false)],
     ['has a step of the plan in other words', (b) => (jobOf(b, 'open').steps[0].what = 'Z')],
     ['of a plan is due on another day', (b) => (jobOf(b, 'open').due = T(1))],
   ])('finds that a job %s', (_, spoil) => {
@@ -914,6 +925,22 @@ describe('what must hold', () => {
     spoil(after.jobs[1].steps);
     expect(rewritten(before, after)).toHaveLength(count);
     expect(rewritten(after, after)).toEqual([]);
+  });
+
+  it('finds that a step is gone which a person added and which went into a repair', () => {
+    const id = byHand({ steps: ['A'] });
+    workshop.setStep(id, 1, { result: 'not OK', note: 'worn' });
+    done(id);
+    workshop.reopenJob(id);
+    const books = workshopBooksOf(workshop, clockNow());
+    const after = structuredClone(books);
+    after.jobs[0].steps = [];
+    expect(rewritten(books, after)).toEqual([`${id} was rewritten`]);
+  });
+
+  it('lets two machines have a plan of the same name', () => {
+    for (const equipment of ['LIFT', 'SAW']) plan(equipment, '30 days', T(9), { equipment, name: 'Clean' });
+    expect(amiss(workshopBooksOf(workshop, clockNow()))).toEqual([]);
   });
 
   it('lets a job be reopened, and an unfinished one be worked on', () => {
