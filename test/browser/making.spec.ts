@@ -48,6 +48,22 @@ test('Production enters operations and materials of a bill, and an operation kee
   expect([Number(saved.operation_number), saved.name, Number(saved.minutes), saved.work_center]).toEqual([10, 'Assemble', 12.5, await room.workCenter('BENCH')]);
 });
 
+test('HotERP opens for Production on the overview, for Shop Floor on To Do, and for others on Home', async ({ browser }) => {
+  for (const [user, position, opens] of [
+    [room.users.production, 'erp_production', /dashboard\/erp_production_home/],
+    [room.users.shopFloor, 'erp_shop_floor', /erp_work_order_operation.*to_do/],
+    [room.users.clerk, 'erp_stock_clerk', /dashboard\/erp_stock_home/],
+  ] as const) {
+    // The users of the kit hold a permission set only, and people in a company a position.
+    const [{ id: user_id }] = await room.app.database.query<{ id: string }>(`select id from sys_user where email = '${user.email}'`);
+    expect(await room.app.owner.call('POST', '/data/sys_user_position', { user_id, position })).toMatchObject({ ok: true });
+    const page = await browser.newPage();
+    await openAs(page, room.app, user, '');
+    await expect(page).toHaveURL(opens);
+    await page.close();
+  }
+});
+
 test.describe('on a phone', () => {
   const { defaultBrowserType: _, ...phone } = devices['iPhone 13'];
   test.use(phone);

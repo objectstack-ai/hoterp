@@ -1,3 +1,4 @@
+import { P } from '@objectstack/spec';
 import * as UI from '@objectstack/spec/ui';
 
 // The one app of this package, and its menu. A stage adds its group here.
@@ -7,6 +8,11 @@ const mainApp: UI.App = {
   name: 'erp_app',
   label: 'HotERP',
   icon: 'boxes',
+  // Where HotERP opens for whoever holds one of these positions, the first that fits. Everybody else, and an administrator, starts on Home.
+  landing: [
+    { item: 'nav_production_home', visible: P`'erp_production' in current_user.positions` },
+    { item: 'nav_to_do', visible: P`'erp_shop_floor' in current_user.positions` },
+  ],
   navigation: [
     { id: 'nav_home', type: 'dashboard', dashboardName: 'erp_stock_home', label: 'Home', icon: 'house' },
     {

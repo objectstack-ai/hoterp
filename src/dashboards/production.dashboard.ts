@@ -6,7 +6,7 @@ const tile = (x: number, y: number) => ({ x, y, w: 3, h: 2 });
 /**
  * What needs attention in production: docs/stages/04/design.md, *Screens*, *Home*. Card 8 of stage 4 owns this file.
  *
- * ⛔ Not on Home itself: a phone shows all numbers of a dashboard before its first list, so these seven would push the goods to be counted again off the
+ * It opens first for whoever plans production (`landing` in src/apps/main.app.ts). ⛔ Not on Home itself: a phone shows all numbers of a dashboard before its first list, so these seven would push the goods to be counted again off the
  * screen of a stock clerk (`test/browser/counts.spec.ts`).
  */
 export const ProductionHome: Dashboard = {

@@ -178,7 +178,7 @@ export const MAKING_REFUSALS = {
     message: '{{operation}} 报工 {{processed}} 太多，因为那里只有 {{given}} 可以加工。',
     reasons: { reversing: { message: '{{document}} 不能冲销，因为 {{operation}} 已经加工了 {{before}} 转来的部分。请先冲销它的报工单。' } },
   },
-  MORE_THAN_WANTED: { message: '{{operation}} 报工合格 {{good}} 太多，因为 {{order}} 只还需要 {{most}}。请找生产计划人员增加工单数量。' },
+  MORE_THAN_WANTED: { message: '{{operation}} 报工合格 {{good}} 太多，因为 {{order}} 还只需要 {{most}}。请找生产计划人员增加工单数量。' },
 
   MATERIALS_MISSING: {
     message: '没有报工。按现有用料，合格和报废合计最多可报 {{pieces}}。如果产品确实已经做好，请勾选“仍然报工”。',

@@ -278,6 +278,15 @@ describe('Who may do what', () => {
     expect(await room.addMovementLine(draft.id, withCost, room.as('holder of both'))).toMatchObject(yes);
   });
 
+  it('only who sees costs sees the hourly rate of a work center, and Production keeps the center without it', async () => {
+    const [{ id }] = await room.stack.seed('erp_work_center', [{ code: 'LATHE', name: 'Lathe', hourly_rate: 36 }]);
+    const rateSeenBy = async (person: Person) => (await ask(person, 'GET', `erp_work_center/${id}`)).data.record.hourly_rate;
+    for (const role of ['production', 'shopFloor', 'clerk', 'sales'] as const) expect([role, await rateSeenBy(role)]).toEqual([role, undefined]);
+    for (const role of ['manager', 'purchasing'] as const) expect([role, Number(await rateSeenBy(role))]).toEqual([role, 36]);
+    expect(await ask('production', 'PATCH', `erp_work_center/${id}`, { name: 'Big Lathe' })).toMatchObject(yes);
+    expect(await ask('production', 'PATCH', `erp_work_center/${id}`, { hourly_rate: 1 })).toMatchObject({ ...no, code: 'PERMISSION_DENIED' });
+  });
+
   it('no printed page names what a role is not shown', () => {
     const printed = config.pages!.filter((page) => page.print);
     expect(printed.map(({ name }) => name).sort()).toEqual([
