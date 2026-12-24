@@ -2,7 +2,8 @@ import { definePage } from '@objectstack/spec/ui';
 import { PARTS, STEPS } from './maintenance.page.js';
 import { companyHeader, details, heading, onPaper } from './on-paper.js';
 
-// PLATFORM-GAP: the title of `record:line_items` is a plain text, the same in every language, so each table has a heading of its own above it.
+// PLATFORM-GAP: the title of `record:line_items` is a plain text, the same in every language, so each
+// table has a heading of its own above it (objectstack#44946).
 const table = (childObject: string, content: typeof STEPS, columns: string[]) => [
   { type: 'element:text' as const, properties: { content, variant: 'h3' as const } },
   {

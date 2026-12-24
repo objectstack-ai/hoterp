@@ -91,8 +91,8 @@ const mainApp: UI.App = {
           requiredPermissions: ['erp_see_maintenance_costs'],
         },
         ...[
-          { id: 'nav_parts_taken', reportName: 'erp_parts_taken_by_machine', label: 'Parts Taken by Machine' },
-          { id: 'nav_parts_brought_back', reportName: 'erp_parts_brought_back_by_machine', label: 'Parts Brought Back by Machine' },
+          { id: 'nav_parts_taken', reportName: 'erp_parts_taken_by_machine', label: 'Parts Taken' },
+          { id: 'nav_parts_brought_back', reportName: 'erp_parts_brought_back_by_machine', label: 'Parts Brought Back' },
         ].map((entry) => ({ ...entry, type: 'report' as const, icon: 'chart-column', visible: "current_user.can('erp_stock_movement', 'read')" })),
       ],
     },
