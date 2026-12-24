@@ -79,13 +79,14 @@ processors, against the real objects, rights, hooks and the new sets. Rules that
 ### Speed
 
 At 2,000 machines, 5,000 plans with 8 steps and 2 parts each, 100,000 jobs of which 1,500 are not finished, and 10,000 standstills (`loadMaintenance` in
-`test/fixtures/volume.ts`).
+`test/fixtures/volume.ts`). The three times of the hourly check are those of the check as it is built (#184), which goes through the due plans in an order of its own on
+each server; the others are those of the probes.
 
 | | Measured | Target |
 |---|---|---|
-| The hourly check when nothing is due | 0.08 to 0.14 s | 5 s |
-| 200 jobs with 8 steps, 2 parts and a notice each, one server | 37 to 38 s | 60 s |
-| The same while three servers check at once | 55 to 57 s | 60 s |
+| The hourly check when nothing is due | 0.10 to 0.22 s | 5 s |
+| 200 jobs with 8 steps, 2 parts and a notice each, one server | 36 to 41 s | 60 s |
+| The same while three servers check at once | 27 to 29 s | 60 s |
 | Report a Fault | 0.25 to 0.46 s | 1 s |
 | Finish | 0.2 to 0.4 s | 1 s |
 | The lists of jobs, plans and machines | 0.01 to 0.13 s | 2 s |

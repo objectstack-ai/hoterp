@@ -3,7 +3,7 @@ import { loadMaintenance } from '../../fixtures/volume';
 import { runWorkshop } from '../../equipment/workshop';
 
 // How long the maintenance check, Finish, Report a Fault and the lists take with 2,000 machines, 5,000 plans and 100,000 jobs, and whether three servers that
-// check at once make each job once. Measured with the probes. The targets are those of docs/stages/06-equipment/design.md.
+// check at once make each job once. The check is the real one. The targets are those of docs/stages/06-equipment/design.md.
 describe('maintenance at 100,000 jobs', () => {
   let room: Awaited<ReturnType<typeof runWorkshop>>;
   let volume: Awaited<ReturnType<typeof loadMaintenance>>;

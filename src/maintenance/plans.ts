@@ -20,7 +20,7 @@ export const planSaved = `${DUE}
       if (ctx.event === 'beforeUpdate' && byPerson) {
         const plan = { ...(await takePlan(ctx.previous.id)), ...ctx.input };
         // An interval that a plan cannot have is refused by the platform, after this hook.
-        if (plan.every >= 1 && plan.first_due_on) Object.assign(ctx.input, await whenNext({ ...plan, id: ctx.previous.id }));
+        if (plan.every >= 1 && plan.every <= 999 && plan.first_due_on) Object.assign(ctx.input, await whenNext({ ...plan, id: ctx.previous.id }));
       }
       if (ctx.event === 'beforeDelete') {
         const plan = await takePlan(ctx.previous.id);
