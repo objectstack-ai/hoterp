@@ -25,7 +25,7 @@ for (const [screen, use] of [['desktop', {}], ['phone', phoneOf('iPhone 13')]] a
       await page.keyboard.press('Escape');
       const button = page.getByRole('main').getByRole('button', { name, exact: true }).filter({ hasText: name }).first();
       await expect(page.getByRole('main').getByRole('button').first()).toBeVisible();
-      if (!(await button.isVisible())) await page.getByRole('button', { name: /more|actions/i }).first().click();
+      if (!(await button.isVisible())) await page.getByRole('button', { name: 'More actions', exact: true }).first().click();
       await button.or(page.getByRole('menuitem', { name, exact: true })).click();
     };
     /** Says yes in the dialog, whose button is called the same. */
@@ -51,7 +51,7 @@ for (const [screen, use] of [['desktop', {}], ['phone', phoneOf('iPhone 13')]] a
       await shot(page, 'rejected');
     });
 
-    test('Purchasing says which item is meant, orders what is requested, and closes the rest', async ({ page }) => {
+    test('Purchasing orders what is requested, and closes the request', async ({ page }) => {
       const item = `SHELF-${screen}`.toUpperCase();
       room.know(item, (await room.create('masterData', 'erp_item', { code: item, name: item, base_unit: 'H87', decimals: 0, preferred_supplier: room.idOf('MILL') })).id);
       const { id, number, lines } = await room.requested([[item, 5]]);
@@ -74,7 +74,7 @@ for (const [screen, use] of [['desktop', {}], ['phone', phoneOf('iPhone 13')]] a
       await room.did('purchase', 'confirm', { id: purchase_order });
       expect(await room.stillAsked(lines[0])).toEqual([5, 0]);
 
-      await openAs(page, room.app, room.users.purchasing, recordOf(id));
+      await page.goto(`${room.app.origin}/_console/apps/app.objectstack.hoterp/${recordOf(id)}`);
       await press(page, 'Close');
       await agree(page, 'Close');
       await shows(page, `${number} is closed.`);
