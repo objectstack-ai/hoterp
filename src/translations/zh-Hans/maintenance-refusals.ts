@@ -7,7 +7,7 @@ export const MAINTENANCE_REFUSALS = {
     reasons: {
       report: { message: '{{machine}} 已停用，不能报障。' },
       reopen: { message: '{{job}} 不能重新打开，因为 {{machine}} 已停用。请先启用它。' },
-      standstill: { message: '{{machine}} 已停用，不算停机。' },
+      standstill: { message: '{{machine}} 已停用，不能登记停机。' },
     },
   },
   MACHINE_HAS_JOBS: { message: '{{machine}} 不能停用，因为以下工单还没有完成：{{jobs}}。请先完成或取消它们。' },

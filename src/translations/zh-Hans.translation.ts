@@ -137,7 +137,7 @@ export const zhHans: TranslationData = {
     erp_counting_sheet: { label: '盘点表' },
     erp_maintenance_job: { label: '维护工单' },
     erp_maintenance_plan: { label: '维护计划' },
-    erp_maintenance_job_sheet: { label: '维护工单表' },
+    erp_maintenance_job_sheet: { label: '纸质维护工单' },
     erp_movement: { label: '出入库单' },
     erp_movement_slip: { label: '出入库单据' },
     erp_delivery: { label: '发货单' },

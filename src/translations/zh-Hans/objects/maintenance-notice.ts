@@ -11,7 +11,7 @@ export const erp_maintenance_notice: ObjectTranslationData = {
     message: { label: '内容' },
     maintenance_job: { label: '工单' },
     stock_movement: { label: '出入库单' },
-    told: { label: '已发送', help: '通知已经发出。' },
+    told: { label: '已通知', help: '通知已发送。' },
   },
   _sections: { notice: { label: '通知' } },
 };

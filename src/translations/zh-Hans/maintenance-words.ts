@@ -6,9 +6,9 @@ type Fields = NonNullable<ObjectTranslationData['fields']>;
 
 export const steps = (label: string) => ({ label, inlineTitle: '步骤', relatedListTitle: '步骤' });
 export const parts = (label: string) => ({ label, inlineTitle: '备件', relatedListTitle: '备件' });
-export const place = { position: { label: '位置' }, line_number: { label: '行号' } } satisfies Fields;
+export const place = { position: { label: '顺序' }, line_number: { label: '行号' } } satisfies Fields;
 export const whatToDo = { label: '工作或检查内容' };
-export const lastPlaces = { last_step: { label: '步骤位置数' }, last_part: { label: '备件位置数' } } satisfies Fields;
+export const lastPlaces = { last_step: { label: '最后步骤序号' }, last_part: { label: '最后备件序号' } } satisfies Fields;
 
 export const partFields = {
   ...place,
