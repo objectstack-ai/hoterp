@@ -69,7 +69,9 @@ describe('orders at 1,000,000 ledger rows and 100,000 order lines', () => {
     const { id } = await user.create(object, { [party]: of(), currency: 'USD', warehouse });
     await importLines(user, `${object}_line`, items.map((item) => ({ [`${side}_order`]: id, item, warehouse, quantity: 5, unit: 'H87', price: 10 })));
     const { took } = await timed(() => user.action(object, `erp_confirm_${side}_order`, {}, id));
-    return { took, lines: await app.database.query<{ id: string; item: string; [field: string]: string }>(`select * from ${object}_line where ${side}_order = '${id}' order by line_number`) };
+    const lines = await app.database.query<{ id: string; item: string; [field: string]: string }>(`select * from ${object}_line where ${side}_order = '${id}' order by line_number`);
+    expect(lines).toHaveLength(items.length);
+    return { took, lines };
   };
   /** Saves a delivery or a receipt of all of it, and answers how long Post took. */
   const posted = async (side: keyof typeof SIDES, lines: { id: string; item: string }[], warehouse: string, batches: boolean) => {

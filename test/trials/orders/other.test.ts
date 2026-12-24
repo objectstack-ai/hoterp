@@ -68,7 +68,7 @@ describe('orders on the running app', () => {
     await room.create('purchasing', 'erp_supplier_item', { item: room.idOf('OIL'), supplier: room.idOf('PAINTCO'), unit: UNITS.litre, price: 2.5, currency: 'USD' });
     expect(await room.pressTicked('erp_purchase_order_line', 'erp_change_purchase_dates', [line], 'purchasing', { expected_on: day(3) })).toMatchObject({ ok: true });
     const [written] = await room.rows('erp_purchase_order_line', { id: line });
-    expect(written.expected_on).not.toBeNull();
+    expect(new Intl.DateTimeFormat('en-CA').format(written.expected_on)).toBe(day(3));
     expect(written.price).toBeNull();
     expect(await press('erp_reopen_purchase_order')).toMatchObject({ ok: true });
     expect(await room.call('purchasing', 'PATCH', `/data/erp_purchase_order_line/${line}`, { quantity: 3 })).toMatchObject({ ok: true });

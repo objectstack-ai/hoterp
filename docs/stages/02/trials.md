@@ -92,7 +92,8 @@ looked at by hand in the browser.
 
 At 1,000,000 ledger rows and 100,000 order lines, 5,000 of them waiting (`test/fixtures/volume.ts`). Every line another item.
 
-The middle of three rounds with the real buttons (`test/trials/orders/speed.test.ts`), in the evening of 2026-12-24. **Bold** misses its target:
+The middle of three rounds with the real buttons (`test/trials/orders/speed.test.ts`), in the evening of 2026-12-24, before returns (#216) were
+merged. 500 lines were not measured with them. **Bold** misses its target:
 
 | | 20 lines (target 1 s) | 100 lines (target 4 s) | 500 lines (target 15 s, an issue 6 s) | 500 lines in batches, each item with 10 batches (target 15 s, an issue 9 s) |
 |---|---|---|---|---|
@@ -114,9 +115,9 @@ The middle of three rounds with the real buttons (`test/trials/orders/speed.test
 
   So Confirm and an issue cost no more with the finished rules than with the probes, and an issue in batches misses its target here with either. Whether
   the targets for 500 lines in batches hold is for the acceptance machine to say. No receipt was measured in the morning.
-- **With returns merged** (#216), the same evening, 20 lines again: a delivery **1.23 s** and a receipt **1.02 s**. Everything else of 20 and 100 lines kept its target.
-- **Post writes base units and base quantity on every line of a delivery and a receipt**, unless *Fill in Batches* has. That is about 3 s of the 500
-  lines: in turns with lines that had them already, a delivery took 14.0 to 19.2 s, and 9.6 to 12.0 s with them.
+- **With returns merged** (#216), the same evening, 20 lines again: a delivery **1.23 s** and a receipt **1.02 s**. Both miss their target; everything else of 20 and 100 lines kept its own.
+- **Post writes base units and base quantity on every line of a delivery and a receipt**, unless *Fill in Batches* has. For 500 lines that is about 3 s:
+  a delivery took 14.8 s, and 12.0 s when its lines had them already. That is the middle of three rounds each, in turns (14.0 to 19.2 s and 9.6 to 12.0 s).
 - Delivery lines cost about 0.1 s each to import, because the line hook runs for each: 50 s for 500. An action that makes lines, such as
   *Deliver*, writes what the hook would and passes it by.
 - **The job of rule 43 with 5,000 waiting lines** (`test/trials/orders/share-out.test.ts`), as an action in runs of 20 s, because a job has no
