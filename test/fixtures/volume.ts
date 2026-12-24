@@ -131,3 +131,47 @@ export const loadWorkOrders = async ({ database }: RunningApp) => {
     select 'volume-ml' || o || '-w', ${stamp}, 'volume-mi' || o, 1, 'volume-wm' || o || '-5', 'volume-i' || (o * 7 + 5) % ${ITEMS} + 1, 10, 'H87', 1, 10, 'H87' from ${orders} where not live`);
   await database.query('analyze');
 };
+
+/**
+ * Loads two trails, for the speed of *Where Did It Go*, after `loadWorkOrders`: batches that one batch went into, level by level. `volume-tb-1` is in 1,000 batches
+ * and `volume-tb-2` in 280, both in 6 levels. Each batch was issued to the order that made the next one, together with another of its level, and a third of it came
+ * back. Every third batch was sold as well, and each one of the last level twice.
+ */
+export const loadTrail = async ({ database }: RunningApp) => {
+  const [{ stamp }] = await database.query<{ stamp: string }>(
+    `select concat_ws(', ', quote_literal(organization_id), quote_literal(keeper), quote_literal(keeper)) as stamp from erp_warehouse where id = 'volume-w1'`,
+  );
+  const by = 'id, organization_id, created_by, updated_by';
+  for (const [trail, sizes] of [[1, [1, 4, 20, 100, 300, 575]], [2, [1, 3, 10, 36, 80, 150]]] as const) {
+    // The batches, counted from 1 in the order of their levels; `a` and `b` are the two they were made of.
+    await database.query(`
+      create temporary table trail as
+      with levels as (select ordinality as level, size, sum(size) over (order by ordinality) - size as before from unnest(array[${sizes}]) with ordinality as sizes (size, ordinality))
+      select l.before + n as t, l.level, 'volume-i' || (9000 + l.level * 100 + n % 100) as item, l.level = 6 as last,
+        case when l.level > 1 then p.before + (n - 1) % p.size + 1 end as a, case when l.level > 1 then p.before + n % p.size + 1 end as b
+      from levels l left join levels p on p.level = l.level - 1, lateral generate_series(1, l.size) n;
+      update erp_item set batch_tracked = true where id in (select item from trail);
+      insert into erp_batch (${by}, item, batch_number, made_on, expires_on)
+        select 'volume-tb-' || case when t = 1 then '' else '${trail}-' end || case when t = 1 then ${trail} else t end, ${stamp}, item, 'T${trail}-' || lpad(t::text, 4, '0'), current_date - 20, current_date + 300 from trail;
+      create temporary table named as select *, 'volume-tb-' || case when t = 1 then '${trail}' else '${trail}-' || t end as batch, '${trail}-' || t as key from trail;
+      insert into erp_work_order (${by}, order_number, revision, first_released_at, status, product, base_unit, bill_makes, quantity, to_make_quantity, made_quantity, open_quantity,
+        may_exceed_percent, material_warehouse, product_warehouse, last_posted_on, last_line_number)
+        select 'volume-to-' || key, ${stamp}, 'VT${trail}-' || lpad(t::text, 4, '0'), 1, now(), 'finished', item, 'H87', 1, 10, 10, 10, 0, 0, 'volume-w1', 'volume-w1', current_date - 20, 2 from named where level > 1;
+      insert into erp_work_order_operation (${by}, work_order, operation_number, name, reported, released, product, base_unit, good_quantity, scrapped_quantity, ready_quantity, left_to_do_quantity)
+        select 'volume-tx-' || key, ${stamp}, 'volume-to-' || key, 10, 'Make', true, true, item, 'H87', 10, 0, 0, 0 from named where level > 1;
+      insert into erp_production_report (${by}, report_number, status, posted_at, work_order, operation, product, base_unit, report_date, good_quantity, scrapped_quantity, minutes, batch)
+        select 'volume-tr-' || key, ${stamp}, 'VT' || key, 'posted', now(), 'volume-to-' || key, 'volume-tx-' || key, item, 'H87', current_date - 20, 10, 0, 60, batch from named where level > 1;
+      insert into erp_material_issue (${by}, issue_number, kind, status, posted_at, work_order, issue_date, warehouse, last_line_number)
+        select 'volume-ti-' || kind || key, ${stamp}, 'VT' || kind || key, kind, 'posted', now(), 'volume-to-' || key, current_date - 21, 'volume-w1', 2
+        from named, (values ('issue'), ('return')) kinds (kind) where level > 1;
+      insert into erp_material_issue_line (${by}, material_issue, line_number, item, batch, quantity, unit, base_units_per_unit, base_quantity, base_unit)
+        select 'volume-tl-' || kind || key || '-' || number, ${stamp}, 'volume-ti-' || kind || key, number, of.item, of.batch, some, 'H87', 1, some, 'H87'
+        from (select *, a as made_of, 1 as number from named union all select *, b, 2 from named where b <> a) made join named of on of.t = made.made_of,
+          (values ('issue', 3), ('return', 1)) kinds (kind, some);
+      insert into erp_stock_ledger (${by}, ledger_date, item, warehouse, batch, quantity, unit, reason, source_object, source_record, source_line, source_line_number, source_document_number, posted_by, posted_at)
+        select 'volume-ts-' || key || '-' || n, ${stamp}, current_date - 10, item, 'volume-w1', batch, -1, 'H87', 'sale', 'erp_stock_movement', 'volume-m2-1-0', 'volume-ts-' || key || '-' || n, 1,
+          'V2-1-0', created_by, now() from named, generate_series(1, 2) n, (select keeper as created_by from erp_warehouse where id = 'volume-w1') k where last or (n = 1 and t % 3 = 0);
+      drop table trail, named`);
+  }
+  await database.query('analyze');
+};

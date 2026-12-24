@@ -14,7 +14,7 @@ export const orderAsSaved = `
         if (product) ctx.input.base_unit = product.base_unit; // the platform refuses an item that does not exist
       }
       // Still to come, by card 5: which bill, and that the product stays (104); an inactive warehouse on an order that was released (106); and whether it has
-      // changed since then (115).
+      // changed since then: changed_since_release (115).
 `;
 
 /** After an order was saved: copying its bill when it is new (104), and *planned* when its quantity has changed (105). */
@@ -42,5 +42,5 @@ export const operationAsSaved = `
         if (order) Object.assign(ctx.input, { product: order.product, base_unit: order.base_unit, due_on: order.due_on ?? null });
       }
       // Still to come, by card 5: its planned minutes (105), an inactive work center on an order that was released (106), what stays on
-      // an operation that has reports (107), and that the order has changed since it was released (115).
+      // an operation that has reports (107), and that the order has changed: changed_since_release (115).
 `;

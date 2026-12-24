@@ -2,6 +2,7 @@ import { P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 import { countedQuantity, madeQuantity, mayMakeMore, storedBaseUnit } from './making.js';
 import { forBodies } from './order-lines.js';
+import { atMostFiveDecimals } from './quantity.js';
 
 /** One job in production. A released, a finished and a cancelled order are closed together with their materials and operations: Reopen it to change it (rule 107). */
 export const WorkOrder = ObjectSchema.create({
@@ -110,6 +111,7 @@ export const WorkOrder = ObjectSchema.create({
     base_unit: storedBaseUnit,
     ...forBodies,
   },
+  validations: [atMostFiveDecimals('quantity', 'The quantity')],
   indexes: [
     { fields: ['status', 'due_on'] },
     { fields: ['product', 'status'] },

@@ -1,14 +1,13 @@
 import { F } from '@objectstack/spec';
+import { atMostFiveDecimals, QUANTITY } from './quantity.js';
 
 /**
  * What the objects of production have in common. The words are those of docs/stages/04/design.md, *Words used here*. A quantity is in the base unit of the
  * item of its own record: the product on a work order, its operations and reports, the material on a material.
  */
 export const madeQuantity = (label: string, inlineHelpText?: string) => ({
-  type: 'number' as const,
+  ...QUANTITY,
   label,
-  precision: 15,
-  scale: 5,
   unitConfig: { unitMode: 'record' as const, unitField: 'base_unit' },
   inlineHelpText,
 });
@@ -59,8 +58,12 @@ export const operationFields = {
   title: { type: 'formula' as const, label: 'Operation', returnType: 'text' as const, expression: F`string(record.operation_number) + ' · ' + record.name` },
   operation_number: { type: 'number' as const, label: 'Number', required: true, scale: 0, min: 1, inlineHelpText: 'Operations are done in this order. Count in tens, to leave room for more.' },
   name: { type: 'text' as const, label: 'Name', required: true, maxLength: 200 },
-  setup_minutes: { type: 'number' as const, label: 'Setup Minutes', precision: 15, scale: 5, min: 0, defaultValue: 0, inlineHelpText: 'Once for each work order, however much it makes.' },
-  minutes: { type: 'number' as const, label: 'Minutes', precision: 15, scale: 5, min: 0, defaultValue: 0, inlineHelpText: 'For the quantity that the bill of materials makes.' },
+  setup_minutes: { ...QUANTITY, label: 'Setup Minutes', min: 0, defaultValue: 0, inlineHelpText: 'Once for each work order, however much it makes.' },
+  minutes: { ...QUANTITY, label: 'Minutes', min: 0, defaultValue: 0, inlineHelpText: 'For the quantity that the bill of materials makes.' },
   reported: { type: 'boolean' as const, label: 'Reported', defaultValue: false, inlineHelpText: 'Its pieces are reported. The last operation always is one that is reported.' },
   instructions: { type: 'textarea' as const, label: 'Instructions', maxLength: 10000 },
 };
+export const operationValidations = [
+  atMostFiveDecimals('setup_minutes', 'The setup minutes of {{ record.name }}: the number'),
+  atMostFiveDecimals('minutes', 'The minutes of {{ record.name }}: the number'),
+];

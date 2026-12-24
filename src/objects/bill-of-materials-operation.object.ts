@@ -1,5 +1,5 @@
 import { ObjectSchema } from '@objectstack/spec/data';
-import { operationFields } from './making.js';
+import { operationFields, operationValidations } from './making.js';
 
 export const BillOfMaterialsOperation = ObjectSchema.create({
   name: 'erp_bill_of_materials_operation',
@@ -44,5 +44,6 @@ export const BillOfMaterialsOperation = ObjectSchema.create({
       relatedList: false,
     },
   },
+  validations: operationValidations,
   indexes: [{ fields: ['bill', 'operation_number'] }],
 });

@@ -3,6 +3,7 @@ import { ObjectSchema } from '@objectstack/spec/data';
 import { forBodies } from './order-lines.js';
 import { madeQuantity, mayMakeMore, storedBaseUnit } from './making.js';
 import { storedItemCode } from './stored-item-code.js';
+import { atMostFiveDecimals } from './quantity.js';
 
 /** How a product is made. `closedStates` closes an activated bill together with its lines and operations: a change is a new version (rule 103). */
 export const BillOfMaterials = ObjectSchema.create({
@@ -59,6 +60,7 @@ export const BillOfMaterials = ObjectSchema.create({
     active_key: { type: 'text', label: 'Active Key', readonly: true, hidden: true, maxLength: 100 },
     ...forBodies,
   },
+  validations: [atMostFiveDecimals('makes', 'The quantity it makes')],
   indexes: [
     { fields: ['item', 'version'], unique: 'organization' },
     { fields: ['active_key'], unique: 'organization' },

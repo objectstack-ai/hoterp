@@ -51,9 +51,11 @@ export const draftOnly = ({ object, number, refusal }: GuardedDocument) => `
  * else may have given the line another item since.
  *
  * What an action writes to a line that is there writes nothing to the document, which may be a confirmed one: so rule 31 empties the link of a
- * purchase order line.
+ * purchase order line. The same holds when the platform empties a link because the record it names is deleted: then the hook does nothing
+ * (`referentialFieldClear`), or its write to a confirmed order would refuse the delete for everybody (objectstack-ai/objectstack#44797).
  */
 export const lineOfDraft = ({ object, number, refusal, field, called, lines = `${object}_line`, numbered = true }: GuardedLines) => `
+      if (ctx.referentialFieldClear) return;
       const line = { ...ctx.previous, ...ctx.input };
       const byPerson = ctx.user && !ctx.session?.isSystem;
       const id = line.${field};
@@ -99,10 +101,11 @@ export const itemOfLine = ({ object, field }: Pick<GuardedLines, 'object' | 'fie
 `;
 /**
  * After `itemOfLine`, on the line of an order: notes that a line that was confirmed got another unit, so that the next Confirm takes what the
- * unit holds then (rule 26). The note stays when the unit is changed back. Confirm removes it.
+ * unit holds then (rule 26). The note stays when the unit is changed back. Confirm removes it. It is on `line` too,
+ * because the price of the line is looked up right after (`baseUnitsOf`).
  */
 export const UNIT_CHANGED = `
-      if (ctx.event === 'beforeUpdate' && before.confirmed && line.unit !== before.unit) ctx.input.unit_changed = true;
+      if (ctx.event === 'beforeUpdate' && before.confirmed && line.unit !== before.unit) ctx.input.unit_changed = line.unit_changed = true;
 `;
 
 /**

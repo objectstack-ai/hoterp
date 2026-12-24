@@ -2,6 +2,7 @@ import { P, cel } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 import { madeQuantity, storedBaseUnit } from './making.js';
 import { POSTED_CLOSED_STATES, forBodies, postedAt, postedStatus } from './order-lines.js';
+import { atMostFiveDecimals } from './quantity.js';
 
 /** What was made at one operation of a work order. A draft with a start is somebody at work (rule 119). Closed as a stock movement is. */
 export const ProductionReport = ObjectSchema.create({
@@ -104,6 +105,7 @@ export const ProductionReport = ObjectSchema.create({
     base_unit: storedBaseUnit,
     today: forBodies.today,
   },
+  validations: [atMostFiveDecimals('good_quantity', 'The good quantity'), atMostFiveDecimals('scrapped_quantity', 'The scrapped quantity')],
   indexes: [
     { fields: ['status', 'report_date'] },
     { fields: ['work_order', 'status'] },

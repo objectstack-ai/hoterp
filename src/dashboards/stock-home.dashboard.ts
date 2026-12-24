@@ -55,6 +55,7 @@ export const StockHome: Dashboard = {
       id: 'count_again',
       type: 'table',
       title: 'To Be Counted Again',
+      description: 'Goods that a movement or a reversal has changed since they were counted. When none are listed, nothing has to be counted again.',
       dataset: 'erp_last_counting',
       dimensions: ['item', 'batch', 'warehouse', 'last_count'],
       values: ['last_counted'],

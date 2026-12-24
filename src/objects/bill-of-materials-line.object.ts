@@ -1,6 +1,7 @@
 import { F } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 import { countedQuantity, howTaken, storedBaseUnit, wastePercent } from './making.js';
+import { atMostFiveDecimals, QUANTITY } from './quantity.js';
 
 export const BillOfMaterialsLine = ObjectSchema.create({
   name: 'erp_bill_of_materials_line',
@@ -46,22 +47,18 @@ export const BillOfMaterialsLine = ObjectSchema.create({
     },
     item_code: { type: 'formula', label: 'Item Code', returnType: 'text', expression: F`record.item.code` },
     quantity: {
-      type: 'number',
+      ...QUANTITY,
       label: 'Quantity',
       required: true,
-      precision: 15,
-      scale: 5,
       min: 0,
       unitConfig: { unitMode: 'record', unitField: 'unit' },
       inlineHelpText: 'For the quantity that the bill of materials makes.',
     },
     unit: { type: 'text', label: 'Unit', inlineHelpText: "The item's base unit or one of its other units." },
     base_units_per_unit: {
-      type: 'number',
+      ...QUANTITY,
       label: 'Base Units per Unit',
       readonly: true,
-      precision: 15,
-      scale: 5,
       inlineHelpText: 'What the unit held when the bill of materials was first activated.',
     },
     base_quantity: { ...countedQuantity('In Base Units'), defaultValue: undefined },
@@ -78,5 +75,6 @@ export const BillOfMaterialsLine = ObjectSchema.create({
       inlineHelpText: 'The operation that uses it. Left empty, it is the first one that is reported.',
     },
   },
+  validations: [atMostFiveDecimals('quantity', 'Line {{ record.line_number }}: the quantity')],
   indexes: [{ fields: ['bill', 'line_number'] }, { fields: ['item'] }],
 });

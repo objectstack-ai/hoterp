@@ -1,6 +1,7 @@
 import { F, P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 import { countedQuantity, storedBaseUnit } from './making.js';
+import { atMostFiveDecimals, QUANTITY } from './quantity.js';
 
 export const MaterialIssueLine = ObjectSchema.create({
   name: 'erp_material_issue_line',
@@ -80,18 +81,17 @@ export const MaterialIssueLine = ObjectSchema.create({
       relatedList: false,
     },
     quantity: {
-      type: 'number',
+      ...QUANTITY,
       label: 'Quantity',
       required: true,
-      precision: 15,
-      scale: 5,
       unitConfig: { unitMode: 'record', unitField: 'unit' },
     },
     unit: { type: 'text', label: 'Unit', inlineHelpText: "The item's base unit or one of its other units." },
-    base_units_per_unit: { type: 'number', label: 'Base Units per Unit', readonly: true, precision: 15, scale: 5, inlineHelpText: 'What the unit held when this was posted.' },
+    base_units_per_unit: { ...QUANTITY, label: 'Base Units per Unit', readonly: true, inlineHelpText: 'What the unit held when this was posted.' },
     base_quantity: { ...countedQuantity('In Base Units'), defaultValue: undefined },
     base_unit: storedBaseUnit,
   },
+  validations: [atMostFiveDecimals('quantity', 'Line {{ record.line_number }}: the quantity')],
   // By batch: Where Did It Go.
   indexes: [{ fields: ['material_issue', 'line_number'] }, { fields: ['material'] }, { fields: ['batch'] }],
 });

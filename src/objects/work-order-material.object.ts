@@ -1,6 +1,7 @@
 import { F } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 import { countedQuantity, howTaken, madeQuantity, storedBaseUnit, wastePercent } from './making.js';
+import { atMostFiveDecimals } from './quantity.js';
 
 export const WorkOrderMaterial = ObjectSchema.create({
   name: 'erp_work_order_material',
@@ -97,6 +98,7 @@ export const WorkOrderMaterial = ObjectSchema.create({
     // Whether the material was part of the order when that was released. Never read from what is required, which can be zero then too (rules 106 and 107).
     released: { type: 'boolean', label: 'Released', readonly: true, defaultValue: false },
   },
+  validations: [atMostFiveDecimals('base_quantity', 'Line {{ record.line_number }}: the quantity')],
   indexes: [
     { fields: ['work_order', 'line_number'] },
     { fields: ['item', 'warehouse'] },
