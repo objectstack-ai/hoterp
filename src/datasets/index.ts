@@ -3,6 +3,7 @@
 export { BatchDataset } from './batch.dataset.js';
 export { LastCountingDataset } from './last-counting.dataset.js';
 export { ReorderLevelDataset } from './reorder-level.dataset.js';
+export { ReservedBeyondNoticeDataset } from './reserved-beyond-notice.dataset.js';
 export { StockBalanceDataset } from './stock-balance.dataset.js';
 export { StockCountDataset } from './stock-count.dataset.js';
 export { StockLedgerDataset } from './stock-ledger.dataset.js';

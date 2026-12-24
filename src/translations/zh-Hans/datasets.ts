@@ -27,6 +27,11 @@ export const datasets: TranslationData['datasets'] = {
     dimensions: { item: item('设置了最低库存的物料。'), warehouse: warehouse('物料所在的仓库。') },
     measures: { levels: { label: '补货设置数', description: '各仓库中设置了最低库存的物料数。' } },
   },
+  erp_reserved_beyond_notice: {
+    label: '超额预留',
+    dimensions: { item: item('预留数量超过可用数量的物料。'), warehouse: warehouse('超额预留所在的仓库。') },
+    measures: { found_at: { label: '发现时间', description: '每小时检查首次发现超额预留的时间。' } },
+  },
   erp_stock_balance: {
     label: '现有库存',
     dimensions: { item: item('有库存的物料。'), warehouse: warehouse('库存所在的仓库。'), batch, batch_expires_on: expiresOn, unit },

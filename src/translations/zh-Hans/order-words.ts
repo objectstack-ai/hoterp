@@ -91,4 +91,13 @@ export const COPY = {
 export const CHANGE_DATES = { label: '修改日期', description: '只修改日期，订单仍为已确认状态。', submitText: '修改日期', successMessage: '日期已修改。' };
 export const EMPTY_DATE = '留空表示去掉日期。';
 /** On the list *Reserved* and on an item. */
-export const RESERVED_BEYOND_STOCK = { label: '超额预留', description: '列出预留数量超过可用库存的地方，以及是哪些订单预留的。' };
+export const RESERVED_BEYOND_STOCK = {
+  label: '超额预留',
+  description: '列出预留数量超过可用库存的地方，以及是哪些订单预留的。',
+  resultDialog: {
+    title: '超额预留',
+    description: '以下物料的预留数量超过了可用数量。请决定让哪张订单等待，并在该订单上点“释放预留”。',
+    acknowledge: '关闭',
+    columns: { beyond: { item: '物料', warehouse: '仓库', usable: '可用数量', reserved: '已预留', orders: '订单' } },
+  },
+};

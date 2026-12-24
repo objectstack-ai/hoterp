@@ -23,6 +23,27 @@ Example: 8 desks are free, and an order for 10 is confirmed. 8 are reserved and 
 
 Whoever confirms first gets the stock. When two people confirm at the same moment, no piece is promised twice.
 
+## When Something Becomes Free
+
+Stock becomes free when goods come in, when an order is released, closed or cancelled, or when a delivery is reversed. Every ten minutes HotERP
+shares it out among the lines that still wait, on confirmed orders that reserve *When Confirmed*:
+
+1. The line with the earliest **Promised On** comes first. Lines without a date come last.
+2. Of lines promised for the same day, the order that was confirmed first comes first, then the lower order number, then the first line.
+
+Each line takes what it needs, or what is left. Example: 3 desks come in. One order waits for 2 desks promised for the 20th, another for 5 promised for
+the 12th. The order for the 12th gets all 3.
+
+- **Confirm** and **Reserve** do not wait for the ten minutes. They take what is free at that moment, also when other orders wait. To give an order
+  its turn, enter **Promised On**.
+- **Goods bought for an order** are reserved for it as soon as they are received, without waiting their turn. This is so when the line of the
+  purchase order names the line of the sales order.
+- An order set to **By Hand** gets nothing here. Press **Reserve** when it is to have stock.
+- After a very large receipt one run may not get through all the lines. The next one goes on where it stopped.
+
+The sharing out needs scheduled work to be switched on, like the check of reorder levels. An administrator does this with the setting
+`OS_AUTOMATION_SCHEDULED_WORK_ENABLED=true`.
+
 ## Reserving and Releasing by Hand
 
 Sales and stock managers can do both.
@@ -45,3 +66,24 @@ To give the stock of one order to another: **Release** the first, then **Reserve
 
 **Reserved** in the menu lists the lines that hold stock, with the order, the customer and the date promised. Filter it by item to see who has the
 desks.
+
+## When More Is Reserved Than Can Be Used
+
+A count finds fewer desks than expected, goods are scrapped, or a batch expires. Then more may be reserved than can be used. HotERP takes nothing away
+from any order by itself, because only you know which customer can wait.
+
+**Reserved beyond Stock** shows where this is so: the item, the warehouse, how much can be used, how much is reserved, and the orders that hold it, the
+one whose turn comes first at the front. Press it on **Reserved** for all items, or on an item for that item alone. Sales, Purchasing, stock clerks
+and stock managers can press it.
+
+To put it right, do one of these:
+
+- Choose the order that can wait and press **Release** on it, or on its line. Then press **Reserve** on it, and it takes what is left.
+- Bring in more goods. As soon as there is enough, the item is off the list.
+
+Example: 10 desks are reserved, 6 for one order and 4 for another, and a count finds 7. The list shows 7 that can be used and 10 reserved. Release the
+second order and reserve again: it now holds 1 and waits for 3.
+
+**The keeper of the warehouse is told.** The check that looks for low stock every hour also looks for this, and sends one notice when it first finds it.
+No other comes while it stays so. When it is put right and happens again, a new one comes. If the warehouse has no keeper who can read it, the owner and
+the administrators get the notice.

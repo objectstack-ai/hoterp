@@ -8,6 +8,7 @@ import * as confirm from '../../src/actions/confirm-order.action';
 import * as end from '../../src/actions/close-order.action';
 import * as cancel from '../../src/actions/cancel-order.action';
 import * as dates from '../../src/actions/change-dates.action';
+import { shareOut } from './reserving/share-out';
 
 type Side = 'sales' | 'purchase';
 const ORDERS = {
@@ -130,6 +131,10 @@ export const orderActs: Acts = {
     const answer = lines ? await pressLines(stage, order, lines, () => 'erp_release_lines', by) : await press(stage, 'erp_sales_order', 'erp_release_stock', order, by);
     return refusedWith(answer, [...ORDER_BUTTON_REFUSALS, ...NOT_THEIRS]);
   },
+  async 'share out'(_step, { room }) {
+    await shareOut(room.stack.kernel);
+    return { ok: true };
+  },
   'may exceed': ({ item, mayExceed }, { room }) => room.call('masterData', 'PATCH', `/data/erp_item/${room.idOf(item)}`, { may_exceed_percent: Number(mayExceed) }),
   'switch partner': ({ kind, partner }, { room }) => room.call('masterData', 'PATCH', `/data/erp_${kind}/${room.idOf(partner.code)}`, { active: partner.active }),
   'correct batch': ({ number, expires }, { room }) => room.call('manager', 'PATCH', `/data/erp_batch/${room.idOf(number)}`, { expires_on: expires }),
@@ -166,8 +171,8 @@ export const orderActs: Acts = {
 };
 
 /**
- * What cards 7, 8 and 10 have not built yet: Deliver, Receive, *Order* and the job of rule 43. Each of them takes its line out when it says in its
- * acts how the app does the step.
+ * What cards 7 and 8 have not built yet: Deliver, Receive and *Order*. Each of them takes its line out when it says in its acts how the app does the
+ * step.
  */
 export const follow: NonNullable<Trade['follow']> = {
   ...Object.fromEntries((['deliver', 'receive'] as const).map((step) => [step, async ({ as }: { as: string }, stage: Stage, model: Model) => {
@@ -184,16 +189,6 @@ export const follow: NonNullable<Trade['follow']> = {
       const saved = await orderActs['save order']!({ do: 'save order', order: {
         id, kind: 'purchase', partner, date, currency, lines: lines.map(({ item, quantity, unit, warehouse, price }) => ({ item, quantity, unit, warehouse: warehouse ?? undefined, price })) }, by: 'purchasing' }, stage);
       expect(saved).toMatchObject({ ok: true });
-    }
-  },
-  async 'share out'(_step, { room }, model) {
-    const engine = room.stack.kernel.getService<any>('objectql');
-    const rows = await room.rows('erp_sales_order_line');
-    for (const [name, { id, side }] of orders) {
-      if (side === 'sales') for (const { line, reserved } of model.order(name).lines) {
-        const row = rows.find((one) => one.sales_order === id && one.line_number === line)!;
-        if (Number(row.reserved_quantity ?? 0) !== Number(reserved)) await engine.update('erp_sales_order_line', { id: row.id, reserved_quantity: Number(reserved) }, { context: { isSystem: true } });
-      }
     }
   },
 };
@@ -216,7 +211,7 @@ const prepare: Trade['prepare'] = async (room, places, unitOf) => {
     expect(await room.call('masterData', 'PATCH', `/data/erp_item/${room.idOf(code)}`, { may_exceed_percent: Number(mayExceed) })).toMatchObject({ ok: true });
 };
 
-/** Every order and every document is the same here and in the second calculation, prices and amounts included. */
+/** Every order and every document is the same here and in the second calculation, prices and amounts included, and so is *Reserved Beyond Stock*. */
 const same: Trade['same'] = async ({ room, unitOf }, model) => {
   const [inApp, inModel]: [Record<string, unknown>, Record<string, unknown>] = [{}, {}];
   const number = (value: unknown) => (value == null ? null : Number(value));
@@ -274,6 +269,13 @@ const same: Trade['same'] = async ({ room, unitOf }, model) => {
     };
   }
   expect(inApp).toEqual(inModel);
+
+  const list = await room.call('sales', 'POST', '/actions/erp_sales_order_line/erp_reserved_beyond_stock', { params: {} });
+  expect(list, list.message).toMatchObject({ ok: true });
+  const orderOf = new Map((await room.rows('erp_sales_order')).map(({ id, order_number }) => [order_number, nameOf(id)]));
+  const quantities = <Row extends { usable: string; reserved: string }>(row: Row) => ({ ...row, usable: Number(row.usable), reserved: Number(row.reserved) });
+  expect(list.data.beyond.map(({ orders, ...row }: any) => quantities({ ...row, orders: orders.map((number: string) => orderOf.get(number)) })))
+    .toEqual(model.reservedBeyond().map(quantities));
 };
 
 /** For `tellStories`: a story with orders and with what `switches` leaves on of the rest. */

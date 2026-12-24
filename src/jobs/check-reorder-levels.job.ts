@@ -1,6 +1,8 @@
 import { defineJob } from '@objectstack/spec';
 import { DAYS } from '../posting/days.js';
 import { QUANTITIES } from '../posting/quantities.js';
+import { SUMS_BY_PLACE } from '../posting/reserved.js';
+import { BEYOND_STOCK_NOTICES } from './beyond-stock-notices.js';
 
 /**
  * Rule 24: works out for every reorder level what can be used, whether that is low and how much to order. A level whose item or
@@ -14,6 +16,8 @@ import { QUANTITIES } from '../posting/quantities.js';
  * compared with what the levels say in the database and not with what this run has written. So several servers may check at the same
  * time, each at the full hour, and the next check makes up for a server that stopped half way. The platform only keeps one server from
  * starting a check while its last is still at work, and `trigger()` of the job service not even that.
+ *
+ * Rule 42 of docs/stages/02/design.md: it also writes a notice for every place where more is reserved than can be used, with a level or without one.
  */
 export const CheckReorderLevels = defineJob({
   name: 'erp_check_reorder_levels',
@@ -24,6 +28,8 @@ export const CheckReorderLevels = defineJob({
   body: {
     language: 'js',
     source: `${QUANTITIES}${DAYS}
+      const inChunks = (list, size) => Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, (i + 1) * size));
+      ${SUMS_BY_PLACE}
       const Level = ctx.api.object('erp_reorder_level');
       const Notice = ctx.api.object('erp_low_stock_notice');
       const now = new Date();
@@ -39,6 +45,7 @@ export const CheckReorderLevels = defineJob({
       const codes = await readBy('id', 'erp_item', withoutCode.map((balance) => balance.item), ['code']);
       for (const { id, item } of withoutCode)
         if (codes.has(item)) await Balance.update({ item_code: codes.get(item).code }, { multi: true, where: { id, item_code: null } }); // or deleted since
+      const usableAt = new Map();
       for (let last = ''; ;) {
         const levels = await Level.find({ where: { id: { $gt: last } }, orderBy: [{ field: 'id', order: 'asc' }], limit: 200 });
         if (!levels.length) break;
@@ -61,6 +68,7 @@ export const CheckReorderLevels = defineJob({
         const usableOf = new Map(sums.map((sum) => [sum.item + '|' + sum.warehouse, whole(sum.usable)]));
         for (const level of levels) {
           const usable = usableOf.get(level.item + '|' + level.warehouse) ?? 0;
+          usableAt.set(placeOf(level), usable);
           const item = items.get(level.item);
           const warehouse = warehouses.get(level.warehouse);
           if (!item || !warehouse) continue; // deleted since the level was read, and the level with it
@@ -121,6 +129,7 @@ export const CheckReorderLevels = defineJob({
           }
         }
       }
+      ${BEYOND_STOCK_NOTICES}
     `,
     capabilities: ['api.read', 'api.write'],
     memoryMb: 64,
