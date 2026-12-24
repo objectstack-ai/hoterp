@@ -46,5 +46,9 @@ export const postedStock: Seed[] = [
     externalId: 'id',
     records: saved.ledger.map((row) => ({ ...row, ledger_date: day(row.ledger_date), posted_at: moment(row.posted_at) })),
   }),
-  defineSeed(StockBalance, { env, externalId: 'id', records: saved.balances }),
+  defineSeed(StockBalance, {
+    env,
+    externalId: 'id',
+    records: saved.balances.map((row) => ({ ...row, ...(row.last_counted_at ? { last_counted_at: moment(row.last_counted_at) } : {}) })),
+  }),
 ];

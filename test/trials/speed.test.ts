@@ -70,9 +70,14 @@ describe('posting at 1,000,000 ledger rows', () => {
   }, 400_000);
 
   // The warehouse holds 10,000 items, and a count takes the next 500 that are on no other draft count.
-  // Posting writes 500 balances and 500 lines one by one: objectstack-ai/objectstack#44290.
-  it('a count of 500 lines is loaded within 5000 ms and posted within 8000 ms', async () => {
-    const times: Record<'load' | 'post', number[]> = { load: [], post: [] };
+  // Posting writes 500 balances and 500 lines one by one: objectstack-ai/objectstack#44290. After Work Out Differences the lines have their
+  // numbers, and posting writes the balances only.
+  it.each([
+    { count: 'every other line with a difference', differs: 1, first: false },
+    { count: 'no line with a difference', differs: 0, first: false },
+    { count: 'every other line with a difference, after Work Out Differences', differs: 1, first: true },
+  ])('a count of 500 lines, $count, is loaded within 5000 ms and posted within 8000 ms', async ({ count: kind, differs, first }) => {
+    const times: Record<'load' | 'work out' | 'post', number[]> = { load: [], 'work out': [], post: [] };
     const timed = async (what: keyof typeof times, work: () => Promise<Answer>) => {
       const start = performance.now();
       const answer = await work();
@@ -85,17 +90,18 @@ describe('posting at 1,000,000 ledger rows', () => {
       const lines = await app.database.query<{ id: string; line_number: string }>(
         `select id, line_number from erp_stock_count_line where stocktake = '${count}'`);
       expect(lines).toHaveLength(500);
-      // Every other line has a difference.
       const operations = lines.map(({ id, line_number }) => ({
-        object: 'erp_stock_count_line', action: 'update', id, data: { counted_quantity: 99 + (Number(line_number) % 2) },
+        object: 'erp_stock_count_line', action: 'update', id, data: { counted_quantity: 100 - differs * (Number(line_number) % 2) },
       }));
       for (let i = 0; i < 500; i += 100)
         expect(await clerk.call('POST', '/batch', { operations: operations.slice(i, i + 100), atomic: true })).toMatchObject({ ok: true });
+      if (first) await timed('work out', () => manager.action('erp_stock_count', 'erp_work_out_differences', {}, count));
       await timed('post', () => manager.action('erp_stock_count', 'erp_post_count', {}, count));
     }
-    console.log(`count of 500 lines: load ${times.load.join(', ')} ms; post ${times.post.join(', ')} ms`);
+    console.log(`count of 500 lines, ${kind}: load ${times.load.join(', ')} ms; ${first ? `work out ${times['work out'].join(', ')} ms; ` : ''}post ${times.post.join(', ')} ms`);
     const median = (all: number[]) => all.sort((a, b) => a - b)[1];
     expect(median(times.load)).toBeLessThan(5_000);
+    if (first) expect(median(times['work out'])).toBeLessThan(8_000);
     expect(median(times.post)).toBeLessThan(8_000);
   }, 400_000);
 
@@ -119,5 +125,24 @@ describe('posting at 1,000,000 ledger rows', () => {
     }
     console.log(`Reverse and Copy of a ${kind}, ${lines} lines: ${times.Reverse.join(', ')} and ${times.Copy.join(', ')} ms`);
     expect(times.Reverse.sort((a, b) => a - b)[1]).toBeLessThan(target);
+  }, 400_000);
+
+  // The reversal takes its number inside its transaction, once the balances are written. Whoever saves a new movement after that waits for it.
+  it('new movements are saved while a transfer of 500 lines is reversed', async () => {
+    const movement = await draft('transfer', 500);
+    expect((await clerk.action('erp_stock_movement', 'erp_post_movement', {}, movement)).ok).toBe(true);
+    let reversing = true;
+    const start = performance.now();
+    const reversal = manager.action('erp_stock_movement', 'erp_reverse_movement', {}, movement).finally(() => (reversing = false));
+    const waits: number[] = [];
+    while (reversing) {
+      const asked = performance.now();
+      expect((await clerk.call('POST', '/data/erp_stock_movement', heads.receipt)).ok).toBe(true);
+      waits.push(Math.round(performance.now() - asked));
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    expect((await reversal).ok).toBe(true);
+    console.log(`${waits.length} movements saved during a reversal of ${Math.round(performance.now() - start)} ms, each in ${waits.join(', ')} ms`);
+    expect(Math.max(...waits)).toBeLessThan(4_000);
   }, 400_000);
 });

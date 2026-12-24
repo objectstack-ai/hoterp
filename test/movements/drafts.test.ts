@@ -182,6 +182,8 @@ describe('A draft movement', () => {
       expect(await correction('receipt', 'opening_stock')).toMatchObject(refusal('Opening Stock'));
       expect(await correction('receipt', 'found')).toMatchObject(refusal('Found'));
       expect(await correction('issue', 'scrap')).toMatchObject(refusal('Scrap'));
+      expect(await correction('receipt', 'other')).toMatchObject(refusal('Other'));
+      expect(await correction('issue', 'other')).toMatchObject(refusal('Other'));
       await room.receive('MAIN', [desk], { reason: 'found' });
       expect(await room.onHand()).toEqual({ 'DESK MAIN': 1 });
     });

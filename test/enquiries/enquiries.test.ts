@@ -146,6 +146,37 @@ describe('What the screens show', () => {
     expect(await tile('draft_counts', 'clerk')).toBe(0);
   });
 
+  it('Home lists the goods to be counted again with their count, also when none are left, until they are counted', async () => {
+    const counts = countroom(room);
+    const count = async (values: Record<string, unknown>, quantity: number) => {
+      const { id, number } = await counts.startCount();
+      expect(await counts.addLine(id, { ...values, counted_quantity: quantity })).toMatchObject({ ok: true });
+      expect(await counts.postCount(id)).toMatchObject({ ok: true });
+      return number;
+    };
+    const desk = { item: room.idOf('DESK') };
+    const { dataset, dimensions, values, filter } = StockHome.widgets.find(({ id }) => id === 'count_again')!;
+    const listed = async () => {
+      const answer = await ask('clerk', dataset, { dimensions, measures: values, runtimeFilter: filter });
+      assert.ok(answer.ok, answer.message);
+      return (answer.data.rows as Record<string, any>[]).map((row) => {
+        expect(Date.now() - Date.parse(row.last_counted)).toBeLessThan(60_000);
+        return dimensions!.map((name) => row[name] ?? null);
+      }).sort();
+    };
+    await room.batch('GLUE', 'L1');
+    const glue = { item: 'GLUE', batch: 'L1' };
+    await room.receive('MAIN', [{ item: 'DESK', quantity: 10 }, { item: 'SCREW', quantity: 5 }, { ...glue, quantity: 3 }], { date: day(-5) });
+    const [first, second] = [await count(desk, 10), await count({ item: room.idOf('GLUE'), batch: room.idOf('L1') }, 3)];
+    expect(await listed()).toEqual([]);
+    const lines = [{ item: 'DESK', quantity: 10 }, { item: 'SCREW', quantity: 5 }, { ...glue, quantity: 1 }];
+    const late = await room.move({ type: 'issue', from: 'MAIN', date: day(-1), lines });
+    expect(late).toMatchObject({ ok: true, data: { count_again: expect.stringContaining(`DESK in MAIN (${first})`) } });
+    expect(await listed()).toEqual([['Desk', null, 'Main Warehouse', first], ['Glue', 'L1', 'Main Warehouse', second]]);
+    await count(desk, 0);
+    expect(await listed()).toEqual([['Glue', 'L1', 'Main Warehouse', second]]);
+  });
+
   it('Home counts the drafts, what runs low and the batches in stock that expire within 30 days', async () => {
     expect(await tile('expiring_batches')).toBe(0);
     const batches = { SOON: 30, LATER: 31, TODAY: 0, GONE: -1, 'USED UP': 3, 'NEVER CAME': 3 };

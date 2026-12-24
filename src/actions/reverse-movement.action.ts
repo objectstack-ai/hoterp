@@ -18,14 +18,14 @@ const id = ctx.recordId;
 if (!callerMay('erp_reverse_movement')) throw { code: 'NOT_ALLOWED' };
 
 return ctx.api.transaction(async () => {
-  const reversed = await Movement.update({ status: 'reversed' }, { multi: true, where: { id, status: 'posted', reverses: null } });
+  const reversed = await Movement.update({ status: 'reversed' }, { multi: true, where: { id, status: 'posted' } });
   const original = await Movement.findOne({ where: { id } });
   if (!original) throw { code: 'DOCUMENT_NOT_FOUND' };
   const { movement_type, reason, movement_number: document } = original;
   if (reversed !== 1)
-    throw { code: original.reverses ? 'IS_A_REVERSAL' : original.status === 'draft' ? 'NOT_POSTED' : 'ALREADY_REVERSED', params: { document } };
-  if (['opening_stock', 'found', 'scrap'].includes(reason) && !callerMay('erp_post_correction'))
-    throw { code: 'REASON_NOT_ALLOWED', reason: 'reversing', params: { reason: { opening_stock: 'Opening Stock', found: 'Found', scrap: 'Scrap' }[reason] } };
+    throw { code: original.status === 'reversal' ? 'IS_A_REVERSAL' : original.status === 'draft' ? 'NOT_POSTED' : 'ALREADY_REVERSED', params: { document } };
+  if (CORRECTIONS[reason] && !callerMay('erp_post_correction'))
+    throw { code: 'REASON_NOT_ALLOWED', reason: 'reversing', params: { reason: CORRECTIONS[reason] } };
 
   const today = String(original.today).slice(0, 10);
   const document_date = String(original.movement_date).slice(0, 10);
@@ -45,31 +45,35 @@ return ctx.api.transaction(async () => {
   const posted = await ctx.api.object('erp_stock_ledger').find({
     where: { source_object: 'erp_stock_movement', source_record: id }, orderBy: [{ field: 'source_line_number', order: 'asc' }], limit: 1000,
   });
-  const lines = [...new Map(posted.map((row) => [row.source_line_number, row])).values()];
-  const reversal = await Movement.insert({
-    status: 'posted', reverses: id, movement_type, reason, movement_date: date, from_warehouse, to_warehouse,
-    supplier: original.supplier, customer: original.customer, party_document_number: original.party_document_number,
-    last_line_number: lines[lines.length - 1].source_line_number,
-  });
-  const lineIds = new Map();
-  for (const some of inChunks(lines, 100)) {
-    const saved = await Line.insert(some.map(({ source_line_number, item, batch, quantity, unit }) => ({
-      stock_movement: reversal.id, line_number: source_line_number, item, batch, unit,
-      quantity: Math.abs(quantity), base_units_per_unit: 1, base_quantity: Math.abs(quantity),
-    })));
-    for (const line of saved) lineIds.set(line.line_number, line.id);
-  }
-  await postRows({
-    date,
-    rows: posted.map((row) => ({
-      item: row.item, warehouse: row.warehouse, batch: row.batch, quantity: -row.quantity, unit: row.unit, reason: row.reason, reverses: row.id,
-      source: {
-        object: 'erp_stock_movement', record: reversal.id, line: lineIds.get(row.source_line_number), line_number: row.source_line_number,
-        document_number: reversal.movement_number,
-      },
-    })),
-  });
-  return { id: reversal.id, movement_number: reversal.movement_number };
+  const rows = posted.map((row) => ({
+    item: row.item, warehouse: row.warehouse, batch: row.batch, quantity: -row.quantity, unit: row.unit, date, reason: row.reason,
+    reverses: { id: row.id, posted_at: row.posted_at },
+  }));
+  // The reversal is written after the balances, which take most of the time: from its number on, nobody else can save a new movement until
+  // this transaction ends.
+  let reversal;
+  const write = async () => {
+    const lines = [...new Map(posted.map((row) => [row.source_line_number, row])).values()];
+    reversal = await Movement.insert({
+      status: 'reversal', reverses: id, movement_type, reason, movement_date: date, from_warehouse, to_warehouse,
+      supplier: original.supplier, customer: original.customer, party_document_number: original.party_document_number, note: original.note,
+      last_line_number: lines[lines.length - 1].source_line_number,
+    });
+    const lineIds = new Map();
+    for (const some of inChunks(lines, 100)) {
+      const saved = await Line.insert(some.map(({ source_line_number, item, batch, quantity, unit }) => ({
+        stock_movement: reversal.id, line_number: source_line_number, item, batch, unit,
+        quantity: Math.abs(quantity), base_units_per_unit: 1, base_quantity: Math.abs(quantity),
+      })));
+      for (const line of saved) lineIds.set(line.line_number, line.id);
+    }
+    rows.forEach((row, i) => {
+      const line_number = posted[i].source_line_number;
+      row.source = { object: 'erp_stock_movement', record: reversal.id, line: lineIds.get(line_number), line_number, document_number: reversal.movement_number };
+    });
+  };
+  const overtaken = await postRows({ today, rows, check: write });
+  return { id: reversal.id, movement_number: reversal.movement_number, ...(await countAgainAnswer(overtaken)) };
 }, { require: true });
 `;
 
@@ -81,7 +85,7 @@ export const ReverseMovement = defineAction({
   type: 'script',
   locations: ['record'],
   requiredPermissions: ['erp_reverse_movement'],
-  visible: P`record.status == 'posted' && (!has(record.reverses) || record.reverses == null)`,
+  visible: P`record.status == 'posted'`,
   description: 'Posts a new movement with the opposite quantities. {{ record.movement_number }} stays as it is and is marked reversed.',
   submitText: 'Reverse',
   params: [
@@ -93,12 +97,16 @@ export const ReverseMovement = defineAction({
     },
   ],
   successMessage: '{{ record.movement_number }} is reversed by {{ result.movement_number }}.',
+  outcomeMessages: {
+    count_again:
+      '{{ record.movement_number }} is reversed by {{ result.movement_number }}. It may already have been part of a count, so count these again: {{ result.count_again }}.',
+  },
   refreshAfter: true,
   ai: {
     exposed: true,
     requiresConfirmation: true,
     description:
-      'Reverses a posted stock movement: posts a new movement with the opposite quantities and marks the original as reversed. Neither can be undone.',
+      'Reverses a posted stock movement: posts a new movement with the opposite quantities and marks the original as reversed. Neither can be undone. When it answers `count_again`, the goods it names have to be counted again.',
   },
   refusals: refusals(
     'DOCUMENT_NOT_FOUND',

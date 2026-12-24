@@ -1,6 +1,7 @@
 import { expect } from 'vitest';
 import { LoadStock } from '../../src/actions/load-stock.action';
 import { PostCount } from '../../src/actions/post-count.action';
+import { WorkOutDifferences } from '../../src/actions/work-out-differences.action';
 import { refusedWith, type Acts, type Stage } from '../movements/storyteller';
 import { countroom } from './countroom';
 
@@ -31,6 +32,9 @@ export const countingActs: Acts = {
     // The app has no field for more than 5 decimals.
     if (!answer.ok) expect(quantity, answer.message).toMatch(/\.\d{6,}$/);
     return { ok: answer.ok };
+  },
+  async 'work out'({ count, by }, stage) {
+    return refusedWith(await countroom(stage.room).workOut(countOf(stage, count), by), [...Object.keys(WorkOutDifferences.refusals!), 'PERMISSION_DENIED']);
   },
   async 'post count'({ count, by }, stage) {
     // Sometimes a clerk tries, whom the platform refuses.

@@ -132,7 +132,22 @@ in the PR.
   and are reviewed the ordinary way.
 - **Effort of a code review:** the reviewer's default, and `high` for a PR that touches permissions or changes the structure of released
   data (product owner's rule, 2026-12-24).
-- **A PR stays a draft until its review and checks have passed on its last commit.** The session that runs the stage then merges it.
+- **A PR stays a draft until its review has passed on its last commit.** The session that runs the stage then marks it ready and
+  arms auto-merge, both in one file (`pr_ready`, `automerge_enable`); GitHub merges it, squashed, when the required checks of
+  `main` are green. One of them, *Marked ready*, exists only on the commit that was marked ready, so a later push cannot be
+  merged. ⛔ Before a later push the session turns auto-merge off and makes the PR a draft again (`automerge_disable`, `pr_draft`);
+  it is then reviewed again. ⛔ A PR that waits for anything but its checks, such as the owner's agreement to a design, stays a
+  draft.
+- **Issues, comments, pull requests and merges are written as the fleet, `objectstack-fleet[bot]`**, never with a person's account
+  (product owner's decision, 2026-12-24: 「应该要用车队技能吧」). From a clone of objectstack at its latest main, first with `--dry-run`:
+  `node scripts/pm/fleet-write/dispatch.mjs --repo objectstack-ai/hoterp --actions-file <file>`. The file is a list of operations:
+  `issue_create`, `issue_patch`, `pr_create`, `pr_ready`, `automerge_enable` and others. A comment goes through
+  `node scripts/pm/post-stamped.mjs --comment=<n> --repo=objectstack-ai/hoterp --file=<file>`. A session therefore needs both
+  repositories. Commits are pushed by the session itself.
+- **Signature.** An issue or a comment opens with the line `repo:hoterp@<account> · <account> · <session>`, alone: `<account>` is
+  the session's GitHub login, `<session>` its full `session_…` id. A pull request's body ends with it, as `<!-- signed: … -->`,
+  and nothing follows that line. ⛔ The dry run does not check this line on a new issue or pull request.
+- ⛔ No comment that only reports progress. One file carries one card's writes; the relay refuses more than 20 operations.
 - Seats, claims, card states and labels follow objectstack `.claude/skills/pm-dispatch` as it stands. ⛔ Not restated here. Where this
   file asks the owner less often, this file holds for this repository (product owner's decision, 2026-12-23).
 

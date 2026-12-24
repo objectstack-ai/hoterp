@@ -7,7 +7,7 @@ const columns = [
   { field: 'from_warehouse' },
   { field: 'to_warehouse' },
   { field: 'status' },
-  // Without it a reversal looks like any other movement. A screen of 1280 shows the columns up to this one in full.
+  // Which movement a reversal takes back. A screen of 1280 shows the columns up to this one in full.
   { field: 'reverses' },
   { field: 'movement_date' },
   { field: 'reason' },
