@@ -5,12 +5,15 @@
  * A story begins on the day `today` and goes on for up to three more days, with documents dated up to 12 days back. Codes are
  * capitals and digits of one length, so that they sort the same everywhere.
  *
- * With `trade` it also holds the orders, receipts, deliveries and returns of stage 2, which `trade-story.ts` tells, and with
- * `making` the bills, work orders, issues and reports of stage 4, which `making-story.ts` tells.
+ * With `trade` it also holds the orders, receipts, deliveries and returns of stage 2, which `trade-story.ts` tells, with `money` the
+ * bills and payments of stage 3, which `money-story.ts` tells, and with `making` the bills of materials, work orders, issues and
+ * reports of stage 4, which `making-story.ts` tells. With `costs` goods have a cost, and `cost-story.ts` tells what belongs to that.
  */
 import { onTestFailed } from 'vitest';
+import { COST_STEPS, costTellers, playCosts, type CostKind, type CostStep } from './cost-story';
 import { CORRECTIONS, createModel, type Again, type Answer, type Day, type Item, type Model, type Movement, type MovementLine, type ReorderLevel } from './model';
 import { madeBatches, madeItems, makingTellers, playMaking, workshop, type MakingKind, type MakingStep, type Workshop } from './making-story';
+import { books, MONEY_STEPS, moneyTellers, office, playMoney, type MoneyKind, type MoneyStep, type Office, type Rates } from './money-story';
 import { market, playTrade, tradeTellers, type Market, type TradeKind, type TradeStep } from './trade-story';
 
 const DAY = 86_400_000;
@@ -28,6 +31,9 @@ export interface World {
   levels: ReorderLevel[];
   /** For a story with `trade` only. */
   market?: Market;
+  /** For a story with `money` or `costs` only. */
+  rates?: Rates;
+  office?: Office;
   /** For a story with `making` only. */
   workshop?: Workshop;
 }
@@ -64,9 +70,21 @@ const stockroom = (today: Day): World => ({
 
 /**
  * `trade` adds customers, suppliers, prices and a service, and what some items may exceed an order by; `making` adds work centers, and
- * three items with a bill.
+ * three items with a bill of materials; `money` exchange and tax rates, terms, categories and money accounts, for a story with `money`,
+ * `costs` or both, and needs `trade`.
  */
-export const world = (today: Day, trade = false, making = false): World => {
+export const world = (today: Day, trade = false, making = false, money = false): World => {
+  if (!money) return withoutMoney(today, trade, making);
+  const { market, items, ...places } = withoutMoney(today, true, making);
+  const { market: { customers, suppliers, ...rest }, rates } = books(today, addDays, market!);
+  const desk = office();
+  const more = ({ code }: { code: string }) => ({ ...(desk.termsOf[code] ? { terms: desk.termsOf[code] } : {}), ...(desk.taxRateOf[code] ? { taxRate: desk.taxRateOf[code] } : {}) });
+  return {
+    ...places, rates, office: desk, items: items.map((item) => ({ ...item, ...more(item) })),
+    market: { ...rest, customers: customers.map((one) => ({ ...one, ...more(one) })), suppliers: suppliers.map((one) => ({ ...one, ...more(one) })) },
+  };
+};
+const withoutMoney = (today: Day, trade: boolean, making: boolean): World => {
   const room = stockroom(today);
   const places = !making ? room : { ...room, items: [...room.items, ...madeItems], batches: [...room.batches, ...madeBatches], workshop: workshop() };
   if (!trade) return places;
@@ -82,9 +100,14 @@ export const world = (today: Day, trade = false, making = false): World => {
 };
 
 /** Puts the world into a model. The app's test creates the same records in the app. */
-export function settle(model: Model, { groups, items, warehouses, inactiveWarehouse, batches, levels, market, workshop }: World) {
+export function settle(model: Model, { groups, items, warehouses, inactiveWarehouse, batches, levels, market, workshop, rates, office: desk }: World) {
   for (const { code, parent } of groups) model.saveGroup(code, parent);
   const answers = [
+    ...(rates?.exchange.map((rate) => model.money.saveExchangeRate(rate)) ?? []),
+    ...(rates?.tax.map((rate) => model.money.saveTaxRate(rate)) ?? []),
+    ...(desk?.terms.map((terms) => model.money.saveTerms(terms)) ?? []),
+    ...(desk?.categories.map((category) => model.money.saveCategory(category)) ?? []),
+    ...(desk?.accounts.map((account) => model.money.saveMoneyAccount(account)) ?? []),
     ...items.flatMap(({ units = {}, ...item }) => [
       model.saveItem(item),
       ...Object.entries(units).map(([unit, holds]) => model.saveUnit(item.code, unit, holds)),
@@ -108,7 +131,7 @@ export function settle(model: Model, { groups, items, warehouses, inactiveWareho
 
 export type Who = 'clerk' | 'manager';
 /** Any step that a story may hold. */
-export type AnyStep = Step | TradeStep | MakingStep;
+export type AnyStep = CostStep | Step | TradeStep | MakingStep | MoneyStep;
 export type Step =
   /** Midnight: from here on it is `day`. The test moves its clock and the app's there. */
   | { do: 'next day'; day: Day }
@@ -158,10 +181,11 @@ export function play(model: Model, step: AnyStep, moments: number[], { items }: 
       return model.saveItem({ ...item, mayExceed: model.item(step.item).mayExceed, active: step.active });
     }
     case 'close warehouse': return model.saveWarehouse(step.warehouse, false);
-    default: return isMaking(step) ? playMaking(model, step) : playTrade(model, step);
+    default: return isMoney(step) ? playMoney(model, step) : isCosts(step) ? playCosts(model, step) : isMaking(step) ? playMaking(model, step) : playTrade(model, step);
   }
 }
-
+const isMoney = (step: TradeStep | MakingStep | MoneyStep | CostStep): step is MoneyStep => MONEY_STEPS.has(step.do);
+const isCosts = (step: TradeStep | MakingStep | CostStep): step is CostStep => COST_STEPS.has(step.do);
 const isMaking = (step: TradeStep | MakingStep): step is MakingStep => MAKING_STEPS.has(step.do);
 const MAKING_STEPS = new Set<string>([
   'save bill', 'activate', 'new version', 'save work order', 'load bill', 'release work order', 'reopen work order', 'cancel work order', 'delete work order',
@@ -191,6 +215,10 @@ export interface StoryOptions {
    * is on. The switches in `kinds` hold for these documents too, where they fit.
    */
   trade?: boolean | Partial<Record<TradeKind, boolean>>;
+  /** Stage 3, parts 3A and 3B: bills and payments, left out unless asked for, with switches as `trade` has them. It needs `trade`. */
+  money?: boolean | Partial<Record<MoneyKind, boolean>>;
+  /** Stage 3, part 3C: what goods cost, in the same way. It needs `trade`; with `money` too, an added cost may come from a supplier's bill. */
+  costs?: boolean | Partial<Record<CostKind, boolean>>;
   /** Stage 4, part 4A, in the same way. */
   making?: boolean | Partial<Record<MakingKind, boolean>>;
 }
@@ -222,17 +250,19 @@ export function nameOnFailure(options: { seed: number }, teller = 'story') {
  * Most documents of a story are posted. With `refusals`, it also holds steps that break a rule, by accident or on purpose.
  * Without, every step is accepted. The seed is printed when the test fails.
  */
-export function story(options: StoryOptions & { trade?: false; making?: false }): Step[];
-export function story(options: StoryOptions & { making?: false }): (Step | TradeStep)[];
+export function story(options: StoryOptions & { trade?: false; making?: false; money?: false; costs?: false }): Step[];
+export function story(options: StoryOptions & { making?: false; money?: false; costs?: false }): (Step | TradeStep)[];
 export function story(options: StoryOptions): AnyStep[];
 export function story(options: StoryOptions): AnyStep[] {
   nameOnFailure(options);
-  const { seed, length = 200, today, kinds = {}, trade = false, making = false } = options;
+  const { seed, length = 200, today, kinds = {}, trade = false, making = false, money = false, costs = false } = options;
+  if ((money || costs) && !trade) throw new Error('A story of bills or costs needs orders: trade');
+  if (costs && making) throw new Error('The model does not know yet what made goods cost');
   const { between, chance, pick } = dice(seed);
   const on = (kind: Kind) => kinds[kind] !== false;
   /** Now and then something goes wrong, if the story may hold refusals. */
   const slip = (share: number) => on('refusals') && chance(share);
-  const places = world(today, trade !== false, making !== false);
+  const places = world(today, trade !== false, making !== false, money !== false || costs !== false);
   const items = places.items.filter((item) => (on('batches') || !item.batches) && item.kind !== 'service');
   const itemOf = (wanted: string) => places.items.find(({ code }) => code === wanted)!;
   const batchesOf = (item: string) => places.batches.filter((batch) => batch.item === item);
@@ -243,7 +273,7 @@ export function story(options: StoryOptions): AnyStep[] {
   const moments: number[] = [];
   let day = today;
   const now = () => Date.parse(day) + (steps.length + 1) * 1000;
-  const model = createModel({ now });
+  const model = createModel({ now, billing: money !== false || costs !== false, costs: costs !== false });
   settle(model, places);
 
   /** Adds the step, or leaves it out when it is refused and refusals are switched off. */
@@ -299,7 +329,8 @@ export function story(options: StoryOptions): AnyStep[] {
   const received = (): MovementLine => {
     const item = pick(items.filter(({ code }) => code !== 'LAMP' || lampIsActive || slip(0.1)));
     const most = (item.units && chance(0.4) ? 6 * Math.max(...Object.values(item.units).map(Number)) : 60) * 10 ** item.decimals;
-    return { item: item.code, ...partOf(item.code, most), ...(item.batches ? { batch: pick(batchesOf(item.code)).number } : {}) };
+    const unitCost = costs && chance(0.7) ? { unitCost: decimal(between(0, chance(0.5) ? 1_000 : 99_999_999), 5) } : {};
+    return { item: item.code, ...partOf(item.code, most), ...unitCost, ...(item.batches ? { batch: pick(batchesOf(item.code)).number } : {}) };
   };
 
   const unreserved = (item: string, warehouse: string) => Math.max(0, inSteps(item, model.available(item, warehouse).free));
@@ -357,8 +388,10 @@ export function story(options: StoryOptions): AnyStep[] {
     ]);
   };
 
+  /** Gives whether there is a draft of it now, or a posted one. */
   const saveAndPost = (movement: Movement & { date: Day }, fill = false) => {
-    if (!tell({ do: 'save', movement, by: anyone() }).ok) return;
+    const writer = movement.lines.some(({ unitCost }) => unitCost !== undefined) ? (slip(0.03) ? 'clerk' : 'manager') : anyone();
+    if (!tell({ do: 'save', movement, by: writer }).ok) return false;
     if (fill) tell({ do: 'fill batches', movement: movement.id, by: anyone() });
     // For a manager: corrections, and goods that left before their batch expired and are entered after it.
     const expired = ({ item, batch }: MovementLine) => batch !== undefined && (expiryOf(item, batch) ?? day) < day;
@@ -366,6 +399,7 @@ export function story(options: StoryOptions): AnyStep[] {
       (movement.type === 'issue' && movement.reason !== 'returned to supplier' && movement.lines.some(expired));
     const by = forManager ? (slip(0.15) ? 'clerk' : 'manager') : anyone();
     if (tell({ do: 'post', movement: movement.id, by }).ok) posted.push(movement.id);
+    return true;
   };
 
   const tellMovement = (type: Movement['type'], fill = false) => {
@@ -383,7 +417,8 @@ export function story(options: StoryOptions): AnyStep[] {
     if (lines.length === 0) return;
     const movement: Movement & { date: Day } = { id: newId('M'), type, reason, date, from, to, lines };
     if (reason === 'other' && !slip(0.1)) movement.note = 'As the manager said';
-    saveAndPost(slip(0.1) ? spoil(movement) : movement, fill);
+    if ((money || costs) && (reason === 'purchase' || reason === 'sale') && chance(0.6)) movement.partner = reason === 'sale' ? 'CU1' : 'SU1';
+    if (!saveAndPost(slip(0.1) ? spoil(movement) : movement, fill)) return;
     if (slip(0.04)) tell({ do: 'post', movement: movement.id, by: 'manager' });
     if (slip(0.04)) tell({ do: 'save', movement: { ...movement, date: day }, by: 'manager' });
   };
@@ -614,6 +649,21 @@ export function story(options: StoryOptions): AnyStep[] {
     tellers.push(...makingTellers({
       model, tell, between, chance, pick, slip, on, does: (kind) => switches[kind] !== false, newId, today: () => day, someDate, addDays, decimal, inSteps, room,
       items: places.items.filter((item) => on('batches') || !item.batches), warehouses: places.warehouses,
+    }));
+  }
+  if (money) {
+    const switches = money === true ? {} : money;
+    // With costs a closing waits for the costing job, and `costTellers` tells both.
+    tellers.push(...moneyTellers({
+      model, tell, between, chance, pick, slip, on, does: (kind) => switches[kind] !== false && (kind !== 'closed accounts' || !costs), newId, today: () => day, addDays, decimal,
+      stockClosedThrough: () => closedThrough,
+    }));
+  }
+  if (costs) {
+    const switches = costs === true ? {} : costs;
+    tellers.push(...costTellers({
+      model, tell, between, chance, pick, slip, on, does: (kind) => switches[kind] !== false, newId, today: () => day, addDays, decimal,
+      stockClosedThrough: () => closedThrough,
     }));
   }
   const bag = tellers.filter(([, , ...needs]) => needs.every(on)).flatMap(([weight, teller]) => Array<() => void>(weight).fill(teller));

@@ -1,0 +1,41 @@
+---
+title: Tasks, Notes, Comments and Notices
+description: Asking a colleague to do something, writing something down, and what HotERP tells you by itself.
+order: 4
+---
+
+# Tasks, Notes, Comments and Notices
+
+| To | Use |
+|---|---|
+| ask someone to do something, or remind yourself | a **task** |
+| write something down for yourself | a **note** |
+| say something about one movement or item, where it belongs | a **comment** |
+
+None of them changes stock.
+
+## Tasks
+
+Open **Task** in the menu and press **New Task**. Enter a **Title**, the day it is **Due** and the **Assignee**. The assignee is
+you until you choose someone else.
+
+Whoever gets a task finds it under the bell and in their own list. Colleagues who have nothing to do with it do not see it. The list
+opens with your own open tasks. When one is finished, set its **Status** to *Done*, and it leaves that list.
+
+## Notes
+
+**Note** in the menu keeps what you want to remember. Your colleagues do not see your notes. The administrator of the installation can, so
+write no password there.
+
+## Comments
+
+Open the record and press the speech bubble at the top right. Write **@** and a name to point a colleague to it. Everyone who can open the record
+can read the comments.
+
+## Notices
+
+The bell beside the search shows how many notices you have not read. Press it to read them, and press one to open what it is
+about. HotERP tells you there when a colleague gives you a task and, if you are the keeper of a warehouse, when something
+[runs low](./erp_stock_low.md).
+
+Under **Account Settings › Notification Settings** you choose what reaches you, and hours in which you want quiet.
