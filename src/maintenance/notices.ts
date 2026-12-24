@@ -9,7 +9,8 @@
 export interface Notices {
   /**
    * Writes one `erp_maintenance_notice` for each of these people. An empty place among them is nobody: a job that nobody reported or nobody has. Someone who is
-   * banned or no longer a member is replaced by the administrators, as in rule 25, who get one notice however many they stand in for.
+   * banned or no longer a member is replaced by the administrators, as in rule 25, who get one notice however many they stand in for. Whoever pressed the button is
+   * left out: nobody is told what they did themselves. What is overdue nobody did, and the maintenance check that tells of it is nobody.
    *
    * `about` says what happened, to what and when. It begins with `given|` or `overdue|` only when the row has no words: by that the flow knows which to give it.
    * The same thing told a second time is refused with DUPLICATE_RECORD, for all of these people at once. ⛔ Whatever can refuse comes before the first notice.
@@ -33,7 +34,7 @@ const readers = async (meant, maintenance_job) => {
   return meant.map((id) => (canRead(id) ? id : null));
 };
 const tell = async (people, { about, maintenance_job, stock_movement = null, title, message }) => {
-  const meant = [...new Set(people.filter(Boolean))];
+  const meant = [...new Set(people.filter((id) => id && id !== ctx.user?.id))];
   if (!meant.length) return;
   const recipients = [...new Set(await readers(meant, maintenance_job))];
   await ctx.api.object('erp_maintenance_notice').insert(recipients.map((recipient, i) => ({ key: about + '|' + (i + 1), recipient, title, message, maintenance_job, stock_movement })));
@@ -42,12 +43,16 @@ const tell = async (people, { about, maintenance_job, stock_movement = null, tit
 
 /**
  * For the hook of a job, after insert and update: whoever it is given to is told, unless they gave it to themselves. Who did it is known to the hook whatever
- * button they pressed, and the maintenance check is nobody. A job that is entered as done, as the sample data has them, is no news.
+ * button they pressed. A job that is entered as done, as the sample data has them, is no news.
+ *
+ * Several who give it to the same person at one moment all compare with the job as it was before the first of them. So the key names that state and the person, and
+ * whoever comes later finds the notice of the first: the job itself lets only one of them at it at a time.
  */
 export const tellAssigned = `${NOTICES}
       const { id, assigned_to, status, job_number, subject } = ctx.result;
-      if (assigned_to !== ctx.user?.id && !['done', 'cancelled'].includes(status))
-        await tell([assigned_to], { about: 'given|' + id + '|' + Date.now(), title: job_number, message: subject, maintenance_job: id });
+      const about = 'given|' + id + '|' + assigned_to + '|' + (ctx.previous ? new Date(ctx.previous.updated_at).toISOString() : 'new');
+      if (!['done', 'cancelled'].includes(status) && !(await ctx.api.object('erp_maintenance_notice').findOne({ where: { key: about + '|1' }, fields: ['id'] })))
+        await tell([assigned_to], { about, title: job_number, message: subject, maintenance_job: id });
 `;
 
 /**

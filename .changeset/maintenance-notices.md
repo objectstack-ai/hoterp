@@ -4,9 +4,9 @@
 
 HotERP tells people in their notifications, under the bell, when a maintenance job needs them.
 
-- Whoever a job is assigned to is told, unless they assigned it to themselves. When it becomes overdue they are told again, together with
-  the person responsible for the machine. Whoever reported a fault is told when it is repaired or cancelled, and the keeper of the warehouse
-  when parts are asked for.
+- Whoever a job is assigned to is told. When it becomes overdue they are told again, together with whoever maintains the machine. Whoever
+  reported a fault is told when it is repaired or cancelled, and the keeper of the warehouse when parts are asked for. Nobody is told what they
+  did themselves.
 - Each notice comes once, in the language of the company, also with several servers on one database.
 - When the person is banned or has left the organization, the owner and the administrators get the notice instead, and read why.
 - Overdue jobs are found by an hourly check, which runs only where scheduled work is switched on:

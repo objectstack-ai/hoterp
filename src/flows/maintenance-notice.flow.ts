@@ -32,6 +32,8 @@ const tell = (id: string, label: string, sourceObject: 'erp_maintenance_job' | '
     sourceId,
   },
 });
+/** The wide space before the sentence that says why something comes to the administrators. A notice that is sent once more has that sentence already, and is known by it. */
+const WHY = '\u2003';
 const next = (source: string, target: string) => ({ id: `${source}_${target}`, source, target, type: 'default' as const });
 const when = (source: string, target: string, label: string, condition: Value) => ({ ...next(source, target), type: 'conditional' as const, label, condition });
 const otherwise = (source: string, target: string, label: string) => ({ ...next(source, target), isDefault: true, label });
@@ -67,13 +69,13 @@ export const MaintenanceNotice = defineFlow({
     }),
     get('read', 'Read what it says', 'erp_maintenance_notice', P`record.id`, 'notice'),
 
-    { id: 'whom', type: 'decision', label: 'Can they read it?' },
+    { id: 'whom', type: 'decision', label: 'Are the administrators to be told why?' },
     write('say_no_keeper', 'Say that the warehouse needs a keeper', {
-      message: '{{ notice.message }} This goes to the administrators because the warehouse has no keeper who can read it. Choose one.',
+      message: `{{ notice.message }}${WHY}This goes to the administrators because the warehouse has no keeper who can read it. Choose one.`,
     }),
     write('say_nobody', 'Say that they cannot read it', {
       message:
-        '{{ notice.message }} This goes to the administrators because the person it is meant for is banned or has left. If the job is not finished, see who it is assigned to and who maintains the machine.',
+        `{{ notice.message }}${WHY}This goes to the administrators because the person it is meant for is banned or has left. If the job is not finished, see who it is assigned to and who maintains the machine.`,
     }),
     get('read_again', 'Read what it says now', 'erp_maintenance_notice', P`record.id`, 'notice'),
 
@@ -100,9 +102,9 @@ export const MaintenanceNotice = defineFlow({
     next('say_overdue', 'read'),
 
     next('read', 'whom'),
-    when('whom', 'say_no_keeper', 'No, and it is about parts', P`record.recipient == null && record.stock_movement != null`),
-    when('whom', 'say_nobody', 'No, and it is about the job', P`record.recipient == null && record.stock_movement == null`),
-    otherwise('whom', 'about', 'Yes'),
+    when('whom', 'say_no_keeper', 'Yes, about parts', P`record.recipient == null && !notice.message.contains(${WHY}) && record.stock_movement != null`),
+    when('whom', 'say_nobody', 'Yes, about the job', P`record.recipient == null && !notice.message.contains(${WHY}) && record.stock_movement == null`),
+    otherwise('whom', 'about', 'No'),
     next('say_no_keeper', 'read_again'),
     next('say_nobody', 'read_again'),
     next('read_again', 'about'),

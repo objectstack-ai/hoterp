@@ -23,6 +23,9 @@ describe('Notices of maintenance', () => {
 
   const opens = (id: string) => `/${JOB}/${id}`;
   const give = async (job: string, to: string | null, by: 'technician' | 'maintenanceManager' = 'maintenanceManager') => allowed(await room.change(JOB, job, { assigned_to: to }, by));
+  /** Leaves a notice as a server does that stopped before it sent it, eleven minutes ago. */
+  const leaveUnsent = (id: string) =>
+    room.engine.update(NOTICE, { told: false, created_at: new Date(Date.now() - 660_000).toISOString() }, { where: { id }, multi: true, context: { isSystem: true, preserveAudit: true } });
   const setBanned = async (id: string, banned: boolean) => room.engine.update('sys_user', { id, banned }, { context: { isSystem: true } });
 
   describe('who a job is assigned to', () => {
@@ -162,6 +165,15 @@ describe('Notices of maintenance', () => {
       expect(await room.news()).toEqual([{ to: 'employee', title: `Forklift: ${job_number} is cancelled`, message: 'It rattles. Why it was cancelled: Reported twice', opens: opens(id) }]);
     });
 
+    it('is not told when they finish or cancel it themselves', async () => {
+      const { id: finished } = allowed(await room.report('LIFT', {}, 'technician'));
+      const { id: cancelled } = allowed(await room.report('SAW', {}, 'maintenanceManager'));
+      await room.news();
+      allowed(await room.finish(finished, { work_done: 'Tightened' }, 'technician'));
+      allowed(await room.cancel(cancelled, {}, 'maintenanceManager'));
+      expect(await room.news()).toEqual([]);
+    });
+
     it('is whoever finished the job that found it, and nobody of a job without a report', async () => {
       const { id } = await room.job({ machine: 'LIFT', steps: ['Look at the chain'] });
       allowed(await room.setStep(id, 0, { result: 'not_ok', note: 'worn' }));
@@ -183,13 +195,13 @@ describe('Notices of maintenance', () => {
     const about = { title: row.title, opens: `/erp_stock_movement/${draft.id}` };
     expect((await room.news()).sort((a) => (a.to === 'Marcus' ? -1 : 1))).toEqual([
       { to: 'Marcus', message: '1 Belt.', ...about },
-      { to: ADMIN, message: '1 Belt. This goes to the administrators because the warehouse has no keeper who can read it. Choose one.', ...about },
+      { to: ADMIN, message: '1 Belt.\u2003This goes to the administrators because the warehouse has no keeper who can read it. Choose one.', ...about },
     ]);
   });
 
   describe('someone who cannot read it is replaced by the administrators', () => {
     const REPLACED =
-      ' This goes to the administrators because the person it is meant for is banned or has left. If the job is not finished, see who it is assigned to and who maintains the machine.';
+      '\u2003This goes to the administrators because the person it is meant for is banned or has left. If the job is not finished, see who it is assigned to and who maintains the machine.';
     it('who is banned', async () => {
       const { id, job_number } = await room.job({ machine: 'LIFT', assigned_to: Priya, due_on: T(-1) });
       const { id: fault, job_number: reported } = allowed(await room.report('LIFT'));
@@ -206,6 +218,36 @@ describe('Notices of maintenance', () => {
         expect(await room.news()).toEqual([{ to: ADMIN, title: `Forklift: ${reported} is done`, message: `It rattles. What was done: Tightened${REPLACED}`, opens: opens(fault) }]);
       } finally {
         for (const one of [Priya, employee]) await setBanned(one, false);
+      }
+    });
+
+    it('who is no longer a member', async () => {
+      // Somebody whom no other test needs, because leaving signs them out.
+      const [{ id }] = await room.rows('sys_user', { email: 'manager@example.com' });
+      const { id: job, job_number } = await room.job({ machine: 'LIFT', due_on: T(-1), assigned_to: id }, 'maintenanceManager');
+      const theirs = { title: `Forklift: ${job_number} is assigned to you`, message: `It squeaks. Planned for ${T()}.`, opens: opens(job) };
+      expect(await room.news()).toEqual([{ to: 'manager', ...theirs }]);
+      const [membership] = await room.rows('sys_member', { user_id: id });
+      await room.engine.delete('sys_member', { where: { id: membership.id }, context: { isSystem: true } });
+      await room.check();
+      const overdue = { title: `Forklift: ${job_number} is overdue`, message: `It squeaks. It was due on ${T(-1)}.`, opens: opens(job) };
+      expect(await room.news()).toEqual([{ to: 'Dana', ...overdue }, { to: ADMIN, ...overdue, message: overdue.message + REPLACED }].sort((x, y) => (x.to < y.to ? -1 : 1)));
+    });
+
+    it('and they read why only once, also when it is written again', async () => {
+      const { id, job_number } = allowed(await room.report('LIFT'));
+      await room.news();
+      const employee = (await room.jobOf(id)).reported_by;
+      try {
+        await setBanned(employee, true);
+        allowed(await room.finish(id, { work_done: 'Tightened' }));
+        const told = [{ to: ADMIN, title: `Forklift: ${job_number} is done`, message: `It rattles. What was done: Tightened${REPLACED}`, opens: opens(id) }];
+        expect(await room.news()).toEqual(told);
+        await leaveUnsent((await room.rows(NOTICE, { title: told[0].title }))[0].id);
+        await room.check();
+        expect(await room.news()).toEqual(told);
+      } finally {
+        await setBanned(employee, false);
       }
     });
 
@@ -248,7 +290,7 @@ describe('Notices of maintenance', () => {
     const { job_number } = allowed(await room.report('LIFT'));
     await room.news();
     const [{ id }] = await room.rows(NOTICE);
-    await room.engine.update(NOTICE, { told: false, created_at: new Date(Date.now() - 660_000).toISOString() }, { where: { id }, multi: true, context: { isSystem: true, preserveAudit: true } });
+    await leaveUnsent(id);
     try {
       await setBanned(Dana, true);
       await room.check();
@@ -287,13 +329,13 @@ describe('Notices of maintenance in a company whose language is Chinese', () => 
     await setBanned(false);
     expect(news.find(({ to }) => to === 'Dana')).toMatchObject(overdue);
     expect(news.find(({ to }) => to !== 'Dana')).toMatchObject({
-      title: overdue.title, message: `${overdue.message}接收人已被禁用或已离开公司，因此通知了管理员。如果工单还没有完成，请检查工单的负责人和设备的维护负责人。`,
+      title: overdue.title, message: `${overdue.message}\u2003接收人已被禁用或已离开公司，因此通知了管理员。如果工单还没有完成，请检查工单的负责人和设备的维护负责人。`,
     });
 
     const { id: job } = await room.job({ machine: 'LIFT', assigned_to: Dana });
     await room.news();
     const draft = await room.draft({ type: 'issue', reason: 'own_use', from: 'MAIN', lines: [{ item: 'BELT', quantity: 1 }], maintenance_job: job });
     await room.asSystem(NOTICE, { key: 'parts|1', recipient: null, title: '备件', message: 'BELT 1。', maintenance_job: job, stock_movement: draft.id });
-    expect(await room.news()).toMatchObject([{ message: 'BELT 1。仓库没有可以接收通知的负责人，因此通知了管理员。请指定一位负责人。' }]);
+    expect(await room.news()).toMatchObject([{ message: 'BELT 1。\u2003仓库没有可以接收通知的负责人，因此通知了管理员。请指定一位负责人。' }]);
   });
 });

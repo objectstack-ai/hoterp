@@ -12,7 +12,7 @@ HotERP tells people when a maintenance job needs them. The calendar shows what i
 
 | When | Who is told |
 |---|---|
-| A job is assigned to somebody, when it is made or later | That person, unless they assigned it to themselves |
+| A job is assigned to somebody, when it is made or later | That person |
 | A job becomes overdue | The person it is assigned to, and whoever maintains the machine |
 | A fault that somebody reported is repaired, or the repair is cancelled | Whoever reported it, or finished the maintenance job that found it |
 | Parts are asked for | The keeper of the warehouse |
@@ -20,6 +20,8 @@ HotERP tells people when a maintenance job needs them. The calendar shows what i
 A notice begins with the machine, such as *Panel Saw: MJ-000012 is assigned to you*. It is in the notifications, under the bell,
 and opens the job, or the draft of the issue when parts are asked for.
 
+- Nobody is told what they did themselves, such as when you finish the repair of a fault that you reported. That a job is overdue
+  you are always told.
 - You get one notice of one thing, also when you are both the person who has the job and the one who maintains the machine.
 - Nobody is told of a job that is assigned to nobody. When it becomes overdue, whoever maintains the machine is told.
 - Notices are written in the language of the company.

@@ -69,6 +69,32 @@ describe('Notices of maintenance, with several at once', () => {
     expect(await room.rows('erp_maintenance_job', { overdue: 'true' })).toEqual([]);
   }, 240_000);
 
+  it('three who give one job to the same person at the same moment tell them once', async () => {
+    const { Priya } = room.people;
+    for (let round = 0; round < 10; round++) {
+      const { id, job_number } = await room.job({ machine: 'LIFT' });
+      expect(outcomes(await allAtOnce(technicians.slice(0, 3), (by) => by.call('PATCH', `/data/erp_maintenance_job/${id}`, { assigned_to: Priya })))).toEqual({ ok: 3 });
+      await allSent();
+      expect(await told(`%${job_number} is assigned to you`), `round ${round}`).toHaveLength(1);
+    }
+  });
+
+  it('notices that a stopped server did not send are sent once more, by one of three', async () => {
+    const { Priya } = room.people;
+    const jobs = await Promise.all(Array.from({ length: 40 }, () => room.job({ machine: 'LIFT', assigned_to: Priya }, 'maintenanceManager')));
+    await allSent();
+    const messages = async () => (await told('%is assigned to you')).filter(({ title }) => jobs.some(({ job_number }) => title.includes(job_number)));
+    expect(await messages()).toHaveLength(40);
+    const since = new Date();
+    await room.app.database.query(`update erp_maintenance_notice set told = false, created_at = now() - interval '11 minutes' where maintenance_job in (${jobs.map(({ id }) => `'${id}'`)})`);
+    await checked();
+    await expectTwoAtOnce(since);
+    await allSent();
+    expect(await messages()).toHaveLength(80);
+    expect(new Set(twice(await messages())).size).toBe(40);
+    expect((await room.rows('erp_maintenance_notice')).filter(({ key }) => key.endsWith('|lost'))).toEqual([]);
+  }, 120_000);
+
   it('forty people who give out jobs at once do not wait for each other', async () => {
     const { Dana } = room.people;
     const jobs = await Promise.all(technicians.map(() => room.job({ machine: 'SAW' })));

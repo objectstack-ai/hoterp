@@ -170,7 +170,7 @@ export const zhHans: TranslationData = {
         say_given: { label: '说明工单已分配' },
         say_overdue: { label: '说明工单已逾期' },
         read: { label: '读取通知内容' },
-        whom: { label: '接收人能否查看' },
+        whom: { label: '是否要向管理员说明原因' },
         say_no_keeper: { label: '说明仓库需要负责人' },
         say_nobody: { label: '说明接收人无法查看' },
         read_again: { label: '再次读取通知内容' },
@@ -193,10 +193,11 @@ export const zhHans: TranslationData = {
             message: '{{ the_job.subject }}。到期日：{{ the_job.due_on | date:iso }}。',
           },
         },
-        say_no_keeper: { fields: { message: '{{ notice.message }}仓库没有可以接收通知的负责人，因此通知了管理员。请指定一位负责人。' } },
+        // The wide space: see `WHY` in src/flows/maintenance-notice.flow.ts.
+        say_no_keeper: { fields: { message: '{{ notice.message }}\u2003仓库没有可以接收通知的负责人，因此通知了管理员。请指定一位负责人。' } },
         say_nobody: {
           fields: {
-            message: '{{ notice.message }}接收人已被禁用或已离开公司，因此通知了管理员。如果工单还没有完成，请检查工单的负责人和设备的维护负责人。',
+            message: '{{ notice.message }}\u2003接收人已被禁用或已离开公司，因此通知了管理员。如果工单还没有完成，请检查工单的负责人和设备的维护负责人。',
           },
         },
       },
