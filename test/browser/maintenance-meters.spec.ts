@@ -1,4 +1,4 @@
-import { devices, expect, test, type Page } from '@playwright/test';
+import { devices, expect, test, type Locator, type Page } from '@playwright/test';
 import { allowed, JOB } from '../equipment/jobs/bench';
 import { PLAN, READING, readingMeters } from '../equipment/meters/bench';
 import { runWorkshop } from '../equipment/workshop';
@@ -38,6 +38,8 @@ for (const [screen, use] of [['desktop', {}], ['phone', phone]] as const)
       allowed(await room.press(MACHINE, 'erp_enter_maintenance_reading', id, 'technician', { value, ...(read_on ? { read_on } : {}) }));
     const planned = async (equipment: string, name: string, values: Record<string, unknown>) =>
       allowed(await room.call('maintenanceManager', 'POST', `/data/${PLAN}`, { equipment, name, ...values })).record.id as string;
+    /** The picker shows ten records at a time, and in no order that a test could count on. */
+    const find = (picker: Locator, name: string) => picker.getByPlaceholder('Search').fill(name);
     const row = async (object: string, id: string) => (await room.rows(object, { id }))[0];
 
     test('a manager gives a machine its meter, and the driver enters what it shows', async ({ page, browser }) => {
@@ -87,6 +89,7 @@ for (const [screen, use] of [['desktop', {}], ['phone', phone]] as const)
       const form = page.getByRole('main');
       await form.getByRole('textbox', { name: /^Name/ }).fill(name);
       await form.getByRole('button', { name: 'Browse all records' }).first().click();
+      await find(page.getByRole('dialog'), van.name);
       await page.getByRole('dialog').getByText(van.name).click();
       await form.getByRole('spinbutton', { name: /^Or Every Run Of/ }).fill('10000');
       await expect(form.getByRole('spinbutton', { name: /^First Due at the Run/ })).toBeVisible();
@@ -169,7 +172,10 @@ for (const [screen, use] of [['desktop', {}], ['phone', phone]] as const)
       await shot(page, 'copy-empty');
       await dialog.getByRole('button', { name: 'Browse all records' }).first().click();
       const picker = page.getByRole('dialog', { name: 'Machines' });
-      for (const { name } of lifts.slice(1)) await picker.getByRole('row').filter({ hasText: name }).getByRole('checkbox').click();
+      for (const { name } of lifts.slice(1)) {
+        await find(picker, name);
+        await picker.getByRole('row').filter({ hasText: name }).getByRole('checkbox').click();
+      }
       await shot(page, 'copy-chosen');
       await picker.getByRole('button', { name: 'Confirm' }).click();
       await shot(page, 'copy-ready');
