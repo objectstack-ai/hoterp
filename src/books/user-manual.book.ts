@@ -7,6 +7,7 @@ export const UserManual = defineBook({
   icon: 'book-open',
   order: 1,
   groups: [
+    { key: 'basics', label: 'Basics', order: 0, include: 'erp_basics_*' },
     { key: 'stock', label: 'Stock', order: 1, include: 'erp_stock_*' },
     { key: 'orders', label: 'Buying and Selling', order: 2, include: 'erp_orders_*' },
   ],

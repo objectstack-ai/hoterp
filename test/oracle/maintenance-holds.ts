@@ -11,9 +11,9 @@ export interface WorkshopBooks {
   now: number;
   timeZone: string;
   equipment: (Pick<Equipment, 'code'> & { active: boolean; standingSince: number | null })[];
-  plans: (Required<Pick<Plan, 'id' | 'equipment' | 'active' | 'every' | 'unit' | 'countedFrom' | 'firstDue' | 'daysBefore'>> & { nextDue: Day; lastDone: Day | null })[];
-  jobs: (Pick<Job, 'id' | 'number' | 'kind' | 'equipment' | 'plan' | 'status' | 'due' | 'overdue' | 'faultOn' | 'foundBy' | 'doneOn' | 'cancelledOn' | 'cancelledWhenDue' | 'workDone' | 'startedAt' | 'certificateRequired'> & {
-    steps: Pick<Job['steps'][number], 'step' | 'what' | 'result' | 'note' | 'repair'>[];
+  plans: (Required<Pick<Plan, 'id' | 'equipment' | 'name' | 'active' | 'every' | 'unit' | 'countedFrom' | 'firstDue' | 'daysBefore'>> & { nextDue: Day; lastDone: Day | null })[];
+  jobs: (Pick<Job, 'id' | 'number' | 'kind' | 'equipment' | 'plan' | 'status' | 'due' | 'overdue' | 'faultOn' | 'foundBy' | 'doneOn' | 'cancelledOn' | 'cancelledWhenDue' | 'workDone' | 'startedAt' | 'certificateRequired' | 'machineStandsStill'> & {
+    steps: Pick<Job['steps'][number], 'step' | 'what' | 'result' | 'note' | 'repair' | 'fromSystem'>[];
     parts: Pick<Job['parts'][number], 'part' | 'asked'>[];
   })[];
   standstills: Pick<Standstill, 'id' | 'equipment' | 'from' | 'to' | 'hours'>[];
@@ -47,6 +47,8 @@ export function amiss(books: WorkshopBooks): string[] {
     say(standingSince === (goingOn[0]?.from ?? null), `${code} stands still since ${standingSince}, and since ${goingOn[0]?.from} by its standstills`);
     own.slice(1).forEach((one, index) => say(own[index].to !== null && own[index].to! <= one.from, `rule 169: ${own[index].id} and ${one.id} overlap`));
   }
+  // A stock movement that was saved in the instant in which its machine was deleted may name one that is gone.
+  for (const { id, equipment: code } of [...plans, ...jobs, ...standstills]) say(equipment.some((one) => one.code === code), `${id} is for ${code}, which is gone`);
   for (const { id, from, to, hours } of standstills) {
     say(from <= now && (to ?? from) <= now, `rule 169: ${id} is later than now`);
     say(from % MINUTE === 0 && (to ?? 0) % MINUTE === 0, `rule 169: ${id} is not kept to the minute`);
@@ -57,6 +59,7 @@ export function amiss(books: WorkshopBooks): string[] {
 
   for (const plan of plans) {
     const own = jobsOf(books, plan.id);
+    say(!plans.some(({ id, equipment: code, name }) => id < plan.id && code === plan.equipment && name === plan.name), `${plan.equipment} has two plans *${plan.name}*`);
     say(own.filter(isUnfinished).length < 2, `rule 159: ${plan.id} has two unfinished jobs`);
     say(own.slice(0, -1).every((job) => !isUnfinished(job)), `rule 167: ${plan.id} has an unfinished job before its last one`);
     const days = own.filter((job) => !isUnfinished(job)).map((job) => (job.doneOn ?? job.cancelledOn)!);
@@ -84,6 +87,8 @@ export function amiss(books: WorkshopBooks): string[] {
     const { id, status, doneOn, faultOn, foundBy, steps } = job;
     const plan = plans.find((one) => one.id === job.plan);
     say(!plan || plan.equipment === job.equipment, `${id} is for ${job.equipment}, and its plan is not`);
+    const stands = standstills.some((one) => one.equipment === job.equipment && one.to === null);
+    say(!isUnfinished(job) || job.machineStandsStill === stands, `${id} says that its machine ${job.machineStandsStill ? 'stands still' : 'runs'}`);
     say(isUnfinished(job) || !job.overdue, `rule 160: ${id} is ${status} and overdue`);
     say((status === 'done') === (doneOn !== null), `${id} is ${status}, done on ${doneOn}`);
     if (foundBy !== null) {
@@ -143,9 +148,11 @@ export function rewritten(before: WorkshopBooks, after: WorkshopBooks): string[]
   const jobs = new Map(after.jobs.map((job) => [job.id, job]));
   const fixed = ({ number, equipment, plan, faultOn, foundBy, due, certificateRequired }: BookJob) =>
     [number, equipment, plan, faultOn, foundBy, certificateRequired, plan === null ? null : due];
-  /** Rule 165: a step goes into a repair once, for good. */
-  const keepsRepairs = (was: BookJob, job: BookJob) =>
-    was.steps.every(({ step, repair }) => repair === null || job.steps.find((one) => one.step === step)?.repair === repair);
+  /** Rule 165: a step goes into a repair once, for good. One that the system put there stays as well, with its words. */
+  const keepsSteps = (was: BookJob, job: BookJob) => was.steps.every(({ step, what, repair, fromSystem }) => {
+    const now = job.steps.find((one) => one.step === step);
+    return (repair === null || now?.repair === repair) && (!fromSystem || (now?.fromSystem === true && now.what === what));
+  });
   /** Rule 165: the steps that have just gone into a repair and are not there, in their words and with their note. */
   const lost = (was: BookJob, job: BookJob) => {
     const wordsOf = ({ what, note }: BookJob['steps'][number]) => JSON.stringify([what, note]);
@@ -169,7 +176,7 @@ export function rewritten(before: WorkshopBooks, after: WorkshopBooks): string[]
     const look = !isUnfinished(was) && job.status === was.status ? whole : fixed;
     const now = look(job);
     const then = look(was);
-    const stays = keepsRepairs(was, job) && (was.startedAt === null || job.startedAt === was.startedAt)
+    const stays = keepsSteps(was, job) && (was.startedAt === null || job.startedAt === was.startedAt)
       && then.length === now.length && then.every((value, index) => value === now[index]);
     return [
       ...(stays ? [] : [`${was.id} was rewritten`]),

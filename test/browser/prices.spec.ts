@@ -60,6 +60,20 @@ for (const [screen, use, item] of [['a desktop', {}, 'Oil'], ['a phone', phoneOf
       await expect.poll(async () => (await newest()).delivery_address).toBe('Building Site\n4 Hill Street\nMillbrook');
       expect(Number((await newest()).total)).toBe(540); // worked out by the server: the page sends the quantity only
     });
+
+    test('rule 31: the form of a line says beside the price what was delivered at it', async ({ page }) => {
+      const { lines } = await room.draftOrder('sales', { with: 'NORTH', lines: [{ item: 'DESK', quantity: 4, price: 180 }, { item: 'DESK', quantity: 1, price: 180 }] });
+      await room.app.database.query(`update erp_sales_order_line set delivered_quantity = 3 where id = '${lines[0]}'`);
+      const formOf = (line: string) => `erp_sales_order_line/record/${line}?form=${line}`;
+      const form = page.getByRole('dialog');
+      const note = form.getByText('Another price or discount also holds for what was delivered and is not billed yet.');
+      await openAs(page, room.app, room.users.sales, formOf(lines[0]));
+      await expect(form.getByText(`3 ${UNITS.piece}`, { exact: true })).toBeVisible();
+      await expect(note).toBeVisible();
+      await page.goto(`${room.app.origin}/_console/apps/app.objectstack.hoterp/${formOf(lines[1])}`);
+      await expect(form.getByRole('spinbutton', { name: 'Price' })).toBeVisible();
+      await expect(note).toHaveCount(0);
+    });
   });
 }
 

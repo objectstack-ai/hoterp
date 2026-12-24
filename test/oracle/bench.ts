@@ -1,6 +1,6 @@
 /** Short ways to write the documents of stage 2, for the tests of the model. The items, warehouses and partners are those of the worked examples. */
 import { expect } from 'vitest';
-import { createModel, type DocumentLine, type Model, type Movement, type Order, type OrderLine, type Return, type ReturnLine, type TradeDocument } from './model';
+import { createModel, type DocumentLine, type Model, type ModelOptions, type Movement, type Order, type OrderLine, type Return, type ReturnLine, type TradeDocument } from './model';
 import type { PermissionSet } from './roles';
 
 const DAY = 86_400_000;
@@ -25,10 +25,10 @@ export const ITEMS = {
   ASSEMBLY: { code: 'ASSEMBLY', unit: 'hour', decimals: 2, kind: 'service' },
 } as const;
 
-export function start(now = () => (clock += 1000)): Model {
+export function start(options: ModelOptions = {}): Model {
   clock = NOON;
   documents = 0;
-  const fresh = createModel({ now });
+  const fresh = createModel({ now: () => (clock += 1000), ...options });
   for (const item of Object.values(ITEMS)) expect(fresh.saveItem(item)).toEqual(OK);
   fresh.saveUnit('SCREW', 'box', 200);
   fresh.saveUnit('OIL', 'US gallon', '3.78541');
@@ -39,12 +39,27 @@ export function start(now = () => (clock += 1000)): Model {
   return fresh;
 }
 /** Begins anew on an empty model. */
-export const begin = () => {
-  model = start();
+export const begin = () => beginOn(start());
+export const beginOn = (fresh: Model) => {
+  model = fresh;
+};
+/** Does something as if it were the day T + n. */
+export const onDay = <R>(n: number, work: () => R): R => {
+  const before = clock;
+  clock = NOON + n * DAY;
+  try {
+    return work();
+  } finally {
+    clock = before;
+  }
+};
+/** It is midday on another day now. */
+export const moveTo = (day: string) => {
+  clock = Date.parse(`${day}T12:00:00Z`);
 };
 /** With a clock of its own, where the time of day matters. */
 export const beginAt = (now?: () => number) => {
-  model = start(now);
+  model = start(now && { now });
 };
 /** Another number with each call, for ids. */
 export const next = () => ++documents;
