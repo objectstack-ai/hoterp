@@ -41,7 +41,7 @@ return ctx.api.transaction(async () => {
   if (job.certificate_required && !job.certificate) missing.push({ reason: 'certificate' });
   if (missing.length) throw { code: 'JOB_INCOMPLETE', reasons: missing, params: { job: job_number } };
 
-  await Jobs.update({ id: job.id, status: 'done', done_on, work_done, hours_worked, overdue: false, overdue_since: null });
+  await Jobs.update({ id: job.id, status: 'done', done_on, work_done, hours_worked, overdue: false, overdue_since: null, machine_stands_still: false });
   await planCountsOn(plan);
   await endsWith(machine, done_on, today);
   const repair = await repairOf(job, machine, steps);

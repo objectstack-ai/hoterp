@@ -324,6 +324,21 @@ describe('Maintenance jobs', () => {
     expect(await room.jobOf(job)).toMatchObject({ status: 'in_progress', done_on: null, machine_stands_still: true });
   });
 
+  it('167 A job that is closed no longer says that its machine stands still, also when the machine does', async () => {
+    allowed(await room.report('LIFT', { stands_still: true }));
+    allowed(await room.report('LIFT'));
+    const [done, other] = (await room.rows(JOB)).sort((a, b) => (a.job_number < b.job_number ? -1 : 1)).map(({ id }) => id);
+    const say = async () => [(await room.jobOf(done)).machine_stands_still, (await room.jobOf(other)).machine_stands_still].map(Boolean);
+    expect(await say()).toEqual([true, true]);
+    allowed(await room.finish(done, { work_done: 'Looked at it' }));
+    expect((await room.one('erp_equipment', room.idOf('LIFT'))).standing_still_since).not.toBeNull();
+    expect(await say()).toEqual([false, true]);
+    allowed(await room.cancel(other));
+    expect(await say()).toEqual([false, false]);
+    allowed(await room.reopen(done));
+    expect(await say()).toEqual([true, false]);
+  });
+
   it('170 The machine that runs again after work on an earlier day needs its time', async () => {
     const since = `${T(-2)}T08:00:00.000Z`;
     const { id: job } = await room.job({ machine: 'LIFT' });

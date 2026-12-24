@@ -19,6 +19,7 @@ return ctx.api.transaction(async () => {
 
   await Jobs.update({
     id: job.id, status: 'cancelled', cancelled_on: today, cancelled_when_due: Boolean(plan && isDue(plan, today)), cancellation_reason: input.reason, overdue: false, overdue_since: null,
+    machine_stands_still: false,
   });
   await planCountsOn(plan);
   await endsWith(machine, today, today);
