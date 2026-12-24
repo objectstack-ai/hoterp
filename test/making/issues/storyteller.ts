@@ -303,7 +303,7 @@ export const tellMakingStories = (
         const expected = play(model, step, moments, places);
         expect(did.ok, `${name}: ${did.answer?.message ?? ''} The second calculation says ${JSON.stringify(expected)}`).toBe(expected.ok);
         const again = did.again?.split(', ').map((goods) => goods.replace(/ \(SC-\d+\)$/, '')).sort() ?? [];
-        const named = expected.ok ? (expected.again ?? []).map(({ item, batch, warehouse }) => item + (batch === null ? '' : ` (${batch})`) + (warehouse ? ` in ${warehouse}` : '')).sort() : [];
+        const named = expected.ok ? (expected.again ?? []).map(({ item, batch, warehouse }) => item + (batch === null ? '' : ` (${batch})`) + (warehouse ? ` @ ${warehouse}` : '')).sort() : [];
         expect(again, name).toEqual(named);
         try {
           await nameDrafts(step, shop, did, expected, model);
