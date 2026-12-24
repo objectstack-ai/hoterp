@@ -384,6 +384,8 @@ describe('work orders', () => {
       expect(there()).toEqual(OK);
       expect(back()).toEqual(OK);
       expect(model.making.order('A').changed).toBe(true);
+      ok(edit(([first, ...others]) => [{ ...first, name: 'Put together' }, ...others]));
+      expect(model.making.order('A').changed).toBe(true);
       expect(model.making.release('A')).toEqual(refusedBy(115));
       ok(change('A', () => ({ quantity: 11 })));
       release('A');
@@ -1017,7 +1019,7 @@ describe('reports', () => {
     ok(did('C', ASSEMBLE, 1));
     expect(did('C', CHECK, 1, 0, { batch: 'X' })).toEqual(refusedBy(15));
     toMake('D', 5, 'PANEL', { bill: null, operations: DESK_STEPS });
-    expect(did('D', ASSEMBLE, 1, 0, { batch: 'X' })).toEqual(refusedBy(118));
+    for (const pieces of [[1], [0, 1]]) expect(did('D', ASSEMBLE, pieces[0], pieces[1], { batch: 'X' })).toEqual(refusedBy(118));
     // Nothing good: no batch is made.
     ok(did('B', 10, 0, 1, { batch: 'SCRAP' }));
     expect(() => model.making.batch('PANEL', 'SCRAP')).toThrow();
