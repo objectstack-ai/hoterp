@@ -16,11 +16,13 @@ Everything on the screens can be reached over HTTP with JSON, under the same rul
 and send it only to an `https://` address.
 
 A key works for 90 days, unless your administrator has set another time. Make the next one before that, give it to the program, and press **Revoke** beside the old one.
-When a key has ended, every request answers 401 or 403. Let your program tell someone then: otherwise orders stay away unnoticed.
+When a key has ended, every request answers 401 or 403. Let your program tell someone then: otherwise orders stop arriving and nobody notices.
+
+The examples below use two variables. After the second line paste the key and press Enter. Typed into a command, it would stay in the history of the shell.
 
 ```bash
 HOTERP=https://erp.example.com/api/v1
-read -rs KEY   # paste the key and press Enter: typed into a command, it would stay in the history of the shell
+read -rs KEY
 ```
 
 ## Reading
