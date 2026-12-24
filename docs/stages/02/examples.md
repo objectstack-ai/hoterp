@@ -1191,7 +1191,8 @@ Rules 35, 40.
 
 SOUTH's order for 3 GLUE is confirmed. A purchase order to PAINTCO has a line of 3 GLUE that names SOUTH's line and a line of 3 GLUE
 that names none. The first is received as batch L1, the second as L2, both expiring T+30. Then the expiry of L1 is corrected to T−1.
-A return to PAINTCO has the 3 of L1 and the 3 of L2, without replacement; then one has only the 3 of L1. What if L1 had not expired?
+A return to PAINTCO has the 3 of L1 and the 3 of L2, without replacement; then another return has only the 3 of L1. What if L1 had
+not expired?
 
 **Answer.** After the receipt: reserved 3, free 3. After the correction: usable 3, reserved 3, free 0. The first return is refused:
 the 3 of L1 take no usable stock out, so nothing is released for them, and without L2 nothing usable would be left for 3 reserved.

@@ -62,13 +62,13 @@ the equipment stage's receipts write it too.
 Movements and counts are numbered with six digits, `SM-000001` and `SC-000001`, because lists sort a number as text.
 
 A draft can be saved once it has its type, the warehouses that type needs, and a reason if it is a receipt or an issue;
-everything else is checked at posting, except what a line cannot be understood without: its item or a known barcode, a unit
-cost only on a receipt, and a unit that the item has when someone enters it. A unit the item has lost since stays on the
-line, and posting refuses it. A line without a unit is in the item's base unit. The system numbers the lines, 1, 2, 3 in the
-order they are saved. Nobody else sets or changes a number, a number sent with a line is ignored, the number of a deleted
-line is not used again, and a line moved to another document gets the next number there. An action that writes lines sets
-their numbers: Reverse by rule 18, Fill in batches by rule 17, and Copy 1, 2, 3 in the original's order. The lines of a count
-are numbered the same way.
+everything else is checked at posting, except what a line cannot be understood without: its item or a known barcode, a
+quantity, a unit cost only on a receipt, and a unit that the item has when someone enters it. A unit the item has lost since
+stays on the line, and posting refuses it. A line without a unit is in the item's base unit. The system numbers the lines, 1,
+2, 3 in the order they are saved. Nobody else sets or changes a number, a number sent with a line is ignored, the number of a
+deleted line is not used again, and a line moved to another document gets the next number there. An action that writes lines
+sets their numbers: Reverse by rule 18, Fill in batches by rule 17, and Copy 1, 2, 3 in the original's order. The lines of a
+count are numbered the same way.
 
 Unit cost is per unit of the line, in the organization's own currency, with at most 5 decimals.
 
@@ -386,7 +386,7 @@ barcode field are validations or short hooks. The notice of rule 25 is a flow th
 | Many balance rows written in one call, each with its own quantity and condition ([#44290](https://github.com/objectstack-ai/objectstack/issues/44290)) | one call for each row; a large transfer has a target of its own |
 | An app's own append-only object stays writable for that app's actions once the announced refusal ships ([#44280](https://github.com/objectstack-ai/objectstack/issues/44280)) | the ledger is append-only and Post inserts into it; the platform only logs a notice today |
 | A person's yes to an agent's Post over MCP: no agent can ask for it on 19.0.0 ([#34321](https://github.com/objectstack-ai/objectstack/issues/34321)) | the agent prepares the draft, and the person opens it in HotERP and presses Post; an agent's Post is refused |
-| A time typed in the company's time zone, whatever the device is set to ([#42896](https://github.com/objectstack-ai/objectstack/issues/42896), fixed after 19.0.0) | the README and the manual say that *Counted at* is entered on a device set to the company's time zone |
+| A time typed in the company's time zone, whatever the device is set to ([#42896](https://github.com/objectstack-ai/objectstack/issues/42896), fixed after 19.0.0) | the manual says that *Counted at* is entered on a device set to the company's time zone |
 | A row with an unknown unit refused in an import with the word and the column named ([#44370](https://github.com/objectstack-ai/objectstack/issues/44370)) | the manual quotes the message and says which column it means |
 | A deadlock answered as something the caller may try again, not as invalid input (objectstack#42843, fixed after 19.0.0) | the fixed order of writes avoids it |
 

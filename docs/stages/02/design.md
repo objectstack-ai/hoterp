@@ -183,16 +183,18 @@ line now: rule 2 with what the unit holds today, and nothing for a line that bre
 36. **Deliver** on an order makes one draft delivery for each warehouse from which something can leave now, and **Receive** makes
     one draft receipt for each warehouse with something open. A line's quantity is what is open, less what other drafts already
     hold for it; when delivering a stock item, also not more than its reservation plus what is free (if above zero), less the same
-    drafts. From what is free in a warehouse, Deliver first takes off what draft deliveries from it hold for other lines beyond
-    what those lines have reserved there; lines share the rest in order of order number and line number. A line with nothing left
-    is not on the draft. A line of a reopened order is passed over and named in the answer, and the other lines go on. Services go
-    on the first, by warehouse code, of the drafts that hold a line of their order. If there is none, they wait for the goods while
-    their order has a line of a stock item open; otherwise they go on a draft without a warehouse, one for each customer and
-    delivery address, or for each supplier. If no draft comes out, the user is told so and, where the goods are there, which drafts
-    and which orders hold them. The quantity is written in the order line's unit if that unit still holds what it held at Confirm
-    and either the quantity to go equals *ordered*, or dividing by the base units per unit comes out exactly with at most 5
-    decimals. Otherwise it is in the base unit. Ticked lines of several orders go through the same action, with one draft for each
-    supplier and warehouse, or for each customer, delivery address and warehouse.
+    drafts. From what is free of the item in a warehouse, Deliver first takes off, for every other order line, what the draft
+    deliveries from that warehouse together hold for it beyond what it has reserved there, down to zero and no further. A line of
+    the same order is another line, and a line whose own warehouse is another has nothing reserved there. Lines share the rest in
+    order of order number and line number. A line with nothing left is not on the draft. A line of a reopened order is passed over
+    and named in the answer, and the other lines go on. Services go on the first, by warehouse code, of the drafts that hold a line
+    of their order. If there is none, they wait for the goods while their order has a line of a stock item open; otherwise they go
+    on a draft without a warehouse, one for each customer and delivery address, or for each supplier. If no draft comes out, the
+    user is told so and, where the goods are there, which drafts and which orders hold them. The quantity is written in the order
+    line's unit if that unit still holds what the line keeps by rule 26 and either the quantity to go equals *ordered*, or dividing
+    by the base units per unit comes out exactly with at most 5 decimals. Otherwise it is in the base unit. Ticked lines of several
+    orders go through the same action, with one draft for each supplier and warehouse, or for each customer, delivery address and
+    warehouse.
 37. **Fill in batches** (rule 17) works on a draft delivery too; the new lines name the same order line. Rule 16 holds for a
     delivery as for an issue with the reason sale: one dated back, of a batch that has expired by today, is posted only by someone
     who may post corrections.
@@ -227,7 +229,7 @@ line now: rule 2 with what the unit holds today, and nothing for a line that bre
     off. Its own releases are what rule 44 takes off the lines it changes. A return to a supplier, or the reversal of a receipt,
     whose purchase order line names a sales order line of the same item also releases what that line has reserved in the warehouse,
     whatever state its order is in: as far as the posting needs it, line by line in the document's order, and for each line no more
-    than the usable stock the posting takes out for it: nothing for a batch that has expired. The order goes on reserving as
+    than the usable stock the posting takes out for it, so nothing for a batch that has expired. The order goes on reserving as
     before. The rule holds for deliveries, issues, transfers, returns to a supplier and reversals, and for the reason *other* too.
     A count, and an issue with the reason scrap, report what is already so and are posted. If usable is below what is reserved,
     after one of these or because a batch expired, nobody's reservation is cut: the item is listed under *Reserved beyond stock*
@@ -489,7 +491,8 @@ highest percentage the item has had; to be replaced is between zero and returned
 force names a line of an order that is cancelled or was never confirmed; no line of a purchase order that is not cancelled names a
 line of a draft request; no action but a count, scrap or an expiring batch takes free below zero or further below it. *Ordered* on
 a request line is written in eight places, and leaving one out breaks rule 46: Confirm, Reopen, Close and Cancel of a purchase
-order, saving its line with another request line, deleting it, and posting or reversing a receipt or return for a closed one.
+order, saving its line with another request line or with none, deleting it, and posting or reversing a receipt or return for a
+closed one.
 
 ## Built in two parts
 

@@ -45,9 +45,11 @@ Stage 1 in detail:
   copying; batches and expiry; stock counts; low-stock reminders; looking stock up now, on a past date and in the ledger; printed slips;
   a demo company with two months of stock; a test of who may do what; what a second analysis of the design wanted changed before a customer's ledger exists
   ([card](https://github.com/objectstack-ai/hoterp/issues/40)).
-- **Acceptance** on a clean installation ([card](https://github.com/objectstack-ai/hoterp/issues/15)): every number was right, alone and with forty people at once.
+- **Acceptance** on a clean installation ([card](https://github.com/objectstack-ai/hoterp/issues/15)): every number of the examples was right, alone and
+  with forty people at once.
   Three of eleven checks failed, for a unit that was lost when a line is typed in, attached files that did not outlive an upgrade, and
-  words on screens and in the manual. The faults are open issues of the tracking issue and are being repaired.
+  words on screens and in the manual. The faults are open
+  [issues](https://github.com/objectstack-ai/hoterp/issues) and are being repaired.
 - **Then:** the failed checks again, and the release.
 
 A stage may be designed while an earlier one is still being built. Its code may be written while the stage before it is being accepted, and
