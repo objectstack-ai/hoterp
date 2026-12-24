@@ -81,13 +81,13 @@ describe('a year in a workshop', () => {
       expect(months.size).toBeGreaterThan(8);
     }
     // Of stage 1's rules, only those that an issue may meet.
-    expect([...met].filter((rule) => typeof rule === 'string' || rule > 150).sort()).toEqual([151, 155, 159, 163, 164, 166, 167, 169, 172, 'document', 'role'].sort());
+    expect([...met].filter((rule) => typeof rule === 'string' || rule > 150).sort()).toEqual([151, 155, 159, 162, 163, 164, 166, 167, 169, 170, 172, 'document', 'role'].sort());
     expect([...accepted].sort()).toEqual([
-      'a repair from a step', 'add a part', 'ask for parts', 'cancel', 'cancel, due', 'cancel, early', 'cancel, in time', 'cancel, late', 'cancel, not due',
+      'a repair from a step', 'add a part', 'add a step', 'ask for parts', 'cancel', 'cancel, due', 'cancel, early', 'cancel, in time', 'cancel, late', 'cancel, not due',
       'cancel, while the plan rests',
-      'change a plan', 'check', 'correct a standstill', 'delete a movement', 'delete a standstill', 'drafts of a cancelled job', 'edit a job',
-      'enter a standstill', 'finish', 'finish, early', 'finish, in time', 'finish, late', 'finish, with another certificate than the plan', 'make a job now', 'make a job now, with one there', 'overdue',
-      'post', 'remove a part', 'reopen', 'report a fault', 'report a fault, with one there', 'reverse', 'runs again', 'runs again with a job', 'save a job',
+      'change a plan', 'check', 'correct a standstill', 'delete a machine', 'delete a movement', 'delete a standstill', 'drafts of a cancelled job', 'edit a job',
+      'enter a machine', 'enter a standstill', 'finish', 'finish, early', 'finish, in time', 'finish, late', 'finish, with another certificate than the plan', 'make a job now', 'make a job now, with one there', 'overdue',
+      'post', 'remove a part', 'remove a step', 'reopen', 'report a fault', 'report a fault, with one there', 'reverse', 'runs again', 'runs again with a job', 'save a job',
       'save a movement', 'set a step', 'stands still', 'start', 'switch a machine',
     ]);
     expect(refused / all).toBeLessThan(0.15);
