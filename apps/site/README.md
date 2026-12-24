@@ -14,9 +14,21 @@ It is a project of its own, with its own lockfile. HotERP is installed and built
 
 **Write a text where it belongs, not here.** `scripts/collect.mjs` takes the manual from `src/docs/`, trying and installing from the
 [README](../../README.md), the stages from the [roadmap](../../docs/ROADMAP.md) and the screenshots from `docs/images/`. Only the home page
-(`app/page.tsx`), the first page of the documentation (`content/index.md`), the words around the
+(`lib/home/`), the first page of the documentation (`content/index.md`), the words around the
 import templates (`content/templates.md`) and the pages for whoever runs the server (`content/run/`) or changes HotERP (`content/make/`)
 are written in this directory. After a new page in `src/docs/`, nothing has to be done here.
+
+The documentation has four areas, the tabs at its top: *Start*, *User Manual*, *Install and Run*, *Make It Yours*. `areas` in `scripts/collect.mjs`
+says which page stands where. A new chapter of the manual comes from `src/books/user-manual.book.ts` and needs no change in `collect.mjs`.
+
+The home page is there in English (`/`) and in Simplified Chinese (`/zh`). Both have the layout of `components/home.tsx`; their texts are in
+`lib/home/en.tsx` and `lib/home/zh.tsx`, and a change of one is a change of both. The build stops when the Chinese has no words for the state
+of a stage or another text it takes from the README or the roadmap, and names the text. The documentation is
+in English only for now.
+
+The Chinese page has its own pictures, `docs/images/zh/`, named like the English ones. They show the demo company with
+the browser set to Chinese. Its data is English, so the names of the items, warehouses and people were first changed to Chinese in the app; the
+page says so.
 
 The home page says that something works only when a release has it. As long as the README says at its top that there is no release yet, the
 site says so too, in the same words. Everything else is under *What comes next*.
