@@ -30,6 +30,8 @@ export { erp_purchase_order } from './purchase-order.js';
 export { erp_purchase_order_line } from './purchase-order-line.js';
 export { erp_purchase_receipt } from './purchase-receipt.js';
 export { erp_purchase_receipt_line } from './purchase-receipt-line.js';
+export { erp_purchase_request } from './purchase-request.js';
+export { erp_purchase_request_line } from './purchase-request-line.js';
 export { erp_reorder_level } from './reorder-level.js';
 export { erp_reserved_beyond_notice } from './reserved-beyond-notice.js';
 export { erp_sales_order } from './sales-order.js';

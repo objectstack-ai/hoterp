@@ -11,6 +11,8 @@ export { PurchaseOrderLineViews } from './purchase-order-line.view.js';
 export { PurchaseOrderViews } from './purchase-order.view.js';
 export { PurchaseReceiptLineViews } from './purchase-receipt-line.view.js';
 export { PurchaseReceiptViews } from './purchase-receipt.view.js';
+export { PurchaseRequestLineViews } from './purchase-request-line.view.js';
+export { PurchaseRequestViews } from './purchase-request.view.js';
 export { ReorderLevelViews } from './reorder-level.view.js';
 export { SalesOrderLineViews } from './sales-order-line.view.js';
 export { SalesOrderViews } from './sales-order.view.js';

@@ -34,7 +34,7 @@ const hiddenFrom = (person: Person) => PRICES.filter(({ object }) => !WHO[object
 
 describe('A price never reaches somebody who may not see it', () => {
   let room: Company;
-  const ids = {} as Record<Priced | 'erp_delivery_line' | 'erp_purchase_receipt_line', string>;
+  const ids = {} as Record<Priced | 'erp_delivery_line' | 'erp_purchase_receipt_line' | 'erp_purchase_request_line', string>;
   beforeAll(async () => {
     room = await openWithEverybody();
     await room.desks(10);
@@ -49,6 +49,9 @@ describe('A price never reaches somebody who may not see it', () => {
     [ids.erp_sales_order, ids.erp_sales_order_line] = [sold.id, sold.lines[0]];
     [ids.erp_purchase_order, ids.erp_purchase_order_line] = [bought.id, bought.lines[0]];
     ids.erp_delivery_line = (await room.delivered({ with: 'SOUTH', lines: [{ for: sold.lines[0], quantity: 1 }] })).lines[0];
+    ids.erp_purchase_request_line = (await room.create('sales', 'erp_purchase_request_line', {
+      purchase_request: (await room.create('sales', 'erp_purchase_request', {})).id, item: DESK, quantity: 1, sales_order_line: sold.lines[0],
+    })).id;
     ids.erp_purchase_receipt_line = (await room.received({ with: 'MILL', lines: [{ for: bought.lines[0], quantity: 1 }] })).lines[0];
   });
   afterAll(() => room?.close());
@@ -131,6 +134,7 @@ describe('A price never reaches somebody who may not see it', () => {
     { from: 'erp_sales_order_line', link: 'sales_order', to: 'erp_sales_order' },
     { from: 'erp_purchase_order_line', link: 'purchase_order', to: 'erp_purchase_order' },
     { from: 'erp_purchase_order_line', link: 'sales_order_line', to: 'erp_sales_order_line' },
+    { from: 'erp_purchase_request_line', link: 'sales_order_line', to: 'erp_sales_order_line' },
     { from: 'erp_delivery_line', link: 'order_line', to: 'erp_sales_order_line' },
     { from: 'erp_purchase_receipt_line', link: 'order_line', to: 'erp_purchase_order_line' },
   ];
@@ -147,7 +151,10 @@ describe('A price never reaches somebody who may not see it', () => {
         await room.words(person, 'POST', `/data/${from}/query`, { expand: { [link]: { object: to, fields: ['id', ...Object.keys(VALUES[to])] } } }),
       ];
       for (const [i, { status, text }] of answers.entries()) {
-        expect([person, i, status]).toEqual([person, i, reads.includes(person) ? 200 : 403]);
+        // Everybody reads their own requests, and this one is Sales': the others do not find it.
+        const refused = from !== 'erp_purchase_request_line' ? 403 : i === 1 ? 404 : 200;
+        const finds = from !== 'erp_purchase_request_line' ? reads : ['sales', 'purchasing', 'administrator', 'installer'];
+        expect([person, i, status]).toEqual([person, i, finds.includes(person) ? 200 : refused]);
         for (const { object, field, value } of hiddenFrom(person)) expect(has(text, value), `${person} ${i} ${object}.${field}`).toBe(false);
         if (sees.includes(person)) for (const value of Object.values(VALUES[to])) expect(has(text, value), `${person} ${i} ${value}`).toBe(true);
       }

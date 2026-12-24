@@ -36,7 +36,7 @@ An item is something you keep in stock, or a service you buy or sell. Open **Ite
 - **May Exceed the Order By**: how many percent more than ordered may come in or go out. Leave it at 0 where the quantity must be exact.
 
 Think about base unit, decimals and batches before the first receipt. **Once an item has moved, these three cannot change any more**, because every
-quantity in its history was written with them. **An item that an order names keeps its kind, base unit and decimals** too. If one of them was wrong, make the item inactive, enter a new item, issue what is left of the
+quantity in its history was written with them. **An item that an order or a purchase request names keeps its kind, base unit and decimals** too. If one of them was wrong, make the item inactive, enter a new item, issue what is left of the
 old one and receive it as the new one.
 
 The code may change also after the item has moved. Change it on the page of the item: its stock, its reorder levels, its prices and its history then show the new one.
@@ -120,7 +120,7 @@ The lists open with what is active. Choose **All Items**, **All Customers** or *
 | Message | What to do |
 |---|---|
 | **… has already moved in stock, so its base unit …** | See [Items](#items) above. The name and everything else can still change. |
-| **… is on an order …** | An order names the item already. Its kind, base unit and decimals stay. See [Items](#items). |
+| **… is on an order …** | An order or a purchase request names the item already. Its kind, base unit and decimals stay. See [Items](#items). |
 | **… still holds stock, so it cannot be made inactive** | The message names one item that is there. **On Hand** shows them all. |
 | **The barcode … already belongs to …** | Correct the barcode, or remove it from the other item first. |
 | **This is already the base unit of …** | The base unit is not entered again under **Other Units**. |

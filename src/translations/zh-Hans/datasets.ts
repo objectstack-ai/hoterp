@@ -108,6 +108,15 @@ export const datasets: TranslationData['datasets'] = {
     },
     measures: { purchase_lines: { label: '订单行数', description: '采购订单的明细行数。' } },
   },
+  erp_purchase_request_line: {
+    label: '采购申请行',
+    dimensions: {
+      item: item('需要的物料。只写了说明的行为空。'),
+      warehouse: warehouse('需要送到的仓库。'),
+      needed_by: { label: '需要日期', description: '最晚什么时候需要。' },
+    },
+    measures: { request_lines: { label: '申请行数', description: '采购申请的明细行数。' } },
+  },
   erp_reorder_level: {
     label: '补货设置',
     dimensions: { item: item('设置了最低库存的物料。'), warehouse: warehouse('物料所在的仓库。') },

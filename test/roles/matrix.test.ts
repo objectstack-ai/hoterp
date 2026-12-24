@@ -4,6 +4,9 @@ import config from '../fixtures/config';
 import { bootCompany, day, type Company, type Role } from '../fixtures/stock-company';
 import { NOT_SERVED } from './not-served';
 
+/** Everybody sees and writes their own: requests.test.ts. */
+const PRIVATE = ['erp_purchase_request', 'erp_purchase_request_line'];
+
 // The role table of docs/stages/01/design.md, and of stages 2, 4 and 6 below, as far as nothing has to be posted for it. Posting: roles.test.ts.
 // r read, c create, e edit, d delete any, o delete only what one created. Movements and counts are drafts here.
 const EVERYBODY_READS = { employee: 'r', clerk: 'r', manager: 'r', masterData: 'r', seesCosts: 'r', sales: 'r', purchasing: 'r', production: 'r', shopFloor: 'r', fetchesMaterials: 'r' };
@@ -221,7 +224,7 @@ describe('Who may do what, before posting is built', () => {
   };
 
   it('covers every object of the app', () => {
-    expect([...Object.keys(TABLE), ...Object.keys(NOT_SERVED)].sort()).toEqual(config.objects!.map((object) => object.name).sort());
+    expect([...Object.keys(TABLE), ...PRIVATE, ...Object.keys(NOT_SERVED)].sort()).toEqual(config.objects!.map((object) => object.name).sort());
   });
 
   it.each(Object.keys(NOT_SERVED))('%s does not exist for anyone', async (object) => {

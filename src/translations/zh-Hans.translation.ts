@@ -36,6 +36,8 @@ export const zhHans: TranslationData = {
         nav_sales_prices: { label: '价格' },
         nav_purchasing: { label: '采购' },
         nav_purchasing_home: { label: '概览' },
+        nav_purchase_requests: { label: '采购申请' },
+        nav_to_order: { label: '待订购' },
         nav_purchase_orders: { label: '采购订单' },
         nav_to_receive: { label: '待收货' },
         nav_receipts: { label: '收货单' },
@@ -84,10 +86,11 @@ export const zhHans: TranslationData = {
   dashboards: {
     erp_purchasing_home: {
       label: '采购概览',
-      description: '供应商逾期未交的货物，以及需要处理的采购订单。',
+      description: '同事申请的物料、供应商逾期未交的货物，以及需要处理的采购订单。',
       widgets: {
         late_to_receive: { title: '逾期未收货的订单行' },
         purchase_orders_reopened: { title: '待重新确认的订单' },
+        requested_to_order: { title: '待订购的申请行' },
       },
     },
     erp_sales_home: {
@@ -177,12 +180,12 @@ export const zhHans: TranslationData = {
     erp_production: { label: '生产计划', description: '维护工作中心、物料清单和生产工单，准备领料单，并报工和冲销报工。' },
     erp_shop_floor: { label: '车间', description: '查看生产工单和待办工序，并报工。' },
     erp_fetches_materials: { label: '领料员', description: '额外允许为生产工单领料和退料。' },
-    erp_employee: { label: '员工', description: '可以查看物料、仓库和现有库存，查看设备及其维护情况，也可以报障和登记读数。每个成员都有这项权限。' },
+    erp_employee: { label: '员工', description: '可以查看物料、仓库和现有库存，查看设备及其维护情况，也可以提出采购申请、报障和登记读数。每个成员都有这项权限。' },
     erp_maintenance_manager: { label: '设备主管', description: '包含技术员的全部权限，还可以管理设备、维护计划和停机记录，取消计划工单，重新打开工单，更正读数，更换表计，以及查看外协费用。' },
     erp_technician: { label: '技术员', description: '处理维护工单：创建、开始和完成工单，并申请备件。' },
     erp_master_data: { label: '基础资料', description: '维护物料、仓库、批次、客户、供应商和销售价格。' },
     erp_sees_costs: { label: '可查看成本', description: '额外允许查看和填写成本：入库明细的单位成本，以及采购订单的价格。' },
-    erp_purchasing: { label: '采购', description: '向供应商订货，维护供应商的价格，并准备收货单。' },
+    erp_purchasing: { label: '采购', description: '处理采购申请，向供应商订货，维护供应商的价格，并准备收货单。' },
     erp_sales: { label: '销售', description: '接收并确认销售订单，为它们预留库存，并准备发货单。' },
     erp_stock_clerk: { label: '仓管员', description: '办理入库、出库、调拨、发货和盘点。' },
     erp_stock_manager: { label: '库存主管', description: '包含仓管员的全部权限，还可以过账更正和盘点单、冲销、关账以及查看成本。' },
@@ -230,6 +233,7 @@ export const zhHans: TranslationData = {
     erp_purchase_order: { label: '采购订单' },
     erp_purchase_order_print: { label: '采购订单', components: { erp_lines: LINES, erp_lines_plain: LINES } },
     erp_purchase_receipt: { label: '收货单' },
+    erp_purchase_request: { label: '采购申请' },
     erp_sales_order: { label: '销售订单' },
     erp_sales_order_print: { label: '订单确认书', components: { erp_lines: LINES, erp_lines_plain: LINES } },
     erp_material_issue: { label: '领料单或退料单' },
@@ -239,6 +243,10 @@ export const zhHans: TranslationData = {
     erp_material_list: { label: '领料清单', components: { erp_materials: { title: '用料' } } },
   },
   flows: {
+    erp_rejected_request_notice: {
+      label: '采购申请驳回通知',
+      nodes: { start: { label: '采购申请被驳回' }, tell_writer: { label: '通知申请人' }, end: { label: '结束' } },
+    },
     erp_reserved_beyond_notice: {
       label: '超额预留通知',
       nodes: {

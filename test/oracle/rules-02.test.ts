@@ -978,6 +978,15 @@ describe('running low, services and warehouses', () => {
     expect(model.order('Q-1').partner).toBe('PAINTCO');
   });
 
+  it('rule 47: an inactive supplier gets no draft, the preferred one is named with the line and the chosen one refused', () => {
+    level(5, 9);
+    model.saveItem({ ...ITEMS.SCREW, supplier: 'MILL' });
+    model.saveSupplier({ code: 'MILL', currency: 'EUR', active: false });
+    expect(model.orderLow(SCREW_IN_MAIN, 'P')).toEqual({ ok: true, made: [], left: [{ item: 'SCREW', warehouse: 'MAIN', why: 'no supplier' }] });
+    expect(model.orderLow(SCREW_IN_MAIN, 'P', { supplier: 'MILL' })).toMatchObject({ ok: false, rule: 29 });
+    expect(model.orderLow(SCREW_IN_MAIN, 'P', { supplier: 'PAINTCO' })).toEqual({ ok: true, made: ['P-1'] });
+  });
+
   it('rule 47: a cancelled draft asks for nothing, and one for another warehouse neither', () => {
     model.saveItem({ ...ITEMS.SCREW, supplier: 'MILL' });
     level(5, 9);
