@@ -265,11 +265,11 @@ stage 1. A reversal cannot be reversed.
 ### Reversing and dates
 
 120. Reversing follows rule 18: a new document of the same kind with opposite ledger rows, each naming the row it reverses. A report's
-     reversal takes good, scrapped, taken and minutes off the order again, an issue's or return's its quantities. It is refused if
-     rule 113 or the first half of rule 115 does not hold afterwards, or if the goods are gone or
-     reserved for somebody else (rules 6 and 42). It gives back what the report took, not what its pieces needed. So a material can be
-     owed afterwards, by rounding alone too, or be taken beyond the sum of rule 116: then the next report of the operation takes that
-     much less, and until then the order shows it as *more than planned*.
+     reversal takes good, scrapped, taken and minutes off the order again, an issue's or return's its quantities. It is refused if rule
+     113 or the first half of rule 115 does not hold afterwards, or if the goods are gone or reserved for somebody else (rules 6, 42 and
+     126). It gives back what the report took, not what its pieces needed. So a material can be owed afterwards, by rounding alone too, or
+     be taken beyond the sum of rule 116: then the next report of the operation takes that much less, and until then the order shows it as
+     *more than planned*.
 121. For rules 22 and 22a, an issue, a return and a report are movements, and their reversals are reversals.
 
 ### Finding a batch
@@ -297,7 +297,9 @@ stage 1. A reversal cannot be reversed.
      the first Release stands for that of the first Confirm; on the same date and time a sales order goes
      first; and among materials the order number and then the line number decide. A material without a date comes last.
 126. A work order may name a sales order line of the same item. What a report for it brings into stock is reserved for that line as in
-     rule 45, on the same conditions. From then on it is the sales order's: when the report is reversed it has to be released there first.
+     rule 45, on the same conditions. When such a report is reversed, what the line has reserved in the warehouse is released as rule 42
+     has it for the reversal of a receipt: as far as the posting needs it, and no more than the report brought. The same holds for what
+     was made or bought for a material.
 127. *Projected* (rule 48) also counts open on live work orders into the warehouse, and subtracts what is still needed on live work
      orders from it.
 128. **Make** makes draft work orders for items that have an active bill, one for each line, into the line's warehouse:
@@ -479,7 +481,8 @@ Details and conditions are in [`trials.md`](trials.md).
 
 **Order of writes**, extending that of stages 1 and 2. Inside one transaction:
 
-1. The document's own status, on condition of the old one.
+1. The document's own status, on condition of the old one. *Make* on reorder levels has no document yet: it takes the ticked levels first,
+   sorted by id, as *Order* does in stage 2.
 2. The documents behind it: purchase orders, purchase requests and sales orders as in stage 2, then work orders, the one another is made
    for before the other and otherwise by id. An issue, a return, a report and every reversal takes its work order by a write that changes
    nothing, on condition that it is released. A report whose order names a sales order line or another order's material (4B) reads that
@@ -487,7 +490,8 @@ Details and conditions are in [`trials.md`](trials.md).
    link again, and starts over if it has changed, at most three times, after which the user is asked to try again. Then the document, the
    order, its operations and materials are read again and checked, and only now is it decided on which material a line without one goes
    (rule 110).
-3. The balance rows and, with stage 2, the lock rows, in one list sorted by id: materials and product together.
+3. The balance rows and, with stage 2, the lock rows, in one list sorted by id: materials and product together. A report that reserves
+   what it brings, and its reversal, write the product's lock row too.
 4. The checks that read the ledger and reservations.
 5. The work order's materials and operations, the order, the sales order line, and the ledger rows.
 

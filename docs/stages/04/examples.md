@@ -909,7 +909,8 @@ MAIN is full. SOUTH orders 6 DESK from MAIN, confirmed. A work order for 8 DESK 
 product's warehouse; with MAIN, while the sales order is reopened; with MAIN and the sales order confirmed, after which the Check is
 reversed.
 
-**Answer.** Reserved for SOUTH: 0; 0; 6, with 2 free. The reversal is refused until SOUTH's order gives its reservation back.
+**Answer.** Reserved for SOUTH: 0; 0; 6, with 2 free. The reversal is posted and releases the 6: DESK 0, reserved 0. If 1 DESK has been
+sold to somebody else before, it is refused.
 
 Rules 42, 45, 126.
 
