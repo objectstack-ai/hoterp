@@ -69,6 +69,10 @@ export const zhHans: TranslationData = {
         late_to_deliver: { title: '逾期未发货的订单行' },
         to_reserve_by_hand: { title: '待手动预留的订单行' },
         sales_orders_reopened: { title: '待重新确认的订单' },
+        reserved_beyond_stock: {
+          title: '超额预留',
+          description: '每小时检查发现的预留数量超过可用数量的物料和仓库。这里没有列出任何内容时，库存足够满足所有预留。',
+        },
       },
     },
     erp_stock_home: {

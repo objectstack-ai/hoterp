@@ -3,7 +3,7 @@ import { defineFlow } from '@objectstack/spec/automation';
 
 /**
  * Rule 42: sends the notice that the hourly check has written (`src/jobs/check-reorder-levels.job.ts`), then marks it as sent, as the
- * flow of rule 25 does. Nothing starts it until card 10 makes the check write such rows.
+ * flow of rule 25 does.
  */
 export const ReservedBeyondNotice = defineFlow({
   name: 'erp_reserved_beyond_notice',

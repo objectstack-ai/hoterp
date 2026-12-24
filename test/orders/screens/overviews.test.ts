@@ -109,8 +109,9 @@ describe('The overviews count what orders wait for', () => {
     }
   });
 
-  it('are these six, and none of them asks by a price', () => {
-    expect(WIDGETS.map(({ id }) => id).sort()).toEqual([...TILES].sort());
-    for (const id of TILES) assert.doesNotMatch(JSON.stringify(WIDGETS.find((widget) => widget.id === id)), /price|discount|amount|total/);
+  // The table is filled by the hourly check: test/orders/reserving/notice.test.ts has who gets its rows, test/browser/orders-reserving.spec.ts how it looks.
+  it('are these six and one table, and none of them asks by a price', () => {
+    expect(WIDGETS.map(({ id }) => id).sort()).toEqual([...TILES, 'reserved_beyond_stock'].sort());
+    for (const widget of WIDGETS) assert.doesNotMatch(JSON.stringify(widget), /price|discount|amount|total/);
   });
 });

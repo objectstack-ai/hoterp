@@ -1,8 +1,8 @@
 import { defineHook } from '@objectstack/spec/data';
 
 /**
- * Rule 42: what the notice says when more of an item is reserved than can be used, in the company's language, as `low-stock-notice.hook.ts` does. Who
- * writes the row (card 10) gives it the item, the warehouse and the keeper. The notice opens the item, where the button is.
+ * Rule 42: what the notice says when more of an item is reserved than can be used, in the company's language, as `low-stock-notice.hook.ts` does. The
+ * hourly check gives it the item, the warehouse and the keeper. The notice opens the item, where the button is.
  */
 export const WriteReservedBeyondNotice = defineHook({
   name: 'erp_reserved_beyond_notice_words',
