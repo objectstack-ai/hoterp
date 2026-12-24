@@ -1288,6 +1288,7 @@ export function createMaking(stock: Stock['inside'], { set, act, onRefusal }: Un
       const { line, number, service, supplier } = 'line' in by ? byLine(order, by.line) : operationOf(order, by.number);
       return { line, number, service, supplier, status: order.status, to: order.to };
     },
+    numberOf: ({ order, line }: { order: string; line: number }) => orders.get(order)?.operations.find((one) => one.line === line)?.number ?? null,
     report: ({ id, order, operation, date, warehouse, good, scrapped, reason, batch, anyway = false }: ReceivedWork) => {
       onRefusal(() => void reports.delete(id));
       reports.set(id, {

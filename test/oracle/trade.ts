@@ -344,7 +344,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string, { set,
         due: line.due ?? null, wanted: line.wanted ?? null, for: line.for ?? null,
         price: sameGoods ? old.price : null,
         confirmed: old?.confirmed ?? false, ordered: old?.ordered ?? 0n, reserved: old?.reserved ?? 0n,
-        perUnit: sameGoods ? old.perUnit : null, operation, paysScrap: line.paysScrap ?? false,
+        perUnit: sameGoods ? old.perUnit : null, operation, paysScrap: line.paysScrap ?? (isSameWork && old!.paysScrap),
         taxRate: !billing.installed ? null : line.taxRate ?? (!isForSame ? findTaxRate(given.kind, given.partner, line.item) : line.taxRate === null ? null : old!.taxRate),
       };
       if (old && saved.taxRate !== old.taxRate && billing.billed({ order: given.id, line: line.line }) > 0n) refuse(31, `Line ${line.line} is billed: its tax rate stays`);
@@ -720,11 +720,11 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string, { set,
   };
   /** Rule 276: what they add to *delivered*. */
   const deliveredBy = (line: StoredDocumentLine, { good, scrapped }: { good: bigint; scrapped: bigint }) => good + (lineOf(refOf(line)).paysScrap ? scrapped : 0n);
-  /** The lines for work done outside, by work order and number of the operation. */
+  /** The lines for work done outside, work order by work order as their first lines come on the receipt, each by number of the operation. */
   const inTurn = (lines: PostedDocumentLine[]) => lines.flatMap((line) => {
     const operation = line.work && workOf(line);
-    return operation ? [{ ...line, work: line.work!, operation, number: stock.outside.operation(operation.order, operation).number }] : [];
-  }).sort((a, b) => compare(a.operation.order, b.operation.order) || a.number - b.number || a.line - b.line);
+    return operation ? [{ ...line, work: line.work!, operation, number: stock.outside.operation(operation.order, operation).number, first: lines.findIndex((one) => workOf(one)?.order === operation.order) }] : [];
+  }).sort((a, b) => a.first - b.first || a.number - b.number || a.line - b.line);
 
   /** Rule 40. */
   const reverse = (id: string, as: string, date: Day, by: PermissionSet[]): Again[] => {
@@ -1032,7 +1032,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string, { set,
         lines: order.lines.map((line, index) => ({
           line: line.line, item: line.item, quantity: line.quantity, unit: line.unit, warehouse: line.warehouse, due: line.due, for: line.for,
           confirmed: line.confirmed,
-          ...(line.operation ? { operation: { order: line.operation.order, number: stock.outside.operation(line.operation.order, line.operation).number }, paysScrap: line.paysScrap } : {}),
+          ...(line.operation ? { operation: { order: line.operation.order, number: stock.outside.numberOf(line.operation) }, paysScrap: line.paysScrap } : {}),
           ...(billing.installed ? { billed: formatDecimal(billing.billed({ order: id, line: line.line })), ...(seesPrices ? { taxRate: line.taxRate } : {}) } : {}),
           ...(seesPrices ? {
             price: line.price === null ? null : formatDecimal(line.price),

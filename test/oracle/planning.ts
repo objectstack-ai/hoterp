@@ -141,7 +141,7 @@ const daysBetween = (from: Day, to: Day) => Math.round((Date.parse(to) - Date.pa
 const [SALES, WORK, SUGGESTED, MINIMUM] = [0, 1, 2, 3];
 interface Need {
   /** As it counts, and as the document says it. */
-  day: Day; says: Day | null; rank: number; by: [string | number, number]; name: string; quantity: bigint; reserved: bigint;
+  day: Day; says: Day | null; /** What asks for it. `rank` is that too, but MINIMUM for whatever is only for one. */ kind: number; rank: number; by: [string | number, number]; name: string; quantity: bigint; reserved: bigint;
   /** What no reservation covers any more. */
   open: bigint;
   /** What neither stock nor what is on order covers. */
@@ -224,8 +224,8 @@ export function createPlan(books: PlanBooks) {
   const counted = (day: Day) => later(day, today);
   const saleDay = ({ promised, wanted }: PlanSale) => promised ?? wanted ?? null;
   const materialDay = ({ start, due, product }: PlanWorkOrder) => start ?? (due ? addDays(due, -daysOf(product)) : null);
-  const needOf = (says: Day | null, rank: number, by: Need['by'], name: string, quantity: bigint, reserved: bigint, rest: Pick<Need, 'ref' | 'sale'> = {}): Need =>
-    ({ day: counted(says ?? today), says, rank, by, name, quantity, reserved, open: quantity - reserved, missing: 0n, covers: [], ...rest });
+  const needOf = (says: Day | null, kind: number, by: Need['by'], name: string, quantity: bigint, reserved: bigint, rest: Pick<Need, 'ref' | 'sale'> = {}): Need =>
+    ({ day: counted(says ?? today), says, kind, rank: kind, by, name, quantity, reserved, open: quantity - reserved, missing: 0n, covers: [], ...rest });
   /** What the materials of a suggestion to make ask for, by rule 105 and the active bill. */
   const materialsOf = ({ item, kind, quantity, on, minimumOnly }: OpenSuggestion): { item: string; need: Need }[] => {
     const bill = bills.get(item);
@@ -235,7 +235,7 @@ export function createPlan(books: PlanBooks) {
       const divisor = amount(bill.makes) * HUNDRED;
       const step = stepOf(items.get(part)!);
       const whole = upTo(amount(each) * amount(quantity) * (HUNDRED + amount(waste)), divisor * step) / divisor;
-      return [{ item: part, need: needOf(on === today ? null : on, minimumOnly ? MINIMUM : SUGGESTED, [item, line], item, whole, 0n) }];
+      return [{ item: part, need: { ...needOf(on === today ? null : on, SUGGESTED, [item, line], item, whole, 0n), rank: minimumOnly ? MINIMUM : SUGGESTED } }];
     });
   };
 
@@ -305,7 +305,7 @@ export function createPlan(books: PlanBooks) {
 
   // ---- Rules 256 to 258: matching ----
 
-  const inTurn = (a: Need, b: Need) => compare(a.day, b.day) || a.rank - b.rank
+  const inTurn = (a: Need, b: Need) => compare(a.day, b.day) || a.rank - b.rank || a.kind - b.kind
     || (typeof a.by[0] === 'number' ? a.by[0] - (b.by[0] as number) : compare(a.by[0], b.by[0] as string)) || a.by[1] - b.by[1];
   const byDay = (a: Supply, b: Supply) => compare(a.day, b.day) || Number(a.draft) - Number(b.draft) || a.rank - b.rank || a.by[0] - b.by[0] || a.by[1] - b.by[1];
   const give = (need: Need, supply: Supply, wanted: bigint) => {

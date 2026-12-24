@@ -334,6 +334,13 @@ describe('rules 259 to 261: dates and messages', () => {
     expect(about(making({ ...bolts, sales: [desks(5, 10)] }, 'BOLT'))).toEqual([['needed earlier', 'P1', T(8)]]);
   });
 
+  it('257 on one day a work order comes before the minimum, also when it is only for one', () => {
+    const levels = [{ item: 'DESK', warehouse: 'MAIN', minimum: 5 }, { item: 'PIN', warehouse: 'MAIN', minimum: 3 }];
+    const works = making().workOrders.map((one) => ({ ...one, start: T(5) }));
+    const { suggestions: [first] } = workOut(making({ levels, workOrders: works, purchases: [] }));
+    expect(first).toMatchObject({ item: 'PIN', quantity: '8', for: ['W/1', 'minimum'], minimumOnly: true, openedByMinimum: false });
+  });
+
   it('259 rework that has nothing to take its product from waits for itself', () => {
     const waits = workOut(making({ sales: [desks(5, 10)] }, 'DESK'));
     expect(waits.stuck).toEqual([{ order: 'W', item: 'DESK' }]);
@@ -409,6 +416,13 @@ describe('rules 263 to 266: accepting and reserving', () => {
     expect(model.planning.request('Q')).toMatchObject({ status: 'draft', lines: [{ item: 'GLUE', quantity: '2.5' }, { item: 'LEG', quantity: '100', neededBy: T(18) }] });
   });
 
+  it('the numbers in Settings', () => {
+    const { saveSettings } = model.planning;
+    for (const wrong of [0, 1000, 1.5]) expect(saveSettings({ reserveAhead: wrong })).toEqual(refusedBy(266));
+    for (const wrong of [{ tooEarly: -1 }, { tooEarly: 1000 }, { lessNeeded: -1 }, { lessNeeded: 101 }]) expect(saveSettings(wrong)).toEqual(refusedBy(261));
+    for (const right of [{ reserveAhead: 1, tooEarly: 0, lessNeeded: 0 }, { reserveAhead: 999, tooEarly: 999, lessNeeded: 100 }, { reserveAhead: null, tooEarly: null }]) expect(saveSettings(right)).toEqual(OK);
+  });
+
   it('263 days that have passed count from today', () => {
     everything();
     expect(onDay(12, () => model.planning.accept('order', of('LEG'), 'Q', { supplier: 'PAINTCO' }))).toMatchObject({ ok: true, made: ['Q-1'] });
@@ -458,6 +472,33 @@ describe('rules 263 to 266: accepting and reserving', () => {
     sold('N4', [['PIN', 3, { due: T(20) }]]);
     const why = 'would be different now';
     expect(model.planning.accept('order', [first, second], 'Q')).toEqual({ ok: true, made: [], left: [{ id: first, why }, { id: second, why }] });
+  });
+
+  it('264 a suggestion that is ticked twice is accepted once', () => {
+    needs([5, 10]);
+    run();
+    const [only] = of('PIN');
+    expect(model.planning.accept('order', [only, only], 'Q')).toEqual({ ok: true, made: ['Q-1'], left: [] });
+    expect(model.order('Q-1').lines).toMatchObject([{ quantity: '5' }]);
+  });
+
+  it('262 an attempt that ends with an error is given up at once, and the third one for good', () => {
+    needs([5, 10]);
+    run();
+    const before = model.planning.plan();
+    const { calculate, begin: next, readAndCalculate, take, write, fail, accept } = model.planning;
+    expect(calculate('Ann')).toEqual(OK);
+    for (const status of ['waiting', 'waiting', 'failed']) {
+      const attempt = next()!;
+      readAndCalculate(attempt);
+      expect(take(attempt)).toBe('writing');
+      expect(accept('order', of('PIN'), 'Q')).toEqual(refusedBy(264));
+      fail(attempt);
+      expect(model.planning.runs().at(-1)).toMatchObject({ status });
+      expect([write(attempt), model.planning.plan()]).toEqual([false, before]);
+    }
+    expect(next()).toBe(null);
+    expect(accept('order', of('PIN'), 'Q')).toMatchObject({ made: ['Q-1'] });
   });
 
   it('264 at most 50 items of a press are planned again', () => {
@@ -552,6 +593,7 @@ describe('rules 263 to 266: accepting and reserving', () => {
     expect(those((by) => planning.accept('make', [], 'Q', { by }))).toEqual(['production']);
     expect(those((by) => planning.saveItem({ item: 'PIN', by: 'buying' }, by))).toEqual(['purchasing', 'production', 'master data']);
     expect(those((by) => planning.saveWarehouse('SHOP', 'by itself', by))).toEqual(['master data']);
+    expect(those((by) => planning.saveSettings({ tooEarly: 3 }, by))).toEqual(['master data']);
   });
 });
 
@@ -587,11 +629,13 @@ describe('rules 271 to 279: work done outside', () => {
     expect(line({ operation: { order: 'W', number: PACK } })).toEqual(refusedBy(272));
     expect(line({ warehouse: 'SHOP' })).toEqual(OK);
     confirm('P');
-    // Once confirmed, a line is for that operation for good.
+    // Once confirmed, a line is for that operation for good, and stays paid for scrap or not until somebody changes it.
     toMake('V', 20, 'FRAME');
     reopenPurchase('P');
     expect(line({ line: 1, warehouse: 'SHOP', operation: { order: 'V', number: COAT } })).toEqual(refusedBy(272));
+    expect(line({ line: 1, quantity: 7, warehouse: 'SHOP', paysScrap: true })).toEqual(OK);
     expect(line({ line: 1, quantity: 7, warehouse: 'SHOP' })).toEqual(OK);
+    expect(model.order('P').lines).toMatchObject([{ paysScrap: true }]);
     expect(model.making.finish('W')).toMatchObject({ ok: true, ordered: [{ order: 'P', line: 1 }] });
     expect(model.confirm('P')).toEqual(refusedBy(272));
   });
@@ -653,6 +697,27 @@ describe('rules 271 to 279: work done outside', () => {
     expect(pieces('return', 12)).toEqual(refusedBy(274));
     returned(11);
     expect(coat()[4]).toBe(0);
+  });
+
+  it('276 and 277 several work orders on one receipt go by their first line, and back the other way round', () => {
+    for (const code of ['PANEL', 'DOOR']) expect(model.saveItem({ code, unit: 'piece', decimals: 0 })).toEqual(OK);
+    const operations = [{ number: 10, name: 'Coat', service: 'COATING', workCenter: 'COATER' }];
+    recipe('PANEL 1', 'PANEL', [{ item: 'BOARD', quantity: 1 }], { operations });
+    recipe('DOOR 1', 'DOOR', [{ item: 'PANEL', quantity: 1, how: 'when reported' }], { operations });
+    // By their ids the one that uses the panels would come first.
+    toMake('Z', 5, 'PANEL');
+    toMake('A', 5, 'DOOR');
+    bought('P', [workLine(5, 'Z', 10), workLine(5, 'A', 10)], { partner: BRIGHT });
+    const both = (id: string, orderLines: number[]) => {
+      expect(model.saveDocument({ id, kind: 'receipt', partner: BRIGHT, warehouse: 'MAIN', lines: orderLines.map((orderLine) => ({ order: 'P', orderLine, quantity: 5 })) })).toEqual(OK);
+      return model.postDocument(id);
+    };
+    const there = () => ['PANEL', 'DOOR'].map((code) => model.onHand(code, 'MAIN'));
+    expect(both('uses first', [2, 1])).toEqual(refusedBy(116));
+    expect(both('makes first', [1, 2])).toEqual(OK);
+    expect(there()).toEqual(['0', '5']);
+    expect(takeBack('makes first')).toEqual(OK);
+    expect(there()).toEqual(['0', '0']);
   });
 
   it('276 good or scrapped above zero, and a reason for what is scrapped', () => {
@@ -736,6 +801,8 @@ describe('rules 271 to 279: work done outside', () => {
     expect(model.making.delete('W')).toEqual(refusedBy(279));
     expect(model.cancel('P')).toEqual(OK);
     expect(withoutCoat()).toEqual(OK);
+    // The cancelled order can still be looked at.
+    expect(model.order('P')).toMatchObject({ status: 'cancelled', lines: [{ operation: { order: 'W', number: null } }] });
     expect(model.making.delete('W')).toEqual(OK);
   });
 });

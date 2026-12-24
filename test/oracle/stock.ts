@@ -237,6 +237,8 @@ export interface OutsideSide {
   lines: (order: string, operation: number) => { order: string; line: number; open: bigint; canBeConfirmed: boolean; waiting: bigint }[];
   /** The operation of a work order with this number, or this `line`. */
   operation: (order: string, by: { number: number } | { line: number }) => { line: number; number: number; service: string | null; supplier: string | null; status: string; to: string };
+  /** Its number, or `null` when it was deleted, as rule 279 allows once only cancelled orders name it. */
+  numberOf: (operation: { order: string; line: number }) => number | null;
   report: (work: ReceivedWork) => Again[];
   takeBack: (report: string, date: Day, as: string) => Again[];
 }
@@ -291,7 +293,7 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
   const making: MakingSide = { names: () => false, holds: () => false, needs: () => false, uses: () => undefined, isActive: () => true };
   /** `lines` comes from `trade.ts`, the rest from `making.ts`. */
   const outside: OutsideSide = {
-    lines: () => [], operation: () => refuse(272, 'There are no work orders'), report: () => [], takeBack: () => [],
+    lines: () => [], operation: () => refuse(272, 'There are no work orders'), numberOf: () => null, report: () => [], takeBack: () => [],
   };
   /** And `planner.ts` here. */
   const planning: PlanningSide = { isPlanned: () => false, reserveThrough: () => null, making: () => 0n };

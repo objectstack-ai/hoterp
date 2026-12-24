@@ -225,6 +225,7 @@ expect(brokenInPlan(books, plan)).toEqual([]);            // it can be given the
 
 - `randomBooks({ seed, today, circles })` makes books of eight items on two levels in four warehouses, with drafts, requests, links,
   reservations, minimums, missing and past dates. Create the same records in the app, run the job and compare.
+- With `circles` the mark *for the minimum only* can depend on the order in which items are planned: leave it out of a comparison there.
 - `PlanBooks` takes quantities in base units, as rules 254 and 255 say them for each state: *open* on a live order, the base quantity on
   one that was never confirmed. Requests, links and reservations of materials are plain fields there, so a test can fill them in although
   the rest of the model has no requests (part 2B) and no reservations for work orders (part 4B).
@@ -235,7 +236,7 @@ expect(brokenInPlan(books, plan)).toEqual([]);            // it can be given the
 - `restsOn` of a message is what its *seen* holds for: the day and the date that would do as the documents have them, because a day that
   has passed counts as today and so changes every night. `null` stands for a document without a date.
 - `model.planning.run()` presses *Calculate* and does the job. `begin`, `readAndCalculate`, `take` and `write` are its steps, for what
-  happens beside them; `accept('order' | 'request' | 'make', ids, as)` names what it left alone and why.
+  happens beside them, and `fail` ends one with an error; `accept('order' | 'request' | 'make', ids, as)` names what it left alone and why.
 - `saveRequest`, `submitRequest`, `closeRequest`, `ordersFrom` and `madeFor` are only as much of requests and links as the plan reads.
 
 It leaves out the table *Plan* on the item page, notices, and what rule 126 reserves for a work order.
@@ -251,6 +252,8 @@ expect(brokenOutside(books)).toEqual([]);                 // after every step, f
 expect(brokenInMaking(makingBooks)).toEqual([]);          // the reports of receipts are reports like any other
 ```
 
+- `brokenOutside` alone is not enough, because it does not go through the documents in the order they were posted: it knows only between
+  what *sent* must lie, and does not look at the ledger. Compare *sent* and the stock with the model as well.
 - The report that line 2 of the receipt `R` makes is called `R/2` in the model, and that of its reversal `B` is `B/2`.
 - `model.outside.of(order, operation)` shows *on order*, *sent*, *at the supplier*, *ready* and *left to do*, `lists()` the four lists.
 - `model.costs.outside`: `received(order, line, day)` are the rows of `erp_outside_cost` added up through a day, `cost(order, day)` what a
@@ -262,7 +265,8 @@ expect(brokenInMaking(makingBooks)).toEqual([]);          // the reports of rece
   its cost journal nor its month in figures knows outside work. An order that uses what another one made counts it at nothing.
 
 It leaves out the kind *work* and the rest of part 4C, material that a return brings back on a later day (rule 79 for work orders), the
-date of a correction in a closed period, the unit of a supplier's code, printing, and what the supplier's page shows.
+date of a correction in a closed period, the unit of a supplier's code, printing, what the supplier's page shows, the list *To do*, since
+when something is at the supplier, and who may see what outside work costs.
 
 ## Checking maintenance
 

@@ -140,7 +140,7 @@ export function playOutside(model: Model, step: OutsideStep): Answer | null {
 export interface OutsideBooks {
   /** `line` stays when the number of an operation changes. */
   operations: { order: string; status: string; number: number; service: string | null; good: string; scrapped: string; before: string | null; onOrder: string; sent: string; atSupplier: string }[];
-  purchases: { id: string; status: string; confirmedOnce: boolean; lines: { line: number; operation?: { order: string; number: number }; paysScrap: boolean; ordered: string; delivered: string; open: string }[] }[];
+  purchases: { id: string; status: string; confirmedOnce: boolean; lines: { line: number; operation?: { order: string; number: number | null }; paysScrap: boolean; ordered: string; delivered: string; open: string }[] }[];
   receipts: { id: string; status: string; date: string; warehouse: string; reverses: string | null; lines: { line: number; order: string; orderLine: number; good: string; scrapped: string }[] }[];
   /** Production reports. */
   reports: { id: string; order: string; operation: number; status: string; date: string; good: string; scrapped: string; reverses: string | null }[];
@@ -184,6 +184,8 @@ export function brokenOutside({ operations, purchases, receipts, reports, issues
     same(`delivered on ${what}`, line.delivered, sum(its.flatMap(({ good, scrapped }) => (line.paysScrap ? [good, scrapped] : [good]))));
     const live = line.status === 'confirmed' || (line.status === 'draft' && line.confirmedOnce);
     const rest = amount(line.ordered) - amount(line.delivered);
+    say(rest >= 0n || line.status === 'draft', `more is delivered on ${what} than was ordered`);
+    say(line.status !== 'cancelled' || its.length === 0, `${line.id} is cancelled and has a receipt for ${what}`);
     same(`open on ${what}`, line.open, live && rest > 0n ? rest : 0n);
   }
   for (const { receipt, line, order, orderLine, good, scrapped } of received) {

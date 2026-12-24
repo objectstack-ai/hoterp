@@ -93,7 +93,12 @@ export function createPlanner(stock: Stock['inside'], trade: ReturnType<typeof c
   /** Whether something can still be planned there: the main one, or an active warehouse that is planned by itself. */
   const isPlace = (code: string) => warehouseOf(code).active && settings.main !== null && (code === settings.main || places.get(code) === 'by itself');
 
-  const saveSettings = (given: PlanSettings) => {
+  const saveSettings = (given: PlanSettings, by: PermissionSet[]) => {
+    allow(by, 'write how a warehouse is planned');
+    if (given.reserveAhead === 0 || !isWhole(given.reserveAhead ?? undefined, 999)) refuse(266, 'Not 1 to 999 days');
+    if (!isWhole(given.tooEarly ?? undefined, 999)) refuse(261, 'Not 0 to 999 days');
+    const percent = parseDecimal(given.lessNeeded ?? 0);
+    if (percent === null || percent < 0n || percent > 100n * ONE) refuse(261, 'Not 0 to 100 percent');
     // So nothing is planned with it by name either: only a warehouse that is planned by itself is named.
     if (given.main && (places.get(given.main) ?? 'with the main one') !== 'with the main one') refuse(252, `${given.main} is planned in another way than the main one`);
     Object.assign(settings, given);
@@ -198,14 +203,20 @@ export function createPlanner(stock: Stock['inside'], trade: ReturnType<typeof c
     if (writing !== null && writing === inForce.get(run.id)) writing = null;
     inForce.delete(run.id);
   };
+  /** The next attempt starts from the beginning, unless this was the third one. */
+  const giveUp = (run: Run) => {
+    letGo(run);
+    Object.assign(run, run.started >= MOST_STARTS ? { status: 'failed', ended: now() } : { status: 'waiting' });
+  };
+  /** An attempt that ends with an error is given up at once. */
+  const fail = (attempt: Attempt) => {
+    if (isInForce(attempt)) giveUp(runOf(attempt.run));
+  };
   /** What the job does every minute: gives up a run without a sign of life for ten minutes, and begins one if none is worked at. */
   const begin = (): Attempt | null => {
     const running = runs.find(({ status }) => status === 'running');
     if (running && now() - running.lastSign < TEN_MINUTES) return null;
-    if (running) {
-      letGo(running);
-      Object.assign(running, running.started >= MOST_STARTS ? { status: 'failed', ended: now() } : { status: 'waiting' });
-    }
+    if (running) giveUp(running);
     const run = (running?.status === 'waiting' ? running : undefined) ?? runs.find(({ status }) => status === 'waiting');
     if (!run) return null;
     Object.assign(run, { status: 'running', started: run.started + 1, lastSign: now() });
@@ -270,7 +281,7 @@ export function createPlanner(stock: Stock['inside'], trade: ReturnType<typeof c
     if (writing !== null) refuse(264, 'A new plan is being written: try again');
     if (ids.length > MOST_TICKED) refuse(263, `At most ${MOST_TICKED} suggestions at once, not ${ids.length}`);
     const left: { id: number; why: Why }[] = [];
-    const ticked = ids.flatMap((id) => {
+    const ticked = [...new Set(ids)].flatMap((id) => {
       const row = rows.find((one) => one.id === id);
       if (row?.status === 'open') return [row];
       left.push({ id, why: 'taken' });
@@ -370,7 +381,7 @@ export function createPlanner(stock: Stock['inside'], trade: ReturnType<typeof c
   return {
     // ---- How things are planned ----
 
-    saveSettings: (given: PlanSettings) => answer(() => saveSettings(given)),
+    saveSettings: (given: PlanSettings, by = ADMINISTRATOR) => answer(() => saveSettings(given, by)),
     /** Planned by need unless it says otherwise. The answer to the first one names the warehouses of each place and those left out. */
     saveItem: (item: HowItem, by = ADMINISTRATOR) => answer(() => saveItem(item, by)),
     saveWarehouse: (code: string, planned: HowPlanned, by = ADMINISTRATOR) => answer(() => saveWarehouse(code, planned, by)),
@@ -412,7 +423,7 @@ export function createPlanner(stock: Stock['inside'], trade: ReturnType<typeof c
       return result;
     },
     /** The steps of the job one by one, for what happens beside them. */
-    begin, readAndCalculate, take, write,
+    begin, readAndCalculate, take, write, fail,
     runs: () => runs.map((run) => ({ ...run })),
 
     // ---- The plan ----

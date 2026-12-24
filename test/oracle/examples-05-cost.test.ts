@@ -28,6 +28,8 @@ const coated = () => {
 const packed = (count: number, id = 'packed') => expect(did('W', PACK, count, 0, { id })).toEqual(OK);
 const finished = () => expect(model.making.finish('W')).toMatchObject(OK);
 const billAt = (amount: number, rest = {}) => billed('bill', [{ goods: ordered('P'), quantity: 20, amount }], { partner: BRIGHT, ...rest });
+/** Of the 20 that were made. */
+const apiece = () => Number(worth().together) / 20;
 /** EX-05-51 up to the bill. */
 const made = () => {
   released();
@@ -45,10 +47,12 @@ describe('what outside work costs', () => {
     made();
     expect(cost()).toEqual({ material: '140', outside: '120' });
     expect(worth()).toEqual({ material: '140', outside: '120', together: '260' });
+    expect(apiece()).toBe(13);
     expect(notBilled()).toBe('120');
     billAt(126);
     run();
     expect(worth()).toEqual({ material: '140', outside: '126', together: '266' });
+    expect(apiece()).toBe(13.3);
     expect(notBilled()).toBe('0');
   });
 
@@ -126,6 +130,7 @@ describe('what outside work costs', () => {
     run();
     expect(cost().outside).toBe('116');
     expect(worth()).toEqual({ material: '140', outside: '116', together: '256' });
+    expect(apiece()).toBe(12.8);
   });
 
   it('EX-05-57 a tax that counts as cost', () => {
