@@ -56,7 +56,7 @@ All quantities below are in the item's base unit and are kept on the order line.
 | `erp_purchase_request` | number, requested by, note, status, reason of a rejection |
 | `erp_purchase_request_line` | item, or a description of something not in the item list yet, quantity, unit, base units per unit, base quantity, warehouse, needed by, the sales order line it is for (optional), ordered |
 | `erp_purchase_order` | number, revision, first confirmed at, supplier, order date, currency, warehouse (default for its lines), note, status, progress, total |
-| `erp_purchase_order_line` | supplier (a copy, see below), item, description, quantity, unit, base units per unit, base quantity, warehouse, price, discount, amount, confirmed yes/no, expected on, the request line and the sales order line it is for (both optional), and the quantities of the table above |
+| `erp_purchase_order_line` | supplier (a copy, see below), item, description, quantity, unit, base units per unit, base quantity, warehouse, price, discount, amount, the supplier's own code for the item, confirmed yes/no, expected on, the request line and the sales order line it is for (both optional), and the quantities of the table above |
 | `erp_purchase_receipt` | number, kind (receipt, return), supplier, date, warehouse, the supplier's document number, note, attachments, status, posted at, the document it reverses |
 | `erp_purchase_receipt_line` | the order line, item, `scanned_barcode` (as in stage 1), batch, quantity, unit, base units per unit, base quantity; on a return the receipt line that is sent back and *replacement wanted* |
 | `erp_sales_order` | number, revision, first confirmed at, customer, their order number, order date, deliver to (one of the customer's addresses, optional), delivery address (text), currency, warehouse (default for its lines), reserve stock (*when confirmed* or *by hand*), note, status, progress, total |
@@ -276,7 +276,7 @@ line now: rule 2 with what the unit holds today, and nothing for a line that bre
 46. A request line's base quantity follows rules 1 and 2 and is kept from Submit on. A line without an item has none and nothing
     open. On a submitted request Purchasing may set the item and the warehouse of a line that no purchase order line names
     (cancelled orders do not count), and nothing else on it changes; the base quantity is computed when the item is set,
-    and an item that is not handled in the line's unit is refused with the units it has. Submit takes 1 to 500 lines of active items and
+    and an item that is not handled in the line's unit is refused with the units it has: a new request with the right unit is the way. Submit takes 1 to 500 lines of active items and
     warehouses; a line without a warehouse passes, and Purchasing can set it. *Reject* is refused, as *Withdraw* is, once a purchase order
     that is not cancelled names a line; then *Close* is the way. A line of
     a draft request that only cancelled orders name can be deleted, and their lines stay without the link. *Ordered* on it is the
@@ -338,7 +338,7 @@ total. Who enters new customers holds *Master data* too, as in stage 1.
 - Every action checks the role, the organization and each record a parameter names, as in stage 1. An action body finds the
   caller's capabilities in `ctx.user.systemPermissions`; a hook body does not have them.
 - *Ordered*, *delivered*, *returned*, *to be replaced*, *reserved*, *billed*, *progress*, the customer or supplier on a line,
-  *posted at*, the revision, the status and the total are written by the actions and hooks only, never by a person, an
+  the supplier's code of its item, *posted at*, the revision, the status and the total are written by the actions and hooks only, never by a person, an
   administrator included.
 - *HotERP Administrator* holds the two new sets too.
 - There is no approval step. A customer that wants one adds the platform's approval to Confirm or Submit; the manual shows how.
@@ -365,7 +365,9 @@ total. Who enters new customers holds *Master data* too, as in stage 1.
   draft. *This week* is from today to Sunday; what was promised before today is late, and in no other tile. **Home stays as
   stage 1 made it:** on a phone a page shows all its numbers before its first list, and those of other areas would push what a
   stock clerk has to count again out of sight. After sign-in the people of Sales and of Purchasing see their own Overview first,
-  everybody else Home; who holds several positions sees the first of Production, Sales, Purchasing, Equipment that they hold.
+  and those of a position of another stage the page that its design names (Production, Shop Floor, Accounts, Equipment); everybody else
+  Home. Who holds several of these positions sees the first of Production, Shop Floor, Accounts, Sales, Purchasing, Equipment that they
+  hold.
 - Receiving and delivering work on a phone. There Deliver and Receive are pressed on the order or on one line; several lines at
   once wait for the platform ([#44583](https://github.com/objectstack-ai/objectstack/issues/44583)). A barcode picks the order
   line of a line that names none: that of the first line of the document with that item, or else the first open line with that
@@ -376,7 +378,9 @@ total. Who enters new customers holds *Master data* too, as in stage 1.
 - **To print:** purchase order, order confirmation, picking slip and delivery note. An order is printed once confirmed, with its
   revision from 2 on, and not while it is reopened; a sales order that was never confirmed prints as an *Offer*, so that nobody
   confirms one just to quote. The purchase order says where to deliver: the name and address of the order's warehouse, and the
-  warehouse of every line. Below its lines the delivery note lists what is still open for that customer on all their orders,
+  warehouse of every line, and beside each item the supplier's own code for it, a dash where there is none. The line keeps that code:
+  it is taken from `erp_supplier_item` when the line gets its item, by Copy too, and at every Confirm, so a paper printed again says what
+  the first one said. Below its lines the delivery note lists what is still open for that customer on all their orders,
   with the order number, as it is when the note is printed.
 - Open orders are brought over with the platform's import, with the quantity that is still open, and confirmed from the list. Who
   confirms first reserves first: the manual says to bring in the orders before the opening stock, so that the job of rule 43

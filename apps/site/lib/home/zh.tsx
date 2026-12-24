@@ -7,8 +7,8 @@ import { notice, stages } from '@/.collected/home.json';
 
 /** What this page takes from the README and the roadmap, by its English. */
 const COLLECTED: Record<string, string> = {
-  'Early development, no release yet. The stock module is nearly complete and you can try it with a demo company. Purchasing, sales, receivables and production are not built yet. Do not run your business on it before the first release.':
-    'HotERP 还在开发早期，尚未发布正式版本。库存模块接近完成，可以用演示公司试用。采购、销售、应收应付和生产还没有开发出来。第一个正式版本发布之前，请不要用它管理实际业务。',
+  'No version is released yet. Stock is finished and accepted. Its release waits for a new version of the platform, because today a number such as 1.05 that is typed into a table of lines can be stored as 15. Until then HotERP is for trying, not for running your business on it. Purchasing and sales are being built and come next.':
+    '尚未发布正式版本。库存已经完成并通过验收，但要等平台的新版本才能发布：目前在明细表中输入 1.05 这样的数字，可能会存成 15。在此之前，HotERP 只供试用，请不要用它管理实际业务。接下来是采购和销售，正在开发。',
 
   Stock: '库存',
   'items, units, warehouses, customers, suppliers; spreadsheet import; receipts, issues, transfers, counts, batches, low-stock reminders':
@@ -29,6 +29,7 @@ const COLLECTED: Record<string, string> = {
   done: '已完成',
   released: '已发布',
   'being accepted': '验收中',
+  accepted: '已验收',
   'being built': '开发中',
   designed: '已设计',
   planned: '计划中',
