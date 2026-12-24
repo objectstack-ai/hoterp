@@ -19,7 +19,7 @@ export const erp_reorder_level: ObjectTranslationData = {
     unit: { label: '单位' },
     is_low: { label: '低库存' },
     usable_quantity: { label: '可用数量', help: '该仓库的现有库存，不含已到期的批次。' },
-    projected_quantity: { label: '预计数量', help: '可用数量，加上供应商还没有送来的，减去还要发给客户的。' },
+    projected_quantity: { label: '预计数量', help: '可用数量，加上已申请未订购的和供应商还没有送来的，减去还要发给客户的。' },
     suggested_quantity: { label: '建议订货量', help: '目标库存减去预计数量。库存不低时为空。' },
     low_since: { label: '低库存开始时间', help: '每小时检查一次，这是最先发现低库存的那次检查。' },
     checked_at: { label: '结果未变起始时间', help: '从那时起，每小时检查的结果都相同。' },
@@ -42,6 +42,13 @@ export const erp_reorder_level: ObjectTranslationData = {
     erp_request_low_stock: {
       label: '申请采购',
       description: '为低库存的物料生成一张采购申请草稿。草稿中已有的数量不会重复申请。',
+      resultDialog: {
+        title: '采购申请草稿',
+        description: '请在“采购申请”中核对，然后提交。',
+        acknowledge: '关闭',
+        fields: { on_drafts: '未重复申请：草稿中已有', not_low: '未申请：库存不低' },
+        columns: { made: { request: '单号', lines: '行数' }, on_drafts: { item: '物料', warehouse: '仓库', drafts: '草稿' } },
+      },
       refusals: refusalsOf(RequestLowStock),
     },
   },

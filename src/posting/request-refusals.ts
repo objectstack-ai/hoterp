@@ -26,4 +26,67 @@ export const REQUEST_REFUSALS = {
     status: 403,
     params: ['document'],
   },
+
+  // Rule 46: Submit, Withdraw, Reject and Set Item
+  REQUEST_WITHOUT_LINES: { message: '{{document}} has no lines yet. Add what you need, then submit it.', status: 400, params: ['document'] },
+  REQUEST_TOO_LONG: {
+    message: '{{document}} has {{lines}} lines, and a request has at most 500. Put the rest on another request.',
+    status: 400,
+    params: ['document', 'lines'],
+  },
+  REQUESTED_NOTHING: { message: 'Line {{line}} asks for nothing. Enter a quantity above zero, or delete the line.', status: 400, params: ['line'] },
+  REQUESTED_WAREHOUSE_INACTIVE: { message: 'Line {{line}}: {{warehouse}} is inactive. Choose another warehouse.', status: 409, params: ['line', 'warehouse'] },
+  REQUESTED_FOR_ANOTHER_ITEM: {
+    message: 'Line {{line}} asks for {{item}}, but line {{order_line}} of {{order}}, which it is for, is for {{other_item}}.',
+    status: 409,
+    params: ['line', 'item', 'order', 'order_line', 'other_item'],
+  },
+  REQUEST_IS_ORDERED: {
+    message: '{{order}} already orders from {{document}}, so it cannot be withdrawn. Ask Purchasing to cancel that order first.',
+    status: 409,
+    params: ['document', 'order', 'line'],
+    reasons: {
+      reject: { message: '{{order}} already orders from {{document}}, so it cannot be rejected. Close it: what is still open is then not ordered any more.' },
+      item: { message: '{{order}} already orders line {{line}} of {{document}}, so its item and warehouse stay.' },
+    },
+  },
+  REJECTED_WITHOUT_REASON: { message: 'Say why {{document}} is rejected. Whoever wrote it reads that.', status: 400, params: ['document'] },
+  UNIT_NOT_OF_REQUESTED: {
+    // units: 'H87, XBX'
+    message:
+      'Line {{line}} asks for a quantity in {{unit}}, and {{item}} has only these units: {{units}}. Set another item, or reject or close {{document}} and ask for a new request with the right unit.',
+    status: 409,
+    params: ['document', 'line', 'item', 'unit', 'units'],
+  },
+
+  // What a purchase order asks of the request line that its line names
+  REQUEST_NOT_OPEN: {
+    message: 'Line {{line}}: nothing can be ordered from {{request}}. Take the request off the line.',
+    status: 409,
+    params: ['line', 'request'],
+    reasons: {
+      draft: { message: 'Line {{line}}: {{request}} is a draft, and nobody has submitted it yet. Take the request off the line, or wait until it is submitted.' },
+      rejected: { message: 'Line {{line}}: {{request}} was rejected. Take the request off the line, or ask for a new one.' },
+      closed: { message: 'Line {{line}}: {{request}} is closed, so nothing is ordered for it any more. Take the request off the line, or ask for a new one.' },
+    },
+  },
+  ANOTHER_ITEM_REQUESTED: {
+    message: 'Line {{line}} orders {{item}}, but line {{request_line}} of {{request}}, which it is for, asks for {{other_item}}.',
+    status: 409,
+    params: ['line', 'item', 'request', 'request_line', 'other_item'],
+  },
+
+  // Rule 49
+  NOTHING_TO_REQUEST: {
+    message: 'Nothing was requested.',
+    status: 409,
+    params: ['items', 'drafts', 'document'],
+    reasons: {
+      // items: 'DESK @ MAIN, OIL @ SHOP'
+      not_low: { message: 'Not low, so there is nothing to request: {{items}}.' },
+      drafts: { message: 'These drafts already ask for {{items}}: {{drafts}}.' },
+      // On a sales order. It says it all.
+      nothing_missing: { message: 'Nothing is missing for {{document}}: stock and what is on its way cover it.' },
+    },
+  },
 } satisfies Record<string, { message: string; status: number; params?: string[]; reasons?: Record<string, { message: string }> }>;

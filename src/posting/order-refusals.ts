@@ -318,6 +318,10 @@ export const ORDER_REFUSALS = {
       // All that was found, each once: refuseAll('NOTHING_TO_ORDER', found, {}, null). items: 'DESK @ MAIN, OIL @ SHOP'
       not_low: { message: 'Not low, so there is nothing to order: {{items}}.' },
       drafts: { message: 'These drafts already ask for {{items}}: {{drafts}}.' },
+      // On lines of requests. items: 'RQ-000012 · 1 DESK, RQ-000012 · 3'
+      not_open: { message: 'Nothing is open any more: {{items}}.' },
+      no_item: { message: 'These lines have no item yet: {{items}}. Press Set Item on each of them.' },
+      no_warehouse: { message: 'These lines have no warehouse yet: {{items}}. Press Set Item on each of them.' },
       no_supplier: { message: 'No active supplier is preferred for {{items}}. Choose one on the item, or name a supplier when you press Order.' },
       // Says it all.
       supplier_inactive: { message: 'Nothing was ordered, because {{supplier}} is inactive. Choose another supplier.' },

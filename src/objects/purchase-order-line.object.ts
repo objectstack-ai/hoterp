@@ -47,12 +47,11 @@ export const PurchaseOrderLine = ObjectSchema.create({
     ...orderedItem(),
     ...priceOfLine('purchase_order', 'Received', 'erp_see_costs'),
     expected_on: { type: 'date', label: 'Expected On', inlineHelpText: 'When the supplier says it comes.' },
-    // Rule 46: what it orders counts for that line. ⛔ Read-only until the second part of card 14 (#168) counts it.
+    // Rule 46: what it orders counts for that line.
     purchase_request_line: {
       type: 'lookup',
       label: 'For Request Line',
       reference: 'erp_purchase_request_line',
-      readonly: true,
       deleteBehavior: 'set_null',
       descriptionField: 'description',
       relatedListTitle: 'Ordered for It',

@@ -32,6 +32,19 @@ export const erp_purchase_request_line: ObjectTranslationData = {
       description: '为未订的数量生成采购订单草稿，每个供应商一张。草稿中已有的数量不会重复订购。',
       submitText: '订购',
       params: { supplier: { label: '供应商', helpText: '留空时，每种物料向它的首选供应商订购。' } },
+      resultDialog: {
+        title: '采购订单草稿',
+        description: '请在“采购订单”中核对，然后确认。',
+        acknowledge: '关闭',
+        fields: {
+          on_drafts: '未重复订购：草稿中已有',
+          no_supplier: '未订购：没有启用的首选供应商',
+          no_warehouse: '未订购：没有仓库，请在明细上指定',
+          no_item: '未订购：没有物料，请在明细上指定',
+          not_open: '未订购：没有未订数量',
+        },
+        columns: { made: { order: '单号', supplier: '供应商', lines: '行数' }, on_drafts: { line: '申请明细', drafts: '草稿' } },
+      },
       refusals: refusalsOf(OrderRequested),
     },
     erp_set_requested_item: {

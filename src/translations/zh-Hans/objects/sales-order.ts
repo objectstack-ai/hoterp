@@ -66,6 +66,7 @@ export const erp_sales_order: ObjectTranslationData = {
     erp_request_missing: {
       label: '申请缺少的货物',
       description: '为这张订单还缺少、库存和采购都没有覆盖的货物生成一张采购申请草稿。',
+      successMessage: '{{ result.request }} 是缺货的采购申请草稿。请核对后提交。',
       refusals: refusalsOf(RequestMissing),
     },
     erp_copy_sales_order: { ...COPY, refusals: refusalsOf(CopySalesOrder) },
