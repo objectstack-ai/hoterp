@@ -31,6 +31,12 @@ export const erp_work_order_operation: ObjectTranslationData = {
       description: '{{ record.name }}：请填写做了多少。提交后立即过账。',
       submitText: '报工',
       successMessage: '{{ result.report_number }} 已过账。',
+      outcomeMessages: {
+        count_again: '{{ result.report_number }} 已过账。它变动的货物可能已经算在某次盘点里，请重新盘点：{{ result.count_again }}。',
+        expiry: '{{ result.report_number }} 已过账。批次 {{ result.batch }} 原到期日为 {{ result.was }}，因本次才生产，到期日改为 {{ result.expires_on }}。',
+        count_again_and_expiry:
+          '{{ result.report_number }} 已过账。批次 {{ result.batch }} 原到期日为 {{ result.was }}，因本次才生产，到期日改为 {{ result.expires_on }}。它变动的货物可能已经算在某次盘点里，请重新盘点：{{ result.count_again }}。',
+      },
       params: {
         good_quantity: { label: '合格' },
         scrapped_quantity: { label: '报废' },
@@ -46,6 +52,7 @@ export const erp_work_order_operation: ObjectTranslationData = {
       label: '开工',
       description: '记录你现在开始，报工时会据此填写分钟数。',
       successMessage: '你已在 {{ record.name }} 开工。',
+      outcomeMessages: { started_before: '你此前已在 {{ record.name }} 开工，没有任何改动。' },
       refusals: refusalsOf(StartOperation),
     },
   },
