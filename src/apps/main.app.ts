@@ -1,3 +1,4 @@
+import { P } from '@objectstack/spec';
 import * as UI from '@objectstack/spec/ui';
 
 // The one app of this package, and its menu. A stage adds its group here.
@@ -14,14 +15,49 @@ const HOTERP_ICON =
   '<g fill="%23fff"><rect x="7" y="17" width="8" height="8" rx="1.5"/><rect x="17" y="17" width="8" height="8" rx="1.5"/></g>' +
   '<rect x="12" y="7" width="8" height="8" rx="1.5" fill="%23ff6a45"/></svg>%0A';
 
+// A dashboard is not hidden by itself: the overviews are for whoever reads orders, and those are the ones who see what is free.
+const readsOrders = ['erp_see_free_stock'];
+
 const mainApp: UI.App = {
   name: 'erp_app',
   label: 'HotERP',
   icon: 'boxes',
   // Beside the app's name in the menu, and on the browser tab.
   branding: { logo: HOTERP_ICON, favicon: HOTERP_ICON },
+  // Whoever is not named here begins at Home, the first entry. Someone with both positions begins with Sales.
+  landing: [
+    { item: 'nav_sales_home', visible: P`'erp_sales' in current_user.positions` },
+    { item: 'nav_purchasing_home', visible: P`'erp_purchasing' in current_user.positions` },
+  ],
   navigation: [
     { id: 'nav_home', type: 'dashboard', dashboardName: 'erp_stock_home', label: 'Home', icon: 'house' },
+    {
+      id: 'nav_sales',
+      type: 'group',
+      label: 'Sales',
+      icon: 'shopping-cart',
+      children: [
+        { id: 'nav_sales_home', type: 'dashboard', dashboardName: 'erp_sales_home', label: 'Overview', icon: 'layout-dashboard', requiredPermissions: readsOrders },
+        { id: 'nav_sales_orders', type: 'object', objectName: 'erp_sales_order', label: 'Sales Orders', icon: 'shopping-cart' },
+        { id: 'nav_to_deliver', type: 'object', objectName: 'erp_sales_order_line', viewName: 'to_deliver', label: 'To Deliver', icon: 'list-checks' },
+        { id: 'nav_reserved', type: 'object', objectName: 'erp_sales_order_line', viewName: 'reserved', label: 'Reserved', icon: 'lock' },
+        { id: 'nav_deliveries', type: 'object', objectName: 'erp_delivery', label: 'Deliveries', icon: 'truck' },
+        { id: 'nav_sales_prices', type: 'object', objectName: 'erp_sales_price', label: 'Prices', icon: 'tag' },
+      ],
+    },
+    {
+      id: 'nav_purchasing',
+      type: 'group',
+      label: 'Purchasing',
+      icon: 'clipboard-list',
+      children: [
+        { id: 'nav_purchasing_home', type: 'dashboard', dashboardName: 'erp_purchasing_home', label: 'Overview', icon: 'layout-dashboard', requiredPermissions: readsOrders },
+        { id: 'nav_purchase_orders', type: 'object', objectName: 'erp_purchase_order', label: 'Purchase Orders', icon: 'clipboard-list' },
+        { id: 'nav_to_receive', type: 'object', objectName: 'erp_purchase_order_line', viewName: 'to_receive', label: 'To Receive', icon: 'list-checks' },
+        { id: 'nav_receipts', type: 'object', objectName: 'erp_purchase_receipt', label: 'Receipts', icon: 'package-check' },
+        { id: 'nav_supplier_items', type: 'object', objectName: 'erp_supplier_item', label: 'Supplier Items', icon: 'package-search' },
+      ],
+    },
     {
       id: 'nav_stock',
       type: 'group',

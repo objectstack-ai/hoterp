@@ -1,0 +1,48 @@
+import type { ObjectTranslationData } from '@objectstack/spec/system';
+import { ChangePurchaseOrderDates, ReceiveLines } from '../../../actions/index.js';
+import { CHANGE_DATES, document, EMPTY_DATE, lineValidations, orderLine, orderLineSections, partyOfLine } from '../order-words.js';
+import { refusalsOf } from '../refusals.js';
+
+export const erp_purchase_order_line: ObjectTranslationData = {
+  label: '采购订单明细',
+  pluralLabel: '采购订单明细',
+  description: '采购订单上的一种物料，以及已收和未收的数量。',
+  fields: {
+    purchase_order: document('订单'),
+    supplier: partyOfLine('供应商'),
+    ...orderLine({ moved: '已收', open: '未收', replace: '待补收', movedHelp: '到目前为止收到的数量，不扣除退货。新的价格或折扣也适用于其中还没有开票的部分。' }),
+    expected_on: { label: '预计到货日期', help: '供应商告知的到货日期。' },
+    sales_order_line: { label: '对应销售订单行', help: '为哪个销售订单行采购。收到的货物会为它预留。', relatedListTitle: '为它采购' },
+  },
+  _actions: {
+    erp_receive_lines: {
+      label: '收货',
+      description: '为勾选行的未收货物生成收货单草稿，每个供应商和仓库各一张。',
+      resultDialog: {
+        title: '收货单草稿',
+        acknowledge: '关闭',
+        fields: { drafts: '新草稿' },
+        columns: { drafts: { number: '收货单', party: '供应商', warehouse: '仓库', lines: '行数' } },
+      },
+      texts: {
+        not_confirmed: { message: '订单尚未确认。' },
+        nothing_open: { message: '没有未收的货物。' },
+        drafts: { message: '已在这些草稿中：{{ drafts }}。' },
+        with_goods: { message: '服务随本订单的货物一起收，而货物还没有收完。' },
+      },
+      refusals: refusalsOf(ReceiveLines),
+    },
+    erp_change_purchase_dates: {
+      ...CHANGE_DATES,
+      submitText: '修改日期',
+      params: { expected_on: { label: '预计到货日期', helpText: EMPTY_DATE } },
+      refusals: refusalsOf(ChangePurchaseOrderDates),
+    },
+  },
+  _validations: lineValidations,
+  _views: {
+    default: { label: '全部明细' },
+    to_receive: { label: '待收货', bulkActions: { erp_receive_lines: { label: '收货' }, erp_change_purchase_dates: { label: '修改日期' } } },
+  },
+  _sections: orderLineSections,
+};

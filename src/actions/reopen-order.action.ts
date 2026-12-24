@@ -1,0 +1,56 @@
+import { P } from '@objectstack/spec';
+import { defineAction } from '@objectstack/spec/ui';
+import { PURCHASE_ORDER, SALES_ORDER } from '../posting/drafts.js';
+import { ORDER_BUTTON_REFUSALS, orderButtonBody, type OrderSide } from '../posting/order-buttons.js';
+import { refusals } from '../posting/refusals.js';
+
+/**
+ * Rule 30: the order keeps its number, its quantities and its reservations, and nothing moves for it until it is confirmed again. A closed order is
+ * live again from then on, so what was given up is open again. What Close released stays free until the next Confirm.
+ */
+const reopen = (side: OrderSide, capability: string) => ({
+  refusals: refusals(...ORDER_BUTTON_REFUSALS),
+  body: orderButtonBody(side, `
+const id = pressedOn('${capability}');
+return ctx.api.transaction(async () => {
+  const order = await takeOwn(id, [['confirmed', 'draft'], ['closed', 'draft']], 'reopen');
+  if (order.was !== 'closed') return;
+  for (const line of await Line.find({ where: { ${side.field}: id, confirmed: true }, limit: 1000 })) {
+    const open = openOn(line, order);
+    if (open) await Line.update({ id: line.id, open_quantity: fromWhole(open) });
+  }
+}, { require: true });
+`),
+});
+
+export const ReopenSalesOrder = defineAction({
+  name: 'erp_reopen_sales_order',
+  label: 'Reopen',
+  objectName: 'erp_sales_order',
+  icon: 'pencil',
+  type: 'script',
+  order: 5,
+  locations: ['record'],
+  requiredPermissions: ['erp_keep_sales_orders'],
+  visible: P`record.status in ['confirmed', 'closed']`,
+  confirmText: 'Reopen {{ record.order_number }} to change it? Nothing is delivered for it until it is confirmed again.',
+  successMessage: '{{ record.order_number }} can be changed now. Confirm it when you are done.',
+  refreshAfter: true,
+  ...reopen(SALES_ORDER, 'erp_keep_sales_orders'),
+});
+
+export const ReopenPurchaseOrder = defineAction({
+  name: 'erp_reopen_purchase_order',
+  label: 'Reopen',
+  objectName: 'erp_purchase_order',
+  icon: 'pencil',
+  type: 'script',
+  order: 5,
+  locations: ['record'],
+  requiredPermissions: ['erp_keep_purchase_orders'],
+  visible: P`record.status in ['confirmed', 'closed']`,
+  confirmText: 'Reopen {{ record.order_number }} to change it? Nothing is received for it until it is confirmed again.',
+  successMessage: '{{ record.order_number }} can be changed now. Confirm it when you are done.',
+  refreshAfter: true,
+  ...reopen(PURCHASE_ORDER, 'erp_keep_purchase_orders'),
+});

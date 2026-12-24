@@ -1,0 +1,25 @@
+import { defineStack } from '@objectstack/spec';
+import { defineAction } from '@objectstack/spec/ui';
+import hoterp from '../../../objectstack.config';
+import { ShareOutFreeStock } from '../../../src/jobs/share-out-free-stock.job';
+import { POSTING_REFUSALS } from '../../../src/posting/posting';
+import { refusals } from '../../../src/posting/refusals';
+
+/** A button's body may take 30 seconds, so one press ends in time and the next goes on, as the next run of the job does. */
+const PRESS = { of: '480_000', to: '20_000' };
+const { source, ...body } = ShareOutFreeStock.body as { language: 'js'; source: string };
+if (source.split(PRESS.of).length !== 2) throw new Error('the job no longer says how long a run may take');
+
+/**
+ * The app as it is, with the job of rule 43 behind a button: on 19.0.0 a job has no transaction (objectstack-ai/objectstack#44521) and an action has.
+ * ⛔ Once the app is on a version with that repair, the tests run the job itself and this file goes. `defineStack` has already put each action on its
+ * object, and refuses to find it in both places.
+ */
+export default defineStack({
+  ...hoterp,
+  objects: hoterp.objects?.map(({ actions: _, ...object }) => object),
+  actions: [...hoterp.actions!, defineAction({
+    name: 'test_share_out', label: 'Share Out', objectName: 'erp_sales_order', type: 'script', locations: ['list'],
+    refusals: refusals(...POSTING_REFUSALS), body: { ...body, source: source.replace(PRESS.of, PRESS.to), timeoutMs: 30_000 } as never,
+  })],
+});

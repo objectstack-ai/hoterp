@@ -35,7 +35,7 @@ const read = async () => {
   const today = String(movement.today).slice(0, 10);
   if (type !== 'transfer' && !REASONS[type].includes(reason)) throw { code: 'REASON_NOT_OF_TYPE', params: { document } };
   if (type !== 'transfer' && CORRECTIONS[reason] && !callerMay('erp_post_correction'))
-    throw { code: 'REASON_NOT_ALLOWED', params: { reason: CORRECTIONS[reason] } };
+    throw { code: 'REASON_NOT_ALLOWED' };
   if (type !== 'transfer' && reason === 'other' && !(movement.note || '').trim()) throw { code: 'NOTE_MISSING', params: { document } };
 
   const from = type === 'receipt' ? null : movement.from_warehouse;
@@ -61,8 +61,11 @@ const read = async () => {
   return { today, date, lines, rows, unused: UNUSED_FIELDS[type].filter((field) => movement[field] != null) };
 };
 
-// Goods that come in may need a balance row. A movement that is refused gets none, or its item could not be deleted any more.
-if (ctx.record.status === 'draft' && ctx.record.movement_type !== 'issue') {
+// Goods that come in may need a balance row. What goes out of a batch may need the lock row of its item, when the batch came in before there were such
+// rows. A movement that is refused gets none, or its item could not be deleted any more.
+const needsBalances = async () =>
+  ctx.record.movement_type !== 'issue' || Boolean(await Line.findOne({ where: { stock_movement: id, batch: { $ne: null } }, fields: ['id'] }));
+if (ctx.record.status === 'draft' && (await needsBalances())) {
   const draft = await read().catch((refusal) => { if (refusal && refusal.code) return null; throw refusal; });
   if (draft) await createMissingBalances(draft.rows);
 }

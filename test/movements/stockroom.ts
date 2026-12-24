@@ -35,7 +35,7 @@ type Rows = (object: string, where?: Record<string, unknown>) => Promise<Record<
  * the work unless someone else is named.
  */
 export const stockroom = (company: Company, call: Call, rows: Rows) => {
-  const ids: Record<string, string> = { ...company.items, ...company.warehouses };
+  const ids: Record<string, string> = { ...company.items, ...company.warehouses, ...company.customers, ...company.suppliers };
   const codes = new Map(Object.entries(ids).map(([code, id]) => [id, code]));
   const know = (code: string, id: string) => {
     ids[code] = id;
@@ -169,7 +169,7 @@ export const stockroom = (company: Company, call: Call, rows: Rows) => {
 export type Stockroom = ReturnType<typeof stockroom>;
 
 // Each before what it names.
-const EMPTIED = ['erp_stock_count_line', 'erp_stock_ledger', 'erp_stock_balance', 'erp_stock_count', 'erp_stock_movement_line', 'erp_stock_movement', 'erp_stock_closing', 'erp_batch', 'erp_supplier', 'erp_customer'];
+const EMPTIED = ['erp_delivery_line', 'erp_delivery', 'erp_purchase_receipt_line', 'erp_purchase_receipt', 'erp_purchase_order_line', 'erp_purchase_order', 'erp_sales_order_line', 'erp_sales_order', 'erp_sales_price', 'erp_supplier_item', 'erp_customer_address', 'erp_stock_count_line', 'erp_stock_ledger', 'erp_stock_balance', 'erp_stock_count', 'erp_stock_movement_line', 'erp_stock_movement', 'erp_stock_closing', 'erp_batch', 'erp_supplier', 'erp_customer'];
 
 /** The stockroom in this process, on an empty database. A test may add to the app what only it needs, such as a permission set. */
 export const openStockroom = async (app: Parameters<typeof bootStack>[0] = config) => {
@@ -189,7 +189,9 @@ export const openStockroom = async (app: Parameters<typeof bootStack>[0] = confi
   /** Every example starts with empty stock and no closing. Nobody can delete these in the app, so the test does it beneath the app. */
   const empty = async () => {
     const engine = stack.kernel.getService<any>('objectql');
-    for (const object of EMPTIED) await engine.delete(object, { where: { id: { $ne: null } }, multi: true, context: { isSystem: true } });
+    // Those of the examples stay, as the items and the warehouses do.
+    const kept = [...Object.values(company.customers), ...Object.values(company.suppliers)];
+    for (const object of EMPTIED) await engine.delete(object, { where: { id: { $nin: kept } }, multi: true, context: { isSystem: true } });
     // An example that changed the box has changed it for its own story only.
     await room.unitHolds('SCREW', UNITS.box, 200);
   };
@@ -197,8 +199,8 @@ export const openStockroom = async (app: Parameters<typeof bootStack>[0] = confi
 };
 
 /** The stockroom in the built app on PostgreSQL, for what several people do at once. */
-export const runStockroom = async () => {
-  const app = await startApp('objectstack.config.ts');
+export const runStockroom = async (configFile = 'objectstack.config.ts') => {
+  const app = await startApp(configFile);
   const company = await runCompany(app);
   const call: Call = (as, method, path, body) => (typeof as === 'string' ? company.users[as] : as).call(method, path, body);
   const rows: Rows = async (object, where = {}) => {

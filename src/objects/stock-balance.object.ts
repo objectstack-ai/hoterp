@@ -1,6 +1,7 @@
 import { F } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 import { QUANTITY } from './quantity.js';
+import { storedItemCode } from './stored-item-code.js';
 
 /** A row stays when its stock is used up. The pages of an item, a warehouse and a batch leave it out, as the list does. */
 const IN_STOCK = { on_hand: { $ne: 0 } };
@@ -38,7 +39,7 @@ export const StockBalance = ObjectSchema.create({
     },
     // An item is shown by its name with the code beside it. A copy, because a list is sorted by a stored column of its own object only.
     // Posting writes it with a new row, and an item whose code changes writes it again.
-    item_code: { type: 'text', label: 'Item Code', required: true, readonly: true },
+    item_code: { ...storedItemCode, required: true },
     warehouse: {
       type: 'lookup',
       label: 'Warehouse',

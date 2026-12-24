@@ -146,7 +146,7 @@ describe('Counting with several people at once', () => {
       expect(await inMain(desk)).toBe(100);
       const marked = (await room.toCountAgain())[`${desk} MAIN`];
       if (posted.ok) {
-        expect(moved.data).toMatchObject({ outcome: 'count_again', count_again: `${desk} in MAIN (${count.number})` });
+        expect(moved.data).toMatchObject({ outcome: 'count_again', count_again: `${desk} @ MAIN (${count.number})` });
         expect(marked).toBe(count.number);
       } else {
         expect(posted.code).toBe('COUNT_AGAIN');

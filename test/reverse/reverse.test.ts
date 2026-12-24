@@ -307,7 +307,7 @@ describe('Reversing opening stock, found goods and scrap', () => {
       const found = await room.receive('MAIN', [{ item: 'DESK', quantity: 5 }], { reason: 'found' });
       const purchase = await room.receive('MAIN', [{ item: 'DESK', quantity: 2 }]);
       expect(await reverse(found.id, {}, 'seesCosts')).toMatchObject({
-        code: 'REASON_NOT_ALLOWED', message: 'Only a stock manager reverses a movement with the reason Found.',
+        code: 'REASON_NOT_ALLOWED', message: 'Only a stock manager reverses a movement with the reason Opening Stock, Found, Scrap or Other.',
       });
       expect(await room.status(found.id)).toBe('posted');
       expect(await reverse(purchase.id, {}, 'seesCosts')).toMatchObject({ ok: true });

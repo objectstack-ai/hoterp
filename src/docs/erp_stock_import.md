@@ -29,7 +29,8 @@ added again, see [Opening Stock](#opening-stock).
 already exists*.
 
 **Import in this order**, because each names what came before: item groups, items, other units, warehouses, batches, opening stock.
-Customers and suppliers can come at any time.
+Customers can come at any time, suppliers too unless your items name them. Sales prices and what suppliers ask come after items, units,
+customers and suppliers: see [Importing Prices](./erp_orders_prices.md#importing-prices).
 
 ## Decimal Commas
 
@@ -64,6 +65,8 @@ GLUE-PVA,White Glue,,kg,3,yes,,,yes
   and units of your own are always written with their code: see [Codes of Units](./erp_stock_master_data.md#codes-of-units).
 - **When HotERP does not know a unit**, the row is refused with *Base Unit: The database rejected this row (a value may be invalid or
   already in use).* The message does not name the word. Look at **Base Unit** in that row and write another word, or the code.
+- Three more columns are there if you need them. **Kind** is *Stock* or *Service*, and left empty it is stock. **Preferred Supplier** is the
+  code of a supplier who is there already. **May Exceed the Order By** is a percentage without the sign, such as `2.5`.
 - **Decimals** and **Kept in Batches** cannot change once an item has moved. Check them before you load your stock.
 
 ## Other Units

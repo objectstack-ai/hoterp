@@ -43,3 +43,38 @@ export const loadVolume = async ({ database }: RunningApp) => {
     warehouse: (code: string) => `volume-w${code.slice(1)}`,
   };
 };
+
+const ORDERS = 5_000;
+const LINES_PER_ORDER = 20;
+/** What the 5,000 waiting lines want of each item in `W5`, and what of it is reserved for them: all that is there. */
+const WAITS_FOR = 150;
+const IN_STOCK = 100;
+
+/**
+ * On top of `loadVolume`, the orders the speed of stage 2 is measured with: 5,000 sales orders of 20 lines. Of these 100,000 lines 5,000 wait: the
+ * first 250 orders are confirmed and want 150 of the items `V00001` to `V05000` in `W5`, one line for each item, where 100 are on hand and all are
+ * reserved for them. The other orders are confirmed, delivered and have nothing open; their items and warehouses are spread over the volume.
+ * Orders are `VO00001` to `VO05000`. Written past the app, like the volume.
+ */
+export const loadOrders = async ({ database }: RunningApp) => {
+  const [{ stamp }] = await database.query<{ stamp: string }>(
+    `select concat_ws(', ', quote_literal(organization_id), quote_literal(keeper), quote_literal(keeper)) as stamp from erp_warehouse where id = 'volume-w1'`,
+  );
+  await database.query(`
+    insert into erp_customer (id, organization_id, created_by, updated_by, code, name, active) values ('volume-c', ${stamp}, 'VOLUME', 'Volume', true)`);
+  await database.query(`
+    insert into erp_sales_order (id, organization_id, created_by, updated_by, order_number, customer, order_date, currency, warehouse, reserve_stock, status, delivered,
+      revision, first_confirmed_at, last_line_number, created_at)
+    select 'volume-o' || o, ${stamp}, 'VO' || lpad(o::text, 5, '0'), 'volume-c', day, 'USD', 'volume-w5', 'when_confirmed', 'confirmed',
+      case when o <= 250 then 'nothing' else 'all' end, 1, day, ${LINES_PER_ORDER}, day
+    from generate_series(1, ${ORDERS}) o, lateral (select now() - (${ORDERS} - o) * interval '1 hour' as day) d`);
+  await database.query(`
+    insert into erp_sales_order_line (id, organization_id, created_by, updated_by, sales_order, customer, line_number, item, warehouse, quantity, unit, base_unit,
+      base_units_per_unit, base_quantity, price, discount, amount, promised_on, confirmed, ordered_quantity, delivered_quantity, returned_quantity,
+      to_replace_quantity, open_quantity, billed_quantity, reserved_quantity)
+    select 'volume-ol' || o || '-' || n, ${stamp}, 'volume-o' || o, 'volume-c', n, 'volume-i' || ((o - 1) * ${LINES_PER_ORDER} + n - 1) % ${ITEMS} + 1,
+      'volume-w' || case when waits then 5 else o % 4 + 1 end, ${WAITS_FOR}, 'H87', 'H87', 1, ${WAITS_FOR}, 10, 0, ${WAITS_FOR * 10}, current_date + o % 60, true,
+      ${WAITS_FOR}, case when waits then 0 else ${WAITS_FOR} end, 0, 0, case when waits then ${WAITS_FOR} else 0 end, 0, case when waits then ${IN_STOCK} else 0 end
+    from generate_series(1, ${ORDERS}) o, generate_series(1, ${LINES_PER_ORDER}) n, lateral (select (o - 1) * ${LINES_PER_ORDER} + n <= 5000 as waits) w`);
+  await database.query('analyze');
+};

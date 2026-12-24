@@ -1,5 +1,8 @@
+import { MORE, ORDER_REFUSALS } from './order-refusals.js';
+
 /**
- * Every refusal of stage 1, by rule of docs/stages/01/design.md: the one place where their sentences are written.
+ * Every refusal of stage 1, by rule of docs/stages/01/design.md: the one place where their sentences are written. Those of stage 2
+ * are in `order-refusals.ts`.
  * A body throws `{ code, params }`, and the platform answers with the sentence; `refusals(…)` puts the ones a body can throw
  * on its action, hook or job.
  *
@@ -9,18 +12,21 @@
  * What a body passes:
  * - `item`, `warehouse`, `batch`, `document`: what a person reads (item code, warehouse code, batch number, document number), never an id;
  * - `line`: the line's number; quantities and dates: as text, already in the item's decimals or as YYYY-MM-DD;
- * - `items`: several items as one text, each with its batch in brackets, separated by commas. Every one that is wrong, not the first.
+ * - `items`, `units`: several codes as one text, separated by commas, a batch in brackets behind its item: 'DESK, GLUE (L1)'. Every one that is
+ *   wrong, not the first.
+ *
+ * ⛔ Code never joins words, and passes no label: neither can be translated. Where more than a name is to be said of each of several things, each
+ * is a reason with a sentence of its own, and `refuseAll` throws them.
  */
 const REFUSALS = {
   // What an action checks for itself (Who may do what)
   DOCUMENT_NOT_FOUND: { message: 'This document no longer exists, or you may not see it.', status: 404 },
   NOT_ALLOWED: { message: 'You may not do this. Ask an administrator for the permission.', status: 403 },
   REASON_NOT_ALLOWED: {
-    message: 'Only a stock manager posts a movement with the reason {{reason}}.',
+    message: 'Only a stock manager posts a movement with the reason Opening Stock, Found, Scrap or Other.',
     status: 403,
-    params: ['reason'],
     reasons: {
-      reversing: { message: 'Only a stock manager reverses a movement with the reason {{reason}}.' },
+      reversing: { message: 'Only a stock manager reverses a movement with the reason Opening Stock, Found, Scrap or Other.' },
     },
   },
   // Two people change a draft at once, one the type and one the reason or the warehouse
@@ -30,7 +36,12 @@ const REFUSALS = {
     status: 400,
     params: ['document'],
   },
-  WAREHOUSE_MISSING: { message: '{{document}} has no warehouse. Choose one, then post it.', status: 409, params: ['document'] },
+  WAREHOUSE_MISSING: {
+    message: '{{document}} has no warehouse. Choose one, then post it.',
+    status: 409,
+    params: ['document'],
+    reasons: { filling: { message: '{{document}} has no warehouse. Choose one, then fill in the batches.' } },
+  },
 
   // 1, 2: quantities and units
   QUANTITY_NOT_ABOVE_ZERO: {
@@ -43,10 +54,15 @@ const REFUSALS = {
     status: 400,
     params: ['line', 'item', 'unit', 'units'],
     reasons: {
-      // units: 'H87 (piece), XBX (box)'
+      // units: 'H87, XBX'
       entered: {
         message:
           'Line {{line}}: {{unit}} is not the code of a unit of {{item}}. Under Unit, enter one of these codes: {{units}}. If the unit is missing, ask whoever keeps the items to add it.',
+      },
+      // The same on a price or a supplier item, which has no lines
+      price: {
+        message:
+          '{{unit}} is not the code of a unit of {{item}}. Under Unit, enter one of these codes: {{units}}. If the unit is missing, ask whoever keeps the items to add it.',
       },
     },
   },
@@ -101,7 +117,7 @@ const REFUSALS = {
     params: ['item'],
   },
   ITEM_CODE_ON_TOO_MANY_ROWS: {
-    message: 'The code of {{item}} cannot change, because its stock and reorder levels together are more than 1,000 rows, and each holds the code.',
+    message: 'The code of {{item}} cannot change, because its stock, reorder levels, prices and supplier items together are more than 1,000 rows, and each holds the code.',
     status: 409,
     params: ['item'],
   },
@@ -113,13 +129,13 @@ const REFUSALS = {
 
   // 6, 7: never negative, lines of one item, warehouse and batch taken together
   NOT_ENOUGH_STOCK: {
-    message: 'Not enough {{item}} in {{warehouse}}: {{asked}} asked, {{on_hand}} on hand.',
+    message: 'Nothing was posted.',
     status: 409,
-    params: ['item', 'warehouse', 'asked', 'on_hand', 'batch', 'items'],
+    params: ['item', 'warehouse', 'asked', 'on_hand', 'batch', 'count'],
     reasons: {
-      // items: 'DESK (11 asked, 10 on hand) in MAIN, GLUE L1 (2 asked, 0 on hand) in SHOP'
-      several: { message: 'Not enough stock: {{items}}.' },
+      item: { message: 'Not enough {{item}} in {{warehouse}}: {{asked}} asked, {{on_hand}} on hand.' },
       batch: { message: 'Not enough {{item}} of batch {{batch}} in {{warehouse}}: {{asked}} asked, {{on_hand}} on hand.' },
+      more: MORE,
     },
   },
 
@@ -211,13 +227,13 @@ const REFUSALS = {
 
   // 14: enough stock on every day since
   NOT_ENOUGH_STOCK_THEN: {
-    message: 'Not enough {{item}} in {{warehouse}} on {{date}}: that day would end with {{ending}}.',
+    message: 'Nothing was posted.',
     status: 409,
-    params: ['item', 'warehouse', 'date', 'ending', 'batch', 'items'],
+    params: ['item', 'warehouse', 'date', 'ending', 'batch', 'count'],
     reasons: {
-      // items: 'DESK (2026-12-03 would end with -2) in MAIN, GLUE L1 (2026-12-05 would end with -1) in SHOP'
-      several: { message: 'Not enough stock on past days: {{items}}.' },
+      item: { message: 'Not enough {{item}} in {{warehouse}} on {{date}}: that day would end with {{ending}}.' },
       batch: { message: 'Not enough {{item}} of batch {{batch}} in {{warehouse}} on {{date}}: that day would end with {{ending}}.' },
+      more: MORE,
     },
   },
 
@@ -266,6 +282,7 @@ const REFUSALS = {
   NOTHING_TO_FILL: {
     message: 'Batches are filled in on a draft issue or transfer only.',
     status: 409,
+    reasons: { returned: { message: 'What comes back has the batch it left with. Batches are filled in on a delivery only.' } },
   },
 
   // 18: reversing
@@ -274,6 +291,9 @@ const REFUSALS = {
     message: '{{document}} reverses another movement and cannot be reversed itself. Enter the movement again.',
     status: 409,
     params: ['document'],
+    reasons: {
+      goods: { message: '{{document}} reverses another document and cannot be reversed itself. Receive or deliver the goods again.' },
+    },
   },
   REVERSED_TOO_EARLY: {
     message: '{{document}} is dated {{document_date}}. Its reversal cannot be dated earlier.',
@@ -306,7 +326,15 @@ const REFUSALS = {
   },
 
   // 21 to 23: posting a count
-  LINE_STAYS: { message: 'A line does not move to another count. Delete it here and add it there.', status: 409 },
+  LINE_STAYS: {
+    message: 'A line does not move to another count. Delete it here and add it there.',
+    status: 409,
+    reasons: {
+      order: { message: 'A line does not move to another order. Delete it here and add it there.' },
+      receipt: { message: 'A line does not move to another receipt. Delete it here and add it there.' },
+      delivery: { message: 'A line does not move to another delivery. Delete it here and add it there.' },
+    },
+  },
   WAREHOUSE_STAYS: {
     message: '{{document}} has counted quantities, so its warehouse stays. Start a new count for the other warehouse.',
     status: 409,
@@ -318,17 +346,20 @@ const REFUSALS = {
   },
   NOTHING_COUNTED: { message: 'Nothing has been counted on {{document}} yet.', status: 400, params: ['document'] },
   COUNT_AGAIN: {
-    message: 'Count again in {{warehouse}}, because its stock was counted or corrected, or a late movement was entered, since: {{items}}.',
+    message: 'Count these again in {{warehouse}}.',
     status: 409,
-    params: ['warehouse', 'items'],
+    params: ['warehouse', 'items', 'item', 'date', 'count'],
     reasons: {
+      since: { message: 'Count again in {{warehouse}}, because its stock was counted or corrected, or a late movement was entered, since: {{items}}.' },
       negative: {
         message: 'Count again in {{warehouse}}, because more is missing than is still on hand: {{items}}.',
       },
-      // items: 'DESK on 2026-12-03, GLUE (L1) on 2026-12-05'
+      // One line, and one of several. item: 'GLUE (L1)'
       negative_then: {
-        message: 'Count again in {{warehouse}}, because more is missing than there was at the end of a past day: {{items}}.',
+        message: 'Count again in {{warehouse}}, because more is missing than there was at the end of a past day: {{item}} on {{date}}.',
       },
+      then: { message: '{{item}}: more is missing than there was at the end of {{date}}.' },
+      more: MORE,
     },
   },
 
@@ -363,6 +394,7 @@ const REFUSALS = {
       through: { message: '{{group}} cannot belong to {{parent}}, because {{parent}} already belongs to {{group}}, directly or through other groups.' },
     },
   },
+  ...ORDER_REFUSALS,
 } satisfies Record<string, { message: string; status: number; params?: string[]; reasons?: Record<string, { message: string }> }>;
 
 export type RefusalCode = keyof typeof REFUSALS;
@@ -370,3 +402,39 @@ export type RefusalCode = keyof typeof REFUSALS;
 /** The refusals a body can throw, as its action, hook or job declares them. */
 export const refusals = <C extends RefusalCode>(...codes: C[]) =>
   Object.fromEntries(codes.map((code) => [code, REFUSALS[code]])) as { [K in C]: (typeof REFUSALS)[K] };
+
+/** What a body hands `refuseAll`. */
+export interface Finding {
+  /** One of the code's `reasons`. Its sentence is a line. */
+  reason: string;
+  params?: Record<string, string>;
+}
+
+/**
+ * Throws all that was found wrong, which is one thing at least, each by a reason of the code. The source text is part of the posting routine; a body without that
+ * routine puts it in front of its own source. ⛔ Never copy it by hand.
+ *
+ * ```ts
+ * refuseAll(code: RefusalCode, found: Finding[], params?: Record<string, string>, alone?: string | null): never
+ * ```
+ *
+ * The reader gets a line for each, at most five and then how many more, and at the end the code's own `message`, which says what follows
+ * and is filled from `params`:
+ *
+ *     Not enough DESK in MAIN: 11 asked, 10 on hand.
+ *     Not enough GLUE of batch L1 in SHOP: 6.000 asked, 5.000 on hand.
+ *     Nothing was posted.
+ *
+ * One thing alone is thrown as its `reason`, and the reader gets that one sentence. Where the line does not say enough by itself, `alone` names the
+ * reason that does. Where no sentence is written for one, `alone` is null: the line and the `message` say it together.
+ *
+ * A code that is thrown so has the reason `more` and the param `count`.
+ */
+export const REFUSE_ALL = `
+const refuseAll = (code, found, params = {}, alone = found[0].reason) => {
+  if (found.length === 1 && alone) throw { code, reason: alone, params: { ...params, ...found[0].params } };
+  const lines = found.slice(0, 5).map((one) => ({ reason: one.reason, params: { ...params, ...one.params } }));
+  if (found.length > 5) lines.push({ reason: 'more', params: { count: String(found.length - 5) } });
+  throw { code, params, reasons: lines };
+};
+`;

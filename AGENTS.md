@@ -68,6 +68,9 @@ a file in its layout or a connection to it (product owner's decision, 2026-12-24
 10. **The default record page and form first.** An authored one states in the file which business need the default cannot meet.
 11. **Every change ships complete**: English labels and help text with their Simplified Chinese (see *Language*), permissions, a
     phone-usable screen, demo data, and the user docs it affects, in the same PR.
+12. **Code never joins words.** Several findings are thrown as `reasons`, one declared sentence each: `refuseAll` in
+    `src/posting/refusals.ts`. Text kept in a record comes from `ctx.text`. A parameter is a code, a number, a date, or names joined by
+    `, `, ⛔ never a label.
 
 ## Testing
 

@@ -1,6 +1,7 @@
+import { P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 
-/** Something that is kept in stock. Services come with the first document that needs them, in stage 2. */
+/** Something that is kept in stock, or a service, which never is (rule 50). An item from before there were services has no kind and counts as stock. */
 export const Item = ObjectSchema.create({
   name: 'erp_item',
   label: 'Item',
@@ -13,22 +14,42 @@ export const Item = ObjectSchema.create({
   imageField: 'picture',
   highlightFields: ['code', 'name', 'item_group', 'base_unit', 'active'],
   searchableFields: ['code', 'name', 'barcode'],
-  relatedLists: ['erp_stock_balance', 'erp_stock_ledger', 'erp_batch', 'erp_reorder_level'],
+  relatedLists: [
+    'erp_stock_balance',
+    'erp_stock_ledger',
+    'erp_batch',
+    'erp_reorder_level',
+    'erp_sales_order_line',
+    'erp_purchase_order_line',
+    'erp_sales_price',
+    'erp_supplier_item',
+  ],
   fieldGroups: [
     { key: 'item', label: 'Item', fields: ['code', 'name', 'item_group', 'barcode', 'active', 'picture', 'description'] },
-    { key: 'stock', label: 'How It Is Kept', fields: ['base_unit', 'decimals', 'batch_tracked'] },
+    { key: 'stock', label: 'How It Is Kept', fields: ['kind', 'base_unit', 'decimals', 'batch_tracked'] },
+    { key: 'trade', label: 'Buying and Selling', fields: ['preferred_supplier', 'may_exceed_percent'] },
     { key: 'units', label: 'Other Units', relatedList: 'erp_item_unit' },
   ],
   fields: {
     code: { type: 'text', label: 'Code', required: true, unique: 'organization', maxLength: 50 },
     name: { type: 'text', label: 'Name', required: true, maxLength: 200 },
     item_group: { type: 'lookup', label: 'Group', reference: 'erp_item_group', deleteBehavior: 'restrict' },
+    kind: {
+      type: 'select',
+      label: 'Kind',
+      defaultValue: 'stock',
+      options: [
+        { value: 'stock', label: 'Stock', color: 'blue' },
+        { value: 'service', label: 'Service', color: 'purple' },
+      ],
+      inlineHelpText: 'A service is bought and sold but never in stock. The kind cannot change once an order names the item.',
+    },
     base_unit: {
       type: 'text',
       label: 'Base Unit',
       required: true,
       unitConfig: { unitMode: 'code' },
-      inlineHelpText: 'Stock is kept in this unit. It cannot change once the item has moved.',
+      inlineHelpText: 'Stock is kept in this unit. It cannot change once the item has moved or an order names it.',
     },
     decimals: {
       type: 'number',
@@ -46,6 +67,27 @@ export const Item = ObjectSchema.create({
       defaultValue: false,
       inlineHelpText: 'Every receipt, issue and count then names the batch.',
     },
+    preferred_supplier: {
+      type: 'lookup',
+      label: 'Preferred Supplier',
+      reference: 'erp_supplier',
+      deleteBehavior: 'set_null',
+      descriptionField: 'code',
+      lookupFilters: [{ field: 'active', operator: 'eq', value: true }],
+      relatedList: false,
+      inlineHelpText: 'From whom it is ordered when it runs low.',
+    },
+    may_exceed_percent: {
+      type: 'percent',
+      label: 'May Exceed the Order By',
+      precision: 5,
+      scale: 2,
+      min: 0,
+      max: 100,
+      defaultValue: 0,
+      percentDisplay: 'plain',
+      inlineHelpText: 'How much more than ordered may be received or delivered, in percent.',
+    },
     barcode: { type: 'text', label: 'Barcode', unique: 'organization', maxLength: 100 },
     picture: { type: 'image', label: 'Picture' },
     description: { type: 'textarea', label: 'Description', maxLength: 4000 },
@@ -56,4 +98,12 @@ export const Item = ObjectSchema.create({
       inlineHelpText: 'An inactive item can still be issued, moved and counted, but no longer received.',
     },
   },
+  validations: [
+    {
+      name: 'erp_service_not_in_batches',
+      type: 'script',
+      condition: P`record.kind == 'service' && record.batch_tracked == true`,
+      message: 'A service is never in stock, so it is not kept in batches. Untick Kept in Batches, or choose the kind Stock.',
+    },
+  ],
 });

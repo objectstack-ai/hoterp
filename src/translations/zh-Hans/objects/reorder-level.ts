@@ -1,5 +1,9 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
+import { OrderLowStock } from '../../../actions/index.js';
+import { refusalsOf } from '../refusals.js';
 import { atMostFiveDecimals } from '../words.js';
+
+const order = { erp_order_low_stock: { label: '订购' } };
 
 export const erp_reorder_level: ObjectTranslationData = {
   label: '补货设置',
@@ -10,20 +14,43 @@ export const erp_reorder_level: ObjectTranslationData = {
     item: { label: '物料' },
     item_code: { label: '物料编码' },
     warehouse: { label: '仓库' },
-    minimum: { label: '最低库存', help: '按物料的基本单位填写。可用数量低于它就是低库存。' },
+    minimum: { label: '最低库存', help: '按物料的基本单位填写。预计数量低于它就是低库存。' },
     target: { label: '目标库存', help: '补货时补到这个数量。' },
     unit: { label: '单位' },
     is_low: { label: '低库存' },
     usable_quantity: { label: '可用数量', help: '该仓库的现有库存，不含已到期的批次。' },
-    suggested_quantity: { label: '建议订货量', help: '目标库存减去可用数量。库存不低时为空。' },
+    projected_quantity: { label: '预计数量', help: '可用数量，加上供应商还没有送来的，减去还要发给客户的。' },
+    suggested_quantity: { label: '建议订货量', help: '目标库存减去预计数量。库存不低时为空。' },
     low_since: { label: '低库存开始时间', help: '每小时检查一次，这是最先发现低库存的那次检查。' },
     checked_at: { label: '结果未变起始时间', help: '从那时起，每小时检查的结果都相同。' },
+  },
+  _actions: {
+    erp_order_low_stock: {
+      label: '订购',
+      description: '为低库存的物料生成采购订单草稿，每个供应商一张。草稿中已有的数量不会重复订购。',
+      submitText: '订购',
+      resultDialog: {
+        title: '采购订单草稿',
+        description: '请在“采购订单”中核对，然后确认。',
+        acknowledge: '关闭',
+        fields: { on_drafts: '未重复订购：草稿中已有', no_supplier: '未订购：没有启用的首选供应商', not_low: '未订购：库存不低' },
+        columns: { made: { order: '单号', supplier: '供应商', lines: '行数' }, on_drafts: { item: '物料', warehouse: '仓库', drafts: '草稿' } },
+      },
+      params: { supplier: { label: '供应商', helpText: '留空时，每种物料向它的首选供应商订购。' } },
+      refusals: refusalsOf(OrderLowStock),
+    },
   },
   _validations: {
     erp_minimum_decimals: atMostFiveDecimals('最低库存'),
     erp_target_decimals: atMostFiveDecimals('目标库存'),
     erp_target_not_below_minimum: { message: '目标库存低于最低库存。请填写不低于最低库存的数量。' },
   },
-  _views: { default: { label: '全部补货设置' }, running_low: { label: '低库存' } },
+  _views: {
+    default: {
+      label: '全部补货设置',
+      bulkActions: { ...order, delete: { label: '删除', confirmText: '确定删除 {{ count }} 条补货设置？' } },
+    },
+    running_low: { label: '低库存', bulkActions: order },
+  },
   _sections: { level: { label: '补货设置' }, last_check: { label: '最近检查' } },
 };

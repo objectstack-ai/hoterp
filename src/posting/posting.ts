@@ -1,14 +1,15 @@
 import { CORRECTIONS } from '../objects/stock-reasons.js';
 import { DAYS } from './days.js';
 import { QUANTITIES } from './quantities.js';
-import type { RefusalCode } from './refusals.js';
+import { REFUSE_ALL, type RefusalCode } from './refusals.js';
+import { RESERVED, type Place, type Release } from './reserved.js';
 
 /**
  * The one posting routine. Only it writes `erp_stock_balance` and `erp_stock_ledger`.
  *
  * A body runs in a sandbox and cannot import, so the routine is a source text. `postingBody(source)` puts it in front of the
  * source of an action when the app is built, and that source calls its functions. ⛔ Never copy it by hand. The functions of
- * `quantities.ts` and `days.ts` stand in front of it, and `lines.ts` has the checks of a document's lines.
+ * `quantities.ts` and `days.ts` and `refuseAll` of `refusals.ts` stand in front of it, and `lines.ts` has the checks of a document's lines.
  *
  * ```ts
  * body: postingBody(`
@@ -22,7 +23,8 @@ import type { RefusalCode } from './refusals.js';
  * `),
  * ```
  *
- * The types below describe what they take. The order of the writes is in docs/stages/01/design.md.
+ * The types below describe what they take. The order of the writes is in docs/stages/01/design.md, and in
+ * docs/stages/02/design.md for what reserves stock or takes it out.
  *
  * An action that inserts movement lines (Copy, Reverse, Fill in batches) gives them `base_units_per_unit` and `base_quantity`, so that the
  * line hook does not start a sandbox for each. ⚠ It then has to do what the hook does: set `line_number`, and write the
@@ -30,34 +32,50 @@ import type { RefusalCode } from './refusals.js';
  * movement is numbered from `last_line_number` on. The lines of a reversal keep the numbers of the original (rule 18).
  */
 export interface PostingRoutine {
-  /** Rule 11: refuses the first warehouse that is inactive. `reason` is the refusal's, such as `reversing`. */
+  /** Rule 11: refuses the first warehouse that is inactive, in the order in which `byId` was asked for them. `reason` is the refusal's, such as `reversing`. */
   refuseInactive(warehouses: Map<string, Record<string, unknown>>, reason?: string): void;
   /** Rule 12: refuses a date after today. Both are YYYY-MM-DD. */
   refuseFuture(date: string, today: string): void;
   /**
    * Creates, at zero, the balance rows that do not exist yet and that goods are to come into or were counted for. Runs before the
    * transaction: inside it, two first receipts collide. Where nothing was ever on hand and something is to go out, no row is needed to
-   * refuse it.
+   * refuse it. The lock row of an item comes with the first row of one of its batches, and those of `locks` are created too.
    */
-  createMissingBalances(rows: PostingRow[]): Promise<void>;
+  createMissingBalances(rows: PostingRow[], locks?: Lock[]): Promise<void>;
+  /**
+   * Step 3 for who reserves and posts nothing: writes the lock rows of these places, unchanged, in the order of their ids. Until the transaction
+   * ends nobody else reserves or takes out what is there. Read what is usable and reserved after it. Before the transaction:
+   * `createMissingBalances([], locks)`.
+   */
+  lockStock(locks: Lock[], today: string): Promise<void>;
   /**
    * Runs inside the caller's transaction and throws a refusal, which rolls everything back. Rules 6, 7, 13, 14 and 22a are applied here, and
-   * that the items are still kept in the unit, the decimals and the batches of the rows.
-   * A refusal for missing stock names every balance that is short, not the first: all of them are looked at before it is thrown.
+   * that the items are still kept in the unit, the decimals and the batches of the rows, and that none has become a service (rule 50).
+   * A refusal for missing stock names the balances that are short, not only the first: all of them are looked at before it is thrown.
    * Answers the balances whose last counting this posting has overtaken, each with its `last_stocktake`: rule 22a.
    */
   postRows(posting: Posting): Promise<Overtaken[]>;
-  /** The action's answer for them: `{ outcome: 'count_again', count_again: 'DESK in MAIN (SC-000001)' }`, or nothing when there are none. */
+  /** The action's answer for them: `{ outcome: 'count_again', count_again: 'DESK @ MAIN (SC-000001)' }`, or nothing when there are none. */
   countAgainAnswer(overtaken: Overtaken[]): Promise<{ outcome?: 'count_again'; count_again?: string }>;
   /**
    * For an action, whose body has the system's rights: whether its caller holds a capability, such as `erp_post_correction`. The
    * platform gives the body their list; objectstack-ai/objectstack#44291 is to document it. A hook does not get one.
    */
   callerMay(capability: string): boolean;
-  /** The labels of the reasons that are corrections, by value: who may post what, and rule 22. */
-  CORRECTIONS: Record<string, string>;
-  /** The records of an object with these ids, in a Map. All their fields when none are named. */
+  /** The reasons that are corrections, by value: who may post what, and rule 22. */
+  CORRECTIONS: Record<string, true>;
+  /** The records of an object with these ids, in a Map and in the order of the ids. All their fields when none are named. */
   byId(object: string, ids: (string | null)[], fields?: string[]): Promise<Map<string, Record<string, unknown>>>;
+}
+
+/**
+ * A place whose reservations are to stay as they are until the transaction ends (docs/stages/02/design.md, *Order of writes*). The lock is the
+ * balance row without batch: of an item without batches the stock itself, of one with batches a row that always stays at zero and that is shown,
+ * loaded and counted nowhere.
+ */
+export interface Lock extends Place {
+  /** The item's base unit. */
+  unit: string;
 }
 
 export type Overtaken = Pick<PostingRow, 'item' | 'warehouse' | 'batch'> & { last_stocktake: string };
@@ -66,12 +84,22 @@ export interface Posting {
   /** The day it is where the company is, YYYY-MM-DD. */
   today: string;
   /**
-   * The date of the document, YYYY-MM-DD: a closed period refuses it also when it has no rows. Without it only the dates of the rows that
-   * the ledger gets are looked at. That is right for a count, which has a date for each line, and for no other document.
+   * The date of the document, YYYY-MM-DD: a closed period refuses it also when it has no rows. With `null` only the dates of the rows that
+   * the ledger gets are looked at. That is right for a count, which has a date for each line, and for no other document. ⛔ Leaving it out
+   * fails: a delivery with services only would pass a closed day, and nobody would be told.
    */
-  date?: string;
+  date: string | null;
   /** One for each ledger row, in the order they are to be written, and those with a quantity of zero. Those of one balance have one date. */
   rows: PostingRow[];
+  /** What a posting that takes nothing out reserves for a sales order line (rule 45): its places are locked too. What goes out of a batch is by itself. */
+  locks?: Lock[];
+  /** What the document gives back of its own reservations, for rule 42. */
+  releases?: Release[];
+  /**
+   * Runs last, with the posting time that the ledger rows got: for the field *Posted At* of the document. Also when there are no rows, as for a delivery
+   * of services.
+   */
+  atPosting?(posted_at: string): Promise<void>;
   /**
    * What only this kind of document checks and what has to see the ledger as nobody can change it any more, such as rules 20 and
    * 22 for a count. Runs after the balances are written and before the ledger rows are. Throws to refuse. A reversal is itself written here,
@@ -149,18 +177,22 @@ export const POSTING_REFUSALS = [
   'PERIOD_CLOSED',
   'STOCK_BUSY',
   'ITEM_CHANGED',
+  'SERVICE_NOT_IN_STOCK',
+  'RESERVED_FOR_OTHERS',
 ] satisfies RefusalCode[];
 
 const POSTING_ROUTINE = `
-const CORRECTIONS = ${JSON.stringify(Object.fromEntries(CORRECTIONS.map(({ value, label }) => [value, label])))};
+const CORRECTIONS = ${JSON.stringify(Object.fromEntries(CORRECTIONS.map(({ value }) => [value, true])))};
 const callerMay = (capability) => (ctx.user?.systemPermissions ?? []).includes(capability);
 const inChunks = (list, size) => Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, (i + 1) * size));
 const byId = async (object, ids, fields) => {
+  const wanted = [...new Set(ids.filter(Boolean))];
   const found = new Map();
-  for (const some of inChunks([...new Set(ids.filter(Boolean))], 100))
+  for (const some of inChunks(wanted, 100))
     for (const record of await ctx.api.object(object).find({ where: { id: { $in: some } }, limit: 100, ...(fields ? { fields: ['id', ...fields] } : {}) }))
       found.set(record.id, record);
-  return found;
+  // In the order asked for: the database has none, and a refusal names the first record that is wrong.
+  return new Map(wanted.filter((id) => found.has(id)).map((id) => [id, found.get(id)]));
 };
 const refuseInactive = (warehouses, reason) => {
   for (const { code, active } of warehouses.values())
@@ -170,14 +202,21 @@ const refuseFuture = (date, today) => {
   if (date > today) throw { code: 'DATE_IN_FUTURE', params: { date, today } };
 };
 const balanceKey = (row) => row.item + '|' + row.warehouse + '|' + (row.batch || '-');
-/** One change for each balance row: rule 7. Quantities are whole numbers from here on, see quantities.ts. */
-const changesOf = (rows) => {
+/**
+ * One change for each balance row: rule 7. Quantities are whole numbers from here on, see quantities.ts. And one of zero for each lock row that
+ * is not among them.
+ */
+const changesOf = (rows, locks = []) => {
   const changes = new Map();
   for (const row of rows) {
     const key = balanceKey(row);
     const { item, warehouse, batch, unit, date, reverses, counted_at, source } = row;
     if (!changes.has(key)) changes.set(key, { item, warehouse, batch: batch || null, unit, date, reverses, counted_at, count: counted_at && source.record, change: 0 });
     changes.get(key).change += whole(row.quantity);
+  }
+  for (const { item, warehouse, unit } of [...locks, ...[...changes.values()].filter(({ batch, change }) => batch && change < 0)]) {
+    const key = balanceKey({ item, warehouse });
+    if (!changes.has(key)) changes.set(key, { item, warehouse, batch: null, unit, change: 0, lock: true });
   }
   return changes;
 };
@@ -205,9 +244,10 @@ const newBalances = async (rows) => {
   const items = await byId('erp_item', rows.map((row) => row.item), ['code']);
   return rows.map(({ item, warehouse, batch, unit }) => ({ item, item_code: items.get(item).code, warehouse, batch, unit, on_hand: 0 }));
 };
-const createMissingBalances = async (rows) => {
+const createMissingBalances = async (rows, locks = []) => {
   const Balance = ctx.api.object('erp_stock_balance');
-  const wanted = new Map([...changesOf(rows)].filter(([, { change, counted_at }]) => change > 0 || counted_at));
+  const batches = rows.filter(({ batch }) => batch);
+  const wanted = new Map([...changesOf(rows, [...locks, ...batches])].filter(([, { change, counted_at, lock }]) => change > 0 || counted_at || lock));
   const found = await balancesOf(wanted);
   const missing = await newBalances([...wanted].filter(([key]) => !found.has(key)).map(([, row]) => row));
   for (const some of inChunks(missing, 100)) {
@@ -237,15 +277,9 @@ const namesOf = async (rows) => {
     ...(row.batch ? { batch: batches.get(row.batch).batch_number } : {}),
   }));
 };
-const refuseShort = async (shortages, code, paramsOf, inWords) => {
+const refuseShort = async (shortages, code, paramsOf) => {
   const names = await namesOf(shortages);
-  const params = shortages.map((shortage, i) => ({ ...paramsOf(shortage, names[i].decimals) }));
-  if (shortages.length === 1) {
-    const { decimals, ...name } = names[0];
-    throw { code, ...(name.batch ? { reason: 'batch' } : {}), params: { ...name, ...params[0] } };
-  }
-  const items = names.map(({ item, batch, warehouse }, i) => item + (batch ? ' ' + batch : '') + ' (' + inWords(params[i]) + ') in ' + warehouse).join(', ');
-  throw { code, reason: 'several', params: { items } };
+  refuseAll(code, names.map(({ decimals, ...name }, i) => ({ reason: name.batch ? 'batch' : 'item', params: { ...name, ...paramsOf(shortages[i], decimals) } })));
 };
 const stockBusy = async (row) => {
   const [{ item, warehouse }] = await namesOf([row]);
@@ -279,10 +313,12 @@ const writeBalances = async (changes, today) => {
     const balance = found.get(key);
     if (balance) targets.push({ ...row, id: balance.id, ...heldBy(balance) });
     else if (row.change < 0) shortages.push({ ...row, before: 0 });
-    else if (row.change > 0 || row.counted_at) {
-      // Only when the document was changed after createMissingBalances. A collision here has already lost the transaction.
+    else if (row.change > 0 || row.counted_at || row.lock) {
+      // Only when the document was changed after createMissingBalances. When someone else creates the row in the same instant the transaction is lost,
+      // and nothing can be read in it any more: so the names for the refusal are read before.
+      const busy = await stockBusy(row);
       const [created] = await newBalances([row]);
-      const { id } = await Balance.insert(created).catch(async () => { throw await stockBusy(row); });
+      const { id } = await Balance.insert(created).catch(() => { throw busy; });
       targets.push({ ...row, id, ...heldBy(created) });
     }
   }
@@ -314,6 +350,7 @@ const writeBalances = async (changes, today) => {
   }
   return { written, shortages };
 };
+const lockStock = async (locks, today) => { await writeBalances(changesOf([], locks), today); };
 /** Rule 13: the date in force, or undefined. */
 const closedThrough = async () => {
   const organization_id = ctx.user?.organizationId ?? ctx.session?.organizationId;
@@ -349,25 +386,31 @@ const daysBelowZero = async (balances) => {
   }
   return gaps;
 };
-const postRows = async ({ today, date, rows, check, refuseShortages, refuseClosed }) => {
-  const { written, shortages } = await writeBalances(changesOf(rows), today);
+const postRows = async ({ today, date, rows, locks, releases = [], check, atPosting, refuseShortages, refuseClosed }) => {
+  if (date === undefined) throw new Error('postRows needs the date of the document, or null for a count');
+  const changes = changesOf(rows, locks);
+  const { written, shortages } = await writeBalances(changes, today);
+  // The balances were written in the order of their ids. Only the first of what is short are named: in the order of the document.
+  const places = new Map([...changes.keys()].map((key, i) => [key, i]));
+  const inOrder = (balances) => [...balances].sort((a, b) => places.get(balanceKey(a)) - places.get(balanceKey(b)));
   const told = ({ item, warehouse, batch, change, before, day }) => ({
     item, warehouse, batch, asked: fromWhole(-change), on_hand: fromWhole(before),
     ...(day ? { day: { date: day.date, ending: fromWhole(day.ending) } } : {}),
   });
   if (shortages.length) {
-    if (refuseShortages) await refuseShortages(shortages.map(told));
-    await refuseShort(shortages, 'NOT_ENOUGH_STOCK',
-      ({ change, before }, decimals) => ({ asked: inDecimals(-change, decimals), on_hand: inDecimals(before, decimals) }),
-      ({ asked, on_hand }) => asked + ' asked, ' + on_hand + ' on hand');
+    const short = inOrder(shortages);
+    if (refuseShortages) await refuseShortages(short.map(told));
+    await refuseShort(short, 'NOT_ENOUGH_STOCK',
+      ({ change, before }, decimals) => ({ asked: inDecimals(-change, decimals), on_hand: inDecimals(before, decimals) }));
   }
 
   // 4. What reads anything else comes last, when nobody else can change these balances any more. First the items: a base unit that was
   // changed beside their first posting would stay wrong for good.
   // Row by row: two halves of a desk make a whole one on the balance, but not in the ledger.
-  const kept = await byId('erp_item', rows.map((row) => row.item), ['code', 'base_unit', 'decimals', 'batch_tracked']);
+  const kept = await byId('erp_item', [...rows, ...written].map((row) => row.item), ['code', 'base_unit', 'decimals', 'batch_tracked', 'kind']);
   for (const { item, unit, batch, quantity } of rows) {
-    const { code, base_unit, decimals, batch_tracked } = kept.get(item);
+    const { code, base_unit, decimals, batch_tracked, kind } = kept.get(item);
+    if (kind === 'service') throw { code: 'SERVICE_NOT_IN_STOCK', params: { item: code } }; // it became one after the line was saved
     if (base_unit !== unit || Boolean(batch_tracked) !== Boolean(batch) || whole(quantity) % 10 ** (5 - Number(decimals)) !== 0)
       throw { code: 'ITEM_CHANGED', params: { item: code } };
   }
@@ -383,15 +426,15 @@ const postRows = async ({ today, date, rows, check, refuseShortages, refuseClose
     if (refuseClosed) await refuseClosed(closed_through, closed);
     throw { code: 'PERIOD_CLOSED', params: { date: closed[0].date, closed_through } };
   }
-  const gaps = await daysBelowZero(written);
+  const gaps = inOrder(await daysBelowZero(written));
   if (gaps.length) {
     if (refuseShortages) await refuseShortages(gaps.map(told));
     await refuseShort(gaps, 'NOT_ENOUGH_STOCK_THEN',
-      ({ day }, decimals) => ({ date: day.date, ending: inDecimals(day.ending, decimals) }),
-      (gap) => gap.date + ' would end with ' + gap.ending);
+      ({ day }, decimals) => ({ date: day.date, ending: inDecimals(day.ending, decimals) }));
   }
+  await refuseReserved({ today, rows, releases });
   if (check)
-    await check(written.map(({ item, warehouse, batch, before, after, last_counted_at }) => (
+    await check(written.filter(({ lock }) => !lock).map(({ item, warehouse, batch, before, after, last_counted_at }) => (
       { item, warehouse, batch, before: fromWhole(before), after: fromWhole(after), last_counted_at }
     )));
 
@@ -403,6 +446,7 @@ const postRows = async ({ today, date, rows, check, refuseShortages, refuseClose
       source_object: source.object, source_record: source.record, source_line: source.line,
       source_line_number: source.line_number, source_document_number: source.document_number,
     })));
+  if (atPosting) await atPosting(posted.posted_at);
   return written.filter(({ overtaken }) => overtaken).map(({ item, warehouse, batch, last_stocktake }) => ({ item, warehouse, batch, last_stocktake }));
 };
 const countAgainAnswer = async (overtaken) => {
@@ -410,7 +454,7 @@ const countAgainAnswer = async (overtaken) => {
   const names = await namesOf(overtaken);
   const counts = await byId('erp_stock_count', overtaken.map((row) => row.last_stocktake), ['count_number']);
   const goods = names.map(({ item, batch, warehouse }, i) =>
-    item + (batch ? ' (' + batch + ')' : '') + ' in ' + warehouse + ' (' + counts.get(overtaken[i].last_stocktake).count_number + ')');
+    item + (batch ? ' (' + batch + ')' : '') + ' @ ' + warehouse + ' (' + counts.get(overtaken[i].last_stocktake).count_number + ')');
   return { outcome: 'count_again', count_again: goods.join(', ') };
 };
 `;
@@ -418,7 +462,7 @@ const countAgainAnswer = async (overtaken) => {
 /** The body of an action that posts: the routine, then the action's own source. */
 export const postingBody = (source: string) => ({
   language: 'js' as const,
-  source: `${QUANTITIES}${DAYS}${POSTING_ROUTINE}${source}`,
+  source: `${QUANTITIES}${DAYS}${REFUSE_ALL}${POSTING_ROUTINE}${RESERVED}${source}`,
   capabilities: ['api.read' as const, 'api.write' as const, 'api.transaction' as const],
   // The platform's ceiling. The default of 5 seconds is too short for 500 lines.
   timeoutMs: 30_000,

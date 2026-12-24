@@ -213,11 +213,13 @@ describe('The demo company as a development server loads it', () => {
     const records: Record<string, number> = {};
     for (const { object, records: { length } } of config.data!) records[object] = (records[object] ?? 0) + length;
     // What openStockroom adds for the worked examples.
-    const others: Record<string, number> = { erp_item: 4, erp_item_unit: 4, erp_warehouse: 2 };
+    const others: Record<string, number> = { erp_item: 5, erp_item_unit: 4, erp_warehouse: 2, erp_customer: 2, erp_supplier: 2 };
     for (const [object, count] of Object.entries(records)) expect([object, (await rowsOf(object)).length]).toEqual([object, count + (others[object] ?? 0)]);
     const tracked = new Set((await rowsOf('erp_item')).filter((item) => item.batch_tracked).map(({ id }) => id));
+    // The one balance row without batch that an item kept in batches may have is its lock, at zero: `Lock` in src/posting/posting.ts.
+    const isLock = (object: string, { item, batch, on_hand }: Record<string, any>) => object === 'erp_stock_balance' && tracked.has(item) && batch == null && Number(on_hand) === 0;
     for (const object of ['erp_stock_ledger', 'erp_stock_balance', 'erp_stock_movement_line'])
-      expect((await rowsOf(object)).filter(({ item, batch }) => tracked.has(item) !== (batch != null)), object).toEqual([]);
+      expect((await rowsOf(object)).filter((row) => tracked.has(row.item) !== (row.batch != null) && !isLock(object, row)), object).toEqual([]);
   });
 
   it('holds what its ledger adds up to, and was never below zero at the end of a day', async () => {
@@ -235,7 +237,7 @@ describe('The demo company as a development server loads it', () => {
     }
   });
 
-  it('shows a reversal, a posted count, a batch that expires within 30 days and one item that runs low', async () => {
+  it('shows a reversal, a posted count, a batch that expires within 30 days and two items that run low', async () => {
     const reversals = (await rowsOf('erp_stock_movement')).filter(({ reverses }) => reverses);
     expect(reversals).toHaveLength(1);
     expect(await room.status(reversals[0].reverses)).toBe('reversed');
@@ -246,7 +248,9 @@ describe('The demo company as a development server loads it', () => {
     await room.stack.kernel.getService<any>('job').trigger('erp_check_reorder_levels');
     const low = (await rowsOf('erp_reorder_level')).filter(({ is_low }) => is_low);
     // 96 legs and 10 cartons of 4 came in, 30 desks and tables took 4 each: 16 are left, and 64 more reach the target of 80.
-    expect(low.map(({ item, usable_quantity, suggested_quantity }) => [room.codeOf(item), usable_quantity, suggested_quantity])).toEqual([['LEG-710', 16, 64]]);
+    // 4 upholstered chairs are there and a hotel waits for 12: 8 are missing, and 14 reach the target of 6.
+    const found = low.map(({ item, usable_quantity, projected_quantity, suggested_quantity }) => [room.codeOf(item), usable_quantity, projected_quantity, suggested_quantity]);
+    expect(found.sort()).toEqual([['CHR-UPH', 4, -8, 14], ['LEG-710', 16, 16, 64]]);
   });
 
   it('leaves a count of the shop that can be posted, also after its drafts', async () => {

@@ -13,7 +13,7 @@ import { refusals } from '../posting/refusals.js';
  */
 const POST = `
 if (!ctx.user || !ctx.record || ctx.recordLoadDenied) throw { code: 'DOCUMENT_NOT_FOUND' };
-const countAgain = ({ warehouse }, lines, reason) => {
+const countAgain = ({ warehouse }, lines, reason = 'since') => {
   throw { code: 'COUNT_AGAIN', reason, params: { warehouse, items: namesOfLines(lines) } };
 };
 const compare = async (count, balances) => {
@@ -51,6 +51,7 @@ for (let tries = 1; ; tries++) {
       };
       await postRows({
         today: count.today,
+        date: null, // every line has the day it was counted
         rows: count.rows,
         check: async (balances) => {
           const before = count.lines.map((line) => line.system);
@@ -61,8 +62,8 @@ for (let tries = 1; ; tries++) {
         refuseShortages: async (shortages) => {
           if (!shortages[0].day) countAgain(count, linesOf(shortages), 'negative');
           const days = new Map(shortages.map((row) => [balanceKey(row), row.day.date]));
-          const items = linesOf(shortages).map((line) => line.name + ' on ' + days.get(balanceKey(line))).join(', ');
-          throw { code: 'COUNT_AGAIN', reason: 'negative_then', params: { warehouse: count.warehouse, items } };
+          const found = linesOf(shortages).map((line) => ({ reason: 'then', params: { item: line.name, date: days.get(balanceKey(line)) } }));
+          refuseAll('COUNT_AGAIN', found, { warehouse: count.warehouse }, 'negative_then');
         },
         refuseClosed: async (closed_through, rows) => {
           throw { code: 'PERIOD_CLOSED', reason: 'count', params: { closed_through, items: namesOfLines(linesOf(rows)) } };
