@@ -9,5 +9,8 @@ export const PurchaseOrderDataset = defineDataset({
     { name: 'status', field: 'status', type: 'string', label: 'Status', description: 'Draft, confirmed, closed or cancelled.', synonyms: ['state'] },
     { name: 'order_date', field: 'order_date', type: 'date', label: 'Order Date', description: 'The day of the order.', synonyms: ['ordered on'] },
   ],
-  measures: [{ name: 'purchase_orders', aggregate: 'count', label: 'Purchase Orders', description: 'Orders to suppliers, in every state.', synonyms: ['supplier orders'] }],
+  measures: [
+    // Counted by a field that each of them has: the list that a number opens shows the counted field beside the name.
+    { name: 'purchase_orders', aggregate: 'count', field: 'supplier', label: 'Purchase Orders', description: 'Orders to suppliers, in every state.', synonyms: ['supplier orders'] },
+  ],
 });

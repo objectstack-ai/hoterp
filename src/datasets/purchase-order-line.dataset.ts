@@ -12,6 +12,7 @@ export const PurchaseOrderLineDataset = defineDataset({
     { name: 'expected_on', field: 'expected_on', type: 'date', label: 'Expected On', description: 'When the supplier brings it.', synonyms: ['delivery date', 'due'] },
   ],
   measures: [
-    { name: 'purchase_lines', aggregate: 'count', label: 'Lines', description: 'Lines of purchase orders.', synonyms: ['purchase order lines'] },
+    // Counted by a field that each of them has: the list that a number opens shows the counted field beside the name.
+    { name: 'purchase_lines', aggregate: 'count', field: 'item', label: 'Lines', description: 'Lines of purchase orders.', synonyms: ['purchase order lines'] },
   ],
 });

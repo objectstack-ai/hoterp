@@ -14,6 +14,7 @@ export const SalesOrderLineDataset = defineDataset({
     { name: 'reserve_stock', field: 'sales_order.reserve_stock', type: 'string', label: 'Reserve Stock', description: 'Whether the order takes stock when it is confirmed or by hand.' },
   ],
   measures: [
-    { name: 'sales_lines', aggregate: 'count', label: 'Lines', description: 'Lines of sales orders.', synonyms: ['sales order lines'] },
+    // Counted by a field that each of them has: the list that a number opens shows the counted field beside the name.
+    { name: 'sales_lines', aggregate: 'count', field: 'item', label: 'Lines', description: 'Lines of sales orders.', synonyms: ['sales order lines'] },
   ],
 });
