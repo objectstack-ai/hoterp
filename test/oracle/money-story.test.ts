@@ -12,7 +12,7 @@ const SEEDS = Array.from({ length: 40 }, (_, i) => i + 1);
 function retell(options: Omit<StoryOptions, 'today'>, look: (model: Model, step: AnyStep, answer: Answer) => void = () => {}) {
   const steps = story({ today: TODAY, trade: true, money: true, length: 300, ...options });
   const moments: number[] = [];
-  const places = world(TODAY, true, false, true);
+  const places = world(TODAY, true, options.making !== undefined, true);
   let moment = Date.parse(TODAY);
   const model = createModel({ now: () => moment, billing: true });
   settle(model, places);
@@ -137,6 +137,35 @@ describe('random stories with bills and payments', () => {
         const [first, second, both] = months.map((month) => month[side].billed);
         expect(Number(first) + Number(second), `seed ${seed}`).toBeCloseTo(Number(both), 5);
       }
+    }
+  });
+
+  it('leave the figures of a day as they were when something is reversed later', () => {
+    let looked = 0;
+    for (const seed of SEEDS.slice(0, 25)) {
+      let today = TODAY;
+      let yesterday = '';
+      let figures = '';
+      retell({ seed, kinds: { 'dates in the past': false } }, (model, step, answer) => {
+        if (step.do === 'next day') [yesterday, today] = [today, step.day];
+        if (yesterday === '') return;
+        const now = JSON.stringify(model.money.monthOfMoney('2000-01-01', yesterday));
+        if ('as' in step && step.do.startsWith('reverse') && 'date' in step && (step.date ?? today) > yesterday && answer.ok) {
+          looked++;
+          expect(now, `seed ${seed}: ${JSON.stringify(step)}`).toBe(figures);
+        }
+        figures = now;
+      });
+    }
+    expect(looked).toBeGreaterThan(50);
+  });
+
+  it('can be told together with those of making', () => {
+    for (const seed of SEEDS.slice(0, 8)) {
+      const { model, answers } = retell({ seed, making: true, kinds: { refusals: false } });
+      expect(answers.filter(({ ok }) => !ok)).toEqual([]);
+      expect(brokenMoney(moneyBooksOf(model))).toEqual([]);
+      expect(model.making.orders().length).toBeGreaterThan(0);
     }
   });
 });

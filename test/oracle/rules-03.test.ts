@@ -88,6 +88,35 @@ describe('rule 52: only what was delivered', () => {
       expect(model.money.postBill(id)).toEqual(answer);
     }
   });
+  it('a delivery or a return that is reversed counts until the day of its reversal', () => {
+    const notBilled = (...days: number[]) => days.map((day) => model.money.monthOfMoney(T(-30), T(day)).deliveredNotBilled);
+    delivered(4);
+    const [first] = model.documents();
+    expect(sendBack(first, [[1, 2]], { id: 'back', date: T(-9) })).toEqual(OK);
+    expect(notBilled(-10, -9, -5)).toEqual(['40', '20', '20']);
+    expect(model.reverseDocument('back', 'back again', { date: T(-3) })).toEqual(OK);
+    expect(notBilled(-10, -9, -5, -3)).toEqual(['40', '20', '20', '40']);
+    expect(model.reverseDocument(first, 'never sent', { date: T(-1) })).toEqual(OK);
+    expect(notBilled(-10, -9, -5, -3, -1)).toEqual(['40', '20', '20', '40', '0']);
+  });
+  it('goods that were delivered then and are delivered now can be billed for then', () => {
+    delivered(4);
+    expect(takeBack(model.documents()[0])).toEqual(OK);
+    expect(deliver([['A', 1, 4]])).toEqual(OK);
+    const [id] = pressBill('A');
+    edit(id, { date: T(-5) });
+    expect(model.money.postBill(id)).toEqual(OK);
+  });
+  it('goods without an order count until the day of their reversal as well', () => {
+    holds([['DESK', 4]], { date: T(-20) });
+    for (const [from, price] of [[-30, 10], [-4, 12]]) model.addSalesPrice({ item: 'DESK', unit: 'piece', currency: 'USD', from: T(from), price });
+    expect(move('issue', [['DESK', 4]], { id: 'S', reason: 'sale', partner: 'NORTH', date: T(-10) })).toEqual(OK);
+    const notBilled = () => [-11, -5, -4, -1, 0].map((day) => model.money.monthOfMoney(T(-30), T(day)).deliveredNotBilled);
+    // At the price of the last day of the month.
+    expect(notBilled()).toEqual(['0', '40', '48', '48', '48']);
+    expect(model.reverse('S', 'S back', { date: T(-1) })).toEqual(OK);
+    expect(notBilled()).toEqual(['0', '40', '48', '0', '0']);
+  });
   it('adds up the lines of one bill', () => {
     delivered(3);
     const [id] = pressBill('A');
@@ -226,6 +255,14 @@ describe('rules 57 to 60: credits, reversals and what began elsewhere', () => {
     // At the rate of the bill, not of today.
     expect(figuresOf('R')).toMatchObject({ total: '-20', company: '-6.67' });
     expect(model.money.toBill(A1)).toBe('2');
+  });
+  it('a credit leaves enough for one of a later day that was reversed after it', () => {
+    delivered(10);
+    const bill = billed('A', { date: T(-9) });
+    expect(credit(bill, { amount: 60 }, { id: 'C1', date: T(-5) })).toEqual(OK);
+    expect(model.money.reverseBill('C1', 'R1', { date: T(-2) })).toEqual(OK);
+    expect(credit(bill, { amount: 50 }, { id: 'C2', date: T(-7) })).toMatchObject({ ok: false, rule: 57, day: T(-5) });
+    expect(credit(bill, { amount: 40 }, { id: 'C3', date: T(-7) })).toEqual(OK);
   });
   it('a reversed credit counts again from its own day', () => {
     delivered(2);
@@ -450,6 +487,13 @@ describe('rules 89 to 92', () => {
     expect(model.money.makeExport('E2', T())).toEqual(OK);
     expect(['E1', 'E2'].map((id) => model.money.exported(id).bills.map((bill) => bill.id))).toEqual([['B1'], ['B2']]);
   });
+  it('a match and its Undo in one export are both left out', () => {
+    owes('B', 10);
+    paid('M', 10, [{ item: 'B', amount: 10 }]);
+    expect(model.money.undo(1)).toEqual(OK);
+    expect(model.money.makeExport('E', T())).toEqual(OK);
+    expect([model.money.exported('E').bills.length, model.money.exported('E').payments.length, model.money.exported('E').matches]).toEqual([1, 1, []]);
+  });
   it('accounts of lines, and a tax that is a cost stands with its line', () => {
     model.saveGroup('ALL');
     model.saveGroup('WORK', 'ALL');
@@ -470,6 +514,22 @@ describe('rules 89 to 92', () => {
     paid('M', 4);
     expect(model.money.makeExport('E', T())).toEqual(OK);
     expect(model.money.quickBooks('E')).toEqual({ files: [], byHand: ['B', 'M'] });
+  });
+  it('goods that are billed and came back do not lower what is delivered and not billed', () => {
+    delivered(4);
+    billed('A');
+    expect(sendBack(model.documents()[0], [[1, 3]])).toEqual(OK);
+    holds([['DESK', 2]]);
+    soldAndDelivered('B', [['DESK', 2, { price: 10 }]]);
+    expect(model.money.monthOfMoney(T(-30), T()).deliveredNotBilled).toBe('20');
+  });
+  it('a line that gets another unit while its order is reopened keeps its worth', () => {
+    holds([['SCREW', 400]]);
+    soldAndDelivered('A', [['SCREW', 200, { price: 1 }]]);
+    reopen('A');
+    setLine('A', 1, { unit: 'box', quantity: 2, price: 300 });
+    expect(model.money.monthOfMoney(T(-30), T()).deliveredNotBilled).toBe('300');
+    expect(model.money.exposure('NORTH')).toBe('300');
   });
   it('the figures of a month: less credits, tax per rate, what was brought over, money and write-offs', () => {
     const rate = taxRate(10);
