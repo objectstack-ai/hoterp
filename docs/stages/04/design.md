@@ -93,7 +93,7 @@ litre.
 |---|---|
 | `erp_item`, new field | shelf life in days (optional), for the batches we make |
 | `erp_work_center` | code (unique), name, hourly rate (optional, seen with *Sees costs* only), note, active. A place, a machine or a group of people where an operation is done |
-| `erp_bill_of_materials` | item (the product), version (1, 2, 3 per item, given by the program), makes (a quantity of the product), may make more by (a percentage, 0 by default), note, attachments, status |
+| `erp_bill_of_materials` | item (the product), the item's code (a copy to sort by, as in stage 1), version (1, 2, 3 per item, given by the program), makes (a quantity of the product), may make more by (a percentage, 0 by default), note, attachments, status |
 | `erp_bill_of_materials_line` | item, quantity, unit, base units per unit, base quantity, waste (a percentage, 0 by default), how it is taken (*when reported* or *by hand*), the operation that uses it (optional) |
 | `erp_bill_of_materials_operation` | number (10, 20, 30), name, work center, setup minutes, minutes for the quantity the bill makes, reported yes/no, instructions, attachments |
 
@@ -440,6 +440,7 @@ for a batch of its own furniture oil, and one late. One batch of glue can be fol
 |---|---|---|
 | Posting routine | the card before both skeletons, see *What it depends on* | before 4A and 2A |
 | Rule 4 | nor once an activated bill or a work order names the item | 4A |
+| An item's code | its change also writes the item's bills of materials | 4A |
 | Posting routine | a row may take *up to* its quantity | 4A |
 | Rule 11 | a warehouse that a live work order names cannot be made inactive; an item that was made inactive can still be reported and returned (rule 117) | 4A |
 | Rule 17 | *Fill in Batches* also on a draft issue for a work order | 4A |

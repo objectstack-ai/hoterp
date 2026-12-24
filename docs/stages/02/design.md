@@ -46,8 +46,8 @@ All quantities below are in the item's base unit and are kept on the order line.
 |---|---|
 | `erp_item`, new fields | kind (stock or service; stock by default, and an item from before the upgrade without a kind counts as stock), *may exceed the order by* (a percentage from 0 to 100 with at most 2 decimals, 0 by default), preferred supplier (optional) |
 | `erp_customer_address` | customer, name, address, contact person, phone, active. Further places to deliver to; the address on the customer stays the default |
-| `erp_sales_price` | item, unit, currency, customer (optional), valid from, price. One row for each combination of the first five: unique on a `customer_key` that holds the customer's id, or `-` for everybody, because an empty value does not collide in a unique index |
-| `erp_supplier_item` | item, supplier, the supplier's own code for it, unit, currency, price today (optional). One row per item and supplier; earlier prices are in the audit log |
+| `erp_sales_price` | item, the item's code (a copy, as in stage 1), unit, currency, customer (optional), valid from, price. One row for each combination of item, unit, currency, customer and valid from: unique on a `customer_key` that holds the customer's id, or `-` for everybody, because an empty value does not collide in a unique index |
+| `erp_supplier_item` | item, the item's code (a copy, as in stage 1), supplier, the supplier's own code for it, unit, currency, price today (optional). One row per item and supplier; earlier prices are in the audit log |
 
 ### Documents
 
@@ -322,6 +322,8 @@ total. Who enters new customers holds *Master data* too, as in stage 1.
 ## Screens
 
 - **Menu:** Sales (orders, to deliver, deliveries, prices), Purchasing (requests, orders, to receive, receipts, supplier items).
+- Prices and supplier items are sorted by item code. *To deliver* and *To receive* stay sorted by date and store no item code; a
+  person narrows them with the filter *Item*.
 - **To deliver** and **To receive** list open order lines with their date, late ones first; tick lines and press Deliver or Receive.
 - **Item page:** by warehouse on hand, usable, reserved, free, on order and projected; which orders hold the reservations.
 - **Home:** orders to deliver this week, late lines on both sides, submitted requests with something open, *Reserved beyond stock*,
@@ -351,6 +353,7 @@ reserved for the next customer; the manual advises it.
 | Posting routine | takes rule 42 as one more check after the balances are written. For an item with batches it also writes the item's row without batch, creates that row at zero if it is missing, and does not take it for an error (see *Order of writes*) |
 | Speed | an issue of 500 lines posts within 6 seconds instead of 5, for the added check; a transfer keeps its 10. For items with batches both get 3 seconds more, for one more write of about 6 ms per item ([#44290](https://github.com/objectstack-ai/objectstack/issues/44290)). To be measured in the skeleton PR |
 | Rule 4 | base unit and decimals cannot change either once an order or request line names the item (rule 50) |
+| An item's code | its change also writes the item's sales prices and supplier items, each kind in the order of its ids, before the reorder levels. No action writes these two, so they take no place in the order of writes. The rows without batch are balance rows and carry the code like any other |
 | Rule 11 | an inactive item can come back from a customer and be received for an order that was confirmed (rule 39); a warehouse with open lines of live orders or submitted requests cannot be made inactive |
 | Rules 22 and 22a | "movement" covers receipts, deliveries and returns, and "reversal" theirs: entered late or reversed after a posted count, they mark the balance *to be counted again* |
 | Rule 24 | what is low and the suggestion are worked out from *projected* (rule 48) instead of *usable*; the rest stays |
