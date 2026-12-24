@@ -13,6 +13,7 @@ pnpm test:browser      # test/browser: walks through screens
 ```
 
 Each test file starts an app of its own on a new database. Both are removed at the end, also when the run is interrupted.
+CI deals the files out to several machines (`--shard`, `.github/workflows/ci.yml`), so ⛔ no file may count on another one.
 
 ```ts
 const app = await startApp('objectstack.config.ts');          // build, start, register the administrator

@@ -10,6 +10,8 @@ the example says so. "Done D" means that Finish was pressed with that day. A pla
 no run before, no steps, no parts, no technician of its own and needs no certificate, unless the example says otherwise.
 A stock movement that names a machine or a job is posted, and is an issue for *own use* or a receipt with the reason *brought back*, unless
 the example says otherwise.
+*Used* is rule 173's: what was taken less what was brought back. The app shows the two; a test reads both and takes one from
+the other.
 
 Equipment, all active, responsible: Dana:
 
@@ -597,3 +599,95 @@ As EX-06-27, first case. The job is reopened, C is set to *not OK* with the note
 **Answer.** Two repairs in all: the first with B, the second with C alone.
 
 Rule 165.
+
+### EX-06-60 Taking a line off a job
+
+MAIN holds 2 BELT and 10 FILTER. LIFT has a plan every 90 days, first due on T+30, with the step *Check the chain* and the parts 1 BELT and 2 FILTER. Its
+job is made with *Make Job Now* and started by Priya, who adds the step *Check the horn*. One after the other, by a second technician
+unless it says otherwise: delete *Check the horn*; delete *Check the chain*; the manager deletes *Check the chain*; delete the part
+2 FILTER; *Ask for Parts* for MAIN; delete the part 1 BELT; the clerk deletes the line from the draft, and the part is deleted again;
+*Ask for Parts*. Then *Check the chain* is set to *does not apply*, the job is finished, and *Make Job Now* is pressed again.
+
+**Answer.** Deleted; refused; refused; deleted; one draft with one line, 1 BELT; refused; deleted; no draft. The job is done with
+one step and no part. The new job has the step *Check the chain* and the parts 1 BELT and 2 FILTER: the plan was not touched.
+
+Rules 159, 161, 172, and *Document states*.
+
+### EX-06-61 A step that became a repair
+
+A repair of LIFT without a plan, assigned to Priya, has the step *Check the brake*, which she added, *not OK* with the note "pads
+worn". She enters the work done and presses Finish. The manager reopens the job. Attempts: delete *Check the brake* on the reopened
+job; delete the step of the new repair; change what that step says; add the step *Clean* to the new repair and delete it.
+
+**Answer.** Done, and one new repair with the one step *Check the brake* and "pads worn". Refused; refused; refused; saved and
+deleted.
+
+Rule 165, and *Document states*.
+
+### EX-06-62 Deleting a machine
+
+The manager enters PRESS, a machine that nothing names, and deletes it. PRESS is entered again and gets a plan every 1 month, first due on T+30; PRESS
+is deleted; the plan is deleted, and PRESS again. PRESS is entered once more, and the manager enters that it stood still yesterday
+from 08:00 to 10:00; PRESS is deleted; the standstill is deleted, and PRESS again. PRESS is entered a last time; MAIN holds 20 OIL,
+and an issue of 0.5 OIL for own use names PRESS and is posted; PRESS is deleted; it is made inactive. A technician deletes LIFT.
+
+**Answer.** Deleted. Refused, then deleted. Refused, then deleted. Refused; inactive. No.
+
+*Document states*, rule 173.
+
+### EX-06-63 A machine that rests does not stand still
+
+LIFT has no unfinished job and is made inactive. *Stands Still* is pressed. The manager enters a standstill of yesterday from 08:00
+to 10:00, and one from yesterday 12:00 that is going on. In a second case LIFT is active, has no job, and stands still since yesterday 08:00 by *Stands Still*; it
+is made inactive, and a fault is reported.
+
+**Answer.** Refused. Saved, 2.00 hours. Refused. In the second case the standstill has its end at the moment LIFT was made inactive,
+LIFT no longer stands still, and the report is refused.
+
+Rules 151, 169.
+
+### EX-06-64 Answers that do not apply
+
+LIFT runs. One after the other: a fault is reported with *since* yesterday 08:00 and without the tick; a fault is reported without
+either; that repair is finished, with the work done and with *runs again*; a fault is reported as standing still since yesterday
+08:00; that repair is started with *stands still for the work*; it is finished, with the work done and without *runs again*; *Runs
+Again* is pressed with yesterday 09:30.
+
+**Answer.** Refused, and no repair is made. A repair; LIFT runs. Done, and no standstill is made or ended. A second repair, and one
+standstill from yesterday 08:00, a breakdown. In progress, and still that one standstill. Done; LIFT still stands still. The
+standstill is from 08:00 to 09:30: 90 minutes, 1.50 hours.
+
+Rules 162, 163, 169, 170, 171.
+
+### EX-06-65 Two plans of one name
+
+LIFT and SAW each have a plan *Yearly service* every 1 year, first due on T+30. A second plan *Yearly service* is saved for LIFT. A file with the step
+*Check the oil* for the plan *Yearly service* is loaded; then the same row with the id of LIFT's plan in the place of the name. The
+file of plans is loaded with one row: LIFT, *Yearly service*, every 2 years, first due on T+30.
+
+**Answer.** Refused: LIFT has a plan of that name. The row is refused: two plans have that name. Saved, as the first step of LIFT's
+plan; SAW's has none. LIFT's plan is every 2 years, SAW's as before, and there are two plans.
+
+*Objects*, and the import under *Screens*.
+
+### EX-06-66 A hundred steps
+
+A plan of LIFT has 100 steps and 50 parts. One more step is saved; one more part. Step 37 is deleted and a step is saved. For a plan
+of SAW without steps a file of 101 steps is loaded.
+
+**Answer.** Refused; refused. Saved: the plan has 100 steps again, and the new one is the last. After the file SAW's plan has 100
+steps at most, and every row that was not saved is refused with the limit.
+
+*Objects*.
+
+### EX-06-67 Taken and brought back
+
+MAIN holds 10 FILTER and 20 OIL. J is a job of SAW. Posted, one after the other: an issue of 3 FILTER that names J; an issue of 2
+FILTER and 1 US gallon of OIL that names SAW and no job; a receipt of 1 FILTER brought back that names J; an issue of 5 FILTER that
+names J, which is then reversed.
+
+**Answer.** For J: taken 3 FILTER, brought back 1; used 2. For SAW: taken 5 FILTER and 3.785 litres of OIL, brought back 1 FILTER;
+used 4 FILTER and 3.785 litres. On hand 6 FILTER and 16.215 OIL. An employee is shown neither. Nothing adds FILTER to OIL, or what
+was taken to what was brought back.
+
+Rules 2, 173.
