@@ -305,6 +305,15 @@ describe('the average', () => {
     expect(left()).toEqual(stock(8, 120));
   });
 
+  it('rule 79: what comes back in parts takes its shares in the order of posting, not of dates', () => {
+    received('R', [['DESK', 3, '3.33333']], { date: T(-9) });
+    sold('A', [['DESK', 3]]);
+    done(deliver([['A', 1, 3]], { id: 'D', date: T(-8) }));
+    done(sendBack('D', [[1, 1]], { id: 'E1', date: T(-5) }));
+    done(sendBack('D', [[1, 1]], { id: 'E2', date: T(-7) }));
+    expect([worth('E1'), worth('E2')]).toEqual([['3.33'], ['3.34']]);
+  });
+
   it('rule 79: a return that is reversed gives its share back', () => {
     received('R', [['DESK', 3, '3.33333']], { date: T(-9) });
     sold('A', [['DESK', 3]]);
@@ -390,6 +399,14 @@ describe('margins', () => {
 });
 
 describe('the month and the journal', () => {
+  it('rule 89: what came in at the average for want of a cost is received and not billed too', () => {
+    bought('P', [['DESK', 10, { price: 7 }]]);
+    bought('Q', [['DESK', 4, { price: null }]]);
+    get('R1', 10, -9);
+    get('R2', 4, -9, 'Q');
+    expect(model.costs.figures(null, T()).receivedNotBilled).toBe('98');
+  });
+
   it('rule 89: a delivery and a bill count until the day on which they are reversed', () => {
     received('R', [['DESK', 10, 7]], { date: T(-8) });
     sold('S', [['DESK', 4, { price: 20 }]]);
@@ -465,6 +482,14 @@ describe('the month and the journal', () => {
     // Without them the five come in at (2,000 + 500) ÷ 15 and leave at it; the credit was booked with 400 and takes 500 off the cost.
     expect(left()).toEqual(stock(15, 2500));
     expect(journals[0].lines).toEqual({ stock: '2500', 'opening stock': '-2000', 'cost of goods': '-600', "cost of goods: exchange rate of a credit and its bill's": '100' });
+  });
+
+  it('rule 91: what was settled outside goes to the account of opening stock', () => {
+    bought('P', [['DESK', 10, { price: 10 }]]);
+    get('R', 10, -9);
+    billed('O', [{ goods: ordered('P'), quantity: 4, amount: 44 }], { kind: 'settled outside', date: T(-8) });
+    closeThrough(-1);
+    expect(model.costs.export()).toMatchObject([{ lines: { stock: '104', 'received, not billed': '-60', 'opening stock': '-44' } }]);
   });
 
   it('rules 90 and 91: an export that is taken back frees its journals', () => {
