@@ -65,6 +65,12 @@ describe('A draft movement', () => {
       expect(await numbers()).toEqual({ 10: 1, 20: 2, 30: 3, 40: 4, 50: 5, 70: 7, 1: 8 });
     });
 
+    it('on a movement: a line without one says so, and that an import needs its columns assigned, before anything else that is missing', async () => {
+      const message = 'This line has no movement. If you import a file, its column Movement is empty in this row, or the columns were not matched: assign them before you start the import.';
+      for (const line of [{ item: room.idOf('DESK'), quantity: 1 }, { quantity: 1 }, { scanned_barcode: 'nobody', quantity: 1 }])
+        expect(await room.call('clerk', 'POST', '/data/erp_stock_movement_line', line)).toMatchObject({ status: 400, message });
+    });
+
     it('with a base quantity that nobody can write to get past the checks of a line', async () => {
       const { id } = await receipt();
       const values = { base_units_per_unit: 9, base_quantity: 9 };
@@ -178,7 +184,7 @@ describe('A draft movement', () => {
       const refusal = { status: 400, message: 'Line 1: a unit cost is entered on receipts only. Remove it.' };
       expect(await room.addLine(issue.id, { item: 'DESK', quantity: 1, unit_cost: 12.5 }, 'manager')).toMatchObject(refusal);
       const lost = { item: room.idOf('DESK'), quantity: 1, unit_cost: 12.5 };
-      expect(await room.call('manager', 'POST', '/data/erp_stock_movement_line', lost)).toMatchObject({ status: 400, message: 'Movement is required' });
+      expect(await room.call('manager', 'POST', '/data/erp_stock_movement_line', lost)).toMatchObject({ status: 400, message: expect.stringMatching(/^This line has no movement\./) });
       const toIssue = { movement_type: 'issue', reason: 'sale', from_warehouse: room.idOf('MAIN') };
       expect(await room.call('manager', 'PATCH', `/data/erp_stock_movement/${costed.id}`, toIssue)).toMatchObject(refusal);
       await room.editLine(costed.lines[0], { unit_cost: null }, 'manager');
