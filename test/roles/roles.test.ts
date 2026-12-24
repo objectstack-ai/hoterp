@@ -326,7 +326,9 @@ describe('Who may do what', () => {
     const TILES: Record<Role, string[]> = {
       employee: everyone, clerk: [...stock, ...making], manager: [...stock, ...making], masterData: everyone, seesCosts: everyone,
       sales: [...everyone, ...making], purchasing: [...everyone, ...making], production: [...everyone, ...making], shopFloor: [...everyone, ...making],
-      fetchesMaterials: [...everyone, ...orders], technician: everyone, maintenanceManager: everyone,
+      fetchesMaterials: [...everyone, ...orders],
+      // They see what was taken and brought back for a job.
+      technician: ['draft_movements', ...everyone], maintenanceManager: ['draft_movements', ...everyone],
     };
     for (const [role, theirs] of Object.entries(TILES)) expect([role, await seenBy(role as Role)]).toEqual([role, theirs.sort()]);
   });
