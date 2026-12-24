@@ -17,6 +17,8 @@ moment. If 100 desks were there, you counted 97 and ten were sold afterwards, po
 Post what has already happened. Goods that have come in or gone out while their movement is still a draft look like a difference. The
 page of a count lists the draft movements of its warehouse under **Drafts Going Out** and **Drafts Coming In**.
 
+Broken or lost goods that you are about to write off: do it before you count, or after the count is posted, not in between.
+
 ## Counting on Screen
 
 1. Open **Counts** and press **New**. Choose the **Warehouse**. To count only some goods, choose an **Item Group**: the groups below it
@@ -28,7 +30,7 @@ page of a count lists the draft movements of its warehouse under **Drafts Going 
 4. Goods that are there and not on the list: press **Add line**, choose the item or scan its **Barcode**, and enter the quantity.
 
 - **0 and empty are different.** 0 means none were there. An empty line was not counted, and posting leaves its stock alone.
-- **You do not see what the system holds**, so that you count and do not copy. Whoever posts the count sees it afterwards.
+- **You do not see what the system holds**, so that you count and do not copy. Only stock managers see it.
 - **A typing mistake** you can correct until the count is posted. The moment of counting stays the first one.
 - **To count again**, empty the quantity and save, then enter the new one and save. The line gets a new moment.
 - **An item and batch is on a count once.** Add up what lies in two places.
@@ -40,18 +42,30 @@ On a phone it works the same way: item and quantity are next to each other, and 
 
 ## Counting on Paper
 
-1. Load the stock as above and press **Print Counting Sheet**. The sheet lists the goods with room for the quantities, and never shows
-   what the system holds.
+1. Load the stock as above and press **Print Counting Sheet**. Whoever may post counts finds it in the menu with the three dots. The
+   sheet lists the goods with room for the quantities, and never shows what the system holds.
 2. Write down when you counted.
 3. Later, open the count, press **Edit**, enter that time in **Counted At** and save. Then enter the quantities.
 
-**Counted At** then counts for every line, instead of the time you typed. Leave it empty for a count on screen.
+**Counted At** then counts for every line, instead of the time you typed. Leave it empty for a count on screen. When the time was wrong,
+correct it: differences that were worked out before are emptied.
+
+## Looking at the Differences First
+
+Before posting, a stock manager presses **Work Out Differences** on the draft. Each counted line then shows what was **In the System** at
+the moment it was counted, and the **Difference**. Nothing is posted. A difference of 900 desks is probably a typing mistake: have
+the line looked at again. A corrected quantity shows its new difference at once. A line that is emptied, or gets another item or batch, loses
+the number until you press the button again.
+
+Goods that Post would have counted again are named in the message, and their numbers are shown all the same. Post always works
+everything out anew, so you need not press this button first.
 
 ## Posting a Count
 
 A stock manager opens the count and presses **Post**. Either all counted lines are posted or none is. Afterwards the lines show what was
 **In the System** when they were counted and the **Difference**. A line without a difference writes nothing to the ledger. The
-differences are in the **Ledger** with the reason *Count*, dated today, or the day of **Counted At**.
+differences are in the **Ledger** with the reason *Count*. Each is dated the day its line was counted, or the day of **Counted At**, also
+when the count is posted days later or its lines were counted on several days.
 
 The days of a count are those of the time zone in **Settings**, under **Localization**. An administrator chooses it there once. A time
 zone that is set on the server instead, with `OS_LOCALIZATION_TIMEZONE`, cannot be used for counting: while it makes today another
@@ -64,15 +78,28 @@ When something is wrong, nothing changes, the count stays a draft, and the messa
 | Message | What to do |
 |---|---|
 | **Nothing has been counted on … yet** | Enter at least one quantity. |
-| **Count again …, because its stock was corrected or a late movement was entered since** | After you counted, someone posted another count, a reversal, opening stock, found goods or scrap for these goods, or a movement dated on an earlier day. The system can no longer tell whether you had seen it. Count the goods named again. |
+| **Count again …, because its stock was counted or corrected, or a late movement was entered, since** | After you counted, someone posted a reversal, a correction (opening stock, found, scrap or other) for these goods, or a movement dated on an earlier day. The system can no longer tell whether you had seen it. Count the goods named again. Or the goods were counted later, on a count that is posted, and that counting stands: empty the line, unless you count again. |
 | **Count again …, because more is missing than is still on hand** | So many have left since that the difference no longer fits. Count the goods named again. |
-| **Stock is closed through …** | The count is dated in a closed period. Ask a stock manager to reopen it. |
+| **Stock is closed through …, and these lines were counted by then and have a difference** | Count the goods named again, or have a stock manager reopen the period. A line without a difference is not in the way. Close through yesterday only when the counts of yesterday are posted. |
 | **Counted At is later than now** | Correct the time. |
 | **A count needs the time zone from Settings …** | Ask an administrator to remove `OS_LOCALIZATION_TIMEZONE` from the server and to choose the time zone in **Settings**, under **Localization**. |
 | **… has counted quantities, so its warehouse stays** | Start a new count for the other warehouse. |
 | **… is kept in whole numbers**, **Choose the batch**, **Remove the batch** | Correct the line. |
 | **Many people are moving …** | Try again. |
 | **… has just been posted** | Someone posted the count while you were changing it, and your change was not saved. |
+
+## To Be Counted Again
+
+Sometimes a movement is posted after a count although the count may already have seen it: a delivery of last week that nobody had entered,
+or the reversal of a receipt for goods that never came. HotERP posts it, because the document has to be right, but it cannot know
+whether the goods were on the shelf when you counted. The message after **Post** or **Reverse** then names the goods and the count, and they
+are listed on **Home** under **To Be Counted Again**.
+
+Count these goods again, on any count. As soon as it is posted they leave the list, also when nothing differs.
+
+⚠️ This does not happen when you write goods off on the day itself. Suppose a count found 97 desks, and afterwards you
+scrap three broken ones. Were they among the 97? Then post the scrap. Were they already missing from the count? Then the count has taken
+them off, and scrapping them would take them off twice. Whoever writes goods off after a count decides this.
 
 ## Found and Lost Goods Without a Count
 

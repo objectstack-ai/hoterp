@@ -7,6 +7,7 @@ all lines or none. It refuses, in one sentence that says what to change, whateve
 on a day since the movement's date, a date in the future or in a closed period, an unknown unit, a missing or expired batch, an inactive
 item or warehouse.
 
-- Only stock managers post opening stock, found goods and scrap.
+- Only stock managers post corrections: opening stock, found, scrap and other. Other needs a note.
+- What a workshop makes and what it takes for that have reasons of their own: *Made*, *Used in Making* and *Brought Back*.
 - A line may be entered by scanning a barcode instead of choosing the item and the unit.
 - An AI agent can prepare a movement, but a person posts it.

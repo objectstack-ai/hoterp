@@ -88,7 +88,7 @@ Your opening stock is one or more receipts with the reason **Opening Stock**. A 
 A stock manager does this:
 
 1. Open **Movements** and create the receipts: reason **Opening Stock**, the warehouse, and the day you counted. Save them without lines
-   and note their numbers, such as `SM-00001` to `SM-00003`. Use a receipt of its own for each warehouse.
+   and note their numbers, such as `SM-000001` to `SM-000003`. Use a receipt of its own for each warehouse.
 2. In your spreadsheet put the number of the receipt into the column **Movement**: the first 500 rows get the first number, the next 500 the
    second, and so on.
 3. Open the list of [movement lines](/_console/apps/app.objectstack.hoterp/erp_stock_movement_line) and import the whole file once.
@@ -97,8 +97,8 @@ A stock manager does this:
 
 ```csv
 Movement,Item,Barcode,Batch,Quantity,Unit,Unit Cost
-SM-00001,SCREW-5X50,,,30,box,8.40
-SM-00001,GLUE-PVA,,L-2041,12.5,,
+SM-000001,SCREW-5X50,,,30,box,8.40
+SM-000001,GLUE-PVA,,L-2041,12.5,,
 ```
 
 - **Quantity** and **Unit Cost** have a decimal point and nothing between the thousands: `1200` or `12.5`, not `1,200` or `12,5`.

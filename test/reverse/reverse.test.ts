@@ -32,10 +32,15 @@ describe('Reversing and copying', () => {
       expect(await room.onHand()).toEqual({ 'DESK MAIN': 50 });
       expect(await room.status(issue.id)).toBe('reversed');
       const reversal = await movement(answer.data.id);
-      expect(reversal).toMatchObject({ status: 'posted', reverses: issue.id, movement_type: 'issue', reason: 'sale', movement_date: day() });
+      expect(reversal).toMatchObject({ status: 'reversal', reverses: issue.id, movement_type: 'issue', reason: 'sale', movement_date: day() });
       const ledger = await room.ledger();
       expect(ledger.map(({ quantity }) => quantity)).toEqual([50, -12, 12]);
       expect(ledger.map(({ reverses }) => reverses)).toEqual([null, null, ledger[1].id]);
+      const postedOnes = await room.rows('erp_stock_movement', { status: 'posted' });
+      const postedLines = await room.rows('erp_stock_movement_line');
+      const adds = (type: string) => postedOnes.filter(({ movement_type }) => movement_type === type)
+        .flatMap(({ id }) => postedLines.filter(({ stock_movement }) => stock_movement === id)).reduce((sum, line) => sum + line.base_quantity, 0);
+      expect([adds('receipt'), adds('issue')]).toEqual([50, 0]);
       expect(ledger[2]).toMatchObject({ source_record: reversal.id, source_document_number: reversal.movement_number, source_line_number: 1, reason: 'sale' });
 
       expect(await reverse(issue.id)).toMatchObject({ code: 'ALREADY_REVERSED', message: `${issue.number} has already been reversed.` });
@@ -52,6 +57,15 @@ describe('Reversing and copying', () => {
       expect(await room.status(receipt.id)).toBe('posted');
       expect(await room.onHand()).toEqual({ 'DESK MAIN': 5 });
       expect(await room.rows('erp_stock_movement')).toHaveLength(2);
+    });
+
+    it('EX-01-60 A receipt reversed after more arrived', async () => {
+      const receipt = await room.receive('MAIN', [{ item: 'DESK', quantity: 50 }]);
+      await room.issue('MAIN', [{ item: 'DESK', quantity: 45 }]);
+      await room.receive('MAIN', [{ item: 'DESK', quantity: 45 }]);
+      expect(await reverse(receipt.id)).toMatchObject({ ok: true });
+      expect(await room.onHand()).toEqual({});
+      expect(await room.quantities()).toEqual([50, -45, 45, -50]);
     });
 
     it('EX-01-45 Reversing after things have changed', async () => {
@@ -83,7 +97,7 @@ describe('Reversing and copying', () => {
 
       const { data } = await reverse(draft.id);
       expect(await movement(data.id)).toMatchObject({
-        movement_number: data.movement_number, supplier, party_document_number: 'DN-7781', note: null, last_line_number: 4,
+        movement_number: data.movement_number, supplier, party_document_number: 'DN-7781', note: 'Left at the gate', last_line_number: 4,
         from_warehouse: null, to_warehouse: room.idOf('MAIN'),
       });
       const inBase = { base_units_per_unit: 1, unit_cost: null };

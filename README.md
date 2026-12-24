@@ -69,7 +69,7 @@ stock behind it. Sign in as one of its people; the password is always `admin123`
 
 | Sign in as | Position | Try this |
 |---|---|---|
-| `marcus.reyes@example.com` | Stock clerk | Open **Movements** and post the transfer `SM-00064`: it is refused, because the chairs are not there yet. Post the receipt `SM-00063` first, then the transfer again |
+| `marcus.reyes@example.com` | Stock clerk | Open **Movements** and post the transfer `SM-000064`: it is refused, because the chairs are not there yet. Post the receipt `SM-000063` first, then the transfer again |
 | `dana.whitfield@example.com` | Stock manager | Open **Counts**, enter what you counted, and post the count |
 | `priya.nair@example.com` | Master data keeper | Open **Items** and import some of your own |
 | `admin@objectos.ai` | Administrator of the server | Open **Setup** and give someone a position |

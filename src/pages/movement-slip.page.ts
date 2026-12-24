@@ -9,8 +9,8 @@ const headings = [
   { type: 'transfer', label: 'Transfer', of: 'a Transfer' },
 ].flatMap(({ type, label, of }) => [
   heading(`Draft ${label}`, `record.movement_type == '${type}' && record.status == 'draft'`),
-  heading(label, `record.movement_type == '${type}' && record.status == 'posted' && isBlank(record.reverses)`),
-  heading(`Reversal of ${of}`, `record.movement_type == '${type}' && record.status == 'posted' && !isBlank(record.reverses)`),
+  heading(label, `record.movement_type == '${type}' && record.status == 'posted'`),
+  heading(`Reversal of ${of}`, `record.movement_type == '${type}' && record.status == 'reversal'`),
   heading(`Reversed ${label}`, `record.movement_type == '${type}' && record.status == 'reversed'`),
 ]);
 

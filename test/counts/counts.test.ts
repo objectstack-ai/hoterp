@@ -197,4 +197,261 @@ describe('Counting', () => {
     }
     expect(await room.onHand()).toEqual({ 'DESK MAIN': 97 });
   });
+
+  it('EX-01-53 A movement reversed after the count', async () => {
+    await room.receive('MAIN', HUNDRED_DESKS);
+    const never = await room.receive('MAIN', [{ item: 'DESK', quantity: 10 }]);
+    const { id, number } = await room.loaded();
+    await room.enter(id, 'DESK', 100);
+    expect(await room.postCount(id)).toMatchObject(OK);
+    expect(await room.onHand()).toEqual({ 'DESK MAIN': 100 });
+
+    const answer = await reversing(room).reverse(never.id);
+    expect(answer).toMatchObject({ ok: true, data: { outcome: 'count_again', count_again: `DESK in MAIN (${number})` } });
+    expect(await room.onHand()).toEqual({ 'DESK MAIN': 90 });
+    expect(await room.toCountAgain()).toEqual({ 'DESK MAIN': number });
+
+    const second = await room.loaded();
+    await room.enter(second.id, 'DESK', 100);
+    expect(await room.postCount(second.id)).toMatchObject(OK);
+    expect(await room.onHand()).toEqual({ 'DESK MAIN': 100 });
+    expect(await room.toCountAgain()).toEqual({});
+    expect(await room.quantities()).toEqual([100, 10, -10, -10, 10]);
+  });
+
+  it('EX-01-54 A movement entered late after the count', async () => {
+    await room.receive('MAIN', HUNDRED_DESKS, { date: day(-5) });
+    const { id, number } = await room.loaded();
+    await room.enter(id, 'DESK', 90);
+    expect(await room.postCount(id)).toMatchObject(OK);
+    expect(await room.onHand()).toEqual({ 'DESK MAIN': 90 });
+    const issue = (quantity: number, date: string) => room.move({ type: 'issue', from: 'MAIN', date, lines: [{ item: 'DESK', quantity }] });
+    const first = await issue(5, day());
+    expect(first).toMatchObject(OK);
+    expect(first.data?.outcome).toBeUndefined();
+    expect(await room.onHand()).toEqual({ 'DESK MAIN': 85 });
+    expect(await room.toCountAgain()).toEqual({});
+    expect(await issue(10, day(-1))).toMatchObject({ ok: true, data: { outcome: 'count_again', count_again: `DESK in MAIN (${number})` } });
+    expect(await room.onHand()).toEqual({ 'DESK MAIN': 75 });
+    expect(await room.toCountAgain()).toEqual({ 'DESK MAIN': number });
+  });
+
+  /** The moment of an hour of a day. A test asks for its days before it moves the clock, because `day` counts from the clock. */
+  const at = (date: string, hour: number) => new Date(Date.parse(date) + hour * 3_600_000);
+
+  it.each(['', ', after the period was closed'])('EX-01-55 A count posted the next day%s', async (closed) => {
+    const [today, yesterday, earlier] = [day(), day(-1), day(-5)];
+    vi.useFakeTimers({ toFake: ['Date'], now: at(earlier, 9) });
+    await room.receive('MAIN', HUNDRED_DESKS);
+    vi.setSystemTime(at(yesterday, 9));
+    const { id } = await room.loaded();
+    await room.enter(id, 'DESK', 97);
+    vi.setSystemTime(Date.now() + 60_000);
+    await room.issue('MAIN', [{ item: 'DESK', quantity: 10 }], { date: yesterday });
+    vi.setSystemTime(Date.parse(today) + 60_000);
+    if (closed) {
+      await room.closeThrough(yesterday);
+      expect(await room.postCount(id)).toMatchObject({ code: 'PERIOD_CLOSED' });
+      expect(await room.onHand()).toEqual({ 'DESK MAIN': 90 });
+      return;
+    }
+    expect(await room.postCount(id)).toMatchObject(OK);
+    expect(await room.onHand()).toEqual({ 'DESK MAIN': 87 });
+    const row = (await room.ledger()).find((row) => row.source_record === id)!;
+    expect([row.quantity, String(row.ledger_date).slice(0, 10)]).toEqual([-3, yesterday]);
+    expect(await room.stockOn(yesterday)).toEqual({ 'DESK MAIN': 87 });
+  });
+
+  it('EX-01-56 The differences before posting', async () => {
+    await room.receive('MAIN', [...HUNDRED_DESKS, { item: 'SCREW', quantity: 400 }]);
+    const { id } = await room.loaded();
+    await room.enter(id, 'DESK', 1000);
+    await room.enter(id, 'SCREW', 398);
+    expect(await room.workOut(id)).toMatchObject(OK);
+    expect(await room.differences(id)).toEqual({ DESK: [100, 900], SCREW: [400, -2] });
+    expect(await room.differences(id, 'clerk')).toEqual({});
+    expect(await room.quantities()).toEqual([100, 400]);
+    expect(await room.onHand()).toEqual({ 'DESK MAIN': 100, 'SCREW MAIN': 400 });
+    await room.enter(id, 'DESK', 100);
+    expect(await room.differences(id)).toEqual({ DESK: [100, 0], SCREW: [400, -2] });
+    expect(await room.postCount(id)).toMatchObject(OK);
+    expect(await room.corrections(id)).toEqual({ SCREW: -2 });
+    expect(await room.onHand()).toEqual({ 'DESK MAIN': 100, 'SCREW MAIN': 398 });
+  });
+
+  it('Work Out Differences names the lines that Post would refuse, and writes their numbers too (rules 20, 22, 23)', async () => {
+    await room.batch('GLUE', 'L1');
+    await room.receive('MAIN', [...HUNDRED_DESKS, { item: 'SCREW', quantity: 400 }, { item: 'OIL', quantity: 4 }, { item: 'GLUE', batch: 'L1', quantity: 9 }], { date: day(-5) });
+    const { id } = await room.loaded();
+    for (const [code, quantity] of [['DESK', 90], ['SCREW', 10], ['OIL', 3], ['L1', 9]] as const) await room.enter(id, code, quantity);
+    await room.add(id, 'GLUE', 1, (await room.batch('GLUE', 'L2'), 'L2')); // goods the system never had
+    await room.issue('MAIN', [{ item: 'DESK', quantity: 10 }], { reason: 'scrap' });
+    await room.issue('MAIN', [{ item: 'SCREW', quantity: 100 }]);
+    await room.issue('MAIN', [{ item: 'GLUE', batch: 'L1', quantity: 1 }], { date: day(-1) });
+    const before = await room.quantities();
+    const balances = await room.rows('erp_stock_balance');
+    expect(await room.workOut(id)).toMatchObject({ ok: true, data: { outcome: 'count_again', count_again: 'DESK, GLUE (L1), SCREW' } });
+    expect(await room.differences(id)).toEqual({ DESK: [100, -10], SCREW: [400, -390], OIL: [4, -1], L1: [9, 0], L2: [0, 1] });
+    expect(await room.quantities()).toEqual(before);
+    const quantitiesOf = (rows: Record<string, any>[]) => rows.map((row) => [row.id, row.on_hand, row.last_stocktake]);
+    expect(quantitiesOf(await room.rows('erp_stock_balance'))).toEqual(quantitiesOf(balances));
+    expect(await room.statusOf(id)).toBe('draft');
+    expect(await room.postCount(id)).toMatchObject(countAgain('DESK, GLUE \\(L1\\)'));
+  });
+
+  it('a line loses the number of the system with its quantity, its item or its batch, and keeps it with a corrected quantity (rule 20)', async () => {
+    for (const batch of ['L1', 'L2']) await room.batch('GLUE', batch);
+    await room.receive('MAIN', [...HUNDRED_DESKS, { item: 'SCREW', quantity: 400 }, { item: 'GLUE', batch: 'L1', quantity: 9 }]);
+    const { id } = await room.loaded();
+    for (const [code, quantity] of [['DESK', 90], ['SCREW', 400], ['L1', 9]] as const) await room.enter(id, code, quantity);
+    expect(await room.workOut(id)).toMatchObject(OK);
+    await room.enter(id, 'DESK', 95);
+    expect(await room.differences(id)).toEqual({ DESK: [100, -5], SCREW: [400, 0], L1: [9, 0] });
+    await room.enter(id, 'DESK', null);
+    expect(await room.differences(id)).toEqual({ SCREW: [400, 0], L1: [9, 0] });
+    expect(await room.editLine((await room.lineOf(id, 'L1')).id, { batch: room.idOf('L2') })).toMatchObject(OK);
+    expect(await room.differences(id)).toEqual({ SCREW: [400, 0] });
+    expect(await room.editLine((await room.lineOf(id, 'SCREW')).id, { item: room.idOf('OIL') })).toMatchObject(OK);
+    expect(await room.differences(id)).toEqual({});
+  });
+
+  it('a count is asked for again until a line that was counted after the mark is posted, and the first mark stays (rule 22a)', async () => {
+    const start = Date.now();
+    vi.useFakeTimers({ toFake: ['Date'], now: start });
+    const later = () => vi.setSystemTime(Date.now() + 60_000);
+    await room.receive('MAIN', HUNDRED_DESKS, { date: day(-5) });
+    const late = (quantity: number) => room.move({ type: 'issue', from: 'MAIN', date: day(-1), lines: [{ item: 'DESK', quantity }] });
+    const count = async (quantity: number, values = {}) => {
+      const { id, number } = await room.startCount('MAIN', values);
+      await room.add(id, 'DESK', quantity);
+      return { id, number, post: () => room.postCount(id) };
+    };
+    const balance = async () => (await room.rows('erp_stock_balance'))[0];
+    later();
+    const first = await count(100);
+    expect(await first.post()).toMatchObject(OK);
+    later();
+    const marked = new Date().toISOString();
+    expect(await late(5)).toMatchObject({ data: { count_again: `DESK in MAIN (${first.number})` } });
+    later();
+    expect(await late(5)).toMatchObject({ data: { count_again: `DESK in MAIN (${first.number})` } });
+    expect(Date.parse((await balance()).count_again_since)).toBe(Date.parse(marked));
+
+    // A paper from before the mark, on which nothing differs: the later counting stays the last one, and so does the mark.
+    const paper = await count(100, { counted_at: new Date(start + 30_000).toISOString() });
+    expect(await paper.post()).toMatchObject(countAgain('DESK'));
+    later();
+    expect(await (await count(90)).post()).toMatchObject(OK);
+    expect(await room.toCountAgain()).toEqual({});
+  });
+
+  it('of two counts of the same moment, the one posted later is the last counting (rule 22a)', async () => {
+    const start = Date.now() - 3_600_000;
+    vi.useFakeTimers({ toFake: ['Date'], now: start });
+    await room.receive('MAIN', HUNDRED_DESKS);
+    vi.setSystemTime(start + 120_000);
+    const papers = [];
+    for (const _ of [1, 2]) {
+      const paper = await room.startCount('MAIN', { counted_at: new Date(start + 60_000).toISOString() });
+      await room.add(paper.id, 'DESK', 100);
+      papers.push(paper.id);
+    }
+    for (const paper of papers) expect(await room.postCount(paper)).toMatchObject(OK);
+    const [balance] = await room.rows('erp_stock_balance');
+    expect([balance.last_stocktake, Date.parse(balance.last_counted_at)]).toEqual([papers[1], start + 60_000]);
+  });
+
+  it('EX-01-57 Other is a correction', async () => {
+    await room.receive('MAIN', HUNDRED_DESKS);
+    const { id } = await room.loaded();
+    await room.enter(id, 'DESK', 103);
+    const receipt = (note?: string) => ({ type: 'receipt' as const, reason: 'other', to: 'MAIN', note, lines: [{ item: 'DESK', quantity: 3 }] });
+    expect(await room.move(receipt('Lent to the showroom next door'))).toMatchObject({ code: 'REASON_NOT_ALLOWED' });
+    const draft = await room.draft(receipt());
+    expect(await room.post(draft.id, 'manager')).toMatchObject({
+      status: 400, code: 'NOTE_MISSING', message: `The reason of ${draft.number} is Other, so it needs a note that says what happened. Write one, then post it.`,
+    });
+    expect(await room.call('manager', 'PATCH', `/data/erp_stock_movement/${draft.id}`, { note: 'Lent to the showroom next door' })).toMatchObject(OK);
+    expect(await room.post(draft.id, 'manager')).toMatchObject(OK);
+    expect(await room.onHand()).toEqual({ 'DESK MAIN': 103 });
+    expect(await room.postCount(id)).toMatchObject(countAgain('DESK'));
+    expect(await room.onHand()).toEqual({ 'DESK MAIN': 103 });
+  });
+
+  it('EX-01-62 A count that takes two days', async () => {
+    const [today, yesterday, earlier] = [day(), day(-1), day(-5)];
+    vi.useFakeTimers({ toFake: ['Date'], now: at(earlier, 9) });
+    await room.receive('MAIN', [...HUNDRED_DESKS, { item: 'SCREW', quantity: 400 }]);
+    vi.setSystemTime(at(yesterday, 9));
+    const { id } = await room.loaded();
+    await room.enter(id, 'DESK', 97);
+    vi.setSystemTime(Date.parse(today) + 60_000);
+    await room.enter(id, 'SCREW', 398);
+    expect(await room.postCount(id)).toMatchObject(OK);
+    expect(await room.onHand()).toEqual({ 'DESK MAIN': 97, 'SCREW MAIN': 398 });
+    const rows = (await room.ledger()).filter((row) => row.source_record === id);
+    expect(rows.map((row) => [row.item, row.quantity, String(row.ledger_date).slice(0, 10)])).toEqual([['DESK', -3, yesterday], ['SCREW', -2, today]]);
+    expect(await room.stockOn(yesterday)).toEqual({ 'DESK MAIN': 97, 'SCREW MAIN': 400 });
+  });
+
+  it("EX-01-63 The paper's time is corrected", async () => {
+    const yesterday = day(-1);
+    vi.useFakeTimers({ toFake: ['Date'], now: at(yesterday, 7) });
+    await room.receive('MAIN', HUNDRED_DESKS);
+    vi.setSystemTime(at(yesterday, 12));
+    await room.issue('MAIN', [{ item: 'DESK', quantity: 10 }]);
+    vi.setSystemTime(at(yesterday, 14));
+    const { id } = await room.startCount('MAIN', { counted_at: at(yesterday, 13).toISOString() });
+    await room.add(id, 'DESK', 97);
+    expect(await room.workOut(id)).toMatchObject(OK);
+    expect(await room.differences(id)).toEqual({ DESK: [90, 7] });
+    expect(await room.change(id, { counted_at: at(yesterday, 8).toISOString() }, 'manager')).toMatchObject(OK);
+    expect(await room.differences(id)).toEqual({});
+    expect(await room.workOut(id)).toMatchObject(OK);
+    expect(await room.differences(id)).toEqual({ DESK: [100, -3] });
+    expect(await room.postCount(id)).toMatchObject(OK);
+    expect(await room.corrections(id)).toEqual({ DESK: -3 });
+    expect(await room.onHand()).toEqual({ 'DESK MAIN': 87 });
+  });
+
+  it('EX-01-65 An old count entered after a newer one', async () => {
+    const [today, yesterday, before, earlier] = [day(), day(-1), day(-2), day(-5)];
+    vi.useFakeTimers({ toFake: ['Date'], now: at(earlier, 9) });
+    await room.receive('MAIN', HUNDRED_DESKS);
+    vi.setSystemTime(at(yesterday, 9));
+    const newer = await room.loaded();
+    await room.enter(newer.id, 'DESK', 100);
+    vi.setSystemTime(at(yesterday, 10));
+    expect(await room.postCount(newer.id)).toMatchObject(OK);
+    vi.setSystemTime(Date.parse(today) + 60_000);
+    const older = await room.startCount('MAIN', { counted_at: at(before, 15).toISOString() });
+    await room.add(older.id, 'DESK', 97);
+    expect(await room.workOut(older.id)).toMatchObject({ ok: true, data: { count_again: 'DESK' } });
+    expect(await room.differences(older.id)).toEqual({ DESK: [100, -3] });
+    expect(await room.postCount(older.id)).toMatchObject(countAgain('DESK'));
+    expect(await room.quantities()).toEqual([100]);
+    expect(await room.onHand()).toEqual({ 'DESK MAIN': 100 });
+  });
+
+  it('EX-01-66 A closed day and a line that agrees', async () => {
+    const [today, yesterday, earlier] = [day(), day(-1), day(-5)];
+    vi.useFakeTimers({ toFake: ['Date'], now: at(earlier, 9) });
+    await room.receive('MAIN', [...HUNDRED_DESKS, { item: 'SCREW', quantity: 400 }]);
+    vi.setSystemTime(at(yesterday, 9));
+    const { id } = await room.loaded();
+    await room.enter(id, 'DESK', 100);
+    await room.enter(id, 'SCREW', 398);
+    vi.setSystemTime(Date.parse(today) + 60_000);
+    await room.closeThrough(yesterday);
+    expect(await room.workOut(id)).toMatchObject({ ok: true, data: { outcome: 'count_again', count_again: 'SCREW' } });
+    expect(await room.differences(id)).toEqual({ DESK: [100, 0], SCREW: [400, -2] });
+    expect(await room.postCount(id)).toMatchObject({ code: 'PERIOD_CLOSED', message: expect.stringMatching(/have a difference: SCREW\. Count them again/) });
+    expect(await room.onHand()).toEqual({ 'DESK MAIN': 100, 'SCREW MAIN': 400 });
+    await room.enter(id, 'SCREW', null);
+    await room.enter(id, 'SCREW', 398);
+    expect(await room.postCount(id)).toMatchObject(OK);
+    const rows = (await room.ledger()).filter((row) => row.source_record === id);
+    expect(rows.map((row) => [row.item, row.quantity, String(row.ledger_date).slice(0, 10)])).toEqual([['SCREW', -2, today]]);
+    expect(await room.onHand()).toEqual({ 'DESK MAIN': 100, 'SCREW MAIN': 398 });
+  });
 });

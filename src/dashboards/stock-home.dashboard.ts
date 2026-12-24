@@ -1,6 +1,6 @@
 import type { Dashboard } from '@objectstack/spec/ui';
 
-/** Where HotERP opens: what runs low, drafts waiting, batches that expire within 30 days, and counts waiting to be posted. */
+/** Where HotERP opens: what runs low, drafts waiting, batches that expire within 30 days, counts waiting to be posted, and goods to be counted again. */
 export const StockHome: Dashboard = {
   name: 'erp_stock_home',
   label: 'Home',
@@ -46,6 +46,20 @@ export const StockHome: Dashboard = {
       values: ['counts'],
       filter: { status: 'draft' },
       layout: { x: 9, y: 0, w: 3, h: 2 },
+    },
+    {
+      // Rule 22a: each of them with the count that a movement has overtaken, those at zero on hand too. Its number is read from the count, so
+      // who may not see counts does not get this list.
+      id: 'count_again',
+      type: 'table',
+      title: 'To Be Counted Again',
+      dataset: 'erp_last_counting',
+      dimensions: ['item', 'batch', 'warehouse', 'last_count'],
+      values: ['last_counted'],
+      filter: { count_again_since: { $ne: null } },
+      // With a limit the table has no line of totals, which would be the latest of these moments.
+      options: { sortBy: 'last_counted', sortOrder: 'desc', limit: 500 },
+      layout: { x: 0, y: 2, w: 12, h: 4 },
     },
   ],
 };

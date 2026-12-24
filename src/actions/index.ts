@@ -8,3 +8,4 @@ export { PostMovement } from './post-movement.action.js';
 export { PrintCount } from './print-count.action.js';
 export { PrintMovement } from './print-movement.action.js';
 export { ReverseMovement } from './reverse-movement.action.js';
+export { WorkOutDifferences } from './work-out-differences.action.js';

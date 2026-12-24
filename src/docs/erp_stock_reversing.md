@@ -26,16 +26,19 @@ refused, because it would take out more than is there.
 
 Only stock managers see **Reverse**, on a posted movement. It posts a new movement with the same lines and the opposite effect: the
 reversal of a receipt takes the goods out again, the reversal of an issue brings them back, and the reversal of a transfer moves them
-back. The original keeps its lines and becomes **Reversed**. Each of the two shows the other: the original under **Reversed By**, the
+back. The original keeps its lines and becomes **Reversed**, and the new one is a **Reversal**. So the movements that are **Posted** are the
+ones that really happened. Each of the two shows the other: the original under **Reversed By**, the
 new one under **Reverses**, which is also a column of the list of movements.
 
 - **Date.** Leave it empty for today, or enter an earlier day. It cannot be earlier than the movement itself. A movement in a closed
   period can be reversed, as long as the date of the reversal is in an open one.
 - **Quantities** are taken back exactly as they were posted, in the item's base unit. If a box held 200 screws then and holds 100 today,
   the reversal of two boxes takes back 400.
-- **Supplier, customer and their document number** are the same as on the original, so both are found by the same delivery note. The
-  note of the reversal is empty, and it shows no unit costs.
+- **Supplier, customer, their document number and the note** are the same as on the original, so both are found by the same delivery
+  note. The reversal shows no unit costs.
 - **All or nothing.** A movement is reversed as a whole, not line by line.
+- **After a count.** When goods of the movement were counted since it was posted, the message asks you to count them again: see
+  [To Be Counted Again](./erp_stock_counting.md#to-be-counted-again).
 
 What Reverse may say:
 
@@ -48,7 +51,7 @@ What Reverse may say:
 | **… Its reversal cannot be dated earlier** | Use the movement's date or a later one. |
 | **The date … is later than today** | Leave the date empty, or enter today or an earlier day. |
 | **… is still a draft** | A draft has changed nothing yet. Change it or delete it. |
-| **Only a stock manager reverses …** | Opening stock, found goods and scrap correct what the system holds. Ask a stock manager. |
+| **Only a stock manager reverses …** | Opening stock, found, scrap and other correct what the system holds. Ask a stock manager. |
 | **Stock is closed through …** | Leave the date empty, or enter a day after the closed period. |
 | **… is inactive** | The warehouse takes part in nothing while it is inactive. Whoever keeps the master data can make it active again. |
 
@@ -56,7 +59,7 @@ A posted count is not reversed. Count again instead.
 
 ## Copying
 
-**Copy** is on every movement: a draft, a posted, a reversed or a reversing one. Everyone who enters movements may use it. The new draft
+**Copy** is on every movement: a draft, a posted one, a reversed one or a reversal. Everyone who enters movements may use it. The new draft
 opens at once. It has
 
 - the same type, reason, warehouses, supplier or customer, their document number and the note;
@@ -66,7 +69,7 @@ opens at once. It has
 Attachments stay with the original. Unit costs are copied for those who may see them. The copy is an ordinary draft: change it, add
 and delete lines, post it or delete it. It is also a quick way to enter a delivery that comes every week.
 
-A copy of a reversing receipt is an ordinary receipt: posted, it brings goods in. To enter a movement again, copy the original, which
+A copy of the reversal of a receipt is an ordinary receipt: posted, it brings goods in. To enter a movement again, copy the original, which
 has the units and costs as they were entered.
 
 An item, batch or warehouse that is no longer in use is copied too. Posting then says what to change.

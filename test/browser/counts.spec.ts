@@ -74,18 +74,80 @@ test('a manager posts a count and sees the differences, on a phone too', async (
   await phone.close();
 });
 
-test('the counting sheet lists the goods and never what the system holds', async ({ page }) => {
+test('a manager works out the differences of a draft count, and a clerk sees nothing of them', async ({ page, browser }) => {
+  await room.receive('SHOP', [{ item: 'DESK', quantity: 100 }]);
+  const { id } = await room.loaded('SHOP');
+  await room.enter(id, 'DESK', 1000);
+  await openAs(page, room.app, room.users.manager, `erp_stock_count/record/${id}`);
+  await page.getByRole('button', { name: 'Work Out Differences' }).click();
+  await expect(page.getByText('The differences are worked out. Nothing is posted yet.')).toBeVisible();
+  // In the grid, without reloading the page.
+  await expect(page.getByRole('row').filter({ hasText: '900' })).toBeVisible();
+  await expect(page.getByRole('columnheader', { name: 'In the System' })).toBeVisible();
+  expect((await room.onHand())['DESK SHOP']).toBe(100);
+  // A corrected quantity has its new difference at once.
+  await page.getByRole('spinbutton', { name: 'Counted' }).first().fill('98');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByRole('row').filter({ hasText: '-2' })).toBeVisible();
+
+  const clerk = await browser.newPage();
+  await openAs(clerk, room.app, room.users.clerk, `erp_stock_count/record/${id}`);
+  await expect(clerk.getByRole('spinbutton', { name: 'Counted' }).first()).toHaveValue('98');
+  await expect(clerk.getByRole('button', { name: 'Work Out Differences' })).toBeHidden();
+  await expect(clerk.getByText(/In the System|Difference|system_quantity/)).toHaveCount(0);
+  await clerk.close();
+});
+
+test('goods whose count a reversal has overtaken are named to the manager, and on Home to the clerk, on a phone too', async ({ page, browser }) => {
+  const receipt = await room.receive('SHOP', [{ item: 'SCREW', quantity: 5 }]);
+  const count = async (quantity: number) => {
+    const { id, number } = await room.startCount('SHOP');
+    await room.add(id, 'SCREW', quantity);
+    expect(await room.postCount(id)).toMatchObject({ ok: true });
+    return number;
+  };
+  const number = await count(5);
+  await openAs(page, room.app, room.users.manager, `erp_stock_movement/record/${receipt.id}`);
+  await page.getByRole('button', { name: 'Reverse', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Reverse' }).click();
+  await expect(page.getByText(`count these again: SCREW in SHOP (${number}).`)).toBeVisible();
+
+  for (const use of [{}, phoneOf('iPhone 13')]) {
+    const home = await browser.newPage(use);
+    await openAs(home, room.app, room.users.clerk, 'dashboard/erp_stock_home');
+    // None are left, and still they are listed.
+    await expect(home.getByRole('row').filter({ hasText: number })).toContainText(/Screw.*Shop/);
+    await expect(home.getByText(number)).toBeInViewport({ ratio: 1 });
+    await home.close();
+  }
+  await count(0);
+  await page.getByRole('link', { name: 'Home' }).first().click();
+  await expect(page.getByText('To Be Counted Again')).toBeVisible();
+  await expect(page.getByText(number)).toBeHidden();
+});
+
+test('the counting sheet lists the goods and never what the system holds', async ({ page, browser }) => {
   await room.receive('SHOP', [{ item: 'DESK', quantity: 77 }, { item: 'SCREW', quantity: 88 }]);
   const { id } = await room.loaded('SHOP');
-  await openAs(page, room.app, room.users.manager, `erp_stock_count/record/${id}`);
-  // The platform opens the wrong address when the button is pressed before the record is there.
-  await expect(page.getByText('What Was Counted')).toBeVisible();
-  await page.getByRole('button', { name: 'Print Counting Sheet' }).click();
-  await expect(page).toHaveURL(/erp_counting_sheet$/);
-  const lines = page.getByRole('row');
-  await expect(lines.filter({ hasText: 'Desk' })).toBeVisible();
-  await expect(lines.filter({ hasText: 'Screw' })).toBeVisible();
-  await expect(page.getByText(/77|88|In the System|Difference/)).toHaveCount(0);
+  const clerk = await browser.newPage();
+  for (const [reader, user] of [[clerk, room.users.clerk], [page, room.users.manager]] as const) {
+    await openAs(reader, room.app, user, `erp_stock_count/record/${id}`);
+    // The platform opens the wrong address when the button is pressed before the record is there.
+    await expect(reader.getByText('What Was Counted')).toBeVisible();
+    // A manager has more buttons than fit, and this one is in the menu.
+    if (reader === page) await page.getByRole('button', { name: 'More actions', exact: true }).click();
+    await reader.getByRole(reader === page ? 'menuitem' : 'button', { name: 'Print Counting Sheet' }).click();
+    await expect(reader).toHaveURL(/erp_counting_sheet$/);
+    await expect(reader.getByText('What Was Counted')).toBeHidden();
+    const lines = reader.getByRole('row');
+    await expect(lines.filter({ hasText: 'Desk' })).toBeVisible();
+    await expect(lines.filter({ hasText: 'Screw' })).toBeVisible();
+    // As it comes out of the printer: on the screen the buttons of the count are above it.
+    await reader.emulateMedia({ media: 'print' });
+    await expect(reader.getByRole('button', { name: 'Load Stock' })).toBeHidden();
+    await expect(reader.getByText(/77|88|In the System|Difference/).filter({ visible: true })).toHaveCount(0);
+  }
+  await clerk.close();
 });
 
 /** The size, touch and browser name of a phone. Its default browser is left out: a describe block cannot change it. */

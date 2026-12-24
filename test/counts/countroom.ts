@@ -45,6 +45,16 @@ export const countroom = <Room extends Stockroom>(room: Room) => {
       assert.ok(answer.ok, answer.message);
     },
     postCount: (count: string, by: Role | User = 'manager') => room.call(by, 'POST', `/actions/erp_stock_count/erp_post_count/${count}`, { params: {} }),
+    workOut: (count: string, by: Role | User = 'manager') =>
+      room.call(by, 'POST', `/actions/erp_stock_count/erp_work_out_differences/${count}`, { params: {} }),
+    /** What the system held and the difference, by item or batch, as someone reads them. Lines without a number are left out. */
+    async differences(count: string, by: Role | User = 'manager') {
+      const answer = await room.call(by, 'POST', '/data/erp_stock_count_line/query', { where: { stocktake: count }, limit: 500 });
+      assert.ok(answer.ok, answer.message);
+      const seen = (answer.data.records as Record<string, any>[]).filter((line) => line.system_quantity != null || line.difference != null);
+      return Object.fromEntries(seen.map((line) =>
+        [room.codeOf(line.batch?.id ?? line.batch ?? line.item?.id ?? line.item), [Number(line.system_quantity), Number(line.difference)]]));
+    },
     statusOf: async (count: string) => (await room.rows('erp_stock_count', { id: count }))[0]?.status,
     /** What the count itself wrote into the ledger, by item or batch. */
     async corrections(count: string) {

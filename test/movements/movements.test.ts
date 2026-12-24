@@ -211,6 +211,44 @@ describe('Receipts, issues and transfers', () => {
     expect(await room.onHand()).toEqual({ 'OIL MAIN': 1.001 });
   });
 
+  it('EX-01-58 Made in the workshop', async () => {
+    await room.receive('MAIN', [{ item: 'SCREW', quantity: 100 }]);
+    expect(await room.move({ type: 'receipt', reason: 'made', to: 'MAIN', lines: [{ item: 'DESK', quantity: 4 }] })).toMatchObject({ ok: true });
+    expect(await room.move({ type: 'issue', reason: 'used_in_making', from: 'MAIN', lines: [{ item: 'SCREW', quantity: 64 }] })).toMatchObject({ ok: true });
+    expect(await room.onHand()).toEqual({ 'DESK MAIN': 4, 'SCREW MAIN': 36 });
+    expect((await room.ledger()).map(({ quantity, reason }) => [quantity, reason])).toEqual([[100, 'purchase'], [4, 'made'], [-64, 'used_in_making']]);
+  });
+
+  it("EX-01-59 An expired batch and yesterday's date", async () => {
+    await room.batch('GLUE', 'L2', day(-1));
+    await room.receive('MAIN', [{ item: 'GLUE', batch: 'L2', quantity: 5 }], { date: day(-5) });
+    const issue = (reason: string, date: string) => ({ type: 'issue' as const, reason, from: 'MAIN', date, lines: [{ item: 'GLUE', batch: 'L2', quantity: 1 }] });
+    expect(await room.move(issue('sale', day(-1)))).toMatchObject({
+      status: 403, code: 'BATCH_EXPIRED_SINCE',
+      message: `Line 1: batch L2 of GLUE expired on ${day(-1)}. Only a stock manager still posts an issue of it that is dated back.`,
+    });
+    expect(await room.onHand()).toEqual({ 'GLUE L2 MAIN': 5 });
+    expect(await room.move(issue('sale', day(-1)), 'manager')).toMatchObject({ ok: true });
+    expect(await room.onHand()).toEqual({ 'GLUE L2 MAIN': 4 });
+    expect(await room.move(issue('returned_to_supplier', day()))).toMatchObject({ ok: true });
+    expect(await room.onHand()).toEqual({ 'GLUE L2 MAIN': 3 });
+  });
+
+  it('EX-01-61 Gallons out of litres', async () => {
+    await room.receive('MAIN', [{ item: 'OIL', quantity: 3, unit: UNITS.usGallon }]);
+    for (let n = 0; n < 3; n++) await room.issue('MAIN', [{ item: 'OIL', quantity: 1, unit: UNITS.usGallon }]);
+    expect(await room.quantities()).toEqual([11.356, -3.785, -3.785, -3.785]);
+    expect(await room.onHand()).toEqual({ 'OIL MAIN': 0.001 });
+  });
+
+  it('EX-01-64 Material that comes back', async () => {
+    await room.receive('MAIN', [{ item: 'SCREW', quantity: 100 }]);
+    expect(await room.move({ type: 'issue', reason: 'used_in_making', from: 'MAIN', lines: [{ item: 'SCREW', quantity: 64 }] })).toMatchObject({ ok: true });
+    expect(await room.move({ type: 'receipt', reason: 'brought_back', to: 'MAIN', lines: [{ item: 'SCREW', quantity: 10 }] })).toMatchObject({ ok: true });
+    expect(await room.onHand()).toEqual({ 'SCREW MAIN': 46 });
+    expect(await room.quantities()).toEqual([100, -64, 10]);
+  });
+
   it('EX-01-35 Quantities that are refused', async () => {
     const receive = (line: { item: string; quantity: number; unit?: string }) => room.move({ type: 'receipt', to: 'MAIN', lines: [line] });
     expect(await receive({ item: 'DESK', quantity: 0 })).toMatchObject({ code: 'QUANTITY_NOT_ABOVE_ZERO' });

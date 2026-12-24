@@ -52,5 +52,5 @@ Goods that moved after the day you counted are entered as ordinary movements wit
 
 Count a few items every week for the first two months, those that move most. When these counts agree, the rest does too.
 
-At the end of a month a stock manager may close it, so that nothing is posted into it any more: see *Closing a Period* in
-[Receiving, Issuing and Transferring](./erp_stock_movements.md).
+When a month is over, a stock manager may close it, through yesterday and not through today, so that nothing is posted into it any
+more: see *Closing a Period* in [Receiving, Issuing and Transferring](./erp_stock_movements.md).
