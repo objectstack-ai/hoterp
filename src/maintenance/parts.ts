@@ -1,25 +1,56 @@
-/** Rules 172 and 173 of docs/stages/06-equipment/design.md in the hooks that several cards share. **Card 6 writes these texts.** */
+/** Rules 172 and 173 of docs/stages/06-equipment/design.md in the hooks that several cards share. Card 6 of part 6E-1 owns these texts. */
 
 /**
  * For the hook of a stock movement: one that names a job has the job's machine (rule 173). It comes before the hook empties what the movement has no use for. The
  * movement is as it will be in `movement`; what this changes goes into that and into `ctx.input`.
+ *
+ * `ctx.previous` was read before the hook waited for the row. One who enters a job while another enters a machine would otherwise leave the job of one machine with
+ * the name of another. The machine of a job never changes, so the job is not taken.
  */
 export const machineOfMovement = `
-      // Still to come, by card 6 of stage 6E-1: the machine of the job.
+      if (id) Object.assign(movement, await ctx.api.object('erp_stock_movement').findOne({ where: { id } }), ctx.input);
+      if (movement.maintenance_job) {
+        const job = await ctx.api.object('erp_maintenance_job').findOne({ where: { id: movement.maintenance_job } });
+        // The platform refuses a job that does not exist.
+        if (job && movement.equipment !== job.equipment) movement.equipment = ctx.input.equipment = job.equipment;
+      }
+`;
+
+/**
+ * After `itemOfPart`: rule 1 for the quantity, of which the object itself refuses the sixth decimal, and a part is a stock item. Whether the item can be handed out in
+ * this quantity (rule 2) is seen when its issue is posted.
+ */
+const PART = `
+      if (item) {
+        const params = { line: String(line.line_number), item: item.code };
+        if (item.kind === 'service' && line.item !== before?.item) throw { code: 'SERVICE_NOT_IN_STOCK', reason: 'line', params };
+        if (line.quantity != null && !(Number(line.quantity) > 0)) throw { code: 'QUANTITY_NOT_ABOVE_ZERO', params };
+      }
 `;
 
 /**
  * For the hook of a job's part, after `itemOfPart`, before insert, update and delete: a part that has been asked for is neither changed nor deleted (PART_ASKED_FOR), any
  * other may be, also one from the plan. ⛔ Its place may change all the same: the grid numbers every row again when one is added, deleted or dragged. Its quantity
  * follows rule 1.
+ *
+ * It has been asked for while the line it names is there and the movement of that is not reversed. What a person changes has taken the job by now, and so does Ask for
+ * Parts, so nobody asks for a part that is being changed. ⛔ `ctx.input` is not looked at for what changes: the grid may send a field that stays as it is.
  */
 export const partOfJob = `
-      // Still to come, by card 6: PART_ASKED_FOR, and rule 1 for the quantity.
-`;
+      const partChanges = ctx.event === 'beforeDelete' || (before && (
+        line.item !== before.item || Number(line.quantity) !== Number(before.quantity) || (before.unit && line.unit !== before.unit)));
+      if (byPerson && partChanges && before.movement_line) {
+        const asked = await ctx.api.object('erp_stock_movement_line').findOne({ where: { id: before.movement_line } });
+        const movement = asked && (await ctx.api.object('erp_stock_movement').findOne({ where: { id: asked.stock_movement } }));
+        if (movement && movement.status !== 'reversed') {
+          const { code } = await ctx.api.object('erp_item').findOne({ where: { id: before.item } });
+          const params = { line: String(Number(before.position) + 1), item: code, document: movement.movement_number };
+          throw { code: 'PART_ASKED_FOR', ...(movement.status === 'draft' ? {} : { reason: 'handed_out' }), params };
+        }
+      }
+${PART}`;
 /** For the hook of a plan's part, after `itemOfPart`: its quantity follows rule 1 too. */
-export const partOfPlan = `
-      // Still to come, by card 6: rule 1 for the quantity.
-`;
+export const partOfPlan = PART;
 
 /**
  * For the hook of a movement's line, before it is deleted: the parts that were asked for with it can be asked for again (rule 172). It is written and not a card's.
