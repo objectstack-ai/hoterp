@@ -66,6 +66,8 @@ export const delivering = (room: Orderroom) => {
       const answer = await room.call('clerk', 'PATCH', `/data/${document}_line/${line.id}`, values);
       if (!answer.ok) assert.fail(`change: ${answer.status} ${answer.code} ${answer.message}`);
     },
+    /** Makes a draft a return, which the button Return of a later card makes. */
+    asReturn: (side: Side, { id }: { id: string }) => write(SIDES[side].document, { id, kind: 'return' }),
     /**
      * Leaves a draft and its order lines behind as Post does (rules 34 and 41), and moves the goods by a stock movement. ⛔ Goes when the button Post of
      * deliveries and receipts is there.

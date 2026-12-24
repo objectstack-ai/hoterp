@@ -33,6 +33,7 @@ export const erp_sales_order_line: ObjectTranslationData = {
         drafts: { message: '已在这些草稿中：{{ drafts }}。' },
         with_goods: { message: '服务随本订单的货物一起发出，而货物还没有发完。' },
         not_on_hand: { message: '没有库存。' },
+        changed: { message: '库存刚刚有变动，请再试一次。' },
         reserved: { message: '已为 {{ holders }} 预留。' },
         drafts_and_reserved: { message: '已在这些草稿中：{{ drafts }}。其余已为 {{ holders }} 预留。' },
       },

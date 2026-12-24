@@ -38,15 +38,17 @@ export const Deliver = defineAction({
   successMessage: '{{ result.drafts }} is a draft with what can leave now.',
   outcomeMessages: {
     several: '{{ result.drafts }} are drafts with what can leave now, one for each warehouse.',
-    left_out: 'Drafts with what can leave now: {{ result.drafts }}. Not on hand: {{ result.left_out }}.',
+    not_on_hand: 'Drafts with what can leave now: {{ result.drafts }}. Not on hand: {{ result.not_on_hand }}.',
     held: 'Drafts with what can leave now: {{ result.drafts }}. Left out: {{ result.left_out }}. The goods are with: {{ result.held_by }}.',
+    held_and_not_on_hand:
+      'Drafts with what can leave now: {{ result.drafts }}. Left out: {{ result.left_out }}. The goods are with: {{ result.held_by }}. Not on hand: {{ result.not_on_hand }}.',
   },
   onSuccess: { navigate: '/apps/app.objectstack.hoterp/erp_delivery/record/${result.id}' },
   ai: {
     exposed: true,
     requiresConfirmation: true,
     description:
-      'Makes a draft delivery from a confirmed sales order with what can leave now, one for each warehouse. Nothing leaves stock until the delivery is posted. The answer names the `drafts`, the goods `left_out` and the drafts and orders that hold these (`held_by`).',
+      'Makes a draft delivery from a confirmed sales order with what can leave now, one for each warehouse. Nothing leaves stock until the delivery is posted. The answer names the `drafts`, the goods `left_out` because other drafts and orders hold them (`held_by`), and those `not_on_hand`.',
   },
   refusals: refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'NOTHING_TO_DELIVER', ...POSTING_REFUSALS),
   body: postingBody(proposing('deliver') + FROM_ORDER),

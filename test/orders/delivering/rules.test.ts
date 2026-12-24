@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { openConfirming } from '../confirming/acts';
+import { day } from '../../fixtures/stock-company';
 import { delivering } from './acts';
 
 /** What Deliver and Receive say, and rule 36 where no example has it. */
@@ -45,6 +46,44 @@ describe('Deliver and Receive say what they did', () => {
     const late = await room.confirmed('sales', { with: 'SOUTH', lines: [{ item: 'DESK', quantity: 1 }, { item: 'SCREW', quantity: 1 }] });
     const { answer, drafts } = await room.makes('sales', late);
     expect(answer.data).toEqual({ id: drafts[0].id, drafts: drafts[0].number, outcome: 'held', left_out: 'DESK @ MAIN', held_by: holder.number });
+    const both = await room.confirmed('sales', { with: 'SOUTH', lines: [{ item: 'DESK', quantity: 1 }, { item: 'SCREW', quantity: 1 }, { item: 'OIL', quantity: 1 }] });
+    const { answer: told, drafts: [one] } = await room.makes('sales', both);
+    expect(told.data).toEqual({
+      id: one.id, drafts: one.number, outcome: 'held_and_not_on_hand', left_out: 'DESK @ MAIN', held_by: holder.number, not_on_hand: 'OIL @ MAIN',
+    });
+  });
+
+  it('a draft from another warehouse than that of its order line takes what is free there, although the line is reserved (rule 36)', async () => {
+    for (const [warehouse, quantity] of [['MAIN', 8], ['SHOP', 5]] as const) await room.receive(warehouse, [{ item: 'DESK', quantity }]);
+    const reserved = await room.confirmed('sales', { with: 'NORTH', lines: [{ item: 'DESK', quantity: 8 }] });
+    const draft = await room.create('clerk', 'erp_delivery', { customer: room.idOf('NORTH'), warehouse: room.idOf('SHOP') });
+    await room.create('clerk', 'erp_delivery_line', { delivery: draft.id, order_line: reserved.lines[0], quantity: 5 });
+    const order = await room.confirmed('sales', { with: 'SOUTH', reserve_stock: 'by_hand', lines: [{ item: 'DESK', quantity: 5, warehouse: 'SHOP' }] });
+    expect(await room.nothing('sales', order)).toBe(`Already on these drafts: ${draft.delivery_number}.\nNothing on ${order.number} can be delivered now.`);
+  });
+
+  it('goods whose batch has expired are not on hand for Deliver', async () => {
+    await room.batch('GLUE', 'OLD', day(-1));
+    await room.receive('MAIN', [{ item: 'GLUE', batch: 'OLD', quantity: 5 }], { date: day(-5) });
+    const order = await room.confirmed('sales', { with: 'NORTH', lines: [{ item: 'GLUE', quantity: 2 }] });
+    expect(await room.nothing('sales', order)).toBe(`Nothing on ${order.number} can be delivered now: what is open is not on hand.`);
+  });
+
+  it('says of each order what is true of it: a service that waits for its goods, and goods that are not there', async () => {
+    await room.receive('MAIN', [{ item: 'DESK', quantity: 1 }]);
+    const waits = await room.confirmed('sales', { with: 'NORTH', lines: [{ item: 'DESK', quantity: 1 }, { item: 'ASSEMBLY', quantity: 1 }] });
+    const lacks = await room.confirmed('sales', { with: 'NORTH', lines: [{ item: 'OIL', quantity: 1 }] });
+    expect(await room.nothing('sales', [waits.lines[1], lacks.lines[0]])).toBe([
+      'Not on hand: OIL @ MAIN.', `The services on ${waits.number} go with its goods, and those are still open.`, `Nothing on ${waits.number}, ${lacks.number} can be delivered now.`,
+    ].join('\n'));
+  });
+
+  it.each(['sales', 'purchase'] as const)('a draft return on the %s side holds nothing of what is open', async (side) => {
+    if (side === 'sales') await room.receive('MAIN', [{ item: 'DESK', quantity: 2 }]);
+    const order = await room.confirmed(side, { with: side === 'sales' ? 'NORTH' : 'MILL', lines: [{ item: 'DESK', quantity: 2 }] });
+    const { drafts: [first] } = await room.makes(side, order);
+    await room.asReturn(side, first);
+    expect((await room.makes(side, order)).drafts).toMatchObject([{ lines: [[`${order.number}/1`, 2, 'H87']] }]);
   });
 
   it('names the new draft that took the goods from another ticked line', async () => {

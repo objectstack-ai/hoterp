@@ -253,6 +253,8 @@ export const ORDER_REFUSALS = {
       reserved: { message: '{{quantity}} {{item}} in {{warehouse}} is reserved for {{holders}}.' },
       // goods: 'DESK @ MAIN, OIL @ SHOP'
       missing: { message: 'Not on hand: {{goods}}.' },
+      // What had the goods gave them back before it could be named.
+      changed: { message: 'The stock has just changed. Press again.' },
       with_goods: { message: 'The services on {{orders}} go with its goods, and those are still open.' },
       more: MORE,
     },

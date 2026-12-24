@@ -9,7 +9,7 @@ order: 4
 **Deliver** and **Receive** write the draft for you: a delivery with what can leave now, or a receipt with what is still open. Nothing moves
 until the draft is posted, so you can change its quantities or delete it first. See [Posting Receipts and Deliveries](./erp_orders_goods.md).
 
-Stock clerks and stock managers can press both. The order has to be confirmed.
+Stock clerks and stock managers can press both. Sales can press **Deliver**, and Purchasing can press **Receive**. The order has to be confirmed.
 
 ## One Order
 
@@ -41,7 +41,8 @@ For one line only, the button is also in the menu of the line. On a phone, press
 Example: an order is for 10 desks and 2 hours of assembly, and 6 desks are free. **Deliver** makes a draft with 6 desks and the 2 hours. Pressed again,
 it says that the rest is not on hand, or on which draft the goods are.
 
-Two people who press at the same moment can both get a draft with the same goods. Posting then stops the second one.
+Two people who press at the same moment can both get a draft with the same goods. Posting stops the second one when the goods are gone, or when
+it is more than the item may exceed the order by. Otherwise both are posted, so look at the other drafts of the order first.
 
 ## When No Draft Comes Out
 
@@ -51,7 +52,8 @@ Two people who press at the same moment can both get a draft with the same goods
 | **Already on these drafts** | Post those drafts, or delete them and press again. |
 | **… is reserved for …** | Another order holds the goods. To give them to this one, release that order first. |
 | **… not on hand** | The goods are not there yet, or their batch has expired. |
-| **Not confirmed** | The order is being changed, or is closed or cancelled. Confirm it, then press again. |
+| **Not confirmed** | An order that is being changed has to be confirmed first. A closed one is reopened and confirmed. For a cancelled order nothing is delivered or received. |
+| **The stock has just changed** | Somebody gave the goods back at this moment. Press again. |
 | **The services on … go with its goods** | You ticked only the service. Tick the goods too, or press the button on the order. |
 
 ## Scanning

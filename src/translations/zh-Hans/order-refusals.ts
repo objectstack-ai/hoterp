@@ -120,6 +120,7 @@ export const ORDER_REFUSALS = {
       reserved: { message: '{{warehouse}} 的 {{item}} 有 {{quantity}} 已为 {{holders}} 预留。' },
       not_confirmed: { message: '尚未确认：{{orders}}。' },
       missing: { message: '没有库存：{{goods}}。' },
+      changed: { message: '库存刚刚有变动，请再试一次。' },
       with_goods: { message: '{{orders}} 上的服务随货物一起发出，而货物还没有发完。' },
       more: MORE,
     },

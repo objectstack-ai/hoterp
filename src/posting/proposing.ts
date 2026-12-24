@@ -19,7 +19,15 @@ export interface Proposing {
   /** Throws why no draft came out, by `refuseAll`: which of the lines wait for what, and where the goods are there, who has them. */
   refuseEmpty(leftOut: LeftOut[], order?: string): never;
   /** What an order says about its drafts: an outcome of the action's `outcomeMessages`, and the names it fills in. */
-  answerForOrder(proposal: Proposal): { id: string; drafts: string; outcome?: 'several' | 'left_out' | 'held'; left_out?: string; held_by?: string };
+  answerForOrder(proposal: Proposal): {
+    id: string;
+    drafts: string;
+    outcome?: 'several' | 'not_on_hand' | 'held' | 'held_and_not_on_hand';
+    /** Goods that others have, and who. */
+    left_out?: string;
+    held_by?: string;
+    not_on_hand?: string;
+  };
   /** What a list says about each ticked line (`BulkActionResult`), by the `texts` of the action. */
   answerByLine(proposal: Proposal, ids: string[]): Promise<{ succeeded: string[]; failed: { id: string; message: string }[] }>;
 }
@@ -40,9 +48,9 @@ export interface LeftOut {
   warehouse: string;
   /**
    * `drafts`: they have all that is open. `held`: the goods are there, and drafts or reservations have them. `with_goods`: a service that waits for the
-   * goods of its order.
+   * goods of its order. `changed`: something had the goods, and gave them back before it could be named.
    */
-  why: 'not_confirmed' | 'nothing_open' | 'drafts' | 'held' | 'not_on_hand' | 'with_goods';
+  why: 'not_confirmed' | 'nothing_open' | 'drafts' | 'held' | 'not_on_hand' | 'with_goods' | 'changed';
   /** Drafts that hold this line, and those that hold the goods for other lines beyond what these have reserved. None where something else stands in the way. */
   drafts: string[];
   /** What is reserved of the goods for other lines, and the orders of these. */
@@ -73,6 +81,7 @@ export const LEFT_OUT = {
   deliver: {
     ...leftOutTexts,
     not_on_hand: { message: 'Not on hand.' },
+    changed: { message: 'The stock has just changed. Press again.' },
     reserved: { message: 'Reserved for {{ holders }}.', params: ['holders'] },
     drafts_and_reserved: { message: 'Already on these drafts: {{ drafts }}. The rest is reserved for {{ holders }}.', params: ['drafts', 'holders'] },
   },
@@ -245,9 +254,10 @@ const proposeDrafts = async (ids) => {
   const answer = leftOut.sort(inOrder).map(({ line, why }) => {
     const { code, decimals } = items.get(line.item);
     const others = why === 'held' ? reservations.get(place(line)).filter(({ id }) => id !== line.id) : [];
+    const has = why === 'not_confirmed' || why === 'nothing_open' ? [] : named([...(byLine.get(line.id) || []), ...((why === 'held' && byPlace.get(place(line))) || [])]);
     return {
-      line: line.id, why, order: orderOf(line).order_number, item: code, warehouse: codeOf(line.warehouse),
-      drafts: why === 'not_confirmed' || why === 'nothing_open' ? [] : named([...(byLine.get(line.id) || []), ...((why === 'held' && byPlace.get(place(line))) || [])]),
+      line: line.id, why: why === 'held' && !has.length && !others.length ? 'changed' : why,
+      order: orderOf(line).order_number, item: code, warehouse: codeOf(line.warehouse), drafts: has,
       ...(others.length ? {
         reserved: {
           quantity: inDecimals(others.reduce((sum, other) => sum + whole(other.reserved_quantity), 0), Number(decimals)),
@@ -288,22 +298,27 @@ const refuseEmpty = (leftOut, order) => {
   const reserved = new Map(because('held').filter((line) => line.reserved).map((line) => [line.item + ' @ ' + line.warehouse, line]));
   for (const { item, warehouse, reserved: { quantity, holders } } of reserved.values())
     found.push({ reason: 'reserved', params: { item, warehouse, quantity, holders: listed(holders) } });
+  if (because('changed').length) found.push({ reason: 'changed', params: {} });
   const missing = because('not_on_hand');
+  // Where goods of the same order are missing, the services wait for these, and that is said already.
+  const short = new Set(missing.map(({ order }) => order));
+  const waiting = because('with_goods').filter(({ order }) => !short.has(order));
   // Alone it needs no list: the sentence that the code has for it says it all.
-  if (missing.length && found.length) found.push({ reason: 'missing', params: { goods: listed(missing.map(({ item, warehouse }) => item + ' @ ' + warehouse)) } });
-  const waiting = because('with_goods');
-  if (waiting.length && !missing.length) found.push({ reason: 'with_goods', params: { orders: listed(waiting.map(({ order }) => order)) } });
+  if (missing.length && (found.length || waiting.length)) found.push({ reason: 'missing', params: { goods: listed(missing.map(({ item, warehouse }) => item + ' @ ' + warehouse)) } });
+  if (waiting.length) found.push({ reason: 'with_goods', params: { orders: listed(waiting.map(({ order }) => order)) } });
   if (!found.length) throw { code: SIDE.refusal, reason: missing.length ? 'not_on_hand' : 'nothing_open', params: { orders } };
   refuseAll(SIDE.refusal, found, { orders }, null);
 };
 const answerForOrder = ({ drafts, leftOut }) => {
-  const lines = leftOut.filter(({ why }) => why !== 'nothing_open');
-  const by = lines.flatMap((line) => [...line.drafts, ...(line.reserved ? line.reserved.holders : [])]);
+  const goods = (lines) => listed(lines.map(({ item, warehouse }) => item + (warehouse ? ' @ ' + warehouse : '')));
+  const by = (line) => [...line.drafts, ...(line.reserved ? line.reserved.holders : [])];
+  const held = leftOut.filter((line) => line.why !== 'nothing_open' && by(line).length);
+  const missing = leftOut.filter(({ why }) => why === 'not_on_hand').filter((line) => !held.includes(line));
   return {
     id: drafts[0].id, drafts: drafts.map(({ number }) => number).join(', '),
-    ...(lines.length ? { outcome: 'left_out', left_out: listed(lines.map(({ item, warehouse }) => item + (warehouse ? ' @ ' + warehouse : ''))) }
-      : drafts.length > 1 ? { outcome: 'several' } : {}),
-    ...(by.length ? { outcome: 'held', held_by: listed(by) } : {}),
+    ...(drafts.length > 1 ? { outcome: 'several' } : {}),
+    ...(missing.length ? { outcome: 'not_on_hand', not_on_hand: goods(missing) } : {}),
+    ...(held.length ? { outcome: missing.length ? 'held_and_not_on_hand' : 'held', left_out: goods(held), held_by: listed(held.flatMap(by)) } : {}),
   };
 };
 const answerByLine = async ({ leftOut }, ids) => {

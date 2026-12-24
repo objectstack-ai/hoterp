@@ -67,7 +67,7 @@ describe('Deliver and Receive make drafts', () => {
     expect(drafts).toMatchObject([
       { party: 'NORTH', warehouse: 'MAIN', lines: [[`${order.number}/1`, 6, piece], [`${order.number}/3`, 100, piece], [`${order.number}/4`, 2, hour]] },
     ]);
-    expect(answer.data).toEqual({ id: drafts[0].id, drafts: drafts[0].number, outcome: 'left_out', left_out: 'DESK @ SHOP' });
+    expect(answer.data).toEqual({ id: drafts[0].id, drafts: drafts[0].number, outcome: 'not_on_hand', not_on_hand: 'DESK @ SHOP' });
     expect(await room.nothing('sales', order)).toBe(
       `Already on these drafts: ${drafts[0].number}.\nNot on hand: DESK @ SHOP.\nNothing on ${order.number} can be delivered now.`,
     );
