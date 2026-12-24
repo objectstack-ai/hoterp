@@ -5,7 +5,6 @@ export type WorkshopSet = PermissionSet | 'technician' | 'maintenance manager';
 
 const TECHNICIANS: WorkshopSet[] = ['technician', 'maintenance manager'];
 const TABLE = {
-  'read equipment, plans, jobs and standstills': ['employee', ...TECHNICIANS],
   'write equipment and plans': ['maintenance manager'],
   'report a fault': ['employee', ...TECHNICIANS],
   'write a job': TECHNICIANS,
@@ -19,10 +18,6 @@ const TABLE = {
   'enter, correct and delete a standstill': ['maintenance manager'],
   'see and enter the cost of outside work': ['maintenance manager'],
   'read stock movements': ['clerk', 'manager', ...TECHNICIANS],
-  // Nobody, and only the actions.
-  'delete a job': [],
-  "set a job's status": [],
-  "set a plan's next due date": [],
 } satisfies Record<string, WorkshopSet[]>;
 
 export type WorkshopAct = keyof typeof TABLE;

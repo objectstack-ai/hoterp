@@ -12,6 +12,7 @@ export const StockCount = ObjectSchema.create({
   ownership: 'none',
   nameField: 'count_number',
   stageField: false,
+  pinOverview: false, // see src/pages/lines.ts
   closedStates: { status: ['posted'] },
   highlightFields: ['count_number', 'warehouse', 'item_group', 'counted_at', 'status'],
   searchableFields: ['count_number', 'note'],

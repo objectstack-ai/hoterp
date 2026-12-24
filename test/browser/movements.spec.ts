@@ -2,7 +2,7 @@ import { devices, expect, test, type Locator, type Page } from '@playwright/test
 import { day, UNITS } from '../fixtures/stock-company';
 import type { User } from '../kit/app';
 import { runStockroom } from '../movements/stockroom';
-import { chooseItem, linesIn } from './line-grid';
+import { chooseItem, linesIn, openForm } from './line-grid';
 import { openAs } from './sign-in';
 
 const BARCODE = '4006381333931';
@@ -71,6 +71,30 @@ for (const [screen, use] of [['a desktop', {}], ['a phone', phoneOf('iPhone 13')
       expect((await room.onHand())['DESK MAIN']).toBe(before + 5);
     });
 
+    test('a corrected quantity is posted only once it is saved', async ({ page }) => {
+      const { id, number } = await room.draft({ type: 'receipt', to: 'MAIN', lines: [{ item: 'OIL', quantity: 3 }] });
+      const before = (await room.onHand())['OIL MAIN'] ?? 0;
+      await open(page, room.users.clerk, `erp_stock_movement/record/${id}`);
+      const shown = (quantity: string) => page.getByRole('main').getByText(new RegExp(`^${quantity}(\\D|$)`)).first();
+      await expect(shown('3')).toBeVisible();
+      let form = await openForm(page, use);
+      await form.getByRole('spinbutton', { name: 'Quantity' }).fill('30');
+      await expect(page.getByRole('button', { name: 'Post', exact: true })).toBeHidden();
+      await form.getByRole('button', { name: 'Cancel' }).click();
+      await expect(form).toBeHidden();
+      await expect(shown('3')).toBeVisible();
+
+      form = await openForm(page, use);
+      await form.getByRole('spinbutton', { name: 'Quantity' }).fill('30');
+      await form.getByRole('button', { name: 'Update' }).click();
+      await expect(form).toBeHidden();
+      await expect(shown('30')).toBeVisible();
+      await page.getByRole('button', { name: 'Post', exact: true }).click();
+      await page.getByRole('alertdialog').or(page.getByRole('dialog')).getByRole('button', { name: 'Post' }).click();
+      await expect(page.getByText(`${number} is posted.`)).toBeVisible();
+      expect((await room.onHand())['OIL MAIN']).toBe(before + 30);
+    });
+
     test('a line of an item that has a barcode keeps the unit that was typed', async ({ page }) => {
       await open(page, room.users.clerk, 'erp_stock_movement/new');
       await fillHead(page, 'Receipt', 'Purchase', 'To Warehouse');
@@ -116,10 +140,8 @@ for (const [screen, use] of [['a desktop', {}], ['a phone', phoneOf('iPhone 13')
       const draft = await room.draft({ type: 'receipt', to: 'MAIN', lines: [{ item: 'OIL', quantity: 1 }] });
       await open(page, room.users.clerk, `erp_stock_movement/record/${draft.id}`);
       await expect(page.getByText('Draft', { exact: true }).first()).toBeVisible();
-      const edit = page.getByRole('button', { name: 'Edit', exact: true });
-      if (!(await edit.isVisible())) await page.getByRole('button', { name: 'More actions' }).first().click();
-      await edit.or(page.getByRole('menuitem', { name: 'Edit', exact: true })).click();
-      const rows = linesIn(page.getByRole('main'));
+      const form = await openForm(page, use);
+      const rows = linesIn(form);
       const enter = async (row: Locator, quantity: number, unit?: string) => {
         await expect(row.getByRole('textbox', { name: 'Barcode' })).toHaveValue('');
         await row.getByRole('spinbutton', { name: 'Quantity' }).fill(String(quantity));
@@ -128,14 +150,14 @@ for (const [screen, use] of [['a desktop', {}], ['a phone', phoneOf('iPhone 13')
       // Another item on a line that is there, a new line, and a new line on which the wrong item was chosen first. The screw has a barcode.
       await chooseItem(rows.nth(0), 'Screw');
       await enter(rows.nth(0), 3, UNITS.box);
-      await page.getByRole('button', { name: 'Add line' }).click();
+      await form.getByRole('button', { name: 'Add line' }).click();
       await chooseItem(rows.nth(1), 'Screw');
       await enter(rows.nth(1), 4, UNITS.box);
-      await page.getByRole('button', { name: 'Add line' }).click();
+      await form.getByRole('button', { name: 'Add line' }).click();
       await chooseItem(rows.nth(2), 'Screw');
       await chooseItem(rows.nth(2), 'Oil');
       await enter(rows.nth(2), 6);
-      await page.getByRole('button', { name: 'Save', exact: true }).click();
+      await form.getByRole('button', { name: 'Update' }).click();
 
       const saved = async () => (await room.rows('erp_stock_movement_line', { stock_movement: draft.id }))
         .sort((a, b) => a.line_number - b.line_number)

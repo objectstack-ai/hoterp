@@ -13,7 +13,7 @@ export const erp_sales_order: ObjectTranslationData = {
     ...orderFields,
     delivered: { label: '发货进度', help: '待补发的数量不计算在内。', options: { nothing: '未发', partly: '部分发货', all: '全部发货' } },
     customer: { label: '客户', help: '更换草稿的客户时，明细行上的价格保持不变。' },
-    customer_order_number: { label: '对方订单号', help: '客户订单上的号码。' },
+    customer_order_number: { label: '客户订单号', help: '客户订单上的号码。' },
     customer_address: { label: '送货地点', help: '客户的其他地址。留空时使用客户自己的收货地址。' },
     delivery_address: { label: '收货地址', help: '留空时自动填入，可以修改。' },
     currency: { label: '币种', help: '留空时使用客户的币种。订单有明细行后不能再修改。' },

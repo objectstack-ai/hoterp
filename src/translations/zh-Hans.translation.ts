@@ -103,10 +103,15 @@ export const zhHans: TranslationData = {
   pages: {
     erp_count: { label: '盘点单' },
     erp_counting_sheet: { label: '盘点表' },
+    erp_movement: { label: '出入库单' },
     erp_movement_slip: { label: '出入库单据' },
+    erp_delivery: { label: '发货单' },
     erp_delivery_note: { label: '送货单' },
     erp_picking_slip: { label: '拣货单' },
+    erp_purchase_order: { label: '采购订单' },
     erp_purchase_order_print: { label: '采购订单' },
+    erp_purchase_receipt: { label: '收货单' },
+    erp_sales_order: { label: '销售订单' },
     erp_sales_order_print: { label: '订单确认书' },
   },
   flows: {
