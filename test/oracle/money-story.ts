@@ -1,0 +1,511 @@
+/** Random bills, credits, payments, matches and exports: the part of `story.ts` that parts 3A and 3B of stage 3 add. */
+import type { Bill, BillLine } from './bills';
+import { formatDecimal, parseDecimal } from './decimal';
+import type { Answer, Category, Day, ExchangeRate, Goods, Model, MoneyAccount, Payment, PaymentLine, Side, TaxRate, Terms, WriteOffReason } from './model';
+import type { PermissionSet } from './roles';
+import { currencyDecimals } from './trade';
+import type { Market, TradeStep } from './trade-story';
+
+export type MoneyWho = 'clerk' | 'sales' | 'purchasing' | 'accounts' | 'accounts manager';
+export type MoneyStep =
+  /** *Bill* on orders, stock movements or lines of them. The drafts are known as `as-1`, `as-2` and so on, those of *Credit* too. */
+  | { do: 'bill'; side: Side; what: (string | Goods)[]; as: string; by: MoneyWho }
+  | { do: 'credit'; orders: string[]; as: string; by: MoneyWho }
+  | { do: 'save money bill'; bill: Bill & { date: Day }; by: MoneyWho }
+  | { do: 'post money bill' | 'delete money bill' | 'accept difference'; bill: string; by: MoneyWho }
+  | { do: 'reverse money bill'; bill: string; as: string; date: Day; by: MoneyWho }
+  | { do: 'change due'; bill: string; due: Day; by: MoneyWho }
+  | { do: 'save payment'; payment: Payment & { date: Day }; by: MoneyWho }
+  | { do: 'post payment' | 'delete payment'; payment: string; by: MoneyWho }
+  | { do: 'reverse payment'; payment: string; as: string; date: Day; by: MoneyWho }
+  /** Items are named `<document>`, and `<payment>/<order>` for a deposit. */
+  | { do: 'match'; items: string[]; by: MoneyWho }
+  /** The number counts matches and write-offs from 1 in the order the model writes them: find the app's by its items and amount. */
+  | { do: 'undo'; match: number; by: MoneyWho }
+  | { do: 'write off'; items: { item: string; amount?: string }[]; reason: WriteOffReason; by: MoneyWho }
+  | { do: 'set credit'; customer: string; limit: string | null; onHold: boolean; by: MoneyWho }
+  | { do: 'approve credit'; order: string; by: MoneyWho }
+  | { do: 'close accounts'; through: Day; by: MoneyWho }
+  | { do: 'make export'; as: string; through: Day; by: MoneyWho }
+  | { do: 'take back money export'; export: string; by: MoneyWho };
+
+export interface Rates { exchange: ExchangeRate[]; tax: TaxRate[] }
+/** What a story with stage 3 needs besides the market. The dinar begins after some of the days that a story goes back to. */
+export const books = (today: Day, addDays: (day: Day, days: number) => Day, { customers, suppliers, ...market }: Market): { market: Market; rates: Rates } => ({
+  market: { ...market, customers, suppliers: suppliers.map((supplier) => (supplier.code === 'SU2' ? { ...supplier, taxRate: 'DUTY' } : { ...supplier, taxRate: 'VAT' })) },
+  rates: {
+    exchange: [
+      { currency: 'JPY', from: addDays(today, -40), buys: '157.31' },
+      { currency: 'JPY', from: addDays(today, -5), buys: '149.8' },
+      { currency: 'KWD', from: addDays(today, -7), buys: '0.30715' },
+    ],
+    tax: [{ code: 'VAT', percent: '19' }, { code: 'DUTY', percent: '7.125', isCost: true }],
+  },
+});
+
+/** And what bills and payments need: terms, what lines without goods are for, and money accounts. */
+export interface Office { terms: Terms[]; categories: Category[]; accounts: MoneyAccount[]; termsOf: Record<string, string>; taxRateOf: Record<string, string> }
+export const office = (): Office => ({
+  terms: [{ code: 'N14', days: 14 }, { code: 'EOM', days: 10, fromMonthEnd: true }],
+  categories: [{ code: 'FRGT', account: '6100' }, { code: 'REPR', account: '6200' }],
+  accounts: [{ code: 'BANK', kind: 'bank', currency: 'USD' }, { code: 'YENS', kind: 'bank', currency: 'JPY' }],
+  termsOf: { CU1: 'N14', SU1: 'EOM' },
+  /** A customer's rate goes before that of the item. */
+  taxRateOf: { CU1: 'VAT', PNT1: 'DUTY', FITT: 'VAT' },
+});
+
+/** A draft as it would be saved again, unchanged. */
+export const savedAgain = (model: Model, id: string): Bill & { date: Day } => {
+  const { side, kind, partner, date, currency, terms, due, useDeposits, number, paper, lines } = model.money.showBill(id);
+  return {
+    id, side, kind, partner, date, currency, terms, due: due ?? undefined, useDeposits, number: number ?? undefined, paper: paper ?? undefined,
+    lines: lines.map(({ line, goods, category, credits, quantity, unit, typed, price, discount, taxRate, forGoodsSentBack }): BillLine => {
+      const isOfOrder = side === 'sales' && goods !== null && 'order' in goods;
+      return {
+        line, forGoodsSentBack, quantity: quantity ?? undefined, unit: unit ?? undefined, amount: typed ?? undefined,
+        ...(credits ? { credits } : goods ? { goods } : { category: category! }),
+        ...(credits || isOfOrder ? {} : { price: price ?? undefined, discount, taxRate }),
+      };
+    }),
+  };
+};
+
+export function playMoney(model: Model, step: MoneyStep): Answer {
+  const { money } = model;
+  const by: PermissionSet[] = [step.by];
+  switch (step.do) {
+    case 'bill': return money.bill(step.side, step.what, step.as, by);
+    case 'credit': return money.credit(step.orders, step.as, by);
+    case 'save money bill': return money.saveBill(step.bill, by);
+    case 'post money bill': return money.postBill(step.bill, by);
+    case 'delete money bill': return money.deleteBill(step.bill, by);
+    case 'accept difference': return money.acceptDifference(step.bill, by);
+    case 'reverse money bill': return money.reverseBill(step.bill, step.as, { date: step.date, by });
+    case 'change due': return money.changeDue(step.bill, step.due, by);
+    case 'save payment': return money.savePayment(step.payment, by);
+    case 'post payment': return money.postPayment(step.payment, by);
+    case 'delete payment': return money.deletePayment(step.payment, by);
+    case 'reverse payment': return money.reversePayment(step.payment, step.as, { date: step.date, by });
+    case 'match': return money.match(step.items, by);
+    case 'undo': return money.undo(step.match, by);
+    case 'write off': return money.writeOff(step.items, step.reason, by);
+    case 'set credit': return money.setCredit(step.customer, step, by);
+    case 'approve credit': return money.approveCredit(step.order, by);
+    case 'close accounts': return model.closeAccounts(step.through, by);
+    case 'make export': return money.makeExport(step.as, step.through, by);
+    case 'take back money export': return money.takeBackExport(step.export, by);
+  }
+}
+export const MONEY_STEPS = new Set<string>([
+  'bill', 'credit', 'save money bill', 'post money bill', 'delete money bill', 'accept difference', 'reverse money bill', 'change due', 'save payment', 'post payment',
+  'delete payment', 'reverse payment', 'match', 'undo', 'write off', 'set credit', 'approve credit', 'close accounts', 'make export', 'take back money export',
+] satisfies MoneyStep['do'][]);
+
+/** Each with a switch. *Brought over* is what is opening or settled outside, *matching* also Undo and write-offs. */
+export const MONEY_KINDS = [
+  'bills to customers', "suppliers' bills", 'credits', 'payments', 'matching', 'brought over', 'credit limits', 'closed accounts', 'exports',
+] as const;
+export type MoneyKind = (typeof MONEY_KINDS)[number];
+
+/** What `story()` lends to the tellers below. */
+export interface MoneyTools {
+  model: Model;
+  tell: (step: MoneyStep | TradeStep) => Answer;
+  between: (from: number, to: number) => number;
+  chance: (share: number) => boolean;
+  pick: <T>(list: readonly T[]) => T;
+  slip: (share: number) => boolean;
+  on: (kind: 'reversal' | 'dates in the past') => boolean;
+  does: (kind: MoneyKind) => boolean;
+  newId: (letter: string) => string;
+  today: () => Day;
+  addDays: (day: Day, days: number) => Day;
+  decimal: (whole: number, decimals: number) => string;
+  stockClosedThrough: () => Day;
+}
+
+type Item = ReturnType<Model['money']['items']>[number];
+const SIDES: Side[] = ['sales', 'purchase'];
+const isAbove = (value: string) => !value.startsWith('-') && value !== '0';
+const size = (value: string) => value.replace('-', '');
+
+export function moneyTellers({ model, tell, between, chance, pick, slip, on, does, newId, today, addDays, decimal, stockClosedThrough }: MoneyTools): [weight: number, teller: () => void][] {
+  const { money } = model;
+  const accountant = (): MoneyWho => (slip(0.03) ? pick(['clerk', 'sales', 'purchasing']) : pick(['accounts', 'accounts manager']));
+  const chief = (): MoneyWho => (slip(0.05) ? 'accounts' : 'accounts manager');
+  const someOf = <T>(list: readonly T[], most: number) => {
+    const left = [...list];
+    return Array.from({ length: Math.min(left.length, between(1, most)) }, () => left.splice(between(0, left.length - 1), 1)[0]);
+  };
+  /** The accounts may be open on days on which stock is closed. */
+  const someDate = (from?: Day): Day => {
+    if (slip(0.02)) return addDays(today(), 1);
+    if (!on('dates in the past') || chance(0.6)) return today();
+    const date = addDays(today(), -between(1, 12));
+    if (slip(0.15)) return date;
+    return (from !== undefined && date < from) || !isOpen(date) ? today() : date;
+  };
+  const isOpen = (date: Day) => date > model.accountsClosedThrough();
+  const amount = (whole: number, currency: string) => decimal(whole, currencyDecimals(currency));
+  const inCents = (value: string, currency: string) => Math.round(Number(value) * 10 ** currencyDecimals(currency));
+  /** A part of an amount, often all of it, now and then more. */
+  const partOf = (value: string, currency: string) => {
+    const whole = inCents(size(value), currency);
+    return slip(0.04) ? amount(whole + between(1, 100), currency) : chance(0.6) ? size(value) : amount(between(1, whole), currency);
+  };
+  const billsNow = () => money.bills().map((id) => money.showBill(id));
+  const paymentsNow = () => money.payments().map((id) => money.payment(id));
+  const orders = (side: Side) => model.orders().map((id) => model.order(id)).filter((order) => order.kind === side);
+  const plain = (side: Side) => model.movements().map((id) => model.movement(id))
+    .filter(({ status, reason, partner }) => status === 'posted' && reason === (side === 'sales' ? 'sale' : 'purchase') && partner !== undefined);
+  const does2 = (side: Side) => does(side === 'sales' ? 'bills to customers' : "suppliers' bills");
+  const sides = SIDES.filter(does2);
+
+  // ---- Bills ----
+
+  const extraLine = (currency: string, isMinus = chance(0.1)): BillLine => ({
+    category: pick(['FRGT', 'REPR']),
+    ...(isMinus ? { quantity: '-1' } : chance(0.7) ? {} : { quantity: decimal(between(1, 50), 1) }),
+    price: amount(between(1, isMinus ? 500 : 20_000), currency), ...(chance(0.2) ? { discount: decimal(between(1, 9_999), 2) } : {}),
+    taxRate: pick([null, null, 'VAT', 'DUTY']),
+  });
+  /** Puts the supplier's number and total on a draft, as a bookkeeper copies them from the paper. */
+  const copyPaper = (bill: Bill & { date: Day }): Bill & { date: Day } => {
+    const known = billsNow().filter(({ side, status, partner, number }) => side === 'purchase' && status === 'posted' && partner === bill.partner && number !== null);
+    const number = slip(0.04) && known.length > 0 ? ` ${known[0].number!.toLowerCase()} ` : `inv-${bill.id}`;
+    const total = money.showBill(bill.id).total;
+    return { ...bill, number, paper: slip(0.05) ? amount(inCents(total, bill.currency!) + 1, bill.currency!) : total };
+  };
+  const postIt = (id: string) => {
+    const by = accountant();
+    const answer = tell({ do: 'post money bill', bill: id, by });
+    if (answer.ok) {
+      if (slip(0.03)) tell({ do: 'post money bill', bill: id, by });
+      return;
+    }
+    if (answer.rule === 71 && chance(0.8)) {
+      tell({ do: 'accept difference', bill: id, by: slip(0.1) ? 'accounts' : pick(['purchasing', 'accounts manager']) });
+      if (chance(0.9)) tell({ do: 'post money bill', bill: id, by });
+    } else if (chance(0.7)) tell({ do: 'delete money bill', bill: id, by: accountant() });
+  };
+  /** Changes a draft that *Bill* or *Credit* made, copies the paper, and posts it. */
+  const finish = (id: string) => {
+    const draft = savedAgain(model, id);
+    const [first, ...rest] = draft.lines!;
+    const isBill = draft.kind === 'bill';
+    const currency = draft.currency!;
+    let changed = false;
+    const change = (share: number, work: () => void) => {
+      if (!chance(share)) return;
+      work();
+      changed = true;
+    };
+    change(0.3, () => (draft.date = someDate(firstDayFor(draft))));
+    if (isBill) {
+      change(0.3, () => draft.lines!.push(extraLine(currency)));
+      // More taken off than there is.
+      if (slip(0.05)) change(1, () => draft.lines!.push({ category: 'REPR', quantity: '-1', price: '99999999' }));
+      change(0.15, () => (draft.useDeposits = false));
+      change(0.1, () => (draft.due = addDays(draft.date, slip(0.1) ? -1 : between(0, 40))));
+      if (draft.due !== undefined && draft.due < draft.date) delete draft.due;
+    }
+    // Less than there is, or by mistake more. Goods in batches or not makes no difference to a bill.
+    change(0.25, () => {
+      const whole = Math.floor(Number(first.quantity));
+      draft.lines![draft.lines!.indexOf(first)] = { ...first, quantity: String(slip(0.15) ? whole * 2 + 1 : between(1, Math.max(1, whole))) };
+    });
+    if (draft.side === 'purchase' && isBill) {
+      change(0.2, () => {
+        const line = pick(draft.lines!.filter(({ price }) => price !== undefined).concat(first));
+        line.price = decimal(between(1, 9_999_999), 5);
+      });
+    }
+    changed = givePrices(draft) || changed;
+    if (rest.length > 0) change(0.1, () => (draft.lines = draft.lines!.filter((line) => line !== first)));
+    if (changed && !tell({ do: 'save money bill', bill: draft, by: accountant() }).ok) return;
+    if (draft.side === 'purchase' && !savePaper(id)) return;
+    // Some drafts are left lying and hold their goods.
+    if (chance(0.92)) postIt(id);
+  };
+  /** Where nobody knows a price, somebody enters one. */
+  const givePrices = ({ lines, side }: Bill) => {
+    const without = lines!.filter(({ goods, price }) => price === undefined && goods && (side === 'purchase' || 'movement' in goods) && !slip(0.05));
+    for (const line of without) line.price = decimal(between(1, 99_999), 4);
+    return without.length > 0;
+  };
+  /** Copies what a supplier's paper says, now and then with an amount that is some cents off. */
+  const savePaper = (id: string) => {
+    const by = accountant();
+    const typed = withTyped(savedAgain(model, id));
+    if (typed && !tell({ do: 'save money bill', bill: typed, by }).ok) return false;
+    return tell({ do: 'save money bill', bill: copyPaper(savedAgain(model, id)), by }).ok;
+  };
+  const withTyped = (bill: Bill & { date: Day }): Bill & { date: Day } | undefined => {
+    if (!chance(0.25)) return undefined;
+    const { lines } = bill;
+    const currency = bill.currency!;
+    const off = slip(0.2) ? between(6, 40) : between(1, 5);
+    const at = between(0, lines!.length - 1);
+    const { price, quantity = '1', discount = '0' } = lines![at];
+    if (price === undefined || Number(discount) !== 0) return undefined;
+    const exact = Math.round(Number(price) * Number(quantity) * 10 ** currencyDecimals(currency));
+    if (exact + off <= 0 || exact > 1e12) return undefined;
+    return { ...bill, lines: lines!.map((line, index) => (index === at ? { ...line, amount: amount(exact + off, currency) } : line)) };
+  };
+  /** A bill before the goods, or a credit before its bill, is refused. */
+  const firstDayFor = ({ lines, side }: Bill): Day => {
+    const days = lines!.flatMap(({ goods, credits }): Day[] => {
+      if (credits) return [money.showBill(credits.bill).date];
+      if (!goods || side === 'purchase') return [];
+      if ('movement' in goods) return [model.movement(goods.movement).date];
+      return model.documents().map((id) => model.document(id)).filter(({ status, lines: moved }) => status !== 'draft' && moved.some((one) => one.order === goods.order)).map(({ date }) => date);
+    });
+    return days.sort().at(-1) ?? addDays(today(), -12);
+  };
+
+  const tellBill = () => {
+    const side = pick(sides);
+    const ready = orders(side).filter(({ id, status, lines }) => (status === 'confirmed' || status === 'closed' || slip(0.1)) && lines.some(({ line }) => money.toBill({ order: id, line }) !== '0'));
+    const loose = plain(side).filter(({ id, lines }) => lines.some(({ line }) => money.toBill({ movement: id, line }) !== '0'));
+    if (ready.length + loose.length === 0) return;
+    const chosen: (string | Goods)[] = loose.length > 0 && chance(0.35) || ready.length === 0 ? someOf(loose, 2).map(({ id }) => id)
+      : chance(0.2) ? ready.slice(0, 1).flatMap(({ id, lines }) => someOf(lines, 2).map(({ line }) => ({ order: id, line })))
+      : someOf(ready, 3).map(({ id }) => id);
+    const answer = tell({ do: 'bill', side, what: chosen, as: newId('N'), by: accountant() });
+    for (const id of (answer.ok && answer.made) || []) finish(id);
+  };
+  /** A supplier who sends the bill before the goods, or a bill for no goods at all. */
+  const tellByHand = () => {
+    const side = pick(sides);
+    const ahead = side === 'purchase' && chance(0.5) ? orders(side).filter(({ status, lines }) => status === 'confirmed' && lines.length > 0) : [];
+    const id = newId('N');
+    const by = accountant();
+    const order = ahead.length > 0 ? pick(ahead) : undefined;
+    const partner = order?.partner ?? pick(side === 'sales' ? ['CU1', 'CU2'] : ['SU1', 'SU2']);
+    const currency = order?.currency ?? pick(['USD', 'USD', 'JPY', 'KWD']);
+    const lines: BillLine[] = order ? someOf(order.lines, 2).map(({ line, quantity, unit }) => ({ goods: { order: order.id, line }, quantity, unit })) : [extraLine(currency, false), extraLine(currency)];
+    const bill = { id, side, kind: 'bill' as const, partner, currency, date: someDate(), lines };
+    if (!tell({ do: 'save money bill', bill, by }).ok) return;
+    const again = savedAgain(model, id);
+    if (givePrices(again)) tell({ do: 'save money bill', bill: again, by });
+    if (side === 'purchase' && !savePaper(id)) return;
+    postIt(id);
+  };
+
+  // ---- Credits ----
+
+  /** Goods that were billed go back for good, and mostly a credit follows. */
+  const tellSentBack = () => {
+    const sent = model.documents().map((id) => model.document(id)).filter(({ kind, status, lines, warehouse }) => kind !== 'return' && status === 'posted' && warehouse !== undefined
+      && lines.some((line) => money.billed({ order: line.order, line: line.orderLine }) !== '0'));
+    const wanted = pick(SIDES);
+    const mine = sent.filter(({ side }) => side === wanted);
+    if (mine.length === 0) return;
+    const { id: of, warehouse, lines } = pick(mine);
+    const billed = lines.filter((line) => money.billed({ order: line.order, line: line.orderLine }) !== '0' && model.item(line.item).kind !== 'service');
+    if (billed.length === 0) return;
+    const line = pick(billed);
+    const id = newId('D');
+    const by = 'manager';
+    const quantity = String(between(1, Math.max(1, Math.floor(Number(line.baseQuantity) / 2))));
+    if (!tell({ do: 'save return', back: { id, of, warehouse, date: today(), lines: [{ returns: line.line, quantity }] }, by }).ok) return;
+    if (!tell({ do: 'post document', document: id, by }).ok) return void tell({ do: 'delete document', document: id, by });
+    if (chance(0.8)) pressCredit([line.order]);
+  };
+  const pressCredit = (some: string[]) => {
+    const answer = tell({ do: 'credit', orders: some, as: newId('N'), by: accountant() });
+    for (const id of (answer.ok && answer.made) || []) finish(id);
+  };
+
+  const tellCredit = () => {
+    const back = SIDES.flatMap((side) => orders(side)).filter(({ id, status, lines }) => (status !== 'draft' || slip(0.1)) && lines.some(({ line }) => money.toCredit({ order: id, line }) !== '0'));
+    if (back.length > 0 && chance(0.6)) {
+      const { kind } = pick(back);
+      return pressCredit(someOf(back.filter((order) => order.kind === kind), 2).map(({ id }) => id));
+    }
+    const id = newId('N');
+    const by = accountant();
+    const posted = billsNow().filter(({ status, kind }) => (status === 'posted' && kind !== 'opening' && kind !== 'credit') || (status === 'reversed' && slip(0.02)));
+    const isNamed = posted.length > 0 && chance(0.75);
+    const bill = isNamed ? pick(posted) : undefined;
+    const { side, partner, currency } = bill ?? { side: pick(SIDES), partner: '', currency: 'USD' };
+    const named = (bill?.lines ?? []).filter(({ amount: value }) => isAbove(value!));
+    if (bill && named.length === 0) return;
+    const lines: BillLine[] = !bill ? [{ category: 'REPR', price: amount(between(1, 5_000), currency), taxRate: pick([null, 'VAT']) }] : someOf(named, 2).map((line): BillLine => {
+      const credits = { bill: bill.id, line: line.line };
+      if (side === 'purchase' && line.goods && Number(money.billedNotHere(line.goods)) > 0 && chance(0.6)) return { credits, quantity: slip(0.15) ? line.base! : money.billedNotHere(line.goods) };
+      // Nothing came back for it.
+      if (line.goods && slip(0.15)) return { credits, quantity: '1' };
+      return { credits, amount: amount(Math.max(1, Math.ceil(inCents(line.amount!, currency) / pick([2, 5, 20]))), currency), ...(side === 'purchase' && chance(0.2) ? { forGoodsSentBack: true } : {}) };
+    });
+    const credit = { id, side, kind: 'credit' as const, partner: partner || (side === 'sales' ? 'CU1' : 'SU1'), currency, date: someDate(bill?.date), lines };
+    if (!tell({ do: 'save money bill', bill: credit, by }).ok) return;
+    if (side === 'purchase' && !savePaper(id)) return;
+    postIt(id);
+  };
+
+  // ---- Payments ----
+
+  const openItems = (side: Side) => money.items(side).filter(({ open, reversed }) => (open !== '0' && !reversed) || slip(0.01));
+  /** The open items of one party in one currency. */
+  const party = (both = false): { side: Side; partner: string; currency: string; above: Item[]; below: Item[] } | undefined => {
+    const all = pick(SIDES.map(openItems).filter((items) => items.length > 0).concat([[]]));
+    if (all.length === 0) return undefined;
+    // For a match, one that has something on both sides.
+    const isOther = (a: Item, b: Item) => a.partner === b.partner && a.currency === b.currency && isAbove(a.open) !== isAbove(b.open);
+    const some = both ? all.filter((a) => all.some((b) => isOther(a, b))) : all;
+    const { side, partner, currency } = pick(some.length > 0 ? some : all);
+    const mine = all.filter((item) => item.partner === partner && item.currency === currency);
+    return { side, partner, currency, above: mine.filter(({ open }) => isAbove(open)), below: mine.filter(({ open }) => !isAbove(open)) };
+  };
+  const pays = (payment: Omit<Payment, 'account'> & { date: Day }) => {
+    const account = payment.currency === 'JPY' && chance(0.7) ? 'YENS' : 'BANK';
+    const accountCurrency = account === 'YENS' ? 'JPY' : 'USD';
+    const by = accountant();
+    const inAccount = accountCurrency === payment.currency || slip(0.05) ? {} : { inAccount: decimal(between(1, 1_000_000), 2) };
+    if (!tell({ do: 'save payment', payment: { ...payment, account, ...inAccount }, by }).ok || chance(0.05)) return;
+    const answer = tell({ do: 'post payment', payment: payment.id, by });
+    if (!answer.ok && chance(0.7)) tell({ do: 'delete payment', payment: payment.id, by });
+  };
+  const tellPayment = () => {
+    const found = party();
+    if (!found) return;
+    const { side, partner, currency, above, below } = found;
+    const isBack = above.length === 0 || (below.length > 0 && chance(0.15));
+    const [settled, used] = isBack ? [below, above] : [above, below];
+    const lines: PaymentLine[] = someOf(settled, 3).map(({ id, open }) => {
+      const part = partOf(open, currency);
+      const left = inCents(size(open), currency) - inCents(part, currency);
+      const isOff = does('matching') && left > 0 && left < 5_000 && chance(0.6);
+      return { item: id, amount: part, ...(isOff ? { writeOff: amount(left, currency), reason: pick(['early payment discount', 'bank charge', 'withheld tax', 'small difference'] as const) } : {}) };
+    });
+    const total = lines.reduce((sum, line) => sum + parseDecimal(line.amount)!, 0n);
+    let left = total;
+    for (const { id, open } of used.length > 0 && chance(0.5) ? someOf(used, 2) : []) {
+      const whole = parseDecimal(size(open))!;
+      const part = whole < left ? whole : left;
+      if (part === 0n) continue;
+      lines.push({ item: id, amount: formatDecimal(part) });
+      left -= part;
+    }
+    if (left === 0n) return;
+    const more = chance(0.2) ? parseDecimal(amount(between(1, 5_000), currency))! : 0n;
+    const latest = [...settled, ...used].map(({ date }) => date).sort().at(-1);
+    pays({
+      id: newId('Y'), kind: side === 'sales' ? (isBack ? 'paid back' : 'received') : isBack ? 'received back' : 'paid', partner, currency,
+      date: chance(0.5) ? someDate() : someDate(latest), amount: formatDecimal(left + more), lines,
+    });
+  };
+  /** Money for an order, or money that says nothing. */
+  const tellDeposit = () => {
+    const side = pick(SIDES);
+    const some = orders(side).filter(({ status, revision }) => (revision > 0 && status !== 'cancelled') || slip(0.05));
+    if (some.length === 0) return;
+    const { id, partner, currency } = pick(some);
+    const whole = Math.max(2, inCents(money.orderTotals(id).total, currency));
+    const part = amount(between(1, Math.min(whole, 10_000_000)), currency);
+    pays({
+      id: newId('Y'), kind: side === 'sales' ? 'received' : 'paid', partner, currency, date: someDate(),
+      amount: chance(0.7) ? part : formatDecimal(parseDecimal(part)! + parseDecimal(amount(100, currency))!), lines: chance(0.85) ? [{ order: id, amount: part }] : [],
+    });
+  };
+
+  // ---- The rest ----
+
+  const tellMatching = () => {
+    const what = between(1, 8);
+    if (what <= 5) {
+      const found = party(true);
+      if (!found || ((found.above.length === 0 || found.below.length === 0) && !slip(0.2))) return;
+      tell({ do: 'match', items: [...someOf(found.above, 3), ...someOf(found.below, 3)].map(({ id }) => id), by: accountant() });
+    } else if (what <= 7) {
+      const matches = money.matches().filter(({ undone, forGood }) => (undone === null && !forGood) || slip(0.15));
+      if (matches.length > 0) tell({ do: 'undo', match: pick(matches).number, by: accountant() });
+    } else {
+      const found = party();
+      if (!found) return;
+      const { id, open } = pick([...found.above, ...found.below]);
+      const isAll = inCents(size(open), found.currency) < 5_000;
+      const tooMuch = amount(inCents(size(open), found.currency) + 1, found.currency);
+      tell({
+        do: 'write off', items: [{ item: id, ...(slip(0.2) ? { amount: tooMuch } : isAll ? {} : { amount: amount(between(1, 500), found.currency) }) }],
+        reason: pick(['bank charge', 'early payment discount', 'small difference', 'will not be paid']), by: chance(0.7) ? 'accounts manager' : accountant(),
+      });
+    }
+  };
+  const tellDue = () => {
+    const due = SIDES.flatMap((side) => money.items(side)).filter((item) => item.due !== null && !item.reversed);
+    if (due.length === 0) return;
+    const { id, date } = pick(due);
+    tell({ do: 'change due', bill: id, due: addDays(date, slip(0.1) ? -1 : between(0, 60)), by: accountant() });
+  };
+  const tellReversal = () => {
+    const known = [...billsNow().map((bill) => ({ ...bill, isBill: true })), ...paymentsNow().map((payment) => ({ ...payment, isBill: false }))]
+      .filter(({ status }) => status === 'posted' || (status !== 'draft' && slip(0.05)));
+    if (known.length === 0) return;
+    const { id, date, isBill } = pick(known);
+    const rest = { as: newId(isBill ? 'N' : 'Y'), date: slip(0.05) ? addDays(date, -1) : chance(0.3) && isOpen(date) ? date : today(), by: chief() };
+    tell(isBill ? { do: 'reverse money bill', bill: id, ...rest } : { do: 'reverse payment', payment: id, ...rest });
+  };
+  const tellOldDraft = () => {
+    const bills = billsNow().filter(({ status }) => status === 'draft');
+    if (bills.length > 0) return postIt(pick(bills).id);
+    const payments = paymentsNow().filter(({ status }) => status === 'draft');
+    if (payments.length > 0) tell({ do: 'post payment', payment: pick(payments).id, by: accountant() });
+  };
+  const tellCreditLimit = () => {
+    if (chance(0.5)) {
+      const customer = pick(['CU1', 'CU2']);
+      const owes = Number(money.exposure(customer));
+      const limit = chance(0.4) ? null : slip(0.5) ? decimal(between(0, 10_000), 2) : decimal(Math.ceil(Math.max(0, owes) * 100) + between(0, 50_000_000), 2);
+      tell({ do: 'set credit', customer, limit, onHold: slip(0.25), by: chief() });
+    } else {
+      const some = orders('sales').filter(({ status }) => status === 'draft' || status === 'confirmed');
+      if (some.length > 0) tell({ do: 'approve credit', order: pick(some).id, by: chief() });
+    }
+  };
+  const tellBroughtOver = () => {
+    const side = pick(SIDES);
+    const id = newId('N');
+    const date = someDate();
+    if (chance(0.6)) {
+      const partner = pick(side === 'sales' ? ['CU1', 'CU2'] : ['SU1', 'SU2']);
+      const currency = pick(['USD', 'JPY']);
+      const whole = between(1, 500_000);
+      tell({ do: 'save money bill', bill: { id, side, kind: 'opening', partner, currency, date, due: addDays(date, between(-30, 10)), amount: amount(slip(0.15) ? 0 : chance(0.3) ? -whole : whole, currency) }, by: chief() });
+    } else {
+      const some = orders(side).filter(({ id: order, status, lines }) => (status === 'confirmed' || status === 'closed') && lines.some(({ line }) => Number(money.toBill({ order, line })) > 0));
+      if (some.length === 0) return;
+      const { id: order, partner, currency, lines } = pick(some);
+      const ready = lines.filter(({ line }) => Number(money.toBill({ order, line })) > 0).map(({ line }): BillLine => (
+        { goods: { order, line }, quantity: money.toBill({ order, line }), ...(chance(0.3) ? { amount: '0' } : side === 'purchase' ? { amount: amount(between(0, 90_000), currency) } : {}) }
+      ));
+      if (!tell({ do: 'save money bill', bill: { id, side, kind: 'settled outside', partner, currency, date: today(), lines: ready }, by: chief() }).ok) return;
+    }
+    if (model.money.bills().includes(id)) tell({ do: 'post money bill', bill: id, by: chief() });
+  };
+  const tellClosing = () => {
+    const closed = stockClosedThrough();
+    if (closed < addDays(today(), -100) && !slip(0.2)) return;
+    // Now and then they are reopened by an earlier day.
+    tell({ do: 'close accounts', through: addDays(closed, slip(0.1) ? 1 : -between(0, 3)), by: chief() });
+  };
+  const tellExport = () => {
+    const made = money.exports().filter(({ status }) => status === 'made');
+    if (made.length > 0 && chance(0.3)) tell({ do: 'take back money export', export: slip(0.4) ? money.exports()[0].id : made.at(-1)!.id, by: chief() });
+    else tell({ do: 'make export', as: newId('X'), through: addDays(today(), -between(0, 8)), by: accountant() });
+  };
+
+  return [
+    ...(sides.length > 0 ? [[14, tellBill], [4, tellByHand]] satisfies [number, () => void][] : []),
+    ...(does('credits') ? [[6, tellCredit], [6, tellSentBack]] satisfies [number, () => void][] : []),
+    ...(does('payments') ? [[9, tellPayment], [3, tellDeposit]] satisfies [number, () => void][] : []),
+    ...(does('matching') ? [[8, tellMatching], [1, tellDue]] satisfies [number, () => void][] : []),
+    ...(on('reversal') ? [[3, tellReversal]] satisfies [number, () => void][] : []),
+    ...(sides.length > 0 ? [[1, tellOldDraft]] satisfies [number, () => void][] : []),
+    ...(does('credit limits') ? [[2, tellCreditLimit]] satisfies [number, () => void][] : []),
+    ...(does('brought over') ? [[2, tellBroughtOver]] satisfies [number, () => void][] : []),
+    ...(does('closed accounts') ? [[1, tellClosing]] satisfies [number, () => void][] : []),
+    ...(does('exports') ? [[3, tellExport]] satisfies [number, () => void][] : []),
+  ];
+}

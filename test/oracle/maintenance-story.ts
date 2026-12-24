@@ -82,11 +82,14 @@ export function furnish(workshop: Workshop, { machines, items, warehouses, plans
 type Deed =
   /** A run of the hourly check. */
   | { do: 'check' }
-  | { do: 'report a fault'; equipment: string; what: string; standsStillSince?: number }
+  /** With `standsStill: false` there is a time, and no tick beside it. */
+  | { do: 'report a fault'; equipment: string; what: string; standsStillSince?: number; standsStill?: boolean }
   | { do: 'save a job'; job: NewJob }
   | { do: 'make a job now'; plan: string }
   | { do: 'edit a job'; job: string; patch: JobPatch }
   | { do: 'set a step'; job: string; step: number; result: Result | null; note: string | null }
+  | { do: 'add a step'; job: string; what: string }
+  | { do: 'remove a step'; job: string; step: number }
   | { do: 'add a part'; job: string; part: PartWanted }
   | { do: 'remove a part'; job: string; part: number }
   | { do: 'start'; job: string; stops: boolean }
@@ -102,6 +105,9 @@ type Deed =
   /** Everything a plan has, also what stays. */
   | { do: 'change a plan'; plan: Plan }
   | { do: 'switch a machine'; equipment: string; active: boolean }
+  /** A machine that nothing names yet. */
+  | { do: 'enter a machine'; equipment: string; responsible: string }
+  | { do: 'delete a machine'; equipment: string }
   | { do: 'ask for parts'; job: string; warehouse: string }
   /** The whole movement. The model names the drafts of Ask for Parts J000007-1, J000007-2 and so on. */
   | { do: 'save a movement'; movement: WorkshopMovement & { date: Day } }
@@ -125,6 +131,8 @@ export function playWorkshop(workshop: Workshop, step: WorkshopStep): WorkshopAn
     case 'make a job now': return workshop.makeJobNow(step.plan, by);
     case 'edit a job': return workshop.editJob(step.job, step.patch, by);
     case 'set a step': return workshop.setStep(step.job, step.step, step, by);
+    case 'add a step': return workshop.addStep(step.job, step.what, by);
+    case 'remove a step': return workshop.removeStep(step.job, step.step, by);
     case 'add a part': return workshop.addPart(step.job, step.part, by);
     case 'remove a part': return workshop.removePart(step.job, step.part, by);
     case 'start': return workshop.startJob(step.job, step, by);
@@ -141,6 +149,8 @@ export function playWorkshop(workshop: Workshop, step: WorkshopStep): WorkshopAn
       const { responsible } = workshop.equipment(step.equipment);
       return workshop.saveEquipment({ code: step.equipment, responsible, active: step.active }, by);
     }
+    case 'enter a machine': return workshop.saveEquipment({ code: step.equipment, responsible: step.responsible }, by);
+    case 'delete a machine': return workshop.deleteEquipment(step.equipment, by);
     case 'ask for parts': return workshop.askForParts(step.job, step.warehouse, by);
     case 'save a movement': return workshop.save(step.movement, by.sets);
     case 'post': return workshop.post(step.movement, by.sets);
@@ -152,7 +162,8 @@ export function playWorkshop(workshop: Workshop, step: WorkshopStep): WorkshopAn
 // ---- The generator ----
 
 export const WORKSHOP_KINDS = [
-  'faults', 'by hand', 'make now', 'cancel', 'reopen', 'standstills', 'parts', 'plan changes', 'machines that rest',
+  'faults', 'by hand', 'make now', 'cancel', 'reopen', 'standstills', 'parts', 'plan changes', 'machines that rest', 'machines that come and go',
+  'extra steps',
   /** Not things that people do, but how they do the others. */
   'days in the past', 'refusals',
 ] as const;
@@ -219,7 +230,10 @@ export function workshopStory(options: WorkshopStoryOptions): WorkshopStep[] {
 
   const answerFor = (equipment: string, workDay: Day): RunsAgain | undefined => {
     const from = workshop.equipment(equipment).standingSince;
-    if (from === null || chance(0.25)) return undefined;
+    if (slip(0.02)) return { no: moment };
+    // For a machine that runs the answer changes nothing.
+    if (from === null) return chance(0.1) ? true : undefined;
+    if (chance(0.25)) return undefined;
     if (slip(0.05)) return from - between(1, 60) * MINUTE;
     return workDay === day && chance(0.5) ? true : since(from);
   };
@@ -260,6 +274,11 @@ export function workshopStory(options: WorkshopStoryOptions): WorkshopStep[] {
     tell(by, { do: 'cancel', job: job.id, ...(reason && { reason }), ...(runsAgain !== undefined && { runsAgain }) });
   };
   const start = (job: Job) => tell(technician(), { do: 'start', job: job.id, stops: on('standstills') && chance(0.3) });
+  const changeSteps = (job: Job) => {
+    const removable = job.steps.filter(({ fromSystem, repair }) => (!fromSystem && repair === null) || slip(0.3));
+    if (removable.length > 0 && chance(0.5)) tell(technician(), { do: 'remove a step', job: job.id, step: pick(removable).step });
+    else tell(technician(), { do: 'add a step', job: job.id, what: pick(['Sweep the floor', 'Check the horn']) });
+  };
   const work = () => {
     for (const { id } of unfinished()) {
       const job = workshop.job(id);
@@ -267,6 +286,7 @@ export function workshopStory(options: WorkshopStoryOptions): WorkshopStep[] {
       if (chance(early ? 0.05 : 0.25)) finish(job);
       else if (job.status === 'open' && chance(early ? 0.02 : 0.1)) start(job);
       else if (on('cancel') && chance(planMoved(job) ? 0.15 : 0.02)) cancel(job);
+      else if (on('extra steps') && chance(0.03)) changeSteps(job);
       else if (chance(0.02)) {
         tell(technician(), { do: 'edit a job', job: id, patch: pick([{ assignedTo: pick(['Priya', 'Tom']) }, { plannedFor: addDays(day, between(0, 5)) }, { due: addDays(day, between(-3, 3)) }]) });
       }
@@ -282,9 +302,10 @@ export function workshopStory(options: WorkshopStoryOptions): WorkshopStep[] {
   const reportFault = () => {
     const machine = slip(0.05) ? { code: pick(places.machines).code } : pick(running());
     const stands = on('standstills') && chance(0.6);
+    const noTick = stands && slip(0.05);
     tell(pick(['Emil', 'Eva', 'Tom'] as const), {
       do: 'report a fault', equipment: machine.code, what: pick(['It rattles', 'It leaks', 'It does not start']),
-      ...(stands ? { standsStillSince: moment - between(0, 200) * MINUTE } : {}),
+      ...(stands ? { standsStillSince: moment - between(0, 200) * MINUTE } : {}), ...(noTick ? { standsStill: false } : {}),
     });
   };
   const saveByHand = () => tell(technician(), {
@@ -352,6 +373,13 @@ export function workshopStory(options: WorkshopStoryOptions): WorkshopStep[] {
       const busy = unfinished().some(({ equipment }) => equipment === code);
       if (chance(busy ? (slip(0.05) ? 0.2 : 0) : 0.04) && running().length > 2) tell('Dana', { do: 'switch a machine', equipment: code, active: false });
     }
+  };
+
+  /** One more machine than the workplace has: now it is there, now it is not. Those with a plan are never deleted. */
+  const comeAndGo = () => {
+    const code = slip(0.2) ? pick(places.machines).code : 'SPARE';
+    if (workshop.machines().includes(code)) tell(slip(0.05) ? 'Tom' : 'Dana', { do: 'delete a machine', equipment: code });
+    else tell('Dana', { do: 'enter a machine', equipment: code, responsible: 'Tom' });
   };
 
   // ---- Parts ----
@@ -434,6 +462,7 @@ export function workshopStory(options: WorkshopStoryOptions): WorkshopStep[] {
       [1, runAgain, 'standstills'],
       [0.06, changePlan, 'plan changes'],
       [0.3, switchMachine, 'machines that rest'],
+      [0.03, comeAndGo, 'machines that come and go'],
       [0.6, askForParts, 'parts'],
       [0.6, handOut, 'parts'],
       [0.05, bringBack, 'parts'],
