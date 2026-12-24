@@ -47,7 +47,7 @@ export const movedLine: Fields = {
   batch: { label: '批次' },
   base_units_per_unit: { label: '折合基本单位', help: '过账时，一个这种单位等于多少基本单位。' },
   returned_line: { label: '退回的明细行', help: '这些货物原来所在的明细行。' },
-  replacement_wanted: { label: '要求补货', help: '这些货物在订单上重新变为未完成。' },
+  replacement_wanted: { label: '要求补货', help: '退回的数量会重新计入订单，等待补货。' },
 };
 
 /** What both orders keep. */
@@ -80,7 +80,7 @@ export const orderLineSections = { line: { label: '明细' }, price: { label: '�
 /** The buttons that both orders have. */
 export const CONFIRM = {
   label: '确认',
-  confirmText: '确定确认 {{ record.order_number }}？确认后如需修改，要先重新打开。',
+  confirmText: '要确认 {{ record.order_number }} 吗？确认后如需修改，要先重新打开。',
   successMessage: '{{ record.order_number }} 已确认。',
 };
 export const COPY = {

@@ -21,6 +21,7 @@ export const MaintenancePlan = ObjectSchema.create({
   highlightFields: ['name', 'equipment', 'next_due_on', 'last_done_on', 'technician', 'active'],
   searchableFields: ['name'],
   relatedLists: ['erp_maintenance_job'],
+  pinOverview: false, // see src/pages/lines.ts
   enable: { files: true, clone: false }, // a plan is copied together with its steps and parts, in part 6E-2
   fieldGroups: [
     { key: 'plan', label: 'Plan', fields: ['name', 'equipment', 'active', 'next_due_on', 'last_done_on', 'technician', 'certificate_required', 'instructions'] },

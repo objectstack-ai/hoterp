@@ -92,6 +92,11 @@ const REFUSALS = {
     status: 409,
     params: ['item'],
   },
+  ITEM_CODE_ON_TOO_MANY_ROWS: {
+    message: 'The code of {{item}} cannot change, because its stock, reorder levels, prices and supplier items together are more than 1,000 rows, and each holds the code.',
+    status: 409,
+    params: ['item'],
+  },
   BASE_UNIT_IS_OTHER_UNIT: {
     message: '{{item}} already has this as one of its other units. Delete it there first, or choose another base unit.',
     status: 409,

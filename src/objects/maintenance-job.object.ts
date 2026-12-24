@@ -25,6 +25,7 @@ export const MaintenanceJob = ObjectSchema.create({
   highlightFields: ['job_number', 'subject', 'equipment', 'status', 'due_on', 'assigned_to', 'waiting_for'],
   searchableFields: ['job_number', 'subject', 'work_done'],
   relatedLists: ['erp_stock_movement', 'erp_equipment_standstill', 'erp_maintenance_job'],
+  pinOverview: false, // see src/pages/lines.ts
   enable: { files: true, clone: false },
   fieldGroups: [
     {

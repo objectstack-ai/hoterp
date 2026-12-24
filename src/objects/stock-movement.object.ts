@@ -19,6 +19,7 @@ export const StockMovement = ObjectSchema.create({
   ownership: 'none',
   nameField: 'movement_number',
   stageField: false,
+  pinOverview: false, // see src/pages/lines.ts
   closedStates: { status: ['posted', 'reversed', 'reversal'] },
   // A phone shows the first three after the number.
   highlightFields: ['movement_number', 'movement_type', 'status', 'reverses', 'reason', 'movement_date'],
