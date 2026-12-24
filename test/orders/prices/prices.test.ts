@@ -148,6 +148,25 @@ describe('Amounts and the total', () => {
     expect(await room.addOrderLine('sales', id, { item: 'DESK', quantity: 1, ...values })).toMatchObject({ ok: false, status: 400 });
   });
 
+  it('a clerk finds them by no other way either: history, sorting, filtering, search and export', async () => {
+    const { id, lines: [line] } = await room.draftOrder('sales', { with: 'NORTH', lines: [{ item: 'DESK', quantity: 1, price: 77.31 }] });
+    await saveLine('sales', line, { price: 77.32 });
+    const cheap = encodeURIComponent(JSON.stringify({ price: { $gt: 1 } }));
+    const ways = [
+      '/data/sys_audit_log', '/data/sys_activity', `/data/sys_activity?filter=${encodeURIComponent(JSON.stringify({ record_id: id }))}`,
+      '/data/erp_sales_order_line?sort=price', `/data/erp_sales_order_line?filter=${cheap}`, '/data/erp_sales_order_line?select=id,price,amount',
+      '/data/erp_sales_order_line/export?format=csv', '/data/erp_sales_order/export?format=csv',
+      '/data/erp_sales_order_line/export?format=csv&fields=line_number,price,amount', '/search?q=DESK',
+    ];
+    for (const path of ways) {
+      const response = await room.stack.apiAs(room.tokens.clerk, 'GET', path);
+      const text = await response.text();
+      expect(text, path).not.toContain('77.3');
+      // Asked for by name, a price is refused: an order of the rows would tell it as well.
+      if (/sort=price|filter=.*price/.test(decodeURIComponent(path))) expect(response.ok, path).toBe(false);
+    }
+  });
+
   it('nobody else sees them, in no list and on no record', async () => {
     const FIELDS = ['price', 'amount', 'discount', 'total'];
     const { id, lines: [line] } = await room.draftOrder('sales', { with: 'NORTH', lines: [{ item: 'DESK', quantity: 1, price: 20 }] });

@@ -340,6 +340,9 @@ export const ORDER_REFUSALS = {
     message: '{{item}} is on an order or has moved in stock, so it cannot change between stock and service any more.',
     status: 409,
     params: ['item'],
+    reasons: {
+      levels: { message: '{{item}} has reorder levels, so it stays a stock item. Delete them first.' },
+    },
   },
   ITEM_IS_ORDERED: {
     message: '{{item}} is on an order, so its base unit and its decimals cannot change any more.',
