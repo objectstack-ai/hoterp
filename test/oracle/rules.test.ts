@@ -157,22 +157,49 @@ describe('batches', () => {
     expect(model.onHand('GLUE', 'MAIN')).toBe('3');
   });
 
-  it("rule 16: the document's date decides, not today", () => {
+  it("rule 16: the document's date decides whether a manager may issue a batch, not today", () => {
     model.saveBatch({ item: 'GLUE', number: 'L1', expires: T(-2) });
     post('R', 'receipt', [glue(5, 'L1')], { date: T(-5) });
     expect(post('I1', 'issue', [glue(1, 'L1')], { date: T(-2) })).toEqual(OK);
     expect(post('I2', 'issue', [glue(1, 'L1')], { date: T(-1) })).toEqual(refusedBy(16));
   });
 
-  it("rule 17: a batch is left out from the day after its expiry, by the document's date", () => {
+  it('rule 16: a clerk issues a batch dated back until it has expired, and moves it and sends it back after that', () => {
+    model.saveBatch({ item: 'GLUE', number: 'L1', expires: T() });
+    model.saveBatch({ item: 'GLUE', number: 'L2', expires: T(-1) });
+    post('R', 'receipt', [glue(5, 'L1'), glue(5, 'L2')], { date: T(-5) });
+    const clerk = (id: string, ...rest: [Movement['type'], MovementLine[], Rest]) => {
+      expect(save(id, ...rest)).toEqual(OK);
+      return model.post(id, ['clerk']);
+    };
+    expect(clerk('I1', 'issue', [glue(1, 'L1')], { date: T(-3) })).toEqual(OK);
+    // One such line is enough, and its place does not matter.
+    expect(clerk('I2', 'issue', [glue(1, 'L1'), glue(1, 'L2')], { date: T(-3), reason: 'used in making' })).toEqual(refusedBy('role'));
+    expect(clerk('I3', 'issue', [glue(1, 'L2')], { date: T(-3), reason: 'returned to supplier' })).toEqual(OK);
+    expect(clerk('T', 'transfer', [glue(1, 'L2')], { date: T(-3) })).toEqual(OK);
+    expect(clerk('R2', 'receipt', [glue(1, 'L2')], { date: T(-3) })).toEqual(OK);
+  });
+
+  it("rule 17: a batch is left out once it has expired on the document's date or by today", () => {
     model.saveBatch({ item: 'GLUE', number: 'L1', expires: T(-2) });
-    model.saveBatch({ item: 'GLUE', number: 'L2' });
-    post('R', 'receipt', [glue(3, 'L1'), glue(3, 'L2')], { date: T(-5) });
-    for (const [id, date, first] of [['I1', T(-3), 'L1'], ['I2', T(-2), 'L1'], ['I3', T(-1), 'L2'], ['I4', T(), 'L2']]) {
+    model.saveBatch({ item: 'GLUE', number: 'L2', expires: T() });
+    model.saveBatch({ item: 'GLUE', number: 'L3' });
+    post('R', 'receipt', [glue(3, 'L1'), glue(3, 'L2'), glue(3, 'L3')], { date: T(-5) });
+    for (const [id, date] of [['I1', T(-3)], ['I2', T()]]) {
       save(id, 'issue', [glue(2)], { date });
       expect(model.fillBatches(id)).toEqual(OK);
-      expect(filled(id)).toEqual([[first, '2']]);
+      expect(filled(id)).toEqual([['L2', '2']]);
     }
+    // A draft of yesterday for goods that expired yesterday, filled in today. And the other way round: dated after today, which
+    // posting refuses, but a draft may be.
+    clock = NOON + DAY;
+    save('I3', 'issue', [glue(2)], { date: T() });
+    model.fillBatches('I3');
+    expect(filled('I3')).toEqual([['L3', '2']]);
+    clock = NOON;
+    save('I4', 'issue', [glue(2)], { date: T(1) });
+    model.fillBatches('I4');
+    expect(filled('I4')).toEqual([['L3', '2']]);
   });
 
   it('rule 17: the earliest date of a batch counts, not the row that was posted first', () => {
@@ -196,7 +223,38 @@ describe('batches', () => {
   });
 });
 
+describe('reasons', () => {
+  it('the old name of a return is not a reason, and a reason belongs to its type', () => {
+    expect(save('R1', 'receipt', [desk(1)], { reason: 'returned' })).toEqual(refusedBy('document'));
+    expect(save('R2', 'receipt', [desk(1)], { reason: 'used in making' })).toEqual(refusedBy('document'));
+    expect(save('I', 'issue', [desk(1)], { reason: 'made' })).toEqual(refusedBy('document'));
+    expect(save('R3', 'receipt', [desk(1)], { reason: 'returned by customer' })).toEqual(OK);
+    expect(model.post('R3', ['clerk'])).toEqual(OK);
+  });
+
+  it('*other* needs a note at posting, on an issue too, and one of spaces is none', () => {
+    post('R', 'receipt', [desk(5)]);
+    expect(post('I1', 'issue', [desk(1)], { reason: 'other' })).toEqual(refusedBy('document'));
+    expect(post('I2', 'issue', [desk(1)], { reason: 'other', note: '  ' })).toEqual(refusedBy('document'));
+    expect(save('I3', 'issue', [desk(1)], { reason: 'other', note: 'Lent to a fair' })).toEqual(OK);
+    expect(model.post('I3', ['clerk'])).toEqual(refusedBy('role'));
+    expect(model.post('I3')).toEqual(OK);
+    expect(post('I4', 'issue', [desk(1)], { reason: 'scrap' })).toEqual(OK);
+  });
+});
+
 describe('reversing', () => {
+  it('a reversal is neither edited, posted nor filled in, and cannot be reversed', () => {
+    post('R', 'receipt', [desk(9)]);
+    post('I', 'issue', [desk(4)]);
+    expect(model.reverse('I', 'X')).toEqual(OK);
+    expect(['R', 'I', 'X'].map((id) => model.movement(id).status)).toEqual(['posted', 'reversed', 'reversal']);
+    expect(save('X', 'issue', [desk(1)])).toEqual(refusedBy(8));
+    expect(model.post('X')).toEqual(refusedBy(8));
+    expect(model.fillBatches('X')).toEqual(refusedBy(8));
+    expect(model.reverse('X', 'Y')).toEqual(refusedBy(18));
+  });
+
   it('rule 18: the reversal of a transfer swaps the warehouses and mirrors every row', () => {
     post('R', 'receipt', [desk(9)]);
     post('M', 'transfer', [desk(4), desk(3)]);
@@ -380,16 +438,59 @@ describe('counting', () => {
     expect(model.onHand('DESK', 'MAIN')).toBe('88');
   });
 
-  it('rule 23: a count on paper is dated the day it was counted, and any other the day it is posted', () => {
+  it('rule 22: *other* and its reversal are corrections, *made* is not', () => {
+    for (const code of ['A', 'B', 'C']) model.saveItem({ code, unit: 'piece', decimals: 0 });
+    post('R', 'receipt', [desk(9)]);
+    model.startCount({ id: 'C', warehouse: 'MAIN' });
+    for (const item of ['A', 'B', 'DESK']) model.enter('C', item, null, 9);
+    post('R1', 'receipt', [{ item: 'A', quantity: 1 }], { reason: 'other', note: 'Lay in the yard' });
+    post('R2', 'receipt', [{ item: 'B', quantity: 1 }], { reason: 'made' });
+    post('I', 'issue', [desk(1)], { reason: 'other', note: 'Lent to a fair' });
+    expect(model.postCount('C')).toMatchObject({ rule: 22, again: [{ item: 'A' }, { item: 'DESK' }] });
+  });
+
+  it('rule 23: a line is dated the day it was counted, on paper and on the screen', () => {
     model.startCount({ id: 'paper', warehouse: 'MAIN', countedAt: NOON - 2 * DAY });
     model.enter('paper', 'DESK', null, 4);
     expect(model.postCount('paper')).toEqual(OK);
     clock = NOON - DAY;
     model.startCount({ id: 'screen', warehouse: 'SHOP' });
-    model.enter('screen', 'DESK', null, 6);
+    model.enter('screen', 'DESK', null, 5);
     clock = NOON;
+    // Correcting a quantity keeps the moment.
+    model.enter('screen', 'DESK', null, 6);
     expect(model.postCount('screen')).toEqual(OK);
-    expect(model.ledger().map((row) => [row.document, row.date])).toEqual([['paper', T(-2)], ['screen', T()]]);
+    expect(model.ledger().map((row) => [row.document, row.date, row.quantity])).toEqual([['paper', T(-2), '4'], ['screen', T(-1), '6']]);
+  });
+
+  it("rule 23: the day of a line is a day in the organization's time zone", () => {
+    model = start('Asia/Shanghai');
+    // 17:00 in London is 1:00 of the next day in Shanghai.
+    clock = NOON + 5 * 3_600_000;
+    model.startCount({ id: 'C', warehouse: 'MAIN' });
+    model.enter('C', 'DESK', null, 4);
+    clock += DAY;
+    expect(model.postCount('C')).toEqual(OK);
+    expect(model.ledger()[0].date).toBe(T(1));
+  });
+
+  it('rules 13 and 23: one line of a closed day refuses the whole count', () => {
+    for (const code of ['LAMP', 'SOFA']) model.saveItem({ code, unit: 'piece', decimals: 0 });
+    model.startCount({ id: 'C', warehouse: 'MAIN' });
+    // The closed one stands between two others.
+    for (const item of ['LAMP', 'DESK', 'SOFA']) model.enter('C', item, null, null);
+    clock = NOON - DAY;
+    model.enter('C', 'DESK', null, 4);
+    clock = NOON;
+    for (const item of ['LAMP', 'SOFA']) model.enter('C', item, null, 2);
+    model.close(T(-1));
+    expect(model.postCount('C')).toEqual(refusedBy(13));
+    expect(model.ledger()).toEqual([]);
+    // Emptied and counted again, the line is of today.
+    model.enter('C', 'DESK', null, null);
+    model.enter('C', 'DESK', null, 4);
+    expect(model.postCount('C')).toEqual(OK);
+    expect(model.ledger().map((row) => row.date)).toEqual([T(), T(), T()]);
   });
 
   it('rules 13 and 23: a count on paper is refused when its day is closed', () => {
@@ -413,6 +514,206 @@ describe('counting', () => {
     model.enter('C', 'DESK', null, 7);
     expect(model.postCount('C')).toMatchObject({ ok: false, rule: 23, again: [{ item: 'DESK', batch: null }] });
     expect(model.onHand('DESK', 'MAIN')).toBe('21');
+  });
+});
+
+describe('working out differences', () => {
+  const system = (id: string) => model.count(id).lines.map((line) => line.system);
+  const counted = (id: string, quantity: number) => {
+    model.startCount({ id, warehouse: 'MAIN' });
+    model.enter(id, 'DESK', null, quantity);
+  };
+
+  it('rule 20: a line loses the number when it is emptied and keeps it when it is corrected', () => {
+    post('R', 'receipt', [desk(9)]);
+    counted('C', 7);
+    model.enter('C', 'GLUE', null, null);
+    expect(system('C')).toEqual([undefined]);
+    expect(model.workOut('C')).toEqual(OK);
+    expect(system('C')).toEqual(['9']);
+    model.enter('C', 'DESK', null, 8);
+    expect(model.count('C').lines[0]).toMatchObject({ system: '9', difference: '-1' });
+    model.enter('C', 'DESK', null, null);
+    model.enter('C', 'DESK', null, 8);
+    expect(system('C')).toEqual([undefined]);
+  });
+
+  it('rule 20: every line loses the number when counted at changes, and only then', () => {
+    post('R', 'receipt', [desk(9)]);
+    counted('C', 7);
+    model.workOut('C');
+    model.setCountedAt('C', null);
+    expect(system('C')).toEqual(['9']);
+    model.setCountedAt('C', NOON);
+    expect(system('C')).toEqual([undefined]);
+  });
+
+  it('rule 20: it writes the numbers also where Post would refuse by rule 22 or 23, and names those lines', () => {
+    for (const code of ['A', 'B', 'C']) model.saveItem({ code, unit: 'piece', decimals: 0 });
+    const each = (quantity: number) => ['A', 'B', 'C'].map((item) => ({ item, quantity }));
+    post('R', 'receipt', each(10));
+    model.startCount({ id: 'K', warehouse: 'MAIN' });
+    for (const { item } of each(0)) model.enter('K', item, null, 4);
+    // C is corrected, B goes on as usual, and of A 6 are missing where only 3 are left.
+    post('S', 'issue', [{ item: 'C', quantity: 1 }], { reason: 'scrap' });
+    post('I', 'issue', [{ item: 'B', quantity: 1 }, { item: 'A', quantity: 7 }]);
+    const before = model.ledger();
+    expect(model.workOut('K')).toEqual({ ok: true, again: [{ item: 'A', batch: null }, { item: 'C', batch: null }] });
+    expect(system('K')).toEqual(['10', '10', '10']);
+    expect(model.ledger()).toEqual(before);
+    expect(model.postCount('K')).toMatchObject({ rule: 22, again: [{ item: 'C' }] });
+    expect(model.countings()).toEqual([]);
+  });
+
+  it('rule 20: it is for whoever may post the count, and any other rule refuses it too', () => {
+    model.startCount({ id: 'C', warehouse: 'MAIN' });
+    expect(model.workOut('C')).toEqual(refusedBy(10));
+    model.enter('C', 'DESK', null, null);
+    expect(model.workOut('C')).toEqual(refusedBy(21));
+    model.enter('C', 'DESK', null, 3);
+    expect(model.workOut('C', ['clerk'])).toEqual(refusedBy('role'));
+    model.close(T());
+    expect(model.workOut('C')).toEqual(refusedBy(13));
+    expect(system('C')).toEqual([undefined]);
+    model.close(T(-1));
+    expect(model.postCount('C')).toEqual(OK);
+    expect(model.workOut('C')).toEqual(refusedBy(8));
+  });
+
+  it('rule 20: Post writes the numbers too, also when nothing was worked out before', () => {
+    post('R', 'receipt', [desk(9)]);
+    model.startCount({ id: 'C', warehouse: 'MAIN', countedAt: clock + 500 });
+    post('I', 'issue', [desk(2)]);
+    model.enter('C', 'DESK', null, 9);
+    model.workOut('C');
+    expect(model.count('C').lines[0]).toMatchObject({ system: '9', difference: '0' });
+    // It was counted on the screen after all, when 2 had left.
+    model.setCountedAt('C', null);
+    expect(model.postCount('C')).toEqual(OK);
+    expect(model.count('C').lines[0]).toMatchObject({ system: '7', difference: '2' });
+    expect(model.onHand('DESK', 'MAIN')).toBe('9');
+  });
+});
+
+describe('overtaken counts, rule 22a', () => {
+  /** What is known of the last counting of DESK in MAIN: by which count, and whether it is to be repeated. */
+  const last = (warehouse = 'MAIN') => {
+    const counting = model.countings().find((one) => one.item === 'DESK' && one.warehouse === warehouse);
+    return counting && [counting.count, counting.againSince !== null];
+  };
+  const countDesks = (id: string, quantity: number, rest: { warehouse?: string; countedAt?: number } = {}) => {
+    model.startCount({ id, warehouse: 'MAIN', ...rest });
+    model.enter(id, 'DESK', null, quantity);
+    return model.postCount(id);
+  };
+  const names = (count: string, warehouse = 'MAIN') => ({ ok: true, again: [{ item: 'DESK', warehouse, batch: null, count }] });
+  beforeEach(() => {
+    clock = NOON - 5 * DAY;
+    post('R', 'receipt', [desk(100)]);
+    clock = NOON;
+  });
+
+  it('a count without a difference is remembered too, and a draft or refused one is not', () => {
+    model.startCount({ id: 'draft', warehouse: 'MAIN' });
+    model.enter('draft', 'DESK', null, 100);
+    expect(model.countings()).toEqual([]);
+    expect(countDesks('C', 100)).toEqual(OK);
+    expect(model.ledger()).toHaveLength(1);
+    expect(last()).toEqual(['C', false]);
+    expect(post('I', 'issue', [desk(1)], { date: T(-1) })).toEqual(names('C'));
+    expect(last()).toEqual(['C', true]);
+  });
+
+  it('a late movement counts through the day of the counting, not after it', () => {
+    expect(countDesks('C', 100, { countedAt: NOON - 2 * DAY })).toEqual(OK);
+    expect(post('I1', 'issue', [desk(1)], { date: T(-1) })).toEqual(OK);
+    expect(last()).toEqual(['C', false]);
+    expect(post('I2', 'issue', [desk(1)], { date: T(-2) })).toEqual(names('C'));
+    expect(last()).toEqual(['C', true]);
+  });
+
+  it('a movement of its own day marks nothing, a correction neither, but a late correction does', () => {
+    countDesks('C', 100);
+    expect(post('I1', 'issue', [desk(1)])).toEqual(OK);
+    expect(post('I2', 'issue', [desk(1)], { reason: 'scrap' })).toEqual(OK);
+    expect(last()).toEqual(['C', false]);
+    expect(post('I3', 'issue', [desk(1)], { reason: 'scrap', date: T(-1) })).toEqual(names('C'));
+  });
+
+  it('a reversal marks when the movement it takes back was posted by the time of counting, whatever its own date', () => {
+    post('I1', 'issue', [desk(5)]);
+    countDesks('C', 95);
+    post('I2', 'issue', [desk(5)]);
+    expect(model.reverse('I2', 'X2')).toEqual(OK);
+    expect(last()).toEqual(['C', false]);
+    expect(model.reverse('I1', 'X1')).toEqual(names('C'));
+    expect(last()).toEqual(['C', true]);
+  });
+
+  it('a reversal dated back of a movement that came after the counting is not a late movement', () => {
+    countDesks('C', 100, { countedAt: NOON - 2 * DAY });
+    clock = NOON - DAY;
+    post('I', 'issue', [desk(5)]);
+    clock = NOON;
+    expect(model.reverse('I', 'X', { date: T(-1) })).toEqual(OK);
+    // This one was entered late and is marked; its reversal, posted late as well, adds nothing.
+    expect(post('L', 'issue', [desk(5)], { date: T(-2) })).toEqual(names('C'));
+    expect(model.reverse('L', 'Y', { date: T(-2) })).toEqual(OK);
+    expect(last()).toEqual(['C', true]);
+  });
+
+  it('what was posted at the very moment of counting had been seen', () => {
+    countDesks('C', 100, { countedAt: model.ledger()[0].postedAt });
+    expect(model.reverse('R', 'X')).toEqual(names('C'));
+  });
+
+  it('the two warehouses of a transfer are looked at one by one', () => {
+    countDesks('C1', 100);
+    expect(post('T1', 'transfer', [desk(5)], { date: T(-1) })).toEqual(names('C1'));
+    expect([last(), last('SHOP')]).toEqual([['C1', true], undefined]);
+    countDesks('C2', 95);
+    countDesks('C3', 5, { warehouse: 'SHOP' });
+    const { again } = post('T2', 'transfer', [desk(1), desk(2)], { date: T(-1) }) as { again: object[] };
+    expect(again).toMatchObject([{ warehouse: 'MAIN', count: 'C2' }, { warehouse: 'SHOP', count: 'C3' }]);
+  });
+
+  it('only the batch that moved is marked, and it stays listed at zero on hand', () => {
+    for (const number of ['L1', 'L2']) model.saveBatch({ item: 'GLUE', number });
+    post('G', 'receipt', [glue(3, 'L1'), glue(3, 'L2')], { date: T(-5) });
+    model.startCount({ id: 'C', warehouse: 'MAIN' });
+    for (const batch of ['L1', 'L2']) model.enter('C', 'GLUE', batch, 3);
+    model.postCount('C');
+    const again = [{ item: 'GLUE', warehouse: 'MAIN', batch: 'L1', count: 'C' }];
+    expect(post('I', 'issue', [glue(3, 'L1')], { date: T(-1) })).toEqual({ ok: true, again });
+    expect(model.onHand('GLUE', 'MAIN', 'L1')).toBe('0');
+    expect(model.countings().map(({ batch, againSince }) => [batch, againSince !== null])).toEqual([['L1', true], ['L2', false]]);
+  });
+
+  it('a mark that is there stays as it is, until goods counted after it are posted', () => {
+    countDesks('C1', 100);
+    post('I1', 'issue', [desk(1)], { date: T(-1) });
+    const [{ againSince }] = model.countings();
+    expect(againSince).toBe(model.ledger().at(-1)!.postedAt);
+    expect(post('I2', 'issue', [desk(1)], { date: T(-1) })).toEqual(names('C1'));
+    expect(model.countings()[0].againSince).toBe(againSince);
+    // Counted before the mark was set. Of what came since, nothing asks for a new count, as T−3 was before all of it.
+    expect(countDesks('paper', 100, { countedAt: NOON - 3 * DAY })).toEqual(OK);
+    expect(last()).toEqual(['C1', true]);
+    expect(countDesks('C2', 98)).toEqual(OK);
+    expect(last()).toEqual(['C2', false]);
+  });
+
+  it('a counting posted later than a newer one is not the last', () => {
+    countDesks('new', 100);
+    countDesks('old', 100, { countedAt: NOON - 3 * DAY });
+    expect(last()).toEqual(['new', false]);
+    expect(post('I', 'issue', [desk(1)], { date: T(-1) })).toEqual(names('new'));
+  });
+
+  it('a refused movement marks nothing', () => {
+    countDesks('C', 100);
+    expect(post('I', 'issue', [desk(101)], { date: T(-1) })).toEqual(refusedBy(6));
+    expect(last()).toEqual(['C', false]);
   });
 });
 

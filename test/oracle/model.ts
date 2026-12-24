@@ -2,8 +2,8 @@
  * The stock rules of docs/stages/01/design.md a second time, to check posting against. Written from the design alone; "rule 14"
  * below is rule 14 there. ⛔ A card that writes posting code does not edit it.
  *
- * It keeps the ledger and nothing derived from it: every quantity is added up from the rows when it is asked for. One call runs
- * after the other, and a refused call changes nothing.
+ * It keeps the ledger and no quantity derived from it: each one is added up from the rows when it is asked for. One call runs after
+ * the other, and a refused call changes nothing.
  */
 import { formatDecimal, parseDecimal, PLACES, roundHalfAway } from './decimal';
 import { ADMINISTRATOR, may, type Act, type PermissionSet } from './roles';
@@ -33,6 +33,8 @@ export interface Movement {
   date?: Day;
   from?: string;
   to?: string;
+  /** Posting asks for one when the reason is *other*. */
+  note?: string;
   lines: MovementLine[];
 }
 type NumberedLine = MovementLine & { line: number };
@@ -54,13 +56,28 @@ export interface LedgerRow {
   postedAt: number;
 }
 export interface Balance { item: string; warehouse: string; batch: string | null; onHand: string }
+/** Rule 22a: when goods were last counted, by which posted count, and since when they are to be counted again. */
+export interface Counting {
+  item: string;
+  warehouse: string;
+  batch: string | null;
+  countedAt: number;
+  count: string;
+  againSince: number | null;
+}
 export interface Notice { item: string; warehouse: string; usable: string; suggested: string }
 
 /** A rule by its number, the role table, or the design's description of the document (its warehouses, reason and cost). */
 export type Broken = number | 'role' | 'document';
 export interface Shortage { item: string; warehouse: string; batch: string | null; asked: string; onHand: string }
+/** Goods to count again. A movement also names the warehouse and the count that it came after. */
+export interface Again { item: string; batch: string | null; warehouse?: string; count?: string }
 export type Answer =
-  | { ok: true }
+  | {
+      ok: true;
+      /** Done, but these are to be counted again: rule 22a for a movement, what Post would refuse by rule 22 or 23 for a count. */
+      again?: Again[];
+    }
   | {
       ok: false;
       /** What refuses it. When several rules do, the first one found: compare whether both refuse, not which rule. */
@@ -72,14 +89,14 @@ export type Answer =
       day?: Day;
       left?: string;
       /** Rules 22 and 23: what to count again. */
-      again?: { item: string; batch: string | null }[];
+      again?: Again[];
     };
 
 export const REASONS = {
-  receipt: ['purchase', 'returned', 'opening stock', 'found', 'other'],
-  issue: ['sale', 'returned to supplier', 'own use', 'sample', 'scrap', 'other'],
+  receipt: ['purchase', 'returned by customer', 'made', 'opening stock', 'found', 'other'],
+  issue: ['sale', 'returned to supplier', 'used in making', 'own use', 'sample', 'scrap', 'other'],
 };
-const CORRECTIONS = ['opening stock', 'found', 'scrap'];
+export const CORRECTIONS = ['opening stock', 'found', 'scrap', 'other'];
 const MAX_LINES = 500;
 
 class Refusal extends Error {
@@ -92,7 +109,7 @@ const refuse = (...why: ConstructorParameters<typeof Refusal>): never => {
 };
 
 interface Row extends Omit<LedgerRow, 'row' | 'quantity'> { quantity: bigint }
-type Change = Pick<Row, 'item' | 'warehouse' | 'batch' | 'quantity' | 'reason' | 'line' | 'reverses'>;
+type Change = Omit<Row, 'document' | 'postedAt'>;
 interface StoredItem extends Item { units: Map<string, bigint> }
 interface StoredMovement extends Movement {
   /** In order of their numbers. */
@@ -100,10 +117,11 @@ interface StoredMovement extends Movement {
   /** The highest number given so far. That of a deleted line is not given again. */
   lastLine: number;
   date: Day;
-  status: 'draft' | 'posted' | 'reversed';
+  status: 'draft' | 'posted' | 'reversed' | 'reversal';
   reverses?: string;
   postedLines?: PostedLine[];
 }
+/** `system` is what the last Work Out Differences or Post found. */
 interface CountLine { item: string; batch: string | null; counted: bigint | null; countedOn: number | null; system?: bigint }
 interface StoredCount { id: string; warehouse: string; group?: string; countedAt: number | null; status: 'draft' | 'posted'; lines: CountLine[] }
 interface StoredLevel { item: string; warehouse: string; minimum: bigint; target: bigint; usable: bigint | null; low: boolean; suggested: bigint | null }
@@ -131,15 +149,16 @@ export function createModel({ timeZone = 'UTC', now = Date.now }: ModelOptions =
   const levels = new Map<string, StoredLevel>();
   const movements = new Map<string, StoredMovement>();
   const counts = new Map<string, StoredCount>();
+  const countings = new Map<string, Counting>();
   const closings: Day[] = [];
   const ledger: Row[] = [];
 
   // ---- Shared checks ----
 
-  const answer = (work: () => void): Answer => {
+  const answer = (work: () => Again[] | void): Answer => {
     try {
-      work();
-      return { ok: true };
+      const again = work() ?? [];
+      return again.length > 0 ? { ok: true, again } : { ok: true };
     } catch (error) {
       if (!(error instanceof Refusal)) throw error;
       return { ok: false, rule: error.rule, says: error.message, ...error.details };
@@ -223,7 +242,7 @@ export function createModel({ timeZone = 'UTC', now = Date.now }: ModelOptions =
   };
 
   /** Rule 14: the first day, from `date` on, that taking out the quantity would leave below zero. */
-  const firstDayBelowZero = ({ item, warehouse, batch, quantity }: Pick<Change, 'item' | 'warehouse' | 'batch' | 'quantity'>, date: Day) => {
+  const firstDayBelowZero = ({ item, warehouse, batch, quantity, date }: Pick<Change, 'item' | 'warehouse' | 'batch' | 'quantity' | 'date'>) => {
     const rows = rowsOf(item, warehouse, batch);
     const days = new Set([date, ...rows.map((row) => row.date).filter((day) => day > date)]);
     return [...days].sort()
@@ -231,8 +250,11 @@ export function createModel({ timeZone = 'UTC', now = Date.now }: ModelOptions =
       .find(({ left }) => left < 0n);
   };
 
-  /** Rules 5, 6, 7 and 14, then the ledger rows. Everything that can refuse a document comes before the first row. */
-  const write = (document: string, date: Day, changes: Change[]) => {
+  /**
+   * Rules 5, 6, 7 and 14, then the ledger rows, and returns when they were posted. Everything that can refuse a document comes
+   * before the first row. Changes of the same goods have the same date.
+   */
+  const write = (document: string, changes: Change[]): number => {
     const totals = new Map<string, Change>();
     for (const change of changes) {
       const key = keyOf(change.item, change.warehouse, change.batch);
@@ -248,16 +270,27 @@ export function createModel({ timeZone = 'UTC', now = Date.now }: ModelOptions =
       refuse(6, says.join('; '), { short });
     }
     for (const change of out) {
-      const gap = firstDayBelowZero(change, date);
+      const gap = firstDayBelowZero(change);
       if (!gap) continue;
       const left = formatDecimal(gap.left);
       refuse(14, `${change.item} in ${change.warehouse} would end ${gap.day} with ${left}`, { day: gap.day, left });
     }
     const postedAt = now();
-    ledger.push(...changes.map((change) => ({ ...change, date, document, postedAt })));
+    ledger.push(...changes.map((change) => ({ ...change, document, postedAt })));
+    return postedAt;
   };
 
   // ---- Movements ----
+
+  /** Rule 22a: marks the goods whose last counting may already have seen a movement, and names them. */
+  const markAgain = (changes: Change[], postedAt: number, mayHaveSeen: (countedAt: number) => boolean): Again[] =>
+    [...new Set(changes.map(({ item, warehouse, batch }) => keyOf(item, warehouse, batch)))].flatMap((key) => {
+      const counting = countings.get(key);
+      if (!counting || !mayHaveSeen(counting.countedAt)) return [];
+      counting.againSince ??= postedAt;
+      const { item, warehouse, batch, count } = counting;
+      return [{ item, warehouse, batch, count }];
+    });
 
   /** What a draft needs before it can be saved. Everything else is checked when it is posted. */
   const checkDraft = ({ type, reason, from, to }: Movement) => {
@@ -266,13 +299,14 @@ export function createModel({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     if ((type !== 'issue') !== (to !== undefined)) refuse('document', `The to warehouse does not fit a ${type}`);
   };
 
-  const checkLine = (line: MovementLine, { type, reason, date }: StoredMovement) => {
+  const checkLine = (line: MovementLine, { type, reason, date }: StoredMovement, by: PermissionSet[]) => {
     const item = itemOf(line.item);
     if (type === 'receipt' && item.active === false) refuse(11, `${item.code} is inactive`);
     checkBatch(item, line.batch ?? null);
     const expires = line.batch === undefined ? undefined : batches.get(keyOf(item.code, line.batch))?.expires;
-    if (type === 'issue' && expires !== undefined && date > expires && reason !== 'scrap' && reason !== 'returned to supplier') {
-      refuse(16, `${item.code} ${line.batch} expired on ${expires}`);
+    if (type === 'issue' && expires !== undefined && reason !== 'scrap' && reason !== 'returned to supplier') {
+      if (date > expires) refuse(16, `${item.code} ${line.batch} expired on ${expires}`);
+      if (dayOf(now()) > expires) allow(by, 'post an issue of a batch that has expired since');
     }
     if (line.unitCost !== undefined) {
       if (type !== 'receipt') refuse('document', 'Only a receipt has a unit cost');
@@ -280,28 +314,30 @@ export function createModel({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     }
   };
 
-  const post = (id: string, by: PermissionSet[]) => {
+  const post = (id: string, by: PermissionSet[]): Again[] => {
     allow(by, 'post a movement');
     const movement = movementOf(id);
     if (movement.status !== 'draft') refuse(8, `${id} is already ${movement.status}`);
-    if (CORRECTIONS.includes(movement.reason ?? '')) allow(by, 'post opening stock, found or scrap');
-    const { type, from, to, lines } = movement;
+    const { type, reason, date, from, to, note, lines } = movement;
+    if (CORRECTIONS.includes(reason ?? '')) allow(by, 'post a correction');
+    if (reason === 'other' && !note?.trim()) refuse('document', 'The reason *other* needs a note');
     if (type === 'transfer' && from === to) refuse(9, 'The two warehouses of a transfer must differ');
     checkLineCount(lines);
-    checkDate(movement.date);
+    checkDate(date);
     for (const warehouse of [from, to]) if (warehouse !== undefined) checkWarehouse(warehouse);
 
     const converted = lines.map((line) => {
-      checkLine(line, movement);
+      checkLine(line, movement, by);
       return { line, ...convert(line) };
     });
-    write(id, movement.date, converted.flatMap(({ line, base }) => {
-      const change = { item: line.item, batch: line.batch ?? null, reason: movement.reason ?? type, line: line.line, reverses: null };
+    const changes = converted.flatMap(({ line, base }) => {
+      const change = { date, item: line.item, batch: line.batch ?? null, reason: reason ?? type, line: line.line, reverses: null };
       return [
         ...(from === undefined ? [] : [{ ...change, warehouse: from, quantity: -base }]),
         ...(to === undefined ? [] : [{ ...change, warehouse: to, quantity: base }]),
       ];
-    }));
+    });
+    const postedAt = write(id, changes);
     movement.status = 'posted';
     movement.postedLines = converted.map(({ line, perUnit, base }) => ({
       ...line,
@@ -309,29 +345,32 @@ export function createModel({ timeZone = 'UTC', now = Date.now }: ModelOptions =
       baseUnitsPerUnit: formatDecimal(perUnit),
       baseQuantity: formatDecimal(base),
     }));
+    return dayOf(postedAt) > date ? markAgain(changes, postedAt, (countedAt) => date <= dayOf(countedAt)) : [];
   };
 
   /** Rule 18. */
-  const reverse = (id: string, as: string, date: Day, by: PermissionSet[]) => {
+  const reverse = (id: string, as: string, date: Day, by: PermissionSet[]): Again[] => {
     allow(by, 'reverse a movement');
     const original = movementOf(id);
     if (movements.has(as)) throw new Error(`${as} is taken`);
     if (original.status === 'draft') refuse(18, `${id} is not posted`);
     if (original.status === 'reversed') refuse(8, `${id} is already reversed`);
-    if (original.reverses !== undefined) refuse(18, `${id} is itself a reversal`);
+    if (original.status === 'reversal') refuse(18, `${id} is itself a reversal`);
     if (date < original.date) refuse(18, `${date} is before ${id}, dated ${original.date}`);
     checkDate(date);
     const rows = ledger.flatMap((row, index) => (row.document === id ? [{ ...row, reverses: index + 1 }] : []));
     for (const warehouse of new Set(rows.map((row) => row.warehouse))) checkWarehouse(warehouse);
-    write(as, date, rows.map(({ item, warehouse, batch, quantity, reason, line, reverses }) => (
-      { item, warehouse, batch, quantity: -quantity, reason, line, reverses }
-    )));
+    const changes = rows.map(({ item, warehouse, batch, quantity, reason, line, reverses }) => (
+      { date, item, warehouse, batch, quantity: -quantity, reason, line, reverses }
+    ));
+    const postedAt = write(as, changes);
     original.status = 'reversed';
     const postedLines = known(original.postedLines, `the lines of ${id}`).map(({ line, item, batch, baseQuantity }) => (
       { line, item, batch, quantity: baseQuantity, unit: itemOf(item).unit, baseUnitsPerUnit: '1', baseQuantity }
     ));
     const [from, to] = original.type === 'transfer' ? [original.to, original.from] : [original.from, original.to];
-    movements.set(as, { ...original, id: as, date, from, to, status: 'posted', reverses: id, lines: postedLines, postedLines });
+    movements.set(as, { ...original, id: as, date, from, to, status: 'reversal', reverses: id, lines: postedLines, postedLines });
+    return markAgain(changes, postedAt, (countedAt) => rows[0].postedAt <= countedAt);
   };
 
   /** Rule 17. */
@@ -361,9 +400,11 @@ export function createModel({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     /** The earliest date, which need not be the first row posted. */
     const firstReceipt = (item: string, batch: string) =>
       ledger.filter((row) => row.item === item && row.batch === batch && row.quantity > 0n).map((row) => row.date).sort()[0] ?? '';
+    /** Good on this day: the document's date, or today when that is later. */
+    const goodOn = [movement.date, dayOf(now())].sort()[1];
     const inOrder = (item: string) =>
       [...batches.values()]
-        .filter((batch) => batch.item === item && (batch.expires === undefined || batch.expires >= movement.date))
+        .filter((batch) => batch.item === item && (batch.expires === undefined || batch.expires >= goodOn))
         .map((batch) => ({ number: batch.number, expires: batch.expires ?? '9999-12-31', received: firstReceipt(item, batch.number) }))
         .sort((a, b) => compare(a.expires, b.expires) || compare(a.received, b.received) || compare(a.number, b.number));
 
@@ -420,7 +461,7 @@ export function createModel({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     if (counted % stepOf(item) !== 0n) refuse(2, `${formatDecimal(counted)} ${item.unit} has more decimals than ${item.code}`);
   };
 
-  /** Saves the counted quantity of a line, and adds the line when it is not there yet. `null` empties it. */
+  /** Saves the counted quantity of a line, and adds the line when it is not there yet. `null` empties it, with all that was known of it. */
   const enter = (id: string, itemCode: string, batch: string | null, quantity: Decimal | null, by: PermissionSet[]) => {
     allow(by, 'write a count');
     const count = draftCount(id);
@@ -431,48 +472,71 @@ export function createModel({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     if (!line) count.lines.push((line = { item: itemCode, batch, counted: null, countedOn: null }));
     line.counted = counted;
     line.countedOn = counted === null ? null : (line.countedOn ?? now());
+    if (counted === null) delete line.system;
   };
 
-  const postCount = (id: string, by: PermissionSet[]) => {
-    allow(by, 'post a count');
-    const count = draftCount(id);
-    const { warehouse, countedAt, lines } = count;
+  /** What the system held (rule 20), after every check that Post makes but two: the lines that rules 22 and 23 refuse are told apart. */
+  const lookThrough = ({ warehouse, countedAt, lines }: StoredCount) => {
     checkLineCount(lines);
     checkWarehouse(warehouse);
-    const date = dayOf(pastMoment(countedAt) ?? now());
-    checkDate(date);
 
     // The item may have changed since a line was saved: until its first ledger row, rule 4 does not hold it.
     // A line left empty was not counted and is not looked at.
     for (const line of lines) if (line.counted !== null) checkCountLine(itemOf(line.item), line.batch, line.counted);
 
-    // Rules 20 and 21. What has been posted at the counting time is in the system's quantity; the rest came since.
+    // What has been posted at the counting time is in the system's quantity; the rest came since. Rule 23: the line has that day.
     const counted = lines.flatMap((line, index) => {
       if (line.counted === null) return [];
-      const moment = countedAt ?? known(line.countedOn ?? undefined, `when ${line.item} was counted`);
-      const rows = rowsOf(line.item, warehouse, line.batch);
+      const { item, batch } = line;
+      const moment = countedAt ?? known(line.countedOn ?? undefined, `when ${item} was counted`);
+      const rows = rowsOf(item, warehouse, batch);
       const system = total(rows.filter((row) => row.postedAt <= moment));
       const since = rows.filter((row) => row.postedAt > moment);
-      return [{ line, number: index + 1, moment, since, system, difference: line.counted - system }];
+      const change: Change = {
+        date: dayOf(moment), item, warehouse, batch, quantity: line.counted - system, reason: 'count', line: index + 1, reverses: null,
+      };
+      return [{ line, moment, since, system, change }];
     });
     if (counted.length === 0) refuse(21, 'Nothing was counted');
+    for (const { change } of counted) checkDate(change.date);
 
-    const countAgain = (rule: number, why: string, again: typeof counted) => {
-      if (again.length === 0) return;
-      const names = again.map(({ line: { item, batch } }) => ({ item, batch }));
-      refuse(rule, `${why}: count ${names.map(({ item, batch }) => (batch === null ? item : `${item} ${batch}`)).join(', ')} again`, { again: names });
-    };
-    countAgain(22, 'Corrected since it was counted', counted.filter(({ since, moment }) => since.some((row) =>
+    const touched = counted.filter(({ since, change }) => since.some((row) =>
       counts.has(row.document) || row.reverses !== null || CORRECTIONS.includes(row.reason) ||
-      (dayOf(row.postedAt) > row.date && row.date <= dayOf(moment)))));
-    // With rule 14: below zero now, or at the end of any day since the count's date.
-    countAgain(23, 'More is missing than there was', counted.filter(({ line: { item, batch }, difference }) =>
-      difference < 0n && firstDayBelowZero({ item, warehouse, batch, quantity: difference }, date) !== undefined));
+      (dayOf(row.postedAt) > row.date && row.date <= change.date)));
+    // With rule 14: below zero now, or at the end of any day since the line's date.
+    const missing = counted.filter(({ change }) => change.quantity < 0n && firstDayBelowZero(change) !== undefined);
+    return { counted, touched, missing };
+  };
 
-    write(id, date, counted.filter(({ difference }) => difference !== 0n).map(({ line: { item, batch }, number, difference }) => (
-      { item, warehouse, batch, quantity: difference, reason: 'count', line: number, reverses: null }
-    )));
+  /** Rule 20: Work Out Differences. */
+  const workOut = (id: string, by: PermissionSet[]): Again[] => {
+    allow(by, 'post a count');
+    const { counted, touched, missing } = lookThrough(draftCount(id));
     for (const { line, system } of counted) line.system = system;
+    return counted.filter((one) => touched.includes(one) || missing.includes(one)).map(({ line: { item, batch } }) => ({ item, batch }));
+  };
+
+  const postCount = (id: string, by: PermissionSet[]) => {
+    allow(by, 'post a count');
+    const count = draftCount(id);
+    const { counted, touched, missing } = lookThrough(count);
+    const refusals = [[22, 'Corrected since it was counted', touched], [23, 'More is missing than there was', missing]] as const;
+    for (const [rule, why, lines] of refusals) {
+      if (lines.length === 0) continue;
+      const again = lines.map(({ line: { item, batch } }) => ({ item, batch }));
+      refuse(rule, `${why}: count ${again.map(({ item, batch }) => (batch === null ? item : `${item} ${batch}`)).join(', ')} again`, { again });
+    }
+
+    write(id, counted.map(({ change }) => change).filter(({ quantity }) => quantity !== 0n));
+    for (const { line, moment, system, change: { item, warehouse, batch } } of counted) {
+      line.system = system;
+      // Rule 22a, with or without a difference. An older counting that is posted later is not the last one.
+      const key = keyOf(item, warehouse, batch);
+      const before = countings.get(key);
+      const againSince = before?.againSince ?? null;
+      const last = before && before.countedAt > moment ? before : { item, warehouse, batch, countedAt: moment, count: id };
+      countings.set(key, { ...last, againSince: againSince !== null && moment > againSince ? null : againSince });
+    }
     count.status = 'posted';
   };
 
@@ -577,16 +641,21 @@ export function createModel({ timeZone = 'UTC', now = Date.now }: ModelOptions =
       warehouseOf(warehouse);
       counts.set(id, { id, warehouse, group, countedAt: pastMoment(countedAt), status: 'draft', lines: [] });
     }),
-    /** For a count written on paper; `null` clears it. */
+    /** For a count written on paper; `null` clears it. What Work Out Differences wrote is gone when it changes. */
     setCountedAt: (id: string, moment: number | null, by = ADMINISTRATOR) => answer(() => {
       allow(by, 'write a count');
-      draftCount(id).countedAt = pastMoment(moment);
+      const count = draftCount(id);
+      if (pastMoment(moment) === count.countedAt) return;
+      count.countedAt = moment;
+      for (const line of count.lines) delete line.system;
     }),
     loadStock: (id: string, by = ADMINISTRATOR) => answer(() => loadStock(id, by)),
     enter: (id: string, item: string, batch: string | null, quantity: Decimal | null, by = ADMINISTRATOR) =>
       answer(() => enter(id, item, batch, quantity, by)),
+    /** Writes what the system held on every counted line of a draft, and posts nothing. */
+    workOut: (id: string, by = ADMINISTRATOR) => answer(() => workOut(id, by)),
     postCount: (id: string, by = ADMINISTRATOR) => answer(() => postCount(id, by)),
-    /** A count as its reader sees it: what the system held, once posted, is shown to managers only. */
+    /** A count as its reader sees it: what the system held, once worked out or posted, is shown to managers only. */
     count: (id: string, by = ADMINISTRATOR) => {
       const { status, warehouse, lines } = countOf(id);
       return {
@@ -611,6 +680,10 @@ export function createModel({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     onHand: (item: string, warehouse: string, batch?: string | null) => formatDecimal(total(ledger.filter((row) =>
       row.item === item && row.warehouse === warehouse && (batch === undefined || row.batch === batch)))),
     ledger: (): LedgerRow[] => ledger.map((row, index) => ({ ...row, row: index + 1, quantity: formatDecimal(row.quantity) })),
+
+    /** What has ever been counted, also what is at zero now. */
+    countings: (): Counting[] => [...countings.values()].map((counting) => ({ ...counting })).sort((a, b) =>
+      compare(a.item, b.item) || compare(a.warehouse, b.warehouse) || compare(a.batch ?? '', b.batch ?? '')),
 
     /** The hourly check, rules 24 and 25: the notices it sends. */
     checkLevels: (): Notice[] => [...levels.values()].flatMap((level) => {
