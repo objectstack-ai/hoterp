@@ -6,7 +6,7 @@ import { StockCount } from '../objects/stock-count.object.js';
 import { StockLedger } from '../objects/stock-ledger.object.js';
 import { StockMovementLine } from '../objects/stock-movement-line.object.js';
 import { StockMovement } from '../objects/stock-movement.object.js';
-import saved from './posted-stock.json';
+import saved from './posted-stock.json' with { type: 'json' };
 
 // Two months of posted stock at Maple Lane Furniture: what the real actions wrote when test/mixed/demo.test.ts played the story of
 // test/mixed/maple-lane.ts. ⛔ posted-stock.json is never edited by hand. The head of that test says how to save it anew.
