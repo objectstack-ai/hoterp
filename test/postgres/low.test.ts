@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { day, runCompany, UNITS } from '../fixtures/stock-company';
 import { startApp, type RunningApp, type User } from '../kit/app';
+import { INBOX } from '../kit/inbox';
 import { stockroom, type Stockroom } from '../movements/stockroom';
 
 /** Two pages of levels. Marking them takes a server some seconds: time for the other to do the same. */
@@ -60,7 +61,7 @@ describe('The check of reorder levels, by itself on two servers', () => {
   /** Who got a notice about something, and what it said. */
   const told = (title: string) =>
     app.database.query<{ email: string; message: string }>(
-      `select u.email, m.body_md as message from sys_inbox_message m join sys_user u on u.id = m.user_id where m.title = '${title}'`,
+      `select u.email, m.body_md as message from ${INBOX} m join sys_user u on u.id = m.user_id where m.title = '${title}'`,
     );
 
   it('EX-01-28, and one notice however often they check', async () => {
@@ -91,7 +92,7 @@ describe('The check of reorder levels, by itself on two servers', () => {
     await setActive('YARD', true);
     await vi.waitFor(async () => expect((await notices()).filter((notice) => notice.told)).toHaveLength(MANY), { timeout: 60_000, interval: 500 });
     await checked();
-    const titles = (await room.rows('sys_inbox_message')).map(({ title }) => title).filter((title) => title.endsWith(' in YARD'));
+    const titles = (await app.database.query<{ title: string }>(`select title from ${INBOX} m where title like '% in YARD'`)).map(({ title }) => title);
     expect(titles.sort()).toEqual(codes.map((code) => `${code} runs low in YARD`).sort());
     await expectTwoAtOnce(since); // or this has shown nothing
 
