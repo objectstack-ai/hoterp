@@ -97,8 +97,27 @@ docker compose up -d      # http://localhost:8080/_console/
   `OS_BASE_URL=http://erp.example.lan:8080`. Without it, sign-in works only at `http://localhost:8080`.
 - **An empty start.** An installation of your own begins without the demo company. The image sets `NODE_ENV=production`. Do not change it:
   any other value loads the demo company into an empty database.
-- **Backup.** `docker compose exec -T db pg_dump -U objectstack hoterp > backup.sql` saves the database. Keep a copy of `.env` with it.
+- **Backup.** Two commands, in this order. Keep a copy of `.env` with the two files, because its secrets belong to them.
+
+  ```bash
+  docker compose exec -T db pg_dump -U objectstack hoterp > backup.sql              # the database
+  docker compose exec -T app tar -cC .objectstack/data uploads > backup-files.tar   # attached files and pictures
+  ```
+
   `docker compose down -v` deletes all data.
+- **Restore.** Clone HotERP on the new machine and put the old `.env`, `backup.sql` and `backup-files.tar` into the directory. Do not create
+  new secrets. The database must be empty: where HotERP has run already, `docker compose down -v` comes first, and deletes what is there.
+
+  ```bash
+  docker compose up -d --wait db
+  docker compose exec -T db psql -q -v ON_ERROR_STOP=1 -U objectstack hoterp < backup.sql
+  docker compose run --rm -T app tar -xC .objectstack/data < backup-files.tar
+  docker compose up -d
+  ```
+
+- **Installed before 25 December 2026?** Attached files and pictures were kept inside the container then, and an update deletes them.
+  Before you run `docker compose up -d --build`, save them with the second command of the backup. If it finds no `uploads`, there are
+  none. After the update, bring them back: `docker compose exec -T app tar -xC .objectstack/data < backup-files.tar`.
 
 Then, before anything is posted:
 

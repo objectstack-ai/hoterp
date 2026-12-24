@@ -4,3 +4,5 @@ dist
 *.log
 .env
 cookies.txt
+backup.sql
+backup-files.tar
