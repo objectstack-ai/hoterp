@@ -312,6 +312,8 @@ export interface QualitySide {
   inspectPieces: (pieces: { report: string; order: string; operation: number; item: string; batch: string | null; quantity: bigint; plan: string }) => string;
   /** The inspections and holds of what a line of a document brought in that are not finished or decided. */
   openFor: (document: string, line: number) => string[];
+  /** How much of what a line of a document brought into stock waits for inspection. */
+  waitingFrom: (document: string, line: number) => bigint;
   /** Rule 201: refused unless it is active. */
   checkPlan: (plan: string) => void;
 }
@@ -364,7 +366,7 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
   /** And `quality.ts` here. */
   const nothing: QualityStep = { kept: [], inspected: [], done: () => [] };
   const quality: QualitySide = {
-    keepers: () => [], isBlocked: () => false, posting: () => nothing, reversing: () => nothing, whenMade: () => null, inspectPieces: () => '', openFor: () => [],
+    keepers: () => [], isBlocked: () => false, posting: () => nothing, reversing: () => nothing, whenMade: () => null, inspectPieces: () => '', openFor: () => [], waitingFrom: () => 0n,
     pieces: () => ({ toInspect: 0n, held: 0n, scrapped: 0n, keptBy: [] }), checkPlan: (plan) => void known(undefined, `plan ${plan}`),
   };
 

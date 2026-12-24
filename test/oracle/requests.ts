@@ -1,6 +1,7 @@
 /**
- * Purchase requests: rules 46, 47 (request lines) and 49 of docs/stages/02/design.md and the states of a request, written from the
- * design alone, before any code of theirs. It goes on from `trade.ts`. ⛔ A card that writes posting code does not edit it.
+ * Purchase requests: rules 46, 47 (request lines) and 49 of docs/stages/02/design.md with what rule 218 of docs/stages/06-quality/design.md
+ * adds to it, and the states of a request, written from the design alone, before any code of theirs. It goes on from `trade.ts`. ⛔ A card
+ * that writes posting code does not edit it.
  *
  * What a request line has *ordered* is added up from the purchase order lines that name it when it is asked for.
  */
@@ -274,7 +275,14 @@ export function createRequests(stock: Stock['inside'], trade: Trade['inside']) {
     ), 0n);
     return all().filter(({ line }) => isFor(line)).reduce((sum, one) => sum + openOn(one) + (one.request.status === 'draft' ? drafted(one.line) : 0n), byOrders);
   };
-  /** Rule 49: Request what is missing, on a sales order. */
+  /** Rule 218: what waits for inspection of the receipts for a sales order line. */
+  const waitsFor = (ref: LineRef) => [...documents.values()].filter(({ kind }) => kind === 'receipt').reduce((sum, { id, posted }) => (
+    posted.reduce((all, one) => {
+      const its = lineOf({ order: one.order, line: one.orderLine }).for;
+      return its?.order === ref.order && its.line === ref.line ? all + stock.quality.waitingFrom(id, one.line) : all;
+    }, sum)
+  ), 0n);
+  /** Rules 49 and 218: Request what is missing, on a sales order. */
   const requestMissing = (id: string, as: string, by: PermissionSet[], who: string) => {
     allow(by, 'write a sales order');
     const sales = orderOf(id);
@@ -304,7 +312,7 @@ export function createRequests(stock: Stock['inside'], trade: Trade['inside']) {
       const takes = smaller(waiting, rest);
       taken.set(line, takes);
       const ref = { order: id, line: line.line };
-      const missing = waiting - takes - stillComing(ref);
+      const missing = waiting - takes - stillComing(ref) - waitsFor(ref);
       return missing > 0n ? [{ item: line.item, warehouse: line.warehouse, quantity: formatDecimal(missing), neededBy: line.due ?? undefined, for: ref }] : [];
     });
     return { made: ask(as, lines, by, who) };

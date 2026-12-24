@@ -309,7 +309,7 @@ expect(takenFromReserved(before, books)).toEqual([]);     // also not after hold
 - `makingBooksOf` also wants the pieces that decisions have scrapped (`decidedScrap`).
 
 `quality-holds.ts` does not see what Finish reserves, how much to look at, the reports or who is told: those rest on the examples and
-`rules-06-quality.test.ts`. Of EX-06-142, 155, 176, 177 and 178, which need parts 2B, 4B and 4C, only the quantities that those parts start
+`rules-06-quality.test.ts`. Of EX-06-155, 176, 177 and 178, which need parts 4B and 4C, only the quantities that those parts start
 from are the model's; the rest is worked out in the test.
 
 It leaves out the date of an inspection plan's change, a quality manager who sets the plan of an operation (here it is saved with the bill or
