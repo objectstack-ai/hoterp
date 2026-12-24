@@ -107,6 +107,14 @@ describe('Deliver and Receive say what they did', () => {
     expect(await room.nothing('purchase', open)).toBe(`Already on these drafts: ${drafts[0].number}.\nNothing on ${open.number} can be received now.`);
   });
 
+  it('only who enters deliveries or receipts presses them', async () => {
+    const order = await room.confirmed('sales', { with: 'NORTH', lines: [{ item: 'ASSEMBLY', quantity: 1 }] });
+    expect(await room.press('sales', order, 'purchasing')).toMatchObject({ ok: false, status: 403 });
+    expect(await room.pressLines('sales', order.lines, 'purchasing')).toMatchObject({ ok: false, status: 403 });
+    expect(await room.documents('sales')).toEqual([]);
+  });
+
+  // The last one: emptying the room of 501 lines takes nearly the minute that a hook has.
   it('puts at most 500 lines on a draft, as many as are posted at once (rules 10 and 33)', async () => {
     const lines = [];
     for (const count of [300, 201]) {
@@ -118,12 +126,5 @@ describe('Deliver and Receive say what they did', () => {
     const { answer, drafts } = await room.makes('purchase', lines);
     expect(drafts.map((draft) => draft.lines.length)).toEqual([500, 1]);
     expect(answer.data.succeeded).toHaveLength(501);
-  });
-
-  it('only who enters deliveries or receipts presses them', async () => {
-    const order = await room.confirmed('sales', { with: 'NORTH', lines: [{ item: 'ASSEMBLY', quantity: 1 }] });
-    expect(await room.press('sales', order, 'purchasing')).toMatchObject({ ok: false, status: 403 });
-    expect(await room.pressLines('sales', order.lines, 'purchasing')).toMatchObject({ ok: false, status: 403 });
-    expect(await room.documents('sales')).toEqual([]);
   });
 });
