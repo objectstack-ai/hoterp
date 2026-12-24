@@ -9,6 +9,7 @@ import { addDays, addTime, dayAt, MINUTE, type TimeUnit } from './calendar';
 import { formatDecimal, parseDecimal, PLACES } from './decimal';
 import { mayInWorkshop, WORKSHOP_ADMINISTRATOR, type WorkshopAct, type WorkshopSet } from './maintenance-roles';
 import { createMaking } from './making';
+import { createQuality } from './quality';
 import type { ModelOptions } from './model';
 import { ADMINISTRATOR, type PermissionSet } from './roles';
 import { compare, createStock, type Answer, type Broken, type Day, type Decimal, type Movement, type Stock } from './stock';
@@ -186,10 +187,21 @@ export const hoursOf = (minutes: number): string => {
 };
 
 export type Workshop = ReturnType<typeof createWorkshop>;
-/** The stock rules, buying and selling, making, and maintenance on top of them. */
+/** The stock rules, buying and selling, making, maintenance and inspecting on top of them. */
 export function createWorkshop({ currency = 'USD', ...options }: ModelOptions = {}) {
   const { calls, inside } = createStock(options);
-  return { ...calls, ...createTrade(inside, currency), making: createMaking(inside).calls, ...createMaintenance({ calls, inside }, options.timeZone) };
+  const trade = createTrade(inside, currency);
+  const making = createMaking(inside);
+  const maintenance = createMaintenance({ calls, inside }, options.timeZone);
+  /** Rule 206 of the quality half. */
+  const checkDevice = (code: string) => {
+    if (!maintenance.equipment(code).active) return `${code} is not active`;
+    const plans = maintenance.plans().map((id) => maintenance.plan(id)).filter((plan) => plan.equipment === code && plan.active !== false && plan.certificate);
+    if (plans.length === 0) return `${code} has no plan that asks for a certificate`;
+    const overdue = plans.find(({ nextDue }) => nextDue < inside.dayOf(inside.now()));
+    return overdue ? `${code} was due on ${overdue.nextDue}` : null;
+  };
+  return { ...calls, ...trade.calls, making: making.calls, ...maintenance, quality: createQuality(inside, trade.inside, making.inside, checkDevice) };
 }
 
 /** `currencyDecimals`: those of the organization's currency (rule 168). */

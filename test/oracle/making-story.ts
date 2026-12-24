@@ -183,7 +183,9 @@ export function makingTellers(tools: MakingTools): [weight: number, teller: () =
   const again = ({ id, product, quantity, from, to, mayExceed, materials, operations }: Shown) => ({
     id, product, quantity, from, to, mayExceed,
     materials: materials.map(({ line, item, quantity: each, waste, how, operation, warehouse }): Material => ({ line, item, quantity: each, waste, how, operation: operation ?? undefined, warehouse })),
-    operations: operations.map(({ line, number, name, setup, minutes, reported, workCenter }): Operation => ({ line, number, name, setup, minutes, reported, workCenter: workCenter ?? undefined })),
+    operations: operations.map(({ line, number, name, setup, minutes, reported, workCenter, plan }): Operation => (
+      { line, number, name, setup, minutes, reported, workCenter: workCenter ?? undefined, ...(plan ? { plan } : {}) }
+    )),
   });
   /** On an order without a warehouse for materials each of them says where it comes from. */
   const sayWhere = (id: string) => {

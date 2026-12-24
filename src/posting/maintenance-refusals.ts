@@ -120,6 +120,7 @@ export const MAINTENANCE_REFUSALS = {
     reasons: {
       decimals: { message: '{{cost}} has more decimals than the {{decimals}} of {{currency}}.' },
       whole: { message: '{{currency}} has no decimals, so {{cost}} is not possible.' },
+      too_high: { message: '{{cost}} is too high for a cost.' },
       two_decimals: { message: '{{cost}} has more than two decimals.' }, // the company has chosen no currency
     },
   },
