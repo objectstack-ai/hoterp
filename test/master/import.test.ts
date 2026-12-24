@@ -28,7 +28,11 @@ describe('The templates of the manual page', () => {
   const saved = (created: number) => ({ created, updated: 0, refused: [] });
 
   it('load as they stand, in the order of the page', async () => {
-    const [items, units, warehouses, partners, batches, lines] = templates;
+    const [groups, items, units, warehouses, partners, batches, lines] = templates;
+    expect(await load('masterData', 'erp_item_group', groups, { mapping: { Name: 'name', 'Belongs To': 'parent_group' } })).toEqual(saved(2));
+    const hardware = await only('erp_item_group', { name: 'Hardware' });
+    expect(await only('erp_item_group', { name: 'Screws' })).toMatchObject({ parent_group: hardware.id });
+
     expect(await load('masterData', 'erp_item', items)).toEqual(saved(2));
     expect(await only('erp_item', { code: 'SCREW-5X50' })).toMatchObject({ base_unit: UNITS.piece, decimals: 0, batch_tracked: false, active: true });
     const glue = await only('erp_item', { code: 'GLUE-PVA' });
