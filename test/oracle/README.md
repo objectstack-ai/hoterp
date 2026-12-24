@@ -1,18 +1,26 @@
 # The second calculation
 
-The stock rules of [`docs/stages/01/design.md`](../../docs/stages/01/design.md) written a second time, to check posting against.
+The stock rules of [`docs/stages/01/design.md`](../../docs/stages/01/design.md), and those of buying and selling of
+[`docs/stages/02/design.md`](../../docs/stages/02/design.md), written a second time, to check posting against.
 It comes from the design alone, by a session that writes no posting code. ⛔ A posting card does not edit it: where the two differ,
 the design says who is right, and where the design is silent, the question goes to the card.
 
 | File | What it is |
 |---|---|
-| `model.ts` | the rules in memory: `createModel()` with `save`, `post`, `reverse`, `fillBatches`, `workOut`, `postCount`, `balances`, `ledger`, `countings` and the rest |
+| `model.ts` | `createModel()`: the rules in memory, put together from the next two |
+| `stock.ts` | the stock rules: `save`, `post`, `reverse`, `fillBatches`, `workOut`, `postCount`, `balances`, `ledger`, `countings` and the rest |
+| `trade.ts` | buying and selling: `saveOrder`, `confirm`, `reserve`, `deliver`, `receive`, `saveDocument`, `saveReturn`, `postDocument`, `reverseDocument`, `orderLow`, `order`, `document`, `available` and the rest |
+| `holds.ts` | what must hold after every step of stage 2, as checks on plain data |
 | `roles.ts` | the role table, as far as the rules and the examples ask about it |
 | `orders.ts` | `allowedOutcomes()`: what may come out when several people act at once |
 | `story.ts` | `story()`: random documents from a seed, with a switch for each kind |
+| `trade-story.ts` | the orders, receipts, deliveries, returns and reservations of a story |
 | `decimal.ts` | decimals as whole numbers |
 
-`examples.test.ts` holds the model to every worked example, `rules.test.ts` to points of the rules that no example reaches.
+`examples.test.ts` and `examples-02.test.ts` hold the model to every worked example of the two stages, `rules.test.ts` and
+`rules-02.test.ts` to points of the rules that no example reaches. `bench.ts` is what the two of stage 2 share. The examples of
+stage 2 about requests, screens, notices, imports and speed (EX-02-01, 44 to 48, 73, 74, 76, 78, 80, 84, 95, the first case of 79,
+the request rows of 53) are not here.
 
 ## Checking posting against it
 
@@ -47,6 +55,40 @@ for (const [i, step] of steps.entries()) {
 
 No story reaches rule 4 (an item that has moved keeps its base unit), a change of *counted at* (rule 20), rule 24 or rule 25 (the
 hourly check): the examples and `rules.test.ts` hold the model to them, and the app needs tests of its own.
+
+## Checking orders, receipts and deliveries
+
+`story({ …, trade: true })` with `world(today, true)` tells the story of stage 2 as well; without `trade` a story is the same as
+before for the same seed. `trade` also takes switches, all on when left out: `{ 'order receipts': false, deliveries: false, returns:
+false, reservations: false }`. With `kinds: { refusals: false }` nothing is refused, and `kinds: { 'dates in the past': false }` and
+the other kinds work for these steps too. `play` does the new steps; `TradeStep` lists them.
+
+`holds.ts` looks at `Books`, plain data that a test of the app fills in from its database and the model through `booksOf(model)`:
+
+```ts
+expect(broken(books)).toEqual([]);                        // after every step
+expect(takenFromReserved(before, books)).toEqual([]);     // not after a count, scrap, midnight or a corrected expiry
+```
+
+- `order(id)` shows a line's `ordered`, `delivered`, `returned`, `toBeReplaced`, `open` and `reserved` in the base unit.
+- The drafts that Deliver, Receive and Order make are known as `<as>-1`, `<as>-2` and so on: match them with the app's by supplier
+  or customer and by warehouse. Which one is first, and the order of the lines on them, is not a rule.
+- `price` of an order line is what somebody entered. Leave it out to have the price looked up, or to keep the one the line has.
+- When several people act at once and the orders are many, give `allowedOutcomes` its fourth argument, or it does not finish.
+- What Deliver and Receive answer: `made`, the new drafts; `drafts`, those that already hold some of it, to compare only when none
+  was made; `passedOver`, the lines whose order is not confirmed.
+- When the test saves an order again, let it write only the lines that changed. The model leaves a line that is given unchanged as it
+  is, while the app looks for a price whenever a person saves a line that has none (rule 28).
+- `items` in `Books` wants the highest percentage an item has had, not today's.
+
+`holds.ts` does not reach the numbers of rules 27, 28, 36, 43 to 45 and 47. That the model has them right rests on the examples and
+`rules-02.test.ts` alone, so a test of the app has to compare them with the model's, and not only call the checks.
+
+It leaves out purchase requests (rules 46 and 49, and the request side of 47), a line's *warehouse* proposed by its order, addresses
+as records (an address is a text), notices, comments and the date of a reservation run. A document of stage 1 and one of stage 2 must
+not share an id; the model checks that only when the later one is of stage 2.
+
+## What it leaves out
 
 The model has one time zone, so it cannot say what rule 22 says about a platform whose today is another day. It has no way to change
 the warehouse of a count (rule 19) and answers a low level at once, without the notice rows of rule 25. It also leaves out what

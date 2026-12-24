@@ -122,6 +122,15 @@ describe('line numbers', () => {
       [5, 'GLUE', 'L2', '1'], [6, 'GLUE', 'L3', '2'], [7, 'GLUE', undefined, '1'],
     ]);
   });
+
+  it('rule 17: a piece has no unit cost, which only a receipt has', () => {
+    model.saveBatch({ item: 'GLUE', number: 'L1' });
+    post('R', 'receipt', [glue(5, 'L1')]);
+    save('I', 'issue', [{ ...glue(3), unitCost: '1' }]);
+    expect(model.fillBatches('I')).toEqual(OK);
+    expect(model.movement('I').lines[0].unitCost).toBeUndefined();
+    expect(model.post('I')).toEqual(OK);
+  });
 });
 
 describe('dates', () => {
