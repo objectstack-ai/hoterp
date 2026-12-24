@@ -80,10 +80,16 @@ describe('Counting', () => {
     const [desk, glue] = (await room.linesOf(id)).sort((a, b) => a.line_number - b.line_number).map((line) => (line.batch ? 'GLUE (L1)' : 'DESK'));
     expect(await room.postCount(id)).toMatchObject({
       code: 'COUNT_AGAIN',
-      message: `Count again in MAIN, because more is missing than there was at the end of a past day: ${desk} on ${yesterday}, ${glue} on ${yesterday}.`,
+      message: [desk, glue].map((goods) => `${goods}: more is missing than there was at the end of ${yesterday}.\n`).join('') + 'Count these again in MAIN.',
     });
     expect(await room.onHand()).toEqual({ 'DESK MAIN': 103, 'GLUE L1 MAIN': 103 });
     expect(await room.workOut(id)).toMatchObject({ data: { count_again: `${desk}, ${glue}` } });
+
+    // One alone is told in one sentence.
+    await room.enter(id, 'L1', null);
+    expect(await room.postCount(id)).toMatchObject({
+      code: 'COUNT_AGAIN', message: `Count again in MAIN, because more is missing than there was at the end of a past day: DESK on ${yesterday}.`,
+    });
   });
 
   it('EX-01-30 Goods leave between loading and counting', async () => {
@@ -231,7 +237,7 @@ describe('Counting', () => {
     expect(await room.onHand()).toEqual({ 'DESK MAIN': 100 });
 
     const answer = await reversing(room).reverse(never.id);
-    expect(answer).toMatchObject({ ok: true, data: { outcome: 'count_again', count_again: `DESK in MAIN (${number})` } });
+    expect(answer).toMatchObject({ ok: true, data: { outcome: 'count_again', count_again: `DESK @ MAIN (${number})` } });
     expect(await room.onHand()).toEqual({ 'DESK MAIN': 90 });
     expect(await room.toCountAgain()).toEqual({ 'DESK MAIN': number });
 
@@ -255,7 +261,7 @@ describe('Counting', () => {
     expect(first.data?.outcome).toBeUndefined();
     expect(await room.onHand()).toEqual({ 'DESK MAIN': 85 });
     expect(await room.toCountAgain()).toEqual({});
-    expect(await issue(10, day(-1))).toMatchObject({ ok: true, data: { outcome: 'count_again', count_again: `DESK in MAIN (${number})` } });
+    expect(await issue(10, day(-1))).toMatchObject({ ok: true, data: { outcome: 'count_again', count_again: `DESK @ MAIN (${number})` } });
     expect(await room.onHand()).toEqual({ 'DESK MAIN': 75 });
     expect(await room.toCountAgain()).toEqual({ 'DESK MAIN': number });
   });
@@ -356,9 +362,9 @@ describe('Counting', () => {
     expect(await first.post()).toMatchObject(OK);
     later();
     const marked = new Date().toISOString();
-    expect(await late(5)).toMatchObject({ data: { count_again: `DESK in MAIN (${first.number})` } });
+    expect(await late(5)).toMatchObject({ data: { count_again: `DESK @ MAIN (${first.number})` } });
     later();
-    expect(await late(5)).toMatchObject({ data: { count_again: `DESK in MAIN (${first.number})` } });
+    expect(await late(5)).toMatchObject({ data: { count_again: `DESK @ MAIN (${first.number})` } });
     expect(Date.parse((await balance()).count_again_since)).toBe(Date.parse(marked));
 
     // A paper from before the mark, on which nothing differs: the later counting stays the last one, and so does the mark.
