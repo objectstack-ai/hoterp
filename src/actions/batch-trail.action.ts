@@ -57,7 +57,7 @@ export const WhereDidItGo = defineAction({
   },
   ...tracing(`
 const trail = await follow(batch, 'where_it_went');
-const out = await movedRows(trail, ['sale', 'sample'], { erp_stock_movement: 'customer', erp_delivery: 'customer' });
+const out = await movedRows(trail, 'out', ['sale', 'sample'], { erp_stock_movement: 'customer', erp_delivery: 'customer' });
 const because = (wanted) => out.filter(({ reason }) => reason === wanted).map(({ reason, ...row }) => row);
 const samples = because('sample');
 return { sold: because('sale'), ...(samples.length ? { samples } : {}), orders: await orderRows(trail) };
@@ -100,7 +100,7 @@ export const WhatIsInIt = defineAction({
   ...tracing(`
 const trail = await follow(batch, 'what_is_in_it');
 const received = { purchase: [] };
-for (const { reason, ...row } of await movedRows(trail, ${JSON.stringify(REASONS)}, { erp_stock_movement: 'supplier', erp_purchase_receipt: 'supplier' })) (received[reason] ??= []).push(row);
+for (const { reason, ...row } of await movedRows(trail, 'in', ${JSON.stringify(REASONS)}, { erp_stock_movement: 'supplier', erp_purchase_receipt: 'supplier' })) (received[reason] ??= []).push(row);
 return { orders: await orderRows(trail), received };
 `),
 });

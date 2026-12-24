@@ -14,10 +14,11 @@ export interface BatchTrail {
   /** What the action shows of them, by level, order number, item code and batch number. A row says of one item and batch what the order used and what it made. */
   orderRows(trail: Trail): Promise<OrderRow[]>;
   /**
-   * The documents in force that moved the batches of a trail for one of these reasons, by item, batch, date and number. `documents` names the field of each object
+   * The documents in force that brought the batches of a trail in, or took them out, for one of these reasons, by item, batch, date and number. The way is asked for
+   * because *Other* is a reason of both. `documents` names the field of each object
    * with whose goods they were. What came back of a delivery is taken off, because a return names the line it brings back. Nobody records that for a stock movement.
    */
-  movedRows(trail: Trail, reasons: string[], documents: Record<string, 'customer' | 'supplier'>): Promise<MovedRow[]>;
+  movedRows(trail: Trail, way: 'in' | 'out', reasons: string[], documents: Record<string, 'customer' | 'supplier'>): Promise<MovedRow[]>;
 }
 export interface Trail {
   /** The level of every order, by its id. */
@@ -140,13 +141,13 @@ const orderRows = async ({ levels, moved }) => {
     .map((row) => ({ ...row, level: String(row.level), used: row.used > 0 ? inText(row.used) : null, made: row.made > 0 ? inText(row.made) : null }));
 };
 
-const movedRows = async ({ batches: listed }, reasons, documents) => {
+const movedRows = async ({ batches: listed }, way, reasons, documents) => {
   const fields = ['item', 'quantity', 'reason', 'ledger_date', 'source_object', 'source_record', 'source_line', 'source_line_number', 'source_document_number'];
   // With the items, because the ledger's index begins with the item.
   const ledger = [];
   for (const some of inChunks([...listed], 100))
     ledger.push(...(await every('erp_stock_ledger', 'batch', some.map(([batch]) => batch), fields, {
-      item: { $in: [...new Set(some.map(([, item]) => item))] }, reason: { $in: reasons }, source_object: { $in: Object.keys(documents) }, reverses: null,
+      item: { $in: [...new Set(some.map(([, item]) => item))] }, reason: { $in: reasons }, quantity: way === 'in' ? { $gt: 0 } : { $lt: 0 }, source_object: { $in: Object.keys(documents) }, reverses: null,
     })));
   const back = new Map();
   const returns = await every('erp_delivery_line', 'returned_line', ledger.filter((row) => row.source_object === 'erp_delivery').map((row) => row.source_line), ['delivery', 'base_quantity']);

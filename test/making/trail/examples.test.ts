@@ -162,6 +162,16 @@ describe('Where a batch went, and what is in it', () => {
     expect(await shop.where('P')).toEqual({ orders: [], sold: [{ ...row, quantity: '1', document: sold.number }], samples: [{ ...row, quantity: '1', document: sample.number }] });
   });
 
+  it('rule 123: the reason Other is one of receipts and of issues, and only the receipt is in the batch', async () => {
+    await batches('GLUE', 'L1');
+    const { number } = await shop.receive('MAIN', [{ item: 'GLUE', quantity: 10, batch: 'L1' }], { reason: 'other', note: 'Moved by mistake' });
+    await shop.issue('MAIN', [{ item: 'GLUE', quantity: 3, batch: 'L1' }], { reason: 'other', note: 'Moved by mistake' });
+    expect(await shop.what('L1')).toEqual({
+      orders: [], received: { purchase: [], other: [{ date: day(), party: null, item: 'GLUE', batch: 'L1', quantity: '10', document: number }] },
+    });
+    expect(await shop.where('L1')).toEqual({ orders: [], sold: [] });
+  });
+
   it('rule 122: what a report made is gone from the trail when the report is reversed', async () => {
     await batches('GLUE', 'L1');
     await shop.receive('MAIN', [{ item: 'GLUE', quantity: 10, batch: 'L1' }]);

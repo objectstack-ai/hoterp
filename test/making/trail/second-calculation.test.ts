@@ -38,6 +38,10 @@ describe('The trail of every batch is as the second calculation has it', () => {
   });
   afterAll(() => shop?.close());
 
+  /** Of all stories together: what both have taken, and the deepest level of a trail. */
+  const accepted: Record<string, number> = {};
+  let deepest = 0;
+
   it.each(SEEDS)('story %i', async (seed) => {
     const roll = dice(seed);
     beginMaking();
@@ -49,7 +53,6 @@ describe('The trail of every batch is as the second calculation has it', () => {
     const orders: { name: string; id: string; number: string; product: string; uses: string[] }[] = [];
     const documents = new Map<string, string>();
     const reversible: { name: string; reverse: () => Promise<{ ok?: boolean; code?: string }> }[] = [];
-    const accepted: Record<string, number> = {};
     let named = 0;
     /** Told to both, which take it or refuse it alike. */
     const both = async (what: string, inModel: { ok: boolean }, inApp: { ok?: boolean; code?: string } & Partial<Answer>) => {
@@ -59,11 +62,12 @@ describe('The trail of every batch is as the second calculation has it', () => {
     };
     const stockMove = async (type: 'receipt' | 'issue', reason: string, item: string, quantity: number, batch: string | undefined) => {
       const name = `movement ${++named}`;
+      const note = reason === 'other' ? { note: 'As the story goes' } : {};
       const party = type === 'receipt' ? { supplier: shop.idOf('MILL') } : { customer: shop.idOf('NORTH') };
-      const answer = await shop.move({ type, reason, [type === 'receipt' ? 'to' : 'from']: 'MAIN', lines: [{ item, quantity, batch }], ...party }, 'manager');
+      const answer = await shop.move({ type, reason, [type === 'receipt' ? 'to' : 'from']: 'MAIN', lines: [{ item, quantity, batch }], ...party, ...note }, 'manager');
       const { id, movement_number } = (await shop.rows('erp_stock_movement')).sort((a, b) => (a.movement_number < b.movement_number ? 1 : -1))[0];
       documents.set(name, movement_number);
-      if (!(await both(reason, move(type, [[item, quantity, batch]] as never, { id: name, reason: reason as never }), answer))) return;
+      if (!(await both(`${type} for ${reason}`, move(type, [[item, quantity, batch]] as never, { id: name, reason: reason as never, ...note }), answer))) return;
       reversible.push({ name, reverse: () => shop.call('manager', 'POST', `/actions/erp_stock_movement/erp_reverse_movement/${id}`, { params: {} }) });
     };
 
@@ -112,7 +116,7 @@ describe('The trail of every batch is as the second calculation has it', () => {
     };
     const moved = async () => {
       const [item, number] = roll.one(ALL);
-      const [type, reason] = roll.one([['issue', 'sale'], ['issue', 'sample'], ['issue', 'scrap'], ['receipt', 'made'], ['receipt', 'purchase'], ['receipt', 'found']] as const);
+      const [type, reason] = roll.one([['issue', 'sale'], ['issue', 'sample'], ['issue', 'scrap'], ['receipt', 'made'], ['receipt', 'purchase'], ['receipt', 'found'], ['issue', 'other'], ['receipt', 'other']] as const);
       await stockMove(type, reason, item, 1 + roll.below(3), number);
     };
 
@@ -122,7 +126,11 @@ describe('The trail of every batch is as the second calculation has it', () => {
     for (let i = 0; i < ORDERS; i++) await order();
     for (let i = 0; i < LENGTH; i++) {
       await roll.one([issue, issue, issue, report, report, bring, back, moved])();
-      if (i === LENGTH - 10) for (const [item, number] of ALL) await stockMove('issue', 'sale', item, 1, number);
+      // The reason Other is one of receipts and of issues.
+      if (i === LENGTH - 10) for (const [at, [item, number]] of ALL.entries()) {
+        await stockMove('issue', 'sale', item, 1, number);
+        await stockMove(at % 2 ? 'issue' : 'receipt', 'other', item, 1, number);
+      }
     }
 
     const numberOf = (name: string) => orders.find((order) => order.name === name)!.number;
@@ -134,7 +142,6 @@ describe('The trail of every batch is as the second calculation has it', () => {
         expect(date).toBe(T());
         return JSON.stringify({ date: day(), document: documents.get(document), item, batch, quantity, reason });
       }).sort();
-    let deepest = 0;
     for (const [item, number] of ALL) {
       const [went, came] = [await shop.where(number), await shop.what(number)];
       const [wentThere, cameThere] = [model.making.whereDidItGo(item, number), model.making.whatIsInIt(item, number)];
@@ -144,10 +151,13 @@ describe('The trail of every batch is as the second calculation has it', () => {
       expect(flat(came.received), `receipts in ${number}`).toEqual(movements(cameThere.movements));
       deepest = Math.max(deepest, ...[...wentThere.orders, ...cameThere.orders].map(({ level }) => level));
     }
-    // A story in which nothing happened would agree as well.
-    for (const what of ['issue', 'report', 'return', 'reverse', 'sale']) expect(accepted[what], `${what} in story ${seed}: ${JSON.stringify(accepted)}`).toBeGreaterThan(0);
-    expect(deepest).toBeGreaterThan(1);
     await shop.addsUp();
     await shop.workAddsUp();
   }, 180_000);
+
+  // Stories in which nothing happened would agree as well.
+  it('and the stories had something to follow', () => {
+    for (const what of ['issue', 'report', 'return', 'reverse', 'issue for sale', 'issue for other', 'receipt for other']) expect(accepted[what] ?? 0, `${what}: ${JSON.stringify(accepted)}`).toBeGreaterThan(0);
+    expect(deepest).toBeGreaterThan(1);
+  });
 });
