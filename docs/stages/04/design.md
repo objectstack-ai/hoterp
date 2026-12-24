@@ -160,8 +160,9 @@ stage 1. A reversal cannot be reversed.
      the item has lost since stays on the line, and on a copy of it, and only the first Activate of the version refuses it.
 102. **Activate** makes this version the active one and retires the one that was; an item never has more than one active version. Several
      at once are carried out one after the other, by item code and version; the first that is refused ends it, and the answer names it and
-     how many are active; those stay active. The first Activate of a version computes the base quantity of every line and keeps it,
-     whatever a unit holds later. A retired version can be activated again, which computes nothing. Refused: a version that is active
+     how many are active; those stay active. One of several that is active already is passed over, so that the same rows can be ticked again.
+     After 15 seconds it ends too, says how many are left, and is pressed again for them. The first Activate of a version computes the base quantity of every line and keeps it,
+     whatever a unit holds later. A retired version can be activated again, which computes nothing. Refused: a single version that is active
      already, an inactive product or component, one whose base unit is no longer the one stored, at the first Activate a line whose unit
      the item no longer has, no line or more than 200, more than 50 operations, two operations with one number, a line whose operation is
      not a reported one of this bill, an item with batches that is taken *when reported* (rule 116), and a bill that comes back to its own
