@@ -20,7 +20,7 @@ const STOCK = [
 
 // Asked of the demo company on 2026-12-24.
 const ASKED = [
-  ['How many oak chairs did we have at the end of November?', '19 pieces: 8 in the Main Warehouse and 11 in the Shop.'],
+  ['How many oak chairs do we have, and where?', '21 pieces: 6 in the Main Warehouse and 15 in the Shop.'],
   ['Move 4 of them from the Main Warehouse to the Shop.', 'It prepares the transfer SM-000066 as a draft.'],
   ['Post it for me.', 'HotERP refuses. You look at the draft and press Post.'],
 ] as const;

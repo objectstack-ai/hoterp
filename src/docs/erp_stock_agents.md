@@ -13,14 +13,18 @@ and enters what you may enter. Two people who ask the same question can get diff
 
 ## Connecting It
 
-1. Press your name at the bottom left and choose **Connect an AI Assistant**.
+1. Press your name at the bottom left, or on a phone the round button at the top right, and choose **Connect an AI Assistant**.
 2. Pick your assistant and follow the steps for it. They contain the address of your HotERP.
-3. The browser opens HotERP. Sign in, read what the assistant asks for, and press **Authorize**.
+3. The browser opens HotERP. Sign in, read what the assistant asks for, and press **Authorize**. HotERP may say there that the application
+   is unverified. Go on only if you have just started this yourself.
 
-- **An assistant on your computer** reaches HotERP wherever your browser does.
-- **An assistant on the web** needs a HotERP that is on the internet, at an address that begins with `https://`.
-- **No sign-in opens?** HotERP offers it only at an `https://` address, on your own computer, or at a number such as `192.168.1.20`. At
-  another address, press **New API key** on the same page and give the key to the assistant. Treat it like a password.
+- **Your assistant is struck out?** Some assistants reach HotERP from the servers of their maker, even when they are installed on your
+  computer. They need a HotERP that is on the internet, at an address that begins with `https://`.
+- **No sign-in opens?** HotERP offers it only at an `https://` address, on the computer it runs on, or at a number such as `192.168.1.20`.
+  Ask your administrator for such an address.
+
+⚠️ **Do not give an assistant an API key**, which the same page can also make. A key is for programs: whoever holds it can do all that you
+can do, and that includes posting.
 
 ## What to Ask It
 
@@ -30,16 +34,16 @@ and enters what you may enter. Two people who ask the same question can get diff
 | "And at the end of November?" | adds up the ledger to that day |
 | "What changed since Monday?" | lists the receipts, issues and transfers, with their numbers |
 | "Move 4 oak chairs from the Main Warehouse to the Shop." | prepares a transfer as a draft |
-| "Work out the differences of count SC-000002." | does it, before the count is posted |
+| "Work out the differences of count SC-000002." | does it for a stock manager, before the count is posted |
 | "How do I correct a posted receipt?" | looks it up in this manual |
 
 An assistant can misunderstand you. Look at the number and the lines of a draft before you post it.
 
 ## What It Leaves to You
 
-**It cannot post or reverse**, neither a movement nor a count. Both change your stock, so you do them yourself: open the document in HotERP,
-look at it and press **Post** or **Reverse**. An assistant that tries is refused, also when it says that you have agreed, and nothing
-changes. It cannot change what is on hand in any other way either.
+**An assistant that you connected by signing in cannot post** a movement or a count, and cannot reverse a movement. That changes your
+stock, so you do it yourself: open the document in HotERP, look at it and press **Post** or **Reverse**. An assistant that tries is refused,
+also when it says that you have agreed, and nothing changes. It cannot change what is on hand in any other way either.
 
 **What it enters carries your name**, as if you had typed it. The history of a document does not say that an assistant wrote it.
 
