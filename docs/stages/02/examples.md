@@ -7,8 +7,9 @@ The numbers stage 2 must produce, worked out by hand from the rules in [`design.
 **T** is the day the test runs. Where no date is given, documents and orders are dated T. Each example starts with empty stock, no
 orders and no closing. "MAIN holds 50 DESK" means a posted receipt without an order. Quantities are in the base unit unless a unit
 is named. Orders are in USD, reserve *when confirmed*, and have a price on every line, unless the example says otherwise. The job
-of rule 43 runs only where the example says so. "Reserved" and "open" alone are those of the order line; *free* is that of the
-item in the warehouse.
+of rule 43 runs only where the example says so. The hourly check has just run wherever an answer says that a level is low or not;
+what a button proposes does not depend on it. "Reserved" and "open" alone are those of the order line; *free* is that of the item
+in the warehouse.
 
 Items used, unless an example says otherwise:
 
@@ -547,8 +548,8 @@ Rules 38, 39.
 
 ### EX-02-37 Sent back and replaced
 
-As EX-02-36, but a replacement is wanted. 2 more are delivered. Then a return of 9 from the first
-delivery is posted, without replacement, then one of 8.
+As EX-02-36, but a replacement is wanted. 2 more are delivered. Then a return of 9 from the first delivery is posted, without
+replacement, then one of 8.
 
 **Answer.** After the return: to be replaced 2, open 2, on hand 12. After the replacement: delivered 12, returned 2, net delivered
 10, open 0, on hand 10. The 9 are refused. The 8 are posted: returned 10, net delivered 2, open 0, on hand 18.
@@ -807,3 +808,244 @@ MAIN holds 10 DESK. SOUTH has a confirmed order for 2 at 100.00. For each attemp
 | Administrator | set *delivered* or *reserved* on an order line | no |
 
 **Answer.** As in the table. On hand 10 at the end.
+
+## From the second review
+
+### EX-02-81 The line became another item
+
+MAIN holds nothing. A draft order of SOUTH has 6 DESK. A purchase order for 8 DESK names its line and is confirmed. Then the item of
+SOUTH's line is changed to SCREW and the order is confirmed. The 8 DESK are received.
+
+**Answer.** Nothing is reserved. DESK: on hand 8, free 8. SCREW: free 0.
+
+Rules 29, 45.
+
+### EX-02-82 Pressed again before the next check
+
+MAIN holds 90 SCREW, minimum 100, target 400, preferred supplier MILL. The hourly check runs. *Order* is pressed on the level and
+the draft confirmed. *Order* is pressed again before the next check.
+
+**Answer.** The first draft has 310. The second press makes none: projected is 400.
+
+Rules 47, 48.
+
+### EX-02-83 A receipt for one order while another is confirmed
+
+MAIN holds 6 GLUE of L1. NORTH's order for 10, set to reserve by hand, is confirmed. A purchase order for 10 GLUE names its line
+and is confirmed. At the same moment one user posts the receipt of the 10, batch L2, and another confirms SOUTH's order for 12. No
+batch has expired.
+
+**Answer.** NORTH 10 reserved, SOUTH 6, free 0, whichever came first.
+
+Rules 41, 45 and the order of writes.
+
+### EX-02-84 What a request still needs when goods go back
+
+A request for 500 SCREW is submitted. A purchase order for 400 pieces names its line. 150 are received and the order is closed. 50
+are returned without replacement. The return is reversed. The order is reopened.
+
+**Answer.** Ordered and open on the request line: 150 and 350 after closing, 100 and 400 after the return, 150 and 350 after its
+reversal, 400 and 100 after reopening.
+
+Rule 46.
+
+### EX-02-85 A lower quantity while a replacement is owed
+
+MAIN holds 20 DESK. An order for 10 is confirmed and delivered, and 2 are returned with a replacement wanted. The order is
+reopened, set to 8 and confirmed. The return is reversed. The order is reopened, set to 7 and confirmed.
+
+**Answer.** With 8 it is confirmed: open 0, to be replaced 2. The reversal is refused: 10 would be delivered of 8. 7 is refused.
+
+Rules 31, 35, 40.
+
+### EX-02-86 A returned piece that was reserved for its own order
+
+MAIN holds 20 DESK. NORTH's order for 10 is confirmed and delivered, 2 are returned with a replacement wanted, and the job runs.
+SOUTH's order for 10 is confirmed. The return is reversed.
+
+**Answer.** Before: NORTH 2 reserved, SOUTH 10, free 0. The reversal is posted: on hand 10, NORTH open 0 and reserved 0, SOUTH 10,
+free 0.
+
+Rules 40, 42, 44.
+
+### EX-02-87 A returned piece that others have reserved
+
+As EX-02-86, but the job does not run and SOUTH's order is for 12. When the reversal has been tried, *Release* is pressed on
+SOUTH's order and it is tried again.
+
+**Answer.** Refused: 10 would be left and 12 are reserved. Then posted: on hand 10, NORTH open 0, free 10.
+
+Rules 40, 42.
+
+### EX-02-88 Nothing to share while too much is reserved
+
+MAIN holds 10 DESK. Orders for 6 and for 4 are confirmed. A count finds 7 and is posted. A third order, for 2, is confirmed. 4 are
+received without an order, and the job runs.
+
+**Answer.** The third has nothing reserved at first, free −3. After the job it has 1, free 0.
+
+Rules 41, 42, 43.
+
+### EX-02-89 Closed while a replacement is owed
+
+MAIN holds 12 DESK. An order for 10 is confirmed and delivered, and 2 are returned with a replacement wanted. The order is closed,
+reopened and confirmed. The job does not run.
+
+**Answer.** Open 2 after the return, 0 when closed, 2 again when reopened. After Confirm: reserved 2, revision 2, on hand 4, free 2.
+
+Rules 32, 38, 41.
+
+### EX-02-90 A sales order and running low
+
+MAIN holds 90 SCREW, minimum 50, target 200. A sales order for 50 is confirmed, then reopened, then closed.
+
+**Answer.** Projected 40 after Confirm and after *Reopen*: low, suggestion 160. Closed: 90, not low.
+
+Rules 32, 48.
+
+### EX-02-91 Delivered before the job came
+
+MAIN holds 3 DESK. An order for 10 is confirmed. 7 more are received without an order, and 5 are delivered before the job runs.
+Then it runs.
+
+**Answer.** Reserved 3; after the delivery open 5, reserved 0, on hand 5, free 5; after the job reserved 5.
+
+Rules 42, 43, 44.
+
+### EX-02-92 Goods bought for an order go back
+
+SOUTH's order for 6 DESK is confirmed. A purchase order for 6 names its line, and all are received. 2 are damaged and are returned
+to MILL with a replacement wanted. The replacement is received. The job does not run. In case A MAIN held nothing at the start, in
+case B 2 DESK.
+
+**Answer.**
+
+| | On hand | Reserved for SOUTH | Free |
+|---|---|---|---|
+| A, received | 6 | 6 | 0 |
+| A, returned | 4 | 4 | 0 |
+| A, replaced | 6 | 6 | 0 |
+| B, received | 8 | 6 | 2 |
+| B, returned | 6 | 6 | 0 |
+| B, replaced | 8 | 6 | 2 |
+
+The order still reserves *when confirmed*.
+
+Rules 42, 45.
+
+### EX-02-93 Another warehouse's reservation
+
+MAIN holds 6 DESK and SHOP 4. NORTH's order for 6 from MAIN and SOUTH's for 4 from SHOP are confirmed. A delivery of 4 to NORTH from
+SHOP is posted.
+
+**Answer.** Refused. Nothing changes.
+
+Rule 42.
+
+### EX-02-94 Orders on both sides and running low
+
+MAIN holds 90 SCREW, minimum 100, target 400. A purchase order for 1 box and a sales order for 150 are confirmed, then a sales
+order for 80.
+
+**Answer.** Projected 140: not low. Then 60: low, suggestion 340.
+
+Rule 48.
+
+### EX-02-95 What is missing while too much is reserved
+
+As EX-02-88 up to the third Confirm. *Request what is missing* is pressed on the order for 6 and on the third.
+
+**Answer.** None is made for the first, for the third one with 2.
+
+Rule 49.
+
+### EX-02-96 A line that cannot be deleted
+
+MAIN holds 10 DESK and 3 SCREW. An order for 5 DESK and 3 SCREW is confirmed. The 3 SCREW are delivered and the delivery is
+reversed. The order is reopened. The SCREW line is deleted; then it is set to 0 and the order is confirmed.
+
+**Answer.** Deleting is refused. Confirmed with 0: revision 2, SCREW open 0, reserved 0, free 3; DESK open 5, reserved 5.
+
+Rules 26, 31.
+
+### EX-02-97 Two customers and two addresses
+
+MAIN holds 20 DESK. NORTH has three confirmed orders: 2 and 3 to its first plant, 4 to its second. SOUTH has one for 5. All four
+lines are ticked and *Deliver* is pressed.
+
+**Answer.** Three drafts: NORTH's first plant with 2 and 3, its second plant with 4, SOUTH with 5.
+
+Rule 36.
+
+### EX-02-98 Two buyers press Order
+
+MAIN holds 90 SCREW, minimum 100, target 400, preferred supplier MILL. Two users press *Order* on the level at the same moment.
+
+**Answer.** One draft order for 310. The other user is told which draft there is.
+
+Rule 47 and the order of writes.
+
+### EX-02-99 An item that is no longer sold
+
+MAIN holds 1 DESK. It is delivered for an order. A purchase order for 2 DESK is confirmed. Then DESK is made inactive. Tried in
+turn: a return of 1 from the customer without replacement; the receipt of the 2; a receipt of 1 without an order; confirming a new
+purchase order for DESK.
+
+**Answer.** Posted, posted, refused, refused. On hand 3.
+
+Rules 11, 29, 39.
+
+### EX-02-100 An expired batch dated back
+
+MAIN has held 5 GLUE of L1 since T−10; it expired on T−1. An order for 2 dated T−5 is confirmed today. A clerk posts a delivery of
+2 of L1 dated T−2. Then a manager posts it. Then the manager posts one of 1 dated T.
+
+**Answer.** Reserved 0. Refused, posted, refused. On hand 3, delivered 2.
+
+Rules 16, 37, 41.
+
+### EX-02-101 Another price for the rest
+
+An order for 10 DESK at 200.00 is confirmed and 4 are delivered. It is reopened. In case A the price is set to 180.00. In case B the
+line is set to 4 and a line of 6 at 180.00 is added. It is confirmed.
+
+**Answer.** A: total 1,800.00; the 4 cost 180.00 each too. B: 800.00 and 1,080.00, total 1,880.00; first line open 0, second open 6.
+
+Rules 27, 31.
+
+### EX-02-102 Two prices for everybody
+
+A price of DESK for everybody, in USD, a piece, valid from T, is 180.00. A second one with the same item, unit, currency and date is
+saved, 185.00; then the same for NORTH only.
+
+**Answer.** Refused, then saved.
+
+*Objects*, `erp_sales_price`.
+
+### EX-02-103 Other is not scrap
+
+MAIN holds 10 DESK, 8 of them reserved. A manager posts an issue of 3 with the reason other and a note, then one of 3 with the
+reason scrap.
+
+**Answer.** Refused, then posted: on hand 7, reserved 8, free −1.
+
+Rule 42.
+
+### EX-02-104 What was delivered in all
+
+MAIN holds 10 DESK. An order for 5 is confirmed. 5 are delivered and the delivery is reversed. 3 are delivered, and 1 of them is
+returned without replacement.
+
+**Answer.** Statuses in that order: reversed, reversal, posted, posted. In force: 3 delivered and 1 returned, net 2. On hand 8,
+open 2.
+
+Rules 38, 40.
+
+### EX-02-105 A count that is overtaken
+
+MAIN has held 10 DESK since T−5. Case A: 3 are delivered today, a count finds 7 and is posted, and the delivery is reversed. Case
+B: a count finds 10 and is posted; then a delivery of 2 for an order dated T−2 is posted, dated T−1. Case C: as B, but dated T.
+
+**Answer.** All are posted. A: on hand 10, to be counted again. B: on hand 8, to be counted again. C: on hand 8, no mark.
+
+Rule 22a.

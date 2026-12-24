@@ -69,3 +69,10 @@ reservation. Every line another item without batches. Several runs each.
 A 500-line delivery of items with many batches each, the job of rule 43 with 5,000 waiting lines, a print with the customer's own
 header after an upgrade, and what a user sees whose posting waits for a long one. They are in the design's list for the skeleton
 PR.
+
+The races the second review added are not tried either: a receipt that reserves a batch for one order against Confirm of another, and
+*Order* pressed twice on one level. Both now take the same row first, which is the way that was measured above.
+
+Another session measured on the same version that a job body's `ctx.api.transaction` opens no transaction
+([objectstack#44521](https://github.com/objectstack-ai/objectstack/issues/44521)): rows written before an error stay, and a conditional
+write holds no lock. The job of rule 43 waits for that.
