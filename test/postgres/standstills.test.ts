@@ -6,10 +6,10 @@ import { allAtOnce, outcomes } from '../kit/concurrency';
 
 const MINUTE = 60_000;
 
-/** One machine and several people at once. What cards 3 and 4 write is stood in for: test/equipment/standstills/objectstack.config.ts. Its check runs every two seconds. */
+/** One machine and several people at once. Its check runs every two seconds (test/equipment/jobs/objectstack.config.ts). */
 describe('Standstills that several people begin and end at once', () => {
   const open = async () => {
-    const workshop = await runWorkshop('test/equipment/standstills/objectstack.config.ts');
+    const workshop = await runWorkshop('test/equipment/jobs/objectstack.config.ts');
     return { ...workshop, ...standing(workshop as unknown as Workshop) };
   };
   let room: Awaited<ReturnType<typeof open>>;

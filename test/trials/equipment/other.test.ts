@@ -112,7 +112,7 @@ describe('maintenance on the running app', () => {
     for (let round = 1; round <= 3; round++) {
       const plan = await room.plan({ machine: 'SAW', name: `At once ${round}`, first_due_on: day(40) });
       const made = outcomes(await allAtOnce(technicians, (by) => room.press('erp_maintenance_plan', 'erp_make_maintenance_job_now', plan.id, by)));
-      await room.app.database.query(`update erp_equipment set standing_still_since = null where id = '${room.idOf('LIFT')}'; update erp_equipment_standstill set ended_at = now() where ended_at is null`);
+      await room.app.database.query(`update erp_equipment set standing_still_since = null where id = '${room.idOf('LIFT')}'; delete from erp_equipment_standstill where equipment = '${room.idOf('LIFT')}'`);
       const before = (await room.rows('erp_equipment_standstill')).length;
       const reported = outcomes(await allAtOnce(employees, (by) => room.press('erp_equipment', 'erp_report_maintenance_fault', room.idOf('LIFT'), by, { what: 'It drops', stands_still: true })));
       const standstills = (await room.rows('erp_equipment_standstill')).length - before;
@@ -122,17 +122,18 @@ describe('maintenance on the running app', () => {
   });
 
   it('a notice of a transaction that is rolled back is not sent', async () => {
-    const { data: session } = await room.users.maintenanceManager.call('GET', '/auth/get-session');
-    const inbox = async () => (await room.rows('sys_inbox_message', { user_id: session.user.id })).filter(({ title }) => title === 'This must not arrive').length;
+    // Nobody is told what they did themselves, so another manager than Dana presses it.
+    const [manager] = await room.app.users(1, 'erp_maintenance_manager');
+    const inbox = async () => (await room.rows('sys_inbox_message', { user_id: room.people.Dana })).filter(({ title }) => title === 'This must not arrive').length;
     const plan = await room.plan({ machine: 'LIFT', name: 'Rolled back', first_due_on: day(40) });
     const job = await jobOf(plan.id);
-    for (let i = 0; i < 5; i++) expect((await room.press('erp_maintenance_job', 'erp_reopen_maintenance', job, 'maintenanceManager')).code).toBe('JOB_NOT_CLOSED');
+    for (let i = 0; i < 5; i++) expect((await room.press('erp_maintenance_job', 'erp_reopen_maintenance', job, manager)).code).toBe('JOB_NOT_CLOSED');
     await settled(4_000);
     expect(await inbox()).toBe(0);
     expect((await room.rows('erp_maintenance_notice')).filter(({ title }) => title === 'This must not arrive')).toEqual([]);
     // The same, when it is not refused: it is told once.
     expect(await room.press('erp_maintenance_job', FINISH, job, 'technician')).toMatchObject({ ok: true });
-    expect(await room.press('erp_maintenance_job', 'erp_reopen_maintenance', job, 'maintenanceManager')).toMatchObject({ ok: true });
+    expect(await room.press('erp_maintenance_job', 'erp_reopen_maintenance', job, manager)).toMatchObject({ ok: true });
     await vi.waitFor(async () => expect(await inbox()).toBe(1), { timeout: 10_000 });
   });
 

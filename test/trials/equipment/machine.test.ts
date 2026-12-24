@@ -22,7 +22,7 @@ describe('one machine, several people at once', () => {
     const all: { ok: boolean; status: number; code?: string; message?: string }[] = [];
     const slowest: number[] = [];
     for (let round = 0; round < 20; round++) {
-      await room.app.database.query(`update erp_equipment set standing_still_since = null where id = '${room.idOf('LIFT')}'; update erp_equipment_standstill set ended_at = now() where ended_at is null`);
+      await room.app.database.query(`update erp_equipment set standing_still_since = null where id = '${room.idOf('LIFT')}'; delete from erp_equipment_standstill where equipment = '${room.idOf('LIFT')}'`);
       const jobs = [];
       for (let i = 0; i < 4; i++) {
         const plan = await room.plan({ machine: 'LIFT', name: `Service ${round}.${i}`, first_due_on: day(40) });

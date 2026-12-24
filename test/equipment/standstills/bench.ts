@@ -2,7 +2,7 @@ import { expect } from 'vitest';
 import type { Role } from '../../fixtures/stock-company';
 import type { User } from '../../kit/app';
 import { openWorkshop, type MachineCode, type Workshop } from '../workshop';
-import app from './objectstack.config';
+import app from '../jobs/objectstack.config';
 
 export const MINUTE = 60_000;
 const iso = (moment: number) => new Date(moment).toISOString();
@@ -58,7 +58,7 @@ export const standing = (room: Workshop) => ({
   },
 });
 
-/** The workshop in this process, on an empty database, with the stand-ins of objectstack.config.ts. `check` is what happens every hour. */
+/** The workshop in this process, on an empty database. `check` is what happens every hour. */
 export const openStandstills = async (timeZone?: string) => {
   process.env.OS_AUTOMATION_SCHEDULED_WORK_ENABLED = 'true'; // without it no job runs; the deployment files set it
   const { data: _demoCompany, ...config } = app;
