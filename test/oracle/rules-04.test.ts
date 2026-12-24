@@ -709,6 +709,18 @@ describe('reports', () => {
     expect(assemble(1)).toEqual(refusedBy(115));
   });
 
+  it('rule 115: what is wanted is looked at only when good rises', () => {
+    toMake('A', 10);
+    ok(assemble(10));
+    ok(check(9, 1, { id: 'scrap' }));
+    ok(assemble(1));
+    ok(undo('scrap'));
+    expect(step(ASSEMBLE)).toMatchObject({ good: '11', leftToDo: '0' });
+    expect(assemble(0, 1)).toEqual(OK);
+    expect(assemble(0, 0, { minutes: 5 })).toEqual(OK);
+    expect(assemble(1)).toEqual(refusedBy(115));
+  });
+
   it('rule 116: a material without an operation belongs to the first reported one, wherever it stands', () => {
     without('A', 'DESK', 10, [{ item: 'LEG', quantity: 1 }, { item: 'TOP', quantity: 1, operation: 20 }], {
       operations: [{ number: 30 }, { number: 20, reported: true }, { number: 10, reported: false }],
