@@ -50,19 +50,20 @@ It is agreed once and **built in two parts** (see the end): everything by time f
 
 | Object | What it holds |
 |---|---|
-| `erp_maintenance_job` | number, kind (maintenance, repair), equipment, plan, what is to be done or what is wrong, details, picture, reported by and when, the job that found it, due on, due at (a run), overdue yes/no, planned for (a date), assigned to, waiting for (nothing, parts, outside firm, production), status, started at (a moment), supplier that does the work (optional), work done, hours worked, done on, reading at the end, certificate, certificate required yes/no (the plan's when the job was made), attachments, reason of a cancellation, cancelled on (a day), cancelled when due yes/no, cost of outside work |
+| `erp_maintenance_job` | number, kind (maintenance, repair), equipment, plan, what is to be done or what is wrong, details, picture, reported by and when, the job that found it, due on, due at (a run), overdue yes/no, planned for (a date), assigned to, waiting for (nothing, parts, outside firm, production), status, started at (a moment), supplier that does the work (optional), work done, hours worked, done on, reading at the end, certificate, certificate required yes/no (the plan's when the job was made), attachments, reason of a cancellation, cancelled on (a day), cancelled when due yes/no, skipped on (a day), skipped at (a run), cost of outside work |
 | `erp_maintenance_job_step` | what to do or to check, result (*OK*, *put right*, *not OK*, *does not apply*), note, the repair made for it |
 | `erp_maintenance_job_part` | item, quantity, unit, and the line of the stock movement on which it was asked for |
 | `erp_meter_reading` | equipment, read on (a day), value, run (computed), what is carried over, new meter yes/no, the job that wrote it, who and when |
 | `erp_equipment_standstill` | equipment, from, to, hours (computed), cause (breakdown, maintenance, other), job (optional), note |
 
 Written by the system only: on every job its *plan*, *due at*, *overdue*, *reported by and when*, *the job that found it*,
-*status*, *started at*, *cancelled on* and *cancelled when due*, and on a job with a plan also *kind*, *equipment*, *due on*
-and *certificate required*. So a job that somebody saves by hand has no plan. Report a Fault and rule 165 write *reported by
-and when*; a job that somebody saves by hand has neither, and the platform's own fields say who entered it and when. Start
-writes *started at*, and it stays. Cancel writes *cancelled on*, today, and *cancelled when due*; Reopen empties both and the
-reason. Finish writes on a step the repair made for it, for good. The equipment of a job or a plan cannot be changed after it
-is created: a report for the wrong machine is cancelled and made again.
+*status*, *started at*, *cancelled on*, *cancelled when due*, *skipped on* and *skipped at*, and on a job with a plan also
+*kind*, *equipment*, *due on* and *certificate required*. So a job that somebody saves by hand has no plan. Report a Fault and
+rule 165 write *reported by and when*; a job that somebody saves by hand has neither, and the platform's own fields say who
+entered it and when. Start writes *started at*, and it stays. Cancel writes *cancelled on*, today, and *cancelled when due*,
+and on a planned job that was due also *skipped on* and *skipped at* (rule 157); Reopen empties all four and the reason.
+Finish writes on a step the repair made for it, for good. The equipment of a job or a plan cannot be changed after it is
+created: a report for the wrong machine is cancelled and made again.
 
 Kept by the system besides, and written by nobody else: on a job, its number within its plan (the second lock of rule 159),
 since when it is overdue (part of the key of that notice, as *low since* is in rule 25), and *machine stands still*, a copy of
@@ -117,11 +118,13 @@ posted movement stays for good and is made inactive. A group that has machines i
 
 **Equipment and its meter**
 
-151. Equipment that is not active gets no jobs, no fault reports and no readings, and its plans rest. No standstill begins on
-     it; a manager can still enter or correct a past one, with both its times. It cannot be made inactive while it has an
-     unfinished job. A standstill that is going on ends at that moment. Active again, it gets the jobs that have become due
-     meanwhile, one for each plan. Stock movements may still name it: parts come back after a machine is retired. The unit of
-     the meter cannot change once there is a reading or a plan with a run.
+151. Equipment that is not active gets no jobs, no fault reports and no readings, and its plans rest. Its meter is not
+     replaced. A reading that is there can still be deleted or, where a done job wrote it, corrected (rule 154), by whoever
+     may do so on an active machine; *next due at* follows as rule 154 says, and no job is made while it rests. No standstill
+     begins on it; a manager can still enter or correct a past one, with both its times. It cannot be made inactive while it
+     has an unfinished job. A standstill that is going on ends at that moment. Active again, it gets the jobs that have become
+     due meanwhile, one for each plan. Stock movements may still name it: parts come back after a machine is retired. The unit
+     of the meter cannot change once there is a reading or a plan with a run.
 152. Only a machine with a meter has readings. A reading is zero or more, has at most 2 decimals and is not dated later than today.
      Readings are in order of their day, and within a day in order of entry. The run of a new one is not below the run of any
      reading of the same day or earlier, and not above that of any later day. Where the unit is hours, the run cannot have grown
@@ -131,51 +134,71 @@ posted movement stays for good and is made inactive. A group that has machines i
      the reading before it in order. **Replace Meter** takes the last value of the old meter and the first one of the new. It writes
      two readings of today: the old meter's, and the new meter's with the same run, so that from there on that run less the new
      meter's first value is carried over. A reading dated before the day of a replacement belongs to the old meter.
-154. A reading is not edited: it is deleted and entered again. One that a done job wrote is not deleted either; for it, and for no other
-     reading, there is **Correct Reading**, which replaces the value, within rule 152 against the readings around it. The job's reading
-     follows. If that job is the one from which rule 156 counts, *next due at* is worked out again, and the *due at* of the plan's
-     unfinished job, where it has one, moves by as much as the run of the reading has changed; nothing else of that job changes (rule
-     161). The two readings of a replacement are deleted together, and not while there are later ones. After a deletion or a correction
-     the machine shows its newest reading again. No *next due* is worked out again because a reading that no job wrote is entered or
-     deleted, and a job that was made meanwhile stays.
+154. A reading is not edited: it is deleted and entered again. One that a done job wrote is not deleted either; for it, and
+     for no other reading, there is **Correct Reading**, which replaces the value, within rule 152 against the readings around
+     it. The job's reading follows. If that job is the one from which rule 156 counts, *next due at* is worked out again, and
+     the *due at* of the plan's unfinished job, where it has one, moves by as much as the run of the reading has changed;
+     nothing else of that job changes (rule 161). The two readings of a replacement are deleted together, and not while there
+     are later ones. After a deletion or a correction the machine shows its newest reading again. No *next due* is worked out
+     again because a reading that no job wrote is entered or deleted, and a job that was made meanwhile stays. So does what a
+     cancelled job was *skipped at* (rule 157), also when the reading that the machine showed then is corrected or deleted.
+     Where a wrong reading was behind it, the manager reopens the job and cancels it again.
 
 **When something is due**
 
-155. A plan has a time (*every*), a run (*or every*), or both. The time is a whole number from 1 to 999, the run is above zero with at
-     most 2 decimals and needs a meter. With both, the job is due when the first of the two is reached. *First due on* goes with
-     the time and is required. *First due at* goes with the run; left empty it is the machine's run now plus the interval, and on a
-     machine without any reading it has to be entered. *Fixed dates* is for plans with a time only. The job may be made at most as
-     many days before as the interval has, a month taken as 28 days and a year as 365, less one; and by less run before than the
-     interval.
-156. **Next due** is worked out from the plan's last job, by number, that was done, or that was cancelled when it was due (rule 157). It
-     is never typed. Without such a job it is *first due on* and *first due at*. Otherwise, with D the day that job was done:
+155. A plan has a time (*every*), a run (*or every*), or both. The time is a whole number from 1 to 999, the run is above zero
+     with at most 2 decimals and needs a meter. With both, the job is due when the first of the two is reached. *First due on*
+     goes with the time and is required. *First due at* goes with the run; left empty it becomes the machine's run plus the
+     interval when the plan is saved, and stays that until somebody changes it, and on a machine without any reading it has to
+     be entered. A time or a run that is taken away takes its *first due* with it. *Fixed dates* is for plans with a time
+     only. The job may be made at most as many days before as the interval has, a month taken as 28 days and a year as 365,
+     less one; and by less run before than the interval.
+156. **Next due** is worked out from the plan's last job, by number, that was done, or that was cancelled when it was due
+     (rule 157). It is never typed. Without such a job it is *first due on* and *first due at*. Otherwise, with D the day that
+     job was done, or for a cancelled one the day it was *skipped on*:
      - counted from *when it was done*: next due on = D + the time. A plan with a run: next due at = the run at the end of that job
-       + the interval. If that job has no reading, the machine's newest reading of day D or earlier is taken, and if there is none,
-       *first due at*;
+       + the interval. If that job was done without a reading, the machine's newest reading of day D or earlier is taken, and if
+       there is none, *first due at*. For a cancelled job the run is what it was *skipped at*, and if that is empty, *first due
+       at*;
      - *fixed dates*: the dates are *first due on*, and that date plus once, twice, three times the time, and so on. Next due on is
        the first of them that is later than both D and the job's own due date. Dates that were missed are not made up for.
-157. A job that is cancelled when it is due counts like one that was done: with D the day it was cancelled or its due date,
-     whichever is later, and with the machine's run at that moment or the job's *due at*, whichever is higher. Due means here
-     that, by the plan as it is then, active or not, today is *next due on* less the days before, or later, or the run is *next
-     due at* less the run before, or higher. The job's own *due on* does not count. A job cancelled before that, for example one
-     made by mistake, skips nothing: *next due* stays, and the plan gets its job again when it is due. *Last done on* is the day
-     of the plan's last job that was done; a cancellation never moves it.
+157. A job that is cancelled when it is due counts like one that was done, on the day and at the run that Cancel writes on it.
+     Due means here that, by the plan as it is then, active or not, its date is reached, that is, today is *next due on* less
+     the days before, or later; or its run is reached, that is, the machine's run is *next due at* less the run before, or
+     higher. The job's own *due on* and *due at* do not count for that. Cancel then writes:
+     - *skipped on* is today. But if the date is reached, and the job's *due on* and the plan's *next due on* are both later than
+       today, it is the earlier of the two;
+     - *skipped at* is the machine's run, and empty for a machine without any reading. But if the run is reached, and the job's
+       *due at* and the plan's *next due at* are both higher than the machine's run, it is the lower of the two.
+
+     Where the job has no *due on* or no *due at*, the plan's alone is taken. So what was reached some days or some run early
+     counts from when it is due, and what was not reached starts again as after a Finish of today. Both are written also where
+     the plan has no time or no run, for one that it gets later. *Skipped at* is a run, not what the meter showed. Neither
+     changes when the plan, a reading or the meter changes afterwards.
+
+     A job cancelled before it is due, for example one made by mistake, skips nothing and gets neither: *next due* stays, and
+     the plan gets its job again when it is due. A job that was cancelled when due before the two were kept has neither as
+     well; for it D is the day it was cancelled or its *due on*, whichever is later, and it has no run. *Last done on* is the
+     day of the plan's last job that was done; a cancellation never moves it.
 158. Adding months or years keeps the day of the month, or takes the last day of a shorter month. For *fixed dates* every date is
      counted from *first due on*, so 31 January, 28 February, 31 March.
-159. Every hour the **maintenance check** makes a job for each active plan of active equipment that has no unfinished job, once today is
-     *next due on* less the days before, or later, or the run is *next due at* less the run before, or higher. So a plan never has two
-     unfinished jobs, however late it is. The job takes over the plan's name, instructions, steps and parts as they are then, *next due
-     on* and *next due at* as its *due on* and *due at*, and the plan's technician, or else the person responsible for the machine, as
-     *assigned to*. *Planned for* is the due date if that is later than today and the job is not made for its
-     run, that is, the run is still below *next due at* less the run before; otherwise today. **Make Job
-     Now** on an active plan of active equipment does the same at once, whatever is due; if there is an unfinished job already, it
-     makes none and names that one.
+159. Every hour the **maintenance check** makes a job for each active plan of active equipment that has no unfinished job,
+     once today is *next due on* less the days before, or later, or the run is *next due at* less the run before, or higher.
+     So a plan never has two unfinished jobs, however late it is. A machine without any reading has no run, so no job is made
+     for its run. The job takes over the plan's name, instructions, steps and parts as they are then, *next due on* and *next
+     due at* as its *due on* and *due at*, and the plan's technician, or else the person responsible for the machine, as
+     *assigned to*. *Planned for* is the due date if that is later than today and the job is not made for its run, that is,
+     the run is still below *next due at* less the run before; otherwise today. **Make Job Now** on an active plan of active
+     equipment does the same at once, whatever is due; if there is an unfinished job already, it makes none and names that
+     one.
 160. An unfinished job is **overdue** when today is later than its *due on*, or the machine's run is higher than its *due at*. A
      job without either is never overdue. On a job without a plan *due on* may be entered. The maintenance check writes
      *overdue*, both ways, after it has made the jobs of that run, so a job that is made late is overdue at once, and a list can
      be an hour behind. Finish and Cancel set *overdue* to no themselves.
-161. A change to a plan changes its *next due* at once and counts for the jobs made after it. An unfinished job stays as it is, and the
-     plan's page shows it in the place of *next due*. A plan with jobs is not deleted but made inactive.
+161. A change to a plan counts for the jobs made after it. If it changes the time, the run, *counted from*, *first due on* or
+     *first due at*, *next due* is worked out again at once, from the jobs and readings as they are then; any other change,
+     also to steps and parts, leaves it. An unfinished job stays as it is, and the plan's page shows it in the place of *next
+     due*. A plan with jobs is not deleted but made inactive.
 
 **Jobs**
 
@@ -196,7 +219,9 @@ posted movement stays for good and is made inactive. A group that has machines i
      - a repair has no *work done*;
      - the plan required a certificate when the job was made, and none is attached;
      - the plan has a run and no reading is given.
-     The reading is dated the day the work was done and follows rule 152.
+     The reading is dated the day the work was done and follows rule 152. On a machine with a meter one may be given for any
+     job, also one without a plan. For a machine without a meter it is refused, because it cannot be kept; the message says
+     that the machine has no meter, so that a unit somebody forgot is entered first.
 165. When steps are *not OK* that have not gone into a repair yet, Finish makes one repair for the same machine, planned for
      today, reported by who pressed Finish, and assigned to the same person, or to the person responsible for the machine if the
      job has nobody. It has these steps and their notes as its steps, without results, and says what is wrong in the words of
@@ -205,9 +230,10 @@ posted movement stays for good and is made inactive. A group that has machines i
      one.
 166. **Cancel** needs a reason. For a planned job that is due it means *not this time* (rule 157). Its answer names the draft issues
      that were made for the job.
-167. **Reopen** is refused when the plan has a later job, in any state, and when the equipment is not active. It deletes the reading that
-     Finish wrote. *Next due* and *last done on* are worked out again by rule 156, from the job before and with the plan as it is now. A
-     repair made by rule 165 and a standstill that Finish ended stay as they are.
+167. **Reopen** is refused when the plan has a later job, in any state, and when the equipment is not active. It deletes the
+     reading that Finish wrote, and empties what Cancel wrote. *Next due* and *last done on* are worked out again by rule 156,
+     from the job before and with the plan as it is now. A repair made by rule 165 and a standstill that Finish ended stay as
+     they are.
 168. The cost of outside work is one amount, without tax, in the organization's currency with at most that currency's decimals, and
      below a trillion. It is entered on a job in any state and only for information: it posts nothing.
 
@@ -314,8 +340,8 @@ capability adds no right of its own: the table says what the two sets may do. *S
   **Coming up** lists the active plans by *next due on*, those past their date first.
 - Next to a *due at* stands what the meter will show then, after a replacement too.
 - **Equipment Overview**, first in its menu group: machines standing still, open repairs, overdue maintenance, and meters not
-  read for 30 days on machines whose plans need them. Home stays as stage 1 made it, for the reason stage 2 gives. After sign-in
-  technicians and whoever plans maintenance see this page first.
+  read for 30 days on active machines that have an active plan with a run. Home stays as stage 1 made it, for the reason stage
+  2 gives. After sign-in technicians and whoever plans maintenance see this page first.
 - **Reports:** standstill hours and number of breakdowns by machine and month; parts taken, and parts brought back, by machine
   and item; done jobs by machine with hours worked; and, for those who see it, the cost of outside work by machine, as a
   report of its own, because a report that names the cost is refused whole to who may not see it.
@@ -425,9 +451,10 @@ first notice row: Report a Fault checks its standstill (rule 169) before it inse
   never holds one job while it waits for another that a standstill is writing.
 - Whatever works out *next due* (Finish, Cancel, Reopen, Correct Reading, a plan being saved) takes the plan's row by a write
   that changes nothing, whether the plan is active or not, after the machine and the job where it takes them, and reads the
-  plan and its jobs only after that. Reopen looks for a later job then. Correct Reading takes the machine, then the job that
-  wrote the reading, then the plan's unfinished job where there is one, and only then the plan; if the plan, once taken, shows
-  another unfinished job, it changes nothing and asks to be pressed again.
+  plan and its jobs only after that. Cancel reads the machine's run and the plan's *next due* from the rows it has taken, and
+  writes *skipped on* and *skipped at* before *next due* is worked out. Reopen looks for a later job then. Correct Reading
+  takes the machine, then the job that wrote the reading, then the plan's unfinished job where there is one, and only then the
+  plan; if the plan, once taken, shows another unfinished job, it changes nothing and asks to be pressed again.
 - Every change that a person makes to a job, its steps or its parts first writes to the job on condition that it is
   unfinished, as rule 8 does for a movement, and takes nothing else. The actions are not held by this, and neither is the
   emptying of a part's link when its line or draft is deleted. Ask for Parts takes the job first too, so that two people get
@@ -450,7 +477,7 @@ is.
 |---|---|
 | A transaction in a job body ([objectstack#44521](https://github.com/objectstack-ai/objectstack/issues/44521)) | the hooks above do the work of the check |
 | A number of a line limited by a field of its document, where the line takes its rights from the document (reported under [#44151](https://github.com/objectstack-ai/objectstack/issues/44151)) | what was taken and what was brought back stand beside each other |
-| A dialog field shown by the record the dialog was opened on ([objectstack#44049](https://github.com/objectstack-ai/objectstack/issues/44049), after 19.0.0) | the dialogs always ask, and an answer that does not apply does nothing |
+| A dialog field shown by the record the dialog was opened on ([objectstack#44049](https://github.com/objectstack-ai/objectstack/issues/44049), after 19.0.0) | the dialogs always ask. A tick for what is so already does nothing; what is typed and cannot be kept is refused: a time without its tick, a reading for a machine without a meter |
 
 **To try in the skeleton PR, before a card relies on it:** the picture in the dialog on a phone; a dialog field that shows only while the
 machine stands still, and otherwise ends nothing by its default; steps ticked in the line grid on a phone; the calendar for one
@@ -465,16 +492,19 @@ relies on it:** Finish against a fault report with a standstill, on one machine 
 fault is reported, *Stands Still* is pressed or a plan is saved; a technician who deletes a step that another one added, also
 in the grid on a phone, and that the audit log keeps it; a step imported with the id of its plan; a plan at its limit, one
 line deleted and one added, and a file longer than the room; taken and brought back as two numbers that no report adds up.
+With the meter: that a number field of a dialog that nobody touched arrives empty and not as 0.
 
 ## Built in two parts
 
 - **6E-1 By time:** equipment, plans by time, jobs, repairs, parts, standstills, notices, reports.
-- **6E-2 By meter:** readings, Replace Meter, Correct Reading, plans by run, and Copy to Other Equipment. Until then no unit of a meter can
-  be entered and no reading can be saved, in the app or over the API, and what the rules and screens say about a meter, a reading or
-  a run does not apply. 6E-2 only adds to what 6E-1 released.
+- **6E-2 By meter:** readings, Replace Meter, Correct Reading, plans by run, and Copy to Other Equipment. Until then no unit
+  of a meter can be entered and no reading can be saved, in the app or over the API, and what the rules and screens say about
+  a meter, a reading or a run does not apply. 6E-2 only adds to 6E-1, except that a job made early whose plan was then made
+  shorter counts on as rule 157 says (EX-06-81).
 
-6E-2 is accepted with examples EX-06-14 to 16, 20 to 24, 29, 45, 46, 50, 52, 56 and 58, the rows of 17 that say *hours*, and the attempts of
-44 about a reading or a meter; 6E-1 with all others, in which SAW and VAN are machines without a meter.
+6E-2 is accepted with examples EX-06-14 to 16, 20 to 24, 29, 45, 46, 50, 52, 56, 58 and 68 to 82, the rows of 17 that say
+*hours*, and the attempts of 44 about a reading or a meter; 6E-1 with all others, in which SAW and VAN are machines without a
+meter.
 
 **Done when** a year of plans gives the jobs of the hand-kept calendar, and twenty reports at once give one standstill.
 
