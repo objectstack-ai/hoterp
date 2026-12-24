@@ -380,7 +380,7 @@ export interface Finding {
 }
 
 /**
- * Throws all that was found wrong, each thing by a reason of the code. The source text is part of the posting routine; a body without that
+ * Throws all that was found wrong, which is one thing at least, each by a reason of the code. The source text is part of the posting routine; a body without that
  * routine puts it in front of its own source. ⛔ Never copy it by hand.
  *
  * ```ts

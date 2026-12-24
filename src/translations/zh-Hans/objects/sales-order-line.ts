@@ -1,7 +1,7 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
 import { ChangeSalesOrderDates, DeliverLines, ReleaseLines, ReservedBeyondStock } from '../../../actions/index.js';
 import { refusalsOf } from '../refusals.js';
-import { ORDER_LINE } from '../words.js';
+import { atMostFiveDecimals, ORDER_LINE } from '../words.js';
 
 export const erp_sales_order_line: ObjectTranslationData = {
   label: '销售订单明细',
@@ -43,6 +43,7 @@ export const erp_sales_order_line: ObjectTranslationData = {
       refusals: refusalsOf(ReservedBeyondStock),
     },
   },
+  _validations: { erp_quantity_decimals: atMostFiveDecimals('第 {{ record.line_number }} 行：数量') },
   _views: {
     default: { label: '全部明细' },
     to_deliver: {

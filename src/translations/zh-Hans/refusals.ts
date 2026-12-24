@@ -11,8 +11,8 @@ const REFUSALS: Translated = {
   DOCUMENT_NOT_FOUND: { message: '这张单据已不存在，或者你无权查看。' },
   NOT_ALLOWED: { message: '你没有这项操作的权限，请找管理员开通。' },
   REASON_NOT_ALLOWED: {
-    message: '期初库存、账外发现、报废和其他原因会更正系统库存，只有库存主管可以过账。',
-    reasons: { reversing: { message: '原因为期初库存、账外发现、报废或其他的单据，只有库存主管可以冲销。' } },
+    message: '原因为“期初库存”“账外发现”“报废”或“其他”的单据，只有库存主管可以过账。',
+    reasons: { reversing: { message: '原因为“期初库存”“账外发现”“报废”或“其他”的单据，只有库存主管可以冲销。' } },
   },
   REASON_NOT_OF_TYPE: { message: '{{document}} 的原因与类型不符。请重新选择原因，再过账。' },
   NOTE_MISSING: { message: '{{document}} 的原因是“其他”，需要在备注里说明情况。请填写备注，再过账。' },
