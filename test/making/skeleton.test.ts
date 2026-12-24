@@ -23,7 +23,7 @@ describe('Bills of materials, work orders, issues and reports', () => {
     const bill = await room.draftBill(BILL_OF_DESK);
     const [desk] = await room.rows('erp_bill_of_materials', { id: bill.id });
     expect(desk).toMatchObject({ status: 'draft', item_code: 'DESK', base_unit: UNITS.piece });
-    expect((await room.call('production', 'GET', `/data/erp_bill_of_materials/${bill.id}`)).data.record.name).toBe('DESK');
+    expect((await room.call('production', 'GET', `/data/erp_bill_of_materials/${bill.id}`)).data.record.name).toBe('DESK · 1');
     const lines = (await room.rows('erp_bill_of_materials_line', { bill: bill.id })).sort((a, b) => a.line_number - b.line_number);
     expect(lines.map(({ line_number, item, quantity, unit, base_unit }) => [line_number, room.codeOf(item), Number(quantity), unit, base_unit])).toEqual([
       [1, 'TOP', 1, UNITS.piece, UNITS.piece],
