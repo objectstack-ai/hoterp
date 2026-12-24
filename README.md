@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/icon.svg" alt="HotERP" width="96" height="96"/>
+</p>
+
 # HotERP
 
 **An open-source ERP for small and mid-size manufacturers and traders who run on spreadsheets today.**
