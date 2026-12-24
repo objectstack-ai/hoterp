@@ -162,6 +162,16 @@ describe('A return', () => {
     });
   });
 
+  it.each(['sales', 'purchase'] as const)('as a draft on the %s side takes nothing off the next draft of Deliver or Receive (rule 36)', async (side) => {
+    if (side === 'sales') await room.desks(10);
+    const order = await room.confirmed(side, { with: side === 'sales' ? 'NORTH' : 'MILL', lines: [{ item: 'DESK', quantity: 10 }] });
+    const first = await room.movedGoods(side, { with: side === 'sales' ? 'NORTH' : 'MILL', lines: [{ for: order.lines[0], quantity: 5 }] });
+    await room.draftReturn(side, first, room.some(first, 2));
+    const [on, button] = side === 'sales' ? ['erp_sales_order', 'erp_deliver'] : ['erp_purchase_order', 'erp_receive'];
+    const { data } = await room.press(on, button, order.id, 'clerk');
+    expect(await room.goodsLines(side, data)).toMatchObject([{ order_line: order.lines[0], quantity: 5 }]);
+  });
+
   it('nobody turns a delivery into a return, or says by hand what a line brings back', async () => {
     const { delivery } = await delivered(5);
     const order = await room.sold(1);
