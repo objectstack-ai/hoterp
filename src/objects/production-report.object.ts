@@ -10,7 +10,7 @@ export const ProductionReport = ObjectSchema.create({
   pluralLabel: 'Production Reports',
   description: 'Good and scrapped pieces, and the minutes they took, at one operation of a work order.',
   icon: 'clipboard-check',
-  sharingModel: 'public_read_write',
+  sharingModel: 'public_read', // a person edits what they entered, and Production everybody's (src/security/permission-sets.ts)
   ownership: 'none',
   nameField: 'report_number',
   stageField: false,

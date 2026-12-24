@@ -25,7 +25,7 @@ export const BillOfMaterials = ObjectSchema.create({
     { key: 'lines', label: 'Materials', relatedList: 'erp_bill_of_materials_line' },
   ],
   fields: {
-    name: { type: 'formula', label: 'Name', returnType: 'text', expression: F`record.item.name + ' · ' + string(record.version)` },
+    name: { type: 'formula', label: 'Name', returnType: 'text', expression: F`record.item.name + (has(record.version) && record.version != null ? ' · ' + string(record.version) : '')` },
     item: {
       type: 'lookup',
       label: 'Product',

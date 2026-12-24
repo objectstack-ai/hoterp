@@ -105,10 +105,7 @@ export const StockManagerPermissions = definePermissionSet({
     erp_stock_count: { ...enter, ...remove, ...exportable },
     erp_stock_count_line: { ...enter, ...remove, ...exportable },
     erp_stock_closing: { allowRead: true, allowCreate: true, ...exportable },
-    ...bills,
-    ...production,
-    ...issues,
-    ...reportCosts,
+    ...exported({ ...bills, ...production, ...issues, ...reportCosts }),
   },
   systemPermissions: [
     'erp_enter_stock',
@@ -227,7 +224,10 @@ export const ProductionPermissions = definePermissionSet({
     'erp_keep_bills', 'erp_keep_work_orders', 'erp_enter_issues', 'erp_report_production', 'erp_manage_production_reports', 'erp_trace_batches', 'erp_see_short_materials',
   ],
   // `closedStates` and the hooks keep an activated bill, an order that was released once, and what is posted.
-  rowLevelSecurity: deletesAll('erp_work_center', 'erp_bill_of_materials', 'erp_work_order', 'erp_material_issue', 'erp_production_report'),
+  rowLevelSecurity: [
+    ...deletesAll('erp_work_center', 'erp_bill_of_materials', 'erp_work_order', 'erp_material_issue', 'erp_production_report'),
+    { name: 'erp_production_report_edit_all', object: 'erp_production_report', operation: 'update', using: 'id != null' },
+  ],
 });
 
 export const ShopFloorPermissions = definePermissionSet({
@@ -236,8 +236,7 @@ export const ShopFloorPermissions = definePermissionSet({
   description: 'Sees work orders and what there is to do, and reports what they made.',
   objects: { ...masterData, erp_stock_balance: read, ...production, erp_production_report: { ...enter, ...remove } },
   systemPermissions: ['erp_report_production', 'erp_see_short_materials'],
-  // Everyone reads all reports. A draft is changed by whoever made it; deleting is limited to those by itself.
-  rowLevelSecurity: [{ name: 'erp_own_production_reports', object: 'erp_production_report', operation: 'update', using: 'created_by == current_user.id' }],
+  // Everyone reads all reports, and a draft is changed and deleted by whoever made it: the object's `sharingModel`.
 });
 
 /** Added to another set: a carpenter fetches the glue without posting any other movement. */

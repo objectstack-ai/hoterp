@@ -6,6 +6,7 @@ import { countroom } from '../counts/countroom';
 import config from '../fixtures/config';
 import { day, PERMISSION_SETS, type Role } from '../fixtures/stock-company';
 import { openStockroom } from '../movements/stockroom';
+import { MAKING_BUTTONS } from '../making/who-may-press';
 import { ORDER_BUTTONS } from '../orders/who-may-press';
 import { reversing } from '../reverse/reversing';
 
@@ -132,8 +133,8 @@ describe('Who may do what', () => {
   const LINKS = ['erp_print_count', 'erp_print_movement'];
   const transfer = { type: 'transfer' as const, from: 'MAIN', to: 'SHOP', lines: [{ item: 'DESK', quantity: 1 }] };
 
-  it('names every button of the app, but those of orders, deliveries and receipts: test/orders/buttons.test.ts', () => {
-    const ours = config.actions!.filter(({ name }) => !ORDER_BUTTONS.includes(name));
+  it('names every button of the app, but those of orders and of production: test/orders/buttons.test.ts and test/making/buttons.test.ts', () => {
+    const ours = config.actions!.filter(({ name }) => ![...ORDER_BUTTONS, ...MAKING_BUTTONS].includes(name));
     expect([...Object.keys(BUTTONS), ...LINKS].sort()).toEqual(ours.map(({ name }) => name).sort());
     for (const { name, type } of ours) expect([name, type]).toEqual([name, LINKS.includes(name) ? 'url' : 'script']);
   });
@@ -246,7 +247,10 @@ describe('Who may do what', () => {
     ['erp_stock_manager', { movement: 201, closing: 201, item: 403 }],
     ['erp_master_data', { movement: 403, closing: 403, item: 201 }],
     ['erp_sees_costs', { movement: 403, closing: 403, item: 403 }],
-    ['erp_administrator', { movement: 201, closing: 201, item: 201 }],
+    ['erp_production', { movement: 403, closing: 403, item: 403, bill: 201, work_order: 201 }],
+    ['erp_shop_floor', { movement: 403, closing: 403, item: 403 }],
+    ['erp_fetches_materials', { movement: 403, closing: 403, item: 403 }],
+    ['erp_administrator', { movement: 201, closing: 201, item: 201, bill: 201, work_order: 201 }],
   ])('the position %s gives its holder its rights', async (position, rights) => {
     const holder: Person = `holder of ${position}`;
     await room.hire(holder, [position]);
@@ -254,7 +258,9 @@ describe('Who may do what', () => {
       movement: (await ask(holder, 'POST', 'erp_stock_movement', { movement_type: 'receipt', reason: 'purchase', to_warehouse: room.idOf('MAIN') })).status,
       closing: (await ask(holder, 'POST', 'erp_stock_closing', { closed_through: day(-400) })).status,
       item: (await ask(holder, 'POST', 'erp_item', { code: position, name: position, base_unit: 'H87', decimals: 0 })).status,
-    }).toEqual(rights);
+      bill: (await ask(holder, 'POST', 'erp_bill_of_materials', { item: room.idOf('DESK') })).status,
+      work_order: (await ask(holder, 'POST', 'erp_work_order', { product: room.idOf('DESK'), quantity: 1 })).status,
+    }).toEqual({ bill: 403, work_order: 403, ...rights });
   });
 
   it('a clerk who also holds the position Sees Costs sees and enters the unit cost', async () => {
@@ -274,9 +280,9 @@ describe('Who may do what', () => {
   it('no printed page names what a role is not shown', () => {
     const printed = config.pages!.filter((page) => page.print);
     expect(printed.map(({ name }) => name).sort()).toEqual([
-      'erp_counting_sheet', 'erp_delivery_note', 'erp_movement_slip', 'erp_picking_slip', 'erp_purchase_order_print', 'erp_sales_order_print',
+      'erp_counting_sheet', 'erp_delivery_note', 'erp_job_sheet', 'erp_material_list', 'erp_movement_slip', 'erp_picking_slip', 'erp_purchase_order_print', 'erp_sales_order_print',
     ]);
-    expect(JSON.stringify(printed)).not.toMatch(/unit_cost|system_quantity|difference/);
+    expect(JSON.stringify(printed)).not.toMatch(/unit_cost|system_quantity|difference|hourly_rate/);
     // An order has its prices on it, for whoever sees them. What goes with the goods never has.
     expect(JSON.stringify(printed.filter(({ name }) => !name.endsWith('order_print')))).not.toMatch(/price|discount|amount|total/);
   });
@@ -292,12 +298,17 @@ describe('Who may do what', () => {
       }
       return seen.sort();
     };
-    const all = ['count_again', 'draft_counts', 'draft_movements', 'expiring_batches', 'running_low'];
     const everyone = ['expiring_batches', 'running_low'];
-    expect(StockHome.widgets.map(({ id }) => id).sort()).toEqual(all);
-    expect({
-      employee: await seenBy('employee'), clerk: await seenBy('clerk'), manager: await seenBy('manager'),
-      masterData: await seenBy('masterData'), seesCosts: await seenBy('seesCosts'),
-    }).toEqual({ employee: everyone, clerk: all, manager: all, masterData: everyone, seesCosts: everyone });
+    const stock = ['count_again', 'draft_counts', 'draft_movements', ...everyone];
+    // Work orders and reports. Whoever only fetches materials reads no reports.
+    const orders = ['orders_due', 'orders_late', 'orders_owing', 'orders_ready_to_finish', 'orders_reopened', 'orders_resting', 'orders_to_start'];
+    const making = [...orders, 'scrap_by_reason'];
+    expect(StockHome.widgets.map(({ id }) => id).sort()).toEqual([...stock, ...making].sort());
+    const TILES: Record<Role, string[]> = {
+      employee: everyone, clerk: [...stock, ...making], manager: [...stock, ...making], masterData: everyone, seesCosts: everyone,
+      sales: [...everyone, ...making], purchasing: [...everyone, ...making], production: [...everyone, ...making], shopFloor: [...everyone, ...making],
+      fetchesMaterials: [...everyone, ...orders],
+    };
+    for (const [role, tiles] of Object.entries(TILES)) expect([role, await seenBy(role as Role)]).toEqual([role, tiles.sort()]);
   });
 });
