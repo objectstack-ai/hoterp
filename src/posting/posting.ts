@@ -1,7 +1,7 @@
 import { CORRECTIONS } from '../objects/stock-reasons.js';
 import { DAYS } from './days.js';
 import { QUANTITIES } from './quantities.js';
-import type { RefusalCode } from './refusals.js';
+import { REFUSE_ALL, type RefusalCode } from './refusals.js';
 import { RESERVED, type Place, type Release } from './reserved.js';
 
 /**
@@ -9,7 +9,7 @@ import { RESERVED, type Place, type Release } from './reserved.js';
  *
  * A body runs in a sandbox and cannot import, so the routine is a source text. `postingBody(source)` puts it in front of the
  * source of an action when the app is built, and that source calls its functions. ⛔ Never copy it by hand. The functions of
- * `quantities.ts` and `days.ts` stand in front of it, and `lines.ts` has the checks of a document's lines.
+ * `quantities.ts` and `days.ts` and `refuseAll` of `refusals.ts` stand in front of it, and `lines.ts` has the checks of a document's lines.
  *
  * ```ts
  * body: postingBody(`
@@ -51,19 +51,19 @@ export interface PostingRoutine {
   /**
    * Runs inside the caller's transaction and throws a refusal, which rolls everything back. Rules 6, 7, 13, 14 and 22a are applied here, and
    * that the items are still kept in the unit, the decimals and the batches of the rows.
-   * A refusal for missing stock names every balance that is short, not the first: all of them are looked at before it is thrown.
+   * A refusal for missing stock names the balances that are short, not only the first: all of them are looked at before it is thrown.
    * Answers the balances whose last counting this posting has overtaken, each with its `last_stocktake`: rule 22a.
    */
   postRows(posting: Posting): Promise<Overtaken[]>;
-  /** The action's answer for them: `{ outcome: 'count_again', count_again: 'DESK in MAIN (SC-000001)' }`, or nothing when there are none. */
+  /** The action's answer for them: `{ outcome: 'count_again', count_again: 'DESK @ MAIN (SC-000001)' }`, or nothing when there are none. */
   countAgainAnswer(overtaken: Overtaken[]): Promise<{ outcome?: 'count_again'; count_again?: string }>;
   /**
    * For an action, whose body has the system's rights: whether its caller holds a capability, such as `erp_post_correction`. The
    * platform gives the body their list; objectstack-ai/objectstack#44291 is to document it. A hook does not get one.
    */
   callerMay(capability: string): boolean;
-  /** The labels of the reasons that are corrections, by value: who may post what, and rule 22. */
-  CORRECTIONS: Record<string, string>;
+  /** The reasons that are corrections, by value: who may post what, and rule 22. */
+  CORRECTIONS: Record<string, true>;
   /** The records of an object with these ids, in a Map and in the order of the ids. All their fields when none are named. */
   byId(object: string, ids: (string | null)[], fields?: string[]): Promise<Map<string, Record<string, unknown>>>;
 }
@@ -175,7 +175,7 @@ export const POSTING_REFUSALS = [
 ] satisfies RefusalCode[];
 
 const POSTING_ROUTINE = `
-const CORRECTIONS = ${JSON.stringify(Object.fromEntries(CORRECTIONS.map(({ value, label }) => [value, label])))};
+const CORRECTIONS = ${JSON.stringify(Object.fromEntries(CORRECTIONS.map(({ value }) => [value, true])))};
 const callerMay = (capability) => (ctx.user?.systemPermissions ?? []).includes(capability);
 const inChunks = (list, size) => Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, (i + 1) * size));
 const byId = async (object, ids, fields) => {
@@ -266,15 +266,9 @@ const namesOf = async (rows) => {
     ...(row.batch ? { batch: batches.get(row.batch).batch_number } : {}),
   }));
 };
-const refuseShort = async (shortages, code, paramsOf, inWords) => {
+const refuseShort = async (shortages, code, paramsOf) => {
   const names = await namesOf(shortages);
-  const params = shortages.map((shortage, i) => ({ ...paramsOf(shortage, names[i].decimals) }));
-  if (shortages.length === 1) {
-    const { decimals, ...name } = names[0];
-    throw { code, ...(name.batch ? { reason: 'batch' } : {}), params: { ...name, ...params[0] } };
-  }
-  const items = names.map(({ item, batch, warehouse }, i) => item + (batch ? ' ' + batch : '') + ' (' + inWords(params[i]) + ') in ' + warehouse).join(', ');
-  throw { code, reason: 'several', params: { items } };
+  refuseAll(code, names.map(({ decimals, ...name }, i) => ({ reason: name.batch ? 'batch' : 'item', params: { ...name, ...paramsOf(shortages[i], decimals) } })));
 };
 const stockBusy = async (row) => {
   const [{ item, warehouse }] = await namesOf([row]);
@@ -379,16 +373,20 @@ const daysBelowZero = async (balances) => {
 };
 const postRows = async ({ today, date, rows, locks, releases = [], check, refuseShortages, refuseClosed }) => {
   if (date === undefined) throw new Error('postRows needs the date of the document, or null for a count');
-  const { written, shortages } = await writeBalances(changesOf(rows, locks), today);
+  const changes = changesOf(rows, locks);
+  const { written, shortages } = await writeBalances(changes, today);
+  // The balances were written in the order of their ids. Only the first of what is short are named: in the order of the document.
+  const places = new Map([...changes.keys()].map((key, i) => [key, i]));
+  const inOrder = (balances) => [...balances].sort((a, b) => places.get(balanceKey(a)) - places.get(balanceKey(b)));
   const told = ({ item, warehouse, batch, change, before, day }) => ({
     item, warehouse, batch, asked: fromWhole(-change), on_hand: fromWhole(before),
     ...(day ? { day: { date: day.date, ending: fromWhole(day.ending) } } : {}),
   });
   if (shortages.length) {
-    if (refuseShortages) await refuseShortages(shortages.map(told));
-    await refuseShort(shortages, 'NOT_ENOUGH_STOCK',
-      ({ change, before }, decimals) => ({ asked: inDecimals(-change, decimals), on_hand: inDecimals(before, decimals) }),
-      ({ asked, on_hand }) => asked + ' asked, ' + on_hand + ' on hand');
+    const short = inOrder(shortages);
+    if (refuseShortages) await refuseShortages(short.map(told));
+    await refuseShort(short, 'NOT_ENOUGH_STOCK',
+      ({ change, before }, decimals) => ({ asked: inDecimals(-change, decimals), on_hand: inDecimals(before, decimals) }));
   }
 
   // 4. What reads anything else comes last, when nobody else can change these balances any more. First the items: a base unit that was
@@ -407,12 +405,11 @@ const postRows = async ({ today, date, rows, locks, releases = [], check, refuse
     if (refuseClosed) await refuseClosed(closed_through, closed);
     throw { code: 'PERIOD_CLOSED', params: { date: closed[0].date, closed_through } };
   }
-  const gaps = await daysBelowZero(written);
+  const gaps = inOrder(await daysBelowZero(written));
   if (gaps.length) {
     if (refuseShortages) await refuseShortages(gaps.map(told));
     await refuseShort(gaps, 'NOT_ENOUGH_STOCK_THEN',
-      ({ day }, decimals) => ({ date: day.date, ending: inDecimals(day.ending, decimals) }),
-      (gap) => gap.date + ' would end with ' + gap.ending);
+      ({ day }, decimals) => ({ date: day.date, ending: inDecimals(day.ending, decimals) }));
   }
   await refuseReserved({ today, rows, written, releases });
   if (check)
@@ -435,7 +432,7 @@ const countAgainAnswer = async (overtaken) => {
   const names = await namesOf(overtaken);
   const counts = await byId('erp_stock_count', overtaken.map((row) => row.last_stocktake), ['count_number']);
   const goods = names.map(({ item, batch, warehouse }, i) =>
-    item + (batch ? ' (' + batch + ')' : '') + ' in ' + warehouse + ' (' + counts.get(overtaken[i].last_stocktake).count_number + ')');
+    item + (batch ? ' (' + batch + ')' : '') + ' @ ' + warehouse + ' (' + counts.get(overtaken[i].last_stocktake).count_number + ')');
   return { outcome: 'count_again', count_again: goods.join(', ') };
 };
 `;
@@ -443,7 +440,7 @@ const countAgainAnswer = async (overtaken) => {
 /** The body of an action that posts: the routine, then the action's own source. */
 export const postingBody = (source: string) => ({
   language: 'js' as const,
-  source: `${QUANTITIES}${DAYS}${POSTING_ROUTINE}${RESERVED}${source}`,
+  source: `${QUANTITIES}${DAYS}${REFUSE_ALL}${POSTING_ROUTINE}${RESERVED}${source}`,
   capabilities: ['api.read' as const, 'api.write' as const, 'api.transaction' as const],
   // The platform's ceiling. The default of 5 seconds is too short for 500 lines.
   timeoutMs: 30_000,

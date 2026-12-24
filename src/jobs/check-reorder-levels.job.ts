@@ -1,5 +1,4 @@
 import { defineJob } from '@objectstack/spec';
-import { STANDARD_UNIT_NAMES } from '@objectstack/spec/data';
 import { DAYS } from '../posting/days.js';
 import { QUANTITIES } from '../posting/quantities.js';
 
@@ -11,7 +10,7 @@ import { QUANTITIES } from '../posting/quantities.js';
  * one that changes many takes about 20 ms for each, or 50 ms where it also sends a notice. So a run may reach its limit when some ten
  * thousand change at once. The next one finishes it, because what this one has written is then unchanged.
  *
- * Rule 25: a level that is low gets one `erp_low_stock_notice` for the moment it became low, and a flow sends that. The rows are
+ * Rule 25: a level that is low gets one `erp_low_stock_notice` for the moment it became low, its hook writes the words, and a flow sends them. The rows are
  * compared with what the levels say in the database and not with what this run has written. So several servers may check at the same
  * time, each at the full hour, and the next check makes up for a server that stopped half way. The platform only keeps one server from
  * starting a check while its last is still at work, and `trigger()` of the job service not even that.
@@ -27,7 +26,6 @@ export const CheckReorderLevels = defineJob({
     source: `${QUANTITIES}${DAYS}
       const Level = ctx.api.object('erp_reorder_level');
       const Notice = ctx.api.object('erp_low_stock_notice');
-      const standardUnits = ${JSON.stringify(STANDARD_UNIT_NAMES)};
       const now = new Date();
       const today = (await dayWhereTheCompanyIs())(now);
       const readBy = async (field, object, values, fields) => {
@@ -41,8 +39,8 @@ export const CheckReorderLevels = defineJob({
         last = levels[levels.length - 1].id;
         // PLATFORM-GAP objectstack-ai/objectstack#44371: expanded with the levels, a warehouse that two of them share would be missing
         // from the second. So items and warehouses are read by themselves.
-        const items = await readBy('id', 'erp_item', levels.map((level) => level.item), ['name', 'base_unit', 'active']);
-        const warehouses = await readBy('id', 'erp_warehouse', levels.map((level) => level.warehouse), ['name', 'keeper', 'active']);
+        const items = await readBy('id', 'erp_item', levels.map((level) => level.item), ['base_unit', 'active']);
+        const warehouses = await readBy('id', 'erp_warehouse', levels.map((level) => level.warehouse), ['keeper', 'active']);
         const sums = await ctx.api.object('erp_stock_balance').aggregate({
           where: {
             item: { $in: [...items.keys()] },
@@ -101,28 +99,14 @@ export const CheckReorderLevels = defineJob({
         const keepers = about.map((level) => warehouses.get(level.warehouse).keeper);
         const users = await readBy('id', 'sys_user', keepers, ['banned']);
         const members = await ctx.api.object('sys_member').find({ where: { user_id: { $in: keepers } }, fields: ['user_id', 'organization_id'] });
-        const ownUnits = await readBy('code', 'sys_unit', about.map((level) => level.unit), ['label']);
         for (const level of about) {
           const warehouse = warehouses.get(level.warehouse);
           const keeper = users.get(warehouse.keeper);
           // Someone who has left the organization finds nothing of it in the inbox.
           const isMember = members.some((member) => member.user_id === warehouse.keeper && member.organization_id === level.organization_id);
           const canRead = keeper && !keeper.banned && isMember;
-          const unit = standardUnits[level.unit] ?? ownUnits.get(level.unit)?.label ?? level.unit;
-          const quantity = (value) => fromWhole(whole(value)) + ' ' + unit;
-          const notice = {
-            level: level.id,
-            low_since: level.low_since,
-            key: keyOf(level),
-            keeper: canRead ? keeper.id : null,
-            title: items.get(level.item).name + ' runs low in ' + warehouse.name,
-            message:
-              'Usable: ' + quantity(level.usable_quantity) + '. Minimum: ' + quantity(level.minimum) +
-              '. To order: ' + quantity(level.suggested_quantity) + ', up to the target of ' + quantity(level.target) + '.' +
-              (canRead ? '' : ' This goes to the administrators because ' + warehouse.name + ' has no keeper who can read it. Choose one.'),
-          };
           try {
-            await Notice.insert(notice);
+            await Notice.insert({ level: level.id, low_since: level.low_since, key: keyOf(level), keeper: canRead ? keeper.id : null });
           } catch (error) {
             if (error.code !== 'DUPLICATE_RECORD') throw error; // another server was first
           }

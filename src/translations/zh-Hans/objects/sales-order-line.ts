@@ -1,5 +1,5 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
-import { ChangeSalesOrderDates, DeliverLines, ReleaseLines } from '../../../actions/index.js';
+import { ChangeSalesOrderDates, DeliverLines, ReleaseLines, ReservedBeyondStock } from '../../../actions/index.js';
 import { refusalsOf } from '../refusals.js';
 import { ORDER_LINE } from '../words.js';
 
@@ -36,6 +36,11 @@ export const erp_sales_order_line: ObjectTranslationData = {
       description: '释放为所勾选明细预留的库存。',
       successMessage: '为这些明细预留的库存已释放。',
       refusals: refusalsOf(ReleaseLines),
+    },
+    erp_reserved_beyond_stock: {
+      label: '超额预留',
+      description: '列出预留数量超过可用库存的物料和仓库，以及占用库存的订单。',
+      refusals: refusalsOf(ReservedBeyondStock),
     },
   },
   _views: {

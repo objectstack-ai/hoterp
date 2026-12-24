@@ -1,5 +1,5 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
-import { StockByWarehouse } from '../../../actions/index.js';
+import { ItemReservedBeyondStock, StockByWarehouse } from '../../../actions/index.js';
 import { refusalsOf } from '../refusals.js';
 
 export const erp_item: ObjectTranslationData = {
@@ -30,6 +30,11 @@ export const erp_item: ObjectTranslationData = {
       label: '各仓库库存',
       description: '按仓库显示现有、已预留、可用和在途的数量。',
       refusals: refusalsOf(StockByWarehouse),
+    },
+    erp_item_reserved_beyond_stock: {
+      label: '超额预留',
+      description: '列出预留数量超过可用库存的物料和仓库，以及占用库存的订单。',
+      refusals: refusalsOf(ItemReservedBeyondStock),
     },
   },
   _views: { default: { label: '启用的物料' }, all: { label: '全部物料' } },

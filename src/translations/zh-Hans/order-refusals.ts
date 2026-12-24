@@ -1,5 +1,8 @@
 import type { Translated } from './refusals.js';
 
+/** The last line where more was found than is listed. */
+export const MORE = { message: '另外还有 {{count}} 项。' };
+
 /** The refusals of `src/posting/order-refusals.ts` in Simplified Chinese. `refusals.ts` puts them together with those of stage 1. */
 export const ORDER_REFUSALS = {
   // ⛔ Goes when the last card of stage 2A has landed.
@@ -22,8 +25,12 @@ export const ORDER_REFUSALS = {
   ZERO_ON_NEW_LINE: { message: '第 {{line}} 行：{{item}} 的数量为零。请填写数量，或删除这一行。只有以前确认过的行可以为零。' },
 
   PRICE_MISSING: {
-    message: '{{document}} 没有确认，因为第 {{line}} 行的 {{item}} 没有价格。请填写价格，零也是价格。',
-    reasons: { several: { message: '{{document}} 没有确认，因为以下各行没有价格：{{items}}。请逐行填写，零也是价格。' } },
+    message: '{{document}} 没有确认。请逐行填写价格，零也是价格。',
+    reasons: {
+      only: { message: '{{document}} 没有确认，因为第 {{line}} 行的 {{item}} 没有价格。请填写价格，零也是价格。' },
+      line: { message: '第 {{line}} 行：{{item}} 没有价格。' },
+      more: MORE,
+    },
   },
 
   ORDER_WITHOUT_LINES: {
@@ -98,14 +105,13 @@ export const ORDER_REFUSALS = {
   },
 
   NOTHING_TO_DELIVER: {
-    message: '{{orders}} 现在没有可以发的货：未发的物料没有库存。',
+    message: '{{orders}} 现在没有可以发的货。',
     reasons: {
       nothing_open: { message: '{{orders}} 没有未发的数量。' },
-      drafts: { message: '{{orders}} 现在没有可以发的货。这些草稿已经包含了它们：{{drafts}}。' },
-      reserved: { message: '{{orders}} 现在没有可以发的货。以下库存已为其他订单预留：{{items}}。' },
-      drafts_and_reserved: {
-        message: '{{orders}} 现在没有可以发的货。这些草稿已经包含了一部分：{{drafts}}。以下库存已为其他订单预留：{{items}}。',
-      },
+      not_on_hand: { message: '{{orders}} 现在没有可以发的货：未发的物料没有库存。' },
+      drafts: { message: '已在这些草稿中：{{drafts}}。' },
+      reserved: { message: '{{warehouse}} 的 {{item}} 有 {{quantity}} 已为 {{holders}} 预留。' },
+      more: MORE,
     },
   },
   NOTHING_TO_RECEIVE: {
@@ -136,15 +142,19 @@ export const ORDER_REFUSALS = {
   HAS_RETURN: { message: '{{document}} 不能冲销，因为它的货物已通过 {{returns}} 退回。请先冲销退货单。' },
 
   RESERVED_FOR_OTHERS: {
-    message: '{{warehouse}} 的 {{item}} 不能出库 {{asked}}：那里可用 {{usable}}，其中 {{reserved}} 已为 {{orders}} 预留。',
-    reasons: { several: { message: '以下物料已被预留，不能出库：{{items}}。' } },
+    message: '本次没有过账。',
+    reasons: {
+      item: { message: '{{warehouse}} 的 {{item}} 不能出库 {{asked}}：那里可用 {{usable}}，其中 {{reserved}} 已为 {{orders}} 预留。' },
+      more: MORE,
+    },
   },
 
   NOTHING_TO_ORDER: {
-    message: '没有生成订单，勾选的物料都不是低库存。',
+    message: '没有生成订单。',
     reasons: {
-      drafts: { message: '没有生成订单。这些草稿已经订了：{{drafts}}。' },
-      no_supplier: { message: '没有生成订单。以下物料没有首选供应商：{{items}}。请在物料上选择，或在这里指定供应商。' },
+      not_low: { message: '没有生成订单，勾选的物料都不是低库存。' },
+      drafts: { message: '这些草稿已经订了：{{drafts}}。' },
+      no_supplier: { message: '以下物料没有首选供应商：{{items}}。请在物料上选择，或在这里指定供应商。' },
     },
   },
 
