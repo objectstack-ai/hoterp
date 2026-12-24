@@ -90,7 +90,8 @@ export const totalOf = (childObject: string, relationshipField: string, visibleW
   type: 'page:section' as const,
   id: 'erp_total_section',
   visibleWhen,
-  responsiveStyles: { large: { breakInside: 'avoid' } },
+  // Not in `responsiveStyles`: there the linter of 19.0.0 takes this property for a typing error (objectstack-ai/objectstack#45073).
+  style: { breakInside: 'avoid' },
   properties: {
     children: [
       details(['total']),
