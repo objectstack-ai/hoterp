@@ -84,4 +84,38 @@ describe('Filling in batches with several people at once', () => {
       expect((await linesOf(id)).map(([number, , quantity]) => [number, quantity])).toEqual([[1, 2]]);
     });
   });
+
+  // The lock row of an item comes with the first goods of a batch. Stock of an installation that began with stage 1 has none until something goes out.
+  describe('that came in before there were lock rows', () => {
+    const lockRows = async () => (await room.rows('erp_stock_balance', { item: room.idOf('GLUE'), warehouse: room.idOf('MAIN') })).filter(({ batch }) => !batch);
+    const asStage1LeftIt = async () => {
+      for (const { id } of await lockRows()) await room.app.database.query(`delete from erp_stock_balance where id = '${id}'`);
+      expect(await lockRows()).toEqual([]);
+    };
+
+    it('20 people take out the first goods at once, and nobody is refused', async () => {
+      const drafts = await Promise.all(clerks.map(() => room.draft({ type: 'issue', from: 'MAIN', lines: [{ item: 'GLUE', batch: 'L2', quantity: 1 }] })));
+      await asStage1LeftIt();
+      expect(outcomes(await allAtOnce(clerks, (clerk, i) => room.post(drafts[i].id, clerk)))).toEqual({ ok: 20 });
+      expect((await lockRows()).map(({ on_hand }) => Number(on_hand))).toEqual([0]);
+    });
+
+    it('batches filled in beside Post: it is posted, or refused in words for people', async () => {
+      const ends = new Set<string>();
+      for (let round = 0; round < 40; round++) {
+        const drafts = await Promise.all([draft(1), draft(1)]);
+        await asStage1LeftIt();
+        const filled = drafts.map(({ id }, i) => filling.fill(id, clerks[i]));
+        const posted = await Promise.all(drafts.map(({ id }, i) => later((round % 20) * 3).then(() => room.post(id, clerks[i + 2]))));
+        await Promise.all(filled);
+        for (const [i, answer] of posted.entries()) {
+          ends.add(answer.ok ? 'posted' : answer.code!);
+          // Both created the row in one instant, and one of them lost. The second press finds it.
+          if (answer.code === 'STOCK_BUSY') expect(await room.post(drafts[i].id, clerks[i + 2])).toMatchObject({ ok: true });
+        }
+      }
+      expect(['BATCH_MISSING', 'STOCK_BUSY', 'posted']).toEqual(expect.arrayContaining([...ends]));
+      expect([...ends]).toContain('posted');
+    });
+  });
 });

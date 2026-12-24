@@ -80,7 +80,7 @@ export const MovementLineMapping = defineMapping({
   targetObject: 'erp_stock_movement_line',
   mode: 'insert',
   fieldMapping: [
-    ...same(['Movement', 'stock_movement'], ['Item', 'item'], ['Barcode', 'barcode'], ['Batch', 'batch'], ['Quantity', 'quantity']),
+    ...same(['Movement', 'stock_movement'], ['Item', 'item'], ['Barcode', 'scanned_barcode'], ['Batch', 'batch'], ['Quantity', 'quantity']),
     unit('Unit', 'unit'),
     ...same(['Unit Cost', 'unit_cost']),
   ],
