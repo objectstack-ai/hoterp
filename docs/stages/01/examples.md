@@ -633,3 +633,12 @@ Differences again and posts the count.
 On hand 87.
 
 Rules 20, 21.
+
+### EX-01-64 Material that comes back
+
+MAIN holds 100 SCREW. A clerk posts an issue of 64 SCREW with the reason *used in making*. 10 are left over, and the clerk posts a
+receipt of 10 SCREW with the reason *brought back*.
+
+**Answer.** Both are posted. On hand 46. Ledger: +100, −64, +10.
+
+The reasons, and the role table.
