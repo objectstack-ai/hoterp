@@ -10,7 +10,7 @@ Nothing is left that holds the release. What is left is listed under [What is st
 | | Commit | What was done | Result |
 |---|---|---|---|
 | First pass | `fa64f5f6` | All eleven checks | 8 passed; 1, 3 and 11 failed. 17 faults |
-| Second pass | `2547ce7` | Checks 1, 2, 3, 9 and 10 | 1, 9 and 10 passed. Three new faults: [#97](https://github.com/objectstack-ai/hoterp/issues/97), [#98](https://github.com/objectstack-ai/hoterp/issues/98), [#99](https://github.com/objectstack-ai/hoterp/issues/99) |
+| Second pass | `2547ce7` | Checks 1, 2, 3, 9 and 10 | 1, 9 and 10 passed. Three new faults: [#97](https://github.com/objectstack-ai/hoterp/issues/97), [#98](https://github.com/objectstack-ai/hoterp/issues/98), [#99](https://github.com/objectstack-ai/hoterp/issues/99). [Installation](acceptance/output/repeat-01-installation.txt), [boxes](acceptance/output/repeat-03-boxes.txt) |
 | Last pass | `049286f` | Checks 1, 4, 6, 7, 8 and 11, the three faults again, and the screens in Simplified Chinese | all passed |
 
 ## The last pass, on 049286f
@@ -29,7 +29,7 @@ Nothing is left that holds the release. What is left is listed under [What is st
 | 8 | A customer's own field | passed | The field *Shelf*, which an agent had added in an installation of `fa64f5f6`, is there after the update with its value, and can be changed. [Output](acceptance/049286f/output/08-customer-change.txt) |
 | 9 | The repository's checks | passed | [CI of this commit](https://github.com/objectstack-ai/hoterp/commit/049286ffb1d5bd89330aea1bfc9b318bddbf93da/checks): *Verify*, *On PostgreSQL* and *In a browser* |
 | 10 | At the end | passed | On hand is the sum of the ledger in all five installations, more than a million rows, and no posted row was changed. [Output](acceptance/049286f/output/10-ledger.txt) |
-| 11 | Language | passed | Home, every list, documents and reports show quantities as they are, `12 piece` and `10.785 litre`, the names of the units and the item codes, and the lists stand in the order of the code. The manual names the buttons and pages that are there. The screens in Simplified Chinese were read on both sizes by the second session. What is left is the platform's, see below. [Walk](acceptance/049286f/walk.md#simplified-chinese) |
+| 11 | Language | passed | Home, every list and the documents show quantities as they are, `7 piece` and `31.725 litre`, with the names of the units, and On Hand and Reorder Levels stand in the order of the item code. The places that the first pass found wrong in the README and the manual are gone. The rest of the manual was not compared with the screens again. The screens in Simplified Chinese were read on both sizes by the second session. What is left is the platform's, see below. [Walk](acceptance/049286f/walk.md#simplified-chinese) |
 
 **After an update from a version before this one, the first posting of goods takes longer.** Posting writes the item code on the balances
 that have none yet: 500 lines took 8 to 10 seconds instead of 4, a transfer of 500 lines 16. It happens once for each balance, until the
