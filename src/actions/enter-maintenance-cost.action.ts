@@ -18,6 +18,7 @@ const none = input.outside_cost == null || input.outside_cost === '';
 const cost = none ? null : Number(input.outside_cost);
 if (!none) {
   if (!(cost >= 0)) throw { code: 'COST_NOT_POSSIBLE' };
+  if (cost >= 1e12) throw { code: 'COST_NOT_POSSIBLE', reason: 'too_high', params: { cost: String(input.outside_cost) } };
   const organization_id = ctx.user.organizationId ?? ctx.session?.organizationId;
   const setting = await ctx.api.object('sys_setting').findOne({
     where: { namespace: 'localization', key: 'currency', scope: 'tenant', ...(organization_id ? { organization_id } : {}) },
