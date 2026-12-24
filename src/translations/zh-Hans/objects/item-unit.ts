@@ -1,4 +1,5 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
+import { atMostFiveDecimals } from '../words.js';
 
 export const erp_item_unit: ObjectTranslationData = {
   label: '物料单位',
@@ -13,5 +14,5 @@ export const erp_item_unit: ObjectTranslationData = {
     },
     barcode: { label: '条码' },
   },
-  _validations: { erp_base_units_per_unit_decimals: { message: '折合基本单位的数量小数位太多，最多保留 5 位小数。' } },
+  _validations: { erp_base_units_per_unit_decimals: atMostFiveDecimals('折合的基本单位数量') },
 };

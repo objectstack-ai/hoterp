@@ -84,11 +84,6 @@ export const ORDER_LINE = {
   billed_quantity: { label: '已开票数量', help: '目前始终为零，开票在以后的版本提供。' },
 };
 
-/** The lines of orders, deliveries and purchase receipts refuse the sixth decimal in the same words. */
-export const LINE_VALIDATIONS = {
-  erp_quantity_decimals: { message: '第 {{ record.line_number }} 行：数量的小数位太多，最多保留 5 位小数。' },
-};
-
 /** The fields that the lines of deliveries and of purchase receipts have in common. */
 export const GOODS_LINE = {
   line_number: { label: '行号' },
@@ -105,3 +100,6 @@ export const GOODS_LINE = {
   returned_line: { label: '退回的明细', help: '这些货物原来所在的明细行。' },
   replacement_wanted: { label: '需要补货', help: '这些数量会重新计入订单的未完成数量。' },
 };
+
+/** The message of `atMostFiveDecimals` in src/objects/quantity.ts. */
+export const atMostFiveDecimals = (subject: string) => ({ message: `${subject}最多保留 5 位小数，请修改。` });

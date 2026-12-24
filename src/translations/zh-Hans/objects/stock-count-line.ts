@@ -1,4 +1,5 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
+import { atMostFiveDecimals } from '../words.js';
 
 export const erp_stock_count_line: ObjectTranslationData = {
   label: '盘点明细',
@@ -16,6 +17,6 @@ export const erp_stock_count_line: ObjectTranslationData = {
     difference: { label: '差异' },
     batch_key: { label: '物料和批次' },
   },
-  _validations: { erp_counted_quantity_decimals: { message: '第 {{ record.line_number }} 行：盘点数量的小数位太多，最多保留 5 位小数。' } },
+  _validations: { erp_counted_quantity_decimals: atMostFiveDecimals('第 {{ record.line_number }} 行：盘点数量') },
   _views: { default: { label: '全部明细' } },
 };

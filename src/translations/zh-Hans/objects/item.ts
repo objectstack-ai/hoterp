@@ -37,7 +37,9 @@ export const erp_item: ObjectTranslationData = {
       refusals: refusalsOf(ItemReservedBeyondStock),
     },
   },
-  _validations: { erp_service_not_in_batches: { message: '服务没有库存，所以不按批次管理。请取消勾选“按批次管理”，或把类型改为“库存物料”。' } },
+  _validations: {
+    erp_service_not_in_batches: { message: '服务没有库存，不能按批次管理。请取消勾选“按批次管理”，或把类型改为“库存物料”。' },
+  },
   _views: { default: { label: '启用的物料' }, all: { label: '全部物料' } },
   _sections: { item: { label: '物料' }, stock: { label: '库存管理方式' }, trade: { label: '采购与销售' }, units: { label: '其他单位' } },
 };
