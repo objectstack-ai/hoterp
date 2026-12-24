@@ -179,7 +179,9 @@ for (const [screen, use] of SCREENS) {
       await line.getByRole('spinbutton', { name: 'Quantity' }).fill('5');
       await shot(page, `${screen}-receipt-scanned`);
       await page.getByRole('button', { name: 'Save' }).click();
-      await expect(page).not.toHaveURL(/new$/);
+      // Saving leads to the list, the newest receipt first.
+      await page.getByText(/^PR-\d{6}$/).first().click();
+      await expect(page).toHaveURL(/erp_purchase_receipt(\/record\/|\?recordId=)/);
       await post(page);
       expect(await room.line('purchase', desk.id)).toMatchObject({ delivered: before + 5 });
     });
