@@ -4,7 +4,8 @@
  *
  * They declare no `scale`, because the platform fills a number up with zeros to its scale. An item is kept in 0 to 5 decimals, so 3 pieces
  * would be shown as 3.00000. Without it a number is shown as it is. `atMostFiveDecimals` refuses the sixth decimal instead, for the
- * quantities that a person enters. Those that HotERP computes come out of whole hundred-thousandths and cannot have one.
+ * quantities that a person enters. Those that posting
+ * writes come out of whole hundred-thousandths and cannot have one, and the difference on a count is rounded to them.
  */
 export const QUANTITY = { type: 'number', precision: 15, max: 9_999_999_999.99999 } as const;
 

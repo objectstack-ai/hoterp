@@ -35,6 +35,8 @@ for (const [screen, use] of [['a desktop', {}], ['a phone', phoneOf('iPhone 13')
 
       // The movements of the warehouse that are to be posted first.
       await expect(page.getByText(draft.number)).toBeVisible();
+      await expect(page.getByText('Outgoing Drafts', { exact: true })).toBeVisible();
+      await expect(page.getByRole('group', { name: 'Incoming Drafts' })).toBeVisible(); // an empty list is folded
       await page.getByRole('button', { name: 'Load Stock' }).click();
       const counted = page.getByRole('spinbutton', { name: 'Counted' });
       await expect(counted).toHaveCount(2);
@@ -85,7 +87,8 @@ test('a manager posts a count and sees the differences, on a phone too', async (
   await page.getByRole('alertdialog').or(page.getByRole('dialog')).getByRole('button', { name: 'Post' }).click();
   await expect(page.getByText(`${number} is posted.`)).toBeVisible();
   // The page shows it without being reloaded.
-  await expect(page.getByRole('row').filter({ hasText: 'Desk' })).toContainText(/97.*-3.*100/);
+  const cells = page.getByRole('row').filter({ hasText: 'Desk' }).getByRole('cell');
+  for (const quantity of ['97', '-3', '100']) await expect(cells.getByText(quantity, { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Load Stock' })).toBeHidden();
   expect((await room.onHand())['DESK MAIN']).toBe(97);
 
@@ -147,6 +150,7 @@ test('goods whose count a reversal has overtaken are named to the manager, and o
   await count(0);
   await page.getByRole('link', { name: 'Home' }).first().click();
   await expect(page.getByText('To Be Counted Again', { exact: true })).toBeVisible();
+  await expect(page.getByText('When none are listed, nothing has to be counted again.')).toBeVisible();
   await expect(page.getByText(number)).toBeHidden();
 });
 
