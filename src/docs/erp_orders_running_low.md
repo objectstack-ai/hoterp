@@ -42,7 +42,8 @@ For one item alone, **Order** is also in the menu of its row. On a phone order t
 
 HotERP works the quantities out again when you press the button. So they may differ from the list if something was posted or confirmed since
 the last check. Quantities are in the item's base unit, and prices are filled in as on a line you enter yourself:
-[What an Order Line Costs](./erp_orders_prices.md).
+[What an Order Line Costs](./erp_orders_prices.md). If the supplier sells by the box, change the quantity and the unit on the
+draft, and the price for a box is filled in.
 
 The item stays on **Running Low** until the draft is confirmed and the next check has run.
 
