@@ -19,7 +19,7 @@ start at 51. Changes to the earlier stages are listed under *What changes in sta
 | Word | Meaning |
 |---|---|
 | company currency | the default currency in Settings. Amounts in it are called *company amounts* |
-| goods line | what a bill bills: a sales or purchase order line, services included, or a **plain line**: a line of a posted stock movement with the reason sale or purchase, which has no order. A plain line whose movement names no customer or supplier is never *to bill*: it counts as settled outside, a sale with nothing owed and no margin, a receipt with its unit cost, or the one *Set cost* gives it, as final cost. Its bill, if there is one, is booked in the accounting software directly, so the cost journal leaves such a receipt under *cost of goods* |
+| goods line | what a bill bills: a sales or purchase order line, services included, or a **plain line**: a line of a posted stock movement with the reason sale or purchase, which has no order. A plain line whose movement names no customer or supplier is never *to bill*: it counts as settled outside, a sale with nothing owed and no margin, a receipt with its unit cost, or the one *Set cost* gives it, as final cost. Its *billed* stays zero, so the movement can still be reversed. Its bill, if there is one, is booked in the accounting software directly, so the cost journal leaves such a receipt under *cost of goods* |
 | net delivered | as in stage 2. For a plain line its base quantity, or zero when the movement is reversed. On the purchase side read "net received" |
 | billed | on every goods line: the base quantity on posted bills, less the quantity credited |
 | to bill | net delivered − billed, when above zero |
@@ -452,10 +452,10 @@ receipt, as a posting does (step 2 below), reads the rows again and adds only wh
 *valued through* is empty, and rule 88 refuses a closing. What has no cost is listed under *Costs missing* as in rule 78. Old
 orders appear in *To bill* until they are billed or *settled outside*, for which all can be ticked at once.
 
-An order line from before 3A has no tax rate. *Bill* on an order that was last confirmed before 3A is refused, and says so, until
-the order has been reopened and confirmed once; an order that was closed is closed again afterwards. That Confirm gives each line
-that has no rate and nothing billed the rate a new line would get (rule 53), and works out tax and the total with tax. *Settled
-outside* is not refused.
+An order line from before 3A has no tax rate. *Bill* on an order that was last confirmed before 3A, and Post of a bill that names
+a line of one, are refused and say so, until the order has been reopened and confirmed once; an order that was closed is closed
+again afterwards. That Confirm gives each line that has no rate the rate a new line would get (rule 53), also a line partly
+*settled outside*, and works out tax and the total with tax. *Settled outside* is not refused.
 
 Rates for the days on which old orders in other currencies were first confirmed are entered before 3C is installed; the
 installation guide says so. The row the first valuation writes keeps its rate, also when an earlier rate is entered afterwards.
@@ -547,7 +547,7 @@ The stage is agreed once and built and accepted in four parts, each of which can
 **The skeleton PR** of this stage writes files that the skeletons of other stages write too: the movement and its line, Post and
 Reverse of a movement, Confirm of both orders, the orders, item, item group, customer and supplier, Settings, menu, Home,
 permission sets, positions and every `index.ts`. Skeleton PRs land one after the other, never at the same time, and each takes
-main in first. This one lands after that of equipment and before that of production's main part (4A).
+main in first. This one lands after that of production's main part (4A).
 
 ## Speed the stage is held to
 

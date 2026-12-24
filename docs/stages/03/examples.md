@@ -1004,10 +1004,12 @@ Rules 76, 91.
 ### EX-03-109 An order from before the tax
 
 NORTH's order for 10 DESK at 180.00 was confirmed before part 3A was installed, and 4 are delivered. NORTH now has the rate of 20
-percent. *Bill* is pressed. Then the order is reopened and confirmed, *Bill* is pressed again and the draft posted.
+percent. *Bill* is pressed. Then the order is reopened and confirmed, *Bill* is pressed again and the draft posted. Case 2: the 4
+are *settled outside* first; after the Confirm the other 6 are delivered and billed.
 
 **Answer.** The first *Bill* is refused and makes no draft: the order has to be confirmed again. After that the line has the rate
-of 20 percent and the order a total with tax of 2,160.00; the bill is 720.00 + 144.00 = 864.00.
+of 20 percent and the order a total with tax of 2,160.00; the bill is 720.00 + 144.00 = 864.00. Case 2: the line gets the rate
+too, although 4 of it are billed; the bill for the 6 is 1,080.00 + 216.00 = 1,296.00.
 
 Rule 53, *Upgrading*.
 
