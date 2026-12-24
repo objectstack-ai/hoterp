@@ -116,6 +116,7 @@ describe('Bills of materials, work orders, issues and reports', () => {
     const mine = new Date(0).toISOString();
     const order = await room.draftWorkOrder({ product: 'DESK', quantity: 10 });
     const operation = await room.create('production', 'erp_work_order_operation', { work_order: order.id, operation_number: 10, name: 'Assemble', reported: true });
+    await write('erp_work_order', { id: order.id, first_released_at: mine }); // it was released once and reopened: rule 110
     const nine = (...names: string[]) => Object.fromEntries(names.map((name) => [name, 9]));
     const cases: [object: string, values: Record<string, unknown>, forbidden: Record<string, unknown>][] = [
       ['erp_bill_of_materials', { item: room.idOf('DESK') }, { status: 'active', active_key: 'mine', item_code: 'MINE', base_unit: 'KGM' }],

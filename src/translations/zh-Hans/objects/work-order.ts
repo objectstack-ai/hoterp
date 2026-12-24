@@ -64,6 +64,7 @@ export const erp_work_order: ObjectTranslationData = {
       label: '领料',
       description: '为手动领取的用料生成领料单草稿：按还需要的数量，有多少库存列多少。',
       successMessage: '已生成领料单草稿：{{ result.issues }}。',
+      outcomeMessages: { partly: '已生成领料单草稿：{{ result.issues }}。以下数量没有库存，或已列在其他草稿中：{{ result.missing }}。' },
       refusals: refusalsOf(IssueMaterials),
     },
     erp_return_materials: {

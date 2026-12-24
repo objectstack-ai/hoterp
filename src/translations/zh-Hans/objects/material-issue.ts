@@ -25,12 +25,16 @@ export const erp_material_issue: ObjectTranslationData = {
       label: '过账',
       confirmText: '确定过账 {{ record.issue_number }}？过账后不能再修改，只能冲销。',
       successMessage: '{{ record.issue_number }} 已过账。',
+      outcomeMessages: {
+        count_again: '{{ record.issue_number }} 已过账。这些用料可能已经算在某次盘点里，请重新盘点：{{ result.count_again }}。',
+      },
       refusals: refusalsOf(PostMaterialIssue),
     },
     erp_fill_in_issue_batches: {
       label: '分配批次',
       description: '把没有批次的行分配到现有批次，先到期的先用。',
       successMessage: '批次已分配。',
+      outcomeMessages: { partly: '有些行还没有批次，行数：{{ result.left }}。', nothing: '没有需要分配批次的行。' },
       refusals: refusalsOf(FillInIssueBatches),
     },
     erp_reverse_material_issue: {
@@ -38,6 +42,9 @@ export const erp_material_issue: ObjectTranslationData = {
       description: '用于本不该过账的领料或退料。用料确实退回时，请用退料。',
       submitText: '冲销',
       successMessage: '{{ record.issue_number }} 已由 {{ result.issue_number }} 冲销。',
+      outcomeMessages: {
+        count_again: '{{ record.issue_number }} 已由 {{ result.issue_number }} 冲销。它可能已经算在某次盘点里，请重新盘点：{{ result.count_again }}。',
+      },
       params: { issue_date: { label: '日期', helpText: '留空表示今天。不能早于原单据的日期，也不能晚于今天。' } },
       refusals: refusalsOf(ReverseMaterialIssue),
     },
