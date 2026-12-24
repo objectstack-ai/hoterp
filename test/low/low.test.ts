@@ -276,7 +276,9 @@ describe('The notice of too much reserved', () => {
       await write('DESK', keeper);
       await write('OIL', null);
       const what = 'Press Reserved beyond Stock on the item to see which orders hold it, then decide whose reservation is released.';
-      await vi.waitFor(async () => expect((await room.notices()).map(({ title, message }) => ({ title, message }))).toEqual([
+      // The two are sent side by side, so either can arrive first.
+      const arrived = async () => (await room.notices()).map(({ title, message }) => ({ title, message })).sort((a, b) => a.title.localeCompare(b.title));
+      await vi.waitFor(async () => expect(await arrived()).toEqual([
         { title: 'More Desk is reserved in Main Warehouse than can be used', message: what },
         {
           title: 'More Oil is reserved in Main Warehouse than can be used',
