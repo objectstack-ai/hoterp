@@ -51,7 +51,7 @@ test('the list says which movement a reversal takes back', async ({ page }) => {
   const answer = await room.call('manager', 'POST', `/actions/erp_stock_movement/erp_reverse_movement/${receipt.id}`, { params: {} });
   await openAs(page, room.app, room.users.clerk, 'erp_stock_movement');
   // Without scrolling to the side.
-  await expect(page.getByRole('columnheader', { name: 'Reverses' })).toBeInViewport({ ratio: 0.8 });
+  await expect(page.getByRole('columnheader', { name: 'Reverses' })).toBeInViewport({ ratio: 1 });
   // The newest movement is the first of the list, the one it takes back the second.
   const [reversal, original] = [page.getByRole('row').nth(1), page.getByRole('row').nth(2)];
   await expect(reversal).toContainText(new RegExp(`${answer.data.movement_number}.*Posted.*${receipt.number}`));
