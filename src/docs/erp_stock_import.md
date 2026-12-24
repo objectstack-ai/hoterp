@@ -134,6 +134,8 @@ SM-000001,GLUE-PVA,,L-2041,12.5,,
 - **Unit** may stay empty: then the quantity is in the base unit of the item, or in the unit that the **Barcode** belongs to.
 - **Validate data** in the import window reports an empty **Unit** as an error, and the button then counts fewer rows. You may import all the
   same: these rows are saved too. When it reports a unit it does not know, correct the word.
+- When every row is refused with *This line has no movement*, the columns of the file were not matched. Name them as here, or assign them in the
+  import window, and import the file again.
 - A row with a **Unit** that its item does not have is refused, and the reason names the codes the item has.
 - **Unit Cost** is what one of that unit cost you. It is optional. Only a stock manager, or whoever holds *Sees Costs*, may enter it. From
   anyone else a row with a cost is refused with *Field write denied: not permitted to edit [unit_cost]*: empty that column, or ask one of

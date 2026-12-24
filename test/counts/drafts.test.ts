@@ -173,9 +173,10 @@ describe('A draft count', () => {
       expect(await lineById(line)).toMatchObject({ item: room.idOf('SCREW'), scanned_barcode: null });
     });
 
-    it('on a count: a line without one is refused in words of the platform', async () => {
-      const line = { item: room.idOf('DESK'), counted_quantity: 1 };
-      expect(await room.call('clerk', 'POST', '/data/erp_stock_count_line', line)).toMatchObject({ status: 400, message: expect.stringContaining('Count is required') });
+    it('on a count: a line without one says so, and that an import needs its columns assigned, before anything else that is missing', async () => {
+      const message = 'This line has no count. If you import a file, its column Count is empty in this row, or the columns were not matched: assign them before you start the import.';
+      for (const line of [{ item: room.idOf('DESK'), counted_quantity: 1 }, { counted_quantity: 1 }, { scanned_barcode: 'nobody', counted_quantity: 1 }])
+        expect(await room.call('clerk', 'POST', '/data/erp_stock_count_line', line)).toMatchObject({ status: 400, message });
     });
 
     it('with an item and batch once', async () => {
