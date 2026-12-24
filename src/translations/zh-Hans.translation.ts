@@ -92,10 +92,13 @@ export const zhHans: TranslationData = {
     erp_user_manual: { label: 'HotERP 用户手册', description: '公司如何用 HotERP 管理库存、采购和销售。', groups: { stock: { label: '库存' }, orders: { label: '采购与销售' } } },
   },
   mappings: {
+    erp_customer_address_spreadsheet: { label: '从表格导入客户地址' },
     erp_customer_spreadsheet: { label: '从表格导入客户' },
     erp_item_spreadsheet: { label: '从表格导入物料' },
     erp_item_unit_spreadsheet: { label: '从表格导入物料的其他单位' },
+    erp_sales_price_spreadsheet: { label: '从表格导入销售价格' },
     erp_stock_movement_line_spreadsheet: { label: '从表格导入出入库明细' },
+    erp_supplier_item_spreadsheet: { label: '从表格导入供应商物料' },
     erp_supplier_spreadsheet: { label: '从表格导入供应商' },
     erp_warehouse_spreadsheet: { label: '从表格导入仓库' },
   },
