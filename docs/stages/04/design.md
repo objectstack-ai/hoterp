@@ -318,14 +318,15 @@ stage 1. A reversal cannot be reversed.
 
 ### Part 4C: cost
 
-These rules use the value ledger of stage 3 and are carried out by its costing job: its rows name the row of the stock ledger they
-value, what goes out is valued at the item's average of the day, and a correction carries the later of the date of what it corrects
-and the date of what caused it. An amount below is rounded half away from zero to the decimals of the organization's currency.
+These rules use the value ledger of stage 3 and are carried out by its costing job: its rows name the row of the stock ledger they value,
+what goes out is valued at the item's average of the day, and value rows are dated by rule 73, so that every day is right by itself. An
+amount below is rounded half away from zero to the decimals of the organization's currency.
 
 129. A work order costs what it used, as stage 3 values its issues and taken materials, plus work: for each report its minutes × the
      hourly rate ÷ 60, rounded. The rate is that of the operation's work center when the report is posted, zero without one; it is kept
-     from part 4A on. A return comes back at what the order's issues of that material and batch left at, in proportion to its quantity.
-     A reversed report and its reversal count for nothing. Scrapped pieces have no value: the good ones carry what they cost.
+     from part 4A on. A return comes back by rule 79: at what everything of that item and batch that left for the order on earlier days
+     was worth, shared over what comes back; what was issued on the same day comes back at that day's average. A reversed report and its
+     reversal count for nothing. Scrapped pieces have no value: the good ones carry what they cost.
 130. Until its order is finished, a report of the last operation is valued at an *expected* cost. At the end of its first run after a
      Release the job works out two amounts for the whole order and keeps them, with the *to make* of that Release, as the order's newest:
      *material*, the sum over the materials of *required* at the item's average as that run leaves it, and *work*, the sum over the
@@ -333,7 +334,8 @@ and the date of what caused it. An amount below is rounded half away from zero t
      report of the last operation that has good pieces, also one of an order finished meanwhile, the report gets two rows of the value
      ledger, of the kinds *material* and *work*: the newest amount × its good pieces ÷ the *to make* kept with it, rounded once. A report
      whose order has no amounts yet is valued in the same run, after they are worked out. These rows stay until a Finish, also while the
-     order is reopened. A material without a value counts as zero, and the order says so.
+     order is reopened. They alone depend on when the job ran; Finish settles them. A material without a value counts as zero, and the
+     order says so.
 131. When the order has been finished, the job settles it, dated the day of Finish. For *material* and for *work*, each report of the
      last operation that is not reversed and has good pieces is to carry what the order cost × its good pieces ÷ all good pieces,
      rounded, and the one of them posted last takes what rounding leaves. The job adds to each the difference between that and what it
