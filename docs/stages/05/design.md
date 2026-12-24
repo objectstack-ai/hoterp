@@ -536,9 +536,10 @@ outside operations with 5 materials each within 3. These are targets, not measur
 2. Planning suggests; a person accepts. Nothing is ordered, made, moved or cancelled by itself. A suggestion is not edited, the draft is;
    of one item the earliest is accepted first.
 3. What is on order is used before anything new is suggested, however late it comes: then a message asks to get it earlier. Anybody's draft
-   counts as on order too, and one that nobody acts on in time gets a message. 4. The minimum is part of the plan, but nothing is shown as
-   late or asked for earlier because of it, unless the same suggestion also covers an order. What is made for a minimum is never due by
-   itself: its day moves on until somebody accepts it. Nothing says that stock is below the minimum as long as enough is on order.
+   counts as on order too, and one that nobody acts on in time gets a message.
+4. The minimum is part of the plan, but nothing is shown as late or asked for earlier because of it, unless the same suggestion also covers
+   an order. What is made for a minimum is never due by itself: its day moves on until somebody accepts it. Nothing says that stock is below
+   the minimum as long as enough is on order.
 5. No forecast, no capacity and no working calendar yet. Offers are not planned. An order line without a date is needed today.
 6. All warehouses are planned as one place unless somebody says otherwise, so one for returned or damaged goods has to be marked. What is
    suggested comes into the main warehouse. Transfers are not suggested, and stock in the wrong warehouse is not pointed out.
