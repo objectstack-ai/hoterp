@@ -389,11 +389,13 @@ ledger looked at again, so that the change waits for a posting under way. The po
 An item's code may change at any time, also after the item has moved. Whoever creates a balance row or a reorder level, or moves
 a level to another item, writes the code with it. When the code changes, the item's own write first writes, in one transaction
 with it and with the system's rights, the item's reorder levels in the order of their ids and then its balance rows in the order
-of their ids, those at zero too, each row by itself. A save that changes the code and the base unit goes over the balance rows
-once. So the change waits for a posting under way, a posting waits for the change, and neither can deadlock the other. Posting
-does not write the code in step 3. In step 4, where it reads the items again, it writes the code in force on each of its balance
-rows that carries another. An item with more than 1,000 rows that store its code, all objects together, keeps its code: the
-change is refused and says so, until the platform writes many rows in one call
+of their ids, those at zero too, each row by itself. Here and wherever rows are locked in the order of their ids, the program
+sorts them, character by character, and never takes the order from the database: PostgreSQL sorts capitals and small letters by
+its own language, and two orders are a deadlock. A save that changes the code and the base unit goes over the balance rows once.
+So the change waits for a posting under way, a posting waits for the change, and neither can deadlock the other. Posting does
+not write the code in step 3. In step 4, where it reads the items again, it writes the code in force on each of its balance rows
+that carries another. An item with more than 1,000 rows that store its code, all objects together, keeps its code: the change is
+refused and says so, until the platform writes many rows in one call
 ([#44290](https://github.com/objectstack-ai/objectstack/issues/44290)).
 
 Some things that happen in the same instant are let through, and are accepted. Beside a posting: a closing is entered, a
