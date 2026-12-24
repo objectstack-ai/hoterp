@@ -69,6 +69,19 @@ describe('Orders, receipts and deliveries', () => {
   type Documents = (typeof DOCUMENTS)[number];
   const withOf = (side: Documents['side']) => (side === 'sales' ? 'NORTH' : 'MILL');
 
+  it.each([
+    { object: 'erp_sales_order_line', by: 'sales', called: 'order', column: 'Order' },
+    { object: 'erp_purchase_order_line', by: 'purchasing', called: 'order', column: 'Order' },
+    { object: 'erp_delivery_line', by: 'clerk', called: 'delivery', column: 'Delivery' },
+    { object: 'erp_purchase_receipt_line', by: 'clerk', called: 'receipt', column: 'Receipt' },
+  ] as const)('$object: a line without its document says so, before anything else that is missing, also in an import', async ({ object, by, called, column }) => {
+    const message = `This line has no ${called}. If you import a file, its column ${column} is empty in this row, or the columns were not matched: assign them before you start the import.`;
+    for (const line of [{ item: room.idOf('DESK'), quantity: 1 }, { quantity: 1 }, { unit: 'box' }])
+      expect(await room.call(by, 'POST', `/data/${object}`, line)).toMatchObject({ status: 400, message });
+    const { data } = await room.call(by, 'POST', `/data/${object}/import`, { format: 'csv', csv: 'quantity\n1\n2\n' });
+    expect(data).toMatchObject({ created: 0, results: [{ row: 1, ok: false, error: message }, { row: 2, ok: false, error: message }] });
+  });
+
   it.each(DOCUMENTS)('nobody writes what the actions keep, on the $side side, neither on a new record nor later', async ({ side, order, party, by, moved, kind }) => {
     const first = await room.draftOrder(side, { with: withOf(side), lines: [{ item: 'DESK', quantity: 2, discount: 0 }] });
     const whose = { [party]: room.idOf(withOf(side)) };

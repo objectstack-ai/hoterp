@@ -101,21 +101,22 @@ export const KeepItemBarcode = defineHook({
 });
 
 /**
- * An item that nothing refers to can be deleted. Its reorder levels go with it, and so do balance rows at zero that a receipt left
+ * An item that nothing refers to can be deleted. Its reorder levels and supplier items go with it, and so do balance rows at zero that a receipt left
  * behind which was refused: nobody could delete those. Whatever else refers to the item, the platform refuses after this, and then
  * nothing is gone.
  */
 export const DeleteUnusedItem = defineHook({
   name: 'erp_unused_item',
-  label: 'An unused item goes with its reorder levels',
+  label: 'An unused item goes with its reorder levels and supplier items',
   object: 'erp_item',
   events: ['beforeDelete'],
-  runAs: 'system', // who keeps the items may not delete a reorder level
+  runAs: 'system', // who keeps the items may delete neither a reorder level nor a supplier item
   body: {
     language: 'js',
     source: `${DELETE_EACH}
       const item = ctx.previous.id;
       await deleteEach(ctx.api.object('erp_reorder_level'), { item });
+      await deleteEach(ctx.api.object('erp_supplier_item'), { item });
       if (await ctx.api.object('erp_stock_ledger').findOne({ where: { item }, fields: ['id'] })) return;
       await deleteEach(ctx.api.object('erp_stock_balance'), { item, on_hand: 0 });
     `,

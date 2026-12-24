@@ -102,7 +102,8 @@ A customer may want goods at several places. The **Delivery Address** is the usu
 
 ## When Something Is No Longer Used
 
-**What was never used can be deleted.** An item goes with its other units and its reorder levels, a warehouse with its reorder levels.
+**What was never used can be deleted.** An item goes with its other units, its prices, what its suppliers call it
+and ask for it, and its reorder levels, a warehouse with its reorder levels.
 
 **What has been used stays**, because documents and the stock ledger name it. Untick **Active** instead:
 
