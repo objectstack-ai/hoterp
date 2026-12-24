@@ -163,7 +163,7 @@ describe('Purchase requests', () => {
     expect(await room.call('masterData', 'DELETE', `/data/erp_item/${item.id}`)).toMatchObject({ ok: true });
   });
 
-  it('nobody links a purchase order line to a request before what it orders is counted', async () => {
+  it('nobody links a purchase order line to a request that is still a draft', async () => {
     const { lines } = await write('employee');
     const order = await room.draftOrder('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity: 2 }] });
     await patch('purchasing', 'erp_purchase_order_line', order.lines[0], { purchase_request_line: lines[0] });

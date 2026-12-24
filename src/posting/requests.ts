@@ -153,6 +153,8 @@ const workOut = async (lines, refuseUnit) => {
     const item = items.get(line.item);
     const warehouse = warehouses.get(line.warehouse);
     const params = { line: String(line.line_number), item: item ? item.code : '' };
+    // Not only a person's own screen sends an id: it may name nothing, or something else.
+    if ((line.item && !item) || (line.warehouse && !warehouse)) throw { code: 'DOCUMENT_NOT_FOUND' };
     if (warehouse && warehouse.active === false) throw { code: 'REQUESTED_WAREHOUSE_INACTIVE', params: { line: params.line, warehouse: warehouse.code } };
     if (!item) {
       if (!(whole(line.quantity) > 0)) throw { code: 'REQUESTED_NOTHING', params: { line: params.line } };

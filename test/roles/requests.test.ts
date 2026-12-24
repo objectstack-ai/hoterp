@@ -48,6 +48,20 @@ describe('Who may do what with purchase requests', () => {
     }
   });
 
+  it.each(EVERYBODY)('%s changes no request by hand once it is submitted, neither their own nor another', async (person) => {
+    const theirs = await write('employee');
+    const submitted = await write(person);
+    for (const [writer, { request }] of [['employee', theirs], [person, submitted]] as const)
+      expect(await room.ask(writer, 'POST', `../actions/erp_purchase_request/erp_submit_request/${request}`, { params: {} })).toMatchObject({ ok: true });
+    for (const { request, line } of [theirs, submitted]) {
+      const kept = async () => [await room.rows('erp_purchase_request', { id: request }), await room.rows('erp_purchase_request_line', { id: line })];
+      const before = await kept();
+      await room.ask(person, 'PATCH', `erp_purchase_request/${request}`, { note: 'Sooner', status: 'closed' });
+      await room.ask(person, 'PATCH', `erp_purchase_request_line/${line}`, { quantity: 9 });
+      expect(await kept()).toEqual(before);
+    }
+  });
+
   it.each(EVERYBODY)('%s writes no request in the name of somebody else, and passes none on', async (person) => {
     const other = people[person === 'employee' ? 'clerk' : 'employee'];
     const { request, writer } = await write(person);

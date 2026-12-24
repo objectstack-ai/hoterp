@@ -17,7 +17,8 @@ says why when something is not bought. You see your own requests, and how much o
 3. Fill in where it is needed and by when, if you know. A service has no warehouse.
 4. Save, then press **Submit**. Until then nobody orders it.
 
-While the request is a **Draft**, only you can change or delete it, with **Delete Draft** and **Delete Line**. After you submitted it:
+While the request is a **Draft**, only you can delete it, with **Delete Draft** and **Delete Line**, and only you and those you share it with for editing can
+change it. After you submitted it:
 
 | Status | Means |
 |---|---|

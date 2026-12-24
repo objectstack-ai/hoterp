@@ -136,6 +136,22 @@ describe('Purchase requests, the rules', () => {
     });
   });
 
+  it('a warehouse or an item that is not there, or is something else, is refused by Set Item and by Submit', async () => {
+    const { lines: [line] } = await room.requested([['DESK', 3]]);
+    const before = (await room.rows('erp_purchase_request_line', { id: line }))[0];
+    const wrong = ['no-such-record', room.idOf('MILL')];
+    for (const values of [...wrong.map((warehouse) => ({ item: room.idOf('DESK'), warehouse })), ...wrong.map((item) => ({ item }))])
+      expect(await room.ask('set item', line, values), JSON.stringify(values)).toMatchObject({ ok: false, status: 404, code: 'DOCUMENT_NOT_FOUND' });
+    expect((await room.rows('erp_purchase_request_line', { id: line }))[0]).toEqual(before);
+
+    const draft = await room.wanted([['DESK', 3, { description: 'Like the old ones' }]]);
+    for (const id of wrong) for (const values of [{ item: room.idOf('DESK'), warehouse: id }, { item: id, warehouse: room.idOf('MAIN') }]) {
+      await room.stack.kernel.getService<any>('objectql').update('erp_purchase_request_line', { id: draft.lines[0], ...values }, { context: { isSystem: true } });
+      expect(await room.ask('submit', draft.id), JSON.stringify(values)).toMatchObject({ ok: false, status: 404, code: 'DOCUMENT_NOT_FOUND' });
+    }
+    expect(await room.status(draft.id)).toBe('draft');
+  });
+
   describe('A line of a purchase order that names a request line', () => {
     it('counts from Confirm on, and moves what it orders when it names another line or none, or goes', async () => {
       const { lines: [one, two] } = await room.requested([['DESK', 10], ['DESK', 5]]);
