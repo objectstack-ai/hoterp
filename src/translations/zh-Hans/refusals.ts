@@ -100,6 +100,9 @@ const REFUSALS: Translated = {
     },
   },
 
+  ITEM_HAS_BATCHES: { message: '{{item}} 已有批次，必须继续按批次管理。如需更改，请先删除它的批次。' },
+  ITEM_WITHOUT_BATCHES: { message: '{{item}} 不按批次管理，不能有批次。请去掉批次，或更正物料。' },
+
   BATCH_MISSING: { message: '第 {{line}} 行：{{item}} 按批次管理，请选择批次。' },
   BATCH_NOT_USED: { message: '第 {{line}} 行：{{item}} 不按批次管理，请清除批次。' },
   BATCH_OF_ANOTHER_ITEM: { message: '第 {{line}} 行：批次 {{batch}} 不属于 {{item}}。' },
