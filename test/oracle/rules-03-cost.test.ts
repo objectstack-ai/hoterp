@@ -198,6 +198,14 @@ describe('bought without an order', () => {
     expect([T(-3), T(-2)].map((day) => worth('R', day)[0])).toEqual(['400', '300']);
   });
 
+  it('rules 74 and 75: a bill is not here on the days between the reversal of its receipt and its own', () => {
+    received('R', [['DESK', 10, 10]], { date: T(-9) });
+    billed('B', [{ goods: plain('R'), quantity: 10, amount: 100 }], { date: T(-8) });
+    billReversed('B', T(-2));
+    done(model.reverse('R', 'R back', { date: T(-4) }));
+    expect([-5, -4, -3, -2].map((day) => model.costs.figures(null, T(day)).billedNotHere)).toEqual(['0', '100', '100', '0']);
+  });
+
   it('rule 75: where no cost can be set', () => {
     bought('P', [['DESK', 10, { price: 10 }]]);
     get('R', 10, -5);
@@ -278,6 +286,13 @@ describe('added cost', () => {
     expect(addCost('F1', ['R'], { bill: { bill: 'B', line: 1 } })).toEqual(refusedBy(76));
     done(addCost('F2', ['R'], { bill: { bill: 'B', line: 2 } }));
     expect(worth('R')).toEqual(['160']);
+  });
+
+  it('rule 76: a bill line that is credited in full has nothing to add', () => {
+    received('R', [['DESK', 10, 10]], { date: T(-5) });
+    billed('B', [{ category: 'Freight', amount: 50 }], { date: T(-3) });
+    credited('C', [{ bill: 'B', amount: 50 }], { date: T(-2) });
+    expect(addCost('F', ['R'], { bill: { bill: 'B', line: 1 } })).toEqual(refusedBy(76));
   });
 
   it('rule 76: a cost entry is not dated before the bill whose line it names', () => {
@@ -504,7 +519,7 @@ describe('margins', () => {
     expect(model.costs.margins()).toMatchObject([{ amount: '300', cost: '200', margin: '100' }, { item: 'ASSEMBLY', amount: '50', cost: '0', margin: '50' }]);
   });
 
-  it('rule 82: a delivery that was reversed does not count, one that was brought back does', () => {
+  it('rule 82: a delivery that was reversed does not count', () => {
     received('R1', [['DESK', 4, 100]], { date: T(-9) });
     sold('A', [['DESK', 4, { price: 180 }]]);
     done(deliver([['A', 1, 4]], { id: 'D1', date: T(-8) }));
@@ -665,6 +680,13 @@ describe('the month and the journal', () => {
     expect([left(), model.costs.figures(null, T()).billedNotHere]).toEqual([stock(0, 0), '0']);
     closeThrough(-1);
     expect(model.costs.export()).toEqual([{ through: T(-1), lines: { 'cost of goods: credited short': '100', 'cost of goods': '-100' } }]);
+  });
+
+  it('rule 74: a service is not listed as credited short', () => {
+    bought('P', [['ASSEMBLY', 2, { price: 30 }]]);
+    billed('B', [{ goods: ordered('P'), quantity: 2, amount: 60 }], { date: T(-3) });
+    credited('C', [{ bill: 'B', quantity: 2, amount: 50 }], { date: T(-2) });
+    expect(model.costs.creditedShort()).toEqual([]);
   });
 
   it('rule 91: after a reopening only the journals through that day or an earlier one are taken off', () => {
