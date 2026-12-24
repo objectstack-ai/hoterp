@@ -1,5 +1,6 @@
 import { P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
+import { activePlan } from './quality-fields.js';
 
 /** Something that is kept in stock, or a service, which never is (rule 50). An item from before there were services has no kind and counts as stock. */
 export const Item = ObjectSchema.create({
@@ -26,11 +27,14 @@ export const Item = ObjectSchema.create({
     'erp_bill_of_materials',
     'erp_bill_of_materials_line',
     'erp_work_order',
+    'erp_inspection',
+    'erp_hold',
   ],
   fieldGroups: [
     { key: 'item', label: 'Item', fields: ['code', 'name', 'item_group', 'barcode', 'active', 'picture', 'description'] },
     { key: 'stock', label: 'How It Is Kept', fields: ['kind', 'base_unit', 'decimals', 'batch_tracked', 'shelf_life_days'] },
     { key: 'trade', label: 'Buying and Selling', fields: ['preferred_supplier', 'may_exceed_percent'] },
+    { key: 'quality', label: 'Quality', fields: ['inspect_when_received', 'inspect_when_returned', 'inspect_when_made'] },
     { key: 'units', label: 'Other Units', relatedList: 'erp_item_unit' },
   ],
   fields: {
@@ -100,6 +104,11 @@ export const Item = ObjectSchema.create({
       percentDisplay: 'plain',
       inlineHelpText: 'How much more than ordered may be received or delivered, in percent.',
     },
+    // Rule 202: goods that come in this way wait until somebody has inspected them by this plan. The quality manager sets these, and whoever keeps the item reads them.
+    inspect_when_received: { ...activePlan, label: 'Inspect When Received', relatedListTitle: 'Items Inspected When Received', inlineHelpText: 'What a supplier delivers waits until it is inspected.' },
+    inspect_when_returned: { ...activePlan, label: 'Inspect When a Customer Returns It', relatedListTitle: 'Items Inspected When Returned', inlineHelpText: 'What a customer sends back waits until it is inspected.' },
+    // Part 6Q-2 lets it be entered.
+    inspect_when_made: { ...activePlan, label: 'Inspect When Made', readonly: true, hidden: true, relatedList: false },
     barcode: { type: 'text', label: 'Barcode', unique: 'organization', maxLength: 100 },
     picture: { type: 'image', label: 'Picture' },
     description: { type: 'textarea', label: 'Description', maxLength: 4000 },

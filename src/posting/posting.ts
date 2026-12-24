@@ -1,11 +1,13 @@
 import { CORRECTIONS } from '../objects/stock-reasons.js';
+import { BLOCKERS } from '../quality/blockers.js';
 import { DAYS } from './days.js';
 import { QUANTITIES } from './quantities.js';
 import { REFUSE_ALL, type RefusalCode } from './refusals.js';
 import { RESERVED, type Place, type Release } from './reserved.js';
 
 /**
- * The one posting routine. Only it writes `erp_stock_balance` and `erp_stock_ledger`.
+ * The one posting routine. Only it writes `erp_stock_balance` and `erp_stock_ledger`. So what waits for inspection and what is held on a balance (rule 204 of
+ * docs/stages/06-quality/design.md) is written here too, also by who moves nothing: Finish, Hold Goods, a decision.
  *
  * A body runs in a sandbox and cannot import, so the routine is a source text. `postingBody(source)` puts it in front of the
  * source of an action when the app is built, and that source calls its functions. ⛔ Never copy it by hand. The functions of
@@ -120,9 +122,12 @@ export interface Shortage {
   item: string;
   warehouse: string;
   batch: string | null;
-  /** What the document takes out in all, and what is on hand. */
+  /** What the document takes out in all of what may be used there, and what is on hand. */
   asked: number;
   on_hand: number;
+  /** Rule 204: how much of that waits for inspection or is held, before this posting. Zero for rule 14, which does not know it. */
+  waiting: number;
+  held: number;
   /** Rule 14 only: the first day that would end below zero, and with what. */
   day?: { date: string; ending: number };
 }
@@ -143,6 +148,14 @@ export interface PostingRow {
    * of one item and warehouse share it in the order of the rows. Only for what goes out, and for an item without batches: which batch it was, nobody could tell.
    */
   up_to?: boolean;
+  /**
+   * Rule 204: by how much this row changes what waits for inspection and what is held, in the same write as the quantity and with its own sign. Goods that come in
+   * to be inspected have their whole quantity in `waiting`; a line that names a hold takes as much out of `held` as it takes out of the stock (rule 214). With a
+   * quantity of zero the goods stay where they are: Finish takes them out of `waiting` and puts what is rejected into `held`, and the ledger gets no row. A row takes
+   * out or puts aside only what is left of on hand beside the two, and what is short is refused with the inspections and holds that have it.
+   */
+  waiting?: number;
+  held?: number;
   /** The item's base unit. */
   unit: string;
   /** YYYY-MM-DD: the date of the movement, or the day the line was counted. */
@@ -182,6 +195,9 @@ export interface PostedBalance {
   /** What was on hand before this posting, and after it. */
   before: number;
   after: number;
+  /** What of it waits and what is held, after it. */
+  waiting: number;
+  held: number;
   /** Its last counting before this posting. */
   last_counted_at: string | null;
 }
@@ -222,30 +238,36 @@ const refuseFuture = (date, today) => {
 const balanceKey = (row) => row.item + '|' + row.warehouse + '|' + (row.batch || '-');
 /**
  * One change for each balance row: rule 7. Quantities are whole numbers from here on, see quantities.ts. And one of zero for each lock row that
- * is not among them. A row that takes up to its quantity changes nothing here: writeTaking says how much it takes.
+ * is not among them. A row that takes up to its quantity changes nothing here: writeTaking says how much it takes. What waits and what is held changes
+ * together with the quantity (rule 204).
  */
 const changesOf = (rows, locks = []) => {
   const changes = new Map();
   for (const row of rows.filter(({ up_to }) => !up_to)) {
     const key = balanceKey(row);
     const { item, warehouse, batch, unit, date, reverses, counted_at, source } = row;
-    if (!changes.has(key)) changes.set(key, { item, warehouse, batch: batch || null, unit, date, reverses, counted_at, count: counted_at && source.record, change: 0 });
-    changes.get(key).change += whole(row.quantity);
+    if (!changes.has(key)) changes.set(key, { item, warehouse, batch: batch || null, unit, date, reverses, counted_at, count: counted_at && source.record, change: 0, waits: 0, holds: 0 });
+    const sum = changes.get(key);
+    sum.change += whole(row.quantity);
+    sum.waits += whole(row.waiting || 0);
+    sum.holds += whole(row.held || 0);
   }
   for (const { item, warehouse, unit } of [...locks, ...[...changes.values()].filter(({ batch, change }) => batch && change < 0)]) {
     const key = balanceKey({ item, warehouse });
-    if (!changes.has(key)) changes.set(key, { item, warehouse, batch: null, unit, change: 0, lock: true });
+    if (!changes.has(key)) changes.set(key, { item, warehouse, batch: null, unit, change: 0, waits: 0, holds: 0, lock: true });
   }
   // Without \`lock\`: where nothing was ever on hand there is no balance row, and nothing to take.
   for (const { item, warehouse, unit } of rows.filter(({ up_to }) => up_to)) {
     const key = balanceKey({ item, warehouse });
-    if (!changes.has(key)) changes.set(key, { item, warehouse, batch: null, unit, change: 0 });
+    if (!changes.has(key)) changes.set(key, { item, warehouse, batch: null, unit, change: 0, waits: 0, holds: 0 });
   }
   return changes;
 };
 /** What is read of a balance row before it is written, and again when someone else was faster. */
-const HELD = ['item_code', 'on_hand', 'last_counted_at', 'last_stocktake', 'count_again_since'];
-const heldBy = (balance) => Object.fromEntries(HELD.map((field) => [field, balance[field] ?? null]));
+const READ = ['item_code', 'on_hand', 'waiting', 'held', 'last_counted_at', 'last_stocktake', 'count_again_since'];
+/** By how much a change moves what may be used there: rule 204. */
+const usableChange = ({ change, waits, holds }) => change - waits - holds;
+const asRead = (balance) => Object.fromEntries(READ.map((field) => [field, balance[field] ?? null]));
 const balancesOf = async (changes) => {
   const found = new Map();
   for (const some of inChunks([...changes.values()], 100)) {
@@ -256,7 +278,7 @@ const balancesOf = async (changes) => {
         warehouse: oneOf(some.map((row) => row.warehouse)),
         batch_key: oneOf(some.map((row) => row.batch || '-')),
       },
-      fields: ['id', 'item', 'warehouse', 'batch', ...HELD],
+      fields: ['id', 'item', 'warehouse', 'batch', ...READ],
       limit: 1000, // a batch is of one item, so at most these 100 in every warehouse of the document, and there are two
     });
     for (const balance of balances) found.set(balanceKey(balance), balance);
@@ -265,7 +287,7 @@ const balancesOf = async (changes) => {
 };
 const newBalances = async (rows) => {
   const items = await byId('erp_item', rows.map((row) => row.item), ['code']);
-  return rows.map(({ item, warehouse, batch, unit }) => ({ item, item_code: items.get(item).code, warehouse, batch, unit, on_hand: 0 }));
+  return rows.map(({ item, warehouse, batch, unit }) => ({ item, item_code: items.get(item).code, warehouse, batch, unit, on_hand: 0, waiting: 0, held: 0 }));
 };
 const createMissingBalances = async (rows, locks = []) => {
   const Balance = ctx.api.object('erp_stock_balance');
@@ -300,9 +322,10 @@ const namesOf = async (rows) => {
     ...(row.batch ? { batch: batches.get(row.batch).batch_number } : {}),
   }));
 };
-const refuseShort = async (shortages, code, paramsOf) => {
+const refuseShort = async (shortages, code, paramsOf, blockedOf = () => '') => {
   const names = await namesOf(shortages);
-  refuseAll(code, names.map(({ decimals, ...name }, i) => ({ reason: name.batch ? 'batch' : 'item', params: { ...name, ...paramsOf(shortages[i], decimals) } })));
+  const reasonOf = (batch, blocked) => (blocked ? blocked + (batch ? '_batch' : '') : batch ? 'batch' : 'item');
+  refuseAll(code, names.map(({ decimals, ...name }, i) => ({ reason: reasonOf(name.batch, blockedOf(shortages[i])), params: { ...name, ...paramsOf(shortages[i], decimals) } })));
 };
 const stockBusy = async (row) => {
   const [{ item, warehouse }] = await namesOf([row]);
@@ -324,7 +347,7 @@ const countingOf = ({ counted_at, count, count_again_since }) => counted_at ? {
 } : {};
 /**
  * 3. The balances. Answers those it has written, with what was on hand before and after, and those it could not, because too little is on
- * hand. A change of zero writes the balance as it is, so that nobody else changes it before the transaction ends.
+ * hand, or too much of it waits or is held (rule 204). A change of zero writes the balance as it is, so that nobody else changes it before the transaction ends.
  */
 const writeBalances = async (changes, today) => {
   const Balance = ctx.api.object('erp_stock_balance');
@@ -334,47 +357,50 @@ const writeBalances = async (changes, today) => {
   const targets = [];
   for (const [key, row] of changes) {
     const balance = found.get(key);
-    if (balance) targets.push({ ...row, id: balance.id, ...heldBy(balance) });
-    else if (row.change < 0) shortages.push({ ...row, before: 0 });
+    if (balance) targets.push({ ...row, id: balance.id, ...asRead(balance) });
+    else if (usableChange(row) < 0) shortages.push({ ...row, before: 0, waiting: 0, held: 0 });
     else if (row.change > 0 || row.counted_at || row.lock) {
       // Only when the document was changed after createMissingBalances. When someone else creates the row in the same instant the transaction is lost,
       // and nothing can be read in it any more: so the names for the refusal are read before.
       const busy = await stockBusy(row);
       const [created] = await newBalances([row]);
       const { id } = await Balance.insert(created).catch(() => { throw busy; });
-      targets.push({ ...row, id, ...heldBy(created) });
+      targets.push({ ...row, id, ...asRead(created) });
     }
   }
   // In the order of their ids, as JavaScript sorts them: two documents that take the same rows in opposite order would block each other. A new
   // code of an item writes them in the same order (item.hook.ts).
   for (const target of targets.sort((a, b) => (a.id < b.id ? -1 : 1))) {
     for (let tries = 1; ; tries++) {
-      const { id, unit, on_hand, last_stocktake, count_again_since } = target;
-      const before = whole(on_hand);
+      const { id, unit, on_hand, waiting, held, last_stocktake, count_again_since } = target;
+      const [before, waited, was] = [on_hand, waiting, held].map((count) => whole(count || 0));
+      const usable = before - waited - was;
       // Somebody took some of what a row with \`up_to\` would have taken: it takes less.
-      if (target.taking && before + target.change < 0) {
-        const less = Math.min(target.taking, -before - target.change);
+      if (target.taking && usable + usableChange(target) < 0) {
+        const less = Math.min(target.taking, -usable - usableChange(target));
         Object.assign(target, { taking: target.taking - less, change: target.change + less });
       }
-      const { change } = target;
-      const after = before + change;
-      if (after < 0 && change < 0) {
-        shortages.push({ ...target, before });
+      const after = before + target.change;
+      const [waitsAfter, heldAfter] = [waited + target.waits, was + target.holds];
+      if (usable + usableChange(target) < 0 && usableChange(target) < 0) {
+        shortages.push({ ...target, before, waiting: waited, held: was });
         break;
       }
+      // Whoever ends an inspection or a hold holds it, so this is a fault of the program and nothing a person could put right.
+      if (waitsAfter < 0 || heldAfter < 0) throw new Error('More is taken out of what waits or is held than there is');
       const overtaken = await overtakes(target, today);
       const mark = overtaken && !count_again_since;
       const changed = await Balance.update(
-        { on_hand: fromWhole(after), unit, ...countingOf(target), ...(mark ? { count_again_since: new Date().toISOString() } : {}) },
+        { on_hand: fromWhole(after), waiting: fromWhole(waitsAfter), held: fromWhole(heldAfter), unit, ...countingOf(target), ...(mark ? { count_again_since: new Date().toISOString() } : {}) },
         // A mark that is there stays, also one that someone has set since.
-        { multi: true, where: { id, on_hand, last_stocktake, ...(mark ? { count_again_since: null } : {}) } },
+        { multi: true, where: { id, on_hand, waiting, held, last_stocktake, ...(mark ? { count_again_since: null } : {}) } },
       );
       if (changed === 1) {
-        written.push({ ...target, before, after, overtaken });
+        written.push({ ...target, before, after, waiting: fromWhole(waitsAfter), held: fromWhole(heldAfter), overtaken });
         break;
       }
       if (tries === 100) throw await stockBusy(target);
-      Object.assign(target, heldBy(await Balance.findOne({ where: { id }, fields: ['id', ...HELD] })));
+      Object.assign(target, asRead(await Balance.findOne({ where: { id }, fields: ['id', ...READ] })));
     }
   }
   return { written, shortages };
@@ -422,7 +448,8 @@ const daysBelowZero = async (balances) => {
 };
 /**
  * Rule 116: how much may go out of each of these places, by \`balanceKey\`: no day ends below zero, and what is reserved for others stays. \`stateOf\` answers for
- * a key what is on hand without what the rows with \`up_to\` take, and by how much that is more than the database says at this moment.
+ * a key what is on hand without what the rows with \`up_to\` take, how much of it waits or is held (rule 204), and by how much what may be used is more than the
+ * database says at this moment.
  */
 const mostOf = async ({ places, stateOf, today, releases }) => {
   const most = new Map();
@@ -431,9 +458,9 @@ const mostOf = async ({ places, stateOf, today, releases }) => {
     const free = await freeIn(some, today, releases);
     for (const row of some) {
       const key = balanceKey(row);
-      const { after, more } = stateOf(key);
+      const { after, blocked, more } = stateOf(key);
       let ending = after - days.get(key).reduce((sum, { moved }) => sum + moved, 0);
-      let least = Math.min(after, ending, free.get(placeOf(row)) + more);
+      let least = Math.min(after - blocked, ending, free.get(placeOf(row)) + more);
       for (const { moved } of days.get(key)) least = Math.min(least, (ending += moved));
       most.set(key, Math.max(0, least));
     }
@@ -463,8 +490,9 @@ const writeTaking = async ({ today, rows, locks, releases }) => {
   const places = [...new Map(asked.map((row) => [balanceKey(row), row])).values()];
   const found = await balancesOf(new Map(places.map((row) => [balanceKey(row), row])));
   const stateOf = (key) => {
-    const { change } = changes.get(key);
-    return { after: whole(found.get(key)?.on_hand || 0) + change, more: change };
+    const row = changes.get(key);
+    const { on_hand = 0, waiting = 0, held = 0 } = found.get(key) ?? {};
+    return { after: whole(on_hand) + row.change, blocked: whole(waiting || 0) + whole(held || 0) + row.waits + row.holds, more: usableChange(row) };
   };
   const expected = shareOut(asked, await mostOf({ places, stateOf, today, releases }));
   asked.forEach((row, i) => {
@@ -477,7 +505,10 @@ const writeTaking = async ({ today, rows, locks, releases }) => {
   const held = new Map(written.map((balance) => [balanceKey(balance), { taking: 0, ...balance }]));
   const most = await mostOf({
     places: places.filter((row) => held.has(balanceKey(row))), today, releases,
-    stateOf: (key) => ({ after: held.get(key).after + held.get(key).taking, more: held.get(key).taking }),
+    stateOf: (key) => {
+      const { after, taking, waiting, held: put } = held.get(key);
+      return { after: after + taking, blocked: whole(waiting) + whole(put), more: taking };
+    },
   });
   const shares = shareOut(asked, most);
   const corrections = new Map();
@@ -486,7 +517,7 @@ const writeTaking = async ({ today, rows, locks, releases }) => {
     if (taking === balance.taking) continue;
     // The date of the row: where there was nothing to take before, the balance was written without one.
     const { date } = asked.find((row) => balanceKey(row) === key);
-    corrections.set(key, { ...balance, date, on_hand: fromWhole(balance.after), change: balance.taking - taking, taking: 0 });
+    corrections.set(key, { ...balance, date, on_hand: fromWhole(balance.after), change: balance.taking - taking, waits: 0, holds: 0, taking: 0 });
   }
   for (const { after, change, ...balance } of (await writeBalances(corrections, today)).written) {
     const before = held.get(balanceKey(balance));
@@ -507,15 +538,21 @@ const postRows = async ({ today, date, rows: wanted, locks, releases = [], check
   // The balances were written in the order of their ids. Only the first of what is short are named: in the order of the document.
   const places = new Map([...changesOf(wanted, locks).keys()].map((key, i) => [key, i]));
   const inOrder = (balances) => [...balances].sort((a, b) => places.get(balanceKey(a)) - places.get(balanceKey(b)));
-  const told = ({ item, warehouse, batch, change, before, day }) => ({
-    item, warehouse, batch, asked: fromWhole(-change), on_hand: fromWhole(before),
+  const told = ({ before, day, waiting, held, ...row }) => ({
+    item: row.item, warehouse: row.warehouse, batch: row.batch, asked: fromWhole(0 - usableChange(row)), on_hand: fromWhole(before),
+    waiting: day ? 0 : fromWhole(waiting), held: day ? 0 : fromWhole(held),
     ...(day ? { day: { date: day.date, ending: fromWhole(day.ending) } } : {}),
   });
   if (shortages.length) {
     const short = inOrder(shortages);
     if (refuseShortages) await refuseShortages(short.map(told));
-    await refuseShort(short, 'NOT_ENOUGH_STOCK',
-      ({ change, before }, decimals) => ({ asked: inDecimals(-change, decimals), on_hand: inDecimals(before, decimals) }));
+    // The first five are named, so whose goods they are is looked up for no more.
+    const whose = new Map();
+    for (const row of short.slice(0, 5)) if (row.waiting || row.held) whose.set(row, await blockersOf(row));
+    await refuseShort(short, 'NOT_ENOUGH_STOCK', (row, decimals) => ({
+      asked: inDecimals(0 - usableChange(row), decimals), on_hand: inDecimals(row.before, decimals),
+      ...(whose.has(row) ? { waiting: inDecimals(row.waiting, decimals), held: inDecimals(row.held, decimals), ...whose.get(row) } : {}),
+    }), (row) => (!whose.has(row) ? '' : row.waiting && row.held ? 'waiting_and_held' : row.waiting ? 'waiting' : 'held'));
   }
 
   // 4. What reads anything else comes last, when nobody else can change these balances any more. First the items: a base unit that was
@@ -548,8 +585,8 @@ const postRows = async ({ today, date, rows: wanted, locks, releases = [], check
   }
   await refuseReserved({ today, rows, releases });
   if (check)
-    await check(written.filter(({ lock }) => !lock).map(({ item, warehouse, batch, before, after, last_counted_at }) => (
-      { item, warehouse, batch, before: fromWhole(before), after: fromWhole(after), last_counted_at }
+    await check(written.filter(({ lock }) => !lock).map(({ item, warehouse, batch, before, after, waiting, held, last_counted_at }) => (
+      { item, warehouse, batch, before: fromWhole(before), after: fromWhole(after), waiting, held, last_counted_at }
     )), taken);
 
   // 5. The posting time is taken now, so that for one balance it follows the order in which its quantity changed.
@@ -576,7 +613,7 @@ const countAgainAnswer = async (overtaken) => {
 /** The body of an action that posts: the routine, then the action's own source. */
 export const postingBody = (source: string) => ({
   language: 'js' as const,
-  source: `${QUANTITIES}${DAYS}${REFUSE_ALL}${POSTING_ROUTINE}${RESERVED}${source}`,
+  source: `${QUANTITIES}${DAYS}${REFUSE_ALL}${POSTING_ROUTINE}${BLOCKERS}${RESERVED}${source}`,
   capabilities: ['api.read' as const, 'api.write' as const, 'api.transaction' as const],
   // The platform's ceiling. The default of 5 seconds is too short for 500 lines.
   timeoutMs: 30_000,

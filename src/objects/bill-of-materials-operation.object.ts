@@ -1,4 +1,5 @@
 import { ObjectSchema } from '@objectstack/spec/data';
+import { planOfOperation } from './quality-fields.js';
 import { operationFields, operationValidations } from './making.js';
 
 export const BillOfMaterialsOperation = ObjectSchema.create({
@@ -44,6 +45,7 @@ export const BillOfMaterialsOperation = ObjectSchema.create({
       lookupFilters: [{ field: 'active', operator: 'eq', value: true }],
       relatedList: false,
     },
+    inspection_plan: planOfOperation,
   },
   validations: operationValidations,
   indexes: [{ fields: ['bill', 'operation_number'] }],

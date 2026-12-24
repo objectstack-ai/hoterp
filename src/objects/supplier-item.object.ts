@@ -57,6 +57,13 @@ export const SupplierItem = ObjectSchema.create({
       requiredPermissions: ['erp_see_costs'],
       inlineHelpText: 'For one of the unit, without tax. New lines of purchase orders start with it.',
     },
+    // Rule 202. The quality manager sets it.
+    received_without_inspection: {
+      type: 'boolean',
+      label: 'Received Without Inspection',
+      defaultValue: false,
+      inlineHelpText: 'This supplier is trusted with this item: what comes from them is not inspected, also when the item has a plan.',
+    },
   },
   indexes: [{ fields: ['item', 'supplier'], unique: 'organization' }, { fields: ['item_code'] }],
 });

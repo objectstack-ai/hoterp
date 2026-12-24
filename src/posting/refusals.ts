@@ -133,10 +133,24 @@ const REFUSALS = {
   NOT_ENOUGH_STOCK: {
     message: 'Nothing was posted.',
     status: 409,
-    params: ['item', 'warehouse', 'asked', 'on_hand', 'batch', 'count'],
+    params: ['item', 'warehouse', 'asked', 'on_hand', 'batch', 'count', 'waiting', 'held', 'inspections', 'holds', 'ask'],
     reasons: {
       item: { message: 'Not enough {{item}} in {{warehouse}}: {{asked}} asked, {{on_hand}} on hand.' },
       batch: { message: 'Not enough {{item}} of batch {{batch}} in {{warehouse}}: {{asked}} asked, {{on_hand}} on hand.' },
+      // Rule 204. on_hand: with what waits and what is held; ask: names of people
+      waiting: { message: 'Not enough {{item}} in {{warehouse}}: {{asked}} asked, {{on_hand}} on hand, and {{waiting}} of them wait for inspection ({{inspections}}, ask {{ask}}).' },
+      waiting_batch: {
+        message: 'Not enough {{item}} of batch {{batch}} in {{warehouse}}: {{asked}} asked, {{on_hand}} on hand, and {{waiting}} of them wait for inspection ({{inspections}}, ask {{ask}}).',
+      },
+      held: { message: 'Not enough {{item}} in {{warehouse}}: {{asked}} asked, {{on_hand}} on hand, and {{held}} of them are held ({{holds}}, ask {{ask}}).' },
+      held_batch: { message: 'Not enough {{item}} of batch {{batch}} in {{warehouse}}: {{asked}} asked, {{on_hand}} on hand, and {{held}} of them are held ({{holds}}, ask {{ask}}).' },
+      waiting_and_held: {
+        message: 'Not enough {{item}} in {{warehouse}}: {{asked}} asked, {{on_hand}} on hand. {{waiting}} of them wait for inspection ({{inspections}}) and {{held}} are held ({{holds}}). Ask {{ask}}.',
+      },
+      waiting_and_held_batch: {
+        message:
+          'Not enough {{item}} of batch {{batch}} in {{warehouse}}: {{asked}} asked, {{on_hand}} on hand. {{waiting}} of them wait for inspection ({{inspections}}) and {{held}} are held ({{holds}}). Ask {{ask}}.',
+      },
       more: MORE,
     },
   },

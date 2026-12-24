@@ -1,6 +1,9 @@
 import { P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 
+/** Nobody may use a blocked batch, in any warehouse, also what comes in later (rule 215). *Block Batch* and *Unblock Batch* write it, and never a person. */
+const BLOCKED = P`has(record.blocked_since) && record.blocked_since != null`;
+
 export const Batch = ObjectSchema.create({
   name: 'erp_batch',
   label: 'Batch',
@@ -12,9 +15,10 @@ export const Batch = ObjectSchema.create({
   nameField: 'batch_number',
   highlightFields: ['batch_number', 'item', 'expires_on', 'supplier_batch_number'],
   searchableFields: ['batch_number', 'supplier_batch_number'],
-  relatedLists: ['erp_stock_balance', 'erp_stock_ledger'],
+  relatedLists: ['erp_stock_balance', 'erp_stock_ledger', 'erp_inspection', 'erp_hold'],
   fieldGroups: [
     { key: 'batch', label: 'Batch', fields: ['batch_number', 'item', 'supplier_batch_number', 'made_on', 'expires_on'] },
+    { key: 'block', label: 'Blocked', fields: ['blocked_since', 'blocked_because', 'blocked_by'], visibleWhen: BLOCKED },
   ],
   fields: {
     batch_number: { type: 'text', label: 'Batch Number', required: true, maxLength: 100 },
@@ -35,6 +39,9 @@ export const Batch = ObjectSchema.create({
       label: 'Expires On',
       inlineHelpText: 'The last day the batch can be used. After it, the batch can only be scrapped or sent back.',
     },
+    blocked_since: { type: 'datetime', label: 'Blocked Since', readonly: true, visibleWhen: BLOCKED, inlineHelpText: 'Nothing of this batch may be used, in any warehouse.' },
+    blocked_because: { type: 'textarea', label: 'Why It Is Blocked', readonly: true, maxLength: 1000, visibleWhen: BLOCKED },
+    blocked_by: { type: 'user', label: 'Blocked By', reference: 'sys_user', readonly: true, deleteBehavior: 'set_null', visibleWhen: BLOCKED },
   },
-  indexes: [{ fields: ['item', 'batch_number'], unique: 'organization' }],
+  indexes: [{ fields: ['blocked_since'] }, { fields: ['item', 'batch_number'], unique: 'organization' }],
 });

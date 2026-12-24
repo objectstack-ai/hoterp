@@ -6,6 +6,9 @@ import { storedItemCode } from './stored-item-code.js';
 /** A row stays when its stock is used up. The pages of an item, a warehouse and a batch leave it out, as the list does. */
 const IN_STOCK = { on_hand: { $ne: 0 } };
 
+/** A part of what is on hand. */
+const PART_OF_IT = { ...QUANTITY, min: 0, defaultValue: 0, readonly: true, unitConfig: { unitMode: 'record' as const, unitField: 'unit' } };
+
 /** What is on hand: the sum of the ledger for one item, warehouse and batch, kept so that checking stock is one read. */
 export const StockBalance = ObjectSchema.create({
   name: 'erp_stock_balance',
@@ -63,6 +66,17 @@ export const StockBalance = ObjectSchema.create({
       required: true,
       min: 0,
       unitConfig: { unitMode: 'record', unitField: 'unit' },
+    },
+    // Rule 204: what of it nobody may use. Posting writes both together with the quantity, and on hand is never less than the two.
+    waiting: { ...PART_OF_IT, label: 'Waiting', inlineHelpText: 'Waits until somebody has inspected it.' },
+    held: { ...PART_OF_IT, label: 'Held', inlineHelpText: 'Is not OK or was put aside, and nobody has decided about it yet.' },
+    // ⛔ It does not know whether the batch is blocked or has expired.
+    usable_here: {
+      ...PART_OF_IT,
+      label: 'Usable Here',
+      defaultValue: undefined,
+      expression: F`round((double(record.on_hand) - double(record.waiting) - double(record.held)) * 100000.0) / 100000.0`,
+      inlineHelpText: 'On hand, less what waits and what is held. A batch that is blocked or has expired is usable nowhere all the same.',
     },
     // The item's base unit. An item that has not moved may still change it: posting writes it together with the quantity.
     unit: { type: 'text', label: 'Unit', required: true },

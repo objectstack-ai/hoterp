@@ -13,7 +13,10 @@ import type { PostingRow } from './posting.js';
 export interface Reserved {
   /** Sums of what is reserved, by `item|warehouse`. A place of which nothing is reserved is not in the Map. */
   reservedIn(places: Place[]): Promise<Map<string, number>>;
-  /** Sums of what is on hand over all batches that have not expired today, by `item|warehouse`. */
+  /**
+   * Sums of what can be used, by `item|warehouse`: what is on hand less what waits for inspection and what is held, over all batches that have not expired today and are
+   * not blocked (rule 204 of docs/stages/06-quality/design.md).
+   */
   usableIn(places: Place[], today: string): Promise<Map<string, number>>;
   /** Every place of which something is reserved, with how much: `reservedIn` for whoever does not know the places. `where` narrows the lines. */
   reservedPlaces(where?: Record<string, unknown>): Promise<(Place & { reserved: number })[]>;
@@ -50,7 +53,7 @@ export interface Release extends Place {
  */
 export const SUMS_BY_PLACE = `
 const placeOf = (row) => row.item + '|' + row.warehouse;
-const sumByPlace = async (object, field, unit, places, where) => {
+const sumByPlace = async (object, field, unit, places, where, less = []) => {
   const wanted = new Set(places.map(placeOf));
   const sums = new Map();
   const oneOf = (values) => ({ $in: [...new Set(values)] });
@@ -58,16 +61,17 @@ const sumByPlace = async (object, field, unit, places, where) => {
     const rows = await ctx.api.object(object).aggregate({
       where: { item: oneOf(some.map(({ item }) => item)), warehouse: oneOf(some.map(({ warehouse }) => warehouse)), ...where },
       groupBy: ['item', 'warehouse', unit], // one unit for each item; the platform adds no quantities without it
-      aggregations: [{ function: 'sum', field, alias: 'sum' }],
+      aggregations: [{ function: 'sum', field, alias: 'sum' }, ...less.map((name) => ({ function: 'sum', field: name, alias: 'less_' + name }))],
     });
-    for (const row of rows) if (wanted.has(placeOf(row))) sums.set(placeOf(row), whole(row.sum));
+    for (const row of rows) if (wanted.has(placeOf(row))) sums.set(placeOf(row), less.reduce((sum, name) => sum - whole(row['less_' + name] || 0), whole(row.sum)));
   }
   return sums;
 };
 const reservedIn = (places) => sumByPlace('erp_sales_order_line', 'reserved_quantity', 'base_unit', places, { reserved_quantity: { $gt: 0 } });
 const usableIn = (places, today) => sumByPlace('erp_stock_balance', 'on_hand', 'unit', places, {
-  on_hand: { $gt: 0 }, $or: [{ batch: null }, { batch: { expires_on: null } }, { batch: { expires_on: { $gte: today } } }],
-});
+  on_hand: { $gt: 0 },
+  $or: [{ batch: null }, { batch: { blocked_since: null, expires_on: null } }, { batch: { blocked_since: null, expires_on: { $gte: today } } }],
+}, ['waiting', 'held']);
 const reservedPlaces = async (where = {}) => (await ctx.api.object('erp_sales_order_line').aggregate({
   where: { reserved_quantity: { $gt: 0 }, ...where },
   groupBy: ['item', 'warehouse', 'base_unit'],
@@ -96,17 +100,18 @@ const refuseReserved = async ({ today, rows, releases }) => {
   // Nothing of what was bought for an order is given back until it turns out below that the posting needs it, also when nothing is looked at.
   const most = new Map(releases.filter(({ if_needed }) => if_needed).map((release) => [release, release.quantity]));
   for (const release of most.keys()) release.quantity = 0;
-  // A count and scrap say what is already so.
-  const asked = rows.filter(({ reason }) => reason !== 'count' && reason !== 'scrap');
-  if (!asked.some(({ quantity }) => quantity < 0)) return;
-  const batches = await byId('erp_batch', asked.map(({ batch }) => batch), ['expires_on']);
+  // A count and scrap say what is already so, and so does who puts goods aside: those stay where they are. What a line takes out of a hold nobody could use.
+  const asked = rows.filter(({ reason, quantity }) => reason !== 'count' && reason !== 'scrap' && quantity !== 0)
+    .map(({ quantity, waiting = 0, held = 0, ...row }) => ({ ...row, usable: whole(quantity) - whole(waiting) - whole(held) }));
+  if (!asked.some(({ usable }) => usable < 0)) return;
+  const batches = await byId('erp_batch', asked.map(({ batch }) => batch), ['expires_on', 'blocked_since']);
   const taken = new Map();
-  for (const { item, warehouse, batch, quantity } of asked) {
-    const expires_on = batch && batches.get(batch).expires_on;
-    if (expires_on && String(expires_on).slice(0, 10) < today) continue;
+  for (const { item, warehouse, batch, usable } of asked) {
+    const { expires_on, blocked_since } = (batch && batches.get(batch)) || {};
+    if (blocked_since || (expires_on && String(expires_on).slice(0, 10) < today)) continue;
     const key = placeOf({ item, warehouse });
     if (!taken.has(key)) taken.set(key, { item, warehouse, asked: 0 });
-    taken.get(key).asked -= whole(quantity);
+    taken.get(key).asked -= usable;
   }
   const places = [...taken.values()].filter((place) => place.asked > 0);
   if (!places.length) return;
