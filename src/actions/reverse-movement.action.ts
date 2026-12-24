@@ -31,15 +31,12 @@ return ctx.api.transaction(async () => {
   const document_date = String(original.movement_date).slice(0, 10);
   const date = input.movement_date || today;
   if (date < document_date) throw { code: 'REVERSED_TOO_EARLY', params: { document, document_date } };
-  if (date > today) throw { code: 'DATE_IN_FUTURE', params: { date, today } };
+  refuseFuture(date, today);
 
   const transfer = movement_type === 'transfer';
   const from_warehouse = transfer ? original.to_warehouse : original.from_warehouse;
   const to_warehouse = transfer ? original.from_warehouse : original.to_warehouse;
-  for (const warehouse of [from_warehouse, to_warehouse].filter(Boolean)) {
-    const { code, active } = await ctx.api.object('erp_warehouse').findOne({ where: { id: warehouse } });
-    if (active === false) throw { code: 'WAREHOUSE_INACTIVE', reason: 'reversing', params: { warehouse: code } };
-  }
+  refuseInactive(await byId('erp_warehouse', [from_warehouse, to_warehouse]), 'reversing');
 
   // At most 500 lines, and two rows for each line of a transfer.
   const posted = await ctx.api.object('erp_stock_ledger').find({
@@ -72,7 +69,7 @@ return ctx.api.transaction(async () => {
       row.source = { object: 'erp_stock_movement', record: reversal.id, line: lineIds.get(line_number), line_number, document_number: reversal.movement_number };
     });
   };
-  const overtaken = await postRows({ today, rows, check: write });
+  const overtaken = await postRows({ today, date, rows, check: write });
   return { id: reversal.id, movement_number: reversal.movement_number, ...(await countAgainAnswer(overtaken)) };
 }, { require: true });
 `;
@@ -116,8 +113,6 @@ export const ReverseMovement = defineAction({
     'NOT_POSTED',
     'IS_A_REVERSAL',
     'REVERSED_TOO_EARLY',
-    'WAREHOUSE_INACTIVE',
-    'DATE_IN_FUTURE',
     ...POSTING_REFUSALS,
   ),
   body: postingBody(REVERSE),

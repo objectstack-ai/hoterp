@@ -8,7 +8,7 @@ import type { RefusalCode } from './refusals.js';
  *
  * A body runs in a sandbox and cannot import, so the routine is a source text. `postingBody(source)` puts it in front of the
  * source of an action when the app is built, and that source calls its functions. ⛔ Never copy it by hand. The functions of
- * `quantities.ts` and `days.ts` stand in front of it.
+ * `quantities.ts` and `days.ts` stand in front of it, and `lines.ts` has the checks of a document's lines.
  *
  * ```ts
  * body: postingBody(`
@@ -16,7 +16,7 @@ import type { RefusalCode } from './refusals.js';
  *   await createMissingBalances(rows);           // before the transaction
  *   await ctx.api.transaction(async () => {
  *     …                                          // 1. status, on condition of the old one; 2. read the document again, check it
- *     const overtaken = await postRows({ today, rows, check }); // 3. balances, 4. late checks and yours, 5. posting time and ledger rows
+ *     const overtaken = await postRows({ today, date, rows, check }); // 3. balances, 4. late checks and yours, 5. posting time and ledger rows
  *     return countAgainAnswer(overtaken);        // rule 22a: goods and counts, for the action's `outcomeMessages.count_again`
  *   }, { require: true });
  * `),
@@ -30,6 +30,10 @@ import type { RefusalCode } from './refusals.js';
  * movement is numbered from `last_line_number` on. The lines of a reversal keep the numbers of the original (rule 18).
  */
 export interface PostingRoutine {
+  /** Rule 11: refuses the first warehouse that is inactive. `reason` is the refusal's, such as `reversing`. */
+  refuseInactive(warehouses: Map<string, Record<string, unknown>>, reason?: string): void;
+  /** Rule 12: refuses a date after today. Both are YYYY-MM-DD. */
+  refuseFuture(date: string, today: string): void;
   /**
    * Creates, at zero, the balance rows that do not exist yet and that goods are to come into or were counted for. Runs before the
    * transaction: inside it, two first receipts collide. Where nothing was ever on hand and something is to go out, no row is needed to
@@ -61,6 +65,11 @@ export type Overtaken = Pick<PostingRow, 'item' | 'warehouse' | 'batch'> & { las
 export interface Posting {
   /** The day it is where the company is, YYYY-MM-DD. */
   today: string;
+  /**
+   * The date of the document, YYYY-MM-DD: a closed period refuses it also when it has no rows. Without it only the dates of the rows that
+   * the ledger gets are looked at. That is right for a count, which has a date for each line, and for no other document.
+   */
+  date?: string;
   /** One for each ledger row, in the order they are to be written, and those with a quantity of zero. Those of one balance have one date. */
   rows: PostingRow[];
   /**
@@ -74,7 +83,7 @@ export interface Posting {
    * those of rules 6 and 7, or else those of rule 14. Without it, NOT_ENOUGH_STOCK or NOT_ENOUGH_STOCK_THEN is thrown.
    */
   refuseShortages?: (shortages: Shortage[]) => Promise<never>;
-  /** The same for rows of the ledger that would be dated in a closed period. Without it, PERIOD_CLOSED names the date of the document. */
+  /** The same for rows of the ledger that would be dated in a closed period. Without it, PERIOD_CLOSED names their date. */
   refuseClosed?: (closed_through: string, rows: PostingRow[]) => Promise<never>;
 }
 
@@ -132,7 +141,15 @@ export interface PostedBalance {
 }
 
 /** What the routine itself may refuse with: every action that posts declares these. */
-export const POSTING_REFUSALS = ['NOT_ENOUGH_STOCK', 'NOT_ENOUGH_STOCK_THEN', 'PERIOD_CLOSED', 'STOCK_BUSY', 'ITEM_CHANGED'] satisfies RefusalCode[];
+export const POSTING_REFUSALS = [
+  'WAREHOUSE_INACTIVE',
+  'DATE_IN_FUTURE',
+  'NOT_ENOUGH_STOCK',
+  'NOT_ENOUGH_STOCK_THEN',
+  'PERIOD_CLOSED',
+  'STOCK_BUSY',
+  'ITEM_CHANGED',
+] satisfies RefusalCode[];
 
 const POSTING_ROUTINE = `
 const CORRECTIONS = ${JSON.stringify(Object.fromEntries(CORRECTIONS.map(({ value, label }) => [value, label])))};
@@ -144,6 +161,13 @@ const byId = async (object, ids, fields) => {
     for (const record of await ctx.api.object(object).find({ where: { id: { $in: some } }, limit: 100, ...(fields ? { fields: ['id', ...fields] } : {}) }))
       found.set(record.id, record);
   return found;
+};
+const refuseInactive = (warehouses, reason) => {
+  for (const { code, active } of warehouses.values())
+    if (active === false) throw { code: 'WAREHOUSE_INACTIVE', ...(reason ? { reason } : {}), params: { warehouse: code } };
+};
+const refuseFuture = (date, today) => {
+  if (date > today) throw { code: 'DATE_IN_FUTURE', params: { date, today } };
 };
 const balanceKey = (row) => row.item + '|' + row.warehouse + '|' + (row.batch || '-');
 /** One change for each balance row: rule 7. Quantities are whole numbers from here on, see quantities.ts. */
@@ -217,9 +241,8 @@ const refuseShort = async (shortages, code, paramsOf, inWords) => {
     const { decimals, ...name } = names[0];
     throw { code, ...(name.batch ? { reason: 'batch' } : {}), params: { ...name, ...params[0] } };
   }
-  // What goes out of a document leaves one warehouse.
-  const items = names.map(({ item, batch }, i) => item + (batch ? ' ' + batch : '') + ' (' + inWords(params[i]) + ')').join(', ');
-  throw { code, reason: 'several', params: { warehouse: names[0].warehouse, items } };
+  const items = names.map(({ item, batch, warehouse }, i) => item + (batch ? ' ' + batch : '') + ' in ' + warehouse + ' (' + inWords(params[i]) + ')').join(', ');
+  throw { code, reason: 'several', params: { items } };
 };
 const stockBusy = async (row) => {
   const [{ item, warehouse }] = await namesOf([row]);
@@ -321,7 +344,7 @@ const daysBelowZero = async (balances) => {
   }
   return gaps;
 };
-const postRows = async ({ today, rows, check, refuseShortages, refuseClosed }) => {
+const postRows = async ({ today, date, rows, check, refuseShortages, refuseClosed }) => {
   const { written, shortages } = await writeBalances(changesOf(rows), today);
   const told = ({ item, warehouse, batch, change, before, day }) => ({
     item, warehouse, batch, asked: fromWhole(-change), on_hand: fromWhole(before),
@@ -344,7 +367,8 @@ const postRows = async ({ today, rows, check, refuseShortages, refuseClosed }) =
       throw { code: 'ITEM_CHANGED', params: { item: code } };
   }
   const closed_through = await closedThrough();
-  const closed = rows.filter(({ date, quantity }) => quantity !== 0 && closed_through && date <= closed_through);
+  if (date && closed_through && date <= closed_through) throw { code: 'PERIOD_CLOSED', params: { date, closed_through } };
+  const closed = rows.filter((row) => row.quantity !== 0 && closed_through && row.date <= closed_through);
   if (closed.length) {
     if (refuseClosed) await refuseClosed(closed_through, closed);
     throw { code: 'PERIOD_CLOSED', params: { date: closed[0].date, closed_through } };

@@ -93,8 +93,8 @@ const REFUSALS = {
     status: 409,
     params: ['item', 'warehouse', 'asked', 'on_hand', 'batch', 'items'],
     reasons: {
-      // items: 'DESK (11 asked, 10 on hand), GLUE L1 (2 asked, 0 on hand)'
-      several: { message: 'Not enough stock in {{warehouse}}: {{items}}.' },
+      // items: 'DESK in MAIN (11 asked, 10 on hand), GLUE L1 in SHOP (2 asked, 0 on hand)'
+      several: { message: 'Not enough stock: {{items}}.' },
       batch: { message: 'Not enough {{item}} of batch {{batch}} in {{warehouse}}: {{asked}} asked, {{on_hand}} on hand.' },
     },
   },
@@ -191,8 +191,8 @@ const REFUSALS = {
     status: 409,
     params: ['item', 'warehouse', 'date', 'ending', 'batch', 'items'],
     reasons: {
-      // items: 'DESK (2026-12-03 would end with -2), GLUE L1 (2026-12-05 would end with -1)'
-      several: { message: 'Not enough stock in {{warehouse}} on past days: {{items}}.' },
+      // items: 'DESK in MAIN (2026-12-03 would end with -2), GLUE L1 in SHOP (2026-12-05 would end with -1)'
+      several: { message: 'Not enough stock on past days: {{items}}.' },
       batch: { message: 'Not enough {{item}} of batch {{batch}} in {{warehouse}} on {{date}}: that day would end with {{ending}}.' },
     },
   },

@@ -2,6 +2,7 @@ import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
 import { UNUSED_FIELDS } from '../hooks/stock-movement.hook.js';
 import { ISSUE_REASONS, OTHER_REASON, RECEIPT_REASONS } from '../objects/stock-reasons.js';
+import { LINE_CHECKS, LINE_REFUSALS } from '../posting/lines.js';
 import { POSTING_REFUSALS, postingBody } from '../posting/posting.js';
 import { refusals } from '../posting/refusals.js';
 
@@ -25,13 +26,6 @@ const id = ctx.recordId;
 const REASONS = ${JSON.stringify(REASONS)};
 const UNUSED_FIELDS = ${JSON.stringify(UNUSED_FIELDS)};
 
-const unitsOf = async (items) => {
-  const found = new Map();
-  for (const some of inChunks([...new Set(items)], 100))
-    for (const unit of await ctx.api.object('erp_item_unit').find({ where: { item: { $in: some } }, limit: 5000 })) found.set(unit.item + '|' + unit.unit, unit);
-  return found;
-};
-
 /** Reads the movement and checks all that needs no ledger. Answers its lines, their base quantities, and the ledger rows. */
 const read = async () => {
   const movement = await Movement.findOne({ where: { id } });
@@ -49,45 +43,22 @@ const read = async () => {
   if ((!from && type !== 'receipt') || (!to && type !== 'issue')) throw { code: 'WAREHOUSE_MISSING', params: { document } };
   const warehouses = await byId('erp_warehouse', [from, to]);
   if (from === to) throw { code: 'SAME_WAREHOUSE', params: { warehouse: warehouses.get(from).code } };
-  for (const warehouse of warehouses.values())
-    if (warehouse.active === false) throw { code: 'WAREHOUSE_INACTIVE', params: { warehouse: warehouse.code } };
-  if (date > today) throw { code: 'DATE_IN_FUTURE', params: { date, today } };
+  refuseInactive(warehouses);
+  refuseFuture(date, today);
 
-  const lines = await Line.find({ where: { stock_movement: id }, orderBy: [{ field: 'line_number', order: 'asc' }], limit: 501 });
-  if (!lines.length) throw { code: 'NO_LINES', params: { document } };
-  if (lines.length > 500) throw { code: 'TOO_MANY_LINES', params: { document, lines: String(await Line.count({ where: { stock_movement: id } })) } };
-
-  const items = await byId('erp_item', lines.map((line) => line.item));
-  const batches = await byId('erp_batch', lines.map((line) => line.batch));
-  const inOtherUnits = lines.filter((line) => line.unit !== items.get(line.item).base_unit).map((line) => line.item);
-  const units = await unitsOf(inOtherUnits);
-
+  const lines = await checkLines(await linesToPost(Line, { stock_movement: id }, document), {
+    date, today, reason, issue: type === 'issue', activeItems: type === 'receipt',
+  });
   const rows = [];
-  for (const line of lines) {
-    const item = items.get(line.item);
-    const batch = line.batch ? batches.get(line.batch) : null;
-    const refuse = (code, params) => { throw { code, params: { line: String(line.line_number), item: item.code, ...params } }; };
-    if (type === 'receipt' && item.active === false) refuse('ITEM_INACTIVE');
-    if (item.batch_tracked && !batch) refuse('BATCH_MISSING');
-    if (!item.batch_tracked && batch) refuse('BATCH_NOT_USED');
-    if (batch && batch.item !== line.item) refuse('BATCH_OF_ANOTHER_ITEM', { batch: batch.batch_number });
-    const expires_on = batch && batch.expires_on && String(batch.expires_on).slice(0, 10);
-    if (type === 'issue' && expires_on && today > expires_on && !['scrap', 'returned_to_supplier'].includes(reason)) {
-      if (date > expires_on) refuse('BATCH_EXPIRED', { batch: batch.batch_number, expires_on });
-      if (!callerMay('erp_post_correction')) refuse('BATCH_EXPIRED_SINCE', { batch: batch.batch_number, expires_on });
-    }
-
-    const base = baseQuantity(line, item, units.get(line.item + '|' + line.unit));
-    if (base.refusal) throw base.refusal;
-    line.computed = base;
+  for (const { line, item, base_quantity } of lines) {
     const row = {
       item: line.item, batch: line.batch, unit: item.base_unit, date, reason: type === 'transfer' ? 'transfer' : reason,
       source: { object: 'erp_stock_movement', record: id, line: line.id, line_number: line.line_number, document_number: document },
     };
-    if (from) rows.push({ ...row, warehouse: from, quantity: -base.base_quantity });
-    if (to) rows.push({ ...row, warehouse: to, quantity: base.base_quantity });
+    if (from) rows.push({ ...row, warehouse: from, quantity: -base_quantity });
+    if (to) rows.push({ ...row, warehouse: to, quantity: base_quantity });
   }
-  return { today, lines, rows, unused: UNUSED_FIELDS[type].filter((field) => movement[field] != null) };
+  return { today, date, lines, rows, unused: UNUSED_FIELDS[type].filter((field) => movement[field] != null) };
 };
 
 // Goods that come in may need a balance row. A movement that is refused gets none, or its item could not be deleted any more.
@@ -105,13 +76,13 @@ return ctx.api.transaction(async () => {
     const movement = await Movement.findOne({ where: { id } });
     throw movement ? { code: 'ALREADY_POSTED', params: { document: movement.movement_number } } : { code: 'DOCUMENT_NOT_FOUND' };
   }
-  const { today, lines, rows, unused } = await read();
-  const overtaken = await postRows({ today, rows });
+  const { today, date, lines, rows, unused } = await read();
+  const overtaken = await postRows({ today, date, rows });
   if (unused.length) await Movement.update({ id, ...Object.fromEntries(unused.map((field) => [field, null])) });
   // The line hook has computed them as the line was saved. Only a unit that holds something else by now makes a difference (rule 3).
-  for (const { id, computed, ...line } of lines)
-    if (whole(line.base_units_per_unit) !== whole(computed.base_units_per_unit) || whole(line.base_quantity) !== whole(computed.base_quantity))
-      await Line.update({ id, ...computed });
+  for (const { line, base_units_per_unit, base_quantity } of lines)
+    if (whole(line.base_units_per_unit) !== whole(base_units_per_unit) || whole(line.base_quantity) !== whole(base_quantity))
+      await Line.update({ id: line.id, base_units_per_unit, base_quantity });
   return countAgainAnswer(overtaken);
 }, { require: true });
 `;
@@ -146,24 +117,10 @@ export const PostMovement = defineAction({
     'REASON_NOT_OF_TYPE',
     'NOTE_MISSING',
     'WAREHOUSE_MISSING',
-    'QUANTITY_NOT_ABOVE_ZERO',
-    'UNIT_NOT_OF_ITEM',
-    'TOO_MANY_DECIMALS',
-    'NOT_WHOLE',
-    'ROUNDS_TO_ZERO',
     'ALREADY_POSTED',
     'SAME_WAREHOUSE',
-    'NO_LINES',
-    'TOO_MANY_LINES',
-    'ITEM_INACTIVE',
-    'WAREHOUSE_INACTIVE',
-    'DATE_IN_FUTURE',
-    'BATCH_MISSING',
-    'BATCH_NOT_USED',
-    'BATCH_OF_ANOTHER_ITEM',
-    'BATCH_EXPIRED',
-    'BATCH_EXPIRED_SINCE',
+    ...LINE_REFUSALS,
     ...POSTING_REFUSALS,
   ),
-  body: postingBody(POST),
+  body: postingBody(LINE_CHECKS + POST),
 });
