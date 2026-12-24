@@ -153,6 +153,21 @@ const REFUSALS: Translated = {
   },
 
   BARCODE_UNKNOWN: { message: '第 {{line}} 行：没有物料或单位使用条码 {{barcode}}。' },
+  BARCODE_CONTRADICTS: {
+    message:
+      '第 {{line}} 行：条码 {{barcode}} 对应 {{item}}，单位 {{unit}}，而这一行写的是 {{named_item}}，单位 {{named_unit}}。请填写物料和单位，或只填写条码。',
+    reasons: {
+      base_unit: {
+        message:
+          '第 {{line}} 行：条码 {{barcode}} 对应 {{item}}，单位 {{unit}}，而这一行写的是 {{named_item}}，单位 {{named_unit}}。选择物料时会自动填入它的基本单位。如果应该是 {{unit}}，请在“单位”中填写，或另起一行只扫描条码，不选物料。',
+      },
+      item: { message: '第 {{line}} 行：条码 {{barcode}} 对应 {{item}}，而这一行写的是 {{named_item}}。请填写物料，或只填写条码。' },
+      unit: {
+        message:
+          '第 {{line}} 行：条码 {{barcode}} 对应 {{item}}，单位 {{unit}}，而这一行写的单位是 {{named_unit}}。请填写物料和单位，或只填写条码。',
+      },
+    },
+  },
   BARCODE_TAKEN: { message: '条码 {{barcode}} 已被 {{item}} 使用。' },
 
   GROUP_INSIDE_ITSELF: {

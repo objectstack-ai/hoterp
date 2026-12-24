@@ -80,18 +80,78 @@ describe('A draft movement', () => {
       await room.call('masterData', 'PATCH', `/data/erp_item/${room.idOf('DESK')}`, { barcode: '4006381333931' });
       await room.call('masterData', 'PATCH', `/data/erp_item_unit/${box.id}`, { barcode: '96385074' });
       const { id } = await receipt();
-      const scan = (barcode: string) => room.addLine(id, { barcode, quantity: 2 });
+      const scan = (barcode: string) => room.addLine(id, { scanned_barcode: barcode, quantity: 2 });
 
       const desk = await scan('4006381333931');
-      expect(await lineOf(desk.data.id ?? desk.data.record.id)).toMatchObject({ item: room.idOf('DESK'), unit: UNITS.piece, barcode: null });
+      expect(await lineOf(desk.data.id ?? desk.data.record.id)).toMatchObject({ item: room.idOf('DESK'), unit: UNITS.piece, scanned_barcode: null });
       const screws = await scan('96385074');
       const line = await lineOf(screws.data.id ?? screws.data.record.id);
-      expect(line).toMatchObject({ item: room.idOf('SCREW'), unit: UNITS.box, base_quantity: 400, barcode: null });
+      expect(line).toMatchObject({ item: room.idOf('SCREW'), unit: UNITS.box, base_quantity: 400, scanned_barcode: null });
       expect(await scan('0000')).toMatchObject({ status: 400, message: 'Line 3: no item or unit has the barcode 0000.' });
       // Scanning on a line that has an item already replaces it.
-      await room.editLine(line.id, { barcode: '4006381333931' });
+      await room.editLine(line.id, { scanned_barcode: '4006381333931' });
       expect(await lineOf(line.id)).toMatchObject({ item: room.idOf('DESK'), unit: UNITS.piece, base_quantity: 2 });
       expect(await room.addLine(id, { quantity: 1 })).toMatchObject({ status: 400, message: 'Line 3: choose an item, or scan its barcode.' });
+    });
+
+    it('with a barcode that says the same as the item and the unit beside it, or is refused', async () => {
+      const [box] = await room.rows('erp_item_unit', { item: room.idOf('SCREW'), unit: UNITS.box });
+      await room.call('masterData', 'PATCH', `/data/erp_item/${room.idOf('SCREW')}`, { barcode: '4012345000030' });
+      await room.call('masterData', 'PATCH', `/data/erp_item_unit/${box.id}`, { barcode: '4012345000900' });
+      const [ofPiece, ofBox] = [{ scanned_barcode: '4012345000030' }, { scanned_barcode: '4012345000900' }];
+      const SCREW = room.idOf('SCREW');
+      const DESK = room.idOf('DESK');
+      const { id } = await receipt();
+      const refused = (line: number, what: string) => ({ status: 400, message: `Line ${line}: ${what}, or only the barcode.` });
+      const inBaseUnit = 'Choosing an item fills in its base unit. If XBX is right, enter it under Unit, or scan on a new line without choosing the item.';
+      const saved = async (line: string) => {
+        const { item, unit, base_quantity, scanned_barcode } = await lineOf(line);
+        return [room.codeOf(item), unit, Number(base_quantity), scanned_barcode];
+      };
+
+      // A new line. What is named must fit, and what is not named comes from the barcode.
+      const enter = async (values: Record<string, unknown>) => {
+        const answer = await room.addLine(id, { quantity: 2, ...values });
+        return answer.ok ? saved((answer.data.record ?? answer.data).id) : answer;
+      };
+      expect(await enter({ item: 'SCREW', unit: UNITS.box, ...ofBox })).toEqual(['SCREW', UNITS.box, 400, null]);
+      for (const unit of ['box', 'Boxes', 'xbx', ' XBX '])
+        expect(await enter({ item: 'SCREW', unit, ...ofBox }), unit).toEqual(['SCREW', UNITS.box, 400, null]);
+      expect(await enter({ item: 'SCREW', ...ofBox })).toEqual(['SCREW', UNITS.box, 400, null]);
+      expect(await enter({ unit: UNITS.box, ...ofBox })).toEqual(['SCREW', UNITS.box, 400, null]);
+      expect(await enter({ item: 'SCREW', unit: UNITS.piece, ...ofBox })).toMatchObject({
+        status: 400, message: `Line 8: 4012345000900 is SCREW in XBX, but the line says SCREW in H87. ${inBaseUnit}`,
+      });
+      expect(await enter({ item: 'SCREW', unit: UNITS.box, ...ofPiece })).toMatchObject(
+        refused(8, '4012345000030 is SCREW in H87, but the line says SCREW in XBX. Enter the item and the unit'));
+      expect(await enter({ item: 'DESK', unit: UNITS.piece, ...ofPiece })).toMatchObject(
+        refused(8, '4012345000030 is SCREW in H87, but the line says DESK in H87. Enter the item and the unit'));
+      expect(await enter({ item: 'DESK', ...ofPiece })).toMatchObject(refused(8, '4012345000030 is SCREW, but the line says DESK. Enter the item'));
+      expect(await enter({ unit: UNITS.box, ...ofPiece })).toMatchObject(
+        refused(8, '4012345000030 is SCREW in H87, but the line says XBX. Enter the item and the unit'));
+
+      // A saved line. Only what is entered together with the barcode counts, not what the line had: that is a scan over it.
+      const line = (await room.draft({ type: 'receipt', to: 'MAIN', lines: [{ item: 'DESK', quantity: 2 }] })).lines[0];
+      const edit = async (values: Record<string, unknown>) => {
+        const answer = await room.editLine(line, values);
+        return answer.ok ? saved(line) : answer;
+      };
+      expect(await edit(ofBox)).toEqual(['SCREW', UNITS.box, 400, null]);
+      expect(await edit({ item: DESK, ...ofPiece })).toMatchObject(
+        refused(1, '4012345000030 is SCREW in H87, but the line says DESK in XBX. Enter the item and the unit'));
+      expect(await edit({ unit: UNITS.piece, ...ofBox })).toMatchObject({
+        status: 400, message: `Line 1: 4012345000900 is SCREW in XBX, but the line says SCREW in H87. ${inBaseUnit}`,
+      });
+      expect(await saved(line)).toEqual(['SCREW', UNITS.box, 400, null]);
+      expect(await edit({ item: SCREW, unit: UNITS.box, ...ofPiece })).toEqual(['SCREW', UNITS.piece, 2, null]); // nothing but the barcode is new
+      expect(await edit({ item: DESK, unit: UNITS.piece })).toEqual(['DESK', UNITS.piece, 2, null]);
+      // The grid sends only what has changed. The unit it fills in for a chosen item gives way, one that somebody typed does not.
+      expect(await edit({ item: SCREW, ...ofBox })).toEqual(['SCREW', UNITS.box, 400, null]);
+      const deskBox = await room.create('masterData', 'erp_item_unit', { item: DESK, unit: UNITS.box, base_units_per_unit: 4, barcode: '4012345000924' });
+      expect(await edit({ item: DESK, scanned_barcode: '4012345000924' })).toEqual(['DESK', UNITS.box, 8, null]);
+      expect(await edit({ item: SCREW, ...ofPiece })).toMatchObject(
+        refused(1, '4012345000030 is SCREW in H87, but the line says SCREW in XBX. Enter the item and the unit'));
+      await room.call('masterData', 'DELETE', `/data/erp_item_unit/${deskBox.id}`);
     });
 
     it('in a unit of its item, and is told their codes when it is another one', async () => {
