@@ -150,9 +150,13 @@ for (const [screen, use] of SCREENS) {
       for (const [at, name] of ['Yearly Inspection', 'Change the Blade', 'Battery'].entries()) await expect(plans.nth(at)).toContainText(name);
       await shot(page, `${screen}-coming-up`);
       await goTo(page, `${JOB}/view/calendar`);
-      // It opens on the month on a computer, and on today on a phone. What is planned for tomorrow is on the next day there.
+      if (desktop) await expect(page.getByRole('main').getByText('Overhaul').first()).toBeVisible(); // of tomorrow
+      else {
+        // It opens on the month or on the day, and only the day has room for words on a phone.
+        await page.getByRole('main').getByRole('combobox').filter({ hasText: /^(Day|Week|Month)$/ }).click();
+        await page.getByRole('option', { name: 'Day', exact: true }).click();
+      }
       await expect(page.getByRole('main').getByText('The blade guard rattles').first()).toBeVisible();
-      if (desktop) await expect(page.getByRole('main').getByText('Horn is silent').or(page.getByRole('main').getByText('Overhaul')).first()).toBeVisible();
       await shot(page, `${screen}-calendar`);
     });
 

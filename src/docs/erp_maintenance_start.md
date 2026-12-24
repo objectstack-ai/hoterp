@@ -101,7 +101,7 @@ Technicians and maintenance managers begin at **Maintenance → Overview** when 
 |---|---|
 | Overview | How many machines stand still, how many repairs are open and how many jobs are overdue. Press a number to see which. A job can be in two of them. |
 | My Maintenance Jobs | What is assigned to you and not finished: first the jobs of machines that stand still, under a heading of their own, then what is overdue, then by the day it is planned for. |
-| Calendar | The jobs by **Planned For**, for everybody or one person. A phone shows one day at a time. |
+| Calendar | The jobs by **Planned For**, for everybody or one person. On a phone choose **Day**, because a month has no room for words there. |
 | Coming Up | The plans by the day they are due next, also those that have no job yet. |
 | Equipment | The machines. The page of a machine says since when it stands still, how long and by whom it is under warranty, and what is not finished. Its plans, past jobs, standstills and parts are beside it. |
 
