@@ -7,7 +7,8 @@ and is told what runs low.
 
 The numbers these rules must produce are in [`examples.md`](examples.md). A second session worked them out from the rules alone and
 got the same numbers; the points it found unclear are settled in the rules below. The design was then analysed by Fable, as every
-design is; what it found was measured and settled here.
+design is; what it found was measured and settled here. A second analysis before the first release, on 2026-12-24, asked what a
+customer's ledger would make impossible to change later; rules 16, 17, 20, 22a and 23, the reasons and the states come from it.
 
 **Read for this design:** ERPNext source (version 17 development branch, December 2026), Odoo Community source, Microsoft BCApps
 source and its design documentation. Rules are written here in our own words. A session that writes code works from this file and
@@ -45,14 +46,18 @@ Units are the platform's (`unitConfig`, `sys_unit`), never free text. Conversion
 
 | Object | What it holds |
 |---|---|
-| `erp_stock_movement` | number, type (receipt, issue, transfer), reason, date, from warehouse, to warehouse, supplier or customer (optional), their document number (optional), note, attachments, status, the movement it reverses |
+| `erp_stock_movement` | number, type (receipt, issue, transfer), reason, date, from warehouse, to warehouse, supplier or customer (optional), their document number (optional), note (required for the reason *other*), attachments, status, the movement it reverses |
 | `erp_stock_movement_line` | item, barcode (only to enter an item, always saved empty), batch, quantity, unit, base units per unit as they were at posting, base quantity (computed), unit cost (receipts only, optional) |
 | `erp_stock_count` | number, warehouse, item group (optional, narrows what is loaded), counted at (optional, for a paper sheet), note, status |
-| `erp_stock_count_line` | item, barcode (as on a movement line), batch, counted quantity, counted on (set when the quantity is first saved, read-only), quantity in the system at counting time, difference (computed). The last two are shown to managers only. One line per item and batch |
+| `erp_stock_count_line` | item, barcode (as on a movement line), batch, counted quantity, counted on (set when the quantity is first saved, read-only), quantity in the system at counting time (written by Work Out Differences and by Post), difference (computed from the two). The last two are shown to managers only. One line per item and batch |
 | `erp_stock_closing` | closed through (a date), note. A list that is only added to; the newest row is the one in force |
 
-Reasons for a receipt: purchase, returned, opening stock, found, other. For an issue: sale, returned to supplier, own use, sample,
-scrap, other. A transfer has none. *Opening stock*, *found* and *scrap* correct what the system holds, so only a manager posts them.
+Reasons for a receipt: purchase, returned by customer, made, opening stock, found, other. For an issue: sale, returned to supplier,
+used in making, own use, sample, scrap, other. A transfer has none. *Opening stock*, *found*, *scrap* and *other* are
+**corrections**: they put right what the system holds, so only a manager posts them, and *other* needs a note that says what it was.
+*Made* and *used in making* are for what a workshop produces and the material it takes; stage 4's documents write the same two.
+
+Movements and counts are numbered with six digits, `SM-000001` and `SC-000001`, because lists sort a number as text.
 
 A draft can be saved once it has its type, the warehouses that type needs, and a reason if it is a receipt or an issue; everything
 else is checked at posting. A line without a unit is in the item's base unit. The system numbers the lines, 1, 2, 3 in the order
@@ -67,7 +72,7 @@ Unit cost is per unit of the line, in the organization's own currency, with at m
 | Object | What it holds |
 |---|---|
 | `erp_stock_ledger` | date, item, warehouse, batch, signed quantity in the base unit, that unit, reason (*count* and *transfer* where a document has none), its source (object, record, line, line number and document number), the row it reverses, who posted it and when |
-| `erp_stock_balance` | item, warehouse, batch, on-hand quantity, its unit. One row for each combination |
+| `erp_stock_balance` | item, warehouse, batch, on-hand quantity, its unit, when it was last counted and by which count, and since when it is to be counted again (rule 22a). One row for each combination |
 
 The ledger is the truth and the balance is its sum, kept so that a check against stock is one read. The balance has a unique index
 on item, warehouse and a `batch_key` text that holds the batch's id, or `-` for an item without batches, because an empty value
@@ -80,8 +85,9 @@ so every sum of the ledger or of what is on hand is grouped by item or finer and
 A ledger row stores no running balance and no money. Its source is written as object and record, not as one lookup per document
 type, so that later stages add documents without adding columns to the ledger. The posting time is taken after the balance rows of
 the document are written, so for one balance row the order of posting time, document number and line number is the order in which
-stock changed; stage 3 values stock in that order. The ledger has indexes for its two frequent questions: item, warehouse and batch
-by date, and the rows of one document.
+stock changed, as exactly as the clocks of a company's servers agree. A later stage may use that order within one day, never
+across days. The ledger has indexes for its two frequent questions: item, warehouse and batch by date, and the rows of one
+document.
 
 ## Document states
 
@@ -89,12 +95,13 @@ by date, and the rows of one document.
 |---|---|---|---|
 | | save | draft | clerk, manager |
 | draft | Post | posted | movement: clerk, manager. Count: manager |
-| posted | Reverse (a movement that is not itself a reversal) | reversed, and a new posted movement with the opposite lines | manager |
+| posted | Reverse a movement | reversed, and a new movement with the opposite lines and the status *reversal* | manager |
 | draft | delete | gone | see the role table |
 
-A posted or reversed document and its lines cannot be edited or deleted by anyone. A reversing movement cannot itself be reversed;
-enter the movement again. A posted count is not reversed; count again. **Copy** makes a new draft from any movement, so that one
-wrong line in a long document does not mean typing it again.
+A document that is posted, reversed or a reversal, and its lines, cannot be edited or deleted by anyone. *Posted* therefore always
+means "in force": whoever adds up posted movements counts neither a movement that was taken back nor the one that took it back. A
+reversal cannot itself be reversed; enter the movement again. A posted count is not reversed; count again. **Copy** makes a new
+draft from any movement, so that one wrong line in a long document does not mean typing it again.
 
 ## Rules
 
@@ -140,16 +147,19 @@ unit, never by the database's collation.
 15. A batch-tracked item needs a batch on every line, and an item that is not tracked takes none. The batch belongs to the line's
     item.
 16. A batch can be used through its expiry date, compared with the document's date. After it, the batch is refused on an issue
-    unless the reason is scrap or returned to supplier. Receiving, moving, counting and reversing it stay possible.
+    unless the reason is scrap or returned to supplier. Receiving, moving, counting and reversing it stay possible. Once today is
+    after the expiry date, an issue dated back to when the batch was still good is posted only by someone who may post corrections,
+    again unless the reason is scrap or returned to supplier.
 17. **Fill in batches** on a draft issue or transfer splits a line that has no batch: earliest expiry first, then batches without
-    expiry. Equal ones go by the earliest date of any ledger row of the batch with a quantity above zero, in any warehouse, whatever
-    wrote it and reversed or not, then by batch number. Batches that have expired on the document's date are left out. It uses the
-    stock on hand now, less what the lines of the same draft that name a batch take; other drafts reserve nothing. Lines without a
-    batch are taken in order of line number. A line that breaks rule 1 or 2, a line of an item without batches, and a line for which
-    no stock is left stay exactly as they were, without an error. Otherwise the base quantity is computed once by rule 2 and the
-    line is replaced by one line per batch in the base unit and last, for what stock cannot cover, a line without batch in the base
-    unit, which posting refuses. The first of them keeps the line's number, the others get the next numbers of the document, and no
-    other line changes its number. A line that names a batch takes its base quantity by rule 2, or nothing if it breaks rule 1 or 2.
+    expiry. Equal ones go by the earliest date of any ledger row of the batch with a quantity above zero, in any warehouse,
+    whatever wrote it and reversed or not, then by batch number. Batches that have expired on the document's date or by today are
+    left out. It uses the stock on hand now, less what the lines of the same draft that name a batch take; other drafts reserve
+    nothing. Lines without a batch are taken in order of line number. A line that breaks rule 1 or 2, a line of an item without
+    batches, and a line for which no stock is left stay exactly as they were, without an error. Otherwise the base quantity is
+    computed once by rule 2 and the line is replaced by one line per batch in the base unit and last, for what stock cannot cover,
+    a line without batch in the base unit, which posting refuses. The first of them keeps the line's number, the others get the
+    next numbers of the document, and no other line changes its number. A line that names a batch takes its base quantity by rule
+    2, or nothing if it breaks rule 1 or 2.
 
 **Reversing**
 
@@ -157,8 +167,8 @@ unit, never by the database's collation.
     original's ledger rows with the opposite sign and does not convert again: it has one line per line of the original, with the
     same line number, item and batch, the base quantity as its quantity and no unit cost. It keeps the original's type and reason; a
     transfer's has the two warehouses swapped. Each of its ledger rows mirrors one row of the original (same line number, warehouse
-    and batch, opposite quantity) and names it. It follows rules 6, 13 and 14, so a receipt whose goods have been used cannot be
-    reversed.
+    and batch, opposite quantity) and names it. It follows rules 6, 13 and 14, so a receipt cannot be reversed while less than
+    its quantity is on hand.
 
 **Counting**
 
@@ -168,25 +178,39 @@ unit, never by the database's collation.
     item and batch has one line in a count. Once a line has a counted quantity, the warehouse of the count cannot change. A line
     does not move to another count.
 20. The quantity in the system is what the system held at counting time: the moment the counted quantity was first saved, or the
-    document's *counted at* when the count was written on paper and entered later. Correcting a quantity keeps the moment. To count
-    again, the quantity is emptied and saved, and the next entry takes a new moment; where *counted at* is set, it is changed or
-    cleared first. What was posted by then, that moment included, counts, whatever date it carries. It is worked out from the ledger
-    when the count is posted; the number on the line is for reading only, and only managers see it, so that nobody counts towards
-    it.
+    document's *counted at* when the count was written on paper and entered later. Correcting a quantity keeps the moment. To
+    count again, the quantity is emptied and saved, and the next entry takes a new moment; where *counted at* is set, it is
+    changed or cleared first. What was posted by then, that moment included, counts, whatever date it carries. It is worked out
+    from the ledger when the count is posted; the number on the line is for reading only, and only managers see it, so that nobody
+    counts towards it. Before that, **Work Out Differences** on a draft count writes it on every counted line, as Post would, and
+    posts nothing, so that a manager sees what a count will change and can send a line back to be counted again. It is for whoever
+    may post the count. It keeps steps 1 to 4 of the order of writes and changes only the numbers on the lines; where Post would
+    refuse by rule 22 or 23, it writes them all the same and its answer names the lines. The difference is always the counted
+    quantity less that number. A line loses the number when its quantity is emptied or its item or batch changes, and every line
+    does when *counted at* changes. Post works everything out anew and alone decides.
 21. Posting a count adds the difference between counted and system quantity to what is on hand now. Goods that move before or after
     the counting are therefore neither lost nor taken twice. A line left empty was not counted and is skipped: at posting only rules
     10 and 19 apply to it. 0 means none were there. A difference of zero writes no ledger row. A count without any counted line is
     refused.
-22. A count is also refused, naming the lines to count again, when since the counting time of a line its item and batch were touched
-    in that warehouse by another count, by a reversal, by a movement with the reason opening stock, found or scrap, or by a movement
-    posted on a later day than its own date and dated on or before the day of counting. Each of these may already be part of what
-    was counted. Touched means a ledger row posted after the counting time; a count that found no difference wrote none and touches
-    nothing. An ordinary movement of the same day is taken as having happened when it was posted, so the count page lists the
-    warehouse's draft movements and asks to post them before counting. A count is also refused while the platform's today is another
-    day than today in the time zone of rule 12, and the message asks for the zone to be set in Settings.
-23. A difference that would make stock negative, now, or at the end of the count's day or of any later day (rule 14), refuses the
-    count and names the lines to count again. A count is dated the day it is posted, or the day of *counted at*, and rules 13 and 14
-    apply to it.
+22. A count is also refused, naming the lines to count again, when since the counting time of a line its item and batch were
+    touched in that warehouse by another count, by a reversal, by a correction, or by a movement posted on a later day than its
+    own date and dated on or before the day of counting. Each of these may already be part of what was counted. Touched means a
+    ledger row posted after the counting time; a count that found no difference wrote none and touches nothing. An ordinary
+    movement of the same day is taken as having happened when it was posted, so the count page lists the warehouse's draft
+    movements and asks to post them before counting. A count is also refused while the platform's today is another day than today
+    in the time zone of rule 12, and the message asks for the zone to be set in Settings.
+    **22a.** A posted count can also be overtaken. The balance keeps when its goods were last counted and by which posted count;
+    posting a count writes this also for a line without a difference. A movement that is not a reversal, entered late (posted on a
+    later day than its own date) and dated on or before the day of that counting, and a reversal of a movement that itself was
+    posted by the time of that counting, may already be part of what was counted. Both are posted all the same, because the
+    document has to be right. They mark the balance *to be counted again* from the moment of their posting; a mark that is there
+    stays. The answer names the goods and the count, and Home lists them, also at zero on hand, until a line that was counted
+    after the mark was set is posted, with or without a difference. A correction posted on its own day does not mark anything:
+    whoever writes goods off after a count decides whether the count had already missed them, and the manual says so.
+23. A difference that would make stock negative, now, or at the end of the line's day or of any later day (rule 14), refuses the
+    count and names the lines to count again. Each line is dated the day it was counted: the day of *counted at*, or else the day
+    its quantity was first saved, in the time zone of rule 12. A count may be posted later, and rules 13 and 14 apply to each line
+    with its date.
 
 **Running low**
 
@@ -213,7 +237,7 @@ Four permission sets, assigned through positions. "Read" of an object includes i
 | Customers, suppliers | | read | read | read, create, edit |
 | On hand | read | read | read | read |
 | Ledger | | read | read | |
-| Movements | | read, create, edit drafts, delete own drafts, post except the reasons opening stock, found and scrap | the same, delete any draft, post every reason, reverse | |
+| Movements | | read, create, edit drafts, delete own drafts, post except corrections, and except an issue of a batch that has expired by today with another reason than returned to supplier | the same, delete any draft, post every reason, reverse | |
 | Unit cost on a receipt line | | not shown | read, write | |
 | Counts | | read without the system's quantity and the difference, create, enter quantities | everything, delete any draft, post | |
 | Closing | | read | read, create | |
@@ -227,7 +251,7 @@ Four permission sets, assigned through positions. "Read" of an object includes i
 - A fifth set, *Sees costs*, adds reading and writing the unit cost and nothing else, for a company whose clerks enter it.
 - Nobody, an administrator of any kind included, can write a ledger row or a balance, or set a document's status, other than through
   the actions. This is declared: the ledger is `managedBy: 'append-only'`, the balance `managedBy: 'engine-owned'`, the status
-  `readonly: true`, and `closedStates` closes posted and reversed documents with their lines.
+  `readonly: true`, and `closedStates` closes posted and reversed documents and reversals, with their lines.
 - An action's body runs with the system's rights, so each one checks for itself what the platform would check for a person: that the
   caller can read the document and everything named by a parameter, that the caller holds the capability the document's type and
   reason need, and that all of it belongs to the caller's organization. The review of a posting card goes through this list.
@@ -240,7 +264,8 @@ Four permission sets, assigned through positions. "Read" of an object includes i
 - **On hand** hides combinations at zero, and shows item, warehouse, batch, expiry and quantity with its unit.
 - **Item page:** stock by warehouse and batch, recent ledger rows, units, reorder levels.
 - **Stock on a past date:** the ledger summed up to a chosen date, by item and warehouse.
-- **Home:** what runs low, drafts waiting, batches that expire within 30 days, counts waiting to be posted.
+- **Home:** what runs low, drafts waiting, batches that expire within 30 days, counts waiting to be posted, goods to be counted
+  again.
 - Receiving, issuing and counting work on a phone. A movement line and a count line have a barcode field: on saving, a scanned or
   typed code replaces the line's item and, on a movement, its unit with the unit the code belongs to (the base unit for the item's
   own code), and the field is saved empty. A count line stays in the base unit whichever code was scanned. An unknown code is
@@ -316,8 +341,9 @@ the ones that read the ledger: rules 13, 14, 20 and 22.
    *counted at*) is made on what is read here, never on what was read before step 1. Add the lines up per balance row, and sort the
    rows it will change, of both warehouses in a transfer, by their record id. A lost deadlock costs the user the document and shows
    a database sentence, and the platform does not retry it.
-3. Write each balance row on condition that its quantity is still the one read. If not, read it again and try again, at most 100
-   times: each failed try means that someone else's posting succeeded.
+3. Write each balance row on condition that its quantity and its last counting are still the ones read, with the mark of rule 22a
+   where it applies. A count writes the balance row of every counted line. If a condition does not hold, read the row again and
+   try again, at most 100 times: each failed try means that someone else's posting succeeded.
 4. Only now read the ledger and the closing date for rules 13, 14, 20 and 22, and roll everything back if one is broken or if the
    items, read again, no longer allow a ledger row to be written: another base unit, another batch tracking, or fewer decimals than
    its quantity has. Decimals raised meanwhile do not matter. Nobody else can change these balance rows any more.
@@ -329,17 +355,18 @@ answer stays right. Only when there is none are its balance rows written in the 
 ledger looked at again, so that the change waits for a posting under way. The posting reads these three again in step 4.
 
 Some things that happen in the same instant are let through, and are accepted. Beside a posting: a closing is entered, a warehouse
-is made inactive, and rule 4's three values are changed on an item that has no ledger row yet, while a balance row is being created
-for it. Beside each other: one barcode is given to an item and to a unit of an item; a scan then finds the item. Or two people each
-make one item group the parent of the other's; whatever walks the groups stops at a group it has already seen.
+is made inactive, and rule 4's three values are changed on an item that has no ledger row yet, while a balance row is being
+created for it. Beside each other: one barcode is given to an item and to a unit of an item; a scan then finds the item. Or two
+people each make one item group the parent of the other's; whatever walks the groups stops at a group it has already seen.
 
 ## Built from metadata
 
 HotERP adds no plugin and no route. Objects, views, permissions, validations and the app are declared. Only posting, reversing,
-filling in batches, loading a count and the hourly check are action or job bodies, because no declaration expresses them. Rules 4, 8
-(a line's change writes to its document), 11 and 20 (the moment of counting) and the barcode field are validations or short hooks.
-The notice of rule 25 is a flow that runs when the check creates an `erp_low_stock_notice` row. What the platform lacks is asked of
-the platform, under the topic [#44151](https://github.com/objectstack-ai/objectstack/issues/44151):
+filling in batches, loading a count, working out its differences and the hourly check are action or job bodies, because no
+declaration expresses them. Rules 4, 8 (a line's change writes to its document), 11 and 20 (the moment of counting) and the
+barcode field are validations or short hooks. The notice of rule 25 is a flow that runs when the check creates an
+`erp_low_stock_notice` row. What the platform lacks is asked of the platform, under the topic
+[#44151](https://github.com/objectstack-ai/objectstack/issues/44151):
 
 | Missing in the platform | In stage 1 |
 |---|---|
@@ -371,9 +398,10 @@ targets, not measurements.
 1. Stock can never go negative. Some products allow it by a setting; it hides mistakes and makes costs unreliable.
 2. Movements may be dated back until the period is closed, with a check of every day since.
 3. A count corrects by the difference at counting time and does not overwrite the balance. When something else may have corrected
-   the same goods since, it asks for a new count.
-4. Only a manager reverses a movement, posts a count, or posts opening stock, found goods and scrap.
-5. An expired batch can only be scrapped or sent back to its supplier.
+   the same goods since, it asks for a new count. When a movement entered late or a reversal comes after the count was posted, it
+   asks for one too.
+4. Only a manager reverses a movement, posts a count, or posts a correction: opening stock, found goods, scrap and *other*.
+5. An expired batch can only be scrapped or sent back to its supplier. A manager can still enter what left while it was good.
 6. No serial numbers, bins or goods in transit yet.
 7. Cost is recorded on receipts when known, and valued from stage 3. Stock clerks do not see it unless they are given *Sees costs*.
 8. The whole product is one package.
