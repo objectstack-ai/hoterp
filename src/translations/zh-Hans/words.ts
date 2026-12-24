@@ -75,7 +75,7 @@ export const ORDER_LINE = {
   warehouse: { label: '仓库', help: '留空时自动填入订单的仓库。服务没有仓库。' },
   confirmed: { label: '已确认' },
   unit_changed: { label: '单位已变更' },
-  price: { label: '价格', help: '本行一个单位的价格，不含税，按订单币种。' },
+  price: { label: '价格', help: '本行一个单位的价格，不含税，按订单币种。改价格或折扣时，已发货或已收货但还没开票的数量也按新的算。只想改剩余部分的价格，请另加一行。' },
   discount: { label: '折扣' },
   amount: { label: '金额' },
   ordered_quantity: { label: '订购数量', help: '订单最近一次确认时本行的数量。' },
