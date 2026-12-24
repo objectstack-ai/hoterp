@@ -14,8 +14,9 @@ You host it yourself, on PostgreSQL. The whole application is readable definitio
 
 [What works today](#what-works-today) · [Try it](#try-it) · [Install it](#install-it-for-your-company) · [Roadmap](docs/ROADMAP.md) · [Contribute](#contribute)
 
-**Version 0.2.0** is the first release. It covers stock, and you can run your stock on it. Purchasing and sales are being built and come
-next; see the [changelog](CHANGELOG.md) for what each version brings.
+> **No version is released yet.** Stock is finished and accepted. Its release waits for a new version of the platform, because today a
+> number such as 1.05 that is typed into a table of lines can be stored as 15. Until then HotERP is for trying, not for running your
+> business on it. Purchasing and sales are being built and come next.
 
 ![The On Hand list of a furniture maker: each item with its code, warehouse, quantity and unit, and the batch and expiry date where the item has them.](docs/images/on-hand.png)
 
@@ -62,7 +63,7 @@ It works the same on a phone:
 You need [Node.js](https://nodejs.org) 22 and [pnpm](https://pnpm.io) 10.15 or later.
 
 ```bash
-git clone --branch v0.2.0 https://github.com/objectstack-ai/hoterp.git
+git clone https://github.com/objectstack-ai/hoterp.git
 cd hoterp
 pnpm install
 pnpm dev
@@ -85,11 +86,13 @@ HotERP looks for what runs low at every full hour. The development server does s
 
 ## Install it for your company
 
-You need Docker. Get a released version, create the secrets, then start HotERP with its own PostgreSQL. ⛔ Not the branch `main`: the next
-version is being built there.
+⚠️ Until the first release this is for evaluation: `main` holds what is being built, and nobody promises that your data survives an update
+from one commit to the next.
+
+You need Docker. Get HotERP, create the secrets, then start it with its own PostgreSQL.
 
 ```bash
-git clone --branch v0.2.0 https://github.com/objectstack-ai/hoterp.git
+git clone https://github.com/objectstack-ai/hoterp.git
 cd hoterp
 (umask 077; printf 'POSTGRES_PASSWORD=%s\nOS_AUTH_SECRET=%s\nOS_SECRET_KEY=%s\n' \
   "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" > .env)
@@ -102,8 +105,8 @@ docker compose up -d      # http://localhost:8080/_console/
   `OS_BASE_URL=http://erp.example.lan:8080`. Without it, sign-in works only at `http://localhost:8080`.
 - **An empty start.** An installation of your own begins without the demo company. The image sets `NODE_ENV=production`. Do not change it:
   any other value loads the demo company into an empty database.
-- **Backup and update.** [Back up](https://hoterp.ai/docs/run/backup) every day, and before every [update](https://hoterp.ai/docs/run/update). Your data
-  stays; the [changelog](CHANGELOG.md) says what a new version asks of you.
+- **Backup and update.** [Back up](https://hoterp.ai/docs/run/backup) every day, and before every [update](https://hoterp.ai/docs/run/update). The
+  [changelog](CHANGELOG.md) says what a new version asks of you.
   ⚠️ `docker compose down -v` deletes all data.
 
 Then, before anything is posted:
@@ -135,7 +138,7 @@ claude mcp add --transport http hoterp http://localhost:4002/api/v1/mcp    # the
 
 | Stage | State |
 |---|---|
-| Stock | released, version 0.2.0 |
+| Stock | finished, released with the next version of the platform |
 | Purchasing and sales | being built |
 | Receivables and payables, costs and margin | designed |
 | Production | designed |

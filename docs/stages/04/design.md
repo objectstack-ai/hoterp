@@ -93,7 +93,7 @@ litre.
 |---|---|
 | `erp_item`, new field | shelf life in days (optional), for the batches we make |
 | `erp_work_center` | code (unique), name, hourly rate (optional, seen with *Sees costs* only), note, active. A place, a machine or a group of people where an operation is done |
-| `erp_bill_of_materials` | item (the product), the item's code (a copy to sort by, as in stage 1), version (1, 2, 3 per item, given by the program), makes (a quantity of the product), may make more by (a percentage, 0 by default), note, attachments, status |
+| `erp_bill_of_materials` | item (the product), the item's code (a copy to sort by, as in stage 1), version (1, 2, 3 per item, given by the program), its name (*DESK · 1*, stored by the system, for lists and for the import of lines), makes (a quantity of the product), may make more by (a percentage, 0 by default), note, attachments, status |
 | `erp_bill_of_materials_line` | item, quantity, unit, base units per unit, base quantity, waste (a percentage, 0 by default), how it is taken (*when reported* or *by hand*), the operation that uses it (optional) |
 | `erp_bill_of_materials_operation` | number (10, 20, 30), name, work center, setup minutes, minutes for the quantity the bill makes, reported yes/no, instructions, attachments |
 
@@ -159,21 +159,24 @@ stage 1. A reversal cannot be reversed.
      Activate, with one difference, as on every document: a unit that the item does not have is refused when it is entered, but one that
      the item has lost since stays on the line, and on a copy of it, and only the first Activate of the version refuses it.
 102. **Activate** makes this version the active one and retires the one that was; an item never has more than one active version. Several
-     at once are carried out one after the other. The first Activate of a version computes the base quantity of every line and keeps it,
+     at once are carried out one after the other, by item code and version; the first that is refused ends it, and the answer names it and
+     how many are active; those stay active. The first Activate of a version computes the base quantity of every line and keeps it,
      whatever a unit holds later. A retired version can be activated again, which computes nothing. Refused: a version that is active
      already, an inactive product or component, one whose base unit is no longer the one stored, at the first Activate a line whose unit
      the item no longer has, no line or more than 200, more than 50 operations, two operations with one number, a line whose operation is
      not a reported one of this bill, an item with batches that is taken *when reported* (rule 116), and a bill that comes back to its own
      product when the active bills of its components, of their components and so on are followed.
 103. Active and retired bills are not edited. **New Version** copies one into a draft with the next version number of the item; on a draft
-     it is refused, because a draft can be edited. Changing a bill changes no work order that exists.
+     it is refused, because a draft can be edited. Attachments stay with the version they were added to, and the answer says so when there
+     are any: an old drawing must not pass for the new one. A draft whose product is changed takes the next number of the new product. Changing a bill changes no work order that exists.
 
 ### Work orders
 
 104. A new work order takes the active bill of its product, or another version that Production chooses among those that were activated.
      Saving it for the first time copies the lines and operations, and Production can change, add and delete them on the draft. Another
-     bill chosen later changes nothing until **Load Bill** is pressed, which on a draft that was never released replaces them by those of
-     its bill and also takes what that bill makes and *may make more by*. Without a bill it is refused. The product of an order does not
+     bill chosen later changes nothing until **Load Bill** is pressed, which on a draft that was never released replaces both by those of
+     its bill, the materials numbered 1, 2, 3 again, and also takes what that bill makes and *may make more by*. Without a bill *Load Bill* is refused. On a new order *may make more by*
+     may be left empty and then takes the bill's, or 0 without a bill; a 0 that was typed stays 0. The product of an order does not
      change once the order is saved: a draft for the wrong product is deleted and a new one made. An order that has been released keeps
      its bill too. What the bill makes is not changed on an order by hand, and stays as it was when the bill is emptied; *may make more
      by* can be changed. An order made without a bill is possible for a single job: its materials are entered by hand, for a bill that
@@ -187,7 +190,7 @@ stage 1. A reversal cannot be reversed.
      materials and work centers are active; when an order is released again, only its new lines and the product's warehouse are checked
      for that, and on a reopened order an inactive warehouse or work center is refused when it is entered. The quantity of a material is
      zero or more. There are 0 to 200 materials and at most 50 operations with different numbers. An order without operations gets one,
-     number 10, *Make*. The last operation by number is always reported. The operation of a material is a reported one of this order. A
+     number 10, *Make*, in the company's language. The last operation by number is always reported. The operation of a material is a reported one of this order. A
      material with batches is issued by hand. Both dates may be empty; the due date is not before the start. A material may be the product
      itself, to rework finished goods, but only by hand. Materials that are short do not stop Release: its answer names them, and says so
      if the order has no materials at all.
@@ -246,7 +249,8 @@ stage 1. A reversal cannot be reversed.
 113. **Return** on a released order makes a draft return for the order's warehouse for materials, with a line for each material and batch
      of which more was issued than returned, and that quantity in it, less what other draft returns for the order hold of it (a line
      without a material counts as in rule 112), to be lowered or deleted. Nothing left, no draft: the user is told which drafts hold it,
-     or that nothing is out. Taken materials can be returned too, on lines added by hand. After every posting, no material and no batch of
+     or that nothing is out. An order that names no warehouse for materials gets one draft for each warehouse its materials name, as in
+     rule 112. Taken materials can be returned too, on lines added by hand. After every posting, no material and no batch of
      it is ever used less than zero.
 
 ### Reporting
@@ -288,12 +292,13 @@ stage 1. A reversal cannot be reversed.
      exists is taken as it is, but one without any ledger row, reversed rows and their reversals left out, is dated as if it were new, and
      the answer names an expiry that this replaced; for an item without a shelf life the expiry that the batch has stays. Two orders
      may report into one batch. A report without good pieces makes no batch, whatever number it has. A batch number typed for an operation
-     that is not the last, or for a product without batches, is refused.
+     that is not the last, or for a product without batches, is refused. A number of blanks counts as none.
 119. **Start** on an operation notes that this person begins now: it makes a draft report. A person has at most one such draft for an
      operation; a second Start changes nothing and says so, and **Stop** deletes the draft. **Report** on an operation asks for good,
      scrapped, reason, minutes, and for the last operation the batch number, and posts at once; it completes the person's started draft if
      there is one, dated the day of Report. Minutes left empty are the time since Start in whole minutes, rounded half up, or zero without
-     Start. If that is more than 720, the minutes have to be typed. Drafts hold nothing. Reports can also be entered as documents, for a
+     Start. If that is more than 720, the minutes have to be typed. *Post* on a started draft completes it in the same way, but keeps the
+     date of the document. A reason without anything scrapped is taken off. Drafts hold nothing. Reports can also be entered as documents, for a
      shop that collects them on paper.
 
 ### Reversing and dates
@@ -345,8 +350,8 @@ stage 1. A reversal cannot be reversed.
      orders from it.
 128. **Make** makes draft work orders for items that have an active bill, one for each line, into the line's warehouse:
      - on ticked reorder levels with the suggestion, worked out anew when the button is pressed, less what drafts already ask for that
-       item and warehouse: work orders never released, draft requests, and lines of purchase orders never confirmed that name no request
-       line;
+       item and warehouse: work orders never released, draft requests, and purchase order lines never confirmed that name no request
+       line, as rule 47 counts them;
      - as **Make What Is Missing** on a sales order and on a live work order: what is open or still needed, less what is reserved for
        the line and what is free (shared as in rule 36), less what live purchase orders and requests for the line will still bring,
        less open on live work orders for the line and the quantity of those never released. The draft names the line it is for. Its
@@ -424,7 +429,8 @@ the person has the set that sees them.
 - The quantities, states and numbers that this stage computes are written by the actions and hooks only, never by a person, an
   administrator included. A report writes stock with the rights of the action, which checks the person, the organization and every
   record a parameter names, as in stage 1.
-- *HotERP Administrator* holds the new sets too. Work orders, reports and issues are exported by Production.
+- *HotERP Administrator* holds the new sets too. Work orders, reports and issues are exported by Production, and by the stock
+  manager what that position reads of them, as in stage 1.
 - A bill is a recipe, so few may read it. Everybody else sees the materials, instructions and drawings of work orders.
 
 ## Screens
@@ -440,15 +446,19 @@ the person has the set that sees them.
   for them.
 - **Work order page:** progress by operation, materials with planned, used, still needed and owed, issues, reports. Buttons: Release,
   Issue, Return, Check Materials, Change Dates, Finish. With 4C what it cost so far.
-- **Check Materials** shows for each material what is still needed, what is there for it and what is short. **Short
-  materials** does the same over all released orders, by item and warehouse. Both are worked out when they are opened.
+- **Check Materials** shows for each material what is still needed, what is there for it and what is short. **Short materials**
+  does the same over all released orders, by item and warehouse, and has the same rights. Both are worked out when they are opened.
 - **Item page:** its bills, the bills it is used in, open work orders. **Batch page:** *Where did it go*, *What is in it*.
-- **Home:** work orders that start or are due this week, late ones, reopened ones, those ready to finish, those with nothing posted for
-  14 days, those that owe materials, scrap of the last 30 days by reason.
+- **Production Overview**, first under Production: work orders that start or are due this week, late ones, reopened ones, those
+  ready to finish, those with nothing posted for 14 days, those that owe materials, scrap of the last 30 days by reason. Home
+  stays as stage 1 made it, for the reason stage 2 gives. After sign-in whoever plans production sees this page first, and the
+  people of *Shop Floor* see *To do*.
 - **Report:** used against planned, for finished work orders: materials and minutes.
 - **To print:** the job sheet (product, quantity, operations with instructions, materials) and a picking list for the materials.
 - Issuing works on a phone as in stage 1: a scanned barcode picks the material.
-- The platform's import loads bills with their lines and operations, and work centers. Bills are activated from the list.
+- The platform's import loads work centers, and bills in three files, because an import fills one kind of record: the bills,
+  then their operations, then their materials. The two name the bill as `DESK · 1`, its item's code and its version; that name
+  is stored, and written again when the item's code changes. Bills are activated from the list.
 - Release, Issue, Report, Finish and the two batch lists are offered to an AI agent through MCP as in stage 1.
 - **Manual:** also what to do with a job that is half done on the first day (an order for what is still to make), and with a wrong
   report whose goods are sold (a stock movement, by a manager).
@@ -544,12 +554,10 @@ Details and conditions are in [`trials.md`](trials.md).
 
 1. The document's own status, on condition of the old one. *Make* on reorder levels has no document yet: it takes the ticked levels first,
    sorted by id, as *Order* does in stage 2.
-2. The documents behind it: purchase orders, purchase requests and sales orders as in stage 2, then work orders, the one another is made
-   for before the other and otherwise by id. Rule 126 refuses rings, in which that order would contradict itself. Two orders linked and
-   released at the same moment can still close one; then of two reports at once one may be refused by the database, and it can be posted
-   again. An issue, a return, a report and every reversal takes its work order by a write that changes nothing, on condition that it is
+2. The documents behind it: purchase orders, purchase requests and sales orders as in stage 2, then work orders. Who takes
+   several, also those that another one is made for, reads first which they are and takes them sorted by id. An issue, a return, a report and every reversal takes its work order by a write that changes nothing, on condition that it is
    released. A report whose order names a sales order line or another order's material (4B) reads that beforehand, takes the sales order,
-   then the work order it is made for, then its own, without a condition on the other one, reads the link again, and starts over if it has
+   then the work order it is made for and its own, the lower id first, without a condition on the other one, reads the link again, and starts over if it has
    changed, at most three times, after which the user is asked to try again. Then the document, the order, its operations and materials
    are read again and checked, and only now is it decided on which material a line without one goes (rule 110).
 3. The balance rows and, with stage 2, the lock rows, in one list sorted by id: materials and product together. A report that reserves
@@ -559,7 +567,12 @@ Details and conditions are in [`trials.md`](trials.md).
 
 - Release, Reopen, Finish, Cancel, Change Dates, Issue, Return, Reserve and Free Materials take their own work order and no other
   document: a sales order line or another order's material is only read. Make What Is Missing takes the order it is pressed on.  Deleting
-  a sales order line or a material empties the link on the work orders that name it by a write to each of them, after its own document.
+  a sales order line or a material empties the link on the work orders that name it by a write to each of them, sorted by id. A sales order comes before
+  all work orders. Who deletes materials, also with *Load Bill* or with their draft order, reads first what names them: lines of purchase
+  orders, lines of requests, work orders. It takes the documents of those in the order of step 2, each kind sorted by id, its own order
+  among the work orders; reads the links again, and starts over if they have changed, as a report does. Only then the links are emptied
+  (rule 107) and the materials deleted. So no line that names a material is written while another
+  holds its document.
 - Missing balance rows and a missing batch are created before the transaction, after the document was checked once. If posting is
   then refused, an empty batch may stay; the next report uses it.
 - Activate takes the item by a write that changes nothing, then retires, then activates. The unique key of the active version is a
@@ -568,7 +581,8 @@ Details and conditions are in [`trials.md`](trials.md).
   the draft is a started one.
 - Two bills activated at the same moment can make each other's product. That is accepted, as for item groups in stage 1: whatever
   follows bills stops at an item it has already seen.
-- Every change of a draft's lines writes to its document, as rule 8 has it.
+- Every change of a draft's lines writes to its document, as rule 8 has it. For a deleted material that write is the one that takes its own
+  order above, in its place among the work orders and not before them.
 - Everyone who reports for one order waits for the one before: about 0.2 s each.
 
 ## Built from metadata
@@ -587,7 +601,7 @@ The two batch lists and Check Materials show their answer in the platform's resu
 | An app may write its own append-only ledger from an action ([#44280](https://github.com/objectstack-ai/objectstack/issues/44280)) | as in stage 1 |
 
 **To try in the skeleton PR, before a card relies on it:** an action with a dialog on a row of the *To do* list on a phone; a table of 800
-rows in the result dialog; importing a bill with its lines and operations at once; the job sheet with 200 materials; a report while stage
+rows in the result dialog; the job sheet with 200 materials; a report while stage
 2's lock rows are written; an issue that adds a material to a released order; what a write that changes nothing leaves in the order's
 history and *last changed by*; that a unique key without a value never collides; that an action writes a row of
 `erp_production_report_cost` for a caller who cannot read it; two orders that report anyway for the same 20 LEG at the same moment, 20

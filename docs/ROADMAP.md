@@ -26,14 +26,16 @@ and the demo data in English only for now. The equipment half of stage 6 does no
 
 ## Where it stands
 
-As of 2026-12-24. **Version 0.2.0 is released: stock.** A stage that is being built has a tracking issue, which lists its cards and shows which are
-open; today those are [stage 2's](https://github.com/objectstack-ai/hoterp/issues/62), and, for their empty objects and first trials, those of
-[equipment](https://github.com/objectstack-ai/hoterp/issues/87), [production](https://github.com/objectstack-ai/hoterp/issues/86) and [stage 3](https://github.com/objectstack-ai/hoterp/issues/108).
+As of 2026-12-24. **No version is released yet.** Stock is finished and accepted; its release waits for a version of the platform that stores a typed
+1.05 as 1.05 in a table of lines ([objectstack#45072](https://github.com/objectstack-ai/objectstack/pull/45072)). A stage that is being built has a
+tracking issue, which lists its cards and shows which are open; today those are [stage 2's](https://github.com/objectstack-ai/hoterp/issues/62), and,
+for their empty objects and first trials, those of [equipment](https://github.com/objectstack-ai/hoterp/issues/87),
+[production](https://github.com/objectstack-ai/hoterp/issues/86) and [stage 3](https://github.com/objectstack-ai/hoterp/issues/108).
 
 | Stage | In short | State |
 |---|---|---|
 | 0 Foundation | done | done; one check is off until a platform release repairs it, [#19](https://github.com/objectstack-ai/hoterp/issues/19) |
-| 1 Stock | released | released as 0.2.0 on 2026-12-24, see its [acceptance](stages/01/acceptance.md) |
+| 1 Stock | accepted | accepted on 2026-12-24 as 0.2.0, see its [acceptance](stages/01/acceptance.md); not published, for the reason above |
 | 2 Purchasing and sales | being built | design agreed by the product owner on 2026-12-23 ([design](stages/02/design.md)); being built |
 | 3 Receivables and payables | designed | design agreed by the product owner on 2026-12-24 ([design](stages/03/design.md)); its code starts when stage 2 is done |
 | 4 Production | designed | design agreed by the product owner on 2026-12-24 ([design](stages/04/design.md)); its code starts after that of equipment |
@@ -43,7 +45,8 @@ open; today those are [stage 2's](https://github.com/objectstack-ai/hoterp/issue
 The website shows the column *In short*.
 
 A stage may be designed while an earlier one is still being built. Its code may be written while the stage before it is being accepted, and
-is merged once that one is released, so that no release holds half of the next stage. The next code is stage 2, then equipment, then the
+is merged once that one is released, so that no release holds half of the next stage. The first release waits for the platform, so the
+orders of stage 2 are merged before it and are released with it, once they are accepted too. The next code is stage 2, then equipment, then the
 main part of production, because they change some of the same files.
 
 ## Whose design each stage follows
