@@ -61,7 +61,8 @@ const larger = (a: bigint, b: bigint) => (a > b ? a : b);
 
 export function createRequests(stock: Stock['inside'], trade: Trade['inside']) {
   const { allow, known, limitDecimals, itemOf, warehouseOf, convert, baseOf, numbered, checkUnits } = stock;
-  const { act, set, allLines, orderOf, lineOf, openOf, moved, isLive, free, written, documents, saveDrafts, supplierFor, lowQuantity } = trade;
+  const { act, set } = stock.undo;
+  const { allLines, orderOf, lineOf, openOf, moved, isLive, free, written, documents, saveDrafts, supplierFor, lowQuantity } = trade;
   const requests = new Map<string, StoredRequest>();
   let lastNumber = 0;
 

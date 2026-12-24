@@ -20,7 +20,10 @@ export interface MakingBooks {
       line: number; item: string; how: string; operation: number | null;
       required: string; issued: string; returned: string; taken: string; owed: string; stillNeeded: string;
     }[];
-    operations: { line: number; number: number; reported: boolean; good: string; scrapped: string; minutesReported: number; ready: string; leftToDo: string }[];
+    /** `toInspect` and `held` where pieces are inspected. */
+    operations: {
+      line: number; number: number; reported: boolean; good: string; scrapped: string; minutesReported: number; ready: string; leftToDo: string; toInspect?: string; held?: string;
+    }[];
   }[];
   /** Issues and returns. `material` and `baseQuantity` once they are posted. */
   issues: { id: string; kind: string; order: string; status: string; lines: { material?: number; item: string; batch?: string; baseQuantity?: string }[] }[];
@@ -28,6 +31,8 @@ export interface MakingBooks {
   reports: { id: string; order: string; operation: number; status: string; good: string; scrapped: string; minutes?: number }[];
   /** The ledger rows of reports and of their reversals. */
   rows: { document: string; item: string; line: number; quantity: string; reason: string }[];
+  /** Good pieces that a decision on held ones has scrapped (rule 213), without what was taken back. `report` made them. */
+  decidedScrap: { report: string; quantity: string }[];
   items: { code: string; decimals: number }[];
 }
 
@@ -36,7 +41,7 @@ const sum = (values: string[]) => values.reduce((total, value) => total + number
 const notBelowZero = (value: bigint) => (value > 0n ? value : 0n);
 
 /** What does not hold, in words. Empty when all is well. */
-export function brokenInMaking({ orders, issues, reports, rows, items }: MakingBooks): string[] {
+export function brokenInMaking({ orders, issues, reports, rows, decidedScrap, items }: MakingBooks): string[] {
   const found: string[] = [];
   const stepOf = (item: string) => 10n ** BigInt(PLACES - items.find(({ code }) => code === item)!.decimals);
   for (const order of orders) {
@@ -56,28 +61,31 @@ export function brokenInMaking({ orders, issues, reports, rows, items }: MakingB
     const steps = [...order.operations].sort((a, b) => a.number - b.number).filter(({ reported }, index, all) => reported || index === all.length - 1);
     for (const step of order.operations) {
       const mine = inForce.filter(({ operation }) => operation === step.line);
-      same(`good of ${step.number}`, step.good, sum(mine.map(({ good }) => good)));
-      same(`scrapped of ${step.number}`, step.scrapped, sum(mine.map(({ scrapped }) => scrapped)));
+      const later = sum(decidedScrap.filter(({ report }) => mine.some(({ id }) => id === report)).map(({ quantity }) => quantity));
+      same(`good of ${step.number}`, step.good, sum(mine.map(({ good }) => good)) - later);
+      same(`scrapped of ${step.number}`, step.scrapped, sum(mine.map(({ scrapped }) => scrapped)) + later);
       same(`minutes of ${step.number}`, step.minutesReported, mine.reduce((total, { minutes = 0 }) => total + minutes, 0));
       if (mine.length > 0) say(steps.includes(step), `operation ${step.number} has reports and is not reported`);
     }
     const toMake = number(order.toMake);
     const processed = (index: number) => number(steps[index].good) + number(steps[index].scrapped);
+    /** Rule 210: what waits and what is held is not given to the next operation. */
+    const passedOn = ({ good, toInspect = '0', held = '0' }: (typeof steps)[number]) => number(good) - number(toInspect) - number(held);
     const scrappedFrom = (index: number) => sum(steps.slice(index).map(({ scrapped }) => scrapped));
     steps.forEach((step, index) => {
       const released = order.status === 'released';
       const leftToDo = notBelowZero(toMake + scrappedFrom(index + 1) - number(step.good));
       same(`left to do of ${step.number}`, step.leftToDo, released ? leftToDo : 0n);
-      const ready = index === 0 ? leftToDo : number(steps[index - 1].good) - processed(index);
+      const ready = index === 0 ? leftToDo : passedOn(steps[index - 1]) - processed(index);
       same(`ready of ${step.number}`, step.ready, released ? ready : 0n);
       // The second half of rule 115 does not always hold: a reversed scrap is no longer made again.
       if (released && index > 0) say(ready >= 0n, `operation ${step.number} has processed more than it was given`);
     });
-    const made = steps.at(-1)?.good ?? '0';
-    same('made', order.made, number(made));
-    same('open', order.open, live ? notBelowZero(toMake - number(made)) : 0n);
+    const made = steps.length > 0 ? passedOn(steps.at(-1)!) : 0n;
+    same('made', order.made, made);
+    same('open', order.open, live ? notBelowZero(toMake - made) : 0n);
     const itsRows = rows.filter(({ document }) => its.some(({ id }) => id === document));
-    same('what came into stock', formatDecimal(sum(itsRows.filter(({ reason }) => reason === 'made').map(({ quantity }) => quantity))), number(made));
+    same('what came into stock', formatDecimal(sum(itsRows.filter(({ reason }) => reason === 'made').map(({ quantity }) => quantity))), made);
 
     const takenRows = itsRows.filter(({ reason }) => reason !== 'made');
     for (const { line } of takenRows) say(order.materials.some((one) => one.line === line), `line ${line} was taken and is gone`);
@@ -114,7 +122,7 @@ export function brokenInMaking({ orders, issues, reports, rows, items }: MakingB
   return found;
 }
 
-export function makingBooksOf({ making, ledger, item }: Model): MakingBooks {
+export function makingBooksOf({ making, quality, ledger, item }: Model): MakingBooks {
   const orders = making.orders().map((id) => making.order(id));
   const reports = making.reports().map((id) => making.reportOf(id));
   const ids = new Set(reports.map(({ id }) => id));
@@ -125,6 +133,9 @@ export function makingBooksOf({ making, ledger, item }: Model): MakingBooks {
       { ...report, operation: orders.find(({ id }) => id === report.order)!.operations.find((one) => one.number === operation)!.line }
     )),
     rows: ledger().filter(({ document }) => ids.has(document)),
+    decidedScrap: quality.holds().map((id) => quality.hold(id)).filter(({ isGoods }) => !isGoods).flatMap(({ source, decisions }) => (
+      decisions.filter(({ decision, takenBack }) => decision === 'Scrap' && !takenBack).map(({ quantity }) => ({ report: source!.document, quantity }))
+    )),
     items: [...new Set(orders.flatMap(({ product, materials }) => [product, ...materials.map((one) => one.item)]))].map((code) => ({ code, decimals: item(code).decimals })),
   };
 }
