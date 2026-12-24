@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { day } from '../fixtures/stock-company';
+import config from '../../objectstack.config';
 import { openStockroom, UNITS } from '../movements/stockroom';
 import { ExpiringBatches } from '../../src/reports/expiring-batches.report';
 import { fillingIn } from './filling-in';
@@ -20,6 +21,10 @@ describe('Filling in batches', () => {
   const { kilogram: kg, pail } = UNITS;
   const glue = (quantity: number, batch?: string) => ({ item: 'GLUE', quantity, ...(batch ? { batch } : {}) });
   const issue = (...lines: { item: string; quantity: number }[]) => room.draft({ type: 'issue', from: 'MAIN', lines });
+  /** Lines of 2 kg of GLUE with these numbers, written past the line hook. */
+  const seedLines = (stock_movement: string, numbers: number[]) => room.stack.seed('erp_stock_movement_line', numbers.map((line_number) => ({
+    stock_movement, line_number, item: room.idOf('GLUE'), quantity: 2, unit: kg, base_units_per_unit: 1, base_quantity: 2,
+  })));
 
   it('EX-01-17 Filling in batches', async () => {
     await room.batch('GLUE', 'L1', day(30));
@@ -93,6 +98,27 @@ describe('Filling in batches', () => {
     expect(await linesOf(draft.id)).toEqual(lines);
   });
 
+  it('takes what is on hand in the warehouse of the movement, not what another one has of the same batch', async () => {
+    await room.batch('GLUE', 'L1');
+    await room.receive('MAIN', [glue(2, 'L1')]);
+    await room.receive('SHOP', [glue(5, 'L1')]);
+    const [main, shop] = [await issue(glue(4)), await room.draft({ type: 'issue', from: 'SHOP', lines: [glue(4)] })];
+    for (const { id } of [main, shop]) await fill(id);
+    expect(await linesOf(main.id)).toEqual([[1, 'L1', 2, kg], [2, null, 2, kg]]);
+    expect(await linesOf(shop.id)).toEqual([[1, 'L1', 4, kg]]);
+  });
+
+  it('gives a new line a number above every one that is there, also above lines the hook did not number', async () => {
+    await room.batch('GLUE', 'L1', day(1));
+    await room.batch('GLUE', 'L2', day(2));
+    await room.receive('MAIN', [glue(1, 'L1'), glue(9, 'L2')]);
+    const draft = await issue();
+    await seedLines(draft.id, [1, 2]);
+    await fill(draft.id);
+    await room.addLine(draft.id, { item: 'DESK', quantity: 1 });
+    expect(await linesOf(draft.id)).toEqual([[1, 'L1', 1, kg], [2, 'L2', 2, kg], [3, 'L2', 1, kg], [4, null, 1, UNITS.piece]]);
+  });
+
   it("uses a batch through its expiry date, by the movement's date", async () => {
     await room.batch('GLUE', 'L1', day(-2));
     await room.batch('GLUE', 'L2');
@@ -149,13 +175,45 @@ describe('Filling in batches', () => {
   });
 
   // The last one, because emptying its lines for a next test takes half a minute.
-  it('refuses more than 500 lines', async () => {
+  it('refuses more than 500 lines, also when only filling in would make them, and then changes nothing', async () => {
+    await room.batch('GLUE', 'L1', day(1));
+    await room.batch('GLUE', 'L2', day(2));
+    await room.receive('MAIN', [glue(1, 'L1'), glue(2000, 'L2')]);
     const long = await issue();
-    await room.stack.seed('erp_stock_movement_line', Array.from({ length: 501 }, (_, i) => ({
-      stock_movement: long.id, line_number: i + 1, item: room.idOf('GLUE'), quantity: 1, unit: kg, base_units_per_unit: 1, base_quantity: 1,
-    })));
+    await seedLines(long.id, Array.from({ length: 500 }, (_, i) => i + 1));
+    const found = async () => [await room.rows('erp_stock_movement', { id: long.id }), await room.rows('erp_stock_movement_line', { stock_movement: long.id })];
+    const before = await found();
+    expect(await fill(long.id)).toMatchObject({
+      code: 'TOO_MANY_LINES',
+      message: `With its batches filled in ${long.number} would have 501 lines, and at most 500 are posted at once. Split it into several documents first.`,
+    });
+    expect(await found()).toEqual(before);
+    await seedLines(long.id, [501]);
     expect(await fill(long.id)).toMatchObject({
       code: 'TOO_MANY_LINES', message: `${long.number} has 501 lines, and at most 500 are posted at once. Split it into several documents.`,
     });
   });
+});
+
+it('The body of Fill in Batches checks the right of the caller itself', async () => {
+  // Without what the platform checks before it runs the body.
+  const open = ({ requiredPermissions: _, ...action }: NonNullable<typeof config.actions>[number]) => action;
+  const objects = config.objects!.map((object) => ({ ...object, actions: object.actions?.map(open) }));
+  // Sees Costs reads movements here, so that whoever has only that gets as far as the check.
+  const permissions = config.permissions!.map((set) =>
+    set.name === 'erp_sees_costs' ? { ...set, objects: { erp_stock_movement: { allowRead: true } } } : set);
+  const room = await openStockroom({ ...config, objects, permissions, actions: config.actions!.map(open) } as typeof config);
+  try {
+    const { fill, linesOf } = fillingIn(room);
+    await room.batch('GLUE', 'L1');
+    await room.receive('MAIN', [{ item: 'GLUE', quantity: 5, batch: 'L1' }]);
+    const { id } = await room.draft({ type: 'issue', from: 'MAIN', lines: [{ item: 'GLUE', quantity: 1 }] });
+    expect(await fill(id, 'seesCosts')).toMatchObject({
+      status: 403, code: 'NOT_ALLOWED', message: 'You may not do this. Ask an administrator for the permission.',
+    });
+    expect(await linesOf(id)).toEqual([[1, null, 1, UNITS.kilogram]]);
+    expect(await fill(id)).toMatchObject({ ok: true });
+  } finally {
+    await room.close();
+  }
 });

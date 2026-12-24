@@ -3,6 +3,7 @@ import { fillingIn } from '../batches/filling-in';
 import { day } from '../fixtures/stock-company';
 import type { User } from '../kit/app';
 import { runStockroom } from '../movements/stockroom';
+import { openAs } from './sign-in';
 
 let room: Awaited<ReturnType<typeof runStockroom>>;
 test.beforeAll(async () => {
@@ -14,15 +15,7 @@ test.beforeAll(async () => {
 });
 test.afterAll(() => room?.close());
 
-const APP = '/_console/apps/app.objectstack.hoterp';
-const open = async (page: Page, user: User, path: string) => {
-  await page.goto(`${room.app.origin}/_console/`);
-  await page.getByRole('textbox', { name: 'Email' }).fill(user.email);
-  await page.getByRole('textbox', { name: 'Password' }).fill(user.password);
-  await page.getByRole('button', { name: 'Sign In' }).click();
-  await expect(page.getByRole('textbox', { name: 'Password' })).toBeHidden();
-  await page.goto(`${room.app.origin}${APP}/${path}`);
-};
+const open = (page: Page, user: User, path: string) => openAs(page, room.app, user, path);
 
 for (const [screen, use] of [['a desktop', {}], ['a phone', phoneOf('iPhone 13')]] as const) {
   test.describe(`on ${screen}`, () => {

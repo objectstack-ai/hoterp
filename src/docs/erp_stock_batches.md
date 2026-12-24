@@ -38,7 +38,8 @@ You need not look up which batch to take. On a draft issue or transfer, leave th
 chooses the batches for you:
 
 1. the batch that expires first, then the next, and batches without an expiry date last;
-2. of two that expire on the same day, the one that came in first.
+2. of two that expire on the same day, the one that came in first;
+3. of two that also came in on the same day, the one whose batch number sorts first.
 
 A batch that has expired on the movement's date is left out. When one batch is not enough, the line is split. For example, you issue 12 kg,
 and there are 4 kg that expire in ten days, 5 kg that expire in thirty, and 10 kg that never do. The line becomes three: 4 kg, 5 kg and
@@ -49,6 +50,7 @@ Good to know:
 - Lines that already name a batch stay as they are, and what they take is not given to another line.
 - Filling in changes nothing on hand and reserves nothing. If someone else posts first, Post tells you that there is not enough. Remove
   the batch from that line and fill in again.
+- What counts is the date of the movement. A draft dated back may get a batch that was still good on that date and has expired since.
 - Check the result and change it if you take other goods from the shelf than HotERP chose.
 
 | Message | What to do |
@@ -56,9 +58,12 @@ Good to know:
 | **Batches are filled in.** | Every line has its batch. Post the movement. |
 | **Not every line has a batch. …** | There is not enough on hand that has not expired, or a quantity is not possible for its item. The rest stands on a line without a batch, which cannot be posted. Correct its quantity or delete the line. |
 | **No line needs a batch.** | Every line has one already, or its item is not kept in batches. |
-| **… at most 500 are posted at once** | Split the movement into several, then fill in each. |
+| **… at most 500 are posted at once** | A movement has at most 500 lines, those that filling in would add included. Nothing was changed. Split the movement into several, then fill in each. |
 
 ## What Expires Soon
 
 **Batches Expiring Soon**, in the menu under Stock, lists the batches that expire within 30 days, today included, with the warehouse and
 what is on hand there. Batches that are used up are not listed. Use these goods first, or send them back while the supplier still takes them.
+
+A batch leaves this list the day after its expiry date, although its goods may still be on the shelf. To find them, open **Batches**: the
+list starts with the earliest expiry date, and the page of a batch shows in which warehouses it is still on hand.

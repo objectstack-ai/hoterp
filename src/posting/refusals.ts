@@ -17,6 +17,7 @@ const REFUSALS = {
 
   // What an action checks for itself (Who may do what)
   DOCUMENT_NOT_FOUND: { message: 'This document no longer exists, or you may not see it.', status: 404 },
+  NOT_ALLOWED: { message: 'You may not do this. Ask an administrator for the permission.', status: 403 },
   REASON_NOT_ALLOWED: {
     message: 'Only a stock manager posts a movement with the reason {{reason}}.',
     status: 403,
@@ -122,6 +123,11 @@ const REFUSALS = {
     message: '{{document}} has {{lines}} lines, and at most 500 are posted at once. Split it into several documents.',
     status: 400,
     params: ['document', 'lines'],
+    reasons: {
+      filled: {
+        message: 'With its batches filled in {{document}} would have {{lines}} lines, and at most 500 are posted at once. Split it into several documents first.',
+      },
+    },
   },
 
   // 11: inactive items and warehouses

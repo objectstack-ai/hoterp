@@ -13,10 +13,12 @@ import { refusals } from '../posting/refusals.js';
  * It gives the lines it writes their base quantity, so that the line hook passes them by, and numbers them itself
  * (src/posting/posting.ts).
  *
- * The body has the system's rights. The platform has read the movement as the caller for `ctx.record`, and what is read here belongs to it.
+ * The body has the system's rights, so it checks for the caller that they may see the movement, which the platform read as the caller
+ * for `ctx.record`, and that they may enter movements. What else is read here belongs to that movement.
  */
 const FILL = `
 if (!ctx.user || !ctx.record || ctx.recordLoadDenied) throw { code: 'DOCUMENT_NOT_FOUND' };
+if (!(ctx.user.systemPermissions ?? []).includes('erp_enter_stock')) throw { code: 'NOT_ALLOWED' };
 const Movement = ctx.api.object('erp_stock_movement');
 const Line = ctx.api.object('erp_stock_movement_line');
 const id = ctx.recordId;
@@ -89,7 +91,8 @@ return await ctx.api.transaction(async () => {
   const batchesOf = new Map();
   for (const batch of batches) batchesOf.set(batch.item, [...(batchesOf.get(batch.item) || []), batch.id]);
 
-  let last = movement.last_line_number || 0;
+  // Lines that did not come through the line hook may have a higher number than the last one it gave.
+  let last = Math.max(movement.last_line_number || 0, ...lines.map((line) => line.line_number || 0));
   let left = 0;
   const changed = [];
   const added = [];
@@ -113,6 +116,10 @@ return await ctx.api.transaction(async () => {
     changed.push({ line, first });
     for (const other of others) added.push({ stock_movement: id, item: line.item, line_number: ++last, ...other });
   }
+
+  // Rule 10 for the lines there would be. Nothing is written yet but the status, which the refusal takes back.
+  const total = lines.length + added.length;
+  if (total > 500) throw { code: 'TOO_MANY_LINES', reason: 'filled', params: { document, lines: String(total) } };
 
   // The line hook passes a line by only when its base quantity changes, and one that is taken from a single batch keeps it. Emptied
   // here in one write, such lines are passed by too: 500 of them took 24 seconds and take 8.
@@ -142,7 +149,7 @@ export const FillInBatches = defineAction({
     nothing: 'No line needs a batch.',
   },
   refreshAfter: true,
-  refusals: refusals('DOCUMENT_NOT_FOUND', 'ALREADY_POSTED', 'NOTHING_TO_FILL', 'TOO_MANY_LINES'),
+  refusals: refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'ALREADY_POSTED', 'NOTHING_TO_FILL', 'TOO_MANY_LINES'),
   // The platform's ceiling, as for Post.
   body: { language: 'js', source: `${QUANTITIES}${FILL}`, capabilities: ['api.read', 'api.write', 'api.transaction'], timeoutMs: 30_000 },
 });
