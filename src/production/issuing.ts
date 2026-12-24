@@ -27,6 +27,8 @@ export interface Issuing {
    * undefined for a line that is for none of the order's.
    */
   draftsOf(work_order: string, kind: 'issue' | 'return', book: Book, items: Map<string, Record<string, unknown>>): Promise<DraftLine[]>;
+  /** Makes a draft of today for each warehouse with the lines that `lines` has for it, numbered from 1, and gives the documents. */
+  makeDrafts(kind: 'issue' | 'return', order: WorkOrder, lines: Map<string, Record<string, unknown>[]>): Promise<Record<string, unknown>[]>;
   /** Writes records of an order that is held, each with other values. Many at once: a body that waits for one after the other loses some milliseconds at each. */
   updateAll(object: string, records: { id: string }[]): Promise<void>;
 }
@@ -63,6 +65,16 @@ const itemsOf = (records) => byId('erp_item', records.map(({ item }) => item));
 const batchKey = (material, batch) => material + '|' + (batch || '-');
 const updateAll = async (object, records) => {
   for (const some of inChunks(records, 100)) await Promise.all(some.map((record) => ctx.api.object(object).update(record)));
+};
+const makeDrafts = async (kind, order, made) => {
+  const issues = [];
+  for (const [warehouse, lines] of made) {
+    const issue = await Issue.insert({ kind, work_order: order.id, warehouse, issue_date: dayOnly(order.today), last_line_number: lines.length });
+    const numbered = lines.map((line, i) => ({ ...line, material_issue: issue.id, line_number: i + 1 }));
+    for (const some of inChunks(numbered, 100)) await IssueLine.insert(some);
+    issues.push(issue);
+  }
+  return issues;
 };
 /** Every record, read page by page. */
 const every = async (object, where) => {

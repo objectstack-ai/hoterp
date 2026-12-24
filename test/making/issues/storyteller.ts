@@ -146,7 +146,7 @@ const nameDrafts = async (step: AnyStep, { room, documents }: Shop, { answer }: 
   const { made = [], missing = [], drafts = [] } = expected;
   const inApp = await room.rows('erp_material_issue');
   if (made.length) {
-    const numbers: string[] = step.do === 'issue materials' ? answer!.data.issues.split(', ') : [answer!.data.issue_number];
+    const numbers: string[] = answer!.data.issues.split(', ');
     expect(numbers).toHaveLength(made.length);
     numbers.forEach((issue_number, i) => documents.set(made[i], { id: inApp.find((draft) => draft.issue_number === issue_number)!.id, whole: true }));
     if (step.do === 'issue materials') expect(answer!.data.missing?.split(', ') ?? []).toEqual(missing.map(({ item, warehouse, quantity }) => `${item} ${Number(quantity)} (${warehouse})`));

@@ -114,7 +114,7 @@ describe('Materials come back from a work order, and issues are reversed', () =>
     const first = await shop.returnMaterials(id);
     expect((await shop.issue(first.id)).kind).toBe('return');
     expect(await shop.linesOf(first.id)).toEqual([[GLUE, 'GLUE', 'L1', 0.5]]);
-    expect(await shop.returnMaterials(id)).toMatchObject({ code: 'NOTHING_TO_BRING_BACK', message: expect.stringContaining(first.issue_number) });
+    expect(await shop.returnMaterials(id)).toMatchObject({ code: 'NOTHING_TO_BRING_BACK', message: expect.stringContaining(first.issues) });
     const [{ id: line }] = await shop.lines(first.id);
     expect(await shop.call('clerk', 'PATCH', `/data/erp_material_issue_line/${line}`, { quantity: 0.2 })).toMatchObject({ ok: true });
     const second = await shop.returnMaterials(id);
@@ -124,7 +124,27 @@ describe('Materials come back from a work order, and issues are reversed', () =>
     expect((await shop.onHand())['GLUE L1 MAIN']).toBe(100);
     const last = await shop.returnMaterials(id);
     expect(last).toMatchObject({ code: 'NOTHING_TO_BRING_BACK' });
-    expect(last.message).not.toContain(first.issue_number);
+    expect(last.message).not.toContain(first.issues);
+  });
+
+  it('rule 113: a draft for each warehouse when the order names none', async () => {
+    await shop.holds(FULL);
+    await shop.receive('SHOP', [{ item: 'LEG', quantity: 50 }]);
+    const materials = [{ item: 'GLUE', warehouse: 'MAIN' }, { item: 'LEG', warehouse: 'SHOP' }, { item: 'SCREW', warehouse: 'MAIN' }];
+    const back = async (named: boolean) => {
+      const { id } = await shop.draftWorkOrder({ product: 'DESK', quantity: 10, bill: null, material_warehouse: named ? shop.idOf('MAIN') : null });
+      for (const { item, warehouse } of materials)
+        await shop.create('production', 'erp_work_order_material', { work_order: id, item: shop.idOf(item), warehouse: shop.idOf(warehouse), base_quantity: 1, how_taken: 'by_hand' });
+      await shop.release(id);
+      await shop.issued(id, [...some(1), { item: 'SCREW', quantity: 3 }]);
+      await shop.issued(id, [{ item: 'LEG', quantity: 2 }], { warehouse: 'SHOP' });
+      const answer = await shop.returnMaterials(id);
+      const drafts = (await shop.drafts(id)).sort((a, b) => (a.issue_number < b.issue_number ? -1 : 1));
+      expect(answer).toMatchObject({ id: drafts[0].id, issues: drafts.map(({ issue_number }) => issue_number).join(', ') });
+      return Promise.all(drafts.map(async (draft) => [shop.codeOf(draft.warehouse), await shop.linesOf(draft.id)]));
+    };
+    expect(await back(false)).toEqual([['MAIN', [[1, 'GLUE', 'L1', 1], [3, 'SCREW', null, 3]]], ['SHOP', [[2, 'LEG', null, 2]]]]);
+    expect(await back(true)).toEqual([['MAIN', [[1, 'GLUE', 'L1', 1], [2, 'LEG', null, 2], [3, 'SCREW', null, 3]]]]);
   });
 
   it('rule 117: an inactive item is still brought back', async () => {

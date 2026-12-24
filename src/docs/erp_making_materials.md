@@ -48,7 +48,8 @@ An issue holds at most 500 lines.
 
 1. Open the work order and press **Return**. The draft holds everything that was issued and has not come back yet, by batch.
 2. Press **Edit**. Lower each line to what really came back, and delete the lines of what was used.
-3. Press **Post**. The goods are in stock again, in the order's warehouse for materials.
+3. Press **Post**. The goods are in stock again, in the order's **Warehouse for Materials**. When the order names none, there is one draft for each
+   warehouse, and each material goes back to its own.
 
 Of a material that was taken when reported, you can bring something back too. Add a line for it yourself.
 

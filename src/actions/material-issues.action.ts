@@ -91,13 +91,7 @@ return ctx.api.transaction(async () => {
     ];
     throw reasons.length === 1 ? { code: 'NOTHING_TO_ISSUE', ...reasons[0] } : { code: 'NOTHING_TO_ISSUE', reasons, params: { document } };
   }
-  const issues = [];
-  for (const [warehouse, lines] of made) {
-    const issue = await Issue.insert({ kind: 'issue', work_order: id, warehouse, issue_date: today, last_line_number: lines.length });
-    const numbered = lines.map((line, i) => ({ ...line, material_issue: issue.id, line_number: i + 1 }));
-    for (const some of inChunks(numbered, 100)) await IssueLine.insert(some);
-    issues.push(issue);
-  }
+  const issues = await makeDrafts('issue', order, made);
   return {
     id: issues[0].id, issues: issues.map(({ issue_number }) => issue_number).join(', '),
     ...(uncovered.length ? { outcome: 'partly', missing: listOf(uncovered.map(({ item, warehouse, quantity }) => item + ' ' + quantity + ' (' + warehouse + ')')) } : {}),
@@ -105,7 +99,10 @@ return ctx.api.transaction(async () => {
 }, { require: true });
 `;
 
-/** Rule 113: what was issued and has not come back, by material and batch, less what other drafts already bring back. */
+/**
+ * Rule 113: what was issued and has not come back, by material and batch, less what other drafts already bring back. It goes to the order's warehouse for materials.
+ * An order that names none has a draft for each warehouse, and a material goes back to its own.
+ */
 const RETURN = `${pressedBy('erp_enter_issues')}
 return ctx.api.transaction(async () => {
   const now = await takeWorkOrder(id);
@@ -117,7 +114,7 @@ return ctx.api.transaction(async () => {
   const batches = await byId('erp_batch', [...used.keys()].map((key) => key.split('|')[1]), ['batch_number']);
   const numberOf = (batch) => (batches.has(batch) ? batches.get(batch).batch_number : '');
 
-  const lines = [];
+  const made = new Map();
   const holding = new Set();
   for (const material of materials) {
     const { base_unit, batch_tracked } = items.get(material.item);
@@ -130,18 +127,15 @@ return ctx.api.transaction(async () => {
       if (count > 0) for (const line of held) holding.add(line.document);
       if (left <= 0) continue;
       const quantity = fromWhole(left);
-      lines.push({ material: material.id, item: material.item, batch, unit: base_unit, base_unit, quantity, base_units_per_unit: 1, base_quantity: quantity, from: material.warehouse });
+      const warehouse = order.material_warehouse || material.warehouse;
+      const line = { material: material.id, item: material.item, batch, unit: base_unit, base_unit, quantity, base_units_per_unit: 1, base_quantity: quantity };
+      made.set(warehouse, [...(made.get(warehouse) || []), line]);
     }
   }
-  if (!lines.length)
+  if (!made.size)
     throw { code: 'NOTHING_TO_BRING_BACK', ...(holding.size ? { reason: 'drafts' } : {}), params: { document, ...(holding.size ? { drafts: listOf([...holding].sort()) } : {}) } };
-  // An order whose materials each name a warehouse may have none of its own.
-  const issue = await Issue.insert({
-    kind: 'return', work_order: id, warehouse: order.material_warehouse || lines[0].from, issue_date: dayOnly(order.today), last_line_number: lines.length,
-  });
-  const numbered = lines.map(({ from, ...line }, i) => ({ ...line, material_issue: issue.id, line_number: i + 1 }));
-  for (const some of inChunks(numbered, 100)) await IssueLine.insert(some);
-  return { id: issue.id, issue_number: issue.issue_number };
+  const issues = await makeDrafts('return', order, made);
+  return { id: issues[0].id, issues: issues.map(({ issue_number }) => issue_number).join(', ') };
 }, { require: true });
 `;
 
@@ -356,8 +350,8 @@ export const ReturnMaterials = defineAction({
   locations: ['record'],
   requiredPermissions: ['erp_enter_issues'],
   visible: P`record.status == 'released'`,
-  description: 'Makes a draft return of everything that was issued and has not been brought back. Lower or delete what stays.',
-  successMessage: '{{ result.issue_number }} is a draft return. Lower or delete what was used.',
+  description: 'Makes draft returns of everything that was issued and has not been brought back. Lower or delete what stays.',
+  successMessage: 'Draft returns are made: {{ result.issues }}. Lower or delete what was used.',
   onSuccess: { navigate: '/apps/app.objectstack.hoterp/erp_material_issue/record/${result.id}' },
   ...issuing(RETURN, 'NOTHING_TO_BRING_BACK'),
 });
