@@ -1,4 +1,5 @@
 import { CURRENCY_FRACTION_DIGITS } from '@objectstack/spec/data';
+import { LONGEST_DESCRIPTION } from '../objects/order-lines.js';
 import type { OrderObject } from './orders.js';
 import type { SALES_ORDER, PURCHASE_ORDER } from './drafts.js';
 
@@ -82,8 +83,9 @@ const amountOf = ({ quantity, price, discount }, currency) => {
   if (price == null) return null;
   const decimals = decimalsOf(currency);
   const factors = [whole(quantity), whole(price), 10000 - Math.round(Number(discount ?? 0) * 100)];
-  // The platform refuses what is not a number or below zero, after the hook.
+  // The platform refuses what is not a number, is below zero or has too many decimals, after the hook.
   if (!factors.every((factor) => Number.isSafeInteger(factor) && factor >= 0)) return null;
+  if (factors[0] / 1e5 !== Number(quantity) || factors[1] / 1e5 !== Number(price) || (10000 - factors[2]) / 100 !== Number(discount ?? 0)) return null;
   // Counted in fourteen decimals: five of the quantity, five of the price, four of the discount.
   return Number(roundedTo(10n ** BigInt(14 - decimals), factors.reduce((product, factor) => product * BigInt(factor), 1n))) / 10 ** decimals;
 };
@@ -101,7 +103,10 @@ const totalOf = (amounts, currency) => {
  *   enters no new price with that, the price is replaced, and is empty when there is none. A price that comes along unchanged is not a new one: a form may
  *   send every field.
  * - What an action writes to a line that is there gets no price, and writes nothing to the order: it can be a confirmed one.
- * - The database adds up the other lines, because reading a hundred of them takes longer than the rest of this.
+ * - The total is the sum of the lines. ⚠ An import runs this for all its rows before it saves the first (objectstack 19.0.0), so the other new lines
+ *   cannot be read yet. That shows by the newest line, which has its number and is not there. Then the total takes only the difference that this
+ *   line makes. It does so too when the newest line was deleted, and is right then as well.
+ * - What the platform refuses after this counts for nothing, because the rows of an import that are refused leave their write to the order behind.
  * - A deleted line leaves the total too.
  */
 export const priceOnLine = ({ object, field }: typeof SALES_ORDER | typeof PURCHASE_ORDER) => `
@@ -109,12 +114,10 @@ export const priceOnLine = ({ object, field }: typeof SALES_ORDER | typeof PURCH
         const Order = ctx.api.object('${object}');
         const order = await Order.findOne({ where: { id: line.${field} } });
         if (order) {
-          const Line = ctx.api.object('${object}_line');
-          const others = await Line.find({ where: { ${field}: order.id }, fields: ['id', 'amount'], limit: 5000 });
-          const amounts = others.filter((other) => other.id !== before?.id).map((other) => other.amount);
+          const lines = await ctx.api.object('${object}_line').find({ where: { ${field}: order.id }, fields: ['id', 'amount', 'line_number'], limit: 5000 });
           if (item) {
             const none = line.price == null || line.price === '';
-            const ofAnother = before && (line.item !== before.item || line.unit !== before.unit) && Number(line.price) === Number(before.price);
+            const ofAnother = before?.price != null && (line.item !== before.item || line.unit !== before.unit) && Number(line.price) === Number(before.price);
             if (none || ofAnother) {
               const unit = line.unit === item.base_unit ? undefined : await ctx.api.object('erp_item_unit').findOne({ where: { item: item.id, unit: line.unit } });
               const base_units_per_unit = baseUnitsOf(line, item, unit);
@@ -122,9 +125,13 @@ export const priceOnLine = ({ object, field }: typeof SALES_ORDER | typeof PURCH
               line.price = ctx.input.price;
             }
             ctx.input.amount = amountOf(line, order.currency);
-            amounts.push(ctx.input.amount);
           }
-          const total = totalOf(amounts, order.currency);
+          const amount = item && String(line.description ?? '').length <= ${LONGEST_DESCRIPTION} ? ctx.input.amount : null;
+          const last = (order.last_line_number || 0) - (ctx.previous ? 0 : 1); // the newest line but this one
+          const others = !last || lines.some(({ line_number }) => line_number === last)
+            ? lines.filter(({ id }) => id !== before?.id).map((other) => other.amount)
+            : [order.total, before?.amount == null ? null : -before.amount];
+          const total = totalOf([...others, amount], order.currency);
           if (order.total == null || Number(order.total) !== total) await Order.update({ total }, { multi: true, where: { id: order.id } });
         }
       }
