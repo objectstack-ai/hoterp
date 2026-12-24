@@ -170,6 +170,30 @@ describe('Parts of a maintenance job', () => {
     expect(await parts.removePart(belt.id)).toMatchObject({ ok: false, status: 409, message: expect.stringContaining('BELT has been asked for on') });
   });
 
+  it.each([
+    ['another job', async () => ({ maintenance_job: (await room.job({ machine: 'LIFT' })).id })],
+    ['no job', async () => ({ maintenance_job: null })],
+    ['a transfer', async () => ({ movement_type: 'transfer', to_warehouse: room.idOf('SHOP') })],
+    ['a receipt, which still names the job', async () => ({ movement_type: 'receipt', reason: 'brought_back', to_warehouse: room.idOf('MAIN') })],
+  ])('is free again when its draft goes to %s, and stays so once that is posted', async (_, change) => {
+    await room.receive('MAIN', [{ item: 'BELT', quantity: 9 }, { item: 'FILTER', quantity: 9 }]);
+    const { id } = await room.job({ machine: 'SAW', parts: [['BELT', 1], ['FILTER', 2]] });
+    const { data: first } = await parts.ask(id);
+    const [belt, filter] = [await parts.partNamed(id, 'BELT'), await parts.partNamed(id, 'FILTER')];
+    expect(await parts.changePart(belt.id, { quantity: 3 })).toMatchObject({ ok: false, status: 409 });
+    expect(await room.call('clerk', 'PATCH', `/data/erp_stock_movement/${first.id}`, await change())).toMatchObject({ ok: true });
+
+    expect(await parts.changePart(belt.id, { quantity: 3 })).toMatchObject({ ok: true });
+    expect(await room.post(first.id)).toMatchObject({ ok: true });
+    expect(await parts.removePart(filter.id)).toMatchObject({ ok: true });
+    const second = await parts.ask(id);
+    expect(second, second.message).toMatchObject({ ok: true });
+    expect(await parts.draftsOf(id)).toEqual([[['BELT', 3]]]);
+    expect(await parts.partNamed(id, 'BELT')).toMatchObject({ asked_document: second.data.movement_number });
+    expect(await parts.ask(id)).toMatchObject({ ok: false, code: 'NOTHING_TO_ASK_FOR' });
+    expect((await parts.onJob(id)).taken).toEqual({});
+  });
+
   it('its unit alone cannot change either', async () => {
     const { id } = await room.job({ machine: 'SAW', parts: [['OIL', 1]] });
     const { data: { movement_number } } = await parts.ask(id);

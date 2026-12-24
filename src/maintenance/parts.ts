@@ -29,20 +29,30 @@ const PART = `
 `;
 
 /**
+ * `holdsPartOf(job, movement)`, for the movement whose line a part of that job names, or nothing: the part counts as asked for (rule 172). A draft that was pointed at
+ * another job, that names none any more or that became a transfer holds it no longer. The source text goes into the hook of a part and into Ask for Parts.
+ */
+export const HOLDS_PART_OF = `
+const holdsPartOf = (job, movement) =>
+  Boolean(movement) && movement.status !== 'reversed' && movement.movement_type === 'issue' && movement.maintenance_job === job;
+`;
+
+/**
  * For the hook of a job's part, after `itemOfPart`, before insert, update and delete: a part that has been asked for is neither changed nor deleted (PART_ASKED_FOR), any
  * other may be, also one from the plan. ⛔ Its place may change all the same: the grid numbers every row again when one is added, deleted or dragged. Its quantity
  * follows rule 1.
  *
- * It has been asked for while the line it names is there and the movement of that is not reversed. What a person changes has taken the job by now, and so does Ask for
+ * It has been asked for while the line it names is there and the movement of that holds it. What a person changes has taken the job by now, and so does Ask for
  * Parts, so nobody asks for a part that is being changed. ⛔ `ctx.input` is not looked at for what changes: the grid may send a field that stays as it is.
  */
 export const partOfJob = `
+      ${HOLDS_PART_OF}
       const partChanges = ctx.event === 'beforeDelete' || (before && (
         line.item !== before.item || Number(line.quantity) !== Number(before.quantity) || (before.unit && line.unit !== before.unit)));
       if (byPerson && partChanges && before.movement_line) {
         const asked = await ctx.api.object('erp_stock_movement_line').findOne({ where: { id: before.movement_line } });
         const movement = asked && (await ctx.api.object('erp_stock_movement').findOne({ where: { id: asked.stock_movement } }));
-        if (movement && movement.status !== 'reversed') {
+        if (holdsPartOf(before.maintenance_job, movement)) {
           const { code } = await ctx.api.object('erp_item').findOne({ where: { id: before.item } });
           const params = { line: String(Number(before.position) + 1), item: code, document: movement.movement_number };
           throw { code: 'PART_ASKED_FOR', ...(movement.status === 'draft' ? {} : { reason: 'handed_out' }), params };

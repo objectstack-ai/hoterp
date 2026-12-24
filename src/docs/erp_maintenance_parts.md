@@ -35,7 +35,8 @@ For the stock clerk:
 3. Press **Post**. Only now the goods leave stock.
 
 If the parts are not needed after all, a stock manager deletes the draft. A stock clerk can delete its lines, which frees the parts too,
-but not the draft itself, because the technician made it.
+but not the draft itself, because the technician made it. The parts are free as well when the draft is given to another job, to no job,
+or made a transfer.
 
 ## Without Asking
 
@@ -67,7 +68,7 @@ If a wrong quantity was posted, a stock manager [reverses](./erp_stock_reversing
 |---|---|
 | **… has no parts yet** | Add the parts to the job first. |
 | **Every part of … has already been asked for** | Nothing more is needed. For another part, add a line. |
-| **… has been asked for on …, so it stays as it is** | The draft with this number holds the part. Change or delete the line there. |
+| **… has been asked for on …, so it stays as it is** | The draft with this number holds the part. Change or delete the line there, or let the draft name another job. |
 | **… was handed out with …, so it stays as it is** | The part has left the shelf. Add another line for more, or bring back what is left. |
 | **… is already done**, **… is cancelled** | Parts are asked for on a job that is still open. Enter the issue yourself, or ask a maintenance manager to reopen the job. |
 | **… is inactive** | Choose another warehouse. |

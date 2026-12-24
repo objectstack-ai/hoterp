@@ -2,12 +2,13 @@ import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
 import { LOCKS } from '../maintenance/locks.js';
 import { NOTICES } from '../maintenance/notices.js';
+import { HOLDS_PART_OF } from '../maintenance/parts.js';
 import { QUANTITIES } from '../posting/quantities.js';
 import { refusals } from '../posting/refusals.js';
 
 /**
  * Rule 172: a draft issue with a line for every part of the job that has not been asked for. It takes the job first, so of two people who press at once the second
- * finds the draft of the first (EX-06-54). A part has been asked for while the line it names is there and its movement is not reversed.
+ * finds the draft of the first (EX-06-54). When a part has been asked for says `holdsPartOf`.
  *
  * It refuses nothing about a quantity that posting would refuse, because the draft is there to be corrected by who hands the parts out (rule 2).
  *
@@ -44,11 +45,8 @@ return ctx.api.transaction(async () => {
   const parts = await Part.find({ where: { maintenance_job: job.id }, orderBy: [{ field: 'position', order: 'asc' }, { field: 'id', order: 'asc' }], limit: 5000 });
   if (!parts.length) throw { code: 'NOTHING_TO_ASK_FOR', reason: 'no_parts', params: { job: job_number } };
   const named = await byId('erp_stock_movement_line', parts.map((part) => part.movement_line), ['stock_movement']);
-  const movements = await byId('erp_stock_movement', [...named.values()].map((line) => line.stock_movement), ['status']);
-  const isAskedFor = ({ movement_line }) => {
-    const movement = movements.get(named.get(movement_line)?.stock_movement);
-    return Boolean(movement) && movement.status !== 'reversed';
-  };
+  const movements = await byId('erp_stock_movement', [...named.values()].map((line) => line.stock_movement), ['status', 'movement_type', 'maintenance_job']);
+  const isAskedFor = ({ movement_line }) => holdsPartOf(job.id, movements.get(named.get(movement_line)?.stock_movement));
   const wanted = parts.filter((part) => !isAskedFor(part)).slice(0, MOST_LINES);
   if (!wanted.length) throw { code: 'NOTHING_TO_ASK_FOR', params: { job: job_number } };
 
@@ -114,7 +112,7 @@ export const AskForMaintenanceParts = defineAction({
   ),
   body: {
     language: 'js',
-    source: `${LOCKS}${QUANTITIES}${NOTICES}${ASK}`,
+    source: `${LOCKS}${QUANTITIES}${NOTICES}${HOLDS_PART_OF}${ASK}`,
     capabilities: ['api.read', 'api.write', 'api.transaction'],
     timeoutMs: 30_000,
   },
