@@ -1,0 +1,47 @@
+import type { ObjectTranslationData } from '@objectstack/spec/system';
+import { FillInIssueBatches, PostMaterialIssue, ReverseMaterialIssue } from '../../../actions/index.js';
+import { LAST_LINE, NOTE, POSTED_STATUS, REVERSES, TODAY } from '../making-words.js';
+import { refusalsOf } from '../refusals.js';
+
+export const erp_material_issue: ObjectTranslationData = {
+  label: '领料单或退料单',
+  pluralLabel: '领料与退料',
+  description: '为生产工单领用的用料，或从工单退回的用料。',
+  fields: {
+    issue_number: { label: '单号' },
+    status: POSTED_STATUS,
+    posted_at: { label: '过账时间' },
+    kind: { label: '类型', options: { issue: '领料', return: '退料' } },
+    work_order: { label: '生产工单', relatedListTitle: '领料与退料' },
+    issue_date: { label: '日期', help: '用料实际领用或退回的日期。可以早于今天，不能晚于今天。' },
+    warehouse: { label: '仓库' },
+    note: NOTE,
+    reverses: REVERSES,
+    last_line_number: LAST_LINE,
+    today: TODAY,
+  },
+  _actions: {
+    erp_post_material_issue: {
+      label: '过账',
+      confirmText: '确定过账 {{ record.issue_number }}？过账后不能再修改，只能冲销。',
+      successMessage: '{{ record.issue_number }} 已过账。',
+      refusals: refusalsOf(PostMaterialIssue),
+    },
+    erp_fill_in_issue_batches: {
+      label: '分配批次',
+      description: '把没有批次的行分配到现有批次，先到期的先用。',
+      successMessage: '批次已分配。',
+      refusals: refusalsOf(FillInIssueBatches),
+    },
+    erp_reverse_material_issue: {
+      label: '冲销',
+      description: '用于本不该过账的领料或退料。用料确实退回时，请用退料。',
+      submitText: '冲销',
+      successMessage: '{{ record.issue_number }} 已由 {{ result.issue_number }} 冲销。',
+      params: { issue_date: { label: '日期', helpText: '留空表示今天。不能早于原单据的日期，也不能晚于今天。' } },
+      refusals: refusalsOf(ReverseMaterialIssue),
+    },
+  },
+  _views: { default: { label: '全部领料与退料' }, drafts: { label: '草稿' } },
+  _sections: { issue: { label: '领料或退料' }, lines: { label: '明细' } },
+};

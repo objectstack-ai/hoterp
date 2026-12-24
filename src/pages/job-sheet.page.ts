@@ -9,7 +9,7 @@ export const JobSheet = definePage({
   object: 'erp_work_order',
   ...onPaper,
   regions: [
-    { name: 'header', components: [companyHeader, heading('Job Sheet')] },
+    { name: 'header', components: [companyHeader, heading({ en: 'Job Sheet', 'zh-Hans': '派工单' })] },
     {
       name: 'main',
       components: [

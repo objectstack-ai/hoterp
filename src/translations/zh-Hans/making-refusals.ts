@@ -1,0 +1,202 @@
+import type { MAKING_REFUSALS as ENGLISH } from '../../posting/making-refusals.js';
+
+const MORE = { message: '还有 {{count}} 处。' };
+
+/** The refusals of `src/posting/making-refusals.ts` in Simplified Chinese. `refusals.ts` beside it puts them together with those of stages 1 and 2. */
+export const MAKING_REFUSALS = {
+  MADE_QUANTITY_NOT_POSSIBLE: {
+    message: '{{item}} 的数量必须大于零。',
+    reasons: {
+      decimals: { message: '{{item}} 最多保留 {{decimals}} 位小数，{{quantity}} 小数位太多。' },
+      whole: { message: '{{item}} 只能按整数记数，不能填写 {{quantity}}。' },
+      negative: { message: '{{item}} 的数量不能小于零。' },
+    },
+  },
+  MATERIAL_IS_PRODUCT: { message: '第 {{line}} 行：{{item}} 就是这张物料清单要生产的产品，不能作为自己的用料。' },
+  MATERIAL_NOT_WHOLE: {
+    message: '第 {{line}} 行：{{item}} 只能按整数记数，不能填写 {{quantity}}。请让物料清单对应更多件数，例如一件需要半个时，按 2 件来写。',
+  },
+  BATCHES_ARE_ISSUED: { message: '第 {{line}} 行：{{item}} 按批次管理，只能手动领料，因为报工时无法知道用了哪个批次。' },
+
+  BILL_NOT_ACTIVATED: {
+    message: '{{item}} 的版本 {{version}} 没有启用。',
+    reasons: {
+      product_inactive: { message: '{{item}} 已停用。' },
+      product_unit: { message: '保存这张物料清单以后，{{item}} 的基本单位改过。请重新保存产出数量。' },
+      no_lines: { message: '还没有用料，请至少添加一行。' },
+      too_many_lines: { message: '有 {{lines}} 行用料，最多只能有 200 行。' },
+      too_many_operations: { message: '有 {{operations}} 道工序，最多只能有 50 道。' },
+      same_number: { message: '有两道工序的序号都是 {{number}}，请分别填写不同的序号。' },
+      material_inactive: { message: '第 {{line}} 行：{{material}} 已停用。' },
+      material_unit: { message: '第 {{line}} 行：保存这一行以后，{{material}} 的基本单位改过。请重新保存这一行。' },
+      unit_gone: { message: '第 {{line}} 行：{{material}} 已不再使用单位 {{unit}}，请选择其他单位。' },
+      operation_not_reported: { message: '第 {{line}} 行：使用 {{material}} 的工序 {{operation}} 不报工。请把它设为报工，或选择其他工序。' },
+      batches: { message: '第 {{line}} 行：{{material}} 按批次管理，只能手动领料。' },
+      circle: { message: '{{item}} 会用自己来生产自己：{{items}}。' },
+      more: MORE,
+    },
+  },
+  BILL_ALREADY_ACTIVE: { message: '{{item}} 的版本 {{version}} 已经启用。' },
+  BILL_IS_DRAFT: { message: '{{item}} 的版本 {{version}} 还是草稿。请直接修改它，不用新建版本。' },
+  BILL_JUST_ACTIVATED: { message: '这张物料清单（版本 {{document}}）刚刚启用，你的修改没有保存。如需修改，请新建版本。' },
+
+  WORK_ORDER_JUST_CHANGED: { message: '{{document}} 刚刚被下达、完工或取消，你的修改没有保存。如需修改，请先重新打开它。' },
+  WORK_ORDER_ALREADY_RELEASED: { message: '{{document}} 已经下达。' },
+  WORK_ORDER_NOT_RELEASED: {
+    message: '{{order}} 正在修改，重新下达后才能进行这项操作。',
+    reasons: {
+      never: { message: '{{order}} 还没有下达，请先下达。' },
+      finished: { message: '{{order}} 已完工，请先重新打开并下达。' },
+      cancelled: { message: '{{order}} 已取消，不能恢复。如需再次生产相同内容，请复制它。' },
+    },
+  },
+  WORK_ORDER_IS_DRAFT: {
+    message: '{{document}} 已经是草稿。请直接修改，再下达。',
+    reasons: {
+      dates: { message: '{{document}} 还是草稿。请直接在工单上修改日期，再下达。' },
+      finish: { message: '{{document}} 从未下达过，没有可以完工的内容。请取消或删除它。' },
+    },
+  },
+  WORK_ORDER_IS_FINISHED: { message: '{{document}} 已完工，请先重新打开。' },
+  WORK_ORDER_IS_CANCELLED: { message: '{{document}} 已取消，不能恢复。如需再次生产相同内容，请复制它。' },
+  WORK_ORDER_WAS_RELEASED: { message: '{{document}} 曾经下达过，不能删除。请取消它；如果已有过账的单据，请完工。' },
+
+  BILL_NOT_USABLE: {
+    message: '{{item}} 的版本 {{version}} 从未启用过。请先启用它，或选择其他版本。',
+    reasons: { other_item: { message: '这张物料清单生产的是 {{item}}，而工单要生产 {{product}}。请选择 {{product}} 的物料清单。' } },
+  },
+  BILL_NOT_LOADED: {
+    message: '{{document}} 曾经下达过，不能用物料清单替换它的用料和工序。请直接在工单上修改。',
+    reasons: { no_bill: { message: '{{document}} 没有选择物料清单，请先选择。' } },
+  },
+
+  WORK_ORDER_NOT_READY: {
+    message: '{{document}} 没有下达。',
+    reasons: {
+      quantity_zero: { message: '{{item}} 的数量必须大于零。' },
+      quantity_decimals: { message: '{{item}} 最多保留 {{decimals}} 位小数，{{quantity}} 小数位太多。' },
+      product_service: { message: '{{item}} 是服务，服务不能生产。' },
+      product_inactive: { message: '{{item}} 已停用。' },
+      product_unit: { message: '保存工单以后，{{item}} 的基本单位改过。请重新保存数量。' },
+      product_warehouse_missing: { message: '请选择成品仓库。' },
+      warehouse_inactive: { message: '{{warehouse}} 已停用，请选择其他仓库。' },
+      too_many_materials: { message: '有 {{materials}} 行用料，最多只能有 200 行。' },
+      too_many_operations: { message: '有 {{operations}} 道工序，最多只能有 50 道。' },
+      same_number: { message: '有两道工序的序号都是 {{number}}，请分别填写不同的序号。' },
+      material_service: { message: '第 {{line}} 行：{{material}} 是服务，没有库存。' },
+      material_inactive: { message: '第 {{line}} 行：{{material}} 已停用。' },
+      material_unit: { message: '第 {{line}} 行：保存这一行以后，{{material}} 的基本单位改过。请重新保存这一行。' },
+      material_warehouse_missing: { message: '第 {{line}} 行：请为 {{material}} 选择仓库。' },
+      material_warehouse_inactive: { message: '第 {{line}} 行：{{warehouse}} 已停用，请为 {{material}} 选择其他仓库。' },
+      operation_not_reported: { message: '第 {{line}} 行：使用 {{material}} 的工序 {{operation}} 不报工。请把它设为报工，或选择其他工序。' },
+      batches: { message: '第 {{line}} 行：{{material}} 按批次管理，只能手动领料。' },
+      product_by_hand: { message: '第 {{line}} 行：{{material}} 就是产品本身，只能手动领料。' },
+      work_center_inactive: { message: '{{operation}}：{{work_center}} 已停用，请选择其他工作中心。' },
+      operation_reported_on: { message: '{{operation}} 已有报工，必须保持报工。' },
+      more_than_given: { message: '{{operation}} 已加工 {{processed}}，而它前面的 {{before}} 只转来 {{given}}。' },
+      more_than_wanted: { message: '{{operation}} 已转出 {{good}}，按现在的数量最多只需要 {{most}}。' },
+      due_before_start: { message: '计划完工日期早于计划开工日期。' },
+      more: MORE,
+    },
+  },
+  DUE_BEFORE_START: { message: '工单的计划完工日期不能是 {{due_on}}，因为计划开工日期是 {{start_on}}。' },
+  WORK_CENTER_INACTIVE: { message: '{{work_center}} 已停用，请选择其他工作中心。' },
+
+  WORK_ORDER_KEEPS_PRODUCT: {
+    message: '{{document}} 的产品不能再修改。请删除这张草稿，为另一种产品新建工单。',
+    reasons: {
+      released: { message: '{{document}} 曾经下达过，不能更换产品。请为另一种产品新建工单。' },
+      bill: { message: '{{document}} 曾经下达过，不能更换物料清单。请直接在工单上修改用料和工序。' },
+    },
+  },
+  MATERIAL_STAYS: {
+    message: '{{document}} 第 {{line}} 行曾经下达过，不能更换物料和仓库。请减少它的数量，并为另一种物料或仓库另加一行。',
+    reasons: {
+      named: { message: '{{document}} 第 {{line}} 行不能删除，因为已经为它领用、退回或扣减过 {{item}}。请把它的数量改为零。' },
+      how_taken: { message: '{{document}} 第 {{line}} 行：{{item}} 已经领用、退回或扣减过，不能更改用料方式。' },
+    },
+  },
+  OPERATION_STAYS: {
+    message: '{{document}} 的工序 {{operation}} 已有报工，不能删除。',
+    reasons: {
+      reported: { message: '{{document}} 的工序 {{operation}} 已有报工，必须保持报工。' },
+      last: { message: '{{document}} 已有报工，它的最后一道工序 {{operation}} 不能删除，也不能修改序号。' },
+      behind: { message: '{{document}} 已有报工，最后一道工序 {{operation}} 之后不能再加工序。' },
+    },
+  },
+
+  WORK_ORDER_NOT_FINISHED: {
+    message: '{{document}} 没有完工。请先处理好，或勾选“仍然完工”。',
+    reasons: {
+      owed: { message: '{{operation}}：已用掉 {{quantity}} {{item}}，但还没有从库存扣减。为这道工序报工就会扣减，不填件数也可以。' },
+      not_issued: { message: '已生产 {{made}}，但从未领用 {{item}}。' },
+      more: MORE,
+    },
+  },
+  WORK_ORDER_HAS_POSTINGS: { message: '{{document}} 不能取消，因为已为它过账以下单据：{{documents}}。请先冲销它们，或将工单完工。' },
+
+  MATERIAL_NOT_OF_ORDER: {
+    message: '第 {{line}} 行：这项用料属于 {{other_order}}，而 {{document}} 是为 {{order}} 开的。',
+    reasons: { gone: { message: '第 {{line}} 行：{{order}} 的这项用料已被删除。请选择其他用料，或留空。' } },
+  },
+  NOT_THE_MATERIALS_ITEM: { message: '第 {{line}} 行：{{order}} 的这项用料是 {{other_item}}，不是 {{item}}。请重新选择用料，或留空。' },
+  TOO_MANY_MATERIALS: { message: '第 {{line}} 行：不能把 {{item}} 加到 {{order}}，因为一张工单最多 200 行用料。' },
+  LESS_USED_THAN_ZERO: {
+    message: '第 {{line}} 行：不能退回 {{quantity}} {{item}}，因为 {{order}} 只用了 {{used}}。',
+    reasons: {
+      batch: { message: '第 {{line}} 行：不能退回批次 {{batch}} 的 {{quantity}} {{item}}，因为 {{order}} 只用了其中的 {{used}}。' },
+      reversing: { message: '{{document}} 不能冲销，因为其中的 {{item}} 已有一部分退回。请先冲销退料单。' },
+      reversing_batch: { message: '{{document}} 不能冲销，因为其中批次 {{batch}} 的 {{item}} 已有一部分退回。请先冲销退料单。' },
+    },
+  },
+
+  NOTHING_TO_ISSUE: {
+    message: '没有为 {{document}} 领料。',
+    reasons: {
+      nothing_needed: { message: '{{document}} 没有还需要手动领取的用料。' },
+      missing: { message: '以下用料没有库存：{{items}}。' },
+      drafts: { message: '现有的库存已全部列在这些草稿中：{{drafts}}。' },
+    },
+  },
+  NOTHING_TO_BRING_BACK: {
+    message: '为 {{document}} 领用的用料已没有可以退回的。',
+    reasons: { drafts: { message: '可以退回的用料已全部列在这些退料草稿中：{{drafts}}。' } },
+  },
+
+  REPORT_IS_EMPTY: { message: '请填写合格数量、报废数量或分钟数。' },
+  SCRAP_REASON_MISSING: { message: '请选择报废原因。' },
+  OPERATION_NOT_REPORTED: {
+    message: '{{order}} 的工序 {{operation}} 不报工。',
+    reasons: { other_order: { message: '{{operation}} 不是 {{order}} 的工序，请重新选择。' } },
+  },
+  MINUTES_NOT_POSSIBLE: {
+    message: '分钟数必须是零或正整数。',
+    reasons: { too_long: { message: '从开工到现在已有 {{minutes}} 分钟，请自己填写分钟数。' } },
+  },
+
+  MORE_THAN_GIVEN: {
+    message: '{{operation}} 报工 {{processed}} 太多，因为那里只有 {{given}} 可以加工。',
+    reasons: { reversing: { message: '{{document}} 不能冲销，因为 {{operation}} 已经加工了 {{before}} 转来的部分。请先冲销它的报工单。' } },
+  },
+  MORE_THAN_WANTED: { message: '{{operation}} 报工合格 {{good}} 太多，因为 {{order}} 只还需要 {{most}}。请找生产计划人员增加工单数量。' },
+
+  MATERIALS_MISSING: {
+    message: '没有报工。按现有用料，合格和报废合计最多可报 {{pieces}}。如果产品确实已经做好，请勾选“仍然报工”。',
+    reasons: {
+      item: { message: '{{warehouse}} 中的 {{item}} 不足：需要 {{asked}}，只能扣减 {{there}}。' },
+      more: MORE,
+    },
+  },
+  BATCH_NUMBER_NOT_USED: {
+    message: '{{item}} 不按批次管理，请清空批次号。',
+    reasons: { not_last: { message: '只有最后一道工序的产品入库，而 {{operation}} 不是最后一道。请清空批次号。' } },
+  },
+
+  NOT_STARTED: { message: '{{operation}} 还没有人开工。', reasons: { you: { message: '你还没有在 {{operation}} 开工。' } } },
+  STARTED_BY_ANOTHER: { message: '这项工作由 {{person}} 开工，只有 {{person}} 或生产计划人员可以停止。' },
+
+  ITEM_IS_MADE: {
+    message: '{{item}} 已用在物料清单或工单中，不能再修改基本单位、小数位数和是否按批次管理。',
+    reasons: { kind: { message: '{{item}} 已用在物料清单或工单中，不能再在库存物料和服务之间更改。' } },
+  },
+} satisfies Record<keyof typeof ENGLISH, unknown>;

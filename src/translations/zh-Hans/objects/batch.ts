@@ -1,4 +1,6 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
+import { WhatIsInIt, WhereDidItGo } from '../../../actions/index.js';
+import { refusalsOf } from '../refusals.js';
 
 export const erp_batch: ObjectTranslationData = {
   label: '批次',
@@ -10,6 +12,18 @@ export const erp_batch: ObjectTranslationData = {
     supplier_batch_number: { label: '供应商批次号' },
     made_on: { label: '生产日期' },
     expires_on: { label: '到期日', help: '该批次可以使用的最后一天。过了这一天，只能报废或退回供应商。' },
+  },
+  _actions: {
+    erp_where_did_it_go: {
+      label: '批次去向',
+      description: '列出哪些工单用了这个批次、做出了什么，再逐级往下，以及卖给了谁。',
+      refusals: refusalsOf(WhereDidItGo),
+    },
+    erp_what_is_in_it: {
+      label: '批次来源',
+      description: '列出哪些工单生产了这个批次、用了什么，再逐级往上，以及来自哪个供应商。',
+      refusals: refusalsOf(WhatIsInIt),
+    },
   },
   _views: { default: { label: '全部批次' } },
   _sections: { batch: { label: '批次' } },

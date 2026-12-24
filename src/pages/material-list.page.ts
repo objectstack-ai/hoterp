@@ -9,7 +9,7 @@ export const MaterialList = definePage({
   object: 'erp_work_order',
   ...onPaper,
   regions: [
-    { name: 'header', components: [companyHeader, heading('Picking List')] },
+    { name: 'header', components: [companyHeader, heading({ en: 'Picking List', 'zh-Hans': '领料清单' })] },
     {
       name: 'main',
       components: [
