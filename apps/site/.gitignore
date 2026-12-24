@@ -1,0 +1,7 @@
+.next/
+.source/
+.collected/
+out/
+next-env.d.ts
+public/images/
+*.tsbuildinfo

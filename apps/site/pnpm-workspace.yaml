@@ -1,0 +1,6 @@
+# Makes this directory a project of its own, so that installing HotERP never installs the website, and the other way round.
+packages: []
+onlyBuiltDependencies: [esbuild, sharp]
+allowBuilds:
+  esbuild: true
+  sharp: true

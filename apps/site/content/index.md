@@ -1,0 +1,17 @@
+---
+title: HotERP Documentation
+description: Try it, install it, and keep your stock with it.
+---
+
+**New here?** [Try the demo company](/docs/try) on your own computer. It takes four commands.
+
+| You are | Start with |
+|---|---|
+| The one who brings HotERP into the company | [Leaving Your Spreadsheet](/docs/stock/start) |
+| A stock clerk | [Receiving, Issuing and Transferring](/docs/stock/movements) |
+| A stock manager | [Counting](/docs/stock/counting), [Reorder Levels](/docs/stock/low) |
+| The keeper of items and warehouses | [Items, Warehouses and Partners](/docs/stock/master-data) |
+| The administrator of the server | [Install, Update and Back Up](/docs/install) |
+| A developer | [Change HotERP](/docs/change) |
+
+The user manual is the one inside the app, under the question mark at the top right.
