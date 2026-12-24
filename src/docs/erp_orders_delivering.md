@@ -6,4 +6,59 @@ order: 4
 
 # Delivering and Receiving
 
-This part of HotERP is being built. Its manual page comes with it.
+**Deliver** and **Receive** write the draft for you: a delivery with what can leave now, or a receipt with what is still open. Nothing moves
+until the draft is posted, so you can change its quantities or delete it first. See [Posting Receipts and Deliveries](./erp_orders_goods.md).
+
+Stock clerks and stock managers can press both. The order has to be confirmed.
+
+## One Order
+
+Open the order and press **Deliver** or **Receive**, on a phone too. You are then on the draft. If the goods are in several warehouses there is
+one draft for each. You see the first one, and the message names them all.
+
+The message also names what is on no draft, as item and warehouse: **DESK @ SHOP**.
+
+## Lines of Several Orders
+
+On a computer, open **To Deliver** or **To Receive**. These lists show what is open on confirmed orders, the earliest date first. Filter them by
+customer or supplier, warehouse and date.
+
+1. Tick the lines and press **Deliver** or **Receive**, then **Run**.
+2. The new drafts are listed: one for each customer, delivery address and warehouse, or for each supplier and warehouse.
+3. When you close that list, you see each ticked line that is on no draft, with the reason.
+
+For one line only, the button is also in the menu of the line. On a phone, press the button on the order.
+
+## How Much Goes on a Draft
+
+- **Receive** takes everything that is open.
+- **Deliver** takes what is open, but not more than what is reserved for the line and what is free. See [Reserved Stock](./erp_orders_reserving.md).
+- What other drafts already hold is taken off in both cases. So pressing the button twice does not deliver anything twice.
+- When there is not enough for all, the order with the lowest number goes first.
+- Services go with the goods of their order. When no goods are open any more, they get a draft of their own without a warehouse.
+- The quantity is in the unit of the order when that comes out exactly, otherwise in the base unit.
+
+Example: an order is for 10 desks and 2 hours of assembly, and 6 desks are free. **Deliver** makes a draft with 6 desks and the 2 hours. Pressed again,
+it says that the rest is not on hand, or on which draft the goods are.
+
+Two people who press at the same moment can both get a draft with the same goods. Posting then stops the second one.
+
+## When No Draft Comes Out
+
+| Message | What to do |
+|---|---|
+| **Nothing on … is open** | Everything is delivered or received. |
+| **Already on these drafts** | Post those drafts, or delete them and press again. |
+| **… reserved for …** | Another order holds the goods. To give them to this one, release that order first. |
+| **… not on hand** | The goods are not there yet, or their batch has expired. |
+| **Not confirmed** | The order is being changed, or is closed or cancelled. Confirm it, then press again. |
+| **The services on … go with its goods** | You ticked only the service. Tick the goods too, or press the button on the order. |
+
+## Scanning
+
+On a draft, scan the goods into **Barcode** instead of choosing the order line. Saving fills in the order line and the unit of that barcode.
+
+- If the draft already has a line with that item, the new line is for the same order line.
+- If not, it takes the first order of this customer or supplier on which the item is open, those for the warehouse of the draft first. So you can
+  also start an empty draft and scan what is on the pallet.
+- **… has nothing open with the barcode …** means that this customer or supplier has not ordered the item, or has all of it.

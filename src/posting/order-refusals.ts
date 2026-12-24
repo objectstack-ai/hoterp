@@ -228,26 +228,34 @@ export const ORDER_REFUSALS = {
   },
 
   // 36: Deliver and Receive when no draft comes out
+  // `nothing_open` and `not_on_hand` each say it all. The others are lines above the message: src/posting/proposing.ts
   NOTHING_TO_DELIVER: {
     message: 'Nothing on {{orders}} can be delivered now.',
     status: 409,
-    params: ['orders', 'drafts', 'quantity', 'item', 'warehouse', 'holders', 'count'],
+    params: ['orders', 'drafts', 'quantity', 'item', 'warehouse', 'holders', 'goods', 'count'],
     reasons: {
-      // Each of these two says it all.
       nothing_open: { message: 'Nothing on {{orders}} is open.' },
       not_on_hand: { message: 'Nothing on {{orders}} can be delivered now: what is open is not on hand.' },
-      // Where the goods are: `drafts` once, `reserved` for each item and warehouse. refuseAll('NOTHING_TO_DELIVER', found, { orders }, null)
+      not_confirmed: { message: 'Not confirmed: {{orders}}.' },
+      // Where the goods are: `drafts` once, `reserved` for each item and warehouse.
       drafts: { message: 'Already on these drafts: {{drafts}}.' },
       reserved: { message: '{{quantity}} {{item}} in {{warehouse}} reserved for {{holders}}.' },
+      // goods: 'DESK @ MAIN, OIL @ SHOP'
+      missing: { message: 'Not on hand: {{goods}}.' },
+      with_goods: { message: 'The services on {{orders}} go with its goods, and those are still open.' },
       more: MORE,
     },
   },
   NOTHING_TO_RECEIVE: {
-    message: 'Nothing on {{orders}} is open.',
+    message: 'Nothing on {{orders}} can be received now.',
     status: 409,
-    params: ['orders', 'drafts'],
+    params: ['orders', 'drafts', 'count'],
     reasons: {
-      drafts: { message: 'Nothing on {{orders}} is left to receive. These drafts already have it: {{drafts}}.' },
+      nothing_open: { message: 'Nothing on {{orders}} is open.' },
+      not_confirmed: { message: 'Not confirmed: {{orders}}.' },
+      drafts: { message: 'Already on these drafts: {{drafts}}.' },
+      with_goods: { message: 'The services on {{orders}} come with its goods, and those are still open.' },
+      more: MORE,
     },
   },
 

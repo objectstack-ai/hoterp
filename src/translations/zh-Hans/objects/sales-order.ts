@@ -40,8 +40,13 @@ export const erp_sales_order: ObjectTranslationData = {
     },
     erp_deliver: {
       label: '发货',
-      description: '用现在能发的数量生成一张发货单草稿。',
-      successMessage: '已生成发货单草稿 {{ result.delivery_number }}，包含现在能发的货物。',
+      description: '用现在能发的数量生成发货单草稿，每个仓库一张。',
+      successMessage: '已生成发货单草稿 {{ result.drafts }}，包含现在能发的货物。',
+      outcomeMessages: {
+        several: '已生成发货单草稿 {{ result.drafts }}，包含现在能发的货物，每个仓库一张。',
+        left_out: '已生成发货单草稿 {{ result.drafts }}，包含现在能发的货物。没有库存：{{ result.left_out }}。',
+        held: '已生成发货单草稿 {{ result.drafts }}，包含现在能发的货物。未包含：{{ result.left_out }}，这些货已被 {{ result.held_by }} 占用。',
+      },
       refusals: refusalsOf(Deliver),
     },
     erp_reserve_stock: {

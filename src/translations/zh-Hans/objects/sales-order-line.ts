@@ -28,7 +28,21 @@ export const erp_sales_order_line: ObjectTranslationData = {
     erp_deliver_lines: {
       label: '发货',
       description: '用所勾选明细现在能发的数量生成发货单草稿，每个客户、地址和仓库各一张。',
-      successMessage: '已生成发货单草稿：{{ result.deliveries }}。',
+      resultDialog: {
+        title: '发货单草稿',
+        acknowledge: '关闭',
+        fields: { drafts: '新草稿' },
+        columns: { drafts: { number: '发货单', party: '客户', warehouse: '仓库', lines: '行数' } },
+      },
+      texts: {
+        not_confirmed: { message: '订单尚未确认。' },
+        nothing_open: { message: '没有未发的数量。' },
+        drafts: { message: '已在这些草稿中：{{ drafts }}。' },
+        with_goods: { message: '服务随本订单的货物一起发，货物还没有发完。' },
+        not_on_hand: { message: '没有库存。' },
+        reserved: { message: '已为 {{ holders }} 预留。' },
+        drafts_and_reserved: { message: '已在这些草稿中：{{ drafts }}。其余已为 {{ holders }} 预留。' },
+      },
       refusals: refusalsOf(DeliverLines),
     },
     erp_release_lines: {

@@ -112,14 +112,23 @@ export const ORDER_REFUSALS = {
     reasons: {
       nothing_open: { message: '{{orders}} 没有未发的数量。' },
       not_on_hand: { message: '{{orders}} 现在没有可以发的货：未发的物料没有库存。' },
+      not_confirmed: { message: '尚未确认：{{orders}}。' },
       drafts: { message: '已在这些草稿中：{{drafts}}。' },
       reserved: { message: '{{warehouse}} 的 {{item}} 有 {{quantity}} 已为 {{holders}} 预留。' },
+      missing: { message: '没有库存：{{goods}}。' },
+      with_goods: { message: '{{orders}} 上的服务随货物一起发，货物还没有发完。' },
       more: MORE,
     },
   },
   NOTHING_TO_RECEIVE: {
-    message: '{{orders}} 没有未收的数量。',
-    reasons: { drafts: { message: '{{orders}} 没有要收的货了。这些草稿已经包含了它们：{{drafts}}。' } },
+    message: '{{orders}} 现在没有可以收的货。',
+    reasons: {
+      nothing_open: { message: '{{orders}} 没有未收的数量。' },
+      not_confirmed: { message: '尚未确认：{{orders}}。' },
+      drafts: { message: '已在这些草稿中：{{drafts}}。' },
+      with_goods: { message: '{{orders}} 上的服务随货物一起收，货物还没有收完。' },
+      more: MORE,
+    },
   },
 
   NOTHING_TO_RETURN: {
