@@ -161,7 +161,7 @@ export const MAKING_REFUSALS = {
     message: '没有为 {{document}} 领料。',
     reasons: {
       nothing_needed: { message: '{{document}} 没有还需要手动领取的用料。' },
-      missing: { message: '以下用料没有库存：{{items}}。' },
+      missing: { message: '以下用料没有库存，或已为客户预留：{{items}}。' },
       drafts: { message: '现有的库存已全部列在这些草稿中：{{drafts}}。' },
     },
   },

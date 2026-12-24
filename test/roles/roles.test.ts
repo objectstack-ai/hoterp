@@ -305,6 +305,15 @@ describe('Who may do what', () => {
     expect(JSON.stringify(printed.filter(({ name }) => !name.endsWith('order_print')))).not.toMatch(/price|discount|amount|total|outside_cost/);
   });
 
+  it('who holds several positions begins at the page of the first in the order of the design of stage 2', () => {
+    const named = config.apps![0].landing!.flatMap(({ item, visible }) =>
+      [...(visible as { source: string }).source.matchAll(/'(\w+)' in current_user\.positions/g)].map(([, position]) => [position, item]));
+    expect(named).toEqual([
+      ['erp_production', 'nav_production_home'], ['erp_shop_floor', 'nav_to_do'], ['erp_sales', 'nav_sales_home'], ['erp_purchasing', 'nav_purchasing_home'],
+      ['erp_technician', 'nav_maintenance_home'], ['erp_maintenance_manager', 'nav_maintenance_home'],
+    ]);
+  });
+
   it('a tile on Home or of production counts what the reader may see, and is refused to the others', async () => {
     const tiles = [...StockHome.widgets, ...ProductionHome.widgets];
     const seenBy = async (person: Person) => {

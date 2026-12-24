@@ -73,7 +73,7 @@ describe('Issues and returns beside counts and other movements', () => {
     expect((await shop.linesOf(offered.id)).map(([, item, , quantity]) => [item, quantity])).toEqual([['GLUE', 3]]);
     expect(await shop.fillIn(offered.id)).not.toHaveProperty('code');
     expect(await shop.post(offered.id)).not.toHaveProperty('code');
-    expect(await shop.issueMaterials(id)).toMatchObject({ code: 'NOTHING_TO_ISSUE', message: expect.stringContaining('GLUE') });
+    expect(await shop.issueMaterials(id)).toMatchObject({ code: 'NOTHING_TO_ISSUE', message: 'These materials are not in the stock, or are reserved for customers: GLUE.' });
     const more = await shop.draftIssue(id, { lines: [{ item: 'GLUE', batch: 'L1', quantity: 1 }] });
     expect(await shop.post(more)).toMatchObject({ code: 'RESERVED_FOR_OTHERS', message: expect.stringContaining('GLUE cannot leave MAIN') });
     expect((await shop.issue(more)).status).toBe('draft');

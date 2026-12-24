@@ -24,12 +24,13 @@ const mainApp: UI.App = {
   icon: 'boxes',
   // Beside the app's name in the menu, and on the browser tab.
   branding: { logo: HOTERP_ICON, favicon: HOTERP_ICON },
-  // Whoever is not named here begins at Home, the first entry. Someone with several of these positions begins with the first that fits.
+  // Whoever is not named here begins at Home, the first entry. Someone with several of these positions begins with the first that fits:
+  // the order is that of docs/stages/02/design.md, *Screens*.
   landing: [
-    { item: 'nav_sales_home', visible: P`'erp_sales' in current_user.positions` },
-    { item: 'nav_purchasing_home', visible: P`'erp_purchasing' in current_user.positions` },
     { item: 'nav_production_home', visible: P`'erp_production' in current_user.positions` },
     { item: 'nav_to_do', visible: P`'erp_shop_floor' in current_user.positions` },
+    { item: 'nav_sales_home', visible: P`'erp_sales' in current_user.positions` },
+    { item: 'nav_purchasing_home', visible: P`'erp_purchasing' in current_user.positions` },
     { item: 'nav_maintenance_home', visible: P`'erp_technician' in current_user.positions || 'erp_maintenance_manager' in current_user.positions` },
   ],
   navigation: [
