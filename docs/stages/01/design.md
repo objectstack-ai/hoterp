@@ -167,10 +167,10 @@ unit, never by the database's collation.
 
 18. The reversing movement has today's date by default, never earlier than the original's. It takes the quantities from the
     original's ledger rows with the opposite sign and does not convert again: it has one line per line of the original, with the
-    same line number, item and batch, the base quantity as its quantity and no unit cost. It keeps the original's type and reason; a
-    transfer's has the two warehouses swapped. Each of its ledger rows mirrors one row of the original (same line number, warehouse
-    and batch, opposite quantity) and names it. It follows rules 6, 13 and 14, so a receipt cannot be reversed while less than
-    its quantity is on hand.
+    same line number, item and batch, the base quantity as its quantity and no unit cost. It keeps the original's type, reason and
+    note; a transfer's has the two warehouses swapped. Each of its ledger rows mirrors one row of the original (same line number,
+    warehouse and batch, opposite quantity) and names it. It follows rules 6, 13 and 14, so a receipt cannot be reversed while
+    less than its quantity is on hand.
 
 **Counting**
 
@@ -187,9 +187,9 @@ unit, never by the database's collation.
     counts towards it. Before that, **Work Out Differences** on a draft count writes it on every counted line, as Post would, and
     posts nothing, so that a manager sees what a count will change and can send a line back to be counted again. It is for whoever
     may post the count. It keeps steps 1 to 4 of the order of writes and changes only the numbers on the lines; where Post would
-    refuse by rule 22 or 23, it writes them all the same and its answer names the lines. The difference is always the counted
-    quantity less that number. A line loses the number when its quantity is emptied or its item or batch changes, and every line
-    does when *counted at* changes. Post works everything out anew and alone decides.
+    refuse by rule 13, 22 or 23, it writes them all the same and its answer names the lines. Whatever else refuses Post refuses it
+    too. The difference is always the counted quantity less that number. A line loses the number when its quantity is emptied or
+    its item or batch changes, and every line does when *counted at* changes. Post works everything out anew and alone decides.
 21. Posting a count adds the difference between counted and system quantity to what is on hand now. Goods that move before or after
     the counting are therefore neither lost nor taken twice. A line left empty was not counted and is skipped: at posting only rules
     10 and 19 apply to it. 0 means none were there. A difference of zero writes no ledger row. A count without any counted line is
@@ -197,22 +197,24 @@ unit, never by the database's collation.
 22. A count is also refused, naming the lines to count again, when since the counting time of a line its item and batch were
     touched in that warehouse by another count, by a reversal, by a correction, or by a movement posted on a later day than its
     own date and dated on or before the day of counting. Each of these may already be part of what was counted. Touched means a
-    ledger row posted after the counting time; a count that found no difference wrote none and touches nothing. An ordinary
-    movement of the same day is taken as having happened when it was posted, so the count page lists the warehouse's draft
-    movements and asks to post them before counting. A count is also refused while the platform's today is another day than today
-    in the time zone of rule 12, and the message asks for the zone to be set in Settings.
-    **22a.** A posted count can also be overtaken. The balance keeps when its goods were last counted and by which posted count;
-    posting a count writes this also for a line without a difference. A movement that is not a reversal, entered late (posted on a
-    later day than its own date) and dated on or before the day of that counting, and a reversal of a movement that itself was
-    posted by the time of that counting, may already be part of what was counted. Both are posted all the same, because the
-    document has to be right. They mark the balance *to be counted again* from the moment of their posting; a mark that is there
-    stays. The answer names the goods and the count, and Home lists them, also at zero on hand, until a line that was counted
-    after the mark was set is posted, with or without a difference. A correction posted on its own day does not mark anything:
-    whoever writes goods off after a count decides whether the count had already missed them, and the manual says so.
+    ledger row posted after the counting time; a count that found no difference wrote none and touches nothing. The same refusal
+    meets a line whose goods were counted later by a count that is already posted, with or without a difference: the later
+    counting stands. An ordinary movement of the same day is taken as having happened when it was posted, so the count page lists
+    the warehouse's draft movements and asks to post them before counting. A count is also refused while the platform's today is
+    another day than today in the time zone of rule 12, and the message asks for the zone to be set in Settings.
+    **22a.** A posted count can also be overtaken. The balance keeps when its goods were last counted and by which posted count.
+    Last means the latest counting time and, of two equal ones, the count posted later; posting a count writes this also for a
+    line without a difference. A movement that is not a reversal, entered late (posted on a later day than its own date) and dated
+    on or before the day of that counting, and a reversal of a movement that itself was posted by the time of that counting, may
+    already be part of what was counted. Both are posted all the same, because the document has to be right. They mark the balance
+    *to be counted again* from the moment of their posting; a mark that is there stays. The answer names the goods and the count,
+    also when the mark was there already, and Home lists them, also at zero on hand, until a line that was counted after the mark
+    was set is posted, with or without a difference. A correction posted on its own day does not mark anything: whoever writes
+    goods off after a count decides whether the count had already missed them, and the manual says so.
 23. A difference that would make stock negative, now, or at the end of the line's day or of any later day (rule 14), refuses the
     count and names the lines to count again. Each line is dated the day it was counted: the day of *counted at*, or else the day
     its quantity was first saved, in the time zone of rule 12. A count may be posted later, and rules 13 and 14 apply to each line
-    with its date.
+    that has a difference, with its date. A line without one writes no ledger row and is posted whatever its day.
 
 **Running low**
 
