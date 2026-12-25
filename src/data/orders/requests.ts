@@ -33,7 +33,7 @@ const inDays = (days: number) => cel`daysFromNow(${days})`;
 
 const REQUESTS: Request[] = [
   {
-    id: 'maple_lane_rq_workshop', status: 'submitted', ago: 7, owner_id: 'marcus.reyes@example.com', note: 'For the desks of the school and the library.',
+    id: 'maple_lane_rq_workshop', status: 'submitted', ago: 7, owner_id: 'Marcus Reyes', note: 'For the desks of the school and the library.',
     lines: [
       { item: 'HDL-128', quantity: 150, ordered: 100, needed_by: inDays(10) },
       { item: 'SCR-6X60', quantity: 3, unit: 'XBX', holds: 100, needed_by: inDays(6) },
@@ -41,16 +41,16 @@ const REQUESTS: Request[] = [
     ],
   },
   {
-    id: 'maple_lane_rq_hotel', status: 'submitted', ago: 2, owner_id: 'owen.castellano@example.com', note: 'The hotel has asked twice.',
+    id: 'maple_lane_rq_hotel', status: 'submitted', ago: 2, owner_id: 'Owen Castellano', note: 'The hotel has asked twice.',
     lines: [{ item: 'CHR-UPH', quantity: 8, needed_by: inDays(3), sales_order_line: 'maple_lane_so_hotel_1' }],
   },
   {
-    id: 'maple_lane_rq_coffee', status: 'rejected', ago: 5, owner_id: 'priya.nair@example.com',
+    id: 'maple_lane_rq_coffee', status: 'rejected', ago: 5, owner_id: 'Priya Nair',
     rejection_reason: 'The one in the showroom is hardly used. Please take that.', rejection_title: 'RQ-000003 was rejected',
     lines: [{ description: 'A coffee machine for the office', quantity: 1 }],
   },
   {
-    id: 'maple_lane_rq_packing', status: 'draft', ago: 0, owner_id: 'marcus.reyes@example.com',
+    id: 'maple_lane_rq_packing', status: 'draft', ago: 0, owner_id: 'Marcus Reyes',
     lines: [{ item: 'PCK-FILM', quantity: 2, unit: 'XCS' }, { description: 'Work gloves, size 9', quantity: 10 }],
   },
 ];

@@ -62,8 +62,8 @@ reservation. Every line another item without batches. Several runs each.
 - 1 × 1.005 rounded to two decimals in floating point gives 1.00. Amounts are computed in whole numbers (rule 27).
 - A body cannot ask the sandbox for a currency's decimals (`Intl.NumberFormat` is not there). The platform's own list is put into
   the body when the app is built.
-- Inserting into the append-only ledger from an action writes a notice that a later platform version may refuse it
-  ([objectstack#44280](https://github.com/objectstack-ai/objectstack/issues/44280)).
+- Inserting into the append-only ledger from an action wrote a notice that a later platform version may refuse it. The platform has decided
+  that an app may insert into its own ledger, and later versions write no notice ([objectstack#44280](https://github.com/objectstack-ai/objectstack/issues/44280)).
 
 ## What the skeleton PR tried
 
@@ -159,8 +159,8 @@ in one call ([objectstack#44290](https://github.com/objectstack-ai/objectstack/i
 | Deleting a sales order line that a purchase order line names | The platform empties the link with the rights of who deletes. **Refused for Sales**, who may not change a purchase order ([objectstack#44797](https://github.com/objectstack-ai/objectstack/issues/44797)). On a confirmed purchase order it was refused for everyone, by our own hook of the purchase order line, which now does nothing then (`ctx.referentialFieldClear`): whoever may change both deletes the line. When the hook of the sales order line empties the link first, as the system, all are deleted and the link is empty |
 | Confirm that has to wait for someone else | After 10 s it goes through. After 40 s it does not: nothing is written, the order is still a draft and pressing again works. The user reads *Action '…' timed out: it exceeded its 30000 ms time limit while waiting on platform calls, and was stopped.* It is said **only when the other one has finished**, not after 30 s |
 | The company's own header on a print after an upgrade | It stays. The administrator's change is a copy of the whole page, so what a later version changes on that print does not reach the company until the change is taken back |
-| Ticking lines of several orders on a phone | The cards have *Select* under ⋮, and *Deliver* appears for the ticked lines. **Pressing it does nothing**: the platform never opens a dialog for ticked records on a phone ([objectstack#44583](https://github.com/objectstack-ai/objectstack/issues/44583)). On a phone *Deliver* is pressed on each order, or on each line under its ⋮, until that is fixed |
-| Choosing an order line in the grid of a receipt or a delivery | The grid of 19.0.0 **offers lines with nothing open too**: it does not apply `lookupFilters`. The platform has fixed that after 19.0.0 ([objectstack#41749](https://github.com/objectstack-ai/objectstack/issues/41749)). Until then posting refuses such a line, as rule 35 has it |
+| Ticking lines of several orders on a phone | The cards have *Select* under ⋮, and *Deliver* appears for the ticked lines. **Pressing it does nothing**: the platform never opens a dialog for ticked records on a phone ([objectstack#44583](https://github.com/objectstack-ai/objectstack/issues/44583)). Fixed after 19.0.0: *Select* is in the menu at the top there, and *Deliver* opens its dialog |
+| Choosing an order line in the grid of a receipt or a delivery | The grid of 19.0.0 **offers lines with nothing open too**: it does not apply `lookupFilters`. The platform has fixed that after 19.0.0 ([objectstack#41749](https://github.com/objectstack-ai/objectstack/issues/41749)). Posting refuses such a line, as rule 35 has it |
 | Ticking one line only, on a computer | **The buttons for ticked lines are not there**: with one line ticked the platform shows what is in that line's own menu. So those buttons are in the line's menu too, where a phone shows them as well |
 | The same on a computer | One dialog for all ticked lines, and one run. It then says how many records it took and not the action's own message |
 | Where a list that is worked out when opened can be shown | In the dialog that follows a button, as a table. A page cannot do it in 19.0.0. On a phone the table is wider than the dialog |
@@ -169,4 +169,4 @@ in one call ([objectstack#44290](https://github.com/objectstack-ai/objectstack/i
 
 Another session measured on the same version that a job body's `ctx.api.transaction` opens no transaction
 ([objectstack#44521](https://github.com/objectstack-ai/objectstack/issues/44521)): rows written before an error stay, and a conditional
-write holds no lock. The job of rule 43 waits for that.
+write holds no lock. Versions after 19.0.0 open one, and the job of rule 43 runs since then (`test/orders/reserving/job.test.ts`).

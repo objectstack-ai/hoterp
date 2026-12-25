@@ -79,7 +79,7 @@ export const jobOfPlan = `
           throw { code: 'PLAN_HAS_JOB', params: { ...about, job: last.job_number, due_on: String(last.due_on).slice(0, 10) } };
         ctx.input.plan_job_number = (last ? Number(last.plan_job_number) : 0) + 1;
         if (!earlier) {
-          const today = (await dayWhereTheCompanyIs())(new Date());
+          const today = dayOf(new Date());
           const due_on = String(plan.next_due_on).slice(0, 10);
           if (ctx.input.due_on && !isDue(plan, today)) throw { code: 'PLAN_NOT_DUE', params: { ...about, due_on } };
           Object.assign(ctx.input, {

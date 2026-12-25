@@ -73,6 +73,8 @@ export function requestTellers(tools: RequestTools): [weight: number, teller: ()
   const requests = (...statuses: Shown['status'][]) => model.requests().map((id) => model.request(id)).filter(({ status }) => statuses.length === 0 || statuses.includes(status));
   const asker = (): Asker => pick(['employee 1', 'employee 1', 'employee 2', 'sales', 'clerk', 'buyer']);
   const decider = (): Asker => (slip(0.04) ? pick(['employee 1', 'sales', 'clerk']) : 'buyer');
+  /** Those that Production has written from a work order are told in `making-story.ts`. */
+  const isTheirs = ({ writer }: Shown) => writer in ASKERS;
   const writerOf = ({ writer }: Shown): Asker => (slip(0.04) ? asker() : writer as Asker);
   const someOf = <T>(list: T[], most: number) => {
     const left = [...list];
@@ -105,7 +107,7 @@ export function requestTellers(tools: RequestTools): [weight: number, teller: ()
     if (tell({ do: 'save request', request: { id, lines }, by }).ok && chance(0.85)) tell({ do: 'submit', request: id, by });
   };
   const tellDraft = () => {
-    const drafts = requests('draft');
+    const drafts = requests('draft').filter(isTheirs);
     if (drafts.length === 0) return;
     const draft = pick(drafts);
     const by = writerOf(draft);
@@ -125,7 +127,7 @@ export function requestTellers(tools: RequestTools): [weight: number, teller: ()
     if (submitted.length === 0) return;
     const request = pick(submitted);
     const what = between(1, 10);
-    if (what <= 4) tell({ do: 'withdraw', request: request.id, by: writerOf(request) });
+    if (what <= 4 && isTheirs(request)) tell({ do: 'withdraw', request: request.id, by: writerOf(request) });
     else if (what <= 6) tell({ do: 'reject', request: request.id, reason: slip(0.3) ? '' : 'We have some', by: decider() });
     else {
       // Now and then one that a draft order names: Confirm refuses that order then.

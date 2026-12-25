@@ -19,16 +19,6 @@ export const MaintenanceJobStep = ObjectSchema.create({
       reference: 'erp_maintenance_job',
       required: true,
       deleteBehavior: 'cascade',
-      inlineEdit: 'grid',
-      inlineTitle: 'Steps',
-      // What and result are on a phone together.
-      inlineColumns: [
-        { name: 'what', width: 190 },
-        { name: 'result', width: 130 },
-        { name: 'note', width: 180 },
-      ],
-      relatedListTitle: 'Steps',
-      relatedListColumns: ['line_number', 'what', 'result', 'note', 'repair'],
     },
     ...place,
     // The words of a step that came with the job stay: they say what the plan asks for, or what is to be repaired.

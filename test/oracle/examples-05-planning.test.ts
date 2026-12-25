@@ -652,7 +652,10 @@ describe('more on planning', () => {
   it('EX-05-70 the buttons for one order', () => {
     usualStock();
     sold('S1', [['DESK', 30, { due: T(20) }]]);
-    expect(model.planning.passedOver('S1')).toEqual([{ line: 1, item: 'DESK' }]);
+    model.making.install();
+    const passedOver = { ok: true, made: [], left: [{ line: 1, item: 'DESK', warehouse: 'MAIN', why: 'planned by need' }] };
+    expect(model.making.makeMissing('S1', 'W')).toEqual(passedOver);
+    expect(model.requestMissing('S1', 'R')).toEqual(passedOver);
     plan('W', 'DESK', 26, { start: T(18), due: T(20) });
     model.planning.madeFor('W', { document: 'S1', line: 1 });
     run();

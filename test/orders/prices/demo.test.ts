@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { bootStack, type VerifyStack } from '@objectstack/verify';
+import type { VerifyStack } from '@objectstack/verify';
+import { bootStack } from '../../kit/boot';
 import config from '../../../objectstack.config';
 import { masterData } from '../../../src/data/master-data';
 import { prices } from '../../../src/data/orders/prices';

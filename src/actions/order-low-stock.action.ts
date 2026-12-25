@@ -14,7 +14,7 @@ import { TICKED, TICKED_ROWS } from './ticked.js';
 const ORDER = `${TICKED}
 if (!ctx.user || !ticked.length) throw { code: 'DOCUMENT_NOT_FOUND' };
 if (!(ctx.user.systemPermissions ?? []).includes('erp_keep_purchase_orders')) throw { code: 'NOT_ALLOWED' };
-const today = (await dayWhereTheCompanyIs())(new Date());
+const today = dayOf(new Date());
 
 return ctx.api.transaction(async () => {
   const levels = await lowLevels(ticked, today);

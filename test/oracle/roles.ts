@@ -21,18 +21,19 @@ const TABLE = {
   'write a reorder level': ['manager'],
   'see and write unit costs': ['manager', 'sees costs'],
   // Stage 2
-  'read a sales order': ['sales', 'purchasing', 'clerk', 'manager', 'accounts', 'accounts manager'],
+  // *Production* reads the orders of both kinds and everybody's requests with part 4B.
+  'read a sales order': ['sales', 'purchasing', 'clerk', 'manager', 'accounts', 'accounts manager', 'production'],
   'write a sales order': ['sales'],
   'reserve and release': ['sales', 'manager'],
   'see sales prices': ['sales', 'master data', 'accounts', 'accounts manager'],
   'write a sales price': ['master data'],
-  'read a purchase order': ['sales', 'purchasing', 'clerk', 'manager', 'accounts', 'accounts manager'],
+  'read a purchase order': ['sales', 'purchasing', 'clerk', 'manager', 'accounts', 'accounts manager', 'production'],
   'write a purchase order': ['purchasing'],
   'see purchase prices': ['purchasing', 'manager', 'sees costs', 'accounts', 'accounts manager'],
   'write a supplier item': ['purchasing'],
   // Everybody writes, submits and withdraws their own requests and reads no others.
-  'write a request': ['employee', 'sales', 'purchasing', 'clerk', 'manager', 'master data'],
-  "read everybody's requests": ['purchasing'],
+  'write a request': ['employee', 'sales', 'purchasing', 'clerk', 'manager', 'master data', 'production'],
+  "read everybody's requests": ['purchasing', 'production'],
   // Set item and warehouse, reject, close.
   'decide on a request': ['purchasing'],
   // Returns to suppliers and from customers are among the receipts and deliveries.
@@ -80,6 +81,10 @@ const TABLE = {
   'write a material issue': ['fetches materials', 'production', 'clerk', 'manager'],
   'post a material issue': ['fetches materials', 'clerk', 'manager'],
   'reverse a material issue': ['manager'],
+  // *Reserve* and *Free Materials*, with part 4B.
+  'reserve for a work order': ['production', 'manager'],
+  // *Make*, *Make What Is Missing*, and *Request What Is Missing* on a work order, with part 4B.
+  'make what is missing': ['production'],
   'write a report': ['shop floor', 'production'],
   "stop somebody else's work": ['production'],
   'reverse a report': ['production'],

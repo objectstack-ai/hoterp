@@ -1,5 +1,5 @@
 import { ObjectSchema } from '@objectstack/spec/data';
-import { partColumns, partFields, partValidations } from './maintenance-fields.js';
+import { partFields, partValidations } from './maintenance-fields.js';
 
 export const MaintenancePlanPart = ObjectSchema.create({
   name: 'erp_maintenance_plan_part',
@@ -18,11 +18,6 @@ export const MaintenancePlanPart = ObjectSchema.create({
       reference: 'erp_maintenance_plan',
       required: true,
       deleteBehavior: 'cascade',
-      inlineEdit: 'grid',
-      inlineTitle: 'Parts',
-      inlineColumns: partColumns,
-      relatedListTitle: 'Parts',
-      relatedListColumns: ['line_number', 'item', 'quantity', 'unit'],
     },
     ...partFields,
   },
