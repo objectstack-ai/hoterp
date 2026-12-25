@@ -48,6 +48,7 @@ export const zhHans: TranslationData = {
         nav_being_worked_on: { label: '进行中' },
         nav_work_orders: { label: '生产工单' },
         nav_short_materials: { label: '缺料' },
+        nav_reserved_materials: { label: '已预留用料' },
         nav_material_issues: { label: '领料与退料' },
         nav_production_reports: { label: '报工单' },
         nav_bills_of_materials: { label: '物料清单' },

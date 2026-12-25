@@ -1,5 +1,9 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
+import { FreeMaterialLines } from '../../../actions/index.js';
 import { BASE_UNIT, HOW_TAKEN, lineValidation, OPERATION_OF_MATERIAL, WASTE } from '../making-words.js';
+import { refusalsOf } from '../refusals.js';
+
+const free = { label: '释放用料' };
 
 export const erp_work_order_material: ObjectTranslationData = {
   label: '工单用料',
@@ -30,7 +34,10 @@ export const erp_work_order_material: ObjectTranslationData = {
     released: { label: '已下达' },
     finished_on: { label: '完工日期' },
   },
+  _actions: {
+    erp_free_material_lines: { ...free, description: '释放为勾选用料预留的库存。', successMessage: '为这些用料预留的库存已释放。', refusals: refusalsOf(FreeMaterialLines) },
+  },
   _validations: { erp_base_quantity_decimals: lineValidation },
-  _views: { default: { label: '全部用料' }, owed: { label: '欠扣' } },
+  _views: { default: { label: '全部用料' }, owed: { label: '欠扣' }, reserved: { label: '已预留', bulkActions: { erp_free_material_lines: free } } },
   _sections: { material: { label: '用料' }, quantities: { label: '数量' } },
 };

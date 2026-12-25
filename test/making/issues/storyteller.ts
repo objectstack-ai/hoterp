@@ -10,6 +10,7 @@ import { MAKING_KINDS, type MakingKind, type MakingStep } from '../../oracle/mak
 import { createModel, type Model } from '../../oracle/model';
 import { play, settle, story, world, type Kind, type Step } from '../../oracle/story';
 import { reverse } from '../../reverse/reversing';
+import { shareOut } from '../../orders/reserving/share-out';
 import { openIssues, type Issues } from './issues';
 
 type Row = Record<string, any>;
@@ -58,7 +59,7 @@ const saveRows = async ({ room }: Shop, by: MakingStep['by'], object: string, pa
  * person saves it, its materials and operations beneath the app. These are drafts that were never released, so nothing names a line yet.
  */
 const followOrder = async (name: string, by: MakingStep['by'], { room, orders }: Shop, { making }: Model) => {
-  const { product, bill, quantity, mayExceed, from, to, start, due, materials, operations } = making.order(name);
+  const { product, bill, quantity, mayExceed, from, to, start, due, reserve, materials, operations } = making.order(name);
   const head = {
     // The app's form takes no quantity below zero. Zero is as good: neither is released.
     product: room.idOf(product), quantity: Math.max(0, Number(quantity)), bill: bill && room.idOf(bill), material_warehouse: from && room.idOf(from), product_warehouse: room.idOf(to), start_on: start, due_on: due,
@@ -80,7 +81,7 @@ const followOrder = async (name: string, by: MakingStep['by'], { room, orders }:
       work_order, line_number: line, item: room.idOf(item), base_unit: (await room.row('erp_item', room.idOf(item))).base_unit, base_quantity: Number(base_quantity), waste_percent: Number(waste),
       how_taken: how.replace(' ', '_'), operation: operation === null ? null : numbered.get(operation), warehouse: warehouse && room.idOf(warehouse), planned_quantity: Number(planned),
     });
-  await room.write('erp_work_order', { id: work_order, last_line_number: Math.max(0, ...materials.map(({ line }) => line)) });
+  await room.write('erp_work_order', { id: work_order, last_line_number: Math.max(0, ...materials.map(({ line }) => line)), reserve_stock: reserve!.replace(' ', '_') });
 };
 
 const MAKING_ACTS: { [Does in MakingStep['do']]?: MakingAct<Does> } = {
@@ -102,6 +103,13 @@ const MAKING_ACTS: { [Does in MakingStep['do']]?: MakingAct<Does> } = {
     const answer = await room.call(BY[by], 'DELETE', `/data/erp_work_order/${orders.get(name)}`);
     if (answer.ok) orders.delete(name);
     return said(answer);
+  },
+
+  'reserve for work order': order('erp_reserve_materials'),
+  async 'free materials'(step, shop) {
+    if (!step.lines) return order('erp_free_materials')(step, shop);
+    const ids = (await shop.room.materials(shop.orders.get(step.order)!)).filter(({ line_number }) => step.lines!.includes(line_number)).map(({ id }) => id);
+    return said(await shop.room.call(BY[step.by], 'POST', '/actions/erp_work_order_material/erp_free_material_lines', { params: { _selectedIds: ids } }));
   },
 
   'issue materials': async (step, shop) => found(await order('erp_issue_materials', Object.keys(IssueMaterials.refusals!))(step, shop)),
@@ -167,7 +175,7 @@ const nameDrafts = async (step: AnyStep, { room, documents }: Shop, { answer }: 
 
 const QUANTITIES = {
   planned: 'planned_quantity', required: 'required_quantity', issued: 'issued_quantity', returned: 'returned_quantity', taken: 'taken_quantity', used: 'used_quantity', owed: 'owed_quantity',
-  stillNeeded: 'still_needed_quantity', moreThanPlanned: 'more_than_planned_quantity',
+  stillNeeded: 'still_needed_quantity', reserved: 'reserved_quantity', moreThanPlanned: 'more_than_planned_quantity',
 } as const;
 /** Every order with its materials, and every issue and return, is the same here and in the second calculation. */
 const expectSameWork = async ({ room, orders, documents, unitOf }: Shop, { making }: Model) => {
@@ -183,7 +191,7 @@ const expectSameWork = async ({ room, orders, documents, unitOf }: Shop, { makin
   const issueName = nameOf([...documents].map(([name, { id }]) => [name, id]));
   for (const row of await room.rows('erp_work_order'))
     inApp[orderName.get(row.id) ?? row.id] = {
-      status: row.status,
+      status: row.status, reserve: row.reserve_stock.replace('_', ' '),
       materials: materials(row.id).map((line) => ({
         line: line.line_number, item: room.codeOf(line.item), warehouse: room.codeOf(line.warehouse), how: line.how_taken.replace('_', ' '), released: Boolean(line.released),
         ...Object.fromEntries(Object.entries(QUANTITIES).map(([name, field]) => [name, Number(line[field] ?? 0)])),
@@ -200,9 +208,9 @@ const expectSameWork = async ({ room, orders, documents, unitOf }: Shop, { makin
       })),
     };
   for (const id of making.orders()) {
-    const { status, materials } = making.order(id);
+    const { status, reserve, materials } = making.order(id);
     inModel[id] = {
-      status,
+      status, reserve,
       materials: materials.map((line) => ({
         line: line.line, item: line.item, warehouse: line.warehouse, how: line.how, released: line.released,
         ...Object.fromEntries(Object.keys(QUANTITIES).map((name) => [name, Number(line[name as keyof typeof QUANTITIES])])),
@@ -231,7 +239,13 @@ export const tellMakingStories = (
   const today = day();
   const places = world(today, false, true);
   const unitOf = (name: string) => `STORY_${name.toUpperCase()}`;
-  const stock: Acts = { ...ACTS, ...countingActs, 'fill batches': fillBatches, reverse };
+  const stock: Acts = {
+    ...ACTS, ...countingActs, 'fill batches': fillBatches, reverse,
+    'share out': async () => {
+      await shareOut(room.stack.kernel);
+      return { ok: true };
+    },
+  };
   let room: Issues;
   /** The same company, where `draft` and `post` are about stock movements. */
   let store: Stockroom;
@@ -285,12 +299,12 @@ export const tellMakingStories = (
   const told = process.env.STORIES ? Array.from({ length: Number(process.env.STORIES) }, (_, i) => Number(process.env.FROM_SEED ?? 1) + i) : seeds;
   it.each(told)('seed %i', async (seed) => {
     const moments: number[] = [];
-    const model = createModel({ now: () => moments.at(-1) ?? Date.now() });
+    const model = createModel({ now: () => moments.at(-1) ?? Date.now(), workOrderReservations: true });
     settle(model, places);
     const shop: Shop = { room, documents: new Map(), orders: new Map(), moments, unitOf };
     const switches = Object.fromEntries(MAKING_KINDS.map((kind) => [kind, making.includes(kind)]));
     const posted: Record<string, number> = {};
-    for (const [i, step] of (story({ seed, today, length, kinds, making: switches }) as AnyStep[]).entries()) {
+    for (const [i, step] of (story({ seed, today, length, kinds, making: switches, workOrderReservations: true }) as AnyStep[]).entries()) {
       const name = `step ${i}, ${JSON.stringify(step)}`;
       const act = (stock[step.do as Step['do']] ?? MAKING_ACTS[step.do as MakingStep['do']]) as ((step: AnyStep, shop: Shop | Stage) => Promise<Did>) | undefined;
       const follows = step.do === 'save work order' ? step.order.id : step.do === 'load bill' ? step.order : undefined;
@@ -307,7 +321,7 @@ export const tellMakingStories = (
         expect(again, name).toEqual(named);
         try {
           await nameDrafts(step, shop, did, expected, model);
-          if (did.ok && step.do in MAKING_ACTS) await expectSameWork(shop, model);
+          if (did.ok && (step.do in MAKING_ACTS || (step.do as string) === 'share out')) await expectSameWork(shop, model);
         } catch (error) {
           throw new Error(`After ${name}: ${(error as Error).message}`, { cause: error });
         }

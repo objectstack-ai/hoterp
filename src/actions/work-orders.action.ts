@@ -10,6 +10,7 @@ import { ORDER_NUMBERS } from '../production/order-numbers.js';
 import { DELETE_LINES, FILL_ORDER } from '../production/orders-as-saved.js';
 import { WHAT_IS_THERE } from '../production/what-is-there.js';
 import { WORK_ORDER_BUTTON_REFUSALS, WORK_ORDER_BUTTONS, WORK_ORDERS } from '../production/work-orders.js';
+import { TICKED, TICKED_ROWS } from './ticked.js';
 
 /** The body of a button, behind the texts it uses, and what they and the button may refuse with. */
 const button = (source: string, ...codes: RefusalCode[]) => ({
@@ -271,14 +272,13 @@ export const ReserveMaterials = defineAction({
  * stock: whoever reads in between still counts it as reserved.
  */
 const FREE = `
-const id = pressedOn('erp_reserve_materials');
-return ctx.api.transaction(async () => {
-  const order = await takeOwn(id, [['released', 'released'], ['draft', 'draft']]);
-  if (!order.first_released_at) throw { code: 'WORK_ORDER_IS_DRAFT', reason: 'free', params: { document: order.order_number } };
-  if (order.reserve_stock !== 'by_hand') await Order.update({ id, reserve_stock: 'by_hand' });
-  const holding = (await materialsOf(id)).filter(({ reserved_quantity }) => whole(reserved_quantity || 0));
-  await writeNumbers(id, { materials: holding.map((material) => ({ id: material.id, reserved_quantity: 0 })) });
-}, { require: true });
+const free = async (materials, orders) => {
+  for (const { id, first_released_at, order_number, reserve_stock } of orders) {
+    if (!first_released_at) refuseState({ order_number, status: 'draft' }, 'free');
+    if (reserve_stock !== 'by_hand') await Order.update({ id, reserve_stock: 'by_hand' });
+  }
+  for (const { id, reserved_quantity } of materials) if (whole(reserved_quantity || 0)) await ctx.api.object('erp_work_order_material').update({ id, reserved_quantity: 0 });
+};
 `;
 
 export const FreeMaterials = defineAction({
@@ -290,7 +290,38 @@ export const FreeMaterials = defineAction({
   visible: P`record.status == 'released' || (record.status == 'draft' && record.first_released_at != null)`,
   confirmText: 'Give back everything that is reserved for {{ record.order_number }}? It takes nothing by itself any more.',
   successMessage: 'Nothing is reserved for {{ record.order_number }} any more.',
-  ...button(FREE),
+  ...button(`${FREE}
+const id = pressedOn('erp_reserve_materials');
+return ctx.api.transaction(async () => {
+  const order = await takeOwn(id, [['released', 'released'], ['draft', 'draft']]);
+  await free(await materialsOf(id), [order]);
+}, { require: true });
+`),
+});
+
+export const FreeMaterialLines = defineAction({
+  name: 'erp_free_material_lines',
+  label: 'Free Materials',
+  objectName: 'erp_work_order_material',
+  icon: 'lock-open',
+  type: 'script',
+  ...TICKED_ROWS,
+  requiredPermissions: ['erp_reserve_materials'],
+  visible: P`record.reserved_quantity > 0`,
+  description: 'Gives back what is reserved for the ticked materials.',
+  successMessage: 'What was reserved for these materials is free.',
+  refreshAfter: true,
+  ...button(`${TICKED}${FREE}
+if (!ctx.user || !ticked.length) throw { code: 'DOCUMENT_NOT_FOUND' };
+if (!callerMay('erp_reserve_materials')) throw { code: 'NOT_ALLOWED' };
+return ctx.api.transaction(async () => {
+  const named = await byId('erp_work_order_material', ticked);
+  const orders = await takeOrders([{ object: 'erp_work_order', ids: [...named.values()].map(({ work_order }) => work_order), states: ['released', 'draft'] }]);
+  for (const order of orders.values()) if (!order.ready) refuseState(order);
+  // As they are now that nobody else changes them. One that was deleted meanwhile has nothing reserved.
+  await free((await byId('erp_work_order_material', ticked)).values(), orders.values());
+}, { require: true });
+`),
 });
 
 /** The day on the materials and operations as well: a report is narrowed to a period only by a date of its own rows. */

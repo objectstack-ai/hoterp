@@ -129,6 +129,7 @@ const mainApp: UI.App = {
           icon: 'triangle-alert',
           requiredPermissions: ['erp_see_short_materials'],
         },
+        { id: 'nav_reserved_materials', type: 'object', objectName: 'erp_work_order_material', viewName: 'reserved', label: 'Reserved Materials', icon: 'lock' },
         { id: 'nav_material_issues', type: 'object', objectName: 'erp_material_issue', label: 'Issues and Returns', icon: 'package-open' },
         { id: 'nav_production_reports', type: 'object', objectName: 'erp_production_report', label: 'Production Reports', icon: 'clipboard-check' },
         { id: 'nav_bills_of_materials', type: 'object', objectName: 'erp_bill_of_materials', label: 'Bills of Materials', icon: 'list-tree' },

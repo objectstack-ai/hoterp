@@ -16,7 +16,7 @@ const BASE_UNITS: Record<string, string> = { piece: UNITS.piece, litre: UNITS.li
 
 type Shown = ReturnType<Model['making']['order']>;
 type Row = Record<string, any>;
-const OURS = ['save work order', 'load bill', 'release work order', 'reopen work order', 'finish', 'cancel work order', 'delete work order', 'copy work order', 'change work dates'];
+const OURS = ['save work order', 'load bill', 'release work order', 'reopen work order', 'finish', 'cancel work order', 'delete work order', 'copy work order', 'change work dates', 'reserve for work order', 'free materials'];
 const isOurs = (step: AnyStep): step is Extract<MakingStep, { order: any }> => OURS.includes(step.do);
 
 /**
@@ -169,6 +169,20 @@ describe('Stories of work orders', () => {
       });
   };
 
+  /** What the job of rule 43 and those documents left reserved, and links of an order whose save was refused half-way. */
+  const mirrorReserving = async ({ making }: Model) => {
+    for (const name of making.orders()) {
+      const shown = making.order(name);
+      const rows = await materialRows(name);
+      for (const [i, { reserved }] of shown.materials.entries()) if (Number(rows[i].reserved_quantity ?? 0) !== Number(reserved)) await shop.write('erp_work_order_material', { id: rows[i].id, reserved_quantity: Number(reserved) });
+      const work_order_material = await madeFor(making, shown.for);
+      if (((await shop.order(made.get(name)!)).work_order_material ?? null) !== work_order_material) await shop.write('erp_work_order', { id: made.get(name), work_order_material });
+    }
+  };
+  /** The material that an order is made for. */
+  const madeFor = async (making: Model['making'], ref: Shown['for']) =>
+    ref ? ((await materialRows(ref.order))[making.order(ref.order).materials.findIndex(({ line }) => line === ref.line)].id as string) : null;
+
   // ---- What this card does ----
 
   /** The operations of the order by the numbers of the second calculation, after it made or filled an order. */
@@ -178,7 +192,7 @@ describe('Stories of work orders', () => {
   };
   type Saved = Extract<MakingStep, { do: 'save work order' }>;
   /** Saves an order the way a form with its two lists does, one record after the other, until one is refused. */
-  const save = async ({ order, by }: Saved, before: Shown | undefined, after: Shown | undefined): Promise<Answer> => {
+  const save = async ({ order, by }: Saved, before: Shown | undefined, after: Shown | undefined, madeForId: string | null | undefined): Promise<Answer> => {
     const role = ROLES[by];
     let last = { ok: true, status: 200 } as Answer;
     const call = async (method: string, path: string, values?: Row) => {
@@ -188,6 +202,7 @@ describe('Stories of work orders', () => {
     const head = {
       ...(order.bill === undefined ? {} : { bill: order.bill === null ? null : (made.get(order.bill) ?? null) }), quantity: Number(order.quantity), material_warehouse: order.from && shop.idOf(order.from), product_warehouse: shop.idOf(order.to),
       ...(order.mayExceed === undefined ? {} : { may_exceed_percent: Number(order.mayExceed) }), ...(order.start === undefined ? {} : { start_on: order.start }), ...(order.due === undefined ? {} : { due_on: order.due }),
+      ...(order.reserve ? { reserve_stock: order.reserve.replace(' ', '_') } : {}), ...(madeForId === undefined ? {} : { work_order_material: madeForId }),
     };
     if (!made.has(order.id)) {
       await call('POST', 'erp_work_order', { product: shop.idOf(order.product), ...head });
@@ -263,7 +278,7 @@ describe('Stories of work orders', () => {
     ] as const)
       for (const { created_at: _c, updated_at: _u, today: _t, ...old } of was) await (rows.some((row) => row.id === old.id) ? shop.write(object, old) : shop.seed(object, old));
   };
-  const press = (step: Exclude<Extract<MakingStep, { order: any }>, Saved>): Promise<Answer> => {
+  const press = async (step: Exclude<Extract<MakingStep, { order: any }>, Saved>): Promise<Answer> => {
     const [id, role] = [made.get(step.order as string)!, ROLES[step.by]];
     const button = (name: string, params?: Row) => shop.press('erp_work_order', name, id, role, params);
     switch (step.do) {
@@ -274,17 +289,26 @@ describe('Stories of work orders', () => {
       case 'cancel work order': return button('erp_cancel_work_order');
       case 'copy work order': return button('erp_copy_work_order');
       case 'change work dates': return button('erp_change_work_order_dates', { ...(step.start === undefined ? {} : { start_on: step.start }), ...(step.due === undefined ? {} : { due_on: step.due }) });
+      case 'reserve for work order': return button('erp_reserve_materials');
+      case 'free materials': {
+        if (!step.lines) return button('erp_free_materials');
+        const [shown, rows] = [lines(step.order), await materialRows(step.order)];
+        return shop.call(role, 'POST', '/actions/erp_work_order_material/erp_free_material_lines', { params: { _selectedIds: step.lines.map((line) => rows[shown.indexOf(line)].id) } });
+      }
       case 'delete work order': return shop.call(role, 'DELETE', `/data/erp_work_order/${id}`);
       default: throw new Error(`No such step here: ${step.do}`);
     }
   };
+
+  /** The materials of an order by the numbers that the second calculation knows them by. */
+  let lines: (order: string) => number[];
 
   const day10 = (value: unknown) => (value == null ? null : String(value).slice(0, 10));
   const inApp = async (name: string) => {
     const order = await shop.order(made.get(name)!);
     const operations = await shop.operations(order.id);
     return {
-      status: order.status, revision: order.revision, product: shop.codeOf(order.product), bill: [...made].find(([, id]) => id === order.bill)?.[0] ?? null, start: day10(order.start_on), due: day10(order.due_on),
+      status: order.status, revision: order.revision, reserve: order.reserve_stock.replace('_', ' '), for: order.work_order_material ?? null, product: shop.codeOf(order.product), bill: [...made].find(([, id]) => id === order.bill)?.[0] ?? null, start: day10(order.start_on), due: day10(order.due_on),
       numbers: ['bill_makes', 'quantity', 'may_exceed_percent', 'to_make_quantity', 'made_quantity', 'open_quantity'].map((field) => Number(order[field])),
       operations: operations.map((one) => [
         one.operation_number, one.name, one.work_center ? shop.codeOf(one.work_center) : null, Boolean(one.reported), Boolean(one.released),
@@ -292,19 +316,19 @@ describe('Stories of work orders', () => {
       ]),
       materials: (await shop.materials(order.id)).map((one) => [
         shop.codeOf(one.item), shop.codeOf(one.warehouse), one.how_taken, Boolean(one.released), operations.find(({ id }) => id === one.operation)?.operation_number ?? null,
-        ...['base', 'planned', 'required', 'issued', 'returned', 'taken', 'used', 'owed', 'still_needed', 'more_than_planned'].map((field) => Number(one[`${field}_quantity`])), Number(one.waste_percent ?? 0),
+        ...['base', 'planned', 'required', 'issued', 'returned', 'taken', 'used', 'owed', 'still_needed', 'reserved', 'more_than_planned'].map((field) => Number(one[`${field}_quantity`])), Number(one.waste_percent ?? 0),
       ]),
     };
   };
-  const inModel = (shown: Shown, releasedSteps: (line: number) => boolean) => ({
-    status: shown.status, revision: shown.revision, product: shown.product, bill: shown.bill, start: shown.start, due: shown.due,
+  const inModel = async (making: Model['making'], shown: Shown, releasedSteps: (line: number) => boolean) => ({
+    status: shown.status, revision: shown.revision, reserve: shown.reserve, for: await madeFor(making, shown.for), product: shown.product, bill: shown.bill, start: shown.start, due: shown.due,
     numbers: [shown.makes, shown.quantity, shown.mayExceed, shown.toMake, shown.made, shown.open].map(Number),
     operations: shown.operations.map((one) => [
       one.number, one.name || NAMELESS, one.workCenter, one.reported, releasedSteps(one.line), ...[one.setup, one.minutes, one.planned, one.good, one.scrapped, one.ready, one.leftToDo].map(Number), shown.due,
     ]),
     materials: shown.materials.map((one) => [
       one.item, one.warehouse, one.how.replace(' ', '_'), one.released, one.operation,
-      ...[one.quantity, one.planned, one.required, one.issued, one.returned, one.taken, one.used, one.owed, one.stillNeeded, one.moreThanPlanned, one.waste].map(Number),
+      ...[one.quantity, one.planned, one.required, one.issued, one.returned, one.taken, one.used, one.owed, one.stillNeeded, one.reserved, one.moreThanPlanned, one.waste].map(Number),
     ]),
   });
 
@@ -317,16 +341,17 @@ describe('Stories of work orders', () => {
     for (const { code, active = true } of places.workshop!.centers) await seedAs('erp_work_center', code, { code, name: code, active });
     vi.useFakeTimers({ toFake: ['Date'], now: Date.parse(today) + 12 * 3_600_000 });
     const moments: number[] = [];
-    const model = createModel({ now: () => moments.at(-1) ?? Date.now() });
+    const model = createModel({ now: () => moments.at(-1) ?? Date.now(), workOrderReservations: true });
     settle(model, places);
     const { making } = model;
+    lines = (order) => making.order(order).materials.map(({ line }) => line);
     const known = <T>(read: () => T) => {
       try { return read(); } catch { return undefined; }
     };
     /** Which operations the second calculation has released: it does not show it, and it is all of them at every Release. */
     const releasedSteps = new Set<string>();
 
-    const told = story({ seed, today, length: LENGTH, making: true, kinds: { count: false } });
+    const told = story({ seed, today, length: LENGTH, making: true, workOrderReservations: true, kinds: { count: false } });
     const did: Record<string, number> = {};
     const untold = new Set<string>();
     for (const [i, step] of told.entries()) {
@@ -348,20 +373,22 @@ describe('Stories of work orders', () => {
         await mirrorBills(model);
         await mirrorStock(model);
         await mirrorDocuments(model);
+        await mirrorReserving(model);
         const name = step.do === 'save work order' ? step.order.id : step.order;
         const before = known(() => making.order(name));
         const id = made.get(name);
         const snapshot = { order: id ? await shop.order(id) : undefined, operations: id ? await shop.operations(id) : [], materials: id ? await shop.materials(id) : [] };
+        const madeForId = step.do === 'save work order' && step.order.for !== undefined ? await madeFor(making, step.order.for) : undefined;
         const expected = play(model, step, moments, places);
         const after = known(() => making.order(name));
-        const answer = step.do === 'save work order' ? await save(step, before, expected.ok ? after : undefined) : await press(step);
+        const answer = step.do === 'save work order' ? await save(step, before, expected.ok ? after : undefined, madeForId) : await press(step);
         expect(answer.ok, `${about}: the second calculation says ${JSON.stringify(expected)}, the app ${JSON.stringify(answer)}`).toBe(expected.ok);
         did[`${step.do} ${answer.ok ? 'done' : 'refused'}`] = (did[`${step.do} ${answer.ok ? 'done' : 'refused'}`] ?? 0) + 1;
         if (!answer.ok && step.do === 'save work order') await putBack(name, snapshot);
         if (answer.ok && step.do === 'copy work order') {
           made.set(step.as, answer.data.id);
           await learnSteps(step.as, making.order(step.as));
-          expect(await inApp(step.as), about).toEqual(inModel(making.order(step.as), () => false));
+          expect(await inApp(step.as), about).toEqual(await inModel(making, making.order(step.as), () => false));
         }
         if (answer.ok && step.do === 'load bill') await learnSteps(name, after!);
         if (answer.ok && step.do === 'release work order') {
@@ -387,7 +414,10 @@ describe('Stories of work orders', () => {
           const kept = object === 'erp_material_issue' ? making.issues() : making.reports();
           expect((await shop.rows(object)).map((row) => [...made].find(([, known]) => known === row.id)?.[0]).sort(), about).toEqual([...kept].sort());
         }
-        if (known(() => making.order(name))) expect(await inApp(name), about).toEqual(inModel(making.order(name), (line) => releasedSteps.has(opKey(name, line))));
+        // An order that was made for a material of this one can have lost its link.
+        for (const other of making.orders().filter((one) => one !== name))
+          expect((await shop.order(made.get(other)!)).work_order_material ?? null, `${about}: ${other}`).toBe(await madeFor(making, making.order(other).for));
+        if (known(() => making.order(name))) expect(await inApp(name), about).toEqual(await inModel(making, making.order(name), (line) => releasedSteps.has(opKey(name, line))));
       }
       vi.setSystemTime(Date.now() + 1000);
     }
