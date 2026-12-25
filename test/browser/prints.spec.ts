@@ -17,12 +17,15 @@ const LINES = Array.from({ length: 60 }, (_, at) => ({
 }));
 /** What MILL calls them. It has no name for ASSEMBLY. */
 const THEIR_CODES: Record<string, string> = { DESK: 'NW-OAK-18-A', SCREW: '4012345678901', OIL: 'HH-NATUR-20' };
+/** By turns, and every fourth line has none. */
+const RATES = ['Standard 20 %', 'Reduced 5 %', 'Exempt', null];
 const PRINTED_LINES = LINES.map((_, at) => at + 1).filter((line) => line !== 2);
 
 let room: Awaited<ReturnType<typeof runOrderroom>>;
 type Order = Awaited<ReturnType<typeof room.draftOrder>>;
 let sales: Order;
 let purchase: Order;
+let rates: (string | null)[];
 let delivery: { id: string; delivery_number: string };
 
 /** Writes what Confirm and Post write. */
@@ -34,8 +37,8 @@ const confirmed = (side: 'sales' | 'purchase', order: Order, revision: number) =
   const object = `erp_${side}_order`;
   const party = side === 'sales' ? { customer: room.idOf('NORTH') } : { supplier: room.idOf('MILL') };
   return [
-    ...order.lines.map((id, at) => ({ object: `${object}_line`, id, ...party, confirmed: true, open_quantity: LINES[at].quantity, amount: LINES[at].price && 7000 + at })),
-    { object, id: order.id, status: 'confirmed', revision, first_confirmed_at: new Date().toISOString(), total: 123456.78 },
+    ...order.lines.map((id, at) => ({ object: `${object}_line`, id, ...party, confirmed: true, open_quantity: LINES[at].quantity, amount: LINES[at].price && 7000 + at, tax_rate: rates[at % 4] })),
+    { object, id: order.id, status: 'confirmed', revision, first_confirmed_at: new Date().toISOString(), total: 123456.78, tax: 24691.36, total_with_tax: 148148.14 },
   ];
 };
 const newDelivery = async (lines: number[]) => {
@@ -52,6 +55,11 @@ test.beforeAll(async () => {
   for (const [item, supplier_code] of Object.entries(THEIR_CODES)) {
     theirs.push((await room.create('purchasing', 'erp_supplier_item', { item: room.idOf(item), supplier: room.idOf('MILL'), unit: item === 'OIL' ? 'LTR' : 'H87', supplier_code })).id);
   }
+  // From before a person can choose them: the users of this room keep no rates.
+  const { owner } = room.app;
+  rates = await Promise.all(RATES.map(async (name, at) => name && (await owner.create('erp_tax_rate', { name, percentage: [20, 5, 0][at] })).id));
+  const terms = (await owner.create('erp_payment_terms', { name: '30 days net', days: 30 })).id;
+  for (const [by, object, code] of [['masterData', 'erp_customer', 'NORTH'], ['masterData', 'erp_supplier', 'MILL']] as const) await room.call(by, 'PATCH', `/data/${object}/${room.idOf(code)}`, { payment_terms: terms });
   const dated = (field: string) => LINES.map((line) => ({ ...line, [field]: '2027-01-15' }));
   [sales, purchase] = await Promise.all([
     room.draftOrder('sales', { with: 'NORTH', customer_order_number: 'N-4711', delivery_address: ADDRESS, lines: dated('promised_on') }),
@@ -129,7 +137,7 @@ const expectComplete = ({ sheets, size }: Paper, on: keyof typeof SIZES, company
   const printed = [...sheets.join(' ').matchAll(A_LINE)].map(([, , line]) => Number(line));
   expect(printed).toEqual(PRINTED_LINES);
 };
-const PRICES = ['Price', 'Discount', 'Amount'];
+const PRICES = ['Price', 'Discount', 'Tax Rate', 'Amount'];
 const LONG = [
   { who: 'sales', side: 'sales', button: 'Print Confirmation', heading: 'Order Confirmation SO-000001, Revision 2', date: 'Promised', prices: true },
   { who: 'clerk', side: 'sales', button: 'Print Confirmation', heading: 'Order Confirmation SO-000001, Revision 2', date: 'Promised', prices: false },
@@ -143,8 +151,10 @@ const printLong = async (page: Page, info: TestInfo, { who, side, button, headin
   await expectToFit(page);
   expectComplete(printed, on, company, heading, ['Quantity', 'Unit', date, ...(prices ? PRICES : [])]);
   const all = printed.sheets.join(' ');
+  expect(all).toContain('30 days net');
   if (prices) {
-    expect(all).toContain('Total $123,456.78');
+    expect(all).toMatch(/Total \$123,456\.78 .*Tax \$24,691\.36 .*Total with Tax \$148,148\.14/);
+    for (const rate of ['Standard 20 %', 'Reduced 5 %', 'Exempt']) expect(all).toContain(rate);
     expect(all).toContain('Lines without a price, not in the total: 1');
     expect(all).toContain('Prices are without tax.');
     expect(all).toContain('$7,059.00');
@@ -193,6 +203,37 @@ test('an order that was never confirmed prints as an offer, and a reopened one h
   // Whoever has kept the address of the page does not get a paper that passes for a confirmation.
   await goTo(page, pathOf('erp_sales_order', offer.id, 'erp_sales_order_print'));
   await expect(page.getByRole('heading', { name: `Draft Order Confirmation ${offer.number}` })).toBeVisible();
+});
+
+test('a deposit request says what to pay, and only an order that asks for a deposit has the button', async ({ page }, info) => {
+  const lines = [{ item: 'DESK', quantity: 10, price: 180, tax_rate: rates[0] }];
+  const order = await room.draftOrder('sales', { with: 'NORTH', customer_order_number: 'N-4712', deposit_percent: 30, lines });
+  expect(await room.press('erp_sales_order', 'erp_confirm_sales_order', order.id, 'sales')).toMatchObject({ ok: true });
+  await press(page, room.users.sales, 'erp_sales_order', order.id, 'Print Deposit Request');
+  const { sheets } = await paper(page, info, 'deposit-request', [/648\.00/]);
+  expect(sheets).toHaveLength(1);
+  // EX-03-29.
+  for (const text of [`Deposit Request for Order ${order.number}`, 'N-4712', 'Total with Tax $2,160.00', 'Deposit 30', 'Deposit Amount $648.00', `name the order ${order.number}`]) expect(sheets[0]).toContain(text);
+
+  const without = await room.draftOrder('sales', { with: 'NORTH', lines });
+  expect(await room.press('erp_sales_order', 'erp_confirm_sales_order', without.id, 'sales')).toMatchObject({ ok: true });
+  await goTo(page, `erp_sales_order/record/${without.id}`);
+  await expect(async () => {
+    const copy = page.getByRole('menuitem', { name: 'Copy' });
+    if (!(await copy.isVisible())) await page.getByRole('button', { name: 'More actions', exact: true }).click({ timeout: 2_000 });
+    await expect(copy).toBeVisible({ timeout: 2_000 });
+    await expect(page.getByRole('menuitem', { name: 'Print Deposit Request' }).or(page.getByRole('button', { name: 'Print Deposit Request' }))).toHaveCount(0);
+  }).toPass({ timeout: 30_000 });
+});
+
+test('an order from before orders had tax prints without a word of it', async ({ page }, info) => {
+  const order = await room.draftOrder('sales', { with: 'NORTH', lines: [{ item: 'DESK', quantity: 2, price: 180 }] });
+  await write([{ object: 'erp_sales_order', id: order.id, tax: null, total_with_tax: null, payment_terms: null }]);
+  await press(page, room.users.sales, 'erp_sales_order', order.id, 'Print Confirmation');
+  const { sheets } = await paper(page, info, 'order-from-before', [/DESK/, /not in the total:\s*0/]);
+  expect(sheets[0]).toContain('Total $360.00');
+  expect(sheets[0].match(/tax/gi)).toEqual(['tax']); // Prices are without tax.
+  expect(sheets[0]).not.toContain('Payment Terms');
 });
 
 test('a purchase order that names no warehouse says where each of its lines goes', async ({ page }, info) => {

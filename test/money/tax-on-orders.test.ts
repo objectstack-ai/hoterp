@@ -114,7 +114,7 @@ describe('An order', () => {
       expect(await sums(side, id)).toEqual([1800, 342, 2142]);
     });
 
-    it('takes the payment terms of the customer or supplier, and those that are emptied stay empty', async () => {
+    it('takes the payment terms of the customer or supplier, which may be emptied', async () => {
       const [month, week] = [office.idOf(await office.terms('30 days', 30)), office.idOf(await office.terms('7 days', 7))];
       await give(one, { payment_terms: month });
       await give(other, { payment_terms: week });
@@ -124,11 +124,12 @@ describe('An order', () => {
       await patch(by, object, id, { [party]: office.idOf(other), payment_terms: month }); // a form sends every field
       expect(await termsOf(id)).toBe(week);
       await patch(by, object, id, { payment_terms: null });
-      await patch(by, object, id, { note: 'Paid at once' });
+      await patch(by, object, id, { note: 'Please call' });
       await acts.did(side, 'confirm', { id });
       expect(await termsOf(id)).toBe(null);
+      // An order without terms has those of the customer or supplier, and a copy says so.
       const { data: copy } = await acts.did(side, 'copy', { id });
-      expect(await termsOf(copy.id)).toBe(null);
+      expect(await termsOf(copy.id)).toBe(week);
       expect(await termsOf((await draft([], { payment_terms: week })).id)).toBe(week);
     });
 
@@ -140,6 +141,9 @@ describe('An order', () => {
       const copy = await copied();
       expect(await rates(side, copy)).toEqual(['20 percent', null]);
       expect(await sums(side, copy)).toEqual([1810, 360, 2170]);
+      // A rate that is inactive by now does not go to a new order.
+      expect(await patch('accountsManager', 'erp_tax_rate', twenty, { active: false })).toMatchObject({ ok: true });
+      expect(await rates(side, await copied())).toEqual(['7.25 percent', null]);
       // Of an order from before, a line without one gets that of a new line.
       await office.write(lineObject, { id: lines[0], tax_rate: null });
       await asBefore(side, id);
@@ -190,6 +194,28 @@ describe('An order', () => {
     });
   });
 
+  it('is made from what runs low with the rates and terms of a new order', async () => {
+    const [twenty, quarter] = [office.idOf(await office.rate(20)), office.idOf(await office.rate(7.25))];
+    const month = office.idOf(await office.terms('30 days', 30));
+    await give('MILL', { payment_terms: month });
+    await give('PAINTCO', { tax_rate: quarter });
+    await give('SCREW', { tax_rate: twenty });
+    const { id: ask } = await office.create('purchasing', 'erp_supplier_item', { item: office.idOf('SCREW'), supplier: office.idOf('MILL'), unit: 'H87', currency: 'USD', price: 2 });
+    const levels: string[] = [];
+    for (const item of ['SCREW', 'DESK']) levels.push((await office.create('manager', 'erp_reorder_level', { item: office.idOf(item), warehouse: office.idOf('MAIN'), minimum: 10, target: 30 })).id);
+    for (const supplier of ['MILL', 'PAINTCO']) {
+      expect(await office.pressTicked('erp_reorder_level', 'erp_order_low_stock', levels, 'purchasing', { supplier: office.idOf(supplier) })).toMatchObject({ ok: true });
+      const [order] = await office.rows('erp_purchase_order', { supplier: office.idOf(supplier) });
+      expect((await rates('purchase', order.id)).sort()).toEqual(supplier === 'MILL' ? ['20 percent', null] : ['7.25 percent', '7.25 percent']);
+      expect(order.payment_terms ?? null).toBe(supplier === 'MILL' ? month : null);
+      // 30 screws at 2.00. PAINTCO has said no price.
+      expect(await sums('purchase', order.id)).toEqual(supplier === 'MILL' ? [60, 12, 72] : [0, 0, 0]);
+      await office.call('purchasing', 'DELETE', `/data/erp_purchase_order/${order.id}`);
+    }
+    for (const level of levels) await office.call('manager', 'DELETE', `/data/erp_reorder_level/${level}`);
+    await office.call('purchasing', 'DELETE', `/data/erp_supplier_item/${ask}`);
+  });
+
   it('EX-03-29: asks for a deposit of the total with tax', async () => {
     const twenty = office.idOf(await office.rate(20));
     const deposit = async (id: string) => figure((await acts.head('sales', { id })).deposit_amount);
@@ -221,14 +247,17 @@ describe('A tax rate', () => {
     const holders = [['erp_customer', 'NORTH'], ['erp_customer', 'SOUTH'], ['erp_supplier', 'MILL'], ['erp_item', 'DESK']] as const;
     for (const [object, code] of holders) await office.write(object, { id: office.idOf(code), tax_rate: twenty });
     const retire = () => office.call('accountsManager', 'PATCH', `/data/erp_tax_rate/${twenty}`, { active: false });
-    expect(await retire()).toMatchObject({ status: 409, message: '20 percent stays active while master data names it. Customers with it: 2. Suppliers: 1. Items: 1. Give them another tax rate first.' });
+    expect(await retire()).toMatchObject({ status: 409, message: '20 percent stays active while master data names it, inactive records included. Customers with it: 2. Suppliers: 1. Items: 1. Give them another tax rate first.' });
     for (const [object, code] of holders) await office.write(object, { id: office.idOf(code), tax_rate: null });
-    const { id } = await office.draftOrder('sales', { with: 'NORTH', lines: [{ item: 'DESK', quantity: 10, price: 180, tax_rate: twenty }] });
+    const { id } = await office.draftOrder('sales', { with: 'NORTH', lines: [{ item: 'DESK', quantity: 10, price: 180, tax_rate: twenty }, { item: 'SCREW', quantity: 1, price: 10 }] });
     expect(await retire()).toMatchObject({ ok: true });
     for (const [object, code] of holders)
       expect(await office.call('masterData', 'PATCH', `/data/${object}/${office.idOf(code)}`, { tax_rate: twenty }), code).toMatchObject({ status: 409, message: '20 percent is inactive. Choose another tax rate.' });
-    // An order that has it keeps it.
+    // An order that has it keeps it, also when the line is changed. Nobody else gets it, by hand or from a file.
+    const [had, bare] = await office.rows('erp_sales_order_line', { sales_order: id }).then((lines) => lines.sort((a, b) => a.line_number - b.line_number));
+    expect(await office.call('sales', 'PATCH', `/data/erp_sales_order_line/${had.id}`, { price: 90, tax_rate: twenty })).toMatchObject({ ok: true });
+    expect(await office.call('sales', 'PATCH', `/data/erp_sales_order_line/${bare.id}`, { tax_rate: twenty })).toMatchObject({ status: 409, message: '20 percent is inactive. Choose another tax rate.' });
     expect(await office.press('erp_sales_order', 'erp_confirm_sales_order', id, 'sales')).toMatchObject({ ok: true });
-    expect(Number((await office.rows('erp_sales_order', { id }))[0].total_with_tax)).toBe(2160);
+    expect(Number((await office.rows('erp_sales_order', { id }))[0].total_with_tax)).toBe(1090);
   });
 });

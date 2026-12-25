@@ -7,7 +7,8 @@ order: 1
 # What an Order Line Costs
 
 Before you take the first order, tell HotERP what your items cost. A line of an order then finds its price by itself, and you change it
-where something else was agreed. Prices are always without tax.
+where something else was agreed. Prices are always without tax: which tax comes on top is in
+[Tax, Payment Terms and Deposits](./erp_money_tax.md).
 
 | What | Where | Who keeps it |
 |---|---|---|
@@ -69,8 +70,9 @@ the line to what was delivered and enter a new line.
 ## Amount, Discount and Total
 
 **Amount** is quantity times price, less the **Discount** in percent, rounded once to the decimals of the currency: 7 × 12.345 less 2.5 %
-is 84.25 dollars. **Total** is the sum of the amounts, so it always agrees with what is printed on the lines. Both are worked out when you
-save; nobody types them.
+is 84.25 dollars. **Total** is the sum of the amounts, so it always agrees with what is printed on the lines. **Tax** and
+**Total with Tax** follow from it: see [How the Tax Is Worked Out](./erp_money_tax.md#how-the-tax-is-worked-out). All of them are worked out when
+you save; nobody types them.
 
 ## The Currency of an Order
 

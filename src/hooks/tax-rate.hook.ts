@@ -33,7 +33,13 @@ export const KeepTaxRateInUse = defineHook({
   body: { language: 'js', source: KEEP, capabilities: ['api.read'], timeoutMs: 15_000 },
 });
 
-/** Rule 53: a rate that is no longer used is given to nobody anew. So it is made inactive only once no customer, supplier or item has it, or their new orders would go on taking it. */
+/** Takes the row of a rate until everything is saved, if it is active. Answers how many it took: one or none. It changes nothing. */
+const HOLD = `
+      const hold = (id) => ctx.api.object('erp_tax_rate').update({ active: true }, { multi: true, where: { id, active: true } });
+`;
+
+/** Rule 53: a rate that is no longer used is given to nobody anew. So it is made inactive only once no customer, supplier or item has it, or their new orders would go on taking it.
+ * Both sides write to the row of the rate first, so that of two people at once the second one is told: `HOLD`. */
 export const KeepTaxRateThatIsNamed = defineHook({
   name: 'erp_tax_rate_named',
   label: 'A tax rate that a customer, a supplier or an item has stays active',
@@ -44,13 +50,14 @@ export const KeepTaxRateThatIsNamed = defineHook({
   runAs: 'system',
   body: {
     language: 'js',
-    source: `
+    source: `${HOLD}
+      await hold(ctx.previous.id);
       const count = (object) => ctx.api.object(object).count({ where: { tax_rate: ctx.previous.id } });
       const [customers, suppliers, items] = [await count('erp_customer'), await count('erp_supplier'), await count('erp_item')];
       if (customers + suppliers + items > 0)
         throw { code: 'TAX_RATE_NAMED', params: { tax_rate: ctx.previous.name, customers: String(customers), suppliers: String(suppliers), items: String(items) } };
     `,
-    capabilities: ['api.read'],
+    capabilities: ['api.read', 'api.write'],
     timeoutMs: 15_000,
   },
 });
@@ -66,12 +73,13 @@ const activeRate = (object: 'erp_customer' | 'erp_supplier' | 'erp_item') => def
   runAs: 'system',
   body: {
     language: 'js',
-    source: `
-      const rate = ctx.input.tax_rate && (await ctx.api.object('erp_tax_rate').findOne({ where: { id: ctx.input.tax_rate } }));
-      if (rate && rate.active === false) throw { code: 'TAX_RATE_INACTIVE', params: { tax_rate: rate.name } };
+    source: `${HOLD}
+      if (!ctx.input.tax_rate || (await hold(ctx.input.tax_rate)) === 1) return;
+      const rate = await ctx.api.object('erp_tax_rate').findOne({ where: { id: ctx.input.tax_rate } });
+      if (rate) throw { code: 'TAX_RATE_INACTIVE', params: { tax_rate: rate.name } };
     `,
-    capabilities: ['api.read'],
-    timeoutMs: 5_000,
+    capabilities: ['api.read', 'api.write'],
+    timeoutMs: 15_000,
   },
 });
 export const CustomerWithActiveTaxRate = activeRate('erp_customer');

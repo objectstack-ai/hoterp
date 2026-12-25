@@ -182,7 +182,7 @@ export const termsOfOrder = (party: 'customer' | 'supplier') => ({
   reference: 'erp_payment_terms',
   deleteBehavior: 'restrict' as const,
   relatedList: false as const,
-  inlineHelpText: `Those of the ${party}, unless you choose others. Without terms a bill is due on its date.`,
+  inlineHelpText: `Left empty, a bill takes those of the ${party}. Who pays at once gets terms of 0 days.`,
 });
 
 /** The total of an order. The line hook writes it: a summary field is worked out again on every write of a line (objectstack-ai/objectstack#44309). */

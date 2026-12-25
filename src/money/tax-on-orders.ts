@@ -69,6 +69,9 @@ export const taxOnOrderLine = (order: Order) => `
           const [now, was] = [line.tax_rate || null, before?.tax_rate || null];
           if (before && !fromBefore && now !== was && whole(before.billed_quantity ?? 0) > 0)
             throw { code: 'LINE_KEEPS_TAX_RATE', params: { document: order.${order.number}, line: String(line.line_number) } };
+          // Whoever has a rate that is inactive by now keeps it. Nobody gets one anew, by hand or from a file.
+          const chosen = now && now !== was ? await ctx.api.object('erp_tax_rate').findOne({ where: { id: now } }) : null;
+          if (chosen && chosen.active === false) throw { code: 'TAX_RATE_INACTIVE', params: { tax_rate: chosen.name } };
           if ((!before || line.item !== before.item) && (!now || now === was))
             ctx.input.tax_rate = line.tax_rate = rateOfNewLine(await ctx.api.object('erp_${partyOf(order)}').findOne({ where: { id: order.${partyOf(order)} } }), item);
         }
@@ -90,7 +93,7 @@ export const taxOnOrderLine = (order: Order) => `
 /**
  * For the hook of an order, last.
  *
- * - **Payment terms** come from the customer or supplier on a new order, and when that changes. Terms that a person empties stay empty.
+ * - **Payment terms** come from the customer or supplier on a new order, and when that changes. A person may empty them: a bill then takes those of the customer or supplier.
  * - When a draft gets another customer or supplier, every line takes a rate anew. The prices stay (rule 30).
  * - A draft that is saved takes the percentages of its rates as they are now, and another deposit its amount.
  */
@@ -142,17 +145,19 @@ export const taxAtConfirm = (order: Order) => `
   }`;
 
 /**
- * For Copy, before the new lines are saved. An order that has no terms or rates has none for a reason, and so has its copy. Only the copy of an order from before orders had them gets what a new
- * order gets (*Upgrading* in docs/stages/03/design.md). The tax is worked out with the percentages of today.
+ * For Copy, before the new lines are saved. A line without a rate has none for a reason, and so has its copy. Only a line of an order from before orders had tax, and one whose rate is inactive by
+ * now, gets the rate of a new line. The tax is worked out with the percentages of today. An order without terms has those of the customer or supplier (rule 54), and the hook gives them to its copy.
  */
 export const taxOnCopy = (order: Order) => {
   const party = partyOf(order);
   return `
   const fromBefore = original.total_with_tax == null;
-  // The hook gives an order without terms those of the customer or supplier.
-  if (!fromBefore && !original.payment_terms && made.payment_terms) onOrder.payment_terms = null;
-  const whose = fromBefore ? (await byId('erp_${party}', [original.${party}])).get(original.${party}) : null;
-  for (const [i, line] of copies.entries()) line.tax_rate = lines[i].tax_rate || (fromBefore ? rateOfNewLine(whose, items.get(line.item)) : null);
+  const whose = (await byId('erp_${party}', [original.${party}])).get(original.${party});
+  const rates = await byId('erp_tax_rate', lines.map((line) => line.tax_rate).filter(Boolean));
+  for (const [i, line] of copies.entries()) {
+    const { tax_rate } = lines[i];
+    line.tax_rate = (tax_rate ? rates.get(tax_rate).active === false : fromBefore) ? rateOfNewLine(whose, items.get(line.item)) : tax_rate || null;
+  }
   Object.assign(onOrder, await taxOfOrder(taxedByRate(copies, made.currency), total, made));`;
 };
 

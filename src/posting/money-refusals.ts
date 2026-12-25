@@ -239,11 +239,11 @@ export const MONEY_REFUSALS = {
   },
   // 53: a rate that is made inactive. The three are numbers
   TAX_RATE_NAMED: {
-    message: '{{tax_rate}} stays active while master data names it. Customers with it: {{customers}}. Suppliers: {{suppliers}}. Items: {{items}}. Give them another tax rate first.',
+    message: '{{tax_rate}} stays active while master data names it, inactive records included. Customers with it: {{customers}}. Suppliers: {{suppliers}}. Items: {{items}}. Give them another tax rate first.',
     status: 409,
     params: ['tax_rate', 'customers', 'suppliers', 'items'],
   },
-  // 53: a customer, a supplier or an item that is to have it
+  // 53: a customer, a supplier, an item or the line of an order that is to have it
   TAX_RATE_INACTIVE: {
     message: '{{tax_rate}} is inactive. Choose another tax rate.',
     status: 409,

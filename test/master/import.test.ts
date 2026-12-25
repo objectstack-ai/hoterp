@@ -82,6 +82,25 @@ describe('Importing master data', () => {
     expect(units.map(({ base_units_per_unit }) => Number(base_units_per_unit)).sort((a, b) => a - b)).toEqual([30, 100]);
   });
 
+  // Rule 53 of docs/stages/03/design.md: so a new percentage is given to all of them at once, before the old rate is made inactive.
+  it('gives items, customers and suppliers a tax rate by its name, and the partners payment terms', async () => {
+    const [oldRate, newRate] = await Promise.all([['Standard 19 %', 19], ['Standard 20 %', 20]].map(async ([name, percentage]) => (await room.create('accountsManager', 'erp_tax_rate', { name, percentage })).id));
+    for (const object of ['erp_item', 'erp_customer', 'erp_supplier']) {
+      const more = object === 'erp_item' ? [',Base Unit,Decimals', ',piece,0'] : ['', ''];
+      expect(await load('masterData', object, `Code,Name,Tax Rate${more[0]}\nTAXED,Taxed,Standard 19 %${more[1]}\n`), object).toEqual({ created: 1, updated: 0, refused: [] });
+      expect((await only(object, { code: 'TAXED' })).tax_rate).toBe(oldRate);
+      expect(await load('masterData', object, 'Code,Tax Rate\nTAXED,Standard 20 %\n'), object).toEqual({ created: 0, updated: 1, refused: [] });
+      expect((await only(object, { code: 'TAXED' })).tax_rate).toBe(newRate);
+    }
+    const { id: terms } = await room.create('accountsManager', 'erp_payment_terms', { name: '30 days', days: 30 });
+    for (const object of ['erp_customer', 'erp_supplier']) {
+      expect(await load('masterData', object, 'Code,Payment Terms\nTAXED,30 days\n'), object).toEqual({ created: 0, updated: 1, refused: [] });
+      expect((await only(object, { code: 'TAXED' })).payment_terms).toBe(terms);
+    }
+    expect(await room.call('accountsManager', 'PATCH', `/data/erp_tax_rate/${oldRate}`, { active: false })).toMatchObject({ ok: true });
+    expect((await load('masterData', 'erp_item', 'Code,Tax Rate\nTAXED,Standard 19 %\n')).refused).toEqual([[1, 'Standard 19 % is inactive. Choose another tax rate.']]);
+  });
+
   it('saves codes in capitals, and finds a record only by the code as it is saved', async () => {
     expect(await load('masterData', 'erp_item', 'Code,Name,Base Unit,Decimals\n lamp ,Lamp,piece,0\n')).toEqual({ created: 1, updated: 0, refused: [] });
     await only('erp_item', { code: 'LAMP' });
