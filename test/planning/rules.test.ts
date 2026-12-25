@@ -90,6 +90,10 @@ describe('Rule 257: rework', () => {
     expect((await company(7).purchase('P1', 'PIN', 10, { expected_on: T(6) }).plan()).late()).toEqual(['10 PIN of S1/1, T+7, possible T+8']);
     // What is in stock stays there for the customer too.
     expect((await company().stock('PIN', 4).purchase('P1', 'PIN', 5, { expected_on: T(6) }).without('S1').sales('S2', 'PIN', 4, { promised_on: T(3) }).plan()).late()).toEqual([]);
+    // What is reserved for it needs nothing else: the other 6 are enough.
+    const reserved = pins().stock('PIN', 4).work('W1', 'PIN', 10, { start_on: T(2), due_on: T(4) }, [['PIN', 10, 4]]).purchase('P1', 'PIN', 6, { expected_on: T(6) }).sales('S1', 'PIN', 10, { promised_on: T(10) });
+    const rest = await reserved.plan();
+    expect([rest.suggested(), rest.messages(), rest.problems()]).toEqual([[], ['P1/1 needed_earlier T+2'], []]);
     const some = await company().purchase('P1', 'PIN', 6, { expected_on: T(6) }).plan();
     expect([some.suggested(), some.late(), some.problems()]).toEqual([['order 4 PIN for T+10 on T+5'], [], ['PIN waits_for_itself W1']]);
     const none = await company().plan();
