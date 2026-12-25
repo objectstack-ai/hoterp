@@ -381,14 +381,14 @@ describe('Bills from suppliers, refused and allowed', () => {
       const { id } = await office.draftPurchaseBill({ supplier_bill_number: 'INV-7', lines: [{ price: 77 }] });
       await office.draftPurchaseBill({ with: 'PAINTCO', supplier_bill_number: 'INV-8', lines: [{ price: 88 }] });
       const [ordinary] = await office.rows('erp_purchase_bill', { id });
-      const rows = [row('MILL,inv-1', 120), row('MILL,INV-7', 50), row('MILL,INV-8', 60), row('MILL,INV-9', 70), row('MILL,INV-9', 80), row('MILL,INV-10', 90, '')];
+      const rows = [row('MILL,inv-1', 120), row('MILL,INV-7', 50), row('MILL,INV-8', 60), row('MILL,INV-9', 70), row('MILL,INV-9', 80), row('PAINTCO,INV-9', 55), row('MILL,INV-10', 90, '')];
       const answer = await load([COLUMNS, ...rows].join('\n'));
       // The platform refuses both rows with one number, because nobody knows which of them is right.
       const twice = expect.stringMatching(/^Rows 4, 5 of this import have the same match key/);
       expect(answer).toEqual({
-        created: 1, updated: 1, refused: [[2, expect.stringContaining('Mill has INV-7 on a draft that is not an opening bill.')], [4, twice], [5, twice], [6, expect.stringContaining('The row has no bill date.')]],
+        created: 2, updated: 1, refused: [[2, expect.stringContaining('Mill has INV-7 on a draft that is not an opening bill.')], [4, twice], [5, twice], [7, expect.stringContaining('The row has no bill date.')]],
       });
-      expect((await office.rows('erp_purchase_bill', { kind: 'opening' })).map(({ supplier_bill_number, total }) => [supplier_bill_number, Number(total)]).sort()).toEqual([['INV-1', 120], ['INV-8', 60]]);
+      expect((await office.rows('erp_purchase_bill', { kind: 'opening' })).map(({ supplier_bill_number, total }) => [supplier_bill_number, Number(total)]).sort()).toEqual([['INV-1', 120], ['INV-8', 60], ['INV-9', 55]]);
       expect((await office.rows('erp_purchase_bill', { id }))[0]).toEqual(ordinary);
 
       const reference = await office.draftSalesBill({ reference: 'PO-5', lines: [{ price: 5 }] });
