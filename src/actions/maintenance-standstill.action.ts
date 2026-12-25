@@ -45,7 +45,7 @@ export const MaintenanceStandsStill = defineAction({
   refreshAfter: true,
   refusals: refusals(...TIMES, 'MACHINE_INACTIVE', 'STANDS_STILL_ALREADY', 'STANDSTILL_OVERLAPS'),
   body: body(`const { begun } = await beginStandstill(machine, { since: input.since, cause: input.cause, note: input.note });
-  if (!begun) throw { code: 'STANDS_STILL_ALREADY', params: { machine: machineOf(machine), from: (await clockWhereTheCompanyIs())(machine.standing_still_since) } };`),
+  if (!begun) throw { code: 'STANDS_STILL_ALREADY', params: { machine: machineOf(machine), from: clock(machine.standing_still_since) } };`),
 });
 
 export const MaintenanceRunsAgain = defineAction({

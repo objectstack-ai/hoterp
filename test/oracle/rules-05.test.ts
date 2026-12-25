@@ -139,6 +139,21 @@ describe('rules 254 to 258: needs, supplies and new suggestions', () => {
     expect(read().purchases.map(({ order, quantity }) => [order, quantity])).toEqual([['O', '12']]);
   });
 
+  it('255 a draft counts in full when the plan leaves out the request line that it names', () => {
+    const warehouses: PlanBooks['warehouses'] = [
+      { code: 'MAIN', active: true, planned: 'with the main one' }, { code: 'SHOP', active: true, planned: 'with the main one' }, { code: 'YARD', active: true, planned: 'not at all' },
+    ];
+    const drafts = [6, 8].map((quantity, index) => purchase(quantity, 10, index + 1, { confirmed: false, request: { document: 'R1', line: 1 } }));
+    const missing = (warehouse: string, submitted: boolean) =>
+      suggestions(books({ warehouses, sales: [sale(20, 10)], requests: [asked(16, 10, 1, { warehouse, submitted })], purchases: drafts })).map(([, quantity]) => quantity);
+    for (const submitted of [true, false]) {
+      // 16 on the request, and nothing goes beyond it.
+      expect(['MAIN', 'SHOP'].map((warehouse) => missing(warehouse, submitted))).toEqual([[4], [4]]);
+      // 14 on the drafts. A request may have no warehouse yet.
+      expect(['YARD', ''].map((warehouse) => missing(warehouse, submitted))).toEqual([[6], [6]]);
+    }
+  });
+
   it('256 what names a line covers it first, and the rest is for everybody', () => {
     const [early, latest] = [sale(4, 10, 1), sale(4, 30, 2)];
     const forLatest = { for: { document: 'S2', line: 1 } };
