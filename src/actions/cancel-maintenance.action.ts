@@ -5,7 +5,10 @@ import { NOTICES } from '../maintenance/notices.js';
 import { runsAgain } from '../maintenance/runs-again.js';
 import { refusals } from '../posting/refusals.js';
 
-/** Whether the job was due is asked while it is still unfinished: *next due on* is then that of the jobs before it. */
+/**
+ * Whether the job was due is asked while it is still unfinished: *next due* is then that of the jobs before it. What it skipped is kept on the job, because the plan
+ * counts on from it (rule 157).
+ */
 const CANCEL = `
 pressedBy('erp_work_on_maintenance');
 const title = await ctx.text('title', holes('job', 'machine'));
@@ -17,11 +20,12 @@ return ctx.api.transaction(async () => {
   refuseClosed(job);
   if (isEmpty(input.reason)) throw { code: 'CANCEL_REASON_MISSING', params: { job: job_number } };
 
+  const skipped = plan ? skips(plan, job, today, machine.meter_run) : { cancelled_when_due: false };
   await Jobs.update({
-    id: job.id, status: 'cancelled', cancelled_on: today, cancelled_when_due: Boolean(plan && isDue(plan, today)), cancellation_reason: input.reason, overdue: false, overdue_since: null,
-    machine_stands_still: false,
+    id: job.id, status: 'cancelled', cancelled_on: today, ...skipped, cancellation_reason: input.reason, meter_unit: machine.meter_unit,
+    overdue: false, overdue_since: null, machine_stands_still: false,
   });
-  await planCountsOn(plan);
+  if (skipped.cancelled_when_due) await planCountsOn(plan); // otherwise nothing is skipped, and next due stays
   await endsWith(machine, today, today);
   const drafts = await ctx.api.object('erp_stock_movement').find({
     where: { maintenance_job: job.id, status: 'draft', movement_type: 'issue' }, orderBy: [{ field: 'movement_number', order: 'asc' }], fields: ['movement_number'], limit: 1000,

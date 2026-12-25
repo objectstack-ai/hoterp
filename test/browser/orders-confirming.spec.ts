@@ -1,6 +1,7 @@
 import { devices, expect, test, type Page } from '@playwright/test';
 import { day } from '../fixtures/stock-company';
 import { runOrderroom } from '../orders/orderroom';
+import { press } from './press';
 import { openAs } from './sign-in';
 
 let room: Awaited<ReturnType<typeof runOrderroom>>;
@@ -18,12 +19,9 @@ for (const [screen, use] of [['a desktop', {}], ['a phone', phoneOf('iPhone 13')
   test.describe(`on ${screen}`, () => {
     test.use(use);
     const shot = async (page: Page, name: string) => { if (SHOTS) { await page.waitForTimeout(1200); await page.screenshot({ path: `${SHOTS}/${screen.slice(2)}-${name}.png` }); } };
-    /** Presses a button and says yes when it asks. What does not fit on the page of a phone is in its menu. */
-    const press = async (page: Page, name: string) => {
-      await page.keyboard.press('Escape');
-      const button = page.getByRole('button', { name, exact: true }).filter({ hasText: name });
-      if (!(await button.isVisible())) await page.getByRole('button', { name: /more|actions/i }).first().click();
-      await button.or(page.getByRole('menuitem', { name, exact: true })).click();
+    /** Presses a button of the order and says yes when it asks. */
+    const agree = async (page: Page, name: string) => {
+      await press(page, name);
       await page.getByRole('alertdialog').or(page.getByRole('dialog')).getByRole('button', { name }).filter({ hasText: name }).click();
     };
 
@@ -32,12 +30,12 @@ for (const [screen, use] of [['a desktop', {}], ['a phone', phoneOf('iPhone 13')
       const shows = (text: string) => expect(page.getByText(text, { exact: true }).first()).toBeVisible();
       await openAs(page, room.app, room.users.sales, `erp_sales_order/record/${order.id}`);
       await shows('Draft');
-      await press(page, 'Confirm');
+      await agree(page, 'Confirm');
       await shows(`${order.number} is confirmed.`);
       await shows('Confirmed');
-      await press(page, 'Reopen');
+      await agree(page, 'Reopen');
       await shows('Draft');
-      await press(page, 'Close');
+      await agree(page, 'Close');
       await shows('Closed');
       await shot(page, 'closed');
       await page.getByRole('button', { name: 'Copy', exact: true }).filter({ hasText: 'Copy' }).click();
