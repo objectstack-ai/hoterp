@@ -3,7 +3,7 @@ import { ADDRESS_LINES } from '../posting/addresses.js';
 import { CURRENCY_OF_PARTY } from '../posting/parties.js';
 import { DECIMALS_OF } from '../posting/pricing.js';
 import { QUANTITIES } from '../posting/quantities.js';
-import { AMOUNTS } from './amounts.js';
+import { AMOUNTS, TYPED_AMOUNTS } from './amounts.js';
 
 /**
  * What the hooks of bills and payments write into a draft as it is saved: currency, due date, amounts, tax by rate and totals (rules 53 to 55 of docs/stages/03/design.md). Source texts, because
@@ -41,14 +41,14 @@ const nextAndParty = (document: Bill | Payment) => `${isEmpty}
  * - **Due date**, rule 54: of a bill only. It is worked out anew when the bill date or the terms change, unless another one is entered with that. An opening item keeps what is entered, before its
  *   date too (rule 60). A credit has none.
  * - **Billing address** of a sales bill, a text: filled when it is empty, and again when the customer changes and no new text comes with that.
- * - **Opening**: the amount that is entered is the total. It has no more decimals than its currency.
+ * - **Opening**: the amount that is entered is the total, and the net is zero, because nobody knows here what it was for. It has no more decimals than its currency.
  * - The **bill date** is the date of the exchange rate, on the bill and on every line, because the platform converts an amount with a date on the same record.
  * - The **company amounts** of a posted bill stay (rule 55) when the platform's command works them out again, after a rate was corrected.
  * - A change by a person takes the acceptance of a difference away (rule 71).
  * - A draft that is **deleted**: its lines and its tax rows go first, by the system. A person has no right to delete tax rows, so the platform would refuse them the draft too; and each line that the
  *   person deletes writes the tax anew.
  */
-export const billAsSaved = (bill: Bill) => `${QUANTITIES}${DECIMALS_OF}${AMOUNTS}${nextAndParty(bill)}
+export const billAsSaved = (bill: Bill) => `${QUANTITIES}${DECIMALS_OF}${AMOUNTS}${TYPED_AMOUNTS}${nextAndParty(bill)}
       if (ctx.event === 'beforeDelete') {
         for (const rows of ['${bill.object}_line', '${bill.object}_tax']) await ctx.api.object(rows).delete({ multi: true, where: { ${bill.field}: id } });
       }
@@ -68,10 +68,10 @@ export const billAsSaved = (bill: Bill) => `${QUANTITIES}${DECIMALS_OF}${AMOUNTS
           }
           if (day(next.due_date) < day(next.bill_date)) throw { code: 'DUE_BEFORE_BILL', params: { due_date: day(next.due_date), bill_date: day(next.bill_date) } };
         } else if (next.kind !== 'opening' || Number(next.opening_amount) < 0) write({ due_date: null });
-        if (next.kind === 'opening' && next.opening_amount != null && fromCoins(inCoins(next.opening_amount, next.currency), next.currency) !== Number(next.opening_amount))
-          throw { code: 'AMOUNT_DECIMALS', ...(decimalsOf(next.currency) ? {} : { reason: 'none' }), params: { amount: String(next.opening_amount), currency: next.currency, decimals: String(decimalsOf(next.currency)) } };
-        if (next.kind === 'opening') write({ net: next.opening_amount ?? 0, tax: 0, total: next.opening_amount ?? 0 });
-        else if (!before) write({ opening_amount: null, net: next.net ?? 0, tax: next.tax ?? 0, total: next.total ?? 0 });
+        if (next.kind === 'opening') {
+          refuseDecimals(next.opening_amount, next.currency);
+          write({ net: 0, tax: 0, total: next.opening_amount ?? 0 });
+        } else if (!before) write({ opening_amount: null, net: next.net ?? 0, tax: next.tax ?? 0, total: next.total ?? 0 });
         else if (before.kind === 'opening') write({ opening_amount: null, net: 0, tax: 0, total: 0 });${bill.object === 'erp_sales_bill' ? `
         if (party) {${ADDRESS_LINES}
           const sameText = before && next.billing_address === before.billing_address;

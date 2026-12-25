@@ -2,13 +2,13 @@ import type { Side } from '../objects/money.js';
 import { DAYS } from '../posting/days.js';
 import { PURCHASE_ORDER, SALES_ORDER } from '../posting/drafts.js';
 import { PRICING } from '../posting/pricing.js';
-import { ORDER_LINE_QUANTITY, QUANTITIES } from '../posting/quantities.js';
+import { QUANTITIES } from '../posting/quantities.js';
 import { REFUSE_ALL, type RefusalCode } from '../posting/refusals.js';
 import { READING } from '../posting/requests.js';
 import { AMOUNTS } from './amounts.js';
 import { ROWS_NAMING } from './goods-days.js';
 import { TAX_ROWS } from './tax-rows.js';
-import { TO_BILL } from './to-bill.js';
+import { LAST_CONFIRMED, TO_BILL } from './to-bill.js';
 
 /**
  * **Bill**: rule 51 of docs/stages/03/design.md, for bills to customers, and *Settled Outside* of rule 60. `billingBody` puts the source text in front of the action's own source.
@@ -68,7 +68,7 @@ const SIDES = {
   purchase: { object: 'erp_purchase_bill', field: 'purchase_bill', party: 'supplier', order: PURCHASE_ORDER.object, order_field: PURCHASE_ORDER.field, reason: 'purchase', by_terms: false },
 } satisfies Record<Side, unknown>;
 
-const billing = (side: Side) => `${QUANTITIES}${ORDER_LINE_QUANTITY}${DAYS}${REFUSE_ALL}${READING}${TO_BILL}${PRICING}${AMOUNTS}${TAX_ROWS}${ROWS_NAMING}
+const billing = (side: Side) => `${QUANTITIES}${DAYS}${REFUSE_ALL}${READING}${TO_BILL}${LAST_CONFIRMED}${PRICING}${AMOUNTS}${TAX_ROWS}${ROWS_NAMING}
 const callerMay = (capability) => (ctx.user?.systemPermissions ?? []).includes(capability);
 const BILL = ${JSON.stringify(SIDES[side])};
 const Bill = ctx.api.object(BILL.object);
@@ -91,8 +91,8 @@ const onDrafts = async (field, ids) => {
   return held;
 };
 /**
- * In the unit of the order or the movement when that comes out exactly and the unit still holds the same, else in the base unit: rule 36. *holds* is what the unit holds on the line. Of an order that
- * was reopened and closed without a new Confirm, quantity and unit may be other ones than those confirmed (rule 32), so what the line says is taken only where it comes to that quantity.
+ * In the unit of the order or the movement when that comes out exactly and the unit still holds the same, else in the base unit: rule 36. *holds* is what the unit holds on the line. The
+ * quantity of the line is taken as it says where it comes to the one that is to bill: rounded to the decimals of the item, that may be no whole number of units any more.
  */
 const inUnitOf = (line, quantity, item, units, holds) => {
   const { base_unit } = item;
@@ -116,7 +116,7 @@ const currencyOf = async (party) => {
 };
 
 const proposeBills = async ({ orderLines: ids = [], movementLines = [] }, { kind = 'bill', note = null } = {}) => {
-  const ofOrders = [...(await byId(BILL.order + '_line', ids)).values()];
+  const ofOrders = [...(await byId(BILL.order + '_line', ids)).values()].map(lastConfirmed);
   const orders = await byId(BILL.order, ofOrders.map((line) => line[BILL.order_field]));
   const ofMovements = [...(await byId('erp_stock_movement_line', movementLines)).values()];
   const movements = await byId('erp_stock_movement', ofMovements.map((line) => line.stock_movement));
@@ -162,7 +162,7 @@ const proposeBills = async ({ orderLines: ids = [], movementLines = [] }, { kind
       const item = items.get(line.item);
       const { base_unit, tax_rate } = item;
       const ofOrder = field === 'order_line';
-      const holds = ofOrder ? baseUnitsOf(line, item, units.get(line.item + '|' + line.unit)) : line.base_units_per_unit;
+      const holds = ofOrder ? line.holds : line.base_units_per_unit;
       const said = inUnitOf(line, one.quantity, item, units, holds);
       one.values = {
         [field]: line.id, item: line.item, base_unit, ...said, base_quantity: fromWhole(one.quantity),

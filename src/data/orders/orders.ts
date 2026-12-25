@@ -5,7 +5,7 @@ import { PurchaseOrder } from '../../objects/purchase-order.object.js';
 import { SalesOrderLine } from '../../objects/sales-order-line.object.js';
 import { SalesOrder } from '../../objects/sales-order.object.js';
 import { requests } from './requests.js';
-import { rateOf, taxedOrder } from './tax.js';
+import { keptAtConfirm, rateOf, taxedOrder } from './tax.js';
 
 // Orders of Maple Lane Furniture in every state: what customers have ordered, partly reserved, and what is on order for the workshop. Nothing is
 // delivered or received for them yet; the orders that are done are in posted-stock.json. The drafts are there to try Confirm on. The prices are those of
@@ -76,11 +76,13 @@ export const stored = (field: 'sales_order' | 'purchase_order', party: 'customer
     const base_unit = BASE_UNITS[line.item] ?? 'H87';
     const confirmed = confirmedAgo !== undefined;
     const ordered_quantity = ordered ?? line.quantity * holds;
+    const [unit, tax_rate] = [line.unit ?? base_unit, rateOf(String(whose), line.item)];
     return {
-      id: `${id}_${i + 1}`, [field]: id, line_number: i + 1, warehouse: 'WORKSHOP', unit: base_unit, base_unit, discount: 0, ...line, amount: amountOf(line), tax_rate: rateOf(String(whose), line.item),
+      id: `${id}_${i + 1}`, [field]: id, line_number: i + 1, warehouse: 'WORKSHOP', base_unit, discount: 0, ...line, unit, amount: amountOf(line), tax_rate,
       ...(confirmed ? {
         [party]: whose, confirmed, base_units_per_unit: holds, base_quantity: ordered_quantity, ordered_quantity,
         open_quantity: status === 'closed' || status === 'cancelled' ? 0 : ordered_quantity, to_bill_quantity: 0, to_credit_quantity: 0,
+        ...keptAtConfirm({ ...line, quantity: ordered_quantity / holds, unit, tax_rate }),
       } : {}),
       ...(reserved === undefined ? {} : { reserved_quantity: reserved }),
     };

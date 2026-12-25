@@ -49,7 +49,9 @@ A posted bill does not change any more. These buttons are left:
 - **Reverse**: for a bill that should never have existed. It writes a second document with the opposite amounts, and the goods are to bill again. For goods that came back, or a price that was too high,
   write a [credit](./erp_money_credits.md) instead.
 
-A delivery whose goods are billed cannot be reversed. Reverse the bill first.
+A delivery whose goods are billed cannot be reversed. Reverse the bill first. The same holds for an issue without an order.
+
+Printed once more, a reversed bill says that it is reversed, and by which number. The reversal prints as a credit.
 
 ## Goods You Do Not Bill
 
@@ -74,10 +76,10 @@ P-1,CR-0088,Opening,2026-12-01,,USD,-75,We owe them this
 ```
 
 - **Customer** is the code in capitals. How an import works, and why decimals need a point: [Importing From a Spreadsheet](./erp_stock_import.md).
-- The same file can be imported again after a correction: a draft with the same customer and reference is changed. A posted one is not. So give every row a
-  reference: a row without one is added once more each time.
-- **Kind** is Opening in every row. A row of another kind becomes a draft without an amount.
-- An amount has no more decimals than its currency: two for USD, none for JPY.
+- The same file can be imported again after a correction: a draft with the same customer and reference is changed. A posted one is not.
+- **Reference** is the number of the bill in your old system. A row without one is refused.
+- **Kind** is Opening in every row. A row of another kind is refused.
+- A row whose amount has more decimals than its currency is refused: USD has two, JPY has none.
 
 Then tick the drafts in the list and press **Post**. Compare the total of what is open with your old system.
 

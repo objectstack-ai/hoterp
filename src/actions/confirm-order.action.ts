@@ -161,9 +161,14 @@ const confirmOrder = (id) => ctx.api.transaction(async () => {
   }` : ''
   }
   // A line of which nothing changes is not written: that takes about 10 ms, and 500 of them wait for it.
-  for (const { line, next } of confirmed)
+  for (const { line, next } of confirmed) {
+    // Bills go by this, also when the order is reopened, changed and closed without another Confirm.
+    const { quantity, unit, price, discount, tax_rate } = { ...line, ...next };
+    const number = (value) => (value == null ? null : Number(value));
+    Object.assign(next, { confirmed_quantity: Number(quantity), confirmed_unit: unit, confirmed_price: number(price), confirmed_discount: Number(discount ?? 0), confirmed_tax_rate: tax_rate || null });
     if (Object.entries(next).some(([field, value]) => (typeof value === 'number' ? line[field] == null || whole(line[field]) !== whole(value) : (line[field] || false) !== (value || false))))
-      await Line.update({ id: line.id, ...next });${sales ? '' : `
+      await Line.update({ id: line.id, ...next });
+  }${sales ? '' : `
   await writeRequested(requested);`}
   await Order.update({
     id, revision: (order.revision || 0) + 1, first_confirmed_at: order.first_confirmed_at || new Date().toISOString(),

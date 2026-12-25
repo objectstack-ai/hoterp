@@ -70,6 +70,12 @@ for (const [screen, use] of [['a computer', {}], ['a phone', phone]] as const)
       await expect.poll(async () => (await office.head(draft)).status).toBe('reversed');
       expect(await office.progress(order.lines[0])).toEqual({ billed: 0, to_bill: 10 });
       const [reversal] = await office.rows('erp_sales_bill', { reverses: draft.id });
+      await goTo(page, `erp_sales_bill/record/${draft.id}/page/erp_sales_bill_print`);
+      await expect(main.getByRole('heading', { name: `Bill ${draft.bill_number}, Reversed` })).toBeVisible();
+      await expect(main).toContainText(reversal.bill_number);
+      await withinTheScreen(page);
+      await info.attach('reversed.pdf', { body: await page.pdf({ preferCSSPageSize: true }), contentType: 'application/pdf' });
+
       await goTo(page, `erp_sales_bill/record/${reversal.id}/page/erp_sales_bill_print`);
       await expect(main.getByRole('heading', { name: `Credit ${reversal.bill_number}` })).toBeVisible();
       await expect(main).toContainText(draft.bill_number);

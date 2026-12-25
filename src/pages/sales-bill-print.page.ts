@@ -3,7 +3,8 @@ import { companyHeader, details, heading, onPaper, remark, table } from './on-pa
 
 /** Rule 59: what takes a bill back prints as a credit. What takes a credit back prints as a bill. */
 const TAKES_BACK = "record.status == 'reversal'";
-const SENT = "record.status in ['posted', 'reversed']";
+const SENT = "record.status == 'posted'";
+const REVERSED = "record.status == 'reversed'";
 const A_BILL = "record.kind in ['bill', 'opening', 'settled_outside']";
 const OF_THE_BILL = { relationshipField: 'sales_bill' };
 
@@ -23,6 +24,9 @@ export const SalesBillPrint = definePage({
         { ...remark({ en: 'This is not a tax invoice.', 'zh-Hans': '本单据不是税务发票。' }, 'false'), id: 'erp_not_a_tax_invoice' },
         heading({ en: 'Bill ${record.bill_number}', 'zh-Hans': '账单 ${record.bill_number}' }, `(${SENT} && ${A_BILL}) || (${TAKES_BACK} && record.kind == 'credit')`),
         heading({ en: 'Credit ${record.bill_number}', 'zh-Hans': '贷项 ${record.bill_number}' }, `(${SENT} && record.kind == 'credit') || (${TAKES_BACK} && ${A_BILL})`),
+        // Whoever has it in hand sees that it does not count any more, and below by what.
+        heading({ en: 'Bill ${record.bill_number}, Reversed', 'zh-Hans': '账单 ${record.bill_number}（已冲销）' }, `${REVERSED} && ${A_BILL}`),
+        heading({ en: 'Credit ${record.bill_number}, Reversed', 'zh-Hans': '贷项 ${record.bill_number}（已冲销）' }, `${REVERSED} && record.kind == 'credit'`),
         // No button leads here. A print of a draft must not pass for a bill.
         heading({ en: 'Draft ${record.bill_number}', 'zh-Hans': '草稿 ${record.bill_number}' }, "record.status == 'draft'"),
       ],
@@ -33,6 +37,7 @@ export const SalesBillPrint = definePage({
         details(['billing_address', 'customer', 'bill_date', 'due_date', 'payment_terms', 'reference', 'currency'], "record.status != 'reversal'"),
         // Which one it takes back stands where the terms of payment do on a bill.
         details(['billing_address', 'customer', 'bill_date', 'reverses', 'reference', 'currency'], TAKES_BACK),
+        table('erp_reversed_by', { childObject: 'erp_sales_bill', relationshipField: 'reverses', title: 'Reversed By', sort: ['bill_number'] }, ['bill_number', 'bill_date', 'total'], REVERSED),
         // A line without goods may be below zero, so no line is left off.
         table(
           'erp_lines', { childObject: 'erp_sales_bill_line', ...OF_THE_BILL, title: 'Lines', sort: ['line_number'] },

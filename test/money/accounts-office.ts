@@ -25,7 +25,8 @@ const accountsOffice = ({ create, idOf, know, rows }: Room) => {
   const drafts = (object: 'erp_sales_bill' | 'erp_purchase_bill', party: 'customer' | 'supplier') => async (
     { with: code = party === 'customer' ? 'NORTH' : 'MILL', lines = [], ...others }: { with?: string; lines?: BillLineOf[]; [field: string]: unknown }, by: Role | User = 'accounts',
   ) => {
-    const { id } = await create(by, object, { [party]: idOf(code), ...others });
+    // An opening has its number in the old system.
+    const { id } = await create(by, object, { [party]: idOf(code), ...(others.kind === 'opening' && party === 'customer' ? { reference: 'INV-0931' } : {}), ...others });
     const ids: string[] = [];
     for (const { tax, ...line } of lines) {
       const values = { [object.slice(4)]: id, ...(tax === undefined ? {} : { tax_rate: tax && idOf(tax) }), ...(line.order_line || line.movement_line ? {} : { category: idOf('Freight') }), ...line };

@@ -1,7 +1,7 @@
 import { F } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 import { billedBy } from './money.js';
-import { pricedLineValidations, orderLineGroups, orderQuantities, orderedItem, partyOfLine, priceOfLine, taxRateOfLine, reservedQuantity } from './order-lines.js';
+import { lastConfirmedOnLine, pricedLineValidations, orderLineGroups, orderQuantities, orderedItem, partyOfLine, priceOfLine, taxRateOfLine, reservedQuantity } from './order-lines.js';
 
 export const SalesOrderLine = ObjectSchema.create({
   name: 'erp_sales_order_line',
@@ -31,6 +31,7 @@ export const SalesOrderLine = ObjectSchema.create({
     ...orderedItem(),
     ...priceOfLine('sales_order', 'Delivered', 'erp_see_sales_prices'),
     ...taxRateOfLine('erp_see_sales_prices'),
+    ...lastConfirmedOnLine('erp_see_sales_prices'),
     wanted_on: { type: 'date', label: 'Wanted On', inlineHelpText: 'When the customer would like it.' },
     promised_on: { type: 'date', label: 'Promised On', inlineHelpText: 'When the customer was told it comes. What becomes free goes to the line promised earliest.' },
     ...orderQuantities('Delivered'),

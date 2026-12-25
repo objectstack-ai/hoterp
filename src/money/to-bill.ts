@@ -32,3 +32,22 @@ const plainToBill = (line, movement) => {
   return { customer, supplier, to_bill_quantity: movement.status === 'posted' && (customer || supplier) ? fromWhole(Math.max(0, left)) : 0 };
 };
 `;
+
+export interface LastConfirmed {
+  /**
+   * The line of an order as it was last confirmed, for whatever makes, checks or credits a bill: with that quantity, unit, price, discount and tax rate, and with `holds`, the base units in one of
+   * that unit. Another price or unit that was entered since counts from the next Confirm on, and never if the order is closed without one.
+   *
+   * A line that was confirmed before HotERP had bills has nothing kept. It is as it says, and `holds` is null when it got another unit since.
+   */
+  lastConfirmed(line: Record<string, unknown>): Record<string, unknown> & { holds: number | null };
+}
+
+/** ⛔ Not a part of `TO_BILL`: who may not see prices is not even shown a button whose text names one, and that text is in every body that moves the goods of an order. */
+export const LAST_CONFIRMED = `
+const lastConfirmed = (line) => {
+  const kept = line.confirmed_quantity != null;
+  const as = kept ? { ...line, unit_changed: false, ...Object.fromEntries(['quantity', 'unit', 'price', 'discount', 'tax_rate'].map((field) => [field, line['confirmed_' + field] ?? null])) } : line;
+  return { ...as, holds: !as.unit || as.unit === as.base_unit ? 1 : as.unit_changed ? null : Number(as.base_units_per_unit) };
+};
+`;

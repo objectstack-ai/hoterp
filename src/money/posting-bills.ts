@@ -2,14 +2,14 @@ import type { Side } from '../objects/money.js';
 import { PURCHASE_ORDER, SALES_ORDER } from '../posting/drafts.js';
 import { ORDERS } from '../posting/orders.js';
 import { DECIMALS_OF } from '../posting/pricing.js';
-import { ORDER_LINE_QUANTITY } from '../posting/quantities.js';
 import { POSTING_REFUSALS } from '../posting/posting.js';
 import type { RefusalCode } from '../posting/refusals.js';
-import { AMOUNTS } from './amounts.js';
+import { AMOUNTS, TYPED_AMOUNTS } from './amounts.js';
 import { BEHIND } from './behind.js';
 import { goodsDays } from './goods-days.js';
 import { MATCHING } from './matching.js';
 import { TAX_ROWS } from './tax-rows.js';
+import { LAST_CONFIRMED } from './to-bill.js';
 
 /**
  * Post, Reverse and *Change Due Date* of what is billed and credited: rules 52 to 60 of docs/stages/03/design.md, in the order of *How it is posted*. One text for both sides. Card 3 of stage 3
@@ -44,7 +44,7 @@ const SIDES = {
 const BILL_REFUSALS = [
   ...POSTING_REFUSALS, 'DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'MONEY_BUSY', 'DOCUMENT_BUSY', 'EXCHANGE_RATE_MISSING', 'ACCOUNTS_CLOSED',
 ] satisfies RefusalCode[];
-export const POST_BILL_REFUSALS = [...BILL_REFUSALS, 'NOT_BUILT_YET', 'ALREADY_POSTED', 'MONEY_FOR_MANAGER', 'NO_LINES', 'TOO_MANY_LINES', 'BILL_NOT_POSTED'] satisfies RefusalCode[];
+export const POST_BILL_REFUSALS = [...BILL_REFUSALS, 'NOT_BUILT_YET', 'ALREADY_POSTED', 'MONEY_FOR_MANAGER', 'NO_LINES', 'TOO_MANY_LINES', 'AMOUNT_DECIMALS', 'BILL_NOT_POSTED'] satisfies RefusalCode[];
 export const REVERSE_BILL_REFUSALS = [...BILL_REFUSALS, 'NOT_BUILT_YET', 'NOT_POSTED', 'ALREADY_REVERSED', 'IS_A_REVERSAL', 'REVERSED_TOO_EARLY', 'BILL_NOT_REVERSED'] satisfies RefusalCode[];
 
 export const DUE_DATE_REFUSALS = [...BILL_REFUSALS, 'NOT_POSTED', 'ALREADY_REVERSED', 'NO_DUE_DATE', 'DUE_BEFORE_BILL'] satisfies RefusalCode[];
@@ -105,9 +105,9 @@ const writeAllBilled = async (sums) => {
 `;
 
 /** `postBill(id)`. */
-export const postingBill = (side: Side, { postCredit = NOT_YET }: BillTexts = {}) => `${shared(side)}${ORDER_LINE_QUANTITY}${MATCHING}
+export const postingBill = (side: Side, { postCredit = NOT_YET }: BillTexts = {}) => `${shared(side)}${LAST_CONFIRMED}${TYPED_AMOUNTS}${MATCHING}
 /** What is wrong with one line of a bill by itself, or with what it names. */
-const wrongOnLine = (line, bill, goods, { items, categories, parties, units }) => {
+const wrongOnLine = (line, bill, goods, { items, categories, parties }) => {
   const found = [];
   const outside = bill.kind === 'settled_outside';
   const say = (reason, params = {}) => found.push({ reason, params: { line: String(line.line_number), ...params } });
@@ -121,8 +121,8 @@ const wrongOnLine = (line, bill, goods, { items, categories, parties, units }) =
   if (line.category && categories.get(line.category)?.active === false) say('category_inactive');
   const nameOf = (party) => parties.get(party)?.name ?? '';
   if (line.order_line) {
-    const ordered = goods.order_line.get(line.order_line);
-    if (!ordered) return [...found, { reason: 'goods_gone', params: { line: String(line.line_number) } }];
+    if (!goods.order_line.has(line.order_line)) return [...found, { reason: 'goods_gone', params: { line: String(line.line_number) } }];
+    const ordered = lastConfirmed(goods.order_line.get(line.order_line));
     const order = orderOfLine(goods, line);
     const params = { order: order.order_number };
     const state = orderState(order);
@@ -131,9 +131,7 @@ const wrongOnLine = (line, bill, goods, { items, categories, parties, units }) =
     else if (state) say(state, params);
     else if (!outside && order.total_with_tax == null) say('before_tax', params);
     else {
-      // An order that was closed without a new Confirm may have got another unit, and its price is for that one (rule 31).
-      const each = baseUnitsOf(ordered, ordered, units.get(ordered.id));
-      const price = ordered.price == null || each == null ? null : priceInUnit(Number(ordered.price), each, Number(line.base_units_per_unit));
+      const price = ordered.price == null || ordered.holds == null ? null : priceInUnit(Number(ordered.price), ordered.holds, Number(line.base_units_per_unit));
       const same = (a, b) => (a == null || b == null ? a == b : Number(a) === Number(b));
       if ((!outside && (!same(line.price, price) || Number(line.discount ?? 0) !== Number(ordered.discount ?? 0))) || (line.tax_rate || null) !== (ordered.tax_rate || null))
         say('order_changed', { ...params, goods: items.get(line.item)?.code ?? '' });
@@ -147,12 +145,6 @@ const wrongOnLine = (line, bill, goods, { items, categories, parties, units }) =
     else if (movement[BILL.party] !== bill[BILL.party]) say('other_movement', { ...params, party: nameOf(bill[BILL.party]), other_party: nameOf(movement[BILL.party]) });
   }
   return found;
-};
-/** Of the order lines that got another unit since they were confirmed: that unit, by the id of the line. */
-const newUnits = async (orderLines) => {
-  const units = new Map();
-  for (const { id, item, unit } of orderLines.filter(({ unit_changed }) => unit_changed)) units.set(id, await ctx.api.object('erp_item_unit').findOne({ where: { item, unit } }));
-  return units;
 };
 /** Rule 52: on no day from the bill date on is more billed than was delivered. */
 const notDelivered = async (lines, date, items) => {
@@ -208,18 +200,19 @@ const postBill = (id) => inOwnTransaction(async () => {
   if (kind !== 'opening' && !lines.length) throw { code: 'NO_LINES', params: { document } };
   if (kind === 'credit') {${postCredit}}
 
-  let taxes = { rows: [], ofLines: [], totals: { net: Number(bill.opening_amount ?? 0), tax: 0, total: Number(bill.opening_amount ?? 0) } };
+  let taxes = { rows: [], ofLines: [], totals: { net: 0, tax: 0, total: Number(bill.opening_amount ?? 0) } };
   let amounts = [];
   let goods;
-  if (kind === 'opening') refuse([...(lines.length ? [{ reason: 'opening_lines' }] : []), ...(taxes.totals.total ? [] : [{ reason: 'opening_amount' }])]);
-  else {
+  if (kind === 'opening') {
+    refuseDecimals(bill.opening_amount, currency);
+    refuse([...(lines.length ? [{ reason: 'opening_lines' }] : []), ...(taxes.totals.total ? [] : [{ reason: 'opening_amount' }])]);
+  } else {
     // 2. The documents behind it, then everything is checked.
     goods = await takeGoods(lines);
     const items = await byId('erp_item', lines.map((line) => line.item), ['code', 'decimals']);
     const categories = await byId('erp_bill_category', lines.map((line) => line.category), ['active']);
     const parties = await byId('erp_' + BILL.party, [bill[BILL.party], ...[...goods.orders.values(), ...goods.movements.values()].map((one) => one[BILL.party])], ['name']);
-    const units = await newUnits([...goods.order_line.values()]);
-    const found = lines.flatMap((line) => wrongOnLine(line, bill, goods, { items, categories, parties, units }));
+    const found = lines.flatMap((line) => wrongOnLine(line, bill, goods, { items, categories, parties }));
     if (kind === 'settled_outside' && !String(bill.note ?? '').trim()) found.push({ reason: 'settled_note', params: {} });
     refuse(found);
     refuse(await notDelivered(lines, date, items));

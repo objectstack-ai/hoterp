@@ -7,10 +7,10 @@ import { EVERYBODY, openWithEverybody, type Company, type Person } from './order
 // Numbers that stand nowhere else in the company, so that they are looked for in the whole answer.
 const VALUES = {
   erp_sales_order: { total: 3376.41, tax: 675.28, total_with_tax: 4051.69, deposit_percent: 17.43, deposit_amount: 706.21, credit_approved_total: 4063.87 },
-  erp_sales_order_line: { price: 1357.91, discount: 12.53, amount: 2375.53 },
+  erp_sales_order_line: { price: 1357.91, discount: 12.53, amount: 2375.53, confirmed_price: 1357.91, confirmed_discount: 12.53 },
   erp_sales_price: { price: 2468.13 },
   erp_purchase_order: { total: 2897.35, tax: 579.47, total_with_tax: 3476.82 },
-  erp_purchase_order_line: { price: 864.21, discount: 7.53, amount: 2397.4 },
+  erp_purchase_order_line: { price: 864.21, discount: 7.53, amount: 2397.4, confirmed_price: 864.21, confirmed_discount: 7.53 },
   erp_supplier_item: { price: 975.31 },
 } as const;
 type Priced = keyof typeof VALUES;
@@ -124,7 +124,8 @@ describe('A price never reaches somebody who may not see it', () => {
 
   it('nor does anybody else learn how an order is taxed: the rate of a line, and what each rate is on', async () => {
     for (const [object, field] of [
-      ['erp_sales_order', 'taxed_by_rate'], ['erp_sales_order_line', 'tax_rate'], ['erp_purchase_order', 'taxed_by_rate'], ['erp_purchase_order_line', 'tax_rate'],
+      ['erp_sales_order', 'taxed_by_rate'], ['erp_sales_order_line', 'tax_rate'], ['erp_sales_order_line', 'confirmed_tax_rate'],
+      ['erp_purchase_order', 'taxed_by_rate'], ['erp_purchase_order_line', 'tax_rate'], ['erp_purchase_order_line', 'confirmed_tax_rate'],
     ] as const) {
       expect(JSON.stringify((await room.rows(object, { id: ids[object] }))[0][field])).toContain(rate);
       const { reads, sees } = WHO[object];
@@ -134,7 +135,7 @@ describe('A price never reaches somebody who may not see it', () => {
           expect([person, how, object, status, text.includes(rate)]).toEqual([person, how, object, reads.includes(person) ? 200 : 403, sees.includes(person)]);
         }
         if (field === 'taxed_by_rate' || sees.includes(person)) continue;
-        const { status, text } = await room.words(person, 'POST', `/data/${object}/query`, { where: { tax_rate: rate } });
+        const { status, text } = await room.words(person, 'POST', `/data/${object}/query`, { where: { [field]: rate } });
         expect([person, object, status === 200 && text.includes(ids[object])]).toEqual([person, object, false]);
       }
     }
@@ -160,7 +161,7 @@ describe('A price never reaches somebody who may not see it', () => {
       // The amount of a line is in the currency of its order, so nobody can add up lines, not even who sees them.
       ...(field === 'amount' ? [] : [
         ['takes the highest', ...query({ ...inOneCurrency, aggregations: [{ function: 'max', field, alias: 'highest' }] })],
-        ['adds them up', ...query({ ...inOneCurrency, aggregations: [{ function: ['discount', 'deposit_percent'].includes(field) ? 'avg' : 'sum', field, alias: 'sum' }] })],
+        ['adds them up', ...query({ ...inOneCurrency, aggregations: [{ function: ['discount', 'confirmed_discount', 'deposit_percent'].includes(field) ? 'avg' : 'sum', field, alias: 'sum' }] })],
       ] as [string, string, string, unknown][]),
       ['counts those above', ...query({ aggregations: [{ function: 'count', field: 'id', alias: 'rows', filter: above }] })],
     ];

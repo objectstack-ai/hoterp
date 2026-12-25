@@ -57,7 +57,7 @@ export const billActs: Acts = {
     const head = {
       kind: bill.kind.replace(' ', '_'), customer: room.idOf(bill.partner), bill_date: bill.date, ...(bill.currency ? { currency: bill.currency } : {}),
       ...(bill.terms === undefined ? {} : { payment_terms: named(bill.terms) }), ...(bill.due ? { due_date: bill.due } : {}), ...(bill.useDeposits === undefined ? {} : { use_deposits: bill.useDeposits }),
-      ...(bill.amount === undefined ? {} : { opening_amount: Number(bill.amount) }), ...(bill.kind === 'settled outside' ? { note: 'Billed in the old system.' } : {}),
+      ...(bill.amount === undefined ? {} : { opening_amount: Number(bill.amount), reference: bill.id }), ...(bill.kind === 'settled outside' ? { note: 'Billed in the old system.' } : {}),
     };
     if (old) return saveLines(stage, AS[by], `${BILL}_line`, 'sales_bill', old, head, lines);
     const made = await room.call(AS[by], 'POST', `/data/${BILL}`, head);
@@ -151,7 +151,6 @@ const same: Trade['same'] = async (stage, model) => {
   const inApp = [];
   const inModel = [];
   // The second calculation works amounts out when a bill is posted, so those of a draft are not compared, and nor is the price of a line whose amount was entered.
-  // An opening item has no lines: there its net is zero, and in the app it is the amount entered, so that net and tax make the total. The design does not speak of it.
   for (const name of names) {
     const [bill] = await room.rows(BILL, { id: bills.get(name) });
     const posted = bill.status !== 'draft';
@@ -159,7 +158,7 @@ const same: Trade['same'] = async (stage, model) => {
     const typed = new Set(lines.filter((line) => line.typed !== null).map(({ line }) => line));
     inApp.push({
       name, kind: bill.kind.replace('_', ' '), status: bill.status, partner: room.codeOf(bill.customer), date: day(bill.bill_date), currency: bill.currency, terms: room.codeOf(bill.payment_terms), due: day(bill.due_date),
-      reverses: bill.reverses ? nameOf.get(bill.reverses) : null, ...(posted ? { ...(kind === 'opening' ? {} : { net: Number(bill.net) }), total: Number(bill.total), company: number(bill.company_amount) } : {}),
+      reverses: bill.reverses ? nameOf.get(bill.reverses) : null, ...(posted ? { net: Number(bill.net), total: Number(bill.total), company: number(bill.company_amount) } : {}),
       taxes: posted && sorted((await room.rows(`${BILL}_tax`, { sales_bill: bill.id })).map(({ tax_rate, percentage, taxed_amount, tax }) => ({ rate: room.codeOf(tax_rate), percent: Number(percentage), taxed: Number(taxed_amount), tax: Number(tax) })), ({ rate }) => rate),
       lines: sorted((await room.rows(`${BILL}_line`, { sales_bill: bill.id })).map((line) => ({
         line: line.line_number, goods: goodsOf.get(line.order_line ?? line.movement_line) ?? null, category: room.codeOf(line.category), item: room.codeOf(line.item),
@@ -167,7 +166,7 @@ const same: Trade['same'] = async (stage, model) => {
       })), ({ line }) => line),
     });
     inModel.push({
-      name, kind, status, partner, date, currency, terms, due, reverses, ...(posted ? { ...(kind === 'opening' ? {} : { net: Number(net) }), total: Number(total), company: Number(company) } : {}),
+      name, kind, status, partner, date, currency, terms, due, reverses, ...(posted ? { net: Number(net), total: Number(total), company: Number(company) } : {}),
       taxes: posted && sorted(taxes.map(({ rate, percent, taxed, tax }) => ({ rate, percent: Number(percent), taxed: Number(taxed), tax: Number(tax) })), ({ rate }) => rate),
       lines: sorted(lines.map((line) => ({
         line: line.line, goods: line.goods && JSON.stringify(line.goods), category: line.category, item: line.item, quantity: number(line.quantity), unit: line.unit && unitOf(line.unit),

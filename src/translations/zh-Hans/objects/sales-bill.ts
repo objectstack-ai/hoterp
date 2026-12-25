@@ -12,7 +12,9 @@ export const erp_sales_bill: ObjectTranslationData = {
     customer: { label: '客户' },
     billing_address: { label: '开票地址', help: '留空时自动填入客户的地址，可以修改。' },
     reference: { label: '参考号', help: '例如客户的订单号。期初账单填写它在旧系统中的单号。' },
+    from_spreadsheet: { label: '来自电子表格' },
   },
+  _validations: { erp_only_openings_from_spreadsheet: { message: '只能导入期初账单，每一行的 Kind 都要写 Opening。' } },
   _actions: {
     erp_post_sales_bill: { ...post('bill_number', '账单'), successMessage: '{{ record.bill_number }} 已过账。', texts: NOT_POSTED, refusals: refusalsOf(PostSalesBill) },
     erp_reverse_sales_bill: { ...reverse('bill_date', REVERSE_BILL, '账单'), successMessage: '{{ record.bill_number }} 已由 {{ result.bill_number }} 冲销。', refusals: refusalsOf(ReverseSalesBill) },

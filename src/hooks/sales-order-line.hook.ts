@@ -1,7 +1,7 @@
 import { defineHook } from '@objectstack/spec/data';
 import { TAX_ON_ORDERS, taxOnOrderLine } from '../money/tax-on-orders.js';
 import { keptOnLine } from '../posting/confirmed-before.js';
-import { itemOfLine, lineOfDraft, orderLineWrittenByHand, SALES_ORDER, UNIT_CHANGED } from '../posting/drafts.js';
+import { itemOfLine, KEPT_AT_CONFIRM, lineOfDraft, orderLineWrittenByHand, SALES_ORDER, UNIT_CHANGED } from '../posting/drafts.js';
 import { PRICING, priceOnLine } from '../posting/pricing.js';
 import { ORDER_LINE_QUANTITY, QUANTITIES } from '../posting/quantities.js';
 import { refusals } from '../posting/refusals.js';
@@ -18,7 +18,7 @@ export const KeepSalesOrderLineWithDraft = defineHook({
   label: 'A line changes only while its sales order is a draft',
   object: 'erp_sales_order_line',
   events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
-  condition: orderLineWrittenByHand('ordered_quantity', 'delivered_quantity', 'returned_quantity', 'to_replace_quantity', 'open_quantity', 'billed_quantity', 'to_bill_quantity', 'rate_found', 'reserved_quantity'),
+  condition: orderLineWrittenByHand('ordered_quantity', 'delivered_quantity', 'returned_quantity', 'to_replace_quantity', 'open_quantity', 'billed_quantity', 'to_bill_quantity', 'rate_found', 'reserved_quantity', ...KEPT_AT_CONFIRM),
   refusals: refusals('ORDER_JUST_CHANGED', 'LINE_STAYS', 'LINE_WITHOUT_DOCUMENT', 'DOCUMENT_BUSY', 'UNIT_NOT_OF_ITEM', 'LINE_KEEPS_ITEM', 'LINE_IS_NAMED', 'LINE_KEEPS_TAX_RATE', 'TAX_RATE_INACTIVE'),
   runAs: 'system', // the status of the order is read-only for a person
   body: {

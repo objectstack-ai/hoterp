@@ -169,6 +169,24 @@ export const taxRateOfLine = (capability: string) => ({
   rate_found: { type: 'text' as const, label: 'Tax Rate Found Anew', readonly: true, hidden: true, fieldHistory: false },
 });
 /**
+ * What Confirm keeps of the line, because an order that is reopened and changed can be closed without another Confirm. Bills go by these and not by what the line says now:
+ * `lastConfirmed` in src/money/to-bill.ts. What the unit held is in `base_units_per_unit`. The lines of orders from before bills have none of them until they are confirmed again.
+ */
+export const lastConfirmedOnLine = (capability: string) => {
+  const kept = { readonly: true, hidden: true, fieldHistory: false };
+  return {
+    confirmed_quantity: { ...QUANTITY, ...kept, label: 'Confirmed Quantity' },
+    confirmed_unit: { type: 'text' as const, ...kept, label: 'Confirmed Unit' },
+    confirmed_price: { ...PRICE, ...kept, label: 'Confirmed Price', requiredPermissions: [capability] },
+    confirmed_discount: {
+      type: 'percent' as const, ...kept, label: 'Confirmed Discount', precision: 5, scale: 2, percentDisplay: 'plain' as const, requiredPermissions: [capability],
+    },
+    confirmed_tax_rate: {
+      type: 'lookup' as const, ...kept, label: 'Confirmed Tax Rate', reference: 'erp_tax_rate', deleteBehavior: 'restrict' as const, relatedList: false as const, requiredPermissions: [capability],
+    },
+  };
+};
+/**
  * Tax, and the total with it. The line hook writes them beside the total. An order from before orders had tax has none of them, not even zero, until it is confirmed again
  * (src/money/tax-on-orders.ts).
  */

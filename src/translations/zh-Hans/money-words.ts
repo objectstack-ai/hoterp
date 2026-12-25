@@ -201,6 +201,11 @@ export const orderMoney = {
 export const orderLineMoney = {
   tax_rate: { label: '税率', help: '不计税时留空。' },
   rate_found: { label: '重新选取税率' },
+  confirmed_quantity: { label: '已确认数量' },
+  confirmed_unit: { label: '已确认单位' },
+  confirmed_price: { label: '已确认价格' },
+  confirmed_discount: { label: '已确认折扣' },
+  confirmed_tax_rate: { label: '已确认税率' },
   to_bill_quantity: { label: '待开账单数量', help: '已经收发、扣除退回，而还没有开账单的数量。' },
   to_credit_quantity: { label: '待退账数量', help: '已开账单，但已经退回或不再收发的数量。' },
 } satisfies Fields;

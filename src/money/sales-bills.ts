@@ -1,8 +1,9 @@
 import { PRICING } from '../posting/pricing.js';
 import { UNIT_ENTERED } from '../posting/units-entered.js';
 import { INACTIVE_RATE } from './as-saved.js';
-import { goodsDays, ROWS_NAMING } from './goods-days.js';
+import { goodsDays } from './goods-days.js';
 import { TAX_ROWS } from './tax-rows.js';
+import { LAST_CONFIRMED } from './to-bill.js';
 
 /**
  * What only bills to customers need as they are saved: rules 51 to 53 and 60 of docs/stages/03/design.md. **Card 3 owns this file.** The hooks have the text already in its place
@@ -34,7 +35,7 @@ export const SALES_BILL_SAVED = `
  * For the hook of a line, between `billLineAsSaved` and `billLineAmounts`: `line`, `before`, `byPerson`, and `bill`, null where there is nothing to do. What it writes goes to `line` and to
  * `ctx.input`.
  *
- * - A line that names an **order line** has its item, description, price, discount and tax rate, whatever is entered: a price for the unit of this line. They are read when the line gets the order
+ * - A line that names an **order line** has its item, description, price, discount and tax rate, as last confirmed and whatever is entered: a price for the unit of this line. They are read when the line gets the order
  *   line or another unit, and stay then. So Post can tell that they have changed on the order since (rule 52). Only what was *settled outside* may have a price and a discount of its own (rule 60).
  * - A **plain line** has the item of the movement. Its price is searched as on an order, with the date of the movement, when there is none, and when the unit changes and no new one is entered.
  *   It takes the tax rate of the customer, else that of the item, and either can be changed.
@@ -42,7 +43,7 @@ export const SALES_BILL_SAVED = `
  * - Neither gets a rate anew that is inactive.
  * - *In Base Units* is written for goods, by what the unit held when the order was confirmed or the movement posted.
  */
-export const GOODS_ON_SALES_LINE = `${UNIT_ENTERED}${INACTIVE_RATE}
+export const GOODS_ON_SALES_LINE = `${UNIT_ENTERED}${INACTIVE_RATE}${LAST_CONFIRMED}
       if (bill && ctx.event !== 'beforeDelete' && !line.credited_line) {${PRICING}
         const put = (values) => { Object.assign(line, values); Object.assign(ctx.input, values); };
         const changed = (field) => (line[field] ?? null) !== (before?.[field] ?? null);
@@ -50,7 +51,8 @@ export const GOODS_ON_SALES_LINE = `${UNIT_ENTERED}${INACTIVE_RATE}
         const entered = (field) => ctx.input[field] !== undefined && (!before || changed(field));
         if (line.order_line && line.movement_line) put({ movement_line: null });
         const goods = line.order_line ? 'order_line' : line.movement_line ? 'movement_line' : null;
-        const named = goods && (await ctx.api.object(goods === 'order_line' ? 'erp_sales_order_line' : 'erp_stock_movement_line').findOne({ where: { id: line[goods] } }));
+        const found = goods && (await ctx.api.object(goods === 'order_line' ? 'erp_sales_order_line' : 'erp_stock_movement_line').findOne({ where: { id: line[goods] } }));
+        const named = found && (goods === 'order_line' ? lastConfirmed(found) : { ...found, holds: found.base_units_per_unit });
         const item = named && (await ctx.api.object('erp_item').findOne({ where: { id: named.item } }));
         const others = !before || changed('order_line') || changed('movement_line');
         const rateOfParty = async () => {
@@ -60,13 +62,13 @@ export const GOODS_ON_SALES_LINE = `${UNIT_ENTERED}${INACTIVE_RATE}
           put({ tax_rate: customer?.tax_rate || item?.tax_rate || null });
         };
         if (item) {
-          if (!line.unit || (others && !entered('unit'))) line.unit = named.unit || item.base_unit;
+          // As on a delivery, what names no unit is in the base unit.
+          if (!line.unit || (others && !entered('unit'))) line.unit = item.base_unit;
           line.item = item.id;
           await refuseUnitEntered(item);
           const holds = async (unit) => {
             if (unit === item.base_unit) return undefined;
-            // Not of an order line that got another unit since it was confirmed.
-            if (unit === named.unit && named.base_units_per_unit != null && !named.unit_changed) return named;
+            if (unit === named.unit && named.holds != null) return { base_units_per_unit: named.holds };
             return ctx.api.object('erp_item_unit').findOne({ where: { item: item.id, unit } });
           };
           const { refusal, base_units_per_unit, base_quantity } = baseQuantity(line, item, await holds(line.unit));
@@ -74,10 +76,9 @@ export const GOODS_ON_SALES_LINE = `${UNIT_ENTERED}${INACTIVE_RATE}
           put({ item: item.id, unit: line.unit, base_unit: item.base_unit, base_units_per_unit, base_quantity });
           const anew = others || changed('unit');
           if (goods === 'order_line') {
-            const unitOfOrder = named.unit && named.unit !== item.base_unit ? Number((await holds(named.unit))?.base_units_per_unit ?? 1) : 1;
-            const inThisUnit = (price, unit) => (price == null ? null : priceInUnit(Number(price), unit, base_units_per_unit));
+            const inThisUnit = (price, unit) => (price == null || unit == null ? null : priceInUnit(Number(price), unit, base_units_per_unit));
             const values = anew
-              ? { price: inThisUnit(named.price, unitOfOrder), discount: Number(named.discount ?? 0), tax_rate: named.tax_rate ?? null, description: named.description ?? null }
+              ? { price: inThisUnit(named.price, named.holds), discount: Number(named.discount ?? 0), tax_rate: named.tax_rate ?? null, description: named.description ?? null }
               : { price: before.price ?? null, discount: Number(before.discount ?? 0), tax_rate: before.tax_rate ?? null, description: before.description ?? null };
             if (bill.kind === 'settled_outside') {
               // A new line has the discount 0 before anybody enters one.
@@ -114,8 +115,17 @@ export const SALES_BILL_NAMES_LINE = `
           const { bill_number: other } = await ctx.api.object('erp_sales_bill').findOne({ where: { id: billing.sales_bill } });
           throw { code: 'LINE_IS_NAMED', params: { ...(await paramsOfLine()), other } };
         }`;
-/** `billsNaming(side, field, ids)`: the numbers of the posted bills with these goods lines, in one text for each line. */
-const BILLS_NAMING = `${ROWS_NAMING}
+/**
+ * Behind `goodsDays`, for both texts below. `billsNaming(side, field, ids)`: the numbers of the posted bills with these goods lines, in one text for each line. `billedUntil(states, isSo)`: why goods
+ * cannot be taken back when that is so on one of these days, or nothing when it is so on none. `billed` when it is so today, and else `billed_then` with the last such day: from the next one on it is
+ * possible.
+ */
+const BILLS_NAMING = `
+    const billedUntil = (states, isSo) => {
+      const last = states.map(isSo).lastIndexOf(true);
+      if (last < 0) return undefined;
+      return last === states.length - 1 ? { reason: 'billed' } : { reason: 'billed_then', date: new Date(Date.parse(states[last + 1].date) - 86_400_000).toISOString().slice(0, 10) };
+    };
     const billsNaming = async (side, field, ids) => {
       const [object, bill] = ['erp_' + side + '_bill', side + '_bill'];
       const found = await rowsNaming(object + '_line', field, ids, [field, bill]);
@@ -138,7 +148,7 @@ const BILLS_NAMING = `${ROWS_NAMING}
 export const BILLED_AT_REVERSAL = `
   // Nobody bills these orders meanwhile. Of a line that nothing was ever billed of, nothing is to credit.
   const maybeBilled = isReturn ? [] : moved.filter(({ order_line }) => date < today || whole(order_line.billed_quantity ?? 0) > 0);
-  if (maybeBilled.length) {${goodsDays('sales')}${BILLS_NAMING.replace(ROWS_NAMING, '')}
+  if (maybeBilled.length) {${goodsDays('sales')}${BILLS_NAMING}
     const ids = maybeBilled.map(({ order_line }) => order_line.id);
     const days = await goodsByDay({ orderLines: ids, movementLines: [] });
     const coming = (line) => Math.min(whole(line.to_replace_quantity), whole(line.open_quantity));
@@ -148,15 +158,14 @@ export const BILLED_AT_REVERSAL = `
       const gone = whole(order_line.delivered_quantity) - whole(after.delivered_quantity);
       const toCredit = (state, line, less) => Math.max(0, state.billed - (state.moved - less) - coming(line));
       const states = daysFrom(days.get(goodsKey({ order_line: order_line.id })), date);
-      const more = states.map((state) => toCredit(state, after, gone) > toCredit(state, order_line, 0));
-      const last = more.lastIndexOf(true);
-      if (last < 0) continue;
+      const until = billedUntil(states, (state) => toCredit(state, after, gone) > toCredit(state, order_line, 0));
+      if (!until) continue;
+      const { reason, ...then } = until;
       const params = {
         line: lines.filter((line) => line.order_line === order_line.id).map(({ line_number }) => line_number).join(', '),
         goods: items.get(order_line.item).code, order_line: order_line.id,
       };
-      // The last day on which it is so: from the next one on it is possible.
-      found.push(last === states.length - 1 ? { reason: 'billed', params } : { reason: 'billed_then', params: { ...params, date: new Date(Date.parse(states[last + 1].date) - 86_400_000).toISOString().slice(0, 10) } });
+      found.push({ reason, params: { ...params, ...then } });
     }
     if (found.length) {
       const bills = await billsNaming('sales', 'order_line', ids);
@@ -164,15 +173,29 @@ export const BILLED_AT_REVERSAL = `
     }
   }`;
 /**
- * For Reverse of a stock movement, when it is held and before anything is written: one with a billed line is not reversed before the bill is, on either side. `id`, `original` and `document`.
- * Refuses with `GOODS_ARE_BILLED`.
+ * For Reverse of a stock movement, when it is held and before anything is written. `id`, `original`, `document`, `date` and `today`. Refuses with `GOODS_ARE_BILLED`.
+ *
+ * All of the movement comes back. Goods that were sold may be billed on no day from the reversal's date on: rule 52 holds without an order as well, so the bill is reversed first, and not as of a
+ * later day. A supplier may bill ahead (rule 70), so for goods that were bought only a bill that is in force counts.
  */
 export const BILLED_ON_MOVEMENT = `
-  const billedLines = await Line.find({ where: { stock_movement: id, billed_quantity: { $gt: 0 } }, orderBy: [{ field: 'line_number', order: 'asc' }], limit: 500 });
-  if (billedLines.length) {${BILLS_NAMING}
-    const goods = await byId('erp_item', billedLines.map((line) => line.item), ['code']);
-    const bills = await billsNaming(original.customer ? 'sales' : 'purchase', 'movement_line', billedLines.map((line) => line.id));
-    refuseAll('GOODS_ARE_BILLED', billedLines.map((line) => ({
-      reason: 'billed', params: { line: String(line.line_number), goods: goods.get(line.item).code, bills: bills.get(line.id) },
-    })), { document });
+  const sold = original.reason === 'sale';
+  const maybeBilled = !original.customer && !original.supplier ? [] : await Line.find({
+    where: { stock_movement: id, ...(sold && date < today ? {} : { billed_quantity: { $gt: 0 } }) }, orderBy: [{ field: 'line_number', order: 'asc' }], limit: 500,
+  });
+  if (maybeBilled.length) {${goodsDays('sales')}${BILLS_NAMING}
+    const ids = maybeBilled.map((line) => line.id);
+    const days = sold ? await goodsByDay({ orderLines: [], movementLines: ids }) : new Map();
+    const found = maybeBilled.flatMap((line) => {
+      const states = daysFrom(days.get(goodsKey({ movement_line: line.id })), date, { moved: -whole(line.base_quantity) });
+      const until = sold ? billedUntil(states, ({ billed, moved }) => billed > moved) : { reason: 'billed' };
+      return until ? [{ line, ...until }] : [];
+    });
+    if (found.length) {
+      const goods = await byId('erp_item', found.map(({ line }) => line.item), ['code']);
+      const bills = await billsNaming(sold ? 'sales' : 'purchase', 'movement_line', found.map(({ line }) => line.id));
+      refuseAll('GOODS_ARE_BILLED', found.map(({ reason, line, ...then }) => ({
+        reason, params: { line: String(line.line_number), goods: goods.get(line.item).code, ...(reason === 'billed' ? { bills: bills.get(line.id) } : then) },
+      })), { document });
+    }
   }`;
