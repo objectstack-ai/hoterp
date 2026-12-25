@@ -159,11 +159,12 @@ export const zhHans: TranslationData = {
     },
     erp_maintenance_home: {
       label: '设备概览',
-      description: '停机中的设备，以及等待处理的维修和维护。',
+      description: '停机中的设备、等待处理的维修和维护，以及没有人读的表计。',
       widgets: {
         machines_standing_still: { title: '停机中的设备' },
         open_repairs: { title: '未完成的维修' },
         overdue_jobs: { title: '逾期的维护' },
+        meters_not_read: { title: '30 天没有读表' },
       },
     },
     erp_stock_home: {
@@ -250,8 +251,8 @@ export const zhHans: TranslationData = {
     erp_production: { label: '生产计划', description: '维护工作中心、物料清单和生产工单，准备领料单，并报工和冲销报工。' },
     erp_shop_floor: { label: '车间', description: '查看生产工单和待办工序，并报工。' },
     erp_fetches_materials: { label: '领料员', description: '额外允许为生产工单领料和退料。' },
-    erp_employee: { label: '员工', description: '可以查看物料、仓库和现有库存，查看设备及其维护情况，也可以提出采购申请和报障。每个成员都有这项权限。' },
-    erp_maintenance_manager: { label: '设备主管', description: '包含技术员的全部权限，还可以管理设备、维护计划和停机记录，取消计划工单，重新打开工单，以及查看外协费用。' },
+    erp_employee: { label: '员工', description: '可以查看物料、仓库和现有库存，查看设备及其维护情况，也可以提出采购申请、报障和登记读数。每个成员都有这项权限。' },
+    erp_maintenance_manager: { label: '设备主管', description: '包含技术员的全部权限，还可以管理设备、维护计划和停机记录，取消计划工单，重新打开工单，更正读数，更换表计，以及查看外协费用。' },
     erp_technician: { label: '技术员', description: '处理维护工单：创建、开始和完成工单，并申请备件。' },
     erp_master_data: { label: '基础资料', description: '维护物料、仓库、批次、客户、供应商和销售价格。' },
     erp_sees_costs: { label: '可查看成本', description: '额外允许查看和填写成本：入库明细的单位成本，以及采购订单的价格。' },
@@ -353,6 +354,7 @@ export const zhHans: TranslationData = {
         news: { label: '发生了什么' },
         say_given: { label: '说明工单已分配' },
         say_overdue: { label: '说明工单已逾期' },
+        say_overdue_by_run: { label: '说明设备的运行量' },
         read: { label: '读取通知内容' },
         whom: { label: '是否要向管理员说明原因' },
         say_no_keeper: { label: '说明仓库需要负责人' },
@@ -375,6 +377,12 @@ export const zhHans: TranslationData = {
           fields: {
             title: '{{ the_machine.name }}：{{ the_job.job_number }} 已逾期',
             message: '{{ the_job.subject }}。到期日：{{ the_job.due_on | date:iso }}。',
+          },
+        },
+        say_overdue_by_run: {
+          fields: {
+            title: '{{ the_machine.name }}：{{ the_job.job_number }} 已逾期',
+            message: '{{ the_job.subject }}。到期运行量：{{ the_job.due_run }}，设备已运行 {{ the_machine.meter_run }}。',
           },
         },
         // The wide space: see `WHY` in src/flows/maintenance-notice.flow.ts.

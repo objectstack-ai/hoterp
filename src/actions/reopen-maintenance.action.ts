@@ -3,7 +3,7 @@ import { defineAction } from '@objectstack/spec/ui';
 import { COUNTS_ON, JOB_BUTTON_REFUSALS, jobButtonBody } from '../maintenance/job-buttons.js';
 import { refusals } from '../posting/refusals.js';
 
-/** The repair that Finish made of a step, and the standstill that it ended, stay as they are. */
+/** The reading that Finish wrote is deleted. The repair that Finish made of a step, and the standstill that it ended, stay as they are. */
 const REOPEN = `
 pressedBy('erp_manage_maintenance');
 return ctx.api.transaction(async () => {
@@ -13,12 +13,15 @@ return ctx.api.transaction(async () => {
   const [later] = plan
     ? await Jobs.find({ where: { plan: plan.id, plan_job_number: { $gt: job.plan_job_number } }, orderBy: [{ field: 'plan_job_number', order: 'asc' }], limit: 1 })
     : [];
-  if (later) throw { code: 'PLAN_HAS_LATER_JOB', params: { job: job_number, later: later.job_number, due_on: dayText(later.due_on) } };
+  if (later) throw { code: 'PLAN_HAS_LATER_JOB', ...(later.due_on ? {} : { reason: 'run' }), params: { job: job_number, later: later.job_number, due_on: dayText(later.due_on), due_run: String(later.due_run) } };
   if (!machine.active) throw { code: 'MACHINE_INACTIVE', reason: 'reopen', params: { job: job_number, machine: machineOf(machine) } };
 
+  const Readings = ctx.api.object('erp_meter_reading');
+  const reading = await Readings.findOne({ where: { maintenance_job: job.id }, fields: ['id'] });
+  if (reading) await Readings.delete({ where: { id: reading.id } });
   await Jobs.update({
-    id: job.id, status: job.started_at ? 'in_progress' : 'open', done_on: null, cancelled_on: null, cancelled_when_due: false, cancellation_reason: null,
-    machine_stands_still: Boolean(machine.standing_still_since),
+    id: job.id, status: job.started_at ? 'in_progress' : 'open', done_on: null, cancelled_on: null, cancelled_when_due: false, skipped_on: null, skipped_at: null, cancellation_reason: null,
+    end_reading: null, end_run: null, machine_stands_still: Boolean(machine.standing_still_since),
   });
   await planCountsOn(plan);
 }, { require: true });

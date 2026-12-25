@@ -38,6 +38,7 @@ export { WorkOrderViews } from './work-order.view.js';
 export { EquipmentGroupViews } from './equipment-group.view.js';
 export { EquipmentStandstillViews } from './equipment-standstill.view.js';
 export { EquipmentViews } from './equipment.view.js';
+export { MeterReadingViews } from './meter-reading.view.js';
 export { MaintenanceJobViews } from './maintenance-job.view.js';
 export { MaintenancePlanViews } from './maintenance-plan.view.js';
 export { MaintenanceJobStepViews } from './maintenance-job-step.view.js';

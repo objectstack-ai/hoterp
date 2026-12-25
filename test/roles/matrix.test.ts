@@ -68,6 +68,8 @@ const TABLE: Record<string, Record<Role, string>> = {
   erp_maintenance_job_step: { ...EVERYBODY_READS, technician: 'rced', maintenanceManager: 'rced' },
   erp_maintenance_job_part: { ...EVERYBODY_READS, technician: 'rced', maintenanceManager: 'rced' },
   erp_equipment_standstill: { ...EVERYBODY_READS, technician: 'r', maintenanceManager: 'rced' },
+  // Everybody enters a reading: the driver sees the kilometres. Nobody edits one.
+  erp_meter_reading: { ...Object.fromEntries(Object.keys(EVERYBODY_READS).map((role) => [role, 'rc'])) as typeof EVERYBODY_READS, technician: 'rco', maintenanceManager: 'rcd' },
   // The role table of docs/stages/06-quality/design.md: actions make inspections, holds and decisions, and whoever inspects or decides fills in what is left to a person.
   // What a quality manager sets on an item and on the item of a supplier has a test of its own below.
   erp_inspection_plan: { ...OF_QUALITY, masterData: 'r', sales: '', fetchesMaterials: '', inspector: 'r', qualityManager: 'rced' },
@@ -97,7 +99,7 @@ const TABLE: Record<string, Record<Role, string>> = {
   erp_payable_entry: { ...NOBODY, purchasing: 'r', accounts: 'r', accountsManager: 'r' },
 };
 const MONEY = Object.keys(TABLE).slice(Object.keys(TABLE).indexOf('erp_payment_terms'));
-const MAINTENANCE = Object.keys(TABLE).filter((object) => /^erp_(equipment|maintenance)/.test(object));
+const MAINTENANCE = Object.keys(TABLE).filter((object) => /^erp_(equipment|maintenance|meter)/.test(object));
 const EXPORTS: Record<Role, string[]> = {
   employee: [],
   clerk: [],
@@ -245,6 +247,8 @@ describe('Who may do what, before posting is built', () => {
         return [{ equipment: await parent('erp_equipment'), subject: 'It squeaks' }, { waiting_for: 'parts' }];
       case 'erp_equipment_standstill':
         return [{ equipment: await parent('erp_equipment'), cause: 'other', started_at: `${day(-2)}T08:00:00Z`, ended_at: `${day(-2)}T09:00:00Z` }, { cause: 'breakdown' }];
+      case 'erp_meter_reading':
+        return [{ equipment: await seed('erp_equipment', { ...(await sample('erp_equipment'))[0], meter_unit: 'HUR', last_reading: 0 }), read_on: day(), value: 5, entry: 1 }, { value: 6 }];
       case 'erp_maintenance_plan_step':
       case 'erp_maintenance_job_step': {
         const master = object.replace('_step', '');
