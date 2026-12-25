@@ -1,6 +1,6 @@
 import { defineJob } from '@objectstack/spec';
 import { DUE } from '../maintenance/due.js';
-import { tellOverdue } from '../maintenance/notices.js';
+import { endNotices, tellOverdue } from '../maintenance/notices.js';
 import { hoursSoFar } from '../maintenance/standstills.js';
 import { DAYS } from '../posting/days.js';
 
@@ -8,8 +8,9 @@ import { DAYS } from '../posting/days.js';
 const SOMEBODY_WAS_FASTER = ['PLAN_HAS_JOB', 'PLAN_NOT_DUE', 'PLAN_INACTIVE', 'MACHINE_INACTIVE', 'DOCUMENT_NOT_FOUND', 'DUPLICATE_RECORD'];
 
 /**
- * The maintenance check: rules 159, 160 and 171. First it makes the jobs of the plans that are due, then it writes what is overdue, both ways, and at last the hours of
- * what still stands still. ⛔ Keep that order: a job that is made late is told of at once. `tellOverdue` and `hoursSoFar` stand in braces of their own.
+ * The maintenance check: rules 159, 160 and 171. First it makes the jobs of the plans that are due, then it writes what is overdue, both ways, then the hours of
+ * what still stands still, and at last which notices are over. ⛔ Keep that order: a job that is made late is told of at once, and the last can wait for the next hour.
+ * `tellOverdue`, `hoursSoFar` and `endNotices` stand in braces of their own.
  *
  * It only inserts a job, each by itself, and the hooks of a new job do the rest and decide whether there is one, in one transaction with it. So several servers may
  * check at the same time. Each goes through the due plans in an order of its own, so that they do not all
@@ -99,6 +100,7 @@ export const CheckMaintenance = defineJob({
       });
       {${tellOverdue}}
       {${hoursSoFar}}
+      {${endNotices}}
       if (failure) throw failure;
     `,
     capabilities: ['api.read', 'api.write', 'log'],
