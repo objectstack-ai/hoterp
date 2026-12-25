@@ -125,7 +125,7 @@ Afterwards the ledger, the balances and the orders of all eight databases agreed
 
 One run each. As long as people press one button after another without any pause, the import hardly moves, on both versions. When their time was up, 19.0.0 had saved 200 rows beside
 the 40 and `6563856f` none; beside the 10 it was 841 and 200. They then finished the round they were in, and the import was done 55 and 51 seconds after their time was up, beside the 10 after 29 and
-24. So under such a load an import moves a little less on `6563856f`; its developers say so too, and measured 296 seconds instead of 190 with their own load.
+24. So under such a load an import moves a little less on `6563856f`; its developers say so too, and measured 296 seconds instead of the 190 before their repair, with a load of their own.
 With people who also read and type it takes 5 seconds longer than alone on `6563856f` and 28 on 19.0.0, and a step of theirs takes 0.2 seconds in the middle. All 5,000 items were there in every run, and nobody was refused anything.
 On `afdbeac1` it took 277 seconds beside 40 people who never pause. [Output](acceptance/output/20-very-busy-6563856f.txt)
 
