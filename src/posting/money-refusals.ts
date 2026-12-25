@@ -136,6 +136,8 @@ export const MONEY_REFUSALS = {
     status: 409,
     params: ['currency', 'date'],
   },
+  // 85: the credit limit is in it
+  COMPANY_CURRENCY_MISSING: { message: 'No currency is set for the company yet. The administrator sets it in the settings, under Localization.', status: 409 },
   // 60: an amount that somebody enters. A currency such as JPY has no decimals
   AMOUNT_DECIMALS: {
     message: '{{amount}} has more than the {{decimals}} decimals of {{currency}}.',

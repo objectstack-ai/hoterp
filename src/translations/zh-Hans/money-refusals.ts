@@ -99,6 +99,7 @@ export const MONEY_REFUSALS = {
   EXCHANGE_RATE_MISSING: {
     message: '{{currency}} 在 {{date}} 没有汇率，请找财务主管录入。',
   },
+  COMPANY_CURRENCY_MISSING: { message: '公司还没有设置币种，请管理员在“设置”的“本地化”里设置。' },
   AMOUNT_DECIMALS: {
     message: '{{amount}} 的小数位太多，{{currency}} 最多 {{decimals}} 位小数。',
     reasons: { none: { message: '{{amount}} 带有小数，而 {{currency}} 没有小数。' } },

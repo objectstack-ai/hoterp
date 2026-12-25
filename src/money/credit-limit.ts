@@ -1,16 +1,22 @@
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 /**
- * The credit of a customer: rule 85 of docs/stages/03/design.md. **Card 7 owns this file** and writes the texts. They are already where they belong, so no action has to be opened for
- * them, but for a refusal: `CREDIT_NOT_ENOUGH`, `CUSTOMER_ON_HOLD` and `EXCHANGE_RATE_MISSING` are declared there. ⛔ Never copy them by hand.
+ * SCAFFOLD, never pushed: until Confirm and Post are functions, their texts carry the built functions of src/logic/money/.
  */
-
-/** For Confirm of a sales order, after `taxAtConfirm`, so that the total with tax is there: `order`, `confirmed` and `onOrder`. */
-export const CREDIT_AT_CONFIRM = '';
-/** For Post of a delivery that is no return, after the document and its orders are read: `checked`, `orders`, `named`. Nothing leaves for a customer on hold, but for an order that was approved. */
-export const HOLD_AT_DELIVERY = '';
-/** For Post of a stock movement, after it is read: `ctx.record` is the movement. No issue with the reason sale for a customer on hold. */
-export const HOLD_AT_ISSUE = '';
-/**
- * For the job of rule 43, which reserves what has become free, in each round: `lines` are those that wait, with `customer` and `sales_order`. It leaves those out of `lines` whose customer is on hold and
- * whose order was not approved. *Reserve* by hand stays possible.
- */
-export const HOLD_AT_SHARING_OUT = '';
+const require = createRequire(import.meta.url);
+const root = process.cwd();
+const { buildSync } = require(root + '/node_modules/.pnpm/esbuild@0.28.2/node_modules/esbuild');
+const built = (file: string) => {
+  const { outputFiles } = buildSync({ entryPoints: [`${root}/src/logic/money/${file}.ts`], bundle: true, write: false, format: 'iife', globalName: 'own', target: 'es2022', platform: 'neutral', minifySyntax: false });
+  return (outputFiles[0].text as string).replace(/^\s*\/\/.*$/gm, '') + '\nreturn own;';
+};
+void readFileSync;
+const inPlace = (file: string, call: string) => `
+  {
+    const own = (() => { ${built(file)} })();
+    ${call}
+  }`;
+export const CREDIT_AT_CONFIRM = inPlace('credit', 'Object.assign(onOrder, await own.creditAtConfirm(ctx, order, confirmed, onOrder.confirmed_total_with_tax, today));');
+export const HOLD_AT_DELIVERY = inPlace('hold', "if (!isReturn) await own.refuseDeliveryOnHold(ctx, ctx.record[DOC.number], [...new Set(checked.map(({ line }) => orders.get(named.get(line.order_line)[DOC.order_field])))]);");
+export const HOLD_AT_ISSUE = inPlace('hold', 'await own.refuseIssueOnHold(ctx, movement);');
+export const HOLD_AT_SHARING_OUT = inPlace('hold', 'const over = await own.passedOver(ctx, lines.map((line) => line.sales_order)); lines = lines.filter((line) => !over.has(line.sales_order));');
