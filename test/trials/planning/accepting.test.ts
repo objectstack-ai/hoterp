@@ -16,6 +16,7 @@ describe('accepting in a company with 10,000 planned items', () => {
     people = { order: (await room.app.users(1, 'erp_purchasing'))[0], make: (await room.app.users(1, 'erp_production'))[0] };
     // The components of the lowest level are bought here.
     await room.app.database.query(`update erp_item set get_it_by = 'buying', preferred_supplier = 'volume-s' where id like 'volume-i%' and code > 'V09000'`);
+    await room.app.database.query(`update erp_supplier set currency = 'USD' where id = 'volume-s'`);
     expect(await people.order.action('erp_suggestion', 'erp_calculate_plan', {})).toMatchObject({ ok: true });
     for (;;) {
       const [last] = await room.app.database.query<Record<string, any>>('select * from erp_planning_run order by run_number desc limit 1');
@@ -32,13 +33,13 @@ describe('accepting in a company with 10,000 planned items', () => {
   /** The first open ones by item, each with all earlier ones of its item. */
   const open = async (kind: 'order' | 'make', most: number, from = '') =>
     (await room.app.database.query<{ id: string }>(`select id from erp_suggestion where status = 'open' and kind = '${kind}' and item_code > '${from}' order by item_code, needed_on limit ${most}`)).map(({ id }) => id);
-  const press = async (what: string, kind: 'order' | 'make', ids: string[], within: number) => {
+  const press = async (what: string, kind: 'order' | 'make', ids: string[], within: number, refused?: string) => {
     const began = Date.now();
     const answer = await room.call(people[kind], 'POST', `/actions/erp_suggestion/erp_${kind}_suggestions`, { params: { _selectedIds: ids } });
     const took = (Date.now() - began) / 1000;
     const accepted = (await room.app.database.query<{ count: number }>(`select count(*)::int as count from erp_suggestion where status = 'accepted' and id in (${ids.map((id) => `'${id}'`).join()})`))[0].count;
     console.log(`${what}: ${took.toFixed(1)} s, ${accepted} of ${ids.length} accepted`);
-    expect(answer.ok, answer.message).toBe(true);
+    expect(answer.ok ? undefined : answer.code, answer.message).toBe(refused);
     if (!process.env.MEASURE) expect(took).toBeLessThan(within);
     return accepted;
   };
@@ -47,10 +48,10 @@ describe('accepting in a company with 10,000 planned items', () => {
     for (const kind of ['order', 'make'] as const) {
       expect(await press(`${kind} 100`, kind, await open(kind, 100), 5)).toBe(100);
       expect(await press(`${kind} 500`, kind, await open(kind, 500), 30)).toBe(500);
-      // Somebody has found some of each meanwhile, so that they are planned again.
+      // Somebody has found 5 of each meanwhile. So each is planned once more, less of it is suggested, and none is accepted.
       const ids = await open(kind, 100);
       await room.app.database.query(`update erp_stock_balance set on_hand = on_hand + 5 where warehouse = 'volume-w5' and item in (select item from erp_suggestion where id in (${ids.map((id) => `'${id}'`).join()}))`);
-      await press(`${kind} 100 of which there is more in stock now`, kind, ids, 30).catch((error) => console.log(String(error)));
+      expect(await press(`${kind} 100 of which there is more in stock now`, kind, ids, 5, 'SUGGESTIONS_NOT_ACCEPTED')).toBe(0);
     }
   }, 600_000);
 

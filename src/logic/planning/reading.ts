@@ -51,8 +51,8 @@ export function reading({ api, whole, baseQuantity, dayOf }: ReadingUses): ReadI
         await alive();
       }
     };
-    /** Those rows of which `field` names one of these. */
-    const readOf = async <O extends AppObjectName>(object: O, field: AppFieldName<O>, ids: Iterable<string>, where: AppWhere<O>, fields: AppFieldName<O>[], keep?: (row: AppRecord<O>) => boolean) => {
+    /** Those rows of which `field`, which is not the id, names one of these. */
+    const readOf = async <O extends AppObjectName>(object: O, field: Exclude<AppFieldName<O>, 'id'>, ids: Iterable<string>, where: AppWhere<O>, fields: AppFieldName<O>[], keep?: (row: AppRecord<O>) => boolean) => {
       const all = [...new Set(ids)];
       const rows: AppRecord<O>[] = [];
       for (let i = 0; i < all.length; i += 500) {
@@ -104,7 +104,7 @@ export function reading({ api, whole, baseQuantity, dayOf }: ReadingUses): ReadI
      */
     const readAround = async (ids: string[]) => {
       const usedOn = await readAll('erp_bill_of_materials_line', { item: { $in: ids } }, ['bill']);
-      const usedBy = await readOf('erp_bill_of_materials', 'id', usedOn.map(({ bill }) => bill!), { status: 'active' }, ['item']);
+      const usedBy = [...(await byId('erp_bill_of_materials', usedOn.map(({ bill }) => bill!), ['item', 'status'])).values()].filter(({ status }) => status === 'active');
       const standing = (await readOf('erp_suggestion', 'item', usedBy.map(({ item }) => item!), { status: 'open', kind: 'make' }, ['item', 'warehouse', 'quantity', 'start_on', 'minimum_only']))
         .map(({ item, warehouse, quantity, start_on, minimum_only }) => ({ item: item!, place: warehouse!, quantity: whole(quantity), start_on: dayText(start_on)!, minimum_only: Boolean(minimum_only) }));
       const around = { standing, items: [] as AppRecord<'erp_item'>[], bills: [] as AppRecord<'erp_bill_of_materials'>[], lines: [] as AppRecord<'erp_bill_of_materials_line'>[] };
