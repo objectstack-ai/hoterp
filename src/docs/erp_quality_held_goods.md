@@ -81,5 +81,6 @@ and its warehouse. The date, the note and lines for other goods can be changed a
 | **… is cancelled, because the document its goods came with was reversed** | There is nothing to decide any more. Delete a draft that still names these goods. |
 | **… was made by hand. Choose the plan …** | Goods that somebody put aside have no plan yet. Choose one under **Inspect Again**. |
 | **Choose the supplier who gets the goods back** | HotERP does not know where the goods came from. Choose a supplier. |
+| **… so it can only be less** | The quantity of a line that returns held goods cannot go up again. Delete the line and press **Return to Supplier** on the held goods once more. |
 | **Not enough … of them are held** | The goods are there, but held. Ask the person the message names. |
 | **… has taken goods from … Reverse it first** | Reverse the document that is named, then the receipt. |

@@ -142,7 +142,7 @@ export const QUALITY_REFUSALS = {
     status: 409,
     params: ['line', 'hold', 'quantity', 'item'],
     reasons: {
-      raised: { message: 'Line {{line}} takes {{quantity}} {{item}} from {{hold}}, so it can only be less. Decide about more of them on {{hold}}.' },
+      raised: { message: 'Line {{line}} takes {{quantity}} {{item}} from {{hold}}, so it can only be less. For more, delete the line and press Return to Supplier on {{hold}} again.' },
       document: { message: 'Line {{line}} takes its goods from {{hold}}, so the type, the reason and the warehouse of the document stay.' },
       supplier: { message: 'Line {{line}} returns goods from {{hold}} to a supplier. Choose another one, but not none.' },
     },

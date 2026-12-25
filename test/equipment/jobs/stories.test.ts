@@ -151,6 +151,7 @@ describe('Random stories of a workshop come out as the second calculation has th
         id: job.id, kind: job.kind, equipment: job.equipment, plan: job.plan, what: job.what, reportedBy: job.reportedBy, foundBy: job.foundBy, due: job.due, overdue: job.overdue,
         assignedTo: job.assignedTo, status: job.status, startedAt: job.startedAt, workDone: job.workDone, hoursWorked: job.hoursWorked === null ? null : Number(job.hoursWorked),
         certificate: job.certificate, certificateRequired: job.certificateRequired, doneOn: job.doneOn, cancelledOn: job.cancelledOn, cancelledWhenDue: job.cancelledWhenDue ?? false,
+        skippedOn: job.skippedOn,
         reason: job.reason, plannedFor: job.plannedFor ?? 'any', stands: ['open', 'in progress'].includes(job.status) && job.machineStandsStill,
         steps: job.steps.map(({ what, result, note, repair, fromSystem }) => ({ what, result, note, repair, fromSystem })),
       })),
@@ -173,7 +174,7 @@ describe('Random stories of a workshop come out as the second calculation has th
             id, kind: job.kind, equipment: room.codeOf(job.equipment)!, plan: planCalled(job.plan), what: job.subject, reportedBy: nameOf(job.reported_by), foundBy: jobCalled(job.found_by),
             due: dayOf(job.due_on), overdue: Boolean(job.overdue), assignedTo: nameOf(job.assigned_to), status: job.status.replace('_', ' '), startedAt: momentOf(job.started_at),
             workDone: job.work_done ?? null, hoursWorked: job.hours_worked == null ? null : Number(job.hours_worked), certificate: job.certificate != null,
-            certificateRequired: Boolean(job.certificate_required), doneOn: dayOf(job.done_on), cancelledOn: dayOf(job.cancelled_on), cancelledWhenDue: Boolean(job.cancelled_when_due),
+            certificateRequired: Boolean(job.certificate_required), doneOn: dayOf(job.done_on), cancelledOn: dayOf(job.cancelled_on), cancelledWhenDue: Boolean(job.cancelled_when_due), skippedOn: dayOf(job.skipped_on),
             reason: job.cancellation_reason ?? null, plannedFor: model.job(id).plannedFor === null ? 'any' : dayOf(job.planned_for)!,
             stands: Boolean(job.machine_stands_still),
             steps: (stepsIn.get(job.id) ?? []).map(({ what, result, note, repair, copied }) => ({

@@ -180,8 +180,8 @@ describe('When something is due', () => {
     const [, second] = await room.jobsOf(id);
     await room.cancel(second);
     expect(await room.due(id)).toEqual({ next: T(30), last: T(-40) });
-    await room.asSystem('erp_maintenance_job', { id: second.id, status: 'open', cancelled_on: null, cancelled_when_due: false });
-    await room.change('erp_maintenance_plan', id, { active: true });
+    await room.asSystem('erp_maintenance_job', { id: second.id, status: 'open', cancelled_on: null, cancelled_when_due: false, skipped_on: null });
+    await room.workOut(id);
     expect(await room.due(id)).toEqual({ next: T(-10), last: T(-40) });
   });
 

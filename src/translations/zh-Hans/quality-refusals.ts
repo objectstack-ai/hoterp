@@ -90,7 +90,7 @@ export const QUALITY_REFUSALS = {
   HELD_LINE_STAYS: {
     message: '第 {{line}} 行的货物来自 {{hold}}，物料、批次和单据不能修改。如果有误，请删除这一行。',
     reasons: {
-      raised: { message: '第 {{line}} 行从 {{hold}} 取 {{quantity}} {{item}}，数量只能减少。如需处理更多，请在 {{hold}} 上操作。' },
+      raised: { message: '第 {{line}} 行从 {{hold}} 取 {{quantity}} {{item}}，数量只能减少。如需退回更多，请删除这一行，再到 {{hold}} 上点“退回供应商”。' },
       document: { message: '第 {{line}} 行的货物来自 {{hold}}，单据的类型、原因和仓库不能修改。' },
       supplier: { message: '第 {{line}} 行把 {{hold}} 的货物退给供应商，可以换成另一个供应商，但不能留空。' },
     },
