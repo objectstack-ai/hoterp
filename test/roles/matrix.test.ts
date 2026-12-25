@@ -125,7 +125,7 @@ const PLAN = ['erp_planning_run', 'erp_suggestion', 'erp_plan_message', 'erp_pla
 const EXPORTS: Record<Role, string[]> = {
   employee: [],
   clerk: [],
-  manager: Object.keys(TABLE).filter((object) => TABLE[object].manager && ![...MAINTENANCE, ...MONEY].includes(object)), // whatever they may read, but for machines, and for the names of rates and terms
+  manager: Object.keys(TABLE).filter((object) => TABLE[object].manager && ![...MAINTENANCE, 'erp_payment_terms', 'erp_tax_rate'].includes(object)), // whatever they may read, but for machines, and for the names of rates and terms
   masterData: ['erp_item', 'erp_customer', 'erp_supplier'],
   seesCosts: [],
   sales: ['erp_sales_order', 'erp_sales_order_line', 'erp_plan_late_line'],
