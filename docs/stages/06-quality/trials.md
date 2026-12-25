@@ -119,7 +119,7 @@ for a line of a sales order, so that the lock rows of stage 2 are taken as well.
 
 ## With the buttons of inspections
 
-Measured on 2026-12-25 on the app of card 3, with a release candidate of the platform's next version and otherwise as above. Posting a receipt, *Start*, *Finish*, *Accept* and
+Measured on 2026-12-25 on the app of card 3, with a preview of the platform's next version (`0.0.0-next-20261225025254`) and otherwise as above. Posting a receipt, *Start*, *Finish*, *Accept* and
 *Split* are the real ones. Reversing a receipt, decisions, and what waits at an operation are still the probes'.
 
 - **Several at once:** *Split* beside the reversal of the receipt came out 10 to 10 again, with nothing left waiting. *Accept* by two people and *Finish* beside *Confirm* are
