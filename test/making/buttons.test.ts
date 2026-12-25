@@ -63,6 +63,11 @@ describe('The buttons of production', () => {
     for (const name of ticked) expect(actions.get(name)!.locations, name).toContain('record_row');
   });
 
+  it('an agent is offered to make what an order lacks, after a person has said yes, and not to make what runs low', () => {
+    for (const name of ['erp_make_missing', 'erp_make_missing_materials']) expect(actions.get(name)!.ai, name).toMatchObject({ exposed: true, requiresConfirmation: true });
+    expect(actions.get('erp_make_low_stock')!.ai?.exposed ?? false).toBe(false);
+  });
+
   it.each(Object.keys(PRESSED))('%s is refused to whoever may not press it', async (name) => {
     for (const role of Object.keys(PERMISSION_SETS) as Role[]) {
       if (PRESSED[name].may.includes(role)) continue;

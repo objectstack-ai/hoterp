@@ -138,5 +138,29 @@ for (const [screen, use, isMobile] of [['a desktop', {}, false], ['a phone', iPh
       expect(await room.post(line.stock_movement)).toMatchObject({ ok: true });
       expect(await room.heldAs(byHand)).toMatchObject({ status: 'decided', left: 0 });
     });
+
+    test('a clerk returns what is good, and is told what goes back only from its hold', async ({ page }) => {
+      const order = await room.confirmed('purchase', { with: 'BOARDMILL', lines: [{ item: 'PANEL', quantity: 10 }] });
+      const receipt = await room.received({ with: 'BOARDMILL', lines: [{ for: order.lines[0], quantity: 10 }] });
+      const { hold } = await room.finishedOf(receipt.lines[0], 4);
+      const { hold_number } = await room.heldAs(hold);
+      await room.receive('MAIN', [{ item: 'PANEL', quantity: 20 }], { reason: 'opening_stock' });
+      await openAs(page, room.app, room.users.clerk, `erp_purchase_receipt/record/${receipt.id}`);
+      const back = await open(page, 'Return');
+      await shot(page, 'return-dialog');
+      await back.getByRole('button', { name: 'Return', exact: true }).click();
+      await expect(page).not.toHaveURL(new RegExp(receipt.id));
+      const id = page.url().match(/record\/([^/?#]+)/)![1];
+      const [line] = await room.rows('erp_purchase_receipt_line', { purchase_receipt: id });
+      expect(Number(line.quantity)).toBe(6);
+      expect(await room.editGoods('purchase', line.id, { quantity: 7 })).toMatchObject({ ok: true });
+      await page.reload();
+      await press(page, 'Post');
+      await page.getByRole('alertdialog').or(page.getByRole('dialog')).getByRole('button', { name: 'Post', exact: true }).click();
+      await expect(page.getByText(new RegExp(`7 PANEL-18 are too many.*4 are held \\(${hold_number}, ask `)).first()).toBeVisible();
+      await shot(page, 'return-refused');
+      await closeMessages(page);
+      expect(await room.decide(hold, 'good')).toMatchObject({ ok: true });
+    });
   });
 }
