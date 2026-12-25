@@ -251,6 +251,17 @@ describe('what issues, returns and reports do with it, rules 42, 44 and 124', ()
     expect(heldBy('A')).toEqual(['7', '0']);
     expect(model.making.order('A').materials.map(({ owed }) => owed)).toEqual(['0', '1']);
   });
+
+  it('two lines of one item that have reserved nothing do not both take the same free goods', () => {
+    holds([['LEG', 12]]);
+    wantsLegs('B', 5);
+    without('A', 'DESK', 10, [...legs, ...legs], { reserve: 'by hand' });
+    expect([heldBy('A'), free('LEG')]).toEqual([['0', '0'], '7']);
+    expect(did('A', 10, 4)).toMatchObject({ allows: '3', short: [{ asked: '8', onHand: '7' }] });
+    expect(did('A', 10, 4, 0, { anyway: true })).toEqual(OK);
+    expect(model.making.order('A').materials.map(({ taken }) => taken)).toEqual(['4', '3']);
+    expect([held('LEG', 'B'), free('LEG')]).toEqual(['5', '0']);
+  });
 });
 
 describe('Issue, rule 112 with reservations', () => {
