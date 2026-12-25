@@ -28,7 +28,7 @@ const phone = (({ defaultBrowserType: _, ...iPhone }) => iPhone)(devices['iPhone
 const SHOTS = process.env.SHOTS;
 const WORDS = {
   en: { late: 'Late Outside Work', plan: 'Suggestions to Order by Today', out: 'Materials Out', open: openAs },
-  zh: { late: '逾期未回的外协', plan: '今天前应订购的建议', out: '在外用料', open: openInItsLanguage },
+  zh: { late: '逾期未回的外协', plan: '截至今天应订购的建议', out: '在外用料', open: openInItsLanguage },
 };
 
 for (const [screen, use] of [['desktop', { viewport: { width: 1280, height: 900 } }], ['phone', phone]] as const)
