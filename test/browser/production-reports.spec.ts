@@ -1,5 +1,6 @@
 import { devices, expect, test, type Locator, type Page } from '@playwright/test';
 import { runWorkshop } from '../making/workshop';
+import { messagesGone } from './messages';
 import { openAs } from './sign-in';
 
 // What the shop floor does all day, on a phone, and what Production does about it at a desk.
@@ -39,6 +40,7 @@ test.describe('on a phone', () => {
     await button(page, 'Start').click();
     await expect(page.getByText('You had already started at Assemble, so nothing has changed.')).toBeVisible();
 
+    await messagesGone(page);
     await button(page, 'Report').click();
     const dialog = page.getByRole('dialog');
     await dialog.getByRole('spinbutton', { name: 'Good' }).fill('6');
@@ -52,6 +54,7 @@ test.describe('on a phone', () => {
     await dialog.getByRole('spinbutton', { name: 'Scrapped' }).fill('1');
     await dialog.getByRole('combobox').first().click();
     await page.getByRole('option', { name: 'Machine' }).click();
+    await messagesGone(page);
     await button(dialog, 'Report').click();
     await expect(page.getByText(/^RP-\d+ is posted\.$/)).toBeVisible();
     expect(await reports(order.id)).toEqual([['posted', 4, 1]]);

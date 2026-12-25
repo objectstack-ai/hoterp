@@ -217,7 +217,7 @@ export const zhHans: TranslationData = {
   },
   permissions: {
     erp_inspector: { label: '检验员', description: '检验货物，并扣留不合格的货物。' },
-    erp_quality_manager: { label: '质量主管', description: '包含检验员的全部权限，还可以维护检验方案、设置哪些物料需要检验、决定扣留的货物怎样处理，以及冻结批次。' },
+    erp_quality_manager: { label: '质量主管', description: '包含检验员的全部权限，还可以维护检验方案、设置哪些物料需要检验、决定扣留的货物怎样处理，以及冻结和追溯批次。' },
     erp_production: { label: '生产计划', description: '维护工作中心、物料清单和生产工单，准备领料单，并报工和冲销报工。' },
     erp_shop_floor: { label: '车间', description: '查看生产工单和待办工序，并报工。' },
     erp_fetches_materials: { label: '领料员', description: '额外允许为生产工单领料和退料。' },

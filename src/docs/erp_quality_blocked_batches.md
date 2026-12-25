@@ -17,7 +17,7 @@ Only a quality manager blocks and unblocks. To keep back some of the goods and n
 2. Press **Block Batch**, on a phone behind the three dots. Write why. Everybody who is refused goods of the batch reads it.
 3. Press **Block**. The message says how much is on hand, and where.
 4. Press **Where Did It Go** on the same page. It shows who has bought some of it, what was made from it, and who has bought that. See
-   [Where a Batch Went](./erp_making_batches.md). Production, stock clerks and stock managers have this button: when you do not see it, ask one of them.
+   [Where a Batch Went](./erp_making_batches.md).
 
 From then on:
 

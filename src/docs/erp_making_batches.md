@@ -21,8 +21,8 @@ create that batch first.
 
 ## Tracing a Batch
 
-Open the batch, from **Batches** or from any line that names it. Production, stock clerks and stock managers have two buttons there. The answer opens in a
-window, and nothing is changed by asking.
+Open the batch, from **Batches** or from any line that names it. Production, stock clerks, stock managers and quality managers have two buttons there. The
+answer opens in a window, and nothing is changed by asking.
 
 ### Where Did It Go
 
