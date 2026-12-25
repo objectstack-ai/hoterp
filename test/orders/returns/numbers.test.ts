@@ -31,7 +31,8 @@ const NEW = {
 } as const;
 /** Only a posting or a button writes these. ⛔ Card 7 of quality gives the demo company some: then the button that makes one is tried here. */
 const NOT_IN_THE_DEMO_YET = ['erp_hold', 'erp_inspection'];
-const numbered = config.objects!.flatMap(({ name, fields }) =>
+// A planning run is no document: the demo company has none, and nobody enters one.
+const numbered = config.objects!.filter(({ managedBy }) => managedBy !== 'engine-owned').flatMap(({ name, fields }) =>
   Object.entries(fields).filter(([, { type }]) => type === 'autonumber').map(([field]) => ({ object: name, field })));
 
 it('every kind of document is tried', () => {

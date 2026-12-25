@@ -49,6 +49,7 @@ const mainApp: UI.App = {
         { id: 'nav_sales_orders', type: 'object', objectName: 'erp_sales_order', label: 'Sales Orders', icon: 'shopping-cart' },
         { id: 'nav_to_deliver', type: 'object', objectName: 'erp_sales_order_line', viewName: 'to_deliver', label: 'To Deliver', icon: 'list-checks' },
         { id: 'nav_reserved', type: 'object', objectName: 'erp_sales_order_line', viewName: 'reserved', label: 'Reserved', icon: 'lock' },
+        { id: 'nav_late_for_customers', type: 'object', objectName: 'erp_plan_late_line', label: 'Late for Customers', icon: 'calendar-x' },
         { id: 'nav_deliveries', type: 'object', objectName: 'erp_delivery', label: 'Deliveries', icon: 'truck' },
         { id: 'nav_sales_prices', type: 'object', objectName: 'erp_sales_price', label: 'Prices', icon: 'tag' },
       ],
@@ -156,6 +157,23 @@ const mainApp: UI.App = {
         },
       ],
     },
+    // Whoever reads the plan. Sales reads which orders of customers will be late, and finds it under Sales.
+    {
+      id: 'nav_planning',
+      type: 'group',
+      label: 'Planning',
+      icon: 'calendar-range',
+      requiredPermissions: ['erp_see_plan'],
+      children: [
+        { id: 'nav_plan', type: 'object', objectName: 'erp_plan', label: 'The Plan', icon: 'calendar-range' },
+        { id: 'nav_to_order_by_plan', type: 'object', objectName: 'erp_suggestion', viewName: 'to_order', label: 'Suggestions to Order', icon: 'shopping-cart' },
+        { id: 'nav_to_make_by_plan', type: 'object', objectName: 'erp_suggestion', viewName: 'to_make', label: 'Suggestions to Make', icon: 'factory' },
+        { id: 'nav_plan_late', type: 'object', objectName: 'erp_plan_late_line', label: 'Late for Customers', icon: 'calendar-x' },
+        { id: 'nav_plan_messages', type: 'object', objectName: 'erp_plan_message', viewName: 'to_see', label: 'Messages', icon: 'message-square-warning' },
+        { id: 'nav_not_planned', type: 'object', objectName: 'erp_plan_item', viewName: 'could_not_be_planned', label: 'Could Not Be Planned', icon: 'triangle-alert' },
+        { id: 'nav_planning_runs', type: 'object', objectName: 'erp_planning_run', label: 'Runs', icon: 'calculator' },
+      ],
+    },
     {
       id: 'nav_maintenance',
       type: 'group',
@@ -220,6 +238,7 @@ const mainApp: UI.App = {
         { id: 'nav_reorder_levels', type: 'object', objectName: 'erp_reorder_level', label: 'Reorder Levels', icon: 'bell-ring' },
         { id: 'nav_customers', type: 'object', objectName: 'erp_customer', label: 'Customers', icon: 'handshake' },
         { id: 'nav_suppliers', type: 'object', objectName: 'erp_supplier', label: 'Suppliers', icon: 'factory' },
+        { id: 'nav_settings', type: 'object', objectName: 'erp_settings', label: 'HotERP Settings', icon: 'settings' },
       ],
     },
     // The platform's tasks and notes, which can be about any record. `requiresObject` says that this package does not declare them.
