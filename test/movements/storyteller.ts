@@ -137,7 +137,8 @@ const named = (again: Again[] = []) =>
  */
 export const tellStories = (
   title: string,
-  { kinds, acts, seeds, length = LENGTH, trade, quality, blocking = false }: { kinds?: Partial<Record<Kind, boolean>>; acts?: Acts; seeds?: number[]; length?: number; trade?: Trade; quality?: Quality; blocking?: boolean } = {},
+  { kinds, acts, seeds, length = LENGTH, trade, quality, blocking = false }:
+    { kinds?: Partial<Record<Kind, boolean>>; acts?: Acts; seeds?: number[]; length?: number; trade?: Trade; quality?: Quality; blocking?: boolean } = {},
 ) => describe(title, () => {
   const today = day();
   const places = world(today, trade !== undefined, false, false, quality !== undefined);
