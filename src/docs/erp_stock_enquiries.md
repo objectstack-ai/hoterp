@@ -12,7 +12,7 @@ Every quantity HotERP shows is the sum of what was posted. Drafts are never in i
 |---|---|---|
 | what needs attention today | **Home** | everyone, each their own part |
 | how much there is, and where | **On Hand** | everyone |
-| how much of an item you can still promise, and how much is on its way | the item, button **Stock by Warehouse** | Sales, Purchasing, Production, stock clerks and stock managers |
+| how much of an item you can still promise, and how much is on its way | the item, button **Stock by Warehouse** | Sales, Purchasing, Production, Shop Floor, Fetches Materials, stock clerks and stock managers |
 | everything about one item | the item, in **Items** | everyone |
 | why the quantity is what it is | **Ledger** | stock clerks and stock managers |
 | how much there was on a day in the past | **Stock on a Past Date** | stock clerks and stock managers |

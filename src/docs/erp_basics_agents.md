@@ -42,7 +42,9 @@ HotERP as you, and that includes posting.
 | "What is still to come from Mill?" | lists the open lines of their purchase orders |
 | "How do I correct a posted receipt?" | looks it up in this manual |
 
-It answers about production and machines too: see [The First Machines](./erp_maintenance_start.md#with-an-ai-assistant) for maintenance. It sees a price only when you do.
+It answers about production and machines too: see [The First Machines](./erp_maintenance_start.md#with-an-ai-assistant) for maintenance.
+
+It sees a price only when you do.
 
 An assistant can misunderstand you. Look at the number and the lines of a draft before you post it.
 

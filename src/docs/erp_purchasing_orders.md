@@ -34,6 +34,9 @@ What a line costs is explained in [What Suppliers Ask](./erp_purchasing_prices.m
 **Currency.** A new order is in the currency of its supplier. When they have none, it is the currency of your company, which an administrator sets in **Setup** under **Currency & Units**.
 You can choose another one until the order has lines, and not afterwards, because its prices are in it. HotERP does not convert between currencies.
 
+When neither has a currency, the order is not saved and HotERP says **Enter a currency. … has none …**. Choose the currency on the order. To be spared this the next time,
+enter it on the supplier.
+
 **Bought for a customer.** On a line, **For Sales Order Line** names the order that the goods are for: what comes in is reserved for it. Type a part of the number of the sales order, or of
 the code or the name of the item. The list has the lines of confirmed orders that something is still open on, with the customer and the item. Choose one with the same item.
 
@@ -47,7 +50,6 @@ to correct.
 
 | Message | What to do |
 |---|---|
-| **Enter a currency. … has none …** | Choose the currency on the order. To be spared this the next time, enter it on the supplier. |
 | **… has no lines yet**, **Every line of … is zero** | Add a line with a quantity. |
 | **… an order has at most 500** | Put the rest on a second order. |
 | **… is inactive** | The supplier, item or warehouse is no longer used. Choose another one, or ask who keeps the master data. |

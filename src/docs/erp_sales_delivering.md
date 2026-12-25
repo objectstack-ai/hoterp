@@ -1,6 +1,6 @@
 ---
 title: Delivering Goods
-description: From the button Deliver to goods that are out of stock, with batches, scanning and what to do about a mistake.
+description: From the button Deliver to goods that have left the warehouse, with batches, scanning and what to do about a mistake.
 order: 4
 ---
 
@@ -9,7 +9,7 @@ order: 4
 A **delivery** says what went out for your sales orders. Each of its lines names the order line it is for, so the order knows what is still open.
 
 It starts as a **draft**, which changes nothing. **Deliver** writes the draft for you, with what can leave now. You correct it if need be, print the
-[picking slip](./erp_sales_printing.md) and fetch the goods. Then a stock clerk or a stock manager **posts** it: the goods are out of stock, the order has changed, and the document is
+[picking slip](./erp_sales_printing.md) and fetch the goods. Then a stock clerk or a stock manager **posts** it: the goods have left the warehouse, the order has changed, and the document is
 closed.
 
 For goods without a sales order use a [stock movement](./erp_stock_movements.md).
@@ -111,7 +111,7 @@ A delivery with nothing but services can also be posted by *Sales*.
 | **… is an order of …** | The line belongs to another customer. Put it on a delivery of its own. |
 | **… Choose the batch** | Press **Fill in Batches**, or choose the batch on the line. |
 | **… batch … expired on …** | Expired goods are not delivered. If they left before that day and you enter it late, a stock manager posts it. |
-| **… has no warehouse** | Choose the warehouse that the goods leave. |
+| **… has no warehouse** | Choose the warehouse that the goods leave from. |
 | **… leaves the warehouse, so a stock clerk or a stock manager posts …** | Sales posts only deliveries of services. |
 
 The other messages are those of a [stock movement](./erp_stock_movements.md#posting). When the message asks you to **count goods again**, see

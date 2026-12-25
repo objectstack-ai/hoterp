@@ -73,6 +73,12 @@ To give the stock of one order to another: **Release** the first, then **Reserve
 - An issue and a report use what is reserved for their order first. When an order names the same material twice, what one line does not need helps the other.
 - **Finish** and **Cancel Order** on a work order give everything back.
 
+## Reserved Stock Is Not for Others
+
+A delivery, an issue and a transfer may take only what is not reserved for other orders, whatever the reason. Two things are always possible, because they only
+say what is already so: **Scrap**, and a count that finds less. More may then be reserved than there is, and someone has to decide which order waits: see
+[below](#when-more-is-reserved-than-can-be-used).
+
 ## Who Holds What
 
 **Reserved** in the menu lists the lines that hold stock, with the order, the customer and the date promised. Filter it by item to see who has the

@@ -18,7 +18,7 @@ For goods without a purchase order use a [stock movement](./erp_stock_movements.
 *Purchasing*, stock clerks and stock managers can press **Receive**. The order has to be confirmed.
 
 **One order.** Open the order and press **Receive**, on a phone too. You are then on the draft. If the goods come to several warehouses there is one draft for each. You see the first one, and the
-message names them all.
+message names them all. It also names what is on no draft because another draft has it.
 
 **Lines of several orders.** Open **To Receive**. It shows what is open on confirmed orders, the earliest date first. Filter it by supplier, warehouse and date.
 
@@ -31,7 +31,8 @@ For one line only, the button is also in the menu of the line.
 **What is on the draft:** everything that is open, less what other drafts already hold. So pressing the button twice does not receive anything twice. Services come with the goods of their order. When
 no goods are open any more, they get a draft of their own without a warehouse. The quantity is in the unit of the order when that comes out exactly, otherwise in the base unit.
 
-Two people who press at the same moment can both get a draft with the same goods, so look at the other drafts of the order before you post.
+Two people who press at the same moment can both get a draft with the same goods. Posting stops the second one only when it is more than the item may exceed
+the order by, so look at the other drafts of the order first.
 
 | When no draft comes out | What to do |
 |---|---|
@@ -96,7 +97,7 @@ whoever keeps the items changes it.
 
 ## A Receipt That Was a Mistake
 
-Only stock managers see **Reverse**, on a posted receipt. It posts a new document with the opposite effect: the goods are out of stock, and they are open on the order again. Leave the date empty for
+Only stock managers see **Reverse**, on a posted receipt. It posts a new document with the opposite effect: the goods have left the warehouse, and they are open on the order again. Leave the date empty for
 today.
 
 - The receipt is reversed as a whole. Then enter it again as it should have been.

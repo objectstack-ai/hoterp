@@ -6,7 +6,7 @@ order: 8
 
 # Words
 
-The words are sorted by chapter of this manual. The first table holds what every part of HotERP uses.
+The tables follow the chapters of this manual. The first one holds what every part of HotERP uses.
 
 ## Stock and Documents
 
@@ -19,7 +19,7 @@ The words are sorted by chapter of this manual. The first table holds what every
 | Draft | A document that is still being written. It changes no stock, and it can still be changed. |
 | Issue | Goods leave a warehouse and the company's stock: sold, used up, thrown away. |
 | Item | Something you keep in stock, with a code and a base unit. |
-| Keeper | The person who answers for a warehouse. They are told when something runs low there. Not the *Master Data Keeper*, which is a position. |
+| Keeper | The person who answers for a warehouse. They are told when something runs low there. Not the *Stock Clerk* or the *Master Data Keeper*, which are positions. |
 | Ledger | Every single change of stock, one row each. It explains the number under *On Hand*. See [The Ledger](./erp_stock_enquiries.md#the-ledger). |
 | Master data | What documents refer to, and what seldom changes: items, warehouses, customers and suppliers. |
 | Movement | A receipt, an issue or a transfer, with its lines. |

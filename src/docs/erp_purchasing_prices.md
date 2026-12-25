@@ -20,7 +20,7 @@ There is one row for each item and supplier:
 - **Price Today** is what one **Unit** costs there. When the supplier raises the price, change the row; what it was before stays under **Activity**. Leave the price empty when you ask
   for it with every order.
 
-From whom an item is ordered when nobody chooses is on the item itself: the **Preferred Supplier**. See [Items, Warehouses and Partners](./erp_setup_master_data.md#items).
+The supplier that an item is ordered from when nobody chooses one is on the item: the **Preferred Supplier**. See [Items, Warehouses and Partners](./erp_setup_master_data.md#items).
 
 ## Which Price a Line Gets
 

@@ -1,7 +1,7 @@
 ---
 title: Returns from Customers
 description: Goods that a customer sends back, with or without a replacement, and where to put them.
-order: 5
+order: 6
 ---
 
 # Returns from Customers

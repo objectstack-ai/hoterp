@@ -14,7 +14,7 @@ Three things hold for all of it:
 - **A draft changes nothing.** Stock moves when a document is [posted](./erp_basics_words.md). Until then you can correct it or delete it.
 - **What you may do depends on your position.** The names in the column *Who* are positions: see [Who May Do What](./erp_setup_roles.md). One person can
   hold several.
-- **Nobody has to use everything.** A company that only keeps stock needs the chapter *Stock*. Orders, production, planning, inspections and
+- **Nobody has to use everything.** A company that only keeps stock needs the chapters *Going Live and Master Data* and *Stock*. Orders, production, planning, inspections and
   maintenance can each come later.
 
 ## Buying
@@ -32,7 +32,7 @@ Three things hold for all of it:
 | Step | Who | What happens |
 |---|---|---|
 | 1. Take the order | Sales | [Enter the sales order](./erp_sales_orders.md). The [price](./erp_sales_prices.md) comes from the price list. Until it is confirmed for the first time, it prints as an [offer](./erp_sales_printing.md). |
-| 2. Confirm | Sales | Press **Confirm**. What is free in stock is [reserved](./erp_sales_reserving.md) for the order. |
+| 2. Confirm | Sales | Press **Confirm**. What is free in stock is [reserved](./erp_sales_reserving.md) for the order, unless the order reserves by hand. |
 | 3. Get what is missing | Sales | Press [**Request What Is Missing**](./erp_purchasing_requests.md#requests-that-hoterp-writes), check the draft and press **Submit**. Purchasing orders it. ⚠ Take what you make yourselves off the draft: Production enters a work order for it that is [made for this order](./erp_making_work_orders.md#making-for-a-customer-or-for-another-order). What is planned by need is not on the draft, because the plan suggests what to order or make of it. |
 | 4. Deliver | Stock Clerk | Press [**Deliver**](./erp_sales_delivering.md), print the picking slip, fetch the goods and [post the delivery](./erp_sales_delivering.md#posting). Then print the delivery note. |
 | 5. Take back | Sales, Stock Clerk | If the customer sends something back, make a [return](./erp_sales_returns.md) from the delivery. |

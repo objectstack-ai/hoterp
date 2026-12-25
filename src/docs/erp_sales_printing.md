@@ -1,7 +1,7 @@
 ---
 title: Printing for Customers
 description: Order confirmation, offer, picking slip and delivery note, and what is on them.
-order: 6
+order: 5
 ---
 
 # Printing for Customers

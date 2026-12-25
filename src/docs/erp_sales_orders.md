@@ -21,7 +21,7 @@ A **sales order** says what a customer wants from you. *Sales* keeps the sales o
 
 1. Open **Sales Orders** and press **New**, on a phone the round **+** at the bottom right.
 2. Choose the **Customer**. **Order Date** is today unless you enter an earlier day.
-3. Choose the **Warehouse** that the goods leave. A line can name another one. A service has none.
+3. Choose the **Warehouse** that the goods leave from. A line can name another one. A service has none.
 4. Press **Add line** for each item, and enter the quantity. The **Unit** is the item's base unit unless you choose another one of its units. **Promised On** is the day you promise the
    goods for. It also decides who gets the stock first.
 5. Press **Create**. The draft gets its number.
@@ -32,6 +32,9 @@ What a line costs is explained in [Sales Prices](./erp_sales_prices.md).
 choose another one until the order has lines, and not afterwards, because its prices are in it. HotERP does not convert between currencies: a price in dollars is not found for an order in
 euros.
 
+When neither has a currency, the order is not saved and HotERP says **Enter a currency. … has none …**. Choose the currency on the order. To be spared this the next time,
+enter it on the customer.
+
 ## The Delivery Address
 
 **Delivery Address** is a text. It is what the delivery goes by, and you can write into it whatever the driver has to know. HotERP fills it in when it is empty:
@@ -41,6 +44,8 @@ euros.
 
 When you choose another **Deliver To** or another customer later, the text is filled in again, unless you change it yourself in the same step.
 What you enter for a customer afterwards changes no order that is there already.
+
+**… is not an address of …** means that you chose an address of another customer under **Deliver To**. Choose one of this customer.
 
 The other addresses are on the page of the customer, under **Other Addresses**. *Master Data Keeper* and *Sales* keep them. **An address that an order names cannot be deleted.** Untick
 **Active** on it instead: it is no longer offered, and the orders keep it.
@@ -66,8 +71,6 @@ cannot be confirmed stays a draft, and the result names it: press **Confirm** on
 
 | Message | What to do |
 |---|---|
-| **Enter a currency. … has none …** | Choose the currency on the order. To be spared this the next time, enter it on the customer. |
-| **… is not an address of …** | You chose an address of another customer under **Deliver To**. |
 | **… has no lines yet**, **Every line of … is zero** | Add a line with a quantity. |
 | **… an order has at most 500** | Put the rest on a second order. |
 | **… has no price** | Every line needs a price. Zero is a price too. |
