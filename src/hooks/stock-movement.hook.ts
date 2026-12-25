@@ -1,6 +1,7 @@
 import { defineHook } from '@objectstack/spec/data';
 import { machineOfMovement } from '../maintenance/parts.js';
 import { refusals } from '../posting/refusals.js';
+import { heldDocumentStays } from '../quality/held-line.js';
 
 /** What each type of movement has no use for. This hook empties it, and Post what two people left on a movement at once. */
 export const UNUSED_FIELDS = {
@@ -39,7 +40,7 @@ export const KeepMovementWithDraft = defineHook({
   label: 'A movement changes only while it is a draft',
   object: 'erp_stock_movement',
   events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
-  refusals: refusals('JUST_POSTED', 'COST_NOT_ON_RECEIPT'),
+  refusals: refusals('JUST_POSTED', 'COST_NOT_ON_RECEIPT', 'HELD_LINE_STAYS'),
   runAs: 'system', // the status is read-only for a person
   body: {
     language: 'js',
@@ -50,6 +51,7 @@ export const KeepMovementWithDraft = defineHook({
           .update({ status: 'draft' }, { multi: true, where: { id, status: 'draft' } });
         if (drafts !== 1) throw { code: 'JUST_POSTED', params: { document: ctx.previous.movement_number } };
       }
+${heldDocumentStays({ object: 'erp_stock_movement_line', field: 'stock_movement', stays: ['movement_type', 'reason', 'from_warehouse'] })}
       // An action that writes the status alone changes nothing that a field could be unused for.
       if (ctx.event === 'beforeDelete' || !['movement_type', 'reason', 'equipment', 'maintenance_job'].some((field) => field in ctx.input)) return;
       const movement = { ...ctx.previous, ...ctx.input };

@@ -7,9 +7,19 @@ import type { User } from '../kit/app';
 import { allAtOnce, outcomes } from '../kit/concurrency';
 
 const MACHINE = 'erp_equipment';
+/** 200 machines that have run 5,000 km, each with a plan by run that is next due at so many. */
+const fleet = async ({ app, people }: Awaited<ReturnType<typeof runWorkshop>>, due: number) => {
+  const query = (sql: string) => app.database.query(sql);
+  await query(`insert into ${MACHINE} (id, organization_id, code, name, responsible, active, meter_unit, last_reading) select 'fleet-' || n, (select organization_id from ${MACHINE} limit 1), 'FLEET-' || n, 'Fleet ' || n, '${people.Dana}', true, 'KMT', 1 from generate_series(1, 200) n`);
+  await query(`insert into ${READING} (id, organization_id, equipment, read_on, value, run, carried_over, new_meter, entry, meter_unit) select 'reading-' || id, organization_id, id, current_date, 5000, 5000, 0, false, 1, 'KMT' from ${MACHINE} where id like 'fleet-%'`);
+  await query(`update ${MACHINE} set meter_value = 5000, meter_run = 5000, meter_read_on = current_date, meter_needed = true where id like 'fleet-%'`);
+  await query(`insert into ${PLAN} (id, organization_id, equipment, name, counted_from, every_run, first_due_run, next_due_run, meter_unit, days_before, run_before, active) select 'plan-' || id, organization_id, id, 'Oil', 'when_done', 1000, ${due}, ${due}, 'KMT', 0, 0, true from ${MACHINE} where id like 'fleet-%'`);
+};
 const two = (value: unknown) => (value == null ? null : Number(value));
 
 // The app as a customer runs it on three servers, except that its maintenance check comes every three seconds (test/low/objectstack.config.ts).
+// Every run of a job begins with half a second of loading on this version of the platform (objectstack#45471), so the checks alone keep a CI machine busy, and the
+// tests take two to three times as long there as here.
 describe('Meters that several people read at once', () => {
   let room: Awaited<ReturnType<typeof runWorkshop>>;
   let meters: ReturnType<typeof readingMeters>;
@@ -107,7 +117,7 @@ describe('Meters that several people read at once', () => {
     }
     await checked();
     expect((await jobsOf(plan)).map(({ status }) => status)).toEqual(Array(6).fill('done'));
-  }, 200_000);
+  }, 240_000);
 
   it('a corrected reading beside new ones, and beside the check that makes the next job', async () => {
     for (let round = 0; round < 6; round++) {
@@ -138,7 +148,7 @@ describe('Meters that several people read at once', () => {
       expect(Number(jobs[0].end_run)).toBe(10_400);
       await inOrder(equipment);
     }
-  }, 120_000);
+  }, 240_000);
 
   it('a meter is replaced, and the replacement is taken back, while others read', async () => {
     for (let round = 0; round < 10; round++) {
@@ -157,7 +167,7 @@ describe('Meters that several people read at once', () => {
       expect(left.some(({ new_meter }) => new_meter), `round ${round}: ${back.message}`).toBe(!back.ok);
       expect(left.filter(({ value }) => value === 510)).toHaveLength(back.ok ? 0 : 1);
     }
-  }, 120_000);
+  }, 240_000);
 
   it('two people copy a plan to the same machines, chosen the other way round', async () => {
     const machines: string[] = [];
@@ -193,13 +203,10 @@ describe('Meters that several people read at once', () => {
       const on = object === PLAN ? 'l.id' : 'l.maintenance_plan';
       expect(await query(`select count(*)::int as count from ${object} l join ${PLAN} p on p.id = ${on} where p.name = '${about}' and p.id <> '${plan}'`)).toEqual([{ count }]);
     }
-  }, 120_000);
+  });
 
   it('200 plans by run get their jobs within a minute, and a check with nothing new takes seconds', async () => {
-    await query(`insert into ${MACHINE} (id, organization_id, code, name, responsible, active, meter_unit, last_reading) select 'fleet-' || n, (select organization_id from ${MACHINE} limit 1), 'FLEET-' || n, 'Fleet ' || n, '${room.people.Dana}', true, 'KMT', 1 from generate_series(1, 200) n`);
-    await query(`insert into ${READING} (id, organization_id, equipment, read_on, value, run, carried_over, new_meter, entry, meter_unit) select 'reading-' || id, organization_id, id, current_date, 5000, 5000, 0, false, 1, 'KMT' from ${MACHINE} where id like 'fleet-%'`);
-    await query(`update ${MACHINE} set meter_value = 5000, meter_run = 5000, meter_read_on = current_date, meter_needed = true where id like 'fleet-%'`);
-    await query(`insert into ${PLAN} (id, organization_id, equipment, name, counted_from, every_run, first_due_run, next_due_run, meter_unit, days_before, run_before, active) select 'plan-' || id, organization_id, id, 'Oil', 'when_done', 1000, 4000, 4000, 'KMT', 0, 0, true from ${MACHINE} where id like 'fleet-%'`);
+    await fleet(room, 4_000);
     const since = new Date();
     const made = async () => Number((await query<{ count: string }>(`select count(*) from ${JOB} where plan like 'plan-fleet-%' and overdue`))[0].count);
     await vi.waitFor(async () => {
@@ -210,16 +217,30 @@ describe('Meters that several people read at once', () => {
     const quiet = (await runs()).filter(({ started_at }) => started_at > since).slice(-4).filter(({ milliseconds }) => milliseconds != null).map(({ milliseconds }) => Number(milliseconds));
     console.log('milliseconds of a check with 200 plans by run and nothing new', JSON.stringify(quiet.map(Math.round)));
     expect(Math.max(...quiet)).toBeLessThan(5_000);
+  }, 200_000);
+});
 
-    const jobs = await query<{ id: string }>(`select id from ${JOB} where plan like 'plan-fleet-%' order by id limit 10`);
+// Above, three servers check all the time, and one check takes seconds. Here the check keeps its hour, as in a company.
+describe('A job by run is finished', () => {
+  let room: Awaited<ReturnType<typeof runWorkshop>>;
+  beforeAll(async () => {
+    room = await runWorkshop();
+  }, 300_000);
+  afterAll(() => room?.close());
+
+  it('with a reading within a second', async () => {
+    await fleet(room, 6_000); // not due yet, or the check of the hour could make the job first
+    const [technician] = await room.app.users(1, 'erp_technician');
     const times: number[] = [];
-    for (const { id } of jobs) {
+    for (let n = 1; n <= 10; n++) {
+      allowed(await technician.action(PLAN, 'erp_make_maintenance_job_now', {}, `plan-fleet-${n}`));
+      const [job] = await room.app.database.query<{ id: string }>(`select id from ${JOB} where plan = 'plan-fleet-${n}'`);
       const from = Date.now();
-      allowed(await people[0].action(JOB, 'erp_finish_maintenance', { reading: 5_100 }, id));
+      allowed(await technician.action(JOB, 'erp_finish_maintenance', { reading: 5_100 }, job.id));
       times.push(Date.now() - from);
     }
     console.log('milliseconds of Finish with a reading', JSON.stringify(times));
     expect(times.sort((a, b) => a - b)[5]).toBeLessThan(1_000);
-    expect(await query(`select id from ${PLAN} where next_due_run = 6100 and id like 'plan-fleet-%'`)).toHaveLength(10);
-  }, 200_000);
+    expect(await room.app.database.query(`select id from ${PLAN} where next_due_run = 6100 and id like 'plan-fleet-%'`)).toHaveLength(10);
+  });
 });

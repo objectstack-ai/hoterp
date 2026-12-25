@@ -12,17 +12,17 @@ their maintenance jobs. Everyone writes [purchase requests](./erp_orders_request
 | Position | For whoever |
 |---|---|
 | Stock Clerk | receives, issues, moves, delivers and counts goods, and holds goods that are not OK. Orders are shown without prices. Issues materials for work orders |
-| Stock Manager | also corrects stock, posts counts, reverses movements, closes periods and sees costs |
-| Master Data Keeper | keeps items, warehouses, batches, customers, suppliers and sales prices |
-| Sales | takes and confirms sales orders, reserves stock for them, prepares deliveries, and sees sales prices |
-| Purchasing | orders from suppliers, keeps what they ask, reads and decides on purchase requests, and prepares receipts |
-| Production | keeps work centers, bills of materials and work orders, prepares issues of materials, and reports and reverses what was made |
+| Stock Manager | also corrects stock, posts counts, reverses movements, closes periods, sees costs and reads the plan |
+| Master Data Keeper | keeps items, warehouses, batches, customers, suppliers, sales prices and the HotERP Settings |
+| Sales | takes and confirms sales orders, reserves stock for them, prepares deliveries, and sees sales prices and which orders will be late |
+| Purchasing | orders from suppliers, keeps what they ask, reads and decides on purchase requests, prepares receipts, chooses how an item is [planned](./erp_planning_start.md), and works with the plan |
+| Production | keeps work centers, bills of materials and work orders, prepares issues of materials, reports and reverses what was made, chooses how an item is planned, and works with the plan |
 | Shop Floor | sees work orders and what there is to do, and reports what they made |
 | Fetches Materials | also issues materials for work orders and brings them back, and holds goods that are not OK. Sees what waits for inspection and what is held. Give it beside another position |
 | Technician | enters, starts and finishes maintenance jobs, and asks for the parts they need |
 | Maintenance Manager | also keeps machines, their plans and standstills, cancels planned jobs, reopens jobs, and sees what outside work cost |
 | Inspector | inspects goods before anybody uses them, and holds goods that are not OK |
-| Quality Manager | also keeps inspection plans, says which items are inspected and which supplier is trusted, decides what happens to held goods, and blocks batches |
+| Quality Manager | also keeps inspection plans, says which items are inspected and which supplier is trusted, decides what happens to held goods, blocks batches, and sees where a batch went |
 | Sees Costs | sees and enters the unit cost on receipts, and sees the prices of purchase orders and the hourly rates of work centers, without being a manager |
 | HotERP Administrator | does all of this |
 

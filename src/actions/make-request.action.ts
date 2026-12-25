@@ -7,6 +7,7 @@ import { QUANTITIES } from '../posting/quantities.js';
 import { REFUSE_ALL, refusals } from '../posting/refusals.js';
 import { MAKE_REQUESTS, READING } from '../posting/requests.js';
 import { SUMS_BY_PLACE } from '../posting/reserved.js';
+import { WAITING_FOR_ORDERS } from '../quality/waiting-for-orders.js';
 import { TICKED, TICKED_ROWS } from './ticked.js';
 
 /** Rule 49: draft requests for whoever presses. Whoever reads what they start from may, because everybody writes requests. */
@@ -18,10 +19,12 @@ const today = dayOf(new Date());
 return ctx.api.transaction(async () => {
   const levels = await lowLevels(ticked, today);
   const wanted = levels.filter(({ quantity }) => quantity > 0);
-  const notLow = levels.filter(({ quantity }) => quantity === null).map(({ place }) => place);
+  const planned = levels.filter(({ planned }) => planned).map(({ place }) => place);
+  const notLow = levels.filter(({ planned, quantity }) => !planned && quantity === null).map(({ place }) => place);
   const onDrafts = levels.filter(({ quantity }) => quantity !== null && quantity <= 0).map(({ place, drafts }) => ({ ...place, drafts }));
   if (!wanted.length) {
     const found = [];
+    if (planned.length) found.push({ reason: 'planned', params: { items: named(planned) } });
     if (notLow.length) found.push({ reason: 'not_low', params: { items: named(notLow) } });
     if (onDrafts.length) found.push({ reason: 'drafts', params: { items: named(onDrafts), drafts: allDrafts(onDrafts) } });
     refuseAll('NOTHING_TO_REQUEST', found, {}, null);
@@ -32,6 +35,7 @@ return ctx.api.transaction(async () => {
     made: made.map(({ request, lines }) => ({ request, lines })),
     on_drafts: onDrafts.length ? onDrafts.map(({ drafts, ...place }) => ({ ...place, drafts: drafts.join(', ') })) : undefined,
     not_low: named(notLow),
+    planned: named(planned),
   };
 }, { require: true });
 `;
@@ -41,6 +45,8 @@ return ctx.api.transaction(async () => {
  *
  * The order is held. So its lines stay as they are read, and of two who press the second finds the draft of the first. Receipts for its lines wait too.
  * What is on its way is read before the stock, as in src/posting/projected.ts.
+ *
+ * What came for a line and waits for inspection is on its way too (rule 218 of docs/stages/06-quality/design.md).
  *
  * What is free goes first to draft deliveries of other lines, as far as these have it not reserved, and to the lines before (rule 36).
  */
@@ -77,7 +83,10 @@ return ctx.api.transaction(async () => {
   const rows = await ctx.api.object('erp_sales_order_line').find({ where: { sales_order: id, open_quantity: { $gt: 0 } }, orderBy: [{ field: 'line_number', order: 'asc' }], limit: 1000 });
   const items = await byId('erp_item', rows.map((line) => line.item));
   const units = await unitsOf([...items.keys()]);
-  const lines = rows.filter((line) => line.warehouse && items.get(line.item).kind !== 'service');
+  const goods = rows.filter((line) => line.warehouse && items.get(line.item).kind !== 'service');
+  // Rule 251 of docs/stages/05/design.md: the plan asks for these, and would not know of a request made here.
+  const lines = goods.filter((line) => items.get(line.item).planned_by !== 'need');
+  const planned = [...new Set(goods.filter((line) => !lines.includes(line)).map((line) => items.get(line.item).code))].sort(compare);
   const add = (sums, key, quantity) => sums.set(key, (sums.get(key) || 0) + quantity);
   const drafted = (line) => {
     const item = items.get(line.item);
@@ -97,7 +106,10 @@ return ctx.api.transaction(async () => {
     for (const line of await allOf('erp_purchase_order_line', { ...named, open_quantity: { $gt: 0 } }, fields)) add(coming, line.sales_order_line, whole(line.open_quantity));
   }
 
-  const usable = await usableIn(lines, String(order.today).slice(0, 10));
+  const today = String(order.today).slice(0, 10);
+  for (const [line, quantity] of await waitingFor('sales_order_line', lines.map((line) => line.id), today)) add(coming, line, quantity);
+
+  const usable = await usableIn(lines, today);
   const reserved = await reservedIn(lines);
   /** By place and order line, what draft deliveries hold. */
   const held = new Map();
@@ -138,9 +150,10 @@ return ctx.api.transaction(async () => {
     if (quantity > 0)
       missing.push({ item: line.item, warehouse: line.warehouse, quantity: fromWhole(quantity), unit: base_unit, base_unit, needed_by: line.promised_on || null, sales_order_line: line.id });
   }
+  if (!missing.length && planned.length) throw { code: 'NOTHING_TO_REQUEST', reason: 'missing_planned', params: { document, items: listed(planned) } };
   if (!missing.length) throw { code: 'NOTHING_TO_REQUEST', reason: 'nothing_missing', params: { document } };
   const [{ id: request, request: number, lines: count }] = await makeRequests(missing);
-  return { id: request, request: number, lines: count };
+  return { id: request, request: number, lines: count, ...(planned.length ? { outcome: 'planned', planned: listed(planned) } : {}) };
 }, { require: true });
 `;
 const bodyOf = (source: string) => ({ language: 'js' as const, source, capabilities: ['api.read' as const, 'api.write' as const, 'api.transaction' as const], timeoutMs: 30_000 });
@@ -168,6 +181,7 @@ export const RequestLowStock = defineAction({
         columns: [{ path: 'item', label: 'Item' }, { path: 'warehouse', label: 'Warehouse' }, { path: 'drafts', label: 'Drafts' }],
       },
       { path: 'not_low', label: 'Not Requested: Not Low', format: 'text' },
+      { path: 'planned', label: 'Not Requested: Planned by Need. See Suggestions to Order', format: 'text' },
     ],
   },
   refreshAfter: true,
@@ -187,7 +201,10 @@ export const RequestMissing = defineAction({
   requiredPermissions: ['erp_keep_sales_orders'],
   description: 'Makes a draft purchase request of what this order needs and neither stock nor purchasing covers yet.',
   successMessage: '{{ result.request }} is a draft with what is missing. Check it, then submit it.',
+  outcomeMessages: {
+    planned: '{{ result.request }} is a draft with what is missing. Check it, then submit it. Not in it, because they are planned by need: {{ result.planned }}. See Suggestions to Order.',
+  },
   onSuccess: { navigate: '/apps/app.objectstack.hoterp/erp_purchase_request/record/${result.id}' },
   refusals: refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'DOCUMENT_BUSY', 'ORDER_IS_DRAFT', 'ORDER_IS_CLOSED', 'ORDER_IS_CANCELLED', 'NOTHING_TO_REQUEST'),
-  body: bodyOf(QUANTITIES + READING + SUMS_BY_PLACE + MAKE_REQUESTS + REQUEST_MISSING),
+  body: bodyOf(QUANTITIES + READING + SUMS_BY_PLACE + WAITING_FOR_ORDERS + LISTED + MAKE_REQUESTS + REQUEST_MISSING),
 });

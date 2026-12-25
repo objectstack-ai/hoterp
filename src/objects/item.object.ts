@@ -1,5 +1,6 @@
 import { P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
+import { aboveZeroOrEmpty, PLANNING_OF_ITEM, planningOfItem } from './planning-fields.js';
 import { activePlan } from './quality-fields.js';
 
 /** Something that is kept in stock, or a service, which never is (rule 50). An item from before there were services has no kind and counts as stock. */
@@ -35,6 +36,7 @@ export const Item = ObjectSchema.create({
     { key: 'item', label: 'Item', fields: ['code', 'name', 'item_group', 'barcode', 'active', 'picture', 'description'] },
     { key: 'stock', label: 'How It Is Kept', fields: ['kind', 'base_unit', 'decimals', 'batch_tracked', 'shelf_life_days'] },
     { key: 'trade', label: 'Buying and Selling', fields: ['preferred_supplier', 'may_exceed_percent'] },
+    { key: 'planning', label: 'Planning', fields: PLANNING_OF_ITEM },
     { key: 'quality', label: 'Quality', fields: ['inspect_when_received', 'inspect_when_returned'] },
     {
       key: 'units',
@@ -62,8 +64,7 @@ export const Item = ObjectSchema.create({
     base_unit: {
       type: 'text',
       label: 'Base Unit',
-      required: true,
-      unitConfig: { unitMode: 'code' },
+      required: true, // the quantities of planning point at it, which makes it the code of a unit
       inlineHelpText: 'Stock is kept in this unit. It cannot change once the item has moved, or an order or a purchase request names it.',
     },
     decimals: {
@@ -112,6 +113,7 @@ export const Item = ObjectSchema.create({
       percentDisplay: 'plain',
       inlineHelpText: 'How much more than ordered may be received or delivered, in percent.',
     },
+    ...planningOfItem,
     // Rule 202: goods that come in this way wait until somebody has inspected them by this plan. The quality manager sets these, and whoever keeps the item reads them.
     inspect_when_received: { ...activePlan, label: 'Inspect When Received', inlineHelpText: 'What a supplier delivers waits until it is inspected.' },
     inspect_when_returned: { ...activePlan, label: 'Inspect When a Customer Returns It', inlineHelpText: 'What a customer sends back waits until it is inspected.' },
@@ -132,5 +134,15 @@ export const Item = ObjectSchema.create({
       condition: P`record.kind == 'service' && record.batch_tracked == true`,
       message: 'A service is never in stock, so it is not kept in batches. Untick Kept in Batches, or choose the kind Stock.',
     },
+    // Rules 50 and 251
+    {
+      name: 'erp_service_not_by_need',
+      type: 'script',
+      condition: P`record.kind == 'service' && has(record.planned_by) && record.planned_by == 'need'`,
+      message: 'A service is never in stock, so it is not planned by need. Choose Planned By Level first.',
+    },
+    aboveZeroOrEmpty('smallest_order', 'The smallest order'),
+    aboveZeroOrEmpty('in_multiples_of', 'What it comes in multiples of'),
   ],
+  indexes: [{ fields: ['planned_by'] }],
 });

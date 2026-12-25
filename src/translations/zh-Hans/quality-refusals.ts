@@ -27,13 +27,15 @@ export const QUALITY_REFUSALS = {
 
   INSPECTION_STARTED: {
     message: '{{inspection}} 已经由 {{inspector}} 开始检验。',
-    reasons: { split: { message: '{{inspection}} 已经开始检验，不能再拆分。' } },
+    reasons: {
+      split: { message: '{{inspection}} 已经开始检验，不能再拆分。' },
+      nobody: { message: '{{inspection}} 已经开始检验。' },
+    },
   },
   INSPECTION_CLOSED: {
     message: '{{inspection}} 已经完成。',
     reasons: { cancelled: { message: '{{inspection}} 已取消，因为货物的来源单据已冲销。' } },
   },
-  CHOICE_WITHOUT_NOTE: { message: '请说明 {{inspection}} 为什么更换检验方案。' },
 
   CHECK_NOT_OPEN: {
     message: '请先开始检验 {{inspection}}，然后填写检验项目。',
@@ -49,6 +51,7 @@ export const QUALITY_REFUSALS = {
       inactive: { message: '{{device}} 已停用，不能用于测量。' },
       no_certificate: { message: '{{device}} 没有启用中的、要求证书的维护计划，无法证明它已校准。' },
       overdue: { message: '{{device}} 需要先校准：{{plan}} 的到期日是 {{due_on}}。' },
+      overdue_run: { message: '{{device}} 需要先校准：{{plan}} 的到期运行量是 {{due_run}}。' },
     },
   },
 
@@ -59,12 +62,15 @@ export const QUALITY_REFUSALS = {
       note: { message: '请为以下项目填写备注，说明哪里不合格：{{checks}}。' },
       reason: { message: '请选择不合格的原因。' },
       nothing_rejected: { message: '{{checks}} 不合格，请填写不合格数量。如果仍要使用这些货物，也请先判定不合格，再由质量主管决定让步接收。' },
+      quantity: { message: '请填写不合格数量；如果没有不合格品，请不要填写原因、问题说明和照片。' },
     },
   },
+  HOLD_REASON_NOT_POSSIBLE: { message: '请选择列表中的原因。' },
   NOTHING_ACCEPTED: {
     message: '没有验收任何检验单。',
     reasons: {
       has_checks: { message: '以下检验单有检验项目要填写，需要逐张完成：{{inspections}}。' },
+      started: { message: '以下检验单已经开始检验，需要逐张完成：{{inspections}}。' },
       closed: { message: '以下检验单已经完成或取消：{{inspections}}。' },
       more: MORE,
     },
@@ -78,7 +84,6 @@ export const QUALITY_REFUSALS = {
     message: '{{hold}} 只剩 {{left}} {{item}}。',
     reasons: { drafts: { message: '{{hold}} 还剩 {{left}} {{item}}，其中 {{drafted}} 已在这些草稿中：{{drafts}}。' } },
   },
-  DECISION_WITHOUT_NOTE: { message: '请说明 {{hold}} 的货物为什么让步接收。' },
   INSPECTION_PLAN_MISSING: { message: '{{hold}} 是手工扣留的。请选择重新检验使用的方案。' },
   SUPPLIER_MISSING: { message: '{{hold}} 没有供应商，请选择货物退回给哪个供应商。' },
   REPLACEMENT_NOT_POSSIBLE: { message: '{{hold}} 的货物不是由采购订单的收货单带来的，不能要求补货。' },
@@ -86,8 +91,9 @@ export const QUALITY_REFUSALS = {
   HELD_LINE_STAYS: {
     message: '第 {{line}} 行的货物来自 {{hold}}，物料、批次和单据不能修改。如果有误，请删除这一行。',
     reasons: {
-      raised: { message: '第 {{line}} 行从 {{hold}} 取 {{quantity}} {{item}}，数量只能减少。如需处理更多，请在 {{hold}} 上操作。' },
+      raised: { message: '第 {{line}} 行从 {{hold}} 取 {{quantity}} {{item}}，数量只能减少。如需退回更多，请删除这一行，再到 {{hold}} 上点“退回供应商”。' },
       document: { message: '第 {{line}} 行的货物来自 {{hold}}，单据的类型、原因和仓库不能修改。' },
+      supplier: { message: '第 {{line}} 行把 {{hold}} 的货物退给供应商，可以换成另一个供应商，但不能留空。' },
     },
   },
   HELD_GOODS_GONE: {
@@ -104,6 +110,10 @@ export const QUALITY_REFUSALS = {
     message: '第 {{line}} 行：{{item}} 的批次 {{batch}} 已冻结：{{why}}。在 {{ask}} 解冻之前，只能报废或退回供应商。',
     reasons: { nobody: { message: '第 {{line}} 行：{{item}} 的批次 {{batch}} 已冻结：{{why}}。在质量主管解冻之前，只能报废或退回供应商。' } },
   },
+  BLOCKING_NEEDS_REASON: {
+    message: '请写明冻结这个批次的原因。不能取用它的人会看到这个原因。',
+    reasons: { too_long: { message: '冻结原因最多 1000 个字。' } },
+  },
   BATCH_ALREADY_BLOCKED: { message: '{{item}} 的批次 {{batch}} 已经冻结：{{why}}。' },
   BATCH_NOT_BLOCKED: { message: '{{item}} 的批次 {{batch}} 没有冻结。' },
 
@@ -118,12 +128,12 @@ export const QUALITY_REFUSALS = {
   COUNT_BELOW_HELD: {
     message: '请先完成这些检验，把缺少的货物判定为不合格，并在扣留单上报废，然后重新盘点。',
     reasons: {
-      waiting: { message: '{{item}} 盘点数量是 {{counted}}，但有 {{waiting}} 待检（{{inspections}}）。' },
-      waiting_batch: { message: '{{item}} 批次 {{batch}} 盘点数量是 {{counted}}，但有 {{waiting}} 待检（{{inspections}}）。' },
-      held: { message: '{{item}} 盘点数量是 {{counted}}，但有 {{held}} 已扣留（{{holds}}）。' },
-      held_batch: { message: '{{item}} 批次 {{batch}} 盘点数量是 {{counted}}，但有 {{held}} 已扣留（{{holds}}）。' },
-      waiting_and_held: { message: '{{item}} 盘点数量是 {{counted}}，但有 {{waiting}} 待检（{{inspections}}），{{held}} 已扣留（{{holds}}）。' },
-      waiting_and_held_batch: { message: '{{item}} 批次 {{batch}} 盘点数量是 {{counted}}，但有 {{waiting}} 待检（{{inspections}}），{{held}} 已扣留（{{holds}}）。' },
+      waiting: { message: '{{item}} 盘点后只剩 {{left}}，但有 {{waiting}} 待检（{{inspections}}）。' },
+      waiting_batch: { message: '{{item}} 批次 {{batch}} 盘点后只剩 {{left}}，但有 {{waiting}} 待检（{{inspections}}）。' },
+      held: { message: '{{item}} 盘点后只剩 {{left}}，但有 {{held}} 已扣留（{{holds}}）。' },
+      held_batch: { message: '{{item}} 批次 {{batch}} 盘点后只剩 {{left}}，但有 {{held}} 已扣留（{{holds}}）。' },
+      waiting_and_held: { message: '{{item}} 盘点后只剩 {{left}}，但有 {{waiting}} 待检（{{inspections}}），{{held}} 已扣留（{{holds}}）。' },
+      waiting_and_held_batch: { message: '{{item}} 批次 {{batch}} 盘点后只剩 {{left}}，但有 {{waiting}} 待检（{{inspections}}），{{held}} 已扣留（{{holds}}）。' },
       more: MORE,
     },
   },

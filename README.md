@@ -84,13 +84,14 @@ pnpm dev
 ```
 
 Open <http://localhost:4002/_console/>. The development server has loaded a demo company, *Maple Lane Furniture*, with two months of
-stock, purchases and sales behind it. Sign in as one of its people; the password is always `admin123`:
+stock, purchases, sales and production behind it. Sign in as one of its people; the password is always `admin123`:
 
 | Sign in as | Position | Try this |
 |---|---|---|
-| `marcus.reyes@example.com` | Stock clerk | Open **Movements** and post the transfer `SM-000045`: it is refused, because the chairs are not there yet. Post the receipt `SM-000044` first, then the transfer again |
+| `marcus.reyes@example.com` | Stock clerk | Open **Movements** and post the transfer `SM-000047`: it is refused, because the chairs are not there yet. Post the receipt `SM-000046` first, then the transfer again |
 | `dana.whitfield@example.com` | Stock manager | Open **Counts**, enter what you counted, and post the count |
 | `owen.castellano@example.com` | Sales | Open **Sales Orders**, choose the list **Drafts**, tick them all and press **Confirm**. Then look under **To Deliver** what is late |
+| `ingrid.solberg@example.com` | Quality manager | When the stock clerk has posted the receipt `SM-000045`, its oak panels wait under **To Inspect**. Open the inspection and press **Start**, **Fill In** and **Finish** |
 | `greta.lindholm@example.com` | Purchasing | Confirm the draft `PO-000013`, then press **Receive** on it: the draft receipt waits for the stock clerk |
 | `priya.nair@example.com` | Master data keeper | Open **Items** and import some of your own |
 | `admin@objectos.ai` | Administrator of the server | Open **Setup** and give someone a position |
@@ -158,7 +159,7 @@ claude mcp add --transport http hoterp http://localhost:4002/api/v1/mcp    # the
 
 | Stage | State |
 |---|---|
-| Stock | finished, comes with the first version |
+| Stock | finished and accepted, comes with the first version |
 | Purchasing and sales | built, being accepted, can be tried |
 | Receivables and payables, costs and margin | being built |
 | Production | main part built, can be tried |

@@ -47,8 +47,8 @@ These buttons make a draft request for you. Check it, then submit it.
   themselves: the quantities are the same as with **Order** in [Ordering What Runs Low](./erp_orders_running_low.md). Of more than 500 levels, the rest goes
   on a second request.
 - **Request What Is Missing**, on a confirmed sales order, is for Sales. It asks for what this order still needs: what is open, less what is reserved for it, what is free,
-  and what is already requested or ordered for it. **Needed By** is the date promised to the customer. When the goods come, they are
-  reserved for this order.
+  what waits for inspection after it came for this order, and what is already requested or ordered for it. **Needed By** is the date promised to the customer. When the goods come, they are
+  reserved for this order. An item that is [planned by need](./erp_planning_items.md) is left out: the plan says what to order of it.
 
 Pressed twice, neither of them asks for the same goods twice.
 

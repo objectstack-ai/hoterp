@@ -129,5 +129,5 @@ describe('Notices of maintenance, with several at once', () => {
       expect(messages.map(({ user_id }) => user_id)).toEqual(Array(40).fill(Dana));
       expect(twice(messages)).toEqual([]);
     }
-  }, 120_000);
+  });
 });

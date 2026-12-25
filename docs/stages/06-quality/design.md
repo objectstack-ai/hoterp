@@ -267,7 +267,7 @@ a hold can be written at any time, also after it is decided.
        goods that came this morning are not ordered again. What is held does not count, and neither does what waits of a batch that has
        expired or is blocked.
      - *Request What Is Missing* and *Make What Is Missing* (rules 49 and 128) also subtract what waits from receipts for the line they are
-       pressed for.
+       pressed for, again without what waits of a batch that has expired or is blocked: nobody may use it, so it is asked for again.
      - *Deliver* (rule 36) and *Issue* (rule 112) put no more on their drafts than is usable, also when more is reserved, where something of
        the item waits, is held or is blocked in that warehouse; they name it in their answer. Where nothing does, for example after a count,
        they work as before. From what is usable they take off what drafts already hold for the same order line or material and what the same
@@ -304,6 +304,7 @@ Clerk*, *Stock Manager* and stage 4's *Fetches Materials*) and *Decide on held g
 | Inspections | | read, Start, fill in, Finish, Accept, Split, Inspect Goods | the same, choose another plan | read | read | read | read | read |
 | Holds and decisions | | read, Hold Goods | the same, decide, write cause and what we change | read, Hold Goods | read | read | read | read |
 | Block Batch, Unblock Batch | | | yes | | | | | |
+| *Where did it go*, *What is in it* (stage 4) | | | yes | as before | | as before | | |
 | Drafts made by a decision | | read | read | as the document they are, see stages 1, 2 and 4 | | read | as in stage 2 | |
 | Items, batches, on hand, suppliers, customers, work orders, equipment, to read | by stage 1 | yes | yes | as before | as before | as before | as before | as before |
 | Receipts, returns, stock movements, deliveries, production reports, to read, without prices | by stage 1 | yes | yes | as before | as before | as before | as before | as before |
@@ -328,8 +329,8 @@ Clerk*, *Stock Manager* and stage 4's *Fetches Materials*) and *Decide on held g
 
 - **Menu:** Quality (to inspect, inspections, held goods, blocked batches, inspection plans, supplier quality, reasons).
 - **To inspect**, made for a phone: open and started inspections, oldest first, by kind, warehouse and supplier, with where the goods stand.
-  Buttons Start, Finish, Split; Accept for ticked ones. On the inspection the rows are filled in one below the other, and the
-  program says at once whether a value is OK. *How to do it* with its picture is on the page of a row, and a picture is taken there too and
+  Buttons Start, Fill In (the form of the inspection, on a page of its own), Finish, Split; Accept for ticked ones. On the inspection the
+  rows are filled in one below the other, and the program says at once whether a value is OK. *How to do it* with its picture is on the page of a row, and a picture is taken there too and
   not in the table, which loses what is typed while a picture is being sent.
 - **Held goods:** open holds, oldest first, with what is wrong, pictures and what is left.
 - **On hand** shows waiting, held and *usable here* beside the quantity; a batch that is blocked is marked, because *usable here* does not

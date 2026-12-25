@@ -313,6 +313,104 @@ describe('Notices of maintenance', () => {
     expect(await room.news()).toEqual([]);
   });
 
+  describe('old notices', () => {
+    const DAY = 86_400_000;
+    const asSystem = { multi: true, context: { isSystem: true, preserveAudit: true } };
+    /** As if everything about the notices had happened so many days earlier. Whether they are over stays as the check has found it. */
+    const daysPass = async (days: number) => {
+      for (const { id, created_at, over_since } of await room.rows(NOTICE)) {
+        const earlier = (moment: string) => new Date(Date.parse(moment) - days * DAY).toISOString();
+        await room.engine.update(NOTICE, { created_at: earlier(created_at), ...(over_since ? { over_since: earlier(over_since) } : {}) }, { where: { id }, ...asSystem });
+      }
+    };
+    /** What the platform does by itself every hour. */
+    const sweep = async () => {
+      const report = await room.stack.kernel.getService<any>('lifecycle').sweep();
+      expect(report.errors).toEqual([]);
+      expect(report.swept.map(({ object }: { object: string }) => object)).toContain(NOTICE);
+    };
+    const kinds = async () => (await room.rows(NOTICE)).map(({ key }) => key.split(/[|:]/)[0]).sort();
+
+    it('go after 90 days, of every kind, and nothing is told again', async () => {
+      const { id: finished } = allowed(await room.report('LIFT')); // it is given to Dana
+      allowed(await room.finish(finished, { work_done: 'Oiled' }));
+      const { id: cancelled } = allowed(await room.report('LIFT'));
+      allowed(await room.cancel(cancelled));
+      const { id: open } = await room.job({ machine: 'LIFT', assigned_to: Priya, parts: [['BELT', 1]] });
+      allowed(await asking(room).ask(open));
+      await room.news();
+      const all = await kinds();
+      expect(new Set(all)).toEqual(new Set(['given', 'done', 'cancelled', 'parts_asked_for']));
+      await daysPass(89);
+      await sweep();
+      expect(await kinds()).toEqual(all);
+
+      await daysPass(2);
+      await sweep();
+      expect(await kinds()).toEqual([]);
+      await room.check();
+      allowed(await room.change(JOB, open, { planned_for: T(3) }, 'technician'));
+      expect([await room.news(), await kinds()]).toEqual([[], []]);
+    });
+
+    it('of the time before notices said when they are over get the date at the next check', async () => {
+      allowed(await room.report('LIFT'));
+      await room.news();
+      const overSince = async () => (await room.rows(NOTICE)).map(({ over_since }) => over_since != null);
+      expect(await overSince()).toEqual([true]); // said by the flow that sent it
+      await room.engine.update(NOTICE, { over_since: null }, { where: { told: true }, ...asSystem });
+      expect(await overSince()).toEqual([false]);
+      await room.check();
+      expect(await overSince()).toEqual([true]);
+    });
+
+    it('stay as long as the job is overdue since the same day, and go 90 days after it no longer is', async () => {
+      const { id, job_number } = await room.job({ machine: 'LIFT', assigned_to: Dana, due_on: T(-1) });
+      await room.news();
+      await room.check();
+      const told = [`Dana: Forklift: ${job_number} is overdue`];
+      expect(titles(await room.news())).toEqual(told);
+      for (let i = 0; i < 2; i++) {
+        await room.check();
+        await daysPass(200);
+        await sweep();
+        expect(await kinds()).toEqual(['overdue']);
+        expect(await room.news()).toEqual([]);
+      }
+
+      // Overdue anew it is told again, and then the first notice no longer counts and the second does.
+      allowed(await room.change(JOB, id, { due_on: T(1) }, 'technician'));
+      await room.check();
+      allowed(await room.change(JOB, id, { due_on: T(-2) }, 'technician'));
+      await room.check();
+      expect(titles(await room.news())).toEqual(told);
+      await room.check();
+      expect(await kinds()).toEqual(['overdue', 'overdue']);
+      await daysPass(91);
+      await sweep();
+      expect(await kinds()).toEqual(['overdue']);
+      await room.check();
+      expect(await room.news()).toEqual([]);
+
+      allowed(await room.finish(id, { work_done: 'Oiled' }));
+      await room.check();
+      await daysPass(91);
+      await sweep();
+      expect(await kinds()).toEqual([]);
+    });
+
+    it('stay when they were never sent', async () => {
+      allowed(await room.report('LIFT'));
+      await room.news();
+      await room.check();
+      const [{ id }] = await room.rows(NOTICE);
+      await room.engine.update(NOTICE, { told: false }, { where: { id }, ...asSystem });
+      await daysPass(100);
+      await sweep();
+      expect(await kinds()).toEqual(['given']);
+    });
+  });
+
   it('a notice that is written again goes to the administrators when its reader has been banned since', async () => {
     const { job_number } = allowed(await room.report('LIFT'));
     await room.news();
