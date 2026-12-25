@@ -297,6 +297,7 @@ export const zhHans: TranslationData = {
     erp_bill_of_materials: { label: '物料清单' },
     erp_work_order: { label: '生产工单' },
     erp_job_sheet: { label: '派工单', components: { erp_operations: { title: '工序' }, erp_materials: { title: '用料' } } },
+    erp_shipping_note: { label: '外协发料单', components: { erp_operations: { title: '要做的工序' }, erp_materials: { title: '用料' } } },
     erp_material_list: { label: '领料清单', components: { erp_materials: { title: '用料' } } },
   },
   flows: {

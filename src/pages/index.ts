@@ -15,6 +15,7 @@ export { DeliveryPage, PurchaseOrderPage, PurchaseReceiptPage, SalesOrderPage } 
 export { JobSheet } from './job-sheet.page.js';
 export { MaterialList } from './material-list.page.js';
 export { BillOfMaterialsPage } from './bill-of-materials.page.js';
+export { ShippingNote } from './shipping-note.page.js';
 export { MaterialIssuePage } from './material-issue.page.js';
 export { WorkOrderPage } from './work-order.page.js';
 export { BatchPage, InspectionPage, InspectionPlanPage } from './quality.page.js';

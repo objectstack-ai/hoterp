@@ -301,7 +301,7 @@ describe('Who may do what', () => {
     const printed = config.pages!.filter((page) => page.print);
     expect(printed.map(({ name }) => name).sort()).toEqual([
       'erp_complaint', 'erp_counting_sheet', 'erp_delivery_note', 'erp_held_label', 'erp_inspection_sheet', 'erp_job_sheet', 'erp_maintenance_job_sheet', 'erp_material_list', 'erp_movement_slip', 'erp_picking_slip',
-      'erp_purchase_order_print', 'erp_sales_order_print',
+      'erp_purchase_order_print', 'erp_sales_order_print', 'erp_shipping_note',
     ]);
     expect(JSON.stringify(printed)).not.toMatch(/unit_cost|system_quantity|difference|hourly_rate/);
     // An order has its prices on it, for whoever sees them. What goes with the goods never has.
