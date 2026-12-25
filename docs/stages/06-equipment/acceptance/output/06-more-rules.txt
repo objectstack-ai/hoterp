@@ -1,0 +1,116 @@
+objects ok   code in capitals: "LOW-50BSW"
+objects ok   the same code twice: refused, "A record with this Code already exists"
+objects ok   nobody responsible: refused, "Maintained By is required"
+objects ok   a group with a machine is deleted: refused, "This Equipment Group is still referenced by 1 Machine record(s) through “Group”. Delete or reassign them first."
+objects ok   a second plan of the name, the first inactive: refused, "A record with the same “Machine”, “Name” already exists"
+objects ok   the machine of a plan stays: "RazfRPaVXlEkPX9D"
+objects ok   a plan with a job is deleted: refused, "Oil has jobs, so it is not deleted. Make it inactive instead."
+rule 157 ok   cancel while the plan rests: done
+rule 157 ok   due, so not this time: "2027-01-23"
+rule 157 ok   Make Job Now on an inactive plan: refused, "Service 50BT1 is inactive, so it makes no job. Make the plan active first."
+rule 157 ok   Make Job Now with an unfinished job: refused, "Service 50BT1 on Lift (LIFT-50BT0) already has a job that is not finished: MJ-000120, due on 2027-01-23."
+rule 162 answer of the second {"id":"fsuVZoIEKgTGX3EI","job_number":"MJ-000121","responsible":"Dana Whitfield"} {"id":"6vQW5rjFF91liK0I","job_number":"MJ-000122","responsible":"Dana Whitfield","outcome":"others","others":"MJ-000121"}
+rule 162 ok   names the first: true
+rule 162 ok   repair: ["repair","2026-12-24","dana","ella",null]
+rule 162 ok   without words: refused, "Invalid action params: Action param "what" is required"
+rule 162 ok   since tomorrow: refused, "2026-12-25 08:00 is later than now."
+rule 163 ok   start: done
+rule 163 ok   has it, stands: ["priya","in_progress",["maintenance"]]
+rule 163 ok   start twice: refused, "MJ-000123 is already in progress."
+rule 163 ok   to nobody: done
+rule 163 ok   reopen: done
+rule 163 DIFF in progress as before, cancellation emptied: ["in_progress",true,null,null,false] but wanted ["in_progress",true,null,null,null]
+rule 164 ok   hours 0: refused, "Hours Worked must be ≥ 0.01"
+rule 164 ok   hours −1: refused, "Hours Worked must be ≥ 0.01"
+rule 164 ok   hours 1.255: refused, "Hours Worked must have at most 2 decimal places (got 3)"
+rule 164 ok   hours 1.25: done
+rule 164 ok   status, hours, done on: ["done",1.25,"2026-12-24"]
+rule 164 ok   finish twice: refused, "MJ-000124 is already done."
+rule 164 ok   start a done job: refused, "MJ-000124 is already done."
+rule 164 ok   cancel a done job: refused, "MJ-000124 is already done."
+rule 164 ok   the plan required one when the job was made: refused, "Attach the certificate that the plan asks for.
+MJ-000125 is not finished yet."
+rule 164 ok   everything at once: refused, "Enter a result for 1. A.
+Write what was done.
+MJ-000126 is not finished yet."
+documents ok   the machine of a job stays: "YOPcBA2QdIpx2YTJ"
+documents DIFF a part of 1.5 pieces: was done
+documents ok   a part of 0: refused, "Line 3: the quantity of BELT-50BT7 must be above zero."
+documents ok   edit a done job: refused, "Maintenance Job 'MJ-000127' is closed, so it and its lines can no longer be changed or deleted"
+documents ok   its step: refused, "This Maintenance Job is closed, so it and its lines can no longer be changed or deleted"
+documents ok   a new step: refused, "This Maintenance Job is closed, so it and its lines can no longer be changed or deleted"
+documents ok   its part: refused, "This Maintenance Job is closed, so it and its lines can no longer be changed or deleted"
+documents ok   delete its part: refused, "This Maintenance Job is closed, so it and its lines can no longer be changed or deleted"
+documents ok   delete its step: refused, "This Maintenance Job is closed, so it and its lines can no longer be changed or deleted"
+documents ok   Adam, HotERP Administrator deletes a done job: false
+documents   "You do not have permission to perform this action. Contact your administrator if you need access."
+documents ok   Olive, owner of the installation deletes a done job: false
+documents   "Maintenance Job 'MJ-000127' is closed, so it and its lines can no longer be changed or deleted"
+rule 166 ok   without a reason: refused, "Invalid action params: Action param "reason" is required"
+rule 166 ok   with an empty one: refused, "Invalid action params: Action param "reason" is required"
+rule 166 ok   cancel: done
+rule 166   answer {"outcome":"drafts","drafts":"SM-000056"}
+rule 166 ok   names the draft: true
+rule 168 ok   negative: refused, "The cost of outside work is zero or more."
+rule 168 ok   a trillion: refused, "1000000000000 is too high for a cost."
+rule 168 ok   just below: done
+rule 168 ok   open job: done
+rule 168 ok   cancelled job: done
+rule 168 ok   emptied: done
+rule 168 ok   empty: null
+rules 169, 170 ok   Stands Still from tomorrow: refused, "2026-12-25 08:00 is later than now."
+rules 169, 170 ok   Stands Still: done
+rules 169, 170 ok   again: refused, "Saw (SAW-50BTD) has been standing still since 2026-12-23 08:00."
+rules 169, 170 ok   Runs Again before it began: refused, "The standstill of Saw (SAW-50BTD) from 2026-12-23 08:00 cannot end at 2026-12-23 07:00. It has to end later than it begins."
+rules 169, 170 ok   the job shows it: true
+rules 169, 170 ok   a time without the yes: refused, "You entered since when, but not that Saw (SAW-50BTD) runs again. Say so too, or leave the time empty."
+rules 169, 170 ok   Cancel with runs again: done
+rules 169, 170 ok   4.5 hours: [4.5]
+rules 169, 170 ok   the other job no longer shows it: false
+rules 169, 170 ok   Runs Again on one that runs: refused, "Saw (SAW-50BTD) is not standing still."
+rules 169, 170 ok   pressed by mistake: kept only if a minute passed: true
+rules 169, 170 ok   from tomorrow, by the manager: refused, "2026-12-25 08:00 is later than now."
+rules 169, 170 ok   to later than now: refused, "2026-12-25 08:00 is later than now."
+rules 169, 170 ok   done yesterday, runs again, without since: refused, "Enter since when Lift (LIFT-50BTE) has been running again, because the work was done on 2026-12-23."
+rules 169, 170 ok   with since: done
+rules 169, 170 ok   48 hours: [48]
+rule 172 ok   ask: done
+rule 172 ok   change: refused, "Line 1: BELT-50BTH has been asked for on SM-000058, so it stays as it is. Delete it from that draft first."
+rule 172 ok   move in the list: done
+rule 172 ok   change after it was handed out: refused, "Line 6: BELT-50BTH was handed out with SM-000058, so it stays as it is. Add another line for more."
+rule 172 ok   an inactive warehouse: refused, "MAIN-50BTJ is inactive. Choose another warehouse."
+rule 172 service item create erp_item {"code":"SVC-50BTK","name":"Work","base_unit":"HUR","decimals":2,"item_type":"service"}: 400 INVALID_FIELD Unknown field 'item_type' on object 'erp_item'
+rule 172 ok   ask on a done job: refused, "MJ-000133 is already done."
+rule 172 ok   an issue for the done job: done
+rule 172 ok   parts come back from a machine that is out of use: done
+rule 172 ok   a receipt of purchase for a job is saved without: refused, "emptied"
+Olive Olive deletes the only done job of a plan: Maintenance Job 'MJ-000134' is closed, so it and its lines can no longer be changed or deleted the plan before {"next":"2027-01-23","last":"2026-12-24"} after {"next":"2027-01-23","last":"2026-12-24"}
+Olive and a posted movement of stock: Stock Movement 'SM-000062' is closed, so it and its lines can no longer be changed or deleted
+total {"good":76,"bad":2}
+
+Somebody has left
+before he left : true {"id":"vepi3_MSTbceAm48","job_number":"MJ-000006","responsible":"Theo Banks"}
+
+Theo is there
+   theo.banks | Lathe BAN-NES5: MJ-000006 is assigned to you | before he left. Planned for 2026-12-25.
+ban true 
+after he left : true {"id":"yAroNSq_J2TBs3-8","job_number":"MJ-000007","responsible":"Theo Banks","outcome":"others","others":"MJ-000006"}
+
+Theo is banned
+   theo.banks | Lathe BAN-NES5: MJ-000006 is assigned to you | before he left. Planned for 2026-12-25.
+   olive.grant | Lathe BAN-NES5: MJ-000007 is assigned to you | after he left. Planned for 2026-12-25. This goes to the administrators because the person it is meant for is banned or has left. If the job is not finished, see who it is assigned to and who maintains the machine.
+given to Priya true 
+done true 
+
+after the repair
+   theo.banks | Lathe BAN-NES5: MJ-000006 is assigned to you | before he left. Planned for 2026-12-25.
+   olive.grant | Lathe BAN-NES5: MJ-000007 is assigned to you | after he left. Planned for 2026-12-25. This goes to the administrators because the person it is meant for is banned or has left. If the job is not finished, see who it is assigned to and who maintains the machine.
+   priya.nair | Lathe BAN-NES5: MJ-000007 is assigned to you | after he left. Planned for 2026-12-25.
+   evan.park | Lathe BAN-NES5: MJ-000007 is done | after he left. What was done: new belt
+
+Cost of outside work, typed
+typed 125.505 field 125.505 after Tab 125.5 | The cost of MJ-000002 is saved.
+typed 0.05 field 0.05 after Tab 0.05 | The cost of MJ-000002 is saved.
+typed 1.05 field 1.05 after Tab 1.05 | The cost of MJ-000002 is saved.
+typed 10.005 field 10.005 after Tab 10.01 | The cost of MJ-000002 is saved.
+typed 99.999 field 99.999 after Tab 100 | The cost of MJ-000002 is saved.

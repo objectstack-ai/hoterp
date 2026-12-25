@@ -1,0 +1,1 @@
+import {site} from './lib.mjs'; const s=site(8085,'imp'); const D=await s.as('dana.whitfield'); const [{id}]=await s.sql(`select id from erp_equipment where code='SAW'`); const v={every:1,every_unit:'years',first_due_on:'2027-01-30',equipment:id}; for(const n of ['Long Two','Long Three']) await D.create('erp_maintenance_plan',{...v,name:n}); process.exit(0)

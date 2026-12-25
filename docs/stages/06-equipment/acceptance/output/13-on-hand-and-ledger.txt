@@ -1,0 +1,6 @@
+clk: 81 balances and ledger sums, 0 differ
+hoterp: 0 balances and ledger sums, 0 differ
+imp: 0 balances and ledger sums, 0 differ
+vol: 2 balances and ledger sums, 0 differ
+clk: 1672 jobs; plans with two unfinished jobs: 0; machines with two standstills going on: 0; overlapping standstills: 0
+hoterp: 4 jobs; plans with two unfinished jobs: 0; machines with two standstills going on: 0; overlapping standstills: 0
