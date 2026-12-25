@@ -161,6 +161,11 @@ export const QUALITY_REFUSALS = {
     // Who blocked it has left the company.
     reasons: { nobody: { message: 'Line {{line}}: batch {{batch}} of {{item}} is blocked: {{why}}. Until a quality manager unblocks it, it can only be scrapped or returned to the supplier.' } },
   },
+  BLOCKING_NEEDS_REASON: {
+    message: 'Write why the batch is blocked. Whoever is refused goods of it reads it.',
+    status: 400,
+    reasons: { too_long: { message: 'Write why the batch is blocked in at most 1000 characters.' } },
+  },
   BATCH_ALREADY_BLOCKED: { message: 'Batch {{batch}} of {{item}} is blocked already: {{why}}.', status: 409, params: ['batch', 'item', 'why'] },
   BATCH_NOT_BLOCKED: { message: 'Batch {{batch}} of {{item}} is not blocked.', status: 409, params: ['batch', 'item'] },
 
@@ -179,15 +184,15 @@ export const QUALITY_REFUSALS = {
   COUNT_BELOW_HELD: {
     message: 'Finish these inspections with the missing goods rejected, and scrap them from the held goods. Then count again.',
     status: 409,
-    params: ['item', 'batch', 'counted', 'waiting', 'held', 'inspections', 'holds', 'count'],
+    params: ['item', 'batch', 'left', 'waiting', 'held', 'inspections', 'holds', 'count'],
     reasons: {
-      waiting: { message: '{{counted}} {{item}} were counted, but {{waiting}} wait for inspection ({{inspections}}).' },
-      waiting_batch: { message: '{{counted}} {{item}} of batch {{batch}} were counted, but {{waiting}} wait for inspection ({{inspections}}).' },
-      held: { message: '{{counted}} {{item}} were counted, but {{held}} are held ({{holds}}).' },
-      held_batch: { message: '{{counted}} {{item}} of batch {{batch}} were counted, but {{held}} are held ({{holds}}).' },
-      waiting_and_held: { message: '{{counted}} {{item}} were counted, but {{waiting}} wait for inspection ({{inspections}}) and {{held}} are held ({{holds}}).' },
+      waiting: { message: 'The count would leave {{left}} {{item}}, but {{waiting}} wait for inspection ({{inspections}}).' },
+      waiting_batch: { message: 'The count would leave {{left}} {{item}} of batch {{batch}}, but {{waiting}} wait for inspection ({{inspections}}).' },
+      held: { message: 'The count would leave {{left}} {{item}}, but {{held}} are held ({{holds}}).' },
+      held_batch: { message: 'The count would leave {{left}} {{item}} of batch {{batch}}, but {{held}} are held ({{holds}}).' },
+      waiting_and_held: { message: 'The count would leave {{left}} {{item}}, but {{waiting}} wait for inspection ({{inspections}}) and {{held}} are held ({{holds}}).' },
       waiting_and_held_batch: {
-        message: '{{counted}} {{item}} of batch {{batch}} were counted, but {{waiting}} wait for inspection ({{inspections}}) and {{held}} are held ({{holds}}).',
+        message: 'The count would leave {{left}} {{item}} of batch {{batch}}, but {{waiting}} wait for inspection ({{inspections}}) and {{held}} are held ({{holds}}).',
       },
       more: MORE,
     },

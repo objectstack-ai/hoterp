@@ -170,10 +170,10 @@ for (const [screen, use] of [['desktop', {}], ['phone', phone()]] as const) {
           // The buttons above a list are not on a phone; the menu of the app has this one on both.
           if (!desktop) await page.goto(ERP());
           await page.getByText(words.short, { exact: true }).filter({ visible: true }).last().click();
-          // 40 legs of the 120 are free, because 80 are reserved. The order that is late comes first.
+          // 40 legs of the 120 are free, because 80 are reserved. None wait for inspection and none are held. The order that is late comes first.
           const all = table(words.short);
-          await expect(all.getByRole('row').filter({ hasText: 'LEG' })).toHaveText(new RegExp(['LEG', 112, 40, 72, 'MAIN', jobs.late.number, jobs.short.number, jobs.resting.number].join('\\s*')));
-          await expect(all.getByRole('row').filter({ hasText: 'TOP' })).toHaveText(new RegExp(['TOP', 1, 0, 1, 'SHOP', jobs.owing.number].join('\\s*')));
+          await expect(all.getByRole('row').filter({ hasText: 'LEG' })).toHaveText(new RegExp(['LEG', 112, 40, 72, 0, 0, 'MAIN', jobs.late.number, jobs.short.number, jobs.resting.number].join('\\s*')));
+          await expect(all.getByRole('row').filter({ hasText: 'TOP' })).toHaveText(new RegExp(['TOP', 1, 0, 1, 0, 0, 'SHOP', jobs.owing.number].join('\\s*')));
           await shot(page, `${screen}-${language}-short-materials`);
           if (!desktop) await turned(page, async () => {
             await expect(all.getByRole('columnheader').last()).toBeInViewport({ ratio: 1 });
@@ -185,8 +185,8 @@ for (const [screen, use] of [['desktop', {}], ['phone', phone()]] as const) {
           await (desktop ? page.getByRole('main') : page).getByRole('button').filter({ has: page.locator('svg.lucide-ellipsis') }).first().click();
           await page.getByRole('menuitem', { name: words.check }).click();
           const one = table(words.materials);
-          await expect(one.getByRole('row').filter({ hasText: 'LEG' })).toHaveText(/LEG\s*80\s*40\s*40\s*MAIN/);
-          await expect(one.getByRole('row').filter({ hasText: 'GLUE' })).toHaveText(/GLUE\s*1\.000\s*1\.000\s*0\.000\s*MAIN/);
+          await expect(one.getByRole('row').filter({ hasText: 'LEG' })).toHaveText(/LEG\s*80\s*40\s*40\s*0\s*0\s*MAIN/);
+          await expect(one.getByRole('row').filter({ hasText: 'GLUE' })).toHaveText(/GLUE\s*1\.000\s*1\.000\s*0\.000\s*0\.000\s*0\.000\s*MAIN/);
           await shot(page, `${screen}-${language}-check-materials`);
 
           await open(`erp_item/record/${room.idOf('DESK')}`, 'DESK', 'item');
