@@ -139,7 +139,7 @@ Measured on 2026-12-25 on the app of card 3, with a preview of the platform's ne
 
 Measured on 2026-12-25 on the app of the skeleton of part 6Q-2, with the platform's preview `0.0.0-next-20261225025254` and otherwise as above. The plan of an operation, what an operation
 has passed on, Finish of the work order and Block Batch are the real ones. What a report, its reversal, *Finish*, the decisions, *Take Back* and *Rework* do with pieces was stood in for by
-probes in the design's order of writes: they are put in the place of the empty texts of `src/quality/workshop` (`test/trials/quality/probes.ts`). To measure again: `pnpm test:trials test/trials/quality`.
+probes in the design's order of writes: they are put in the place of the empty functions of `src/logic/quality/workshop` (`test/trials/quality/probes.ts`). To measure again: `pnpm test:trials test/trials/quality`.
 
 ### Several at once
 

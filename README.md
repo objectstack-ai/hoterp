@@ -189,7 +189,7 @@ from HotERP's own files, so an update leaves them in place.
 ```
 src/objects/       items, warehouses, movements, counts, the ledger …
 src/actions/       Post, Reverse, Fill in Batches, Load Stock …
-src/posting/       the rules of posting
+src/logic/         what the buttons, the checks on saving and the jobs do: ordinary TypeScript functions
 src/views/  src/pages/  src/dashboards/  src/reports/      what people see
 src/security/      positions and what each may do
 src/docs/          the user manual

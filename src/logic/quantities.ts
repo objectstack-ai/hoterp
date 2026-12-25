@@ -36,7 +36,7 @@ interface Refused {
  * `erp_item_unit` of the line, and undefined when the item has none like it.
  */
 export const baseQuantity = (
-  line: { line_number: number | null; quantity: unknown; unit?: string | null }, item: { code: string; base_unit: string; decimals: unknown }, unit?: { base_units_per_unit: unknown },
+  line: { line_number: number | null; quantity: unknown; unit?: string | null }, item: { code: string; base_unit: string; decimals: unknown }, unit?: { base_units_per_unit: unknown } | null,
 ): BaseQuantity | Refused => {
   const refuse = (code: string, params?: Record<string, string>, reason?: string): Refused =>
     ({ refusal: { code, reason, params: { line: String(line.line_number), item: item.code, ...params } } });
@@ -62,4 +62,11 @@ export const baseQuantity = (
   const steps = (product + step / 2n) / step;
   if (steps === 0n) return refuse('ROUNDS_TO_ZERO', factors);
   return { base_units_per_unit, base_quantity: fromWhole(Number(steps) * smallest) };
+};
+
+/** Rule 35: the most that may be delivered of this ordered quantity, both as whole numbers: with the percentage of the item, cut to its decimals. */
+export const mostFor = (ordered: number, item: { may_exceed_percent: unknown; decimals: unknown }) => {
+  const hundredths = 10000 + Math.round(Number(item.may_exceed_percent || 0) * 100);
+  const step = BigInt(10 ** (5 - Number(item.decimals)));
+  return Number((BigInt(ordered) * BigInt(hundredths)) / 10000n / step * step);
 };

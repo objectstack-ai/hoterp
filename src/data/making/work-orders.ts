@@ -3,14 +3,13 @@ import { defineSeed, type Seed } from '@objectstack/spec/data';
 import { WorkOrderMaterial } from '../../objects/work-order-material.object.js';
 import { WorkOrderOperation } from '../../objects/work-order-operation.object.js';
 import { WorkOrder } from '../../objects/work-order.object.js';
-import { QUANTITIES } from '../../posting/quantities.js';
-import { ORDER_NUMBERS, type OrderNumbers } from '../../production/order-numbers.js';
-import type { Material, Operation, WorkOrder as Order } from '../../production/work-orders.js';
+import { numbersOf, plannedMinutesOf, plannedOf } from '../../logic/production/order-numbers.js';
+import type { Material, Operation, WorkOrder as Order } from '../../logic/production/work-orders.js';
 import { masterData } from '../master-data.js';
 import { billsOfMaterials } from './bills.js';
 
 // What the workshop of Maple Lane Furniture is to make: planned, released, reopened and cancelled orders for which nothing is posted yet. Their materials and
-// operations are those of their bill, and their numbers are worked out by the text that the actions use. test/making/work-orders/demo.test.ts enters each of them in the app
+// operations are those of their bill, and their numbers are worked out by the functions that the actions use. test/making/work-orders/demo.test.ts enters each of them in the app
 // and compares. The orders of the past, with what was handed out and made for them, are in ./company.ts.
 const env: Seed['env'] = ['dev'];
 
@@ -50,7 +49,6 @@ const JOBS: Job[] = [
 ];
 
 type Row = Record<string, any>;
-const { plannedOf, plannedMinutesOf, numbersOf } = new Function(`${QUANTITIES}${ORDER_NUMBERS}return { plannedOf, plannedMinutesOf, numbersOf };`)() as OrderNumbers;
 const recordsOf = (object: string) => [...masterData, ...billsOfMaterials].filter((seed) => seed.object === object).flatMap((seed) => seed.records as Row[]);
 const items = new Map(recordsOf('erp_item').map((item) => [item.code as string, item]));
 const decimals = new Map([...items].map(([code, item]) => [code, Number(item.decimals)]));

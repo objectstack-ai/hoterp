@@ -1,5 +1,6 @@
 import { P } from '@objectstack/spec';
 import { defineHook } from '@objectstack/spec/data';
+import { reorderLevelSaved } from '../logic/stock/reorder-levels.js';
 import { refusals } from '../posting/refusals.js';
 
 /**
@@ -14,17 +15,7 @@ export const FillInReorderLevel = defineHook({
   events: ['beforeInsert', 'beforeUpdate'],
   condition: P`previous == null || record.item != previous.item || record.warehouse != previous.warehouse`,
   refusals: refusals('SERVICE_NOT_IN_STOCK'),
-  body: {
-    language: 'js',
-    source: `
-      const id = ctx.input.item ?? ctx.previous?.item;
-      if (typeof id !== 'string') return; // the platform asks for an item
-      const item = await ctx.api.object('erp_item').findOne({ where: { id }, fields: ['id', 'code', 'base_unit', 'kind'] });
-      if (item?.kind === 'service') throw { code: 'SERVICE_NOT_IN_STOCK', params: { item: item.code } };
-      if (item) Object.assign(ctx.input, { item_code: item.code, unit: item.base_unit }); // the platform refuses a level of an item that does not exist
-      Object.assign(ctx.input, { is_low: false, low_since: null, usable_quantity: null, held_quantity: null, projected_quantity: null, suggested_quantity: null, checked_at: null });
-    `,
-    capabilities: ['api.read'],
-    timeoutMs: 5_000,
-  },
+  handler: reorderLevelSaved,
+  capabilities: ['api.read'],
+  timeoutMs: 5_000,
 });
