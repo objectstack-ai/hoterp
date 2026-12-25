@@ -42,7 +42,7 @@ const CAPABILITY = '${capability}';
 const dayOnly = (date) => String(date).slice(0, 10);
 
 /** Reads the order and checks all of rule 29. Answers its lines as Confirm leaves them, before any of them reserves. */
-const read = async (id${sales ? '' : ', requested'}) => {
+const read = async (id${sales ? '' : ', requested, outside'}) => {
   const order = await Order.findOne({ where: { id } });
   if (!order) throw { code: 'DOCUMENT_NOT_FOUND' };
   const document = order.order_number;
@@ -75,7 +75,7 @@ const read = async (id${sales ? '' : ', requested'}) => {
     const warehouse = warehouses.get(line.warehouse);
     const params = { line: String(line.line_number), item: item.code };
     if (!line.confirmed && item.active === false) throw { code: 'ORDERED_ITEM_INACTIVE', params };
-    if (item.kind === 'service' && line.warehouse) throw { code: 'SERVICE_HAS_WAREHOUSE', params };
+    if (item.kind === 'service' && line.warehouse${sales ? '' : ' && !forOutside(line)'}) throw { code: 'SERVICE_HAS_WAREHOUSE', params };
     if (item.kind !== 'service' && !line.warehouse) throw { code: 'LINE_WAREHOUSE_MISSING', params };
     if (!line.confirmed && warehouse && warehouse.active === false) throw { code: 'LINE_WAREHOUSE_INACTIVE', params: { ...params, warehouse: warehouse.code } };
     for (const [field, reason] of ${JSON.stringify(Object.entries(dates))})
@@ -106,7 +106,8 @@ const read = async (id${sales ? '' : ', requested'}) => {
       throw { code: 'LESS_THAN_DELIVERED',${less ? ` reason: '${less}',` : ''} params: { ...params, quantity: inWords(whole(ordered_quantity)), delivered: inWords(gone) } };
     }${sales ? '' : BILLED_AT_CONFIRM}
     const open_quantity = fromWhole(openOn({ ...line, ordered_quantity }, { status: 'confirmed' }));
-    const next = { ${party}: order.${party}, base_units_per_unit, base_quantity, ordered_quantity, open_quantity, confirmed: true, unit_changed: false };
+${sales ? '' : `    await refuseOutsideLine({ order, line, item, open: whole(open_quantity) }, outside);
+`}    const next = { ${party}: order.${party}, base_units_per_unit, base_quantity, ordered_quantity, open_quantity, confirmed: true, unit_changed: false };
     Object.assign(next, toBillOn({ ...line, ...next }));${
       sales ? `
     next.reserved_quantity = Math.min(line.reserved_quantity, open_quantity);` : `
@@ -153,7 +154,8 @@ const makeRoom = async ({ id, status, reserve_stock }) => {
 const confirmOrder = (id) => ctx.api.transaction(async () => {
   await takeOwn(id, [['draft', 'confirmed']]);
   ${sales ? '' : `const requested = await requestedBy(id);
-  `}const { order, today, confirmed${sales ? '' : ', deliver_to'} } = await read(id${sales ? '' : ', requested'});
+  const outside = await takeOutside([id]);
+  `}const { order, today, confirmed${sales ? '' : ', deliver_to'} } = await read(id${sales ? '' : ', requested, outside'});
   // What the texts of src/money/ write to the order as well.
   const onOrder = {};${taxAtConfirm(side)}${sales ? CREDIT_AT_CONFIRM : ''}${
     sales ? `
@@ -170,7 +172,8 @@ const confirmOrder = (id) => ctx.api.transaction(async () => {
   for (const { line, next } of confirmed)
     if (Object.entries(next).some(([field, value]) => (typeof value === 'number' ? line[field] == null || whole(line[field]) !== whole(value) : (line[field] || false) !== (value || false))))
       await Line.update({ id: line.id, ...next });${sales ? '' : `
-  await writeRequested(requested);`}
+  await writeRequested(requested);
+  await writeOnOrder(outside);`}
   await Order.update({
     id, revision: (order.revision || 0) + 1, first_confirmed_at: order.first_confirmed_at || new Date().toISOString(),
     delivered: progressOf(confirmed.map(({ line, next }) => ({ ...line, ...next }))),

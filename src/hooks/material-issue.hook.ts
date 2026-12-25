@@ -1,5 +1,6 @@
 import { P } from '@objectstack/spec';
 import { defineHook } from '@objectstack/spec/data';
+import { SENT_ISSUE_REFUSALS } from '../outside/sending.js';
 import { MATERIAL_ISSUE, MOVED_LINE_WRITTEN_BY_HAND, draftOnly, lineOfDraft } from '../posting/drafts.js';
 import { refusals } from '../posting/refusals.js';
 import { issueAsSaved, issueLineAsSaved } from '../production/issues-as-saved.js';
@@ -11,7 +12,7 @@ export const KeepIssueWithDraft = defineHook({
   object: 'erp_material_issue',
   events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
   condition: P`previous != null || record.posted_at == null`, // not one of the demo company that was posted long ago
-  refusals: refusals('JUST_POSTED', 'WORK_ORDER_NOT_RELEASED'),
+  refusals: refusals('JUST_POSTED', 'WORK_ORDER_NOT_RELEASED', ...SENT_ISSUE_REFUSALS),
   runAs: 'system', // the status is read-only for a person
   body: { language: 'js', source: draftOnly(MATERIAL_ISSUE) + issueAsSaved, capabilities: ['api.read', 'api.write'], timeoutMs: 5_000 },
 });
