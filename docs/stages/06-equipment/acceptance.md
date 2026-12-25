@@ -7,10 +7,12 @@ of production to that of maintenance, in `test/oracle/maintenance.ts`.
 
 **Result: passed on `9c32334`, but not to be released on ObjectStack 19.0.0.** Every example gives the calculated answer, over the REST
 interface and on the screens. A year of plans gives the 114 jobs of the calendar kept by hand, and twenty reports at once give one standstill.
-What holds the release is the platform's fault that holds stage 1 too: `1.05` typed into a table of lines is stored as `15`, here in the
-parts of a plan and of a job. It is repaired in [objectstack#45072](https://github.com/objectstack-ai/objectstack/pull/45072), which no
-published version contains yet. Check 10 is repeated when `main` runs on one that does
-([#129](https://github.com/objectstack-ai/hoterp/issues/129)).
+What holds a release on 19.0.0 is the platform's fault that held stage 1 too: `1.05` typed into a table of lines is stored as `15`, here in the
+parts of a plan and of a job.
+
+**On the platform's next version that fault is gone.** Check 10 was repeated on `0.0.0-next-20261225025254`, with the repair
+[objectstack#45072](https://github.com/objectstack-ai/objectstack/pull/45072), and passed. HotERP was at `4d1d900`, the branch of
+[#275](https://github.com/objectstack-ai/hoterp/pull/275). The other checks were not repeated on that version.
 
 One target of speed is missed: a check that makes 200 jobs may take 60 seconds. On one server in Docker it took 63 to 65, and 78 to 85 when the
 jobs are overdue as soon as they are made ([#264](https://github.com/objectstack-ai/hoterp/issues/264)). **Finish** and **Report a Fault** stay
@@ -19,7 +21,8 @@ within their second, but the slowest **Finish** of 25 did not.
 - **Commit:** `9c32334f287f5d4caff731a7e32746997934e3ff`, on ObjectStack 19.0.0. The demo company was looked at again on `718943d`. Between the
   two nothing changed in equipment, neither in the app nor in its manual pages.
 - **Days:** 2026-12-24, and the first hour of 2026-12-25, UTC. After the review, on 2026-12-25 at 04:30, the two scripts whose outputs had not
-  been kept (`p1.mjs`, `early.cjs`) ran again on the same build, and check 13 was read again with a script.
+  been kept (`p1.mjs`, `early.cjs`) ran again on the same build, and check 13 was read again with a script. At 05:40 check 10 was
+  repeated on the platform's next version.
 - **Part 6E-2**, maintenance by meter, is not in this record. SAW and VAN are machines without a meter here.
 - **Design and examples** are those of `9c32334`. Since then rule 157 says something new about a job that is made early and whose plan is then made
   shorter (EX-06-81 and 83). That comes with 6E-2 and is accepted there. The words of rules 161 and 167 changed too; the answers used here are
@@ -38,7 +41,7 @@ within their second, but the slowest **Finish** of 25 did not.
 | 7 | Many at once | passed | EX-06-36: twenty reports, five times, 20 repairs and one standstill each time. EX-06-28: twenty press **Finish**, five times, one succeeds and 19 are told. EX-06-53 to 55, up to twenty times: one job, one draft, and never an inactive machine with an unfinished job. EX-06-10: 200 plans on one server and on three, 200 jobs with 1,600 steps and 400 parts, 200 notices, none twice. Those jobs were overdue at once, and the check took 80 and 123 seconds on one server and 66 on three; that was under libfaketime, which makes the server slower, and is no measurement. [Output](acceptance/output/07-many-at-once.txt) |
 | 8 | Speed | **one target missed, one met in the middle only** | 200 jobs in one check on one server in Docker, and the slowest **Finish**. See [below](#speed). [Output](acceptance/output/08-speed.txt) |
 | 9 | Import | passed | The files of the manual page *The First Machines*, in its order, through the screens: groups, machines, plans, steps, parts, and the plans again. Each was taken as the page says. EX-06-65, two plans of one name, and the file of 101 steps of EX-06-66, where the last row is refused with the limit. [Output](acceptance/output/09-imports.txt) |
-| 10 | Numbers typed key by key | **failed on 19.0.0**, the platform's | 1.05, 0.05 and 10.005 typed as a person does, then read from the database. In the table of parts of a plan, of a job and in the lines of a receipt they are stored as 15, 5 and 1005, without an error, at the size of a computer; on a plan and a job also at that of a phone. In the form that **New** opens beside *Parts*, and in *Hours Worked*, 1.05 is stored as 1.05. [Output](acceptance/output/10-typed-key-by-key.txt), [picture](acceptance/pictures/typed-1.05-in-the-parts-of-a-plan.jpg) |
+| 10 | Numbers typed key by key | **failed on 19.0.0**, the platform's; **passed on its next version** | 1.05, 0.05 and 10.005 typed as a person does, then read from the database. In the table of parts of a plan, of a job and in the lines of a receipt they are stored as 15, 5 and 1005, without an error, at the size of a computer; on a plan and a job also at that of a phone. In the form that **New** opens beside *Parts*, and in *Hours Worked*, 1.05 is stored as 1.05. [Output](acceptance/output/10-typed-key-by-key.txt), [picture](acceptance/pictures/typed-1.05-in-the-parts-of-a-plan.jpg). On `0.0.0-next-20261225025254` every one of these places stores 1.05, 0.05 and 10.005, on a computer and at the size of a phone, and so does a saved line that is typed over: [picture](acceptance/pictures/typed-1.05-on-the-next-version.jpg) |
 | 11 | The demo company | passed, one finding | Ten machines, 17 plans and 40 jobs in every state. The lists, the calendar, *Coming Up*, the overview and three reports show something sensible. But nobody in it holds a position of maintenance, the four reports of parts are empty, and no standstill names its job ([#265](https://github.com/objectstack-ai/hoterp/issues/265)). [Output](acceptance/output/11-demo-company.txt), [calendar](acceptance/pictures/calendar-of-the-demo-company.jpg) |
 | 12 | The manual | passed | The seven pages beside the screens, on a computer and at the size of a phone, and the main screens in Simplified Chinese. One word is wrong, *Files* for *Attachments* ([#267](https://github.com/objectstack-ai/hoterp/issues/267)). [Output](acceptance/output/12-manual-beside-the-screens.txt), [phone](acceptance/pictures/on-a-phone.jpg), [job sheet](acceptance/pictures/job-sheet.jpg), [Chinese](acceptance/pictures/my-jobs-in-chinese.jpg) |
 | 13 | At the end | passed | On hand is the sum of the ledger in the installations that moved stock. No plan has two unfinished jobs, and no machine has two standstills that overlap, among the 1,672 jobs of the examples and in every other installation. [Output](acceptance/output/13-on-hand-and-ledger.txt) |
@@ -68,8 +71,8 @@ Without a target, but slow: an import saves about five steps of plans a second.
 
 | Issue | What is left | Waits for |
 |---|---|---|
-| [objectstack#45072](https://github.com/objectstack-ai/objectstack/pull/45072) | `1.05` typed into a table of lines is stored as `15`. **Holds the release** | a version of the platform |
-| [objectstack#44936](https://github.com/objectstack-ai/objectstack/issues/44936) | A line that is added in **Edit** before the saved lines have loaded disappears. Seen here on the steps of a plan ([output](acceptance/output/12-line-entered-early.txt)). Closed there, not in 19.0.0 | a version of the platform |
+| [objectstack#45072](https://github.com/objectstack-ai/objectstack/pull/45072) | `1.05` typed into a table of lines is stored as `15`. **Holds a release on 19.0.0.** Repaired in the next version: check 10 passed there | an official version of the platform |
+| [objectstack#44936](https://github.com/objectstack-ai/objectstack/issues/44936) | A line that is added in **Edit** before the saved lines have loaded disappears. Seen here on the steps of a plan ([output](acceptance/output/12-line-entered-early.txt)). Closed there, not in 19.0.0. In the next version **Add line** waits for the saved lines, and the new one stays | an official version of the platform |
 | [#264](https://github.com/objectstack-ai/hoterp/issues/264) | 200 jobs in one check take 63 to 65 seconds on one server in Docker, and 78 to 85 when they are overdue at once | HotERP |
 | [#265](https://github.com/objectstack-ai/hoterp/issues/265) | Nobody in the demo company can do maintenance, and four of its reports are empty | HotERP |
 | [#266](https://github.com/objectstack-ai/hoterp/issues/266) | The owner can delete a job that is not finished | HotERP |
@@ -91,6 +94,7 @@ servers, where the rows of the notices were counted and not what a person sees; 
 | Six more from the same image, each with a database of its own | Examples and roles, screens, New York, import, a year, volume. PostgreSQL 17.12, 4 CPUs, 15 GB |
 | One without a container | The second row of the speed table |
 | `pnpm dev` | The demo company |
+| The next version, a new database, without a container because there is no image of a `next` version | Check 10 again |
 
 **The clock.** Jobs come once an hour, at a quarter past. The server's clock was set, and the check then ran by itself. In check 4 it jumped from
 day to day. In a first try it jumped while a check was still running, which ended that check, and those jobs came a day late; the run in
@@ -109,5 +113,6 @@ and who may write the fields that belong to the system. All was as the design sa
 
 **A can.** NEW-I speaks of a can of 0.425 kg. The list of units has no can, so a bottle that holds as much was used.
 
-The [scripts](acceptance/scripts/) are kept as they were used; `end.sh` and `speed-runs.sql` were written after the review. The twelve new
+The [scripts](acceptance/scripts/) are kept as they were used; `end.sh`, `speed-runs.sql`, `retype.cjs` and
+`early2.cjs` were written after the review. The twelve new
 examples, NEW-A to NEW-L, are EX-06-84 to 95 of [`examples.md`](examples.md) now, in the same order.
