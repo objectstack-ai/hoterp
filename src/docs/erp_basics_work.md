@@ -31,7 +31,7 @@ Three things hold for all of it:
 
 | Step | Who | What happens |
 |---|---|---|
-| 1. Take the order | Sales | [Enter the sales order](./erp_orders_confirming.md). The [price](./erp_orders_prices.md) comes from the price list. As long as it is a draft, it prints as an offer. |
+| 1. Take the order | Sales | [Enter the sales order](./erp_orders_confirming.md). The [price](./erp_orders_prices.md) comes from the price list. Until it is confirmed for the first time, it prints as an offer. |
 | 2. Confirm | Sales | Press **Confirm**. What is free in stock is [reserved](./erp_orders_reserving.md) for the order. |
 | 3. Get what is missing | Sales | Press [**Request What Is Missing**](./erp_orders_requests.md), check the draft and press **Submit**. Purchasing orders it. What is planned by need is left out, because the plan suggests what to order or make of it. |
 | 4. Deliver | Stock Clerk | Press [**Deliver**](./erp_orders_delivering.md), print the picking slip, fetch the goods and [post the delivery](./erp_orders_goods.md). Then print the delivery note. |
