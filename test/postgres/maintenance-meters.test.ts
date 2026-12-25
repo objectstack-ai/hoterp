@@ -157,7 +157,7 @@ describe('Meters that several people read at once', () => {
       expect(left.some(({ new_meter }) => new_meter), `round ${round}: ${back.message}`).toBe(!back.ok);
       expect(left.filter(({ value }) => value === 510)).toHaveLength(back.ok ? 0 : 1);
     }
-  }, 120_000);
+  }, 240_000); // 73 to 84 seconds on GitHub on the platform's next version, and over 120 on a slow machine
 
   it('two people copy a plan to the same machines, chosen the other way round', async () => {
     const machines: string[] = [];
