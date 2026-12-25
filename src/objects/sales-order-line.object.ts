@@ -40,7 +40,7 @@ export const SalesOrderLine = ObjectSchema.create({
         { name: 'tax_rate', width: 120, autofill: false },
       ],
       relatedListTitle: 'Lines',
-      relatedListColumns: ['line_number', 'item', 'quantity', 'open_quantity', 'reserved_quantity', 'promised_on', 'price', 'amount'],
+      relatedListColumns: ['line_number', 'item', 'quantity', 'open_quantity', 'reserved_quantity', 'promised_on', 'price', 'tax_rate', 'amount'],
     },
     customer: partyOfLine('Customer'),
     ...orderedItem(),

@@ -133,7 +133,7 @@ describe('Who may do what', () => {
     },
   };
   /** A link to a page. Whoever may read the document may print it, and the page shows them what they may read. */
-  const LINKS = ['erp_print_count', 'erp_print_movement'];
+  const LINKS = ['erp_print_count', 'erp_print_deposit_request', 'erp_print_movement'];
   const transfer = { type: 'transfer' as const, from: 'MAIN', to: 'SHOP', lines: [{ item: 'DESK', quantity: 1 }] };
 
   it('names every button of the app, but those of orders, of production, of maintenance and of money: buttons.test.ts in test/orders, test/making, test/equipment and test/money', () => {
