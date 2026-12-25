@@ -183,16 +183,39 @@ describe('Sharing out what has become free', () => {
     expect(await room.reserved(first, second)).toEqual([3, 1]);
   });
 
+  it('serves more lines than it takes at once in the same order, also when the first of them cannot be written', async () => {
+    // Entered latest first, so that the order in which they are read is not the order of rule 43.
+    const desks: { line: string }[] = [];
+    for (let days = 12; days > 0; days--) desks.unshift(await room.promised(1, day(days)));
+    const { lines } = await room.confirmed('sales', { with: 'SOUTH', lines: Array.from({ length: 5 }, () => ({ item: 'OIL', quantity: 1, promised_on: day(0) })) });
+    await room.receive('MAIN', [{ item: 'DESK', quantity: 10 }, { item: 'OIL', quantity: 5 }]);
+    const engine = room.stack.kernel.getService<any>('objectql');
+    const update = engine.update;
+    const broken = vi.spyOn(engine, 'update').mockImplementation(function (this: unknown, ...given: any[]) {
+      if (given[1]?.id === lines[0]) throw new Error('the disk is full');
+      return update.apply(engine, given);
+    });
+    try {
+      await expect(room.shareOut(true)).rejects.toThrow('the disk is full');
+    } finally {
+      broken.mockRestore();
+    }
+    expect(await room.reserved(...desks)).toEqual([...Array(10).fill(1), 0, 0]);
+    expect(await room.reserved(...lines.map((line) => ({ line })))).toEqual(Array(5).fill(0));
+    await room.shareOut(true);
+    expect(await room.reserved(...lines.map((line) => ({ line })))).toEqual(Array(5).fill(1));
+  });
+
   it('looks again when it is through, and gives out what has come in meanwhile', async () => {
     const [desk, oil] = [await room.sold(3), await room.sold(1, { lines: [{ item: 'OIL', quantity: 2 }] })];
     await room.desks(3);
     const engine = room.stack.kernel.getService<any>('objectql');
-    const find = engine.find;
+    const aggregate = engine.aggregate;
     let looked = 0;
-    const watched = vi.spyOn(engine, 'find').mockImplementation(async function (this: unknown, ...given: any[]) {
+    const watched = vi.spyOn(engine, 'aggregate').mockImplementation(async function (this: unknown, ...given: any[]) {
       // What the job asks for when it begins a round.
       if (given[0] === 'erp_sales_order_line' && given[1]?.where?.open_quantity && ++looked === 2) await room.receive('MAIN', [{ item: 'OIL', quantity: 2 }]);
-      return find.apply(engine, given);
+      return aggregate.apply(engine, given);
     });
     try {
       await room.shareOut();
