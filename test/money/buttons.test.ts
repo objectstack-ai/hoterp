@@ -7,7 +7,9 @@ import { ASKED, PRESSED } from './who-may-press';
 const actions = new Map(config.actions!.map((action) => [action.name, action]));
 const bodyOf = (name: string) => (actions.get(name)?.body as { source: string } | undefined)?.source ?? '';
 /** Buttons that a later card writes. What they do is tested there; here, that they say so. */
-const EMPTY = Object.keys(PRESSED).filter((name) => bodyOf(name).includes('NOT_BUILT_YET'));
+const EMPTY = Object.keys(PRESSED).filter((name) => /throw \{ code: 'NOT_BUILT_YET' \};\s*$/.test(bodyOf(name)));
+/** Links to a page. Whoever may read the document may print it, and the page shows them what they may read. */
+const LINKS = Object.keys(PRESSED).filter((name) => actions.get(name)?.type === 'url');
 
 describe('The buttons of bills and payments', () => {
   let office: AccountsOffice;
@@ -62,7 +64,7 @@ describe('The buttons of bills and payments', () => {
 
   it('are all named here', () => {
     const objects = /^erp_(sales_bill|purchase_bill|customer_payment|supplier_payment|receivable|payable)/;
-    const theirs = [...actions.values()].filter(({ name, objectName }) => objects.test(objectName!) || /^erp_(bill|credit)_(?!of_materials)|_statement$|_deposit_request$|_approve_credit$/.test(name));
+    const theirs = [...actions.values()].filter(({ name, objectName }) => objects.test(objectName!) || /^erp_(bill|credit|settle)_(?!of_materials)|_statement$|_deposit_request$|_approve_credit$/.test(name));
     expect(theirs.map(({ name }) => name).sort()).toEqual(Object.keys(PRESSED).sort());
   });
 
@@ -77,7 +79,7 @@ describe('The buttons of bills and payments', () => {
     for (const name of offered) expect(actions.get(name)!.ai, name).toMatchObject({ requiresConfirmation: true });
   });
 
-  it.each(Object.keys(PRESSED))('%s is refused to whoever may not press it', async (name) => {
+  it.each(Object.keys(PRESSED).filter((name) => !LINKS.includes(name)))('%s is refused to whoever may not press it', async (name) => {
     for (const role of Object.keys(PERMISSION_SETS) as Role[]) {
       if (PRESSED[name].may.includes(role)) continue;
       const answer = await press(name, role);

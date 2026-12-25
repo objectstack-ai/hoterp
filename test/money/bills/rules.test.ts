@@ -1,0 +1,346 @@
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { day } from '../../fixtures/stock-company';
+import { openBilling, type Billing } from './acts';
+
+/** What docs/stages/03/design.md says of bills to customers beside its examples: what is refused and why, and that whatever is refused writes nothing. */
+describe('Bills to customers, refused and allowed', () => {
+  let office: Billing;
+  beforeAll(async () => {
+    office = await openBilling();
+  });
+  afterAll(() => office?.close());
+  beforeEach(() => office.empty());
+  afterEach(async () => {
+    await office.billsAddUp();
+    await office.ordersAddUp();
+  });
+
+  /** An order of DESK of which so many were delivered. */
+  const sold = async (quantity = 5, others: Record<string, unknown> = {}, on?: string) => {
+    const order = await office.ordered({ lines: [{ item: 'DESK', quantity: 10, price: 180 }], ...others });
+    if (quantity) await office.delivered(order.lines[0], quantity, { ...(on ? { date: on } : {}), with: String(others.with ?? 'NORTH') });
+    return order;
+  };
+  /** What a movement brought to a customer without an order. */
+  const given = async (customer = 'NORTH', quantity = 3) => {
+    await office.desks(quantity);
+    return office.issue('MAIN', [{ item: 'DESK', quantity }], { customer: office.idOf(customer) });
+  };
+  /** Enters the price of the one line. */
+  const at = async (price: number, [draft]: { id: string }[]) => {
+    const [line] = await office.billLines(draft);
+    expect(await office.editBillLine(line.id, { price })).toMatchObject({ ok: true });
+    return draft;
+  };
+  /** Posting is refused for this reason, and leaves a draft that nobody owes. */
+  const refused = async (bill: { id: string }, reason: string | RegExp, by: 'accounts' | 'accountsManager' = 'accounts') => {
+    const before = await office.rows('erp_receivable');
+    const answer = await office.postBill(bill, by);
+    expect(answer).toMatchObject({ status: 409, code: 'BILL_NOT_POSTED' });
+    if (typeof reason === 'string') expect(answer.message).toContain(reason);
+    else expect(answer.message).toMatch(reason);
+    expect((await office.head(bill)).status).toBe('draft');
+    expect(await office.rows('erp_receivable')).toEqual(before);
+  };
+
+  describe('Post', () => {
+    it('names every line that is wrong, and why', async () => {
+      const [order, south, draft] = [await sold(), await sold(2, { with: 'SOUTH' }), await office.draftOrder('sales', { with: 'NORTH', lines: [{ item: 'DESK', quantity: 1, price: 180 }] })];
+      const goods = await given('SOUTH');
+      const { id: closed } = await office.create('accountsManager', 'erp_bill_category', { name: 'Old', active: false });
+      const freight = office.idOf('Freight');
+      const wrong = [
+        [{ category: null, price: 5 }, /choose a category/],
+        [{ price: undefined }, /enter a price/],
+        [{ category: closed, price: 5 }, /the category is inactive/],
+        [{ order_line: south.lines[0], quantity: 1 }, /SO-\d+ is an order of South, and SB-\d+ is for North/],
+        [{ movement_line: goods.lines[0], quantity: 1, price: 5 }, /SM-\d+ is of South, and SB-\d+ is for North/],
+        [{ order_line: draft.lines[0], quantity: 1 }, /SO-\d+ has not been confirmed yet/],
+        [{ order_line: order.lines[0], quantity: 1, category: freight }, /it names goods and a category/],
+      ] as const;
+      // A refusal names a few lines and says how many more there are, so they come by twos after a line that is right.
+      for (let i = 0; i < wrong.length; i += 2) {
+        const some = wrong.slice(i, i + 2);
+        const bill = await office.draftSalesBill({ lines: [{ price: 5 }, ...some.map(([line]) => line)] });
+        for (const [n, [, why]] of some.entries()) await refused(bill, new RegExp(`Line ${n + 2}: ${why.source}`));
+      }
+    });
+
+    it('waits for an order that is being changed, and refuses one in another currency', async () => {
+      const order = await sold();
+      const [draft] = await office.made(office.bill(order));
+      await office.did('sales', 'reopen', order);
+      await refused(draft, `${order.number} is being changed`);
+      await office.did('sales', 'confirm', order);
+      await office.exchange('EUR', 0.9, day(-9));
+      const inEuro = await office.draftSalesBill({ currency: 'EUR', lines: [{ order_line: order.lines[0], quantity: 1 }] });
+      await refused(inEuro, `${order.number} is in USD, and ${(await office.head(inEuro)).bill_number} is in EUR`);
+      await office.posted(draft);
+    });
+
+    it('takes an order that was closed with a part delivered', async () => {
+      const order = await sold(4);
+      await office.did('sales', 'close', order);
+      expect(await office.sums(await office.billed(order))).toEqual([720, 0, 720]);
+    });
+
+    it('refuses goods whose movement was reversed after the draft was made', async () => {
+      const movement = await given();
+      const [draft] = await office.made(office.billGoods(movement));
+      expect(await office.press('erp_stock_movement', 'erp_reverse_movement', movement.id, 'manager')).toMatchObject({ ok: true });
+      await refused(draft, /Line 1: SM-\d+ is not a posted sale or purchase/);
+    });
+
+    it('refuses a total below zero, and a bill without lines', async () => {
+      const bill = await office.draftSalesBill({ lines: [{ quantity: -1, price: 5 }] });
+      await refused(bill, 'never below zero');
+      const nothing = await office.draftSalesBill({});
+      expect(await office.postBill(nothing)).toMatchObject({ ok: false, code: 'NO_LINES' });
+    });
+
+    it('is not for a day that has not come, and not without a rate of its currency', async () => {
+      const bill = await office.draftSalesBill({ lines: [{ price: 5 }], bill_date: day(1) });
+      expect(await office.postBill(bill)).toMatchObject({ ok: false, code: 'DATE_IN_FUTURE' });
+      expect(await office.editBill(bill, { bill_date: day() })).toMatchObject({ ok: true });
+      await office.posted(bill);
+      expect(await office.postBill(bill)).toMatchObject({ status: 409, code: 'ALREADY_POSTED' });
+      expect(await office.openItems()).toHaveLength(1);
+    });
+
+    it('of ticked bills posts each by itself, so one that is refused holds up no other', async () => {
+      const [good, bad, opening] = [
+        await office.draftSalesBill({ lines: [{ price: 5 }] }), await office.draftSalesBill({ lines: [{ quantity: -1, price: 5 }] }), await office.draftSalesBill({ kind: 'opening', opening_amount: 100 }),
+      ];
+      const ids = [good, bad, opening].map(({ id }) => id);
+      const answer = await office.pressTicked('erp_sales_bill', 'erp_post_sales_bill', ids, 'accounts');
+      expect(answer).toMatchObject({ ok: true, data: { succeeded: [good.id] } });
+      expect(answer.data.failed).toEqual([
+        { id: bad.id, message: 'Not posted. Open it and press Post there: it says what to correct.' },
+        { id: opening.id, message: 'Only the accounts manager posts an opening item, or what was settled outside.' },
+      ]);
+      expect((await office.rows('erp_sales_bill')).map(({ id, status }) => [id, status]).sort()).toEqual([[good.id, 'posted'], [bad.id, 'draft'], [opening.id, 'draft']].sort());
+      expect(await office.pressTicked('erp_sales_bill', 'erp_post_sales_bill', [good.id, opening.id], 'accountsManager')).toMatchObject({
+        ok: true, data: { succeeded: [opening.id], failed: [{ id: good.id, message: 'Nothing to post: it is not a draft, or not any more.' }] },
+      });
+      expect(await office.owes()).toBe(105);
+    });
+
+    it('leaves a bill that nobody can change or delete', async () => {
+      const bill = await office.posted(await office.draftSalesBill({ lines: [{ price: 5 }] }));
+      const [line] = await office.billLines(bill);
+      for (const answer of [
+        await office.editBill(bill, { note: 'Later' }, 'accountsManager'), await office.editBillLine(line.id, { price: 6 }, 'accountsManager'),
+        await office.addBillLine(bill, { category: office.idOf('Freight'), quantity: 1, price: 1 }, 'accountsManager'),
+        await office.call('accountsManager', 'DELETE', `/data/erp_sales_bill/${bill.id}`), await office.call('accountsManager', 'DELETE', `/data/erp_sales_bill_line/${line.id}`),
+      ]) expect(answer).toMatchObject({ ok: false, status: 409 });
+      expect(await office.sums(bill)).toEqual([5, 0, 5]);
+    });
+  });
+
+  describe('Bill', () => {
+    it('leaves out what a draft holds and says so', async () => {
+      const order = await sold();
+      const [draft] = await office.made(office.bill(order));
+      const again = await office.bill(order);
+      expect(again).toMatchObject({ status: 409, code: 'NOTHING_TO_BILL' });
+      expect(again.message).toContain((await office.head(draft)).bill_number);
+      await office.delivered(order.lines[0], 2);
+      const [more] = await office.made(office.bill(order.lines));
+      expect(await office.lines(more)).toEqual([[2, 'H87', 180, 360]]);
+    });
+
+    it('makes one draft for each customer and currency, of lines that are ticked', async () => {
+      const [north, south] = [await sold(1), await sold(2, { with: 'SOUTH' })];
+      const drafts = await office.made(office.bill([...north.lines, ...south.lines]));
+      expect(drafts).toHaveLength(2);
+      const heads = await Promise.all(drafts.map(office.head));
+      expect(heads.map(({ customer, total }) => [office.codeOf(customer), Number(total)]).sort()).toEqual([['NORTH', 180], ['SOUTH', 360]]);
+    });
+  });
+
+  describe('Settled Outside', () => {
+    it('is posted by the accounts manager only, with a note, and is not to bill any more', async () => {
+      const order = await sold(4);
+      expect(await office.settle(order.lines, '  ')).toMatchObject({ ok: false });
+      expect(await office.settle(order.lines, 'Old system', 'accounts')).toMatchObject({ status: 403 });
+      const [draft] = await office.made(office.settle(order.lines));
+      expect(await office.head(draft)).toMatchObject({ kind: 'settled_outside', note: 'Billed in the old system.', due_date: null });
+      expect(await office.postBill(draft)).toMatchObject({ status: 403, code: 'MONEY_FOR_MANAGER' });
+      await office.posted(draft, 'accountsManager');
+      expect(await office.progress(order.lines[0])).toEqual({ billed: 4, to_bill: 0 });
+      expect(await office.openItems()).toEqual([]);
+      expect(await office.bill(order)).toMatchObject({ code: 'NOTHING_TO_BILL' });
+    });
+
+    it('may carry another amount than the order, and zero for a gift', async () => {
+      const order = await sold(4);
+      const [draft] = await office.made(office.settle(order.lines, 'A gift'));
+      const [line] = await office.billLines(draft);
+      expect(await office.editBillLine(line.id, { price: 0 })).toMatchObject({ ok: true });
+      await office.posted(draft, 'accountsManager');
+      expect(await office.lines(draft)).toEqual([[4, 'H87', 0, 0]]);
+    });
+
+    it('holds goods only, and no more than was delivered', async () => {
+      const order = await sold(4);
+      const [draft] = await office.made(office.settle(order.lines));
+      const [line] = await office.billLines(draft);
+      expect(await office.editBillLine(line.id, { quantity: 5 })).toMatchObject({ ok: true });
+      await refused(draft, '5 DESK are too many. 4 have been delivered', 'accountsManager');
+      expect(await office.editBillLine(line.id, { quantity: 4 })).toMatchObject({ ok: true });
+      expect(await office.addBillLine(draft, { category: office.idOf('Freight'), quantity: 1, price: 1 })).toMatchObject({ ok: true });
+      await refused(draft, 'only goods are settled outside', 'accountsManager');
+      expect(await office.editBill(draft, { note: null })).toMatchObject({ ok: true });
+      await refused(draft, 'Write in the note', 'accountsManager');
+    });
+
+    it('takes goods that were sold without an order', async () => {
+      const movement = await given();
+      const answer = await office.pressTicked('erp_stock_movement_line', 'erp_settle_sold_lines', movement.lines, 'accountsManager', { note: 'Old system' });
+      await office.posted(await at(150, await office.made(Promise.resolve(answer))), 'accountsManager');
+      expect(await office.progress(movement.lines[0], 'erp_stock_movement_line')).toEqual({ billed: 3, to_bill: 0 });
+    });
+  });
+
+  describe('Opening', () => {
+    it('has an amount and no lines, and is posted by the accounts manager', async () => {
+      const bill = await office.draftSalesBill({ kind: 'opening', opening_amount: 100, due_date: day(-20) });
+      expect(await office.postBill(bill)).toMatchObject({ status: 403, code: 'MONEY_FOR_MANAGER' });
+      expect(await office.addBillLine(bill, { category: office.idOf('Freight'), quantity: 1, price: 1 })).toMatchObject({ ok: true });
+      await refused(bill, 'no lines', 'accountsManager');
+      const none = await office.draftSalesBill({ kind: 'opening', opening_amount: 0 });
+      await refused(none, 'cannot be zero', 'accountsManager');
+    });
+  });
+
+  describe('The due date', () => {
+    const of = async (bill: { id: string }) => {
+      const [item] = await office.rows('erp_receivable', { source_record: bill.id });
+      return [(await office.head(bill)).due_date, item.due_date].map((date) => String(date).slice(0, 10));
+    };
+    const change = (bill: { id: string }, due_date: string, by: 'accounts' | 'sales' = 'accounts') => office.press('erp_sales_bill', 'erp_change_sales_bill_due_date', bill.id, by, { due_date });
+
+    it('of a posted bill changes on the bill and on what is open, and nothing else does', async () => {
+      const bill = await office.draftSalesBill({ lines: [{ price: 5 }], bill_date: day(-3) });
+      expect(await change(bill, day(5))).toMatchObject({ status: 409, code: 'NOT_POSTED' });
+      await office.posted(bill);
+      const { due_date: _, updated_at: _at, updated_by: _by, ...before } = await office.head(bill);
+      expect(await change(bill, day(5), 'sales')).toMatchObject({ status: 403 });
+      expect(await change(bill, day(-4))).toMatchObject({ ok: false, code: 'DUE_BEFORE_BILL' });
+      expect(await change(bill, day(5))).toMatchObject({ ok: true });
+      expect(await of(bill)).toEqual([day(5), day(5)]);
+      expect(await office.head(bill)).toMatchObject(before);
+    });
+
+    it('of an opening item may lie before its date', async () => {
+      const bill = await office.posted(await office.draftSalesBill({ kind: 'opening', opening_amount: 100, due_date: day(-20) }), 'accountsManager');
+      expect(await change(bill, day(-30))).toMatchObject({ ok: true });
+      expect(await of(bill)).toEqual([day(-30), day(-30)]);
+    });
+
+    it('is not on what the customer does not owe, or not any more', async () => {
+      const below = await office.posted(await office.draftSalesBill({ kind: 'opening', opening_amount: -100 }), 'accountsManager');
+      expect(await change(below, day(5))).toMatchObject({ status: 409, code: 'NO_DUE_DATE' });
+      const bill = await office.posted(await office.draftSalesBill({ lines: [{ price: 5 }] }));
+      await office.reversed(bill);
+      expect(await change(bill, day(5))).toMatchObject({ status: 409, code: 'ALREADY_REVERSED' });
+    });
+  });
+
+  describe('Reverse', () => {
+    it('is dated from the day of the bill to today', async () => {
+      const bill = await office.posted(await office.draftSalesBill({ lines: [{ price: 5 }], bill_date: day(-3) }));
+      expect(await office.reverseBill(bill, day(-4))).toMatchObject({ ok: false, code: 'REVERSED_TOO_EARLY' });
+      expect(await office.reverseBill(bill, day(1))).toMatchObject({ ok: false, code: 'DATE_IN_FUTURE' });
+      const reversal = await office.reversed(bill, day(-3));
+      expect(await office.head(reversal)).toMatchObject({ status: 'reversal', reverses: bill.id, kind: 'bill' });
+      expect((await office.rows('erp_receivable_entry')).map(({ entry_date }) => String(entry_date).slice(0, 10))).toEqual(Array(4).fill(day(-3)));
+      expect(await office.owes()).toBe(0);
+    });
+
+    it('is once, not of a draft and not of a reversal, and by the accounts manager', async () => {
+      const bill = await office.draftSalesBill({ lines: [{ price: 5 }] });
+      expect(await office.reverseBill(bill)).toMatchObject({ status: 409, code: 'NOT_POSTED' });
+      await office.posted(bill);
+      expect(await office.reverseBill(bill, undefined, 'accounts')).toMatchObject({ status: 403 });
+      const reversal = await office.reversed(bill);
+      expect(await office.reverseBill(bill)).toMatchObject({ status: 409, code: 'ALREADY_REVERSED' });
+      expect(await office.reverseBill(reversal)).toMatchObject({ status: 409, code: 'IS_A_REVERSAL' });
+    });
+
+    it('waits for an order that is being changed', async () => {
+      const order = await sold();
+      const bill = await office.billed(order);
+      await office.did('sales', 'reopen', order);
+      const answer = await office.reverseBill(bill);
+      expect(answer).toMatchObject({ status: 409, code: 'BILL_NOT_REVERSED' });
+      expect(answer.message).toContain(`${order.number} is being changed`);
+      await office.did('sales', 'confirm', order);
+      await office.reversed(bill);
+      expect(await office.progress(order.lines[0])).toEqual({ billed: 0, to_bill: 5 });
+    });
+
+    it('of what was settled outside gives the goods back to bill', async () => {
+      const order = await sold(4);
+      const draft = await office.posted((await office.made(office.settle(order.lines)))[0], 'accountsManager');
+      await office.reversed(draft);
+      expect(await office.progress(order.lines[0])).toEqual({ billed: 0, to_bill: 4 });
+      expect(await office.sums(await office.billed(order))).toEqual([720, 0, 720]);
+    });
+  });
+
+  describe('What stands behind a bill', () => {
+    it('rule 31: an order line that a bill names is not deleted, whatever the state of the bill', async () => {
+      const order = await office.ordered({ lines: [{ item: 'DESK', quantity: 10, price: 180 }, { item: 'DESK', quantity: 1, price: 180 }] });
+      await office.delivered(order.lines[0], 1);
+      const [draft] = await office.made(office.bill(order));
+      const { bill_number } = await office.head(draft);
+      // A delivery names the line as well, so the bill is what is named only on a line that nothing was delivered of.
+      const [line] = await office.billLines(draft);
+      await office.write('erp_sales_bill_line', { id: line.id, order_line: order.lines[1] });
+      await office.did('sales', 'reopen', order);
+      const answer = await office.call('sales', 'DELETE', `/data/erp_sales_order_line/${order.lines[1]}`);
+      expect(answer).toMatchObject({ ok: false, status: 409 });
+      expect(answer.message).toContain(`is not deleted, because ${bill_number} names it`);
+      expect(await office.call('accounts', 'DELETE', `/data/erp_sales_bill/${draft.id}`)).toMatchObject({ ok: true });
+      expect(await office.call('sales', 'DELETE', `/data/erp_sales_order_line/${order.lines[1]}`)).toMatchObject({ ok: true });
+      await office.did('sales', 'confirm', order);
+    });
+
+    it('rule 40: a delivery is not reversed while its goods are billed', async () => {
+      const order = await sold(0);
+      const [first, second] = [await office.delivered(order.lines[0], 3), await office.delivered(order.lines[0], 2)];
+      await office.billed(order);
+      const answer = await office.reverseGoods('sales', second);
+      expect(answer).toMatchObject({ status: 409, code: 'GOODS_ARE_BILLED' });
+      const [bill] = await office.rows('erp_sales_bill');
+      expect(answer.message).toContain(`DESK is billed with ${bill.bill_number}`);
+      await office.reversed(bill as { id: string });
+      expect(await office.reverseGoods('sales', second)).toMatchObject({ ok: true });
+      expect(await office.sums(await office.billed(order))).toEqual([540, 0, 540]);
+      expect(await office.reverseGoods('sales', first)).toMatchObject({ status: 409, code: 'GOODS_ARE_BILLED' });
+    });
+
+    it('rule 40: nor as of a day on which they were still billed', async () => {
+      const order = await sold(0, { order_date: day(-6) });
+      const delivery = await office.delivered(order.lines[0], 3, { date: day(-5) });
+      const [draft] = await office.made(office.bill(order));
+      expect(await office.editBill(draft, { bill_date: day(-4) })).toMatchObject({ ok: true });
+      await office.reversed(await office.posted(draft), day(-2));
+      const answer = await office.reverseGoods('sales', delivery, { delivery_date: day(-3) });
+      expect(answer).toMatchObject({ status: 409, code: 'GOODS_ARE_BILLED' });
+      expect(await office.reverseGoods('sales', delivery, { delivery_date: day(-2) })).toMatchObject({ ok: true });
+    });
+
+    it('stage 1: a movement with a billed line is not reversed before the bill is', async () => {
+      const movement = await given();
+      const bill = await office.posted(await at(150, await office.made(office.billGoods(movement))));
+      const answer = await office.press('erp_stock_movement', 'erp_reverse_movement', movement.id, 'manager');
+      expect(answer).toMatchObject({ status: 409, code: 'GOODS_ARE_BILLED' });
+      expect(answer.message).toContain((await office.head(bill)).bill_number);
+      await office.reversed(bill);
+      expect(await office.press('erp_stock_movement', 'erp_reverse_movement', movement.id, 'manager')).toMatchObject({ ok: true });
+      expect(await office.progress(movement.lines[0], 'erp_stock_movement_line')).toEqual({ billed: 0, to_bill: 0 });
+    });
+  });
+});
