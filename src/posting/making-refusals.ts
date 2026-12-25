@@ -12,6 +12,8 @@
  *
  * Rules 105, 109, 111, 117, 121, 122 and 123 decide what happens and refuse nothing. Limits that need nothing but the record are on its fields.
  */
+import { SENT_REASONS, SERVICE_REASONS, SUPPLIER_REASONS } from './outside-refusals.js';
+
 const MORE = { message: 'And {{count}} more.' };
 
 export const MAKING_REFUSALS = {
@@ -47,7 +49,7 @@ export const MAKING_REFUSALS = {
   BILL_NOT_ACTIVATED: {
     message: 'Version {{version}} of {{item}} is not activated.',
     status: 409,
-    params: ['item', 'version', 'line', 'material', 'unit', 'lines', 'operations', 'number', 'operation', 'items', 'bills', 'count', 'left', 'plan'],
+    params: ['item', 'version', 'line', 'material', 'unit', 'lines', 'operations', 'number', 'operation', 'items', 'bills', 'count', 'left', 'service', 'plan', 'decimals'],
     reasons: {
       product_inactive: { message: '{{item}} is inactive.' },
       product_unit: { message: 'The base unit of {{item}} has changed since this bill of materials was saved. Save the quantity it makes again.' },
@@ -61,6 +63,7 @@ export const MAKING_REFUSALS = {
       unit_gone: { message: 'Line {{line}}: {{material}} no longer has the unit {{unit}}. Choose another unit.' },
       material_quantity: { message: 'Line {{line}}: {{material}} has changed, and this quantity of it is no longer possible. Enter it again.' },
       operation_elsewhere: { message: 'Line {{line}}: the operation that uses {{material}} belongs to another bill of materials. Choose one of this one, or none.' },
+      ...SERVICE_REASONS,
       operation_not_reported: { message: 'Line {{line}}: {{operation}}, which uses {{material}}, is not reported. Mark it as reported, or choose another operation.' },
       batches: { message: 'Line {{line}}: {{material}} is kept in batches, so it is issued by hand.' },
       // 201 of docs/stages/06-quality/design.md
@@ -161,7 +164,7 @@ export const MAKING_REFUSALS = {
     status: 409,
     params: [
       'document', 'item', 'quantity', 'decimals', 'line', 'material', 'warehouse', 'materials', 'operations', 'number', 'operation', 'work_center', 'before', 'given', 'processed',
-      'good', 'most', 'count', 'orders', 'order', 'other_item', 'plan',
+      'good', 'most', 'count', 'orders', 'order', 'other_item', 'plan', 'service', 'supplier', 'sent',
     ],
     reasons: {
       quantity_zero: { message: 'The quantity of {{item}} must be above zero.' },
@@ -185,10 +188,13 @@ export const MAKING_REFUSALS = {
       work_center_inactive: { message: '{{operation}}: {{work_center}} is inactive. Choose another work center.' },
       // 201 of docs/stages/06-quality/design.md
       plan_inactive: { message: '{{operation}}: the inspection plan {{plan}} is inactive. Choose another plan, or make it active first.' },
+      ...SERVICE_REASONS,
+      ...SUPPLIER_REASONS,
       // 107: an order that was released before, with other operations or another quantity
       operation_reported_on: { message: '{{operation}} has reports, so it has to stay one that is reported.' },
       more_than_given: { message: '{{operation}} has already processed {{processed}}, and {{before}} before it has passed on {{given}}.' },
       more_than_wanted: { message: '{{operation}} has already passed on {{good}}, and with this quantity at most {{most}} are wanted.' },
+      ...SENT_REASONS,
       due_before_start: { message: 'It is due before it starts.' },
       made_for_another_item: { message: 'It makes {{item}}, but line {{line}} of {{order}}, which it is made for, asks for {{other_item}}. Choose something else that it is made for, or nothing.' },
       ring: { message: 'It is made for a material of an order that in the end waits for this one: {{orders}}. Choose something else that it is made for, or nothing.' },
@@ -291,6 +297,8 @@ export const MAKING_REFUSALS = {
       // items: 'GLUE, OIL'
       missing: { message: 'These materials are not in the stock, or are reserved for other orders: {{items}}.' },
       drafts: { message: 'These drafts already hold what is there: {{drafts}}.' },
+      // Rule 274 of docs/stages/05/design.md. items: 'HANGER (20 Coat)'
+      sent: { message: 'These materials go to a supplier, so use Send on the operation: {{items}}.' },
       // Rule 218 of docs/stages/06-quality/design.md
       waiting: { message: 'These materials wait for inspection: {{items}} ({{inspections}}).' },
       held: { message: 'These materials are held: {{items}} ({{holds}}).' },

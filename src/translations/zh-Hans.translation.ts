@@ -45,11 +45,13 @@ export const zhHans: TranslationData = {
         nav_to_order: { label: '待订购' },
         nav_purchase_orders: { label: '采购订单' },
         nav_to_receive: { label: '待收货' },
+        nav_outside_work_purchasing: { label: '外协' },
         nav_receipts: { label: '收货单' },
         nav_supplier_items: { label: '供应商物料' },
         nav_production: { label: '生产' },
         nav_production_home: { label: '概览' },
         nav_to_do: { label: '待办工序' },
+        nav_outside_work_production: { label: '外协' },
         nav_being_worked_on: { label: '进行中' },
         nav_work_orders: { label: '生产工单' },
         nav_short_materials: { label: '缺料' },
@@ -236,7 +238,7 @@ export const zhHans: TranslationData = {
     erp_user_manual: {
       label: 'HotERP 用户手册',
       description: '公司如何用 HotERP 管理库存、采购、销售、生产、计划、质量和设备维护。',
-      groups: { basics: { label: '基本操作' }, setup: { label: '上线与基础资料' }, stock: { label: '库存' }, orders: { label: '采购与销售' }, making: { label: '生产' }, planning: { label: '计划' }, maintenance: { label: '设备与维护' }, quality: { label: '质量' } },
+      groups: { basics: { label: '基本操作' }, setup: { label: '上线与基础资料' }, stock: { label: '库存' }, purchasing: { label: '采购' }, sales: { label: '销售' }, making: { label: '生产' }, planning: { label: '计划' }, maintenance: { label: '设备与维护' }, quality: { label: '质量' } },
     },
   },
   mappings: {

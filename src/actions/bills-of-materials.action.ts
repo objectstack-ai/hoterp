@@ -1,5 +1,6 @@
 import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
+import { SERVICE_FINDINGS } from '../outside/operations.js';
 import { QUANTITIES } from '../posting/quantities.js';
 import { REFUSE_ALL, refusals } from '../posting/refusals.js';
 import { MADE_REFUSAL, MATERIAL_QUANTITY, TAKE_ITEM } from '../production/bills.js';
@@ -40,7 +41,7 @@ const withAny = async (object, field, ids, where = {}) => {
  * It takes the product, and no item below it. So two bills activated at the same moment can make each other's product, which the design accepts (*Order of
  * writes*). ⛔ Whatever follows bills therefore stops at an item that it has already seen.
  */
-const ACTIVATE = `${TICKED}${QUANTITIES}${REFUSE_ALL}${MADE_REFUSAL}${MATERIAL_QUANTITY}${QUALITY_LOCKS}${INACTIVE_PLANS}${BILLS}
+const ACTIVATE = `${TICKED}${QUANTITIES}${REFUSE_ALL}${MADE_REFUSAL}${MATERIAL_QUANTITY}${QUALITY_LOCKS}${INACTIVE_PLANS}${SERVICE_FINDINGS}${BILLS}
 const begun = Date.now();
 if (!ctx.user || !ticked.length) throw { code: 'DOCUMENT_NOT_FOUND' };
 if (!callerMay('erp_keep_bills')) throw { code: 'NOT_ALLOWED' };
@@ -96,7 +97,7 @@ const activate = async (id, item) => {
   const lines = (await every(Line, { bill: id })).sort((a, b) => a.line_number - b.line_number);
   const operations = (await every(Operation, { bill: id })).sort((a, b) => a.operation_number - b.operation_number);
   const circle = await circleOf(item, lines.map((line) => line.item));
-  const items = new Map((await withAny(Item, 'id', [item, ...lines.map((line) => line.item), ...(circle ?? [])])).map((one) => [one.id, one]));
+  const items = new Map((await withAny(Item, 'id', [item, ...lines.map((line) => line.item), ...operations.map(({ service }) => service).filter(Boolean), ...(circle ?? [])])).map((one) => [one.id, one]));
   const last = operations[operations.length - 1];
   const isReported = (operation) => operation.reported || operation.plan || (first && operation === last);
   const found = [];
@@ -110,6 +111,9 @@ const activate = async (id, item) => {
   unless(operations.length <= 50, 'too_many_operations', { operations: String(operations.length) });
   const numbers = operations.map(({ operation_number }) => operation_number);
   for (const number of new Set(numbers.filter((number, i) => numbers.indexOf(number) !== i))) unless(false, 'same_number', { number: String(number) });
+  // Rule 271 of docs/stages/05/design.md.
+  for (const { service, operation_number, name } of operations)
+    if (service) for (const { reason, params } of serviceFindings(operation_number + ' ' + name, items.get(service), product)) unless(false, reason, params);
 
   // Rule 101 once more: an item or a unit may have changed since the line was saved.
   const units = new Map();
@@ -203,8 +207,8 @@ return ctx.api.transaction(async () => {
   const { id } = await Bill.insert({ item, version, makes, may_exceed_percent, note, last_line_number });
   const copies = new Map();
   for (const operation of (await every(Operation, { bill: bill.id })).sort((a, b) => a.operation_number - b.operation_number)) {
-    const { operation_number, name, work_center, setup_minutes, minutes, reported, plan, instructions } = operation;
-    copies.set(operation.id, (await Operation.insert({ bill: id, operation_number, name, work_center, setup_minutes, minutes, reported, plan, instructions })).id);
+    const { operation_number, name, work_center, setup_minutes, minutes, reported, plan, instructions, service } = operation;
+    copies.set(operation.id, (await Operation.insert({ bill: id, operation_number, name, work_center, setup_minutes, minutes, reported, plan, instructions, service })).id);
   }
   const lines = (await every(Line, { bill: bill.id })).sort((a, b) => a.line_number - b.line_number)
     .map(({ line_number, item, quantity, unit, base_unit, waste_percent, how_taken, operation }) => (

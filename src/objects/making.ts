@@ -88,6 +88,20 @@ export const operationFields = {
   // Rules 201 and 210 of docs/stages/06-quality/design.md.
   plan: { ...activePlan, label: 'Inspection Plan', relatedList: false as const, inlineHelpText: 'Its good pieces are inspected by this plan before they go on. Such an operation is always one that is reported. Nothing is inspected by it yet.' },
   instructions: { type: 'textarea' as const, label: 'Instructions', maxLength: 10000 },
+  // Rule 271 of docs/stages/05/design.md: an operation that names one is done outside.
+  service: {
+    type: 'lookup' as const,
+    label: 'Service',
+    reference: 'erp_item',
+    deleteBehavior: 'restrict' as const,
+    descriptionField: 'code',
+    lookupFilters: [
+      { field: 'active', operator: 'eq' as const, value: true },
+      { field: 'kind', operator: 'eq' as const, value: 'service' },
+    ],
+    relatedList: false as const,
+    inlineHelpText: 'Only if a supplier does this operation: the service that is bought for each piece. It is then always reported, and has no minutes.',
+  },
 };
 export const operationValidations = [
   atMostFiveDecimals('setup_minutes', 'The setup minutes of {{ record.name }}: the number'),

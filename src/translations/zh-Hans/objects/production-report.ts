@@ -1,6 +1,6 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
 import { PostProductionReport, ReverseProductionReport, StopWork } from '../../../actions/index.js';
-import { BASE_UNIT, NOTE, POSTED_STATUS, REVERSES, TODAY } from '../making-words.js';
+import { BASE_UNIT, NOTE, POSTED_STATUS, REVERSES, SCRAP_REASONS, TODAY } from '../making-words.js';
 import { refusalsOf } from '../refusals.js';
 import { atMostFiveDecimals } from '../words.js';
 
@@ -18,7 +18,7 @@ export const erp_production_report: ObjectTranslationData = {
     report_date: { label: '日期', help: '实际完成的日期。可以早于今天，不能晚于今天。' },
     good_quantity: { label: '合格数量', help: '转到下一道工序的件数；最后一道工序的合格品入库。' },
     scrapped_quantity: { label: '报废数量', help: '损失的件数。它们同样用掉了用料。' },
-    scrap_reason: { label: '报废原因', options: { material: '用料', machine: '机器', work: '操作', other: '其他' } },
+    scrap_reason: { label: '报废原因', options: SCRAP_REASONS },
     minutes: { label: '分钟数', help: '留空时使用开工以来的时间。' },
     started_at: { label: '开工时间' },
     person: { label: '报工人' },
@@ -26,6 +26,8 @@ export const erp_production_report: ObjectTranslationData = {
     batch_number: { label: '批次号', help: '用于按批次管理的产品的最后一道工序。留空时使用工单号。' },
     batch: { label: '批次', help: '产品入到的批次。' },
     report_anyway: { label: '仍然报工', help: '库存中的用料不够时，有多少扣多少。不够的部分记在工单上，下次报工时扣减。' },
+    product_warehouse: { label: '仓库', help: '合格品入到的仓库。' },
+    receipt_line: { label: '收货明细', help: '生成这张报工单的收货单。' },
     note: NOTE,
     reverses: REVERSES,
     started_key: { label: '开工标识' },

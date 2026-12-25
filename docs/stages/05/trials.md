@@ -105,6 +105,42 @@ The accepting above is a small action of the test that does what every accepting
   transaction of 20,000 rows held up nobody for longer than about 5 seconds. Whoever accepts a suggestion is told to try again while it lasts.
 - A job that waits once and then holds many objects does all its work, and the platform then notes it as failed. The thread of card 2 found this and reports it to the platform. The run itself says *Done*.
 
+## What the skeleton PR of outside work tried
+
+Measured on 2026-12-25 with ObjectStack `0.0.0-next-20261225025254`, Node 22 and PostgreSQL 16 on one machine of 4 processors, in the built app over HTTP
+with a user for each caller. The writes that are not built yet are probes in [`test/trials/outside/`](../../../test/trials/outside/probes.ts), put into the
+places that the skeleton leaves for them. `pnpm test:trials` runs the races and the times again; the screens are `screens.spec.ts`, which Playwright runs with the configuration beside it. After every race the ledger, the balances and the numbers of the work orders
+were added up again, and all agreed.
+
+| Tried | Answer |
+|---|---|
+| *Order Outside Work* for two work orders by two people, beside three reports of the one that is made for the other; 20 rounds | one of the two ordered both, the other found nothing left, all reports posted, in 20 of 20 |
+| The same, when a report holds its own work order first and not the two by id; tried with a probe before part 4B was there | in 12 of 20 rounds somebody was thrown out by the database. So the order by id is needed. The app does it since #297, and the trial presses that |
+| Close of a purchase order beside a receipt of it, 20 rounds | 10 times closed first and the receipt refused, 10 times received and then closed; *on order* was 0 in all |
+| Close, and Confirm, of a purchase order beside Release of the work order that it names, 20 rounds each | both went through in 40 of 40, with the numbers of both |
+| Another supplier for an operation beside a new line for it that is confirmed at once, 20 rounds | 17 times confirmed and the change refused, 3 times changed and Confirm refused; never both |
+| Reversal of a report beside the issue that sends its pieces, 20 rounds | 11 times sent and the reversal refused, 9 times the other way round; never both |
+| A receipt that reports two operations of one work order | posted by operation number, also when the later operation is the first line, with the scrap, the material of the second and the product; refused when the second has more pieces than the first passes on |
+| 8 such receipts, each with 2 good pieces of either operation, at the same moment, 2 rounds | all 8 posted, in 3.5 and 3.7 s until the last was answered |
+| The page of an operation with its purchase orders and issues | each is a tab with its number, on a computer and on a phone, for the stock clerk. Purchasing has the purchase orders and Production the issues, by their rights. On a phone an issue shows no pieces, and the section *Outside Work* is below the progress: for card 10 |
+
+Times at 1,000,000 ledger rows and 10,000 work orders, on PostgreSQL. Each receipt was posted three times. Every operation takes 5 materials.
+
+| What | Took | Target |
+|---|---|---|
+| Post a receipt for 1 outside operation | 517, 470 and 550 ms | 3 s |
+| Post a receipt for 10 outside operations | 2,213, 1,939 and 1,956 ms | 3 s |
+| Post a receipt for 20 outside operations | 3,648, 3,946 and 3,531 ms | none; that is 185 ms an operation |
+| Confirm the purchase order of 1, 10 and 20 operations | 268, 718 and 890 ms | |
+| Order Outside Work for 100 operations of 100 work orders | 2,629 ms | |
+| Read one of the four lists | 13 to 24 ms, 100 rows in the longest | |
+
+The same receipts for 10 operations took 3.0 to 3.9 s while the test suite ran on the same machine.
+
+**What a list may filter on.** A query can compare two fields: `left_to_do_quantity` greater than `on_order_quantity` answered the rows that the database counts, in
+less than 0.1 s. The filter of a list in the app cannot say it, because its value is a text, a number or a yes or no. A formula of the two fields is refused as a filter.
+So the design now keeps *to order*, *to send*, *at the supplier* and *not needed* on the operation (*Objects*), and each list compares one of them with zero.
+
 ## Not tried
 
-Sending; part 5C; the plan of one item as a table.
+Part 5C; the plan of one item as a table.

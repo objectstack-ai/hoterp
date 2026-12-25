@@ -88,6 +88,15 @@ describe('bought for an order', () => {
     expect(model.costs.figures(null, T()).billedNotHere).toBe('0');
   });
 
+  it('rules 52 and 75: a receipt without an order is taken back, and its bill is billed, not here', () => {
+    received('R', [['DESK', 10, 7]], { date: T(-6), partner: 'MILL' });
+    billed('B', [{ goods: plain('R'), quantity: 10, amount: 80 }], { date: T(-5) });
+    done(model.reverse('R', 'back', { date: T(-3) }));
+    expect([-6, -5, -3].map((day) => [left('DESK', T(day)).value, model.costs.figures(null, T(day)).billedNotHere])).toEqual([['70', '0'], ['80', '0'], ['0', '80']]);
+    credited('C', [{ bill: 'B', quantity: 10, amount: 80 }], { date: T(-1) });
+    expect(model.costs.figures(null, T()).billedNotHere).toBe('0');
+  });
+
   it('rule 74: a reversed bill leaves what is expected', () => {
     bought('P', [['DESK', 10, { price: 10 }]]);
     get('R', 10, -5);

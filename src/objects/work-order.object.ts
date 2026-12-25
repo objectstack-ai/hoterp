@@ -38,7 +38,7 @@ export const WorkOrder = ObjectSchema.create({
       key: 'operations',
       label: 'Operations',
       relatedList: 'erp_work_order_operation',
-      tableColumns: ['title', 'work_center', 'good_quantity', 'scrapped_quantity', 'ready_quantity', 'left_to_do_quantity', 'planned_minutes', 'minutes_reported'],
+      tableColumns: ['title', 'work_center', 'good_quantity', 'scrapped_quantity', 'ready_quantity', 'left_to_do_quantity', 'planned_minutes', 'minutes_reported', 'supplier'],
       // `autofill: false`: the grid would copy the name of the work center into that of the operation.
       formColumns: [
         { name: 'operation_number', width: 80 },
@@ -48,6 +48,8 @@ export const WorkOrder = ObjectSchema.create({
         { name: 'minutes', width: 90 },
         { name: 'reported', width: 90 },
         { name: 'plan', width: 150, autofill: false },
+        { name: 'service', width: 150, autofill: false },
+        { name: 'supplier', width: 150, autofill: false },
         { name: 'instructions', width: 220 },
       ],
     },

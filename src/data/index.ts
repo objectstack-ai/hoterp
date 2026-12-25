@@ -20,6 +20,10 @@ import { reserving } from './orders/reserving.js';
 import { returns } from './orders/returns.js';
 import { runningLow } from './orders/running-low.js';
 import { trade } from './orders/trade.js';
+import { outsideWorkOfTheCompany } from './outside/company.js';
+import { sentWork } from './outside/issues.js';
+import { orderedWork } from './outside/orders.js';
+import { receivedWork } from './outside/receipts.js';
 import { plan } from './plan.js';
 import { planningOfTheCompany } from './planning/company.js';
 import { postedStock } from './posted-stock.js';
@@ -36,7 +40,7 @@ import { settings } from './settings.js';
  * sold at the prices before them. The orders that wait come after them, in the order of the work: orders, goods, returns.
  * What is made is in the same order. Its work centers, bills and batches come before the posted documents, which name them, and what the workshop has made before the
  * orders, issues and reports that wait.
- * Machines and their maintenance follow, for the same reason, then what is inspected and held of all this, and what is planned of it comes last.
+ * Machines and their maintenance follow, for the same reason, then what is done outside, what is inspected and held of all this, and what is planned of it comes last.
  * Each boot inserts a row that is missing and leaves one that exists as it is.
  */
 export const demoCompany: Seed[] = [
@@ -64,6 +68,10 @@ export const demoCompany: Seed[] = [
   ...standstills,
   ...maintenanceParts,
   ...maintenanceOfTheCompany,
+  ...orderedWork,
+  ...sentWork,
+  ...receivedWork,
+  ...outsideWorkOfTheCompany,
   ...inspectionsOfTheCompany,
   ...heldGoods,
   ...blockedBatches,

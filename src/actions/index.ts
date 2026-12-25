@@ -55,6 +55,8 @@ export { PrintMaintenanceJob } from './print-maintenance-job.action.js';
 export { ReopenMaintenance } from './reopen-maintenance.action.js';
 export { ReportMaintenanceFault } from './report-maintenance-fault.action.js';
 export { StartMaintenance } from './start-maintenance.action.js';
+export { OrderOutsideWork } from './order-outside-work.action.js';
+export { SendOutsideWork } from './send-outside-work.action.js';
 export { MakeSuggestions, OrderSuggestions, RequestSuggestions } from './accept-suggestions.action.js';
 export { CalculatePlan, CalculatePlanAgain } from './calculate-plan.action.js';
 export { PlanOfItem } from './plan-of-item.action.js';

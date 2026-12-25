@@ -75,7 +75,11 @@ describe('The workshop of the demo company', () => {
   it('has a row on every list', async () => {
     const lists = [WorkOrderViews, WorkOrderOperationViews, WorkOrderMaterialViews, MaterialIssueViews, ProductionReportViews].flatMap(({ list, listViews }) => [list, ...Object.values(listViews ?? {})]) as Row[];
     expect(lists.length).toBeGreaterThan(12);
-    for (const list of lists) expect((await listed(list)).length, `${list.data.object} ${list.label}`).toBeGreaterThan(0);
+    // Outside work comes to the demo company with card 11 of stage 5. When a list of it has a row, this exception goes.
+    const outside = Object.entries(WorkOrderOperationViews.listViews ?? {}).filter(([name]) => name.startsWith('outside_')).map(([, list]) => list as Row);
+    expect(outside).toHaveLength(4);
+    for (const list of outside) expect((await listed(list)).length, `${list.label}`).toBe(0);
+    for (const list of lists.filter((one) => !outside.includes(one))) expect((await listed(list)).length, `${list.data.object} ${list.label}`).toBeGreaterThan(0);
   });
 
   it('holds the materials of the tops as Reserve does', async () => {

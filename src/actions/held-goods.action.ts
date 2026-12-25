@@ -216,7 +216,7 @@ return ctx.api.transaction(async () => {
   const offered = Math.max(0, Math.min(left, lineLeft) - sum);
   if (lineLeft < left && (!offered || asked > offered)) throw { code: 'RECEIPT_LINE_HAS_LESS', ...(!lineLeft ? {} : { reason: sum ? 'drafts' : 'less' }), params: {
     hold: hold.hold_number, item: item.code, left: inWords(lineLeft), returned: inWords(returned), receipt_line: String(received.line_number), original: seen.source_document_number,
-    returns: numbersOf(returns), drafted: inWords(sum), drafts: [...drafted.keys()].join(', '),
+    returns: numbersOfReturns(returns), drafted: inWords(sum), drafts: [...drafted.keys()].join(', '),
   } };
   if (sum && (!offered || asked > offered)) throw { code: 'HOLD_HAS_LESS', reason: 'drafts', params: {
     hold: hold.hold_number, left: inWords(left), item: item.code, drafted: inWords(sum), drafts: [...drafted.keys()].join(', '),

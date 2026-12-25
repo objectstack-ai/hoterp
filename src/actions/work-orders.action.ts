@@ -1,5 +1,8 @@
 import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
+import { OUTSIDE_FINDINGS } from '../outside/operations.js';
+import { NAMED_OPERATION_REFUSALS, NAMED_OPERATIONS, OPEN_OUTSIDE_ORDERS } from '../outside/ordering.js';
+import { SENT_FINDINGS } from '../outside/sending.js';
 import { ORDERS } from '../posting/orders.js';
 import { POSTING_REFUSALS, postingBody } from '../posting/posting.js';
 import { refusals, type RefusalCode } from '../posting/refusals.js';
@@ -38,6 +41,7 @@ return untilHeld(async (again) => {
   if (order.first_released_at) throw { code: 'BILL_NOT_LOADED', params: { document } };
   if (!order.bill) throw { code: 'BILL_NOT_LOADED', reason: 'no_bill', params: { document } };
   const { makes: bill_makes, may_exceed_percent } = await ctx.api.object('erp_bill_of_materials').findOne({ where: { id: order.bill } });
+  await refuseNamedOperations(order);
   if (!(await emptyNaming(await materialIds()))) again(document);
   await deleteLines(id);
   await Order.update({ id, bill_makes, may_exceed_percent });
@@ -55,7 +59,7 @@ export const LoadBill = defineAction({
   visible: P`record.status == 'draft' && record.first_released_at == null && record.bill != null`,
   confirmText: 'Replace the materials and operations of {{ record.order_number }} by those of its bill of materials?',
   successMessage: 'The materials and operations are those of the bill of materials.',
-  ...button(DELETE_LINES + FILL_ORDER + NAMING_MATERIALS + STARTING_OVER + LOAD_BILL, 'BILL_NOT_LOADED'),
+  ...button(DELETE_LINES + FILL_ORDER + NAMED_OPERATIONS + NAMING_MATERIALS + STARTING_OVER + LOAD_BILL, 'BILL_NOT_LOADED', ...NAMED_OPERATION_REFUSALS),
 });
 
 /**
@@ -134,6 +138,7 @@ const planOf = async (order, first, planBy) => {
     const center = !operation.released && centers.get(operation.work_center);
     if (center && center.active === false) find('work_center_inactive', { operation: titleOf(operation), work_center: center.code });
   }
+  for (const { reason, params } of [...(await outsideFindings(operations, product)), ...sentFindings(operations, product)]) find(reason, params);
 
   for (const { operation, plan } of await inactivePlansOf(operations, planBy)) find('plan_inactive', { operation: titleOf(operation), plan });
 
@@ -192,7 +197,7 @@ const planOf = async (order, first, planBy) => {
     Object.assign(material, change);
     return change.reserved_quantity === undefined ? [] : [{ item: material.item, warehouse: material.warehouse, quantity: held - whole(change.reserved_quantity) }];
   });
-  return { today, items, warehouses, materials, changes: [released, follows], given };
+  return { today, items, warehouses, materials, changes: [released, { operations: await suppliersNamed(operations) }, follows], given };
 };
 
 if (ctx.record.status === 'draft' && reservesWhenReleased(ctx.record)) {
@@ -250,7 +255,7 @@ export const ReleaseWorkOrder = defineAction({
     description:
       'Releases a draft work order: from then on materials can be issued and production reported for it, and what is free of its materials is reserved for it. Answers which materials are short, which does not stop it. To change a released order, reopen it and release it again.',
   },
-  ...button(RESERVING + MATERIALS_RESERVED + WHAT_IS_THERE + RING + QUALITY_LOCKS + INACTIVE_PLANS + RELEASE, 'WORK_ORDER_NOT_READY'),
+  ...button(RESERVING + MATERIALS_RESERVED + WHAT_IS_THERE + RING + OUTSIDE_FINDINGS + SENT_FINDINGS + QUALITY_LOCKS + INACTIVE_PLANS + RELEASE, 'WORK_ORDER_NOT_READY'),
 });
 
 /** Rule 124, which has rule 41 for materials. The order is held, so that a Reopen or a posting under way is over or waits. */
@@ -408,15 +413,17 @@ await deleteStarted(id);
 const drafts = [];
 for (const [object, number] of [['erp_material_issue', 'issue_number'], ['erp_production_report', 'report_number']])
   drafts.push(...(await ctx.api.object(object).find({ where: { work_order: id, status: 'draft' }, fields: [number], orderBy: [{ field: number, order: 'asc' }], limit: 11 })).map((draft) => draft[number]));
-const named = Object.entries({ ...answer, drafts }).filter(([, names]) => names.length);
+const purchase_orders = await openOutsideOrders(id);
+const named = Object.entries({ ...answer, drafts, purchase_orders }).filter(([, names]) => names.length);
 return named.length ? { outcome: named.map(([what]) => what).join('_'), ...Object.fromEntries(named.map(([what, names]) => [what, listOf(names)])) } : {};
 `;
 
-/** The answer of Finish names up to three things, and each combination of them is an outcome of its own. The first sentence stands in front of every one. */
-export const finishOutcomes = (finished: string, sentences: Record<'waiting' | 'beyond' | 'drafts', string>) =>
+/** The answer of Finish names up to four things, and each combination of them is an outcome of its own. The first sentence stands in front of every one. */
+const LEFT_BEHIND = ['waiting', 'beyond', 'drafts', 'purchase_orders'] as const;
+export const finishOutcomes = (finished: string, sentences: Record<(typeof LEFT_BEHIND)[number], string>) =>
   Object.fromEntries(
-    [1, 2, 3, 4, 5, 6, 7].map((set) => {
-      const named = (['waiting', 'beyond', 'drafts'] as const).filter((_, i) => set & (1 << i));
+    Array.from({ length: 2 ** LEFT_BEHIND.length - 1 }, (_, i) => i + 1).map((set) => {
+      const named = LEFT_BEHIND.filter((_, i) => set & (1 << i));
       return [named.join('_'), [finished, ...named.map((what) => sentences[what])].join('')];
     }),
   );
@@ -444,6 +451,7 @@ export const FinishWorkOrder = defineAction({
     waiting: ' These pieces waited at an operation and are not made any more: {{ result.waiting }}.',
     beyond: ' More was taken than the pieces needed: {{ result.beyond }}.',
     drafts: ' These are still drafts and cannot be posted now: {{ result.drafts }}.',
+    purchase_orders: ' These purchase orders still have something open for it. Close them, or lower their quantities: {{ result.purchase_orders }}.',
   }),
   ai: {
     exposed: true,
@@ -451,7 +459,7 @@ export const FinishWorkOrder = defineAction({
     description:
       'Finishes a released work order: what is open is not made any more. It is refused while a material is owed or none of a material was issued, unless finish_anyway is set. Set that only when the user says it is right.',
   },
-  ...button(FINISHED_ON + PIECES_NOT_PASSED_ON + FINISH, 'WORK_ORDER_NOT_FINISHED', 'PIECES_NOT_PASSED_ON'),
+  ...button(OPEN_OUTSIDE_ORDERS + FINISHED_ON + PIECES_NOT_PASSED_ON + FINISH, 'WORK_ORDER_NOT_FINISHED', 'PIECES_NOT_PASSED_ON'),
 });
 
 /** Rule 108: only while nothing is posted for the order that has not been reversed. */
@@ -466,6 +474,8 @@ await ctx.api.transaction(async () => {
   await writeNumbers(id, numbersOf(await everythingOf(order)), { order: { reopened_by: null, reopened_at: null } });
 }, { require: true });
 await deleteStarted(id);
+const purchase_orders = await openOutsideOrders(id);
+return purchase_orders.length ? { outcome: 'purchase_orders', purchase_orders: listOf(purchase_orders) } : {};
 `;
 
 export const CancelWorkOrder = defineAction({
@@ -477,7 +487,10 @@ export const CancelWorkOrder = defineAction({
   visible: P`record.status in ['draft', 'released']`,
   confirmText: 'Cancel {{ record.order_number }}? That is for good.',
   successMessage: '{{ record.order_number }} is cancelled.',
-  ...button(CANCEL, 'WORK_ORDER_HAS_POSTINGS'),
+  outcomeMessages: {
+    purchase_orders: '{{ record.order_number }} is cancelled. These purchase orders still have something open for it. Close them, or lower their quantities: {{ result.purchase_orders }}.',
+  },
+  ...button(OPEN_OUTSIDE_ORDERS + CANCEL, 'WORK_ORDER_HAS_POSTINGS'),
 });
 
 /** From any order: what it is made of, for the same quantity. No dates, nothing reported, and nothing about what it was made for. */

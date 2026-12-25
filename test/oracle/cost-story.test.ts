@@ -142,7 +142,7 @@ describe('random stories with costs', () => {
       expect(answers.filter((answer) => !answer.ok)).toEqual([]);
     }
     const none = Object.fromEntries(COST_KINDS.map((kind) => [kind, false]));
-    const doneBy = (costs: StoryOptions['costs']) => new Set(SEEDS.flatMap((seed) => retell({ seed, costs }).steps.map((step) => step.do)));
+    const doneBy = (costs: StoryOptions['costs']) => new Set(SEEDS.flatMap((seed) => retell({ seed, costs, money: { 'corrected rates': false } }).steps.map((step) => step.do)));
     const bare = doneBy(none);
     for (const step of ['save exchange rate', 'cost entry', 'reverse cost entry', 'close accounts', 'export', 'take back export'] as const) expect(bare).not.toContain(step);
     expect(bare).toContain('value');

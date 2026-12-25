@@ -12,7 +12,7 @@ export const WorkCenterMapping = defineMapping({
   targetObject: 'erp_work_center',
   mode: 'upsert',
   upsertKey: ['code'],
-  fieldMapping: same(['Code', 'code'], ['Name', 'name'], ['Hourly Rate', 'hourly_rate'], ['Note', 'note'], ['Active', 'active']),
+  fieldMapping: same(['Code', 'code'], ['Name', 'name'], ['Hourly Rate', 'hourly_rate'], ['Supplier', 'supplier'], ['Note', 'note'], ['Active', 'active']),
 });
 
 /** The program numbers the versions, so importing a file twice makes two of each bill. */
@@ -32,7 +32,7 @@ export const BillOperationMapping = defineMapping({
   upsertKey: ['bill', 'operation_number'],
   fieldMapping: same(
     ['Bill of Materials', 'bill'], ['Number', 'operation_number'], ['Name', 'name'], ['Work Center', 'work_center'], ['Setup Minutes', 'setup_minutes'],
-    ['Minutes', 'minutes'], ['Reported', 'reported'], ['Inspection Plan', 'plan'], ['Instructions', 'instructions'],
+    ['Minutes', 'minutes'], ['Reported', 'reported'], ['Service', 'service'], ['Inspection Plan', 'plan'], ['Instructions', 'instructions'],
   ),
 });
 

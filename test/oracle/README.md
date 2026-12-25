@@ -52,7 +52,8 @@ the design says who is right, and where the design is silent, the question goes 
 `making-bench.ts` are what the tests of a stage share. Of stage 4 the examples that name no part are here,
 and those of part 4B in `examples-04-orders.test.ts`, with `rules-04-orders.test.ts` about reserving and `rules-04-missing.test.ts` about what is
 missing. The examples of
-stage 2 about screens, notices, imports, paper and speed are not here; `requests.test.ts` has those about requests, and points of their rules. `examples-03.test.ts` holds it to the examples of stage 3 that need no cost, `rules-03.test.ts` to
+stage 2 about screens, notices, imports, paper and speed are not here; `requests.test.ts` has those about requests, and points of their rules. `examples-03.test.ts` holds it to the examples of stage 3 that need no cost, `examples-03-answers.test.ts` and
+`examples-03-additions.test.ts` to those that were added on 24 and 25 December, `rules-03.test.ts` to
 points of its rules; `money-bench.ts` is what these two share. `examples-03-cost.test.ts`, `rules-03-cost.test.ts` and
 `cost-bench.ts` are the same for costs, `examples-06-quality.test.ts`, `rules-06-quality.test.ts` and `quality-bench.ts` for inspection.
 `examples-05-planning.test.ts`, `examples-05-outside.test.ts` and `examples-05-cost.test.ts` hold it to every example of stage 5,
@@ -159,6 +160,8 @@ expect(writtenIntoClosed(before, books, closedThrough)).toEqual([]);  // `closed
 - **An open item** is named after its document; a deposit is `<payment>/<order>`, and what sets it off when the payment is reversed
   `<reversal>/<order>`.
 - The drafts of Bill and Credit are known as `<as>-1`, `<as>-2` and so on: match them with the app's by party and currency.
+- A draft of *Credit* is in the unit of the line of the bill where the quantity comes out there, as rule 36 has it for an order line, else in
+  the base unit.
 - **Matches and write-offs** are numbered from 1 in the order the model writes them, and `undo` takes that number. Find the app's by their
   items and amount.
 - `price`, `discount` and `taxRate` of a sales line that has an order are the order's and cannot be given. Elsewhere, leave them out to
@@ -166,11 +169,22 @@ expect(writtenIntoClosed(before, books, closedThrough)).toEqual([]);  // `closed
 - **An order line counts as it was last confirmed:** quantity, unit, price, discount and tax rate, for *Bill*, Post, every figure of what
   is to bill and the deposit that is asked for. `order(id)` shows the line as it stands, with what was typed on a reopened order since. The story reopens an order, changes
   it, closes it and bills it, so that the two differ.
+- **Payment terms** of an order are not among what Confirm agrees on: they count as they stand. *Bill* makes a draft for each set of terms on
+  the sales side, and one for all on the purchase side. Left out of an order or a bill, they are the partner's, or stay as they are.
+- `due` left out of a draft that is saved again means that nobody entered one: it stays while the date and the terms do, and is worked out
+  anew when one of them changes. An *opening* document shows none until Post, which takes its date.
+- **The number from before** of an *opening* document is `reference` on the sales side and `number` on the purchase side. `importOpening(rows, as)`
+  answers for each row of a file. `items`, `statement` and the matches of an export carry it too.
+- **A corrected rate:** `saveExchangeRate` for a currency and a day that are there overwrites the rate. `reverseBill` is refused with rule 59
+  while no day has the rate of the original; `rate` of `showBill` is that rate. The story corrects rates, meets the refusal, enters the
+  old rate, reverses, and corrects it again. When the platform takes over the rate of the original (objectstack issue 45512), this refusal goes.
+- A receipt without an order can be reversed while it is billed, an issue cannot. The story does both.
 - To pass on a draft as it is, use `savedAgain(model, id)`. A line keeps its number, and saving takes *Accept difference* away.
 - `showBill` of a reversal has the opposite amounts and base quantities. A credit has positive ones.
 - `today` counts: Undo, a write-off of ticked items and a document without a date are dated by the clock of the model.
 
-It leaves out what is only shown or printed, *Pay* and *Propose*, *inactive* of terms, rates and accounts, a bill's address and note, what
+It leaves out what is only shown or printed, *Pay* and *Propose*, *inactive* of terms, categories and accounts, an installation without a company
+currency (rule 93), what a form fills in before anything is saved (rule 94), a bill's address and note, what
 `make export` writes into files, and who downloads them. `quickBooks` names what is entered by hand in two lists: `byHand` has the documents,
 `matches` the matches, write-offs and their Undo.
 

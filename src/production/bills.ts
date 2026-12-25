@@ -1,3 +1,5 @@
+import { outsideOnBill } from '../outside/operations.js';
+import { serviceNamed, TAKEN_BY_HAND } from '../outside/sending.js';
 import { QUANTITIES } from '../posting/quantities.js';
 import { UNIT_ENTERED } from '../posting/units-entered.js';
 import { OPERATION_PLAN } from '../quality/workshop/plan-of-operation.js';
@@ -94,7 +96,7 @@ export const billAsSaved = `${QUANTITIES}${MADE_REFUSAL}${TAKE_ITEM}
  *
  * What the line comes to in the base unit is not kept before the first Activate, because until then a unit may hold something else.
  */
-export const billLineAsSaved = `${QUANTITIES}${MATERIAL_QUANTITY}${UNIT_ENTERED}
+export const billLineAsSaved = `${QUANTITIES}${MATERIAL_QUANTITY}${UNIT_ENTERED}${TAKEN_BY_HAND}
       const item = ctx.event !== 'beforeDelete' && line.item ? await ctx.api.object('erp_item').findOne({ where: { id: line.item } }) : undefined;
       if (item) {
         const params = { line: String(line.line_number), item: item.code };
@@ -108,12 +110,14 @@ export const billLineAsSaved = `${QUANTITIES}${MATERIAL_QUANTITY}${UNIT_ENTERED}
           const { refusal } = materialQuantity(line, item, unit);
           if (refusal && refusal.code !== 'UNIT_NOT_OF_ITEM') throw refusal;
         }
-        Object.assign(ctx.input, { base_unit: item.base_unit, unit: line.unit, how_taken: line.how_taken || (item.batch_tracked ? 'by_hand' : 'when_reported') });
+        const byHand = !line.how_taken && (item.batch_tracked || (await takenByHand('erp_bill_of_materials_operation', line.operation)));
+        Object.assign(ctx.input, { base_unit: item.base_unit, unit: line.unit, how_taken: line.how_taken || (byHand ? 'by_hand' : 'when_reported') });
       }
 `;
 
 /**
- * Behind `lineOfDraft(BILL_OPERATIONS)`: that a plan which is set is an active one (rule 201 of docs/stages/06-quality/design.md), and nothing more. What rule 101 says of one operation is on its fields, and what it says of all of them, such as two with
- * one number and the mark of the last, is for Activate. The platform refuses to delete one that a line names.
+ * Behind `lineOfDraft(BILL_OPERATIONS)`: what makes one an outside operation (rule 271 of docs/stages/05/design.md), and that a plan which is set is an active one (rule 201 of
+ * docs/stages/06-quality/design.md). What rule 101 says of one operation is on its fields, and what it says of all of them, such as two with one number and the mark of the last, is
+ * for Activate. The platform refuses to delete one that a line names.
  */
-export const billOperationAsSaved = OPERATION_PLAN;
+export const billOperationAsSaved = OPERATION_PLAN + outsideOnBill + serviceNamed('erp_bill_of_materials_line');
