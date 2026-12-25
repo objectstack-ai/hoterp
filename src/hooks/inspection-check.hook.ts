@@ -4,8 +4,8 @@ import { QUALITY_LOCKS } from '../quality/locks.js';
 import { rowFilledIn, rowOf } from '../quality/rows.js';
 
 /**
- * Rule 206. The rows are the program's: Start makes them, and no permission set lets a person add or delete one. ⛔ Card 3 writes in `rowFilledIn` and not here; a new
- * refusal is the one thing to add to this file.
+ * Rule 206. The rows are the program's: Start makes them, and no permission set lets a person add or delete one. What a row
+ * may say is in `rowFilledIn`.
  */
 export const FillInInspectionCheck = defineHook({
   name: 'erp_inspection_check_filled_in',

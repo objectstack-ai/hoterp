@@ -7,6 +7,8 @@ import { POSTING_REFUSALS, postingBody } from '../posting/posting.js';
 import { refusals } from '../posting/refusals.js';
 import { HELD_LINES } from '../quality/held.js';
 import { QUALITY_LOCKS } from '../quality/locks.js';
+import { MAKE_INSPECTIONS } from '../quality/inspecting.js';
+import { toInspectMessages, WHAT_IS_INSPECTED } from '../quality/what-is-inspected.js';
 
 const REASONS = {
   receipt: [...RECEIPT_REASONS, OTHER_REASON].map(({ value }) => value),
@@ -51,6 +53,7 @@ const read = async () => {
   const lines = await checkLines(await linesToPost(Line, { stock_movement: id }, document), {
     date, today, reason, issue: type === 'issue', activeItems: type === 'receipt',
   });
+  const plans = await plansFor(type === 'receipt' ? reason : null, movement.supplier, lines.map(({ item }) => item));
   const rows = [];
   for (const { line, item, base_quantity } of lines) {
     const row = {
@@ -58,11 +61,12 @@ const read = async () => {
       source: { object: 'erp_stock_movement', record: id, line: line.id, line_number: line.line_number, document_number: document },
     };
     if (from) rows.push({ ...row, warehouse: from, quantity: -base_quantity, held: line.hold ? -base_quantity : 0 });
-    if (to) rows.push({ ...row, warehouse: to, quantity: base_quantity });
+    if (to) rows.push({ ...row, warehouse: to, quantity: base_quantity, ...waitsBy(plans, line.item, base_quantity) });
   }
+  const inspections = inspectionsOf(rows, plans, movement);
   // Rule 214: what *Return to Supplier* made.
   const heldFrom = { stays: type === 'issue' && reason === 'returned_to_supplier', warehouse: from };
-  return { movement, today, date, machine: movement.equipment, lines, rows, heldFrom, unused: unusedOn(movement).filter((field) => movement[field] != null) };
+  return { movement, today, date, machine: movement.equipment, lines, rows, heldFrom, inspections, unused: unusedOn(movement).filter((field) => movement[field] != null) };
 };
 
 // Goods that come in may need a balance row. What goes out of a batch may need the lock row of its item, when the batch came in before there were such
@@ -83,12 +87,15 @@ return ctx.api.transaction(async () => {
     const movement = await Movement.findOne({ where: { id } });
     throw movement ? { code: 'ALREADY_POSTED', params: { document: movement.movement_number } } : { code: 'DOCUMENT_NOT_FOUND' };
   }
-  const { movement, today, date, machine, lines, rows, heldFrom, unused } = await read();
+  const { movement, today, date, machine, lines, rows, heldFrom, inspections, unused } = await read();
   const taken = await takeHeldLines(lines, heldFrom);
-  const overtaken = await postRows({ today, date, rows, check: () => decideLines(taken, {
-    decision: 'return_to_supplier', decided_on: date, note: movement.note,
-    document_object: 'erp_stock_movement', document_record: id, document_number: movement.movement_number,
-  }) });
+  const overtaken = await postRows({ today, date, rows, check: async () => {
+    await decideLines(taken, {
+      decision: 'return_to_supplier', decided_on: date, note: movement.note,
+      document_object: 'erp_stock_movement', document_record: id, document_number: movement.movement_number,
+    });
+    await makeInspections(inspections);
+  } });
   if (unused.length) await Movement.update({ id, ...Object.fromEntries(unused.map((field) => [field, null])) });
   // The line hook has computed them as the line was saved. Only a unit that holds something else by now makes a difference (rule 3).
   for (const { line, base_units_per_unit, base_quantity } of lines)
@@ -96,7 +103,7 @@ return ctx.api.transaction(async () => {
       await Line.update({ id: line.id, base_units_per_unit, base_quantity });
   // For the reports of parts. In one statement, which only a movement for a machine needs.
   if (machine) await Line.update({ machine_date: date }, { multi: true, where: { stock_movement: id } });
-  return countAgainAnswer(overtaken);
+  return postedAnswer(overtaken, inspections.length);
 }, { require: true });
 `;
 
@@ -116,13 +123,14 @@ export const PostMovement = defineAction({
   outcomeMessages: {
     count_again:
       '{{ record.movement_number }} is posted. What it moved may already have been part of a count, so count these again: {{ result.count_again }}.',
+    ...toInspectMessages('movement_number'),
   },
   refreshAfter: true,
   ai: {
     exposed: true,
     requiresConfirmation: true,
     description:
-      'Posts a draft stock movement (receipt, issue or transfer): changes what is on hand and writes the stock ledger. A posted movement cannot be edited, only reversed. When it answers `count_again`, the goods it names have to be counted again.',
+      'Posts a draft stock movement (receipt, issue or transfer): changes what is on hand and writes the stock ledger. A posted movement cannot be edited, only reversed. When it answers `count_again`, the goods it names have to be counted again. `to_inspect` is the number of lines whose goods nobody can use before they are inspected.',
   },
   refusals: refusals(
     'DOCUMENT_NOT_FOUND',
@@ -138,5 +146,5 @@ export const PostMovement = defineAction({
     ...LINE_REFUSALS,
     ...POSTING_REFUSALS,
   ),
-  body: postingBody(LINE_CHECKS + QUALITY_LOCKS + HELD_LINES + POST),
+  body: postingBody(LINE_CHECKS + QUALITY_LOCKS + HELD_LINES + MAKE_INSPECTIONS + WHAT_IS_INSPECTED + POST),
 });

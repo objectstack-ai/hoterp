@@ -51,7 +51,11 @@ export const QUALITY_REFUSALS = {
     message: '{{inspection}} is already in progress. {{inspector}} started it.',
     status: 409,
     params: ['inspection', 'inspector'],
-    reasons: { split: { message: '{{inspection}} is already in progress, so it is not split any more.' } },
+    reasons: {
+      split: { message: '{{inspection}} is already in progress, so it is not split any more.' },
+      // Who started it has left the company.
+      nobody: { message: '{{inspection}} is already in progress.' },
+    },
   },
   INSPECTION_CLOSED: {
     message: '{{inspection}} is already done.',
@@ -95,6 +99,7 @@ export const QUALITY_REFUSALS = {
       note: { message: 'Write a note on {{checks}}: what is not OK.' },
       reason: { message: 'Choose the reason why goods are rejected.' },
       nothing_rejected: { message: 'Enter how much is rejected, because {{checks}} is not OK. To use the goods all the same, reject them: a quality manager can decide Use as Is.' },
+      quantity: { message: 'Enter how much is rejected, or leave out the reason, what is wrong and the pictures.' },
     },
   },
   // Accept: when none of the ticked ones is accepted
@@ -104,6 +109,7 @@ export const QUALITY_REFUSALS = {
     params: ['inspections', 'count'],
     reasons: {
       has_checks: { message: 'These have checks to fill in, so they are finished one by one: {{inspections}}.' },
+      started: { message: 'These are in progress already, so they are finished one by one: {{inspections}}.' },
       closed: { message: 'These are done or cancelled already: {{inspections}}.' },
       more: MORE,
     },
