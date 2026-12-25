@@ -1,5 +1,26 @@
 import type { PURCHASE_ORDER, SALES_ORDER } from './drafts.js';
 
+/** For the hooks of whatever has a customer or a supplier: `party` is that record, `next` the document as it will be. A bill and a payment take their currency in the same way. */
+export const CURRENCY_OF_PARTY = `
+        if (party && isEmpty(next.currency)) {
+          const organization_id = ctx.user?.organizationId ?? ctx.session?.organizationId;
+          const setting = isEmpty(party.currency) && (await ctx.api.object('sys_setting').findOne({
+            where: { namespace: 'localization', key: 'currency', scope: 'tenant', ...(organization_id ? { organization_id } : {}) },
+          }));
+          const currency = setting ? setting.value : party.currency;
+          if (isEmpty(currency)) throw { code: 'CURRENCY_MISSING', params: { party: party.code } };
+          ctx.input.currency = currency;
+        }`;
+/** An address as it is printed. Without a place to go to, a name and a phone number are none. */
+export const ADDRESS_TEXT = `
+          const addressText = ({ name, address, contact_person, phone }) => {
+            const { street, city, state, postalCode, country, countryCode, formatted } = address || {};
+            const town = [city, [state, postalCode].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+            const where = [street, town, country || countryCode].filter(Boolean);
+            const lines = where.length || !formatted ? where : [formatted];
+            return lines.length ? [name, ...lines, contact_person, phone].filter(Boolean).join('\\n').slice(0, 1000) : null;
+          };`;
+
 /**
  * For the hook of an order, on insert and update, after `draftOnly` and `keptOnOrder`: what comes from the customer or the supplier. A new order gets it
  * whoever makes it, so what an action gives it stays. Later only what a person saves counts, and an action's write is left as it is.
@@ -21,22 +42,13 @@ export const partyOnOrder = ({ object }: typeof SALES_ORDER | typeof PURCHASE_OR
         const next = { ...before, ...ctx.input };
         const isEmpty = (value) => value == null || (typeof value === 'string' && !value.trim());
         // The platform refuses an order without one, or of one that does not exist.
-        const party = isEmpty(next.${party}) ? null : await ctx.api.object('erp_${party}').findOne({ where: { id: next.${party} } });
-        if (party && isEmpty(next.currency)) {
-          const organization_id = ctx.user?.organizationId ?? ctx.session?.organizationId;
-          const setting = isEmpty(party.currency) && (await ctx.api.object('sys_setting').findOne({
-            where: { namespace: 'localization', key: 'currency', scope: 'tenant', ...(organization_id ? { organization_id } : {}) },
-          }));
-          const currency = setting ? setting.value : party.currency;
-          if (isEmpty(currency)) throw { code: 'CURRENCY_MISSING', params: { party: party.code } };
-          ctx.input.currency = currency;
-        }${party === 'customer' ? ADDRESS : ''}
+        const party = isEmpty(next.${party}) ? null : await ctx.api.object('erp_${party}').findOne({ where: { id: next.${party} } });${CURRENCY_OF_PARTY}${party === 'customer' ? ADDRESS : ''}
       }
 `;
 };
 
 const ADDRESS = `
-        if (party) {
+        if (party) {${ADDRESS_TEXT}
           const otherCustomer = before && next.customer !== before.customer;
           let place = isEmpty(next.customer_address) ? null : await ctx.api.object('erp_customer_address').findOne({ where: { id: next.customer_address } });
           if (place && place.customer !== party.id) {
@@ -48,12 +60,7 @@ const ADDRESS = `
           if (isEmpty(next.delivery_address) || (otherPlace && sameText)) {
             const { name, contact_person, phone } = place || party;
             const address = place ? place.address : party.delivery_address || party.billing_address;
-            const { street, city, state, postalCode, country, countryCode, formatted } = address || {};
-            const town = [city, [state, postalCode].filter(Boolean).join(' ')].filter(Boolean).join(', ');
-            const where = [street, town, country || countryCode].filter(Boolean);
-            const lines = where.length || !formatted ? where : [formatted];
-            // Without a place to go to, a name and a phone number are no address.
-            const text = lines.length ? [name, ...lines, contact_person, phone].filter(Boolean).join('\\n').slice(0, 1000) : null;
+            const text = addressText({ name, address, contact_person, phone });
             if (text !== (next.delivery_address ?? null)) ctx.input.delivery_address = text;
           }
         }`;
