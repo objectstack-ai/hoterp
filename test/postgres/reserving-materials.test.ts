@@ -129,6 +129,7 @@ describe('Materials are reserved by several people at once', () => {
     console.log(JSON.stringify(codes));
     // Everybody has what they reserved: only whoever reserved nothing may be too late.
     expect(Object.keys(codes).filter((code) => !['ok', 'RESERVED_FOR_OTHERS', 'NOTHING_TO_ISSUE'].includes(code)), said(answers)).toEqual([]);
+    expect(codes.ok, said(answers)).toBeGreaterThan(answers.length / 2);
     expect(await shop.shareOut()).toMatchObject({ ok: true });
   }, 240_000);
 

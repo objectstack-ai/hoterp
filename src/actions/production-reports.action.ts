@@ -186,14 +186,12 @@ const postReport = async ({ read, take }) => {
     if (plan.batch_number && !batch) throw { code: 'DOCUMENT_BUSY', params: { document: plan.batch_number } };
     const today = dayOnly(order.today);
     const rows = [...rowsOfTaken(takes, { ...report, date: report.report_date }), ...(comesIn ? [madeRow(plan, batch)] : [])];
-    const goods = goodsOf(plan, batch);
-    const reservations = toReserve(meantFor(goods, goodsFor, order.product_warehouse, today));
     const { id: _, report_number: __, ...fields } = report;
     Object.assign(fields, { batch: batch && batch.id, started_key: null });
     let replaced;
     // 3. The balances, 4. what reads the ledger, 5. the order and the ledger rows.
     const overtaken = await postRows({
-      today, date: report.report_date, rows, locks: locksOf(goods, order.product_warehouse),
+      today, date: report.report_date, rows, locks: locksOf(goodsOf(plan, batch), order.product_warehouse),
       check: async (balances, taken) => {
         if (plan.pieces && !report.report_anyway) await refuseMissing(plan, taken);
         if (plan.isEmpty && !taken.some((some) => some.taken > 0)) throw { code: 'REPORT_IS_EMPTY' };
@@ -214,7 +212,8 @@ const postReport = async ({ read, take }) => {
           return [{ id: material.id, ...now }];
         });
         await writeNumbers(order.id, { operations: [{ id: operation.id, ...counts }], materials: changed, order: { last_posted_on: today } }, numbersOf({ order, operations, materials, decimals }));
-        await writeReservations(reservations);
+        // With the batch as it is dated now, because nothing is reserved of one that has expired.
+        await writeReservations(toReserve(meantFor(goodsOf(plan, await findBatch(plan)), goodsFor, order.product_warehouse, today)));
         if (!report.id) {
           const { id, report_number } = await Report.insert({ ...fields, status: 'posted' });
           Object.assign(report, { id, report_number });

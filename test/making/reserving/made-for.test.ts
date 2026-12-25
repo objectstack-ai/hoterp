@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { UNITS } from '../../fixtures/stock-company';
+import { day, UNITS } from '../../fixtures/stock-company';
 import { refused } from '../reports/floor';
 import { FULL } from '../work-orders/jobs';
 import { openReservingForWork, type ReservingForWork } from './acts';
@@ -62,6 +62,18 @@ describe('Made for a customer, or for another work order', () => {
     await make(id, 8);
     expect([await desks(line), (await shop.onHand())['LEG MAIN'] ?? 0]).toEqual([[8, 0, 8], 0]);
   });
+  it('rules 118, 126: whether a batch has expired is asked once the report has dated it', async () => {
+    const { lines } = await sold('NORTH', 20, 'PAINT');
+    const { id } = await shop.released('PAINT', 20, { bill: null, sales_order_line: lines[0] });
+    for (const [batch_number, expires_on] of [['P-1', day(-1)], ['P-2', day(60)]])
+      await shop.create('masterData', 'erp_batch', { item: shop.idOf('PAINT'), batch_number, made_on: day(-91), expires_on });
+    expect(await shop.did(id, 10, 10, 0, { batch_number: 'P-1' })).toMatchObject({ outcome: 'expiry', was: day(-1), expires_on: day(90) });
+    expect(await shop.reservedFor(lines[0])).toBe(10);
+    expect(await shop.good(shop.dated(day(-100), id, 10, 10, 0, { batch_number: 'P-2' }))).toMatchObject({ outcome: 'expiry', was: day(60), expires_on: day(-10) });
+    expect(await shop.reservedFor(lines[0])).toBe(10);
+    await shop.batchesOf('PAINT'); // for the sums after each test
+  });
+
   it('EX-04-93 the reversal releases what the report brought, and is refused once one is gone', async () => {
     const { lines: [line] } = await sold('SOUTH', 6);
     await shop.holds(FULL);
