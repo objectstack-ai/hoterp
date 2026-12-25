@@ -1,5 +1,6 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
-import { CopyMovement, FillInBatches, PostMovement, ReverseMovement } from '../../../actions/index.js';
+import { BillBoughtGoods, BillSoldGoods, CopyMovement, FillInBatches, PostMovement, ReverseMovement } from '../../../actions/index.js';
+import { ENTER_BILL } from '../money-words.js';
 import { toInspect } from '../quality-words.js';
 import { refusalsOf } from '../refusals.js';
 import { REASONS } from '../words.js';
@@ -26,11 +27,14 @@ export const erp_stock_movement: ObjectTranslationData = {
     equipment: { label: '设备', help: '这些备件用在哪台设备上。填写工单后，自动改为工单的设备。' },
     maintenance_job: { label: '维护工单', help: '这些备件用在哪张工单上。工单可以已经完成。' },
     note: { label: '备注', help: '原因选“其他”时请说明情况，没有备注不能过账。' },
+    posted_at: { label: '过账时间' },
     last_line_number: { label: '最后行号' },
     today: { label: '今天' },
     reverses: { label: '冲销的单据' },
   },
   _actions: {
+    erp_bill_bought_goods: { label: '录入供应商账单', ...ENTER_BILL, refusals: refusalsOf(BillBoughtGoods) },
+    erp_bill_sold_goods: { label: '向客户开账单', description: '为没有订单而销售的货物生成账单草稿。', refusals: refusalsOf(BillSoldGoods) },
     erp_fill_in_batches: {
       label: '分配批次',
       description: '把没有批次的行分配到现有批次，先到期的先用。',

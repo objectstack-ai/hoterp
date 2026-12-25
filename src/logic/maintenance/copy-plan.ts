@@ -3,7 +3,7 @@ import type { ActionContext } from '@objectstack/spec/ui';
 import { rowsOf } from '../context.js';
 import { dayText } from '../days.js';
 import { takeMachine } from '../locks.js';
-import { pressedBy } from './job-buttons.js';
+import { pressedBy } from '../pressed.js';
 import { machineOf } from './machines.js';
 
 /** What a copy takes over of the plan itself. *First due at* is not copied: the hook of the plan takes the run of the other machine and once the interval (rule 155). */

@@ -10,7 +10,7 @@ export const KeepInspectionPlan = defineHook({
   label: 'A plan that is used stays',
   object: 'erp_inspection_plan',
   events: ['beforeUpdate', 'beforeDelete'],
-  refusals: refusals('INSPECTION_PLAN_IN_USE', 'INSPECTION_PLAN_KEPT', 'DOCUMENT_BUSY'),
+  refusals: refusals('INSPECTION_PLAN_IN_USE', 'INSPECTION_PLAN_OF_OPERATIONS', 'INSPECTION_PLAN_KEPT', 'DOCUMENT_BUSY'),
   runAs: 'system',
   handler: planKept,
   capabilities,

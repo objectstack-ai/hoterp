@@ -100,6 +100,24 @@ describe('A receipt or a delivery', () => {
     await room.reversed('purchase', receipt);
   });
 
+  // The form sends the item too, which it shows as soon as the order line is chosen.
+  it.each(['sales', 'purchase'] as const)('a line has the item of its order line, whatever a person sends: %s', async (side) => {
+    const [party, own] = side === 'sales' ? ['NORTH', 'delivery'] : ['MILL', 'purchase_receipt'];
+    const order = await room.confirmed(side, { with: party, lines: [{ item: 'DESK', quantity: 5 }, { item: 'SCREW', quantity: 5 }] });
+    const draft = await room.draftGoods(side, { with: party, lines: [] });
+    const object = `erp_${own}_line`;
+    const { id } = await room.create('clerk', object, { [own]: draft.id, order_line: order.lines[0], quantity: 1, item: room.idOf('OIL') });
+    const line = async () => (await room.rows(object, { id }))[0];
+    expect(await line()).toMatchObject({ item: room.idOf('DESK') });
+    expect(await room.call('clerk', 'PATCH', `/data/${object}/${id}`, { item: room.idOf('OIL') })).toMatchObject({ ok: true });
+    expect(await line()).toMatchObject({ item: room.idOf('DESK') });
+    expect(await room.call('clerk', 'PATCH', `/data/${object}/${id}`, { order_line: order.lines[1], item: room.idOf('OIL'), unit: null })).toMatchObject({ ok: true });
+    expect(await line()).toMatchObject({ item: room.idOf('SCREW') });
+    // Without an order line there is no item to put in the place of the one that is sent.
+    expect(await room.call('clerk', 'PATCH', `/data/${object}/${id}`, { order_line: null, item: room.idOf('OIL') })).toMatchObject({ ok: false, status: 400 });
+    expect(await line()).toMatchObject({ order_line: order.lines[1], item: room.idOf('SCREW') });
+  });
+
   it('takes the address of its first order when it is made by hand, and keeps one that is there (rule 36)', async () => {
     const [site, shop] = [await room.sold(3, { delivery_address: 'Building Site 4' }), await room.sold(3, { delivery_address: 'Shop Downtown' })];
     const delivery = await room.draftGoods('sales', { with: 'NORTH', lines: [{ for: site.line, quantity: 1 }, { for: shop.line, quantity: 1 }] });

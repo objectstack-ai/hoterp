@@ -1,6 +1,10 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
-import { CancelPurchaseOrder, ClosePurchaseOrder, ConfirmPurchaseOrder, ConfirmPurchaseOrders, CopyPurchaseOrder, Receive, ReopenPurchaseOrder } from '../../../actions/index.js';
+import {
+  BillPurchaseOrders, CancelPurchaseOrder, ClosePurchaseOrder, ConfirmPurchaseOrder, ConfirmPurchaseOrders, CopyPurchaseOrder, CreditPurchaseOrders,
+  Receive, ReopenPurchaseOrder,
+} from '../../../actions/index.js';
 import { CONFIRM, CONFIRM_TICKED, COPY, orderFields } from '../order-words.js';
+import { ENTER_BILL, orderMoney, paidInAdvance } from '../money-words.js';
 import { refusalsOf } from '../refusals.js';
 
 const bulkActions = { erp_confirm_purchase_orders: { label: CONFIRM.label, confirmText: '要确认这 {{ count }} 张订单吗？确认后如需修改，要先重新打开。' } };
@@ -11,9 +15,11 @@ export const erp_purchase_order: ObjectTranslationData = {
   description: '向供应商订购的货物和服务，以及已经收到多少。',
   fields: {
     ...orderFields,
+    ...orderMoney,
     delivered: { label: '收货进度', help: '待补收的数量不计算在内。', options: { nothing: '未收', partly: '部分收货', all: '全部收货' } },
-    supplier: { label: '供应商', help: '更换草稿的供应商时，明细行上的价格保持不变。' },
+    supplier: { label: '供应商', help: '更换草稿的供应商时，明细行上的价格保持不变，税率重新选取。' },
     currency: { label: '币种', help: '留空时使用供应商的币种。订单有明细行后不能再修改。' },
+    payment_terms: { label: '付款条件', help: '留空时，账单使用供应商的付款条件。要求当天付款的，请选 0 天的付款条件。' },
     warehouse: { label: '仓库', help: '明细行没有另选仓库时，货物收到这里。已有的行保持原来的仓库。' },
     deliver_to: { label: '送货至', help: '各明细行的仓库及其地址，以订单确认时为准。' },
   },
@@ -57,9 +63,11 @@ export const erp_purchase_order: ObjectTranslationData = {
       outcomeMessages: { without_outside_work: '已新建草稿 {{ result.order_number }}，不含外协行：{{ result.left_out }}。请在工单上使用“订购外协”。' },
       refusals: refusalsOf(CopyPurchaseOrder),
     },
+    erp_bill_purchase_orders: { label: '开账单', ...ENTER_BILL, refusals: refusalsOf(BillPurchaseOrders) },
+    erp_credit_purchase_orders: { label: '退账', description: '为已开账单而已退回或不再收到的内容生成贷项单草稿。', refusals: refusalsOf(CreditPurchaseOrders) },
     erp_print_purchase_order: { label: '打印订单', description: '给供应商的订单。' },
   },
   _views: { default: { label: '全部采购订单', bulkActions }, confirmed: { label: '已确认' }, drafts: { label: '草稿', bulkActions } },
   _sections: { order: { label: '订单' }, lines: { label: '明细' }, more: { label: '其他' } },
-  _relatedLists: { erp_purchase_order_line: { label: '明细' } },
+  _relatedLists: { erp_purchase_order_line: { label: '明细' }, ...paidInAdvance('purchase') },
 };

@@ -1,6 +1,8 @@
 import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
-import { sending } from './material-issues.action.js';
+import { sendToSupplier } from '../logic/outside/send-to-supplier.js';
+import { refusals } from '../posting/refusals.js';
+import { WORK_ORDER_REFUSALS } from '../production/work-orders.js';
 
 /** Rule 274 of docs/stages/05/design.md, on an outside operation. */
 export const SendOutsideWork = defineAction({
@@ -21,5 +23,8 @@ export const SendOutsideWork = defineAction({
       'Draft issues are made: {{ result.issues }}. This much is missing: {{ result.missing }}. Not usable now, because it waits for inspection, is held or is of a blocked batch: {{ result.aside }}.',
   },
   onSuccess: { navigate: '/apps/app.objectstack.hoterp/erp_material_issue/record/${result.id}' },
-  ...sending(),
+  refusals: refusals(...WORK_ORDER_REFUSALS, 'NOT_ALLOWED', 'DOCUMENT_BUSY', 'NOTHING_TO_SEND'),
+  handler: sendToSupplier,
+  capabilities: ['api.read', 'api.write', 'api.transaction'],
+  timeoutMs: 30_000,
 });

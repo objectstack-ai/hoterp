@@ -157,9 +157,10 @@ export const ORDER_REFUSALS = {
   LESS_THAN_DELIVERED: {
     message: 'Line {{line}}: {{quantity}} {{item}} is less than the {{delivered}} that have already been delivered.',
     status: 409,
-    params: ['line', 'item', 'quantity', 'delivered'],
+    params: ['line', 'item', 'quantity', 'delivered', 'billed'],
     reasons: {
       received: { message: 'Line {{line}}: {{quantity}} {{item}} is less than the {{delivered}} that have already been received.' },
+      billed: { message: 'Line {{line}}: {{quantity}} {{item}} is less than the {{billed}} that are billed.' },
     },
   },
 
@@ -167,9 +168,10 @@ export const ORDER_REFUSALS = {
   ORDER_HAS_MOVED: {
     message: '{{document}} is not cancelled, because {{delivered}} {{item}} of line {{line}} have been delivered. Close it instead.',
     status: 409,
-    params: ['document', 'line', 'item', 'delivered'],
+    params: ['document', 'line', 'item', 'delivered', 'billed'],
     reasons: {
       received: { message: '{{document}} is not cancelled, because {{delivered}} {{item}} of line {{line}} have been received. Close it instead.' },
+      billed: { message: '{{document}} is not cancelled, because {{billed}} {{item}} of line {{line}} are billed. Reverse or credit the bill first.' },
     },
   },
 
@@ -310,7 +312,10 @@ export const ORDER_REFUSALS = {
   MORE_THAN_MOVED: {
     message: 'Line {{line}}: {{quantity}} {{item}} are too many. {{original}} moved {{moved}}, and {{returned}} of them have been returned already.',
     status: 409,
-    params: ['line', 'item', 'quantity', 'original', 'moved', 'returned'],
+    params: ['line', 'item', 'quantity', 'original', 'moved', 'returned', 'date'],
+    reasons: {
+      then: { message: 'Line {{line}}: on {{date}}, more {{item}} would have been returned than {{original}} had moved. Use a later date.' },
+    },
   },
   RETURNED_TOO_EARLY: {
     message: '{{original}} is dated {{original_date}}. Its return cannot be dated earlier.',

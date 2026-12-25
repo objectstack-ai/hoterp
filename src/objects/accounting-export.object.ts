@@ -1,0 +1,33 @@
+import { ObjectSchema } from '@objectstack/spec/data';
+import { WRITTEN_BY_POSTING } from './costs.js';
+
+/** What went to the accounting software in one go: rules 90 to 92 of docs/stages/03/design.md. A document or a match is in one export only, and taking back the newest one frees what is in it. */
+export const AccountingExport = ObjectSchema.create({
+  name: 'erp_accounting_export',
+  label: 'Export',
+  pluralLabel: 'Exports',
+  description: 'Bills, payments and costs for the accounting software.',
+  icon: 'file-output',
+  managedBy: 'engine-owned',
+  ...WRITTEN_BY_POSTING,
+  nameField: 'export_number',
+  highlightFields: ['export_number', 'through', 'status', 'note', 'created_by', 'created_at'],
+  searchableFields: ['export_number', 'note'],
+  relatedLists: [
+    { list: 'erp_sales_bill', label: 'Bills to Customers' }, { list: 'erp_purchase_bill', label: "Suppliers' Bills" }, { list: 'erp_customer_payment', label: 'Payments Received' },
+    { list: 'erp_supplier_payment', label: 'Payments Made' }, { list: 'erp_export_match', label: 'Matches and Write-Offs' },
+    { list: 'erp_export_invoice_row', label: 'Invoices for QuickBooks Online' },
+  ],
+  fields: {
+    export_number: { type: 'autonumber', label: 'Number', autonumberFormat: 'AE-{000000}' },
+    through: { type: 'date', label: 'Through', required: true, inlineHelpText: 'Everything dated through this day that was in no export yet.' },
+    status: {
+      type: 'select', label: 'Status', required: true, defaultValue: 'made',
+      options: [{ value: 'made', label: 'Made', color: 'green' }, { value: 'taken_back', label: 'Taken Back', color: 'orange' }],
+    },
+    // The closings whose cost journals it holds, so that no other export makes them again (rule 91).
+    closings: { type: 'lookup', label: 'Closings', reference: 'erp_accounts_closing', multiple: true, deleteBehavior: 'restrict' },
+    note: { type: 'text', label: 'Note', maxLength: 500 },
+  },
+  indexes: [{ fields: ['status', 'through'] }],
+});

@@ -1,13 +1,4 @@
 import type { PURCHASE_ORDER } from './drafts.js';
-
-/**
- * What the supplier calls the item of a purchase order line, which is printed on the order. The line keeps it, so that the paper says the same as long as the
- * order is not confirmed again. Source texts for the line hook, and for the actions whose lines pass it by. ⛔ Never copy them by hand.
- */
-export interface SupplierCodes {
-  /** By the id of the item. Without an entry, or null: the supplier has no code of its own for it. */
-  supplierCodes(supplier: string, items: string[]): Promise<Map<string, string | null>>;
-}
 export const SUPPLIER_CODES = `
 const supplierCodes = async (supplier, items) => {
   const codes = new Map();

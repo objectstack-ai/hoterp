@@ -4,19 +4,32 @@ import type { AppObjectName, BodyApi, BodyObjectApi } from '@objectstack/spec/da
 export interface Ctx {
   api: BodyApi;
   timezone: string;
-  user?: { id?: string } | null;
+  user?: { id?: string; systemPermissions?: string[]; organizationId?: string | null } | null;
+  session?: { isSystem?: boolean; organizationId?: string | null } | null;
 }
+
+/** The events of a hook that looks at every change before it is written. */
+export type Saves = 'beforeInsert' | 'beforeUpdate' | 'beforeDelete';
 
 /** The `ctx` of a hook whose code serves several objects: `input` and `previous` are lines of any of them. */
 export interface LineHook extends Ctx {
   event: string;
   input: any;
   previous: any;
-  session?: { isSystem?: boolean } | null;
+  /** Set when the platform empties a link because the record it names is deleted. */
+  referentialFieldClear?: unknown;
 }
 
 /** An object whose name is known only when the function runs. Its fields are not checked: write `ctx.api.object('erp_…')` wherever the name is known. */
-export const rowsOf = (ctx: Ctx, object: AppObjectName) => ctx.api.object(object) as unknown as BodyObjectApi;
+export const rowsOf = (ctx: Ctx, object: string) => ctx.api.object(object as AppObjectName) as unknown as BodyObjectApi;
+/** A record of such an object. */
+export type Row = Record<string, any> & { id: string };
 
 /** Whether a person makes the change that a hook sees, and not an action or a job. */
 export const isByPerson = (ctx: { user?: unknown; session?: { isSystem?: boolean } | null }) => Boolean(ctx.user && !ctx.session?.isSystem);
+
+/**
+ * For an action, whose body has the system's rights: whether its caller holds a capability, such as `erp_post_correction`. The platform gives an action their
+ * list, `ctx.user.systemPermissions`. A hook does not get one.
+ */
+export const callerMay = (ctx: Pick<Ctx, 'user'>, capability: string) => (ctx.user?.systemPermissions ?? []).includes(capability);

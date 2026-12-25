@@ -1,4 +1,5 @@
 import { defineHook } from '@objectstack/spec/data';
+import { taxOnOrder } from '../money/tax-on-orders.js';
 import { keptOnOrder } from '../posting/confirmed-before.js';
 import { draftOnly, orderWrittenByHand, PURCHASE_ORDER } from '../posting/drafts.js';
 import { partyOnOrder } from '../posting/parties.js';
@@ -20,8 +21,9 @@ export const KeepPurchaseOrderWithDraft = defineHook({
   runAs: 'system', // the status is read-only for a person
   body: {
     language: 'js',
-    source: draftOnly(PURCHASE_ORDER) + keptOnOrder(PURCHASE_ORDER) + partyOnOrder(PURCHASE_ORDER),
+    source: draftOnly(PURCHASE_ORDER) + keptOnOrder(PURCHASE_ORDER) + partyOnOrder(PURCHASE_ORDER) + taxOnOrder(PURCHASE_ORDER),
     capabilities: ['api.read', 'api.write'],
-    timeoutMs: 5_000,
+    // Another supplier gives every line of a draft a tax rate anew.
+    timeoutMs: 30_000,
   },
 });

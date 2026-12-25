@@ -6,12 +6,13 @@ import { countingActs } from '../../counts/acts';
 import { day, type Role } from '../../fixtures/stock-company';
 import type { Answer } from '../../kit/app';
 import { stockroom, type Stockroom } from '../../movements/stockroom';
-import { ACTS, expectSameStock, refusedWith, type Acts, type Stage, type Trade } from '../../movements/storyteller';
+import { ACTS, expectSameStock, refusedWith, type Acts, type Meanwhile, type Stage, type Trade } from '../../movements/storyteller';
 import { MAKING_KINDS, type MakingKind, type MakingStep } from '../../oracle/making-story';
 import { createModel, type Model, type Report } from '../../oracle/model';
 import { play, settle, story, world, type Kind, type Step } from '../../oracle/story';
 import { blockingBetween, blockOrUnblock } from '../../quality/blocking';
 import { reverse } from '../../reverse/reversing';
+import { reserveAhead } from '../../orders/reserving/settings';
 import { shareOut } from '../../orders/reserving/share-out';
 import { linksTo, workOrders } from '../../orders/storyteller';
 import { openIssues, type Issues } from './issues';
@@ -341,10 +342,13 @@ export const expectSameWork = async ({ room, orders, documents, unitOf }: Shop, 
  */
 export const tellMakingStories = (
   title: string,
-  { seeds, length, kinds = {}, making, trade, acts = {}, makeMissing, blocking = false }: {
+  { seeds, length, kinds = {}, making, trade, acts = {}, makeMissing, blocking = false, meanwhile, ahead = null }: {
     seeds: number[]; length: number; kinds?: Partial<Record<Kind, boolean>>; making: MakingKind[]; trade?: Trade; acts?: Acts; makeMissing?: MakesMissing;
     /** Batches are blocked and unblocked between the steps (test/quality/blocking.ts). */
     blocking?: boolean;
+    meanwhile?: Meanwhile;
+    /** Stock is reserved at most so many days ahead. */
+    ahead?: number | null;
   },
 ) => describe(title, () => {
   const today = day();
@@ -422,6 +426,8 @@ export const tellMakingStories = (
     const moments: number[] = [];
     const model = createModel({ now: () => moments.at(-1) ?? Date.now(), workOrderReservations: true });
     settle(model, places);
+    await reserveAhead(room, ahead);
+    model.planning.saveSettings({ reserveAhead: ahead });
     workOrders.clear();
     const numbers = new Map<string, string>();
     /** The second calculation numbers orders by itself, and a batch without a number of its own is called after its order. */
@@ -477,6 +483,7 @@ export const tellMakingStories = (
         }
         if (did.ok) posted[step.do] = (posted[step.do] ?? 0) + 1;
       }
+      if (meanwhile && i % meanwhile.everySteps === meanwhile.everySteps - 1) await meanwhile.look(stage, model, places);
       vi.setSystemTime(Date.now() + 1000);
     }
     await expectSameStock(store as Stage['room'], model, shop.documents);

@@ -7,7 +7,7 @@ order: 1
 # Sales Prices
 
 Before you take the first order, tell HotERP what you sell your items for. A line of a sales order then finds its price by itself, and you change it where something else was agreed. Prices are
-always without tax.
+always without tax: which tax comes on top is in [Tax, Payment Terms and Deposits](./erp_money_tax.md).
 
 You find them under **Sales › Prices**. *Master Data Keeper* keeps them. *Sales* and *Master Data Keeper* see them; a stock clerk works with the same orders and sees no price. See
 [Who May Do What](./erp_setup_roles.md). What you pay is somewhere else: see [What Suppliers Ask](./erp_purchasing_prices.md).
@@ -53,8 +53,8 @@ the line to what was delivered and enter a new line.
 ## Amount, Discount and Total
 
 **Amount** is quantity times price, less the **Discount** in percent, rounded once to the decimals of the currency: 7 × 12.345 less 2.5 %
-is 84.25 dollars. **Total** is the sum of the amounts, so it always agrees with what is printed on the lines. Both are worked out when you
-save; nobody types them.
+is 84.25 dollars. **Total** is the sum of the amounts, so it always agrees with what is printed on the lines. **Tax** and **Total with Tax** follow from it: see
+[How the Tax Is Worked Out](./erp_money_tax.md#how-the-tax-is-worked-out). All of them are worked out when you save; nobody types them.
 
 ## Importing Prices
 

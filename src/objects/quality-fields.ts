@@ -27,10 +27,28 @@ export const source = {
   source_line_number: { type: 'number' as const, label: 'Line of the Source', scale: 0, readonly: true },
   source_document_number: { type: 'text' as const, label: 'Came With', readonly: true, maxLength: 100, inlineHelpText: 'The receipt, the return or the production report the goods came with.' },
 };
-/** An operation of a work order whose pieces are meant. Part 6Q-2 writes these. */
+/** On the page of such a document: its inspections and its holds. No lookup leads there, so the platform shows neither list unless it is named. */
+export const QUALITY_LISTS = [
+  { list: 'erp_inspection', columns: ['inspection_number', 'source_line_number', 'item', 'quantity', 'status', 'rejected_quantity', 'where_they_stand'] },
+  { list: 'erp_hold', columns: ['hold_number', 'source_line_number', 'item', 'left_quantity', 'status', 'reason', 'where_they_stand'] },
+];
+/** An operation of a work order whose pieces are meant. */
 export const madeAt = {
   work_order: { type: 'lookup' as const, label: 'Work Order', reference: 'erp_work_order', readonly: true, deleteBehavior: 'restrict' as const },
   operation: { type: 'lookup' as const, label: 'Operation', reference: 'erp_work_order_operation', readonly: true, deleteBehavior: 'restrict' as const },
+};
+/**
+ * Rule 211: the row of the ledger with which pieces of a last operation came into stock, on the inspection or the decision that brought them in. Nobody writes it by hand. Whoever
+ * reverses their report finds the row by its source, as any row of the report.
+ */
+export const cameInWith = {
+  type: 'lookup' as const,
+  label: 'Came into Stock With',
+  reference: 'erp_stock_ledger',
+  readonly: true,
+  deleteBehavior: 'restrict' as const,
+  relatedList: false as const,
+  visibleWhen: P`has(record.ledger_row) && record.ledger_row != null`,
 };
 const supplierOf = { type: 'lookup' as const, label: 'Supplier', reference: 'erp_supplier', readonly: true, deleteBehavior: 'restrict' as const, descriptionField: 'code' };
 /** The goods. Nobody changes them: what is wrong is put right with another inspection or another hold. */

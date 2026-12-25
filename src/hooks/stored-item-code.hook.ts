@@ -1,8 +1,7 @@
 import { P } from '@objectstack/spec';
 import { defineHook } from '@objectstack/spec/data';
+import { itemCodeChanged, itemCodeStored } from '../logic/items/stored-codes.js';
 import { refusals } from '../posting/refusals.js';
-import { UNIT_ENTERED } from '../posting/units-entered.js';
-import { WRITE_EACH } from '../posting/write-each.js';
 
 /**
  * Prices, supplier items and bills of materials store the code of their item, as balances and reorder levels do, because their lists are sorted by it. Each
@@ -26,20 +25,9 @@ const storesItemCode = (name: string, object: string) =>
     events: ['beforeInsert', 'beforeUpdate'],
     condition: P`previous == null || record.item_code == previous.item_code`,
     refusals: refusals('UNIT_NOT_OF_ITEM'),
-    body: {
-      language: 'js',
-      source: `${UNIT_ENTERED}
-        const line = { ...ctx.previous, ...ctx.input };
-        const byPerson = ctx.user && !ctx.session?.isSystem;
-        if (typeof line.item !== 'string') return; // the platform asks for an item, and the hook below writes the code itself
-        const item = await ctx.api.object('erp_item').findOne({ where: { id: line.item }, fields: ['id', 'code', 'base_unit'] });
-        if (!item) return; // the platform refuses an item that does not exist
-        ctx.input.item_code = item.code;
-        await refuseUnitEntered(item);
-      `,
-      capabilities: ['api.read'],
-      timeoutMs: 5_000,
-    },
+    handler: itemCodeStored,
+    capabilities: ['api.read'],
+    timeoutMs: 5_000,
   });
 export const KeepItemCodeOfPrice = storesItemCode('erp_sales_price_item_code', 'erp_sales_price');
 export const KeepItemCodeOfSupplierItem = storesItemCode('erp_supplier_item_item_code', 'erp_supplier_item');
@@ -51,14 +39,7 @@ export const ChangeStoredItemCodes = defineHook({
   events: ['afterUpdate'],
   condition: P`record.code != previous.code`,
   runAs: 'system', // who keeps the items need not keep the prices
-  body: {
-    language: 'js',
-    source: `${WRITE_EACH}
-      const item = ctx.previous.id;
-      const { code: item_code } = await ctx.api.object('erp_item').findOne({ where: { id: item }, fields: ['id', 'code'] });
-      for (const object of ['erp_sales_price', 'erp_supplier_item', 'erp_bill_of_materials']) await writeEach(ctx.api.object(object), item, { item_code });
-    `,
-    capabilities: ['api.read', 'api.write'],
-    timeoutMs: 30_000,
-  },
+  handler: itemCodeChanged,
+  capabilities: ['api.read', 'api.write'],
+  timeoutMs: 30_000,
 });

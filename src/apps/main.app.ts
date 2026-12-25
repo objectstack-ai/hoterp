@@ -20,6 +20,11 @@ const readsOrders = "current_user.can('erp_sales_order', 'read')";
 /** The clerks, whoever plans, buys, sells or makes, and quality: everybody but an employee. */
 const readsInspections = "current_user.can('erp_inspection', 'read')";
 
+/** Accounts and its manager. */
+const keepsMoney = ['erp_enter_money'];
+/** Everybody reads payment terms and tax rates, because items name them. Only for these does *Money* have an entry. */
+const READS_MONEY = "current_user.can('erp_money_account', 'read')";
+
 const mainApp: UI.App = {
   name: 'erp_app',
   label: 'HotERP',
@@ -31,6 +36,7 @@ const mainApp: UI.App = {
   landing: [
     { item: 'nav_production_home', visible: P`'erp_production' in current_user.positions` },
     { item: 'nav_to_do', visible: P`'erp_shop_floor' in current_user.positions` },
+    { item: 'nav_accounts_home', visible: P`'erp_accounts' in current_user.positions || 'erp_accounts_manager' in current_user.positions` },
     { item: 'nav_sales_home', visible: P`'erp_sales' in current_user.positions` },
     { item: 'nav_purchasing_home', visible: P`'erp_purchasing' in current_user.positions` },
     { item: 'nav_maintenance_home', visible: P`'erp_technician' in current_user.positions || 'erp_maintenance_manager' in current_user.positions` },
@@ -211,6 +217,66 @@ const mainApp: UI.App = {
           { id: 'nav_parts_taken_by_job', reportName: 'erp_parts_taken_by_job', label: 'Parts Taken by Job' },
           { id: 'nav_parts_brought_back_by_job', reportName: 'erp_parts_brought_back_by_job', label: 'Parts Brought Back by Job' },
         ].map((entry) => ({ ...entry, type: 'report' as const, icon: 'chart-column', visible: "current_user.can('erp_stock_movement', 'read')" })),
+      ],
+    },
+    {
+      // What a customer owes is seen by Sales too, and what a supplier is owed by Purchasing: an entry without a permission is hidden from whoever may not read its object.
+      id: 'nav_money',
+      type: 'group',
+      label: 'Money',
+      icon: 'wallet',
+      children: [
+        { id: 'nav_accounts_home', type: 'dashboard', dashboardName: 'erp_accounts_home', label: 'Overview', icon: 'layout-dashboard', requiredPermissions: keepsMoney },
+        { id: 'nav_sales_to_bill', type: 'object', objectName: 'erp_sales_order_line', viewName: 'to_bill', label: 'To Bill', icon: 'list-checks', requiredPermissions: keepsMoney },
+        { id: 'nav_sales_to_credit', type: 'object', objectName: 'erp_sales_order_line', viewName: 'to_credit', label: 'To Credit', icon: 'list-restart', requiredPermissions: keepsMoney },
+        { id: 'nav_sales_bills', type: 'object', objectName: 'erp_sales_bill', label: 'Bills to Customers', icon: 'receipt' },
+        { id: 'nav_customer_payments', type: 'object', objectName: 'erp_customer_payment', label: 'Payments Received', icon: 'hand-coins' },
+        { id: 'nav_receivables', type: 'object', objectName: 'erp_receivable', viewName: 'open', label: 'Receivables', icon: 'wallet' },
+        { id: 'nav_receivable_entries', type: 'object', objectName: 'erp_receivable_entry', label: 'Receivable Entries', icon: 'scroll-text' },
+        {
+          id: 'nav_purchases_to_bill', type: 'object', objectName: 'erp_purchase_order_line', viewName: 'to_bill', label: 'Received, Not Billed', icon: 'list-checks', requiredPermissions: keepsMoney,
+        },
+        {
+          id: 'nav_purchases_to_credit', type: 'object', objectName: 'erp_purchase_order_line', viewName: 'to_credit', label: 'Billed, Not Here', icon: 'list-restart', requiredPermissions: keepsMoney,
+        },
+        { id: 'nav_purchase_bills', type: 'object', objectName: 'erp_purchase_bill', label: 'Bills from Suppliers', icon: 'file-input' },
+        { id: 'nav_supplier_payments', type: 'object', objectName: 'erp_supplier_payment', label: 'Payments Made', icon: 'banknote' },
+        { id: 'nav_payables', type: 'object', objectName: 'erp_payable', viewName: 'open', label: 'Payables', icon: 'credit-card' },
+        { id: 'nav_payable_entries', type: 'object', objectName: 'erp_payable_entry', label: 'Payable Entries', icon: 'scroll-text' },
+        // Goods that moved without an order.
+        {
+          id: 'nav_sold_to_bill', type: 'object', objectName: 'erp_stock_movement_line', viewName: 'sold_to_bill', label: 'Sold Without an Order', icon: 'list-checks',
+          requiredPermissions: keepsMoney,
+        },
+        {
+          id: 'nav_bought_to_bill', type: 'object', objectName: 'erp_stock_movement_line', viewName: 'bought_to_bill', label: 'Bought Without an Order', icon: 'list-checks',
+          requiredPermissions: keepsMoney,
+        },
+        { id: 'nav_accounts_closings', type: 'object', objectName: 'erp_accounts_closing', label: 'Closings', icon: 'lock' },
+        { id: 'nav_accounting_exports', type: 'object', objectName: 'erp_accounting_export', label: 'Exports', icon: 'file-output' },
+        { id: 'nav_payment_terms', type: 'object', objectName: 'erp_payment_terms', label: 'Payment Terms', icon: 'calendar-clock', visible: READS_MONEY },
+        { id: 'nav_tax_rates', type: 'object', objectName: 'erp_tax_rate', label: 'Tax Rates', icon: 'percent', visible: READS_MONEY },
+        { id: 'nav_bill_categories', type: 'object', objectName: 'erp_bill_category', label: 'Bill Categories', icon: 'tags' },
+        { id: 'nav_money_accounts', type: 'object', objectName: 'erp_money_account', label: 'Money Accounts', icon: 'landmark' },
+        // The platform's own. `requiresObject` says that this package does not declare it.
+        {
+          id: 'nav_exchange_rates', type: 'object', objectName: 'sys_exchange_rate', requiresObject: 'sys_exchange_rate', label: 'Exchange Rates', icon: 'arrow-left-right',
+          requiredPermissions: ['erp_manage_money'],
+        },
+      ],
+    },
+    {
+      // Clerks and Purchasing read none of these objects, so the group is not there for them.
+      id: 'nav_costs',
+      type: 'group',
+      label: 'Costs',
+      icon: 'coins',
+      children: [
+        { id: 'nav_item_costs', type: 'object', objectName: 'erp_item_cost', label: 'Item Costs', icon: 'coins' },
+        { id: 'nav_costs_missing', type: 'object', objectName: 'erp_item_cost', viewName: 'missing', label: 'Costs Missing', icon: 'circle-help' },
+        { id: 'nav_cost_entries', type: 'object', objectName: 'erp_cost_entry', label: 'Cost Entries', icon: 'circle-plus' },
+        { id: 'nav_margins', type: 'object', objectName: 'erp_sales_margin', label: 'Margins', icon: 'trending-up' },
+        { id: 'nav_value_ledger', type: 'object', objectName: 'erp_value_ledger', label: 'Value Ledger', icon: 'scroll-text' },
       ],
     },
     {

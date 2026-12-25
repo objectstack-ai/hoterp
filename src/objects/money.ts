@@ -1,0 +1,427 @@
+import { F, P, cel } from '@objectstack/spec';
+import { POSTED_CLOSED_STATES, forBodies, postedAt, postedStatus } from './order-lines.js';
+import { PRICE, QUANTITY, atMostFiveDecimals } from './quantity.js';
+
+/**
+ * Bills, payments and what is owed, which customers and suppliers have in common. The words are those of docs/stages/03/design.md, *Words used here*, and a
+ * field has the same name on both sides, so that one source text can work with either.
+ */
+export type Side = 'sales' | 'purchase';
+export const SIDES = {
+  sales: {
+    party: 'customer', Party: 'Customer', bill: 'erp_sales_bill', order: 'erp_sales_order', orders: 'Sales Order', payment: 'erp_customer_payment', item: 'receivable', entry: 'erp_receivable_entry',
+  },
+  purchase: {
+    party: 'supplier', Party: 'Supplier', bill: 'erp_purchase_bill', order: 'erp_purchase_order', orders: 'Purchase Order', payment: 'erp_supplier_payment', item: 'payable', entry: 'erp_payable_entry',
+  },
+} as const;
+/** The name of a field as the platform joins it: `sales_bill`. */
+const own = (object: string) => object.slice('erp_'.length);
+
+const ACTIVE = [{ field: 'active', operator: 'eq' as const, value: true }];
+const lookup = (label: string, reference: string) => ({ type: 'lookup' as const, label, reference, deleteBehavior: 'restrict' as const });
+const reversal = (object: string) => ({
+  ...lookup('Reverses', object), readonly: true, visibleWhen: P`has(record.reverses) && record.reverses != null`,
+});
+/** Of a document that was posted. Exporting writes it, and taking the export back empties it (rule 90). */
+const accountingExport = {
+  accounting_export: { ...lookup('Export', 'erp_accounting_export'), readonly: true, requiredPermissions: ['erp_enter_money'], visibleWhen: P`has(record.accounting_export) && record.accounting_export != null` },
+};
+const NOT_LATER = 'It may be earlier than today, not later.';
+
+/** An amount in the currency that `currencyField` of the same record names. */
+export const amountIn = (currencyField: string, label: string, more: Record<string, unknown> = {}) =>
+  ({ type: 'currency' as const, label, currencyConfig: { currencyMode: 'record' as const, currencyField }, ...more });
+export const currencyOf = (inlineHelpText?: string) => ({ type: 'text' as const, label: 'Currency', valueDomain: 'iso_4217_currency' as const, inlineHelpText });
+
+/**
+ * Rule 55: the platform works out the company amount with the rate that was in force on `rate_date`, each time an amount, the currency or that date is written, also with the value it has. ⛔ So nobody
+ * writes one of them to a posted document. No other value can be stored in it: that is why a reversal, whose company amounts are those of its original (rule 59), has the rate date of its original.
+ */
+const homeAmount = { field: 'company_amount', rateDate: 'rate_date', rateField: 'exchange_rate' };
+/** Not the bill date, because of the reversal. The hook of the bill writes it to the bill and its lines; an action that writes a reversal does so itself. */
+const rateDate = { type: 'date' as const, label: 'Date of the Exchange Rate', readonly: true, hidden: true };
+const companyAmount = (inlineHelpText: string) => ({
+  company_amount: { type: 'currency' as const, label: 'Company Amount', readonly: true, inlineHelpText },
+  exchange_rate: {
+    type: 'number' as const, label: 'Exchange Rate', precision: 24, scale: 12, readonly: true, inlineHelpText: "How much of this currency one unit of the company's currency bought on that day.",
+  },
+});
+
+const cond = (source: string) => ({ dialect: 'cel' as const, source });
+/** What a line is called where another record names it. */
+const numbered = (document: string, number: string) =>
+  ({ type: 'formula' as const, label: 'Name', returnType: 'text' as const, expression: cond(`record.${document}.${number} + ' · ' + string(record.line_number)`) });
+
+const KINDS = [
+  { value: 'bill', label: 'Bill', color: 'blue' },
+  { value: 'credit', label: 'Credit', color: 'green' },
+  { value: 'opening', label: 'Opening', color: 'purple' },
+  { value: 'settled_outside', label: 'Settled Outside', color: 'gray' },
+];
+/** An empty form has no kind yet. */
+const isKind = (kind: string) => cond(`has(record.kind) && record.kind == '${kind}'`);
+
+/** What a bill to a customer and one of a supplier have in common. */
+export const billFields = (side: Side) => {
+  const { bill, party, Party } = SIDES[side];
+  return {
+    status: postedStatus,
+    posted_at: postedAt,
+    kind: {
+      type: 'select' as const,
+      label: 'Kind',
+      required: true,
+      defaultValue: 'bill',
+      options: KINDS,
+      inlineHelpText: 'Opening is what was owed on the day of the change-over. Settled Outside is what was billed in the old system, or given away. Only the accounts manager posts these two.',
+    },
+    [party]: { ...lookup(Party, `erp_${party}`), required: true, descriptionField: 'code', lookupFilters: ACTIVE },
+    bill_date: { type: 'date' as const, label: 'Bill Date', required: true, defaultValue: cel`today()`, inlineHelpText: NOT_LATER },
+    payment_terms: {
+      ...lookup('Payment Terms', 'erp_payment_terms'), relatedList: false as const, inlineHelpText: `Leave empty for those of the ${party}.`,
+    },
+    due_date: { type: 'date' as const, label: 'Due Date', inlineHelpText: 'Worked out from the bill date and the payment terms. It can be changed.' },
+    currency: currencyOf(`Leave empty for the ${party}'s currency. It cannot change once the bill has lines.`),
+    rate_date: rateDate,
+    use_deposits: {
+      type: 'boolean' as const, label: 'Use Deposits', defaultValue: true, visibleWhen: isKind('bill'), inlineHelpText: 'Posting takes what was paid in advance for the orders on this bill.',
+    },
+    note: { type: 'textarea' as const, label: 'Note', maxLength: 2000 },
+    // Rule 60: an opening document has no lines, and is above zero or below.
+    opening_amount: amountIn('currency', 'Opening Amount', {
+      visibleWhen: isKind('opening'), requiredWhen: isKind('opening'),
+      inlineHelpText: side === 'sales' ? 'Above zero when the customer owes us, below zero when we owe the customer.' : 'Above zero when we owe the supplier, below zero when the supplier owes us.',
+    }),
+    net: amountIn('currency', 'Without Tax', { readonly: true }),
+    tax: amountIn('currency', 'Tax', { readonly: true }),
+    total: {
+      type: 'currency' as const, label: 'Total', readonly: true, inlineHelpText: 'With tax.', currencyConfig: { currencyMode: 'record' as const, currencyField: 'currency', homeAmount },
+    },
+    ...companyAmount("The total in the company's own currency, at the exchange rate of the bill date."),
+    reverses: reversal(bill),
+    ...accountingExport,
+    ...forBodies,
+  };
+};
+/** The tabs of a bill: its lines, its tax, and what the platform finds itself. */
+export const billLists = (side: Side) => {
+  const { bill } = SIDES[side];
+  return [
+    { list: `${bill}_line`, label: 'Lines', columns: ['line_number', 'item', 'category', 'description', 'quantity', 'unit', 'price', 'amount', 'tax_rate'] },
+    { list: `${bill}_tax`, label: 'Tax by Rate', columns: ['tax_rate', 'percentage', 'taxed_amount', 'tax'] },
+    { list: bill, label: 'Reversed By' },
+    '*',
+  ];
+};
+export const billGroups = (side: Side, more: string[], paper: string[] = []) => {
+  const { bill, party } = SIDES[side];
+  return [
+    { key: 'bill', label: side === 'sales' ? 'Bill' : "Supplier's Bill", fields: ['bill_number', 'status', 'kind', party, ...more, 'bill_date', 'payment_terms', 'due_date', 'currency', 'use_deposits', 'opening_amount', 'reverses'] },
+    {
+      key: 'lines', label: 'Lines', relatedList: `${bill}_line`,
+      // What a line without goods needs comes first: goods are put on the bill by the button. Narrow enough for a phone.
+      formColumns: [
+        { name: 'category', width: 130, autofill: false },
+        { name: 'description', width: 170 },
+        { name: 'quantity', width: 90 },
+        { name: 'price', width: 100 },
+        { name: 'discount', width: 90 },
+        { name: 'tax_rate', width: 120, autofill: false },
+        { name: 'amount', width: 110 },
+        { name: 'order_line', width: 160, autofill: false },
+        { name: 'movement_line', width: 160, autofill: false },
+        { name: 'unit', width: 110 },
+        { name: 'credited_line', width: 160, autofill: false },
+      ],
+    },
+    { key: 'totals', label: 'Totals', fields: ['net', 'tax', 'total', ...paper, 'company_amount', 'exchange_rate'] },
+    { key: 'more', label: 'More', fields: [...(side === 'sales' ? ['billing_address'] : []), 'note', 'posted_at', 'accounting_export'] },
+  ];
+};
+export const billObject = {
+  sharingModel: 'public_read_write' as const,
+  ownership: 'none' as const,
+  nameField: 'bill_number',
+  stageField: false as const,
+  pinOverview: false as const, // see src/pages/lines.ts
+  closedStates: POSTED_CLOSED_STATES,
+  enable: { files: true, clone: false },
+};
+
+/** One line of a bill or a credit. It bills goods of an order, goods that moved without one, or a category such as freight. */
+export const billLineFields = (side: Side) => {
+  const { bill, order } = SIDES[side];
+  const document = own(bill);
+  return {
+    name: numbered(document, 'bill_number'),
+    [document]: {
+      type: 'master_detail' as const,
+      label: side === 'sales' ? 'Bill' : "Supplier's Bill",
+      reference: bill,
+      required: true,
+      deleteBehavior: 'cascade' as const,
+    },
+    // The line hook writes it: nobody sets a number, so none is there twice.
+    line_number: { type: 'number' as const, label: 'Line', scale: 0, readonly: true },
+    order_line: { ...lookup('Order Line', `${order}_line`), descriptionField: 'description' },
+    // A *plain line*: goods that moved without an order.
+    movement_line: { ...lookup('Movement Line', 'erp_stock_movement_line'), inlineHelpText: 'Goods that moved without an order.' },
+    credited_line: {
+      ...lookup('Credited Line', `${bill}_line`), visibleWhen: P`has(record.credited_line) && record.credited_line != null`,
+      inlineHelpText: 'On a credit: the line of the posted bill that it corrects.',
+    },
+    price_only: {
+      type: 'boolean' as const, label: 'Price Only', defaultValue: false, visibleWhen: P`has(record.credited_line) && record.credited_line != null`,
+      inlineHelpText: 'Gives back money and no goods: what was billed stays billed.',
+    },
+    category: {
+      ...lookup('Category', 'erp_bill_category'), relatedList: false as const, lookupFilters: ACTIVE, inlineHelpText: 'What a line without goods is for, such as freight.',
+    },
+    // From the order line or the movement line. The line hook writes it.
+    item: { ...lookup('Item', 'erp_item'), readonly: true, descriptionField: 'code' },
+    item_code: { type: 'formula' as const, label: 'Item Code', returnType: 'text' as const, expression: F`record.item.code` },
+    description: { type: 'textarea' as const, label: 'Description', maxLength: 4000, inlineHelpText: 'Printed on the line.' },
+    // A line without goods may go below zero (rule 51), so there is no lowest quantity here.
+    // And no `unitConfig`: with one, the platform refuses a quantity without a unit, and freight has none.
+    quantity: { ...QUANTITY, label: 'Quantity', required: true, defaultValue: 1 },
+    unit: { type: 'text' as const, label: 'Unit', inlineHelpText: "The item's base unit or one of its other units." },
+    base_units_per_unit: { ...QUANTITY, label: 'Base Units per Unit', readonly: true, inlineHelpText: 'What the unit held when the order line was confirmed.' },
+    base_quantity: { ...QUANTITY, label: 'In Base Units', readonly: true, unitConfig: { unitMode: 'record' as const, unitField: 'base_unit' } },
+    base_unit: { type: 'text' as const, label: 'Base Unit', readonly: true, hidden: true },
+    price: { ...PRICE, label: 'Price', inlineHelpText: 'For one of the unit of this line, without tax.' },
+    discount: { type: 'percent' as const, label: 'Discount', precision: 5, scale: 2, min: 0, max: 100, defaultValue: 0, percentDisplay: 'plain' as const },
+    amount: {
+      type: 'currency' as const, label: 'Amount', readonly: side === 'sales', inlineHelpText: side === 'sales' ? 'Without tax.' : 'Without tax. It can be typed over by a few cents to match the paper.',
+      currencyConfig: { currencyMode: 'record' as const, currencyField: `${document}.currency`, homeAmount },
+    },
+    tax_rate: { ...lookup('Tax Rate', 'erp_tax_rate'), relatedList: false as const, descriptionField: 'percentage', lookupFilters: ACTIVE },
+    // The bill's, once more: the platform converts with a date on the same record.
+    rate_date: rateDate,
+    ...companyAmount("The amount in the company's own currency, at the exchange rate of the bill."),
+  };
+};
+export const billLineGroups = (side: Side, more: string[] = []) => [
+  {
+    key: 'line', label: 'Line',
+    fields: [
+      own(SIDES[side].bill), 'line_number', 'order_line', 'movement_line', 'credited_line', 'price_only', ...more, 'category', 'item', 'item_code', 'description',
+      'quantity', 'unit', 'base_quantity', 'base_units_per_unit',
+    ],
+  },
+  { key: 'price', label: 'Price', fields: ['price', 'discount', 'amount', 'tax_rate', 'company_amount', 'exchange_rate'] },
+];
+export const billLineValidations = [
+  atMostFiveDecimals('quantity', 'Line {{ record.line_number }}: the quantity'),
+  atMostFiveDecimals('price', 'Line {{ record.line_number }}: the price'),
+  {
+    name: 'erp_goods_line_above_zero', type: 'script' as const, 
+    condition: cond(`record.quantity != null && record.quantity < 0 && (${['order_line', 'movement_line', 'credited_line'].map((goods) => `(has(record.${goods}) && record.${goods} != null)`).join(' || ')})`),
+    message: 'Line {{ record.line_number }}: the quantity of goods must be above zero. Only a line with a category may be below.',
+  },
+];
+
+/** Tax by rate: one row for each rate on the bill. The hooks write them; on a supplier's bill the tax can be typed over. */
+export const billTaxFields = (side: Side) => {
+  const { bill } = SIDES[side];
+  const document = own(bill);
+  const inDocument = (label: string, more: Record<string, unknown> = {}) => amountIn(`${document}.currency`, label, { readonly: true, ...more });
+  return {
+    name: { type: 'formula' as const, label: 'Name', returnType: 'text' as const, expression: cond('record.tax_rate.name') },
+    [document]: {
+      type: 'master_detail' as const, label: side === 'sales' ? 'Bill' : "Supplier's Bill", reference: bill, required: true, deleteBehavior: 'cascade' as const,
+    },
+    tax_rate: { ...lookup('Tax Rate', 'erp_tax_rate'), required: true, readonly: true, relatedList: false as const },
+    percentage: { type: 'number' as const, label: 'Percentage', precision: 6, scale: 3, readonly: true, inlineHelpText: 'As it was on this bill.' },
+    taxed_amount: inDocument('Amount Taxed'),
+    tax: inDocument('Tax', side === 'sales' ? {} : { readonly: false, inlineHelpText: 'It can be typed over to match the paper.' }),
+  };
+};
+
+const METHODS = [
+  { value: 'transfer', label: 'Transfer' }, { value: 'cash', label: 'Cash' }, { value: 'cheque', label: 'Cheque' }, { value: 'card', label: 'Card' }, { value: 'other', label: 'Other' },
+];
+/** Money that a customer or a supplier pays or gets. */
+export const paymentFields = (side: Side) => {
+  const { party, Party, payment } = SIDES[side];
+  return {
+    status: postedStatus,
+    posted_at: postedAt,
+    kind: {
+      type: 'select' as const,
+      label: 'Kind',
+      required: true,
+      defaultValue: side === 'sales' ? 'received' : 'paid',
+      options: side === 'sales'
+        ? [{ value: 'received', label: 'Received', color: 'green' }, { value: 'paid_back', label: 'Paid Back', color: 'orange' }]
+        : [{ value: 'paid', label: 'Paid', color: 'blue' }, { value: 'received_back', label: 'Received Back', color: 'orange' }],
+    },
+    [party]: { ...lookup(Party, `erp_${party}`), required: true, descriptionField: 'code' },
+    payment_date: { type: 'date' as const, label: 'Date', required: true, defaultValue: cel`today()`, inlineHelpText: `The day the money moved. ${NOT_LATER}` },
+    money_account: { ...lookup('Money Account', 'erp_money_account'), required: true, descriptionField: 'currency', lookupFilters: ACTIVE },
+    method: { type: 'select' as const, label: 'Method', required: true, defaultValue: 'transfer', options: METHODS },
+    reference: { type: 'text' as const, label: 'Reference', maxLength: 100, inlineHelpText: 'What the bank statement or the cheque says.' },
+    currency: currencyOf(`Leave empty for the ${party}'s currency. It cannot change once the payment has lines.`),
+    amount: amountIn('currency', 'Amount', { required: true, min: 0 }),
+    // Rule 63: when the account is in another currency than the payment.
+    account_currency: { type: 'text' as const, label: 'Currency of the Account', valueDomain: 'iso_4217_currency' as const, readonly: true, hidden: true },
+    account_amount: amountIn('account_currency', 'Amount on the Account', {
+      min: 0, visibleWhen: P`has(record.account_currency) && record.account_currency != null && record.account_currency != record.currency`,
+      inlineHelpText: 'As the bank shows it, in the currency of the money account.',
+    }),
+    note: { type: 'textarea' as const, label: 'Note', maxLength: 2000 },
+    reverses: reversal(payment),
+    ...accountingExport,
+    ...forBodies,
+  };
+};
+export const paymentLists = (side: Side) => {
+  const { payment, item } = SIDES[side];
+  return [
+    { list: `${payment}_line`, label: 'Lines', columns: ['line_number', item, 'order', 'amount', 'written_off', 'write_off_reason'] },
+    { list: payment, label: 'Reversed By' },
+    '*',
+  ];
+};
+export const paymentGroups = (side: Side) => [
+  { key: 'payment', label: 'Payment', fields: ['payment_number', 'status', 'kind', SIDES[side].party, 'payment_date', 'money_account', 'method', 'reference', 'currency', 'amount', 'account_amount', 'reverses'] },
+  {
+    key: 'lines', label: 'Lines', relatedList: `${SIDES[side].payment}_line`,
+    formColumns: [
+      { name: SIDES[side].item, width: 170, autofill: false },
+      { name: 'amount', width: 110 },
+      { name: 'written_off', width: 110 },
+      { name: 'write_off_reason', width: 160 },
+      { name: 'order', width: 160, autofill: false },
+    ],
+  },
+  { key: 'more', label: 'More', fields: ['note', 'posted_at', 'accounting_export'] },
+];
+
+/** Why less was paid than was open. The last two are for the accounts manager only (rule 64). */
+export const WRITE_OFF_REASONS = [
+  { value: 'early_payment_discount', label: 'Early Payment Discount' },
+  { value: 'bank_charge', label: 'Bank Charge' },
+  { value: 'withheld_tax', label: 'Withheld Tax' },
+  { value: 'small_difference', label: 'Small Difference' },
+  { value: 'will_not_be_paid', label: 'Will Not Be Paid' },
+];
+export const MANAGERS_REASONS = ['small_difference', 'will_not_be_paid'];
+
+/** The tab of an order line or a movement line with what billed it, and that of a bill's line with what credits it. */
+export const billedBy = (side: Side, label: string) => ({ list: `${SIDES[side].bill}_line`, label });
+/** The tabs of an order with the money that was paid before its bill. */
+export const paidInAdvance = (side: Side) => [
+  { list: `erp_${SIDES[side].item}`, label: 'Deposits' },
+  { list: `${SIDES[side].payment}_line`, label: 'Payments in Advance' },
+];
+/** On a customer or a supplier: what is still open. */
+export const openItems = (side: Side) => ({ list: `erp_${SIDES[side].item}`, columns: ['source_document_number', 'kind', 'item_date', 'due_date', 'amount', 'open_amount'] });
+export const openItemLists = (side: Side) => [
+  { list: SIDES[side].entry, label: 'Entries', columns: ['entry_date', 'kind', 'amount', 'match_number', 'reason', 'source_document_number'] },
+  { list: `${SIDES[side].payment}_line`, label: 'Payments' },
+];
+
+/** What a payment is for: an open item, or an order that is paid in advance. */
+export const paymentLineFields = (side: Side) => {
+  const { payment, item, order, orders, party } = SIDES[side];
+  const document = own(payment);
+  const Item = side === 'sales' ? 'Receivable' : 'Payable';
+  return {
+    name: numbered(document, 'payment_number'),
+    [document]: {
+      type: 'master_detail' as const,
+      label: 'Payment',
+      reference: payment,
+      required: true,
+      deleteBehavior: 'cascade' as const,
+    },
+    line_number: { type: 'number' as const, label: 'Line', scale: 0, readonly: true },
+    [item]: {
+      ...lookup(Item, `erp_${item}`), descriptionField: 'open_amount', lookupFilters: [{ field: 'open_amount', operator: 'ne' as const, value: 0 }],
+      inlineHelpText: 'The bill that is paid, or a credit or earlier payment that is used. Leave it empty for money paid in advance.',
+    },
+    order: { ...lookup(orders, order), inlineHelpText: `The order this ${side === 'sales' ? 'customer' : 'company'} pays for before its bill.` },
+    amount: amountIn(`${document}.currency`, 'Amount', { required: true, min: 0 }),
+    written_off: amountIn(`${document}.currency`, 'Written Off', { min: 0, inlineHelpText: 'What of the rest will not be paid.' }),
+    write_off_reason: {
+      type: 'select' as const, label: 'Why', options: WRITE_OFF_REASONS, requiredWhen: P`has(record.written_off) && record.written_off != null && record.written_off > 0`,
+    },
+    // For the lookups: only what this customer or supplier owes, or ordered.
+    [party]: { ...lookup(SIDES[side].Party, `erp_${party}`), readonly: true, hidden: true, relatedList: false as const },
+  };
+};
+
+/** One amount that a customer owes or is owed, or a supplier: the sum of its entries, kept so that a check is one read, as on hand is. */
+export const openItemFields = (side: Side) => {
+  const { party, Party, order, orders } = SIDES[side];
+  return {
+    [party]: {
+      ...lookup(Party, `erp_${party}`), required: true, relatedListFilter: { open_amount: { $ne: 0 } },
+    },
+    // The source is an object and a record instead of one lookup per document, as in the stock ledger.
+    source_object: { type: 'text' as const, label: 'Source Object', required: true, maxLength: 100 },
+    source_record: { type: 'text' as const, label: 'Source Record', required: true, maxLength: 100, referenceVia: 'source_object' },
+    source_document_number: { type: 'text' as const, label: 'Document', required: true, maxLength: 100 },
+    // Of a payment, the line whose deposit it is. The deposits of one payment are used in this order (rule 65).
+    source_line_number: { type: 'number' as const, label: 'Line', scale: 0 },
+    kind: {
+      type: 'select' as const,
+      label: 'Kind',
+      required: true,
+      options: [
+        { value: 'bill', label: 'Bill', color: 'blue' },
+        { value: 'credit', label: 'Credit', color: 'green' },
+        { value: 'opening', label: 'Opening', color: 'purple' },
+        { value: 'payment', label: 'Payment', color: 'green' },
+        { value: 'deposit', label: 'Deposit', color: 'yellow' },
+        { value: 'reversal', label: 'Reversal', color: 'orange' },
+      ],
+    },
+    item_date: { type: 'date' as const, label: 'Date', required: true },
+    due_date: { type: 'date' as const, label: 'Due Date' },
+    currency: { ...currencyOf(), required: true },
+    amount: amountIn('currency', 'Amount', { required: true }),
+    open_amount: amountIn('currency', 'Open', { required: true, inlineHelpText: 'What is left of it.' }),
+    order: { ...lookup(orders, order), inlineHelpText: 'The order that was paid for in advance.' },
+  };
+};
+
+/** Whoever takes from an open item reads it first; this is the last check, so that what is open is never below nothing or more than there was. */
+export const openItemValidations = [
+  {
+    name: 'erp_open_within_amount', type: 'script' as const,
+    condition: cond('record.amount > 0 ? (record.open_amount < 0 || record.open_amount > record.amount) : (record.open_amount > 0 || record.open_amount < record.amount)'),
+    message: '{{ record.source_document_number }}: more would be taken than is open.',
+  },
+];
+
+/** Every change of what is open. Rows are written by posting and never changed; a correction is a new row with the opposite amount. */
+export const entryFields = (side: Side) => {
+  const { item, entry } = SIDES[side];
+  return {
+    entry_date: { type: 'date' as const, label: 'Date', required: true },
+    [item]: { ...lookup(side === 'sales' ? 'Receivable' : 'Payable', `erp_${item}`), required: true },
+    amount: amountIn('currency', 'Amount', { required: true }),
+    currency: { ...currencyOf(), required: true },
+    kind: {
+      type: 'select' as const,
+      label: 'Kind',
+      required: true,
+      options: [
+        { value: 'posted', label: 'Posted', color: 'blue' },
+        { value: 'matched', label: 'Matched', color: 'green' },
+        { value: 'written_off', label: 'Written Off', color: 'orange' },
+      ],
+    },
+    // The same on both entries of a match, and on those that undo it.
+    match_number: { type: 'text' as const, label: 'Match', maxLength: 100 },
+    reason: { type: 'select' as const, label: 'Reason', options: WRITE_OFF_REASONS },
+    source_object: { type: 'text' as const, label: 'Source Object', required: true, maxLength: 100 },
+    source_record: { type: 'text' as const, label: 'Source Record', required: true, maxLength: 100, referenceVia: 'source_object' },
+    source_document_number: { type: 'text' as const, label: 'Document', required: true, maxLength: 100 },
+    reverses: lookup('Undoes', entry),
+    posted_by: { type: 'user' as const, label: 'Posted By', required: true },
+    posted_at: { type: 'datetime' as const, label: 'Posted At', required: true },
+  };
+};

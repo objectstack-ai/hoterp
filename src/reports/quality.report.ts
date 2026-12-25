@@ -2,31 +2,34 @@ import { defineReport } from '@objectstack/spec/ui';
 
 /**
  * Rule 219: finished inspections of what was received, not those of goods that were inspected again, and none whose receipt was reversed. Goods without a supplier are
- * in a row of their own. ⛔ Card 6 finishes both reports.
+ * in a row of their own. Both reports are tables, because these have no totals: those of a summary would add pieces to litres.
  */
 export const SupplierQuality = defineReport({
   name: 'erp_supplier_quality',
   label: 'Supplier Quality',
   description: 'How much of what each supplier delivered was inspected, and how much of it was not OK in the end.',
-  type: 'summary',
+  type: 'tabular',
   dataset: 'erp_inspection',
   rows: ['supplier', 'item', 'unit', 'month'],
   values: ['inspected', 'not_ok', 'not_ok_share'],
   runtimeFilter: { status: 'done', kind: 'received', hold: null, source_reversed: { $ne: true } },
-  order: [{ by: 'supplier', direction: 'asc' }],
+  order: [{ by: 'supplier', direction: 'asc' }, { by: 'item', direction: 'asc' }, { by: 'month', direction: 'asc' }],
   exportOptions: { formats: ['xlsx', 'csv'] },
 });
 
-/** What a second inspection held was counted before. Goods and pieces are apart, because the second are no stock. */
+/**
+ * What a second inspection held was counted before. Goods and pieces are apart, because the second are no stock. A hold by hand has no inspection, and a filter on what
+ * its inspection says would leave it out.
+ */
 export const HoldReasons = defineReport({
   name: 'erp_hold_reasons',
   label: 'Reasons',
   description: 'Why goods were held, without what turned out to be good after all.',
-  type: 'summary',
+  type: 'tabular',
   dataset: 'erp_hold',
   rows: ['reason', 'kind', 'unit', 'month'],
   values: ['held', 'holds'],
-  runtimeFilter: { status: { $ne: 'cancelled' }, 'inspection.hold': null },
-  order: [{ by: 'reason', direction: 'asc' }],
+  runtimeFilter: { status: { $ne: 'cancelled' }, $or: [{ inspection: null }, { 'inspection.hold': null }] },
+  order: [{ by: 'month', direction: 'asc' }, { by: 'reason', direction: 'asc' }],
   exportOptions: { formats: ['xlsx', 'csv'] },
 });

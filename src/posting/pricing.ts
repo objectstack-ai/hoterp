@@ -1,6 +1,6 @@
 import { CURRENCY_FRACTION_DIGITS } from '@objectstack/spec/data';
 import { LONGEST_DESCRIPTION } from '../objects/order-lines.js';
-import type { OrderObject } from './orders.js';
+import type { OrderObject } from '../logic/goods/orders.js';
 import type { SALES_ORDER, PURCHASE_ORDER } from './drafts.js';
 
 /**
@@ -42,9 +42,13 @@ export interface LineToPrice {
 /** Most currencies have two, so only the others are in the text. */
 const OTHER_DECIMALS = Object.fromEntries(Object.entries(CURRENCY_FRACTION_DIGITS).filter(([, digits]) => digits !== 2));
 
-export const PRICING = `
+/** `decimalsOf(currency)`: how many decimals an amount in it has. Part of `PRICING`; a body without that text takes it alone, before `AMOUNTS` (src/money/amounts.ts). */
+export const DECIMALS_OF = `
 const OTHER_DECIMALS = ${JSON.stringify(OTHER_DECIMALS)};
 const decimalsOf = (currency) => OTHER_DECIMALS[currency] ?? 2;
+`;
+
+export const PRICING = `${DECIMALS_OF}
 /** Half goes away from zero, and nothing here is below zero. */
 const roundedTo = (step, product) => (product + step / 2n) / step;
 const findPrices = async (object, order, lines) => {
@@ -107,13 +111,17 @@ const totalOf = (amounts, currency) => {
  *   line makes. It does so too when the newest line was deleted, and is right then as well.
  * - What the platform refuses after this counts for nothing, because the rows of an import that are refused leave their write to the order behind.
  * - A deleted line leaves the total too.
+ *
+ * ⛔ It does not write the order. It leaves `priced`: the order, the total, the amount of this line, and the `others`, which are undefined where they cannot be read. `taxOnOrderLine`
+ * (src/money/tax-on-orders.ts) comes after it and writes the total and the tax at once.
  */
 export const priceOnLine = ({ object, field }: typeof SALES_ORDER | typeof PURCHASE_ORDER) => `
+      let priced;
       if (line.${field} && (!ctx.previous || byPerson) && (item || ctx.event === 'beforeDelete')) {
         const Order = ctx.api.object('${object}');
         const order = await Order.findOne({ where: { id: line.${field} } });
         if (order) {
-          const lines = await ctx.api.object('${object}_line').find({ where: { ${field}: order.id }, fields: ['id', 'amount', 'line_number'], limit: 5000 });
+          const lines = await ctx.api.object('${object}_line').find({ where: { ${field}: order.id }, fields: ['id', 'amount', 'tax_rate', 'line_number'], limit: 5000 });
           if (item) {
             const none = line.price == null || line.price === '';
             const ofAnother = before?.price != null && (line.item !== before.item || line.unit !== before.unit) && Number(line.price) === Number(before.price);
@@ -128,10 +136,10 @@ export const priceOnLine = ({ object, field }: typeof SALES_ORDER | typeof PURCH
           const amount = item && String(line.description ?? '').length <= ${LONGEST_DESCRIPTION} ? ctx.input.amount : null;
           const last = (order.last_line_number || 0) - (ctx.previous ? 0 : 1); // the newest line but this one
           const others = !last || lines.some(({ line_number }) => line_number === last)
-            ? lines.filter(({ id }) => id !== before?.id).map((other) => other.amount)
-            : [order.total, before?.amount == null ? null : -before.amount];
-          const total = totalOf([...others, amount], order.currency);
-          if (order.total == null || Number(order.total) !== total) await Order.update({ total }, { multi: true, where: { id: order.id } });
+            ? lines.filter(({ id }) => id !== before?.id)
+            : undefined;
+          const amounts = others ? others.map((other) => other.amount) : [order.total, before?.amount == null ? null : -before.amount];
+          priced = { Order, order, others, amount, total: totalOf([...amounts, amount], order.currency) };
         }
       }
 `;

@@ -122,12 +122,14 @@ describe('Maintenance jobs', () => {
 
   it('168 A cost has the decimals of the currency of the company, and is not without end', async () => {
     const { id: job } = await room.job({ machine: 'LIFT' });
-    const chooseCurrency = async (value: string | null) => {
-      const answer = await room.stack.raw('/api/settings/localization', {
-        method: 'PUT', headers: { authorization: `Bearer ${await room.stack.signIn()}`, 'content-type': 'application/json' }, body: JSON.stringify({ currency: value }),
-      });
-      expect(answer.ok, await answer.text()).toBe(true);
-    };
+    // The platform lets a company choose its currency once and never again, because bills are converted into it. So the next ones go into the row of the setting, which is where the action reads it.
+    const answer = await room.stack.raw('/api/settings/localization', {
+      method: 'PUT', headers: { authorization: `Bearer ${await room.stack.signIn()}`, 'content-type': 'application/json' }, body: JSON.stringify({ currency: 'USD' }),
+    });
+    expect(answer.ok, await answer.text()).toBe(true);
+    const [setting] = await room.rows('sys_setting', { namespace: 'localization', key: 'currency' });
+    const engine = room.stack.kernel.getService<any>('objectql');
+    const chooseCurrency = (value: string) => engine.update('sys_setting', { id: setting.id, value }, { context: { isSystem: true } });
     try {
       for (const [currency, wrong, message, right] of [
         ['JPY', 100.5, 'JPY has no decimals, so 100.5 is not possible.', 100], ['KWD', 1.2345, '1.2345 has more decimals than the 3 of KWD.', 1.234], ['EUR', 1.234, '1.234 has more decimals than the 2 of EUR.', 1.23],
@@ -138,7 +140,7 @@ describe('Maintenance jobs', () => {
         expect(Number((await room.one(JOB, job)).outside_cost)).toBe(right);
       }
     } finally {
-      await chooseCurrency(null);
+      await engine.delete('sys_setting', { where: { id: setting.id }, context: { isSystem: true } });
     }
     for (const cost of [1e12, 1e21]) expect(await room.enterCost(job, cost)).toEqual(refused('COST_NOT_POSSIBLE', 'is too high'));
     expect(Number((await room.one(JOB, job)).outside_cost)).toBe(1.23);

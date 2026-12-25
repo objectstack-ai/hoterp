@@ -1,4 +1,5 @@
 import { defineHook } from '@objectstack/spec/data';
+import { reservedBeyondNotice } from '../logic/stock/notices.js';
 
 /**
  * Rule 42: what the notice says when more of an item is reserved than can be used, in the company's language, as `low-stock-notice.hook.ts` does. The
@@ -18,16 +19,7 @@ export const WriteReservedBeyondNotice = defineHook({
       params: ['warehouse'],
     },
   },
-  body: {
-    language: 'js',
-    source: `
-      const nameOf = async (object, id) => (await ctx.api.object(object).findOne({ where: { id }, fields: ['id', 'name'] })).name;
-      const item = await nameOf('erp_item', ctx.input.item);
-      const warehouse = await nameOf('erp_warehouse', ctx.input.warehouse);
-      ctx.input.title = await ctx.text('title', { item, warehouse });
-      ctx.input.message = ctx.input.keeper ? await ctx.text('message') : await ctx.text('message_without_keeper', { warehouse });
-    `,
-    capabilities: ['api.read'],
-    timeoutMs: 5_000,
-  },
+  handler: reservedBeyondNotice,
+  capabilities: ['api.read'],
+  timeoutMs: 5_000,
 });

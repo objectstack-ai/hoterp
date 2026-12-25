@@ -1,5 +1,5 @@
 import { defineHook } from '@objectstack/spec/data';
-import { QUANTITIES } from '../posting/quantities.js';
+import { lowStockNotice } from '../logic/stock/notices.js';
 
 const NUMBERS = 'Usable: {{usable}}. Projected: {{projected}}. Minimum: {{minimum}}. To order: {{to_order}}, up to the target of {{target}}.';
 const HOLES = ['usable', 'projected', 'minimum', 'to_order', 'target'];
@@ -21,21 +21,7 @@ export const WriteLowStockNotice = defineHook({
       params: [...HOLES, 'warehouse'],
     },
   },
-  body: {
-    language: 'js',
-    source: `${QUANTITIES}
-      const level = await ctx.api.object('erp_reorder_level').findOne({ where: { id: ctx.input.level } });
-      const item = await ctx.api.object('erp_item').findOne({ where: { id: level.item }, fields: ['id', 'name', 'decimals'] });
-      const { name: warehouse } = await ctx.api.object('erp_warehouse').findOne({ where: { id: level.warehouse }, fields: ['id', 'name'] });
-      const quantity = (value) => inDecimals(whole(value), Number(item.decimals));
-      const numbers = {
-        usable: quantity(level.usable_quantity), projected: quantity(level.projected_quantity), minimum: quantity(level.minimum),
-        to_order: quantity(level.suggested_quantity), target: quantity(level.target),
-      };
-      ctx.input.title = await ctx.text('title', { item: item.name, warehouse });
-      ctx.input.message = ctx.input.keeper ? await ctx.text('message', numbers) : await ctx.text('message_without_keeper', { ...numbers, warehouse });
-    `,
-    capabilities: ['api.read'],
-    timeoutMs: 5_000,
-  },
+  handler: lowStockNotice,
+  capabilities: ['api.read'],
+  timeoutMs: 5_000,
 });

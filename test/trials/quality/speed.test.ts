@@ -90,6 +90,37 @@ describe('quality at 1,000,000 ledger rows and 100,000 inspections', () => {
     await timed('decide 1 of a hold', 1_000, 5, (round) => room.press('erp_hold', 'erp_held_goods_use_as_is', `volume-h${9_800 - round}`, 'qualityManager', { quantity: 1, note: 'Only a scratch' }));
   });
 
+  it.each([['inspected', true], ['with nothing inspected', false]])('a report of the last operation with 20 materials, %s, and what follows', async (what, inspected) => {
+    const product = await room.item({ plan: null });
+    const [work_orders, reports]: string[][] = [[], []];
+    for (let round = 0; round < 5; round++) {
+      const { id: work_order } = await room.create('production', 'erp_work_order', { product: room.idOf(product), quantity: 10, material_warehouse: W1, product_warehouse: W1 });
+      const plan = inspected ? { plan: room.idOf('LOOK') } : {};
+      await room.create('production', 'erp_work_order_operation', { work_order, operation_number: 10, name: 'Make', reported: true, ...plan });
+      for (let i = 0; i < 20; i++) await room.create('production', 'erp_work_order_material', { work_order, item: volume.item(`V${next++}`), base_quantity: 1, warehouse: W1 });
+      const released = await room.press('erp_work_order', 'erp_release_work_order', work_order, 'production');
+      expect(released.ok, `${released.code} ${released.message}`).toBe(true);
+      work_orders.push(work_order);
+    }
+    const steps = await Promise.all(work_orders.map(async (work_order) => (await room.rows('erp_work_order_operation', { work_order }))[0].id as string));
+    await timed(`report 10, ${what}`, 1_000, 5, async (round) => {
+      const answer = await room.press('erp_work_order_operation', 'erp_report_operation', steps[round], 'shopFloor', { good_quantity: 10, minutes: 5 });
+      reports.push(answer.data?.id);
+      return answer;
+    });
+    if (inspected) {
+      const ids = await Promise.all(reports.map(async (source_record) => (await room.rows('erp_inspection', { source_record }))[0].id as string));
+      const holds: string[] = [];
+      await timed('Finish of these pieces, 2 rejected, 8 into stock', 1_000, 5, async (round) => {
+        const answer = await room.finish(ids[round], room.users.inspector, 2);
+        holds.push(answer.data?.hold);
+        return answer;
+      });
+      await timed('use 1 of them as it is', 1_000, 5, (round) => room.press('erp_hold', 'erp_held_goods_use_as_is', holds[round], 'qualityManager', { quantity: 1, note: 'Only a scratch' }));
+    }
+    await timed(`reverse the report, ${what}`, 1_000, 5, (round) => room.press('erp_production_report', 'erp_reverse_production_report', reports[round], 'production'));
+  }, 300_000);
+
   it('the lists, the overview and the reports', async () => {
     const list = (object: string, filter: object, sort: string) => () =>
       room.call('qualityManager', 'GET', `/data/${object}?limit=50&count=true&sort=${encodeURIComponent(sort)}&filter=${encodeURIComponent(JSON.stringify(filter))}`);

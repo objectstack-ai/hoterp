@@ -1,6 +1,7 @@
 import type { ActionContext } from '@objectstack/spec/ui';
 import { takeMachine } from '../locks.js';
-import { pressedBy, standsStillFrom } from './job-buttons.js';
+import { refuseUnseen } from '../pressed.js';
+import { standsStillFrom } from './job-buttons.js';
 import { machineOf, UNFINISHED } from './machines.js';
 
 type Input = { what: string; picture?: string | null; stands_still?: boolean | null; since?: string | null };
@@ -9,7 +10,7 @@ type Input = { what: string; picture?: string | null; stands_still?: boolean | n
  * from here on, and the answer says who the repair went to, because no notice rings that person's phone.
  */
 export const reportFault = async (input: Input, ctx: ActionContext<'erp_equipment', Input>) => {
-  pressedBy(ctx);
+  refuseUnseen(ctx);
   if (input.picture) {
     const file = await ctx.api.object('sys_file').findOne({ where: { id: input.picture }, fields: ['id', 'owner_id'] });
     if (!file || file.owner_id !== ctx.user.id) throw { code: 'PICTURE_NOT_FOUND' };

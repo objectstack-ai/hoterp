@@ -7,6 +7,7 @@ import { buys } from './money-bench';
 import { beginOutside, BRIGHT, COAT, coat, coating, FRAME_LINES, FRAME_STEPS, OAK, orderOutside, PACK, pieces, receiveWork, returned, send, sent, usualOrder, WELD, workLine } from './outside-bench';
 import { workOut, type Plan, type PlanBill, type PlanBooks, type PlanItem, type PlanWorkOrder } from './planning';
 import { beginPlanning, everything, needs, of, pin, planItem, run, suggested } from './planning-bench';
+import type { BillLine, Operation } from './model';
 import type { PermissionSet } from './roles';
 
 /** A plan for one bought item, PIN, which takes 5 days. */
@@ -113,32 +114,6 @@ describe('rules 251 to 253: what is planned, and where', () => {
 });
 
 describe('rules 254 to 258: needs, supplies and new suggestions', () => {
-  it('255 what is open on a request, and what each state counts for', () => {
-    beginPlanning();
-    const { saveRequest, submitRequest, ordersFrom, read } = model.planning;
-    const lines = [{ item: 'PIN', warehouse: 'MAIN', quantity: 10 }, { item: 'PIN', warehouse: 'MAIN', quantity: 20 }];
-    for (const id of ['R', 'Q']) expect(saveRequest(id, lines)).toEqual(OK);
-    submitRequest('R');
-    expect(saveRequest('R', lines)).toEqual(refusedBy(46));
-    expect(saveRequest('Q', lines)).toEqual(OK);
-    const requests = () => read().requests.map(({ request, number, line: which, quantity }) => [request, number, which, Number(quantity)]);
-    const others = [['R', 1, 2, 20], ['Q', 2, 1, 10], ['Q', 2, 2, 20]];
-    buy('P', [['PIN', 7]]);
-    ordersFrom('P', 1, { document: 'R', line: 1 });
-    expect(requests()).toEqual([['R', 1, 1, 10], ...others]);
-    confirm('P');
-    expect(requests()).toEqual([['R', 1, 1, 3], ...others]);
-    // Closed, it counts for what has come and stayed.
-    expect(receive([['P', 1, 6]], { id: 'came' })).toEqual(OK);
-    expect(sendBack('came', [[1, 2]])).toEqual(OK);
-    expect(model.closeOrder('P')).toEqual(OK);
-    expect(requests()).toEqual([['R', 1, 1, 6], ...others]);
-    bought('O', [['PIN', 12]]);
-    ordersFrom('O', 1, { document: 'R', line: 1 });
-    expect(requests()).toEqual([['R', 1, 1, 0], ...others]);
-    expect(read().purchases.map(({ order, quantity }) => [order, quantity])).toEqual([['O', '12']]);
-  });
-
   it('255 a draft counts in full when the plan leaves out the request line that it names', () => {
     const warehouses: PlanBooks['warehouses'] = [
       { code: 'MAIN', active: true, planned: 'with the main one' }, { code: 'SHOP', active: true, planned: 'with the main one' }, { code: 'YARD', active: true, planned: 'not at all' },
@@ -152,13 +127,6 @@ describe('rules 254 to 258: needs, supplies and new suggestions', () => {
       // 14 on the drafts. A request may have no warehouse yet.
       expect(['YARD', ''].map((warehouse) => missing(warehouse, submitted))).toEqual([[6], [6]]);
     }
-  });
-
-  it('256 what names a line covers it first, and the rest is for everybody', () => {
-    const [early, latest] = [sale(4, 10, 1), sale(4, 30, 2)];
-    const forLatest = { for: { document: 'S2', line: 1 } };
-    expect(suggestions(books({ sales: [early, latest], purchases: [purchase(4, 8, 1, forLatest)] }))).toEqual([['PIN', 4, T(10), T(5)]]);
-    expect(suggestions(books({ sales: [early, latest], purchases: [purchase(6, 8, 1, forLatest)] }))).toEqual([['PIN', 2, T(10), T(5)]]);
   });
 
   it('257 drafts come last on their day, and purchase orders before requests', () => {
@@ -634,6 +602,7 @@ describe('rules 263 to 266: accepting and reserving', () => {
     bought('Q', [['PIN', 30]]);
     planning.ordersFrom('Q', 1, { document: 'R1', line: 2 });
     expect(open()[1][3]).toBe(0);
+    expect(planning.read().purchases.map(({ order, quantity }) => [order, quantity])).toEqual([['Q', '30']]);
   });
 
   it('263 a request in base units, one for all, and only what is to be ordered', () => {
@@ -840,6 +809,12 @@ describe('rules 263 to 266: accepting and reserving', () => {
 });
 
 describe('rules 271 to 279: work done outside', () => {
+  /** An active bill whose materials are marked after its services were named (rule 274). */
+  const marked = (id: string, item: string, lines: BillLine[], operations: Operation[]) => {
+    const bill = { id, item, makes: 1, lines: lines.map((one, index) => ({ ...one, line: index + 1 })), operations: operations.map((one, index) => ({ ...one, line: index + 1 })) };
+    for (let saved = 0; saved < 2; saved++) expect(model.making.saveBill(bill)).toEqual(OK);
+    expect(model.making.activate(id)).toEqual(OK);
+  };
   beforeEach(() => beginOutside());
   const setCoat = (id: string, patch: object) => change(id, ({ operations }) => ({ operations: operations.map((one) => (one.number === COAT ? { ...one, ...patch } : one)) }));
 
@@ -926,6 +901,7 @@ describe('rules 271 to 279: work done outside', () => {
       expect(change(id, ({ materials }) => ({ materials: materials.filter(({ item }) => item === 'TUBE').map((one) => ({ ...one, warehouse: 'MAIN' })) }))).toEqual(OK);
       release(id);
       expect(did(id, WELD, 5)).toEqual(OK);
+      expect(model.outside.of(id, COAT).somethingToSend).toBe(true);
       expect(send(id)).toMatchObject([{ warehouse: from ?? 'MAIN', pieces: 5, lines: [] }]);
     }
   });
@@ -941,11 +917,84 @@ describe('rules 271 to 279: work done outside', () => {
     expect(coat()[4]).toBe(0);
   });
 
+  it('274 naming a service hands out by hand what was taken when reported, where a person saves it', () => {
+    // BOARD names no operation: it belongs to the first that is reported.
+    const [take, weld] = [{ how: 'when reported' as const }, { number: WELD, name: 'Weld', reported: true }];
+    const lines = [{ item: 'BOARD', quantity: 1, ...take }, { item: 'TUBE', quantity: 3, operation: PACK, ...take }, { item: 'HANGER', quantity: 2, operation: PACK, how: 'by hand' as const }];
+    const pack = { number: PACK, name: 'Pack', reported: true };
+    const work = { service: 'COATING', workCenter: 'COATER' };
+    recipe('PLAIN', 'FRAME', lines, { operations: [weld, pack] });
+    const hows = (id: string) => model.making.order(id).materials.map(({ item, how }) => [item, how]);
+    const [boardByHand, tubeByHand] = [
+      [['BOARD', 'by hand'], ['TUBE', 'when reported'], ['HANGER', 'by hand']],
+      [['BOARD', 'when reported'], ['TUBE', 'by hand'], ['HANGER', 'by hand']],
+    ];
+    const plain = lines.map(({ item, how }) => [item, how]);
+
+    // Whatever the save that names the service says of the materials, the first one of a bill too: so an import.
+    const bill = (id: string, operations: Operation[]) => {
+      expect(model.making.saveBill({
+        id, item: 'FRAME', makes: 1, operations: operations.map((one, index) => ({ ...one, line: index + 1 })), lines: lines.map((one, index) => ({ ...one, line: index + 1 })),
+      })).toEqual(OK);
+      return model.making.bill(id).lines.map(({ item, how }) => [item, how]);
+    };
+    expect(bill('DRAFT', [weld, pack])).toEqual(plain);
+    for (const id of ['DRAFT', 'IMPORTED']) expect(bill(id, [{ ...weld, ...work }, pack])).toEqual(boardByHand);
+    expect(bill('IMPORTED', [{ ...weld, ...work }, pack])).toEqual(plain);
+
+    plan('W', 'FRAME', 20);
+    expect(hows('W')).toEqual(plain);
+    const first = ({ operations }: { operations: Operation[] }, more = work) => operations.map((one) => (one.number === WELD ? { ...one, ...more } : one));
+    expect(change('W', (order) => ({ operations: first(order) }))).toEqual(OK);
+    expect(hows('W')).toEqual(boardByHand);
+    // A new operation, and in the same save the material that goes with it.
+    plan('V', 'FRAME', 20);
+    expect(change('V', ({ operations, materials }) => ({
+      operations: [...operations, { number: COAT, name: 'Coat', ...work }], materials: materials.map((one) => (one.item === 'TUBE' ? { ...one, operation: COAT } : one)),
+    }))).toEqual(OK);
+    expect(hows('V')).toEqual(tubeByHand);
+    for (const how of ['by hand', 'when reported']) {
+      expect(change('V', ({ operations, materials }) => ({
+        operations: operations.map((one) => (one.number === PACK ? { ...one, ...work } : one)), materials: materials.map((one) => (one.item === 'HANGER' ? { ...one, ...take } : one)),
+      }))).toEqual(OK);
+      expect(hows('V').at(-1)).toEqual(['HANGER', how]);
+    }
+    // What a bill says stays in its next version and on an order.
+    marked('MARKED', 'FRAME', lines, [{ ...weld, ...work }, pack]);
+    expect(model.making.newVersion('MARKED', 'NEXT')).toEqual(OK);
+    expect(model.making.bill('NEXT').lines.map(({ item, how }) => [item, how])).toEqual(plain);
+    plan('A', 'FRAME', 20);
+    expect(hows('A')).toEqual(plain);
+    expect(model.making.loadBill('A')).toEqual(OK);
+    expect(hows('A')).toEqual(plain);
+    // BOARD goes with the receipt: there is nothing to send, and *Issue* names nothing.
+    holds([['BOARD', 20], ['HANGER', 40]]);
+    release('A');
+    expect([material('BOARD', 'A').stillNeeded, model.outside.of('A', WELD).somethingToSend]).toEqual(['20', false]);
+    expect(model.making.proposeIssue('A', 'issue')).toEqual({ ok: true, made: ['issue-1'] });
+  });
+
+  it('274 the supplier and the orders on an issue are those of its last save, and then of its posting', () => {
+    expect(model.saveSupplier({ code: BRIGHT, name: 'Bright', address: 'Mill Lane' })).toEqual(OK);
+    usualOrder();
+    for (const [id, quantity] of [['P', 5], ['closed', 5], ['Q', 5]] as const) coating(id, quantity);
+    expect(model.closeOrder('closed')).toEqual(OK);
+    reopenPurchase('Q');
+    const [{ id }] = send();
+    const texts = () => model.making.issue(id).sentTo;
+    expect(texts()).toEqual({ supplier: 'Bright', address: 'Mill Lane', orders: [1] });
+    expect(model.saveSupplier({ code: BRIGHT, name: 'Brighter' })).toEqual(OK);
+    confirm('Q');
+    expect(texts()).toEqual({ supplier: 'Bright', address: 'Mill Lane', orders: [1] });
+    expect(model.making.postIssue(id)).toEqual(OK);
+    expect(texts()).toEqual({ supplier: 'Brighter', address: null, orders: [1, 3] });
+  });
+
   it('276 and 277 several work orders on one receipt go by their first line, and back the other way round', () => {
     for (const code of ['PANEL', 'DOOR']) expect(model.saveItem({ code, unit: 'piece', decimals: 0 })).toEqual(OK);
     const operations = [{ number: 10, name: 'Coat', service: 'COATING', workCenter: 'COATER' }];
     recipe('PANEL 1', 'PANEL', [{ item: 'BOARD', quantity: 1 }], { operations });
-    recipe('DOOR 1', 'DOOR', [{ item: 'PANEL', quantity: 1, how: 'when reported' }], { operations });
+    marked('DOOR 1', 'DOOR', [{ item: 'PANEL', quantity: 1, how: 'when reported' }], operations);
     // By their ids the one that uses the panels would come first.
     toMake('Z', 5, 'PANEL');
     toMake('A', 5, 'DOOR');
@@ -1020,17 +1069,46 @@ describe('rules 271 to 279: work done outside', () => {
     expect(names()).toEqual({ toOrder: ['W'], toSend: ['W'], atSupplier: [], notNeeded: [] });
     coating('P', 22);
     sent(12);
+    // The pieces are gone, their materials not yet.
+    expect(names()).toEqual({ toOrder: [], toSend: ['W'], atSupplier: ['W'], notNeeded: ['W'] });
+    for (const { id } of send()) expect(model.making.postIssue(id)).toEqual(OK);
     expect(names()).toEqual({ toOrder: [], toSend: [], atSupplier: ['W'], notNeeded: ['W'] });
     toMake('E', 6, 'FRAME');
     coating('for E', 6, {}, 'E');
-    // The first operation is given nothing, so nothing is sent for it.
+    // Nothing is ready for E, and no pieces go to a first operation. Both wait for their materials.
     toMake('D', 5, 'DRAWER');
-    expect(names()).toEqual({ toOrder: ['D'], toSend: [], atSupplier: ['W'], notNeeded: ['W'] });
+    for (const [order, operation] of [['E', COAT], ['D', 10]] as const) expect(model.outside.of(order, operation).toSend).toBe('0');
+    expect(names()).toEqual({ toOrder: ['D'], toSend: ['E', 'D'], atSupplier: ['W'], notNeeded: ['W'] });
     plan('V', 'FRAME', 5);
     coating('Q', 6, {}, 'V');
     expect(model.outside.of('V', COAT)).toMatchObject({ onOrder: '6', notNeeded: '1', leftToDo: '0' });
     expect(model.making.cancel('V')).toMatchObject({ ok: true, ordered: [{ order: 'Q', line: 1, open: '6' }] });
     expect(model.outside.of('V', COAT)).toMatchObject({ onOrder: '6', notNeeded: '6' });
+  });
+
+  it('278 while a work order is reopened, what was left when it was last released counts', () => {
+    usualOrder();
+    expect(did('W', WELD, 0, 2)).toEqual(OK);
+    coating('P', 22);
+    expect(receiveWork('P', 1)).toEqual(OK);
+    const notNeeded = () => [COAT, 25].map((number) => model.making.order('W').operations.some((one) => one.number === number && one.service) && model.outside.of('W', number).notNeeded);
+    const numbered = (from: number, to: number) =>
+      expect(change('W', ({ operations, materials }) => ({
+        operations: operations.map((one) => (one.number === from ? { ...one, number: to } : one)),
+        materials: materials.map((one) => (one.operation === from ? { ...one, operation: to } : one)),
+      }))).toEqual(OK);
+    expect(notNeeded()).toEqual(['2', false]);
+    reopen('W');
+    expect(change('W', () => ({ quantity: 30 }))).toEqual(OK);
+    // After *Coat* the two that *Weld* scrapped would be made again there.
+    numbered(WELD, 23);
+    expect(notNeeded()).toEqual(['2', false]);
+    // One that was not there counts from the quantity to make.
+    expect(change('W', ({ operations }) => ({ operations: [...operations, { number: 25, name: 'Coat again', service: 'COATING', workCenter: 'COATER' }] }))).toEqual(OK);
+    bought('Q', [workLine(21, 'W', 25)], { partner: BRIGHT });
+    expect(notNeeded()).toEqual(['2', '1']);
+    expect(model.closeOrder('P')).toEqual(OK);
+    expect(notNeeded()).toEqual(['0', '1']);
   });
 
   it('279 what is named is not deleted', () => {

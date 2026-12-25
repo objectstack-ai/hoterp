@@ -11,6 +11,8 @@ describe(`A document of ${LINES} lines, each of another item`, () => {
   let items: string[];
   beforeAll(async () => {
     room = await runGoods();
+    // With a currency, what comes in has a cost: a receipt writes its value rows too, and Confirm keeps the cost of every line.
+    expect(await room.app.owner.call('PUT', '/../settings/localization', { currency: 'USD' })).toMatchObject({ ok: true }); // outside /api/v1
     items = await many('masterData', 'erp_item', Array.from({ length: LINES }, (_, i) => ({ code: `FAST-${i}`, name: `Fast ${i}`, base_unit: 'H87', decimals: 0 })));
     items.forEach((id, i) => room.know(`FAST-${i}`, id));
   }, 300_000);
@@ -64,6 +66,7 @@ describe(`A document of ${LINES} lines, each of another item`, () => {
     await many('clerk', 'erp_stock_movement_line', items.map((item) => ({ stock_movement: issue.id, item, quantity: 1 })));
     took.issue = await timed(() => room.post(issue.id));
     took.reversal = await timed(() => room.reverseGoods('sales', delivery));
+    expect(await room.rows('erp_value_ledger')).toHaveLength(LINES);
     expect(took.receipt).toBeLessThan(onThisMachine(15_000));
     expect(took.delivery).toBeLessThan(onThisMachine(15_000));
     expect(took.reversal).toBeLessThan(onThisMachine(15_000));

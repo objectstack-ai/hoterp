@@ -1,9 +1,10 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
 import {
-  CancelSalesOrder, CloseSalesOrder, ConfirmSalesOrder, ConfirmSalesOrders, CopySalesOrder, Deliver, ReleaseStock, MakeMissing, ReopenSalesOrder, RequestMissing,
-  ReserveStock,
+  ApproveCredit, BillSalesOrders, CancelSalesOrder, CloseSalesOrder, ConfirmSalesOrder, ConfirmSalesOrders, CopySalesOrder, CreditSalesOrders,
+  Deliver, MakeMissing, ReleaseStock, ReopenSalesOrder, RequestMissing, ReserveStock,
 } from '../../../actions/index.js';
-import { CONFIRM, CONFIRM_TICKED, COPY, orderFields } from '../order-words.js';
+import { CONFIRM, CONFIRM_TICKED, COPY, orderFields, RESERVE_DAYS_AHEAD } from '../order-words.js';
+import { orderMoney, paidInAdvance } from '../money-words.js';
 import { refusalsOf } from '../refusals.js';
 import { MADE_FOR_LINES } from '../words.js';
 
@@ -15,21 +16,35 @@ export const erp_sales_order: ObjectTranslationData = {
   description: '客户订购的货物和服务，以及已经发出多少。',
   fields: {
     ...orderFields,
+    ...orderMoney,
     delivered: { label: '发货进度', help: '待补发的数量不计算在内。', options: { nothing: '未发', partly: '部分发货', all: '全部发货' } },
-    customer: { label: '客户', help: '更换草稿的客户时，明细行上的价格保持不变。' },
+    customer: { label: '客户', help: '更换草稿的客户时，明细行上的价格保持不变，税率重新选取。' },
     customer_order_number: { label: '客户订单号', help: '客户订单上的号码。' },
     customer_address: { label: '送货地点', help: '客户的其他地址。留空时使用客户自己的收货地址。' },
     delivery_address: { label: '收货地址', help: '留空时自动填入，可以修改。' },
     currency: { label: '币种', help: '留空时使用客户的币种。订单有明细行后不能再修改。' },
+    payment_terms: { label: '付款条件', help: '留空时，账单使用客户的付款条件。要求当天付款的，请选 0 天的付款条件。' },
     warehouse: { label: '仓库', help: '明细行没有另选仓库时，货物从这里发出。已有的行保持原来的仓库。' },
+    reserve_days_ahead: RESERVE_DAYS_AHEAD,
     reserve_stock: {
       label: '预留库存',
-      help: '选“确认时”，订单立即预留未被预留的库存，其余的到货后再预留。选“手动”，有人按“预留”之前什么都不预留。',
+      help: '选“确认时”，订单立即预留未被预留的库存，其余的轮到时再预留。选“手动”，有人按“预留”之前什么都不预留。',
       options: { when_confirmed: '确认时', by_hand: '手动' },
     },
+    deposit_percent: { label: '定金', help: '客户预先支付的款项，按含税合计的百分比填写。' },
+    deposit_amount: { label: '定金金额' },
+    credit_approved_total: { label: '信用批准金额', help: '财务主管允许这张订单在此含税合计以内确认，不管客户欠多少。' },
+    credit_approved_by: { label: '信用批准人' },
+    credit_approved_at: { label: '信用批准时间' },
   },
   _actions: {
-    erp_confirm_sales_order: { ...CONFIRM, refusals: refusalsOf(ConfirmSalesOrder) },
+    erp_confirm_sales_order: {
+      ...CONFIRM,
+      outcomeMessages: {
+        later: '{{ record.order_number }} 已确认。以下各行的日期在 {{ result.days }} 天以后，暂时不会为它们预留更多库存：{{ result.lines }}。',
+      },
+      refusals: refusalsOf(ConfirmSalesOrder),
+    },
     erp_confirm_sales_orders: {
       ...CONFIRM_TICKED,
       description: '确认勾选的草稿，最早承诺交货的订单先确认。',
@@ -55,7 +70,7 @@ export const erp_sales_order: ObjectTranslationData = {
     },
     erp_reserve_stock: {
       label: '预留',
-      description: '为这张订单的未发货物预留未被预留的库存，以后到货时也会继续预留。',
+      description: '为这张订单的未发货物预留未被预留的库存，其余的以后轮到时再预留。',
       successMessage: '已为 {{ record.order_number }} 预留当时未被预留的库存。',
       refusals: refusalsOf(ReserveStock),
     },
@@ -99,9 +114,17 @@ export const erp_sales_order: ObjectTranslationData = {
       refusals: refusalsOf(MakeMissing),
     },
     erp_copy_sales_order: { ...COPY, refusals: refusalsOf(CopySalesOrder) },
+    erp_bill_sales_orders: { label: '开账单', description: '为已发货而还没有开账单的内容生成账单草稿。', refusals: refusalsOf(BillSalesOrders) },
+    erp_credit_sales_orders: { label: '退账', description: '为已开账单而已退回的内容生成贷项单草稿，最新的账单在前。', refusals: refusalsOf(CreditSalesOrders) },
+    erp_approve_credit: {
+      label: '批准信用',
+      confirmText: '客户已被冻结或超过信用额度，仍允许确认 {{ record.order_number }} 并发货？以更高的合计再次确认后，需要重新批准。',
+      refusals: refusalsOf(ApproveCredit),
+    },
+    erp_print_deposit_request: { label: '打印定金请求', description: '请客户支付定金。打印它不会产生应收款。' },
     erp_print_sales_order: { label: '打印订单确认书', description: '给客户的订单确认书。订单从未确认过时打印为报价单。' },
   },
   _views: { default: { label: '全部销售订单', bulkActions }, confirmed: { label: '已确认' }, drafts: { label: '草稿', bulkActions } },
-  _sections: { order: { label: '订单' }, lines: { label: '明细' }, delivery: { label: '发货' } },
-  _relatedLists: { erp_sales_order_line: { label: '明细' } },
+  _sections: { order: { label: '订单' }, lines: { label: '明细' }, delivery: { label: '发货' }, credit: { label: '定金与信用' } },
+  _relatedLists: { erp_sales_order_line: { label: '明细' }, ...paidInAdvance('sales') },
 };

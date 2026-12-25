@@ -1,6 +1,5 @@
-import type { AppRecord } from '@objectstack/spec/data';
 import type { JobContext } from '@objectstack/spec/system';
-import { rowsOf, type Ctx } from '../context.js';
+import type { Ctx } from '../context.js';
 import { dayOf, dayText } from '../days.js';
 import { inPages, mixed } from '../pages.js';
 import { isDue } from './due.js';

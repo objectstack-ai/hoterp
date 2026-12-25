@@ -1,48 +1,7 @@
-import type { Material, Operation, WorkOrder } from './work-orders.js';
-
 /**
- * The numbers that a work order, its materials and its operations keep: *Words used here* and rules 105, 111 and 116 of docs/stages/04/design.md. One text works
- * them out, and every action that changes one of them writes what it answers: Release, Reopen, Finish, Cancel, an issue, a return, a report and every
- * reversal. So it is for what an outside operation keeps besides (*Words used here* of docs/stages/05/design.md), which follows *on order* and *sent* too. The source text goes behind `QUANTITIES` or the posting routine. ⛔ Never copy it by hand.
- *
- * Quantities go in and come out as the records keep them; inside they are whole numbers, and the products are BigInt (src/posting/quantities.ts).
- *
- * ```ts
- * Object.assign(operation, { good_quantity: … });                // what the document changes, on the records as they were read
- * const numbers = numbersOf({ order, operations, materials, decimals }); // what follows from it
- * await writeNumbers(numbers, { operations: [{ id, good_quantity }], materials: [{ id, taken_quantity }], order: { last_posted_on } });
- * ```
+ * The functions of src/logic/production/order-numbers.ts as a source text, for the calculation of a plan, which is still one (src/planning/calculate.ts). It goes behind
+ * `QUANTITIES`. ⛔ Whoever changes one of them changes the other: test/shared-code.test.ts holds the two together. The text goes with that calculation.
  */
-export interface OrderNumbers {
-  /** Rule 105: what a material needs for the quantity of its order, rounded up to the item's decimals. */
-  plannedOf(material: Pick<Material, 'base_quantity' | 'waste_percent'>, order: Pick<WorkOrder, 'quantity' | 'bill_makes'>, decimals: number): number;
-  /** Rule 105: setup and work of an operation, rounded up to whole minutes. */
-  plannedMinutesOf(operation: Pick<Operation, 'setup_minutes' | 'minutes'>, order: Pick<WorkOrder, 'quantity' | 'bill_makes'>): number;
-  /** The operations that are reported, in the order in which they are done. */
-  reportedOf(operations: Operation[]): Operation[];
-  /** The operation that a material belongs to: its own, or the first reported one (rule 116). Undefined when that is not a reported one. */
-  usedAt(material: Material, reported: Operation[]): Operation | undefined;
-  /**
-   * Rule 116: what reports of its operation should have taken of a material by now, *required* × processed ÷ *to make*, rounded up. A whole number, and zero for one
-   * that is issued by hand. What is owed is this less what was taken, and what was taken beyond the pieces the other way round.
-   */
-  dueOf(material: Material, order: Pick<WorkOrder, 'to_make_quantity'>, reported: Operation[], decimals: number): number;
-  /** What is on order for an outside operation beyond what is left (rule 278 of stage 5), a whole number. Not the same as *left to do*, which is zero while an order is reopened. */
-  notNeededOf(operation: Operation, order: WorkOrder, reported: Operation[]): number;
-  /**
-   * What the order, its operations and its materials are to keep, from what was released, reported, issued, returned and taken so far. What is reserved for a material
-   * is cut to what is still needed of it (rule 124); whoever uses some of the reservation takes that off first. `order.status` is the one it will have. Answers only the records of which something changes, each with only the fields that do, so that a report writes little.
-   */
-  numbersOf(now: { order: WorkOrder; operations: Operation[]; materials: Material[]; decimals: Map<string, number> }): OrderChanges;
-  /** Writes these changes, one call for each record, together with others of the same records: materials, then operations, then the order `id`. */
-  writeNumbers(id: string, ...changes: Partial<OrderChanges>[]): Promise<void>;
-}
-export interface OrderChanges {
-  order: Partial<WorkOrder>;
-  operations: (Partial<Operation> & { id: string })[];
-  materials: (Partial<Material> & { id: string })[];
-}
-
 export const ORDER_NUMBERS = `
 /** product ÷ divisor as a whole number, rounded up to the item's decimals. Both are BigInt. */
 const roundedUp = (product, divisor, decimals) => {
@@ -59,6 +18,7 @@ const plannedMinutesOf = ({ setup_minutes, minutes }, { quantity, bill_makes }) 
 const reportedOf = (operations) => operations.filter(({ reported }) => reported).sort((a, b) => a.operation_number - b.operation_number);
 const usedAt = ({ operation }, reported) => (operation ? reported.find(({ id }) => id === operation) : reported[0]);
 const processedAt = (operation) => (operation ? whole(operation.good_quantity) + whole(operation.scrapped_quantity) : 0);
+const passedOn = (operation) => whole(operation.good_quantity) - whole(operation.to_inspect_quantity || 0) - whole(operation.held_quantity || 0);
 /** Pieces that this operation and every later reported one have scrapped; without the first of them when \`after\` is set. */
 const scrappedFrom = (operation, reported, after) =>
   operation ? reported.slice(reported.indexOf(operation) + (after ? 1 : 0)).reduce((sum, { scrapped_quantity }) => sum + whole(scrapped_quantity), 0) : 0;
@@ -86,7 +46,7 @@ const numbersOf = ({ order, operations, materials, decimals }) => {
   const live = released || (order.status === 'draft' && order.first_released_at != null);
   const reported = reportedOf(operations);
   const to_make = whole(order.to_make_quantity);
-  const made_quantity = reported.length ? whole(reported[reported.length - 1].good_quantity) : 0;
+  const made_quantity = reported.length ? passedOn(reported[reported.length - 1]) : 0;
   const changesOf = (records, numbers) => records.flatMap((record) => {
     const changed = newOn(record, numbers(record));
     return changed ? [{ id: record.id, ...changed }] : [];
@@ -124,7 +84,7 @@ const numbersOf = ({ order, operations, materials, decimals }) => {
     const at = reported.indexOf(operation);
     if (!released || at < 0) return { ready_quantity: 0, left_to_do_quantity: 0 };
     const left_to_do_quantity = Math.max(0, to_make + scrappedFrom(operation, reported, true) - whole(operation.good_quantity));
-    return { left_to_do_quantity, ready_quantity: at === 0 ? left_to_do_quantity : Math.max(0, whole(reported[at - 1].good_quantity) - processedAt(operation)) };
+    return { left_to_do_quantity, ready_quantity: at === 0 ? left_to_do_quantity : Math.max(0, passedOn(reported[at - 1]) - processedAt(operation)) };
   };
   return {
     order: newOn(order, { made_quantity, open_quantity: live ? Math.max(0, to_make - made_quantity) : 0 }) || {},

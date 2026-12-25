@@ -42,6 +42,8 @@ it.
 |---|---|
 | **The plan is waiting to be calculated already** | Somebody else has pressed **Calculate**. Wait for that one. |
 
+[Reading the Plan](./erp_planning_reading.md) says what each list means, and what to expect of the first plan.
+
 ## Runs
 
 **Runs** lists every calculation: who asked for it, how long it took and how much it found. One that was asked for by nobody is the one of the night.

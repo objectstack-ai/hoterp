@@ -45,8 +45,17 @@ export { MaintenanceJobStepViews } from './maintenance-job-step.view.js';
 export { MaintenanceJobPartViews } from './maintenance-job-part.view.js';
 export { MaintenancePlanStepViews } from './maintenance-plan-step.view.js';
 export { MaintenancePlanPartViews } from './maintenance-plan-part.view.js';
+export {
+  PurchaseBillLineViews, PurchaseBillTaxViews, PurchaseBillViews, SalesBillLineViews, SalesBillTaxViews, SalesBillViews,
+} from './bills.view.js';
+export { BillCategoryViews, MoneyAccountViews, PaymentTermsViews, TaxRateViews } from './money-master-data.view.js';
+export { PayableEntryViews, PayableViews, ReceivableEntryViews, ReceivableViews } from './open-items.view.js';
+export { CustomerPaymentLineViews, CustomerPaymentViews, SupplierPaymentLineViews, SupplierPaymentViews } from './payments.view.js';
 export { PlanItemViews, PlanLateLineViews, PlanMessageViews, PlanningRunViews, PlanViews } from './plan.view.js';
 export { SuggestionViews } from './suggestion.view.js';
 export { InspectionViews } from './inspection.view.js';
 export { InspectionCheckViews, InspectionPlanCheckViews, InspectionPlanViews } from './inspection-plan.view.js';
 export { HoldViews } from './hold.view.js';
+export { CostEntryLineViews, CostEntryViews, ItemCostViews, PurchaseOrderCostViews, SalesMarginViews, ValueLedgerViews } from './costs.view.js';
+export { AccountsClosingViews } from './accounts-closing.view.js';
+export { AccountingExportViews, ExportInvoiceRowViews, ExportMatchViews } from './accounting-export.view.js';
