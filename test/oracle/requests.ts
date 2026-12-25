@@ -63,7 +63,7 @@ export type Requests = ReturnType<typeof createRequests>;
 export function createRequests(stock: Stock['inside'], trade: Trade['inside']) {
   const { allow, known, limitDecimals, itemOf, warehouseOf, convert, baseOf, numbered, checkUnits } = stock;
   const { act, set } = stock.undo;
-  const { allLines, moved, isLive, written, saveDrafts, supplierFor, lowQuantity, reserverOf } = trade;
+  const { allLines, moved, isLive, written, saveDrafts, checkChosen, supplierFor, lowQuantity, reserverOf } = trade;
   const requests = new Map<string, StoredRequest>();
   let lastNumber = 0;
 
@@ -214,6 +214,7 @@ export function createRequests(stock: Stock['inside'], trade: Trade['inside']) {
   /** Rule 47, on ticked lines of requests. The orders are named `as-1`, `as-2` and so on. */
   const order = (refs: RequestRef[], as: string, chosen: string | undefined, by: PermissionSet[]) => {
     allow(by, 'write a purchase order');
+    checkChosen(chosen);
     const leftLines: LeftLine[] = [];
     const drafts = new Set<string>();
     const wanted: { supplier: string; line: OrderLine }[] = [];
