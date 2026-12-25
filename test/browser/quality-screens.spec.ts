@@ -172,6 +172,14 @@ test('a click on what was held lists exactly the goods that were counted, those 
   await expect(page.getByText(/^HG-\d+$/)).toHaveCount(3);
 });
 
+test('the slip of a receipt of which nothing waits has no empty table', async ({ page }) => {
+  const opening = await room.holds('LEG', 3);
+  await open(page, 'manager', `erp_stock_movement/record/${opening.id}/page/erp_movement_slip`);
+  await expect(page.locator('[data-print-page]')).toContainText('LEG');
+  await page.waitForLoadState('networkidle');
+  await expect(page.locator('[data-print-page]')).not.toContainText('Wait for Inspection');
+});
+
 test('somebody who sees no inspections opens a receipt and its slip all the same', async ({ page }) => {
   await open(page, 'technician', `erp_stock_movement/record/${movement}`);
   await expect(page.getByRole('main')).toContainText('SM-000001');

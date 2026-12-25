@@ -17,17 +17,34 @@ const headings = [
 
 const details = (fields: string[], visibleWhen?: string) => ({ type: 'record:details' as const, visibleWhen, properties: { sections: [{ columns: 3 as const, fields }] } });
 
-/** Of a receipt: the lines that nobody may use before they are inspected (docs/stages/06-quality/design.md, *Screens*), by the number of the line, as they are when it is printed. */
-const waiting = table(
-  'erp_waiting',
-  {
-    childObject: 'erp_inspection', relationshipField: 'source_record', title: 'Lines That Wait for Inspection', sort: ['source_line_number', 'inspection_number'],
-    only: [{ field: 'status', operator: 'in', value: ['open', 'in_progress'] }],
+const WAITS = ['open', 'in_progress'];
+/** Which documents have goods that wait. A thousand inspections that are not done are more than anybody has; the newest are read, and a slip is printed when the goods come. */
+const WAITING_NOW = `/api/v1/data/erp_inspection?filter=${encodeURIComponent(JSON.stringify({ status: { $in: WAITS } }))}&select=id,source_record&sort=-created_at&limit=1000`;
+/**
+ * Of a receipt: the lines that nobody may use before they are inspected (docs/stages/06-quality/design.md, *Screens*), by the number of the line, as they are when it is printed.
+ * The table itself cannot say that it is not there when it is empty, so it is asked first whether anything of this receipt waits.
+ */
+const waiting = {
+  type: 'page:section' as const,
+  id: 'erp_waiting_asked',
+  // Somebody who may not read inspections would get a refusal on the paper.
+  visibleWhen: "record.movement_type == 'receipt' && record.status == 'posted' && current_user.can('erp_inspection', 'read')",
+  properties: {
+    children: [{
+      ...table(
+        'erp_waiting',
+        {
+          childObject: 'erp_inspection', relationshipField: 'source_record', title: 'Lines That Wait for Inspection', sort: ['source_line_number', 'inspection_number'],
+          only: [{ field: 'status', operator: 'in', value: WAITS }],
+        },
+        ['source_line_number', 'inspection_number', 'item', 'batch', 'quantity', 'where_they_stand'],
+        // `data` is what `dataSource` below has read. In brackets, because the linter takes `data.` for a mistake here, though the platform documents it.
+        '(data).exists(one, one.source_record == record.id)',
+      ),
+      dataSource: { provider: 'api' as const, read: { url: WAITING_NOW }, path: 'records', face: 'quiet' as const },
+    }],
   },
-  ['source_line_number', 'inspection_number', 'item', 'batch', 'quantity', 'where_they_stand'],
-  // For somebody who may not read inspections the table would print a refusal.
-  "record.movement_type == 'receipt' && record.status == 'posted' && current_user.can('erp_inspection', 'read')",
-);
+};
 
 /** The receipt, issue or transfer slip that goes with the goods. ⛔ Never what they cost. Opened by *Print Slip*. */
 export const MovementSlip = definePage({
