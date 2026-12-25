@@ -32,8 +32,6 @@ item. It has the lines of confirmed orders that something is still open on.
 
 - **The list shows other customers or suppliers too.** Look at the name after the number. Lines of another one cannot be posted on this document.
 - **A line is missing.** Its order may have been reopened: it has to be confirmed again first. Or everything has been delivered or received.
-- **A line cannot be posted because its order is not confirmed.** The order was reopened before HotERP was updated to the version that leaves such lines out.
-  Once it is confirmed again, the list is right.
 - **An item got another code or name.** Its lines are still found by the old one, until their order is reopened and confirmed again.
 
 ### Good to Know
