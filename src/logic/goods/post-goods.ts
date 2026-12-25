@@ -1,6 +1,9 @@
 import type { ActionContext } from '@objectstack/spec/ui';
 import { callerMay, type Row } from '../context.js';
 import { dayText } from '../days.js';
+import {
+  countsAsDelivered, mayBeZero, onlyTakesOwed, ordersOfReports, outsideReports, refusePiecesReturned, stampReports, withReports, writeReports, type Reports,
+} from '../outside/receiving.js';
 import { refuseUnseen } from '../pressed.js';
 import { decideLines, takeHeldLines } from '../quality/held.js';
 import { makeInspections } from '../quality/inspecting.js';
@@ -19,13 +22,17 @@ import { orderLines, takeDocument, takeOrders, type OrderLine, type OrderStatus,
 
 /** What posting a receipt or its return needs for goods that wait or lie on a hold. */
 const HELD = { takeHeldLines, takeSource, leftBehind, refuseLeftBehind };
+/** What a receipt needs for lines of outside work: rules 276 and 277 of docs/stages/05/design.md. */
+const OUTSIDE = { countsAsDelivered, mayBeZero, onlyTakesOwed, ordersOfReports, outsideReports, refusePiecesReturned, stampReports, withReports, writeReports };
+const NONE: Reports = { rows: [], locks: [] };
 
 /**
  * Posts one receipt, delivery or return: rules 33 to 35, 38, 39, 42, 44 and 45 of docs/stages/02/design.md, in its *Order of writes*. Whatever it
  * refuses, it refuses by what it reads after its status has changed and its orders are taken.
- * Sales, who enters deliveries, posts one of services only. Only of a receipt do goods wait or lie on a hold, so only that one comes with `held`.
+ * Sales, who enters deliveries, posts one of services only. Only of a receipt do goods wait or lie on a hold, so only that one comes with `held`,
+ * and only it can bring outside work, so with `outside`.
  */
-const post = async (ctx: GoodsContext, kind: GoodsKind, held?: typeof HELD) => {
+const post = async (ctx: GoodsContext, kind: GoodsKind, held?: typeof HELD, outside?: typeof OUTSIDE) => {
   refuseUnseen(ctx);
   const { DOC, isReturn, comesIn, id, Document, Line, linesOfOrders } = documentOf(ctx, kind);
   const postsGoods = callerMay(ctx, 'erp_post_movement');
@@ -58,6 +65,7 @@ const post = async (ctx: GoodsContext, kind: GoodsKind, held?: typeof HELD) => {
       if (kind === 'return' || status !== 'posted') throw { code: 'NOTHING_TO_RETURN', reason: 'not_posted', params: { document: original } };
       if (line.item !== one.item || (line.batch || null) !== (one.batch || null)) throw { code: 'RETURN_NAMES_NO_LINE', reason: 'item', params };
       if (line.order_line !== one.order_line) throw { code: 'RETURN_NAMES_NO_LINE', params };
+      outside?.refusePiecesReturned(line, named.get(line.order_line), item);
       if (item.kind === 'service') refuseLine(line, item, 'SERVICE_NOT_RETURNED');
       if (date < dayText(dated)) throw { code: 'RETURNED_TOO_EARLY', params: { original, original_date: dayText(dated) } };
       const order = orders.get(named.get(line.order_line)![DOC.order_field])!;
@@ -102,15 +110,18 @@ const post = async (ctx: GoodsContext, kind: GoodsKind, held?: typeof HELD) => {
     }
     const wanted = lines.map((line) => line.order_line);
     let named = await orderLines(ctx, linesOfOrders, wanted);
-    const ids = [...named.values()].map((line) => line[DOC.order_field]);
     const states: OrderStatus[] = isReturn ? ['confirmed', 'closed'] : ['confirmed'];
+    // An order may be closed when nothing but lines name it that only take what is owed.
+    const orderIds = (some: GoodsLine[]): string[] => some.flatMap((line) => named.get(line.order_line)?.[DOC.order_field] ?? []);
+    const owed = outside ? lines.filter((line) => outside.onlyTakesOwed(line, named.get(line.order_line))) : [];
+    const strict = orderIds(lines.filter((line) => !owed.includes(line)));
     let orders: Map<string, TakenOrder>;
     if (hold) {
-      orders = await takeOrders(ctx, [{ object: DOC.order, ids, states }]);
+      orders = await takeOrders(ctx, [{ object: DOC.order, ids: strict, states }, { object: DOC.order, ids: orderIds(owed), states: ['confirmed', 'closed'] }]);
       named = await orderLines(ctx, linesOfOrders, wanted);
     } else {
-      orders = await rowsById(ctx, DOC.order, ids) as Map<string, TakenOrder>;
-      for (const order of orders.values()) order.ready = states.includes(order.status);
+      orders = await rowsById(ctx, DOC.order, [...strict, ...orderIds(owed)]) as Map<string, TakenOrder>;
+      for (const order of orders.values()) order.ready = states.includes(order.status) || (order.status === 'closed' && !strict.includes(order.id));
     }
     for (const line of lines) {
       const order_line = named.get(line.order_line);
@@ -119,7 +130,7 @@ const post = async (ctx: GoodsContext, kind: GoodsKind, held?: typeof HELD) => {
     }
 
     const reason = isReturn ? DOC.returned : DOC.reason;
-    const checked = await checkLines(ctx, lines, { date, today, reason, issue: !comesIn });
+    const checked = await checkLines(ctx, lines, { date, today, reason, issue: !comesIn, mayBeZero: outside && ((line) => outside.mayBeZero(line, named.get(line.order_line)!)) });
     for (const { line, item } of checked) if (line.base_unit && line.base_unit !== item.base_unit) refuseLine(line, item, 'BASE_UNIT_CHANGED');
     if (isReturn) await refuseReturn(checked, orders, named, date);
     const goods = checked.filter(({ item }) => item.kind !== 'service');
@@ -134,7 +145,7 @@ const post = async (ctx: GoodsContext, kind: GoodsKind, held?: typeof HELD) => {
     const moved = moveOrderLines(checked.map(({ line, item, base_quantity }) => {
       const order_line = named.get(line.order_line)!;
       const quantity = whole(base_quantity);
-      const change = isReturn ? { delivered: 0, returned: quantity, to_replace: line.replacement_wanted ? quantity : 0 } : { delivered: quantity, returned: 0, to_replace: 0 };
+      const change = isReturn ? { delivered: 0, returned: quantity, to_replace: line.replacement_wanted ? quantity : 0 } : { delivered: outside ? outside.countsAsDelivered(line, order_line, quantity) : quantity, returned: 0, to_replace: 0 };
       return { line_number: line.line_number, order_line, order: orders.get(order_line[DOC.order_field])!, item, ...change };
     }), warehouse);
     const plans = await plansFor(ctx, reason, document.supplier, goods.map(({ item }) => item));
@@ -152,40 +163,51 @@ const post = async (ctx: GoodsContext, kind: GoodsKind, held?: typeof HELD) => {
   const needsBalances = async () =>
     comesIn || Boolean(await Line.findOne({ where: { [DOC.field]: id, batch: { $ne: null } }, fields: ['id'] }));
   if (ctx.record!.status === 'draft' && (await needsBalances())) {
-    const draft = await read(false).catch((refusal: { code?: string } | null) => { if (refusal && refusal.code) return null; throw refusal; });
-    if (draft) await createMissingBalances(ctx, draft.rows, draft.locks);
+    const unlessRefused = (refusal: { code?: string } | null) => { if (refusal && refusal.code) return null; throw refusal; };
+    const draft = await read(false).catch(unlessRefused);
+    const reports = draft && (outside ? await outside.outsideReports(ctx, draft, false).catch(unlessRefused) : NONE);
+    if (reports) await createMissingBalances(ctx, [...draft.rows, ...reports.rows], [...draft.locks, ...reports.locks]);
   }
   return ctx.api.transaction(async () => {
     if (!(await takeDocument(ctx, DOC.object, id, 'draft', 'posted'))) {
       const document = await Document.findOne({ where: { id } }) as Row | null;
       throw document ? { code: 'ALREADY_POSTED', params: { document: document[DOC.number] } } : { code: 'DOCUMENT_NOT_FOUND' };
     }
-    const { document, date, today, warehouse, checked, orders, named, moved, rows, inspections, forLines, locks } = await read(true);
+    const now = await read(true);
+    const { document, date, today, warehouse, checked, orders, named, moved, inspections, forLines } = now;
     // Only a return is posted on a closed order.
     const requested = kind === 'receipt' ? await requestedOfClosed(ctx, named, orders) : undefined;
     // Those orders come after the purchase orders: *Order of writes*, step 2. Rule 45 for goods that come in, and rule 42 for those that go back to a supplier: these
     // give back what they held, as far as it is needed.
-    const meant = meantFor(forLines, await takeGoodsFor(ctx, [...named.values()]), warehouse, today);
+    const meant = meantFor(forLines, await takeGoodsFor(ctx, [...named.values()], await outside?.ordersOfReports(ctx, named)), warehouse, today);
     const given = isReturn ? toRelease(meant) : [];
     const taken = held ? await held.takeHeldLines(ctx, checked, { stays: isReturn, warehouse }) : [];
-    const overtaken = await postRows(ctx, { today, date, rows, locks, releases: [...releasesOf(moved), ...given], check: async () => {
+    // Rule 276 of docs/stages/05/design.md: a line for outside work is a report of it. The goods come in first, so that a report can take of them.
+    const reports = outside ? await outside.outsideReports(ctx, now, true) : NONE;
+    const [rows, locks] = [[...now.rows, ...reports.rows], [...now.locks, ...reports.locks]];
+    const overtaken = await postRows(ctx, { today, date, rows, locks, releases: [...releasesOf(moved), ...given], check: async (balances, locked) => {
       await writeOrderLines(ctx, linesOfOrders, moved);
       if (requested) await writeRequested(ctx, requested);
       await decideLines(ctx, taken, {
         decision: 'return_to_supplier', decided_on: date, note: document.note, document_object: DOC.object, document_record: id, document_number: document[DOC.number],
       });
+      await outside?.writeReports(ctx, reports, balances, locked);
       await writeReservations(ctx, isReturn ? afterRelease(meant, given) : toReserve(meant));
       await makeInspections(ctx, inspections);
-    }, atPosting: async (posted_at) => { await Document.update({ id, posted_at }); } });
+    }, atPosting: async (posted_at) => {
+      await Document.update({ id, posted_at });
+      await outside?.stampReports(ctx, reports, posted_at);
+    } });
     await writeProgress(ctx, DOC.order, orders.values());
     // On a draft only Fill in Batches and Return have written them.
     for (const { line, base_units_per_unit, base_quantity } of checked)
       if (whole(line.base_units_per_unit) !== whole(base_units_per_unit) || whole(line.base_quantity) !== whole(base_quantity))
         await Line.update({ id: line.id, base_units_per_unit, base_quantity });
-    return postedAnswer(ctx, overtaken, inspections.length);
+    const answer = await postedAnswer(ctx, overtaken, inspections.length);
+    return outside ? outside.withReports(reports, answer) : answer;
   }, { require: true });
 };
 
 /** The buttons *Post* of a delivery and of a receipt, which their returns have too. */
 export const postDelivery = (_input: unknown, ctx: ActionContext<'erp_delivery', unknown>) => post(ctx, 'delivery');
-export const postReceipt = (_input: unknown, ctx: ActionContext<'erp_purchase_receipt', unknown>) => post(ctx, 'receipt', HELD);
+export const postReceipt = (_input: unknown, ctx: ActionContext<'erp_purchase_receipt', unknown>) => post(ctx, 'receipt', HELD, OUTSIDE);

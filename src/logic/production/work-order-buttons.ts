@@ -1,8 +1,11 @@
-import type { AppRecordWrite } from '@objectstack/spec/data';
+import type { AppRecord, AppRecordWrite } from '@objectstack/spec/data';
 import type { ActionContext } from '@objectstack/spec/ui';
 import { rowsOf, type Ctx, type Row } from '../context.js';
 import { dayText } from '../days.js';
 import { takeOrders } from '../goods/orders.js';
+import { outsideFindings, suppliersNamed } from '../outside/operations.js';
+import { openOutsideOrders, refuseNamedOperations } from '../outside/ordering.js';
+import { sentFindings } from '../outside/sending.js';
 import { mayPressOn, tickedOf, type Ticked } from '../pressed.js';
 import { fromWhole, inDecimals, whole } from '../quantities.js';
 import { byId } from '../records.js';
@@ -40,6 +43,7 @@ export const loadBill = async (_input: unknown, ctx: ActionContext<'erp_work_ord
     if (order.first_released_at) throw { code: 'BILL_NOT_LOADED', params: { document } };
     if (!order.bill) throw { code: 'BILL_NOT_LOADED', reason: 'no_bill', params: { document } };
     const { makes: bill_makes, may_exceed_percent } = (await ctx.api.object('erp_bill_of_materials').findOne({ where: { id: order.bill } }))!;
+    await refuseNamedOperations(ctx, order as Pick<AppRecord<'erp_work_order'>, 'id' | 'order_number'>);
     if (!(await emptyNaming(ctx, await materialIds(ctx, id), held))) again(document);
     await deleteLines(ctx, id);
     await ctx.api.object('erp_work_order').update({ id, bill_makes, may_exceed_percent });
@@ -120,6 +124,7 @@ export const releaseWorkOrder = async (_input: unknown, ctx: ActionContext<'erp_
       const center = !operation.released && centers.get(operation.work_center!);
       if (center && center.active === false) find('work_center_inactive', { operation: titleOf(operation), work_center: center.code });
     }
+    for (const { reason, params } of [...(await outsideFindings(ctx, operations, product)), ...sentFindings(operations, product)]) find(reason, params);
 
     // 107 and 115: an order that was released before.
     if (order.first_released_at) {
@@ -176,7 +181,7 @@ export const releaseWorkOrder = async (_input: unknown, ctx: ActionContext<'erp_
       Object.assign(material, change);
       return change.reserved_quantity === undefined ? [] : [{ item: material.item, warehouse: material.warehouse, quantity: held - whole(change.reserved_quantity) }];
     });
-    return { today, items, warehouses, materials, changes: [released, follows], given };
+    return { today, items, warehouses, materials, changes: [released, { operations: await suppliersNamed(ctx, operations) }, follows], given };
   };
   if (ctx.record.status === 'draft' && reservesWhenReleased(ctx.record as Reserving)) {
     // An order that is refused gets no rows for its stock, or its materials could not be deleted any more.
@@ -305,7 +310,8 @@ export const finishWorkOrder = async (input: { finish_anyway?: boolean }, ctx: A
   const drafts: string[] = [];
   for (const [object, number] of [['erp_material_issue', 'issue_number'], ['erp_production_report', 'report_number']])
     drafts.push(...(await rowsOf(ctx, object).find({ where: { work_order: id, status: 'draft' }, fields: [number], orderBy: [{ field: number, order: 'asc' }], limit: 11 })).map((draft) => draft[number]));
-  const named = Object.entries({ ...answer, drafts }).filter(([, names]) => names.length);
+  const purchase_orders = await openOutsideOrders(ctx, id);
+  const named = Object.entries({ ...answer, drafts, purchase_orders }).filter(([, names]) => names.length);
   return named.length ? { outcome: named.map(([what]) => what).join('_'), ...Object.fromEntries(named.map(([what, names]) => [what, listOf(names)])) } : {};
 };
 
@@ -321,6 +327,8 @@ export const cancelWorkOrder = async (_input: unknown, ctx: ActionContext<'erp_w
     await writeNumbers(ctx, id, numbersOf(await everythingOf(ctx, order)), { order: { reopened_by: null, reopened_at: null } });
   }, { require: true });
   await deleteStarted(ctx, id);
+  const purchase_orders = await openOutsideOrders(ctx, id);
+  return purchase_orders.length ? { outcome: 'purchase_orders', purchase_orders: listOf(purchase_orders) } : {};
 };
 
 /** *Copy*, from any order: what it is made of, for the same quantity. No dates, nothing reported, and nothing about what it was made for. */

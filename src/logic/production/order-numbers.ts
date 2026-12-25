@@ -5,7 +5,7 @@ import type { Material, Operation, WorkOrder } from './work-orders.js';
 /**
  * The numbers that a work order, its materials and its operations keep: *Words used here* and rules 105, 111 and 116 of docs/stages/04/design.md. One function works
  * them out, and every action that changes one of them writes what it answers: Release, Reopen, Finish, Cancel, an issue, a return, a report and every
- * reversal.
+ * reversal. So it is for what an outside operation keeps besides (*Words used here* of docs/stages/05/design.md), which follows *on order* and *sent* too.
  *
  * Quantities go in and come out as the records keep them; inside they are whole numbers, and the products are BigInt (src/logic/quantities.ts).
  *
@@ -33,6 +33,9 @@ interface OfOrder {
   quantity?: unknown;
   bill_makes?: unknown;
 }
+
+/** The part of an order that says what is left of it. */
+type OfLive = Partial<Pick<WorkOrder, 'quantity' | 'to_make_quantity' | 'first_released_at'>> & { status?: string | null };
 
 /** Rule 105: what a material needs for the quantity of its order, rounded up to the item's decimals. */
 export const plannedOf = ({ base_quantity, waste_percent }: Pick<Material, 'base_quantity' | 'waste_percent'>, { quantity, bill_makes }: OfOrder, decimals: unknown): number =>
@@ -70,10 +73,18 @@ const forPieces = ({ required_quantity }: Material, { to_make_quantity }: Pick<W
 export const dueOf = (material: Material, order: Pick<WorkOrder, 'to_make_quantity'>, reported: Operation[], decimals: number): number =>
   material.how_taken === 'when_reported' ? forPieces(material, order, processedAt(usedAt(material, reported)), decimals) : 0;
 
-/** Those of the numbers that the record does not have yet, back as it keeps them, or undefined when it has them all. */
-const newOn = (record: Row, numbers: Record<string, number>): Record<string, number> | undefined => {
-  const changed = Object.entries(numbers).filter(([field, count]) => record[field] == null || whole(record[field]) !== count);
-  return changed.length ? Object.fromEntries(changed.map(([field, count]) => [field, fromWhole(count)])) : undefined;
+/** What is on order for an outside operation beyond what is left (rule 278 of stage 5), a whole number. Not the same as *left to do*, which is zero while an order is reopened. */
+export const notNeededOf = (operation: Operation, order: OfLive, reported: Operation[]): number => {
+  const left = ['finished', 'cancelled'].includes(order.status ?? '') ? 0
+    : order.first_released_at == null ? whole(order.quantity)
+    : Math.max(0, whole(order.to_make_quantity) + scrappedFrom(operation, reported, true) - whole(operation.good_quantity));
+  return Math.max(0, whole(operation.on_order_quantity || 0) - left);
+};
+
+/** Those of the numbers that the record does not have yet, back as it keeps them, or undefined when it has them all. A yes or no is kept as it is. */
+const newOn = (record: Row, numbers: Record<string, number | boolean>): Record<string, number | boolean> | undefined => {
+  const changed = Object.entries(numbers).filter(([field, value]) => record[field] == null || (typeof value === 'number' ? whole(record[field]) : record[field]) !== value);
+  return changed.length ? Object.fromEntries(changed.map(([field, value]) => [field, typeof value === 'number' ? fromWhole(value) : value])) : undefined;
 };
 
 /**
@@ -86,33 +97,52 @@ export const numbersOf = ({ order, operations, materials, decimals }: { order: W
   const reported = reportedOf(operations);
   const to_make = whole(order.to_make_quantity);
   const made_quantity = reported.length ? whole(reported[reported.length - 1].good_quantity) : 0;
-  const changesOf = <Of extends Row>(records: Of[], numbers: (record: Of) => Record<string, number>) => records.flatMap((record) => {
+  const changesOf = <Of extends Row>(records: Of[], numbers: (record: Of) => Record<string, number | boolean>) => records.flatMap((record) => {
     const changed = newOn(record, numbers(record));
     return changed ? [{ id: record.id, ...changed } as Partial<Of> & { id: string }] : [];
   });
+  const numbersOfMaterial = (material: Material) => {
+    const places = decimals.get(material.item)!;
+    const [required, issued, returned, taken] = ['required', 'issued', 'returned', 'taken'].map((name) => whole(material[name + '_quantity'] || 0));
+    const used_quantity = issued + taken - returned;
+    const due = dueOf(material, order, reported, places);
+    const by_hand = material.how_taken === 'by_hand';
+    const needed = live ? forPieces(material, order, to_make + scrappedFrom(usedAt(material, reported), reported), places) : 0;
+    const still_needed_quantity = live ? Math.max(0, needed - (by_hand ? issued - returned : taken)) : 0;
+    return {
+      used_quantity, still_needed_quantity,
+      owed_quantity: live && !by_hand ? Math.max(0, due - taken) : 0,
+      more_than_planned_quantity: Math.max(0, used_quantity - required, taken - due),
+      ...(whole(material.reserved_quantity || 0) > still_needed_quantity ? { reserved_quantity: still_needed_quantity } : {}),
+    };
+  };
+  const toHandOut = (operation: Operation) => materials.some((material) =>
+    material.how_taken === 'by_hand' && usedAt(material, reported) === operation && numbersOfMaterial(material).still_needed_quantity > 0);
+  /** Of an outside operation. The first reported one gets materials and no pieces. */
+  const outsideNumbers = (operation: Operation, at: number, { ready_quantity, left_to_do_quantity }: { ready_quantity: number; left_to_do_quantity: number }) => {
+    // Never below zero, although pieces may have been made here before a supplier got the operation.
+    const at_supplier_quantity = Math.max(0, whole(operation.sent_quantity || 0) - processedAt(operation));
+    const to_send_quantity = at > 0 ? Math.max(0, ready_quantity - at_supplier_quantity) : 0;
+    return {
+      at_supplier_quantity, to_send_quantity,
+      to_order_quantity: Math.max(0, left_to_do_quantity - whole(operation.on_order_quantity || 0)),
+      something_to_send: to_send_quantity > 0 || (released && toHandOut(operation)),
+      not_needed_quantity: notNeededOf(operation, order, reported),
+    };
+  };
+  const numbersOfOperation = (operation: Operation) => {
+    const at = reported.indexOf(operation);
+    if (!released || at < 0) return { ready_quantity: 0, left_to_do_quantity: 0 };
+    const left_to_do_quantity = Math.max(0, to_make + scrappedFrom(operation, reported, true) - whole(operation.good_quantity));
+    return { left_to_do_quantity, ready_quantity: at === 0 ? left_to_do_quantity : Math.max(0, whole(reported[at - 1].good_quantity) - processedAt(operation)) };
+  };
   return {
     order: newOn(order, { made_quantity, open_quantity: live ? Math.max(0, to_make - made_quantity) : 0 }) || {},
     operations: changesOf(operations, (operation) => {
-      const at = reported.indexOf(operation);
-      if (!released || at < 0) return { ready_quantity: 0, left_to_do_quantity: 0 };
-      const left_to_do_quantity = Math.max(0, to_make + scrappedFrom(operation, reported, true) - whole(operation.good_quantity));
-      return { left_to_do_quantity, ready_quantity: at === 0 ? left_to_do_quantity : Math.max(0, whole(reported[at - 1].good_quantity) - processedAt(operation)) };
+      const numbers = numbersOfOperation(operation);
+      return operation.service ? { ...numbers, ...outsideNumbers(operation, reported.indexOf(operation), numbers) } : numbers;
     }),
-    materials: changesOf(materials, (material) => {
-      const places = decimals.get(material.item)!;
-      const [required, issued, returned, taken] = ['required', 'issued', 'returned', 'taken'].map((name) => whole(material[name + '_quantity'] || 0));
-      const used_quantity = issued + taken - returned;
-      const due = dueOf(material, order, reported, places);
-      const by_hand = material.how_taken === 'by_hand';
-      const needed = live ? forPieces(material, order, to_make + scrappedFrom(usedAt(material, reported), reported), places) : 0;
-      const still_needed_quantity = live ? Math.max(0, needed - (by_hand ? issued - returned : taken)) : 0;
-      return {
-        used_quantity, still_needed_quantity,
-        owed_quantity: live && !by_hand ? Math.max(0, due - taken) : 0,
-        more_than_planned_quantity: Math.max(0, used_quantity - required, taken - due),
-        ...(whole(material.reserved_quantity || 0) > still_needed_quantity ? { reserved_quantity: still_needed_quantity } : {}),
-      };
-    }),
+    materials: changesOf(materials, numbersOfMaterial),
   };
 };
 

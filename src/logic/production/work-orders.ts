@@ -69,6 +69,10 @@ export type Operation = Row & {
   good_quantity: number;
   scrapped_quantity: number;
   minutes_reported: number;
+  /** Of an outside operation: *Part 5B* of docs/stages/05/design.md. */
+  service?: string | null;
+  on_order_quantity?: number | null;
+  sent_quantity?: number | null;
 };
 
 /** The materials of an order, by line number. */

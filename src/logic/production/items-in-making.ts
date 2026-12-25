@@ -1,20 +1,22 @@
 import type { Ctx } from '../context.js';
 
 /**
- * Rules 4 and 50: whether an activated bill of materials names the item, as its product or on a line. Only
+ * Rules 4 and 50: whether an activated bill of materials names the item, as its product, on a line, or as the service of an operation (rule 279 of stage 5). Only
  * activated bills have lines with a base quantity, and those keep it when the bill is retired.
  *
  * A bill that is activated in the same instant may keep the base unit it found. Release then refuses an order for it, and so does Activate the next version.
  */
 export const isOnBills = async (ctx: Ctx, item: string) => Boolean(
   (await ctx.api.object('erp_bill_of_materials').findOne({ where: { item, status: { $in: ['active', 'retired'] } }, fields: ['id'] })) ||
-  (await ctx.api.object('erp_bill_of_materials_line').findOne({ where: { item, base_quantity: { $gt: 0 } }, fields: ['id'] })),
+  (await ctx.api.object('erp_bill_of_materials_line').findOne({ where: { item, base_quantity: { $gt: 0 } }, fields: ['id'] })) ||
+  (await ctx.api.object('erp_bill_of_materials_operation').findOne({ where: { service: item, bill: { status: { $in: ['active', 'retired'] } } }, fields: ['id'] })),
 );
 
 /** Rules 4 and 50: whether a work order names it, whatever its state. */
 export const isOnWorkOrders = async (ctx: Ctx, item: string) => Boolean(
   (await ctx.api.object('erp_work_order').findOne({ where: { product: item }, fields: ['id'] })) ||
-  (await ctx.api.object('erp_work_order_material').findOne({ where: { item }, fields: ['id'] })),
+  (await ctx.api.object('erp_work_order_material').findOne({ where: { item }, fields: ['id'] })) ||
+  (await ctx.api.object('erp_work_order_operation').findOne({ where: { service: item }, fields: ['id'] })),
 );
 
 /** Rule 11: a warehouse that a live work order names stays active. The refusal names five orders at most. */

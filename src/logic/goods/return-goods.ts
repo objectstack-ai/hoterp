@@ -1,11 +1,13 @@
 import type { ActionContext } from '@objectstack/spec/ui';
 import type { Row } from '../context.js';
+import { refusePiecesReturned } from '../outside/receiving.js';
 import { pressedBy } from '../pressed.js';
 import { fromWhole, whole } from '../quantities.js';
 import { leftBehind, waitsOrHeld } from '../quality/left-behind.js';
 import { byId, inChunks, rowsById } from '../records.js';
 import { blockersOf } from '../stock/blockers.js';
 import { documentOf, postedReturnsOf, type GoodsContext, type GoodsKind, type GoodsLine } from './documents.js';
+import { orderLines } from './orders.js';
 
 /**
  * Makes the draft of a return: rule 38 of docs/stages/02/design.md. It has every line of a posted receipt or delivery of which something has not come
@@ -31,9 +33,15 @@ const makeReturn = async (input: Replaced | null | undefined, ctx: GoodsContext,
     if (original.status !== 'posted' || original.kind === 'return') throw { code: 'NOTHING_TO_RETURN', reason: 'not_posted', params: { document } };
 
     const lines = await Line.find({ where: { [DOC.field]: id }, orderBy: [{ field: 'line_number', order: 'asc' }], limit: 500 }) as GoodsLine[];
-    const items = await byId(ctx, 'erp_item', lines.map((line) => line.item), ['kind']);
+    const items = await byId(ctx, 'erp_item', lines.map((line) => line.item), ['code', 'kind']);
     const goods = lines.filter((line) => items.get(line.item)!.kind !== 'service');
-    if (!goods.length) throw { code: 'NOTHING_TO_RETURN', reason: 'services', params: { document } };
+    if (!goods.length) {
+      if (kind === 'receipt') {
+        const named = await orderLines(ctx, 'erp_purchase_order_line', lines.map((line) => line.order_line));
+        for (const line of lines) refusePiecesReturned(line, named.get(line.order_line), items.get(line.item)!);
+      }
+      throw { code: 'NOTHING_TO_RETURN', reason: 'services', params: { document } };
+    }
     const back = new Map<string, number>();
     for (const { returned_line, base_quantity } of await postedReturnsOf(ctx, DOC, goods.map((line) => line.id)))
       back.set(returned_line, (back.get(returned_line) || 0) + whole(base_quantity));

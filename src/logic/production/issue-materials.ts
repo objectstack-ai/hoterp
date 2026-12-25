@@ -2,6 +2,7 @@ import type { AppRecord, AppRecordWrite } from '@objectstack/spec/data';
 import type { ActionContext } from '@objectstack/spec/ui';
 import type { Row } from '../context.js';
 import { dayText } from '../days.js';
+import { goesWithSend, issuedHere } from '../outside/sending.js';
 import { numbersOfAside, setAsideIn, upToTen, type Aside } from '../quality/set-aside.js';
 import { fromWhole, whole } from '../quantities.js';
 import { allOf, byId, rowsById } from '../records.js';
@@ -23,11 +24,12 @@ export const issueMaterials = async (_input: unknown, ctx: ActionContext<'erp_wo
   const id = pressedOn(ctx, 'erp_enter_issues');
   return ctx.api.transaction(async () => {
     const now = await takeWorkOrder(ctx, id);
-    const { order, materials } = now;
+    const { order, materials, operations } = now;
     const document = order.order_number;
-    const byHand = materials.filter((material) => material.how_taken === 'by_hand' && whole(material.still_needed_quantity) > 0);
-    if (!byHand.length) throw { code: 'NOTHING_TO_ISSUE', reason: 'nothing_needed', params: { document } };
+    const byHand = materials.filter((material) => material.how_taken === 'by_hand' && issuedHere(material, operations) && whole(material.still_needed_quantity) > 0);
     const items = await itemsOf(ctx, materials);
+    const toSend = goesWithSend(materials, operations, items);
+    if (!byHand.length) throw { code: 'NOTHING_TO_ISSUE', ...(toSend.length ? { reason: 'sent', params: { document, items: listOf(toSend) } } : { reason: 'nothing_needed', params: { document } }) };
     const warehouses = await byId(ctx, 'erp_warehouse', byHand.map(({ warehouse }) => warehouse), ['code']);
 
     // What drafts hold: those of this order on their materials, those of others in full. Drafts for a finished or cancelled order hold nothing.
@@ -95,6 +97,7 @@ export const issueMaterials = async (_input: unknown, ctx: ActionContext<'erp_wo
     if (!made.size) {
       const reasons = [
         ...(missing.size ? [{ reason: 'missing', params: { document, items: listOf([...missing]) } }] : []),
+        ...(toSend.length ? [{ reason: 'sent', params: { document, items: listOf(toSend) } }] : []),
         ...(holding.size ? [{ reason: 'drafts', params: { document, drafts: listOf([...holding].sort()) } }] : []),
         ...(['waiting', 'held', 'blocked'] as ReasonOfAside[]).flatMap((reason) => {
           const goods = [...lacking.values()].filter((kept) => kept[reason]);
@@ -105,9 +108,11 @@ export const issueMaterials = async (_input: unknown, ctx: ActionContext<'erp_wo
       throw reasons.length === 1 ? { code: 'NOTHING_TO_ISSUE', ...reasons[0] } : { code: 'NOTHING_TO_ISSUE', reasons, params: { document } };
     }
     const issues = await makeDrafts(ctx, 'issue', order, made);
+    const outcome = [...(uncovered.length ? ['partly', ...(lacking.size ? ['aside'] : [])] : []), ...(toSend.length ? ['sent'] : [])].join('_and_');
     return {
       id: issues[0].id, issues: issues.map(({ issue_number }) => issue_number).join(', '),
-      ...(uncovered.length ? { outcome: lacking.size ? 'partly_and_aside' : 'partly', missing: listOf(uncovered.map(({ item, warehouse, quantity }) => item + ' ' + quantity + ' (' + warehouse + ')')) } : {}),
+      ...(outcome ? { outcome } : {}), ...(toSend.length ? { sent: listOf(toSend) } : {}),
+      ...(uncovered.length ? { missing: listOf(uncovered.map(({ item, warehouse, quantity }) => item + ' ' + quantity + ' (' + warehouse + ')')) } : {}),
       ...(lacking.size ? { aside: listOf([...lacking.values()].map((kept) => kept.item + ' @ ' + kept.warehouse + ' (' + numbersOfAside(kept) + ')')) } : {}),
     };
   }, { require: true });

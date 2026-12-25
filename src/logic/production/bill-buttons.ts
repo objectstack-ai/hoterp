@@ -1,6 +1,7 @@
 import type { AppRecord, AppRecordWrite } from '@objectstack/spec/data';
 import type { ActionContext } from '@objectstack/spec/ui';
 import { rowsOf, type Ctx, type Row } from '../context.js';
+import { serviceFindings } from '../outside/operations.js';
 import { mayPressOn, pressedBy, tickedOf, type Ticked } from '../pressed.js';
 import { compare, inChunks } from '../records.js';
 import { refuseAll, type Finding } from '../refusals.js';
@@ -91,7 +92,7 @@ export const activateBills = async (input: Ticked, ctx: ActionContext<'erp_bill_
     const lines = (await every(ctx, 'erp_bill_of_materials_line', { bill: id })).sort((a, b) => a.line_number! - b.line_number!);
     const operations = (await every(ctx, 'erp_bill_of_materials_operation', { bill: id })).sort((a, b) => a.operation_number - b.operation_number);
     const circle = await circleOf(ctx, item, lines.map((line) => line.item));
-    const items = new Map((await withAny(ctx, 'erp_item', 'id', [item, ...lines.map((line) => line.item), ...(circle ?? [])])).map((one) => [one.id, one]));
+    const items = new Map((await withAny(ctx, 'erp_item', 'id', [item, ...lines.map((line) => line.item), ...operations.map(({ service }) => service).filter(Boolean), ...(circle ?? [])])).map((one) => [one.id, one]));
     const last = operations[operations.length - 1];
     const isReported = (operation: (typeof operations)[number]) => operation.reported || (first && operation === last);
     const found: Finding[] = [];
@@ -105,6 +106,9 @@ export const activateBills = async (input: Ticked, ctx: ActionContext<'erp_bill_
     unless(operations.length <= 50, 'too_many_operations', { operations: String(operations.length) });
     const numbers = operations.map(({ operation_number }) => operation_number);
     for (const number of new Set(numbers.filter((number, i) => numbers.indexOf(number) !== i))) unless(false, 'same_number', { number: String(number) });
+    // Rule 271 of docs/stages/05/design.md.
+    for (const { service, operation_number, name } of operations)
+      if (service) for (const { reason, params } of serviceFindings(operation_number + ' ' + name, items.get(service)!, product)) unless(false, reason, params);
 
     // Rule 101 once more: an item or a unit may have changed since the line was saved.
     const units = new Map<string, AppRecord<'erp_item_unit'>>();
@@ -176,8 +180,8 @@ export const newBillVersion = async (_input: unknown, ctx: ActionContext<'erp_bi
     const { id } = await ctx.api.object('erp_bill_of_materials').insert({ item, version, makes, may_exceed_percent, note, last_line_number });
     const copies = new Map<string, string>();
     for (const operation of (await every(ctx, 'erp_bill_of_materials_operation', { bill: bill.id })).sort((a, b) => a.operation_number - b.operation_number)) {
-      const { operation_number, name, work_center, setup_minutes, minutes, reported, instructions } = operation;
-      copies.set(operation.id, (await ctx.api.object('erp_bill_of_materials_operation').insert({ bill: id, operation_number, name, work_center, setup_minutes, minutes, reported, instructions })).id);
+      const { operation_number, name, work_center, setup_minutes, minutes, reported, instructions, service } = operation;
+      copies.set(operation.id, (await ctx.api.object('erp_bill_of_materials_operation').insert({ bill: id, operation_number, name, work_center, setup_minutes, minutes, reported, instructions, service })).id);
     }
     const lines = (await every(ctx, 'erp_bill_of_materials_line', { bill: bill.id })).sort((a, b) => a.line_number! - b.line_number!)
       .map(({ line_number, item, quantity, unit, base_unit, waste_percent, how_taken, operation }) => (

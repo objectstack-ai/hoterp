@@ -2,6 +2,7 @@ import type { ActionContext } from '@objectstack/spec/ui';
 import { rowsOf, type Ctx } from '../context.js';
 import type { PURCHASE_ORDER, SALES_ORDER } from '../drafts.js';
 import { orderLines, takeDocument, takeOrders, type AnyOrder, type OrderLine, type OrderStatus, type TakenOrder } from '../goods/orders.js';
+import { takeOutside, writeOnOrder } from '../outside/ordering.js';
 import { pressedBy } from '../pressed.js';
 import { requestedBy, writeRequested } from '../requests/requests.js';
 
@@ -59,12 +60,15 @@ export const takeTicked = async (ctx: Ctx, { object, field }: OrderSide, ids: st
 };
 
 /**
- * Rule 46: *ordered* on a request line changes with the status of an order that names it. Runs what the button writes to the order's lines between
- * taking those requests and writing them, after the order `id` is taken. A sales order names none.
+ * Rule 46: *ordered* on a request line changes with the status of an order that names it, and so does *on order* of an outside operation (rule 278 of
+ * docs/stages/05/design.md). Runs what the button writes to the order's lines between taking those and writing them, after the order `id` is taken. A sales order
+ * names none.
  */
 export const countingRequests = async (ctx: Ctx, { object }: OrderSide, id: string, write: () => Promise<void>) => {
   if (object !== 'erp_purchase_order') return write();
   const requested = await requestedBy(ctx, id);
+  const outside = await takeOutside(ctx, [id]);
   await write();
   await writeRequested(ctx, requested);
+  await writeOnOrder(ctx, outside);
 };

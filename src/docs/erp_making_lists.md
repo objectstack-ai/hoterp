@@ -46,7 +46,7 @@ Open the work order and press **Check Materials**. Look behind **⋯** when you 
 | **Short** | The rest. Buy it, make it, or bring it from another warehouse. |
 | **Waiting**, **Held** | What of the material is in that warehouse and is not there for the order yet: it waits for inspection, or is not OK. See to that before you buy more. |
 
-What is reserved for the order nobody else gets: see [Reserved Stock](./erp_orders_reserving.md). ⚠ A draft, and an order that reserves *By Hand*, may hold nothing. Two of them can both be told that the same 40 legs are
+What is reserved for the order nobody else gets: see [Reserved Stock](./erp_sales_reserving.md). ⚠ A draft, and an order that reserves *By Hand*, may hold nothing. Two of them can both be told that the same 40 legs are
 there, and whoever is first gets them. To see all orders together, use **Short Materials**.
 
 ## What Is Missing for All Orders?

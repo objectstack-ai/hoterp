@@ -1,0 +1,185 @@
+Platform commit afdbeac1 beside 19.0.0, eight rounds in turns, 2026-12-25 14:35 to 15:26 UTC. HotERP e27f6c35 on afdbeac1, 9d8814e on 19.0.0
+h1  afdbeac1 requests  4106 buttons  783 median  11.2 p95  32.0 longest   45.5 s | saves and reads median 2.85 p95 6.9 | 5xx   4 | peak open 134 | longest time without any answer 1.7 s
+h3  afdbeac1 requests  3649 buttons  725 median  15.6 p95  37.7 longest   47.2 s | saves and reads median 3.98 p95 9.3 | 5xx  30 | peak open 131 | longest time without any answer 1.7 s
+h5  afdbeac1 requests  3776 buttons  742 median  14.0 p95  37.0 longest   48.1 s | saves and reads median 3.64 p95 8.0 | 5xx  26 | peak open 135 | longest time without any answer 1.3 s
+h7  afdbeac1 requests  3675 buttons  727 median  15.8 p95  38.0 longest   46.0 s | saves and reads median 4.04 p95 9.5 | 5xx  23 | peak open 129 | longest time without any answer 1.4 s
+h8  afdbeac1 requests  4028 buttons  765 median  12.6 p95  33.6 longest   42.6 s | saves and reads median 3.08 p95 7.7 | 5xx   7 | peak open 136 | longest time without any answer 1.2 s
+h2  19.0.0   requests  3601 buttons  712 median  10.5 p95  23.3 longest   31.0 s | saves and reads median 5.29 p95 10.0 | 5xx   0 | peak open 128 | longest time without any answer 1.3 s
+h4  19.0.0   requests  3631 buttons  716 median  10.4 p95  23.2 longest   29.3 s | saves and reads median 5.27 p95 9.9 | 5xx   0 | peak open 127 | longest time without any answer 1.3 s
+h6  19.0.0   requests  3510 buttons  719 median  11.3 p95  25.0 longest   34.5 s | saves and reads median 5.74 p95 9.8 | 5xx   0 | peak open 130 | longest time without any answer 1.3 s
+
+button                                                afdbeac1                            19.0.0   (number, median s, p95 s, refused)
+erp_confirm_sales_order           1119    21.6    35.4      32       550    13.6    23.2       0
+erp_post_movement                  743    18.5    37.4       6       446    10.9    24.6       0
+erp_post_delivery                  558    10.8    37.5      29       347     9.5    26.1       0
+erp_post_receipt                   263    20.5    39.1      21       164    13.6    25.8       0
+erp_confirm_purchase_order         224    10.3    16.0       0       133     9.3    13.9       0
+erp_reopen_sales_order             152     6.4    14.8       0        91     8.1    13.3       0
+erp_return_delivery                122     8.7    16.0       0        75     8.8    13.9       0
+erp_deliver                        116    22.3    37.1       2        70    14.9    25.9       0
+erp_reverse_delivery                92    12.2    20.0       0        55    11.8    18.6       0
+erp_return_receipt                  63     8.8    15.7       0        40     8.3    12.4       0
+erp_post_count                      32    20.2    31.0       0        18    16.5    22.7       0
+erp_reverse_receipt                 27    11.3    18.4       0        18    10.8    14.6       0
+erp_reopen_purchase_order           25     9.4    16.0       0        15     9.1    12.6       0
+erp_order_low_stock                 25    17.5    24.3       0        15    14.5    19.2       0
+erp_receive                         24    17.3    31.4       0        15    14.1    24.6       0
+erp_close_sales_order               22     9.5    12.6       0        13     9.5    11.9       0
+erp_cancel_sales_order              20     4.1    10.0       0        12     4.0    11.5       0
+erp_release_stock                   20    11.3    18.8       0        12     9.3    13.3       0
+erp_deliver_lines                   20    27.5    36.9       0        12    21.0    24.2       0
+erp_reserve_stock                   16     9.8    24.1       0        10    11.8    17.8       0
+erp_change_sales_dates              15    17.1    22.6       0         9    12.1    16.1       0
+erp_item_reserved_beyond_stock        10    20.5    32.0       0         6    17.3    18.9       0
+erp_copy_purchase_order             10     7.2    14.2       0         6     7.6     9.5       0
+erp_copy_sales_order                10     4.5     6.4       0         6     4.9     6.3       0
+erp_fill_in_delivery_batches         9     7.6    12.0       0         6     9.9    10.8       0
+erp_receive_lines                    5    35.9    37.3       0         3    18.3    18.3       0
+
+Every refused button and what its document was afterwards
+  14:37:13.348 erp_post_delivery DL-000044: posted, ledger rows 1, other answers to the same button 200, buttons pressed on it by the audit log at 14:37:56 14:39:00, posted at 14:39:00
+  14:37:49.388 erp_post_delivery DL-000053: draft, ledger rows 0
+  14:38:52.968 erp_post_receipt PR-000026: draft, ledger rows 0
+  14:38:53.176 erp_post_delivery DL-000076: draft, ledger rows 0
+h1: refused 4 | still a draft, nothing written 3 | not a draft 1 | a draft with something written 0
+  14:50:06.939 erp_post_movement SM-000064: draft, ledger rows 0
+  14:50:07.431 erp_post_delivery DL-000035: draft, ledger rows 0
+  14:50:17.868 erp_post_delivery DL-000037: draft, ledger rows 0
+  14:50:18.717 erp_post_delivery DL-000039: draft, ledger rows 0
+  14:50:17.621 erp_post_receipt PR-000007: draft, ledger rows 0
+  14:50:22.272 erp_confirm_sales_order SO-000088: draft, reserved 0
+  14:50:23.566 erp_deliver SO-000023: confirmed, reserved 54, deliveries made 1, other answers to the same button 200, buttons pressed on it by the audit log at 14:49:10 14:49:21 14:49:36 14:50:19 14:50:58
+  14:50:25.266 erp_post_delivery DL-000040: draft, ledger rows 0
+  14:50:26.551 erp_confirm_sales_order SO-000094: draft, reserved 0
+  14:50:31.049 erp_confirm_sales_order SO-000097: draft, reserved 0
+  14:50:31.140 erp_confirm_sales_order SO-000098: confirmed, reserved 0, other answers to the same button 200, buttons pressed on it by the audit log at 14:51:07 14:51:59 14:52:23
+  14:50:35.848 erp_confirm_sales_order SO-000100: draft, reserved 0
+  14:50:41.910 erp_post_delivery DL-000043: draft, ledger rows 0
+  14:50:35.902 erp_confirm_sales_order SO-000101: draft, reserved 0
+  14:50:37.781 erp_confirm_sales_order SO-000103: draft, reserved 0, other answers to the same button 400,400
+  14:50:37.767 erp_confirm_sales_order SO-000102: draft, reserved 0
+  14:50:46.658 erp_post_movement SM-000083: draft, ledger rows 0
+  14:50:46.780 erp_post_movement SM-000085: draft, ledger rows 0
+  14:50:49.780 erp_post_delivery DL-000044: draft, ledger rows 0, other answers to the same button 500
+  14:50:49.735 erp_post_receipt PR-000008: draft, ledger rows 0
+  14:50:52.235 erp_confirm_sales_order SO-000109: draft, reserved 0
+  14:50:57.296 erp_confirm_sales_order SO-000111: draft, reserved 0
+  14:51:00.029 erp_deliver SO-000004: confirmed, reserved 140.58, deliveries made 1, other answers to the same button 200,409, buttons pressed on it by the audit log at 14:48:40 14:48:42 14:48:44 14:51:38
+  14:51:19.818 erp_confirm_sales_order SO-000137: draft, reserved 0
+  14:51:34.233 erp_post_receipt PR-000012: draft, ledger rows 0
+  14:51:54.835 erp_post_receipt PR-000016: posted, ledger rows 1, buttons pressed on it by the audit log at 14:52:33, posted at 14:52:33
+  14:51:57.152 erp_post_receipt PR-000022: draft, ledger rows 0
+  14:52:04.502 erp_post_delivery DL-000044: draft, ledger rows 0, other answers to the same button 500
+  14:53:01.407 erp_post_receipt PR-000033: draft, ledger rows 0
+  14:53:01.408 erp_post_receipt PR-000041: draft, ledger rows 0
+h3: refused 30 | still a draft, nothing written 26 | not a draft 4 | a draft with something written 0
+  15:02:43.481 erp_post_receipt PR-000007: draft, ledger rows 0
+  15:02:46.142 erp_post_delivery DL-000036: draft, ledger rows 0
+  15:02:46.328 erp_post_delivery DL-000037: posted, ledger rows 1, buttons pressed on it by the audit log at 15:03:22, posted at 15:03:22
+  15:02:58.933 erp_post_delivery DL-000040: draft, ledger rows 0
+  15:03:04.953 erp_confirm_sales_order SO-000094: draft, reserved 0
+  15:03:13.437 erp_confirm_sales_order SO-000100: draft, reserved 0
+  15:03:13.591 erp_confirm_sales_order SO-000101: confirmed, reserved 0, other answers to the same button 200, buttons pressed on it by the audit log at 15:03:50 15:04:46 15:05:08
+  15:03:14.202 erp_post_movement SM-000085: draft, ledger rows 0
+  15:03:14.298 erp_confirm_sales_order SO-000102: draft, reserved 0
+  15:03:16.962 erp_post_delivery DL-000043: posted, ledger rows 1, other answers to the same button 200, buttons pressed on it by the audit log at 15:03:55 15:06:05, posted at 15:06:05
+  15:03:21.043 erp_confirm_sales_order SO-000106: draft, reserved 0
+  15:03:21.045 erp_confirm_sales_order SO-000105: draft, reserved 0
+  15:03:26.037 erp_confirm_sales_order SO-000110: draft, reserved 0
+  15:03:27.756 erp_post_receipt PR-000008: draft, ledger rows 0
+  15:03:26.069 erp_confirm_sales_order SO-000111: draft, reserved 0, other answers to the same button 400,400
+  15:03:30.705 erp_confirm_sales_order SO-000118: draft, reserved 0
+  15:03:37.035 erp_post_receipt PR-000011: draft, ledger rows 0
+  15:03:47.680 erp_confirm_sales_order SO-000129: draft, reserved 0
+  15:04:01.100 erp_confirm_sales_order SO-000139: draft, reserved 0
+  15:04:06.618 erp_post_delivery DL-000056: draft, ledger rows 0
+  not in this database erp_delivery O1UkkSuVYrKKduTE
+  15:04:38.036 erp_post_delivery DL-000062: draft, ledger rows 0
+  15:05:34.719 erp_post_receipt PR-000033: draft, ledger rows 0
+  15:05:39.371 erp_post_delivery DL-000102: draft, ledger rows 0
+  15:05:39.902 erp_post_receipt PR-000039: draft, ledger rows 0
+  15:05:39.960 erp_post_receipt PR-000040: draft, ledger rows 0
+h5: refused 26 | still a draft, nothing written 22 | not a draft 3 | a draft with something written 0
+  15:15:31.745 erp_post_delivery DL-000034: draft, ledger rows 0
+  15:15:53.028 erp_post_delivery DL-000037: draft, ledger rows 0
+  15:15:53.193 erp_post_delivery DL-000038: draft, ledger rows 0
+  15:15:54.582 erp_post_receipt PR-000007: draft, ledger rows 0
+  15:15:57.250 erp_confirm_sales_order SO-000083: draft, reserved 0
+  15:16:06.059 erp_confirm_sales_order SO-000093: draft, reserved 0
+  15:16:07.048 erp_confirm_sales_order SO-000094: confirmed, reserved 0, other answers to the same button 200, buttons pressed on it by the audit log at 15:16:42 15:17:36 15:17:59
+  15:16:11.427 erp_confirm_sales_order SO-000099: draft, reserved 0
+  15:16:11.670 erp_confirm_sales_order SO-000100: draft, reserved 0
+  15:16:12.066 erp_confirm_sales_order SO-000101: draft, reserved 0, other answers to the same button 400,400
+  15:16:12.143 erp_confirm_sales_order SO-000102: draft, reserved 0
+  15:16:18.520 erp_post_delivery DL-000043: draft, ledger rows 0
+  15:16:17.043 erp_post_movement SM-000083: draft, ledger rows 0
+  15:16:22.746 erp_confirm_sales_order SO-000107: draft, reserved 0
+  15:16:23.173 erp_post_movement SM-000084: draft, ledger rows 0
+  15:16:32.085 erp_post_receipt PR-000008: draft, ledger rows 0
+  15:16:31.358 erp_confirm_sales_order SO-000109: draft, reserved 0
+  15:16:40.590 erp_post_delivery DL-000044: posted, ledger rows 1, other answers to the same button 500,200, buttons pressed on it by the audit log at 15:17:18 15:18:30 15:19:16, posted at 15:19:16
+  15:16:48.532 erp_confirm_sales_order SO-000130: draft, reserved 0
+  15:17:02.908 erp_post_receipt PR-000013: draft, ledger rows 0
+  15:17:22.075 erp_post_delivery DL-000056: draft, ledger rows 0
+  15:17:30.972 erp_post_receipt PR-000019: draft, ledger rows 0
+  15:17:56.339 erp_post_delivery DL-000044: posted, ledger rows 1, other answers to the same button 500,200, buttons pressed on it by the audit log at 15:17:18 15:18:30 15:19:16, posted at 15:19:16
+h7: refused 23 | still a draft, nothing written 20 | not a draft 3 | a draft with something written 0
+  15:21:58.410 erp_post_receipt PR-000007: draft, ledger rows 0
+  15:21:58.368 erp_post_delivery DL-000042: draft, ledger rows 0
+  15:22:07.670 erp_post_receipt PR-000008: draft, ledger rows 0
+  15:22:14.416 erp_post_delivery DL-000044: posted, ledger rows 1, other answers to the same button 500,200, buttons pressed on it by the audit log at 15:22:50 15:24:02 15:24:54, posted at 15:24:54
+  15:22:39.915 erp_post_receipt PR-000012: draft, ledger rows 0
+  15:22:52.440 erp_post_delivery DL-000052: draft, ledger rows 0
+  15:23:26.351 erp_post_delivery DL-000044: posted, ledger rows 1, other answers to the same button 500,200, buttons pressed on it by the audit log at 15:22:50 15:24:02 15:24:54, posted at 15:24:54
+h8: refused 7 | still a draft, nothing written 5 | not a draft 2 | a draft with something written 0
+
+Refused, and done all the same, by the audit log
+r_h1: 802 presses, 4 answered with 500 {"INTERNAL_ERROR":4}, 0 of them done all the same
+   r_h3 erp_post_receipt PR-000016 answered 500 INTERNAL_ERROR at 14:52:33.658 but {"status":"posted"} at 14:52:32.786
+r_h3: 748 presses, 30 answered with 500 {"INTERNAL_ERROR":30}, 1 of them done all the same
+   r_h5 erp_post_delivery DL-000037 answered 500 INTERNAL_ERROR at 15:03:22.299 but {"status":"posted"} at 15:03:21.602
+r_h5: 764 presses, 26 answered with 500 {"INTERNAL_ERROR":26}, 1 of them done all the same
+r_h7: 748 presses, 23 answered with 500 {"INTERNAL_ERROR":23}, 0 of them done all the same
+r_h8: 789 presses, 7 answered with 500 {"INTERNAL_ERROR":7}, 0 of them done all the same
+
+Forty people for two minutes (af: afdbeac1, old: 19.0.0)
+cr_f on 8133 answers after 16 s, en_US.utf8
+setting 200
+15:26:48 af
+af nothing answered for 4.6 s, until 15:27:01.772
+af nothing answered for 4.6 s, until 15:27:06.792
+af nothing answered for 4.4 s, until 15:27:14.840
+af nothing answered for 4.3 s, until 15:27:30.335
+af nothing answered for 3.4 s, until 15:28:26.684
+af 40 people, 120 s: 1610 steps, longest 10.0 s, stood still 5 times; refused: {}
+cr_f: 690 presses, 0 answered with 500 {}, 0 of them done all the same
+cr_g on 8133 answers after 20 s, en_US.utf8
+setting 200
+15:30:07 old
+old nothing answered for 6.5 s, until 15:30:22.891
+old nothing answered for 4.6 s, until 15:30:28.354
+old nothing answered for 6.2 s, until 15:30:36.620
+old nothing answered for 4.9 s, until 15:30:44.095
+old nothing answered for 4.0 s, until 15:30:52.407
+old nothing answered for 3.5 s, until 15:30:55.937
+old nothing answered for 4.0 s, until 15:31:05.850
+old nothing answered for 3.4 s, until 15:31:26.162
+old nothing answered for 4.4 s, until 15:31:33.928
+old nothing answered for 3.4 s, until 15:31:39.389
+old nothing answered for 3.1 s, until 15:31:42.518
+old nothing answered for 3.5 s, until 15:31:56.510
+old nothing answered for 3.6 s, until 15:32:12.930
+old nothing answered for 3.5 s, until 15:32:20.529
+old 40 people, 120 s: 1120 steps, longest 10.5 s, stood still 14 times; refused: {}
+cr_g: 480 presses, 0 answered with 500 {}, 0 of them done all the same
+cr_h on 8133 answers after 15 s, en_US.utf8
+setting 200
+15:32:51 af
+af nothing answered for 4.4 s, until 15:33:03.943
+af nothing answered for 4.3 s, until 15:33:08.802
+af nothing answered for 4.5 s, until 15:33:31.234
+af nothing answered for 3.1 s, until 15:34:21.666
+af nothing answered for 3.0 s, until 15:35:16.968
+af 40 people, 120 s: 1680 steps, longest 11.1 s, stood still 5 times; refused: {}
+cr_h: 720 presses, 0 answered with 500 {}, 0 of them done all the same
+ENDC2

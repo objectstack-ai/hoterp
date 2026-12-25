@@ -2,6 +2,7 @@ import type { ActionContext } from '@objectstack/spec/ui';
 import { rowsOf } from '../context.js';
 import { PURCHASE_ORDER, SALES_ORDER } from '../drafts.js';
 import { openOn, type OrderLine } from '../goods/orders.js';
+import { refuseReceived } from '../outside/ordering.js';
 import { fromWhole, inDecimals, whole } from '../quantities.js';
 import { byId } from '../records.js';
 import { countingRequests, endLines, pressedOn, refuseState, takeOwn, type OrderButton, type OrderSide } from './order-buttons.js';
@@ -35,6 +36,7 @@ const cancel = async (ctx: OrderButton, side: OrderSide, capability: string, rea
       const params = { document, line: String(moved.line_number), item: item.code, delivered: inDecimals(whole(moved.delivered_quantity), Number(item.decimals)) };
       throw { code: 'ORDER_HAS_MOVED', ...(reason ? { reason } : {}), params };
     }
+    if (side.object === 'erp_purchase_order') await refuseReceived(ctx, id);
     await countingRequests(ctx, side, id, () => endLines(ctx, side, id));
   }, { require: true });
 };

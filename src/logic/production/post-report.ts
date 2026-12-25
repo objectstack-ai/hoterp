@@ -2,6 +2,8 @@ import type { AppRecord } from '@objectstack/spec/data';
 import type { Ctx } from '../context.js';
 import { dayText } from '../days.js';
 import { locksOf, meantFor, toReserve, writeReservations } from '../goods/goods-for.js';
+import { refuseOutside } from '../outside/receiving.js';
+import { sentChanges } from '../outside/sending.js';
 import { fromWhole, inDecimals, whole } from '../quantities.js';
 import { byId } from '../records.js';
 import type { Finding } from '../refusals.js';
@@ -66,6 +68,7 @@ const minutesOf = ({ minutes, started_at }: Pick<Entered, 'minutes' | 'started_a
 /** Checks all that needs no stock, and answers what is to be posted. */
 const planOf = async (ctx: Ctx, entered: Entered, { order, materials, operations }: Held) => {
   const operation = await reportedOne(ctx, entered.operation, order, operations);
+  await refuseOutside(ctx, operation, order);
   const reported = reportedOf(operations);
   const at = reported.indexOf(operation);
   const isLast = at === reported.length - 1;
@@ -77,6 +80,7 @@ const planOf = async (ctx: Ctx, entered: Entered, { order, materials, operations
   const report = {
     ...entered, product: order.product, base_unit: order.base_unit, minutes: minutesOf(entered), report_date: dayText(entered.report_date || order.today),
     good_quantity: Number(entered.good_quantity || 0), scrapped_quantity: Number(entered.scrapped_quantity || 0), scrap_reason: entered.scrap_reason, batch_number: String(entered.batch_number ?? '').trim() || null,
+    product_warehouse: null as string | null,
   };
   checkPieces(product, report.good_quantity, report.scrapped_quantity);
   const good = whole(report.good_quantity);
@@ -106,7 +110,8 @@ const planOf = async (ctx: Ctx, entered: Entered, { order, materials, operations
   const isEmpty = !pieces && !report.minutes;
   if (isEmpty && !takes.length) throw { code: 'REPORT_IS_EMPTY' };
   const comesIn = isLast && good > 0;
-  refuseInactive(await byId(ctx, 'erp_warehouse', [...takes.map(({ material }) => material.warehouse), ...(comesIn ? [order.product_warehouse] : [])], ['code', 'active']));
+  report.product_warehouse = comesIn ? order.product_warehouse : null;
+  refuseInactive(await byId(ctx, 'erp_warehouse', [...takes.map(({ material }) => material.warehouse), report.product_warehouse], ['code', 'active']));
   refuseFuture(report.report_date, dayText(order.today));
   return { ...now, product, pieces, takes, isEmpty, comesIn, batch_number: comesIn && product.batch_tracked ? report.batch_number || order.order_number : null };
 };
@@ -166,7 +171,7 @@ const refuseMissing = async (ctx: Ctx, plan: Plan, taken: Taken[]) => {
 
 export const postReport = async (ctx: Ctx, { read, take }: { read(): Promise<Entered>; take(): Promise<Entered> }) => {
   const madeRow = ({ order, report }: Plan, batch: Batch): PostingRow => ({
-    item: order.product, warehouse: order.product_warehouse!, batch: batch && batch.id, quantity: report.good_quantity, unit: order.base_unit, date: report.report_date, reason: 'made',
+    item: order.product, warehouse: report.product_warehouse!, batch: batch && batch.id, quantity: report.good_quantity, unit: order.base_unit, date: report.report_date, reason: 'made',
     source: { object: 'erp_production_report', record: report.id!, line: report.id!, line_number: 0, document_number: report.report_number! },
   });
   /** What comes in for whoever the order names, as `meantFor` takes it. */
@@ -221,7 +226,8 @@ export const postReport = async (ctx: Ctx, { read, take }: { read(): Promise<Ent
           Object.assign(material, now);
           return [{ id: material.id, ...now }];
         });
-        await writeNumbers(ctx, order.id, { operations: [{ id: operation.id, ...counts }], materials: changed, order: { last_posted_on: today } }, numbersOf({ order, operations, materials, decimals }));
+        const sent = await sentChanges(ctx, { order, operations });
+        await writeNumbers(ctx, order.id, { operations: [{ id: operation.id, ...counts }], materials: changed, order: { last_posted_on: today } }, { operations: sent }, numbersOf({ order, operations, materials, decimals }));
         // With the batch as it is dated now, because nothing is reserved of one that has expired.
         await writeReservations(ctx, toReserve(meantFor(goodsOf(plan, await findBatch(ctx, plan)), goodsFor, order.product_warehouse, today)));
         if (!report.id) {

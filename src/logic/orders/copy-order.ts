@@ -1,6 +1,7 @@
 import type { ActionContext } from '@objectstack/spec/ui';
 import { rowsOf, type Ctx, type Row } from '../context.js';
 import { PURCHASE_ORDER, SALES_ORDER } from '../drafts.js';
+import { copiedLines } from '../outside/ordering.js';
 import { byId, inChunks } from '../records.js';
 import { unitsOf } from '../requests/requests.js';
 import { baseUnitsOf } from './line-quantity.js';
@@ -31,13 +32,14 @@ const copy = async (ctx: OrderButton, { object, field }: OrderSide, capability: 
   return ctx.api.transaction(async () => {
     const original = await Order.findOne({ where: { id } });
     if (!original) throw { code: 'DOCUMENT_NOT_FOUND' };
-    const lines: Row[] = [];
+    const found: Row[] = [];
     for (let after = 0; ; ) {
       const page = await Line.find({ where: { [field]: id, quantity: { $gt: 0 }, line_number: { $gt: after } }, orderBy: [{ field: 'line_number', order: 'asc' }], limit: 1000 });
-      lines.push(...(page as Row[]));
+      found.push(...(page as Row[]));
       if (page.length < 1000) break;
       after = page[page.length - 1].line_number;
     }
+    const { kept: lines, answer } = object === 'erp_purchase_order' ? copiedLines(original, found) : { kept: found, answer: {} };
     const items = await byId(ctx, 'erp_item', lines.map((line) => line.item));
     const header = Object.fromEntries(HEADER[object].map((name) => [name, original[name]]));
     const made = (await Order.insert({ ...header, last_line_number: lines.length })) as Row;
@@ -59,7 +61,7 @@ const copy = async (ctx: OrderButton, { object, field }: OrderSide, capability: 
     await more?.(ctx, made, copies);
     for (const some of inChunks(copies, 100)) await Line.insert(some);
     await Order.update({ id: made.id, total: totalOf(copies.map((line) => line.amount), made.currency) });
-    return { id: made.id, order_number: made.order_number };
+    return { id: made.id, order_number: made.order_number, ...answer };
   }, { require: true });
 };
 

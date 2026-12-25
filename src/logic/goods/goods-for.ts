@@ -79,14 +79,14 @@ export const ordersOf = (named: Map<string, NamedLine>): { object: OrderObject; 
 
 /**
  * The same, with the orders held in whatever state they are: sales orders, then work orders. One that somebody has just deleted is not in the answer, and the
- * goods are for nobody then.
+ * goods are for nobody then. `also` are orders that somebody else needs held, because those of one kind are taken together, by id.
  */
-export const takeGoodsFor = async (ctx: Ctx, naming: Naming[]): Promise<Map<string, NamedLine>> => {
+export const takeGoodsFor = async (ctx: Ctx, naming: Naming[], also: Parameters<typeof takeOrders>[1] = []): Promise<Map<string, NamedLine>> => {
   for (let tries = 1; ; tries++) {
     const found = await readGoodsFor(ctx, naming);
-    if (!found.size) return found;
+    if (!found.size && !also.length) return found;
     try {
-      return await readGoodsFor(ctx, naming, await takeOrders(ctx, ordersOf(found)));
+      return await readGoodsFor(ctx, naming, await takeOrders(ctx, [...ordersOf(found), ...also]));
     } catch (refusal: any) {
       // A draft order that somebody has just deleted. The next look finds its lines no more, and the goods are for nobody.
       if (!refusal || refusal.code !== 'DOCUMENT_NOT_FOUND' || tries === 10) throw refusal;

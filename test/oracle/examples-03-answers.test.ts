@@ -5,7 +5,7 @@ import {
 import type { Bill } from './bills';
 import { begin as beginCosts, left } from './cost-bench';
 import {
-  asSaved, beginMoney, billed, boughtPlain, buys, credit, edit, figuresOf, goodwill, open, owed, owes, paid, paper, pay, pressBill, pressCredit, soldAndDelivered,
+  asSaved, beginMoney, billed, boughtPlain, buys, credit, edit, figuresOf, goodwill, open, opening, owed, owes, paid, paper, pay, pressBill, pressCredit, soldAndDelivered,
   stands, taxRate, weOwe, write,
 } from './money-bench';
 
@@ -371,11 +371,11 @@ describe('month and accounting', () => {
     expect(model.money.exported('E1').payments).toMatchObject([{ settled: [] }]);
 
     beginMoney();
-    expect(write({ id: 'O', side: 'sales', kind: 'opening', partner: 'NORTH', amount: 100, date: T(-5) })).toEqual(OK);
+    expect(opening('O', 100, { date: T(-5) })).toEqual(OK);
     paid('M', 100, [{ item: 'O', amount: 100 }], { date: T(-5) });
     expect(model.money.makeExport('E1', T(-3))).toEqual(OK);
     expect(names('E1')).toEqual(['M', ['O', 'M']]);
-    expect(model.money.exported('E1').matches).toMatchObject([{ opening: ['O'] }]);
+    expect(model.money.exported('E1').matches).toMatchObject([{ opening: [{ item: 'O', reference: 'old O' }] }]);
   });
 
   it('EX-03-152 billed in yen', () => {

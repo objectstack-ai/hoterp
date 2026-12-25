@@ -4,6 +4,7 @@ import { rowsOf, type Ctx, type Row } from '../context.js';
 import { dayText } from '../days.js';
 import { PURCHASE_ORDER, SALES_ORDER } from '../drafts.js';
 import { openOn, progressOf, type AnyOrder, type OrderLine } from '../goods/orders.js';
+import { forOutside, refuseOutsideLine, takeOutside, writeOnOrder, type TakenOutside } from '../outside/ordering.js';
 import { mayPressOn, tickedOf, type Ticked } from '../pressed.js';
 import { fromWhole, inDecimals, mostFor, whole } from '../quantities.js';
 import { byId, inChunks, rowsById } from '../records.js';
@@ -44,8 +45,14 @@ interface Side {
   /** The reason of LESS_THAN_DELIVERED. */
   less?: string;
   warehouse: (keyof Warehouse)[];
-  /** Reads what else it needs for these lines. Answers what else is asked of a line, and what else is written on it. */
-  more(ctx: Ctx, order: AnyOrder, lines: Line[]): Promise<{ check?(line: Line, item: Item, params: Params): Promise<void>; next(line: Line, open_quantity: number): Record<string, unknown> }>;
+  /** Whether a line of a service has a warehouse all the same. */
+  mayHaveWarehouse?(line: Line): boolean;
+  /** Reads what else it needs for these lines. Answers what else is asked of a line, what is asked once it is known what will be open on it, and what else is written on it. */
+  more(ctx: Ctx, order: AnyOrder, lines: Line[]): Promise<{
+    check?(line: Line, item: Item, params: Params): Promise<void>;
+    checkOpen?(line: Line, item: Item, open_quantity: number): Promise<void>;
+    next(line: Line, open_quantity: number): Record<string, unknown>;
+  }>;
 }
 
 /** Reads the order and checks all of rule 29. Answers its lines as Confirm leaves them, before any of them reserves. */
@@ -80,7 +87,7 @@ const read = async (ctx: Ctx, id: string, side: Side) => {
     const warehouse = warehouses.get(line.warehouse!);
     const params = { line: String(line.line_number), item: item.code };
     if (!line.confirmed && item.active === false) throw { code: 'ORDERED_ITEM_INACTIVE', params };
-    if (item.kind === 'service' && line.warehouse) throw { code: 'SERVICE_HAS_WAREHOUSE', params };
+    if (item.kind === 'service' && line.warehouse && !side.mayHaveWarehouse?.(line)) throw { code: 'SERVICE_HAS_WAREHOUSE', params };
     if (item.kind !== 'service' && !line.warehouse) throw { code: 'LINE_WAREHOUSE_MISSING', params };
     if (!line.confirmed && warehouse && warehouse.active === false) throw { code: 'LINE_WAREHOUSE_INACTIVE', params: { ...params, warehouse: warehouse.code } };
     for (const [date, reason] of Object.entries(dates))
@@ -98,6 +105,7 @@ const read = async (ctx: Ctx, id: string, side: Side) => {
       throw { code: 'LESS_THAN_DELIVERED', ...(less ? { reason: less } : {}), params: { ...params, quantity: inWords(whole(ordered_quantity)), delivered: inWords(gone) } };
     }
     const open_quantity = fromWhole(openOn({ ...line, ordered_quantity }, { status: 'confirmed' }));
+    await more.checkOpen?.(line, item, open_quantity);
     const next = {
       [party]: order[party], base_units_per_unit, base_quantity, ordered_quantity, open_quantity, confirmed: true, unit_changed: false,
       ...more.next(line, open_quantity), search_text: searchTextOf(document, item), reopened: false,
@@ -167,12 +175,13 @@ const refuseOtherItem = async (ctx: Ctx, params: Params, item: Item, named?: Row
   const other = (await byId(ctx, 'erp_item', [named.item])).get(named.item)!;
   throw { code: 'FOR_ANOTHER_ITEM', params: { ...params, order: order.order_number, order_line: String(named.line_number), other_item: other.code } };
 };
-const purchase = (requested: TakenRequests): Side => ({
+const purchase = (requested: TakenRequests, outside: TakenOutside): Side => ({
   of: PURCHASE_ORDER,
   party: 'supplier',
   dates: { expected_on: undefined },
   less: 'received',
   warehouse: ['code', 'active', 'name', 'address'],
+  mayHaveWarehouse: forOutside,
   more: async (ctx, order, lines) => {
     const named = new Map([
       ...(await rowsById(ctx, 'erp_sales_order_line', lines.map((line) => line.sales_order_line))), ...(await rowsById(ctx, 'erp_work_order_material', lines.map((line) => line.work_order_material))),
@@ -191,6 +200,7 @@ const purchase = (requested: TakenRequests): Side => ({
         const other = (await byId(ctx, 'erp_item', [asked.item])).get(asked.item!);
         throw { code: 'ANOTHER_ITEM_REQUESTED', params: { ...params, request: request.request_number, request_line: String(asked.line_number), other_item: other ? other.code : '-' } };
       },
+      checkOpen: (line, item, open_quantity) => refuseOutsideLine(ctx, { order, line, item, open: whole(open_quantity) }, outside),
       next: (line) => ({ supplier_code: codes.get(line.item) ?? null }),
     };
   },
@@ -198,10 +208,12 @@ const purchase = (requested: TakenRequests): Side => ({
 const confirmPurchase = (ctx: Ctx, id: string) => ctx.api.transaction(async () => {
   await takeOwn(ctx, 'erp_purchase_order', id, [['draft', 'confirmed']]);
   const requested = await requestedBy(ctx, id);
-  const side = purchase(requested);
+  const outside = await takeOutside(ctx, [id]);
+  const side = purchase(requested, outside);
   const { order, confirmed, warehouses } = await read(ctx, id, side);
   await writeLines(ctx, side, confirmed);
   await writeRequested(ctx, requested);
+  await writeOnOrder(ctx, outside);
   // The warehouses that something goes to, in the order of the lines, one in each line of the text.
   const deliver_to = [...new Set(confirmed.filter(({ line }) => whole(line.quantity) > 0 && line.warehouse).map(({ line }) => line.warehouse!))]
     .map((id) => warehouses.get(id)!).map(({ name, address }) => [name, ...addressLines(address)].join(', ').replace(/\s*\n\s*/g, ', ')).join('\n') || null;

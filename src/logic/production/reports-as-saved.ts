@@ -1,6 +1,7 @@
 import type { AppRecord, HookContext } from '@objectstack/spec/data';
 import { isByPerson } from '../context.js';
 import { draftOnly, PRODUCTION_REPORT } from '../drafts.js';
+import { outsideOnReport } from '../outside/receiving.js';
 import { fromWhole, whole } from '../quantities.js';
 
 /** The pieces of a report (rule 114): none below zero, and no more decimals than the product has. For the hook and for whatever posts a report. */
@@ -41,6 +42,7 @@ export const reportSaved = async (ctx: HookContext<'erp_production_report', 'bef
     const params = { operation: operation.operation_number + ' ' + operation.name, order: order.order_number };
     throw { code: 'OPERATION_NOT_REPORTED', ...(operation.work_order === order.id ? {} : { reason: 'other_order' }), params };
   }
+  await outsideOnReport(ctx, operation, order);
   const product = (await ctx.api.object('erp_item').findOne({ where: { id: order.product } }))!;
   checkPieces(product, Number(report.good_quantity || 0), Number(report.scrapped_quantity || 0));
 };

@@ -1,6 +1,7 @@
 import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
 import { cancelWorkOrder, changeWorkOrderDates, copyWorkOrder, finishWorkOrder, freeMaterialLines, freeMaterials, loadBill, releaseWorkOrder, reopenWorkOrder, reserveMaterials } from '../logic/production/work-order-buttons.js';
+import { NAMED_OPERATION_REFUSALS } from '../outside/ordering.js';
 import { POSTING_REFUSALS } from '../posting/posting.js';
 import { refusals, type RefusalCode } from '../posting/refusals.js';
 import { WORK_ORDER_BUTTON_REFUSALS } from '../production/work-orders.js';
@@ -22,7 +23,7 @@ export const LoadBill = defineAction({
   visible: P`record.status == 'draft' && record.first_released_at == null && record.bill != null`,
   confirmText: 'Replace the materials and operations of {{ record.order_number }} by those of its bill of materials?',
   successMessage: 'The materials and operations are those of the bill of materials.',
-  refusals: mayRefuse('BILL_NOT_LOADED'),
+  refusals: mayRefuse('BILL_NOT_LOADED', ...NAMED_OPERATION_REFUSALS),
   handler: loadBill,
   capabilities: ['api.read', 'api.write', 'api.transaction'],
   timeoutMs: 30_000,
@@ -125,11 +126,12 @@ export const ReopenWorkOrder = defineAction({
   timeoutMs: 30_000,
 });
 
-/** The answer of Finish names up to three things, and each combination of them is an outcome of its own. The first sentence stands in front of every one. */
-export const finishOutcomes = (finished: string, sentences: Record<'waiting' | 'beyond' | 'drafts', string>) =>
+/** The answer of Finish names up to four things, and each combination of them is an outcome of its own. The first sentence stands in front of every one. */
+const LEFT_BEHIND = ['waiting', 'beyond', 'drafts', 'purchase_orders'] as const;
+export const finishOutcomes = (finished: string, sentences: Record<(typeof LEFT_BEHIND)[number], string>) =>
   Object.fromEntries(
-    [1, 2, 3, 4, 5, 6, 7].map((set) => {
-      const named = (['waiting', 'beyond', 'drafts'] as const).filter((_, i) => set & (1 << i));
+    Array.from({ length: 2 ** LEFT_BEHIND.length - 1 }, (_, i) => i + 1).map((set) => {
+      const named = LEFT_BEHIND.filter((_, i) => set & (1 << i));
       return [named.join('_'), [finished, ...named.map((what) => sentences[what])].join('')];
     }),
   );
@@ -157,6 +159,7 @@ export const FinishWorkOrder = defineAction({
     waiting: ' These pieces waited at an operation and are not made any more: {{ result.waiting }}.',
     beyond: ' More was taken than the pieces needed: {{ result.beyond }}.',
     drafts: ' These are still drafts and cannot be posted now: {{ result.drafts }}.',
+    purchase_orders: ' These purchase orders still have something open for it. Close them, or lower their quantities: {{ result.purchase_orders }}.',
   }),
   ai: {
     exposed: true,
@@ -179,6 +182,9 @@ export const CancelWorkOrder = defineAction({
   visible: P`record.status in ['draft', 'released']`,
   confirmText: 'Cancel {{ record.order_number }}? That is for good.',
   successMessage: '{{ record.order_number }} is cancelled.',
+  outcomeMessages: {
+    purchase_orders: '{{ record.order_number }} is cancelled. These purchase orders still have something open for it. Close them, or lower their quantities: {{ result.purchase_orders }}.',
+  },
   refusals: mayRefuse('WORK_ORDER_HAS_POSTINGS'),
   handler: cancelWorkOrder,
   capabilities: ['api.read', 'api.write', 'api.transaction'],

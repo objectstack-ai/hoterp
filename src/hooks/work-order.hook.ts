@@ -1,6 +1,8 @@
 import { P } from '@objectstack/spec';
 import { defineHook } from '@objectstack/spec/data';
 import { materialSaved, operationSaved, orderInserted, orderSaved } from '../logic/production/orders-as-saved.js';
+import { OUTSIDE_OPERATION_REFUSALS } from '../outside/operations.js';
+import { NAMED_OPERATION_REFUSALS } from '../outside/ordering.js';
 import { orderLineWrittenByHand } from '../posting/drafts.js';
 import { refusals } from '../posting/refusals.js';
 
@@ -19,7 +21,7 @@ export const KeepWorkOrderWithDraft = defineHook({
   condition: P`previous == null ? record.base_unit == null : (record.status == previous.status && record.made_quantity == previous.made_quantity && record.open_quantity == previous.open_quantity)`,
   refusals: refusals(
     'WORK_ORDER_JUST_CHANGED', 'WORK_ORDER_WAS_RELEASED', 'WORK_ORDER_KEEPS_PRODUCT', 'BILL_NOT_USABLE', 'WAREHOUSE_INACTIVE', 'MADE_FOR_ANOTHER_ITEM', 'MADE_IN_A_RING',
-    'DOCUMENT_BUSY',
+    'DOCUMENT_BUSY', ...NAMED_OPERATION_REFUSALS,
   ),
   runAs: 'system', // the status is read-only for a person
   handler: orderSaved,
@@ -64,8 +66,10 @@ export const KeepWorkOrderOperationWithDraft = defineHook({
   label: 'An operation changes only while its work order is a draft',
   object: 'erp_work_order_operation',
   events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
-  condition: P`previous == null ? record.product == null : (record.product != null && record.planned_minutes == previous.planned_minutes && record.good_quantity == previous.good_quantity && record.scrapped_quantity == previous.scrapped_quantity && record.minutes_reported == previous.minutes_reported && record.ready_quantity == previous.ready_quantity && record.left_to_do_quantity == previous.left_to_do_quantity)`,
-  refusals: refusals('WORK_ORDER_JUST_CHANGED', 'LINE_STAYS', 'LINE_WITHOUT_DOCUMENT', 'DOCUMENT_BUSY', 'OPERATION_STAYS', 'WORK_CENTER_INACTIVE'),
+  condition: P`previous == null ? record.product == null : (record.product != null && record.planned_minutes == previous.planned_minutes && record.good_quantity == previous.good_quantity && record.scrapped_quantity == previous.scrapped_quantity && record.minutes_reported == previous.minutes_reported && record.ready_quantity == previous.ready_quantity && record.left_to_do_quantity == previous.left_to_do_quantity && record.on_order_quantity == previous.on_order_quantity && record.sent_quantity == previous.sent_quantity && record.at_supplier_quantity == previous.at_supplier_quantity && record.something_to_send == previous.something_to_send && record.not_needed_quantity == previous.not_needed_quantity && record.expected_on == previous.expected_on && record.supplier_name == previous.supplier_name)`,
+  refusals: refusals(
+    'WORK_ORDER_JUST_CHANGED', 'LINE_STAYS', 'LINE_WITHOUT_DOCUMENT', 'DOCUMENT_BUSY', 'OPERATION_STAYS', 'WORK_CENTER_INACTIVE', ...OUTSIDE_OPERATION_REFUSALS, ...NAMED_OPERATION_REFUSALS,
+  ),
   runAs: 'system',
   handler: operationSaved,
   capabilities: ['api.read', 'api.write'],

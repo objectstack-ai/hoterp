@@ -1,10 +1,12 @@
 import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
 import { reverseDelivery, reverseReceipt } from '../logic/goods/reverse-goods.js';
-import { refusals } from '../posting/refusals.js';
+import { ON_ORDER_REFUSALS } from '../outside/ordering.js';
+import { RECEIVED_REFUSALS } from '../outside/receiving.js';
+import { refusals, type RefusalCode } from '../posting/refusals.js';
 import { GOODS_REFUSALS } from './post-goods.action.js';
 
-const REVERSE_REFUSALS = refusals(...GOODS_REFUSALS, 'ALREADY_REVERSED', 'NOT_POSTED', 'IS_A_REVERSAL', 'REVERSED_TOO_EARLY', 'HAS_RETURN', 'HELD_GOODS_TAKEN');
+const REVERSE_REFUSALS = [...GOODS_REFUSALS, 'ALREADY_REVERSED', 'NOT_POSTED', 'IS_A_REVERSAL', 'REVERSED_TOO_EARLY', 'HAS_RETURN', 'HELD_GOODS_TAKEN'] satisfies RefusalCode[];
 
 export const ReverseDelivery = defineAction({
   name: 'erp_reverse_delivery',
@@ -25,7 +27,7 @@ export const ReverseDelivery = defineAction({
       '{{ record.delivery_number }} is reversed by {{ result.delivery_number }}. It may already have been part of a count, so count these again: {{ result.count_again }}.',
   },
   refreshAfter: true,
-  refusals: REVERSE_REFUSALS,
+  refusals: refusals(...REVERSE_REFUSALS),
   handler: reverseDelivery,
   capabilities: ['api.read', 'api.write', 'api.transaction'],
   timeoutMs: 30_000,
@@ -50,7 +52,7 @@ export const ReverseReceipt = defineAction({
       '{{ record.receipt_number }} is reversed by {{ result.receipt_number }}. It may already have been part of a count, so count these again: {{ result.count_again }}.',
   },
   refreshAfter: true,
-  refusals: REVERSE_REFUSALS,
+  refusals: refusals(...REVERSE_REFUSALS, ...ON_ORDER_REFUSALS, ...RECEIVED_REFUSALS),
   handler: reverseReceipt,
   capabilities: ['api.read', 'api.write', 'api.transaction'],
   timeoutMs: 30_000,

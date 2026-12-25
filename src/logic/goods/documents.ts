@@ -28,6 +28,10 @@ export type GoodsLine = Row & {
   base_units_per_unit: number;
   base_quantity: number;
   replacement_wanted?: boolean | null;
+  /** On a receipt only, of outside work. */
+  scrapped_quantity?: number | null;
+  scrap_reason?: string | null;
+  batch_number?: string | null;
 };
 
 /** The document that a button is on. */

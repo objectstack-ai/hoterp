@@ -2,6 +2,7 @@ import type { AppRecord } from '@objectstack/spec/data';
 import type { ActionContext } from '@objectstack/spec/ui';
 import { dayText } from '../days.js';
 import { takeDocument } from '../goods/orders.js';
+import { piecesToMove, refusePiecesBack, sentChanges } from '../outside/sending.js';
 import { pressedBy } from '../pressed.js';
 import { inDecimals, whole } from '../quantities.js';
 import { byId, inChunks } from '../records.js';
@@ -42,7 +43,10 @@ export const postIssue = async (_input: unknown, ctx: IssueButton) => {
     refuseInactive(await byId(ctx, 'erp_warehouse', [warehouse]));
     refuseFuture(date, today);
     // Rule 117: an inactive item is still brought back.
-    const lines = await checkLines(ctx, (await linesToPost(ctx, 'erp_material_issue_line', { material_issue: id }, document!)) as IssueLine[], { date, today, reason: 'used_in_making', issue: kind === 'issue' });
+    // Rule 274 of docs/stages/05/design.md: with pieces for a supplier it may have no lines.
+    const pieces = await piecesToMove(ctx, issue, now);
+    const saved = pieces && !(await IssueLine.findOne({ where: { material_issue: id }, fields: ['id'] })) ? [] : await linesToPost(ctx, 'erp_material_issue_line', { material_issue: id }, document!);
+    const lines = await checkLines(ctx, saved as IssueLine[], { date, today, reason: 'used_in_making', issue: kind === 'issue' });
 
     const items = await itemsOf(ctx, now.materials);
     for (const { item } of lines) items.set(item.id, item);
@@ -114,7 +118,8 @@ export const postIssue = async (_input: unknown, ctx: IssueButton) => {
         const ids = new Map<string, string>();
         for (const { id: added, ...material } of book.added) ids.set(added, (await ctx.api.object('erp_work_order_material').insert({ ...material, work_order: issue.work_order })).id);
         await updateAll(ctx, 'erp_work_order_material', book.changes());
-        await writeNumbers(ctx, issue.work_order, { order: { last_posted_on: today, ...(ids.size ? { last_line_number: last } : {}) } });
+        const sent = await sentChanges(ctx, now);
+        await writeNumbers(ctx, issue.work_order, { operations: sent, order: { last_posted_on: today, ...(ids.size ? { last_line_number: last } : {}) } }, { operations: book.outside() });
         const changed = lines.flatMap(({ line, material, base_units_per_unit, base_quantity }) => {
           const same = Number(line.base_units_per_unit) === base_units_per_unit && Number(line.base_quantity) === base_quantity;
           return same && line.material ? [] : [{ same, id: line.id, material: ids.get(material.id) || material.id, base_units_per_unit, base_quantity }];
@@ -155,6 +160,7 @@ export const reverseIssue = async (input: { issue_date?: string }, ctx: IssueBut
     if (date < document_date) throw { code: 'REVERSED_TOO_EARLY', params: { document, document_date } };
     refuseFuture(date, today);
     refuseInactive(await byId(ctx, 'erp_warehouse', [warehouse]), 'reversing');
+    await refusePiecesBack(ctx, original, now);
 
     const lines = await IssueLine.find({ where: { material_issue: id }, orderBy: [{ field: 'line_number', order: 'asc' }], limit: 500 }) as IssueLine[];
     const items = await itemsOf(ctx, now.materials);
@@ -181,9 +187,12 @@ export const reverseIssue = async (input: { issue_date?: string }, ctx: IssueBut
     let reversal!: AppRecord<'erp_material_issue'>;
     const write = async () => {
       await updateAll(ctx, 'erp_work_order_material', book.changes());
-      await writeNumbers(ctx, work_order, { order: { last_posted_on: today } });
-      const { note, last_line_number } = original;
-      reversal = await Issue.insert({ status: 'reversal', reverses: id, kind, work_order, warehouse, issue_date: date, note, last_line_number });
+      const sent = await sentChanges(ctx, now);
+      await writeNumbers(ctx, work_order, { operations: sent, order: { last_posted_on: today } }, { operations: book.outside() });
+      const { note, last_line_number, work_order_operation, pieces_quantity, base_unit } = original;
+      reversal = await Issue.insert({
+        status: 'reversal', reverses: id, kind, work_order, warehouse, issue_date: date, note, last_line_number, work_order_operation, pieces_quantity, base_unit,
+      });
       const lineIds = new Map<number, string>();
       for (const some of inChunks(lines, 100)) {
         const saved = await IssueLine.insert(some.map(({ line_number, material, item, batch, base_quantity, base_unit }) => (

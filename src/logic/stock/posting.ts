@@ -162,7 +162,7 @@ export interface Taken {
 }
 
 /** One balance row that `postRows` has written. */
-interface PostedBalance {
+export interface PostedBalance {
   item: string;
   warehouse: string;
   batch: string | null;

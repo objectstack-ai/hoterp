@@ -1,6 +1,8 @@
 import type { AppRecord, HookContext } from '@objectstack/spec/data';
 import { isByPerson, type Ctx } from '../context.js';
 import { BILL, BILL_OPERATIONS, draftOnly, lineOfDraft, operationOfDraft } from '../drafts.js';
+import { outsideOnBill } from '../outside/operations.js';
+import { serviceNamed, takenByHand } from '../outside/sending.js';
 import { baseQuantity, fromWhole, whole, type LineRefusal } from '../quantities.js';
 import { refuseUnitEntered } from '../units-entered.js';
 
@@ -96,13 +98,18 @@ export const billLineSaved = async (ctx: HookContext<'erp_bill_of_materials_line
     const { refusal } = materialQuantity(line, item, unit);
     if (refusal && refusal.code !== 'UNIT_NOT_OF_ITEM') throw refusal;
   }
-  Object.assign(ctx.input, { base_unit: item.base_unit, unit: line.unit, how_taken: line.how_taken || (item.batch_tracked ? 'by_hand' : 'when_reported') });
+  const byHand = !line.how_taken && (item.batch_tracked || (await takenByHand(ctx, 'erp_bill_of_materials_operation', line.operation)));
+  Object.assign(ctx.input, { base_unit: item.base_unit, unit: line.unit, how_taken: line.how_taken || (byHand ? 'by_hand' : 'when_reported') });
 };
 
 /**
- * An operation changes only while its bill is a draft, and nothing more. What rule 101 says of one operation is on its fields, and what it says of all of them, such as two with
- * one number and the mark of the last, is for Activate. The platform refuses to delete one that a line names.
+ * An operation changes only while its bill is a draft, and what makes one an outside operation (rule 271 of docs/stages/05/design.md). What rule 101 says of one operation is
+ * on its fields, and what it says of all of them, such as two with one number and the mark of the last, is for Activate. The platform refuses to delete one that a
+ * line names.
  */
 export const billOperationSaved = async (ctx: HookContext<'erp_bill_of_materials_operation', 'beforeInsert' | 'beforeUpdate' | 'beforeDelete'>) => {
-  await operationOfDraft(ctx, BILL_OPERATIONS);
+  const taken = await operationOfDraft(ctx, BILL_OPERATIONS);
+  if (!taken) return;
+  outsideOnBill(ctx, taken.line);
+  await serviceNamed(ctx, taken, 'erp_bill_of_materials_line');
 };
