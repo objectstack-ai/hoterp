@@ -30,4 +30,4 @@ it('with 1,100 confirmed orders the 30 that wait get theirs in turn, and 1,200 b
     }, { timeout: 40_000, interval: 300 });
   };
   await servesTheThirtyWhoWait({ ...room, ...confirming(room) }, (text) => room.app.database.query(text), run);
-}, 180_000);
+});
