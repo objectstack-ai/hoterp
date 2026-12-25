@@ -111,9 +111,9 @@ for (const [screen, use] of SCREENS) {
       await openAs(page, room.app, people.erp_sales, `erp_item/record/${room.idOf('DESK')}`);
       await page.getByRole('button', { name: 'Stock by Warehouse' }).click();
       const table = page.getByRole('dialog', { name: 'Stock by Warehouse' });
-      // On hand 40, reserved 4 + 30 + 1, so 5 free. 25 are on order and 4 + 30 + 8 + 1 to go: a reopened order still wants what was confirmed.
-      await expect(table.getByRole('row', { name: 'MAIN 40 40 35 5 25 22' })).toBeVisible();
-      await expect(table.getByRole('row', { name: 'SHOP 3 3 0 3 0 3' })).toBeVisible();
+      // On hand 40, reserved 4 + 30 + 1, so 5 free. 25 are on order, nothing is being made and 4 + 30 + 8 + 1 are to go: a reopened order still wants what was confirmed. None of the 35 is for work orders.
+      await expect(table.getByRole('row', { name: 'MAIN 40 40 35 5 25 0 22 0' })).toBeVisible();
+      await expect(table.getByRole('row', { name: 'SHOP 3 3 0 3 0 0 3 0' })).toBeVisible();
       await shot(page, `${screen}-stock-by-warehouse`);
       // Upright, the table is wider than a phone (https://github.com/objectstack-ai/objectstack/issues/44801). The manual says to turn it.
       if (!desktop) await page.setViewportSize({ width: 844, height: 390 });

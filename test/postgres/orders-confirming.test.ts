@@ -94,26 +94,35 @@ describe('Confirming and reserving with several people at once', () => {
     }
   });
 
-  // The form was opened before the other two, and nothing was changed in it. Its write comes last, so it would put the old party back on a confirmed order.
+  // The form was opened before the other two, and nothing was changed in it. When its write comes last, it would put the old party back on a confirmed order. The
+  // database does not promise that it comes last: whoever waits may be let in before somebody who came earlier. Then the order is still a draft, and Confirm takes it
+  // as the form has left it. So this goes on until the form was last.
   it.each([
     { side: 'sales', people: () => sellers, party: 'customer', was: 'NORTH', becomes: 'SOUTH', others: { delivery_address: 'Dock 1' } },
     { side: 'purchase', people: () => buyers, party: 'supplier', was: 'MILL', becomes: 'PAINTCO', others: {} },
   ] as const)('a form saved as it was opened is refused when somebody changed the $party and somebody else confirmed: $side', async ({ side, people, party, was, becomes, others }) => {
     const [saves, changes, confirms] = people();
-    const order = await room.draftOrder(side, { with: was, ...others, note: 'first', lines: [{ item: 'DESK', quantity: 3 }] }, saves);
-    const path = `/data/erp_${side}_order/${order.id}`;
-    const answers = await whileHeld(`erp_${side}_order`, order.id, async (waiting) => {
-      const begun = [changes.call('PATCH', path, { [party]: room.idOf(becomes), note: 'second' })];
-      await waiting(1);
-      begun.push(room.act(side, 'confirm', order, {}, confirms));
-      await waiting(2);
-      begun.push(saves.call('PATCH', path, { [party]: room.idOf(was), ...others, note: 'first' }));
-      await waiting(3);
-      return begun;
-    });
-    expect(await Promise.all(answers)).toMatchObject([{ ok: true }, { ok: true }, { ok: false, status: 409, message: expect.stringContaining(`${order.number} has just been confirmed`) }]);
-    expect((await room.rows(`erp_${side}_order`, { id: order.id }))[0]).toMatchObject({ status: 'confirmed', [party]: room.idOf(becomes), note: 'second' });
-    expect(await room.rows(`erp_${side}_order_line`, { id: order.lines[0] })).toMatchObject([{ [party]: room.idOf(becomes) }]);
+    const saved = async () => {
+      const order = await room.draftOrder(side, { with: was, ...others, note: 'first', lines: [{ item: 'DESK', quantity: 3 }] }, saves);
+      const path = `/data/erp_${side}_order/${order.id}`;
+      const [changed, confirmed, form] = await Promise.all(await whileHeld(`erp_${side}_order`, order.id, async (waiting) => {
+        const begun = [changes.call('PATCH', path, { [party]: room.idOf(becomes), note: 'second' })];
+        await waiting(1);
+        begun.push(room.act(side, 'confirm', order, {}, confirms));
+        await waiting(2);
+        begun.push(saves.call('PATCH', path, { [party]: room.idOf(was), ...others, note: 'first' }));
+        await waiting(3);
+        return begun;
+      }));
+      expect([changed, confirmed]).toMatchObject([{ ok: true }, { ok: true }]);
+      if (!form.ok) expect(form).toMatchObject({ status: 409, message: expect.stringContaining(`${order.number} has just been confirmed`) });
+      const kept = form.ok ? { [party]: room.idOf(was), note: 'first' } : { [party]: room.idOf(becomes), note: 'second' };
+      expect((await room.rows(`erp_${side}_order`, { id: order.id }))[0]).toMatchObject({ status: 'confirmed', ...kept });
+      expect(await room.rows(`erp_${side}_order_line`, { id: order.lines[0] })).toMatchObject([{ [party]: kept[party] }]);
+      return form.ok;
+    };
+    let tries = 1;
+    while (await saved()) expect(++tries, 'the form was never last').toBeLessThanOrEqual(10);
   });
 
   it('a sales order line is deleted while a purchase order that names it on many lines is confirmed', async () => {

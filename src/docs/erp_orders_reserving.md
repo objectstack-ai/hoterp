@@ -43,7 +43,7 @@ the 12th. The order for the 12th gets all 3.
   purchase order names the line of the sales order.
 - **What is made or bought for something** is reserved for it in the same way: see
   [Making for a Customer or for Another Order](./erp_making_work_orders.md#making-for-a-customer-or-for-another-order). A purchase order line and a request line can name a material of a
-  work order too, under **For Work Order Material**.
+  work order too, under **For Work Order Material**. The buttons under [Making or Buying What Is Missing](./erp_making_work_orders.md#making-or-buying-what-is-missing) fill this in for you.
 - An order set to **By Hand** gets nothing here. Press **Reserve** when it is to have stock.
 - After a very large receipt one run may not get through all the lines. The next one goes on where it stopped.
 
