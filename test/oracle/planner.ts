@@ -59,11 +59,7 @@ export function createPlanner(stock: Stock['inside'], trade: ReturnType<typeof c
     isPlanned,
     daysToGet: (item) => how.get(item)?.days ?? 0,
     reserveThrough: () => (settings.reserveAhead === null ? null : addDays(today(), settings.reserveAhead)),
-    making: (item, warehouse) => (how.size === 0 ? 0n : [...making.inside.orders.values()].filter(making.inside.isLive).reduce((sum, order) => {
-      const steps = making.inside.progress(order);
-      const needed = order.materials.filter((one) => one.item === item && one.warehouse === warehouse).reduce((all, one) => all + making.inside.showMaterial(order, one, steps).stillNeeded, 0n);
-      return sum - needed + (order.product === item && order.to === warehouse ? making.inside.openOf(order) : 0n);
-    }, 0n)),
+    isInstalled: () => how.size > 0,
   } satisfies typeof stock.planning);
 
   const isWhole = (value: number | undefined, most: number) => value === undefined || (Number.isInteger(value) && value >= 0 && value <= most);
@@ -402,11 +398,6 @@ export function createPlanner(stock: Stock['inside'], trade: ReturnType<typeof c
     places: () => {
       const { places: found, leftOut } = workOut({ ...read(), items: [], bills: [], sales: [], purchases: [], requests: [], workOrders: [], stock: [], levels: [] });
       return { places: found, leftOut };
-    },
-    /** What *Make What Is Missing* and *Request What Is Missing* pass over on an order, by its lines or materials. */
-    passedOver: (order: string) => {
-      const found = trade.inside.orders.get(order)?.lines ?? making.inside.orderOf(order).materials;
-      return found.filter(({ item }) => isPlanned(item)).map(({ line, item }) => ({ line, item }));
     },
 
     // ---- As much of parts 2B and 4B as the plan reads ----

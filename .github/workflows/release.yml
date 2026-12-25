@@ -53,4 +53,7 @@ jobs:
           sed -i -E "s#\]\((docs|src|apps)/#](https://github.com/$GITHUB_REPOSITORY/blob/v$NEW/\1/#g" /tmp/notes.md
           preview=()
           if [[ "$NEW" == *-* ]]; then preview=(--prerelease); fi
+          if ! git log -1 --format=%s | grep -q '^chore: release '; then
+            echo "::warning::This commit does not start with \"chore: release \", so CI on main may have left it out. Run CI on it again, and see it green."
+          fi
           gh release create "v$NEW" "${preview[@]}" --target "$GITHUB_SHA" --title "HotERP $NEW" --notes-file /tmp/notes.md
