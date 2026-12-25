@@ -55,16 +55,16 @@ export const SUMS_BY_PLACE = `
 const placeOf = (row) => row.item + '|' + row.warehouse;
 const sumByPlace = async (object, field, unit, places, where, { less = [], by = [], counting = (rows) => rows } = {}) => {
   // As many at a time as the hourly check reads levels: each of its sums is one query for them, and with 100 it took a fifth longer.
-  const wanted = new Set(places.map(placeOf));
   const sums = new Map();
   const oneOf = (values) => ({ $in: [...new Set(values)] });
   for (const some of inChunks([...new Map(places.map((place) => [placeOf(place), place])).values()], 200)) {
+    const mine = new Set(some.map(placeOf)); // the answer also has an item of one place in the warehouse of another, which may be asked for in another round
     const rows = await ctx.api.object(object).aggregate({
       where: { item: oneOf(some.map(({ item }) => item)), warehouse: oneOf(some.map(({ warehouse }) => warehouse)), ...where },
       groupBy: ['item', 'warehouse', unit, ...by], // one unit for each item; the platform adds no quantities without it
       aggregations: [{ function: 'sum', field, alias: 'sum' }, ...less.map((name) => ({ function: 'sum', field: name, alias: 'less_' + name }))],
     });
-    for (const row of await counting(rows.filter((row) => wanted.has(placeOf(row)))))
+    for (const row of await counting(rows.filter((row) => mine.has(placeOf(row)))))
       sums.set(placeOf(row), less.reduce((sum, name) => sum - whole(row['less_' + name] || 0), (sums.get(placeOf(row)) || 0) + whole(row.sum)));
   }
   return sums;
