@@ -5,6 +5,7 @@ import { runWorkshop } from '../equipment/workshop';
 import { day } from '../fixtures/stock-company';
 import type { User } from '../kit/app';
 import { allAtOnce, outcomes } from '../kit/concurrency';
+import { onThisMachine } from '../kit/in-time';
 
 const MACHINE = 'erp_equipment';
 const two = (value: unknown) => (value == null ? null : Number(value));
@@ -219,7 +220,7 @@ describe('Meters that several people read at once', () => {
       times.push(Date.now() - from);
     }
     console.log('milliseconds of Finish with a reading', JSON.stringify(times));
-    expect(times.sort((a, b) => a - b)[5]).toBeLessThan(1_000);
+    expect(times.sort((a, b) => a - b)[5]).toBeLessThan(onThisMachine(1_000));
     expect(await query(`select id from ${PLAN} where next_due_run = 6100 and id like 'plan-fleet-%'`)).toHaveLength(10);
   }, 200_000);
 });

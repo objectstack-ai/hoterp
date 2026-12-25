@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { day } from '../../fixtures/stock-company';
+import { day, UNITS } from '../../fixtures/stock-company';
 import { goods } from '../../orders/goods/acts';
 import { openCrediting, type CreditOffice } from './acts';
 
@@ -301,6 +301,23 @@ describe('Credits to customers, refused and allowed', () => {
       expect(await office.sums(await office.credited(order))).toEqual([2.97, 0.22, 3.19]);
       expect(await office.reverseBill(bill)).toMatchObject({ code: 'BILL_NOT_REVERSED' });
     });
+  });
+
+  it('rule 58: a draft is in the unit of the bill where the quantity comes out exactly in it, else in the base unit', async () => {
+    const drafted = async (item: string, unit: string, price: number, count: number, base: number, back: number) => {
+      const order = await office.ordered({ lines: [{ item, unit, quantity: count, price }] });
+      const delivery = await office.delivered(order.lines[0], base);
+      await office.billed(order);
+      await office.cameBack('sales', delivery, { lines: [{ of: delivery.lines[0], quantity: back }] });
+      const [draft] = await office.made(office.credit(order));
+      const [line] = await office.lines(draft);
+      await office.posted(draft);
+      return line;
+    };
+    // A box holds 200 screws, a gallon 3.78541 litres. Two gallons are 7.571 litres in the decimals of oil: no whole number of gallons any more, but what the bill says.
+    expect(await drafted('SCREW', UNITS.box, 20, 3, 600, 50)).toEqual([0.25, UNITS.box, 20, 5]);
+    expect(await drafted('OIL', UNITS.usGallon, 30, 2, 7.571, 7.571)).toEqual([2, UNITS.usGallon, 30, 60]);
+    expect(await drafted('OIL', UNITS.usGallon, 30, 2, 7.571, 1)).toEqual([1, UNITS.litre, 7.92517, 7.92]);
   });
 
   it('rule 38: a return brings back no more than its line has left on every later day', async () => {
