@@ -1,4 +1,5 @@
 import { expect } from 'vitest';
+import { copyRecord } from '../../fixtures/copies';
 import { day } from '../../fixtures/stock-company';
 import type { confirming } from '../confirming/acts';
 import type { Orderroom } from '../orderroom';
@@ -14,22 +15,12 @@ const EXPIRED = 100;
  * higher numbers were confirmed first. Beside them 1,200 batches of GLUE with one litre in each, of which 100 have expired, an order that wants more of it than there
  * is, and a reorder level.
  *
- * The company is in New York: with a time zone set the platform reads for a job in another way than for a button. The copies are written past the app, in words that
- * SQLite and PostgreSQL both understand. `run` lets the job of rule 43 and the hourly check do their work once.
+ * The company is in New York: with a time zone set the platform reads for a job in another way than for a button. `run` lets the job of rule 43 and the hourly check do their work once.
  */
 export const servesTheThirtyWhoWait = async (
   room: Orderroom & ReturnType<typeof confirming>, query: (text: string) => Promise<Record<string, unknown>[]>, run: () => Promise<void>,
 ) => {
-  const copy = async (object: string, of: string, name: string, times: number, values: Record<string, string>) => {
-    const [record] = await query(`select * from ${object} where id = '${of}'`);
-    const written = { id: `'${name}' || i`, ...values };
-    const same = Object.keys(record).filter((field) => record[field] != null && !(field in written));
-    await query(`
-      insert into ${object} (${[...Object.keys(written), ...same].join(', ')})
-      with recursive numbers (i) as (select 1 union all select i + 1 from numbers where i < ${times})
-      select ${[...Object.values(written), ...same.map((field) => `r.${field}`)].join(', ')} from ${object} r, numbers where r.id = '${of}'`);
-  };
-
+  const copy = (...what: [object: string, of: string, name: string, times: number, values: Record<string, string>]) => copyRecord(query, ...what);
   const others = ORDERS - WAIT;
   await room.receive('MAIN', [{ item: 'DESK', quantity: others }]);
   const { id, lines: [line] } = await room.confirmed('sales', { with: 'NORTH', lines: [{ item: 'DESK', quantity: 1 }] });
