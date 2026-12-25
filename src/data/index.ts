@@ -1,7 +1,7 @@
 import type { Seed } from '@objectstack/spec/data';
 import { batches } from './batches.js';
 import { billsOfMaterials } from './making/bills.js';
-import { makingOfTheCompany } from './making/company.js';
+import { batchesOfTheWorkshop, makingOfTheCompany } from './making/company.js';
 import { materialIssues } from './making/issues.js';
 import { productionReports } from './making/reports.js';
 import { workOrders } from './making/work-orders.js';
@@ -32,7 +32,8 @@ import { reorderLevels } from './reorder-levels.js';
  * The demo company, in the order it is loaded. It is one list, because the exports of a module reach objectstack.config.ts by the
  * alphabet. The posted documents come before the drafts: they have the first numbers, and the drafts get the next ones. They were bought and
  * sold at the prices before them. The orders that wait come after them, in the order of the work: orders, goods, returns.
- * What is made follows, for the same reason: work centers and bills, orders, issues, reports.
+ * What is made is in the same order. Its work centers, bills and batches come before the posted documents, which name them, and what the workshop has made before the
+ * orders, issues and reports that wait.
  * Machines and their maintenance follow, for the same reason, and then what is inspected and held of all this.
  * Each boot inserts a row that is missing and leaves one that exists as it is.
  */
@@ -41,6 +42,8 @@ export const demoCompany: Seed[] = [
   ...batches,
   ...reorderLevels,
   ...prices,
+  ...billsOfMaterials,
+  ...batchesOfTheWorkshop,
   ...postedStock,
   ...draftMovements,
   ...draftCounts,
@@ -50,11 +53,10 @@ export const demoCompany: Seed[] = [
   ...runningLow,
   ...reserving,
   ...trade,
-  ...billsOfMaterials,
+  ...makingOfTheCompany,
   ...workOrders,
   ...materialIssues,
   ...productionReports,
-  ...makingOfTheCompany,
   ...maintenancePlans,
   ...maintenanceJobs,
   ...standstills,
