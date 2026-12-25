@@ -1,0 +1,97 @@
+NEW-H, organization in New York
+screen true Standstill "SAW-NY2 · Panel Saw" created
+screen true Standstill "SAW-NY2 · Panel Saw" created
+REST true 
+[
+  {
+    started_at: 2026-03-08T02:15:00.000Z,
+    ended_at: 2026-03-08T10:40:00.000Z,
+    hours: 8.42
+  },
+  {
+    started_at: 2026-05-01T02:30:00.000Z,
+    ended_at: 2026-05-01T05:00:00.000Z,
+    hours: 2.5
+  },
+  {
+    started_at: 2026-11-01T01:15:00.000Z,
+    ended_at: 2026-11-01T11:40:00.000Z,
+    hours: 10.42
+  }
+]
+America/New_York New Standstill | Sorted by From | Filter | 	 | Machine | 	 | From
+Standstills by Month
+How long and how often each machine stood still. All hours count in the month in which a standstill began.
+Export
+Month	Machine	Hours	Breakdowns	Standstills
+2026-10
+	Panel Saw	10.42	0	1
+	Panel Saw	10.42	0	1
+Subtotal	20.84	0	2
+2026-09
+	Panel Saw	0.00	0	0
+	Panel Saw	0.00	0	0
+Subtotal	0.00	0	0
+2026-08
+	Panel Saw	0.00	0	0
+	Panel Saw	0.00	0	0
+Subtotal	0.00	0	0
+2026-07
+	Panel Saw	0.00	0	0
+	Panel Saw	0.00	0	0
+Subtotal	0.00	0	0
+2026-06
+	Panel Saw	0.00	0	0
+	Panel Saw	0.00	0	0
+Subtotal	0.00	0	0
+2026-05
+	Panel Saw	0.00	0	0
+	Panel Saw	0.00	0	0
+Subtotal	0.00	0	0
+2026-04
+	Panel Saw	2.50	0	1
+	Panel Saw	2.50	0	1
+Subtotal	5.00	0	2
+2026-03
+	Panel Saw	8.42	0	1
+	Panel Saw	8.42	0	1
+Subtotal	16.84	0	2
+Total	42.68	0	6
+Asia/Shanghai New Standstill | Sorted by From | Filter | 	 | Machine | 	 | From
+Standstills by Month
+How long and how often each machine stood still. All hours count in the month in which a standstill began.
+Export
+Month	Machine	Hours	Breakdowns	Standstills
+2026-10
+	Panel Saw	10.42	0	1
+	Panel Saw	10.42	0	1
+Subtotal	20.84	0	2
+2026-09
+	Panel Saw	0.00	0	0
+	Panel Saw	0.00	0	0
+Subtotal	0.00	0	0
+2026-08
+	Panel Saw	0.00	0	0
+	Panel Saw	0.00	0	0
+Subtotal	0.00	0	0
+2026-07
+	Panel Saw	0.00	0	0
+	Panel Saw	0.00	0	0
+Subtotal	0.00	0	0
+2026-06
+	Panel Saw	0.00	0	0
+	Panel Saw	0.00	0	0
+Subtotal	0.00	0	0
+2026-05
+	Panel Saw	0.00	0	0
+	Panel Saw	0.00	0	0
+Subtotal	0.00	0	0
+2026-04
+	Panel Saw	2.50	0	1
+	Panel Saw	2.50	0	1
+Subtotal	5.00	0	2
+2026-03
+	Panel Saw	8.42	0	1
+	Panel Saw	8.42	0	1
+Subtotal	16.84	0	2
+Total	42.68	0	6
