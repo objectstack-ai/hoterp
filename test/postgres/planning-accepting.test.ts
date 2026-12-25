@@ -62,9 +62,9 @@ describe('accepting what the plan suggests, by twenty people', () => {
     return rows.map(({ id }) => id);
   };
   const byItem = async (what: string) => Object.fromEntries((await room.app.database.query<{ code: string; quantity: number }>(what)).map(({ code, quantity }) => [code, quantity]));
-  const ordered = () => byItem(`select i.code, sum(l.base_quantity)::float as quantity from erp_purchase_order_line l join erp_item i on i.id = l.item group by 1`);
+  const ordered = () => byItem(`select i.code, sum(l.quantity)::float as quantity from erp_purchase_order_line l join erp_item i on i.id = l.item group by 1`);
   const everything = () => byItem(`select code, sum(quantity)::float as quantity from (
-    select i.code, l.base_quantity as quantity from erp_purchase_order_line l join erp_item i on i.id = l.item
+    select i.code, l.quantity from erp_purchase_order_line l join erp_item i on i.id = l.item
     union all select item_code, quantity from erp_suggestion where status = 'open' and item_code like 'N%') all_of_it group by 1`);
   const asNeeded = () => Object.fromEntries(ITEMS.map((item) => [item, needed]));
   const order = (by: User, ids: string[]) => room.pressTicked('erp_suggestion', 'erp_order_suggestions', ids, by);

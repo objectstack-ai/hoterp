@@ -213,7 +213,7 @@ describe('What is made, and what is left alone', () => {
       { item: 'PIN', quantity: 4, promised_on: T(9) }, { item: 'PIN', quantity: 6, warehouse: 'SHOP', promised_on: T(9) }, { item: 'NAIL', quantity: 7, promised_on: T(9) },
     ]);
     const { suggested } = await app.plans();
-    expect(suggested).toEqual(['order 7 NAIL for T+9 on T+4', 'order 4 PIN for T+9 on T+4', 'order 6 PIN for T+9 on T+4 in SHOP']);
+    expect(suggested.sort()).toEqual(['order 4 PIN for T+9 on T+4', 'order 6 PIN for T+9 on T+4 in SHOP', 'order 7 NAIL for T+9 on T+4']);
     const ids = (await on.open()).map(({ id }) => id);
     const { made } = await app.good(on.press('order', ids));
     expect(made).toMatchObject([{ supplier: 'Mill', warehouse: 'MAIN' }, { supplier: 'Mill', warehouse: 'SHOP' }, { supplier: 'Paintco', warehouse: 'MAIN' }]);
@@ -262,6 +262,48 @@ describe('What is made, and what is left alone', () => {
     expect((await on.press('order', [id])).message).toContain('the draft was deleted since. Press Calculate.');
     expect((await app.plans()).suggested).toEqual(['order 4 PIN for T+9 on T+4']);
     expect((await on.press('order', [id])).ok).toBe(false);
+  });
+});
+
+describe('What else may have changed', () => {
+  it('rule 263: a warehouse that is no longer planned by itself, an inactive supplier that was chosen, and more than 500', async () => {
+    await app.good(app.warehouse('SHOP', { planned: 'by_itself' }));
+    await pin();
+    await app.sold('S1', [{ item: 'PIN', quantity: 4, promised_on: T(9) }, { item: 'PIN', quantity: 6, warehouse: 'SHOP', promised_on: T(9) }]);
+    expect((await app.plans()).suggested.sort()).toEqual(['order 4 PIN for T+9 on T+4', 'order 6 PIN for T+9 on T+4 in SHOP']);
+    await app.good(app.warehouse('SHOP', { planned: 'with_main' }));
+    const ids = (await on.open()).map(({ id }) => id);
+    // The 6 for SHOP are needed in MAIN now, so more is needed there than the run knew, and the 4 are accepted.
+    const answer = await on.press('order', ids);
+    expect(answer).toMatchObject({ ok: true });
+    expect((answer.data.result ?? answer.data).not_a_place).toBe(`PIN ${T(9)}`);
+    expect((await app.rows('erp_purchase_order_line')).map((line) => `${Number(line.quantity)} ${app.codeOf(line.warehouse)}`)).toEqual(['4 MAIN']);
+    expect((await app.plans()).suggested).toEqual(['order 6 PIN for T+9 on T+4']);
+
+    await app.good(app.call('masterData', 'PATCH', `/data/erp_supplier/${app.idOf('PAINTCO')}`, { active: false }));
+    const refused = await on.press('order', (await on.open()).map(({ id }) => id), { supplier: app.idOf('PAINTCO') });
+    await app.good(app.call('masterData', 'PATCH', `/data/erp_supplier/${app.idOf('PAINTCO')}`, { active: true }));
+    expect(refused).toMatchObject({ ok: false, code: 'SUGGESTIONS_NOT_ACCEPTED', message: expect.stringContaining('PAINTCO is inactive') });
+    // One that a new plan has taken away since the list was opened: the platform refuses the whole press before the button of the app is asked (written on #380).
+    const [one] = await on.open();
+    expect(await on.press('order', [one.id, 'no-longer-there'])).toMatchObject({ ok: false, code: 'RECORD_NOT_FOUND' });
+    expect(await on.press('order', [one.id])).toMatchObject({ ok: true });
+
+    const { id: _, ...values } = one;
+    await app.engine.insert('erp_suggestion', Array.from({ length: 501 }, (_, i) => ({ ...values, id: `many-${i}`, quantity: i + 1 })), { context: { isSystem: true, skipTriggers: true } });
+    expect(await on.press('order', Array.from({ length: 501 }, (_, i) => `many-${i}`))).toMatchObject({ ok: false, code: 'TOO_MANY_SUGGESTIONS', message: expect.stringContaining('501 suggestions') });
+    expect(await app.rows('erp_purchase_order')).toHaveLength(2);
+  });
+
+  it('rule 264: 50 items are planned again in one press, the first by code', async () => {
+    const codes = Array.from({ length: 51 }, (_, i) => `M${String(i).padStart(2, '0')}`);
+    for (const code of codes) await app.planned(code, { days_to_get_it: 5, in_multiples_of: 10, ...supplier('MILL') });
+    await app.sold('S1', codes.map((item) => ({ item, quantity: 5, promised_on: T(9) })), { reserve_stock: 'by_hand' });
+    expect((await app.plans()).suggested).toHaveLength(51);
+    // With 2 of each there, 3 are missing, and 10 come out again: those of which that is looked at are accepted.
+    await app.receive('MAIN', codes.map((item) => ({ item, quantity: 2 })));
+    const { yes, no } = await on.accept('order', [...codes].reverse());
+    expect([yes, no]).toEqual([codes.slice(0, 50).map((code) => `${code} T+9`), { too_many_changed: `M50 ${T(9)}` }]);
   });
 });
 

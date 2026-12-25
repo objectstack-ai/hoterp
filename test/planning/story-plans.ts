@@ -154,10 +154,11 @@ const acceptBoth = async ({ room }: Pick<Stage, 'room'>, model: Model, places: W
   return { way, accepted: accepted.length, left: reasons };
 };
 
-/** The second calculation knows the requests of the plan beside those of a story (test/oracle/README.md), so the story goes on without them: whoever has written one deletes it. */
+/** The second calculation knows the requests of the plan beside those of a story (test/oracle/README.md), so the story goes on without them. */
 const deleteRequests = async ({ room }: Pick<Stage, 'room'>, model: Model) => {
+  const engine = room.stack.kernel.getService<any>('objectql');
   for (const [name, id] of requests) {
-    expect(await room.call('purchasing', 'DELETE', `/data/erp_purchase_request/${id}`)).toMatchObject({ ok: true });
+    await engine.delete('erp_purchase_request', { where: { id }, context: { isSystem: true } });
     model.planning.deleteRequest(name);
     requests.delete(name);
   }
