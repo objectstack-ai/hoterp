@@ -21,7 +21,7 @@ export const PurchaseOrderViews = defineView({
   list: { label: 'All Purchase Orders', type: 'grid', data, columns, sort, bulkActionDefs },
   listViews: {
     confirmed: { label: 'Confirmed', type: 'grid', data, columns, sort, filter: [{ field: 'status', operator: 'equals', value: 'confirmed' }] },
-    // With the note, which has the old number of an order that was brought over: its lines are found by it (src/docs/erp_orders_import.md).
+    // With the note, which has the old number of an order that was brought over: its lines are found by it (src/docs/erp_setup_orders.md).
     drafts: { label: 'Drafts', type: 'grid', data, columns: [...columns, { field: 'note' }], sort, bulkActionDefs, filter: [{ field: 'status', operator: 'equals', value: 'draft' }] },
   },
 });
