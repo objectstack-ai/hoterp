@@ -12,6 +12,7 @@ import { REPORT_TAKES } from '../production/report-takes.js';
 import { MADE_PIECES } from '../production/reports-as-saved.js';
 import { WORK_ORDER_REFUSALS, WORK_ORDERS } from '../production/work-orders.js';
 import { PIECES_OF_REPORT } from '../quality/workshop/report.js';
+import { reportOutcomes } from '../quality/workshop/report-outcomes.js';
 import { END_OF_PIECES } from '../quality/workshop/reversal.js';
 
 /**
@@ -131,8 +132,8 @@ const batchOf = async (plan) => {
 };
 const expiryOf = ({ shelf_life_days }, made_on) => (shelf_life_days ? new Date(Date.parse(made_on) + shelf_life_days * 86400000).toISOString().slice(0, 10) : null);
 /**
- * 118: a batch of which nothing is in the ledger, or nothing that was not reversed, is dated as if it were new. Answers the expiry that this replaced. The batch is held,
- * because another order may report into it, from another warehouse.
+ * 118: a batch of which nothing is in the ledger, or nothing that was not reversed, and that no other report in force names, is dated as if it were new. Answers the expiry
+ * that this replaced. The batch is held, because another order may report into it, from another warehouse.
  */
 const dateBatch = async (batch, { order, product, report }) => {
   const Batch = ctx.api.object('erp_batch');
@@ -140,6 +141,8 @@ const dateBatch = async (batch, { order, product, report }) => {
   const where = { item: order.product, batch: batch.id };
   const rows = await Ledger.count({ where });
   if (rows && rows !== 2 * (await Ledger.count({ where: { ...where, reverses: { $ne: null } } }))) return;
+  // The pieces of that one wait to be inspected, or were rejected (rule 211 of docs/stages/06-quality/design.md).
+  if (await Report.count({ where: { batch: batch.id, status: 'posted', id: { $ne: report.id || '' } } })) return;
   const { made_on, expires_on } = await Batch.findOne({ where: { id: batch.id } });
   const [was, is] = [expires_on && dayOnly(expires_on), expiryOf(product, report.report_date) || (expires_on && dayOnly(expires_on)) || null];
   if (!made_on || dayOnly(made_on) !== report.report_date || is !== (was || null)) await Batch.update({ id: batch.id, made_on: report.report_date, expires_on: is });
@@ -196,6 +199,7 @@ const postReport = async ({ read, take }) => {
     const { id: _, report_number: __, ...fields } = report;
     Object.assign(fields, { batch: batch && batch.id, started_key: null });
     let replaced;
+    let inspection;
     // The batch before its balance rows, in the order that Block Batch has (docs/stages/06-quality/design.md, *Order of writes*). Held first, it can be dated last.
     if (batch) await ctx.api.object('erp_batch').update({ batch_number: batch.batch_number }, { multi: true, where: { id: batch.id } });
     // 3. The balances, 4. what reads the ledger, 5. the order and the ledger rows.
@@ -233,14 +237,14 @@ const postReport = async ({ read, take }) => {
         // 129: what an hour costs now, for part 4C.
         const center = operation.work_center && (await ctx.api.object('erp_work_center').findOne({ where: { id: operation.work_center } }));
         await ctx.api.object('erp_production_report_cost').insert({ report: report.id, hourly_rate: center?.hourly_rate ?? 0 });
-        if (plan.inspected_by) await inspectPieces({ ...plan, batch });
+        if (plan.inspected_by) inspection = await inspectPieces({ ...plan, batch });
       },
       atPosting: (posted_at) => Report.update({ id: report.id, ...(entered.id ? fields : {}), posted_at }),
     });
     const recount = await countAgainAnswer(overtaken);
+    const told = [...(inspection ? ['to_inspect'] : []), ...(recount.outcome ? [recount.outcome] : []), ...(replaced ? ['expiry'] : [])];
     return {
-      id: report.id, report_number: report.report_number, ...recount,
-      ...(replaced ? { ...replaced, outcome: recount.outcome ? 'count_again_and_expiry' : 'expiry' } : {}),
+      id: report.id, report_number: report.report_number, ...recount, ...replaced, ...(inspection ? { inspection } : {}), ...(told.length ? { outcome: told.join('_and_') } : {}),
     };
   });
 };
@@ -476,12 +480,7 @@ export const ReportOperation = defineAction({
     { name: 'report_anyway', label: 'Report Anyway', type: 'boolean', defaultValue: false, helpText: 'Although the stock does not have all the materials. The next report takes the rest.' },
   ],
   successMessage: '{{ result.report_number }} is posted.',
-  outcomeMessages: {
-    count_again: '{{ result.report_number }} is posted. What it moved may already have been part of a count, so count these again: {{ result.count_again }}.',
-    expiry: '{{ result.report_number }} is posted. Batch {{ result.batch }} was to expire on {{ result.was }}. It was made on {{ result.made_on }}, so it expires on {{ result.expires_on }}.',
-    count_again_and_expiry:
-      '{{ result.report_number }} is posted. Batch {{ result.batch }} was to expire on {{ result.was }}. It was made on {{ result.made_on }}, so it expires on {{ result.expires_on }}. What the report moved may already have been part of a count, so count these again: {{ result.count_again }}.',
-  },
+  outcomeMessages: reportOutcomes('{{ result.report_number }}'),
   refreshAfter: true,
   ai: {
     exposed: true,
@@ -521,12 +520,7 @@ export const PostProductionReport = defineAction({
   visible: P`record.status == 'draft'`,
   confirmText: 'Post {{ record.report_number }} with the date it has? It can no longer be changed then, only reversed.',
   successMessage: '{{ record.report_number }} is posted.',
-  outcomeMessages: {
-    count_again: '{{ record.report_number }} is posted. What it moved may already have been part of a count, so count these again: {{ result.count_again }}.',
-    expiry: '{{ record.report_number }} is posted. Batch {{ result.batch }} was to expire on {{ result.was }}. It was made on {{ result.made_on }}, so it expires on {{ result.expires_on }}.',
-    count_again_and_expiry:
-      '{{ record.report_number }} is posted. Batch {{ result.batch }} was to expire on {{ result.was }}. It was made on {{ result.made_on }}, so it expires on {{ result.expires_on }}. What the report moved may already have been part of a count, so count these again: {{ result.count_again }}.',
-  },
+  outcomeMessages: reportOutcomes('{{ record.report_number }}'),
   refreshAfter: true,
   ai: {
     exposed: true,
@@ -557,6 +551,6 @@ export const ReverseProductionReport = defineAction({
   },
   refreshAfter: true,
   ...button(
-    ONLY_RECEIVED + SENT + END_OF_PIECES + REVERSE, 'NOT_POSTED', 'ALREADY_REVERSED', 'IS_A_REVERSAL', 'REVERSED_TOO_EARLY', 'MORE_THAN_GIVEN', 'LESS_USED_THAN_ZERO', ...ONLY_RECEIVED_REFUSALS, ...SENT_REFUSALS,
+    ONLY_RECEIVED + SENT + END_OF_PIECES + REVERSE, 'NOT_BUILT_YET', 'NOT_POSTED', 'ALREADY_REVERSED', 'IS_A_REVERSAL', 'REVERSED_TOO_EARLY', 'MORE_THAN_GIVEN', 'LESS_USED_THAN_ZERO', ...ONLY_RECEIVED_REFUSALS, ...SENT_REFUSALS,
   ),
 });

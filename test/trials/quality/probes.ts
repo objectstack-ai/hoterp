@@ -10,8 +10,6 @@ import { HELD_LINES } from '../../../src/quality/held';
 import { MAKE_INSPECTIONS } from '../../../src/quality/inspecting';
 import { QUALITY_LOCKS } from '../../../src/quality/locks';
 import { DECIDE_ON_PIECES } from '../../../src/quality/workshop/decisions';
-import { FINISH_PIECES } from '../../../src/quality/workshop/finish';
-import { PIECES_OF_REPORT } from '../../../src/quality/workshop/report';
 import { END_OF_PIECES } from '../../../src/quality/workshop/reversal';
 
 /**
@@ -71,21 +69,6 @@ const movePieces = async ({ order, operations, materials, goodsFor }, of, { chan
 };
 `;
 
-/** Rules 202, 210 and 211, for the report. */
-const REPORT_OF_PIECES = `${MAKE_INSPECTIONS}
-const planForPieces = async ({ order, operation, isLast }) =>
-  operation.plan || (isLast ? (await ctx.api.object('erp_item').findOne({ where: { id: order.product } })).inspect_when_made : null) || null;
-const inspectPieces = async ({ order, operation, report, batch, inspected_by }) => {
-  await makeInspections([{
-    goods: {
-      item: order.product, unit: order.base_unit, batch: batch && batch.id, work_order: order.id, operation: operation.id,
-      source_object: 'erp_production_report', source_record: report.id, source_line: report.id, source_line_number: 0, source_document_number: report.report_number,
-    },
-    quantity: report.good_quantity, kind: 'made', plan: inspected_by,
-  }]);
-};
-`;
-
 /** The end of rule 211. */
 const END_PIECES = `${QUALITY_LOCKS}
 const endPiecesOf = async ({ id: source_record }) => {
@@ -103,27 +86,6 @@ const endPiecesOf = async ({ id: source_record }) => {
     for (const { quantity } of await ctx.api.object('erp_hold_decision').find({ where: { hold: id, decision: 'scrap', taken_back: false }, limit: 500 })) ended.scrapped += whole(quantity);
   }
   return ended;
-};
-`;
-
-/** The half of rule 207 for pieces of an operation. */
-const FINISH_OF_PIECES = `${PIECES}
-const finishPieces = async (seen, { rejected = 0, reason, what_is_wrong } = {}, only) => {
-  await roomFor(seen);
-  return untilHeld(async (again) => {
-    let now;
-    const inspection = await takeUnfinished(seen, async () => { now = await takeWorkOrderAndMadeFor(seen.work_order, again); });
-    const instead = only && (await only(inspection));
-    if (instead !== undefined) return instead;
-    const [all, bad] = [whole(inspection.quantity), whole(rejected || 0)];
-    await Inspections.update({ id: inspection.id, status: 'done', finished_at: new Date().toISOString(), accepted_quantity: fromWhole(all - bad), rejected_quantity: fromWhole(bad), not_ok_quantity: fromWhole(bad) });
-    let hold;
-    await movePieces(now, inspection, {
-      change: { to_inspect_quantity: 0 - all, held_quantity: bad }, into: all - bad,
-      write: async () => { if (bad) hold = await makeHold({ goods: inspection, quantity: fromWhole(bad), reason, what_is_wrong, inspection: inspection.id }); },
-    });
-    return hold ? { outcome: 'held', hold: hold.hold_number, hold_id: hold.id } : {};
-  });
 };
 `;
 
@@ -199,15 +161,11 @@ const POST_HELD: [string, string][] = [
   [`      const ids = new Map();\n      for (const { id: added`, `      await decideLines(taken, { decision: 'rework', decided_on: date, document_object: 'erp_material_issue', document_record: id, document_number: issue.issue_number });\n      const ids = new Map();\n      for (const { id: added`],
 ];
 
-const FINISHED: [string, string][] = [[FINISH_PIECES, FINISH_OF_PIECES]];
 /** The buttons whose bodies post for no order bring no text for it yet. */
 const ofPieces = (...before: string[]): [string, string][] => [[DECIDE_ON_PIECES, before.join('') + DECISIONS_ON_PIECES]];
-/** By the name of the action each of these is put into. The report posts, so it has every text but the one that makes inspections. */
+/** By the name of the action each of these is put into. */
 export const CHANGES: Record<string, [string, string][]> = {
-  erp_report_operation: [[PIECES_OF_REPORT, REPORT_OF_PIECES]],
   erp_reverse_production_report: [[END_OF_PIECES, END_PIECES]],
-  erp_finish_inspection: FINISHED,
-  erp_accept_inspections: FINISHED,
   erp_held_goods_good_after_all: ofPieces(MAKE_INSPECTIONS),
   erp_held_goods_use_as_is: ofPieces(MAKE_INSPECTIONS),
   erp_held_goods_inspect_again: ofPieces(MOVING),

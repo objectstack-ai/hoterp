@@ -1,6 +1,6 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
 import { PostProductionReport, ReverseProductionReport, StopWork } from '../../../actions/index.js';
-import { BASE_UNIT, NOTE, POSTED_STATUS, REVERSES, SCRAP_REASONS, TODAY } from '../making-words.js';
+import { BASE_UNIT, NOTE, POSTED_STATUS, REVERSES, reportOutcomes, SCRAP_REASONS, TODAY } from '../making-words.js';
 import { refusalsOf } from '../refusals.js';
 import { atMostFiveDecimals } from '../words.js';
 
@@ -39,12 +39,7 @@ export const erp_production_report: ObjectTranslationData = {
       label: '过账',
       confirmText: '确定按单据上的日期过账 {{ record.report_number }}？过账后不能再修改，只能冲销。',
       successMessage: '{{ record.report_number }} 已过账。',
-      outcomeMessages: {
-        count_again: '{{ record.report_number }} 已过账。它变动的货物可能已经算在某次盘点里，请重新盘点：{{ result.count_again }}。',
-        expiry: '{{ record.report_number }} 已过账。批次 {{ result.batch }} 原到期日为 {{ result.was }}，实际生产日期为 {{ result.made_on }}，到期日改为 {{ result.expires_on }}。',
-        count_again_and_expiry:
-          '{{ record.report_number }} 已过账。批次 {{ result.batch }} 原到期日为 {{ result.was }}，实际生产日期为 {{ result.made_on }}，到期日改为 {{ result.expires_on }}。它变动的货物可能已经算在某次盘点里，请重新盘点：{{ result.count_again }}。',
-      },
+      outcomeMessages: reportOutcomes('{{ record.report_number }}'),
       refusals: refusalsOf(PostProductionReport),
     },
     erp_stop_work: {

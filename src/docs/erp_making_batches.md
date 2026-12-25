@@ -15,8 +15,8 @@ create that batch first.
 - **For another batch**, such as one for each day, enter its **Batch Number** on the report of the last operation. Two work orders may report
   into one batch.
 - **It was made on the date of the first report**, and expires after the days that the item keeps, if the item has any.
-- **A batch that somebody created before** gets both dates when the first goods come in. If that changes its expiry date, the message names the
-  old one and the new one. For an item without a shelf life the expiry date stays as it was entered.
+- **A batch that somebody created before** gets both dates with the first goods: when they come in, or when they are reported and wait to be
+  [inspected](./erp_quality_inspections.md#what-the-workshop-made). If that changes its expiry date, the message names the old one and the new one. For an item without a shelf life the expiry date stays as it was entered.
 - **Later reports leave the dates alone.** Only when everything that ever moved in the batch has been reversed is it dated anew.
 
 ## Tracing a Batch

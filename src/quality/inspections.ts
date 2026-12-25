@@ -3,6 +3,7 @@ import { DAYS } from '../posting/days.js';
 import { POSTING_REFUSALS, postingBody } from '../posting/posting.js';
 import { QUANTITIES } from '../posting/quantities.js';
 import type { RefusalCode } from '../posting/refusals.js';
+import { WORK_ORDER_REFUSALS } from '../production/work-orders.js';
 import { ASKED, PICTURES_ASKED } from './asked.js';
 import { HOLDING } from './holding.js';
 import { INSPECTING } from './inspecting.js';
@@ -129,11 +130,34 @@ const missingOn = (rows, rejected, all, { reason, what_is_wrong, pictures }) => 
   else if (!rejected && (reason || !isEmpty(what_is_wrong) || pictures.length)) missing.push({ reason: 'quantity', params: {} });
   return missing;
 };
+/**
+ * What was found on an inspection that is taken: refuses what is not possible, starts it when nobody has, and writes that it is done. Answers what is good and what is not, as whole
+ * numbers, and holdBad, which makes the hold of what is not, if anything, once the balances are held.
+ */
+const conclude = async (inspection, { rejected, reason, what_is_wrong }, given) => {
+  const { id, inspection_number, item, quantity } = inspection;
+  const { code, decimals } = (await byId('erp_item', [item], ['code', 'decimals'])).get(item);
+  const bad = quantityAsked(rejected ?? 0, { code, decimals }, { zero: true });
+  const good = whole(quantity) - bad;
+  const inWords = (count) => inDecimals(count, Number(decimals));
+  if (good < 0) throw { code: 'QUANTITY_NOT_POSSIBLE', reason: 'rejected', params: { quantity: inWords(bad), item: code, most: inWords(whole(quantity)), document: inspection_number } };
+  const rows = inspection.status === 'open' ? await start(inspection) : await Rows.find({ where: { inspection: id }, orderBy: [{ field: 'position', order: 'asc' }], limit: 1000 });
+  const missing = missingOn(rows, bad, good === 0, { reason, what_is_wrong, pictures: given });
+  if (missing.length) refuseAll('INSPECTION_INCOMPLETE', missing, { inspection: inspection_number });
+  await Inspections.update({
+    id, status: 'done', finished_at: new Date().toISOString(), accepted_quantity: fromWhole(good), rejected_quantity: fromWhole(bad), not_ok_quantity: fromWhole(bad),
+  });
+  const holdBad = async () => (!bad ? undefined : makeHold({
+    goods: inspection, quantity: fromWhole(bad), reason, what_is_wrong, inspection: id,
+    pictures: [...rows.filter(({ result, picture }) => result === 'not_ok' && picture).map(({ picture }) => pictureId(picture)), ...given],
+  }));
+  return { good, bad, holdBad };
+};
+const heldAnswer = (hold) => (hold ? { outcome: 'held', hold: hold.hold_number, hold_id: hold.id } : {});
 const finish = async (seen, found = {}, only) => {
   // Pieces at an operation are in no stock yet (rule 211).
   if (seen.operation) return finishPieces(seen, found, only);
-  const { rejected = 0, reason, what_is_wrong, pictures } = found;
-  const given = await picturesAsked(pictures);
+  const given = await picturesAsked(found.pictures);
   // What was bought for a sales order or a work order is reserved for it as soon as it can be used.
   const promised = await promisedTo(seen);
   await createMissingBalances([], promised.locks);
@@ -141,19 +165,8 @@ const finish = async (seen, found = {}, only) => {
     const inspection = await takeUnfinished(seen, promised.take);
     const instead = only && (await only(inspection));
     if (instead !== undefined) return instead;
-    const { id, inspection_number, item, warehouse, batch, unit, quantity, plan } = inspection;
-    const { code, decimals } = (await byId('erp_item', [item], ['code', 'decimals'])).get(item);
-    const bad = quantityAsked(rejected ?? 0, { code, decimals }, { zero: true });
-    const good = whole(quantity) - bad;
-    const inWords = (count) => inDecimals(count, Number(decimals));
-    if (good < 0) throw { code: 'QUANTITY_NOT_POSSIBLE', reason: 'rejected', params: { quantity: inWords(bad), item: code, most: inWords(whole(quantity)), document: inspection_number } };
-    const rows = inspection.status === 'open' ? await start(inspection) : await Rows.find({ where: { inspection: id }, orderBy: [{ field: 'position', order: 'asc' }], limit: 1000 });
-    const missing = missingOn(rows, bad, good === 0, { reason, what_is_wrong, pictures: given });
-    if (missing.length) refuseAll('INSPECTION_INCOMPLETE', missing, { inspection: inspection_number });
-
-    await Inspections.update({
-      id, status: 'done', finished_at: new Date().toISOString(), accepted_quantity: fromWhole(good), rejected_quantity: fromWhole(bad), not_ok_quantity: fromWhole(bad),
-    });
+    const { item, warehouse, batch, unit, quantity } = inspection;
+    const { good, bad, holdBad } = await conclude(inspection, found, given);
     const today = dayOf(new Date());
     let hold;
     // Nothing comes in or goes out, so no closed day refuses it (rule 13): the date of the document is null, and the ledger gets no row.
@@ -161,15 +174,11 @@ const finish = async (seen, found = {}, only) => {
       today, date: null, locks: promised.locks,
       rows: [{ item, warehouse, batch, unit, date: today, quantity: 0, waiting: fromWhole(0 - whole(quantity)), held: fromWhole(bad), source: {} }],
       check: async () => {
-        if (bad)
-          hold = await makeHold({
-            goods: inspection, quantity: fromWhole(bad), reason, what_is_wrong, inspection: id,
-            pictures: [...rows.filter(({ result, picture }) => result === 'not_ok' && picture).map(({ picture }) => pictureId(picture)), ...given],
-          });
+        hold = await holdBad();
         if (good) await promised.reserve(fromWhole(good));
       },
     });
-    return hold ? { outcome: 'held', hold: hold.hold_number, hold_id: hold.id } : {};
+    return heldAnswer(hold);
   }, { require: true });
 };
 `;
@@ -178,8 +187,7 @@ const finish = async (seen, found = {}, only) => {
 export const PRESSED_REFUSALS = ['DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'DOCUMENT_BUSY'] satisfies RefusalCode[];
 export const UNFINISHED_REFUSALS = [...PRESSED_REFUSALS, 'INSPECTION_CLOSED', 'INSPECTION_STARTED'] satisfies RefusalCode[];
 export const FINISHING_REFUSALS = [
-  ...UNFINISHED_REFUSALS, ...POSTING_REFUSALS, 'QUANTITY_NOT_POSSIBLE', 'INSPECTION_INCOMPLETE', 'PICTURE_NOT_FOUND', 'HOLD_REASON_NOT_POSSIBLE',
-  'NOT_BUILT_YET',
+  ...UNFINISHED_REFUSALS, ...POSTING_REFUSALS, ...WORK_ORDER_REFUSALS, 'QUANTITY_NOT_POSSIBLE', 'INSPECTION_INCOMPLETE', 'PICTURE_NOT_FOUND', 'HOLD_REASON_NOT_POSSIBLE',
 ] satisfies RefusalCode[];
 
 /** What the posting routine has too, for a button that moves nothing: with the routine it would have to declare all that a posting refuses. */
