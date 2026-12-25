@@ -211,10 +211,11 @@ export function createValuation({ stock, trade, data: { toCompany }, bills, entr
     const { final, open, notHere } = lay(costs, goods, kept);
     const expected = open.map(() => 0n);
     const cost = orderCost(day, goods.order, goods.line);
-    const hasPrice = cost !== undefined && cost.amount !== null && cost.ordered > 0n;
+    const hasPrice = cost !== undefined && cost.amount !== null;
     const hasCost = hasPrice && cost.rate !== null;
     const all = sum(open);
     if (hasCost && all > 0n) {
+      if (cost.ordered === 0n) throw new Error(`${goods.order} line ${goods.line} keeps goods although nothing is ordered`);
       const whole = divide(cost.amount! * all * cost.rate!.scale, cost.ordered * cost.rate!.digits, step);
       const named = open.flatMap((quantity, at) => (quantity > 0n ? [at] : []));
       share(whole, named.map((at) => open[at]), step).forEach((amount, index) => (expected[named[index]] = amount));

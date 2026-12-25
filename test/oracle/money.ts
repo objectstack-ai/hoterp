@@ -444,5 +444,5 @@ export function createOwed(stock: Stock['inside'], trade: Trade['inside'], data:
     ageing,
     statement: (side: Side, partner: string, { currency = homeCurrency, from, to }: { currency?: string; from: Day; to: Day }) => statement(side, partner, currency, from, to),
   };
-  return { calls, inside: { books, itemOf, open, today, savePayment, amountIn, checkDay, addItem, match, takeBack, byDue, notTaken, alsoTaken, balance } };
+  return { calls, inside: { books, itemOf, open, today, amountIn, checkDay, addItem, match, takeBack, byDue, notTaken, alsoTaken, balance } };
 }
