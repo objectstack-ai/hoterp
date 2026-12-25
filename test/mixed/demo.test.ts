@@ -179,7 +179,7 @@ describe('The story of Maple Lane Furniture', () => {
         both(await room.post(again.id, 'manager'), model.post(again.movement_number, ['manager']));
         documents.set(again.movement_number, { id: again.id, whole: true });
       } else {
-        const { counts: warehouse, group, note, found, meanwhile } = event;
+        const { counts: warehouse, group, note, found, differs, meanwhile } = event;
         const { id, number } = await counting.startCount(warehouse, { item_group: room.idOf(group), note });
         documents.set(number, { id, whole: true });
         expect(model.startCount({ id: number, warehouse, group }, ['clerk'])).toEqual({ ok: true });
@@ -194,6 +194,10 @@ describe('The story of Maple Lane Furniture', () => {
         await move(meanwhile);
         later(20);
         both(await counting.postCount(id), model.postCount(number, ['manager']));
+        // The count sets every balance right again, so a wrong number in the story before it would be seen nowhere else.
+        const lines = await room.rows('erp_stock_count_line', { stocktake: id });
+        const off = lines.map((line) => [room.codeOf(line.item), Number(line.counted_quantity) - Number(line.system_quantity)] as const);
+        expect(Object.fromEntries(off.filter(([, quantity]) => quantity))).toEqual(differs);
       }
       // The job of rule 43, which runs every ten minutes.
       await shareOut(room.stack.kernel);

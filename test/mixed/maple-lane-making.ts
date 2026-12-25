@@ -79,7 +79,8 @@ export const MAKING: MakingEvent[] = [
   handed(8, '08:40', 'done', { lines: [['GLU-WOOD', 0.5, 'WG-208'], ['GLU-WOOD', 0.3, 'WG-215'], ['OIL-NAT', 1, 'HN-4502']] }),
   reported(8, '16:30', 'done', 20, 5, 90),
   reported(7, '15:50', 'done', 20, 6, 120, { scrapped: [1, 'material'] }),
-  reported(7, '17:00', 'done', 30, 6, 50, { doneBy: TOM }),
-  reported(6, '10:00', 'done', 20, 1, 20),
-  reported(6, '14:30', 'done', 30, 6, 45, { anyway: true, doneBy: TOM }),
+  reported(7, '16:20', 'done', 20, 1, 20),
+  // What was glued the day before. The oil dries overnight.
+  reported(7, '17:00', 'done', 30, 5, 45, { doneBy: TOM }),
+  reported(6, '14:30', 'done', 30, 7, 50, { anyway: true, doneBy: TOM }),
 ];

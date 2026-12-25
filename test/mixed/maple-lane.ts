@@ -42,7 +42,7 @@ export type Event =
   /** The movement is reversed, copied, and the copy posted with another quantity on one line. */
   | (When & { corrects: string; item: string; quantity: number })
   /** Load Stock, then each quantity a minute after the other, and `meanwhile` before the count is posted. */
-  | (When & { counts: string; group: string; note: string; found: Record<string, number>; meanwhile: Omit<Moved, keyof When> })
+  | (When & { counts: string; group: string; note: string; found: Record<string, number>; differs: Record<string, number>; meanwhile: Omit<Moved, keyof When> })
   | (When & { stopsMaking: string })
   | OrderEvent
   | MakingEvent;
@@ -130,7 +130,7 @@ const STOCK: Event[] = [
   sold(23, 'C-2004', 'PO-1121', [['OIL-MPL', 5, { batch: 'WO-000002' }]]),
   soldInShop(23, [['DSK-120', 2], ['CHR-UPH', 2], ['CHR-OAK', 2]]),
   used(22, [
-    ['BRD-OAK-18', 6], ['BRD-BIR-12', 7], ['BRD-MDF-18', 4], ['EDG-OAK-22', 20.9], ['SCR-4X40', 820], ['SCR-6X60', 282], ['DOW-8X40', 340], ['HNG-35', 12],
+    ['BRD-OAK-18', 6], ['BRD-BIR-12', 7], ['BRD-MDF-18', 4], ['EDG-OAK-22', 20.9], ['SCR-4X40', 820], ['SCR-6X60', 82], ['DOW-8X40', 340], ['HNG-35', 12],
     ['HDL-128', 5], ['LEG-710', 8], ['OIL-NAT', 2.7, { batch: 'HN-4471' }], ['OIL-WHT', 1.3, { batch: 'HW-3310' }], ['GLU-WOOD', 2.9, { batch: 'WG-208' }],
     ['PCK-FILM', 1],
   ]),
@@ -138,6 +138,7 @@ const STOCK: Event[] = [
     ago: 20, at: '09:00', counts: 'WORKSHOP', group: 'Hardware', note: 'The hardware shelves, before the month ends.',
     // 37 screws and one handle fewer than the system holds, and a handful of dowels more.
     found: { 'DOW-8X40': 1604, 'HDL-128': 114, 'HNG-35': 158, 'LEG-710': 44, 'RUN-450': 17, 'SCR-4X40': 4943, 'SCR-6X60': 1200 },
+    differs: { 'DOW-8X40': 24, 'HDL-128': -1, 'SCR-4X40': -37 },
     meanwhile: { type: 'issue', reason: 'used_in_making', from: 'WORKSHOP', note: 'Taken while the shelves were counted.', lines: [['SCR-4X40', 60]] },
   },
   finished(19, [['TBL-180', 2], ['CHR-OAK', 10], ['CAB-2D', 3], ['SHF-5', 4]]),
@@ -161,7 +162,7 @@ const STOCK: Event[] = [
     ['PCK-FILM', 1],
   ], { fillIn: true }),
   finished(6, [['DSK-160', 1], ['TBL-180', 2]]),
-  bought(4, 'S-1007', 'GF-1288', [['PCK-FILM', 1, { unit: CASE, cost: 54 }]]),
+  bought(4, 'S-1007', 'GF-1288', [['PCK-FILM', 1, { unit: CASE, cost: 54 }]], { note: 'One case that another customer sent back. The rest comes in spring.' }),
   toShop(3, [['DSK-120', 2], ['CHR-OAK', 6], ['SHF-5', 2], ['CAB-2D', 1], ['CHR-UPH', 2]]),
   soldInShop(2, [['CHR-OAK', 1], ['SHF-5', 1], ['DSK-120', 1], ['CHR-FLD', 1], ['CHR-UPH', 1]]),
 ];
