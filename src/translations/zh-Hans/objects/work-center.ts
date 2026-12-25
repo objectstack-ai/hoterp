@@ -10,6 +10,7 @@ export const erp_work_center: ObjectTranslationData = {
     code: { label: '编码' },
     name: { label: '名称' },
     hourly_rate: { label: '小时费率', help: '在这里工作一小时的成本，按公司本币。报工单保留过账当天的费率。' },
+    supplier: { label: '供应商', help: '在厂外完成时，由谁来做。新工单上有服务的工序会带入这个供应商。' },
     note: NOTE,
     active: { label: '启用', help: '工作中心停用后，用到它的新工单不能下达。' },
   },

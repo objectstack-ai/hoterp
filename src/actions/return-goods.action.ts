@@ -1,5 +1,6 @@
 import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
+import { RETURNED_PIECES, RETURNED_PIECES_REFUSALS } from '../outside/receiving.js';
 import { ORDERS } from '../posting/orders.js';
 import { POSTING_REFUSALS, postingBody } from '../posting/posting.js';
 import { refusals } from '../posting/refusals.js';
@@ -30,9 +31,13 @@ return ctx.api.transaction(async () => {
   if (original.status !== 'posted' || original.kind === 'return') throw { code: 'NOTHING_TO_RETURN', reason: 'not_posted', params: { document } };
 
   const lines = await Line.find({ where: { [DOC.field]: id }, orderBy: [{ field: 'line_number', order: 'asc' }], limit: 500 });
-  const items = await byId('erp_item', lines.map((line) => line.item), ['kind']);
+  const items = await byId('erp_item', lines.map((line) => line.item), ['code', 'kind']);
   const goods = lines.filter((line) => items.get(line.item).kind !== 'service');
-  if (!goods.length) throw { code: 'NOTHING_TO_RETURN', reason: 'services', params: { document } };
+  if (!goods.length) {${kind === 'receipt' ? `
+    const named = await byId('erp_purchase_order_line', lines.map((line) => line.order_line));
+    for (const line of lines) refusePiecesReturned(line, named.get(line.order_line), items.get(line.item));` : ''}
+    throw { code: 'NOTHING_TO_RETURN', reason: 'services', params: { document } };
+  }
   const back = new Map();
   for (const { returned_line, base_quantity } of await postedReturnsOf(goods.map((line) => line.id)))
     back.set(returned_line, (back.get(returned_line) || 0) + whole(base_quantity));
@@ -92,8 +97,8 @@ const REPLACEMENT = [{
  * texts it shares with Post have more.
  */
 const returnOf = (kind: GoodsKind, capability: string) => ({
-  refusals: refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'DOCUMENT_BUSY', 'NOTHING_TO_RETURN', ...POSTING_REFUSALS),
-  body: postingBody(ORDERS + (kind === 'receipt' ? LEFT_BEHIND : '') + makeReturn(kind, capability)),
+  refusals: refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'DOCUMENT_BUSY', 'NOTHING_TO_RETURN', ...POSTING_REFUSALS, ...(kind === 'receipt' ? RETURNED_PIECES_REFUSALS : [])),
+  body: postingBody(ORDERS + (kind === 'receipt' ? LEFT_BEHIND + RETURNED_PIECES : '') + makeReturn(kind, capability)),
 });
 
 export const ReturnDelivery = defineAction({

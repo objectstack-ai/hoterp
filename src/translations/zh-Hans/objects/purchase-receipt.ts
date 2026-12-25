@@ -2,6 +2,7 @@ import type { ObjectTranslationData } from '@objectstack/spec/system';
 import { PostReceipt, ReturnReceipt, ReverseReceipt } from '../../../actions/index.js';
 import { GOODS_DATE, goodsFields } from '../order-words.js';
 import { toInspect } from '../quality-words.js';
+import { RECEIVED_OUTCOMES } from '../outside/receiving.js';
 import { refusalsOf } from '../refusals.js';
 
 export const erp_purchase_receipt: ObjectTranslationData = {
@@ -25,6 +26,7 @@ export const erp_purchase_receipt: ObjectTranslationData = {
       outcomeMessages: {
         count_again: '{{ record.receipt_number }} 已过账。这些货物可能已经算在某次盘点里，请重新盘点：{{ result.count_again }}。',
         ...toInspect('receipt_number'),
+        ...RECEIVED_OUTCOMES,
       },
       refusals: refusalsOf(PostReceipt),
     },

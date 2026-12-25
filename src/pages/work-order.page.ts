@@ -15,7 +15,7 @@ export const WorkOrderPage = definePage({
       linesToRead({
         objectName: 'erp_work_order_operation',
         relationshipField: 'work_order',
-        columns: ['title', 'work_center', 'good_quantity', 'scrapped_quantity', 'ready_quantity', 'left_to_do_quantity', 'planned_minutes', 'minutes_reported'],
+        columns: ['title', 'work_center', 'good_quantity', 'scrapped_quantity', 'ready_quantity', 'left_to_do_quantity', 'planned_minutes', 'minutes_reported', 'supplier'],
         title: { en: 'Operations', 'zh-Hans': '工序' },
         sortBy: 'operation_number',
       }),
