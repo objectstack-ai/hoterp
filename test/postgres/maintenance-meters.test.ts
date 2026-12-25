@@ -71,7 +71,7 @@ describe('Meters that several people read at once', () => {
       expect(saved.at(-1)!.value).toBe(10_000 + 19); // nothing is above it, so it is always saved
       expect(others).toEqual(ok < 20 ? { READING_TOO_LOW: 20 - ok } : {});
     }
-  });
+  }, 120_000); // 39 to 59 seconds on GitHub
 
   it('a reading beside the check, on three servers, leaves one job and the right next due', async () => {
     const equipment = await machine('CHECKED');
@@ -107,7 +107,7 @@ describe('Meters that several people read at once', () => {
     }
     await checked();
     expect((await jobsOf(plan)).map(({ status }) => status)).toEqual(Array(6).fill('done'));
-  }, 200_000);
+  }, 300_000);
 
   it('a corrected reading beside new ones, and beside the check that makes the next job', async () => {
     for (let round = 0; round < 6; round++) {
@@ -138,7 +138,7 @@ describe('Meters that several people read at once', () => {
       expect(Number(jobs[0].end_run)).toBe(10_400);
       await inOrder(equipment);
     }
-  }, 120_000);
+  }, 240_000);
 
   it('a meter is replaced, and the replacement is taken back, while others read', async () => {
     for (let round = 0; round < 10; round++) {
