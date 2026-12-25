@@ -16,10 +16,10 @@ const load = async (as: 'masterData' | 'purchasing', object: string, csv: string
   const { created, updated, results } = answer.data;
   return { created, updated, refused: results.filter((row: any) => !row.ok).map((row: any) => [row.row, row.error]) };
 };
-describe('The templates of the manual page', () => {
+describe('The templates of the manual', () => {
   it('load as they stand', async () => {
-    const page = readFileSync(new URL('../../../src/docs/erp_orders_prices.md', import.meta.url), 'utf8');
-    const [prices, offers, addresses] = [...page.matchAll(/```csv\n([^`]*)```/g)].map(([, csv]) => csv);
+    const templateOf = (page: string) => /```csv\n([^`]*)```/.exec(readFileSync(new URL(`../../../src/docs/${page}.md`, import.meta.url), 'utf8'))![1];
+    const [prices, offers, addresses] = ['erp_sales_prices', 'erp_purchasing_prices', 'erp_sales_orders'].map(templateOf);
     const screw = await room.create('masterData', 'erp_item', { code: 'SCREW-5X50', name: 'Wood Screw', base_unit: UNITS.piece, decimals: 0 });
     await room.create('masterData', 'erp_item_unit', { item: screw.id, unit: UNITS.box, base_units_per_unit: 200 });
     for (const object of ['erp_customer', 'erp_supplier']) room.know(`P-1 ${object}`, (await room.create('masterData', object, { code: 'P-1', name: 'Willow' })).id);

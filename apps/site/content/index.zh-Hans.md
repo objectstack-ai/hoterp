@@ -13,7 +13,8 @@ description: 先试用，再安装，然后用它管理库存。
 | 库存主管 | [盘点](/zh/docs/stock/counting)、[补货设置](/zh/docs/stock/low) |
 | 使用 AI 助手的人 | [使用 AI 助手](/zh/docs/basics/agents) |
 | 维护物料和仓库的人 | [物料、仓库、客户和供应商](/zh/docs/setup/master-data) |
-| 销售和采购 | [销售订单和采购订单](/zh/docs/orders/confirming) |
+| 采购 | [采购订单](/zh/docs/purchasing/orders)、[收货](/zh/docs/purchasing/receiving) |
+| 销售 | [销售订单](/zh/docs/sales/orders)、[发货](/zh/docs/sales/delivering) |
 | 安排生产的人 | [开始管理生产](/zh/docs/making/start)、[开始使用计划](/zh/docs/planning/start) |
 | 车间人员 | [报工](/zh/docs/making/reporting) |
 | 技术员和设备主管 | [维护工单和维修](/zh/docs/maintenance/jobs)、[录入第一批设备](/zh/docs/maintenance/start) |
