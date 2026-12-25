@@ -1,5 +1,7 @@
 import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
+import { CREDIT_AT_CONFIRM } from '../money/credit-limit.js';
+import { taxAtConfirm } from '../money/tax-on-orders.js';
 import { PURCHASE_ORDER, SALES_ORDER } from '../posting/drafts.js';
 import { ORDER_BUTTON_REFUSALS, orderButtonBody, type OrderSide } from '../posting/order-buttons.js';
 import { PRICING } from '../posting/pricing.js';
@@ -30,7 +32,7 @@ const confirm = (side: OrderSide, capability: string, press: string) => {
       ...ORDER_BUTTON_REFUSALS, 'ZERO_ON_NEW_LINE', 'QUANTITY_NOT_ABOVE_ZERO', 'UNIT_NOT_OF_ITEM', 'TOO_MANY_DECIMALS', 'NOT_WHOLE',
       'ROUNDS_TO_ZERO', 'BASE_UNIT_CHANGED', 'PARTY_INACTIVE', 'ORDER_WITHOUT_LINES', 'ORDER_TOO_LONG', 'ORDERED_ITEM_INACTIVE',
       'LINE_WAREHOUSE_INACTIVE', 'LINE_WAREHOUSE_MISSING', 'SERVICE_HAS_WAREHOUSE', 'FOR_ANOTHER_ITEM', 'BEFORE_ORDER_DATE', 'LESS_THAN_DELIVERED',
-      ...(sales ? (['PRICE_MISSING'] as const) : (['ORDER_LINE_GONE', 'ANOTHER_ITEM_REQUESTED', 'REQUEST_NOT_OPEN'] as const)),
+      ...(sales ? (['PRICE_MISSING', 'CREDIT_NOT_ENOUGH', 'EXCHANGE_RATE_MISSING'] as const) : (['ORDER_LINE_GONE', 'ANOTHER_ITEM_REQUESTED', 'REQUEST_NOT_OPEN'] as const)),
     ),
     body: orderButtonBody(side, `${ORDER_LINE_QUANTITY}${PRICING}${sales ? '' : SUPPLIER_CODES + REFUSE_REQUEST}
 const CAPABILITY = '${capability}';
@@ -140,7 +142,9 @@ const makeRoom = async ({ id, status, reserve_stock }) => {
 const confirmOrder = (id) => ctx.api.transaction(async () => {
   await takeOwn(id, [['draft', 'confirmed']]);
   ${sales ? '' : `const requested = await requestedBy(id);
-  `}const { order, today, confirmed } = await read(id${sales ? '' : ', requested'});${
+  `}const { order, today, confirmed } = await read(id${sales ? '' : ', requested'});
+  // What the texts of src/money/ write to the order as well.
+  const onOrder = {};${taxAtConfirm(side)}${sales ? CREDIT_AT_CONFIRM : ''}${
     sales ? `
   if (order.reserve_stock === 'when_confirmed') {
     const lines = confirmed.map(asConfirmed);
@@ -159,7 +163,7 @@ const confirmOrder = (id) => ctx.api.transaction(async () => {
   await Order.update({
     id, revision: (order.revision || 0) + 1, first_confirmed_at: order.first_confirmed_at || new Date().toISOString(),
     delivered: progressOf(confirmed.map(({ line, next }) => ({ ...line, ...next }))),
-    total: totalOf(confirmed.map(({ line }) => line.amount), order.currency),
+    total: totalOf(confirmed.map(({ line }) => line.amount), order.currency), ...onOrder,
   });
 }, { require: true });
 ${press}`),

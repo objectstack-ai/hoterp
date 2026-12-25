@@ -62,8 +62,7 @@ export const billAsSaved = (bill: Bill) => `${QUANTITIES}${DECIMALS_OF}${AMOUNTS
         if (party) {${ADDRESS_TEXT}
           const sameText = before && next.billing_address === before.billing_address;
           if (isEmpty(next.billing_address) || (sameText && changed('customer'))) {
-            const { name, contact_person, phone } = party;
-            write({ billing_address: addressText({ name, address: party.billing_address || party.delivery_address, contact_person, phone }) });
+            write({ billing_address: addressText({ name: party.name, address: party.billing_address }) });
           }
         }` : `
         if (before) write({ difference_accepted_by: null, difference_accepted_at: null });`}

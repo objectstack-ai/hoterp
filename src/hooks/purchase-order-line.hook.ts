@@ -1,4 +1,5 @@
 import { defineHook } from '@objectstack/spec/data';
+import { taxOnOrderLine } from '../money/tax-on-orders.js';
 import { keptOnLine } from '../posting/confirmed-before.js';
 import { itemOfLine, lineOfDraft, orderLineWrittenByHand, PURCHASE_ORDER, UNIT_CHANGED } from '../posting/drafts.js';
 import { PRICING, priceOnLine } from '../posting/pricing.js';
@@ -29,7 +30,7 @@ export const KeepPurchaseOrderLineWithDraft = defineHook({
     source:
       QUANTITIES + ORDER_LINE_QUANTITY + PRICING + SUPPLIER_CODES + READING + REQUESTED + REFUSE_REQUEST +
       lineOfDraft(PURCHASE_ORDER) + itemOfLine(PURCHASE_ORDER) + UNIT_CHANGED + keptOnLine(PURCHASE_ORDER) + supplierCodeOnLine(PURCHASE_ORDER) +
-      priceOnLine(PURCHASE_ORDER) + REQUEST_OF_LINE,
+      priceOnLine(PURCHASE_ORDER) + taxOnOrderLine(PURCHASE_ORDER) + REQUEST_OF_LINE,
     capabilities: ['api.read', 'api.write'],
     // Somebody may be saving a hundred lines of the same order, for which this one waits.
     timeoutMs: 30_000,

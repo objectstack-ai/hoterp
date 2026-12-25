@@ -1,4 +1,5 @@
 import { defineHook } from '@objectstack/spec/data';
+import { taxOnOrderLine } from '../money/tax-on-orders.js';
 import { keptOnLine } from '../posting/confirmed-before.js';
 import { itemOfLine, lineOfDraft, orderLineWrittenByHand, SALES_ORDER, UNIT_CHANGED } from '../posting/drafts.js';
 import { PRICING, priceOnLine } from '../posting/pricing.js';
@@ -23,7 +24,7 @@ export const KeepSalesOrderLineWithDraft = defineHook({
   body: {
     language: 'js',
     // ⛔ In this order: the order is taken first, and each text uses what the ones before it leave.
-    source: QUANTITIES + ORDER_LINE_QUANTITY + PRICING + lineOfDraft(SALES_ORDER) + itemOfLine(SALES_ORDER) + UNIT_CHANGED + keptOnLine(SALES_ORDER) + priceOnLine(SALES_ORDER),
+    source: QUANTITIES + ORDER_LINE_QUANTITY + PRICING + lineOfDraft(SALES_ORDER) + itemOfLine(SALES_ORDER) + UNIT_CHANGED + keptOnLine(SALES_ORDER) + priceOnLine(SALES_ORDER) + taxOnOrderLine(SALES_ORDER),
     capabilities: ['api.read', 'api.write'],
     // Somebody may be saving a hundred lines of the same order, for which this one waits.
     timeoutMs: 30_000,

@@ -1,6 +1,7 @@
 import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
 import { UNUSED_ON } from '../hooks/stock-movement.hook.js';
+import { HOLD_AT_ISSUE } from '../money/credit-limit.js';
 import { ISSUE_REASONS, OTHER_REASON, RECEIPT_REASONS } from '../objects/stock-reasons.js';
 import { LINE_CHECKS, LINE_REFUSALS } from '../posting/lines.js';
 import { POSTING_REFUSALS, postingBody } from '../posting/posting.js';
@@ -79,7 +80,7 @@ return ctx.api.transaction(async () => {
     const movement = await Movement.findOne({ where: { id } });
     throw movement ? { code: 'ALREADY_POSTED', params: { document: movement.movement_number } } : { code: 'DOCUMENT_NOT_FOUND' };
   }
-  const { today, date, lines, rows, unused } = await read();
+  const { today, date, lines, rows, unused } = await read();${HOLD_AT_ISSUE}
   const overtaken = await postRows({ today, date, rows });
   if (unused.length) await Movement.update({ id, ...Object.fromEntries(unused.map((field) => [field, null])) });
   // The line hook has computed them as the line was saved. Only a unit that holds something else by now makes a difference (rule 3).
@@ -122,6 +123,7 @@ export const PostMovement = defineAction({
     'WAREHOUSE_MISSING',
     'ALREADY_POSTED',
     'SAME_WAREHOUSE',
+    'CUSTOMER_ON_HOLD',
     ...LINE_REFUSALS,
     ...POSTING_REFUSALS,
   ),

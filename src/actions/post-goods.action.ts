@@ -1,5 +1,6 @@
 import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
+import { HOLD_AT_DELIVERY } from '../money/credit-limit.js';
 import { DELIVERY, PURCHASE_ORDER, PURCHASE_RECEIPT, SALES_ORDER } from '../posting/drafts.js';
 import { LINE_CHECKS, LINE_REFUSALS } from '../posting/lines.js';
 import { MOVING } from '../posting/moving.js';
@@ -208,7 +209,7 @@ return ctx.api.transaction(async () => {
     const document = await Document.findOne({ where: { id } });
     throw document ? { code: 'ALREADY_POSTED', params: { document: document[DOC.number] } } : { code: 'DOCUMENT_NOT_FOUND' };
   }
-  const { date, today, warehouse, checked, orders, named, moved, rows, forOrders, locks } = await read(true);
+  const { date, today, warehouse, checked, orders, named, moved, rows, forOrders, locks } = await read(true);${kind === 'delivery' ? HOLD_AT_DELIVERY : ''}
 ${kind === 'receipt' ? `  // Only a return is posted on a closed order.
   const requested = await requestedOfClosed(named, orders);
 ` : ''}  const sales = await takeNamed(named, true);
@@ -244,6 +245,7 @@ const POST_REFUSALS = refusals(
   'RETURNED_TOO_EARLY',
   'SERVICE_NOT_RETURNED',
   'NO_REPLACEMENT',
+  'CUSTOMER_ON_HOLD',
   ...LINE_REFUSALS,
 );
 const bodyOf = (kind: GoodsKind) => postingBody(LINE_CHECKS + MOVING + (kind === 'receipt' ? REQUESTED_OF_CLOSED : '') + post(kind));
