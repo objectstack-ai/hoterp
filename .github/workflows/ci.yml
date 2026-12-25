@@ -53,10 +53,6 @@ jobs:
         with:
           fetch-depth: 0
 
-      # HEAD is the merge of the PR into main, and HEAD^1 the main it was merged into.
-      - run: scripts/check-chinese-pages.sh HEAD^1
-        if: github.event_name == 'pull_request'
-
       # Before setup-node: `cache: pnpm` needs pnpm on PATH. The version comes
       # from `packageManager` in package.json.
       - uses: pnpm/action-setup@v6
@@ -71,6 +67,9 @@ jobs:
       - run: pnpm lint
       - run: pnpm i18n:check
       - run: pnpm typecheck
+      # HEAD is the merge of the PR into main, and HEAD^1 the main it was merged into.
+      - run: scripts/check-chinese-pages.sh HEAD^1
+        if: github.event_name == 'pull_request'
       - run: pnpm build
       # Nobody reads or changes by its id what the record access keeps from them. It skips objects it has no record of, whose access
       # `test/roles/matrix.test.ts` holds. It loads the demo company too, and fails when a record of it is lost.
