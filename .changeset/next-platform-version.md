@@ -14,4 +14,5 @@ HotERP runs on a newer version of the ObjectStack platform. The database is upda
 - The list of **Belongs To** does not offer an item group itself as its own parent.
 - On a phone, several lines can be ticked and delivered, received or ordered together.
 - On a phone, **Stock on a Past Date** shows the quantity beside the item, and says which dates to enter.
+- On a phone, a report is a list with the name of each number before it, and no longer a table to move sideways.
 - The purchase requests of the demo company belong to the people who wrote them.
