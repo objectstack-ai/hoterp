@@ -85,7 +85,7 @@ const sorted = <Row>(rows: Row[]) => rows.map((row) => JSON.stringify(row)).sort
 type Said = Record<'suggestions' | 'messages' | 'late' | 'cover' | 'could_not' | 'stuck' | 'misses', string[]>;
 interface Row {
   suggestion: { item: string; place: string; kind: string; quantity: number; needed_on: string; on: string; ready_on: string | null; late_by: number; minimum_only: boolean; opened: boolean; waits_for: string[]; needs: string[]; more: number };
-  message: { kind: string; id: string; item: string; place: string; quantity: number; day: string; would: string | number | null };
+  message: { kind: string; id: string; item: string; place: string; quantity: number; day: string; would: string | number | null; rests_on: (string | null)[] };
   late: { line: string; item: string; quantity: number; day: string; possible_on: string | null; waits_for: string[] };
 }
 
@@ -116,7 +116,7 @@ export function said(plan: Plan, rings = false): Said {
         minimum_only: one.minimum_only, opened: one.opened_by_minimum, waits_for: one.waits_for, needs: one.needs.map(({ kind, id }) => id ?? kind), more: one.more_needs,
       })),
       plan.messages.map(({ kind, id, item, place, quantity, day, wanted_on, wanted_quantity, rests_on }) => (
-        { kind: kind.replaceAll('_', ' '), id, item, place, quantity, day: rests_on.day ?? day, would: wanted_on ?? wanted_quantity }
+        { kind: kind.replaceAll('_', ' '), id, item, place, quantity, day, would: wanted_on ?? wanted_quantity, rests_on: [rests_on.day, rests_on.wanted_on] }
       )),
       plan.lateLines.map(({ sales_order_line, item, quantity, day, possible_on, waits_for }) => ({ line: sales_order_line, item, quantity, day, possible_on, waits_for })),
     ),
@@ -137,8 +137,8 @@ export function saidByTheOther(plan: OraclePlan, rings = false): Said {
         item: one.item, place: one.place, kind: one.kind, quantity: whole(one.quantity), needed_on: one.neededOn, on: one.on, ready_on: one.readyOn, late_by: one.lateBy ?? 0,
         minimum_only: one.minimumOnly, opened: one.openedByMinimum, waits_for: one.waitsFor, needs: one.for.slice(0, 5), more: Math.max(0, one.for.length - 5),
       })),
-      plan.messages.map(({ kind, document, line, item, place, quantity, day, would }) => (
-        { kind, id: line === null ? document : lineId({ document, line }), item, place, quantity: whole(quantity), day, would: would === null || would.includes('-') ? would : whole(would) }
+      plan.messages.map(({ kind, document, line, item, place, quantity, day, would, restsOn }) => (
+        { kind, id: line === null ? document : lineId({ document, line }), item, place, quantity: whole(quantity), day, would: would === null || would.includes('-') ? would : whole(would), rests_on: [restsOn.day, restsOn.would?.includes('-') ? restsOn.would : null] }
       )),
       plan.late.map(({ order, line, item, quantity, day, possible, waitsFor }) => ({ line: lineId({ document: order, line }), item, quantity: whole(quantity), day, possible_on: possible, waits_for: waitsFor })),
     ),

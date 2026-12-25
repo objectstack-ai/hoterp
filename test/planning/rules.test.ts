@@ -133,10 +133,21 @@ describe('Rule 261: days that have passed', () => {
     expect(await said(draft)).toEqual([['not_needed', T(-3), null, T(-3), null], ['still_a_draft', T(-3), on, T(-3), on]]);
   });
 
+  it('a draft is asked for from the day of its need if that is later, also when both have passed', async () => {
+    const draft = (days_to_get_it: number, need: number) => pins({ days_to_get_it }).purchase('P1', 'PIN', 5, { confirmed: false, expected_on: T(-3), entered_on: T(-20) }).needs([5, need]);
+    expect(await said(draft(8, -1))).toEqual([['still_a_draft', T(-3), T(-9), T(-3), T(-9)]]);
+    expect(await said(draft(0, 0))).toEqual([]);
+  });
+
   it('what was needed on T−3 is asked for by that day, and what has no day by today', async () => {
     const order = () => pins().purchase('P1', 'PIN', 5, { expected_on: T(4) });
     expect(await said(order().needs([5, -3]))).toEqual([['needed_earlier', T(4), T(-3), T(4), T(-3)]]);
     expect(await said(order().sales('S1', 'PIN', 5))).toEqual([['needed_earlier', T(4), T(), T(4), null]]);
+    // BOX should have been started on T−4. It is started today, or tomorrow if nobody does anything, and for a minimum it is the same with a day to come.
+    const box = (more = {}) => order().add('BOX', 'making', 1, more).bill('BOX', [['PIN', 5]]);
+    expect(await said(box().sales('S1', 'BOX', 1, { promised_on: T(-3) }))).toEqual([['needed_earlier', T(4), T(), T(4), null]]);
+    const late = box({ minimum: 1, smallest_order: 2 }).purchase('P2', 'PIN', 5, { expected_on: T(8) }).sales('S1', 'BOX', 1, { promised_on: T(30) });
+    expect(await said(late)).toEqual([['needed_earlier', T(8), T(5), T(8), null]]);
   });
 });
 

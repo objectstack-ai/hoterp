@@ -328,7 +328,8 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
     const addMaterials = (source: Source) => {
       const materials = madeFrom(source.item);
       const order = { quantity: fromWhole(source.quantity), bill_makes: fromWhole(billOf.get(source.item.id)?.makes ?? 0) };
-      const stated = source.stated === null ? null : source.stated - source.item.days_to_get_it;
+      // It would have to start before today: then it starts today, and tomorrow if nobody does anything.
+      const stated = source.stated === null || source.stated - source.item.days_to_get_it < today ? null : source.start;
       for (const material of materials) {
         const quantity = whole(plannedOf(material, order, material.item.decimals));
         const need = { kind: 'suggestion' as const, id: source.item.id, number: source.item.code, line: material.line_number, quantity, stated, day: source.start, by: source };
