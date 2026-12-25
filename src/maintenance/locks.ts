@@ -16,7 +16,7 @@ export const LOCKS = `
 const take = async (object, id, field) => {
   const Rows = ctx.api.object(object);
   for (let tries = 1; tries <= 100; tries++) {
-    const row = await Rows.findOne({ where: { id } });
+    const row = await Rows.findOne({ where: { id }, fields: ['id', field] });
     if (!row) return null;
     const taken = await Rows.update({ [field]: row[field] }, { multi: true, where: { id, [field]: row[field] } });
     if (taken === 1) return Rows.findOne({ where: { id } });
