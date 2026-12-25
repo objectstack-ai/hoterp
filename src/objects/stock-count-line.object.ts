@@ -14,8 +14,10 @@ export const StockCountLine = ObjectSchema.create({
   icon: 'list-checks',
   sharingModel: 'controlled_by_parent',
   ownership: 'none',
+  nameField: 'name',
   highlightFields: ['line_number', 'item', 'batch', 'counted_quantity', 'counted_on'],
   fields: {
+    name: { type: 'formula', label: 'Name', returnType: 'text', expression: F`record.stocktake.count_number + ' · ' + string(record.line_number)` },
     stocktake: {
       type: 'master_detail',
       label: 'Count',

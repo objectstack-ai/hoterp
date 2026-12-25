@@ -6,6 +6,10 @@ import * as objects from './zh-Hans/objects/index.js';
 /** The title of the lines on a print. */
 const LINES = { title: '明细' };
 
+/** What the notice of held goods says. */
+const HELD_TITLE = '{{ record.hold_number }}：{{ the_item.name }} 已扣留';
+const HELD_MESSAGE = '{{ the_item.code }} 有 {{ record.quantity }} 等待决定。{{ record.what_is_wrong }} ';
+
 /**
  * Simplified Chinese (`zh-Hans`). Objects, datasets and refusals have files of their own in zh-Hans/, and the terms are listed in
  * zh-Hans/words.ts. The headings of the printed pages are translated where they are written, in src/pages/.
@@ -71,6 +75,15 @@ export const zhHans: TranslationData = {
         nav_parts_brought_back: { label: '退回的备件' },
         nav_parts_taken_by_job: { label: '各工单领用的备件' },
         nav_parts_brought_back_by_job: { label: '各工单退回的备件' },
+        nav_quality: { label: '质量' },
+        nav_quality_home: { label: '概览' },
+        nav_to_inspect: { label: '待检验' },
+        nav_inspections: { label: '检验单' },
+        nav_held_goods: { label: '扣留货物' },
+        nav_blocked_batches: { label: '已冻结的批次' },
+        nav_inspection_plans: { label: '检验方案' },
+        nav_supplier_quality: { label: '供应商质量' },
+        nav_hold_reasons: { label: '扣留原因' },
         nav_master_data: { label: '基础资料' },
         nav_items: { label: '物料' },
         nav_item_groups: { label: '物料组' },
@@ -110,11 +123,12 @@ export const zhHans: TranslationData = {
     },
     erp_maintenance_home: {
       label: '设备概览',
-      description: '停机中的设备，以及等待处理的维修和维护。',
+      description: '停机中的设备、等待处理的维修和维护，以及没有人读的表计。',
       widgets: {
         machines_standing_still: { title: '停机中的设备' },
         open_repairs: { title: '未完成的维修' },
         overdue_jobs: { title: '逾期的维护' },
+        meters_not_read: { title: '30 天没有读表' },
       },
     },
     erp_stock_home: {
@@ -130,6 +144,16 @@ export const zhHans: TranslationData = {
           description: '盘点后又有出入库或冲销的货物。',
           emptyState: { title: '没有需要重新盘点的货物' },
         },
+      },
+    },
+    erp_quality_home: {
+      label: '质量概览',
+      description: '等待处理的货物，以及货物被扣留的原因。',
+      widgets: {
+        inspections_waiting: { title: '超过 2 天未完成的检验单' },
+        holds_waiting: { title: '超过 7 天未决定的扣留单' },
+        blocked_batches: { title: '有库存的已冻结批次' },
+        held_by_reason: { title: '近 30 天的扣留' },
       },
     },
     erp_production_home: {
@@ -148,6 +172,8 @@ export const zhHans: TranslationData = {
     },
   },
   reports: {
+    erp_supplier_quality: { label: '供应商质量', description: '每个供应商送来的货物检验了多少，其中最终不合格的有多少。' },
+    erp_hold_reasons: { label: '扣留原因', description: '货物被扣留的原因，不包括复判合格的数量。' },
     erp_standstills_by_month: { label: '每月停机', description: '每台设备停机的时长和次数。小时数全部计入停机开始的月份。' },
     erp_maintenance_by_machine: { label: '各设备的维护工作', description: '每台设备已完成的工单和工时。' },
     erp_maintenance_cost_by_machine: { label: '各设备的外协费用', description: '外协单位收取的费用，不含税，包括已取消的工单。选择期间时，只计算期间内完成的工单。' },
@@ -164,10 +190,12 @@ export const zhHans: TranslationData = {
     },
   },
   positions: {
+    erp_inspector: { label: '检验员', description: '在货物使用之前进行检验。' },
+    erp_quality_manager: { label: '质量主管', description: '规定检验什么、怎样检验，并决定不合格的货物怎样处理。' },
     erp_production: { label: '生产计划', description: '安排生产：维护物料清单、生产工单和工作中心。' },
     erp_shop_floor: { label: '车间', description: '按生产工单生产并报工。' },
     erp_fetches_materials: { label: '领料员', description: '为生产工单领料和退料。通常与其他岗位一起分配。' },
-    erp_administrator: { label: 'HotERP 管理员', description: '可以做仓管员、库存主管、基础资料管理员、销售、采购、生产计划、车间、技术员和设备主管的全部工作。' },
+    erp_administrator: { label: 'HotERP 管理员', description: '可以做仓管员、库存主管、基础资料管理员、销售、采购、生产计划、车间、技术员、设备主管、检验员和质量主管的全部工作。' },
     erp_maintenance_manager: { label: '设备主管', description: '管理设备和维护计划，并跟进维护工作。' },
     erp_technician: { label: '技术员', description: '维护和维修设备。' },
     erp_master_data: { label: '基础资料管理员', description: '维护物料、仓库、批次、客户、供应商和销售价格。' },
@@ -178,11 +206,13 @@ export const zhHans: TranslationData = {
     erp_stock_manager: { label: '库存主管', description: '可以做仓管员的全部工作，还可以更正库存、过账盘点单、冲销和关账。' },
   },
   permissions: {
+    erp_inspector: { label: '检验员', description: '检验货物，并扣留不合格的货物。' },
+    erp_quality_manager: { label: '质量主管', description: '包含检验员的全部权限，还可以维护检验方案、设置哪些物料需要检验、决定扣留的货物怎样处理，以及冻结和追溯批次。' },
     erp_production: { label: '生产计划', description: '维护工作中心、物料清单和生产工单，准备领料单，并报工和冲销报工。' },
     erp_shop_floor: { label: '车间', description: '查看生产工单和待办工序，并报工。' },
     erp_fetches_materials: { label: '领料员', description: '额外允许为生产工单领料和退料。' },
-    erp_employee: { label: '员工', description: '可以查看物料、仓库和现有库存，查看设备及其维护情况，也可以提出采购申请和报障。每个成员都有这项权限。' },
-    erp_maintenance_manager: { label: '设备主管', description: '包含技术员的全部权限，还可以管理设备、维护计划和停机记录，取消计划工单，重新打开工单，以及查看外协费用。' },
+    erp_employee: { label: '员工', description: '可以查看物料、仓库和现有库存，查看设备及其维护情况，也可以提出采购申请、报障和登记读数。每个成员都有这项权限。' },
+    erp_maintenance_manager: { label: '设备主管', description: '包含技术员的全部权限，还可以管理设备、维护计划和停机记录，取消计划工单，重新打开工单，更正读数，更换表计，以及查看外协费用。' },
     erp_technician: { label: '技术员', description: '处理维护工单：创建、开始和完成工单，并申请备件。' },
     erp_master_data: { label: '基础资料', description: '维护物料、仓库、批次、客户、供应商和销售价格。' },
     erp_sees_costs: { label: '可查看成本', description: '额外允许查看和填写成本：入库明细的单位成本，以及采购订单的价格。' },
@@ -194,11 +224,14 @@ export const zhHans: TranslationData = {
   books: {
     erp_user_manual: {
       label: 'HotERP 用户手册',
-      description: '公司如何用 HotERP 管理库存、采购、销售、生产和设备维护。',
-      groups: { basics: { label: '基本操作' }, stock: { label: '库存' }, orders: { label: '采购与销售' }, making: { label: '生产' }, maintenance: { label: '设备与维护' } },
+      description: '公司如何用 HotERP 管理库存、采购、销售、生产、质量和设备维护。',
+      groups: { basics: { label: '基本操作' }, stock: { label: '库存' }, orders: { label: '采购与销售' }, making: { label: '生产' }, maintenance: { label: '设备与维护' }, quality: { label: '质量' } },
     },
   },
   mappings: {
+    erp_inspection_plan_spreadsheet: { label: '从表格导入检验方案' },
+    erp_inspection_plan_check_spreadsheet: { label: '从表格导入检验方案的检验项目' },
+    erp_item_inspection_spreadsheet: { label: '从表格导入物料的检验方案' },
     erp_customer_address_spreadsheet: { label: '从表格导入客户地址' },
     erp_work_center_spreadsheet: { label: '从表格导入工作中心' },
     erp_bill_of_materials_spreadsheet: { label: '从表格导入物料清单' },
@@ -224,6 +257,12 @@ export const zhHans: TranslationData = {
   },
   packages: { 'app.objectstack.hoterp': { name: 'HotERP' } },
   pages: {
+    erp_batch: { label: '批次' },
+    erp_inspection: { label: '检验单' },
+    erp_inspection_plan: { label: '检验方案' },
+    erp_inspection_sheet: { label: '纸质检验单', components: { erp_checks: { title: '检验项目' } } },
+    erp_held_label: { label: '扣留标签' },
+    erp_complaint: { label: '质量投诉' },
     erp_count: { label: '盘点单' },
     erp_counting_sheet: { label: '盘点表' },
     erp_equipment: { label: '设备' },
@@ -271,6 +310,7 @@ export const zhHans: TranslationData = {
         news: { label: '发生了什么' },
         say_given: { label: '说明工单已分配' },
         say_overdue: { label: '说明工单已逾期' },
+        say_overdue_by_run: { label: '说明设备的运行量' },
         read: { label: '读取通知内容' },
         whom: { label: '是否要向管理员说明原因' },
         say_no_keeper: { label: '说明仓库需要负责人' },
@@ -295,11 +335,40 @@ export const zhHans: TranslationData = {
             message: '{{ the_job.subject }}。到期日：{{ the_job.due_on | date:iso }}。',
           },
         },
+        say_overdue_by_run: {
+          fields: {
+            title: '{{ the_machine.name }}：{{ the_job.job_number }} 已逾期',
+            message: '{{ the_job.subject }}。到期运行量：{{ the_job.due_run }}，设备已运行 {{ the_machine.meter_run }}。',
+          },
+        },
         // The wide space: see `WHY` in src/flows/maintenance-notice.flow.ts.
         say_no_keeper: { fields: { message: '{{ notice.message }}\u2003仓库没有可以接收通知的负责人，因此通知了管理员。请指定一位负责人。' } },
         say_nobody: {
           fields: {
             message: '{{ notice.message }}\u2003接收人已被禁用或已离开公司，因此通知了管理员。如果工单还没有完成，请检查工单的负责人和设备的维护负责人。',
+          },
+        },
+      },
+    },
+    erp_hold_notice: {
+      label: '扣留通知',
+      nodes: {
+        start: { label: '有货物被扣留' },
+        whom: { label: '要通知谁' },
+        item: { label: '读取物料' },
+        reader: { label: '是否有负责人' },
+        say: { label: '说明扣留了什么' },
+        say_nobody: { label: '说明为什么通知管理员' },
+        read: { label: '读取通知内容' },
+        tell: { label: '通知相关人员' },
+        end: { label: '结束' },
+      },
+      records: {
+        say: { fields: { notice_title: HELD_TITLE, notice_message: HELD_MESSAGE } },
+        say_nobody: {
+          fields: {
+            notice_title: HELD_TITLE,
+            notice_message: `${HELD_MESSAGE}\u2003这些货物没有可以接收通知的负责人，因此通知了管理员。请检查物料的检验方案，或仓库的负责人。`,
           },
         },
       },

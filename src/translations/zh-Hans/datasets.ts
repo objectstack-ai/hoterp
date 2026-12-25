@@ -1,5 +1,6 @@
 import type { TranslationData } from '@objectstack/spec/system';
 import { makingDatasets } from './making-datasets.js';
+import { qualityDatasets } from './quality-datasets.js';
 
 const item = (description: string) => ({ label: '物料', description });
 const warehouse = (description: string) => ({ label: '仓库', description });
@@ -43,7 +44,10 @@ export const datasets: TranslationData['datasets'] = {
       responsible: { label: '维护负责人', description: '接收这台设备报障的人。' },
       active: { label: '启用', description: '设备是否仍在使用。' },
     },
-    measures: { standing_still: { label: '停机中的设备', description: '目前不能使用的设备数。' } },
+    measures: {
+      standing_still: { label: '停机中的设备', description: '目前不能使用的设备数。' },
+      meters: { label: '表计数', description: '有表计的设备数。' },
+    },
   },
   erp_equipment_standstill: {
     label: '停机记录',
@@ -176,4 +180,5 @@ export const datasets: TranslationData['datasets'] = {
     measures: { movements: { label: '出入库单数', description: '入库、出库和调拨单的数量。' } },
   },
   ...makingDatasets,
+  ...qualityDatasets,
 };

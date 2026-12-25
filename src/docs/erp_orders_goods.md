@@ -65,7 +65,7 @@ A delivery with nothing but services can also be posted by Sales.
 The other messages are those of a [stock movement](./erp_stock_movements.md#posting). When the message asks you to **count goods again**, see
 [To Be Counted Again](./erp_stock_counting.md#to-be-counted-again).
 
-**More than ordered.** Some items are never exactly what was ordered, such as cable on a roll. **May Exceed Order By** on the item says how many percent
+**More than ordered.** Some items are never exactly what was ordered, such as cable on a roll. **May Exceed the Order By** on the item says how many percent
 more may be delivered or received. It is zero unless whoever keeps the items changes it.
 
 ## Reserved Stock Is Not for Others
