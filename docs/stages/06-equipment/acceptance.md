@@ -18,6 +18,8 @@ One target of speed is missed by a little: 200 jobs in one check, on one server 
   two nothing changed in equipment, neither in the app nor in its manual pages.
 - **Days:** 2026-12-24, and the first hour of 2026-12-25, UTC
 - **Part 6E-2**, maintenance by meter, is not in this record. SAW and VAN are machines without a meter here.
+- **Design and examples** are those of `9c32334`. Since then rule 157 says something new about a job that is made early and whose plan is then made
+  shorter (EX-06-81 and 83). That comes with 6E-2 and is accepted there.
 
 ## Checks
 
