@@ -42,7 +42,7 @@ describe('A draft bill', () => {
   it('is deleted with its lines and its tax by whoever may write it', async () => {
     await office.rate(20);
     for (const [object, { id }] of [
-      ['erp_sales_bill', await office.draftSalesBill({ lines: [{ price: 100, tax: '20 percent' }] })], ['erp_purchase_bill', await office.draftPurchaseBill({ lines: [{ price: 100, tax: '20 percent' }] })],
+      ['erp_sales_bill', await office.draftSalesBill({ lines: [{ price: 100, tax: '20 percent' }, { price: 5, tax: '20 percent' }] })], ['erp_purchase_bill', await office.draftPurchaseBill({ lines: [{ price: 100, tax: '20 percent' }, { price: 5, tax: '20 percent' }] })],
     ] as const) {
       expect(await office.rows(`${object}_tax`)).toHaveLength(1);
       expect(await office.call('accounts', 'DELETE', `/data/${object}/${id}`), object).toMatchObject({ ok: true });

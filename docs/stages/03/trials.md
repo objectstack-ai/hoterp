@@ -69,6 +69,18 @@ So *Bill* writes its lines in one go and does not leave the sums to the hook of 
 last answer came after 5.5 to 7.2 s. That is slower than in the trial above; the reason was not looked into. It is a test now,
 `test/postgres/open-items.test.ts`.
 
+### An upgrade of a company that has already moved goods
+
+The app of `main` before this skeleton ran on PostgreSQL with 50 pieces received and 4 issued without an order, and an order of two lines with 6 of the
+first delivered. Then the new app started on the same database. Tried once by hand, with the job set to every minute instead of every ten.
+
+| | When the new app has started | After the first run of the job, which took 0.7 s |
+|---|---|---|
+| *To bill* of the order line with 6 delivered | empty | 6 |
+| *To bill* of the order line with nothing delivered | empty | empty, which counts as nothing |
+| *To bill* of the movements without an order | empty | 50 with the supplier, 4 with the customer |
+| *Tax* and *Total with Tax* of the order | empty | empty. Whoever reads them takes an order from before as one without tax |
+
 ## The costing job
 
 10,000 items, 1,000,000 stock ledger rows, loaded beforehand. The job values one item per transaction and adds only differences.
