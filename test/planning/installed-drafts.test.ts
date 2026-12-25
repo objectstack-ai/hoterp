@@ -48,7 +48,7 @@ describe('Drafts and work orders', () => {
     app.on(15);
     expect((await app.plans()).messages).toEqual([]);
     app.on(16);
-    vi.setSystemTime(Date.now() + 1000);
+    vi.setSystemTime(Date.parse(`${T(16)}T02:00:00Z`)); // the run of the night, and *Seen* was pressed at noon
     // The tops cannot start on T+15 any more, so the boards are needed on T+16, and 7 days before that is T+9. The legs are still needed on T+18.
     expect((await app.plans()).messages).toEqual(['P1/1 still_a_draft T+8', 'P1/2 still_a_draft T+9']);
   });

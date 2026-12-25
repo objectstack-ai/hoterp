@@ -31,7 +31,7 @@ export const PLANNING_REFUSALS = {
   },
 
   PLAN_WAITS_ALREADY: { message: '计划已在等待计算，会在一分钟内开始；如果正在计算，则在这次计算结束后开始。' },
-  PLAN_IS_BEING_WRITTEN: { message: '计划正在更新，没有生成任何单据。请一分钟后再试。' },
+  PLAN_IS_BEING_WRITTEN: { message: '计划正在更新，这次操作没有执行。请一分钟后再试。' },
   TOO_MANY_SUGGESTIONS: { message: '勾选了 {{ticked}} 条建议，一次最多 500 条。' },
   SUGGESTIONS_NOT_ACCEPTED: {
     message: '没有生成任何单据。',

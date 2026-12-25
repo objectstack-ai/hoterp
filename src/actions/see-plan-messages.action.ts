@@ -16,7 +16,7 @@ export const SeePlanMessages = defineAction({
   requiredPermissions: ['erp_work_with_plan'],
   description: 'Hides these messages until something of them changes. Still a Draft comes back after seven days.',
   refreshAfter: true,
-  refusals: refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED'),
+  refusals: refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'PLAN_IS_BEING_WRITTEN'),
   handler: seeMessages,
   capabilities: ['api.read', 'api.write', 'api.transaction'],
   timeoutMs: 30_000,

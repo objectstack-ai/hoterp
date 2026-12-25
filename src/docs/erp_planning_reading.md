@@ -30,7 +30,7 @@ Example: 60 frames have to be there on March 20. 25 are in stock and 10 are on a
 five days to get them *Order or Start On* is March 15.
 
 Drafts count. As soon as you save a purchase order, a request or a work order for something, the next plan takes it off the suggestion. So **delete drafts that nobody
-wants**, or the plan waits for them.
+wants**, or the plan waits for them. On an order that was reopened, a new line or a larger quantity counts only after **Confirm** or **Release**.
 
 What is for the minimum of something we make moves on by a day every night, together with what is needed to make it, until somebody decides. Order and make all of it at once.
 
@@ -58,7 +58,7 @@ Agree on another day with the customer and change it with **Change Dates** on th
 | Too Early | It comes long before anything needs it. How many days that is, **HotERP Settings** says | Ask for a later day, or leave it |
 | Less Needed | Less would be enough. *Enough Would Be* says how much | Order less if you still can, or keep the rest |
 | Not Needed | Nothing needs it | Close or cancel it if you still can, or delete the draft |
-| Still a Draft | It should have been ordered or started by now, and nobody has confirmed, submitted or released it | Do so, or delete it |
+| Still a Draft | It should have been ordered or started by now, and nobody has confirmed, submitted or released it. A request that was submitted and not ordered yet is among them | Do so, or delete it. Order from a submitted request, or withdraw it |
 
 **Seen** hides the messages you have ticked, for everybody. One comes back when something of it changes, and *Still a Draft* after seven days in any case. **All Messages** has the hidden ones too.
 

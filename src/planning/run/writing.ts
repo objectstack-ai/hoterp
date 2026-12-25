@@ -127,12 +127,13 @@ const writePlan = async (run, input, plan) => {
     problem: item.problems.map(({ reason, items: named, work_orders }) => say(run, reason, { items: codes(named) ?? '', work_orders: work_orders.map((id) => workOrders.get(id).order_number).join(', ') })).join('\\n') || null,
   }));
 
-  // Rule 261: a message that was seen is hidden until something of it changes, and *still a draft* for seven days at most. A line of a draft can get another item.
+  // Rule 261: a message that was seen is hidden until something of it changes, and *still a draft* until the seventh day after, by days where the company is: the run of the night is earlier in the day than whoever pressed *Seen*. A line of a draft can get another item.
   const SEEN_BY = ['item', 'warehouse', 'quantity', 'wanted_quantity', 'rests_on_day', 'rests_on_wanted'];
   // Somebody can mark it after it was read here and before it is written. So one that changes is written as not seen, also when it was not.
+  const daysSince = (moment) => (Date.parse(input.today) - Date.parse(dayOf(moment))) / 86_400_000;
   const seenNoMore = (old, values) => {
     const same = SEEN_BY.every((field) => plain(field, old[field]) === plain(field, values[field]));
-    return same && !(old.seen_at && values.kind === 'still_a_draft' && Date.now() - new Date(old.seen_at) > 7 * 86_400_000) ? {} : { seen_by: null, seen_at: null };
+    return same && !(old.seen_at && values.kind === 'still_a_draft' && daysSince(old.seen_at) >= 7) ? {} : { seen_by: null, seen_at: null };
   };
   const key = (row, ...fields) => fields.map((field) => plain(field, row[field])).join('|');
   const { places, leftOut } = placesIn(input.warehouses.filter(({ active }) => active), input.settings.main_warehouse);
