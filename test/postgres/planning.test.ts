@@ -25,6 +25,8 @@ describe('planning with two servers and several people at once', () => {
     const item = { base_unit: UNITS.piece, decimals: 0 };
     steering = (await room.create('masterData', 'erp_item', { ...item, code: 'STEER', name: 'How the calculation goes' })).id;
     const planned = Array.from({ length: ITEMS }, (_, i) => ({ ...item, code: `N${String(i).padStart(3, '0')}`, name: `Nut ${i}`, planned_by: 'need', get_it_by: 'buying' }));
+    // Every ten minutes a job looks whether anybody has asked for a plan since two o'clock, and asks for one itself if not. So one is asked for before anything is planned by need.
+    await plan(1);
     for (let i = 0; i < ITEMS; i += 20) await Promise.all(planned.slice(i, i + 20).map((values) => room.create('masterData', 'erp_item', values)));
   });
   beforeEach(async () => {

@@ -98,7 +98,7 @@ export function costTellers({ model, tell, between, chance, pick, slip, on, does
     });
   };
   const tellReversal = () => {
-    const wanted = model.costs.entries().filter(({ reversedOn }) => reversedOn === null || slip(0.25));
+    const wanted = model.costs.entries().filter(({ reversedOn }) => reversedOn === null || slip(0.4));
     if (wanted.length === 0) return;
     const { id, date } = pick(wanted);
     tell({ do: 'reverse cost entry', entry: id, date: slip(0.12) ? addDays(date, -1) : chance(0.3) ? date : today(), by: slip(0.05) ? 'accounts' : 'accounts manager' });
