@@ -3,7 +3,7 @@ import { day } from '../../fixtures/stock-company';
 import { openBilling, type Billing } from './acts';
 
 /**
- * The examples that docs/stages/03/examples.md got on 25 December, as far as they are about bills to customers: EX-03-161 to 174. Those of payments and of suppliers' bills are tested where these are.
+ * The examples that docs/stages/03/examples.md got on 25 December, as far as they are about bills to customers: EX-03-161 to 174, 178, 180, 182 and 185. Those of payments and of suppliers' bills are tested where these are.
  * EX-03-165 is in test/roles/bills.test.ts, and what the form shows by EX-03-163 is in test/browser/sales-bills.spec.ts.
  */
 describe('Bills to customers, agreed later', () => {
@@ -52,6 +52,101 @@ describe('Bills to customers, agreed later', () => {
     expect(said).toContainEqual([[2], 180, day(60)]);
   });
 
+  it('EX-03-180 a bill that is written by hand takes the terms of the customer, whatever order its lines name, and they can be changed', async () => {
+    const [thirty, sixty] = [office.idOf(await office.terms('30 days', 30)), office.idOf(await office.terms('60 days', 60))];
+    await office.write('erp_customer', { id: office.idOf('NORTH'), payment_terms: thirty });
+    const order = await office.draftOrder('sales', { with: 'NORTH', lines: [{ item: 'DESK', quantity: 1, price: 180 }] });
+    await patch('erp_sales_order', order.id, { payment_terms: sixty }, 'sales');
+    await office.did('sales', 'confirm', order);
+    await office.delivered(order.lines[0], 1);
+    // What the button makes takes those of the order, and the customer's for goods without one.
+    await office.receive('MAIN', [{ item: 'DESK', quantity: 2 }]);
+    const movement = await office.issue('MAIN', [{ item: 'DESK', quantity: 2 }], { customer: office.idOf('NORTH') });
+    for (const [answer, after] of [[office.bill(order), 60], [office.press('erp_stock_movement', 'erp_bill_sold_goods', movement.id, 'accounts'), 30]] as const) {
+      const [made] = await office.made(answer);
+      expect(dated((await office.head(made)).due_date)).toBe(day(after));
+      await well(office.call('accounts', 'DELETE', `/data/erp_sales_bill/${made.id}`));
+    }
+    const bill = await office.draftSalesBill({ lines: [{ order_line: order.lines[0], quantity: 1 }] });
+    const says = async () => {
+      const { payment_terms, due_date } = await office.head(bill);
+      return [payment_terms, dated(due_date)];
+    };
+    expect(await says()).toEqual([thirty, day(30)]);
+    await well(office.editBill(bill, { payment_terms: sixty }));
+    expect(await says()).toEqual([sixty, day(60)]);
+    await office.posted(bill);
+    expect((await office.openItems()).map(({ due_date }) => dated(due_date))).toEqual([day(60)]);
+  });
+
+  it('rule 60: what is settled outside makes one draft, whatever terms the orders have', async () => {
+    const terms = [office.idOf(await office.terms('30 days', 30)), office.idOf(await office.terms('60 days', 60))];
+    const lines: string[] = [];
+    for (const payment_terms of terms) {
+      const order = await office.draftOrder('sales', { with: 'NORTH', lines: [{ item: 'DESK', quantity: 1, price: 180 }] });
+      await patch('erp_sales_order', order.id, { payment_terms }, 'sales');
+      await office.did('sales', 'confirm', order);
+      await office.delivered(order.lines[0], 1);
+      lines.push(order.lines[0]);
+    }
+    const drafts = await office.made(office.settle(lines));
+    expect(drafts).toHaveLength(1);
+    expect(await office.head(drafts[0])).toMatchObject({ kind: 'settled_outside', due_date: null });
+    expect(await office.sums(drafts[0])).toEqual([360, 0, 360]);
+    await office.posted(drafts[0], 'accountsManager');
+    expect(await office.owes()).toBe(0);
+  });
+
+  it('rule 51: a quantity that does not come out is refused as the line is saved, and by Post when a program wrote it', async () => {
+    const order = await office.ordered({ lines: [{ item: 'ASSEMBLY', quantity: 5, price: 40 }] });
+    await office.delivered(order.lines[0], 5);
+    const bill = await office.draftSalesBill({ lines: [{ order_line: order.lines[0], quantity: 1.5 }] });
+    const [line] = await office.billLines(bill);
+    expect(await office.editBillLine(line.id, { quantity: 1.234 })).toMatchObject({ ok: false, message: 'Line 1: 1.234 of ASSEMBLY has more decimals than the 2 this item is kept in.' });
+    await office.write('erp_sales_bill_line', { id: line.id, quantity: 1.234 });
+    expect(await office.postBill(bill)).toMatchObject({ ok: false, message: 'Line 1: 1.234 of ASSEMBLY has more decimals than the 2 this item is kept in.' });
+    await office.write('erp_sales_bill_line', { id: line.id, quantity: 1.5 });
+    await office.posted(bill);
+  });
+
+  it('EX-03-178 new terms on a reopened order', async () => {
+    const [thirty, sixty] = [office.idOf(await office.terms('30 days', 30)), office.idOf(await office.terms('60 days', 60))];
+    const order = await office.draftOrder('sales', { with: 'NORTH', lines: [{ item: 'DESK', quantity: 10, price: 180 }] });
+    await patch('erp_sales_order', order.id, { payment_terms: thirty }, 'sales');
+    await office.did('sales', 'confirm', order);
+    await office.delivered(order.lines[0], 10);
+    await office.did('sales', 'reopen', order);
+    await patch('erp_sales_order', order.id, { payment_terms: sixty }, 'sales');
+    await office.editOrderLine('sales', order.lines[0], { price: 170 });
+    const passedOver = await office.bill(order);
+    expect(passedOver).toMatchObject({ ok: false, code: 'NOTHING_TO_BILL' });
+    expect(passedOver.message).toContain(order.number);
+    await office.did('sales', 'close', order);
+    const [bill] = await office.made(office.bill(order));
+    expect(await office.lines(bill)).toEqual([[10, 'H87', 180, 1800]]);
+    expect(dated((await office.head(bill)).due_date)).toBe(day(60));
+  });
+
+  it('EX-03-185 back to a tax rate that is not in use any more', async () => {
+    const [twenty, ten] = [office.idOf(await office.rate(20)), office.idOf(await office.rate(10))];
+    const choose = (line: string, tax_rate: string) => office.call('sales', 'PATCH', `/data/erp_sales_order_line/${line}`, { tax_rate });
+    const orders = [];
+    for (const confirmedAgain of [false, true]) {
+      const order = await office.ordered({ lines: [{ item: 'DESK', quantity: 1, price: 180, tax_rate: twenty }] });
+      if (confirmedAgain) {
+        await office.did('sales', 'reopen', order);
+        await well(choose(order.lines[0], ten));
+        await office.did('sales', 'confirm', order);
+      }
+      orders.push(order);
+    }
+    await patch('erp_tax_rate', twenty, { active: false });
+    for (const order of orders) await office.did('sales', 'reopen', order);
+    await well(choose(orders[0].lines[0], ten));
+    await well(choose(orders[0].lines[0], twenty));
+    expect(await choose(orders[1].lines[0], twenty)).toMatchObject({ status: 409, message: '20 percent is inactive. Choose another tax rate.' });
+  });
+
   describe('EX-03-163 the currency of a bill made by hand', () => {
     beforeEach(async () => {
       await office.write('erp_customer', { id: office.idOf('SOUTH'), currency: 'JPY' });
@@ -96,7 +191,10 @@ describe('Bills to customers, agreed later', () => {
       // The customer who is there is chosen again in the form.
       await well(office.editBill(bill, { customer: office.idOf('NORTH'), currency: 'USD' }));
       expect(await says(bill)).toEqual(['JPY', 4500, 30]);
-      expect(await office.editBill(bill, { customer: office.idOf('SOUTH'), currency: 'USD' })).toMatchObject({ ok: false, status: 400 });
+      const stays = { ok: false, status: 400, message: 'This bill has lines in JPY, so its currency stays. Make a new bill for another currency.' };
+      expect(await office.editBill(bill, { customer: office.idOf('SOUTH'), currency: 'USD' })).toMatchObject(stays);
+      // Nobody is sent for an exchange rate that would not help.
+      expect(await office.editBill(bill, { currency: 'CHF' })).toMatchObject(stays);
     });
 
     it('goes with the customer while there is no line, also when a form empties it', async () => {
@@ -156,6 +254,48 @@ describe('Bills to customers, agreed later', () => {
       await office.reversed(first);
       await office.posted(await opening('INV-0931'), 'accountsManager');
       expect(await office.owes()).toBe(100);
+    });
+  });
+
+  describe('rule 60: an import brings opening documents only', () => {
+    const row = (reference: string, amount: number, date = day(-3)) => `NORTH,${reference},Opening,${date},,USD,${amount},`;
+    const drafts = async () => (await office.rows('erp_sales_bill')).map(({ kind, reference, total, bill_date }) => [kind, reference, Number(total), dated(bill_date)]).sort();
+
+    it('changes the draft that has the number, in whatever letters', async () => {
+      expect(await openings([row('Inv-7a', 700)])).toEqual([]);
+      expect(await openings([row(' inv-7A ', 800, day(-2))])).toEqual([]);
+      expect(await drafts()).toEqual([['opening', 'INV-7A', 800, day(-2)]]);
+      // One that was entered by hand.
+      await office.draftSalesBill({ kind: 'opening', opening_amount: 5, reference: 'inv-8', bill_date: day(-3) }, 'accountsManager');
+      expect(await openings([row('INV-8', 50)])).toEqual([]);
+      expect(await drafts()).toEqual([['opening', 'INV-7A', 800, day(-2)], ['opening', 'INV-8', 50, day(-3)]]);
+    });
+
+    it.each(['INV-9', 'inv-9 '])('EX-03-182 is not stopped by an ordinary draft with the reference "%s", and leaves it as it is', async (reference) => {
+      const bill = await office.draftSalesBill({ reference, bill_date: day(-1), lines: [{ price: 77 }] });
+      const before = await office.head(bill);
+      expect(await openings([row('INV-9', 1200)])).toEqual([]);
+      expect(await office.head(bill)).toEqual(before);
+      expect(await drafts()).toEqual([['bill', before.reference, 77, day(-1)], ['opening', 'INV-9', 1200, day(-3)]]);
+    });
+
+    it('refuses a row for a number that two drafts have, and changes neither', async () => {
+      for (const reference of ['INV-13', 'inv-13 ']) await office.draftSalesBill({ kind: 'opening', opening_amount: 5, reference, bill_date: day(-3) }, 'accountsManager');
+      expect(await openings([row('INV-13', 50), row('INV-14', 10)])).toEqual([[1, expect.stringContaining('(Customer + Reference + Kind) matches more than one record')]]);
+      expect(await drafts()).toEqual([['opening', 'INV-13', 5, day(-3)], ['opening', 'INV-13', 5, day(-3)], ['opening', 'INV-14', 10, day(-3)]]);
+    });
+
+    it('refuses a row without a date, a new one and one for a draft', async () => {
+      const refused = [[1, expect.stringContaining('The row has no bill date.')]];
+      expect(await openings([row('INV-11', 10, '')])).toEqual(refused);
+      expect(await openings([row('INV-11', 10)])).toEqual([]);
+      expect(await openings([row('INV-11', 20, '')])).toEqual(refused);
+      expect(await drafts()).toEqual([['opening', 'INV-11', 10, day(-3)]]);
+    });
+
+    it('EX-03-182 writes neither of two rows with one number, and names both', async () => {
+      expect((await openings([row('INV-12', 10), row('inv-12', 20)])).map(([number]: [number]) => number)).toEqual([1, 2]);
+      expect(await drafts()).toEqual([]);
     });
   });
 
