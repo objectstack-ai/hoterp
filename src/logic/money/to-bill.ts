@@ -4,13 +4,13 @@ import { fromWhole, whole } from '../quantities.js';
 /**
  * *To bill* and *to credit* of a goods line: *Words used here* and rules 51, 58 and 72 of docs/stages/03/design.md.
  *
- * Both stand on the line, because a list compares no two columns. So whatever writes one of the quantities that they come from writes them too: posting and reversing goods, and Confirm, Reopen, Close
+ * They stand on the line, because a list compares no two columns. So whatever writes one of the quantities that they come from writes them too: posting and reversing goods, and Confirm, Reopen, Close
  * and Cancel, because *open* follows those.
  *
  * `lastConfirmed` answers the same as the text `LAST_CONFIRMED` of src/money/to-bill.ts, which the hook of a bill's line still needs. test/shared-code.test.ts holds the two together.
  */
 
-/** For the line of an order, as it will be. */
+/** For the line of an order, as it will be. *Billed, not here* (rule 70) is on a purchase order only: all that was billed and has not come, whether it is still open or not. */
 export const toBillOn = (line: Omit<Row, 'id'>) => {
   const of = (field: string) => whole(line[field] ?? 0);
   const net = of('delivered_quantity') - of('returned_quantity');
@@ -19,6 +19,7 @@ export const toBillOn = (line: Omit<Row, 'id'>) => {
   return {
     to_bill_quantity: fromWhole(Math.max(0, net - of('billed_quantity'))),
     to_credit_quantity: fromWhole(Math.max(0, of('billed_quantity') - net - coming)),
+    ...('purchase_order' in line ? { not_here_quantity: fromWhole(Math.max(0, of('billed_quantity') - net)) } : {}),
   };
 };
 
@@ -26,8 +27,8 @@ export const toBillOn = (line: Omit<Row, 'id'>) => {
 export const plainToBill = (line: Omit<Row, 'id'>, movement: Omit<Row, 'id'>) => {
   const customer = (movement.reason === 'sale' && movement.customer) || null;
   const supplier = (movement.reason === 'purchase' && movement.supplier) || null;
-  const left = whole(line.base_quantity ?? 0) - whole(line.billed_quantity ?? 0);
-  return { customer, supplier, to_bill_quantity: movement.status === 'posted' && (customer || supplier) ? fromWhole(Math.max(0, left)) : 0 };
+  const left = (movement.status === 'posted' ? whole(line.base_quantity ?? 0) : 0) - whole(line.billed_quantity ?? 0);
+  return { customer, supplier, to_bill_quantity: customer || supplier ? fromWhole(Math.max(0, left)) : 0, not_here_quantity: supplier ? fromWhole(Math.max(0, -left)) : 0 };
 };
 
 /**

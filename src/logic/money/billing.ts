@@ -3,22 +3,22 @@ import type { ActionContext } from '@objectstack/spec/ui';
 import type { Side } from '../../objects/money.js';
 import { rowsOf, type Ctx, type Row } from '../context.js';
 import { decimalsOf } from '../currencies.js';
-import { dayOf, dayText } from '../days.js';
+import { dayOf } from '../days.js';
 import { PURCHASE_ORDER, SALES_ORDER } from '../drafts.js';
 import { companyCurrency, organizationOf } from '../exchange-rates.js';
-import { findPrices } from '../orders/pricing.js';
 import { baseQuantity, fromWhole, whole } from '../quantities.js';
 import { byId, compare, inChunks, rowsById } from '../records.js';
 import { refuseAll, type Finding } from '../refusals.js';
 import { unitsOf } from '../requests/requests.js';
 import { amountOnBill, priceInUnit } from './amounts.js';
 import { rowsNaming } from './goods-days.js';
+import { pricesOfPlain } from './plain-prices.js';
 import { taxesOn, writeTaxRows } from './tax-rows.js';
 import { lastConfirmed, plainToBill, toBillOn } from './to-bill.js';
 
 /**
- * **Bill**: rule 51 of docs/stages/03/design.md, for bills to customers, and *Settled Outside* of rule 60. One function for both sides: what `SIDES` says is all that differs so far. What only a
- * supplier's bill needs comes with card 6 (rule 69).
+ * **Bill**: rule 51 of docs/stages/03/design.md, for bills to customers, and *Settled Outside* of rule 60. One function for both sides: what `SIDES` says is nearly all that
+ * differs.
  *
  * Nothing is held meanwhile. Two people who press at the same moment get two drafts of the same goods, and Post stops the second (rule 52).
  */
@@ -113,10 +113,11 @@ const insertBill = async (ctx: Ctx, object: string, values: Record<string, unkno
 /**
  * Makes drafts of what is to bill on these goods lines, less what drafts hold already: one for each customer or supplier and currency, of 500 lines at most. The payment terms are those of the
  * order, and those of the customer or supplier where the order has none or there is no order (rule 54). A customer gets a draft for each set of terms. One paper of a supplier may be for orders
- * with different terms: then the draft has the supplier's (rule 69).
+ * with different terms: then the draft has the supplier's (rule 69). `atMost` has how much of an order line is wanted, in its base unit as a whole number, where that is not everything: from a
+ * receipt only what it brought.
  */
 export const proposeBills = async (
-  ctx: Ctx, side: Side, { orderLines = [], movementLines = [] }: { orderLines?: string[]; movementLines?: string[] }, { kind = 'bill', note = null }: { kind?: 'bill' | 'settled_outside'; note?: string | null } = {},
+  ctx: Ctx, side: Side, { orderLines = [], movementLines = [], atMost = new Map() }: { orderLines?: string[]; movementLines?: string[]; atMost?: Map<string, number> }, { kind = 'bill', note = null }: { kind?: 'bill' | 'settled_outside'; note?: string | null } = {},
 ): Promise<Proposed> => {
   const { object, field: bill_field, party: whose, order: order_object, order_field, reason, by_terms } = SIDES[side];
   const ofOrders = [...(await rowsById(ctx, `${order_object}_line`, orderLines)).values()].map((line) => lastConfirmed(line));
@@ -130,7 +131,7 @@ export const proposeBills = async (
   let currencyOfCompany: string | null | undefined;
   const currencyOf = async (party: Row): Promise<string> => {
     if (party.currency) return party.currency;
-    currencyOfCompany ??= await companyCurrency(ctx, organizationOf(ctx as Parameters<typeof organizationOf>[0]));
+    currencyOfCompany ??= await companyCurrency(ctx, organizationOf(ctx));
     if (!currencyOfCompany) throw { code: 'CURRENCY_MISSING', params: { party: party.code } };
     return currencyOfCompany;
   };
@@ -140,7 +141,7 @@ export const proposeBills = async (
     const { quantity = 0, drafts = [] } = held.get(line.id) ?? {};
     const open = whole(toBill) - quantity;
     const why = wrong(false) || (whole(toBill) <= 0 ? 'nothing_open' : open <= 0 ? 'drafts' : wrong(true));
-    lines.push({ line, field, document: from.order_number ?? from.movement_number, from, quantity: open, why, drafts });
+    lines.push({ line, field, document: from.order_number ?? from.movement_number, from, quantity: Math.min(open, atMost.get(line.id) ?? open), why, drafts });
   };
   for (const line of ofOrders) {
     const order = orders.get(line[order_field])!;
@@ -180,21 +181,18 @@ export const proposeBills = async (
           [field]: line.id, item: line.item, base_unit: item.base_unit!, ...said, base_quantity: fromWhole(one.quantity), amount: null,
           ...(ofOrder
             ? {
-                description: line.description ?? null, discount: Number(line.discount ?? 0), tax_rate: line.tax_rate ?? null,
+                description: line.description ?? null, discount: Number(line.discount ?? 0),
+                // Only what is settled outside can be of an order from before orders had tax: then the rate of a new line (*Upgrading*).
+                tax_rate: line.tax_rate ?? (one.from.total_with_tax == null ? party.tax_rate || item.tax_rate : null) ?? null,
                 price: line.price == null || holds == null ? null : priceInUnit(Number(line.price), holds, said.base_units_per_unit),
               }
             : { discount: 0, tax_rate: party.tax_rate || item.tax_rate || null, price: null }),
         },
       });
     });
-    // Rule 28 for goods without an order, with the date of their movement.
-    const dates = new Map<string, BillLine[]>();
-    for (const one of all.filter(({ field }) => field === 'movement_line')) {
-      const date = dayText(one.from.movement_date);
-      dates.set(date, [...(dates.get(date) ?? []), one.values]);
-    }
-    for (const [order_date, some] of dates)
-      (await findPrices(ctx, order_object, { [whose]: party.id, currency, order_date }, some)).forEach((price, i) => { some[i].price = price; });
+    const plain = all.filter(({ field }) => field === 'movement_line');
+    const prices = await pricesOfPlain(ctx, side, { party: party.id, currency }, plain.map(({ line, from, values }) => ({ moved: line, movement_date: from.movement_date, values })));
+    plain.forEach(({ values }, i) => { values.price = prices[i]; });
     for (const { values } of all) values.amount = amountOnBill(values, currency);
     going.set(key, all);
   }
@@ -219,9 +217,9 @@ export const proposeBills = async (
 };
 
 /**
- * What the dialog of the button shows, and for a list what became of each ticked row. `rowOf` answers the id of the row that a goods line belongs to. Refuses when there is no draft.
+ * What the dialog of the button shows, and for a list what became of each ticked row. `rowOf` answers the id of the row that a goods line belongs to, or of several. Refuses when there is no draft.
  */
-export const answerBills = async (ctx: Pick<ActionContext, 'text'>, { drafts, lines }: Proposed, ticked: string[], rowOf: (line: Row) => string) => {
+export const answerBills = async (ctx: Pick<ActionContext, 'text'>, { drafts, lines }: Proposed, ticked: string[], rowOf: (line: Row) => string | string[]) => {
   const left = lines.filter(({ why }) => why);
   const documentsFor = (reason: Why) => listed(left.filter(({ why }) => why === reason).map(({ document }) => document));
   const onOthers = listed(left.filter(({ why }) => why === 'drafts').flatMap((line) => line.drafts));
@@ -234,7 +232,7 @@ export const answerBills = async (ctx: Pick<ActionContext, 'text'>, { drafts, li
   const succeeded: string[] = [];
   const failed: { id: string; message: string }[] = [];
   for (const id of ticked) {
-    const own = lines.filter(({ line }) => rowOf(line) === id);
+    const own = lines.filter(({ line }) => [rowOf(line)].flat().includes(id));
     if (own.some(({ why }) => !why)) {
       succeeded.push(id);
       continue;
