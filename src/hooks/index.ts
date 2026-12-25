@@ -41,3 +41,5 @@ export { KeepReportWithDraft } from './production-report.hook.js';
 export { KeepMainWarehouse, KeepPlanningPlace } from './planning-places.hook.js';
 export { KeepPlannedQuantities, TellPlannedPlaces } from './planned-item.hook.js';
 export { WriteSentencesOfRun } from './planning-run.hook.js';
+export { KeepInspectionPlan, KeepInspectionPlanCheck, RoomForInspectionPlanCheck } from './inspection-plan.hook.js';
+export { FillInInspectionCheck } from './inspection-check.hook.js';

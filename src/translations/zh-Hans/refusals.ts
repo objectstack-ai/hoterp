@@ -3,6 +3,7 @@ import { MAINTENANCE_REFUSALS } from './maintenance-refusals.js';
 import { MAKING_REFUSALS } from './making-refusals.js';
 import { MORE, ORDER_REFUSALS } from './order-refusals.js';
 import { PLANNING_REFUSALS } from './planning-refusals.js';
+import { QUALITY_REFUSALS } from './quality-refusals.js';
 import { REQUEST_REFUSALS } from './request-refusals.js';
 
 type Declared = ReturnType<typeof refusals<RefusalCode>>;
@@ -12,7 +13,8 @@ export type Translated = {
 
 /**
  * The refusals of `src/posting/refusals.ts` in Simplified Chinese, each written once; those of stage 2 are in `order-refusals.ts` and
- * `request-refusals.ts`, those of stage 4 in `making-refusals.ts` and those of maintenance in `maintenance-refusals.ts`. `{{reason}}` is left out: a body passes the
+ * `request-refusals.ts`, those of stage 4 in `making-refusals.ts`, those of maintenance in `maintenance-refusals.ts` and those of inspections and
+ * held goods in `quality-refusals.ts`. `{{reason}}` is left out: a body passes the
  * English label of the reason, so the sentence says which kind of reason it is instead.
  */
 const REFUSALS: Translated = {
@@ -75,6 +77,17 @@ const REFUSALS: Translated = {
     reasons: {
       item: { message: '{{warehouse}} 的 {{item}} 库存不足：需要 {{asked}}，现有 {{on_hand}}。' },
       batch: { message: '{{warehouse}} 的 {{item}} 批次 {{batch}} 库存不足：需要 {{asked}}，现有 {{on_hand}}。' },
+      waiting: { message: '{{warehouse}} 的 {{item}} 库存不足：需要 {{asked}}，现有 {{on_hand}}，其中 {{waiting}} 待检（{{inspections}}，请联系 {{ask}}）。' },
+      waiting_batch: { message: '{{warehouse}} 的 {{item}} 批次 {{batch}} 库存不足：需要 {{asked}}，现有 {{on_hand}}，其中 {{waiting}} 待检（{{inspections}}，请联系 {{ask}}）。' },
+      held: { message: '{{warehouse}} 的 {{item}} 库存不足：需要 {{asked}}，现有 {{on_hand}}，其中 {{held}} 已扣留（{{holds}}，请联系 {{ask}}）。' },
+      held_batch: { message: '{{warehouse}} 的 {{item}} 批次 {{batch}} 库存不足：需要 {{asked}}，现有 {{on_hand}}，其中 {{held}} 已扣留（{{holds}}，请联系 {{ask}}）。' },
+      waiting_and_held: {
+        message: '{{warehouse}} 的 {{item}} 库存不足：需要 {{asked}}，现有 {{on_hand}}，其中 {{waiting}} 待检（{{inspections}}），{{held}} 已扣留（{{holds}}）。请联系 {{ask}}。',
+      },
+      waiting_and_held_batch: {
+        message:
+          '{{warehouse}} 的 {{item}} 批次 {{batch}} 库存不足：需要 {{asked}}，现有 {{on_hand}}，其中 {{waiting}} 待检（{{inspections}}），{{held}} 已扣留（{{holds}}）。请联系 {{ask}}。',
+      },
       more: MORE,
     },
   },
@@ -174,6 +187,7 @@ const REFUSALS: Translated = {
       issue: { message: '明细行不能移到另一张领料单或退料单。请在这里删除，再到那张单据添加。' },
       job: { message: '明细行不能移到另一张工单。请在这里删除，再到那张工单添加。' },
       plan: { message: '明细行不能移到另一个计划。请在这里删除，再到那个计划添加。' },
+      inspection: { message: '检验项目不能移到另一张检验单。' },
     },
   },
   WAREHOUSE_STAYS: { message: '{{document}} 已填写盘点数量，不能更换仓库。请为另一个仓库新建盘点单。' },
@@ -217,6 +231,7 @@ const REFUSALS: Translated = {
   ...MAKING_REFUSALS,
   ...MAINTENANCE_REFUSALS,
   ...PLANNING_REFUSALS,
+  ...QUALITY_REFUSALS,
 };
 
 /** What an action or a hook refuses, by the codes it declares, so that a code added there needs its sentence only here. */

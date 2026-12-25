@@ -23,6 +23,11 @@ import { trade } from './orders/trade.js';
 import { plan } from './plan.js';
 import { planningOfTheCompany } from './planning/company.js';
 import { postedStock } from './posted-stock.js';
+import { blockedBatches } from './quality/blocked-batches.js';
+import { qualityOfTheCompany } from './quality/company.js';
+import { heldGoods } from './quality/holds.js';
+import { inspectionsOfTheCompany } from './quality/inspections.js';
+import { inspectionPlans } from './quality/plans.js';
 import { reorderLevels } from './reorder-levels.js';
 import { settings } from './settings.js';
 
@@ -31,7 +36,7 @@ import { settings } from './settings.js';
  * alphabet. The posted documents come before the drafts: they have the first numbers, and the drafts get the next ones. They were bought and
  * sold at the prices before them. The orders that wait come after them, in the order of the work: orders, goods, returns.
  * What is made follows, for the same reason: work centers and bills, orders, issues, reports.
- * Machines and their maintenance follow, for the same reason, and what is planned of all this comes last.
+ * Machines and their maintenance follow, for the same reason, then what is inspected and held of all this, and what is planned of it comes last.
  * Each boot inserts a row that is missing and leaves one that exists as it is.
  */
 export const demoCompany: Seed[] = [
@@ -58,6 +63,11 @@ export const demoCompany: Seed[] = [
   ...standstills,
   ...maintenanceParts,
   ...maintenanceOfTheCompany,
+  ...inspectionPlans,
+  ...inspectionsOfTheCompany,
+  ...heldGoods,
+  ...blockedBatches,
+  ...qualityOfTheCompany,
   ...planningOfTheCompany,
 ];
 

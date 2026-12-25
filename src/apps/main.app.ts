@@ -17,6 +17,8 @@ const HOTERP_ICON =
 
 // A dashboard is not hidden by itself: the overviews are for whoever reads orders, and those are the ones who see what is free.
 const readsOrders = ['erp_see_free_stock'];
+/** The clerks, whoever plans, buys, sells or makes, and quality: everybody but an employee. */
+const readsInspections = "current_user.can('erp_inspection', 'read')";
 
 const mainApp: UI.App = {
   name: 'erp_app',
@@ -32,6 +34,8 @@ const mainApp: UI.App = {
     { item: 'nav_sales_home', visible: P`'erp_sales' in current_user.positions` },
     { item: 'nav_purchasing_home', visible: P`'erp_purchasing' in current_user.positions` },
     { item: 'nav_maintenance_home', visible: P`'erp_technician' in current_user.positions || 'erp_maintenance_manager' in current_user.positions` },
+    { item: 'nav_quality_home', visible: P`'erp_quality_manager' in current_user.positions` },
+    { item: 'nav_to_inspect', visible: P`'erp_inspector' in current_user.positions` },
   ],
   navigation: [
     { id: 'nav_home', type: 'dashboard', dashboardName: 'erp_stock_home', label: 'Home', icon: 'house' },
@@ -202,6 +206,23 @@ const mainApp: UI.App = {
           { id: 'nav_parts_taken_by_job', reportName: 'erp_parts_taken_by_job', label: 'Parts Taken by Job' },
           { id: 'nav_parts_brought_back_by_job', reportName: 'erp_parts_brought_back_by_job', label: 'Parts Brought Back by Job' },
         ].map((entry) => ({ ...entry, type: 'report' as const, icon: 'chart-column', visible: "current_user.can('erp_stock_movement', 'read')" })),
+      ],
+    },
+    {
+      id: 'nav_quality',
+      type: 'group',
+      label: 'Quality',
+      icon: 'badge-check',
+      children: [
+        // A dashboard and a report are not hidden by themselves from who may not read what they show.
+        { id: 'nav_quality_home', type: 'dashboard', dashboardName: 'erp_quality_home', label: 'Overview', icon: 'layout-dashboard', visible: readsInspections },
+        { id: 'nav_to_inspect', type: 'object', objectName: 'erp_inspection', viewName: 'to_inspect', label: 'To Inspect', icon: 'list-checks' },
+        { id: 'nav_inspections', type: 'object', objectName: 'erp_inspection', label: 'Inspections', icon: 'search-check' },
+        { id: 'nav_held_goods', type: 'object', objectName: 'erp_hold', viewName: 'open', label: 'Held Goods', icon: 'octagon-pause' },
+        { id: 'nav_blocked_batches', type: 'object', objectName: 'erp_batch', viewName: 'blocked', label: 'Blocked Batches', icon: 'ban', visible: readsInspections },
+        { id: 'nav_inspection_plans', type: 'object', objectName: 'erp_inspection_plan', label: 'Inspection Plans', icon: 'clipboard-list' },
+        { id: 'nav_supplier_quality', type: 'report', reportName: 'erp_supplier_quality', label: 'Supplier Quality', icon: 'chart-column', visible: readsInspections },
+        { id: 'nav_hold_reasons', type: 'report', reportName: 'erp_hold_reasons', label: 'Reasons', icon: 'chart-column', visible: readsInspections },
       ],
     },
     {

@@ -18,3 +18,4 @@ export { ProductionReportDataset, WorkOrderDataset, WorkOrderMaterialDataset, Wo
 export { EquipmentStandstillDataset } from './equipment-standstill.dataset.js';
 export { MaintenanceCostDataset, MaintenanceJobDataset } from './maintenance-job.dataset.js';
 export { PartsBroughtBackDataset, PartsTakenDataset } from './maintenance-parts.dataset.js';
+export { HoldDataset, InspectionDataset } from './quality.dataset.js';

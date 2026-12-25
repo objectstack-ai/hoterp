@@ -13,7 +13,7 @@ export const Warehouse = ObjectSchema.create({
   highlightFields: ['code', 'name', 'keeper', 'active'],
   searchableFields: ['code', 'name'],
   relatedLists: [
-    { list: 'erp_stock_balance', columns: ['item', 'item_code', 'batch', 'on_hand', 'expires_on'] },
+    { list: 'erp_stock_balance', columns: ['item', 'item_code', 'batch', 'on_hand', 'waiting', 'held', 'expires_on'] },
     { list: 'erp_stock_ledger', columns: ['source_document_number', 'ledger_date', 'quantity', 'item', 'item_code', 'batch', 'reason'] },
     'erp_reorder_level',
     'erp_reserved_beyond_notice',
