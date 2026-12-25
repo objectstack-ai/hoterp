@@ -39,8 +39,9 @@ return ctx.api.transaction(async () => {
   const { order, materials, operations } = now;
   const document = order.order_number;
   const byHand = materials.filter((material) => material.how_taken === 'by_hand' && issuedHere(material, operations) && whole(material.still_needed_quantity) > 0);
-  if (!byHand.length) throw { code: 'NOTHING_TO_ISSUE', reason: 'nothing_needed', params: { document } };
   const items = await itemsOf(materials);
+  const toSend = goesWithSend(materials, operations, items);
+  if (!byHand.length) throw { code: 'NOTHING_TO_ISSUE', ...(toSend.length ? { reason: 'sent', params: { document, items: listOf(toSend) } } : { reason: 'nothing_needed', params: { document } }) };
   const warehouses = await byId('erp_warehouse', byHand.map(({ warehouse }) => warehouse), ['code']);
 
   // What drafts hold: those of this order on their materials, those of others in full. Drafts for a finished or cancelled order hold nothing.
@@ -94,6 +95,7 @@ return ctx.api.transaction(async () => {
   if (!made.size) {
     const reasons = [
       ...(missing.size ? [{ reason: 'missing', params: { document, items: listOf([...missing]) } }] : []),
+      ...(toSend.length ? [{ reason: 'sent', params: { document, items: listOf(toSend) } }] : []),
       ...(holding.size ? [{ reason: 'drafts', params: { document, drafts: listOf([...holding].sort()) } }] : []),
       ...['waiting', 'held', 'blocked'].flatMap((reason) => {
         const goods = [...lacking.values()].filter((kept) => kept[reason]);
@@ -104,9 +106,11 @@ return ctx.api.transaction(async () => {
     throw reasons.length === 1 ? { code: 'NOTHING_TO_ISSUE', ...reasons[0] } : { code: 'NOTHING_TO_ISSUE', reasons, params: { document } };
   }
   const issues = await makeDrafts('issue', order, made);
+  const outcome = [...(uncovered.length ? ['partly', ...(lacking.size ? ['aside'] : [])] : []), ...(toSend.length ? ['sent'] : [])].join('_and_');
   return {
     id: issues[0].id, issues: issues.map(({ issue_number }) => issue_number).join(', '),
-    ...(uncovered.length ? { outcome: lacking.size ? 'partly_and_aside' : 'partly', missing: listOf(uncovered.map(({ item, warehouse, quantity }) => item + ' ' + quantity + ' (' + warehouse + ')')) } : {}),
+    ...(outcome ? { outcome } : {}), ...(toSend.length ? { sent: listOf(toSend) } : {}),
+    ...(uncovered.length ? { missing: listOf(uncovered.map(({ item, warehouse, quantity }) => item + ' ' + quantity + ' (' + warehouse + ')')) } : {}),
     ...(lacking.size ? { aside: listOf([...lacking.values()].map((kept) => kept.item + ' @ ' + kept.warehouse + ' (' + numbersOfAside(kept) + ')')) } : {}),
   };
 }, { require: true });
@@ -246,7 +250,8 @@ return ctx.api.transaction(async () => {
       const ids = new Map();
       for (const { id: added, ...material } of book.added) ids.set(added, (await ctx.api.object('erp_work_order_material').insert({ ...material, work_order: issue.work_order })).id);
       await updateAll('erp_work_order_material', book.changes());
-      await writeNumbers(issue.work_order, { operations: await sentChanges(now), order: { last_posted_on: today, ...(ids.size ? { last_line_number: last } : {}) } });
+      const sent = await sentChanges(now);
+      await writeNumbers(issue.work_order, { operations: sent, order: { last_posted_on: today, ...(ids.size ? { last_line_number: last } : {}) } }, { operations: book.outside() });
       const changed = lines.flatMap(({ line, material, base_units_per_unit, base_quantity }) => {
         const same = Number(line.base_units_per_unit) === base_units_per_unit && Number(line.base_quantity) === base_quantity;
         return same && line.material ? [] : [{ same, id: line.id, material: ids.get(material.id) || material.id, base_units_per_unit, base_quantity }];
@@ -312,7 +317,8 @@ return ctx.api.transaction(async () => {
   let reversal;
   const write = async () => {
     await updateAll('erp_work_order_material', book.changes());
-    await writeNumbers(work_order, { operations: await sentChanges(now), order: { last_posted_on: today } });
+    const sent = await sentChanges(now);
+    await writeNumbers(work_order, { operations: sent, order: { last_posted_on: today } }, { operations: book.outside() });
     const { note, last_line_number, work_order_operation, pieces_quantity, base_unit } = original;
     reversal = await Issue.insert({
       status: 'reversal', reverses: id, kind, work_order, warehouse, issue_date: date, note, last_line_number, work_order_operation, pieces_quantity, base_unit,
@@ -350,6 +356,12 @@ export const IssueMaterials = defineAction({
     partly: 'Draft issues are made: {{ result.issues }}. This much is not in the stock, is reserved, or is on other drafts: {{ result.missing }}.',
     partly_and_aside:
       'Draft issues are made: {{ result.issues }}. This much is missing: {{ result.missing }}. Not usable now, because it waits for inspection, is held or is of a blocked batch: {{ result.aside }}.',
+    // Rule 274 of docs/stages/05/design.md. sent: 'HANGER (20 Coat)'
+    sent: 'Draft issues are made: {{ result.issues }}. These go to a supplier, so use Send on the operation: {{ result.sent }}.',
+    partly_and_sent:
+      'Draft issues are made: {{ result.issues }}. This much is not in the stock, is reserved, or is on other drafts: {{ result.missing }}. These go to a supplier, so use Send on the operation: {{ result.sent }}.',
+    partly_and_aside_and_sent:
+      'Draft issues are made: {{ result.issues }}. This much is missing: {{ result.missing }}. Not usable now, because it waits for inspection, is held or is of a blocked batch: {{ result.aside }}. These go to a supplier, so use Send on the operation: {{ result.sent }}.',
   },
   onSuccess: { navigate: '/apps/app.objectstack.hoterp/erp_material_issue/record/${result.id}' },
   ai: {

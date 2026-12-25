@@ -14,6 +14,8 @@ piece. It stays an operation of the work order, between the ones before and afte
 Enter what you buy as an [item](./erp_stock_master_data.md) whose **Kind** is *Service*, such as *COATING*. Its base unit has to be that of the product: whoever counts frames in
 pieces buys the coating by the piece as well. If the supplier charges by weight or by the hour, work out the price for one piece.
 
+Once an activated bill of materials or a work order names the service, its base unit, its decimals and its **Kind** cannot change any more. For another unit enter a new item.
+
 ## On a Bill of Materials
 
 1. Open the draft, and on the operation choose the **Service**.
@@ -46,4 +48,5 @@ choose another work center or service, the supplier is looked up again, unless y
 
 ## Where You Find It
 
-**Outside Work** is in the menu under **Purchasing** and under **Production**. It shows the outside operations of released work orders. The work that a supplier does is not in **To Do**.
+**Outside Work** is in the menu under **Purchasing** and under **Production**. It shows the outside operations of released work orders. The work that a supplier does is not in **To Do**. **Supplier's Name** on an operation is
+for everybody who sees work orders, also without seeing suppliers. A supplier that is renamed keeps the old name there until the order is released again.

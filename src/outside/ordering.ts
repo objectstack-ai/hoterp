@@ -23,7 +23,10 @@ export const ON_ORDER_REFUSALS = [] satisfies RefusalCode[];
  * - `forOutside(line)`: whether the line is one for outside work. It is one of a service and has a warehouse all the same.
  * - `refuseOutsideLine({ order, line, item, open }, outside)`: what Confirm asks of such a line. `open` is what will be open on it, a whole number.
  * - `refuseReceived(purchase_order)`: Cancel, while a receipt in force names a line for outside work.
- * - `writeOnOrder(outside)`: *on order* of these operations, from the purchase order lines as they are written by then.
+ * - `writeOnOrder(outside)`: *on order* and *expected on* of these operations, from the purchase order lines as they are written by then, and what `numbersOf` works out
+ *   from them. Change Dates calls it too, which changes no quantity.
+ *
+ * Whoever needs `ORDER_NUMBERS` puts it into this text. On a receipt it stands before those of receiving.ts, which then have it.
  */
 export const ON_ORDER = `
 const takeOutside = async (purchase_orders) => ({ operations: new Map() });
@@ -31,6 +34,13 @@ const forOutside = (line) => false;
 const refuseOutsideLine = async ({ order, line, item, open }, outside) => {};
 const refuseReceived = async (purchase_order) => {};
 const writeOnOrder = async (outside) => {};
+`;
+
+/** Of Copy of a purchase order. */
+export const COPIED_REFUSALS = [] satisfies RefusalCode[];
+/** Rule 272: `copiedLines(original, lines)`: the lines that a copy gets, and in `answer` what Copy says of the others, with the outcome `without_outside_work`. */
+export const COPIED_LINES = `
+const copiedLines = (original, lines) => ({ kept: lines, answer: {} });
 `;
 
 /** Of the hooks of a work order and its operations, and of *Load Bill of Materials*. */

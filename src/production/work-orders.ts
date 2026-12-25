@@ -111,6 +111,10 @@ export type Operation = Record<string, unknown> & {
   good_quantity: number;
   scrapped_quantity: number;
   minutes_reported: number;
+  /** Of an outside operation: *Part 5B* of docs/stages/05/design.md. */
+  service?: string | null;
+  on_order_quantity?: number;
+  sent_quantity?: number;
 };
 
 export const WORK_ORDER_REFUSALS = ['DOCUMENT_NOT_FOUND', 'WORK_ORDER_NOT_RELEASED'] satisfies RefusalCode[];

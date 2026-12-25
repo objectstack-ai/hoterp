@@ -30,7 +30,7 @@ export const SENT_REASONS = {
 export const OUTSIDE_REFUSALS = {
   // 271: while a supplier has the work
   OUTSIDE_WORK_STAYS: {
-    message: '{{operation}} of {{document}} keeps its service and its supplier, because these purchase orders are for it: {{purchase_orders}}. Close them, or delete the drafts, first.',
+    message: '{{operation}} of {{document}} keeps its service and its supplier, because these purchase orders are for it: {{purchase_orders}}. Confirm or close them, or delete the drafts, first.',
     status: 409,
     params: ['document', 'operation', 'purchase_orders', 'pieces', 'supplier'],
     reasons: {
@@ -45,7 +45,10 @@ export const OUTSIDE_REFUSALS = {
     params: ['line', 'item', 'other_item', 'operation', 'order', 'supplier', 'document'],
     reasons: {
       in_the_house: { message: 'Line {{line}}: {{operation}} of {{order}} names no service, so it is done in the house. Delete the line, or choose another operation.' },
-      other_supplier: { message: 'Line {{line}}: {{operation}} of {{order}} is done by {{supplier}}, and {{document}} goes to somebody else. Delete the line, or change the supplier on the work order.' },
+      other_supplier: {
+        message:
+          'Line {{line}}: {{operation}} of {{order}} is done by {{supplier}}, and {{document}} goes to somebody else. Delete the line, or set it to what was received. Or change the supplier on the work order.',
+      },
       other_unit: { message: 'Line {{line}}: {{item}} for {{operation}} of {{order}} is ordered in its base unit, one for each piece.' },
       finished: { message: 'Line {{line}}: {{order}} is finished. Set the quantity to what has been received, or reopen the work order.' },
       cancelled: { message: 'Line {{line}}: {{order}} is cancelled. Set the quantity to what has been received, or delete the line.' },
@@ -56,6 +59,13 @@ export const OUTSIDE_REFUSALS = {
     message: 'Line {{line}} of {{document}} has been confirmed, so it stays for the same operation. Lower its quantity instead, and add a line for the other one.',
     status: 409,
     params: ['document', 'line'],
+  },
+
+  // 272: Copy of a purchase order that has nothing else
+  ONLY_OUTSIDE_WORK: {
+    message: '{{document}} orders outside work only, and that is not copied. Use Order Outside Work on the work orders.',
+    status: 409,
+    params: ['document'],
   },
 
   // 273: Order Outside Work when no draft comes out. One line for each reason. operations: 'WO-000012 · 20 Coat, WO-000013 · 20 Coat'

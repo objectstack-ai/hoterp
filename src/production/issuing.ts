@@ -1,3 +1,4 @@
+import type { OrderChanges } from './order-numbers.js';
 import type { Material, Operation, WorkOrder } from './work-orders.js';
 
 /**
@@ -49,6 +50,8 @@ export interface Book {
   move(material: Material, batch: string | null, quantity: { issued?: number; returned?: number }): void;
   /** What has changed on the materials that the order had, for `updateAll`. */
   changes(): (Partial<Material> & { id: string })[];
+  /** What changes on the outside operations, for `writeNumbers`: whether there is something to send follows the materials, and other numbers what was sent. */
+  outside(): OrderChanges['operations'];
   /** The materials that were added, each with an `id` that is only good in here. */
   added: Material[];
 }
@@ -120,6 +123,7 @@ const bookOf = ({ order, materials: before, operations }, items, usedOfBatch = n
       if (batch) batches.set(batchKey(material.id, batch), usedOf(material, batch) + issued - returned);
       changed.set(material.id, { ...changed.get(material.id), ...now, ...follows, id: material.id });
     },
+    outside: () => (operations.some(({ service }) => service) ? numbersOf({ order, operations, materials, decimals }).operations : []),
     changes: () => [...changed.values()].filter(({ id }) => !added.some((one) => one.id === id)),
   };
 };

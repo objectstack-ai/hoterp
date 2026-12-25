@@ -27,7 +27,7 @@ export const MaterialIssue = ObjectSchema.create({
     '*',
   ],
   fieldGroups: [
-    { key: 'issue', label: 'Issue or Return', fields: ['issue_number', 'status', 'kind', 'work_order', 'issue_date', 'warehouse', 'work_order_operation', 'pieces_quantity', 'reverses', 'posted_at', 'note'] },
+    { key: 'issue', label: 'Issue or Return', fields: ['issue_number', 'status', 'kind', 'work_order', 'issue_date', 'warehouse', 'work_order_operation', 'pieces_quantity', 'supplier_name', 'supplier_address', 'purchase_orders', 'reverses', 'posted_at', 'note'] },
     {
       key: 'lines',
       label: 'Lines',
@@ -92,6 +92,13 @@ export const MaterialIssue = ObjectSchema.create({
       min: 0,
       visibleWhen: P`has(record.work_order_operation) && record.work_order_operation != null`,
     },
+    // Three texts for the shipping note: whoever posts an issue need not read suppliers or purchase orders. Written when it is saved, and again when it is posted.
+    supplier_name: { type: 'text', label: 'Supplier', maxLength: 255, readonly: true, visibleWhen: P`has(record.supplier_name) && record.supplier_name != null` },
+    supplier_address: {
+      type: 'textarea', label: 'Goes To', maxLength: 1000, readonly: true, inlineHelpText: "The supplier's delivery address, or else its billing address.",
+      visibleWhen: P`has(record.supplier_address) && record.supplier_address != null`,
+    },
+    purchase_orders: { type: 'text', label: 'Purchase Orders', maxLength: 255, readonly: true, visibleWhen: P`has(record.purchase_orders) && record.purchase_orders != null` },
     base_unit: storedBaseUnit,
     note: { type: 'textarea', label: 'Note', maxLength: 2000 },
     reverses: {

@@ -40,11 +40,41 @@ describe('Outside work before its later cards', () => {
       expect(await shows('outside_not_needed', by), by).toEqual([]);
     }
     expect(await shows('to_do', 'production')).toEqual([10]);
+    // 12 sent and 20 on order, and then nothing left to do: what follows from it is worked out in test/outside/numbers.test.ts, and written here beneath the app.
     const { id: coat } = await room.operation(id, 20);
-    await write('erp_work_order_operation', { id: coat, sent_quantity: 12, on_order_quantity: 20 });
-    expect(await shows('outside_at_supplier', 'purchasing')).toEqual([20]);
-    await write('erp_work_order_operation', { id: coat, left_to_do_quantity: 0 });
+    await write('erp_work_order_operation', { id: coat, sent_quantity: 12, on_order_quantity: 20, at_supplier_quantity: 12, to_order_quantity: 0, to_send_quantity: 0, something_to_send: false });
+    for (const [view, shown] of [['outside_to_order', []], ['outside_to_send', []], ['outside_at_supplier', [20]], ['outside_not_needed', []]] as const) expect(await shows(view, 'purchasing'), view).toEqual(shown);
+    await write('erp_work_order_operation', { id: coat, not_needed_quantity: 20 });
     expect(await shows('outside_not_needed', 'purchasing')).toEqual([20]);
+  });
+
+  // docs/stages/05/design.md, *Objects*: they are written by everything that writes *ready*, *left to do* or *still needed*, and nobody touches the operation itself.
+  it('a report of another operation writes what is to be ordered and sent, and so do Reopen and Release', async () => {
+    const { id } = await room.usualOrder(20, 0);
+    const kept = async () => {
+      const { to_order_quantity, to_send_quantity, something_to_send } = await room.operation(id, 20);
+      return [Number(to_order_quantity), Number(to_send_quantity), something_to_send];
+    };
+    // HANGER is by hand and still needed, so there is something to send before a piece is welded.
+    expect(await kept()).toEqual([20, 0, true]);
+    await room.good(room.report(id, 10, 12));
+    expect(await kept()).toEqual([20, 12, true]);
+    await room.good(room.reopen(id));
+    expect(await kept()).toEqual([0, 0, false]);
+    await room.good(room.call('production', 'PATCH', `/data/erp_work_order/${id}`, { quantity: 15 }));
+    await room.good(room.release(id));
+    expect(await kept()).toEqual([15, 12, true]);
+    await room.workAddsUp();
+  });
+
+  it('EX-05-96 b the quantity of an order that was never released says what is not needed of its purchase orders', async () => {
+    const { id } = await room.draftWorkOrder({ product: 'FRAME', quantity: 20 });
+    await write('erp_work_order_operation', { id: (await room.operation(id, 20)).id, on_order_quantity: 20 });
+    const saved = async (quantity: number) => {
+      await room.good(room.call('production', 'PATCH', `/data/erp_work_order/${id}`, { quantity }));
+      return Number((await room.operation(id, 20)).not_needed_quantity);
+    };
+    expect([await saved(15), await saved(25)]).toEqual([5, 0]);
   });
 
   it('nobody writes what is on order and what was sent, nor what a receipt has reported', async () => {

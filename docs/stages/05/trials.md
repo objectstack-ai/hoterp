@@ -109,7 +109,7 @@ The accepting above is a small action of the test that does what every accepting
 
 Measured on 2026-12-25 with ObjectStack `0.0.0-next-20261225025254`, Node 22 and PostgreSQL 16 on one machine of 4 processors, in the built app over HTTP
 with a user for each caller. The writes that are not built yet are probes in [`test/trials/outside/`](../../../test/trials/outside/probes.ts), put into the
-places that the skeleton leaves for them. `pnpm test:trials` runs all of it again. After every race the ledger, the balances and the numbers of the work orders
+places that the skeleton leaves for them. `pnpm test:trials` runs the races and the times again; the screens are `screens.spec.ts`, which Playwright runs with the configuration beside it. After every race the ledger, the balances and the numbers of the work orders
 were added up again, and all agreed.
 
 | Tried | Answer |
@@ -121,7 +121,7 @@ were added up again, and all agreed.
 | Another supplier for an operation beside a new line for it that is confirmed at once, 20 rounds | 16 times confirmed and the change refused, 4 times changed and Confirm refused; never both |
 | Reversal of a report beside the issue that sends its pieces, 20 rounds | 14 times sent and the reversal refused, 6 times the other way round; never both |
 | A receipt that reports two operations of one work order | posted by operation number, also when the later operation is the first line, with the scrap, the material of the second and the product; refused when the second has more pieces than the first passes on |
-| 8 such receipts of 2 + 2 at the same moment, 2 rounds | all 8 posted, in 6.1 and 6.4 s until the last was answered |
+| 8 such receipts, each with 2 good pieces of either operation, at the same moment, 2 rounds | all 8 posted, in 6.1 and 6.4 s until the last was answered |
 | The page of an operation with its purchase orders and issues | each is a tab with its number, on a computer and on a phone, for the stock clerk. Purchasing has the purchase orders and Production the issues, by their rights. On a phone an issue shows no pieces, and the section *Outside Work* is below the progress: for card 10 |
 
 Times at 1,000,000 ledger rows and 10,000 work orders, on PostgreSQL. Each receipt was posted three times. Every operation takes 5 materials.
@@ -139,7 +139,7 @@ The same receipts for 10 operations took 3.0 to 3.9 s while the test suite ran o
 
 **What a list may filter on.** A query can compare two fields: `left_to_do_quantity` greater than `on_order_quantity` answered the rows that the database counts, in
 less than 0.1 s. The filter of a list in the app cannot say it, because its value is a text, a number or a yes or no. A formula of the two fields is refused as a filter.
-So a list like *to order* needs a stored number, or that filter.
+So the design now keeps *to order*, *to send*, *at the supplier* and *not needed* on the operation (*Objects*), and each list compares one of them with zero.
 
 ## Not tried
 

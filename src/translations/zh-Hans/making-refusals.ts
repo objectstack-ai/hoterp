@@ -168,6 +168,7 @@ export const MAKING_REFUSALS = {
       nothing_needed: { message: '{{document}} 没有还需要手动领取的用料。' },
       missing: { message: '以下用料没有库存，或已为客户预留：{{items}}。' },
       drafts: { message: '现有的库存已全部列在这些草稿中：{{drafts}}。' },
+      sent: { message: '以下用料要发给供应商，请在工序上使用“发出”：{{items}}。' },
       waiting: { message: '以下用料待检：{{items}}（{{inspections}}）。' },
       held: { message: '以下用料已扣留：{{items}}（{{holds}}）。' },
       blocked: { message: '以下用料的批次已冻结：{{items}}（{{batches}}）。' },

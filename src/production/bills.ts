@@ -1,5 +1,5 @@
 import { outsideOnBill } from '../outside/operations.js';
-import { TAKEN_BY_HAND } from '../outside/sending.js';
+import { serviceNamed, TAKEN_BY_HAND } from '../outside/sending.js';
 import { QUANTITIES } from '../posting/quantities.js';
 import { UNIT_ENTERED } from '../posting/units-entered.js';
 
@@ -119,4 +119,4 @@ export const billLineAsSaved = `${QUANTITIES}${MATERIAL_QUANTITY}${UNIT_ENTERED}
  * on its fields, and what it says of all of them, such as two with one number and the mark of the last, is for Activate. The platform refuses to delete one that a
  * line names.
  */
-export const billOperationAsSaved = outsideOnBill;
+export const billOperationAsSaved = outsideOnBill + serviceNamed('erp_bill_of_materials_line');

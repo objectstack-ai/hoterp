@@ -15,9 +15,21 @@ export const TAKEN_BY_HAND = `
 const takenByHand = async (object, operation) => false;
 `;
 
-/** For Issue on a work order: `issuedHere(material, operations)`, whether it hands out this material, or Send does. */
+/**
+ * Rule 274, in the hook of an operation, behind what makes it an outside one, with `line` as a person saves it and `before` as it was: when a service is named where there was none, its
+ * materials that are taken *when reported* are set to *by hand*, but not those that rule 107 keeps. Not for a new operation that comes with its service.
+ */
+export const serviceNamed = (materials: 'erp_bill_of_materials_line' | 'erp_work_order_material') => `
+      // ${materials}: card 8 of stage 5
+`;
+
+/**
+ * For Issue on a work order: `issuedHere(material, operations)`, whether it hands out this material, or Send does, and `goesWithSend(materials, operations, items)`,
+ * the others that are still needed, as texts like 'HANGER (20 Coat)'. Issue names them in its answer and in its refusal (rule 112).
+ */
 export const ISSUED_HERE = `
 const issuedHere = (material, operations) => true;
+const goesWithSend = (materials, operations, items) => [];
 `;
 
 /** Of Post and Reverse of issues and returns, and of those of production reports. */
@@ -28,7 +40,8 @@ export const SENT_REFUSALS = [] satisfies RefusalCode[];
  * - `piecesToMove(issue, now)`: what Post of an issue or a return asks of its pieces. Answers them as a whole number: with some, a document may have no lines.
  * - `refusePiecesBack(issue, now)`: what Reverse of one asks.
  * - `refuseSentBefore(report, now)`: Reverse of the report of an operation, for the pieces that were sent for the next one. The counts are already without it.
- * - `sentChanges(now)`: what *sent* of the operations becomes, for `writeNumbers`. Called while the document's status is new and *processed* is on the operations.
+ * - `sentChanges(now)`: what *sent* and *at the supplier since* of the operations become, for `writeNumbers`. Called while the document's status is new and *processed*
+ *   is on the operations. ⛔ It puts them on the operations of `now` too, because `numbersOf` works out after it what follows from them.
  */
 export const SENT = `
 const piecesToMove = async (issue, now) => 0;

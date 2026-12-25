@@ -19,13 +19,21 @@ const comesAsPieces = (line) => false;
  * For Post and Reverse of a receipt, on its lines and the order lines they name:
  *
  * - `mayBeZero(line, order_line)`: whether a line without a quantity is one all the same, because its pieces were scrapped or it brings what is owed.
- * - `onlyTakesOwed(line, order_line)`: whether the line brings no pieces and only takes what is owed, so that its purchase order may be closed.
+ * - `onlyTakesOwed(line, order_line)`: whether the line brings no pieces and only takes what is owed, so that its purchase order may be closed. A line that names no order line
+ *   is asked too, with `order_line` undefined.
  * - `countsAsDelivered(line, order_line, quantity)`: what the line adds to *delivered*, a whole number: with *scrapped pieces are paid* those too.
  */
 export const RECEIVED_PIECES = `
 const mayBeZero = (line, order_line) => false;
 const onlyTakesOwed = (line, order_line) => false;
 const countsAsDelivered = (line, order_line, quantity) => quantity;
+`;
+
+/** Of Return on a receipt, and of Post of the return. */
+export const RETURNED_PIECES_REFUSALS = [] satisfies RefusalCode[];
+/** Rule 277: `refusePiecesReturned(line, order_line, item)`: a line for outside work is not sent back. Asked before what stage 2 says of a service. */
+export const RETURNED_PIECES = `
+const refusePiecesReturned = (line, order_line, item) => {};
 `;
 
 /** Of Post of a receipt, and of its reversal. */
@@ -37,18 +45,30 @@ export const RECEIVED_REFUSALS = [] satisfies RefusalCode[];
  *   the goods of the receipt. The lines of one work order go by operation number, and each counts what those before it bring and take.
  * - `writeReports(reports, balances, taken)`: in `check` of the posting routine, after the order lines: the reports, the numbers of the work orders, *on order*.
  * - `stampReports(reports, posted_at)`: gives them the time of the receipt.
+ * - `withReports(reports, answer)`: what Post answers. `answer` is that of the goods, with their `outcome`. A sentence of its own goes on `RECEIVED_OUTCOMES`, and its
+ *   Chinese into src/translations/zh-Hans/outside/receiving.ts.
+ *
+ * The checks of rules 114 to 118 are in src/actions/production-reports.action.ts, inside its texts. Once that file names functions (#338), a receipt calls the same.
  */
 export const RECEIVED = `
 const outsideReports = async (now, hold) => ({ rows: [], locks: [] });
 const writeReports = async (reports, balances, taken) => {};
 const stampReports = async (reports, posted_at) => {};
+const withReports = (reports, answer) => answer;
 `;
+/** What Post of a receipt says besides, by outcome. */
+export const RECEIVED_OUTCOMES: Record<string, string> = {};
 /** For Reverse of a receipt: the same, with `original`, its `lines`, `named` and `orders`. The reports go first, the last one posted first. */
 export const RECEIVED_BACK = `
 const outsideReportsBack = async (now) => ({ rows: [], locks: [] });
 const writeReportsBack = async (reports, balances, taken) => {};
 const stampReportsBack = async (reports, posted_at) => {};
 `;
+
+/** Of the hook of a production report. */
+export const REPORTED_BY_HAND_REFUSALS = [] satisfies RefusalCode[];
+/** Rule 277, of a report that a person saves, with its `operation` and `order`: one of an outside operation is made by a receipt only. */
+export const outsideOnReport = '';
 
 /** Of the buttons of an operation and of a report. */
 export const ONLY_RECEIVED_REFUSALS = [] satisfies RefusalCode[];

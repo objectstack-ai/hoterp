@@ -1,6 +1,6 @@
 import { outsideOnOrder, SUPPLIERS_NOW } from '../outside/operations.js';
 import { NAMED_OPERATIONS } from '../outside/ordering.js';
-import { TAKEN_BY_HAND } from '../outside/sending.js';
+import { serviceNamed, TAKEN_BY_HAND } from '../outside/sending.js';
 import { QUANTITIES } from '../posting/quantities.js';
 import { ORDER_NUMBERS } from './order-numbers.js';
 
@@ -90,9 +90,15 @@ export const orderAsSaved = `${QUANTITIES}${ORDER_NUMBERS}${DELETE_LINES}${NAMED
         const planned_quantity = plannedOf(material, order, decimals.get(material.item));
         if (planned_quantity !== Number(material.planned_quantity)) await Material.update({ id: material.id, planned_quantity });
       }
-      for (const operation of await Operation.find({ where: { work_order: id }, limit: 500 })) {
+      const operations = await Operation.find({ where: { work_order: id }, limit: 500 });
+      for (const operation of operations) {
+        const changes = {};
         const planned_minutes = plannedMinutesOf(operation, order);
-        if (planned_minutes !== Number(operation.planned_minutes)) await Operation.update({ id: operation.id, planned_minutes });
+        if (planned_minutes !== Number(operation.planned_minutes)) changes.planned_minutes = planned_minutes;
+        // Outside work that was ordered before the order was released: rule 278 of docs/stages/05/design.md.
+        const not_needed = operation.service ? notNeededOf(operation, order, reportedOf(operations)) : 0;
+        if (not_needed !== whole(operation.not_needed_quantity || 0)) changes.not_needed_quantity = fromWhole(not_needed);
+        if (Object.keys(changes).length) await Operation.update({ id: operation.id, ...changes });
       }
 `;
 
@@ -114,8 +120,8 @@ const fillOrder = async (order, { operations, materials }) => {
   const copies = new Map();
   const suppliers = await suppliersNow(operations);
   for (const { id, operation_number, name, work_center, setup_minutes, minutes, reported, instructions, bill_operation, service } of operations) {
-    const supplier = (service && suppliers.get(work_center)) || null;
-    const operation = { operation_number, name, work_center, setup_minutes, minutes, reported, instructions, bill_operation, service, supplier };
+    const { supplier, supplier_name } = (service && suppliers.get(work_center)) || { supplier: null, supplier_name: null };
+    const operation = { operation_number, name, work_center, setup_minutes, minutes, reported, instructions, bill_operation, service, supplier, supplier_name };
     const copy = await ctx.api.object('erp_work_order_operation').insert({
       ...operation, work_order: order.id, product: order.product, base_unit: order.base_unit, due_on: order.due_on ?? null, planned_minutes: plannedMinutesOf(operation, order),
     });
@@ -217,7 +223,7 @@ export const operationAsSaved = `${QUANTITIES}${ORDER_NUMBERS}${NAMED_OPERATIONS
       if (!deleted && (byPerson || !ctx.previous)) Object.assign(ctx.input, { product: order.product, base_unit: order.base_unit, due_on: order.due_on ?? null });
       if (!byPerson) return;
       if (deleted) await refuseNamedOperations(order, before);
-${outsideOnOrder}
+${outsideOnOrder}${serviceNamed('erp_work_order_material')}
       if (!deleted && Number(line.setup_minutes || 0) >= 0 && Number(line.minutes || 0) >= 0) ctx.input.planned_minutes = plannedMinutesOf(line, order);
       if (!order.first_released_at) return;
 

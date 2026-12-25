@@ -1,7 +1,7 @@
 import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
 import { ON_ORDER, ON_ORDER_REFUSALS } from '../outside/ordering.js';
-import { RECEIVED, RECEIVED_PIECES, RECEIVED_REFUSALS } from '../outside/receiving.js';
+import { RECEIVED, RECEIVED_OUTCOMES, RECEIVED_PIECES, RECEIVED_REFUSALS, RETURNED_PIECES, RETURNED_PIECES_REFUSALS } from '../outside/receiving.js';
 import { DELIVERY, PURCHASE_ORDER, PURCHASE_RECEIPT, SALES_ORDER } from '../posting/drafts.js';
 import { LINE_CHECKS, LINE_REFUSALS } from '../posting/lines.js';
 import { MOVING } from '../posting/moving.js';
@@ -123,7 +123,8 @@ const refuseReturn = async (moved, orders, named, date) => {
     if (kind === 'return' || status !== 'posted') throw { code: 'NOTHING_TO_RETURN', reason: 'not_posted', params: { document: original } };
     if (line.item !== one.item || (line.batch || null) !== (one.batch || null)) throw { code: 'RETURN_NAMES_NO_LINE', reason: 'item', params };
     if (line.order_line !== one.order_line) throw { code: 'RETURN_NAMES_NO_LINE', params };
-    if (item.kind === 'service') refuseLine(line, item, 'SERVICE_NOT_RETURNED');
+${kind === 'receipt' ? `    refusePiecesReturned(line, named.get(line.order_line), item);
+` : ''}    if (item.kind === 'service') refuseLine(line, item, 'SERVICE_NOT_RETURNED');
     if (date < dayOnly(dated)) throw { code: 'RETURNED_TOO_EARLY', params: { original, original_date: dayOnly(dated) } };
     const order = orders.get(named.get(line.order_line)[DOC.order_field]);
     if (line.replacement_wanted && order.status !== 'confirmed') refuseLine(line, item, 'NO_REPLACEMENT', { order: order.order_number });
@@ -255,7 +256,7 @@ ${kind === 'receipt' ? `  const taken = await takeHeldLines(checked, { stays: is
   for (const { line, base_units_per_unit, base_quantity } of checked)
     if (whole(line.base_units_per_unit) !== whole(base_units_per_unit) || whole(line.base_quantity) !== whole(base_quantity))
       await Line.update({ id: line.id, base_units_per_unit, base_quantity });
-  return postedAnswer(overtaken, inspections.length);
+  return ${kind === 'receipt' ? 'withReports(reports, await postedAnswer(overtaken, inspections.length))' : 'postedAnswer(overtaken, inspections.length)'};
 }, { require: true });
 `;
 
@@ -276,7 +277,7 @@ const POST_REFUSALS = [
   'NO_REPLACEMENT',
   ...LINE_REFUSALS,
 ] satisfies RefusalCode[];
-const bodyOf = (kind: GoodsKind) => postingBody(LINE_CHECKS + MOVING + (kind === 'receipt' ? REQUESTED_OF_CLOSED + QUALITY_LOCKS + HELD_LINES + ON_ORDER + RECEIVED_PIECES + RECEIVED : '') + MAKE_INSPECTIONS + WHAT_IS_INSPECTED + post(kind));
+const bodyOf = (kind: GoodsKind) => postingBody(LINE_CHECKS + MOVING + (kind === 'receipt' ? REQUESTED_OF_CLOSED + QUALITY_LOCKS + HELD_LINES + ON_ORDER + RETURNED_PIECES + RECEIVED_PIECES + RECEIVED : '') + MAKE_INSPECTIONS + WHAT_IS_INSPECTED + post(kind));
 
 /** Sales posts a delivery that has only services. */
 export const PostDelivery = defineAction({
@@ -325,6 +326,7 @@ export const PostReceipt = defineAction({
     count_again:
       '{{ record.receipt_number }} is posted. What it moved may already have been part of a count, so count these again: {{ result.count_again }}.',
     ...toInspectMessages('receipt_number'),
+    ...RECEIVED_OUTCOMES,
   },
   refreshAfter: true,
   ai: {
@@ -333,6 +335,6 @@ export const PostReceipt = defineAction({
     description:
       'Posts a draft receipt or a return: changes what is on hand, writes the stock ledger, and changes what is open on the order. It cannot be edited afterwards, only reversed. When it answers `count_again`, the goods it names have to be counted again. `to_inspect` is the number of lines whose goods nobody can use before they are inspected.',
   },
-  refusals: refusals(...POST_REFUSALS, 'HELD_LINE_STAYS', 'HELD_GOODS_GONE', ...ON_ORDER_REFUSALS, ...RECEIVED_REFUSALS),
+  refusals: refusals(...POST_REFUSALS, 'HELD_LINE_STAYS', 'HELD_GOODS_GONE', ...ON_ORDER_REFUSALS, ...RECEIVED_REFUSALS, ...RETURNED_PIECES_REFUSALS),
   body: bodyOf('receipt'),
 });

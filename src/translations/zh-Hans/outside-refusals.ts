@@ -20,7 +20,7 @@ export const SENT_REASONS = {
 /** The refusals of `src/posting/outside-refusals.ts` in Simplified Chinese. `refusals.ts` beside it puts them together with those of the stages before. */
 export const OUTSIDE_REFUSALS = {
   OUTSIDE_WORK_STAYS: {
-    message: '{{document}} 的 {{operation}} 不能改服务和供应商，因为这些采购订单正在为它订购：{{purchase_orders}}。请先关闭这些订单，或删除其中的草稿。',
+    message: '{{document}} 的 {{operation}} 不能改服务和供应商，因为这些采购订单正在为它订购：{{purchase_orders}}。请先确认或关闭这些订单，或删除其中的草稿。',
     reasons: { at_supplier: { message: '{{document}} 的 {{operation}} 不能改服务和供应商，因为还有 {{pieces}} 件在 {{supplier}} 处。请先收货或退回。' } },
   },
 
@@ -28,7 +28,7 @@ export const OUTSIDE_REFUSALS = {
     message: '第 {{line}} 行：{{order}} 的 {{operation}} 需要 {{other_item}}，而这一行订的是 {{item}}。请重新选择工序。',
     reasons: {
       in_the_house: { message: '第 {{line}} 行：{{order}} 的 {{operation}} 没有指定服务，在厂内完成。请删除这一行，或选择其他工序。' },
-      other_supplier: { message: '第 {{line}} 行：{{order}} 的 {{operation}} 由 {{supplier}} 完成，而 {{document}} 发给了另一家供应商。请删除这一行，或在工单上修改供应商。' },
+      other_supplier: { message: '第 {{line}} 行：{{order}} 的 {{operation}} 由 {{supplier}} 完成，而 {{document}} 发给了另一家供应商。请删除这一行，或把数量改为已收数量；也可以在工单上修改供应商。' },
       other_unit: { message: '第 {{line}} 行：为 {{order}} 的 {{operation}} 订购 {{item}} 时，要使用它的基本单位，每件订一个。' },
       finished: { message: '第 {{line}} 行：{{order}} 已完工。请把数量改为已收数量，或重新打开工单。' },
       cancelled: { message: '第 {{line}} 行：{{order}} 已取消。请把数量改为已收数量，或删除这一行。' },
@@ -36,6 +36,8 @@ export const OUTSIDE_REFUSALS = {
     },
   },
   LINE_KEEPS_OPERATION: { message: '{{document}} 的第 {{line}} 行已经确认过，对应的工序不能再改。请减少它的数量，再为另一道工序添加一行。' },
+
+  ONLY_OUTSIDE_WORK: { message: '{{document}} 只订购了外协工作，不能复制。请在工单上使用“订购外协”。' },
 
   NO_OUTSIDE_WORK_TO_ORDER: {
     message: '没有订购任何外协工作。',

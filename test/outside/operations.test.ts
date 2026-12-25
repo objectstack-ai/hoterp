@@ -107,6 +107,57 @@ describe('An outside operation', () => {
     expect(await supplierOf(id)).toBe('Bright Coating');
   });
 
+  it('EX-05-98 another work center takes its own supplier along, also when it has none', async () => {
+    const { id: galvanising } = await room.create('production', 'erp_work_center', { code: 'GALVANISING', name: 'Galvanising' });
+    const { id } = await room.draftWorkOrder({ product: 'FRAME', quantity: 20 });
+    const [oak, coater] = [room.idOf('Oak Works'), room.idOf('COATER')];
+    const after = async (values: Record<string, unknown>) => {
+      await room.good(room.change(id, 20, values));
+      return supplierOf(id);
+    };
+    expect([await after({ supplier: oak }), await after({ work_center: galvanising })]).toEqual(['Oak Works', null]);
+    expect(await room.release(id)).toMatchObject(refused('WORK_ORDER_NOT_READY', expect.stringContaining('20 Coat is done outside. Choose its supplier.')));
+    expect([await after({ supplier: oak }), await after({ work_center: coater }), await after({ work_center: galvanising, supplier: oak })]).toEqual(['Oak Works', 'Bright Coating', 'Oak Works']);
+  });
+
+  // EX-05-105, except the issue, which is another card
+  it('keeps the name of its supplier, for those who read no suppliers, and Release writes it again', async () => {
+    const { id } = await room.usualOrder();
+    const nameOf = async (number = 20) => (await room.operation(id, number)).supplier_name;
+    expect([await nameOf(), await nameOf(10)]).toEqual(['Bright Coating', null]);
+    await room.good(room.call('masterData', 'PATCH', `/data/erp_supplier/${room.idOf('Bright Coating')}`, { name: 'Brighter' }));
+    expect(await nameOf()).toBe('Bright Coating');
+    await room.good(room.reopen(id));
+    await room.good(room.release(id));
+    expect(await nameOf()).toBe('Brighter');
+    await room.good(room.reopen(id));
+    await room.good(room.change(id, 20, { supplier: room.idOf('Oak Works') }));
+    expect(await nameOf()).toBe('Oak Works');
+    await room.good(room.change(id, 20, { service: null }));
+    expect(await nameOf()).toBeNull();
+  });
+
+  it('EX-05-100 a service keeps its unit, decimals and kind once an activated bill or a work order names it', async () => {
+    const named = await item({ code: code() });
+    const { id: bill } = await room.frameBill({ service: named.id });
+    const drafts = await item({ code: code() });
+    const { id: draft } = await room.frameBill({ service: drafts.id });
+    await room.good(room.activate(bill));
+    const change = (id: string, values: Record<string, unknown>) => patch('erp_item', id, values, 'masterData');
+    const other = [{ base_unit: UNITS.kilogram }, { decimals: 2 }, { kind: 'stock' }];
+    const kept = async (id: string) => {
+      for (const values of other) expect(await change(id, values), JSON.stringify(values)).toMatchObject(stays(expect.stringContaining('bill of materials or a work order')));
+    };
+    await kept(named.id);
+    expect(await change(drafts.id, other[0])).toMatchObject({ ok: true });
+    expect(await room.activate(draft)).toMatchObject(refused('BILL_NOT_ACTIVATED', expect.stringContaining('has another base unit than FRAME')));
+    // On a work order, whatever its state. No bill names this one.
+    const typed = await item({ code: code() });
+    const { id } = await room.draftWorkOrder({ product: 'FRAME', quantity: 20 });
+    await room.good(room.change(id, 20, { service: typed.id }));
+    await kept(typed.id);
+  });
+
   it('EX-05-47 a work center that gets another supplier changes no order that is there, and Copy looks it up again', async () => {
     const { id } = await room.usualOrder();
     await room.good(patch('erp_work_center', room.idOf('COATER'), { supplier: room.idOf('Oak Works') }));
@@ -127,10 +178,12 @@ describe('An outside operation', () => {
     const { id, number } = await room.usualOrder();
     const order = await orderedFrom('Bright Coating', id, { quantity: 20 });
     await room.good(room.reopen(id));
-    const held = stays(`20 Coat of ${number} keeps its service and its supplier, because these purchase orders are for it: ${order.order_number}. Close them, or delete the drafts, first.`);
+    const held = stays(`20 Coat of ${number} keeps its service and its supplier, because these purchase orders are for it: ${order.order_number}. Confirm or close them, or delete the drafts, first.`);
     for (const values of [{ supplier: room.idOf('Oak Works') }, { service: null }, { work_center: room.idOf('JOINER'), service: room.idOf('DRAWER WORK') }]) expect(await room.change(id, 20, values)).toMatchObject(held);
     // Anything else about it can be changed.
     expect(await room.change(id, 20, { instructions: 'White' })).toMatchObject({ ok: true });
+    // Another work center alone takes its supplier along, so it is one of them.
+    expect(await room.change(id, 20, { work_center: room.idOf('JOINER') })).toMatchObject(held);
     await room.good(room.call('purchasing', 'DELETE', `/data/erp_purchase_order/${order.id}`));
     expect(await room.change(id, 20, { supplier: room.idOf('Oak Works') })).toMatchObject({ ok: true });
   });
@@ -145,18 +198,28 @@ describe('An outside operation', () => {
     expect(await room.change(id, 20, { supplier: room.idOf('Oak Works') })).toMatchObject({ ok: true });
   });
 
+  it.each(['closed', 'cancelled'])('a %s purchase order lets go of them', async (status) => {
+    const { id } = await room.usualOrder();
+    await orderedFrom('Bright Coating', id, { quantity: 20, open_quantity: 0 }, status);
+    await room.good(room.reopen(id));
+    expect(await room.change(id, 20, { supplier: room.idOf('Oak Works') })).toMatchObject({ ok: true });
+  });
+
   it('EX-05-84 pieces that are at the supplier keep them too', async () => {
     const { id, number } = await room.usualOrder();
     await room.good(room.reopen(id));
-    // 12 sent, 5 received: only what was sent is written here, beneath the app.
+    // 12 sent, 5 received, written beneath the app: what came back is not at the supplier any more.
     const { id: coat } = await room.operation(id, 20);
-    const sent = (sent_quantity: number) => room.stack.kernel.getService<any>('objectql').update('erp_work_order_operation', { id: coat, sent_quantity }, { context: { isSystem: true } });
-    await sent(7);
-    expect(await room.change(id, 20, { supplier: room.idOf('Oak Works') })).toMatchObject(
-      stays(`20 Coat of ${number} keeps its service and its supplier, because 7 pieces are at BRIGHT COATING. Receive them or bring them back first.`),
-    );
-    await sent(0);
+    const there = (sent_quantity: number, good_quantity: number, scrapped_quantity: number) =>
+      room.stack.kernel.getService<any>('objectql').update('erp_work_order_operation', { id: coat, sent_quantity, good_quantity, scrapped_quantity }, { context: { isSystem: true } });
+    await there(12, 4, 1);
+    for (const values of [{ supplier: room.idOf('Oak Works') }, { work_center: room.idOf('JOINER') }])
+      expect(await room.change(id, 20, values)).toMatchObject(
+        stays(`20 Coat of ${number} keeps its service and its supplier, because 7 pieces are at BRIGHT COATING. Receive them or bring them back first.`),
+      );
+    await there(5, 4, 1);
     expect(await room.change(id, 20, { supplier: room.idOf('Oak Works') })).toMatchObject({ ok: true });
+    await there(0, 0, 0);
   });
 
   it('EX-05-85 the service is emptied on one order, and the work is reported here', async () => {

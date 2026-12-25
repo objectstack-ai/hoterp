@@ -4,7 +4,7 @@ import { runShop } from '../../outside/shop';
 
 const WAREHOUSE = 'volume-w1';
 
-// How long a receipt of outside work takes on the loaded ledger, and what the lists may filter on. The writes are the probes'. The target is that of
+// How long a receipt of outside work takes on the loaded ledger, and what the lists take. The writes are the probes'. The target is that of
 // docs/stages/05/design.md; what came out is in docs/stages/05/trials.md.
 describe('outside work at 1,000,000 ledger rows and 10,000 work orders', () => {
   let room: Awaited<ReturnType<typeof runShop>>;
@@ -56,18 +56,18 @@ describe('outside work at 1,000,000 ledger rows and 10,000 work orders', () => {
     expect(answer, answer.message).toMatchObject({ ok: true });
   }, 300_000);
 
-  it('what a list may filter on', async () => {
-    const [{ count }] = await room.app.database.query<{ count: string }>('select count(*) from erp_work_order_operation where left_to_do_quantity > on_order_quantity');
-    console.log(`more left to do than on order, by the database: ${count}`);
+  it('the lists of Outside Work', async () => {
     const asks: Record<string, object> = {
-      'the four lists': { $and: [{ service: { $ne: null } }, { released: true }, { left_to_do_quantity: { $gt: 0 } }] },
-      'a field against a field': { left_to_do_quantity: { $gt: { $field: 'on_order_quantity' } } },
-      'a formula of two fields': { probe_to_order: { $gt: 0 } },
+      'to order': { to_order_quantity: { $gt: 0 } },
+      'to send': { something_to_send: true },
+      'at the supplier': { at_supplier_quantity: { $gt: 0 } },
+      'not needed any more': { not_needed_quantity: { $gt: 0 } },
     };
     for (const [what, filter] of Object.entries(asks)) {
       const start = performance.now();
-      const answer = await room.call('production', 'GET', `/data/erp_work_order_operation?limit=50&count=true&filter=${encodeURIComponent(JSON.stringify(filter))}`);
-      console.log(`${what}: ${Math.round(performance.now() - start)} ms, ${answer.ok ? `${answer.data.total} rows` : `${answer.status} ${answer.code} ${answer.message}`}`);
+      const answer = await room.call('production', 'GET', `/data/erp_work_order_operation?limit=50&count=true&sort=supplier_name&filter=${encodeURIComponent(JSON.stringify({ $and: [{ service: { $ne: null } }, filter] }))}`);
+      expect(answer, `${what}: ${answer.message}`).toMatchObject({ ok: true });
+      console.log(`${what}: ${Math.round(performance.now() - start)} ms, ${answer.data.total} rows`);
     }
   });
 });

@@ -20,8 +20,8 @@ export const OUTSIDE_OPERATION_REFUSALS = ['OUTSIDE_WORK_STAYS'] satisfies Refus
  * Behind `lineOfDraft(WORK_ORDER_OPERATIONS)` and `ORDER_NUMBERS`, for what a person saves on the draft `order`. The same as on a bill, and the supplier: that of
  * the work center when service or work center are chosen, unless another one is entered in the same save. Without a service there is none.
  *
- * Service and supplier stay while a purchase order line for the operation has something open or could be confirmed, and while pieces are at the supplier. Confirm
- * takes the work order that a line names, so what is confirmed in the same instant is seen here, or sees this.
+ * Service and supplier stay while a purchase order line for the operation has something open or stands on a draft, a reopened order included, and while pieces are at
+ * the supplier. Once card 7 has written `takeOutside`, Confirm takes the work order that a line names, so what is confirmed in the same instant is seen here, or sees this.
  */
 export const outsideOnOrder = `
       if (!deleted) {
@@ -35,12 +35,16 @@ export const outsideOnOrder = `
             keep({ supplier: center?.supplier || null });
           }
         }
+        // For those who read work orders and not suppliers. Release writes it again.
+        if (changes('supplier') || Boolean(line.supplier) !== Boolean(line.supplier_name))
+          keep({ supplier_name: (line.supplier && (await ctx.api.object('erp_supplier').findOne({ where: { id: line.supplier } }))?.name) || null });
         if (before?.service && (changes('service') || changes('supplier'))) {
           const params = { document: order.order_number, operation: before.operation_number + ' ' + before.name };
           const lines = await ctx.api.object('erp_purchase_order_line').find({ where: { work_order_operation: before.id }, limit: 1000 });
           const held = new Set();
           for (const id of new Set(lines.map(({ purchase_order }) => purchase_order))) {
-            const { order_number, status } = await ctx.api.object('erp_purchase_order').findOne({ where: { id } });
+            const { order_number, status } = (await ctx.api.object('erp_purchase_order').findOne({ where: { id } })) || {}; // none when it was deleted just now
+            if (!order_number) continue;
             if (status === 'draft' || lines.some(({ purchase_order, open_quantity }) => purchase_order === id && whole(open_quantity || 0) > 0)) held.add(order_number);
           }
           const names = [...held].sort();
@@ -48,7 +52,8 @@ export const outsideOnOrder = `
           const there = whole(before.sent_quantity || 0) - processedAt(before);
           if (there > 0) {
             const supplier = before.supplier && (await ctx.api.object('erp_supplier').findOne({ where: { id: before.supplier } }));
-            throw { code: 'OUTSIDE_WORK_STAYS', reason: 'at_supplier', params: { ...params, pieces: String(fromWhole(there)), supplier: supplier ? supplier.code : '-' } };
+            const { decimals } = await ctx.api.object('erp_item').findOne({ where: { id: order.product } });
+            throw { code: 'OUTSIDE_WORK_STAYS', reason: 'at_supplier', params: { ...params, pieces: inDecimals(there, Number(decimals)), supplier: supplier ? supplier.code : '-' } };
           }
         }
       }
@@ -68,7 +73,10 @@ const serviceFindings = (operation, service, product) => {
 };
 `;
 
-/** For Release, behind `WORK_ORDER_BUTTONS`: `outsideFindings(operations, product)`, for its `refuseFindings`. */
+/**
+ * For Release, behind `WORK_ORDER_BUTTONS`: `outsideFindings(operations, product)`, for its `refuseFindings`, and `suppliersNamed(operations)`, the names of the suppliers as
+ * they are now, for `writeNumbers`.
+ */
 export const OUTSIDE_FINDINGS = `${SERVICE_FINDINGS}
 const outsideFindings = async (operations, product) => {
   const outside = operations.filter(({ service }) => service);
@@ -83,13 +91,22 @@ const outsideFindings = async (operations, product) => {
     ];
   });
 };
+const suppliersNamed = async (operations) => {
+  const suppliers = await byId('erp_supplier', operations.filter(({ service }) => service).map(({ supplier }) => supplier), ['name']);
+  return operations.flatMap(({ id, supplier, supplier_name }) => {
+    const now = suppliers.get(supplier);
+    return now && now.name !== supplier_name ? [{ id, supplier_name: now.name }] : [];
+  });
+};
 `;
 
-/** For FILL_ORDER: `suppliersNow(operations)` has the supplier of each work center of an outside one, as it is now. What was typed on another order is not copied. */
+/** For FILL_ORDER: `suppliersNow(operations)` has the supplier of each work center of an outside one, as `supplier` and `supplier_name`, as they are now. What was typed on another order is not copied. */
 export const SUPPLIERS_NOW = `
 const suppliersNow = async (operations) => {
   const centers = [...new Set(operations.filter(({ service }) => service).map(({ work_center }) => work_center).filter(Boolean))];
   const found = centers.length ? await ctx.api.object('erp_work_center').find({ where: { id: { $in: centers } }, limit: 500 }) : [];
-  return new Map(found.map(({ id, supplier }) => [id, supplier]));
+  const suppliers = [...new Set(found.map(({ supplier }) => supplier).filter(Boolean))];
+  const names = new Map(suppliers.length ? (await ctx.api.object('erp_supplier').find({ where: { id: { $in: suppliers } }, limit: 500 })).map(({ id, name }) => [id, name]) : []);
+  return new Map(found.map(({ id, supplier }) => [id, { supplier: supplier || null, supplier_name: names.get(supplier) || null }]));
 };
 `;

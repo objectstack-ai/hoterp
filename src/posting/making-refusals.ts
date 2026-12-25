@@ -273,6 +273,8 @@ export const MAKING_REFUSALS = {
       // items: 'GLUE, OIL'
       missing: { message: 'These materials are not in the stock, or are reserved for customers: {{items}}.' },
       drafts: { message: 'These drafts already hold what is there: {{drafts}}.' },
+      // Rule 274 of docs/stages/05/design.md. items: 'HANGER (20 Coat)'
+      sent: { message: 'These materials go to a supplier, so use Send on the operation: {{items}}.' },
       // Rule 218 of docs/stages/06-quality/design.md
       waiting: { message: 'These materials wait for inspection: {{items}} ({{inspections}}).' },
       held: { message: 'These materials are held: {{items}} ({{holds}}).' },

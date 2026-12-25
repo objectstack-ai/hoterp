@@ -200,7 +200,8 @@ const postReport = async ({ read, take }) => {
           material.taken_quantity = fromWhole(whole(material.taken_quantity) + whole(taken[i].taken));
           return [{ id: material.id, taken_quantity: material.taken_quantity }];
         });
-        await writeNumbers(order.id, { operations: [{ id: operation.id, ...counts }], materials: changed, order: { last_posted_on: today } }, numbersOf({ order, operations, materials, decimals }), { operations: await sentChanges({ order, operations }) });
+        const sent = await sentChanges({ order, operations });
+        await writeNumbers(order.id, { operations: [{ id: operation.id, ...counts }], materials: changed, order: { last_posted_on: today } }, { operations: sent }, numbersOf({ order, operations, materials, decimals }));
         if (!report.id) {
           const { id, report_number } = await Report.insert({ ...fields, status: 'posted' });
           Object.assign(report, { id, report_number });
@@ -384,7 +385,8 @@ return ctx.api.transaction(async () => {
     // The reversal is written last: from its number on nobody else can enter a report until this transaction ends.
     check: async () => {
       const decimals = new Map([...items].map(([item, { decimals }]) => [item, Number(decimals)]));
-      await writeNumbers(order.id, { operations: [{ id: operation.id, ...counts }], materials: changed, order: { last_posted_on: today } }, numbersOf({ order, operations, materials, decimals }), { operations: await sentChanges({ order, operations }) });
+      const sent = await sentChanges({ order, operations });
+      await writeNumbers(order.id, { operations: [{ id: operation.id, ...counts }], materials: changed, order: { last_posted_on: today } }, { operations: sent }, numbersOf({ order, operations, materials, decimals }));
       const { work_order, good_quantity, scrapped_quantity, scrap_reason, minutes, done_by, batch_number, batch, report_anyway, note, product, base_unit, product_warehouse, receipt_line } = original;
       reversal = await Report.insert({
         status: 'reversal', reverses: id, report_date: date, person: ctx.user.id,

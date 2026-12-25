@@ -166,7 +166,7 @@ return ctx.api.transaction(async () => {
   };
   Object.assign(order, released.order);
   const follows = numbersOf(now);
-  await writeNumbers(id, released, follows);
+  await writeNumbers(id, released, { operations: await suppliersNamed(operations) }, follows);
   if (!materials.length) return { outcome: 'no_materials' };
 
   // What is still needed beyond what is free, and how much of that is in the stock but reserved.

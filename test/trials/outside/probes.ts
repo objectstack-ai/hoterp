@@ -20,7 +20,7 @@ type Body = NonNullable<typeof OrderOutsideWork.body> & { source: string };
 const TITLE = `const nameOf = ({ operation_number, name }) => operation_number + ' ' + name;`;
 
 /** Rules 272 and 278. The work orders are held in whatever state they are, by id, after the purchase orders. */
-const ORDERED = `${TITLE}
+const ORDERED = `${WORK_ORDERS}${ORDER_NUMBERS}${TITLE}
 const holdWorkOrder = async (id) => {
   for (let tries = 1; ; tries++) {
     const { status, order_number } = await ctx.api.object('erp_work_order').findOne({ where: { id } });
@@ -46,11 +46,18 @@ const refuseOutsideLine = async ({ order, line, item, open }, { orders, operatio
   if (operation.supplier !== order.supplier) throw { code: 'LINE_NOT_FOR_OPERATION', reason: 'other_supplier', params };
 };
 const refuseReceived = async (purchase_order) => {};
-const writeOnOrder = async ({ operations }) => {
+const writeOnOrder = async ({ orders, operations }) => {
   const lines = operations.size ? await ctx.api.object('erp_purchase_order_line').find({ where: { work_order_operation: { $in: [...operations.keys()] } }, limit: 5000 }) : [];
-  for (const { id, on_order_quantity } of operations.values()) {
-    const open = lines.filter((line) => line.work_order_operation === id).reduce((sum, { open_quantity }) => sum + whole(open_quantity || 0), 0);
-    if (open !== whole(on_order_quantity || 0)) await ctx.api.object('erp_work_order_operation').update({ id, on_order_quantity: fromWhole(open) });
+  for (const work of orders.values()) {
+    const [steps, materials] = [await operationsOf(work.id), await materialsOf(work.id)];
+    const items = await byId('erp_item', [work.product, ...materials.map(({ item }) => item)], ['decimals']);
+    const changes = steps.filter(({ id }) => operations.has(id)).map((step) => {
+      const open = lines.filter((line) => line.work_order_operation === step.id).reduce((sum, { open_quantity }) => sum + whole(open_quantity || 0), 0);
+      step.on_order_quantity = fromWhole(open);
+      return { id: step.id, on_order_quantity: fromWhole(open) };
+    });
+    const follows = numbersOf({ order: work, operations: steps, materials, decimals: new Map([...items].map(([item, { decimals }]) => [item, Number(decimals)])) });
+    await writeNumbers(work.id, { operations: changes }, follows);
   }
 };
 `;
@@ -76,7 +83,9 @@ const sentChanges = async ({ order, operations }) => {
       without = Math.max(without, done - sent);
     }
     without = Math.max(without, processedAt(operation) - sent);
-    return sent + without === whole(operation.sent_quantity || 0) ? [] : [{ id: operation.id, sent_quantity: fromWhole(sent + without) }];
+    if (sent + without === whole(operation.sent_quantity || 0)) return [];
+    operation.sent_quantity = fromWhole(sent + without);
+    return [{ id: operation.id, sent_quantity: operation.sent_quantity }];
   });
 };
 `;
@@ -110,8 +119,8 @@ const mayBeZero = (line, order_line) => Boolean(order_line && order_line.work_or
 const countsAsDelivered = (line, order_line, quantity) => quantity + (order_line.work_order_operation && order_line.scrapped_is_paid ? whole(line.scrapped_quantity || 0) : 0);
 `;
 
-/** Rule 276: each line is a report, which counts what those before it bring and take. */
-const RECEIVES = `${WORK_ORDERS}${ORDER_NUMBERS}${REPORT_TAKES}${COUNTED}
+/** Rule 276: each line is a report, which counts what those before it bring and take. `ORDERED` stands before it in the same body. */
+const RECEIVES = `${REPORT_TAKES}${COUNTED}
 const outsideReports = async ({ checked, named, date }, hold) => {
   const of = ({ line }) => named.get(line.order_line).work_order_operation;
   const wanted = isReturn ? [] : checked.filter(of);
@@ -169,19 +178,22 @@ const writeReports = async ({ list, works, touched }, balances, taken) => {
   const open = await ctx.api.object('erp_purchase_order_line').find({ where: { work_order_operation: { $in: named } }, limit: 5000 });
   for (const work of works.values()) {
     const { order, operations, materials } = work;
+    for (const operation of operations.filter(({ id }) => named.includes(id)))
+      operation.on_order_quantity = fromWhole(open.filter((line) => line.work_order_operation === operation.id).reduce((sum, line) => sum + whole(line.open_quantity || 0), 0));
+    const sent = await sentChanges(work);
     await writeNumbers(
       order.id, {
-        operations: operations.filter(({ id }) => touched.has(id)).map(({ id, good_quantity, scrapped_quantity }) => (
-          { id, good_quantity, scrapped_quantity, on_order_quantity: fromWhole(open.filter((line) => line.work_order_operation === id).reduce((sum, line) => sum + whole(line.open_quantity || 0), 0)) })),
+        operations: operations.filter(({ id }) => touched.has(id)).map(({ id, good_quantity, scrapped_quantity, on_order_quantity }) => ({ id, good_quantity, scrapped_quantity, on_order_quantity })),
         materials: materials.filter(({ id }) => touched.has(id)).map(({ id, taken_quantity }) => ({ id, taken_quantity })),
         order: { last_posted_on: dayOnly(order.today) },
-      }, numbersOf(work), { operations: await sentChanges(work) },
+      }, numbersOf(work), { operations: sent },
     );
   }
 };
 const stampReports = async ({ list }, posted_at) => {
   for (const { id } of list) await ctx.api.object('erp_production_report').update({ id, posted_at });
 };
+const withReports = (reports, answer) => answer;
 `;
 
 /** Rule 273, for ticked operations. */

@@ -3,18 +3,18 @@ import { defineView } from '@objectstack/spec';
 const data = { provider: 'object' as const, object: 'erp_work_order_operation' };
 
 /**
- * *Outside Work* of docs/stages/05/design.md, *Screens*: four lists of outside operations, by supplier. A phone shows the first columns. **Card 10 of 5B owns the
- * four**, and says exactly what is on them: a list compares a field with a value and not with another field, so *what is left less what is on order* and *at the
- * supplier* have to be numbers of their own first.
+ * *Outside Work* of docs/stages/05/design.md, *Screens*: four lists of outside operations, by the supplier's name. A phone shows the first columns. **Card 10 of 5B owns
+ * the four.** A list compares a field with a value and not with another field, so what each asks for is a number of its own (`numbersOf` in
+ * src/production/order-numbers.ts). ⛔ Sorted by the name and not by the supplier: a list sorts a link by its id.
  */
-const outside = (label: string, columns: string[], ...filter: { field: string; operator: 'greater_than' | 'equals'; value: number }[]) => ({
+const outside = (label: string, columns: string[], filter: { field: string; operator: 'greater_than'; value: number } | { field: string; operator: 'equals'; value: boolean }) => ({
   label,
   type: 'grid' as const,
   data,
-  columns: [{ field: 'title', link: true }, ...['product', 'supplier', ...columns, 'work_order', 'service'].map((field) => ({ field }))],
-  filter: [{ field: 'service', operator: 'is_not_null' as const }, ...filter],
+  columns: [{ field: 'title', link: true }, ...['product', 'supplier_name', ...columns, 'work_order', 'service'].map((field) => ({ field }))],
+  filter: [{ field: 'service', operator: 'is_not_null' as const }, filter],
   userFilters: { element: 'dropdown' as const, fields: [{ field: 'supplier' }, { field: 'work_center' }, { field: 'due_on', type: 'date-range' as const }] },
-  sort: [{ field: 'supplier', order: 'asc' as const }, { field: 'due_on', order: 'asc' as const }],
+  sort: [{ field: 'supplier_name', order: 'asc' as const }, { field: 'due_on', order: 'asc' as const }],
   userActions: { editInline: false },
 });
 
@@ -51,14 +51,15 @@ export const WorkOrderOperationViews = defineView({
       userActions: { editInline: false },
     },
     outside_to_order: {
-      ...outside('Outside: To Order', ['left_to_do_quantity', 'on_order_quantity', 'due_on'], { field: 'left_to_do_quantity', operator: 'greater_than', value: 0 }),
+      ...outside('Outside: To Order', ['to_order_quantity', 'left_to_do_quantity', 'on_order_quantity', 'due_on'], { field: 'to_order_quantity', operator: 'greater_than', value: 0 }),
       bulkActionDefs: [{ name: 'erp_order_outside_work', operation: 'custom', execution: 'aggregate', label: 'Order Outside Work', icon: 'shopping-cart' }],
     },
-    outside_to_send: outside('Outside: To Send', ['ready_quantity', 'sent_quantity', 'due_on'], { field: 'ready_quantity', operator: 'greater_than', value: 0 }),
-    outside_at_supplier: outside('Outside: At the Supplier', ['sent_quantity', 'good_quantity', 'scrapped_quantity', 'due_on'], { field: 'sent_quantity', operator: 'greater_than', value: 0 }),
+    outside_to_send: outside('Outside: To Send', ['to_send_quantity', 'due_on', 'on_order_quantity'], { field: 'something_to_send', operator: 'equals', value: true }),
+    outside_at_supplier: outside(
+      'Outside: At the Supplier', ['at_supplier_quantity', 'at_supplier_since', 'expected_on', 'due_on'], { field: 'at_supplier_quantity', operator: 'greater_than', value: 0 },
+    ),
     outside_not_needed: outside(
-      'Outside: Not Needed Any More', ['on_order_quantity', 'left_to_do_quantity'],
-      { field: 'on_order_quantity', operator: 'greater_than', value: 0 }, { field: 'left_to_do_quantity', operator: 'equals', value: 0 },
+      'Outside: Not Needed Any More', ['not_needed_quantity', 'on_order_quantity', 'left_to_do_quantity'], { field: 'not_needed_quantity', operator: 'greater_than', value: 0 },
     ),
   },
 });

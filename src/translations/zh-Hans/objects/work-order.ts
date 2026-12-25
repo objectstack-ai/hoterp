@@ -71,6 +71,10 @@ export const erp_work_order: ObjectTranslationData = {
       outcomeMessages: {
         partly: '已生成领料单草稿：{{ result.issues }}。以下数量没有库存、已被预留，或已列在其他草稿中：{{ result.missing }}。',
         partly_and_aside: '已生成领料单草稿：{{ result.issues }}。还缺这些数量：{{ result.missing }}。以下货物待检、已扣留或批次已冻结，目前不能使用：{{ result.aside }}。',
+        sent: '已生成领料单草稿：{{ result.issues }}。以下用料要发给供应商，请在工序上使用“发出”：{{ result.sent }}。',
+        partly_and_sent: '已生成领料单草稿：{{ result.issues }}。以下数量没有库存、已被预留，或已列在其他草稿中：{{ result.missing }}。以下用料要发给供应商，请在工序上使用“发出”：{{ result.sent }}。',
+        partly_and_aside_and_sent:
+          '已生成领料单草稿：{{ result.issues }}。还缺这些数量：{{ result.missing }}。以下货物待检、已扣留或批次已冻结，目前不能使用：{{ result.aside }}。以下用料要发给供应商，请在工序上使用“发出”：{{ result.sent }}。',
       },
       refusals: refusalsOf(IssueMaterials),
     },
