@@ -109,4 +109,5 @@ and who may write the fields that belong to the system. All was as the design sa
 
 **A can.** NEW-I speaks of a can of 0.425 kg. The list of units has no can, so a bottle that holds as much was used.
 
-The [scripts](acceptance/scripts/) are kept as they were used; `end.sh` and `speed-runs.sql` were written after the review. The twelve new examples join `examples.md` in a pull request of their own.
+The [scripts](acceptance/scripts/) are kept as they were used; `end.sh` and `speed-runs.sql` were written after the review. The twelve new
+examples, NEW-A to NEW-L, are EX-06-84 to 95 of [`examples.md`](examples.md) now, in the same order.
