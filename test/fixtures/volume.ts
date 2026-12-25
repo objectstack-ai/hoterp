@@ -24,8 +24,8 @@ export const loadVolume = async ({ database }: RunningApp) => {
     select 'volume-i' || i, ${stamp}, 'V' || lpad(i::text, 5, '0'), 'Volume item ' || i, 'H87', 0, false, true
     from generate_series(1, ${ITEMS}) i`);
   await database.query(`
-    insert into erp_stock_balance (id, organization_id, created_by, updated_by, item, item_code, warehouse, batch_key, on_hand, unit)
-    select 'volume-b' || i || '-' || w, ${stamp}, 'volume-i' || i, 'V' || lpad(i::text, 5, '0'), 'volume-w' || w, '-', 100, 'H87'
+    insert into erp_stock_balance (id, organization_id, created_by, updated_by, item, item_code, warehouse, batch_key, on_hand, usable_here, unit)
+    select 'volume-b' || i || '-' || w, ${stamp}, 'volume-i' || i, 'V' || lpad(i::text, 5, '0'), 'volume-w' || w, '-', 100, 100, 'H87'
     from generate_series(1, ${ITEMS}) i, generate_series(1, ${WAREHOUSES}) w`);
   // Per balance, one day in ten: 20 in, then 10 out, which leaves 100 after 20 rows.
   await database.query(`
@@ -238,4 +238,59 @@ export const loadMaintenance = async ({ database }: RunningApp) => {
     fallDue: (plans: number) => database.query(`update erp_maintenance_plan set next_due_on = current_date where id in (
       select 'volume-p' || p from generate_series(1, ${MACHINES}) p order by p limit ${plans})`),
   };
+};
+
+const INSPECTIONS = 100_000;
+const CHECKS_PER_INSPECTION = 3;
+/** The newest inspections, which nobody has looked at. */
+const TO_INSPECT = 2_000;
+/** Every tenth that is done has a hold. The newest of these holds, which nobody has decided about. */
+const HOLDS = (INSPECTIONS - TO_INSPECT) / 10;
+const NOT_DECIDED = 500;
+
+/**
+ * On top of `loadVolume`, the inspections the speed of stage 6Q-1 is measured with: 100,000 of 10 pieces each, from 100 suppliers, with 3 checks
+ * each. The newest 2,000 are open, one for each of the items `V00001` to `V02000` in `W4`, and have no checks yet. Of every tenth that is
+ * done, 2 pieces were rejected: 9,800 holds, the newest 500 not decided. Inspections are `VI000001` to `VI100000`, the plan is `volume-ip`. Written past
+ * the app, like the volume.
+ */
+export const loadInspections = async ({ database }: RunningApp) => {
+  const [{ stamp, person }] = await database.query<Record<'stamp' | 'person', string>>(
+    `select concat_ws(', ', quote_literal(organization_id), quote_literal(keeper), quote_literal(keeper)) as stamp, keeper as person from erp_warehouse where id = 'volume-w1'`,
+  );
+  const by = 'id, organization_id, created_by, updated_by';
+  const done = INSPECTIONS - TO_INSPECT;
+  await database.query(`
+    insert into erp_supplier (${by}, code, name, currency, active) select 'volume-qs' || s, ${stamp}, 'VQ' || s, 'Volume supplier ' || s, 'USD', true from generate_series(1, 100) s`);
+  await database.query(`insert into erp_inspection_plan (${by}, name, responsible, active) values ('volume-ip', ${stamp}, 'Volume plan', '${person}', true)`);
+  await database.query(`
+    insert into erp_inspection_plan_check (${by}, inspection_plan, position, what, kind)
+    select 'volume-ipc' || n, ${stamp}, 'volume-ip', n - 1, 'Look at ' || n, 'yes_or_no' from generate_series(1, ${CHECKS_PER_INSPECTION}) n`);
+  await database.query(`
+    insert into erp_inspection (${by}, created_at, inspection_number, status, kind, item, warehouse, unit, quantity, supplier, plan, source_object, source_record, source_line,
+      source_line_number, source_document_number, inspector, started_at, finished_at, accepted_quantity, rejected_quantity, not_ok_quantity, source_reversed)
+    select 'volume-q' || q, ${stamp}, day, 'VI' || lpad(q::text, 6, '0'), case when live then 'open' else 'done' end, 'received', 'volume-i' || item,
+      'volume-w' || case when live then 4 else q % 5 + 1 end, 'H87', 10, 'volume-qs' || q % 100 + 1, 'volume-ip', 'erp_purchase_receipt', 'volume-r' || q / 20, 'volume-rl' || q, q % 20 + 1,
+      'VR' || q / 20, case when live then null else '${person}' end, case when live then null else day end, case when live then null else day end,
+      case when live then null else 10 - bad end, case when live then null else bad end, case when live then null else bad end, false
+    from generate_series(1, ${INSPECTIONS}) q,
+      lateral (select q > ${done} as live, case when q % 10 = 0 then 2 else 0 end as bad, now() - (${INSPECTIONS} - q) * interval '3 minutes' as day) d,
+      lateral (select case when live then q - ${done} else (q - 1) % ${ITEMS} + 1 end as item) i`);
+  await database.query(`
+    insert into erp_inspection_check (${by}, inspection, position, what, kind, result, device_needed)
+    select 'volume-qc' || q || '-' || n, ${stamp}, 'volume-q' || q, n - 1, 'Look at ' || n, 'yes_or_no', case when q % 10 = 0 and n = 1 then 'not_ok' else 'ok' end, false
+    from generate_series(1, ${done}) q, generate_series(1, ${CHECKS_PER_INSPECTION}) n`);
+  await database.query(`
+    insert into erp_hold (${by}, created_at, hold_number, status, kind, item, warehouse, unit, supplier, quantity, left_quantity, not_ok_quantity, reason, what_is_wrong, inspection, responsible)
+    select 'volume-h' || h, ${stamp}, finished_at, 'VH' || lpad(h::text, 5, '0'), case when live then 'open' else 'decided' end, 'goods', item, warehouse, unit, supplier,
+      2, case when live then 2 else 0 end, 2, 'material', 'A scratch', q.id, '${person}'
+    from generate_series(1, ${HOLDS}) h join erp_inspection q on q.id = 'volume-q' || h * 10, lateral (select h > ${HOLDS - NOT_DECIDED} as live) l`);
+  // What waits and is held, as posting keeps it.
+  await database.query(`
+    update erp_stock_balance b set waiting = w.waiting, held = w.held, usable_here = b.on_hand - w.waiting - w.held from (
+      select item, warehouse, sum(waiting) as waiting, sum(held) as held from (
+        select item, warehouse, quantity as waiting, 0 as held from erp_inspection where status = 'open' and id like 'volume-%'
+        union all select item, warehouse, 0, left_quantity from erp_hold where status = 'open' and id like 'volume-%') what group by item, warehouse) w
+    where b.item = w.item and b.warehouse = w.warehouse and b.id like 'volume-%'`);
+  await database.query('analyze');
 };
