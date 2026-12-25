@@ -231,7 +231,7 @@ describe('A price never reaches somebody who may not see it', () => {
         for (const { object, field, value } of hiddenFrom(person)) expect(has(text, value), `${person} reads ${object}.${field} at ${path}`).toBe(false);
       }
     }
-  });
+  }, 120_000); // a hundred questions one after the other: 18 seconds with nothing beside it, over 30 on a slow machine
 
   it('and nobody writes one who does not see it', async () => {
     const rows = async () => Object.fromEntries(await Promise.all((Object.keys(VALUES) as Priced[]).map(async (object) => [object, await room.rows(object)])));
