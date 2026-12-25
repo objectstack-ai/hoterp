@@ -67,6 +67,38 @@ for (const [screen, use] of [['a desktop', {}], ['a phone', phoneOf('iPhone 13')
       await shot(page, 'too-many');
     });
 
+    test('a clerk enters a delivery and finds the order line by the number of the order, and by the item', async ({ page }) => {
+      const order = await room.confirmed('sales', { with: 'NORTH', lines: [{ item: 'DESK', quantity: 3 }, { item: 'SCREW', quantity: 7 }] });
+      const reopened = await room.confirmed('sales', { with: 'NORTH', lines: [{ item: 'DESK', quantity: 5 }] });
+      await room.did('sales', 'reopen', reopened);
+      const [desk, screw] = await Promise.all(['DESK', 'SCREW'].map(async (code) => (await room.rows('erp_item', { code }))[0].name as string));
+      const [{ name: customer }] = await room.rows('erp_customer', { code: 'NORTH' });
+      await openAs(page, room.app, room.users.clerk, 'erp_delivery');
+      await page.getByRole('button', { name: /^New/ }).first().click();
+      const form = page.getByRole('dialog').first();
+      await form.getByRole('combobox', { name: 'Customer' }).or(form.getByLabel('Customer')).first().click();
+      await page.getByRole('option', { name: customer }).first().click();
+      const offered = page.getByRole('option');
+      const pickLine = async (search: string) => {
+        await form.getByRole('button', { name: /Add line/i }).first().click();
+        const line = linesIn(form).last();
+        await line.getByRole('cell').filter({ has: page.getByRole('button', { name: 'Browse all records' }) }).first().getByRole('button').first().click();
+        await page.getByPlaceholder(/^Search/).last().fill(search);
+        return line;
+      };
+      const first = await pickLine(order.number);
+      await expect(offered).toHaveCount(2);
+      await shot(page, 'delivery-lines-of-an-order');
+      for (const [i, item] of [desk, screw].entries()) await expect(offered.filter({ hasText: `${order.number} · ${i + 1}` })).toContainText(new RegExp(`${customer}.*${item}`));
+      await offered.filter({ hasText: screw }).click();
+      await first.getByRole('spinbutton').or(first.getByRole('textbox', { name: 'Quantity' })).first().fill('7');
+      // By the code of the item, and not the line of the order that is being changed.
+      await pickLine('DESK');
+      await expect(offered.filter({ hasText: screw })).toHaveCount(0);
+      await expect(offered.filter({ hasText: order.number })).toHaveCount(1);
+      await expect(offered.filter({ hasText: reopened.number })).toHaveCount(0);
+    });
+
     test('a clerk enters a receipt with a batch that is new', async ({ page }) => {
       const order = await room.confirmed('purchase', { with: 'PAINTCO', lines: [{ item: 'GLUE', quantity: 10 }] });
       await openAs(page, room.app, room.users.clerk, 'erp_purchase_receipt');
