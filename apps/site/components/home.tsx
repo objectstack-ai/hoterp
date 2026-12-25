@@ -18,7 +18,7 @@ function Section({ title, children, id }: { title: string; children: React.React
 
 /** The home page. Every language has this layout and its own texts and pictures: `lib/home`, `docs/images`. */
 export function Home({ text }: { text: HomeText }) {
-  const { url, other, assistant, refusal, stock, ledger, leaving, roadmap, yours, footer } = text;
+  const { url, docs, other, assistant, refusal, stock, ledger, leaving, roadmap, yours, footer } = text;
   const Screen = ({ name, alt }: { name: string; alt: string }) => (
     <img className="screen" src={`/images/${text.images}${name}`} alt={alt} {...sizeOf(text.images + name)} loading="lazy" />
   );
@@ -26,10 +26,12 @@ export function Home({ text }: { text: HomeText }) {
   return (
     <HomeLayout
       {...baseOptions}
+      // The other language is a link, which a search engine can follow.
+      i18n={false}
       // On a phone the links are in a closed menu, so the other language stands beside the name.
       nav={{ ...baseOptions.nav, url, children: <span className="ms-4 text-sm text-fd-muted-foreground sm:hidden">{otherLanguage}</span> }}
       links={[
-        { text: text.nav.docs, url: '/docs' },
+        { text: text.nav.docs, url: docs },
         { text: text.nav.roadmap, url: `${url}#roadmap` },
         { text: <span lang={other.lang}>{other.name}</span>, url: other.url, on: 'nav' },
       ]}
@@ -40,10 +42,10 @@ export function Home({ text }: { text: HomeText }) {
           <p className="mt-7 max-w-2xl text-lg text-fd-muted-foreground md:text-xl">{text.intro}</p>
           {text.notice && <p className="mt-6 max-w-2xl border-l-2 border-hot pl-4 text-fd-muted-foreground">{text.notice}</p>}
           <div className="mt-8 flex flex-wrap gap-3">
-            <Link href="/docs/try" className="rounded-md bg-fd-foreground px-5 py-3 font-semibold text-fd-background hover:opacity-90">
+            <Link href={`${docs}/try`} className="rounded-md bg-fd-foreground px-5 py-3 font-semibold text-fd-background hover:opacity-90">
               {text.run}
             </Link>
-            <Link href="/docs/stock/start" className="rounded-md border px-5 py-3 font-semibold hover:bg-fd-accent">
+            <Link href={`${docs}/stock/start`} className="rounded-md border px-5 py-3 font-semibold hover:bg-fd-accent">
               {text.manual}
             </Link>
           </div>
@@ -70,7 +72,7 @@ export function Home({ text }: { text: HomeText }) {
                   </div>
                 ))}
               </dl>
-              <Link href="/docs/stock/agents" className={more}>{assistant.connect}</Link>
+              <Link href={`${docs}/stock/agents`} className={more}>{assistant.connect}</Link>
             </div>
             <div>
               <Screen name="agent-draft.png" alt={assistant.image} />
@@ -123,7 +125,7 @@ export function Home({ text }: { text: HomeText }) {
                   </li>
                 ))}
               </ol>
-              <Link href="/docs/stock/start" className={more}>{leaving.all}</Link>
+              <Link href={`${docs}/stock/start`} className={more}>{leaving.all}</Link>
             </div>
             <div className="mx-auto max-w-[280px]">
               <Screen name="phone-post.png" alt={leaving.image} />
@@ -163,7 +165,7 @@ export function Home({ text }: { text: HomeText }) {
       <footer className="border-t">
         <div className="mx-auto flex w-full max-w-6xl flex-wrap gap-x-6 gap-y-2 px-5 py-8 text-sm text-fd-muted-foreground">
           <span>{footer.licence}</span>
-          <Link href="/docs">{text.nav.docs}</Link>
+          <Link href={docs}>{text.nav.docs}</Link>
           <a href={site.github}>GitHub</a>
           <a href={`${site.github}/issues`}>{footer.tell}</a>
           {otherLanguage}

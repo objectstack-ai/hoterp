@@ -9,6 +9,7 @@ const columns = [
   { field: 'unit' },
   { field: 'price' },
   { field: 'currency' },
+  { field: 'received_without_inspection' },
 ];
 const sort = [{ field: 'item_code', order: 'asc' as const }];
 

@@ -2,6 +2,7 @@ import { F, P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 import { billedBy } from './money.js';
 import { toBill } from './order-lines.js';
+import { holdOfLine } from './quality-fields.js';
 import { atMostFiveDecimals, PRICE, QUANTITY } from './quantity.js';
 
 export const StockMovementLine = ObjectSchema.create({
@@ -82,7 +83,8 @@ export const StockMovementLine = ObjectSchema.create({
     // Whose the goods are that are to bill, so that a list can say so. Written with what is to bill.
     customer: { type: 'lookup', label: 'Customer', reference: 'erp_customer', readonly: true, deleteBehavior: 'restrict', relatedList: false },
     supplier: { type: 'lookup', label: 'Supplier', reference: 'erp_supplier', readonly: true, deleteBehavior: 'restrict', relatedList: false },
+    hold: holdOfLine,
   },
   validations: [atMostFiveDecimals('quantity', 'Line {{ record.line_number }}: the quantity'), atMostFiveDecimals('unit_cost', 'Line {{ record.line_number }}: the unit cost')],
-  indexes: [{ fields: ['stock_movement', 'line_number'] }, { fields: ['to_bill_quantity'] }],
+  indexes: [{ fields: ['stock_movement', 'line_number'] }, { fields: ['to_bill_quantity'] }, { fields: ['hold'] }],
 });

@@ -9,3 +9,16 @@ Create Job Part | Complete the form fields, then submit or cancel. | Job* | MJ-0
 ok    computer: New beside Parts, typed 1.05 | the field showed 1 1 1.0 1.05 | stored 1.05 | Job Part "LTR" created
 ok    computer: New beside Parts, typed 0.05 | the field showed 0 0 0.0 0.05 | stored 0.05 | Job Part "LTR" created
 ok    computer: New beside Parts, typed 10.005 | the field showed 1 10 10 10.0 10.00 10.005 | stored 10.005 | Job Part "LTR" created
+
+Again on the platform's version 0.0.0-next-20261225025254, HotERP 4d1d900 (the branch of #275), 2026-12-25, 05:40 UTC, a new database (typed.cjs, typednew.cjs, retype.cjs)
+ok    computer: parts of a plan typed 1.05 0.05 10.005 | the field showed 1 1 1.0 1.05 ; 0 0 0.0 0.05 ; 1 10 10 10.0 10.00 10.005 | stored 1.05 0.05 10.005
+ok    computer: parts of a job typed 1.05 0.05 10.005 | the field showed 1 1 1.0 1.05 ; 0 0 0.0 0.05 ; 1 10 10 10.0 10.00 10.005 | stored 1.05 0.05 10.005
+ok    computer: hours worked typed 1.05 | the field showed 1 1 1.0 1.05 | stored 1.05
+ok    phone: parts of a plan typed 1.05 0.05 10.005 | the field showed 1 1 1.0 1.05 ; 0 0 0.0 0.05 ; 1 10 10 10.0 10.00 10.005 | stored 1.05 0.05 10.005
+ok    phone: parts of a job typed 1.05 0.05 10.005 | the field showed 1 1 1.0 1.05 ; 0 0 0.0 0.05 ; 1 10 10 10.0 10.00 10.005 | stored 1.05 0.05 10.005
+ok    phone: hours worked typed 1.05 | the field showed 1 1 1.0 1.05 | stored 1.05
+ok    computer: lines of a receipt typed 1.05 0.05 10.005 | the field showed 1 1 1.0 1.05 ; 0 0 0.0 0.05 ; 1 10 10 10.0 10.00 10.005 | stored 1.05 0.05 10.005
+ok    computer: New beside Parts, typed 1.05 | the field showed 1 1 1.0 1.05 | stored 1.05 | Job Part "LTR" created
+ok    computer: New beside Parts, typed 0.05 | the field showed 0 0 0.0 0.05 | stored 0.05 | Job Part "LTR" created
+ok    computer: New beside Parts, typed 10.005 | the field showed 1 10 10 10.0 10.00 10.005 | stored 10.005 | Job Part "LTR" created
+ok    computer: a saved line of a plan, 7 typed over with 1.05 | the field showed 1 1 1.0 1.05 | stored 1.05 | opened again 1.05 | Maintenance Plan "Service 4ATKD" updated
