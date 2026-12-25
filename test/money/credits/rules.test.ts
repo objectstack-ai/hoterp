@@ -1,0 +1,314 @@
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { day } from '../../fixtures/stock-company';
+import { openCrediting, type CreditOffice } from './acts';
+
+/** What docs/stages/03/design.md says of credits to customers beside its examples, rules 56 to 59: what is refused and why, and that whatever is refused writes nothing. */
+describe('Credits to customers, refused and allowed', () => {
+  let office: CreditOffice;
+  beforeAll(async () => {
+    office = await openCrediting();
+  });
+  afterAll(() => office?.close());
+  beforeEach(() => office.empty());
+  afterEach(async () => {
+    await office.billsAddUp();
+    await office.ordersAddUp();
+  });
+
+  type Document = { id: string };
+  /** Posting is refused for this reason, and leaves a draft that nobody owes. */
+  const refused = async (bill: Document, reason: string | RegExp) => {
+    const before = await office.rows('erp_receivable');
+    const answer = await office.postBill(bill);
+    expect(answer).toMatchObject({ status: 409, code: 'BILL_NOT_POSTED' });
+    if (typeof reason === 'string') expect(answer.message).toContain(reason);
+    else expect(answer.message).toMatch(reason);
+    expect((await office.head(bill)).status).toBe('draft');
+    expect(await office.rows('erp_receivable')).toEqual(before);
+  };
+  const numberOf = async (bill: Document) => (await office.head(bill)).bill_number as string;
+  /** DESK that SOUTH, or somebody who pays in EUR, was billed for. */
+  const soldTo = async (others: { with?: string; currency?: string }) => {
+    const order = await office.ordered({ lines: [{ item: 'DESK', quantity: 2, price: 100 }], ...others });
+    const delivery = await office.delivered(order.lines[0], 2, { with: others.with ?? 'NORTH' });
+    return { order, delivery, bill: await office.billed(order) };
+  };
+
+  describe('Post', () => {
+    it('names every line that is wrong, and why', async () => {
+      const { line, bill } = await office.sold();
+      const [gone, late, south] = [await office.sold(2), await office.sold(2), await soldTo({ with: 'SOUTH' })];
+      await office.reversed(gone.bill);
+      await office.exchange('EUR', 0.9, day(-9));
+      const euro = await soldTo({ currency: 'EUR' });
+      const lineOf = async (of: Document) => (await office.billLines(of))[0].id;
+      const wrong = [
+        [{ order_line: line, quantity: 1 }, /a credit gives back goods only by the line of the bill/],
+        [{ category: null, price: 5 }, /choose a category/],
+        [{ credited_line: await lineOf(bill), price_only: true, quantity: 1 }, /enter a price/],
+        [{ credited_line: await lineOf(gone.bill), price_only: true, price: 5 }, `${await numberOf(gone.bill)} is not posted, or has been reversed`],
+        [{ credited_line: await lineOf(south.bill), price_only: true, price: 5 }, `${await numberOf(south.bill)} is a bill for South, and SB-\\d+ is for North`],
+        [{ credited_line: await lineOf(euro.bill), price_only: true, price: 5 }, `${await numberOf(euro.bill)} is in EUR, and SB-\\d+ is in USD`],
+        [{ credited_line: await lineOf(late.bill), price_only: true, price: 5 }, `${await numberOf(late.bill)} is dated ${day()}. Its credit cannot be dated earlier`],
+      ] as const;
+      // A refusal names a few lines and says how many more there are, so they come by twos after a line that is right.
+      for (let i = 0; i < wrong.length; i += 2) {
+        const some = wrong.slice(i, i + 2);
+        const credit = await office.draftSalesBill({ kind: 'credit', ...(i === 6 ? { bill_date: day(-1) } : {}), lines: [{ price: 5 }, ...some.map(([one]) => one)] });
+        for (const [n, [, why]] of some.entries()) await refused(credit, new RegExp(`Line ${n + 2}: .*${typeof why === 'string' ? why : why.source}`));
+      }
+    }, 60_000);
+
+    it('takes a line of another bill on a credit only', async () => {
+      const { bill } = await office.sold();
+      const [{ id }] = await office.billLines(bill);
+      await refused(await office.draftSalesBill({ lines: [{ credited_line: id, price_only: true, price: 5 }] }), /Line 1: only a credit names a line of another bill/);
+    });
+
+    it('waits for an order that is being changed, and takes one that is closed', async () => {
+      const { order, delivery } = await office.sold();
+      await office.back(delivery, 2);
+      const [credit] = await office.made(office.credit(order));
+      await office.did('sales', 'reopen', order);
+      await refused(credit, `${order.number} is being changed`);
+      await office.did('sales', 'confirm', order);
+      await office.did('sales', 'close', order);
+      expect(await office.sums(await office.posted(credit))).toEqual([360, 0, 360]);
+    });
+
+    it('gives back no more pieces than the line of the bill still has, though others have come back', async () => {
+      const order = await office.ordered({ lines: [{ item: 'DESK', quantity: 10, price: 180 }] });
+      const first = await office.delivered(order.lines[0], 4);
+      const bill = await office.billed(order);
+      const second = await office.delivered(order.lines[0], 6);
+      await office.billed(order);
+      await office.back(first, 4);
+      await office.back(second, 6);
+      await refused(await office.draftCredit(bill, [{ quantity: 5 }]), `Line 1: 5 DESK are too many. 4 are still billed on line 1 of ${await numberOf(bill)}`);
+      // Two lines of one credit take from the same line.
+      await refused(await office.draftCredit(bill, [{ quantity: 3 }, { quantity: 2 }]), /Line 1, 2: 5 DESK are too many/);
+      expect(await office.sums(await office.posted(await office.draftCredit(bill, [{ quantity: 3 }, { quantity: 1 }])))).toEqual([720, 0, 720]);
+    });
+
+    it('has enough left on its own date and on every later day', async () => {
+      const { bill } = await office.sold(10, { on: day(-10) });
+      const undone = await office.posted(await office.draftCredit(bill, [{ price: 1000 }], { bill_date: day(-8) }));
+      await office.reversed(undone, day(-3));
+      const credit = await office.draftCredit(bill, [{ price: 1000 }], { bill_date: day(-6) });
+      await refused(credit, `on ${day(-4)}, more would be credited than line 1 of ${await numberOf(bill)} had left`);
+      await office.dated(credit, day(-3));
+      await office.posted(credit);
+      expect(await office.owes()).toBe(800);
+      // A day before both, on which nothing had been credited yet: later there is too little.
+      await office.posted(await office.draftCredit(bill, [{ price: 800 }]));
+      await refused(await office.draftCredit(bill, [{ price: 1 }], { bill_date: day(-9) }), /1\.00 is too much. 0\.00 is left/);
+    });
+
+    it('credits a service, and goods sold without an order, with Price Only', async () => {
+      const order = await office.ordered({ lines: [{ item: 'ASSEMBLY', quantity: 2, price: 50 }] });
+      await office.delivered(order.lines[0], 2, { warehouse: null });
+      const bill = await office.billed(order);
+      await refused(await office.draftCredit(bill, [{ quantity: 1 }]), /Line 1: ASSEMBLY is credited with Price Only/);
+      expect(await office.sums(await office.posted(await office.draftCredit(bill, [{ price: 30 }])))).toEqual([30, 0, 30]);
+
+      await office.receive('MAIN', [{ item: 'DESK', quantity: 3 }]);
+      const goods = await office.issue('MAIN', [{ item: 'DESK', quantity: 3 }], { customer: office.idOf('NORTH') });
+      const [draft] = await office.made(office.billGoods(goods));
+      const [line] = await office.billLines(draft);
+      expect(await office.editBillLine(line.id, { price: 100 })).toMatchObject({ ok: true });
+      await office.posted(draft);
+      await refused(await office.draftCredit(draft, [{ quantity: 1 }]), /Line 1: DESK is credited with Price Only/);
+      await office.posted(await office.draftCredit(draft, [{ price: 100 }]));
+      expect(await office.owes()).toBe(270);
+    });
+  });
+
+  describe('Rule 56: what a credit comes to', () => {
+    it('gives an amount without a bill, with a category and a tax rate', async () => {
+      const goodwill = await office.draftSalesBill({ kind: 'credit', lines: [{ price: 40, tax: await office.rate(20) }, { quantity: -1, price: 10, tax: null }] });
+      expect(await office.sums(await office.posted(goodwill))).toEqual([30, 8, 38]);
+      expect(await office.owes()).toBe(-38);
+      await office.reversed(goodwill);
+      expect(await office.owes()).toBe(0);
+    });
+
+    it('refuses a total below zero, and a line that comes to nothing', async () => {
+      await refused(await office.draftSalesBill({ kind: 'credit', lines: [{ price: 5 }, { quantity: -1, price: 6 }] }), /The total is -1\.00/);
+      await refused(await office.draftSalesBill({ kind: 'credit', lines: [{ price: 5 }, { price: 0 }] }), /Line 2: it comes to nothing/);
+      const { bill } = await office.sold();
+      await refused(await office.draftCredit(bill, [{ price: 0 }]), /Line 1: it comes to nothing/);
+    });
+
+    it('takes back goods that were billed at nothing, without an open item', async () => {
+      const { order, line, delivery } = await office.sold(3, { price: 0 });
+      await office.back(delivery, 2);
+      expect(await office.sums(await office.credited(order))).toEqual([0, 0, 0]);
+      expect((await office.progress(line)).billed).toBe(1);
+      expect(await office.openItems()).toEqual([]);
+    });
+  });
+
+  describe('Credit', () => {
+    it('leaves out what other drafts hold, and says so', async () => {
+      const { order, line, delivery, bill } = await office.sold();
+      await office.back(delivery, 2);
+      const [first] = await office.made(office.credit(order));
+      const again = await office.credit(order);
+      expect(again).toMatchObject({ status: 409, code: 'NOTHING_TO_CREDIT' });
+      expect(again.message).toContain(`Already on these drafts: ${await numberOf(first)}`);
+      expect((await office.creditBill(bill)).message).toContain(await numberOf(first));
+
+      // One more comes back. The new draft is for that one, on ticked lines as on the order.
+      await office.back(delivery, 1);
+      const [second] = await office.made(office.credit([line]));
+      expect((await office.billLines(second)).map(({ base_quantity }) => Number(base_quantity))).toEqual([1]);
+      await office.posted(first);
+      await office.posted(second);
+      expect((await office.progress(line)).billed).toBe(7);
+      expect(await office.toCredit(line)).toBe(0);
+    });
+
+    it('takes the newest bill first, and Post stops the second of two drafts', async () => {
+      const order = await office.ordered({ lines: [{ item: 'DESK', quantity: 10, price: 180 }] });
+      await office.delivered(order.lines[0], 4);
+      const older = await office.billed(order);
+      const delivery = await office.delivered(order.lines[0], 6);
+      const newer = await office.billed(order);
+      await office.back(delivery, 6);
+      const [credit] = await office.made(office.credit(order));
+      const [[line], [ofNewer]] = [await office.billLines(credit), await office.billLines(newer)];
+      expect([line.credited_line, Number(line.base_quantity)]).toEqual([ofNewer.id, 6]);
+      const other = await office.draftCredit(older, [{ quantity: 1 }]);
+      await office.posted(credit);
+      await refused(other, /At most 0 can be credited/);
+    });
+
+    it('makes one draft for each customer and currency, and names the orders it passed over', async () => {
+      await office.exchange('EUR', 0.9, day(-9));
+      const [one, south, euro, open] = [await office.sold(3), await soldTo({ with: 'SOUTH' }), await soldTo({ currency: 'EUR' }), await office.sold(3)];
+      for (const { delivery } of [one, south, euro, open]) await office.back(delivery, 1);
+      await office.did('sales', 'reopen', open.order);
+      const answer = await office.credit([one.order, south.order, euro.order, open.order]);
+      expect(answer).toMatchObject({ ok: true });
+      expect(answer.data.not_confirmed).toContain(open.order.number);
+      expect(answer.data.drafts.map(({ party, currency, total }: Record<string, string>) => [party, currency, total])).toEqual([['North', 'EUR', '100.00'], ['North', 'USD', '180.00'], ['South', 'USD', '100.00']]);
+    });
+
+    it('names a bill on which something was deducted, and does not give that back', async () => {
+      const order = await office.ordered({ lines: [{ item: 'DESK', quantity: 2, price: 100 }] });
+      const delivery = await office.delivered(order.lines[0], 2);
+      const [draft] = await office.made(office.bill(order));
+      expect(await office.addBillLine(draft, { category: office.idOf('Freight'), quantity: -1, price: 30 })).toMatchObject({ ok: true });
+      await office.posted(draft);
+      expect(await office.owes()).toBe(170);
+      await office.back(delivery, 2);
+      const answer = await office.credit(order);
+      expect(answer.data.deductions).toContain(await numberOf(draft));
+      expect(await office.sums(await office.posted(answer.data.drafts[0]))).toEqual([200, 0, 200]);
+      expect(await office.owes()).toBe(-30);
+    });
+
+    it('on a posted bill proposes only what is to credit of its own goods', async () => {
+      const order = await office.ordered({ lines: [{ item: 'DESK', quantity: 10, price: 180 }] });
+      const first = await office.delivered(order.lines[0], 4);
+      const older = await office.billed(order);
+      await office.delivered(order.lines[0], 6);
+      await office.billed(order);
+      const nothing = await office.creditBill(older);
+      expect(nothing).toMatchObject({ status: 409, code: 'NOTHING_TO_CREDIT' });
+      expect(nothing.message).toContain(await numberOf(older));
+      expect(nothing.message).toContain('choose Price Only');
+      await office.back(first, 1);
+      const [credit] = await office.made(office.creditBill(older));
+      const [[line], [billed]] = [await office.billLines(credit), await office.billLines(older)];
+      expect([line.credited_line, Number(line.base_quantity)]).toEqual([billed.id, 1]);
+      expect(await office.creditBill(credit)).toMatchObject({ ok: false, code: 'NOT_POSTED' });
+    });
+
+    it('with Price Only makes a line for each line of the bill that has something left, for the user to say how much', async () => {
+      const order = await office.ordered({ lines: [{ item: 'DESK', quantity: 1, price: 100 }, { item: 'DESK', quantity: 1, price: 60 }, { item: 'DESK', quantity: 1, price: 0 }] });
+      for (const line of order.lines) await office.delivered(line, 1);
+      const bill = await office.billed(order);
+      await office.posted(await office.draftCredit(bill, [{ line: 1, price: 100 }]));
+      const [credit] = await office.made(office.creditBill(bill, true));
+      const lines = await office.billLines(credit);
+      expect(lines.map(({ credited_line, price_only, price }) => [credited_line, price_only, price ?? null])).toEqual([[(await office.billLines(bill))[1].id, true, null]]);
+      await refused(credit, /Line 1: enter a price/);
+      expect(await office.editBillLine(lines[0].id, { price: 15 })).toMatchObject({ ok: true });
+      expect(await office.sums(await office.posted(credit))).toEqual([15, 0, 15]);
+      expect((await office.progress(order.lines[1])).billed).toBe(1);
+    });
+  });
+
+  describe('A draft', () => {
+    it('has the goods, the price and the tax rate of the line it names, whatever is entered', async () => {
+      const { bill } = await office.sold(10, { tax: await office.rate(20), discount: 10 });
+      const credit = await office.draftCredit(bill, [{ quantity: 2 }]);
+      const [line] = await office.billLines(credit);
+      expect(await office.editBillLine(line.id, { price: 1, discount: 0, tax_rate: null })).toMatchObject({ ok: true });
+      const [saved] = await office.billLines(credit);
+      expect([Number(saved.price), Number(saved.discount), saved.tax_rate, saved.item]).toEqual([180, 10, line.tax_rate, office.idOf('DESK')]);
+      expect(await office.sums(credit)).toEqual([324, 64.8, 388.8]);
+
+      // Then it is only about the price: 100.00 is given back, and no goods.
+      expect(await office.editBillLine(line.id, { price_only: true, quantity: 1, price: 100 })).toMatchObject({ ok: true });
+      const [price] = await office.billLines(credit);
+      expect([Number(price.amount), price.base_quantity ?? null, price.unit ?? null]).toEqual([100, null, null]);
+      expect(await office.sums(credit)).toEqual([100, 20, 120]);
+    });
+
+    it('works out all its lines again when one of them changes, so the last one takes what is left', async () => {
+      const { bill } = await office.sold(3, { price: 0.99, tax: await office.rate(7.25) });
+      const credit = await office.draftCredit(bill, [{ quantity: 1 }, { quantity: 1 }, { quantity: 1 }]);
+      const taxes = async () => (await office.billLines(credit)).map(({ tax }) => Number(tax));
+      expect(await taxes()).toEqual([0.07, 0.08, 0.07]);
+      const [first, second] = await office.billLines(credit);
+      expect(await office.call('accounts', 'DELETE', `/data/erp_sales_bill_line/${first.id}`)).toMatchObject({ ok: true });
+      expect(await taxes()).toEqual([0.07, 0.08]);
+      expect(await office.sums(credit)).toEqual([1.98, 0.15, 2.13]);
+      expect(await office.editBillLine(second.id, { quantity: 2 })).toMatchObject({ ok: true });
+      expect(await office.sums(credit)).toEqual([2.97, 0.22, 3.19]);
+    });
+  });
+
+  describe('Reverse', () => {
+    it('of a credit is not dated on a day on which its goods were billed again', async () => {
+      const { order, delivery } = await office.sold(10, { on: day(-10) });
+      const back = await office.back(delivery, 2, { date: day(-8) });
+      const [credit] = await office.made(office.credit(order));
+      await office.dated(credit, day(-8));
+      await office.posted(credit);
+      expect(await office.reverseGoods('sales', back, { delivery_date: day(-6) })).toMatchObject({ ok: true });
+      const [second] = await office.made(office.bill(order));
+      await office.dated(second, day(-6));
+      await office.posted(second);
+      await office.reversed(second, day(-3));
+      const answer = await office.reverseBill(credit, day(-5));
+      expect(answer).toMatchObject({ status: 409, code: 'BILL_NOT_REVERSED' });
+      expect(answer.message).toContain(day(-4));
+      await office.reversed(credit, day(-3));
+      expect(await office.owes()).toBe(1800);
+    });
+
+    it('of a credit prints the opposite of all its amounts, and what is left of the bill is there again', async () => {
+      const { delivery, order, bill } = await office.sold(3, { price: 0.99, tax: await office.rate(7.25) });
+      await office.back(delivery, 3);
+      const credit = await office.credited(order);
+      const reversal = await office.reversed(credit);
+      expect(await office.sums(reversal)).toEqual([-2.97, -0.22, -3.19]);
+      expect((await office.billLines(reversal)).map(({ tax }) => Number(tax))).toEqual([-0.22]);
+      expect(await office.sums(await office.credited(order))).toEqual([2.97, 0.22, 3.19]);
+      expect(await office.reverseBill(bill)).toMatchObject({ code: 'BILL_NOT_REVERSED' });
+    });
+  });
+
+  it('rule 38: a return brings back no more than its line has left on every later day', async () => {
+    const order = await office.ordered({ lines: [{ item: 'DESK', quantity: 10, price: 180 }] });
+    const delivery = await office.delivered(order.lines[0], 10, { date: day(-10) });
+    const first = await office.back(delivery, 6, { date: day(-8) });
+    expect(await office.reverseGoods('sales', first, { delivery_date: day(-3) })).toMatchObject({ ok: true });
+    await expect(office.back(delivery, 6, { date: day(-6) })).rejects.toThrow(day(-4));
+    await office.back(delivery, 6, { date: day(-3) });
+    expect(await office.toCredit(order.lines[0])).toBe(0);
+  });
+});

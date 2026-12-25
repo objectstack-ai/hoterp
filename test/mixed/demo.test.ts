@@ -160,6 +160,11 @@ describe('The story of Maple Lane Furniture', () => {
         await money({ do: 'save money bill', by, bill: { id: name, side: 'sales', kind: 'opening', partner: customer, date, due: dated(due), amount: String(amount) } });
         expect(await room.call('accountsManager', 'PATCH', `/data/erp_sales_bill/${(await room.rows('erp_sales_bill', { status: 'draft' }))[0].id}`, { reference })).toMatchObject({ ok: true });
         await money({ do: 'post money bill', bill: name, by });
+      } else if ('credits' in event) {
+        const { name, orders } = event.credits;
+        await money({ do: 'credit', orders, as: name, by });
+        await billsToCustomers().same(stage, model);
+        await money({ do: 'post money bill', bill: `${name}-1`, by });
       } else {
         const { name, orders, freight, due } = event.bills;
         await money({ do: 'bill', side: 'sales', what: orders, as: name, by });
@@ -182,7 +187,7 @@ describe('The story of Maple Lane Furniture', () => {
       expect(moment, `${event.ago} days ago at ${event.at} comes after what stands before it`).toBeGreaterThan(Date.now());
       vi.setSystemTime(moment);
       if ('order' in event || 'goods' in event || 'back' in event || 'closes' in event) await withOrders(event);
-      else if ('bills' in event || 'opening' in event) await withMoney(event);
+      else if ('bills' in event || 'opening' in event || 'credits' in event) await withMoney(event);
       else if ('type' in event) {
         const moved = await move(event);
         if (event.name) named.set(event.name, moved);

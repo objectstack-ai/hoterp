@@ -25,7 +25,7 @@ export const SALES_BILL_SAVED = `
           line.tax_rate = tax_rate;
           await Line.update({ id: line.id, tax_rate });
         }
-        const { rows, totals } = await taxesOn(lines, next.currency);
+        const { rows, totals } = await (next.kind === 'credit' ? creditTaxesOn : taxesOn)(lines, next.currency);
         await writeTaxRows({ object: 'erp_sales_bill', field: 'sales_bill' }, id, rows);
         Object.assign(ctx.input, totals);
       }
@@ -116,24 +116,23 @@ export const SALES_BILL_NAMES_LINE = `
           throw { code: 'LINE_IS_NAMED', params: { ...(await paramsOfLine()), other } };
         }`;
 /**
- * Behind `goodsDays`, for both texts below. `billsNaming(side, field, ids)`: the numbers of the posted bills with these goods lines, in one text for each line. `billedUntil(states, isSo)`: why goods
+ * Behind `goodsDays`, for both texts below and for Reverse of a credit. `billsNaming(side, field, ids, except)`: the numbers of the posted bills with these goods lines, in one text for each line. `billedUntil(states, isSo)`: why goods
  * cannot be taken back when that is so on one of these days, or nothing when it is so on none. `billed` when it is so today, and else `billed_then` with the last such day: from the next one on it is
  * possible.
  */
-const BILLS_NAMING = `
+export const BILLS_NAMING = `
     const billedUntil = (states, isSo) => {
-      const last = states.map(isSo).lastIndexOf(true);
-      if (last < 0) return undefined;
-      return last === states.length - 1 ? { reason: 'billed' } : { reason: 'billed_then', date: new Date(Date.parse(states[last + 1].date) - 86_400_000).toISOString().slice(0, 10) };
+      const until = lastDayOn(states, isSo, today);
+      return until && (until === today ? { reason: 'billed' } : { reason: 'billed_then', date: until });
     };
-    const billsNaming = async (side, field, ids) => {
+    const billsNaming = async (side, field, ids, except = []) => {
       const [object, bill] = ['erp_' + side + '_bill', side + '_bill'];
       const found = await rowsNaming(object + '_line', field, ids, [field, bill]);
       const posted = await byId(object, found.map((line) => line[bill]), ['status', 'kind', 'bill_number']);
       const numbers = new Map(ids.map((id) => [id, new Set()]));
       for (const line of found) {
         const { status, kind, bill_number } = posted.get(line[bill]);
-        if (status === 'posted' && kind !== 'credit') numbers.get(line[field]).add(bill_number);
+        if (status === 'posted' && kind !== 'credit' && !except.includes(line[bill])) numbers.get(line[field]).add(bill_number);
       }
       return new Map([...numbers].map(([id, some]) => [id, [...some].sort().slice(0, 20).join(', ')]));
     };`;

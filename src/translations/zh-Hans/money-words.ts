@@ -81,6 +81,7 @@ export const billLineFields = (side: Side) => ({
   discount: { label: '折扣' },
   amount: { label: '金额', help: side === 'sales' ? '不含税。' : '不含税。可以改动几分钱，与纸质单据保持一致。' },
   tax_rate: { label: '税率' },
+  tax: { label: '税额', help: '用于贷项单：它更正的明细行的税额中，这一行所占的部分。' },
   rate_date: { label: '汇率日期' },
   company_amount: { label: '本币金额', help: '按账单的汇率，把金额折算成公司本币。' },
   exchange_rate: EXCHANGE_RATE,
@@ -231,6 +232,25 @@ export const MAKE_BILLS = {
     nothing_open: { message: '没有待开账单的内容。' },
     drafts: { message: '已在这些草稿上：{{ drafts }}。' },
     before_tax: { message: '在订单支持税额之前确认。请重新打开并再确认一次，然后重新开账单。' },
+  },
+};
+export const MAKE_CREDITS = {
+  label: '退账',
+  resultDialog: {
+    title: '贷项单草稿',
+    description: '请核对草稿，然后过账。',
+    acknowledge: '关闭',
+    fields: {
+      on_drafts: '未包含：已在草稿上',
+      not_confirmed: '未包含：既未确认也未关闭',
+      deductions: '这些账单上有扣减。如果扣减不再适用，请在新账单上收回',
+    },
+    columns: { drafts: { number: '贷项单', party: '客户', lines: '行数', total: '合计', currency: '币种' } },
+  },
+  texts: {
+    not_confirmed: { message: '既未确认也未关闭。' },
+    nothing_open: { message: '没有待退账的内容。' },
+    drafts: { message: '已在这些草稿上：{{ drafts }}。' },
   },
 };
 export const SETTLE = {

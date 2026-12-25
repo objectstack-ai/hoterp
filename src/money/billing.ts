@@ -24,7 +24,9 @@ export interface Billing {
    */
   proposeBills(goods: { orderLines?: string[]; movementLines?: string[] }, options?: { kind?: 'bill' | 'settled_outside'; note?: string }): Promise<Proposed>;
   /** What the dialog of the button shows, and for a list what became of each ticked row. `rowOf` answers the id of the row that a goods line belongs to. Refuses when there is no draft. */
-  answerBills(proposed: Proposed, ticked: string[], rowOf: (line: Record<string, unknown>) => string): Promise<Record<string, unknown>>;
+  answerBills(
+    proposed: Proposed, ticked: string[], rowOf: (line: Record<string, unknown>) => string, as?: { code?: 'NOTHING_TO_BILL' | 'NOTHING_TO_CREDIT'; reasons?: Why[] },
+  ): Promise<Record<string, unknown>>;
 }
 interface Proposed {
   drafts: { id: string; number: string; party: string; currency: string; total: string; lines: number }[];
@@ -68,7 +70,8 @@ const SIDES = {
   purchase: { object: 'erp_purchase_bill', field: 'purchase_bill', party: 'supplier', order: PURCHASE_ORDER.object, order_field: PURCHASE_ORDER.field, reason: 'purchase', by_terms: false },
 } satisfies Record<Side, unknown>;
 
-const billing = (side: Side) => `${QUANTITIES}${DAYS}${REFUSE_ALL}${READING}${TO_BILL}${LAST_CONFIRMED}${PRICING}${AMOUNTS}${TAX_ROWS}${ROWS_NAMING}
+/** Behind this, `creditingBody` in crediting.ts puts what Credit does. */
+export const billing = (side: Side) => `${QUANTITIES}${DAYS}${REFUSE_ALL}${READING}${TO_BILL}${LAST_CONFIRMED}${PRICING}${AMOUNTS}${TAX_ROWS}${ROWS_NAMING}
 const callerMay = (capability) => (ctx.user?.systemPermissions ?? []).includes(capability);
 const BILL = ${JSON.stringify(SIDES[side])};
 const Bill = ctx.api.object(BILL.object);
@@ -77,14 +80,14 @@ const named = (names) => [...new Set(names)].sort(compare);
 /** As a sentence has them, and not more than a person reads. */
 const listed = (names) => named(names).slice(0, 20).join(', ') + (named(names).length > 20 ? ', …' : '');
 
-/** What of these goods lines is on draft bills, in base units by goods line, and the numbers of the drafts. */
-const onDrafts = async (field, ids) => {
-  const lines = await rowsNaming(BILL.object + '_line', field, ids, [field, BILL.field, 'base_quantity']);
+/** What of these lines is on drafts of these kinds, in base units by the line that \`field\` names, and the numbers of the drafts. What is *price only* takes nothing. */
+const onDrafts = async (field, ids, kinds = ['bill', 'settled_outside']) => {
+  const lines = (await rowsNaming(BILL.object + '_line', field, ids, [field, BILL.field, 'base_quantity', 'price_only'])).filter((line) => !line.price_only);
   const bills = await byId(BILL.object, lines.map((line) => line[BILL.field]));
   const held = new Map();
   for (const line of lines) {
     const { status, kind, bill_number } = bills.get(line[BILL.field]);
-    if (status !== 'draft' || !['bill', 'settled_outside'].includes(kind)) continue;
+    if (status !== 'draft' || !kinds.includes(kind)) continue;
     const { quantity, drafts } = held.get(line[field]) ?? { quantity: 0, drafts: [] };
     held.set(line[field], { quantity: quantity + whole(line.base_quantity ?? 0), drafts: [...drafts, bill_number] });
   }
@@ -213,14 +216,15 @@ const insertBill = async (values) => {
   }
 };
 
-const answerBills = async ({ drafts, lines }, ticked, rowOf) => {
+const REASONS = ['not_confirmed', 'not_traded', 'no_party', 'before_tax'];
+const answerBills = async ({ drafts, lines }, ticked, rowOf, { code = 'NOTHING_TO_BILL', reasons = REASONS } = {}) => {
   const left = lines.filter(({ why }) => why);
   const documentsFor = (reason) => listed(left.filter(({ why }) => why === reason).map(({ document }) => document));
   const onDrafts = listed(left.filter(({ why }) => why === 'drafts').flatMap((line) => line.drafts));
   if (!drafts.length) {
-    const found = ['not_confirmed', 'not_traded', 'no_party', 'before_tax'].filter(documentsFor).map((reason) => ({ reason, params: { documents: documentsFor(reason) } }));
+    const found = reasons.filter(documentsFor).map((reason) => ({ reason, params: { documents: documentsFor(reason) } }));
     if (onDrafts) found.push({ reason: 'drafts', params: { drafts: onDrafts } });
-    refuseAll('NOTHING_TO_BILL', found.length ? found : [{ reason: 'nothing_open', params: { documents: documentsFor('nothing_open') } }]);
+    refuseAll(code, found.length ? found : [{ reason: 'nothing_open', params: { documents: documentsFor('nothing_open') } }]);
   }
   // A row is done when something of it is on a new draft. Else the list says why not, by what is most worth to know.
   const succeeded = [];
@@ -231,13 +235,13 @@ const answerBills = async ({ drafts, lines }, ticked, rowOf) => {
       succeeded.push(id);
       continue;
     }
-    const why = ['not_confirmed', 'not_traded', 'no_party', 'before_tax', 'drafts'].find((reason) => own.some((line) => line.why === reason)) ?? 'nothing_open';
+    const why = [...reasons, 'drafts'].find((reason) => own.some((line) => line.why === reason)) ?? 'nothing_open';
     failed.push({ id, message: await ctx.text(why, why === 'drafts' ? { drafts: listed(own.flatMap((line) => line.drafts)) } : {}) });
   }
   // A reason that left nothing out is not named: the dialog shows a field that is null as well.
   return {
     drafts, on_drafts: onDrafts || undefined,
-    ...Object.fromEntries(['not_confirmed', 'before_tax', 'not_traded', 'no_party'].filter(documentsFor).map((reason) => [reason, documentsFor(reason)])),
+    ...Object.fromEntries(reasons.filter(documentsFor).map((reason) => [reason, documentsFor(reason)])),
     ...(ticked.length > 1 ? { succeeded, failed } : {}),
   };
 };

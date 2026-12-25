@@ -1,7 +1,7 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
 import { BillSalesLines, SettleSalesLines, ChangeSalesOrderDates, CreditSalesLines, DeliverLines, ReleaseLines, ReservedBeyondStock } from '../../../actions/index.js';
 import { CHANGE_DATES, document, EMPTY_DATE, pricedLineValidations, orderLine, orderLineSections, partyOfLine, RESERVED_BEYOND_STOCK } from '../order-words.js';
-import { BILLS, MAKE_BILLS, orderLineLists, orderLineMoney, SETTLE } from '../money-words.js';
+import { BILLS, MAKE_BILLS, MAKE_CREDITS, orderLineLists, orderLineMoney, SETTLE } from '../money-words.js';
 import { refusalsOf } from '../refusals.js';
 
 const release = { label: '释放预留' };
@@ -55,7 +55,7 @@ export const erp_sales_order_line: ObjectTranslationData = {
     },
     erp_bill_sales_lines: { ...MAKE_BILLS, label: '开账单', description: '为已发货而还没有开账单的内容生成账单草稿，每个客户、币种和付款条件各一张。', refusals: refusalsOf(BillSalesLines) },
     erp_settle_sales_lines: { ...SETTLE, refusals: refusalsOf(SettleSalesLines) },
-    erp_credit_sales_lines: { label: '退账', description: '为已开账单而已退回的内容生成贷项单草稿，最新的账单在前。', refusals: refusalsOf(CreditSalesLines) },
+    erp_credit_sales_lines: { ...MAKE_CREDITS, description: '为已开账单而已退回的内容生成贷项单草稿，最新的账单在前。', refusals: refusalsOf(CreditSalesLines) },
     erp_reserved_beyond_stock: { ...RESERVED_BEYOND_STOCK, refusals: refusalsOf(ReservedBeyondStock) },
   },
   _validations: pricedLineValidations,

@@ -4,10 +4,10 @@ import {
   Deliver, ReleaseStock, ReopenSalesOrder, RequestMissing, ReserveStock,
 } from '../../../actions/index.js';
 import { CONFIRM, CONFIRM_TICKED, COPY, orderFields } from '../order-words.js';
-import { MAKE_BILLS, orderMoney, paidInAdvance } from '../money-words.js';
+import { MAKE_BILLS, MAKE_CREDITS, orderMoney, paidInAdvance } from '../money-words.js';
 import { refusalsOf } from '../refusals.js';
 
-const BILL = { erp_bill_sales_orders: { label: '开账单' } };
+const BILL = { erp_bill_sales_orders: { label: '开账单' }, erp_credit_sales_orders: { label: MAKE_CREDITS.label } };
 const bulkActions = { erp_confirm_sales_orders: { label: CONFIRM.label, confirmText: '要确认这 {{ count }} 张订单吗？最早承诺交货的订单先预留库存。确认后如需修改，要先重新打开。' } };
 
 export const erp_sales_order: ObjectTranslationData = {
@@ -95,7 +95,7 @@ export const erp_sales_order: ObjectTranslationData = {
     },
     erp_copy_sales_order: { ...COPY, refusals: refusalsOf(CopySalesOrder) },
     erp_bill_sales_orders: { ...MAKE_BILLS, label: '开账单', description: '为已发货而还没有开账单的内容生成账单草稿。', refusals: refusalsOf(BillSalesOrders) },
-    erp_credit_sales_orders: { label: '退账', description: '为已开账单而已退回的内容生成贷项单草稿，最新的账单在前。', refusals: refusalsOf(CreditSalesOrders) },
+    erp_credit_sales_orders: { ...MAKE_CREDITS, description: '为已开账单而已退回的内容生成贷项单草稿，最新的账单在前。', refusals: refusalsOf(CreditSalesOrders) },
     erp_approve_credit: {
       label: '批准信用',
       confirmText: '客户已被冻结或超过信用额度，仍允许确认 {{ record.order_number }} 并发货？以更高的合计再次确认后，需要重新批准。',

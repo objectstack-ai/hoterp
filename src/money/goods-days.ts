@@ -16,6 +16,11 @@ export interface GoodsDays {
    * The state at the end of each day from `date` on, with `more` on it: the first is `date` itself, then every later day on which something happened. The last one is how it stands today.
    */
   daysFrom(days: GoodsDay[] | undefined, date: string, more?: { moved?: number; billed?: number }): GoodsDay[];
+  /**
+   * The last day on which something is so, by the states of `daysFrom` or others like them, each of which holds until the day before the next: from the day after on, a document is possible that
+   * is refused because of it. It is `today` when it still is so, and undefined when it is so on none of these days.
+   */
+  lastDayOn<State extends { date: string }>(states: State[], isSo: (state: State) => boolean, today: string): string | undefined;
 }
 export interface GoodsDay {
   date: string;
@@ -45,7 +50,16 @@ const rowsNaming = async (object, field, ids, fields) => {
 };
 `;
 
-export const goodsDays = (side: Side) => `${ROWS_NAMING}
+/** Part of `goodsDays`. It needs nothing, so a body that counts something else by days takes it alone. */
+export const LAST_DAY = `
+const lastDayOn = (states, isSo, today) => {
+  const last = states.map(isSo).lastIndexOf(true);
+  if (last < 0) return undefined;
+  return last === states.length - 1 ? today : new Date(Date.parse(states[last + 1].date) - 86_400_000).toISOString().slice(0, 10);
+};
+`;
+
+export const goodsDays = (side: Side) => `${ROWS_NAMING}${LAST_DAY}
 const DAYS_OF = ${JSON.stringify(SIDES[side])};
 const goodsKey = ({ order_line, movement_line }) => (order_line ? 'order ' + order_line : movement_line ? 'movement ' + movement_line : null);
 const goodsByDay = async ({ orderLines, movementLines }) => {

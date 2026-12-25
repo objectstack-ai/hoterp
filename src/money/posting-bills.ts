@@ -29,10 +29,10 @@ export interface PostingBills {
 /** Source texts of later cards, each in the place that it is named after. */
 export interface BillTexts {
   /**
-   * For Post of a credit, after its lines are read: replaces what a bill does with its goods. Without it, posting a credit says that it is not built yet.
+   * For Post of a credit, after its lines are read: takes the place of what a bill does with its goods. `postCredit` of crediting.ts. Without it, posting a credit says that it is not built yet.
    */
   postCredit?: string;
-  /** For Reverse of a credit, before anything is written. Without it, reversing a credit says that it is not built yet. */
+  /** For Reverse of a credit, before anything is written: adds to `found` what is wrong. `reverseCredit` of crediting.ts. Without it, reversing a credit says that it is not built yet. */
   reverseCredit?: string;
 }
 
@@ -70,18 +70,20 @@ const converted = async (write, { currency, rate_date, bill_date }) => {
   }
 };
 
-/** Step 2: holds the movements and orders whose goods these lines name, and reads the goods lines after that. */
+/** Step 2: holds the bills that these lines credit and the movements and orders whose goods they name, and reads the goods lines after that. */
 const takeGoods = async (lines) => {
   const read = async () => ({
     order_line: await orderLines(BILL.order + '_line', lines.map((line) => line.order_line)),
     movement_line: await byId('erp_stock_movement_line', lines.map((line) => line.movement_line)),
   });
   const first = await read();
-  const { movements, orders } = await takeBehind({
+  const credited = await byId(BILL.object + '_line', lines.map((line) => line.credited_line), [BILL.field]);
+  const { bills, movements, orders } = await takeBehind({
+    bills: { object: BILL.object, ids: [...credited.values()].map((line) => line[BILL.field]) },
     movements: [...first.movement_line.values()].map((line) => line.stock_movement),
     orders: [{ object: BILL.order, ids: [...first.order_line.values()].map((line) => line[BILL.order_field]), states: ['confirmed', 'closed'] }],
   });
-  return { ...(await read()), movements, orders };
+  return { ...(await read()), bills, movements, orders };
 };
 const orderOfLine = (goods, line) => {
   const ordered = goods.order_line.get(line.order_line);
@@ -117,6 +119,7 @@ const wrongOnLine = (line, bill, goods, { items, categories, parties }) => {
     else if (line.item) say('goods_gone');
     else if (!line.category) say('names_nothing');
   } else if (line.category) say('names_two');
+  if (line.credited_line) say('not_a_credit');
   if (line.price == null) say('price_missing');
   if (line.category && categories.get(line.category)?.active === false) say('category_inactive');
   const nameOf = (party) => parties.get(party)?.name ?? '';
@@ -181,6 +184,8 @@ const partsOfOrders = (lines, amounts, ofLines, goods, currency) => {
     amount: sumOf(lines.flatMap((line, i) => (orderOf[i] === order || (orders.length === 1 && !goodsKey(line)) ? [amounts[i], ofLines[i]] : [])), currency),
   }));
 };
+/** The open items of the bills that a credit names, which are held. What was settled outside has none. */
+const itemsOfBills = async (ids) => (await rowsNaming(BILL.item, 'source_record', ids, ['source_object'])).filter(({ source_object }) => source_object === BILL.object).map(({ id }) => id);
 
 const postBill = (id) => inOwnTransaction(async () => {
   // 1. The document's own status.
@@ -198,14 +203,15 @@ const postBill = (id) => inOwnTransaction(async () => {
   const lines = await linesOfBill(id);
   if (lines.length > 500) throw { code: 'TOO_MANY_LINES', params: { document, lines: String(await BillLine.count({ where: { [BILL.field]: id } })) } };
   if (kind !== 'opening' && !lines.length) throw { code: 'NO_LINES', params: { document } };
-  if (kind === 'credit') {${postCredit}}
 
   let taxes = { rows: [], ofLines: [], totals: { net: 0, tax: 0, total: Number(bill.opening_amount ?? 0) } };
   let amounts = [];
   let goods;
+  const credited = new Map(); // what a credit gives back of each bill, with tax
   if (kind === 'opening') {
     refuseDecimals(bill.opening_amount, currency);
     refuse([...(lines.length ? [{ reason: 'opening_lines' }] : []), ...(taxes.totals.total ? [] : [{ reason: 'opening_amount' }])]);
+  } else if (kind === 'credit') {${postCredit}
   } else {
     // 2. The documents behind it, then everything is checked.
     goods = await takeGoods(lines);
@@ -226,19 +232,25 @@ const postBill = (id) => inOwnTransaction(async () => {
   let books;
   if (kind !== 'settled_outside' && taxes.totals.total) {
     const parts = kind === 'bill' && bill.use_deposits ? partsOfOrders(lines, amounts, taxes.ofLines, goods, currency) : [];
-    books = await openBooks(BILL.item, parts.length ? await depositsFor(BILL.item, parts.map(({ order }) => order)) : []);
-    const item = books.add({ kind, party: bill[BILL.party], currency, date, due_date: dayOnly(bill.due_date), amount: taxes.totals.total });
+    const others = parts.length ? await depositsFor(BILL.item, parts.map(({ order }) => order)) : await itemsOfBills([...credited.keys()]);
+    books = await openBooks(BILL.item, others);
+    const item = books.add({ kind, party: bill[BILL.party], currency, date, due_date: dayOnly(bill.due_date), amount: kind === 'credit' ? -taxes.totals.total : taxes.totals.total });
     if (parts.length) books.useDeposits(item, parts);
+    for (const [credits, amount] of credited)
+      for (const theirs of [...books.items.values()].filter(({ source_record }) => source_record === credits)) books.match(item, theirs, amount);
     await books.writeItems(source);
   }
   // 4. Billed, the document itself, the entries.
-  if (goods) await writeAllBilled(billedBy(lines));
+  if (goods) await writeAllBilled(billedBy(lines, kind === 'credit' ? -1 : 1));
   if (kind !== 'opening') await writeTaxRows(BILL, id, taxes.rows);
   // The total is written also when it is as it was: with that the platform converts it at the rate that is in force now (rule 55).
   await converted(() => Bill.update({ id, ...taxes.totals, posted_at: new Date().toISOString() }), bill);
   const { exchange_rate } = await Bill.findOne({ where: { id }, fields: ['id', 'exchange_rate'] });
-  for (const [i, line] of lines.entries())
-    if (Number(line.amount) !== amounts[i] || Number(line.exchange_rate ?? 0) !== Number(exchange_rate ?? 0)) await BillLine.update({ id: line.id, amount: amounts[i] });
+  for (const [i, line] of lines.entries()) {
+    const written = { amount: amounts[i], ...(kind === 'credit' ? { tax: taxes.ofLines[i] } : {}) };
+    if (Object.entries(written).some(([field, value]) => Number(line[field] ?? NaN) !== value) || Number(line.exchange_rate ?? 0) !== Number(exchange_rate ?? 0))
+      await BillLine.update({ id: line.id, ...written });
+  }
   if (books) await books.writeEntries(source);
   return { id, bill_number: document };
 });
@@ -316,7 +328,7 @@ const reverseBill = (id, wanted) => settle(ctx.record.bill_number, async () => {
         'line_number', 'order_line', 'movement_line', 'credited_line', 'price_only', 'category', 'item', 'description', 'quantity', 'unit', 'base_units_per_unit', 'base_quantity', 'base_unit', 'price', 'discount',
         'tax_rate',
       ].map((field) => [field, line[field] ?? null])),
-      [BILL.field]: reversal.id, rate_date, amount: minus(line.amount),
+      [BILL.field]: reversal.id, rate_date, amount: minus(line.amount), tax: minus(line.tax),
     }))), rate);
   for (const { tax_rate, percentage, taxed_amount, tax } of await ctx.api.object(BILL.object + '_tax').find({ where: { [BILL.field]: id }, orderBy: [{ field: 'id', order: 'asc' }], limit: 1000 }))
     await ctx.api.object(BILL.object + '_tax').insert({ [BILL.field]: reversal.id, tax_rate, percentage, taxed_amount: minus(taxed_amount), tax: minus(tax) });

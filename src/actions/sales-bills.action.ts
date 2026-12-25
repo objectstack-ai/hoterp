@@ -1,6 +1,8 @@
 import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
+import { postCredit, reverseCredit } from '../money/crediting.js';
 import { changingDueDate, DUE_DATE_REFUSALS, POST_BILL_REFUSALS, postingBill, REVERSE_BILL_REFUSALS, reversingBill } from '../money/posting-bills.js';
+import { SALES_CREDITS } from '../money/sales-credits.js';
 import { postingBody } from '../posting/posting.js';
 import { refusals } from '../posting/refusals.js';
 import { TICKED } from './ticked.js';
@@ -43,7 +45,7 @@ const onRecord = (capability: string, source: string) => postingBody(`
 if (!ctx.user || !ctx.record || ctx.recordLoadDenied) throw { code: 'DOCUMENT_NOT_FOUND' };
 if (!callerMay('${capability}')) throw { code: 'NOT_ALLOWED' };
 ${source}`);
-const post = postingBody(postingBill('sales') + POST);
+const post = postingBody(postingBill('sales', { postCredit: postCredit(SALES_CREDITS) }) + POST);
 
 export const PostSalesBill = defineAction({
   ...onBill,
@@ -87,7 +89,7 @@ export const ReverseSalesBill = defineAction({
   params: [{ name: 'bill_date', label: 'Date', type: 'date', helpText: 'Leave empty for today. Not earlier than the bill and not later than today.' }],
   successMessage: '{{ record.bill_number }} is reversed by {{ result.bill_number }}.',
   refusals: refusals(...REVERSE_BILL_REFUSALS),
-  body: onRecord('erp_manage_money', `${reversingBill('sales')}return reverseBill(ctx.recordId, input.bill_date);`),
+  body: onRecord('erp_manage_money', `${reversingBill('sales', { reverseCredit: reverseCredit(SALES_CREDITS) })}return reverseBill(ctx.recordId, input.bill_date);`),
 });
 
 export const ChangeSalesBillDueDate = defineAction({
