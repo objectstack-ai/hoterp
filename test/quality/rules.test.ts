@@ -1,6 +1,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { day, UNITS, type Role } from '../fixtures/stock-company';
 import { openInspecting, type Inspectingroom } from './acts';
+import { workThatNeeds } from './work-for';
 
 /** Rules 201 to 209 of docs/stages/06-quality/design.md, where they say more than an example shows. */
 describe('Plans and inspections', () => {
@@ -338,6 +339,30 @@ describe('Plans and inspections', () => {
       const wanted = await bought();
       await room.finished(wanted.inspection.id);
       expect(await room.line('sales', wanted.sale.lines[0])).toMatchObject({ reserved: 10 });
+      await room.ordersAddUp();
+    });
+
+    it('reserves what is accepted for the material of a work order in the same way, up to what it still needs', async () => {
+      const bought = async (quantity = 10) => {
+        const work = await workThatNeeds(room, 'PANEL');
+        const order = await room.confirmed('purchase', { with: 'BOARDMILL', lines: [{ item: 'PANEL', quantity, work_order_material: work.material }] });
+        await room.received({ with: 'BOARDMILL', lines: [{ for: order.lines[0], quantity }] });
+        return { ...work, inspection: (await room.inspections()).at(-1)! };
+      };
+      const some = await bought();
+      expect(await some.reserved()).toBe(0);
+      await room.finished(some.inspection.id, 4);
+      expect(await some.reserved()).toBe(6);
+      const nothing = await bought();
+      await room.finished(nothing.inspection.id, 10);
+      expect(await nothing.reserved()).toBe(0);
+      const more = await bought(12);
+      await room.finished(more.inspection.id);
+      expect(await more.reserved()).toBe(10);
+      const cancelled = await bought();
+      await cancelled.press('erp_cancel_work_order');
+      await room.finished(cancelled.inspection.id);
+      expect(await cancelled.reserved()).toBe(0);
       await room.ordersAddUp();
     });
   });

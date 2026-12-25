@@ -2,6 +2,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import type { User } from '../kit/app';
 import { allAtOnce, outcomes } from '../kit/concurrency';
 import { runInspecting } from '../quality/acts';
+import { workThatNeeds } from '../quality/work-for';
 
 /** Rules 201 to 209 of docs/stages/06-quality/design.md, with several people at once. */
 describe('Inspections with several people at once', () => {
@@ -136,6 +137,31 @@ describe('Inspections with several people at once', () => {
       expect(await room.line('sales', north.line)).toMatchObject({ reserved: 10 });
       // 12 are good. South has the other 2 when it is confirmed after the inspection, and nothing when it was before.
       expect([0, 2]).toContain((await room.line('sales', south.lines[0])).reserved);
+      expect(await stock(item, batch)).toEqual({ on_hand: 14, waiting: 0, held: 2, usable: 12 });
+    }
+  }, 240_000);
+
+  it('goods bought for a work order are finished while another order is confirmed or its materials are freed: nobody has more than there is', async () => {
+    for (let round = 0; round < 8; round++) {
+      const batch = round % 2 ? `FOR-WORK-${round}` : undefined;
+      const item = await newItem('LOOK', Boolean(batch));
+      if (batch) await room.batch(item, batch);
+      const work = await workThatNeeds(room, item);
+      const bought = await room.confirmed('purchase', { with: 'MILL', lines: [{ item, quantity: 14, work_order_material: work.material }] });
+      const receipt = await room.received({ with: 'MILL', lines: [{ for: bought.lines[0], quantity: 14, batch }] });
+      const [{ id }] = await room.inspections({ source_record: receipt.id });
+      expect(await room.start(id)).toMatchObject({ ok: true });
+      const south = await room.draftOrder('sales', { with: 'SOUTH', lines: [{ item, quantity: 12 }] });
+      const freed = round > 3;
+      const answers = await Promise.all([
+        room.finish(id, { rejected: 2, reason: 'material' }), room.act('sales', 'confirm', south, {}, 'sales'),
+        ...(freed ? [room.press('erp_work_order', 'erp_free_materials', work.id, 'production')] : []),
+      ]);
+      expect(outcomes(answers), says(answers)).toEqual({ ok: freed ? 3 : 2 });
+      const forWork = await work.reserved();
+      const { reserved } = await room.line('sales', south.lines[0]);
+      expect(freed ? [0, 10] : [10]).toContain(forWork);
+      expect(forWork + reserved).toBeLessThanOrEqual(12);
       expect(await stock(item, batch)).toEqual({ on_hand: 14, waiting: 0, held: 2, usable: 12 });
     }
   }, 240_000);

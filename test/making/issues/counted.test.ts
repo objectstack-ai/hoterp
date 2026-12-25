@@ -63,7 +63,7 @@ describe('Issues and returns beside counts and other movements', () => {
   });
 
   it('rule 42: what is reserved for a customer is neither offered nor issued', async () => {
-    const { id } = await shop.released('DESK', 100); // 5 of glue, by hand
+    const { id } = await shop.released('DESK', 100, { reserve_stock: 'by_hand' }); // 5 of glue, issued by hand, and nothing reserved for it
     const [{ id: sales_order }] = await shop.stack.seed('erp_sales_order', [{ customer: shop.idOf('NORTH'), currency: 'USD', status: 'confirmed' }]);
     const reserve = (quantity: number) => ({ item: shop.idOf('GLUE'), warehouse: shop.idOf('MAIN'), quantity, unit: UNITS.kilogram, base_unit: UNITS.kilogram, reserved_quantity: quantity });
     await shop.stack.seed('erp_sales_order_line', [{ sales_order, ...reserve(97) }]);
@@ -73,7 +73,7 @@ describe('Issues and returns beside counts and other movements', () => {
     expect((await shop.linesOf(offered.id)).map(([, item, , quantity]) => [item, quantity])).toEqual([['GLUE', 3]]);
     expect(await shop.fillIn(offered.id)).not.toHaveProperty('code');
     expect(await shop.post(offered.id)).not.toHaveProperty('code');
-    expect(await shop.issueMaterials(id)).toMatchObject({ code: 'NOTHING_TO_ISSUE', message: 'These materials are not in the stock, or are reserved for customers: GLUE.' });
+    expect(await shop.issueMaterials(id)).toMatchObject({ code: 'NOTHING_TO_ISSUE', message: 'These materials are not in the stock, or are reserved for other orders: GLUE.' });
     const more = await shop.draftIssue(id, { lines: [{ item: 'GLUE', batch: 'L1', quantity: 1 }] });
     expect(await shop.post(more)).toMatchObject({ code: 'RESERVED_FOR_OTHERS', message: expect.stringContaining('GLUE cannot leave MAIN') });
     expect((await shop.issue(more)).status).toBe('draft');

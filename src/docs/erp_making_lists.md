@@ -42,12 +42,12 @@ Open the work order and press **Check Materials**. Look behind **⋯** when you 
 | Column | Meaning |
 |---|---|
 | **Still Needed** | What the order still takes, with waste. For an order that was never released: what it would take. |
-| **There for It** | As much of that as is free in the **Warehouse** beside it. What has expired or is [blocked](./erp_quality_blocked_batches.md) is not there, and what is reserved for customers is not free. |
+| **There for It** | What is reserved for the order, and beyond that as much as is free in the **Warehouse** beside it. What has expired or is [blocked](./erp_quality_blocked_batches.md) is not there, and what is reserved for other orders is not free. |
 | **Short** | The rest. Buy it, make it, or bring it from another warehouse. |
 | **Waiting**, **Held** | What of the material is in that warehouse and is not there for the order yet: it waits for inspection, or is not OK. See to that before you buy more. |
 
-⚠ **Nothing is held for the order.** Two orders can both be told that the same 40 legs are there. Whoever issues or reports first gets them. To see all orders
-together, use **Short Materials**.
+What is reserved for the order nobody else gets: see [Reserved Stock](./erp_orders_reserving.md). ⚠ A draft, and an order that reserves *By Hand*, may hold nothing. Two of them can both be told that the same 40 legs are
+there, and whoever is first gets them. To see all orders together, use **Short Materials**.
 
 ## What Is Missing for All Orders?
 

@@ -10,7 +10,7 @@ const whole = (quantity: unknown) => Math.round(Number(quantity ?? 0) * 1e5);
  * - good, scrapped and minutes of an operation are the sums over its reports in force, and issued and returned those over the lines of issues and returns;
  * - taken is what the ledger has for the material from reports; used is issued and taken less returned;
  * - made is what the last operation passed on; open, ready and left to do are what their words say;
- * - nothing is owed or still needed on an order that is not live, and no quantity is below zero;
+ * - nothing is owed, still needed or reserved on an order that is not live, no quantity is below zero, and no more is reserved than is still needed (rule 124);
  * - no operation has processed more than the reported one before it passed on (rule 115).
  *
  * A reversal is a document of its own and takes the one that it reverses out of force, so both are left out.
@@ -61,9 +61,10 @@ export const workOrdersOutOfBalance = async (rows: Rows) => {
       says(what, material.returned_quantity, returned, 'returned');
       says(what, material.taken_quantity, taken, 'taken');
       says(what, material.used_quantity, issued + taken - returned, 'used');
-      if (!live) for (const field of ['owed', 'still_needed']) says(what, material[`${field}_quantity`], 0, field);
-      for (const field of ['issued', 'returned', 'taken', 'used', 'owed', 'still_needed', 'more_than_planned'])
+      if (!live) for (const field of ['owed', 'still_needed', 'reserved']) says(what, material[`${field}_quantity`], 0, field);
+      for (const field of ['issued', 'returned', 'taken', 'used', 'owed', 'still_needed', 'reserved', 'more_than_planned'])
         if (whole(material[`${field}_quantity`]) < 0) wrong.push(`${order_number}${what}: ${field} is below zero`);
+      if (whole(material.reserved_quantity) > whole(material.still_needed_quantity)) wrong.push(`${order_number}${what}: more is reserved than is still needed`);
     }
   }
   return wrong;
