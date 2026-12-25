@@ -1,0 +1,207 @@
+import { describe, expect, it } from 'vitest';
+import { CALCULATE } from '../../src/planning/calculate';
+import { answered, calculate, Company, T } from './company';
+
+/** Rules 252 to 261 of docs/stages/05/design.md where no example of docs/stages/05/examples.md goes. The numbers are worked out by hand from the rule. */
+
+const pins = (pin: ConstructorParameters<typeof Company>[1] = {}) => new Company('pins', pin);
+
+describe('Rule 252: planning places', () => {
+  it('a warehouse planned with one that is inactive is not planned', async () => {
+    const company = (active: boolean) =>
+      pins().warehouse('WEST', 'by_itself', { active }).warehouse('EAST', 'with_another', { planned_with: 'WEST' }).sales('S1', 'PIN', 5, { warehouse: 'EAST', promised_on: T(10) });
+    expect((await company(true).plan()).suggested()).toEqual(['order 5 PIN for T+10 on T+5 in WEST']);
+    const plan = await company(false).plan();
+    expect([plan.suggested(), plan.late(), plan.cover()]).toEqual([[], [], {}]);
+  });
+
+  it('a warehouse planned with one that is not planned by itself is not planned', async () => {
+    const plan = await pins().warehouse('WEST', 'with_main').warehouse('EAST', 'with_another', { planned_with: 'WEST' }).sales('S1', 'PIN', 5, { warehouse: 'EAST' }).plan();
+    expect([plan.suggested(), plan.cover()]).toEqual([[], {}]);
+  });
+
+  it('a line without a warehouse is not planned', async () => {
+    const plan = await pins().sales('S1', 'PIN', 5, { warehouse: null }).purchase('P1', 'PIN', 5, { warehouse: null }).plan();
+    expect([plan.suggested(), plan.messages(), plan.cover()]).toEqual([[], [], {}]);
+  });
+});
+
+describe('Rule 254: needs', () => {
+  it('a material without a warehouse is needed where the product goes', async () => {
+    const company = pins().add('BOX', 'making', 1).bill('BOX', [['PIN', 1]]).warehouse('WEST', 'by_itself');
+    const plan = await company.sales('S1', 'BOX', 5, { warehouse: 'WEST', promised_on: T(10) }).work('W1', 'BOX', 5, { product_warehouse: 'WEST', start_on: T(9), due_on: T(10) }, [['PIN', 5, 0, null]]).plan();
+    expect(plan.suggested()).toEqual(['order 5 PIN for T+9 on T+4 in WEST']);
+  });
+
+  it('on one day a need for a minimum further up comes after what somebody ordered', async () => {
+    // W1 is there for the minimum of BOX. Without that its material would come before the one of a suggestion, and CASE would wait for new PIN.
+    const company = pins().add('BOX', 'making', 1, { minimum: 5 }).bill('BOX', [['PIN', 2]]).add('CASE', 'making', 1).bill('CASE', [['PIN', 1]]);
+    company.stock('PIN', 10).work('W1', 'BOX', 5, { start_on: T(3), due_on: T(4) }).sales('S1', 'CASE', 10, { promised_on: T(4) });
+    const plan = await company.plan();
+    expect(plan.suggested()).toEqual(['make 10 CASE for T+4 on T+3', 'order 10 PIN for T+3 on T']);
+    expect(plan.ready()).toEqual(['CASE ready T+4', 'PIN ready T+5']);
+    expect(plan.plan.suggestions.map((one) => one.minimum_only)).toEqual([false, true]);
+  });
+
+  it('the minimum of an inactive warehouse is no need, although its stock counts', async () => {
+    const company = pins().warehouse('SHOP', 'with_main', { active: false }).minimum('PIN', 9, 'SHOP').stock('PIN', 5).stock('PIN', 7, 'SHOP');
+    expect((await company.sales('S1', 'PIN', 20, { promised_on: T(10) }).plan()).suggested()).toEqual(['order 8 PIN for T+10 on T+5']);
+  });
+
+  it('a work order for the minimum does not pass that on to its own product', async () => {
+    // Needed for the minimum only, the 4 would ask for no other day.
+    const company = pins({ minimum: 10 }).work('W1', 'PIN', 10, { start_on: T(2), due_on: T(3) }, [['PIN', 4]]).purchase('P1', 'PIN', 4, { expected_on: T(2) });
+    expect((await company.plan()).messages()).toEqual([]);
+    expect((await company.without('P1').purchase('P2', 'PIN', 4, { expected_on: T(3) }).plan()).messages()).toEqual(['P2/1 needed_earlier T+2']);
+  });
+});
+
+describe('Rule 255: drafts for a request', () => {
+  const draft = { confirmed: false, request_line: 'R1/1', expected_on: T(10) };
+  const company = () => pins().warehouse('YARD', 'not_at_all').sales('S1', 'PIN', 20, { promised_on: T(10) });
+
+  it('takes the draft off its request line when that is in the plan', async () => {
+    const plan = await company().request('R1', 'PIN', 10, { needed_by: T(10) }).purchase('P1', 'PIN', 10, draft).plan();
+    expect(plan.suggested()).toEqual(['order 10 PIN for T+10 on T+5']);
+  });
+
+  it('takes the drafts for one request line by number', async () => {
+    // The request counts for 10. The 8 of P1 are part of it, and of the 8 of P2 the first 2.
+    const plan = await pins().request('R1', 'PIN', 10, { needed_by: T(10) }).purchase('P2', 'PIN', 8, draft).purchase('P1', 'PIN', 8, draft).plan();
+    expect(plan.cover()).toEqual({ PIN: 16 });
+    expect(plan.plan.messages.map(({ id, kind, quantity }) => [id, kind, quantity / 1e5])).toEqual([['R1/1', 'not_needed', 10], ['P2/1', 'not_needed', 6]]);
+  });
+
+  it.each([null, 'YARD'])('counts the draft in full when the plan leaves out its request line, in warehouse %s', async (warehouse) => {
+    const plan = await company().request('R1', 'PIN', 10, { warehouse, needed_by: T(10) }).purchase('P1', 'PIN', 10, draft).plan();
+    expect(plan.suggested()).toEqual(['order 10 PIN for T+10 on T+5']);
+    expect(plan.messages()).toEqual([]);
+  });
+});
+
+describe('Rule 257: rework', () => {
+  const rework = (company: Company, order: string) => company.work(order, 'PIN', 10, { start_on: T(2), due_on: T(4) }, [['PIN', 10]]);
+
+  it('EX-05-94: waits for a purchase order, or for itself when that is not enough', async () => {
+    const company = (day = 10) => rework(pins(), 'W1').sales('S1', 'PIN', 10, { promised_on: T(day) });
+    const plan = await company().purchase('P1', 'PIN', 10, { expected_on: T(6) }).plan();
+    expect([plan.suggested(), plan.messages(), plan.late(), plan.problems()]).toEqual([[], ['P1/1 needed_earlier T+2'], [], []]);
+    // The work order is ready four days late.
+    expect((await company(7).purchase('P1', 'PIN', 10, { expected_on: T(6) }).plan()).late()).toEqual(['10 PIN of S1/1, T+7, possible T+8']);
+    // What is in stock stays there for the customer too.
+    expect((await company().stock('PIN', 4).purchase('P1', 'PIN', 5, { expected_on: T(6) }).without('S1').sales('S2', 'PIN', 4, { promised_on: T(3) }).plan()).late()).toEqual([]);
+    // What is reserved for it needs nothing else: the other 6 are enough.
+    const reserved = pins().stock('PIN', 4).work('W1', 'PIN', 10, { start_on: T(2), due_on: T(4) }, [['PIN', 10, 4]]).purchase('P1', 'PIN', 6, { expected_on: T(6) }).sales('S1', 'PIN', 10, { promised_on: T(10) });
+    const rest = await reserved.plan();
+    expect([rest.suggested(), rest.messages(), rest.problems()]).toEqual([[], ['P1/1 needed_earlier T+2'], []]);
+    const some = await company().purchase('P1', 'PIN', 6, { expected_on: T(6) }).plan();
+    expect([some.suggested(), some.late(), some.problems()]).toEqual([['order 4 PIN for T+10 on T+5'], [], ['PIN waits_for_itself W1']]);
+    const none = await company().plan();
+    expect([none.suggested(), none.late(), none.problems()]).toEqual([['order 10 PIN for T+10 on T+5'], [], ['PIN waits_for_itself W1']]);
+    const ordered = await company().purchase('P1', 'PIN', 10, { confirmed: false, expected_on: T(10) }).plan();
+    expect([ordered.suggested(), ordered.late(), ordered.problems()]).toEqual([[], ['10 PIN of S1/1, T+10, possible T+12'], []]);
+  });
+
+  it('takes from another rework order last', async () => {
+    const plan = await rework(rework(pins(), 'W1'), 'W2').purchase('P1', 'PIN', 20, { expected_on: T(6) }).sales('S1', 'PIN', 20, { promised_on: T(7) }).plan();
+    expect([plan.suggested(), plan.late(), plan.problems()]).toEqual([[], ['20 PIN of S1/1, T+7, possible T+8'], []]);
+    // Also when that takes from a warehouse that is not planned.
+    const elsewhere = rework(pins().warehouse('YARD', 'not_at_all'), 'W1').work('W2', 'PIN', 10, { due_on: T(4) }, [['PIN', 10, 0, 'YARD']]).purchase('P1', 'PIN', 10, { expected_on: T(6) });
+    expect((await elsewhere.sales('S1', 'PIN', 20, { promised_on: T(7) }).plan()).messages()).toEqual(['P1/1 needed_earlier T+2']);
+    // One that has drawn all of its material waits for nothing, and it is there before the purchase order.
+    const drawn = rework(pins(), 'W1').work('W2', 'PIN', 10, { due_on: T(4) }, [['PIN', 0]]).purchase('P1', 'PIN', 10, { expected_on: T(6) });
+    expect((await drawn.sales('S1', 'PIN', 20, { promised_on: T(7) }).plan()).messages()).toEqual(['W2 needed_earlier T+2']);
+  });
+});
+
+describe('Rule 258: what a suggestion is for', () => {
+  it('says the first five needs and how many there are beside them', async () => {
+    const plan = await pins({ days_together: 30 }).needs([1, 10], [2, 11], [3, 12], [4, 13], [5, 14], [6, 15], [7, 16]).plan();
+    expect(plan.suggested()).toEqual(['order 28 PIN for T+10 on T+5']);
+    const [{ needs, more_needs }] = plan.plan.suggestions;
+    expect(needs.map(({ kind, id, quantity, day }) => [kind, id, quantity / 1e5, day])).toEqual([1, 2, 3, 4, 5].map((n) => ['sales_order_line', `S${n}/1`, n, T(9 + n)]));
+    expect(more_needs).toBe(2);
+  });
+});
+
+describe('Rule 258: how much of a need a suggestion covers', () => {
+  it('leaves out what comes from stock', async () => {
+    const plan = await pins().stock('PIN', 4).needs([10, 10], [3, 10]).plan();
+    expect(plan.plan.suggestions.map(({ quantity, needs }) => [quantity, ...needs.map((need) => need.quantity)].map((one) => one / 1e5))).toEqual([[9, 6, 3]]);
+  });
+});
+
+describe('Rule 259: when it is ready', () => {
+  it('names at most five items that it waits for, by code', async () => {
+    const parts = ['F', 'E', 'D', 'C', 'B', 'A'];
+    const company = parts.reduce((all, part) => all.add(part, 'buying', 1, { active: false }), pins()).add('BOX', 'making', 1).bill('BOX', parts.map((part) => [part, 1]));
+    expect((await company.sales('S1', 'BOX', 1, { promised_on: T(9) }).plan()).ready()).toEqual(['BOX waits for A, B, C, D, E']);
+  });
+
+  it('work orders that need each other in a ring are never ready, and the first item of the ring says so', async () => {
+    const company = pins().add('BOX', 'making', 2).bill('BOX', [['PIN', 1]]).add('LID', 'making', 3).bill('LID', [['PIN', 1]]);
+    company.work('W2', 'BOX', 10, {}, [['LID', 5]]).work('W1', 'LID', 5, {}, [['BOX', 5]]).sales('S1', 'BOX', 5, { promised_on: T(10) });
+    const plan = await company.plan();
+    expect(plan.suggested()).toEqual([]);
+    expect(plan.late()).toEqual(['5 BOX of S1/1, T+10, waits for BOX']);
+    expect(plan.problems()).toEqual(['BOX waits_for_itself W1 W2']);
+  });
+});
+
+describe('Rule 261: days that have passed', () => {
+  const said = async (company: Company) => (await company.plan()).plan.messages.map(({ kind, day, wanted_on, rests_on }) => [kind, day, wanted_on, rests_on.day, rests_on.wanted_on]);
+
+  it.each([[5, T(-8)], [0, T(-3)]])('a draft expected on T−3 should have been ordered, with %i days to get it, on %s', async (days_to_get_it, on) => {
+    const draft = pins({ days_to_get_it }).purchase('P1', 'PIN', 5, { confirmed: false, expected_on: T(-3), entered_on: T(-20) });
+    expect(await said(draft)).toEqual([['not_needed', T(-3), null, T(-3), null], ['still_a_draft', T(-3), on, T(-3), on]]);
+  });
+
+  it('a draft is asked for from the day of its need if that is later, also when both have passed', async () => {
+    const draft = (days_to_get_it: number, need: number) => pins({ days_to_get_it }).purchase('P1', 'PIN', 5, { confirmed: false, expected_on: T(-3), entered_on: T(-20) }).needs([5, need]);
+    expect(await said(draft(8, -1))).toEqual([['still_a_draft', T(-3), T(-9), T(-3), T(-9)]]);
+    expect(await said(draft(0, 0))).toEqual([]);
+  });
+
+  it('what was needed on T−3 is asked for by that day, and what has no day by today', async () => {
+    const order = () => pins().purchase('P1', 'PIN', 5, { expected_on: T(4) });
+    expect(await said(order().needs([5, -3]))).toEqual([['needed_earlier', T(4), T(-3), T(4), T(-3)]]);
+    expect(await said(order().sales('S1', 'PIN', 5))).toEqual([['needed_earlier', T(4), T(), T(4), null]]);
+    // BOX should have been started on T−4. It is started today, or tomorrow if nobody does anything, and for a minimum it is the same with a day to come.
+    const box = (more = {}) => order().add('BOX', 'making', 1, more).bill('BOX', [['PIN', 5]]);
+    expect(await said(box().sales('S1', 'BOX', 1, { promised_on: T(-3) }))).toEqual([['needed_earlier', T(4), T(), T(4), null]]);
+    // Promised for T+1 it is started today as well, but that comes from the promise.
+    expect(await said(box().sales('S1', 'BOX', 1, { promised_on: T(1) }))).toEqual([['needed_earlier', T(4), T(), T(4), T()]]);
+    const late = box({ minimum: 1, smallest_order: 2 }).purchase('P2', 'PIN', 5, { expected_on: T(8) }).sales('S1', 'BOX', 1, { promised_on: T(30) });
+    expect(await said(late)).toEqual([['needed_earlier', T(8), T(5), T(8), null]]);
+  });
+});
+
+describe('Rule 262: how large a plan can get', () => {
+  const days = (many: number) => {
+    const input = pins({ days_to_get_it: 0 }).asInput();
+    const line = { order_number: 'S1', item: 'PIN', warehouse: 'MAIN', open: 1e5, reserved: 0, wanted_on: null };
+    return { ...input, sales_order_lines: Array.from({ length: many }, (_, i) => ({ ...line, id: `S1/${i}`, line_number: i, promised_on: T(i) })) };
+  };
+
+  it('more than 50,000 suggestions are refused', async () => {
+    expect((await calculate(days(50_000))).suggestions).toHaveLength(50_000);
+    expect(await answered(days(50_001))).toEqual({ refused: ['too_many_suggestions', { most: '50000' }] });
+  });
+});
+
+describe('The text of the calculation', () => {
+  it('leaves every other name to the body', () => {
+    expect(new Function(`const whole = 1, fromWhole = 2, plannedOf = 3, calculation = 4;\n${CALCULATE}\nreturn typeof calculate;`)()).toBe('function');
+  });
+
+  it('gives the turn back between its slices, and plans the same', async () => {
+    const company = pins();
+    for (let day = 5; day < 2005; day++) company.sales(`S${String(day).padStart(4, '0')}`, 'PIN', 1, { promised_on: T(day) });
+    const input = company.asInput();
+    let pauses = 0;
+    const plan = await calculate(input, async () => void pauses++);
+    expect(pauses).toBeGreaterThan(3);
+    expect(plan).toEqual(await calculate(input));
+    expect(plan.suggestions).toHaveLength(2000);
+  });
+});
