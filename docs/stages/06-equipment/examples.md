@@ -430,7 +430,8 @@ Rule 173.
 
 A job is done. The manager enters a cost of outside work of 125.505, then of 125.50. The technician opens the job.
 
-**Answer.** Refused, saved. The technician sees no cost. The job is still done.
+**Answer.** Refused, saved. The technician sees no cost. The job is still done. A field on a screen may round 125.505 when it is left, so that
+the person sees the number that will be saved; what arrives with more decimals than the currency has is refused.
 
 The refusal is that of the API. On the screen the field rounds 125.505 to 125.5 as soon as the manager leaves it, so the rounded
 number is seen before it is saved, and that number is saved.
