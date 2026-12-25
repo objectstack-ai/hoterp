@@ -39,6 +39,8 @@
   /* A quotation mark at the start of a line stands at its edge. */
   text-spacing-trim: trim-start;
 }
+/* Code keeps letters of one width. */
+:is(code, kbd):lang(zh), code:lang(zh) * { font-family: var(--default-mono-font-family, monospace); }
 p:lang(zh) { text-wrap: pretty; }
 /* Chinese has no italics, and a note on a page is no quotation. */
 html:lang(zh) :is(em, blockquote) { font-style: normal; quotes: none; }
