@@ -101,6 +101,16 @@ describe('Block Batch and Unblock Batch', () => {
     expect(await room.move({ type: 'issue', from: 'SHOP', lines: [glue(1, 'L9')] })).toMatchObject(refused);
   });
 
+  it('the answer names only the warehouses that still have some of it', async () => {
+    await has('L1', 10);
+    await has('L1', 4, { to: 'SHOP' });
+    await room.issue('MAIN', [glue(10, 'L1')]);
+    expect(await room.block('L1')).toMatchObject({ ok: true, data: { on_hand: '4.000 @ SHOP' } });
+    await has('L2', 3);
+    await room.issue('MAIN', [glue(3, 'L2')]);
+    expect(await room.block('L2')).toMatchObject({ ok: true, data: { outcome: 'nothing_on_hand' } });
+  });
+
   it('who blocked it has left the company', async () => {
     await has('L1', 3);
     await room.block('L1');
@@ -151,6 +161,20 @@ describe('Block Batch and Unblock Batch', () => {
       // Its reversal finds nothing to give back.
       await room.reversed('purchase', came);
       expect((await room.line('sales', line)).reserved).toBe(0);
+    });
+
+    it('what did not go back to the supplier after all is reserved again, but not when it is blocked by then', async () => {
+      for (const [batch, reserved] of [['L1', 4], ['L2', 0]] as const) {
+        await room.batch('GLUE', batch, day(30));
+        const { line } = await room.sold(4, { lines: [{ item: 'GLUE', quantity: 4 }] });
+        const bought = await room.confirmed('purchase', { with: 'QUICKBOARDS', lines: [{ item: 'GLUE', quantity: 4, sales_order_line: line }] });
+        const came = await room.received({ with: 'QUICKBOARDS', lines: [{ for: bought.lines[0], quantity: 4, batch }] });
+        const back = await room.cameBack('purchase', came);
+        expect((await room.line('sales', line)).reserved).toBe(0);
+        if (!reserved) await room.block(batch);
+        await room.reversed('purchase', back);
+        expect((await room.line('sales', line)).reserved).toBe(reserved);
+      }
     });
 
     it('what was reserved stays so, and the item is reserved beyond stock', async () => {

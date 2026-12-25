@@ -1,3 +1,4 @@
+import { Client } from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Answer, User } from '../kit/app';
 import { outcomes } from '../kit/concurrency';
@@ -68,33 +69,50 @@ describe('A batch is blocked while others use it, on PostgreSQL', () => {
     expect(seen.refused).toBeGreaterThan(50);
   }, 200_000);
 
-  // The report writes the batch too: it dates it. Both write the batch first and its balances after it.
+  // The report writes the batch too: it dates it. Both write the batch first and its balances after it, and whoever does it the other way round meets the other in the middle.
+  // On a fast machine they never meet by themselves. So somebody holds the balances until all of them wait, and in every second round Block Batch is the first.
   it('twenty rounds of Block Batch beside reports that date the batch, without a deadlock', async () => {
     const { id: VARNISH } = await room.create('masterData', 'erp_item', { code: 'VARNISH', name: 'Varnish', base_unit: 'H87', decimals: 0, batch_tracked: true, shelf_life_days: 90 });
     room.know('VARNISH', VARNISH);
-    for (let round = 0; round < 20; round++) {
-      const batch = `P${round}`;
-      await room.batch('VARNISH', batch);
-      // It has balance rows, and nothing in it: so the first report dates it, and Block Batch writes these rows.
-      for (const warehouse of ['MAIN', 'SHOP'] as const) {
-        const { id } = await room.receive(warehouse, [{ item: 'VARNISH', quantity: 5, batch }]);
-        expect(await room.press('erp_stock_movement', 'erp_reverse_movement', id, 'manager')).toMatchObject({ ok: true });
+    const waiting = (sessions: number) =>
+      expect.poll(async () => (await room.app.database.query("select 1 from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'")).length, { timeout: 20_000, interval: 20 })
+        .toBe(sessions);
+    const holder = new Client({ connectionString: room.app.database.url });
+    await holder.connect();
+    try {
+      for (let round = 0; round < 20; round++) {
+        const batch = `P${round}`;
+        await room.batch('VARNISH', batch);
+        // It has balance rows, and nothing in it: so the first report dates it, and Block Batch writes these rows.
+        for (const warehouse of ['MAIN', 'SHOP'] as const) {
+          const { id } = await room.receive(warehouse, [{ item: 'VARNISH', quantity: 5, batch }]);
+          expect(await room.press('erp_stock_movement', 'erp_reverse_movement', id, 'manager')).toMatchObject({ ok: true });
+        }
+        const steps = await Promise.all(makers.map(async (_, i) => {
+          const { id } = await room.draftWorkOrder({ product: 'VARNISH', quantity: 3, bill: null, product_warehouse: room.idOf(i % 2 ? 'MAIN' : 'SHOP') });
+          const step = await room.create('production', 'erp_work_order_operation', { work_order: id, operation_number: 10, name: 'Mix', reported: true });
+          expect(await room.press('erp_work_order', 'erp_release_work_order', id, 'production')).toMatchObject({ ok: true });
+          return step.id as string;
+        }));
+        const pressBlock = () => [block(batch)];
+        const pressReports = () => steps.map((step, i) => room.press('erp_work_order_operation', 'erp_report_operation', step, makers[i], { good_quantity: 3, batch_number: batch }));
+        await holder.query('begin');
+        expect((await holder.query('select 1 from erp_stock_balance where batch = $1 for update', [room.idOf(batch)])).rowCount).toBe(2);
+        const blockFirst = round % 2 === 1;
+        const first = blockFirst ? pressBlock() : pressReports();
+        await waiting(first.length);
+        const second = blockFirst ? pressReports() : pressBlock();
+        await waiting(5);
+        await holder.query('commit');
+        const [blocks, reports] = await Promise.all(blockFirst ? [Promise.all(first), Promise.all(second)] : [Promise.all(second), Promise.all(first)]);
+        expect(outcomes(blocks), `round ${round}: ${said(blocks)}`).toEqual({ ok: 1 });
+        expect(outcomes(reports), `round ${round}: ${said(reports)}`).toEqual({ ok: 4 });
+        const [{ made_on, blocked_since }] = await room.rows('erp_batch', { id: room.idOf(batch) });
+        expect([made_on, blocked_since]).toEqual([expect.anything(), expect.anything()]);
+        expect(await onHand(batch)).toEqual({ MAIN: 6, SHOP: 6 });
       }
-      const steps = await Promise.all(makers.map(async (_, i) => {
-        const { id } = await room.draftWorkOrder({ product: 'VARNISH', quantity: 3, bill: null, product_warehouse: room.idOf(i % 2 ? 'MAIN' : 'SHOP') });
-        const step = await room.create('production', 'erp_work_order_operation', { work_order: id, operation_number: 10, name: 'Mix', reported: true });
-        expect(await room.press('erp_work_order', 'erp_release_work_order', id, 'production')).toMatchObject({ ok: true });
-        return step.id as string;
-      }));
-      const [blocked, ...reports] = await Promise.all([
-        jitter().then(() => block(batch)),
-        ...steps.map((step, i) => jitter().then(() => room.press('erp_work_order_operation', 'erp_report_operation', step, makers[i], { good_quantity: 3, batch_number: batch }))),
-      ]);
-      expect(blocked.ok, `round ${round}: ${blocked.message}`).toBe(true);
-      expect(outcomes(reports), `round ${round}: ${said(reports)}`).toEqual({ ok: 4 });
-      const [{ made_on, blocked_since }] = await room.rows('erp_batch', { id: room.idOf(batch) });
-      expect([made_on, blocked_since]).toEqual([expect.anything(), expect.anything()]);
-      expect(await onHand(batch)).toEqual({ MAIN: 6, SHOP: 6 });
+    } finally {
+      await holder.end();
     }
     expect(room.app.serverLog()).not.toMatch(/deadlock detected/i);
   }, 300_000);

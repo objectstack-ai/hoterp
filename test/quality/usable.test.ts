@@ -120,6 +120,24 @@ describe('Request What Is Missing', () => {
     expect(await room.ask('missing', order.id)).toMatchObject({ ok: false, code: 'NOTHING_TO_REQUEST' });
   });
 
+  it('what waits and was bought for it is not subtracted when its batch is blocked or has expired', async () => {
+    await room.trusted('GLUE');
+    const missing = async (batch: string, expires: string, blocked = false) => {
+      await room.batch('GLUE', batch, expires);
+      const { line, ...order } = await room.sold(10, { lines: [{ item: 'GLUE', quantity: 10 }] });
+      const purchase = await room.confirmed('purchase', { with: 'QUICKBOARDS', lines: [{ item: 'GLUE', quantity: 10, sales_order_line: line }] });
+      const receipt = await room.received({ with: 'QUICKBOARDS', lines: [{ for: purchase.lines[0], quantity: 10, batch }] });
+      if ((await room.line('sales', line)).reserved) await room.did('sales', 'release', order, {}, 'manager');
+      await room.waits({ item: 'GLUE', quantity: 10, batch, kind: 'received', source_object: 'erp_purchase_receipt', source_record: receipt.id, source_line: receipt.lines[0] });
+      if (blocked) await room.block(batch);
+      return room.ask('missing', order.id);
+    };
+    expect(await missing('GOOD', day(9))).toMatchObject({ ok: false, code: 'NOTHING_TO_REQUEST' });
+    expect(await missing('BAD', day(9), true)).toMatchObject({ ok: true });
+    expect(await missing('OLD', day(-1))).toMatchObject({ ok: true });
+    expect((await room.requests()).map(({ lines }) => lines)).toEqual([[['GLUE', 'MAIN', 10, 'KGM']], [['GLUE', 'MAIN', 10, 'KGM']]]);
+  });
+
   it('what waits and was not bought for the order is not subtracted', async () => {
     const { order } = await bought();
     await room.waits({ item: 'PANEL', quantity: 10 });
@@ -138,6 +156,15 @@ describe('Deliver', () => {
     expect(answer.data).toMatchObject({ outcome: 'aside', aside: `DESK @ MAIN (${hold.number})` });
     await room.posted('sales', draft);
     expect(await room.nothing('sales', order)).toContain(`3 DESK in MAIN are held: ${hold.number}.`);
+  });
+
+  it('pressed again while the draft with all that is usable is not posted, it makes none', async () => {
+    await room.has('DESK', 10);
+    const order = await room.sold(9);
+    await room.held({ item: 'DESK', quantity: 3 });
+    const { drafts: [draft] } = await room.makes('sales', order);
+    expect(draft.lines).toEqual([[`${order.number}/1`, 7, expect.any(String)]]);
+    expect(await room.nothing('sales', order)).toContain(draft.number);
   });
 
   it('EX-06-179 reserved, but held', async () => {

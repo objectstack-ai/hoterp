@@ -23,7 +23,7 @@ From then on:
 
 | | |
 |---|---|
-| **Refused** | everything that uses the goods or gives them away: deliveries, issues for a work order, reports that take them, own use, sales and samples. Also what is dated on an earlier day. |
+| **Refused** | everything that uses the goods or gives them away: deliveries, issues for a work order, own use, sales and samples. Also what is dated on an earlier day. |
 | **Still possible** | scrapping them, returning them to the supplier, moving them to another warehouse, receiving, counting, and reversing a posted document |
 | **Left out** | by **Fill in Batches**, by **Deliver** and **Issue**, and of everything that says how much is usable, free or projected |
 

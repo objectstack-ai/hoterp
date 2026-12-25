@@ -66,7 +66,7 @@ export const ReorderLevel = ObjectSchema.create({
       label: 'Held',
       readonly: true,
       unitConfig: { unitMode: 'record', unitField: 'unit' },
-      inlineHelpText: 'On hand too, but somebody has to decide about it first, so it is not projected. Empty when nothing is held.',
+      inlineHelpText: 'On hand too, but somebody has to decide about it first, so it is not projected. Batches that are blocked or have expired are not in it. Empty when nothing is held.',
     },
     // Rule 48, and rule 218 of docs/stages/06-quality/design.md
     projected_quantity: {
