@@ -37,7 +37,7 @@ tracking issue, which lists its cards and shows which are open; today those are 
 
 | Stage | In short | State |
 |---|---|---|
-| 0 Foundation | done | done; one check is off until a platform release repairs it, [#19](https://github.com/objectstack-ai/hoterp/issues/19) |
+| 0 Foundation | done | done |
 | 1 Stock | accepted | accepted on 2026-12-24 as 0.2.0, see its [acceptance](stages/01/acceptance.md); not published, for the reason above |
 | 2 Purchasing and sales | being built | design agreed by the product owner on 2026-12-23 ([design](stages/02/design.md)). On `main`: prices, orders, reservations, receipts, deliveries, returns, *Order* on what runs low, purchase requests, printed papers, the import of open orders, and a demo company that buys and sells. Missing: the acceptance |
 | 3 Receivables and payables | designed | design agreed by the product owner on 2026-12-24 ([design](stages/03/design.md)); its code starts when stage 2 is done |

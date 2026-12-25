@@ -188,7 +188,7 @@ docs/stages/       the design and the worked examples of each stage
 ```
 
 ```bash
-pnpm verify            # validate, lint, types, build, tests: run it before a pull request
+pnpm verify            # validate, lint, types, build, record access, tests: run it before a pull request
 pnpm test:postgres     # many people at once, on PostgreSQL
 pnpm test:browser      # walks through the screens
 ```

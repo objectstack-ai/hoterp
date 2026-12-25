@@ -117,3 +117,6 @@ proved 2 of the 90 combinations of object and role. `pnpm verify` and CI therefo
 `pnpm verify:rls` is still there to try again. Meanwhile `test/roles/no-access.test.ts` proves that a user without our permission sets
 reads and writes nothing, and `test/roles/matrix.test.ts` tries every object with every role. What needs a posted
 document is in `test/roles/roles.test.ts`.
+
+Since the platform's next version of 2026-12-25 `pnpm verify:rls` passes, and `pnpm verify` and CI run it again (#19). On its first run it found that the
+demo company's purchase requests belonged to nobody: their writers were named by e-mail address, and a development server looks for the name.

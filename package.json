@@ -21,7 +21,7 @@
     "test:postgres": "vitest run --config vitest.postgres.config.ts",
     "test:browser": "playwright test",
     "test:trials": "vitest run --config vitest.trials.config.ts",
-    "verify": "pnpm validate && pnpm lint && pnpm i18n:check && pnpm typecheck && pnpm build && pnpm test",
+    "verify": "pnpm validate && pnpm lint && pnpm i18n:check && pnpm typecheck && pnpm build && pnpm verify:rls && pnpm test",
     "changeset": "changeset",
     "changeset:version": "changeset version"
   },

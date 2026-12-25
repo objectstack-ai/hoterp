@@ -75,7 +75,7 @@ a file in its layout or a connection to it (product owner's decision, 2026-12-24
 ## Testing
 
 ```bash
-pnpm verify          # validate, lint, translations, types, build, tests
+pnpm verify          # validate, lint, translations, types, build, record access, tests
 pnpm test:postgres   # several people at once, on the running app and PostgreSQL; CI runs it
 pnpm test:browser    # walks through screens, on the running app and PostgreSQL; CI runs it
 ```
