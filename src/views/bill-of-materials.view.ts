@@ -34,7 +34,7 @@ export const BillOfMaterialsOperationViews = defineView({
     label: 'All Operations',
     type: 'grid',
     data: { provider: 'object', object: 'erp_bill_of_materials_operation' },
-    columns: [{ field: 'bill', link: true }, { field: 'operation_number' }, { field: 'name' }, { field: 'work_center' }, { field: 'setup_minutes' }, { field: 'minutes' }, { field: 'reported' }],
+    columns: [{ field: 'bill', link: true }, { field: 'operation_number' }, { field: 'name' }, { field: 'work_center' }, { field: 'setup_minutes' }, { field: 'minutes' }, { field: 'reported' }, { field: 'service' }],
     sort: [{ field: 'operation_number', order: 'asc' }],
   },
 });

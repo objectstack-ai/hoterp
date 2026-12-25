@@ -52,7 +52,11 @@ export const erp_purchase_order: ObjectTranslationData = {
       successMessage: '{{ record.order_number }} 已取消。',
       refusals: refusalsOf(CancelPurchaseOrder),
     },
-    erp_copy_purchase_order: { ...COPY, refusals: refusalsOf(CopyPurchaseOrder) },
+    erp_copy_purchase_order: {
+      ...COPY,
+      outcomeMessages: { without_outside_work: '已新建草稿 {{ result.order_number }}，不含外协行：{{ result.left_out }}。请在工单上使用“订购外协”。' },
+      refusals: refusalsOf(CopyPurchaseOrder),
+    },
     erp_print_purchase_order: { label: '打印订单', description: '给供应商的订单。' },
   },
   _views: { default: { label: '全部采购订单', bulkActions }, confirmed: { label: '已确认' }, drafts: { label: '草稿', bulkActions } },

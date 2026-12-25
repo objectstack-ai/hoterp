@@ -1,5 +1,6 @@
 import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
+import { ISSUED_HERE, SENT, SENT_REFUSALS } from '../outside/sending.js';
 import { MATERIAL_ISSUE } from '../posting/drafts.js';
 import { LINE_CHECKS, LINE_REFUSALS } from '../posting/lines.js';
 import { ORDERS } from '../posting/orders.js';
@@ -36,11 +37,12 @@ const id = ctx.recordId;
 const ISSUE = `${SET_ASIDE}${pressedBy('erp_enter_issues')}
 return ctx.api.transaction(async () => {
   const now = await takeWorkOrder(id);
-  const { order, materials } = now;
+  const { order, materials, operations } = now;
   const document = order.order_number;
-  const byHand = materials.filter((material) => material.how_taken === 'by_hand' && whole(material.still_needed_quantity) > 0);
-  if (!byHand.length) throw { code: 'NOTHING_TO_ISSUE', reason: 'nothing_needed', params: { document } };
+  const byHand = materials.filter((material) => material.how_taken === 'by_hand' && issuedHere(material, operations) && whole(material.still_needed_quantity) > 0);
   const items = await itemsOf(materials);
+  const toSend = goesWithSend(materials, operations, items);
+  if (!byHand.length) throw { code: 'NOTHING_TO_ISSUE', ...(toSend.length ? { reason: 'sent', params: { document, items: listOf(toSend) } } : { reason: 'nothing_needed', params: { document } }) };
   const warehouses = await byId('erp_warehouse', byHand.map(({ warehouse }) => warehouse), ['code']);
 
   // What drafts hold: those of this order on their materials, those of others in full. Drafts for a finished or cancelled order hold nothing.
@@ -108,6 +110,7 @@ return ctx.api.transaction(async () => {
   if (!made.size) {
     const reasons = [
       ...(missing.size ? [{ reason: 'missing', params: { document, items: listOf([...missing]) } }] : []),
+      ...(toSend.length ? [{ reason: 'sent', params: { document, items: listOf(toSend) } }] : []),
       ...(holding.size ? [{ reason: 'drafts', params: { document, drafts: listOf([...holding].sort()) } }] : []),
       ...['waiting', 'held', 'blocked'].flatMap((reason) => {
         const goods = [...lacking.values()].filter((kept) => kept[reason]);
@@ -118,9 +121,11 @@ return ctx.api.transaction(async () => {
     throw reasons.length === 1 ? { code: 'NOTHING_TO_ISSUE', ...reasons[0] } : { code: 'NOTHING_TO_ISSUE', reasons, params: { document } };
   }
   const issues = await makeDrafts('issue', order, made);
+  const outcome = [...(uncovered.length ? ['partly', ...(lacking.size ? ['aside'] : [])] : []), ...(toSend.length ? ['sent'] : [])].join('_and_');
   return {
     id: issues[0].id, issues: issues.map(({ issue_number }) => issue_number).join(', '),
-    ...(uncovered.length ? { outcome: lacking.size ? 'partly_and_aside' : 'partly', missing: listOf(uncovered.map(({ item, warehouse, quantity }) => item + ' ' + quantity + ' (' + warehouse + ')')) } : {}),
+    ...(outcome ? { outcome } : {}), ...(toSend.length ? { sent: listOf(toSend) } : {}),
+    ...(uncovered.length ? { missing: listOf(uncovered.map(({ item, warehouse, quantity }) => item + ' ' + quantity + ' (' + warehouse + ')')) } : {}),
     ...(lacking.size ? { aside: listOf([...lacking.values()].map((kept) => kept.item + ' @ ' + kept.warehouse + ' (' + numbersOfAside(kept) + ')')) } : {}),
   };
 }, { require: true });
@@ -186,7 +191,10 @@ const read = async (now) => {
   refuseInactive(await byId('erp_warehouse', [warehouse]));
   refuseFuture(date, today);
   // Rule 117: an inactive item is still brought back.
-  const lines = await checkLines(await linesToPost(IssueLine, { material_issue: id }, document), { date, today, reason: 'used_in_making', issue: kind === 'issue' });
+  // Rule 274 of docs/stages/05/design.md: with pieces for a supplier it may have no lines.
+  const pieces = await piecesToMove(issue, now);
+  const saved = pieces && !(await IssueLine.findOne({ where: { material_issue: id }, fields: ['id'] })) ? [] : await linesToPost(IssueLine, { material_issue: id }, document);
+  const lines = await checkLines(saved, { date, today, reason: 'used_in_making', issue: kind === 'issue' });
 
   const items = await itemsOf(now.materials);
   for (const { item } of lines) items.set(item.id, item);
@@ -257,7 +265,8 @@ return ctx.api.transaction(async () => {
       const ids = new Map();
       for (const { id: added, ...material } of book.added) ids.set(added, (await ctx.api.object('erp_work_order_material').insert({ ...material, work_order: issue.work_order })).id);
       await updateAll('erp_work_order_material', book.changes());
-      await writeNumbers(issue.work_order, { order: { last_posted_on: today, ...(ids.size ? { last_line_number: last } : {}) } });
+      const sent = await sentChanges(now);
+      await writeNumbers(issue.work_order, { operations: sent, order: { last_posted_on: today, ...(ids.size ? { last_line_number: last } : {}) } }, { operations: book.outside() });
       const changed = lines.flatMap(({ line, material, base_units_per_unit, base_quantity }) => {
         const same = Number(line.base_units_per_unit) === base_units_per_unit && Number(line.base_quantity) === base_quantity;
         return same && line.material ? [] : [{ same, id: line.id, material: ids.get(material.id) || material.id, base_units_per_unit, base_quantity }];
@@ -296,6 +305,7 @@ return ctx.api.transaction(async () => {
   if (date < document_date) throw { code: 'REVERSED_TOO_EARLY', params: { document, document_date } };
   refuseFuture(date, today);
   refuseInactive(await byId('erp_warehouse', [warehouse]), 'reversing');
+  await refusePiecesBack(original, now);
 
   const lines = await IssueLine.find({ where: { material_issue: id }, orderBy: [{ field: 'line_number', order: 'asc' }], limit: 500 });
   const items = await itemsOf(now.materials);
@@ -322,9 +332,12 @@ return ctx.api.transaction(async () => {
   let reversal;
   const write = async () => {
     await updateAll('erp_work_order_material', book.changes());
-    await writeNumbers(work_order, { order: { last_posted_on: today } });
-    const { note, last_line_number } = original;
-    reversal = await Issue.insert({ status: 'reversal', reverses: id, kind, work_order, warehouse, issue_date: date, note, last_line_number });
+    const sent = await sentChanges(now);
+    await writeNumbers(work_order, { operations: sent, order: { last_posted_on: today } }, { operations: book.outside() });
+    const { note, last_line_number, work_order_operation, pieces_quantity, base_unit } = original;
+    reversal = await Issue.insert({
+      status: 'reversal', reverses: id, kind, work_order, warehouse, issue_date: date, note, last_line_number, work_order_operation, pieces_quantity, base_unit,
+    });
     const lineIds = new Map();
     for (const some of inChunks(lines, 100)) {
       const saved = await IssueLine.insert(some.map(({ line_number, material, item, batch, base_quantity, base_unit }) => (
@@ -358,6 +371,12 @@ export const IssueMaterials = defineAction({
     partly: 'Draft issues are made: {{ result.issues }}. This much is not in the stock, is reserved, or is on other drafts: {{ result.missing }}.',
     partly_and_aside:
       'Draft issues are made: {{ result.issues }}. This much is missing: {{ result.missing }}. Not usable now, because it waits for inspection, is held or is of a blocked batch: {{ result.aside }}.',
+    // Rule 274 of docs/stages/05/design.md. sent: 'HANGER (20 Coat)'
+    sent: 'Draft issues are made: {{ result.issues }}. These go to a supplier, so use Send on the operation: {{ result.sent }}.',
+    partly_and_sent:
+      'Draft issues are made: {{ result.issues }}. This much is not in the stock, is reserved, or is on other drafts: {{ result.missing }}. These go to a supplier, so use Send on the operation: {{ result.sent }}.',
+    partly_and_aside_and_sent:
+      'Draft issues are made: {{ result.issues }}. This much is missing: {{ result.missing }}. Not usable now, because it waits for inspection, is held or is of a blocked batch: {{ result.aside }}. These go to a supplier, so use Send on the operation: {{ result.sent }}.',
   },
   onSuccess: { navigate: '/apps/app.objectstack.hoterp/erp_material_issue/record/${result.id}' },
   ai: {
@@ -366,7 +385,7 @@ export const IssueMaterials = defineAction({
     description:
       'Makes draft issues for a released work order, one for each warehouse: of each material that is issued by hand what is still needed, as far as it is in stock. Nothing leaves stock until the issue is posted.',
   },
-  ...issuing(ISSUE, 'NOTHING_TO_ISSUE'),
+  ...issuing(ISSUED_HERE + ISSUE, 'NOTHING_TO_ISSUE'),
 });
 
 export const ReturnMaterials = defineAction({
@@ -438,7 +457,7 @@ export const PostMaterialIssue = defineAction({
       'Posts a draft issue or return of materials: changes what is on hand, writes the stock ledger, and changes what the work order has used and still needs. It cannot be edited afterwards, only reversed.',
   },
   ...issuing(
-    LINE_CHECKS + POST, ...LINE_REFUSALS, 'ALREADY_POSTED', 'SERVICE_NOT_IN_STOCK', 'MATERIAL_NOT_OF_ORDER', 'NOT_THE_MATERIALS_ITEM', 'TOO_MANY_MATERIALS', 'LESS_USED_THAN_ZERO',
+    LINE_CHECKS + SENT + POST, ...LINE_REFUSALS, ...SENT_REFUSALS, 'ALREADY_POSTED', 'SERVICE_NOT_IN_STOCK', 'MATERIAL_NOT_OF_ORDER', 'NOT_THE_MATERIALS_ITEM', 'TOO_MANY_MATERIALS', 'LESS_USED_THAN_ZERO',
   ),
 });
 
@@ -461,5 +480,5 @@ export const ReverseMaterialIssue = defineAction({
       '{{ record.issue_number }} is reversed by {{ result.issue_number }}. It may already have been part of a count, so count these again: {{ result.count_again }}.',
   },
   refreshAfter: true,
-  ...issuing(REVERSE, 'NOT_POSTED', 'ALREADY_REVERSED', 'IS_A_REVERSAL', 'REVERSED_TOO_EARLY', 'LESS_USED_THAN_ZERO'),
+  ...issuing(SENT + REVERSE, 'NOT_POSTED', 'ALREADY_REVERSED', 'IS_A_REVERSAL', 'REVERSED_TOO_EARLY', 'LESS_USED_THAN_ZERO', ...SENT_REFUSALS),
 });

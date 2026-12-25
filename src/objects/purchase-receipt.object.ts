@@ -37,7 +37,7 @@ export const PurchaseReceipt = ObjectSchema.create({
         { name: 'quantity', width: 90 },
         { name: 'item', width: 140 },
         { name: 'unit', width: 110 },
-        { name: 'batch', width: 140 },
+        { name: 'batch', width: 140, autofill: false },
       ],
     },
     { key: 'more', label: 'More', fields: ['note'] },

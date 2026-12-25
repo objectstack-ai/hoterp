@@ -1,5 +1,7 @@
 import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
+import { ONLY_RECEIVED, ONLY_RECEIVED_REFUSALS } from '../outside/receiving.js';
+import { SENT, SENT_REFUSALS } from '../outside/sending.js';
 import { GOODS_FOR } from '../posting/goods-for.js';
 import { ORDERS } from '../posting/orders.js';
 import { POSTING_REFUSALS, postingBody } from '../posting/posting.js';
@@ -56,6 +58,7 @@ const minutesOf = ({ minutes, started_at }) => {
 /** Checks all that needs no stock, and answers what is to be posted. */
 const planOf = async (entered, { order, materials, operations }) => {
   const operation = await reportedOne(entered.operation, order, operations);
+  await refuseOutside(operation, order);
   const reported = reportedOf(operations);
   const at = reported.indexOf(operation);
   const isLast = at === reported.length - 1;
@@ -96,7 +99,8 @@ const planOf = async (entered, { order, materials, operations }) => {
   const isEmpty = !pieces && !report.minutes;
   if (isEmpty && !takes.length) throw { code: 'REPORT_IS_EMPTY' };
   const comesIn = isLast && good > 0;
-  refuseInactive(await byId('erp_warehouse', [...takes.map(({ material }) => material.warehouse), ...(comesIn ? [order.product_warehouse] : [])], ['code', 'active']));
+  report.product_warehouse = comesIn ? order.product_warehouse : null;
+  refuseInactive(await byId('erp_warehouse', [...takes.map(({ material }) => material.warehouse), report.product_warehouse], ['code', 'active']));
   refuseFuture(report.report_date, dayOnly(order.today));
   return { ...now, product, pieces, takes, isEmpty, comesIn, batch_number: comesIn && product.batch_tracked ? report.batch_number || order.order_number : null };
 };
@@ -153,7 +157,7 @@ const refuseMissing = async (plan, taken) => {
 
 const postReport = async ({ read, take }) => {
   const madeRow = ({ order, report }, batch) => ({
-    item: order.product, warehouse: order.product_warehouse, batch: batch && batch.id, quantity: report.good_quantity, unit: order.base_unit, date: report.report_date, reason: 'made',
+    item: order.product, warehouse: report.product_warehouse, batch: batch && batch.id, quantity: report.good_quantity, unit: order.base_unit, date: report.report_date, reason: 'made',
     source: { object: 'erp_production_report', record: report.id, line: report.id, line_number: 0, document_number: report.report_number },
   });
   /** What comes in for whoever the order names, as \`meantFor\` takes it. */
@@ -208,7 +212,8 @@ const postReport = async ({ read, take }) => {
           Object.assign(material, now);
           return [{ id: material.id, ...now }];
         });
-        await writeNumbers(order.id, { operations: [{ id: operation.id, ...counts }], materials: changed, order: { last_posted_on: today } }, numbersOf({ order, operations, materials, decimals }));
+        const sent = await sentChanges({ order, operations });
+        await writeNumbers(order.id, { operations: [{ id: operation.id, ...counts }], materials: changed, order: { last_posted_on: today } }, { operations: sent }, numbersOf({ order, operations, materials, decimals }));
         // With the batch as it is dated now, because nothing is reserved of one that has expired.
         await writeReservations(toReserve(meantFor(goodsOf(plan, await findBatch(plan)), goodsFor, order.product_warehouse, today)));
         if (!report.id) {
@@ -238,9 +243,9 @@ const button = (source: string, ...codes: RefusalCode[]) => ({
 });
 const posting = (source: string, ...codes: RefusalCode[]) =>
   button(
-    MADE_PIECES + REPORT_TAKES + REPORTED_ONE + POST_REPORT + source,
+    MADE_PIECES + REPORT_TAKES + REPORTED_ONE + ONLY_RECEIVED + SENT + POST_REPORT + source,
     'ALREADY_POSTED', 'OPERATION_NOT_REPORTED', 'MADE_QUANTITY_NOT_POSSIBLE', 'MINUTES_NOT_POSSIBLE', 'SCRAP_REASON_MISSING', 'REPORT_IS_EMPTY',
-    'BATCH_NUMBER_NOT_USED', 'MORE_THAN_GIVEN', 'MORE_THAN_WANTED', 'MATERIALS_MISSING', ...codes,
+    'BATCH_NUMBER_NOT_USED', 'MORE_THAN_GIVEN', 'MORE_THAN_WANTED', 'MATERIALS_MISSING', ...ONLY_RECEIVED_REFUSALS, ...SENT_REFUSALS, ...codes,
   );
 
 /** Rule 119. It holds the order, so that Finish, which deletes what was started, sees it or comes first. */
@@ -249,7 +254,7 @@ mayDo('erp_report_production');
 const { id: operation, work_order } = ctx.record;
 return ctx.api.transaction(async () => {
   const { order, operations } = await takeWorkOrder(work_order);
-  await reportedOne(operation, order, operations);
+  await refuseOutside(await reportedOne(operation, order, operations), order);
   const started_key = startedKey(operation);
   const started = await Report.findOne({ where: { started_key, status: 'draft' } });
   if (started) return { outcome: 'started_before', report_number: started.report_number };
@@ -345,6 +350,7 @@ return untilHeld(async (again) => {
   if (!original) throw { code: 'DOCUMENT_NOT_FOUND' };
   const document = original.report_number;
   if (!taken) throw { code: original.status === 'reversal' ? 'IS_A_REVERSAL' : original.status === 'draft' ? 'NOT_POSTED' : 'ALREADY_REVERSED', params: { document } };
+  await refuseReportOfReceipt(original);
   const { order, operations, materials, goodsFor } = await takeWorkOrderAndMadeFor(original.work_order, again);
 
   const today = dayOnly(order.today);
@@ -372,6 +378,7 @@ return untilHeld(async (again) => {
     const params = { document, operation: titleOf(next), before: titleOf(operation), processed: inWords(processedAt(next)), given: inWords(whole(operation.good_quantity)) };
     throw { code: 'MORE_THAN_GIVEN', reason: 'reversing', params };
   }
+  await refuseSentBefore(original, { order, operations });
   const changed = [];
   for (const { source_line, quantity } of posted.filter((row) => row.quantity < 0)) {
     const material = materials.find((line) => line.id === source_line);
@@ -397,12 +404,13 @@ return untilHeld(async (again) => {
     // The reversal is written last: from its number on nobody else can enter a report until this transaction ends.
     check: async () => {
       const decimals = new Map([...items].map(([item, { decimals }]) => [item, Number(decimals)]));
-      await writeNumbers(order.id, { operations: [{ id: operation.id, ...counts }], materials: changed, order: { last_posted_on: today } }, numbersOf({ order, operations, materials, decimals }));
+      const sent = await sentChanges({ order, operations });
+      await writeNumbers(order.id, { operations: [{ id: operation.id, ...counts }], materials: changed, order: { last_posted_on: today } }, { operations: sent }, numbersOf({ order, operations, materials, decimals }));
       await writeReservations(afterRelease(meant, given));
-      const { work_order, good_quantity, scrapped_quantity, scrap_reason, minutes, done_by, batch_number, batch, report_anyway, note, product, base_unit } = original;
+      const { work_order, good_quantity, scrapped_quantity, scrap_reason, minutes, done_by, batch_number, batch, report_anyway, note, product, base_unit, product_warehouse, receipt_line } = original;
       reversal = await Report.insert({
         status: 'reversal', reverses: id, report_date: date, person: ctx.user.id,
-        work_order, operation: operation.id, good_quantity, scrapped_quantity, scrap_reason, minutes, done_by, batch_number, batch, report_anyway, note, product, base_unit,
+        work_order, operation: operation.id, good_quantity, scrapped_quantity, scrap_reason, minutes, done_by, batch_number, batch, report_anyway, note, product, base_unit, product_warehouse, receipt_line,
       });
       for (const { source } of rows) Object.assign(source, { record: reversal.id, line: source.line || reversal.id, document_number: reversal.report_number });
     },
@@ -427,7 +435,7 @@ export const StartOperation = defineAction({
   successMessage: 'You have started at {{ record.name }}.',
   outcomeMessages: { started_before: 'You had already started at {{ record.name }}, so nothing has changed.' },
   refreshAfter: true,
-  ...button(REPORTED_ONE + START, 'OPERATION_NOT_REPORTED'),
+  ...button(REPORTED_ONE + ONLY_RECEIVED + START, 'OPERATION_NOT_REPORTED', ...ONLY_RECEIVED_REFUSALS),
 });
 
 export const ReportOperation = defineAction({
@@ -534,5 +542,7 @@ export const ReverseProductionReport = defineAction({
       '{{ record.report_number }} is reversed by {{ result.report_number }}. It may already have been part of a count, so count these again: {{ result.count_again }}.',
   },
   refreshAfter: true,
-  ...button(REVERSE, 'NOT_POSTED', 'ALREADY_REVERSED', 'IS_A_REVERSAL', 'REVERSED_TOO_EARLY', 'MORE_THAN_GIVEN', 'LESS_USED_THAN_ZERO'),
+  ...button(
+    ONLY_RECEIVED + SENT + REVERSE, 'NOT_POSTED', 'ALREADY_REVERSED', 'IS_A_REVERSAL', 'REVERSED_TOO_EARLY', 'MORE_THAN_GIVEN', 'LESS_USED_THAN_ZERO', ...ONLY_RECEIVED_REFUSALS, ...SENT_REFUSALS,
+  ),
 });
