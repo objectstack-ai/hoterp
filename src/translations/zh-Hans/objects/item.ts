@@ -20,6 +20,7 @@ export const erp_item: ObjectTranslationData = {
     decimals: { label: '小数位数', help: '基本单位的数量最多保留几位小数：按件填 0，按千克并精确到克填 3。' },
     batch_tracked: { label: '按批次管理', help: '勾选后，每次入库、出库和盘点都要写明批次。' },
     preferred_supplier: { label: '首选供应商', help: '库存偏低时向它订购。' },
+    tax_rate: { label: '税率', help: '用于客户和供应商没有自己税率的明细行。' },
     may_exceed_percent: { label: '允许超出订单', help: '收货或发货最多可以超出订购数量的百分比。' },
     shelf_life_days: { label: '保质期天数', help: '用于自己生产的批次：生产后多少天到期。' },
     barcode: { label: '条码' },

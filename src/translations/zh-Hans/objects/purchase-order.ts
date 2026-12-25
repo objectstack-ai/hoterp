@@ -1,6 +1,10 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
-import { CancelPurchaseOrder, ClosePurchaseOrder, ConfirmPurchaseOrder, ConfirmPurchaseOrders, CopyPurchaseOrder, Receive, ReopenPurchaseOrder } from '../../../actions/index.js';
+import {
+  BillPurchaseOrders, CancelPurchaseOrder, ClosePurchaseOrder, ConfirmPurchaseOrder, ConfirmPurchaseOrders, CopyPurchaseOrder, CreditPurchaseOrders,
+  Receive, ReopenPurchaseOrder,
+} from '../../../actions/index.js';
 import { CONFIRM, CONFIRM_TICKED, COPY, orderFields } from '../order-words.js';
+import { ENTER_BILL, orderMoney } from '../money-words.js';
 import { refusalsOf } from '../refusals.js';
 
 const bulkActions = { erp_confirm_purchase_orders: { label: CONFIRM.label, confirmText: '要确认这 {{ count }} 张订单吗？确认后如需修改，要先重新打开。' } };
@@ -11,6 +15,7 @@ export const erp_purchase_order: ObjectTranslationData = {
   description: '向供应商订购的货物和服务，以及已经收到多少。',
   fields: {
     ...orderFields,
+    ...orderMoney,
     delivered: { label: '收货进度', help: '待补收的数量不计算在内。', options: { nothing: '未收', partly: '部分收货', all: '全部收货' } },
     supplier: { label: '供应商', help: '更换草稿的供应商时，明细行上的价格保持不变。' },
     currency: { label: '币种', help: '留空时使用供应商的币种。订单有明细行后不能再修改。' },
@@ -52,6 +57,8 @@ export const erp_purchase_order: ObjectTranslationData = {
       refusals: refusalsOf(CancelPurchaseOrder),
     },
     erp_copy_purchase_order: { ...COPY, refusals: refusalsOf(CopyPurchaseOrder) },
+    erp_bill_purchase_orders: { label: '开账单', ...ENTER_BILL, refusals: refusalsOf(BillPurchaseOrders) },
+    erp_credit_purchase_orders: { label: '退账', description: '为已开账单而已退回或不再收到的内容生成贷项单草稿。', refusals: refusalsOf(CreditPurchaseOrders) },
     erp_print_purchase_order: { label: '打印订单', description: '给供应商的订单。' },
   },
   _views: { default: { label: '全部采购订单', bulkActions }, confirmed: { label: '已确认' }, drafts: { label: '草稿', bulkActions } },

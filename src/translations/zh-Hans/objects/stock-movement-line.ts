@@ -1,5 +1,11 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
+import { BillBoughtLines, BillSoldLines } from '../../../actions/index.js';
+import { ENTER_BILL } from '../money-words.js';
+import { refusalsOf } from '../refusals.js';
 import { atMostFiveDecimals } from '../words.js';
+
+const enterBill = { label: '录入供应商账单' };
+const billCustomer = { label: '向客户开账单' };
 
 export const erp_stock_movement_line: ObjectTranslationData = {
   label: '出入库明细',
@@ -17,7 +23,19 @@ export const erp_stock_movement_line: ObjectTranslationData = {
     base_units_per_unit: { label: '折合基本单位', help: '过账时，一个这种单位等于多少基本单位。' },
     base_quantity: { label: '基本单位数量' },
     unit_cost: { label: '单位成本', help: '本行一个单位的成本，按公司本币填写。只用于入库。' },
+    billed_quantity: { label: '已开账单数量', help: '已在过账的账单上的部分，已扣除退账的数量。' },
+    to_bill_quantity: { label: '待开账单数量', help: '没有订单而销售或采购，且还没有开账单的货物。' },
+    customer: { label: '客户' },
+    supplier: { label: '供应商' },
+  },
+  _actions: {
+    erp_bill_bought_lines: { ...enterBill, ...ENTER_BILL, refusals: refusalsOf(BillBoughtLines) },
+    erp_bill_sold_lines: { ...billCustomer, description: '为没有订单而销售的货物生成账单草稿。', refusals: refusalsOf(BillSoldLines) },
   },
   _validations: { erp_quantity_decimals: atMostFiveDecimals('第 {{ record.line_number }} 行：数量') },
-  _views: { default: { label: '全部明细' } },
+  _views: {
+    default: { label: '全部明细' },
+    sold_to_bill: { label: '无订单的销售', bulkActions: { erp_bill_sold_lines: billCustomer } },
+    bought_to_bill: { label: '无订单的采购', bulkActions: { erp_bill_bought_lines: enterBill } },
+  },
 };
