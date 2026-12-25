@@ -206,6 +206,8 @@ The last two need a PostgreSQL server: see [`test/kit`](test/kit/README.md).
   hard to understand. A real example with numbers helps most.
 - **Send a change.** Read [`AGENTS.md`](AGENTS.md) first: it holds the rules for people and AI agents alike. For anything larger than a
   repair, open an issue before you write it.
+- **Write the manual in both languages.** Each page of it stands in English and in Simplified Chinese, and a change changes both.
+  The Chinese terms are in [`words.ts`](src/translations/zh-Hans/words.ts).
 - ⚠️ **Do not copy from other ERP products**, neither code nor texts nor table layouts. `AGENTS.md` says what may be read, and by whom.
 
 ## License
