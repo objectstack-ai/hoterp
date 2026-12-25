@@ -82,7 +82,7 @@ return ctx.api.transaction(async () => {
     throw movement ? { code: 'ALREADY_POSTED', params: { document: movement.movement_number } } : { code: 'DOCUMENT_NOT_FOUND' };
   }
   const { movement, today, date, machine, lines, rows, unused } = await read();${HOLD_AT_ISSUE}
-  const overtaken = await postRows({ today, date, rows });
+  const overtaken = await postRows({ today, date, rows, atPosting: (posted_at) => Movement.update({ id, posted_at }) });
   if (unused.length) await Movement.update({ id, ...Object.fromEntries(unused.map((field) => [field, null])) });
   // The line hook has computed them as the line was saved. Only a unit that holds something else by now makes a difference (rule 3).
   for (const { line, base_units_per_unit, base_quantity } of lines)

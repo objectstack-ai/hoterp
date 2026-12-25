@@ -26,6 +26,7 @@ export const erp_stock_movement: ObjectTranslationData = {
     equipment: { label: '设备', help: '这些备件用在哪台设备上。填写工单后，自动改为工单的设备。' },
     maintenance_job: { label: '维护工单', help: '这些备件用在哪张工单上。工单可以已经完成。' },
     note: { label: '备注', help: '原因选“其他”时请说明情况，没有备注不能过账。' },
+    posted_at: { label: '过账时间' },
     last_line_number: { label: '最后行号' },
     today: { label: '今天' },
     reverses: { label: '冲销的单据' },

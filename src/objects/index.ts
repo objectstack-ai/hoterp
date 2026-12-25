@@ -78,3 +78,14 @@ export { Inspection } from './inspection.object.js';
 export { InspectionCheck } from './inspection-check.object.js';
 export { Hold } from './hold.object.js';
 export { HoldDecision } from './hold-decision.object.js';
+// What goods cost, closing the accounts and the export (docs/stages/03/design.md, parts 3C and 3D).
+export { ValueLedger } from './value-ledger.object.js';
+export { ItemCost } from './item-cost.object.js';
+export { SalesMargin } from './sales-margin.object.js';
+export { PurchaseOrderCost } from './purchase-order-cost.object.js';
+export { CostEntry } from './cost-entry.object.js';
+export { CostEntryLine } from './cost-entry-line.object.js';
+export { AccountsClosing } from './accounts-closing.object.js';
+export { AccountingExport } from './accounting-export.object.js';
+export { ExportMatch } from './export-match.object.js';
+export { ExportInvoiceRow } from './export-invoice-row.object.js';

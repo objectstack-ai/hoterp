@@ -13,7 +13,7 @@ export const PurchaseOrderLine = ObjectSchema.create({
   ownership: 'none',
   nameField: 'name',
   highlightFields: ['item', 'open_quantity', 'expected_on', 'supplier', 'warehouse', 'sales_order_line'],
-  relatedLists: [billedBy('purchase', 'Bills'), '*'],
+  relatedLists: [billedBy('purchase', 'Bills'), { list: 'erp_purchase_order_cost', label: 'Expected Costs' }, '*'],
   fieldGroups: orderLineGroups('purchase_order', 'supplier', ['supplier_code', 'expected_on', 'purchase_request_line', 'sales_order_line']),
   fields: {
     // A receipt picks its lines by this.

@@ -20,12 +20,12 @@ their maintenance jobs. Everyone writes [purchase requests](./erp_orders_request
 | Shop Floor | sees work orders and what there is to do, and reports what they made |
 | Fetches Materials | also issues materials for work orders and brings them back, and holds goods that are not OK. Sees what waits for inspection and what is held. Give it beside another position |
 | Accounts | bills customers, enters what suppliers bill and what is paid, and keeps what is open. Sees the prices of orders |
-| Accounts Manager | also reverses bills and payments, writes off for every reason, keeps payment terms, tax rates and money accounts, and decides on the credit of customers |
+| Accounts Manager | also reverses bills and payments, writes off for every reason, keeps payment terms, tax rates and money accounts, decides on the credit of customers, and sees and sets what goods cost |
 | Technician | enters, starts and finishes maintenance jobs, and asks for the parts they need |
 | Maintenance Manager | also keeps machines, their plans and standstills, cancels planned jobs, reopens jobs, and sees what outside work cost |
 | Inspector | inspects goods before anybody uses them, and holds goods that are not OK |
 | Quality Manager | also keeps inspection plans, says which items are inspected and which supplier is trusted, decides what happens to held goods, and blocks batches |
-| Sees Costs | sees and enters the unit cost on receipts, and sees the prices of purchase orders and the hourly rates of work centers, without being a manager |
+| Sees Costs | sees what goods cost, sees and enters the unit cost on receipts, and sees the prices of purchase orders and the hourly rates of work centers, without being a manager |
 | HotERP Administrator | does all of this |
 
 Which plan an item is inspected by, and which supplier is trusted with it, is the quality manager's to say. Whoever keeps the item changes

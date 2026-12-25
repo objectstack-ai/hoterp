@@ -140,6 +140,10 @@ const REFUSALS = {
         message:
           'This line has no payment. If you import a file, its column Payment is empty in this row, or the columns were not matched: assign them before you start the import.',
       },
+      cost_entry: {
+        message:
+          'This line has no cost entry. If you import a file, its column Cost Entry is empty in this row, or the columns were not matched: assign them before you start the import.',
+      },
     },
   },
   ITEM_MISSING: { message: 'Line {{line}}: choose an item, or scan its barcode.', status: 400, params: ['line'] },
@@ -400,6 +404,7 @@ const REFUSALS = {
       issue: { message: 'A line does not move to another issue or return. Delete it here and add it there.' },
       sales_bill: { message: 'A line does not move to another bill. Delete it here and add it there.' },
       payment: { message: 'A line does not move to another payment. Delete it here and add it there.' },
+      cost_entry: { message: 'A line does not move to another cost entry. Delete it here and add it there.' },
       job: { message: 'A line does not move to another job. Delete it here and add it there.' },
       plan: { message: 'A line does not move to another plan. Delete it here and add it there.' },
       inspection: { message: 'A check stays on the inspection it was made for.' },

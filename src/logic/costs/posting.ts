@@ -1,0 +1,61 @@
+import type { HookContext } from '@objectstack/spec/data';
+import { dayOf } from '../days.js';
+import { companyCurrency } from '../exchange-rates.js';
+import { keepConfirmedCosts, LINE_FIELDS, ORDER_FIELDS } from './order-costs.js';
+import { rowsBy, sortedBy } from './reading.js';
+import { valueMovementLines, valueOrderLines } from './value-rows.js';
+
+/**
+ * What a posting costs, in the transaction of that posting: the hooks of src/hooks/costs.hook.ts. Each waits for the last write of an action, the moment on the document or the number of the Confirm. The
+ * action holds the documents then, and the rows of the stock ledger are there.
+ *
+ * ⛔ Nothing here is told to who posted: a clerk does not know that goods have a cost.
+ */
+type After<O extends 'erp_purchase_receipt' | 'erp_stock_movement' | 'erp_purchase_order'> = HookContext<O, 'afterUpdate'>;
+
+/** A receipt, a return to the supplier, or the reversal of either was posted. */
+export const receiptPosted = async (ctx: After<'erp_purchase_receipt'>) => {
+  const receipt = (await ctx.api.object('erp_purchase_receipt').findOne({ where: { id: ctx.previous!.id } }))!;
+  const lines = sortedBy(await rowsBy(ctx, 'erp_purchase_receipt_line', 'purchase_receipt', [receipt.id], ['order_line', 'line_number']), (line) => Number(line.line_number));
+  // Of several lines for one order line, in several batches, the first one.
+  const first = new Map([...lines].reverse().map((line) => [line.order_line!, line]));
+  await valueOrderLines(ctx, [...first.keys()], {
+    posted_at: new Date(receipt.posted_at!).toISOString(), posted_by: ctx.user?.id ?? null,
+    of: (line) => ({ object: 'erp_purchase_receipt', record: receipt.id, number: receipt.receipt_number!, line: first.get(line) }),
+  }, receipt.organization_id);
+};
+
+/** Goods came in without an order, or that was reversed. */
+export const movementPosted = async (ctx: After<'erp_stock_movement'>) => {
+  const posted = (await ctx.api.object('erp_stock_movement').findOne({ where: { id: ctx.previous!.id } }))!;
+  const linesOf = (movement: string) => rowsBy(ctx, 'erp_stock_movement_line', 'stock_movement', [movement], ['line_number']);
+  const own = await linesOf(posted.id);
+  const brought = posted.reverses ? await linesOf(posted.reverses) : own;
+  // A reversal keeps the numbers of the lines.
+  const numbered = new Map(own.map((line) => [Number(line.line_number), line]));
+  const lines = new Map(brought.map((line) => [line.id, numbered.get(Number(line.line_number))]));
+  await valueMovementLines(ctx, [...lines.keys()], {
+    posted_at: new Date(posted.posted_at!).toISOString(), posted_by: ctx.user?.id ?? null,
+    of: (line) => ({ object: 'erp_stock_movement', record: posted.id, number: posted.movement_number!, line: lines.get(line) }),
+  }, posted.organization_id);
+};
+
+/** A line that was confirmed and never received is deleted from an order that was reopened. */
+export const orderLineDeleted = async (ctx: HookContext<'erp_purchase_order_line', 'beforeDelete'>) => {
+  await ctx.api.object('erp_purchase_order_cost').delete({ multi: true, where: { purchase_order_line: ctx.previous!.id } });
+};
+
+/** A purchase order was confirmed. */
+export const orderConfirmed = async (ctx: After<'erp_purchase_order'>) => {
+  const order = (await ctx.api.object('erp_purchase_order').findOne({ where: { id: ctx.previous!.id }, fields: ['id', ...ORDER_FIELDS] }))!;
+  const company = await companyCurrency(ctx, order.organization_id);
+  if (!company) return;
+  const now = new Date();
+  const lines = await rowsBy(ctx, 'erp_purchase_order_line', 'purchase_order', [order.id], [...LINE_FIELDS]);
+  const byId = new Map(lines.map((line) => [line.id, line]));
+  const changed = new Set(await keepConfirmedCosts(ctx, order, lines, company, dayOf(ctx, now)));
+  await valueOrderLines(ctx, lines.filter((line) => changed.has(line.id) && Number(line.delivered_quantity) > 0).map(({ id }) => id), {
+    posted_at: now.toISOString(), posted_by: ctx.user?.id ?? null,
+    of: (line) => ({ object: 'erp_purchase_order', record: order.id, number: order.order_number!, line: byId.get(line) }),
+  }, order.organization_id);
+};

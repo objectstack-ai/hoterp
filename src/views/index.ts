@@ -54,3 +54,6 @@ export { CustomerPaymentLineViews, CustomerPaymentViews, SupplierPaymentLineView
 export { InspectionViews } from './inspection.view.js';
 export { InspectionCheckViews, InspectionPlanCheckViews, InspectionPlanViews } from './inspection-plan.view.js';
 export { HoldViews } from './hold.view.js';
+export { CostEntryLineViews, CostEntryViews, ItemCostViews, PurchaseOrderCostViews, SalesMarginViews, ValueLedgerViews } from './costs.view.js';
+export { AccountsClosingViews } from './accounts-closing.view.js';
+export { AccountingExportViews, ExportInvoiceRowViews, ExportMatchViews } from './accounting-export.view.js';
