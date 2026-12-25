@@ -205,8 +205,8 @@ a hold can be written at any time, also after it is decided.
      Holding and *Inspect Goods* are not refused for the sake of reservations: like a count, they report what is so. If less is usable then
      than is reserved, nobody's reservation is cut; the item is listed under *Reserved beyond stock* (rule 42) and the answer says so.
 213. **Decisions.** Each is a button of its own on the hold, asks for a quantity above zero, by default what is left, and is refused when it
-     is more than what is left. The two that make a draft offer what is left, less what earlier drafts for the hold still have on them, and refuse
-     more than that. A hold may have several drafts. Those marked * need a note.
+     is more than what is left. The two that make a draft offer what is left, less what earlier drafts for the hold still have on them, and refuse more
+     than that; where nothing is left to offer they are refused and name those drafts. A hold may have several drafts. Those marked * need a note.
 
      | Decision | Goods in stock | Pieces at an operation |
      |---|---|---|

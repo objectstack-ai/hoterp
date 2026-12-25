@@ -267,7 +267,7 @@ Rules 35, 38, 213, 214, 218.
 As EX-06-124 up to the draft, whose quantity is lowered to 5 and which is posted. Then *Return to Supplier* twice, and once more with 3
 typed in.
 
-**Answer.** Held 3, left 3. The first makes a draft of 3; the second offers nothing and names it, and the third is refused.
+**Answer.** Held 3, left 3. The first makes a draft of 3; the second has nothing to offer, so it is refused and names that draft, and so is the third.
 
 Rules 213, 214.
 

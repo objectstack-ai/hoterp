@@ -114,7 +114,9 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     afterwards. The payment terms are not in that list: terms typed on a reopened order hold for *Bill* at once, because when it
     is to be paid can still be changed on the draft of the bill. For a plain line the price is searched as in rule 28, with the
     movement's date for the order date, and can be changed. Freight and other charges are added as lines without goods, with a
-    category, a quantity, a price and a tax rate; such a line may have a quantity below zero, a goods line may not.
+    category, a quantity, a price and a tax rate; such a line may have a quantity below zero, a goods line may not. On a bill or
+    a credit a quantity that does not come out in the decimals of the item is refused when the line is saved, and not only by
+    Post: the amount is worked out from it.
 52. A sales bill bills only what has been delivered: when it is posted, no goods line may have *billed* above *net delivered* on
     any day from the bill date through today, each day counted with the bills, credits, deliveries, returns and reversals dated
     through it, as rule 14 counts stock. What is wanted before that is a deposit (rule 61). Orders are confirmed or closed;
@@ -144,8 +146,10 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     date, and is worked out anew when the bill date or the terms of the draft change, unless one is entered with them. The days of
     the terms edited later change no bill. Without terms the bill is due on its date. **Change due date** on a posted bill is for
     Accounts and stays in its history. A new order takes the terms of its customer or supplier, and so does a draft whose customer
-    or supplier is changed; they can be changed on the order while it is a draft or reopened. A bill that *Bill* makes takes the order's; for an order without terms, and on a bill that is written by hand, whatever its lines name, it is the customer's or supplier's. Who shall pay on the spot
-    gets terms of 0 days. Terms changed on the order later hold for drafts made after that.
+    or supplier is changed; they can be changed on the order while it is a draft or reopened. A bill that *Bill* makes takes the
+    order's; for an order without terms, and on a bill that is written by hand, whatever its lines name, it is the customer's or
+    supplier's. Who shall pay on the spot gets terms of 0 days. Terms changed on the order later hold for drafts made after
+    that.
 55. The company amount of a bill is its total ÷ the exchange rate in force on the bill date, rounded; a bill in a currency without
     a rate for that day cannot be saved, and the message says so: it names the currency and the day, and says that the accounts
     manager enters rates. Lines are converted with the same rate, each by itself. The company amounts of a posted document never
@@ -517,8 +521,8 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     customer or supplier set by an import or the API. On a document that has lines the currency stays when its customer or supplier
     is changed, as prices stay (rule 30). The form shows it so once the platform can fill in a field on a condition; until then it
     shows the other's currency until the document is saved, and in a new document lines that are typed and not saved yet do not
-    hold the currency: the one of the customer or supplier chosen last is saved, as the form shows it. Copy, Credit and Reverse take the currency of the document
-    they start from. A bill for order lines has the currency of its orders (rules 52 and 69).
+    hold the currency: the one of the customer or supplier chosen last is saved, as the form shows it. Copy, Credit and Reverse
+    take the currency of the document they start from. A bill for order lines has the currency of its orders (rules 52 and 69).
 
 ## Who may do what
 
