@@ -32,7 +32,7 @@ You host it yourself, on PostgreSQL. The whole application is readable definitio
 - **Printed slips** for receipts, issues and transfers, and a counting sheet.
 - **Your lists, imported.** Items, units, warehouses, customers, suppliers, batches and opening stock from Excel or CSV.
 - **Positions** for stock clerks, stock managers and whoever keeps the master data. Only those you choose see costs.
-- **A user manual** inside the app, starting with how to leave your spreadsheet.
+- **A user manual** inside the app. It begins with how the work runs, and leads you out of your spreadsheet step by step.
 
 ## What you can already try
 

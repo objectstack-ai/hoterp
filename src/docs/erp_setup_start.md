@@ -21,7 +21,6 @@ the rest. It keeps who posted what and when, and never lets more go out than is 
 2. **Give people accounts and positions.** An administrator makes the accounts in **Setup**, under **Users & Organization › Users**, with
    **Create User**. Then each person gets a position: one person keeps items and warehouses, one or two are stock managers, and whoever
    handles goods is a stock clerk. Whoever installed HotERP holds none of these at first. See [Who May Do What](./erp_setup_roles.md).
-
 3. **See to the backup.** Whoever runs the server sets it up now, not after the first loss: see [Back Up and Restore](https://hoterp.ai/docs/run/backup).
    With [mail](https://hoterp.ai/docs/run/mail) set up too, people can reset a forgotten password themselves.
 
@@ -38,13 +37,13 @@ the rest. It keeps who posted what and when, and never lets more go out than is 
 
 6. **Choose a day and count.** The evening before a quiet day is good. The numbers in a spreadsheet are rarely what is on the shelf, and a
    start with right numbers saves you weeks of searching.
-7. **Enter what you counted as opening stock**, dated that day: a receipt with the reason **Opening Stock** for each warehouse, by hand or
+7. ⚠ **Are customers still waiting for orders?** Bring those over and confirm them now, **before** you post any stock: see [below](#more-than-stock).
+8. **Enter what you counted as opening stock**, dated that day: a receipt with the reason **Opening Stock** for each warehouse, by hand or
    imported. A receipt holds at most 500 lines, so a longer list needs several: see [Opening Stock](./erp_setup_import.md#opening-stock).
    A stock manager posts them. Then compare **On Hand** with your list.
-   ⚠ If customers are still waiting for orders, bring those over **before** you post: see [below](#more-than-stock).
-8. **Set the reorder levels now**, not before. While nothing is on hand, everything runs low and the keepers get a notice for each item. See
+9. **Set the reorder levels now**, not before. While nothing is on hand, everything runs low and the keepers get a notice for each item. See
    [Reorder Levels](./erp_stock_low.md).
-9. **Stop changing the spreadsheet.** Keep it to look things up. Two lists that both change are never the same again.
+10. **Stop changing the spreadsheet.** Keep it to look things up. Two lists that both change are never the same again.
 
 Goods that moved after the day you counted are entered as ordinary movements with their own dates.
 

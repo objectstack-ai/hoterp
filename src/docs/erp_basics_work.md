@@ -25,7 +25,7 @@ Three things hold for all of it:
 | 2. Order | Purchasing | Make the purchase order from the requests or from what runs low, or [enter it](./erp_orders_confirming.md). Press **Confirm**, then [print it](./erp_orders_printing.md) and send it to the supplier. |
 | 3. Receive | Stock Clerk | Press [**Receive**](./erp_orders_delivering.md) on the order, compare the draft with what came, and [post it](./erp_orders_goods.md). The goods are in stock. |
 | 4. Inspect | Inspector | Only for items with an [inspection plan](./erp_quality_plans.md). Nobody can use the goods until the [inspection](./erp_quality_inspections.md) is finished. |
-| 5. Decide about what is not OK | Quality Manager | Goods that are not OK are [held](./erp_quality_held_goods.md): send them back, scrap them, or use them all the same. |
+| 5. Decide about what is not OK | Quality Manager | Goods that are not OK are [held](./erp_quality_held_goods.md): send them back, scrap them, have them inspected again, or let them be used after all. |
 
 ## Selling
 
@@ -33,21 +33,23 @@ Three things hold for all of it:
 |---|---|---|
 | 1. Take the order | Sales | [Enter the sales order](./erp_orders_confirming.md). The [price](./erp_orders_prices.md) comes from the price list. As long as it is a draft, it prints as an offer. |
 | 2. Confirm | Sales | Press **Confirm**. What is free in stock is [reserved](./erp_orders_reserving.md) for the order. |
-| 3. Get what is missing | Sales | Press [**Request What Is Missing**](./erp_orders_requests.md). Purchasing orders it, or Production makes it. |
+| 3. Get what is missing | Sales | Press [**Request What Is Missing**](./erp_orders_requests.md), check the draft and press **Submit**. Purchasing orders it. What is planned by need is left out, because the plan suggests what to order or make of it. |
 | 4. Deliver | Stock Clerk | Press [**Deliver**](./erp_orders_delivering.md), print the picking slip, fetch the goods and [post the delivery](./erp_orders_goods.md). Then print the delivery note. |
 | 5. Take back | Sales, Stock Clerk | If the customer sends something back, make a [return](./erp_orders_returns.md) from the delivery. |
 
-When goods arrive or are made, HotERP shares them out every ten minutes among the orders that still wait. The line promised first comes first.
+Goods that were bought for one sales order are reserved for it as soon as they may be used. Everything else that becomes free is shared out every ten
+minutes among the orders that still wait, except those that reserve by hand. The line promised first comes first.
 
 ## Making
 
 | Step | Who | What happens |
 |---|---|---|
-| 1. Say what a product is made of | Production | Write its [bill of materials](./erp_making_bills.md) once: materials and operations. |
+| 1. Say what a product is made of | Production | Write its [bill of materials](./erp_making_bills.md) once, materials and operations, and press **Activate**. |
 | 2. Give the order | Production | Enter a [work order](./erp_making_work_orders.md) and press **Release Order**. |
 | 3. Fetch the materials | Fetches Materials, Stock Clerk | [Issue](./erp_making_materials.md) what is taken by hand. Everything else leaves the stock when the work is reported. |
 | 4. Make and report | Shop Floor | [Report](./erp_making_reporting.md) how many are good and how many are scrap. The good pieces of the last operation are in stock at once. |
-| 5. Finish | Production | Bring back what is left over, and press [**Finish**](./erp_making_work_orders.md#finishing). |
+| 5. Bring back what is left | Fetches Materials, Stock Clerk | [Return](./erp_making_materials.md#bringing-something-back) the materials that were not used to the stock. |
+| 6. Finish | Production | Press [**Finish**](./erp_making_work_orders.md#finishing). |
 
 ## Knowing What to Order and Make
 
