@@ -18,6 +18,8 @@ const fleet = async ({ app, people }: Awaited<ReturnType<typeof runWorkshop>>, d
 const two = (value: unknown) => (value == null ? null : Number(value));
 
 // The app as a customer runs it on three servers, except that its maintenance check comes every three seconds (test/low/objectstack.config.ts).
+// Every run of a job begins with half a second of loading on this version of the platform (objectstack#45471), so the checks alone keep a CI machine busy, and the
+// tests take two to three times as long there as here.
 describe('Meters that several people read at once', () => {
   let room: Awaited<ReturnType<typeof runWorkshop>>;
   let meters: ReturnType<typeof readingMeters>;
@@ -115,7 +117,7 @@ describe('Meters that several people read at once', () => {
     }
     await checked();
     expect((await jobsOf(plan)).map(({ status }) => status)).toEqual(Array(6).fill('done'));
-  }, 200_000);
+  }, 240_000);
 
   it('a corrected reading beside new ones, and beside the check that makes the next job', async () => {
     for (let round = 0; round < 6; round++) {
@@ -146,7 +148,7 @@ describe('Meters that several people read at once', () => {
       expect(Number(jobs[0].end_run)).toBe(10_400);
       await inOrder(equipment);
     }
-  }, 120_000);
+  }, 240_000);
 
   it('a meter is replaced, and the replacement is taken back, while others read', async () => {
     for (let round = 0; round < 10; round++) {
@@ -165,7 +167,7 @@ describe('Meters that several people read at once', () => {
       expect(left.some(({ new_meter }) => new_meter), `round ${round}: ${back.message}`).toBe(!back.ok);
       expect(left.filter(({ value }) => value === 510)).toHaveLength(back.ok ? 0 : 1);
     }
-  }, 120_000);
+  }, 240_000);
 
   it('two people copy a plan to the same machines, chosen the other way round', async () => {
     const machines: string[] = [];
