@@ -179,6 +179,13 @@ describe('Rule 257: rework', () => {
     expect((await company.plan()).messages()).toEqual(['W2 needed_earlier T+2', 'P1/1 not_needed', 'W1 not_needed']);
   });
 
+  it('EX-05-109: nobody waits for what is finished', async () => {
+    const more = { start_on: T(2), due_on: T(4) };
+    const company = pins().work('WA', 'PIN', 0, more, [['PIN', 10]]).work('WB', 'PIN', 10, more, [['PIN', 10]]).purchase('P1', 'PIN', 10, { expected_on: T(30) });
+    const plan = await company.plan();
+    expect([plan.suggested(), plan.messages()]).toEqual([[], ['WB needed_earlier T+2', 'P1/1 needed_earlier T+2']]);
+  });
+
   it('nothing waits for a work order that has nothing left to make', async () => {
     // In EX-05-107 W3 has made its 10 and still needs what it takes. W2 cannot wait for it, so for W3 it is a supply like any other.
     const more = { product_warehouse: 'SHOP', start_on: T(2), due_on: T(4) };
@@ -226,6 +233,14 @@ describe('Rule 259: when it is ready', () => {
 });
 
 describe('Rule 261: a draft that nobody has acted on', () => {
+  it('EX-05-108: a draft for nothing', async () => {
+    const work = (quantity: number) =>
+      new Company('pins', { get_it_by: 'making', days_to_get_it: 12 }).bill('PIN', []).work('W1', 'PIN', quantity, { released: false, due_on: T(6) }).sales('S1', 'PIN', 4, { promised_on: T(30) }).plan();
+    const [empty, full] = [await work(0), await work(4)];
+    expect([empty.suggested(), empty.messages()]).toEqual([['make 4 PIN for T+30 on T+18'], []]);
+    expect([full.suggested(), full.messages()]).toEqual([[], ['W1 too_early T+30']]);
+  });
+
   it('is no forgotten draft while its own quantity is zero, but is one when it counts for nothing beside its request', async () => {
     const work = (quantity: number) => pins().work('W1', 'PIN', quantity, { released: false, due_on: T(2) }).plan();
     expect((await work(0)).messages()).toEqual([]);
