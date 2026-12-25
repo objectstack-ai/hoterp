@@ -51,8 +51,10 @@ it is confirmed again. From then on its paper says which **Revision** it is, so 
 At first every paper is headed *Your company, street, postcode and city*. Whoever administers HotERP writes your own once for each of
 these papers:
 
-1. Press **HotERP** at the top left and choose **View in App Studio**. Choose **Page**, then **Order Confirmation**, **Deposit Request**, **Purchase
-   Order**, **Picking Slip** or **Delivery Note**.
+1. Open a list, such as **Items**, press **HotERP** at the top left and choose **View in App Studio**. If a page opens for editing instead,
+   press **Back to App Studio**. Choose **Page**, then **Order Confirmation**, **Deposit Request**, **Purchase Order**, **Picking Slip** or
+   **Delivery Note**. Two are named **Purchase Order**: take the one
+   with `erp_purchase_order_print` below its name.
 2. Press **Customize**, and choose **Source**.
 3. Find *Your company, street, postcode and city*. Write your company between the same quotation marks, in one line. Two stars on either side
    make a part bold: `**Maple Lane Furniture**, 12 Maple Lane, Leeds LS1 4AB`.

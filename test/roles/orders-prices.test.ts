@@ -32,7 +32,7 @@ const WHO: Record<Priced, { reads: Person[]; sees: Person[]; exports: Person[] }
   erp_sales_price: { reads: ['masterData', 'sales', 'administrator', 'installer'], sees: ['masterData', 'sales', 'administrator'], exports: ['installer'] },
   erp_purchase_order: { reads: READS_ORDERS, sees: ['manager', 'purchasing', ...ACCOUNTS, 'administrator'], exports: ['manager', 'purchasing', 'administrator', 'installer'] },
   erp_purchase_order_line: { reads: READS_ORDERS, sees: ['manager', 'purchasing', ...ACCOUNTS, 'administrator'], exports: ['manager', 'purchasing', 'administrator', 'installer'] },
-  erp_supplier_item: { reads: ['manager', 'masterData', 'purchasing', 'administrator', 'installer'], sees: ['manager', 'purchasing', 'administrator'], exports: ['manager', 'administrator', 'installer'] },
+  erp_supplier_item: { reads: ['clerk', 'manager', 'masterData', 'purchasing', 'inspector', 'qualityManager', 'administrator', 'installer'], sees: ['manager', 'purchasing', 'administrator'], exports: ['manager', 'administrator', 'installer'] },
 };
 /** The numbers this person sees nowhere. */
 const hiddenFrom = (person: Person) => PRICES.filter(({ object }) => !WHO[object].sees.includes(person));

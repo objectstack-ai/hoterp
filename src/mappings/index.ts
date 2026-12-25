@@ -5,3 +5,4 @@ export { EquipmentGroupMapping, EquipmentMapping, MaintenancePlanMapping, Mainte
 export { PurchaseOrderLineMapping, PurchaseOrderMapping, SalesOrderLineMapping, SalesOrderMapping } from './orders.mapping.js';
 export { CustomerAddressMapping, SalesPriceMapping, SupplierItemMapping } from './prices.mapping.js';
 export { BillLineMapping, BillOfMaterialsMapping, BillOperationMapping, WorkCenterMapping } from './making.mapping.js';
+export { InspectionPlanCheckMapping, InspectionPlanMapping, ItemInspectionMapping } from './quality.mapping.js';

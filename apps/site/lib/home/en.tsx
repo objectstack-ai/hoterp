@@ -4,6 +4,7 @@ import { notice, stages } from '@/.collected/home.json';
 
 export const en = {
   url: '/',
+  docs: '/docs',
   other: { url: '/zh', lang: 'zh-Hans', name: '中文' },
   nav: { docs: 'Documentation', roadmap: 'Roadmap' },
   images: '',

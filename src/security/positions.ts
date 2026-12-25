@@ -72,13 +72,25 @@ export const AccountsManagerPosition = definePosition({
   description: 'Does what Accounts does, reverses and writes off, and decides on the credit of customers.',
   permissionSets: ['erp_accounts_manager'],
 });
+export const InspectorPosition = definePosition({
+  name: 'erp_inspector',
+  label: 'Inspector',
+  description: 'Inspects goods before anybody uses them.',
+  permissionSets: ['erp_inspector'],
+});
+export const QualityManagerPosition = definePosition({
+  name: 'erp_quality_manager',
+  label: 'Quality Manager',
+  description: 'Says what is inspected and how, and decides what happens to goods that are not OK.',
+  permissionSets: ['erp_quality_manager'],
+});
 export const AdministratorPosition = definePosition({
   name: 'erp_administrator',
   label: 'HotERP Administrator',
-  description: 'Does what a clerk, a manager, a master data keeper, sales, purchasing, production, the shop floor, a technician, a maintenance manager, accounts and the accounts manager do.',
+  description: 'Does what a clerk, a manager, a master data keeper, sales, purchasing, production, the shop floor, a technician, a maintenance manager, an inspector, a quality manager, accounts and the accounts manager do.',
   permissionSets: [
     'erp_employee', 'erp_stock_clerk', 'erp_stock_manager', 'erp_master_data', 'erp_sales', 'erp_purchasing', 'erp_production', 'erp_shop_floor', 'erp_fetches_materials',
-    'erp_technician', 'erp_maintenance_manager', 'erp_accounts', 'erp_accounts_manager',
+    'erp_technician', 'erp_maintenance_manager', 'erp_inspector', 'erp_quality_manager', 'erp_accounts', 'erp_accounts_manager',
   ],
 });
 export const SeesCostsPosition = definePosition({

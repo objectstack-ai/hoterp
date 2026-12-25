@@ -26,8 +26,7 @@ describe('The orders of the demo company', () => {
     }
   });
 
-  // Twenty orders and more, each reopened and confirmed: close to the usual half a minute.
-  it('are left as they are when they are reopened and confirmed once more', { timeout: 120_000 }, async () => {
+  it('are left as they are when they are reopened and confirmed once more', async () => {
     const changing = ['updated_at', 'updated_by', 'revision'];
     const stored = async (side: (typeof SIDES)[number], id: string) => {
       const rows = [await room.head(side, { id }), ...(await room.rows(`erp_${side}_order_line`, { [`${side}_order`]: id })).sort((a, b) => a.line_number - b.line_number)];
@@ -43,7 +42,7 @@ describe('The orders of the demo company', () => {
         expect(await stored(side, id), order_number).toEqual(before);
       }
     }
-  });
+  }, 120_000); // every confirmed order one by one: 20 seconds with nothing beside it, over 30 with other files
 
   it('have drafts that can be confirmed', async () => {
     for (const side of SIDES) for (const order of await room.rows(`erp_${side}_order`, { status: 'draft' })) await room.did(side, 'confirm', order as { id: string });

@@ -43,14 +43,20 @@ const NEW = {
   erp_supplier_payment: ['accounts', () => ({ supplier: room.idOf('S-1004'), money_account: BANK, currency: 'USD', amount: 1 })],
   erp_maintenance_job: ['technician', () => ({ equipment: room.idOf('DRILL-1'), subject: 'The table slips' })],
 } as const;
+/** Only a posting or a button writes these. ⛔ Card 7 of quality gives the demo company some: then the button that makes one is tried here. */
+const NOT_IN_THE_DEMO_YET = ['erp_hold', 'erp_inspection'];
 const numbered = config.objects!.flatMap(({ name, fields }) =>
   Object.entries(fields).filter(([, { type }]) => type === 'autonumber').map(([field]) => ({ object: name, field })));
 
 it('every kind of document is tried', () => {
-  expect(numbered.map(({ object }) => object).sort()).toEqual(Object.keys(NEW).sort());
+  expect(numbered.map(({ object }) => object).sort()).toEqual([...Object.keys(NEW), ...NOT_IN_THE_DEMO_YET].sort());
 });
 
-it.each(numbered)('the first new $object of the demo company gets the number after the last one', async ({ object, field }) => {
+it.each(NOT_IN_THE_DEMO_YET)('the demo company has no %s, whose number the next one could get again', async (object) => {
+  expect(await room.rows(object)).toEqual([]);
+});
+
+it.each(numbered.filter(({ object }) => object in NEW))('the first new $object of the demo company gets the number after the last one', async ({ object, field }) => {
   const [by, values] = NEW[object as keyof typeof NEW];
   const there = (await room.rows(object)).map((row) => row[field] as string).sort();
   if (NONE_YET.includes(object)) expect(there).toEqual([]);

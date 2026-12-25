@@ -6,3 +6,4 @@ export { SalesHome } from './sales-home.dashboard.js';
 export { StockHome } from './stock-home.dashboard.js';
 export { ProductionHome } from './production.dashboard.js';
 export { AccountsHome } from './accounts-home.dashboard.js';
+export { QualityHome } from './quality-home.dashboard.js';

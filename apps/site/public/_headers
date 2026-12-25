@@ -7,6 +7,8 @@
 # A browser keeps a template as a file and does not show it.
 /templates/*
   Content-Disposition: attachment
-# The file has no extension; without a type it is sent uncompressed.
+# The files have no extension; without a type they are sent uncompressed.
 /api/search
+  Content-Type: application/json; charset=utf-8
+/api/search-zh
   Content-Type: application/json; charset=utf-8
