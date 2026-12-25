@@ -14,7 +14,7 @@ type By = Role | User;
 export const notSaved = (message: string) => expect.objectContaining({ ok: false, status: 409, message: expect.stringContaining(message) });
 /** A plan as the examples of meters write it: by time, by run or both. */
 export interface MeterPlanOf {
-  machine: MachineCode;
+  machine: MachineCode | string;
   every?: PlanOf['every'];
   first_due_on?: string;
   days_before?: number;
@@ -24,6 +24,7 @@ export interface MeterPlanOf {
   technician?: string;
   steps?: string[];
   parts?: [item: string, quantity: number][];
+  certificate_required?: boolean;
   /** Or every (a run), first due at, and made so much run before. */
   run?: number;
   at?: number;

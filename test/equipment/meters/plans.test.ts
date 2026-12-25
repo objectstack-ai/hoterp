@@ -220,6 +220,24 @@ describe('Plans by run', () => {
     expect(await room.next(plan)).toEqual({ on: T(30), at: 18_900 });
   });
 
+  // Whether a value may be entered with the caliper is asked where inspections are (rule 206). Here is what that goes by.
+  it('EX-06-184 The caliper by its meter: until when its certificate holds', async () => {
+    const values = { code: 'CAL-1', name: 'Caliper', responsible: room.people.Dana, meter_unit: 'H87' };
+    const { id } = await room.create('maintenanceManager', MACHINE, values);
+    room.know('CAL-1', id);
+    const plan = await room.plans({ machine: 'CAL-1', name: 'Calibration', run: 500, at: 500, certificate_required: true });
+    const pastDue = async () => Number((await room.one(MACHINE, id)).meter_run) > (await room.next(plan)).at!;
+    for (const [run, past] of [[499, false], [500, false], [501, true]] as const) {
+      allowed(await room.read('CAL-1', run));
+      expect([await room.next(plan), await pastDue()], `at ${run}`).toEqual([{ on: null, at: 500 }, past]);
+    }
+    const job = await made();
+    expect(await room.finish(job, { reading: 501 })).toMatchObject({ ok: false, code: 'JOB_INCOMPLETE' });
+    allowed(await room.change(JOB, job, { certificate: await room.upload('technician', 'caliper.pdf', 'application/pdf') }, 'technician'));
+    allowed(await room.finish(job, { reading: 501 }));
+    expect([await room.next(plan), await pastDue()]).toEqual([{ on: null, at: 1001 }, false]);
+  });
+
   it('only the reading of a done job is corrected, and it is not deleted', async () => {
     allowed(await room.read('SAW', 5, T(-2)));
     const { id: repair } = await room.job({ machine: 'SAW' });
