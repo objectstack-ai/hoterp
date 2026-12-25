@@ -225,6 +225,23 @@ describe('Issue, Check Materials and Short Materials', () => {
     expect((await room.linesOf(draft.id)).map(([, item, , quantity]) => [item, quantity])).toEqual([['LEG', 30]]);
   });
 
+  it('Issue offers no more than is usable, also when more is reserved for the order', async () => {
+    await room.has('LEG', 40);
+    const { id } = await room.work(['LEG', 4]);
+    const reserved = async () => Number((await room.rows('erp_work_order_material', { work_order: id }))[0].reserved_quantity);
+    expect(await reserved()).toBe(40);
+    const inspection = await room.waits({ item: 'LEG', quantity: 12 });
+    const answer = await room.issueMaterials(id);
+    expect(answer).toMatchObject({ outcome: 'partly_and_aside', missing: 'LEG 12 (MAIN)', aside: `LEG @ MAIN (${inspection.number})` });
+    const [draft] = await room.drafts(id);
+    expect((await room.linesOf(draft.id)).map(([, item, , quantity]) => [item, quantity])).toEqual([['LEG', 28]]);
+    // The draft holds all that is usable.
+    const again = await room.issueMaterials(id);
+    expect(again).toMatchObject({ code: 'NOTHING_TO_ISSUE', message: expect.stringContaining(inspection.number) });
+    expect(again.message).toContain(draft.issue_number);
+    expect(await reserved()).toBe(40);
+  });
+
   it('nothing is there but what waits, is held or is blocked: it says which of them', async () => {
     await room.batch('GLUE', 'L1', day(30));
     await room.has('GLUE', 5, { batch: 'L1' });

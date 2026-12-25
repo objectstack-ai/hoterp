@@ -78,6 +78,15 @@ describe('The workshop of the demo company', () => {
     for (const list of lists) expect((await listed(list)).length, `${list.data.object} ${list.label}`).toBeGreaterThan(0);
   });
 
+  it('holds the materials of the tops as Reserve does', async () => {
+    const [{ id }] = await shop.rows('erp_work_order', { note: 'For the next series of the big desk.' });
+    const held = async () => Object.fromEntries((await shop.rows('erp_work_order_material', { work_order: id })).map(({ item, reserved_quantity }) => [shop.codeOf(item), Number(reserved_quantity)]));
+    const loaded = { 'BRD-OAK-18': 4, 'EDG-OAK-22': 22.68, 'GLU-WOOD': 0, 'OIL-NAT': 1 };
+    expect(await held()).toEqual(loaded);
+    for (const action of ['erp_free_materials', 'erp_reserve_materials']) expect(await shop.press('erp_work_order', action, id, 'production')).toMatchObject({ ok: true });
+    expect(await held()).toEqual(loaded);
+  });
+
   it('compares what the finished orders have used with what was planned', async () => {
     for (const { dataset, rows, values, runtimeFilter } of [MaterialsUsedAgainstPlanned, MinutesUsedAgainstPlanned] as any[]) {
       const found = await asked({ dataset, dimensions: rows, values, filter: { ...runtimeFilter, finished_on: { $gte: day(-30) } } });

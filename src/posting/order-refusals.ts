@@ -181,7 +181,7 @@ export const ORDER_REFUSALS = {
     status: 409,
     params: ['line'],
     reasons: {
-      link: { message: 'Line {{line}}: the sales order line it was for has been deleted. Choose another one, or leave it empty.' },
+      link: { message: 'Line {{line}}: the sales order line or the material it was for has been deleted. Choose another one, or leave it empty.' },
     },
   },
   BARCODE_NOT_ORDERED: {
