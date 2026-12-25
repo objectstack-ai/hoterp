@@ -209,7 +209,7 @@ const insertBill = async (values) => {
     return await Bill.insert(values);
   } catch (error) {
     if (!/EXCHANGE_RATE_MISSING/.test(String(error?.code ?? '') + String(error?.message ?? ''))) throw error;
-    throw { code: 'EXCHANGE_RATE_MISSING', params: { currency: values.currency, date: (await dayWhereTheCompanyIs())(new Date()) } };
+    throw { code: 'EXCHANGE_RATE_MISSING', params: { currency: values.currency, date: dayOf(new Date()) } };
   }
 };
 
