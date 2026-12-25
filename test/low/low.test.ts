@@ -187,7 +187,7 @@ describe('Running low', () => {
     const levels = await room.rows('erp_reorder_level');
     expect(levels.filter(({ is_low, suggested_quantity }) => is_low && suggested_quantity === 60)).toHaveLength(401);
     expect(new Set((await room.notices()).map(({ title }) => title)).size).toBe(401);
-  }, 120_000);
+  }, 240_000); // 84 to 108 seconds on GitHub on the platform's next version, and over 120 on a slow machine
 
   it('does not mark a level that a manager changes while it is checked', async () => {
     const level = await room.level('DESK', 'MAIN', 20, 60);

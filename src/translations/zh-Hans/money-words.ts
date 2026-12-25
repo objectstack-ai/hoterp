@@ -1,0 +1,238 @@
+import type { ObjectTranslationData } from '@objectstack/spec/system';
+import { atMostFiveDecimals } from './words.js';
+
+/** What bills, payments and open items of both sides have in common: the Chinese of `src/objects/money.ts`. */
+type Fields = NonNullable<ObjectTranslationData['fields']>;
+type Side = 'sales' | 'purchase';
+const PARTY = { sales: '客户', purchase: '供应商' };
+const ORDER = { sales: '销售订单', purchase: '采购订单' };
+const BILL = { sales: '账单', purchase: '供应商账单' };
+const ITEM = { sales: '应收款', purchase: '应付款' };
+/** What the money of a payment is called on either side. */
+const PAID = { sales: '收款', purchase: '付款' };
+
+const status = { label: '状态', options: { draft: '草稿', posted: '已过账', reversed: '已冲销', reversal: '冲销单' } };
+const reverses = { label: '冲销的单据' };
+const forBodies = { last_line_number: { label: '最后行号' }, today: { label: '今天' } };
+const EXCHANGE_RATE = { label: '汇率', help: '当天 1 单位公司本币可以兑换多少这种货币。' };
+export const TAX_BY_RATE = '各税率的税额';
+/** The tabs with the lines of a document and with its reversal, and that of an order's or a movement's line with its bills. */
+const LINES = { label: '明细' };
+const REVERSED_BY = { label: '冲销单' };
+export const BILLS = { label: '账单' };
+export const UNDONE_BY = { label: '撤销记录' };
+export const WRITE_OFF_REASONS = {
+  early_payment_discount: '提前付款折扣', bank_charge: '银行手续费', withheld_tax: '代扣税款', small_difference: '小额差异', will_not_be_paid: '不再收付',
+};
+
+export const billFields = (side: Side) => ({
+  bill_number: { label: '单号' },
+  status,
+  posted_at: { label: '过账时间' },
+  kind: {
+    label: '类型',
+    help: '“期初”是切换系统当天的欠款。“外部已结”是在旧系统中已经开过账单的货物，或赠送的货物。这两种只有财务主管可以过账。',
+    options: { bill: '账单', credit: '贷项单', opening: '期初', settled_outside: '外部已结' },
+  },
+  bill_date: { label: '账单日期', help: '可以早于今天，不能晚于今天。' },
+  payment_terms: { label: '付款条件', help: `留空时使用${PARTY[side]}的付款条件。` },
+  due_date: { label: '到期日', help: '按账单日期和付款条件算出，可以修改。' },
+  currency: { label: '币种', help: `留空时使用${PARTY[side]}的币种。账单有明细行后不能再修改。` },
+  rate_date: { label: '汇率日期' },
+  use_deposits: { label: '使用定金', help: '过账时，自动用掉为这张账单上的订单预先支付的款项。' },
+  note: { label: '备注' },
+  opening_amount: { label: '期初金额', help: side === 'sales' ? '客户欠我们时大于零，我们欠客户时小于零。' : '我们欠供应商时大于零，供应商欠我们时小于零。' },
+  net: { label: '不含税金额' },
+  tax: { label: '税额' },
+  total: { label: '合计', help: '含税。' },
+  company_amount: { label: '本币金额', help: '按账单日期的汇率，把合计折算成公司本币。' },
+  exchange_rate: EXCHANGE_RATE,
+  reverses,
+  ...forBodies,
+}) satisfies Fields;
+export const billSections = (side: Side) => ({
+  bill: { label: BILL[side] }, lines: { label: '明细' }, totals: { label: '合计' }, more: { label: '其他' },
+});
+
+export const billLists = (side: Side) => {
+  const bill = side === 'sales' ? 'erp_sales_bill' : 'erp_purchase_bill';
+  return { [`${bill}_line`]: LINES, [`${bill}_tax`]: { label: TAX_BY_RATE }, [bill]: REVERSED_BY };
+};
+/** On a line of a bill. */
+export const CREDITS = { label: '贷项单' };
+
+export const billLineFields = (side: Side) => ({
+  name: { label: '名称' },
+  line_number: { label: '行号' },
+  order_line: { label: '订单行' },
+  movement_line: { label: '出入库明细', help: '没有订单的收发货物。' },
+  credited_line: { label: '退账的明细行', help: '用于贷项单：它更正的已过账账单上的明细行。' },
+  price_only: { label: '仅退价款', help: '只退钱，不退货：已开账单的数量不变。' },
+  category: { label: '费用类别', help: '没有货物的行是什么费用，例如运费。' },
+  item: { label: '物料' },
+  item_code: { label: '物料编码' },
+  description: { label: '说明', help: '打印在明细行上。' },
+  quantity: { label: '数量' },
+  unit: { label: '单位', help: '物料的基本单位或其他单位之一。' },
+  base_units_per_unit: { label: '折合基本单位', help: '订单行确认时，一个这种单位等于多少基本单位。' },
+  base_quantity: { label: '基本单位数量' },
+  base_unit: { label: '基本单位' },
+  price: { label: '价格', help: '本行一个单位的不含税价格。' },
+  discount: { label: '折扣' },
+  amount: { label: '金额', help: side === 'sales' ? '不含税。' : '不含税。可以改动几分钱，与纸质单据保持一致。' },
+  tax_rate: { label: '税率' },
+  rate_date: { label: '汇率日期' },
+  company_amount: { label: '本币金额', help: '按账单的汇率，把金额折算成公司本币。' },
+  exchange_rate: EXCHANGE_RATE,
+}) satisfies Fields;
+/** The document that a line or a tax row belongs to. */
+export const billOfLine = (side: Side) => ({ label: BILL[side] });
+export const billLineSections = { line: { label: '明细' }, price: { label: '价格' } };
+export const billLineValidations = {
+  erp_quantity_decimals: atMostFiveDecimals('第 {{ record.line_number }} 行：数量'),
+  erp_price_decimals: atMostFiveDecimals('第 {{ record.line_number }} 行：价格'),
+  erp_goods_line_above_zero: { message: '第 {{ record.line_number }} 行：货物的数量必须大于零。只有填写费用类别的行可以小于零。' },
+};
+export const ALL_LINES = { default: { label: '全部明细' } };
+
+export const billTaxFields = (side: Side) => ({
+  name: { label: '名称' },
+  tax_rate: { label: '税率' },
+  percentage: { label: '百分比', help: '这张账单上使用的百分比。' },
+  taxed_amount: { label: '计税金额' },
+  tax: { label: '税额', ...(side === 'purchase' && { help: '可以改动，与纸质单据保持一致。' }) },
+}) satisfies Fields;
+
+export const paymentFields = (side: Side) => ({
+  payment_number: { label: '单号' },
+  status,
+  posted_at: { label: '过账时间' },
+  payment_date: { label: '日期', help: '款项实际收付的日期。可以早于今天，不能晚于今天。' },
+  money_account: { label: '资金账户' },
+  method: { label: '付款方式', options: { transfer: '转账', cash: '现金', cheque: '支票', card: '银行卡', other: '其他' } },
+  reference: { label: '参考号', help: '银行对账单或支票上的内容。' },
+  currency: { label: '币种', help: `留空时使用${PARTY[side]}的币种。${PAID[side]}单有明细行后不能再修改。` },
+  amount: { label: '金额' },
+  account_currency: { label: '账户币种' },
+  account_amount: { label: '入账金额', help: '银行显示的金额，按资金账户的币种填写。' },
+  note: { label: '备注' },
+  reverses,
+  ...forBodies,
+}) satisfies Fields;
+export const paymentSections = (side: Side) => ({ payment: { label: PAID[side] }, lines: { label: '明细' }, more: { label: '其他' } });
+
+export const paymentLists = (side: Side) => {
+  const payment = side === 'sales' ? 'erp_customer_payment' : 'erp_supplier_payment';
+  return { [`${payment}_line`]: LINES, [payment]: REVERSED_BY };
+};
+
+export const paymentLineFields = (side: Side) => ({
+  name: { label: '名称' },
+  [side === 'sales' ? 'customer_payment' : 'supplier_payment']: { label: `${PAID[side]}单` },
+  line_number: { label: '行号' },
+  [side === 'sales' ? 'receivable' : 'payable']: {
+    label: ITEM[side], help: '要结清的账单，或要使用的贷项单、以前的收付款。预先支付的款项留空。',
+  },
+  order: { label: ORDER[side], help: side === 'sales' ? '客户在开账单之前付款的订单。' : '公司在收到账单之前付款的订单。' },
+  amount: { label: '金额' },
+  written_off: { label: '冲减金额', help: '剩余金额中不再收付的部分。' },
+  write_off_reason: { label: '冲减原因', options: WRITE_OFF_REASONS },
+  [side === 'sales' ? 'customer' : 'supplier']: { label: PARTY[side] },
+}) satisfies Fields;
+
+const source = {
+  source_object: { label: '来源对象' },
+  source_record: { label: '来源记录' },
+  source_document_number: { label: '单据' },
+};
+export const openItemFields = (side: Side) => ({
+  [side === 'sales' ? 'customer' : 'supplier']: { label: PARTY[side] },
+  ...source,
+  source_line_number: { label: '行号' },
+  kind: { label: '类型', options: { bill: '账单', credit: '贷项单', opening: '期初', payment: PAID[side], deposit: '定金', reversal: '冲销单' } },
+  item_date: { label: '日期' },
+  due_date: { label: '到期日' },
+  currency: { label: '币种' },
+  amount: { label: '金额' },
+  open_amount: { label: '未结金额', help: '还没有结清的部分。' },
+  order: { label: ORDER[side], help: '预先付款的订单。' },
+}) satisfies Fields;
+
+type Lists = NonNullable<ObjectTranslationData['_relatedLists']>;
+export const openItemLists = (side: Side): Lists =>
+  (side === 'sales'
+    ? { erp_receivable_entry: { label: '明细账' }, erp_customer_payment_line: { label: '收付款' } }
+    : { erp_payable_entry: { label: '明细账' }, erp_supplier_payment_line: { label: '收付款' } });
+/** On an order: the money that was paid before its bill. */
+export const paidInAdvance = (side: Side): Lists =>
+  (side === 'sales'
+    ? { erp_receivable: { label: '定金' }, erp_customer_payment_line: { label: '预收款' } }
+    : { erp_payable: { label: '定金' }, erp_supplier_payment_line: { label: '预付款' } });
+
+export const entryFields = (side: Side) => ({
+  entry_date: { label: '日期' },
+  [side === 'sales' ? 'receivable' : 'payable']: { label: ITEM[side] },
+  amount: { label: '金额' },
+  currency: { label: '币种' },
+  kind: { label: '类型', options: { posted: '过账', matched: '核销', written_off: '冲减' } },
+  match_number: { label: '核销号' },
+  reason: { label: '原因', options: WRITE_OFF_REASONS },
+  ...source,
+  reverses: { label: '撤销的记录' },
+  posted_by: { label: '过账人' },
+  posted_at: { label: '过账时间' },
+}) satisfies Fields;
+
+/** On customers and suppliers. */
+export const partyMoney = {
+  payment_terms: { label: '付款条件', help: '账单何时到期。没有付款条件时，账单当天到期。' },
+  tax_rate: { label: '税率', help: '用于每一行。留空时使用物料的税率。' },
+} satisfies Fields;
+export const PARTY_MONEY_SECTION = { money: { label: '账单与收付款' } };
+
+/** On both orders. */
+export const orderMoney = {
+  billed: { label: '开账单进度', help: '订购的数量中，有多少在已过账的账单上，已扣除退账的数量。', options: { nothing: '未开', partly: '部分已开', all: '全部已开' } },
+  tax: { label: '税额' },
+  total_with_tax: { label: '含税合计' },
+} satisfies Fields;
+/** On the lines of both. */
+export const orderLineMoney = {
+  tax_rate: { label: '税率', help: '不计税时留空。' },
+  to_bill_quantity: { label: '待开账单数量', help: '已经收发、扣除退回，而还没有开账单的数量。' },
+  to_credit_quantity: { label: '待退账数量', help: '已开账单，但已经退回或不再收发的数量。' },
+} satisfies Fields;
+const TO_BILL = '待开账单';
+const TO_CREDIT = '待退账';
+export const orderLineLists = (bill: string, credit: string) => ({
+  to_bill: { label: TO_BILL, bulkActions: { [bill]: { label: '开账单' } } },
+  to_credit: { label: TO_CREDIT, bulkActions: { [credit]: { label: '退账' } } },
+});
+
+/** The buttons that both sides have. Of a posted document, `date` is the field that the reversal asks for. */
+export const post = (number: string, document: string) => ({
+  label: '过账',
+  confirmText: `确定过账 {{ record.${number} }}？过账后不能再修改，只能${document === '账单' ? '退账或' : ''}冲销。`,
+});
+/** The same for all ticked rows of the list. */
+export const POST_TICKED = { label: '过账', confirmText: '确定过账这 {{ count }} 张单据？过账后不能再修改。' };
+export const reverse = (date: string, description: string, document: string) => ({
+  label: '冲销', description, submitText: '冲销', params: { [date]: { label: '日期', helpText: `留空表示今天。不能早于${document}日期，也不能晚于今天。` } },
+});
+export const REVERSE_BILL = '过账一张金额相反的新单据，用于本来就不该有的账单。{{ record.bill_number }} 保持原样，并标记为已冲销。';
+export const REVERSE_PAYMENT = '过账一张金额相反的新单据，例如用于退票的支票。{{ record.payment_number }} 结清的内容会重新变为未结。';
+export const CHANGE_DUE_DATE = {
+  label: '修改到期日', description: '只修改到期日，账单仍为已过账状态。', submitText: '修改到期日', params: { due_date: { label: '到期日', helpText: '不能早于账单日期。' } },
+};
+export const PROPOSE = { label: '自动填入', description: '用未结项填入明细行，先到期的在前，直到金额用完。' };
+export const STATEMENT = { label: '对账单', description: '一段时间内的账单、退账和收付款，以及未结金额。' };
+export const match = (party: string) => ({ label: '核销', description: `用同一${party}、同一币种中勾选的贷项单和收付款，抵销勾选的账单，先到期的在前。` });
+export const WRITE_OFF = {
+  label: '冲减',
+  description: '把勾选项的未结金额在今天冲减。',
+  submitText: '冲减',
+  params: { reason: { label: '冲减原因', helpText: '“小额差异”和“不再收付”只有财务主管可以使用。', options: WRITE_OFF_REASONS } },
+};
+export const UNDO = { label: '撤销', confirmText: '确定撤销？核销或冲减的金额从今天起重新变为未结。' };
+/** From a supplier's paper. */
+export const ENTER_BILL = { description: '为已收到而还没有开账单的内容生成草稿，用来与纸质单据核对。' };

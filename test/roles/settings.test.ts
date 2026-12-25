@@ -1,12 +1,12 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
 import { settings } from '../../src/data/index.js';
-import { bootStack } from '../kit/boot';
 import config from '../fixtures/config';
+import { bootStack } from '../kit/boot';
 import { bootCompany, type Company, type Role } from '../fixtures/stock-company';
 
 /** docs/stages/05/design.md, *Who may do what*: Settings are for whoever keeps the master data. Whoever works with orders reads what holds for them. */
-const READS: Role[] = ['clerk', 'manager', 'masterData', 'sales', 'purchasing', 'production'];
+const READS: Role[] = ['clerk', 'manager', 'masterData', 'sales', 'purchasing', 'production', 'accounts', 'accountsManager'];
 
 describe('The settings of the company', () => {
   let stack: VerifyStack;
@@ -35,6 +35,13 @@ describe('The settings of the company', () => {
       expect([role, ...answers.map(({ status }) => status)]).toEqual([role, READS.includes(role) ? 200 : 403, role === 'masterData' ? 200 : 403, 405, 405]);
     }
     expect((await stack.rows('erp_settings', {}))[0].too_early_days).toBe(9);
+  });
+
+  it('hold the accounts of the accounting software as they are typed', async () => {
+    const [{ id }] = await stack.rows('erp_settings', {});
+    const accounts = { stock_account: '1200', received_not_billed_account: '2150 Received, not billed', brought_back_account: null };
+    expect((await call('masterData', 'PATCH', `/${id}`, accounts)).status).toBe(200);
+    expect((await stack.rows('erp_settings', {}))[0]).toMatchObject(accounts);
   });
 
   it.each([

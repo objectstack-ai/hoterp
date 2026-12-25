@@ -1,3 +1,5 @@
+import { TO_BILL, type ToBill } from '../money/to-bill.js';
+
 /**
  * Steps 1 and 2 of the *Order of writes* in docs/stages/02/design.md, and reading the lines of the orders that were taken. The source text
  * goes between the posting routine, whose functions it uses, and the action's own source. ⛔ Never copy it by hand.
@@ -19,7 +21,7 @@
  *
  * ⛔ Nothing here is taken in another order, or two people who work with the same orders and items block each other.
  */
-export interface Orders {
+export interface Orders extends ToBill {
   /**
    * Step 1: changes the status of a document on condition that it still has the old one. Whoever loses gets false. With the same status twice it
    * changes nothing and still holds the document until the transaction ends: Reserve, Release and Change dates take their order so.
@@ -67,7 +69,7 @@ export type OrderLine = Record<string, unknown> & {
   reserved_quantity?: number;
 };
 
-export const ORDERS = `
+export const ORDERS = `${TO_BILL}
 const takeDocument = async (object, id, from, to) =>
   (await ctx.api.object(object).update({ status: to }, { multi: true, where: { id, status: from } })) === 1;
 const takeOrders = async (wanted) => {

@@ -1,5 +1,6 @@
 import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
+import { BILLED_ON_MOVEMENT } from '../money/sales-bills.js';
 import { POSTING_REFUSALS, postingBody } from '../posting/posting.js';
 import { refusals } from '../posting/refusals.js';
 import { END_OF_SOURCE, GIVE_BACK } from '../quality/held.js';
@@ -35,7 +36,7 @@ return ctx.api.transaction(async () => {
   // Rule 214. Who may post corrections does not matter for these: the decision about the goods was the right to it.
   const again = await giveBack(Line, { stock_movement: id }, id);
   if (CORRECTIONS[reason] && !again.size && !callerMay('erp_post_correction'))
-    throw { code: 'REASON_NOT_ALLOWED', reason: 'reversing' };
+    throw { code: 'REASON_NOT_ALLOWED', reason: 'reversing' };${BILLED_ON_MOVEMENT}
 
   const today = String(original.today).slice(0, 10);
   const document_date = String(original.movement_date).slice(0, 10);
@@ -82,6 +83,8 @@ return ctx.api.transaction(async () => {
     });
   };
   const overtaken = await postRows({ today, date, rows, check: write });
+  // Goods that were sold or bought without an order are not to bill any more. In one statement.
+  await Line.update({ to_bill_quantity: 0 }, { multi: true, where: { stock_movement: id, to_bill_quantity: { $gt: 0 } } });
   return { id: reversal.id, movement_number: reversal.movement_number, ...(await countAgainAnswer(overtaken)) };
 }, { require: true });
 `;
@@ -125,6 +128,7 @@ export const ReverseMovement = defineAction({
     'NOT_POSTED',
     'IS_A_REVERSAL',
     'REVERSED_TOO_EARLY',
+    'GOODS_ARE_BILLED',
     'DOCUMENT_BUSY',
     'HELD_GOODS_TAKEN',
     ...POSTING_REFUSALS,

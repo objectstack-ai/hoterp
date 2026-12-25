@@ -35,7 +35,7 @@ export const Item = ObjectSchema.create({
   fieldGroups: [
     { key: 'item', label: 'Item', fields: ['code', 'name', 'item_group', 'barcode', 'active', 'picture', 'description'] },
     { key: 'stock', label: 'How It Is Kept', fields: ['kind', 'base_unit', 'decimals', 'batch_tracked', 'shelf_life_days'] },
-    { key: 'trade', label: 'Buying and Selling', fields: ['preferred_supplier', 'may_exceed_percent'] },
+    { key: 'trade', label: 'Buying and Selling', fields: ['preferred_supplier', 'may_exceed_percent', 'tax_rate'] },
     { key: 'planning', label: 'Planning', fields: PLANNING_OF_ITEM },
     { key: 'quality', label: 'Quality', fields: ['inspect_when_received', 'inspect_when_returned'] },
     {
@@ -76,6 +76,10 @@ export const Item = ObjectSchema.create({
       min: 0,
       max: 5,
       inlineHelpText: 'How many decimals a quantity in the base unit may have: 0 for pieces, 3 for kilograms kept to the gram.',
+    },
+    tax_rate: {
+      type: 'lookup', label: 'Tax Rate', reference: 'erp_tax_rate', deleteBehavior: 'restrict', relatedList: false, descriptionField: 'percentage', lookupFilters: [{ field: 'active', operator: 'eq', value: true }],
+      inlineHelpText: 'For lines of customers and suppliers that have no rate of their own.',
     },
     batch_tracked: {
       type: 'boolean',

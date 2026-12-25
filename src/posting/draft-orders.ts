@@ -1,3 +1,4 @@
+import { TAX_ON_MADE_ORDERS, TAX_ON_ORDERS } from '../money/tax-on-orders.js';
 import { SUPPLIER_CODES } from './supplier-codes.js';
 
 /**
@@ -12,7 +13,7 @@ import { SUPPLIER_CODES } from './supplier-codes.js';
  * The lines pass their hook by. So this gives them what the hook does: number, base unit, price, amount and what the supplier calls the item, and the order
  * its total and last line number. The order itself goes through its hook, which fills in the currency.
  */
-export const DRAFT_ORDERS = `${SUPPLIER_CODES}
+export const DRAFT_ORDERS = `${SUPPLIER_CODES}${TAX_ON_ORDERS}
 const chosenSupplier = async (id, organization_id) => {
   if (!id) return null;
   const chosen = await ctx.api.object('erp_supplier').findOne({ where: { id } });
@@ -35,8 +36,11 @@ const makeOrders = async (bySupplier, suppliers) => {
         ...line, purchase_order: id, line_number: i + 1, supplier_code: codes.get(line.item) ?? null, discount: 0,
         price: prices[i], amount: amountOf({ ...line, price: prices[i] }, order.currency),
       }));
+      const total = totalOf(priced.map(({ amount }) => amount), order.currency);
+      // What the text of src/money/ writes to the order as well.
+      const onOrder = {};${TAX_ON_MADE_ORDERS}
       for (const some of inChunks(priced, 100)) await Line.insert(some);
-      await Order.update({ id, total: totalOf(priced.map(({ amount }) => amount), order.currency) });
+      await Order.update({ id, total, ...onOrder });
       made.push({ order: order.order_number, supplier: suppliers.get(supplier).name, lines: String(lines.length) });
     }
   }
