@@ -43,6 +43,9 @@ describe('Hold Goods', () => {
     expect(await room.hold('DESK', 1)).toMatchObject({ ok: true, data: { hold_number: expect.any(String) } });
     expect((await room.hold('DESK', 2)).data).toMatchObject({ outcome: 'reserved_beyond_stock' });
     expect(await room.at('DESK')).toMatchObject({ on_hand: 10, held: 3, usable: 7 });
+    expect((await room.line('sales', line)).reserved).toBe(9);
+    const { data } = await room.call('sales', 'POST', '/actions/erp_sales_order_line/erp_reserved_beyond_stock', { params: {} });
+    expect(data.beyond).toMatchObject([{ item: 'DESK', warehouse: 'MAIN', usable: '7', reserved: '9' }]);
     expect((await room.deliver(line, 8)).code).toBe('NOT_ENOUGH_STOCK');
     expect(await room.deliver(line, 7)).toMatchObject({ ok: true });
     expect(await room.at('DESK')).toMatchObject({ on_hand: 3, held: 3, usable: 0 });

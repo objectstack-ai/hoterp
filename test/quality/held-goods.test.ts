@@ -81,6 +81,7 @@ describe('Held goods', () => {
     ]);
     expect(await room.tried('purchase', { with: 'BOARDMILL', lines: [{ for: line, quantity: 8 }] })).toMatchObject({ ok: true });
     expect((await room.line('purchase', line)).open).toBe(0);
+    expect(await room.at('PANEL')).toMatchObject({ on_hand: 100, waiting: 8, held: 0, usable: 92 });
   });
 
   it('only five fit into the van, and what a draft has is not offered twice (EX-06-125)', async () => {
@@ -118,6 +119,7 @@ describe('Held goods', () => {
   it('what is good after all is reserved for the order it was bought for (EX-06-131)', async () => {
     const sales = await room.confirmed('sales', { with: 'NORTH', lines: [{ item: 'PANEL', quantity: 10 }] });
     const { hold } = await ordered(10, 2, sales.lines[0]);
+    expect(await reserved(sales.lines[0])).toBe(8);
     expect(await room.decide(hold, 'good', 2)).toMatchObject({ ok: true });
     expect(await reserved(sales.lines[0])).toBe(10);
   });
@@ -181,12 +183,75 @@ describe('Held goods', () => {
     expect(await room.at('LEG')).toMatchObject({ on_hand: 18 });
   });
 
+  // The hooks refuse these changes. Post looks once more, for whoever saves one at the moment when somebody else posts.
+  it('Post refuses a line that is not what the decision made any more', async () => {
+    await room.receive('SHOP', [{ item: 'PANEL', quantity: 20 }]);
+    await room.receive('MAIN', [{ item: 'LEG', quantity: 20 }]);
+    await room.batch('GLUE', 'L1');
+    await room.batch('GLUE', 'L2');
+    await room.receive('MAIN', [{ item: 'GLUE', batch: 'L1', quantity: 5 }, { item: 'GLUE', batch: 'L2', quantity: 5 }], { reason: 'opening_stock' });
+    const { hold } = await inspected(100, 8);
+    const glue = (await room.hold('GLUE', 2, { batch: 'L1' })).data.id;
+    const stays = 'HELD_LINE_STAYS';
+    const changes: [hold: string, on: 'head' | 'line', values: Record<string, unknown>, says: string][] = [
+      [hold, 'head', { reason: 'scrap' }, 'the type, the reason and the warehouse'],
+      [hold, 'head', { from_warehouse: room.idOf('SHOP') }, 'the type, the reason and the warehouse'],
+      [hold, 'line', { item: room.idOf('LEG') }, 'its item, batch and document stay'],
+      [glue, 'line', { batch: room.idOf('L2') }, 'its item, batch and document stay'],
+    ];
+    for (const [of, on, values, says] of changes) {
+      const { data: { id } } = await room.decide(of, 'back', 1, { supplier: room.idOf('BOARDMILL') });
+      const [line] = await room.rows('erp_stock_movement_line', { stock_movement: id });
+      await room.asSystem(on === 'head' ? 'erp_stock_movement' : 'erp_stock_movement_line', { id: on === 'head' ? id : line.id, ...values });
+      expect(await room.post(id, 'manager'), JSON.stringify(values)).toMatchObject(refused(stays, says));
+      expect(await room.call('manager', 'DELETE', `/data/erp_stock_movement/${id}`)).toMatchObject({ ok: true });
+    }
+    expect(await room.heldAs(hold)).toMatchObject({ status: 'open', left: 8 });
+    expect(await room.decisionsOn(hold)).toEqual([]);
+
+    const bought = await ordered(10, 2);
+    const back = await room.decide(bought.hold, 'back');
+    await room.asSystem('erp_purchase_receipt', { id: back.data.id, warehouse: room.idOf('SHOP') });
+    expect(await room.postGoods('purchase', back.data)).toMatchObject(refused(stays, 'the type, the reason and the warehouse'));
+  });
+
+  it('a return is decided on the date of its document', async () => {
+    const receipt = await room.receive('MAIN', [{ item: 'PANEL', quantity: 100 }], { supplier: room.idOf('BOARDMILL'), date: day(-3) });
+    const { hold } = await room.finishedOf(receipt.lines[0], 8);
+    const { data: { id } } = await room.decide(hold, 'back');
+    expect(await room.call('clerk', 'PATCH', `/data/erp_stock_movement/${id}`, { movement_date: day(-1) })).toMatchObject({ ok: true });
+    expect(await room.post(id)).toMatchObject({ ok: true });
+    expect(await room.decisionsOn(hold)).toMatchObject([{ decided_on: day(-1) }]);
+
+    const order = await room.confirmed('purchase', { with: 'BOARDMILL', lines: [{ item: 'PANEL', quantity: 10 }] });
+    const goods = await room.received({ with: 'BOARDMILL', date: day(-3), lines: [{ for: order.lines[0], quantity: 10 }] });
+    const other = (await room.finishedOf(goods.lines[0], 2)).hold;
+    const back = await room.decide(other, 'back');
+    expect(await room.call('clerk', 'PATCH', `/data/erp_purchase_receipt/${back.data.id}`, { receipt_date: day(-1) })).toMatchObject({ ok: true });
+    expect(await room.postGoods('purchase', back.data)).toMatchObject({ ok: true });
+    expect(await room.decisionsOn(other)).toMatchObject([{ decided_on: day(-1) }]);
+  });
+
+  // The quality manager has made the draft, and may not delete documents of stock. The manual says who does.
+  it('a clerk deletes the line of a return, and a stock manager its draft', async () => {
+    const { hold } = await inspected(100, 8);
+    const { data: { id } } = await room.decide(hold, 'back');
+    const [line] = await room.rows('erp_stock_movement_line', { stock_movement: id });
+    const remove = (by: 'clerk' | 'manager' | 'qualityManager', object: string, record: string) => room.call(by, 'DELETE', `/data/${object}/${record}`);
+    for (const by of ['clerk', 'qualityManager'] as const) expect(await remove(by, 'erp_stock_movement', id), by).toMatchObject({ ok: false, status: 403 });
+    expect(await remove('qualityManager', 'erp_stock_movement_line', line.id)).toMatchObject({ ok: false, status: 403 });
+    expect(await remove('clerk', 'erp_stock_movement_line', line.id)).toMatchObject({ ok: true });
+    expect(await remove('manager', 'erp_stock_movement', id)).toMatchObject({ ok: true });
+    expect(await room.decide(hold, 'back')).toMatchObject({ ok: true });
+  });
+
   it('a closed day (EX-06-163)', async () => {
     const { hold } = await inspected(100, 8);
     await room.closeThrough(day());
     expect(await room.decide(hold, 'good', 5)).toMatchObject({ ok: true });
     expect(await room.decide(hold, 'scrap', 3)).toMatchObject(refused('PERIOD_CLOSED'));
-    expect(await room.at('PANEL')).toMatchObject({ on_hand: 100, held: 3 });
+    expect(await room.at('PANEL')).toMatchObject({ on_hand: 100, held: 3, usable: 97 });
+    expect(await room.heldAs(hold)).toMatchObject({ status: 'open', left: 3 });
   });
 
   it('what was put aside by hand is inspected by a plan and returned to a supplier that are chosen', async () => {

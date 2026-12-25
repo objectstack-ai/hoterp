@@ -57,8 +57,11 @@ what is still to be decided, and the tab **Decisions** who decided what. When no
 
 **Print Complaint** on the held goods makes the letter that goes with them.
 
-A stock clerk or a stock manager posts the draft when the goods are on the van. Until then they are held, and the draft can be deleted. Do only five of
-eight fit in? Lower the quantity on the line and post. The other three stay held, and **Return to Supplier** makes a draft for them when you press it again.
+A stock clerk or a stock manager posts the draft when the goods are on the van. Until then they are held. A stock manager can delete the draft, and
+a stock clerk a line of it.
+
+Do only five of eight fit in? Lower the quantity on the line and post. The other three stay held, and **Return to Supplier** makes a draft for them when you
+press it again.
 
 The line on the draft belongs to the held goods. So its item and batch stay, its quantity can only be lowered, and the document keeps its type, its reason
 and its warehouse. The date, the note and lines for other goods can be changed as usual.
