@@ -1,0 +1,117 @@
+g1 items 156 | on hand rows 167 | ledger rows 296 | sales orders 224 lines 247 | purchase orders 50 lines 1058 | posted deliveries and returns 101 receipts 56
+  ok   on hand = sum of the ledger, for each item, warehouse and batch
+  ok   nothing on hand below zero
+  ok   of an item with batches the row without batch is zero
+  ok   sales: delivered, returned and to be replaced of every line follow from the documents in force
+  ok   sales: open = ordered − delivered + to be replaced on live orders, zero on others
+  ok   sales: progress follows from the lines
+  ok   sales: to be replaced ≤ returned ≤ delivered
+  ok   sales: no document in force names an order that is cancelled or was never confirmed
+  ok   sales: every posted line has its ledger rows, services have none
+  ok   sales: total = sum of the amounts
+  DIFF sales: not more than ordered and the percentage of today (a percentage lowered later may show here) 1 rows, first {"id":"jOk0nX0U12AZ_BXP","code":"DESK-NF7K5","ordered_quantity":"10.000000000000000000000000000000","delivered_quantity":"11.000000000000000000000000000000","to_replace_quantity":"0.000000000000000000000000000000","may_exceed_percent":"0.000000000000000000000000000000"}
+  ok   purchase: delivered, returned and to be replaced of every line follow from the documents in force
+  ok   purchase: open = ordered − delivered + to be replaced on live orders, zero on others
+  ok   purchase: progress follows from the lines
+  ok   purchase: to be replaced ≤ returned ≤ delivered
+  ok   purchase: no document in force names an order that is cancelled or was never confirmed
+  ok   purchase: every posted line has its ledger rows, services have none
+  ok   purchase: total = sum of the amounts
+  ok   purchase: not more than ordered and the percentage of today (a percentage lowered later may show here)
+  ok   reserved is between zero and open, and zero on an order that is not live
+  more reserved than can be used: DESK-N9QYT @ MAIN-N9QYS 3 of 0; GLUE-N9QZB @ MAIN-N9QZA 7 of 0; DESK-NF7HD @ MAIN-NF7HC 8 of 7; DESK-NF7ID @ MAIN-NF7IC 10 of 7
+1 differences
+g3 items 5 | on hand rows 7 | ledger rows 8 | sales orders 4 lines 4 | purchase orders 7 lines 8 | posted deliveries and returns 1 receipts 1
+  ok   on hand = sum of the ledger, for each item, warehouse and batch
+  ok   nothing on hand below zero
+  ok   of an item with batches the row without batch is zero
+  ok   sales: delivered, returned and to be replaced of every line follow from the documents in force
+  ok   sales: open = ordered − delivered + to be replaced on live orders, zero on others
+  ok   sales: progress follows from the lines
+  ok   sales: to be replaced ≤ returned ≤ delivered
+  ok   sales: no document in force names an order that is cancelled or was never confirmed
+  ok   sales: every posted line has its ledger rows, services have none
+  ok   sales: total = sum of the amounts
+  ok   sales: not more than ordered and the percentage of today (a percentage lowered later may show here)
+  ok   purchase: delivered, returned and to be replaced of every line follow from the documents in force
+  ok   purchase: open = ordered − delivered + to be replaced on live orders, zero on others
+  ok   purchase: progress follows from the lines
+  ok   purchase: to be replaced ≤ returned ≤ delivered
+  ok   purchase: no document in force names an order that is cancelled or was never confirmed
+  ok   purchase: every posted line has its ledger rows, services have none
+  ok   purchase: total = sum of the amounts
+  ok   purchase: not more than ordered and the percentage of today (a percentage lowered later may show here)
+  ok   reserved is between zero and open, and zero on an order that is not live
+  more reserved than can be used: nowhere
+0 differences
+c7n items 10501 | on hand rows 55501 | ledger rows 1053325 | sales orders 5062 lines 109305 | purchase orders 18 lines 3720 | posted deliveries and returns 75 receipts 36
+  ok   on hand = sum of the ledger, for each item, warehouse and batch
+  ok   nothing on hand below zero
+  ok   of an item with batches the row without batch is zero
+       (95000 rows of test/fixtures/volume.ts, which writes orders as delivered without their deliveries and totals)
+  ok   sales: delivered, returned and to be replaced of every line follow from the documents in force
+  ok   sales: open = ordered − delivered + to be replaced on live orders, zero on others
+  ok   sales: progress follows from the lines
+  ok   sales: to be replaced ≤ returned ≤ delivered
+  ok   sales: no document in force names an order that is cancelled or was never confirmed
+  ok   sales: every posted line has its ledger rows, services have none
+       (5000 rows of test/fixtures/volume.ts, which writes orders as delivered without their deliveries and totals)
+  ok   sales: total = sum of the amounts
+  ok   sales: not more than ordered and the percentage of today (a percentage lowered later may show here)
+  ok   purchase: delivered, returned and to be replaced of every line follow from the documents in force
+  ok   purchase: open = ordered − delivered + to be replaced on live orders, zero on others
+  ok   purchase: progress follows from the lines
+  ok   purchase: to be replaced ≤ returned ≤ delivered
+  ok   purchase: no document in force names an order that is cancelled or was never confirmed
+  ok   purchase: every posted line has its ledger rows, services have none
+  ok   purchase: total = sum of the amounts
+  ok   purchase: not more than ordered and the percentage of today (a percentage lowered later may show here)
+  ok   reserved is between zero and open, and zero on an order that is not live
+  more reserved than can be used: nowhere
+0 differences
+c9m items 6 | on hand rows 3206 | ledger rows 3205 | sales orders 1012 lines 1011 | purchase orders 1010 lines 1010 | posted deliveries and returns 0 receipts 0
+  ok   on hand = sum of the ledger, for each item, warehouse and batch
+  ok   nothing on hand below zero
+  ok   of an item with batches the row without batch is zero
+  ok   sales: delivered, returned and to be replaced of every line follow from the documents in force
+  ok   sales: open = ordered − delivered + to be replaced on live orders, zero on others
+  ok   sales: progress follows from the lines
+  ok   sales: to be replaced ≤ returned ≤ delivered
+  ok   sales: no document in force names an order that is cancelled or was never confirmed
+  ok   sales: every posted line has its ledger rows, services have none
+  ok   sales: total = sum of the amounts
+  ok   sales: not more than ordered and the percentage of today (a percentage lowered later may show here)
+  ok   purchase: delivered, returned and to be replaced of every line follow from the documents in force
+  ok   purchase: open = ordered − delivered + to be replaced on live orders, zero on others
+  ok   purchase: progress follows from the lines
+  ok   purchase: to be replaced ≤ returned ≤ delivered
+  ok   purchase: no document in force names an order that is cancelled or was never confirmed
+  ok   purchase: every posted line has its ledger rows, services have none
+  ok   purchase: total = sum of the amounts
+  ok   purchase: not more than ordered and the percentage of today (a percentage lowered later may show here)
+  ok   reserved is between zero and open, and zero on an order that is not live
+  more reserved than can be used: nowhere
+0 differences
+g2 items 163 | on hand rows 175 | ledger rows 830 | sales orders 1110 lines 1856 | purchase orders 82 lines 82 | posted deliveries and returns 324 receipts 108
+  ok   on hand = sum of the ledger, for each item, warehouse and batch
+  ok   nothing on hand below zero
+  ok   of an item with batches the row without batch is zero
+  ok   sales: delivered, returned and to be replaced of every line follow from the documents in force
+  ok   sales: open = ordered − delivered + to be replaced on live orders, zero on others
+  ok   sales: progress follows from the lines
+  ok   sales: to be replaced ≤ returned ≤ delivered
+  ok   sales: no document in force names an order that is cancelled or was never confirmed
+  ok   sales: every posted line has its ledger rows, services have none
+  ok   sales: total = sum of the amounts
+  ok   sales: not more than ordered and the percentage of today (a percentage lowered later may show here)
+  ok   purchase: delivered, returned and to be replaced of every line follow from the documents in force
+  ok   purchase: open = ordered − delivered + to be replaced on live orders, zero on others
+  ok   purchase: progress follows from the lines
+  ok   purchase: to be replaced ≤ returned ≤ delivered
+  ok   purchase: no document in force names an order that is cancelled or was never confirmed
+  ok   purchase: every posted line has its ledger rows, services have none
+  ok   purchase: total = sum of the amounts
+  ok   purchase: not more than ordered and the percentage of today (a percentage lowered later may show here)
+  ok   reserved is between zero and open, and zero on an order that is not live
+  more reserved than can be used: nowhere
+0 differences
