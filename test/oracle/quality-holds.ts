@@ -25,7 +25,12 @@ export interface QualityBooks {
     decisions: { decision: string; quantity: string; document: string | null; takenBack: boolean }[];
   })[];
   /** Posted, reversed and reversing documents of every kind and the reports. `made`: the good pieces, for the report of an operation that is inspected. */
-  documents: { id: string; status: string; lines: { line: number; hold?: string; baseQuantity: string }[]; made?: string }[];
+  documents: {
+    id: string; status: string; made?: string;
+    /** Of a return: the receipt or delivery whose lines it `returns`. */
+    of?: string;
+    lines: { line: number; hold?: string; returns?: number; baseQuantity: string }[];
+  }[];
 }
 
 const number = (value: string) => parseDecimal(value)!;
@@ -103,14 +108,26 @@ export function brokenInQuality({ stock, inspections, holds, documents }: Qualit
       same(`inspected of ${id} line ${line}`, formatDecimal(sum(first.filter(({ source }) => source!.line === line).map(({ quantity }) => quantity))), number(brought));
     }
   }
+  // Rule 213: what waits or is held of a receipt line is left of it, but for what a scrap or a rework gave back when others had gone in its place.
+  const ofReceipts = [...waiting, ...held.map((one) => ({ ...one, quantity: one.left }))].filter(({ source }) => source !== null);
+  for (const key of new Set(ofReceipts.map(({ source }) => JSON.stringify([source!.document, source!.line])))) {
+    const [id, line] = JSON.parse(key) as [string, number];
+    const isIts = ({ source }: BookSubject) => source?.document === id && source.line === line;
+    const back = documents.filter(({ of, status }) => of === id && status === 'posted').flatMap(({ lines }) => lines).filter(({ returns }) => returns === line);
+    if (back.length === 0) continue;
+    const givenBack = holds.filter(isIts).flatMap(({ decisions }) => decisions).filter(({ decision, takenBack }) => takenBack && ['Scrap', 'Rework'].includes(decision));
+    const left = number(documentOf(id)!.lines.find((one) => one.line === line)!.baseQuantity) - sum(back.map(({ baseQuantity }) => baseQuantity));
+    const kept = sum(ofReceipts.filter(isIts).map(({ quantity }) => quantity));
+    say(kept <= left + sum(givenBack.map(({ quantity }) => quantity)), `${formatDecimal(kept)} of ${id} line ${line} wait or are held, and ${formatDecimal(left)} are left of it`);
+  }
   return found;
 }
 
 export function qualityBooksOf(model: Model): QualityBooks {
   const { quality, making } = model;
-  type Line = { line?: number; hold?: string; baseQuantity?: string };
-  const linesOf = (lines: Line[]) => lines.flatMap(({ line, hold, baseQuantity }) => (
-    baseQuantity === undefined ? [] : [{ line: line!, baseQuantity, ...(hold === undefined ? {} : { hold }) }]
+  type Line = { line?: number; hold?: string; returns?: number; baseQuantity?: string };
+  const linesOf = (lines: Line[]) => lines.flatMap(({ line, hold, returns, baseQuantity }) => (
+    baseQuantity === undefined ? [] : [{ line: line!, baseQuantity, ...(hold === undefined ? {} : { hold }), ...(returns === undefined ? {} : { returns }) }]
   ));
   const isNoDraft = ({ status }: { status: string }) => status !== 'draft';
   const inspections = quality.inspections().map((id) => quality.inspection(id));
@@ -125,9 +142,8 @@ export function qualityBooksOf(model: Model): QualityBooks {
       ...model.movements().map((id) => model.movement(id)).filter(isNoDraft).map(({ id, status, lines }) => (
         { id, status, lines: linesOf(lines.map((line) => ({ ...line, baseQuantity: ledger.find((row) => row.document === id && row.line === line.line)?.quantity.replace('-', '') }))) }
       )),
-      ...[...model.documents().map((id) => model.document(id)), ...making.issues().map((id) => making.issue(id))].filter(isNoDraft).map(({ id, status, lines }) => (
-        { id, status, lines: linesOf(lines) }
-      )),
+      ...model.documents().map((id) => model.document(id)).filter(isNoDraft).map(({ id, of, status, lines }) => ({ id, of, status, lines: linesOf(lines) })),
+      ...making.issues().map((id) => making.issue(id)).filter(isNoDraft).map(({ id, status, lines }) => ({ id, status, lines: linesOf(lines) })),
       ...making.reports().map((id) => making.reportOf(id)).filter(isNoDraft).map(({ id, status, good }) => ({ id, status, lines: [], ...(ofReports.has(id) ? { made: good } : {}) })),
     ],
   };

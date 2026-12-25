@@ -71,12 +71,12 @@ order: 2
 
 ⚠ **小数请用点，写 `0.755`，不要写 `0,755`。** 导入时，`0,755` 会存成 755，而且没有任何提醒。
 
-**1. 工作中心**，在**工作中心**列表里导入。编码已经存在的，会被修改。如果你看不到成本，请去掉 **Hourly Rate**（小时费率）一列。
+**1. 工作中心**，在**工作中心**列表里导入。编码已经存在的，会被修改。如果你看不到成本，请去掉 **Hourly Rate**（小时费率）一列。**Supplier**（供应商）写在那里做这项工作的供应商的编码，在厂内完成时留空。
 
 ```csv
-Code,Name,Hourly Rate,Note,Active
-SAW,Panel Saw,48,,yes
-BENCH,Assembly Bench,36,,yes
+Code,Name,Hourly Rate,Supplier,Note,Active
+SAW,Panel Saw,48,,,yes
+BENCH,Assembly Bench,36,,,yes
 ```
 
 **2. 物料清单**，在**物料清单**列表里导入。**Product**（产品）写物料的编码。版本号由系统给出：`TABLE` 的第一个版本叫 `TABLE · 1`。后面两个文件就用这个名称来指明物料清单。

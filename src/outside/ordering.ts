@@ -8,9 +8,12 @@ import type { RefusalCode } from '../posting/refusals.js';
  */
 
 /** Of the hook of a purchase order line. */
-export const ORDERED_LINE_REFUSALS = [] satisfies RefusalCode[];
-/** Rule 272, right behind `lineOfDraft(PURCHASE_ORDER)`: item, unit and warehouse of a line that names an operation, on `line` and `ctx.input`. */
-export const outsideOnOrderLine = '';
+export const ORDERED_LINE_REFUSALS = ['NOT_BUILT_YET'] satisfies RefusalCode[];
+/** Rule 272, right behind `lineOfDraft(PURCHASE_ORDER)`: item, unit and warehouse of a line that names an operation, on `line` and `ctx.input`.
+ * Until that is written nobody names an operation: nothing would check it, and the line would be counted all the same. */
+export const outsideOnOrderLine = `
+      if (byPerson && ctx.event !== 'beforeDelete' && (line.work_order_operation || line.scrapped_is_paid)) throw { code: 'NOT_BUILT_YET' };
+`;
 /** Rule 278, the last text of that hook: *on order* of the operation when a confirmed line is deleted. */
 export const outsideOrderLineSaved = '';
 

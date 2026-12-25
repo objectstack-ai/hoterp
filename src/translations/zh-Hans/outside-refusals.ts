@@ -29,7 +29,7 @@ export const OUTSIDE_REFUSALS = {
     reasons: {
       in_the_house: { message: '第 {{line}} 行：{{order}} 的 {{operation}} 没有指定服务，在厂内完成。请删除这一行，或选择其他工序。' },
       other_supplier: { message: '第 {{line}} 行：{{order}} 的 {{operation}} 由 {{supplier}} 完成，而 {{document}} 发给了另一家供应商。请删除这一行，或把数量改为已收数量；也可以在工单上修改供应商。' },
-      other_unit: { message: '第 {{line}} 行：为 {{order}} 的 {{operation}} 订购 {{item}} 时，要使用它的基本单位，每件订一个。' },
+      other_unit: { message: '第 {{line}} 行：为 {{order}} 的 {{operation}} 订购 {{item}} 时，要使用它的基本单位，每个工件订一个。' },
       finished: { message: '第 {{line}} 行：{{order}} 已完工。请把数量改为已收数量，或重新打开工单。' },
       cancelled: { message: '第 {{line}} 行：{{order}} 已取消。请把数量改为已收数量，或删除这一行。' },
       gone: { message: '第 {{line}} 行：对应的工序已被删除。请删除这一行。' },
@@ -37,10 +37,10 @@ export const OUTSIDE_REFUSALS = {
   },
   LINE_KEEPS_OPERATION: { message: '{{document}} 的第 {{line}} 行已经确认过，对应的工序不能再改。请减少它的数量，再为另一道工序添加一行。' },
 
-  ONLY_OUTSIDE_WORK: { message: '{{document}} 只订购了外协工作，不能复制。请在工单上使用“订购外协”。' },
+  ONLY_OUTSIDE_WORK: { message: '{{document}} 只订购了外协加工，不能复制。请在工单上使用“订购外协”。' },
 
   NO_OUTSIDE_WORK_TO_ORDER: {
-    message: '没有订购任何外协工作。',
+    message: '没有订购任何外协加工。',
     reasons: {
       in_the_house: { message: '这些工序没有指定服务，在厂内完成：{{operations}}。' },
       not_released: { message: '工单没有下达：{{operations}}。' },
@@ -54,7 +54,7 @@ export const OUTSIDE_REFUSALS = {
     message: '{{document}} 的 {{operation}} 没有可以发出的东西。',
     reasons: {
       in_the_house: { message: '{{document}} 的 {{operation}} 没有指定服务，在厂内完成。' },
-      nothing_ready: { message: '{{operation}} 没有可以发出的件：{{before}} 转出的都已经发出，或还没有转出。' },
+      nothing_ready: { message: '{{operation}} 没有可以发出的工件：{{before}} 转出的都已经发出，或还没有转出。' },
       nothing_needed: { message: '{{operation}} 不再需要用料。' },
       missing: { message: '这些用料没有库存，或已被预留：{{items}}。' },
       drafts: { message: '可以发出的都已在这些草稿中：{{drafts}}。' },
@@ -69,7 +69,7 @@ export const OUTSIDE_REFUSALS = {
     reasons: {
       in_the_house: { message: '{{order}} 的 {{operation}} 没有指定服务，不需要发出。请选择其他工序，或留空。' },
       other_order: { message: '{{operation}} 属于 {{other_order}}，而这张单据对应 {{order}}。请重新选择工序。' },
-      first: { message: '{{operation}} 是 {{order}} 第一道报工的工序，此时还没有件可以发出。请不要填写件数。' },
+      first: { message: '{{operation}} 是 {{order}} 第一道报工的工序，此时还没有工件可以发出。请不要填写件数。' },
       whole: { message: '{{item}} 只能按整数记数，不能填写 {{quantity}} 件。' },
       decimals: { message: '{{item}} 最多保留 {{decimals}} 位小数，{{quantity}} 件小数位太多。' },
     },
@@ -88,7 +88,7 @@ export const OUTSIDE_REFUSALS = {
 
   OUTSIDE_LINE_EMPTY: { message: '第 {{line}} 行：请填写 {{item}} 的合格件数或报废件数。' },
   OUTSIDE_LINE_SCRAP_REASON: { message: '第 {{line}} 行：请选择报废原因。' },
-  ONLY_FOR_OUTSIDE_WORK: { message: '第 {{line}} 行：{{item}} 不是为工单做的外协工作，没有报废，也不报工。请清空这些字段，只填写收到的数量。' },
+  ONLY_FOR_OUTSIDE_WORK: { message: '第 {{line}} 行：{{item}} 不是为工单做的外协加工，没有报废，也不报工。请清空这些字段，只填写收到的数量。' },
   OUTSIDE_LINE_WORK_ORDER: {
     message: '第 {{line}} 行：{{order}} 正在修改。工单重新下达后才能过账 {{document}}。',
     reasons: {
@@ -104,10 +104,10 @@ export const OUTSIDE_REFUSALS = {
     reasons: { reversing: { message: '{{document}} 由 {{receipt}} 生成。请冲销那张收货单。' } },
   },
   OUTSIDE_WORK_NOT_RETURNED: {
-    message: '第 {{line}} 行：{{item}} 是外协工作，不能退货。需要返工的件，请为它们新建工单；本不该收的件，请冲销收货单。',
+    message: '第 {{line}} 行：{{item}} 是外协加工，不能退货。需要返工的工件，请为它们新建工单；本不该收的工件，请冲销收货单。',
   },
 
-  OUTSIDE_WORK_RECEIVED: { message: '{{document}} 没有取消，因为 {{receipts}} 已经为它收到外协工作。请改为关闭订单，或先冲销收货单。' },
+  OUTSIDE_WORK_RECEIVED: { message: '{{document}} 没有取消，因为 {{receipts}} 已经为它收到外协加工。请改为关闭订单，或先冲销收货单。' },
 
   OUTSIDE_WORK_IS_NAMED: {
     message: '{{document}} 的 {{operation}} 没有删除，因为这些采购订单引用了它：{{purchase_orders}}。请先删除订单上的那一行，或取消订单。',

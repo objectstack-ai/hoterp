@@ -42,7 +42,7 @@ return untilHeld(async (again) => {
   if (!(await emptyNaming(await materialIds()))) again(document);
   await deleteLines(id);
   await Order.update({ id, bill_makes, may_exceed_percent });
-  await fillOrder({ ...order, bill_makes }, await linesOfBill(order.bill));
+  await fillOrders([{ order: { ...order, bill_makes }, ...(await linesOfBill(order.bill)) }]);
 });
 `;
 
@@ -492,7 +492,7 @@ return ctx.api.transaction(async () => {
   const { product, bill, bill_makes, quantity, may_exceed_percent, material_warehouse, product_warehouse } = original;
   const copy = await Order.insert({ product, bill, bill_makes, quantity, may_exceed_percent, material_warehouse, product_warehouse });
   const materials = (await materialsOf(id)).filter(({ base_quantity }) => whole(base_quantity) > 0);
-  await fillOrder(await Order.findOne({ where: { id: copy.id } }), { operations: await operationsOf(id), materials });
+  await fillOrders([{ order: await Order.findOne({ where: { id: copy.id } }), operations: await operationsOf(id), materials }]);
   return { id: copy.id, order_number: copy.order_number };
 }, { require: true });
 `;

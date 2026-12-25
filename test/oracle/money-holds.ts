@@ -17,8 +17,12 @@ export interface BookBill {
   reverses: string | null;
   /** The supplier's. */
   number: string | null;
+  /** On the sales side: of an *opening* document, the number that it had before. */
+  reference?: string | null;
   /** A reversal has the opposite amounts and base quantities. */
   net: string;
+  /** The total in company currency. */
+  company?: string;
   total: string;
   taxes: { rate: string; taxed: string; tax: string }[];
   /** `base`: 0 for what has no goods, and for *price only*. `tax`: the line's share. */
@@ -127,14 +131,20 @@ export function brokenMoney({ items, entries, bills, payments, billed, exports }
       }
     }
   }
-  for (const [name, same] of groupBy(bills.filter(({ side, kind, status }) => side === 'purchase' && status === 'posted' && (kind === 'bill' || kind === 'credit')), (bill) => keyOf([bill.partner, bill.kind, bill.number]))) {
-    say(same.length === 1, () => `${name} is there ${same.length} times`);
-  }
+  // Rules 60 and 69: an *opening* document counts among the bills or, below zero, among the credits.
+  const inBooks = bills.filter(({ status, kind }) => status === 'posted' && kind !== 'settled outside');
+  const kindOf = ({ kind, total }: BookBill) => (kind !== 'opening' ? kind : number(total) < 0n ? 'credit' : 'bill');
+  const numbers = [
+    groupBy(inBooks.filter(({ side }) => side === 'purchase'), (bill) => keyOf([bill.partner, kindOf(bill), bill.number])),
+    groupBy(inBooks.filter(({ kind, side, reference }) => kind === 'opening' && (side === 'purchase' || reference !== undefined)), ({ partner, side, number: his, reference }) => keyOf([partner, 'opening', side === 'purchase' ? his : reference?.trim().toUpperCase()])),
+  ];
+  for (const [name, same] of numbers.flatMap((groups) => [...groups])) say(same.length === 1, () => `${name} is there ${same.length} times`);
 
   // Rules 59 and 68: a document and its reversal.
-  for (const { id, reverses, status, date } of inForce) {
+  for (const { id, reverses, status, date, ...rest } of inForce) {
     if (reverses === null) continue;
     const original = inForce.find((one) => one.id === reverses);
+    if ('company' in rest && original && 'company' in original) say(number(rest.company) === -number(original.company), () => `${id}: ${rest.company} is not the opposite of ${original.company}`);
     say(status === 'reversal' && original?.status === 'reversed' && original.date <= date, () => `${id} reverses ${reverses}, which is ${original?.status}`);
   }
 
@@ -166,7 +176,7 @@ export const writtenIntoClosed = (before: MoneyBooks, after: MoneyBooks, through
 export function moneyBooksOf({ money, orders, order, movements, movement }: Model): MoneyBooks {
   const goods: Goods[] = [
     ...orders().flatMap((id) => order(id).lines.map(({ line }) => ({ order: id, line }))),
-    ...movements().map((id) => movement(id)).flatMap(({ id, reason, status, lines }) => (status === 'posted' && (reason === 'sale' || reason === 'purchase') ? lines.map(({ line }) => ({ movement: id, line })) : [])),
+    ...movements().map((id) => movement(id)).flatMap(({ id, reason, status, lines }) => ((status === 'posted' || status === 'reversed') && (reason === 'sale' || reason === 'purchase') ? lines.map(({ line }) => ({ movement: id, line })) : [])),
   ];
   return {
     items: [...money.items('sales'), ...money.items('purchase')],

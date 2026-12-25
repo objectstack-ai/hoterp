@@ -103,10 +103,13 @@ const suppliersNamed = async (operations) => {
 /** For FILL_ORDER: `suppliersNow(operations)` has the supplier of each work center of an outside one, as `supplier` and `supplier_name`, as they are now. What was typed on another order is not copied. */
 export const SUPPLIERS_NOW = `
 const suppliersNow = async (operations) => {
-  const centers = [...new Set(operations.filter(({ service }) => service).map(({ work_center }) => work_center).filter(Boolean))];
-  const found = centers.length ? await ctx.api.object('erp_work_center').find({ where: { id: { $in: centers } }, limit: 500 }) : [];
-  const suppliers = [...new Set(found.map(({ supplier }) => supplier).filter(Boolean))];
-  const names = new Map(suppliers.length ? (await ctx.api.object('erp_supplier').find({ where: { id: { $in: suppliers } }, limit: 500 })).map(({ id, name }) => [id, name]) : []);
-  return new Map(found.map(({ id, supplier }) => [id, { supplier: supplier || null, supplier_name: names.get(supplier) || null }]));
+  const rowsOf = async (object, ids) => {
+    const [wanted, found] = [[...new Set(ids.filter(Boolean))], []];
+    for (let i = 0; i < wanted.length; i += 100) found.push(...(await ctx.api.object(object).find({ where: { id: { $in: wanted.slice(i, i + 100) } }, limit: 100 })));
+    return found;
+  };
+  const centers = await rowsOf('erp_work_center', operations.filter(({ service }) => service).map(({ work_center }) => work_center));
+  const names = new Map((await rowsOf('erp_supplier', centers.map(({ supplier }) => supplier))).map(({ id, name }) => [id, name]));
+  return new Map(centers.map(({ id, supplier }) => [id, { supplier: supplier || null, supplier_name: names.get(supplier) || null }]));
 };
 `;

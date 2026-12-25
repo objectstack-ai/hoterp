@@ -10,7 +10,7 @@ type Shop = Awaited<ReturnType<typeof openShop>> | Awaited<ReturnType<typeof run
 interface Pieces { kind?: 'issue' | 'return'; pieces?: number | null; at?: number; lines?: IssueLineOf[]; date?: string }
 
 /** What goes to a supplier and comes back as it went, as the examples of part 5B write it. 20 is *Coat*. */
-export const sender = (shop: Shop) => {
+export const sender = (shop: Shop, nameOperation: (line: string, operation: string) => Promise<unknown>) => {
   const issues = issueRoom(shop as Parameters<typeof issueRoom>[0]);
   const saved = async (order: string, { kind = 'issue', pieces, at = 20, date }: Pieces, by: By): Promise<Answer> =>
     shop.call(by, 'POST', '/data/erp_material_issue', {
@@ -61,12 +61,11 @@ export const sender = (shop: Shop) => {
       const row = await shop.operation(order, at);
       return ['sent', 'at_supplier', 'ready', 'left_to_do', 'to_send'].map((field) => Number(row[`${field}_quantity`] ?? 0));
     },
-    /** A confirmed purchase order for outside work. *Order Outside Work* is card 7. */
+    /** A confirmed purchase order for outside work. Until card 7 is there nobody can name the operation on a line, so `nameOperation` writes it. */
     async ordered(order: string, quantity: number, { at = 20, supplier = 'Bright Coating', service = 'COATING' } = {}): Promise<{ id: string; number: string }> {
       const { id, order_number } = await shop.create('purchasing', 'erp_purchase_order', { supplier: shop.idOf(supplier) });
-      await shop.create('purchasing', 'erp_purchase_order_line', {
-        purchase_order: id, item: shop.idOf(service), quantity, price: 6, work_order_operation: (await shop.operation(order, at)).id,
-      });
+      const line = await shop.create('purchasing', 'erp_purchase_order_line', { purchase_order: id, item: shop.idOf(service), quantity, price: 6 });
+      await nameOperation(line.id, (await shop.operation(order, at)).id);
       await shop.good(shop.press('erp_purchase_order', 'erp_confirm_purchase_order', id, 'purchasing'));
       return { id, number: order_number };
     },
@@ -77,9 +76,12 @@ export const sender = (shop: Shop) => {
 
 export const openSender = async (...app: Parameters<typeof openShop>) => {
   const shop = await openShop(...app);
-  return { ...shop, receiveGoods: shop.receive, ...sender(shop) };
+  const nameOperation = (id: string, work_order_operation: string) =>
+    shop.stack.kernel.getService<any>('objectql').update('erp_purchase_order_line', { id, work_order_operation }, { context: { isSystem: true } });
+  return { ...shop, receiveGoods: shop.receive, ...sender(shop, nameOperation) };
 };
 export const runSender = async (...app: Parameters<typeof runShop>) => {
   const shop = await runShop(...app);
-  return { ...shop, receiveGoods: shop.receive, ...sender(shop) };
+  const nameOperation = (id: string, operation: string) => shop.app.database.query(`update erp_purchase_order_line set work_order_operation = '${operation}' where id = '${id}'`);
+  return { ...shop, receiveGoods: shop.receive, ...sender(shop, nameOperation) };
 };

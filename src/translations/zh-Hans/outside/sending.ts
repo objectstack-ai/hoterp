@@ -4,7 +4,7 @@ import { refusalsOf } from '../refusals.js';
 /** What *Send* says. */
 export const sendOutsideWork = {
   label: '发出',
-  description: '为 {{ record.name }} 生成领料单草稿，包括供应商需要的用料和可以发出的件。',
+  description: '为 {{ record.name }} 生成领料单草稿，包括供应商需要的用料和可以发出的工件。',
   successMessage: '已生成领料单草稿：{{ result.issues }}。货物离开时请过账。',
   outcomeMessages: {
     partly: '已生成领料单草稿：{{ result.issues }}。以下数量没有库存、已被预留，或已列在其他草稿中：{{ result.missing }}。',

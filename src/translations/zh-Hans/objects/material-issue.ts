@@ -28,7 +28,7 @@ export const erp_material_issue: ObjectTranslationData = {
     today: TODAY,
   },
   _actions: {
-    erp_print_shipping_note: { label: '打印外协发料单', description: '随件和用料一起交给供应商的单据。' },
+    erp_print_shipping_note: { label: '打印外协发料单', description: '随工件和用料一起交给供应商的单据。' },
     erp_post_material_issue: {
       label: '过账',
       confirmText: '确定过账 {{ record.issue_number }}？过账后不能再修改，只能冲销。',

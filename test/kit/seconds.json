@@ -53,6 +53,7 @@
   "test/making/issues/return.test.ts": 132,
   "test/making/issues/stories-with-counts.test.ts": 159,
   "test/making/issues/stories.test.ts": 238,
+  "test/making/missing/stories.test.ts": 248,
   "test/making/reports/batches.test.ts": 59,
   "test/making/reports/demo.test.ts": 43,
   "test/making/reports/materials.test.ts": 132,

@@ -53,6 +53,17 @@ describe('An outside operation', () => {
     for (const number of [10, 30]) expect(await room.operation(id, number)).toMatchObject({ service: null, supplier: null });
   });
 
+  it('one that is done in the house has no supplier, also at a work center that has one', async () => {
+    const { id: bill } = await room.bill('FRAME', [
+      { operation_number: 10, name: 'Wash', reported: true, work_center: room.idOf('COATER') },
+      { operation_number: 20, name: 'Coat', service: room.idOf('COATING'), work_center: room.idOf('COATER') },
+    ], [['TUBE', 3, 'when_reported', 10]]);
+    await room.good(room.activate(bill));
+    const { id } = await room.draftWorkOrder({ product: 'FRAME', quantity: 20 });
+    expect(await room.operation(id, 10)).toMatchObject({ supplier: null, supplier_name: null });
+    expect(await room.operation(id, 20)).toMatchObject({ supplier: room.idOf('Bright Coating'), supplier_name: 'Bright Coating' });
+  });
+
   // EX-05-46, except the purchase order, which is in test/outside/ordering
   it.each([
     ['another base unit', { base_unit: UNITS.kilogram, decimals: 3 }, (code: string) => `20 Coat: ${code} has another base unit than FRAME. One of the service is bought for each piece, so both need the same.`],
@@ -148,6 +159,14 @@ describe('An outside operation', () => {
     const kept = async (id: string) => {
       for (const values of other) expect(await change(id, values), JSON.stringify(values)).toMatchObject(stays(expect.stringContaining('bill of materials or a work order')));
     };
+    await kept(named.id);
+    // Also when the bill is not the active one any more, and its next version keeps the service.
+    const next = await room.good(room.press('erp_bill_of_materials', 'erp_new_bill_version', bill, 'production'));
+    expect((await room.rows('erp_bill_of_materials_operation', { bill: next.id, operation_number: 20 }))[0]).toMatchObject({ service: named.id, reported: true });
+    const { id: later } = await room.frameBill();
+    await room.good(room.activate(later));
+    expect((await room.rows('erp_bill_of_materials', { id: bill }))[0]).toMatchObject({ status: 'retired' });
+    await room.good(patch('erp_bill_of_materials_operation', (await room.rows('erp_bill_of_materials_operation', { bill: next.id, operation_number: 20 }))[0].id, { service: null }));
     await kept(named.id);
     expect(await change(drafts.id, other[0])).toMatchObject({ ok: true });
     expect(await room.activate(draft)).toMatchObject(refused('BILL_NOT_ACTIVATED', expect.stringContaining('has another base unit than FRAME')));
