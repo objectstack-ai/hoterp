@@ -20,7 +20,7 @@ The last command answers `"status":"ready"` when HotERP and its database work.
 | Someone signs in and cannot do their work | They hold no position. See [Who May Do What](/docs/stock/roles). |
 | The database refuses the password after a new installation | `.env` was made again, and its secrets no longer fit the database. Put the old `.env` back. |
 | Nothing runs low although it should | See [If Nothing Is Checked](/docs/stock/low#if-nothing-is-checked). |
-| Movements land on the wrong day, or no count can be posted | The time zone is wrong. Choose it in **Setup**, under **Company Settings › Language & Region**, and leave `OS_LOCALIZATION_TIMEZONE` unset. |
+| Movements land on the wrong day, or no count can be posted | The time zone is wrong. Choose it in **Setup**, under **Company Settings › Language & Region**. If that page does not let you choose, the server sets `OS_LOCALIZATION_TIMEZONE`: correct or remove it there, then run `docker compose up -d`. |
 | Pictures and files are gone after an update | They were inside the container. Bring them back from the [backup](/docs/run/backup). |
 
 ⚠️ Do not run `docker compose down -v` to start afresh: it deletes all data.
