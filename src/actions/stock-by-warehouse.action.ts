@@ -72,11 +72,12 @@ export const StockByWarehouse = defineAction({
           { path: 'on_hand', label: 'On hand' },
           { path: 'usable', label: 'Usable' },
           { path: 'reserved', label: 'Reserved' },
-          { path: 'for_work_orders', label: 'For work orders' },
           { path: 'free', label: 'Free' },
           { path: 'on_order', label: 'On order' },
           { path: 'being_made', label: 'Being made' },
           { path: 'projected', label: 'Projected' },
+          // What is part of another column comes last, so that Projected is seen without scrolling.
+          { path: 'for_work_orders', label: 'For work orders' },
           { path: 'waiting', label: 'Waiting' },
           { path: 'held', label: 'Held' },
         ],
