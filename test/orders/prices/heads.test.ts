@@ -72,6 +72,35 @@ describe('The currency of an order', () => {
   });
 });
 
+describe('The currency that a form fills in, when a customer or supplier is chosen (rule 94)', () => {
+  it.each([['sales', 'customer', 'erp_customer', 'NORTH'], ['purchase', 'supplier', 'erp_supplier', 'MILL']] as const)('is taken on a draft of %s without lines, and stays with lines, as prices do', async (side, party, master, first) => {
+    const by = side === 'sales' ? 'sales' : 'purchasing';
+    const { id: far } = await room.create('masterData', master, { code: `YEN-${side}`, name: 'Yen', currency: 'JPY' });
+    const { id: none } = await room.create('masterData', master, { code: `NONE-${side}`, name: 'None', currency: null });
+    const { id } = await room.draftOrder(side, { with: first, currency: 'EUR', lines: [{ item: 'DESK', quantity: 1, price: 100 }] });
+    // As the form sends it: the customer with the currency it filled in, or none.
+    const chosen = (values: Record<string, unknown>) => room.call(by, 'PATCH', `/data/erp_${side}_order/${id}`, values);
+    const currency = async () => (await room.rows(`erp_${side}_order`, { id }))[0].currency;
+    expect(await chosen({ [party]: far, currency: 'JPY' })).toMatchObject({ ok: true });
+    expect(await currency()).toBe('EUR');
+    expect(await chosen({ [party]: none, currency: null })).toMatchObject({ ok: true });
+    expect(await currency()).toBe('EUR');
+    // The one that the order has, chosen again, fills in theirs, which is not the order's either.
+    const { id: home } = await room.create('masterData', master, { code: `HOME-${side}`, name: 'Home', currency: 'USD' });
+    for (const _time of ['first', 'again']) {
+      expect(await chosen({ [party]: home, currency: 'USD' })).toMatchObject({ ok: true });
+      expect(await currency()).toBe('EUR');
+    }
+    // One that somebody typed is refused.
+    expect(await chosen({ [party]: far, currency: 'KWD' })).toMatchObject({ ok: false });
+    expect(await chosen({ [party]: none, currency: 'JPY' })).toMatchObject({ ok: false });
+    // Without lines the order takes it.
+    const { id: bare } = await room.draftOrder(side, { with: first, currency: 'EUR', lines: [] });
+    expect(await room.call(by, 'PATCH', `/data/erp_${side}_order/${bare}`, { [party]: far, currency: 'JPY' })).toMatchObject({ ok: true });
+    expect((await room.rows(`erp_${side}_order`, { id: bare }))[0].currency).toBe('JPY');
+  });
+});
+
 describe('The delivery address of a sales order', () => {
   const EAST = "EAST Ltd\n1 Mill Road\nMillbrook, VT 05999\nUnited States\nAda King\n+15550100";
 

@@ -140,8 +140,10 @@ Then, before anything is posted:
 3. **Bring in your colleagues.** Under **Users & Organization › Users** press **Create User** for each of them. Leave
    the password empty: HotERP then makes one and shows it once. Then give them their positions, such as *Stock Clerk*, under **Positions**
    as above.
-4. **Set the time zone** of your company in **Setup**, under **Company Settings › Language & Region**. While the environment
-   variable `OS_LOCALIZATION_TIMEZONE` is set on the server, it is used instead, and that page does not let you choose a zone.
+4. **Set the time zone and the currency** of your company in **Setup**, under **Company Settings › Language & Region**. ⚠️ The currency is
+   final: costs, credit limits and the totals of all bills are kept in it. Whoever chose the wrong one starts again with an empty installation.
+   While the environment variable `OS_LOCALIZATION_TIMEZONE` is set on the server, it is used instead, and that page does not let you choose a
+   zone.
 5. **Bring your stock.** [Leaving Your Spreadsheet](src/docs/erp_setup_start.md) leads you from your lists to the first ordinary day.
 
 ## Work with your AI agent

@@ -43,13 +43,14 @@ export const Customer = ObjectSchema.create({
       type: 'lookup', label: 'Tax Rate', reference: 'erp_tax_rate', deleteBehavior: 'restrict', relatedList: false, descriptionField: 'percentage', lookupFilters: [{ field: 'active', operator: 'eq', value: true }],
       inlineHelpText: 'For every line of theirs. Leave it empty to take the rate of the item.',
     },
-    // Rule 85. Who may see them, and only the accounts manager writes them.
+    // Rule 85. Only the accounts manager writes them. Every set of ours that reads customers sees *On Hold*, so that nobody packs what will not be posted. It asks for a
+    // capability all the same: without one, whoever administers the installation and every set that names no field could take a hold off.
     credit_limit: {
       type: 'currency', label: 'Credit Limit', min: 0, requiredPermissions: ['erp_see_credit'],
       inlineHelpText: "In the company's own currency. An order that goes above it is not confirmed. Leave it empty for no limit; zero means no credit.",
     },
     on_hold: {
-      type: 'boolean', label: 'On Hold', defaultValue: false, requiredPermissions: ['erp_see_credit'],
+      type: 'boolean', label: 'On Hold', defaultValue: false, requiredPermissions: ['erp_see_customer_hold'],
       inlineHelpText: 'No order is confirmed and nothing is delivered, unless the accounts manager approves the order.',
     },
     active: { type: 'boolean', label: 'Active', defaultValue: true },

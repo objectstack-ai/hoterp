@@ -32,8 +32,13 @@ Often you do not enter it yourself: HotERP writes the draft from [what was reque
 What a line costs is explained in [What Suppliers Ask](./erp_purchasing_prices.md). **Payment Terms** and the **Tax Rate** of each line are filled in when you save, and you can choose
 others: see [Tax, Payment Terms and Deposits](./erp_money_tax.md).
 
-**Currency.** A new order is in the currency of its supplier. When they have none, it is the currency of your company, which an administrator sets in **Setup** under **Currency & Units**.
-You can choose another one until the order has lines, and not afterwards, because its prices are in it. HotERP does not convert between currencies.
+**Currency.** A new order is in the currency of its supplier: the form fills it in when you choose them. When they have none, the field stays empty and saving fills in the currency of your
+company, the one under **Setup › Company Settings › Language & Region**. You can choose another one until the order has lines, and not afterwards, also when you delete the lines again,
+because its prices are in it. When you change the supplier of a draft that was saved with lines, the form shows their currency, but saving keeps the one of the order. An import does the
+same. HotERP does not convert between currencies.
+
+⚠️ In a new order, choose the supplier before you enter prices. Until you save, choosing another one also changes the currency, and the prices stay as you typed them. The order gets the
+currency that the form shows when you save, so look at it after choosing another supplier.
 
 When neither has a currency, the order is not saved and HotERP says **Enter a currency. … has none …**. Choose the currency on the order. To be spared this the next time,
 enter it on the supplier.

@@ -23,7 +23,7 @@ export const erp_sales_order: ObjectTranslationData = {
     customer_order_number: { label: '客户订单号', help: '客户订单上的号码。' },
     customer_address: { label: '送货地点', help: '客户的其他地址。留空时使用客户自己的收货地址。' },
     delivery_address: { label: '收货地址', help: '留空时自动填入，可以修改。' },
-    currency: { label: '币种', help: '留空时使用客户的币种。订单有明细行后不能再修改。' },
+    currency: { label: '币种', help: '客户的币种；客户没有币种时，使用公司的币种。订单有明细行后不能再修改。' },
     payment_terms: { label: '付款条件', help: '留空时，账单使用客户的付款条件。要求当天付款的，请选 0 天的付款条件。' },
     warehouse: { label: '仓库', help: '明细行没有另选仓库时，货物从这里发出。已有的行保持原来的仓库。' },
     reserve_days_ahead: RESERVE_DAYS_AHEAD,

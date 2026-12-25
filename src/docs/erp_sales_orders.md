@@ -29,9 +29,14 @@ A **sales order** says what a customer wants from you. *Sales* keeps the sales o
 What a line costs is explained in [Sales Prices](./erp_sales_prices.md). **Payment Terms** and the **Tax Rate** of each line are filled in when you save, and you can choose others. A
 **Deposit** in percent is yours to enter: see [Tax, Payment Terms and Deposits](./erp_money_tax.md).
 
-**Currency.** A new order is in the currency of its customer. When they have none, it is the currency of your company, which an administrator sets in **Setup** under **Currency & Units**. You can
-choose another one until the order has lines, and not afterwards, because its prices are in it. HotERP does not convert between currencies: a price in dollars is not found for an order in
+**Currency.** A new order is in the currency of its customer: the form fills it in when you choose them. When they have none, the field stays empty and saving fills in the currency of your
+company, the one under **Setup › Company Settings › Language & Region**. You can choose another one until the order has lines, and not afterwards, also when you delete the lines again,
+because its prices are in it. When you change the customer of a draft that was saved with lines, the form shows their currency, but saving keeps the one of the order. An import does the
+same. HotERP does not convert between currencies: a price in dollars is not found for an order in
 euros.
+
+⚠️ In a new order, choose the customer before you enter prices. Until you save, choosing another one also changes the currency, and the prices stay as you typed them. The order gets the
+currency that the form shows when you save, so look at it after choosing another customer.
 
 When neither has a currency, the order is not saved and HotERP says **Enter a currency. … has none …**. Choose the currency on the order. To be spared this the next time,
 enter it on the customer.

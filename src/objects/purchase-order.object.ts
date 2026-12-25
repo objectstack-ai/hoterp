@@ -64,6 +64,7 @@ export const PurchaseOrder = ObjectSchema.create({
       deleteBehavior: 'restrict',
       descriptionField: 'code',
       lookupFilters: [{ field: 'active', operator: 'eq', value: true }],
+      lookupAutofill: [{ target: 'currency', source: 'currency', overwrite: true }], // rule 94. With lines the hook keeps the one that was there
       inlineHelpText: 'When you change the supplier of a draft, the prices on its lines stay as they are. The tax rates are chosen anew.',
     },
     order_date: { type: 'date', label: 'Order Date', required: true, defaultValue: cel`today()`, inlineHelpText: 'Not later than today.' },
@@ -71,7 +72,8 @@ export const PurchaseOrder = ObjectSchema.create({
       type: 'text',
       label: 'Currency',
       valueDomain: 'iso_4217_currency',
-      inlineHelpText: "Leave empty for the supplier's currency. It cannot change once the order has lines.",
+      defaultValue: cel`null`, // as on a sales order
+      inlineHelpText: "That of the supplier, and your company's when they have none. It cannot change once the order has lines.",
     },
     payment_terms: termsOfOrder('supplier'),
     warehouse: {
