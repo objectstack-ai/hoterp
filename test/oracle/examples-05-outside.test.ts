@@ -179,6 +179,7 @@ describe('ordering, sending, receiving', () => {
     expect(notNeeded()).toEqual([['W', COAT, 10]]);
     expect(model.closeOrder('P')).toEqual(OK);
     expect([coat()[0], notNeeded()]).toEqual([0, []]);
+    expect([coat()[4], model.outside.lists().atSupplier.map(({ order }) => order)]).toEqual([1, ['W']]);
   });
 
   /** HANGER is *when reported* from COATER, which holds so many. */
@@ -377,6 +378,26 @@ describe('ordering, sending, receiving', () => {
     expect(takeBack('R')).toEqual(refusedBy(115));
     expect(undo('packed')).toEqual(OK);
     expect(takeBack('R')).toEqual(OK);
+  });
+
+  it('EX-05-96 not needed, in every state', () => {
+    usualOrder();
+    coating('P', 20);
+    const setTo = (quantity: number) => expect(change('W', () => ({ quantity }))).toEqual(OK);
+    reopen('W');
+    setTo(15);
+    expect([model.making.order('W').toMake, notNeeded(), model.outside.lists().toSend]).toEqual(['20', [], []]);
+    release('W');
+    expect(notNeeded()).toEqual([['W', COAT, 5]]);
+    // b. In c, EX-05-44 is closed.
+    beginOutside();
+    plan('W', 'FRAME', 20);
+    coating('P', 20);
+    expect(notNeeded()).toEqual([]);
+    setTo(15);
+    expect(notNeeded()).toEqual([['W', COAT, 5]]);
+    setTo(25);
+    expect(notNeeded()).toEqual([]);
   });
 
   it('EX-05-91 a return that is taken back', () => {
