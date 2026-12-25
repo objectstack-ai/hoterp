@@ -16,7 +16,7 @@ You host it yourself, on PostgreSQL. The whole application is readable definitio
 
 > **No version is released yet.** Stock is finished and accepted. The first version waits for the platform's next official version, because on the
 > current one a number such as 1.05 that is typed into a table of lines can be stored as 15. Until the first version
-> HotERP is for trying, not for running your business on it. Purchasing and sales, production and maintenance can be tried too,
+> HotERP is for trying, not for running your business on it. Purchasing and sales, production, quality and maintenance can be tried too,
 > but are not accepted yet.
 
 ![The On Hand list of a furniture maker: each item with its code, warehouse, quantity and unit, and the batch and expiry date where the item has them.](docs/images/on-hand.png)
@@ -42,6 +42,8 @@ This is in `main` and has its tests, but we have not accepted it on a clean inst
   order reserves its goods, and nobody else can take them. What runs low is ordered from its supplier with one button. Order confirmation, purchase
   order, picking slip and delivery note are printed with your company's header.
 - **Production.** Bills of materials with versions, work orders, materials issued by hand or taken when somebody reports, scrap, and batches.
+- **Quality.** What comes in or is made is inspected by a plan. Goods that are not OK are held, and nobody can issue or deliver them, until
+  somebody decides about them. A bad batch is blocked everywhere at once.
 - **Equipment and maintenance.** Plans that make their own jobs when they are due, faults that anybody reports, spare parts out of the stock, and how
   long each machine stood still, and why.
 
@@ -163,8 +165,8 @@ claude mcp add --transport http hoterp http://localhost:4002/api/v1/mcp    # the
 | Purchasing and sales | built, being accepted, can be tried |
 | Receivables and payables, costs and margin | being built |
 | Production | main part built, can be tried |
-| Planning and subcontracting | designed |
-| Quality | being built |
+| Planning and subcontracting | being built |
+| Quality | main part built, can be tried |
 | Equipment and maintenance | main part built, can be tried |
 
 The [roadmap](docs/ROADMAP.md) says what each stage contains and when it counts as done. General ledger, tax and payroll are left out
