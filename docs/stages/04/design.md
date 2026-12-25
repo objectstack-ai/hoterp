@@ -281,7 +281,7 @@ stage 1. A reversal cannot be reversed.
      and 0 if none. Materials of one item and warehouse are named together. The figure in the system may be the wrong one, and the pieces
      do stand there: whoever reports can tick *Report anyway*. The report then takes of each material what is there, and the rest is
      *owed*: not more than is on hand, nor than is there at the end of any day from the report's date on (rule 14), nor, with stage 2,
-     than the material's reservation plus what is free (rule 42), and never less than nothing. Materials of one item and warehouse share
+     than what rule 42 lets the report take, where free counts as at least zero, and never less than nothing. Materials of one item and warehouse share
      it in the order of their lines. The next report of the operation takes what is owed by the same sum. A report without pieces takes
      what is there of what is owed and is not refused for the rest.
 117. Good pieces of the last operation come into the product's warehouse, with the ledger reason *made*. Rules 5 to 16 apply to a report
@@ -334,11 +334,14 @@ stage 1. A reversal cannot be reversed.
 124. Release reserves the materials of a work order as Confirm reserves the goods of a sales order (rule 41), for what is *still needed*
      and in the material's warehouse. **Reserve** and **Free Materials** on the work order do what *Reserve* and *Release* do there. Rules
      42 and 44 hold for materials as they do for order lines: whoever takes stock may not go below what is reserved; a report or an issue,
-     an extra one too, uses its own material's reservation first, if it leaves the material's warehouse; and after any posting the
-     reservation is cut to what is still needed. As in rule 31, the reservation of a deleted material is free, and when Release lowers
-     what is still needed the reservation is cut to it. Finish and Cancel free what the order has reserved. An order that was released
+     an extra one too, uses its own material's reservation first, if it leaves the material's warehouse, then what is free, and then what
+     is reserved for the other materials of the order that the same posting takes of that item there, in line order and as far as it needs.
+     What is reserved for a material that the posting does not take stays. After any posting, and after pieces that were scrapped count as
+     good again, the reservation is cut to what is still needed. As in rule 31, the reservation of a deleted material is free, and when
+     Release lowers what is still needed the reservation is cut to it. Finish and Cancel free what the order has reserved. An order that was released
      before 4B was installed counts as *by hand*, also when it is reopened and released again, so that the upgrade takes no stock away
-     from anybody; *Reserve* makes it reserve *when released*. One that had never been released reserves *when released*.
+     from anybody; *Reserve* makes it reserve *when released*. One that had never been released reserves *when released*, and so does every
+     copy.
 125. In rule 43 sales order lines and materials wait in one queue. The date of a material is the work order's *start on*; the time of
      the first Release stands for that of the first Confirm; on the same date and time a sales order goes
      first; and among materials the order number and then the line number decide. A material without a date comes last.
@@ -348,7 +351,8 @@ stage 1. A reversal cannot be reversed.
      the line has reserved in the warehouse is released as rule 42 has it for the reversal of a receipt: as far as the posting needs it,
      and no more than the report brought. The same holds for what was made or bought for a material. A work order is not made for a
      material if that closes a ring: if the order of that material is itself made, directly or over others, for a material of the first
-     one, or is the first one. Such a link is refused when it is saved, and Release checks it again.
+     one, or is the first one. Such a link, and one to a line or material of another item, is refused when it is saved, and Release checks
+     both again, because the line may have changed since.
 127. *Projected* (rule 48) also counts open on live work orders into the warehouse, and subtracts what is still needed on live work
      orders from it.
 128. **Make** makes draft work orders for items that have an active bill, one for each line, into the line's warehouse:
