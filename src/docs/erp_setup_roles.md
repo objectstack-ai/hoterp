@@ -33,7 +33,7 @@ everything else on it. Somebody who holds both positions does both. The plan of 
 
 In the same way these are the accounts manager's, and everything else beside them is the master data keeper's:
 
-- The **Credit Limit** of a customer, and **On Hold**. Everybody who sees customers sees who is on hold, and only Sales and Accounts the limit.
+- The **Credit Limit** of a customer, and **On Hold**. Every position that sees customers sees who is on hold, and only Sales and Accounts the limit.
 - The accounts in your accounting software: in **HotERP Settings**, and **Account for Sales** and **Account for Purchases** of an item group. A
   new group does not have to wait for them: it takes those of the group above.
 
@@ -70,5 +70,8 @@ If your company adds a permission set that opens items, the items of suppliers, 
 bills of materials and work orders for editing, let it name the fields it is for. A set that names none gives nothing on the fields of these to somebody who also holds a position that keeps them,
 or a part of them.
 
-A set that opens customers shows **On Hold** only with the capability **See which customers are on hold**. Give a set that has it, and that opens
-customers for editing, the fields it is for: otherwise its holders can take a hold off.
+A set that opens customers shows **On Hold** only with the capability **See which customers are on hold**.
+
+⚠️ A set that opens these for editing and names no field lets its holders write what is the accounts manager's: the accounts of item groups and
+**HotERP Settings**, **On Hold** if it has that capability, and the **Credit Limit** if it has **See the credit of customers**. An administrator of
+the installation can write the accounts too, but neither the limit nor the hold.
