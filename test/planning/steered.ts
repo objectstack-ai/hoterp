@@ -1,6 +1,6 @@
 import { defineStack } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
-import hoterp from '../../objectstack.config';
+import hoterp from '../kit/hoterp';
 import { PLAN_ROW, TAKE_PLAN } from '../../src/planning/run/protocol';
 import { workRun } from '../../src/planning/run/run';
 import { refusals } from '../../src/posting/refusals';

@@ -1,6 +1,6 @@
 import { defineStack } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
-import hoterp from '../../../objectstack.config';
+import hoterp from '../../kit/hoterp';
 
 /**
  * The app as it is, with one button more: it writes what Confirm, Post and the pricing of lines write, so that an order can be printed before those

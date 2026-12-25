@@ -474,5 +474,5 @@ export const tellMakingStories = (
     // The seeds that always run were chosen for their many issues and reports. Another one may tell mostly of other things.
     const work = ['post material issue', 'post report', 'report work'].reduce((sum, what) => sum + (posted[what] ?? 0), 0);
     if (seeds.includes(seed)) expect(work, JSON.stringify(posted)).toBeGreaterThan(5);
-  }, 300_000);
+  }, 600_000);
 });

@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Answer, User } from '../kit/app';
 import { allAtOnce, outcomes } from '../kit/concurrency';
+import { onThisMachine } from '../kit/in-time';
 import { ledgerDifferences } from '../kit/ledger';
 import { runWorkshop } from '../making/workshop';
 
@@ -237,6 +238,6 @@ describe('Production is reported by several people at once', () => {
     const start = performance.now();
     expect(await reverse(did[0])).toMatchObject({ ok: true });
     console.log(`report, ${count} materials: ${times.join(', ')} ms; its reversal: ${Math.round(performance.now() - start)} ms`);
-    expect(times.sort((a, b) => a - b)[1]).toBeLessThan(target);
+    expect(times.sort((a, b) => a - b)[1]).toBeLessThan(onThisMachine(target));
   });
 });

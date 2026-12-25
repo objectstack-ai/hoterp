@@ -1,5 +1,5 @@
 import { defineStack } from '@objectstack/spec';
-import hoterp from '../../../objectstack.config';
+import hoterp from '../../kit/hoterp';
 
 /**
  * The app as it is, with its maintenance check every three seconds, so that a test can wait for several servers to run it by themselves.

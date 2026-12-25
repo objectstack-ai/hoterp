@@ -1,17 +1,19 @@
 import { defineStack } from '@objectstack/spec';
-import hoterp from '../../../objectstack.config';
-import { NOTICES } from '../../../src/maintenance/notices';
+import hoterp from '../../kit/hoterp';
 import { refusals } from '../../../src/posting/refusals';
 
 /**
  * In the place of Reopen: tells the person who maintains the machine, and only then refuses a job that is not done. No button does it in this order, so the trial of a
  * notice in a transaction that is rolled back needs one that does. ⛔ Nothing is built from it.
  */
-const TELL_AND_FAIL = `${NOTICES}
+const TELL_AND_FAIL = `
 return ctx.api.transaction(async () => {
   const job = await ctx.api.object('erp_maintenance_job').findOne({ where: { id: ctx.recordId } });
   const machine = await ctx.api.object('erp_equipment').findOne({ where: { id: job.equipment } });
-  await tell([machine.responsible], { about: 'trial|' + job.id + '|' + Date.now(), title: 'This must not arrive', message: job.subject, maintenance_job: job.id });
+  // As the function 'tell' of src/logic/maintenance/notices.ts writes it.
+  await ctx.api.object('erp_maintenance_notice').insert({
+    key: 'trial|' + job.id + '|' + Date.now() + '|1', recipient: machine.responsible, title: 'This must not arrive', message: job.subject, maintenance_job: job.id, stock_movement: null,
+  });
   if (job.status !== 'done') throw { code: 'JOB_NOT_CLOSED', params: { job: job.job_number } };
 }, { require: true });`;
 

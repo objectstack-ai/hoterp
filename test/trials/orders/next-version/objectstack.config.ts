@@ -1,5 +1,5 @@
 import { defineStack } from '@objectstack/spec';
-import hoterp from '../../../../objectstack.config';
+import hoterp from '../../../kit/hoterp';
 
 /** The app as a later version ships it: with another version number and another label on the print of a sales order. */
 export default defineStack({
