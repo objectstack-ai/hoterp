@@ -14,12 +14,13 @@ the design says who is right, and where the design is silent, the question goes 
 | `model.ts` | `createModel()`: the rules in memory, put together from the files below |
 | `stock.ts` | the stock rules: `save`, `post`, `reverse`, `fillBatches`, `workOut`, `postCount`, `balances`, `ledger`, `countings` and the rest |
 | `trade.ts` | buying and selling: `saveOrder`, `confirm`, `reserve`, `deliver`, `receive`, `saveDocument`, `saveReturn`, `postDocument`, `reverseDocument`, `orderLow`, `order`, `document`, `available` and the rest |
-| `requests.ts` | purchase requests: `saveRequest`, `submit`, `withdraw`, `reject`, `closeRequest`, `setRequestLine`, `orderRequested`, `requestLow`, `requestMissing`, `request` |
+| `requests.ts` | purchase requests: `saveRequest`, `submit`, `withdraw`, `reject`, `closeRequest`, `setRequestLine`, `orderRequested`, `requestLow`, `request` |
 | `bills.ts` | bills and credits on both sides, credit limit: `saveBill`, `postBill`, `reverseBill`, `bill`, `credit`, `acceptDifference`, `showBill` and the rest, all in `model.money` |
 | `money.ts` | who owes what: payments, `match`, `undo`, `writeOff`, `items`, `entries`, `balance`, `ageing`, `statement` |
 | `export.ts`, `month.ts` | what an export holds (rules 90 to 92 without the cost journal), and bills and money of the *month in figures* (rule 89) |
 | `money-data.ts`, `sharing.ts` | exchange and tax rates, terms, categories and accounts; *Sharing an amount* |
 | `making.ts` | bills of materials, work orders, issues, returns, reports and the trail of a batch: everything under `model.making` |
+| `missing.ts` | what is missing on orders and reorder levels: `requestMissing`, `making.makeLow`, `making.makeMissing` (rules 49 and 128) |
 | `quality.ts` | inspection plans, inspections, held goods, decisions, blocked batches and the two reports: everything under `model.quality` |
 | `holds.ts` | what must hold after every step of stage 2, as checks on plain data |
 | `money-holds.ts`, `making-holds.ts`, `quality-holds.ts` | the same for bills and money, for stage 4, and for inspection |
@@ -49,7 +50,8 @@ the design says who is right, and where the design is silent, the question goes 
 `examples.test.ts`, `examples-02.test.ts` and `examples-04.test.ts` hold the model to the worked examples of the stages,
 `rules.test.ts`, `rules-02.test.ts` and `rules-04.test.ts` to points of the rules that no example reaches. `bench.ts` and
 `making-bench.ts` are what the tests of a stage share. Of stage 4 the examples that name no part are here,
-and those of part 4B about reserving for a work order in `examples-04-orders.test.ts`, with `rules-04-orders.test.ts`. The examples of
+and those of part 4B in `examples-04-orders.test.ts`, with `rules-04-orders.test.ts` about reserving and `rules-04-missing.test.ts` about what is
+missing. The examples of
 stage 2 about screens, notices, imports, paper and speed are not here; `requests.test.ts` has those about requests, and points of their rules. `examples-03.test.ts` holds it to the examples of stage 3 that need no cost, `rules-03.test.ts` to
 points of its rules; `money-bench.ts` is what these two share. `examples-03-cost.test.ts`, `rules-03-cost.test.ts` and
 `cost-bench.ts` are the same for costs, `examples-06-quality.test.ts`, `rules-06-quality.test.ts` and `quality-bench.ts` for inspection.
@@ -230,9 +232,9 @@ expect(brokenInMaking(books)).toEqual([]);                // after every step; t
 `making-holds.ts` sees the sums of rules 107 to 118 on orders, not the batches chosen, the dates, the warnings or the trail. Those
 rest on the examples and `rules-04.test.ts`: compare them with the model's.
 
-**Reservations for work orders** (part 4B, rules 124 to 126) are there once asked for: `createModel({ workOrderReservations: true })` has them
+**Orders connected with production** (part 4B, rules 124 to 128) are there once asked for: `createModel({ workOrderReservations: true })` has them
 from the beginning, `model.making.install()` brings them to a company that has worked with part 4A, and `story({ …, making: true,
-workOrderReservations: true })` tells of them. Without that the model and a story are the same as before.
+workOrderReservations: true })` tells of reservations. Without that the model and a story are the same as before.
 
 - An order then has `reserve` (*when released* or *by hand*) and `for`, and each material `reserved`. `for` is `{ order, line }` for a sales
   order line and `{ order, line, isMaterial: true }` for a material of a work order; purchase order and request lines take the same.
@@ -241,9 +243,19 @@ workOrderReservations: true })` tells of them. Without that the model and a stor
   the free stock of every material's item and warehouse. Who gets how much is not in the checks: compare it with the model's.
 - A report or an issue that takes one item for several lines of an order uses each line's own reservation first, then what is free, and
   then what the others of these lines have reserved, the first line first. So the order never stands in its own way (EX-04-100).
-- `available` counts what materials have reserved. *Projected* does not count work orders yet.
+- `available` counts what materials have reserved, and *projected* there and in `levels` counts work orders (rule 127). Both come with
+  `workOrderReservations`, so an app that has rules 124 to 126 and not yet 127 leaves *projected* out of what it compares. Stage 5, which needs part
+  4B, brings the counting too, once an item is planned.
+- `making.makeLow(levels, as)` and `making.makeMissing(order, as)`, on a sales order or a work order, make the drafts `<as>-1`, `<as>-2` and so on;
+  `requestMissing(order, as)` takes a work order too. `left` names what a button left alone and why: *no active bill*, *planned by need* or,
+  on levels, *nothing left to make*, there with the `drafts` that ask for it already. When nothing is missing the answer is an empty `made`.
+  *Make What Is Missing* names in `drafts` those that already cover a line, and the request for a work order in `canBeMade` what it asked for
+  that has an active bill.
+- `story({ …, workOrderReservations: true, makeMissing: true })` presses them. Its steps are `save level`, `make low`, `make missing`, and with
+  `requests` also `request materials` and what becomes of such a request, which belongs to the person `PLANNER` with the set *Production*. It
+  presses *Order* and *Request* on levels of what is made, too. The quantities are not in the checks: compare them with the model's.
 
-It leaves out *Projected* with work orders and *Make* (rules 127 and 128), part 4C, notices, what a work center costs (only that the bill and the order name one), customers and suppliers
+It leaves out part 4C, notices, what a work center costs (only that the bill and the order name one), customers and suppliers
 in the trail, printing, and whose draft it is.
 
 ## Checking the plan

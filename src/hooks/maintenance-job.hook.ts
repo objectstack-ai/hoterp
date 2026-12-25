@@ -25,7 +25,7 @@ export const KeepUnfinishedMaintenanceJob = defineHook({
 
 /**
  * Everything that belongs to a new job, whoever makes it: a person, Report a Fault, Make Job Now, Finish of another job or the maintenance check. These only insert
- * the job. The hooks run in the transaction of that insert, which the check has none of (objectstack-ai/objectstack#44521).
+ * the job. The hooks run in the transaction of that insert.
  *
  * ⛔ Cards write in the shared texts and not here: `jobOfPlan` and `linesOfPlan` are card 3's, `jobOfStandingMachine` card 5's, `tellAssigned` card 7's. A new
  * refusal is the one thing to add to this file.
