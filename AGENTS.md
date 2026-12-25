@@ -114,9 +114,9 @@ pnpm test:browser    # walks through screens, on the running app and PostgreSQL;
    works out by hand at least five new examples with numbers no existing example uses, and runs them. They join `examples.md` afterwards.
 7. **Release** when the acceptance record is complete and lists nothing as failed, Fable has reviewed it against the agreed design,
    and everything it lists as not verified is something that design does not promise. The release PR is merged after the record, and
-   its commit gets the tag and the page under Releases by itself (`.github/workflows/release.yml`). A version for customers to work with
-   is built on an official version of the platform. A **preview** (`0.3.0-preview.1`) may be built on the platform's `next` and may hold
-   what is merged and not yet accepted: every check is green on it, and its page says both and names what is not accepted.
+   its commit gets the tag and the page under Releases by itself (`.github/workflows/release.yml`). Every version is built on an
+   official version of the platform. `main` may run on the platform's `next` in between: what has to pass there is in the
+   [roadmap](docs/ROADMAP.md).
    The title of a release PR starts with `chore: release `, and so does its first commit: GitHub names a squashed commit after the only
    commit of its own that a PR has. By that `ci.yml` knows the commit, and gives it a run of its own: of other merges, only the newest
    is sure to get one.
@@ -169,10 +169,11 @@ in the PR.
 The product is written in English, and its screens are kept in Simplified Chinese beside it (product owner's request, 2026-12-24:
 「是否可以同步做中文国际化了。」). A card that adds a label, a message or a refusal adds its Chinese in the same PR: in
 `src/translations/zh-Hans/` with the terms of `words.ts` there, or, for a text written in a page, beside its English. `pnpm i18n:check`
-fails for a missing label and `pnpm typecheck` for a missing refusal; nothing checks a page text. The README and the demo data are in
-English only for now.
+fails for a missing label and `pnpm typecheck` for a missing refusal; nothing checks a page text. The README itself and the demo
+data are in English only for now.
 
-The manual gets its Chinese page by page. `src/docs/<page>.zh-Hans.md` stands beside `<page>.md` with the same front matter keys and
-sections, and names every button as the Chinese screen does. ⛔ A PR that changes an English page that has a Chinese one changes both,
-and one that gives a page its Chinese also updates the links to its headings in the other Chinese pages. Nothing checks this. A page
-without a Chinese one stays English, and nobody waits for it.
+The manual and the documentation on the website are in both languages. `src/docs/<page>.zh-Hans.md` stands beside `<page>.md` with the
+same front matter keys and sections, names every button as the Chinese screen does and takes its terms from `words.ts`. ⛔ A PR that adds
+an English page adds its Chinese one, and a PR that changes one changes both. The same holds for `apps/site/content`, and for the sections
+of the README that the website shows: their Chinese is in `apps/site/content/readme`. CI holds this (`scripts/check-chinese-pages.sh`).
+A change that the Chinese does not need is named in a commit message: `Chinese-Unchanged: <Chinese page> (<why>)`.

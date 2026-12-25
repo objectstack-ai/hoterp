@@ -21,6 +21,11 @@ export const UNFINISHED_JOB = `
       };
 `;
 
+/** After `BY_PERSON`, in the hook of the job itself: a job is never deleted. Whom no permission set stops, such as the owner of the installation, this does. */
+export const jobStays = `
+      if (ctx.event === 'beforeDelete' && byPerson) throw { code: 'JOB_STAYS', params: { job: ctx.previous.job_number } };
+`;
+
 /** For the hook of the job itself, before update and delete. Leaves `before`, the job as it is now. ⛔ Whatever comes after this text takes that and not `ctx.previous`. */
 export const unfinishedOnly = `
       const before = (ctx.previous && byPerson && (await takeUnfinishedJob(ctx.previous.id))) || ctx.previous;
@@ -29,10 +34,13 @@ export const unfinishedOnly = `
 interface Lines {
   /** The object of the lines, and the field for what they are on. */
   object: string;
-  field: 'maintenance_job' | 'maintenance_plan';
+  field: 'maintenance_job' | 'maintenance_plan' | 'inspection_plan';
+  /** Also the reason of LINE_STAYS. */
   called: 'job' | 'plan';
+  /** What takes the job or the plan, by its name in `LOCKS` or in a text that stands before this one. */
+  taken: 'takeJob' | 'takePlan' | 'takeInspectionPlan';
   /** The field of the job or the plan that counts the places it has given. */
-  counter: 'last_step' | 'last_part';
+  counter: 'last_step' | 'last_part' | 'last_check';
 }
 /**
  * For the hook of the steps or parts of a job or a plan, before insert, update and delete. A line stays where it is, and one that is saved without a place in the
@@ -40,11 +48,11 @@ interface Lines {
  * `before`: the line as it is now, undefined for a new one. ⛔ Whatever comes after this text takes `before` and not `ctx.previous`, which was read before the
  * wait: somebody else may have given the line another item since.
  */
-export const lineOf = ({ object, field, called, counter }: Lines) => `
+export const lineOf = ({ object, field, called, taken, counter }: Lines) => `
       const line = { ...ctx.previous, ...ctx.input };
       if (ctx.previous && line.${field} !== ctx.previous.${field}) throw { code: 'LINE_STAYS', reason: '${called}' };
       const comesLast = ctx.event !== 'beforeDelete' && line.position == null;
-      const on = line.${field} && (byPerson || comesLast) ? await ${called === 'job' ? '(byPerson ? takeUnfinishedJob : takeJob)' : 'takePlan'}(line.${field}) : null;
+      const on = line.${field} && (byPerson || comesLast) ? await ${called === 'job' ? `(byPerson ? takeUnfinishedJob : ${taken})` : taken}(line.${field}) : null;
       if (on && comesLast) {
         const [last] = await ctx.api.object('${object}').find({
           where: { ${field}: on.id, position: { $ne: null } }, orderBy: [{ field: 'position', order: 'desc' }], fields: ['id', 'position'], limit: 1,
@@ -74,10 +82,10 @@ export const itemOfPart = `${UNIT_ENTERED}
       }
 `;
 
-export const PLAN_STEPS = { object: 'erp_maintenance_plan_step', field: 'maintenance_plan', called: 'plan', counter: 'last_step' } as const;
-export const PLAN_PARTS = { object: 'erp_maintenance_plan_part', field: 'maintenance_plan', called: 'plan', counter: 'last_part' } as const;
-export const JOB_STEPS = { object: 'erp_maintenance_job_step', field: 'maintenance_job', called: 'job', counter: 'last_step' } as const;
-export const JOB_PARTS = { object: 'erp_maintenance_job_part', field: 'maintenance_job', called: 'job', counter: 'last_part' } as const;
+export const PLAN_STEPS = { object: 'erp_maintenance_plan_step', field: 'maintenance_plan', called: 'plan', taken: 'takePlan', counter: 'last_step' } as const;
+export const PLAN_PARTS = { object: 'erp_maintenance_plan_part', field: 'maintenance_plan', called: 'plan', taken: 'takePlan', counter: 'last_part' } as const;
+export const JOB_STEPS = { object: 'erp_maintenance_job_step', field: 'maintenance_job', called: 'job', taken: 'takeJob', counter: 'last_step' } as const;
+export const JOB_PARTS = { object: 'erp_maintenance_job_part', field: 'maintenance_job', called: 'job', taken: 'takeJob', counter: 'last_part' } as const;
 
 /**
  * When the hook of a job's steps or parts runs. Lines that the system copies pass it by, which saves a sandbox of 30 ms for each: it says so in `copied` and gives them
@@ -86,3 +94,9 @@ export const JOB_PARTS = { object: 'erp_maintenance_job_part', field: 'maintenan
  */
 export const jobLineWrittenByHand = (link: 'repair' | 'movement_line') =>
   `previous == null ? !(has(record.copied) && record.copied == true) : (has(record.${link}) ? record.${link} : null) == (has(previous.${link}) ? previous.${link} : null)`;
+
+/**
+ * The same for the steps and parts of a plan, which *Copy to Other Equipment* copies: a plan with 20 steps goes to 100 machines in one press. The plan they come from has
+ * room for them, and so has the copy. The demo plans bring their steps and parts so too.
+ */
+export const planLineWrittenByHand = 'previous != null || !(has(record.copied) && record.copied == true)';

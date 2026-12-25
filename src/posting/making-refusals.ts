@@ -267,12 +267,16 @@ export const MAKING_REFUSALS = {
   NOTHING_TO_ISSUE: {
     message: 'Nothing was issued for {{document}}.',
     status: 409,
-    params: ['document', 'items', 'drafts'],
+    params: ['document', 'items', 'drafts', 'inspections', 'holds', 'batches'],
     reasons: {
       nothing_needed: { message: '{{document}} needs nothing more that is issued by hand.' },
       // items: 'GLUE, OIL'
       missing: { message: 'These materials are not in the stock, or are reserved for customers: {{items}}.' },
       drafts: { message: 'These drafts already hold what is there: {{drafts}}.' },
+      // Rule 218 of docs/stages/06-quality/design.md
+      waiting: { message: 'These materials wait for inspection: {{items}} ({{inspections}}).' },
+      held: { message: 'These materials are held: {{items}} ({{holds}}).' },
+      blocked: { message: 'These materials are of a blocked batch: {{items}} ({{batches}}).' },
     },
   },
   NOTHING_TO_BRING_BACK: {

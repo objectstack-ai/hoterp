@@ -67,6 +67,10 @@ export const MaintenanceNotice = defineFlow({
       title: '{{ the_machine.name }}: {{ the_job.job_number }} is overdue',
       message: '{{ the_job.subject }}. It was due on {{ the_job.due_on | date:iso }}.',
     }),
+    write('say_overdue_by_run', 'Say how much the machine has run', {
+      title: '{{ the_machine.name }}: {{ the_job.job_number }} is overdue',
+      message: '{{ the_job.subject }}. It was due at a run of {{ the_job.due_run }}, and the machine has run {{ the_machine.meter_run }}.',
+    }),
     get('read', 'Read what it says', 'erp_maintenance_notice', P`record.id`, 'notice'),
 
     { id: 'whom', type: 'decision', label: 'Are the administrators to be told why?' },
@@ -86,7 +90,7 @@ export const MaintenanceNotice = defineFlow({
       id: 'mark_told',
       type: 'update_record',
       label: 'Mark it as sent',
-      config: { objectName: 'erp_maintenance_notice', filter: { id: P`record.id` }, fields: { told: true } },
+      config: { objectName: 'erp_maintenance_notice', filter: { id: P`record.id` }, fields: { told: true, over_since: P`startsWith(record.key, 'overdue|') ? null : now()` } },
     },
     { id: 'end', type: 'end', label: 'End' },
   ],
@@ -97,9 +101,12 @@ export const MaintenanceNotice = defineFlow({
     next('job', 'machine'),
     next('machine', 'news'),
     when('news', 'say_given', 'It is given to somebody', P`startsWith(record.key, 'given|')`),
+    // Whichever of the two has passed. When both have, the day says more.
+    when('news', 'say_overdue_by_run', 'It is overdue by its run', P`startsWith(record.key, 'overdue|') && (the_job.due_on == null || the_job.due_on >= today())`),
     otherwise('news', 'say_overdue', 'It is overdue'),
     next('say_given', 'read'),
     next('say_overdue', 'read'),
+    next('say_overdue_by_run', 'read'),
 
     next('read', 'whom'),
     when('whom', 'say_no_keeper', 'Yes, about parts', P`record.recipient == null && !notice.message.contains(${WHY}) && record.stock_movement != null`),

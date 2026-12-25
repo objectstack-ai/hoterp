@@ -22,8 +22,12 @@ it('Maple Lane Furniture has its items, units and partners, and the rules accept
     expect(await count(object), object).toBe(records.length);
 });
 
-it('is loaded by the development server only', () => {
-  expect(config.data!.map(({ object, env }) => [object, env])).toEqual(config.data!.map(({ object }) => [object, ['dev']]));
+it('is loaded by the development server only, but for the empty rows that every company starts with', () => {
+  const inEveryCompany = { erp_settings: [{ key: 'settings' }], erp_plan: [{ key: 'plan' }] };
+  const isEmptyRow = ({ object }: { object: string }) => object in inEveryCompany;
+  expect(Object.fromEntries(config.data!.filter(isEmptyRow).map(({ object, records }) => [object, records]))).toEqual(inEveryCompany);
+  const demo = config.data!.filter((seed) => !isEmptyRow(seed));
+  expect(demo.map(({ object, env }) => [object, env])).toEqual(demo.map(({ object }) => [object, ['dev']]));
 });
 
 it('counts its shop: the lines are numbered, and those with a quantity have their moment', async () => {

@@ -1,0 +1,116 @@
+Confirm a sales order, 20 lines                                    521, 468, 469                  ms | target 1000 | within
+Deliver (makes the draft), 20 lines                                238, 221, 210                  ms | no target
+Post a delivery, 20 lines                                          650, 635, 692                  ms | target 1000 | within
+Return (makes the draft), 20 lines                                 205, 204, 188                  ms | no target
+Post a return from a customer, 20 lines                            562, 547, 541                  ms | target 1000 | within
+Reverse that return, 20 lines                                      601, 540, 537                  ms | no target
+Reverse the delivery, 20 lines                                     561, 571, 505                  ms | no target
+Reopen, 20 lines                                                   179, 175, 184                  ms | no target
+Confirm again, 20 lines                                            487, 437, 449                  ms | target 1000 | within
+Close, 20 lines                                                    362, 318, 353                  ms | no target
+Copy, 20 lines                                                     219, 206, 219                  ms | no target
+Confirm a purchase order, 20 lines                                 422, 374, 426                  ms | target 1000 | within
+Receive (makes the draft), 20 lines                                270, 257, 203                  ms | no target
+Post a receipt, half of it bought for orders, 20 lines             718, 762, 654                  ms | target 1000 | within
+Reverse the receipt, 20 lines                                      568, 521, 525                  ms | no target
+Confirm a sales order, 100 lines                                   1305, 1299, 1488               ms | target 4000 | within
+Deliver (makes the draft), 100 lines                               329, 328, 320                  ms | no target
+Post a delivery, 100 lines                                         2052, 2011, 2136               ms | target 4000 | within
+Return (makes the draft), 100 lines                                278, 291, 279                  ms | no target
+Post a return from a customer, 100 lines                           1401, 1469, 1495               ms | target 4000 | within
+Reverse that return, 100 lines                                     1438, 1545, 1593               ms | no target
+Reverse the delivery, 100 lines                                    1448, 1470, 1559               ms | no target
+Reopen, 100 lines                                                  176, 186, 183                  ms | no target
+Confirm again, 100 lines                                           1198, 1180, 1339               ms | target 4000 | within
+Close, 100 lines                                                   821, 793, 835                  ms | no target
+Copy, 100 lines                                                    286, 299, 301                  ms | no target
+Confirm a purchase order, 100 lines                                1016, 1043, 1076               ms | target 4000 | within
+Receive (makes the draft), 100 lines                               279, 340, 369                  ms | no target
+Post a receipt, half of it bought for orders, 100 lines            2123, 2091, 2300               ms | target 4000 | within
+Reverse the receipt, 100 lines                                     1563, 1560, 1629               ms | no target
+Confirm a sales order, 500 lines                                   6466, 6878, 5685               ms | target 15000 | within
+Deliver (makes the draft), 500 lines                               867, 948, 822                  ms | no target
+Post a delivery, 500 lines                                         9884, 11382, 8764              ms | target 15000 | within
+Return (makes the draft), 500 lines                                706, 775, 632                  ms | no target
+Post a return from a customer, 500 lines                           6680, 6671, 6150               ms | target 15000 | within
+Reverse that return, 500 lines                                     6736, 6879, 6118               ms | no target
+Reverse the delivery, 500 lines                                    6821, 6664, 5993               ms | no target
+Reopen, 500 lines                                                  194, 190, 185                  ms | no target
+Confirm again, 500 lines                                           5620, 4946, 5037               ms | target 15000 | within
+Close, 500 lines                                                   3906, 3229, 3301               ms | no target
+Copy, 500 lines                                                    774, 722, 797                  ms | no target
+Confirm a purchase order, 500 lines                                5208, 3898, 4080               ms | target 15000 | within
+Receive (makes the draft), 500 lines                               778, 735, 760                  ms | no target
+Post a receipt, half of it bought for orders, 500 lines            10239, 8896, 8992              ms | target 15000 | within
+Reverse the receipt, 500 lines                                     7076, 6236, 6750               ms | no target
+issue of 500 lines                                                 2314, 2144, 2212               ms | target 6000 | within
+receipt of 500 lines                                               2378, 2559, 2334               ms | target 5000 | within
+transfer of 500 lines                                              4467, 4748, 4866               ms | target 10000 | within
+reversal of a transfer of 500 lines                                4823, 4978, 5404               ms | target 10000 | within
+list To Deliver                                                    82, 54, 54, 50, 50             ms | target 2000 | within
+list To Deliver, one warehouse                                     44, 49, 42, 49, 50             ms | target 2000 | within
+list To Deliver, one item                                          33, 28, 41, 39, 29             ms | target 2000 | within
+list Reserved                                                      114, 99, 83, 95, 90            ms | target 2000 | within
+list To Receive                                                    58, 43, 50, 40, 38             ms | target 2000 | within
+list Sales Orders                                                  39, 30, 33, 28, 35             ms | target 2000 | within
+list Deliveries                                                    27, 23, 24, 26, 31             ms | target 2000 | within
+list On Hand                                                       64, 44, 41, 40, 40             ms | target 2000 | within
+Reserved beyond Stock, all items                                   494, 496, 545                  ms | no target
+Stock by Warehouse                                                 223, 199, 180                  ms | no target
+0 over their target
+
+######## the first press after a start of the server (first.mjs), three starts
+Confirm of 20 lines, the first press after a start and five more: 1958, 932, 702, 572, 551, 600 ms
+Confirm of 20 lines, the first press after a start and five more: 1679, 619, 644, 735, 599, 543 ms
+Confirm of 20 lines, the first press after a start and five more: 1828, 668, 792, 674, 654, 584 ms
+
+######## sharing out: goods received for 5,000 lines that wait (free.mjs), and what others wait while the job runs (during.mjs)
+3500 items received, 1000 each, in 139 s, at 2026-12-25T10:55:16.395Z
+receipt 280, 280, 263, 250, 272 ms
+confirm 312, 269, 289, 256, 276 ms
+list 91, 90, 87, 97, 90 ms
+[{"served":942}] 2026-12-25T11:00:43.644Z
+         job_name         |         started_at         | status  |   ms
+--------------------------+----------------------------+---------+--------
+ erp_check_reorder_levels | 2026-12-25 11:00:00.007+00 | success |   1489
+ erp_share_out_free_stock | 2026-12-25 11:00:00.013+00 | success | 215362
+ erp_share_out_free_stock | 2026-12-25 11:10:00.004+00 | success |    828
+(3 rows)
+
+ lines_with_all_they_wait_for
+------------------------------
+                         5360
+(1 row)
+
+######## the installation with 1,008 confirmed orders: 40 pieces received (free9.mjs), then an item with 1,100 usable batches for one order of 1,200 (batches.mjs)
+true  40 received 2026-12-25T11:18:18.298Z [{"reserved":45,"lines":668}]
+BT-C3RV confirmed true 1100 batches in, 2026-12-25T11:20:37.093Z [{"o":1200,"r":0}]
+         job_name         |         started_at         | status  |  ms
+--------------------------+----------------------------+---------+------
+ erp_share_out_free_stock | 2026-12-25 07:10:00.005+00 | success | 1556
+ erp_share_out_free_stock | 2026-12-25 07:20:00.005+00 | failed  | 1298
+ erp_share_out_free_stock | 2026-12-25 07:30:00.002+00 | success | 3360
+ erp_share_out_free_stock | 2026-12-25 07:40:00.003+00 | failed  | 1273
+ erp_share_out_free_stock | 2026-12-25 07:50:00.006+00 | failed  | 1815
+ erp_share_out_free_stock | 2026-12-25 08:50:00.005+00 | success | 4018
+ erp_share_out_free_stock | 2026-12-25 09:00:00.003+00 | success |  943
+ erp_share_out_free_stock | 2026-12-25 09:00:00.019+00 | failed  | 1005
+ erp_share_out_free_stock | 2026-12-25 11:20:00.014+00 | success | 5894
+ erp_share_out_free_stock | 2026-12-25 11:30:00.003+00 | success | 1004
+(10 rows)
+
+  code   | ordered_quantity | reserved_quantity | batches
+---------+------------------+-------------------+---------
+ BT-6SCL |             1200 |              1100 |    1100
+ BT-AOJR |             1200 |              1000 |    1000
+ BT-C3RV |             1200 |              1100 |    1100
+(3 rows)
+
+
+######## who got the pieces: the open lines of that item in the order of rule 43, reserved (t) or not (f)
+ reserved | lines | first_place | last_place
+----------+-------+-------------+------------
+ f        |   583 |          86 |        668
+ t        |    85 |           1 |         85
+(2 rows)
+

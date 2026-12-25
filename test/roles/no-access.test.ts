@@ -32,7 +32,8 @@ describe('A user who holds none of the permission sets', () => {
       await stack.apiAs(stranger, 'GET', `/data/${object}`),
       await stack.apiAs(stranger, 'POST', `/data/${object}`, {}),
     ];
-    expect(answers.map((answer) => answer.status)).toEqual([status, status]);
+    // Nobody at all adds a row to the settings, so that is refused before anybody's rights are looked at.
+    expect(answers.map((answer) => answer.status)).toEqual([status, object === 'erp_settings' ? 405 : status]);
   });
 
   it('opens, changes and deletes no record it knows the id of', async () => {

@@ -44,6 +44,11 @@ export const erp_sales_order: ObjectTranslationData = {
         held: '已生成发货单草稿 {{ result.drafts }}，包含现在可以发的货物。未包含：{{ result.left_out }}，已由 {{ result.held_by }} 占用。',
         held_and_not_on_hand:
           '已生成发货单草稿 {{ result.drafts }}，包含现在可以发的货物。未包含：{{ result.left_out }}，已由 {{ result.held_by }} 占用。没有库存：{{ result.not_on_hand }}。',
+        aside: '已生成发货单草稿 {{ result.drafts }}，包含现在可以发的货物。以下货物待检、已扣留或批次已冻结，目前不能使用：{{ result.aside }}。',
+        aside_and_not_on_hand: '已生成发货单草稿 {{ result.drafts }}，包含现在可以发的货物。以下货物待检、已扣留或批次已冻结，目前不能使用：{{ result.aside }}。没有库存：{{ result.not_on_hand }}。',
+        aside_and_held: '已生成发货单草稿 {{ result.drafts }}，包含现在可以发的货物。以下货物待检、已扣留或批次已冻结，目前不能使用：{{ result.aside }}。未包含：{{ result.left_out }}，已由 {{ result.held_by }} 占用。',
+        aside_held_and_not_on_hand:
+          '已生成发货单草稿 {{ result.drafts }}，包含现在可以发的货物。以下货物待检、已扣留或批次已冻结，目前不能使用：{{ result.aside }}。未包含：{{ result.left_out }}，已由 {{ result.held_by }} 占用。没有库存：{{ result.not_on_hand }}。',
       },
       refusals: refusalsOf(Deliver),
     },
@@ -81,6 +86,9 @@ export const erp_sales_order: ObjectTranslationData = {
       label: '申请缺少的货物',
       description: '为这张订单还缺少、库存和采购都没有覆盖的货物生成一张采购申请草稿。',
       successMessage: '{{ result.request }} 是缺货的采购申请草稿。请核对后提交。',
+      outcomeMessages: {
+        planned: '{{ result.request }} 是缺货的采购申请草稿。请核对后提交。以下物料按需求计划，不在其中：{{ result.planned }}。请查看“采购建议”。',
+      },
       refusals: refusalsOf(RequestMissing),
     },
     erp_copy_sales_order: { ...COPY, refusals: refusalsOf(CopySalesOrder) },

@@ -17,6 +17,8 @@ const HOTERP_ICON =
 
 // A dashboard is not hidden by itself: the overviews are for whoever reads orders, and those are the ones who see what is free.
 const readsOrders = ['erp_see_free_stock'];
+/** The clerks, whoever plans, buys, sells or makes, and quality: everybody but an employee. */
+const readsInspections = "current_user.can('erp_inspection', 'read')";
 
 const mainApp: UI.App = {
   name: 'erp_app',
@@ -32,6 +34,8 @@ const mainApp: UI.App = {
     { item: 'nav_sales_home', visible: P`'erp_sales' in current_user.positions` },
     { item: 'nav_purchasing_home', visible: P`'erp_purchasing' in current_user.positions` },
     { item: 'nav_maintenance_home', visible: P`'erp_technician' in current_user.positions || 'erp_maintenance_manager' in current_user.positions` },
+    { item: 'nav_quality_home', visible: P`'erp_quality_manager' in current_user.positions` },
+    { item: 'nav_to_inspect', visible: P`'erp_inspector' in current_user.positions` },
   ],
   navigation: [
     { id: 'nav_home', type: 'dashboard', dashboardName: 'erp_stock_home', label: 'Home', icon: 'house' },
@@ -45,6 +49,7 @@ const mainApp: UI.App = {
         { id: 'nav_sales_orders', type: 'object', objectName: 'erp_sales_order', label: 'Sales Orders', icon: 'shopping-cart' },
         { id: 'nav_to_deliver', type: 'object', objectName: 'erp_sales_order_line', viewName: 'to_deliver', label: 'To Deliver', icon: 'list-checks' },
         { id: 'nav_reserved', type: 'object', objectName: 'erp_sales_order_line', viewName: 'reserved', label: 'Reserved', icon: 'lock' },
+        { id: 'nav_late_for_customers', type: 'object', objectName: 'erp_plan_late_line', label: 'Late for Customers', icon: 'calendar-x' },
         { id: 'nav_deliveries', type: 'object', objectName: 'erp_delivery', label: 'Deliveries', icon: 'truck' },
         { id: 'nav_sales_prices', type: 'object', objectName: 'erp_sales_price', label: 'Prices', icon: 'tag' },
       ],
@@ -156,6 +161,23 @@ const mainApp: UI.App = {
         },
       ],
     },
+    // Whoever reads the plan. Sales reads which orders of customers will be late, and finds it under Sales.
+    {
+      id: 'nav_planning',
+      type: 'group',
+      label: 'Planning',
+      icon: 'calendar-range',
+      requiredPermissions: ['erp_see_plan'],
+      children: [
+        { id: 'nav_plan', type: 'object', objectName: 'erp_plan', label: 'The Plan', icon: 'calendar-range' },
+        { id: 'nav_to_order_by_plan', type: 'object', objectName: 'erp_suggestion', viewName: 'to_order', label: 'Suggestions to Order', icon: 'shopping-cart' },
+        { id: 'nav_to_make_by_plan', type: 'object', objectName: 'erp_suggestion', viewName: 'to_make', label: 'Suggestions to Make', icon: 'factory' },
+        { id: 'nav_plan_late', type: 'object', objectName: 'erp_plan_late_line', label: 'Late for Customers', icon: 'calendar-x' },
+        { id: 'nav_plan_messages', type: 'object', objectName: 'erp_plan_message', viewName: 'to_see', label: 'Messages', icon: 'message-square-warning' },
+        { id: 'nav_not_planned', type: 'object', objectName: 'erp_plan_item', viewName: 'could_not_be_planned', label: 'Could Not Be Planned', icon: 'triangle-alert' },
+        { id: 'nav_planning_runs', type: 'object', objectName: 'erp_planning_run', label: 'Runs', icon: 'calculator' },
+      ],
+    },
     {
       id: 'nav_maintenance',
       type: 'group',
@@ -191,6 +213,23 @@ const mainApp: UI.App = {
       ],
     },
     {
+      id: 'nav_quality',
+      type: 'group',
+      label: 'Quality',
+      icon: 'badge-check',
+      children: [
+        // A dashboard and a report are not hidden by themselves from who may not read what they show.
+        { id: 'nav_quality_home', type: 'dashboard', dashboardName: 'erp_quality_home', label: 'Overview', icon: 'layout-dashboard', visible: readsInspections },
+        { id: 'nav_to_inspect', type: 'object', objectName: 'erp_inspection', viewName: 'to_inspect', label: 'To Inspect', icon: 'list-checks' },
+        { id: 'nav_inspections', type: 'object', objectName: 'erp_inspection', label: 'Inspections', icon: 'search-check' },
+        { id: 'nav_held_goods', type: 'object', objectName: 'erp_hold', viewName: 'open', label: 'Held Goods', icon: 'octagon-pause' },
+        { id: 'nav_blocked_batches', type: 'object', objectName: 'erp_batch', viewName: 'blocked', label: 'Blocked Batches', icon: 'ban', visible: readsInspections },
+        { id: 'nav_inspection_plans', type: 'object', objectName: 'erp_inspection_plan', label: 'Inspection Plans', icon: 'clipboard-list' },
+        { id: 'nav_supplier_quality', type: 'report', reportName: 'erp_supplier_quality', label: 'Supplier Quality', icon: 'chart-column', visible: readsInspections },
+        { id: 'nav_hold_reasons', type: 'report', reportName: 'erp_hold_reasons', label: 'Reasons', icon: 'chart-column', visible: readsInspections },
+      ],
+    },
+    {
       id: 'nav_master_data',
       type: 'group',
       label: 'Master Data',
@@ -203,6 +242,7 @@ const mainApp: UI.App = {
         { id: 'nav_reorder_levels', type: 'object', objectName: 'erp_reorder_level', label: 'Reorder Levels', icon: 'bell-ring' },
         { id: 'nav_customers', type: 'object', objectName: 'erp_customer', label: 'Customers', icon: 'handshake' },
         { id: 'nav_suppliers', type: 'object', objectName: 'erp_supplier', label: 'Suppliers', icon: 'factory' },
+        { id: 'nav_settings', type: 'object', objectName: 'erp_settings', label: 'HotERP Settings', icon: 'settings' },
       ],
     },
     // The platform's tasks and notes, which can be about any record. `requiresObject` says that this package does not declare them.

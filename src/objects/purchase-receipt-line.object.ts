@@ -1,6 +1,8 @@
+import { F } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 import { madeQuantity } from './making.js';
 import { lineValidations, movedLine, movedLineGroups } from './order-lines.js';
+import { holdOfLine } from './quality-fields.js';
 import { scrapReasons } from './production-report.object.js';
 import { atMostFiveDecimals } from './quantity.js';
 
@@ -12,9 +14,11 @@ export const PurchaseReceiptLine = ObjectSchema.create({
   icon: 'list',
   sharingModel: 'controlled_by_parent',
   ownership: 'none',
+  nameField: 'name',
   highlightFields: ['line_number', 'item', 'batch', 'quantity', 'unit', 'order_line'],
   fieldGroups: movedLineGroups('purchase_receipt', ['scrapped_quantity', 'scrap_reason', 'batch_number', 'report_anyway', 'production_report']),
   fields: {
+    name: { type: 'formula', label: 'Name', returnType: 'text', expression: F`record.purchase_receipt.receipt_number + ' · ' + string(record.line_number)` },
     purchase_receipt: {
       type: 'master_detail',
       label: 'Receipt',
@@ -26,6 +30,7 @@ export const PurchaseReceiptLine = ObjectSchema.create({
       // come or gone out is typed.
     },
     ...movedLine('erp_purchase_order_line', 'erp_purchase_receipt_line'),
+    hold: holdOfLine,
     // Stage 5B, rule 276 of docs/stages/05/design.md: for a line of outside work, whose quantity is the good pieces. Posting makes the report from them.
     scrapped_quantity: { ...madeQuantity('Scrapped', 'For outside work: pieces that the supplier lost or spoiled.'), min: 0, defaultValue: 0 },
     scrap_reason: { type: 'select', label: 'Reason for the Scrap', options: scrapReasons, inlineHelpText: 'Only when pieces were scrapped.' },
@@ -53,5 +58,5 @@ export const PurchaseReceiptLine = ObjectSchema.create({
   },
   validations: [...lineValidations, atMostFiveDecimals('scrapped_quantity', 'Line {{ record.line_number }}: the scrapped quantity')],
   // By order line: the sums of what is in force, and what drafts already hold. By returned line: what other returns brought.
-  indexes: [{ fields: ['purchase_receipt', 'line_number'] }, { fields: ['order_line'] }, { fields: ['returned_line'] }],
+  indexes: [{ fields: ['purchase_receipt', 'line_number'] }, { fields: ['order_line'] }, { fields: ['returned_line'] }, { fields: ['hold'] }],
 });

@@ -1,0 +1,99 @@
+######## e1-j.txt
+EX-02-20
+  ok   both [8,2,0]
+  ok   Release [0,2,8]
+  ok   Reserve [0,5,5]
+EX-02-21
+EX-02-22
+  ok   8 true
+  ok   received [[0,6],2]
+EX-02-56
+EX-02-57
+EX-02-58
+  ok   dates true
+  ok   end [5,1]
+  ok   end [0,5]
+  ok   end [[4,0],1]
+  ok   the job [[2,6],0]
+  ok   the job [0,5,5]
+  ok   after the job [[3,4,0,3],0]
+  ok   left reopened [[0,5],1]
+  ok   Reserve N [5,5,0]
+6 examples, 0 differences
+######## e2-j2.txt
+checked at 09:00:03 by the server's clock
+EX-02-33
+  ok   before [3,3]
+  ok   closed [[0,0],3]
+  ok   end [2,[10,7,3,3]]
+1 examples, 0 differences
+EX-02-75
+  ok   Order true
+  ok   310 [[310,true]]
+  ok   again refused [true,true]
+      "These drafts already ask for SCREW-6QINBH @ MAIN-6QINBG: PO-000056.
+Nothing was ordered."
+   checked at 10:00:03 by the server's clock
+  ok   low until Confirm [90,true,310]
+  ok   Confirm true
+   checked at 11:00:03 by the server's clock
+  ok   then [400,false,null]
+EX-02-82
+   checked at 12:00:03 by the server's clock
+  DIFF EX-02-82 stopped got "fetch failed" want "ran to its end"
+EX-02-90
+   checked at 13:00:03 by the server's clock
+  ok   confirmed [40,true,160]
+   checked at 14:00:02 by the server's clock
+  ok   reopened [40,true,160]
+   checked at 15:00:03 by the server's clock
+  ok   closed [90,false,null]
+  ok   Stock by Warehouse says 90 true
+EX-02-94
+   checked at 16:00:02 by the server's clock
+  ok   140 [140,false,null]
+  ok   not low refused [true]
+      "Not low, so there is nothing to order: SCREW-6QINBZ @ MAIN-6QINBY.
+Nothing was ordered."
+   checked at 17:00:03 by the server's clock
+  ok   60 [60,true,340]
+  ok   ordered [340]
+4 examples, 1 differences
+######## e2-j3.txt
+EX-02-82
+   checked at 18:00:03 by the server's clock
+  ok   first [310]
+  ok   second refused [true]
+      "Not low, so there is nothing to order: SCREW-7Q4CBZ @ MAIN-7Q4CBY.
+Nothing was ordered."
+  ok   none 0
+1 examples, 0 differences
+######## e3-j.txt
+EX-02-61
+EX-02-81
+  ok   the item changes true
+  ok   confirm true
+  ok   8 received true
+  ok   81 [[0],8,8,0]
+EX-02-106
+EX-02-86
+  ok   2 back true
+EX-02-88
+  ok   count true
+  ok   third [[0],-3]
+EX-02-91
+  ok   reserved [3]
+  ok   5 true
+  ok   after [[5,0],5,5]
+  ok   the delivery true
+  ok   the job [5]
+  ok   the job [[1],0]
+  ok   before [[6],[8]]
+  ok   before [[2,10],0]
+  ok   the reversal true
+  ok   end [10,[0,0],[10],0]
+  ok   2 back to MILL refused [true,true]
+      "2 DESK-4Q1EEE cannot leave MAIN-4Q1EED: 8 can be used there, and 8 are reserved for SO-000228."
+  ok   106 [8,0,[6]]
+  ok   end [[10,4,6,6],10,4]
+5 examples, 0 differences

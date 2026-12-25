@@ -1,0 +1,152 @@
+import { devices, expect, test, type Page } from '@playwright/test';
+import { runHeldRoom } from '../quality/held-room';
+import { openAs } from './sign-in';
+
+let room: Awaited<ReturnType<typeof runHeldRoom>>;
+
+test.beforeAll(async () => {
+  test.setTimeout(180_000);
+  room = await runHeldRoom('objectstack.config.ts');
+});
+test.afterAll(() => room?.close());
+
+const PICTURE = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
+const iPhone = (({ defaultBrowserType: _, ...phone }) => phone)(devices['iPhone 13']); // a describe block cannot change the browser
+
+for (const [screen, use, isMobile] of [['a desktop', {}, false], ['a phone', iPhone, true]] as const) {
+  test.describe(`on ${screen}`, () => {
+    test.use(use);
+
+    const dialog = (page: Page, name: string) => page.getByRole('dialog', { name, exact: true }).or(page.getByRole('alertdialog', { name, exact: true }));
+    /** Presses a button of the record. Those that there is no room for are in the menu with the three dots. An entry of the menu at the side has one too. */
+    const press = async (page: Page, name: string) => {
+      const button = page.getByRole('button', { name, exact: true }).first();
+      const more = (isMobile ? page : page.getByRole('main')).getByRole('button', { name: 'More actions' }).first();
+      const entry = page.getByRole('menuitem', { name, exact: true });
+      // The three dots are there before the buttons are, so one look may find neither the button nor an entry for it.
+      await expect(async () => {
+        if (await button.isVisible()) return button.click({ timeout: 1000 });
+        if (!(await entry.isVisible())) await more.click({ timeout: 1000 });
+        await entry.click({ timeout: 1000 }).catch(async (error) => {
+          await page.keyboard.press('Escape');
+          throw error;
+        });
+      }).toPass();
+      return dialog(page, name);
+    };
+    /** On a phone a message covers the buttons of a dialog until it is closed or some seconds are over. */
+    const closeMessages = async (page: Page) => {
+      const close = page.locator('[data-sonner-toast] [data-close-button]'); // behind a dialog it has no role
+      await expect(async () => {
+        if (await close.count()) await close.last().click({ timeout: 1000 });
+        expect(await close.count()).toBe(0);
+      }).toPass();
+    };
+    const shot = (page: Page, name: string) => (process.env.SHOTS ? page.screenshot({ path: `${process.env.SHOTS}/${isMobile ? 'phone' : 'desk'}-${name}.png` }) : undefined);
+    const inspected = async (item: string, rejected: number) => {
+      const receipt = await room.receipt(item, 10);
+      return { receipt, ...(await room.finishedOf(receipt.lines[0], rejected)) };
+    };
+
+    test('a clerk puts broken goods aside, with a picture', async ({ page }) => {
+      await room.receive('MAIN', [{ item: 'LEG', quantity: 20 }]);
+      const { id, held } = await room.at('LEG');
+      await openAs(page, room.app, room.users.clerk, `erp_stock_balance/record/${id}`);
+      const put = await press(page, 'Hold Goods');
+      await put.getByRole('spinbutton', { name: 'Quantity' }).fill('6');
+      await put.getByRole('combobox', { name: 'Reason' }).click();
+      await page.getByRole('option', { name: 'Damaged on the Way' }).click();
+      await put.getByRole('textbox', { name: 'What Is Wrong' }).fill('The thread is broken');
+      await put.locator('input[type=file]').setInputFiles({ name: 'leg.png', mimeType: 'image/png', buffer: PICTURE });
+      await expect(put.getByRole('button', { name: 'Remove' }).or(put.getByRole('img')).first()).toBeVisible();
+      await shot(page, 'hold-dialog');
+      await put.getByRole('button', { name: 'Hold', exact: true }).click();
+      await expect(page.getByText(/^The goods are held as HG-\d+\.$/)).toBeVisible();
+      expect((await room.at('LEG')).held).toBe(held + 6);
+      const [hold] = await room.rows('erp_hold', { item: room.idOf('LEG'), status: 'open' });
+      expect(hold).toMatchObject({ reason: 'damaged_on_the_way', what_is_wrong: 'The thread is broken', pictures: [expect.anything()] });
+
+      // The clerk may read the hold, and decides nothing.
+      await page.goto(`${room.app.origin}/_console/apps/app.objectstack.hoterp/erp_hold/record/${hold.id}`);
+      await expect(page.getByText('The thread is broken').first()).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Good after All', exact: true })).toBeHidden();
+      await shot(page, 'clerk-hold');
+      await room.decide(hold.id, 'good');
+    });
+
+    test('a quality manager finds what is not decided, and decides', async ({ page }) => {
+      const { hold } = await inspected('PANEL', 8);
+      const { hold_number } = await room.heldAs(hold);
+      await openAs(page, room.app, room.users.qualityManager, 'erp_hold/view/open');
+      await expect(page.getByText(hold_number).first()).toBeVisible();
+      await shot(page, 'open-holds');
+      await page.getByText(hold_number).first().click();
+      await expect(page.getByRole('button', { name: 'Good after All', exact: true }).or(page.getByRole('button', { name: 'More actions' })).first()).toBeVisible();
+      await shot(page, 'hold');
+
+      const good = await press(page, 'Good after All');
+      await good.getByRole('spinbutton', { name: 'Quantity' }).fill('2');
+      await shot(page, 'good-dialog');
+      await good.getByRole('button', { name: 'Decide' }).click();
+      await expect(page.getByText(`The decision is on ${hold_number}.`)).toBeVisible();
+
+      const use = await press(page, 'Use as Is');
+      await use.getByRole('spinbutton', { name: 'Quantity' }).fill('9');
+      await use.getByRole('textbox', { name: 'Why' }).fill('For the back of a desk');
+      await use.getByRole('button', { name: 'Decide' }).click();
+      await expect(use.getByText(/Only 6 PANEL-18 are left on/)).toBeVisible();
+      await closeMessages(page);
+      await use.getByRole('spinbutton', { name: 'Quantity' }).fill('1');
+      await use.getByRole('button', { name: 'Decide' }).click();
+      await expect(use).toBeHidden();
+      await expect.poll(async () => (await room.heldAs(hold)).left).toBe(5);
+
+      const scrap = await press(page, 'Scrap');
+      await scrap.getByRole('spinbutton', { name: 'Quantity' }).fill('3');
+      await scrap.getByRole('button', { name: 'Decide' }).click();
+      await expect(page.getByText(new RegExp(`^The goods of ${hold_number} are scrapped with SM-\\d+\\.$`))).toBeVisible();
+
+      const again = await press(page, 'Inspect Again');
+      await shot(page, 'again-dialog');
+      await again.getByRole('button', { name: 'Decide' }).click();
+      await expect(page.getByText(`The goods of ${hold_number} wait for a new inspection.`)).toBeVisible();
+      expect(await room.heldAs(hold)).toMatchObject({ status: 'decided', left: 0, not_ok: 6 });
+      // Nothing is left to decide, and the page says what was.
+      await expect(page.getByRole('button', { name: 'Good after All', exact: true })).toBeHidden();
+      await page.getByRole('tab', { name: /^Decisions/ }).click();
+      await expect(page.getByText('Use as Is').first()).toBeVisible();
+      await shot(page, 'decided');
+    });
+
+    test('goods from an order go back with a replacement, others to a supplier that is chosen', async ({ page }) => {
+      const order = await room.confirmed('purchase', { with: 'BOARDMILL', lines: [{ item: 'PANEL', quantity: 10 }] });
+      const receipt = await room.received({ with: 'BOARDMILL', lines: [{ for: order.lines[0], quantity: 10 }] });
+      const { hold } = await room.finishedOf(receipt.lines[0], 4);
+      await openAs(page, room.app, room.users.qualityManager, `erp_hold/record/${hold}`);
+      const back = await press(page, 'Return to Supplier');
+      await back.getByRole('checkbox', { name: 'A Replacement Is Wanted' }).or(back.getByRole('switch', { name: 'A Replacement Is Wanted' })).first().click();
+      await shot(page, 'back-dialog');
+      await back.getByRole('button', { name: 'Decide' }).click();
+      await expect(page).toHaveURL(/\/erp_purchase_receipt\/record\//);
+      const id = page.url().match(/record\/([^/?#]+)/)![1];
+      expect(await room.rows('erp_purchase_receipt_line', { purchase_receipt: id })).toMatchObject([{ hold, replacement_wanted: true }]);
+      await expect(page.getByText('Panel, 18 mm').first()).toBeVisible();
+      await shot(page, 'back-draft');
+
+      await room.receive('MAIN', [{ item: 'LEG', quantity: 5 }]);
+      const byHand = (await room.hold('LEG', 2)).data.id;
+      await page.goto(`${room.app.origin}/_console/apps/app.objectstack.hoterp/erp_hold/record/${byHand}`);
+      const other = await press(page, 'Return to Supplier');
+      await other.getByRole('button', { name: 'Decide' }).click();
+      await expect(other.getByText(/^Choose the supplier who gets the goods back, because HG-\d+ names none\.$/)).toBeVisible();
+      await closeMessages(page);
+      await other.getByRole('button', { name: 'Supplier', exact: true }).click();
+      await page.getByRole('option', { name: /Board Mill/ }).or(page.getByRole('row', { name: /Board Mill/ })).first().click();
+      await other.getByRole('button', { name: 'Decide' }).click();
+      await expect(page).toHaveURL(/\/erp_stock_movement\/record\//);
+      const [line] = await room.rows('erp_stock_movement_line', { hold: byHand });
+      expect(await room.post(line.stock_movement)).toMatchObject({ ok: true });
+      expect(await room.heldAs(byHand)).toMatchObject({ status: 'decided', left: 0 });
+    });
+  });
+}

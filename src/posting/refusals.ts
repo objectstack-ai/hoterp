@@ -2,12 +2,16 @@ import { MAINTENANCE_REFUSALS } from './maintenance-refusals.js';
 import { MAKING_REFUSALS } from './making-refusals.js';
 import { MORE, ORDER_REFUSALS } from './order-refusals.js';
 import { OUTSIDE_REFUSALS } from './outside-refusals.js';
+import { PLANNING_REFUSALS } from './planning-refusals.js';
+import { QUALITY_REFUSALS } from './quality-refusals.js';
 import { REQUEST_REFUSALS } from './request-refusals.js';
 
 /**
  * Every refusal of stage 1, by rule of docs/stages/01/design.md: the one place where their sentences are written. Those of stage 2
- * are in `order-refusals.ts` and `request-refusals.ts`, those of stage 4 in `making-refusals.ts`, and those of equipment and its maintenance in `maintenance-refusals.ts`.
- * Those of outside work are in `outside-refusals.ts`.
+ * are in `order-refusals.ts` and `request-refusals.ts`, those of stage 4 in `making-refusals.ts`, those of planning in
+ * `planning-refusals.ts`, those of outside work in
+ * `outside-refusals.ts`, those of equipment and its maintenance in `maintenance-refusals.ts`, and those of inspections and held goods in
+ * `quality-refusals.ts`.
  * A body throws `{ code, params }`, and the platform answers with the sentence; `refusals(…)` puts the ones a body can throw
  * on its action, hook or job.
  *
@@ -49,6 +53,8 @@ const REFUSALS = {
   },
 
   // 1, 2: quantities and units
+  // PLATFORM-GAP hoterp#310, for the platform to mend: the platform knows the name of a unit in the language of the reader, and a refusal cannot ask for it: what a body passes is
+  // shown as it stands. So every refusal that has `unit`, `units` or `named_unit` shows codes, which the picker of units shows beside the names. ⛔ No table of names here.
   QUANTITY_NOT_ABOVE_ZERO: {
     message: 'Line {{line}}: the quantity of {{item}} must be above zero.',
     status: 400,
@@ -166,10 +172,24 @@ const REFUSALS = {
   NOT_ENOUGH_STOCK: {
     message: 'Nothing was posted.',
     status: 409,
-    params: ['item', 'warehouse', 'asked', 'on_hand', 'batch', 'count'],
+    params: ['item', 'warehouse', 'asked', 'on_hand', 'batch', 'count', 'waiting', 'held', 'inspections', 'holds', 'ask'],
     reasons: {
       item: { message: 'Not enough {{item}} in {{warehouse}}: {{asked}} asked, {{on_hand}} on hand.' },
       batch: { message: 'Not enough {{item}} of batch {{batch}} in {{warehouse}}: {{asked}} asked, {{on_hand}} on hand.' },
+      // Rule 204. on_hand: with what waits and what is held; ask: names of people
+      waiting: { message: 'Not enough {{item}} in {{warehouse}}: {{asked}} asked, {{on_hand}} on hand, and {{waiting}} of them wait for inspection ({{inspections}}, ask {{ask}}).' },
+      waiting_batch: {
+        message: 'Not enough {{item}} of batch {{batch}} in {{warehouse}}: {{asked}} asked, {{on_hand}} on hand, and {{waiting}} of them wait for inspection ({{inspections}}, ask {{ask}}).',
+      },
+      held: { message: 'Not enough {{item}} in {{warehouse}}: {{asked}} asked, {{on_hand}} on hand, and {{held}} of them are held ({{holds}}, ask {{ask}}).' },
+      held_batch: { message: 'Not enough {{item}} of batch {{batch}} in {{warehouse}}: {{asked}} asked, {{on_hand}} on hand, and {{held}} of them are held ({{holds}}, ask {{ask}}).' },
+      waiting_and_held: {
+        message: 'Not enough {{item}} in {{warehouse}}: {{asked}} asked, {{on_hand}} on hand. {{waiting}} of them wait for inspection ({{inspections}}) and {{held}} are held ({{holds}}). Ask {{ask}}.',
+      },
+      waiting_and_held_batch: {
+        message:
+          'Not enough {{item}} of batch {{batch}} in {{warehouse}}: {{asked}} asked, {{on_hand}} on hand. {{waiting}} of them wait for inspection ({{inspections}}) and {{held}} are held ({{holds}}). Ask {{ask}}.',
+      },
       more: MORE,
     },
   },
@@ -373,6 +393,7 @@ const REFUSALS = {
       issue: { message: 'A line does not move to another issue or return. Delete it here and add it there.' },
       job: { message: 'A line does not move to another job. Delete it here and add it there.' },
       plan: { message: 'A line does not move to another plan. Delete it here and add it there.' },
+      inspection: { message: 'A check stays on the inspection it was made for.' },
     },
   },
   WAREHOUSE_STAYS: {
@@ -435,6 +456,8 @@ const REFUSALS = {
   ...MAKING_REFUSALS,
   ...MAINTENANCE_REFUSALS,
   ...OUTSIDE_REFUSALS,
+  ...PLANNING_REFUSALS,
+  ...QUALITY_REFUSALS,
 } satisfies Record<string, { message: string; status: number; params?: string[]; reasons?: Record<string, { message: string }> }>;
 
 export type RefusalCode = keyof typeof REFUSALS;

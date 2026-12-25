@@ -120,20 +120,15 @@ const batchOf = async (plan) => {
 };
 const expiryOf = ({ shelf_life_days }, made_on) => (shelf_life_days ? new Date(Date.parse(made_on) + shelf_life_days * 86400000).toISOString().slice(0, 10) : null);
 /**
- * 118: a batch of which nothing is in the ledger, or nothing that was not reversed, is dated as if it were new. Answers the expiry that this replaced. The batch is held
- * while that is looked up again, because another order may report into it, from another warehouse.
+ * 118: a batch of which nothing is in the ledger, or nothing that was not reversed, is dated as if it were new. Answers the expiry that this replaced. The batch is held,
+ * because another order may report into it, from another warehouse.
  */
 const dateBatch = async (batch, { order, product, report }) => {
   const Batch = ctx.api.object('erp_batch');
   const Ledger = ctx.api.object('erp_stock_ledger');
-  const isUnused = async () => {
-    const where = { item: order.product, batch: batch.id };
-    const rows = await Ledger.count({ where });
-    return !rows || rows === 2 * (await Ledger.count({ where: { ...where, reverses: { $ne: null } } }));
-  };
-  if (!(await isUnused())) return;
-  await Batch.update({ batch_number: batch.batch_number }, { multi: true, where: { id: batch.id } });
-  if (!(await isUnused())) return;
+  const where = { item: order.product, batch: batch.id };
+  const rows = await Ledger.count({ where });
+  if (rows && rows !== 2 * (await Ledger.count({ where: { ...where, reverses: { $ne: null } } }))) return;
   const { made_on, expires_on } = await Batch.findOne({ where: { id: batch.id } });
   const [was, is] = [expires_on && dayOnly(expires_on), expiryOf(product, report.report_date) || (expires_on && dayOnly(expires_on)) || null];
   if (!made_on || dayOnly(made_on) !== report.report_date || is !== (was || null)) await Batch.update({ id: batch.id, made_on: report.report_date, expires_on: is });
@@ -185,6 +180,8 @@ const postReport = async ({ read, take }) => {
     const { id: _, report_number: __, ...fields } = report;
     Object.assign(fields, { batch: batch && batch.id, started_key: null });
     let replaced;
+    // The batch before its balance rows, in the order that Block Batch has (docs/stages/06-quality/design.md, *Order of writes*). Held first, it can be dated last.
+    if (batch) await ctx.api.object('erp_batch').update({ batch_number: batch.batch_number }, { multi: true, where: { id: batch.id } });
     // 3. The balances, 4. what reads the ledger, 5. the order and the ledger rows.
     const overtaken = await postRows({
       today, date: report.report_date, rows,

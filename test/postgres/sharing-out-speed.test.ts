@@ -20,5 +20,5 @@ describe('Sharing out while 5,000 of 100,000 order lines wait', () => {
       expect(took).toBeLessThan(60_000);
     }
     expect(await orders.served()).toBe(200);
-  }, 180_000);
+  });
 });

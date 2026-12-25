@@ -17,7 +17,8 @@ export const KeepWorkOrderWithDraft = defineHook({
   label: 'A work order changes only while it is a draft',
   object: 'erp_work_order',
   events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
-  condition: P`previous == null || (record.status == previous.status && record.made_quantity == previous.made_quantity && record.open_quantity == previous.open_quantity)`,
+  // One that comes with its base unit comes with everything: the demo company, which would start a sandbox for each.
+  condition: P`previous == null ? record.base_unit == null : (record.status == previous.status && record.made_quantity == previous.made_quantity && record.open_quantity == previous.open_quantity)`,
   refusals: refusals('WORK_ORDER_JUST_CHANGED', 'WORK_ORDER_WAS_RELEASED', 'WORK_ORDER_KEEPS_PRODUCT', 'BILL_NOT_USABLE', 'WAREHOUSE_INACTIVE', ...NAMED_OPERATION_REFUSALS),
   runAs: 'system', // the status is read-only for a person
   body: { language: 'js', source: draftOnly(WORK_ORDER) + orderAsSaved, capabilities: ['api.read', 'api.write'], timeoutMs: 30_000 },
@@ -28,6 +29,7 @@ export const FillInWorkOrder = defineHook({
   label: 'A new work order takes the materials and operations of its bill',
   object: 'erp_work_order',
   events: ['afterInsert'],
+  condition: P`record.last_line_number == null || record.last_line_number == 0`, // not one that comes with its lines: the demo company
   runAs: 'system',
   body: { language: 'js', source: afterOrderSaved, capabilities: ['api.read', 'api.write'], timeoutMs: 30_000 },
 });

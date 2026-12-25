@@ -128,6 +128,9 @@ export const ORDER_REFUSALS = {
       reserved: { message: '{{warehouse}} 的 {{item}} 有 {{quantity}} 已为 {{holders}} 预留。' },
       not_confirmed: { message: '尚未确认：{{orders}}。' },
       missing: { message: '没有库存：{{goods}}。' },
+      waiting: { message: '{{warehouse}} 的 {{item}} 有 {{quantity}} 待检：{{inspections}}。' },
+      held: { message: '{{warehouse}} 的 {{item}} 有 {{quantity}} 已扣留：{{holds}}。' },
+      blocked: { message: '{{warehouse}} 的 {{item}} 有 {{quantity}} 属于已冻结的批次：{{batches}}。' },
       changed: { message: '库存刚刚有变动，请再试一次。' },
       with_goods: { message: '{{orders}} 上的服务随货物一起发出，而货物还没有发完。' },
       more: MORE,
@@ -180,6 +183,7 @@ export const ORDER_REFUSALS = {
   NOTHING_TO_ORDER: {
     message: '没有生成订单。',
     reasons: {
+      planned: { message: '以下物料按需求计划，订购数量由计划给出：{{items}}。请查看“采购建议”。' },
       not_low: { message: '以下物料库存不低，不需要订购：{{items}}。' },
       drafts: { message: '以下草稿中已经有 {{items}}：{{drafts}}。' },
       not_open: { message: '已经没有未订数量：{{items}}。' },

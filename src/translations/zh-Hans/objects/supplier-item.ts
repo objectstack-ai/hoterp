@@ -14,6 +14,7 @@ export const erp_supplier_item: ObjectTranslationData = {
     unit: { label: '单位', help: '价格所对应的单位。' },
     currency: { label: '币种', help: '三位字母代码，例如 CNY。填写价格后，必须同时填写币种。' },
     price: { label: '目前价格', help: '一个单位的不含税价格。采购订单的新明细行会先填入它。' },
+    received_without_inspection: { label: '收货免检', help: '这个供应商的货物即使物料设为收货时检验，也不用检验就可以使用。' },
   },
   _validations: { erp_price_decimals: atMostFiveDecimals('价格') },
   _views: { default: { label: '全部供应商物料' } },

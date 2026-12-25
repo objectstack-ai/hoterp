@@ -21,16 +21,22 @@ export const openPlans = async () => {
     expect(answer, answer.message).toMatchObject({ ok: true });
   };
   const one = async (object: string, id: string) => (await room.rows(object, { id }))[0];
-  /** Closes a job as Finish and Cancel do (card 4). Saving the plan works out *next due* again from its jobs (rule 161). */
+  /** Works out *next due* of a plan from its jobs, as they are now: a plan does so when it is saved as due at another day (rule 161), so this changes the day and takes it back. */
+  const workOut = async (plan: string) => {
+    const first = dayOf((await one(PLAN, plan)).first_due_on)!;
+    for (const first_due_on of [addDays(first, 1), first]) await change(PLAN, plan, { first_due_on });
+  };
+  /** Closes a job as Finish and Cancel do (card 4). */
   const close = async (job: { id: string; plan?: string }, values: Record<string, unknown>) => {
     await room.asSystem(JOB, { id: job.id, ...values });
-    if (job.plan) await change(PLAN, job.plan, { active: (await one(PLAN, job.plan)).active });
+    if (job.plan) await workOut(job.plan);
   };
   return {
     ...room,
     engine,
     one,
     change,
+    workOut,
     /** The hourly check. The job service keeps a failure to its log, so this looks there. Answers the jobs it has made. */
     async check() {
       const before = new Set((await room.rows(JOB)).map(({ id }) => id));
@@ -45,7 +51,9 @@ export const openPlans = async () => {
     async cancel(job: { id: string; plan?: string }) {
       const plan = job.plan ? await one(PLAN, job.plan) : undefined;
       const cancelled_when_due = plan !== undefined && T() >= addDays(dayOf(plan.next_due_on)!, -(plan.days_before ?? 0));
-      await close(job, { status: 'cancelled', cancelled_on: T(), cancelled_when_due, cancellation_reason: 'Not this time' });
+      const [due_on] = cancelled_when_due ? [dayOf((await one(JOB, job.id)).due_on)!, dayOf(plan.next_due_on)!].sort() : [];
+      const skipped = cancelled_when_due ? { skipped_on: due_on > T() ? due_on : T() } : {};
+      await close(job, { status: 'cancelled', cancelled_on: T(), cancelled_when_due, ...skipped, cancellation_reason: 'Not this time' });
     },
     /** What a plan says it is next due, and was last done. */
     async due(plan: string) {

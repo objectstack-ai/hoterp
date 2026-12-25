@@ -21,8 +21,8 @@ create that batch first.
 
 ## Tracing a Batch
 
-Open the batch, from **Batches** or from any line that names it. Production, stock clerks and stock managers have two buttons there. The answer opens in a
-window, and nothing is changed by asking.
+Open the batch, from **Batches** or from any line that names it. Production, stock clerks, stock managers and quality managers have two buttons there. The
+answer opens in a window, and nothing is changed by asking.
 
 ### Where Did It Go
 
@@ -43,6 +43,10 @@ A customer brings back a panel of batch B. Press **What Is in It** on that batch
   **Opening Stock** or **Found**.
 - **Made without a Work Order: Nobody Recorded from What** lists goods that came in through a stock movement with the reason *made*. The way back ends there. Make such goods with a
   work order, and it goes on.
+
+### Blocked Batches
+
+When one of the batches on the list is [blocked](./erp_quality_blocked_batches.md), both windows begin with **These Are Blocked**: which one, since when, and why.
 
 ### What the Numbers Say
 

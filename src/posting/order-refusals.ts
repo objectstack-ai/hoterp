@@ -252,7 +252,7 @@ export const ORDER_REFUSALS = {
   NOTHING_TO_DELIVER: {
     message: 'Nothing on {{orders}} can be delivered now.',
     status: 409,
-    params: ['orders', 'drafts', 'quantity', 'item', 'warehouse', 'holders', 'goods', 'count'],
+    params: ['orders', 'drafts', 'quantity', 'item', 'warehouse', 'holders', 'goods', 'count', 'inspections', 'holds', 'batches'],
     reasons: {
       nothing_open: { message: 'Nothing on {{orders}} is open.' },
       not_on_hand: { message: 'Nothing on {{orders}} can be delivered now: what is open is not on hand.' },
@@ -262,6 +262,10 @@ export const ORDER_REFUSALS = {
       reserved: { message: '{{quantity}} {{item}} in {{warehouse}} is reserved for {{holders}}.' },
       // goods: 'DESK @ MAIN, OIL @ SHOP'
       missing: { message: 'Not on hand: {{goods}}.' },
+      // Rule 218 of docs/stages/06-quality/design.md
+      waiting: { message: '{{quantity}} {{item}} in {{warehouse}} wait for inspection: {{inspections}}.' },
+      held: { message: '{{quantity}} {{item}} in {{warehouse}} are held: {{holds}}.' },
+      blocked: { message: '{{quantity}} {{item}} in {{warehouse}} are of blocked batches: {{batches}}.' },
       // What had the goods gave them back before it could be named.
       changed: { message: 'The stock has just changed. Press again.' },
       with_goods: { message: 'The services on {{orders}} go with its goods, and those are still open.' },
@@ -356,6 +360,7 @@ export const ORDER_REFUSALS = {
     params: ['items', 'drafts', 'supplier'],
     reasons: {
       // All that was found, each once: refuseAll('NOTHING_TO_ORDER', found, {}, null). items: 'DESK @ MAIN, OIL @ SHOP'
+      planned: { message: 'Planned by need, so the plan says what to order: {{items}}. See Suggestions to Order.' },
       not_low: { message: 'Not low, so there is nothing to order: {{items}}.' },
       drafts: { message: 'These drafts already ask for {{items}}: {{drafts}}.' },
       // On lines of requests. items: 'RQ-000012 · 1 DESK, RQ-000012 · 3'

@@ -13,8 +13,13 @@ import type { PostingRow } from './posting.js';
 export interface Reserved {
   /** Sums of what is reserved, by `item|warehouse`. A place of which nothing is reserved is not in the Map. */
   reservedIn(places: Place[]): Promise<Map<string, number>>;
-  /** Sums of what is on hand over all batches that have not expired today, by `item|warehouse`. */
+  /**
+   * Sums of what can be used, by `item|warehouse`: what is on hand less what waits for inspection and what is held, over all batches that have not expired today and are
+   * not blocked (rule 204 of docs/stages/06-quality/design.md).
+   */
   usableIn(places: Place[], today: string): Promise<Map<string, number>>;
+  /** The same sums by themselves, of the same batches: on hand, and what of it waits for inspection and is held. */
+  goodStockIn(places: Place[], today: string): Promise<Map<string, { on_hand: number; waiting: number; held: number }>>;
   /** Every place of which something is reserved, with how much: `reservedIn` for whoever does not know the places. `where` narrows the lines. */
   reservedPlaces(where?: Record<string, unknown>): Promise<(Place & { reserved: number })[]>;
   /**
@@ -45,30 +50,45 @@ export interface Release extends Place {
 }
 
 /**
- * `reservedIn`, `usableIn` and `reservedPlaces` by themselves, for a body that only reads: what refuses a posting would have to be declared there too. It
+ * `reservedIn`, `usableIn`, `goodStockIn` and `reservedPlaces` by themselves, for a body that only reads: what refuses a posting would have to be declared there too. It
  * goes behind `QUANTITIES` and needs `inChunks`.
  */
 export const SUMS_BY_PLACE = `
 const placeOf = (row) => row.item + '|' + row.warehouse;
-const sumByPlace = async (object, field, unit, places, where) => {
+/** Several sums of the rows of each place, in the order of the fields. With "by" they are added up by that field first, and "counting" says which of these count. */
+const sumsByPlace = async (object, fields, unit, places, where, { by = [], counting = (rows) => rows } = {}) => {
   // As many at a time as the hourly check reads levels: each of its sums is one query for them, and with 100 it took a fifth longer.
-  const wanted = new Set(places.map(placeOf));
   const sums = new Map();
   const oneOf = (values) => ({ $in: [...new Set(values)] });
   for (const some of inChunks([...new Map(places.map((place) => [placeOf(place), place])).values()], 200)) {
+    const mine = new Set(some.map(placeOf)); // the answer also has an item of one place in the warehouse of another, which may be asked for in another round
     const rows = await ctx.api.object(object).aggregate({
       where: { item: oneOf(some.map(({ item }) => item)), warehouse: oneOf(some.map(({ warehouse }) => warehouse)), ...where },
-      groupBy: ['item', 'warehouse', unit], // one unit for each item; the platform adds no quantities without it
-      aggregations: [{ function: 'sum', field, alias: 'sum' }],
+      groupBy: ['item', 'warehouse', unit, ...by], // one unit for each item; the platform adds no quantities without it
+      aggregations: fields.map((field) => ({ function: 'sum', field, alias: 'sum_' + field })),
     });
-    for (const row of rows) if (wanted.has(placeOf(row))) sums.set(placeOf(row), whole(row.sum));
+    for (const row of await counting(rows.filter((row) => mine.has(placeOf(row))))) {
+      const before = sums.get(placeOf(row));
+      sums.set(placeOf(row), fields.map((field, i) => (before ? before[i] : 0) + whole(row['sum_' + field] || 0)));
+    }
   }
   return sums;
 };
+const sumByPlace = async (object, field, unit, places, where) => new Map([...(await sumsByPlace(object, [field], unit, places, where))].map(([place, [sum]]) => [place, sum]));
 const reservedIn = (places) => sumByPlace('erp_sales_order_line', 'reserved_quantity', 'base_unit', places, { reserved_quantity: { $gt: 0 } });
-const usableIn = (places, today) => sumByPlace('erp_stock_balance', 'on_hand', 'unit', places, {
-  on_hand: { $gt: 0 }, $or: [{ batch: null }, { batch: { expires_on: null } }, { batch: { expires_on: { $gte: today } } }],
-});
+// ⛔ No condition on what the batch says: for a job the platform may ask for the batches first, and that ends at a thousand.
+const goodStockIn = async (places, today) => new Map([...(await sumsByPlace('erp_stock_balance', ['on_hand', 'waiting', 'held'], 'unit', places, { on_hand: { $gt: 0 } }, {
+  by: ['batch'],
+  counting: async (rows) => {
+    const unusable = new Set();
+    for (const ids of inChunks([...new Set(rows.map((row) => row.batch).filter(Boolean))], 500)) {
+      const where = { id: { $in: ids }, $or: [{ blocked_since: { $ne: null } }, { expires_on: { $lt: today } }] };
+      for (const { id } of await ctx.api.object('erp_batch').find({ where, fields: ['id'], limit: 500 })) unusable.add(id);
+    }
+    return rows.filter((row) => !unusable.has(row.batch));
+  },
+}))].map(([place, [on_hand, waiting, held]]) => [place, { on_hand, waiting, held }]));
+const usableIn = async (places, today) => new Map([...(await goodStockIn(places, today))].map(([place, { on_hand, waiting, held }]) => [place, on_hand - waiting - held]));
 const reservedPlaces = async (where = {}) => (await ctx.api.object('erp_sales_order_line').aggregate({
   where: { reserved_quantity: { $gt: 0 }, ...where },
   groupBy: ['item', 'warehouse', 'base_unit'],
@@ -86,9 +106,12 @@ const freeIn = async (places, today, releases) => {
 };
 /** The orders that hold a place, in the order of rule 43, without what the posting itself gives back by order line. More than ten end with a sign. */
 const holdersOf = async ({ item, warehouse }, given) => {
-  const lines = await ctx.api.object('erp_sales_order_line').find({
-    where: { item, warehouse, reserved_quantity: { $gt: 0 } }, fields: ['id', 'line_number', 'sales_order', 'promised_on', 'reserved_quantity'], limit: 1000,
-  });
+  const lines = [];
+  for (let page; !page || page.length === 1000; lines.push(...page))
+    page = await ctx.api.object('erp_sales_order_line').find({
+      where: { item, warehouse, reserved_quantity: { $gt: 0 }, ...(page ? { id: { $gt: page[page.length - 1].id } } : {}) },
+      fields: ['id', 'line_number', 'sales_order', 'promised_on', 'reserved_quantity'], orderBy: [{ field: 'id', order: 'asc' }], limit: 1000,
+    });
   const holding = lines.filter((line) => whole(line.reserved_quantity) > (given.get(line.id) || 0));
   const numbers = [...new Set((await inTurn(holding)).map(({ order_number }) => order_number))];
   return [...numbers.slice(0, 10), ...(numbers.length > 10 ? ['…'] : [])].join(', ');
@@ -97,17 +120,18 @@ const refuseReserved = async ({ today, rows, releases }) => {
   // Nothing of what was bought for an order is given back until it turns out below that the posting needs it, also when nothing is looked at.
   const most = new Map(releases.filter(({ if_needed }) => if_needed).map((release) => [release, release.quantity]));
   for (const release of most.keys()) release.quantity = 0;
-  // A count and scrap say what is already so.
-  const asked = rows.filter(({ reason }) => reason !== 'count' && reason !== 'scrap');
-  if (!asked.some(({ quantity }) => quantity < 0)) return;
-  const batches = await byId('erp_batch', asked.map(({ batch }) => batch), ['expires_on']);
+  // A count and scrap say what is already so, and so does who puts goods aside: those stay where they are. What a line takes out of a hold nobody could use.
+  const asked = rows.filter(({ reason, quantity }) => reason !== 'count' && reason !== 'scrap' && quantity !== 0)
+    .map(({ quantity, waiting = 0, held = 0, ...row }) => ({ ...row, usable: whole(quantity) - whole(waiting) - whole(held) }));
+  if (!asked.some(({ usable }) => usable < 0)) return;
+  const batches = await byId('erp_batch', asked.map(({ batch }) => batch), ['expires_on', 'blocked_since']);
   const taken = new Map();
-  for (const { item, warehouse, batch, quantity } of asked) {
-    const expires_on = batch && batches.get(batch).expires_on;
-    if (expires_on && String(expires_on).slice(0, 10) < today) continue;
+  for (const { item, warehouse, batch, usable } of asked) {
+    const { expires_on, blocked_since } = (batch && batches.get(batch)) || {};
+    if (blocked_since || (expires_on && String(expires_on).slice(0, 10) < today)) continue;
     const key = placeOf({ item, warehouse });
     if (!taken.has(key)) taken.set(key, { item, warehouse, asked: 0 });
-    taken.get(key).asked -= whole(quantity);
+    taken.get(key).asked -= usable;
   }
   const places = [...taken.values()].filter((place) => place.asked > 0);
   if (!places.length) return;

@@ -1,0 +1,235 @@
+== old.mjs
+EX-01-01, 02
+  ok   1 [38,[50,-12]]
+Not enough DESK-A8AV in MAIN-A8AU: 40 asked, 38 on hand.
+  ok   2 ["NOT_ENOUGH_STOCK",38,"draft"]
+EX-01-03, 04
+  ok   3 ["NOT_ENOUGH_STOCK",10,100]
+Not enough DESK-A8AX in MAIN-A8AW: 11 asked, 10 on hand.
+  ok   4 refused "NOT_ENOUGH_STOCK"
+  ok   4 ["ok",0,[10,-6,-4]]
+EX-01-07
+  ok   two press Post {"ok":1,"ALREADY_POSTED":1}
+  ok   two press Post {"ALREADY_POSTED":1,"ok":1}
+  ok   two press Post {"ALREADY_POSTED":1,"ok":1}
+  ok   two press Post {"ok":1,"ALREADY_POSTED":1}
+  ok   two press Post {"ALREADY_POSTED":1,"ok":1}
+  ok   on hand 25
+EX-01-08
+  ok   650 650
+Line 1: 0.333 times 200 is 66.6, and SCREW-A8B2 is kept in whole numbers. Change the quantity or the unit.
+  ok   350 ["NOT_WHOLE",350]
+EX-01-09, 61
+  ok   11.355 11.355
+  ok   22.711 22.711
+  ok   0.001 0.001
+EX-01-10
+  ok   1 1
+  ok   0 0
+EX-01-11, 45, 12
+  ok   500 500
+  ok   45 reversal takes 400 ["ok",100]
+  ok   13 rows [12,8]
+  ok   45 transfer ["NOT_ENOUGH_STOCK",12,5]
+DESK-A8B9 has already moved in stock, so its base unit, its decimals and whether it is kept in batches cannot change any more.
+  ok   12 base_unit false
+DESK-A8B9 has already moved in stock, so its base unit, its decimals and whether it is kept in batches cannot change any more.
+  ok   12 decimals false
+DESK-A8B9 has already moved in stock, so its base unit, its decimals and whether it is kept in batches cannot change any more.
+  ok   12 batch_tracked false
+  ok   12 name true
+EX-01-14
+  ok   6 "NOT_ENOUGH_STOCK"
+A transfer needs two different warehouses. Both are MAIN-A8BA.
+  ok   same "SAME_WAREHOUSE"
+EX-01-15, 16
+  ok   no batch "BATCH_MISSING"
+  ok   6 of L1 "NOT_ENOUGH_STOCK"
+  ok   own use L1 "ok"
+  ok   own use L2 "BATCH_EXPIRED"
+  ok   scrap L2 "ok"
+  ok   transfer "ok"
+  ok   left [4,4,1]
+  ok   a batch on an item without false
+EX-01-17
+{"outcome":"filled","left":0}
+  ok   12 [["L2",4],["L1",5],["L3",3]]
+{"outcome":"partly","left":1}
+  ok   20 [["L2",4],["L1",5],["L3",10],["-",1]]
+  ok   no change 25
+EX-01-18, 19, 20
+  ok   T-4 "NOT_ENOUGH_STOCK_THEN"
+  ok   T-3 ["ok",17,17]
+Not enough DESK-A8BI in SHOP-A8BH on 2026-12-23: that day would end with -1.
+  ok   19 ["NOT_ENOUGH_STOCK_THEN",33]
+  ok   20 "DATE_IN_FUTURE"
+EX-01-22, 23, 60
+  ok   22 ["ok",50,"reversed","reversal",[50,-12,12]]
+SM-000070 has already been reversed. SM-000071 reverses another movement and cannot be reversed itself. Enter the movement again.
+  ok   again ["ALREADY_REVERSED","IS_A_REVERSAL"]
+  ok   23 ["NOT_ENOUGH_STOCK","posted"]
+  ok   60 ["ok",0]
+  ok   clerk reverses 403
+EX-01-24, 25, 30
+  ok   load "ok"
+  ok   in order of code ["DESK","GLUE","OIL","SCREW"]
+== old3.mjs
+EX-01-63, with seconds in place of hours
+  ok   63 [[90,7],[null,null],[100,-3],"ok",87]
+{"k":{"id":"798LAEC7L8VqTXlU","code":"SCREW BARCODE-BES5"},"q":{"id":"tAibmqxSBjYUGWhx","code":"SCREW PLAIN-BES6"},"w":"MAIN-BES7"}
+== old4.mjs
+EX-01-13
+  ok   12 and 8, two new rows [12,8,[-8,8,20]]
+EX-01-30
+  ok   88, row -2 ["ok",88,-2]
+EX-01-31, with seconds in place of an hour
+  ok   87, row -3 ["ok",87,-3]
+failures 0
+== new.mjs
+NEW-A
+  ok   receipt "ok"
+  ok   on hand 4.021
+  ok   rows [1.508,2.513]
+  ok   issue ["ok",2.821]
+  ok   reverse the receipt "NOT_ENOUGH_STOCK"
+Not enough VARNISH-BS2Q in MAIN-BS2P: 4.021 asked, 2.821 on hand.
+  ok   reverse the issue ["ok",4.021]
+  ok   reverse the receipt ["ok",0]
+  ok   rows [1.508,2.513,-1.2,1.2,-1.508,-2.513]
+NEW-B
+a Line 2: 3 times 7.5 is 22.5, and PADS-BS2R is kept in whole numbers. Change the quantity or the unit.
+  ok   a [false,0,0]
+b Line 2: 0.04 of ROPE-BS2S has more decimals than the 1 this item is kept in.
+  ok   b [false,0,0]
+c Line 2: 2.25 of ROPE-BS2S has more decimals than the 1 this item is kept in.
+  ok   c [false,0,0]
+d Line 2: 0.001 times 30.5 is less than the smallest quantity ROPE-BS2S is kept in.
+  ok   d [false,0,0]
+e {}
+  ok   e [true,61,30]
+NEW-C
+  ok   start [62,8]
+a Not enough OAKBOARD-BS2T in MAIN-BS2P on 2026-12-19: that day would end with -1.
+  ok   a [false,62,8]
+b {}
+  ok   b [true,15,8]
+c Not enough OAKBOARD-BS2T in SHOP-BS2P: 9 asked, 8 on hand.
+  ok   c [false,15,8]
+d {}
+  ok   d [true,15,0]
+e Not enough OAKBOARD-BS2T in MAIN-BS2P on 2026-12-19: that day would end with -5.
+  ok   e [false,15,0]
+f {}
+  ok   f [true,0,15]
+g Not enough OAKBOARD-BS2T in MAIN-BS2P: 84 asked, 0 on hand.
+  ok   g [false,0,15]
+  ok   end of D-8 [84,0]
+  ok   end of D-7 [37,0]
+  ok   end of D-6 [0,29]
+  ok   end of D-4 [0,0]
+  ok   end of D-2 [0,15]
+  ok   end of D0 [0,15]
+NEW-D
+  ok   receive P "ok"
+  ok   receive Q "ok"
+  ok   receive R "ok"
+  ok   receive S "ok"
+  ok   receive T "ok"
+  ok   transfer Q "ok"
+{"outcome":"partly","left":1}
+  ok   lines [[1,"Q",2.05],[2,"T",0.4],[3,"R",1.35],[4,"P",3.4],[5,"T",0.7],[6,"R",4.65],[7,"-",2.15]]
+  ok   post "BATCH_MISSING"
+Line 7: RESIN-BS2U is kept in batches. Choose the batch.
+  ok   post without line 7 "ok"
+  ok   left P Q R S T [0,0,0,9,0]
+sale today, clerk Line 1: batch S of RESIN-BS2U expired on 2026-12-24. After that day it can only be scrapped or returned to the supplier.
+  ok   sale today, clerk [false,9]
+sale today, manager Line 1: batch S of RESIN-BS2U expired on 2026-12-24. After that day it can only be scrapped or returned to the supplier.
+  ok   sale today, manager [false,9]
+returned, clerk {}
+  ok   returned, clerk [true,8]
+sale D-2, clerk Line 1: batch S of RESIN-BS2U expired on 2026-12-24. Only a stock manager still posts an issue of it that is dated back.
+  ok   sale D-2, clerk [false,8]
+sale D-2, manager {}
+  ok   sale D-2, manager [true,6]
+scrap, clerk Only a stock manager posts a movement with the reason Opening Stock, Found, Scrap or Other.
+  ok   scrap, clerk [false,6]
+scrap, manager {}
+  ok   scrap, manager [true,5.5]
+transfer, clerk {}
+  ok   transfer, clerk [true,4]
+  ok   SHOP 1.5
+failures 0
+== new2.mjs
+NEW-E
+  ok   open "ok"
+  ok   1 102
+work out {"success":true}
+  ok   2 differences [113,-5]
+  ok   2 post ["ok",97]
+  ok   2 ledger row [{"q":-5,"d":"2026-12-25","reason":"count"}]
+  ok   not marked false
+3 answer {"outcome":"count_again","count_again":"FILTER-CGQU @ MAIN-CGQT (SC-000007)"}
+  ok   3 [true,93,true]
+  ok   3 names the count true
+  ok   4 [true,91,true]
+  ok   5 ["ok",91,0,91,false,6]
+6 answer {"id":"6p5hrI7RmJLQJqAS","movement_number":"SM-000121","outcome":"count_again","count_again":"FILTER-CGQU @ MAIN-CGQT (SC-000008)"}
+  ok   6 [true,108,true,true]
+  ok   7 found 109
+Count again in MAIN-CGQT, because its stock was counted or corrected, or a late movement was entered, since: FILTER-CGQU.
+  ok   7 refused ["COUNT_AGAIN",true]
+  ok   7 ["ok",109,-18,91,false]
+rows [113,-17,6,-5,-4,-2,17,1,-18]
+NEW-F
+Count again in MAIN-CGQT, because more is missing than is still on hand: HINGE-CGQV.
+  ok   a [false,true,7]
+  ok   b first [26,-2]
+patch ok
+  ok   emptied [null,null]
+  ok   b present [35,-11]
+  ok   b post ["ok",26,-2,33]
+NEW-G
+  ok   count SHOP ["ok",3]
+  ok   transfer [46,17]
+  ok   count MAIN ["ok",45]
+{"id":"zHbbI1WxbzEogQi7","movement_number":"SM-000130","outcome":"count_again","count_again":"BRACKET-CGQX @ MAIN-CGQT (SC-000013)"}
+  ok   reversed [true,59,3,true,false]
+NEW-J
+  ok   40 at once [14,26,2]
+NEW-H
+  ok   close D-5 "ok"
+5 on D-5 Stock is closed through 2026-12-20, so nothing dated 2026-12-20 is posted. Use a later date, or ask a stock manager to reopen the period.
+  ok   5 on D-5 [false,70]
+5 on D-4 {}
+  ok   5 on D-4 [true,65]
+6 on D-7 {}
+  ok   6 on D-7 [true,59]
+6 on D-8 Stock is closed through 2026-12-17, so nothing dated 2026-12-17 is posted. Use a later date, or ask a stock manager to reopen the period.
+  ok   6 on D-8 [false,59]
+reverse dated D-12 Not enough TAPE-CGQZ in MAIN-CGQT: 70 asked, 59 on hand.
+  ok   reverse dated D-12 [false,59]
+reverse today Not enough TAPE-CGQZ in MAIN-CGQT: 70 asked, 59 on hand.
+  ok   reverse today [false,59]
+Stock can be closed through today at the latest.
+  ok   close tomorrow false
+failures 0
+== old2.mjs
+EX-01-05
+  ok   16 and 24 [16,24,2]
+EX-01-33
+  ok   posted "ok"
+  ok   issued "ok"
+  ok   370; 200, 400, 12; clerk no cost [370,200,400,12,false]
+EX-01-49
+  ok   late issue "ok"
+Count again in MAIN-DHBO, because its stock was counted or corrected, or a late movement was entered, since: DESK-DHBP.
+  ok   refused, 90 ["COUNT_AGAIN",90]
+EX-01-21
+Stock is closed through 2026-12-18, so nothing dated 2026-12-18 is posted. Use a later date, or ask a stock manager to reopen the period.
+  ok   21 [[false,true,true,false],2]
+EX-01-47
+Stock can be closed through today at the latest.
+Stock is closed through 2026-12-25, and these lines were counted by then and have a difference: DESK-DHBT. Count them again, or ask a stock manager to reopen the period.
+  ok   47 [false,"PERIOD_CLOSED","ok",9]
+failures 0

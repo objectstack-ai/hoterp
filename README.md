@@ -84,13 +84,14 @@ pnpm dev
 ```
 
 Open <http://localhost:4002/_console/>. The development server has loaded a demo company, *Maple Lane Furniture*, with two months of
-stock, purchases and sales behind it. Sign in as one of its people; the password is always `admin123`:
+stock, purchases, sales and production behind it. Sign in as one of its people; the password is always `admin123`:
 
 | Sign in as | Position | Try this |
 |---|---|---|
-| `marcus.reyes@example.com` | Stock clerk | Open **Movements** and post the transfer `SM-000045`: it is refused, because the chairs are not there yet. Post the receipt `SM-000044` first, then the transfer again |
+| `marcus.reyes@example.com` | Stock clerk | Open **Movements** and post the transfer `SM-000047`: it is refused, because the chairs are not there yet. Post the receipt `SM-000046` first, then the transfer again |
 | `dana.whitfield@example.com` | Stock manager | Open **Counts**, enter what you counted, and post the count |
 | `owen.castellano@example.com` | Sales | Open **Sales Orders**, choose the list **Drafts**, tick them all and press **Confirm**. Then look under **To Deliver** what is late |
+| `ingrid.solberg@example.com` | Quality manager | When the stock clerk has posted the receipt `SM-000045`, its oak panels wait under **To Inspect**. Open the inspection and press **Start**, **Fill In** and **Finish** |
 | `greta.lindholm@example.com` | Purchasing | Confirm the draft `PO-000013`, then press **Receive** on it: the draft receipt waits for the stock clerk |
 | `priya.nair@example.com` | Master data keeper | Open **Items** and import some of your own |
 | `admin@objectos.ai` | Administrator of the server | Open **Setup** and give someone a position |
@@ -132,11 +133,11 @@ docker compose up -d      # http://localhost:8080/_console/
 Then, before anything is posted:
 
 1. **Register at once.** Whoever registers first owns the installation, but holds no HotERP position yet.
-2. **Give yourself the positions.** Press **All apps** on the start page and open **Setup**. Under **Access & Sharing › Position
-   Holders** pick **HotERP Administrator**, press **Add holder**, tick your name and press **Confirm**.
+2. **Give yourself the positions.** Press **All apps** on the start page and open **Setup**. Under **Access & Sharing ›
+   Positions** open **HotERP Administrator**, choose the tab **Members**, press **Add members**, tick your name and press **Add**.
 3. **Bring in your colleagues.** Under **Users & Organization › Users** press **Create User** for each of them. Leave
-   the password empty: HotERP then makes one and shows it once. Then give them their positions, such as *Stock Clerk*, under **Position
-   Holders** as above.
+   the password empty: HotERP then makes one and shows it once. Then give them their positions, such as *Stock Clerk*, under **Positions**
+   as above.
 4. **Set the time zone** of your company in **Setup**, under **Company Settings › Language & Region**. While the environment
    variable `OS_LOCALIZATION_TIMEZONE` is set on the server, it is used instead, and that page does not let you choose a zone.
 5. **Bring your stock.** [Leaving Your Spreadsheet](src/docs/erp_stock_start.md) leads you from your lists to the first ordinary day.
@@ -158,7 +159,7 @@ claude mcp add --transport http hoterp http://localhost:4002/api/v1/mcp    # the
 
 | Stage | State |
 |---|---|
-| Stock | finished, comes with the first version |
+| Stock | finished and accepted, comes with the first version |
 | Purchasing and sales | built, being accepted, can be tried |
 | Receivables and payables, costs and margin | being built |
 | Production | main part built, can be tried |
@@ -167,8 +168,8 @@ claude mcp add --transport http hoterp http://localhost:4002/api/v1/mcp    # the
 | Equipment and maintenance | main part built, can be tried |
 
 The [roadmap](docs/ROADMAP.md) says what each stage contains and when it counts as done. General ledger, tax and payroll are left out
-on purpose: they stay in the software you already use for them, and HotERP will export to it. The screens are in
-English and Simplified Chinese, the demo company in English, and the manual in English and, for its first pages, Simplified Chinese.
+on purpose: they stay in the software you already use for them, and HotERP will export to it. The screens and
+the manual are in English and Simplified Chinese, the demo company in English.
 
 ## Change it
 
@@ -205,6 +206,8 @@ The last two need a PostgreSQL server: see [`test/kit`](test/kit/README.md).
   hard to understand. A real example with numbers helps most.
 - **Send a change.** Read [`AGENTS.md`](AGENTS.md) first: it holds the rules for people and AI agents alike. For anything larger than a
   repair, open an issue before you write it.
+- **Write the manual in both languages.** Each page of it stands in English and in Simplified Chinese, and a change changes both.
+  The Chinese terms are in [`words.ts`](src/translations/zh-Hans/words.ts).
 - ⚠️ **Do not copy from other ERP products**, neither code nor texts nor table layouts. `AGENTS.md` says what may be read, and by whom.
 
 ## License

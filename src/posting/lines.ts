@@ -2,14 +2,14 @@ import type { RefusalCode } from './refusals.js';
 
 /**
  * What the lines of every document that moves stock are checked for before anything is written: rules 1, 2, 10, 11, 15 and 16 of
- * docs/stages/01/design.md. The source text goes between the posting routine, whose functions it uses, and the action's own source.
+ * docs/stages/01/design.md, and rule 215 of docs/stages/06-quality/design.md. The source text goes between the posting routine, whose functions it uses, and the action's own source.
  * ⛔ Never copy it by hand.
  *
  * ```ts
  * body: postingBody(LINE_CHECKS + `
  *   …
  *   const lines = await linesToPost(Line, { stock_movement: id }, document);       // rule 10
- *   const checked = await checkLines(lines, { date, today, reason, issue: true }); // rules 1, 2, 11, 15, 16
+ *   const checked = await checkLines(lines, { date, today, reason, issue: true }); // rules 1, 2, 11, 15, 16, 215
  * `),
  * refusals: refusals(…, ...LINE_REFUSALS, ...POSTING_REFUSALS),
  * ```
@@ -22,7 +22,7 @@ export interface LineChecks {
   linesToPost(Line: unknown, where: Record<string, string>, document: string): Promise<LineToCheck[]>;
   /** Rule 15 of one line. `batch` is the record of the line's batch, if it has one. */
   checkBatch(line: LineToCheck, item: Record<string, unknown>, batch?: Record<string, unknown> | null): void;
-  /** Rules 11 (items), 15, 16, 1 and 2 of all lines. Answers what each line is of and its base quantity as its unit is today. */
+  /** Rules 11 (items), 15, 215, 16, 1 and 2 of all lines. Answers what each line is of and its base quantity as its unit is today. */
   checkLines(lines: LineToCheck[], document: DocumentOfLines): Promise<CheckedLine[]>;
 }
 
@@ -38,9 +38,9 @@ export interface LineToCheck {
 export interface DocumentOfLines {
   date: string;
   today: string;
-  /** One of the ledger's reasons. Rule 16 lets *scrap* and *returned to supplier* pass. */
+  /** One of the ledger's reasons. Rules 16 and 215 let *scrap* and *returned to supplier* pass. */
   reason: string;
-  /** Whether goods leave the company: rule 16 is about an issue and not about a transfer. */
+  /** Whether goods leave the company: rules 16 and 215 are about an issue and not about a transfer. */
   issue?: boolean;
   /** Whether an inactive item is refused, as rule 11 has it for a receipt. */
   activeItems?: boolean;
@@ -98,13 +98,15 @@ const checkLines = async (lines, { date, today, reason, issue, activeItems, mayB
   for (const some of inChunks([...new Set(inOtherUnits)], 100))
     for (const unit of await ctx.api.object('erp_item_unit').find({ where: { item: { $in: some } }, limit: 5000 })) units.set(unit.item + '|' + unit.unit, unit);
 
-  return lines.map((line) => {
+  const checked = [];
+  for (const line of lines) {
     const item = items.get(line.item);
     const batch = line.batch ? batches.get(line.batch) : null;
     if (activeItems && item.active === false) refuseLine(line, item, 'ITEM_INACTIVE');
     checkBatch(line, item, batch);
     const expires_on = batch && batch.expires_on && String(batch.expires_on).slice(0, 10);
-    if (issue && expires_on && today > expires_on && !['scrap', 'returned_to_supplier'].includes(reason)) {
+    if (issue && batch && batch.blocked_since && !LEAVES_UNUSED[reason]) await refuseBlocked({ line_number: line.line_number, item }, batch);
+    if (issue && expires_on && today > expires_on && !LEAVES_UNUSED[reason]) {
       const expired = { batch: batch.batch_number, expires_on };
       if (date > expires_on) refuseLine(line, item, 'BATCH_EXPIRED', expired);
       if (!callerMay('erp_post_correction')) refuseLine(line, item, 'BATCH_EXPIRED_SINCE', expired);
@@ -112,7 +114,8 @@ const checkLines = async (lines, { date, today, reason, issue, activeItems, mayB
     if (mayBeZero && !whole(line.quantity || 0) && mayBeZero(line)) return { line, item, batch, base_units_per_unit: 1, base_quantity: 0 };
     const { refusal, ...base } = baseQuantity(line, item, units.get(line.item + '|' + line.unit));
     if (refusal) throw refusal;
-    return { line, item, batch, ...base };
-  });
+    checked.push({ line, item, batch, ...base });
+  }
+  return checked;
 };
 `;
