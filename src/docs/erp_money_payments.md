@@ -56,7 +56,8 @@ What you tick must be of one customer and in one currency.
 What will not be paid any more is written off with a reason. Then the bill is closed, and the reason stays with it.
 
 - **While you enter the payment:** on the line of the bill, as **Written Off**.
-- **Later:** tick it under **Receivables** and press **Write Off**. This writes off all that is open on it.
+- **Later:** tick it under **Receivables** and press **Write Off**. This writes off all that is open on it, or the **Amount** that you type. With several ticked, leave the amount
+  empty: all that is open on each is written off.
 
 *Small Difference* and *Will Not Be Paid* are for an accounts manager.
 

@@ -194,6 +194,34 @@ describe('Payments', () => {
       }
     });
 
+    it('EX-03-168: a payment for a deposit and a bill comes back', async () => {
+      const order = await desks(1000);
+      const bill = await desk.owes({ amount: 300 });
+      const { id } = await desk.paid({
+        amount: 500, date: day(-9), lines: [{ order: order.id, amount: 200 }, { for: bill, amount: 290, written_off: 10, write_off_reason: 'early_payment_discount' }],
+      });
+      // By kind: the deposit, and the rest.
+      const itemsOf = async (document: string) => new Map((await desk.itemsOf(document)).map(({ id: item, kind, amount, open_amount }) => [Number(amount), { id: item as string, kind, open: Number(open_amount) }]));
+      const own = await itemsOf(id);
+      expect([await desk.open(bill), own.get(-200), own.get(-300)]).toMatchObject([0, { kind: 'deposit', open: -200 }, { kind: 'payment', open: -10 }]);
+
+      expect(await desk.reversePayment(id)).toMatchObject({ ok: true });
+      const [reversal] = await office.rows('erp_customer_payment', { reverses: id });
+      expect(reversal).toMatchObject({ status: 'reversal', kind: 'received', customer: office.idOf('NORTH') });
+      expect([Number(reversal.amount), String(reversal.payment_date).slice(0, 10)]).toEqual([500, day()]);
+      expect(await office.rows('erp_customer_payment_line', { customer_payment: reversal.id })).toEqual([]);
+      const back = await itemsOf(reversal.id);
+      expect([[...back.keys()].sort(), await desk.open(bill), await desk.balance('NORTH')]).toEqual([[200, 300], 300, 300]);
+      // Each of the two is matched with its own.
+      const matches = async (item: string) => (await office.rows('erp_receivable_entry', { receivable: item })).filter(({ kind }) => kind === 'matched').map(({ match_number }) => match_number);
+      const after = await itemsOf(id);
+      for (const amount of [200, 300]) {
+        expect([after.get(-amount)!.open, back.get(amount)!.open]).toEqual([0, 0]);
+        const [match] = await matches(back.get(amount)!.id);
+        expect(await matches(after.get(-amount)!.id)).toContain(match);
+      }
+    });
+
     it('EX-03-148: a payment and its deposit are matched', async () => {
       const order = await desks(1000);
       const bill = await desk.owes({ amount: 500 });

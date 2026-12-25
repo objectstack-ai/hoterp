@@ -278,9 +278,9 @@ export const STATEMENT = { label: '对账单', description: '一段时间内的�
 export const match = (party: string) => ({ label: '核销', description: `用同一${party}、同一币种中勾选的贷项单和收付款，抵销勾选的账单，先到期的在前。` });
 export const WRITE_OFF = {
   label: '冲减',
-  description: '把勾选项的未结金额在今天冲减。',
+  description: '把勾选项的未结金额在今天冲减。只勾选一项时，可以只冲减一部分。',
   submitText: '冲减',
-  params: { reason: { label: '冲减原因', helpText: '“小额差异”和“不再收付”只有财务主管可以使用。', options: WRITE_OFF_REASONS } },
+  params: { reason: { label: '冲减原因', helpText: '“小额差异”和“不再收付”只有财务主管可以使用。', options: WRITE_OFF_REASONS }, amount: { label: '金额', helpText: '留空就冲减全部未结金额。只勾选一项时才能填写金额，我们欠对方的款项也填大于零的数。' } },
 };
 export const UNDO = { label: '撤销', confirmText: '确定撤销？核销或冲减的金额从今天起重新变为未结。' };
 /** From a supplier's paper. */

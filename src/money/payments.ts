@@ -4,7 +4,7 @@ import { POSTING_REFUSALS, postingBody } from '../posting/posting.js';
 import { DECIMALS_OF } from '../posting/pricing.js';
 import { refusals, type RefusalCode } from '../posting/refusals.js';
 import { TICKED } from '../actions/ticked.js';
-import { AMOUNTS } from './amounts.js';
+import { AMOUNTS, TYPED_AMOUNTS } from './amounts.js';
 import { BEHIND } from './behind.js';
 import { MATCHING } from './matching.js';
 
@@ -274,7 +274,7 @@ return ctx.api.transaction(async () => {
 }, { require: true });
 `;
 
-/** Rule 64, for all that is still open on the ticked ones. */
+/** Rule 64: all that is still open on each of the ticked ones, or of a single one the amount that is typed. */
 const WRITE_OFF = `${TICKED}${ON_TICKED}
 may('erp_enter_money');
 if (FOR_MANAGER.includes(input.reason) && !callerMay('erp_manage_money')) throw { code: 'MONEY_FOR_MANAGER', reason: 'writing_off' };
@@ -282,7 +282,18 @@ const today = dayOf(new Date());
 return ctx.api.transaction(async () => {
   const books = await openBooks(ITEM, ticked);
   await refuseSettled('NOT_WRITTEN_OFF', books);
-  for (const item of books.items.values()) books.writeOff(item, Math.abs(books.openOn(item)), input.reason, today);
+  const items = [...books.items.values()];
+  const typed = input.amount ?? null;
+  if (typed !== null) {
+    if (items.length > 1) throw { code: 'NOT_WRITTEN_OFF', reason: 'one_amount' };
+    const [{ currency, source_document_number }] = items;
+    const open = books.openOn(items[0]);
+    refuseDecimals(typed, currency);
+    if (!(typed > 0)) throw { code: 'NOT_WRITTEN_OFF', reason: 'amount' };
+    if (typed > Math.abs(open))
+      throw { code: 'NOT_WRITTEN_OFF', reason: 'more_than_open', params: { item: source_document_number, amount: asText(typed, currency), open: asText(open, currency) } };
+  }
+  for (const item of items) books.writeOff(item, typed ?? Math.abs(books.openOn(item)), input.reason, today);
   await books.writeItems();
   await books.writeEntries();
   return {};
@@ -334,6 +345,6 @@ export const paymentButtons = (side: Side) => ({
   reverse: { body: withMatching(side, REVERSE), refusals: refusals(...SHARED, 'ALREADY_REVERSED', 'NOT_POSTED', 'IS_A_REVERSAL', 'REVERSED_TOO_EARLY') },
   propose: { body: withMatching(side, PROPOSE), refusals: refusals(...SHARED, 'ALREADY_POSTED', 'NOTHING_TO_PAY') },
   match: { body: withMatching(side, SETTLED + MATCH), refusals: refusals(...SHARED, 'NOT_MATCHED') },
-  writeOff: { body: withMatching(side, SETTLED + WRITE_OFF), refusals: refusals(...SHARED, 'MONEY_FOR_MANAGER', 'NOT_WRITTEN_OFF') },
+  writeOff: { body: withMatching(side, TYPED_AMOUNTS + SETTLED + WRITE_OFF), refusals: refusals(...SHARED, 'MONEY_FOR_MANAGER', 'AMOUNT_DECIMALS', 'NOT_WRITTEN_OFF') },
   undo: { body: withMatching(side, UNDO), refusals: refusals(...SHARED, 'MONEY_FOR_MANAGER', 'NOT_UNDONE') },
 });

@@ -121,9 +121,10 @@ for (const [screen, use, customer] of [['a computer', {}, 'NORTH'], ['a phone', 
       const dialog = page.getByRole('dialog');
       await dialog.getByRole('combobox').click();
       await page.getByRole('option', { name: 'Bank Charge' }).click();
+      await dialog.getByRole('spinbutton', { name: /^Amount/ }).fill('3');
       await shoot(page, 'write off');
       await dialog.getByRole('button', { name: /^(Write Off|Run)/ }).last().click();
-      await expect.poll(() => desk.open(other)).toBe(0);
+      await expect.poll(() => desk.open(other)).toBe(4);
 
       const [entry] = await desk.settledOn(bill);
       await goTo(page, `erp_receivable/record/${await desk.itemOf(bill)}`);

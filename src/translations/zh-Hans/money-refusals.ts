@@ -172,6 +172,9 @@ export const MONEY_REFUSALS = {
     reasons: {
       nothing_open: { message: '{{item}} 已没有未结金额。' },
       reversed: { message: '{{item}} 已冲销，或本身是冲销单据，不能冲减。' },
+      one_amount: { message: '勾选了多项时，金额必须留空，每一项的未结金额会全部冲减。只冲减一部分时，请只勾选一项。' },
+      amount: { message: '金额必须大于零。' },
+      more_than_open: { message: '{{item}} 的未结金额是 {{open}}，不能冲减 {{amount}}。' },
       more: MORE,
     },
   },

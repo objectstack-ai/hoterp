@@ -60,6 +60,28 @@ describe('What is open', () => {
       expect(await desk.open(first)).toBe(500);
     });
 
+    it('of one ticked item the amount that is typed, above zero also for what is owed to the customer (rule 64)', async () => {
+      const bill = await desk.owes({ amount: 100 });
+      const { id, number } = await desk.paid({ amount: 40 });
+      const [{ bill_number }] = await office.rows('erp_sales_bill', { id: bill });
+      const off = (documents: string[], amount?: number) => desk.writeOff(documents, 'bank_charge', 'accounts', amount);
+      expect(await off([bill], 12.5)).toMatchObject({ ok: true });
+      expect(await off([id], 15)).toMatchObject({ ok: true });
+      expect([await desk.open(bill), await desk.open(id)]).toEqual([87.5, -25]);
+
+      const refused = (reason: string) => ({ code: 'NOT_WRITTEN_OFF', message: reason });
+      expect(await off([bill], 87.51)).toMatchObject(refused(`87.51 is more than the 87.50 open on ${bill_number}.`));
+      expect(await off([id], 26)).toMatchObject(refused(`26.00 is more than the 25.00 open on ${number}.`));
+      for (const amount of [0, -5]) expect(await off([bill], amount)).toMatchObject(refused('The amount must be above zero.'));
+      expect(await off([bill], 1.005)).toMatchObject({ code: 'AMOUNT_DECIMALS', message: '1.005 has more than the 2 decimals of USD.' });
+      expect(await off([bill, id], 5)).toMatchObject({ code: 'NOT_WRITTEN_OFF', message: expect.stringContaining('leave the amount empty') });
+      expect([await desk.open(bill), await desk.open(id)]).toEqual([87.5, -25]);
+
+      expect(await off([bill], 87.5)).toMatchObject({ ok: true });
+      expect(await off([id])).toMatchObject({ ok: true });
+      expect([await desk.open(bill), await desk.open(id)]).toEqual([0, 0]);
+    });
+
     it('is refused where nothing is open', async () => {
       const [paid, open] = [await desk.owes({ amount: 5 }), await desk.owes({ amount: 6 })];
       await desk.paid({ amount: 5, lines: [{ for: paid, amount: 5 }] });

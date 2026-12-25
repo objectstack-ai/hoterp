@@ -85,7 +85,9 @@ export const paying = ({ call, rows, idOf, codeOf }: Room, bills: () => Named, o
       case 'match':
         return ticked('match', step.items, step.by);
       case 'write off':
-        return ticked('write_off', step.items.map(({ item }) => item), step.by, { reason: underscored(step.reason) });
+        return ticked('write_off', step.items.map(({ item }) => item), step.by, {
+          reason: underscored(step.reason), ...(step.items.length === 1 && step.items[0].amount ? { amount: Number(step.items[0].amount) } : {}),
+        });
       case 'undo': {
         const { side, ids } = matches.get(step.match)!;
         return press(SIDES[side].entry, `erp_undo_${SIDES[side].item}_entry`, ids[step.match % ids.length], step.by);

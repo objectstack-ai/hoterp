@@ -107,8 +107,8 @@ export const paymentActs: Acts = {
     return pay(step, stage);
   },
   async 'write off'(step, stage) {
-    // The button writes off all that is open.
-    for (const one of step.items) delete one.amount;
+    // An amount is typed for one item only (rule 64).
+    if (step.items.length > 1) for (const one of step.items) delete one.amount;
     return pay(step, stage);
   },
 };

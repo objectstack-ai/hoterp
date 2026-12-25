@@ -29,11 +29,14 @@ const writeOff = {
   ...onOpenItems,
   label: 'Write Off',
   icon: 'eraser',
-  description: 'What is still open on the ticked ones is written off today.',
+  description: 'What is still open on the ticked ones is written off today, or a part of it when one is ticked.',
   submitText: 'Write Off',
   params: [{
     name: 'reason', label: 'Why', type: 'select' as const, required: true, options: WRITE_OFF_REASONS,
     helpText: 'Small Difference and Will Not Be Paid are for the accounts manager.',
+  }, {
+    name: 'amount', label: 'Amount', type: 'number' as const,
+    helpText: 'Leave it empty for all that is open. Type an amount only when one is ticked, above zero also for what we owe.',
   }],
 };
 const undo = {

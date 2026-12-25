@@ -226,10 +226,13 @@ export const MONEY_REFUSALS = {
   NOT_WRITTEN_OFF: {
     message: 'Nothing was written off.',
     status: 409,
-    params: ['item', 'count'],
+    params: ['item', 'count', 'amount', 'open'],
     reasons: {
       nothing_open: { message: 'Nothing is open on {{item}} any more.' },
       reversed: { message: '{{item}} has been reversed, or reverses another document, so nothing of it is written off.' },
+      one_amount: { message: 'Several are ticked, so leave the amount empty: all that is open on each is written off. For a part, tick one.' },
+      amount: { message: 'The amount must be above zero.' },
+      more_than_open: { message: '{{amount}} is more than the {{open}} open on {{item}}.' },
       more: MORE,
     },
   },

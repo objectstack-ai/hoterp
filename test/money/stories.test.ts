@@ -139,8 +139,8 @@ describe('Stories of bills and payments come out as the second calculation has t
     for (const [i, step] of steps.entries()) {
       const pressed = PRESSED.has(step.do);
       if (step.do === 'next day') vi.setSystemTime(Date.parse(step.day));
-      // The button writes off all that is open.
-      if (step.do === 'write off') for (const one of step.items) delete one.amount;
+      // An amount is typed for one item only (rule 64).
+      if (step.do === 'write off' && step.items.length > 1) for (const one of step.items) delete one.amount;
       // Since then some matches of the story were not made, and those after them have other numbers.
       if (step.do === 'undo' && !model.money.matches().some(({ number }) => number === step.match)) {
         moments.push(Date.now());
