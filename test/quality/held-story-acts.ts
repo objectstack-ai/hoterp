@@ -37,16 +37,15 @@ export const holdActs: Acts = {
   },
   async decide({ hold, decision, how: { quantity, note, plan, replacement, supplier }, by }, stage) {
     const { room, documents } = stage;
-    const [{ source_object: from }] = await room.rows('erp_hold', { id: holdIdOf(hold) });
     const button = BUTTONS[decision as keyof typeof BUTTONS];
     const params = {
       ...(quantity === undefined ? {} : { quantity: Number(quantity) }), ...(note ? { note } : {}), ...(plan ? { plan: planIdOf(plan) } : {}),
-      // A story asks for a replacement of any goods, and the second calculation leaves it out where no order is. The app refuses it: test/quality/held-goods.test.ts.
-      ...(replacement && from === 'erp_purchase_receipt' ? { replacement } : {}), ...(supplier ? { supplier: await supplierIdOf(room, supplier) } : {}),
+      ...(replacement ? { replacement } : {}), ...(supplier ? { supplier: await supplierIdOf(room, supplier) } : {}),
     };
     const answer = await room.call(ROLES[by], 'POST', `/actions/erp_hold/${button.name}/${holdIdOf(hold)}`, { params });
     // Everything that is left is on drafts already. The app refuses it and names them, the second calculation answers that it made nothing.
-    if (answer.code === 'HOLD_HAS_LESS' && quantity === undefined) return { ok: true };
+    const isOnDrafts = answer.code === 'HOLD_HAS_LESS' || (answer.code === 'RECEIPT_LINE_HAS_LESS' && answer.message!.includes('are on these drafts already'));
+    if (isOnDrafts && quantity === undefined) return { ok: true };
     if (answer.ok && decision === 'Scrap') documents.set(nameFor(stage, hold), { id: answer.data.id, whole: true });
     if (answer.ok && decision === 'Return to Supplier') {
       const name = nameFor(stage, hold);
@@ -79,10 +78,20 @@ export const holdActs: Acts = {
     const original = await room.rows('erp_purchase_receipt_line', { purchase_receipt: documentOf(of).id });
     const there = await room.rows('erp_purchase_receipt_line', { purchase_receipt: documents.get(id)!.id });
     const head = { ...(date ? { receipt_date: date } : {}), ...(warehouse ? { warehouse: room.idOf(warehouse) } : {}) };
-    return saveLines(stage, step.by, 'erp_purchase_receipt_line', 'purchase_receipt', documents.get(id)!.id, head, lines.map(({ returns, quantity, unit, replacement = false }) => ({
-      line: there.find(({ returned_line }) => returned_line === original.find(({ line_number }) => line_number === returns)!.id)?.line_number,
+    // Good goods besides those of the hold: no screen of the app adds a line that names a receipt line, so it is put on the draft past the app.
+    const others = lines.filter(({ line }) => line === undefined).map(({ returns, quantity, unit }, i) => {
+      const from = original.find(({ line_number }) => line_number === returns)!;
+      return {
+        purchase_receipt: documents.get(id)!.id, line_number: Math.max(...there.map(({ line_number }) => line_number)) + i + 1, order_line: from.order_line, item: from.item,
+        batch: from.batch, base_unit: from.base_unit, returned_line: from.id, quantity: Number(quantity), unit: unit ? unitOf(unit) : from.base_unit, replacement_wanted: false,
+      };
+    });
+    const saved = await saveLines(stage, step.by, 'erp_purchase_receipt_line', 'purchase_receipt', documents.get(id)!.id, head, lines.filter(({ line }) => line !== undefined).map(({ line, quantity, unit, replacement = false }) => ({
+      line,
       values: { quantity: Number(quantity), ...(unit ? { unit: unitOf(unit) } : {}), replacement_wanted: replacement },
     })));
+    if (saved.ok) for (const values of others) await room.stack.seed('erp_purchase_receipt_line', [values]);
+    return saved;
   },
   // Goods come back by the reversal of their issue. The button is for pieces at an operation (part 6Q-2).
   'take back': async () => ({ ok: false }),
