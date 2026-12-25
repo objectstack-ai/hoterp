@@ -95,12 +95,12 @@ export function brokenInPlan(books: PlanBooks, plan: Plan): string[] {
       const [above, below] = [amount(one.quantity) * amount(quantity) * (100n * ONE + amount(waste)), amount(makes) * 100n * ONE];
       return ((above + below * step - 1n) / (below * step)) * step;
     }))));
-  /** Drafts of purchase orders eat up the request line that they name, however many there are. */
+  /** Drafts of purchase orders eat up the request line that they name, however many there are, but not one that brings nothing to any place. */
   const onDrafts = (item: string, place: string) => {
     const drafts = books.purchases.filter((one) => one.item === item && !one.confirmed);
     const free = sum(drafts.filter((one) => !one.request && placeOf(one.warehouse) === place).map(({ quantity }) => amount(quantity)));
     return free + sum(books.requests.filter((one) => one.item === item).map((line) => {
-      let left = amount(line.quantity);
+      let left = placeOf(line.warehouse) ? amount(line.quantity) : 0n;
       return sum(drafts.filter(({ request }) => request?.document === line.request && request.line === line.line).sort((a, b) => a.number - b.number || a.line - b.line).map(({ quantity, warehouse }) => {
         const beyond = amount(quantity) > left ? amount(quantity) - left : 0n;
         left -= amount(quantity) - beyond;

@@ -67,21 +67,24 @@ describe('Purchase requests with several people at once', () => {
   }, 180_000); // forty orders are made, confirmed and half of them received and closed before the race, which alone takes most of a minute
 
   it('EX-02-80 Withdraw and Order at the same moment', async () => {
+    // Which of the two comes first depends on how fast the machine is, so each round moves the start of Withdraw towards the moment at which the other one wins.
     const ends = new Set<string>();
-    // Whoever wins starts 10 ms later the next time, so the two meet, however long each takes on this machine.
-    let late = 0;
+    let [ahead, step] = [0, 80];
+    let last: boolean | undefined;
     for (let round = 0; round < 12 || (ends.size < 2 && round < 40); round++) {
       const item = await newItem();
       const { id, lines } = await room.requested([[item, 10]], askers[0]);
       const [withdrawn, ordered] = await allAtOnce([askers[0], buyers[0]], async (user, i) => {
-        await after(Math.max(i ? -late : late, 0));
+        await after(Math.max(0, i ? -ahead : ahead));
         return i ? room.order(lines, 'MILL', user) : room.ask('withdraw', id, {}, user);
       });
       expect([withdrawn.ok, ordered.ok].sort()).toEqual([false, true]);
       if (ordered.ok) expect([withdrawn.code, await room.status(id), await askedFor(item)]).toEqual(['REQUEST_IS_ORDERED', 'submitted', [10]]);
       else expect([ordered.code, await room.status(id), await askedFor(item)]).toEqual(['NOTHING_TO_ORDER', 'draft', []]);
       ends.add(ordered.ok ? 'ordered' : 'withdrawn');
-      late += ordered.ok ? -10 : 10;
+      if (last === !ordered.ok) step = Math.max(10, step / 2);
+      last = ordered.ok;
+      ahead += ordered.ok ? -step : step;
     }
     expect([...ends].sort()).toEqual(['ordered', 'withdrawn']);
   });
