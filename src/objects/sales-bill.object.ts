@@ -20,5 +20,5 @@ export const SalesBill = ObjectSchema.create({
     reference: { type: 'text', label: 'Reference', maxLength: 100, inlineHelpText: "The customer's order number, for example. On an opening bill, its number in the old system." },
     ...billFields('sales'),
   },
-  indexes: [{ fields: ['status', 'bill_date'] }, { fields: ['customer', 'status'] }],
+  indexes: [{ fields: ['status', 'bill_date'] }, { fields: ['customer', 'status'] }, { fields: ['posted_at'] }],
 });

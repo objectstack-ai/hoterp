@@ -5,7 +5,7 @@ import { dayText } from '../days.js';
 import { companyCurrency } from '../exchange-rates.js';
 import { inPages, mixed } from '../pages.js';
 import { valueItem, type ValueItem } from './average.js';
-import { workOutMargins } from './margins.js';
+import { ALL, workOutMargins } from './margins.js';
 import { holdBehind } from './holding.js';
 import { moment, rowsBy } from './reading.js';
 import { valueMovementLines, valueOrderLines } from './value-rows.js';
@@ -46,8 +46,8 @@ export const workOutCostsAgain = (ctx: JobContext) => workOutCostsWith(ctx, valu
 export const workOutCostsWith = async (ctx: JobContext, value: ValueItem, { before = 2 * MINUTE, again = false } = {}) => {
   const until = Date.now() + 8 * MINUTE;
   const failure = await valueItems(ctx, { value, before, again, until });
-  await workOutMargins(ctx, until);
-  if (failure) throw failure;
+  const other = await workOutMargins(ctx, until, before);
+  if (failure ?? other) throw failure ?? other;
 };
 
 /** When something about each of these items was posted last: a movement, or what a price, a bill or an added cost changed. What the job itself wrote does not count. */
@@ -106,13 +106,16 @@ const valueOne = async (ctx: Ctx, value: ValueItem, { id, item, valued_through }
   const Costs = ctx.api.object('erp_item_cost');
   // Whoever writes this row first values the item, and the other one waits here and then finds that it is done.
   if ((await Costs.update({ item }, { multi: true, where: { id, valued_through: valued_through ?? null } })) !== 1) return;
-  const { organization_id } = (await Costs.findOne({ where: { id }, fields: ['id', 'organization_id'] }))!;
+  const { organization_id, cost_missing, margins_from } = (await Costs.findOne({ where: { id }, fields: ['id', 'organization_id', 'cost_missing', 'margins_from'] }))!;
   // Whatever is posted from now on may or may not be read below: so it is new for the next run.
   const now = new Date().toISOString();
-  const from = valued_through ? await firstNewDay(ctx, item, new Date(moment(valued_through) - before).toISOString()) : null;
+  const since = valued_through ? new Date(moment(valued_through) - before).toISOString() : null;
+  const from = since ? await firstNewDay(ctx, item, since) : null;
   const figures = await value(ctx, { item, from, organization_id });
   const waits = figures.cost_missing && (await ordersWithoutCost(ctx, await cameWithoutPrice(ctx, item))).length > 0;
-  await Costs.update({ ...figures, valued_through: waits ? null : now }, { multi: true, where: { id } });
+  // What is new for the margins of the item. All of it, when it is valued for the first time and when its cost was missing or is now: then they say so.
+  const all = !since || Boolean(cost_missing) !== figures.cost_missing;
+  await Costs.update({ ...figures, valued_through: waits ? null : now, margins_from: all ? ALL : margins_from ?? since }, { multi: true, where: { id } });
 };
 
 /** The first day on which something counts that was posted after that moment. */

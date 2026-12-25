@@ -39,6 +39,8 @@ export const ItemCost = ObjectSchema.create({
     // The day on which the first of them came in: what is new later cannot have changed whether its cost is missing.
     missing_since: { type: 'date', label: 'Missing Since', hidden: true },
     valued_through: { type: 'datetime', label: 'Valued Through', inlineHelpText: 'Everything that was posted before is in these figures.' },
+    // Since when what was posted about the item is not in its margins yet. Empty when all of it is.
+    margins_from: { type: 'datetime', label: 'Margins From', hidden: true },
   },
-  indexes: [{ fields: ['item'], unique: 'organization' }, { fields: ['cost_missing'] }, { fields: ['valued_through'] }],
+  indexes: [{ fields: ['item'], unique: 'organization' }, { fields: ['cost_missing'] }, { fields: ['valued_through'] }, { fields: ['margins_from'] }],
 });

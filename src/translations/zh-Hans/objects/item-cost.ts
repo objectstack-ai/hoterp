@@ -18,6 +18,7 @@ export const erp_item_cost: ObjectTranslationData = {
     cost_missing: { label: '缺少成本', help: '其中有货物入库时没有成本。' },
     missing_since: { label: '缺少成本起始日期' },
     valued_through: { label: '成本计算至', help: '在此之前过账的内容都已计入。' },
+    margins_from: { label: '毛利重算起点' },
   },
   _views: {
     default: { label: '全部物料', emptyState: { title: '还没有成本', message: '货物入库后，系统会自动算出物料的成本。' } },
