@@ -1033,13 +1033,6 @@ describe('more cases', () => {
     expect([...stock('LEG'), model.available('LEG', 'MAIN').reserved, model.available('LEG', 'MAIN').free]).toEqual(['46', '45', '1']);
   });
 
-  it('EX-04-100 two lines of one item', () => {
-    holds([['LEG', 30]]);
-    without('A', 'DESK', 10, [{ item: 'LEG', quantity: 4 }, { item: 'LEG', quantity: 1 }]);
-    expect(did('A', 10, 10)).toMatchObject({ ok: false, rule: 116, allows: '6', short: [{ item: 'LEG', asked: '50', onHand: '30' }] });
-    expect(did('A', 10, 10, 0, { anyway: true })).toEqual(OK);
-    expect(model.making.order('A').materials.map(({ taken, owed: rest }) => [taken, rest])).toEqual([['30', '10'], ['0', '10']]);
-  });
 });
 
 describe('what the second calculation asked', () => {

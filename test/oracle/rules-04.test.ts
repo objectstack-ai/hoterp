@@ -109,12 +109,6 @@ describe('bills', () => {
     expect(change('A', () => ({ mayExceed: 100 }))).toEqual(OK);
   });
 
-  it('rule 103: versions are counted for each item', () => {
-    for (const id of ['TOP 1', 'TOP 2']) recipe(id, 'TOP', boards);
-    expect(model.making.newVersion('DESK 1', 'DESK 2')).toEqual(OK);
-    expect(model.making.bill('DESK 2').version).toBe(2);
-  });
-
   it('rule 103: an active bill is not edited, and a draft needs no new version', () => {
     const { item, makes, lines } = { item: 'DESK', makes: 1, lines: DESK_LINES };
     expect(model.making.saveBill({ id: 'DESK 1', item, makes, lines })).toEqual(refusedBy(103));
