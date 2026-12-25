@@ -295,21 +295,29 @@ export const HeldGoodsScrap = defineAction({
   ...decision,
 });
 
+/** Whether an order can be open again by them. What a parameter shows does not know the record, only what the dialog reads (`preflight`). */
+const RECEIVED = "(has(preflight.source_object) && preflight.source_object == 'erp_purchase_receipt')";
+
 export const HeldGoodsReturnToSupplier = defineAction({
   name: 'erp_held_goods_return_to_supplier',
   label: 'Return to Supplier',
   icon: 'undo-2',
   order: 5,
   description: 'Makes a draft. The goods are held until it is posted.',
+  preflight: {
+    read: { url: '/api/v1/data/erp_hold/${ctx.recordId}' },
+    path: 'record',
+    fields: [{ path: 'left_quantity', label: 'Left', format: 'text' }, { path: 'source_document_number', label: 'Came With', format: 'text' }],
+  },
   params: [
     { ...quantity, helpText: 'In the base unit. Leave empty for all that is left and not on a draft yet.' },
     {
       name: 'supplier', label: 'Supplier', type: 'lookup', reference: 'erp_supplier', helpText: 'Leave empty for the supplier they came from.',
-      visible: P`record.source_object != 'erp_purchase_receipt'`,
+      visible: P`!${RECEIVED}`,
     },
     {
       name: 'replacement', label: 'A Replacement Is Wanted', type: 'boolean', defaultValue: false, helpText: 'The goods are open on the order again.',
-      visible: P`record.source_object == 'erp_purchase_receipt'`,
+      visible: P`${RECEIVED}`,
     },
     note,
   ],

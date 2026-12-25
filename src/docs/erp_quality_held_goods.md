@@ -6,4 +6,80 @@ order: 3
 
 # Held Goods
 
-This part of HotERP is being built. Its manual page comes with it.
+Goods that are not OK are **held**: they are still on hand, but nobody can issue, deliver, transfer or reserve them until a quality manager has decided
+what becomes of them. **Quality › Held Goods** lists what is not decided yet, the oldest first.
+
+Goods are held in two ways:
+
+- An inspection is finished with a rejected quantity: see [inspecting goods](./erp_quality_inspections.md).
+- Somebody finds broken goods on the shelf and puts them aside.
+
+## Putting Goods Aside
+
+Stock clerks, stock managers, inspectors, quality managers and whoever fetches materials can do this, also on a phone in the warehouse.
+
+1. Open **On Hand** and the row of the item, in the right warehouse and batch.
+2. Press **Hold Goods**. Enter the quantity and the reason, and say what is wrong. Pictures help whoever decides.
+3. Press **Hold**. Then press **Print Label** on the held goods and put the label on them, so that everybody sees it.
+
+You can hold no more than what is **Usable Here**. Goods that are reserved for an order can be held all the same: they are broken, whoever wants them. The
+answer says when more is reserved in this warehouse now than can be used. No order loses its reservation by itself, so look at **Reserved beyond Stock**
+and decide which order waits.
+
+## Deciding
+
+Only a quality manager decides. Open the held goods and press the button for what becomes of them:
+
+| Button | What happens to the goods |
+|---|---|
+| **Good after All** | They were right. They can be used at once, and no longer count as not OK. |
+| **Use as Is** | They are not right, but good enough. They can be used at once. Say why. |
+| **Inspect Again** | They were repaired or sorted. They wait for a new inspection, by the plan of the first one or another that you choose. |
+| **Scrap** | They leave the stock at once. HotERP posts an issue with the reason **Scrap**, dated today. |
+| **Return to Supplier** | You get the draft of a return. They stay held until it is posted. |
+
+Leave **Quantity** empty to decide about all that is left, or enter a part. Of 20 panels you can use 4 as they are, scrap 3 and return 13. **Left** says
+what is still to be decided, and the tab **Decisions** who decided what. When nothing is left, the status becomes **Decided**.
+
+- **Goods bought for a sales order** are reserved for it as soon as they are **Good after All** or used **as is**, as far as the order still needs them.
+- **Not OK in the End** is what was held less what was good after all. It is what counts against the supplier.
+- **Cause** and **What We Change** can be written at any time with **Edit**, also when everything is decided.
+- Nothing is decided by itself, however long the goods are held.
+
+## Returning Goods to the Supplier
+
+**Return to Supplier** makes a draft and opens it:
+
+- **The goods came for a purchase order.** The draft is a return of their receipt. Tick **A Replacement Is Wanted** if others are to follow: the goods are
+  then open on the order again when the return is posted. If the order is closed, HotERP makes the draft without a replacement and says so.
+- **Any other goods.** The draft is a stock movement with the reason **Returned to Supplier**. Leave **Supplier** empty for the one they came from. Choose
+  one if none is known.
+
+**Print Complaint** on the held goods makes the letter that goes with them.
+
+A stock clerk or a stock manager posts the draft when the goods are on the van. Until then they are held, and the draft can be deleted. Do only five of
+eight fit in? Lower the quantity on the line and post. The other three stay held, and **Return to Supplier** makes a draft for them when you press it again.
+
+The line on the draft belongs to the held goods. So its item and batch stay, its quantity can only be lowered, and the document keeps its type, its reason
+and its warehouse. The date, the note and lines for other goods can be changed as usual.
+
+## When Something Was Wrong
+
+- **A return or a scrapping that did not happen.** A stock manager presses **Reverse** on the document that the tab **Decisions** names. The goods are held
+  again, and the decision is marked **Taken Back**.
+- **The whole receipt was wrong.** Reverse the receipt. Its inspections and held goods are cancelled with it. If some of the held goods were scrapped or
+  returned already, HotERP names that document: reverse it first.
+- **Good after All** and **Use as Is** are not taken back. If the goods turn out to be bad after all, press **Hold Goods** on them again.
+
+## Messages
+
+| Message | What to do |
+|---|---|
+| **Only … are left on …** | Somebody else has decided meanwhile, or the quantity is too high. Enter less. |
+| **… of them are on these drafts already** | Drafts of a return have these goods. Post or delete the drafts that are named, or enter less. |
+| **Nothing is left on …** | Everything is decided. The tab **Decisions** says how. |
+| **… is cancelled, because the document its goods came with was reversed** | There is nothing to decide any more. Delete a draft that still names these goods. |
+| **… was made by hand. Choose the plan …** | Goods that somebody put aside have no plan yet. Choose one under **Inspect Again**. |
+| **Choose the supplier who gets the goods back** | HotERP does not know where the goods came from. Choose a supplier. |
+| **Not enough … of them are held** | The goods are there, but held. Ask the person the message names. |
+| **… has taken goods from … Reverse it first** | Reverse the document that is named, then the receipt. |

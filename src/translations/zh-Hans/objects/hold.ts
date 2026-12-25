@@ -72,6 +72,7 @@ export const erp_hold: ObjectTranslationData = {
       description: '生成一张草稿。过账之前，货物仍然扣留。',
       submitText,
       successMessage: '草稿 {{ result.document_number }} 已生成。',
+      preflight: { fields: { left_quantity: '剩余', source_document_number: '来源单据' } },
       outcomeMessages: { without_replacement: '草稿 {{ result.document_number }} 已生成。因为 {{ result.order }} 已关闭，所以不要求补货。' },
       params: {
         quantity: { ...quantity, helpText: '按基本单位填写。留空表示剩余且还没有在草稿中的全部数量。' },
