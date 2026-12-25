@@ -84,7 +84,6 @@ export const QUALITY_REFUSALS = {
     message: '{{hold}} 只剩 {{left}} {{item}}。',
     reasons: { drafts: { message: '{{hold}} 还剩 {{left}} {{item}}，其中 {{drafted}} 已在这些草稿中：{{drafts}}。' } },
   },
-  DECISION_WITHOUT_NOTE: { message: '请说明 {{hold}} 的货物为什么让步接收。' },
   INSPECTION_PLAN_MISSING: { message: '{{hold}} 是手工扣留的。请选择重新检验使用的方案。' },
   SUPPLIER_MISSING: { message: '{{hold}} 没有供应商，请选择货物退回给哪个供应商。' },
   REPLACEMENT_NOT_POSSIBLE: { message: '{{hold}} 的货物不是由采购订单的收货单带来的，不能要求补货。' },
@@ -92,8 +91,9 @@ export const QUALITY_REFUSALS = {
   HELD_LINE_STAYS: {
     message: '第 {{line}} 行的货物来自 {{hold}}，物料、批次和单据不能修改。如果有误，请删除这一行。',
     reasons: {
-      raised: { message: '第 {{line}} 行从 {{hold}} 取 {{quantity}} {{item}}，数量只能减少。如需处理更多，请在 {{hold}} 上操作。' },
+      raised: { message: '第 {{line}} 行从 {{hold}} 取 {{quantity}} {{item}}，数量只能减少。如需退回更多，请删除这一行，再到 {{hold}} 上点“退回供应商”。' },
       document: { message: '第 {{line}} 行的货物来自 {{hold}}，单据的类型、原因和仓库不能修改。' },
+      supplier: { message: '第 {{line}} 行把 {{hold}} 的货物退给供应商，可以换成另一个供应商，但不能留空。' },
     },
   },
   HELD_GOODS_GONE: {

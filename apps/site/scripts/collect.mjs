@@ -144,6 +144,7 @@ const pair = (path, english, beside, noticed = false) => {
   publish(path, english, chinese && warn(chinese, noticed && chineseNotice));
 };
 
+// ⚠️ The sections named here stand in scripts/check-chinese-pages.sh too, which asks for the Chinese of a changed one.
 page('start', 'try', 'Try the Demo Company', 'Start HotERP on your own computer, with a furniture maker’s stock in it.', section('Try it'));
 page('run', 'install', 'Install', 'Run HotERP for your company with Docker and PostgreSQL.', quoted + section('Install it for your company'));
 if (/<(p|img)[ >]/.test(pictures(section('What works today')))) fail('README.md, "What works today": HTML that the site would leave out');

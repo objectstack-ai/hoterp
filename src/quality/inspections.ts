@@ -130,7 +130,7 @@ const missingOn = (rows, rejected, all, { reason, what_is_wrong, pictures }) => 
 };
 const finish = async (seen, { rejected = 0, reason, what_is_wrong, pictures } = {}, only) => {
   const given = await picturesAsked(pictures);
-  // What was bought for a sales order is reserved for it as soon as it can be used.
+  // What was bought for a sales order or a work order is reserved for it as soon as it can be used.
   const promised = await promisedTo(seen);
   await createMissingBalances([], promised.locks);
   return ctx.api.transaction(async () => {

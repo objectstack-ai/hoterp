@@ -5,6 +5,8 @@ import { ISSUE_REASONS, OTHER_REASON, RECEIPT_REASONS } from '../objects/stock-r
 import { LINE_CHECKS, LINE_REFUSALS } from '../posting/lines.js';
 import { POSTING_REFUSALS, postingBody } from '../posting/posting.js';
 import { refusals } from '../posting/refusals.js';
+import { HELD_LINES } from '../quality/held.js';
+import { QUALITY_LOCKS } from '../quality/locks.js';
 import { MAKE_INSPECTIONS } from '../quality/inspecting.js';
 import { toInspectMessages, WHAT_IS_INSPECTED } from '../quality/what-is-inspected.js';
 
@@ -58,11 +60,13 @@ const read = async () => {
       item: line.item, batch: line.batch, unit: item.base_unit, date, reason: type === 'transfer' ? 'transfer' : reason,
       source: { object: 'erp_stock_movement', record: id, line: line.id, line_number: line.line_number, document_number: document },
     };
-    if (from) rows.push({ ...row, warehouse: from, quantity: -base_quantity });
+    if (from) rows.push({ ...row, warehouse: from, quantity: -base_quantity, held: line.hold ? -base_quantity : 0 });
     if (to) rows.push({ ...row, warehouse: to, quantity: base_quantity, ...waitsBy(plans, line.item, base_quantity) });
   }
   const inspections = inspectionsOf(rows, plans, movement);
-  return { today, date, machine: movement.equipment, lines, rows, inspections, unused: unusedOn(movement).filter((field) => movement[field] != null) };
+  // Rule 214: what *Return to Supplier* made.
+  const heldFrom = { stays: type === 'issue' && reason === 'returned_to_supplier', warehouse: from };
+  return { movement, today, date, machine: movement.equipment, lines, rows, heldFrom, inspections, unused: unusedOn(movement).filter((field) => movement[field] != null) };
 };
 
 // Goods that come in may need a balance row. What goes out of a batch may need the lock row of its item, when the batch came in before there were such
@@ -83,8 +87,15 @@ return ctx.api.transaction(async () => {
     const movement = await Movement.findOne({ where: { id } });
     throw movement ? { code: 'ALREADY_POSTED', params: { document: movement.movement_number } } : { code: 'DOCUMENT_NOT_FOUND' };
   }
-  const { today, date, machine, lines, rows, inspections, unused } = await read();
-  const overtaken = await postRows({ today, date, rows, check: () => makeInspections(inspections) });
+  const { movement, today, date, machine, lines, rows, heldFrom, inspections, unused } = await read();
+  const taken = await takeHeldLines(lines, heldFrom);
+  const overtaken = await postRows({ today, date, rows, check: async () => {
+    await decideLines(taken, {
+      decision: 'return_to_supplier', decided_on: date, note: movement.note,
+      document_object: 'erp_stock_movement', document_record: id, document_number: movement.movement_number,
+    });
+    await makeInspections(inspections);
+  } });
   if (unused.length) await Movement.update({ id, ...Object.fromEntries(unused.map((field) => [field, null])) });
   // The line hook has computed them as the line was saved. Only a unit that holds something else by now makes a difference (rule 3).
   for (const { line, base_units_per_unit, base_quantity } of lines)
@@ -129,8 +140,11 @@ export const PostMovement = defineAction({
     'WAREHOUSE_MISSING',
     'ALREADY_POSTED',
     'SAME_WAREHOUSE',
+    'DOCUMENT_BUSY',
+    'HELD_LINE_STAYS',
+    'HELD_GOODS_GONE',
     ...LINE_REFUSALS,
     ...POSTING_REFUSALS,
   ),
-  body: postingBody(LINE_CHECKS + MAKE_INSPECTIONS + WHAT_IS_INSPECTED + POST),
+  body: postingBody(LINE_CHECKS + QUALITY_LOCKS + HELD_LINES + MAKE_INSPECTIONS + WHAT_IS_INSPECTED + POST),
 });

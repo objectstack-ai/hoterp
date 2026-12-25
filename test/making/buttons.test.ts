@@ -29,6 +29,7 @@ describe('The buttons of production', () => {
     }
     const [work_order, operation] = [records.erp_work_order.released, records.erp_work_order_operation.released];
     const material = await seed('erp_work_order_material', { work_order, item: LEG, base_quantity: 4 });
+    records.erp_work_order_material = { released: material };
     for (const status of ['draft', 'posted']) {
       records.erp_material_issue[status] = await seed('erp_material_issue', { work_order, warehouse: MAIN, status });
       await seed('erp_material_issue_line', { material_issue: records.erp_material_issue[status], material, item: LEG, quantity: 1 });

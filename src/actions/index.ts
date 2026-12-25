@@ -40,7 +40,7 @@ export { PrintJobSheet, PrintMaterialList } from './print-work-order.action.js';
 export { PostProductionReport, ReportOperation, ReverseProductionReport, StartOperation, StopWork } from './production-reports.action.js';
 export { CheckMaterials, ShortMaterials } from './short-materials.action.js';
 export {
-  CancelWorkOrder, ChangeWorkOrderDates, CopyWorkOrder, FinishWorkOrder, LoadBill, ReleaseWorkOrder, ReopenWorkOrder,
+  CancelWorkOrder, ChangeWorkOrderDates, CopyWorkOrder, FinishWorkOrder, FreeMaterialLines, FreeMaterials, LoadBill, ReleaseWorkOrder, ReopenWorkOrder, ReserveMaterials,
 } from './work-orders.action.js';
 export { AskForMaintenanceParts } from './ask-for-maintenance-parts.action.js';
 export { CancelMaintenance } from './cancel-maintenance.action.js';
@@ -54,6 +54,10 @@ export { PrintMaintenanceJob } from './print-maintenance-job.action.js';
 export { ReopenMaintenance } from './reopen-maintenance.action.js';
 export { ReportMaintenanceFault } from './report-maintenance-fault.action.js';
 export { StartMaintenance } from './start-maintenance.action.js';
+export { MakeSuggestions, OrderSuggestions, RequestSuggestions } from './accept-suggestions.action.js';
+export { CalculatePlan, CalculatePlanAgain } from './calculate-plan.action.js';
+export { PlanOfItem } from './plan-of-item.action.js';
+export { SeePlanMessages } from './see-plan-messages.action.js';
 export { AcceptInspections, ChooseInspectionPlan, FillInInspection, FinishInspection, InspectGoods, SplitInspection, StartInspection } from './inspections.action.js';
 export {
   HeldGoodsGoodAfterAll, HeldGoodsInspectAgain, HeldGoodsReturnToSupplier, HeldGoodsScrap, HeldGoodsUseAsIs, HoldGoods,

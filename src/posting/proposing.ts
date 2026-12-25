@@ -253,10 +253,8 @@ const proposeDrafts = async (ids) => {
   const place = (line) => (line.warehouse ? placeOf(line) : '');
   const wants = new Set(leftOut.filter(({ why }) => why === 'held').map(({ line }) => place(line)));
   const reservations = new Map([...wants].map((key) => [key, []]));
-  for (const some of inChunks([...new Set([...wants].map((key) => key.split('|')[0]))], 100))
-    for (const line of await allOf(SIDE.order + '_line', { item: { $in: some }, reserved_quantity: { $gt: 0 } }, ['item', 'warehouse', 'reserved_quantity', SIDE.of]))
-      if (reservations.has(place(line))) reservations.get(place(line)).push(line);
-  const holders = await byId(SIDE.order, [...reservations.values()].flat().map((line) => line[SIDE.of]), ['order_number']);
+  // Materials of work orders among them.
+  for (const line of await inTurn(await holdingIn([...wants].map((key) => ({ item: key.split('|')[0], warehouse: key.split('|')[1] }))))) reservations.get(place(line)).push(line);
   const byLine = new Map();
   const byPlace = new Map();
   for (const { order_line, item, warehouse, number } of held) {
@@ -274,7 +272,7 @@ const proposeDrafts = async (ids) => {
       ...(others.length ? {
         reserved: {
           quantity: inDecimals(others.reduce((sum, other) => sum + whole(other.reserved_quantity), 0), Number(decimals)),
-          holders: named(others.map((other) => holders.get(other[SIDE.of]).order_number)),
+          holders: named(others.map(({ order_number }) => order_number)),
         },
       } : {}),
     };

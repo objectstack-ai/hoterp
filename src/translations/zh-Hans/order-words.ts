@@ -110,7 +110,7 @@ export const RESERVED_BEYOND_STOCK = {
   description: '列出预留数量超过可用库存的地方，以及是哪些订单预留的。',
   resultDialog: {
     title: '超额预留',
-    description: '列出预留数量超过可用数量的物料。请决定让哪张订单等待，并在该订单上点“释放预留”。没有数据时，表示所有预留都有足够的库存。',
+    description: '列出预留数量超过可用数量的物料。请决定让哪张订单等待，并在销售订单上点“释放预留”，或在生产工单上点“释放用料”。没有数据时，表示所有预留都有足够的库存。',
     acknowledge: '关闭',
     columns: { beyond: { item: '物料', warehouse: '仓库', usable: '可用数量', reserved: '已预留', orders: '订单' } },
   },

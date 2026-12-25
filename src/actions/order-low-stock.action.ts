@@ -20,11 +20,12 @@ return ctx.api.transaction(async () => {
   const levels = await lowLevels(ticked, today);
   const chosen = await chosenSupplier(input.supplier, levels[0].level.organization_id);
   const suppliers = chosen ? new Map([[chosen.id, chosen]]) : await byId('erp_supplier', levels.map(({ item }) => item.preferred_supplier));
-  const [notLow, onDrafts, noSupplier] = [[], [], []];
+  const [planned, notLow, onDrafts, noSupplier] = [[], [], [], []];
   const bySupplier = new Map();
-  for (const { level, item, place, quantity, drafts } of levels) {
+  for (const { level, item, place, planned: by_need, quantity, drafts } of levels) {
     const supplier = chosen ? chosen.id : item.preferred_supplier;
-    if (quantity === null) notLow.push(place);
+    if (by_need) planned.push(place);
+    else if (quantity === null) notLow.push(place);
     else if (quantity <= 0) onDrafts.push({ ...place, drafts });
     else if (!isActive(suppliers.get(supplier))) noSupplier.push(place);
     else bySupplier.set(supplier, [...(bySupplier.get(supplier) ?? []), {
@@ -33,6 +34,7 @@ return ctx.api.transaction(async () => {
   }
   if (!bySupplier.size) {
     const found = [];
+    if (planned.length) found.push({ reason: 'planned', params: { items: named(planned) } });
     if (notLow.length) found.push({ reason: 'not_low', params: { items: named(notLow) } });
     if (onDrafts.length) found.push({ reason: 'drafts', params: { items: named(onDrafts), drafts: allDrafts(onDrafts) } });
     if (noSupplier.length) found.push({ reason: 'no_supplier', params: { items: named(noSupplier) } });
@@ -43,6 +45,7 @@ return ctx.api.transaction(async () => {
     on_drafts: onDrafts.length ? onDrafts.map(({ drafts, ...place }) => ({ ...place, drafts: drafts.join(', ') })) : undefined,
     no_supplier: named(noSupplier),
     not_low: named(notLow),
+    planned: named(planned),
   };
 }, { require: true });
 `;
@@ -76,6 +79,7 @@ export const OrderLowStock = defineAction({
       },
       { path: 'no_supplier', label: 'Not Ordered: No Active Preferred Supplier', format: 'text' },
       { path: 'not_low', label: 'Not Ordered: Not Low', format: 'text' },
+      { path: 'planned', label: 'Not Ordered: Planned by Need. See Suggestions to Order', format: 'text' },
     ],
   },
   refreshAfter: true,

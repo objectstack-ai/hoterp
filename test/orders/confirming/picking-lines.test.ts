@@ -3,7 +3,7 @@ import config from '../../../objectstack.config';
 import type { Role } from '../../fixtures/stock-company';
 import { openConfirming, type Confirming } from './acts';
 
-/** Which order lines a delivery, a receipt and a purchase order offer, and by what they are found. */
+/** Which order lines a delivery, a receipt, a purchase order, a purchase request and a work order offer, and by what they are found. */
 describe('Picking the line of an order', () => {
   let room: Confirming;
   beforeAll(async () => {
@@ -13,7 +13,7 @@ describe('Picking the line of an order', () => {
   beforeEach(() => room.empty());
   afterEach(() => room.ordersAddUp());
 
-  type Picked = 'erp_delivery_line.order_line' | 'erp_purchase_receipt_line.order_line' | 'erp_purchase_order_line.sales_order_line' | 'erp_purchase_request_line.sales_order_line';
+  type Picked = 'erp_delivery_line.order_line' | 'erp_purchase_receipt_line.order_line' | 'erp_purchase_order_line.sales_order_line' | 'erp_purchase_request_line.sales_order_line' | 'erp_work_order.sales_order_line';
   const OPERATORS = { gt: '$gt', eq: '$eq' };
   /**
    * The order lines that the picker of a field asks for, by its own declaration. `record` holds what the declaration reads from the record that is entered, by its path. What
@@ -104,6 +104,14 @@ describe('Picking the line of an order', () => {
     expect(await offered(field, wanted.number, {}, 'sales')).toEqual([...wanted.lines].sort());
     await room.did('sales', 'reopen', wanted);
     expect(await offered(field, wanted.number, {}, 'sales')).toEqual([]);
+  });
+
+  it('a work order is offered the lines of confirmed orders, and none of a reopened one', async () => {
+    const wanted = await room.confirmed('sales', { with: 'NORTH', lines: [{ item: 'DESK', quantity: 2 }] });
+    const field = 'erp_work_order.sales_order_line';
+    expect(await offered(field, wanted.number, {}, 'production')).toEqual(wanted.lines);
+    await room.did('sales', 'reopen', wanted);
+    expect(await offered(field, wanted.number, {}, 'production')).toEqual([]);
   });
 
   // With 100 lines Reopen takes 5 seconds instead of one when the hook that judges what a person writes on a line looks at each of them.

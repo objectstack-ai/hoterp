@@ -242,7 +242,7 @@ describe('Inspecting what comes in', () => {
     await room.holds('DESK', 10);
     const { id: balance } = await room.at('DESK');
     expect(await room.inspect(balance, 4)).toMatchObject({ ok: true });
-    expect(await room.inspect(balance, 7)).toMatchObject({ ok: false, code: 'NOT_ENOUGH_STOCK' });
+    expect(await room.inspect(balance, 7)).toMatchObject({ ok: false, code: 'NOT_ENOUGH_STOCK', message: expect.stringContaining(': 7 asked, ') });
     const { id, ...inspection } = await only();
     expect(inspection).toMatchObject({ kind: 'in_stock', quantity: 4, supplier: null, source_record: null });
     expect(await room.finish(id, { rejected: 1, reason: 'work', what_is_wrong: 'A dent' })).toMatchObject({ ok: true });
