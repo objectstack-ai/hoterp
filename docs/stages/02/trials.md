@@ -145,20 +145,25 @@ Milliseconds a line for an order of 100 lines (#89), three rounds each, without 
 | All 100 lines of a saved order changed in one save | 77 / 78 / 77 | 114 / 117 / 107 |
 
 The target of 10 ms a line held but for the last row: 3 to 4 s more. There each line holds its order with a write that changes nothing, and that write
-started the hook of the order, a sandbox. **Since #144 it does not**: the hook runs only when something of the order changes. Milliseconds a line for 100 changed
-lines in one save on PostgreSQL, the middle of three times four rounds, in turns on one machine:
+started the hook of the order, a sandbox. **Since #144 it does not.** Milliseconds a line for 100 changed lines in one save on PostgreSQL, the middle of three
+times four rounds, in turns on one machine, the two columns of 19.0.0 some hours before the others:
 
-| | 19.0.0, before prices | 19.0.0, with prices | 19.0.0, since #144 | `next`, with prices | `next`, since #144 |
-|---|---|---|---|---|---|
-| In one request | 85 | 107 | 83 | 66 | 49 |
-| Import | 95 | 116 | 99 | 81 | 62 |
+| | 19.0.0, before prices | 19.0.0, with prices | `next`, with prices | `next`, since #144 |
+|---|---|---|---|---|
+| In one request | 85 | 107 | 67 | 52 |
+| Import | 95 | 116 | 83 | 71 |
 
-A sales order **without a delivery address** gains less, on `next` 57 instead of 63 in one request: its hook still starts, because a save fills the address when the customer has got
-one since.
-
-Of one line, in its hook on 19.0.0: reading the order 2, **holding it 53 to 58 and now 4**, reading the line again 4 to 5, item and unit 2, order and lines for the total 4, writing the
-total 8 to 9. The rest is the platform around the line itself. **To be measured again** when the platform writes many rows in one call
+Of one line on `next`, in its hook: reading the order 2, **holding it 14 to 16 and now 4**, the line, its item and its unit 6 to 7, the lines of the order and its total 8 to 10. The
+other 35 in one request and 50 in an import are the platform around the hook. **To be measured again** when the platform writes many rows in one call
 ([objectstack#44290](https://github.com/objectstack-ai/objectstack/issues/44290)).
+
+How the hook knows a line that only holds its order (`held_by_line`), and what else was tried:
+
+| Tried | Answer |
+|---|---|
+| The hook runs only when something of the order changes | wrong orders. A person who saves a form as it was opened changes nothing either, but the write waits and can land after somebody gave the order another supplier and somebody else confirmed it: the order then names one supplier and its lines another, in 23 of 40 rounds |
+| A hidden number on the order that each line counts up | an entry *Updated* in the history of the order for each line, without a value, also with `system: true` |
+| A field that is `readonly` and `readonlyWhen: true` | **taken.** The platform takes it out of what a person sends before the hook, and out of what anybody sends after it. So nobody can pretend to be a line, and the write leaves nothing in the order or its history. The price is a line in the log of the server for each changed line, *Field 'held_by_line' is read-only* |
 
 ### Other questions
 

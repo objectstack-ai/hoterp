@@ -1,3 +1,4 @@
+import { P } from '@objectstack/spec';
 import { UNIT_ENTERED } from './units-entered.js';
 
 /**
@@ -44,18 +45,14 @@ export const draftOnly = ({ object, number, refusal }: GuardedDocument) => `
 `;
 
 /**
- * When the hook of an order runs, on insert and update: what a line writes to its order passes it by, because every start costs a sandbox, 45 ms for each
- * line of a save. A line writes the total, the last line number or, to hold the order, nothing that changes (`lineOfDraft`). A person cannot pass it by:
- * the two fields are read-only and the platform takes them out of what a person writes before it evaluates the condition, and a save that changes
- * nothing needs no guard. Who changed the order and when is left out, because the platform has noted that by then.
+ * When the hook of an order runs: not for what a line writes to its order, because every start costs a sandbox, 10 to 20 ms for each line of a save. A line
+ * writes the total, the last line number or, to hold the order, `held_by_line` (`lineOfDraft`).
  *
- * `alsoWhen`: when the hook has something to do even for a save that changes nothing. The lines of such an order wait for it, too.
- *
- * ⛔ Not for deletes, which cannot be told from a write that changes nothing. And whatever differs starts the hook, also a field that somebody adds to the
- * order later: do not name the fields one by one.
+ * ⛔ Only what a person cannot send tells the two apart. The three fields are read-only, and the platform takes them out of what a person writes before it
+ * evaluates the condition. That nothing changes does not: a person saves a form as it was opened, and that write can land after somebody gave the order
+ * another supplier and confirmed it.
  */
-export const orderWrittenByHand = (alsoWhen = 'false') =>
-  `previous == null || ((${alsoWhen} || record.exists(field, !(field in ['updated_at', 'updated_by']) && record[field] != previous[field])) && record.total == previous.total && record.last_line_number == previous.last_line_number)`;
+export const orderWrittenByHand = P`previous == null || (record.total == previous.total && record.last_line_number == previous.last_line_number && record.held_by_line == previous.held_by_line)`;
 
 /**
  * For the hook of the lines, before insert, update and delete. A line stays on its document: on another order it would keep what was ordered,
@@ -82,7 +79,8 @@ export const lineOfDraft = ({ object, number, refusal, field, called, lines = `$
         const { status, last_line_number, ${number}: document } = found;
         if (byPerson && status !== 'draft') throw { code: '${refusal}', params: { document } };
         const last = (last_line_number || 0) + (${numbered ? 'joins ? 1 : 0' : '0'});
-        if ((await ctx.api.object('${object}').update({ last_line_number: last }, { multi: true, where: { id, status, last_line_number } })) === 1) {
+        const held = { last_line_number: last${called === 'order' ? ', ...(joins ? {} : { held_by_line: true })' : ''} };
+        if ((await ctx.api.object('${object}').update(held, { multi: true, where: { id, status, last_line_number } })) === 1) {
           ${numbered ? 'if (joins) ctx.input.line_number = line.line_number = last;' : ''}
           break;
         }

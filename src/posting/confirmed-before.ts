@@ -6,19 +6,14 @@ import type { PURCHASE_ORDER, SALES_ORDER } from './drafts.js';
  */
 
 /**
- * For the hook of an order that is deleted, after `draftOnly`: one that was confirmed once stays, because other documents may name it, and its number
- * stands for something. That holds for people.
- */
-export const orderStays = ({ number }: typeof SALES_ORDER | typeof PURCHASE_ORDER) => `
-      if (ctx.user && !ctx.session?.isSystem && before.first_confirmed_at) throw { code: 'ORDER_WAS_CONFIRMED', params: { document: before.${number} } };
-`;
-
-/**
- * For the hook of an order, after `draftOnly`: customer or supplier and currency stay once it was confirmed (ORDER_KEEPS_PARTY). That holds for people.
+ * For the hook of an order, after `draftOnly`: customer or supplier and currency stay once it was confirmed (ORDER_KEEPS_PARTY). An order that was
+ * confirmed once is not deleted: other documents may name it, and its number stands for something. That holds for people.
  */
 export const keptOnOrder = ({ object, number }: typeof SALES_ORDER | typeof PURCHASE_ORDER) => {
   const [party, reason] = object === 'erp_sales_order' ? ['customer', ''] : ['supplier', " reason: 'supplier',"];
   return `
+      if (ctx.event === 'beforeDelete' && ctx.user && !ctx.session?.isSystem && before.first_confirmed_at)
+        throw { code: 'ORDER_WAS_CONFIRMED', params: { document: before.${number} } };
       if (ctx.event === 'beforeUpdate' && ctx.user && !ctx.session?.isSystem && before.first_confirmed_at)
         for (const field of ['${party}', 'currency'])
           if (field in ctx.input && (ctx.input[field] || null) !== (before[field] || null))
