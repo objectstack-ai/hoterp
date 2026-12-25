@@ -8,11 +8,12 @@ import { orderroom } from '../orders/orderroom';
 import { returning } from '../orders/returns/acts';
 import { withProbe } from '../posting/probe';
 import { requesting } from '../requests/acts';
+import { holding } from './held-room';
 import { openInspectionRoom, type GoodsOf } from './inspection-room';
 
 /**
- * Goods that wait for inspection and goods that are held, for the rules of card 5: what a receipt, Finish, Hold Goods and Scrap would post, posted here through the shared routine
- * itself, with the row of the inspection or the hold beside it.
+ * Goods that wait for inspection and goods that are held, for the rules of card 5. Goods are held and scrapped with the buttons. What a receipt and Finish would post is posted
+ * here through the shared routine itself, with the row of the inspection or the hold beside it.
  */
 export const openAside = async () => {
   const inspections = await openInspectionRoom(withProbe);
@@ -21,6 +22,7 @@ export const openAside = async () => {
   const all = { ...room, ...returning(room as never), ...requesting(room) };
 
   type Change = GoodsOf & { waiting?: number; held?: number; reason?: string };
+  const { hold: put, decide } = holding(all);
   const post = async (...rows: Change[]) => {
     const { id } = await all.draft({ type: 'issue', from: 'MAIN', lines: [] });
     const items = new Map((await all.rows('erp_item')).map((item) => [item.id, item.base_unit]));
@@ -56,10 +58,10 @@ export const openAside = async () => {
     },
     /** Some of what is usable is held. */
     async held(of: GoodsOf) {
-      const hold = await inspections.holdRow(of);
-      const { item, warehouse, batch, quantity } = of;
-      await posted({ item, warehouse, batch, quantity: 0, held: quantity });
-      return { ...of, id: hold.id, number: hold.hold_number as string };
+      const answer = await put(of.item, of.quantity, { warehouse: of.warehouse, batch: of.batch });
+      assert.ok(answer.ok, answer.message);
+      const { id, hold_number: number } = answer.data as { id: string; hold_number: string };
+      return { ...of, id, number };
     },
     /** Finish of an inspection. Answers the hold, if anything is rejected. */
     async finished({ id, item, warehouse, batch, quantity }: GoodsOf & { id: string }, rejected = 0) {
@@ -69,9 +71,9 @@ export const openAside = async () => {
       return hold && { item, warehouse, batch, quantity: rejected, id: hold.id, number: hold.hold_number as string };
     },
     /** Scrap of held goods. */
-    async scrapped({ id, item, warehouse, batch, quantity }: GoodsOf & { id: string }, some: number) {
-      await posted({ item, warehouse, batch, quantity: -some, held: -some });
-      await inspections.asSystem('erp_hold', { id, left_quantity: quantity - some, status: quantity === some ? 'decided' : 'open' });
+    async scrapped({ id }: { id: string }, some: number) {
+      const answer = await decide(id, 'scrap', some, { note: 'They were not there' });
+      assert.ok(answer.ok, answer.message);
     },
     block: (batch: string, why = 'It does not dry', by: Role = 'qualityManager') => all.call(by, 'POST', `/actions/erp_batch/erp_block_batch/${all.idOf(batch)}`, { params: { why } }),
     unblock: (batch: string) => all.call('qualityManager', 'POST', `/actions/erp_batch/erp_unblock_batch/${all.idOf(batch)}`, { params: {} }),
