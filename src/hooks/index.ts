@@ -46,6 +46,7 @@ export { KeepSupplierPaymentLineWithDraft, KeepSupplierPaymentWithDraft } from '
 export {
   CustomerWithActiveTaxRate, ItemWithActiveTaxRate, KeepTaxRateInUse, KeepTaxRateThatIsNamed, SupplierWithActiveTaxRate,
 } from './tax-rate.hook.js';
+export { KeepServiceOfOutsideWork, KeepSupplierOfOutsideWork, KeepWorkCenterOfOutsideWork } from './outside-work.hook.js';
 // Planning (stage 5, part 5A)
 export { KeepMainWarehouse, KeepPlanningPlace } from './planning-places.hook.js';
 export { KeepPlannedQuantities, TellPlannedPlaces } from './planned-item.hook.js';

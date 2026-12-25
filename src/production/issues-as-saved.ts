@@ -1,3 +1,4 @@
+import { outsideOnIssue } from '../outside/sending.js';
 import { QUANTITIES } from '../posting/quantities.js';
 import { UNIT_ENTERED } from '../posting/units-entered.js';
 
@@ -12,7 +13,8 @@ export const issueAsSaved = `
       if (!order) return; // the platform refuses a document without an order
       const reason = order.status === 'cancelled' ? 'cancelled' : order.status === 'draft' && !order.first_released_at ? 'never' : undefined;
       if (reason) throw { code: 'WORK_ORDER_NOT_RELEASED', reason, params: { order: order.order_number } };
-`;
+      ctx.input.base_unit = order.base_unit; // of the pieces that go along
+${outsideOnIssue}`;
 
 /**
  * What the hook of an issue's line does besides rule 8. It goes behind `lineOfDraft(MATERIAL_ISSUE)` (src/posting/drafts.ts). ⛔ Never copy it by hand.

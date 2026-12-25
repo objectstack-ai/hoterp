@@ -2,6 +2,8 @@ import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
 import { HOLD_AT_DELIVERY } from '../money/credit-limit.js';
 import { GOODS_BY_DAY, RETURN_BY_DAY } from '../money/sales-credits.js';
+import { ON_ORDER, ON_ORDER_REFUSALS } from '../outside/ordering.js';
+import { RECEIVED, RECEIVED_OUTCOMES, RECEIVED_PIECES, RECEIVED_REFUSALS, RETURNED_PIECES, RETURNED_PIECES_REFUSALS } from '../outside/receiving.js';
 import { DELIVERY, PURCHASE_ORDER, PURCHASE_RECEIPT, SALES_ORDER } from '../posting/drafts.js';
 import { LINE_CHECKS, LINE_REFUSALS } from '../posting/lines.js';
 import { MOVING } from '../posting/moving.js';
@@ -43,8 +45,8 @@ const postedReturnsOf = async (lineIds) => {
   const documents = await byId(DOC.object, found.map((line) => line[DOC.field]), [DOC.number, 'status']);
   return found.filter((line) => documents.get(line[DOC.field]).status === 'posted').map((line) => ({ ...line, number: documents.get(line[DOC.field])[DOC.number] }));
 };
-/** Their numbers in a refusal, ten at most. */
-const numbersOf = (returns) => {
+/** Their numbers in a refusal, ten at most. Not numbersOf: that is of a work order, and a receipt of outside work has both. */
+const numbersOfReturns = (returns) => {
   const numbers = [...new Set(returns.map(({ number }) => number))].sort();
   return [...numbers.slice(0, 10), ...(numbers.length > 10 ? ['…'] : [])].join(', ');
 };
@@ -117,7 +119,8 @@ const refuseReturn = async (moved, orders, named, date) => {
     if (kind === 'return' || status !== 'posted') throw { code: 'NOTHING_TO_RETURN', reason: 'not_posted', params: { document: original } };
     if (line.item !== one.item || (line.batch || null) !== (one.batch || null)) throw { code: 'RETURN_NAMES_NO_LINE', reason: 'item', params };
     if (line.order_line !== one.order_line) throw { code: 'RETURN_NAMES_NO_LINE', params };
-    if (item.kind === 'service') refuseLine(line, item, 'SERVICE_NOT_RETURNED');
+${kind === 'receipt' ? `    refusePiecesReturned(line, named.get(line.order_line), item);
+` : ''}    if (item.kind === 'service') refuseLine(line, item, 'SERVICE_NOT_RETURNED');
     if (date < dayOnly(dated)) throw { code: 'RETURNED_TOO_EARLY', params: { original, original_date: dayOnly(dated) } };
     const order = orders.get(named.get(line.order_line)[DOC.order_field]);
     if (line.replacement_wanted && order.status !== 'confirmed') refuseLine(line, item, 'NO_REPLACEMENT', { order: order.order_number });
@@ -138,7 +141,7 @@ ${kind === 'receipt' ? `    // Rule 213 of stage 6. What the document takes from
     const numbersIn = (some) => some.map(({ line }) => line.line_number).join(', ');
     if (fromHolds.length && returned && sumOf(fromHolds) + returned > most) throw { code: 'RECEIPT_LINE_HAS_LESS', reason: most > returned ? 'post_less' : 'post', params: {
       line: numbersIn(fromHolds), item: item.code, left: inWords(Math.max(0, most - returned)), returned: inWords(returned), receipt_line: String(one.line_number),
-      original: originals.get(one[DOC.field])[DOC.number], returns: numbersOf(others.filter((other) => other.returned_line === sentId)),
+      original: originals.get(one[DOC.field])[DOC.number], returns: numbersOfReturns(others.filter((other) => other.returned_line === sentId)),
     } };
     const stays = behind.get(sentId);
     if (stays && freely.length && returned < most && sumOf(freely) + returned + stays.waiting + stays.held > most) {
@@ -176,12 +179,16 @@ ${kind === 'receipt' ? `  // Nobody makes a hold of these goods meanwhile, or de
   const ids = [...named.values()].map((line) => line[DOC.order_field]);
   const states = isReturn ? ['confirmed', 'closed'] : ['confirmed'];
   let orders;
-  if (hold) {
-    orders = await takeOrders([{ object: DOC.order, ids, states }]);
+${kind === 'receipt' ? `  // An order may be closed when nothing but lines name it that only take what is owed.
+  const orderIds = (some) => some.map((line) => named.get(line.order_line)).filter(Boolean).map((line) => line[DOC.order_field]);
+  const owed = lines.filter((line) => onlyTakesOwed(line, named.get(line.order_line)));
+  const strict = orderIds(lines.filter((line) => !owed.includes(line)));
+` : ''}  if (hold) {
+    orders = await takeOrders([${kind === 'receipt' ? `{ object: DOC.order, ids: strict, states }, { object: DOC.order, ids: orderIds(owed), states: ['confirmed', 'closed'] }` : '{ object: DOC.order, ids, states }'}]);
     named = await orderLines(OrderLine, wanted);
   } else {
     orders = await byId(DOC.order, ids);
-    for (const order of orders.values()) order.ready = states.includes(order.status);
+    for (const order of orders.values()) order.ready = states.includes(order.status)${kind === 'receipt' ? ` || (order.status === 'closed' && !strict.includes(order.id))` : ''};
   }
   for (const line of lines) {
     const order_line = named.get(line.order_line);
@@ -190,7 +197,7 @@ ${kind === 'receipt' ? `  // Nobody makes a hold of these goods meanwhile, or de
   }
 
   const reason = isReturn ? DOC.returned : DOC.reason;
-  const checked = await checkLines(lines, { date, today, reason, issue: !comesIn });
+  const checked = await checkLines(lines, { date, today, reason, issue: !comesIn${kind === 'receipt' ? ', mayBeZero: (line) => mayBeZero(line, named.get(line.order_line))' : ''} });
   for (const { line, item } of checked) if (line.base_unit && line.base_unit !== item.base_unit) refuseLine(line, item, 'BASE_UNIT_CHANGED');
   if (isReturn) await refuseReturn(checked, orders, named, date);
   const goods = checked.filter(({ item }) => item.kind !== 'service');
@@ -205,7 +212,7 @@ ${kind === 'receipt' ? `  // Nobody makes a hold of these goods meanwhile, or de
   const moved = moveOrderLines(checked.map(({ line, item, base_quantity }) => {
     const order_line = named.get(line.order_line);
     const quantity = whole(base_quantity);
-    const change = isReturn ? { delivered: 0, returned: quantity, to_replace: line.replacement_wanted ? quantity : 0 } : { delivered: quantity, returned: 0, to_replace: 0 };
+    const change = isReturn ? { delivered: 0, returned: quantity, to_replace: line.replacement_wanted ? quantity : 0 } : { delivered: ${kind === 'receipt' ? 'countsAsDelivered(line, order_line, quantity)' : 'quantity'}, returned: 0, to_replace: 0 };
     return { line_number: line.line_number, order_line, order: orders.get(order_line[DOC.order_field]), item, ...change };
   }), warehouse);
   const plans = await plansFor(reason, document.supplier, goods.map(({ item }) => item));
@@ -225,36 +232,49 @@ const needsBalances = async () =>
   comesIn || Boolean(await Line.findOne({ where: { [DOC.field]: id, batch: { $ne: null } }, fields: ['id'] }));
 if (ctx.record.status === 'draft' && (await needsBalances())) {
   const draft = await read(false).catch((refusal) => { if (refusal && refusal.code) return null; throw refusal; });
-  if (draft) await createMissingBalances(draft.rows, draft.locks);
+  if (draft) {${kind === 'receipt' ? `
+    const reports = await outsideReports(draft, false).catch((refusal) => { if (refusal && refusal.code) return null; throw refusal; });
+    if (reports) await createMissingBalances([...draft.rows, ...reports.rows], [...draft.locks, ...reports.locks]);` : `
+    await createMissingBalances(draft.rows, draft.locks);`}
+  }
 }
 return ctx.api.transaction(async () => {
   if (!(await takeDocument(DOC.object, id, 'draft', 'posted'))) {
     const document = await Document.findOne({ where: { id } });
     throw document ? { code: 'ALREADY_POSTED', params: { document: document[DOC.number] } } : { code: 'DOCUMENT_NOT_FOUND' };
   }
-  const { document, date, today, warehouse, checked, orders, named, moved, rows, inspections, forLines, locks } = await read(true);${kind === 'delivery' ? HOLD_AT_DELIVERY : ''}
+  const now = await read(true);
+  const { document, date, today, warehouse, checked, orders, named, moved, inspections, forLines } = now;${kind === 'delivery' ? HOLD_AT_DELIVERY : ''}
 ${kind === 'receipt' ? `  // Only a return is posted on a closed order.
   const requested = await requestedOfClosed(named, orders);
 ` : ''}  // Those orders come after the purchase orders: *Order of writes*, step 2. Rule 45 for goods that come in, and rule 42 for those that go back to a supplier: these
   // give back what they held, as far as it is needed.
-  const meant = meantFor(forLines, await takeGoodsFor([...named.values()]), warehouse, today);
+  const meant = meantFor(forLines, await takeGoodsFor([...named.values()]${kind === 'receipt' ? ', await ordersOfReports(named)' : ''}), warehouse, today);
   const given = isReturn ? toRelease(meant) : [];
 ${kind === 'receipt' ? `  const taken = await takeHeldLines(checked, { stays: isReturn, warehouse });
-` : ''}  const overtaken = await postRows({ today, date, rows, locks, releases: [...releasesOf(moved), ...given], check: async () => {
+  // Rule 276 of docs/stages/05/design.md: a line for outside work is a report of it. The goods come in first, so that a report can take of them.
+  const reports = await outsideReports(now, true);
+  const [rows, locks] = [[...now.rows, ...reports.rows], [...now.locks, ...reports.locks]];
+` : `  const { rows, locks } = now;
+`}  const overtaken = await postRows({ today, date, rows, locks, releases: [...releasesOf(moved), ...given], check: async (balances, locked) => {
     await writeOrderLines(OrderLine, moved);${kind === 'receipt' ? `
     await writeRequested(requested);
     await decideLines(taken, {
       decision: 'return_to_supplier', decided_on: date, note: document.note, document_object: DOC.object, document_record: id, document_number: document[DOC.number],
-    });` : ''}
+    });
+    await writeReports(reports, balances, locked);` : ''}
     await writeReservations(isReturn ? afterRelease(meant, given) : toReserve(meant));
     await makeInspections(inspections);
-  }, atPosting: (posted_at) => Document.update({ id, posted_at }) });
+  }, atPosting: ${kind === 'receipt' ? `async (posted_at) => {
+    await Document.update({ id, posted_at });
+    await stampReports(reports, posted_at);
+  }` : '(posted_at) => Document.update({ id, posted_at })'} });
   await writeProgress(DOC.order, orders.values());
   // On a draft only Fill in Batches and Return have written them.
   for (const { line, base_units_per_unit, base_quantity } of checked)
     if (whole(line.base_units_per_unit) !== whole(base_units_per_unit) || whole(line.base_quantity) !== whole(base_quantity))
       await Line.update({ id: line.id, base_units_per_unit, base_quantity });
-  return postedAnswer(overtaken, inspections.length);
+  return ${kind === 'receipt' ? 'withReports(reports, await postedAnswer(overtaken, inspections.length))' : 'postedAnswer(overtaken, inspections.length)'};
 }, { require: true });
 `;
 
@@ -276,7 +296,7 @@ const POST_REFUSALS = [
   'CUSTOMER_ON_HOLD',
   ...LINE_REFUSALS,
 ] satisfies RefusalCode[];
-const bodyOf = (kind: GoodsKind) => postingBody(LINE_CHECKS + MOVING + (kind === 'receipt' ? REQUESTED_OF_CLOSED + QUALITY_LOCKS + HELD_LINES + LEFT_BEHIND : '') + MAKE_INSPECTIONS + WHAT_IS_INSPECTED + post(kind));
+const bodyOf = (kind: GoodsKind) => postingBody(LINE_CHECKS + MOVING + (kind === 'receipt' ? REQUESTED_OF_CLOSED + QUALITY_LOCKS + HELD_LINES + LEFT_BEHIND + ON_ORDER + RETURNED_PIECES + RECEIVED_PIECES + RECEIVED : '') + MAKE_INSPECTIONS + WHAT_IS_INSPECTED + post(kind));
 
 /** Sales posts a delivery that has only services. */
 export const PostDelivery = defineAction({
@@ -325,6 +345,7 @@ export const PostReceipt = defineAction({
     count_again:
       '{{ record.receipt_number }} is posted. What it moved may already have been part of a count, so count these again: {{ result.count_again }}.',
     ...toInspectMessages('receipt_number'),
+    ...RECEIVED_OUTCOMES,
   },
   refreshAfter: true,
   ai: {
@@ -333,6 +354,6 @@ export const PostReceipt = defineAction({
     description:
       'Posts a draft receipt or a return: changes what is on hand, writes the stock ledger, and changes what is open on the order. It cannot be edited afterwards, only reversed. When it answers `count_again`, the goods it names have to be counted again. `to_inspect` is the number of lines whose goods nobody can use before they are inspected.',
   },
-  refusals: refusals(...POST_REFUSALS, 'HELD_LINE_STAYS', 'HELD_GOODS_GONE', 'GOES_BACK_FROM_HOLD', 'RECEIPT_LINE_HAS_LESS'),
+  refusals: refusals(...POST_REFUSALS, 'HELD_LINE_STAYS', 'HELD_GOODS_GONE', 'GOES_BACK_FROM_HOLD', 'RECEIPT_LINE_HAS_LESS', ...ON_ORDER_REFUSALS, ...RECEIVED_REFUSALS, ...RETURNED_PIECES_REFUSALS),
   body: bodyOf('receipt'),
 });
