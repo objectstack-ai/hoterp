@@ -718,6 +718,20 @@ refused, because 4 would do.
 
 Rules 263, 264.
 
+### EX-05-94 Rework that waits for a purchase order
+
+A work order that is released makes 10 PIN out of 10 PIN: start on T+2, due on T+4. A purchase order brings 10 PIN on T+6. A customer needs
+10 on T+10. A run. In a second case the customer needs them on T+7. In a third the purchase order brings only 6. In a fourth there is no
+purchase order; the suggestion is then ordered, expected on its day, and the plan is run again.
+
+**Answer.** No suggestion, and nothing under *could not be planned*. The work order takes the 10 of the purchase order and not its own:
+*needed earlier*, T+2, on the purchase order, and no message on the work order. In the second case the customer is under *Late for
+customers*, possible T+8, because the work order is ready four days late. In the third: order 4 for T+10; the work order takes its own
+product and waits for itself, and the customer is served in time. In the fourth: order 10 for T+10, and the work order waits for itself;
+after that the draft feeds the work order, and the customer is possible T+12.
+
+Rules 257, 259, 261.
+
 ## More on outside work
 
 ### EX-05-81 Owed at the supplier
@@ -919,13 +933,3 @@ in the next month.
 the bill 120.00 and used in making 140.00.
 
 Rule 293.
-
-### EX-05-94 Rework that waits for a purchase order
-
-A work order that is released makes 10 PIN out of 10 PIN: start on T+2, due on T+4. A purchase order brings 10 PIN on T+6. A customer needs
-10 on T+10. A run.
-
-**Answer.** No suggestion. The work order takes the 10 of the purchase order and not its own: *needed earlier*, T+2, on the purchase order.
-The work order is ready on T+8, four days late, and the customer is served that day, which is not late.
-
-Rules 257, 259, 261.

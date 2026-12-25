@@ -33,8 +33,8 @@ The whole stage is agreed once and built in three parts, each of which can be in
 - 5B before 5C: outside work is in no cost of a work order, and its bill stands under *cost of goods* like that of any service. 5C counts
   it also for orders that were not finished before.
 
-The parts are accepted one by one: 5A with EX-05-01 to EX-05-30 and EX-05-61 to EX-05-80, 5B with EX-05-31 to EX-05-49 and EX-05-81 to
-EX-05-93, 5C with EX-05-51 to EX-05-60.
+The parts are accepted one by one: 5A with EX-05-01 to EX-05-30, EX-05-61 to EX-05-80 and EX-05-94, 5B with EX-05-31 to EX-05-49 and
+EX-05-81 to EX-05-93, 5C with EX-05-51 to EX-05-60.
 
 ## Words used here
 
@@ -77,7 +77,7 @@ The minimum of a planned item is that of its reorder levels. Its levels say how 
 | `erp_plan` | one row: when the plan that stands was calculated, which attempt of which run is writing, how many times something was accepted. Runs and acceptances meet here |
 | `erp_planning_run` | asked for by, at, status (waiting, running, done, failed), started, how often, last sign of life, ended, how many items, suggestions and messages, why it failed |
 | `erp_suggestion` | item, its code, planning place, *order* or *make*, quantity, needed on, order on or start on, ready on, late by (days), supplier (the item's preferred one, for *order*), what it is for (a text), *for the minimum only* yes/no, *opened by the minimum* yes/no, *waits for* (the items it cannot get, up to five), status (open, accepted), and the document made from it |
-| `erp_plan_message` | *needed earlier*, *too early*, *less needed*, *not needed* or *still a draft*; the order line, request line or work order it is about; item, planning place, its quantity and date; the date or quantity that would do; seen by, seen at |
+| `erp_plan_message` | *needed earlier*, *too early*, *less needed*, *not needed* or *still a draft*; the order line, request line or work order it is about; item, planning place, its quantity and date; the day it is needed on or the quantity that would do, for *still a draft* the day it should have been acted on; seen by, seen at |
 | `erp_plan_late_line` | a sales order line that will not be served on its day: customer, order, item, quantity, its day, the day on which it can be, or what it waits for |
 | `erp_plan_item` | item, planning place, cover, and a text when the item could not be planned, when something that needs it could not, or when a work order for it waits for its own product |
 
@@ -170,9 +170,10 @@ receipt makes is posted and reversed with the receipt and never alone.
      suggestions, then the minimum; orders by document and line number, suggestions by the code of what they make and then by the line of
      its bill. A need takes from the stock, then from the supplies by day, *whatever their day*, and only then from new suggestions. On one
      day supplies that are drafts come last; otherwise purchase orders come before requests and these before work orders, each by number. A
-     material of a work order takes from that work order's own product last of all supplies, as in rework: nothing is made from itself while
-     something else is there. So nothing is ordered twice because something comes late: what comes late gets a message. A yearly order
-     covers next week's need too, with the message *needed earlier*.
+     material of a work order takes from that work order's own product only if the other supplies do not cover it, and then first, as in
+     rework: nothing is made from itself while enough else is there. Of the other supplies, what another work order makes out of the item
+     itself comes last. So nothing is ordered twice because something comes late: what comes late gets a message. A yearly order covers next
+     week's need too, with the message *needed earlier*.
 258. **New suggestions.** The first need that is not covered opens a suggestion for its day. If it cannot be there before today + the days to
      get it, it counts from that day. It takes every further uncovered need up to and including *needs of n days together* after its day.
      Its quantity is their sum, raised to the smallest order, then up to the next multiple, then up to the item's decimals. What it has too
@@ -184,13 +185,13 @@ receipt makes is posted and reversed with the receipt and never alone.
      suggestion that is ready after it is needed is *late by* the difference, and a sales order line that is served after its day is on the
      list *Late for customers* with both days. A material that comes late moves the whole order by as much, even if there was room between
      start and due, because that room was planned. A sales order line is compared with its own day even if that is before today, so an order
-     that is overdue is on the list. A work order whose own product is among its materials, as in rework, and that has nothing else to take
-     it from, is never ready and waits for that product; it is named with it under *could not be planned*. What a need asks of an item that
-     could not be planned is never served, as far as neither stock nor orders cover it: what is above it *waits for* that item (up to five
-     are named), and its sales order lines are on the list without a day. A suggestion that waits has no *ready on* and no *late by*, and
-     stands before those that are late. A suggestion for the minimum only is never late. One that a minimum opened and whose surplus covers
-     an order is not for the minimum only: it is late, and asks for what is below it, by the minimum's day. Items planned by level are not
-     looked at. Lateness changes no quantity and no other date.
+     that is overdue is on the list. A work order whose own product is among its materials, as in rework, and that takes from it, is never
+     ready and waits for that product; it is named with it under *could not be planned*. What a need asks of an item that could not be
+     planned is never served, as far as neither stock nor orders cover it: what is above it *waits for* that item (up to five are named),
+     and its sales order lines are on the list without a day. A suggestion that waits has no *ready on* and no *late by*, and stands before
+     those that are late. A suggestion for the minimum only is never late. One that a minimum opened and whose surplus covers an order is
+     not for the minimum only: it is late, and asks for what is below it, by the minimum's day. Items planned by level are not looked at.
+     Lateness changes no quantity and no other date.
 260. **All levels.** An item is planned after everything that is made from it, by the active bills of the planned items that are made. The
      needs of its suggestions go into the planning place itself, whatever warehouse the materials will be taken from there. An item cannot
      be planned if it is inactive, if it is made from itself over any number of levels (by the active bills of all planned items we make,
@@ -211,12 +212,13 @@ receipt makes is posted and reversed with the receipt and never alone.
        the first need it covers other than the minimum if that is later, less the days to get it is before today. A row that counts for
        nothing can get this message. A forgotten draft would otherwise keep the plan from suggesting anything.
 
-     A need for the minimum, its own or one passed down, counts as something a supply covers, but asks for no other day. The day a message
-     names is the need's or the supply's own, also when it has passed; *still a draft* compares and counts back from these days too, and
-     names the day on which it should have been ordered, confirmed or released. A message changes nothing: a purchase order is agreed with
-     somebody. It names the document, and whoever may changes its dates (rules 30 and 107) or reopens it; a request is ordered or withdrawn.
-     A message that somebody has marked as *seen* is hidden until anything on it changes, other than a day that is only counted from today,
-     and *still a draft* for seven days at most.
+     A need for the minimum, its own or one passed down, counts as something a supply covers, but asks for no other day. Whether something
+     is *needed earlier* or *too early* goes by the days as they count; the day the message shows as *needed on* is the need's own, also
+     when it has passed. *Still a draft* compares and counts back from the own days of the supply and the need, and shows the day on which
+     it should have been ordered, confirmed or released. A message changes nothing: a purchase order is agreed with somebody. It names the
+     document, and whoever may changes its dates (rules 30 and 107) or reopens it; a request is ordered or withdrawn. A message that
+     somebody has marked as *seen* is hidden until anything on it changes, other than a day that is only counted from today, and *still a
+     draft* for seven days at most.
 262. **The run.** Every night at two o'clock in the organization's time zone, and when somebody presses **Calculate**. That notes the wish
      and returns at once; a job that looks every minute takes it. A second press while one waits says so; a press while one runs notes one
      more. One run is worked at a time. It shows a sign of life after every step; one that has shown none for ten minutes is given up and
@@ -225,9 +227,11 @@ receipt makes is posted and reversed with the receipt and never alone.
      writes. A run reads and calculates first and writes at the end, in one transaction: until then the old plan stands, and if it fails the
      old plan stays. If something was accepted after it began to read, it reads again. It writes only what differs: an open suggestion with
      the same item, place, kind, quantity and days stays the same row, and so does a message, with its *seen*. The page says when the plan
-     was calculated and what could not be planned. More than 30,000 planned items, or 200,000 needs, supplies and bill lines together, are
-     refused with a message that says so. So is a result of more than 50,000 suggestions: they grow with the levels, and are written in one
-     transaction. The message says to plan cheap things that are used all the time by level (rule 251). The old plan stays.
+     was calculated and what could not be planned. More than 30,000 planned items, or 200,000 needs, supplies and bill lines that it reads,
+     are refused with a message that says so. So is a result of more than 50,000 suggestions, and the run stops as soon as there are more:
+     they grow with the levels, and are written in one transaction. With 30,000 items by need on three levels this is the limit that is
+     reached first. The message says what helps: *needs of n days together*, which makes one suggestion of many, and planning cheap things
+     that are used all the time by level (rule 251). The old plan stays.
 263. **Accepting.** *Order* makes draft purchase orders from ticked suggestions to order, one for each supplier and planning place: the
      chosen supplier, or else each item's preferred one; with the item, the place's warehouse and *expected on* = *order on* + days to get
      it. The quantity is in the unit of the supplier's price if it comes out exactly there with at most 5 decimals, and otherwise in base
@@ -512,7 +516,7 @@ PostgreSQL; this is one.
   attempt is still the one in force, and ends by setting the run to done and taking the attempt out of `erp_plan`.
 - **A run that stops** at any point leaves the old plan as it was. Whoever gives it up, takes it over or notes that it failed raises the
   number of the attempt, on condition that the run is still running with the old one, and takes the old one out of `erp_plan` in the same
-  transaction, and an attempt takes out only itself. The ten minutes are far more than the longest write that was measured (79 seconds),
+  transaction, and an attempt takes out only itself. The ten minutes are four times the longest write that rule 262 allows (150 seconds),
   during which a run cannot show that it lives.
 - Rows that are no longer true are deleted in portions, because the platform refuses to delete more than 10,000 at once where a hook looks
   at them.
