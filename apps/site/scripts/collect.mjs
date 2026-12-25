@@ -135,8 +135,9 @@ const chineseNotice = readFileSync(join(site, 'lib/home/zh.tsx'), 'utf8').split(
 if (notice && !chineseNotice)
   fail(`apps/site/lib/home/zh.tsx, COLLECTED, has no words for the quotation at the top of README.md. Its key stands in double quotes:\n${plain}`);
 const warn = (text, words) => (words ? text.replace(/^---\n[\s\S]*?\n---\n\n/, (head) => `${head}> ${words}\n\n`) : text);
-/** A page of the site beside its Chinese one, if there is one. */
+/** The Chinese pages that belong to a page of the site, whether they are there or not. */
 const besides = new Set();
+/** A page of the site beside its Chinese one, if there is one. */
 const pair = (path, english, beside, noticed = false) => {
   besides.add(beside);
   const chinese = existsSync(join(site, beside)) ? readFileSync(join(site, beside), 'utf8') : undefined;
