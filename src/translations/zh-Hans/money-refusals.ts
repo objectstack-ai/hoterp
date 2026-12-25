@@ -93,8 +93,15 @@ export const MONEY_REFUSALS = {
   DUE_BEFORE_BILL: {
     message: '到期日 {{due_date}} 早于账单日期 {{bill_date}}。',
   },
+  NO_DUE_DATE: {
+    message: '{{document}} 没有到期日。只有账单和对方所欠的期初款项才有到期日。',
+  },
   EXCHANGE_RATE_MISSING: {
     message: '{{currency}} 在 {{date}} 没有汇率，请找财务主管录入。',
+  },
+  AMOUNT_DECIMALS: {
+    message: '{{amount}} 的小数位太多，{{currency}} 最多 {{decimals}} 位小数。',
+    reasons: { none: { message: '{{amount}} 带有小数，而 {{currency}} 没有小数。' } },
   },
   BILL_NOT_REVERSED: {
     message: '{{document}} 没有冲销。',
@@ -105,6 +112,7 @@ export const MONEY_REFUSALS = {
       billed_then: { message: '第 {{line}} 行：在 {{date}}，{{goods}} 已开账单的数量会超过已发数量。请使用更晚的日期。' },
       order_reopened: { message: '第 {{line}} 行：{{order}} 正在修改，请先确认。' },
       order_cancelled: { message: '第 {{line}} 行：{{order}} 已取消，其内容不能冲销。' },
+      rate_gone: { message: '过账时使用的是 {{currency}} 在 {{date}} 的汇率 {{rate}}，该汇率后来已改变。财务主管可以先把当天的汇率改回，冲销之后再更正汇率。' },
       more: MORE,
     },
   },
@@ -115,9 +123,6 @@ export const MONEY_REFUSALS = {
       billed_then: { message: '第 {{line}} 行：在 {{date}}，{{goods}} 已开账单的数量会超过已发数量。请使用更晚的日期。' },
       more: MORE,
     },
-  },
-  NO_DEPOSIT: {
-    message: '{{document}} 没有要求定金。请先在订单上填写定金百分比。',
   },
   PAYMENT_NOT_POSTED: {
     message: '{{document}} 没有过账。',
@@ -180,6 +185,19 @@ export const MONEY_REFUSALS = {
   },
   TAX_RATE_IN_USE: {
     message: '{{tax_rate}} 已用在过账的账单或确认的订单上，税率百分比和“计入成本”不能再修改。请新建一个税率。',
+  },
+  TAX_RATE_NAMED: {
+    message: '{{tax_rate}} 还在基础资料中使用（包括已停用的记录），不能停用。使用它的客户：{{customers}} 个，供应商：{{suppliers}} 个，物料：{{items}} 个。请先为它们更换税率。',
+  },
+  TAX_RATE_INACTIVE: {
+    message: '{{tax_rate}} 已停用，请选择其他税率。',
+  },
+  LINE_KEEPS_TAX_RATE: {
+    message: '{{document}} 第 {{line}} 行已在过账的账单上，不能修改税率。请先退账。',
+    reasons: {
+      confirm: { message: '{{document}} 没有确认。第 {{line}} 行已按税率 {{tax_rate}} 开票过账：请改回该税率，或先退账。' },
+      confirm_without: { message: '{{document}} 没有确认。第 {{line}} 行已按无税率开票过账：请清空税率，或先退账。' },
+    },
   },
   CREDIT_NOT_ENOUGH: {
     message: '{{document}} 没有确认。财务主管可以在该订单上点击“批准信用”。',

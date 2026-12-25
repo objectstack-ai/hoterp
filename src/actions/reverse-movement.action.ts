@@ -32,13 +32,13 @@ return ctx.api.transaction(async () => {
   if (reversed !== 1)
     throw { code: original.status === 'reversal' ? 'IS_A_REVERSAL' : original.status === 'draft' ? 'NOT_POSTED' : 'ALREADY_REVERSED', params: { document } };
   if (CORRECTIONS[reason] && !callerMay('erp_post_correction'))
-    throw { code: 'REASON_NOT_ALLOWED', reason: 'reversing' };${BILLED_ON_MOVEMENT}
+    throw { code: 'REASON_NOT_ALLOWED', reason: 'reversing' };
 
   const today = String(original.today).slice(0, 10);
   const document_date = String(original.movement_date).slice(0, 10);
   const date = input.movement_date || today;
   if (date < document_date) throw { code: 'REVERSED_TOO_EARLY', params: { document, document_date } };
-  refuseFuture(date, today);
+  refuseFuture(date, today);${BILLED_ON_MOVEMENT}
 
   const transfer = movement_type === 'transfer';
   const from_warehouse = transfer ? original.to_warehouse : original.from_warehouse;

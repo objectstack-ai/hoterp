@@ -33,7 +33,7 @@ const confirm = (side: OrderSide, capability: string, press: string) => {
     refusals: refusals(
       ...ORDER_BUTTON_REFUSALS, 'ZERO_ON_NEW_LINE', 'QUANTITY_NOT_ABOVE_ZERO', 'UNIT_NOT_OF_ITEM', 'TOO_MANY_DECIMALS', 'NOT_WHOLE',
       'ROUNDS_TO_ZERO', 'BASE_UNIT_CHANGED', 'PARTY_INACTIVE', 'ORDER_WITHOUT_LINES', 'ORDER_TOO_LONG', 'ORDERED_ITEM_INACTIVE',
-      'LINE_WAREHOUSE_INACTIVE', 'LINE_WAREHOUSE_MISSING', 'SERVICE_HAS_WAREHOUSE', 'FOR_ANOTHER_ITEM', 'BEFORE_ORDER_DATE', 'LESS_THAN_DELIVERED',
+      'LINE_KEEPS_TAX_RATE', 'LINE_WAREHOUSE_INACTIVE', 'LINE_WAREHOUSE_MISSING', 'SERVICE_HAS_WAREHOUSE', 'FOR_ANOTHER_ITEM', 'BEFORE_ORDER_DATE', 'LESS_THAN_DELIVERED',
       ...(sales ? (['PRICE_MISSING', 'CREDIT_NOT_ENOUGH', 'EXCHANGE_RATE_MISSING'] as const) : (['ORDER_LINE_GONE', 'ANOTHER_ITEM_REQUESTED', 'REQUEST_NOT_OPEN'] as const)),
     ),
     body: orderButtonBody(side, `${ORDER_LINE_QUANTITY}${PRICING}${TAX_ON_ORDERS}${sales ? '' : SUPPLIER_CODES + ADDRESS_LINES + REFUSE_REQUEST}
@@ -161,13 +161,18 @@ const confirmOrder = (id) => ctx.api.transaction(async () => {
   }` : ''
   }
   // A line of which nothing changes is not written: that takes about 10 ms, and 500 of them wait for it.
-  for (const { line, next } of confirmed)
+  for (const { line, next } of confirmed) {
+    // Bills go by this, also when the order is reopened, changed and closed without another Confirm.
+    const { quantity, unit, price, discount, tax_rate } = { ...line, ...next };
+    const number = (value) => (value == null ? null : Number(value));
+    Object.assign(next, { confirmed_quantity: Number(quantity), confirmed_unit: unit, confirmed_price: number(price), confirmed_discount: Number(discount ?? 0), confirmed_tax_rate: tax_rate || null });
     if (Object.entries(next).some(([field, value]) => (typeof value === 'number' ? line[field] == null || whole(line[field]) !== whole(value) : (line[field] || false) !== (value || false))))
-      await Line.update({ id: line.id, ...next });${sales ? '' : `
+      await Line.update({ id: line.id, ...next });
+  }${sales ? '' : `
   await writeRequested(requested);`}
   await Order.update({
     id, revision: (order.revision || 0) + 1, first_confirmed_at: order.first_confirmed_at || new Date().toISOString(),
-    delivered: progressOf(confirmed.map(({ line, next }) => ({ ...line, ...next }))),
+    delivered: progressOf(confirmed.map(({ line, next }) => ({ ...line, ...next }))), billed: billedOf(confirmed.map(({ line, next }) => ({ ...line, ...next }))),
     total: totalOf(confirmed.map(({ line }) => line.amount), order.currency), ...onOrder,${sales ? '' : ' deliver_to,'}
   });
 }, { require: true });

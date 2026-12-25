@@ -1,6 +1,6 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
-import { BillBoughtLines, BillSoldLines } from '../../../actions/index.js';
-import { BILLS, ENTER_BILL } from '../money-words.js';
+import { BillBoughtLines, BillSoldLines, SettleSoldLines } from '../../../actions/index.js';
+import { ENTER_BILL, MAKE_BILLS, SETTLE } from '../money-words.js';
 import { refusalsOf } from '../refusals.js';
 import { holdOfLine } from '../quality-words.js';
 import { atMostFiveDecimals } from '../words.js';
@@ -33,12 +33,13 @@ export const erp_stock_movement_line: ObjectTranslationData = {
   },
   _actions: {
     erp_bill_bought_lines: { ...enterBill, ...ENTER_BILL, refusals: refusalsOf(BillBoughtLines) },
-    erp_bill_sold_lines: { ...billCustomer, description: '为没有订单而销售的货物生成账单草稿。', refusals: refusalsOf(BillSoldLines) },
+    erp_bill_sold_lines: { ...MAKE_BILLS, ...billCustomer, description: '为没有订单而销售的货物生成账单草稿。', refusals: refusalsOf(BillSoldLines) },
+    erp_settle_sold_lines: { ...SETTLE, refusals: refusalsOf(SettleSoldLines) },
   },
   _validations: { erp_quantity_decimals: atMostFiveDecimals('第 {{ record.line_number }} 行：数量'), erp_unit_cost_decimals: atMostFiveDecimals('第 {{ record.line_number }} 行：单位成本') },
   _views: {
     default: { label: '全部明细' },
-    sold_to_bill: { label: '无订单的销售', bulkActions: { erp_bill_sold_lines: billCustomer } },
+    sold_to_bill: { label: '无订单的销售', bulkActions: { erp_bill_sold_lines: billCustomer, erp_settle_sold_lines: { label: SETTLE.label } } },
     bought_to_bill: { label: '无订单的采购', bulkActions: { erp_bill_bought_lines: enterBill } },
   },
   _relatedLists: { erp_sales_bill_line: { label: '客户账单' }, erp_purchase_bill_line: { label: '供应商账单' } },

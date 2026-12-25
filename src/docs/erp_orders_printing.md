@@ -1,12 +1,12 @@
 ---
 title: Printing Orders and Deliveries
-description: Order confirmation, offer, purchase order, picking slip and delivery note, with your own company header.
+description: Order confirmation, offer, deposit request, purchase order, picking slip and delivery note, with your own company header.
 order: 10
 ---
 
 # Printing Orders and Deliveries
 
-Four papers go with buying and selling. Open the record and press its button. Where you have many buttons, it is in the menu
+These papers go with buying and selling. Open the record and press its button. Where you have many buttons, it is in the menu
 with the three dots. The paper opens as a page. Press **Print** there, and choose the printer or save it as a PDF, for example to send it
 by e-mail.
 
@@ -14,6 +14,7 @@ by e-mail.
 |---|---|---|---|
 | **Order confirmation** | the sales order | **Print Confirmation** | the order is confirmed or closed |
 | **Offer** | the sales order | **Print Confirmation** | the order has never been confirmed |
+| **Deposit request** | the sales order | **Print Deposit Request** | the order is confirmed and has a **Deposit** |
 | **Purchase order** | the purchase order | **Print Order** | the order is confirmed or closed |
 | **Picking slip** | the delivery | **Print Picking Slip** | the delivery is a draft |
 | **Delivery note** | the delivery | **Print Delivery Note** | the delivery or the return is posted |
@@ -25,10 +26,14 @@ it is confirmed again. From then on its paper says which **Revision** it is, so 
 
 - Your company, the kind of paper and its number are at the top of every page, and so are the headings of the columns. Every page says which one it
   is, such as *2 / 5*.
-- **Prices** are printed only for those who see them in HotERP. When a stock clerk prints an order, it has no price, no amount and no total. The picking slip
+- **Prices** are printed only for those who see them in HotERP. When a stock clerk prints an order, it has no price, no amount, no tax and no total. The picking slip
   and the delivery note never have any.
 - A paper is in the language of the person who prints it, English or Simplified Chinese. Your company, and what people typed, stay as they are.
-- Prices are without tax, and the paper says so. It also says how many lines have no price yet: the total leaves them out.
+- Prices are without tax, and the paper says so. Each line shows its **Tax Rate**, and below the lines are **Total**, **Tax** and **Total with
+  Tax**. An order that has had no tax worked out yet shows only its total: see [Orders from Before](./erp_money_tax.md#orders-from-before).
+  The paper also says how many lines have no price yet: the total leaves them out.
+- The **Payment Terms** are those of the order. If the order has none, the paper does not mention any.
+- A deposit request names the order, its total with tax, the percentage and the amount to pay: see [Deposits](./erp_money_tax.md#deposits).
 - A line with the quantity zero is not printed. Services are printed like goods.
 - The **delivery address** is the text on the order or on the delivery. Changing the address of the customer later does not change it.
 - A purchase order also says what the supplier calls each item: **Supplier's Code** is *Their Code* under
@@ -44,11 +49,12 @@ it is confirmed again. From then on its paper says which **Revision** it is, so 
 ## Your Company at the Top
 
 At first every paper is headed *Your company, street, postcode and city*. Whoever administers HotERP writes your own once for each of
-the four papers:
+these papers:
 
 1. Open a list, such as **Items**, press **HotERP** at the top left and choose **View in App Studio**. If a page opens for editing instead,
-   press **Back to App Studio**. Choose **Page**, then **Order Confirmation**, **Purchase Order**, **Picking Slip** or **Delivery Note**. Two are
-   named **Purchase Order**: take the one with `erp_purchase_order_print` below its name.
+   press **Back to App Studio**. Choose **Page**, then **Order Confirmation**, **Deposit Request**, **Purchase Order**, **Picking Slip** or
+   **Delivery Note**. Two are named **Purchase Order**: take the one with
+   `erp_purchase_order_print` below its name.
 2. Press **Customize**, and choose **Source**.
 3. Find *Your company, street, postcode and city*. Write your company between the same quotation marks, in one line. Two stars on either side
    make a part bold: `**Maple Lane Furniture**, 12 Maple Lane, Leeds LS1 4AB`.

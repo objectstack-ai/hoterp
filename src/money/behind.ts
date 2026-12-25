@@ -100,9 +100,7 @@ const writeBilled = async (object, changes) => {
   if (movements) return lines;
   for (const id of documents) {
     const all = await Line.find({ where: { [document]: id }, fields: ['id', 'ordered_quantity', 'billed_quantity'], limit: 5000 });
-    // As progressOf in orders.ts counts what is delivered.
-    const billed = progressOf(all.map((line) => ({ ordered_quantity: line.ordered_quantity, delivered_quantity: line.billed_quantity ?? 0, to_replace_quantity: 0 })));
-    await ctx.api.object('erp_' + document).update({ billed }, { multi: true, where: { id } });
+    await ctx.api.object('erp_' + document).update({ billed: billedOf(all) }, { multi: true, where: { id } });
   }
   return lines;
 };

@@ -5,6 +5,7 @@ import { PurchaseOrder } from '../../objects/purchase-order.object.js';
 import { SalesOrderLine } from '../../objects/sales-order-line.object.js';
 import { SalesOrder } from '../../objects/sales-order.object.js';
 import { requests } from './requests.js';
+import { keptAtConfirm, rateOf, taxedOrder } from './tax.js';
 
 // Orders of Maple Lane Furniture in every state: what customers have ordered, partly reserved, and what is on order for the workshop. Nothing is
 // delivered or received for them yet; the orders that are done are in posted-stock.json. The drafts are there to try Confirm on. The prices are those of
@@ -44,6 +45,7 @@ interface Order {
   ago: number;
   confirmedAgo?: number;
   revision?: number;
+  deposit_percent?: number;
   lines: Line[];
   [field: string]: unknown;
 }
@@ -60,24 +62,31 @@ export const DELIVER_TO: Record<string, string> = {
 
 /** The order as it is stored, and its lines. `party` is the field that names the customer or the supplier. */
 export const stored = (field: 'sales_order' | 'purchase_order', party: 'customer' | 'supplier', created_by: string, orders: Order[]) => ({
-  orders: orders.map(({ ago, confirmedAgo, revision = confirmedAgo === undefined ? 0 : 1, lines, ...order }) => ({
-    currency: 'USD', warehouse: 'WORKSHOP', ...order, revision, created_by,
-    order_date: cel`daysAgo(${ago})`,
-    created_at: cel`daysAgo(${ago}) + duration('14h5m')`,
-    ...(confirmedAgo === undefined ? {} : { first_confirmed_at: cel`daysAgo(${confirmedAgo}) + duration('15h20m')` }),
-    ...(confirmedAgo === undefined || party === 'customer' ? {} : { deliver_to: [...new Set(lines.flatMap(({ warehouse = 'WORKSHOP' }) => (warehouse ? DELIVER_TO[warehouse] : [])))].join('\n') }),
-    last_line_number: lines.length,
-    total: Math.round(lines.reduce((sum, line) => sum + amountOf(line), 0) * 100) / 100,
-  })),
+  orders: orders.map(({ ago, confirmedAgo, revision = confirmedAgo === undefined ? 0 : 1, lines, ...order }) => {
+    const taxed = taxedOrder(String(order[party]), lines.map((line) => ({ item: line.item, amount: amountOf(line) })), order.deposit_percent);
+    return {
+      currency: 'USD', warehouse: 'WORKSHOP', ...order, revision, created_by,
+      order_date: cel`daysAgo(${ago})`,
+      created_at: cel`daysAgo(${ago}) + duration('14h5m')`,
+      ...(confirmedAgo === undefined ? {} : { first_confirmed_at: cel`daysAgo(${confirmedAgo}) + duration('15h20m')` }),
+      ...(confirmedAgo === undefined || party === 'customer' ? {} : { deliver_to: [...new Set(lines.flatMap(({ warehouse = 'WORKSHOP' }) => (warehouse ? DELIVER_TO[warehouse] : [])))].join('\n') }),
+      last_line_number: lines.length,
+      total: Math.round(lines.reduce((sum, line) => sum + amountOf(line), 0) * 100) / 100,
+      ...taxed,
+      ...(confirmedAgo === undefined || party === 'supplier' ? {} : { confirmed_total_with_tax: taxed.total_with_tax }),
+    };
+  }),
   lines: orders.flatMap(({ id, status, confirmedAgo, lines, [party]: whose }) => lines.map(({ holds = 1, ordered, reserved, ...line }, i) => {
     const base_unit = BASE_UNITS[line.item] ?? 'H87';
     const confirmed = confirmedAgo !== undefined;
     const ordered_quantity = ordered ?? line.quantity * holds;
+    const [unit, tax_rate] = [line.unit ?? base_unit, rateOf(String(whose), line.item)];
     return {
-      id: `${id}_${i + 1}`, [field]: id, line_number: i + 1, warehouse: 'WORKSHOP', unit: base_unit, base_unit, discount: 0, ...line, amount: amountOf(line),
+      id: `${id}_${i + 1}`, [field]: id, line_number: i + 1, warehouse: 'WORKSHOP', base_unit, discount: 0, ...line, unit, amount: amountOf(line), tax_rate,
       ...(confirmed ? {
         [party]: whose, confirmed, base_units_per_unit: holds, base_quantity: ordered_quantity, ordered_quantity,
         open_quantity: status === 'closed' || status === 'cancelled' ? 0 : ordered_quantity, to_bill_quantity: 0, to_credit_quantity: 0,
+        ...keptAtConfirm({ ...line, quantity: ordered_quantity / holds, unit, tax_rate }),
       } : {}),
       ...(reserved === undefined ? {} : { reserved_quantity: reserved }),
     };
@@ -102,7 +111,7 @@ const sales = stored('sales_order', 'customer', 'Owen Castellano', [
     ],
   },
   {
-    id: 'maple_lane_so_hotel', status: 'confirmed', ago: 8, confirmedAgo: 7, revision: 2, customer: 'C-2006', customer_order_number: 'LH-0452',
+    id: 'maple_lane_so_hotel', status: 'confirmed', ago: 8, confirmedAgo: 7, revision: 2, customer: 'C-2006', customer_order_number: 'LH-0452', deposit_percent: 30,
     note: 'Two more chairs than first ordered.',
     lines: [
       { item: 'CHR-UPH', quantity: 12, price: 169, discount: 5, promised_on: cel`daysAgo(1)`, reserved: 4 },

@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import config from '../../objectstack.config';
 import { batches } from '../../src/data/batches';
 import { masterData } from '../../src/data/master-data';
+import { moneyMasterData } from '../../src/data/money/master-data';
 import { fillingIn } from '../batches/filling-in';
 import { countroom } from '../counts/countroom';
 import { day } from '../fixtures/stock-company';
@@ -11,30 +12,38 @@ import { expectSameStock, type Stage } from '../movements/storyteller';
 import { prices } from '../../src/data/orders/prices';
 import { createModel, type Answer as InModel, type Movement } from '../oracle/model';
 import { playTrade, type TradeStep } from '../oracle/trade-story';
+import { billActs, billsToCustomers } from '../money/storyteller';
+import { playMoney, type MoneyStep } from '../oracle/money-story';
 import { goodsActs } from '../orders/goods/story-acts';
 import { shareOut } from '../orders/reserving/share-out';
 import { returnActs } from '../orders/returns/story-acts';
 import { documentOf, orderActs, orderOf, trade } from '../orders/storyteller';
 import { reversing } from '../reverse/reversing';
 import { STORY, type Moved } from './maple-lane';
+import type { MoneyEvent } from './maple-lane-money';
 import type { OrderEvent } from './maple-lane-orders';
 
 // The posted stock of the demo company is what the real actions write when the story of maple-lane.ts is played, which this test does.
 // After a change of the story or of posting, `pnpm vitest run test/mixed/demo.test.ts -u` saves it anew.
 // Delete the folder .objectstack to see it in the development server, which only adds rows that are missing.
 const SAVED = '../../src/data/posted-stock.json';
+const SAVED_MONEY = '../../src/data/money/posted-money.json';
 const DAY = 86_400_000;
-const STAFF = { clerk: 'Marcus Reyes', manager: 'Dana Whitfield', sales: 'Owen Castellano', purchasing: 'Greta Lindholm' };
+const STAFF = { clerk: 'Marcus Reyes', manager: 'Dana Whitfield', sales: 'Owen Castellano', purchasing: 'Greta Lindholm', accountsManager: 'Edith Varga' };
 const staff = { object: 'sys_user', externalId: 'email', records: config.demoStaff!.map(({ name, email }) => ({ name, email })) };
-const recordsOf = (object: string) => [...masterData, ...batches, ...prices].filter((seed) => seed.object === object).flatMap(({ records }) => records) as Record<string, any>[];
+const recordsOf = (object: string) => [...masterData, ...moneyMasterData, ...batches, ...prices].filter((seed) => seed.object === object).flatMap(({ records }) => records) as Record<string, any>[];
 
 describe('The story of Maple Lane Furniture', () => {
   let room: Awaited<ReturnType<typeof openStockroom>>;
   beforeAll(async () => {
-    room = await openStockroom({ ...config, data: [staff, ...masterData, ...batches, ...prices] } as typeof config);
+    room = await openStockroom({ ...config, data: [staff, ...masterData, ...moneyMasterData, ...batches, ...prices] } as typeof config);
     for (const [object, code] of Object.entries({
-      erp_item: 'code', erp_warehouse: 'code', erp_supplier: 'code', erp_customer: 'code', erp_batch: 'batch_number', erp_item_group: 'name', erp_customer_address: 'name',
+      erp_item: 'code', erp_warehouse: 'code', erp_supplier: 'code', erp_customer: 'code', erp_batch: 'batch_number', erp_item_group: 'name', erp_customer_address: 'name', erp_tax_rate: 'id', erp_payment_terms: 'id', erp_bill_category: 'name',
     })) for (const row of await room.rows(object)) room.know(row[code], row.id);
+    const localization = await room.stack.raw('/api/settings/localization', {
+      method: 'PUT', headers: { authorization: `Bearer ${await room.stack.signIn()}`, 'content-type': 'application/json' }, body: JSON.stringify({ currency: 'USD' }),
+    });
+    expect(localization.ok).toBe(true);
     // The one item that is no longer made was still made when the story begins.
     await room.call('masterData', 'PATCH', `/data/erp_item/${room.idOf('CHR-FLD')}`, { active: true });
   });
@@ -47,7 +56,7 @@ describe('The story of Maple Lane Furniture', () => {
     const midnight = Date.parse(day());
     vi.useFakeTimers({ toFake: ['Date'], now: midnight - 61 * DAY });
     const later = (minutes: number) => vi.setSystemTime(Date.now() + minutes * 60_000);
-    const model = createModel({ now: Date.now });
+    const model = createModel({ now: Date.now, billing: true });
     const documents: Stage['documents'] = new Map();
     const { fill } = fillingIn(room);
     const { reverse, copy } = reversing(room);
@@ -55,17 +64,21 @@ describe('The story of Maple Lane Furniture', () => {
 
     for (const { name } of recordsOf('erp_item_group')) model.saveGroup(name);
     const modelItem = (code: string, active = true) => {
-      const { item_group, base_unit, decimals, batch_tracked, kind } = recordsOf('erp_item').find((item) => item.code === code)!;
-      return model.saveItem({ code, group: item_group, unit: base_unit, decimals, batches: batch_tracked, kind, active });
+      const { item_group, base_unit, decimals, batch_tracked, kind, tax_rate } = recordsOf('erp_item').find((item) => item.code === code)!;
+      return model.saveItem({ code, group: item_group, unit: base_unit, decimals, batches: batch_tracked, kind, active, taxRate: tax_rate });
     };
+    for (const { id, percentage, counts_as_cost } of recordsOf('erp_tax_rate')) model.money.saveTaxRate({ code: id, percent: String(percentage), isCost: counts_as_cost });
+    for (const { id, days, from_end_of_month } of recordsOf('erp_payment_terms')) model.money.saveTerms({ code: id, days, fromMonthEnd: from_end_of_month });
+    for (const { name } of recordsOf('erp_bill_category')) model.money.saveCategory({ code: name });
+    for (const { currency, rate, effective_date } of recordsOf('sys_exchange_rate')) model.money.saveExchangeRate({ currency, from: effective_date, buys: String(rate) });
     for (const { code } of recordsOf('erp_item')) modelItem(code);
     for (const { item, unit, base_units_per_unit } of recordsOf('erp_item_unit')) model.saveUnit(item, unit, String(base_units_per_unit));
     for (const { code } of recordsOf('erp_warehouse')) model.saveWarehouse(code);
     for (const { batch_number, item, expires_on } of await room.rows('erp_batch'))
       model.saveBatch({ item: room.codeOf(item)!, number: batch_number, expires: String(expires_on).slice(0, 10) });
 
-    for (const { code, currency } of recordsOf('erp_customer')) model.saveCustomer({ code, currency });
-    for (const { code, currency } of recordsOf('erp_supplier')) model.saveSupplier({ code, currency });
+    for (const { code, currency, payment_terms, tax_rate } of recordsOf('erp_customer')) model.saveCustomer({ code, currency, terms: payment_terms, taxRate: tax_rate });
+    for (const { code, currency, payment_terms, tax_rate } of recordsOf('erp_supplier')) model.saveSupplier({ code, currency, terms: payment_terms, taxRate: tax_rate });
     for (const { item, unit, currency, customer, valid_from, price } of recordsOf('erp_sales_price')) model.addSalesPrice({ item, unit, currency, customer, from: valid_from, price: String(price) });
     for (const { item, supplier, unit, currency, price } of recordsOf('erp_supplier_item')) model.saveSupplierItem({ item, supplier, unit, currency, price: price === undefined ? undefined : String(price) });
 
@@ -73,7 +86,7 @@ describe('The story of Maple Lane Furniture', () => {
     /** Both do it, and neither refuses. */
     const both = (inApp: Answer, inModel: InModel) => {
       expect(inApp, inApp.message).toMatchObject({ ok: true });
-      expect(inModel).toEqual({ ok: true });
+      expect(inModel).toMatchObject({ ok: true });
       return inApp;
     };
     const move = async ({ by = 'clerk', type, reason, from, to, supplier, customer, theirNumber, note, datedAgo, fillIn, lines }: Omit<Moved, 'ago' | 'at'>) => {
@@ -85,7 +98,7 @@ describe('The story of Maple Lane Furniture', () => {
       }, by);
       documents.set(number, { id, whole: true });
       const movement: Movement = {
-        id: number, type, reason: type === 'transfer' ? undefined : reason!.replaceAll('_', ' '), date, from, to,
+        id: number, type, reason: type === 'transfer' ? undefined : reason!.replaceAll('_', ' '), date, from, to, partner: customer ?? supplier,
         lines: lines.map(([item, quantity, { unit, batch } = {}]) => ({ item, quantity, unit, batch })),
       };
       expect(model.save(movement, [by])).toEqual({ ok: true });
@@ -135,6 +148,33 @@ describe('The story of Maple Lane Furniture', () => {
       await trade().same(stage, model);
     };
 
+    const money = async (what: MoneyStep) => {
+      both(await (billActs as Record<string, (step: MoneyStep, stage: Stage) => Promise<Answer>>)[what.do](what, stage), playMoney(model, what));
+      later(2);
+    };
+    const withMoney = async (event: MoneyEvent) => {
+      const by = 'accounts manager';
+      const date = dated(event.ago);
+      if ('opening' in event) {
+        const { name, customer, amount, due, reference } = event.opening;
+        await money({ do: 'save money bill', by, bill: { id: name, side: 'sales', kind: 'opening', partner: customer, date, due: dated(due), amount: String(amount) } });
+        expect(await room.call('accountsManager', 'PATCH', `/data/erp_sales_bill/${(await room.rows('erp_sales_bill', { status: 'draft' }))[0].id}`, { reference })).toMatchObject({ ok: true });
+        await money({ do: 'post money bill', bill: name, by });
+      } else {
+        const { name, orders, freight, due } = event.bills;
+        await money({ do: 'bill', side: 'sales', what: orders, as: name, by });
+        await billsToCustomers().same(stage, model);
+        const { partner, lines } = model.money.showBill(`${name}-1`);
+        if (freight)
+          await money({ do: 'save money bill', by, bill: {
+            id: `${name}-1`, side: 'sales', kind: 'bill', partner, date, ...(due === undefined ? {} : { due: dated(due) }),
+            lines: [...lines.map(({ line, goods, quantity }) => ({ line, goods: goods!, quantity: quantity! })), { category: 'Freight', quantity: '1', price: String(freight) }],
+          } });
+        await money({ do: 'post money bill', bill: `${name}-1`, by });
+      }
+      await billsToCustomers().same(stage, model);
+    };
+
     const named = new Map<string, Awaited<ReturnType<typeof move>>>();
     for (const event of STORY) {
       const [hours, minutes] = event.at.split(':').map(Number);
@@ -142,6 +182,7 @@ describe('The story of Maple Lane Furniture', () => {
       expect(moment, `${event.ago} days ago at ${event.at} comes after what stands before it`).toBeGreaterThan(Date.now());
       vi.setSystemTime(moment);
       if ('order' in event || 'goods' in event || 'back' in event || 'closes' in event) await withOrders(event);
+      else if ('bills' in event || 'opening' in event) await withMoney(event);
       else if ('type' in event) {
         const moved = await move(event);
         if (event.name) named.set(event.name, moved);
@@ -187,9 +228,12 @@ describe('The story of Maple Lane Furniture', () => {
     }
     expect(Date.now(), 'the story ends the day before yesterday').toBeLessThan(midnight - DAY);
     await expectSameStock(room, model, documents);
-    await trade().same(stage, model);
-    await expect(await saved(room, midnight)).toMatchFileSnapshot(SAVED);
-  }, 300_000);
+    await billsToCustomers().same(stage, model);
+    const [stock, bills] = await saved(room, midnight);
+    await expect(stock).toMatchFileSnapshot(SAVED);
+    await expect(bills).toMatchFileSnapshot(SAVED_MONEY);
+    // Before there were bills it took three and a half minutes on a busy CI runner. A third of the time is the job of rule 43, which runs 90 times.
+  }, 600_000);
 });
 
 /** What the app has written, with days and moments counted back from today, codes instead of ids, and ids that are the same each time. */
@@ -198,7 +242,7 @@ const saved = async (room: Stage['room'], midnight: number) => {
   const at = (moment: unknown) => `${ago(String(moment))} ${new Date(String(moment)).toISOString().slice(11, 19)}`;
   const date = (moment: unknown) => ago(String(moment).slice(0, 10));
   const names = new Map<string, string>();
-  for (const [role, name] of Object.entries(STAFF)) names.set((await room.rows('sys_user', { email: `${role}@example.com` }))[0].id, name);
+  for (const [role, name] of Object.entries(STAFF)) names.set((await room.rows('sys_user', { email: `${role.toLowerCase()}@example.com` }))[0].id, name);
   const ids = new Map<string, string>();
   const idOf = (id: unknown) => (id == null ? undefined : (ids.get(String(id)) ?? expect.fail(`${id} is not saved`)));
   const code = (id: unknown) => room.codeOf(id) ?? undefined;
@@ -222,15 +266,17 @@ const saved = async (room: Stage['room'], midnight: number) => {
   /** Orders and their goods, with every field of the object that holds something else than what it has by default. */
   const whole = async (object: string, order: Parameters<typeof rowsOf>[1], idFor: Parameters<typeof rowsOf>[2], by = false) => {
     const fields = Object.entries(config.objects!.find(({ name }) => name === object)!.fields).filter(([, { type }]) => type !== 'formula');
-    const value = (field: (typeof fields)[number][1], stored: unknown) => {
+    const value = (name: string, field: (typeof fields)[number][1], stored: unknown) => {
       if (stored == null || stored === '' || ('defaultValue' in field && field.defaultValue === stored)) return undefined;
       if (field.type === 'date') return date(stored);
       if (field.type === 'datetime') return at(stored);
+      if (name === 'source_record') return idOf(stored);
+      if (field.type === 'user') return names.get(String(stored));
       if (field.type === 'master_detail' || field.type === 'lookup') return ids.has(String(stored)) ? idOf(stored) : code(stored);
       return stored;
     };
     return (await rowsOf(object, order, idFor)).map((row) => ({
-      id: idOf(row.id), ...Object.fromEntries(fields.map(([name, field]) => [name, value(field, row[name])])), ...(by ? { created_at: at(row.created_at), created_by: names.get(row.created_by) } : {}),
+      id: idOf(row.id), ...Object.fromEntries(fields.map(([name, field]) => [name, value(name, field, row[name])])), ...(by ? { created_at: at(row.created_at), created_by: names.get(row.created_by) } : {}),
     }) as Record<string, unknown>);
   };
   const documentsOf = async (object: string, number: string) => {
@@ -244,7 +290,13 @@ const saved = async (room: Stage['room'], midnight: number) => {
   const [receipts, receiptLines] = await documentsOf('erp_purchase_receipt', 'receipt_number');
   const [deliveries, deliveryLines] = await documentsOf('erp_delivery', 'delivery_number');
 
-  const file = {
+  const [salesBills, salesBillLines] = await documentsOf('erp_sales_bill', 'bill_number');
+  const salesBillTaxes = await whole('erp_sales_bill_tax', (row) => [idOf(row.sales_bill)!, row.percentage], (row) => `${idOf(row.sales_bill)!.slice(11)}_tax_${row.percentage}`);
+  const receivables = await whole('erp_receivable', (row) => [row.source_document_number], (row) => `receivable_${numberAsId(row.source_document_number)}`);
+  const receivableEntries = await whole('erp_receivable_entry', (row) => [Date.parse(row.posted_at), row.source_document_number], (_, i) => `receivable_entry_${padded(i)}`);
+  const money = { salesBills, salesBillLines, salesBillTaxes, receivables, receivableEntries };
+
+  const stock = {
     movements: movements.map((row) => ({
       id: idOf(row.id), movement_number: row.movement_number, status: row.status, movement_type: row.movement_type, reason: row.reason,
       movement_date: date(row.movement_date), from_warehouse: code(row.from_warehouse), to_warehouse: code(row.to_warehouse), supplier: code(row.supplier),
@@ -279,5 +331,5 @@ const saved = async (room: Stage['room'], midnight: number) => {
   };
   const withoutEmpty = (_: string, value: unknown) => value ?? undefined;
   const list = ([name, rows]: [string, object[]]) => `"${name}": [\n${rows.map((row) => `  ${JSON.stringify(row, withoutEmpty)}`).join(',\n')}\n]`;
-  return `{\n${Object.entries(file).map(list).join(',\n')}\n}\n`;
+  return [stock, money].map((file) => `{\n${Object.entries(file).map(list).join(',\n')}\n}\n`);
 };

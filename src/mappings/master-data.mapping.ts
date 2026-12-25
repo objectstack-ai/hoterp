@@ -25,7 +25,7 @@ export const ItemMapping = defineMapping({
     ...same(['Code', 'code'], ['Name', 'name'], ['Group', 'item_group']),
     unit('Base Unit', 'base_unit'),
     ...same(['Decimals', 'decimals'], ['Kept in Batches', 'batch_tracked'], ['Barcode', 'barcode'], ['Description', 'description'], ['Active', 'active']),
-    ...same(['Kind', 'kind'], ['Preferred Supplier', 'preferred_supplier'], ['May Exceed the Order By', 'may_exceed_percent']),
+    ...same(['Kind', 'kind'], ['Preferred Supplier', 'preferred_supplier'], ['May Exceed the Order By', 'may_exceed_percent'], ['Tax Rate', 'tax_rate']),
   ],
 });
 
@@ -49,7 +49,7 @@ export const WarehouseMapping = defineMapping({
 
 const partner = [
   ...same(
-    ['Code', 'code'], ['Name', 'name'], ['Tax Number', 'tax_number'], ['Currency', 'currency'], ['Active', 'active'],
+    ['Code', 'code'], ['Name', 'name'], ['Tax Number', 'tax_number'], ['Tax Rate', 'tax_rate'], ['Payment Terms', 'payment_terms'], ['Currency', 'currency'], ['Active', 'active'],
     ['Contact Person', 'contact_person'], ['Phone', 'phone'], ['Email', 'email'],
   ),
   ...address('Billing ', 'billing_address'),

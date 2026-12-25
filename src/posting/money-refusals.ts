@@ -7,7 +7,7 @@
  * - amounts are text, in the decimals of their currency, and the currency is said only where there are two;
  * - quantities are in the item's base unit and as text, in the item's decimals.
  *
- * Several findings are thrown together with `refuseAll`. Rules 53, 61, 63, 67, 68 and 70 decide what happens and refuse nothing.
+ * Several findings are thrown together with `refuseAll`. Rules 61, 63, 67, 68 and 70 decide what happens and refuse nothing.
  */
 const MORE = { message: 'And {{count}} more.' };
 
@@ -125,17 +125,29 @@ export const MONEY_REFUSALS = {
     status: 400,
     params: ['due_date', 'bill_date'],
   },
+  NO_DUE_DATE: {
+    message: '{{document}} has no due date. Only a bill has one, and an opening item that the other side owes.',
+    status: 409,
+    params: ['document'],
+  },
   // 55, 85: the platform refuses to save a bill without a rate by itself. This is for what a body converts
   EXCHANGE_RATE_MISSING: {
     message: 'There is no exchange rate for {{currency}} on {{date}}. Ask the accounts manager to enter one.',
     status: 409,
     params: ['currency', 'date'],
   },
+  // 60: an amount that somebody enters. A currency such as JPY has no decimals
+  AMOUNT_DECIMALS: {
+    message: '{{amount}} has more than the {{decimals}} decimals of {{currency}}.',
+    status: 400,
+    params: ['amount', 'currency', 'decimals'],
+    reasons: { none: { message: '{{amount}} has decimals, and {{currency}} has none.' } },
+  },
   // 59: reversing a bill or a credit
   BILL_NOT_REVERSED: {
     message: '{{document}} was not reversed.',
     status: 409,
-    params: ['document', 'credits', 'date', 'line', 'goods', 'bills', 'order', 'count'],
+    params: ['document', 'credits', 'date', 'line', 'goods', 'bills', 'order', 'currency', 'rate', 'count'],
     reasons: {
       has_credit: { message: '{{credits}} credits {{document}}. Reverse that first.' },
       too_early: { message: 'A credit of {{document}} was reversed on {{date}}. The bill cannot be reversed as of an earlier day.' },
@@ -143,6 +155,7 @@ export const MONEY_REFUSALS = {
       billed_then: { message: 'Line {{line}}: on {{date}}, more {{goods}} would be billed than had been delivered. Use a later date.' },
       order_reopened: { message: 'Line {{line}}: {{order}} is being changed. Confirm it first.' },
       order_cancelled: { message: 'Line {{line}}: {{order}} is cancelled, so nothing on it is reversed.' },
+      rate_gone: { message: 'It was posted at the exchange rate {{rate}}, which {{currency}} had on {{date}} and which has been changed since. The accounts manager can enter that rate for the day again, reverse the bill, and then correct the rate.' },
       more: MORE,
     },
   },
@@ -156,12 +169,6 @@ export const MONEY_REFUSALS = {
       billed_then: { message: 'Line {{line}}: on {{date}}, more {{goods}} would be billed than had been delivered. Use a later date.' },
       more: MORE,
     },
-  },
-  // 61: Print Deposit Request
-  NO_DEPOSIT: {
-    message: '{{document}} asks for no deposit. Enter the percentage on the order first.',
-    status: 409,
-    params: ['document'],
   },
   // 62 to 64: what a payment needs to be posted. `item` is the number of the document that is open
   PAYMENT_NOT_POSTED: {
@@ -242,6 +249,28 @@ export const MONEY_REFUSALS = {
     message: '{{tax_rate}} is on a posted bill or a confirmed order, so its percentage and Counts as Cost cannot change any more. Make a new tax rate.',
     status: 409,
     params: ['tax_rate'],
+  },
+  // 53: a rate that is made inactive. The three are numbers
+  TAX_RATE_NAMED: {
+    message: '{{tax_rate}} stays active while master data names it, inactive records included. Customers with it: {{customers}}. Suppliers: {{suppliers}}. Items: {{items}}. Give them another tax rate first.',
+    status: 409,
+    params: ['tax_rate', 'customers', 'suppliers', 'items'],
+  },
+  // 53: a customer, a supplier, an item or the line of an order that is to have it
+  TAX_RATE_INACTIVE: {
+    message: '{{tax_rate}} is inactive. Choose another tax rate.',
+    status: 409,
+    params: ['tax_rate'],
+  },
+  // 31, 53: the tax rate of an order line that is billed, also in part
+  LINE_KEEPS_TAX_RATE: {
+    message: 'Line {{line}} of {{document}} is on a posted bill, so its tax rate stays. Credit the bill first.',
+    status: 409,
+    params: ['document', 'line', 'tax_rate'],
+    reasons: {
+      confirm: { message: '{{document}} was not confirmed. Line {{line}} is on a posted bill with the tax rate {{tax_rate}}: choose that rate again, or credit the bill first.' },
+      confirm_without: { message: '{{document}} was not confirmed. Line {{line}} is on a posted bill without a tax rate: empty the tax rate, or credit the bill first.' },
+    },
   },
   // 85: the credit of a customer. What is wrong stands above the message, also when it is one thing: refuseAll(…, null)
   CREDIT_NOT_ENOUGH: {

@@ -1,3 +1,4 @@
+import { MONEY } from './maple-lane-money';
 import { TRADE, type OrderEvent } from './maple-lane-orders';
 
 /**
@@ -163,4 +164,4 @@ const STOCK: Event[] = [
 ];
 
 const minutes = ({ ago, at }: When) => Number(at.slice(0, 2)) * 60 + Number(at.slice(3)) - ago * 24 * 60;
-export const STORY = [...STOCK, ...TRADE].sort((a, b) => minutes(a) - minutes(b));
+export const STORY = [...STOCK, ...TRADE, ...MONEY].sort((a, b) => minutes(a) - minutes(b));

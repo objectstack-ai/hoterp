@@ -1,12 +1,13 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
 import {
   ApproveCredit, BillSalesOrders, CancelSalesOrder, CloseSalesOrder, ConfirmSalesOrder, ConfirmSalesOrders, CopySalesOrder, CreditSalesOrders,
-  Deliver, PrintDepositRequest, ReleaseStock, ReopenSalesOrder, RequestMissing, ReserveStock,
+  Deliver, ReleaseStock, ReopenSalesOrder, RequestMissing, ReserveStock,
 } from '../../../actions/index.js';
 import { CONFIRM, CONFIRM_TICKED, COPY, orderFields } from '../order-words.js';
-import { orderMoney, paidInAdvance } from '../money-words.js';
+import { MAKE_BILLS, orderMoney, paidInAdvance } from '../money-words.js';
 import { refusalsOf } from '../refusals.js';
 
+const BILL = { erp_bill_sales_orders: { label: '开账单' } };
 const bulkActions = { erp_confirm_sales_orders: { label: CONFIRM.label, confirmText: '要确认这 {{ count }} 张订单吗？最早承诺交货的订单先预留库存。确认后如需修改，要先重新打开。' } };
 
 export const erp_sales_order: ObjectTranslationData = {
@@ -17,11 +18,12 @@ export const erp_sales_order: ObjectTranslationData = {
     ...orderFields,
     ...orderMoney,
     delivered: { label: '发货进度', help: '待补发的数量不计算在内。', options: { nothing: '未发', partly: '部分发货', all: '全部发货' } },
-    customer: { label: '客户', help: '更换草稿的客户时，明细行上的价格保持不变。' },
+    customer: { label: '客户', help: '更换草稿的客户时，明细行上的价格保持不变，税率重新选取。' },
     customer_order_number: { label: '客户订单号', help: '客户订单上的号码。' },
     customer_address: { label: '送货地点', help: '客户的其他地址。留空时使用客户自己的收货地址。' },
     delivery_address: { label: '收货地址', help: '留空时自动填入，可以修改。' },
     currency: { label: '币种', help: '留空时使用客户的币种。订单有明细行后不能再修改。' },
+    payment_terms: { label: '付款条件', help: '留空时，账单使用客户的付款条件。要求当天付款的，请选 0 天的付款条件。' },
     warehouse: { label: '仓库', help: '明细行没有另选仓库时，货物从这里发出。已有的行保持原来的仓库。' },
     reserve_stock: {
       label: '预留库存',
@@ -29,6 +31,8 @@ export const erp_sales_order: ObjectTranslationData = {
       options: { when_confirmed: '确认时', by_hand: '手动' },
     },
     deposit_percent: { label: '定金', help: '客户预先支付的款项，按含税合计的百分比填写。' },
+    deposit_amount: { label: '定金金额', help: '按含税合计计算。订单重新打开后，按上次确认时的含税合计计算。' },
+    confirmed_total_with_tax: { label: '已确认含税合计' },
     credit_approved_total: { label: '信用批准金额', help: '财务主管允许这张订单在此含税合计以内确认，不管客户欠多少。' },
     credit_approved_by: { label: '信用批准人' },
     credit_approved_at: { label: '信用批准时间' },
@@ -90,17 +94,17 @@ export const erp_sales_order: ObjectTranslationData = {
       refusals: refusalsOf(RequestMissing),
     },
     erp_copy_sales_order: { ...COPY, refusals: refusalsOf(CopySalesOrder) },
-    erp_bill_sales_orders: { label: '开账单', description: '为已发货而还没有开账单的内容生成账单草稿。', refusals: refusalsOf(BillSalesOrders) },
+    erp_bill_sales_orders: { ...MAKE_BILLS, label: '开账单', description: '为已发货而还没有开账单的内容生成账单草稿。', refusals: refusalsOf(BillSalesOrders) },
     erp_credit_sales_orders: { label: '退账', description: '为已开账单而已退回的内容生成贷项单草稿，最新的账单在前。', refusals: refusalsOf(CreditSalesOrders) },
     erp_approve_credit: {
       label: '批准信用',
       confirmText: '客户已被冻结或超过信用额度，仍允许确认 {{ record.order_number }} 并发货？以更高的合计再次确认后，需要重新批准。',
       refusals: refusalsOf(ApproveCredit),
     },
-    erp_print_deposit_request: { label: '打印定金请求', description: '请客户支付定金。打印它不会产生应收款。', refusals: refusalsOf(PrintDepositRequest) },
+    erp_print_deposit_request: { label: '打印定金请求', description: '请客户支付定金。打印它不会产生应收款。' },
     erp_print_sales_order: { label: '打印订单确认书', description: '给客户的订单确认书。订单从未确认过时打印为报价单。' },
   },
-  _views: { default: { label: '全部销售订单', bulkActions }, confirmed: { label: '已确认' }, drafts: { label: '草稿', bulkActions } },
+  _views: { default: { label: '全部销售订单', bulkActions: { ...bulkActions, ...BILL } }, confirmed: { label: '已确认', bulkActions: BILL }, drafts: { label: '草稿', bulkActions } },
   _sections: { order: { label: '订单' }, lines: { label: '明细' }, delivery: { label: '发货' }, credit: { label: '定金与信用' } },
   _relatedLists: { erp_sales_order_line: { label: '明细' }, ...paidInAdvance('sales') },
 };

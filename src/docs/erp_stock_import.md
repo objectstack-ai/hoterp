@@ -68,8 +68,9 @@ GLUE-PVA,White Glue,,kg,3,yes,,,yes
   and units of your own are always written with their code: see [Codes of Units](./erp_stock_master_data.md#codes-of-units).
 - **When HotERP does not know a unit**, the row is refused, and the reason names the column as `base_unit` and the word: *'base_unit' holds
   'wagon', which is not a unit code …* Write another word, or the code.
-- Three more columns are there if you need them. **Kind** is *Stock* or *Service*, and left empty it is stock. **Preferred Supplier** is the
-  code of a supplier who is there already. **May Exceed the Order By** is a percentage without the sign, such as `2.5`.
+- Four more columns are there if you need them. **Kind** is *Stock* or *Service*, and left empty it is stock. **Preferred Supplier** is the
+  code of a supplier who is there already. **May Exceed the Order By** is a percentage without the sign, such as `2.5`. **Tax Rate** is the
+  name of a tax rate that is there already and active: see [Tax Rates](./erp_money_tax.md#tax-rates).
 - **Decimals** and **Kept in Batches** cannot change once an item has moved. Check them before you load your stock.
 
 ## Other Units
@@ -95,7 +96,9 @@ MAIN,Main Warehouse,keeper@example.com,yes,1 Mill Road,Millbrook,VT,05999,US
 
 ## Customers and Suppliers
 
-Both have the same columns. **Currency** is the three-letter code in capitals, and **Country** the two-letter one.
+Both have the same columns. **Currency** is the three-letter code in capitals, and **Country** the two-letter one. Two more columns are there
+if you need them, each with a name that is there already: **Payment Terms**, and **Tax Rate** for those whose rate is not that of the item.
+The tax rate has to be active. See [Tax, Payment Terms and Deposits](./erp_money_tax.md).
 
 ```csv
 Code,Name,Tax Number,Currency,Active,Contact Person,Phone,Email,Billing Street,Billing City,Billing State,Billing Postal Code,Billing Country,Delivery Street,Delivery City,Delivery State,Delivery Postal Code,Delivery Country

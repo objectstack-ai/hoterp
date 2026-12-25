@@ -22,6 +22,8 @@ const readsInspections = "current_user.can('erp_inspection', 'read')";
 
 /** Accounts and its manager. */
 const keepsMoney = ['erp_enter_money'];
+/** Everybody reads payment terms and tax rates, because items name them. Only for these does *Money* have an entry. */
+const READS_MONEY = "current_user.can('erp_money_account', 'read')";
 
 const mainApp: UI.App = {
   name: 'erp_app',
@@ -227,8 +229,8 @@ const mainApp: UI.App = {
           id: 'nav_bought_to_bill', type: 'object', objectName: 'erp_stock_movement_line', viewName: 'bought_to_bill', label: 'Bought Without an Order', icon: 'list-checks',
           requiredPermissions: keepsMoney,
         },
-        { id: 'nav_payment_terms', type: 'object', objectName: 'erp_payment_terms', label: 'Payment Terms', icon: 'calendar-clock' },
-        { id: 'nav_tax_rates', type: 'object', objectName: 'erp_tax_rate', label: 'Tax Rates', icon: 'percent' },
+        { id: 'nav_payment_terms', type: 'object', objectName: 'erp_payment_terms', label: 'Payment Terms', icon: 'calendar-clock', visible: READS_MONEY },
+        { id: 'nav_tax_rates', type: 'object', objectName: 'erp_tax_rate', label: 'Tax Rates', icon: 'percent', visible: READS_MONEY },
         { id: 'nav_bill_categories', type: 'object', objectName: 'erp_bill_category', label: 'Bill Categories', icon: 'tags' },
         { id: 'nav_money_accounts', type: 'object', objectName: 'erp_money_account', label: 'Money Accounts', icon: 'landmark' },
         // The platform's own. `requiresObject` says that this package does not declare it.

@@ -32,6 +32,7 @@ An item is something you keep in stock, or a service you buy or sell. Open **Ite
 - **Kind**: *Stock* for goods. *Service* for work such as assembly, which is bought and sold but never in stock: see
   [Services](./erp_orders_prices.md#services).
 - **Group** and **Barcode**, if you use them.
+- **Tax Rate**: what it is usually taxed with when you buy or sell it. See [Tax Rates](./erp_money_tax.md#tax-rates).
 - **Preferred Supplier**: from whom the item is ordered when it runs low.
 - **May Exceed the Order By**: how many percent more than ordered may come in or go out. Leave it at 0 where the quantity must be exact.
 
@@ -96,6 +97,9 @@ Groups sort items for lists, for reports and for counting a part of a warehouse.
 Enter whom you sell to and whom you buy from, each with a code. Contact, addresses, tax number and currency are optional. The
 currency is the three-letter code, such as `USD`. It is the one their orders start with: see
 [The Currency of an Order](./erp_orders_prices.md#the-currency-of-an-order).
+
+**Payment Terms** say when their bills are due. A **Tax Rate** on a customer or supplier holds for all their lines, whatever the item. New orders
+take both: see [Tax, Payment Terms and Deposits](./erp_money_tax.md).
 
 A customer may want goods at several places. The **Delivery Address** is the usual one; add the others on the page of the customer, under
 **Other Addresses**, and choose one of them on an order.

@@ -31,10 +31,10 @@ const moment = (text: string) => {
   return cel`daysAgo(${Number(ago)}) + duration(${`${hours}h${minutes}m${seconds}s`})`;
 };
 
-const DAYS = ['order_date', 'promised_on', 'expected_on', 'receipt_date', 'delivery_date'];
+const DAYS = ['order_date', 'promised_on', 'expected_on', 'receipt_date', 'delivery_date', 'bill_date', 'due_date', 'rate_date', 'item_date', 'entry_date'];
 const MOMENTS = ['first_confirmed_at', 'posted_at', 'created_at'];
 /** Rows as they are saved, their days and moments counted back from today. A row has the fields that are not what a new one has. */
-const counted = (rows: object[]) => rows.map((row) => Object.fromEntries(
+export const counted = (rows: object[]) => rows.map((row) => Object.fromEntries(
   Object.entries(row).map(([field, value]) => [field, DAYS.includes(field) ? day(value) : MOMENTS.includes(field) ? moment(value) : value]),
 ));
 

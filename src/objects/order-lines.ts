@@ -153,20 +153,57 @@ export const priceOfLine = (order: string, delivered: 'Delivered' | 'Received', 
 
 /** Rule 53: the rate a line is taxed with. A new line takes that of the customer or supplier, else that of the item; one that a person empties stays empty. */
 export const taxRateOfLine = (capability: string) => ({
-  type: 'lookup' as const,
-  label: 'Tax Rate',
-  reference: 'erp_tax_rate',
-  deleteBehavior: 'restrict' as const,
-  relatedList: false as const,
-  descriptionField: 'percentage',
-  lookupFilters: [{ field: 'active', operator: 'eq' as const, value: true }],
-  requiredPermissions: [capability],
-  inlineHelpText: 'Leave it empty for no tax.',
+  tax_rate: {
+    type: 'lookup' as const,
+    label: 'Tax Rate',
+    reference: 'erp_tax_rate',
+    deleteBehavior: 'restrict' as const,
+    relatedList: false as const,
+    descriptionField: 'percentage',
+    lookupFilters: [{ field: 'active', operator: 'eq' as const, value: true }],
+    requiredPermissions: [capability],
+    inlineHelpText: 'Leave it empty for no tax.',
+  },
+  // Another text each time that a draft gets another customer or supplier and this line another rate with it. That is how all those lines, written in one statement, pass their hook by
+  // (`orderLineWrittenByHand`, and `taxOnOrder` in src/money/tax-on-orders.ts).
+  rate_found: { type: 'text' as const, label: 'Tax Rate Found Anew', readonly: true, hidden: true, fieldHistory: false },
 });
-/** Tax, and the total with it. The line hook writes them beside the total. */
+/**
+ * What Confirm keeps of the line, because an order that is reopened and changed can be closed without another Confirm. Bills go by these and not by what the line says now:
+ * `lastConfirmed` in src/money/to-bill.ts. What the unit held is in `base_units_per_unit`. The lines of orders from before bills have none of them until they are confirmed again.
+ */
+export const lastConfirmedOnLine = (capability: string) => {
+  const kept = { readonly: true, hidden: true, fieldHistory: false };
+  return {
+    confirmed_quantity: { ...QUANTITY, ...kept, label: 'Confirmed Quantity' },
+    confirmed_unit: { type: 'text' as const, ...kept, label: 'Confirmed Unit' },
+    confirmed_price: { ...PRICE, ...kept, label: 'Confirmed Price', requiredPermissions: [capability] },
+    confirmed_discount: {
+      type: 'percent' as const, ...kept, label: 'Confirmed Discount', precision: 5, scale: 2, percentDisplay: 'plain' as const, requiredPermissions: [capability],
+    },
+    confirmed_tax_rate: {
+      type: 'lookup' as const, ...kept, label: 'Confirmed Tax Rate', reference: 'erp_tax_rate', deleteBehavior: 'restrict' as const, relatedList: false as const, requiredPermissions: [capability],
+    },
+  };
+};
+/**
+ * Tax, and the total with it. The line hook writes them beside the total. An order from before orders had tax has none of them, not even zero, until it is confirmed again
+ * (src/money/tax-on-orders.ts).
+ */
 export const orderTax = (capability: string) => ({
   tax: { ...orderTotal(capability), label: 'Tax', inlineHelpText: undefined },
   total_with_tax: { ...orderTotal(capability), label: 'Total with Tax', inlineHelpText: undefined },
+  // The sum of the amounts that each rate is on, by the id of the rate. For the bodies.
+  taxed_by_rate: { type: 'json' as const, label: 'Taxed by Rate', readonly: true, hidden: true, requiredPermissions: [capability] },
+});
+/** Rule 54: when the bills of an order are due. A new order takes the terms of its customer or supplier. */
+export const termsOfOrder = (party: 'customer' | 'supplier') => ({
+  type: 'lookup' as const,
+  label: 'Payment Terms',
+  reference: 'erp_payment_terms',
+  deleteBehavior: 'restrict' as const,
+  relatedList: false as const,
+  inlineHelpText: `Left empty, a bill takes those of the ${party}. Who pays at once gets terms of 0 days.`,
 });
 
 /** The total of an order. The line hook writes it: a summary field is worked out again on every write of a line (objectstack-ai/objectstack#44309). */

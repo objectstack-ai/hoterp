@@ -66,6 +66,8 @@ What a reopened order does not let you change:
 - **Customer or supplier, and currency.** Copy the order for another customer.
 - **Item and warehouse of a line that was confirmed.** Lower its quantity and add a line for the other item.
 - **A quantity below what has already been delivered or received.**
+- **The tax rate of a line that is billed.** Credit the bill first. If you entered another rate before the bill was made, **Confirm** asks you to
+  choose the old one again.
 - **Deleting a line that a delivery or receipt names.** Set its quantity to what was delivered, or to zero. A line at zero stays on the order,
   and is left off the print. Any other line can be deleted. Purchase order lines that were for a deleted sales order line stay, without
   the link.
@@ -89,8 +91,9 @@ A draft that was never confirmed can also be deleted.
 
 ## Copying
 
-**Copy** makes a new draft from any order, dated today: the same customer or supplier, lines, prices and discounts. Lines at zero and the dates of the
-lines are left out. A line that had no price gets today's, if there is one. Look through the draft before you confirm it: *Their Order Number* and the
+**Copy** makes a new draft from any order, dated today: the same customer or supplier, payment terms, deposit, lines, prices, discounts and tax rates. Lines at zero and the dates of the
+lines are left out. A line that had no price gets today's, if there is one, and a tax
+rate that is inactive by now is replaced by that of a new line. Look through the draft before you confirm it: *Their Order Number* and the
 note come along too.
 
 ## On a Phone
