@@ -27,13 +27,15 @@ export const QUALITY_REFUSALS = {
 
   INSPECTION_STARTED: {
     message: '{{inspection}} 已经由 {{inspector}} 开始检验。',
-    reasons: { split: { message: '{{inspection}} 已经开始检验，不能再拆分。' } },
+    reasons: {
+      split: { message: '{{inspection}} 已经开始检验，不能再拆分。' },
+      nobody: { message: '{{inspection}} 已经开始检验。' },
+    },
   },
   INSPECTION_CLOSED: {
     message: '{{inspection}} 已经完成。',
     reasons: { cancelled: { message: '{{inspection}} 已取消，因为货物的来源单据已冲销。' } },
   },
-  CHOICE_WITHOUT_NOTE: { message: '请说明 {{inspection}} 为什么更换检验方案。' },
 
   CHECK_NOT_OPEN: {
     message: '请先开始检验 {{inspection}}，然后填写检验项目。',
@@ -49,6 +51,7 @@ export const QUALITY_REFUSALS = {
       inactive: { message: '{{device}} 已停用，不能用于测量。' },
       no_certificate: { message: '{{device}} 没有启用中的、要求证书的维护计划，无法证明它已校准。' },
       overdue: { message: '{{device}} 需要先校准：{{plan}} 的到期日是 {{due_on}}。' },
+      overdue_run: { message: '{{device}} 需要先校准：{{plan}} 的到期运行量是 {{due_run}}。' },
     },
   },
 
@@ -59,12 +62,15 @@ export const QUALITY_REFUSALS = {
       note: { message: '请为以下项目填写备注，说明哪里不合格：{{checks}}。' },
       reason: { message: '请选择不合格的原因。' },
       nothing_rejected: { message: '{{checks}} 不合格，请填写不合格数量。如果仍要使用这些货物，也请先判定不合格，再由质量主管决定让步接收。' },
+      quantity: { message: '请填写不合格数量；如果没有不合格品，请不要填写原因、问题说明和照片。' },
     },
   },
+  HOLD_REASON_NOT_POSSIBLE: { message: '请选择列表中的原因。' },
   NOTHING_ACCEPTED: {
     message: '没有验收任何检验单。',
     reasons: {
       has_checks: { message: '以下检验单有检验项目要填写，需要逐张完成：{{inspections}}。' },
+      started: { message: '以下检验单已经开始检验，需要逐张完成：{{inspections}}。' },
       closed: { message: '以下检验单已经完成或取消：{{inspections}}。' },
       more: MORE,
     },

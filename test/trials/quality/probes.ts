@@ -7,8 +7,8 @@ import { WORK_ORDERS } from '../../../src/production/work-orders';
 import { QUALITY_LOCKS } from '../../../src/quality/locks';
 
 /**
- * The writes of rules 203 to 216 that are not written yet, in the design's *Order of writes*, to race them and to measure what they cost. They check only what a trial is
- * about: ⛔ no rule is built from them, and no example is tested with them. Once cards 3, 4 and 5 have landed, the trials press the real buttons and this file goes.
+ * The writes of rules 211 to 216 that are not written yet, in the design's *Order of writes*, to race them and to measure what they cost. They check only what a trial is
+ * about: ⛔ no rule is built from them, and no example is tested with them. Once card 4 and part 6Q-2 have landed, the trials press the real buttons and this file goes.
  */
 type Body = NonNullable<typeof PostMovement.body> & { source: string };
 
@@ -53,21 +53,6 @@ const endAllOf = async (source_record) => {
 };
 `;
 
-/** Rules 202 and 203 for a receipt, and rule 215 after the balances. */
-const RECEIPT: [string, string][] = [
-  [`    const order_line = named.get(line.order_line);\n    const quantity = whole(base_quantity);`, `    const order_line = named.get(line.order_line);\n    if (!isReturn && comesIn && item.inspect_when_received) inspected.set(line.id, item.inspect_when_received);\n    const quantity = whole(base_quantity);`],
-  [`const read = async (hold) => {`, `const inspected = new Map();\nconst read = async (hold) => {`],
-  [`item: line.item, warehouse, batch: line.batch, quantity: comesIn ? base_quantity : -base_quantity,`, `item: line.item, warehouse, batch: line.batch, quantity: comesIn ? base_quantity : -base_quantity, waiting: inspected.has(line.id) ? base_quantity : 0,`],
-  // Rule 207 reserves them. What nobody has to look at is reserved at once.
-  [`writeReservations(isReturn ? afterRelease(bought, given) : toReserve(bought, sales.orders));`, `writeReservations(isReturn ? afterRelease(bought, given) : inspected.size ? new Map() : toReserve(bought, sales.orders));
-    const document = await Document.findOne({ where: { id } });
-    const made = checked.filter(({ line }) => inspected.has(line.id)).map(({ line, item, base_quantity }) => ({
-      kind: 'received', status: 'open', item: line.item, warehouse, batch: line.batch, unit: item.base_unit, supplier: document[DOC.party], quantity: base_quantity, plan: inspected.get(line.id),
-      source_object: DOC.object, source_record: id, source_line: line.id, source_line_number: line.line_number, source_document_number: document[DOC.number],
-    }));
-    for (const some of inChunks(made, 100)) await ctx.api.object('erp_inspection').insert(some);`],
-];
-
 const REVERSE_RECEIPT: [string, string][] = [
   [`const Ledger = ctx.api.object('erp_stock_ledger');`, `const Ledger = ctx.api.object('erp_stock_ledger');\n${OF_SOURCE}`],
   [`  const went = await Ledger`, `  const { waits, holds } = await endAllOf(id);\n  const went = await Ledger`],
@@ -78,7 +63,7 @@ const REVERSE_RECEIPT: [string, string][] = [
 const MOVEMENT: [string, string][] = [
   [`const REASONS = {`, `${QUALITY_LOCKS}\nconst REASONS = {`],
   [`rows.push({ ...row, warehouse: from, quantity: -base_quantity });`, `rows.push({ ...row, warehouse: from, quantity: -base_quantity, held: line.hold ? -base_quantity : 0 });`],
-  [`const overtaken = await postRows({ today, date, rows });`, `const naming = lines.filter(({ line }) => line.hold).sort((a, b) => (a.line.hold < b.line.hold ? -1 : 1));
+  [`const overtaken = await postRows({ today, date, rows, check: () => makeInspections(inspections) });`, `const naming = lines.filter(({ line }) => line.hold).sort((a, b) => (a.line.hold < b.line.hold ? -1 : 1));
   for (const { line, base_quantity } of naming) {
     const hold = await takeHold(line.hold);
     if (hold.status !== 'open') throw { code: 'HOLD_CLOSED', params: { hold: hold.hold_number } };
@@ -92,6 +77,7 @@ const MOVEMENT: [string, string][] = [
         throw { code: 'BATCH_BLOCKED', params: { line: '1', item: '-', batch: batch_number, why: '-', ask: '-' } };
     for (const { line, base_quantity } of naming)
       await ctx.api.object('erp_hold_decision').insert({ hold: line.hold, decided_on: today, decision: 'return_to_supplier', quantity: base_quantity, unit: line.unit, decided_by: ctx.user.id });
+    await makeInspections(inspections);
   } });`],
 ];
 
@@ -122,100 +108,45 @@ const REVERSE_REPORT: [string, string][] = [
 ];
 /** By the name of the action each of these is put into. */
 export const CHANGES: Record<string, [string, string][]> = {
-  erp_post_receipt: RECEIPT, erp_reverse_receipt: REVERSE_RECEIPT, erp_post_movement: MOVEMENT, erp_report_operation: REPORT, erp_reverse_production_report: REVERSE_REPORT,
+  erp_reverse_receipt: REVERSE_RECEIPT, erp_post_movement: MOVEMENT, erp_report_operation: REPORT, erp_reverse_production_report: REVERSE_REPORT,
 };
 
 /** The companies of the trials are in UTC. */
 const today = 'new Date().toISOString().slice(0, 10)';
 const row = `const rowOf = ({ item, warehouse, batch, unit }, today, change) => ({ item, warehouse, batch, unit, quantity: 0, date: today, reason: 'other', source: {}, ...change });`;
 
-/** Rule 207 in both halves: goods in stock, and with `made` pieces of an operation. */
-const FINISH = `${ORDERS}${WORK_ORDERS}${OF_SOURCE}${row}
-const finish = async (id, rejected) => {
-  const Line = ctx.api.object('erp_sales_order_line');
-  const seen = await Inspection.findOne({ where: { id } });
-  // The line of a sales order that the goods were bought for never changes on a posted receipt.
-  const receiptLine = seen.source_object === 'erp_purchase_receipt' ? await ctx.api.object('erp_purchase_receipt_line').findOne({ where: { id: seen.source_line } }) : null;
-  const bought = receiptLine && (await ctx.api.object('erp_purchase_order_line').findOne({ where: { id: receiptLine.order_line } }));
-  const wanted = bought?.sales_order_line && (await Line.findOne({ where: { id: bought.sales_order_line } }));
-  const day = ${today};
-  const place = wanted && { item: seen.item, warehouse: seen.warehouse, unit: seen.unit };
-  const intoStock = seen.kind === 'made' && (await ctx.api.object('erp_work_order').findOne({ where: { id: seen.work_order } }));
-  if (intoStock) await createMissingBalances([{ item: seen.item, warehouse: intoStock.product_warehouse, batch: null, unit: seen.unit, quantity: 1 }]);
-  return ctx.api.transaction(async () => {
-    const source = await takeSource(seen);
-    if (source && source.status !== 'posted') throw { code: 'INSPECTION_CLOSED', params: { inspection: seen.inspection_number } };
-    const orders = wanted ? await takeOrders([{ object: 'erp_sales_order', ids: [wanted.sales_order] }]) : new Map();
-    if (intoStock) await takeWorkOrder(seen.work_order);
-    const inspection = await takeInspection(id);
-    if (!['open', 'in_progress'].includes(inspection.status)) throw { code: 'INSPECTION_CLOSED', params: { inspection: inspection.inspection_number } };
-    const accepted = fromWhole(whole(inspection.quantity) - whole(rejected));
-    await Inspection.update({ id, status: 'done', accepted_quantity: accepted, rejected_quantity: rejected, not_ok_quantity: rejected, inspector: ctx.user.id, finished_at: new Date().toISOString() });
-    const { item, warehouse, batch, unit, supplier, kind, work_order, operation, source_object, source_record, source_line, source_line_number, source_document_number } = inspection;
-    const from = { supplier, work_order, operation, source_object, source_record, source_line, source_line_number, source_document_number };
-    const last = intoStock && !(await ctx.api.object('erp_work_order_operation').findOne({ where: { work_order, operation_number: { $gt: (await ctx.api.object('erp_work_order_operation').findOne({ where: { id: operation } })).operation_number } } }));
-    const rows = !intoStock ? [rowOf(inspection, day, { waiting: -inspection.quantity, held: rejected })]
-      : last && accepted ? [{ ...rowOf(inspection, day, {}), warehouse: intoStock.product_warehouse, batch: null, quantity: accepted, reason: 'made', source: { object: source_object, record: source_record, line: source_record, line_number: 0, document_number: source_document_number } }] : [];
-    let hold;
-    let reserved = 0;
-    await postRows({ today: day, date: day, rows, locks: place ? [place] : [], check: async () => {
-      if (wanted) {
-        const line = await Line.findOne({ where: { id: wanted.id } });
-        reserved = orders.get(line.sales_order).status === 'confirmed' ? Math.max(0, Math.min(whole(accepted), whole(line.open_quantity) - whole(line.reserved_quantity))) : 0;
-        if (reserved) await Line.update({ id: line.id, reserved_quantity: fromWhole(whole(line.reserved_quantity) + reserved) });
-      }
-      const plan = await ctx.api.object('erp_inspection_plan').findOne({ where: { id: inspection.plan } });
-      if (rejected) hold = await Hold.insert({
-        kind: intoStock ? 'pieces' : 'goods', status: 'open', item, warehouse, batch, unit, quantity: rejected, left_quantity: rejected, not_ok_quantity: rejected, reason: 'material',
-        inspection: id, responsible: plan.responsible, ...from,
-      });
-    } });
-    return { hold: hold?.id, reserved: fromWhole(reserved) };
-  }, { require: true });
-};
-`;
-
-const START = `${QUALITY_LOCKS}
-const Row = ctx.api.object('erp_inspection_check');
-return ctx.api.transaction(async () => {
-  const inspection = await takeInspection(ctx.recordId);
-  if (inspection.status !== 'open') throw { code: 'INSPECTION_CLOSED', params: { inspection: inspection.inspection_number } };
-  const checks = await ctx.api.object('erp_inspection_plan_check').find({ where: { inspection_plan: inspection.plan }, orderBy: [{ field: 'position', order: 'asc' }], limit: 50 });
-  const rows = checks.flatMap(({ what, kind, unit, lowest, highest, pieces, device_needed, how_to, picture }) => Array.from({ length: kind === 'measured' ? pieces : 1 }, (_, i) => (
-    { inspection: inspection.id, what, kind, unit, lowest, highest, device_needed, how_to, how_to_picture: picture?.id, piece: kind === 'measured' ? i + 1 : null })));
-  rows.forEach((row, i) => Object.assign(row, { position: i }));
-  for (const some of inChunks(rows, 100)) await Row.insert(some);
-  await ctx.api.object('erp_inspection').update({ id: inspection.id, status: 'in_progress', inspector: ctx.user.id, started_at: new Date().toISOString() });
-  return { rows: rows.length };
-}, { require: true });
-`;
-
-/** Rule 207: each in a transaction of its own, and one that somebody else has finished is left alone. */
-const ACCEPT = `${FINISH}
-const left_alone = [];
-let done = 0;
-for (const id of [...input._selectedIds].sort()) {
-  try { await finish(id, 0); done++; } catch (refusal) {
-    if (!refusal || refusal.code !== 'INSPECTION_CLOSED') throw refusal;
-    left_alone.push(id);
-  }
-}
-return { done, left_alone: left_alone.length };
-`;
-
-const SPLIT = `${QUALITY_LOCKS}
-const Inspection = ctx.api.object('erp_inspection');
-const seen = await Inspection.findOne({ where: { id: ctx.recordId } });
+/** The half of rule 207 for pieces of an operation, which part 6Q-2 builds. Goods in stock have the real button. */
+const FINISH_PIECES = `${ORDERS}${WORK_ORDERS}${OF_SOURCE}${row}
+const day = ${today};
+const { rejected } = input;
+const seen = ctx.record;
+const { product_warehouse } = await ctx.api.object('erp_work_order').findOne({ where: { id: seen.work_order } });
+await createMissingBalances([{ item: seen.item, warehouse: product_warehouse, batch: null, unit: seen.unit, quantity: 1 }]);
 return ctx.api.transaction(async () => {
   const source = await takeSource(seen);
   if (source && source.status !== 'posted') throw { code: 'INSPECTION_CLOSED', params: { inspection: seen.inspection_number } };
-  const inspection = await takeInspection(ctx.recordId);
-  if (inspection.status !== 'open') throw { code: 'INSPECTION_CLOSED', params: { inspection: inspection.inspection_number } };
-  const rest = whole(inspection.quantity) - whole(input.quantity);
-  if (rest <= 0) throw { code: 'QUANTITY_NOT_POSSIBLE', params: { quantity: String(input.quantity), most: String(inspection.quantity), item: '-', decimals: '0', document: inspection.inspection_number } };
-  await Inspection.update({ id: inspection.id, quantity: fromWhole(rest) });
-  const same = Object.fromEntries(['kind', 'status', 'item', 'warehouse', 'batch', 'unit', 'supplier', 'plan', 'source_object', 'source_record', 'source_line', 'source_line_number', 'source_document_number'].map((field) => [field, inspection[field]]));
-  return { id: (await Inspection.insert({ ...same, quantity: input.quantity })).id };
+  await takeWorkOrder(seen.work_order);
+  const inspection = await takeInspection(seen.id);
+  if (!['open', 'in_progress'].includes(inspection.status)) throw { code: 'INSPECTION_CLOSED', params: { inspection: inspection.inspection_number } };
+  const accepted = fromWhole(whole(inspection.quantity) - whole(rejected));
+  await Inspection.update({ id: seen.id, status: 'done', accepted_quantity: accepted, rejected_quantity: rejected, not_ok_quantity: rejected, inspector: ctx.user.id, finished_at: new Date().toISOString() });
+  const { item, unit, supplier, work_order, operation, source_object, source_record, source_line, source_line_number, source_document_number } = inspection;
+  const from = { supplier, work_order, operation, source_object, source_record, source_line, source_line_number, source_document_number };
+  const Operation = ctx.api.object('erp_work_order_operation');
+  const { operation_number } = await Operation.findOne({ where: { id: operation } });
+  const last = !(await Operation.findOne({ where: { work_order, operation_number: { $gt: operation_number } } }));
+  const rows = last && accepted ? [{
+    ...rowOf(inspection, day, {}), warehouse: product_warehouse, batch: null, quantity: accepted, reason: 'made',
+    source: { object: source_object, record: source_record, line: source_record, line_number: 0, document_number: source_document_number },
+  }] : [];
+  let hold;
+  await postRows({ today: day, date: day, rows, check: async () => {
+    const plan = await ctx.api.object('erp_inspection_plan').findOne({ where: { id: inspection.plan } });
+    if (rejected) hold = await Hold.insert({
+      kind: 'pieces', status: 'open', item, unit, quantity: rejected, left_quantity: rejected, not_ok_quantity: rejected, reason: 'material', inspection: seen.id, responsible: plan.responsible, ...from,
+    });
+  } });
+  return { hold: hold?.id };
 }, { require: true });
 `;
 
@@ -286,10 +217,7 @@ const probe = (name: string, objectName: string, source: string, params: { name:
 const quantity = { name: 'quantity', type: 'number' as const };
 
 export const PROBES = [
-  probe('probe_start', 'erp_inspection', START),
-  probe('probe_finish', 'erp_inspection', `${FINISH}\nreturn finish(ctx.recordId, input.rejected || 0);`, [{ name: 'rejected', type: 'number' }]),
-  { ...probe('probe_accept', 'erp_inspection', ACCEPT), locations: ['record_row' as const] },
-  probe('probe_split', 'erp_inspection', SPLIT, [quantity]),
+  probe('probe_finish_pieces', 'erp_inspection', FINISH_PIECES, [{ name: 'rejected', type: 'number' }]),
   probe('probe_hold', 'erp_stock_balance', HOLD, [quantity, { name: 'what', type: 'text' }, { name: 'responsible', type: 'text' }, { name: 'picture', type: 'text' }, { name: 'supplier', type: 'text' }, { name: 'fail', type: 'boolean' }]),
   probe('probe_decide', 'erp_hold', DECIDE, [quantity, { name: 'decision', type: 'text' }]),
   probe('probe_block', 'erp_batch', BLOCK),

@@ -23,7 +23,6 @@ describe('Block Batch and Unblock Batch', () => {
   };
   const refused = { ok: false, status: 409, code: 'BATCH_BLOCKED' };
 
-  // The receipt at its end is inspected once card 3 is there (rule 202): the 5 that wait are its test.
   it('EX-06-133 a bad batch', async () => {
     await has('L1', 10);
     await has('L1', 4, { to: 'SHOP' });
@@ -39,8 +38,10 @@ describe('Block Batch and Unblock Batch', () => {
     await room.moved({ type: 'issue', reason: 'scrap', from: 'MAIN', lines: [glue(3, 'L1')] });
     const free = async () => (await room.press('erp_item', 'erp_stock_by_warehouse', room.idOf('GLUE'), 'sales')).data.stock.map((row: Record<string, unknown>) => [row.warehouse, row.on_hand, row.usable]);
     expect(await free()).toEqual([['MAIN', 5, 0], ['SHOP', 6, 0]]);
-    await room.receive('MAIN', [glue(5, 'L1')]);
+    // GLUE is inspected when it comes, also of a blocked batch.
+    await room.receive('MAIN', [glue(5, 'L1')], { reason: 'purchase' });
     expect(await room.unblock('L1')).toMatchObject({ ok: true });
+    expect(await room.at('GLUE', 'MAIN', 'L1')).toMatchObject({ on_hand: 10, waiting: 5, held: 0, usable: 5 });
     expect(await room.onHand()).toEqual({ 'GLUE L1 MAIN': 10, 'GLUE L1 SHOP': 6 });
     expect((await room.at('GLUE', 'SHOP', 'L1')).usable).toBe(6);
     expect((await free())[1]).toEqual(['SHOP', 6, 6]);

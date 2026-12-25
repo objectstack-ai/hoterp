@@ -10,6 +10,7 @@ const jitter = (most: number) => later(Math.random() * most);
 const said = (answers: Answer[]) => answers.map(({ code, message }) => `${code} ${message}`).join();
 
 // The races under *To try in the skeleton PR* of docs/stages/06-quality/design.md, with the probes beside this file. What came out is in docs/stages/06-quality/trials.md.
+// Accept by two with overlapping ticks and Finish beside Confirm of another order are tests of the real buttons by now: test/postgres/inspections.test.ts.
 describe('goods that are inspected, held and blocked, with several people at once', () => {
   let room: Probes;
   let making: ReturnType<typeof workshop>;
@@ -62,7 +63,7 @@ describe('goods that are inspected, held and blocked, with several people at onc
       const item = await room.item();
       const { id, inspections: [inspection] } = await room.received([{ item, quantity: 100 }]);
       const [split, reversed] = await Promise.all([
-        jitter(60).then(() => room.press('erp_inspection', 'probe_split', inspection.id, inspectors[0], { quantity: 20 })), jitter(60).then(() => room.press('erp_purchase_receipt', 'erp_reverse_receipt', id, 'manager')),
+        jitter(60).then(() => room.press('erp_inspection', 'erp_split_inspection', inspection.id, inspectors[0], { quantity: 20 })), jitter(60).then(() => room.press('erp_purchase_receipt', 'erp_reverse_receipt', id, 'manager')),
       ]);
       expect(reversed.ok, said([reversed])).toBe(true);
       if (!split.ok) expect(split.code).toBe('INSPECTION_CLOSED');
@@ -70,19 +71,6 @@ describe('goods that are inspected, held and blocked, with several people at onc
       expect([state.on_hand, state.waiting]).toEqual([0, 0]);
       expect(state.inspections.map(({ status }) => status)).toEqual(split.ok ? ['cancelled', 'cancelled'] : ['cancelled']);
       return split.ok ? 'split, then reversed' : 'reversed, and Split refused';
-    }), 600_000);
-
-  it('Accept by two people with overlapping ticks', () =>
-    rounds(5, async () => {
-      const items = await Promise.all(Array.from({ length: 12 }, () => room.item()));
-      const { inspections } = await room.received(items.map((item) => ({ item, quantity: 10 })));
-      const ids = inspections.map(({ id }) => id);
-      const answers = await Promise.all([room.accept(ids.slice(0, 9), inspectors[0]), room.accept(ids.slice(3).reverse(), inspectors[1])]);
-      expect(outcomes(answers), said(answers)).toEqual({ ok: 2 });
-      expect(answers.reduce((sum, { data }) => sum + data.done, 0)).toBe(12);
-      expect(answers.reduce((sum, { data }) => sum + data.left_alone, 0)).toBe(6);
-      for (const item of items) expect(await agrees(item)).toMatchObject({ on_hand: 10, waiting: 0, held: 0 });
-      return 'each inspection finished once';
     }), 600_000);
 
   // The name of the operation says when the report dates its batch: before the balance rows, as the design has it, or after them, as stage 4 does now.
@@ -108,24 +96,6 @@ describe('goods that are inspected, held and blocked, with several people at onc
       return ended ? `refused: ${ended}` : `both, and Block saw ${blocked.data.on_hand}`;
     }), 600_000);
 
-  it('Finish that reserves for a sales order beside Confirm of another order', () =>
-    rounds(20, async () => {
-      const item = await room.item();
-      const waits = await room.confirmed('sales', { with: 'NORTH', lines: [{ item, quantity: 10 }] });
-      const other = await room.draftOrder('sales', { with: 'SOUTH', lines: [{ item, quantity: 15 }] });
-      const { inspections: [inspection] } = await room.received([{ item, quantity: 12, sales_order_line: waits.lines[0] }]);
-      const [finished, confirmed] = await Promise.all([
-        jitter(60).then(() => room.finish(inspection.id, inspectors[0], 1)), jitter(60).then(() => room.press('erp_sales_order', 'erp_confirm_sales_order', other.id, 'sales')),
-      ]);
-      expect([finished.ok, confirmed.ok], said([finished, confirmed])).toEqual([true, true]);
-      expect(await agrees(item)).toMatchObject({ on_hand: 12, waiting: 0, held: 1 });
-      const [[bought], [free]] = await Promise.all([waits, other].map(({ lines: [id] }) => room.rows('erp_sales_order_line', { id })));
-      // Whoever the goods were bought for has them, whoever was first, and the other gets what is free: never more than is usable.
-      expect(Number(bought.reserved_quantity)).toBe(10);
-      expect([0, 1]).toContain(Number(free.reserved_quantity));
-      return Number(free.reserved_quantity) ? 'Finish, then Confirm' : 'Confirm, then Finish';
-    }), 600_000);
-
   it('a report of the last operation reversed while its second inspection is finished', () =>
     rounds(20, async () => {
       const product = await room.item({ plan: null });
@@ -133,13 +103,13 @@ describe('goods that are inspected, held and blocked, with several people at onc
       const reported = await report(step, 10, makers[0]);
       expect(reported.ok, said([reported])).toBe(true);
       const [first] = await room.rows('erp_inspection', { source_record: reported.data.id });
-      const finished = await room.finish(first.id, inspectors[0], 4);
+      const finished = await room.finishPieces(first.id, inspectors[0], 4);
       expect(finished.ok, said([finished])).toBe(true);
       expect(await room.stateOf(product)).toMatchObject({ on_hand: 6 });
       const again = await room.press('erp_hold', 'probe_decide', finished.data.hold, deciders[0], { decision: 'inspect_again', quantity: 4 });
       expect(again.ok, said([again])).toBe(true);
       const [second, reversed] = await Promise.all([
-        jitter(60).then(() => room.finish(again.data.inspection, inspectors[1], 1)), jitter(60).then(() => room.press('erp_production_report', 'erp_reverse_production_report', reported.data.id, 'production')),
+        jitter(60).then(() => room.finishPieces(again.data.inspection, inspectors[1], 1)), jitter(60).then(() => room.press('erp_production_report', 'erp_reverse_production_report', reported.data.id, 'production')),
       ]);
       expect(reversed.ok, said([reversed])).toBe(true);
       if (!second.ok) expect(second.code).toBe('INSPECTION_CLOSED');
@@ -159,7 +129,7 @@ describe('goods that are inspected, held and blocked, with several people at onc
       expect(reported.ok, said([reported])).toBe(true);
       const [inspection] = await room.rows('erp_inspection', { source_record: reported.data.id });
       const start = later(20);
-      const [finished, ...answers] = await Promise.all([start.then(() => room.finish(inspection.id, inspectors[0], 4)), ...makers.map((by) => start.then(() => jitter(1_500)).then(() => report(steps[1], 2, by)))]);
+      const [finished, ...answers] = await Promise.all([start.then(() => room.finishPieces(inspection.id, inspectors[0], 4)), ...makers.map((by) => start.then(() => jitter(1_500)).then(() => report(steps[1], 2, by)))]);
       expect(finished.ok, said([finished])).toBe(true);
       const { ok = 0, MORE_THAN_GIVEN: refused = 0 } = outcomes(answers);
       expect(ok + refused, said(answers)).toBe(5);

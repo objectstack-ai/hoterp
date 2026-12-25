@@ -29,7 +29,7 @@ export const InspectionPlanCheck = ObjectSchema.create({
     ...limitFields,
     pieces: { type: 'number', label: 'Pieces', scale: 0, min: 1, max: 20, defaultValue: 1, visibleWhen: MEASURED, inlineHelpText: 'How many pieces to measure. Each gets a row of its own.' },
     device_needed: {
-      type: 'boolean', label: 'Calibrated Device', defaultValue: false, visibleWhen: MEASURED, inlineHelpText: 'The value is entered with the device it was measured with, and its calibration must not be overdue.',
+      type: 'boolean', label: 'Calibrated Device', defaultValue: false, visibleWhen: MEASURED, inlineHelpText: 'Only for what is measured. The value is entered with the device it was measured with, and its calibration must not be overdue.',
     },
     how_to: { type: 'textarea', label: 'How to Do It', maxLength: 5000 },
     picture: { type: 'image', label: 'Picture' },

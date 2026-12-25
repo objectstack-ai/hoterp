@@ -25,7 +25,6 @@ import { blockedBatches } from './quality/blocked-batches.js';
 import { qualityOfTheCompany } from './quality/company.js';
 import { heldGoods } from './quality/holds.js';
 import { inspectionsOfTheCompany } from './quality/inspections.js';
-import { inspectionPlans } from './quality/plans.js';
 import { reorderLevels } from './reorder-levels.js';
 
 /**
@@ -62,7 +61,6 @@ export const demoCompany: Seed[] = [
   ...standstills,
   ...maintenanceParts,
   ...maintenanceOfTheCompany,
-  ...inspectionPlans,
   ...inspectionsOfTheCompany,
   ...heldGoods,
   ...blockedBatches,

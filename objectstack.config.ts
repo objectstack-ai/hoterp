@@ -116,6 +116,7 @@ export default defineStack({
     { name: 'Priya Nair', email: 'priya.nair@example.com', position: 'erp_master_data' },
     { name: 'Owen Castellano', email: 'owen.castellano@example.com', position: 'erp_sales' },
     { name: 'Greta Lindholm', email: 'greta.lindholm@example.com', position: 'erp_purchasing' },
+    { name: 'Ingrid Solberg', email: 'ingrid.solberg@example.com', position: 'erp_quality_manager' },
   ],
 
   // Knowledge sources (src/knowledge/). One needs no entry in `requires`: the
