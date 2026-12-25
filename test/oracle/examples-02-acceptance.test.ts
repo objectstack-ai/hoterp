@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   begin, bought, buy, change, confirm, deliver, draftOf, free, holds, issue, line, model, move, OK, onHand, orderLines, receive, refusedBy,
-  reopen, REPLACED, reserved, sell, sendBack, setLine, sold, T, takeBack, type Goods, type Rest,
+  reopen, REPLACED, reserved, runsLow, sell, sendBack, setLine, sold, T, takeBack, type Goods, type Rest,
 } from './bench';
 import type { Item } from './model';
 
@@ -20,6 +20,8 @@ const proposed = (press: 'deliver' | 'receive', what: Parameters<typeof model.de
   expect(model[press](what, as)).toMatchObject({ ok: true, made: [`${as}-1`] });
   return draftOf(`${as}-1`).lines;
 };
+/** These names and no others, in any order: the design does not say one. */
+const justThese = (...names: string[]) => expect.toSatisfy((found: string[]) => [...found].sort().join() === names.sort().join());
 const post = (id: string) => expect(model.postDocument(id)).toEqual(OK);
 
 describe('from the acceptance of sales and purchasing', () => {
@@ -67,7 +69,7 @@ describe('from the acceptance of sales and purchasing', () => {
     expect(share('S1', 'S2', 'S3')).toEqual(['15', '8', '0', '0']);
     const answer = issue([['LAMP', 1]], 'own use');
     expect(answer).toEqual(refusedBy(42));
-    expect(answer).toMatchObject({ reservedFor: expect.arrayContaining(['S1', 'S2']) });
+    expect(answer).toMatchObject({ reservedFor: justThese('S1', 'S2') });
     reopen('S1');
     expect(setLine('S1', 1, { quantity: 11 })).toEqual(OK);
     confirm('S1');
@@ -179,7 +181,10 @@ describe('from the acceptance of sales and purchasing', () => {
     expect(stands()).toEqual([12, 0, 0, 8, 0, 0, 0]);
     expect(sendBack('D', [[1, 3, REPLACED], [1, 2]], { id: 'B', warehouse: 'RETURNS' })).toEqual(OK);
     expect(stands()).toEqual([12, 5, 3, 11, 0, 0, 5]);
-    expect(sendBack('D', [[1, 8]])).toEqual(refusedBy(38));
+    expect(sendBack('D', [[1, 8]], { id: 'C' })).toEqual(refusedBy(38));
+    expect(sendBack('D', [[1, 7]], { id: 'C' })).toEqual(OK);
+    expect(takeBack('C')).toEqual(OK);
+    expect(stands()).toEqual([12, 5, 3, 11, 0, 0, 5]);
     expect(takeBack('D')).toEqual(refusedBy(40));
     holds([['CHAIR', 30]]);
     model.shareOut();
@@ -263,30 +268,25 @@ describe('from the acceptance of sales and purchasing', () => {
     expect(model.saveBatch({ item: 'PASTE', number: 'OLD', expires: T(-1) })).toEqual(OK);
     sold('S', [['PASTE', 71]]);
     buy('P2', [['PASTE', 45]]);
-    const levelNow = () => {
-      model.checkLevels();
-      const { projected, low, suggested } = model.levels()[0];
-      return { projected, low, suggested };
-    };
     const low = { projected: '20', low: true, suggested: '130' };
     expect(onHand('PASTE')).toBe('63');
     expect(model.available('PASTE', 'MAIN').usable).toBe('55');
-    expect(levelNow()).toEqual(low);
+    expect(runsLow()).toEqual(low);
 
     reopen('P1');
     expect(change('P1', ([first]) => [{ ...first, quantity: 90 }, ...orderLines([['PASTE', 10]])])).toEqual(OK);
-    expect(levelNow()).toEqual(low);
+    expect(runsLow()).toEqual(low);
     const ticked = [{ item: 'PASTE', warehouse: 'MAIN' }];
-    expect(model.orderLow(ticked, 'N')).toMatchObject({ ok: true, made: ['N-1'] });
+    expect(model.orderLow(ticked, 'N')).toEqual({ ok: true, made: ['N-1'] });
     expect(model.order('N-1')).toMatchObject({ partner: 'MILL', status: 'draft', lines: [{ item: 'PASTE', quantity: '75' }] });
-    expect(model.orderLow(ticked, 'M')).toMatchObject({ ok: true, made: [], drafts: expect.arrayContaining(['P1', 'P2', 'N-1']) });
+    expect(model.orderLow(ticked, 'M')).toMatchObject({ ok: true, made: [], drafts: justThese('P1', 'P2', 'N-1') });
 
     expect(deliver([['S', 1, 20, 'NEW']])).toEqual(OK);
     expect(model.available('PASTE', 'MAIN').usable).toBe('35');
-    expect([line('S').open, levelNow().projected]).toEqual(['51', '20']);
+    expect([line('S').open, runsLow().projected]).toEqual(['51', '20']);
     confirm('P1');
     expect([line('P1').open, line('P1', 2).open]).toEqual(['76', '10']);
-    expect(levelNow()).toMatchObject({ projected: '70', low: false });
+    expect(runsLow()).toEqual({ projected: '70', low: false, suggested: null });
     expect(model.orderLow(ticked, 'K')).toMatchObject({ ok: true, made: [] });
   });
 
@@ -312,7 +312,7 @@ describe('from the acceptance of sales and purchasing', () => {
       .toEqual([['B1', '8.25', 'kilogram'], ['B2', '20', 'kilogram'], ['B4', '9.25', 'kilogram']]);
     const answer = move('issue', [['YEAST', 1, 'B4']], { reason: 'own use', note: 'As told', from: 'COLD' });
     expect(answer).toEqual(refusedBy(42));
-    expect(answer).toMatchObject({ reservedFor: expect.arrayContaining(['X', 'Y']) });
+    expect(answer).toMatchObject({ reservedFor: justThese('X', 'Y') });
     expect(move('issue', [['YEAST', 5, 'B3']], { reason: 'scrap', note: 'As told', from: 'COLD' })).toEqual(OK);
     expect(reserved('X', 'Y')).toEqual(['37.5', '20.75']);
     post('D-1');
@@ -356,8 +356,7 @@ describe('from the acceptance of sales and purchasing', () => {
     expect(model.saveDocument({ id: 'D', kind: 'delivery', partner: 'NORTH', warehouse: 'MAIN', lines: [{ order: 'Q', orderLine: 1, quantity: 5 }] })).toEqual(OK);
 
     const ticked = [{ order: 'P', line: 1 }, { order: 'Q', line: 1 }, { order: 'Q', line: 2 }, { order: 'R', line: 1 }];
-    const answer = model.deliver(ticked, 'E');
-    expect(answer).toMatchObject({ ok: true, made: ['E-1'] });
+    expect(model.deliver(ticked, 'E')).toEqual({ ok: true, made: ['E-1'], drafts: ['D'] });
     expect(draftOf('E-1').lines).toEqual([['P', 1, '10', 'piece'], ['Q', 1, '2', 'piece'], ['Q', 2, '1.75', 'hour']]);
     for (const id of ['D', 'E-1']) post(id);
     expect([onHand('FRAME'), line('Q').open, line('Q', 2).open, line('P').open]).toEqual(['0', '5', '0', '0']);
