@@ -19,7 +19,7 @@ describe('The machines of Maple Lane Furniture', () => {
   it('every machine, plan, step and part is there', async () => {
     for (const { object, records } of maintenancePlans.filter(({ object }) => /^erp_(equipment|maintenance)/.test(object)))
       expect(await stack.rows(object), object).toHaveLength(records.length);
-    expect(await stack.rows('erp_equipment')).toHaveLength(10);
+    expect(await stack.rows('erp_equipment')).toHaveLength(11);
   });
 
   it('the first check makes the jobs that are due, each with the steps and parts of its plan', async () => {
