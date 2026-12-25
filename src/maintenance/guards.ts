@@ -21,6 +21,11 @@ export const UNFINISHED_JOB = `
       };
 `;
 
+/** After `BY_PERSON`, in the hook of the job itself: a job is never deleted. Whom no permission set stops, such as the owner of the installation, this does. */
+export const jobStays = `
+      if (ctx.event === 'beforeDelete' && byPerson) throw { code: 'JOB_STAYS', params: { job: ctx.previous.job_number } };
+`;
+
 /** For the hook of the job itself, before update and delete. Leaves `before`, the job as it is now. ⛔ Whatever comes after this text takes that and not `ctx.previous`. */
 export const unfinishedOnly = `
       const before = (ctx.previous && byPerson && (await takeUnfinishedJob(ctx.previous.id))) || ctx.previous;
@@ -89,3 +94,9 @@ export const JOB_PARTS = { object: 'erp_maintenance_job_part', field: 'maintenan
  */
 export const jobLineWrittenByHand = (link: 'repair' | 'movement_line') =>
   `previous == null ? !(has(record.copied) && record.copied == true) : (has(record.${link}) ? record.${link} : null) == (has(previous.${link}) ? previous.${link} : null)`;
+
+/**
+ * The same for the steps and parts of a plan, which *Copy to Other Equipment* copies: a plan with 20 steps goes to 100 machines in one press. The plan they come from has
+ * room for them, and so has the copy. The demo plans bring their steps and parts so too.
+ */
+export const planLineWrittenByHand = 'previous != null || !(has(record.copied) && record.copied == true)';

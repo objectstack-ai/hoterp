@@ -6,7 +6,8 @@ order: 2
 
 # Maintenance Plans
 
-A **plan** is work on a machine that comes back after a time: oil the compressor every six months, have the forklift inspected every year.
+A **plan** is work on a machine that comes back after a time: oil the compressor every six months, have the forklift inspected every year. Work that
+comes back after so many hours, pieces or kilometres is a plan too: see [Meters and Plans by Run](./erp_maintenance_meters.md).
 When it is due, HotERP makes a job of it and gives it to somebody. A maintenance manager keeps the plans, and everyone can read them.
 
 ## Making a Plan
@@ -29,6 +30,8 @@ When it is due, HotERP makes a job of it and gives it to somebody. A maintenance
 | Next Due On, Last Done On | HotERP works them out from the jobs. Nobody enters them. |
 
 A plan has at most 100 steps and 50 parts.
+
+The same plan for several machines is made with [Copy to Other Equipment](./erp_maintenance_meters.md#the-same-plan-for-other-machines).
 
 ## When It Is Next Due
 
@@ -81,6 +84,7 @@ A plan that has jobs cannot be deleted, because they are the machine's history. 
 ## If No Jobs Are Made
 
 - Is the plan active, and the machine too?
+- Does the plan go by the meter? Then somebody has to [read it](./erp_maintenance_meters.md#entering-a-reading).
 - Does the plan have an unfinished job? The plan's page lists its jobs.
 - The check needs scheduled work switched on where HotERP is installed. The files HotERP comes with switch it on. Ask your administrator
   whether `OS_AUTOMATION_SCHEDULED_WORK_ENABLED` is `true`. **Make Job Now** works without it.
