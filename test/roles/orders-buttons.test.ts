@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { day, type Role } from '../fixtures/stock-company';
-import { PRESSED } from '../orders/who-may-press';
+import { ONLY_TICKED, PRESSED } from '../orders/who-may-press';
 import { requesting } from '../requests/acts';
 import { EVERYBODY, openWithEverybody, type Company, type Person } from './orders-people';
 
@@ -62,6 +62,7 @@ describe('Who may press the buttons of orders', () => {
   /** For each button that is built, a document on which it does something. `reads`: it only answers. */
   const DOCUMENTS: Record<string, { document: (person: Person) => Promise<string>; params?: Record<string, unknown> | (() => Record<string, unknown>); reads?: true }> = {
     erp_confirm_sales_order: { document: () => head(drafted('sales')) },
+    erp_confirm_sales_orders: { document: () => head(drafted('sales')) },
     erp_reopen_sales_order: { document: () => head(confirmed('sales')) },
     erp_close_sales_order: { document: () => head(confirmed('sales')) },
     erp_cancel_sales_order: { document: () => head(confirmed('sales')) },
@@ -78,6 +79,7 @@ describe('Who may press the buttons of orders', () => {
     erp_reverse_delivery: { document: () => posted('sales') },
     erp_return_delivery: { document: () => posted('sales') },
     erp_confirm_purchase_order: { document: () => head(drafted('purchase')) },
+    erp_confirm_purchase_orders: { document: () => head(drafted('purchase')) },
     erp_reopen_purchase_order: { document: () => head(confirmed('purchase')) },
     erp_close_purchase_order: { document: () => head(confirmed('purchase')) },
     erp_cancel_purchase_order: { document: () => head(confirmed('purchase')) },
@@ -106,7 +108,7 @@ describe('Who may press the buttons of orders', () => {
   /** A button of one line, never of ticked ones. */
   const onOne = ['erp_set_requested_item'];
   const press = (name: string, id: string, person: Person, params = {}) =>
-    PRESSED[name].on.endsWith('_line') && !onOne.includes(name) ? room.pressTicked(PRESSED[name].on, name, [id], room.as(person), params) : room.press(PRESSED[name].on, name, id, room.as(person), params);
+    (PRESSED[name].on.endsWith('_line') && !onOne.includes(name)) || name in ONLY_TICKED ? room.pressTicked(PRESSED[name].on, name, [id], room.as(person), params) : room.press(PRESSED[name].on, name, id, room.as(person), params);
   /** The administrator of HotERP holds every set. The installer holds none, and administers no stock.
    *  *Request* on what is low is for whoever may write a request, and asks for no capability of ours: the installer may write every record. */
   const mayPress = (name: string, person: Person) => person === 'administrator' || (person === 'installer' && name === 'erp_request_low_stock') || PRESSED[name].may.includes(person as Role);

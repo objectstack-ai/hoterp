@@ -21,4 +21,40 @@ create that batch first.
 
 ## Tracing a Batch
 
-This part of HotERP is being built. Its manual comes with it.
+Open the batch, from **Batches** or from any line that names it. Production, stock clerks and stock managers have two buttons there. The answer opens in a
+window, and nothing is changed by asking.
+
+### Where Did It Go
+
+A supplier calls: something is wrong with the glue you got in batch L1. Press **Where Did It Go** on that batch.
+
+- **Sold** lists each delivery and each stock movement with the reason *sale*, with its customer. These are the people to call. It covers the glue itself and everything
+  that was made from it and is kept in batches.
+- **Given as a Sample** lists the samples in the same way, if there are any.
+- **Work Orders** shows the way there. The orders on level 1 used the glue. The orders on level 2 used what level 1 made, and so on. Each row says how much of an item and batch the
+  order used, or made.
+
+### What Is in It
+
+A customer brings back a panel of batch B. Press **What Is in It** on that batch.
+
+- **Work Orders** starts with the orders that made the panel, on level 1, and with all they used. Level 2 made what level 1 used in batches, and so on.
+- **Bought** lists what came in from a supplier, for the panel itself and for every batch in it. Other receipts have a table of their own under their reason, such as
+  **Opening Stock** or **Found**.
+- **Made without a Work Order: Nobody Recorded from What** lists goods that came in through a stock movement with the reason *made*. The way back ends there. Make such goods with a
+  work order, and it goes on.
+
+### What the Numbers Say
+
+- They are in the base unit of the item.
+- What came back is taken off: materials that were returned from a work order, and deliveries that a customer sent back. So a batch of which nothing stayed in the product is not on the list. What was
+  reversed is not there either.
+- A receipt is shown with all that came in, also when some of it went back to the supplier.
+- Goods that a customer brought back with a stock movement instead of a return are not taken off, because a stock movement does not say which sale it belongs to.
+
+### Where the Way Ends
+
+An item that is not kept in batches is listed, and leads nowhere: of 40 desks without batches nobody can say which one has this panel in it. If you must be able to answer
+that, tick **Kept in Batches** on the item before you use it.
+
+An AI agent can ask both questions for you, if you may ask them yourself. See [Working With an AI Assistant](./erp_stock_agents.md).

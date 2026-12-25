@@ -26,8 +26,8 @@ describe('The draft receipts and deliveries of the demo company', () => {
       }
     }
     await room.ordersAddUp();
-    const progress = async (object: string) => new Set((await room.rows(object, { status: 'confirmed' })).map(({ delivered }) => delivered));
-    expect(await progress('erp_sales_order')).toEqual(new Set(['nothing', 'partly']));
-    expect(await progress('erp_purchase_order')).toEqual(new Set(['nothing', 'all', 'partly']));
+    const progress = async (object: string, ids: string[]) => Promise.all(ids.map(async (id) => (await room.rows(object, { id: `maple_lane_${id}` }))[0].delivered));
+    expect(await progress('erp_sales_order', ['so_library', 'so_hotel'])).toEqual(['partly', 'partly']);
+    expect(await progress('erp_purchase_order', ['po_panels', 'po_fittings'])).toEqual(['all', 'partly']);
   });
 });

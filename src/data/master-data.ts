@@ -102,6 +102,8 @@ const warehouses = defineSeed(Warehouse, {
   records: [
     { code: 'WORKSHOP', name: 'Main Warehouse', keeper: 'Dana Whitfield', address: { street: '14 Maple Lane', city: 'Millbrook', state: 'VT', postalCode: '05999', countryCode: 'US' } },
     { code: 'STORE', name: 'Shop', keeper: 'Marcus Reyes', address: { street: '2 Market Square', city: 'Millbrook', state: 'VT', postalCode: '05999', countryCode: 'US' } },
+    // For what customers send back, so that a broken desk is not reserved for the next customer.
+    { code: 'RETURNS', name: 'Returns', keeper: 'Dana Whitfield', address: { street: '14 Maple Lane', city: 'Millbrook', state: 'VT', postalCode: '05999', countryCode: 'US' } },
   ],
 });
 

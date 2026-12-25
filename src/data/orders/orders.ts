@@ -7,7 +7,8 @@ import { SalesOrder } from '../../objects/sales-order.object.js';
 import { requests } from './requests.js';
 
 // Orders of Maple Lane Furniture in every state: what customers have ordered, partly reserved, and what is on order for the workshop. Nothing is
-// delivered or received for them yet. The drafts are there to try Confirm on.
+// delivered or received for them yet; the orders that are done are in posted-stock.json. The drafts are there to try Confirm on. The prices are those of
+// prices.ts, where it has one.
 //
 // What the buttons would have written is worked out here from what was entered, and test/orders/confirming/demo.test.ts confirms the live ones once
 // more to see that nothing changes. Orders have ids of their own: their numbers are given in the order they are written here.
@@ -25,7 +26,8 @@ interface Line {
   /** What the line asked for at the last Confirm, when it was changed since. */
   ordered?: number;
   reserved?: number;
-  warehouse?: string;
+  /** The workshop unless another is named, and none for a service. */
+  warehouse?: string | null;
   promised_on?: Day;
   wanted_on?: Day;
   expected_on?: Day;
@@ -47,7 +49,7 @@ interface Order {
 }
 
 export const inDays = (days: number) => cel`daysFromNow(${days})`;
-const BASE_UNITS: Record<string, string> = { 'OIL-NAT': 'LTR', 'GLU-WOOD': 'KGM', 'PCK-FILM': 'XRO', 'RUN-450': 'PR' };
+const BASE_UNITS: Record<string, string> = { 'OIL-NAT': 'LTR', 'GLU-WOOD': 'KGM', 'PCK-FILM': 'XRO', 'RUN-450': 'PR', 'SRV-ASM': 'HUR' };
 const amountOf = ({ quantity, price, discount = 0 }: Line) => Math.round(quantity * price * (100 - discount)) / 100;
 
 /** The order as it is stored, and its lines. `party` is the field that names the customer or the supplier. */
@@ -78,45 +80,45 @@ export const stored = (field: 'sales_order' | 'purchase_order', party: 'customer
 const sales = stored('sales_order', 'customer', 'Owen Castellano', [
   {
     id: 'maple_lane_so_rentals', status: 'cancelled', ago: 24, confirmedAgo: 24, customer: 'C-2010', customer_order_number: 'PER-331', note: 'The event was called off.',
-    lines: [{ item: 'CHR-OAK', quantity: 40, price: 189, discount: 10 }],
+    lines: [{ item: 'CHR-OAK', quantity: 40, price: 129, discount: 10 }],
   },
   {
     id: 'maple_lane_so_stores', status: 'closed', ago: 20, confirmedAgo: 19, customer: 'C-2007', customer_order_number: 'QHS-7702',
     note: 'They changed their range, so nothing more goes out for this order.',
-    lines: [{ item: 'SHF-5', quantity: 6, price: 319, discount: 15 }, { item: 'CAB-2D', quantity: 4, price: 449, discount: 15 }],
+    lines: [{ item: 'SHF-5', quantity: 6, price: 165 }, { item: 'CAB-2D', quantity: 4, price: 329, discount: 15 }],
   },
   {
     id: 'maple_lane_so_library', status: 'confirmed', ago: 9, confirmedAgo: 9, customer: 'C-2003', customer_order_number: 'MPL-2-118',
     lines: [
-      { item: 'SHF-5', quantity: 4, price: 319, wanted_on: inDays(7), promised_on: inDays(10), reserved: 1 },
-      { item: 'TBL-180', quantity: 2, price: 1290, wanted_on: inDays(7), promised_on: inDays(10), reserved: 2 },
+      { item: 'SHF-5', quantity: 4, price: 219, wanted_on: inDays(7), promised_on: inDays(10), reserved: 1 },
+      { item: 'TBL-180', quantity: 2, price: 749, wanted_on: inDays(7), promised_on: inDays(10), reserved: 2 },
     ],
   },
   {
     id: 'maple_lane_so_hotel', status: 'confirmed', ago: 8, confirmedAgo: 7, revision: 2, customer: 'C-2006', customer_order_number: 'LH-0452',
     note: 'Two more chairs than first ordered.',
     lines: [
-      { item: 'CHR-UPH', quantity: 12, price: 229, discount: 5, promised_on: cel`daysAgo(1)`, reserved: 4 },
-      { item: 'CAB-2D', quantity: 1, price: 449, promised_on: inDays(5), reserved: 1 },
+      { item: 'CHR-UPH', quantity: 12, price: 169, discount: 5, promised_on: cel`daysAgo(1)`, reserved: 4 },
+      { item: 'CAB-2D', quantity: 1, price: 329, promised_on: inDays(5), reserved: 1 },
     ],
   },
   {
     // The school asks for no stock to be held until its budget is approved.
     id: 'maple_lane_so_school', status: 'confirmed', ago: 5, confirmedAgo: 4, customer: 'C-2009', customer_order_number: 'RSD-24-090', reserve_stock: 'by_hand',
     note: 'Hold no stock for it before the budget is approved.',
-    lines: [{ item: 'CHR-OAK', quantity: 30, price: 189, discount: 12, wanted_on: inDays(30), promised_on: inDays(28) }],
+    lines: [{ item: 'CHR-OAK', quantity: 30, price: 129, discount: 12, wanted_on: inDays(30), promised_on: inDays(28) }],
   },
   {
     // Reopened: they want six desks in place of four, and that is not confirmed yet.
     id: 'maple_lane_so_coworking', status: 'draft', ago: 3, confirmedAgo: 3, customer: 'C-2002', customer_order_number: 'SC-1907',
     note: 'They want six desks and not four. Confirm it when they have answered about the date.',
-    lines: [{ item: 'DSK-120', quantity: 6, price: 640, ordered: 4, promised_on: inDays(12), reserved: 1 }],
+    lines: [{ item: 'DSK-120', quantity: 6, price: 409, ordered: 4, promised_on: inDays(12), reserved: 1 }],
   },
   {
     id: 'maple_lane_so_dental', status: 'draft', ago: 0, customer: 'C-2005', note: 'For the new reception.',
     lines: [
-      { item: 'DSK-160', quantity: 1, price: 780, wanted_on: inDays(14) },
-      { item: 'CHR-UPH', quantity: 2, price: 229, wanted_on: inDays(14), warehouse: 'STORE' },
+      { item: 'DSK-160', quantity: 1, price: 515, wanted_on: inDays(14) },
+      { item: 'CHR-UPH', quantity: 2, price: 169, wanted_on: inDays(14), warehouse: 'STORE' },
     ],
   },
 ]);
@@ -124,7 +126,7 @@ const sales = stored('sales_order', 'customer', 'Owen Castellano', [
 const purchases = stored('purchase_order', 'supplier', 'Greta Lindholm', [
   {
     id: 'maple_lane_po_glue', status: 'cancelled', ago: 18, supplier: 'S-1006', note: 'We still have enough.',
-    lines: [{ item: 'GLU-WOOD', supplier_code: 'OA-D3', quantity: 2, unit: 'XDR', holds: 25, price: 142 }],
+    lines: [{ item: 'GLU-WOOD', supplier_code: 'OA-D3', quantity: 2, unit: 'XDR', holds: 25, price: 140 }],
   },
   {
     id: 'maple_lane_po_film', status: 'closed', ago: 16, confirmedAgo: 16, supplier: 'S-1007', note: 'They cannot deliver it before spring.',
@@ -133,20 +135,20 @@ const purchases = stored('purchase_order', 'supplier', 'Greta Lindholm', [
   {
     id: 'maple_lane_po_panels', status: 'confirmed', ago: 12, confirmedAgo: 12, supplier: 'S-1001',
     lines: [
-      { item: 'BRD-OAK-18', supplier_code: 'NW-OAK-18-A', quantity: 1, unit: 'XPX', holds: 40, price: 3480, expected_on: cel`daysAgo(2)` },
-      { item: 'BRD-MDF-18', supplier_code: 'NW-MDF-18-W', quantity: 20, price: 46.2, expected_on: inDays(4) },
+      { item: 'BRD-OAK-18', supplier_code: 'NW-OAK-18-A', quantity: 1, unit: 'XPX', holds: 40, price: 3856, expected_on: cel`daysAgo(2)` },
+      { item: 'BRD-MDF-18', supplier_code: 'NW-MDF-18-W', quantity: 20, price: 41.75, expected_on: inDays(4) },
     ],
   },
   {
     id: 'maple_lane_po_fittings', status: 'confirmed', ago: 6, confirmedAgo: 6, supplier: 'S-1004',
     lines: [
       { item: 'HDL-128', supplier_code: 'AF-B128', quantity: 4, unit: 'XBX', holds: 25, price: 98.75, discount: 5, expected_on: inDays(6), purchase_request_line: 'maple_lane_rq_workshop_1' },
-      { item: 'RUN-450', supplier_code: 'AF-R450', quantity: 3, unit: 'XCT', holds: 10, price: 84, expected_on: inDays(6) },
+      { item: 'RUN-450', supplier_code: 'AF-R450', quantity: 3, unit: 'XCT', holds: 10, price: 118, expected_on: inDays(6) },
     ],
   },
   {
     id: 'maple_lane_po_oil', status: 'draft', ago: 1, supplier: 'S-1005', currency: 'EUR', note: 'Ask whether they still have the small drums.',
-    lines: [{ item: 'OIL-NAT', supplier_code: 'HH-NATUR-20', quantity: 2, unit: 'XDR', holds: 20, price: 318 }],
+    lines: [{ item: 'OIL-NAT', supplier_code: 'HH-NATUR-20', quantity: 2, unit: 'XDR', holds: 20, price: 236 }],
   },
 ]);
 

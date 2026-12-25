@@ -57,6 +57,7 @@ const nameThem = async ({ room }: Stage, model: Model) => {
 };
 export const orderIdOf = (name: string) => orders.get(name)!.id;
 export const documentOf = (name: string) => documents.get(name)!;
+export const orderOf = (name: string) => orders.get(name)!;
 
 const day = (value: unknown) => (value == null ? null : String(value).slice(0, 10));
 const lineId = async ({ room }: Stage, object: string, field: string, id: string, line: number) =>

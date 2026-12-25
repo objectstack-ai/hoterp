@@ -14,7 +14,7 @@ function retell(options: Omit<WorkshopStoryOptions, 'today'>, look: (workshop: W
   const steps = workshopStory({ today: TODAY, ...options });
   let moment = steps[0].at;
   const workshop = createWorkshop({ timeZone: options.timeZone, now: () => moment });
-  furnish(workshop, workplace(TODAY));
+  furnish(workshop, workplace(TODAY, options.meters));
   const answers = steps.map((step) => {
     expect(step.at).toBeGreaterThanOrEqual(moment);
     moment = step.at;
