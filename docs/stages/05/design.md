@@ -194,11 +194,11 @@ receipt makes is posted and reversed with the receipt and never alone.
 260. **All levels.** An item is planned after everything that is made from it, by the active bills of the planned items that are made. The
      needs of its suggestions go into the planning place itself, whatever warehouse the materials will be taken from there. An item cannot
      be planned if it is inactive, if it is made from itself over any number of levels (by the active bills of all planned items we make,
-     inactive ones too), or if we make it and it has no active bill or its base unit is no longer the bill's. Its stock and what is on
-     order cover its needs, but it gets no suggestions and passes no needs down. Everything else is planned. *Could not be planned* names
-     it with the reason, and with it the planned items of its active bill, if it has one, because their plan misses what it would need. An
-     inactive material does not stop the product. Work orders that need each other's product in a ring are never ready, and one item of the
-     ring is named there too: somebody has to change one of them.
+     inactive ones too), or if we make it and it has no active bill or its base unit is no longer the bill's. Its stock and what is on order
+     cover its needs, but it gets no suggestions and passes no needs down. Everything else is planned. *Could not be planned* names it with
+     the reason, and with it the planned items of its active bill, if it has one, because their plan misses what it would need. An inactive
+     material does not stop the product. Work orders that need each other's product in a ring are never ready, and the item of the ring that
+     comes first by code is named there too: somebody has to change one of them.
 261. **Messages about what is on order.** After matching, each supply that is not stock gets at most one message for its day, one for its
      quantity and one because nobody has acted on it. Its quantity is the one of rule 255, and a row that counts for nothing there gets no
      message for its quantity:

@@ -1529,3 +1529,22 @@ then T−3.
 from T−7 on.
 
 Rules 73, 76.
+
+### EX-03-161 One press of Bill, three terms
+
+NORTH has the terms *30 days*. Three of its orders have 1 DESK at 180.00 each, delivered: A with *30 days*, B whose terms were emptied, C with
+*60 days*. All three are ticked and *Bill* is pressed.
+
+**Answer.** Two drafts: A and B together, 360.00, due T+30; C, 180.00, due T+60.
+
+Rules 51, 54.
+
+### EX-03-162 A tax rate that is no longer used
+
+NORTH and DESK both have the rate VAT 19. NORTH orders 10 DESK at 180.00. VAT 19 is made inactive. Then NORTH and DESK get VAT 16, and VAT 19
+is made inactive again. The order is delivered and billed, and copied.
+
+**Answer.** The first time it is refused and names 1 customer and 1 item. The second time it is done. The bill has tax of 342.00 and a total
+of 2,142.00. The copy has tax of 288.00 and a total of 2,088.00.
+
+Rule 53, *What changes in stages 1 and 2*.

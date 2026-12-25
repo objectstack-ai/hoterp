@@ -126,16 +126,18 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     anew unless one is entered with it, and so does every line of a draft whose customer or supplier is changed; prices stay
     then (rule 30), tax rates do not. A rate that a person empties stays empty: the line has no tax. A customer who pays no tax
     gets a rate of 0 percent. A rate cannot be made inactive while a customer, a supplier or an item names it, and none of them
-    can be given an inactive one: the message says how many still do. Orders keep a rate that is made inactive, and are billed
-    with it. The imports of items, customers and suppliers carry the tax rate, so that a new percentage can be given to all of
-    them at once.
+    can be given an inactive one: the message says how many still do, inactive ones included. It cannot be chosen on a line
+    either, nor come with an import. A line that has a rate when it is made inactive keeps it, also when its quantity or price
+    changes, and is billed with it. The imports of items, customers and suppliers carry the tax rate, so that a new percentage
+    can be given to all of them at once.
 54. The due date is the bill date plus the days of the terms, counted from the last day of the bill date's month when the terms
-    say so. It can be changed on the draft, not to a day before the bill date. Without terms the bill is due on its date.
-    **Change due date** on a posted bill is for Accounts and stays in its history. A new order takes the terms of its customer
-    or supplier, and so does a draft whose customer or supplier is changed; they can be changed on the order while it is a draft
-    or reopened. A bill made from an order takes the order's; an order without terms, and a bill without an order, take the
-    customer's or supplier's. Who shall pay on the spot gets terms of 0 days. Terms changed on the order later hold for drafts
-    made after that.
+    say so. It can be changed on the draft, not to a day before the bill date, and is worked out anew when the bill date or the
+    terms of the draft change, unless one is entered with them. The days of the terms edited later change no bill. Without terms
+    the bill is due on its date. **Change due date** on a posted bill is for Accounts and stays in its history. A new order
+    takes the terms of its customer or supplier, and so does a draft whose customer or supplier is changed; they can be changed
+    on the order while it is a draft or reopened. A bill made from an order takes the order's; an order without terms, and a
+    bill without an order, take the customer's or supplier's. Who shall pay on the spot gets terms of 0 days. Terms changed on
+    the order later hold for drafts made after that.
 55. The company amount of a bill is its total ÷ the exchange rate in force on the bill date, rounded; a bill in a currency without
     a rate for that day cannot be saved, and the message says so. Lines are converted with the same rate, each by itself. The
     company amounts of a posted document never change. Everything owed is kept in the currency of the bill. The difference between
@@ -535,7 +537,7 @@ stages can add documents to the same months.
 | Confirm of a purchase order | refused while the order's currency has no exchange rate for that day, and the message says so, as for a bill (rule 55). Orders confirmed before part 3C follow *Upgrading* |
 | Confirm of a purchase order; posting or reversing a receipt, a return to a supplier or a stock movement that is a receipt | bring value rows to the state of rules 74 and 75, after the stock ledger rows. A clerk who posts sees nothing of it |
 | Role tables | Accounts and Accounts manager read customers, suppliers, stock movements and the stock ledger. Tax, total with tax and deposit on an order are prices in the sense of stage 2: hidden with them, and in the build's list of words that no action of a clerk may mention |
-| Prints of orders | show tax |
+| Prints of orders | show tax, but for orders from before it |
 | Stage 2, *what later stages build on*: billing before delivery for a prepayment | dropped for sales: a deposit does it (rule 61). A supplier may bill ahead (rule 70) |
 
 None of it changes a number in the examples of stages 1 and 2.
@@ -553,8 +555,9 @@ names a line of one, are refused and say so, until the order has been reopened a
 closed again afterwards. That Confirm gives each line that has no rate the rate a new line would get (rule 53; a line that shall
 have no tax then gets a rate of 0 percent), also a line partly *settled outside*, gives the order the terms of its customer or
 supplier if it has none, and works out tax and the total with tax. An order is from before the tax while its total with tax is
-empty: nobody's change of a line fills it, and a draft that was never confirmed is treated the same at its first Confirm.
-*Settled outside* is not refused: **Settled Outside** beside *Bill* in the lists *To bill* is for the accounts manager, asks for
+empty: nobody's change of a line fills it, and a draft that was never confirmed is treated the same at its first Confirm. It
+prints without tax, as before. *Settled outside* is not refused, and its lines take the rate of a new line, which the accounts
+manager can change on the draft: **Settled Outside** beside *Bill* in the lists *To bill* is for the accounts manager, asks for
 the note, and makes drafts of that kind of everything ticked, orders and stock movements without an order.
 
 Rates for the days on which old orders in other currencies were first confirmed are entered before 3C is installed; the
