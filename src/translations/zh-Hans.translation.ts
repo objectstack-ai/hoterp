@@ -233,7 +233,7 @@ export const zhHans: TranslationData = {
     erp_production: { label: '生产计划', description: '安排生产：维护物料清单、生产工单和工作中心。' },
     erp_shop_floor: { label: '车间', description: '按生产工单生产并报工。' },
     erp_fetches_materials: { label: '领料员', description: '为生产工单领料和退料。通常与其他岗位一起分配。' },
-    erp_administrator: { label: 'HotERP 管理员', description: '可以做仓管员、库存主管、基础资料管理员、销售、采购、生产计划、车间、技术员、设备主管、检验员和质量主管的全部工作。' },
+    erp_administrator: { label: 'HotERP 管理员', description: '可以做仓管员、库存主管、基础资料管理员、销售、采购、生产计划、车间、技术员、设备主管、检验员、质量主管、财务和财务主管的全部工作。' },
     erp_maintenance_manager: { label: '设备主管', description: '管理设备和维护计划，并跟进维护工作。' },
     erp_technician: { label: '技术员', description: '维护和维修设备。' },
     erp_master_data: { label: '基础资料管理员', description: '维护物料、仓库、批次、客户、供应商和销售价格。' },
