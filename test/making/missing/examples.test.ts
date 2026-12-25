@@ -113,4 +113,18 @@ describe('Making what is missing', () => {
     expect(await shop.drafts()).toMatchObject([{ makes: ['LEG', 10, 'MAIN'], line }]);
     expect([(await shop.onHand())['DESK MAIN'] ?? 0, await shop.reservedFor(line)]).toEqual([reported ? 8 : 0, 0]);
   });
+
+  it.each(['ordered', 'requested'])('EX-04-129 bought for a line that changed: %s', async (how) => {
+    const order = await shop.orders.draftOrder('sales', { with: 'NORTH', lines: [{ item: 'DESK', quantity: 8 }] });
+    const [line] = order.lines;
+    const bought = how === 'ordered' ? await shop.orders.confirmed('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity: 8, sales_order_line: line }] } as never) : null;
+    if (!bought) await shop.asking.requested([['DESK', 8, { for: line }]], 'sales');
+    expect(await shop.call('sales', 'PATCH', `/data/erp_sales_order_line/${line}`, { item: shop.idOf('LEG'), quantity: 10, price: 5 })).toMatchObject({ ok: true });
+    await shop.orders.did('sales', 'confirm', order);
+    await shop.asking.asks('missing', order.id);
+    expect((await shop.asking.requests()).at(-1)).toMatchObject({ status: 'draft', lines: [['LEG', 'MAIN', 10, 'H87']] });
+    if (!bought) return;
+    await shop.orders.received({ with: 'MILL', lines: [{ for: bought.lines[0], quantity: 8 }] });
+    expect([(await shop.onHand())['DESK MAIN'], await shop.reservedFor(line), await shop.free('DESK')]).toEqual([8, 0, 8]);
+  });
 });
