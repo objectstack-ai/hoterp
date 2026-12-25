@@ -50,7 +50,7 @@ const rateOfNewLine = (party, item) => party?.tax_rate || item?.tax_rate || null
  * For the hook of an order's line, last. It finds what `priceOnLine` leaves: `priced`, besides `line`, `before` and `item`, and the order is held. It writes the totals of the order, without tax too.
  *
  * - A new line gets the rate that `rateOfNewLine` says, unless one is entered. So does a line whose item a person changes without entering another rate with that: a form may send every field, so
- *   a rate that comes along unchanged is no new one. A rate that a person empties stays empty.
+ *   a rate that comes along unchanged is no new one. Otherwise a rate that a person empties stays empty.
  * - While something of a line is billed, its rate stays (rule 31). That of a line from before can be chosen all the same, because what counts as billed of it was settled outside.
  */
 export const taxOnOrderLine = (order: Order) => `${orderTax(order)}
@@ -61,7 +61,7 @@ export const taxOnOrderLine = (order: Order) => `${orderTax(order)}
           const [now, was] = [line.tax_rate || null, before?.tax_rate || null];
           if (before && !fromBefore && now !== was && whole(before.billed_quantity ?? 0) > 0)
             throw { code: 'LINE_KEEPS_TAX_RATE', params: { document: order.${order.number}, line: String(line.line_number) } };
-          if (before ? line.item !== before.item && now === was : !now)
+          if ((!before || line.item !== before.item) && (!now || now === was))
             ctx.input.tax_rate = line.tax_rate = rateOfNewLine(await ctx.api.object('erp_${partyOf(order)}').findOne({ where: { id: order.${partyOf(order)} } }), item);
         }
         const totals = { total };
