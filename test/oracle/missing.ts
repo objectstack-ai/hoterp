@@ -35,16 +35,16 @@ export function createMissing(stock: Stock['inside'], trade: Trade['inside'], re
 
   /**
    * Rules 49 and 128: what live purchase orders, requests and work orders for a line will still bring, and what drafts that nobody has
-   * confirmed, submitted or released ask for. A work order counts only while the line is of its product (rule 126).
+   * confirmed, submitted or released ask for. Each counts only while the line is of the item that it brings (rule 126 for work orders).
    */
   const comingFor = (ref: ForRef, item: string): { id: string; isDraft: boolean; base: bigint }[] => {
     const isFor = (one: { for: ForRef | null }) => isSame(one.for, ref);
     return [
-      ...allLines('purchase').filter(({ line }) => isFor(line)).map(({ order, line }) => {
+      ...allLines('purchase').filter(({ line }) => isFor(line) && line.item === item).map(({ order, line }) => {
         const isDraft = requests.isNeverConfirmed({ order, line });
         return { id: order.id, isDraft, base: openOf(order, line) + (isDraft && line.request === null ? baseOf(line) ?? 0n : 0n) };
       }),
-      ...requests.all().filter(({ line }) => isFor(line)).map((one) => ({ id: one.request.id, isDraft: one.request.status === 'draft', base: requests.comingOn(one) })),
+      ...requests.all().filter(({ line }) => isFor(line) && line.item === item).map((one) => ({ id: one.request.id, isDraft: one.request.status === 'draft', base: requests.comingOn(one) })),
       ...[...making.orders.values()].filter((order) => isFor(order) && order.product === item).map((order) => {
         const isDraft = making.isNeverReleased(order);
         return { id: order.id, isDraft, base: isDraft ? order.quantity : making.openOf(order) };
@@ -52,9 +52,9 @@ export function createMissing(stock: Stock['inside'], trade: Trade['inside'], re
     ].filter(({ base }) => base > 0n);
   };
   /** Rule 218: what waits for inspection of the receipts for a line. */
-  const waitsFor = (ref: ForRef) => [...documents.values()].filter(({ kind }) => kind === 'receipt').reduce((sum, { id, posted }) => (
+  const waitsFor = (ref: ForRef, item: string) => [...documents.values()].filter(({ kind }) => kind === 'receipt').reduce((sum, { id, posted }) => (
     posted.reduce((all, one) => (
-      isSame(lineOf({ order: one.order, line: one.orderLine }).for, ref) ? all + stock.quality.waitingFrom(id, one.line) : all
+      one.item === item && isSame(lineOf({ order: one.order, line: one.orderLine }).for, ref) ? all + stock.quality.waitingFrom(id, one.line) : all
     ), sum)
   ), 0n);
 
@@ -112,7 +112,7 @@ export function createMissing(stock: Stock['inside'], trade: Trade['inside'], re
       const takes = smaller(waiting, notBelowZero(notBelowZero(free(item, warehouse)) - heldByOthers(holder)));
       taken.set(holder, takes);
       const coming = comingFor(ref, item);
-      const quantity = coming.reduce((rest, { base }) => rest - base, waiting - takes - waitsFor(ref));
+      const quantity = coming.reduce((rest, { base }) => rest - base, waiting - takes - waitsFor(ref, item));
       if (quantity <= 0n) {
         if (waiting > takes) for (const { id: draft, isDraft } of coming) if (isDraft) drafts.add(draft);
         continue;

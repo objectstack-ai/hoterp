@@ -377,6 +377,26 @@ describe('Make What Is Missing and Request What Is Missing, rules 49 and 128', (
     expect(asks('N')).toEqual(isBack ? [] : [[1, 'TOP', '6']]);
   });
 
+  it.each([false, true])('what is bought or requested for a line counts while that is of the item, changed back: %s', (isBack) => {
+    furnishQuality(model);
+    const MILL = { partner: 'BOARD MILL' };
+    const whom = { for: { order: 'N', line: 1 } };
+    sell('N', [['PANEL', 40]]);
+    bought('P', [['PANEL', 1, whom], ['PANEL', 2, whom], ['PANEL', 4, whom]], MILL);
+    const [usable] = (receive([['P', 1, 1]], MILL) as { inspections: string[] }).inspections;
+    ok(receive([['P', 2, 2]], MILL));
+    buy('O', [['PANEL', 8, whom]]);
+    requested('R', [['PANEL', 16, whom]]);
+    for (const item of isBack ? ['TOP', 'PANEL'] : ['TOP']) expect(changeSales('N', ([only]) => [{ ...only, item, price: 1 }])).toEqual(OK);
+    confirm('N');
+    // 1 and 2 wait for inspection, 4 are open, 8 on a draft and 16 requested.
+    expect(asks('N')).toEqual([[1, isBack ? 'PANEL' : 'TOP', isBack ? '9' : '40']]);
+    // What passes is reserved for the line only if it is what the line asks for now.
+    ok(finish(usable));
+    expect(line('N').reserved).toBe(isBack ? '1' : '0');
+    expect(asks('N')).toEqual([[1, isBack ? 'PANEL' : 'TOP', isBack ? '9' : '40']]);
+  });
+
   it('what a work order has brought is reserved and no longer comes', () => {
     wantsLegs('A', 10);
     holds([['BOARD', 10]]);
