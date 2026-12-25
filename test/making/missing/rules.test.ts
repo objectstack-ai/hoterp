@@ -292,6 +292,21 @@ describe('Making what is missing', () => {
       expect(await shop.checked(...levels)).toEqual([[85, 85, false, null], [10, 10, false, null]]);
     });
 
+    it.each(['make', 'request', 'order'])('%s asks for no part of a piece where a draft that somebody wrote does: 8 desks beside 2.5', async (how) => {
+      const desks = await level('DESK', 5, 10);
+      await shop.draft('DESK', 2.5);
+      if (how === 'make') {
+        await shop.good(shop.makeLow([desks]));
+        return expect(await made()).toEqual([['DESK', 2.5, 'MAIN'], ['DESK', 8, 'MAIN']]);
+      }
+      if (how === 'request') {
+        await shop.good(shop.asking.requestLow([desks]));
+        return expect(await asked()).toEqual([[['DESK', 'MAIN', 8]]]);
+      }
+      await shop.good(shop.asking.orderLow([desks], 'MILL'));
+      expect((await shop.rows('erp_purchase_order_line')).map((line) => [shop.codeOf(line.item), Number(line.quantity)])).toEqual([['DESK', 8]]);
+    });
+
     it('makes nothing of an item that is not active, and up to its decimals', async () => {
       const paint = await level('PAINT', 1, 2.5);
       const desk = await level('DESK', 1, 2.5);

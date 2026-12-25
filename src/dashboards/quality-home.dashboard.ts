@@ -44,7 +44,7 @@ export const QualityHome: Dashboard = {
       dataset: 'erp_hold',
       dimensions: ['reason', 'kind', 'unit'],
       values: ['held', 'holds'],
-      filter: { status: { $ne: 'cancelled' }, 'inspection.hold': null, created_at: { $gte: '{30_days_ago}' } },
+      filter: { status: { $ne: 'cancelled' }, $or: [{ inspection: null }, { 'inspection.hold': null }], created_at: { $gte: '{30_days_ago}' } },
       options: { sortBy: 'held', sortOrder: 'desc', limit: 100 },
       layout: { x: 0, y: 2, w: 12, h: 4 },
     },
