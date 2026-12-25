@@ -196,17 +196,27 @@ describe('Costs at the same moment', () => {
     await room.valuesAddUp();
     await asWorkedOutAfresh('DESK', 'SCREW');
 
-    // Both servers are about to write the rows of an item, and are kept from it. Then one is no more.
-    await room.issue('MAIN', [{ item: 'DESK', quantity: 1 }, { item: 'SCREW', quantity: 7 }], { date: day(-4) });
-    const before = await averages();
-    const kept = room.app.database.query(`begin; lock table erp_value_ledger in exclusive mode; select pg_sleep(12); commit`);
-    await vi.waitFor(async () => {
-      const [{ waiting }] = await room.app.database.query<{ waiting: string }>(`select count(*) as waiting from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock' and query ilike 'insert into "erp_value_ledger"%'`);
-      expect(Number(waiting)).toBe(2);
-    }, { timeout: 11_000, interval: 100 });
+    // Both servers are about to write the rows of an item, and are kept from it. Then one is no more. Each goes through the items in an order of its own: where both begin with the same one, one of them only waits for
+    // the other, and it is tried again.
+    const bothAreWriting = async () => {
+      await room.issue('MAIN', [{ item: 'DESK', quantity: 1 }, { item: 'SCREW', quantity: 7 }], { date: day(-4) });
+      const before = await averages();
+      const kept = room.app.database.query(`begin; lock table erp_value_ledger in exclusive mode; select pg_sleep(11); commit`);
+      const both = await vi.waitFor(async () => {
+        const [{ waiting }] = await room.app.database.query<{ waiting: string }>(`select count(*) as waiting from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock' and query ilike 'insert into "erp_value_ledger"%'`);
+        expect(Number(waiting)).toBe(2);
+      }, { timeout: 6_000, interval: 100 }).then(() => true, () => false);
+      if (both) return { before, kept };
+      await kept;
+      await valued('DESK', 'SCREW');
+      return null;
+    };
+    let writing: Awaited<ReturnType<typeof bothAreWriting>> = null;
+    for (let tries = 0; !writing && tries < 6; tries++) writing = await bothAreWriting();
+    expect(writing, 'both servers at work on an item').not.toBeNull();
     await room.app.kill(another);
-    expect(await averages()).toEqual(before);
-    await kept;
+    expect(await averages()).toEqual(writing!.before);
+    await writing!.kept;
     await asWorkedOutAfresh('DESK', 'SCREW');
     await room.valuesAddUp();
   });

@@ -69,9 +69,7 @@ for (const [screen, use] of [['computer', {}], ['phone', phone]] as const)
       await dialog.getByRole('button', { name: 'Close' }).last().click();
 
       await page.goto(`${room.app.origin}/_console/apps/app.objectstack.hoterp/`);
-      const entry = page.getByText('Received, Not Billed on a Day', { exact: true });
-      if (!(await entry.isVisible())) await page.getByText('Costs', { exact: true }).first().click();
-      await entry.click();
+      await page.getByText('Received, Not Billed on a Day', { exact: true }).click();
       await shot(page, 'day');
       await dialog.getByLabel('Day').fill(day(-1));
       await dialog.getByRole('button', { name: 'Show' }).click();
