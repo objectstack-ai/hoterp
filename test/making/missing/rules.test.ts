@@ -100,9 +100,13 @@ describe('Making what is missing', () => {
       expect(await shop.makeFor(order.id)).toMatchObject({ ok: false, code: 'ORDER_IS_CANCELLED' });
     });
 
-    it('makes no part of a piece where a draft that somebody wrote asks for one: 8 desks beside 2.5', async () => {
+    it.each(['make', 'request'])('%s asks for no part of a piece where a draft that somebody wrote does: 8 desks beside 2.5', async (how) => {
       const { id, lines: [line] } = await sold([{ item: 'DESK', quantity: 10 }]);
       await shop.draft('DESK', 2.5, { sales_order_line: line });
+      if (how === 'request') {
+        expect(await shop.good(shop.press('erp_sales_order', 'erp_request_missing', id, 'sales'))).toMatchObject({ lines: '1' });
+        return expect(await asked()).toEqual([[['DESK', 'MAIN', 8]]]);
+      }
       expect(await shop.good(shop.makeFor(id))).toMatchObject({ made: [{ item: 'DESK', quantity: 8 }] });
       expect(await made()).toEqual([['DESK', 2.5, 'MAIN'], ['DESK', 8, 'MAIN']]);
       expect(await shop.makeFor(id)).toMatchObject(nothing());
@@ -131,6 +135,19 @@ describe('Making what is missing', () => {
       expect([String(needed_by).slice(0, 10), work_order_material]).toEqual([day(4), (await shop.material(id, 'TOP')).id]);
       expect(await shop.requestUnder(id)).toMatchObject({ ok: false, code: 'NOTHING_TO_REQUEST' });
       expect(await shop.makeUnder(id)).toMatchObject(nothing(expect.stringContaining('These drafts already cover')));
+    });
+
+    it.each(['make', 'request'])('%s asks for no part of a piece: 8 tops beside a draft for 2.5', async (how) => {
+      await shop.activeBill(TOPS);
+      await shop.holds({ SCREW: 1000, GLUE: 100, LEG: 40 });
+      const { id } = await shop.released('DESK', 10);
+      await shop.draft('TOP', 2.5, { work_order_material: (await shop.material(id, 'TOP')).id });
+      if (how === 'make') {
+        expect(await shop.good(shop.makeUnder(id))).toMatchObject({ made: [{ item: 'TOP', quantity: 8 }] });
+        return expect(await made()).toEqual([['TOP', 2.5, 'MAIN'], ['TOP', 8, 'MAIN']]);
+      }
+      expect(await shop.good(shop.requestUnder(id))).toMatchObject({ lines: '1' });
+      expect(await asked()).toEqual([[['TOP', 'MAIN', 8]]]);
     });
 
     it('Make first, then Request: each is asked for once, and Production submits the request', async () => {
