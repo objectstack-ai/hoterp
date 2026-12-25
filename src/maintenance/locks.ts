@@ -3,8 +3,8 @@
  * front of every body that needs it, because a body cannot import. ⛔ Never copy it by hand.
  *
  * `take` writes a field as it is, on condition that it still is so. That write waits for whoever holds the row, and from then on nobody else changes it before
- * this transaction ends. ⛔ So read the row again only as `take` answers it. Inside a transaction only: a hook runs in that of the write, an action opens one,
- * and in the body of a job there is none (objectstack-ai/objectstack#44521).
+ * this transaction ends. ⛔ So read the row again only as `take` answers it. Inside a transaction only: a hook runs in that of the write, and an action or
+ * a job opens one.
  *
  * ⛔ **In this order: machine, job, plan, then all else.** Nobody waits for a machine while holding a job or a plan. Whatever begins or ends a standstill holds the
  * machine and writes to every unfinished job of it, so a Finish that took its job first met it halfway, and the database ended one of the two: 78 of 160 presses
