@@ -92,7 +92,7 @@ export const jobOfPlan = `
         if (!plan || !machine) throw { code: 'DOCUMENT_NOT_FOUND' }; // deleted while this waited
         if (!plan.active && !earlier) throw { code: 'PLAN_INACTIVE', params: { plan: plan.name } };
         const about = { plan: plan.name, machine: machineOf(machine) };
-        const [last] = await ctx.api.object('erp_maintenance_job').find({ where: { plan: plan.id }, orderBy: [{ field: 'plan_job_number', order: 'desc' }], limit: 1 });
+        const [last] = await ctx.api.object('erp_maintenance_job').find({ where: { plan: plan.id }, orderBy: [{ field: 'plan_job_number', order: 'desc' }], fields: ['id', 'plan_job_number', 'job_number', 'status', 'due_on', 'due_run'], limit: 1 });
         if (last && ['open', 'in_progress'].includes(last.status))
           throw {
             code: 'PLAN_HAS_JOB', ...(last.due_on ? {} : { reason: 'run' }),
