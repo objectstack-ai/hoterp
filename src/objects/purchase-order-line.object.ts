@@ -12,13 +12,13 @@ export const PurchaseOrderLine = ObjectSchema.create({
   sharingModel: 'controlled_by_parent',
   ownership: 'none',
   nameField: 'name',
-  // A picker shows the first two of a line.
-  highlightFields: ['supplier', 'item', 'open_quantity', 'expected_on', 'warehouse', 'sales_order_line'],
+  // A picker shows the first two after the name, as far as they fit beside it.
+  highlightFields: ['item', 'supplier', 'open_quantity', 'expected_on', 'warehouse', 'sales_order_line'],
   searchableFields: ['search_text'],
   fieldGroups: orderLineGroups('purchase_order', 'supplier', ['supplier_code', 'expected_on', 'purchase_request_line', 'sales_order_line', 'work_order_material']),
   fields: {
-    // A receipt picks its lines by this.
-    name: { type: 'formula', label: 'Name', returnType: 'text', expression: F`record.purchase_order.order_number + ' · ' + string(record.line_number)` },
+    // A receipt picks its lines by this. A picker is narrow and keeps only the name whole, so the item is in it.
+    name: { type: 'formula', label: 'Name', returnType: 'text', expression: F`record.purchase_order.order_number + ' · ' + string(record.line_number) + ' · ' + record.item.code` },
     purchase_order: {
       type: 'master_detail',
       label: 'Order',

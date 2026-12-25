@@ -12,8 +12,14 @@ test.beforeAll(async () => {
   await room.batch('GLUE', 'G-LATE', day(60));
   await room.batch('GLUE', 'G-SOON', day(10));
   await room.receive('MAIN', [{ item: 'GLUE', batch: 'G-LATE', quantity: 40 }, { item: 'GLUE', batch: 'G-SOON', quantity: 2 }]);
+  const known = async (object: string, name: string, values: object) => room.know(name, (await room.create('masterData', object, { name, ...values })).id);
+  await known('erp_customer', 'Harbor View Hotels Ltd.', { code: 'HARBOR', currency: 'USD' });
+  await known('erp_supplier', 'Black Forest Timber GmbH', { code: 'TIMBER', currency: 'USD' });
+  for (const [code, name] of CHAIRS) room.know(code, (await room.create('masterData', 'erp_item', { code, name, base_unit: 'H87', decimals: 0 })).id);
 });
 test.afterAll(() => room?.close());
+
+const CHAIRS = [['OAK-ARM-NAT', 'Oak chair with armrests, natural'], ['OAK-ARM-BLK', 'Oak chair with armrests, black'], ['TABLE-180', 'Dining table 180 x 90 cm']] as const;
 
 test.use({ actionTimeout: 10_000 });
 const SHOTS = process.env.SHOTS;
@@ -71,7 +77,6 @@ for (const [screen, use] of [['a desktop', {}], ['a phone', phoneOf('iPhone 13')
       const order = await room.confirmed('sales', { with: 'NORTH', lines: [{ item: 'DESK', quantity: 3 }, { item: 'SCREW', quantity: 7 }] });
       const reopened = await room.confirmed('sales', { with: 'NORTH', lines: [{ item: 'DESK', quantity: 5 }] });
       await room.did('sales', 'reopen', reopened);
-      const [desk, screw] = await Promise.all(['DESK', 'SCREW'].map(async (code) => (await room.rows('erp_item', { code }))[0].name as string));
       const [{ name: customer }] = await room.rows('erp_customer', { code: 'NORTH' });
       await openAs(page, room.app, room.users.clerk, 'erp_delivery');
       await page.getByRole('button', { name: /^New/ }).first().click();
@@ -89,15 +94,45 @@ for (const [screen, use] of [['a desktop', {}], ['a phone', phoneOf('iPhone 13')
       const first = await pickLine(order.number);
       await expect(offered).toHaveCount(2);
       await shot(page, 'delivery-lines-of-an-order');
-      for (const [i, item] of [desk, screw].entries()) await expect(offered.filter({ hasText: `${order.number} · ${i + 1}` })).toContainText(new RegExp(`${customer}.*${item}`));
-      await offered.filter({ hasText: screw }).click();
+      for (const [i, code] of ['DESK', 'SCREW'].entries()) await expect(offered.filter({ hasText: `${order.number} · ${i + 1} · ${code}` })).toBeVisible();
+      await offered.filter({ hasText: 'SCREW' }).click();
       await first.getByRole('spinbutton').or(first.getByRole('textbox', { name: 'Quantity' })).first().fill('7');
       // By the code of the item, and not the line of the order that is being changed.
       await pickLine('DESK');
-      await expect(offered.filter({ hasText: screw })).toHaveCount(0);
+      await expect(offered.filter({ hasText: 'SCREW' })).toHaveCount(0);
       await expect(offered.filter({ hasText: order.number })).toHaveCount(1);
       await expect(offered.filter({ hasText: reopened.number })).toHaveCount(0);
     });
+
+    // Names as companies have them: the list is narrow, and what does not fit beside the name of a line is left out.
+    for (const { side, object, field, party } of [
+      { side: 'sales', object: 'erp_delivery', field: 'Customer', party: 'Harbor View Hotels Ltd.' },
+      { side: 'purchase', object: 'erp_purchase_receipt', field: 'Supplier', party: 'Black Forest Timber GmbH' },
+    ] as const)
+      test(`a clerk sees the item of each line of one order before saving: ${object}`, async ({ page }) => {
+        const order = await room.confirmed(side, { with: party, lines: CHAIRS.map(([code]) => ({ item: code, quantity: 4 })) });
+        await openAs(page, room.app, room.users.clerk, object);
+        await page.getByRole('button', { name: /^New/ }).first().click();
+        const form = page.getByRole('dialog').first();
+        await form.getByRole('combobox', { name: field }).or(form.getByLabel(field)).first().click();
+        await page.getByRole('option', { name: party }).first().click();
+        await form.getByRole('button', { name: /Add line/i }).first().click();
+        const line = linesIn(form).last();
+        await line.getByRole('cell').filter({ has: page.getByRole('button', { name: 'Browse all records' }) }).first().getByRole('button').first().click();
+        await page.getByPlaceholder(/^Search/).last().fill(order.number);
+        const offered = page.getByRole('option');
+        await expect(offered).toHaveCount(CHAIRS.length);
+        await shot(page, `${side}-lines-told-apart`);
+        for (const [i, [code]] of CHAIRS.entries()) {
+          const name = offered.getByText(`${order.number} · ${i + 1} · ${code}`, { exact: true });
+          await expect(name).toBeVisible();
+          expect(await name.evaluate((shown) => shown.scrollWidth <= shown.clientWidth), `${code} is not cut off`).toBe(true);
+        }
+        const [code, name] = CHAIRS[1];
+        await offered.filter({ hasText: code }).click();
+        await expect(line.getByText(name)).toBeVisible();
+        await shot(page, `${side}-item-before-saving`);
+      });
 
     test('a clerk enters a receipt with a batch that is new', async ({ page }) => {
       const order = await room.confirmed('purchase', { with: 'PAINTCO', lines: [{ item: 'GLUE', quantity: 10 }] });
