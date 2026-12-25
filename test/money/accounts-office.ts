@@ -12,8 +12,8 @@ export interface BillLineOf {
   [field: string]: unknown;
 }
 
-// Each before what it names.
-const EMPTIED = [
+/** Bills, payments and what they wrote, each before what it names. */
+export const MONEY_RECORDS = [
   'erp_receivable_entry', 'erp_payable_entry', 'erp_customer_payment_line', 'erp_supplier_payment_line', 'erp_customer_payment', 'erp_supplier_payment', 'erp_receivable', 'erp_payable',
   'erp_sales_bill_tax', 'erp_purchase_bill_tax', 'erp_sales_bill_line', 'erp_purchase_bill_line', 'erp_sales_bill', 'erp_purchase_bill',
 ];
@@ -74,7 +74,7 @@ export const openAccountsOffice = async (...app: Parameters<typeof openOrderroom
       const remove = async (objects: string[]) => {
         for (const object of objects) await engine.delete(object, { where: { id: { $ne: '' } }, multi: true, context: { isSystem: true } });
       };
-      await remove(EMPTIED);
+      await remove(MONEY_RECORDS);
       await room.empty();
       for (const id of [idOf('NORTH'), idOf('SOUTH')]) await engine.update('erp_customer', { id, payment_terms: null, tax_rate: null }, { context: { isSystem: true } });
       for (const id of [idOf('MILL'), idOf('PAINTCO')]) await engine.update('erp_supplier', { id, payment_terms: null, tax_rate: null }, { context: { isSystem: true } });

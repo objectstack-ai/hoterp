@@ -141,11 +141,11 @@ export const orderActs: Acts = {
     const { object, field, party, due } = ORDERS[order.kind];
     const { room, unitOf } = stage;
     const old = orders.get(order.id);
-    const lines = await Promise.all(order.lines.map(async ({ line, item, quantity, unit, warehouse, price, discount = '0', due: day = null, for: link, request }) => ({
+    const lines = await Promise.all(order.lines.map(async ({ line, item, quantity, unit, warehouse, price, discount = '0', due: day = null, for: link, request, taxRate }) => ({
       line,
       values: {
         item: room.idOf(item), quantity: Number(quantity), ...(unit ? { unit: unitOf(unit) } : {}), warehouse: warehouse ? room.idOf(warehouse) : null,
-        ...(price === undefined ? {} : { price: price === null ? null : Number(price) }), discount: Number(discount), [due]: day,
+        ...(price === undefined ? {} : { price: price === null ? null : Number(price) }), discount: Number(discount), [due]: day, ...(taxRate === undefined ? {} : { tax_rate: taxRate && room.idOf(taxRate) }),
         ...(order.kind === 'purchase' ? { sales_order_line: link ? await orderLine(stage, link) : null, purchase_request_line: request ? await requestLine(stage, request) : null } : {}),
       },
     })));

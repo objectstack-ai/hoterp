@@ -1,0 +1,209 @@
+import { expect } from 'vitest';
+import { BillSalesOrders } from '../../src/actions/bill-customers.action';
+import { ChangeSalesBillDueDate, PostSalesBill, ReverseSalesBill } from '../../src/actions/sales-bills.action';
+import { refusedWith, type Acts, type Stage, type Trade } from '../movements/storyteller';
+import type { Goods } from '../oracle/bills';
+import type { Model } from '../oracle/model';
+import type { MoneyKind, MoneyWho } from '../oracle/money-story';
+import { NOT_THEIRS, orderIdOf, orderLine, saveLines, trade } from '../orders/storyteller';
+import { MONEY_RECORDS } from './accounts-office';
+
+/** The bills of the story that is told now, by the name it gives them. */
+const bills = new Map<string, string>();
+/** Drafts that *Bill* has just made, until `nameDrafts` finds which is which. */
+let unnamed: { as: string; ids: string[] } | undefined;
+
+const AS: Record<MoneyWho, 'clerk' | 'sales' | 'purchasing' | 'accounts' | 'accountsManager'> = {
+  clerk: 'clerk', sales: 'sales', purchasing: 'purchasing', accounts: 'accounts', 'accounts manager': 'accountsManager',
+};
+const BILL = 'erp_sales_bill';
+const codes = (action: { refusals?: object }) => [...Object.keys(action.refusals!), ...NOT_THEIRS];
+const press = (action: string, name: string, by: MoneyWho, params: Record<string, unknown>, { room }: Stage) => room.call(AS[by], 'POST', `/actions/${BILL}/${action}/${bills.get(name)}`, { params });
+const goodsLine = async (stage: Stage, goods: Goods): Promise<string> =>
+  'order' in goods
+    ? orderLine(stage, goods)
+    : (await stage.room.rows('erp_stock_movement_line', { stock_movement: stage.documents.get(goods.movement)!.id })).find(({ line_number }) => line_number === goods.line)!.id;
+
+/** Bills to customers as the steps of a random story. */
+export const billActs: Acts = {
+  async bill({ what, as, by }, stage) {
+    // A story ticks orders, movements, or lines of one of them, and the app has a list for each.
+    const [first] = what;
+    const [object, action] = typeof first === 'string'
+      ? stage.documents.has(first) ? ['erp_stock_movement', 'erp_bill_sold_goods'] : ['erp_sales_order', 'erp_bill_sales_orders']
+      : 'movement' in first ? ['erp_stock_movement_line', 'erp_bill_sold_lines'] : ['erp_sales_order_line', 'erp_bill_sales_lines'];
+    const ids = await Promise.all(what.map((one) => (typeof one !== 'string' ? goodsLine(stage, one) : stage.documents.get(one)?.id ?? orderIdOf(one))));
+    const pressed = (some: string[]) => stage.room.call(AS[by], 'POST', `/actions/${object}/${action}`, { params: { _selectedIds: some } });
+    const answer = await pressed(ids);
+    // The second calculation answers that it made nothing, and does not refuse it.
+    if (answer.code === 'NOTHING_TO_BILL') return { ok: true };
+    if (answer.ok) unnamed = { as, ids: answer.data.drafts.map(({ id }: { id: string }) => id) };
+    return refusedWith(answer, codes(BillSalesOrders));
+  },
+  async 'save money bill'({ bill, by }, stage) {
+    const { room, unitOf } = stage;
+    const old = bills.get(bill.id);
+    const named = (code: string | null | undefined) => code && room.idOf(code);
+    const lines = await Promise.all((bill.lines ?? []).map(async ({ line, goods, category, quantity, unit, price, discount, taxRate }) => ({
+      line,
+      values: {
+        ...(goods ? { [('order' in goods ? 'order' : 'movement') + '_line']: await goodsLine(stage, goods) } : {}), ...(category ? { category: room.idOf(category) } : {}),
+        ...(quantity === undefined ? {} : { quantity: Number(quantity) }), ...(unit ? { unit: unitOf(unit) } : {}), ...(price === undefined ? {} : { price: Number(price) }),
+        ...(discount === undefined ? {} : { discount: Number(discount) }), ...(taxRate === undefined ? {} : { tax_rate: named(taxRate) }),
+      },
+    })));
+    const head = {
+      kind: bill.kind.replace(' ', '_'), customer: room.idOf(bill.partner), bill_date: bill.date, ...(bill.currency ? { currency: bill.currency } : {}),
+      ...(bill.terms === undefined ? {} : { payment_terms: named(bill.terms) }), ...(bill.due ? { due_date: bill.due } : {}), ...(bill.useDeposits === undefined ? {} : { use_deposits: bill.useDeposits }),
+      ...(bill.amount === undefined ? {} : { opening_amount: Number(bill.amount) }), ...(bill.kind === 'settled outside' ? { note: 'Billed in the old system.' } : {}),
+    };
+    if (old) return saveLines(stage, AS[by], `${BILL}_line`, 'sales_bill', old, head, lines);
+    const made = await room.call(AS[by], 'POST', `/data/${BILL}`, head);
+    if (!made.ok) return made;
+    const id = (made.data.record ?? made.data).id as string;
+    const saved = await saveLines(stage, AS[by], `${BILL}_line`, 'sales_bill', id, null, lines);
+    if (saved.ok) bills.set(bill.id, id);
+    else expect(await room.call(AS[by], 'DELETE', `/data/${BILL}/${id}`)).toMatchObject({ ok: true });
+    return saved;
+  },
+  'delete money bill': async ({ bill, by }, { room }) => {
+    const answer = await room.call(AS[by], 'DELETE', `/data/${BILL}/${bills.get(bill)}`);
+    if (answer.ok) bills.delete(bill);
+    return answer;
+  },
+  'post money bill': async ({ bill, by }, stage) => refusedWith(await press('erp_post_sales_bill', bill, by, {}, stage), codes(PostSalesBill)),
+  async 'reverse money bill'({ bill, as, date, by }, stage) {
+    const answer = await press('erp_reverse_sales_bill', bill, by, { bill_date: date }, stage);
+    if (answer.ok) bills.set(as, answer.data.id);
+    return refusedWith(answer, codes(ReverseSalesBill));
+  },
+  'change due': async ({ bill, due, by }, stage) => refusedWith(await press('erp_change_sales_bill_due_date', bill, by, { due_date: due }, stage), codes(ChangeSalesBillDueDate)),
+};
+
+/** Rates, terms and categories do not change in a story, so each company has them once. */
+const furnished = new WeakSet<Stage['room']['company']>();
+const prepare: Trade['prepare'] = async (room, places, unitOf) => {
+  bills.clear();
+  unnamed = undefined;
+  const { rates, office, market } = places;
+  if (!furnished.has(room.company)) {
+    furnished.add(room.company);
+    const localization = await room.stack.raw('/api/settings/localization', {
+      method: 'PUT', headers: { authorization: `Bearer ${await room.stack.signIn()}`, 'content-type': 'application/json' }, body: JSON.stringify({ currency: 'USD' }),
+    });
+    expect(localization.ok).toBe(true);
+    const make = async (object: string, code: string, values: Record<string, unknown>) => room.know(code, (await room.create('accountsManager', object, { name: code, ...values })).id);
+    for (const { code, percent, isCost = false } of rates!.tax) await make('erp_tax_rate', code, { percentage: Number(percent), counts_as_cost: isCost });
+    for (const { code, days, fromMonthEnd = false } of office!.terms) await make('erp_payment_terms', code, { days, from_end_of_month: fromMonthEnd });
+    for (const { code } of office!.categories) await make('erp_bill_category', code, {});
+    for (const { currency, from, buys } of rates!.exchange) await room.create('accountsManager', 'sys_exchange_rate', { currency, rate: Number(buys), effective_date: from });
+  }
+  await trade().prepare(room, places, unitOf);
+  const engine = room.stack.kernel.getService<any>('objectql');
+  const named = (code: string | undefined) => (code === undefined ? null : room.idOf(code));
+  for (const [object, partners] of [['erp_customer', market!.customers], ['erp_supplier', market!.suppliers]] as const)
+    for (const { code } of partners)
+      await engine.update(object, { id: room.idOf(code), payment_terms: named(office!.termsOf[code]), tax_rate: named(office!.taxRateOf[code]) }, { context: { isSystem: true } });
+  for (const { code, taxRate } of places.items) await engine.update('erp_item', { id: room.idOf(code), tax_rate: named(taxRate) }, { context: { isSystem: true } });
+};
+
+/** The design leaves open in which order the drafts of one press are made, so each gets the name of the one that has the same goods. */
+const nameDrafts = async (stage: Stage, model: Model) => {
+  if (!unnamed) return;
+  const { as, ids } = unnamed;
+  unnamed = undefined;
+  const lines = (await stage.room.rows(`${BILL}_line`)).filter(({ sales_bill }) => ids.includes(sales_bill));
+  const names = model.money.bills().filter((name) => name.startsWith(`${as}-`));
+  for (const name of names) {
+    const wanted = await goodsLine(stage, model.money.showBill(name).lines[0].goods!);
+    bills.set(name, lines.find((line) => (line.order_line ?? line.movement_line) === wanted)?.sales_bill);
+  }
+  expect(names.map((name) => bills.get(name)).sort(), `the drafts ${as}`).toEqual(ids.sort());
+};
+
+const day = (value: unknown) => (value == null ? null : String(value).slice(0, 10));
+const number = (value: unknown) => (value == null ? null : Number(value));
+const sorted = <Row>(rows: Row[], key: (row: Row) => unknown) => [...rows].sort((a, b) => (JSON.stringify(key(a)) < JSON.stringify(key(b)) ? -1 : 1));
+
+/** Every bill to a customer, every open item with its entries, and what each goods line has billed and to bill. */
+const same: Trade['same'] = async (stage, model) => {
+  await trade().same(stage, model);
+  await nameDrafts(stage, model);
+  const { room, unitOf } = stage;
+  const { money } = model;
+  const nameOf = new Map([...bills].map(([name, id]) => [id, name]));
+  const names = money.bills().filter((name) => money.showBill(name).side === 'sales');
+  expect((await room.rows(BILL)).map(({ id }) => nameOf.get(id)).sort()).toEqual([...names].sort());
+  const goods: { line: string; name: Goods; object: string }[] = [];
+  for (const order of model.orders())
+    if (model.order(order).kind === 'sales')
+      for (const { line } of model.order(order).lines) goods.push({ line: await orderLine(stage, { order, line }), name: { order, line }, object: 'erp_sales_order_line' });
+  for (const movement of model.movements()) {
+    const id = stage.documents.get(movement)?.id;
+    if (id && model.movement(movement).type === 'issue')
+      for (const row of await room.rows('erp_stock_movement_line', { stock_movement: id })) goods.push({ line: row.id, name: { movement, line: row.line_number }, object: 'erp_stock_movement_line' });
+  }
+  const goodsOf = new Map(goods.map(({ line, name }) => [line, JSON.stringify(name)]));
+
+  const inApp = [];
+  const inModel = [];
+  for (const name of names) {
+    const [bill] = await room.rows(BILL, { id: bills.get(name) });
+    const posted = bill.status !== 'draft';
+    inApp.push({
+      name, kind: bill.kind.replace('_', ' '), status: bill.status, partner: room.codeOf(bill.customer), date: day(bill.bill_date), currency: bill.currency, terms: room.codeOf(bill.payment_terms), due: day(bill.due_date),
+      reverses: bill.reverses ? nameOf.get(bill.reverses) : null, net: Number(bill.net), total: Number(bill.total), company: posted ? number(bill.company_amount) : null,
+      taxes: sorted((await room.rows(`${BILL}_tax`, { sales_bill: bill.id })).map(({ tax_rate, percentage, taxed_amount, tax }) => ({ rate: room.codeOf(tax_rate), percent: Number(percentage), taxed: Number(taxed_amount), tax: Number(tax) })), ({ rate }) => rate),
+      lines: sorted((await room.rows(`${BILL}_line`, { sales_bill: bill.id })).map((line) => ({
+        line: line.line_number, goods: goodsOf.get(line.order_line ?? line.movement_line) ?? null, category: room.codeOf(line.category), item: room.codeOf(line.item),
+        quantity: number(line.quantity), unit: line.unit ?? null, price: number(line.price), discount: Number(line.discount ?? 0), taxRate: room.codeOf(line.tax_rate), amount: number(line.amount),
+        company: posted ? number(line.company_amount) : null,
+      })), ({ line }) => line),
+    });
+    const { kind, status, partner, date, currency, terms, due, reverses, net, total, company, taxes, lines } = money.showBill(name);
+    inModel.push({
+      name, kind, status, partner, date, currency, terms, due, reverses, net: Number(net), total: Number(total), company: posted ? Number(company) : null,
+      taxes: sorted(taxes.map(({ rate, percent, taxed, tax }) => ({ rate, percent: Number(percent), taxed: Number(taxed), tax: Number(tax) })), ({ rate }) => rate),
+      lines: sorted(lines.map((line) => ({
+        line: line.line, goods: line.goods && JSON.stringify(line.goods), category: line.category, item: line.item, quantity: number(line.quantity), unit: line.unit && unitOf(line.unit), price: number(line.price),
+        discount: Number(line.discount), taxRate: line.taxRate, amount: number(line.amount), company: posted ? number(line.company) : null,
+      })), ({ line }) => line),
+    });
+  }
+  expect(inApp).toEqual(inModel);
+
+  const items = await room.rows('erp_receivable');
+  const entries = await room.rows('erp_receivable_entry');
+  const inOrder = (rows: { date: string | null; kind: string; amount: number }[]) => sorted(rows, (row) => [row.date, row.kind, row.amount]);
+  expect(sorted(items.map((item) => ({
+    document: nameOf.get(item.source_record), partner: room.codeOf(item.customer), currency: item.currency, kind: item.kind, date: day(item.item_date), due: day(item.due_date), amount: Number(item.amount), open: Number(item.open_amount),
+    entries: inOrder(entries.filter(({ receivable }) => receivable === item.id).map((entry) => ({ date: day(entry.entry_date), kind: entry.kind.replace('_', ' '), amount: Number(entry.amount) }))),
+  })), ({ document }) => document)).toEqual(sorted(money.items('sales').map(({ id, document, partner, currency, kind, date, due, amount, open }) => ({
+    document, partner, currency, kind, date, due, amount: Number(amount), open: Number(open),
+    entries: inOrder(money.entries().filter(({ item }) => item === id).map((entry) => ({ date: entry.date, kind: entry.kind, amount: Number(entry.amount) }))),
+  })), ({ document }) => document));
+
+  const billed = [];
+  for (const { line, object } of goods) {
+    const [row] = await room.rows(object, { id: line });
+    billed.push({ goods: goodsOf.get(line), billed: Number(row.billed_quantity ?? 0), to_bill: Number(row.to_bill_quantity ?? 0) });
+  }
+  expect(billed).toEqual(goods.map(({ name }) => ({ goods: JSON.stringify(name), billed: Number(money.billed(name)), to_bill: Number(money.toBill(name)) })));
+};
+
+/** For `tellStories`: a story of stage 2 with bills to customers and what is brought over. What the later cards of stage 3 build is left out. */
+export const billsToCustomers = (more: Partial<Record<MoneyKind, boolean>> = {}): Trade => ({
+  ...trade(),
+  money: { "suppliers' bills": false, credits: false, payments: false, matching: false, 'credit limits': false, 'closed accounts': false, exports: false, ...more },
+  empty: async (room) => {
+    const engine = room.stack.kernel.getService<any>('objectql');
+    for (const object of MONEY_RECORDS) await engine.delete(object, { where: { id: { $ne: '' } }, multi: true, context: { isSystem: true } });
+  },
+  prepare,
+  same,
+  // Suppliers' opening items are posted by a card of their own.
+  skip: (step, stage, model) => {
+    if (step.do === 'save money bill') return step.bill.side === 'purchase';
+    return 'bill' in step && typeof step.bill === 'string' && !model.money.bills().includes(step.bill) && !bills.has(step.bill);
+  },
+});
