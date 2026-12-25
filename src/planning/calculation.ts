@@ -50,7 +50,7 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
     place: string;
     /** A draft comes last on its day. */
     draft: boolean;
-    /** Nobody has confirmed or released it, or it is a request. */
+    /** Nobody has confirmed or released it, or it is a request. Not one whose own quantity is zero: it keeps the plan from nothing (rule 261). */
     unacted: boolean;
     quantity: number;
     left: number;
@@ -311,7 +311,7 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
         const from = start ?? (released ? null : numberOf(order.entered_on));
         const stated = due ?? (from === null ? null : from + spot.item.days_to_get_it);
         const madeFor = order.for_sales_order_line ?? order.for_material;
-        source = newSource(spot, { about: 'work_order', id, number, line: 0, quantity, stated, draft: !released, unacted: !released, madeFor });
+        source = newSource(spot, { about: 'work_order', id, number, line: 0, quantity, stated, draft: !released, unacted: !released && quantity > 0, madeFor });
         spot.supplies.push(source);
       }
       workOrders.set(id, { needed: start ?? (due === null ? null : due - product_days), number, warehouse, source });

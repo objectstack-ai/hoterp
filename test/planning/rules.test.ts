@@ -206,6 +206,16 @@ describe('Rule 259: when it is ready', () => {
   });
 });
 
+describe('Rule 261: a draft that nobody has acted on', () => {
+  it('is no forgotten draft while its own quantity is zero, but is one when it counts for nothing beside its request', async () => {
+    const work = (quantity: number) => pins().work('W1', 'PIN', quantity, { released: false, due_on: T(2) }).plan();
+    expect((await work(0)).messages()).toEqual([]);
+    expect((await work(1)).messages()).toEqual(['W1 not_needed', 'W1 still_a_draft T-3']);
+    const beside = pins().request('R1', 'PIN', 10, { needed_by: T(10) }).purchase('P1', 'PIN', 10, { confirmed: false, request_line: 'R1/1', expected_on: T(2) }).needs([10, 10]);
+    expect((await beside.plan()).messages()).toEqual(['P1/1 still_a_draft T-3']);
+  });
+});
+
 describe('Rule 261: days that have passed', () => {
   const said = async (company: Company) => (await company.plan()).plan.messages.map(({ kind, day, wanted_on, rests_on }) => [kind, day, wanted_on, rests_on.day, rests_on.wanted_on]);
 
