@@ -7,7 +7,7 @@ const seconds = (milliseconds: number) => `${(milliseconds / 1000).toFixed(1)} s
 
 /**
  * What *To try in the skeleton PRs* of docs/stages/05/design.md asks about time and size: a run in the job with its transaction beside 20 people who post, how long 20,000 rows hold up others, a second
- * server that would take over a run which is silent because it writes, and 30,000 items with 256 MB. The races are in test/postgres/planning.test.ts. What came out is in docs/stages/05/trials.md.
+ * server that would take over a run which is silent because it writes, and the largest plan rule 262 allows, 30,000 items with 100,000 suggestions, with 256 MB. The races are in test/postgres/planning.test.ts. What came out is in docs/stages/05/trials.md.
  */
 describe('a large plan', () => {
   let room: Awaited<ReturnType<typeof runStockroom>>;
@@ -33,7 +33,7 @@ describe('a large plan', () => {
     await room.app.database.query('analyze');
   };
   const steer = (how: Record<string, unknown>) => room.call('masterData', 'PATCH', `/data/erp_item/${steering}`, { description: JSON.stringify(how) });
-  const lastRun = async () => (await room.app.database.query('select * from erp_planning_run order by run_number desc limit 1'))[0] as Record<string, any>;
+  const lastRun = async () => (await room.app.database.query('select *, tries::int as tries, attempt::int as attempt, items::int as items, suggestions::int as suggestions from erp_planning_run order by run_number desc limit 1'))[0] as Record<string, any>;
   /** *Calculate* until the run has ended: how long each part took, and the run. */
   const plan = async (how: Record<string, unknown> = {}) => {
     await steer(how);
@@ -91,4 +91,15 @@ describe('a large plan', () => {
     console.log(`30,000 items: ${JSON.stringify({ ...took, status: run.status, why: run.why_it_failed, items: run.items, tries: run.tries })}`);
     expect(run.status).toBe('done');
   }, 900_000);
+
+  it.each([
+    ['written for the first time', { quantity: 3 }],
+    ['each changed', { quantity: 3, late: 1 }],
+    ['each exchanged', { quantity: 4 }],
+  ])('100,000 suggestions, %s', async (what, how) => {
+    if (!(await room.rows('erp_item', { code: 'P30000' })).length) await loadItems(1, 30_000);
+    const { run, ...took } = await plan({ total: 100_000, ...how });
+    console.log(`100,000 suggestions, ${what}: ${JSON.stringify({ ...took, status: run.status, why: run.why_it_failed, tries: run.tries, suggestions: run.suggestions })}`);
+    expect(run).toMatchObject({ status: 'done', tries: 1, suggestions: 100_000 });
+  }, 1_800_000);
 });

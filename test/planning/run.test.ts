@@ -16,6 +16,7 @@ const CALCULATIONS = {
     const [{ accepted_count, writing_run }] = await ctx.api.object('erp_plan').find({});
     if (!writing_run) await ctx.api.object('erp_plan').update({ accepted_count: accepted_count + 1 }, { multi: true, where: { key: 'plan' } });
   `),
+  too_large: after(`return { refused: ['too_many_suggestions', { most: '100000' }] };`),
   // As if ten minutes had passed and another server had taken the run.
   taken_over: after(`await ctx.api.object('erp_planning_run').update({ attempt: 7 }, { multi: true, where: { slot: 'running' } });`),
 };
@@ -131,6 +132,17 @@ describe('A planning run', () => {
     }
     expect(tries).toEqual([['running', 1], ['running', 2], ['failed', 3], ['failed', 3]]);
     expect((await room.lastRun()).why_it_failed).toBe('It ended with an error, three times. The last one: No memory left');
+    expect(await room.suggestions()).toEqual({ NUT: 'order 1 MAIN', PIN: 'order 1 MAIN' });
+  });
+
+  it('that finds the plan too large has failed at once, and the old plan stands', async () => {
+    await room.plan();
+    await room.calculate();
+    await room.work('too_large');
+    expect(await room.lastRun()).toMatchObject({
+      status: 'failed', tries: 1,
+      why_it_failed: 'The plan would have more than 100000 suggestions: too many levels of too many items. Plan cheap things that are used all the time by level.',
+    });
     expect(await room.suggestions()).toEqual({ NUT: 'order 1 MAIN', PIN: 'order 1 MAIN' });
   });
 

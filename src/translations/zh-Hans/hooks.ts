@@ -23,6 +23,7 @@ const PLAN = {
   no_main_warehouse: { message: '还没有选择计划主仓库。请在“HotERP 设置”中选择，然后点击“重新计算”。' },
   main_warehouse_inactive: { message: '计划主仓库 {{warehouse}} 已停用。请在“HotERP 设置”中选择其他仓库，然后点击“重新计算”。' },
   too_many_items: { message: '有 {{count}} 种物料按需求计划，最多可以有 {{most}} 种。请把价值低的物料改为按补货设置计划。' },
+  too_many_suggestions: { message: '计划会有超过 {{most}} 条建议：层级和物料太多。请把经常使用、价值低的物料改为按补货设置计划。' },
   too_many_rows: { message: '需求、供应和物料清单明细合计超过 {{most}} 条。请把价值低的物料改为按补货设置计划。' },
   stopped: { message: '连续三次超过十分钟没有活动。服务器曾经停止，或者过于繁忙。' },
   error: { message: '连续三次出错。最后一次：{{error}}' },

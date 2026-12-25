@@ -14,6 +14,6 @@ export const erp_plan: ObjectTranslationData = {
     writing_attempt: { label: '正在写入的尝试' },
     accepted_count: { label: '采纳次数' },
   },
-  _views: { default: { label: '现有计划' } },
+  _views: { default: { label: '现有计划', emptyState: { title: '还没有计划', message: '第一次计算完成后，计划会显示在这里。' } } },
   _sections: { plan: { label: '计划' }, warehouses: { label: '仓库' } },
 };

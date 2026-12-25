@@ -18,6 +18,7 @@ const columns = [
   { field: 'item_code' },
   { field: 'warehouse' },
 ];
+const nothing = { title: 'Nothing suggested', message: 'What an item needs is here when it is planned by need and the plan has been calculated.' };
 const mostUrgentFirst = { field: 'urgency', order: 'desc' as const };
 const byDay = [{ field: 'start_on', order: 'asc' as const }, { field: 'item_code', order: 'asc' as const }];
 
@@ -30,6 +31,7 @@ export const SuggestionViews = defineView({
     userFilters: filters('kind', 'status', 'item', 'warehouse', 'start_on'),
     sort: [mostUrgentFirst, ...byDay],
     userActions: { editInline: false },
+    emptyState: nothing,
   },
   listViews: {
     to_order: {
@@ -41,6 +43,7 @@ export const SuggestionViews = defineView({
       userFilters: filters('supplier', 'item', 'warehouse', 'start_on'),
       sort: [mostUrgentFirst, { field: 'supplier', order: 'asc' }, ...byDay],
       userActions: { editInline: false },
+      emptyState: nothing,
       bulkActionDefs: [once('erp_order_suggestions', 'Order', 'shopping-cart'), once('erp_request_suggestions', 'Request', 'hand-helping')],
     },
     to_make: {
@@ -52,6 +55,7 @@ export const SuggestionViews = defineView({
       userFilters: filters('item', 'warehouse', 'start_on'),
       sort: [mostUrgentFirst, ...byDay],
       userActions: { editInline: false },
+      emptyState: nothing,
       bulkActionDefs: [once('erp_make_suggestions', 'Make', 'factory')],
     },
   },

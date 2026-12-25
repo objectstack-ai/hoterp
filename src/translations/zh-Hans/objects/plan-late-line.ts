@@ -16,6 +16,6 @@ export const erp_plan_late_line: ObjectTranslationData = {
     possible_on: { label: '可交日期', help: '全部备齐的日期。等待无法计划的物料时为空。' },
     waits_for: WAITS_FOR,
   },
-  _views: { default: { label: '将延迟的客户订单' } },
+  _views: { default: { label: '将延迟的客户订单', emptyState: { title: '没有延迟', message: '计划无法在交货日前备齐的销售订单明细会显示在这里。' } } },
   _sections: { line: { label: '订单明细' }, days: { label: '日期' } },
 };

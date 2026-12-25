@@ -13,11 +13,12 @@ const messages = [
   { field: 'warehouse' },
 ];
 const SEEN = { name: 'erp_see_plan_messages', operation: 'custom' as const, execution: 'aggregate' as const, label: 'Seen', icon: 'eye' };
+const noMessages = { title: 'No messages', message: 'One is here when something on order or being made no longer fits what is needed.' };
 const byKind = [{ field: 'kind', order: 'asc' as const }, { field: 'item_code', order: 'asc' as const }, { field: 'day', order: 'asc' as const }];
 
 /** One row: when the plan that stands was calculated, and which warehouses it covers. */
 export const PlanViews = defineView({
-  list: { ...grid('erp_plan'), label: 'The Plan', columns: [{ field: 'key', link: true }, { field: 'calculated_at' }, { field: 'places' }, { field: 'left_out' }] },
+  list: { ...grid('erp_plan'), label: 'The Plan', columns: [{ field: 'key', link: true }, { field: 'calculated_at' }, { field: 'places' }, { field: 'left_out' }], emptyState: { title: 'No plan yet', message: 'It is here once the first calculation is done.' } },
 });
 
 export const PlanningRunViews = defineView({
@@ -29,11 +30,12 @@ export const PlanningRunViews = defineView({
       { field: 'suggestions' }, { field: 'messages' }, { field: 'not_planned' },
     ],
     sort: [{ field: 'asked_at', order: 'desc' }],
+    emptyState: { title: 'No runs yet', message: 'The plan is calculated every night, and when Calculate is pressed.' },
   },
 });
 
 export const PlanMessageViews = defineView({
-  list: { ...grid('erp_plan_message'), label: 'All Messages', columns: [...messages, { field: 'seen_by' }, { field: 'seen_at' }], userFilters: filters('kind', 'item', 'warehouse'), sort: byKind },
+  list: { ...grid('erp_plan_message'), label: 'All Messages', columns: [...messages, { field: 'seen_by' }, { field: 'seen_at' }], userFilters: filters('kind', 'item', 'warehouse'), sort: byKind, emptyState: noMessages },
   listViews: {
     to_see: {
       ...grid('erp_plan_message'),
@@ -42,6 +44,7 @@ export const PlanMessageViews = defineView({
       filter: [{ field: 'seen_at', operator: 'is_null' }],
       userFilters: filters('kind', 'item', 'warehouse'),
       sort: byKind,
+      emptyState: noMessages,
       bulkActionDefs: [SEEN],
     },
   },
@@ -56,12 +59,13 @@ export const PlanLateLineViews = defineView({
     ],
     userFilters: filters('customer', 'item', 'warehouse'),
     sort: [{ field: 'day', order: 'asc' }, { field: 'document', order: 'asc' }],
+    emptyState: { title: 'Nothing is late', message: 'A line of a sales order is here when the plan cannot have it ready on its day.' },
   },
 });
 
 const items = [{ field: 'item', link: true }, { field: 'item_code' }, { field: 'warehouse' }];
 export const PlanItemViews = defineView({
-  list: { ...grid('erp_plan_item'), label: 'All Planned Items', columns: [...items, { field: 'cover' }, { field: 'problem' }], userFilters: filters('item', 'warehouse'), sort: [{ field: 'item_code', order: 'asc' }] },
+  list: { ...grid('erp_plan_item'), label: 'All Planned Items', columns: [...items, { field: 'cover' }, { field: 'problem' }], userFilters: filters('item', 'warehouse'), sort: [{ field: 'item_code', order: 'asc' }], emptyState: { title: 'No planned items yet', message: 'An item is here when it is planned by need and the plan has been calculated.' } },
   listViews: {
     could_not_be_planned: {
       ...grid('erp_plan_item'),
@@ -70,6 +74,7 @@ export const PlanItemViews = defineView({
       filter: [{ field: 'problem', operator: 'is_not_null' }],
       userFilters: filters('item', 'warehouse'),
       sort: [{ field: 'item_code', order: 'asc' }],
+      emptyState: { title: 'No items here', message: 'An item is here when it could not be planned, with the reason.' },
     },
   },
 });

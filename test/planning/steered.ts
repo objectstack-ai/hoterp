@@ -11,18 +11,20 @@ export const SILENCE = 8_000;
 
 /**
  * One piece of every item, which a test steers while the servers run: by the description of the item STEER, as JSON. `busy` is how many milliseconds the calculation takes, `silent` that it gives
- * no sign of life meanwhile, and `quantity` what it suggests of each item, so that a test can tell the plans apart. `only` names the one server that works runs.
+ * no sign of life meanwhile, and `quantity` what it suggests of each item, so that a test can tell the plans apart. `total`
+ * is how many suggestions there are, more than one of an item, and `late` by how many days each is. `only` names the one server that works runs.
  */
 const STEERED = `${ONE_PIECE_EACH.replace('const calculate =', 'const onePieceEach =')}
 const calculate = async (input, pause) => {
   const steer = await ctx.api.object('erp_item').findOne({ where: { code: 'STEER' }, fields: ['id', 'description'] });
-  const { busy = 0, silent = false, quantity = 1 } = JSON.parse(steer?.description || '{}');
+  const { busy = 0, silent = false, quantity = 1, total, late = null } = JSON.parse(steer?.description || '{}');
   for (const until = Date.now() + busy; Date.now() < until; ) {
     for (const step = Math.min(until, Date.now() + 200); Date.now() < step; );
     if (!silent) await pause();
   }
   const plan = await onePieceEach(input, pause);
-  return { ...plan, suggestions: plan.suggestions.map((suggestion) => ({ ...suggestion, quantity: quantity * 100000 })) };
+  const suggestions = plan.suggestions.map((suggestion) => ({ ...suggestion, quantity: quantity * 100000, late_by: late }));
+  return { ...plan, suggestions: total ? Array.from({ length: total }, (_, i) => suggestions[i % suggestions.length]) : suggestions };
 };
 `;
 

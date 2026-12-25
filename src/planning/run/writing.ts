@@ -2,7 +2,7 @@
  * Rule 262 of docs/stages/05/design.md: `writePlan(run, input, plan)` puts the new plan in the place of the old one, in one transaction, and ends the run in it. The source text
  * goes behind `QUANTITIES`, `PLACES` and `PROTOCOL`.
  *
- * Only what differs is written: a write of one row takes milliseconds, and there are thousands. So a row of the old plan stays where the new one says the same:
+ * Only what differs is written: an update of one row takes milliseconds, and there are thousands. New rows go in by 200, which is some ten times as fast as one by one. So a row of the old plan stays where the new one says the same:
  *
  * | | the same row when equal | brought up to date on it |
  * |---|---|---|
@@ -62,7 +62,7 @@ const bringUpToDate = async (object, where, wanted, keyOf, { change = () => ({})
   // The old ones first: the row of an item is there once only. In portions, because the platform deletes at most 10,000 at once where something looks at them.
   for (const left of there.values()) over.push(...left.map(({ id }) => id));
   for (let i = 0; i < over.length; i += 500) await rows.delete({ multi: true, where: { id: { $in: over.slice(i, i + 500) } } });
-  for (const values of missing) await rows.insert(values);
+  for (let i = 0; i < missing.length; i += 200) await rows.insert(missing.slice(i, i + 200));
 };
 
 const writePlan = async (run, input, plan) => {
