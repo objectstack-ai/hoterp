@@ -63,15 +63,18 @@ a file in its layout or a connection to it (product owner's decision, 2026-12-24
 8. **Heavy work is a job, in pages.** Hooks and actions are short. Requirements planning, recosting and the like run as a `job` body
    with its own `timeoutMs` and `memoryMb` (at most 256). A job runs inside the server process and freezes it while it computes, so it
    works in short slices and can resume. Packaged jobs run only where `OS_AUTOMATION_SCHEDULED_WORK_ENABLED=true`: the deployment
-   files set it.
+   files set it. A function (rule 9) has 32 MB, so a job that needs more stays a source text until a `handler` can have a `memoryMb`:
+   PLATFORM-GAP objectstack-ai/objectstack#45611.
 9. **Business logic is TypeScript functions in `src/logic/`.** A hook, an action or a job names one as its `handler`, beside its
    `capabilities` and `timeoutMs`, and the build makes one script of that function and everything it imports: see
    `src/actions/start-maintenance.action.ts` and `src/logic/maintenance/start.ts`. What several need is one exported function that all of
    them import. The script runs in a sandbox, so a file in `src/logic/` imports only other files there, files of constants, and types.
    ⛔ No package and nothing of Node. `pnpm types` writes the types of our objects to `src/types/`, which git does not keep. With them a
    wrong field name is a type error; `pnpm typecheck` and `pnpm build` write them first.
-   Bodies that are still source texts are converted one area after the other (#338). ⛔ Never write a new one. Until the last is done, a few
-   shared functions are there as a text too, and `test/shared-code.test.ts` holds each pair together.
+   Bodies that are still source texts are converted one area after the other (#338). A body that is still a text runs in a sandbox with no
+   module scope: declare every constant and helper inside it. ⛔ Never write a new one, except for a job that needs more memory (rule 8) and
+   for what only a test has (`test/kit/README.md`). Until the last is done, a few shared functions are there as a text too, and
+   `test/shared-code.test.ts` holds each pair together.
 10. **The default record page and form first.** An authored one states in the file which business need the default cannot meet.
 11. **Every change ships complete**: English labels and help text with their Simplified Chinese (see *Language*), permissions, a
     phone-usable screen, demo data, and the user docs it affects, in the same PR.

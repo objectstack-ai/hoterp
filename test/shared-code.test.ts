@@ -106,22 +106,30 @@ describe('Taking a row', () => {
 it('refuses the same unit on a line, in the same words', async () => {
   const item = { id: 'i', code: 'LEG', base_unit: 'EA' };
   const refused = new Set<unknown>();
+  let looked = false;
   for (const user of [{ id: 'u' }, null])
     for (const isSystem of [true, false])
       for (const unit of ['EA', 'BOX', 'PAL', undefined])
         for (const previous of [null, { unit: 'PAL', item: 'i' }, { unit: 'PAL', item: 'other' }])
           for (const line_number of [3, null]) {
-            const ctx = {
-              user, session: { isSystem }, previous, input: { unit }, timezone: 'UTC', event: 'beforeUpdate',
-              api: { object: () => ({ find: async () => [{ unit: 'PCK' }, { unit: 'BOX' }] }) },
-            } as any;
+            // The units that the item has, and everything that was asked for them.
+            const database = () => {
+              const asked: unknown[] = [];
+              const find = (name: string) => async (query: unknown) => (asked.push([name, 'find', query]), [{ unit: 'PCK' }, { unit: 'BOX' }]);
+              const ctx = { user, session: { isSystem }, previous, input: { unit }, timezone: 'UTC', event: 'beforeUpdate', api: { object: (name: string) => ({ find: find(name) }) } } as any;
+              return { ctx, asked };
+            };
+            const [one, two] = [database(), database()];
             const line = { unit, item: 'i', line_number };
             const byPerson = Boolean(user && !isSystem);
-            const theirs = await outcome(() => inText<(item: unknown) => Promise<void>>(UNIT_ENTERED, 'refuseUnitEntered', { ctx, line, byPerson })(item));
-            expect(await outcome(() => refuseUnitEntered(ctx, line, item))).toEqual(theirs);
+            const theirs = await outcome(() => inText<(item: unknown) => Promise<void>>(UNIT_ENTERED, 'refuseUnitEntered', { ctx: two.ctx, line, byPerson })(item));
+            expect(await outcome(() => refuseUnitEntered(one.ctx, line, item))).toEqual(theirs);
+            expect(one.asked).toEqual(two.asked);
+            looked ||= one.asked.length > 0;
             refused.add((theirs.refusal as { reason: string } | undefined)?.reason);
           }
   expect(refused).toEqual(new Set([undefined, 'price', 'entered']));
+  expect(looked).toBe(true);
 });
 
 it('knows as many decimals of every currency as the platform', () => {
