@@ -11,8 +11,10 @@ export const StockMovementLine = ObjectSchema.create({
   icon: 'list',
   sharingModel: 'controlled_by_parent',
   ownership: 'none',
+  nameField: 'name',
   highlightFields: ['line_number', 'item', 'batch', 'quantity', 'unit', 'base_quantity'],
   fields: {
+    name: { type: 'formula', label: 'Name', returnType: 'text', expression: F`record.stock_movement.movement_number + ' · ' + string(record.line_number)` },
     stock_movement: {
       type: 'master_detail',
       label: 'Movement',
