@@ -248,12 +248,12 @@ posted movement stays for good and is made inactive. A group that has machines i
      that Finish, Cancel, Runs Again or making the machine inactive ends in the minute it began is deleted, while a manager
      who enters the same minute as *from* and *to* is refused. One that would overlap another is refused, and the other's
      times are named.
-170. Finish and Cancel always ask whether the machine runs again and since when. The answer counts only while the machine
-     stands still; for one that runs it does nothing. It is no unless somebody says yes, so a standstill that began after the
-     dialog was opened goes on. *Since when* is empty when the dialog opens, and empty with the yes means now; for a machine
-     that stands still it has to be entered when Finish names an earlier day. A time without the yes is refused. Saying no
-     leaves it standing. **Runs Again** on the machine does the same without a job. A manager can correct the times and the
-     cause, within rule 169: an end that is entered makes the machine run, and one that is emptied makes it stand still again.
+170. Finish and Cancel always ask whether the machine runs again and since when. The answer counts only while the machine stands
+     still; for one that runs it does nothing. It is no unless somebody says yes, so a standstill that began after the dialog was
+     opened goes on. *Since when* is empty when the dialog opens, and empty with the yes means now; for a machine that stands
+     still it has to be entered when Finish names an earlier day. A time without the yes is refused. Saying no leaves it standing.
+     **Runs Again** on the machine does the same without a job. A manager can correct the times and the cause, within rules 151
+     and 169: an end that is entered makes the machine run, and one that is emptied makes it stand still again.
 171. Hours of a standstill = its minutes ÷ 60, rounded to 2 decimals; a half cannot occur. They are the time that passed, nights
      and weekends included: 20:00 to 08:00 is 11 hours the night the clocks go forward and 13 when they go back. One that is
      going on has its hours up to the last maintenance check, which writes them. In reports the rounded hours are added up, and

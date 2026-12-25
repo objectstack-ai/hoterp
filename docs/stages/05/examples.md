@@ -858,7 +858,7 @@ Rule 278, *Objects*.
 a. EX-05-89 while the order is reopened, with 15 typed. b. EX-05-86, then the quantity of the draft is set to 15 and saved, then to
 25. c. EX-05-44 after the purchase order is closed.
 
-**Answer.** a. Not needed 0: *to make* is still 20. After Release 5. b. 0, then 5, then 0. c. Not needed 0; at the supplier is still
+**Answer.** a. Not needed 0: *to make* is still 20, and *something to send* is no, whatever is still needed. After Release 5. b. 0, then 5, then 0. c. Not needed 0; at the supplier is still
 1, and *Coat* stays on that list.
 
 Rule 278.
@@ -918,10 +918,12 @@ Rules 50, 271, 279.
 
 A draft bill of FRAME on which 2 HANGER are *when reported* with *Coat*, and *Coat* names no service. COATING is named on *Coat*.
 Then HANGER is set to *when reported*, and the name of *Coat* is changed. The bill is activated and an order made from it. In another
-case *Coat* of a released order has no service and has reported 5, which took 10 HANGER; the order is reopened and COATING named.
+case *Coat* of a released order has no service and has reported 5, which took 10 HANGER, while 12 are welded; the order is reopened, COATING
+named, and the order released.
 
 **Answer.** HANGER is *by hand* after the first save and TUBE as it was. Then *when reported*, and it stays. On the order it is *when
-reported*, as on the bill. In the other case HANGER stays *when reported*: a ledger row names it.
+reported*, as on the bill. In the other case HANGER stays *when reported*: a ledger row names it. After the Release *sent* is 5,
+at the supplier 0 and to send 7.
 
 Rules 101, 107, 274.
 

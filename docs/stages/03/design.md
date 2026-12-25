@@ -18,7 +18,7 @@ start at 51. Changes to the earlier stages are listed under *What changes in sta
 
 | Word | Meaning |
 |---|---|
-| company currency | the default currency in Settings. Amounts in it are called *company amounts* |
+| company currency | the currency of the company in the platform's settings, chosen once (rule 93). Amounts in it are called *company amounts* |
 | goods line | what a bill bills: a sales or purchase order line, services included, or a **plain line**: a line of a posted stock movement with the reason sale or purchase, which has no order. A plain line whose movement names no customer or supplier is never *to bill*: it counts as settled outside, a sale with nothing owed and no margin, a receipt with its unit cost, or the one *Set cost* gives it, as final cost. Its *billed* stays zero, so the movement can still be reversed. Its bill, if there is one, is booked in the accounting software directly, so the cost journal leaves such a receipt under *cost of goods* |
 | net delivered | as in stage 2. For a plain line its base quantity, or zero when the movement is reversed. On the purchase side read "net received" |
 | billed | on every goods line: the base quantity on posted bills, less the quantity credited |
@@ -41,20 +41,21 @@ start at 51. Changes to the earlier stages are listed under *What changes in sta
 | `erp_money_account` | name, kind (bank, cash, card, other), currency, account in the accounting software, active |
 | `erp_customer`, new fields | payment terms, tax rate (optional), credit limit (optional, company currency), on hold |
 | `erp_supplier`, new fields | payment terms, tax rate (optional) |
-| Settings, new fields | accounts in the accounting software for stock, *received, not billed*, *billed, not here*, cost of goods, own use, samples, scrap, count differences, brought back (that of own use when empty), opening stock, production |
+| Settings, new fields | accounts in the accounting software for stock, *received, not billed*, *billed, not here*, cost of goods, own use, samples, scrap, count differences, brought back (that of own use when empty), opening stock, production. Only the accounts manager writes them |
 
-| `erp_item`, `erp_item_group`, new fields | item: tax rate (optional). Group: account for sales and, for services, account for purchases in the accounting software; stock items are bought to *cost of goods*. Both are taken from the nearest group above when empty |
+| `erp_item`, `erp_item_group`, new fields | item: tax rate (optional). Group: account for sales and, for services, account for purchases in the accounting software; stock items are bought to *cost of goods*. Both are taken from the nearest group above when empty. Only the accounts manager writes the accounts of a group; whoever keeps the groups reads them |
 
-Exchange rates are the platform's (`sys_exchange_rate`): how much of the other currency one unit of the company currency buys.
+Exchange rates are the platform's (`sys_exchange_rate`): how much of the other currency one unit of the company currency buys,
+from a day on. The accounts manager keeps them and Accounts reads them.
 
 ### Documents
 
 | Object | What it holds |
 |---|---|
-| `erp_sales_bill` | number, kind (bill, credit, opening, settled outside), customer, bill date, payment terms, due date, currency, billing address (text, filled from the customer), reference, *use deposits* (on unless switched off), note, attachments, status, net, tax, total, company amount and rate, the document it reverses, the export it is in |
+| `erp_sales_bill` | number, kind (bill, credit, opening, settled outside), customer, bill date, payment terms, due date, currency, billing address (text, filled from the customer), reference (the customer's order number, for example; on an *opening* bill the number it had before), *use deposits* (on unless switched off), note, attachments, status, net, tax, total, company amount and rate, the document it reverses, the export it is in |
 | `erp_sales_bill_line` | goods line (optional), bill line it credits (credits only), *price only* (credits only), category (without goods), item, description, quantity, unit, base units per unit, base quantity, price, discount, amount, tax rate, the bill date once more (the platform converts with a date on the same object) |
 | `erp_sales_bill_tax` | tax rate, percentage as it was, amount taxed, tax. One row per rate on the bill |
-| `erp_purchase_bill`, `_line`, `_tax` | as on the sales side, with the supplier, the supplier's bill number, the total as it stands on the supplier's paper, and *difference accepted by*; on a credit's line *for goods sent back* |
+| `erp_purchase_bill`, `_line`, `_tax` | as on the sales side, without the billing address and without the reference: the supplier's bill number takes its place. With the supplier, the total as it stands on the supplier's paper, and *difference accepted by*; on a credit's line *for goods sent back* |
 | `erp_customer_payment` | number, kind (received, paid back), customer, date, money account, method (transfer, cash, cheque, card, other), reference, currency, amount, amount in the money account's currency if that is another, note, status, the document it reverses, the export it is in |
 | `erp_customer_payment_line` | an open item, or an order the money is for; amount; written off, and why |
 | `erp_supplier_payment`, `_line` | the same for suppliers, kind paid or received back |
@@ -71,12 +72,12 @@ as in stage 1. Orders of both kinds get payment terms, a tax rate per line, tax 
 
 | Object | What it holds |
 |---|---|
-| `erp_receivable`, `erp_payable` | customer or supplier, the document it comes from (object, record, number), kind, date, due date, currency, amount, open amount, the order it is for (deposits only) |
+| `erp_receivable`, `erp_payable` | customer or supplier, the document it comes from (object, record, number), that document's reference (of a supplier's bill the supplier's number), kind, date, due date, currency, amount, open amount, the order it is for (deposits only) |
 | `erp_receivable_entry`, `erp_payable_entry` | date, open item, amount, currency, kind (posted, matched, written off), match number, reason, source, the entry it reverses, who and when |
 | `erp_value_ledger` | date, item, the row of the stock ledger it values and that row's date, quantity, company amount, kind (*price*, *added*, *average*; stage 4 adds *material* and *work*), expected yes/no, source (object, record, line, number), who and when |
 | `erp_item_cost` | one row per item: quantity, value and average after the last day with a movement, last known cost (as a value and a quantity), *cost missing* yes/no, valued through (a moment) |
 | `erp_sales_margin` | one row per line of a sales bill that is posted, reversed or a reversal: date, customer, item, item group, base quantity, company amount, cost, margin, *cost missing* yes/no |
-| `erp_purchase_order_cost` | what an order line is expected to cost from a day on: order line, date, amount with the tax that counts as cost, *ordered*, exchange rate. Written by Confirm, dated that day, when the line has no row yet or the amount, *ordered* or the exchange rate differs from its newest row; a line without a price gets a row with an empty amount. A line's first row holds for every earlier day too; the first valuation writes it for orders confirmed before |
+| `erp_purchase_order_cost` | what an order line is expected to cost from a day on: order line, date, amount with the tax that counts as cost, *ordered*, exchange rate. Written by Confirm, from part 3C on, dated that day, when the line has no row yet or the amount, *ordered* or the exchange rate differs from its newest row; a line without a price gets a row with an empty amount. A line's first row holds for every earlier day too; the first valuation writes it for orders confirmed before |
 | `erp_export_match` | which matches and write-offs are in which export |
 | `erp_export_invoice_row` | the rows of an export in the layout of QuickBooks Online |
 
@@ -130,19 +131,21 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     either, nor come with an import. A line that has a rate when it is made inactive keeps it, also when its quantity or price
     changes, and is billed with it. The imports of items, customers and suppliers carry the tax rate, so that a new percentage
     can be given to all of them at once.
-54. The due date is the bill date plus the days of the terms, counted from the last day of the bill date's month when the terms
-    say so. It can be changed on the draft, not to a day before the bill date, and is worked out anew when the bill date or the
-    terms of the draft change, unless one is entered with them. The days of the terms edited later change no bill. Without terms
-    the bill is due on its date. **Change due date** on a posted bill is for Accounts and stays in its history. A new order
-    takes the terms of its customer or supplier, and so does a draft whose customer or supplier is changed; they can be changed
-    on the order while it is a draft or reopened. A bill made from an order takes the order's; an order without terms, and a
-    bill without an order, take the customer's or supplier's. Who shall pay on the spot gets terms of 0 days. Terms changed on
-    the order later hold for drafts made after that.
+54. The due date of a bill, not of a credit or an *opening* document, is the bill date plus the days of the terms, counted from
+    the last day of the bill date's month when the terms say so. It can be changed on the draft, not to a day before the bill
+    date, and is worked out anew when the bill date or the terms of the draft change, unless one is entered with them. The days of
+    the terms edited later change no bill. Without terms the bill is due on its date. **Change due date** on a posted bill is for
+    Accounts and stays in its history. A new order takes the terms of its customer or supplier, and so does a draft whose customer
+    or supplier is changed; they can be changed on the order while it is a draft or reopened. A bill made from an order takes the
+    order's; an order without terms, and a bill without an order, take the customer's or supplier's. Who shall pay on the spot
+    gets terms of 0 days. Terms changed on the order later hold for drafts made after that.
 55. The company amount of a bill is its total ÷ the exchange rate in force on the bill date, rounded; a bill in a currency without
-    a rate for that day cannot be saved, and the message says so. Lines are converted with the same rate, each by itself. The
-    company amounts of a posted document never change. Everything owed is kept in the currency of the bill. The difference between
-    the rate of a bill and of its payment is the accounting software's business; that between a bill and its credit stays on the
-    account of the line, for goods on cost of goods (rule 91).
+    a rate for that day cannot be saved, and the message says so: it names the currency and the day, and says that the accounts
+    manager enters rates. Lines are converted with the same rate, each by itself. The company amounts of a posted document never
+    change. A rate that is corrected later changes drafts only. A bill that was posted with a wrong rate is reversed and entered
+    again. Everything owed is kept in the currency of the bill. The difference between the rate of a bill and of its payment is
+    the accounting software's business; that between a bill and its credit stays on the account of the line, for goods on cost of
+    goods (rule 91).
 56. Posting a bill or a credit writes one open item with its total, above zero for a bill and below zero for a credit, a reversal
     the opposite of its original, and changes *billed*. A bill or credit whose total is below zero is refused, a reversal is not,
     and a total of zero writes no open item. The amounts on a credit itself are written above zero. A line *with quantity* may
@@ -172,24 +175,32 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     without an order, are credited *price only*. A bill that should never have existed is reversed, not credited. A line below
     zero on a bill is not given back by a credit. When *Credit* takes goods of such a bill, the answer says so; what was deducted
     is then charged again, as a line without goods above zero with the same tax rate on a new bill.
-59. **Reverse** a bill or credit: a document with the opposite amounts, company amounts included, takes *billed* back. It is dated
-    today by default and never before the original. Everything the original was matched with, and everything written off on its
-    open item, is undone first (rule 66), so that a payment is open again; then the two are matched with each other. A bill with a
-    credit that names it cannot be reversed before that credit is. On the sales side a credit *with quantity* is not reversed if a
-    goods line would then have more *billed* than was *delivered*, returns not taken off, today or on any day from the reversal's
-    date on (counted as in rule 52): its goods were billed again meanwhile, and that bill is reversed first. On the purchase side
-    it is reversed, and the goods show as *billed, not here*. On both sides rule 30 comes first, and a bill is not reversed as of
-    a day before the date of the reversal of one of its credits. A reversed bill prints as a credit.
-60. Two more kinds bring over what began elsewhere. *Opening* has no lines: an amount, above zero or below, with its own number,
-    dated the day of the change-over, and, when above zero, a due date that may lie before it; it writes an open item and nothing
-    else. *Settled outside* has goods lines only and a note, for what was billed in the old system or is given away: it raises
-    *billed* without owing anything. Its lines carry the amount they were billed for there, by default the order's, or zero for a
-    gift. That amount counts in margin and cost as a bill's does. Its lines keep the order line's tax rate, and their tax is
-    worked out and shown. Nobody owes that tax and it is in no figure of tax and no export, but where the rate counts as cost it
-    is part of the cost (rule 74), and a credit takes its tax from it (rule 57). On the purchase side it needs no supplier's
-    number, no total from a paper and no *Accept difference*; on the sales side what rule 52 says of quantities holds for it. A
-    credit can name its lines: it is a credit like any other, and in the export its lines say *settled outside* where others name
-    a bill. Only the accounts manager posts these two.
+59. **Reverse** a bill or credit: a document with the opposite amounts, company amounts included, line by line, also when the
+    exchange rate of the original's day was corrected in between: every figure takes a reversal at the opposite of its original.
+    It takes *billed* back. It is dated today by default and never before the original. Everything the original was matched with,
+    and everything written off on its open item, is undone first (rule 66), so that a payment is open again; then the two are
+    matched with each other. A bill with a credit that names it cannot be reversed before that credit is. On the sales side a
+    credit *with quantity* is not reversed if a goods line would then have more *billed* than was *delivered*, returns not taken
+    off, today or on any day from the reversal's date on (counted as in rule 52): its goods were billed again meanwhile, and that
+    bill is reversed first. On the purchase side it is reversed, and the goods show as *billed, not here*. On both sides rule 30
+    comes first, and a bill is not reversed as of a day before the date of the reversal of one of its credits. A reversed bill
+    prints as a credit.
+60. Two more kinds bring over what began elsewhere. *Opening* has no lines: an amount, above zero or below, dated the day of the
+    change-over, and, when above zero, a due date that may lie before it; it writes an open item and nothing else. It gets a
+    number of ours, as every bill does, and it carries the number it had before: in *Reference* on the sales side, in *Their Bill
+    Number* on the purchase side. Post refuses an opening document without that number; one sum for all that a customer owed gets
+    a word in its place, such as BALANCE. A customer or supplier has it only once among the opening documents that are not
+    reversed, compared without spaces around it and in capitals. On the purchase side it is also checked as rule 69 checks a
+    bill's number: an opening amount above zero with the bills, one below zero with the credits. So what was brought over is not
+    entered a second time, by an import that is run twice or from the paper. It needs no total from a paper. *Settled outside* has
+    goods lines only and a note, for what was billed in the old system or is given away: it raises *billed* without owing
+    anything. Its lines carry the amount they were billed for there, by default the order's, or zero for a gift. That amount
+    counts in margin and cost as a bill's does. Its lines keep the order line's tax rate, and their tax is worked out and shown.
+    Nobody owes that tax and it is in no figure of tax and no export, but where the rate counts as cost it is part of the cost
+    (rule 74), and a credit takes its tax from it (rule 57). On the purchase side it needs no supplier's number, no total from a
+    paper and no *Accept difference*; on the sales side what rule 52 says of quantities holds for it. A credit can name its lines:
+    it is a credit like any other, and in the export its lines say *settled outside* where others name a bill. Only the accounts
+    manager posts these two.
 
 **Deposits and payments**
 
@@ -208,9 +219,10 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     currency than the payment, the person also enters the amount in that currency, as the bank shows it; it is exported and
     changes nothing here.
 64. A line for an open item may also write off part of what stays open, with a reason: *early payment discount*, *bank charge*,
-    *withheld tax*, *small difference*, *will not be paid*. It is dated as the last of the line's matches. **Write off** does
-    the same for ticked open items, for all that is open on each and dated today. The last two reasons are for the accounts
-    manager only. Amount and write-off together are at most what is open.
+    *withheld tax*, *small difference*, *will not be paid*. It is dated as the last of the line's matches. **Write off** does the
+    same for ticked open items, dated today: for all that is open on each, and when one item is ticked for the amount that is
+    typed, by default all of it. The last two reasons are for the accounts manager only. Amount and write-off together are at most
+    what is open.
 65. **Match** on ticked open items of one party and currency sets what is above zero against what is below, both sides in order of
     due date (without one, date), then number, until one side is used up. Below zero, deposits are taken after everything else,
     those of one payment in line order. Credits, reversals of bills, payments, deposits and *opening* items below zero have
@@ -226,22 +238,27 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     used by the bills of its order in turn until it is gone. A deposit on a closed or cancelled order, or on one with nothing left
     to deliver or bill, is listed under *Deposits to give back*.
 68. Reversing a payment undoes first every match and write-off of its open items and of its lines, then matches each of its open
-    items with the reversal's, one for each. A returned cheque is this. The reversal has the same party, kind and amount above
-    zero as the payment, and no lines; its state says that the money went the other way, in lists, sums and exports too.
+    items with the reversal's, one for each. A returned cheque is this. The reversal is a payment of its own, with the next number
+    and the status *reversal*, dated today by default and never before the payment, without lines. Party, kind, currency, amount,
+    money account and the amount in its currency are the payment's. It writes one open item for each of the payment's, with the
+    opposite amount. Lists show its amount and its status. Wherever payments are added up or exported (rules 84, 89, 90, 91) it
+    counts with the opposite sign under the payment's own kind: a returned cheque of 100.00 lowers *money received* by 100.00 on
+    the day of the reversal, and is exported with −100.00. *Receipt for a payment* is refused for a reversal, and for a payment
+    that is reversed.
 
 **Suppliers' bills**
 
-69. **Bill** on ticked purchase orders or receipts makes a draft with what was received and is not billed, at the order's
-    prices; the bookkeeper sets it against the paper. One paper may be for orders with different terms, so terms do not split
-    drafts here: the draft takes the orders' terms if they are all the same, else the supplier's. A plain line gets the
-    receipt's unit cost as its price when the bill is in the company currency, otherwise the supplier's price (rule 28); it can
-    be changed. The tax rate of a line can be changed to the paper's. A supplier's bill or credit names lines of confirmed or
-    closed purchase orders of its supplier, or plain lines, and its currency is the order's. It has the supplier's number,
-    unique per supplier among bills, and among credits, that are not reversed, saved as codes are in stage 1, without spaces
-    around it and in capitals, and the total on the paper. It is posted only if the computed total equals the paper's. To match
-    the paper, the amount of a line may be typed over by up to five of the currency's smallest units, and the tax of each rate
-    by up to that or 1 percent of the computed tax, whichever is more. On a credit with quantity the amount may be anything up
-    to what is left.
+69. **Bill** on ticked purchase orders or receipts makes a draft with what was received and is not billed, at the order's prices;
+    the bookkeeper sets it against the paper. One paper may be for orders with different terms, so terms do not split drafts here:
+    the draft takes the orders' terms if they are all the same, else the supplier's. A plain line gets the receipt's unit cost as
+    its price when the bill is in the company currency, otherwise the supplier's price (rule 28); it can be changed. The tax rate
+    of a line can be changed to the paper's. A supplier's bill or credit names lines of confirmed or closed purchase orders of its
+    supplier, or plain lines, and its currency is the order's. It has the supplier's number, unique per supplier among bills, and
+    among credits, that are not reversed, *opening* documents counted with them (rule 60), saved as codes are in stage 1, without
+    spaces around it and in capitals, and the total on the paper. It is posted only if the computed total equals the paper's. To
+    match the paper, the amount of a line may be typed over by up to five of the currency's smallest units, and the tax of each
+    rate by up to that or 1 percent of the computed tax, whichever is more. On a credit with quantity the amount may be anything
+    up to what is left.
 70. It may bill goods that have not come yet: *billed* may be above *net received*. The difference is shown as *billed, not here*,
     also where bills are chosen for payment.
 71. **Accept difference**, by Purchasing or the accounts manager, is needed when a goods line's *billed* would be above what rule
@@ -366,7 +383,8 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     own, *not used yet*. Each currency is a table of its own; currencies are never added up.
 84. A **statement** for one party, currency and period shows the balance before it, every bill, credit, payment, write-off and
     Undo of a write-off in it by date and number with the balance after each, the balance at the end, and what is open. Matching
-    does not appear: it changes no balance.
+    does not appear: it changes no balance. Each document is shown with its reference beside its number: of a supplier's bill the
+    supplier's number, of an *opening* item the number it had before, of a payment what the bank says.
 85. **Credit limit.** Confirm of a sales order is refused when the customer is on hold, or has a limit and the following is above
     it: all open receivables, those below zero as minus, + what is to bill + what is open on the customer's confirmed orders, this
     one included, less the goods that are billed above *net delivered* on them, at the bill's price, all with tax. Amounts are
@@ -374,10 +392,11 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     refused and says so. A reopened order counts with what is *to bill* only. A plain line counts at the price *Bill* would give
     it, and with nothing if there is none. An empty limit is none; zero means no credit. The accounts manager's **Approve credit**
     on the order lets it be confirmed, and holds until a later Confirm has a higher total. For a customer on hold no delivery is
-    posted either, except on an approved order, and no issue with the reason sale; returns stay possible. A payment or a new limit
-    needs nothing else. The job of rule 43 passes over the orders of a customer on hold that are not approved; *Reserve* by hand
-    and goods bought for the order (rule 45) still reserve. What they hold already stays until it is released, and the
-    overviews of Accounts and of Sales list it.
+    posted either, except on an approved order, and no issue with the reason sale; returns stay possible. Whoever is refused for a
+    hold is told so: the message names the customer and says that the accounts manager takes the hold off or approves the order.
+    It names no amount. A payment or a new limit needs nothing else. The job of rule 43 passes over the orders of a customer on
+    hold that are not approved; *Reserve* by hand and goods bought for the order (rule 45) still reserve. What they hold already
+    stays until it is released, and the overviews of Accounts and of Sales list it.
 
 **Closing**
 
@@ -430,9 +449,10 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     and every other match and write-off of either, with its Undo, whatever its date. The match of an *opening* item with its
     reversal is left out too. Otherwise the reversal goes out as the opposite document, in the same export or a later one.
     *Opening* and *settled outside* are never exported. A match or write-off of an *opening* item is exported: it names the item
-    by its own number and says *opening*, because the accounting software has that item from the change-over. So an export names
-    no document that neither it nor an export before it holds, except those it marks *opening* or *settled outside*. The files of
-    an export can be downloaded again at any time. Taking back the newest export frees what is in it.
+    by the number it had before (rule 60) and by ours, and says *opening*, because the accounting software has that item from the
+    change-over. So an export names no document that neither it nor an export before it holds, except those it marks *opening* or
+    *settled outside*. The files of an export can be downloaded again at any time. Taking back the newest export frees what is in
+    it.
 91. An export offers standard spreadsheets: the customers and suppliers its documents name, bills and credits with their lines and
     accounts, tax, payments with what they settled by the matches in the same export, and matches and write-offs. For each month
     closed since the export before, and still closed, it adds the **cost journal**, one entry that balances and stands beside the
@@ -458,6 +478,19 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     invoices once sales tax is set up; the manual says so, and that the standard spreadsheets are the way there until the live
     connection.
 
+**Currencies**
+
+93. The company currency is chosen once, in the platform's settings (*Setup › Company Settings › Language & Region*), before
+    anything is posted: unit costs, credit limits and all company amounts are in it. From part 3A on it cannot be changed, whether
+    there are bills or not; a company that chose the wrong one starts again with an empty installation. The installation guide and
+    the first page of the manual ask for it in the step that sets the time zone, and say that it is final. While none is chosen,
+    no bill is saved; the message says where to choose it.
+94. The currency of a bill, a payment or an order is that of its customer or supplier, and the company's when they have none. On
+    the form it is filled in when the customer or supplier is chosen, also over what stood there, so that the person sees it
+    before saving; it can be changed until the document has lines. A document saved without a currency, by an action, an import or
+    the API, takes it in the same way. A currency that comes with a document is kept: nothing replaces it, also not another
+    customer or supplier set by an import or the API. A bill for order lines has the currency of its orders (rules 52 and 69).
+
 ## Who may do what
 
 Two sets are added, *Accounts* and *Accounts manager*. *Sees costs* of stages 1 and 2 now also shows what goods cost; a new
@@ -473,7 +506,8 @@ sees margins. "Read" is without them for everybody else.
 | Write-off | | | | discount, bank charge, withheld tax, and Undo of these | every reason, and Undo of each | |
 | Receivables, statements, ageing | read | | | read | read | |
 | Payables | | read | | read | read | |
-| Credit limit, hold | read | | | read | read, write, approve credit | |
+| Credit limit, credit approved on an order | read | | | read | read, write, approve credit | |
+| On hold | read | read | read | read | read, write | read |
 | Cost entries | | | read, create, post *set cost* | read, create, post *added cost* | everything, reverse | |
 | Value ledger, item costs, *Costs missing* | | | read | read | read | |
 | Margins | | | | | read | |
@@ -481,12 +515,21 @@ sees margins. "Read" is without them for everybody else.
 | Exports | | | | read, make, download | the same, take back | |
 | Payment terms, tax rates | read | read | read | read | everything | read |
 | Categories, money accounts | read | read | | read | everything | read |
+| Accounts in the accounting software, in Settings and on item groups | read | read | read | read | read, write | read |
+| Exchange rates | | | | read | read, create, edit, delete | |
 | Orders of both kinds, deliveries, receipts | as in stage 2 | as in stage 2 | as in stage 2 | read, with prices | read, with prices | |
-| Customers, suppliers | as in stage 2 | as in stage 2 | as in stage 1 | read | read, and write credit limit and hold | as in stage 1 |
+| Customers, suppliers | as in stage 2 | as in stage 2 | as in stage 1 | read, with the customer's other addresses | the same, and write credit limit and hold | as in stage 1 |
 | Stock movements with their lines and unit cost, stock ledger | as in stage 2 | as in stage 2 | as in stage 1 | read | read | |
 
-- Employee and Stock clerk get nothing new. *HotERP Administrator* holds the new sets too. A small company gives one person
-  several.
+- Every member reads payment terms and tax rates, with all their fields: the set *Employee* carries it, as it carries items.
+  Whoever reads customers reads *on hold*, a stock clerk too, and nobody but the accounts manager writes it. Employee and Stock
+  clerk get nothing else new. *HotERP Administrator* holds the new sets too. A small company gives one person several.
+- Master data keeps the rest of Settings and of an item group, as before, and creates the groups. An account left empty on a group is
+  taken from the group above, so a new group does not wait for the accounts manager.
+- Whoever administers the installation holds none of these sets. The platform lets that person read every record, so they read
+  bills, payments and what is open, with the amounts: a bill has no reading without them, and every set that reads one sees the
+  prices of its side. They press no button of this stage and write nothing that posting writes, until they give themselves a
+  position. The manual says so where it explains the positions: this person can read everything and give out every position.
 - *Billed*, open amounts, statuses, totals and everything under *Written by posting and by the costing job only* are written by
   the actions and the job only, never by a person, an administrator included.
 - Every action checks the role, the organization and each record a parameter names, as in stage 1.
@@ -509,7 +552,8 @@ sees margins. "Read" is without them for everybody else.
 - Entering a payment, looking up a customer's balance and photographing a supplier's bill work on a phone.
 - **To print:** bill, credit, deposit request, statement (with the overdue ones marked, as a reminder), receipt for a payment. A
   bill says that it is not a tax invoice where the administrator turns that line on in the print's header.
-- Opening balances are imported with the platform's import as drafts of the kind *opening* and posted from the list.
+- Opening balances are imported with the platform's import as drafts of the kind *opening* and posted from the list. The import has a
+  column for the number each had before.
 - Bill, Post, Match and Export are offered to an AI agent through MCP as in stage 1.
 
 ## Demo data
@@ -536,9 +580,12 @@ stages can add documents to the same months.
 | Rule 43 | passes over orders of a customer on hold, see rule 85 |
 | Stage 2, orders | payment terms, tax rate per line, tax, total with tax, deposit; purchase orders keep what each Confirm made of cost and exchange rate |
 | Confirm of a sales order; posting a delivery or an issue with the reason sale | rule 85 |
-| Confirm of a purchase order | refused while the order's currency has no exchange rate for that day, and the message says so, as for a bill (rule 55). Orders confirmed before part 3C follow *Upgrading* |
+| Confirm of a purchase order | from part 3C on: refused while the order's currency has no exchange rate for that day, and the message says so, as for a bill (rule 55); Confirm then keeps the order's cost and rate. Parts 3A and 3B ask for no rate at Confirm and keep none. Orders confirmed before part 3C follow *Upgrading* |
 | Confirm of a purchase order; posting or reversing a receipt, a return to a supplier or a stock movement that is a receipt | bring value rows to the state of rules 74 and 75, after the stock ledger rows. A clerk who posts sees nothing of it |
-| Role tables | Accounts and Accounts manager read customers, suppliers, stock movements and the stock ledger. Tax, total with tax and deposit on an order are prices in the sense of stage 2: hidden with them, and in the build's list of words that no action of a clerk may mention. Whoever may read items reads payment terms and tax rates: they are a name, a number of days and a percentage, and stand on customers, items and prints that everybody reads |
+| Stage 1, before anything is posted | the company's currency is chosen with the time zone (rule 93) |
+| Stage 2, the currency of an order | rule 94: the form takes it from the customer or supplier when one is chosen |
+| Role tables | Master data does not write the accounts of Settings or of an item group. Accounts and Accounts manager read customers with their other addresses, suppliers, stock movements and the stock ledger. The tax rate of an order line, tax, total with tax and deposit on an order are prices in the sense of stage 2: hidden with them, and in the build's list of words that no action of a clerk may mention. Every member reads payment terms and tax rates, as items in stage 1, so the sets of stages 4 to 6 need no line for it. Neither holds an amount. The menu lists the two as before |
+| Imports of items, customers and suppliers | carry the tax rate (rule 53), customers and suppliers the payment terms too |
 | Prints of orders | show tax, but for orders from before it |
 | Stage 2, *what later stages build on*: billing before delivery for a prepayment | dropped for sales: a deposit does it (rule 61). A supplier may bill ahead (rule 70) |
 
@@ -552,15 +599,16 @@ receipt, as a posting does (step 2 below), reads the rows again and adds only wh
 *valued through* is empty, and rule 88 refuses a closing. What has no cost is listed under *Costs missing* as in rule 78. Old
 orders appear in *To bill* until they are billed or *settled outside*, for which all can be ticked at once.
 
-An order line from before 3A has no tax rate. *Bill* on an order that was last confirmed before 3A, and Post of a bill that
-names a line of one, are refused and say so, until the order has been reopened and confirmed once; an order that was closed is
-closed again afterwards. That Confirm gives each line that has no rate the rate a new line would get (rule 53; a line that shall
-have no tax then gets a rate of 0 percent), also a line partly *settled outside*, gives the order the terms of its customer or
-supplier if it has none, and works out tax and the total with tax. An order is from before the tax while its total with tax is
-empty: nobody's change of a line fills it, and a draft that was never confirmed is treated the same at its first Confirm. It
-prints without tax, as before. *Settled outside* is not refused, and its lines take the rate of a new line, which the accounts
-manager can change on the draft: **Settled Outside** beside *Bill* in the lists *To bill* is for the accounts manager, asks for
-the note, and makes drafts of that kind of everything ticked, orders and stock movements without an order.
+An order line from before 3A has no tax rate. *Bill* on an order that was last confirmed before 3A, and Post of a bill that names
+a line of one, are refused and say so, until the order has been reopened and confirmed once; an order that was closed is closed
+again afterwards. That Confirm gives each line that has no rate the rate a new line would get (rule 53; a line that shall have no
+tax then gets a rate of 0 percent), also a line partly *settled outside*, gives the order the terms of its customer or supplier if
+it has none, and works out tax and the total with tax. An order is from before the tax while its total with tax is empty: nobody's
+change of a line fills it, and a draft that was never confirmed is treated the same at its first Confirm. It prints without tax,
+as before. *Settled outside* is not refused. Only for an order from before the tax a line of it takes the rate that a new line
+would get (rule 53), and it can be changed on the draft; for every other order rule 60 holds, also where the rate was emptied.
+**Settled Outside** beside *Bill* in the lists *To bill* is for the accounts manager, asks for the note, and makes drafts of that
+kind of everything ticked, orders and stock movements without an order.
 
 Rates for the days on which old orders in other currencies were first confirmed are entered before 3C is installed; the
 installation guide says so. The row the first valuation writes keeps its rate, also when an earlier rate is entered afterwards.
@@ -620,10 +668,10 @@ Rules 1 to 50 keep their order of writes. Inside one transaction a posting of th
 ## Built from metadata
 
 Objects, views, permissions, validations, reports and prints are declared. Company amounts are the platform's home amounts. Action
-bodies: Bill, Credit, Post, Reverse, Accept difference, Pay, Propose, Match, Undo, Write off, Approve credit, Close accounts,
-Export and Take back. One job body: rule 80 and the margins. Hooks: the draft guard, line amounts, the document's tax and total.
-The parts they share (rounding, sharing, laying bills on receipts, matching) are source texts put into the bodies at build time.
-The figures of a statement, of ageing and of the running month are worked out when the page is opened.
+bodies: Bill, Settled Outside, Credit, Post, Reverse, Accept difference, Pay, Propose, Match, Undo, Write off, Approve credit,
+Close accounts, Export and Take back. One job body: rule 80 and the margins. Hooks: the draft guard, line amounts, the document's
+tax and total. The parts they share (rounding, sharing, laying bills on receipts, matching) are source texts put into the bodies
+at build time. The figures of a statement, of ageing and of the running month are worked out when the page is opened.
 
 | Missing in the platform | In stage 3 |
 |---|---|
@@ -644,7 +692,8 @@ The stage is agreed once and built and accepted in four parts, each of which can
 
 - **3A Customers:** sales bills, credits, deposits, payments, matching, statements, ageing, credit limit, tax, terms.
 - **3B Suppliers:** suppliers' bills with accepted differences, payments made, payables.
-- **3C Costs:** value ledger, average, cost entries, margins, closing accounts and the month in figures.
+- **3C Costs:** value ledger, average, cost entries, margins, closing accounts and the month in figures; Confirm of a purchase
+  order keeps its cost and exchange rate from here on.
 - **3D Export:** the standard spreadsheets, the cost journal and the file for QuickBooks Online.
 
 **The skeleton PR** of this stage writes files that the skeletons of other stages write too: the movement and its line, Post and
