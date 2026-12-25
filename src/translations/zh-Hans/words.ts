@@ -12,6 +12,9 @@
  * 维护计划 maintenance plan, 维护工单 maintenance job, 维护 maintenance and 维修 repair, 步骤 step, 备件 part, 领用 taken, 退回 brought back, 停机 standstill,
  * 恢复运行 runs again, 报障 report a fault, 到期日 due on, 逾期 overdue, 技术员 technician, 设备主管 maintenance manager, 维护负责人 maintained by, 外协 outside work,
  * 表计 meter, 表计单位 unit of the meter, 读数 reading, 运行量 run, 累计运行量 run in all, 更换表计 replace meter, 更正读数 correct reading.
+ * Of quality: 质量 quality, 检验单 inspection, 检验 inspect, 检验方案 inspection plan, 检验项目 check, 待检 waiting, 待检验 to inspect and open, 合格 OK, 不合格 not OK,
+ * 扣留单 hold, 扣留 hold and held, 处理决定 decision, 复判合格 good after all, 让步接收 use as is, 重新检验 inspect again, 冻结 block, 解冻 unblock, 此处可用 usable here,
+ * 收货免检 received without inspection, 量具 measuring device, 质量投诉 complaint, 检验员 inspector, 质量主管 quality manager.
  */
 export const REASONS = {
   purchase: '采购',
