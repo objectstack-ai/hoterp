@@ -119,7 +119,7 @@ export function meterTellers({ workshop, firstDay, today, slip, on, tell, betwee
     },
     /** Somebody sees that the machine shows more than can be true, and puts the last reading right that can be. */
     putRight: () => {
-      for (const { code } of metered().filter(({ active }) => active)) {
+      for (const { code } of metered()) {
         if (!showsTooMuch(code) || !chance(0.4)) continue;
         const readings = readingsOf(code);
         for (const [index, one] of [...readings.entries()].reverse()) {
@@ -132,8 +132,7 @@ export function meterTellers({ workshop, firstDay, today, slip, on, tell, betwee
       }
     },
     correct: () => {
-      // Whether one of a machine that rests can be corrected, the design does not say.
-      const byJobs = allReadings().filter(({ equipment, job }) => workshop.equipment(equipment).active && (job !== null || slip(0.05)));
+      const byJobs = allReadings().filter(({ job }) => job !== null || slip(0.05));
       if (byJobs.length === 0) return;
       // Now and then one from which an unfinished job has its *due at*.
       const counted = byJobs.filter(({ job }) => job !== null && isCountedFrom(job));
@@ -149,7 +148,8 @@ export function meterTellers({ workshop, firstDay, today, slip, on, tell, betwee
       const last = readings.filter((one, index) => readings[index + 1]?.equipment !== one.equipment);
       const free = readings.filter(({ id, job, newMeter }, index) => job === null && !newMeter && !readings[index + 1]?.newMeter && !last.some((one) => one.id === id));
       const replaced = last.filter(({ newMeter }) => newMeter);
-      const from = slip(0.15) ? readings : replaced.length > 0 && chance(0.5) ? replaced : free;
+      const resting = free.filter(({ equipment }) => !workshop.equipment(equipment).active);
+      const from = slip(0.25) ? readings : replaced.length > 0 && chance(0.5) ? replaced : resting.length > 0 && chance(0.5) ? resting : free;
       if (from.length === 0) return;
       const { id, by } = pick(from.slice(-20));
       tell(by === 'Tom' || by === 'Priya' ? by : slip(0.1) ? 'Tom' : 'Dana', { do: 'delete a reading', reading: id });
@@ -165,6 +165,13 @@ export function meterTellers({ workshop, firstDay, today, slip, on, tell, betwee
       const firstDue = every === undefined || slip(0.1) ? {} : { firstDue: addDays(today(), between(0, 60)) };
       tell(slip(0.1) ? 'Tom' : 'Dana', { do: 'copy a plan', plan: id, to, ...firstDue });
     },
+    /** Whether a plan that has a run is due now, by its date or by its run. */
+    isDue: ({ equipment, run, nextDue, daysBefore, nextDueAt, runBefore = 0 }: ReturnType<Workshop['plan']>) => run !== undefined
+      && ((nextDue !== null && today() >= addDays(nextDue, -daysBefore)) || inHundredths(workshop.equipment(equipment).run ?? 0) >= inHundredths(nextDueAt!) - inHundredths(runBefore)),
+    /** Half the time or half the run, so that the plan is due before its unfinished job. */
+    shorter: ({ every, run }: Plan): Partial<Plan> => (every !== undefined && (run === undefined || chance(0.5))
+      ? { every: Math.ceil(every / 2), daysBefore: 0 }
+      : { run: written(Math.ceil(inHundredths(run!) / 2)), runBefore: '0' }),
     /** What can be changed of a plan because its machine has a meter. */
     planPatches: ({ equipment, run, every, countedFrom }: Plan): Partial<Plan>[] => {
       const usual = METERS[equipment];
