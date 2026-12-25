@@ -278,7 +278,7 @@ return ctx.api.transaction(async () => {
 const WRITE_OFF = `${TICKED}${ON_TICKED}
 may('erp_enter_money');
 if (FOR_MANAGER.includes(input.reason) && !callerMay('erp_manage_money')) throw { code: 'MONEY_FOR_MANAGER', reason: 'writing_off' };
-const today = (await dayWhereTheCompanyIs())(new Date());
+const today = dayOf(new Date());
 return ctx.api.transaction(async () => {
   const books = await openBooks(ITEM, ticked);
   await refuseSettled('NOT_WRITTEN_OFF', books);
@@ -305,7 +305,7 @@ const refuseSettled = async (code, books) => {
 /** Rule 66. The two entries of a match never change, so what has to be held is known from the start. */
 const UNDO = `${ON_RECORD}
 may('erp_enter_money');
-const today = (await dayWhereTheCompanyIs())(new Date());
+const today = dayOf(new Date());
 return ctx.api.transaction(async () => {
   const entry = await ctx.api.object(ENTRY).findOne({ where: { id: ctx.recordId } });
   if (!entry) throw { code: 'DOCUMENT_NOT_FOUND' };

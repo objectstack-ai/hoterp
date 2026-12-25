@@ -100,12 +100,14 @@ export const till = (office: Office, side: 'sales' | 'purchase' = 'sales') => {
       const { id } = await office.draftSalesBill({
         with: code, ...(date ? { bill_date: date } : {}), ...(due ? { due_date: due } : {}), ...(amount < 0 ? { kind: 'credit' } : {}), ...others, lines: [{ price: Math.abs(amount) }],
       });
-      ok(await press(bill, 'probe_post_bill', id, 'accounts'));
+      // The buttons of credits come with their own card.
+      ok(await press(bill, amount < 0 ? 'probe_post_bill' : 'erp_post_sales_bill', id, 'accountsManager'));
       return id;
     },
     /** Reverses a bill as of today. Answers the id of the reversal. */
     async reverseBill(id: string) {
-      ok(await press(bill, 'probe_reverse_bill', id, 'accountsManager'));
+      const [{ kind }] = await rows(bill, { id });
+      ok(await press(bill, kind === 'credit' ? 'probe_reverse_bill' : 'erp_reverse_sales_bill', id, 'accountsManager'));
       return (await rows(bill, { reverses: id }))[0].id as string;
     },
   };

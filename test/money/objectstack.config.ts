@@ -1,5 +1,5 @@
 import { defineStack } from '@objectstack/spec';
-import hoterp from '../../objectstack.config';
+import hoterp from '../fixtures/config';
 import { MONEY_PROBES } from './probes';
 
 /** The app as it is, with the probes of bills and payments. `defineStack` has already put each action on its object, and refuses to find it in both places. */

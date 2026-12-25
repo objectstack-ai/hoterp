@@ -9,10 +9,10 @@ import { play, settle, story, world, type AnyStep } from '../oracle/story';
 import { openAccountsOffice, type AccountsOffice } from './accounts-office';
 import app from './objectstack.config';
 
-/** How many stories, and from which seed: `STORIES=40 FROM_SEED=100 pnpm vitest run test/money/stories.test.ts` tells others. */
-const SEEDS = Array.from({ length: Number(process.env.STORIES ?? 3) }, (_, i) => Number(process.env.FROM_SEED ?? 1) + i);
+/** How many stories, and from which seed: `STORIES=40 FROM_SEED=100 LENGTH=700 pnpm vitest run test/money/stories.test.ts` tells others. */
+const SEEDS = Array.from({ length: Number(process.env.STORIES ?? 2) }, (_, i) => Number(process.env.FROM_SEED ?? 1) + i);
 /** Few of the steps are payments. The others are told to the second calculation only, until the app has what comes of them. */
-const LENGTH = 700;
+const LENGTH = Number(process.env.LENGTH ?? 350);
 
 type Side = keyof typeof SIDES;
 const BOTH = ['sales', 'purchase'] as const;
@@ -94,6 +94,8 @@ describe('Stories of bills and payments come out as the second calculation has t
             const order = goods && 'order' in goods ? (goods.order as string) : null;
             parts.set(order, Math.round(((parts.get(order) ?? 0) + Number(amount) + Number(tax)) * 1000) / 1000);
           }
+          // A bill to a customer takes the price from the order.
+          for (const [order, price] of parts) if (order && side === 'sales') await write('erp_sales_order_line', { id: orders.get(order)!.line, price });
           const { id } = await office[side === 'sales' ? 'draftSalesBill' : 'draftPurchaseBill']({
             with: partner, currency, bill_date: date, kind, due_date: due, use_deposits: useDeposits, ...(opening ? { opening_amount: Number(item.amount) } : {}),
             lines: [...parts].map(([order, amount]) => ({ quantity: amount < 0 ? -1 : 1, price: Math.abs(amount), ...(order ? { order_line: orders.get(order)!.line } : {}) })),

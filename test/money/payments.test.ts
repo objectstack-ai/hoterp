@@ -1,10 +1,11 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { day } from '../fixtures/stock-company';
 import { openAccountsOffice, type AccountsOffice } from './accounts-office';
+import { billing } from './bills/acts';
 import app from './objectstack.config';
 import { till, type Till } from './till';
 
-/** Rules 62, 63 and 67 of docs/stages/03/design.md, and Propose. Bills are posted by the probes until their own card has landed. */
+/** Rules 62, 63 and 67 of docs/stages/03/design.md, and Propose. Credits are posted by a probe until their own card has landed. */
 describe('Payments', () => {
   let office: AccountsOffice;
   let desk: Till;
@@ -101,6 +102,22 @@ describe('Payments', () => {
       expect(await desk.postPayment(id)).toMatchObject({ code: 'PAYMENT_NOT_POSTED', message: expect.stringContaining('is of North, and') });
     });
 
+    it('an amount with more decimals than its currency is refused as it is saved', async () => {
+      const save = (values: Record<string, unknown>) => office.call('accounts', 'POST', '/data/erp_customer_payment', { customer: office.idOf('NORTH'), money_account: office.idOf('Bank'), ...values });
+      expect(await save({ amount: 10.005 })).toMatchObject({ status: 400, message: '10.005 has more than the 2 decimals of USD.' });
+      expect(await save({ amount: 100.5, currency: 'JPY' })).toMatchObject({ status: 400, message: '100.5 has decimals, and JPY has none.' });
+      const { id: yen } = await office.create('accountsManager', 'erp_money_account', { name: 'Yen', kind: 'bank', currency: 'JPY' });
+      expect(await save({ amount: 10, money_account: yen, account_amount: 1500.5 })).toMatchObject({ status: 400, message: '1500.5 has decimals, and JPY has none.' });
+
+      const bill = await desk.owes({ amount: 100 });
+      const { id, lines } = await desk.draftPayment({ amount: 50, lines: [{ for: bill, amount: 20.5, written_off: 0.5, write_off_reason: 'early_payment_discount' }] });
+      const edit = (values: Record<string, unknown>) => office.call('accounts', 'PATCH', `/data/erp_customer_payment_line/${lines[0]}`, values);
+      expect(await edit({ amount: 20.505 })).toMatchObject({ status: 400, message: '20.505 has more than the 2 decimals of USD.' });
+      expect(await edit({ written_off: 0.125 })).toMatchObject({ status: 400, message: '0.125 has more than the 2 decimals of USD.' });
+      // So nobody can get around it by another currency for the whole payment.
+      expect(await office.call('accounts', 'PATCH', `/data/erp_customer_payment/${id}`, { currency: 'JPY' })).toMatchObject({ ok: false, message: expect.stringContaining('cannot change') });
+    });
+
     it('is dated today at the latest, is above zero, and is posted once', async () => {
       const late = await desk.draftPayment({ amount: 5, date: day(1) });
       expect(await desk.postPayment(late.id)).toMatchObject({ code: 'DATE_IN_FUTURE' });
@@ -112,42 +129,43 @@ describe('Payments', () => {
   });
 
   describe('for an order', () => {
-    const confirmed = async (order: Parameters<AccountsOffice['draftOrder']>[1]) => {
-      const { id, number, lines } = await office.draftOrder('sales', order);
-      expect(await office.press('erp_sales_order', 'erp_confirm_sales_order', id, 'sales')).toMatchObject({ ok: true });
-      return { id, number, lines };
+    let acts: ReturnType<typeof billing>;
+    beforeAll(() => {
+      acts = billing(office);
+    });
+    const desks = (price: number, quantity = 1, tax?: string) => acts.ordered({ lines: [{ item: 'DESK', quantity, price, ...(tax ? { tax } : {}) }] });
+    /** Delivers so much of each order and bills it, with `charges` added to the draft. */
+    const billed = async (goods: [order: { id: string; lines: string[] }, quantity?: number][], { charges = [], ...values }: { charges?: Record<string, unknown>[]; use_deposits?: boolean } = {}) => {
+      for (const [order, quantity = 1] of goods) await acts.delivered(order.lines[0], quantity);
+      const [draft] = await acts.made(acts.bill(goods.map(([order]) => order)));
+      for (const charge of charges) expect(await acts.addBillLine(draft, { category: office.idOf('Freight'), ...charge })).toMatchObject({ ok: true });
+      if (Object.keys(values).length) expect(await acts.editBill(draft, values)).toMatchObject({ ok: true });
+      return (await acts.posted(draft)).id;
     };
-    /** A posted bill of lines of orders. The probe that posts it does not look at what was delivered. */
-    const billed = async (lines: { order?: { lines: string[] }; price: number; quantity?: number; tax?: string | null }[], others = {}) => {
-      const { id } = await office.draftSalesBill({ ...others, lines: lines.map(({ order, ...line }) => ({ ...line, ...(order ? { order_line: order.lines[0] } : {}) })) });
-      expect(await office.press('erp_sales_bill', 'probe_post_bill', id, 'accounts')).toMatchObject({ ok: true });
-      return id;
-    };
-    const desks = (price: number, quantity = 1) => ({ with: 'NORTH', lines: [{ item: 'DESK', quantity, price }] });
 
     it('EX-03-29 and EX-03-30: a deposit is used by the bills of its order in turn', async () => {
       const twenty = await office.rate(20);
       for (const [paid, firstOpen, depositLeft, secondOpen] of [[648, 216, 0, 1296], [1000, 0, -136, 1160]]) {
-        const order = await confirmed(desks(180, 10));
+        const order = await desks(180, 10, twenty);
         const { id } = await desk.paid({ amount: paid, lines: [{ order: order.id, amount: paid }] });
         expect(await office.rows('erp_receivable', { source_record: id })).toMatchObject([{ kind: 'deposit', order: order.id, source_line_number: 1 }]);
-        const first = await billed([{ order, price: 180, quantity: 4, tax: twenty }]);
+        const first = await billed([[order, 4]]);
         expect([await desk.open(first), await desk.open(id)]).toEqual([firstOpen, depositLeft]);
-        const second = await billed([{ order, price: 180, quantity: 6, tax: twenty }]);
+        const second = await billed([[order, 6]]);
         expect([await desk.open(second), await desk.open(id)]).toEqual([secondOpen, 0]);
       }
       expect(await desk.balance('NORTH')).toBe(1512 + 1160);
     });
 
     it('a bill that shall not use deposits leaves them', async () => {
-      const order = await confirmed(desks(180));
+      const order = await desks(180);
       const { id } = await desk.paid({ amount: 100, lines: [{ order: order.id, amount: 100 }] });
-      const bill = await billed([{ order, price: 180 }], { use_deposits: false });
+      const bill = await billed([[order]], { use_deposits: false });
       expect([await desk.open(bill), await desk.open(id)]).toEqual([180, -100]);
     });
 
     it('EX-03-31: a deposit given back', async () => {
-      const order = await confirmed(desks(648));
+      const order = await desks(648);
       const { id } = await desk.paid({ amount: 648, lines: [{ order: order.id, amount: 648 }] });
       expect(await office.press('erp_sales_order', 'erp_cancel_sales_order', order.id, 'sales')).toMatchObject({ ok: true });
       const again = await desk.draftPayment({ amount: 1, lines: [{ order: order.id, amount: 1 }] });
@@ -160,24 +178,24 @@ describe('Payments', () => {
 
     it('EX-03-94: one bill for two orders, and delivery without tax', async () => {
       const ten = await office.rate(10);
-      const [a, b] = [await confirmed(desks(200)), await confirmed(desks(2000))];
+      const [a, b] = [await desks(200, 1, ten), await desks(2000, 1, ten)];
       const { id } = await desk.paid({ amount: 1000, lines: [{ order: a.id, amount: 1000 }] });
-      const bill = await billed([{ order: a, price: 200, tax: ten }, { order: b, price: 2000, tax: ten }, { price: 50, tax: null }]);
+      const bill = await billed([[a], [b]], { charges: [{ quantity: 1, price: 50 }] });
       expect([await desk.open(bill), await desk.open(id)]).toEqual([2250, -780]);
     });
 
     it('EX-03-106 and EX-03-149: a deposit and a deduction', async () => {
       for (const [ofA, leftOfA, leftOfB] of [[0, null, -230], [80, -10, -300]]) {
-        const [a, b] = [await confirmed(desks(100)), await confirmed(desks(220))];
+        const [a, b] = [await desks(100), await desks(220)];
         const forB = await desk.paid({ amount: 300, lines: [{ order: b.id, amount: 300 }] });
         const forA = ofA ? await desk.paid({ amount: ofA, lines: [{ order: a.id, amount: ofA }] }) : null;
-        const bill = await billed([{ order: a, price: 100 }, { order: b, price: 220 }, { price: 250, quantity: -1 }]);
+        const bill = await billed([[a], [b]], { charges: [{ quantity: -1, price: 250 }] });
         expect([await desk.open(bill), forA && (await desk.open(forA.id)), await desk.open(forB.id)]).toEqual([0, leftOfA, leftOfB]);
       }
     });
 
     it('EX-03-148: a payment and its deposit are matched', async () => {
-      const order = await confirmed(desks(1000));
+      const order = await desks(1000);
       const bill = await desk.owes({ amount: 500 });
       const { id } = await desk.paid({ amount: 1000, lines: [{ order: order.id, amount: 600 }] });
       expect(await desk.open(id)).toEqual([-400, -600]);

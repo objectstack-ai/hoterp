@@ -58,10 +58,10 @@ const REVERSE = `
 const id = ctx.recordId;
 return settle(ctx.record.bill_number, async () => {
   if (!(await takeDocument(BILL, id, 'posted', 'reversed'))) throw { code: 'ALREADY_REVERSED', params: { document: ctx.record.bill_number } };
-  const { [PARTY]: party, currency, kind, opening_amount, today } = await ctx.api.object(BILL).findOne({ where: { id } });
+  const { [PARTY]: party, currency, kind, opening_amount, reference, today } = await ctx.api.object(BILL).findOne({ where: { id } });
   const books = await booksOfDocument(ITEM, { source_object: BILL, source_record: id });
   const date = input.bill_date || dayIn(today);
-  const reversal = await ctx.api.object(BILL).insert({ status: 'reversal', reverses: id, [PARTY]: party, currency, kind, opening_amount, bill_date: date });
+  const reversal = await ctx.api.object(BILL).insert({ status: 'reversal', reverses: id, [PARTY]: party, currency, kind, opening_amount, reference, bill_date: date });
   books.reverse({ date, today: dayIn(today) });
   const source = { source_object: BILL, source_record: reversal.id, source_document_number: reversal.bill_number };
   await books.writeItems(source);
