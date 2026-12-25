@@ -4,6 +4,7 @@ import { partsOfDeletedLine } from '../maintenance/parts.js';
 import { QUANTITIES } from '../posting/quantities.js';
 import { refusals } from '../posting/refusals.js';
 import { UNIT_ENTERED } from '../posting/units-entered.js';
+import { HELD_LINE } from '../quality/held-line.js';
 
 /**
  * Rule 8: a line's change writes to its movement, on condition that the movement is still a draft, in one transaction with
@@ -34,10 +35,10 @@ export const KeepMovementLineWithDraft = defineHook({
   events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
   condition: P`previous == null ? record.base_quantity == null : (record.base_units_per_unit == previous.base_units_per_unit && record.base_quantity == previous.base_quantity && record.machine_date == previous.machine_date)`,
   runAs: 'system', // the status of the movement is read-only for a person
-  refusals: refusals('JUST_POSTED', 'DOCUMENT_BUSY', 'LINE_WITHOUT_DOCUMENT', 'ITEM_MISSING', 'BARCODE_UNKNOWN', 'BARCODE_CONTRADICTS', 'COST_NOT_ON_RECEIPT', 'UNIT_NOT_OF_ITEM', 'SERVICE_NOT_IN_STOCK'),
+  refusals: refusals('JUST_POSTED', 'DOCUMENT_BUSY', 'LINE_WITHOUT_DOCUMENT', 'ITEM_MISSING', 'BARCODE_UNKNOWN', 'BARCODE_CONTRADICTS', 'COST_NOT_ON_RECEIPT', 'UNIT_NOT_OF_ITEM', 'SERVICE_NOT_IN_STOCK', 'HELD_LINE_STAYS'),
   body: {
     language: 'js',
-    source: `${QUANTITIES}${UNIT_ENTERED}
+    source: `${QUANTITIES}${UNIT_ENTERED}${HELD_LINE}
       const Movement = ctx.api.object('erp_stock_movement');
       const line = { ...ctx.previous, ...ctx.input };
       const byPerson = ctx.user && !ctx.session?.isSystem;
@@ -115,6 +116,7 @@ export const KeepMovementLineWithDraft = defineHook({
       if (!line.unit) line.unit = ctx.input.unit = item.base_unit;
       const unit = line.unit === item.base_unit ? undefined : await Unit.findOne({ where: { item: line.item, unit: line.unit } });
       if (!unit) await refuseUnitEntered(item);
+      if (byPerson) await heldLineStays(ctx.previous, line, item);
       const base = baseQuantity(line, item, unit);
       ctx.input.base_units_per_unit = base.refusal ? null : base.base_units_per_unit;
       ctx.input.base_quantity = base.refusal ? null : base.base_quantity;

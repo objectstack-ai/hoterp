@@ -6,6 +6,8 @@ import { MOVING } from '../posting/moving.js';
 import { POSTING_REFUSALS, postingBody } from '../posting/posting.js';
 import { refusals, type RefusalCode } from '../posting/refusals.js';
 import { REQUESTED_OF_CLOSED } from '../posting/requests.js';
+import { HELD_LINES } from '../quality/held.js';
+import { QUALITY_LOCKS } from '../quality/locks.js';
 import { MAKE_INSPECTIONS } from '../quality/inspecting.js';
 import { toInspectMessages, WHAT_IS_INSPECTED } from '../quality/what-is-inspected.js';
 
@@ -174,13 +176,13 @@ const read = async (hold) => {
   }), warehouse);
   const plans = await plansFor(reason, document.supplier, goods.map(({ item }) => item));
   const rows = goods.map(({ line, item, base_quantity }) => ({
-    item: line.item, warehouse, batch: line.batch, quantity: comesIn ? base_quantity : -base_quantity, unit: item.base_unit, date, reason, ...waitsBy(plans, line.item, base_quantity),
+    item: line.item, warehouse, batch: line.batch, quantity: comesIn ? base_quantity : -base_quantity, held: line.hold ? -base_quantity : 0, unit: item.base_unit, date, reason, ...waitsBy(plans, line.item, base_quantity),
     source: { object: DOC.object, record: id, line: line.id, line_number: line.line_number, document_number: document[DOC.number] },
   }));
   // For the lines of sales orders and the materials of work orders that purchase order lines name. A line of a sales order names none.
-  // What waits for inspection is reserved when it is accepted (rule 207).
-  const forLines = goods.filter(({ line }) => !plans.has(line.item)).map(({ line, batch, base_quantity }) => ({ source: named.get(line.order_line), batch, quantity: whole(base_quantity) }));
-  return { date, today, warehouse, checked, orders, named, moved, rows, inspections: inspectionsOf(rows, plans, document), forLines, locks: comesIn ? locksOf(forLines, warehouse) : [] };
+  // What waits for inspection is reserved when it is accepted (rule 207), and what is held is not reserved, so nothing of it is given back (rule 214).
+  const forLines = goods.filter(({ line }) => !line.hold && !plans.has(line.item)).map(({ line, batch, base_quantity }) => ({ source: named.get(line.order_line), batch, quantity: whole(base_quantity) }));
+  return { document, date, today, warehouse, checked, orders, named, moved, rows, inspections: inspectionsOf(rows, plans, document), forLines, locks: comesIn ? locksOf(forLines, warehouse) : [] };
 };
 
 // Goods that come in may need a balance row, and what goes out of a batch the lock row of its item. A document that is refused gets none, or its item
@@ -196,16 +198,20 @@ return ctx.api.transaction(async () => {
     const document = await Document.findOne({ where: { id } });
     throw document ? { code: 'ALREADY_POSTED', params: { document: document[DOC.number] } } : { code: 'DOCUMENT_NOT_FOUND' };
   }
-  const { date, today, warehouse, checked, orders, named, moved, rows, inspections, forLines, locks } = await read(true);
+  const { document, date, today, warehouse, checked, orders, named, moved, rows, inspections, forLines, locks } = await read(true);
 ${kind === 'receipt' ? `  // Only a return is posted on a closed order.
   const requested = await requestedOfClosed(named, orders);
 ` : ''}  // Those orders come after the purchase orders: *Order of writes*, step 2. Rule 45 for goods that come in, and rule 42 for those that go back to a supplier: these
   // give back what they held, as far as it is needed.
   const meant = meantFor(forLines, await takeGoodsFor([...named.values()]), warehouse, today);
   const given = isReturn ? toRelease(meant) : [];
-  const overtaken = await postRows({ today, date, rows, locks, releases: [...releasesOf(moved), ...given], check: async () => {
+${kind === 'receipt' ? `  const taken = await takeHeldLines(checked, { stays: isReturn, warehouse });
+` : ''}  const overtaken = await postRows({ today, date, rows, locks, releases: [...releasesOf(moved), ...given], check: async () => {
     await writeOrderLines(OrderLine, moved);${kind === 'receipt' ? `
-    await writeRequested(requested);` : ''}
+    await writeRequested(requested);
+    await decideLines(taken, {
+      decision: 'return_to_supplier', decided_on: date, note: document.note, document_object: DOC.object, document_record: id, document_number: document[DOC.number],
+    });` : ''}
     await writeReservations(isReturn ? afterRelease(meant, given) : toReserve(meant));
     await makeInspections(inspections);
   }, atPosting: (posted_at) => Document.update({ id, posted_at }) });
@@ -218,7 +224,7 @@ ${kind === 'receipt' ? `  // Only a return is posted on a closed order.
 }, { require: true });
 `;
 
-const POST_REFUSALS = refusals(
+const POST_REFUSALS = [
   ...GOODS_REFUSALS,
   'ALREADY_POSTED',
   'WAREHOUSE_MISSING',
@@ -234,8 +240,8 @@ const POST_REFUSALS = refusals(
   'SERVICE_NOT_RETURNED',
   'NO_REPLACEMENT',
   ...LINE_REFUSALS,
-);
-const bodyOf = (kind: GoodsKind) => postingBody(LINE_CHECKS + MOVING + (kind === 'receipt' ? REQUESTED_OF_CLOSED : '') + MAKE_INSPECTIONS + WHAT_IS_INSPECTED + post(kind));
+] satisfies RefusalCode[];
+const bodyOf = (kind: GoodsKind) => postingBody(LINE_CHECKS + MOVING + (kind === 'receipt' ? REQUESTED_OF_CLOSED + QUALITY_LOCKS + HELD_LINES : '') + MAKE_INSPECTIONS + WHAT_IS_INSPECTED + post(kind));
 
 /** Sales posts a delivery that has only services. */
 export const PostDelivery = defineAction({
@@ -263,7 +269,7 @@ export const PostDelivery = defineAction({
     description:
       'Posts a draft delivery or a return: changes what is on hand, writes the stock ledger, and changes what is open on the order. It cannot be edited afterwards, only reversed. When it answers `count_again`, the goods it names have to be counted again. `to_inspect` is the number of lines whose goods nobody can use before they are inspected.',
   },
-  refusals: POST_REFUSALS,
+  refusals: refusals(...POST_REFUSALS),
   body: bodyOf('delivery'),
 });
 
@@ -292,6 +298,6 @@ export const PostReceipt = defineAction({
     description:
       'Posts a draft receipt or a return: changes what is on hand, writes the stock ledger, and changes what is open on the order. It cannot be edited afterwards, only reversed. When it answers `count_again`, the goods it names have to be counted again. `to_inspect` is the number of lines whose goods nobody can use before they are inspected.',
   },
-  refusals: POST_REFUSALS,
+  refusals: refusals(...POST_REFUSALS, 'HELD_LINE_STAYS', 'HELD_GOODS_GONE'),
   body: bodyOf('receipt'),
 });

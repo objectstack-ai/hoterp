@@ -4,6 +4,8 @@ import { MOVING } from '../posting/moving.js';
 import { postingBody } from '../posting/posting.js';
 import { refusals } from '../posting/refusals.js';
 import { REQUESTED_OF_CLOSED } from '../posting/requests.js';
+import { END_OF_SOURCE, GIVE_BACK } from '../quality/held.js';
+import { QUALITY_LOCKS } from '../quality/locks.js';
 import { GOODS_DOCUMENT, GOODS_REFUSALS, type GoodsKind } from './post-goods.action.js';
 
 /**
@@ -60,10 +62,14 @@ ${kind === 'receipt' ? `  const requested = await requestedOfClosed(named, order
     return { line_number, order_line: named.get(order_line), order: orders.get(named.get(order_line)[DOC.order_field]), item: items.get(item), ...change };
   }), warehouse);
 
+  // Rules 214 and 216. Only goods that came in were inspected, and only a return to a supplier takes goods from a hold.
+  const again = ${kind === 'receipt' ? 'isReturn ? await giveBack(Line, { [DOC.field]: id }, id) : new Set()' : 'new Set()'};
+  const endedOf = comesIn ? await endAllOf(id, document) : () => ({});
   const went = await Ledger.find({ where: taken, orderBy: [{ field: 'source_line_number', order: 'asc' }], limit: 500 });
   if (went.length) refuseInactive(await byId('erp_warehouse', [warehouse]), 'reversing');
   const rows = went.map((row) => ({
     item: row.item, warehouse: row.warehouse, batch: row.batch, quantity: -row.quantity, unit: row.unit, date, reason: row.reason,
+    ...(again.has(row.source_line) ? { held: -row.quantity } : endedOf(row.source_line)),
     reverses: { id: row.id, posted_at: row.posted_at },
   }));
   // Goods that were bought for an order. Rule 42: a receipt that goes back gives up what it reserved for the order, as far as it is needed. Rule 40:
@@ -72,7 +78,7 @@ ${kind === 'receipt' ? `  const requested = await requestedOfClosed(named, order
   let locks = [];
   if (goodsFor.size) {
     const batches = await byId('erp_batch', lines.map((line) => line.batch), ['expires_on', 'blocked_since']);
-    const goods = lines.filter((line) => items.get(line.item).kind !== 'service')
+    const goods = lines.filter((line) => items.get(line.item).kind !== 'service' && !again.has(line.id))
       .map((line) => ({ source: named.get(line.order_line), batch: batches.get(line.batch) || null, quantity: whole(line.base_quantity) }));
     meant = meantFor(goods, goodsFor, warehouse, today);
     if (isReturn) locks = locksOf(goods, warehouse);
@@ -105,8 +111,8 @@ ${kind === 'receipt' ? `  const requested = await requestedOfClosed(named, order
 }, { require: true });
 `;
 
-const REVERSE_REFUSALS = refusals(...GOODS_REFUSALS, 'ALREADY_REVERSED', 'NOT_POSTED', 'IS_A_REVERSAL', 'REVERSED_TOO_EARLY', 'HAS_RETURN');
-const bodyOf = (kind: GoodsKind) => postingBody(MOVING + (kind === 'receipt' ? REQUESTED_OF_CLOSED : '') + reverse(kind));
+const REVERSE_REFUSALS = refusals(...GOODS_REFUSALS, 'ALREADY_REVERSED', 'NOT_POSTED', 'IS_A_REVERSAL', 'REVERSED_TOO_EARLY', 'HAS_RETURN', 'HELD_GOODS_TAKEN');
+const bodyOf = (kind: GoodsKind) => postingBody(MOVING + QUALITY_LOCKS + GIVE_BACK + END_OF_SOURCE + (kind === 'receipt' ? REQUESTED_OF_CLOSED : '') + reverse(kind));
 
 export const ReverseDelivery = defineAction({
   name: 'erp_reverse_delivery',
