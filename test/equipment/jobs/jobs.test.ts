@@ -254,7 +254,7 @@ describe('Maintenance jobs', () => {
       const { status, answer } = await remove(id);
       // Of a done or cancelled job the platform refuses every change by itself.
       const says = [done, cancelled].includes(id)
-        ? 'is closed, so it and its lines can no longer be changed or deleted'
+        ? `Maintenance Job '${job_number}' cannot be changed or deleted in its current status, and neither can its lines`
         : `${job_number} is part of the history of its machine and cannot be deleted. If nobody is to do it, press Cancel Job.`;
       expect([status, answer]).toEqual([409, expect.stringContaining(says)]);
       expect(await room.call('technician', 'DELETE', `/data/${JOB}/${id}`), job_number).toMatchObject({ ok: false });
