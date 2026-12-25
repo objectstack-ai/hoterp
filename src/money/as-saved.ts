@@ -102,6 +102,17 @@ export const billLineAsSaved = (document: Bill) => `${QUANTITIES}${DECIMALS_OF}$
 `;
 
 /**
+ * For the text of a side that goes between them: `refuseInactiveRate()`, for a line whose rate can be chosen. Whoever has a rate that is inactive by now keeps it. What comes from an order, or from
+ * the line that is credited, is taken as it is, so there it is not called.
+ */
+export const INACTIVE_RATE = `
+      const refuseInactiveRate = async () => {
+        const chosen = line.tax_rate && line.tax_rate !== before?.tax_rate ? await ctx.api.object('erp_tax_rate').findOne({ where: { id: line.tax_rate } }) : null;
+        if (chosen && chosen.active === false) throw { code: 'TAX_RATE_INACTIVE', params: { tax_rate: chosen.name } };
+      };
+`;
+
+/**
  * The amount of the line by rule 53, and then the tax by rate and the totals of the bill.
  *
  * On a supplier's bill an amount that is entered stays, to match the paper (rule 69), until quantity, price or discount changes. So does a tax that is typed over, until what it is on changes.

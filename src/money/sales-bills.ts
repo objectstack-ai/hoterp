@@ -1,5 +1,6 @@
 import { PRICING } from '../posting/pricing.js';
 import { UNIT_ENTERED } from '../posting/units-entered.js';
+import { INACTIVE_RATE } from './as-saved.js';
 import { goodsDays, ROWS_NAMING } from './goods-days.js';
 import { TAX_ROWS } from './tax-rows.js';
 
@@ -38,9 +39,10 @@ export const SALES_BILL_SAVED = `
  * - A **plain line** has the item of the movement. Its price is searched as on an order, with the date of the movement, when there is none, and when the unit changes and no new one is entered.
  *   It takes the tax rate of the customer, else that of the item, and either can be changed.
  * - A line **without goods** takes the tax rate of the customer.
+ * - Neither gets a rate anew that is inactive.
  * - *In Base Units* is written for goods, by what the unit held when the order was confirmed or the movement posted.
  */
-export const GOODS_ON_SALES_LINE = `${UNIT_ENTERED}
+export const GOODS_ON_SALES_LINE = `${UNIT_ENTERED}${INACTIVE_RATE}
       if (bill && ctx.event !== 'beforeDelete' && !line.credited_line) {${PRICING}
         const put = (values) => { Object.assign(line, values); Object.assign(ctx.input, values); };
         const changed = (field) => (line[field] ?? null) !== (before?.[field] ?? null);
@@ -97,6 +99,7 @@ export const GOODS_ON_SALES_LINE = `${UNIT_ENTERED}
           await rateOfParty();
           if (before?.item) put({ item: null, base_unit: null, base_units_per_unit: null, base_quantity: null });
         }
+        if (goods !== 'order_line') await refuseInactiveRate();
       }
 `;
 

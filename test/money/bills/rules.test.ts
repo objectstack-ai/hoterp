@@ -79,6 +79,25 @@ describe('Bills to customers, refused and allowed', () => {
       await office.posted(draft);
     });
 
+    it('has a tax rate that is inactive only where it had it already, or where the order says so', async () => {
+      const [old, now] = [await office.rate(20), await office.rate(5)];
+      const order = await office.ordered({ lines: [{ item: 'DESK', quantity: 2, price: 100, tax: old }] });
+      await office.delivered(order.lines[0], 2);
+      const before = await office.draftSalesBill({ lines: [{ price: 50, tax: old }] });
+      expect(await office.call('accountsManager', 'PATCH', `/data/erp_tax_rate/${office.idOf(old)}`, { active: false })).toMatchObject({ ok: true });
+
+      const [bill] = await office.made(office.bill(order));
+      expect(await office.sums(bill)).toEqual([200, 40, 240]);
+      const freight = { category: office.idOf('Freight'), quantity: 1, price: 10 };
+      expect(await office.addBillLine(bill, { ...freight, tax_rate: office.idOf(old) })).toMatchObject({ ok: false, message: `${old} is inactive. Choose another tax rate.` });
+      expect(await office.addBillLine(bill, { ...freight, tax_rate: office.idOf(now) })).toMatchObject({ ok: true });
+      await office.posted(bill);
+      expect(await office.sums(bill)).toEqual([210, 40.5, 250.5]);
+
+      const [line] = await office.billLines(before);
+      expect(await office.editBillLine(line.id, { price: 60 })).toMatchObject({ ok: true });
+      expect(await office.sums(before)).toEqual([60, 12, 72]);
+    });
     it('takes an order that was closed with a part delivered', async () => {
       const order = await sold(4);
       await office.did('sales', 'close', order);
