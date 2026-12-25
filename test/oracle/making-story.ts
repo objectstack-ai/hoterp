@@ -2,6 +2,7 @@
 import { SCRAP_REASONS, type How } from './making';
 import type { Answer, Bill, Day, Item, Material, MaterialIssue, Model, Operation, Report, WorkCenter, WorkOrder } from './model';
 import type { PermissionSet } from './roles';
+import type { ForRef } from './stock';
 import type { Tools } from './trade-story';
 
 export type MakingWho = 'production' | 'shop floor' | 'fetches materials' | 'clerk' | 'manager';
@@ -14,6 +15,9 @@ export type MakingStep =
   | { do: 'load bill' | 'release work order' | 'reopen work order' | 'cancel work order' | 'delete work order'; order: string; by: MakingWho }
   | { do: 'finish'; order: string; anyway: boolean; by: MakingWho }
   | { do: 'copy work order'; order: string; as: string; by: MakingWho }
+  /** Part 4B: *Reserve* and *Free Materials*, of the whole order or of ticked lines. */
+  | { do: 'reserve for work order'; order: string; by: MakingWho }
+  | { do: 'free materials'; order: string; lines?: number[]; by: MakingWho }
   | { do: 'change work dates'; order: string; start?: Day | null; due?: Day | null; by: MakingWho }
   /** The buttons *Issue* and *Return*. The drafts are known as `as-1`, `as-2` and so on, that of *Return* as `as`. */
   | { do: 'issue materials' | 'return materials'; order: string; as: string; by: MakingWho }
@@ -76,6 +80,8 @@ export function playMaking({ making }: Model, step: MakingStep): Answer {
     case 'delete work order': return making.delete(step.order, by);
     case 'finish': return making.finish(step.order, { anyway: step.anyway, by });
     case 'copy work order': return making.copy(step.order, step.as, by);
+    case 'reserve for work order': return making.reserve(step.order, by);
+    case 'free materials': return making.freeMaterials(step.order, { lines: step.lines, by });
     case 'change work dates': return making.changeDates(step.order, { start: step.start, due: step.due }, by);
     case 'issue materials': return making.proposeIssue(step.order, step.as, by);
     case 'return materials': return making.proposeReturn(step.order, step.as, by);
@@ -99,12 +105,14 @@ export type MakingKind = (typeof MAKING_KINDS)[number];
 
 type Lent = Pick<Tools, 'model' | 'between' | 'chance' | 'pick' | 'slip' | 'on' | 'newId' | 'today' | 'someDate' | 'addDays' | 'items' | 'warehouses' | 'decimal' | 'inSteps' | 'room'>;
 export interface MakingTools extends Lent {
-  tell: (step: MakingStep | { do: 'switch item'; item: string; active: boolean }) => Answer;
+  tell: (step: MakingStep | { do: 'switch item'; item: string; active: boolean } | { do: 'share out' }) => Answer;
+  /** Part 4B: materials are reserved, and orders are made for sales order lines and for materials. */
+  reserves: boolean;
   does: (kind: MakingKind) => boolean;
 }
 
 export function makingTellers(tools: MakingTools): [weight: number, teller: () => void][] {
-  const { model, tell, between, chance, pick, slip, on, does, newId, today, someDate, addDays, items, warehouses, decimal, inSteps, room } = tools;
+  const { model, tell, between, chance, pick, slip, on, does, reserves, newId, today, someDate, addDays, items, warehouses, decimal, inSteps, room } = tools;
   const { making } = model;
   type Shown = ReturnType<typeof making.order>;
   type ShownMaterial = Shown['materials'][number];
@@ -159,6 +167,21 @@ export function makingTellers(tools: MakingTools): [weight: number, teller: () =
       ...(chance(0.3) ? { waste: decimal(between(1, 1000), 2) } : {}), ...(chance(0.2) || (from === null && !slip(0.05)) ? { warehouse: pick(warehouses) } : {}),
     };
   };
+  /** Rule 126: what a product may be made for, now and then something of another item or of the order itself. */
+  const newFor = (product: string, id?: string): ForRef | null => {
+    const lines = model.orders().map((one) => model.order(one)).filter(({ kind, status }) => kind === 'sales' && status === 'confirmed')
+      .flatMap(({ id: order, lines: all }) => all.map((one) => ({ order, ...one, wants: Number(one.open) > Number(one.reserved) })))
+      .map(({ order, line, item, wants }) => ({ item, wants, ref: { order, line } as ForRef }));
+    const materials = orders().filter((order) => order.id !== id || slip(0.2)).flatMap((order) => order.materials.map((one) => (
+      { item: one.item, wants: one.stillNeeded === '0' || Number(one.stillNeeded) > Number(one.reserved), ref: { order: order.id, line: one.line, isMaterial: true } as ForRef }
+    )));
+    const fitting = [...lines, ...materials].filter(({ item, wants }) => (item === product && (wants || chance(0.2))) || slip(0.01));
+    return fitting.length === 0 ? null : pick(fitting).ref;
+  };
+  /** Goods made elsewhere are not reserved for whom they were made. */
+  const lineFor = ({ order, line, isMaterial }: ForRef) => (isMaterial ? making.order(order).materials : model.order(order).lines).find((one) => one.line === line);
+  const whereFor = (ref: ForRef) => lineFor(ref)?.warehouse;
+  const reservedFor = (ref: ForRef) => lineFor(ref)?.reserved ?? '0';
   const quantityOf = (product: string) => some(product, product === 'VARN' ? between(500, 30_000) : between(1, product === 'TABL' ? 6 : 15));
   const tellOrder = () => {
     const product = pick(products()).code;
@@ -172,15 +195,21 @@ export function makingTellers(tools: MakingTools): [weight: number, teller: () =
       id, product, quantity: slip(0.03) ? pick(['0', '-1', '2.55555']) : quantityOf(product), from, to: chance(0.7) ? usual : pick(warehouses),
       start, due: start !== null && chance(0.6) ? addDays(start, slip(0.05) ? -1 : between(0, 9)) : null,
       ...(bare ? { bill: null, materials: Array.from({ length: between(0, 3) }, () => newMaterial(product, from)) } : old.length > 0 && chance(0.2) ? { bill: pick(old) } : {}),
+      ...(reserves && chance(0.25) ? { reserve: 'by hand' } : {}),
       ...(bare && chance(0.4) ? { operations: [{ number: 10, reported: true }, { number: 20, ...(slip(0.1) ? { workCenter: 'OLD1' } : {}) }] } : {}),
     };
+    if (reserves && chance(0.6)) {
+      order.for = newFor(product);
+      const wanted = order.for && whereFor(order.for);
+      if (wanted && chance(0.9)) order.to = wanted;
+    }
     if (!tell({ do: 'save work order', order, by: planner() }).ok) return;
     sayWhere(id);
     if (chance(0.93)) tell({ do: 'release work order', order: id, by: planner() });
   };
 
   /** The order as it would be saved again. */
-  const again = ({ id, product, quantity, from, to, mayExceed, materials, operations }: Shown) => ({
+  const again = ({ id, product, quantity, from, to, mayExceed, materials, operations }: Shown): WorkOrder & { materials: Material[]; operations: Operation[] } => ({
     id, product, quantity, from, to, mayExceed,
     materials: materials.map(({ line, item, quantity: each, waste, how, operation, warehouse }): Material => ({ line, item, quantity: each, waste, how, operation: operation ?? undefined, warehouse })),
     operations: operations.map(({ line, number, name, setup, minutes, reported, workCenter, plan }): Operation => (
@@ -215,6 +244,7 @@ export function makingTellers(tools: MakingTools): [weight: number, teller: () =
       () => void ((!hasReports || slip(0.3)) && next.operations.splice(next.operations.indexOf(operation), 1)),
       () => void (slip(0.3) && Object.assign(next, { product: pick(products()).code })),
       () => void Object.assign(operation, { minutes: between(1, 30) }),
+      ...(reserves ? [() => void (next.for = chance(0.2) ? null : newFor(order.product, order.id))] : []),
     ])();
     // A material whose operation is gone or no longer reported goes back to the first one.
     const there = next.operations.filter(({ reported }) => reported).map(({ number }) => number);
@@ -314,6 +344,17 @@ export function makingTellers(tools: MakingTools): [weight: number, teller: () =
       const start = addDays(today(), between(-2, 4));
       tell({ do: 'change work dates', order: id, start: chance(0.2) ? null : start, due: chance(0.2) ? null : addDays(start, slip(0.1) ? -1 : between(0, 9)), by: planner() });
     }
+  };
+
+  const tellReserving = () => {
+    if (chance(0.5)) return void tell({ do: 'share out' });
+    const known = orders().filter(({ status, revision }) => status === 'released' || (revision > 0 && status === 'draft' && chance(0.3)) || slip(0.05));
+    if (known.length === 0) return;
+    const { id, materials } = pick(known);
+    const by = slip(0.05) ? 'shop floor' : pick<MakingWho>(['production', 'manager']);
+    if (chance(0.5)) return void tell({ do: 'reserve for work order', order: id, by });
+    const ticked = materials.filter(() => chance(0.5)).map(({ line }) => line);
+    tell({ do: 'free materials', order: id, ...(ticked.length > 0 && chance(0.6) ? { lines: ticked } : {}), by });
   };
 
   // ---- Issues and returns ----
@@ -431,8 +472,8 @@ export function makingTellers(tools: MakingTools): [weight: number, teller: () =
     const known = released().filter((order) => order.operations.length > 0);
     if (known.length === 0) return;
     // Work goes on rather where there is something to work with.
-    const supplied = known.filter(({ materials }) => materials.every(({ item, how, warehouse, stillNeeded }) => (
-      how === 'by hand' || stillNeeded === '0' || Number(model.available(item, warehouse!).free) > 0
+    const supplied = known.filter(({ materials }) => materials.every(({ item, how, warehouse, stillNeeded, reserved }) => (
+      how === 'by hand' || stillNeeded === '0' || Number(model.available(item, warehouse!).free) + Number(reserved ?? 0) > 0
     )));
     const work = newWork(pick(supplied.length > 0 && chance(0.4) ? supplied : known));
     if (!work) return;
@@ -473,7 +514,13 @@ export function makingTellers(tools: MakingTools): [weight: number, teller: () =
     // The newest goes back most easily. One whose goods were counted since asks for another count.
     const counted = wanted.filter(({ id }) => model.ledger().some((row) => row.document === id && model.countings()
       .some((one) => one.item === row.item && one.warehouse === row.warehouse && one.batch === row.batch && one.countedAt > row.postedAt)));
-    const { id, date } = counted.length > 0 && chance(0.4) ? pick(counted) : chance(0.6) ? wanted.at(-1)! : pick(wanted);
+    // What was made for somebody, while it cannot leave without what is reserved there.
+    const forSomebody = !reserves ? [] : wanted.filter(({ id, order }) => {
+      const { product, to, for: ref } = making.order(order);
+      const made = model.ledger().find((row) => row.document === id && row.reason === 'made');
+      return ref && made && whereFor(ref) === to && Number(reservedFor(ref)) > 0 && Number(model.available(product, to!).free) < Number(made.quantity);
+    });
+    const { id, date } = forSomebody.length > 0 && chance(0.6) ? forSomebody.at(-1)! : counted.length > 0 && chance(0.4) ? pick(counted) : chance(0.6) ? wanted.at(-1)! : pick(wanted);
     const isReport = making.reports().includes(id);
     tell({ do: 'reverse made', document: id, as: newId('R'), date: slip(0.05) ? addDays(date, -1) : chance(0.3) ? date : today(), by: slip(0.05) ? 'clerk' : isReport ? 'production' : 'manager' });
   };
@@ -485,6 +532,7 @@ export function makingTellers(tools: MakingTools): [weight: number, teller: () =
     [4, tellEnd],
     [3, tellCopyOrDates],
     [1, tellSwitch],
+    ...(reserves ? [[6, tellReserving]] satisfies [number, () => void][] : []),
     ...(does('bills') ? [[3, tellBill]] satisfies [number, () => void][] : []),
     ...(does('changed orders') ? [[7, tellChange]] satisfies [number, () => void][] : []),
     ...(does('issues') ? [[9, tellIssue], [7, tellIssueByHand]] satisfies [number, () => void][] : []),
