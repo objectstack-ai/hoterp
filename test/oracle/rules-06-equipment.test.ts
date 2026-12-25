@@ -190,6 +190,16 @@ describe('when something is due', () => {
     expect(check()).toHaveLength(1);
   });
 
+  it('rule 157: a job that was made early counts from the date of the plan, when that was made earlier', () => {
+    plan('P', '90 days', T(-33));
+    done(check()[0], T(-33));
+    const id = makeNow('P');
+    changePlan('P', { every: 30 });
+    cancelled(id);
+    expect(workshop.job(id)).toMatchObject({ due: T(57), cancelledWhenDue: true, skippedOn: T() });
+    expect(nextDue('P')).toBe(T(30));
+  });
+
   it('rule 157: whether it was due is written down, and a later change of the plan does not alter it', () => {
     plan('P', '30 days', T(-1));
     const [id] = check();
@@ -198,7 +208,7 @@ describe('when something is due', () => {
     expect(workshop.job(id).cancelledWhenDue).toBe(true);
     expect(nextDue('P')).toBe(T(30));
     expect(workshop.reopenJob(id)).toEqual(OK);
-    expect(workshop.job(id)).toMatchObject({ cancelledOn: null, cancelledWhenDue: null, reason: null });
+    expect(workshop.job(id)).toMatchObject({ cancelledOn: null, cancelledWhenDue: null, skippedOn: null, reason: null });
     expect(nextDue('P')).toBe(T(20));
   });
 

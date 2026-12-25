@@ -16,7 +16,8 @@ You host it yourself, on PostgreSQL. The whole application is readable definitio
 
 > **No version is released yet.** Stock is finished and accepted. A preview comes first, on a preview of the platform, because on the
 > platform's current version a number such as 1.05 that is typed into a table of lines can be stored as 15. Until the first full version
-> HotERP is for trying, not for running your business on it. Purchasing and sales are being built and come next.
+> HotERP is for trying, not for running your business on it. Purchasing and sales, production and maintenance can be tried too,
+> but are not accepted yet.
 
 ![The On Hand list of a furniture maker: each item with its code, warehouse, quantity and unit, and the batch and expiry date where the item has them.](docs/images/on-hand.png)
 
@@ -32,6 +33,19 @@ You host it yourself, on PostgreSQL. The whole application is readable definitio
 - **Your lists, imported.** Items, units, warehouses, customers, suppliers, batches and opening stock from Excel or CSV.
 - **Positions** for stock clerks, stock managers and whoever keeps the master data. Only those you choose see costs.
 - **A user manual** inside the app, starting with how to leave your spreadsheet.
+
+## What you can already try
+
+This is in `main` and has its tests, but we have not accepted it on a clean installation yet, and parts of it are still being built.
+
+- **Purchasing and sales.** Requests that everybody can write, orders, receipts and deliveries in as many parts as you need, returns. A sales
+  order reserves its goods, and nobody else can take them. What runs low is ordered from its supplier with one button. Order confirmation, purchase
+  order, picking slip and delivery note are printed with your company's header.
+- **Production.** Bills of materials with versions, work orders, materials issued by hand or taken when somebody reports, scrap, and batches.
+- **Equipment and maintenance.** Plans that make their own jobs when they are due, faults that anybody reports, spare parts out of the stock, and how
+  long each machine stood still, and why.
+
+## What sets it apart
 
 **It never lets more go out than is there.** Here a clerk wants to hand out 20 oak chairs, and the shop has 15:
 
@@ -141,12 +155,12 @@ claude mcp add --transport http hoterp http://localhost:4002/api/v1/mcp    # the
 | Stage | State |
 |---|---|
 | Stock | finished, comes in a preview first |
-| Purchasing and sales | being built |
+| Purchasing and sales | built, being accepted, can be tried |
 | Receivables and payables, costs and margin | designed |
-| Production | designed |
+| Production | main part built, can be tried |
 | Planning and subcontracting | designed |
-| Quality | designed |
-| Equipment and maintenance | designed |
+| Quality | being built |
+| Equipment and maintenance | main part built, can be tried |
 
 The [roadmap](docs/ROADMAP.md) says what each stage contains and when it counts as done. General ledger, tax and payroll are left out
 on purpose: they stay in the software you already use for them, and HotERP will export to it. The screens are in

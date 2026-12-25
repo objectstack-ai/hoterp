@@ -30,19 +30,20 @@ stage 6 does not depend on production and may run beside stage 4.
 As of 2026-12-24. **No version is released yet.** Stock is finished and accepted. On ObjectStack 19.0.0
 a typed 1.05 is stored as 15 in a table of lines ([objectstack#45072](https://github.com/objectstack-ai/objectstack/pull/45072)), so a **preview**
 comes first, on the platform's own preview version, `next`, once that holds the repair. A stage that is being built has a
-tracking issue, which lists its cards and shows which are open; today those are [stage 2's](https://github.com/objectstack-ai/hoterp/issues/62), and,
-for their empty objects and first trials, those of [equipment](https://github.com/objectstack-ai/hoterp/issues/87),
-[production](https://github.com/objectstack-ai/hoterp/issues/86) and [stage 3](https://github.com/objectstack-ai/hoterp/issues/108).
+tracking issue, which lists its cards and shows which are open; today those are [stage 2's](https://github.com/objectstack-ai/hoterp/issues/62),
+[equipment's](https://github.com/objectstack-ai/hoterp/issues/87), [production's](https://github.com/objectstack-ai/hoterp/issues/86),
+[quality's](https://github.com/objectstack-ai/hoterp/issues/236) and, for its empty objects and first trials,
+[stage 3's](https://github.com/objectstack-ai/hoterp/issues/108).
 
 | Stage | In short | State |
 |---|---|---|
 | 0 Foundation | done | done; one check is off until a platform release repairs it, [#19](https://github.com/objectstack-ai/hoterp/issues/19) |
 | 1 Stock | accepted | accepted on 2026-12-24 as 0.2.0, see its [acceptance](stages/01/acceptance.md); not published, for the reason above |
-| 2 Purchasing and sales | being built | design agreed by the product owner on 2026-12-23 ([design](stages/02/design.md)); being built |
+| 2 Purchasing and sales | being built | design agreed by the product owner on 2026-12-23 ([design](stages/02/design.md)). On `main`: prices, orders, reservations, receipts, deliveries, returns, *Order* on what runs low, purchase requests, printed papers, the import of open orders, and a demo company that buys and sells. Missing: the acceptance |
 | 3 Receivables and payables | designed | design agreed by the product owner on 2026-12-24 ([design](stages/03/design.md)); its code starts when stage 2 is done |
-| 4 Production | designed | design agreed by the product owner on 2026-12-24 ([design](stages/04/design.md)); its code starts after that of equipment |
+| 4 Production | being built | design agreed by the product owner on 2026-12-24 ([design](stages/04/design.md)). On `main`: bills of materials, work orders, issue and return of materials, reports. Missing: following a batch, the overview, the demo company's production, materials reserved for work orders, *Make*, the cost of what is made, and the acceptance |
 | 5 Planning and subcontracting | designed | design agreed by the product owner on 2026-12-24 ([design](stages/05/design.md)); its code starts after the orders of stage 2 and the production of stage 4 |
-| 6 Quality and equipment | designed | both designs agreed by the product owner on 2026-12-24. [Equipment](stages/06-equipment/design.md): its code starts after the orders of stage 2. [Quality](stages/06-quality/design.md): its code starts after orders, equipment and the main part of production, first goods, then the workshop |
+| 6 Quality and equipment | being built | both designs agreed by the product owner on 2026-12-24. [Equipment](stages/06-equipment/design.md): on `main` are machines, plans by date, jobs, standstills, spare parts and notices; missing are maintenance by meter and the acceptance. [Quality](stages/06-quality/design.md): its empty objects are being built, then goods, then the workshop |
 
 The website shows the column *In short*.
 
@@ -54,11 +55,11 @@ is merged once that one is released, so that no full version holds half of the n
 
 How it is done is not part of that decision. Its number is `0.3.0-preview.1`, and it is for trying. It comes when `main` runs on a `next` with
 the repair, every check of CI is green there, and 1.05, 0.05 and 10.005, typed key by key into the lines of a movement and of a count, are read
-back unchanged. It is made from `main`, so it holds the orders of stage 2 that are merged by then; its page names what of them is not accepted
-yet. The first full version, 0.3.0, is built on an official version of the platform and holds stock and the orders, both accepted there.
+back unchanged. It is made from `main`, so it holds the orders, the production and the maintenance that are merged by then; its page names what of them is not
+accepted yet. The first full version, 0.3.0, is built on an official version of the platform and holds stock and the orders, both accepted there.
 
-The next code is stage 2, then equipment, then the
-main part of production, because they change some of the same files.
+Production and equipment came to `main` before the orders are accepted, because only previews are made from it now. What the first full version
+says of the parts that are not accepted by then is decided with its release.
 
 ## Whose design each stage follows
 

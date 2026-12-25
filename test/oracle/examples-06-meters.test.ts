@@ -1,4 +1,4 @@
-/** Every worked example of part 6E-2 of docs/stages/06-equipment/examples.md, by its number: maintenance by meter. */
+/** The worked examples of part 6E-2 of docs/stages/06-equipment/examples.md, by their numbers: maintenance by meter. Those from 68 on are in `examples-06-skipped.test.ts`. */
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Person, WorkshopSet } from './maintenance';
 import {

@@ -29,6 +29,7 @@ function retell(options: Omit<WorkshopStoryOptions, 'today' | 'meters'>) {
     const books = look();
     expect([...amiss(books), ...(step.do === 'check' ? amissAfterCheck(books) : []), ...rewritten(before, books)]).toEqual([]);
     say(answer.ok ? step.do : `refused: ${step.do}, ${answer.rule}`);
+    if (!answer.ok && answer.rule === 152 && step.do === 'finish' && workshop.equipment(workshop.job(step.job).equipment).meter === undefined) say('refused: a reading without a meter');
     if (!answer.ok) expect({ ...books, now: before.now }).toEqual(before);
     else {
       if (step.do === 'check') {
@@ -42,9 +43,19 @@ function retell(options: Omit<WorkshopStoryOptions, 'today' | 'meters'>) {
           if (overdue && !books.jobs[index].overdue && dueAt !== null) say('not overdue any more');
         }
       }
-      if (step.do === 'cancel' && workshop.job(step.job).dueAt !== null) say(`cancelled with a run, ${workshop.job(step.job).cancelledWhenDue ? '' : 'not '}due`);
+      if (step.do === 'cancel' && workshop.job(step.job).dueAt !== null) {
+        const { plan: id, due, dueAt, cancelledWhenDue } = workshop.job(step.job);
+        say(`cancelled with a run, ${cancelledWhenDue ? '' : 'not '}due`);
+        const plan = before.plans.find((one) => one.id === id)!;
+        if (cancelledWhenDue && plan.run !== null && plan.nextDue !== null) say(`cancelled, ${isDueByRun(before, id!) ? 'its run reached' : 'its run not reached'}`);
+        if (cancelledWhenDue && (due !== plan.nextDue || dueAt !== plan.nextDueAt)) say('cancelled when due, and the plan was changed');
+      }
       if (step.do === 'finish' && step.how.reading !== undefined) say(step.how.day === undefined ? 'finished with a reading' : 'finished with a reading, with a day');
       if (step.do === 'reopen' && before.jobs.find(({ id }) => id === step.job)!.reading !== null) say('reopened, and a reading gone');
+      if (step.do === 'correct a reading' || step.do === 'delete a reading') {
+        const { equipment } = before.readings.find(({ id }) => id === step.reading)!;
+        if (!workshop.equipment(equipment).active) say(`${step.do}, of a machine that rests`);
+      }
       if (step.do === 'correct a reading') {
         const [now, then] = [books, before].map(({ jobs }) => jobs.map(({ dueAt }) => dueAt).join());
         const plans = [books, before].map((all) => all.plans.map(({ nextDueAt }) => nextDueAt).join());
@@ -76,11 +87,13 @@ describe('a year in a workshop with meters', () => {
     const missing = [
       'made, by a run alone', 'made, by the run first', 'made, by the date first', 'overdue by the run alone', 'not overdue any more',
       'finished with a reading', 'finished with a reading, with a day', 'reopened, and a reading gone', 'cancelled with a run, due', 'cancelled with a run, not due',
+      'cancelled, its run reached', 'cancelled, its run not reached', 'cancelled when due, and the plan was changed',
       'enter a reading', 'delete a reading', 'took back a new meter', 'replace a meter', 'copied', 'left out of a copy',
+      'correct a reading, of a machine that rests', 'delete a reading, of a machine that rests',
       'corrected, and an unfinished job moved', 'corrected, and only the plan moved', 'corrected, and nothing moved',
       'refused: enter a reading, 151', 'refused: enter a reading, 152', 'refused: delete a reading, 154', 'refused: delete a reading, role',
       'refused: correct a reading, 152', 'refused: correct a reading, 154', 'refused: correct a reading, role', 'refused: replace a meter, 152', 'refused: replace a meter, role',
-      'refused: copy a plan, 155', 'refused: copy a plan, role', 'refused: change a plan, 155', 'refused: finish, 152', 'refused: finish, 164',
+      'refused: copy a plan, 155', 'refused: copy a plan, role', 'refused: change a plan, 155', 'refused: finish, 152', 'refused: a reading without a meter', 'refused: finish, 164',
     ].filter((what) => !happened.has(what));
     expect(missing).toEqual([]);
   });
