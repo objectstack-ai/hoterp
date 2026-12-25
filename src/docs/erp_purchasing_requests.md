@@ -1,7 +1,7 @@
 ---
 title: Purchase Requests
 description: How to ask Purchasing for something, and how Purchasing orders it.
-order: 8
+order: 2
 ---
 
 # Purchase Requests
@@ -44,7 +44,7 @@ A draft purchase order does not count here, and more may be ordered than was ask
 These buttons make a draft request for you. Check it, then submit it.
 
 - **Request**, on ticked lines of **Running Low** or **Reorder Levels**, asks for what is missing up to the target. It is for those who do not order
-  themselves: the quantities are the same as with **Order** in [Ordering What Runs Low](./erp_orders_running_low.md). Of more than 500 levels, the rest goes
+  themselves: the quantities are the same as with **Order** in [Ordering What Runs Low](./erp_purchasing_running_low.md). Of more than 500 levels, the rest goes
   on a second request.
 - **Request What Is Missing**, on a confirmed sales order, is for Sales. It asks for what this order still needs: what is open, less what is reserved for it, what is free,
   what waits for inspection after it came for this order, and what is already requested or ordered for it. **Needed By** is the date promised to the customer. When the goods come, they are

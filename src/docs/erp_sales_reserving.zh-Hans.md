@@ -1,7 +1,7 @@
 ---
 title: 预留库存
 description: 现有的库存归谁，到的货又归谁。
-order: 4
+order: 3
 ---
 
 # 预留库存

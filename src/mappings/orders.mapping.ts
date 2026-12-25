@@ -2,7 +2,7 @@ import { defineMapping } from '@objectstack/spec/data';
 import { same, unit } from './prices.mapping.js';
 
 // Orders that are still open when a company begins with HotERP, from two spreadsheets for each side: the orders, and then their lines. Each has the
-// columns of a template in the manual (src/docs/erp_orders_import.md): keep the two the same. A line names its order by the number HotERP gave it.
+// columns of a template in the manual (src/docs/erp_setup_orders.md): keep the two the same. A line names its order by the number HotERP gave it.
 //
 // PLATFORM-CANDIDATE: one file that brings a document together with its lines is asked of the platform in objectstack-ai/objectstack#44963.
 

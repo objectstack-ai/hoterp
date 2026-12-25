@@ -24,7 +24,7 @@ A **work order** says how much of a product to make, what for it is needed, and 
 3. Leave the **Bill of Materials** empty to take the one that is active. To make the product by an older version, choose that one.
 4. Choose the **Warehouse for Materials** that they come from, and the **Warehouse for the Product** that the pieces go to. **Start On** and **Due On** may
    stay empty. **May Make More By** left empty is that of the bill of materials; 0 is nothing more.
-   **Start On** also decides who comes first when materials come in: see [Reserved Stock](./erp_orders_reserving.md#when-something-becomes-free).
+   **Start On** also decides who comes first when materials come in: see [Reserved Stock](./erp_sales_reserving.md#when-something-becomes-free).
 5. Press **Create**. The draft gets its number, and the materials and operations of the bill of materials.
 
 Now change what is different for this job: press **Edit** to add, change or delete materials and operations. The bill of materials stays as it is, and a bill
@@ -64,7 +64,7 @@ Open the draft and press **Release Order**. Either the whole order is released o
 release raises the **Revision** by one, so that you can see whether the job sheet on the workbench is the latest.
 
 **Release reserves the materials.** It takes what is free of each material that is still needed, in the material's warehouse. **Reserved** on the material shows how much. What is reserved for this order
-nobody else can sell or use, and what comes in later is reserved too, when it is the turn of this order: see [Reserved Stock](./erp_orders_reserving.md). For an order that is to hold nothing yet, set
+nobody else can sell or use, and what comes in later is reserved too, when it is the turn of this order: see [Reserved Stock](./erp_sales_reserving.md). For an order that is to hold nothing yet, set
 **Reserve Materials** to *By Hand* before you release it.
 
 **What is missing does not stop a release.** The message says which of two it is. What is **not in the stock** you buy or make. What is **in the stock, but reserved for other orders** you

@@ -1,7 +1,7 @@
 ---
 title: Reserved Stock
 description: Who gets the stock that is there, and who gets what comes in.
-order: 4
+order: 3
 ---
 
 # Reserved Stock

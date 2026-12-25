@@ -7,7 +7,7 @@ order: 2
 # Who May Do What
 
 What you may do in HotERP follows from the positions you hold. Everyone sees items, warehouses, what is on hand, and the machines with
-their maintenance jobs. Everyone writes [purchase requests](./erp_orders_requests.md) and reports faults. The other rights come with a position:
+their maintenance jobs. Everyone writes [purchase requests](./erp_purchasing_requests.md) and reports faults. The other rights come with a position:
 
 | Position | For whoever |
 |---|---|

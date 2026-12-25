@@ -1,6 +1,6 @@
 ---
 title: Looking Things Up
-description: On hand, the ledger, stock on a past date, the home page and printing.
+description: On hand, free and on order, the ledger, stock on a past date, the home page and printing.
 order: 6
 ---
 
@@ -12,6 +12,7 @@ Every quantity HotERP shows is the sum of what was posted. Drafts are never in i
 |---|---|---|
 | what needs attention today | **Home** | everyone, each their own part |
 | how much there is, and where | **On Hand** | everyone |
+| how much of an item you can still promise, and how much is on its way | the item, button **Stock by Warehouse** | Sales, Purchasing, Production, stock clerks and stock managers |
 | everything about one item | the item, in **Items** | everyone |
 | why the quantity is what it is | **Ledger** | stock clerks and stock managers |
 | how much there was on a day in the past | **Stock on a Past Date** | stock clerks and stock managers |
@@ -46,6 +47,28 @@ You see the tiles of what you may see. Whoever holds no stock position has *Runn
 
 The page of an item answers the same for that item alone, under **On Hand**. Stock clerks and stock managers also find its ledger rows
 there. The pages of a warehouse and of a batch show what is in them in the same way.
+
+## Stock by Warehouse
+
+Open an item and press **Stock by Warehouse**. There is a row for each active warehouse, and for an inactive one while
+it still has the item or an open order.
+
+| Column | Is |
+|---|---|
+| **On hand** | what is in the warehouse |
+| **Waiting** | what of it waits for inspection |
+| **Held** | what of it is not OK, until somebody decides about it |
+| **Usable** | on hand, less what waits or is held, and less batches that have expired or are blocked |
+| **Reserved** | what is held for sales orders |
+| **Free** | usable less reserved. You can promise this today. |
+| **On order** | what is still to come from suppliers |
+| **Projected** | usable, waiting for inspection, on order, and requested but not ordered yet, less everything customers still wait for |
+
+Example: 40 desks are on hand and 35 are reserved, so 5 are free. 25 are on order and customers wait for 43. Projected is 40 + 25 − 43 = 22.
+
+**Projected below zero** means that more is sold than there is and than is on order. Order more, or agree on fewer with a customer.
+
+A service has no such button. On a phone the table is wider than the screen: turn the phone to see all of it.
 
 ## The Ledger
 

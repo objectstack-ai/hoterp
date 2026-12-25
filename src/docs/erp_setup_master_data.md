@@ -30,7 +30,7 @@ An item is something you keep in stock, or a service you buy or sell. Open **Ite
 - **Kept in Batches**: tick it when you must know which delivery something came from or when it expires. Every receipt, issue and count then
   names the batch.
 - **Kind**: *Stock* for goods. *Service* for work such as assembly, which is bought and sold but never in stock: see
-  [Services](./erp_orders_prices.md#services).
+  [Services](#services).
 - **Group** and **Barcode**, if you use them.
 - **Preferred Supplier**: from whom the item is ordered when it runs low.
 - **May Exceed the Order By**: how many percent more than ordered may come in or go out. Leave it at 0 where the quantity must be exact.
@@ -91,14 +91,23 @@ administrator in **Setup**, under **Currency & Units › Units of Measure**, wit
 
 Groups sort items for lists, for reports and for counting a part of a warehouse. A group can belong to another: *Boards* to *Materials*.
 
+### Services
+
+A service, such as delivery or assembly, is bought and sold and never in stock. Make it an item with the **Kind** *Service*. Its base unit is
+often the hour, with 2 decimals for quarters of an hour. A line of a service names no warehouse. Services are not kept in batches and have no
+reorder levels, movements or counts. In an import, write *Service* into the column **Kind**.
+
+Decide before the first order. **Once an order or a movement names an item, it stays a service or a stock item.** A stock item with reorder levels becomes a service only
+after you have deleted them.
+
 ## Customers and Suppliers
 
 Enter whom you sell to and whom you buy from, each with a code. Contact, addresses, tax number and currency are optional. The
 currency is the three-letter code, such as `USD`. It is the one their orders start with: see
-[The Currency of an Order](./erp_orders_prices.md#the-currency-of-an-order).
+[Sales Orders](./erp_sales_orders.md#entering-an-order) and [Purchase Orders](./erp_purchasing_orders.md#entering-an-order).
 
 A customer may want goods at several places. The **Delivery Address** is the usual one; add the others on the page of the customer, under
-**Other Addresses**, and choose one of them on an order.
+**Other Addresses**, and choose one of them on an order: see [The Delivery Address](./erp_sales_orders.md#the-delivery-address).
 
 ## When Something Is No Longer Used
 
@@ -121,12 +130,14 @@ The lists open with what is active. Choose **All Items**, **All Customers** or *
 |---|---|
 | **… has already moved in stock, so its base unit …** | See [Items](#items) above. The name and everything else can still change. |
 | **… is on an order …** | An order or a purchase request names the item already. Its kind, base unit and decimals stay. See [Items](#items). |
+| **… has reorder levels, so it stays a stock item** | Delete them under **Master Data › Reorder Levels** first. A *Stock Manager* does that. |
+| **… is a service, and a service is never in stock** | Leave the item out of the movement, count or reorder level. |
 | **… still holds stock, so it cannot be made inactive** | The message names one item that is there. **On Hand** shows them all. |
 | **The barcode … already belongs to …** | Correct the barcode, or remove it from the other item first. |
 | **This is already the base unit of …** | The base unit is not entered again under **Other Units**. |
 | **… already has this as one of its other units** | You are changing the base unit to a unit the item has as another one. Delete it there first. |
 | **… cannot belong to …** | The group you chose is itself inside this group. Choose another one, or leave **Belongs To** empty. |
-| **This Item is still referenced by …** | It has been used, so it cannot be deleted. Untick **Active** instead. |
+| **This Item is still referenced by …**, **This Customer Address is still referenced by …** | It has been used, so it cannot be deleted. Untick **Active** instead. |
 
 ## Who Changed What
 

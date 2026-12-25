@@ -54,8 +54,8 @@ want to deliver from HotERP.
 
 | What | When | Page |
 |---|---|---|
-| **Open orders** | After the lists, and confirmed before you post the opening stock. Then the line promised first gets the stock first. | [Bringing Over Open Orders](./erp_orders_import.md) |
-| **Prices** | Before you enter new orders. | [What an Order Line Costs](./erp_orders_prices.md) |
+| **Open orders** | After the lists, and confirmed before you post the opening stock. Then the line promised first gets the stock first. | [Bringing Over Open Orders](./erp_setup_orders.md) |
+| **Prices** | Before you enter new orders. | [Sales Prices](./erp_sales_prices.md), [What Suppliers Ask](./erp_purchasing_prices.md) |
 | **Machines and their maintenance** | At any time. It needs only the people and the parts. | [The First Machines](./erp_maintenance_start.md) |
 | **Inspections** | When receiving goods is a habit. Opening stock is not inspected. | [Inspection Plans](./erp_quality_plans.md) |
 | **Production** | When the stock is right, because every report takes materials out of it. | [Starting with Production](./erp_making_start.md) |

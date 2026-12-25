@@ -1,13 +1,13 @@
 ---
 title: Ordering What Runs Low
 description: How orders count when something runs low, and how to order it.
-order: 9
+order: 3
 ---
 
 # Ordering What Runs Low
 
 **Running Low** lists what will fall below its minimum once every confirmed order has been received and delivered, and every request ordered. From
-there Purchasing makes the purchase orders with one button. Whoever does not order presses **Request** instead: [Purchase Requests](./erp_orders_requests.md). How the levels are set and who gets the notice is in [Reorder Levels](./erp_stock_low.md).
+there Purchasing makes the purchase orders with one button. Whoever does not order presses **Request** instead: [Purchase Requests](./erp_purchasing_requests.md). How the levels are set and who gets the notice is in [Reorder Levels](./erp_stock_low.md).
 
 ## What Counts
 
@@ -46,7 +46,7 @@ For one item alone, **Order** is also in the menu of its row.
 
 HotERP works the quantities out again when you press the button. So they may differ from the list if something was posted or confirmed since
 the last check. Quantities are in the item's base unit, and prices are filled in as on a line you enter yourself:
-[What an Order Line Costs](./erp_orders_prices.md). If the supplier sells by the box, change the quantity and the unit on the
+[What Suppliers Ask](./erp_purchasing_prices.md). If the supplier sells by the box, change the quantity and the unit on the
 draft, and the price for a box is filled in.
 
 The item stays on **Running Low** until the draft is confirmed and the next check has run.

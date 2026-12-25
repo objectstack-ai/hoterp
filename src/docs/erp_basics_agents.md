@@ -36,10 +36,13 @@ HotERP as you, and that includes posting.
 | "What changed since Monday?" | lists the receipts, issues and transfers, with their numbers |
 | "Move 4 oak chairs from the Main Warehouse to the Shop." | prepares a transfer as a draft |
 | "Work out the differences of count SC-000002." | does it for a stock manager, before the count is posted |
+| "Which lines are late for North?" | lists the lines of their sales orders |
+| "How many desks can I promise today?" | reads what is on hand and what is reserved |
+| "Enter an order of South for 10 desks, promised on Friday." | prepares it as a draft |
+| "What is still to come from Mill?" | lists the open lines of their purchase orders |
 | "How do I correct a posted receipt?" | looks it up in this manual |
 
-It answers about orders, production and machines too: see [Lists and AI Agents](./erp_orders_screens.md#what-an-ai-agent-may-do) for
-buying and selling, and [The First Machines](./erp_maintenance_start.md#with-an-ai-assistant) for maintenance.
+It answers about production and machines too: see [The First Machines](./erp_maintenance_start.md#with-an-ai-assistant) for maintenance. It sees a price only when you do.
 
 An assistant can misunderstand you. Look at the number and the lines of a draft before you post it.
 
@@ -48,6 +51,9 @@ An assistant can misunderstand you. Look at the number and the lines of a draft 
 **An assistant that you connected by signing in cannot post** a movement or a count, and cannot reverse a movement. That changes your
 stock, so you do it yourself: open the document in HotERP, look at it and press **Post** or **Reverse**. An assistant that tries is refused,
 also when it says that you have agreed, and nothing changes. It cannot change what is on hand in any other way either.
+
+**Nor can it confirm an order**, press **Deliver** or **Receive**, or post a delivery or a receipt. It finds these buttons and is refused, and nothing changes. Open the document in
+HotERP and press the button yourself.
 
 **What it enters carries your name**, as if you had typed it. The history of a document does not say that an assistant wrote it.
 

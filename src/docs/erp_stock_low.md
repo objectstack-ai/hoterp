@@ -42,7 +42,7 @@ For example, desks have the minimum 20 and the target 60, and nobody has ordered
 Only what is posted or confirmed counts: a draft changes nothing here. What you change between two checks shows after the next one.
 
 **Running Low** lists what is low now, the largest suggestion first. The number on **Home** counts the same levels.
-How orders count, and how to order what is low, is in [Ordering What Runs Low](./erp_orders_running_low.md).
+How orders count, and how to order what is low, is in [Ordering What Runs Low](./erp_purchasing_running_low.md).
 
 ## The Notice
 

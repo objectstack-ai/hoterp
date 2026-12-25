@@ -1,7 +1,7 @@
 ---
 title: Bringing Over Open Orders
 description: Starting with the orders you already have.
-order: 2
+order: 5
 ---
 
 # Bringing Over Open Orders
@@ -29,7 +29,7 @@ decimals need a point.
 confirmed while stock is free takes that at once, also when another one is promised earlier. If your stock is in HotERP already, confirm the
 orders promised first before the others.
 
-An order whose **Reserve Stock** is *By Hand* gets nothing in the sharing out: see [Reserved Stock](./erp_orders_reserving.md).
+An order whose **Reserve Stock** is *By Hand* gets nothing in the sharing out: see [Reserved Stock](./erp_sales_reserving.md).
 
 ## Sales Orders
 
@@ -97,7 +97,7 @@ PO-000002,GLUE-PVA,,25,,3.10,,2027-01-20,
   saved as 1050, and `0,755` as 755, without a warning.
 - **Unit** may stay empty: then the quantity is in the base unit of the item.
 - **Price** is what one of that unit costs, without tax. Left empty, HotERP looks it up as on an order you type: see
-  [What an Order Line Costs](./erp_orders_prices.md). **Discount** is a percentage without the sign.
+  [Sales Prices](./erp_sales_prices.md) and [What Suppliers Ask](./erp_purchasing_prices.md). **Discount** is a percentage without the sign.
 - **Warehouse** may stay empty: then it is that of the order. Leave it empty for a service.
 - ⚠ **Promised On** decides who gets the stock first. Lines without it come last.
 - An order holds at most 500 lines.
@@ -114,7 +114,8 @@ the purchase orders. You can tick all orders on the page at once.
 - If stock is in HotERP already, each order takes what is free when it is confirmed. **Of the orders ticked together, the one that is promised earliest
   is confirmed first**, by the earliest **Promised On** on its lines. When you confirm in several rounds, begin with those promised first.
 - Orders that cannot be confirmed stay drafts, and the result names them. Open such an order and press **Confirm** there: the message says what to
-  correct, such as a quantity of 1.05 pieces. See [Confirming](./erp_orders_confirming.md#confirming).
+  correct, such as a quantity of 1.05 pieces. See the messages for
+  [sales orders](./erp_sales_orders.md#confirming) and for [purchase orders](./erp_purchasing_orders.md#confirming).
 - A ticked order that is confirmed, closed or cancelled already stays as it is, and the result says that there was nothing to confirm.
 - When the result says that there were too many at once, tick those orders again.
 
