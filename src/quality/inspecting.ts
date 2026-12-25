@@ -28,6 +28,7 @@ export interface NewInspection {
   plan: string;
   /** The hold that sent the goods back to be inspected again. */
   hold?: string | null;
+  note?: string | null;
 }
 
 /** What an inspection says of its goods, and takes over from whatever they were before. */
@@ -39,8 +40,8 @@ export const SAME_GOODS = [
 export const INSPECTING = `
 const makeInspections = async (wanted) => {
   const ids = [];
-  const made = wanted.map(({ goods, quantity, kind, plan, hold }) => ({
-    ...Object.fromEntries(${JSON.stringify(SAME_GOODS)}.map((field) => [field, goods[field] ?? null])), kind, plan, quantity, hold: hold || null, status: 'open',
+  const made = wanted.map(({ goods, quantity, kind, plan, hold, note }) => ({
+    ...Object.fromEntries(${JSON.stringify(SAME_GOODS)}.map((field) => [field, goods[field] ?? null])), kind, plan, quantity, hold: hold || null, note: note || null, status: 'open',
   }));
   for (const some of inChunks(made, 100)) ids.push(...(await ctx.api.object('erp_inspection').insert(some)).map(({ id }) => id));
   return ids;
