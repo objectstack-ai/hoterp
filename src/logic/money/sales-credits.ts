@@ -12,7 +12,7 @@ import { toBillOn } from './to-bill.js';
 
 /**
  * What only credits to customers need: rule 58 of docs/stages/03/design.md, and its part of rule 59; and returns counted by days, for customers and suppliers alike. What both sides have is in
- * crediting.ts. **Card 4 owns this file.**
+ * crediting.ts and credits-as-saved.ts. **Card 4 owns this file.**
  */
 
 /**

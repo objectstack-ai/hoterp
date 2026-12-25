@@ -4,9 +4,7 @@ import { sumOf, taxOf, type Taxed } from './amounts.js';
 
 /**
  * The rows of *Tax by Rate* and the totals of a bill, for whoever changes several lines of it at once: Post, Bill and a change of the customer. A line that a person saves does the same for itself,
- * in `billLineAmounts` (src/money/as-saved.ts).
- *
- * The same as the text `TAX_ROWS` of src/money/tax-rows.ts, which the hook of a bill still needs. test/shared-code.test.ts holds the two together.
+ * in `totalsOfBill` (bills-as-saved.ts).
  */
 
 /** What a bill comes to. */

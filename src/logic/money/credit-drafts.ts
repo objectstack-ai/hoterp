@@ -8,7 +8,7 @@ import { byId, compare, inChunks, rowsById } from '../records.js';
 import { unitsOf } from '../requests/requests.js';
 import { priceInUnit } from './amounts.js';
 import { answerBills, BILLS, inUnitOf, insertBill, listed, MOST_LINES, onDrafts, type Left, type NewDraft, type Proposed } from './billing.js';
-import { billLinesLeft, creditAmounts, type LeftOfLine } from './crediting.js';
+import { billLinesLeft, creditAmounts, type LeftOfLine } from './left-to-credit.js';
 import { rowsNaming } from './goods-days.js';
 import { creditTaxesOn, writeTaxRows } from './tax-rows.js';
 import { toBillOn } from './to-bill.js';
