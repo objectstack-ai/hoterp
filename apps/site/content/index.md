@@ -13,7 +13,8 @@ description: Try it, install it, and keep your stock with it.
 | A stock manager | [Counting](/docs/stock/counting), [Reorder Levels](/docs/stock/low) |
 | Someone who works with an AI assistant | [Working With an AI Assistant](/docs/basics/agents) |
 | The keeper of items and warehouses | [Items, Warehouses and Partners](/docs/setup/master-data) |
-| Sales and Purchasing | [Sales and Purchase Orders](/docs/orders/confirming) |
+| Purchasing | [Purchase Orders](/docs/purchasing/orders), [Receiving Goods](/docs/purchasing/receiving) |
+| Sales | [Sales Orders](/docs/sales/orders), [Delivering Goods](/docs/sales/delivering) |
 | Someone who plans production | [Starting with Production](/docs/making/start), [Starting with Planning](/docs/planning/start) |
 | Someone on the shop floor | [Reporting What Was Made](/docs/making/reporting) |
 | A technician or maintenance manager | [Maintenance Jobs and Repairs](/docs/maintenance/jobs), [The First Machines](/docs/maintenance/start) |

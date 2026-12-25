@@ -30,7 +30,7 @@ From then on:
 A document that somebody posts at the same moment is either posted before the batch is blocked, and then **Where Did It Go** shows it, or refused.
 
 **What was reserved for customers and work orders stays reserved.** When there is no longer enough for it, the item is on the list
-[Reserved Beyond Stock](./erp_orders_reserving.md). Order more, or give back what an order holds: **Release** on a sales order, **Free Materials** on a work order.
+[Reserved Beyond Stock](./erp_sales_reserving.md). Order more, or give back what an order holds: **Release** on a sales order, **Free Materials** on a work order.
 
 What was made from the batch before is not blocked with it. **Where Did It Go** lists the batches that were made: open each of them and block it, if it must not leave either.
 

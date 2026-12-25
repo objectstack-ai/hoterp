@@ -15,8 +15,8 @@ interface MatchRow { match: Match; isUndo: boolean }
 export interface ExportedMatch {
   /** Two open items, or one of a write-off. */
   items: string[];
-  /** Those of them that say *opening*: the accounting software has them from the change-over. */
-  opening: string[];
+  /** Those of them that say *opening*, with the number that each had before: the accounting software has them from the change-over. */
+  opening: { item: string; reference: string }[];
   amount: string;
   date: Day;
   reason: string | null;
@@ -125,7 +125,7 @@ export function createExports(stock: Stock['inside'], data: MoneyData['inside'],
     sheets.customers = [...parties.sales].sort(compare);
     sheets.suppliers = [...parties.purchase].sort(compare);
     sheets.matches = rows.map(({ match: { items, amount, date, reason, number, undone }, isUndo }) => (
-      { items: [...items], opening: items.filter((item) => owed.itemOf(item).kind === 'opening'), amount: formatDecimal(isUndo ? -amount : amount), date: isUndo ? undone! : date, reason, match: number, isUndo }
+      { items: [...items], opening: items.map(owed.itemOf).filter(({ kind }) => kind === 'opening').map(({ id, reference }) => ({ item: id, reference: reference! })), amount: formatDecimal(isUndo ? -amount : amount), date: isUndo ? undone! : date, reason, match: number, isUndo }
     ));
     return sheets;
   };
