@@ -172,7 +172,7 @@ export function rewrittenByMeter(before: MeterBooks, after: MeterBooks): string[
   for (const was of before.plans) {
     const plan = after.plans.find(({ id }) => id === was.id);
     const itsJobsStay = before.jobs.every((job) => job.plan !== was.id || job.status === jobs.get(job.id)?.status);
-    if (plan && timing(plan) === timing(was) && itsJobsStay && changed.size === 0) stays(was, 'rules 154 and 161: something else than its times, runs and jobs');
+    if (plan && timing(plan) === timing(was) && itsJobsStay && !changed.has(lastThatCounts(before, was.id)?.id ?? '')) stays(was, 'rules 154 and 161: something else than its times, runs and jobs');
   }
   return found;
 }

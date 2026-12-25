@@ -254,6 +254,7 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
   const reportsOf = (order: StoredOrder) => [...reports.values()].filter((report) => report.order === order.id);
   /** Live: released, or released once and back in draft. */
   const isLive = ({ status, revision }: StoredOrder) => status === 'released' || (status === 'draft' && revision > 0);
+  const isNeverReleased = ({ status, revision }: StoredOrder) => status === 'draft' && revision === 0;
   /** By number. The last one always is reported, and so is one that is inspected (rule 210). */
   const reportedOf = <T extends { number: number; reported: boolean; plan: string | null }>(operations: T[]) =>
     [...operations].sort((a, b) => a.number - b.number).filter(({ reported, plan }, index, all) => reported || plan !== null || index === all.length - 1);
@@ -1482,6 +1483,7 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
 
   // ---- What stage 1's rules ask ----
 
+  const countsInLevels = () => connected || stock.planning.isInstalled();
   const live = () => [...orders.values()].filter(isLive);
   const onOrder = (item: string) => [...orders.values()].some(({ product, materials }) => product === item || materials.some((one) => one.item === item));
   const onBill = (item: string, only: StoredBill[]) => only.some((bill) => bill.item === item || bill.lines.some((line) => line.item === item));
@@ -1498,6 +1500,13 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
     },
     holding: (item, warehouse) => allMaterials().filter(({ material }) => material.item === item && material.warehouse === warehouse && material.reserved > 0n).map(waitingOf),
     reservers: () => allMaterials().map(({ material }) => material),
+    coming: (item, warehouse) => (!countsInLevels() ? 0n : live().reduce((all, order) => {
+      const steps = progress(order);
+      const needed = order.materials.filter((one) => one.item === item && one.warehouse === warehouse).map((one) => showMaterial(order, one, steps).stillNeeded);
+      return all - sum(needed) + (order.product === item && order.to === warehouse ? openOf(order) : 0n);
+    }, 0n)),
+    asking: (item, warehouse) => (!countsInLevels() ? [] : [...orders.values()]
+      .filter((order) => isNeverReleased(order) && order.product === item && order.to === warehouse).map(({ id, quantity }) => ({ id, base: quantity }))),
     waiting: () => (!connected ? [] : allMaterials()
       .filter(({ order }) => order.status === 'released' && order.reserve === 'when released' && isNear(order)).filter((one) => stillNeeded(one) > one.material.reserved).map(waitingOf)),
     material: ({ order: id, line: number }): Reserver => {
@@ -1695,10 +1704,10 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
   };
   return {
     calls,
-    /** For `outside.ts`, `outside-cost.ts`, `planner.ts` and `quality.ts`. */
+    /** For `outside.ts`, `outside-cost.ts`, `planner.ts`, `quality.ts` and `missing.ts`. */
     inside: {
       bills, orders, reports, issues, orderOf, operationOf, isLive, openOf, progress, showMaterial, sentFor, activeBill, reportsOf, reportOf, reportedOf, releasedOrder,
-      checkPassedOn, checkWanted, saveIssue, reserveMade, settle,
+      checkPassedOn, checkWanted, saveIssue, saveOrder, reserveMade, settle, isNeverReleased, heldBy, checkConnected,
     },
   };
 }
