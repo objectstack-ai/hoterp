@@ -63,7 +63,7 @@ describe('Inspecting what comes in', () => {
     await room.receipt('PANEL', 5, { supplier: room.idOf('QUICKBOARDS') });
     await room.receipt('PANEL', 5, { supplier: null });
     await room.holds('PANEL', 5);
-    await room.receipt('PANEL', 5, { reason: 'returned_unused', supplier: null });
+    await room.receipt('PANEL', 5, { reason: 'brought_back', supplier: null });
     expect((await room.inspections()).map(({ item, supplier, quantity }) => [item, supplier, quantity])).toEqual([['PANEL', 'BOARDMILL', 5], ['PANEL', null, 5]]);
     expect(await stock()).toEqual([25, 10, 0, 15]);
     expect(await stock('LEG')).toEqual([5, 0, 0, 5]);

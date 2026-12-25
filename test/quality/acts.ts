@@ -28,7 +28,7 @@ export const inspecting = (room: InspectionRoom) => {
     receipt: (item: string, quantity: number, { batch, ...others }: Partial<MovementOf> & Pick<LineOf, 'batch'> = {}) =>
       room.receive('MAIN', [{ item, quantity, ...(batch ? { batch } : {}) }], { supplier: room.idOf('BOARDMILL'), ...others }),
     /** "MAIN holds 30 PANEL". */
-    holds: (item: string, quantity: number, batch?: string) => room.receive('MAIN', [{ item, quantity, ...(batch ? { batch } : {}) }], { reason: 'opening_balance' }),
+    holds: (item: string, quantity: number, batch?: string) => room.receive('MAIN', [{ item, quantity, ...(batch ? { batch } : {}) }], { reason: 'opening_stock' }),
     /** All inspections in the order they were made, numbers as numbers and codes for ids. */
     inspections: async (where: Record<string, unknown> = {}) =>
       (await room.rows('erp_inspection', where))

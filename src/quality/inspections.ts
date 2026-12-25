@@ -3,7 +3,7 @@ import { DAYS } from '../posting/days.js';
 import { POSTING_REFUSALS, postingBody } from '../posting/posting.js';
 import { QUANTITIES } from '../posting/quantities.js';
 import type { RefusalCode } from '../posting/refusals.js';
-import { ASKED } from './asked.js';
+import { ASKED, PICTURES_ASKED } from './asked.js';
 import { HOLDING } from './holding.js';
 import { INSPECTING } from './inspecting.js';
 import { QUALITY_LOCKS } from './locks.js';
@@ -78,14 +78,14 @@ const lookAt = (quantity, plan) => {
 `;
 
 export const STARTING = `
-/** A picture as a body reads it is a record. What is written is its id. */
-const pictureIds = (pictures) => [pictures ?? []].flat().map((picture) => picture?.id ?? picture).filter(Boolean);
+/** A body reads a picture as a record, and writes its id. */
+const pictureId = (picture) => picture?.id ?? picture ?? null;
 const start = async (inspection) => {
   const plan = await Plans.findOne({ where: { id: inspection.plan } });
   const { decimals } = (await byId('erp_item', [inspection.item], ['decimals'])).get(inspection.item);
   const checks = await PlanChecks.find({ where: { inspection_plan: plan.id }, orderBy: [{ field: 'position', order: 'asc' }], limit: 50 });
   const rows = checks.flatMap(({ what, kind, how_to, picture, pieces, unit, lowest, highest, device_needed }) => {
-    const row = { inspection: inspection.id, what, kind, how_to, how_to_picture: pictureIds(picture)[0] ?? null };
+    const row = { inspection: inspection.id, what, kind, how_to, how_to_picture: pictureId(picture) };
     if (kind !== 'measured') return [row];
     const most = Number(decimals) === 0 ? Number(inspection.quantity) : 20;
     return Array.from({ length: Math.min(Number(pieces) || 1, most) }, (_, i) => ({ ...row, unit, lowest, highest, device_needed: Boolean(device_needed), piece: i + 1 }));
@@ -129,10 +129,7 @@ const missingOn = (rows, rejected, all, { reason, what_is_wrong, pictures }) => 
   return missing;
 };
 const finish = async (seen, { rejected = 0, reason, what_is_wrong, pictures } = {}, only) => {
-  const given = pictureIds(pictures);
-  // A body is not checked for the files that its parameters name: they have to be some that the caller uploaded.
-  const files = await byId('sys_file', given, ['owner_id']);
-  if (given.some((file) => files.get(file)?.owner_id !== ctx.user.id)) throw { code: 'PICTURE_NOT_FOUND' };
+  const given = await picturesAsked(pictures);
   // What was bought for a sales order is reserved for it as soon as it can be used.
   const promised = await promisedTo(seen);
   await createMissingBalances([], promised.locks);
@@ -142,7 +139,7 @@ const finish = async (seen, { rejected = 0, reason, what_is_wrong, pictures } = 
     if (instead !== undefined) return instead;
     const { id, inspection_number, item, warehouse, batch, unit, quantity, plan } = inspection;
     const { code, decimals } = (await byId('erp_item', [item], ['code', 'decimals'])).get(item);
-    const bad = refuseAsked(rejected ?? 0, { code, decimals }, { zero: true });
+    const bad = quantityAsked(rejected ?? 0, { code, decimals }, { zero: true });
     const good = whole(quantity) - bad;
     const inWords = (count) => inDecimals(count, Number(decimals));
     if (good < 0) throw { code: 'QUANTITY_NOT_POSSIBLE', reason: 'rejected', params: { quantity: inWords(bad), item: code, most: inWords(whole(quantity)), document: inspection_number } };
@@ -163,7 +160,7 @@ const finish = async (seen, { rejected = 0, reason, what_is_wrong, pictures } = 
         if (bad)
           hold = await makeHold({
             goods: inspection, quantity: fromWhole(bad), reason, what_is_wrong, inspection: id,
-            pictures: [...rows.filter(({ result }) => result === 'not_ok').flatMap(({ picture }) => pictureIds(picture)), ...given],
+            pictures: [...rows.filter(({ result, picture }) => result === 'not_ok' && picture).map(({ picture }) => pictureId(picture)), ...given],
           });
         if (good) await promised.reserve(fromWhole(good));
       },
@@ -194,6 +191,6 @@ export const inspectionButtonBody = (source: string, ...needs: string[]) => ({
   source: WITHOUT_POSTING + PRESSED + QUALITY_LOCKS + UNFINISHED + needs.join('') + source,
 });
 /** Behind the posting routine, for Finish and Accept. */
-export const FINISH_INSPECTION = MOVING + PRESSED + QUALITY_LOCKS + UNFINISHED + STARTING + ASKED + HOLDING + USABLE_AGAIN + FINISHING;
+export const FINISH_INSPECTION = MOVING + PRESSED + QUALITY_LOCKS + UNFINISHED + STARTING + ASKED + PICTURES_ASKED + HOLDING + USABLE_AGAIN + FINISHING;
 /** Behind the posting routine. */
 export const INSPECT_GOODS = PRESSED + QUALITY_LOCKS + INSPECTING + ASKED + RESERVED_BEYOND;

@@ -166,7 +166,7 @@ return ctx.api.transaction(async () => {
   await refuseStarted(inspection, 'split');
   const { id, inspection_number, item, quantity, kind, plan, hold, note } = inspection;
   const { code, decimals } = (await byId('erp_item', [item], ['code', 'decimals'])).get(item);
-  const part = refuseAsked(input.quantity, { code, decimals });
+  const part = quantityAsked(input.quantity, { code, decimals });
   const rest = whole(quantity) - part;
   if (rest <= 0)
     throw { code: 'QUANTITY_NOT_POSSIBLE', reason: 'split', params: { item: code, most: inDecimals(whole(quantity), Number(decimals)), document: inspection_number } };
@@ -236,7 +236,7 @@ pressedBy('erp_inspect_goods');
 const { item, warehouse, batch, unit } = ctx.record;
 return ctx.api.transaction(async () => {
   const { code, decimals } = (await byId('erp_item', [item], ['code', 'decimals'])).get(item);
-  const quantity = fromWhole(refuseAsked(input.quantity, { code, decimals }));
+  const quantity = fromWhole(quantityAsked(input.quantity, { code, decimals }));
   const plan = await activePlan(input.plan);
   const today = dayOf(new Date());
   let made;
