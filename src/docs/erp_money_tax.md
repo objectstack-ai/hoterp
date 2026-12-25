@@ -1,7 +1,7 @@
 ---
 title: Tax, Payment Terms and Deposits
 description: Tax rates on orders and bills, when a bill is due, and asking a customer for a deposit.
-order: 1
+order: 2
 ---
 
 # Tax, Payment Terms and Deposits

@@ -1,7 +1,7 @@
 ---
 title: Posting Receipts and Deliveries
 description: What a receipt and a delivery change in stock and on the order.
-order: 3
+order: 6
 ---
 
 # Posting Receipts and Deliveries
@@ -21,9 +21,20 @@ open **Deliveries** or **Purchase Receipts** and press **New**, on a phone the r
 
 1. Choose the **Customer** or **Supplier** and the **Warehouse**. The date is today unless you enter an earlier day.
 2. Press **Add line** and choose the **Order Line**. The item comes from there. Lines of several orders can go on one document, as long as they are
-   orders of the same customer or supplier.
+   orders of the same customer or supplier. See [Finding the Order Line](#finding-the-order-line).
 3. Enter the **Quantity**. The **Unit** is the item's base unit unless you choose another one of its units. It need not be the unit of the order.
 4. Press **Create**.
+
+### Finding the Order Line
+
+Type a part of the number of the order, or of the code or the name of the item. The list shows the order and the line, then the customer or supplier, and the
+item. It has the lines of confirmed orders that something is still open on.
+
+- **The list shows other customers or suppliers too.** Look at the name after the number. Lines of another one cannot be posted on this document.
+- **A line is missing.** Its order may have been reopened: it has to be confirmed again first. Or everything has been delivered or received.
+- **An item got another code or name.** Its lines are still found by the old one, until their order is reopened and confirmed again.
+
+### Good to Know
 
 - **Address.** A delivery takes the address of the order on its first line. You can change it while the delivery is a draft.
 - **Another warehouse** than the one on the order is allowed. The goods then come from the warehouse of the delivery.
@@ -65,7 +76,7 @@ A delivery with nothing but services can also be posted by Sales.
 The other messages are those of a [stock movement](./erp_stock_movements.md#posting). When the message asks you to **count goods again**, see
 [To Be Counted Again](./erp_stock_counting.md#to-be-counted-again).
 
-**More than ordered.** Some items are never exactly what was ordered, such as cable on a roll. **May Exceed Order By** on the item says how many percent
+**More than ordered.** Some items are never exactly what was ordered, such as cable on a roll. **May Exceed the Order By** on the item says how many percent
 more may be delivered or received. It is zero unless whoever keeps the items changes it.
 
 ## Reserved Stock Is Not for Others

@@ -5,8 +5,8 @@ import { runProbes, type Probes } from './room';
 
 const W1 = 'volume-w1';
 
-// How long a receipt of inspected goods for orders, its reversal, Accept, Start, Finish and the lists take on the loaded ledger with 100,000 inspections. The writes are
-// the probes'. The targets are those of docs/stages/06-quality/design.md.
+// How long a receipt of inspected goods for orders, its reversal, Accept, Start, Finish and the lists take on the loaded ledger with 100,000 inspections. What is
+// not built yet is written by the probes. The targets are those of docs/stages/06-quality/design.md.
 describe('quality at 1,000,000 ledger rows and 100,000 inspections', () => {
   let room: Probes;
   let volume: Awaited<ReturnType<typeof loadVolume>>;
@@ -43,7 +43,7 @@ describe('quality at 1,000,000 ledger rows and 100,000 inspections', () => {
   /** Goods that a sales order waits for, bought for its lines: Confirm reserves the 100 on hand, and 50 more come. */
   const receiptOf = async (count: number, inspected = true) => {
     const items = Array.from({ length: count }, () => volume.item(`V${next++}`));
-    if (inspected) await room.app.database.query(`update erp_item set inspect_when_received = 'volume-ip' where id in (${items.map((id) => `'${id}'`).join()})`);
+    if (inspected) await room.app.database.query(`update erp_item set inspect_when_received = '${room.idOf('LOOK')}' where id in (${items.map((id) => `'${id}'`).join()})`);
     const { id: sales_order } = await room.create('sales', 'erp_sales_order', { customer: room.idOf('NORTH'), currency: 'USD', warehouse: W1 });
     await lines('sales', 'erp_sales_order_line', items.map((item) => ({ sales_order, item, warehouse: W1, quantity: 150, unit: 'H87', price: 10 })));
     const confirmed = await room.press('erp_sales_order', 'erp_confirm_sales_order', sales_order, 'sales');
@@ -80,13 +80,14 @@ describe('quality at 1,000,000 ledger rows and 100,000 inspections', () => {
     expect(await room.press('erp_purchase_receipt', 'erp_post_receipt', receipt, 'clerk')).toMatchObject({ ok: true });
     const ids = (await room.rows('erp_inspection', { source_record: receipt })).map(({ id }) => id);
     const { data } = await timed('Accept, 100 inspections, each for a sales order', 60_000, 1, () => room.accept(ids, room.users.inspector));
-    expect(data).toMatchObject({ done: 100, left_alone: 0 });
+    expect(data).toMatchObject({ accepted: 100, left: 0, left_alone: '' });
   }, 300_000);
 
   it('Start and Finish', async () => {
-    await timed('Start, 3 rows', 1_000, 5, (round) => room.press('erp_inspection', 'probe_start', `volume-q${99_001 + round}`, 'inspector'));
+    await timed('Start, 3 rows', 1_000, 5, (round) => room.press('erp_inspection', 'erp_start_inspection', `volume-q${99_001 + round}`, 'inspector'));
+    await room.app.database.query(`update erp_inspection_check set result = 'ok' where inspection between 'volume-q99001' and 'volume-q99005'`);
     await timed('Finish, 2 rejected', 1_000, 5, (round) => room.finish(`volume-q${99_001 + round}`, room.users.inspector, 2));
-    await timed('decide 1 of a hold', 1_000, 5, (round) => room.press('erp_hold', 'probe_decide', `volume-h${9_800 - round}`, 'qualityManager', { quantity: 1, decision: 'use_as_is' }));
+    await timed('decide 1 of a hold', 1_000, 5, (round) => room.press('erp_hold', 'erp_held_goods_use_as_is', `volume-h${9_800 - round}`, 'qualityManager', { quantity: 1, note: 'Only a scratch' }));
   });
 
   it('the lists, the overview and the reports', async () => {

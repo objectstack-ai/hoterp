@@ -16,7 +16,7 @@ You host it yourself, on PostgreSQL. The whole application is readable definitio
 
 > **No version is released yet.** Stock is finished and accepted. The first version waits for the platform's next official version, because on the
 > current one a number such as 1.05 that is typed into a table of lines can be stored as 15. Until the first version
-> HotERP is for trying, not for running your business on it. Purchasing and sales, production and maintenance can be tried too,
+> HotERP is for trying, not for running your business on it. Purchasing and sales, production, quality and maintenance can be tried too,
 > but are not accepted yet.
 
 ![The On Hand list of a furniture maker: each item with its code, warehouse, quantity and unit, and the batch and expiry date where the item has them.](docs/images/on-hand.png)
@@ -32,7 +32,7 @@ You host it yourself, on PostgreSQL. The whole application is readable definitio
 - **Printed slips** for receipts, issues and transfers, and a counting sheet.
 - **Your lists, imported.** Items, units, warehouses, customers, suppliers, batches and opening stock from Excel or CSV.
 - **Positions** for stock clerks, stock managers and whoever keeps the master data. Only those you choose see costs.
-- **A user manual** inside the app, starting with how to leave your spreadsheet.
+- **A user manual** inside the app. It begins with how the work runs, and leads you out of your spreadsheet step by step.
 
 ## What you can already try
 
@@ -42,6 +42,8 @@ This is in `main` and has its tests, but we have not accepted it on a clean inst
   order reserves its goods, and nobody else can take them. What runs low is ordered from its supplier with one button. Order confirmation, purchase
   order, picking slip and delivery note are printed with your company's header.
 - **Production.** Bills of materials with versions, work orders, materials issued by hand or taken when somebody reports, scrap, and batches.
+- **Quality.** What comes in or is made is inspected by a plan. Goods that are not OK are held, and nobody can issue or deliver them, until
+  somebody decides about them. A bad batch is blocked everywhere at once.
 - **Equipment and maintenance.** Plans that make their own jobs when they are due, faults that anybody reports, spare parts out of the stock, and how
   long each machine stood still, and why.
 
@@ -84,13 +86,14 @@ pnpm dev
 ```
 
 Open <http://localhost:4002/_console/>. The development server has loaded a demo company, *Maple Lane Furniture*, with two months of
-stock, purchases and sales behind it. Sign in as one of its people; the password is always `admin123`:
+stock, purchases, sales and production behind it. Sign in as one of its people; the password is always `admin123`:
 
 | Sign in as | Position | Try this |
 |---|---|---|
-| `marcus.reyes@example.com` | Stock clerk | Open **Movements** and post the transfer `SM-000045`: it is refused, because the chairs are not there yet. Post the receipt `SM-000044` first, then the transfer again |
+| `marcus.reyes@example.com` | Stock clerk | Open **Movements** and post the transfer `SM-000047`: it is refused, because the chairs are not there yet. Post the receipt `SM-000046` first, then the transfer again |
 | `dana.whitfield@example.com` | Stock manager | Open **Counts**, enter what you counted, and post the count |
 | `owen.castellano@example.com` | Sales | Open **Sales Orders**, choose the list **Drafts**, tick them all and press **Confirm**. Then look under **To Deliver** what is late |
+| `ingrid.solberg@example.com` | Quality manager | When the stock clerk has posted the receipt `SM-000045`, its oak panels wait under **To Inspect**. Open the inspection and press **Start**, **Fill In** and **Finish** |
 | `greta.lindholm@example.com` | Purchasing | Confirm the draft `PO-000013`, then press **Receive** on it: the draft receipt waits for the stock clerk |
 | `priya.nair@example.com` | Master data keeper | Open **Items** and import some of your own |
 | `admin@objectos.ai` | Administrator of the server | Open **Setup** and give someone a position |
@@ -139,13 +142,13 @@ Then, before anything is posted:
    as above.
 4. **Set the time zone** of your company in **Setup**, under **Company Settings › Language & Region**. While the environment
    variable `OS_LOCALIZATION_TIMEZONE` is set on the server, it is used instead, and that page does not let you choose a zone.
-5. **Bring your stock.** [Leaving Your Spreadsheet](src/docs/erp_stock_start.md) leads you from your lists to the first ordinary day.
+5. **Bring your stock.** [Leaving Your Spreadsheet](src/docs/erp_setup_start.md) leads you from your lists to the first ordinary day.
 
 ## Work with your AI agent
 
 HotERP has no AI of its own and needs no AI key. You connect the assistant you already use, over [MCP](https://modelcontextprotocol.io).
 It signs in as you and works under your permissions. It can look things up and prepare a movement as a draft. Posting changes your stock,
-so you do that yourself, in HotERP. [How to connect it, and what to ask](src/docs/erp_stock_agents.md)
+so you do that yourself, in HotERP. [How to connect it, and what to ask](src/docs/erp_basics_agents.md)
 
 ⚠️ Connect it by signing in, not with an API key. A key is for your own programs: whoever holds it can also post. An installation offers the
 sign-in only at an `https://` address, at `localhost` or at a private IP address, and not at a name such as `http://erp.example.lan:8080`.
@@ -158,12 +161,12 @@ claude mcp add --transport http hoterp http://localhost:4002/api/v1/mcp    # the
 
 | Stage | State |
 |---|---|
-| Stock | finished, comes with the first version |
+| Stock | finished and accepted, comes with the first version |
 | Purchasing and sales | built, being accepted, can be tried |
 | Receivables and payables, costs and margin | being built |
 | Production | main part built, can be tried |
-| Planning and subcontracting | designed |
-| Quality | being built |
+| Planning and subcontracting | being built |
+| Quality | main part built, can be tried |
 | Equipment and maintenance | main part built, can be tried |
 
 The [roadmap](docs/ROADMAP.md) says what each stage contains and when it counts as done. General ledger, tax and payroll are left out
@@ -178,7 +181,7 @@ field to a file, and it is in all three.
 
 **An AI agent can do it.** In the repository it finds the rules in `AGENTS.md` and the platform's skills in `.claude/skills/`. In a running
 installation, an administrator adds a field in **Studio**. After the first such change, the administrator's assistant can draft further ones
-too, [connected by signing in](src/docs/erp_stock_agents.md), and a person publishes them in Studio. Changes made this way are kept apart
+too, [connected by signing in](src/docs/erp_basics_agents.md), and a person publishes them in Studio. Changes made this way are kept apart
 from HotERP's own files, so an update leaves them in place.
 
 ```
@@ -205,6 +208,8 @@ The last two need a PostgreSQL server: see [`test/kit`](test/kit/README.md).
   hard to understand. A real example with numbers helps most.
 - **Send a change.** Read [`AGENTS.md`](AGENTS.md) first: it holds the rules for people and AI agents alike. For anything larger than a
   repair, open an issue before you write it.
+- **Write the manual in both languages.** Each page of it stands in English and in Simplified Chinese, and a change changes both.
+  The Chinese terms are in [`words.ts`](src/translations/zh-Hans/words.ts).
 - ⚠️ **Do not copy from other ERP products**, neither code nor texts nor table layouts. `AGENTS.md` says what may be read, and by whom.
 
 ## License

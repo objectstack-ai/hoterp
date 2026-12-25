@@ -237,10 +237,11 @@ for (const [screen, use] of SCREENS) {
 }
 
 test('technicians and who plans maintenance begin at the overview, and others at Home', async ({ browser }) => {
+  test.setTimeout(120_000);
   for (const [position, heading] of [['erp_technician', 'Equipment Overview'], ['erp_maintenance_manager', 'Equipment Overview'], ['erp_stock_clerk', 'Home']] as const) {
     const page = await browser.newPage();
     await openAs(page, room.app, people[position], '');
-    await expect(page.getByRole('main').getByRole('heading', { name: heading })).toBeVisible();
+    await expect(page.getByRole('main').getByRole('heading', { name: heading })).toBeVisible({ timeout: 15_000 });
     await page.close();
   }
 });

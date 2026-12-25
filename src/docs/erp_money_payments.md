@@ -1,7 +1,7 @@
 ---
 title: Payments, Matching and Writing Off
 description: Money that comes in and goes out, which bill it is for, and what is not paid.
-order: 4
+order: 5
 ---
 
 # Payments, Matching and Writing Off

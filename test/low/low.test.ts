@@ -95,6 +95,27 @@ describe('Running low', () => {
     expect(after).toEqual([0, 1, 1, 1, 1, 2]);
   });
 
+  it('keeps a notice as long as the level is low, however old it is, and deletes it when the level no longer is', async () => {
+    await room.level('DESK', 'MAIN', 20, 60);
+    await room.level('SCREW', 'MAIN', 5, 10);
+    await room.haveDesks(19);
+    await room.check();
+    expect(await room.notices()).toHaveLength(2);
+    // As if both had been written 200 days ago.
+    await vi.waitFor(async () => expect((await room.rows('erp_low_stock_notice')).filter(({ told }) => !told)).toEqual([]));
+    const created_at = new Date(Date.now() - 200 * 86_400_000).toISOString();
+    await room.engine.update('erp_low_stock_notice', { created_at }, { where: { id: { $ne: null } }, multi: true, context: { isSystem: true, preserveAudit: true } });
+    await room.stack.kernel.getService<any>('lifecycle').sweep();
+    const old = await room.rows('erp_low_stock_notice');
+    expect(old.map((notice) => Date.parse(notice.created_at))).toEqual([Date.parse(created_at), Date.parse(created_at)]);
+
+    await room.haveDesks(25);
+    await room.check();
+    const [left, ...others] = await room.rows('erp_low_stock_notice');
+    expect([others, old.map(({ id }) => id).includes(left.id)]).toEqual([[], true]);
+    expect(await room.notices()).toHaveLength(2);
+  });
+
   it('counts each warehouse for itself, and in decimals', async () => {
     const levels = [await room.level('DESK', 'MAIN', 20, 60), await room.level('DESK', 'SHOP', 5, 10), await room.level('OIL', 'MAIN', 0.7, 1.25)];
     await room.receive('MAIN', [{ item: 'DESK', quantity: 30 }, { item: 'OIL', quantity: 0.1 }, { item: 'OIL', quantity: 0.2 }]);

@@ -206,6 +206,17 @@ describe('bought without an order', () => {
     expect([-5, -4, -3, -2].map((day) => model.costs.figures(null, T(day)).billedNotHere)).toEqual(['0', '100', '100', '0']);
   });
 
+  it.each(['before', 'after'])('rule 32: what is typed on a reopened order costs nothing, with the costs installed %s', (when) => {
+    begin(when === 'before');
+    bought('P', [['DESK', 10, { price: 10 }]]);
+    get('R', 10);
+    reopen('P');
+    done(setLine('P', 1, { price: 20, quantity: 12 }));
+    done(model.closeOrder('P'));
+    if (when === 'after') model.costs.install();
+    expect(worth('R')).toEqual(['100']);
+  });
+
   it('rule 75: where no cost can be set', () => {
     bought('P', [['DESK', 10, { price: 10 }]]);
     get('R', 10, -5);

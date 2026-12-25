@@ -29,8 +29,8 @@ export const countingActs: Acts = {
     const line = await find();
     const counted_quantity = quantity === null ? null : Number(quantity);
     const answer = line ? await editLine(line.id, { counted_quantity }, by) : await addLine(id, { ...place, counted_quantity }, by);
-    // The app has no field for more than 5 decimals.
-    if (!answer.ok) expect(quantity, answer.message).toMatch(/\.\d{6,}$/);
+    // The app has no field for more than 5 decimals. And in a story where batches are blocked in between, a count can be posted earlier than the story knows.
+    if (!answer.ok && answer.code !== 'RECORD_LOCKED') expect(quantity, answer.message).toMatch(/\.\d{6,}$/);
     return { ok: answer.ok };
   },
   async 'work out'({ count, by }, stage) {

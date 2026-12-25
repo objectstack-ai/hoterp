@@ -23,7 +23,7 @@ const only = async (object: string, where: Record<string, unknown>) => {
 };
 
 describe('The templates of the manual page', () => {
-  const page = readFileSync(new URL('../../src/docs/erp_stock_import.md', import.meta.url), 'utf8');
+  const page = readFileSync(new URL('../../src/docs/erp_setup_import.md', import.meta.url), 'utf8');
   const templates = [...page.matchAll(/```csv\n([^`]*)```/g)].map(([, csv]) => csv);
   const saved = (created: number) => ({ created, updated: 0, refused: [] });
 

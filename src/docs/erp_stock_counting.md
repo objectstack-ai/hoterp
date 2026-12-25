@@ -1,7 +1,7 @@
 ---
 title: Counting
 description: How to count a warehouse, on screen or on paper, and what posting a count does.
-order: 5
+order: 4
 ---
 
 # Counting
@@ -16,6 +16,10 @@ moment. If 100 desks were there, you counted 97 and ten were sold afterwards, po
 
 Post what has already happened. Goods that have come in or gone out while their movement is still a draft look like a difference. The
 page of a count lists the draft movements of its warehouse under **Outgoing Drafts** and **Incoming Drafts**.
+
+**Count everything that is in the warehouse**, also goods that wait for inspection, goods that are held and blocked batches. They are part of what is on hand. The page of a count
+lists what waits and what is held in its warehouse, with where it stands, so that nobody misses it. Pieces that lie at an operation of a work order are not in the stock yet: do not
+count them.
 
 Broken or lost goods that you are about to write off: do it before you count, or after the count is posted, not in between.
 
@@ -63,7 +67,7 @@ the moment it was counted, and the **Difference**. Nothing is posted. A differen
 the line looked at again. A corrected quantity shows its new difference at once. A line that is emptied, or gets another item or batch, loses
 the number until you press the button again.
 
-Goods that Post would have counted again are named in the message, and their numbers are shown all the same. Post always works
+Goods that Post would have counted again, and goods of which fewer were counted than wait for inspection or are held, are named in the message, and their numbers are shown all the same. Post always works
 everything out anew, so you need not press this button first.
 
 ## Posting a Count
@@ -86,6 +90,7 @@ When something is wrong, nothing changes, the count stays a draft, and the messa
 | **Count again …, because its stock was counted or corrected, or a late movement was entered, since** | After you counted, someone posted something else for these goods: another count, a reversal, a correction (opening stock, found, scrap or other) or a movement dated on an earlier day. The system can no longer tell whether you had seen it. Count the goods named again. Or the goods were counted later, on a count that is posted, and that counting stands: empty the line, unless you count again. |
 | **Count again …, because more is missing than is still on hand** | So many have left since that the difference no longer fits. Count the goods named again. |
 | **Count again …, because more is missing than there was at the end of a past day**, or for several goods **… more is missing than there was at the end of …** | The difference is dated the day of the counting, and on the day named more goods had gone out than would then have been there. Count the goods named again. Of more than five, the first five are named: **Work Out Differences** names them all. |
+| **The count would leave …, but … wait for inspection**, or **… are held** | Fewer were counted than nobody may take. Are some of the goods with the inspector, or standing apart? Then count them too. If they are really gone, finish the inspections that are named with the missing goods rejected, and scrap them from the held goods. Then count again. **Work Out Differences** names all these goods. |
 | **Stock is closed through …, and these lines were counted by then and have a difference** | Count the goods named again, or have a stock manager reopen the period. A line without a difference is not in the way. Close through yesterday only when the counts of yesterday are posted. |
 | **Counted At is later than now** | Correct the time. It is read in the time zone of your company. |
 | **… has counted quantities, so its warehouse stays** | Start a new count for the other warehouse. |

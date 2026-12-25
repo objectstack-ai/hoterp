@@ -111,7 +111,7 @@ const TILES: [title: string, names: () => string[]][] = [
   ['Work Orders Being Changed', () => [jobs.changed.number]],
   ['Work Orders Ready to Finish', () => [jobs.made.number, jobs.owing.number]],
   ['Nothing Posted for 14 Days', () => [jobs.resting.number]],
-  ['Work Orders That Owe Materials', () => ['Top · 1']],
+  ['Work Orders That Owe Materials', () => [`Top · 1 · ${jobs.owing.number}`]],
 ];
 
 for (const [screen, use] of [['desktop', {}], ['phone', phone()]] as const) {
@@ -142,8 +142,8 @@ for (const [screen, use] of [['desktop', {}], ['phone', phone()]] as const) {
       await page.getByRole('button', { name: 'Release Order' }).click();
       const dialog = page.getByRole('dialog').or(page.getByRole('alertdialog'));
       if (await dialog.isVisible()) await dialog.getByRole('button', { name: 'Release' }).click();
-      // 30 desks need 120 legs, of which 40 are free and 80 are promised to NORTH, and 504 screws, of which 362 are there.
-      await expect(page.getByText(new RegExp(`${number} is released.*SCREW 142 \\(MAIN\\).*LEG 80 \\(MAIN\\)`))).toBeVisible();
+      // 30 desks need 120 legs, and all 120 that are there are held for NORTH and for other work orders. Of the 504 screws only 362 are there.
+      await expect(page.getByText(new RegExp(`${number} is released.*SCREW 142 \\(MAIN\\).*LEG 120 \\(MAIN\\)`))).toBeVisible();
       await shot(page, `${screen}-en-released`);
       expect(await room.press('erp_work_order', 'erp_cancel_work_order', id, 'production')).toMatchObject({ ok: true });
     });
@@ -170,10 +170,11 @@ for (const [screen, use] of [['desktop', {}], ['phone', phone()]] as const) {
           // The buttons above a list are not on a phone; the menu of the app has this one on both.
           if (!desktop) await page.goto(ERP());
           await page.getByText(words.short, { exact: true }).filter({ visible: true }).last().click();
-          // 40 legs of the 120 are free, because 80 are reserved. The order that is late comes first.
+          // Of the 120 legs 24 are held for the order that is late, as many for the reopened one, and the other 72 for NORTH. None wait for inspection and none are held as
+          // not OK. The order that is late comes first.
           const all = table(words.short);
-          await expect(all.getByRole('row').filter({ hasText: 'LEG' })).toHaveText(new RegExp(['LEG', 112, 40, 72, 'MAIN', jobs.late.number, jobs.short.number, jobs.resting.number].join('\\s*')));
-          await expect(all.getByRole('row').filter({ hasText: 'TOP' })).toHaveText(new RegExp(['TOP', 1, 0, 1, 'SHOP', jobs.owing.number].join('\\s*')));
+          await expect(all.getByRole('row').filter({ hasText: 'LEG' })).toHaveText(new RegExp(['LEG', 112, 24, 88, 0, 0, 'MAIN', jobs.late.number, jobs.short.number, jobs.resting.number].join('\\s*')));
+          await expect(all.getByRole('row').filter({ hasText: 'TOP' })).toHaveText(new RegExp(['TOP', 1, 0, 1, 0, 0, 'SHOP', jobs.owing.number].join('\\s*')));
           await shot(page, `${screen}-${language}-short-materials`);
           if (!desktop) await turned(page, async () => {
             await expect(all.getByRole('columnheader').last()).toBeInViewport({ ratio: 1 });
@@ -185,8 +186,8 @@ for (const [screen, use] of [['desktop', {}], ['phone', phone()]] as const) {
           await (desktop ? page.getByRole('main') : page).getByRole('button').filter({ has: page.locator('svg.lucide-ellipsis') }).first().click();
           await page.getByRole('menuitem', { name: words.check }).click();
           const one = table(words.materials);
-          await expect(one.getByRole('row').filter({ hasText: 'LEG' })).toHaveText(/LEG\s*80\s*40\s*40\s*MAIN/);
-          await expect(one.getByRole('row').filter({ hasText: 'GLUE' })).toHaveText(/GLUE\s*1\.000\s*1\.000\s*0\.000\s*MAIN/);
+          await expect(one.getByRole('row').filter({ hasText: 'LEG' })).toHaveText(/LEG\s*80\s*0\s*80\s*0\s*0\s*MAIN/);
+          await expect(one.getByRole('row').filter({ hasText: 'GLUE' })).toHaveText(/GLUE\s*1\.000\s*1\.000\s*0\.000\s*0\.000\s*0\.000\s*MAIN/);
           await shot(page, `${screen}-${language}-check-materials`);
 
           await open(`erp_item/record/${room.idOf('DESK')}`, 'DESK', 'item');

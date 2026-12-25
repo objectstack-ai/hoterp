@@ -78,6 +78,8 @@ export interface RunningApp {
    * config file, as a customer does who upgrades.
    */
   startAnother(configFile?: string): Promise<string>;
+  /** Ends one of the servers at once, as a power cut does: nothing it was doing is finished. */
+  kill(origin: string): Promise<void>;
   /** What the servers have printed so far, to look into a call that failed. */
   serverLog(): string;
   /** Ends the server and removes its database and files. An interrupted test run does the same by itself. */
@@ -119,6 +121,7 @@ export const startApp = async (configFile: string): Promise<RunningApp> => {
 
     const secrets = { OS_AUTH_SECRET: randomBytes(32).toString('hex'), OS_SECRET_KEY: randomBytes(32).toString('hex') };
     let log = '';
+    const servers = new Map<string, ChildProcess>();
     const serve = async (directory: string, artifact: string) => {
       const port = await freePort();
       const origin = `http://localhost:${port}`;
@@ -137,6 +140,7 @@ export const startApp = async (configFile: string): Promise<RunningApp> => {
           OS_AUTH_RATE_LIMIT_MAX: '1000',
         },
       });
+      servers.set(origin, server);
       if (server.pid) cleanup.add('processGroup', server.pid);
       for (const stream of [server.stdout, server.stderr]) stream.on('data', (chunk) => (log += chunk));
       await healthy(origin, server, () => log);
@@ -169,6 +173,12 @@ export const startApp = async (configFile: string): Promise<RunningApp> => {
         const itsArtifact = configFile ? join(directory, 'objectstack.json') : artifact;
         if (configFile) await build(configFile, itsArtifact);
         return serve(directory, itsArtifact);
+      },
+      kill: async (origin) => {
+        const server = servers.get(origin)!;
+        const ended = new Promise((done) => server.once('exit', done));
+        process.kill(-server.pid!, 'SIGKILL'); // the group: the command line starts the server as a child of its own
+        await ended;
       },
       serverLog: () => log,
       stop: cleanup.run,

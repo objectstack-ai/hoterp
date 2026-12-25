@@ -1,7 +1,7 @@
 ---
 title: Where a Batch Went
 description: Which work orders used a batch, what they made, and what is in it.
-order: 6
+order: 7
 ---
 
 # Where a Batch Went
@@ -21,8 +21,8 @@ create that batch first.
 
 ## Tracing a Batch
 
-Open the batch, from **Batches** or from any line that names it. Production, stock clerks and stock managers have two buttons there. The answer opens in a
-window, and nothing is changed by asking.
+Open the batch, from **Batches** or from any line that names it. Production, stock clerks, stock managers and quality managers have two buttons there. The
+answer opens in a window, and nothing is changed by asking.
 
 ### Where Did It Go
 
@@ -44,6 +44,10 @@ A customer brings back a panel of batch B. Press **What Is in It** on that batch
 - **Made without a Work Order: Nobody Recorded from What** lists goods that came in through a stock movement with the reason *made*. The way back ends there. Make such goods with a
   work order, and it goes on.
 
+### Blocked Batches
+
+When one of the batches on the list is [blocked](./erp_quality_blocked_batches.md), both windows begin with **These Are Blocked**: which one, since when, and why.
+
 ### What the Numbers Say
 
 - They are in the base unit of the item.
@@ -57,4 +61,4 @@ A customer brings back a panel of batch B. Press **What Is in It** on that batch
 An item that is not kept in batches is listed, and leads nowhere: of 40 desks without batches nobody can say which one has this panel in it. If you must be able to answer
 that, tick **Kept in Batches** on the item before you use it.
 
-An AI agent can ask both questions for you, if you may ask them yourself. See [Working With an AI Assistant](./erp_stock_agents.md).
+An AI agent can ask both questions for you, if you may ask them yourself. See [Working With an AI Assistant](./erp_basics_agents.md).

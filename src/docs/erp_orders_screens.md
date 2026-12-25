@@ -1,7 +1,7 @@
 ---
 title: Lists and AI Agents
 description: Finding what is late or waits, what is free of an item, and what an AI agent may do with orders.
-order: 8
+order: 10
 ---
 
 # Lists and AI Agents
@@ -58,11 +58,13 @@ it still has the item or an open order.
 | Column | Is |
 |---|---|
 | **On hand** | what is in the warehouse |
-| **Usable** | on hand, less batches that have expired |
+| **Waiting** | what of it waits for inspection |
+| **Held** | what of it is not OK, until somebody decides about it |
+| **Usable** | on hand, less what waits or is held, and less batches that have expired or are blocked |
 | **Reserved** | what is held for sales orders |
 | **Free** | usable less reserved. You can promise this today. |
 | **On order** | what is still to come from suppliers |
-| **Projected** | usable, on order, and requested but not ordered yet, less everything customers still wait for |
+| **Projected** | usable, waiting for inspection, on order, and requested but not ordered yet, less everything customers still wait for |
 
 Example: 40 desks are on hand and 35 are reserved, so 5 are free. 25 are on order and customers wait for 43. Projected is 40 + 25 − 43 = 22.
 
@@ -72,7 +74,7 @@ A service has no such button. On a phone the table is wider than the screen: tur
 
 ## What an AI Agent May Do
 
-An AI assistant that you connect works under your own permissions. [Working With an AI Assistant](./erp_stock_agents.md) says how to connect one.
+An AI assistant that you connect works under your own permissions. [Working With an AI Assistant](./erp_basics_agents.md) says how to connect one.
 
 | Say | What it does |
 |---|---|

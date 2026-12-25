@@ -1,2 +1,12 @@
 # Cloudflare. A page that moved keeps its old address.
-/docs/agents /docs/stock/agents 301
+/docs/agents /docs/basics/agents 301
+/docs/stock/agents /docs/basics/agents 301
+/docs/stock/start /docs/setup/start 301
+/docs/stock/roles /docs/setup/roles 301
+/docs/stock/master-data /docs/setup/master-data 301
+/docs/stock/import /docs/setup/import 301
+/zh/docs/stock/agents /zh/docs/basics/agents 301
+/zh/docs/stock/start /zh/docs/setup/start 301
+/zh/docs/stock/roles /zh/docs/setup/roles 301
+/zh/docs/stock/master-data /zh/docs/setup/master-data 301
+/zh/docs/stock/import /zh/docs/setup/import 301

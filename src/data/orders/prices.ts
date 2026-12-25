@@ -80,7 +80,7 @@ const supplierItems = defineSeed(SupplierItem, {
     { supplier: 'S-1001', item: 'EDG-OAK-22', supplier_code: 'NW-EDGE-22', unit: METRE, price: 0.62, currency: 'USD' },
     { supplier: 'S-1001', item: 'SRV-CNC', unit: HOUR, price: 72, currency: 'USD' },
     { supplier: 'S-1002', item: 'BRD-BIR-12', supplier_code: '12-BB-2440', unit: PIECE, price: 38.9, currency: 'USD' },
-    { supplier: 'S-1002', item: 'BRD-OAK-18', supplier_code: '18-OAK-2440', unit: PIECE, price: 99, currency: 'USD' }, // a second source, a little dearer
+    { supplier: 'S-1002', item: 'BRD-OAK-18', supplier_code: '18-OAK-2440', unit: PIECE, price: 99, currency: 'USD', received_without_inspection: true }, // a second source, a little dearer, whose panels were always good
     { supplier: 'S-1003', item: 'SCR-4X40', supplier_code: 'FF-440', unit: BOX, price: 4.2, currency: 'USD' },
     { supplier: 'S-1003', item: 'SCR-6X60', supplier_code: 'FF-660', unit: BOX, price: 5.35, currency: 'USD' },
     { supplier: 'S-1003', item: 'DOW-8X40', supplier_code: 'FF-D840', unit: PIECE, price: 0.018, currency: 'USD' },

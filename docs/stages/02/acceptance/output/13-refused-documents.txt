@@ -1,0 +1,160 @@
+Every action that was answered with 500 in a round, looked up in the database afterwards.
+
+######## round S
+  05:26:58.570 erp_post_movement SM-000520: draft, ledger rows 0
+  05:27:07.274 erp_post_delivery DL-000246: draft, ledger rows 0
+  05:27:22.223 erp_post_delivery DL-000250: draft, ledger rows 0
+  05:27:30.143 erp_confirm_sales_order SO-000397: draft, reserved 0, other answers to the same button 400,400
+  05:27:19.245 erp_confirm_sales_order SO-000390: draft, reserved 0
+  05:27:19.232 erp_confirm_sales_order SO-000389: confirmed, reserved 1, other answers to the same button 200, buttons pressed on it by the audit log at 05:28:10 05:29:07 05:29:33
+  05:27:28.082 erp_deliver SO-000320: confirmed, reserved 54, deliveries made 1, other answers to the same button 200, buttons pressed on it by the audit log at 05:25:59 05:26:12 05:26:33 05:27:25 05:28:11
+  05:27:28.300 erp_post_movement SM-000535: draft, ledger rows 0
+  05:27:32.212 erp_post_movement SM-000537: draft, ledger rows 0
+  05:27:29.751 erp_confirm_sales_order SO-000392: draft, reserved 0
+  05:27:29.760 erp_confirm_sales_order SO-000393: draft, reserved 0
+  05:27:30.114 erp_confirm_sales_order SO-000396: draft, reserved 0
+  05:27:34.055 erp_post_delivery DL-000252: draft, ledger rows 0
+  05:27:41.614 erp_post_movement SM-000541: draft, ledger rows 0
+  05:27:51.385 erp_confirm_sales_order SO-000411: draft, reserved 0
+  05:27:51.857 erp_post_delivery DL-000254: draft, ledger rows 0, other answers to the same button 500,409,409
+  05:27:55.729 erp_post_receipt PR-000079: draft, ledger rows 0
+  05:28:34.563 erp_post_delivery DL-000263: draft, ledger rows 0
+  05:28:46.616 erp_post_receipt PR-000084: draft, ledger rows 0
+  05:29:19.178 erp_post_delivery DL-000254: draft, ledger rows 0, other answers to the same button 500,409,409
+S: refused 20 | still a draft, nothing written 18 | not a draft 2 | a draft with something written 0
+
+######## round V
+  05:48:24.467 erp_post_delivery DL-000381: draft, ledger rows 0
+  05:48:28.181 erp_post_movement SM-000672: draft, ledger rows 0
+  05:48:29.296 erp_post_movement SM-000673: draft, ledger rows 0
+  05:48:30.447 erp_post_receipt PR-000144: draft, ledger rows 0
+  05:48:32.334 erp_post_movement SM-000674: draft, ledger rows 0
+  05:48:31.602 erp_post_movement SM-000671: draft, ledger rows 0
+  05:48:34.480 erp_post_movement SM-000676: draft, ledger rows 0
+  05:48:34.900 erp_confirm_sales_order SO-000587: draft, reserved 0
+  05:48:35.687 erp_confirm_sales_order SO-000588: draft, reserved 0
+  05:48:34.291 erp_confirm_sales_order SO-000586: draft, reserved 0
+  05:48:34.316 erp_post_delivery DL-000383: draft, ledger rows 0
+  05:48:35.974 erp_deliver SO-000578: confirmed, reserved 12, deliveries made 0, buttons pressed on it by the audit log at 05:48:34 05:49:11
+  05:48:37.615 erp_confirm_sales_order SO-000589: draft, reserved 0
+  05:48:39.017 erp_post_delivery DL-000385: draft, ledger rows 0
+  05:48:39.084 erp_post_movement SM-000677: draft, ledger rows 0
+  05:48:39.193 erp_post_movement SM-000678: draft, ledger rows 0
+  05:48:39.288 erp_post_delivery DL-000386: draft, ledger rows 0
+  05:48:39.592 erp_post_movement SM-000679: draft, ledger rows 0
+  05:48:44.011 erp_post_movement SM-000680: draft, ledger rows 0
+  05:49:54.783 erp_post_movement SM-000687: draft, ledger rows 0
+  05:49:54.926 erp_post_movement SM-000688: draft, ledger rows 0
+  05:49:55.299 erp_post_movement SM-000690: draft, ledger rows 0
+  05:48:47.286 erp_post_movement SM-000683: draft, ledger rows 0
+  05:48:47.015 erp_post_movement SM-000682: draft, ledger rows 0
+  05:50:00.072 erp_confirm_sales_order SO-000604: confirmed, reserved 0, other answers to the same button 200, buttons pressed on it by the audit log at 05:50:43 05:51:52 05:52:39
+  05:50:00.293 erp_confirm_sales_order SO-000606: draft, reserved 0
+  05:50:00.336 erp_confirm_sales_order SO-000608: draft, reserved 0
+  05:50:00.451 erp_confirm_sales_order SO-000609: draft, reserved 0
+  05:50:00.909 erp_confirm_sales_order SO-000611: draft, reserved 0
+  05:50:01.202 erp_confirm_sales_order SO-000612: draft, reserved 0
+  05:50:01.364 erp_post_movement SM-000691: draft, ledger rows 0
+  05:50:03.179 erp_post_delivery DL-000388: draft, ledger rows 0
+  05:50:24.417 erp_post_movement SM-000685: draft, ledger rows 0
+  05:50:14.972 erp_confirm_sales_order SO-000616: draft, reserved 0
+  05:50:24.962 erp_post_receipt PR-000147: draft, ledger rows 0
+  05:50:27.011 erp_confirm_sales_order SO-000617: draft, reserved 0
+  05:50:35.659 erp_confirm_sales_order SO-000622: draft, reserved 0
+  05:50:35.788 erp_confirm_sales_order SO-000624: draft, reserved 0
+  05:50:35.797 erp_confirm_sales_order SO-000623: draft, reserved 0
+  05:50:35.856 erp_confirm_sales_order SO-000625: draft, reserved 0
+  05:50:36.136 erp_confirm_sales_order SO-000626: draft, reserved 0, other answers to the same button 400,400
+  05:50:41.327 erp_confirm_sales_order SO-000629: draft, reserved 0
+  05:50:41.770 erp_confirm_sales_order SO-000631: draft, reserved 0
+  05:50:48.503 erp_post_movement SM-000711: draft, ledger rows 0
+  05:50:48.897 erp_confirm_sales_order SO-000635: draft, reserved 0
+  05:50:56.666 erp_post_movement SM-000721: draft, ledger rows 0
+  05:50:56.722 erp_post_movement SM-000722: posted, ledger rows 1, buttons pressed on it by the audit log at 05:51:43
+  05:51:03.985 erp_deliver SO-000557: confirmed, reserved 54, deliveries made 1, other answers to the same button 200, buttons pressed on it by the audit log at 05:48:01 05:48:15 05:48:38 05:50:59 05:51:44
+  05:50:57.132 erp_post_delivery DL-000394: draft, ledger rows 0
+  05:50:57.681 erp_post_receipt PR-000149: draft, ledger rows 0
+  05:51:00.036 erp_deliver SO-000538: confirmed, reserved 140.58, deliveries made 1, other answers to the same button 200,409, buttons pressed on it by the audit log at 05:47:23 05:47:24 05:47:27 05:51:46
+  05:51:32.203 erp_post_receipt PR-000151: draft, ledger rows 0
+  05:51:33.102 erp_post_receipt PR-000152: draft, ledger rows 0
+  05:51:56.602 erp_post_receipt PR-000156: draft, ledger rows 0
+  05:52:13.153 erp_post_receipt PR-000157: draft, ledger rows 0
+V: refused 55 | still a draft, nothing written 50 | not a draft 5 | a draft with something written 0
+
+######## round A1
+  06:22:02.345 erp_post_delivery DL-000491: draft, ledger rows 0
+  06:22:14.108 erp_post_delivery DL-000494: draft, ledger rows 0
+  06:22:30.106 erp_post_delivery DL-000495: draft, ledger rows 0
+  06:22:31.618 erp_post_receipt PR-000212: draft, ledger rows 0
+  06:22:33.302 erp_post_delivery DL-000497: draft, ledger rows 0
+  06:22:36.929 erp_post_movement SM-000838: draft, ledger rows 0
+  06:22:38.521 erp_confirm_sales_order SO-000824: draft, reserved 0
+  06:22:44.779 erp_post_delivery DL-000499: draft, ledger rows 0
+  06:23:06.210 erp_post_delivery DL-000503: posted, ledger rows 1, other answers to the same button 500, buttons pressed on it by the audit log at 06:23:46 06:25:20 06:26:06, posted at 06:26:06
+  06:23:13.742 erp_post_receipt PR-000213: draft, ledger rows 0
+  06:23:30.161 erp_confirm_sales_order SO-000870: draft, reserved 0
+  06:23:44.712 erp_post_movement SM-000873: draft, ledger rows 0
+  06:23:50.431 erp_deliver SO-000871: confirmed, reserved 0, deliveries made 0, buttons pressed on it by the audit log at 06:23:48 06:24:42
+  06:23:56.140 erp_post_delivery DL-000513: draft, ledger rows 0
+  06:23:56.144 erp_post_movement SM-000879: draft, ledger rows 0
+  06:24:11.095 erp_post_receipt PR-000219: draft, ledger rows 0
+  06:24:27.116 erp_post_receipt PR-000225: draft, ledger rows 0
+  06:24:42.109 erp_post_delivery DL-000503: posted, ledger rows 1, other answers to the same button 500, buttons pressed on it by the audit log at 06:23:46 06:25:20 06:26:06, posted at 06:26:06
+A1: refused 18 | still a draft, nothing written 15 | not a draft 3 | a draft with something written 0
+
+######## round m1
+  09:35:49.148 erp_post_movement SM-000064: draft, ledger rows 0
+  09:36:07.326 erp_post_delivery DL-000042: draft, ledger rows 0
+  09:36:25.035 erp_post_delivery DL-000044: posted, ledger rows 1, other answers to the same button 200, buttons pressed on it by the audit log at 09:37:02 09:38:11, posted at 09:38:11
+  09:36:27.450 erp_post_receipt PR-000009: draft, ledger rows 0
+  09:37:04.294 erp_post_receipt PR-000013: draft, ledger rows 0
+m1: refused 5 | still a draft, nothing written 4 | not a draft 1 | a draft with something written 0
+
+######## round m3
+  09:48:46.734 erp_post_movement SM-000070: draft, ledger rows 0
+  09:49:08.776 erp_post_movement SM-000083: draft, ledger rows 0
+  09:49:09.701 erp_post_delivery DL-000044: draft, ledger rows 0
+  09:49:19.050 erp_post_receipt PR-000008: draft, ledger rows 0
+  09:50:08.867 erp_post_delivery DL-000056: draft, ledger rows 0
+  09:50:14.548 erp_post_receipt PR-000015: draft, ledger rows 0
+  09:50:23.787 erp_post_delivery DL-000063: draft, ledger rows 0
+  09:50:30.207 erp_post_receipt PR-000019: draft, ledger rows 0
+m3: refused 8 | still a draft, nothing written 8 | not a draft 0 | a draft with something written 0
+
+######## round m5
+  09:54:33.954 erp_post_receipt PR-000004: draft, ledger rows 0
+  09:54:39.820 erp_post_delivery DL-000030: draft, ledger rows 0
+  09:54:46.086 erp_post_movement SM-000062: draft, ledger rows 0
+  09:54:59.327 erp_post_delivery DL-000035: draft, ledger rows 0
+  09:55:11.323 erp_post_movement SM-000066: draft, ledger rows 0
+  09:55:12.956 erp_post_receipt PR-000007: draft, ledger rows 0
+  09:55:20.153 erp_post_delivery DL-000037: draft, ledger rows 0
+  09:55:20.160 erp_post_delivery DL-000038: draft, ledger rows 0
+  09:55:30.184 erp_confirm_sales_order SO-000090: draft, reserved 0, other answers to the same button 400,400
+  09:55:34.448 erp_post_delivery DL-000041: draft, ledger rows 0
+  09:55:36.297 erp_confirm_sales_order SO-000097: draft, reserved 0
+  09:55:37.414 erp_post_movement SM-000080: draft, ledger rows 0
+  09:55:56.066 erp_post_delivery DL-000043: draft, ledger rows 0, other answers to the same button 500
+  09:55:59.531 erp_post_receipt PR-000009: draft, ledger rows 0
+  09:56:17.925 erp_post_movement SM-000106: draft, ledger rows 0
+  09:56:24.575 erp_deliver SO-000122: confirmed, reserved 0, deliveries made 0, buttons pressed on it by the audit log at 09:56:22 09:57:02
+  09:56:30.238 erp_post_movement SM-000111: draft, ledger rows 0
+  09:56:35.899 erp_post_delivery DL-000053: draft, ledger rows 0
+  09:56:39.269 erp_post_receipt PR-000013: draft, ledger rows 0
+  09:56:45.918 erp_confirm_sales_order SO-000138: draft, reserved 0
+  09:56:52.331 erp_confirm_sales_order SO-000132: draft, reserved 0
+  09:57:02.878 erp_post_receipt PR-000016: draft, ledger rows 0
+  09:57:02.884 erp_post_receipt PR-000017: draft, ledger rows 0
+  09:57:16.494 erp_deliver SO-000137: confirmed, reserved 5, deliveries made 0, buttons pressed on it by the audit log at 09:57:13 09:57:53
+  09:57:25.128 erp_post_delivery DL-000043: draft, ledger rows 0, other answers to the same button 500
+  09:57:25.197 erp_post_receipt PR-000021: draft, ledger rows 0
+m5: refused 26 | still a draft, nothing written 24 | not a draft 2 | a draft with something written 0
+
+######## refused, and done all the same? From the audit log, all rounds of a database
+   pn erp_post_movement SM-000722 answered 500 INTERNAL_ERROR at 05:51:43.579 but {"status":"posted"} at 05:51:43.079
+pn: 3877 presses, 168 answered with 500 {"INTERNAL_ERROR":168}, 1 of them done all the same
+r_m1: 752 presses, 5 answered with 500 {"INTERNAL_ERROR":5}, 0 of them done all the same
+r_m3: 686 presses, 8 answered with 500 {"INTERNAL_ERROR":8}, 0 of them done all the same
+r_m5: 608 presses, 26 answered with 500 {"INTERNAL_ERROR":26}, 0 of them done all the same
+r_m2: 788 presses, 0 answered with 500 {}, 0 of them done all the same
+r_m6: 681 presses, 0 answered with 500 {}, 0 of them done all the same

@@ -4,7 +4,7 @@ import { ask, bought, buy, change as changeSales, confirm, draftDocument, holds,
 import { beginMaking, change, did, full, issueFor, material, ok, plan, recipe, release, reopen, toMake, without } from './making-bench';
 import type { Material } from './model';
 import { planItem } from './planning-bench';
-import { finish, furnishQuality } from './quality-bench';
+import { decide, finish, furnishQuality, putAside } from './quality-bench';
 import type { PermissionSet } from './roles';
 
 const install = () => model.making.install();
@@ -239,6 +239,17 @@ describe('Make What Is Missing and Request What Is Missing, rules 49 and 128', (
     draft('J', 'A', 3);
     lacks('A', '7');
     lacks('S', '10');
+  });
+
+  it('a draft issue for rework takes what is held, and nothing that is free', () => {
+    holds([['LEG', 10]]);
+    const { hold } = putAside('LEG', 3) as { hold: string };
+    wantsLegs('B', 3, { reserve: 'by hand' });
+    wantsLegs('A', 10, { reserve: 'by hand' });
+    lacks('A', '3');
+    ok(decide(hold, 'Rework', undefined, { order: 'B' }));
+    expect(model.making.issues()).toHaveLength(1);
+    lacks('A', '3');
   });
 
   it('a line on a draft issue that names no material holds all of it for another order, and on the own order goes to the material it would be posted on', () => {

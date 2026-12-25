@@ -1,5 +1,6 @@
 import { devices, expect, test, type Page } from '@playwright/test';
 import { BILL_OF_DESK, runWorkshop } from '../making/workshop';
+import { messagesGone } from './messages';
 import { openAs } from './sign-in';
 
 // The buttons of a work order, pressed on the screen by somebody who has only the permission set *Production*.
@@ -41,7 +42,7 @@ test('Production releases an order, sees what is missing, and what is left to do
   await expect(page.getByText(`${number} is released. This much is not in the stock: LEG 20 (MAIN), GLUE 0.5 (MAIN).`)).toBeVisible();
   // Without loading the page again: the first operation can start.
   await expect(page.getByRole('row').filter({ hasText: '10 · Assemble' }).getByRole('cell', { name: '10 piece' })).toHaveCount(2);
-  await expect(page.getByRole('row').filter({ hasText: 'Screw' }).getByRole('cell', { name: '168 piece' })).toHaveCount(2);
+  await expect(page.getByRole('row').filter({ hasText: 'Screw' }).getByRole('cell', { name: '168 piece' })).toHaveCount(3); // required, reserved and still needed
   await expect(page.getByRole('button', { name: 'Edit', exact: true })).toBeDisabled();
 });
 
@@ -74,6 +75,7 @@ test.describe('on a phone, in Chinese', () => {
     await dates.getByRole('textbox', { name: '计划完工日期' }).fill('2026-11-30');
     await dates.getByRole('button', { name: '保存' }).click();
     await expect(dates.getByText('工单的计划完工日期不能是 2026-11-30，因为计划开工日期是 2026-12-01。')).toBeVisible();
+    await messagesGone(page);
     await dates.getByRole('button', { name: '取消' }).click();
     expect(await statusOf(id)).toBe('released');
 

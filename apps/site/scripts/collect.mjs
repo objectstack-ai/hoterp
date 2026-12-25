@@ -48,7 +48,7 @@ rmSync(join(site, 'public/images'), { recursive: true, force: true });
 cpSync(join(repo, 'docs/images'), join(site, 'public/images'), { recursive: true });
 
 // ── The manual ──────────────────────────────────────────────────────────────
-// erp_stock_master_data.md → chapter "stock", page "master-data"
+// erp_setup_master_data.md → chapter "setup", page "master-data"
 const pageOf = (file) => {
   const [, chapter, page] = /^erp_([a-z0-9]+)_([a-z0-9_]+)\.md$/.exec(file) ?? fail(`src/docs/${file}: expected a name like erp_stock_counting.md`);
   return { chapter, page: page.replaceAll('_', '-') };
@@ -144,6 +144,7 @@ const pair = (path, english, beside, noticed = false) => {
   publish(path, english, chinese && warn(chinese, noticed && chineseNotice));
 };
 
+// ⚠️ The sections named here stand in scripts/check-chinese-pages.sh too, which asks for the Chinese of a changed one.
 page('start', 'try', 'Try the Demo Company', 'Start HotERP on your own computer, with a furniture maker’s stock in it.', section('Try it'));
 page('run', 'install', 'Install', 'Run HotERP for your company with Docker and PostgreSQL.', quoted + section('Install it for your company'));
 if (/<(p|img)[ >]/.test(pictures(section('What works today')))) fail('README.md, "What works today": HTML that the site would leave out');
@@ -173,11 +174,11 @@ const templatesOf = (file) =>
     (all, [, heading, csv]) => (heading ? { ...all, heading } : { ...all, files: [...all.files, { heading: all.heading, csv }] }),
     { files: [] },
   ).files;
-const templates = templatesOf('src/docs/erp_stock_import.md');
-const chineseTemplates = templatesOf('src/docs/erp_stock_import.zh-Hans.md');
+const templates = templatesOf('src/docs/erp_setup_import.md');
+const chineseTemplates = templatesOf('src/docs/erp_setup_import.zh-Hans.md');
 if (templates.length !== chineseTemplates.length || templates.some(({ csv }, i) => csv !== chineseTemplates[i].csv))
-  fail('src/docs/erp_stock_import.zh-Hans.md: its templates are not those of the English page');
-if (templates.length < 7) fail(`src/docs/erp_stock_import.md: ${templates.length} templates found, at least 7 expected`);
+  fail('src/docs/erp_setup_import.zh-Hans.md: its templates are not those of the English page');
+if (templates.length < 7) fail(`src/docs/erp_setup_import.md: ${templates.length} templates found, at least 7 expected`);
 for (const { heading, csv } of templates) writeFileSync(join(site, `public/templates/${slug(heading)}.csv`), `\ufeff${csv.replaceAll('\n', '\r\n')}`);
 const downloads = (file, header, how) =>
   readFileSync(join(site, file), 'utf8').replace(
@@ -186,8 +187,8 @@ const downloads = (file, header, how) =>
   );
 publish(
   '(start)/templates.md',
-  downloads('content/templates.md', '| Download | How to fill it in |', (heading) => `[${heading}](/docs/stock/import#${slug(heading)})`),
-  downloads('content/templates.zh-Hans.md', '| 下载 | 怎样填写 |', (_, heading) => `[${heading}](/zh/docs/stock/import#${slug(heading)})`),
+  downloads('content/templates.md', '| Download | How to fill it in |', (heading) => `[${heading}](/docs/setup/import#${slug(heading)})`),
+  downloads('content/templates.zh-Hans.md', '| 下载 | 怎样填写 |', (_, heading) => `[${heading}](/zh/docs/setup/import#${slug(heading)})`),
 );
 // The areas of the documentation. Each is a tab, and the menu at the left shows the pages of one area only. The name in brackets is not in the address.
 const areas = {

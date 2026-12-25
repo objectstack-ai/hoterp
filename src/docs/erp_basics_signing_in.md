@@ -1,7 +1,7 @@
 ---
 title: Signing In
 description: Your first sign-in, your password, the language, and how to sign out.
-order: 0
+order: 2
 ---
 
 # Signing In
@@ -19,7 +19,7 @@ was entered, and a password for the first time.
 You arrive at the start page. Press **HotERP** there. To come straight to HotERP next time, press your name at the bottom left, open **Account
 Settings › Preferences** and choose **The app I used last** under *Where you start after signing in*.
 
-If the menu is empty or an entry is missing, you do not hold the position for it yet: see [Who May Do What](./erp_stock_roles.md).
+If the menu is empty or an entry is missing, you do not hold the position for it yet: see [Who May Do What](./erp_setup_roles.md).
 
 ## Changing Your Password
 

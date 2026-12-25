@@ -1,7 +1,7 @@
 ---
 title: Ordering What Runs Low
 description: How orders count when something runs low, and how to order it.
-order: 5
+order: 9
 ---
 
 # Ordering What Runs Low
@@ -13,7 +13,7 @@ there Purchasing makes the purchase orders with one button. Whoever does not ord
 
 **Projected** is what will be there in the end:
 
-> what can be used now **+** what is still to come from suppliers **+** what is requested and not ordered yet **−** what is still to go to customers
+> what can be used now **+** what waits for inspection **+** what is still to come from suppliers **+** what is requested and not ordered yet **−** what is still to go to customers
 
 An item is low when *Projected* is below the minimum, and **Suggested** is what is missing up to the target.
 
@@ -29,6 +29,8 @@ An item is low when *Projected* is below the minimum, and **Suggested** is what 
 - **A request counts from Submit on**, until it is ordered. From then on the order counts in its place. A line without an item or a warehouse does not
   count.
 - **Each warehouse counts for itself.** What is on order for the shop does not help the workshop.
+- **What waits for inspection counts**, because most of it turns out to be good. **What is held does not**, nor does a batch that is blocked or has expired. The column **Held** says when that is why
+  something runs low: decide about these goods before you order more.
 - *Projected* can be below zero: then more is sold than is there and on order.
 
 The numbers in the list are those of the last check at the full hour.
@@ -58,6 +60,7 @@ Of many items it names the first twenty and how many more there are, for example
 |---|---|
 | **Drafts already ask for it** | Another draft has enough of it: a purchase order that was never confirmed, a line added to one that was reopened, or a request that is not submitted. Its number is shown: confirm or submit it, or delete it (of a reopened order, the added line) and press **Order** again. If a draft has a part, only the rest is ordered. |
 | **No active preferred supplier** | Press **Order** again and choose a supplier. To have it filled in from now on, enter the **Preferred Supplier** on the item. |
+| **Planned by need** | The plan says what to order of it: see [How an Item Is Planned](./erp_planning_items.md). |
 | **Not low** | Enough is there or on order by now. An inactive item or warehouse is never low. |
 
 When two people press **Order** for the same items at the same moment, one draft is made, and the other person is told its number.

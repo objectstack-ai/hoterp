@@ -1,6 +1,6 @@
 import { defineStack } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
-import hoterp from '../../../objectstack.config';
+import hoterp from '../../kit/hoterp';
 import { ShareOutFreeStock } from '../../../src/jobs/share-out-free-stock.job';
 import { POSTING_REFUSALS } from '../../../src/posting/posting';
 import { refusals } from '../../../src/posting/refusals';
