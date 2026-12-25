@@ -74,6 +74,7 @@ export const QUALITY_REFUSALS = {
     },
   },
 
+  HOLD_REASON_MISSING: { message: '请从列表中选择原因。' },
   HOLD_CLOSED: {
     message: '{{hold}} 已没有剩余货物，全部都已处理。',
     reasons: { cancelled: { message: '{{hold}} 已取消，因为货物的来源单据已冲销。' } },

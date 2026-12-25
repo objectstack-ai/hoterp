@@ -1,3 +1,4 @@
+import { F } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 import { goodsQuantity } from './quality-fields.js';
 
@@ -12,9 +13,11 @@ export const HoldDecision = ObjectSchema.create({
   sharingModel: 'public_read',
   ownership: 'none',
   enable: { activities: false, feeds: false },
-  nameField: 'decision',
+  nameField: 'name',
   highlightFields: ['hold', 'decided_on', 'decision', 'quantity', 'decided_by', 'document_number', 'taken_back'],
   fields: {
+    // A phone writes the name as it is stored, so the decision itself is no name.
+    name: { type: 'formula', label: 'Name', returnType: 'text', expression: F`record.hold.hold_number + ' · ' + record.decided_by.name` },
     hold: {
       type: 'lookup',
       label: 'Held Goods',

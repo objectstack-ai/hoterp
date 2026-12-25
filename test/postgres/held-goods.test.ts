@@ -113,6 +113,22 @@ describe('Held goods with several people at once', () => {
     }
   }, 120_000);
 
+  it('a receipt is reversed while eight people split its inspection: every part is cancelled, and nothing waits', async () => {
+    for (let round = 0; round < 6; round++) {
+      const item = await newItem();
+      const receipt = await room.receipt(item, 100);
+      const [{ id }] = await room.inspections({ source_record: receipt.id });
+      const [reversed, ...split] = await Promise.all([reverse(receipt.id), ...deciders.slice(0, 8).map((by) => room.split(id, 10, by))]);
+      expect(reversed.ok, reversed.message).toBe(true);
+      const { ok: parts = 0, INSPECTION_CLOSED: _, DOCUMENT_BUSY: __, ...others } = outcomes(split);
+      expect(others).toEqual({});
+      const inspections = await room.inspections({ source_record: receipt.id });
+      expect(inspections).toHaveLength(1 + parts);
+      expect(inspections.every(({ status }) => status === 'cancelled')).toBe(true);
+      expect(await stock(item)).toEqual({ on_hand: 0, waiting: 0, held: 0, usable: 0 });
+    }
+  }, 120_000);
+
   it('a receipt is reversed while some of its held goods are scrapped: one of the two is refused', async () => {
     for (let round = 0; round < 10; round++) {
       const { item, receipt, hold } = await inspected(10, 4);

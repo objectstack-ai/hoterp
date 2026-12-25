@@ -32,8 +32,11 @@ for (const [screen, use, isMobile] of [['a desktop', {}, false], ['a phone', iPh
     };
     /** On a phone a message covers the buttons of a dialog until it is closed or some seconds are over. */
     const closeMessages = async (page: Page) => {
-      for (const message of (await page.getByRole('button', { name: 'Close toast' }).all()).reverse()) await message.click();
-      await expect(page.getByRole('button', { name: 'Close toast' })).toHaveCount(0);
+      const close = page.locator('[data-sonner-toast] [data-close-button]'); // behind a dialog it has no role
+      await expect(async () => {
+        if (await close.count()) await close.last().click({ timeout: 1000 });
+        expect(await close.count()).toBe(0);
+      }).toPass();
     };
     const shot = (page: Page, name: string) => (process.env.SHOTS ? page.screenshot({ path: `${process.env.SHOTS}/${isMobile ? 'phone' : 'desk'}-${name}.png` }) : undefined);
     const inspected = async (item: string, rejected: number) => {
@@ -106,7 +109,8 @@ for (const [screen, use, isMobile] of [['a desktop', {}, false], ['a phone', iPh
       expect(await room.heldAs(hold)).toMatchObject({ status: 'decided', left: 0, not_ok: 6 });
       // Nothing is left to decide, and the page says what was.
       await expect(page.getByRole('button', { name: 'Good after All', exact: true })).toBeHidden();
-      await expect(page.getByText('For the back of a desk').first()).toBeAttached();
+      await page.getByRole('tab', { name: /^Decisions/ }).click();
+      await expect(page.getByText('Use as Is').first()).toBeVisible();
       await shot(page, 'decided');
     });
 
@@ -116,8 +120,6 @@ for (const [screen, use, isMobile] of [['a desktop', {}, false], ['a phone', iPh
       const { hold } = await room.finishedOf(receipt.lines[0], 4);
       await openAs(page, room.app, room.users.qualityManager, `erp_hold/record/${hold}`);
       const back = await press(page, 'Return to Supplier');
-      await expect(back.getByText('A Replacement Is Wanted')).toBeVisible();
-      await expect(back.getByText('Supplier', { exact: true })).toBeHidden();
       await back.getByRole('checkbox', { name: 'A Replacement Is Wanted' }).or(back.getByRole('switch', { name: 'A Replacement Is Wanted' })).first().click();
       await shot(page, 'back-dialog');
       await back.getByRole('button', { name: 'Decide' }).click();
@@ -131,11 +133,10 @@ for (const [screen, use, isMobile] of [['a desktop', {}, false], ['a phone', iPh
       const byHand = (await room.hold('LEG', 2)).data.id;
       await page.goto(`${room.app.origin}/_console/apps/app.objectstack.hoterp/erp_hold/record/${byHand}`);
       const other = await press(page, 'Return to Supplier');
-      await expect(other.getByText('Supplier', { exact: true })).toBeVisible();
-      await expect(other.getByText('A Replacement Is Wanted')).toBeHidden();
       await other.getByRole('button', { name: 'Decide' }).click();
-      await shot(page, 'no-supplier');
-      await other.getByRole('combobox', { name: 'Supplier' }).click();
+      await expect(other.getByText(/^Choose the supplier who gets the goods back, because HG-\d+ names none\.$/)).toBeVisible();
+      await closeMessages(page);
+      await other.getByRole('button', { name: 'Supplier', exact: true }).click();
       await page.getByRole('option', { name: /Board Mill/ }).or(page.getByRole('row', { name: /Board Mill/ })).first().click();
       await other.getByRole('button', { name: 'Decide' }).click();
       await expect(page).toHaveURL(/\/erp_stock_movement\/record\//);

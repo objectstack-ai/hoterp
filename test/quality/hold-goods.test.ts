@@ -28,6 +28,12 @@ describe('Hold Goods', () => {
     expect(await room.at('LEG')).toMatchObject({ on_hand: 50, held: 6 });
   });
 
+  it('needs a reason', async () => {
+    await room.receive('MAIN', [{ item: 'LEG', quantity: 5 }]);
+    for (const reason of [undefined, 'bad_luck', '']) expect(await room.hold('LEG', 1, { reason }), String(reason)).toMatchObject({ ok: false, status: 400 });
+    expect(await room.at('LEG')).toMatchObject({ on_hand: 5, held: 0 });
+  });
+
   it('leaves less than is reserved, and says so (EX-06-130)', async () => {
     await room.receive('MAIN', [{ item: 'DESK', quantity: 10 }]);
     const { line } = await room.sold(9);

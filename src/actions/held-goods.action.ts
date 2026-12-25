@@ -60,7 +60,7 @@ export const HoldGoods = defineAction({
   submitText: 'Hold',
   params: [
     { name: 'quantity', label: 'Quantity', type: 'number', required: true, helpText: 'In the base unit, and no more than is usable here.' },
-    heldAs('reason'),
+    { ...heldAs('reason'), required: true },
     heldAs('what_is_wrong'),
     { ...heldAs('pictures'), helpText: 'Take some or choose some, if they help.' },
   ],
@@ -75,7 +75,7 @@ export const HoldGoods = defineAction({
     description:
       'Puts goods aside that are not OK: nobody can use them until a quality manager has decided about them. It is called on a row of what is on hand, which is one item in one warehouse and batch, and takes no more than is usable there. When it answers `reserved_beyond_stock`, more is reserved for orders there now than can be used.',
   },
-  refusals: refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'QUANTITY_NOT_POSSIBLE', 'PICTURE_NOT_FOUND', ...POSTING_REFUSALS),
+  refusals: refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'QUANTITY_NOT_POSSIBLE', 'PICTURE_NOT_FOUND', 'HOLD_REASON_MISSING', ...POSTING_REFUSALS),
   body: postingBody(ASKED + PICTURES_ASKED + HOLDING + BEYOND_STOCK + HOLD_GOODS),
 });
 
@@ -295,30 +295,20 @@ export const HeldGoodsScrap = defineAction({
   ...decision,
 });
 
-/** Whether an order can be open again by them. What a parameter shows does not know the record, only what the dialog reads (`preflight`). */
-const RECEIVED = "(has(preflight.source_object) && preflight.source_object == 'erp_purchase_receipt')";
-
 export const HeldGoodsReturnToSupplier = defineAction({
   name: 'erp_held_goods_return_to_supplier',
   label: 'Return to Supplier',
   icon: 'undo-2',
   order: 5,
   description: 'Makes a draft. The goods are held until it is posted.',
-  preflight: {
-    read: { url: '/api/v1/data/erp_hold/${ctx.recordId}' },
-    path: 'record',
-    fields: [{ path: 'left_quantity', label: 'Left', format: 'text' }, { path: 'source_document_number', label: 'Came With', format: 'text' }],
-  },
   params: [
     { ...quantity, helpText: 'In the base unit. Leave empty for all that is left and not on a draft yet.' },
+    // A parameter cannot be shown or hidden by what the record says, so each says what it is for.
     {
-      name: 'supplier', label: 'Supplier', type: 'lookup', reference: 'erp_supplier', helpText: 'Leave empty for the supplier they came from.',
-      visible: P`!${RECEIVED}`,
+      name: 'supplier', label: 'Supplier', type: 'lookup', reference: 'erp_supplier',
+      helpText: 'Leave empty for the supplier they came from. Goods that came for a purchase order always go back to the supplier of the order.',
     },
-    {
-      name: 'replacement', label: 'A Replacement Is Wanted', type: 'boolean', defaultValue: false, helpText: 'The goods are open on the order again.',
-      visible: P`${RECEIVED}`,
-    },
+    { name: 'replacement', label: 'A Replacement Is Wanted', type: 'boolean', defaultValue: false, helpText: 'Only for goods that came for a purchase order: they are open on the order again.' },
     note,
   ],
   successMessage: '{{ result.document_number }} is a draft.',

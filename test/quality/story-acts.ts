@@ -10,7 +10,7 @@ import { refusedWith, type Acts, type Quality, type Stage } from '../movements/s
 import { NOT_THEIRS } from '../orders/storyteller';
 
 /** Who does what in a story, and who that is in the second calculation. */
-const ROLES: Record<QualityWho, Role> = { inspector: 'inspector', 'quality manager': 'qualityManager', clerk: 'clerk', manager: 'manager', 'shop floor': 'shopFloor', employee: 'employee' };
+export const ROLES: Record<QualityWho, Role> = { inspector: 'inspector', 'quality manager': 'qualityManager', clerk: 'clerk', manager: 'manager', 'shop floor': 'shopFloor', employee: 'employee' };
 const NAMES: Partial<Record<Role, string>> = { inspector: 'IN1', qualityManager: 'QM', clerk: 'CL', manager: 'KEEP', shopFloor: 'SF', employee: 'EM' };
 
 /** Of the story that is told now: the users by what the second calculation calls them, and where the app has its plans, inspections and holds. */
@@ -18,8 +18,9 @@ const people = new Map<string, string>();
 const plans = new Map<string, string>();
 const inspections = new Map<string, string>();
 const holds = new Map<string, string>();
-/** The id of an inspection or a hold of the story, for the acts of another card. */
-export const inspectionIdOf = (name: string) => inspections.get(name)!;
+/** What the app has of the story, for the acts of another card. */
+export const planIdOf = (name: string) => plans.get(name)!;
+export const inspectionNameOf = (id: string) => [...inspections].find(([, own]) => own === id)?.[0];
 export const holdIdOf = (name: string) => holds.get(name)!;
 export const nameOfPerson = (user: unknown) => (user == null ? null : [...people].find(([, id]) => id === user)![0]);
 

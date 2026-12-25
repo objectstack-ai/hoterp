@@ -115,6 +115,7 @@ export const QUALITY_REFUSALS = {
   },
 
   // 212, 213: decisions about held goods
+  HOLD_REASON_MISSING: { message: 'Choose the reason from the list.', status: 400 },
   HOLD_CLOSED: {
     message: 'Nothing is left on {{hold}}. Everything on it has been decided.',
     status: 409,
