@@ -15,7 +15,7 @@ import { COST_STEPS, costTellers, playCosts, type CostKind, type CostStep } from
 import { CORRECTIONS, createModel, type Again, type Answer, type Day, type Item, type Model, type Movement, type MovementLine, type ReorderLevel } from './model';
 import { madeBatches, madeItems, makingTellers, playMaking, workshop, type MakingKind, type MakingStep, type Workshop } from './making-story';
 import { books, MONEY_STEPS, moneyTellers, office, playMoney, type MoneyKind, type MoneyStep, type Office, type Rates } from './money-story';
-import { laboratory, playQuality, QUALITY_STEPS, qualityTellers, type Laboratory, type QualityKind, type QualityStep } from './quality-story';
+import { isOn, laboratory, playQuality, QUALITY_STEPS, qualityTellers, type Laboratory, type QualityStep, type QualitySwitches } from './quality-story';
 import { isRequest, playRequest, requestTellers, type RequestStep } from './request-story';
 import { market, playTrade, tradeTellers, type Market, type TradeKind, type TradeStep } from './trade-story';
 
@@ -242,7 +242,7 @@ export interface StoryOptions {
   /** The rest of part 4B: what is missing is made, and requested for work orders. It needs `workOrderReservations`, and sees what there is of `trade` and `requests`. */
   makeMissing?: boolean;
   /** Stage 6, inspection, in the same way. With `making` pieces are inspected too. */
-  quality?: boolean | Partial<Record<QualityKind, boolean>>;
+  quality?: QualitySwitches;
 }
 
 /** Numbers from 0 to 1 that depend on the seed alone (mulberry32). */
@@ -301,9 +301,9 @@ export function story(options: StoryOptions): AnyStep[] {
   const model = createModel({ now, billing: money !== false || costs !== false, costs: costs !== false, workOrderReservations });
   settle(model, places);
 
-  /** Adds the step, or leaves it out when it is refused and refusals are switched off. */
   /** Rule 213 for returns, which a story with `quality` tells of when it is asked to. */
-  const fromHolds = quality === true || (quality !== false && quality['back from a hold'] === true);
+  const fromHolds = isOn(quality, 'back from a hold');
+  /** Adds the step, or leaves it out when it is refused and refusals are switched off. */
   const tell = (step: AnyStep): Answer => {
     const answer = play(model, step, moments, places);
     if (answer.ok || (on('refusals') && (fromHolds || !(answer.broughtBack || answer.fromItsHold)))) {
@@ -714,9 +714,8 @@ export function story(options: StoryOptions): AnyStep[] {
     }));
   }
   if (quality) {
-    const switches = quality === true ? {} : quality;
     tellers.push(...qualityTellers({
-      model, tell, between, chance, pick, slip, on, does: (kind) => (kind === 'back from a hold' ? fromHolds : switches[kind] !== false), newId, today: () => day, decimal, inSteps,
+      model, tell, between, chance, pick, slip, on, does: (kind) => isOn(quality, kind), requests, newId, today: () => day, decimal, inSteps,
       items: places.items.filter((item) => on('batches') || !item.batches), batches: on('batches') ? places.batches : [],
       suppliers: places.market?.suppliers.filter(({ active }) => active !== false).map(({ code }) => code) ?? [], wasPosted: (movement) => void posted.push(movement),
     }));

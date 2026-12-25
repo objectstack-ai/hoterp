@@ -11,7 +11,7 @@
 import { formatDecimal, parseDecimal, PLACES } from './decimal';
 import { ADMINISTRATOR, may, type Act, type PermissionSet } from './roles';
 import {
-  compare, keyOf, refuse, type Again, type Batch, type Broken, type Change, type Day, type Decimal, type Done, type ForRef, type ReceivedWork, type Releases, type Reserver,
+  compare, keyOf, refuse, type Again, type Batch, type Broken, type Change, type Day, type Decimal, type Done, type ForRef, type ReceivedBy, type ReceivedWork, type Releases, type Reserver,
   type Stock, type Waiting,
 } from './stock';
 
@@ -207,7 +207,7 @@ interface StoredReport {
   status: Status; reverses?: string;
   at?: number;
   /** Rule 276: a receipt made it, which brings the product into its own warehouse. */
-  received?: { warehouse: string };
+  received?: ReceivedBy;
   /** Once it is posted: the pieces in whole hundred-thousandths and what it took of each material line. */
   posted: { good: bigint; scrapped: bigint; minutes: number; takes: { material: number; quantity: bigint }[]; into: string | null } | null;
 }
@@ -1355,7 +1355,7 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
     const postedAt = stock.write(id, changes, (moved) => stock.orders.protect(moved, { own, cameFor: together(order, report.posted!.takes) }));
     if (batch?.dated) put(batches, keyOf(order.product, batch.number), batch.dated);
     reserveMade(order, changes);
-    const pieces = { report: id, order: order.id, operation: report.operation, item: order.product, batch: batch?.number ?? null, quantity: good };
+    const pieces = { report: id, order: order.id, operation: report.operation, item: order.product, batch: batch?.number ?? null, quantity: good, supplier: report.received?.supplier ?? null };
     const inspections = plan === null ? [] : [stock.quality.inspectPieces({ ...pieces, plan })];
     return { ...stock.told(stock.markLate(changes, postedAt, date), inspections), ...(batch?.replaced === undefined ? {} : { replacedExpiry: batch.replaced }) };
   };
@@ -1527,10 +1527,10 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
       return { line, number, service, supplier, status: order.status, to: order.to };
     },
     numberOf: ({ order, line }: { order: string; line: number }) => orders.get(order)?.operations.find((one) => one.line === line)?.number ?? null,
-    report: ({ id, order, operation, date, warehouse, good, scrapped, reason, batch, anyway = false }: ReceivedWork) => {
+    report: ({ id, order, operation, date, received, good, scrapped, reason, batch, anyway = false }: ReceivedWork) => {
       onRefusal(() => void reports.delete(id));
       reports.set(id, {
-        id, order, operation, date, good: formatDecimal(good), scrapped: formatDecimal(scrapped), reason, minutes: 0, batch, anyway, received: { warehouse },
+        id, order, operation, date, good: formatDecimal(good), scrapped: formatDecimal(scrapped), reason, minutes: 0, batch, anyway, received,
         startedAt: null, person: null, status: 'draft', posted: null,
       });
       return putReport(id);
