@@ -33,7 +33,7 @@ export interface Moving {
   writeOrderLines(object: `${OrderObject}_line`, moved: MovedOrderLine[]): Promise<void>;
   /**
    * The goods that were bought for a sales order line, each with that line as it is now: of the same item, and moved in its warehouse. What has
-   * expired is not among them, because it is neither reserved nor given back. `salesLines` are the lines that the purchase order lines name.
+   * expired or is blocked is not among them, because it is neither reserved nor given back (rule 215 of docs/stages/06-quality/design.md). `salesLines` are the lines that the purchase order lines name.
    */
   boughtFor(goods: Goods[], salesLines: Map<string, OrderLine>, warehouse: string, today: string): BoughtFor[];
   /** Rule 45: the places of these goods, which who reserves has to hold. For `createMissingBalances` and `postRows`. */
@@ -140,8 +140,8 @@ const writeOrderLines = async (object, moved) => {
 const boughtFor = (goods, salesLines, warehouse, today) => goods.flatMap((some) => {
   const sales_line = salesLines.get(some.order_line.sales_order_line);
   if (!sales_line || sales_line.item !== some.order_line.item || sales_line.warehouse !== warehouse) return [];
-  const expires_on = some.batch && some.batch.expires_on;
-  return expires_on && String(expires_on).slice(0, 10) < today ? [] : [{ ...some, sales_line }];
+  const { expires_on, blocked_since } = some.batch || {};
+  return blocked_since || (expires_on && String(expires_on).slice(0, 10) < today) ? [] : [{ ...some, sales_line }];
 });
 const locksOf = (goods, warehouse) =>
   goods.filter(({ order_line }) => order_line.sales_order_line).map(({ order_line: { item, base_unit } }) => ({ item, warehouse, unit: base_unit }));

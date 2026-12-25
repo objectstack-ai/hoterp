@@ -18,6 +18,8 @@ export interface Reserved {
    * not blocked (rule 204 of docs/stages/06-quality/design.md).
    */
   usableIn(places: Place[], today: string): Promise<Map<string, number>>;
+  /** The same sums by themselves, of the same batches: on hand, and what of it waits for inspection and is held. */
+  goodStockIn(places: Place[], today: string): Promise<Map<string, { on_hand: number; waiting: number; held: number }>>;
   /** Every place of which something is reserved, with how much: `reservedIn` for whoever does not know the places. `where` narrows the lines. */
   reservedPlaces(where?: Record<string, unknown>): Promise<(Place & { reserved: number })[]>;
   /**
@@ -48,12 +50,13 @@ export interface Release extends Place {
 }
 
 /**
- * `reservedIn`, `usableIn` and `reservedPlaces` by themselves, for a body that only reads: what refuses a posting would have to be declared there too. It
+ * `reservedIn`, `usableIn`, `goodStockIn` and `reservedPlaces` by themselves, for a body that only reads: what refuses a posting would have to be declared there too. It
  * goes behind `QUANTITIES` and needs `inChunks`.
  */
 export const SUMS_BY_PLACE = `
 const placeOf = (row) => row.item + '|' + row.warehouse;
-const sumByPlace = async (object, field, unit, places, where, less = []) => {
+/** Several sums of the rows of each place, in the order of the fields. */
+const sumsByPlace = async (object, fields, unit, places, where) => {
   // As many at a time as the hourly check reads levels: each of its sums is one query for them, and with 100 it took a fifth longer.
   const wanted = new Set(places.map(placeOf));
   const sums = new Map();
@@ -62,17 +65,19 @@ const sumByPlace = async (object, field, unit, places, where, less = []) => {
     const rows = await ctx.api.object(object).aggregate({
       where: { item: oneOf(some.map(({ item }) => item)), warehouse: oneOf(some.map(({ warehouse }) => warehouse)), ...where },
       groupBy: ['item', 'warehouse', unit], // one unit for each item; the platform adds no quantities without it
-      aggregations: [{ function: 'sum', field, alias: 'sum' }, ...less.map((name) => ({ function: 'sum', field: name, alias: 'less_' + name }))],
+      aggregations: fields.map((field) => ({ function: 'sum', field, alias: 'sum_' + field })),
     });
-    for (const row of rows) if (wanted.has(placeOf(row))) sums.set(placeOf(row), less.reduce((sum, name) => sum - whole(row['less_' + name] || 0), whole(row.sum)));
+    for (const row of rows) if (wanted.has(placeOf(row))) sums.set(placeOf(row), fields.map((field) => whole(row['sum_' + field] || 0)));
   }
   return sums;
 };
+const sumByPlace = async (object, field, unit, places, where) => new Map([...(await sumsByPlace(object, [field], unit, places, where))].map(([place, [sum]]) => [place, sum]));
 const reservedIn = (places) => sumByPlace('erp_sales_order_line', 'reserved_quantity', 'base_unit', places, { reserved_quantity: { $gt: 0 } });
-const usableIn = (places, today) => sumByPlace('erp_stock_balance', 'on_hand', 'unit', places, {
+const goodStockIn = async (places, today) => new Map([...(await sumsByPlace('erp_stock_balance', ['on_hand', 'waiting', 'held'], 'unit', places, {
   on_hand: { $gt: 0 },
   $or: [{ batch: null }, { batch: { blocked_since: null, expires_on: null } }, { batch: { blocked_since: null, expires_on: { $gte: today } } }],
-}, ['waiting', 'held']);
+}))].map(([place, [on_hand, waiting, held]]) => [place, { on_hand, waiting, held }]));
+const usableIn = async (places, today) => new Map([...(await goodStockIn(places, today))].map(([place, { on_hand, waiting, held }]) => [place, on_hand - waiting - held]));
 const reservedPlaces = async (where = {}) => (await ctx.api.object('erp_sales_order_line').aggregate({
   where: { reserved_quantity: { $gt: 0 }, ...where },
   groupBy: ['item', 'warehouse', 'base_unit'],
