@@ -46,7 +46,7 @@ describe('Stories of bills and payments come out as the second calculation has t
     const bills = new Map<string, { id: string; side: Side }>();
     const payments = new Map<string, { id: string; side: Side }>();
     const { rows, press, write, idOf } = office;
-    const { act: pay, same, matches } = paying(office, () => bills, () => orders, payments);
+    const { act: pay, same } = paying(office, () => bills, () => orders, payments);
 
     const saveOrders = async () => {
       for (const name of model.orders()) {
@@ -86,11 +86,13 @@ describe('Stories of bills and payments come out as the second calculation has t
           } as Parameters<AccountsOffice['draftSalesBill']>[0]);
           await write(bill, { id, bill_number: step.bill });
           bills.set(step.bill, { id, side });
-          const answer = await press(bill, side === 'sales' ? 'probe_post_bill' : 'probe_post_purchase_bill', id, 'accountsManager');
-          // A credit is matched with the bills it names as it is posted, which the probe does not know.
-          if (kind === 'credit') for (const { items } of model.money.matches().filter((match) => !matches.has(match.number) && match.items.includes(step.bill)))
-            expect(await pay({ do: 'match', items, by: 'accounts' })).toMatchObject({ ok: true });
-          return answer;
+          // A credit is matched with the bills it names, for the amounts of its lines (rule 58). The probe is told with how much.
+          const against: Record<string, number> = {};
+          if (kind === 'credit') for (const { items, amount } of model.money.matches().filter((match) => match.items.includes(step.bill))) {
+            const [{ id: other }] = await rows(`erp_${SIDES[side].item}`, { source_record: bills.get(items.find((one) => one !== step.bill)!)!.id });
+            against[other] = Math.abs(Number(amount));
+          }
+          return press(bill, side === 'sales' ? 'probe_post_bill' : 'probe_post_purchase_bill', id, 'accountsManager', { against: JSON.stringify(against) });
         }
         case 'reverse money bill': {
           const known = bills.get(step.bill);

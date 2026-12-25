@@ -139,5 +139,5 @@ export const paying = ({ call, rows, idOf, codeOf }: Room, bills: () => Named, o
       matches.set(match, { side: found.side, ids: [...(matches.get(match)?.ids ?? []), found.id] });
     }
   };
-  return { act, same, matches };
+  return { act, same };
 };
