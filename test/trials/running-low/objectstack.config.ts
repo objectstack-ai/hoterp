@@ -1,6 +1,6 @@
 import { defineStack } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
-import hoterp from '../../../objectstack.config';
+import hoterp from '../../kit/hoterp';
 
 const { source } = hoterp.jobs!.find(({ name }) => name === 'erp_check_reorder_levels')!.body as { source: string };
 

@@ -4,6 +4,7 @@ import { defineConfig } from 'vitest/config';
 // The settings are those of vitest.postgres.config.ts, with more time for each test.
 export default defineConfig({
   test: {
+    globalSetup: './test/kit/build-scripts.ts',
     include: ['test/trials/**/*.test.ts'],
     hookTimeout: 180_000,
     testTimeout: 180_000,

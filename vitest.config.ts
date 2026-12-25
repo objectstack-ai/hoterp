@@ -5,6 +5,7 @@ import { configDefaults, defineConfig } from 'vitest/config';
 // differ from vitest's defaults.
 export default defineConfig({
   test: {
+    globalSetup: './test/kit/build-scripts.ts',
     // These need a PostgreSQL server and have commands of their own: `pnpm test:postgres`, `pnpm test:browser`, `pnpm test:trials`.
     // In docs/ there are none: a pull request that changes only documents runs no tests (.github/workflows/ci.yml).
     exclude: [...configDefaults.exclude, 'docs/**', 'test/postgres/**', 'test/browser/**', 'test/trials/**'],
