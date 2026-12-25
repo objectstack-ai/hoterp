@@ -35,8 +35,7 @@ const front = (text, from) => /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(text) ?? 
 
 // ── Two languages ───────────────────────────────────────────────────────────
 // Every page is there in both, so that a reader stays in their language and the switch between them always leads somewhere.
-const ENGLISH_ONLY = '> 这一页还没有中文，以下是英文。\n\n';
-/** The address of a page that exists in English → its Chinese text or undefined. The Chinese tree is written at the end, when all pages are known. */
+/** The path of a page → its English text, and its Chinese one if there is one. The Chinese tree is written at the end, when all pages are known. */
 const written = new Map();
 const publish = (path, english, chinese) => {
   write(`docs/${path}`, english);
@@ -133,10 +132,13 @@ const quoted = notice && `> ${notice}\n\n`;
 // The Chinese pages take it from the Chinese home page, which stops the build when the English has changed.
 const plain = notice.replaceAll('**', '');
 const chineseNotice = readFileSync(join(site, 'lib/home/zh.tsx'), 'utf8').split(`${JSON.stringify(plain)}:`)[1]?.match(/^\s*'([^']+)'/)?.[1];
-if (notice && !chineseNotice) fail(`apps/site/lib/home/zh.tsx, COLLECTED, has no words for the quotation at the top of README.md:\n${plain}`);
+if (notice && !chineseNotice)
+  fail(`apps/site/lib/home/zh.tsx, COLLECTED, has no words for the quotation at the top of README.md. Its key stands in double quotes:\n${plain}`);
 const warn = (text, words) => (words ? text.replace(/^---\n[\s\S]*?\n---\n\n/, (head) => `${head}> ${words}\n\n`) : text);
 /** A page of the site beside its Chinese one, if there is one. */
+const besides = new Set();
 const pair = (path, english, beside, noticed = false) => {
+  besides.add(beside);
   const chinese = existsSync(join(site, beside)) ? readFileSync(join(site, beside), 'utf8') : undefined;
   publish(path, english, chinese && warn(chinese, noticed && chineseNotice));
 };
@@ -200,6 +202,12 @@ for (const [area, [[title, description], [chineseTitle, chineseDescription], pag
 }
 meta('.', { title: 'Docs', pages: Object.keys(areas).map((area) => `(${area})`) }, { title: '文档' });
 
+// ── Chinese pages without an English one ────────────────────────────────────
+for (const file of readdirSync(join(repo, 'src/docs')).filter((name) => name.endsWith('.zh-Hans.md')))
+  if (!existsSync(join(repo, 'src/docs', file.replace('.zh-Hans.md', '.md')))) fail(`src/docs/${file} has no English page beside it`);
+for (const file of readdirSync(join(site, 'content'), { recursive: true }).filter((name) => name.endsWith('.zh-Hans.md')))
+  if (!besides.has(`content/${file}`) && !existsSync(join(site, 'content', file.replace('.zh-Hans.md', '.md')))) fail(`content/${file} has no English page`);
+
 // ── The Chinese tree ────────────────────────────────────────────────────────
 const inChinese = new Set([...written].filter(([, { chinese }]) => chinese).map(([path]) => addressOf(path)));
 // A heading of an English page is not in its Chinese one, so a link from an English text leads to the top of the page.
@@ -207,8 +215,8 @@ const stay = (text) =>
   text.replace(/\]\(\/docs(\/[^)#\s]*)?(#[^)\s]*)?\)/g, (whole, path = '', hash = '') => `](/zh/docs${path}${inChinese.has(`/docs${path}`) ? '' : hash})`);
 for (const [path, { english, chinese }] of written) {
   const [, head, body] = front(chinese ?? stay(english), path);
-  // The manual inside the app leads to the site in English until the Chinese pages are there.
-  write(`zh/${path}`, chinese ? chinese.replaceAll('](https://hoterp.ai/docs/', '](/zh/docs/') : `---\n${head}\n---\n\n${ENGLISH_ONLY}${body.trimStart()}`);
+  // The manual inside the app leads to the site in English until the Chinese pages are published.
+  write(`zh/${path}`, chinese ? chinese.replaceAll('](https://hoterp.ai/docs/', '](/zh/docs/') : `---\n${head}\n---\n\n${body.trimStart()}`);
 }
 write('chinese.json', JSON.stringify([...inChinese]));
 

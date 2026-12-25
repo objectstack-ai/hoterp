@@ -32,6 +32,7 @@ export function documentation(language: 'en' | 'zh') {
       <DocsPage toc={page.data.toc}>
         <DocsTitle lang={english}>{page.data.title}</DocsTitle>
         <DocsDescription lang={english}>{page.data.description}</DocsDescription>
+        {english && <p className="border-s-2 ps-4 text-fd-muted-foreground">这一页还没有中文，以下是英文。</p>}
         <DocsBody lang={english}>
           <Content components={defaultMdxComponents} />
         </DocsBody>

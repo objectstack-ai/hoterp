@@ -42,8 +42,8 @@
 /* Code keeps letters of one width. */
 :is(code, kbd):lang(zh), code:lang(zh) * { font-family: var(--default-mono-font-family, monospace); }
 p:lang(zh) { text-wrap: pretty; }
-/* Chinese has no italics, and a note on a page is no quotation. */
-html:lang(zh) :is(em, blockquote) { font-style: normal; quotes: none; }
+/* Chinese has no italics, and a note on a page is no quotation. English text on a Chinese page keeps both. */
+:is(em, blockquote):lang(zh) { font-style: normal; quotes: none; }
 /* A heading breaks after a mark and not inside a word. */
 .display:lang(zh) {
   letter-spacing: 0;

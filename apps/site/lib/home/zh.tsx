@@ -88,10 +88,10 @@ export const zh: HomeText = {
         <strong className="text-hot">“STORE 的 CHR-OAK 库存不足：需要 20，现有 15。”</strong>STORE 和 CHR-OAK 是门店和橡木椅的编码。
       </>
     ),
-    rush: '40 个人：16 人各领到 3 张书桌，24 人被拒绝。',
+    rush: '40 个人：16 人各领到 3 张办公桌，24 人被拒绝。',
     rushText: (
       <>
-        50 张书桌，40 个人同时各领 3 张。<strong className="text-fd-foreground">16 人领到</strong>，
+        50 张办公桌，40 个人同时各领 3 张。<strong className="text-fd-foreground">16 人领到</strong>，
         <strong className="text-hot">24 人被告知库存不足</strong>，最后剩 2 张。HotERP 的每次改动都要运行这项测试。
       </>
     ),
