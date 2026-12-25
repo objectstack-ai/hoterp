@@ -56,7 +56,7 @@ export const PurchaseOrderLine = ObjectSchema.create({
       inlineHelpText: 'What the supplier calls the item: Their Code of the supplier item. Confirm takes the one of that moment.',
     },
     ...priceOfLine('purchase_order', 'Received', 'erp_see_costs'),
-    tax_rate: taxRateOfLine('erp_see_costs'),
+    ...taxRateOfLine('erp_see_costs'),
     expected_on: { type: 'date', label: 'Expected On', inlineHelpText: 'When the supplier says it comes.' },
     // Rule 46: what it orders counts for that line.
     purchase_request_line: {

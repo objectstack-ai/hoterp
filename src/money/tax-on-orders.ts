@@ -114,11 +114,15 @@ export const taxOnOrder = (order: Order) => {
           const wanted = whose.tax_rate ? [] : [...new Set(lines.map((line) => line.item))];
           for (let i = 0; i < wanted.length; i += 100)
             for (const item of await ctx.api.object('erp_item').find({ where: { id: { $in: wanted.slice(i, i + 100) } }, fields: ['id', 'tax_rate'], limit: 100 })) items.set(item.id, item);
+          const anew = new Map();
           for (const line of lines) {
             const tax_rate = rateOfNewLine(whose, items.get(line.item));
-            if (tax_rate !== (line.tax_rate || null)) await Line.update({ id: line.id, tax_rate });
+            if (tax_rate !== (line.tax_rate || null)) anew.set(tax_rate, [...(anew.get(tax_rate) ?? []), line.id]);
             line.tax_rate = tax_rate;
           }
+          // One statement for the lines that get the same rate: one by one, 500 take most of the 30 seconds. The second field lets them pass their hook by.
+          for (const [tax_rate, ids] of anew)
+            for (let i = 0; i < ids.length; i += 100) await Line.update({ tax_rate, rate_found_for: next.${party} }, { multi: true, where: { id: { $in: ids.slice(i, i + 100) } } });
           taxed = taxedByRate(lines, next.currency);
         }
         // A new order that comes with its figures keeps them: those of the demo company are data.

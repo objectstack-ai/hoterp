@@ -173,6 +173,7 @@ export const orderMoney = {
 /** On the lines of both. */
 export const orderLineMoney = {
   tax_rate: { label: '税率', help: '不计税时留空。' },
+  rate_found_for: { label: '税率查找对象' },
   to_bill_quantity: { label: '待开账单数量', help: '已经收发、扣除退回，而还没有开账单的数量。' },
   to_credit_quantity: { label: '待退账数量', help: '已开账单，但已经退回或不再收发的数量。' },
 } satisfies Fields;
