@@ -12,6 +12,12 @@ import { maintenanceParts } from './maintenance/parts.js';
 import { maintenancePlans } from './maintenance/plans.js';
 import { standstills } from './maintenance/standstills.js';
 import { masterData } from './master-data.js';
+import { credit } from './money/credit.js';
+import { moneyMasterData } from './money/master-data.js';
+import { payments } from './money/payments.js';
+import { purchaseBills } from './money/purchase-bills.js';
+import { salesBills } from './money/sales-bills.js';
+import { salesCredits } from './money/sales-credits.js';
 import { draftMovements } from './movements.js';
 import { goods } from './orders/goods.js';
 import { orders } from './orders/orders.js';
@@ -28,11 +34,12 @@ import { reorderLevels } from './reorder-levels.js';
  * alphabet. The posted documents come before the drafts: they have the first numbers, and the drafts get the next ones. They were bought and
  * sold at the prices before them. The orders that wait come after them, in the order of the work: orders, goods, returns.
  * What is made follows, for the same reason: work centers and bills, orders, issues, reports.
- * Machines and their maintenance come last, for the same reason.
+ * Then bills and payments, which stand on the orders and goods before them. Machines and their maintenance come last, for the same reason.
  * Each boot inserts a row that is missing and leaves one that exists as it is.
  */
 export const demoCompany: Seed[] = [
   ...masterData,
+  ...moneyMasterData,
   ...batches,
   ...reorderLevels,
   ...prices,
@@ -50,6 +57,11 @@ export const demoCompany: Seed[] = [
   ...materialIssues,
   ...productionReports,
   ...makingOfTheCompany,
+  ...salesBills,
+  ...salesCredits,
+  ...payments,
+  ...purchaseBills,
+  ...credit,
   ...maintenancePlans,
   ...maintenanceJobs,
   ...standstills,

@@ -19,6 +19,8 @@ their maintenance jobs. Everyone writes [purchase requests](./erp_orders_request
 | Production | keeps work centers, bills of materials and work orders, prepares issues of materials, and reports and reverses what was made |
 | Shop Floor | sees work orders and what there is to do, and reports what they made |
 | Fetches Materials | also issues materials for work orders and brings them back. Give it beside another position |
+| Accounts | bills customers, enters what suppliers bill and what is paid, and keeps what is open. Sees the prices of orders |
+| Accounts Manager | also reverses bills and payments, writes off for every reason, keeps payment terms, tax rates and money accounts, and decides on the credit of customers |
 | Technician | enters, starts and finishes maintenance jobs, and asks for the parts they need |
 | Maintenance Manager | also keeps machines, their plans and standstills, cancels planned jobs, reopens jobs, and sees what outside work cost |
 | Sees Costs | sees and enters the unit cost on receipts, and sees the prices of purchase orders and the hourly rates of work centers, without being a manager |
