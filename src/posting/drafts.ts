@@ -1,6 +1,10 @@
 import { P } from '@objectstack/spec';
 import { UNIT_ENTERED } from './units-entered.js';
 
+export {
+  SALES_ORDER, PURCHASE_ORDER, DELIVERY, PURCHASE_RECEIPT, PURCHASE_REQUEST, BILL, BILL_OPERATIONS, WORK_ORDER, WORK_ORDER_MATERIALS, WORK_ORDER_OPERATIONS, MATERIAL_ISSUE, PRODUCTION_REPORT,
+} from '../logic/drafts.js';
+
 /**
  * Rule 8 of docs/stages/01/design.md for the documents of stages 2 and 4: an order, a receipt or a delivery, a bill of materials, a work order or an issue changes only while it is a draft, and
  * so do its lines. Source texts for the hooks, because a body cannot import. ⛔ Never copy them by hand.
@@ -120,47 +124,6 @@ export const itemOfLine = ({ object, field }: Pick<GuardedLines, 'object' | 'fie
 export const UNIT_CHANGED = `
       if (ctx.event === 'beforeUpdate' && before.confirmed && line.unit !== before.unit) ctx.input.unit_changed = line.unit_changed = true;
 `;
-
-/**
- * After `lineOfDraft`, on the line of a receipt or a delivery: its item is that of the order line, and its base unit too, which is the unit of a line
- * that names none. Leaves `named`, the order line.
- *
- * ⛔ It does not hold the order. Drafts that name the same orders the other way round would then block each other, and end a posting
- * (docs/stages/02/trials.md). So a draft can be left naming an order line that was deleted in the same instant, and so can a purchase
- * order line: whatever posts or confirms reads the named lines again and refuses it with ORDER_LINE_GONE.
- */
-export const itemOfOrderLine = (order: 'erp_sales_order' | 'erp_purchase_order') => `${UNIT_ENTERED}
-      const named = ctx.event !== 'beforeDelete' && line.order_line ? await ctx.api.object('${order}_line').findOne({ where: { id: line.order_line } }) : undefined;
-      if (named) {
-        Object.assign(line, { item: named.item, unit: line.unit || named.base_unit });
-        if (line.unit !== named.base_unit) await refuseUnitEntered(await ctx.api.object('erp_item').findOne({ where: { id: named.item } }));
-        Object.assign(ctx.input, { item: named.item, base_unit: named.base_unit, unit: line.unit });
-      }
-`;
-
-/**
- * After `itemOfOrderLine`: Fill in Batches and Return write the base quantity of a line, and Post does. When a person changes the line in between, it
- * is no longer what the line says, so it goes until Post writes it again.
- */
-export const BASE_QUANTITY_GONE = `
-      if (before && byPerson && ctx.event === 'beforeUpdate' && before.base_quantity != null)
-        Object.assign(ctx.input, { base_units_per_unit: null, base_quantity: null });
-`;
-
-/** One document type each. The hooks of a document and of its lines take the same. */
-export const SALES_ORDER = { object: 'erp_sales_order', number: 'order_number', refusal: 'ORDER_JUST_CHANGED', field: 'sales_order', called: 'order' } as const;
-export const PURCHASE_ORDER = { object: 'erp_purchase_order', number: 'order_number', refusal: 'ORDER_JUST_CHANGED', field: 'purchase_order', called: 'order' } as const;
-export const DELIVERY = { object: 'erp_delivery', number: 'delivery_number', refusal: 'JUST_POSTED', field: 'delivery', called: 'delivery' } as const;
-export const PURCHASE_RECEIPT = { object: 'erp_purchase_receipt', number: 'receipt_number', refusal: 'JUST_POSTED', field: 'purchase_receipt', called: 'receipt' } as const;
-export const PURCHASE_REQUEST = { object: 'erp_purchase_request', number: 'request_number', refusal: 'REQUEST_JUST_CHANGED', field: 'purchase_request', called: 'request' } as const;
-// Making (docs/stages/04/design.md). A bill and a work order have two kinds of lines each.
-export const BILL = { object: 'erp_bill_of_materials', number: 'version', refusal: 'BILL_JUST_ACTIVATED', field: 'bill', called: 'bill' } as const;
-export const BILL_OPERATIONS = { ...BILL, lines: 'erp_bill_of_materials_operation', numbered: false } as const;
-export const WORK_ORDER = { object: 'erp_work_order', number: 'order_number', refusal: 'WORK_ORDER_JUST_CHANGED', field: 'work_order', called: 'work_order' } as const;
-export const WORK_ORDER_MATERIALS = { ...WORK_ORDER, lines: 'erp_work_order_material' } as const;
-export const WORK_ORDER_OPERATIONS = { ...WORK_ORDER, lines: 'erp_work_order_operation', numbered: false } as const;
-export const MATERIAL_ISSUE = { object: 'erp_material_issue', number: 'issue_number', refusal: 'JUST_POSTED', field: 'material_issue', called: 'issue' } as const;
-export const PRODUCTION_REPORT = { object: 'erp_production_report', number: 'report_number', refusal: 'JUST_POSTED' } as const;
 
 /**
  * When the hook of an order's line runs. An action that changes one of the quantities of the line, or inserts a numbered line, passes it

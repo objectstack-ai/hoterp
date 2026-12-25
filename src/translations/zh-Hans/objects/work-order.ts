@@ -1,12 +1,12 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
 import {
-  CancelWorkOrder, ChangeWorkOrderDates, CheckMaterials, CopyWorkOrder, FinishWorkOrder, FreeMaterials, IssueMaterials, LoadBill, ReleaseWorkOrder, ReopenWorkOrder,
-  ReserveMaterials, ReturnMaterials, ShortMaterials,
+  CancelWorkOrder, ChangeWorkOrderDates, CheckMaterials, CopyWorkOrder, FinishWorkOrder, FreeMaterials, IssueMaterials, LoadBill, MakeMissingMaterials, ReleaseWorkOrder, ReopenWorkOrder,
+  RequestMissingMaterials, ReserveMaterials, ReturnMaterials, ShortMaterials,
 } from '../../../actions/index.js';
 import { finishOutcomes } from '../../../actions/work-orders.action.js';
 import { BASE_UNIT, forMaterial, LAST_LINE, MAY_MAKE_MORE, namesOneOfThem, NOTE, TODAY } from '../making-words.js';
 import { refusalsOf } from '../refusals.js';
-import { atMostFiveDecimals } from '../words.js';
+import { atMostFiveDecimals, MADE_FOR_LINES } from '../words.js';
 
 const MATERIAL_COLUMNS = { item: '用料', needed: '还需要', there: '可供', short: '缺少', waiting: '待检', held: '已扣留', warehouse: '仓库' };
 
@@ -82,6 +82,23 @@ export const erp_work_order: ObjectTranslationData = {
       confirmText: '确定释放为 {{ record.order_number }} 预留的全部用料？之后它不会再自动预留。',
       successMessage: '{{ record.order_number }} 已没有预留用料。',
       refusals: refusalsOf(FreeMaterials),
+    },
+    erp_make_missing_materials: {
+      label: '生产缺少的用料',
+      description: '为每种缺少且有使用中的物料清单的用料生成一张生产工单草稿。',
+      resultDialog: MADE_FOR_LINES,
+      refusals: refusalsOf(MakeMissingMaterials),
+    },
+    erp_request_missing_materials: {
+      label: '申请缺少的用料',
+      description: '为这张工单还需要、库存、采购和生产都没有覆盖的用料生成一张采购申请草稿。',
+      successMessage: '{{ result.request }} 是缺少的用料的采购申请草稿。请核对后提交。',
+      outcomeMessages: {
+        can_be_made: '{{ result.request }} 是缺少的用料的采购申请草稿。其中有使用中的物料清单、可以自己生产的有：{{ result.can_be_made }}。要自己生产，请先从申请中删除，再按“生产缺少的用料”。',
+        planned: '{{ result.request }} 是缺少的用料的采购申请草稿。请核对后提交。以下物料按需求计划，不在其中：{{ result.planned }}。请查看“采购建议”。',
+        can_be_made_and_planned: '{{ result.request }} 是缺少的用料的采购申请草稿。其中有使用中的物料清单、可以自己生产的有：{{ result.can_be_made }}。要自己生产，请先从申请中删除，再按“生产缺少的用料”。以下物料按需求计划，不在其中：{{ result.planned }}。请查看“采购建议”。',
+      },
+      refusals: refusalsOf(RequestMissingMaterials),
     },
     erp_issue_materials: {
       label: '领料',

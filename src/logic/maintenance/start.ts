@@ -1,5 +1,6 @@
 import type { ActionContext } from '@objectstack/spec/ui';
-import { pressedBy, refuseClosed, standsStillFrom, takeOwn } from './job-buttons.js';
+import { pressedBy } from '../pressed.js';
+import { refuseClosed, standsStillFrom, takeOwn } from './job-buttons.js';
 
 type Input = { stands_still?: boolean | null };
 /** Rule 163. */

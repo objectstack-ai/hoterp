@@ -1,8 +1,7 @@
 import { P } from '@objectstack/spec';
 import { defineHook } from '@objectstack/spec/data';
-import { PRODUCTION_REPORT, draftOnly } from '../posting/drafts.js';
+import { reportSaved } from '../logic/production/reports-as-saved.js';
 import { refusals } from '../posting/refusals.js';
-import { reportAsSaved } from '../production/reports-as-saved.js';
 
 /** Rule 8 for a production report. ⛔ Card 7 writes in the shared text and not here. A new refusal is the one thing to add to this file. */
 export const KeepReportWithDraft = defineHook({
@@ -14,5 +13,7 @@ export const KeepReportWithDraft = defineHook({
   condition: P`previous == null ? record.product == null : record.status == previous.status`,
   refusals: refusals('JUST_POSTED', 'WORK_ORDER_NOT_RELEASED', 'MADE_QUANTITY_NOT_POSSIBLE', 'OPERATION_NOT_REPORTED'),
   runAs: 'system', // the status is read-only for a person
-  body: { language: 'js', source: draftOnly(PRODUCTION_REPORT) + reportAsSaved, capabilities: ['api.read', 'api.write'], timeoutMs: 5_000 },
+  handler: reportSaved,
+  capabilities: ['api.read', 'api.write'],
+  timeoutMs: 5_000,
 });

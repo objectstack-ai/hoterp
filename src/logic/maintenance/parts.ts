@@ -1,9 +1,8 @@
 import type { AppRecord, HookContext } from '@objectstack/spec/data';
-import { isByPerson, type LineHook } from '../context.js';
+import { isByPerson, type Ctx, type LineHook, type Saves } from '../context.js';
 import { itemOfPart, JOB_PARTS, lineOf, PLAN_PARTS } from './guards.js';
 
 /** Rules 172 and 173 of docs/stages/06-equipment/design.md for the parts of a job and of a plan. */
-type PartEvents = 'beforeInsert' | 'beforeUpdate' | 'beforeDelete';
 
 /**
  * After `itemOfPart`: rule 1 for the quantity, of which the object itself refuses the sixth decimal, and a part is a stock item. Whether the item can be handed out in
@@ -31,7 +30,7 @@ export const holdsPartOf = (job: string, movement: Pick<AppRecord<'erp_stock_mov
  * It has been asked for while the line it names is there and the movement of that holds it. What a person changes has taken the job by now, and so does Ask for
  * Parts, so nobody asks for a part that is being changed. ⛔ `ctx.input` is not looked at for what changes: the grid may send a field that stays as it is.
  */
-export const jobPartSaved = async (ctx: HookContext<'erp_maintenance_job_part', PartEvents>) => {
+export const jobPartSaved = async (ctx: HookContext<'erp_maintenance_job_part', Saves>) => {
   const { line, before } = await lineOf(ctx, JOB_PARTS);
   const item = await itemOfPart(ctx, line);
   await refuseAskedFor(ctx, line, before);
@@ -50,7 +49,31 @@ const refuseAskedFor = async (ctx: LineHook, line: any, before: any) => {
 };
 
 /** For the hook of a plan's part: its quantity follows rule 1 too. */
-export const planPartSaved = async (ctx: HookContext<'erp_maintenance_plan_part', PartEvents>) => {
+export const planPartSaved = async (ctx: HookContext<'erp_maintenance_plan_part', Saves>) => {
   const { line, before } = await lineOf(ctx, PLAN_PARTS);
   refusePart(line, before, await itemOfPart(ctx, line));
+};
+
+/**
+ * For the hook of a stock movement: one that names a job has the job's machine (rule 173). It comes before the hook empties what the movement has no use for. The
+ * movement is as it will be in `movement`; what this changes goes into that and into `ctx.input`.
+ *
+ * `ctx.previous` was read before the hook waited for the row. One who enters a job while another enters a machine would otherwise leave the job of one machine with
+ * the name of another. The machine of a job never changes, so the job is not taken.
+ */
+export const machineOfMovement = async (ctx: HookContext<'erp_stock_movement', Saves>, movement: AppRecord<'erp_stock_movement'>) => {
+  const id = ctx.previous?.id;
+  if (id) Object.assign(movement, await ctx.api.object('erp_stock_movement').findOne({ where: { id } }), ctx.input);
+  if (!movement.maintenance_job) return;
+  const job = await ctx.api.object('erp_maintenance_job').findOne({ where: { id: movement.maintenance_job } });
+  // The platform refuses a job that does not exist.
+  if (job && movement.equipment !== job.equipment) movement.equipment = ctx.input.equipment = job.equipment;
+};
+
+/**
+ * For the hook of a movement's line, before it is deleted: the parts that were asked for with it can be asked for again (rule 172). It is written and not a card's.
+ * The platform would empty the link by itself, but with the rights of whoever deletes the line, and a stock clerk may not change a job.
+ */
+export const partsOfDeletedLine = async (ctx: Ctx, movement_line: string): Promise<void> => {
+  await ctx.api.object('erp_maintenance_job_part').update({ movement_line: null, asked_document: null }, { multi: true, where: { movement_line } });
 };

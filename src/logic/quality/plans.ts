@@ -5,7 +5,7 @@ import { lineOf } from '../maintenance/guards.js';
 /** What rule 201 of docs/stages/06-quality/design.md asks of a plan and of all its checks together. */
 
 /** The plans of an item. Part 6Q-2 adds the one for what is made. */
-export const PLANS_OF_ITEM = ['inspect_when_received', 'inspect_when_returned'] as const;
+const PLANS_OF_ITEM = ['inspect_when_received', 'inspect_when_returned'] as const;
 
 /**
  * For the hook of a plan, before update and delete: a plan that an item names stays active and is not deleted (INSPECTION_PLAN_IN_USE), and neither
@@ -45,5 +45,15 @@ export const roomForChecks = async (ctx: HookContext<'erp_inspection_plan_check'
   if (checks.length > 50 || rows > 200) {
     const plan = (await ctx.api.object('erp_inspection_plan').findOne({ where: { id: inspection_plan }, fields: ['id', 'name'] }))!.name;
     throw { code: 'INSPECTION_PLAN_FULL', ...(checks.length > 50 ? { params: { plan } } : { reason: 'rows', params: { plan, what, rows: String(rows) } }) };
+  }
+};
+
+/** For an item: only an active plan is set on it. A plan that is not there the platform refuses. */
+export const plansOfItemSaved = async (ctx: HookContext<'erp_item', 'beforeInsert' | 'beforeUpdate'>) => {
+  const chosen = PLANS_OF_ITEM.map((field) => (ctx.input[field] !== ctx.previous?.[field] ? ctx.input[field] : null));
+  // Sorted, because two items may name the same two plans the other way round.
+  for (const id of [...new Set(chosen)].filter((plan): plan is string => Boolean(plan)).sort((a, b) => (a < b ? -1 : 1))) {
+    const plan = await takeInspectionPlan(ctx, id);
+    if (plan && !plan.active) throw { code: 'INSPECTION_PLAN_INACTIVE', params: { plan: plan.name } };
   }
 };

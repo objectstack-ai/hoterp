@@ -1,31 +1,7 @@
 import { defineAction } from '@objectstack/spec/ui';
-import { BEYOND_STOCK } from '../posting/beyond-stock.js';
-import { POSTING_REFUSALS, postingBody } from '../posting/posting.js';
+import { itemReservedBeyondStock, reservedBeyondStock } from '../logic/stock/reserved-beyond-stock.js';
+import { POSTING_REFUSALS } from '../posting/posting.js';
 import { refusals } from '../posting/refusals.js';
-
-/**
- * The list of rule 42 of docs/stages/02/design.md: where more is reserved than can be used, and the orders that hold it, those that are served first
- * at the front: sales orders and work orders. It is worked out when the button is pressed. A person then decides whose reservation to release.
- */
-const LIST = `
-const places = await beyondStock(dayOf(new Date()), where);
-const orders = new Map();
-for (const line of await inTurn(await holdingIn(places))) orders.set(placeOf(line), (orders.get(placeOf(line)) || new Set()).add(line.order_number));
-const names = await namesOf(places);
-const beyond = places.map((place, i) => {
-  const { item, warehouse, decimals } = names[i];
-  return { item, warehouse, usable: inDecimals(place.usable, decimals), reserved: inDecimals(place.reserved, decimals), orders: [...(orders.get(placeOf(place)) || [])] };
-});
-const inOrder = (one, other) => (one < other ? -1 : one > other ? 1 : 0);
-return { beyond: beyond.sort((a, b) => inOrder(a.item, b.item) || inOrder(a.warehouse, b.warehouse)) };
-`;
-
-/** An action body has the system's rights, so it checks for the caller. `where` is which lines and materials it looks at. */
-const list = (hidden: string, where: string) => postingBody(`${BEYOND_STOCK}
-if (!ctx.user || ${hidden}) throw { code: 'DOCUMENT_NOT_FOUND' };
-if (!callerMay('erp_see_free_stock')) throw { code: 'NOT_ALLOWED' };
-const where = ${where};
-${LIST}`);
 
 const shown = {
   label: 'Reserved beyond Stock',
@@ -58,7 +34,9 @@ export const ReservedBeyondStock = defineAction({
   name: 'erp_reserved_beyond_stock',
   objectName: 'erp_sales_order_line',
   locations: ['list'],
-  body: list('false', '{}'),
+  handler: reservedBeyondStock,
+  capabilities: ['api.read', 'api.write', 'api.transaction'],
+  timeoutMs: 30_000,
 });
 
 /** On an item: that one, in every warehouse. */
@@ -68,5 +46,7 @@ export const ItemReservedBeyondStock = defineAction({
   objectName: 'erp_item',
   locations: ['record'],
   order: 5, // after Stock by Warehouse, which is asked for more often
-  body: list('!ctx.record || ctx.recordLoadDenied', '{ item: ctx.recordId }'),
+  handler: itemReservedBeyondStock,
+  capabilities: ['api.read', 'api.write', 'api.transaction'],
+  timeoutMs: 30_000,
 });

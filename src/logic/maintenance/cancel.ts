@@ -1,7 +1,9 @@
 import type { ActionContext } from '@objectstack/spec/ui';
+import { callerMay } from '../context.js';
+import { isEmpty, pressedBy } from '../pressed.js';
 import { filled, holes } from '../texts.js';
 import { skips } from './due.js';
-import { callerMay, endsWith, isEmpty, planCountsOn, pressedBy, refuseClosed, takeOwn, type RunsAgain } from './job-buttons.js';
+import { endsWith, planCountsOn, refuseClosed, takeOwn, type RunsAgain } from './job-buttons.js';
 import { tell } from './notices.js';
 
 type Input = RunsAgain & { reason: string };

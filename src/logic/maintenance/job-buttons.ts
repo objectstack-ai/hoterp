@@ -1,27 +1,17 @@
-import type { AppObjectName } from '@objectstack/spec/data';
 import type { ActionContext } from '@objectstack/spec/ui';
+import type { Ctx } from '../context.js';
 import { dayText } from '../days.js';
 import { takeJob, takeMachine, takePlan } from '../locks.js';
-import type { Ctx } from '../context.js';
 import { whenNext } from './due.js';
 import { machineOf, type Job, type Machine, type Plan } from './machines.js';
 import { beginStandstill, endStandstill, type Begins } from './standstills.js';
 
 /**
- * What the buttons of a maintenance job, and Report a Fault, have in common. An action has the system's rights. So `pressedBy` checks for the caller that they
- * may see the record, which the platform read as the caller for `ctx.record`, and that they hold the capability.
+ * What the buttons of a maintenance job, and Report a Fault, have in common: beside `pressedBy` (src/logic/pressed.ts).
  *
  * `takeOwn` takes the rows in the order of src/logic/locks.ts. The machine of a job never changes, so it is known before anything is taken.
  * ⛔ Nothing here names the cost of a job: whoever may not see it would get 404.
  */
-type Pressed = Pick<ActionContext<AppObjectName>, 'user' | 'record' | 'recordLoadDenied'>;
-export const callerMay = (ctx: Pick<Pressed, 'user'>, capability: string) => (ctx.user.systemPermissions ?? []).includes(capability);
-export const pressedBy = (ctx: Pressed, capability?: string) => {
-  if (!ctx.user || !ctx.record || ctx.recordLoadDenied) throw { code: 'DOCUMENT_NOT_FOUND' };
-  if (capability && !callerMay(ctx, capability)) throw { code: 'NOT_ALLOWED' };
-};
-export const isEmpty = (value: unknown) => value == null || !String(value).trim();
-
 export const takeOwn = async (ctx: ActionContext<'erp_maintenance_job', unknown>) => {
   const machine = await takeMachine(ctx, ctx.record.equipment);
   const job = await takeJob(ctx, ctx.recordId);
