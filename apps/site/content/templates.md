@@ -9,7 +9,7 @@ and suppliers fits both lists: use one copy for each.
 <!-- templates -->
 
 - **Delete the rows that are there.** They are examples.
-- **Leave the names of the columns as they are**, with the same capitals. You may leave out columns that you do not need.
+- **Leave the names of the columns as they are**, with the same capitals. You may leave out columns that you do not need, but keep every column of the sales prices, and **Their Order Number** of the sales orders, even when they are empty.
 - **Everything in one column?** Then your spreadsheet expects semicolons. Bring the file in with its own import of text files and choose the comma.
 - **Set *Barcode* and *Postal Code* to *Text*** before you fill them in. Otherwise the spreadsheet may write a long barcode as `4.0E+12` and drop the first zero
   of `05999`.

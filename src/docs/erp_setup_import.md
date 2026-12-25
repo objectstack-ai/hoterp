@@ -13,6 +13,8 @@ Whoever may enter a record may import it: a *Master Data Keeper* the master data
 
 1. Take the template from this page, or as a file from [hoterp.ai/docs/templates](https://hoterp.ai/docs/templates). Or name the columns
    of your own spreadsheet **exactly** as here, with the same capitals. Columns you do not need can be left out, and other columns are ignored.
+   ⚠ Two templates need columns even when they are empty, or the whole file is refused: every column of the sales prices, and **Their Order
+   Number** of the sales orders. By them HotERP finds what is there already.
    **Download template** in the import window gives you a workbook as well. Type over its row 2, which is an example. It has one column for a
    whole address, which stays empty: for addresses use the template from this page.
 2. Open the list, such as **Items**, and press **Import** or **Import / Export**, whichever is there. Pick the file, or paste the rows.

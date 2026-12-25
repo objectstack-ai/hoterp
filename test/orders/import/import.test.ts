@@ -97,7 +97,7 @@ NORTH,5,2026-12-01,,,ELSEWHERE
 it('a line that was imported is found by its order and its item from the first Confirm on, and is of no reopened order', async () => {
   const desk = room.idOf('DESK');
   const [{ code, name }] = await room.rows('erp_item', { id: desk });
-  for (const [side, by, party] of [['sales', 'sales', 'Customer,Order Date\nNORTH'], ['purchase', 'purchasing', 'Supplier,Order Date\nMILL']] as const) {
+  for (const [side, by, party] of [['sales', 'sales', 'Customer,Their Order Number,Order Date\nNORTH,'], ['purchase', 'purchasing', 'Supplier,Order Date\nMILL']] as const) {
     const object = `erp_${side}_order`;
     await load(by, object, `${party},2026-12-01\n`);
     const [{ id, order_number }] = await room.rows(object);
