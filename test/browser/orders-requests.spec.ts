@@ -22,13 +22,11 @@ for (const [screen, use] of [['desktop', {}], ['phone', phoneOf('iPhone 13')]] a
     const shows = (page: Page, text: string | RegExp) => expect(page.getByText(text, { exact: true }).first()).toBeVisible();
     /** Presses a button of the record. What does not fit on the page is in its menu. */
     const press = async (page: Page, name: string) => {
+      await page.keyboard.press('Escape');
       const button = page.getByRole('main').getByRole('button', { name, exact: true }).filter({ hasText: name }).first();
-      // The page draws its buttons a moment after the rest. Whoever opens the menu before that does not find them in it, nor behind it: then it is closed again.
-      await expect(async () => {
-        await page.keyboard.press('Escape');
-        if (!(await button.isVisible())) await page.getByRole('button', { name: 'More actions', exact: true }).first().click({ timeout: 2_000 });
-        await button.or(page.getByRole('menuitem', { name, exact: true })).click({ timeout: 2_000 });
-      }).toPass({ timeout: 20_000 });
+      await expect(page.getByRole('main').getByRole('button').first()).toBeVisible();
+      if (!(await button.isVisible())) await page.getByRole('button', { name: 'More actions', exact: true }).first().click();
+      await button.or(page.getByRole('menuitem', { name, exact: true })).click();
     };
     /** Says yes in the dialog, whose button is called the same. */
     const agree = (page: Page, name: string) =>
