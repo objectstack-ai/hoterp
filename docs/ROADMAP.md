@@ -58,8 +58,10 @@ What has to pass on `next` is not part of that decision. It is:
 1. `main` runs on it, and every check of CI is green.
 2. 1.05, 0.05, 10.005 and 100.007, typed key by key into the lines of a movement, a count and an order, are read back unchanged.
 3. An update from 19.0.0 changes no row.
-4. Purchasing and sales are accepted on a clean installation, and what is left of the acceptance of equipment is done.
-5. All checks of HotERP pass on the very commit of the platform that is to be published, because it holds changes that `next` does not.
+4. Forty people who post at once are all answered. In one of three rounds on `next` the server stood still for about 55 seconds; no number
+   was wrong afterwards. Why, is being looked into.
+5. Purchasing and sales are accepted on a clean installation, and what is left of the acceptance of equipment is done.
+6. All checks of HotERP pass on the very commit of the platform that is to be published, because it holds changes that `next` does not.
 
 The first version is 0.3.0 and holds stock and the orders, both accepted. On the official version the installation with Docker, the update and a
 short round of the rest are repeated before it. Production and equipment came to `main` before the orders are accepted; what the first version
