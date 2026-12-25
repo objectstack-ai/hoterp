@@ -311,7 +311,7 @@ export const movedLineGroups = (document: string) => [
     label: 'Line',
     fields: [
       document, 'line_number', 'scanned_barcode', 'order_line', 'item', 'item_code', 'batch', 'quantity', 'unit', 'base_quantity', 'base_units_per_unit',
-      'returned_line', 'replacement_wanted',
+      'returned_line', 'replacement_wanted', ...(document === 'purchase_receipt' ? ['hold'] : []),
     ],
   },
 ];

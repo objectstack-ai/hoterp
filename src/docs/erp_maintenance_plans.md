@@ -88,7 +88,8 @@ A plan that has jobs cannot be deleted, because they are the machine's history. 
 ## For the Administrator
 
 The day changes at midnight in the time zone from **Setup**, under **Company Settings › Language & Region**, and in UTC when none is set
-there. Leave the environment variable `OS_LOCALIZATION_TIMEZONE` unset, because the check does not read it.
+there. The environment variable `OS_LOCALIZATION_TIMEZONE` on the server goes before both, and while it is set, that page does not let
+you choose a zone.
 
 When very many plans fall due in the same hour, the check makes jobs for up to eight minutes, and the one of the next hour makes the rest.
 If the job of a plan cannot be made, the others still are; the run is then listed as failed, and the server's log names the plan.
