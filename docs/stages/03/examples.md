@@ -1775,11 +1775,12 @@ Rules 2, 51.
 
 MILL has an *opening* draft INV-1 of 100.00 and an ordinary draft INV-7. PAINTCO has an ordinary draft INV-8. NORTH has an ordinary draft whose reference is
 PO-5. An import for suppliers brings, dated T−30: MILL inv-1 120.00; MILL INV-7 50.00; MILL INV-8 60.00; MILL INV-9 70.00 and once more MILL INV-9 80.00;
+PAINTCO INV-9 55.00;
 MILL INV-10 90.00 without a date. An import for customers brings NORTH PO-5 40.00.
 
 **Answer.** INV-1 is 120.00 now. INV-7 is refused, because the ordinary draft has it. INV-8 is a new *opening* draft of MILL: the other one is
-PAINTCO's. Both rows with INV-9 are refused, and no draft is made: nobody knows which
-amount is right. INV-10 is refused. PO-5 is a new *opening* draft of NORTH, and the ordinary one is
+PAINTCO's. Both rows of MILL with INV-9 are refused, and no draft is made: nobody
+knows which amount is right. PAINTCO's INV-9 is a new *opening* draft. INV-10 is refused. PO-5 is a new *opening* draft of NORTH, and the ordinary one is
 as it was.
 
 Rule 60.
@@ -1811,3 +1812,14 @@ saved. S20 is chosen again. In another case the order is confirmed with S10 and 
 **Answer.** S20 is accepted: it is the rate of the last Confirm. In the other case it is refused, because S10 is that rate now and S20 is inactive.
 
 Rules 31, 53.
+
+### EX-03-186 Credits from the older and the newer bill
+
+NORTH's order for 10 DESK is delivered. 6 are billed at 180.00; then the price of the line is changed to 170.00 and confirmed, and the other 4 are billed at
+that. 3 come back without a replacement. *Credit* on the older bill, then on the order. In another case 8 come back; *Credit* on the newer bill, then on the
+order.
+
+**Answer.** 3 at 180.00, 540.00; then nothing is left and that draft is named. In the other case 4 at 170.00, 680.00; then 4 at 180.00 from the older bill,
+720.00, because the first draft holds all that is billed on the newer one.
+
+Rules 57, 58.

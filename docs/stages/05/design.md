@@ -173,13 +173,13 @@ receipt makes is posted and reversed with the receipt and never alone.
      |---|---|---|
      | usable stock (rule 24), without what covers reservations | | there already |
      | a line of a live purchase order | open | *expected on*, else the later of today and the order date, + days to get it |
-     | a line of a purchase order that was never confirmed and still can be | base quantity; of the lines that name one request line and bring its item into its planning place, taken by number, only what goes beyond what that line counts for in the next row, so all of it if the plan leaves that line out. Every other line that names a request line counts in full where it goes | *expected on*, else the day it was entered + days to get it |
-     | a line of a submitted request; of a draft request | open, less what such lines of the row above that name it will bring of its item into another planning place or into a warehouse that is not planned, never below zero; base quantity | *needed by*, else the day it was entered + days to get it |
+     | a line that was never confirmed, of a purchase order that is a draft or reopened | base quantity; of the lines that name one request line and bring its item into its planning place, taken by number, only what goes beyond what that line counts for in the next row, so all of it if the plan leaves that line out. Every other line that names a request line counts in full where it goes | *expected on*, else the day it was entered + days to get it |
+     | a line of a submitted request; of a draft request | open; base quantity; of both less what such lines of the row above that name it will bring of its item into another planning place or into a warehouse that is not planned, never below zero | *needed by*, else the day it was entered + days to get it |
      | a live work order; one that was never released | open; quantity | *due on*, else *start on* + days to get it, else today + days to get it for a live one and the day it was entered + days to get it for a draft |
 
      A day in the past counts as today. A batch that expires later counts as long as it is usable today. A reopened order is live, and what
      it had counts as it was last confirmed or released. A line that was added to a purchase order since is one that was never confirmed: it
-     counts with its base quantity, its own day and the message *still a draft*. A line or a material that was added to a sales order or a
+     counts with its base quantity and its own day, and rule 261 holds for it. A line or a material that was added to a sales order or a
      work order since is no need until Confirm or Release, as the lines of a sales order that was never confirmed are none (rule 254).
 256. **Made or bought for somebody.** A supply that names a sales order line or a material covers that one first (rules 45 and 126), in
      the same planning place, whichever of its warehouses either names, and what is left over is for everybody.
@@ -261,12 +261,12 @@ receipt makes is posted and reversed with the receipt and never alone.
      in place of *expected on*. *Make* makes one draft work order for each ticked suggestion to make, from the bill that is active then,
      with the place's warehouse for materials and product, its *start on*, and *due on* = *start on* + days to get it. If *order on* or
      *start on* has passed since the run, both days are counted from today. At most 500 at once. A supplier that was chosen and is inactive
-     is refused, and nothing is made, as in rule 47. Left alone and named are a suggestion without an active supplier of its own (not for
-     *Request*, which names none) or bill, one whose item is inactive by now, one that was accepted already, also when its draft has been
-     deleted since, one whose item is not planned by need any more or whose place is no longer one, and one that is **not the earliest**
-     open one of its item and place, unless the earlier ones are ticked with it (rule 264 says which of them are accepted): the next run
-     would give what it brings to the earlier need and ask for it again. The answer names the drafts. Nothing is confirmed or released by
-     itself. A draft that is deleted or cancelled makes the next run suggest again.
+     is refused, and nothing is made, as in rule 47. Left alone and named are, where no supplier was chosen, a suggestion whose own supplier
+     is missing or inactive (not for *Request*, which names none), one without an active bill, one whose item is inactive by now, one that
+     was accepted already, also when its draft has been deleted since, one whose item is not planned by need any more or whose place is no
+     longer one, and one that is **not the earliest** open one of its item and place, unless the earlier ones are ticked with it (rule 264
+     says which of them are accepted): the next run would give what it brings to the earlier need and ask for it again. The answer names the
+     drafts. Nothing is confirmed or released by itself. A draft that is deleted or cancelled makes the next run suggest again.
 264. **Never twice.** A suggestion is accepted once; of two people one gets the draft and the other is told. While a run writes, nothing is
      accepted, and the answer says to try again. And before a suggestion is accepted, the cover of its item is worked out as it is now, the
      suggestion included, with what the active bills say of the suggestions to make that are still open. One that was accepted in the same
@@ -397,11 +397,11 @@ These rules use the words of stage 3, rules 73 to 81, and of stage 4, rules 129 
 292. A work order costs its outside work too: rule 129 adds the rows of its operations. The value rows of what it made get a third kind,
      *outside*, beside *material* and *work*. The expected amount of rule 130 is the sum over its outside operations of *to make* × the cost
      of one on the purchase order line for the operation that was confirmed last, open or not, as rule 74 has it for an order line, one that
-     was deleted or whose order is cancelled left out; if there is none or it has no price, the supplier's price (rule 28), without tax, at
-     today's rate; else zero, in which case the order says so. It is worked out after a Release and it alone again after every Confirm of a
-     line for the operation, and after such a line is deleted or its order cancelled; reports valued before keep theirs, also when a price
-     is corrected after the work is done: then the expected cost of the rest changes until Finish settles it. Finish settles it as rule 131
-     does the others, and a bill that comes after Finish is a later change of cost.
+     was deleted, whose *ordered* is 0 or whose order is cancelled left out; if there is none or it has no price, the supplier's price (rule
+     28), without tax, at today's rate; else zero, in which case the order says so. It is worked out after a Release and it alone again
+     after every Confirm of a line for the operation, and after such a line is deleted or its order cancelled; reports valued before keep
+     theirs, also when a price is corrected after the work is done: then the expected cost of the rest changes until Finish settles it.
+     Finish settles it as rule 131 does the others, and a bill that comes after Finish is a later change of cost.
 293. In rule 89 *production* holds outside work through what was made. Two lines of their own, *outside work received, not billed* and
      *outside work billed, not received*, have the *expected* part at the end and what is billed beyond the pieces kept (rule 74); neither
      is in the lines for goods. In the cost journal (rule 91) the change of the first stands against the account of production; the second

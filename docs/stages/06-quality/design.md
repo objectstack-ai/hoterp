@@ -247,9 +247,10 @@ a hold can be written at any time, also after it is decided.
      it is saved, or at the latest when the document is posted. When it is posted, the document must still be so, the hold must be open and
      of the line's item and batch in the document's warehouse, and the line's base quantity must still be left on it; on hand, *held* and
      *left* go down by it, and the decision is written. It takes nothing usable, so rule 42 does not concern it, and it uses up no
-     reservation, the material's own neither (rules 44 and 124): what is reserved stays, and is only cut to what is still needed or open
-     afterwards. Rule 16 and rule 215 concern it as any line of its reason. When its document is reversed, the goods are held again on the
-     same hold, *left* goes up, and the decision is marked as taken back. Such a reversal reserves nothing, whatever rule 40 says of a
+     reservation, not even the material's own (rules 44 and 124): what is reserved stays, and is only cut to what is still needed or open
+     afterwards. On a draft it counts for what its material still needs, and takes nothing from what is reserved, free or usable (rule 112).
+     Rule 16 and rule 215 concern it as any line of its reason. When its document is reversed, the goods are held again on the same hold,
+     *left* goes up, and the decision is marked as taken back. Such a reversal reserves nothing for such a line, whatever rule 40 says of a
      return to a supplier: the goods are held, and are reserved when they are decided to be good.
 215. **Block Batch** needs a reason and holds for the whole batch, in every warehouse, also for what comes in later. Nothing of it is
      usable. A blocked batch is refused wherever rule 16 refuses a batch that has expired by today, and with the same exceptions, *scrap*
@@ -391,7 +392,7 @@ as is, one desk reworked and passed, two pieces scrapped and made again, and one
 | Rules 117, 118, 120, 126 | the last operation's pieces come into stock when they pass; the report still makes or dates the batch, see rule 211. Where the batch exists, the report writes its date before the balance rows, not after them: beside Block Batch the other order ended in a deadlock in 1 of 20 rounds |
 | Rule 128 | both buttons subtract what waits (rule 218); accepted goods are reserved for their material (rule 207) |
 | Stage 2's order of pages after sign-in | those of the quality manager and the inspector come after Equipment |
-| Rules 44, 124 | a line that names a hold uses up no reservation (rule 214) |
+| Rules 44, 112, 124 | a line that names a hold uses up no reservation, and on a draft takes nothing from what is free (rule 214) |
 | Rule 42 and its test | *free* can also fall below zero by *Hold Goods*, *Inspect Goods* and *Block Batch*, as by a count |
 | Stage 2's manual, a warehouse *Returns* for broken goods | not needed for an item with *inspect when a customer returns it* |
 | Rule 123 | *What is in it* also shows the inspections of a batch. What an order has *made* is what came into stock; the pieces that wait or are held are shown beside it |

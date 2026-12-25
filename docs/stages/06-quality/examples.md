@@ -933,7 +933,7 @@ for that work order; the draft issue is posted, and later reversed.
 
 | After | On hand | Held | Work order, reserved | Sales order, reserved | Free |
 |---|---|---|---|---|---|
-| Finish | 10 | 2 | 4 | 4 | 0 |
+| Before | 10 | 2 | 4 | 4 | 0 |
 | the issue | 8 | 0 | 4 | 4 | 0 |
 | its reversal | 10 | 2 | 4 | 4 | 0 |
 
