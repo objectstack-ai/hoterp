@@ -9,7 +9,7 @@ const BY_PERSON = `${QUALITY_LOCKS}
       const byPerson = Boolean(ctx.user && !ctx.session?.isSystem);
 `;
 
-/** Rule 201 for the plan. ⛔ Card 3 writes in `planSaved` and not here; a new refusal is the one thing to add to this file. */
+/** Rule 201 for the plan. Its text is `planSaved`. */
 export const KeepInspectionPlan = defineHook({
   name: 'erp_inspection_plan_saved',
   label: 'A plan that is used stays',
@@ -36,7 +36,7 @@ export const KeepInspectionPlanCheck = defineHook({
   },
 });
 
-/** ⛔ `roomForChecks` is card 3's. */
+/** Rule 201 for all checks of a plan together. */
 export const RoomForInspectionPlanCheck = defineHook({
   name: 'erp_inspection_plan_check_room',
   label: 'A plan has room for 50 checks',

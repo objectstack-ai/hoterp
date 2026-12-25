@@ -1,5 +1,7 @@
 import { MOVING } from '../posting/moving.js';
+import { DAYS } from '../posting/days.js';
 import { POSTING_REFUSALS, postingBody } from '../posting/posting.js';
+import { QUANTITIES } from '../posting/quantities.js';
 import type { RefusalCode } from '../posting/refusals.js';
 import { ASKED } from './asked.js';
 import { HOLDING } from './holding.js';
@@ -22,11 +24,13 @@ export interface Inspections {
   refuseStarted(inspection: Record<string, unknown>, reason?: 'split'): Promise<void>;
   /** Rule 201: how much of a quantity to look at. */
   lookAt(quantity: number, plan: Record<string, unknown>): number;
+  /** Rule 212: how much more is reserved in the place of these goods than anybody can use there, as a text, or null. Call it when the balances are written. */
+  reservedBeyond(goods: { item: string; warehouse: string }, decimals: number, today: string): Promise<string | null>;
   /** Rule 205, on an inspection that was taken and is open: sets the inspector and copies the checks of its plan. Answers the rows. */
   start(inspection: Record<string, unknown>): Promise<Record<string, any>[]>;
 }
 
-export const INSPECTIONS = `
+const PRESSED = `
 const Inspections = ctx.api.object('erp_inspection');
 const Rows = ctx.api.object('erp_inspection_check');
 const Plans = ctx.api.object('erp_inspection_plan');
@@ -36,6 +40,17 @@ const pressedBy = (capability) => {
   if (!callerMay(capability)) throw { code: 'NOT_ALLOWED' };
 };
 const isEmpty = (text) => !String(text ?? '').trim();
+`;
+
+/** Behind the posting routine. */
+export const RESERVED_BEYOND = `
+const reservedBeyond = async ({ item, warehouse }, decimals, today) => {
+  const free = (await freeIn([{ item, warehouse }], today, [])).get(placeOf({ item, warehouse }));
+  return free < 0 ? inDecimals(0 - free, Number(decimals)) : null;
+};
+`;
+
+const UNFINISHED = `
 const refuseClosed = ({ status, inspection_number: inspection }) => {
   if (status === 'cancelled') throw { code: 'INSPECTION_CLOSED', reason: 'cancelled', params: { inspection } };
   if (status === 'done') throw { code: 'INSPECTION_CLOSED', params: { inspection } };
@@ -60,12 +75,17 @@ const lookAt = (quantity, plan) => {
   const units = Number((share + 999999999n) / 1000000000n);
   return fromWhole(Math.min(whole(quantity), whole(Math.max(units, Number(plan.look_at_least) || 0))));
 };
+`;
+
+export const STARTING = `
+/** A picture as a body reads it is a record. What is written is its id. */
+const pictureIds = (pictures) => [pictures ?? []].flat().map((picture) => picture?.id ?? picture).filter(Boolean);
 const start = async (inspection) => {
   const plan = await Plans.findOne({ where: { id: inspection.plan } });
   const { decimals } = (await byId('erp_item', [inspection.item], ['decimals'])).get(inspection.item);
   const checks = await PlanChecks.find({ where: { inspection_plan: plan.id }, orderBy: [{ field: 'position', order: 'asc' }], limit: 50 });
   const rows = checks.flatMap(({ what, kind, how_to, picture, pieces, unit, lowest, highest, device_needed }) => {
-    const row = { inspection: inspection.id, what, kind, how_to, how_to_picture: picture };
+    const row = { inspection: inspection.id, what, kind, how_to, how_to_picture: pictureIds(picture)[0] ?? null };
     if (kind !== 'measured') return [row];
     const most = Number(decimals) === 0 ? Number(inspection.quantity) : 20;
     return Array.from({ length: Math.min(Number(pieces) || 1, most) }, (_, i) => ({ ...row, unit, lowest, highest, device_needed: Boolean(device_needed), piece: i + 1 }));
@@ -88,11 +108,11 @@ export interface Finishing {
   finish(
     seen: Record<string, unknown>,
     found?: { rejected?: number; reason?: string; what_is_wrong?: string; pictures?: string[] },
-    only?: (inspection: Record<string, unknown>) => Promise<unknown>,
+    only?: (inspection: Record<string, any>) => Promise<unknown>,
   ): Promise<unknown>;
 }
 
-export const FINISHING = `
+const FINISHING = `
 /** Rows for people: 'Surface, Thickness 2'. */
 const rowNames = (rows) => [...rows.slice(0, 10).map(({ what, piece }) => (piece ? what + ' ' + piece : what)), ...(rows.length > 10 ? ['…'] : [])].join(', ');
 /** Everything that keeps this inspection from being finished so. */
@@ -103,13 +123,16 @@ const missingOn = (rows, rejected, all, { reason, what_is_wrong, pictures }) => 
   const notOk = rows.filter(({ result }) => result === 'not_ok');
   const silent = notOk.filter(({ note }) => isEmpty(note));
   if (silent.length) missing.push({ reason: 'note', params: { checks: rowNames(silent) } });
-  if (rejected && !reason) missing.push({ reason: 'reason' });
+  if (rejected && !reason) missing.push({ reason: 'reason', params: {} });
   if (!rejected && notOk.length) missing.push({ reason: 'nothing_rejected', params: { checks: rowNames(notOk) } });
-  else if (!rejected && (reason || !isEmpty(what_is_wrong) || pictures.length)) missing.push({ reason: 'quantity' });
+  else if (!rejected && (reason || !isEmpty(what_is_wrong) || pictures.length)) missing.push({ reason: 'quantity', params: {} });
   return missing;
 };
 const finish = async (seen, { rejected = 0, reason, what_is_wrong, pictures } = {}, only) => {
-  const given = [pictures ?? []].flat().filter(Boolean);
+  const given = pictureIds(pictures);
+  // A body is not checked for the files that its parameters name: they have to be some that the caller uploaded.
+  const files = await byId('sys_file', given, ['owner_id']);
+  if (given.some((file) => files.get(file)?.owner_id !== ctx.user.id)) throw { code: 'PICTURE_NOT_FOUND' };
   // What was bought for a sales order is reserved for it as soon as it can be used.
   const promised = await promisedTo(seen);
   await createMissingBalances([], promised.locks);
@@ -125,7 +148,7 @@ const finish = async (seen, { rejected = 0, reason, what_is_wrong, pictures } = 
     if (good < 0) throw { code: 'QUANTITY_NOT_POSSIBLE', reason: 'rejected', params: { quantity: inWords(bad), item: code, most: inWords(whole(quantity)), document: inspection_number } };
     const rows = inspection.status === 'open' ? await start(inspection) : await Rows.find({ where: { inspection: id }, orderBy: [{ field: 'position', order: 'asc' }], limit: 1000 });
     const missing = missingOn(rows, bad, good === 0, { reason, what_is_wrong, pictures: given });
-    if (missing.length) throw { code: 'INSPECTION_INCOMPLETE', reasons: missing, params: { inspection: inspection_number } };
+    if (missing.length) refuseAll('INSPECTION_INCOMPLETE', missing, { inspection: inspection_number });
 
     await Inspections.update({
       id, status: 'done', finished_at: new Date().toISOString(), accepted_quantity: fromWhole(good), rejected_quantity: fromWhole(bad), not_ok_quantity: fromWhole(bad),
@@ -140,7 +163,7 @@ const finish = async (seen, { rejected = 0, reason, what_is_wrong, pictures } = 
         if (bad)
           hold = await makeHold({
             goods: inspection, quantity: fromWhole(bad), reason, what_is_wrong, inspection: id,
-            pictures: [...rows.filter(({ result, picture }) => result === 'not_ok' && picture).map(({ picture }) => picture), ...given],
+            pictures: [...rows.filter(({ result }) => result === 'not_ok').flatMap(({ picture }) => pictureIds(picture)), ...given],
           });
         if (good) await promised.reserve(fromWhole(good));
       },
@@ -150,10 +173,27 @@ const finish = async (seen, { rejected = 0, reason, what_is_wrong, pictures } = 
 };
 `;
 
-/** What `INSPECTIONS` and the locks may refuse with. */
-export const INSPECTION_BUTTON_REFUSALS = ['DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'DOCUMENT_BUSY', 'INSPECTION_CLOSED', 'INSPECTION_STARTED'] satisfies RefusalCode[];
-export const FINISHING_REFUSALS = [...POSTING_REFUSALS, 'QUANTITY_NOT_POSSIBLE', 'INSPECTION_INCOMPLETE'] satisfies RefusalCode[];
+/** What each of these buttons may refuse with. */
+export const PRESSED_REFUSALS = ['DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'DOCUMENT_BUSY'] satisfies RefusalCode[];
+export const UNFINISHED_REFUSALS = [...PRESSED_REFUSALS, 'INSPECTION_CLOSED', 'INSPECTION_STARTED'] satisfies RefusalCode[];
+export const FINISHING_REFUSALS = [
+  ...UNFINISHED_REFUSALS, ...POSTING_REFUSALS, 'QUANTITY_NOT_POSSIBLE', 'INSPECTION_INCOMPLETE', 'PICTURE_NOT_FOUND',
+] satisfies RefusalCode[];
 
-/** The body of a button of an inspection. `finishing` adds what Finish and Accept need. */
-export const inspectionButtonBody = (source: string, finishing = false) =>
-  postingBody(`${finishing ? MOVING : ''}${QUALITY_LOCKS}${INSPECTING}${ASKED}${finishing ? HOLDING + USABLE_AGAIN : ''}${INSPECTIONS}${finishing ? FINISHING : ''}${source}`);
+/** What the posting routine has too, for a button that moves nothing: with the routine it would have to declare all that a posting refuses. */
+const WITHOUT_POSTING = `${QUANTITIES}${DAYS}
+const callerMay = (capability) => (ctx.user?.systemPermissions ?? []).includes(capability);
+const inChunks = (list, size) => Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, (i + 1) * size));
+const byId = async (object, ids, fields) => new Map((await ctx.api.object(object).find({
+  where: { id: { $in: ids.filter(Boolean) } }, limit: 100, ...(fields ? { fields: ['id', ...fields] } : {}),
+})).map((record) => [record.id, record]));
+`;
+/** The body of a button that moves nothing: Start, Split, Choose Another Plan. It brings only the texts it needs, for the same reason. */
+export const inspectionButtonBody = (source: string, ...needs: string[]) => ({
+  ...postingBody(''),
+  source: WITHOUT_POSTING + PRESSED + QUALITY_LOCKS + UNFINISHED + needs.join('') + source,
+});
+/** Behind the posting routine, for Finish and Accept. */
+export const FINISH_INSPECTION = MOVING + PRESSED + QUALITY_LOCKS + UNFINISHED + STARTING + ASKED + HOLDING + USABLE_AGAIN + FINISHING;
+/** Behind the posting routine. */
+export const INSPECT_GOODS = PRESSED + QUALITY_LOCKS + INSPECTING + ASKED + RESERVED_BEYOND;

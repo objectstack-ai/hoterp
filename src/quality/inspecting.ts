@@ -1,6 +1,6 @@
 /**
  * How inspections are made (rules 203, 208, 209 and 213 of docs/stages/06-quality/design.md), and how a plan is taken for one. The source text goes behind
- * `QUALITY_LOCKS` and needs `inChunks` of the posting routine. ⛔ Never copy it by hand.
+ * the posting routine and `QUALITY_LOCKS`. ⛔ Never copy it by hand.
  */
 export interface Inspecting {
   /**
@@ -37,7 +37,8 @@ export const SAME_GOODS = [
   'source_document_number', 'where_they_stand',
 ] as const;
 
-export const INSPECTING = `
+/** For who posts goods and lets nobody choose a plan: `makeInspections` alone. */
+export const MAKE_INSPECTIONS = `
 const makeInspections = async (wanted) => {
   const ids = [];
   const made = wanted.map(({ goods, quantity, kind, plan, hold, note }) => ({
@@ -46,6 +47,8 @@ const makeInspections = async (wanted) => {
   for (const some of inChunks(made, 100)) ids.push(...(await ctx.api.object('erp_inspection').insert(some)).map(({ id }) => id));
   return ids;
 };
+`;
+export const INSPECTING = `${MAKE_INSPECTIONS}
 const activePlan = async (id) => {
   const plan = await takeInspectionPlan(id);
   if (!plan) throw { code: 'DOCUMENT_NOT_FOUND' };

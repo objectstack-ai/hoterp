@@ -3,23 +3,23 @@ import type { NewInspection } from './inspecting.js';
 
 /**
  * What a posted receipt or customer's return puts into inspection: rules 202 and 203 of docs/stages/06-quality/design.md. The source text goes behind the posting
- * routine and `INSPECTING`, in the two bodies that post one. ⛔ Never copy it by hand.
+ * routine and `MAKE_INSPECTIONS`, in the two bodies that post one. ⛔ Never copy it by hand.
  *
  * ```ts
  * const plans = await plansFor(reason, supplier, items);                  // with the document, after its status has changed
  * const row = { …, quantity, ...waitsBy(plans, item, quantity) };         // for `postRows`
- * // in the `check` of `postRows`
- * await makeInspections(inspectionsOf(rows, plans, { supplier, customer }));
- * return postedAnswer(overtaken, plans, rows);
+ * const inspections = inspectionsOf(rows, plans, document);
+ * …                                                                       // `makeInspections(inspections)` in the `check` of `postRows`
+ * return postedAnswer(overtaken, inspections.length);
  * ```
  */
 export interface WhatIsInspected {
   /** The plan by which each of these items is inspected, by id. An item that nobody inspects is not in it. `items` are their records, `reason` is the ledger's. */
-  plansFor(reason: string, supplier: string | null, items: Record<string, unknown>[]): Promise<Map<string, string>>;
+  plansFor(reason: string | null, supplier: string | null, items: Record<string, unknown>[]): Promise<Map<string, string>>;
   /** What a posting row says when its goods wait: `{ waiting: quantity }`, or nothing. */
   waitsBy(plans: Map<string, string>, item: string, quantity: number): { waiting?: number };
-  /** One inspection for each row whose goods wait. */
-  inspectionsOf(rows: PostingRow[], plans: Map<string, string>, party: { supplier?: string | null; customer?: string | null }): NewInspection[];
+  /** One inspection for each row whose goods wait. `document` names the supplier or the customer. */
+  inspectionsOf(rows: PostingRow[], plans: Map<string, string>, document: { supplier?: string | null; customer?: string | null }): NewInspection[];
   /** The answer of Post: how many lines wait, beside what `countAgainAnswer` says. */
   postedAnswer(overtaken: unknown[], waiting: number): Promise<Record<string, unknown>>;
 }
@@ -41,12 +41,12 @@ const plansFor = async (reason, supplier, items) => {
   return plans;
 };
 const waitsBy = (plans, item, quantity) => (plans.has(item) ? { waiting: quantity } : {});
-const inspectionsOf = (rows, plans, parties) => rows.filter(({ waiting }) => waiting > 0).map(({ item, warehouse, batch, unit, quantity, reason, source }) => {
+const inspectionsOf = (rows, plans, document) => rows.filter(({ waiting }) => waiting > 0).map(({ item, warehouse, batch, unit, quantity, reason, source }) => {
   const { kind, party } = INSPECTED_BY[reason];
   return {
     kind, quantity, plan: plans.get(item),
     goods: {
-      item, warehouse, batch, unit, [party]: parties[party], source_object: source.object, source_record: source.record, source_line: source.line,
+      item, warehouse, batch, unit, [party]: document[party], source_object: source.object, source_record: source.record, source_line: source.line,
       source_line_number: source.line_number, source_document_number: source.document_number,
     },
   };
