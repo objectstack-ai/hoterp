@@ -23,6 +23,7 @@ const holds = new Map<string, string>();
 export const planIdOf = (name: string) => plans.get(name)!;
 export const inspectionNameOf = (id: string) => [...inspections].find(([, own]) => own === id)?.[0];
 export const holdIdOf = (name: string) => holds.get(name)!;
+export const holdNameOf = (id: string) => [...holds].find(([, own]) => own === id)?.[0];
 export const nameOfPerson = (user: unknown) => (user == null ? null : [...people].find(([, id]) => id === user)![0]);
 
 const words = (value: string | null | undefined) => value?.replaceAll('_', ' ') ?? null;

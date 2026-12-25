@@ -23,7 +23,7 @@ const MESSAGE = '{{ record.quantity }} {{ the_item.code }} wait for a decision. 
 /**
  * Rule 220: whoever is responsible is told that something is held, unless they held it themselves. It starts when the hold is committed, so a hold that is taken
  * back with its transaction tells nobody. ⛔ An action that makes a hold leaves *responsible* empty where that person is banned or has left, as rule 25 has it: then the
- * administrators are told, and why. ⛔ Card 6 finishes this file.
+ * administrators are told, and why.
  */
 export const HoldNotice = defineFlow({
   name: 'erp_hold_notice',
