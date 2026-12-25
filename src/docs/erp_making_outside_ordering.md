@@ -22,7 +22,7 @@ purchase orders that have it. An operation stays on the list until its purchase 
 ## Order by Hand
 
 On a draft purchase order, choose **For Operation** on a line. The service, its unit and the warehouse where the finished product goes are filled in. You can choose another warehouse
-if the pieces are delivered elsewhere.
+if the pieces are delivered elsewhere. **Work to Do** on the line names the work order, the operation and the product.
 
 This also works before the work order is released, for example to book a coater early. What you order for more pieces than the work order makes shows under **Not Needed**.
 

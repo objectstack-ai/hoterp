@@ -80,7 +80,7 @@ for (const [screen, use] of [['desktop', { viewport: { width: 1280, height: 800 
       const cell = line.getByRole('cell').nth(heads.findIndex((head) => head.startsWith('For Operation')));
       await cell.getByRole('button').first().click();
       await shot(page, 'operations');
-      await page.getByRole('option', { name: /Coat/ }).first().click();
+      await page.getByRole('option', { name: /Coat/ }).filter({ hasText: works[screen].order_number }).click(); // the other one is for the other screen to order
       await line.getByRole('cell').nth(heads.findIndex((head) => head.startsWith('Quantity'))).getByRole('spinbutton').fill('20');
       await shot(page, 'chosen');
       await form.getByRole('button', { name: 'Update' }).click();

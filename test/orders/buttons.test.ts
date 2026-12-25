@@ -8,8 +8,8 @@ import { ONLY_TICKED, ORDER_BUTTONS, PRESSED, PRINTED } from './who-may-press';
 
 const actions = new Map(config.actions!.map((action) => [action.name, action]));
 const bodyOf = (name: string) => (actions.get(name)?.body as { source: string } | undefined)?.source ?? '';
-/** Buttons that a later card writes. What they do is tested there; here, that they say so. */
-const EMPTY = Object.keys(PRESSED).filter((name) => bodyOf(name).includes('NOT_BUILT_YET'));
+/** Buttons that a later card writes. What they do is tested there; here, that they say so. ⛔ Not every body with the words: a receipt says so only of a line for outside work. */
+const EMPTY = Object.keys(PRESSED).filter((name) => bodyOf(name).trimEnd().endsWith("throw { code: 'NOT_BUILT_YET' };"));
 
 describe('The buttons of orders, deliveries and receipts', () => {
   let room: Awaited<ReturnType<typeof openOrderroom>>;
