@@ -63,6 +63,9 @@ minutes, the one of the next hour does.
 A level of an inactive item, or in an inactive warehouse, is not low and has no usable, projected or suggested quantity. It works again
 when both are active. Delete the level if you no longer need it.
 
+A level of an item that is [planned by need](./erp_planning_items.md) is not low either, and has no projected or suggested quantity. Keep it: its minimum is what the plan keeps in
+stock.
+
 ## If Nothing Is Checked
 
 The check needs scheduled work switched on where HotERP is installed. The files HotERP comes with switch it on. If **Usable** stays

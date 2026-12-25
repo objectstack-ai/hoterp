@@ -9,6 +9,7 @@ import { day, PERMISSION_SETS, type Role } from '../fixtures/stock-company';
 import { openStockroom } from '../movements/stockroom';
 import { MAINTENANCE_BUTTONS } from '../equipment/who-may-press';
 import { MAKING_BUTTONS } from '../making/who-may-press';
+import { PLANNING_BUTTONS } from '../planning/who-may-press';
 import { ORDER_BUTTONS } from '../orders/who-may-press';
 import { reversing } from '../reverse/reversing';
 
@@ -135,8 +136,8 @@ describe('Who may do what', () => {
   const LINKS = ['erp_print_count', 'erp_print_movement'];
   const transfer = { type: 'transfer' as const, from: 'MAIN', to: 'SHOP', lines: [{ item: 'DESK', quantity: 1 }] };
 
-  it('names every button of the app, but those of orders, of production and of maintenance: buttons.test.ts in test/orders, test/making and test/equipment', () => {
-    const ours = config.actions!.filter(({ name }) => ![...ORDER_BUTTONS, ...MAKING_BUTTONS, ...MAINTENANCE_BUTTONS].includes(name));
+  it('names every button of the app, but those of orders, of production, of planning and of maintenance: buttons.test.ts in test/orders, test/making, test/planning and test/equipment', () => {
+    const ours = config.actions!.filter(({ name }) => ![...ORDER_BUTTONS, ...MAKING_BUTTONS, ...Object.keys(PLANNING_BUTTONS), ...MAINTENANCE_BUTTONS].includes(name));
     expect([...Object.keys(BUTTONS), ...LINKS].sort()).toEqual(ours.map(({ name }) => name).sort());
     for (const { name, type } of ours) expect([name, type]).toEqual([name, LINKS.includes(name) ? 'url' : 'script']);
   });

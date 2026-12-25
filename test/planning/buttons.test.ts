@@ -1,6 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import config from '../fixtures/config';
 import type { Role } from '../fixtures/stock-company';
 import { openPlanner, type Planner } from './planner';
+import { PLANNING_BUTTONS } from './who-may-press';
 
 /** Who may press what: the role table of docs/stages/05/design.md, part 5A. What a later card builds answers whoever may that it is not built yet. */
 describe('The buttons of planning', () => {
@@ -23,12 +25,8 @@ describe('The buttons of planning', () => {
   };
   const ROLES: Role[] = ['employee', 'clerk', 'manager', 'masterData', 'sales', 'purchasing', 'production', 'shopFloor'];
 
-  it.each([
-    ['erp_suggestion', 'erp_order_suggestions', ['purchasing']],
-    ['erp_suggestion', 'erp_request_suggestions', ['purchasing', 'production']],
-    ['erp_suggestion', 'erp_make_suggestions', ['production']],
-    ['erp_plan_message', 'erp_see_plan_messages', ['purchasing', 'production']],
-  ] as [string, string, Role[]][])('%s: %s', async (object, action, may) => {
+  const { erp_plan_of_item: _onAnItem, erp_calculate_plan: _calculates, erp_calculate_plan_again: _again, ...accepting } = PLANNING_BUTTONS;
+  it.each(Object.entries(accepting).map(([action, may]) => [action === 'erp_see_plan_messages' ? 'erp_plan_message' : 'erp_suggestion', action, may] as const))('%s: %s', async (object, action, may) => {
     for (const role of ROLES) {
       const [, answer] = await outcome(role, room.pressTicked(object, action, [ids[object]], role));
       if (may.includes(role)) expect([role, answer]).toEqual([role, 'NOT_BUILT_YET']);
@@ -37,15 +35,22 @@ describe('The buttons of planning', () => {
     expect((await room.rows(object, { id: ids[object] }))[0]).toMatchObject(object === 'erp_suggestion' ? { status: 'open' } : { seen_at: null });
   });
 
+  it('are all of them', () => {
+    const ours = config.actions!.filter(({ objectName }) => ['erp_suggestion', 'erp_plan_message', 'erp_planning_run'].includes(objectName!)).map(({ name }) => name);
+    expect([...ours, 'erp_plan_of_item'].sort()).toEqual(Object.keys(PLANNING_BUTTONS).sort());
+  });
+
   it('Plan on the page of an item is for whoever sees the plan', async () => {
     for (const role of ROLES)
-      expect(await outcome(role, room.press('erp_item', 'erp_plan_of_item', room.idOf('PIN'), role))).toEqual([role, ['manager', 'purchasing', 'production'].includes(role) ? 'NOT_BUILT_YET' : expect.stringMatching(/NOT_ALLOWED|FORBIDDEN|PERMISSION/)]);
+      expect(await outcome(role, room.press('erp_item', 'erp_plan_of_item', room.idOf('PIN'), role))).toEqual([role, PLANNING_BUTTONS.erp_plan_of_item.includes(role) ? 'NOT_BUILT_YET' : expect.stringMatching(/NOT_ALLOWED|FORBIDDEN|PERMISSION/)]);
   });
 
   it('Calculate is for whoever buys or makes', async () => {
     for (const role of ROLES) {
       const [, answer] = await outcome(role, room.calculate(role));
-      expect([role, answer === 'ok' || answer === 'PLAN_WAITS_ALREADY']).toEqual([role, ['purchasing', 'production'].includes(role)]);
+      const [, again] = await outcome(role, room.call(role, 'POST', '/actions/erp_planning_run/erp_calculate_plan_again', { params: {} }));
+      expect([role, again === 'PLAN_WAITS_ALREADY']).toEqual([role, PLANNING_BUTTONS.erp_calculate_plan_again.includes(role)]);
+      expect([role, answer === 'ok' || answer === 'PLAN_WAITS_ALREADY']).toEqual([role, PLANNING_BUTTONS.erp_calculate_plan.includes(role)]);
     }
   });
 

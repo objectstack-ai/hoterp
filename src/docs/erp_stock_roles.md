@@ -12,11 +12,11 @@ their maintenance jobs. Everyone writes [purchase requests](./erp_orders_request
 | Position | For whoever |
 |---|---|
 | Stock Clerk | receives, issues, moves, delivers and counts goods. Orders are shown without prices. Issues materials for work orders |
-| Stock Manager | also corrects stock, posts counts, reverses movements, closes periods and sees costs |
-| Master Data Keeper | keeps items, warehouses, batches, customers, suppliers and sales prices |
-| Sales | takes and confirms sales orders, reserves stock for them, prepares deliveries, and sees sales prices |
-| Purchasing | orders from suppliers, keeps what they ask, reads and decides on purchase requests, and prepares receipts |
-| Production | keeps work centers, bills of materials and work orders, prepares issues of materials, and reports and reverses what was made |
+| Stock Manager | also corrects stock, posts counts, reverses movements, closes periods, sees costs and reads the plan |
+| Master Data Keeper | keeps items, warehouses, batches, customers, suppliers, sales prices and the HotERP Settings |
+| Sales | takes and confirms sales orders, reserves stock for them, prepares deliveries, and sees sales prices and which orders will be late |
+| Purchasing | orders from suppliers, keeps what they ask, reads and decides on purchase requests, prepares receipts, chooses how an item is [planned](./erp_planning_start.md), and works with the plan |
+| Production | keeps work centers, bills of materials and work orders, prepares issues of materials, reports and reverses what was made, chooses how an item is planned, and works with the plan |
 | Shop Floor | sees work orders and what there is to do, and reports what they made |
 | Fetches Materials | also issues materials for work orders and brings them back. Give it beside another position |
 | Technician | enters, starts and finishes maintenance jobs, and asks for the parts they need |

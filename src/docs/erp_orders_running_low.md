@@ -58,6 +58,7 @@ Of many items it names the first twenty and how many more there are, for example
 |---|---|
 | **Drafts already ask for it** | Another draft has enough of it: a purchase order that was never confirmed, a line added to one that was reopened, or a request that is not submitted. Its number is shown: confirm or submit it, or delete it (of a reopened order, the added line) and press **Order** again. If a draft has a part, only the rest is ordered. |
 | **No active preferred supplier** | Press **Order** again and choose a supplier. To have it filled in from now on, enter the **Preferred Supplier** on the item. |
+| **Planned by need** | The plan says what to order of it: see [How an Item Is Planned](./erp_planning_items.md). |
 | **Not low** | Enough is there or on order by now. An inactive item or warehouse is never low. |
 
 When two people press **Order** for the same items at the same moment, one draft is made, and the other person is told its number.

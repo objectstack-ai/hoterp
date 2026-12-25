@@ -26,6 +26,21 @@ const thePlan = async () => {
 };
 `;
 
+/**
+ * For whoever accepts: `takePlan()` is the first write of the transaction, before any suggestion is looked at. Until the transaction ends no run can begin to write, and the run that is
+ * reading now will read again. Of two who accept at once the second waits here for the first. ⛔ It goes behind `PLAN_ROW`, and `thePlan()` comes before the transaction.
+ */
+export const TAKE_PLAN = `
+const takePlan = async () => {
+  for (let tries = 1; ; tries++) {
+    const { writing_run, accepted_count } = await PlanRow.findOne({ where: { key: 'plan' } });
+    if (writing_run) throw { code: 'PLAN_IS_BEING_WRITTEN' };
+    if ((await PlanRow.update({ accepted_count: accepted_count + 1 }, { multi: true, where: { key: 'plan', writing_run: null, accepted_count } })) === 1) return;
+    if (tries === 100) throw { code: 'PLAN_IS_BEING_WRITTEN' };
+  }
+};
+`;
+
 export const PROTOCOL = `${PLAN_ROW}
 const Run = ctx.api.object('erp_planning_run');
 const LONGEST_SILENCE = 10 * 60_000;
