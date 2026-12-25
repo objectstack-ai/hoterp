@@ -54,9 +54,12 @@ const savePlan = async ({ room }: Stage, plan: PlanOf, by: Role): Promise<Answer
 };
 const plansOfItem = ({ received, returned }: { received?: string; returned?: string }) =>
   ({ inspect_when_received: received ? plans.get(received) : null, inspect_when_returned: returned ? plans.get(returned) : null });
-const trust = async ({ call, rows, idOf }: Stage['room'], item: string, supplier: string, received_without_inspection: boolean, by: Role) => {
+/** The app keeps it on what a supplier sells. Where the story has no such row yet, the purchaser saves one first, without a price. */
+const trust = async ({ call, rows, create, idOf }: Stage['room'], item: string, supplier: string, received_without_inspection: boolean, by: Role) => {
   const [offer] = await rows('erp_supplier_item', { item: idOf(item), supplier: idOf(supplier) });
-  return call(by, 'PATCH', `/data/erp_supplier_item/${offer.id}`, { received_without_inspection });
+  const [{ base_unit: unit }] = await rows('erp_item', { id: idOf(item) });
+  const { id } = offer ?? await create('purchasing', 'erp_supplier_item', { item: idOf(item), supplier: idOf(supplier), unit });
+  return call(by, 'PATCH', `/data/erp_supplier_item/${id}`, { received_without_inspection });
 };
 
 const press = (stage: Stage, inspection: string, { name }: { name: string }, by: QualityWho, params: Record<string, unknown> = {}) =>
