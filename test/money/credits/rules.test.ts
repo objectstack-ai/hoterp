@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { day } from '../../fixtures/stock-company';
+import { goods } from '../../orders/goods/acts';
 import { openCrediting, type CreditOffice } from './acts';
 
 /** What docs/stages/03/design.md says of credits to customers beside its examples, rules 56 to 59: what is refused and why, and that whatever is refused writes nothing. */
@@ -310,5 +311,19 @@ describe('Credits to customers, refused and allowed', () => {
     await expect(office.back(delivery, 6, { date: day(-6) })).rejects.toThrow(day(-4));
     await office.back(delivery, 6, { date: day(-3) });
     expect(await office.toCredit(order.lines[0])).toBe(0);
+  });
+
+  it('rule 38: what came back and what did not after all on one later day count together, in whatever order they are read', async () => {
+    // Rows are read by their ids, which are random: with twelve lines, some of them are read in an order in which more than 10 would be back for a moment.
+    const lines = Array.from({ length: 12 }, () => ({ item: 'DESK', quantity: 10, price: 180 }));
+    const order = await office.ordered({ lines });
+    await office.receive('MAIN', [{ item: 'DESK', quantity: 120 }], { date: day(-10) });
+    const delivery = await goods(office).delivered({ with: 'NORTH', date: day(-10), lines: order.lines.map((line) => ({ for: line, quantity: 10 })) });
+    const back = (quantity: number, date: string) => office.cameBack('sales', delivery, { lines: delivery.lines.map((of) => ({ of, quantity })), date });
+    const wrong = [await back(5, day(-3)), await back(5, day(-3))];
+    for (const one of wrong) expect(await office.reverseGoods('sales', one, { delivery_date: day(-3) })).toMatchObject({ ok: true });
+    await back(6, day(-3));
+    await back(4, day(-6));
+    expect(await office.progress(order.lines[11])).toEqual({ billed: 0, to_bill: 0 });
   });
 });

@@ -14,9 +14,10 @@ export default defineConfig({
     execArgv: ['--single-threaded', '--import', new URL('./test/kit/clock.mjs', import.meta.url).href],
     // Booting the stack takes a few seconds, longer on a busy CI runner, and
     // the boot runs in a `beforeAll` hook: allow it more than the default 10s.
-    hookTimeout: 60_000,
+    // One with the whole demo company takes half a minute there (test/kit/boot.ts).
+    hookTimeout: 120_000,
     // Several files boot the app at the same time, which slows down the tests beside them, those that only compute too.
-    testTimeout: 30_000,
+    testTimeout: 60_000,
     // How long a start waits for the example company before it goes on without the rest: 8 seconds, if nothing is said. The platform gives up on a
     // start after 30. The tests wait for the rest (test/kit/boot.ts).
     env: { OS_INLINE_SEED_BUDGET_MS: '20000' },
