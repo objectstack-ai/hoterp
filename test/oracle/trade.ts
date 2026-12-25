@@ -723,7 +723,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     const kept = stock.quality.keepers().filter(({ document }) => open.includes(document));
     return { kept, quantity: kept.reduce((sum, one) => sum + one.quantity, 0n) };
   };
-  /** Rule 213: whether scrapped pieces of a line of a receipt are paid. Its order is confirmed or closed, or they are not scrapped or taken back now. */
+  /** Rule 213: whether scrapped pieces of a line of a receipt are paid. Its order is confirmed or closed, or none are scrapped or taken back now. */
   const paysScrapOn = (receipt: string, line: number) => {
     const { order, orderLine } = known(documentOf(receipt).posted.find((one) => one.line === line), `line ${line} of ${receipt}`);
     const { status } = orderOf(order);

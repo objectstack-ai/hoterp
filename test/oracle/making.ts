@@ -187,6 +187,8 @@ interface StoredOrder {
   changed: boolean;
   /** The operations that were reported at the last Release. */
   reported: number[];
+  /** While it is reopened: what was left to do at each reported operation, by its `line` (rule 278). */
+  leftWhenReopened: Map<number, bigint> | null;
   firstReleasedAt: number | null;
   /** Part 4B. */
   reserve: 'when released' | 'by hand';
@@ -751,7 +753,7 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
 
     const old = before ?? {
       status: 'draft' as const, revision: 0, toMake: 0n, finishedOn: null, start: null, due: null, changed: false, reported: [], number: given.number ?? lastNumber + 1, entered: dayOf(now()),
-      firstReleasedAt: null, reserve: 'when released' as const, for: null,
+      leftWhenReopened: null, firstReleasedAt: null, reserve: 'when released' as const, for: null,
       ...(bill ? copyBill(bill, { quantity, from }) : { makes: ONE, mayExceed: 0n, materials: [], lastLine: 0, operations: [], lastOperation: 0 }),
     };
     const order: StoredOrder = {
@@ -851,7 +853,7 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
     }
 
     set(order, {
-      status: 'released', revision: revision + 1, toMake: quantity, finishedOn: null, firstReleasedAt: order.firstReleasedAt ?? now(),
+      status: 'released', revision: revision + 1, toMake: quantity, finishedOn: null, leftWhenReopened: null, firstReleasedAt: order.firstReleasedAt ?? now(),
       materials: materials.map((material) => ({ ...material, required: material.planned, released: true })),
       operations: order.operations.map((operation) => ({ ...operation, reported: reported.includes(operation.line), released: true })),
     });
@@ -870,7 +872,7 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
     allow(by, 'write a work order');
     const order = orderOf(id);
     if (order.status !== 'released' && order.status !== 'finished') refuse(107, `${id} is ${order.status}`);
-    set(order, { status: 'draft', finishedOn: null });
+    set(order, { status: 'draft', finishedOn: null, leftWhenReopened: new Map(progress(order).map(({ operation, leftToDo }) => [operation.line, leftToDo])) });
   };
   /** Rule 107: left out, a date stays; `null` empties it. */
   const changeDates = (id: string, { start, due }: Pick<WorkOrder, 'start' | 'due'>, by: PermissionSet[]) => {
@@ -945,7 +947,7 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
     orders.set(as, {
       id: as, number: ++lastNumber, entered: dayOf(now()), product, bill, makes, quantity, mayExceed, from, to, start: null, due: null, finishedOn: null, status: 'draft', revision: 0,
       toMake: 0n, materials: lines, lastLine: lines.length, operations: steps, lastOperation: steps.length, changed: false, reported: [],
-      firstReleasedAt: null, reserve: 'when released', for: null,
+      leftWhenReopened: null, firstReleasedAt: null, reserve: 'when released', for: null,
     });
   };
 
@@ -1589,7 +1591,7 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
     order: (id: string) => {
       const order = orderOf(id);
       const {
-        makes, quantity, mayExceed, toMake, materials, operations, lastLine: _, lastOperation: _last, reported: _reported, entered: _entered, firstReleasedAt: _first, reserve: how, for: ref, ...head
+        makes, quantity, mayExceed, toMake, materials, operations, lastLine: _, lastOperation: _last, reported: _reported, entered: _entered, leftWhenReopened: _left, firstReleasedAt: _first, reserve: how, for: ref, ...head
       } = order;
       const steps = progress(order);
       const isReleased = order.status === 'released';

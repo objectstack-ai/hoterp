@@ -520,6 +520,8 @@ export function createQuality(stock: Stock['inside'], trade: Trade['inside'], ma
         if (!hold.isGoods) {
           const received = receivedBy(hold);
           const isPaid = received && trade.paysScrapOn(received.receipt, received.line);
+          // What the receipt line keeps goes down as of today (rule 13).
+          if (isPaid === false) stock.checkDate(today());
           write(null);
           return isPaid === undefined ? {} : set(hold.decisions.at(-1)!, { isPaid });
         }
@@ -556,8 +558,11 @@ export function createQuality(stock: Stock['inside'], trade: Trade['inside'], ma
     const received = receivedBy(hold);
     if (received) trade.paysScrapOn(received.receipt, received.line);
     set(decision, { takenBack: true, takenBackOn: today() });
-    // Rule 35: what is not paid counts as delivered again.
-    if (received && !decision.isPaid) trade.checkFits(trade.documents.get(received.receipt)!.posted.filter(({ line }) => line === received.line), 35);
+    // What is not paid counts as delivered again, as of today (rules 13 and 35).
+    if (received && !decision.isPaid) {
+      stock.checkDate(today());
+      trade.checkFits(trade.documents.get(received.receipt)!.posted.filter(({ line }) => line === received.line), 35);
+    }
     // What earlier operations have made again meanwhile stays, as after the reversal of a report.
     const order = making.orderOf(hold.order!);
     making.checkWanted(order, making.progress(order).find(({ operation }) => operation.line === hold.operation)!);

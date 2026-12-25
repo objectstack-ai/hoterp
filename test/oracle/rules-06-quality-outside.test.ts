@@ -160,6 +160,22 @@ describe('scrap of pieces that were done outside, rule 213', () => {
     expect(onOrder()).toEqual([19, 0, 0]);
   });
 
+  it('is refused with *Take Back* when today is closed, unless it is paid, because it changes what the line keeps (rule 13)', () => {
+    const holds = [false, true].map((paysScrap) => {
+      const id = paysScrap ? 'paid' : 'P';
+      coating(id, 10, { price: 2, paysScrap });
+      return { paysScrap, hold: reject(ok(receiveWork(id, 10)).inspections![0], 5) };
+    });
+    for (const { hold } of holds) ok(decide(hold, 'Scrap', 1));
+    ok(model.close(T()));
+    for (const { paysScrap, hold } of holds) {
+      const answer = paysScrap ? OK : refusedBy(13);
+      expect(decide(hold, 'Scrap', 1)).toEqual(answer);
+      expect(model.quality.takeBack(hold, 1, ANA)).toEqual(answer);
+      expect(decide(hold, 'Good after All', 1)).toEqual(OK);
+    }
+  });
+
   it('is not taken back once the supplier has brought others, because more would be delivered than was ordered (rule 35)', () => {
     order();
     const hold = rejected();
