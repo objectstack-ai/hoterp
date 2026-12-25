@@ -227,15 +227,17 @@ export function createPlan(books: PlanBooks) {
   const needOf = (says: Day | null, kind: number, by: Need['by'], name: string, quantity: bigint, reserved: bigint, rest: Pick<Need, 'ref' | 'sale'> = {}): Need =>
     ({ day: counted(says ?? today), says, kind, rank: kind, by, name, quantity, reserved, open: quantity - reserved, missing: 0n, covers: [], ...rest });
   /** What the materials of a suggestion to make ask for, by rule 105 and the active bill. */
-  const materialsOf = ({ item, kind, quantity, on, minimumOnly }: OpenSuggestion, moves = false): { item: string; need: Need }[] => {
+  const materialsOf = ({ item, kind, quantity, neededOn, on, minimumOnly }: OpenSuggestion, moves = false): { item: string; need: Need }[] => {
     const bill = bills.get(item);
     if (kind !== 'make' || !bill) return [];
+    // Begun today because it is late already, it is another day every night, as when a minimum asks for it.
+    const isCounted = moves || addDays(neededOn, -daysOf(item)) < today;
     return bill.lines.flatMap(({ item: part, quantity: each, waste = 0 }, line) => {
       if (!isPlanned(part)) return [];
       const divisor = amount(bill.makes) * HUNDRED;
       const step = stepOf(items.get(part)!);
       const whole = upTo(amount(each) * amount(quantity) * (HUNDRED + amount(waste)), divisor * step) / divisor;
-      return [{ item: part, need: { ...needOf(on === today || moves ? null : on, SUGGESTED, [item, line], item, whole, 0n), day: on, rank: minimumOnly ? MINIMUM : SUGGESTED } }];
+      return [{ item: part, need: { ...needOf(isCounted ? null : on, SUGGESTED, [item, line], item, whole, 0n), day: on, rank: minimumOnly ? MINIMUM : SUGGESTED } }];
     });
   };
 
@@ -360,7 +362,7 @@ export function createPlan(books: PlanBooks) {
         item: item.code, place, kind: item.by === 'making' ? 'make' : 'order', quantity: formatDecimal(quantity), neededOn: first.day, on,
         openedByMinimum: first.rank === MINIMUM && first.ref === undefined, readyOn: null, lateBy: 0, minimumOnly: false, waitsFor: [], for: [],
       };
-      // What a minimum asks for, or what is late already, is another day every night, and so is what is asked for it.
+      // It moves when its first need does.
       const supply = supplyOf(addDays(on, days), quantity, false, 3, [0, 0], { suggestion, moves: first.says === null || first.kind === MINIMUM });
       one.suggested.push(supply);
       first.missing -= give(first, supply, first.missing);
