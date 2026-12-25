@@ -160,7 +160,7 @@ claude mcp add --transport http hoterp http://localhost:4002/api/v1/mcp    # the
 |---|---|
 | Stock | finished, comes with the first version |
 | Purchasing and sales | built, being accepted, can be tried |
-| Receivables and payables, costs and margin | designed |
+| Receivables and payables, costs and margin | being built |
 | Production | main part built, can be tried |
 | Planning and subcontracting | designed |
 | Quality | being built |

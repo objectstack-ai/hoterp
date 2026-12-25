@@ -202,7 +202,8 @@ const isCosts = (step: TradeStep | MakingStep | CostStep): step is CostStep => C
 const isMaking = (step: TradeStep | MakingStep): step is MakingStep => MAKING_STEPS.has(step.do);
 const MAKING_STEPS = new Set<string>([
   'save bill', 'activate', 'new version', 'save work order', 'load bill', 'release work order', 'reopen work order', 'cancel work order', 'delete work order',
-  'finish', 'copy work order', 'change work dates', 'reserve for work order', 'free materials', 'issue materials', 'return materials', 'save material issue', 'fill material issue', 'post material issue',
+  'finish', 'copy work order', 'change work dates', 'reserve for work order', 'free materials', 'save level', 'make low', 'make missing', 'request materials',
+  'submit materials request', 'withdraw materials request', 'delete materials request', 'issue materials', 'return materials', 'save material issue', 'fill material issue', 'post material issue',
   'delete material issue', 'save report', 'post report', 'delete report', 'start work', 'report work', 'stop work', 'reverse made',
 ] satisfies MakingStep['do'][]);
 
@@ -238,6 +239,8 @@ export interface StoryOptions {
   making?: boolean | Partial<Record<MakingKind, boolean>>;
   /** Stage 4, part 4B: goods are reserved for work orders, and these are made for somebody. It needs `making`. */
   workOrderReservations?: boolean;
+  /** The rest of part 4B: what is missing is made, and requested for work orders. It needs `workOrderReservations`, and sees what there is of `trade` and `requests`. */
+  makeMissing?: boolean;
   /** Stage 6, inspection, in the same way. With `making` pieces are inspected too. */
   quality?: boolean | Partial<Record<QualityKind, boolean>>;
 }
@@ -274,10 +277,11 @@ export function story(options: StoryOptions & { requests?: false; making?: false
 export function story(options: StoryOptions): AnyStep[];
 export function story(options: StoryOptions): AnyStep[] {
   nameOnFailure(options);
-  const { seed, length = 200, today, kinds = {}, trade = false, requests = false, making = false, workOrderReservations = false, money = false, costs = false, quality = false } = options;
+  const { seed, length = 200, today, kinds = {}, trade = false, requests = false, making = false, workOrderReservations = false, makeMissing = false, money = false, costs = false, quality = false } = options;
   if ((money || costs) && !trade) throw new Error('A story of bills or costs needs orders: trade');
   if (requests && !trade) throw new Error('A story of requests needs orders: trade');
   if (workOrderReservations && !making) throw new Error('A story of reservations for work orders needs them: making');
+  if (makeMissing && !workOrderReservations) throw new Error('A story of what is missing needs reservations: workOrderReservations');
   if (costs && making) throw new Error('The model does not know yet what made goods cost');
   const { between, chance, pick } = dice(seed);
   const on = (kind: Kind) => kinds[kind] !== false;
@@ -686,7 +690,9 @@ export function story(options: StoryOptions): AnyStep[] {
   if (making) {
     const switches = making === true ? {} : making;
     tellers.push(...makingTellers({
-      model, tell, between, chance, pick, slip, on, does: (kind) => switches[kind] !== false, reserves: workOrderReservations, newId, today: () => day, someDate, addDays, decimal, inSteps, room,
+      model, tell, between, chance, pick, slip, on, does: (kind) => switches[kind] !== false, reserves: workOrderReservations, newId,
+      ...(makeMissing ? { makes: { levels: places.levels, orders: trade !== false, requests } } : {}),
+      today: () => day, someDate, addDays, decimal, inSteps, room,
       items: places.items.filter((item) => on('batches') || !item.batches), warehouses: places.warehouses,
     }));
   }
