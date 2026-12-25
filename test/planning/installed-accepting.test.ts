@@ -1,0 +1,285 @@
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { accepting } from './accepting';
+import { openInstalled, T, UNITS, type Installed } from './installed';
+
+/** *Order*, *Request*, *Make* and *Plan*: the examples of rules 263 to 265 of docs/stages/05/design.md in the installed app, worked out by hand. The clock stands at noon. */
+let app: Installed;
+let on: ReturnType<typeof accepting>;
+beforeAll(async () => {
+  app = await openInstalled();
+  on = accepting(app);
+});
+beforeEach(() => app.begin());
+afterEach(() => void vi.useRealTimers());
+afterAll(() => app?.close());
+
+const FIRST = [
+  'order 20 BOARD for T+15 on T+8',
+  'make 26 DESK for T+20 on T+18',
+  'order 2.5 GLUE for T+18 on T+14',
+  'order 100 LEG for T+18 on T+8',
+  'order 200 SCREW for T+18 on T+13',
+  'make 16 TOP for T+18 on T+15',
+];
+const without = (list: string[], ...items: string[]) => list.filter((one) => !items.some((item) => one.includes(` ${item} `)));
+const supplier = (code: string | null) => ({ preferred_supplier: code && app.idOf(code) });
+const preferred = async (...items: string[]) => {
+  for (const item of items) await app.good(app.call('masterData', 'PATCH', `/data/erp_item/${app.idOf(item)}`, supplier('MILL')));
+};
+/** EX-05-01. "LEG and BOARD have the same preferred supplier", and so have the others here. */
+const first = async () => {
+  await app.desks();
+  await preferred('LEG', 'BOARD', 'SCREW', 'GLUE');
+  await app.usualStock();
+  await app.sold('S1', [{ item: 'DESK', quantity: 30, promised_on: T(20) }]);
+  expect((await app.plans()).suggested).toEqual(FIRST);
+};
+const pin = (values: Record<string, unknown> = {}) => app.pin({ ...supplier('MILL'), ...values });
+
+describe('Accepting', () => {
+  it('EX-05-24, EX-05-75: from a suggestion to a draft, and a deleted draft', async () => {
+    await first();
+    const made = await on.accept('make', ['DESK']);
+    expect([made.yes, made.no]).toEqual([['DESK T+20'], {}]);
+    expect(await on.draftOf(made.after[0], 'W1')).toEqual(['draft: 26 DESK from T+18 to T+20 in MAIN']);
+    expect((await app.rows('erp_work_order_material', { work_order: app.of('W1') })).map((line) => `${Number(line.planned_quantity)} ${app.codeOf(line.item)}`).sort()).toEqual(['1.3 GLUE', '104 LEG', '26 TOP', '437 SCREW']);
+
+    const ordered = await on.accept('order', ['LEG', 'BOARD']);
+    expect([ordered.yes, ordered.no]).toEqual([['BOARD T+15', 'LEG T+18'], {}]);
+    expect(ordered.made).toMatchObject([{ supplier: 'Mill', lines: '2', warehouse: 'MAIN' }]);
+    expect(new Set(ordered.after.map(({ purchase_order }) => purchase_order)).size).toBe(1);
+    expect((await on.draftOf(ordered.after[0], 'P1')).sort()).toEqual(['draft: 100 LEG for T+18 in MAIN', 'draft: 20 BOARD for T+15 in MAIN']);
+
+    const plan = await app.plans();
+    expect([plan.suggested, plan.messages]).toEqual([without(FIRST, 'DESK', 'LEG', 'BOARD'), []]);
+    // EX-05-75
+    await app.good(app.call('purchasing', 'DELETE', `/data/erp_purchase_order/${app.of('P1')}`));
+    expect(await on.accept('order', ['SCREW'])).toMatchObject({ yes: ['SCREW T+18'] });
+    expect((await app.plans()).suggested).toEqual(without(FIRST, 'DESK', 'SCREW'));
+  });
+
+  it('EX-05-25: a late one', async () => {
+    await app.desks();
+    await preferred('LEG');
+    await app.sold('S1', [{ item: 'DESK', quantity: 10, promised_on: T(6) }]);
+    const { suggested } = await app.plans();
+    const { after } = await on.accept('order', ['LEG']);
+    expect(await on.draftOf(after[0], 'P1')).toEqual(['draft: 50 LEG for T+10 in MAIN']);
+    const plan = await app.plans();
+    expect([plan.suggested, plan.messages]).toEqual([without(suggested, 'LEG'), ['P1/1 needed_earlier T+4']]);
+  });
+
+  it('EX-05-26: less is needed by now', async () => {
+    await first();
+    await app.receive('MAIN', [{ item: 'LEG', quantity: 7 }]);
+    expect(await on.accept('order', ['LEG', 'BOARD'])).toMatchObject({ yes: ['BOARD T+15', 'LEG T+18'], no: {} });
+
+    await app.begin();
+    await first();
+    await app.receive('MAIN', [{ item: 'LEG', quantity: 14 }]);
+    expect(await on.accept('order', ['LEG', 'BOARD'])).toMatchObject({ yes: ['BOARD T+15'], no: { changed: `LEG ${T(18)}` } });
+
+    await app.begin();
+    await first();
+    await app.issue('MAIN', [{ item: 'LEG', quantity: 7 }]);
+    expect(await on.accept('order', ['LEG', 'BOARD'])).toMatchObject({ yes: ['BOARD T+15', 'LEG T+18'], no: {} });
+  });
+
+  it('EX-05-27, EX-05-28: a second person, and ordered by hand meanwhile', async () => {
+    await first();
+    const all = await on.open('BOARD', 'GLUE', 'LEG', 'SCREW');
+    expect(await on.accept('order', ['BOARD', 'GLUE', 'SCREW'])).toMatchObject({ yes: ['BOARD T+15', 'GLUE T+18', 'SCREW T+18'], no: {} });
+    const [order] = await app.rows('erp_purchase_order');
+    const taken = await on.press('order', all.filter(({ item_code }) => item_code !== 'LEG').map(({ id }) => id));
+    expect(taken).toMatchObject({ ok: false, code: 'SUGGESTIONS_NOT_ACCEPTED' });
+    expect(taken.message).toContain(`SCREW for ${T(18)}: this has been accepted already, see ${order.order_number}.`);
+
+    await app.bought('P1', [{ item: 'LEG', quantity: 100, expected_on: T(18) }]);
+    expect(await on.accept('order', ['LEG'])).toMatchObject({ yes: [], no: { SUGGESTIONS_NOT_ACCEPTED: expect.stringContaining('Press Calculate') } });
+    expect(await app.rows('erp_purchase_order')).toHaveLength(2);
+  });
+
+  it('EX-05-30: the same quantity, another need', async () => {
+    await pin({ in_multiples_of: 50 });
+    await app.minimum('PIN', 10);
+    await app.needs([50, 40]);
+    expect((await app.plans()).suggested).toEqual(['order 50 PIN for T+5 on T', 'order 50 PIN for T+40 on T+35']);
+    await app.receive('MAIN', [{ item: 'PIN', quantity: 10 }]);
+    expect(await on.accept('order', ['PIN T+5'])).toMatchObject({ yes: [], no: { SUGGESTIONS_NOT_ACCEPTED: expect.stringContaining('or less is needed. Press Calculate.') } });
+
+    await app.begin();
+    await pin({ in_multiples_of: 10 });
+    await app.sold('S1', [{ item: 'PIN', quantity: 3, promised_on: T(-4) }], { order_date: T(-5), reserve_stock: 'by_hand' });
+    expect((await app.plans()).suggested).toEqual(['order 10 PIN for T on T']);
+    await app.receive('MAIN', [{ item: 'PIN', quantity: 2 }]);
+    app.on(1);
+    const { yes, after } = await on.accept('order', ['PIN']);
+    expect([yes, await on.draftOf(after[0], 'P1')]).toEqual([['PIN T'], ['draft: 10 PIN for T+6 in MAIN']]);
+
+    await app.begin();
+    await pin();
+    await app.minimum('PIN', 20);
+    expect((await app.plans()).suggested).toEqual(['order 20 PIN for T+5 on T']);
+    await app.receive('MAIN', [{ item: 'PIN', quantity: 12 }]);
+    expect(await on.accept('order', ['PIN'])).toMatchObject({ yes: [], no: { SUGGESTIONS_NOT_ACCEPTED: expect.stringContaining('or less is needed. Press Calculate.') } });
+  });
+
+  it('EX-05-62: the earliest first', async () => {
+    await pin();
+    await app.needs([4, 10], [3, 12], [2, 12], [5, 30]);
+    await app.plans();
+    expect(await on.accept('order', ['PIN T+30'])).toMatchObject({ yes: [], no: { SUGGESTIONS_NOT_ACCEPTED: expect.stringContaining('an earlier suggestion for PIN in MAIN is still open') } });
+    const { yes, after, made } = await on.accept('order', ['PIN T+30', 'PIN T+10', 'PIN T+12']);
+    expect([yes, made.length]).toEqual([['PIN T+10', 'PIN T+12', 'PIN T+30'], 1]);
+    expect(await on.draftOf(after[0], 'P1')).toEqual(['draft: 4 PIN for T+10 in MAIN', 'draft: 5 PIN for T+12 in MAIN', 'draft: 5 PIN for T+30 in MAIN']);
+  });
+
+  it('EX-05-71: by the box', async () => {
+    await first();
+    const box = (item: string, base_units_per_unit: number) => app.create('masterData', 'erp_item_unit', { item: app.idOf(item), unit: UNITS.box, base_units_per_unit });
+    await app.unitHolds('SCREW', UNITS.box, 200);
+    const priced = (item: string) => app.create('purchasing', 'erp_supplier_item', { item: app.idOf(item), supplier: app.idOf('MILL'), unit: UNITS.box, price: 9, currency: 'USD' });
+    await priced('SCREW');
+    const lineOf = async ({ after }: Awaited<ReturnType<typeof on.accept>>) => {
+      const [{ quantity, unit, price, amount }] = await app.rows('erp_purchase_order_line', { purchase_order: after[0].purchase_order });
+      return [Number(quantity), unit, price == null ? null : Number(price), amount == null ? null : Number(amount)];
+    };
+    expect(await lineOf(await on.accept('order', ['SCREW']))).toEqual([1, UNITS.box, 9, 9]);
+
+    for (const [code, holds, needed, line] of [['NAIL', 200, 300, [1.5, UNITS.box, 9, 13.5]], ['TACK', 7, 100, [100, UNITS.piece, null, null]]] as const) {
+      await app.begin();
+      await app.planned(code, { days_to_get_it: 5, ...supplier('MILL') });
+      await box(code, holds);
+      await priced(code);
+      await app.sold('S1', [{ item: code, quantity: needed, promised_on: T(9) }]);
+      await app.plans();
+      expect(await lineOf(await on.accept('order', [code])), code).toEqual(line);
+    }
+  });
+
+  it('EX-05-76: a minimum hurries nobody, also when it is made', async () => {
+    await app.desks();
+    await app.minimum('DESK', 5);
+    await app.bought('P1', [{ item: 'LEG', quantity: 50, expected_on: T(30) }]);
+    await app.plans();
+    const { yes, after } = await on.accept('make', ['DESK']);
+    expect([yes, await on.draftOf(after[0], 'W1')]).toEqual([['DESK T+12'], ['draft: 5 DESK from T+10 to T+12 in MAIN']]);
+    const plan = await app.plans();
+    expect([plan.messages, plan.late, plan.ready.filter((one) => one.includes('late'))]).toEqual([[], [], []]);
+  });
+
+  it('EX-05-77: the other one was cancelled', async () => {
+    const fromFour = async () => {
+      await pin();
+      await app.needs([4, 10], [3, 12], [2, 12], [5, 30]);
+      await app.plans();
+    };
+    await fromFour();
+    await app.does('erp_sales_order', 'erp_cancel_sales_order', 'S4', 'sales');
+    expect(await on.accept('order', ['PIN T+10'])).toMatchObject({ yes: ['PIN T+10'], no: {} });
+    expect(await on.accept('order', ['PIN T+12', 'PIN T+30'])).toMatchObject({ yes: ['PIN T+12'], no: { changed: `PIN ${T(30)}` } });
+
+    await app.begin();
+    await fromFour();
+    await app.does('erp_sales_order', 'erp_cancel_sales_order', 'S1', 'sales');
+    expect(await on.accept('order', ['PIN T+10', 'PIN T+12', 'PIN T+30'])).toMatchObject({ yes: ['PIN T+12', 'PIN T+30'], no: { changed: `PIN ${T(10)}` } });
+  });
+
+  it('EX-05-80: two levels in one press', async () => {
+    await first();
+    const both = await on.accept('make', ['DESK', 'TOP']);
+    expect(both).toMatchObject({ yes: ['DESK T+20', 'TOP T+18'], no: {}, made: [{ item: 'DESK', quantity: 26, start_on: T(18) }, { item: 'TOP', quantity: 16, start_on: T(15) }] });
+
+    await app.begin();
+    await first();
+    await app.receive('MAIN', [{ item: 'DESK', quantity: 4 }]);
+    expect(await on.accept('make', ['DESK', 'TOP'])).toMatchObject({ yes: ['TOP T+18'], no: { changed: `DESK ${T(20)}` } });
+
+    await app.begin();
+    await first();
+    await app.receive('MAIN', [{ item: 'TOP', quantity: 12 }]);
+    expect(await on.accept('make', ['DESK', 'TOP'])).toMatchObject({ yes: ['DESK T+20'], no: { changed: `TOP ${T(18)}` } });
+  });
+});
+
+describe('What is made, and what is left alone', () => {
+  const patch = (item: string, values: Record<string, unknown>) => app.good(app.call('masterData', 'PATCH', `/data/erp_item/${app.idOf(item)}`, values));
+
+  it('rule 263: one order for each supplier and planning place, the chosen supplier, and a request', async () => {
+    await app.warehouse('SHOP', { planned: 'by_itself' });
+    await pin();
+    await app.planned('NAIL', { days_to_get_it: 5, ...supplier('PAINTCO') });
+    await app.sold('S1', [
+      { item: 'PIN', quantity: 4, promised_on: T(9) }, { item: 'PIN', quantity: 6, warehouse: 'SHOP', promised_on: T(9) }, { item: 'NAIL', quantity: 7, promised_on: T(9) },
+    ]);
+    const { suggested } = await app.plans();
+    expect(suggested).toEqual(['order 7 NAIL for T+9 on T+4', 'order 4 PIN for T+9 on T+4', 'order 6 PIN for T+9 on T+4 in SHOP']);
+    const ids = (await on.open()).map(({ id }) => id);
+    const { made } = await app.good(on.press('order', ids));
+    expect(made).toMatchObject([{ supplier: 'Mill', warehouse: 'MAIN' }, { supplier: 'Mill', warehouse: 'SHOP' }, { supplier: 'Paintco', warehouse: 'MAIN' }]);
+    expect((await app.rows('erp_purchase_order_line')).map((line) => `${Number(line.quantity)} ${app.codeOf(line.item)} ${app.codeOf(line.warehouse)}`).sort()).toEqual(['4 PIN MAIN', '6 PIN SHOP', '7 NAIL MAIN']);
+
+    await app.begin();
+    await pin(supplier(null));
+    await app.planned('NAIL', { days_to_get_it: 2, ...supplier('PAINTCO') });
+    await app.sold('S1', [{ item: 'PIN', quantity: 4, promised_on: T(9) }, { item: 'NAIL', quantity: 7, promised_on: T(9) }]);
+    await app.plans();
+    expect(await on.accept('order', ['PIN', 'NAIL'])).toMatchObject({ yes: ['NAIL T+9'], no: { no_supplier: `PIN ${T(9)}` } });
+    const { after, made: request } = await on.accept('request', ['PIN']);
+    expect([request.length, await on.draftOf(after[0], 'R1')]).toEqual([1, ['draft: 4 PIN for T+9 in MAIN']]);
+
+    await app.begin();
+    await pin(supplier(null));
+    await app.needs([4, 9]);
+    await app.plans();
+    expect(await on.accept('order', ['PIN'], { supplier: app.idOf('PAINTCO') })).toMatchObject({ yes: ['PIN T+9'], made: [{ supplier: 'Paintco' }] });
+  });
+
+  it('rule 263: what is not to be ordered or made, is not planned by need any more, or has no bill', async () => {
+    await first();
+    const [desk, leg, board, top] = await on.open('DESK', 'LEG', 'BOARD', 'TOP');
+    expect((await on.press('order', [desk.id])).message).toContain(`DESK for ${T(20)} is to be made, not to be ordered.`);
+    expect((await on.press('make', [leg.id])).message).toContain(`LEG for ${T(18)} is to be ordered, not to be made.`);
+    await patch('BOARD', { planned_by: 'level' });
+    expect((await on.press('order', [board.id])).message).toContain('BOARD is not planned by need any more.');
+    const [bill] = await app.rows('erp_bill_of_materials', { item: app.idOf('TOP'), status: 'active' });
+    await app.write('erp_bill_of_materials', bill.id, { status: 'retired' });
+    expect((await on.press('make', [top.id])).message).toContain('TOP has no active bill of materials.');
+    await patch('LEG', { active: false });
+    expect((await on.press('order', [leg.id])).message).toContain('LEG is inactive.');
+    await patch('LEG', { active: true });
+    expect(await app.rows('erp_purchase_order')).toEqual([]);
+    expect(await app.rows('erp_work_order')).toEqual([]);
+  });
+
+  it('rule 264: a suggestion is accepted once, and one that is gone or whose draft was deleted is named', async () => {
+    await pin();
+    await app.needs([4, 9]);
+    await app.plans();
+    const [{ id }] = await on.open('PIN');
+    const { after } = await on.accept('order', ['PIN']);
+    await app.good(app.call('purchasing', 'DELETE', `/data/erp_purchase_order/${after[0].purchase_order}`));
+    expect((await on.press('order', [id])).message).toContain('the draft was deleted since. Press Calculate.');
+    expect((await app.plans()).suggested).toEqual(['order 4 PIN for T+9 on T+4']);
+    expect((await on.press('order', [id])).ok).toBe(false);
+  });
+});
+
+describe('Plan on the page of an item', () => {
+  it('EX-05-01: what is there, needed, coming and suggested by date', async () => {
+    await first();
+    expect(await on.planOf('LEG')).toEqual(['T In stock +40 = 40', 'T+18 Suggested +100 = 140', 'T+18 Suggested DESK -104 = 36']);
+    expect(await on.planOf('SCREW')).toEqual(['T In stock +500 = 500', 'T+5 Minimum -100 = 400', 'T+18 Suggested +200 = 600', 'T+18 Suggested DESK -437 = 163']);
+    const [{ order_number }] = await app.rows('erp_sales_order');
+    expect(await on.planOf('DESK')).toEqual(['T In stock +4 = 4', 'T+20 Suggested +26 = 30', `T+20 ${order_number} · 1 -30 = 0`]);
+    await on.accept('make', ['DESK']);
+    const [{ order_number: work }] = await app.rows('erp_work_order');
+    expect(await on.planOf('DESK')).toEqual(['T In stock +4 = 4', `T+20 ${work}, draft +26 = 30`, `T+20 ${order_number} · 1 -30 = 0`]);
+    expect(await on.planOf('TOP')).toEqual(['T In stock +10 = 10', 'T+18 Suggested +16 = 26', `T+18 ${work}, draft -26 = 0`]);
+  });
+
+  it('is not there for an item planned by its level', async () => {
+    await pin({ planned_by: 'level', get_it_by: null });
+    expect(await app.press('erp_item', 'erp_plan_of_item', app.idOf('PIN'), 'purchasing')).toMatchObject({ ok: false, code: 'ITEM_PLANNED_BY_LEVEL' });
+  });
+});

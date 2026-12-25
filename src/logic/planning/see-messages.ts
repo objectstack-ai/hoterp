@@ -1,7 +1,7 @@
 import type { AppRecord } from '@objectstack/spec/data';
 import type { ActionContext } from '@objectstack/spec/ui';
 import { dayText } from '../days.js';
-import { tickedBy, type Ticked } from '../ticked.js';
+import { mayPressOn, tickedOf, type Ticked } from '../pressed.js';
 
 const SHOWN = ['kind', 'item', 'warehouse', 'quantity', 'wanted_quantity', 'rests_on_day', 'rests_on_wanted'] as const;
 const asRead = (field: string, value: unknown) => (value == null ? null : field.startsWith('rests_on') ? dayText(value) : value);
@@ -12,8 +12,9 @@ const asRead = (field: string, value: unknown) => (value == null ? null : field.
  * A run that is writing holds the rows it changes, and this waits for it. The message then says something else than what was seen, so it is marked only while it still says what
  * it said when this began. One that somebody has marked already keeps their name.
  */
-export const seeMessages = async (_input: Ticked, ctx: ActionContext<'erp_plan_message', Ticked>) => {
-  const ids = tickedBy(ctx, 'erp_work_with_plan');
+export const seeMessages = async (input: Ticked, ctx: ActionContext<'erp_plan_message', unknown>) => {
+  const ids = [...new Set(tickedOf(input, ctx))].sort();
+  mayPressOn(ctx, ids, 'erp_work_with_plan');
   const Messages = ctx.api.object('erp_plan_message');
   const messages: AppRecord<'erp_plan_message'>[] = [];
   for (let i = 0; i < ids.length; i += 500) {

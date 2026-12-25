@@ -60,7 +60,21 @@ export const erp_item: ObjectTranslationData = {
       },
       refusals: refusalsOf(StockByWarehouse),
     },
-    erp_plan_of_item: { label: '计划', description: '按日期显示现有库存、需求、将到的数量和建议。', refusals: refusalsOf(PlanOfItem) },
+    erp_plan_of_item: {
+      label: '计划',
+      description: '按日期显示现有库存、需求、将到的数量和建议。',
+      resultDialog: {
+        title: '计划',
+        description: '按物料的基本单位，显示目前的情况。已过去的日期按今天计算，草稿也计算在内。建议显示在现在采纳后可以到货或完工的日期。结余为负数，就是当天缺少的数量。',
+        acknowledge: '关闭',
+        fields: { rows: '按日期', more: '未显示的其他行数' },
+        columns: { rows: { day: '日期', document: '单据', comes: '增加', needed: '需求', balance: '结余', warehouse: '计划地点' } },
+      },
+      texts: {
+        in_stock: { message: '库存' }, minimum: { message: '最低库存' }, suggested: { message: '建议' }, draft: { message: '{{document}}（草稿）' }, for_suggested: { message: '建议生产 {{item}}' },
+      },
+      refusals: refusalsOf(PlanOfItem),
+    },
     erp_item_reserved_beyond_stock: { ...RESERVED_BEYOND_STOCK, refusals: refusalsOf(ItemReservedBeyondStock) },
   },
   _views: { default: { label: '启用的物料' }, all: { label: '全部物料' } },

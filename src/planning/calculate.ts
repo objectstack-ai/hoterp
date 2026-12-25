@@ -1,6 +1,6 @@
 import { QUANTITIES } from '../posting/quantities.js';
 import { ORDER_NUMBERS } from '../production/order-numbers.js';
-import { calculation } from './calculation.js';
+import { calculation } from '../logic/planning/calculation.js';
 
 /**
  * Part 5A of docs/stages/05/design.md: what goes into the calculation of a plan and what comes out of it. It is rules 252 and 254 to 261 without the database,
@@ -42,8 +42,8 @@ export interface PlanInput {
   /** The materials of these work orders that are planned by need. */
   work_order_materials: PlanMaterial[];
   /**
-   * Rule 264, for planning items once more: suggestions are worked out for these items alone, and `standing` says which suggestions to make of others are still open and
-   * so still need material. The other items, their bills and lines are given all the same as far as days through all levels reach down.
+   * Rule 264, for planning items once more, each of them alone: suggestions are worked out for these items, and nothing is passed down from them. `standing` says which suggestions to make are
+   * still open and so still need material, also those of items that are planned here. The other items, their bills and lines are given all the same as far as days through all levels reach down.
    * A work order for another item is not looked at then, so `minimum_only` can differ from the whole plan where one is there for a minimum.
    */
   only?: string[];
@@ -254,6 +254,19 @@ export interface PlanItemResult {
   /** The same before anything new is suggested: what rule 264 begins with, once the open suggestions of the item are added. */
   cover_without_suggestions: number;
   problems: PlanProblem[];
+  /** For items planned alone (`only`): the stock and everything that the cover adds up, by day; on one day what comes before what is needed, each in the order of rule 257. */
+  rows?: PlanRow[];
+}
+
+/** *Plan* on the page of an item. */
+export interface PlanRow {
+  kind: 'stock' | PlanMessage['about'] | PlanNeed['kind'];
+  /** As in `PlanNeed` and `PlanMessage`; null for the stock. */
+  id: string | null;
+  /** Below zero for what is needed. */
+  quantity: number;
+  /** One that has passed counts as today. */
+  day: Day;
 }
 
 export interface PlanProblem {

@@ -1,13 +1,31 @@
 import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
-import { notBuiltYet } from './not-built-yet.js';
+import { makeSuggestions, orderSuggestions, requestSuggestions } from '../logic/planning/accept.js';
+import { refusals } from '../posting/refusals.js';
 import { TICKED_ROWS } from './ticked.js';
 
 /**
- * Rules 263 to 265 of docs/stages/05/design.md. ⛔ **Card 4 of stage 5 (#283) writes the three bodies.** What they find to refuse is in src/posting/planning-refusals.ts, and how they and a run
- * keep out of each other's way in src/planning/run/protocol.ts. They run once for all ticked suggestions: the views name them (`bulkActionDefs`).
+ * Rules 263 to 265 of docs/stages/05/design.md. They run once for all ticked suggestions: the views name them (`bulkActionDefs`). What was left alone is named in the dialog, a line for each reason. A
+ * part that is not in the answer is not shown.
  */
-const onTicked = { objectName: 'erp_suggestion', type: 'script' as const, ...TICKED_ROWS, refreshAfter: true };
+const leftAlone = (reasons: Record<string, string>) => Object.entries(reasons).map(([path, label]) => ({ path, label, format: 'text' as const }));
+const FOR_ALL = {
+  accepted: 'Left Alone: Accepted Already',
+  accepted_deleted: 'Left Alone: Accepted Already, and the Draft Was Deleted since. Press Calculate',
+  earlier_first: 'Left Alone: an Earlier Suggestion for the Item Is Still Open. Tick That One Too',
+  changed: 'Left Alone: Something Was Ordered or Made Meanwhile, or Less Is Needed. Press Calculate',
+  too_many_changed: 'Left Alone: More than 50 of the Items Have Changed since the Plan Was Calculated. Press Calculate',
+  gone: 'No Longer in the Plan. Look at the List Again',
+  not_by_need: 'Left Alone: Not Planned by Need Any More',
+  item_inactive: 'Left Alone: the Item Is Inactive',
+  not_a_place: 'Left Alone: the Warehouse Is Not Planned by Itself Any More',
+};
+const onTicked = {
+  objectName: 'erp_suggestion', type: 'script' as const, ...TICKED_ROWS, refreshAfter: true,
+  refusals: refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'DOCUMENT_BUSY', 'PLAN_IS_BEING_WRITTEN', 'TOO_MANY_SUGGESTIONS', 'SUGGESTIONS_NOT_ACCEPTED'),
+  capabilities: ['api.read' as const, 'api.write' as const, 'api.transaction' as const],
+  timeoutMs: 30_000,
+};
 
 export const OrderSuggestions = defineAction({
   ...onTicked,
@@ -26,7 +44,19 @@ export const OrderSuggestions = defineAction({
     requiresConfirmation: true,
     description: 'Makes a draft purchase order of a suggestion to order. The earliest open suggestion of an item is accepted first. Nothing is confirmed: a person checks the draft and confirms it.',
   },
-  ...notBuiltYet(['erp_keep_purchase_orders'], 'ticked lines'),
+  resultDialog: {
+    title: 'Draft Purchase Orders',
+    description: 'Check them under Purchase Orders, then confirm them.',
+    acknowledge: 'Close',
+    fields: [
+      {
+        path: 'made', format: 'table',
+        columns: [{ path: 'order', label: 'Order' }, { path: 'supplier', label: 'Supplier' }, { path: 'lines', label: 'Lines' }, { path: 'warehouse', label: 'Planned For' }],
+      },
+      ...leftAlone({ no_supplier: 'Left Alone: No Active Preferred Supplier', to_make: 'Left Alone: to Be Made, Not to Be Ordered', ...FOR_ALL }),
+    ],
+  },
+  handler: orderSuggestions,
 });
 
 export const RequestSuggestions = defineAction({
@@ -37,7 +67,16 @@ export const RequestSuggestions = defineAction({
   visible: P`record.kind == 'order' && record.status == 'open'`,
   requiredPermissions: ['erp_work_with_plan'],
   description: 'Makes one draft purchase request of these suggestions, for Purchasing to order.',
-  ...notBuiltYet(['erp_work_with_plan'], 'ticked lines'),
+  resultDialog: {
+    title: 'Draft Purchase Request',
+    description: 'Check it under Purchase Requests, then submit it.',
+    acknowledge: 'Close',
+    fields: [
+      { path: 'made', format: 'table', columns: [{ path: 'request', label: 'Request' }, { path: 'lines', label: 'Lines' }] },
+      ...leftAlone({ to_make: 'Left Alone: to Be Made, Not to Be Ordered', ...FOR_ALL }),
+    ],
+  },
+  handler: requestSuggestions,
 });
 
 export const MakeSuggestions = defineAction({
@@ -53,5 +92,17 @@ export const MakeSuggestions = defineAction({
     requiresConfirmation: true,
     description: 'Makes a draft work order of a suggestion to make. The earliest open suggestion of an item is accepted first. Nothing is released: a person checks the draft and releases it.',
   },
-  ...notBuiltYet(['erp_keep_work_orders'], 'ticked lines'),
+  resultDialog: {
+    title: 'Draft Work Orders',
+    description: 'Check them under Work Orders, then release them.',
+    acknowledge: 'Close',
+    fields: [
+      {
+        path: 'made', format: 'table',
+        columns: [{ path: 'order', label: 'Work Order' }, { path: 'item', label: 'Item' }, { path: 'quantity', label: 'Quantity' }, { path: 'start_on', label: 'Start On' }],
+      },
+      ...leftAlone({ no_bill: 'Left Alone: No Active Bill of Materials', to_order: 'Left Alone: to Be Ordered, Not to Be Made', ...FOR_ALL }),
+    ],
+  },
+  handler: makeSuggestions,
 });

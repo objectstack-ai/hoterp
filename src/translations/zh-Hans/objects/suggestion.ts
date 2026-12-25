@@ -5,6 +5,19 @@ import { refusalsOf } from '../refusals.js';
 
 const nothing = { title: '没有建议', message: '物料按需求计划、且计划计算完成后，它需要什么会显示在这里。' };
 
+const LEFT_ALONE = {
+  accepted: '未处理：已被采纳',
+  accepted_deleted: '未处理：已被采纳，但草稿后来被删除。请点击“重新计算”',
+  earlier_first: '未处理：该物料还有更早的建议没有处理。请一并勾选',
+  changed: '未处理：已有人订购或生产，或者需求减少了。请点击“重新计算”',
+  too_many_changed: '未处理：计划计算之后，超过 50 种物料有变化。请点击“重新计算”',
+  gone: '已不在计划中。请重新查看列表',
+  not_by_need: '未处理：已不再按需求计划',
+  item_inactive: '未处理：物料已停用',
+  not_a_place: '未处理：仓库已不再单独计划',
+};
+const TO_MAKE = '未处理：需要生产，不需要订购';
+
 export const erp_suggestion: ObjectTranslationData = {
   label: '计划建议',
   pluralLabel: '计划建议',
@@ -37,10 +50,39 @@ export const erp_suggestion: ObjectTranslationData = {
       description: '把这些建议生成采购订单草稿，每个供应商和计划地点一张。不会自动确认。',
       submitText: '订购',
       params: { supplier: { label: '供应商', helpText: '留空时，每种物料向它的首选供应商订购。' } },
+      resultDialog: {
+        title: '采购订单草稿',
+        description: '请在“采购订单”中核对，然后确认。',
+        acknowledge: '关闭',
+        fields: { no_supplier: '未处理：没有启用的首选供应商', to_make: TO_MAKE, ...LEFT_ALONE },
+        columns: { made: { order: '单号', supplier: '供应商', lines: '行数', warehouse: '计划地点' } },
+      },
       refusals: refusalsOf(OrderSuggestions),
     },
-    erp_request_suggestions: { label: '申请采购', description: '把这些建议生成一张采购申请草稿，由采购订购。', refusals: refusalsOf(RequestSuggestions) },
-    erp_make_suggestions: { label: '生产', description: '按目前启用的物料清单，为每条建议生成一张生产工单草稿。不会自动下达。', refusals: refusalsOf(MakeSuggestions) },
+    erp_request_suggestions: {
+      label: '申请采购',
+      description: '把这些建议生成一张采购申请草稿，由采购订购。',
+      resultDialog: {
+        title: '采购申请草稿',
+        description: '请在“采购申请”中核对，然后提交。',
+        acknowledge: '关闭',
+        fields: { to_make: TO_MAKE, ...LEFT_ALONE },
+        columns: { made: { request: '单号', lines: '行数' } },
+      },
+      refusals: refusalsOf(RequestSuggestions),
+    },
+    erp_make_suggestions: {
+      label: '生产',
+      description: '按目前启用的物料清单，为每条建议生成一张生产工单草稿。不会自动下达。',
+      resultDialog: {
+        title: '生产工单草稿',
+        description: '请在“生产工单”中核对，然后下达。',
+        acknowledge: '关闭',
+        fields: { no_bill: '未处理：没有启用的物料清单', to_order: '未处理：需要订购，不需要生产', ...LEFT_ALONE },
+        columns: { made: { order: '单号', item: '物料', quantity: '数量', start_on: '开工日期' } },
+      },
+      refusals: refusalsOf(MakeSuggestions),
+    },
   },
   _views: {
     default: { label: '全部建议', emptyState: nothing },

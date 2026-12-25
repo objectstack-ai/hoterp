@@ -11,7 +11,10 @@ export const PLANNING_REFUSALS = {
       multiple_whole: { message: '{{item}} 的订量倍数不能是 {{quantity}}，因为该物料只按整数计数。' },
     },
   },
-  ITEM_PLANNED_BY_LEVEL: { message: '{{item}} 按补货设置计划，没有按日期的计划。' },
+  ITEM_PLANNED_BY_LEVEL: {
+    message: '{{item}} 按补货设置计划，没有按日期的计划。',
+    reasons: { no_main_warehouse: { message: '没有选择计划主仓库，或者它已停用，因此什么也不计划。请在“HotERP 设置”中选择一个。' } },
+  },
 
   WAREHOUSE_NOT_PLANNED_SO: {
     message: '{{warehouse}} 是计划主仓库，计划方式不能修改。请先在“HotERP 设置”中选择其他主仓库。',
@@ -34,10 +37,12 @@ export const PLANNING_REFUSALS = {
     message: '没有生成任何单据。',
     reasons: {
       accepted: { message: '{{item}}（{{day}}）：这条建议已被采纳，见 {{document}}。' },
+      accepted_deleted: { message: '{{item}}（{{day}}）：这条建议已被采纳，但生成的草稿后来被删除。请点击“重新计算”。' },
       gone: { message: '勾选的建议有一部分已被新的计划替换。请重新查看列表。' },
       to_make: { message: '{{item}}（{{day}}）需要生产，不需要订购。' },
       to_order: { message: '{{item}}（{{day}}）需要订购，不需要生产。' },
       not_by_need: { message: '{{item}} 已不再按需求计划。' },
+      item_inactive: { message: '{{item}} 已停用。' },
       not_a_place: { message: '{{warehouse}} 已不再单独计划。' },
       no_supplier: { message: '{{item}} 没有启用的首选供应商。请选择供应商，或为该物料设置首选供应商。' },
       supplier_inactive: { message: '{{supplier}} 已停用。请选择其他供应商。' },

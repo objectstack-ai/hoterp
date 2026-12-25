@@ -26,6 +26,9 @@ export const PLANNING_REFUSALS = {
     message: '{{item}} is planned by its reorder level, so it has no plan by date.',
     status: 409,
     params: ['item'],
+    reasons: {
+      no_main_warehouse: { message: 'Nothing is planned, because no active main warehouse for planning is chosen. Choose one in HotERP Settings.' },
+    },
   },
 
   // 252: which warehouses are planned together
@@ -61,10 +64,12 @@ export const PLANNING_REFUSALS = {
     params: ['item', 'warehouse', 'day', 'document', 'supplier', 'count'],
     reasons: {
       accepted: { message: '{{item}} for {{day}}: this has been accepted already, see {{document}}.' },
+      accepted_deleted: { message: '{{item}} for {{day}}: this has been accepted already, and the draft was deleted since. Press Calculate.' },
       gone: { message: 'A newer plan has replaced some of what you ticked. Look at the list again.' },
       to_make: { message: '{{item}} for {{day}} is to be made, not to be ordered.' },
       to_order: { message: '{{item}} for {{day}} is to be ordered, not to be made.' },
       not_by_need: { message: '{{item}} is not planned by need any more.' },
+      item_inactive: { message: '{{item}} is inactive.' },
       not_a_place: { message: '{{warehouse}} is not planned by itself any more.' },
       no_supplier: { message: '{{item}} has no active preferred supplier. Choose a supplier, or give the item one.' },
       supplier_inactive: { message: '{{supplier}} is inactive. Choose another supplier.' },
