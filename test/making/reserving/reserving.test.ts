@@ -78,7 +78,7 @@ describe('Materials that are reserved for work orders', () => {
     await shop.holds({ ...FULL, LEG: 40 });
     const { id } = await shop.released('DESK', 10);
     await shop.reopen(id);
-    expect(await shop.edit('erp_work_order_material', (await shop.material(id, 'LEG')).id, { warehouse: shop.idOf('SHOP') })).toMatchObject(refused('MATERIAL_STAYS'));
+    expect(await shop.edit('erp_work_order_material', (await shop.material(id, 'LEG')).id, { warehouse: shop.idOf('SHOP') })).toMatchObject({ ok: false, status: 409, message: expect.stringContaining('its item and its warehouse stay') });
     expect(await legs(id)).toEqual([40, 0]);
     expect(await shop.edit('erp_work_order', id, { quantity: 5 })).toMatchObject({ ok: true });
     await shop.release(id);

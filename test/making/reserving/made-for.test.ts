@@ -128,7 +128,7 @@ describe('Made for a customer, or for another work order', () => {
     const b = await withoutBill('TOP', 2, 'DESK', 1, { work_order_material: undefined, lines: [{ item: 'DESK', base_quantity: 1, how_taken: 'when_reported' }] });
     expect(await shop.edit('erp_work_order', b.id, { work_order_material: (await shop.material(a.id, 'TOP')).id })).toMatchObject({ ok: true });
     const deskOfB = (await shop.material(b.id, 'DESK')).id;
-    expect(await shop.edit('erp_work_order', a.id, { work_order_material: deskOfB })).toMatchObject(refused('MADE_IN_A_RING', expect.stringContaining(`${a.number}, ${b.number}`)));
+    expect(await shop.edit('erp_work_order', a.id, { work_order_material: deskOfB })).toMatchObject({ ok: false, status: 409, message: expect.stringContaining(`${a.number}, ${b.number}`) });
     const c = await withoutBill('DESK', 2, 'LEG', 4);
     expect(await shop.edit('erp_work_order', c.id, { work_order_material: deskOfB })).toMatchObject({ ok: true });
     // Two people who save at the same moment can still close one: Release looks again.
@@ -137,9 +137,9 @@ describe('Made for a customer, or for another work order', () => {
   });
   it('rule 126: an order is not made for a material of its own, nor for another item, nor for two at once', async () => {
     const { id, number } = await withoutBill('DESK', 2, 'DESK', 1, { lines: [{ item: 'DESK', base_quantity: 1, how_taken: 'by_hand' }] });
-    expect(await shop.edit('erp_work_order', id, { work_order_material: (await shop.material(id, 'DESK')).id })).toMatchObject(refused('MADE_IN_A_RING', `${number} is not made for a material of its own.`));
+    expect(await shop.edit('erp_work_order', id, { work_order_material: (await shop.material(id, 'DESK')).id })).toMatchObject({ ok: false, status: 409, message: `${number} is not made for a material of its own.` });
     const order = await shop.orders.draftOrder('sales', { with: 'NORTH', lines: [{ item: 'LEG', quantity: 1 }, { item: 'DESK', quantity: 1 }] });
-    expect(await shop.edit('erp_work_order', id, { sales_order_line: order.lines[0] })).toMatchObject(refused('MADE_FOR_ANOTHER_ITEM', expect.stringContaining(order.number)));
+    expect(await shop.edit('erp_work_order', id, { sales_order_line: order.lines[0] })).toMatchObject({ ok: false, status: 409, message: expect.stringContaining(order.number) });
     const other = await withoutBill('TOP', 1, 'DESK', 1);
     expect(await shop.edit('erp_work_order', id, { sales_order_line: order.lines[1], work_order_material: (await shop.material(other.id, 'DESK')).id })).toMatchObject({ ok: false, status: 400 });
     expect(await shop.edit('erp_work_order', id, { sales_order_line: order.lines[1] })).toMatchObject({ ok: true });

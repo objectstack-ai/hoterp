@@ -185,7 +185,7 @@ const planOf = async (order, first) => {
 
 if (ctx.record.status === 'draft' && reservesWhenReleased(ctx.record)) {
   // An order that is refused gets no rows for its stock, or its materials could not be deleted any more.
-  const draft = await planOf(await Order.findOne({ where: { id } }), async (operation) => ({ ...operation, id: 'first' })).catch((refusal) => {
+  const draft = await planOf(await Order.findOne({ where: { id } }), async (operation) => ({ ...operation, id: 'first', good_quantity: 0, scrapped_quantity: 0 })).catch((refusal) => {
     if (refusal && refusal.code) return null;
     throw refusal;
   });
