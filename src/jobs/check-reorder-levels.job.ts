@@ -10,8 +10,8 @@ import { BEYOND_STOCK_NOTICES } from './beyond-stock-notices.js';
  * moved, whether that is low and how much to order. A level whose item or warehouse is inactive is not low and has none of these quantities. One whose item is
  * planned by need is not low either, and only says what can be used and what is held.
  *
- * It writes only the levels whose result has changed. On PostgreSQL a check of 10,000 levels beside 100,000 order lines that finds nothing new takes 2 to 3
- * seconds, and one that changes many takes about 20 ms for each, or 50 ms where it also sends a notice. So a run may reach its limit when some ten
+ * It writes only the levels whose result has changed. On PostgreSQL a check of 10,000 levels beside 100,000 order lines and 10,000 work orders that finds nothing new takes
+ * about 3 seconds, and one that changes many takes about 20 ms for each, or 50 ms where it also sends a notice. So a run may reach its limit when some ten
  * thousand change at once. The next one finishes it, because what this one has written is then unchanged.
  *
  * Rule 25: a level that is low gets one `erp_low_stock_notice` for the moment it became low, its hook writes the words, and a flow sends them. The rows are
