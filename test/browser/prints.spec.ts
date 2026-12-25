@@ -197,6 +197,17 @@ test('an order that was never confirmed prints as an offer, and a reopened one h
   await expect(page.getByRole('heading', { name: `Draft Order Confirmation ${offer.number}` })).toBeVisible();
 });
 
+test('a purchase order that names no warehouse says where each of its lines goes', async ({ page }, info) => {
+  await room.call('masterData', 'PATCH', `/data/erp_warehouse/${room.idOf('SHOP')}`, { address: { street: '1 High Street', city: 'York' } });
+  const order = await room.draftOrder('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity: 2 }, { item: 'SCREW', quantity: 9, warehouse: 'SHOP' }] });
+  expect(await room.press('erp_purchase_order', 'erp_confirm_purchase_order', order.id, 'purchasing')).toMatchObject({ ok: true });
+  await press(page, room.users.purchasing, 'erp_purchase_order', order.id, 'Print Order');
+  const { sheets } = await paper(page, info, 'purchase-order-two-warehouses', [/SCREW/, /not in the total:\s*0/]);
+  expect(sheets).toHaveLength(1);
+  expect(sheets[0]).toContain('Deliver To Main Warehouse, Dock 3, 8 Mill Lane, Leeds, LS1 4AB Shop, 1 High Street, York');
+  expect(sheets[0].match(/Deliver to/gi)).toHaveLength(1);
+});
+
 test('a clerk prints the picking slip of a draft, and the delivery note once it is posted', async ({ page }, info) => {
   const LISTED = / 1 .*DESK .* 2 .*OIL .* 3 .*ASSEMBLY /;
   await press(page, room.users.clerk, 'erp_delivery', delivery.id, 'Print Picking Slip');
