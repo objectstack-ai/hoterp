@@ -1,4 +1,5 @@
 import { readdirSync, statSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { defineConfig, devices } from '@playwright/test';
 import { partBySize } from './test/kit/parts';
 
@@ -24,6 +25,7 @@ const part = process.env.BROWSER_TESTS_PART;
 // `pnpm test:browser`: walks the built app in a browser, on a real PostgreSQL (test/kit/README.md).
 export default defineConfig({
   testDir: TEST_DIR,
+  globalSetup: resolve(import.meta.dirname, 'test/kit/build-scripts.ts'), // whole, because the trials take this configuration over
   ...(part ? { testMatch: filesOfPart(part) } : {}),
   // Each file starts an app of its own, one at a time.
   workers: 1,

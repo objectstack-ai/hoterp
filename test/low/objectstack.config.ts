@@ -1,5 +1,5 @@
 import { defineStack } from '@objectstack/spec';
-import hoterp from '../../objectstack.config';
+import hoterp from '../kit/hoterp';
 
 /**
  * The app as it is, with its hourly checks every three seconds, so that a test can wait for them to run by themselves. The jobs of planning, which run every few minutes, keep their time: they would

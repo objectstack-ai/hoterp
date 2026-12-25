@@ -40,6 +40,10 @@ await app.stop();
 
 `boot.ts` is for the other tests, which run in one process without PostgreSQL: `bootStack` of the platform, with all example data loaded.
 
+Only the build turns the functions of `src/logic` into the scripts that run. So every test command builds the app once before its tests (`build-scripts.ts`), or takes the
+scripts of the last build when nothing in `src` has changed since. `bootStack` puts them in the place of the functions. A test that boots or builds a configuration of its own
+around the app imports the app from `hoterp.ts`, ⛔ never from `objectstack.config.ts`. A hook, an action or a job that only such a test has is written as a text.
+
 `test/fixtures/stock` is a small app that exists only to prove this kit (`test/postgres/kit.test.ts`). It is not part of HotERP.
 
 | 40 people at once, ObjectStack 19.0.0, PostgreSQL 17 | Result |
