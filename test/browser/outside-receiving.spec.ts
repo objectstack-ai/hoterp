@@ -14,6 +14,7 @@ test.beforeAll(async () => {
   room = await runShop();
   acts = { ...ordering(room), ...receiving(room) };
   await room.ready();
+  await room.receive('MAIN', [{ item: 'TUBE', quantity: 1000 }]);
 });
 test.afterAll(() => room?.close());
 test.use({ actionTimeout: 10_000 });
