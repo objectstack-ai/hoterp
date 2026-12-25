@@ -123,6 +123,8 @@ export interface Tools {
   warehouses: string[];
   batches: { item: string; number: string; expires?: Day }[];
   levels: { item: string; warehouse: string }[];
+  /** With bills: the payment terms that an order may have instead of those of its partner. */
+  terms?: string[];
   /** The active ones. */
   customers: Partner[];
   suppliers: Partner[];
@@ -135,7 +137,7 @@ export interface Tools {
 export function tradeTellers(tools: Tools): [weight: number, teller: () => void][] {
   const {
     model, tell, between, chance, pick, slip, on, does, newId, today, someDate, addDays, items, warehouses, batches, levels, customers,
-    suppliers, decimal, inSteps, partOf, room, fromHolds = false, wanting = () => [],
+    suppliers, terms, decimal, inSteps, partOf, room, fromHolds = false, wanting = () => [],
   } = tools;
   type Shown = ReturnType<Model['order']>;
   type ShownLine = Shown['lines'][number];
@@ -199,6 +201,7 @@ export function tradeTellers(tools: Tools): [weight: number, teller: () => void]
       id, kind, date, partner: pick(kind === 'sales' ? customers : suppliers).code,
       ...(kind === 'sales' && (!does('reservations') || chance(0.25)) ? { reserve: 'by hand' } : {}),
       ...(kind === 'sales' && chance(0.3) ? { address: 'Site' } : {}),
+      ...(terms && chance(0.35) ? { terms: pick([...terms, null]) } : {}),
       lines: Array.from({ length: between(1, 4) }, () => newLine(kind, date)),
     };
     if (tell({ do: 'save order', order: slip(0.08) ? spoil(order) : order, by: writer(kind) }).ok && !chance(0.1)) {
