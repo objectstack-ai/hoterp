@@ -1,5 +1,6 @@
 import type { AppRecord, HookContext } from '@objectstack/spec/data';
-import type { Ctx, Row } from '../context.js';
+import type { Ctx, LineHook, Row } from '../context.js';
+import type { LineOfDraft } from '../drafts.js';
 import type { AnyOrder, OrderLine } from '../goods/orders.js';
 import type { Operation } from '../production/work-orders.js';
 
@@ -20,6 +21,16 @@ export interface TakenOutside {
  * name, and answers what the others need. Called when the purchase orders, requests and sales orders are taken.
  */
 export const takeOutside = async (_ctx: Ctx, _purchase_orders: string[]): Promise<TakenOutside> => ({ operations: new Map() });
+
+/**
+ * Rule 272, for the hook of a purchase order line, right behind `lineOfDraft`: item, unit and warehouse of a line that names an operation, on `line` and `ctx.input`.
+ * Until that is written nobody names an operation: nothing would check it, and the line would be counted all the same.
+ */
+export const outsideOnOrderLine = async (ctx: LineHook, { line, byPerson }: LineOfDraft): Promise<void> => {
+  if (byPerson && ctx.event !== 'beforeDelete' && (line.work_order_operation || line.scrapped_is_paid)) throw { code: 'NOT_BUILT_YET' };
+};
+/** Rule 278, the last step of that hook: *on order* of the operation when a confirmed line is deleted. */
+export const outsideOrderLineSaved = async (_ctx: LineHook, _taken: LineOfDraft): Promise<void> => {};
 
 /** Whether the line is one for outside work. It is one of a service and has a warehouse all the same. */
 export const forOutside = (_line: OrderLine): boolean => false;

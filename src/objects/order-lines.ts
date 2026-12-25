@@ -1,4 +1,5 @@
 import { F, P } from '@objectstack/spec';
+import { LONGEST_DESCRIPTION } from './longest-description.js';
 import { atMostFiveDecimals, PRICE, QUANTITY } from './quantity.js';
 
 /**
@@ -47,7 +48,6 @@ export const reservedQuantity = quantity('Reserved', 'The part of what is open f
 export const lineValidations = [atMostFiveDecimals('quantity', 'Line {{ record.line_number }}: the quantity')];
 export const pricedLineValidations = [...lineValidations, atMostFiveDecimals('price', 'Line {{ record.line_number }}: the price')];
 
-export const LONGEST_DESCRIPTION = 4000;
 /** The item of an order line and how much of it. */
 export const orderedItem = () => ({
   // The line hook writes it: nobody sets a number, so none is there twice.
@@ -178,12 +178,12 @@ export const taxRateOfLine = (capability: string) => ({
     inlineHelpText: 'Leave it empty for no tax.',
   },
   // Another text each time that a draft gets another customer or supplier and this line another rate with it. That is how all those lines, written in one statement, pass their hook by
-  // (`orderLineWrittenByHand`, and `taxOnOrder` in src/money/tax-on-orders.ts).
+  // (`orderLineWrittenByHand`, and `taxOnOrder` in src/logic/money/tax-on-orders.ts).
   rate_found: { type: 'text' as const, label: 'Tax Rate Found Anew', readonly: true, hidden: true, fieldHistory: false },
 });
 /**
  * Tax, and the total with it. The line hook writes them beside the total. An order from before orders had tax has none of them, not even zero, until it is confirmed again
- * (src/money/tax-on-orders.ts).
+ * (src/logic/money/tax-on-orders.ts).
  */
 export const orderTax = (capability: string) => ({
   tax: { ...orderTotal(capability), label: 'Tax', inlineHelpText: undefined },

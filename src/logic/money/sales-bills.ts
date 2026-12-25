@@ -1,10 +1,24 @@
 import type { AppRecord } from '@objectstack/spec/data';
-import type { Ctx } from '../context.js';
+import type { Ctx, LineHook } from '../context.js';
 import type { GoodsLine } from '../goods/documents.js';
 import type { moveOrderLines } from '../goods/moving.js';
 import type { OrderLine } from '../goods/orders.js';
+import type { BillNamesLine } from '../orders/confirmed-before.js';
+import type { LineOnBill } from './bills-as-saved.js';
 
-/** What the buttons of stages 1 and 2 ask of bills to customers. **Card 3 owns this file.** What the hooks of bills and orders need is in src/money/sales-bills.ts. */
+/**
+ * What only bills to customers need: rules 51 to 53 and 60 of docs/stages/03/design.md, and what the hooks and buttons of stages 1 and 2 ask of them. **Card 3 owns this file** and writes the
+ * functions. They are already called where they belong.
+ */
+
+/**
+ * For the hook of a line, before its amounts, and nothing where `bill` is null. Item, unit, base quantity, description, price, discount and tax rate come from the order line that is named, and price
+ * and tax rate of a *plain line* are looked up as on an order. What it writes goes to `line` and to `ctx.input`.
+ */
+export const goodsOnSalesLine = async (_ctx: LineHook, _taken: LineOnBill) => {};
+/** For the hook of a sales order's line, as it is deleted by a person or an action. */
+export const salesBillNamesLine: BillNamesLine = async () => {};
+
 
 /**
  * For Reverse of a delivery or a return of one, when its orders are held and before anything is written: rule 40 as stage 3 has it. `named` are the order lines, by id, as they are now, and `moved`

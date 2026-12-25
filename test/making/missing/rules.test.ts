@@ -112,6 +112,12 @@ describe('Making what is missing', () => {
       expect(await shop.makeFor(id)).toMatchObject(nothing());
     });
 
+    it('what is missing beside 2.7 is rounded up, and not to the nearest piece: 8 desks and not 7', async () => {
+      const { id, lines: [line] } = await sold([{ item: 'DESK', quantity: 10 }]);
+      await shop.draft('DESK', 2.7, { sales_order_line: line });
+      expect(await shop.good(shop.makeFor(id))).toMatchObject({ made: [{ item: 'DESK', quantity: 8 }] });
+    });
+
     it('works for a line of half a litre, and two batches of one item', async () => {
       await shop.activeBill({ item: 'PAINT', makes: 10, lines: [{ item: 'BOARD', quantity: 1, how_taken: 'by_hand' }], operations: [] });
       const { id } = await sold([{ item: 'PAINT', quantity: 12.5 }]);
