@@ -72,7 +72,7 @@ describe('Purchase requests with several people at once', () => {
       const item = await newItem();
       const { id, lines } = await room.requested([[item, 10]], askers[0]);
       const [withdrawn, ordered] = await allAtOnce([askers[0], buyers[0]], async (user, i) => {
-        await after(i ? (round % 4) * 10 : Math.floor(round / 4) * 10);
+        await after(i ? (round % 4) * 10 : Math.floor(round / 4) * 60);
         return i ? room.order(lines, 'MILL', user) : room.ask('withdraw', id, {}, user);
       });
       expect([withdrawn.ok, ordered.ok].sort()).toEqual([false, true]);
