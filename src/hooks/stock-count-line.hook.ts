@@ -12,8 +12,6 @@ import { refusals } from '../posting/refusals.js';
  *   batch; an emptied quantity loses it, and the next one takes a new moment.
  * - What the system held, once Work Out Differences has written it, belongs to that moment and that item and batch, and goes with them.
  *   It may have been written while this change waited for the count, after the platform read `previous`, so the line is read again.
- * - The platform works a stored formula out from `previous` and from what is written (objectstack#44638). So the hook always writes the two
- *   formulas of the line, the difference and `batch_key`, and everything they read.
  * - A barcode is looked up without the spaces around it, among the items and then their other units, sets the item, and is emptied. The
  *   line stays in the base unit. As on a movement line, a barcode of another item than the one that is entered with it is refused.
  * - A service is refused, because it is never in stock (rule 50).
@@ -83,12 +81,7 @@ export const KeepCountingMoment = defineHook({
       }
       if (!line.item) throw { code: 'ITEM_MISSING', params };
       const same = previous && ['item', 'batch'].every((field) => (line[field] || null) === (previous[field] || null));
-      if (previous) {
-        ctx.input.system_quantity = same && line.counted_quantity != null ? previous.system_quantity : null;
-        // The platform replaces the two empty ones by what they are.
-        const { counted_quantity = null, batch = null } = line;
-        Object.assign(ctx.input, { counted_quantity, batch, difference: null, batch_key: null });
-      }
+      if (previous) ctx.input.system_quantity = same && line.counted_quantity != null ? previous.system_quantity : null;
       if (same) return;
       const item = await ctx.api.object('erp_item').findOne({ where: { id: line.item } });
       if (item?.kind === 'service') throw { code: 'SERVICE_NOT_IN_STOCK', reason: 'line', params: { ...params, item: item.code } };

@@ -124,7 +124,7 @@ describe('Activate', () => {
       expect(await bench.edit(BILL, id, { note: 'For the big desk' })).toMatchObject({ ok: true });
       expect(await bench.edit(LINE, line, { waste_percent: 5 })).toMatchObject({ ok: true });
       expect(await bench.activate(id)).toMatchObject(refused('BILL_NOT_ACTIVATED', 'Line 1: SCREW no longer has the unit XBX. Choose another unit.'));
-      expect(await bench.addLine(id, { item: 'SCREW', quantity: 2, unit: UNITS.box })).toMatchObject({ ok: false, message: expect.stringContaining('XBX is not the code of a unit of SCREW') });
+      expect(await bench.addLine(id, { item: 'SCREW', quantity: 2, unit: UNITS.box })).toMatchObject({ ok: false, message: expect.stringContaining('XBX is not a unit of SCREW') });
       expect(await bench.edit(LINE, line, { quantity: 200, unit: UNITS.piece })).toMatchObject({ ok: true });
       await bench.activated(id);
     } finally {

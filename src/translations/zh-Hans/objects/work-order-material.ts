@@ -7,7 +7,7 @@ export const erp_work_order_material: ObjectTranslationData = {
   description: '工单的一种用料：需要多少、用了多少、还缺多少。',
   fields: {
     name: { label: '名称' },
-    work_order: { label: '生产工单', inlineTitle: '用料', relatedListTitle: '用料' },
+    work_order: { label: '生产工单' },
     line_number: { label: '行号' },
     item: { label: '物料' },
     item_code: { label: '物料编码' },
@@ -15,7 +15,7 @@ export const erp_work_order_material: ObjectTranslationData = {
     base_unit: BASE_UNIT,
     waste_percent: WASTE,
     how_taken: HOW_TAKEN,
-    operation: { ...OPERATION_OF_MATERIAL, relatedListTitle: '用料' },
+    operation: OPERATION_OF_MATERIAL,
     warehouse: { label: '仓库', help: '留空时使用工单的用料仓库。' },
     planned_quantity: { label: '计划用量', help: '按工单现在的内容需要的数量，已含损耗。' },
     required_quantity: { label: '应耗数量', help: '最近一次下达时的计划用量。没有计划过的用料为零。' },
@@ -32,4 +32,5 @@ export const erp_work_order_material: ObjectTranslationData = {
   _validations: { erp_base_quantity_decimals: lineValidation },
   _views: { default: { label: '全部用料' }, owed: { label: '欠扣' } },
   _sections: { material: { label: '用料' }, quantities: { label: '数量' } },
+  _relatedLists: { erp_material_issue_line: { label: '领料与退料' } },
 };

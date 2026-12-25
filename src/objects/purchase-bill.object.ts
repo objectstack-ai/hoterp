@@ -1,5 +1,5 @@
 import { ObjectSchema } from '@objectstack/spec/data';
-import { amountIn, billFields, billGroups, billObject } from './money.js';
+import { amountIn, billFields, billGroups, billLists, billObject } from './money.js';
 
 /** A bill or a credit from a supplier, entered from the paper. Posted, it writes one open item and *billed* on what it bills. */
 export const PurchaseBill = ObjectSchema.create({
@@ -12,6 +12,7 @@ export const PurchaseBill = ObjectSchema.create({
   // A phone shows the first three after the number.
   highlightFields: ['bill_number', 'supplier', 'status', 'total', 'kind', 'bill_date', 'due_date'],
   searchableFields: ['bill_number', 'supplier_bill_number', 'note'],
+  relatedLists: billLists('purchase'),
   fieldGroups: billGroups('purchase', ['supplier_bill_number'], ['total_on_paper', 'difference_accepted_by', 'difference_accepted_at']),
   fields: {
     bill_number: { type: 'autonumber', label: 'Number', autonumberFormat: 'PB-{000000}' },

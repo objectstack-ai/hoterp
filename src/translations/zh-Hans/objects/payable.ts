@@ -1,6 +1,6 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
 import { MatchPayables, PayPayables, WriteOffPayables } from '../../../actions/index.js';
-import { match, openItemFields, WRITE_OFF } from '../money-words.js';
+import { match, openItemFields, openItemLists, WRITE_OFF } from '../money-words.js';
 import { refusalsOf } from '../refusals.js';
 
 const PAY = { label: '付款' };
@@ -17,4 +17,6 @@ export const erp_payable: ObjectTranslationData = {
     erp_write_off_payables: { ...WRITE_OFF, refusals: refusalsOf(WriteOffPayables) },
   },
   _views: { default: { label: '全部应付款' }, open: { label: '未结', bulkActions }, overdue: { label: '逾期', bulkActions }, deposits: { label: '定金' } },
+  _validations: { erp_open_within_amount: { message: '{{ record.source_document_number }}：核销的金额不能超过未结金额。' } },
+  _relatedLists: openItemLists('purchase'),
 };

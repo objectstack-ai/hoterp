@@ -39,6 +39,17 @@ describe('A draft bill', () => {
     expect(await office.amounts('erp_sales_bill', id)).toMatchObject({ net: 2.97, tax: 0.14, total: 3.11 });
   });
 
+  it('is deleted with its lines and its tax by whoever may write it', async () => {
+    await office.rate(20);
+    for (const [object, { id }] of [
+      ['erp_sales_bill', await office.draftSalesBill({ lines: [{ price: 100, tax: '20 percent' }] })], ['erp_purchase_bill', await office.draftPurchaseBill({ lines: [{ price: 100, tax: '20 percent' }] })],
+    ] as const) {
+      expect(await office.rows(`${object}_tax`)).toHaveLength(1);
+      expect(await office.call('accounts', 'DELETE', `/data/${object}/${id}`), object).toMatchObject({ ok: true });
+      for (const gone of [object, `${object}_line`, `${object}_tax`]) expect(await office.rows(gone), gone).toEqual([]);
+    }
+  });
+
   it('EX-03-08: the discount is taken off before the amount is rounded', async () => {
     await office.rate(20);
     const { id } = await office.draftSalesBill({ lines: [{ quantity: 3, price: 33.335, discount: 10, tax: '20 percent' }] });

@@ -1,7 +1,7 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
 import { BillPurchaseLines, ChangePurchaseOrderDates, CreditPurchaseLines, ReceiveLines } from '../../../actions/index.js';
-import { CHANGE_DATES, document, EMPTY_DATE, lineValidations, orderLine, orderLineSections, partyOfLine } from '../order-words.js';
-import { ENTER_BILL, orderLineLists, orderLineMoney } from '../money-words.js';
+import { CHANGE_DATES, document, EMPTY_DATE, pricedLineValidations, orderLine, orderLineSections, partyOfLine } from '../order-words.js';
+import { BILLS, ENTER_BILL, orderLineLists, orderLineMoney } from '../money-words.js';
 import { refusalsOf } from '../refusals.js';
 
 export const erp_purchase_order_line: ObjectTranslationData = {
@@ -15,8 +15,8 @@ export const erp_purchase_order_line: ObjectTranslationData = {
     ...orderLineMoney,
     supplier_code: { label: '供应商料号', help: '供应商对该物料的编码，即供应商物料中的“对方编码”。确认订单时取当时的编码。' },
     expected_on: { label: '预计到货日期', help: '供应商告知的到货日期。' },
-    purchase_request_line: { label: '对应采购申请行', help: '为哪张采购申请订购。', relatedListTitle: '为它订购' },
-    sales_order_line: { label: '对应销售订单行', help: '为哪个销售订单行采购。收到的货物会为它预留。', relatedListTitle: '为它采购' },
+    purchase_request_line: { label: '对应采购申请行', help: '为哪张采购申请订购。' },
+    sales_order_line: { label: '对应销售订单行', help: '为哪个销售订单行采购。收到的货物会为它预留。' },
   },
   _actions: {
     erp_receive_lines: {
@@ -45,11 +45,12 @@ export const erp_purchase_order_line: ObjectTranslationData = {
     erp_bill_purchase_lines: { label: '开账单', ...ENTER_BILL, refusals: refusalsOf(BillPurchaseLines) },
     erp_credit_purchase_lines: { label: '退账', description: '为已开账单而已退回或不再收到的内容生成贷项单草稿。', refusals: refusalsOf(CreditPurchaseLines) },
   },
-  _validations: lineValidations,
+  _validations: pricedLineValidations,
   _views: {
     default: { label: '全部明细' },
     to_receive: { label: '待收货', bulkActions: { erp_receive_lines: { label: '收货' }, erp_change_purchase_dates: { label: '修改日期' } } },
     ...orderLineLists('erp_bill_purchase_lines', 'erp_credit_purchase_lines'),
   },
   _sections: orderLineSections,
+  _relatedLists: { erp_purchase_bill_line: BILLS },
 };

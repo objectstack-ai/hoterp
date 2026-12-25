@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import { bootStack, type VerifyStack } from '@objectstack/verify';
+import type { VerifyStack } from '@objectstack/verify';
+import { bootStack } from '../kit/boot';
 import config from '../../objectstack.config';
 import { draftCounts } from '../../src/data/counts';
 import { masterData } from '../../src/data/master-data';
@@ -21,9 +22,11 @@ it('Maple Lane Furniture has its items, units and partners, and the rules accept
     expect(await count(object), object).toBe(records.length);
 });
 
-it('is loaded by the development server only', () => {
-  // The one row of the settings is on every installation: test/roles/settings.test.ts.
-  const demo = config.data!.filter(({ object }) => object !== 'erp_settings');
+it('is loaded by the development server only, but for the empty rows that every company starts with', () => {
+  const inEveryCompany = { erp_settings: [{ key: 'settings' }] };
+  const isEmptyRow = ({ object }: { object: string }) => object in inEveryCompany;
+  expect(Object.fromEntries(config.data!.filter(isEmptyRow).map(({ object, records }) => [object, records]))).toEqual(inEveryCompany);
+  const demo = config.data!.filter((seed) => !isEmptyRow(seed));
   expect(demo.map(({ object, env }) => [object, env])).toEqual(demo.map(({ object }) => [object, ['dev']]));
 });
 

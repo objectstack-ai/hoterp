@@ -25,7 +25,7 @@ const needs = materials.map((material) => ({
 const items = await byId('erp_item', needs.map(({ item }) => item), ['code', 'decimals']);
 const warehouses = await byId('erp_warehouse', needs.map(({ warehouse }) => warehouse), ['code']);
 return {
-  materials: (await shareFree(needs, (await dayWhereTheCompanyIs())(new Date()))).map(({ item, warehouse, ...counts }) => {
+  materials: (await shareFree(needs, dayOf(new Date()))).map(({ item, warehouse, ...counts }) => {
     const { code, decimals } = items.get(item);
     const [needed, there, short] = [counts.needed, counts.there, counts.short].map((count) => inDecimals(count, Number(decimals)));
     return { item: code, needed, there, short, warehouse: warehouse ? warehouses.get(warehouse).code : '' };
@@ -45,7 +45,7 @@ const sums = await Material.aggregate({
   aggregations: [{ function: 'sum', field: 'still_needed_quantity', alias: 'sum' }],
 });
 const needs = sums.map(({ item, warehouse, sum }) => ({ item, warehouse, needed: whole(sum) }));
-const shorts = (await shareFree(needs, (await dayWhereTheCompanyIs())(new Date()))).filter(({ short }) => short);
+const shorts = (await shareFree(needs, dayOf(new Date()))).filter(({ short }) => short);
 
 const orders = new Map();
 for (const some of inChunks(shorts, 100)) {

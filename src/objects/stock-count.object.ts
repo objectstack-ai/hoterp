@@ -18,7 +18,26 @@ export const StockCount = ObjectSchema.create({
   searchableFields: ['count_number', 'note'],
   fieldGroups: [
     { key: 'count', label: 'Count', fields: ['count_number', 'status', 'warehouse', 'item_group', 'counted_at', 'note'] },
-    { key: 'lines', label: 'Lines', relatedList: 'erp_stock_count_line' },
+    {
+      key: 'lines',
+      label: 'Lines',
+      relatedList: 'erp_stock_count_line',
+      // Narrow enough that the item and the quantity are on a phone together.
+      formColumns: [
+        { name: 'scanned_barcode', width: 120 },
+        { name: 'item', width: 140 },
+        { name: 'counted_quantity', width: 90 },
+        { name: 'batch', width: 140 },
+      ],
+    },
+  ],
+  relatedLists: [
+    {
+      list: 'erp_stock_count_line',
+      label: 'Lines',
+      columns: ['item', 'batch', 'counted_quantity', 'difference', 'system_quantity', 'counted_on', 'line_number'],
+    },
+    '*',
   ],
   fields: {
     count_number: { type: 'autonumber', label: 'Number', autonumberFormat: 'SC-{000000}' },

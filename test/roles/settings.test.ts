@@ -1,7 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { bootStack, type VerifyStack } from '@objectstack/verify';
+import type { VerifyStack } from '@objectstack/verify';
 import { settings } from '../../src/data/index.js';
 import config from '../fixtures/config';
+import { bootStack } from '../kit/boot';
 import { bootCompany, type Company, type Role } from '../fixtures/stock-company';
 
 /** docs/stages/05/design.md, *Who may do what*: Settings are for whoever keeps the master data. Whoever works with orders reads what holds for them. */

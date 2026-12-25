@@ -28,12 +28,13 @@ const DRUM = 'XDR';
 const PALLET = 'XPX';
 const ROLL = 'XRO';
 
-// PLATFORM-GAP: the groups have no parents, because a seed keeps the name of a `tree` parent instead of finding its record on ObjectStack
-// 19.0.0 (objectstack-ai/objectstack#44373). The boards, hardware, oil and packaging belong to Materials, the other three to Finished Goods.
 const groups = defineSeed(ItemGroup, {
   env,
   externalId: 'name',
-  records: ['Boards', 'Hardware', 'Oil and Glue', 'Packaging', 'Desks and Tables', 'Chairs', 'Storage'].map((name) => ({ name })),
+  records: Object.entries({
+    Materials: ['Boards', 'Hardware', 'Oil and Glue', 'Packaging'],
+    'Finished Goods': ['Desks and Tables', 'Chairs', 'Storage'],
+  }).flatMap(([parent_group, names]) => [{ name: parent_group }, ...names.map((name) => ({ name, parent_group }))]),
 });
 
 const items = defineSeed(Item, {

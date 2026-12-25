@@ -14,6 +14,7 @@ export const PurchaseRequestLine = ObjectSchema.create({
   sharingModel: 'controlled_by_parent',
   ownership: 'none',
   nameField: 'name',
+  relatedLists: [{ list: 'erp_purchase_order_line', label: 'Ordered for It' }, '*'],
   highlightFields: ['item', 'open_quantity', 'needed_by', 'description', 'warehouse', 'sales_order_line'],
   fieldGroups: [
     {
@@ -35,20 +36,6 @@ export const PurchaseRequestLine = ObjectSchema.create({
       reference: 'erp_purchase_request',
       required: true,
       deleteBehavior: 'cascade',
-      inlineEdit: 'grid',
-      inlineTitle: 'Lines',
-      // As on an order: narrow enough for a phone, and nothing of the item is copied but its unit.
-      inlineColumns: [
-        { name: 'item', width: 140, autofill: false },
-        { name: 'quantity', width: 90 },
-        { name: 'unit', width: 110 },
-        { name: 'description', width: 200 },
-        { name: 'warehouse', width: 140 },
-        { name: 'needed_by', width: 130 },
-        { name: 'sales_order_line', width: 160, autofill: false },
-      ],
-      relatedListTitle: 'Lines',
-      relatedListColumns: ['line_number', 'item', 'description', 'quantity', 'unit', 'warehouse', 'needed_by', 'ordered_quantity', 'open_quantity'],
     },
     // For the buttons of a line: an action's condition reads the line alone.
     request_status: { type: 'formula', label: 'Request Status', returnType: 'text', expression: F`record.purchase_request.status`, hidden: true },
@@ -71,7 +58,6 @@ export const PurchaseRequestLine = ObjectSchema.create({
       reference: 'erp_sales_order_line',
       deleteBehavior: 'set_null',
       descriptionField: 'description',
-      relatedListTitle: 'Requested for It',
       inlineHelpText: 'The order this is needed for. The purchase order gets the link too.',
     },
     ...requestQuantities,

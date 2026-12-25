@@ -1,5 +1,5 @@
 import { ObjectSchema } from '@objectstack/spec/data';
-import { openItemFields } from './money.js';
+import { openItemFields, openItemLists, openItemValidations } from './money.js';
 
 /**
  * One amount that a customer owes, or that we owe a customer, and what is left of it. It is above zero when the customer owes us. ⛔ Written by posting only.
@@ -18,6 +18,8 @@ export const Receivable = ObjectSchema.create({
   nameField: 'source_document_number',
   highlightFields: ['source_document_number', 'customer', 'open_amount', 'due_date', 'amount', 'kind', 'item_date'],
   searchableFields: ['source_document_number'],
+  relatedLists: openItemLists('sales'),
   fields: openItemFields('sales'),
+  validations: openItemValidations,
   indexes: [{ fields: ['customer', 'currency', 'due_date'] }, { fields: ['source_object', 'source_record'] }, { fields: ['order'] }, { fields: ['open_amount', 'due_date'] }],
 });

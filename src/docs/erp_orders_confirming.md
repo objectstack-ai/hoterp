@@ -23,7 +23,7 @@ keeps the sales orders and Purchasing the purchase orders.
 1. Open **Sales Orders** or **Purchase Orders** and press **New**, on a phone the round **+** at the bottom right.
 2. Choose the **Customer** or **Supplier**. **Order Date** is today unless you enter an earlier day.
 3. Choose the **Warehouse** that the goods leave or come to. A line can name another one. A service has none.
-4. Press **Add line** for each item, and enter the quantity. The **Unit** is the item's base unit unless you write another one of its units.
+4. Press **Add line** for each item, and enter the quantity. The **Unit** is the item's base unit unless you choose another one of its units.
 5. Press **Create**. The draft gets its number.
 
 What a line costs is explained in [What an Order Line Costs](./erp_orders_prices.md).
@@ -98,4 +98,4 @@ note come along too.
 ## On a Phone
 
 The buttons are the same. The first two are at the bottom of the page, and the others are in the menu with the three dots at the top.
-In a list, a line's own menu has **Change Dates** and **Release**. On a phone change the dates line by line.
+In a list, a line's own menu has **Change Dates** and **Release**.
