@@ -14,8 +14,10 @@ const VALUES = {
   erp_supplier_item: { price: 975.31 },
 } as const;
 type Priced = keyof typeof VALUES;
-/** Bills, payments and what is owed. Whoever may read one of these sees its amounts, and nobody else reads any of it: test/roles/matrix.test.ts. */
+/** Bills, payments and what is owed. Whoever may read one of these sees its amounts, and nobody else reads any of it. */
 const MONEY = /^erp_(sales_bill|purchase_bill|customer_payment|supplier_payment|receivable|payable)/;
+/** Their side: who sees the prices of its orders reads its bills. */
+const ofSales = (object: string) => /sales|customer|receivable/.test(object);
 const PRICES = Object.entries(VALUES).flatMap(([object, fields]) => Object.entries(fields).map(([field, value]) => ({ object: object as Priced, field, value })));
 
 /** Whether a text has this number, as it is or as a person reads it: 2397.4 or 2,397.40. A moment such as 14:50:17.531 has none. */
@@ -82,9 +84,14 @@ describe('A price never reaches somebody who may not see it', () => {
     for (const text of ['{"amount":2397.4}', '{"amount":"2397.40"}', 'Amount: $2,397.40', '2397.4,1', '2397.4']) expect(has(text, 2397.4), text).toBe(true);
     for (const text of ['12397.4', '2397.41', '"2026-12-24T14:50:12397.4Z"']) expect(has(text, 2397.4), text).toBe(false);
     // By their names alone, so that a new price fails here also when its author forgot to say who may see it.
-    const priced = config.objects!.filter(({ name }) => !MONEY.test(name)).flatMap(({ name, fields }) =>
-      Object.keys(fields).filter((field) => /price|discount|amount|total|^tax$|deposit/.test(field) && !NO_PRICE.includes(field)).map((field) => `${name}.${field}`));
+    const pricesOf = (fields: object) => Object.keys(fields).filter((field) => /price|discount|amount|total|^tax$|deposit/.test(field) && !NO_PRICE.includes(field));
+    const priced = config.objects!.filter(({ name }) => !MONEY.test(name)).flatMap(({ name, fields }) => pricesOf(fields).map((field) => `${name}.${field}`));
     expect(PRICES.map(({ object, field }) => `${object}.${field}`).sort()).toEqual(priced.sort());
+    // Amounts are on bills and payments in many fields. There the whole record is kept from the others.
+    for (const { name } of config.objects!.filter(({ name, fields }) => MONEY.test(name) && pricesOf(fields).length)) {
+      const readers = config.permissions!.filter(({ objects }) => objects?.[name]?.allowRead).map((set) => set.name);
+      expect(readers.sort(), name).toEqual(['erp_accounts', 'erp_accounts_manager', ofSales(name) ? 'erp_sales' : 'erp_purchasing']);
+    }
     for (const { object, field, value } of PRICES) expect([object, field, Number((await room.rows(object, { id: ids[object] }))[0][field])]).toEqual([object, field, value]);
   });
 
@@ -171,7 +178,7 @@ describe('A price never reaches somebody who may not see it', () => {
   it.each(LINKS)('nor through the link $link of $from', async ({ from, link, to }) => {
     const { sees, reads } = WHO[to];
     const finds = from === 'erp_purchase_request_line' ? ['sales', 'purchasing', 'administrator', 'installer']
-      : MONEY.test(from) ? [/sales|customer|receivable/.test(from) ? 'sales' : 'purchasing', ...ACCOUNTS, 'administrator', 'installer'] : reads;
+      : MONEY.test(from) ? [ofSales(from) ? 'sales' : 'purchasing', ...ACCOUNTS, 'administrator', 'installer'] : reads;
     for (const person of EVERYBODY) {
       const answers = [
         await room.words(person, 'GET', `/data/${from}?expand=${link}`),

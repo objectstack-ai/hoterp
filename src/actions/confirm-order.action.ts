@@ -1,6 +1,7 @@
 import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
 import { CREDIT_AT_CONFIRM } from '../money/credit-limit.js';
+import { BILLED_AT_CONFIRM } from '../money/supplier-bills.js';
 import { orderTax, taxAtConfirm } from '../money/tax-on-orders.js';
 import { ADDRESS_LINES } from '../posting/addresses.js';
 import { PURCHASE_ORDER, SALES_ORDER } from '../posting/drafts.js';
@@ -99,7 +100,7 @@ const read = async (id${sales ? '' : ', requested'}) => {
     if (whole(ordered_quantity) < whole(line.ordered_quantity) && gone > mostFor(whole(ordered_quantity), item)) {
       const inWords = (count) => inDecimals(count, Number(item.decimals));
       throw { code: 'LESS_THAN_DELIVERED',${less ? ` reason: '${less}',` : ''} params: { ...params, quantity: inWords(whole(ordered_quantity)), delivered: inWords(gone) } };
-    }
+    }${sales ? '' : BILLED_AT_CONFIRM}
     const open_quantity = fromWhole(openOn({ ...line, ordered_quantity }, { status: 'confirmed' }));
     const next = { ${party}: order.${party}, base_units_per_unit, base_quantity, ordered_quantity, open_quantity, confirmed: true, unit_changed: false };
     Object.assign(next, toBillOn({ ...line, ...next }));${

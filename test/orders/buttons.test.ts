@@ -91,7 +91,7 @@ describe('The buttons of orders, deliveries and receipts', () => {
     const sees: Record<string, Role[]> = { sales: ['sales', 'masterData'], purchase: ['purchasing', 'manager', 'seesCosts'] };
     for (const [name, { on, may }] of Object.entries(PRESSED)) {
       const side = on.match(/^erp_(sales|purchase)_order/)?.[1];
-      if (side && may.some((role) => !sees[side].includes(role))) expect(bodyOf(name), name).not.toMatch(/\b(price|discount|amount|total)\b/);
+      if (side && may.some((role) => !sees[side].includes(role))) expect(bodyOf(name), name).not.toMatch(/\b(price|discount|amount|total|tax|total_with_tax|deposit_percent|deposit_amount|credit_approved_total)\b/);
     }
   });
 });

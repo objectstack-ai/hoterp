@@ -132,3 +132,5 @@ export const taxAtConfirm = (order: Order) => `
     const taxed = taxedByRate(confirmed.map(({ line, next }) => ({ amount: line.amount, tax_rate: next.tax_rate || line.tax_rate })), order.currency);
     Object.assign(onOrder, await taxOfOrder(taxed, totalOf(confirmed.map(({ line }) => line.amount), order.currency), order));
   }`;
+
+export const TAX_ON_ORDERS = '';

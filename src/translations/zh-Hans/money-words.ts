@@ -189,7 +189,7 @@ export const MAKE_BILLS = {
       not_traded: '未包含：不是已过账的销售',
       no_party: '未包含：没有填写客户，视为已结清',
     },
-    columns: { drafts: { number: '账单', customer: '客户', lines: '行数', total: '合计', currency: '币种' } },
+    columns: { drafts: { number: '账单', party: '客户', lines: '行数', total: '合计', currency: '币种' } },
   },
   texts: {
     not_confirmed: { message: '既未确认也未关闭。' },

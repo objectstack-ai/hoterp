@@ -1,6 +1,7 @@
 import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
 import { HOLD_AT_DELIVERY } from '../money/credit-limit.js';
+import { GOODS_BY_DAY, RETURN_BY_DAY } from '../money/sales-credits.js';
 import { DELIVERY, PURCHASE_ORDER, PURCHASE_RECEIPT, SALES_ORDER } from '../posting/drafts.js';
 import { LINE_CHECKS, LINE_REFUSALS } from '../posting/lines.js';
 import { MOVING } from '../posting/moving.js';
@@ -64,7 +65,7 @@ const takeNamed = async (named, hold) => {
     }
   }
 };
-`;
+${GOODS_BY_DAY}`;
 
 /** What the texts above and the posting routine may refuse with, in Post and in Reverse. */
 export const GOODS_REFUSALS = [
@@ -137,7 +138,7 @@ const refuseReturn = async (moved, orders, named, date) => {
       line: lines.map(({ line }) => line.line_number).join(', '), item: item.code, quantity: inWords(quantity),
       original: originals.get(one[DOC.field])[DOC.number], moved: inWords(most), returned: inWords(returned),
     } };
-  }
+  }${RETURN_BY_DAY}
 };
 
 /** Reads the document and its orders and checks all that needs no balance. With \`hold\` the orders stay as they are read. */

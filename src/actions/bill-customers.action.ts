@@ -8,7 +8,7 @@ import { TICKED, TICKED_ROWS } from './ticked.js';
  * **Bill**: rule 51 of docs/stages/03/design.md, from orders, their lines, and goods that were sold without an order. Each works on ticked rows and on one by itself. *Settled Outside* does the same for
  * the accounts manager, with drafts that nobody will owe (rule 60). Card 3 of stage 3 owns this file.
  */
-const pressed = (capability: string, source: string) => billingBody(`${TICKED}
+const pressed = (capability: string, source: string) => billingBody('sales', `${TICKED}
 if (!ctx.user || !ticked.length) throw { code: 'DOCUMENT_NOT_FOUND' };
 if (!callerMay('${capability}')) throw { code: 'NOT_ALLOWED' };
 ${source}`);

@@ -2,11 +2,12 @@ import { expect } from 'vitest';
 import { BillSalesOrders } from '../../src/actions/bill-customers.action';
 import { ChangeSalesBillDueDate, PostSalesBill, ReverseSalesBill } from '../../src/actions/sales-bills.action';
 import { refusedWith, type Acts, type Stage, type Trade } from '../movements/storyteller';
-import type { Goods } from '../oracle/bills';
 import type { Model } from '../oracle/model';
 import type { MoneyKind, MoneyWho } from '../oracle/money-story';
 import { NOT_THEIRS, orderIdOf, orderLine, saveLines, trade } from '../orders/storyteller';
 import { MONEY_RECORDS } from './accounts-office';
+
+type Goods = Parameters<Model['money']['billed']>[0];
 
 /** The bills of the story that is told now, by the name it gives them. */
 const bills = new Map<string, string>();
@@ -44,12 +45,13 @@ export const billActs: Acts = {
     const { room, unitOf } = stage;
     const old = bills.get(bill.id);
     const named = (code: string | null | undefined) => code && room.idOf(code);
-    const lines = await Promise.all((bill.lines ?? []).map(async ({ line, goods, category, quantity, unit, price, discount, taxRate }) => ({
+    const lines = await Promise.all((bill.lines ?? []).map(async ({ line, goods, category, quantity, unit, price, discount, taxRate, amount }) => ({
       line,
       values: {
         ...(goods ? { [('order' in goods ? 'order' : 'movement') + '_line']: await goodsLine(stage, goods) } : {}), ...(category ? { category: room.idOf(category) } : {}),
         ...(quantity === undefined ? {} : { quantity: Number(quantity) }), ...(unit ? { unit: unitOf(unit) } : {}), ...(price === undefined ? {} : { price: Number(price) }),
-        ...(discount === undefined ? {} : { discount: Number(discount) }), ...(taxRate === undefined ? {} : { tax_rate: named(taxRate) }),
+        // What it was settled for elsewhere. In the app that is entered as a price, and a story has only gifts.
+        ...(amount === undefined ? {} : { price: Number(amount) }), ...(discount === undefined ? {} : { discount: Number(discount) }), ...(taxRate === undefined ? {} : { tax_rate: named(taxRate) }),
       },
     })));
     const head = {
@@ -140,33 +142,34 @@ const same: Trade['same'] = async (stage, model) => {
       for (const { line } of model.order(order).lines) goods.push({ line: await orderLine(stage, { order, line }), name: { order, line }, object: 'erp_sales_order_line' });
   for (const movement of model.movements()) {
     const id = stage.documents.get(movement)?.id;
-    if (id && model.movement(movement).type === 'issue')
+    if (id && model.movement(movement).type === 'issue' && model.movement(movement).status !== 'draft')
       for (const row of await room.rows('erp_stock_movement_line', { stock_movement: id })) goods.push({ line: row.id, name: { movement, line: row.line_number }, object: 'erp_stock_movement_line' });
   }
   const goodsOf = new Map(goods.map(({ line, name }) => [line, JSON.stringify(name)]));
 
   const inApp = [];
   const inModel = [];
+  // The second calculation works amounts out when a bill is posted, so those of a draft are not compared, and nor is the price of a line whose amount was entered.
   for (const name of names) {
     const [bill] = await room.rows(BILL, { id: bills.get(name) });
     const posted = bill.status !== 'draft';
+    const { kind, status, partner, date, currency, terms, due, reverses, net, total, company, taxes, lines } = money.showBill(name);
+    const typed = new Set(lines.filter((line) => line.typed !== null).map(({ line }) => line));
     inApp.push({
       name, kind: bill.kind.replace('_', ' '), status: bill.status, partner: room.codeOf(bill.customer), date: day(bill.bill_date), currency: bill.currency, terms: room.codeOf(bill.payment_terms), due: day(bill.due_date),
-      reverses: bill.reverses ? nameOf.get(bill.reverses) : null, net: Number(bill.net), total: Number(bill.total), company: posted ? number(bill.company_amount) : null,
-      taxes: sorted((await room.rows(`${BILL}_tax`, { sales_bill: bill.id })).map(({ tax_rate, percentage, taxed_amount, tax }) => ({ rate: room.codeOf(tax_rate), percent: Number(percentage), taxed: Number(taxed_amount), tax: Number(tax) })), ({ rate }) => rate),
+      reverses: bill.reverses ? nameOf.get(bill.reverses) : null, ...(posted ? { net: Number(bill.net), total: Number(bill.total), company: number(bill.company_amount) } : {}),
+      taxes: posted && sorted((await room.rows(`${BILL}_tax`, { sales_bill: bill.id })).map(({ tax_rate, percentage, taxed_amount, tax }) => ({ rate: room.codeOf(tax_rate), percent: Number(percentage), taxed: Number(taxed_amount), tax: Number(tax) })), ({ rate }) => rate),
       lines: sorted((await room.rows(`${BILL}_line`, { sales_bill: bill.id })).map((line) => ({
         line: line.line_number, goods: goodsOf.get(line.order_line ?? line.movement_line) ?? null, category: room.codeOf(line.category), item: room.codeOf(line.item),
-        quantity: number(line.quantity), unit: line.unit ?? null, price: number(line.price), discount: Number(line.discount ?? 0), taxRate: room.codeOf(line.tax_rate), amount: number(line.amount),
-        company: posted ? number(line.company_amount) : null,
+        quantity: number(line.quantity), unit: line.unit ?? null, ...(typed.has(line.line_number) ? {} : { price: number(line.price), discount: Number(line.discount ?? 0) }), taxRate: room.codeOf(line.tax_rate), ...(posted ? { amount: number(line.amount), company: number(line.company_amount) } : {}),
       })), ({ line }) => line),
     });
-    const { kind, status, partner, date, currency, terms, due, reverses, net, total, company, taxes, lines } = money.showBill(name);
     inModel.push({
-      name, kind, status, partner, date, currency, terms, due, reverses, net: Number(net), total: Number(total), company: posted ? Number(company) : null,
-      taxes: sorted(taxes.map(({ rate, percent, taxed, tax }) => ({ rate, percent: Number(percent), taxed: Number(taxed), tax: Number(tax) })), ({ rate }) => rate),
+      name, kind, status, partner, date, currency, terms, due, reverses, ...(posted ? { net: Number(net), total: Number(total), company: Number(company) } : {}),
+      taxes: posted && sorted(taxes.map(({ rate, percent, taxed, tax }) => ({ rate, percent: Number(percent), taxed: Number(taxed), tax: Number(tax) })), ({ rate }) => rate),
       lines: sorted(lines.map((line) => ({
-        line: line.line, goods: line.goods && JSON.stringify(line.goods), category: line.category, item: line.item, quantity: number(line.quantity), unit: line.unit && unitOf(line.unit), price: number(line.price),
-        discount: Number(line.discount), taxRate: line.taxRate, amount: number(line.amount), company: posted ? number(line.company) : null,
+        line: line.line, goods: line.goods && JSON.stringify(line.goods), category: line.category, item: line.item, quantity: number(line.quantity), unit: line.unit && unitOf(line.unit),
+        ...(typed.has(line.line) ? {} : { price: number(line.price), discount: Number(line.discount) }), taxRate: line.taxRate, ...(posted ? { amount: number(line.amount), company: number(line.company) } : {}),
       })), ({ line }) => line),
     });
   }
@@ -179,7 +182,7 @@ const same: Trade['same'] = async (stage, model) => {
     document: nameOf.get(item.source_record), partner: room.codeOf(item.customer), currency: item.currency, kind: item.kind, date: day(item.item_date), due: day(item.due_date), amount: Number(item.amount), open: Number(item.open_amount),
     entries: inOrder(entries.filter(({ receivable }) => receivable === item.id).map((entry) => ({ date: day(entry.entry_date), kind: entry.kind.replace('_', ' '), amount: Number(entry.amount) }))),
   })), ({ document }) => document)).toEqual(sorted(money.items('sales').map(({ id, document, partner, currency, kind, date, due, amount, open }) => ({
-    document, partner, currency, kind, date, due, amount: Number(amount), open: Number(open),
+    document, partner, currency, kind: money.showBill(document).reverses ? 'reversal' : kind, date, due, amount: Number(amount), open: Number(open),
     entries: inOrder(money.entries().filter(({ item }) => item === id).map((entry) => ({ date: entry.date, kind: entry.kind, amount: Number(entry.amount) }))),
   })), ({ document }) => document));
 

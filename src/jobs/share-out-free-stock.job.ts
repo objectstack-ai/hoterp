@@ -1,4 +1,5 @@
 import { defineJob } from '@objectstack/spec';
+import { HOLD_AT_SHARING_OUT } from '../money/credit-limit.js';
 import { postingBody } from '../posting/posting.js';
 import { RESERVING } from '../posting/reserving.js';
 
@@ -18,7 +19,7 @@ const linesThatWait = async () => {
   for (let last = ''; ;) {
     const some = await Line.find({
       where: { id: { $gt: last }, open_quantity: { $gt: 0 }, sales_order: waiting },
-      fields: ['id', 'sales_order', 'line_number', 'item', 'warehouse', 'base_unit', 'open_quantity', 'reserved_quantity', 'promised_on'],
+      fields: ['id', 'sales_order', 'line_number', 'item', 'warehouse', 'base_unit', 'open_quantity', 'reserved_quantity', 'promised_on', 'customer'],
       orderBy: [{ field: 'id', order: 'asc' }], limit: 1000,
     });
     lines.push(...some.filter((line) => waitsFor(line) > 0));
@@ -44,7 +45,7 @@ let failed;
 const late = () => Date.now() - started > 480_000;
 for (let served = 1; served > 0 && !late();) {
   served = 0;
-  const lines = await linesThatWait();
+  let lines = await linesThatWait();${HOLD_AT_SHARING_OUT}
   const places = placesOf(lines);
   const [usable, reserved] = [await usableIn(places, dayOf(Date.now())), await reservedIn(places)];
   const isFree = new Set(places.map(placeOf).filter((place) => (usable.get(place) || 0) > (reserved.get(place) || 0)));

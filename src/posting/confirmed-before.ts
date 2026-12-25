@@ -1,3 +1,5 @@
+import { SALES_BILL_NAMES_LINE } from '../money/sales-bills.js';
+import { PURCHASE_BILL_NAMES_LINE } from '../money/supplier-bills.js';
 import type { PURCHASE_ORDER, SALES_ORDER } from './drafts.js';
 
 /**
@@ -23,7 +25,7 @@ export const keptOnOrder = ({ object, number }: typeof SALES_ORDER | typeof PURC
 
 /**
  * For the hook of an order's line, after `itemOfLine`, so that an emptied warehouse is the order's by then: item and warehouse of a line that was
- * confirmed stay (LINE_KEEPS_ITEM), and a line that a receipt or delivery names is not deleted (LINE_IS_NAMED). The lines of purchase orders and requests that were
+ * confirmed stay (LINE_KEEPS_ITEM), and a line that a receipt, a delivery or a bill names is not deleted (LINE_IS_NAMED). The lines of purchase orders and requests that were
  * for a deleted sales order line lose the link, written here as the system: whoever deletes it may not change those
  * (docs/stages/02/trials.md).
  */
@@ -43,7 +45,7 @@ export const keptOnLine = ({ object, number, field }: typeof SALES_ORDER | typeo
         if (naming) {
           const { ${moved.number}: other } = await ctx.api.object('${moved.document}').findOne({ where: { id: naming.${moved.document.slice(4)} } });
           throw { code: 'LINE_IS_NAMED',${moved.reason} params: { ...(await paramsOfLine()), other } };
-        }${
+        }${object === 'erp_sales_order' ? SALES_BILL_NAMES_LINE : PURCHASE_BILL_NAMES_LINE}${
           object === 'erp_sales_order' ? `
         // One by one, those of an order by their numbers as Confirm writes them, or the two wait for each other. Sorted here and not by the database.
         // Purchase order lines before request lines (*Order of writes*).

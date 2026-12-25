@@ -1,4 +1,6 @@
+import type { Side } from '../objects/money.js';
 import { DAYS } from '../posting/days.js';
+import { PURCHASE_ORDER, SALES_ORDER } from '../posting/drafts.js';
 import { PRICING } from '../posting/pricing.js';
 import { QUANTITIES } from '../posting/quantities.js';
 import { REFUSE_ALL, type RefusalCode } from '../posting/refusals.js';
@@ -10,21 +12,22 @@ import { TO_BILL } from './to-bill.js';
 
 /**
  * **Bill**: rule 51 of docs/stages/03/design.md, for bills to customers, and *Settled Outside* of rule 60. `billingBody` puts the source text in front of the action's own source.
- * ⛔ Never copy it by hand.
+ * One text for both sides: what `SIDES` says is all that differs so far. What only a supplier's bill needs comes with card 6 (rule 69). ⛔ Never copy it by hand.
  *
  * Nothing is held meanwhile. Two people who press at the same moment get two drafts of the same goods, and Post stops the second (rule 52).
  */
 export interface Billing {
   /**
-   * Makes drafts of what is to bill on these goods lines, less what drafts hold already: one for each customer, currency and set of payment terms, of 500 lines at most. A line of an order takes the
-   * terms of its order, also none, and a line without an order those of the customer.
+   * Makes drafts of what is to bill on these goods lines, less what drafts hold already: one for each customer or supplier and currency, of 500 lines at most. The payment terms are those of the
+   * order, and those of the customer or supplier where the order has none or there is no order (rule 54). A customer gets a draft for each set of terms. One paper of a supplier may be for orders
+   * with different terms: then the draft has the supplier's (rule 69).
    */
   proposeBills(goods: { orderLines?: string[]; movementLines?: string[] }, options?: { kind?: 'bill' | 'settled_outside'; note?: string }): Promise<Proposed>;
   /** What the dialog of the button shows, and for a list what became of each ticked row. `rowOf` answers the id of the row that a goods line belongs to. Refuses when there is no draft. */
   answerBills(proposed: Proposed, ticked: string[], rowOf: (line: Record<string, unknown>) => string): Promise<Record<string, unknown>>;
 }
 interface Proposed {
-  drafts: { id: string; number: string; customer: string; currency: string; total: string; lines: number }[];
+  drafts: { id: string; number: string; party: string; currency: string; total: string; lines: number }[];
   /** Every goods line, with the drafts that have it, and why it is on no new one. */
   lines: { line: Record<string, unknown>; document: string; why?: Why; drafts: string[] }[];
 }
@@ -50,7 +53,7 @@ export const DRAFT_BILLS = {
   fields: [
     {
       path: 'drafts', format: 'table' as const,
-      columns: [{ path: 'number', label: 'Bill' }, { path: 'customer', label: 'Customer' }, { path: 'lines', label: 'Lines' }, { path: 'total', label: 'Total' }, { path: 'currency', label: 'Currency' }],
+      columns: [{ path: 'number', label: 'Bill' }, { path: 'party', label: 'Customer' }, { path: 'lines', label: 'Lines' }, { path: 'total', label: 'Total' }, { path: 'currency', label: 'Currency' }],
     },
     { path: 'on_drafts', label: 'Left Out: Already on Drafts', format: 'text' as const },
     { path: 'not_confirmed', label: 'Left Out: Neither Confirmed nor Closed', format: 'text' as const },
@@ -60,9 +63,15 @@ export const DRAFT_BILLS = {
   ],
 };
 
-const BILLING = `${QUANTITIES}${DAYS}${REFUSE_ALL}${READING}${TO_BILL}${PRICING}${AMOUNTS}${TAX_ROWS}${ROWS_NAMING}
+const SIDES = {
+  sales: { object: 'erp_sales_bill', field: 'sales_bill', party: 'customer', order: SALES_ORDER.object, order_field: SALES_ORDER.field, reason: 'sale', by_terms: true },
+  purchase: { object: 'erp_purchase_bill', field: 'purchase_bill', party: 'supplier', order: PURCHASE_ORDER.object, order_field: PURCHASE_ORDER.field, reason: 'purchase', by_terms: false },
+} satisfies Record<Side, unknown>;
+
+const billing = (side: Side) => `${QUANTITIES}${DAYS}${REFUSE_ALL}${READING}${TO_BILL}${PRICING}${AMOUNTS}${TAX_ROWS}${ROWS_NAMING}
 const callerMay = (capability) => (ctx.user?.systemPermissions ?? []).includes(capability);
-const Bill = ctx.api.object('erp_sales_bill');
+const BILL = ${JSON.stringify(SIDES[side])};
+const Bill = ctx.api.object(BILL.object);
 const MOST_LINES = 500; // of one document: rule 10
 const named = (names) => [...new Set(names)].sort(compare);
 /** As a sentence has them, and not more than a person reads. */
@@ -70,11 +79,11 @@ const listed = (names) => named(names).slice(0, 20).join(', ') + (named(names).l
 
 /** What of these goods lines is on draft bills, in base units by goods line, and the numbers of the drafts. */
 const onDrafts = async (field, ids) => {
-  const lines = await rowsNaming('erp_sales_bill_line', field, ids, [field, 'sales_bill', 'base_quantity']);
-  const bills = await byId('erp_sales_bill', lines.map((line) => line.sales_bill));
+  const lines = await rowsNaming(BILL.object + '_line', field, ids, [field, BILL.field, 'base_quantity']);
+  const bills = await byId(BILL.object, lines.map((line) => line[BILL.field]));
   const held = new Map();
   for (const line of lines) {
-    const { status, kind, bill_number } = bills.get(line.sales_bill);
+    const { status, kind, bill_number } = bills.get(line[BILL.field]);
     if (status !== 'draft' || !['bill', 'settled_outside'].includes(kind)) continue;
     const { quantity, drafts } = held.get(line[field]) ?? { quantity: 0, drafts: [] };
     held.set(line[field], { quantity: quantity + whole(line.base_quantity ?? 0), drafts: [...drafts, bill_number] });
@@ -92,22 +101,22 @@ const inUnitOf = (line, ordered, quantity, base_unit, units) => {
   return count % BigInt(each) === 0n ? { unit: line.unit, quantity: fromWhole(Number(count / BigInt(each))), base_units_per_unit: fromWhole(each) } : inBaseUnit;
 };
 let currencyOfCompany;
-const currencyOf = async (customer) => {
-  if (customer.currency) return customer.currency;
+const currencyOf = async (party) => {
+  if (party.currency) return party.currency;
   const organization_id = ctx.user?.organizationId ?? ctx.session?.organizationId;
   currencyOfCompany ??= (await ctx.api.object('sys_setting').findOne({
     where: { namespace: 'localization', key: 'currency', scope: 'tenant', ...(organization_id ? { organization_id } : {}) },
   }))?.value;
-  if (!currencyOfCompany) throw { code: 'CURRENCY_MISSING', params: { party: customer.code } };
+  if (!currencyOfCompany) throw { code: 'CURRENCY_MISSING', params: { party: party.code } };
   return currencyOfCompany;
 };
 
 const proposeBills = async ({ orderLines: ids = [], movementLines = [] }, { kind = 'bill', note = null } = {}) => {
-  const ofOrders = [...(await byId('erp_sales_order_line', ids)).values()];
-  const orders = await byId('erp_sales_order', ofOrders.map((line) => line.sales_order));
+  const ofOrders = [...(await byId(BILL.order + '_line', ids)).values()];
+  const orders = await byId(BILL.order, ofOrders.map((line) => line[BILL.order_field]));
   const ofMovements = [...(await byId('erp_stock_movement_line', movementLines)).values()];
   const movements = await byId('erp_stock_movement', ofMovements.map((line) => line.stock_movement));
-  const customers = await byId('erp_customer', [...orders.values(), ...movements.values()].map((one) => one.customer));
+  const parties = await byId('erp_' + BILL.party, [...orders.values(), ...movements.values()].map((one) => one[BILL.party]));
   const items = await byId('erp_item', [...ofOrders, ...ofMovements].map((line) => line.item));
   const units = await unitsOf([...items.keys()]);
   const held = new Map([...(await onDrafts('order_line', ids)), ...(await onDrafts('movement_line', movementLines))]);
@@ -120,28 +129,30 @@ const proposeBills = async ({ orderLines: ids = [], movementLines = [] }, { kind
     lines.push({ line, field, document: document.order_number ?? document.movement_number, from: document, quantity: open, why, drafts });
   };
   for (const line of ofOrders) {
-    const order = orders.get(line.sales_order);
+    const order = orders.get(line[BILL.order_field]);
     add(line, order, 'order_line', toBillOn(line).to_bill_quantity, (hasGoods) =>
       hasGoods ? (kind === 'bill' && order.total_with_tax == null ? 'before_tax' : undefined) : ['confirmed', 'closed'].includes(order.status) ? undefined : 'not_confirmed');
   }
   for (const line of ofMovements) {
     const movement = movements.get(line.stock_movement);
-    const sold = movement.status === 'posted' && movement.reason === 'sale';
-    add(line, movement, 'movement_line', plainToBill(line, movement).to_bill_quantity, (hasGoods) => (hasGoods || (sold && movement.customer) ? undefined : sold ? 'no_party' : 'not_traded'));
+    const traded = movement.status === 'posted' && movement.reason === BILL.reason;
+    add(line, movement, 'movement_line', plainToBill(line, movement).to_bill_quantity, (hasGoods) => (hasGoods || (traded && movement[BILL.party]) ? undefined : traded ? 'no_party' : 'not_traded'));
   }
   lines.sort((a, b) => compare(a.document, b.document) || a.line.line_number - b.line.line_number);
 
-  // One draft for each customer, currency and terms.
   const groups = new Map();
   for (const goes of lines.filter(({ why }) => !why)) {
-    const customer = customers.get(goes.from.customer);
-    const currency = goes.field === 'order_line' ? goes.from.currency : await currencyOf(customer);
-    const payment_terms = (goes.field === 'order_line' ? goes.from.payment_terms : customer.payment_terms) ?? null;
-    const key = JSON.stringify([customer.id, currency, payment_terms]);
-    if (!groups.has(key)) groups.set(key, { customer, currency, payment_terms, goes: [] });
-    groups.get(key).goes.push(goes);
+    const party = parties.get(goes.from[BILL.party]);
+    const ofOrder = goes.field === 'order_line';
+    const currency = ofOrder ? goes.from.currency : await currencyOf(party);
+    const payment_terms = (ofOrder && goes.from.payment_terms) || party.payment_terms || null;
+    const key = JSON.stringify([party.id, currency, ...(BILL.by_terms ? [payment_terms] : [])]);
+    if (!groups.has(key)) groups.set(key, { party, currency, payment_terms, goes: [] });
+    const group = groups.get(key);
+    if (group.payment_terms !== payment_terms) group.payment_terms = party.payment_terms || null;
+    group.goes.push(goes);
   }
-  for (const { customer, currency, goes } of groups.values()) {
+  for (const { party, currency, goes } of groups.values()) {
     for (const one of goes) {
       const { line, field } = one;
       const { base_unit, tax_rate } = items.get(line.item);
@@ -154,7 +165,7 @@ const proposeBills = async ({ orderLines: ids = [], movementLines = [] }, { kind
               description: line.description ?? null, discount: Number(line.discount ?? 0), tax_rate: line.tax_rate ?? null,
               price: line.price == null ? null : priceInUnit(Number(line.price), Number(line.base_units_per_unit), said.base_units_per_unit),
             }
-          : { discount: 0, tax_rate: customer.tax_rate ?? tax_rate ?? null, price: null }),
+          : { discount: 0, tax_rate: party.tax_rate || tax_rate || null, price: null }),
       };
     }
     // Rule 28 for goods without an order, with the date of their movement.
@@ -164,23 +175,23 @@ const proposeBills = async ({ orderLines: ids = [], movementLines = [] }, { kind
       dates.set(date, [...(dates.get(date) ?? []), one.values]);
     }
     for (const [order_date, some] of dates)
-      (await findPrices('erp_sales_order', { customer: customer.id, currency, order_date }, some)).forEach((price, i) => { some[i].price = price; });
+      (await findPrices(BILL.order, { [BILL.party]: party.id, currency, order_date }, some)).forEach((price, i) => { some[i].price = price; });
     for (const { values } of goes) values.amount = amountOnBill(values, currency);
   }
 
   const drafts = [];
-  const sorted = [...groups.values()].sort((a, b) => compare(a.customer.code, b.customer.code) || compare(a.currency, b.currency) || compare(a.payment_terms ?? '', b.payment_terms ?? ''));
+  const sorted = [...groups.values()].sort((a, b) => compare(a.party.code, b.party.code) || compare(a.currency, b.currency) || compare(a.payment_terms ?? '', b.payment_terms ?? ''));
   if (sorted.length)
     await ctx.api.transaction(async () => {
-      for (const { customer, currency, payment_terms, goes } of sorted)
+      for (const { party, currency, payment_terms, goes } of sorted)
         for (const some of inChunks(goes, MOST_LINES)) {
           const { rows, totals } = await taxesOn(some.map(({ values }) => values), currency);
-          const bill = await insertBill({ customer: customer.id, currency, payment_terms, kind, note, last_line_number: some.length, ...totals });
+          const bill = await insertBill({ [BILL.party]: party.id, currency, payment_terms, kind, note, last_line_number: some.length, ...totals });
           // With their numbers, so that the hook of the lines, which does the same for a person, passes them by.
-          for (const page of inChunks(some.map(({ values }, i) => ({ sales_bill: bill.id, line_number: i + 1, rate_date: bill.rate_date, ...values })), 100))
-            await ctx.api.object('erp_sales_bill_line').insert(page);
-          await writeTaxRows({ object: 'erp_sales_bill', field: 'sales_bill' }, bill.id, rows);
-          drafts.push({ id: bill.id, number: bill.bill_number, customer: customer.name, currency, total: totals.total.toFixed(decimalsOf(currency)), lines: some.length });
+          for (const page of inChunks(some.map(({ values }, i) => ({ [BILL.field]: bill.id, line_number: i + 1, rate_date: bill.rate_date, ...values })), 100))
+            await ctx.api.object(BILL.object + '_line').insert(page);
+          await writeTaxRows(BILL, bill.id, rows);
+          drafts.push({ id: bill.id, number: bill.bill_number, party: party.name, currency, total: totals.total.toFixed(decimalsOf(currency)), lines: some.length });
           for (const one of some) one.drafts = [bill.bill_number];
         }
     }, { require: true });
@@ -225,9 +236,9 @@ const answerBills = async ({ drafts, lines }, ticked, rowOf) => {
 };
 `;
 
-export const billingBody = (source: string) => ({
+export const billingBody = (side: Side, source: string) => ({
   language: 'js' as const,
-  source: BILLING + source,
+  source: billing(side) + source,
   capabilities: ['api.read' as const, 'api.write' as const, 'api.transaction' as const],
   timeoutMs: 30_000,
 });

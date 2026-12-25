@@ -18,3 +18,4 @@ export { BillOfMaterialsPage } from './bill-of-materials.page.js';
 export { MaterialIssuePage } from './material-issue.page.js';
 export { WorkOrderPage } from './work-order.page.js';
 export { CustomerPaymentPage, PurchaseBillPage, SalesBillPage, SupplierPaymentPage } from './money-documents.page.js';
+export { SalesBillPrint } from './sales-bill-print.page.js';

@@ -64,10 +64,10 @@ describe('bills and payments on the platform', () => {
     await press('probe_post_bill', posted.id);
     const draft = await office.draftSalesBill({ currency: 'SEK', bill_date: today, lines: [{ quantity: 1, price: 100 }] });
     await office.exchange('SEK', 5, yesterday);
+    /** Fails the test when the command does. */
     const run = async (object: string, ...more: string[]) => {
       const env = { ...process.env, NODE_ENV: 'production', OS_DATABASE_URL: office.app.database.url };
-      const { stdout } = await promisify(execFile)('npx', ['os', 'migrate', 'recompute-home-amounts', '--object', object, '--json', '--yes', ...more], { env, maxBuffer: 1e8 })
-        .catch((error) => ({ stdout: `exit ${error.code}: ${error.stdout}${error.stderr}` }));
+      const { stdout } = await promisify(execFile)('npx', ['os', 'migrate', 'recompute-home-amounts', '--object', object, '--json', '--yes', ...more], { env, maxBuffer: 1e8 });
       return stdout.split('\n').filter((line) => line.trim() && !/^(\d{4}-|\[)/.test(line)).join('\n');
     };
     const before = { posted: await said(posted.id), draft: await said(draft.id) };
@@ -78,6 +78,9 @@ describe('bills and payments on the platform', () => {
     const line = async (id: string) => Number((await office.rows('erp_sales_bill_line', { id }))[0].company_amount);
     console.log('line of the posted bill:', await line(posted.lines[0]), '| of the draft:', await line(draft.lines[0]));
     console.log('before:', JSON.stringify(before), 'after:', JSON.stringify(after));
+    expect(before).toMatchObject({ posted: { company_amount: 10 }, draft: { company_amount: 10 } });
+    expect(after).toMatchObject({ posted: { company_amount: 10 }, draft: { company_amount: 20 } });
+    expect([await line(posted.lines[0]), await line(draft.lines[0])]).toEqual([10, 20]);
   });
 
   it('40 people take 3.00 each off one open item of 50.00', async () => {

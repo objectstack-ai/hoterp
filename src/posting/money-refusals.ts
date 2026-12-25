@@ -151,6 +151,17 @@ export const MONEY_REFUSALS = {
       more: MORE,
     },
   },
+  // 40 of stage 2, and stock movements without an order: goods that are on a bill are not reversed before it is
+  GOODS_ARE_BILLED: {
+    message: '{{document}} was not reversed.',
+    status: 409,
+    params: ['document', 'line', 'goods', 'date', 'bills', 'count'],
+    reasons: {
+      billed: { message: 'Line {{line}}: {{goods}} is billed with {{bills}}. Reverse that first.' },
+      billed_then: { message: 'Line {{line}}: on {{date}}, more {{goods}} would be billed than had been delivered. Use a later date.' },
+      more: MORE,
+    },
+  },
   // 62 to 64: what a payment needs to be posted. `item` is the number of the document that is open
   PAYMENT_NOT_POSTED: {
     message: '{{document}} was not posted.',

@@ -57,11 +57,11 @@ export const refusedWith = (answer: Answer, codes: string[]) => {
 
 export const ACTS: Acts = {
   async save({ movement, by }, { room, documents, unitOf }) {
-    const { id, type, reason, date, from, to, note, lines } = movement;
+    const { id, type, reason, date, from, to, note, partner, lines } = movement;
     const old = documents.get(id);
     // A story saves a movement a second time only to give it another date.
     if (old) return room.call(by, 'PATCH', `/data/erp_stock_movement/${old.id}`, { movement_date: date });
-    const draft = await room.draft({ type, reason: reason?.replaceAll(' ', '_'), date, from, to, note, lines: [] }, by);
+    const draft = await room.draft({ type, reason: reason?.replaceAll(' ', '_'), date, from, to, note, lines: [], ...(partner ? { [type === 'issue' ? 'customer' : 'supplier']: room.idOf(partner) } : {}) }, by);
     let whole = true;
     for (const { unit, quantity, ...line } of lines) {
       const saved = await room.addLine(draft.id, { ...line, quantity: Number(quantity), ...(unit ? { unit: unitOf(unit) } : {}) }, by);

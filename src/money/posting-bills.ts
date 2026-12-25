@@ -41,7 +41,7 @@ const SIDES = {
 } satisfies Record<Side, unknown>;
 
 const BILL_REFUSALS = [
-  ...POSTING_REFUSALS, 'DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'MONEY_BUSY', 'DOCUMENT_BUSY', 'EXCHANGE_RATE_MISSING',
+  ...POSTING_REFUSALS, 'DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'MONEY_BUSY', 'DOCUMENT_BUSY', 'EXCHANGE_RATE_MISSING', 'ACCOUNTS_CLOSED',
 ] satisfies RefusalCode[];
 export const POST_BILL_REFUSALS = [...BILL_REFUSALS, 'NOT_BUILT_YET', 'ALREADY_POSTED', 'MONEY_FOR_MANAGER', 'NO_LINES', 'TOO_MANY_LINES', 'BILL_NOT_POSTED'] satisfies RefusalCode[];
 export const REVERSE_BILL_REFUSALS = [...BILL_REFUSALS, 'NOT_BUILT_YET', 'NOT_POSTED', 'ALREADY_REVERSED', 'IS_A_REVERSAL', 'REVERSED_TOO_EARLY', 'BILL_NOT_REVERSED'] satisfies RefusalCode[];
@@ -192,6 +192,7 @@ const postBill = (id) => inOwnTransaction(async () => {
   if (['opening', 'settled_outside'].includes(kind) && !callerMay('erp_manage_money')) throw { code: 'MONEY_FOR_MANAGER' };
   const [today, date] = [dayOnly(bill.today), dayOnly(bill.bill_date)];
   refuseFuture(date, today);
+  await refuseClosedAccounts(date);
   const refuse = (found) => { if (found.length) refuseAll('BILL_NOT_POSTED', found, { document }); };
   const lines = await linesOfBill(id);
   if (lines.length > 500) throw { code: 'TOO_MANY_LINES', params: { document, lines: String(await BillLine.count({ where: { [BILL.field]: id } })) } };
@@ -266,6 +267,7 @@ const reverseBill = (id, wanted) => settle(ctx.record.bill_number, async () => {
   const date = wanted || today;
   if (date < document_date) throw { code: 'REVERSED_TOO_EARLY', params: { document, document_date } };
   refuseFuture(date, today);
+  await refuseClosedAccounts(date);
   // 2. The documents behind it, then everything is checked.
   const lines = await linesOfBill(id);
   const goods = await takeGoods(lines);
@@ -282,7 +284,7 @@ const reverseBill = (id, wanted) => settle(ctx.record.bill_number, async () => {
   if (found.length) refuseAll('BILL_NOT_REVERSED', found, { document });
 
   // The same document with the opposite amounts. Quantities stay above zero, as on the reversal of a delivery. It has the rate date of the original, and so its company amounts.
-  const books = await booksOfDocument(BILL.item, { object: BILL.object, record: id });
+  const books = await booksOfDocument(BILL.item, { source_object: BILL.object, source_record: id });
   const kept = Object.fromEntries(['kind', BILL.party, 'currency', 'payment_terms', 'use_deposits', 'rate_date', 'note', 'last_line_number', ...BILL.kept].map((field) => [field, original[field] ?? null]));
   const rate = { currency: original.currency, rate_date: original.rate_date };
   const reversal = await converted(() => Bill.insert({

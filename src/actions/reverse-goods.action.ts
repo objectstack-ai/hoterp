@@ -1,5 +1,7 @@
 import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
+import { BILLED_AT_REVERSAL } from '../money/sales-bills.js';
+import { RETURNED_AFTER_REVERSAL } from '../money/sales-credits.js';
 import { MOVING } from '../posting/moving.js';
 import { postingBody } from '../posting/posting.js';
 import { refusals } from '../posting/refusals.js';
@@ -51,14 +53,14 @@ ${kind === 'receipt' ? `  const requested = await requestedOfClosed(named, order
   }
   // A return takes the same orders before it is posted, so none can come in between.
   const returns = [...new Set((await postedReturnsOf(lines.map((line) => line.id))).map(({ number }) => number))];
-  if (returns.length) throw { code: 'HAS_RETURN', params: { document, returns: returns.sort().join(', ') } };
+  if (returns.length) throw { code: 'HAS_RETURN', params: { document, returns: returns.sort().join(', ') } };${RETURNED_AFTER_REVERSAL}
 
   const items = await byId('erp_item', lines.map((line) => line.item));
   const moved = moveOrderLines(lines.map(({ line_number, order_line, item, base_quantity, replacement_wanted }) => {
     const quantity = -whole(base_quantity);
     const change = isReturn ? { delivered: 0, returned: quantity, to_replace: replacement_wanted ? quantity : 0 } : { delivered: quantity, returned: 0, to_replace: 0 };
     return { line_number, order_line: named.get(order_line), order: orders.get(named.get(order_line)[DOC.order_field]), item: items.get(item), ...change };
-  }), warehouse);
+  }), warehouse);${kind === 'delivery' ? BILLED_AT_REVERSAL : ''}
 
   const went = await Ledger.find({ where: taken, orderBy: [{ field: 'source_line_number', order: 'asc' }], limit: 500 });
   if (went.length) refuseInactive(await byId('erp_warehouse', [warehouse]), 'reversing');
@@ -105,7 +107,7 @@ ${kind === 'receipt' ? `  const requested = await requestedOfClosed(named, order
 }, { require: true });
 `;
 
-const REVERSE_REFUSALS = refusals(...GOODS_REFUSALS, 'ALREADY_REVERSED', 'NOT_POSTED', 'IS_A_REVERSAL', 'REVERSED_TOO_EARLY', 'HAS_RETURN');
+const REVERSE_REFUSALS = refusals(...GOODS_REFUSALS, 'ALREADY_REVERSED', 'NOT_POSTED', 'IS_A_REVERSAL', 'REVERSED_TOO_EARLY', 'HAS_RETURN', 'GOODS_ARE_BILLED');
 const bodyOf = (kind: GoodsKind) => postingBody(MOVING + (kind === 'receipt' ? REQUESTED_OF_CLOSED : '') + reverse(kind));
 
 export const ReverseDelivery = defineAction({
