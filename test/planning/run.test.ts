@@ -53,6 +53,15 @@ describe('A planning run', () => {
     expect(await room.runs()).toHaveLength(1);
   });
 
+  it('names the preferred supplier of what is ordered, and brings it up to date', async () => {
+    await room.plan();
+    const [{ id, name }] = await room.rows('erp_supplier', { code: 'MILL' });
+    await room.write('erp_item', room.idOf('NUT'), { preferred_supplier: id });
+    await room.plan();
+    expect((await room.rows('erp_suggestion')).map(({ item_code, supplier, supplier_name }) => [item_code, supplier ?? null, supplier_name ?? null]).sort()).toEqual([['NUT', id, name], ['PIN', null, null]]);
+    await room.write('erp_item', room.idOf('NUT'), { preferred_supplier: null });
+  });
+
   it('is there once: whoever asks while one waits is told, and one more can be asked for while one runs', async () => {
     expect(await room.calculate()).toMatchObject({ ok: true });
     expect(await room.calculate('production')).toMatchObject({ code: 'PLAN_WAITS_ALREADY' });

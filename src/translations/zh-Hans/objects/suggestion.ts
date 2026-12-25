@@ -20,6 +20,7 @@ export const erp_suggestion: ObjectTranslationData = {
     urgency: { label: '紧急程度' },
     waits_for: WAITS_FOR,
     supplier: { label: '供应商', help: '物料的首选供应商。' },
+    supplier_name: { label: '供应商名称' },
     what_for: { label: '用途', help: '它满足的前五项需求。' },
     minimum_only: { label: '只为最低库存', help: '没有订单在等它。' },
     opened_by_minimum: { label: '因最低库存产生', help: '在有人采纳之前，日期每晚顺延。' },

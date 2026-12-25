@@ -29,7 +29,8 @@ const NEW = {
   erp_delivery: ['clerk', () => ({ customer: room.idOf('C-2001'), delivery_date: day(0), warehouse: room.idOf('WORKSHOP') })],
   erp_maintenance_job: ['technician', () => ({ equipment: room.idOf('DRILL-1'), subject: 'The table slips' })],
 } as const;
-const numbered = config.objects!.flatMap(({ name, fields }) =>
+// A planning run is no document: the demo company has none, and nobody enters one.
+const numbered = config.objects!.filter(({ managedBy }) => managedBy !== 'engine-owned').flatMap(({ name, fields }) =>
   Object.entries(fields).filter(([, { type }]) => type === 'autonumber').map(([field]) => ({ object: name, field })));
 
 it('every kind of document is tried', () => {

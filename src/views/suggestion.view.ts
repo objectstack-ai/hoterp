@@ -41,7 +41,7 @@ export const SuggestionViews = defineView({
       columns: [...columns.slice(0, 2), { field: 'supplier' }, ...columns.slice(2)],
       filter: ofKind('order'),
       userFilters: filters('supplier', 'item', 'warehouse', 'start_on'),
-      sort: [mostUrgentFirst, { field: 'supplier', order: 'asc' }, ...byDay],
+      sort: [mostUrgentFirst, { field: 'supplier_name', order: 'asc' }, ...byDay],
       userActions: { editInline: false },
       emptyState: nothing,
       bulkActionDefs: [once('erp_order_suggestions', 'Order', 'shopping-cart'), once('erp_request_suggestions', 'Request', 'hand-helping')],

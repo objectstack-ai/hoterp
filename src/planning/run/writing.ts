@@ -92,11 +92,17 @@ const writePlan = async (run, input, plan) => {
     return [...lines, ...(suggestion.more_needs ? [say(run, 'more_needs', { count: String(suggestion.more_needs) })] : [])].join('\\n');
   };
 
+  const supplierOf = ({ kind, item }) => (kind === 'order' && items.get(item).preferred_supplier) || null;
+  const supplierIds = [...new Set(plan.suggestions.map(supplierOf).filter(Boolean))];
+  const supplierNames = new Map();
+  for (let i = 0; i < supplierIds.length; i += 500) {
+    for (const { id, name } of await ctx.api.object('erp_supplier').find({ where: { id: { $in: supplierIds.slice(i, i + 500) } }, fields: ['id', 'name'], limit: 500 })) supplierNames.set(id, name);
+  }
   const suggestions = plan.suggestions.map((suggestion) => ({
     ...about(suggestion), kind: suggestion.kind, quantity: fromWhole(suggestion.quantity), needed_on: suggestion.needed_on, start_on: suggestion.start_on, ready_on: suggestion.ready_on,
     late_by: suggestion.late_by, urgency: suggestion.waits_for.length ? 1_000_000 : suggestion.late_by ?? 0, waits_for: codes(suggestion.waits_for), what_for: forWhat(suggestion),
     minimum_only: suggestion.minimum_only, opened_by_minimum: suggestion.opened_by_minimum,
-    supplier: suggestion.kind === 'order' ? items.get(suggestion.item).preferred_supplier ?? null : null,
+    supplier: supplierOf(suggestion), supplier_name: supplierNames.get(supplierOf(suggestion)) ?? null,
   }));
   /** The document and the line of what a message is about, and the name a person knows it by. */
   const WITH_ITS_HEAD = {

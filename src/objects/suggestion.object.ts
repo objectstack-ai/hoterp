@@ -41,6 +41,8 @@ export const Suggestion = ObjectSchema.create({
     urgency: { type: 'number', label: 'Urgency', scale: 0, readonly: true, hidden: true, defaultValue: 0 },
     waits_for: { ...waitsFor, readonly: true },
     supplier: { type: 'lookup', label: 'Supplier', reference: 'erp_supplier', readonly: true, deleteBehavior: 'set_null', descriptionField: 'code', relatedList: false, inlineHelpText: 'The preferred supplier of the item.' },
+    // A list is sorted by what the row stores itself.
+    supplier_name: { type: 'text', label: 'Name of the Supplier', maxLength: 200, readonly: true, hidden: true },
     what_for: { type: 'textarea', label: 'What It Is For', readonly: true, inlineHelpText: 'The first five needs that it covers.' },
     minimum_only: { type: 'boolean', label: 'For the Minimum Only', readonly: true, defaultValue: false, inlineHelpText: 'No order waits for it.' },
     opened_by_minimum: { type: 'boolean', label: 'Opened by the Minimum', readonly: true, defaultValue: false, inlineHelpText: 'Its day moves on every night until somebody accepts it.' },
