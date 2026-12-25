@@ -102,7 +102,7 @@ return ctx.api.transaction(async () => {
     if (whole(line.base_units_per_unit) !== whole(base_units_per_unit) || whole(line.base_quantity) !== whole(base_quantity))
       await Line.update({ id: line.id, base_units_per_unit, base_quantity });
   // For the reports of parts. In one statement, which only a movement for a machine needs.
-  if (machine) await Line.update({ machine_date: date }, { multi: true, where: { stock_movement: id } });
+  if (machine && !unused.includes('equipment')) await Line.update({ machine_date: date }, { multi: true, where: { stock_movement: id } });
   return postedAnswer(overtaken, inspections.length);
 }, { require: true });
 `;

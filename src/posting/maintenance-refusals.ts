@@ -158,7 +158,8 @@ export const MAINTENANCE_REFUSALS = {
     reasons: { run: { message: '{{job}} cannot be reopened, because its plan has a later job: {{later}}, due at a run of {{due_run}}.' } },
   },
 
-  // Document states: what stays on a job
+  // Document states: a job is never deleted, and what stays on it
+  JOB_STAYS: { message: '{{job}} is part of the history of its machine and cannot be deleted. If nobody is to do it, press Cancel Job.', status: 409, params: ['job'] },
   STEP_STAYS: {
     message: 'The step "{{step}}" came with the job, so it stays. When it is not done, enter the result Does Not Apply.',
     status: 409,

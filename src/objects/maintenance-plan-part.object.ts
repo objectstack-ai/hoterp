@@ -9,6 +9,7 @@ export const MaintenancePlanPart = ObjectSchema.create({
   icon: 'package',
   sharingModel: 'controlled_by_parent',
   ownership: 'none',
+  nameField: 'name',
   highlightFields: ['line_number', 'item', 'quantity', 'unit'],
   fields: {
     maintenance_plan: {
