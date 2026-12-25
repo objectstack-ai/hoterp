@@ -76,9 +76,9 @@ a scanner that types.
 | Message | What to do |
 |---|---|
 | **… needs nothing more that is issued by hand** | Everything is issued. Write an issue by hand if more was used. |
-| **These materials are not in the stock, or are reserved for other orders** | Receive them, or bring them to the warehouse that the order takes them from. What is reserved for other orders is not free, although it is there: see [Reserved Stock](./erp_orders_reserving.md). |
+| **These materials are not in the stock, or are reserved for other orders** | Receive them, or bring them to the warehouse that the order takes them from. What is reserved for other orders is not free, although it is there: see [Reserved Stock](./erp_sales_reserving.md). |
 | **These materials wait for inspection**, **… are held**, **… are of a blocked batch** | They are there, and nobody can use them yet. Ask whoever inspects or decides about them, by the numbers in the message. |
-| **… cannot leave …: … are reserved for …** | Other orders hold these goods. Issue less, or have one of the orders that are named give them back: see [Reserved Stock](./erp_orders_reserving.md). |
+| **… cannot leave …: … are reserved for …** | Other orders hold these goods. Issue less, or have one of the orders that are named give them back: see [Reserved Stock](./erp_sales_reserving.md). |
 | **These drafts already hold what is there** | Post those drafts, or delete them if nobody needs them. |
 | **Not enough … in …** | Somebody else was faster, or the goods lie elsewhere. Correct the quantity, the batch or the warehouse. |
 | **Choose the batch** | Press **Fill in Batches**, or enter the batch you took. |

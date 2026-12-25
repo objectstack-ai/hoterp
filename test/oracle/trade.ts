@@ -63,6 +63,8 @@ export interface Order {
   date?: Day;
   currency?: string;
   address?: string;
+  /** Stage 3. Those of the partner when left out on a new order, or when the partner changes; `null` for none. */
+  terms?: string | null;
   /** *When confirmed* when left out. */
   reserve?: 'when confirmed' | 'by hand';
   /** Stage 3, of a sales order: the percentage of the total with tax that is asked for in advance. */
@@ -120,7 +122,7 @@ export interface StoredLine {
   operation: { order: string; line: number } | null;
   paysScrap: boolean;
 }
-export interface StoredOrder extends Required<Omit<Order, 'lines' | 'address' | 'deposit'>> {
+export interface StoredOrder extends Required<Omit<Order, 'lines' | 'address' | 'deposit' | 'terms'>> {
   /** Counts the orders, so that those of one kind have the sequence of their order numbers. */
   number: number;
   /** The day it was entered. */
@@ -132,8 +134,9 @@ export interface StoredOrder extends Required<Omit<Order, 'lines' | 'address' | 
   lines: StoredLine[];
   lastLine: number;
   deposit: string | null;
-  /** Confirmed since stage 3 was installed, so that its lines have their tax rates. */
-  taxed: boolean;
+  terms: string | null;
+  /** Not confirmed since stage 3 was installed, so that it has no tax and no terms yet (*Upgrading*). */
+  isBeforeTax: boolean;
   /** Rule 85: the total with tax at which the accounts manager approved the credit. */
   approved: bigint | null;
 }
@@ -341,6 +344,8 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
       date: given.date ?? before?.date ?? dayOf(now()),
       address: given.address ?? before?.address ?? partner.address ?? '',
       reserve: given.reserve ?? before?.reserve ?? 'when confirmed',
+      // Rule 54.
+      terms: !billing.installed ? null : given.terms !== undefined ? given.terms : before?.partner === given.partner ? before.terms : partner.terms ?? null,
       deposit: given.deposit === undefined ? before?.deposit ?? null : formatDecimal(limitDecimals(given.deposit, 61, 'The deposit')),
     } as const;
 
@@ -381,11 +386,14 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
         price: sameGoods ? old.price : null,
         confirmed: old?.confirmed ?? false, ordered: old?.ordered ?? 0n, reserved: old?.reserved ?? 0n,
         perUnit: sameGoods ? old.perUnit : null, agreed: old?.agreed ?? null, operation, paysScrap: line.paysScrap ?? (isSameWork && old!.paysScrap),
-        taxRate: !billing.installed ? null : line.taxRate ?? (!isForSame ? findTaxRate(given.kind, given.partner, line.item) : line.taxRate === null ? null : old!.taxRate),
+        taxRate: !billing.installed || (isCopy && line.taxRate === null) ? null
+          : line.taxRate ?? (!isForSame ? findTaxRate(given.kind, given.partner, line.item) : line.taxRate === null ? null : old!.taxRate),
       };
+      // An inactive one stays where it is, and may come back where it was confirmed last (rule 31).
+      if (saved.taxRate !== old?.taxRate && saved.taxRate !== old?.agreed?.taxRate) billing.checkTaxRate(saved.taxRate);
       // One that was typed before the line was billed may stay until Confirm, and go back to the one that was billed.
-      if (old && saved.taxRate !== old.taxRate && saved.taxRate !== old.agreed?.taxRate && billing.billed({ order: given.id, line: line.line }) > 0n) {
-        refuse(31, `Line ${line.line} is billed: its tax rate stays`);
+      if (old && !before!.isBeforeTax && saved.taxRate !== old.taxRate && saved.taxRate !== old.agreed?.taxRate && billing.billed({ order: given.id, line: line.line }) > 0n) {
+        refuse(31, `Line ${line.line} is billed: its tax rate stays ${old.agreed?.taxRate ?? 'empty'}`);
       }
       if (line.price === undefined || line.price === null) {
         const untouched = line.price === undefined && old !== undefined && JSON.stringify(saved, plain) === JSON.stringify(old, plain);
@@ -404,7 +412,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     const order: StoredOrder = {
       number: before?.number ?? ++lastNumber, entered: before?.entered ?? dayOf(now()),
       status: 'draft', revision: before?.revision ?? 0, firstConfirmedAt: before?.firstConfirmedAt ?? null,
-      taxed: before?.taxed ?? false, approved: before?.approved ?? null,
+      isBeforeTax: before?.isBeforeTax ?? !billing.installed, approved: before?.approved ?? null,
       ...head, lines, lastLine,
     };
     orders.set(given.id, order);
@@ -488,7 +496,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
       if (line.confirmed && base < line.ordered && !fits({ order: id, line: line.line }, base)) refuse(31, `More of line ${line.line} was delivered`);
       const billed = billing.billed({ order: id, line: line.line });
       if (order.kind === 'purchase' && base < billed) refuse(31, `More of line ${line.line} is billed`);
-      if (line.agreed && line.taxRate !== line.agreed.taxRate && billed > 0n) refuse(31, `Line ${line.line} is billed: its tax rate stays`);
+      if (line.agreed && !order.isBeforeTax && line.taxRate !== line.agreed.taxRate && billed > 0n) refuse(31, `Line ${line.line} is billed: its tax rate stays ${line.agreed.taxRate ?? 'empty'}`);
       if (line.operation && base > moved({ order: id, line: line.line }).delivered) {
         const { service, supplier, status } = stock.outside.operation(line.operation.order, line.operation);
         if (service !== line.item || supplier !== order.partner) refuse(272, `${line.operation.order} has it done by ${supplier}, as ${service}`);
@@ -499,10 +507,10 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     if (worked.every(({ base }) => base === 0n)) refuse(29, 'Nothing is ordered');
 
     for (const { line, perUnit, base } of worked) set(line, { ordered: base, perUnit, confirmed: true });
-    if (billing.installed && !order.taxed) {
-      // *Upgrading*: also a line of which something is settled outside.
-      for (const line of order.lines) if (line.taxRate === null && order.firstConfirmedAt !== null) set(line, { taxRate: findTaxRate(order.kind, order.partner, line.item) });
-      set(order, { taxed: true });
+    if (billing.installed && order.isBeforeTax) {
+      // *Upgrading*: also a line of which something is settled outside, and an order that was never confirmed.
+      for (const line of order.lines) if (line.taxRate === null) set(line, { taxRate: findTaxRate(order.kind, order.partner, line.item) });
+      set(order, { isBeforeTax: false, terms: order.terms ?? partnerOf(order.kind, order.partner).terms ?? null });
     }
     for (const line of order.lines) set(line, { agreed: { quantity: line.quantity, unit: line.unit, perUnit: line.perUnit, price: line.price, discount: line.discount, taxRate: line.taxRate } });
     set(order, { status: 'confirmed', revision: order.revision + 1, firstConfirmedAt: order.firstConfirmedAt ?? now() });
@@ -547,12 +555,12 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
   };
 
   const copyOrder = (id: string, as: string, by: PermissionSet[]) => {
-    const { kind, partner, currency, address, reserve, deposit, lines } = orderOf(id);
+    const { kind, partner, currency, address, reserve, deposit, terms, isBeforeTax, lines } = orderOf(id);
     notTaken(as);
     saveOrder({
-      id: as, kind, partner, currency, address, reserve, deposit: deposit ?? undefined,
+      id: as, kind, partner, currency, address, reserve, deposit: deposit ?? undefined, terms: isBeforeTax ? undefined : terms,
       lines: lines.filter((line) => parseDecimal(line.quantity)! > 0n).map(({ item, quantity, unit, warehouse, price, discount, taxRate }) => ({
-        taxRate: taxRate ?? undefined, item, quantity, unit, warehouse: warehouse ?? undefined, price: price === null ? null : formatDecimal(price), discount: formatDecimal(discount),
+        taxRate: (taxRate === null ? isBeforeTax : !billing.isTaxRateActive(taxRate)) ? undefined : taxRate, item, quantity, unit, warehouse: warehouse ?? undefined, price: price === null ? null : formatDecimal(price), discount: formatDecimal(discount),
       })),
     }, by, true);
   };
@@ -1118,12 +1126,14 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
 
     saveCustomer: (customer: Partner, by = ADMINISTRATOR) => act(() => {
       allow(by, 'write master data');
+      billing.checkTaxRate(customer.taxRate);
       customers.set(customer.code, { ...customer });
     }),
     saveSupplier: (supplier: Partner, by = ADMINISTRATOR) => act(() => {
       allow(by, 'write master data');
       const usedBy = supplier.active === false ? stock.making.uses('supplier', supplier.code) : undefined;
       if (usedBy !== undefined) refuse(279, `${usedBy} has work done outside by ${supplier.code}`);
+      billing.checkTaxRate(supplier.taxRate);
       suppliers.set(supplier.code, { ...supplier });
     }),
     /** Adds a price. There is one for each item, unit, currency, customer and day. */
@@ -1187,6 +1197,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
       const seesPrices = may(by, kind === 'sales' ? 'see sales prices' : 'see purchase prices');
       return {
         id, kind, partner, date, currency, address, reserve, status, revision,
+        ...(billing.installed ? { terms: order.terms } : {}),
         ...(billing.installed && seesPrices ? { deposit: order.deposit, approved: order.approved !== null } : {}),
         ...(seesPrices ? { total: formatDecimal(amounts.reduce<bigint>((sum, amount) => sum + (amount ?? 0n), 0n)), withoutPrice: amounts.filter((amount) => amount === null).length } : {}),
         lines: order.lines.map((line, index) => ({

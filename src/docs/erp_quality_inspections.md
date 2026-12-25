@@ -69,7 +69,7 @@ For goods that have been lying for long, or for a last look before a delivery, o
 Enter how much and choose a plan. The goods wait from then on, like those of a receipt.
 
 What is reserved for customers and work orders stays reserved. When there is no longer enough for it, the message says so, and the item is listed under
-[Reserved Beyond Stock](./erp_orders_reserving.md).
+[Reserved Beyond Stock](./erp_sales_reserving.md).
 
 ## What a Message Means
 
