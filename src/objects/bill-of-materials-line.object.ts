@@ -11,8 +11,10 @@ export const BillOfMaterialsLine = ObjectSchema.create({
   icon: 'list',
   sharingModel: 'controlled_by_parent',
   ownership: 'none',
+  nameField: 'name',
   highlightFields: ['line_number', 'item', 'quantity', 'unit', 'waste_percent', 'how_taken', 'operation'],
   fields: {
+    name: { type: 'formula', label: 'Name', returnType: 'text', expression: F`record.item.name + ' · ' + string(record.line_number)` },
     bill: {
       type: 'master_detail',
       label: 'Bill of Materials',

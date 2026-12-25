@@ -1,6 +1,7 @@
 import { F, P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 import { countedQuantity, storedBaseUnit } from './making.js';
+import { holdOfLine } from './quality-fields.js';
 import { atMostFiveDecimals, QUANTITY } from './quantity.js';
 
 export const MaterialIssueLine = ObjectSchema.create({
@@ -11,15 +12,17 @@ export const MaterialIssueLine = ObjectSchema.create({
   icon: 'list',
   sharingModel: 'controlled_by_parent',
   ownership: 'none',
+  nameField: 'name',
   highlightFields: ['line_number', 'item', 'batch', 'quantity', 'unit', 'material'],
   fieldGroups: [
     {
       key: 'line',
       label: 'Line',
-      fields: ['material_issue', 'line_number', 'scanned_barcode', 'material', 'item', 'item_code', 'batch', 'quantity', 'unit', 'base_quantity', 'base_units_per_unit'],
+      fields: ['material_issue', 'line_number', 'scanned_barcode', 'material', 'item', 'item_code', 'batch', 'quantity', 'unit', 'base_quantity', 'base_units_per_unit', 'hold'],
     },
   ],
   fields: {
+    name: { type: 'formula', label: 'Name', returnType: 'text', expression: F`record.material_issue.issue_number + ' · ' + string(record.line_number)` },
     material_issue: {
       type: 'master_detail',
       label: 'Issue or Return',
@@ -75,8 +78,9 @@ export const MaterialIssueLine = ObjectSchema.create({
     base_units_per_unit: { ...QUANTITY, label: 'Base Units per Unit', readonly: true, inlineHelpText: 'What the unit held when this was posted.' },
     base_quantity: { ...countedQuantity('In Base Units'), defaultValue: undefined },
     base_unit: storedBaseUnit,
+    hold: holdOfLine,
   },
   validations: [atMostFiveDecimals('quantity', 'Line {{ record.line_number }}: the quantity')],
   // By batch: Where Did It Go.
-  indexes: [{ fields: ['material_issue', 'line_number'] }, { fields: ['material'] }, { fields: ['batch'] }],
+  indexes: [{ fields: ['material_issue', 'line_number'] }, { fields: ['material'] }, { fields: ['batch'] }, { fields: ['hold'] }],
 });

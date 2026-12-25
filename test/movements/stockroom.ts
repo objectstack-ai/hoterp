@@ -168,8 +168,8 @@ export const stockroom = (company: Company, call: Call, rows: Rows) => {
 };
 export type Stockroom = ReturnType<typeof stockroom>;
 
-// Each before what it names.
-const EMPTIED = ['erp_production_report_cost', 'erp_production_report', 'erp_material_issue_line', 'erp_material_issue', 'erp_work_order_material', 'erp_work_order_operation', 'erp_work_order', 'erp_bill_of_materials_line', 'erp_bill_of_materials_operation', 'erp_bill_of_materials', 'erp_work_center', 'erp_delivery_line', 'erp_delivery', 'erp_purchase_receipt_line', 'erp_purchase_receipt', 'erp_purchase_order_line', 'erp_purchase_order', 'erp_purchase_request_line', 'erp_purchase_request', 'erp_sales_order_line', 'erp_sales_order', 'erp_sales_price', 'erp_supplier_item', 'erp_customer_address', 'erp_stock_count_line', 'erp_stock_ledger', 'erp_stock_balance', 'erp_stock_count', 'erp_stock_movement_line', 'erp_stock_movement', 'erp_stock_closing', 'erp_batch', 'erp_supplier', 'erp_customer'];
+// Each before what it names. An inspection and a hold may name each other, so `empty` takes that away first.
+const EMPTIED = ['erp_material_issue_line', 'erp_purchase_receipt_line', 'erp_stock_movement_line', 'erp_hold_decision', 'erp_inspection_check', 'erp_hold', 'erp_inspection', 'erp_production_report_cost', 'erp_production_report', 'erp_material_issue', 'erp_work_order_material', 'erp_work_order_operation', 'erp_work_order', 'erp_bill_of_materials_line', 'erp_bill_of_materials_operation', 'erp_bill_of_materials', 'erp_work_center', 'erp_delivery_line', 'erp_delivery', 'erp_purchase_receipt', 'erp_purchase_order_line', 'erp_purchase_order', 'erp_purchase_request_line', 'erp_purchase_request', 'erp_sales_order_line', 'erp_sales_order', 'erp_sales_price', 'erp_supplier_item', 'erp_customer_address', 'erp_stock_count_line', 'erp_stock_ledger', 'erp_stock_balance', 'erp_stock_count', 'erp_stock_movement', 'erp_stock_closing', 'erp_batch', 'erp_supplier', 'erp_customer'];
 
 /** The stockroom in this process, on an empty database. A test may add to the app what only it needs, such as a permission set. */
 export const openStockroom = async (app: Parameters<typeof bootStack>[0] = config) => {
@@ -187,10 +187,11 @@ export const openStockroom = async (app: Parameters<typeof bootStack>[0] = confi
   const rows: Rows = async (object, where = {}) => (await stack.rows(object, where)) as Record<string, any>[];
   const room = stockroom(company, call, rows);
   /** Every example starts with empty stock and no closing. Nobody can delete these in the app, so the test does it beneath the app. */
-  const empty = async () => {
+  const empty = async (alsoKept: string[] = []) => {
     const engine = stack.kernel.getService<any>('objectql');
     // Those of the examples stay, as the items and the warehouses do.
-    const kept = [...Object.values(company.customers), ...Object.values(company.suppliers)];
+    const kept = [...Object.values(company.customers), ...Object.values(company.suppliers), ...alsoKept];
+    await engine.update('erp_inspection', { hold: null }, { where: { hold: { $ne: null } }, multi: true, context: { isSystem: true } });
     for (const object of EMPTIED) await engine.delete(object, { where: { id: { $nin: kept } }, multi: true, context: { isSystem: true } });
     // An example that changed the box has changed it for its own story only.
     await room.unitHolds('SCREW', UNITS.box, 200);

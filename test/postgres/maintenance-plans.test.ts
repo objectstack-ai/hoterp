@@ -24,12 +24,13 @@ describe('Jobs of a plan, made by several at once', () => {
   const runs = () => query<{ status: string; error: string | null; started_at: Date; completed_at: Date | null }>(
     `select status, error, started_at, completed_at from sys_job_run where job_name = 'erp_check_maintenance' order by started_at`,
   );
+  // The limits of this file hold for the platform's next version, on which it takes twice as long in CI as on 19.0.0: 119 seconds in place of 55, and 54 in place of 20.
   /** Waits for six checks that start after now to end: each server has at most one at work, so what is due now is then made. */
   const checked = async () => {
     const now = new Date();
     await vi.waitFor(async () => {
       expect((await runs()).filter(({ started_at, completed_at }) => started_at > now && completed_at).length).toBeGreaterThanOrEqual(6);
-    }, { timeout: 100_000, interval: 300 });
+    }, { timeout: 200_000, interval: 300 });
     expect((await runs()).filter(({ status }) => status !== 'success' && status !== 'running')).toEqual([]);
   };
   const press = (by: User, plan: string) => by.action(PLAN, 'erp_make_maintenance_job_now', {}, plan);
@@ -53,7 +54,7 @@ describe('Jobs of a plan, made by several at once', () => {
     expect(together.some((one, i) => together.slice(i + 1).some((next) => next.started_at < one.completed_at!)), 'two checks at work together').toBe(true);
     await query(`update ${JOB} set status = 'done', done_on = current_date`);
     await query(`update ${PLAN} set active = false`);
-  }, 200_000);
+  }, 400_000);
 
   it('EX-06-53 Twenty press Make Job Now, while the check runs', async () => {
     for (let round = 0; round < 5; round++) {
@@ -70,7 +71,7 @@ describe('Jobs of a plan, made by several at once', () => {
       for (const { ok, message } of pressed) if (!ok) expect(message).toContain(jobs[0].job_number);
       expect((await room.stepsOf(JOB, jobs[0].id)).map(({ what }) => what)).toEqual(['A', 'B']);
     }
-  });
+  }, 180_000);
 
   it('EX-06-55 A machine is made inactive while a job is made of it', async () => {
     const plan = await room.plan({ machine: 'SAW', name: 'Later', every: [90, 'days'], first_due_on: day(60) });
@@ -103,5 +104,5 @@ describe('Jobs of a plan, made by several at once', () => {
       else expect([gone.ok, there.active], what).toEqual([true, false]); // a job that was made before stays
       if (!made.ok) expect([404, 409], what).toContain(made.status);
     }
-  });
+  }, 180_000);
 });

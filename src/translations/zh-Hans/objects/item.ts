@@ -22,6 +22,8 @@ export const erp_item: ObjectTranslationData = {
     preferred_supplier: { label: '首选供应商', help: '库存偏低时向它订购。' },
     may_exceed_percent: { label: '允许超出订单', help: '收货或发货最多可以超出订购数量的百分比。' },
     shelf_life_days: { label: '保质期天数', help: '用于自己生产的批次：生产后多少天到期。' },
+    inspect_when_received: { label: '收货时检验', help: '供应商送来的货物要等检验完成后才能使用。' },
+    inspect_when_returned: { label: '客户退货时检验', help: '客户退回的货物要等检验完成后才能使用。' },
     barcode: { label: '条码' },
     picture: { label: '图片' },
     description: { label: '说明' },
@@ -34,11 +36,11 @@ export const erp_item: ObjectTranslationData = {
       description: '列出每个仓库的现有库存、已预留、未预留和已订未到的数量。',
       resultDialog: {
         title: '各仓库库存',
-        description: '按物料的基本单位。可用数量不含已过期的批次，未预留是可用数量减去已预留。预计数量是已订的货全部到齐、客户订购的货全部发出之后的可用数量。',
+        description: '按物料的基本单位。可用数量不含待检、已扣留的数量，也不含已过期或已冻结的批次，未预留是可用数量减去已预留。预计数量是可用和待检的数量，加上全部已订的货，减去客户订购的全部货物。',
         acknowledge: '关闭',
         fields: { stock: '仓库' },
         columns: {
-          stock: { warehouse: '仓库', on_hand: '现有库存', usable: '可用数量', reserved: '已预留', free: '未预留', on_order: '已订未到', projected: '预计数量' },
+          stock: { warehouse: '仓库', on_hand: '现有库存', usable: '可用数量', reserved: '已预留', free: '未预留', on_order: '已订未到', projected: '预计数量', waiting: '待检', held: '已扣留' },
         },
       },
       refusals: refusalsOf(StockByWarehouse),
@@ -46,7 +48,7 @@ export const erp_item: ObjectTranslationData = {
     erp_item_reserved_beyond_stock: { ...RESERVED_BEYOND_STOCK, refusals: refusalsOf(ItemReservedBeyondStock) },
   },
   _views: { default: { label: '启用的物料' }, all: { label: '全部物料' } },
-  _sections: { item: { label: '物料' }, stock: { label: '库存管理方式' }, trade: { label: '采购与销售' }, units: { label: '其他单位' } },
+  _sections: { item: { label: '物料' }, stock: { label: '库存管理方式' }, trade: { label: '采购与销售' }, quality: { label: '质量' }, units: { label: '其他单位' } },
   _relatedLists: {
     erp_supplier_item: { label: '供应商' },
     erp_bill_of_materials_line: { label: '用于哪些产品' },

@@ -23,8 +23,12 @@ says which page stands where. A new chapter of the manual comes from `src/books/
 
 The home page is there in English (`/`) and in Simplified Chinese (`/zh`). Both have the layout of `components/home.tsx`; their texts are in
 `lib/home/en.tsx` and `lib/home/zh.tsx`, and a change of one is a change of both. The build stops when the Chinese has no words for the state
-of a stage or another text it takes from the README or the roadmap, and names the text. The documentation is
-in English only for now.
+of a stage or another text it takes from the README or the roadmap, and names the text.
+
+The documentation is there twice as well, `/docs` and `/zh/docs`, with the same pages. The Chinese text of a page stands beside the English one as
+`<page>.zh-Hans.md`, here in `content/` as in `src/docs/`; for the pages that come from the README it is `content/readme/<page>.zh-Hans.md`.
+Whoever changes a page changes both. A page that has no Chinese yet is shown in English under `/zh/docs` and says so. Links in a Chinese page begin
+with `/zh/docs/`. Each language has its own search index.
 
 The Chinese page has its own pictures, `docs/images/zh/`, named like the English ones. They show the demo company with
 the browser set to Chinese. Its data is English, so the names of the items, warehouses and people were first changed to Chinese in the app; the

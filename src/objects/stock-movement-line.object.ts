@@ -1,5 +1,6 @@
 import { F, P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
+import { holdOfLine } from './quality-fields.js';
 import { atMostFiveDecimals, PRICE, QUANTITY } from './quantity.js';
 
 export const StockMovementLine = ObjectSchema.create({
@@ -10,8 +11,10 @@ export const StockMovementLine = ObjectSchema.create({
   icon: 'list',
   sharingModel: 'controlled_by_parent',
   ownership: 'none',
+  nameField: 'name',
   highlightFields: ['line_number', 'item', 'batch', 'quantity', 'unit', 'base_quantity'],
   fields: {
+    name: { type: 'formula', label: 'Name', returnType: 'text', expression: F`record.stock_movement.movement_number + ' · ' + string(record.line_number)` },
     stock_movement: {
       type: 'master_detail',
       label: 'Movement',
@@ -73,7 +76,8 @@ export const StockMovementLine = ObjectSchema.create({
       requiredPermissions: ['erp_see_costs'],
       inlineHelpText: "What one unit of this line cost, in the company's own currency. For receipts only.",
     },
+    hold: holdOfLine,
   },
   validations: [atMostFiveDecimals('quantity', 'Line {{ record.line_number }}: the quantity'), atMostFiveDecimals('unit_cost', 'Line {{ record.line_number }}: the unit cost')],
-  indexes: [{ fields: ['stock_movement', 'line_number'] }],
+  indexes: [{ fields: ['stock_movement', 'line_number'] }, { fields: ['hold'] }],
 });

@@ -82,7 +82,8 @@ deleted line leaves room, and the lines of one import count together, so a file 
 that, and the rows left out are named. Codes of equipment are saved as stage 1 saves codes.
 
 `erp_maintenance_notice` is written by the system only and seen by nobody: one row for each notice of rule 174, with a unique key, sent
-when the row is created, as the low-stock notice of rule 25.
+when the row is created, as the low-stock notice of rule 25. It is deleted 90 days after it no longer keeps anything from being
+told again; one of a job that is still overdue stays.
 
 *Planned for* is when somebody means to do it and can be moved freely; *due on* and *due at* come from the plan and stay. The
 calendar shows *planned for*.
