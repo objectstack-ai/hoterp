@@ -37,6 +37,8 @@ describe('The tax of orders is that of the second calculation', () => {
 
   it.each(SEEDS)('seed %i', { timeout: 180_000 }, async (seed) => {
     await office.empty();
+    // An order in another currency is confirmed only where its rate is known (rule 23).
+    for (const currency of ['EUR', 'JPY', 'KWD']) await office.exchange(currency, 1, '2020-01-01');
     const { below, one, often } = chance(seed);
     const model = createModel({ billing: true });
     const RATES = ['A', 'B', 'C', 'D'];
