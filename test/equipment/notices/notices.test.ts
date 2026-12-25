@@ -339,7 +339,6 @@ describe('Notices of maintenance', () => {
       const { id: open } = await room.job({ machine: 'LIFT', assigned_to: Priya, parts: [['BELT', 1]] });
       allowed(await asking(room).ask(open));
       await room.news();
-      await room.check();
       const all = await kinds();
       expect(new Set(all)).toEqual(new Set(['given', 'done', 'cancelled', 'parts_asked_for']));
       await daysPass(89);
@@ -352,6 +351,17 @@ describe('Notices of maintenance', () => {
       await room.check();
       allowed(await room.change(JOB, open, { planned_for: T(3) }, 'technician'));
       expect([await room.news(), await kinds()]).toEqual([[], []]);
+    });
+
+    it('of the time before notices said when they are over get the date at the next check', async () => {
+      allowed(await room.report('LIFT'));
+      await room.news();
+      const overSince = async () => (await room.rows(NOTICE)).map(({ over_since }) => over_since != null);
+      expect(await overSince()).toEqual([true]); // said by the flow that sent it
+      await room.engine.update(NOTICE, { over_since: null }, { where: { told: true }, ...asSystem });
+      expect(await overSince()).toEqual([false]);
+      await room.check();
+      expect(await overSince()).toEqual([true]);
     });
 
     it('stay as long as the job is overdue since the same day, and go 90 days after it no longer is', async () => {

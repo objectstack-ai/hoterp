@@ -5,8 +5,9 @@ import { ObjectSchema } from '@objectstack/spec/data';
  * sends it when the row is created (`src/flows/maintenance-notice.flow.ts`), as it is with `erp_low_stock_notice`. No person reads or writes it: no
  * permission set names it, and the API does not serve it.
  *
- * The platform deletes a row 90 days after `over_since`, and keeps one that has none (its ADR-0057, *System data has a lifecycle*). The maintenance check gives a
- * notice that moment once nothing can bring it about again. The notices of the reorder check need no such thing: that check deletes each as soon as it is over.
+ * The platform deletes a row 90 days after `over_since`, and keeps one that has none (its ADR-0057, *System data has a lifecycle*). A notice gets that moment once
+ * nothing can bring it about again (`endNotices` in src/maintenance/notices.ts). The notices of the reorder check need no such thing: that check deletes each as soon
+ * as it is over.
  */
 export const MaintenanceNotice = ObjectSchema.create({
   name: 'erp_maintenance_notice',

@@ -57,16 +57,18 @@ export const tellAssigned = `${NOTICES}
         await tell([assigned_to], { organization_id, about, title: job_number, message: subject, maintenance_job: id });
 `;
 
+/** What the notice that a job is overdue says it is about, and which jobs are. It is told once for each time that the job became overdue. */
+const OVERDUE = `
+      const aboutOverdue = ({ id, overdue_since }) => 'overdue|' + id + '|' + new Date(overdue_since).toISOString();
+      const isOverdue = { status: unfinished, overdue: true };
+`;
+
 /**
  * For the maintenance check, after it has written what is overdue. A job is told of once for each time it became overdue, so somebody who is given it later reads
  * only that it is theirs. It looks for what has no notice and not for what this check has written, so the next check makes up for a server that stopped.
  *
  * Before that, a notice that was not sent within ten minutes is written again, whatever it is about, because it is sent when it is written (rule 25). The old row
  * first gives up its key, and only one server gets to do that. It goes last, so that a server which stops in between leaves something for the next check to find.
- *
- * At the end it says of each notice that was sent whether it is over: from then on nothing comes about with its key again, and 90 days later the platform deletes it
- * (src/objects/maintenance-notice.object.ts). Only what is overdue is looked for again, so such a notice counts as long as the job is overdue since the same moment. Every
- * other key names a moment that has passed, or a draft that is made once.
  */
 export const tellOverdue = `${NOTICES}
       const Notices = ctx.api.object('erp_maintenance_notice');
@@ -89,9 +91,7 @@ export const tellOverdue = `${NOTICES}
           }
         });
 
-      const aboutOverdue = ({ id, overdue_since }) => 'overdue|' + id + '|' + new Date(overdue_since).toISOString();
-      const isOverdue = { status: unfinished, overdue: true };
-      await inPages('erp_maintenance_job', isOverdue, ['overdue_since', 'equipment'], async (jobs) => {
+${OVERDUE}      await inPages('erp_maintenance_job', isOverdue, ['overdue_since', 'equipment'], async (jobs) => {
         const there = await Notices.find({ where: { key: { $in: jobs.map((job) => aboutOverdue(job) + '|1') } }, fields: ['id', 'key'], limit: 1000 });
         const known = new Set(there.map(({ key }) => key));
         const untold = jobs.filter((job) => !known.has(aboutOverdue(job) + '|1'));
@@ -106,12 +106,23 @@ export const tellOverdue = `${NOTICES}
           await unlessThere(() => tell([assigned_to, responsibleFor.get(equipment)], { about: aboutOverdue(job), organization_id, title, message, maintenance_job: id }));
         }
       });
+`;
 
+/**
+ * For the maintenance check, at its very end: since when a notice is over. From then on nothing comes about with its key again, and 90 days later the platform deletes it
+ * (src/objects/maintenance-notice.object.ts). Only what is overdue is looked for again, so such a notice counts as long as the job is overdue since the same moment. Every
+ * other key names a moment that has passed, or a draft that is made once: the flow that sends such a notice says at once that it is over
+ * (src/flows/maintenance-notice.flow.ts), and here come only those from before it did.
+ *
+ * What does not fit into the time of the check waits for the next one: nothing depends on it.
+ */
+export const endNotices = `${OVERDUE}
       await inPages('erp_maintenance_notice', { told: true, over_since: null }, ['key', 'maintenance_job'], async (sent) => {
+        if (Date.now() - begun > 540_000) return;
         const about = sent.filter(({ key }) => key.startsWith('overdue|')).map((notice) => notice.maintenance_job);
         const jobs = about.length ? await Jobs.find({ where: { id: { $in: [...new Set(about)] }, ...isOverdue }, fields: ['id', 'overdue_since'], limit: 1000 }) : [];
         const counts = new Set(jobs.map(aboutOverdue));
         const over = sent.filter(({ key }) => !counts.has(key.slice(0, key.lastIndexOf('|')))).map(({ id }) => id);
-        if (over.length) await Notices.update({ over_since: new Date().toISOString() }, { multi: true, where: { id: { $in: over }, over_since: null } });
+        if (over.length) await ctx.api.object('erp_maintenance_notice').update({ over_since: new Date().toISOString() }, { multi: true, where: { id: { $in: over }, over_since: null } });
       });
 `;
