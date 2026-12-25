@@ -1,7 +1,7 @@
 import type { AppRecord } from '@objectstack/spec/data';
 import type { ActionContext } from '@objectstack/spec/ui';
 import { refuseClosedAccounts } from '../accounts/closed.js';
-import { counted, fromCoins, inCoins, shared, sum } from '../amounts.js';
+import { counted, fromCoins, inCoins, scaled, shared, sum } from '../amounts.js';
 import { decimalsOf } from '../currencies.js';
 import { rowsOf, type Ctx } from '../context.js';
 import { dayOf, dayText } from '../days.js';
@@ -117,6 +117,7 @@ const wrongGoods = async (ctx: Ctx, entry: Entry, lines: Line[], named: Named[],
     first.set(id, line);
     if (!set && goods === 'erp_stock_count_line') return found('found', about);
     if (document.status === 'draft') return found('not_posted', about);
+    if (document.status === 'reversal') return found('of_reversal', about);
     const some = came.get(id);
     if (!some) return found('nothing_in', about);
     if (keeps(some, LATER) === 0n) return found('goods_gone', about);
@@ -128,9 +129,18 @@ const wrongGoods = async (ctx: Ctx, entry: Entry, lines: Line[], named: Named[],
   });
 };
 
+/** An amount that somebody enters is never rounded: with more decimals than the currency has it is refused (*Words used here*). */
+export const tooPrecise = (amount: unknown, currency: string): Finding | null => {
+  if (amount == null || scaled(amount, 9) === scaled(fromCoins(inCoins(amount, currency), currency), 9)) return null;
+  const decimals = decimalsOf(currency);
+  return { reason: decimals ? 'amount_decimals' : 'amount_whole', params: { amount: String(Number(amount)), currency, decimals: String(decimals) } };
+};
+
 /** The amount of an added cost, in coins: what was entered, or the cost of the line of a supplier's bill (rule 76). Adds to `found` what is wrong with it. */
 const amountOf = async (ctx: Ctx, entry: Entry, currency: string, found: Finding[]): Promise<bigint> => {
   const entered = entry.amount == null ? null : inCoins(entry.amount, currency);
+  const precise = tooPrecise(entry.amount, currency);
+  if (precise) { found.push(precise); return 0n; }
   if (!entry.purchase_bill_line) {
     if (entered === null || entered <= 0n) found.push({ reason: 'amount_missing' });
     return entered ?? 0n;

@@ -25,7 +25,7 @@ export interface Source {
   of(goods: string, came: string): { object: 'erp_purchase_order' | 'erp_purchase_receipt' | 'erp_stock_movement' | 'erp_purchase_bill' | 'erp_cost_entry'; record: string; number: string; line?: { id?: string; line_number?: number | null } };
 }
 type LedgerRow = AppRecord<'erp_stock_ledger'>;
-const LEDGER = ['item', 'unit', 'ledger_date', 'quantity', 'source_line', 'source_line_number', 'source_document_number', 'posted_at', 'reverses'] as const;
+const LEDGER = ['item', 'unit', 'ledger_date', 'quantity', 'reason', 'source_line', 'source_line_number', 'source_document_number', 'posted_at', 'reverses'] as const;
 
 /** The ledger rows of these lines, in the order in which they were posted. A line has one, a service none. */
 const ledgerOf = async (ctx: Ctx, object: string, lines: string[]) =>
@@ -97,9 +97,9 @@ export const receivedFor = async (ctx: Ctx, orderLines: string[], currency: stri
     receipts.get(byId.get(row.source_line)!.returned_line!)!.returns.push({ day: dayText(row.ledger_date), quantity: -counted(row.quantity), reversed: reversed.get(row.id) ?? null });
   return { receipts: [...receipts.values()], ledger: new Map(rows.map((row) => [row.id, row])) };
 };
-/** What these lines of movements or counts brought in. ⛔ Not those of a reversal. */
+/** What these lines of movements or counts brought in. A transfer brings nothing in (rule 73), and what the reversal of an issue brings back is worth what it left with (rule 79). */
 const broughtBy = async (ctx: Ctx, goods: Exclude<Goods, 'erp_purchase_receipt_line'>, lines: string[], currency: string, reversed = new Map<string, string>()) => {
-  const rows = (await ledgerOf(ctx, goods.slice(0, -'_line'.length), lines)).filter((row) => Number(row.quantity) > 0);
+  const rows = (await ledgerOf(ctx, goods.slice(0, -'_line'.length), lines)).filter((row) => Number(row.quantity) > 0 && row.reason !== 'transfer' && !row.reverses);
   const entries = await entriesAbout(ctx, goods, rows.map((row) => row.source_line), currency);
   return { came: rows.map((row) => ({ ...cameIn(row, reversed.get(row.source_line), entries.get(row.source_line)), goods: row.source_line })), ledger: new Map(rows.map((row) => [row.id, row])) };
 };

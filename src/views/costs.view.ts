@@ -69,7 +69,7 @@ export const CostEntryLineViews = defineView({
   listViews: {
     // Rule 76: what Accounts decide about, such as asking the freight company or posting it as an expense.
     goods_gone: {
-      label: 'Added to Goods That Are Gone', type: 'grid', data: entryLines, sort: [{ field: 'cost_entry', order: 'desc' }], filter: [{ field: 'goods_gone', operator: 'equals', value: true }],
+      label: 'Added to Goods That Are Gone', type: 'grid', data: entryLines, sort: [{ field: 'created_at', order: 'desc' }], filter: [{ field: 'goods_gone', operator: 'equals', value: true }],
       columns: [{ field: 'cost_entry', link: true }, { field: 'item' }, { field: 'share' }, { field: 'receipt_line' }, { field: 'movement_line' }, { field: 'item_code' }],
       emptyState: { title: 'Nothing is gone', message: 'Goods to which a cost was added, and that were all sent back or reversed later, are listed here.' },
     },

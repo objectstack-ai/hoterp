@@ -124,6 +124,13 @@ describe('The average of an item', () => {
     expect(gone.run().missing_since).toBeNull();
     expect(gone.worth(two)).toBe(20);
 
+    // It stays known when nothing is new since: then it is read from what is written.
+    const quiet = books();
+    quiet.receive(-5, 10, 100);
+    quiet.issue(-5, 10);
+    quiet.run();
+    expect(quiet.run(day(0)).last_known).toEqual({ quantity: counted(10), amount: 10_000n });
+
     const never = books();
     const three = never.moved(0, 2, found);
     expect(never.run().missing_since).toBe(day(0));

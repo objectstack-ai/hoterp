@@ -222,7 +222,7 @@ export const tellStories = (
 
   it.each(process.env.STORIES ? SEEDS : (seeds ?? SEEDS))('seed %i', async (seed) => {
     const moments: number[] = [];
-    const model = createModel({ now: () => moments.at(-1) ?? Date.now(), costs: costs !== undefined && !costs.upgrade, billing: trade?.money !== undefined || costs?.upgrade !== undefined });
+    const model = createModel({ now: () => moments.at(-1) ?? Date.now(), costs: costs !== undefined && !costs.upgrade, billing: trade?.money !== undefined || costs !== undefined });
     settle(model, places);
     await reserveAhead(room, ahead);
     model.planning.saveSettings({ reserveAhead: ahead });
