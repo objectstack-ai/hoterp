@@ -9,3 +9,4 @@
 - A customer can have a **credit limit**. An order that would take the customer above it is not confirmed. **Credit Limits** in the list of customers shows who is near it.
 - For a customer **on hold**, no order is confirmed and nothing is delivered. Goods that arrive are not reserved for them by themselves. The overviews list what is still reserved.
 - An accounts manager can press **Approve Credit** to let a single order through.
+- **Receivables** and **Payables** show the **Reference** of each bill, credit and payment, and the search finds them by it.

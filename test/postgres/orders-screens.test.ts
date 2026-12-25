@@ -146,7 +146,7 @@ describe('The lists with 100,000 lines of sales orders and as many of purchase o
   });
 
   it.each([['Sales', SalesHome, 'sales'], ['Purchasing', PurchasingHome, 'purchasing']] as const)('the overview of %s counts within 2 seconds', async (_, { widgets }, by) => {
-    const queries = widgets.map(({ dataset, values, filter }: any) => ({ datasetName: dataset, selection: { dimensions: [], measures: values, runtimeFilter: filter } }));
+    const queries = widgets.map(({ dataset, dimensions = [], values, filter }: any) => ({ datasetName: dataset, selection: { dimensions, measures: values, runtimeFilter: filter } }));
     const answer = await inTime(by, 'POST', '/analytics/dataset/query/batch', { queries });
     expect(JSON.stringify(answer)).not.toMatch(/error/i);
   });
