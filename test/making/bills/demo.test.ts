@@ -1,15 +1,16 @@
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import { bootStack, type VerifyStack } from '@objectstack/verify';
+import type { VerifyStack } from '@objectstack/verify';
 import config from '../../../objectstack.config';
 import { billsOfMaterials } from '../../../src/data/making/bills';
 import { masterData } from '../../../src/data/master-data';
 import { BILL, LINE, OPERATION } from './bench';
+import { bootLoaded } from '../../kit/boot';
 
 /** The bills of Maple Lane Furniture as a development server loads them. `bootStack` has no demo staff, so the warehouses, which need a keeper, are left out. */
 let stack: VerifyStack;
 let token: string;
 beforeAll(async () => {
-  stack = await bootStack({ ...config, data: [...masterData, ...billsOfMaterials].filter(({ object }) => object !== 'erp_warehouse') });
+  stack = await bootLoaded({ ...config, data: [...masterData, ...billsOfMaterials].filter(({ object }) => object !== 'erp_warehouse') });
   await stack.signIn();
   token = await stack.signUp('production@example.com');
   const [user] = await stack.rows('sys_user', { email: 'production@example.com' });

@@ -1,9 +1,10 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { bootStack, type VerifyStack } from '@objectstack/verify';
+import type { VerifyStack } from '@objectstack/verify';
 import config from '../../../objectstack.config';
 import { masterData } from '../../../src/data/master-data';
 import { maintenancePlans } from '../../../src/data/maintenance/plans';
 import { day } from '../../fixtures/stock-company';
+import { bootLoaded } from '../../kit/boot';
 
 /** What a development server shows of machines and plans, and that its first check makes jobs of it. */
 describe('The machines of Maple Lane Furniture', () => {
@@ -11,7 +12,7 @@ describe('The machines of Maple Lane Furniture', () => {
   beforeAll(async () => {
     process.env.OS_AUTOMATION_SCHEDULED_WORK_ENABLED = 'true';
     const staff = { object: 'sys_user', externalId: 'email', records: config.demoStaff!.map(({ name, email }) => ({ name, email })) };
-    stack = await bootStack({ ...config, data: [staff, ...masterData, ...maintenancePlans] } as typeof config);
+    stack = await bootLoaded({ ...config, data: [staff, ...masterData, ...maintenancePlans] } as typeof config);
   });
   afterAll(() => stack?.stop());
 

@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
-import { bootStack } from '@objectstack/verify';
 import config from '../fixtures/config';
 import { bootCompany, runCompany, UNITS, type Company, type Role } from '../fixtures/stock-company';
 import { startApp, type Answer, type User } from '../kit/app';
+import { bootLoaded } from '../kit/boot';
 
 /** A line as the examples write it: item by code, the base unit when no unit is named. Other fields go to the record as they are. */
 export interface LineOf {
@@ -172,10 +172,10 @@ export type Stockroom = ReturnType<typeof stockroom>;
 const EMPTIED = ['erp_production_report_cost', 'erp_production_report', 'erp_material_issue_line', 'erp_material_issue', 'erp_work_order_material', 'erp_work_order_operation', 'erp_work_order', 'erp_bill_of_materials_line', 'erp_bill_of_materials_operation', 'erp_bill_of_materials', 'erp_work_center', 'erp_delivery_line', 'erp_delivery', 'erp_purchase_receipt_line', 'erp_purchase_receipt', 'erp_purchase_order_line', 'erp_purchase_order', 'erp_purchase_request_line', 'erp_purchase_request', 'erp_sales_order_line', 'erp_sales_order', 'erp_sales_price', 'erp_supplier_item', 'erp_customer_address', 'erp_stock_count_line', 'erp_stock_ledger', 'erp_stock_balance', 'erp_stock_count', 'erp_stock_movement_line', 'erp_stock_movement', 'erp_stock_closing', 'erp_batch', 'erp_supplier', 'erp_customer'];
 
 /** The stockroom in this process, on an empty database. A test may add to the app what only it needs, such as a permission set. */
-export const openStockroom = async (app: Parameters<typeof bootStack>[0] = config) => {
+export const openStockroom = async (app: Parameters<typeof bootLoaded>[0] = config) => {
   // Where a test switches scheduled work on, it starts a job itself. ⛔ Never let the clock do it too when the test runs over a full hour.
   const jobs = (app.jobs as typeof config.jobs)?.map((job) => ({ ...job, schedule: { type: 'interval' as const, intervalMs: 86_400_000 } }));
-  const stack = await bootStack({ ...app, jobs } as typeof app);
+  const stack = await bootLoaded({ ...app, jobs } as typeof app);
   const company = await bootCompany(stack);
   const answerOf = async (response: Response): Promise<Answer> => {
     const json = await response.json().catch(() => ({}));

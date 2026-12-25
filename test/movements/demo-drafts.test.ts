@@ -3,8 +3,9 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import { bootStack, type VerifyStack } from '@objectstack/verify';
+import type { VerifyStack } from '@objectstack/verify';
 import config from '../../objectstack.config';
+import { bootLoaded } from '../kit/boot';
 
 // The drafts a development server starts with. `bootStack` creates no demo staff, and the two warehouses need them as keepers.
 const staff = { object: 'sys_user', externalId: 'email', records: config.demoStaff!.map(({ name, email }) => ({ name, email })) };
@@ -12,7 +13,7 @@ const staff = { object: 'sys_user', externalId: 'email', records: config.demoSta
 let folder: string;
 let stack: VerifyStack;
 const start = async () => {
-  stack = await bootStack({ ...config, data: [staff, ...config.data!] }, { databaseFile: join(folder, 'demo.db') });
+  stack = await bootLoaded({ ...config, data: [staff, ...config.data!] }, { databaseFile: join(folder, 'demo.db') });
 };
 beforeAll(async () => {
   folder = await mkdtemp(join(tmpdir(), 'hoterp-demo-'));

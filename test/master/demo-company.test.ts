@@ -1,8 +1,9 @@
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import { bootStack, type VerifyStack } from '@objectstack/verify';
+import type { VerifyStack } from '@objectstack/verify';
 import config from '../../objectstack.config';
 import { draftCounts } from '../../src/data/counts';
 import { masterData } from '../../src/data/master-data';
+import { bootLoaded } from '../kit/boot';
 
 // What a development server shows. `bootStack` creates no demo staff, so the two warehouses, which need a keeper, are left out here, and
 // so is the count of one of them. The last test writes them itself. The posted stock: test/mixed/demo.test.ts.
@@ -10,7 +11,7 @@ const data = [...masterData, ...draftCounts];
 const KEPT = ['erp_warehouse', 'erp_stock_count', 'erp_stock_count_line'];
 let stack: VerifyStack;
 beforeAll(async () => {
-  stack = await bootStack({ ...config, data: data.filter(({ object }) => !KEPT.includes(object)) });
+  stack = await bootLoaded({ ...config, data: data.filter(({ object }) => !KEPT.includes(object)) });
 });
 afterAll(() => stack?.stop());
 

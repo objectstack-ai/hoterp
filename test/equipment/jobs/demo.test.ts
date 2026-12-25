@@ -2,12 +2,13 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { bootStack, type VerifyStack } from '@objectstack/verify';
+import type { VerifyStack } from '@objectstack/verify';
 import config from '../../../objectstack.config';
 import { maintenanceJobs } from '../../../src/data/maintenance/jobs';
 import { addDays, addTime } from '../../oracle/calendar';
 import { day } from '../../fixtures/stock-company';
 import { dayOf } from './bench';
+import { bootLoaded } from '../../kit/boot';
 
 /** The jobs a development server starts with. `bootStack` creates no demo staff. */
 describe('The maintenance jobs of Maple Lane Furniture', () => {
@@ -15,7 +16,7 @@ describe('The maintenance jobs of Maple Lane Furniture', () => {
   let folder: string;
   let stack: VerifyStack;
   const start = async () => {
-    stack = await bootStack({ ...config, data: [staff, ...config.data!] } as typeof config, { databaseFile: join(folder, 'demo.db') });
+    stack = await bootLoaded({ ...config, data: [staff, ...config.data!] } as typeof config, { databaseFile: join(folder, 'demo.db') });
   };
   const jobs = async () => (await stack.rows('erp_maintenance_job')) as Record<string, any>[];
   beforeAll(async () => {
