@@ -10,8 +10,12 @@ on:
 permissions:
   contents: read
 
+# On `main` one run at a time. A run is never stopped halfway, and of the merges that come meanwhile only the newest waits: GitHub cancels the
+# run that waited before it, whose changes the newer one tests too. A release is tagged on its own commit, whose run has to be seen green,
+# so it waits for nothing and nothing takes its place: the commit starts with `chore: release `. A re-run keeps a group of its own, so it
+# neither waits nor takes the place of the newest.
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.sha }}
+  group: "ci-${{ github.workflow }}-${{ github.event.pull_request.number || (github.run_attempt == 1 && !startsWith(github.event.head_commit.message, 'chore: release ') && github.ref) || github.sha }}"
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # The names of the required checks of `main` are Verify, On PostgreSQL, In a browser, Changeset and Worked examples. The first three
@@ -132,9 +136,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4, 5, 6]
+        part: [1, 2, 3, 4, 5, 6, 7, 8]
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     services: *postgres
     env: *postgres-url
     steps:
