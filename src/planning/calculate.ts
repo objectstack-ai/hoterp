@@ -27,7 +27,7 @@ export interface PlanInput {
   warehouses: PlanWarehouse[];
   /** Every item that is planned by need, the inactive ones too. Rows about any other item are passed over. */
   items: PlanItem[];
-  /** The active bills of these items, with all their lines. */
+  /** The active bills of these items, one at most for each, with all their lines. */
   bills: PlanBill[];
   bill_lines: PlanBillLine[];
   /** The reorder levels of these items. */
@@ -44,6 +44,7 @@ export interface PlanInput {
   /**
    * Rule 264, for planning items once more: suggestions are worked out for these items alone, and `standing` says which suggestions to make of others are still open and
    * so still need material. The other items, their bills and lines are given all the same as far as days through all levels reach down.
+   * A work order for another item is not looked at then, so `minimum_only` can differ from the whole plan where one is there for a minimum.
    */
   only?: string[];
   standing?: { item: string; place: string; quantity: number; start_on: Day; minimum_only: boolean }[];
@@ -178,6 +179,10 @@ export interface Plan {
   items: PlanItemResult[];
 }
 
+export interface PlanRefused {
+  refused: ['too_many_suggestions', { most: string }];
+}
+
 export interface PlanSuggestion {
   item: string;
   place: string;
@@ -215,16 +220,16 @@ export interface PlanMessage {
   id: string;
   item: string;
   place: string;
-  /** Its quantity and its day as the plan counts them (rule 255). */
+  /** Its quantity as the plan counts it (rule 255), and its own day, also when that has passed. */
   quantity: number;
   day: Day;
-  /** The day that would do; for *still a draft* the day by which it should have been ordered or started. */
+  /** The day that would do, also when it has passed; for *still a draft* the day by which it should have been ordered or started. */
   wanted_on: Day | null;
   /** The quantity that would do. */
   wanted_quantity: number | null;
   /**
-   * What *seen* holds on to beside the kind and the quantities (rule 261): both days as the documents have them. A day that has passed stays the day it was, and one
-   * that is only counted from today is null, because it moves on every night.
+   * What *seen* holds on to beside the kind and the quantities (rule 261): the two days, but null for one that is only counted from
+   * today, because it moves on every night.
    */
   rests_on: { day: Day | null; wanted_on: Day | null };
 }
@@ -266,8 +271,10 @@ export interface PlanProblem {
 /**
  * `calculate(input, pause)`. After every slice of its work it waits for `pause`, if there is one, so that the caller can show a sign of life or let others
  * have their turn. A slice is some hundredths of a second; for ten thousand items the longest take a fifth of one.
+ *
+ * With more than 50,000 suggestions (rule 262) it stops at once and answers why, as the reading of the run does. The same input has the same answer again.
  */
-export type Calculate = (input: PlanInput, pause?: () => Promise<unknown>) => Promise<Plan>;
+export type Calculate = (input: PlanInput, pause?: () => Promise<unknown>) => Promise<Plan | PlanRefused>;
 
 /**
  * The text that defines `calculate`, a `Calculate`, and no other name, so that it goes in front of any body. The run and every action that plans use it.

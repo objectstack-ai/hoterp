@@ -88,6 +88,8 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
   /** Rule 257: what comes first on one day. */
   const NEED_ORDER = { sales_order_line: 0, work_order_material: 1, suggestion: 2, minimum: 3 };
   const SUPPLY_ORDER = { purchase_order_line: 0, purchase_request_line: 1, work_order: 2, suggestion: 3 };
+  /** Rule 262: they are written in one transaction. */
+  const MOST_SUGGESTIONS = 50_000;
   const byText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
   const sum = <T>(list: T[], of: (one: T) => number) => list.reduce((total, one) => total + of(one), 0);
   const upTo = (count: number, step: number) => count + ((step - (count % step)) % step);
@@ -327,7 +329,8 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
     const addMaterials = (source: Source) => {
       const materials = madeFrom(source.item);
       const order = { quantity: fromWhole(source.quantity), bill_makes: fromWhole(billOf.get(source.item.id)?.makes ?? 0) };
-      const stated = source.stated === null ? null : source.stated - source.item.days_to_get_it;
+      // It would have to start before today: then it starts today, and tomorrow if nobody does anything.
+      const stated = source.stated === null || source.stated - source.item.days_to_get_it < today ? null : source.start;
       for (const material of materials) {
         const quantity = whole(plannedOf(material, order, material.item.decimals));
         const need = { kind: 'suggestion' as const, id: source.item.id, number: source.item.code, line: material.line_number, quantity, stated, day: source.start, by: source };
@@ -352,6 +355,7 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
       need.from.push(source);
       source.covers.push({ need, quantity });
     };
+    let suggested = 0;
     const plan = (spot: Spot) => {
       const { item, needs, supplies, suggestions } = spot;
       // Rule 257, with what is needed for a minimum further up among those of the minimum. A sort keeps the order of equals: suggestions of one item come in
@@ -382,10 +386,10 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
         const taken = Math.min(stock, need.left);
         stock -= taken;
         need.left -= taken;
-        while (need.left > 0 && next < supplies.length) {
-          cover(need, supplies[next]);
-          if (supplies[next].left <= 0) next++;
-        }
+        for (let at = next; need.left > 0 && at < supplies.length; at++) if (supplies[at] !== need.by) cover(need, supplies[at]);
+        // Rework: nothing is made from itself while something else is there.
+        if (need.by?.about === 'work_order' && need.item === need.by.item && need.by.place === spot.place) cover(need, need.by);
+        while (next < supplies.length && supplies[next].left <= 0) next++;
         if (need.left <= 0 || reasons.has(item.id)) continue;
         // Rule 258: what the last suggestion has too much, and then a new one.
         const last = suggestions[suggestions.length - 1];
@@ -397,6 +401,7 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
         for (let j = i; j < needs.length && needs[j].day <= until; j++) needed += needs[j].left;
         const start = Math.max(day - item.days_to_get_it, today);
         const line = suggestions.length;
+        if (++suggested > MOST_SUGGESTIONS) return;
         const opened = newSource(spot, { about: 'suggestion', id: '', number: '', line, quantity: raised(needed, item), day, stated, start });
         suggestions.push(opened);
         cover(need, opened);
@@ -419,6 +424,7 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
       if (only && !only.has(item.id)) continue;
       for (const spot of spots.get(item.id)!.values()) {
         plan(spot);
+        if (suggested > MOST_SUGGESTIONS) return { refused: ['too_many_suggestions', { most: String(MOST_SUGGESTIONS) }] };
         let done = spot.needs.length + spot.supplies.length;
         for (const suggestion of spot.suggestions) done += addMaterials(suggestion);
         // Rule 254: what is there for the minimum only passes the mark down.
@@ -465,6 +471,8 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
     /** Rule 261. */
     const messagesAbout = (supply: Source) => {
       const { about, id, item, place, quantity, day, stated, covers } = supply;
+      /** A day that has passed counts as today, but a message names it as it is. */
+      const own = (one: Need | Source) => one.stated ?? one.day;
       const add = (kind: PlanMessage['kind'], wanted: { on?: number; stated?: number | null; quantity?: number }) =>
         answer.messages.push({
           kind,
@@ -473,7 +481,7 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
           item: item.id,
           place,
           quantity,
-          day: dayOf(day),
+          day: dayOf(own(supply)),
           wanted_on: wanted.on === undefined ? null : dayOf(wanted.on),
           wanted_quantity: wanted.quantity ?? null,
           rests_on: { day: stated === null ? null : dayOf(stated), wanted_on: wanted.stated == null ? null : dayOf(wanted.stated) },
@@ -481,8 +489,8 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
       let first: Need | undefined;
       for (const { need } of covers) if (!need.minimum && (!first || need.day < first.day)) first = need;
       const tooEarly = settings.too_early_days !== null && !covers.some(({ need }) => need.minimum);
-      if (first && first.day < day) add('needed_earlier', { on: first.day, stated: first.stated });
-      else if (first && tooEarly && first.day > day + settings.too_early_days!) add('too_early', { on: first.day, stated: first.stated });
+      if (first && first.day < day) add('needed_earlier', { on: own(first), stated: first.stated });
+      else if (first && tooEarly && first.day > day + settings.too_early_days!) add('too_early', { on: own(first), stated: first.stated });
       const covered = sum(covers, (one) => one.quantity);
       if (quantity > 0 && !covered) add('not_needed', {});
       else if (covered) {
@@ -490,9 +498,9 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
         if (BigInt(quantity - enough) * BigInt(whole(100)) > BigInt(whole(settings.less_needed_percent)) * BigInt(quantity)) add('less_needed', { quantity: enough });
       }
       if (supply.unacted) {
-        const last = first && first.day > day ? first : supply;
-        const [on, before] = [last.day - item.days_to_get_it, last.stated === null ? null : last.stated - item.days_to_get_it];
-        if (on < today) add('still_a_draft', { on, stated: before });
+        const last = first && own(first) > own(supply) ? first : supply;
+        const on = own(last) - item.days_to_get_it;
+        if (on < today) add('still_a_draft', { on, stated: last.stated === null ? null : on });
       }
     };
     /** Rule 260: with an item that could not be planned those of its active bill, because their plan misses what it would need. */

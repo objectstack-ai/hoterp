@@ -97,7 +97,7 @@ The accepting above is a small action of the test that does what every accepting
 
 - Reading and calculating are short here because needs, supplies and bills are not read yet (card 3), and the calculation of these trials does nothing. Card 2 has measured its own.
 - **New rows are written 200 at a time.** One by one, as the trials of 2026-12-24 did it, the first run of this table was still writing after more than five minutes beside the 20 people. A job has ten.
-- **100,000 suggestions can take five minutes**, half of what a job has, on a machine that does nothing else. The platform updates and deletes row by row, at 2 to 3 ms each. Rows that change in the same way
+- **100,000 suggestions can take five minutes**, half of what a job has, on a machine that does nothing else, so rule 262 allows 50,000. The platform updates and deletes row by row, at 2 to 3 ms each. Rows that change in the same way
   are updated together since then, which helps when a day passes and everything is a day later.
 - **Whoever posts goes on.** Without a run half of the receipts, each with its draft, line and *Post*, took 5.0 s or less, and 19 of 20 took 5.9 s or less; beside the run it was 5.4 and 10.8 s, and none failed. So the
   transaction of 20,000 rows held up nobody for longer than about 5 seconds. Whoever accepts a suggestion is told to try again while it lasts.
