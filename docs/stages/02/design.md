@@ -290,13 +290,15 @@ line now: rule 2 with what the unit holds today, and nothing for a line that bre
     supplier: the chosen one, or else each item's preferred supplier. A draft gets at most 500 lines; the rest goes on a further
     one. A line gets the item and warehouse and, from a request line, the link to it and to the sales order line it is for. From
     a reorder level the quantity is the suggestion of rule 48, worked out when the button is pressed and never taken from the
-    last hourly check, in the base unit and rounded up to the item's decimals, less what drafts already ask for that item and
-    warehouse: draft requests, and purchase order lines never confirmed that name no request line, because what is requested
-    is in *projected* already. A new line on a reopened order was never confirmed, the lines beside it were. From a request line
-    it is what is open, less what purchase order lines never confirmed hold for it, in the unit rule 36 would use, with Submit in place of Confirm and the line's base quantity in place of *ordered*. Lines with
+    last hourly check, less what drafts already ask for that item and warehouse, and what remains is in the base unit and
+    rounded up to the item's decimals. Drafts are here draft requests, and purchase order lines never confirmed that name no
+    request line, because what is requested is in *projected* already. A new line on a reopened order was never confirmed, the
+    lines beside it were. From a request line it is what is open, less what purchase order lines never confirmed hold for it, in
+    the unit rule 36 would use, with Submit in place of Confirm and the line's base quantity in place of *ordered*. Lines with
     nothing left are not on the draft, and the answer names the drafts that already ask for them; of drafts that the caller may
     not read it gives only the number. Lines without an item, without an active supplier, or of a stock item without a warehouse
-    are left alone and named in the answer. A supplier that was chosen for all of them and is inactive is refused, and nothing is made.
+    are left alone and named in the answer. A supplier that was chosen for all of them and is inactive is refused, and nothing
+    is made.
 48. In rule 24 *usable* gives way to **projected**, for what is low and what is suggested: **projected** = usable + open on live
     purchase orders into the warehouse + open on submitted requests for it − open on live sales orders from it. A level is low
     when projected is below the minimum, and the suggestion is target − projected. A level that is not low has no suggestion, and

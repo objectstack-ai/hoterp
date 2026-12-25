@@ -33,8 +33,8 @@ The whole stage is agreed once and built in three parts, each of which can be in
 - 5B before 5C: outside work is in no cost of a work order, and its bill stands under *cost of goods* like that of any service. 5C counts
   it also for orders that were not finished before.
 
-The parts are accepted one by one: 5A with EX-05-01 to EX-05-30, EX-05-61 to EX-05-80 and EX-05-94, 5B with EX-05-31 to EX-05-49,
-EX-05-81 to EX-05-93 and EX-05-95 to EX-05-105, 5C with EX-05-51 to EX-05-60.
+The parts are accepted one by one: 5A with EX-05-01 to EX-05-30, EX-05-61 to EX-05-80, EX-05-94 and EX-05-106 to EX-05-111, 5B with EX-05-31
+to EX-05-49, EX-05-81 to EX-05-93 and EX-05-95 to EX-05-105, 5C with EX-05-51 to EX-05-60.
 
 ## Words used here
 
@@ -173,13 +173,14 @@ receipt makes is posted and reversed with the receipt and never alone.
      |---|---|---|
      | usable stock (rule 24), without what covers reservations | | there already |
      | a line of a live purchase order | open | *expected on*, else the later of today and the order date, + days to get it |
-     | a line of a purchase order that was never confirmed | base quantity; of the lines that name one request line and bring its item into its planning place, taken by number, only what goes beyond what that line counts for in the next row, so all of it if the plan leaves that line out. A line that brings something else than the request asked for counts in full where it goes | *expected on*, else the day it was entered + days to get it |
-     | a line of a submitted request; of a draft request | open, less what lines of purchase orders that were never confirmed and name it will bring as another item, into another planning place or into none; base quantity | *needed by*, else the day it was entered + days to get it |
+     | a line of a purchase order that was never confirmed and still can be | base quantity; of the lines that name one request line and bring its item into its planning place, taken by number, only what goes beyond what that line counts for in the next row, so all of it if the plan leaves that line out. Every other line that names a request line counts in full where it goes | *expected on*, else the day it was entered + days to get it |
+     | a line of a submitted request; of a draft request | open, less what such lines of the row above that name it will bring of its item into another planning place or into a warehouse that is not planned, never below zero; base quantity | *needed by*, else the day it was entered + days to get it |
      | a live work order; one that was never released | open; quantity | *due on*, else *start on* + days to get it, else today + days to get it for a live one and the day it was entered + days to get it for a draft |
 
-     A day in the past counts as today. A batch that expires later counts as long as it is usable today. A reopened order is live, and all of it
-     counts as it was last confirmed or released: a line that was added since is no supply, or no need by rule 254, and gets no message, until Confirm
-     or Release. The plan may suggest the same once more until then, and accepting looks again (rule 264).
+     A day in the past counts as today. A batch that expires later counts as long as it is usable today. A reopened order is live, and what
+     it had counts as it was last confirmed or released. A line that was added to a purchase order since is one that was never confirmed: it
+     counts with its base quantity, its own day and the message *still a draft*. A line or a material that was added to a sales order or a
+     work order since is no need until Confirm or Release, as the lines of a sales order that was never confirmed are none (rule 254).
 256. **Made or bought for somebody.** A supply that names a sales order line or a material covers that one first (rules 45 and 126), in
      the same planning place, whichever of its warehouses either names, and what is left over is for everybody.
 257. **Matching.** The needs of an item in a planning place are taken by day; on one day sales orders first, then work orders, then
@@ -191,10 +192,10 @@ receipt makes is posted and reversed with the receipt and never alone.
      of a work order that makes the same item, what another work order makes of that item comes after all other supplies, whatever their
      day, also when its own material is reserved already, if that other one could come to wait for this one: it takes the item from the
      planning place this one makes it into, or from a place into which a work order makes it that could come to wait for this one. Two that rework in
-     the same place are the plain case. Nobody can come to wait for a work order that has nothing left to make, which is no supply, and none that has
-     nothing left to take waits. For every other need, and for a work order that could not come to wait for this one, it is a supply like any other.
-     So nothing is ordered twice because something comes late: what comes late gets a message. A yearly order covers next week's need too, with the
-     message *needed earlier*.
+     the same place are the plain case. A work order with nothing left to make is no supply, so no order can come to wait for it, directly
+     or over others; and an order that still needs nothing of the item waits for none. For every other need, and for a work order that could
+     not come to wait for this one, it is a supply like any other. So nothing is ordered twice because something comes late: what comes late
+     gets a message. A yearly order covers next week's need too, with the message *needed earlier*.
 258. **New suggestions.** The first need that is not covered opens a suggestion for its day. If it cannot be there before today + the days to
      get it, it counts from that day. It takes every further uncovered need up to and including *needs of n days together* after its day.
      Its quantity is their sum, raised to the smallest order, then up to the next multiple, then up to the item's decimals. What it has too
@@ -229,9 +230,9 @@ receipt makes is posted and reversed with the receipt and never alone.
        also covers part of the minimum;
      - *less needed*, when what it covers, raised as in rule 258, is less than its quantity by more than the percentage in Settings, with
        that quantity; *not needed* when it covers nothing;
-     - *still a draft*, when it is a request, or an order or work order that was never confirmed or released, and its day, or the day of
-       the first need it covers other than the minimum if that is later, less the days to get it is before today. A row that counts for
-       nothing can get this message. A forgotten draft would otherwise keep the plan from suggesting anything.
+     - *still a draft*, when it is a request, a line of a purchase order that was never confirmed or a work order that was never released,
+       and its day, or the day of the first need it covers other than the minimum if that is later, less the days to get it is before today.
+       A row that counts for nothing can get this message. A forgotten draft would otherwise keep the plan from suggesting anything.
 
      A need for the minimum, its own or one passed down, counts as something a supply covers, but asks for no other day. Whether something
      is *needed earlier* or *too early* goes by the days as they count; the day the message shows as *needed on* is the need's own, also
@@ -259,11 +260,13 @@ receipt makes is posted and reversed with the receipt and never alone.
      units, so that a box is ordered as a box and gets its price (rule 28). *Request* makes one draft request in base units with *needed by*
      in place of *expected on*. *Make* makes one draft work order for each ticked suggestion to make, from the bill that is active then,
      with the place's warehouse for materials and product, its *start on*, and *due on* = *start on* + days to get it. If *order on* or
-     *start on* has passed since the run, both days are counted from today. At most 500 at once. Left alone and named are a suggestion
-     without an active supplier (not for *Request*, which names none) or bill, one whose item is not planned by need any more or whose place
-     is no longer one, and one that is **not the earliest** open one of its item and place, unless the earlier ones are ticked with it (rule
-     264 says which of them are accepted): the next run would give what it brings to the earlier need and ask for it again. The answer names
-     the drafts. Nothing is confirmed or released by itself. A draft that is deleted or cancelled makes the next run suggest again.
+     *start on* has passed since the run, both days are counted from today. At most 500 at once. A supplier that was chosen and is inactive
+     is refused, and nothing is made, as in rule 47. Left alone and named are a suggestion without an active supplier of its own (not for
+     *Request*, which names none) or bill, one whose item is inactive by now, one that was accepted already, also when its draft has been
+     deleted since, one whose item is not planned by need any more or whose place is no longer one, and one that is **not the earliest**
+     open one of its item and place, unless the earlier ones are ticked with it (rule 264 says which of them are accepted): the next run
+     would give what it brings to the earlier need and ask for it again. The answer names the drafts. Nothing is confirmed or released by
+     itself. A draft that is deleted or cancelled makes the next run suggest again.
 264. **Never twice.** A suggestion is accepted once; of two people one gets the draft and the other is told. While a run writes, nothing is
      accepted, and the answer says to try again. And before a suggestion is accepted, the cover of its item is worked out as it is now, the
      suggestion included, with what the active bills say of the suggestions to make that are still open. One that was accepted in the same

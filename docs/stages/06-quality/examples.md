@@ -917,9 +917,26 @@ Rule 213.
 ### EX-06-188 Coated outside, and the month is closed (part 6Q-2, with stage 5)
 
 As EX-06-183, up to the hold. Stock is closed through T. *Scrap* on the hold, once where scrapped pieces are paid and once where they are not. Then the
-purchase order is reopened, the closing is taken back, and *Scrap* is pressed again where it was refused.
+purchase order is reopened and the closing is taken back. Where *Scrap* was refused it is pressed again; where the pieces are scrapped, *Take Back* is.
 
 **Answer.** Paid: the pieces are scrapped, because nothing changes on the purchase order. Not paid: refused, today is closed. With the purchase order
-reopened it is refused in both cases; it is confirmed or closed first.
+reopened both are refused; it is confirmed or closed first.
 
 Rules 13, 213, 276.
+
+### EX-06-189 Rework and what is reserved
+
+MAIN holds 10 LEG, 2 of them held. A released work order needs 6 LEG and has 4 reserved; a sales order for 4 LEG has 4 reserved. *Rework* 2 on the hold,
+for that work order; the draft issue is posted, and later reversed.
+
+**Answer.**
+
+| After | On hand | Held | Work order, reserved | Sales order, reserved | Free |
+|---|---|---|---|---|---|
+| Finish | 10 | 2 | 4 | 4 | 0 |
+| the issue | 8 | 0 | 4 | 4 | 0 |
+| its reversal | 10 | 2 | 4 | 4 | 0 |
+
+The work order still needs 4 after the issue and 6 after its reversal. The sales order gets nothing of what the workshop had.
+
+Rules 44, 124, 214.

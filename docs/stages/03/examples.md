@@ -1554,12 +1554,14 @@ Rule 53, *What changes in stages 1 and 2*.
 
 SOUTH is billed in JPY; NORTH has no currency of its own. One USD buys 150 JPY. On the form of a new bill SOUTH is chosen, and a
 line without goods, "Delivery", 1 at 4,500, is added. In a second case USD is chosen on the form after SOUTH, before the line. In
-a third the same bill comes with an import that has no column for the currency; in a fourth the import says USD. In a fifth NORTH
-is chosen on the form after SOUTH, before the line; in a sixth after the line.
+a third an *opening* amount of 4,500 for SOUTH comes with an import that has no column for the currency; in a fourth the import says
+USD. In a fifth NORTH is chosen on the form after SOUTH, before the line; in a sixth after the line was saved; in a seventh after the
+line was typed and before anything was saved.
 
 **Answer.** The form shows JPY as soon as SOUTH is chosen: JPY 4,500, company amount 30.00. With USD chosen: USD 4,500.00, company
 amount 4,500.00, as it was entered. The import without a currency: JPY 4,500. The import with USD: USD 4,500.00. With NORTH before
-the line the bill is in USD; after the line it stays JPY 4,500.
+the line the bill is in USD; after the line was saved it stays JPY 4,500. In the seventh case nothing is saved yet, so the bill takes
+what the form shows, NORTH's: USD 4,500.00.
 
 Rules 55, 94.
 
@@ -1742,9 +1744,69 @@ Rules 51, 54.
 ### EX-03-179 Accepted, and overtaken
 
 DESK is ordered from MILL, 10 at 100.00, and received. Draft A bills 10 at 102.00, and Purchasing presses *Accept difference*. Draft B bills 10 at 100.00
-and is posted. Then A is posted.
+and is posted. B is typed by hand. Then A is posted. In a second case A bills 11 at 100.00, one more than ordered, and that is accepted; B is the
+same.
 
-**Answer.** A is refused: 10 are billed already, and that was not accepted. MILL is owed 1,000.00. After *Accept difference* once more A is posted, and 20
-are billed.
+**Answer.** A is refused: accepted was a price that is 2.00 too high, and now 10 are too many as well. MILL is owed 1,000.00. After
+*Accept difference* once more A is posted, 20 are billed and MILL is owed 2,020.00. In the second case 1 too many was accepted and it
+is 11 now: refused as well.
 
 Rule 71.
+
+### EX-03-180 Whose terms a bill takes
+
+NORTH has the terms 30 days. NORTH's order for 10 DESK at 180.00 has the terms 60 days and is delivered. 2 more DESK leave for NORTH with a stock
+movement, reason sale. *Bill* on the order and on the movement. In another case a bill is typed by hand, with a line that names the order.
+
+**Answer.** Two drafts: due T+60 for the order, T+30 for the movement. The bill typed by hand is due T+30.
+
+Rules 51, 54.
+
+### EX-03-181 Half a desk on a bill
+
+A supplier's bill of MILL, typed by hand. A line of 2.5 DESK is saved, then one of 2 US gallons of OIL, then one of 1.2345 litres of OIL.
+
+**Answer.** The first is refused when it is saved: a desk has no decimals. The second is saved with 7.571 litres. The third is refused when it is saved,
+because in the base unit nothing is rounded.
+
+Rules 2, 51.
+
+### EX-03-182 What an import of open bills may touch
+
+MILL has an *opening* draft INV-1 of 100.00 and an ordinary draft INV-7. PAINTCO has an ordinary draft INV-8. NORTH has an ordinary draft whose reference is
+PO-5. An import for suppliers brings, dated T−30: MILL inv-1 120.00; MILL INV-7 50.00; MILL INV-8 60.00; MILL INV-9 70.00 and once more MILL INV-9 80.00;
+MILL INV-10 90.00 without a date. An import for customers brings NORTH PO-5 40.00.
+
+**Answer.** INV-1 is 120.00 now. INV-7 is refused, because the ordinary draft has it. INV-8 is a new *opening* draft of MILL: the other one is
+PAINTCO's. INV-9 is a new draft of 70.00, and the second row is refused. INV-10 is refused. PO-5 is a new *opening* draft of NORTH, and the ordinary one is
+as it was.
+
+Rule 60.
+
+### EX-03-183 A credit for goods that were never kept
+
+5 DESK are bought from MILL with a stock movement, without an order, at 100.00, and billed: 500.00. A credit *price only* of 40.00 is posted. The movement is
+reversed. A credit *with quantity* 2 is entered; in another case *Credit* is pressed on the bill.
+
+**Answer.** *Billed, not here* 5. The credit for 2 is 460.00 × 2 ÷ 5 = 184.00, and 3 stay billed with 276.00. *Credit* drafts 5 for 460.00.
+
+Rules 57, 70, 72.
+
+### EX-03-184 Freight that is on the goods already
+
+PAINTCO bills "Freight", 100.00, without goods. A credit *price only* of 20.00 on that line is posted. An added cost entry takes the line and puts 80.00
+on a receipt. The credit is reversed; then the cost entry is reversed, and the credit again.
+
+**Answer.** The reversal of the credit is refused while the entry names the line. After the entry is reversed it is posted, not dated before that
+reversal. A new entry then puts 100.00 on the receipt.
+
+Rule 76.
+
+### EX-03-185 Back to a tax rate that is not in use any more
+
+NORTH's order has a line with the rate S20 and is confirmed. S20 is made inactive, the order is reopened, and the line is given S10 by mistake and
+saved. S20 is chosen again. In another case the order is confirmed with S10 and reopened, and then S20 is chosen.
+
+**Answer.** S20 is accepted: it is the rate of the last Confirm. In the other case it is refused, because S10 is that rate now and S20 is inactive.
+
+Rules 31, 53.

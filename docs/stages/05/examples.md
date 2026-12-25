@@ -1120,18 +1120,20 @@ Rules 255, 257, 261.
 A purchase order for 10 PIN is confirmed, *expected on* T+15. It is reopened and a second line is added, 5 PIN for T+15. A customer needs 15 on T+20. A run.
 Then the order is confirmed. A run.
 
-**Answer.** The first run counts 10: order 5 for T+20, order on T+15, and no message on either line. After Confirm no suggestion and no message.
+**Answer.** Both runs count 15: the new line is on its way like any draft, 5 for T+15. No suggestion and no message.
 
 Rules 254, 255, 261.
 
 ### EX-05-111 A request ordered to two places
 
-A submitted request for 10 PIN in MAIN. Two drafts of purchase orders name its line, P1 with 10 into YARD, which is not planned, and P2 with 10 into
-MAIN. A customer needs 25 from MAIN on T+20. A run. In a second case P1 has 4. In a third there is one draft alone, 10 LEG into MAIN, which
-names that line, and another customer needs 15 LEG on T+20.
+A submitted request for 10 PIN in MAIN, *needed by* T+15. Two drafts of purchase orders name its line, both *expected on* T+15: P1 with 10 into
+YARD, which is not planned, and P2 with 10 into MAIN. A customer needs 25 from MAIN on T+20. A run. In a second case P1 has 4, in a third 14. In a
+fourth there is one draft alone, 10 LEG into MAIN for T+15, which names that line, and another customer needs 15 LEG on T+20. In a fifth there is
+one draft alone for 10 PIN, which names the line and has no warehouse yet.
 
-**Answer.** For MAIN the request counts for nothing any more, because P1 takes all of it elsewhere, and P2 brings 10: order 15. In the second case the
-request counts 6 and P2 what goes beyond it, 4: order 15 again. In the third the request counts for nothing and the draft for 10 LEG: order 25 PIN,
-and the 5 LEG that are missing raised to 50.
+**Answer.** For MAIN the request counts for nothing any more, because P1 takes all of it elsewhere, and P2 brings 10: order 15 PIN. In the second case
+the request counts 6 and P2 what goes beyond it, 4: order 15 again. In the third the request counts for nothing, not for less, and P2 for 10:
+order 15. In the fourth the LEG take nothing from the request, which counts 10: order 15 PIN; the draft brings 10 LEG, and the 5 that are
+missing are raised to 50. In the fifth the request counts 10 and the draft nowhere: order 15.
 
 Rule 255.
