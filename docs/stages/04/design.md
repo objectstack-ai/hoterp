@@ -285,8 +285,8 @@ stage 1. A reversal cannot be reversed.
      do stand there: whoever reports can tick *Report anyway*. The report then takes of each material what is there, and the rest is
      *owed*: not more than is on hand, nor than is there at the end of any day from the report's date on (rule 14), nor, with stage 2,
      than what rule 42 lets the report take, where free counts as at least zero, and never less than nothing. Materials of one item and warehouse share
-     it in the order of their lines. The next report of the operation takes what is owed by the same sum. A report without pieces takes
-     what is there of what is owed and is not refused for the rest.
+     it: each takes from its own reservation first, and they share the rest in the order of their lines. The next report of the operation takes
+     what is owed by the same sum. A report without pieces takes what is there of what is owed and is not refused for the rest.
 117. Good pieces of the last operation come into the product's warehouse, with the ledger reason *made*. Rules 5 to 16 apply to a report
      as they do to a stock movement, with its materials going out and its product coming in, and rules 12 and 13 also when it moves no
      stock; what it takes has the reason *used in making*. Its ledger rows name the report: a taken material's row with that material's
@@ -336,15 +336,20 @@ stage 1. A reversal cannot be reversed.
 
 124. Release reserves the materials of a work order as Confirm reserves the goods of a sales order (rule 41), for what is *still needed*
      and in the material's warehouse. **Reserve** and **Free Materials** on the work order do what *Reserve* and *Release* do there. Rules
-     42 and 44 hold for materials as they do for order lines: whoever takes stock may not go below what is reserved; a report or an issue,
-     an extra one too, uses its own material's reservation first, if it leaves the material's warehouse, then what is free, and then what
-     is reserved for the other materials of the order that the same posting takes of that item there, in line order and as far as it needs.
-     What is reserved for a material that the posting does not take stays. After any posting, and after pieces that were scrapped count as
-     good again, the reservation is cut to what is still needed. As in rule 31, the reservation of a deleted material is free, and when
-     Release lowers what is still needed the reservation is cut to it. Finish and Cancel free what the order has reserved. An order that was released
-     before 4B was installed counts as *by hand*, also when it is reopened and released again, so that the upgrade takes no stock away
-     from anybody; *Reserve* makes it reserve *when released*. One that had never been released reserves *when released*, and so does every
-     copy.
+     42 and 44 hold for materials as they do for order lines: whoever takes stock may not go below what is reserved, and a report or an
+     issue, an extra one too, uses up its own. After any posting, and after pieces that were scrapped count as good again, the reservation
+     is cut to what is still needed. As in rule 31, the reservation of a deleted material is free, and when Release lowers what is still
+     needed the reservation is cut to it. Finish and Cancel free what the order has reserved.
+
+     Materials have one thing that deliveries do not: one posting can take the same item for several of them. Every material first uses
+     its own reservation, if the stock leaves its warehouse; the rest comes from what is free; and only what is still missing comes from
+     what the other materials that the same report or issue asks that item for have left reserved there, lowest material line first. What is
+     reserved for a material that the posting does not take stays.
+
+     On a draft, whoever may change the order can choose that it reserves *by hand*. An order that was released before 4B was installed
+     counts as *by hand*, also when it is reopened and released again, so that the upgrade takes no stock away from anybody; *Reserve* makes
+     it reserve *when released*. One that had never been released reserves *when released*. So does every copy, whatever its original does;
+     a copy of a sales order keeps the way of reserving (rule 30).
 125. In rule 43 sales order lines and materials wait in one queue. The date of a material is the work order's *start on*; the time of
      the first Release stands for that of the first Confirm; on the same date and time a sales order goes
      first; and among materials the order number and then the line number decide. A material without a date comes last.
@@ -355,7 +360,8 @@ stage 1. A reversal cannot be reversed.
      and no more than the report brought. The same holds for what was made or bought for a material. A work order is not made for a
      material if that closes a ring: if the order of that material is itself made, directly or over others, for a material of the first
      one, or is the first one. Such a link, and one to a line or material of another item, is refused when it is saved, and Release checks
-     both again, because the line may have changed since.
+     both again, because the line may have changed since. A line can also change after the order is released. While it is of another item,
+     the link counts for nothing: reports reserve nothing for it, and rule 128 does not subtract the order.
 127. *Projected* (rule 48) also counts open on live work orders into the warehouse, and subtracts what is still needed on live work
      orders from it.
 128. **Make** makes draft work orders for items that have an active bill, one for each line, into the line's warehouse:
@@ -363,18 +369,20 @@ stage 1. A reversal cannot be reversed.
        item and warehouse: work orders never released, draft requests, and purchase order lines never confirmed that name no request
        line, as rule 47 counts them;
      - as **Make What Is Missing** on a sales order and on a live work order: what is open or still needed, less what is reserved for
-       the line and what is free (shared as in rule 36, where draft issues hold stock as draft deliveries do), less what live purchase
-       orders and requests for the line will still bring, less open on live work orders for the line and the quantity of those never
-       released. The draft names the line it is for. Its due date is the line's *promised on* or the work order's *start on*, and
-       otherwise empty; its start is empty.
+       the line and what is free, less what live purchase orders and requests for the line will still bring, less open on live work
+       orders for the line and the quantity of those never released. The draft names the line it is for. Its due date is the line's *promised on*
+       or the work order's *start on*, and otherwise empty; its start is empty.
 
      The materials of such a draft come from the warehouse its product goes to, until somebody changes that. A missing item without an active
-     bill is named in the answer: it is bought. *Request What Is Missing* (rule 49, part 2B) on a live work order asks for every material
-     that is missing, as it does on a sales order, so whoever wants to make a part presses *Make What Is Missing* first. Whoever presses it
-     is the writer of the request and can change, submit and withdraw it, with *Production* alone too. Both buttons are refused on a work
-     order that is not live. *Request What Is Missing* subtracts, for each line, open on live work orders for it and the quantity of those
-     never released. On a reorder level *Order* and *Request* subtract the quantity of work orders never released for that item and
-     warehouse; live ones are in *projected* already. So nothing is made and bought at once.
+     bill is named in the answer: it is bought. So is a draft that already covers a line. *Request What Is Missing* (rule 49, part 2B) on a live
+     work order asks for every material that is missing, as it does on a sales order, so whoever wants to make a part presses *Make What Is
+     Missing* first; its answer names what it asked for that has an active bill. Whoever presses it is the writer of the request and can change,
+     submit, withdraw and delete it, with *Production* alone too. For both buttons, on both kinds of order, free stock is shared as in rule 36,
+     and draft issues hold it beside draft deliveries, counted as in rule 112. A line that has a draft of its own and also a share of what other
+     drafts hold counts once, with the larger of the two. Both buttons are refused on a work order that is not live. *Request What Is Missing*
+     subtracts, for each line, open on live work orders for it and the quantity of those never released. On a reorder level *Order* and *Request*
+     subtract the quantity of work orders never released for that item and warehouse; live ones are in *projected* already. So nothing is made
+     and bought at once.
 
      A work order, a request line or a purchase order line can name a material of a work order instead of a sales order line. What it
      brings is reserved for that material as in rule 45, and it counts in the subtraction above.
@@ -435,6 +443,7 @@ the person has the set that sees them.
 | **4B:** free and reserved stock | | read | read | read | read | read | read |
 | **4B:** *Reserve*, *Free Materials* on a work order | | | | yes | | yes | |
 | **4B:** *Make*, *Make What Is Missing*, *Request What Is Missing* on a work order | | | | yes | | | |
+| **4B:** purchase requests of one's own | as in stage 2 | as in stage 2 | as in stage 2 | read, change, submit, withdraw, delete | as in stage 2 | as in stage 2 | as in stage 2 |
 | **4C:** costs of work orders | with *Sees costs* only | | | | | | |
 
 - *Issue*, *Return* and *Fill in Batches* are for whoever may create the document they make. Draft issues and returns are deleted by
@@ -499,7 +508,7 @@ for a batch of its own furniture oil, and one late. One batch of glue can be fol
 | Rule 50 | nor once a bill or a work order names the item | 4A, once 2A is there |
 | Rules 41 to 45 | also for materials of work orders, see rules 124 to 126 | 4B |
 | Purchase request lines, purchase order lines | can name a material of a work order | 4B |
-| Rules 47 and 49 | *Order* and *Request* also subtract work orders never released, *Request What Is Missing* the live ones too, see rule 128 | 4B |
+| Rules 47 and 49 | *Order* and *Request* also subtract work orders never released, *Request What Is Missing* the live ones too, and draft issues hold what is free beside draft deliveries, see rule 128 | 4B |
 | Rule 48, *Running low* | work orders count in *projected*; button *Make* | 4B |
 | Item page | what is reserved for work orders and what is being made | 4B |
 
