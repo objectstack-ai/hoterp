@@ -34,7 +34,7 @@ export const MaintenanceJobStep = ObjectSchema.create({
       ],
     },
     note: { type: 'text', label: 'Note', maxLength: 1000, inlineHelpText: 'Needed for what was put right or is not OK.' },
-    // The system copied it from the plan, or from the job that found it (src/maintenance/guards.ts).
+    // The system copied it from the plan, or from the job that found it (src/maintenance/written-by-hand.ts).
     copied: { type: 'boolean', label: 'Copied', readonly: true, hidden: true, defaultValue: false },
     // The repair that Finish made for it. A step goes into a repair once (rule 165).
     repair: {

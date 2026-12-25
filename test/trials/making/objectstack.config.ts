@@ -1,5 +1,5 @@
 import { defineStack } from '@objectstack/spec';
-import hoterp from '../../../objectstack.config';
+import hoterp from '../../kit/hoterp';
 import { MAKING_PROBES, REPORTED } from './probes';
 
 /**

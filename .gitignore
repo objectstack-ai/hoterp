@@ -5,6 +5,8 @@ dist
 .DS_Store
 .env
 .env.*
+# What the platform generates of the objects: `pnpm types`.
+/src/types/objectstack.d.ts
 test-results/
 playwright-report/
 # The backup of the README. It holds the data of the company.

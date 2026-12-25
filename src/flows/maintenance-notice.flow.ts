@@ -43,7 +43,7 @@ const otherwise = (source: string, target: string, label: string) => ({ ...next(
  * which would come more than once (docs/stages/06-equipment/trials.md).
  *
  * It starts when the row is committed. So it is here, and not in the hook or the check that wrote the row, that a notice whose key begins with `given|` or `overdue|` gets
- * its words (src/maintenance/notices.ts). Here the administrators are also told why something comes to them.
+ * its words (src/logic/maintenance/notices.ts). Here the administrators are also told why something comes to them.
  */
 export const MaintenanceNotice = defineFlow({
   name: 'erp_maintenance_notice',
