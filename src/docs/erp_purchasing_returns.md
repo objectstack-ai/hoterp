@@ -39,6 +39,8 @@ Example: 10 desks came in and 2 go back. Without a replacement the order is done
 ## What to Know
 
 - **Several returns** of one receipt are possible, until everything is back. **Return** leaves out what has gone back already.
+- **Goods that wait for inspection or are held.** The return leaves them out: they go back from the [held goods](./erp_quality_held_goods.md#returning-goods-to-the-supplier), so that good
+  goods do not go back in place of the bad ones.
 - **Batches.** Goods go back in the batch they came in with.
 - **Another unit** is possible, such as 3 pieces of a box.
 - **The date** is today or earlier, but not before the receipt.
@@ -52,6 +54,8 @@ Example: 10 desks came in and 2 go back. Without a replacement the order is done
 |---|---|
 | **… are too many. … moved …** | More goes back than is still with you. The message says what came in and what has gone back. Lower the quantity. |
 | **Everything on … has been returned already** | Look at the returns of this receipt. One that is wrong can be reversed. |
+| **All that is left of … waits for inspection** or **is held** | Finish the inspections that are named. A quality manager returns what is held with **Return to Supplier** on the held goods. |
+| **… are too many. … have not gone back, but … wait for inspection** or **are held** | Lower the quantity by what waits or is held. That goes back from the [held goods](./erp_quality_held_goods.md#returning-goods-to-the-supplier). |
 | **… has only services** | Services are not returned. |
 | **Only a posted receipt or delivery is returned** | It was reversed, or it is itself a return. Open the receipt that the goods came with. |
 | **a return only has lines of the document it returns** | The line was added by hand, or its order line was changed. Delete it, or make the return again. |
