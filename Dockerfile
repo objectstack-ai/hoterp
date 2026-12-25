@@ -30,7 +30,7 @@ RUN npx os build              # → dist/objectstack.json
 #
 # Pinned to the @objectstack/* version in package.json: move both together. While that is a `next` version, which the platform publishes on npm
 # only, there is no such image and the build stops here: HotERP goes back to an official version before it is released.
-FROM ghcr.io/objectstack-ai/objectstack:0.0.0-next-20261224000000
+FROM ghcr.io/objectstack-ai/objectstack:0.0.0-next-20261225025254
 # Not development, where an empty database is filled with the demo company.
 ENV NODE_ENV=production
 COPY --from=build --chown=node:node /app/dist/objectstack.json /srv/app/objectstack.json

@@ -47,11 +47,6 @@ All named collections support **map format** where the key becomes the `name` fi
 
 ```typescript
 export default defineStack({
-  // Array format
-  objects: [
-    { name: 'task', fields: { title: Field.text() } },
-  ],
-
   // Map format — preferred
   objects: {
     task: { fields: { title: Field.text() } },
@@ -90,29 +85,29 @@ names carry it); this is the rest.
 `package.json` and `tsconfig.json`. Metadata lives under `src/<collection>/` —
 `objects/`, then the optional `views/`, `apps/`,
 `flows/`, `actions/`, `dashboards/`, `reports/`, `datasets/`, `i18n/` and
-`handlers/` (runtime hook handlers) — each with a barrel `index.ts`
-(`export * from './task.object'`).
+`handlers/` (runtime hook handlers) — each with a barrel `index.ts`.
 Files are named `{name}.{type}.ts` (`task.object.ts`, `main.app.ts`); machine
 names and config keys follow **objectstack-data** → Naming.
 
 ### Barrel Import Pattern
 
 ```typescript
-// src/objects/index.ts
-export { default as task } from './task.object';
-export { default as project } from './project.object';
+// src/objects/pm_task.object.ts: a named export, no default
+export const PmTask = ObjectSchema.create({ name: 'pm_task', /* … */ });
+
+// src/objects/index.ts: `.js` specifier
+export { PmTask } from './pm_task.object.js';
+export { PmProject } from './pm_project.object.js';
 
 // objectstack.config.ts
-import * as objects from './src/objects';
-import * as apps from './src/apps';
-import * as views from './src/views';
-import * as flows from './src/flows';
+import * as objects from './src/objects/index.js';
+import * as views from './src/views/index.js';
+import * as flows from './src/flows/index.js';
 
 export default defineStack({
   manifest: { id: 'com.example.pm', namespace: 'pm', version: '1.0.0', type: 'app', name: 'PM',
     engines: { protocol: '^19' } },
   objects: Object.values(objects),
-  apps: Object.values(apps),
   views: Object.values(views),
   flows: Object.values(flows),
 });
@@ -128,11 +123,10 @@ npx create-objectstack
 npx create-objectstack my-app
 ```
 
-`blank` is bundled (no network fetch) and scaffolds one example object;
-`requires: ['automation', 'triggers']` plus the generic connector executors in
-`plugins:`; and the generator barrels
-(`objects`, `views`, `actions`, `flows`, `dashboards`, `apps`, `skills`, `picklists`),
-each `src/*/index.ts` handed to the stack key of its name through
+`blank` is bundled (no network fetch) and scaffolds no object (its
+`src/objects/index.ts` is `export {};`);
+`requires: ['automation', 'triggers', 'approvals']` and no `plugins:` yet; and the generator barrels,
+each `src/*/index.ts` handed to its stack key through
 `exportsOf` — the scaffolded `AGENTS.md` says how to add to them. The retired
 remote templates (`todo`, `compliance`, `content`, `contracts`, `procurement`)
 are refused by name.
@@ -173,7 +167,7 @@ CLI: `os serve` / `os dev`
 
 ### Plugin Loading Order Matters
 
-Plugins initialize in registration order. Key dependencies:
+Plugins initialize in registration order.
 
 | Plugin | Depends On | Reason |
 |:-------|:-----------|:-------|
@@ -258,7 +252,6 @@ runtime.use(new AppPlugin(appConfig));
 await runtime.start();
 
 const kernel = runtime.getKernel();
-// kernel is now ready — use it with an adapter
 ```
 
 ## Multi-App Composition
@@ -278,9 +271,11 @@ or `module` package id are refused (`STACK_SINGLE_APP_VIOLATION`, 422).
 
 ## Customizing an installed package
 
-ADR-0146: customize an installed base `hotcrm` in its paired writable `hotcrm.custom`, which depends on it: a same-named item there with `overrides: { package: 'hotcrm', basedOn: '3.2.0' }` (its `manifest.id`/`manifest.version`) replaces the base's document whole. Reads honour it only from the pair (the row's `package_id`), for a view, dashboard, report, email_template, translation, flow, action, page, app, dataset, doc, book or mapping, never judging `basedOn`. An email template is one item per (name, locale): an override names a locale the base ships; one it does not ship is added without `overrides`. Then no `?package`, `?package=hotcrm`, the layered read and both lists serve it, and removing the pair's item (`DELETE …?package=hotcrm.custom`) serves the base's again; the env-wide list holds one item per name one code package ships (a dependent's stays under its own `?package=`); a pre-D11 unbound Setup row wins over the base's until `os migrate packageless-overlays` moves it, and once movable as a declared override, its package-less save, publish, reset and rollback are refused (D11); an email-template row at a locale the base does not ship moves as the pair's own member and keeps that write. The base's address serves the pair's added locale too (both lists, the layered read with `code` null and `effective` the pair's, the execution list, a send in that locale); one a dependent adds under the base's name is served only under its own `?package=`. An undeclared pair row or a dependent's row at a base-shipped locale is an orphan in the layered read's `overlay`, `effective` = the base's. An override may narrow a public form's anonymous intake, never re-open one any honoured body withdrew. `GET /packages/hotcrm.custom/export` carries it with `overrides`.
+ADR-0146: customize a base `hotcrm` in its paired writable `hotcrm.custom`: a same-named item there with `overrides: { package: 'hotcrm', basedOn: '3.2.0' }` (its `manifest.id`/`manifest.version`) replaces the base's document whole. Reads honour it only from the pair (the row's `package_id`), for a view, dashboard, report, email_template, translation, flow, action, page, app, dataset, doc, book or mapping, never judging `basedOn`. An email template is one item per (name, locale): an override names a locale the base ships; one it does not ship is added without `overrides`. Then no `?package`, `?package=hotcrm`, the layered read and both lists serve it, and removing the pair's item (`DELETE …?package=hotcrm.custom`) serves the base's again; the env-wide list holds one item per name one code package ships (a dependent's stays under its own `?package=`); a pre-D11 unbound Setup row wins over the base's (not `doc` one enabled package ships) until `os migrate packageless-overlays` moves it, and once movable as a declared override, its package-less save, publish, reset and rollback are refused; an email-template row at a locale the base does not ship moves as the pair's own member and keeps that write. The base's address serves the pair's added locale too (both lists, the layered read with `code` null and `effective` the pair's, the execution list, a send in that locale); one a dependent adds under the base's name is served only under its own `?package=`. An undeclared pair row or a dependent's row at a base-shipped locale is an orphan in the layered read's `overlay`, `effective` = the base's. An override may narrow a public form's anonymous intake, never re-open one any honoured body withdrew. `GET /packages/hotcrm.custom/export` carries it with `overrides`.
 
-The pair comes from `POST /api/v1/packages/hotcrm/ensure-customization`: `namespace` = the base's + `_custom`, `dependencies: { hotcrm: '^<major>' }`; `GET /packages/hotcrm/customizations` lists its overrides, extensions, switched-off items and `arrangements` (`{ object, key }` per `fieldGroups`, `relatedLists` or `actionLayout` its object extension writes; no content, no diff), and uninstalling the base is refused (`409`) while the pair exists. Only the pair declares: the save, publish and install doors, `os validate` and `os build` refuse `overrides` from any other package, and a dependent's item under a base item's name — its one fix is a new name. A permission set, position or capability is never overridden: copy it under a new name ("new similar", landing in the pair). An object is extended (`__c` fields, **objectstack-data**); a flow is overridden or copied (**objectstack-automation**). An action override keeps the base's `objectName` (keyed `OBJECT:NAME`; another object is refused `declared_package_ships_no_such_item`) and replaces its behaviour (`type`, `body`, `label`, `visible`, …) whole, for whoever could already run the base: dropping a `requiredPermissions` entry, turning `ai.exposed` on or `ai.requiresConfirmation` off is refused `declared_action_widens_access`, both `403 NOT_OVERRIDABLE`.
+The pair comes from `POST /api/v1/packages/hotcrm/ensure-customization`: `namespace` = the base's + `_custom`, `dependencies: { hotcrm: '^<major>' }`; `GET /packages/hotcrm/customizations` lists its overrides, extensions, switched-off items and `arrangements` (`{ object, key }` per `fieldGroups`, `relatedLists` or `actionLayout` its object extension writes; no content, no diff), and uninstalling the base is refused (`409`) while the pair exists. Only the pair declares: the save, publish and install doors, `os validate` and `os build` refuse `overrides` from any other package, and a dependent's item under a base item's name: rename it. A permission set, position or capability is never overridden: [Setup adjusts](../../objectstack-data/rules/security.md#an-installed-apps-access-is-adjusted-in-setup-in-place) a set's cells or a position's sets in place, stored in the pair. An object is extended (`__c` fields, **objectstack-data**); a flow is overridden or copied (**objectstack-automation**). An action override keeps the base's `objectName` (keyed `OBJECT:NAME`; another object is refused `declared_package_ships_no_such_item`) and replaces its behaviour (`type`, `body`, `label`, `visible`, …) whole, for whoever could already run the base: dropping a `requiredPermissions` entry, turning `ai.exposed` on or `ai.requiresConfirmation` off is refused `declared_action_widens_access`, both `403 NOT_OVERRIDABLE`.
+
+`PATCH /api/v1/packages/:id` reads `name`, `description`, `version` and `dependencies`, flat or all under `manifest`, and refuses any other body key (`400 VALIDATION_ERROR`): a package's metadata is saved as items, `PUT /api/v1/meta/:type/:name?package=hotcrm.custom`.
 
 That read's `contributions` lists what other packages add to the base, one entry per item with its `packageId`: a `field` or `flow` names the base's `object` it is on, a `nav` item the base's `app`, its `group` if any, and its id as `name`; `counts.contributions` counts items, not packages.
 
@@ -341,19 +336,19 @@ resuming, re-run the defect's own reproduction on the version you pin.
 }
 ```
 
-**`src/objects/task.object.ts`** — one `ObjectSchema.create({ … })` call. Field
+**`src/objects/task.object.ts`** — `export const Task = ObjectSchema.create({ … })`. Field
 types, `indexes:` and the rest of the object surface are **objectstack-data**'s;
-the scaffolder's own `note.object.ts` is the shape to copy.
+`os generate object task` writes the shape to copy.
 
 **`src/objects/index.ts`**:
 ```typescript
-export { default as task } from './task.object';
+export { Task } from './task.object.js';
 ```
 
 **`objectstack.config.ts`**:
 ```typescript
 import { defineStack } from '@objectstack/spec';
-import * as objects from './src/objects';
+import * as objects from './src/objects/index.js';
 
 export default defineStack({
   manifest: {
@@ -367,7 +362,6 @@ export default defineStack({
 ```
 
 ```bash
-# Run it
 os dev --ui
 # → Server at http://localhost:3000 (default port; dev auto-hops if taken)
 # → REST API at http://localhost:3000/api
