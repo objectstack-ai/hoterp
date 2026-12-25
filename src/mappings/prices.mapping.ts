@@ -1,8 +1,8 @@
 import { defineMapping } from '@objectstack/spec/data';
 import { UNIT_CODES } from './units.js';
 
-// What an order line costs and where it goes, from a spreadsheet. Each has the columns of a template in the manual (src/docs/erp_orders_prices.md): keep
-// the two the same. A row whose key is there already changes that record.
+// What an order line costs and where it goes, from a spreadsheet. Each has the columns of a template in the manual (src/docs/erp_sales_prices.md,
+// erp_purchasing_prices.md and erp_sales_orders.md): keep the two the same. A row whose key is there already changes that record.
 
 export const same = (...columns: [source: string, target: string][]) => columns.map(([source, target]) => ({ source, target }));
 export const unit = { source: 'Unit', target: 'unit', transform: 'map' as const, params: { valueMap: UNIT_CODES } };

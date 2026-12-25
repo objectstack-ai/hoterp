@@ -57,6 +57,6 @@ or moved, or when they are reserved for a customer.
 - **Too many were reported, and the others are sold.** Suppose 10 desks were reported, 9 were made and all 9 are delivered. HotERP still shows 1 desk that does not exist, and the reversal would need all 10.
   A stock manager posts two stock movements: an **issue** of the 1 desk, and a **receipt** of the materials that it did not use, both with the reason **Other** and the number of the work
   order in the note.
-- **The pieces are reserved for a customer.** Have the reservation released first: see [Reserved Stock](./erp_orders_reserving.md). Reverse, report again, and reserve again.
+- **The pieces are reserved for a customer.** Have the reservation released first: see [Reserved Stock](./erp_sales_reserving.md). Reverse, report again, and reserve again.
 
 The work order keeps the wrong number then. Write why in its **Note**: **Change Dates** does that on a released order.

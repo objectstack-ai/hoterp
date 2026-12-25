@@ -217,8 +217,7 @@ const stay = (text) =>
   text.replace(/\]\(\/docs(\/[^)#\s]*)?(#[^)\s]*)?\)/g, (whole, path = '', hash = '') => `](/zh/docs${path}${inChinese.has(`/docs${path}`) ? '' : hash})`);
 for (const [path, { english, chinese }] of written) {
   const [, head, body] = front(chinese ?? stay(english), path);
-  // The manual inside the app leads to the site in English until the Chinese pages are published.
-  write(`zh/${path}`, chinese ? chinese.replaceAll('](https://hoterp.ai/docs/', '](/zh/docs/') : `---\n${head}\n---\n\n${body.trimStart()}`);
+  write(`zh/${path}`, chinese ? chinese.replace(/\]\(https:\/\/hoterp\.ai\/(zh\/)?docs\//g, '](/zh/docs/') : `---\n${head}\n---\n\n${body.trimStart()}`);
 }
 write('chinese.json', JSON.stringify([...inChinese]));
 
