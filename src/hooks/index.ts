@@ -44,3 +44,5 @@ export { KeepSupplierPaymentLineWithDraft, KeepSupplierPaymentWithDraft } from '
 export {
   CustomerWithActiveTaxRate, ItemWithActiveTaxRate, KeepTaxRateInUse, KeepTaxRateThatIsNamed, SupplierWithActiveTaxRate,
 } from './tax-rate.hook.js';
+export { KeepInspectionPlan, KeepInspectionPlanCheck, RoomForInspectionPlanCheck } from './inspection-plan.hook.js';
+export { FillInInspectionCheck } from './inspection-check.hook.js';

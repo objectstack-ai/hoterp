@@ -1,19 +1,12 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import config from '../fixtures/config';
 import { day, UNITS } from '../fixtures/stock-company';
 import { openStockroom } from '../movements/stockroom';
-import { Probe } from './probe';
-
-const app = {
-  ...config,
-  objects: config.objects!.map((object) => (object.name === 'erp_stock_movement' ? { ...object, actions: [...object.actions!, Probe] } : object)),
-  actions: [...config.actions!, Probe],
-} as typeof config;
+import { withProbe } from './probe';
 
 describe('The posting routine', () => {
   let room: Awaited<ReturnType<typeof openStockroom>>;
   beforeAll(async () => {
-    room = await openStockroom(app);
+    room = await openStockroom(withProbe);
   });
   afterAll(() => room?.close());
   beforeEach(() => room.empty());

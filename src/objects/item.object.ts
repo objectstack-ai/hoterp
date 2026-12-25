@@ -1,5 +1,6 @@
 import { P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
+import { activePlan } from './quality-fields.js';
 
 /** Something that is kept in stock, or a service, which never is (rule 50). An item from before there were services has no kind and counts as stock. */
 export const Item = ObjectSchema.create({
@@ -15,7 +16,7 @@ export const Item = ObjectSchema.create({
   highlightFields: ['code', 'name', 'item_group', 'base_unit', 'active'],
   searchableFields: ['code', 'name', 'barcode'],
   relatedLists: [
-    { list: 'erp_stock_balance', columns: ['warehouse', 'batch', 'on_hand', 'expires_on'] },
+    { list: 'erp_stock_balance', columns: ['warehouse', 'batch', 'on_hand', 'waiting', 'held', 'expires_on'] },
     { list: 'erp_stock_ledger', columns: ['source_document_number', 'ledger_date', 'quantity', 'warehouse', 'batch', 'reason'] },
     'erp_batch',
     'erp_reorder_level',
@@ -27,11 +28,14 @@ export const Item = ObjectSchema.create({
     { list: 'erp_bill_of_materials', columns: ['name', 'version', 'status', 'makes'] },
     { list: 'erp_bill_of_materials_line', label: 'Used In', columns: ['bill', 'quantity', 'how_taken'] },
     { list: 'erp_work_order', label: 'Open Work Orders', columns: ['order_number', 'status', 'quantity', 'open_quantity', 'due_on'] },
+    'erp_inspection',
+    'erp_hold',
   ],
   fieldGroups: [
     { key: 'item', label: 'Item', fields: ['code', 'name', 'item_group', 'barcode', 'active', 'picture', 'description'] },
     { key: 'stock', label: 'How It Is Kept', fields: ['kind', 'base_unit', 'decimals', 'batch_tracked', 'shelf_life_days'] },
     { key: 'trade', label: 'Buying and Selling', fields: ['preferred_supplier', 'may_exceed_percent', 'tax_rate'] },
+    { key: 'quality', label: 'Quality', fields: ['inspect_when_received', 'inspect_when_returned'] },
     {
       key: 'units',
       label: 'Other Units',
@@ -112,6 +116,9 @@ export const Item = ObjectSchema.create({
       percentDisplay: 'plain',
       inlineHelpText: 'How much more than ordered may be received or delivered, in percent.',
     },
+    // Rule 202: goods that come in this way wait until somebody has inspected them by this plan. The quality manager sets these, and whoever keeps the item reads them.
+    inspect_when_received: { ...activePlan, label: 'Inspect When Received', inlineHelpText: 'What a supplier delivers waits until it is inspected.' },
+    inspect_when_returned: { ...activePlan, label: 'Inspect When a Customer Returns It', inlineHelpText: 'What a customer sends back waits until it is inspected.' },
     barcode: { type: 'text', label: 'Barcode', unique: 'organization', maxLength: 100 },
     picture: { type: 'image', label: 'Picture' },
     description: { type: 'textarea', label: 'Description', maxLength: 4000 },

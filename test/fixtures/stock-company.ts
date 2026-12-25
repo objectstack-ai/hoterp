@@ -63,6 +63,8 @@ export const PERMISSION_SETS = {
   fetchesMaterials: 'erp_fetches_materials',
   technician: 'erp_technician',
   maintenanceManager: 'erp_maintenance_manager',
+  inspector: 'erp_inspector',
+  qualityManager: 'erp_quality_manager',
   accounts: 'erp_accounts',
   accountsManager: 'erp_accounts_manager',
 } as const;

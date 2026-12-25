@@ -6,3 +6,4 @@ export { PurchaseOrderLineMapping, PurchaseOrderMapping, SalesOrderLineMapping, 
 export { CustomerAddressMapping, SalesPriceMapping, SupplierItemMapping } from './prices.mapping.js';
 export { BillLineMapping, BillOfMaterialsMapping, BillOperationMapping, WorkCenterMapping } from './making.mapping.js';
 export { OpeningSalesBillMapping } from './money.mapping.js';
+export { InspectionPlanCheckMapping, InspectionPlanMapping, ItemInspectionMapping } from './quality.mapping.js';

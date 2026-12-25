@@ -2,6 +2,7 @@ import type { ObjectTranslationData } from '@objectstack/spec/system';
 import { BillBoughtLines, BillSoldLines, SettleSoldLines } from '../../../actions/index.js';
 import { ENTER_BILL, MAKE_BILLS, SETTLE } from '../money-words.js';
 import { refusalsOf } from '../refusals.js';
+import { holdOfLine } from '../quality-words.js';
 import { atMostFiveDecimals } from '../words.js';
 
 const enterBill = { label: '录入供应商账单' };
@@ -18,6 +19,7 @@ export const erp_stock_movement_line: ObjectTranslationData = {
     item: { label: '物料' },
     item_code: { label: '物料编码' },
     batch: { label: '批次' },
+    hold: holdOfLine,
     quantity: { label: '数量' },
     unit: { label: '单位', help: '物料的基本单位或其他单位之一。' },
     base_units_per_unit: { label: '折合基本单位', help: '过账时，一个这种单位等于多少基本单位。' },

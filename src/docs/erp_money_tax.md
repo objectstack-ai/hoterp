@@ -65,7 +65,8 @@ Payment terms say when a bill is due: so many **Days** after the date of the bil
 day of that month. 10 days from the end of the month makes a bill of 12 March due on 10 April. For whoever pays at once, make terms of 0 days.
 
 Enter the usual terms on the customer or supplier. A new order takes them, and so does a draft that gets another customer or supplier. Choose
-others on the order where something else was agreed. If you leave them empty on an order, its bill takes those of the customer or supplier.
+others on the order where something else was agreed. If you leave them empty on an order, its bill takes those of the customer or supplier, and so
+does a copy of the order.
 
 ## Deposits
 
@@ -84,6 +85,10 @@ Orders that were entered before HotERP had tax show no **Tax** and no **Total wi
 of them tax, press **Reopen**, then **Confirm**. A draft only needs **Confirm**. Each of its lines without a rate then gets the one a
 new line would get, and the order the terms of its customer or supplier. So enter the rates first, also the one of 0 percent. Until then
 such an order also prints as before, without tax.
+
+A draft that you make before you have entered the rates is another matter: it counts as an order without tax, and **Confirm** leaves it so.
+Choose the **Tax Rate** on its lines. If there are many, choose another customer or supplier on the draft and save, then the right one again:
+every line then gets its rate anew. Look at **Payment Terms** after that.
 
 ## What a Message Means
 

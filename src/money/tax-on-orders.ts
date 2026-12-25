@@ -120,9 +120,11 @@ export const taxOnOrder = (order: Order) => {
             if (tax_rate !== (line.tax_rate || null)) anew.set(tax_rate, [...(anew.get(tax_rate) ?? []), line.id]);
             line.tax_rate = tax_rate;
           }
-          // One statement for the lines that get the same rate: one by one, 500 take most of the 30 seconds. The second field lets them pass their hook by.
+          // One statement for the lines that get the same rate: one by one, 500 take most of the 30 seconds. The second field lets them pass their hook by. ⛔ Its value is a new one each time:
+          // if a line had it already, the hook would run in here, and the platform puts what a hook writes for one line of a statement, such as its unit, into all of them.
+          const rate_found = Date.now() + ' ' + Math.random();
           for (const [tax_rate, ids] of anew)
-            for (let i = 0; i < ids.length; i += 100) await Line.update({ tax_rate, rate_found_for: next.${party} }, { multi: true, where: { id: { $in: ids.slice(i, i + 100) } } });
+            for (let i = 0; i < ids.length; i += 100) await Line.update({ tax_rate, rate_found }, { multi: true, where: { id: { $in: ids.slice(i, i + 100) } } });
           taxed = taxedByRate(lines, next.currency);
         }
         // A new order that comes with its figures keeps them: those of the demo company are data.

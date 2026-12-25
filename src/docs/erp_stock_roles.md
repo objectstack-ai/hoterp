@@ -11,20 +11,25 @@ their maintenance jobs. Everyone writes [purchase requests](./erp_orders_request
 
 | Position | For whoever |
 |---|---|
-| Stock Clerk | receives, issues, moves, delivers and counts goods. Orders are shown without prices. Issues materials for work orders |
+| Stock Clerk | receives, issues, moves, delivers and counts goods, and holds goods that are not OK. Orders are shown without prices. Issues materials for work orders |
 | Stock Manager | also corrects stock, posts counts, reverses movements, closes periods and sees costs |
 | Master Data Keeper | keeps items, warehouses, batches, customers, suppliers and sales prices |
 | Sales | takes and confirms sales orders, reserves stock for them, prepares deliveries, and sees sales prices |
 | Purchasing | orders from suppliers, keeps what they ask, reads and decides on purchase requests, and prepares receipts |
 | Production | keeps work centers, bills of materials and work orders, prepares issues of materials, and reports and reverses what was made |
 | Shop Floor | sees work orders and what there is to do, and reports what they made |
-| Fetches Materials | also issues materials for work orders and brings them back. Give it beside another position |
+| Fetches Materials | also issues materials for work orders and brings them back, and holds goods that are not OK. Sees what waits for inspection and what is held. Give it beside another position |
 | Accounts | bills customers, enters what suppliers bill and what is paid, and keeps what is open. Sees the prices of orders |
 | Accounts Manager | also reverses bills and payments, writes off for every reason, keeps payment terms, tax rates and money accounts, and decides on the credit of customers |
 | Technician | enters, starts and finishes maintenance jobs, and asks for the parts they need |
 | Maintenance Manager | also keeps machines, their plans and standstills, cancels planned jobs, reopens jobs, and sees what outside work cost |
+| Inspector | inspects goods before anybody uses them, and holds goods that are not OK |
+| Quality Manager | also keeps inspection plans, says which items are inspected and which supplier is trusted, decides what happens to held goods, and blocks batches |
 | Sees Costs | sees and enters the unit cost on receipts, and sees the prices of purchase orders and the hourly rates of work centers, without being a manager |
 | HotERP Administrator | does all of this |
+
+Which plan an item is inspected by, and which supplier is trusted with it, is the quality manager's to say. Whoever keeps the item changes
+everything else on it. Somebody who holds both positions does both.
 
 ## Giving Someone an Account
 
@@ -39,8 +44,18 @@ Before someone can hold a position they need an account. An administrator of the
 
 An administrator of the installation does this, for themselves too: whoever installed HotERP holds none of these positions at first.
 
-1. Press **All apps** on the start page and open **Setup**, then **Access & Sharing › Position Holders**.
-2. Pick the position, for example **HotERP Administrator**, and press **Add holder**.
-3. Tick the person and press **Confirm**.
+1. Press **All apps** on the start page and open **Setup**, then **Access & Sharing › Positions**.
+2. Open the position, for example **HotERP Administrator**, choose the tab **Members** and press **Add members**.
+3. Tick the person and press **Add**.
 
 If the menu does not change at once, reload the page.
+
+## Plans in an Import File
+
+Only a quality manager sets which plan an item is inspected by, and whether a supplier's item is received without inspection. If somebody else
+imports items or items of suppliers, leave these columns out of the file: a file that has them is refused, also when nothing in them has changed.
+
+## Permission Sets of Your Own
+
+If your company adds a permission set that opens items or the items of suppliers for editing, let it name the fields it is for. A set that
+names none gives nothing on the fields of these two to somebody who is also a quality manager, a master data keeper or a purchaser.
