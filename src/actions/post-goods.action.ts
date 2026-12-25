@@ -45,6 +45,7 @@ const POST_REFUSALS = [
   'RETURNED_TOO_EARLY',
   'SERVICE_NOT_RETURNED',
   'NO_REPLACEMENT',
+  'CUSTOMER_ON_HOLD',
   ...LINE_REFUSALS,
 ] satisfies RefusalCode[];
 

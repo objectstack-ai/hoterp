@@ -1,4 +1,5 @@
 import { defineView } from '@objectstack/spec';
+import { orderLineLists } from '../money/to-bill-lists.js';
 
 const data = { provider: 'object' as const, object: 'erp_purchase_order_line' };
 // The order, whose it is and the item first: a phone shows those.
@@ -30,5 +31,6 @@ export const PurchaseOrderLineViews = defineView({
         { name: 'erp_change_purchase_dates', operation: 'custom', execution: 'aggregate', label: 'Change Dates', icon: 'calendar' },
       ],
     },
+    ...orderLineLists('purchase'),
   },
 });

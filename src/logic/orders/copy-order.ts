@@ -1,6 +1,7 @@
 import type { ActionContext } from '@objectstack/spec/ui';
 import { rowsOf, type Ctx, type Row } from '../context.js';
 import { PURCHASE_ORDER, SALES_ORDER } from '../drafts.js';
+import { COPIED_WITH_ORDER, taxOnCopy, type OnOrder } from '../money/tax-on-orders.js';
 import { copiedLines } from '../outside/ordering.js';
 import { byId, inChunks } from '../records.js';
 import { unitsOf } from '../requests/requests.js';
@@ -11,11 +12,11 @@ import { supplierCodes } from './supplier-codes.js';
 
 /** What a copy takes over of the order itself. Its date is today by the default of the field. */
 const HEADER = {
-  erp_sales_order: ['customer', 'customer_order_number', 'customer_address', 'delivery_address', 'currency', 'warehouse', 'reserve_stock', 'note'],
-  erp_purchase_order: ['supplier', 'currency', 'warehouse', 'note'],
+  erp_sales_order: ['customer', 'customer_order_number', 'customer_address', 'delivery_address', 'currency', 'warehouse', 'reserve_stock', 'note', ...COPIED_WITH_ORDER.erp_sales_order],
+  erp_purchase_order: ['supplier', 'currency', 'warehouse', 'note', ...COPIED_WITH_ORDER.erp_purchase_order],
 } as const;
 
-type Copied = Row & { line_number: number; item: string; quantity: number; unit: string; base_unit: string; price: number | null; discount: number | null };
+export type Copied = Row & { line_number: number; item: string; quantity: number; unit: string; base_unit: string; price: number | null; discount: number | null };
 
 /**
  * Rule 30: a new draft with the lines above zero and their prices, numbered from 1, without line dates, quantities moved or links to other
@@ -25,7 +26,8 @@ type Copied = Row & { line_number: number; item: string; quantity: number; unit:
  * The lines come with their numbers, so the line hook passes them by. What it would write is written here: base unit, warehouse, amount and total, and
  * for a purchase order what the supplier calls the item today, which `more` does.
  */
-const copy = async (ctx: OrderButton, { object, field }: OrderSide, capability: string, more?: (ctx: Ctx, made: Row, copies: Copied[]) => Promise<void>) => {
+const copy = async (ctx: OrderButton, side: OrderSide, capability: string, more?: (ctx: Ctx, made: Row, copies: Copied[]) => Promise<void>) => {
+  const { object, field } = side;
   const id = pressedOn(ctx, capability);
   const Order = rowsOf(ctx, object);
   const Line = rowsOf(ctx, `${object}_line`);
@@ -59,8 +61,12 @@ const copy = async (ctx: OrderButton, { object, field }: OrderSide, capability: 
     }
     for (const line of copies) line.amount = amountOf(line, made.currency);
     await more?.(ctx, made, copies);
+    const total = totalOf(copies.map((line) => line.amount), made.currency);
+    // What the function of ../money/ writes to the order as well.
+    const onOrder: OnOrder = {};
+    await taxOnCopy(ctx, side, { original, lines, items, made, copies, total, onOrder });
     for (const some of inChunks(copies, 100)) await Line.insert(some);
-    await Order.update({ id: made.id, total: totalOf(copies.map((line) => line.amount), made.currency) });
+    await Order.update({ id: made.id, total, ...onOrder });
     return { id: made.id, order_number: made.order_number, ...answer };
   }, { require: true });
 };

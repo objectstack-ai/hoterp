@@ -1,5 +1,6 @@
 import type { AppRecord } from '@objectstack/spec/data';
 import type { Ctx } from '../context.js';
+import { taxOnMadeOrder, type OnOrder } from '../money/tax-on-orders.js';
 import { compare, inChunks } from '../records.js';
 import { amountOf, findPrices, totalOf } from './pricing.js';
 import { supplierCodes } from './supplier-codes.js';
@@ -45,8 +46,12 @@ export const makeOrders = async (ctx: Ctx, bySupplier: Map<string, LineToOrder[]
         ...line, purchase_order: id, line_number: i + 1, supplier_code: codes.get(line.item) ?? null, discount: 0,
         price: prices[i], amount: amountOf({ ...line, price: prices[i] }, order.currency),
       }));
+      const total = totalOf(priced.map(({ amount }) => amount), order.currency);
+      // What the function of ../money/ writes to the order as well.
+      const onOrder: OnOrder = {};
+      await taxOnMadeOrder(ctx, { order, suppliers, priced, total, onOrder });
       for (const some of inChunks(priced, 100)) await Line.insert(some);
-      await Order.update({ id, total: totalOf(priced.map(({ amount }) => amount), order.currency) });
+      await Order.update({ id, total, ...onOrder });
       made.push({ order: order.order_number!, supplier: suppliers.get(supplier)!.name, lines: String(lines.length) });
     }
   }

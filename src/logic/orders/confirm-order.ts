@@ -6,6 +6,10 @@ import { PURCHASE_ORDER, SALES_ORDER } from '../drafts.js';
 import { openOn, progressOf, type AnyOrder, type OrderLine } from '../goods/orders.js';
 import { forOutside, refuseOutsideLine, takeOutside, writeOnOrder, type TakenOutside } from '../outside/ordering.js';
 import { mayPressOn, tickedOf, type Ticked } from '../pressed.js';
+import { creditAtConfirm } from '../money/credit-limit.js';
+import { refuseBelowBilled } from '../money/supplier-bills.js';
+import { taxAtConfirm, type OnOrder } from '../money/tax-on-orders.js';
+import { toBillOn } from '../money/to-bill.js';
 import { fromWhole, inDecimals, mostFor, whole } from '../quantities.js';
 import { byId, inChunks, rowsById } from '../records.js';
 import { refuseAll } from '../refusals.js';
@@ -29,7 +33,7 @@ import { supplierCodes } from './supplier-codes.js';
 type Item = AppRecord<'erp_item'>;
 type Warehouse = Pick<AppRecord<'erp_warehouse'>, 'code' | 'active' | 'name' | 'address'>;
 /** A line of the order as it is, and what Confirm writes on it. */
-interface Confirmed {
+export interface Confirmed {
   line: Line;
   next: Row & Pick<OrderLine, 'ordered_quantity' | 'open_quantity'>;
 }
@@ -104,10 +108,12 @@ const read = async (ctx: Ctx, id: string, side: Side) => {
       const inWords = (count: number) => inDecimals(count, Number(item.decimals));
       throw { code: 'LESS_THAN_DELIVERED', ...(less ? { reason: less } : {}), params: { ...params, quantity: inWords(whole(ordered_quantity)), delivered: inWords(gone) } };
     }
+    if (side.of.object === 'erp_purchase_order') refuseBelowBilled(line, ordered_quantity, item, params);
     const open_quantity = fromWhole(openOn({ ...line, ordered_quantity }, { status: 'confirmed' }));
     await more.checkOpen?.(line, item, open_quantity);
+    const quantities = { base_units_per_unit, base_quantity, ordered_quantity, open_quantity };
     const next = {
-      [party]: order[party], base_units_per_unit, base_quantity, ordered_quantity, open_quantity, confirmed: true, unit_changed: false,
+      [party]: order[party], ...quantities, confirmed: true, unit_changed: false, ...toBillOn({ ...line, ...quantities }),
       ...more.next(line, open_quantity), search_text: searchTextOf(document, item), reopened: false,
     } as unknown as Confirmed['next'];
     confirmed.push({ line, next });
@@ -154,6 +160,10 @@ const makeRoom = async (ctx: Ctx, { id, status, reserve_stock }: { id: string; s
 const confirmSales = (ctx: Ctx, id: string) => ctx.api.transaction(async () => {
   await takeOwn(ctx, 'erp_sales_order', id, [['draft', 'confirmed']]);
   const { order, today, confirmed } = await readSales(ctx, id);
+  // What the functions of ../money/ write to the order as well.
+  const onOrder: OnOrder = {};
+  await taxAtConfirm(ctx, SALES_ORDER, { order, confirmed, onOrder });
+  await creditAtConfirm(ctx, { order, confirmed, onOrder });
   if (order.reserve_stock === 'when_confirmed') {
     const lines = confirmed.map(asConfirmed);
     const given = confirmed.map(({ line, next }) => (
@@ -163,7 +173,7 @@ const confirmSales = (ctx: Ctx, id: string) => ctx.api.transaction(async () => {
     for (const { line, reserved } of await shareFree(ctx, lines, today, given)) nexts.get(line.id)!.reserved_quantity = fromWhole(reserved);
   }
   await writeLines(ctx, SALES, confirmed);
-  await writeOrder(ctx, SALES, order, confirmed);
+  await writeOrder(ctx, SALES, order, confirmed, onOrder);
 }, { require: true });
 
 /** Rules 29 and 126: a line that is for a sales order line, or for a material of a work order, has its item. */
@@ -211,13 +221,15 @@ const confirmPurchase = (ctx: Ctx, id: string) => ctx.api.transaction(async () =
   const outside = await takeOutside(ctx, [id]);
   const side = purchase(requested, outside);
   const { order, confirmed, warehouses } = await read(ctx, id, side);
+  const onOrder: OnOrder = {};
+  await taxAtConfirm(ctx, PURCHASE_ORDER, { order, confirmed, onOrder });
   await writeLines(ctx, side, confirmed);
   await writeRequested(ctx, requested);
   await writeOnOrder(ctx, outside);
   // The warehouses that something goes to, in the order of the lines, one in each line of the text.
   const deliver_to = [...new Set(confirmed.filter(({ line }) => whole(line.quantity) > 0 && line.warehouse).map(({ line }) => line.warehouse!))]
     .map((id) => warehouses.get(id)!).map(({ name, address }) => [name, ...addressLines(address)].join(', ').replace(/\s*\n\s*/g, ', ')).join('\n') || null;
-  await writeOrder(ctx, side, order, confirmed, { deliver_to });
+  await writeOrder(ctx, side, order, confirmed, { ...onOrder, deliver_to });
 }, { require: true });
 
 /** On the order itself, and in its row of a list. */

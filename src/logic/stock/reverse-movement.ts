@@ -2,6 +2,7 @@ import type { AppRecord } from '@objectstack/spec/data';
 import type { ActionContext } from '@objectstack/spec/ui';
 import { callerMay } from '../context.js';
 import { dayText } from '../days.js';
+import { billedOnMovement } from '../money/sales-bills.js';
 import { pressedBy } from '../pressed.js';
 import { endAllOf, giveBack } from '../quality/held.js';
 import { byId, inChunks } from '../records.js';
@@ -32,6 +33,7 @@ export const reverseMovement = async (input: { movement_date?: string }, ctx: Ac
     const again = await giveBack(ctx, 'erp_stock_movement_line', { stock_movement: id }, id);
     if (CORRECTIONS[reason] && !again.size && !callerMay(ctx, 'erp_post_correction'))
       throw { code: 'REASON_NOT_ALLOWED', reason: 'reversing' };
+    await billedOnMovement(ctx, id, document);
 
     const today = dayText(original.today);
     const document_date = dayText(original.movement_date);
@@ -78,6 +80,8 @@ export const reverseMovement = async (input: { movement_date?: string }, ctx: Ac
       });
     };
     const overtaken = await postRows(ctx, { today, date, rows, check: write });
+    // Goods that were sold or bought without an order are not to bill any more. In one statement.
+    await ctx.api.object('erp_stock_movement_line').update({ to_bill_quantity: 0 }, { multi: true, where: { stock_movement: id, to_bill_quantity: { $gt: 0 } } });
     return { id: reversal.id, movement_number: reversal.movement_number, ...(await countAgainAnswer(ctx, overtaken)) };
   }, { require: true });
 };

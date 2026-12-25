@@ -19,6 +19,8 @@ their maintenance jobs. Everyone writes [purchase requests](./erp_purchasing_req
 | Production | keeps work centers, bills of materials and work orders, reserves materials for them, has made or asks for what is missing, prepares issues of materials, reports and reverses what was made, chooses how an item is planned, and works with the plan. Sees sales orders, deliveries, purchase orders and receipts without prices, all customers with their addresses, all suppliers, and all purchase requests |
 | Shop Floor | sees work orders and what there is to do, and reports what they made |
 | Fetches Materials | also issues materials for work orders and brings them back, and holds goods that are not OK. Sees what waits for inspection and what is held. Give it beside another position |
+| Accounts | bills customers, enters what suppliers bill and what is paid, and keeps what is open. Sees the prices of orders |
+| Accounts Manager | also reverses bills and payments, writes off for every reason, keeps payment terms, tax rates and money accounts, and decides on the credit of customers |
 | Technician | enters, starts and finishes maintenance jobs, and asks for the parts they need |
 | Maintenance Manager | also keeps machines, their plans and standstills, cancels planned jobs, reopens jobs, and sees what outside work cost |
 | Inspector | inspects goods before anybody uses them, and holds goods that are not OK |
@@ -55,7 +57,8 @@ imports items or items of suppliers, leave these columns out of the file: a file
 
 ## Permission Sets of Your Own
 
-If your company adds a permission set that opens items, the items of suppliers, or the operations of bills of materials and work orders for
-editing, let it name the fields it is for. A set that names none gives nothing on the fields of items to somebody who is also in Production, a
-quality manager, a master data keeper or a purchaser, nothing on the fields of the items of suppliers to a quality manager or a purchaser, and
-nothing on the fields of operations to somebody in Production or a quality manager.
+If your company adds a permission set that opens items, the items of suppliers, customers, or the operations of bills of materials and work
+orders for editing, let it name the fields it is for. A set that names none gives nothing on the fields of items to somebody who is also in
+Production, a quality manager, a master data keeper or a purchaser. It gives nothing on the fields of the items of suppliers to a quality manager
+or a purchaser, nothing on the fields of customers to a master data keeper or somebody in Sales or Accounts, and nothing on the fields of
+operations to somebody in Production or a quality manager.

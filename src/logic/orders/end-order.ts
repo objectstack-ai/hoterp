@@ -2,6 +2,8 @@ import type { ActionContext } from '@objectstack/spec/ui';
 import { rowsOf } from '../context.js';
 import { PURCHASE_ORDER, SALES_ORDER } from '../drafts.js';
 import { openOn, type OrderLine } from '../goods/orders.js';
+import { billedAtCancel } from '../money/supplier-bills.js';
+import { toBillOn } from '../money/to-bill.js';
 import { refuseReceived } from '../outside/ordering.js';
 import { fromWhole, inDecimals, whole } from '../quantities.js';
 import { byId } from '../records.js';
@@ -36,7 +38,10 @@ const cancel = async (ctx: OrderButton, side: OrderSide, capability: string, rea
       const params = { document, line: String(moved.line_number), item: item.code, delivered: inDecimals(whole(moved.delivered_quantity), Number(item.decimals)) };
       throw { code: 'ORDER_HAS_MOVED', ...(reason ? { reason } : {}), params };
     }
-    if (side.object === 'erp_purchase_order') await refuseReceived(ctx, id);
+    if (side.object === 'erp_purchase_order') {
+      await billedAtCancel(ctx, id, document);
+      await refuseReceived(ctx, id);
+    }
     await countingRequests(ctx, side, id, () => endLines(ctx, side, id));
   }, { require: true });
 };
@@ -57,7 +62,7 @@ const reopen = async (ctx: OrderButton, side: OrderSide, capability: string) => 
     const writeLines = async () => {
       for (const line of (await Line.find({ where: { [side.field]: id, confirmed: true }, orderBy: [{ field: 'line_number', order: 'asc' }], limit: 1000 })) as OrderLine[]) {
         const open = order.was === 'closed' && openOn(line, order);
-        await Line.update({ id: line.id, reopened: true, ...(open ? { open_quantity: fromWhole(open) } : {}) });
+        await Line.update({ id: line.id, reopened: true, ...(open ? { ...toBillOn({ ...line, open_quantity: fromWhole(open) }), open_quantity: fromWhole(open) } : {}) });
       }
     };
     if (order.was !== 'closed') return writeLines();

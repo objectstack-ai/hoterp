@@ -1,6 +1,7 @@
 import type { JobContext } from '@objectstack/spec/system';
 import { rowsOf, type Ctx, type Row } from '../context.js';
 import { dayOf } from '../days.js';
+import { holdAtSharingOut } from '../money/credit-limit.js';
 import { fromWhole, whole } from '../quantities.js';
 import { inChunks } from '../records.js';
 import { byTurn, turnOf, type OrderOfTurn, type Turn } from './in-turn.js';
@@ -9,7 +10,7 @@ import { placeOf, reservedIn, usableIn, type Place } from './reserved.js';
 import { placesOf, shareFree, waitsFor, type Reservable } from './reserving.js';
 
 /** A line of a sales order or a material of a work order that waits, with its turn. It names its order. */
-type Waiting = Place & Reservable & { id: string; warehouse: string; turn: Turn; sales_order?: string; work_order?: string };
+type Waiting = Place & Reservable & { id: string; warehouse: string; turn: Turn; customer?: string | null; sales_order?: string; work_order?: string };
 interface Kind {
   of: 'sales_order' | 'work_order';
   object: 'erp_sales_order_line' | 'erp_work_order_material';
@@ -25,7 +26,7 @@ interface Kind {
 // ⛔ No condition on what the order of a line says: for a job the platform may ask for the orders first, and that ends at a thousand.
 const KINDS: Kind[] = ([
   {
-    of: 'sales_order', object: 'erp_sales_order_line', open: 'open_quantity', fields: ['promised_on'],
+    of: 'sales_order', object: 'erp_sales_order_line', open: 'open_quantity', fields: ['promised_on', 'customer'],
     reserves: { status: 'confirmed', reserve_stock: 'when_confirmed' }, told: ['first_confirmed_at'],
   },
   {
@@ -57,8 +58,8 @@ const withTurn = async (ctx: Ctx, lines: Row[], { of, open, reserves, told }: Ki
   for (const ids of inChunks([...new Set(lines.map((line) => line[of]))], 500))
     for (const order of await rowsOf(ctx, 'erp_' + of).find({ where: { id: { $in: ids }, ...reserves }, fields: ['id', 'order_number', ...told], limit: 500 })) orders.set(order.id, order);
   return lines.filter((line) => orders.has(line[of])).map((line) => {
-    const { id, item, warehouse, base_unit, reserved_quantity } = line;
-    return { id, [of]: line[of], item, warehouse, base_unit, [open]: line[open], reserved_quantity, turn: turnOf(line as Row & { line_number: number }, orders.get(line[of]) as Row & OrderOfTurn) } as Waiting;
+    const { id, item, warehouse, base_unit, reserved_quantity, customer } = line;
+    return { id, [of]: line[of], customer, item, warehouse, base_unit, [open]: line[open], reserved_quantity, turn: turnOf(line as Row & { line_number: number }, orders.get(line[of]) as Row & OrderOfTurn) } as Waiting;
   });
 };
 /** The first lines and materials whose turn it is at these places. However many wait, a page of them and twice `AT_ONCE` are in memory. */
@@ -74,7 +75,7 @@ const firstInTurn = async (ctx: Ctx, places: Place[]) => {
         fields: ['id', kind.of, 'line_number', 'item', 'warehouse', 'base_unit', kind.open, 'reserved_quantity', ...kind.fields],
         orderBy: [{ field: 'id', order: 'asc' }], limit: PAGE,
       }) as Row[];
-      queue.push(...(await withTurn(ctx, some.filter((line) => isFree.has(placeOf(line as Row & Place))), kind)));
+      queue.push(...(await holdAtSharingOut(ctx, await withTurn(ctx, some.filter((line) => isFree.has(placeOf(line as Row & Place))), kind))));
       if (queue.length > 2 * AT_ONCE) queue = queue.sort(byTurn).slice(0, AT_ONCE);
     }
   return queue.sort(byTurn).slice(0, AT_ONCE);

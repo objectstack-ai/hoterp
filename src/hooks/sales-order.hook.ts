@@ -1,4 +1,5 @@
 import { defineHook } from '@objectstack/spec/data';
+import { taxOnOrder } from '../money/tax-on-orders.js';
 import { keptOnOrder } from '../posting/confirmed-before.js';
 import { draftOnly, orderWrittenByHand, SALES_ORDER } from '../posting/drafts.js';
 import { partyOnOrder } from '../posting/parties.js';
@@ -20,7 +21,7 @@ export const KeepSalesOrderWithDraft = defineHook({
   runAs: 'system', // the status is read-only for a person
   body: {
     language: 'js',
-    source: draftOnly(SALES_ORDER) + keptOnOrder(SALES_ORDER) + partyOnOrder(SALES_ORDER),
+    source: draftOnly(SALES_ORDER) + keptOnOrder(SALES_ORDER) + partyOnOrder(SALES_ORDER) + taxOnOrder(SALES_ORDER),
     capabilities: ['api.read', 'api.write'],
     timeoutMs: 5_000,
   },

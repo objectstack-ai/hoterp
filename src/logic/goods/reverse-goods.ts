@@ -1,6 +1,8 @@
 import type { ActionContext } from '@objectstack/spec/ui';
 import type { Row } from '../context.js';
 import { dayText } from '../days.js';
+import { billedAtReversal } from '../money/sales-bills.js';
+import { returnedAfterReversal } from '../money/sales-credits.js';
 import { countsAsDelivered, ordersOfReports, outsideReportsBack, stampReportsBack, writeReportsBack } from '../outside/receiving.js';
 import { pressedBy } from '../pressed.js';
 import { endAllOf, giveBack } from '../quality/held.js';
@@ -58,6 +60,7 @@ const reverse = async (input: Record<string, string | undefined>, ctx: GoodsCont
     // A return takes the same orders before it is posted, so none can come in between.
     const returns = [...new Set((await postedReturnsOf(ctx, DOC, lines.map((line) => line.id))).map(({ number }) => number))];
     if (returns.length) throw { code: 'HAS_RETURN', params: { document, returns: returns.sort().join(', ') } };
+    await returnedAfterReversal(ctx, DOC, { lines, date, document });
 
     const items = await byId(ctx, 'erp_item', lines.map((line) => line.item));
     const moved = moveOrderLines(lines.map((line) => {
@@ -66,6 +69,8 @@ const reverse = async (input: Record<string, string | undefined>, ctx: GoodsCont
       const change = isReturn ? { delivered: 0, returned: quantity, to_replace: replacement_wanted ? quantity : 0 } : { delivered: outside ? -outside.countsAsDelivered(line, named.get(order_line)!, -quantity) : quantity, returned: 0, to_replace: 0 };
       return { line_number, order_line: named.get(order_line)!, order: orders.get(named.get(order_line)![DOC.order_field])!, item: items.get(item)!, ...change };
     }), warehouse);
+
+    if (kind === 'delivery') await billedAtReversal(ctx, { lines, named, moved, items, date, today, document, isReturn });
 
     // Rules 214 and 216. Only goods that came in were inspected, and only a return to a supplier takes goods from a hold.
     const again = kind === 'receipt' && isReturn ? await giveBack(ctx, 'erp_purchase_receipt_line', { [DOC.field]: id }, id) : new Set<string>();

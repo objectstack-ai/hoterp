@@ -1,6 +1,8 @@
 import type { ActionContext } from '@objectstack/spec/ui';
 import { callerMay, type Row } from '../context.js';
 import { dayText } from '../days.js';
+import { holdAtDelivery } from '../money/credit-limit.js';
+import { returnByDay } from '../money/sales-credits.js';
 import {
   countsAsDelivered, mayBeZero, onlyTakesOwed, ordersOfReports, outsideReports, refusePiecesReturned, stampReports, withReports, writeReports, type Reports,
 } from '../outside/receiving.js';
@@ -92,6 +94,7 @@ const post = async (ctx: GoodsContext, kind: GoodsKind, held?: typeof HELD, outs
         original: original[DOC.number], moved: inWords(most), returned: inWords(returned),
       } };
     }
+    await returnByDay(ctx, DOC, { moved, sent, originals, date });
   };
   /** Reads the document and its orders and checks all that needs no balance. With `hold` the orders stay as they are read. */
   const read = async (hold: boolean) => {
@@ -175,6 +178,7 @@ const post = async (ctx: GoodsContext, kind: GoodsKind, held?: typeof HELD, outs
     }
     const now = await read(true);
     const { document, date, today, warehouse, checked, orders, named, moved, inspections, forLines } = now;
+    if (kind === 'delivery') await holdAtDelivery(ctx, { checked, orders, named });
     // Only a return is posted on a closed order.
     const requested = kind === 'receipt' ? await requestedOfClosed(ctx, named, orders) : undefined;
     // Those orders come after the purchase orders: *Order of writes*, step 2. Rule 45 for goods that come in, and rule 42 for those that go back to a supplier: these

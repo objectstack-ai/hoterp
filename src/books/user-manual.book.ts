@@ -3,7 +3,7 @@ import { defineBook } from '@objectstack/spec';
 export const UserManual = defineBook({
   name: 'erp_user_manual',
   label: 'HotERP User Manual',
-  description: 'How a company keeps its stock, buys, sells, makes goods, plans, inspects goods and maintains its machines with HotERP.',
+  description: 'How a company keeps its stock, buys, sells, makes goods, plans, bills and is paid, inspects goods and maintains its machines with HotERP.',
   icon: 'book-open',
   order: 1,
   groups: [
@@ -13,8 +13,9 @@ export const UserManual = defineBook({
     { key: 'purchasing', label: 'Purchasing', order: 3, include: 'erp_purchasing_*' },
     { key: 'sales', label: 'Sales', order: 4, include: 'erp_sales_*' },
     { key: 'making', label: 'Production', order: 5, include: 'erp_making_*' },
-    { key: 'planning', label: 'Planning', order: 6, include: 'erp_planning_*' },
-    { key: 'maintenance', label: 'Equipment and Maintenance', order: 7, include: 'erp_maintenance_*' },
-    { key: 'quality', label: 'Quality', order: 8, include: 'erp_quality_*' },
+    { key: 'money', label: 'Bills and Payments', order: 6, include: 'erp_money_*' },
+    { key: 'planning', label: 'Planning', order: 7, include: 'erp_planning_*' },
+    { key: 'maintenance', label: 'Equipment and Maintenance', order: 8, include: 'erp_maintenance_*' },
+    { key: 'quality', label: 'Quality', order: 9, include: 'erp_quality_*' },
   ],
 });

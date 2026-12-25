@@ -1,5 +1,6 @@
 import type { TranslationData } from '@objectstack/spec/system';
 import { makingDatasets } from './making-datasets.js';
+import { moneyDatasets } from './money-datasets.js';
 import { qualityDatasets } from './quality-datasets.js';
 
 const item = (description: string) => ({ label: '物料', description });
@@ -180,5 +181,6 @@ export const datasets: TranslationData['datasets'] = {
     measures: { movements: { label: '出入库单数', description: '入库、出库和调拨单的数量。' } },
   },
   ...makingDatasets,
+  ...moneyDatasets,
   ...qualityDatasets,
 };

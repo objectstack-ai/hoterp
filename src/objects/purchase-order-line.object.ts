@@ -1,7 +1,8 @@
 import { F, P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 import { forMaterial, namesOneOfThem } from './making.js';
-import { pricedLineValidations, orderLineGroups, orderLinesToPick, orderQuantities, orderedItem, partyOfLine, priceOfLine } from './order-lines.js';
+import { billedBy } from './money.js';
+import { pricedLineValidations, orderLineGroups, orderLinesToPick, orderQuantities, orderedItem, partyOfLine, priceOfLine, taxRateOfLine } from './order-lines.js';
 
 export const PurchaseOrderLine = ObjectSchema.create({
   name: 'erp_purchase_order_line',
@@ -15,6 +16,7 @@ export const PurchaseOrderLine = ObjectSchema.create({
   // A picker shows the first two of a line.
   highlightFields: ['supplier', 'item', 'open_quantity', 'expected_on', 'warehouse', 'sales_order_line'],
   searchableFields: ['search_text'],
+  relatedLists: [billedBy('purchase', 'Bills'), '*'],
   fieldGroups: orderLineGroups('purchase_order', 'supplier', ['supplier_code', 'expected_on', 'purchase_request_line', 'sales_order_line', 'work_order_material', 'work_order_operation', 'scrapped_is_paid']),
   fields: {
     // A receipt picks its lines by this.
@@ -40,6 +42,7 @@ export const PurchaseOrderLine = ObjectSchema.create({
       inlineHelpText: 'What the supplier calls the item: Their Code of the supplier item. Confirm takes the one of that moment.',
     },
     ...priceOfLine('purchase_order', 'Received', 'erp_see_costs'),
+    tax_rate: taxRateOfLine('erp_see_costs'),
     expected_on: { type: 'date', label: 'Expected On', inlineHelpText: 'When the supplier says it comes.' },
     // Rule 46: what it orders counts for that line.
     purchase_request_line: {
@@ -88,6 +91,8 @@ export const PurchaseOrderLine = ObjectSchema.create({
     { fields: ['work_order_material'] },
     { fields: ['purchase_request_line'] },
     { fields: ['open_quantity', 'expected_on'] }, // To Receive
+    { fields: ['to_bill_quantity'] },
+    { fields: ['to_credit_quantity'] },
     { fields: ['work_order_operation'] }, // what is on order for an outside operation
   ],
 });
