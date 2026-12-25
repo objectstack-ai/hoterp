@@ -12,10 +12,15 @@ export const outsideBooks = async ({ rows }: Pick<Shop, 'rows'>): Promise<Outsid
   const statusOf = new Map((await rows('erp_work_order')).map(({ id, status }) => [id, status as string]));
   const orderLines = (await rows('erp_purchase_order_line')).sort((a, b) => a.line_number - b.line_number);
   const receiptLines = (await rows('erp_purchase_receipt_line')).sort((a, b) => a.line_number - b.line_number);
-  const lineOf = new Map(receiptLines.map(({ id, purchase_receipt, line_number }) => [id, `${purchase_receipt}/${line_number}`]));
-  // The second calculation names a report by its receipt and line. The reversal of one keeps the line of the receipt, and names itself.
+  const lineOf = new Map(receiptLines.map(({ id, purchase_receipt, line_number }) => [id, [purchase_receipt as string, line_number] as const]));
+  const receipts = (await rows('erp_purchase_receipt')).filter(({ status }) => status !== 'draft');
+  const reversalOf = new Map(receipts.filter(({ reverses }) => reverses).map(({ id, reverses }) => [reverses as string, id as string]));
+  // The second calculation names a report by its receipt and line. A report that takes one back keeps the line of the first receipt here, and belongs to the reversal of that receipt.
   const reports = (await rows('erp_production_report')).filter(({ status }) => status !== 'draft');
-  const nameOf = new Map(reports.map(({ id, status, receipt_line }) => [id, (status !== 'reversal' && lineOf.get(receipt_line)) || (id as string)]));
+  const nameOf = new Map(reports.map(({ id, status, receipt_line }) => {
+    const [receipt, line] = lineOf.get(receipt_line) ?? [];
+    return [id, receipt ? `${status === 'reversal' ? reversalOf.get(receipt) : receipt}/${line}` : (id as string)];
+  }));
   const warehouses = new Map((await rows('erp_warehouse')).map(({ id, code }) => [id, code as string]));
   return {
     operations: operations.map((one) => {
@@ -32,7 +37,7 @@ export const outsideBooks = async ({ rows }: Pick<Shop, 'rows'>): Promise<Outsid
         paysScrap: Boolean(line.scrapped_is_paid), ordered: text(line.ordered_quantity ?? line.quantity), delivered: text(line.delivered_quantity), open: text(line.open_quantity),
       })),
     })),
-    receipts: (await rows('erp_purchase_receipt')).filter(({ status }) => status !== 'draft').map(({ id, status, receipt_date, warehouse, reverses }) => ({
+    receipts: receipts.map(({ id, status, receipt_date, warehouse, reverses }) => ({
       id, status, date: dayOf(receipt_date), warehouse: warehouses.get(warehouse)!, reverses: reverses ?? null,
       lines: receiptLines.filter(({ purchase_receipt }) => purchase_receipt === id).map((line) => {
         const ordered = orderLines.find((one) => one.id === line.order_line)!;

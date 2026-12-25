@@ -137,7 +137,7 @@ describe('receiving outside work on PostgreSQL', () => {
       expect((await room.made(order.id, 10)).slice(0, 2)).toEqual([back!.ok ? 0 : 10, 0]);
       expect(await room.delivered(line!)).toEqual(back!.ok ? [0, 10] : [10, 0]);
       // Whoever comes second finds too little: the goods, or what the sales order holds of them.
-      expect(answers.find(({ ok }) => !ok)!.code).toMatch(/^(NOT_ENOUGH_STOCK|STOCK_RESERVED|BELOW_ZERO)/);
+      expect(answers.find(({ ok }) => !ok)!.code).toMatch(/^(NOT_ENOUGH_STOCK|RESERVED_FOR_OTHERS)$/);
       return back!.ok ? 'reversed, and the delivery refused' : 'delivered, and the reversal refused';
     });
     await room.addsUp();
