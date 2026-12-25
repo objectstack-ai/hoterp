@@ -1,6 +1,6 @@
 import { cel } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
-import { ORDER_CLOSED_STATES, forBodies, orderHistory, orderProgress, orderTotal } from './order-lines.js';
+import { ORDER_CLOSED_STATES, forOrderBodies, orderHistory, orderProgress, orderTotal } from './order-lines.js';
 
 /**
  * What a customer wants. The status is written by the actions only, and `closedStates` closes an order that is not a draft together with
@@ -104,7 +104,7 @@ export const SalesOrder = ObjectSchema.create({
     },
     note: { type: 'textarea', label: 'Note', maxLength: 2000 },
     total: orderTotal('erp_see_sales_prices'),
-    ...forBodies,
+    ...forOrderBodies,
   },
   indexes: [{ fields: ['status', 'order_date'] }, { fields: ['customer', 'status'] }],
 });
