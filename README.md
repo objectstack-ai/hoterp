@@ -14,10 +14,10 @@ You host it yourself, on PostgreSQL. The whole application is readable definitio
 
 [What works today](#what-works-today) · [Try it](#try-it) · [Install it](#install-it-for-your-company) · [Roadmap](docs/ROADMAP.md) · [Contribute](#contribute)
 
-> **No version is released yet.** Stock is finished and accepted. The first version waits for the platform's next one, because on the
-> platform's current version a number such as 1.05 that is typed into a table of lines can be stored as 15. Until the first version HotERP
-> is for trying, not for running your business on it. Purchasing and sales, production and maintenance can be tried too, but are not
-> accepted yet.
+> **No version is released yet.** Stock is finished and accepted. The first version waits for the platform's next official version, because on the
+> current one a number such as 1.05 that is typed into a table of lines can be stored as 15. Until the first version
+> HotERP is for trying, not for running your business on it. Purchasing and sales, production and maintenance can be tried too,
+> but are not accepted yet.
 
 ![The On Hand list of a furniture maker: each item with its code, warehouse, quantity and unit, and the batch and expiry date where the item has them.](docs/images/on-hand.png)
 
@@ -102,8 +102,12 @@ HotERP looks for what runs low at every full hour. The development server does s
 
 ## Install it for your company
 
-⚠️ Until the first version HotERP is for evaluation: `main` holds what is being built, and nobody promises that your data survives an
-update from one commit to the next.
+⚠️ Until the first version HotERP is for evaluation: `main` holds what is being built, and nobody promises that your data survives an update
+from one commit to the next.
+
+⚠️ **Do not install it today: these commands stop at `docker compose up`.** At the moment `main` runs on a development version of the platform, of
+which there is no Docker image. Installing with Docker comes back with the platform's next official version. Until then HotERP is started from
+its source, as under [Try it](https://hoterp.ai/docs/try). With `OS_DATABASE_URL=postgres://… pnpm dev` it keeps its data in your PostgreSQL.
 
 You need Docker. Get HotERP, create the secrets, then start it with its own PostgreSQL.
 
@@ -133,8 +137,8 @@ Then, before anything is posted:
 3. **Bring in your colleagues.** Under **Users & Organization › Users** press **Create User** for each of them. Leave
    the password empty: HotERP then makes one and shows it once. Then give them their positions, such as *Stock Clerk*, under **Position
    Holders** as above.
-4. **Set the time zone** of your company in **Setup**, under **Company Settings › Language & Region**. Leave the environment variable
-   `OS_LOCALIZATION_TIMEZONE` unset: HotERP does not read it, and while it is set, that page does not let you choose a zone.
+4. **Set the time zone** of your company in **Setup**, under **Company Settings › Language & Region**. While the environment
+   variable `OS_LOCALIZATION_TIMEZONE` is set on the server, it is used instead, and that page does not let you choose a zone.
 5. **Bring your stock.** [Leaving Your Spreadsheet](src/docs/erp_stock_start.md) leads you from your lists to the first ordinary day.
 
 ## Work with your AI agent
@@ -188,7 +192,7 @@ docs/stages/       the design and the worked examples of each stage
 ```
 
 ```bash
-pnpm verify            # validate, lint, types, build, tests: run it before a pull request
+pnpm verify            # validate, lint, types, build, record access, tests: run it before a pull request
 pnpm test:postgres     # many people at once, on PostgreSQL
 pnpm test:browser      # walks through the screens
 ```

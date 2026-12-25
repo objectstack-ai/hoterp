@@ -18,7 +18,12 @@ export const Equipment = ObjectSchema.create({
   // A phone shows the first three after the name.
   highlightFields: ['code', 'name', 'standing_still_since', 'warranty_until', 'place', 'responsible', 'active'],
   searchableFields: ['code', 'name', 'serial_number'],
-  relatedLists: ['erp_maintenance_job', 'erp_maintenance_plan', 'erp_equipment_standstill', 'erp_stock_movement'],
+  relatedLists: [
+    'erp_maintenance_job',
+    'erp_maintenance_plan',
+    'erp_equipment_standstill',
+    { list: 'erp_stock_movement', label: 'Parts Taken and Brought Back', columns: ['movement_number', 'movement_type', 'status', 'movement_date', 'maintenance_job'] },
+  ],
   pinOverview: false, // see src/pages/lines.ts
   enable: { files: true },
   fieldGroups: [
@@ -33,7 +38,6 @@ export const Equipment = ObjectSchema.create({
     responsible: {
       type: 'user',
       label: 'Maintained By',
-      reference: 'sys_user',
       required: true,
       deleteBehavior: 'restrict',
       inlineHelpText: 'Who gets the fault reports of this machine, and the jobs of a plan without a technician.',

@@ -152,8 +152,7 @@ unit, never by the database's collation.
 
 12. The date is today by default, may be earlier and may not be later than today, in the organization's time zone. The same holds
     for a closing date. *Counted at* is a moment and is not later than now. The organization's time zone is the one in Settings, and
-    UTC when none is set there. A zone that is set only by the environment variable `OS_LOCALIZATION_TIMEZONE` is not supported, and
-    the README says so.
+    UTC when none is set there. A zone in the environment variable `OS_LOCALIZATION_TIMEZONE` goes before both.
 13. A document dated on or before the closed-through date in force is refused. In force is the row added last, whatever its date: a
     manager adds a later date to close more, or an earlier date to reopen.
 14. A document dated before today that takes stock out must leave each balance (item, warehouse and batch) at zero or more at the
@@ -419,19 +418,11 @@ barcode field are validations or short hooks. The notice of rule 25 is a flow th
 | Missing in the platform | In stage 1 |
 |---|---|
 | Conversion between units at write (ADR-0158, second release) ([#44152](https://github.com/objectstack-ai/objectstack/issues/44152)) | our own conversion while posting, marked `PLATFORM-CANDIDATE` |
-| `bootStack` on PostgreSQL ([#44157](https://github.com/objectstack-ai/objectstack/issues/44157)) | the test kit starts the built app instead |
-| A check for metadata files that no `index.ts` exports ([#44159](https://github.com/objectstack-ai/objectstack/issues/44159)) | the skeleton PR writes every export line; reviewers look for new files |
 | An action that starts a job and shows its result ([#44154](https://github.com/objectstack-ai/objectstack/issues/44154)) | not needed before stage 3 |
-| Job bodies that do not freeze the server ([#44155](https://github.com/objectstack-ai/objectstack/issues/44155)) | the hourly check is small; it matters from stage 5 |
-| A report column that shows a unit's name ([#44341](https://github.com/objectstack-ai/objectstack/issues/44341)) and a unit picker in the line grid ([#44333](https://github.com/objectstack-ai/objectstack/issues/44333)) | both show the code; a list and a form show the name |
 | Many balance rows written in one call, each with its own quantity and condition ([#44290](https://github.com/objectstack-ai/objectstack/issues/44290)) | one call for each row; a large transfer has a target of its own |
-| An app's own append-only object stays writable for that app's actions once the announced refusal ships ([#44280](https://github.com/objectstack-ai/objectstack/issues/44280)) | the ledger is append-only and Post inserts into it; the platform only logs a notice today |
 | A person's yes to an agent's Post over MCP: no agent can ask for it on 19.0.0 ([#34321](https://github.com/objectstack-ai/objectstack/issues/34321)) | the agent prepares the draft, and the person opens it in HotERP and presses Post; an agent's Post is refused |
-| A time typed in the company's time zone, whatever the device is set to ([#42896](https://github.com/objectstack-ai/objectstack/issues/42896), fixed after 19.0.0) | the manual says that *Counted at* is entered on a device set to the company's time zone |
-| A row with an unknown unit refused in an import with the word and the column named ([#44370](https://github.com/objectstack-ai/objectstack/issues/44370)) | the manual quotes the message and says which column it means |
 | A number such as `0,755` refused in an import, not read as 755 ([#44691](https://github.com/objectstack-ai/objectstack/issues/44691)) | the manual says to write decimals with a point |
 | A refusal in words for people when an import has a column the person may not write ([#44692](https://github.com/objectstack-ai/objectstack/issues/44692)) | the manual says who may import a unit cost |
-| A deadlock answered as something the caller may try again, not as invalid input (objectstack#42843, fixed after 19.0.0) | the fixed order of writes avoids it |
 
 **To try in the skeleton PR, before a card relies on it:** the hourly check's write starts the notice flow; the import finds a
 line's document and item by number and code; Copy resets status and number and brings the lines along; a stock list for a chosen

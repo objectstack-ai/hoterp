@@ -19,9 +19,10 @@ export const erp_stock_ledger: ObjectTranslationData = {
     source_line: { label: '来源明细' },
     source_line_number: { label: '行号' },
     source_document_number: { label: '单据号' },
-    reverses: { label: '冲销的记录', relatedListTitle: '冲销记录' },
+    reverses: { label: '冲销的记录' },
     posted_by: { label: '过账人' },
     posted_at: { label: '过账时间' },
   },
   _views: { default: { label: '全部记录' } },
+  _relatedLists: { erp_stock_ledger: { label: '冲销记录' } },
 };

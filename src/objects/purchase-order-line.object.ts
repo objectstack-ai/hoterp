@@ -1,6 +1,6 @@
 import { F } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
-import { lineValidations, orderLineGroups, orderQuantities, orderedItem, partyOfLine, priceOfLine } from './order-lines.js';
+import { pricedLineValidations, orderLineGroups, orderQuantities, orderedItem, partyOfLine, priceOfLine } from './order-lines.js';
 
 export const PurchaseOrderLine = ObjectSchema.create({
   name: 'erp_purchase_order_line',
@@ -22,27 +22,9 @@ export const PurchaseOrderLine = ObjectSchema.create({
       reference: 'erp_purchase_order',
       required: true,
       deleteBehavior: 'cascade',
-      inlineEdit: 'grid',
-      inlineTitle: 'Lines',
       // Narrow enough that item, quantity and unit are on a phone together.
       // `autofill: false`: the grid would copy the fields that both records have. The sales price would become the purchase price, and what the
       // company notes about an item for itself would be printed for the supplier.
-      inlineColumns: [
-        { name: 'item', width: 140, autofill: false },
-        { name: 'quantity', width: 90 },
-        { name: 'unit', width: 110 },
-        { name: 'price', width: 100 },
-        { name: 'discount', width: 90 },
-        { name: 'delivered_quantity', width: 110 },
-        { name: 'expected_on', width: 130 },
-        { name: 'warehouse', width: 140 },
-        { name: 'sales_order_line', width: 160, autofill: false },
-        { name: 'purchase_request_line', width: 160, autofill: false },
-        { name: 'description', width: 200 },
-        { name: 'supplier_code', width: 160 },
-      ],
-      relatedListTitle: 'Lines',
-      relatedListColumns: ['line_number', 'item', 'quantity', 'open_quantity', 'expected_on', 'price', 'amount', 'sales_order_line'],
     },
     supplier: partyOfLine('Supplier'),
     ...orderedItem(),
@@ -63,7 +45,6 @@ export const PurchaseOrderLine = ObjectSchema.create({
       reference: 'erp_purchase_request_line',
       deleteBehavior: 'set_null',
       descriptionField: 'description',
-      relatedListTitle: 'Ordered for It',
       inlineHelpText: 'The purchase request this is ordered for.',
     },
     // Rule 45: what is received for it is reserved for that line at once.
@@ -73,12 +54,11 @@ export const PurchaseOrderLine = ObjectSchema.create({
       reference: 'erp_sales_order_line',
       deleteBehavior: 'set_null',
       descriptionField: 'description',
-      relatedListTitle: 'Bought for It',
       inlineHelpText: 'The order this is bought for. What comes in is reserved for it.',
     },
     ...orderQuantities('Received'),
   },
-  validations: lineValidations,
+  validations: pricedLineValidations,
   indexes: [
     { fields: ['purchase_order', 'line_number'] },
     { fields: ['item', 'warehouse'] }, // what is on order of an item

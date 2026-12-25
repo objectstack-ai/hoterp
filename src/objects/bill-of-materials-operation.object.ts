@@ -19,20 +19,6 @@ export const BillOfMaterialsOperation = ObjectSchema.create({
       reference: 'erp_bill_of_materials',
       required: true,
       deleteBehavior: 'cascade',
-      inlineEdit: 'grid',
-      inlineTitle: 'Operations',
-      // `autofill: false`: the grid would copy the name of the work center into that of the operation.
-      inlineColumns: [
-        { name: 'operation_number', width: 80 },
-        { name: 'name', width: 160 },
-        { name: 'work_center', width: 150, autofill: false },
-        { name: 'setup_minutes', width: 90 },
-        { name: 'minutes', width: 90 },
-        { name: 'reported', width: 90 },
-        { name: 'instructions', width: 220 },
-      ],
-      relatedListTitle: 'Operations',
-      relatedListColumns: ['operation_number', 'name', 'work_center', 'setup_minutes', 'minutes', 'reported'],
     },
     ...operationFields,
     work_center: {
