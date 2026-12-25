@@ -25,7 +25,7 @@ decimals need a point.
 5. Confirm the orders. Each order takes its stock when it is confirmed, the one promised earliest first, as [below](#confirming-the-orders).
 
 ⚠ **Confirm the orders after the opening stock is posted.** An order that is confirmed before finds nothing to reserve. It then waits until HotERP shares
-out what came in, within ten minutes and the line promised first first: see [When Something Becomes Free](./erp_orders_reserving.md#when-something-becomes-free).
+out what came in, within ten minutes, beginning with the line promised earliest: see [When Something Becomes Free](./erp_orders_reserving.md#when-something-becomes-free).
 
 ## Sales Orders
 

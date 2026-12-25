@@ -30,7 +30,8 @@ all of that back.
 
 ## Into a Spreadsheet
 
-Whoever may export finds the button **Export**, or **Export** in the menu of **Import / Export**: stock managers in the
-lists of stock and master data, and whoever keeps the master data in items, customers and suppliers. When the button says only **Import**, your position does not include exporting that list.
+Whoever may export finds the button **Export**, or **Export** in the menu of **Import / Export**: stock managers in the lists of stock and
+master data, and whoever keeps the master data in items, customers and suppliers. Sales exports the sales orders, and Purchasing the
+purchase orders. When the button says only **Import**, your position does not include exporting that list.
 
 How to bring a spreadsheet in is in [Importing From a Spreadsheet](./erp_stock_import.md).
