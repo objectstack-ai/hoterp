@@ -15,7 +15,8 @@ const well = (answer: Answer, what: string) => {
   if (!answer.ok) assert.fail(`${what}: ${answer.status} ${answer.code} ${answer.message}`);
   return answer;
 };
-const cents = (amounts: number[]) => Math.round(amounts.reduce((sum, amount) => sum + amount, 0) * 100) / 100;
+// The sum of decimals can end just below zero, and −0 is another number to a comparison.
+const cents = (amounts: number[]) => Math.round(amounts.reduce((sum, amount) => sum + amount, 0) * 100) / 100 + 0;
 
 type Rows = Record<string, any>[];
 /** An order, ticked orders, or ticked lines of orders. */

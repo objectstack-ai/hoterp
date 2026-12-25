@@ -196,6 +196,11 @@ export const billLineFields = (side: Side) => {
       currencyConfig: { currencyMode: 'record' as const, currencyField: `${document}.currency`, homeAmount },
     },
     tax_rate: { ...lookup('Tax Rate', 'erp_tax_rate'), relatedList: false as const, descriptionField: 'percentage', lookupFilters: ACTIVE },
+    // Rule 57: what a credit has left of the tax of a line cannot be told from the tax by rate of the credits.
+    tax: {
+      type: 'currency' as const, label: 'Tax', readonly: true, visibleWhen: P`has(record.tax) && record.tax != null`,
+      inlineHelpText: 'On a credit: its share of the tax of the line that it corrects.', currencyConfig: { currencyMode: 'record' as const, currencyField: `${document}.currency` },
+    },
     // The bill's, once more: the platform converts with a date on the same record.
     rate_date: rateDate,
     ...companyAmount("The amount in the company's own currency, at the exchange rate of the bill."),
@@ -209,7 +214,7 @@ export const billLineGroups = (side: Side, more: string[] = []) => [
       'quantity', 'unit', 'base_quantity', 'base_units_per_unit',
     ],
   },
-  { key: 'price', label: 'Price', fields: ['price', 'discount', 'amount', 'tax_rate', 'company_amount', 'exchange_rate'] },
+  { key: 'price', label: 'Price', fields: ['price', 'discount', 'amount', 'tax_rate', 'tax', 'company_amount', 'exchange_rate'] },
 ];
 export const billLineValidations = [
   atMostFiveDecimals('quantity', 'Line {{ record.line_number }}: the quantity'),

@@ -24,7 +24,7 @@ export const SALES_BILL_SAVED = `
           line.tax_rate = tax_rate;
           await Line.update({ id: line.id, tax_rate });
         }
-        const { rows, totals } = await taxesOn(lines, next.currency);
+        const { rows, totals } = await (next.kind === 'credit' ? creditTaxesOn : taxesOn)(lines, next.currency);
         await writeTaxRows({ object: 'erp_sales_bill', field: 'sales_bill' }, id, rows);
         Object.assign(ctx.input, totals);
       }
