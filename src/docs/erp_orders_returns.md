@@ -1,7 +1,7 @@
 ---
 title: Returns
 description: Goods that customers send back, and goods that go back to a supplier.
-order: 6
+order: 7
 ---
 
 # Returns
@@ -44,6 +44,9 @@ replacement comes in, it is reserved for the order again.
 A desk that comes back may be broken. If it goes into the main warehouse, it is free at once and can be reserved for the next customer. So keep a warehouse
 of its own, for example *Returns*, and choose it on the return. Look at the goods there. What is good goes back with a transfer, and what is not
 is written off with an issue and the reason **Scrap**: see [stock movements](./erp_stock_movements.md).
+
+An item with a plan under **Inspect When a Customer Returns It** needs no such warehouse: what comes back waits for its inspection, and what is not OK is
+[held](./erp_quality_held_goods.md) until a quality manager has decided about it.
 
 ## What to Know
 

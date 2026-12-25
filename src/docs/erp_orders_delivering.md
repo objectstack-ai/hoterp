@@ -1,7 +1,7 @@
 ---
 title: Delivering and Receiving
 description: The buttons Deliver and Receive, and the lists To Deliver and To Receive.
-order: 4
+order: 5
 ---
 
 # Delivering and Receiving
@@ -33,6 +33,8 @@ For one line only, the button is also in the menu of the line.
 
 - **Receive** takes everything that is open.
 - **Deliver** takes what is open, but not more than what is reserved for the line and what is free. See [Reserved Stock](./erp_orders_reserving.md).
+- **Goods that nobody can use now** are not delivered, also when they are reserved for the line: what waits for inspection, what is held, and [blocked batches](./erp_quality_blocked_batches.md).
+  The message names them, with the inspection, the hold or the batch.
 - What other drafts already hold is taken off in both cases. So pressing the button twice does not deliver anything twice.
 - When there is not enough for all, the order with the lowest number goes first.
 - Services go with the goods of their order. When no goods are open any more, they get a draft of their own without a warehouse.
@@ -52,6 +54,7 @@ it is more than the item may exceed the order by. Otherwise both are posted, so 
 | **Already on these drafts** | Post those drafts, or delete them and press again. |
 | **… is reserved for …** | Another order holds the goods. To give them to this one, release that order first. |
 | **… not on hand** | The goods are not there yet, or their batch has expired. |
+| **… wait for inspection**, **… are held**, **… are of blocked batches** | The goods are there, and nobody can use them yet. Ask whoever inspects or decides about them, by the numbers in the message. |
 | **Not confirmed** | An order that is being changed has to be confirmed first. A closed one is reopened and confirmed. For a cancelled order nothing is delivered or received. |
 | **The stock has just changed** | Somebody gave the goods back at this moment. Press again. |
 | **The services on … go with its goods** | You ticked only the service. Tick the goods too, or press the button on the order. |

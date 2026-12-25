@@ -15,8 +15,8 @@ const HOTERP_ICON =
   '<g fill="%23fff"><rect x="7" y="17" width="8" height="8" rx="1.5"/><rect x="17" y="17" width="8" height="8" rx="1.5"/></g>' +
   '<rect x="12" y="7" width="8" height="8" rx="1.5" fill="%23ff6a45"/></svg>%0A';
 
-// A dashboard is not hidden by itself: the overviews are for whoever reads orders, and those are the ones who see what is free.
-const readsOrders = ['erp_see_free_stock'];
+// A dashboard is not hidden by itself: the overviews are for whoever reads orders.
+const readsOrders = "current_user.can('erp_sales_order', 'read')";
 /** The clerks, whoever plans, buys, sells or makes, and quality: everybody but an employee. */
 const readsInspections = "current_user.can('erp_inspection', 'read')";
 
@@ -51,10 +51,11 @@ const mainApp: UI.App = {
       label: 'Sales',
       icon: 'shopping-cart',
       children: [
-        { id: 'nav_sales_home', type: 'dashboard', dashboardName: 'erp_sales_home', label: 'Overview', icon: 'layout-dashboard', requiredPermissions: readsOrders },
+        { id: 'nav_sales_home', type: 'dashboard', dashboardName: 'erp_sales_home', label: 'Overview', icon: 'layout-dashboard', visible: readsOrders },
         { id: 'nav_sales_orders', type: 'object', objectName: 'erp_sales_order', label: 'Sales Orders', icon: 'shopping-cart' },
         { id: 'nav_to_deliver', type: 'object', objectName: 'erp_sales_order_line', viewName: 'to_deliver', label: 'To Deliver', icon: 'list-checks' },
         { id: 'nav_reserved', type: 'object', objectName: 'erp_sales_order_line', viewName: 'reserved', label: 'Reserved', icon: 'lock' },
+        { id: 'nav_late_for_customers', type: 'object', objectName: 'erp_plan_late_line', label: 'Late for Customers', icon: 'calendar-x' },
         { id: 'nav_deliveries', type: 'object', objectName: 'erp_delivery', label: 'Deliveries', icon: 'truck' },
         { id: 'nav_sales_prices', type: 'object', objectName: 'erp_sales_price', label: 'Prices', icon: 'tag' },
       ],
@@ -65,7 +66,7 @@ const mainApp: UI.App = {
       label: 'Purchasing',
       icon: 'clipboard-list',
       children: [
-        { id: 'nav_purchasing_home', type: 'dashboard', dashboardName: 'erp_purchasing_home', label: 'Overview', icon: 'layout-dashboard', requiredPermissions: readsOrders },
+        { id: 'nav_purchasing_home', type: 'dashboard', dashboardName: 'erp_purchasing_home', label: 'Overview', icon: 'layout-dashboard', visible: readsOrders },
         { id: 'nav_purchase_requests', type: 'object', objectName: 'erp_purchase_request', label: 'Purchase Requests', icon: 'hand-helping' },
         {
           id: 'nav_to_order',
@@ -139,6 +140,7 @@ const mainApp: UI.App = {
           icon: 'triangle-alert',
           requiredPermissions: ['erp_see_short_materials'],
         },
+        { id: 'nav_reserved_materials', type: 'object', objectName: 'erp_work_order_material', viewName: 'reserved', label: 'Reserved Materials', icon: 'lock' },
         { id: 'nav_material_issues', type: 'object', objectName: 'erp_material_issue', label: 'Issues and Returns', icon: 'package-open' },
         { id: 'nav_production_reports', type: 'object', objectName: 'erp_production_report', label: 'Production Reports', icon: 'clipboard-check' },
         { id: 'nav_bills_of_materials', type: 'object', objectName: 'erp_bill_of_materials', label: 'Bills of Materials', icon: 'list-tree' },
@@ -160,6 +162,23 @@ const mainApp: UI.App = {
           icon: 'chart-column',
           requiredPermissions: ['erp_see_short_materials'],
         },
+      ],
+    },
+    // Whoever reads the plan. Sales reads which orders of customers will be late, and finds it under Sales.
+    {
+      id: 'nav_planning',
+      type: 'group',
+      label: 'Planning',
+      icon: 'calendar-range',
+      requiredPermissions: ['erp_see_plan'],
+      children: [
+        { id: 'nav_plan', type: 'object', objectName: 'erp_plan', label: 'The Plan', icon: 'calendar-range' },
+        { id: 'nav_to_order_by_plan', type: 'object', objectName: 'erp_suggestion', viewName: 'to_order', label: 'Suggestions to Order', icon: 'shopping-cart' },
+        { id: 'nav_to_make_by_plan', type: 'object', objectName: 'erp_suggestion', viewName: 'to_make', label: 'Suggestions to Make', icon: 'factory' },
+        { id: 'nav_plan_late', type: 'object', objectName: 'erp_plan_late_line', label: 'Late for Customers', icon: 'calendar-x' },
+        { id: 'nav_plan_messages', type: 'object', objectName: 'erp_plan_message', viewName: 'to_see', label: 'Messages', icon: 'message-square-warning' },
+        { id: 'nav_not_planned', type: 'object', objectName: 'erp_plan_item', viewName: 'could_not_be_planned', label: 'Could Not Be Planned', icon: 'triangle-alert' },
+        { id: 'nav_planning_runs', type: 'object', objectName: 'erp_planning_run', label: 'Runs', icon: 'calculator' },
       ],
     },
     {

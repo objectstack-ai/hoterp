@@ -1,7 +1,7 @@
 import { cel } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 import { paidInAdvance } from './money.js';
-import { ORDER_CLOSED_STATES, forBodies, orderHistory, orderProgress, orderTax, orderTotal, termsOfOrder } from './order-lines.js';
+import { ORDER_CLOSED_STATES, forOrderBodies, orderHistory, orderProgress, orderTax, orderTotal, termsOfOrder } from './order-lines.js';
 
 /** What the company has ordered from a supplier. Closed as a sales order is; receiving it is the business of `erp_purchase_receipt`. */
 export const PurchaseOrder = ObjectSchema.create({
@@ -41,6 +41,7 @@ export const PurchaseOrder = ObjectSchema.create({
         { name: 'expected_on', width: 130 },
         { name: 'warehouse', width: 140 },
         { name: 'sales_order_line', width: 160, autofill: false },
+        { name: 'work_order_material', width: 160, autofill: false },
         { name: 'purchase_request_line', width: 160, autofill: false },
         { name: 'description', width: 200 },
         { name: 'supplier_code', width: 160 },
@@ -90,7 +91,7 @@ export const PurchaseOrder = ObjectSchema.create({
     },
     total: orderTotal('erp_see_costs'),
     ...orderTax('erp_see_costs'),
-    ...forBodies,
+    ...forOrderBodies,
   },
   indexes: [{ fields: ['status', 'order_date'] }, { fields: ['supplier', 'status'] }],
 });

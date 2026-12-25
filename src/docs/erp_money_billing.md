@@ -1,7 +1,7 @@
 ---
 title: Billing Customers
 description: From what was delivered to a posted bill, and what is not to be billed.
-order: 2
+order: 3
 ---
 
 # Billing Customers

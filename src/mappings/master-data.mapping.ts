@@ -1,7 +1,7 @@
 import { defineMapping } from '@objectstack/spec/data';
 import { UNIT_CODES } from './units.js';
 
-// Each has the columns of a template in the manual (src/docs/erp_stock_import.md). Keep the two the same. A row whose key is there already
+// Each has the columns of a template in the manual (src/docs/erp_setup_import.md). Keep the two the same. A row whose key is there already
 // changes that record, so a corrected spreadsheet can be imported again.
 
 export const same = (...columns: [source: string, target: string][]) => columns.map(([source, target]) => ({ source, target }));

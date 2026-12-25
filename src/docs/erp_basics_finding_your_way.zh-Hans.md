@@ -1,7 +1,7 @@
 ---
 title: 认识界面
 description: 菜单、搜索、记录页面，以及手机上有什么不同。
-order: 1
+order: 3
 ---
 
 # 认识界面

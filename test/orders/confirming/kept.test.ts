@@ -87,7 +87,7 @@ describe('A reopened order', () => {
     const [driver] = room.stack.kernel.getService<any>('objectql').drivers.values();
     await driver.delete('erp_sales_order_line', order.lines[0]);
     expect(await room.act('purchase', 'confirm', purchase)).toMatchObject({
-      ok: false, status: 409, message: 'Line 2: the sales order line it was for has been deleted. Choose another one, or leave it empty.',
+      ok: false, status: 409, message: 'Line 2: the sales order line or the material it was for has been deleted. Choose another one, or leave it empty.',
     });
   });
 });

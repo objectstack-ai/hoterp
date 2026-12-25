@@ -29,6 +29,7 @@ describe('The buttons of production', () => {
     }
     const [work_order, operation] = [records.erp_work_order.released, records.erp_work_order_operation.released];
     const material = await seed('erp_work_order_material', { work_order, item: LEG, base_quantity: 4 });
+    records.erp_work_order_material = { released: material };
     for (const status of ['draft', 'posted']) {
       records.erp_material_issue[status] = await seed('erp_material_issue', { work_order, warehouse: MAIN, status });
       await seed('erp_material_issue_line', { material_issue: records.erp_material_issue[status], material, item: LEG, quantity: 1 });
@@ -60,6 +61,11 @@ describe('The buttons of production', () => {
 
   it('a button for ticked rows is in the menu of the row too, because one ticked row offers only that', () => {
     for (const name of ticked) expect(actions.get(name)!.locations, name).toContain('record_row');
+  });
+
+  it('an agent is offered to make what an order lacks, after a person has said yes, and not to make what runs low', () => {
+    for (const name of ['erp_make_missing', 'erp_make_missing_materials']) expect(actions.get(name)!.ai, name).toMatchObject({ exposed: true, requiresConfirmation: true });
+    expect(actions.get('erp_make_low_stock')!.ai?.exposed ?? false).toBe(false);
   });
 
   it.each(Object.keys(PRESSED))('%s is refused to whoever may not press it', async (name) => {

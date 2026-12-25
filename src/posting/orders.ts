@@ -28,7 +28,7 @@ export interface Orders extends ToBill {
    */
   takeDocument(object: string, id: string, from: string, to: string): Promise<boolean>;
   /**
-   * Step 2: holds orders until the transaction ends, purchase orders before sales orders, each kind by id. Answers them by id as they are now.
+   * Step 2: holds orders until the transaction ends, purchase orders, then sales orders, then work orders, each kind by id. Answers them by id as they are now.
    * `states` is what the action needs. An order in another state is not held, and `ready` is false on it: the action refuses, with the line that
    * names it. Without `states` it is held in any state, as rule 45 needs it.
    */
@@ -47,8 +47,9 @@ export interface Orders extends ToBill {
   openOn(line: OrderLine, order: { status: OrderStatus; first_confirmed_at: string | null }): number;
 }
 
-export type OrderObject = 'erp_purchase_order' | 'erp_sales_order';
-export type OrderStatus = 'draft' | 'confirmed' | 'closed' | 'cancelled';
+export type OrderObject = 'erp_purchase_order' | 'erp_sales_order' | 'erp_work_order';
+/** A work order is released where the others are confirmed, and finished where they are closed. */
+export type OrderStatus = 'draft' | 'confirmed' | 'closed' | 'cancelled' | 'released' | 'finished';
 export type TakenOrder = Record<string, unknown> & { id: string; order_number: string; status: OrderStatus; ready: boolean };
 export type OrderLine = Record<string, unknown> & {
   id: string;
@@ -73,7 +74,7 @@ const takeDocument = async (object, id, from, to) =>
   (await ctx.api.object(object).update({ status: to }, { multi: true, where: { id, status: from } })) === 1;
 const takeOrders = async (wanted) => {
   const taken = new Map();
-  for (const object of ['erp_purchase_order', 'erp_sales_order']) {
+  for (const object of ['erp_purchase_order', 'erp_sales_order', 'erp_work_order']) {
     const needed = new Map();
     for (const { ids, states } of wanted.filter((orders) => orders.object === object))
       for (const id of ids) needed.set(id, needed.get(id) || states);

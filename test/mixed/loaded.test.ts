@@ -4,8 +4,7 @@ import { countroom } from '../counts/countroom';
 import { day } from '../fixtures/stock-company';
 import { openStockroom } from '../movements/stockroom';
 
-// Not in demo.test.ts, which saves this company: after two months of story in the same process the company takes twice as long to load, and the platform
-// ends a start after 30 seconds.
+// Not in demo.test.ts, which saves this company: after two months of story in the same process the company takes twice as long to load.
 const staff = { object: 'sys_user', externalId: 'email', records: config.demoStaff!.map(({ name, email }) => ({ name, email })) };
 
 describe('The demo company as a development server loads it', () => {
@@ -24,8 +23,9 @@ describe('The demo company as a development server loads it', () => {
   it('has every record, and nothing in it is without what it names', async () => {
     const records: Record<string, number> = {};
     for (const { object, records: { length } } of config.data!) records[object] = (records[object] ?? 0) + length;
-    // What openStockroom adds for the worked examples, and the steps that the hook of a new job copies from its plan: src/data/maintenance/jobs.ts.
-    const others: Record<string, number> = { erp_item: 10, erp_item_unit: 4, erp_warehouse: 2, erp_customer: 2, erp_supplier: 2, erp_maintenance_job_step: 19 };
+    // What openStockroom adds for the worked examples, the steps that the hook of a new job copies from its plan (src/data/maintenance/jobs.ts), and the position that
+    // the platform gives each of demoStaff.
+    const others: Record<string, number> = { sys_user_position: config.demoStaff!.length, erp_item: 10, erp_item_unit: 4, erp_warehouse: 2, erp_customer: 2, erp_supplier: 2, erp_maintenance_job_step: 19 };
     for (const [object, count] of Object.entries(records)) expect([object, (await rowsOf(object)).length]).toEqual([object, count + (others[object] ?? 0)]);
     const tracked = new Set((await rowsOf('erp_item')).filter((item) => item.batch_tracked).map(({ id }) => id));
     // The one balance row without batch that an item kept in batches may have is its lock, at zero: `Lock` in src/posting/posting.ts.
@@ -49,7 +49,7 @@ describe('The demo company as a development server loads it', () => {
     }
   });
 
-  it('shows a reversal, a posted count, a batch that expires within 30 days and two items that run low', async () => {
+  it('shows a reversal, a posted count, a batch that expires within 30 days and four items that run low', async () => {
     const reversals = (await rowsOf('erp_stock_movement')).filter(({ reverses }) => reverses);
     expect(reversals).toHaveLength(1);
     expect(await room.status(reversals[0].reverses)).toBe('reversed');
@@ -59,10 +59,11 @@ describe('The demo company as a development server loads it', () => {
 
     await room.stack.kernel.getService<any>('job').trigger('erp_check_reorder_levels');
     const low = (await rowsOf('erp_reorder_level')).filter(({ is_low }) => is_low);
-    // 96 legs and 10 cartons of 4 came in, 30 desks and tables took 4 each: 16 are left, and 64 more reach the target of 80.
-    // 4 upholstered chairs are there and a hotel waits for 12. A purchase request asks for the 8 that are missing, and 6 more reach the target of 6.
+    // 96 legs and 14 cartons of 4 came in, 34 desks and tables took 4 each: 16 are left. The released work orders, the reopened one and the eight desks that are half done need 104, and 168 more reach the target of 80.
+    // 4 upholstered chairs are there and a hotel waits for 12. A purchase request asks for the 8 that are missing and ten are being made, and 10 more reach the target of 20.
+    // The work orders also need 108.36 metres of the oak edging of which 192 are there, and all of the 26 cartons for desks.
     const found = low.map(({ item, usable_quantity, projected_quantity, suggested_quantity }) => [room.codeOf(item), usable_quantity, projected_quantity, suggested_quantity]);
-    expect(found.sort()).toEqual([['CHR-UPH', 4, 0, 6], ['LEG-710', 16, 16, 64]]);
+    expect(found.sort()).toEqual([['CHR-UPH', 4, 10, 10], ['EDG-OAK-22', 192, 83.64, 216.36], ['LEG-710', 16, -88, 168], ['PCK-DESK', 26, 0, 60]]);
   });
 
   it('leaves a count of the shop that can be posted, also after its drafts', async () => {

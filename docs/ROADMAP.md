@@ -28,37 +28,50 @@ stage 6 does not depend on production and may run beside stage 4.
 ## Where it stands
 
 As of 2026-12-25. **No version is released yet.** Stock is finished and accepted. On ObjectStack 19.0.0
-a typed 1.05 is stored as 15 in a table of lines ([objectstack#45072](https://github.com/objectstack-ai/objectstack/pull/45072)), so a **preview**
-comes first, on the platform's own preview version, `next`, once that holds the repair. A stage that is being built has a
+a typed 1.05 is stored as 15 in a table of lines ([objectstack#45072](https://github.com/objectstack-ai/objectstack/pull/45072)), so the first
+version waits for the platform's next official one. A stage that is being built has a
 tracking issue, which lists its cards and shows which are open; today those are [stage 2's](https://github.com/objectstack-ai/hoterp/issues/62),
 [equipment's](https://github.com/objectstack-ai/hoterp/issues/87), [production's](https://github.com/objectstack-ai/hoterp/issues/86),
-[quality's](https://github.com/objectstack-ai/hoterp/issues/236) and [stage 3's](https://github.com/objectstack-ai/hoterp/issues/108).
+[quality's](https://github.com/objectstack-ai/hoterp/issues/236), [stage 3's](https://github.com/objectstack-ai/hoterp/issues/108) and
+[stage 5's](https://github.com/objectstack-ai/hoterp/issues/283).
 
 | Stage | In short | State |
 |---|---|---|
 | 0 Foundation | done | done |
 | 1 Stock | accepted | accepted on 2026-12-24 as 0.2.0, see its [acceptance](stages/01/acceptance.md); not published, for the reason above |
 | 2 Purchasing and sales | being built | design agreed by the product owner on 2026-12-23 ([design](stages/02/design.md)). On `main`: prices, orders, reservations, receipts, deliveries, returns, *Order* on what runs low, purchase requests, printed papers, the import of open orders, and a demo company that buys and sells. Missing: the acceptance |
-| 3 Receivables and payables | being built | design agreed by the product owner on 2026-12-24 ([design](stages/03/design.md)). The second calculations are done; its empty objects and the shared texts for tax are the first card in work, bills to customers come next |
-| 4 Production | being built | design agreed by the product owner on 2026-12-24 ([design](stages/04/design.md)). On `main`: bills of materials, work orders, issue and return of materials, reports. Following a batch and what is short are there too. Missing: the demo company's production, materials reserved for work orders, *Make*, the cost of what is made, and the acceptance |
-| 5 Planning and subcontracting | designed | design agreed by the product owner on 2026-12-24 ([design](stages/05/design.md)); its code starts after the orders of stage 2 and the production of stage 4 |
-| 6 Quality and equipment | being built | both designs agreed by the product owner on 2026-12-24. [Equipment](stages/06-equipment/design.md): on `main` are machines, plans by date, jobs, standstills, spare parts and notices; that part is [accepted](stages/06-equipment/acceptance.md), except for one check that is repeated on the platform's preview version; missing is maintenance by meter. [Quality](stages/06-quality/design.md): its empty objects are being built, then goods, then the workshop |
+| 3 Receivables and payables | being built | design agreed by the product owner on 2026-12-24 ([design](stages/03/design.md)). The second calculations are done. Its ground, tax on orders and bills to customers are written and about to be merged; payments, credits, bills from suppliers and the ground of costs are being written. Missing: costs and margin, statements, the export |
+| 4 Production | being built | design agreed by the product owner on 2026-12-24 ([design](stages/04/design.md)). On `main`: bills of materials, work orders, issue and return of materials, reports. Following a batch and what is short are there too. The demo company makes its furniture. Materials are reserved for work orders. About to be merged: *Make* for what is missing. Missing: the cost of what is made, and the acceptance |
+| 5 Planning and subcontracting | being built | design agreed by the product owner on 2026-12-24 ([design](stages/05/design.md)). On `main`: the calculation of a plan and the job that runs it, not yet joined. Being written: joining them, reserving by date, the ground of work done outside |
+| 6 Quality and equipment | being built | both designs agreed by the product owner on 2026-12-24. [Equipment](stages/06-equipment/design.md): on `main` are machines, plans by date, jobs, standstills, spare parts and notices; that part is [accepted](stages/06-equipment/acceptance.md), except for one check that is repeated on `next`; maintenance by meter is on `main` too and not accepted yet. [Quality](stages/06-quality/design.md): on `main` are plans, inspections of what comes in and is made, goods that are held until it is decided about them, and blocked batches. Being written: how good a supplier is, notices, prints, and the ground of inspections in the workshop |
 
 The website shows the column *In short*.
 
 A stage may be designed while an earlier one is still being built. Its code may be written while the stage before it is being accepted, and
 is merged once that one is released, so that no full version holds half of the next stage.
 
-**The first version is a preview, built on the platform's `next` and named a preview; HotERP moves to the official version, 19.1.0, afterwards**
-(product owner's decision, 2026-12-24: 「先用 next 发预览版」).
+**HotERP is tested on the platform's preview version, `next`, and its first version is built on the platform's next official one** (product
+owner's decision, 2026-12-25). That one has no date yet, so no work waits for it: every stage is built and accepted on `next`. There is no
+preview of HotERP.
 
-How it is done is not part of that decision. Its number is `0.3.0-preview.1`, and it is for trying. It comes when `main` runs on a `next` with
-the repair, every check of CI is green there, and 1.05, 0.05 and 10.005, typed key by key into the lines of a movement and of a count, are read
-back unchanged. It is made from `main`, so it holds the orders, the production and the maintenance that are merged by then; its page names what of them is not
-accepted yet. The first full version, 0.3.0, is built on an official version of the platform and holds stock and the orders, both accepted there.
+**The code moves to TypeScript functions first** ([#338](https://github.com/objectstack-ai/hoterp/issues/338)). On 19.0.0 the text of an
+action or a hook had to be written as a string; `next` takes exported functions, which are checked, shared and tested like any other code. The
+product owner decided on 2026-12-25 to convert what is there now, area by area, and not after the release. No rule and no result changes.
 
-Production and equipment came to `main` before the orders are accepted, because only previews are made from it now. What the first full version
-says of the parts that are not accepted by then is decided with its release.
+What has to pass on `next` before the first version is the building session's list, not part of these decisions:
+
+1. `main` runs on it, and every check of CI is green.
+2. 1.05, 0.05, 10.005 and 100.007, typed key by key into the lines of a movement, a count and an order, are read back unchanged.
+3. An update from 19.0.0 changes no row.
+4. When very many people post at once, all are answered. The version of `next` in use now can stand still for up to a minute then; no number
+   was wrong afterwards. The platform has repaired it ([objectstack#45454](https://github.com/objectstack-ai/objectstack/issues/45454)); it is
+   measured again on a `next` that has the repair.
+5. Purchasing and sales are accepted on a clean installation, and what is left of the acceptance of equipment is done.
+6. After the conversion the full run, 4 and the acceptances are repeated, because the code that answers is another one.
+7. All checks of HotERP pass on the very commit of the platform that is to be published, because it holds changes that `next` does not.
+
+The first version is 0.3.0. It holds at least stock and the orders, and every later part that is accepted by then. On the official version the
+installation with Docker, the update and a short round of the rest are repeated before it.
 
 ## Whose design each stage follows
 

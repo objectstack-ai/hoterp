@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { onThisMachine } from '../kit/in-time';
 import { PurchasingHome } from '../../src/dashboards/purchasing-home.dashboard';
 import { SalesHome } from '../../src/dashboards/sales-home.dashboard';
 import { PurchaseOrderLineViews } from '../../src/views/purchase-order-line.view';
@@ -107,7 +108,7 @@ describe('The lists with 100,000 lines of sales orders and as many of purchase o
     const answer = await room.call(by, method, path, body);
     const took = performance.now() - start;
     expect(answer).toMatchObject({ ok: true });
-    expect(took).toBeLessThan(LIMIT);
+    expect(took).toBeLessThan(onThisMachine(LIMIT));
     return answer.data;
   };
   const VIEWS = { erp_sales_order_line: SalesOrderLineViews, erp_purchase_order_line: PurchaseOrderLineViews };

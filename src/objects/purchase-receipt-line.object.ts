@@ -1,3 +1,4 @@
+import { F } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 import { lineValidations, movedLine, movedLineGroups } from './order-lines.js';
 import { holdOfLine } from './quality-fields.js';
@@ -10,9 +11,11 @@ export const PurchaseReceiptLine = ObjectSchema.create({
   icon: 'list',
   sharingModel: 'controlled_by_parent',
   ownership: 'none',
+  nameField: 'name',
   highlightFields: ['line_number', 'item', 'batch', 'quantity', 'unit', 'order_line'],
   fieldGroups: movedLineGroups('purchase_receipt'),
   fields: {
+    name: { type: 'formula', label: 'Name', returnType: 'text', expression: F`record.purchase_receipt.receipt_number + ' · ' + string(record.line_number)` },
     purchase_receipt: {
       type: 'master_detail',
       label: 'Receipt',
@@ -23,7 +26,7 @@ export const PurchaseReceiptLine = ObjectSchema.create({
       // `autofill: false`: only the unit comes from the order line, as the field declares it. The grid would copy the quantity too, and what has
       // come or gone out is typed.
     },
-    ...movedLine('erp_purchase_order_line', 'erp_purchase_receipt_line'),
+    ...movedLine('erp_purchase_order_line', 'erp_purchase_receipt_line', { field: 'supplier', from: 'purchase_receipt.supplier' }),
     hold: holdOfLine,
   },
   validations: lineValidations,

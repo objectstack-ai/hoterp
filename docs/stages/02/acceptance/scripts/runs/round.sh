@@ -1,0 +1,6 @@
+#!/bin/bash
+# round.sh <rep|fin|old> <tag> : one heavy round on a fresh installation of that build, stopped after 350 s
+[ "$2" = m4 ] && exit; cd /home/user/acc; mine(){ for p in $(pgrep -f "$1"); do case $(readlink /proc/$p/cwd) in /home/user/acc*|/mnt/project-files/hoterp/acceptance-2a*) kill $p;; esac; done; }; export EXTRA=OS_AUTH_RATE_LIMIT_MAX=1000; P=8130; for p in 8130 8131 8132; do mine "start --port $p\$"; done; mine "s2/wrap.mjs"; sleep 2
+F=fresh-$1.sh; [ $1 = fin ] && F=fresh.sh; ./$F r_$2 $P; rm -f out/tokens-r_$2.json out/req-$2.txt out/z-$2-*; node setup-s2.mjs http://localhost:$P r_$2 | tail -2; (cd s2; O=http://localhost:$P DB=r_$2 node -e "import('./or.mjs').then(()=>import('./st.mjs')).then(()=>{console.log('signed in');process.exit(0)})"); sleep 5; date -u +"%T round $2 on $1 begins" | tee -a rounds/log.txt
+cp out/serve-$P.log rounds/serve-$2-start.log; same=/mnt/project-files/hoterp/acceptance-2a/timeouts/same.sh; bash $same $P r_$2 $2 & sleep 350; mine "s2/e1.mjs|e1.mjs|e2.mjs|e3.mjs|own.mjs"; cp out/serve-$P.log rounds/serve-$2.log; date -u +"%T round $2 stopped" >> rounds/log.txt
+psql -h localhost -p 5433 -U postgres r_$2 -Atc "select 1" >/dev/null && node s2/inv.mjs r_$2 > rounds/inv-$2.txt 2>&1; mine "start --port $P\$"

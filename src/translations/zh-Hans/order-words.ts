@@ -25,6 +25,8 @@ export const orderLine = ({ moved, open, replace, movedHelp }: { moved: string; 
   warehouse: { label: '仓库', help: '留空时使用订单的仓库。服务没有仓库。' },
   confirmed: { label: '已确认' },
   unit_changed: { label: '单位已改' },
+  search_text: { label: '搜索文字' },
+  reopened: { label: '已重新打开' },
   price: { label: '价格', help: '本行一个单位的不含税价格，按订单币种。' },
   discount: { label: '折扣' },
   delivered_at_price: { label: `按此价格${moved}`, help: `新的价格或折扣也适用于${moved}但还没有开账单的数量。` },
@@ -60,6 +62,7 @@ export const orderFields = {
   note: { label: '备注' },
   total: { label: '合计', help: '不含税。' },
   last_line_number: { label: '最后行号' },
+  held_by_line: { label: '明细行占用中' },
   today: { label: '今天' },
 } satisfies Fields;
 
@@ -107,7 +110,7 @@ export const RESERVED_BEYOND_STOCK = {
   description: '列出预留数量超过可用库存的地方，以及是哪些订单预留的。',
   resultDialog: {
     title: '超额预留',
-    description: '列出预留数量超过可用数量的物料。请决定让哪张订单等待，并在该订单上点“释放预留”。没有数据时，表示所有预留都有足够的库存。',
+    description: '列出预留数量超过可用数量的物料。请决定让哪张订单等待，并在销售订单上点“释放预留”，或在生产工单上点“释放用料”。没有数据时，表示所有预留都有足够的库存。',
     acknowledge: '关闭',
     columns: { beyond: { item: '物料', warehouse: '仓库', usable: '可用数量', reserved: '已预留', orders: '订单' } },
   },

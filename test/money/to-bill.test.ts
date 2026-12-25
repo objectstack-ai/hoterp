@@ -1,16 +1,18 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { goods } from '../orders/goods/acts';
+import { returning } from '../orders/returns/acts';
 import { UNITS } from '../fixtures/stock-company';
 import { openAccountsOffice, type AccountsOffice } from './accounts-office';
 
 /** What is to bill of goods, in the lists that Accounts bills from: rules 51 and 72 of docs/stages/03/design.md. */
 describe('To bill', () => {
   let office: AccountsOffice;
-  let acts: ReturnType<typeof goods>;
+  let acts: ReturnType<typeof goods> & ReturnType<typeof returning>;
   beforeAll(async () => {
     process.env.OS_AUTOMATION_SCHEDULED_WORK_ENABLED = 'true'; // without it no job runs; the deployment files set it
     office = await openAccountsOffice();
-    acts = goods(office);
+    const moving = goods(office);
+    acts = { ...moving, ...returning({ ...office, ...moving }) };
   });
   afterAll(() => office?.close());
   beforeEach(() => office.empty());
@@ -60,6 +62,41 @@ describe('To bill', () => {
     });
   });
 
+  describe('goods that are billed and come back', () => {
+    const credit = async (object: string, order: string) => (await linesOf(object, order)).map((line) => [Number(line.to_bill_quantity), Number(line.to_credit_quantity)]);
+
+    // Rule 58: billed − net delivered − the smaller of to be replaced and open.
+    it('of a customer are to credit, but not while others are to take their place', async () => {
+      await acts.desks(50);
+      const { id, line } = await acts.sold(10);
+      const delivery = await acts.delivered({ with: 'NORTH', lines: [{ for: line, quantity: 10 }] });
+      expect(await credit('erp_sales_order_line', id)).toEqual([[10, 0]]);
+      await office.write('erp_sales_order_line', { id: line, billed_quantity: 10, to_bill_quantity: 0 }); // as Post of a bill leaves it
+      await acts.cameBack('sales', delivery, acts.some(delivery, 3, true));
+      expect(await credit('erp_sales_order_line', id)).toEqual([[0, 0]]); // 10 billed, 7 there, 3 on their way
+      await acts.cameBack('sales', delivery, acts.some(delivery, 2));
+      expect(await credit('erp_sales_order_line', id)).toEqual([[0, 2]]); // 10 billed, 5 there, 3 on their way
+      await acts.delivered({ with: 'NORTH', lines: [{ for: line, quantity: 1 }] });
+      expect(await credit('erp_sales_order_line', id)).toEqual([[0, 2]]); // 10 billed, 6 there, 2 on their way
+      expect(await office.press('erp_sales_order', 'erp_close_sales_order', id, 'sales')).toMatchObject({ ok: true });
+      expect(await credit('erp_sales_order_line', id)).toEqual([[0, 4]]); // nothing comes any more
+    });
+
+    // Rule 72: billed − net received − open.
+    it('to a supplier are to credit, but not while others are to come', async () => {
+      const { id, lines: [line] } = await office.draftOrder('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity: 8 }] });
+      expect(await office.press('erp_purchase_order', 'erp_confirm_purchase_order', id, 'purchasing')).toMatchObject({ ok: true });
+      const receipt = await acts.received({ with: 'MILL', lines: [{ for: line, quantity: 8 }] });
+      await office.write('erp_purchase_order_line', { id: line, billed_quantity: 8, to_bill_quantity: 0 });
+      await acts.cameBack('purchase', receipt, acts.some(receipt, 3, true));
+      expect(await credit('erp_purchase_order_line', id)).toEqual([[0, 0]]);
+      await acts.cameBack('purchase', receipt, acts.some(receipt, 1));
+      expect(await credit('erp_purchase_order_line', id)).toEqual([[0, 1]]);
+      expect(await office.press('erp_purchase_order', 'erp_close_purchase_order', id, 'purchasing')).toMatchObject({ ok: true });
+      expect(await credit('erp_purchase_order_line', id)).toEqual([[0, 4]]);
+    });
+  });
+
   describe('goods that moved before there were bills', () => {
     /** As the upgrade leaves a line: the new columns are empty. */
     const asBefore = (object: string, ids: string[]) =>
@@ -95,11 +132,48 @@ describe('To bill', () => {
       expect(await toBill('erp_sales_order_line', order.id)).toEqual([6, 5]);
     });
 
-    it('keep what somebody else has written meanwhile', async () => {
-      const sold = await office.receive('MAIN', [{ item: 'DESK', quantity: 9 }], { supplier: office.idOf('MILL') });
-      await engine().update('erp_stock_movement_line', { id: sold.lines[0], billed_quantity: 2, to_bill_quantity: 7 }, { context: { isSystem: true } });
+    it('are to bill less what came back, whether others took its place or not', async () => {
+      await acts.desks(50);
+      const orders = [await acts.sold(10), await acts.sold(10), await acts.sold(10)];
+      const deliveries = [];
+      for (const { line } of orders) deliveries.push(await acts.delivered({ with: 'NORTH', lines: [{ for: line, quantity: 10 }] }));
+      await acts.cameBack('sales', deliveries[0], acts.some(deliveries[0], 3));
+      await acts.cameBack('sales', deliveries[1], acts.some(deliveries[1], 4, true));
+      await acts.cameBack('sales', deliveries[2]);
+      const purchase = await office.draftOrder('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity: 8 }] });
+      expect(await office.press('erp_purchase_order', 'erp_confirm_purchase_order', purchase.id, 'purchasing')).toMatchObject({ ok: true });
+      const receipt = await acts.received({ with: 'MILL', lines: [{ for: purchase.lines[0], quantity: 8 }] });
+      await acts.cameBack('purchase', receipt, acts.some(receipt, 3));
+      await asBefore('erp_sales_order_line', orders.map(({ line }) => line));
+      await asBefore('erp_purchase_order_line', purchase.lines);
+
       await job();
-      expect(await linesOf('erp_stock_movement_line', sold.id)).toMatchObject([{ billed_quantity: 2, to_bill_quantity: 7 }]);
+      const after = async (object: string, id: string) => (await linesOf(object, id)).map((line) => [line.to_bill_quantity, line.to_credit_quantity, line.billed_quantity].map(Number));
+      expect(await Promise.all(orders.map(({ id }) => after('erp_sales_order_line', id)))).toEqual([[[7, 0, 0]], [[6, 0, 0]], [[0, 0, 0]]]);
+      expect(await after('erp_purchase_order_line', purchase.id)).toEqual([[5, 0, 0]]);
+    });
+
+    it('keep what stands there already, and what somebody writes while the job is at work', async () => {
+      const receive = async () => (await office.receive('MAIN', [{ item: 'DESK', quantity: 9 }], { supplier: office.idOf('MILL') })).lines[0];
+      const [filled, empty] = [await receive(), await receive()];
+      // No bill leaves these two numbers. They are others than the job would work out, so that a line it writes again is seen.
+      const written = { billed_quantity: 2, to_bill_quantity: 4 };
+      await office.write('erp_stock_movement_line', { id: filled, ...written });
+      await asBefore('erp_stock_movement_line', [empty]);
+      // The job has read the empty line by the time it writes the first one.
+      const data = engine();
+      const write = data.update.bind(data);
+      let raced = 0;
+      const update = vi.spyOn(data, 'update').mockImplementation(async (...change: any[]) => {
+        if (change[0] === 'erp_stock_movement_line' && !raced++) await write('erp_stock_movement_line', { id: empty, ...written }, { context: { isSystem: true } });
+        return write(...change);
+      });
+      await job().finally(() => update.mockRestore());
+      expect(raced).toBe(1);
+      for (const id of [filled, empty]) {
+        const [line] = await office.rows('erp_stock_movement_line', { id });
+        expect([line.billed_quantity, line.to_bill_quantity].map(Number)).toEqual([2, 4]);
+      }
     });
   });
 });

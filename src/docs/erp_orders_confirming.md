@@ -1,7 +1,7 @@
 ---
 title: Sales and Purchase Orders
 description: Entering, confirming, changing, closing and cancelling an order.
-order: 2
+order: 3
 ---
 
 # Sales and Purchase Orders
@@ -25,6 +25,10 @@ keeps the sales orders and Purchasing the purchase orders.
 3. Choose the **Warehouse** that the goods leave or come to. A line can name another one. A service has none.
 4. Press **Add line** for each item, and enter the quantity. The **Unit** is the item's base unit unless you choose another one of its units.
 5. Press **Create**. The draft gets its number.
+
+**Bought for a customer.** On a line of a purchase order, **For Sales Order Line** names the order that the goods are for: what comes in is reserved for it.
+Type a part of the number of the sales order, or of the code or the name of the item. The list has the lines of confirmed orders that something is still open
+on, with the customer and the item. Choose one with the same item.
 
 What a line costs is explained in [What an Order Line Costs](./erp_orders_prices.md).
 

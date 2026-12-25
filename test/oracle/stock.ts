@@ -245,6 +245,8 @@ export interface BillingSide {
   toCredit: (goods: Goods) => bigint;
   /** Rule 40: the first day from `date` on with more *to credit* if this much of a delivery is taken back. */
   moreToCredit: (order: string, line: number, base: bigint, date: Day) => Day | undefined;
+  /** The first day from `date` on with something of the line on bills, less what was credited. */
+  billedFrom: (goods: Goods, date: Day) => Day | undefined;
   /** Whether a bill names the line. */
   names: (goods: Goods) => boolean;
   /** Rule 85: refuses to confirm a sales order. */
@@ -409,7 +411,7 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
   };
   /** And `bills.ts` here. */
   const billing: BillingSide = {
-    installed: false, billed: () => 0n, toCredit: () => 0n, moreToCredit: () => undefined, names: () => false, checkCredit: () => {}, confirmed: () => {}, onHold: () => false, totalWithTax: () => 0n,
+    installed: false, billed: () => 0n, toCredit: () => 0n, moreToCredit: () => undefined, billedFrom: () => undefined, names: () => false, checkCredit: () => {}, confirmed: () => {}, onHold: () => false, totalWithTax: () => 0n,
   };
   const accountsClosings: Day[] = [];
   const accountsClosedThrough = () => accountsClosings.at(-1) ?? '';
@@ -761,6 +763,9 @@ export function createStock({ timeZone = 'UTC', now = Date.now }: ModelOptions =
     if (original.status === 'reversed') refuse(8, `${id} is already reversed`);
     if (original.status === 'reversal') refuse(18, `${id} is itself a reversal`);
     if (original.lines.some(({ line }) => billing.billed({ movement: id, line }) > 0n)) refuse(59, `${id} is billed: reverse the bill first`);
+    // Rule 52 holds a sale to its bills by the day, also to one that has been reversed since. A supplier may bill ahead (rule 70).
+    const billedOn = original.reason === 'sale' ? original.lines.flatMap(({ line }) => billing.billedFrom({ movement: id, line }, date) ?? []).sort()[0] : undefined;
+    if (billedOn !== undefined) refuse(59, `${id} was billed on ${billedOn}: it is reversed from the day on which the bill was`, { day: billedOn });
     const changes = mirror(id, original.date, date);
     const step = quality.reversing(id);
     const postedAt = write(as, changes, orders.protect, step.kept);

@@ -1,0 +1,62 @@
+######## the README's table, person by person
+orders ["purchase cancelled nothing 1","purchase closed nothing 1","purchase confirmed all 9","purchase confirmed nothing 3","purchase draft nothing 1","sales cancelled nothing 1","sales closed nothing 1","sales closed partly 1","sales confirmed all 8","sales confirmed nothing 8","sales confirmed partly 2","sales draft nothing 4"]
+Marcus posts SM-000045: Not enough DSK-120 in WORKSHOP: 2 asked, 1 on hand.
+Not enough CHR-OAK in WORKSHOP: 10 asked, 6 on hand.
+Nothing was posted.
+SM-000044: done {}
+SM-000045 again: done {}
+Owen confirms SO-000016: done {"success":true}
+Owen confirms SO-000017: done {"success":true}
+Owen confirms SO-000024: done {"success":true}
+Owen confirms SO-000025: done {"success":true}
+late lines to deliver 2 | late to receive 1
+Greta confirms PO-000013: done {"success":true}
+Receive: done {"id":"7Z67LwNxQmUTVxMJ","drafts":"PR-000013"}
+Greta posts it: Action 'erp_post_receipt' on 'erp_purchase_receipt' requires capability [erp_post_movement] — caller is missing [erp_post_movement]
+Marcus posts it: Line 1: OIL-NAT is kept in batches. Choose the batch.
+######## what they see
+== owen /_console/apps/com.objectstack.workbench/component/workbench/home
+Good morning, Owen Castellano. | Nothing is waiting for you today | HotERP | All apps | Today | Awaiting approval | View all | Nothing waiting for your approval | My tasks | View all | Nothing on your list yet. Add your first task below. | Add a task | Notifications | View all | No unread notifications | Activity feed | Greta Lindholm Created Purchase Receipt "PR-000013" | 23 seconds ago · Purchase Receipt | Greta Lindholm PO-000013 · Revision: 0 → 1; First Confirmed: Empty → Dec 25, 2026 10:28 am; Deliver To: Empty → Main Warehouse, 14 Maple Lane, Millbrook, VT 05999, US | 23 seconds ago · Purchase Order | Greta Lindholm PO-000013 · 1 · Supplier: Empty → Hartmann Holzöle; Base Units per Unit: Empty → 20; In Base Units: Empty → 40; Confirmed: No → Yes; Ordered: 0 → 40; Open: 0 → 40 | 23 seconds ago · Purchase Order Line | Greta Lindholm PO-000013 · Status: Draft → Confirmed | 23 seconds ago · Purchase Order | Owen Castellano SO-000025 · Revision: 0 → 1; First Confirmed: Empty → Dec 25, 2026 10:28 am | 24 seconds ago · Sales Order | View all activity | Work here from your AI assistant | You can look up and change your records from Claude, Doubao and similar AI assistants. Each one acts as you, with your own permissions. | Connect an AI Assistant
+erp_sales_order: Sales Orders | Comments | All Sales Orders | 25 | View settings | Import / Export | New Sales Order | Sorted by Number | Filter | Number | Customer | Status | Delivered | Order Date | Their Order Number | Warehouse | Reserve Stock | Total | SO-000025 | Birch &
+erp_purchase_order: Purchase Orders | Comments | All Purchase Orders | 15 | View settings | Sorted by Number | Filter | Number | Supplier | Status | Received | Order Date | Warehouse | Total | PO-000015 | Ostwick Adhesives | Confirmed | Nothing | Dec 19 | Main Warehouse | — | PO-
+erp_delivery: Deliveries | Comments | All Deliveries | 16 | View settings | Import | New Delivery | Sorted by Number | Filter | Number | Customer | Kind | Status | Date | Warehouse | Reverses | DL-000016 | Birch & Bloom Interiors | Return | Posted | Dec 21 | Returns | — | D
+erp_purchase_receipt: Purchase Receipts | Comments | All Receipts | 13 | View settings | Sorted by Number | Filter | Number | Supplier | Kind | Status | Date | Warehouse | Their Document Number | Reverses | PR-000013 | Hartmann Holzöle | Receipt | Draft | Dec 25 | Main Warehouse |
+erp_stock_balance: On Hand | On Hand | 35 | View settings | Item | Warehouse | Sorted by Item Code | On Hand: Does not equal 0 | Filter | Item | Item Code | Warehouse | On Hand | Batch | Expires On | Birch Plywood 12 mm | BRD-BIR-12 | Main Warehouse | 47 piece | — | — | White MD
+== marcus /_console/apps/com.objectstack.workbench/component/workbench/home
+Good morning, Marcus Reyes. | Nothing is waiting for you today | HotERP | All apps | Today | Awaiting approval | View all | Nothing waiting for your approval | My tasks | View all | Nothing on your list yet. Add your first task below. | Add a task | Notifications | View all | No unread notifications | Activity feed | Greta Lindholm Created Purchase Receipt "PR-000013" | 47 seconds ago · Purchase Receipt | Greta Lindholm PO-000013 · Revision: 0 → 1; First Confirmed: Empty → Dec 25, 2026 10:28 am; Deliver To: Empty → Main Warehouse, 14 Maple Lane, Millbrook, VT 05999, US | 47 seconds ago · Purchase Order | Greta Lindholm PO-000013 · 1 · Supplier: Empty → Hartmann Holzöle; Base Units per Unit: Empty → 20; In Base Units: Empty → 40; Confirmed: No → Yes; Ordered: 0 → 40; Open: 0 → 40 | 47 seconds ago · Purchase Order Line | Greta Lindholm PO-000013 · Status: Draft → Confirmed | 47 seconds ago · Purchase Order | Owen Castellano SO-000025 · Revision: 0 → 1; First Confirmed: Empty → Dec 25, 2026 10:28 am | 48 seconds ago · Sales Order | View all activity | Work here from your AI assistant | You can look up and change your records from Claude, Doubao and similar AI assistants. Each one acts as you, with your own permissions. | Connect an AI Assistant
+erp_sales_order: Sales Orders | Comments | All Sales Orders | 25 | View settings | Sorted by Number | Filter | Number | Customer | Status | Delivered | Order Date | Their Order Number | Warehouse | Reserve Stock | Total | SO-000025 | Birch & Bloom Interiors | Confirmed | Nothi
+erp_purchase_order: Purchase Orders | Comments | All Purchase Orders | 15 | View settings | Sorted by Number | Filter | Number | Supplier | Status | Received | Order Date | Warehouse | Total | PO-000015 | Ostwick Adhesives | Confirmed | Nothing | Dec 19 | Main Warehouse | — | PO-
+erp_delivery: Deliveries | Comments | All Deliveries | 16 | View settings | Import | New Delivery | Sorted by Number | Filter | Number | Customer | Kind | Status | Date | Warehouse | Reverses | DL-000016 | Birch & Bloom Interiors | Return | Posted | Dec 21 | Returns | — | D
+erp_purchase_receipt: Purchase Receipts | Comments | All Receipts | 13 | View settings | Import | New Purchase Receipt | Sorted by Number | Filter | Number | Supplier | Kind | Status | Date | Warehouse | Their Document Number | Reverses | PR-000013 | Hartmann Holzöle | Receipt | Dr
+erp_stock_balance: On Hand | On Hand | 35 | View settings | Item | Warehouse | Sorted by Item Code | On Hand: Does not equal 0 | Filter | Item | Item Code | Warehouse | On Hand | Batch | Expires On | Birch Plywood 12 mm | BRD-BIR-12 | Main Warehouse | 47 piece | — | — | White MD
+== greta /_console/apps/com.objectstack.workbench/component/workbench/home
+Good morning, Greta Lindholm. | Nothing is waiting for you today | HotERP | All apps | Today | Awaiting approval | View all | Nothing waiting for your approval | My tasks | View all | Nothing on your list yet. Add your first task below. | Add a task | Notifications | View all | No unread notifications | Activity feed | Greta Lindholm Created Purchase Receipt "PR-000013" | 1 minute ago · Purchase Receipt | Greta Lindholm PO-000013 · Revision: 0 → 1; First Confirmed: Empty → Dec 25, 2026 10:28 am; Deliver To: Empty → Main Warehouse, 14 Maple Lane, Millbrook, VT 05999, US | 1 minute ago · Purchase Order | Greta Lindholm PO-000013 · 1 · Supplier: Empty → Hartmann Holzöle; Base Units per Unit: Empty → 20; In Base Units: Empty → 40; Confirmed: No → Yes; Ordered: 0 → 40; Open: 0 → 40 | 1 minute ago · Purchase Order Line | Greta Lindholm PO-000013 · Status: Draft → Confirmed | 1 minute ago · Purchase Order | Owen Castellano SO-000025 · Revision: 0 → 1; First Confirmed: Empty → Dec 25, 2026 10:28 am | 1 minute ago · Sales Order | View all activity | Work here from your AI assistant | You can look up and change your records from Claude, Doubao and similar AI assistants. Each one acts as you, with your own permissions. | Connect an AI Assistant
+erp_sales_order: Sales Orders | Comments | All Sales Orders | 25 | View settings | Sorted by Number | Filter | Number | Customer | Status | Delivered | Order Date | Their Order Number | Warehouse | Reserve Stock | Total | SO-000025 | Birch & Bloom Interiors | Confirmed | Nothi
+erp_purchase_order: Purchase Orders | Comments | All Purchase Orders | 15 | View settings | Import / Export | New Purchase Order | Sorted by Number | Filter | Number | Supplier | Status | Received | Order Date | Warehouse | Total | PO-000015 | Ostwick Adhesives | Confirmed | Noth
+erp_delivery: Deliveries | Comments | All Deliveries | 16 | View settings | Sorted by Number | Filter | Number | Customer | Kind | Status | Date | Warehouse | Reverses | DL-000016 | Birch & Bloom Interiors | Return | Posted | Dec 21 | Returns | — | DL-000015 | Birch & Bloom
+erp_purchase_receipt: Purchase Receipts | Comments | All Receipts | 13 | View settings | Import | New Purchase Receipt | Sorted by Number | Filter | Number | Supplier | Kind | Status | Date | Warehouse | Their Document Number | Reverses | PR-000013 | Hartmann Holzöle | Receipt | Dr
+erp_stock_balance: On Hand | On Hand | 35 | View settings | Item | Warehouse | Sorted by Item Code | On Hand: Does not equal 0 | Filter | Item | Item Code | Warehouse | On Hand | Batch | Expires On | Birch Plywood 12 mm | BRD-BIR-12 | Main Warehouse | 47 piece | — | — | White MD
+######## numbers at the end
+demo3 items 37 | on hand rows 42 | ledger rows 321 | sales orders 25 lines 49 | purchase orders 15 lines 25 | posted deliveries and returns 14 receipts 10
+  ok   on hand = sum of the ledger, for each item, warehouse and batch
+  ok   nothing on hand below zero
+  ok   of an item with batches the row without batch is zero
+  ok   sales: delivered, returned and to be replaced of every line follow from the documents in force
+  ok   sales: open = ordered − delivered + to be replaced on live orders, zero on others
+  ok   sales: progress follows from the lines
+  ok   sales: to be replaced ≤ returned ≤ delivered
+  ok   sales: no document in force names an order that is cancelled or was never confirmed
+  ok   sales: every posted line has its ledger rows, services have none
+  ok   sales: total = sum of the amounts
+  ok   sales: not more than ordered and the percentage of today (a percentage lowered later may show here)
+  ok   purchase: delivered, returned and to be replaced of every line follow from the documents in force
+  ok   purchase: open = ordered − delivered + to be replaced on live orders, zero on others
+  ok   purchase: progress follows from the lines
+  ok   purchase: to be replaced ≤ returned ≤ delivered
+  ok   purchase: no document in force names an order that is cancelled or was never confirmed
+  ok   purchase: every posted line has its ledger rows, services have none
+  ok   purchase: total = sum of the amounts
+  ok   purchase: not more than ordered and the percentage of today (a percentage lowered later may show here)
+  ok   reserved is between zero and open, and zero on an order that is not live
+  more reserved than can be used: GLU-WOOD @ WORKSHOP 24.5 of 24
+0 differences

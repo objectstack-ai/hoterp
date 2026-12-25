@@ -126,6 +126,7 @@ export interface MoneyTools {
 
 type Item = ReturnType<Model['money']['items']>[number];
 const SIDES: Side[] = ['sales', 'purchase'];
+const OFFICE = { sales: 'sales', purchase: 'purchasing' } as const;
 const isAbove = (value: string) => !value.startsWith('-') && value !== '0';
 const size = (value: string) => value.replace('-', '');
 
@@ -274,6 +275,31 @@ export function moneyTellers({ model, tell, between, chance, pick, slip, on, doe
     const answer = tell({ do: 'bill', side, what: chosen, as: newId('N'), by: accountant() });
     for (const id of (answer.ok && answer.made) || []) finish(id);
   };
+  /** An order is reopened and changed, and closed instead of confirmed: what was typed counts for nothing (rule 32). Then it is billed. */
+  const tellChangedAndClosed = () => {
+    const side = pick(sides);
+    const ready = orders(side).filter(({ id, status, lines }) => (status === 'confirmed' || status === 'closed') && lines.some(({ line }) => money.toBill({ order: id, line }) !== '0'));
+    if (ready.length === 0) return;
+    const { id, kind, partner, date, lines } = pick(ready);
+    if (!tell({ do: 'reopen', order: id, by: OFFICE[side] }).ok) return;
+    const wanted = pick(lines.filter(({ line }) => money.toBill({ order: id, line }) !== '0'));
+    const price = decimal(between(1, 9_999_999), 5);
+    const change = pick([
+      { quantity: String(Math.floor(Number(wanted.quantity)) + between(1, 20)) },
+      { price },
+      { discount: String(between(1, 60)) },
+      { taxRate: pick(['VAT', 'DUTY'].filter((rate) => rate !== wanted.taxRate)) },
+      { unit: model.item(wanted.item).unit, quantity: wanted.ordered, price },
+      { quantity: String(between(0, Math.floor(Number(wanted.quantity)))), price, discount: '5' },
+    ]);
+    const again = lines.map(({ line, item, quantity, unit, warehouse, discount, due, for: link }) => ({
+      line, item, quantity, unit, discount, warehouse: warehouse ?? undefined, due: due ?? undefined, for: link ?? undefined, ...(line === wanted.line ? change : {}),
+    }));
+    tell({ do: 'save order', order: { id, kind, partner, date, lines: again }, by: OFFICE[side] });
+    if (!tell({ do: 'close order', order: id, by: OFFICE[side] }).ok) return;
+    const answer = tell({ do: 'bill', side, what: [id], as: newId('N'), by: accountant() });
+    for (const made of (answer.ok && answer.made) || []) finish(made);
+  };
   /** A supplier who sends the bill before the goods, or a bill for no goods at all. */
   const tellByHand = () => {
     const side = pick(sides);
@@ -290,6 +316,8 @@ export function moneyTellers({ model, tell, between, chance, pick, slip, on, doe
     if (givePrices(again)) tell({ do: 'save money bill', bill: again, by });
     if (side === 'purchase' && !savePaper(id)) return;
     postIt(id);
+    // The goods are billed, so the order cannot just be called off.
+    if (order && slip(0.2)) tell({ do: 'cancel', order: order.id, by: OFFICE[side] });
   };
 
   // ---- Credits ----
@@ -497,7 +525,7 @@ export function moneyTellers({ model, tell, between, chance, pick, slip, on, doe
   };
 
   return [
-    ...(sides.length > 0 ? [[14, tellBill], [4, tellByHand]] satisfies [number, () => void][] : []),
+    ...(sides.length > 0 ? [[14, tellBill], [4, tellByHand], [3, tellChangedAndClosed]] satisfies [number, () => void][] : []),
     ...(does('credits') ? [[6, tellCredit], [6, tellSentBack]] satisfies [number, () => void][] : []),
     ...(does('payments') ? [[9, tellPayment], [3, tellDeposit]] satisfies [number, () => void][] : []),
     ...(does('matching') ? [[8, tellMatching], [1, tellDue]] satisfies [number, () => void][] : []),
