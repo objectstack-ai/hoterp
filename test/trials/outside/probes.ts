@@ -229,14 +229,6 @@ return ctx.api.transaction(async () => {
 }, { require: true });
 `;
 
-/** "An order that is made for the other one" of part 4B: such a report holds both work orders, by id. Its operation says which in its instructions: '<by id|own first> <the other>'. */
-const HOLDS_BOTH: [string, string] = [
-  `const plan = await planOf(entered, await takeWorkOrder(entered.work_order));`,
-  `const [how, other] = String((await Operation.findOne({ where: { id: entered.operation } })).instructions || '').split(' ');
-    if (other) for (const id of how === 'sorted' ? [entered.work_order, other].sort() : [entered.work_order, other]) await takeDocument('erp_work_order', id, 'released', 'released');
-    const plan = await planOf(entered, await takeWorkOrder(entered.work_order));`,
-];
-
 const CODES = [
   ...POSTING_REFUSALS, 'DOCUMENT_NOT_FOUND', 'DOCUMENT_BUSY', 'NOT_ALLOWED', 'WORK_ORDER_NOT_RELEASED', 'LINE_NOT_FOR_OPERATION', 'MORE_SENT_THAN_GIVEN', 'MORE_THAN_GIVEN',
   'MATERIALS_MISSING', 'NO_OUTSIDE_WORK_TO_ORDER',
@@ -244,19 +236,19 @@ const CODES = [
 const MORE_REFUSALS = refusals(...CODES);
 
 /** Replaces the texts that do nothing yet, and refuses to go on when one that has to be there is not: a card has written it meanwhile, and the probe is to go. */
-const changed = (body: Body, wanted: string[], ...more: [string, string][]) => {
+const changed = (body: Body, wanted: string[]) => {
   const texts: [string, string][] = [[ON_ORDER, ORDERED], [SENT, SENDS], [RECEIVED_PIECES, PIECES], [RECEIVED, RECEIVES]];
   let source = body.source;
-  for (const [text, by] of [...texts, ...more]) {
+  for (const [text, by] of texts) {
     const there = source.split(text).length - 1;
-    if (there !== (wanted.includes(text) || more.some(([other]) => other === text) ? 1 : 0)) throw new Error(`This probe has to be looked at, ${there} times: ${text.slice(0, 200)}`);
+    if (there !== (wanted.includes(text) ? 1 : 0)) throw new Error(`This probe has to be looked at, ${there} times: ${text.slice(0, 200)}`);
     source = source.replace(text, () => by);
   }
   return { ...body, source };
 };
 const PLACES: Record<string, (body: Body) => Body> = {
   erp_post_receipt: (body) => changed(body, [ON_ORDER, RECEIVED_PIECES, RECEIVED]),
-  erp_report_operation: (body) => changed(body, [SENT], HOLDS_BOTH),
+  erp_report_operation: (body) => changed(body, [SENT]),
   erp_reverse_production_report: (body) => changed(body, [SENT]),
   erp_post_material_issue: (body) => changed(body, [SENT]),
   ...Object.fromEntries(['confirm', 'reopen', 'close', 'cancel'].map((button) => [`erp_${button}_purchase_order`, (body: Body) => changed(body, [ON_ORDER])])),

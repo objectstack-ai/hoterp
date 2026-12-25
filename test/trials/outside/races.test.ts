@@ -55,28 +55,34 @@ describe('outside work with several people at once', () => {
     return Object.fromEntries(['on_order', 'sent', 'good', 'ready', 'left_to_do'].map((name) => [name, Number(step[`${name}_quantity`] ?? 0)]));
   };
 
-  for (const [how, title] of [['sorted', 'by id'], ['own', 'its own order first (to see that the trial would notice)']])
-    it(`Order Outside Work beside reports of an order that is made for the other one, which hold both work orders ${title}`, () =>
-      rounds(20, async (round) => {
-        const [first, second] = [await room.draftWorkOrder({ product: 'FRAME', quantity: 20 }), await room.draftWorkOrder({ product: 'FRAME', quantity: 20 })];
-        const [mine, other] = round % 2 ? [first, second] : [second, first];
-        await room.good(room.change(mine.id, 10, { instructions: `${how} ${other.id}` }));
-        for (const { id } of [first, second]) await room.good(room.release(id));
-        const coats = [(await room.operation(second.id, 20)).id, (await room.operation(first.id, 20)).id];
-        const answers = await Promise.all([
-          jitter(40).then(() => room.pressTicked('erp_work_order_operation', 'erp_order_outside_work', coats, buyers[0])),
-          jitter(40).then(() => room.pressTicked('erp_work_order_operation', 'erp_order_outside_work', [...coats].reverse(), buyers[1])),
-          ...makers.slice(0, 3).map((maker) => jitter(40).then(() => room.report(mine.id, 10, 2, {}, maker))),
-        ]);
-        const failed = answers.filter(({ ok, code }) => !ok && code !== 'NO_OUTSIDE_WORK_TO_ORDER');
-        if (how === 'own') return failed.length ? 'somebody was thrown out' : 'all went through';
-        expect(failed, said(answers)).toEqual([]);
-        // One of the two who order gets all of it, and the other finds nothing left.
-        expect(outcomes(answers)).toEqual({ ok: 4, NO_OUTSIDE_WORK_TO_ORDER: 1 });
-        for (const coat of coats) expect((await room.rows('erp_purchase_order_line', { work_order_operation: coat })).map(({ quantity }) => Number(quantity))).toEqual([20]);
-        expect((await numbers(mine.id, 10)).good).toBe(6);
-        return 'one draft for both, and three reports';
-      }), 600_000);
+  it('Order Outside Work beside reports of an order that is made for the other one, which hold both work orders (rule 126)', () =>
+    rounds(20, async (round) => {
+      // The other one takes FRAME, and coats them again.
+      const wants = async () => {
+        const other = await room.draftWorkOrder({ product: 'FRAME', quantity: 20, bill: null });
+        const steps = { work_order: other.id, operation_number: 20, name: 'Coat', service: room.idOf('COATING'), supplier: room.idOf('Bright Coating') };
+        await room.create('production', 'erp_work_order_operation', steps);
+        const { id: material } = await room.create('production', 'erp_work_order_material', { work_order: other.id, item: room.idOf('FRAME'), base_quantity: 1, how_taken: 'by_hand' });
+        return { ...other, material: material as string };
+      };
+      // Its id is the lower one in half of the rounds, or about that: ids are not given in order.
+      const early = round % 2 ? await wants() : undefined;
+      const mine = await room.draftWorkOrder({ product: 'FRAME', quantity: 20 });
+      const other = early ?? (await wants());
+      await room.good(room.call('production', 'PATCH', `/data/erp_work_order/${mine.id}`, { work_order_material: other.material }));
+      for (const { id } of [mine, other]) await room.good(room.release(id));
+      const coats = [(await room.operation(mine.id, 20)).id, (await room.operation(other.id, 20)).id];
+      const answers = await Promise.all([
+        jitter(40).then(() => room.pressTicked('erp_work_order_operation', 'erp_order_outside_work', coats, buyers[0])),
+        jitter(40).then(() => room.pressTicked('erp_work_order_operation', 'erp_order_outside_work', [...coats].reverse(), buyers[1])),
+        ...makers.slice(0, 3).map((maker) => jitter(40).then(() => room.report(mine.id, 10, 2, {}, maker))),
+      ]);
+      // One of the two who order gets all of it, and the other finds nothing left.
+      expect(outcomes(answers), said(answers)).toEqual({ ok: 4, NO_OUTSIDE_WORK_TO_ORDER: 1 });
+      for (const coat of coats) expect((await room.rows('erp_purchase_order_line', { work_order_operation: coat })).map(({ quantity }) => Number(quantity))).toEqual([20]);
+      expect((await numbers(mine.id, 10)).good).toBe(6);
+      return 'one draft for both, and three reports';
+    }), 600_000);
 
   it('Close of a purchase order beside a receipt of it', () =>
     rounds(20, async () => {
