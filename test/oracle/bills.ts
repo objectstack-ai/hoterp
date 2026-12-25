@@ -166,6 +166,8 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
   };
   const postedOf = (goods: Extract<Goods, { movement: string }>) =>
     known(movementLine(goods).movement.postedLines?.find((one) => one.line === goods.line), say(goods));
+  /** An order line as it was last confirmed. That is what is billed, whatever has been typed on the order since (rule 32). */
+  const agreedOn = (goods: Extract<Goods, { order: string }>) => trade.asConfirmed(lineOf(goods));
   const itemOn = (goods: Goods) => ('order' in goods ? lineOf(goods).item : movementLine(goods).line.item);
   const partnerOn = (goods: Goods) => ('order' in goods ? orderOf(goods.order).partner : movementLine(goods).movement.partner);
   const isService = (item: string) => itemOf(item).kind === 'service';
@@ -216,7 +218,7 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
   // ---- Prices ----
 
   const perUnitOf = (item: string, unit: string) => (unit === itemOf(item).unit ? ONE : itemOf(item).units.get(unit) ?? null);
-  /** How much the unit of an order line holds. A reopened order may have a new unit on a line, which Confirm fixes later. */
+  /** How much the unit of an order line holds. A line that was never confirmed has only what its unit holds now. */
   const holdsOn = ({ item, unit, perUnit }: { item: string; unit: string; perUnit: bigint | null }) => perUnit ?? perUnitOf(item, unit)!;
   /** Rule 51: the order's price for the unit of the bill line. */
   const priceFrom = (goods: Goods, unit: string, { side, partner, currency }: Pick<StoredBill, 'side' | 'partner' | 'currency'>) => {
@@ -232,13 +234,13 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
       }
       return trade.findPrice({ kind: side, partner, currency, date }, { item, unit, perUnit: null });
     }
-    const line = lineOf(goods);
+    const line = agreedOn(goods);
     if (line.price === null || perUnit === null) return null;
     const ofOrder = holdsOn(line);
     return unit === line.unit && perUnit === ofOrder ? line.price : divide(line.price * perUnit, ofOrder);
   };
-  const discountFrom = (goods: Goods) => ('order' in goods ? lineOf(goods).discount : 0n);
-  const taxRateFrom = (goods: Goods, side: Side, partner: string) => ('order' in goods ? lineOf(goods).taxRate : trade.findTaxRate(side, partner, itemOn(goods)));
+  const discountFrom = (goods: Goods) => ('order' in goods ? agreedOn(goods).discount : 0n);
+  const taxRateFrom = (goods: Goods, side: Side, partner: string) => ('order' in goods ? agreedOn(goods).taxRate : trade.findTaxRate(side, partner, itemOn(goods)));
 
   /** Rule 53: one that is emptied stays empty. A new line, or one for something else, gets the usual one unless one is entered with it. */
   const rateOf = (line: BillLine, old: StoredBillLine | undefined, usual: () => string | null) =>
@@ -432,12 +434,12 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
       asked.set(nameOf(goods), all);
       if (side === 'sales' && 'order' in goods && line.typed === null) {
         const isOld = line.price !== priceFrom(goods, unit!, { side, partner, currency }) || line.discount !== discountFrom(goods);
-        if (isOld || line.taxRate !== lineOf(goods).taxRate) refuse(52, `Line ${line.line} has an old price, discount or tax rate: delete it and press Bill again`, { billLine: line.line });
+        if (isOld || line.taxRate !== agreedOn(goods).taxRate) refuse(52, `Line ${line.line} has an old price, discount or tax rate: delete it and press Bill again`, { billLine: line.line });
       }
       if (side === 'purchase' && kind === 'bill') {
         if (line.typed !== null && (worked === null || size(amount - worked) > 5n * cent(currency))) differs.push(`the amount of line ${line.line}`);
         // After discount and per base unit, without rounding. For a plain line the price that *Bill* gives it stands for the order's.
-        const expected = 'order' in goods ? { ...lineOf(goods), holds: holdsOn(lineOf(goods)) }
+        const expected = 'order' in goods ? { ...agreedOn(goods), holds: holdsOn(agreedOn(goods)) }
           : { price: priceFrom(goods, unit!, { side, partner, currency }), discount: 0n, holds: perUnit };
         const isDearer = line.price === null || expected.price === null ||
           line.price * (HUNDRED - line.discount) * expected.holds > expected.price * (HUNDRED - expected.discount) * perUnit;
@@ -646,7 +648,7 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
 
   /** Rule 36's way to write a quantity, for a goods line. */
   const written = (goods: Goods, quantity: bigint) => {
-    if ('order' in goods) return trade.written(lineOf(goods), quantity);
+    if ('order' in goods) return trade.written(agreedOn(goods), quantity);
     const posted = postedOf(goods);
     return trade.written(
       { item: posted.item, unit: posted.unit!, quantity: String(posted.quantity), perUnit: parseDecimal(posted.baseUnitsPerUnit), ordered: parseDecimal(posted.baseQuantity)! }, quantity,
@@ -761,9 +763,10 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
 
   // ---- Orders and credit ----
 
-  /** Tax and total with tax of an order, or of a part of it: `base` gives how much of a line, in the base unit. */
+  /** Tax and total with tax of an order as it stands, or of a part of what was confirmed: `base` gives how much of a line, in the base unit. */
   const worth = ({ lines, currency }: StoredOrder, base?: (line: StoredOrder['lines'][number]) => bigint) => {
-    const amounts = lines.map((line) => {
+    const amounts = lines.map((one) => {
+      const line = base === undefined ? one : trade.asConfirmed(one);
       const { price, discount, taxRate } = line;
       const exact = base === undefined ? trade.amountOf(line, currency)
         : price === null ? null : divide(base(line) * price * (HUNDRED - discount), holdsOn(line) * HUNDRED, cent(currency));
@@ -818,6 +821,7 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
       const goods = { order, line };
       return daysOf(goods, date).find((day) => toCreditOn(goods, day, base) > toCreditOn(goods, day));
     },
+    billedFrom: (goods: Goods, date: Day) => daysOf(goods, date).find((day) => billedThrough(goods, day) > 0n),
     names: (goods: Goods) => allBills().some(({ lines }) => lines.some((line) => isSame(line.goods, goods))),
     onHold: (customer: string) => credits.get(customer)?.onHold ?? false,
     totalWithTax: (order: string) => worth(orderOf(order)).total,
@@ -962,5 +966,5 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
         ...(goods === null || quantity === null ? {} : { quantity: base }),
       })),
     }));
-  return { calls, inside: { books, billOf, allBills, net, billed, billedThrough, priceFrom, holdsOn, itemOn, partnerOn, billFigures } };
+  return { calls, inside: { books, billOf, allBills, net, billed, billedThrough, priceFrom, holdsOn, agreedOn, itemOn, partnerOn, billFigures } };
 }

@@ -103,11 +103,12 @@ export function createCosts(stock: Stock['inside'], trade: Trade['inside'], data
   /** Rule 74: the amount of each line with the tax that counts as cost, as rule 53 shares it. */
   const amountsWithTax = (id: string) => {
     const order = trade.orderOf(id);
-    const amounts = order.lines.map((line) => trade.amountOf(line, order.currency));
-    const taxes = order.lines.map(() => 0n);
-    for (const code of new Set(order.lines.flatMap(({ taxRate }) => taxRate ?? []))) {
+    const lines = order.lines.map(trade.asConfirmed);
+    const amounts = lines.map((line) => trade.amountOf(line, order.currency));
+    const taxes = lines.map(() => 0n);
+    for (const code of new Set(lines.flatMap(({ taxRate }) => taxRate ?? []))) {
       if (!data.taxRateOf(code).isCost) continue;
-      const of = order.lines.flatMap(({ taxRate }, at) => (taxRate === code && amounts[at] !== null ? [at] : []));
+      const of = lines.flatMap(({ taxRate }, at) => (taxRate === code && amounts[at] !== null ? [at] : []));
       const net = of.map((at) => amounts[at]!);
       const tax = data.taxOn(net.reduce((sum, one) => sum + one, 0n), code, order.currency);
       share(tax, net, cent(order.currency)).forEach((part, index) => (taxes[of[index]] = part));

@@ -91,7 +91,7 @@ export function createMonth(stock: Stock['inside'], trade: Trade['inside'], data
       const partner = bills.partnerOn(one)!;
       const currency = 'order' in one ? trade.orderOf(one.order).currency : trade.partnerOf('sales', partner).currency ?? homeCurrency;
       const plain = () => bills.priceFrom(one, stock.itemOf(bills.itemOn(one)).unit, { side: 'sales', partner, currency });
-      const ordered = 'order' in one ? trade.lineOf(one) : null;
+      const ordered = 'order' in one ? bills.agreedOn(one) : null;
       const { price, discount, holds } = ordered ? { ...ordered, holds: bills.holdsOn(ordered) } : { price: plain(), discount: 0n, holds: HUNDRED / 100n };
       const amount = divide(left * (price ?? 0n) * (HUNDRED - discount), holds * HUNDRED, cent(currency));
       const rate = data.exchangeOn(currency, through) ?? refuse(55, `There is no exchange rate for ${currency} on ${through}`);

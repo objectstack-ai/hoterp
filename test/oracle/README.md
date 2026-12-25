@@ -163,6 +163,9 @@ expect(writtenIntoClosed(before, books, closedThrough)).toEqual([]);  // `closed
   items and amount.
 - `price`, `discount` and `taxRate` of a sales line that has an order are the order's and cannot be given. Elsewhere, leave them out to
   have them proposed, or to keep what the line has. `amount` is typed over, except for a credit without a quantity, which is *price only*.
+- **An order line counts as it was last confirmed:** quantity, unit, price, discount and tax rate, for *Bill*, Post and every figure of what
+  is to bill. `order(id)` shows the line as it stands, with what was typed on a reopened order since. The story reopens an order, changes
+  it, closes it and bills it, so that the two differ.
 - To pass on a draft as it is, use `savedAgain(model, id)`. A line keeps its number, and saving takes *Accept difference* away.
 - `showBill` of a reversal has the opposite amounts and base quantities. A credit has positive ones.
 - `today` counts: Undo, a write-off of ticked items and a document without a date are dated by the clock of the model.
