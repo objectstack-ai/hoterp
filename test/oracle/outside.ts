@@ -16,15 +16,21 @@ export interface OutsideWork {
   onOrder: string; sent: string; good: string; scrapped: string; atSupplier: string; ready: string; leftToDo: string;
   /** The pieces that can still go: what is ready and not there yet. None for the first operation. */
   toSend: string;
+  /** Pieces or materials. */
+  somethingToSend: boolean;
   /** What is on order and *not needed any more*. */
   notNeeded: string;
+  /** The earliest day of the purchase order lines that have something open. */
+  expectedOn: string | null;
+  /** Rule 271. */
+  supplierName: string | null;
 }
 export interface TickedWork { order: string; operation: number }
 
 const notBelowZero = (value: bigint) => (value > 0n ? value : 0n);
 
 export function createOutside(stock: Stock['inside'], trade: Trade['inside'], making: Making['inside'], { act }: Undo) {
-  const { orderOf, operationOf, progress, sentFor } = making;
+  const { orderOf, operationOf, progress, isToHandOut, sentFor } = making;
   type WorkOrder = ReturnType<typeof orderOf>;
   type Operation = WorkOrder['operations'][number];
 
@@ -49,11 +55,14 @@ export function createOutside(stock: Stock['inside'], trade: Trade['inside'], ma
     const { good, scrapped, ready, leftToDo } = stepOf(order, operation);
     const isReleased = order.status === 'released';
     const { sent, atSupplier } = sentFor(order, operation);
+    const toSend = isReleased && progress(order)[0].operation !== operation ? notBelowZero(ready - atSupplier) : 0n;
     return {
       order: order.id, operation: operation.number, service: operation.service!, supplier: operation.supplier, onOrder: formatDecimal(onOrder(order, operation)),
       sent: formatDecimal(sent), good: formatDecimal(good), scrapped: formatDecimal(scrapped), atSupplier: formatDecimal(atSupplier),
       ready: formatDecimal(isReleased ? ready : 0n), leftToDo: formatDecimal(isReleased ? leftToDo : 0n),
-      toSend: formatDecimal(isReleased && progress(order)[0].operation !== operation ? notBelowZero(ready - atSupplier) : 0n), notNeeded: formatDecimal(notNeeded(order, operation)),
+      toSend: formatDecimal(toSend), somethingToSend: isReleased && (toSend > 0n || isToHandOut(order, operation)),
+      notNeeded: formatDecimal(notNeeded(order, operation)), supplierName: operation.supplierName,
+      expectedOn: linesOf(order, operation).flatMap(({ open, due }) => (open > 0n && due !== null ? [due] : [])).sort()[0] ?? null,
     };
   };
   const all = () => [...making.orders.values()].flatMap((order) => order.operations.filter(({ service }) => service !== null).map((operation) => show(order, operation)));
@@ -98,7 +107,7 @@ export function createOutside(stock: Stock['inside'], trade: Trade['inside'], ma
       const has = (value: string) => parseDecimal(value)! > 0n;
       return {
         toOrder: work.filter(({ leftToDo, onOrder: ordered }) => parseDecimal(leftToDo)! > parseDecimal(ordered)!),
-        toSend: work.filter(({ toSend }) => has(toSend)),
+        toSend: work.filter(({ somethingToSend }) => somethingToSend),
         atSupplier: work.filter(({ atSupplier }) => has(atSupplier)),
         notNeeded: work.filter((one) => has(one.notNeeded)),
       };
