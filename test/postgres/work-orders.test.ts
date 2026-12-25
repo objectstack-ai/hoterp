@@ -53,7 +53,7 @@ describe('work orders on PostgreSQL', () => {
       await room.workAddsUp();
     }
     expect(said.ok).toBeGreaterThan(12);
-  }, 180_000);
+  });
 
   it('one draft is released once, however many press', async () => {
     const { id } = await entered(4);

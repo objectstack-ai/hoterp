@@ -1,5 +1,6 @@
 import { devices, expect, test, type Page } from '@playwright/test';
 import { BILL_OF_DESK, runWorkshop } from '../making/workshop';
+import { messagesGone } from './messages';
 import { openAs } from './sign-in';
 
 // The buttons of a work order, pressed on the screen by somebody who has only the permission set *Production*.
@@ -74,6 +75,7 @@ test.describe('on a phone, in Chinese', () => {
     await dates.getByRole('textbox', { name: '计划完工日期' }).fill('2026-11-30');
     await dates.getByRole('button', { name: '保存' }).click();
     await expect(dates.getByText('工单的计划完工日期不能是 2026-11-30，因为计划开工日期是 2026-12-01。')).toBeVisible();
+    await messagesGone(page);
     await dates.getByRole('button', { name: '取消' }).click();
     expect(await statusOf(id)).toBe('released');
 

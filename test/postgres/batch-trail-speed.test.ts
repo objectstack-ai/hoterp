@@ -54,7 +54,7 @@ describe('Where a batch went and what is in it, beside 1,000,000 ledger rows', (
     expect(new Set(down.orders.map(({ used }: { used: string | null }) => used))).toEqual(new Set([null, '2']));
     expect(Math.max(...up.orders.map(({ level }: { level: string }) => Number(level)))).toBe(5);
     for (const [what, times] of Object.entries(took)) expect(Math.max(...times), what).toBeLessThan(3_000);
-  }, 120_000);
+  });
 
   it('an AI agent may ask for those who may trace a batch', async () => {
     const ask = (user: User, name: string, args: object) => askOverMcp(room.app.origin, user, name, args);

@@ -60,6 +60,7 @@ export const orderFields = {
   note: { label: '备注' },
   total: { label: '合计', help: '不含税。' },
   last_line_number: { label: '最后行号' },
+  held_by_line: { label: '明细行占用中' },
   today: { label: '今天' },
 } satisfies Fields;
 

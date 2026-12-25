@@ -3,7 +3,8 @@ import type { Role } from '../fixtures/stock-company';
 const PRODUCTION: Role[] = ['production'];
 const ISSUES: Role[] = ['production', 'clerk', 'manager', 'fetchesMaterials'];
 const REPORTS: Role[] = ['production', 'shopFloor'];
-const TRACES: Role[] = ['production', 'clerk', 'manager'];
+/** The quality manager too, by docs/stages/06-quality: whoever blocks a batch has to find out who got it. */
+const TRACES: Role[] = ['production', 'clerk', 'manager', 'qualityManager'];
 const READS: Role[] = ['production', 'shopFloor', 'fetchesMaterials', 'clerk', 'manager', 'sales', 'purchasing'];
 
 /**

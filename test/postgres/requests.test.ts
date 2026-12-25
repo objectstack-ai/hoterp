@@ -64,7 +64,7 @@ describe('Purchase requests with several people at once', () => {
     });
     expect(outcomes(answers)).toEqual({ ok: 40 });
     expect(await room.stillAsked(line)).toEqual([20, 80]);
-  }, 180_000); // forty orders are made, confirmed and half of them received and closed before the race, which alone takes most of a minute
+  });
 
   it('EX-02-80 Withdraw and Order at the same moment', async () => {
     // Which of the two comes first depends on how fast the machine is, so each round moves the start of Withdraw towards the moment at which the other one wins.

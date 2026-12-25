@@ -1,6 +1,6 @@
 import { cel } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
-import { ORDER_CLOSED_STATES, forBodies, orderHistory, orderProgress, orderTotal } from './order-lines.js';
+import { ORDER_CLOSED_STATES, forOrderBodies, orderHistory, orderProgress, orderTotal } from './order-lines.js';
 
 /** What the company has ordered from a supplier. Closed as a sales order is; receiving it is the business of `erp_purchase_receipt`. */
 export const PurchaseOrder = ObjectSchema.create({
@@ -86,7 +86,7 @@ export const PurchaseOrder = ObjectSchema.create({
       inlineHelpText: 'The warehouses of the lines with their addresses, as they were when the order was confirmed.',
     },
     total: orderTotal('erp_see_costs'),
-    ...forBodies,
+    ...forOrderBodies,
   },
   indexes: [{ fields: ['status', 'order_date'] }, { fields: ['supplier', 'status'] }],
 });
