@@ -1,6 +1,6 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
 import { ChangeSalesBillDueDate, PostSalesBill, PrintSalesBill, ReverseSalesBill } from '../../../actions/index.js';
-import { billFields, billSections, CHANGE_DUE_DATE, post, POST_TICKED, reverse, REVERSE_BILL } from '../money-words.js';
+import { billFields, billSections, CHANGE_DUE_DATE, NOT_POSTED, post, POST_TICKED, reverse, REVERSE_BILL } from '../money-words.js';
 import { refusalsOf } from '../refusals.js';
 
 export const erp_sales_bill: ObjectTranslationData = {
@@ -14,9 +14,9 @@ export const erp_sales_bill: ObjectTranslationData = {
     reference: { label: '参考号', help: '例如客户的订单号。期初账单填写它在旧系统中的单号。' },
   },
   _actions: {
-    erp_post_sales_bill: { ...post('bill_number', '账单'), refusals: refusalsOf(PostSalesBill) },
-    erp_reverse_sales_bill: { ...reverse('bill_date', REVERSE_BILL, '账单'), refusals: refusalsOf(ReverseSalesBill) },
-    erp_change_sales_bill_due_date: { ...CHANGE_DUE_DATE, refusals: refusalsOf(ChangeSalesBillDueDate) },
+    erp_post_sales_bill: { ...post('bill_number', '账单'), successMessage: '{{ record.bill_number }} 已过账。', texts: NOT_POSTED, refusals: refusalsOf(PostSalesBill) },
+    erp_reverse_sales_bill: { ...reverse('bill_date', REVERSE_BILL, '账单'), successMessage: '{{ record.bill_number }} 已由 {{ result.bill_number }} 冲销。', refusals: refusalsOf(ReverseSalesBill) },
+    erp_change_sales_bill_due_date: { ...CHANGE_DUE_DATE, successMessage: '{{ record.bill_number }} 的到期日已修改。', refusals: refusalsOf(ChangeSalesBillDueDate) },
     erp_print_sales_bill: { label: '打印', description: '给客户的账单或贷项单。', refusals: refusalsOf(PrintSalesBill) },
   },
   _views: { default: { label: '全部客户账单' }, drafts: { label: '草稿', bulkActions: { erp_post_sales_bill: POST_TICKED } } },

@@ -93,6 +93,9 @@ export const MONEY_REFUSALS = {
   DUE_BEFORE_BILL: {
     message: '到期日 {{due_date}} 早于账单日期 {{bill_date}}。',
   },
+  NO_DUE_DATE: {
+    message: '{{document}} 没有到期日。只有账单和对方所欠的期初款项才有到期日。',
+  },
   EXCHANGE_RATE_MISSING: {
     message: '{{currency}} 在 {{date}} 没有汇率，请找财务主管录入。',
   },

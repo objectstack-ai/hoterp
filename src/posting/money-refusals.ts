@@ -125,6 +125,11 @@ export const MONEY_REFUSALS = {
     status: 400,
     params: ['due_date', 'bill_date'],
   },
+  NO_DUE_DATE: {
+    message: '{{document}} has no due date. Only a bill has one, and an opening item that the other side owes.',
+    status: 409,
+    params: ['document'],
+  },
   // 55, 85: the platform refuses to save a bill without a rate by itself. This is for what a body converts
   EXCHANGE_RATE_MISSING: {
     message: 'There is no exchange rate for {{currency}} on {{date}}. Ask the accounts manager to enter one.',

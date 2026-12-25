@@ -37,7 +37,8 @@ const nextAndParty = (document: Bill | Payment) => `${isEmpty}
  * For the hook of a bill, after `draftOnly`.
  *
  * - **Currency**: as on an order, when it is empty.
- * - **Payment terms** come from the customer or supplier on a new bill, and when that changes. Terms that a person empties stay empty.
+ * - **Payment terms** come from the customer or supplier on a new bill, and when that changes. Terms that a person empties stay empty, and so do those of a new bill that an action makes
+ *   with `payment_terms: null`, because its order has none.
  * - **Due date**, rule 54: of a bill only. It is worked out anew when the bill date or the terms change, unless another one is entered with that. An opening item keeps what is entered, before its
  *   date too (rule 60). A credit has none.
  * - **Billing address** of a sales bill, a text: filled when it is empty, and again when the customer changes and no new text comes with that.
@@ -54,7 +55,8 @@ export const billAsSaved = (bill: Bill) => `${QUANTITIES}${DECIMALS_OF}${AMOUNTS
         const write = (values) => Object.assign(next, Object.assign(ctx.input, values));
         const otherDate = !before || day(next.bill_date) !== day(before.bill_date);
         if (otherDate) write({ rate_date: day(next.bill_date) });
-        if (party && changed('${partyOf(bill)}') && (isEmpty(next.payment_terms) || (before && !changed('payment_terms')))) write({ payment_terms: party.payment_terms ?? null });
+        const noTerms = !before && byAnAction && ctx.input.payment_terms === null;
+        if (party && !noTerms && changed('${partyOf(bill)}') && (isEmpty(next.payment_terms) || (before && !changed('payment_terms')))) write({ payment_terms: party.payment_terms ?? null });
         if (next.kind === 'bill') {
           const entered = day(next.due_date) && (!before || day(next.due_date) !== day(before.due_date));
           if (day(next.bill_date) && !entered && (otherDate || changed('payment_terms') || !next.due_date)) {
