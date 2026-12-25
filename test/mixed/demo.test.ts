@@ -207,7 +207,7 @@ describe('The story of Maple Lane Furniture', () => {
     await expectSameStock(room, model, documents);
     await trade().same(stage, model);
     await expect(await saved(room, midnight)).toMatchFileSnapshot(SAVED);
-  }, 300_000);
+  }, 600_000); // about three minutes on a machine that does nothing else, and a CI runner is slower
 });
 
 /** What the app has written, with days and moments counted back from today, codes instead of ids, and ids that are the same each time. */
