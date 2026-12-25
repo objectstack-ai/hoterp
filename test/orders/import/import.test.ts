@@ -94,6 +94,22 @@ NORTH,5,2026-12-01,,,ELSEWHERE
   expect(await load('purchasing', 'erp_purchase_order_line', 'Order,Item,Quantity\n,DESK,5\n')).toEqual({ created: 0, updated: 0, refused: [[1, noOrder]] });
 });
 
+it('a line that was imported is found by its order and its item from the first Confirm on, and is of no reopened order', async () => {
+  const desk = room.idOf('DESK');
+  const [{ code, name }] = await room.rows('erp_item', { id: desk });
+  for (const [side, by, party] of [['sales', 'sales', 'Customer,Order Date\nNORTH'], ['purchase', 'purchasing', 'Supplier,Order Date\nMILL']] as const) {
+    const object = `erp_${side}_order`;
+    await load(by, object, `${party},2026-12-01\n`);
+    const [{ id, order_number }] = await room.rows(object);
+    expect(await load(by, `${object}_line`, `Order,Item,Quantity,Price,Warehouse\n${order_number},DESK,3,10,MAIN\n`)).toMatchObject({ created: 1 });
+    const line = async () => (await room.rows(`${object}_line`, { item: desk }))[0];
+    expect(await line()).toMatchObject({ search_text: null, reopened: false });
+    expect(await confirmTicked(side, [id])).toMatchObject({ data: { succeeded: [id] } });
+    expect(await line()).toMatchObject({ search_text: `${order_number} ${code} ${name}`, reopened: false, open_quantity: 3 });
+  }
+  await room.ordersAddUp();
+});
+
 it('the file of the orders again, after they are confirmed, changes none', async () => {
   const file = `Customer,Their Order Number,Order Date,Currency,Warehouse,Note\nNORTH,77,2026-12-01,USD,MAIN,\n`;
   await load('sales', 'erp_sales_order', file);
