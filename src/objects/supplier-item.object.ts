@@ -1,5 +1,6 @@
 import { F, P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
+import { atMostFiveDecimals, PRICE } from './quantity.js';
 import { storedItemCode } from './stored-item-code.js';
 
 /** What a supplier calls an item and asks for it today. Earlier prices are in the audit log. */
@@ -24,8 +25,6 @@ export const SupplierItem = ObjectSchema.create({
       deleteBehavior: 'cascade',
       descriptionField: 'code',
       lookupAutofill: [{ target: 'unit', source: 'base_unit', overwrite: true }],
-      relatedListTitle: 'Suppliers',
-      relatedListColumns: ['supplier', 'supplier_code', 'unit', 'price', 'currency'],
     },
     item_code: storedItemCode,
     supplier: {
@@ -36,8 +35,6 @@ export const SupplierItem = ObjectSchema.create({
       deleteBehavior: 'cascade',
       descriptionField: 'code',
       lookupAutofill: [{ target: 'currency', source: 'currency', overwrite: false }],
-      relatedListTitle: 'Items',
-      relatedListColumns: ['item', 'supplier_code', 'unit', 'price', 'currency'],
     },
     supplier_code: { type: 'text', label: 'Their Code', maxLength: 100, inlineHelpText: 'What the supplier calls the item. Printed on the purchase order.' },
     unit: { type: 'text', label: 'Unit', required: true, unitConfig: { unitMode: 'code' }, inlineHelpText: 'The unit the price is for.' },
@@ -49,11 +46,8 @@ export const SupplierItem = ObjectSchema.create({
       inlineHelpText: 'The three-letter code, such as USD. A price needs one.',
     },
     price: {
-      type: 'number',
+      ...PRICE,
       label: 'Price Today',
-      precision: 15,
-      scale: 5,
-      min: 0,
       requiredPermissions: ['erp_see_costs'],
       inlineHelpText: 'For one of the unit, without tax. New lines of purchase orders start with it.',
     },
@@ -65,5 +59,6 @@ export const SupplierItem = ObjectSchema.create({
       inlineHelpText: 'This supplier is trusted with this item: what comes from them is not inspected, also when the item has a plan.',
     },
   },
+  validations: [atMostFiveDecimals('price', 'The price')],
   indexes: [{ fields: ['item', 'supplier'], unique: 'organization' }, { fields: ['item_code'] }],
 });

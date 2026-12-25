@@ -29,7 +29,10 @@ export const Hold = ObjectSchema.create({
   // A phone shows the first three after the number.
   highlightFields: ['hold_number', 'item', 'left_quantity', 'what_is_wrong', 'where_they_stand', 'warehouse', 'batch', 'status'],
   searchableFields: ['hold_number', 'what_is_wrong', 'source_document_number'],
-  relatedLists: ['erp_hold_decision', 'erp_inspection'],
+  relatedLists: [
+    { list: 'erp_hold_decision', columns: ['decision', 'quantity', 'decided_on', 'decided_by', 'note', 'document_number', 'inspection', 'taken_back'] },
+    { list: 'erp_inspection', label: 'Second Inspections' },
+  ],
   enable: { files: true, clone: false },
   fieldGroups: [
     {

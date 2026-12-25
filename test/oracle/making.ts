@@ -1,14 +1,19 @@
 /**
  * Making: rules 101 to 123 of docs/stages/04/design.md, its part 4A, and on the side of the work order the rules 271 to 279 of
- * docs/stages/05/design.md about work done outside, written from the designs alone. It goes on from the stock rules in `stock.ts`.
+ * docs/stages/05/design.md about work done outside, written from the designs alone. It goes on from the stock rules in `stock.ts`. Of
+ * part 4B it has rules 124 to 126, once `install` has been called: what materials reserve, and what work orders are made for. The queue
+ * in which they wait together with sales order lines is in `trade.ts`.
  * ⛔ A card that writes posting code does not edit it.
  *
  * What an order has issued, taken, made and scrapped is added up from the documents in force when it is asked for. Only what the last
- * Release set is kept: *to make* and *required*.
+ * Release set is kept, *to make* and *required*, and *reserved*.
  */
 import { formatDecimal, parseDecimal, PLACES } from './decimal';
 import { ADMINISTRATOR, may, type Act, type PermissionSet } from './roles';
-import { compare, keyOf, refuse, type Again, type Batch, type Broken, type Change, type Day, type Decimal, type Done, type ReceivedWork, type Stock } from './stock';
+import {
+  compare, keyOf, refuse, type Again, type Batch, type Broken, type Change, type Day, type Decimal, type Done, type ForRef, type ReceivedWork, type Releases, type Reserver,
+  type Stock, type Waiting,
+} from './stock';
 
 export interface WorkCenter {
   code: string; hourlyRate?: Decimal; active?: boolean;
@@ -79,6 +84,10 @@ export interface WorkOrder {
   /** Both only for an order without a bill or one that is saved again. Left out, they stay as they are. */
   materials?: Material[];
   operations?: Operation[];
+  /** Part 4B. *When released* on a new order when left out. */
+  reserve?: 'when released' | 'by hand';
+  /** Part 4B: the sales order line or the material of another order that it is made for. `null` empties it. */
+  for?: ForRef | null;
 }
 
 export interface IssueLine {
@@ -167,6 +176,8 @@ interface StoredMaterial {
   planned: bigint;
   required: bigint;
   released: boolean;
+  /** Part 4B. */
+  reserved: bigint;
 }
 interface StoredOrder {
   id: string; number: number; entered: Day; product: string; bill: string | null; makes: bigint; quantity: bigint; mayExceed: bigint; from: string | null; to: string;
@@ -176,6 +187,10 @@ interface StoredOrder {
   changed: boolean;
   /** The operations that were reported at the last Release. */
   reported: number[];
+  firstReleasedAt: number | null;
+  /** Part 4B. */
+  reserve: 'when released' | 'by hand';
+  for: ForRef | null;
 }
 type Status = 'draft' | 'posted' | 'reversed' | 'reversal';
 interface StoredIssueLine extends IssueLine { line: number; item: string; hold?: string }
@@ -209,7 +224,7 @@ const addDays = (day: Day, days: number): Day => new Date(Date.parse(day) + days
 
 export type Making = ReturnType<typeof createMaking>;
 
-export function createMaking(stock: Stock['inside']) {
+export function createMaking(stock: Stock['inside'], workOrderReservations = false) {
   const { now, dayOf, allow, known, limitDecimals, stepOf, itemOf, warehouseOf, convert, baseOf, batches } = stock;
 
   const centers = new Map<string, WorkCenter>();
@@ -219,6 +234,8 @@ export function createMaking(stock: Stock['inside']) {
   const reports = new Map<string, StoredReport>();
   let lastNumber = 0;
   const { set, put, act, onRefusal } = stock.undo;
+  /** Whether part 4B is installed. */
+  let connected = workOrderReservations;
   /** Counts what is posted, for rule 274. */
   let lastPosted = 0;
 
@@ -398,13 +415,109 @@ export function createMaking(stock: Stock['inside']) {
     { line: material.line, item: material.item, warehouse: placeOfGoods(material), quantity: formatDecimal(quantity) }
   );
 
+  // ---- Part 4B: reserving ----
+
+  type OfOrder = { order: StoredOrder; material: StoredMaterial };
+  const allMaterials = (): OfOrder[] => [...orders.values()].flatMap((order) => order.materials.map((material) => ({ order, material })));
+  const stillNeeded = ({ order, material }: OfOrder) => showMaterial(order, material).stillNeeded;
+  /** Rules 41 and 124: what is still needed and not yet reserved, as far as stock is free. */
+  const reserveFree = (one: OfOrder) => {
+    const { item, warehouse, reserved } = one.material;
+    if (warehouse === null) return;
+    const more = smaller(stillNeeded(one) - reserved, free(item, warehouse));
+    if (more > 0n) set(one.material, { reserved: reserved + more });
+  };
+  /**
+   * Rules 44 and 124, before what a posting has done to an order goes into the ledger. What it takes of a material out of that
+   * material's warehouse uses the material's reservation first, and what then is more than still needed is cut. Gives what this released.
+   */
+  const settle = (order: StoredOrder, takes: { material: number; quantity: bigint }[] = []): Releases['own'] => {
+    const own: Releases['own'] = new Map();
+    for (const material of order.materials) {
+      const { line, item, warehouse, reserved } = material;
+      if (reserved === 0n) continue;
+      const taken = sum(takes.filter((one) => one.material === line).map(({ quantity }) => quantity));
+      const left = smaller(notBelowZero(reserved - taken), stillNeeded({ order, material }));
+      set(material, { reserved: left });
+      const key = keyOf(item, warehouse);
+      own.set(key, (own.get(key) ?? 0n) + reserved - left);
+    }
+    return own;
+  };
+  /**
+   * Rules 42 and 124: a posting takes what is free and what it releases. Where that is not enough, all lines that it takes an item for
+   * give what they have reserved in that warehouse, in the order of their lines. Those that it does not take for keep theirs.
+   */
+  const together = (order: StoredOrder, takes: { material: number; quantity: bigint }[]): Releases['cameFor'] => {
+    if (!connected) return [];
+    return order.materials.filter(({ line }) => takes.some(({ material, quantity }) => material === line && quantity > 0n))
+      .map(({ line, item, reserved }) => ({ ref: { order: order.id, line, isMaterial: true }, item, quantity: reserved }));
+  };
+  /** Rule 266: whether its day has come near enough for the program to reserve it. */
+  const isNear = ({ start, due, product }: StoredOrder) => {
+    const [day, through] = [start ?? (due && addDays(due, -stock.planning.daysToGet(product))), stock.planning.reserveThrough()];
+    return day === null || through === null || day <= through;
+  };
+  const freeMaterials = (order: StoredOrder, lines = order.materials.map(({ line }) => line)) => {
+    for (const material of order.materials) if (lines.includes(material.line)) set(material, { reserved: 0n });
+  };
+  const waitingOf = ({ order, material }: OfOrder): Waiting => ({
+    order: order.id, isSales: false, number: order.number, line: material.line, day: order.start, since: order.firstReleasedAt!, reserveFree: () => reserveFree({ order, material }),
+  });
+  const checkConnected = () => {
+    if (!connected) throw new Error('Part 4B is not installed');
+  };
+  /** **Reserve**, as rule 41 has it for sales orders. */
+  const reserve = (id: string, by: PermissionSet[]) => {
+    checkConnected();
+    allow(by, 'reserve for a work order');
+    const order = orderOf(id);
+    if (order.status !== 'released') refuse(124, `${id} is ${order.status}`);
+    set(order, { reserve: 'when released' });
+    for (const material of order.materials) reserveFree({ order, material });
+  };
+  /** **Free Materials**, of the whole order or of ticked lines. */
+  const releaseMaterials = (id: string, lines: number[] | undefined, by: PermissionSet[]) => {
+    checkConnected();
+    allow(by, 'reserve for a work order');
+    const order = orderOf(id);
+    if (!isLive(order)) refuse(124, `${id} is ${order.revision === 0 ? 'not released' : order.status}`);
+    set(order, { reserve: 'by hand' });
+    freeMaterials(order, lines);
+  };
+
+  /** Rule 126: what an order can be made for. It is of the product, and does not itself wait for this order, directly or over others. */
+  const checkFor = ({ id, product, for: ref }: Pick<StoredOrder, 'id' | 'product' | 'for'>) => {
+    if (ref === null) return;
+    checkConnected();
+    const item = stock.orders.itemFor(ref);
+    if (item !== product) refuse(126, `${id} makes ${product}, and what it is for is ${item}`);
+    for (let next: ForRef | null = ref; next?.isMaterial; next = orderOf(next.order).for) {
+      if (next.order === id) refuse(126, `${id} would be made for a material of its own`);
+    }
+  };
+  /** Rule 107: what was for materials that are gone stays without the link. */
+  const unlinkGone = (id: string, gone: StoredMaterial[]) => {
+    const isGone = (ref: ForRef) => ref.isMaterial === true && ref.order === id && gone.some(({ line }) => line === ref.line);
+    unlink(isGone);
+    stock.orders.unlink(isGone);
+  };
+  const unlink = (isGone: (ref: ForRef) => boolean) => {
+    for (const order of orders.values()) if (order.for && isGone(order.for)) set(order, { for: null });
+  };
+  /** Rule 126: what a report brings into stock is reserved for whom the order is made for. */
+  const reserveMade = (order: StoredOrder, rows: Change[]) => {
+    for (const { item, warehouse, batch, quantity } of rows) if (order.for && quantity > 0n) stock.orders.reserveFor(order.for, { item, warehouse, batch, quantity });
+  };
+
   /** Check Materials: what is still needed of each material, what is there for it, and what is short. */
   const checkMaterials = (order: StoredOrder) => {
     const steps = progress(order);
     const give = sharing(free);
     return order.materials.map((material) => {
       const { stillNeeded } = showMaterial(order, material, steps);
-      const there = give(material, stillNeeded);
+      const own = smaller(material.reserved, stillNeeded);
+      const there = own + give(material, stillNeeded - own);
       return { material, stillNeeded, there, short: stillNeeded - there };
     });
   };
@@ -544,7 +657,7 @@ export function createMaking(stock: Stock['inside']) {
     const materials = bill.lines.map(({ item, base, waste, how, operation }, index): StoredMaterial => ({
       line: index + 1, item, quantity: known(base ?? undefined, `the base quantity of ${item}`), waste, how, warehouse: order.from,
       operation: operation === null ? null : operations.find(({ number }) => number === operation)!.line,
-      planned: plan({ quantity: order.quantity, makes: bill.makes }, { item, quantity: base!, waste }), required: 0n, released: false,
+      planned: plan({ quantity: order.quantity, makes: bill.makes }, { item, quantity: base!, waste }), required: 0n, released: false, reserved: 0n,
     }));
     return { makes: bill.makes, mayExceed: bill.mayExceed, materials, lastLine: materials.length, operations, lastOperation: operations.length };
   };
@@ -560,7 +673,7 @@ export function createMaking(stock: Stock['inside']) {
       return {
         line, item, quantity, waste, how, warehouse,
         operation: operation === undefined ? null : known(order.operations.find(({ number }) => number === operation), `operation ${operation}`).line,
-        planned: plan(order, { item, quantity, waste }), required: old?.required ?? 0n, released: old?.released ?? false,
+        planned: plan(order, { item, quantity, waste }), required: old?.required ?? 0n, released: old?.released ?? false, reserved: old?.reserved ?? 0n,
       };
     });
     return { materials, lastLine };
@@ -637,6 +750,7 @@ export function createMaking(stock: Stock['inside']) {
 
     const old = before ?? {
       status: 'draft' as const, revision: 0, toMake: 0n, finishedOn: null, start: null, due: null, changed: false, reported: [], number: given.number ?? lastNumber + 1, entered: dayOf(now()),
+      firstReleasedAt: null, reserve: 'when released' as const, for: null,
       ...(bill ? copyBill(bill, { quantity, from }) : { makes: ONE, mayExceed: 0n, materials: [], lastLine: 0, operations: [], lastOperation: 0 }),
     };
     const order: StoredOrder = {
@@ -644,7 +758,11 @@ export function createMaking(stock: Stock['inside']) {
       mayExceed: given.mayExceed === undefined ? old.mayExceed : percentage(given.mayExceed, 101),
       start: given.start === undefined ? old.start : given.start,
       due: given.due === undefined ? old.due : given.due,
+      reserve: given.reserve ?? old.reserve,
+      for: given.for === undefined ? old.for : given.for,
     };
+    if (given.reserve) checkConnected();
+    if (given.for) checkFor(order);
     if (given.operations) Object.assign(order, storedOperations(given.operations, before, true));
     if (given.materials) Object.assign(order, storedMaterials(given.materials, order, before));
     else order.materials = order.materials.map((material) => ({ ...material, planned: plan(order, material) }));
@@ -654,6 +772,7 @@ export function createMaking(stock: Stock['inside']) {
       checkEntered(before, order);
       order.changed ||= limitsOf(order) !== limitsOf(before);
     }
+    if (before) unlinkGone(id, before.materials.filter(({ line }) => !order.materials.some((one) => one.line === line)));
     orders.set(id, order);
     lastNumber = Math.max(lastNumber, order.number);
   };
@@ -664,6 +783,7 @@ export function createMaking(stock: Stock['inside']) {
     if (order.status !== 'draft' || order.revision > 0) refuse(104, `${id} was released`);
     if (order.bill === null) return refuse(104, `${id} has no bill`);
     checkNotNamed(order, order.operations);
+    unlinkGone(id, order.materials);
     set(order, copyBill(billOf(order.bill), order));
   };
 
@@ -730,7 +850,7 @@ export function createMaking(stock: Stock['inside']) {
     }
 
     set(order, {
-      status: 'released', revision: revision + 1, toMake: quantity, finishedOn: null,
+      status: 'released', revision: revision + 1, toMake: quantity, finishedOn: null, firstReleasedAt: order.firstReleasedAt ?? now(),
       materials: materials.map((material) => ({ ...material, required: material.planned, released: true })),
       operations: order.operations.map((operation) => ({ ...operation, reported: reported.includes(operation.line), released: true })),
     });
@@ -738,6 +858,9 @@ export function createMaking(stock: Stock['inside']) {
     checkSent(order);
     if (order.changed) for (const step of progress(order)) checkWanted(order, step);
     set(order, { changed: false, reported });
+    checkFor(order);
+    settle(order);
+    if (connected && order.reserve === 'when released' && isNear(order)) for (const material of order.materials) reserveFree({ order, material });
     const missing = checkMaterials(order).filter(({ short }) => short > 0n).map(({ material, short }) => ofMaterial(material, short));
     return { ...(missing.length > 0 ? { missing } : {}), ...(materials.length === 0 ? { withoutMaterials: true as const } : {}) };
   };
@@ -779,6 +902,7 @@ export function createMaking(stock: Stock['inside']) {
     });
     if (unsettled.length > 0 && !anyway) refuse(108, `Not settled: ${unsettled.map(({ item }) => item).join(', ')}`, { unsettled });
     set(order, { status: 'finished', finishedOn: dayOf(now()) });
+    freeMaterials(order);
     deleteStarted(order);
     const waiting = steps.slice(1).filter(({ ready }) => ready > 0n).map(({ operation, ready }) => ({ operation: operation.number, pieces: formatDecimal(ready) }));
     const beyond = shown.filter((one) => one.beyond > 0n).map((one) => ofMaterial(one.material, one.beyond));
@@ -792,15 +916,17 @@ export function createMaking(stock: Stock['inside']) {
     const inForce = [...issuesOf(order), ...reportsOf(order)].find(({ status }) => status === 'posted');
     if (inForce) refuse(108, `${inForce.id} is posted for ${id}`);
     set(order, { status: 'cancelled' });
+    freeMaterials(order);
     deleteStarted(order);
     return stillOrdered(order);
   };
   const deleteOrder = (id: string, by: PermissionSet[]) => {
     allow(by, 'write a work order');
     const order = orderOf(id);
-    const { status, revision, operations } = order;
+    const { status, revision, operations, materials } = order;
     if (status !== 'draft' || revision > 0) refuse(107, `${id} ${revision > 0 ? 'was released' : `is ${status}`}`);
     checkNotNamed(order, operations);
+    unlinkGone(id, materials);
     orders.delete(id);
   };
   /** Its lines and operations are numbered anew. Materials at zero are left out, such as those that nobody planned. */
@@ -812,12 +938,13 @@ export function createMaking(stock: Stock['inside']) {
       ...operation, line: index + 1, released: false, supplier: operation.service === null ? null : supplierAt(operation.workCenter),
     }));
     const lines = materials.filter((material) => material.quantity > 0n).map((material, index) => ({
-      ...material, line: index + 1, planned: plan({ quantity, makes }, material), required: 0n, released: false,
+      ...material, line: index + 1, planned: plan({ quantity, makes }, material), required: 0n, released: false, reserved: 0n,
       operation: material.operation === null ? null : operations.findIndex(({ line }) => line === material.operation) + 1,
     }));
     orders.set(as, {
       id: as, number: ++lastNumber, entered: dayOf(now()), product, bill, makes, quantity, mayExceed, from, to, start: null, due: null, finishedOn: null, status: 'draft', revision: 0,
       toMake: 0n, materials: lines, lastLine: lines.length, operations: steps, lastOperation: steps.length, changed: false, reported: [],
+      firstReleasedAt: null, reserve: 'when released', for: null,
     });
   };
 
@@ -923,7 +1050,7 @@ export function createMaking(stock: Stock['inside']) {
         if (order.materials.length >= MOST_MATERIALS) refuse(110, `${order.id} has ${MOST_MATERIALS} materials already`);
         material = order.lastLine + 1;
         const added: StoredMaterial = {
-          line: material, item: line.item, quantity: 0n, waste: 0n, how: 'by hand', warehouse, operation: null, planned: 0n, required: 0n, released: true,
+          line: material, item: line.item, quantity: 0n, waste: 0n, how: 'by hand', warehouse, operation: null, planned: 0n, required: 0n, released: true, reserved: 0n,
         };
         set(order, { materials: [...order.materials, added], lastLine: material });
       }
@@ -937,13 +1064,16 @@ export function createMaking(stock: Stock['inside']) {
     ));
     const goods = posted.map(({ line, item, batch, base }) => ({ line, item, batch, base, hold: lines.find((one) => one.line === line)!.hold }));
     const step = stock.quality.posting({ document: id, reason, warehouse, lines: goods });
-    const postedAt = stock.write(id, changes, stock.orders.protect, step.kept);
+    const takes = posted.filter(({ material }) => kind === 'issue' && order.materials.find(({ line }) => line === material)!.warehouse === warehouse)
+      .map(({ material, base }) => ({ material, quantity: base }));
+    const own = settle(order, takes);
+    const postedAt = stock.write(id, changes, (moved) => stock.orders.protect(moved, { own, cameFor: together(order, takes) }), step.kept);
     return stock.told(stock.markLate(changes, postedAt, date), step.done());
   };
 
   /**
    * What drafts hold, line by line, by their numbers: that is the order in which they were saved first. `material` is the one that a line
-   * for the order `id` would be posted on, as if the drafts before it were posted.
+   * for the order `id` would be posted on, as if the drafts before it were posted, and of a line for another order the one that it names.
    */
   const heldBy = (kind: MaterialIssue['kind'], id: string) => {
     const placed: Placed[] = [];
@@ -951,9 +1081,9 @@ export function createMaking(stock: Stock['inside']) {
     return drafts.flatMap((issue) => issue.lines.map((line) => {
       const goods = { item: line.item, batch: line.batch ?? null, base: baseOf(line) ?? 0n };
       const order = orderOf(issue.order);
-      const material = issue.order !== id ? undefined
-        : line.material === undefined ? placeFor(order, kind, goods, placed)?.line : order.materials.find((one) => one.line === line.material && one.item === line.item)?.line;
-      if (material !== undefined) placed.push({ material, ...goods });
+      const material = line.material !== undefined ? order.materials.find((one) => one.line === line.material && one.item === line.item)
+        : issue.order === id ? placeFor(order, kind, goods, placed) : undefined;
+      if (material && issue.order === id) placed.push({ material: material.line, ...goods });
       return { id: issue.id, warehouse: issue.warehouse, material, ofHold: line.hold !== undefined, ...goods };
     }));
   };
@@ -973,23 +1103,36 @@ export function createMaking(stock: Stock['inside']) {
     const keepers = new Set<string>();
     const blocked = new Map<string, { item: string; batch: string }>();
     const made = new Map<string, IssueLine[]>();
-    /** What this press gives, by item and warehouse. */
-    const given = new Map<string, bigint>();
+    /** What this press puts on its drafts. */
+    const given: { material: StoredMaterial; base: bigint }[] = [];
+    /** Rule 112: what drafts for other materials take in the warehouse of this one, beyond what those have reserved there. */
+    const heldBeyond = (material: StoredMaterial, others: { material?: StoredMaterial; base: bigint }[]) => {
+      const byMaterial = new Map<StoredMaterial, bigint>();
+      let beyond = 0n;
+      for (const { material: other, base } of others) {
+        if (other) byMaterial.set(other, (byMaterial.get(other) ?? 0n) + base);
+        else beyond += base;
+      }
+      for (const [other, base] of byMaterial) beyond += notBelowZero(base - (other.warehouse === material.warehouse ? other.reserved : 0n));
+      return beyond;
+    };
     for (const material of order.materials) {
-      const { line, item, how } = material;
+      const { line, item, how, reserved } = material;
       if (how !== 'by hand' || (operation && placeOf(steps, material) !== place)) continue;
       const warehouse = placeOfGoods(material);
-      const own = held.filter((one) => one.material === line);
+      const own = held.filter((one) => one.material === material);
       // A line that names a hold takes nothing of what is free (rule 214).
-      const others = held.filter((one) => one.material !== line && one.item === item && one.warehouse === warehouse && !one.ofHold);
+      const others = held.filter((one) => one.material !== material && one.item === item && one.warehouse === warehouse && !one.ofHold);
       const takenHere = sum(own.filter((one) => one.warehouse === warehouse && !one.ofHold).map(({ base }) => base));
       const { stillNeeded } = showMaterial(order, material, steps);
       const wanted = stillNeeded - sum(own.map(({ base }) => base));
       if (stillNeeded > 0n) for (const one of own) drafts.add(one.id);
       if (wanted <= 0n) continue;
-      const key = keyOf(item, warehouse);
-      const freeForIt = notBelowZero(free(item, warehouse) - sum(others.map(({ base }) => base)) - (given.get(key) ?? 0n));
-      const quantity = smaller(wanted, notBelowZero(freeForIt - takenHere));
+      const givenHere = given.filter((one) => one.material.item === item && one.material.warehouse === warehouse);
+      const freeForIt = notBelowZero(free(item, warehouse) - heldBeyond(material, [...others, ...givenHere]));
+      let quantity = smaller(wanted, notBelowZero(reserved + freeForIt - takenHere));
+      // Rule 218: no more than is usable, also when more is reserved. Where nothing waits, is held or is blocked, all stays as it was.
+      if (stock.isKeptBack(item, warehouse)) quantity = smaller(quantity, notBelowZero(stock.usable(item, warehouse) - takenHere - sum(givenHere.map(({ base }) => base))));
       if (quantity < wanted) {
         missing.push(ofMaterial(material, wanted - quantity));
         for (const one of others) drafts.add(one.id);
@@ -998,7 +1141,7 @@ export function createMaking(stock: Stock['inside']) {
         for (const batch of stock.blockedIn(item, warehouse)) blocked.set(keyOf(item, batch), { item, batch });
       }
       if (quantity === 0n) continue;
-      given.set(key, (given.get(key) ?? 0n) + quantity);
+      given.push({ material, base: quantity });
       made.set(warehouse, [...(made.get(warehouse) ?? []), { material: line, quantity: formatDecimal(quantity) }]);
     }
     let pieces = 0n;
@@ -1032,7 +1175,7 @@ export function createMaking(stock: Stock['inside']) {
       const warehouse = order.from ?? placeOfGoods(material);
       for (const [batch, { issued, returned }] of [...moved(order, material).byBatch].sort(([a], [b]) => compare(a ?? '', b ?? ''))) {
         if (issued <= returned) continue;
-        const others = held.filter((one) => one.material === material.line && one.batch === batch);
+        const others = held.filter((one) => one.material === material && one.batch === batch);
         for (const one of others) drafts.add(one.id);
         const left = issued - returned - sum(others.map(({ base }) => base));
         if (left > 0n) back.set(warehouse, [...(back.get(warehouse) ?? []), { material: material.line, batch: batch ?? undefined, quantity: formatDecimal(left) }]);
@@ -1090,15 +1233,37 @@ export function createMaking(stock: Stock['inside']) {
     const wantedFor = (more: bigint) => materials.map(({ material, taken }) => (
       { material, wanted: notBelowZero(dueFor(order, material, step.processed - pieces + more) - taken) }
     ));
-    const thereOf = (item: string, warehouse: string) =>
-      notBelowZero(smaller(stock.canLeave({ item, warehouse, batch: null, date: report.date }), free(item, warehouse)));
-    const shortFor = (more: bigint) => {
-      const asked = new Map<string, { item: string; warehouse: string; wanted: bigint }>();
-      for (const { material: { item, warehouse }, wanted } of wantedFor(more)) {
+    /**
+     * Hands out what is there. The lines that want one item from one warehouse may take what is free and what they have reserved together:
+     * each from its own reservation first, and then in the order of their lines.
+     */
+    const handOut = (wants: ReturnType<typeof wantedFor>) => {
+      const left = new Map<string, { canLeave: bigint; pool: bigint }>();
+      const all = wants.filter(({ wanted }) => wanted > 0n).map((one) => ({ ...one, given: 0n }));
+      for (const { material: { item, warehouse, reserved } } of all) {
         const key = keyOf(item, warehouse);
-        asked.set(key, { item, warehouse, wanted: (asked.get(key)?.wanted ?? 0n) + wanted });
+        const there = left.get(key) ?? { canLeave: notBelowZero(stock.canLeave({ item, warehouse, batch: null, date: report.date })), pool: notBelowZero(free(item, warehouse)) };
+        left.set(key, { ...there, pool: there.pool + reserved });
       }
-      return [...asked.values()].map((one) => ({ ...one, there: thereOf(one.item, one.warehouse) })).filter(({ wanted, there }) => wanted > there);
+      for (const isOwn of [true, false]) {
+        for (const one of all) {
+          const there = left.get(keyOf(one.material.item, one.material.warehouse))!;
+          const wanted = isOwn ? smaller(one.wanted, one.material.reserved) : one.wanted - one.given;
+          const given = smaller(wanted, smaller(there.canLeave, there.pool));
+          one.given += given;
+          there.canLeave -= given;
+          there.pool -= given;
+        }
+      }
+      return all;
+    };
+    const shortFor = (more: bigint) => {
+      const asked = new Map<string, { item: string; warehouse: string; wanted: bigint; there: bigint }>();
+      for (const { material: { item, warehouse }, wanted, given } of handOut(wantedFor(more))) {
+        const before = asked.get(keyOf(item, warehouse)) ?? { wanted: 0n, there: 0n };
+        asked.set(keyOf(item, warehouse), { item, warehouse, wanted: before.wanted + wanted, there: before.there + given });
+      }
+      return [...asked.values()].filter(({ wanted, there }) => wanted > there);
     };
 
     const short = shortFor(pieces);
@@ -1115,8 +1280,7 @@ export function createMaking(stock: Stock['inside']) {
         allows, short: short.map(({ item, warehouse, wanted, there }) => ({ item, warehouse, batch: null, asked: formatDecimal(wanted), onHand: formatDecimal(there) })),
       });
     }
-    const give = sharing(thereOf);
-    return wantedFor(pieces).map(({ material, wanted }) => ({ material, quantity: give(material, wanted) })).filter(({ quantity }) => quantity > 0n);
+    return handOut(wantedFor(pieces)).map(({ material, given }) => ({ material, quantity: given })).filter(({ quantity }) => quantity > 0n);
   };
 
   /** Rule 118: a number of blanks counts as none. */
@@ -1186,8 +1350,10 @@ export function createMaking(stock: Stock['inside']) {
     set(report, {
       posted: { good, scrapped, minutes, takes: takes.map(({ material, quantity }) => ({ material: material.line, quantity })), into: batch?.number ?? null },
     });
-    const postedAt = stock.write(id, changes, stock.orders.protect);
+    const own = settle(order, report.posted!.takes);
+    const postedAt = stock.write(id, changes, (moved) => stock.orders.protect(moved, { own, cameFor: together(order, report.posted!.takes) }));
     if (batch?.dated) put(batches, keyOf(order.product, batch.number), batch.dated);
+    reserveMade(order, changes);
     const pieces = { report: id, order: order.id, operation: report.operation, item: order.product, batch: batch?.number ?? null, quantity: good };
     const inspections = plan === null ? [] : [stock.quality.inspectPieces({ ...pieces, plan })];
     return { ...stock.told(stock.markLate(changes, postedAt, date), inspections), ...(batch?.replaced === undefined ? {} : { replacedExpiry: batch.replaced }) };
@@ -1254,7 +1420,10 @@ export function createMaking(stock: Stock['inside']) {
     checkUsed(order);
     checkPassedOn(order);
     checkSent(order);
-    const postedAt = stock.write(as, changes, stock.orders.protect, step.kept);
+    const own = settle(order);
+    const made = report && order.for ? changes.filter(({ item, batch, quantity }) => quantity < 0n && stock.isGood(item, batch)) : [];
+    const cameFor = made.map(({ item, quantity }) => ({ ref: order.for!, item, quantity: -quantity }));
+    const postedAt = stock.write(as, changes, (moved) => stock.orders.protect(moved, { own, cameFor }), step.kept);
     step.done();
     const taken = { id: as, date, status: 'reversal' as const, reverses: id };
     if (report) reports.set(as, { ...report, ...taken });
@@ -1322,6 +1491,25 @@ export function createMaking(stock: Stock['inside']) {
     uses: (what: 'supplier' | 'workCenter' | 'service', code: string) => live().find(({ operations }) => operations.some((one) => one.service !== null && one[what] === code))?.id,
     isActive: stock.making.isActive,
     needs: (code: string) => live().some(({ from, to, materials }) => from === code || to === code || materials.some(({ warehouse }) => warehouse === code)),
+    reserved: (item, warehouse) => {
+      let reserved = 0n;
+      for (const order of orders.values()) for (const one of order.materials) if (one.item === item && one.warehouse === warehouse) reserved += one.reserved;
+      return reserved;
+    },
+    holding: (item, warehouse) => allMaterials().filter(({ material }) => material.item === item && material.warehouse === warehouse && material.reserved > 0n).map(waitingOf),
+    reservers: () => allMaterials().map(({ material }) => material),
+    waiting: () => (!connected ? [] : allMaterials()
+      .filter(({ order }) => order.status === 'released' && order.reserve === 'when released' && isNear(order)).filter((one) => stillNeeded(one) > one.material.reserved).map(waitingOf)),
+    material: ({ order: id, line: number }): Reserver => {
+      checkConnected();
+      const order = orderOf(id);
+      const material = known(order.materials.find(({ line }) => line === number), `material ${number} of ${id}`);
+      return {
+        item: material.item, warehouse: material.warehouse, isInForce: order.status === 'released', reserved: material.reserved,
+        wants: stillNeeded({ order, material }) - material.reserved, setReserved: (reserved) => set(material, { reserved }),
+      };
+    },
+    unlink,
   } satisfies typeof stock.making);
   Object.assign(stock.outside, {
     operation: (id: string, by: { number: number } | { line: number }) => {
@@ -1391,16 +1579,18 @@ export function createMaking(stock: Stock['inside']) {
     copy: (id: string, as: string, by = ADMINISTRATOR) => act(() => copyOrder(id, as, by)),
     order: (id: string) => {
       const order = orderOf(id);
-      const { makes, quantity, mayExceed, toMake, materials, operations, lastLine: _, lastOperation: _last, reported: _reported, entered: _entered, ...head } = order;
+      const {
+        makes, quantity, mayExceed, toMake, materials, operations, lastLine: _, lastOperation: _last, reported: _reported, entered: _entered, firstReleasedAt: _first, reserve: how, for: ref, ...head
+      } = order;
       const steps = progress(order);
       const isReleased = order.status === 'released';
       return {
-        ...head, ...format({ makes, quantity, mayExceed, toMake, made: madeOf(order), open: openOf(order) }),
+        ...head, ...(connected ? { reserve: how, for: ref } : {}), ...format({ makes, quantity, mayExceed, toMake, made: madeOf(order), open: openOf(order) }),
         materials: materials.map((material) => {
           const { line, item, warehouse, how, operation, released } = material;
           return {
             line, item, warehouse, how, released, operation: operations.find((one) => one.line === operation)?.number ?? null,
-            ...format({ quantity: material.quantity, waste: material.waste, planned: material.planned, required: material.required, ...showMaterial(order, material, steps) }),
+            ...format({ quantity: material.quantity, waste: material.waste, planned: material.planned, required: material.required, ...showMaterial(order, material, steps), ...(connected ? { reserved: material.reserved } : {}) }),
           };
         }),
         operations: [...operations].sort((a, b) => a.number - b.number).map((operation) => {
@@ -1418,6 +1608,14 @@ export function createMaking(stock: Stock['inside']) {
       };
     },
     orders: () => [...orders.keys()],
+    reserve: (id: string, by = ADMINISTRATOR) => act(() => reserve(id, by)),
+    /** Of the whole order, or of ticked lines. */
+    freeMaterials: (id: string, { lines, by = ADMINISTRATOR }: { lines?: number[]; by?: PermissionSet[] } = {}) => act(() => releaseMaterials(id, lines, by)),
+    /** Rule 124: part 4B comes to a company that has worked with part 4A. */
+    install: () => {
+      connected = true;
+      for (const order of orders.values()) if (order.revision > 0) order.reserve = 'by hand';
+    },
     /** For each material what is still needed, what is there for it, and what is short. */
     checkMaterials: (id: string) => checkMaterials(orderOf(id)).map(({ material: { line, item, warehouse }, ...quantities }) => ({ line, item, warehouse, ...format(quantities) })),
 
@@ -1500,7 +1698,7 @@ export function createMaking(stock: Stock['inside']) {
     /** For `outside.ts`, `outside-cost.ts`, `planner.ts` and `quality.ts`. */
     inside: {
       bills, orders, reports, issues, orderOf, operationOf, isLive, openOf, progress, showMaterial, sentFor, activeBill, reportsOf, reportOf, reportedOf, releasedOrder,
-      checkPassedOn, checkWanted, saveIssue,
+      checkPassedOn, checkWanted, saveIssue, reserveMade, settle,
     },
   };
 }

@@ -66,8 +66,9 @@ describe('Plans, inspections and holds', () => {
     await room.batch('GLUE', 'L1');
     const { id: balance } = await room.at('LEG');
     const [inspection, hold] = [await room.inspectionRow({ item: 'LEG', quantity: 5, plan: 'LOOK' }), await room.holdRow({ item: 'LEG', quantity: 5 })];
+    const others = [await room.inspectionRow({ item: 'LEG', quantity: 1 }), await room.inspectionRow({ item: 'LEG', quantity: 1 })];
     const check = await room.asSystem('erp_inspection_check', { inspection: inspection.id, line_number: 1, position: 0, what: 'Thickness', kind: 'measured', lowest: 1, highest: 2 });
-    await room.asSystem('erp_inspection', { id: inspection.id, status: 'in_progress' });
+    for (const { id } of [inspection, others[0]]) await room.asSystem('erp_inspection', { id, status: 'in_progress' });
     const { lines: [line] } = await room.draft({ type: 'issue', reason: 'scrap', from: 'MAIN', lines: [{ item: 'LEG', quantity: 1 }] });
     const mine = new Date(0).toISOString();
     const cases: [by: Parameters<typeof room.call>[0], object: string, id: string, forbidden: Record<string, unknown>][] = [
@@ -82,7 +83,9 @@ describe('Plans, inspections and holds', () => {
           rejected_quantity: 1, not_ok_quantity: 1, look_at_quantity: 1, source_reversed: true, supplier: room.idOf('BOARDMILL'), hold: hold.id,
         },
       ],
-      ['qualityManager', 'erp_inspection_check', check.id, { what: 'Other', lowest: 0, highest: 9, kind: 'yes_or_no', inspection: hold.id, piece: 9 }],
+      // Each time a record that is there: a wrong id would refuse the whole request, and nothing would be tested.
+      ...others.map(({ id }): (typeof cases)[number] => ['inspector', 'erp_inspection_check', check.id, { inspection: id }]),
+      ['inspector', 'erp_inspection_check', check.id, { what: 'Other', lowest: 0, highest: 9, kind: 'yes_or_no', position: 7, piece: 9 }],
       [
         'qualityManager', 'erp_hold', hold.id,
         { status: 'decided', quantity: 1, left_quantity: 0, not_ok_quantity: 0, reason: 'other', what_is_wrong: 'Nothing', responsible: room.people.Ben, inspection: inspection.id, notice_title: 'Mine' },
@@ -112,8 +115,10 @@ describe('Plans, inspections and holds', () => {
     await room.asSystem('erp_inspection', { id, status: 'in_progress' });
     expect(await fill()).toMatchObject({ ok: true });
     await room.asSystem('erp_inspection', { id, status: 'done' });
-    expect(await fill()).toMatchObject({ ok: false, status: 409, message: expect.stringContaining('is closed') });
+    expect(await fill()).toMatchObject({ ok: false, status: 409, message: expect.stringContaining('cannot be changed') });
     expect(await one('erp_inspection_check', row.id)).toMatchObject({ note: 'A scratch' });
+    // Nothing takes it back, not even the program.
+    await expect(room.asSystem('erp_inspection', { id, status: 'open' })).rejects.toThrow(`${inspection_number} is done or cancelled, and stays so.`);
   });
 
   it('an inspector says where goods stand until the inspection is finished, and a quality manager writes the cause also when a hold is decided', async () => {

@@ -15,7 +15,12 @@ export const Batch = ObjectSchema.create({
   nameField: 'batch_number',
   highlightFields: ['batch_number', 'item', 'expires_on', 'supplier_batch_number'],
   searchableFields: ['batch_number', 'supplier_batch_number'],
-  relatedLists: ['erp_stock_balance', 'erp_stock_ledger', 'erp_inspection', 'erp_hold'],
+  relatedLists: [
+    { list: 'erp_stock_balance', columns: ['warehouse', 'on_hand', 'waiting', 'held'] },
+    { list: 'erp_stock_ledger', columns: ['source_document_number', 'ledger_date', 'quantity', 'warehouse', 'reason'] },
+    'erp_inspection',
+    'erp_hold',
+  ],
   fieldGroups: [
     { key: 'batch', label: 'Batch', fields: ['batch_number', 'item', 'supplier_batch_number', 'made_on', 'expires_on'] },
     { key: 'block', label: 'Blocked', fields: ['blocked_since', 'blocked_because', 'blocked_by'], visibleWhen: BLOCKED },

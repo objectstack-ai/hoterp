@@ -1,5 +1,6 @@
 import { F } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
+import { PRICE } from './quantity.js';
 
 /**
  * The hourly rate of the work center when a report was posted, which part 4C values its minutes at (rule 129). An object of its own, because only *Sees
@@ -19,8 +20,8 @@ export const ProductionReportCost = ObjectSchema.create({
   highlightFields: ['report', 'hourly_rate'],
   fields: {
     name: { type: 'formula', label: 'Name', returnType: 'text', expression: F`record.report.report_number` },
-    report: { type: 'lookup', label: 'Production Report', reference: 'erp_production_report', required: true, deleteBehavior: 'restrict', relatedListTitle: 'Cost', relatedListColumns: ['hourly_rate'] },
-    hourly_rate: { type: 'number', label: 'Hourly Rate', required: true, precision: 15, scale: 5 },
+    report: { type: 'lookup', label: 'Production Report', reference: 'erp_production_report', required: true, deleteBehavior: 'restrict' },
+    hourly_rate: { ...PRICE, label: 'Hourly Rate', required: true },
   },
   indexes: [{ fields: ['report'], unique: 'organization' }],
 });

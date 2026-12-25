@@ -23,22 +23,6 @@ export const InspectionPlanCheck = ObjectSchema.create({
       reference: 'erp_inspection_plan',
       required: true,
       deleteBehavior: 'cascade',
-      inlineEdit: 'grid',
-      inlineTitle: 'Checks',
-      // What and kind are on a phone together.
-      // ⛔ No picture: see the checks of an inspection (inspection-check.object.ts).
-      inlineColumns: [
-        { name: 'what', width: 200 },
-        { name: 'kind', width: 120 },
-        { name: 'unit', width: 90 },
-        { name: 'lowest', width: 90 },
-        { name: 'highest', width: 90 },
-        { name: 'pieces', width: 80 },
-        { name: 'device_needed', width: 110 },
-        { name: 'how_to', width: 220 },
-      ],
-      relatedListTitle: 'Checks',
-      relatedListColumns: ['line_number', 'what', 'kind', 'lowest', 'highest', 'unit', 'pieces', 'device_needed', 'picture'],
     },
     ...place,
     ...checkFields,

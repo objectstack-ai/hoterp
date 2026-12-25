@@ -1,6 +1,6 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
 import { place } from '../maintenance-words.js';
-import { checkFields, checks } from '../quality-words.js';
+import { checkFields } from '../quality-words.js';
 import { atMostFiveDecimals } from '../words.js';
 
 export const erp_inspection_plan_check: ObjectTranslationData = {
@@ -8,7 +8,7 @@ export const erp_inspection_plan_check: ObjectTranslationData = {
   pluralLabel: '方案的检验项目',
   description: '要查看或测量的一项内容。',
   fields: {
-    inspection_plan: checks('检验方案'),
+    inspection_plan: { label: '检验方案' },
     ...place,
     ...checkFields,
     pieces: { label: '件数', help: '要测量多少件，每件单独填写一行。' },

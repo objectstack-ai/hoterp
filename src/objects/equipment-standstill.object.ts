@@ -38,7 +38,7 @@ export const EquipmentStandstill = ObjectSchema.create({
         { value: 'other', label: 'Other', color: 'gray' },
       ],
     },
-    maintenance_job: { type: 'lookup', label: 'Job', reference: 'erp_maintenance_job', deleteBehavior: 'restrict', relatedListTitle: 'Standstills' },
+    maintenance_job: { type: 'lookup', label: 'Job', reference: 'erp_maintenance_job', deleteBehavior: 'restrict' },
     note: { type: 'textarea', label: 'Note', maxLength: 2000 },
   },
   indexes: [{ fields: ['equipment', 'started_at'] }, { fields: ['started_at'] }],

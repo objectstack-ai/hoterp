@@ -19,7 +19,8 @@ const parts = (type: 'issue' | 'receipt') => ({
     { name: 'item_code', field: 'item.code', type: 'string' as const, label: 'Item Code', description: 'The code of the part.', synonyms: ['article number'] },
     // Quantities are added per unit only, so whatever shows a quantity shows this too.
     { name: 'unit', field: 'item.base_unit', type: 'string' as const, label: 'Unit', description: "The item's base unit.", synonyms: ['unit of measure'] },
-    { name: 'movement_date', field: 'stock_movement.movement_date', type: 'date' as const, label: 'Date', description: 'The day of the movement.', synonyms: ['day'] },
+    // Of the line itself, or a report could not be narrowed to a period: src/objects/stock-movement-line.object.ts.
+    { name: 'movement_date', field: 'machine_date', type: 'date' as const, label: 'Date', description: 'The day of the movement.', synonyms: ['day'] },
   ],
 });
 const quantity = { aggregate: 'sum' as const, field: 'base_quantity', format: '0,0.[00000]' };

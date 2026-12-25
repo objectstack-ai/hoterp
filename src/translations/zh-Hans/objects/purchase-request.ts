@@ -50,5 +50,6 @@ export const erp_purchase_request: ObjectTranslationData = {
     },
   },
   _views: { default: { label: '全部采购申请' }, submitted: { label: '已提交' }, mine: { label: '我的申请' } },
+  _relatedLists: { erp_purchase_request_line: { label: '明细' } },
   _sections: { request: { label: '采购申请' }, lines: { label: '明细' } },
 };

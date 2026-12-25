@@ -8,6 +8,8 @@ import { BASE_UNIT, LAST_LINE, MAY_MAKE_MORE, NOTE, TODAY } from '../making-word
 import { refusalsOf } from '../refusals.js';
 import { atMostFiveDecimals } from '../words.js';
 
+const MATERIAL_COLUMNS = { item: '用料', needed: '还需要', there: '可供', short: '缺少', warehouse: '仓库' };
+
 export const erp_work_order: ObjectTranslationData = {
   label: '生产工单',
   pluralLabel: '生产工单',
@@ -17,11 +19,10 @@ export const erp_work_order: ObjectTranslationData = {
     revision: { label: '版次', help: '工单下达过的次数。' },
     first_released_at: { label: '首次下达时间' },
     status: { label: '状态', options: { draft: '草稿', released: '已下达', finished: '已完工', cancelled: '已取消' } },
-    product: { label: '产品', relatedListTitle: '生产工单' },
+    product: { label: '产品' },
     bill: {
       label: '物料清单',
       help: '新工单留空时使用当前使用中的版本。以后改选其他版本，要按“载入物料清单”才会生效。',
-      relatedListTitle: '生产工单',
     },
     bill_makes: { label: '清单产出数量', help: '用料数量和工序分钟数对应的产品数量。' },
     quantity: { label: '数量' },
@@ -50,6 +51,8 @@ export const erp_work_order: ObjectTranslationData = {
       successMessage: '{{ record.order_number }} 已下达。',
       outcomeMessages: {
         short: '{{ record.order_number }} 已下达。库存还缺：{{ result.missing }}。',
+        reserved: '{{ record.order_number }} 已下达。以下数量有库存，但已为客户预留：{{ result.reserved }}。',
+        short_reserved: '{{ record.order_number }} 已下达。库存还缺：{{ result.missing }}。以下数量有库存，但已为客户预留：{{ result.reserved }}。',
         no_materials: '{{ record.order_number }} 已下达。它没有用料，所以不会为它扣减库存。',
       },
       texts: { operation: { message: '生产' } },
@@ -114,14 +117,24 @@ export const erp_work_order: ObjectTranslationData = {
     },
     erp_check_materials: {
       label: '检查用料',
-      description: '列出每种用料还需要多少、现有多少、缺多少。',
-      resultDialog: { title: '用料', acknowledge: '关闭' },
+      description: '列出每种用料还需要多少、可供多少、缺多少。',
+      resultDialog: {
+        title: '用料',
+        description: '按各用料的基本单位。已为客户预留的数量不算可供，这里也不会为工单预留库存。从未下达过的工单，列出的是下达后将需要的数量。',
+        acknowledge: '关闭',
+        columns: { materials: MATERIAL_COLUMNS },
+      },
       refusals: refusalsOf(CheckMaterials),
     },
     erp_short_materials: {
       label: '缺料',
       description: '按物料和仓库，列出全部已下达工单缺少的用料。',
-      resultDialog: { title: '缺料', acknowledge: '关闭' },
+      resultDialog: {
+        title: '缺料',
+        description: '全部已下达工单合计还需要、而库存不够供应的用料，按各用料的基本单位。工单按计划完工日期排列，最早的在前。没有列出任何用料，就是全部够用。',
+        acknowledge: '关闭',
+        columns: { materials: { ...MATERIAL_COLUMNS, orders: '生产工单' } },
+      },
       refusals: refusalsOf(ShortMaterials),
     },
     erp_print_job_sheet: { label: '打印派工单', description: '要生产什么，以及工序、作业说明和用料。' },

@@ -3,7 +3,6 @@ import type { ObjectTranslationData } from '@objectstack/spec/system';
 /** What the objects of quality have in common: the Chinese of `src/objects/quality-fields.ts`. The terms are listed in words.ts. */
 type Fields = NonNullable<ObjectTranslationData['fields']>;
 
-export const checks = (label: string) => ({ label, inlineTitle: '检验项目', relatedListTitle: '检验项目' });
 export const goods = {
   item: { label: '物料' },
   warehouse: { label: '仓库' },
@@ -29,7 +28,7 @@ export const checkFields = {
   highest: { label: '上限', help: '仍算合格的最大值。' },
 } satisfies Fields;
 /** The hold on a line of a document. */
-export const holdOfLine = { label: '扣留单', relatedListTitle: '取用这些货物的明细' };
+export const holdOfLine = { label: '扣留单' };
 
 export const REASONS_TO_HOLD = {
   material: '用料',

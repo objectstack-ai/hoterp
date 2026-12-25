@@ -55,7 +55,7 @@ test.describe('on a phone', () => {
 
     await page.getByRole('link', { name: 'Back to the app menu' }).click();
     await page.getByText('On Hand', { exact: true }).click();
-    await expect(page.getByRole('button', { name: /^DESK · Main Warehouse · Desk On Hand 22 piece/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^DESK · Main Warehouse · Desk · On Hand 22 piece/ })).toBeVisible();
     await expect(page.getByRole('button', { name: /^GLUE · Main Warehouse · Glue L1 .* On Hand 3\.785 kilogram/ })).toBeVisible();
     await expect(page.getByText('4 records')).toBeVisible();
     await expect(page.getByText('L3')).toBeHidden();
@@ -132,12 +132,24 @@ test('a clerk looks up the stock on a past date, and the ledger behind it', asyn
   const [from, to] = [page.locator('input[type=date]').nth(0), page.locator('input[type=date]').nth(1)];
   await from.fill('2000-01-01');
   await to.fill(day(-4));
-  await expect(desk).toContainText(/Desk.*Main Warehouse.*H87\s*2\.00000$/);
+  await expect(desk).toContainText(/Desk.*Main Warehouse.*piece\s*2$/);
   await expect(page.getByRole('row').filter({ hasText: 'GLUE' })).toHaveCount(0);
 
   await page.goto(`${room.app.origin}/_console/apps/app.objectstack.hoterp/erp_stock_ledger`);
   await expect(page.getByRole('row').filter({ hasText: 'DESK' })).toHaveCount(3);
   await expect(page.getByRole('row').filter({ hasText: 'DESK' }).filter({ hasText: '-8 piece' })).toBeVisible();
+});
+
+test('on a phone the stock on a past date shows how much there is, and what to enter', async ({ browser }) => {
+  const page = await (await browser.newContext(phoneOf('iPhone 13'))).newPage();
+  await open(page, room.users.clerk, 'report/erp_stock_on_a_past_date');
+  const width = page.viewportSize()!.width;
+  for (const shown of [page.getByText('Enter both dates: a day before your first movement'), page.getByText(/^22$/).first()]) {
+    await expect(shown).toBeVisible();
+    const box = (await shown.boundingBox())!;
+    expect(box.x + box.width).toBeLessThanOrEqual(width);
+  }
+  await page.context().close();
 });
 
 test('On Hand and Reorder Levels stand in the order of the item codes', async ({ page }) => {
@@ -156,8 +168,8 @@ test('On Hand and Reorder Levels stand in the order of the item codes', async ({
 test('a manager exports quantities in full and with their unit', async ({ page }) => {
   await open(page, room.users.manager, '');
   for (const [path, line] of [
-    ['report/erp_stock_on_a_past_date', /^Glue,GLUE,Main Warehouse,KGM,10\.78500$/m],
-    ['report/erp_expiring_batches', /,Glue,L1,Main Warehouse,KGM,3\.78500$/m],
+    ['report/erp_stock_on_a_past_date', /^Glue,GLUE,Main Warehouse,kilogram,10\.785$/m],
+    ['report/erp_expiring_batches', /,Glue,L1,Main Warehouse,kilogram,3\.785$/m],
     ['erp_stock_balance', /^Glue,GLUE,Main Warehouse,3\.785,3\.785,0,0,L1,.*,KGM$/m],
     ['erp_stock_ledger', /,Glue,GLUE,Main Warehouse,5\.785,.*,KGM,/m],
   ] as const) {
@@ -165,7 +177,10 @@ test('a manager exports quantities in full and with their unit', async ({ page }
     await page.getByRole('button', { name: 'Export' }).click();
     const download = page.waitForEvent('download');
     await page.getByRole('button', { name: /CSV/ }).or(page.getByRole('menuitem', { name: /CSV/ })).first().click();
-    expect((await readFile(await (await download).path(), 'utf8')).replaceAll('\r', '')).toMatch(line);
+    const csv = (await readFile(await (await download).path(), 'utf8')).replaceAll('\r', '');
+    expect(csv).toMatch(line);
+    // The screws came to the shop and are used up.
+    if (path === 'report/erp_stock_on_a_past_date') expect(csv).not.toContain('SCREW,Shop');
   }
 });
 

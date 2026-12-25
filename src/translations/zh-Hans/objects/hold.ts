@@ -84,6 +84,7 @@ export const erp_hold: ObjectTranslationData = {
     erp_print_complaint: { label: '打印质量投诉', description: '写明问题并附照片，交给供应商。' },
   },
   _views: { default: { label: '全部扣留单' }, open: { label: '待处理' } },
+  _relatedLists: { erp_inspection: { label: '重新检验' } },
   _sections: { goods: { label: '扣留的货物' }, cause: { label: '根本原因' }, origin: { label: '来源' } },
 };
 

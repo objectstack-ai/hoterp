@@ -11,12 +11,12 @@ const { source, ...body } = ShareOutFreeStock.body as { language: 'js'; source: 
 if (source.split(PRESS.of).length !== 2) throw new Error('the job no longer says how long a run may take');
 
 /**
- * The app as it is, with the job of rule 43 behind a button: on 19.0.0 a job has no transaction (objectstack-ai/objectstack#44521) and an action has.
- * ⛔ Once the app is on a version with that repair, the tests run the job itself and this file goes. `defineStack` has already put each action on its
- * object, and refuses to find it in both places.
+ * The app as it is, with the job of rule 43 behind a button, because a test cannot start a job of a running server. The clock does not start it here: it
+ * would share out in the middle of a test. `defineStack` has already put each action on its object, and refuses to find it in both places.
  */
 export default defineStack({
   ...hoterp,
+  jobs: hoterp.jobs?.map((job) => (job.name === ShareOutFreeStock.name ? { ...job, enabled: false } : job)),
   objects: hoterp.objects?.map(({ actions: _, ...object }) => object),
   actions: [...hoterp.actions!, defineAction({
     name: 'test_share_out', label: 'Share Out', objectName: 'erp_sales_order', type: 'script', locations: ['list'],

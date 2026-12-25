@@ -52,8 +52,9 @@ After all of it no balance differed from the sum of its ledger rows, and none ha
 ## What the skeleton PR tried
 
 Measured on 2026-12-24 on the app of the skeleton PR, with ObjectStack 19.0.0, Node 22 and PostgreSQL 16 on one machine of 4 processors, with real users over HTTP.
-Rules 204 and 218 are built; what cards 3 to 5 write was stood in for by probes with the order of writes of the design (`test/trials/quality/probes.ts`), so the
-trials say that the order holds and what it costs, not that the other rules are built. To measure again: `pnpm test:trials test/trials/quality`, and for the screens
+Rule 204 is built, and rule 218 but for *Projected*, which does not add what waits yet (`src/posting/projected.ts`): that comes with the first goods that wait.
+What cards 3 to 5 write was stood in for by probes with the order of writes of the design (`test/trials/quality/probes.ts`), so the trials say that the order holds
+and what it costs, not that the other rules are built. To measure again: `pnpm test:trials test/trials/quality`, and for the screens
 `npx playwright test --config test/trials/quality/playwright.config.ts`.
 
 ### Several at once

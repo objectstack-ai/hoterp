@@ -12,12 +12,32 @@ export const InspectionPlan = ObjectSchema.create({
   nameField: 'name',
   highlightFields: ['name', 'responsible', 'look_at_percent', 'look_at_least', 'active'],
   searchableFields: ['name'],
-  relatedLists: ['erp_item', 'erp_inspection'],
+  relatedLists: [
+    { list: 'erp_item.inspect_when_received', label: 'Items Inspected When Received' },
+    { list: 'erp_item.inspect_when_returned', label: 'Items Inspected When Returned' },
+    'erp_inspection',
+  ],
   pinOverview: false, // see src/pages/lines.ts
   enable: { files: true, clone: false },
   fieldGroups: [
     { key: 'plan', label: 'Plan', fields: ['name', 'responsible', 'active', 'look_at_percent', 'look_at_least', 'instructions'] },
-    { key: 'checks', label: 'Checks', relatedList: 'erp_inspection_plan_check' },
+    {
+      key: 'checks',
+      label: 'Checks',
+      relatedList: 'erp_inspection_plan_check',
+      tableColumns: ['line_number', 'what', 'kind', 'lowest', 'highest', 'unit', 'pieces', 'device_needed', 'picture'],
+      // What and kind are on a phone together. ⛔ No picture: see the checks of an inspection (inspection.object.ts).
+      formColumns: [
+        { name: 'what', width: 200 },
+        { name: 'kind', width: 120 },
+        { name: 'unit', width: 90 },
+        { name: 'lowest', width: 90 },
+        { name: 'highest', width: 90 },
+        { name: 'pieces', width: 80 },
+        { name: 'device_needed', width: 110 },
+        { name: 'how_to', width: 220 },
+      ],
+    },
   ],
   fields: {
     name: { type: 'text', label: 'Name', required: true, unique: 'organization', maxLength: 200, inlineHelpText: 'Such as Panels, Surface and Thickness.' },

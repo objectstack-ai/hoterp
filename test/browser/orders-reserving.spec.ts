@@ -45,15 +45,10 @@ for (const [screen, use] of [['a desktop', {}], ['a phone', phoneOf('iPhone 13')
         await expect(dialog).toBeHidden();
       };
       const item = `erp_item/record/${room.idOf('DESK')}`;
-      // On a phone 19.0.0 leaves the buttons of a list out. The platform shows them in the list's menu since then (objectstack-ai/objectstack#40728).
-      if (screen === 'a phone') {
-        await openAs(page, room.app, room.users.sales, item);
-      } else {
-        await openAs(page, room.app, room.users.sales, 'erp_sales_order_line/view/reserved');
-        await expect(page.getByText('SO-').first()).toBeVisible();
-        await seen('reserved');
-        await page.goto(`${room.app.origin}/_console/apps/app.objectstack.hoterp/${item}`);
-      }
+      await openAs(page, room.app, room.users.sales, 'erp_sales_order_line/view/reserved');
+      await expect(page.getByText('SO-').first()).toBeVisible();
+      await seen('reserved');
+      await page.goto(`${room.app.origin}/_console/apps/app.objectstack.hoterp/${item}`);
       await seen('item');
     });
 

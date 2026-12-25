@@ -12,7 +12,7 @@ export const FillInInspectionCheck = defineHook({
   label: 'A check is filled in while its inspection is in progress',
   object: 'erp_inspection_check',
   events: ['beforeUpdate'],
-  refusals: refusals('CHECK_NOT_OPEN', 'RESULT_NOT_POSSIBLE', 'DEVICE_NOT_USABLE', 'DOCUMENT_BUSY'),
+  refusals: refusals('LINE_STAYS', 'CHECK_NOT_OPEN', 'RESULT_NOT_POSSIBLE', 'DEVICE_NOT_USABLE', 'DOCUMENT_BUSY'),
   runAs: 'system', // the status of the inspection and the result are read-only for a person
   body: { language: 'js', source: QUALITY_LOCKS + rowOf + rowFilledIn, capabilities: ['api.read', 'api.write'], timeoutMs: 30_000 },
 });

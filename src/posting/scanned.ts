@@ -1,4 +1,3 @@
-import { UNIT_WORDS } from '../mappings/units.js';
 import type { DELIVERY, PURCHASE_RECEIPT } from './drafts.js';
 
 /**
@@ -35,14 +34,9 @@ export const orderLineOfBarcode = ({ object, field }: typeof DELIVERY | typeof P
           throw { code: 'BARCODE_OF_ANOTHER_ITEM', params: { ...params, item: codeOf(item), named_item: codeOf(chosen.item) } };
         }
         const unit = scannedItem ? scannedItem.base_unit : scannedUnit.unit;
-        if (line.unit && line.unit !== ctx.previous?.unit) {
-          // The word is as good as the code here: box, xbx.
-          const words = ${JSON.stringify(UNIT_WORDS)};
-          const entered = String(line.unit).trim();
-          if (![line.unit, entered.toUpperCase(), words[entered.toLowerCase()]].includes(unit)) {
-            const { code } = scannedItem || (await ctx.api.object('erp_item').findOne({ where: { id: item } }));
-            throw { code: 'BARCODE_OF_ANOTHER_UNIT', params: { ...params, item: code, unit, named_unit: String(line.unit) } };
-          }
+        if (line.unit && line.unit !== ctx.previous?.unit && line.unit !== unit) {
+          const { code } = scannedItem || (await ctx.api.object('erp_item').findOne({ where: { id: item } }));
+          throw { code: 'BARCODE_OF_ANOTHER_UNIT', params: { ...params, item: code, unit, named_unit: String(line.unit) } };
         }
         const pick = async () => {
           const others = await ctx.api.object('${object}_line').find({ where: { ${field}: id, item }, fields: ['id', 'order_line'], orderBy: [{ field: 'line_number', order: 'asc' }], limit: 1000 });

@@ -31,8 +31,26 @@ export const StockMovement = ObjectSchema.create({
       label: 'Movement',
       fields: ['movement_number', 'status', 'movement_type', 'reason', 'movement_date', 'from_warehouse', 'to_warehouse', 'equipment', 'maintenance_job', 'reverses'],
     },
-    { key: 'lines', label: 'Lines', relatedList: 'erp_stock_movement_line' },
+    {
+      key: 'lines',
+      label: 'Lines',
+      relatedList: 'erp_stock_movement_line',
+      // In the order of the work, and narrow enough that barcode, item and quantity are on a phone together.
+      formColumns: [
+        { name: 'scanned_barcode', width: 120 },
+        { name: 'item', width: 140 },
+        { name: 'quantity', width: 90 },
+        { name: 'unit', width: 110 },
+        { name: 'batch', width: 140 },
+        { name: 'unit_cost', width: 100 },
+      ],
+    },
     { key: 'party', label: 'Supplier or Customer', fields: ['supplier', 'customer', 'party_document_number', 'note'] },
+  ],
+  relatedLists: [
+    { list: 'erp_stock_movement_line', label: 'Lines', columns: ['line_number', 'item', 'batch', 'quantity', 'base_quantity', 'unit_cost'] },
+    { list: 'erp_stock_movement', label: 'Reversed By' },
+    '*',
   ],
   fields: {
     movement_number: { type: 'autonumber', label: 'Number', autonumberFormat: 'SM-{000000}' },
@@ -136,8 +154,6 @@ export const StockMovement = ObjectSchema.create({
       deleteBehavior: 'restrict',
       descriptionField: 'code',
       visibleWhen: FOR_A_MACHINE,
-      relatedListTitle: 'Parts Taken and Brought Back',
-      relatedListColumns: ['movement_number', 'movement_type', 'status', 'movement_date', 'maintenance_job'],
       inlineHelpText: 'The machine these parts are for. With a job, it becomes the machine of the job.',
     },
     maintenance_job: {
@@ -147,8 +163,6 @@ export const StockMovement = ObjectSchema.create({
       deleteBehavior: 'restrict',
       descriptionField: 'subject',
       visibleWhen: FOR_A_MACHINE,
-      relatedListTitle: 'Parts Taken and Brought Back',
-      relatedListColumns: ['movement_number', 'movement_type', 'status', 'movement_date'],
       inlineHelpText: 'The job these parts are for. It may be done already.',
     },
     note: { type: 'textarea', label: 'Note', maxLength: 2000, inlineHelpText: 'With the reason Other, say what happened: such a movement is not posted without a note.' },
@@ -162,7 +176,6 @@ export const StockMovement = ObjectSchema.create({
       reference: 'erp_stock_movement',
       readonly: true,
       deleteBehavior: 'restrict',
-      relatedListTitle: 'Reversed By',
       visibleWhen: P`has(record.reverses) && record.reverses != null`,
     },
   },

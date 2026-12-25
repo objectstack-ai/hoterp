@@ -1,0 +1,29 @@
+commit 9c32334f287f5d4caff731a7e32746997934e3ff, 19.0.0 ; 2026-12-25T00:07:27Z
+hoterp-app-1 hoterp-app Up 3 hours (healthy)
+hoterp-db-1 postgres:17 Up 3 hours (healthy)
+health: {"success":true,"data":{"status":"ok","timestamp":"2026-12-25T00:07:27.672Z","version":"19.0.0","uptime":11136.543089389}}
+before: 1 machines, 4 jobs, 1 movements
+ Container hoterp-app-1 Stopping 
+ Container hoterp-app-1 Stopped 
+ Container hoterp-app-1 Removing 
+ Container hoterp-app-1 Removed 
+ Container hoterp-db-1 Stopping 
+ Container hoterp-db-1 Stopped 
+ Container hoterp-db-1 Removing 
+ Container hoterp-db-1 Removed 
+ Network hoterp_default Removing 
+ Network hoterp_default Removed 
+ Network hoterp_default Creating 
+ Network hoterp_default Created 
+ Container hoterp-db-1 Creating 
+ Container hoterp-db-1 Created 
+ Container hoterp-app-1 Creating 
+ Container hoterp-app-1 Created 
+ Container hoterp-db-1 Starting 
+ Container hoterp-db-1 Started 
+ Container hoterp-db-1 Waiting 
+ Container hoterp-db-1 Healthy 
+ Container hoterp-app-1 Starting 
+ Container hoterp-app-1 Started 
+down and up: answers after 29 seconds
+after:  1 machines, 4 jobs, 1 movements
