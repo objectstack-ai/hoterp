@@ -8,6 +8,7 @@ const columns = [
   { field: 'planned_quantity' },
   { field: 'used_quantity' },
   { field: 'still_needed_quantity' },
+  { field: 'reserved_quantity' },
   { field: 'owed_quantity' },
   { field: 'warehouse' },
 ];

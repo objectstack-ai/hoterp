@@ -20,6 +20,8 @@ export const PRESSED: Record<string, { on: string; status: 'draft' | 'active' | 
   erp_cancel_work_order: { on: 'erp_work_order', status: 'released', may: PRODUCTION },
   erp_copy_work_order: { on: 'erp_work_order', status: 'released', may: PRODUCTION },
   erp_change_work_order_dates: { on: 'erp_work_order', status: 'released', may: PRODUCTION },
+  erp_reserve_materials: { on: 'erp_work_order', status: 'released', may: ['production', 'manager'] },
+  erp_free_materials: { on: 'erp_work_order', status: 'released', may: ['production', 'manager'] },
   erp_check_materials: { on: 'erp_work_order', status: 'released', may: READS },
   erp_short_materials: { on: 'erp_work_order', status: 'released', may: READS },
   erp_issue_materials: { on: 'erp_work_order', status: 'released', may: ISSUES },

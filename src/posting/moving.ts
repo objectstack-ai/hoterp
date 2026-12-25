@@ -1,22 +1,18 @@
 import { ORDERS, type OrderLine, type OrderObject, type TakenOrder } from './orders.js';
 import { ORDER_LINE_QUANTITY } from './quantities.js';
-import type { Lock } from './posting.js';
+import { GOODS_FOR } from './goods-for.js';
 import type { Release } from './reserved.js';
 
 /**
  * What a receipt, a delivery, a return and their reversals change on the orders: rules 33, 35, 40, 42, 44 and 45 of
- * docs/stages/02/design.md. The source text has `ORDERS` in it and goes behind the posting routine. ⛔ Never copy it by hand.
+ * docs/stages/02/design.md. The source text has `ORDERS` and `GOODS_FOR` (src/posting/goods-for.ts) in it and goes behind the posting routine. ⛔ Never copy it
+ * by hand.
  *
  * ```ts
  * const moved = moveOrderLines(moves, warehouse);                       // rules 35 and 44, after the orders are taken
- * const bought = boughtFor(goods, salesLines, warehouse, today);        // purchase side: the lines of sales orders these goods are for
- * const reservations = toReserve(bought, salesOrders);                  // rule 45, or `toRelease(bought)` for goods that go back: rule 42
  * await postRows({
- *   …, locks: locksOf(goods, warehouse), releases: releasesOf(moved),   // or what `toRelease` answers
- *   check: async () => {                                                // step 5
- *     await writeOrderLines(object, moved);
- *     await writeReservations(reservations);                          // or what `afterRelease` answers here
- *   },
+ *   …, releases: releasesOf(moved),
+ *   check: async () => { await writeOrderLines(object, moved); },       // step 5
  * });
  * await writeProgress(object, orders);
  * ```
@@ -31,23 +27,6 @@ export interface Moving {
   releasesOf(moved: MovedOrderLine[]): Release[];
   /** Step 5 of the *Order of writes*. Runs in the `check` of `postRows`. */
   writeOrderLines(object: `${OrderObject}_line`, moved: MovedOrderLine[]): Promise<void>;
-  /**
-   * The goods that were bought for a sales order line, each with that line as it is now: of the same item, and moved in its warehouse. What has
-   * expired is not among them, because it is neither reserved nor given back. `salesLines` are the lines that the purchase order lines name.
-   */
-  boughtFor(goods: Goods[], salesLines: Map<string, OrderLine>, warehouse: string, today: string): BoughtFor[];
-  /** Rule 45: the places of these goods, which who reserves has to hold. For `createMissingBalances` and `postRows`. */
-  locksOf(goods: Goods[], warehouse: string): Lock[];
-  /** Rule 45: the new reservations of the lines that get more, by id and as whole numbers. `orders` are those of the lines, taken. */
-  toReserve(bought: BoughtFor[], orders: Map<string, TakenOrder>): Map<string, number>;
-  /**
-   * Rule 42, for goods that go back to a supplier: the most each line may give back, in the document's order. `postRows` lowers it to what it
-   * needs, so call `afterRelease` in its `check`.
-   */
-  toRelease(bought: BoughtFor[]): Release[];
-  /** What the lines have reserved when the posting has taken what it needs. */
-  afterRelease(bought: BoughtFor[], releases: Release[]): Map<string, number>;
-  writeReservations(reservations: Map<string, number>): Promise<void>;
   /** How far these orders are delivered or received, for their field `delivered`. Reads all their lines, so call it when those are written. */
   writeProgress(object: OrderObject, orders: Iterable<TakenOrder>): Promise<void>;
 }
@@ -74,20 +53,7 @@ export interface MovedOrderLine {
   released: number;
 }
 
-/** What a line of a receipt, of a return to a supplier or of their reversals moves in stock. */
-export interface Goods {
-  order_line: OrderLine;
-  /** The record of its batch, if it has one. */
-  batch: Record<string, unknown> | null;
-  /** In the base unit, as a whole number above zero. */
-  quantity: number;
-}
-
-export interface BoughtFor extends Goods {
-  sales_line: OrderLine;
-}
-
-export const MOVING = `${ORDERS}${ORDER_LINE_QUANTITY}
+export const MOVING = `${ORDERS}${GOODS_FOR}${ORDER_LINE_QUANTITY}
 const moveOrderLines = (moves, warehouse) => {
   const sums = new Map();
   for (const { line_number, order_line, order, item, delivered, returned, to_replace } of moves) {
@@ -135,44 +101,6 @@ const releasesOf = (moved) => moved.filter(({ released }) => released > 0).map((
   { item, warehouse, order_line: id, quantity: released }));
 const writeOrderLines = async (object, moved) => {
   for (const { order_line, change } of moved) await ctx.api.object(object).update({ id: order_line.id, ...change });
-};
-
-const boughtFor = (goods, salesLines, warehouse, today) => goods.flatMap((some) => {
-  const sales_line = salesLines.get(some.order_line.sales_order_line);
-  if (!sales_line || sales_line.item !== some.order_line.item || sales_line.warehouse !== warehouse) return [];
-  const expires_on = some.batch && some.batch.expires_on;
-  return expires_on && String(expires_on).slice(0, 10) < today ? [] : [{ ...some, sales_line }];
-});
-const locksOf = (goods, warehouse) =>
-  goods.filter(({ order_line }) => order_line.sales_order_line).map(({ order_line: { item, base_unit } }) => ({ item, warehouse, unit: base_unit }));
-const toReserve = (bought, orders) => {
-  const reservations = new Map();
-  for (const { sales_line, quantity } of bought) {
-    const order = orders.get(sales_line.sales_order);
-    if (order.status !== 'confirmed') continue;
-    const reserved = reservations.get(sales_line.id) ?? whole(sales_line.reserved_quantity);
-    const more = Math.min(quantity, openOn(sales_line, order) - reserved);
-    if (more > 0) reservations.set(sales_line.id, reserved + more);
-  }
-  return reservations;
-};
-const toRelease = (bought) => {
-  const left = new Map(bought.map(({ sales_line }) => [sales_line.id, whole(sales_line.reserved_quantity)]));
-  return bought.map(({ sales_line: { id, item, warehouse }, quantity }) => {
-    const most = Math.min(quantity, left.get(id));
-    left.set(id, left.get(id) - most);
-    return { item, warehouse, order_line: id, quantity: most, if_needed: true };
-  });
-};
-const afterRelease = (bought, releases) => {
-  const lines = new Map(bought.map(({ sales_line }) => [sales_line.id, sales_line]));
-  const reservations = new Map();
-  for (const { order_line, quantity } of releases)
-    if (quantity > 0) reservations.set(order_line, (reservations.get(order_line) ?? whole(lines.get(order_line).reserved_quantity)) - quantity);
-  return reservations;
-};
-const writeReservations = async (reservations) => {
-  for (const [id, reserved] of reservations) await ctx.api.object('erp_sales_order_line').update({ id, reserved_quantity: fromWhole(reserved) });
 };
 
 const writeProgress = async (object, orders) => {

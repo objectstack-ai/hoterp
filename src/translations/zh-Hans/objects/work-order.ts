@@ -1,10 +1,10 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
 import {
-  CancelWorkOrder, ChangeWorkOrderDates, CheckMaterials, CopyWorkOrder, FinishWorkOrder, IssueMaterials, LoadBill, ReleaseWorkOrder, ReopenWorkOrder, ReturnMaterials,
-  ShortMaterials,
+  CancelWorkOrder, ChangeWorkOrderDates, CheckMaterials, CopyWorkOrder, FinishWorkOrder, FreeMaterials, IssueMaterials, LoadBill, ReleaseWorkOrder, ReopenWorkOrder,
+  ReserveMaterials, ReturnMaterials, ShortMaterials,
 } from '../../../actions/index.js';
 import { finishOutcomes } from '../../../actions/work-orders.action.js';
-import { BASE_UNIT, LAST_LINE, MAY_MAKE_MORE, NOTE, TODAY } from '../making-words.js';
+import { BASE_UNIT, forMaterial, LAST_LINE, MAY_MAKE_MORE, namesOneOfThem, NOTE, TODAY } from '../making-words.js';
 import { refusalsOf } from '../refusals.js';
 import { atMostFiveDecimals } from '../words.js';
 
@@ -33,7 +33,14 @@ export const erp_work_order: ObjectTranslationData = {
     may_exceed_percent: { ...MAY_MAKE_MORE, help: '合格数量最多可以超出工单数量的百分比。新建工单时留空，就采用物料清单的百分比。' },
     material_warehouse: { label: '用料仓库', help: '用料没有另选仓库时，从这里领取。已有的用料保持原来的仓库。' },
     product_warehouse: { label: '成品仓库', help: '最后一道工序的合格品入到这个仓库。' },
-    start_on: { label: '计划开工日期' },
+    reserve_stock: {
+      label: '预留用料',
+      help: '选“下达时”，工单立即预留未被预留的用料，其余的到货后再预留。选“手动”，有人按“预留”之前什么都不预留。',
+      options: { when_released: '下达时', by_hand: '手动' },
+    },
+    sales_order_line: { label: '对应销售订单行', help: '为哪个销售订单行生产。生产出来的产品会为它预留。', relatedListTitle: '为它生产' },
+    work_order_material: forMaterial('为它生产', '为另一张工单的哪种用料生产。生产出来的产品会为它预留。'),
+    start_on: { label: '计划开工日期', help: '到货的用料先给计划开工最早的工单。' },
     due_on: { label: '计划完工日期', help: '不能早于计划开工日期。' },
     finished_on: { label: '完工日期' },
     note: NOTE,
@@ -52,8 +59,8 @@ export const erp_work_order: ObjectTranslationData = {
       successMessage: '{{ record.order_number }} 已下达。',
       outcomeMessages: {
         short: '{{ record.order_number }} 已下达。库存还缺：{{ result.missing }}。',
-        reserved: '{{ record.order_number }} 已下达。以下数量有库存，但已为客户预留：{{ result.reserved }}。',
-        short_reserved: '{{ record.order_number }} 已下达。库存还缺：{{ result.missing }}。以下数量有库存，但已为客户预留：{{ result.reserved }}。',
+        reserved: '{{ record.order_number }} 已下达。以下数量有库存，但已为其他订单预留：{{ result.reserved }}。',
+        short_reserved: '{{ record.order_number }} 已下达。库存还缺：{{ result.missing }}。以下数量有库存，但已为其他订单预留：{{ result.reserved }}。',
         no_materials: '{{ record.order_number }} 已下达。它没有用料，所以不会为它扣减库存。',
       },
       texts: { operation: { message: '生产' } },
@@ -64,6 +71,18 @@ export const erp_work_order: ObjectTranslationData = {
       confirmText: '确定用物料清单替换 {{ record.order_number }} 现有的用料和工序？',
       successMessage: '用料和工序已替换为物料清单中的内容。',
       refusals: refusalsOf(LoadBill),
+    },
+    erp_reserve_materials: {
+      label: '预留',
+      description: '为这张工单还需要的用料预留未被预留的库存，以后到货时也会继续预留。',
+      successMessage: '已为 {{ record.order_number }} 预留当时未被预留的用料。',
+      refusals: refusalsOf(ReserveMaterials),
+    },
+    erp_free_materials: {
+      label: '释放用料',
+      confirmText: '确定释放为 {{ record.order_number }} 预留的全部用料？之后它不会再自动预留。',
+      successMessage: '{{ record.order_number }} 已没有预留用料。',
+      refusals: refusalsOf(FreeMaterials),
     },
     erp_issue_materials: {
       label: '领料',
@@ -121,7 +140,7 @@ export const erp_work_order: ObjectTranslationData = {
       description: '列出每种用料还需要多少、可供多少、缺多少。',
       resultDialog: {
         title: '用料',
-        description: '按各用料的基本单位。已为客户预留的数量不算可供，这里也不会为工单预留库存。从未下达过的工单，列出的是下达后将需要的数量。',
+        description: '按各用料的基本单位。已为其他订单预留的数量不算可供。从未下达过的工单，列出的是下达后将需要的数量。',
         acknowledge: '关闭',
         columns: { materials: MATERIAL_COLUMNS },
       },
@@ -141,7 +160,7 @@ export const erp_work_order: ObjectTranslationData = {
     erp_print_job_sheet: { label: '打印派工单', description: '要生产什么，以及工序、作业说明和用料。' },
     erp_print_material_list: { label: '打印领料清单', description: '要从仓库领取的用料。' },
   },
-  _validations: { erp_quantity_decimals: atMostFiveDecimals('数量') },
+  _validations: { erp_quantity_decimals: atMostFiveDecimals('数量'), erp_for_one_of_them: namesOneOfThem('这张工单') },
   _views: {
     default: { label: '全部工单' }, released: { label: '已下达' }, drafts: { label: '草稿' }, reopened: { label: '修改中' }, ready_to_finish: { label: '可以完工' },
   },

@@ -78,7 +78,7 @@ export const ORDER_REFUSALS = {
   ORDER_LINE_MISSING: { message: '第 {{line}} 行：请选择订单行，或扫描条码。' },
   ORDER_LINE_GONE: {
     message: '第 {{line}} 行：它对应的订单行已被删除。请选择另一个订单行，或删除这一行。',
-    reasons: { link: { message: '第 {{line}} 行：它对应的销售订单行已被删除。请选择另一个，或留空。' } },
+    reasons: { link: { message: '第 {{line}} 行：它对应的销售订单行或工单用料已被删除。请选择另一个，或留空。' } },
   },
   BARCODE_OF_ANOTHER_UNIT: {
     message:

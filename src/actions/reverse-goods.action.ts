@@ -44,7 +44,7 @@ return ctx.api.transaction(async () => {
   ]);
   const named = await orderLines(OrderLine, ids);
 ${kind === 'receipt' ? `  const requested = await requestedOfClosed(named, orders);
-` : ''}  const sales = await takeNamed(named, true);
+` : ''}  const goodsFor = await takeGoodsFor([...named.values()]);
   for (const { order_line, line_number } of lines) {
     const order = orders.get(named.get(order_line)[DOC.order_field]);
     if (!order.ready) throw { code: 'ORDER_NOT_READY', reason: 'reversing', params: { line: String(line_number), order: order.order_number, document } };
@@ -66,25 +66,25 @@ ${kind === 'receipt' ? `  const requested = await requestedOfClosed(named, order
     item: row.item, warehouse: row.warehouse, batch: row.batch, quantity: -row.quantity, unit: row.unit, date, reason: row.reason,
     reverses: { id: row.id, posted_at: row.posted_at },
   }));
-  // Goods that were bought for a sales order. Rule 42: a receipt that goes back gives up what it reserved for the order, as far as it is needed. Rule 40:
+  // Goods that were bought for an order. Rule 42: a receipt that goes back gives up what it reserved for the order, as far as it is needed. Rule 40:
   // what had gone back to the supplier and did not after all is reserved like a receipt.
-  let bought = [];
+  let meant = [];
   let locks = [];
-  if (sales.lines.size) {
+  if (goodsFor.size) {
     const batches = await byId('erp_batch', lines.map((line) => line.batch), ['expires_on']);
     const goods = lines.filter((line) => items.get(line.item).kind !== 'service')
-      .map((line) => ({ order_line: named.get(line.order_line), batch: batches.get(line.batch) || null, quantity: whole(line.base_quantity) }));
-    bought = boughtFor(goods, sales.lines, warehouse, today);
+      .map((line) => ({ source: named.get(line.order_line), batch: batches.get(line.batch) || null, quantity: whole(line.base_quantity) }));
+    meant = meantFor(goods, goodsFor, warehouse, today);
     if (isReturn) locks = locksOf(goods, warehouse);
   }
-  const given = isReturn ? [] : toRelease(bought);
+  const given = isReturn ? [] : toRelease(meant);
 
   // The reversal is written last: from its number on, nobody else can save a new document until this transaction ends.
   let reversal;
   const write = async () => {
     await writeOrderLines(OrderLine, moved);${kind === 'receipt' ? `
     await writeRequested(requested);` : ''}
-    await writeReservations(isReturn ? toReserve(bought, sales.orders) : afterRelease(bought, given));
+    await writeReservations(isReturn ? toReserve(meant) : afterRelease(meant, given));
     await writeProgress(DOC.order, orders.values());
     const kept = Object.fromEntries(['kind', DOC.party, 'warehouse', 'note', 'last_line_number', ...${JSON.stringify(kind === 'receipt' ? ['supplier_document_number'] : ['delivery_address'])}]
       .map((field) => [field, original[field]]));

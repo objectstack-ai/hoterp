@@ -25,6 +25,7 @@ export const erp_work_order_material: ObjectTranslationData = {
     used_quantity: { label: '已用数量', help: '已领和报工扣减的数量，减去已退数量。' },
     owed_quantity: { label: '欠扣数量', help: '已报工的件数用掉了，但当时没有库存可扣。下次报工时扣减。' },
     still_needed_quantity: { label: '还需数量', help: '工单还要用的数量。完工或取消后为零。' },
+    reserved_quantity: { label: '已预留数量', help: '还需数量中，已在用料仓库留出库存的部分。' },
     more_than_planned_quantity: { label: '超计划数量', help: '超出应耗数量的部分，或扣减超出已报工件数所需的部分。' },
     released: { label: '已下达' },
     finished_on: { label: '完工日期' },

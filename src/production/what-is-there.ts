@@ -2,16 +2,25 @@
  * What is there for the materials of work orders and what is short: *Words used here* in docs/stages/04/design.md. The source text goes behind the posting
  * routine, in front of the actions that say it: Release, Check Materials and Short Materials. ⛔ Never copy it by hand.
  *
- * Quantities are whole numbers here (src/posting/quantities.ts). Nothing is held: another order may count on the same stock.
+ * Quantities are whole numbers here (src/posting/quantities.ts). Nothing is held by it: beyond what is reserved, another order may count on the same stock.
  */
 export interface WhatIsThere {
   /**
-   * The same list, each with what is there for it, at most what is needed, and with what is short. Those of one item and warehouse share what is free, in the order
-   * in which they are given. For one without a warehouse nothing is there.
+   * The same list, each with what is there for it, at most what is needed, and with what is short. First that is what is reserved for it, `own`. Beyond that those of
+   * one item and warehouse share what is free, in the order in which they are given. For one without a warehouse nothing is there.
    */
-  shareFree<Need extends { item: string; warehouse: string | null; needed: number }>(needs: Need[], today: string): Promise<(Need & { there: number; short: number })[]>;
-  /** Of what is short, how much is in the stock all the same, because customers have it reserved. It takes what `shareFree` answers, in the same order. */
-  shareReserved<Short extends { item: string; warehouse: string | null; short: number }>(shares: Short[], today: string): Promise<(Short & { reserved: number })[]>;
+  thereFor<Need extends Needed>(needs: Need[], today: string): Promise<(Need & { there: number; short: number })[]>;
+  /**
+   * Of what is short, how much is in the stock all the same, because it is reserved for others. It takes all that `thereFor` answers, in the same order: what
+   * is reserved for one of them is not reserved for others.
+   */
+  shareReserved<Short extends Needed & { short: number }>(shares: Short[], today: string): Promise<(Short & { reserved: number })[]>;
+}
+interface Needed {
+  item: string;
+  warehouse: string | null;
+  needed: number;
+  own: number;
 }
 
 export const WHAT_IS_THERE = `
@@ -21,14 +30,18 @@ const inShares = (list, left, asks) => list.map((one) => {
   if (share) left.set(placeOf(one), left.get(placeOf(one)) - share);
   return share;
 });
-const shareFree = async (needs, today) => {
-  const there = inShares(needs, await freeIn(needs.filter(({ warehouse }) => warehouse), today, []), ({ needed }) => needed);
-  return needs.map((need, i) => ({ ...need, there: there[i], short: need.needed - there[i] }));
+const thereFor = async (needs, today) => {
+  const more = inShares(needs, await freeIn(needs.filter(({ warehouse }) => warehouse), today, []), ({ needed, own }) => needed - own);
+  return needs.map((need, i) => {
+    const there = Math.min(need.needed, need.own) + more[i];
+    return { ...need, there, short: need.needed - there };
+  });
 };
 const shareReserved = async (shares, today) => {
   const places = shares.filter(({ warehouse, short }) => warehouse && short);
   const [usable, reserved] = [await usableIn(places, today), await reservedIn(places)];
   const kept = new Map([...reserved].map(([place, count]) => [place, Math.min(count, usable.get(place) || 0)]));
+  for (const { own, ...one } of shares) if (kept.has(placeOf(one))) kept.set(placeOf(one), kept.get(placeOf(one)) - own);
   const parts = inShares(shares, kept, ({ short }) => short);
   return shares.map((share, i) => ({ ...share, reserved: parts[i] }));
 };

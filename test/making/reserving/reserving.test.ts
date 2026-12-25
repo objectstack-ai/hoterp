@@ -1,0 +1,264 @@
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { day } from '../issues/issues';
+import { refused } from '../reports/floor';
+import { FULL } from '../work-orders/jobs';
+import { openReservingForWork, type ReservingForWork } from './acts';
+
+/** Rules 124 and 125 of docs/stages/04/design.md, with the numbers of its examples. What is made for a customer: made-for.test.ts. */
+describe('Materials that are reserved for work orders', () => {
+  let shop: ReservingForWork;
+  beforeAll(async () => {
+    shop = await openReservingForWork();
+  });
+  afterAll(() => shop?.close());
+  beforeEach(() => shop.begin());
+  afterEach(async () => {
+    await shop.addsUp();
+    await shop.workAddsUp();
+    await shop.orders.ordersAddUp();
+  });
+  /** Reserved and free of LEG. */
+  const legs = async (id: string) => [await shop.at(id, 'LEG'), await shop.free('LEG')];
+  const onHand = async (item: string) => (await shop.onHand())[`${item} MAIN`] ?? 0;
+
+  it('EX-04-53 held for the job', async () => {
+    await shop.holds({ ...FULL, LEG: 50 });
+    const { id, number } = await shop.released('DESK', 10);
+    expect(await legs(id)).toEqual([40, 10]);
+    expect(await shop.sells('LEG', 11)).toMatchObject(refused('RESERVED_FOR_OTHERS', `11 LEG cannot leave MAIN: 50 can be used there, and 40 are reserved for ${number}.`));
+    expect(await shop.sells('LEG', 10)).toMatchObject({ ok: true });
+    await shop.did(id, 10, 6);
+    expect([await onHand('LEG'), ...(await legs(id))]).toEqual([16, 16, 0]);
+  });
+
+  it('EX-04-54 a broken leg when all are held', async () => {
+    await shop.holds({ ...FULL, LEG: 40 });
+    const { id } = await shop.released('DESK', 10);
+    await shop.issues.issued(id, [{ item: 'LEG', quantity: 1 }]);
+    expect([await onHand('LEG'), await shop.at(id, 'LEG'), await shop.at(id, 'LEG', 'still_needed')]).toEqual([39, 39, 40]);
+    expect(await shop.sells('LEG', 1)).toMatchObject(refused('RESERVED_FOR_OTHERS'));
+  });
+
+  it('EX-04-55 who gets the legs', async () => {
+    const { LEG, ...others } = FULL;
+    await shop.holds(others);
+    const { id } = await shop.released('DESK', 10, { start_on: day(3) });
+    const [north, south] = [
+      await shop.orders.confirmed('sales', { with: 'NORTH', lines: [{ item: 'LEG', quantity: 10, promised_on: day(1) }] }),
+      await shop.orders.confirmed('sales', { with: 'SOUTH', lines: [{ item: 'LEG', quantity: 5, promised_on: day(3) }] }),
+    ];
+    await shop.holds({ LEG: 30 });
+    await shop.shareOut();
+    expect([await shop.reservedFor(north.lines[0]), await shop.at(id, 'LEG'), await shop.reservedFor(south.lines[0])]).toEqual([10, 20, 0]);
+  });
+
+  it('EX-04-92 a pail for one job', async () => {
+    await shop.holds({ ...FULL, GLUE: 3 });
+    const [a, b] = [await shop.released('DESK', 10), await shop.released('DESK', 40)];
+    const glue = async () => [await shop.at(a.id, 'GLUE'), await shop.at(b.id, 'GLUE'), await shop.free('GLUE')];
+    expect(await glue()).toEqual([0.5, 2, 0.5]);
+    const tooMuch = await shop.issues.draftIssue(a.id, { lines: [{ item: 'GLUE', batch: 'L1', quantity: 2.5 }] });
+    expect(await shop.issues.post(tooMuch)).toMatchObject({ code: 'RESERVED_FOR_OTHERS', message: expect.stringContaining(`reserved for ${b.number}`) });
+    await shop.issues.issued(a.id, [{ item: 'GLUE', batch: 'L1', quantity: 1 }]);
+    expect([(await shop.onHand())['GLUE L1 MAIN'], ...(await glue())]).toEqual([2, 0, 2, 0]);
+  });
+
+  it('EX-04-104 two issues, with reservations', async () => {
+    await shop.holds({ GLUE: 6 });
+    const [a, b] = [await shop.released('DESK', 100), await shop.released('DESK', 100)];
+    expect([await shop.at(a.id, 'GLUE'), await shop.at(b.id, 'GLUE')]).toEqual([5, 1]);
+    const [first, second] = [await shop.issues.issueMaterials(a.id), await shop.issues.issueMaterials(b.id)];
+    expect([await shop.issues.linesOf(first.id), await shop.issues.linesOf(second.id)]).toEqual([[[4, 'GLUE', null, 5]], [[4, 'GLUE', null, 1]]]);
+    await shop.issues.fillIn(first.id);
+    expect(await shop.issues.post(first.id)).not.toHaveProperty('code');
+    expect(await shop.issues.issueMaterials(b.id)).toMatchObject({ code: 'NOTHING_TO_ISSUE', message: expect.stringContaining('GLUE') });
+  });
+
+  it('EX-04-105 a reservation does not move', async () => {
+    await shop.holds({ ...FULL, LEG: 40 });
+    const { id } = await shop.released('DESK', 10);
+    await shop.reopen(id);
+    expect(await shop.edit('erp_work_order_material', (await shop.material(id, 'LEG')).id, { warehouse: shop.idOf('SHOP') })).toMatchObject(refused('MATERIAL_STAYS'));
+    expect(await legs(id)).toEqual([40, 0]);
+    expect(await shop.edit('erp_work_order', id, { quantity: 5 })).toMatchObject({ ok: true });
+    await shop.release(id);
+    expect(await legs(id)).toEqual([20, 20]);
+  });
+
+  it('EX-04-111 released before orders were connected', async () => {
+    await shop.holds({ ...FULL, LEG: 30 });
+    const { id } = await shop.released('DESK', 10);
+    // As the upgrade finds an order that was released before: nothing is written in the new fields.
+    await shop.write('erp_work_order', { id, reserve_stock: null });
+    for (const material of await shop.materials(id)) await shop.write('erp_work_order_material', { id: material.id, reserved_quantity: null });
+    const legsOf = () => shop.at(id, 'LEG');
+    await shop.shareOut();
+    expect(await legsOf()).toBe(0);
+    expect(await shop.sells('LEG', 5)).toMatchObject({ ok: true });
+    await shop.reopen(id);
+    await shop.release(id);
+    await shop.shareOut();
+    expect(await legsOf()).toBe(0);
+    expect(await shop.tryReserve(id)).toMatchObject({ ok: true });
+    expect(await legsOf()).toBe(25);
+    await shop.holds({ LEG: 10 });
+    await shop.shareOut();
+    expect([await legsOf(), await shop.free('LEG'), await shop.at(id, 'LEG', 'still_needed')]).toEqual([35, 0, 40]);
+  });
+  it('EX-04-111 an order that had never been released then reserves when it is', async () => {
+    await shop.holds(FULL);
+    const { id } = await shop.draft('DESK', 10);
+    await shop.write('erp_work_order', { id, reserve_stock: null });
+    await shop.release(id);
+    expect([await shop.at(id, 'LEG'), (await shop.order(id)).reserve_stock]).toEqual([40, 'when_released']);
+  });
+
+  it('EX-04-123 a greedy draft', async () => {
+    await shop.holds({ GLUE: 8 });
+    const [a, b] = [await shop.released('DESK', 100), await shop.released('DESK', 60)];
+    expect([await shop.at(a.id, 'GLUE'), await shop.at(b.id, 'GLUE')]).toEqual([5, 3]);
+    const { id: draft } = await shop.issues.issueMaterials(b.id);
+    expect(await shop.issues.linesOf(draft)).toEqual([[4, 'GLUE', null, 3]]);
+    const [line] = await shop.issues.lines(draft);
+    expect(await shop.call('clerk', 'PATCH', `/data/erp_material_issue_line/${line.id}`, { quantity: 5 })).toMatchObject({ ok: true });
+    expect(await shop.issues.linesOf((await shop.issues.issueMaterials(a.id)).id)).toEqual([[4, 'GLUE', null, 5]]);
+  });
+
+  it('rule 124: Free Materials gives back everything, and the order takes nothing more until somebody presses Reserve', async () => {
+    await shop.holds({ ...FULL, LEG: 50 });
+    const { id } = await shop.released('DESK', 10);
+    expect(await shop.tryFree(id)).toMatchObject({ ok: true });
+    expect([await shop.of(id, 'reserved_quantity'), (await shop.order(id)).reserve_stock]).toEqual([{ TOP: 0, LEG: 0, SCREW: 0, GLUE: 0 }, 'by_hand']);
+    await shop.shareOut();
+    await shop.reopen(id);
+    await shop.release(id);
+    expect(await legs(id)).toEqual([0, 50]);
+    expect(await shop.sells('LEG', 45)).toMatchObject({ ok: true });
+    expect(await shop.tryReserve(id)).toMatchObject({ ok: true });
+    expect(await legs(id)).toEqual([5, 0]);
+    await shop.reopen(id);
+    // While it is a draft, what it has stays, and can be given back.
+    expect(await legs(id)).toEqual([5, 0]);
+    expect(await shop.tryReserve(id)).toMatchObject(refused('WORK_ORDER_IS_DRAFT', expect.stringContaining('Release it')));
+    expect(await shop.tryFree(id)).toMatchObject({ ok: true });
+    expect(await legs(id)).toEqual([0, 5]);
+  });
+
+  it('rule 124: nothing is free of an order that was never released', async () => {
+    const { id } = await shop.draft('DESK', 10);
+    expect(await shop.tryFree(id)).toMatchObject(refused('WORK_ORDER_IS_DRAFT', expect.stringContaining('never been released')));
+  });
+
+  it('rule 124: an order that is by hand reserves nothing when it is released', async () => {
+    await shop.holds(FULL);
+    const { id } = await shop.released('DESK', 10, { reserve_stock: 'by_hand' });
+    expect(await shop.of(id, 'reserved_quantity')).toEqual({ TOP: 0, LEG: 0, SCREW: 0, GLUE: 0 });
+  });
+
+  it.each(['finish', 'cancel'] as const)('rule 124: %s frees what the order has reserved', async (ends) => {
+    await shop.holds({ ...FULL, LEG: 50 });
+    const { id } = await shop.released('DESK', 10);
+    expect(await (ends === 'finish' ? shop.tryFinish(id, true) : shop.tryCancel(id))).toMatchObject({ ok: true });
+    expect(await legs(id)).toEqual([0, 50]);
+  });
+
+  it('rule 124: a report takes its own, and what is free beyond it, but not what is reserved for another order', async () => {
+    await shop.holds({ ...FULL, LEG: 50 });
+    const a = await shop.released('DESK', 5);
+    const b = await shop.released('DESK', 7);
+    expect([await shop.at(a.id, 'LEG'), await shop.at(b.id, 'LEG'), await shop.free('LEG')]).toEqual([20, 28, 2]);
+    await shop.tryFree(a.id);
+    // Nothing is reserved for A any more: 22 are free, enough for 5 pieces.
+    await shop.did(a.id, 10, 5);
+    expect(await shop.free('LEG')).toBe(2);
+    await shop.did(b.id, 10, 7);
+    expect([await onHand('LEG'), await shop.at(b.id, 'LEG'), await shop.free('LEG')]).toEqual([2, 0, 2]);
+  });
+
+  it('rule 124: how many pieces there is enough for counts what is reserved for the order itself', async () => {
+    await shop.holds({ ...FULL, LEG: 30 });
+    const a = await shop.released('DESK', 5);
+    const b = await shop.released('DESK', 10);
+    expect([await shop.at(a.id, 'LEG'), await shop.at(b.id, 'LEG')]).toEqual([20, 10]);
+    expect(await shop.report(b.id, 10, 5)).toMatchObject(refused('MATERIALS_MISSING', expect.stringMatching(/20 needed, 10 can be taken\.[^]*\b2\b/)));
+    await shop.did(b.id, 10, 5, 0, { report_anyway: true });
+    expect([await onHand('LEG'), await shop.at(b.id, 'LEG'), await shop.at(b.id, 'LEG', 'owed'), await shop.at(a.id, 'LEG')]).toEqual([20, 0, 10, 20]);
+  });
+
+  it('rule 124: an order can use its own also when more is reserved than there is', async () => {
+    await shop.holds({ ...FULL, LEG: 40 });
+    const { id } = await shop.released('DESK', 10);
+    await shop.issue('MAIN', [{ item: 'LEG', quantity: 30 }], { reason: 'scrap' });
+    await shop.issues.issued(id, [{ item: 'LEG', quantity: 1 }]);
+    await shop.did(id, 10, 2);
+    expect([await onHand('LEG'), await shop.at(id, 'LEG')]).toEqual([1, 31]);
+  });
+
+  it('rule 124: what is issued from another warehouse uses no reservation, which is only cut to what is still needed', async () => {
+    await shop.holds({ GLUE: 1 });
+    await shop.receive('SHOP', [{ item: 'GLUE', batch: 'L1', quantity: 2 }]);
+    const { id } = await shop.released('DESK', 10);
+    expect(await shop.at(id, 'GLUE')).toBe(0.5);
+    await shop.issues.issued(id, [{ item: 'GLUE', batch: 'L1', quantity: 0.3 }], { warehouse: 'SHOP' });
+    expect([await shop.at(id, 'GLUE'), await shop.at(id, 'GLUE', 'still_needed')]).toEqual([0.2, 0.2]);
+    const issue = await shop.issues.issued(id, [{ item: 'GLUE', batch: 'L1', quantity: 0.2 }], { warehouse: 'SHOP' });
+    expect([await shop.at(id, 'GLUE'), await shop.free('GLUE')]).toEqual([0, 1]);
+    // What comes back is needed again, and waits for the next run of the job.
+    expect(await shop.issues.reverse(issue)).not.toHaveProperty('code');
+    expect([await shop.at(id, 'GLUE'), await shop.at(id, 'GLUE', 'still_needed')]).toEqual([0, 0.2]);
+    await shop.shareOut();
+    expect(await shop.at(id, 'GLUE')).toBe(0.2);
+  });
+
+  it('rule 124: the reservation of a deleted material is free', async () => {
+    await shop.holds({ ...FULL, LEG: 50 });
+    const { id } = await shop.released('DESK', 10);
+    await shop.reopen(id);
+    expect(await shop.remove('erp_work_order_material', (await shop.material(id, 'LEG')).id)).toMatchObject({ ok: true });
+    expect(await shop.free('LEG')).toBe(50);
+  });
+
+  it('rule 125: on the same day and time a sales order goes first, an earlier Release before a later one, and a material without a day last', async () => {
+    const { LEG, ...others } = FULL;
+    await shop.holds(others);
+    const late = await shop.released('DESK', 1);
+    const [first, second] = [await shop.released('DESK', 1, { start_on: day(2) }), await shop.released('DESK', 1, { start_on: day(2) })];
+    const sold = await shop.orders.confirmed('sales', { with: 'NORTH', lines: [{ item: 'LEG', quantity: 4, promised_on: day(2) }] });
+    const moment = '2026-01-05T08:00:00.000Z';
+    await shop.write('erp_work_order', { id: second.id, first_released_at: moment });
+    await shop.write('erp_sales_order', { id: sold.id, first_confirmed_at: moment });
+    const has = async () => [await shop.reservedFor(sold.lines[0]), await shop.at(second.id, 'LEG'), await shop.at(first.id, 'LEG'), await shop.at(late.id, 'LEG')];
+    for (const [quantity, reserved] of [[4, [4, 0, 0, 0]], [4, [4, 4, 0, 0]], [6, [4, 4, 4, 2]]] as [number, number[]][]) {
+      await shop.holds({ LEG: quantity });
+      await shop.shareOut();
+      expect(await has()).toEqual(reserved);
+    }
+  });
+
+  it('Release says what is reserved for other orders, and Check Materials counts what the order has itself', async () => {
+    await shop.holds({ ...FULL, LEG: 50 });
+    const a = await shop.released('DESK', 10);
+    const b = await shop.draft('DESK', 5);
+    expect(await shop.good(shop.tryRelease(b.id))).toMatchObject({ outcome: 'reserved', reserved: 'LEG 10 (MAIN)' });
+    const check = async (order: string) => {
+      const { data } = await shop.press('erp_work_order', 'erp_check_materials', order, 'shopFloor');
+      const { needed, there, short } = data.materials.find(({ item }: { item: string }) => item === 'LEG');
+      return [needed, there, short].map(Number);
+    };
+    expect([await check(a.id), await check(b.id)]).toEqual([[40, 40, 0], [20, 10, 10]]);
+  });
+
+  it('Reserved beyond Stock and a delivery name the work order that holds the goods', async () => {
+    await shop.holds({ ...FULL, LEG: 50 });
+    const { id, number } = await shop.released('DESK', 10);
+    const sold = await shop.orders.confirmed('sales', { with: 'NORTH', lines: [{ item: 'LEG', quantity: 20 }] });
+    expect(await shop.reservedFor(sold.lines[0])).toBe(10);
+    expect(await shop.orders.deliver(sold.lines[0], 11)).toMatchObject(refused('RESERVED_FOR_OTHERS', expect.stringContaining(number)));
+    await shop.orders.did('sales', 'release', sold, {}, 'manager');
+    await shop.issue('MAIN', [{ item: 'LEG', quantity: 20 }], { reason: 'scrap' });
+    expect(await shop.press('erp_sales_order', 'erp_deliver', sold.id, 'clerk')).toMatchObject(refused('NOTHING_TO_DELIVER', expect.stringContaining(number)));
+    const list = await shop.call('sales', 'POST', '/actions/erp_sales_order_line/erp_reserved_beyond_stock', { params: {} });
+    expect(list.data.beyond).toEqual([{ item: 'LEG', warehouse: 'MAIN', usable: 30, reserved: 40, orders: [number] }].map((row) => expect.objectContaining({ ...row, usable: '30', reserved: '40' })));
+    expect(await shop.at(id, 'LEG')).toBe(40);
+  });
+});

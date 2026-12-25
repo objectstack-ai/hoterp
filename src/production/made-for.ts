@@ -1,0 +1,146 @@
+import type { NamedLine, Naming } from '../posting/goods-for.js';
+import type { Material, Operation, WorkOrder } from './work-orders.js';
+
+/**
+ * What a work order is made for: rule 126 of docs/stages/04/design.md, and step 2 of its *Order of writes* where several documents are taken that are only known once
+ * they were looked at. ⛔ Never copy these texts by hand.
+ */
+export interface MadeFor {
+  /**
+   * The work orders between an order and itself, by their numbers and beginning with its own, when it would be made for a material that it makes itself, directly
+   * or over others. Undefined when there is no such ring. One number: the material is its own.
+   */
+  ringOf(order: { id?: string; order_number: string; work_order_material?: string | null }): Promise<string[] | undefined>;
+}
+
+/** Needs nothing but `ctx.api`: for the hook of a work order, and for Release. */
+export const RING = `
+const ringOf = async ({ id, order_number, work_order_material }) => {
+  if (!id) return undefined; // nobody can name a material of an order that is not there yet
+  const numbers = [order_number];
+  const seen = new Set();
+  for (let link = work_order_material; link; ) {
+    const material = await ctx.api.object('erp_work_order_material').findOne({ where: { id: link }, fields: ['id', 'work_order'] });
+    const above = material && (await ctx.api.object('erp_work_order').findOne({ where: { id: material.work_order }, fields: ['id', 'order_number', 'work_order_material'] }));
+    if (!above) return undefined;
+    if (above.id === id) return numbers;
+    if (seen.has(above.id)) return undefined; // a ring of others, which their own Release refuses
+    seen.add(above.id);
+    numbers.push(above.order_number);
+    link = above.work_order_material;
+  }
+  return undefined;
+};
+`;
+
+/** A transaction that may have to start over, because which documents it takes had changed by the time it held them. */
+export interface StartingOver {
+  /**
+   * Runs `run` in a transaction. It calls `again` when what it takes is not what it had looked at: everything is rolled back then, so nothing is held any more, and
+   * it starts from the beginning, at most three times. After that DOCUMENT_BUSY asks the user to try again, and names the `document`.
+   */
+  untilHeld<Answer>(run: (again: (document: string) => never) => Promise<Answer>): Promise<Answer>;
+}
+export const STARTING_OVER = `
+const untilHeld = async (run) => {
+  for (let tries = 0; ; tries++) {
+    let changed = false;
+    const again = (document) => {
+      changed = true;
+      throw { code: 'DOCUMENT_BUSY', params: { document } };
+    };
+    try {
+      return await ctx.api.transaction(() => run(again), { require: true });
+    } catch (refusal) {
+      if (!changed || tries === 3) throw refusal;
+    }
+  }
+};
+`;
+
+/** For a report and its reversal. Goes behind `ORDERS`, `GOODS_FOR`, `WORK_ORDERS` and `STARTING_OVER`. */
+export interface TakingMadeFor {
+  /**
+   * Step 2 for whatever brings goods of a work order: takes the sales order of the line that it is made for, then its own order, which has to be released, and the
+   * order of the material that it is made for, in whatever state that is and the lower id first. Answers the order as `takeWorkOrder` does, and in `goodsFor` the
+   * line or material that it names, for `meantFor`.
+   */
+  takeWorkOrderAndMadeFor(id: string, again: (document: string) => never): Promise<{ order: WorkOrder & Naming; materials: Material[]; operations: Operation[]; goodsFor: Map<string, NamedLine> }>;
+}
+export const TAKING_MADE_FOR = `
+const takeWorkOrderAndMadeFor = async (id, again) => {
+  const linksOf = ({ sales_order_line, work_order_material }) => [sales_order_line || '', work_order_material || ''].join('|');
+  const seen = await ctx.api.object('erp_work_order').findOne({ where: { id } });
+  if (!seen) throw { code: 'DOCUMENT_NOT_FOUND' };
+  let orders;
+  try {
+    orders = await takeOrders([...ordersOf(await readGoodsFor([seen])), { object: 'erp_work_order', ids: [id], states: ['released'] }]);
+  } catch (refusal) {
+    // Somebody has just deleted one of them.
+    if (refusal && refusal.code === 'DOCUMENT_NOT_FOUND') again(seen.order_number);
+    throw refusal;
+  }
+  const order = orders.get(id);
+  if (!order.ready) refuseNotReleased(order);
+  if (linksOf(order) !== linksOf(seen)) again(seen.order_number);
+  return { order, materials: await materialsOf(id), operations: await operationsOf(id), goodsFor: await readGoodsFor([order], orders) };
+};
+`;
+
+/**
+ * For whoever deletes materials: a person who deletes one, or a draft order, and Load Bill. What was for them stays without the link (rule 107): lines of purchase
+ * orders and of requests, and work orders. Needs nothing but `ctx.api`.
+ */
+export interface NamingMaterials {
+  /**
+   * Step 2: takes the documents of whatever names these materials, purchase orders, then requests, then work orders, each kind by id and `own` among the last, in
+   * whatever state they are. ⛔ Before anything else has taken the materials' own order.
+   */
+  holdNaming(materials: string[], own: string): Promise<void>;
+  /**
+   * Empties those links, when the materials' own order is held too, and before they are deleted. Answers false, and does nothing, when a document that `holdNaming`
+   * has not taken names one of them by now: whoever took more here would wait for others the wrong way round.
+   */
+  emptyNaming(materials: string[]): Promise<boolean>;
+}
+export const NAMING_MATERIALS = `
+const NAMING = [['erp_purchase_order', 'erp_purchase_order_line', 'purchase_order'], ['erp_purchase_request', 'erp_purchase_request_line', 'purchase_request'], ['erp_work_order', 'erp_work_order', 'id']];
+const heldNaming = new Set();
+const namingOf = async (materials) => {
+  const naming = [];
+  for (const [document, object, field] of NAMING)
+    for (let i = 0; i < materials.length; i += 100)
+      for (let page; !page || page.length === 500; ) {
+        page = await ctx.api.object(object).find({
+          where: { id: { $gt: page ? page[page.length - 1].id : '' }, work_order_material: { $in: materials.slice(i, i + 100) } },
+          fields: [...new Set(['id', field])], orderBy: [{ field: 'id', order: 'asc' }], limit: 500,
+        });
+        naming.push(...page.map((line) => ({ object, id: line.id, document, of: line[field] })));
+      }
+  return naming;
+};
+const holdNaming = async (materials, own) => {
+  const naming = await namingOf(materials);
+  if (!naming.length) return;
+  for (const [document] of NAMING) {
+    const ids = new Set(naming.filter((one) => one.document === document).map(({ of }) => of));
+    if (document === 'erp_work_order') ids.add(own);
+    for (const id of [...ids].sort())
+      for (let tries = 1; ; tries++) {
+        const held = await ctx.api.object(document).findOne({ where: { id } });
+        // Without one that somebody has just deleted.
+        if (!held || (await ctx.api.object(document).update({ status: held.status }, { multi: true, where: { id, status: held.status } })) === 1) break;
+        if (tries === 100) throw { code: 'DOCUMENT_BUSY', params: { document: held.order_number || held.request_number } };
+      }
+    for (const id of ids) heldNaming.add(id);
+  }
+};
+const emptyNaming = async (materials) => {
+  const naming = await namingOf(materials);
+  if (naming.some(({ of }) => !heldNaming.has(of))) return false;
+  const inOrder = (a, b) => (a.of === b.of ? (a.id < b.id ? -1 : 1) : a.of < b.of ? -1 : 1);
+  for (const [document] of NAMING)
+    for (const { object, id } of naming.filter((one) => one.document === document).sort(inOrder)) await ctx.api.object(object).update({ id, work_order_material: null });
+  return true;
+};
+`;

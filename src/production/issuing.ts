@@ -1,3 +1,4 @@
+import type { Release } from '../posting/reserved.js';
 import type { Material, Operation, WorkOrder } from './work-orders.js';
 
 /**
@@ -45,8 +46,13 @@ export interface Book {
   usedOf(material: Material, batch: string | null): number;
   /** Adds a material that nobody planned: rule 110. */
   add(item: string, warehouse: string, line_number: number): Material;
-  /** Puts a quantity on a material. Taking it back is a quantity below zero. */
-  move(material: Material, batch: string | null, quantity: { issued?: number; returned?: number }): void;
+  /**
+   * Puts a quantity on a material. Taking it back is a quantity below zero. What is issued in the warehouse of the material, `from`, uses up its own reservation first
+   * (rule 124); in any case that is cut to what is still needed.
+   */
+  move(material: Material, batch: string | null, quantity: { issued?: number; returned?: number; from?: string }): void;
+  /** What the materials have lost of their reservations by it, for `postRows({ releases })`. */
+  releases(): Release[];
   /** What has changed on the materials that the order had, for `updateAll`. */
   changes(): (Partial<Material> & { id: string })[];
   /** The materials that were added, each with an `id` that is only good in here. */
@@ -104,22 +110,28 @@ const bookOf = ({ order, materials: before, operations }, items, usedOfBatch = n
     add: (item, warehouse, line_number) => {
       const { base_unit, decimals: places } = items.get(item);
       decimals.set(item, Number(places));
-      const none = Object.fromEntries(['base', 'planned', 'required', 'issued', 'returned', 'taken', 'used', 'owed', 'still_needed', 'more_than_planned'].map((name) => [name + '_quantity', 0]));
+      const none = Object.fromEntries(['base', 'planned', 'required', 'issued', 'returned', 'taken', 'used', 'owed', 'still_needed', 'reserved', 'more_than_planned'].map((name) => [name + '_quantity', 0]));
       const material = { id: 'added ' + line_number, line_number, item, warehouse, base_unit, waste_percent: 0, how_taken: 'by_hand', operation: null, released: true, ...none };
       materials.push(material);
       added.push(material);
       return material;
     },
-    move: (material, batch, { issued = 0, returned = 0 }) => {
+    move: (material, batch, { issued = 0, returned = 0, from }) => {
       const now = {};
       if (issued) now.issued_quantity = fromWhole(whole(material.issued_quantity || 0) + issued);
       if (returned) now.returned_quantity = fromWhole(whole(material.returned_quantity || 0) + returned);
+      const reserved = whole(material.reserved_quantity || 0);
+      if (issued > 0 && reserved && from === material.warehouse) now.reserved_quantity = fromWhole(Math.max(0, reserved - issued));
       Object.assign(material, now);
       const [{ id, ...follows } = {}] = numbersOf({ order, operations, materials: [material], decimals }).materials;
       Object.assign(material, follows);
       if (batch) batches.set(batchKey(material.id, batch), usedOf(material, batch) + issued - returned);
       changed.set(material.id, { ...changed.get(material.id), ...now, ...follows, id: material.id });
     },
+    releases: () => before.flatMap(({ id, item, warehouse, reserved_quantity }) => {
+      const quantity = whole(reserved_quantity || 0) - whole(materials.find((one) => one.id === id).reserved_quantity || 0);
+      return quantity > 0 ? [{ item, warehouse, order_line: id, quantity }] : [];
+    }),
     changes: () => [...changed.values()].filter(({ id }) => !added.some((one) => one.id === id)),
   };
 };

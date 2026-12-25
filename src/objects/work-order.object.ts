@@ -1,6 +1,6 @@
-import { P } from '@objectstack/spec';
+import { cel, P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
-import { countedQuantity, madeQuantity, mayMakeMore, storedBaseUnit } from './making.js';
+import { countedQuantity, forMaterial, madeQuantity, mayMakeMore, namesOneOfThem, storedBaseUnit } from './making.js';
 import { forBodies } from './order-lines.js';
 import { atMostFiveDecimals } from './quantity.js';
 
@@ -26,7 +26,9 @@ export const WorkOrder = ObjectSchema.create({
     {
       key: 'order',
       label: 'Order',
-      fields: ['order_number', 'revision', 'status', 'product', 'bill', 'quantity', 'may_exceed_percent', 'start_on', 'due_on', 'material_warehouse', 'product_warehouse'],
+      fields: [
+        'order_number', 'revision', 'status', 'product', 'bill', 'quantity', 'may_exceed_percent', 'start_on', 'due_on', 'material_warehouse', 'product_warehouse', 'reserve_stock', 'sales_order_line', 'work_order_material',
+      ],
     },
     { key: 'progress', label: 'Progress', fields: ['to_make_quantity', 'made_quantity', 'open_quantity'] },
     { key: 'operations', label: 'Operations', relatedList: 'erp_work_order_operation' },
@@ -102,7 +104,36 @@ export const WorkOrder = ObjectSchema.create({
       relatedList: false,
       inlineHelpText: 'Where good pieces of the last operation come in.',
     },
-    start_on: { type: 'date', label: 'Start On' },
+    // Rule 124. Empty on an order from before materials were reserved: one that was released by then counts as *by hand*, any other as *when released*
+    // (`reservesWhenReleased` in src/production/materials-reserved.ts). ⛔ So its default stays an expression: a plain value would become the column's, and the
+    // database would give it to every order that is there. Neither is the field required.
+    reserve_stock: {
+      type: 'select',
+      label: 'Reserve Materials',
+      defaultValue: cel`'when_released'`,
+      options: [
+        { value: 'when_released', label: 'When Released' },
+        { value: 'by_hand', label: 'By Hand' },
+      ],
+      inlineHelpText: 'When released, the order takes what is free of its materials at once and the rest as it comes in. By hand, it takes nothing until someone presses Reserve.',
+    },
+    // Rule 126: what a report brings into the stock is reserved for that line, or for that material.
+    sales_order_line: {
+      type: 'lookup',
+      label: 'For Sales Order Line',
+      reference: 'erp_sales_order_line',
+      deleteBehavior: 'set_null',
+      dependsOn: [{ field: 'product', param: 'item' }],
+      descriptionField: 'description',
+      relatedListTitle: 'Made for It',
+      relatedListColumns: ['order_number', 'status', 'quantity', 'open_quantity', 'due_on'],
+      inlineHelpText: 'The order this is made for. What is made is reserved for it.',
+    },
+    work_order_material: {
+      ...forMaterial('Made for It', 'The material of another work order that this is made for. What is made is reserved for it.', ['order_number', 'status', 'quantity', 'open_quantity', 'due_on']),
+      dependsOn: [{ field: 'product', param: 'item' }],
+    },
+    start_on: { type: 'date', label: 'Start On', inlineHelpText: 'Materials that come in go to the order that starts first.' },
     due_on: { type: 'date', label: 'Due On', inlineHelpText: 'Not before the start.' },
     finished_on: { type: 'date', label: 'Finished On', readonly: true },
     note: { type: 'textarea', label: 'Note', maxLength: 2000 },
@@ -117,12 +148,14 @@ export const WorkOrder = ObjectSchema.create({
     base_unit: storedBaseUnit,
     ...forBodies,
   },
-  validations: [atMostFiveDecimals('quantity', 'The quantity')],
+  validations: [atMostFiveDecimals('quantity', 'The quantity'), namesOneOfThem('This work order is made')],
   indexes: [
     { fields: ['status', 'due_on'] },
     { fields: ['product', 'status'] },
     { fields: ['bill'] },
     { fields: ['material_warehouse', 'status'] }, // rule 11
     { fields: ['product_warehouse', 'status'] },
+    { fields: ['sales_order_line'] },
+    { fields: ['work_order_material'] },
   ],
 });

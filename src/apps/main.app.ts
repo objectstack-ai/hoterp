@@ -15,8 +15,8 @@ const HOTERP_ICON =
   '<g fill="%23fff"><rect x="7" y="17" width="8" height="8" rx="1.5"/><rect x="17" y="17" width="8" height="8" rx="1.5"/></g>' +
   '<rect x="12" y="7" width="8" height="8" rx="1.5" fill="%23ff6a45"/></svg>%0A';
 
-// A dashboard is not hidden by itself: the overviews are for whoever reads orders, and those are the ones who see what is free.
-const readsOrders = ['erp_see_free_stock'];
+// A dashboard is not hidden by itself: the overviews are for whoever reads orders.
+const readsOrders = "current_user.can('erp_sales_order', 'read')";
 
 const mainApp: UI.App = {
   name: 'erp_app',
@@ -41,7 +41,7 @@ const mainApp: UI.App = {
       label: 'Sales',
       icon: 'shopping-cart',
       children: [
-        { id: 'nav_sales_home', type: 'dashboard', dashboardName: 'erp_sales_home', label: 'Overview', icon: 'layout-dashboard', requiredPermissions: readsOrders },
+        { id: 'nav_sales_home', type: 'dashboard', dashboardName: 'erp_sales_home', label: 'Overview', icon: 'layout-dashboard', visible: readsOrders },
         { id: 'nav_sales_orders', type: 'object', objectName: 'erp_sales_order', label: 'Sales Orders', icon: 'shopping-cart' },
         { id: 'nav_to_deliver', type: 'object', objectName: 'erp_sales_order_line', viewName: 'to_deliver', label: 'To Deliver', icon: 'list-checks' },
         { id: 'nav_reserved', type: 'object', objectName: 'erp_sales_order_line', viewName: 'reserved', label: 'Reserved', icon: 'lock' },
@@ -55,7 +55,7 @@ const mainApp: UI.App = {
       label: 'Purchasing',
       icon: 'clipboard-list',
       children: [
-        { id: 'nav_purchasing_home', type: 'dashboard', dashboardName: 'erp_purchasing_home', label: 'Overview', icon: 'layout-dashboard', requiredPermissions: readsOrders },
+        { id: 'nav_purchasing_home', type: 'dashboard', dashboardName: 'erp_purchasing_home', label: 'Overview', icon: 'layout-dashboard', visible: readsOrders },
         { id: 'nav_purchase_requests', type: 'object', objectName: 'erp_purchase_request', label: 'Purchase Requests', icon: 'hand-helping' },
         {
           id: 'nav_to_order',

@@ -1,5 +1,6 @@
 import { F } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
+import { forMaterial, namesOneOfThem } from './making.js';
 import { lineValidations, orderLineGroups, orderQuantities, orderedItem, partyOfLine, priceOfLine } from './order-lines.js';
 
 export const PurchaseOrderLine = ObjectSchema.create({
@@ -12,7 +13,7 @@ export const PurchaseOrderLine = ObjectSchema.create({
   ownership: 'none',
   nameField: 'name',
   highlightFields: ['item', 'open_quantity', 'expected_on', 'supplier', 'warehouse', 'sales_order_line'],
-  fieldGroups: orderLineGroups('purchase_order', 'supplier', ['supplier_code', 'expected_on', 'purchase_request_line', 'sales_order_line']),
+  fieldGroups: orderLineGroups('purchase_order', 'supplier', ['supplier_code', 'expected_on', 'purchase_request_line', 'sales_order_line', 'work_order_material']),
   fields: {
     // A receipt picks its lines by this.
     name: { type: 'formula', label: 'Name', returnType: 'text', expression: F`record.purchase_order.order_number + ' · ' + string(record.line_number)` },
@@ -37,6 +38,7 @@ export const PurchaseOrderLine = ObjectSchema.create({
         { name: 'expected_on', width: 130 },
         { name: 'warehouse', width: 140 },
         { name: 'sales_order_line', width: 160, autofill: false },
+        { name: 'work_order_material', width: 160, autofill: false },
         { name: 'purchase_request_line', width: 160, autofill: false },
         { name: 'description', width: 200 },
         { name: 'supplier_code', width: 160 },
@@ -76,13 +78,16 @@ export const PurchaseOrderLine = ObjectSchema.create({
       relatedListTitle: 'Bought for It',
       inlineHelpText: 'The order this is bought for. What comes in is reserved for it.',
     },
+    // Rule 128: the same for a material of a work order.
+    work_order_material: forMaterial('Bought for It', 'The material this is bought for. What comes in is reserved for it.'),
     ...orderQuantities('Received'),
   },
-  validations: lineValidations,
+  validations: [...lineValidations, namesOneOfThem('Line {{ record.line_number }}: it is bought')],
   indexes: [
     { fields: ['purchase_order', 'line_number'] },
     { fields: ['item', 'warehouse'] }, // what is on order of an item
     { fields: ['sales_order_line'] },
+    { fields: ['work_order_material'] },
     { fields: ['purchase_request_line'] },
     { fields: ['open_quantity', 'expected_on'] }, // To Receive
   ],

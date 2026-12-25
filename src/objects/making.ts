@@ -1,4 +1,4 @@
-import { F } from '@objectstack/spec';
+import { F, P } from '@objectstack/spec';
 import { atMostFiveDecimals, QUANTITY } from './quantity.js';
 
 /**
@@ -20,6 +20,28 @@ export const storedBaseUnit = { type: 'text' as const, label: 'Base Unit', reado
 
 /** The day the order was finished, on its materials and operations as well: a report is narrowed to a period only by a date of its own rows. */
 export const finishedOn = { type: 'date' as const, label: 'Finished On', readonly: true, hidden: true };
+
+/**
+ * What a work order, a line of a purchase order or a line of a request is for, when it is a material of a work order and not a line of a sales order: rules 126 and
+ * 128. `title` heads the list of them on the page of the material, which shows these `columns`.
+ */
+export const forMaterial = (title: string, inlineHelpText: string, columns?: string[]) => ({
+  type: 'lookup' as const,
+  label: 'For Material of Work Order',
+  reference: 'erp_work_order_material',
+  deleteBehavior: 'set_null' as const,
+  descriptionField: 'still_needed_quantity',
+  relatedListTitle: title,
+  ...(columns ? { relatedListColumns: columns } : {}),
+  inlineHelpText,
+});
+/** `made` begins the sentence, such as "This work order is made". */
+export const namesOneOfThem = (made: string) => ({
+  name: 'erp_for_one_of_them',
+  type: 'script' as const,
+  condition: P`!isBlank(record.sales_order_line) && !isBlank(record.work_order_material)`,
+  message: `${made} for a sales order line or for a material of a work order, not for both.`,
+});
 
 export const wastePercent = {
   type: 'percent' as const,

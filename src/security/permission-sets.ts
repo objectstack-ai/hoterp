@@ -141,6 +141,7 @@ export const StockManagerPermissions = definePermissionSet({
     'erp_enter_deliveries',
     'erp_enter_receipts',
     'erp_reserve_stock',
+    'erp_reserve_materials',
     'erp_see_free_stock',
     'erp_enter_issues',
     'erp_post_issues',
@@ -235,6 +236,10 @@ export const ProductionPermissions = definePermissionSet({
     erp_batch: { allowRead: true, allowCreate: true },
     erp_stock_balance: read,
     erp_stock_ledger: read,
+    // What it makes and buys for whom.
+    ...orders,
+    erp_purchase_request: { ...read, readScope: 'org' },
+    erp_purchase_request_line: read,
     erp_work_center: { ...enter, ...remove },
     erp_bill_of_materials: { ...enter, ...remove },
     erp_bill_of_materials_line: { ...enter, ...remove },
@@ -248,7 +253,8 @@ export const ProductionPermissions = definePermissionSet({
     }),
   },
   systemPermissions: [
-    'erp_keep_bills', 'erp_keep_work_orders', 'erp_enter_issues', 'erp_report_production', 'erp_manage_production_reports', 'erp_trace_batches', 'erp_see_short_materials',
+    'erp_keep_bills', 'erp_keep_work_orders', 'erp_reserve_materials', 'erp_enter_issues', 'erp_report_production', 'erp_manage_production_reports', 'erp_trace_batches',
+    'erp_see_free_stock', 'erp_see_short_materials',
   ],
   // `closedStates` and the hooks keep an activated bill, an order that was released once, and what is posted.
   rowLevelSecurity: [
@@ -262,7 +268,7 @@ export const ShopFloorPermissions = definePermissionSet({
   label: 'Shop Floor',
   description: 'Sees work orders and what there is to do, and reports what they made.',
   objects: { ...masterData, erp_stock_balance: read, ...production, erp_production_report: { ...enter, ...remove } },
-  systemPermissions: ['erp_report_production', 'erp_see_short_materials'],
+  systemPermissions: ['erp_report_production', 'erp_see_free_stock', 'erp_see_short_materials'],
   // Everyone reads all reports, and a draft is changed and deleted by whoever made it: the object's `sharingModel`.
 });
 
@@ -272,7 +278,7 @@ export const FetchesMaterialsPermissions = definePermissionSet({
   label: 'Fetches Materials',
   description: 'Adds issuing materials for work orders and bringing them back.',
   objects: { ...masterData, erp_stock_balance: read, erp_work_order: read, erp_work_order_material: read, erp_work_order_operation: read, ...issues },
-  systemPermissions: ['erp_enter_issues', 'erp_post_issues', 'erp_see_short_materials'],
+  systemPermissions: ['erp_enter_issues', 'erp_post_issues', 'erp_see_free_stock', 'erp_see_short_materials'],
   rowLevelSecurity: deletesAll('erp_material_issue'),
 });
 

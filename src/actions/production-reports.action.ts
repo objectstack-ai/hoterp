@@ -1,9 +1,11 @@
 import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
+import { GOODS_FOR } from '../posting/goods-for.js';
 import { ORDERS } from '../posting/orders.js';
 import { POSTING_REFUSALS, postingBody } from '../posting/posting.js';
 import { refusals, type RefusalCode } from '../posting/refusals.js';
 import { ORDER_NUMBERS } from '../production/order-numbers.js';
+import { STARTING_OVER, TAKING_MADE_FOR } from '../production/made-for.js';
 import { REPORT_TAKES } from '../production/report-takes.js';
 import { MADE_PIECES } from '../production/reports-as-saved.js';
 import { WORK_ORDER_REFUSALS, WORK_ORDERS } from '../production/work-orders.js';
@@ -37,6 +39,7 @@ const reportedOne = async (id, order, operations) => {
 
 /**
  * Rules 114 to 118: posts one report. `read` answers the report as it is now, `take` does step 1 of the *Order of writes* in the transaction and answers it again.
+ * What the report makes for a line of a sales order or for another order's material is reserved for that (rule 126), so the orders of those are held too.
  * One without an `id` is made here, once the goods are held and the numbers written: from its number on nobody else can enter a report until the transaction ends, and a reversal takes its
  * number after the goods too, so that the two never wait for each other.
  */
@@ -158,6 +161,9 @@ const postReport = async ({ read, take }) => {
     item: order.product, warehouse: order.product_warehouse, batch: batch && batch.id, quantity: report.good_quantity, unit: order.base_unit, date: report.report_date, reason: 'made',
     source: { object: 'erp_production_report', record: report.id, line: report.id, line_number: 0, document_number: report.report_number },
   });
+  /** What comes in for whoever the order names, as \`meantFor\` takes it. */
+  const goodsOf = ({ order: { sales_order_line, work_order_material, product, base_unit }, report, comesIn }, batch) =>
+    (comesIn ? [{ source: { sales_order_line, work_order_material, item: product, base_unit }, batch, quantity: whole(report.good_quantity) }] : []);
   // Goods that come in may need a balance row and a batch, which are made before the transaction. A report that is refused gets none.
   const seen = await read();
   const seenOperations = await operationsOf(seen.work_order);
@@ -165,25 +171,29 @@ const postReport = async ({ read, take }) => {
     const order = await ctx.api.object('erp_work_order').findOne({ where: { id: seen.work_order } });
     refuseNotReleased(order);
     const plan = await planOf(seen, { order, materials: await materialsOf(order.id), operations: seenOperations });
-    await createMissingBalances([madeRow(plan, await batchOf(plan))]);
+    const batch = await batchOf(plan);
+    await createMissingBalances([madeRow(plan, batch)], locksOf(goodsOf(plan, batch), order.product_warehouse));
   }
 
-  return ctx.api.transaction(async () => {
-    // 1. The report itself, 2. its order.
+  return untilHeld(async (again) => {
+    // 1. The report itself, 2. its order, and the one it is made for.
     const entered = await take();
-    const plan = await planOf(entered, await takeWorkOrder(entered.work_order));
+    const { goodsFor, ...held } = await takeWorkOrderAndMadeFor(entered.work_order, again);
+    const plan = await planOf(entered, held);
     const { order, operation, operations, materials, report, decimals, takes, comesIn } = plan;
     const batch = await findBatch(plan);
     // Its draft or its order was changed in the same instant, so that it needs a batch only now.
     if (plan.batch_number && !batch) throw { code: 'DOCUMENT_BUSY', params: { document: plan.batch_number } };
     const today = dayOnly(order.today);
     const rows = [...rowsOfTaken(takes, { ...report, date: report.report_date }), ...(comesIn ? [madeRow(plan, batch)] : [])];
+    const goods = goodsOf(plan, batch);
+    const reservations = toReserve(meantFor(goods, goodsFor, order.product_warehouse, today));
     const { id: _, report_number: __, ...fields } = report;
     Object.assign(fields, { batch: batch && batch.id, started_key: null });
     let replaced;
     // 3. The balances, 4. what reads the ledger, 5. the order and the ledger rows.
     const overtaken = await postRows({
-      today, date: report.report_date, rows,
+      today, date: report.report_date, rows, locks: locksOf(goods, order.product_warehouse),
       check: async (balances, taken) => {
         if (plan.pieces && !report.report_anyway) await refuseMissing(plan, taken);
         if (plan.isEmpty && !taken.some((some) => some.taken > 0)) throw { code: 'REPORT_IS_EMPTY' };
@@ -196,10 +206,17 @@ const postReport = async ({ read, take }) => {
         Object.assign(operation, counts);
         const changed = takes.flatMap(({ material }, i) => {
           if (!taken[i].taken) return [];
-          material.taken_quantity = fromWhole(whole(material.taken_quantity) + whole(taken[i].taken));
-          return [{ id: material.id, taken_quantity: material.taken_quantity }];
+          // 124: what is reserved for the material goes first.
+          const reserved = whole(material.reserved_quantity || 0);
+          const now = {
+            taken_quantity: fromWhole(whole(material.taken_quantity) + whole(taken[i].taken)),
+            ...(reserved ? { reserved_quantity: fromWhole(Math.max(0, reserved - whole(taken[i].taken))) } : {}),
+          };
+          Object.assign(material, now);
+          return [{ id: material.id, ...now }];
         });
         await writeNumbers(order.id, { operations: [{ id: operation.id, ...counts }], materials: changed, order: { last_posted_on: today } }, numbersOf({ order, operations, materials, decimals }));
+        await writeReservations(reservations);
         if (!report.id) {
           const { id, report_number } = await Report.insert({ ...fields, status: 'posted' });
           Object.assign(report, { id, report_number });
@@ -211,19 +228,19 @@ const postReport = async ({ read, take }) => {
       },
       atPosting: (posted_at) => Report.update({ id: report.id, ...(entered.id ? fields : {}), posted_at }),
     });
-    const again = await countAgainAnswer(overtaken);
+    const recount = await countAgainAnswer(overtaken);
     return {
-      id: report.id, report_number: report.report_number, ...again,
-      ...(replaced ? { ...replaced, outcome: again.outcome ? 'count_again_and_expiry' : 'expiry' } : {}),
+      id: report.id, report_number: report.report_number, ...recount,
+      ...(replaced ? { ...replaced, outcome: recount.outcome ? 'count_again_and_expiry' : 'expiry' } : {}),
     };
-  }, { require: true });
+  });
 };
 `;
 
 /** The body of a button, behind the texts it uses, and what they and the button may refuse with. */
 const button = (source: string, ...codes: RefusalCode[]) => ({
   refusals: refusals(...new Set<RefusalCode>([...POSTING_REFUSALS, ...WORK_ORDER_REFUSALS, 'NOT_ALLOWED', 'DOCUMENT_BUSY', ...codes])),
-  body: postingBody(ORDERS + WORK_ORDERS + ORDER_NUMBERS + BUTTONS + source),
+  body: postingBody(ORDERS + GOODS_FOR + WORK_ORDERS + ORDER_NUMBERS + STARTING_OVER + TAKING_MADE_FOR + BUTTONS + source),
 });
 const posting = (source: string, ...codes: RefusalCode[]) =>
   button(
@@ -317,7 +334,7 @@ return ctx.api.transaction(async () => {
 
 /**
  * Rule 120: takes back what the report's ledger rows say, and not what its pieces need. The reversal keeps the material's line on each row, so that what the
- * ledger has for a material is what was taken for it.
+ * ledger has for a material is what was taken for it. What the report made for somebody gives up its reservation, as far as the goods are needed (126).
  */
 const REVERSE = `
 mayDo('erp_manage_production_reports');
@@ -328,13 +345,13 @@ const ofReport = { source_object: 'erp_production_report', source_record: id };
 const cameIn = await Ledger.find({ where: { ...ofReport, batch: { $ne: null }, quantity: { $gt: 0 } }, limit: 1 });
 await createMissingBalances(cameIn.map((row) => ({ ...row, quantity: -row.quantity })));
 
-return ctx.api.transaction(async () => {
+return untilHeld(async (again) => {
   const taken = await takeDocument('erp_production_report', id, 'posted', 'reversed');
   const original = await Report.findOne({ where: { id } });
   if (!original) throw { code: 'DOCUMENT_NOT_FOUND' };
   const document = original.report_number;
   if (!taken) throw { code: original.status === 'reversal' ? 'IS_A_REVERSAL' : original.status === 'draft' ? 'NOT_POSTED' : 'ALREADY_REVERSED', params: { document } };
-  const { order, operations, materials } = await takeWorkOrder(original.work_order);
+  const { order, operations, materials, goodsFor } = await takeWorkOrderAndMadeFor(original.work_order, again);
 
   const today = dayOnly(order.today);
   const document_date = dayOnly(original.report_date);
@@ -375,13 +392,19 @@ return ctx.api.transaction(async () => {
     item: row.item, warehouse: row.warehouse, batch: row.batch, quantity: -row.quantity, unit: row.unit, date, reason: row.reason, reverses: { id: row.id, posted_at: row.posted_at },
     source: { object: 'erp_production_report', line: row.source_line === id ? null : row.source_line, line_number: row.source_line_number },
   }));
+  const made = posted.filter(({ quantity }) => quantity > 0);
+  const batches = await byId('erp_batch', made.map(({ batch }) => batch), ['expires_on']);
+  const source = { sales_order_line: order.sales_order_line, work_order_material: order.work_order_material, item: order.product, base_unit: order.base_unit };
+  const meant = made.flatMap((row) => meantFor([{ source, batch: batches.get(row.batch) || null, quantity: whole(row.quantity) }], goodsFor, row.warehouse, today));
+  const given = toRelease(meant);
   let reversal;
   const overtaken = await postRows({
-    today, date, rows,
+    today, date, rows, releases: given,
     // The reversal is written last: from its number on nobody else can enter a report until this transaction ends.
     check: async () => {
       const decimals = new Map([...items].map(([item, { decimals }]) => [item, Number(decimals)]));
       await writeNumbers(order.id, { operations: [{ id: operation.id, ...counts }], materials: changed, order: { last_posted_on: today } }, numbersOf({ order, operations, materials, decimals }));
+      await writeReservations(afterRelease(meant, given));
       const { work_order, good_quantity, scrapped_quantity, scrap_reason, minutes, done_by, batch_number, batch, report_anyway, note, product, base_unit } = original;
       reversal = await Report.insert({
         status: 'reversal', reverses: id, report_date: date, person: ctx.user.id,
@@ -392,7 +415,7 @@ return ctx.api.transaction(async () => {
     atPosting: (posted_at) => Report.update({ id: reversal.id, posted_at }),
   });
   return { id: reversal.id, report_number: reversal.report_number, ...(await countAgainAnswer(overtaken)) };
-}, { require: true });
+});
 `;
 
 /** Start and Report are on a row of *To Do*, for a phone. */

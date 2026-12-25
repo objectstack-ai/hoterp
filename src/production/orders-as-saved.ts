@@ -1,4 +1,5 @@
 import { QUANTITIES } from '../posting/quantities.js';
+import { NAMING_MATERIALS, RING } from './made-for.js';
 import { ORDER_NUMBERS } from './order-numbers.js';
 
 /**
@@ -26,14 +27,31 @@ const deleteLines = async (work_order) => {
 `;
 
 /**
- * Behind `draftOnly(WORK_ORDER)`: the product's base unit, and which bill (104). An order that was released once is not deleted, by a person.
+ * In front of `draftOnly(WORK_ORDER)` and of `lineOfDraft(WORK_ORDER_MATERIALS)`, which take the order: a person deletes a draft order or one of its materials, and
+ * what names those is taken first (*Order of writes*). Behind them `loseLinks` empties the links. A hook cannot start over, so somebody who has named a material in
+ * between makes the user try again.
+ */
+const namedAreHeld = (materials: string, own: string) => `${NAMING_MATERIALS}
+      const deletedMaterials = ctx.event === 'beforeDelete' && ctx.user && !ctx.session?.isSystem && !ctx.referentialFieldClear ? ${materials} : [];
+      if (deletedMaterials.length) await holdNaming(deletedMaterials, ${own});
+      const loseLinks = async (document) => { if (deletedMaterials.length && !(await emptyNaming(deletedMaterials))) throw { code: 'DOCUMENT_BUSY', params: { document } }; };
+`;
+export const beforeOrderTaken = namedAreHeld(
+  "(await ctx.api.object('erp_work_order_material').find({ where: { work_order: ctx.previous.id }, fields: ['id'], limit: 1000 })).map((material) => material.id)", 'ctx.previous.id',
+);
+export const beforeMaterialTaken = namedAreHeld('[ctx.previous.id]', 'ctx.previous.work_order');
+
+/**
+ * Behind `draftOnly(WORK_ORDER)`: the product's base unit, and which bill (104). An order that was released once is not deleted, by a person. And what it is made
+ * for (126): something of the same item, and not in a ring.
  *
  * What the lines keep of the order follows here: *planned* and the planned minutes when the quantity changes (105), and the due date by which *To Do* sorts the
  * operations. ⛔ Not after the save: there the order as it was is `ctx.previous`, read before the wait for somebody else who saved the same order.
  */
-export const orderAsSaved = `${QUANTITIES}${ORDER_NUMBERS}${DELETE_LINES}
+export const orderAsSaved = `${QUANTITIES}${ORDER_NUMBERS}${DELETE_LINES}${RING}
       if (ctx.event === 'beforeDelete') {
         if (ctx.user && !ctx.session?.isSystem && before.first_released_at) throw { code: 'WORK_ORDER_WAS_RELEASED', params: { document: before.order_number } };
+        await loseLinks(before.order_number);
         await passLines(before.id);
         return;
       }
@@ -42,7 +60,7 @@ export const orderAsSaved = `${QUANTITIES}${ORDER_NUMBERS}${DELETE_LINES}
       const product = order.product && (await ctx.api.object('erp_item').findOne({ where: { id: order.product } }));
       if (product) ctx.input.base_unit = product.base_unit; // the platform refuses an item that does not exist
       if (!ctx.user || ctx.session?.isSystem) return;
-      const changed = (field) => ctx.input[field] !== undefined && (ctx.input[field] || null) !== (before[field] || null);
+      const changed = (field) => ctx.input[field] !== undefined && (ctx.input[field] || null) !== (before?.[field] || null);
 
       if (id && changed('product')) throw { code: 'WORK_ORDER_KEEPS_PRODUCT', ...(before.first_released_at ? { reason: 'released' } : {}), params: { document: before.order_number } };
       if (id && before.first_released_at && changed('bill')) throw { code: 'WORK_ORDER_KEEPS_PRODUCT', reason: 'bill', params: { document: before.order_number } };
@@ -58,6 +76,15 @@ export const orderAsSaved = `${QUANTITIES}${ORDER_NUMBERS}${DELETE_LINES}
         if (bill && !id) Object.assign(ctx.input, { bill_makes: bill.makes, may_exceed_percent: ctx.input.may_exceed_percent ?? bill.may_exceed_percent });
       }
       if (id ? ctx.input.may_exceed_percent === null : ctx.input.may_exceed_percent == null) ctx.input.may_exceed_percent = 0;
+
+      for (const [field, object, of] of [['sales_order_line', 'erp_sales_order_line', 'sales_order'], ['work_order_material', 'erp_work_order_material', 'work_order']]) {
+        const named = changed(field) && ctx.input[field] && (await ctx.api.object(object).findOne({ where: { id: ctx.input[field] } }));
+        if (!named || !product || named.item === order.product) continue; // the platform refuses one that does not exist
+        const { order_number } = await ctx.api.object('erp_' + of).findOne({ where: { id: named[of] } });
+        throw { code: 'MADE_FOR_ANOTHER_ITEM', params: { item: product.code, order: order_number, order_line: String(named.line_number), other_item: await codeOf(named.item) } };
+      }
+      const ring = id && changed('work_order_material') && (await ringOf(order));
+      if (ring) throw { code: 'MADE_IN_A_RING', ...(ring.length > 1 ? {} : { reason: 'own' }), params: { document: before.order_number, orders: ring.join(', ') } };
 
       if (id && before.first_released_at) {
         // 106: refused when it is entered, because Release accepts a warehouse that was made inactive only later.
@@ -170,6 +197,7 @@ export const materialAsSaved = `${QUANTITIES}${ORDER_NUMBERS}
       };
       if (ctx.event === 'beforeDelete') {
         if (released && (await named())) await refuse('MATERIAL_STAYS', 'named');
+        await loseLinks(order.order_number);
         return;
       }
 

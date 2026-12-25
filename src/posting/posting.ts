@@ -140,9 +140,14 @@ export interface PostingRow {
   /**
    * Rule 116: take as much of the quantity as can go, down to nothing, and answer how much that was (`writeTaking`). It takes not more than is on hand, nor
    * than there is at the end of any day from the date on (rule 14), nor than leaves what is reserved for others (rule 42). Several rows
-   * of one item and warehouse share it in the order of the rows. Only for what goes out, and for an item without batches: which batch it was, nobody could tell.
+   * of one item and warehouse share it in the order of the rows, once each has had what is reserved for itself: `own`. Only for what goes out, and for an item without batches: which batch it was, nobody could tell.
    */
   up_to?: boolean;
+  /**
+   * On a row with `up_to`: how much of the item is reserved in this warehouse for the material that `source.line` names (rule 124). It takes that first, and what it takes
+   * of it is given back for rule 42. Whoever posts takes it off the reservation: the lesser of `own` and `taken` in `Taken`.
+   */
+  own?: number;
   /** The item's base unit. */
   unit: string;
   /** YYYY-MM-DD: the date of the movement, or the day the line was counted. */
@@ -172,6 +177,9 @@ export interface Taken {
   taken: number;
   /** What could have gone out at most, for all rows of this item and warehouse together. */
   most: number;
+  /** What was reserved for this row, and what all rows of this item and warehouse together could take beyond that. */
+  own: number;
+  free: number;
 }
 
 /** One balance row that `postRows` has written. */
@@ -421,8 +429,8 @@ const daysBelowZero = async (balances) => {
   return gaps;
 };
 /**
- * Rule 116: how much may go out of each of these places, by \`balanceKey\`: no day ends below zero, and what is reserved for others stays. \`stateOf\` answers for
- * a key what is on hand without what the rows with \`up_to\` take, and by how much that is more than the database says at this moment.
+ * Rule 116: how much may go out of each of these places, by \`balanceKey\`: \`there\`, so that no day ends below zero, and \`free\`, what of it nobody has reserved.
+ * \`stateOf\` answers for a key what is on hand without what the rows with \`up_to\` take, and by how much that is more than the database says at this moment.
  */
 const mostOf = async ({ places, stateOf, today, releases }) => {
   const most = new Map();
@@ -433,22 +441,26 @@ const mostOf = async ({ places, stateOf, today, releases }) => {
       const key = balanceKey(row);
       const { after, more } = stateOf(key);
       let ending = after - days.get(key).reduce((sum, { moved }) => sum + moved, 0);
-      let least = Math.min(after, ending, free.get(placeOf(row)) + more);
-      for (const { moved } of days.get(key)) least = Math.min(least, (ending += moved));
-      most.set(key, Math.max(0, least));
+      let there = Math.min(after, ending);
+      for (const { moved } of days.get(key)) there = Math.min(there, (ending += moved));
+      most.set(key, { there: Math.max(0, there), free: Math.max(0, free.get(placeOf(row)) + more) });
     }
   }
   return most;
 };
-/** What each row with \`up_to\` takes, in their order, as a whole number. */
+/** What each row with \`up_to\` takes, as a whole number: first each what is reserved for itself (124), then in their order what is free. */
 const shareOut = (asked, most) => {
-  const left = new Map(most);
-  return asked.map((row) => {
-    const key = balanceKey(row);
-    const some = Math.min(-whole(row.quantity), left.get(key) || 0);
-    left.set(key, (left.get(key) || 0) - some);
+  const left = new Map([...most].map(([key, place]) => [key, { ...place }]));
+  const takeOf = (row, wanted, isFree) => {
+    const place = left.get(balanceKey(row));
+    if (!place) return 0;
+    const some = Math.max(0, Math.min(wanted, place.there, isFree ? place.free : wanted));
+    place.there -= some;
+    if (isFree) place.free -= some;
     return some;
-  });
+  };
+  const own = asked.map((row) => takeOf(row, Math.min(-whole(row.quantity), whole(row.own || 0)), false));
+  return asked.map((row, i) => own[i] + takeOf(row, -whole(row.quantity) - own[i], true));
 };
 /**
  * Writes the balances of a posting, those of rows with \`up_to\` with what they take. How much that is can only be known once the balance is held, and a
@@ -496,9 +508,14 @@ const writeTaking = async ({ today, rows, locks, releases }) => {
   return {
     shortages, written: [...held.values()],
     rows: rows.map((row) => (row.up_to ? { ...row, quantity: 0 - fromWhole(shareOf.get(row)) } : row)),
-    taken: asked.map((row, i) => ({
-      item: row.item, warehouse: row.warehouse, line: row.source.line, asked: -row.quantity, taken: fromWhole(shares[i]), most: fromWhole(most.get(balanceKey(row)) || 0),
-    })),
+    taken: asked.map((row, i) => {
+      const { there, free } = most.get(balanceKey(row)) || { there: 0, free: 0 };
+      const reserved = asked.reduce((sum, other) => (balanceKey(other) === balanceKey(row) ? sum + whole(other.own || 0) : sum), 0);
+      return {
+        item: row.item, warehouse: row.warehouse, line: row.source.line, asked: -row.quantity, taken: fromWhole(shares[i]), own: row.own || 0, free: fromWhole(free),
+        most: fromWhole(Math.min(there, free + reserved)),
+      };
+    }),
   };
 };
 const postRows = async ({ today, date, rows: wanted, locks, releases = [], check, atPosting, refuseShortages, refuseClosed }) => {
@@ -546,7 +563,9 @@ const postRows = async ({ today, date, rows: wanted, locks, releases = [], check
     await refuseShort(gaps, 'NOT_ENOUGH_STOCK_THEN',
       ({ day }, decimals) => ({ date: day.date, ending: inDecimals(day.ending, decimals) }));
   }
-  await refuseReserved({ today, rows, releases });
+  // What rows with \`up_to\` have taken of what was reserved for them.
+  const used = taken.filter(({ own }) => own).map(({ item, warehouse, line, own, taken: some }) => ({ item, warehouse, order_line: line, quantity: whole(Math.min(own, some)) }));
+  await refuseReserved({ today, rows, releases: [...releases, ...used] });
   if (check)
     await check(written.filter(({ lock }) => !lock).map(({ item, warehouse, batch, before, after, last_counted_at }) => (
       { item, warehouse, batch, before: fromWhole(before), after: fromWhole(after), last_counted_at }
