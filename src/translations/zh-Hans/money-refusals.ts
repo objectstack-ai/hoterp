@@ -108,6 +108,14 @@ export const MONEY_REFUSALS = {
       more: MORE,
     },
   },
+  GOODS_ARE_BILLED: {
+    message: '{{document}} 没有冲销。',
+    reasons: {
+      billed: { message: '第 {{line}} 行：{{goods}} 已由 {{bills}} 开账单，请先冲销该账单。' },
+      billed_then: { message: '第 {{line}} 行：在 {{date}}，{{goods}} 已开账单的数量会超过已发数量。请使用更晚的日期。' },
+      more: MORE,
+    },
+  },
   NO_DEPOSIT: {
     message: '{{document}} 没有要求定金。请先在订单上填写定金百分比。',
   },

@@ -1,5 +1,6 @@
 import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
+import { BILLED_AT_CANCEL } from '../money/supplier-bills.js';
 import { PURCHASE_ORDER, SALES_ORDER } from '../posting/drafts.js';
 import { countingRequests, ORDER_BUTTON_REFUSALS, orderButtonBody, type OrderSide } from '../posting/order-buttons.js';
 import { refusals } from '../posting/refusals.js';
@@ -16,7 +17,7 @@ return ctx.api.transaction(async () => {
     const item = (await byId('erp_item', [moved.item])).get(moved.item);
     const params = { document, line: String(moved.line_number), item: item.code, delivered: inDecimals(whole(moved.delivered_quantity), Number(item.decimals)) };
     throw { code: 'ORDER_HAS_MOVED',${reason ? ` reason: '${reason}',` : ''} params };
-  }
+  }${side.object === 'erp_purchase_order' ? BILLED_AT_CANCEL : ''}
   ${countingRequests(side, 'await endLines(id);')}
 }, { require: true });
 `),

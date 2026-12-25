@@ -9,3 +9,8 @@ export const CREDIT_AT_CONFIRM = '';
 export const HOLD_AT_DELIVERY = '';
 /** For Post of a stock movement, after it is read: `ctx.record` is the movement. No issue with the reason sale for a customer on hold. */
 export const HOLD_AT_ISSUE = '';
+/**
+ * For the job of rule 43, which reserves what has become free, in each round: `lines` are those that wait, with `customer` and `sales_order`. It leaves those out of `lines` whose customer is on hold and
+ * whose order was not approved. *Reserve* by hand stays possible.
+ */
+export const HOLD_AT_SHARING_OUT = '';

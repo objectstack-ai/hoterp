@@ -12,7 +12,8 @@ const list = (object: LineObject, label: string, names: string[], filters: strin
   columns: [{ field: names[0], link: true }, ...names.slice(1).map((field) => ({ field }))],
   filter: [{ field: quantity, operator: 'greater_than' as const, value: 0 }, ...more.map(({ field }) => ({ field, operator: 'is_not_null' as const }))],
   userFilters: { element: 'dropdown' as const, fields: filters.map((field) => ({ field })) },
-  sort: [{ field: names[0], order: 'asc' as const }, { field: 'line_number', order: 'asc' as const }],
+  // What waits longest first. A link such as the order would sort by the id of its record.
+  sort: [{ field: 'created_at', order: 'asc' as const }, { field: 'line_number', order: 'asc' as const }],
   userActions: { editInline: false },
   bulkActionDefs: [{ ...button, operation: 'custom' as const, execution: 'aggregate' as const }],
 });

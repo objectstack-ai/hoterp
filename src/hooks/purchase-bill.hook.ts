@@ -40,13 +40,13 @@ export const KeepPurchaseBillLineWithDraft = defineHook({
   },
 });
 
-/** The hook of the lines writes the rows, and a person only types a tax over. */
+/** The hook of the lines writes the rows, and a person only types a tax over. A row does not go to another bill. */
 export const KeepPurchaseBillTaxWithDraft = defineHook({
   name: 'erp_purchase_bill_tax_of_draft',
   label: "The tax on a supplier's bill changes only while it is a draft",
   object: 'erp_purchase_bill_tax',
   events: ['beforeUpdate'],
-  condition: P`record.tax != previous.tax && record.taxed_amount == previous.taxed_amount`,
+  condition: P`record.purchase_bill != previous.purchase_bill || (record.tax != previous.tax && record.taxed_amount == previous.taxed_amount)`,
   refusals: refusals('JUST_POSTED', 'LINE_STAYS', 'LINE_WITHOUT_DOCUMENT', 'DOCUMENT_BUSY'),
   runAs: 'system',
   body: { language: 'js', source: lineOfDraft(PURCHASE_BILL_TAXES) + taxTypedOver(PURCHASE_BILL), capabilities: ['api.read', 'api.write'], timeoutMs: 30_000 },

@@ -341,7 +341,10 @@ const REFUSALS = {
   REVERSED_TOO_EARLY: {
     message: '{{document}} is dated {{document_date}}. Its reversal cannot be dated earlier.',
     status: 400,
-    params: ['document', 'document_date'],
+    params: ['document', 'document_date', 'first_date'],
+    reasons: {
+      return: { message: 'A return of {{document}} was reversed on {{first_date}}. {{document}} cannot be reversed as of an earlier day.' },
+    },
   },
 
   // 19: Load stock

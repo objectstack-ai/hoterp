@@ -107,7 +107,7 @@ describe('What the overview and the reports of equipment count', () => {
     await room.draft({ type: 'issue', reason: 'own_use', from: 'MAIN', lines: [{ item: 'BELT', quantity: 9 }], ...forJob(second, 'SAW') });
 
     const [taken, brought_back] = [[[first.job_number, 'Forklift', 'Filter', 'FILTER', 'H87', 5], [second.job_number, 'Panel Saw', 'Belt', 'BELT', 'H87', 1]], [[first.job_number, 'Forklift', 'Filter', 'FILTER', 'H87', 1]]];
-    const reads: Role[] = ['clerk', 'manager', 'technician', 'maintenanceManager'];
+    const reads: Role[] = ['clerk', 'manager', 'technician', 'maintenanceManager', 'accounts', 'accountsManager'];
     for (const role of Object.keys(PERMISSION_SETS) as Role[]) {
       expect([role, await report(PartsTakenByJob, role)]).toEqual([role, reads.includes(role) ? taken : 403]);
       expect([role, await report(PartsBroughtBackByJob, role)]).toEqual([role, reads.includes(role) ? brought_back : 403]);

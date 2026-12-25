@@ -1,4 +1,5 @@
 import { defineAction } from '@objectstack/spec/ui';
+import { COPIED_WITH_ORDER, TAX_ON_ORDERS, taxOnCopy } from '../money/tax-on-orders.js';
 import { PURCHASE_ORDER, SALES_ORDER } from '../posting/drafts.js';
 import { ORDER_BUTTON_REFUSALS, orderButtonBody, type OrderSide } from '../posting/order-buttons.js';
 import { PRICING } from '../posting/pricing.js';
@@ -8,8 +9,8 @@ import { SUPPLIER_CODES } from '../posting/supplier-codes.js';
 
 /** What a copy takes over of the order itself. Its date is today by the default of the field. */
 const HEADER = {
-  erp_sales_order: ['customer', 'customer_order_number', 'customer_address', 'delivery_address', 'currency', 'warehouse', 'reserve_stock', 'note'],
-  erp_purchase_order: ['supplier', 'currency', 'warehouse', 'note'],
+  erp_sales_order: ['customer', 'customer_order_number', 'customer_address', 'delivery_address', 'currency', 'warehouse', 'reserve_stock', 'note', ...COPIED_WITH_ORDER.erp_sales_order],
+  erp_purchase_order: ['supplier', 'currency', 'warehouse', 'note', ...COPIED_WITH_ORDER.erp_purchase_order],
 } as const;
 
 /**
@@ -22,7 +23,7 @@ const HEADER = {
  */
 const copy = (side: OrderSide, capability: string) => ({
   refusals: refusals(...ORDER_BUTTON_REFUSALS),
-  body: orderButtonBody(side, `${ORDER_LINE_QUANTITY}${PRICING}${side.object === 'erp_purchase_order' ? SUPPLIER_CODES : ''}
+  body: orderButtonBody(side, `${ORDER_LINE_QUANTITY}${PRICING}${TAX_ON_ORDERS}${side.object === 'erp_purchase_order' ? SUPPLIER_CODES : ''}
 const id = pressedOn('${capability}');
 return ctx.api.transaction(async () => {
   const original = await Order.findOne({ where: { id } });
@@ -60,8 +61,11 @@ return ctx.api.transaction(async () => {
   const codes = await supplierCodes(made.supplier, copies.map((line) => line.item));
   for (const line of copies) line.supplier_code = codes.get(line.item) ?? null;` : ''
   }
+  const total = totalOf(copies.map((line) => line.amount), made.currency);
+  // What the text of src/money/ writes to the order as well.
+  const onOrder = {};${taxOnCopy(side)}
   for (const some of inChunks(copies, 100)) await Line.insert(some);
-  await Order.update({ id: made.id, total: totalOf(copies.map((line) => line.amount), made.currency) });
+  await Order.update({ id: made.id, total, ...onOrder });
   return { id: made.id, order_number: made.order_number };
 }, { require: true });
 `),

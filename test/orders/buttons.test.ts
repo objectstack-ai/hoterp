@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import config from '../fixtures/config';
 import { PERMISSION_SETS, type Role } from '../fixtures/stock-company';
+import { PRESSED as MONEY_BUTTONS } from '../money/who-may-press';
 import { openOrderroom } from './orderroom';
 import { ONLY_TICKED, ORDER_BUTTONS, PRESSED, PRINTED } from './who-may-press';
 
@@ -58,7 +59,7 @@ describe('The buttons of orders, deliveries and receipts', () => {
 
   it('are all named here', () => {
     const objects = new Set(['erp_sales_order', 'erp_purchase_order', 'erp_delivery', 'erp_purchase_receipt', 'erp_purchase_request', 'erp_reorder_level', 'erp_item'].flatMap((name) => [name, `${name}_line`]));
-    const theirs = [...actions.values()].filter(({ objectName }) => objects.has(objectName!)).map(({ name }) => name);
+    const theirs = [...actions.values()].filter(({ objectName }) => objects.has(objectName!)).map(({ name }) => name).filter((name) => !(name in MONEY_BUTTONS)); // those: test/money/buttons.test.ts
     expect(theirs.sort()).toEqual([...ORDER_BUTTONS].sort());
     for (const name of ORDER_BUTTONS) expect([name, actions.get(name)!.type]).toEqual([name, PRINTED.includes(name) ? 'url' : 'script']);
   });
@@ -90,7 +91,7 @@ describe('The buttons of orders, deliveries and receipts', () => {
     const sees: Record<string, Role[]> = { sales: ['sales', 'masterData'], purchase: ['purchasing', 'manager', 'seesCosts'] };
     for (const [name, { on, may }] of Object.entries(PRESSED)) {
       const side = on.match(/^erp_(sales|purchase)_order/)?.[1];
-      if (side && may.some((role) => !sees[side].includes(role))) expect(bodyOf(name), name).not.toMatch(/\b(price|discount|amount|total)\b/);
+      if (side && may.some((role) => !sees[side].includes(role))) expect(bodyOf(name), name).not.toMatch(/\b(price|discount|amount|total|tax|total_with_tax|deposit_percent|deposit_amount|credit_approved_total)\b/);
     }
   });
 });
