@@ -33,19 +33,19 @@ Three things hold for all of it:
 |---|---|---|
 | 1. Take the order | Sales | [Enter the sales order](./erp_orders_confirming.md). The [price](./erp_orders_prices.md) comes from the price list. Until it is confirmed for the first time, it prints as an offer. |
 | 2. Confirm | Sales | Press **Confirm**. What is free in stock is [reserved](./erp_orders_reserving.md) for the order. |
-| 3. Get what is missing | Sales | Press [**Request What Is Missing**](./erp_orders_requests.md), check the draft and press **Submit**. Purchasing orders it. What you make yourselves, Production enters as a work order that is [made for this order](./erp_making_work_orders.md#making-for-a-customer-or-for-another-order). What is planned by need is left out of the request, because the plan suggests what to order or make of it. |
+| 3. Get what is missing | Sales | Press [**Request What Is Missing**](./erp_orders_requests.md), check the draft and press **Submit**. Purchasing orders it. ⚠ Take what you make yourselves off the draft: Production enters a work order for it that is [made for this order](./erp_making_work_orders.md#making-for-a-customer-or-for-another-order). What is planned by need is not on the draft, because the plan suggests what to order or make of it. |
 | 4. Deliver | Stock Clerk | Press [**Deliver**](./erp_orders_delivering.md), print the picking slip, fetch the goods and [post the delivery](./erp_orders_goods.md). Then print the delivery note. |
 | 5. Take back | Sales, Stock Clerk | If the customer sends something back, make a [return](./erp_orders_returns.md) from the delivery. |
 
 Goods that were bought or made for one order are reserved for it as soon as they may be used. Everything else that becomes free is shared out every ten
-minutes among the sales orders and work orders that still wait, except those that reserve by hand. The earliest date comes first.
+minutes among the sales orders and work orders that still wait, except those that reserve by hand. The earliest date, promised or to start on, comes first.
 
 ## Making
 
 | Step | Who | What happens |
 |---|---|---|
 | 1. Say what a product is made of | Production | Write its [bill of materials](./erp_making_bills.md) once, materials and operations, and press **Activate**. |
-| 2. Give the order | Production | Enter a [work order](./erp_making_work_orders.md) and press **Release Order**. What is free of its materials is [reserved](./erp_orders_reserving.md) for it. |
+| 2. Give the order | Production | Enter a [work order](./erp_making_work_orders.md) and press **Release Order**. What is free of its materials is [reserved](./erp_orders_reserving.md) for it, unless the order reserves by hand. |
 | 3. Fetch the materials | Fetches Materials, Stock Clerk | [Issue](./erp_making_materials.md) what is taken by hand. Everything else leaves the stock when the work is reported. |
 | 4. Make and report | Shop Floor | [Report](./erp_making_reporting.md) how many are good and how many are scrap. The good pieces of the last operation are in stock at once. |
 | 5. Bring back what is left | Fetches Materials, Stock Clerk | [Return](./erp_making_materials.md#bringing-something-back) the materials that were not used to the stock. |
