@@ -91,6 +91,51 @@ describe('Costs at the same moment', () => {
     await room.app.database.query(`update erp_item_cost set valued_through = null`);
   });
 
+  it('two servers work out the margins of what is billed while the costs change: one row for each line, and none with a cost of before', async () => {
+    await room.receive('MAIN', [{ item: 'DESK', quantity: 500, unit_cost: 7 }, { item: 'SCREW', quantity: 5000, unit_cost: 0.13 }], { date: day(-4) });
+    /** Bills all lines of a posted movement at 20 each, as Post leaves it. ⛔ Only until that is here (card 3 of stage 3). */
+    const bill = (movement: string) => room.app.database.query(`begin;
+      insert into erp_sales_bill (id, organization_id, bill_number, status, kind, customer, bill_date, currency, posted_at)
+        select 'bill-' || id, organization_id, 'B-' || movement_number, 'posted', 'bill', '${room.idOf('NORTH')}', movement_date, 'USD', now() from erp_stock_movement where id = '${movement}';
+      insert into erp_sales_bill_line (id, organization_id, sales_bill, line_number, movement_line, item, quantity, unit, base_quantity, base_unit, price, amount, company_amount)
+        select 'line-' || id, organization_id, 'bill-' || stock_movement, line_number, id, item, base_quantity, unit, base_quantity, unit, 20, 20 * base_quantity, 20 * base_quantity from erp_stock_movement_line where stock_movement = '${movement}';
+      commit`);
+    const margins = () => room.app.database.query<{ line: string; cost: string | null; margin: string | null; worth: string; amount: string }>(`select l.id as line, l.company_amount as amount, m.cost, m.margin,
+        -(select sum(v.amount) from erp_value_ledger v join erp_stock_ledger s on s.id = v.stock_ledger where s.source_line = l.movement_line) as worth
+      from erp_sales_bill_line l left join erp_sales_margin m on m.sales_bill_line = l.id order by l.id`);
+    const settled = async (lines: number) => {
+      await valued('DESK', 'SCREW');
+      await vi.waitFor(async () => {
+        expect((await room.rows('erp_item_cost')).filter(({ margins_from }) => margins_from)).toEqual([]);
+        const rows = await margins();
+        expect(rows).toHaveLength(lines); // a line with two rows would be here twice
+        for (const { line, cost, margin, worth, amount } of rows) expect([cost === null ? null : Number(cost), margin === null ? null : Number(margin)], line).toEqual([Number(worth), Math.round((Number(amount) - Number(worth)) * 100) / 100]);
+      }, { timeout: 40_000, interval: 300 });
+    };
+    let lines = 0;
+    for (let round = 0; round < 4; round++) {
+      const drafts: { id: string }[] = [];
+      for (let i = 0; i < 12; i++) {
+        const date = day(-((round + i) % 4));
+        const goods = (values: object) => [{ item: 'DESK', quantity: 2, ...values }, { item: 'SCREW', quantity: 30, ...values }];
+        drafts.push(i % 2 ? await room.draft({ type: 'issue', from: 'MAIN', reason: 'sale', customer: room.idOf('NORTH'), date, lines: goods({}) }, 'manager') : await room.draft({ type: 'receipt', to: 'MAIN', date, lines: goods({ unit_cost: 9 + i + round }) }, 'manager'));
+      }
+      const answers = await allAtOnce(keepers, async (by, i) => {
+        const answer = await room.post(drafts[i].id, by);
+        if (i % 2) await bill(drafts[i].id);
+        return answer;
+      });
+      expect(outcomes(answers), JSON.stringify(answers.filter(({ ok }) => !ok))).toEqual({ ok: 12 });
+      lines += 12;
+    }
+    await settled(lines);
+    // Everything once more, by both at the same moment.
+    const before = await margins();
+    await room.app.database.query('delete from erp_sales_margin');
+    await settled(lines);
+    expect(await margins()).toEqual(before);
+  });
+
   it('two servers value what twelve people post meanwhile, and one of them is killed: nothing is counted twice, and nothing left out', async () => {
     const accounts = await room.app.users(2, 'erp_accounts');
     await room.receive('MAIN', [{ item: 'DESK', quantity: 500, unit_cost: 7 }, { item: 'SCREW', quantity: 5000, unit_cost: 0.13 }], { date: day(-4) });

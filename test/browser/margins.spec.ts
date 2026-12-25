@@ -1,0 +1,82 @@
+import { devices, expect, test, type Locator, type Page } from '@playwright/test';
+import { runCosts } from '../costs/costs-office';
+import { day } from '../fixtures/stock-company';
+import type { User } from '../kit/app';
+import { press } from './press';
+import { openAs } from './sign-in';
+
+const SHOTS = process.env.SHOTS;
+let room: Awaited<ReturnType<typeof runCosts>>;
+let user: User;
+/** Somebody with nothing but the position Accounts Manager, as an administrator gives it. */
+test.beforeAll(async () => {
+  test.setTimeout(240_000);
+  room = await runCosts('test/costs/objectstack.config.ts');
+  [user] = await room.app.users(1);
+  const [{ id }] = await room.app.database.query<{ id: string }>(`select id from sys_user where email = '${user.email}'`);
+  expect(await room.app.owner.call('POST', '/data/sys_user_position', { user_id: id, position: 'erp_accounts_manager' })).toMatchObject({ ok: true });
+
+  const order = await room.confirmed('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity: 10, price: 115 }] });
+  await room.received({ with: 'MILL', date: day(-9), lines: [{ for: order.lines[0], quantity: 10 }] });
+  const sold = await room.issue('MAIN', [{ item: 'DESK', quantity: 4 }], { reason: 'sale', customer: room.idOf('NORTH'), date: day(-3) });
+  // As Post leaves a bill of 4 at 180.00. ⛔ Only until that is here (card 3 of stage 3).
+  await room.app.database.query(`begin;
+    insert into erp_sales_bill (id, organization_id, bill_number, status, kind, customer, bill_date, currency, posted_at)
+      select 'bill', organization_id, 'SB-000001', 'posted', 'bill', customer, movement_date, 'USD', now() from erp_stock_movement where id = '${sold.id}';
+    insert into erp_sales_bill_line (id, organization_id, sales_bill, line_number, movement_line, item, quantity, unit, base_quantity, base_unit, price, amount, company_amount)
+      select 'line', organization_id, 'bill', 1, id, item, 4, unit, 4, unit, 180, 720, 720 from erp_stock_movement_line where stock_movement = '${sold.id}';
+    commit`);
+  await expect(async () => expect(Number((await room.rows('erp_sales_margin'))[0]?.margin)).toBe(260)).toPass({ timeout: 30_000 });
+});
+test.afterAll(() => room?.close());
+
+const { defaultBrowserType: _, ...phone } = devices['iPhone 13'];
+for (const [screen, use] of [['computer', {}], ['phone', phone]] as const)
+  test.describe(`on a ${screen}`, () => {
+    test.use(use);
+    const shot = async (page: Page, name: string) => {
+      if (!SHOTS) return;
+      await page.waitForTimeout(1000);
+      await page.screenshot({ path: `${SHOTS}/${screen}-${name}.png` });
+    };
+    const fits = async (page: Page, inside: Locator) => {
+      const box = (await inside.boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+    };
+
+    test('the accounts manager sees what was earned, by line and by customer', async ({ page }) => {
+      await openAs(page, room.app, user, 'erp_sales_margin');
+      const main = page.getByRole('main');
+      await expect(main.getByText('260').first()).toBeVisible();
+      await shot(page, 'margins');
+      await page.goto(`${room.app.origin}/_console/apps/app.objectstack.hoterp/report/erp_margins_by_customer`);
+      await expect(main.getByText('Margins by Customer').first()).toBeVisible();
+      await shot(page, 'by-customer');
+      await expect(main.getByText('North').first()).toBeVisible();
+      await expect(main.getByText('260.00').first()).toBeVisible();
+    });
+
+    test('and where goods are, what they came in at, and what was not billed on a day', async ({ page }) => {
+      const [{ id }] = await room.rows('erp_item_cost');
+      await openAs(page, room.app, user, `erp_item_cost/record/${id}`);
+      await press(page, 'Where and at Which Cost');
+      const dialog = page.getByRole('dialog').or(page.getByRole('alertdialog')).last();
+      await expect(dialog.getByText('690.00').first()).toBeVisible();
+      await expect(dialog.getByText('115').first()).toBeVisible();
+      await fits(page, dialog);
+      await shot(page, 'what-it-costs');
+      await dialog.getByRole('button', { name: 'Close' }).last().click();
+
+      await page.goto(`${room.app.origin}/_console/apps/app.objectstack.hoterp/`);
+      const entry = page.getByText('Received, Not Billed on a Day', { exact: true });
+      if (!(await entry.isVisible())) await page.getByText('Costs', { exact: true }).first().click();
+      await entry.click();
+      await shot(page, 'day');
+      await dialog.getByLabel('Day').fill(day(-1));
+      await dialog.getByRole('button', { name: 'Show' }).click();
+      await expect(dialog.getByText('1150.00 USD')).toBeVisible();
+      await fits(page, dialog);
+      await shot(page, 'not-billed');
+    });
+  });
