@@ -16,7 +16,7 @@ export interface GoodsOf {
 const system = { context: { isSystem: true } };
 
 /** What a test of stage 6Q-1 needs on top of the stockroom: the plans and suppliers of the examples by code, and the buttons of inspections and holds. */
-export const inspectionRoom = async (room: Stockroom, userIdOf: (role: Role) => Promise<string>) => {
+export const inspectionRoom = async (room: Pick<Stockroom, 'call' | 'create' | 'know' | 'idOf' | 'rows'>, userIdOf: (role: Role) => Promise<string>) => {
   const people = Object.fromEntries(await Promise.all(Object.entries(PEOPLE).map(async ([name, role]) => [name, await userIdOf(role)]))) as Record<Person, string>;
   const saved = async (by: By, path: string, values: Record<string, unknown>) => {
     const answer = await room.call(by, 'PATCH', `/data/${path}`, values);

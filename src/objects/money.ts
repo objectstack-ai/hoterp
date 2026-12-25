@@ -23,6 +23,10 @@ const lookup = (label: string, reference: string) => ({ type: 'lookup' as const,
 const reversal = (object: string) => ({
   ...lookup('Reverses', object), readonly: true, visibleWhen: P`has(record.reverses) && record.reverses != null`,
 });
+/** Of a document that was posted. Exporting writes it, and taking the export back empties it (rule 90). */
+const accountingExport = {
+  accounting_export: { ...lookup('Export', 'erp_accounting_export'), readonly: true, requiredPermissions: ['erp_enter_money'], visibleWhen: P`has(record.accounting_export) && record.accounting_export != null` },
+};
 const NOT_LATER = 'It may be earlier than today, not later.';
 
 /** An amount in the currency that `currencyField` of the same record names. */
@@ -96,6 +100,7 @@ export const billFields = (side: Side) => {
     },
     ...companyAmount("The total in the company's own currency, at the exchange rate of the bill date."),
     reverses: reversal(bill),
+    ...accountingExport,
     ...forBodies,
   };
 };
@@ -131,7 +136,7 @@ export const billGroups = (side: Side, more: string[], paper: string[] = []) => 
       ],
     },
     { key: 'totals', label: 'Totals', fields: ['net', 'tax', 'total', ...paper, 'company_amount', 'exchange_rate'] },
-    { key: 'more', label: 'More', fields: [...(side === 'sales' ? ['billing_address'] : []), 'note', 'posted_at'] },
+    { key: 'more', label: 'More', fields: [...(side === 'sales' ? ['billing_address'] : []), 'note', 'posted_at', 'accounting_export'] },
   ];
 };
 export const billObject = {
@@ -266,6 +271,7 @@ export const paymentFields = (side: Side) => {
     }),
     note: { type: 'textarea' as const, label: 'Note', maxLength: 2000 },
     reverses: reversal(payment),
+    ...accountingExport,
     ...forBodies,
   };
 };
@@ -289,7 +295,7 @@ export const paymentGroups = (side: Side) => [
       { name: 'order', width: 160, autofill: false },
     ],
   },
-  { key: 'more', label: 'More', fields: ['note', 'posted_at'] },
+  { key: 'more', label: 'More', fields: ['note', 'posted_at', 'accounting_export'] },
 ];
 
 /** Why less was paid than was open. The last two are for the accounts manager only (rule 64). */

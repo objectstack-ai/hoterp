@@ -1,0 +1,42 @@
+import { F } from '@objectstack/spec';
+import { ObjectSchema } from '@objectstack/spec/data';
+import { WRITTEN_BY_POSTING, baseUnit, companyAmount, inBaseUnit, itemCode, itemOf } from './costs.js';
+
+/**
+ * What an item costs now, one row for each item that has moved: kept so that a list and a page need no sum over the value ledger. The costing job makes the rows, and takes one before it values its item
+ * (*How it is posted* in docs/stages/03/design.md). ⛔ An empty *Valued Through* means that nobody has valued the item yet: rule 88 then closes no accounts.
+ */
+export const ItemCost = ObjectSchema.create({
+  name: 'erp_item_cost',
+  label: 'Item Cost',
+  pluralLabel: 'Item Costs',
+  description: 'What each item costs, and what the stock of it is worth.',
+  icon: 'coins',
+  managedBy: 'engine-owned',
+  ...WRITTEN_BY_POSTING,
+  nameField: 'name',
+  highlightFields: ['item', 'average', 'value', 'quantity', 'cost_missing', 'valued_through'],
+  fields: {
+    name: { type: 'formula', label: 'Name', returnType: 'text', expression: F`record.item.code + ' · ' + record.item.name` },
+    item: itemOf(),
+    item_code: itemCode,
+    quantity: inBaseUnit('Quantity', { inlineHelpText: 'What was in stock after the last day on which it moved.' }),
+    unit: baseUnit,
+    value: companyAmount('Value'),
+    // Never rounded in what is worked out: that takes value and quantity. This is to be read.
+    average: {
+      type: 'formula', label: 'Average Cost', returnType: 'number', inlineHelpText: 'What one of the base unit costs, rounded to 5 decimals.',
+      expression: F`has(record.quantity) && record.quantity != null && double(record.quantity) > 0.0 && has(record.value) && record.value != null ? round(double(record.value) / double(record.quantity) * 100000.0) / 100000.0 : null`,
+    },
+    // The average of the last day on which there was any, as a value and the quantity it is for (rule 78).
+    last_value: companyAmount('Value of the Last Known Cost', { hidden: true }),
+    last_quantity: inBaseUnit('Quantity of the Last Known Cost', { hidden: true }),
+    last_known: {
+      type: 'formula', label: 'Last Known Cost', returnType: 'number', inlineHelpText: 'What one cost on the last day on which there was any. What comes in without a cost of its own takes it.',
+      expression: F`has(record.last_quantity) && record.last_quantity != null && double(record.last_quantity) > 0.0 && has(record.last_value) && record.last_value != null ? round(double(record.last_value) / double(record.last_quantity) * 100000.0) / 100000.0 : null`,
+    },
+    cost_missing: { type: 'boolean', label: 'Cost Missing', defaultValue: false, inlineHelpText: 'Something of it came in without a cost.' },
+    valued_through: { type: 'datetime', label: 'Valued Through', inlineHelpText: 'Everything that was posted before is in these figures.' },
+  },
+  indexes: [{ fields: ['item'], unique: 'organization' }, { fields: ['cost_missing'] }, { fields: ['valued_through'] }],
+});

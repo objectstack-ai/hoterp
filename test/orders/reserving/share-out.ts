@@ -1,6 +1,7 @@
 import { webcrypto } from 'node:crypto';
 import { QuickJSScriptRunner } from '@objectstack/runtime';
 import type { openGoods } from '../goods/acts';
+import config from '../../fixtures/config';
 import { ShareOutFreeStock } from '../../../src/jobs/share-out-free-stock.job';
 
 type Kernel = Awaited<ReturnType<typeof openGoods>>['stack']['kernel'];
@@ -15,9 +16,10 @@ type Kernel = Awaited<ReturnType<typeof openGoods>>['stack']['kernel'];
  * `small` makes the portions of the job small: a page of three lines, and four at once.
  */
 export const shareOut = async (kernel: Kernel, small = false) => {
-  const body = ShareOutFreeStock.body as { source: string };
-  const source = small ? body.source.replace('AT_ONCE = 5000;', 'AT_ONCE = 4;').replace('PAGE = 1000;', 'PAGE = 3;') : body.source;
-  if (small && source.length !== body.source.length - 6) throw new Error('the job no longer says how much it takes at once');
+  const body = config.jobs!.find((job) => job.name === ShareOutFreeStock.name)!.body as { source: string };
+  // 5e3 and 1e3 are how the build writes 5000 and 1000.
+  const source = small ? body.source.replace('AT_ONCE = 5e3;', 'AT_ONCE = 4;').replace('PAGE = 1e3;', 'PAGE = 3;') : body.source;
+  if (small && source.length !== body.source.length - 4) throw new Error('the job no longer says how much it takes at once');
   const engine = kernel.getService<any>('objectql');
   const [organization] = await engine.find('sys_organization', { limit: 1, context: { isSystem: true } });
   await new QuickJSScriptRunner().run({ ...body, source } as never, {

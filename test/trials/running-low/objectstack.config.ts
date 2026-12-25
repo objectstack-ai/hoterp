@@ -11,6 +11,6 @@ export default defineStack({
   jobs: [],
   actions: [...hoterp.actions!, defineAction({
     name: 'probe_check', label: 'probe_check', objectName: 'erp_reorder_level', type: 'script', locations: ['record'],
-    body: { language: 'js', source: `const started = Date.now();\n${source}\nreturn { took: Date.now() - started };`, capabilities: ['api.read', 'api.write'], timeoutMs: 30_000 },
+    body: { language: 'js', source: `const started = Date.now();\nawait (async () => {\n${source}\n})();\nreturn { took: Date.now() - started };`, capabilities: ['api.read', 'api.write'], timeoutMs: 30_000 },
   })],
 });

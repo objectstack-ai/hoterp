@@ -1,5 +1,6 @@
 import { P } from '@objectstack/spec';
 import { defineHook } from '@objectstack/spec/data';
+import { countSaved } from '../logic/stock/count-as-saved.js';
 import { refusals } from '../posting/refusals.js';
 
 /**
@@ -21,30 +22,7 @@ export const KeepCountWithDraft = defineHook({
   condition: P`previous == null || record.last_line_number == previous.last_line_number`,
   runAs: 'system', // the status is read-only for a person
   refusals: refusals('JUST_POSTED', 'DATE_IN_FUTURE', 'WAREHOUSE_STAYS'),
-  body: {
-    language: 'js',
-    source: `
-      const Count = ctx.api.object('erp_stock_count');
-      const id = ctx.previous?.id;
-      if (id && ctx.user && !ctx.session?.isSystem) {
-        const drafts = await Count.update({ status: 'draft' }, { multi: true, where: { id, status: 'draft' } });
-        if (drafts !== 1) throw { code: 'JUST_POSTED', params: { document: ctx.previous.count_number } };
-      }
-      if (ctx.event !== 'beforeDelete' && ctx.input.counted_at && Date.parse(ctx.input.counted_at) > Date.now())
-        throw { code: 'DATE_IN_FUTURE', reason: 'counted_at' };
-      if (ctx.event === 'beforeUpdate' && (ctx.input.warehouse !== undefined || ctx.input.counted_at !== undefined)) {
-        // Read now, after the write above: whoever was entering a quantity, changing these or working out the differences has finished.
-        const { warehouse, counted_at, count_number: document } = await Count.findOne({ where: { id } });
-        const Line = ctx.api.object('erp_stock_count_line');
-        if (ctx.input.warehouse !== undefined && ctx.input.warehouse !== warehouse && (await Line.findOne({ where: { stocktake: id, counted_quantity: { $ne: null } } })))
-          throw { code: 'WAREHOUSE_STAYS', params: { document } };
-        const moment = (value) => (value ? Date.parse(value) : null);
-        if (ctx.input.counted_at !== undefined && moment(ctx.input.counted_at) !== moment(counted_at))
-          await Line.update({ system_quantity: null }, { multi: true, where: { stocktake: id, system_quantity: { $ne: null } } });
-      }
-    `,
-    capabilities: ['api.read', 'api.write'],
-    // Somebody may be saving a hundred lines of the same count, for which this one waits.
-    timeoutMs: 30_000,
-  },
+  handler: countSaved,
+  capabilities: ['api.read', 'api.write'],
+  timeoutMs: 30_000,
 });

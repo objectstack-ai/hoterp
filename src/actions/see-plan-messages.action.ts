@@ -1,9 +1,10 @@
 import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
-import { notBuiltYet } from './not-built-yet.js';
+import { seeMessages } from '../logic/planning/see-messages.js';
+import { refusals } from '../posting/refusals.js';
 import { TICKED_ROWS } from './ticked.js';
 
-/** Rule 261 of docs/stages/05/design.md: a message that was seen is hidden until something of it changes, which the run finds out. ⛔ **Card 3 of stage 5 (#283) writes the body.** */
+/** Rule 261 of docs/stages/05/design.md: a message that was seen is hidden until something of it changes, which the run finds out. */
 export const SeePlanMessages = defineAction({
   name: 'erp_see_plan_messages',
   label: 'Seen',
@@ -15,5 +16,8 @@ export const SeePlanMessages = defineAction({
   requiredPermissions: ['erp_work_with_plan'],
   description: 'Hides these messages until something of them changes. Still a Draft comes back after seven days.',
   refreshAfter: true,
-  ...notBuiltYet(['erp_work_with_plan'], 'ticked lines'),
+  refusals: refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'PLAN_IS_BEING_WRITTEN'),
+  handler: seeMessages,
+  capabilities: ['api.read', 'api.write', 'api.transaction'],
+  timeoutMs: 30_000,
 });

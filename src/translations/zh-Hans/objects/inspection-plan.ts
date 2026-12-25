@@ -15,5 +15,5 @@ export const erp_inspection_plan: ObjectTranslationData = {
   },
   _views: { default: { label: '启用的检验方案' }, all: { label: '全部检验方案' } },
   _sections: { plan: { label: '检验方案' }, checks: { label: '检验项目' } },
-  _relatedLists: { 'erp_item.inspect_when_received': { label: '收货时检验的物料' }, 'erp_item.inspect_when_returned': { label: '客户退货时检验的物料' } },
+  _relatedLists: { 'erp_item.inspect_when_received': { label: '收货时检验的物料' }, 'erp_item.inspect_when_returned': { label: '客户退货时检验的物料' }, 'erp_item.inspect_when_made': { label: '生产完成时检验的物料' } },
 };

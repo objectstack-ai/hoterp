@@ -3,7 +3,7 @@ import {
   ApproveCredit, BillSalesOrders, CancelSalesOrder, CloseSalesOrder, ConfirmSalesOrder, ConfirmSalesOrders, CopySalesOrder, CreditSalesOrders,
   Deliver, MakeMissing, ReleaseStock, ReopenSalesOrder, RequestMissing, ReserveStock,
 } from '../../../actions/index.js';
-import { CONFIRM, CONFIRM_TICKED, COPY, orderFields } from '../order-words.js';
+import { CONFIRM, CONFIRM_TICKED, COPY, orderFields, RESERVE_DAYS_AHEAD } from '../order-words.js';
 import { MAKE_BILLS, orderMoney, paidInAdvance } from '../money-words.js';
 import { refusalsOf } from '../refusals.js';
 import { MADE_FOR_LINES } from '../words.js';
@@ -26,9 +26,10 @@ export const erp_sales_order: ObjectTranslationData = {
     currency: { label: '币种', help: '留空时使用客户的币种。订单有明细行后不能再修改。' },
     payment_terms: { label: '付款条件', help: '留空时，账单使用客户的付款条件。要求当天付款的，请选 0 天的付款条件。' },
     warehouse: { label: '仓库', help: '明细行没有另选仓库时，货物从这里发出。已有的行保持原来的仓库。' },
+    reserve_days_ahead: RESERVE_DAYS_AHEAD,
     reserve_stock: {
       label: '预留库存',
-      help: '选“确认时”，订单立即预留未被预留的库存，其余的到货后再预留。选“手动”，有人按“预留”之前什么都不预留。',
+      help: '选“确认时”，订单立即预留未被预留的库存，其余的轮到时再预留。选“手动”，有人按“预留”之前什么都不预留。',
       options: { when_confirmed: '确认时', by_hand: '手动' },
     },
     deposit_percent: { label: '定金', help: '客户预先支付的款项，按含税合计的百分比填写。' },
@@ -39,7 +40,13 @@ export const erp_sales_order: ObjectTranslationData = {
     credit_approved_at: { label: '信用批准时间' },
   },
   _actions: {
-    erp_confirm_sales_order: { ...CONFIRM, refusals: refusalsOf(ConfirmSalesOrder) },
+    erp_confirm_sales_order: {
+      ...CONFIRM,
+      outcomeMessages: {
+        later: '{{ record.order_number }} 已确认。以下各行的日期在 {{ result.days }} 天以后，暂时不会为它们预留更多库存：{{ result.lines }}。',
+      },
+      refusals: refusalsOf(ConfirmSalesOrder),
+    },
     erp_confirm_sales_orders: {
       ...CONFIRM_TICKED,
       description: '确认勾选的草稿，最早承诺交货的订单先确认。',
@@ -65,7 +72,7 @@ export const erp_sales_order: ObjectTranslationData = {
     },
     erp_reserve_stock: {
       label: '预留',
-      description: '为这张订单的未发货物预留未被预留的库存，以后到货时也会继续预留。',
+      description: '为这张订单的未发货物预留未被预留的库存，其余的以后轮到时再预留。',
       successMessage: '已为 {{ record.order_number }} 预留当时未被预留的库存。',
       refusals: refusalsOf(ReserveStock),
     },

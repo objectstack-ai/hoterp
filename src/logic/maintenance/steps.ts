@@ -1,7 +1,7 @@
 import type { AppRecord, HookContext } from '@objectstack/spec/data';
 import { isByPerson, type Ctx } from '../context.js';
+import { isEmpty } from '../pressed.js';
 import { JOB_STEPS, lineOf } from './guards.js';
-import { isEmpty } from './job-buttons.js';
 import type { Job, Machine } from './machines.js';
 
 /** What docs/stages/06-equipment/design.md says under *Document states* and in rules 164 and 165 about the steps of a job. */

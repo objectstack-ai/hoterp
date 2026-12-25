@@ -7,8 +7,8 @@ order: 2
 # Bills of Materials
 
 A bill of materials says what a product is made of and which operations make it. A work order copies it, so a bill of materials is written once and used every time.
-You find them under **Production**, **Bills of Materials**. Whoever holds *Production* writes them, and only a stock manager may read them besides. Everybody else sees
-the materials and instructions of the work orders.
+You find them under **Production**, **Bills of Materials**. Whoever holds *Production* writes them. A stock manager and a quality manager may read them besides, and a quality manager sets the
+**Inspection Plan** of an operation on a draft. Everybody else sees the materials and instructions of the work orders.
 
 ## Writing One
 
@@ -41,6 +41,8 @@ is possible as long as whole pieces come out: 0.335 box of 200 is 67 screws, and
 - **Setup Minutes** are for the whole order, and **Minutes** for the quantity that the bill of materials makes.
 - **Reported**: tick it when you want to know how many pieces have passed here. The last operation is always reported, and Activate ticks it for you.
 - **Service** is for an operation that a supplier does: see [Work Done Outside](./erp_making_outside_start.md).
+- **Inspection Plan**: choose one when the good pieces are to be inspected before they go on. Activate then makes the operation a reported one. ⚠ A report does not make an
+  inspection yet: see [Inspection Plans](./erp_quality_plans.md#which-goods-are-inspected).
 - **Instructions** and the files you attach to an operation are shown to whoever does the work.
 
 ## Activate
@@ -63,6 +65,7 @@ When Activate refuses, the message names every line that has to be corrected. Of
 | … is inactive | Choose another material, or ask whoever keeps the items to make it active again. |
 | … is kept in batches, so it is issued by hand | Set **How It Is Taken** to *By Hand* on that line. |
 | … is not reported | Tick **Reported** on the operation, or choose another one on the line. |
+| … the inspection plan … is inactive | Choose another plan on that operation, or ask a quality manager to make it active again. |
 | … no longer has the unit … | Choose another unit on that line. |
 | … would be made of itself | The way round is written there, such as *DESK, TOP, DESK*. One of these bills of materials names something that contains the product. |
 
@@ -104,13 +107,13 @@ TRAY,10,0,
 ```
 
 **3. Operations**, in the list of [operations](/_console/apps/app.objectstack.hoterp/erp_bill_of_materials_operation). A number that is there already on that bill of materials is
-changed. **Service** is the code of the service that a supplier does, and stays empty otherwise.
+changed. **Service** is the code of the service that a supplier does, and stays empty otherwise. **Inspection Plan** is the name of a plan, and may stay empty.
 
 ```csv
-Bill of Materials,Number,Name,Work Center,Service,Setup Minutes,Minutes,Reported,Instructions
-TABLE · 1,10,Saw,SAW,,15,24,no,Grain along the length
-TABLE · 1,20,Assemble,BENCH,,5,30,yes,
-TRAY · 1,10,Saw,SAW,,5,40,yes,
+Bill of Materials,Number,Name,Work Center,Service,Setup Minutes,Minutes,Reported,Inspection Plan,Instructions
+TABLE · 1,10,Saw,SAW,,15,24,no,,Grain along the length
+TABLE · 1,20,Assemble,BENCH,,5,30,yes,,
+TRAY · 1,10,Saw,SAW,,5,40,yes,,
 ```
 
 **4. Materials**, in the list of [materials](/_console/apps/app.objectstack.hoterp/erp_bill_of_materials_line). **Unit** is written like a base unit, such as *box*, and left empty it is the

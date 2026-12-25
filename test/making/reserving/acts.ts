@@ -2,6 +2,7 @@ import type { Stockroom } from '../../movements/stockroom';
 import { confirming } from '../../orders/confirming/acts';
 import { goods } from '../../orders/goods/acts';
 import { orderroom, type Orderroom } from '../../orders/orderroom';
+import { reserveAhead } from '../../orders/reserving/settings';
 import { shareOut } from '../../orders/reserving/share-out';
 import type { Role } from '../../fixtures/stock-company';
 import { issueRoom } from '../issues/issues';
@@ -16,6 +17,8 @@ export const reservingForWork = (floor: Floor) => {
   const orders = { ...room, ...confirming(room), ...goods(room) };
   return {
     orders,
+    /** Reserves at most so many days ahead, or null. */
+    ahead: (days: number | null) => reserveAhead(room, days),
     issues: issueRoom(floor),
     /** One number of a line of a sales order. */
     reservedFor: async (line: string) => (await orders.line('sales', line)).reserved,

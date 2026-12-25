@@ -9,6 +9,7 @@ import type { MoneyKind, MoneyStep } from '../oracle/money-story';
 import type { TradeKind, TradeStep } from '../oracle/trade-story';
 import type { QualityKind, QualityStep } from '../oracle/quality-story';
 import type { Answer } from '../kit/app';
+import { reserveAhead } from '../orders/reserving/settings';
 import { blockingBetween, blockOrUnblock } from '../quality/blocking';
 import { openStockroom } from './stockroom';
 
@@ -60,6 +61,12 @@ export interface Quality {
   prepare: (room: Stage['room'], places: World, stage: Stage) => Promise<void>;
   /** After every step that was accepted. */
   same: (stage: Stage, model: Model) => Promise<void>;
+}
+
+/** Looks at the app and at the second calculation between two steps, and leaves both as they were. */
+export interface Meanwhile {
+  everySteps: number;
+  look: (stage: Stage, model: Model, places: World) => Promise<unknown>;
 }
 
 /** An action refuses with one of these codes: those it declares, unless a story also presses a button the platform keeps from the caller. */
@@ -142,12 +149,12 @@ const named = (again: Again[] = []) =>
 /**
  * Tells random stories to the app and to the second calculation (test/oracle/README.md), and compares every answer, balance and ledger
  * row. Without options they are of receipts, issues, transfers, closings and master data. A card that builds more switches its `kinds`
- * on and says in `acts` how the app does their steps. With `blocking` batches are blocked and unblocked in between. `seeds` tells stories chosen for what happens in them, unless STORIES asks for others.
+ * on and says in `acts` how the app does their steps. With `blocking` batches are blocked and unblocked in between, and with `ahead` stock is reserved at most so many days ahead. `seeds` tells stories chosen for what happens in them, unless STORIES asks for others.
  */
 export const tellStories = (
   title: string,
-  { kinds, acts, seeds, length = LENGTH, trade, quality, blocking = false }:
-    { kinds?: Partial<Record<Kind, boolean>>; acts?: Acts; seeds?: number[]; length?: number; trade?: Trade; quality?: Quality; blocking?: boolean } = {},
+  { kinds, acts, seeds, length = LENGTH, trade, quality, blocking = false, ahead = null, meanwhile }:
+    { kinds?: Partial<Record<Kind, boolean>>; acts?: Acts; seeds?: number[]; length?: number; trade?: Trade; quality?: Quality; blocking?: boolean; ahead?: number | null; meanwhile?: Meanwhile } = {},
 ) => describe(title, () => {
   const today = day();
   const places = world(today, trade !== undefined, false, trade?.money !== undefined, quality !== undefined);
@@ -198,6 +205,8 @@ export const tellStories = (
     const moments: number[] = [];
     const model = createModel({ now: () => moments.at(-1) ?? Date.now(), billing: trade?.money !== undefined });
     settle(model, places);
+    await reserveAhead(room, ahead);
+    model.planning.saveSettings({ reserveAhead: ahead });
     const documents: Stage['documents'] = new Map();
 
     const told = story({ seed, today, length, kinds: { count: false, reversal: false, 'fill batches': false, ...kinds }, trade: trade?.switches ?? false, requests: trade?.requests ?? false, money: trade?.money ?? false, quality: quality?.switches ?? false }) as AnyStep[];
@@ -239,6 +248,7 @@ export const tellStories = (
       }
       vi.setSystemTime(Date.now() + 1000);
       if (ok && ['post', 'post count', 'reverse', 'post document', 'reverse document'].includes(step.do)) posted++;
+      if (meanwhile && i % meanwhile.everySteps === meanwhile.everySteps - 1) await meanwhile.look(stage, model, places);
     }
     // Orders take many of the steps.
     expect(posted).toBeGreaterThan(trade ? 10 : 20);

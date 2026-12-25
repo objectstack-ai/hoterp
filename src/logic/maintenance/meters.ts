@@ -1,6 +1,5 @@
 import type { AppRecord, HookContext } from '@objectstack/spec/data';
-import type { Ctx } from '../context.js';
-import { isByPerson } from '../context.js';
+import { isByPerson, type Ctx } from '../context.js';
 import { dayText } from '../days.js';
 import { takeMachine } from '../locks.js';
 import { machineOf } from './machines.js';

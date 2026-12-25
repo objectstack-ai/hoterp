@@ -17,7 +17,7 @@ const quantity = (label: string, inlineHelpText?: string) => ({
 
 /**
  * What *Bill* and *Credit* would take, for the lists *To Bill* and *To Credit*: a list compares no two columns. Whatever writes one of the quantities behind them writes these too, with
- * `toBillOn` of src/money/to-bill.ts.
+ * `toBillOn` of src/logic/money/to-bill.ts.
  */
 export const toBill = {
   to_bill_quantity: { ...quantity('To Bill', 'What has moved, less what came back, and is not billed yet.'), defaultValue: undefined },
@@ -230,7 +230,7 @@ export const orderTotal = (capability: string) => ({
 });
 
 /**
- * How far an order is delivered. Confirm, Post and Reverse write it with `progressOf` (src/posting/orders.ts) and nothing else does: a summary field is worked
+ * How far an order is delivered. Confirm, Post and Reverse write it with `progressOf` (src/logic/goods/orders.ts) and nothing else does: a summary field is worked
  * out again on every write of a line (objectstack-ai/objectstack#44309). It does not follow the status. That for what is billed is written by posting a bill.
  */
 export const orderProgress = (label: 'Delivered' | 'Received' | 'Billed') => ({
@@ -300,6 +300,20 @@ export const forOrderBodies = {
   // leaves nothing in the history.
   held_by_line: { type: 'boolean' as const, label: 'Held by a Line', readonly: true, readonlyWhen: P`true`, hidden: true },
 };
+
+/**
+ * Rule 266 of docs/stages/05/design.md, for `reserves_from` on a line and on a work order: *reserve at most n days ahead* as the order knows it, because a formula cannot read
+ * the settings. Confirm, Release and Reserve write it, and the job that shares out follows the settings. ⛔ Only shown by: whoever reserves reads the settings.
+ */
+export const reserveDaysAhead = { type: 'number' as const, label: 'Reserve at Most Ahead (Days)', scale: 0, readonly: true, hidden: true };
+/** The day from which something reserves by itself, as a formula: empty when it does so already. `day` is a CEL expression for the day it is for, `ahead` for how far ahead is reserved. */
+export const reservesFrom = (label: string, { waits, day, ahead }: { waits: string; day: string; ahead: string }, inlineHelpText: string) => ({
+  type: 'formula' as const,
+  label,
+  returnType: 'date' as const,
+  expression: { dialect: 'cel' as const, source: `${waits} && ${ahead} != null && ${day} != null && daysBetween(today(), ${day}) > int(${ahead}) ? isoDate(addDays(${day}, -int(${ahead}))) : null` },
+  inlineHelpText,
+});
 
 /**
  * The lines of receipts and deliveries. `order_line` names the object of the order lines, `own` that of these lines, and `party` the customer or the supplier: as a field of

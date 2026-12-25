@@ -1,9 +1,9 @@
 import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
-import { ORDERS } from '../../../src/posting/orders';
-import { POSTING_REFUSALS, postingBody } from '../../../src/posting/posting';
+import { POSTING_REFUSALS } from '../../../src/posting/posting';
 import { refusals } from '../../../src/posting/refusals';
-import { WORK_ORDERS, WORK_ORDER_REFUSALS } from '../../../src/production/work-orders';
+import { WORK_ORDER_REFUSALS } from '../../../src/production/work-orders';
+import { logicText, POSTS } from '../../kit/logic-texts';
 
 /**
  * The writes of rules that are not written yet, to measure what they cost and to race them. They check only what a trial is about:
@@ -192,11 +192,16 @@ return {
 };
 `;
 
+/** The functions of the app that these use. */
+const FUNCTIONS = logicText({
+  withCtx: { 'goods/orders': ['takeDocument'], 'production/work-orders': ['takeWorkOrder', 'materialsOf', 'operationsOf'], 'stock/posting': ['createMissingBalances', 'postRows'], records: ['byId'] },
+  plain: { records: ['inChunks'], quantities: ['whole', 'fromWhole'] },
+});
 const probe = (name: string, objectName: string, source: string, ...codes: Parameters<typeof refusals>) =>
   defineAction({
     name, label: name, objectName, type: 'script', locations: ['record'],
     refusals: refusals(...codes, ...POSTING_REFUSALS, ...WORK_ORDER_REFUSALS, 'DOCUMENT_BUSY'),
-    body: postingBody(ORDERS + WORK_ORDERS + source),
+    body: { ...POSTS, source: FUNCTIONS + source },
   });
 
 export const REPORTED = probe('probe_report', 'erp_work_order_operation', REPORT, 'MORE_THAN_GIVEN', 'MATERIALS_MISSING');

@@ -1,13 +1,12 @@
 import { PRICING } from '../posting/pricing.js';
 import { UNIT_ENTERED } from '../posting/units-entered.js';
 import { INACTIVE_RATE } from './as-saved.js';
-import { goodsDays } from './goods-days.js';
 import { TAX_ROWS } from './tax-rows.js';
 import { LAST_CONFIRMED } from './to-bill.js';
 
 /**
  * What only bills to customers need as they are saved: rules 51 to 53 and 60 of docs/stages/03/design.md. **Card 3 owns this file.** The hooks have the text already in its place
- * (src/hooks/sales-bill.hook.ts), and so have the actions of stages 1 and 2 that ask what is billed. ⛔ Never copy one by hand.
+ * (src/hooks/sales-bill.hook.ts). What the actions ask is in src/logic/money/sales-bills.ts. ⛔ Never copy one by hand.
  */
 
 /**
@@ -115,87 +114,3 @@ export const SALES_BILL_NAMES_LINE = `
           const { bill_number: other } = await ctx.api.object('erp_sales_bill').findOne({ where: { id: billing.sales_bill } });
           throw { code: 'LINE_IS_NAMED', params: { ...(await paramsOfLine()), other } };
         }`;
-/**
- * Behind `goodsDays`, for both texts below. `billsNaming(side, field, ids)`: the numbers of the posted bills with these goods lines, in one text for each line. `billedUntil(states, isSo)`: why goods
- * cannot be taken back when that is so on one of these days, or nothing when it is so on none. `billed` when it is so today, and else `billed_then` with the last such day: from the next one on it is
- * possible.
- */
-const BILLS_NAMING = `
-    const billedUntil = (states, isSo) => {
-      const last = states.map(isSo).lastIndexOf(true);
-      if (last < 0) return undefined;
-      return last === states.length - 1 ? { reason: 'billed' } : { reason: 'billed_then', date: new Date(Date.parse(states[last + 1].date) - 86_400_000).toISOString().slice(0, 10) };
-    };
-    const billsNaming = async (side, field, ids) => {
-      const [object, bill] = ['erp_' + side + '_bill', side + '_bill'];
-      const found = await rowsNaming(object + '_line', field, ids, [field, bill]);
-      const posted = await byId(object, found.map((line) => line[bill]), ['status', 'kind', 'bill_number']);
-      const numbers = new Map(ids.map((id) => [id, new Set()]));
-      for (const line of found) {
-        const { status, kind, bill_number } = posted.get(line[bill]);
-        if (status === 'posted' && kind !== 'credit') numbers.get(line[field]).add(bill_number);
-      }
-      return new Map([...numbers].map(([id, some]) => [id, [...some].sort().slice(0, 20).join(', ')]));
-    };`;
-
-/**
- * For Reverse of a delivery or a return of one, when its orders are held and before anything is written: rule 40 as stage 3 has it. `lines`, `named` (the order lines, by id, as they are now), `moved`
- * (`{ order_line, change }`, as they will be), `items`, `date`, `today`, `document` and `isReturn`. Refuses with `GOODS_ARE_BILLED`.
- *
- * On no day from the reversal's date on may more be *to credit* on a line than before. What was billed and delivered counts by its dates, as in rule 52, and what is still to be replaced as it is
- * today: no document says on which day an order line was open. The reversal of a return takes goods off *to credit* and never adds any.
- */
-export const BILLED_AT_REVERSAL = `
-  // Nobody bills these orders meanwhile. Of a line that nothing was ever billed of, nothing is to credit.
-  const maybeBilled = isReturn ? [] : moved.filter(({ order_line }) => date < today || whole(order_line.billed_quantity ?? 0) > 0);
-  if (maybeBilled.length) {${goodsDays('sales')}${BILLS_NAMING}
-    const ids = maybeBilled.map(({ order_line }) => order_line.id);
-    const days = await goodsByDay({ orderLines: ids, movementLines: [] });
-    const coming = (line) => Math.min(whole(line.to_replace_quantity), whole(line.open_quantity));
-    const found = [];
-    for (const { order_line, change } of maybeBilled) {
-      const after = { ...order_line, ...change };
-      const gone = whole(order_line.delivered_quantity) - whole(after.delivered_quantity);
-      const toCredit = (state, line, less) => Math.max(0, state.billed - (state.moved - less) - coming(line));
-      const states = daysFrom(days.get(goodsKey({ order_line: order_line.id })), date);
-      const until = billedUntil(states, (state) => toCredit(state, after, gone) > toCredit(state, order_line, 0));
-      if (!until) continue;
-      const { reason, ...then } = until;
-      const params = {
-        line: lines.filter((line) => line.order_line === order_line.id).map(({ line_number }) => line_number).join(', '),
-        goods: items.get(order_line.item).code, order_line: order_line.id,
-      };
-      found.push({ reason, params: { ...params, ...then } });
-    }
-    if (found.length) {
-      const bills = await billsNaming('sales', 'order_line', ids);
-      refuseAll('GOODS_ARE_BILLED', found.map(({ reason, params: { order_line, ...params } }) => ({ reason, params: reason === 'billed' ? { ...params, bills: bills.get(order_line) } : params })), { document });
-    }
-  }`;
-/**
- * For Reverse of a stock movement, when it is held and before anything is written. `id`, `original`, `document`, `date` and `today`. Refuses with `GOODS_ARE_BILLED`.
- *
- * All of the movement comes back. Goods that were sold may be billed on no day from the reversal's date on: rule 52 holds without an order as well, so the bill is reversed first, and not as of a
- * later day. A supplier may bill ahead (rule 70), so for goods that were bought only a bill that is in force counts.
- */
-export const BILLED_ON_MOVEMENT = `
-  const sold = original.reason === 'sale';
-  const maybeBilled = !original.customer && !original.supplier ? [] : await Line.find({
-    where: { stock_movement: id, ...(sold && date < today ? {} : { billed_quantity: { $gt: 0 } }) }, orderBy: [{ field: 'line_number', order: 'asc' }], limit: 500,
-  });
-  if (maybeBilled.length) {${goodsDays('sales')}${BILLS_NAMING}
-    const ids = maybeBilled.map((line) => line.id);
-    const days = sold ? await goodsByDay({ orderLines: [], movementLines: ids }) : new Map();
-    const found = maybeBilled.flatMap((line) => {
-      const states = daysFrom(days.get(goodsKey({ movement_line: line.id })), date, { moved: -whole(line.base_quantity) });
-      const until = sold ? billedUntil(states, ({ billed, moved }) => billed > moved) : { reason: 'billed' };
-      return until ? [{ line, ...until }] : [];
-    });
-    if (found.length) {
-      const goods = await byId('erp_item', found.map(({ line }) => line.item), ['code']);
-      const bills = await billsNaming(sold ? 'sales' : 'purchase', 'movement_line', found.map(({ line }) => line.id));
-      refuseAll('GOODS_ARE_BILLED', found.map(({ reason, line, ...then }) => ({
-        reason, params: { line: String(line.line_number), goods: goods.get(line.item).code, ...(reason === 'billed' ? { bills: bills.get(line.id) } : then) },
-      })), { document });
-    }
-  }`;

@@ -13,7 +13,7 @@
     "build": "pnpm types && objectstack build",
     "deploy": "objectstack deploy",
     "validate": "objectstack validate",
-    "lint": "objectstack lint --strict",
+    "lint": "node scripts/lint.mjs",
     "i18n:check": "objectstack i18n check --strict",
     "types": "objectstack generate types",
     "typecheck": "pnpm types && tsc --noEmit",

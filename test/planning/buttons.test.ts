@@ -25,14 +25,31 @@ describe('The buttons of planning', () => {
   };
   const ROLES: Role[] = ['employee', 'clerk', 'manager', 'masterData', 'sales', 'purchasing', 'production', 'shopFloor'];
 
-  const { erp_plan_of_item: _onAnItem, erp_calculate_plan: _calculates, erp_calculate_plan_again: _again, ...accepting } = PLANNING_BUTTONS;
-  it.each(Object.entries(accepting).map(([action, may]) => [action === 'erp_see_plan_messages' ? 'erp_plan_message' : 'erp_suggestion', action, may] as const))('%s: %s', async (object, action, may) => {
+  const { erp_plan_of_item: _onAnItem, erp_calculate_plan: _calculates, erp_calculate_plan_again: _again, erp_see_plan_messages: seeing, ...accepting } = PLANNING_BUTTONS;
+  it.each(Object.entries(accepting))('%s', async (action, may) => {
     for (const role of ROLES) {
-      const [, answer] = await outcome(role, room.pressTicked(object, action, [ids[object]], role));
+      const [, answer] = await outcome(role, room.pressTicked('erp_suggestion', action, [ids.erp_suggestion], role));
       if (may.includes(role)) expect([role, answer]).toEqual([role, 'NOT_BUILT_YET']);
       else expect([role, answer]).not.toEqual([role, 'NOT_BUILT_YET']);
     }
-    expect((await room.rows(object, { id: ids[object] }))[0]).toMatchObject(object === 'erp_suggestion' ? { status: 'open' } : { seen_at: null });
+    expect((await room.rows('erp_suggestion', { id: ids.erp_suggestion }))[0]).toMatchObject({ status: 'open' });
+  });
+
+  it('Seen is for whoever buys or makes, and keeps the name of who saw it first', async () => {
+    const id = ids.erp_plan_message;
+    const message = async () => (await room.rows('erp_plan_message', { id }))[0];
+    for (const role of ROLES.filter((one) => !seeing.includes(one))) {
+      expect((await room.pressTicked('erp_plan_message', 'erp_see_plan_messages', [id], role)).ok, role).toBe(false);
+      expect(await message()).toMatchObject({ seen_at: null, seen_by: null });
+    }
+    const people = Object.fromEntries((await room.rows('sys_user')).map((user) => [user.email, user.id]));
+    const [first, second] = seeing;
+    expect(await room.pressTicked('erp_plan_message', 'erp_see_plan_messages', [id], first)).toMatchObject({ ok: true });
+    const { seen_at, seen_by } = await message();
+    expect([Boolean(seen_at), Object.values(people).includes(seen_by)]).toEqual([true, true]);
+    // From the menu of the row, which stands on a list that somebody has not refreshed.
+    expect(await room.press('erp_plan_message', 'erp_see_plan_messages', id, second)).toMatchObject({ ok: true });
+    expect(await message()).toMatchObject({ seen_at, seen_by });
   });
 
   it('are all of them', () => {

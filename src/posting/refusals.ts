@@ -6,12 +6,13 @@ import { OUTSIDE_REFUSALS } from './outside-refusals.js';
 import { PLANNING_REFUSALS } from './planning-refusals.js';
 import { QUALITY_REFUSALS } from './quality-refusals.js';
 import { REQUEST_REFUSALS } from './request-refusals.js';
+import { WORKSHOP_REFUSALS } from './workshop-refusals.js';
 
 /**
  * Every refusal of stage 1, by rule of docs/stages/01/design.md: the one place where their sentences are written. Those of stage 2
  * are in `order-refusals.ts` and `request-refusals.ts`, those of stage 3 in `money-refusals.ts`, those of stage 4 in `making-refusals.ts`, those of planning in
  * `planning-refusals.ts`, those of outside work in `outside-refusals.ts`, those of equipment and its maintenance in `maintenance-refusals.ts`, and those of inspections and held goods in
- * `quality-refusals.ts`.
+ * `quality-refusals.ts`, with what pieces at an operation add in `workshop-refusals.ts`.
  * A body throws `{ code, params }`, and the platform answers with the sentence; `refusals(…)` puts the ones a body can throw
  * on its action, hook or job.
  *
@@ -144,6 +145,10 @@ const REFUSALS = {
       payment: {
         message:
           'This line has no payment. If you import a file, its column Payment is empty in this row, or the columns were not matched: assign them before you start the import.',
+      },
+      cost_entry: {
+        message:
+          'This line has no cost entry. If you import a file, its column Cost Entry is empty in this row, or the columns were not matched: assign them before you start the import.',
       },
     },
   },
@@ -364,6 +369,8 @@ const REFUSALS = {
     params: ['document', 'document_date', 'first_date'],
     reasons: {
       return: { message: 'A return of {{document}} was reversed on {{first_date}}. {{document}} cannot be reversed as of an earlier day.' },
+      // 211: pieces of a report that came into stock after their inspection
+      pieces: { message: 'Pieces of {{document}} came into stock on {{document_date}}. Its reversal cannot be dated earlier.' },
     },
   },
 
@@ -405,6 +412,7 @@ const REFUSALS = {
       issue: { message: 'A line does not move to another issue or return. Delete it here and add it there.' },
       sales_bill: { message: 'A line does not move to another bill. Delete it here and add it there.' },
       payment: { message: 'A line does not move to another payment. Delete it here and add it there.' },
+      cost_entry: { message: 'A line does not move to another cost entry. Delete it here and add it there.' },
       job: { message: 'A line does not move to another job. Delete it here and add it there.' },
       plan: { message: 'A line does not move to another plan. Delete it here and add it there.' },
       inspection: { message: 'A check stays on the inspection it was made for.' },
@@ -473,6 +481,7 @@ const REFUSALS = {
   ...OUTSIDE_REFUSALS,
   ...PLANNING_REFUSALS,
   ...QUALITY_REFUSALS,
+  ...WORKSHOP_REFUSALS,
 } satisfies Record<string, { message: string; status: number; params?: string[]; reasons?: Record<string, { message: string }> }>;
 
 export type RefusalCode = keyof typeof REFUSALS;
@@ -481,38 +490,3 @@ export type RefusalCode = keyof typeof REFUSALS;
 export const refusals = <C extends RefusalCode>(...codes: C[]) =>
   Object.fromEntries(codes.map((code) => [code, REFUSALS[code]])) as { [K in C]: (typeof REFUSALS)[K] };
 
-/** What a body hands `refuseAll`. */
-export interface Finding {
-  /** One of the code's `reasons`. Its sentence is a line. */
-  reason: string;
-  params?: Record<string, string>;
-}
-
-/**
- * Throws all that was found wrong, which is one thing at least, each by a reason of the code. The source text is part of the posting routine; a body without that
- * routine puts it in front of its own source. ⛔ Never copy it by hand.
- *
- * ```ts
- * refuseAll(code: RefusalCode, found: Finding[], params?: Record<string, string>, alone?: string | null): never
- * ```
- *
- * The reader gets a line for each, at most five and then how many more, and at the end the code's own `message`, which says what follows
- * and is filled from `params`:
- *
- *     Not enough DESK in MAIN: 11 asked, 10 on hand.
- *     Not enough GLUE of batch L1 in SHOP: 6.000 asked, 5.000 on hand.
- *     Nothing was posted.
- *
- * One thing alone is thrown as its `reason`, and the reader gets that one sentence. Where the line does not say enough by itself, `alone` names the
- * reason that does. Where no sentence is written for one, `alone` is null: the line and the `message` say it together.
- *
- * A code that is thrown so has the reason `more` and the param `count`.
- */
-export const REFUSE_ALL = `
-const refuseAll = (code, found, params = {}, alone = found[0].reason) => {
-  if (found.length === 1 && alone) throw { code, reason: alone, params: { ...params, ...found[0].params } };
-  const lines = found.slice(0, 5).map((one) => ({ reason: one.reason, params: { ...params, ...one.params } }));
-  if (found.length > 5) lines.push({ reason: 'more', params: { count: String(found.length - 5) } });
-  throw { code, params, reasons: lines };
-};
-`;
