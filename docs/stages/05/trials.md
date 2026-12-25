@@ -23,6 +23,8 @@ Each item that is made has 4 bill lines. The memory limit of the job was 256 MB.
 - Deleting 12,181 rows in one call was refused by the platform: with a hook on the object it deletes at most 10,000 at once.
 - Written in one transaction, by an action: 1,000 rows took 3.3 s and 3,000 took 8.7 s; deleting them 5.9 and 15.2 s. The transaction in a
   job was not tried, because 19.0.0 does not have it.
+- On the platform's `next`, by a job in one transaction and with new rows written 200 at a time (card 284): 100,000 suggestions took 62 s the
+  first time, 285 s when something else changed on every one, and 297 s when all were exchanged. That is why rule 262 stops at 50,000.
 
 ## Accepting
 
