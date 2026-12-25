@@ -1,7 +1,7 @@
 ---
 title: Lists and AI Agents
 description: Finding what is late or waits, what is free of an item, and what an AI agent may do with orders.
-order: 8
+order: 10
 ---
 
 # Lists and AI Agents
@@ -74,7 +74,7 @@ A service has no such button. On a phone the table is wider than the screen: tur
 
 ## What an AI Agent May Do
 
-An AI assistant that you connect works under your own permissions. [Working With an AI Assistant](./erp_stock_agents.md) says how to connect one.
+An AI assistant that you connect works under your own permissions. [Working With an AI Assistant](./erp_basics_agents.md) says how to connect one.
 
 | Say | What it does |
 |---|---|
