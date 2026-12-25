@@ -71,5 +71,6 @@ export const PurchaseOrderLine = ObjectSchema.create({
     { fields: ['open_quantity', 'expected_on'] }, // To Receive
     { fields: ['to_bill_quantity'] },
     { fields: ['to_credit_quantity'] },
+    { fields: ['not_here_quantity'] },
   ],
 });

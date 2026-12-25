@@ -210,6 +210,8 @@ export const orderLineMoney = {
   to_bill_quantity: { label: '待开账单数量', help: '已经收发、扣除退回，而还没有开账单的数量。' },
   to_credit_quantity: { label: '待退账数量', help: '已开账单，但已经退回或不再收发的数量。' },
 } satisfies Fields;
+/** Only of what was bought. */
+export const notHere = (help: string) => ({ not_here_quantity: { label: '已开账单未收货', help } }) satisfies Fields;
 /** Bill: what the dialog of its buttons shows, and what a list says about a ticked row that it left out. */
 export const MAKE_BILLS = {
   resultDialog: {
@@ -234,6 +236,17 @@ export const MAKE_BILLS = {
     before_tax: { message: '在订单支持税额之前确认。请重新打开并再确认一次，然后重新开账单。' },
   },
 };
+/** The same for bills from suppliers. */
+export const ENTER_BILLS = {
+  description: '为已收到而还没有开账单的内容生成草稿，用来与纸质单据核对。',
+  resultDialog: {
+    ...MAKE_BILLS.resultDialog,
+    description: '请把草稿与纸质单据核对，填写对方账单号和单据上的合计，然后过账。',
+    fields: { ...MAKE_BILLS.resultDialog.fields, not_traded: '未包含：不是已过账的收货或采购', no_party: '未包含：没有填写供应商，视为已结清' },
+    columns: { drafts: { ...MAKE_BILLS.resultDialog.columns.drafts, party: '供应商' } },
+  },
+  texts: { ...MAKE_BILLS.texts, not_traded: { message: '不是已过账的收货或采购。' }, no_party: { message: '没有填写供应商，视为已结清。' } },
+};
 export const MAKE_CREDITS = {
   label: '退账',
   resultDialog: {
@@ -253,6 +266,16 @@ export const MAKE_CREDITS = {
     drafts: { message: '已在这些草稿上：{{ drafts }}。' },
   },
 };
+/** The same for credits from suppliers. */
+export const ENTER_CREDITS = {
+  ...MAKE_CREDITS,
+  description: '为已开账单而已退回或不再收到的内容生成贷项单草稿，用来与纸质单据核对。',
+  resultDialog: {
+    ...MAKE_CREDITS.resultDialog,
+    fields: { ...MAKE_CREDITS.resultDialog.fields, deductions: '这些账单上有扣减，请查看纸质单据如何处理' },
+    columns: { drafts: { ...MAKE_CREDITS.resultDialog.columns.drafts, party: '供应商' } },
+  },
+};
 export const SETTLE = {
   ...MAKE_BILLS,
   label: '外部已结',
@@ -260,10 +283,17 @@ export const SETTLE = {
   submitText: '生成草稿',
   params: { note: { label: '备注', helpText: '在哪里开过账单，或者为什么赠送。' } },
 };
+export const SETTLE_BOUGHT = {
+  ...SETTLE,
+  resultDialog: ENTER_BILLS.resultDialog,
+  texts: ENTER_BILLS.texts,
+  description: '用于在旧系统中已经开过账单或供应商赠送的货物。生成的草稿过账后，这些货物不再出现在这个列表中，也不会产生欠款。',
+};
 const TO_BILL = '待开账单';
 const TO_CREDIT = '待退账';
-export const orderLineLists = (bill: string, credit: string, settle?: string) => ({
-  to_bill: { label: TO_BILL, bulkActions: { [bill]: { label: '开账单' }, ...(settle && { [settle]: { label: SETTLE.label } }) } },
+export const NOT_HERE = { label: '已开账单未收货' };
+export const orderLineLists = (bill: string, credit: string, settle: string) => ({
+  to_bill: { label: TO_BILL, bulkActions: { [bill]: { label: '开账单' }, [settle]: { label: SETTLE.label } } },
   to_credit: { label: TO_CREDIT, bulkActions: { [credit]: { label: '退账' } } },
 });
 
@@ -300,5 +330,3 @@ export const WRITE_OFF = {
   params: { reason: { label: '冲减原因', helpText: '“小额差异”和“不再收付”只有财务主管可以使用。', options: WRITE_OFF_REASONS } },
 };
 export const UNDO = { label: '撤销', confirmText: '确定撤销？核销或冲减的金额从今天起重新变为未结。' };
-/** From a supplier's paper. */
-export const ENTER_BILL = { description: '为已收到而还没有开账单的内容生成草稿，用来与纸质单据核对。' };

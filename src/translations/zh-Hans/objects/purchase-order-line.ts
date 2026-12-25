@@ -1,7 +1,7 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
-import { BillPurchaseLines, ChangePurchaseOrderDates, CreditPurchaseLines, ReceiveLines } from '../../../actions/index.js';
+import { BillPurchaseLines, ChangePurchaseOrderDates, CreditPurchaseLines, ReceiveLines, SettlePurchaseLines } from '../../../actions/index.js';
 import { CHANGE_DATES, document, EMPTY_DATE, pricedLineValidations, orderLine, orderLineSections, partyOfLine } from '../order-words.js';
-import { BILLS, ENTER_BILL, orderLineLists, orderLineMoney } from '../money-words.js';
+import { BILLS, ENTER_BILLS, ENTER_CREDITS, NOT_HERE, notHere, orderLineLists, orderLineMoney, SETTLE_BOUGHT } from '../money-words.js';
 import { refusalsOf } from '../refusals.js';
 
 export const erp_purchase_order_line: ObjectTranslationData = {
@@ -13,6 +13,7 @@ export const erp_purchase_order_line: ObjectTranslationData = {
     supplier: partyOfLine('供应商'),
     ...orderLine({ moved: '已收', open: '未收', replace: '待补收', movedHelp: '到目前为止收到的数量，不扣除退货。新的价格或折扣也适用于其中还没有开账单的部分。' }),
     ...orderLineMoney,
+    ...notHere('供应商已开账单，而还没有收到或已退回的数量。'),
     supplier_code: { label: '供应商料号', help: '供应商对该物料的编码，即供应商物料中的“对方编码”。确认订单时取当时的编码。' },
     expected_on: { label: '预计到货日期', help: '供应商告知的到货日期。' },
     purchase_request_line: { label: '对应采购申请行', help: '为哪张采购申请订购。' },
@@ -42,14 +43,16 @@ export const erp_purchase_order_line: ObjectTranslationData = {
       params: { expected_on: { label: '预计到货日期', helpText: EMPTY_DATE } },
       refusals: refusalsOf(ChangePurchaseOrderDates),
     },
-    erp_bill_purchase_lines: { label: '开账单', ...ENTER_BILL, refusals: refusalsOf(BillPurchaseLines) },
-    erp_credit_purchase_lines: { label: '退账', description: '为已开账单而已退回或不再收到的内容生成贷项单草稿。', refusals: refusalsOf(CreditPurchaseLines) },
+    erp_bill_purchase_lines: { ...ENTER_BILLS, label: '开账单', refusals: refusalsOf(BillPurchaseLines) },
+    erp_settle_purchase_lines: { ...SETTLE_BOUGHT, refusals: refusalsOf(SettlePurchaseLines) },
+    erp_credit_purchase_lines: { ...ENTER_CREDITS, refusals: refusalsOf(CreditPurchaseLines) },
   },
   _validations: pricedLineValidations,
   _views: {
     default: { label: '全部明细' },
     to_receive: { label: '待收货', bulkActions: { erp_receive_lines: { label: '收货' }, erp_change_purchase_dates: { label: '修改日期' } } },
-    ...orderLineLists('erp_bill_purchase_lines', 'erp_credit_purchase_lines'),
+    ...orderLineLists('erp_bill_purchase_lines', 'erp_credit_purchase_lines', 'erp_settle_purchase_lines'),
+    not_here: NOT_HERE,
   },
   _sections: orderLineSections,
   _relatedLists: { erp_purchase_bill_line: BILLS },

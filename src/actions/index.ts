@@ -65,8 +65,8 @@ export { PrintDepositRequest } from './print-deposit-request.action.js';
 export { PrintPaymentReceipt, PrintSalesBill } from './print-money.action.js';
 export { ChangeSalesBillDueDate, PostSalesBill, ReverseSalesBill } from './sales-bills.action.js';
 export {
-  AcceptDifference, BillBoughtGoods, BillBoughtLines, BillPurchaseLines, BillPurchaseOrders, BillReceipts, ChangePurchaseBillDueDate, CreditPurchaseLines, CreditPurchaseOrders,
-  PayPayables, PostPurchaseBill, ReversePurchaseBill,
+  AcceptDifference, BillBoughtGoods, BillBoughtLines, BillPurchaseLines, BillPurchaseOrders, BillReceipts, ChangePurchaseBillDueDate, CreditBoughtLines, CreditPurchaseBill,
+  CreditPurchaseLines, CreditPurchaseOrders, PayPayables, PostPurchaseBill, ReversePurchaseBill, SettleBoughtLines, SettlePurchaseLines,
 } from './supplier-bills.action.js';
 export { AcceptInspections, ChooseInspectionPlan, FinishInspection, InspectGoods, SplitInspection, StartInspection } from './inspections.action.js';
 export {

@@ -16,13 +16,14 @@ const quantity = (label: string, inlineHelpText?: string) => ({
 });
 
 /**
- * What *Bill* and *Credit* would take, for the lists *To Bill* and *To Credit*: a list compares no two columns. Whatever writes one of the quantities behind them writes these too, with
+ * What *Bill* and *Credit* would take, for the lists *To Bill* and *To Credit*, and on the purchase side what was billed ahead of its goods (rule 70): a list compares no two columns. Whatever writes one of the quantities behind them writes these too, with
  * `toBillOn` of src/money/to-bill.ts.
  */
 export const toBill = {
   to_bill_quantity: { ...quantity('To Bill', 'What has moved, less what came back, and is not billed yet.'), defaultValue: undefined },
   to_credit_quantity: { ...quantity('To Credit', 'What is billed, but came back or is no longer to come.'), defaultValue: undefined },
 };
+export const notHere = { ...quantity('Billed, Not Here', 'What the supplier billed and has not come, or was sent back.'), defaultValue: undefined };
 /** The quantities of an order line, in the item's base unit. Only actions write them, never a person. */
 export const orderQuantities = (delivered: 'Delivered' | 'Received') => ({
   ordered_quantity: quantity('Ordered', 'What the line asked for when the order was last confirmed.'),
@@ -32,6 +33,7 @@ export const orderQuantities = (delivered: 'Delivered' | 'Received') => ({
   open_quantity: quantity('Open', `What is still to be ${delivered.toLowerCase()}. Zero while the order is closed or cancelled.`),
   billed_quantity: quantity('Billed', `The part that is on posted bills, less what was credited.${delivered === 'Received' ? ' A supplier may bill ahead, so it can be more than what came.' : ''}`),
   ...toBill,
+  ...(delivered === 'Received' ? { not_here_quantity: notHere } : {}),
 });
 /** Those of a request line. Submit writes them, and whatever changes what a purchase order line orders for it: rule 46. They are empty before, and while the
  * line has no item, because it has no base unit then. */
@@ -356,7 +358,7 @@ export const orderLineGroups = (order: string, party: string, more: string[], qu
   {
     key: 'quantities',
     label: 'In Base Units',
-    fields: ['ordered_quantity', 'delivered_quantity', 'returned_quantity', 'to_replace_quantity', 'open_quantity', ...quantities, 'billed_quantity', 'to_bill_quantity', 'to_credit_quantity'],
+    fields: ['ordered_quantity', 'delivered_quantity', 'returned_quantity', 'to_replace_quantity', 'open_quantity', ...quantities, 'billed_quantity', 'to_bill_quantity', 'to_credit_quantity', ...(party === 'supplier' ? ['not_here_quantity'] : [])],
   },
 ];
 /** The group on the page of a receipt or delivery line. */

@@ -58,6 +58,14 @@ const KINDS = [
 /** An empty form has no kind yet. */
 const isKind = (kind: string) => cond(`has(record.kind) && record.kind == '${kind}'`);
 
+/** Only the mappings of src/mappings/money.mapping.ts set the field, for the validation: a mapping by itself refuses no row. */
+export const fromSpreadsheet = { from_spreadsheet: { type: 'boolean' as const, label: 'From a Spreadsheet', hidden: true } };
+export const billValidations = [{
+  name: 'erp_only_openings_from_spreadsheet',
+  type: 'script' as const,
+  condition: P`record.from_spreadsheet == true && record.kind != 'opening'`,
+  message: 'Only opening bills are imported. Write Opening as the Kind of every row.',
+}];
 /** What a bill to a customer and one of a supplier have in common. */
 export const billFields = (side: Side) => {
   const { bill, party, Party } = SIDES[side];

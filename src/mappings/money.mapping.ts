@@ -1,6 +1,9 @@
 import { defineMapping } from '@objectstack/spec/data';
 import { same } from './prices.mapping.js';
 
+const MONEY: [source: string, target: string][] = [['Kind', 'kind'], ['Bill Date', 'bill_date'], ['Due Date', 'due_date'], ['Currency', 'currency'], ['Opening Amount', 'opening_amount'], ['Note', 'note']];
+const marked = { source: 'Kind', target: 'from_spreadsheet', transform: 'constant' as const, params: { value: true } };
+
 /**
  * What customers owe on the day of the change-over (rule 60 of docs/stages/03/design.md), one row for each open bill of the old system. It has the columns of the template in the manual
  * (src/docs/erp_money_billing.md): keep the two the same. A bill whose number is there already is changed as long as it is a draft, so that a corrected spreadsheet can be imported again.
@@ -12,7 +15,15 @@ export const OpeningSalesBillMapping = defineMapping({
   targetObject: 'erp_sales_bill',
   mode: 'upsert',
   upsertKey: ['customer', 'reference'],
-  fieldMapping: [...same(
-    ['Customer', 'customer'], ['Reference', 'reference'], ['Kind', 'kind'], ['Bill Date', 'bill_date'], ['Due Date', 'due_date'], ['Currency', 'currency'], ['Opening Amount', 'opening_amount'], ['Note', 'note'],
-  ), { source: 'Kind', target: 'from_spreadsheet', transform: 'constant', params: { value: true } }],
+  fieldMapping: [...same(['Customer', 'customer'], ['Reference', 'reference'], ...MONEY), marked],
+});
+
+/** What we owe suppliers on that day, in the same way (src/docs/erp_money_suppliers.md). The number is saved in capitals, and a row finds its draft by it. */
+export const OpeningPurchaseBillMapping = defineMapping({
+  name: 'erp_purchase_bill_spreadsheet',
+  label: 'Opening bills from suppliers from a spreadsheet',
+  targetObject: 'erp_purchase_bill',
+  mode: 'upsert',
+  upsertKey: ['supplier', 'supplier_bill_number'],
+  fieldMapping: [...same(['Supplier', 'supplier'], ['Their Bill Number', 'supplier_bill_number'], ...MONEY), marked],
 });

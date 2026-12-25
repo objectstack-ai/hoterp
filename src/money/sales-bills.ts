@@ -1,35 +1,15 @@
 import { PRICING } from '../posting/pricing.js';
-import { UNIT_ENTERED } from '../posting/units-entered.js';
-import { INACTIVE_RATE } from './as-saved.js';
 import { goodsDays } from './goods-days.js';
+import { billNamesLine, goodsOfLine, outsideOfLine, pricesOfPlain, ratesOfOtherParty, WITHOUT_GOODS } from './goods-on-line.js';
 import { TAX_ROWS } from './tax-rows.js';
-import { LAST_CONFIRMED } from './to-bill.js';
 
 /**
  * What only bills to customers need as they are saved: rules 51 to 53 and 60 of docs/stages/03/design.md. **Card 3 owns this file.** The hooks have the text already in its place
  * (src/hooks/sales-bill.hook.ts), and so have the actions of stages 1 and 2 that ask what is billed. ⛔ Never copy one by hand.
  */
 
-/**
- * For the hook of the bill, last: `next`, `before` and `party`. When a draft gets another customer, every line without an order takes a tax rate anew (rule 53): that of the customer, else
- * that of its item. Prices stay. A line that names an order keeps the order's, and Post refuses it.
- */
-export const SALES_BILL_SAVED = `
-      if (party && before && next.customer !== before.customer && next.kind !== 'opening') {${TAX_ROWS}
-        const Line = ctx.api.object('erp_sales_bill_line');
-        const lines = await Line.find({ where: { sales_bill: id }, orderBy: [{ field: 'line_number', order: 'asc' }], limit: 5000 });
-        for (const line of lines.filter(({ order_line, credited_line }) => !order_line && !credited_line)) {
-          const item = !party.tax_rate && line.item ? await ctx.api.object('erp_item').findOne({ where: { id: line.item } }) : null;
-          const tax_rate = party.tax_rate ?? item?.tax_rate ?? null;
-          if (tax_rate === (line.tax_rate ?? null)) continue;
-          line.tax_rate = tax_rate;
-          await Line.update({ id: line.id, tax_rate });
-        }
-        const { rows, totals } = await (next.kind === 'credit' ? creditTaxesOn : taxesOn)(lines, next.currency);
-        await writeTaxRows({ object: 'erp_sales_bill', field: 'sales_bill' }, id, rows);
-        Object.assign(ctx.input, totals);
-      }
-`;
+/** For the hook of the bill, last. */
+export const SALES_BILL_SAVED = TAX_ROWS + ratesOfOtherParty('sales');
 
 /**
  * For the hook of a line, between `billLineAsSaved` and `billLineAmounts`: `line`, `before`, `byPerson`, and `bill`, null where there is nothing to do. What it writes goes to `line` and to
@@ -43,37 +23,11 @@ export const SALES_BILL_SAVED = `
  * - Neither gets a rate anew that is inactive.
  * - *In Base Units* is written for goods, by what the unit held when the order was confirmed or the movement posted.
  */
-export const GOODS_ON_SALES_LINE = `${UNIT_ENTERED}${INACTIVE_RATE}${LAST_CONFIRMED}
-      if (bill && ctx.event !== 'beforeDelete' && !line.credited_line) {${PRICING}
-        const put = (values) => { Object.assign(line, values); Object.assign(ctx.input, values); };
-        const changed = (field) => (line[field] ?? null) !== (before?.[field] ?? null);
-        /** A form may send every field, so one that comes along unchanged was not entered. */
-        const entered = (field) => ctx.input[field] !== undefined && (!before || changed(field));
-        if (line.order_line && line.movement_line) put({ movement_line: null });
-        const goods = line.order_line ? 'order_line' : line.movement_line ? 'movement_line' : null;
-        const found = goods && (await ctx.api.object(goods === 'order_line' ? 'erp_sales_order_line' : 'erp_stock_movement_line').findOne({ where: { id: line[goods] } }));
-        const named = found && (goods === 'order_line' ? lastConfirmed(found) : { ...found, holds: found.base_units_per_unit });
-        const item = named && (await ctx.api.object('erp_item').findOne({ where: { id: named.item } }));
-        const others = !before || changed('order_line') || changed('movement_line');
-        const rateOfParty = async () => {
-          // As on an order: on a new line nothing is the same as not entered, because that is what a form sends, and a rate that is emptied later stays empty.
-          if (!others || (before ? changed('tax_rate') : line.tax_rate)) return;
-          const customer = await ctx.api.object('erp_customer').findOne({ where: { id: bill.customer } });
-          put({ tax_rate: customer?.tax_rate || item?.tax_rate || null });
-        };
+export const GOODS_ON_SALES_LINE = `${outsideOfLine}
+      if (bill && ctx.event !== 'beforeDelete' && !line.credited_line) {${PRICING}${pricesOfPlain('sales')}${goodsOfLine('sales')}
         if (item) {
-          // As on a delivery, what names no unit is in the base unit.
-          if (!line.unit || (others && !entered('unit'))) line.unit = item.base_unit;
-          line.item = item.id;
-          await refuseUnitEntered(item);
-          const holds = async (unit) => {
-            if (unit === item.base_unit) return undefined;
-            if (unit === named.unit && named.holds != null) return { base_units_per_unit: named.holds };
-            return ctx.api.object('erp_item_unit').findOne({ where: { item: item.id, unit } });
-          };
-          const { refusal, base_units_per_unit, base_quantity } = baseQuantity(line, item, await holds(line.unit));
-          if (refusal) throw refusal;
-          put({ item: item.id, unit: line.unit, base_unit: item.base_unit, base_units_per_unit, base_quantity });
+          await fillIn();
+          const { base_units_per_unit } = line;
           const anew = others || changed('unit');
           if (goods === 'order_line') {
             const inThisUnit = (price, unit) => (price == null || unit == null ? null : priceInUnit(Number(price), unit, base_units_per_unit));
@@ -87,34 +41,29 @@ export const GOODS_ON_SALES_LINE = `${UNIT_ENTERED}${INACTIVE_RATE}${LAST_CONFIR
               if (entered('price') && line.price != null) values.price = line.price;
               else if (before && !others) values.price = inThisUnit(before.price, Number(before.base_units_per_unit));
             }
+            const chooses = await choosesRate();
+            if (chooses) delete values.tax_rate;
             put(values);
+            if (chooses) {
+              await rateOfParty();
+              await refuseInactiveRate();
+            }
           } else {
             await rateOfParty();
             if (line.price == null || (anew && !entered('price'))) {
               const movement = await ctx.api.object('erp_stock_movement').findOne({ where: { id: named.stock_movement } });
-              const [price] = await findPrices('erp_sales_order', { customer: bill.customer, currency: bill.currency, order_date: movement.movement_date },
-                [{ item: item.id, unit: line.unit, base_unit: item.base_unit, base_units_per_unit }]);
+              const [price] = await pricesOfPlain(bill, [{ moved: named, movement_date: movement.movement_date, values: line }]);
               put({ price });
             }
           }
-        } else if (!goods) {
-          await rateOfParty();
-          if (before?.item) put({ item: null, base_unit: null, base_units_per_unit: null, base_quantity: null });
+        } else if (!goods) {${WITHOUT_GOODS}
         }
         if (goods !== 'order_line') await refuseInactiveRate();
       }
 `;
 
-/**
- * For the hook of a sales order's line, as it is deleted by a person or an action: rule 31 as stage 3 has it. `before` is the line and `paramsOfLine` answers the parameters of `LINE_IS_NAMED` but
- * `other`, the number of a bill or credit that names the line, whatever its state.
- */
-export const SALES_BILL_NAMES_LINE = `
-        const billing = await ctx.api.object('erp_sales_bill_line').findOne({ where: { order_line: before.id }, fields: ['id', 'sales_bill'] });
-        if (billing) {
-          const { bill_number: other } = await ctx.api.object('erp_sales_bill').findOne({ where: { id: billing.sales_bill } });
-          throw { code: 'LINE_IS_NAMED', params: { ...(await paramsOfLine()), other } };
-        }`;
+/** For the hook of a sales order's line. */
+export const SALES_BILL_NAMES_LINE = billNamesLine('sales');
 /**
  * Behind `goodsDays`, for both texts below and for Reverse of a credit. `billsNaming(side, field, ids, except)`: the numbers of the posted bills with these goods lines, in one text for each line. `billedUntil(states, isSo)`: why goods
  * cannot be taken back when that is so on one of these days, or nothing when it is so on none. `billed` when it is so today, and else `billed_then` with the last such day: from the next one on it is
@@ -175,24 +124,22 @@ export const BILLED_AT_REVERSAL = `
  * For Reverse of a stock movement, when it is held and before anything is written. `id`, `original`, `document`, `date` and `today`. Refuses with `GOODS_ARE_BILLED`.
  *
  * All of the movement comes back. Goods that were sold may be billed on no day from the reversal's date on: rule 52 holds without an order as well, so the bill is reversed first, and not as of a
- * later day. A supplier may bill ahead (rule 70), so for goods that were bought only a bill that is in force counts.
+ * later day. A supplier may bill ahead (rule 70), so goods that were bought come back whatever is billed.
  */
 export const BILLED_ON_MOVEMENT = `
-  const sold = original.reason === 'sale';
-  const maybeBilled = !original.customer && !original.supplier ? [] : await Line.find({
-    where: { stock_movement: id, ...(sold && date < today ? {} : { billed_quantity: { $gt: 0 } }) }, orderBy: [{ field: 'line_number', order: 'asc' }], limit: 500,
+  const maybeBilled = original.reason !== 'sale' || !original.customer ? [] : await Line.find({
+    where: { stock_movement: id, ...(date < today ? {} : { billed_quantity: { $gt: 0 } }) }, orderBy: [{ field: 'line_number', order: 'asc' }], limit: 500,
   });
   if (maybeBilled.length) {${goodsDays('sales')}${BILLS_NAMING}
-    const ids = maybeBilled.map((line) => line.id);
-    const days = sold ? await goodsByDay({ orderLines: [], movementLines: ids }) : new Map();
+    const days = await goodsByDay({ orderLines: [], movementLines: maybeBilled.map((line) => line.id) });
     const found = maybeBilled.flatMap((line) => {
       const states = daysFrom(days.get(goodsKey({ movement_line: line.id })), date, { moved: -whole(line.base_quantity) });
-      const until = sold ? billedUntil(states, ({ billed, moved }) => billed > moved) : { reason: 'billed' };
+      const until = billedUntil(states, ({ billed, moved }) => billed > moved);
       return until ? [{ line, ...until }] : [];
     });
     if (found.length) {
       const goods = await byId('erp_item', found.map(({ line }) => line.item), ['code']);
-      const bills = await billsNaming(sold ? 'sales' : 'purchase', 'movement_line', found.map(({ line }) => line.id));
+      const bills = await billsNaming('sales', 'movement_line', found.map(({ line }) => line.id));
       refuseAll('GOODS_ARE_BILLED', found.map(({ reason, line, ...then }) => ({
         reason, params: { line: String(line.line_number), goods: goods.get(line.item).code, ...(reason === 'billed' ? { bills: bills.get(line.id) } : then) },
       })), { document });

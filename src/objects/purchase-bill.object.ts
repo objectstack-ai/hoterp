@@ -1,5 +1,6 @@
+import { P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
-import { amountIn, billFields, billGroups, billLists, billObject } from './money.js';
+import { amountIn, billFields, billGroups, billLists, billObject, billValidations, fromSpreadsheet } from './money.js';
 
 /** A bill or a credit from a supplier, entered from the paper. Posted, it writes one open item and *billed* on what it bills. */
 export const PurchaseBill = ObjectSchema.create({
@@ -23,7 +24,13 @@ export const PurchaseBill = ObjectSchema.create({
     // Rule 71. Any change of the bill empties both.
     difference_accepted_by: { type: 'user', label: 'Difference Accepted By', readonly: true },
     difference_accepted_at: { type: 'datetime', label: 'Difference Accepted At', readonly: true },
+    ...fromSpreadsheet,
     ...billFields('purchase'),
   },
+  // A draft may wait for its number, but a row of a spreadsheet without one would be added once more each time.
+  validations: [...billValidations, {
+    name: 'erp_number_from_spreadsheet', type: 'script' as const, condition: P`record.from_spreadsheet == true && isBlank(record.supplier_bill_number)`,
+    message: 'Their Bill Number is missing. It is needed in every row.',
+  }],
   indexes: [{ fields: ['status', 'bill_date'] }, { fields: ['supplier', 'status'] }, { fields: ['supplier', 'supplier_bill_number'] }],
 });

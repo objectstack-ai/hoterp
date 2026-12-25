@@ -79,6 +79,10 @@ return ctx.api.transaction(async () => {
   const overtaken = await postRows({ today, date, rows, check: write });
   // Goods that were sold or bought without an order are not to bill any more. In one statement.
   await Line.update({ to_bill_quantity: 0 }, { multi: true, where: { stock_movement: id, to_bill_quantity: { $gt: 0 } } });
+  // Nor is what a supplier billed of them here any more (rule 70).
+  if (original.reason === 'purchase' && original.supplier)
+    for (const line of await Line.find({ where: { stock_movement: id, billed_quantity: { $gt: 0 } }, orderBy: [{ field: 'id', order: 'asc' }], limit: 500 }))
+      await Line.update({ not_here_quantity: line.billed_quantity }, { where: { id: line.id } });
   return { id: reversal.id, movement_number: reversal.movement_number, ...(await countAgainAnswer(overtaken)) };
 }, { require: true });
 `;

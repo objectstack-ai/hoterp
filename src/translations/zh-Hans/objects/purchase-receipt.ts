@@ -1,7 +1,7 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
 import { BillReceipts, PostReceipt, ReturnReceipt, ReverseReceipt } from '../../../actions/index.js';
 import { GOODS_DATE, goodsFields } from '../order-words.js';
-import { ENTER_BILL } from '../money-words.js';
+import { ENTER_BILLS } from '../money-words.js';
 import { refusalsOf } from '../refusals.js';
 
 export const erp_purchase_receipt: ObjectTranslationData = {
@@ -18,7 +18,7 @@ export const erp_purchase_receipt: ObjectTranslationData = {
     warehouse: { label: '仓库', help: '货物收入或退出的仓库。只有服务时不需要填写。' },
   },
   _actions: {
-    erp_bill_receipts: { label: '开账单', ...ENTER_BILL, refusals: refusalsOf(BillReceipts) },
+    erp_bill_receipts: { ...ENTER_BILLS, label: '开账单', refusals: refusalsOf(BillReceipts) },
     erp_post_receipt: {
       label: '过账',
       confirmText: '确定过账 {{ record.receipt_number }}？过账后不能再修改，只能冲销。',
@@ -47,7 +47,7 @@ export const erp_purchase_receipt: ObjectTranslationData = {
       refusals: refusalsOf(ReverseReceipt),
     },
   },
-  _views: { default: { label: '全部收货单' }, drafts: { label: '草稿' } },
+  _views: { default: { label: '全部收货单', bulkActions: { erp_bill_receipts: { label: '开账单' } } }, drafts: { label: '草稿' } },
   _sections: { receipt: { label: '收货' }, lines: { label: '明细' }, more: { label: '其他' } },
   _relatedLists: { erp_purchase_receipt_line: { label: '明细' }, erp_purchase_receipt: { label: '冲销单' } },
 };

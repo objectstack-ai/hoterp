@@ -50,6 +50,7 @@ export const MONEY_REFUSALS = {
     reasons: {
       nothing_open: { message: 'Nothing on {{documents}} is to credit.' },
       nothing_back: { message: 'Nothing that {{documents}} billed has come back or is left to credit. To give back money for a price, choose Price Only.' },
+      nothing_missing: { message: 'Everything that {{documents}} billed is here, is still to come, or is credited. For a price that was too high, or goods that a stock movement sent back, choose Price Only.' },
       drafts: { message: 'Already on these drafts: {{drafts}}.' },
       not_confirmed: { message: 'Neither confirmed nor closed: {{documents}}.' },
       more: MORE,
@@ -88,6 +89,7 @@ export const MONEY_REFUSALS = {
       credit_quantity: { message: 'Line {{line}}: {{quantity}} {{goods}} are too many. {{left}} are still billed on line {{bill_line}} of {{bill}}.' },
       credit_then: { message: 'Line {{line}}: on {{date}}, more would be credited than line {{bill_line}} of {{bill}} had left. Use a later bill date.' },
       not_to_credit: { message: 'Line {{line}}: {{quantity}} {{goods}} are too many. At most {{rest}} can be credited: the others are with the customer, or will be replaced.' },
+      still_here: { message: 'Line {{line}}: {{quantity}} {{goods}} are too many. At most {{rest}} can be credited: the others were received. Send them back with Return first.' },
       not_back_then: { message: 'Line {{line}}: on {{date}}, fewer {{goods}} would be billed than had been delivered. Use the day they came back, or a later one.' },
       price_only: { message: 'Line {{line}}: {{goods}} is credited with Price Only, because it is a service or was sold without an order.' },
       received: { message: 'Line {{line}}: {{quantity}} {{goods}} are too many. At most {{rest}} are billed and not here.' },
@@ -95,6 +97,7 @@ export const MONEY_REFUSALS = {
       opening_lines: { message: 'An opening item has no lines. Delete them.' },
       settled_goods: { message: 'Line {{line}}: only goods are settled outside. Delete the line.' },
       settled_note: { message: 'Write in the note where this was billed, or why it is given away.' },
+      reference_missing: { message: 'Enter the number that it had before as the reference. For one sum of all that was owed, a word such as BALANCE.' },
       number_missing: { message: "Enter the number that stands on the supplier's paper." },
       number_taken: { message: '{{party}} already has {{number}}, on {{other}}.' },
       paper_missing: { message: 'Enter the total that stands on the paper.' },
@@ -200,7 +203,19 @@ export const MONEY_REFUSALS = {
       more: MORE,
     },
   },
-  // Propose and Pay, when nothing comes out
+  // Pay, when no draft comes out. Each is a line above the message; `documents` and `drafts` are numbers
+  NO_PAYMENT_MADE: {
+    message: 'No payment was made.',
+    status: 409,
+    params: ['documents', 'drafts', 'count'],
+    reasons: {
+      nothing_open: { message: 'Nothing is open any more on {{documents}}.' },
+      drafts: { message: 'Already on these drafts: {{drafts}}.' },
+      covered: { message: '{{documents}} come to nothing to pay. Press Match to set the credits off against the bills.' },
+      more: MORE,
+    },
+  },
+  // Propose, when nothing comes out
   NOTHING_TO_PAY: {
     message: 'Nothing of {{party}} is open in {{currency}}.',
     status: 409,

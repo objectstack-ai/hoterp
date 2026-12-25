@@ -97,7 +97,7 @@ export const billAsSaved = (bill: Bill) => `${QUANTITIES}${DECIMALS_OF}${AMOUNTS
  * ⚠ Every line that a person saves reads all lines of the bill: 500 imported at once take 40 seconds and more. An action that inserts lines numbers them, and then this hook does not run
  * (`BILL_LINE_WRITTEN_BY_HAND`): it writes their amounts and `rate_date`, the rows of the tax and the totals by itself, with the functions of amounts.ts, and is done in a tenth of the time.
  */
-export const billLineAsSaved = (document: Bill) => `${QUANTITIES}${DECIMALS_OF}${AMOUNTS}
+export const billLineAsSaved = (document: Bill) => `${QUANTITIES}${DECIMALS_OF}${AMOUNTS}${document.object === 'erp_sales_bill' ? '' : TYPED_AMOUNTS}
       const Bill = ctx.api.object('${document.object}');
       const bill = !ctx.previous || byPerson ? await Bill.findOne({ where: { id } }) : null;
       if (ctx.event === 'beforeUpdate' && ctx.input.company_amount !== undefined && !byPerson && (await Bill.findOne({ where: { id } }))?.status !== 'draft') ${LEAVE_COMPANY_AMOUNT}
@@ -135,7 +135,8 @@ export const billLineAmounts = (document: Bill) => `
           const entered = ctx.input.amount != null && (!before || differs('amount')) && Number(ctx.input.amount) !== amount;
           const stays = before?.amount_typed && !['quantity', 'price', 'discount'].some(differs);
           ctx.input.amount_typed = Boolean(entered || (stays && line.amount != null && Number(line.amount) !== amount));
-          if (!ctx.input.amount_typed) ctx.input.amount = line.amount = amount;`}
+          if (ctx.input.amount_typed) refuseDecimals(line.amount, bill.currency);
+          else ctx.input.amount = line.amount = amount;`}
         }
         const Tax = ctx.api.object('${document.object}_tax');
         const rows = await Tax.find({ where: { ${document.field}: id }, orderBy: [{ field: 'id', order: 'asc' }], limit: 1000 });
@@ -172,10 +173,11 @@ export const billLineAmounts = (document: Bill) => `
 `;
 
 /** For the hook of the tax rows of a supplier's bill, after `lineOfDraft`: a tax that a person types over to match the paper (rule 69) goes into the totals. The hook of the lines writes the rows itself. */
-export const taxTypedOver = (document: typeof PURCHASE_BILL) => `${QUANTITIES}${DECIMALS_OF}${AMOUNTS}
+export const taxTypedOver = (document: typeof PURCHASE_BILL) => `${QUANTITIES}${DECIMALS_OF}${AMOUNTS}${TYPED_AMOUNTS}
       if (byPerson && ctx.event === 'beforeUpdate' && Number(line.tax ?? 0) !== Number(before.tax ?? 0)) {
         const Bill = ctx.api.object('${document.object}');
         const bill = await Bill.findOne({ where: { id } });
+        refuseDecimals(line.tax, bill.currency);
         ctx.input.tax_typed = true;
         const tax = sumOf([bill.tax, line.tax, -(before.tax ?? 0)], bill.currency);
         await Bill.update({ id, tax, total: sumOf([bill.net, tax], bill.currency), difference_accepted_by: null, difference_accepted_at: null });

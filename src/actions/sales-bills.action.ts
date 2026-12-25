@@ -16,13 +16,13 @@ import { TICKED } from './ticked.js';
 const onBill = { objectName: 'erp_sales_bill', type: 'script' as const, refreshAfter: true };
 
 /** On the bill itself and in its row of a list, and once for all ticked rows: each is posted by itself, so one that is refused holds up no other. None is begun after 15 seconds. */
-const POST = `${TICKED}
+export const POST_BILLS = (object: 'erp_sales_bill' | 'erp_purchase_bill') => `${TICKED}
 if (!ctx.user || !ticked.length) throw { code: 'DOCUMENT_NOT_FOUND' };
 if (!callerMay('erp_enter_money')) throw { code: 'NOT_ALLOWED' };
 if (ticked.length === 1) return postBill(ticked[0]);
 const started = Date.now();
 const [succeeded, failed] = [[], []];
-const bills = [...(await byId('erp_sales_bill', ticked, ['bill_number', 'kind'])).values()].sort((a, b) => (a.bill_number < b.bill_number ? -1 : 1));
+const bills = [...(await byId('${object}', ticked, ['bill_number', 'kind'])).values()].sort((a, b) => (a.bill_number < b.bill_number ? -1 : 1));
 for (const { id, bill_number } of bills) {
   if (Date.now() - started > 15000) {
     failed.push({ id, message: await ctx.text('not_reached') });
@@ -41,11 +41,19 @@ for (const { id, bill_number } of bills) {
 }
 return { succeeded, failed };
 `;
-const onRecord = (capability: string, source: string) => postingBody(`
+/** What the list says about a ticked bill that was not posted. */
+export const POST_TEXTS = {
+  refused: { message: 'Not posted. Open it and press Post there: it says what to correct.' },
+  not_a_draft: { message: 'Nothing to post: it is not a draft, or not any more.' },
+  for_manager: { message: 'Only the accounts manager posts an opening item, or what was settled outside.' },
+  unexpected: { message: 'Not posted, because of an unexpected error. Open it and press Post there.' },
+  not_reached: { message: 'Not posted yet, because there were too many at once. Tick it again.' },
+};
+export const onRecord = (capability: string, source: string) => postingBody(`
 if (!ctx.user || !ctx.record || ctx.recordLoadDenied) throw { code: 'DOCUMENT_NOT_FOUND' };
 if (!callerMay('${capability}')) throw { code: 'NOT_ALLOWED' };
 ${source}`);
-const post = postingBody(postingBill('sales', { postCredit: postCredit(SALES_CREDITS) }) + POST);
+const post = postingBody(postingBill('sales', postCredit(SALES_CREDITS)) + POST_BILLS('erp_sales_bill'));
 
 export const PostSalesBill = defineAction({
   ...onBill,
@@ -60,13 +68,7 @@ export const PostSalesBill = defineAction({
   visible: P`record.status == 'draft'`,
   confirmText: 'Post {{ record.bill_number }}? A posted bill can no longer be changed, only credited or reversed.',
   successMessage: '{{ record.bill_number }} is posted.',
-  texts: {
-    refused: { message: 'Not posted. Open it and press Post there: it says what to correct.' },
-    not_a_draft: { message: 'Nothing to post: it is not a draft, or not any more.' },
-    for_manager: { message: 'Only the accounts manager posts an opening item, or what was settled outside.' },
-    unexpected: { message: 'Not posted, because of an unexpected error. Open it and press Post there.' },
-    not_reached: { message: 'Not posted yet, because there were too many at once. Tick it again.' },
-  },
+  texts: POST_TEXTS,
   ai: {
     exposed: true,
     requiresConfirmation: true,
@@ -89,7 +91,7 @@ export const ReverseSalesBill = defineAction({
   params: [{ name: 'bill_date', label: 'Date', type: 'date', helpText: 'Leave empty for today. Not earlier than the bill and not later than today.' }],
   successMessage: '{{ record.bill_number }} is reversed by {{ result.bill_number }}.',
   refusals: refusals(...REVERSE_BILL_REFUSALS),
-  body: onRecord('erp_manage_money', `${reversingBill('sales', { reverseCredit: reverseCredit(SALES_CREDITS) })}return reverseBill(ctx.recordId, input.bill_date);`),
+  body: onRecord('erp_manage_money', `${reversingBill('sales', reverseCredit(SALES_CREDITS))}return reverseBill(ctx.recordId, input.bill_date);`),
 });
 
 export const ChangeSalesBillDueDate = defineAction({

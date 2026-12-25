@@ -24,7 +24,8 @@ import type { OrderObject, OrderStatus, TakenOrder } from '../posting/orders.js'
 export interface Behind {
   /**
    * Step 2: holds the documents behind a bill, a credit or a cost entry until the transaction ends, each by a write that changes nothing: the bills that it credits, then receipts,
-   * then movements, purchase orders, sales orders, each kind by id, and the supplier last, so that the number on their paper is looked up by one at a time. Answers every kind by id, as the
+   * then movements, purchase orders, sales orders, each kind by id, and the customer or supplier last, so that the number on a supplier's paper, and that of an *opening* item, is looked up by
+   * one at a time. Answers every kind by id, as the
    * records are once they are held. What does not exist any more is not in the answer. `orders` is what `takeOrders` takes and answers: `ready` says whether the state is one that was wanted.
    */
   takeBehind(documents: {
@@ -32,8 +33,9 @@ export interface Behind {
     receipts?: string[];
     movements?: string[];
     orders?: { object: OrderObject; ids: string[]; states?: OrderStatus[] }[];
+    customer?: string | null;
     supplier?: string | null;
-  }): Promise<{ bills: Held; receipts: Held; movements: Held; orders: Map<string, TakenOrder>; supplier?: Record<string, unknown> }>;
+  }): Promise<{ bills: Held; receipts: Held; movements: Held; orders: Map<string, TakenOrder>; customer?: Record<string, unknown>; supplier?: Record<string, unknown> }>;
   /**
    * Step 3: holds open items until the transaction ends, by id, each by a write on condition that its open amount is still the one read. Answers them by id as they are then. Whoever
    * needs what is open on them reads it here and not before.
@@ -70,14 +72,14 @@ const holdEach = async (object, ids, field) => {
   return held;
 };
 const numberOf = (record) => String(record.source_document_number ?? record.bill_number ?? record.receipt_number ?? record.movement_number ?? record.code ?? '');
-const takeBehind = async ({ bills, receipts, movements, orders, supplier }) => {
+const takeBehind = async ({ bills, receipts, movements, orders, customer, supplier }) => {
   const taken = {
     bills: bills ? await holdEach(bills.object, bills.ids, 'status') : new Map(),
     receipts: await holdEach('erp_purchase_receipt', receipts, 'status'),
     movements: await holdEach('erp_stock_movement', movements, 'status'),
     orders: orders ? await takeOrders(orders) : new Map(),
   };
-  return { ...taken, supplier: (await holdEach('erp_supplier', [supplier], 'code')).get(supplier) };
+  return { ...taken, customer: (await holdEach('erp_customer', [customer], 'code')).get(customer), supplier: (await holdEach('erp_supplier', [supplier], 'code')).get(supplier) };
 };
 const takeOpenItems = (object, ids) => holdEach(object, ids, 'open_amount');
 const writeOpen = async (object, item, open_amount) => {

@@ -214,7 +214,10 @@ const mainApp: UI.App = {
           id: 'nav_purchases_to_bill', type: 'object', objectName: 'erp_purchase_order_line', viewName: 'to_bill', label: 'Received, Not Billed', icon: 'list-checks', requiredPermissions: keepsMoney,
         },
         {
-          id: 'nav_purchases_to_credit', type: 'object', objectName: 'erp_purchase_order_line', viewName: 'to_credit', label: 'Billed, Not Here', icon: 'list-restart', requiredPermissions: keepsMoney,
+          id: 'nav_purchases_to_credit', type: 'object', objectName: 'erp_purchase_order_line', viewName: 'to_credit', label: 'To Be Credited by Suppliers', icon: 'list-restart', requiredPermissions: keepsMoney,
+        },
+        {
+          id: 'nav_purchases_not_here', type: 'object', objectName: 'erp_purchase_order_line', viewName: 'not_here', label: 'Billed, Not Here', icon: 'package-search', requiredPermissions: keepsMoney,
         },
         { id: 'nav_purchase_bills', type: 'object', objectName: 'erp_purchase_bill', label: 'Bills from Suppliers', icon: 'file-input' },
         { id: 'nav_supplier_payments', type: 'object', objectName: 'erp_supplier_payment', label: 'Payments Made', icon: 'banknote' },

@@ -1,6 +1,6 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
-import { AcceptDifference, ChangePurchaseBillDueDate, PostPurchaseBill, ReversePurchaseBill } from '../../../actions/index.js';
-import { billFields, billLists, billSections, CHANGE_DUE_DATE, post, POST_TICKED, reverse, REVERSE_BILL } from '../money-words.js';
+import { AcceptDifference, ChangePurchaseBillDueDate, CreditPurchaseBill, PostPurchaseBill, ReversePurchaseBill } from '../../../actions/index.js';
+import { billFields, billLists, billSections, CHANGE_DUE_DATE, ENTER_CREDITS, NOT_POSTED, post, POST_TICKED, reverse, REVERSE_BILL } from '../money-words.js';
 import { refusalsOf } from '../refusals.js';
 
 export const erp_purchase_bill: ObjectTranslationData = {
@@ -12,18 +12,32 @@ export const erp_purchase_bill: ObjectTranslationData = {
     supplier: { label: '供应商' },
     supplier_bill_number: { label: '对方账单号', help: '供应商单据上的号码。同一供应商的同一号码只能过账一次。' },
     total_on_paper: { label: '纸质单据合计', help: '含税。只有与这张账单的合计一致时才能过账。' },
+    from_spreadsheet: { label: '来自电子表格' },
     difference_accepted_by: { label: '接受差异的人' },
     difference_accepted_at: { label: '接受差异的时间' },
   },
   _actions: {
-    erp_post_purchase_bill: { ...post('bill_number', '账单'), refusals: refusalsOf(PostPurchaseBill) },
-    erp_reverse_purchase_bill: { ...reverse('bill_date', REVERSE_BILL, '账单'), refusals: refusalsOf(ReversePurchaseBill) },
+    erp_post_purchase_bill: { ...post('bill_number', '账单'), successMessage: '{{ record.bill_number }} 已过账。', texts: NOT_POSTED, refusals: refusalsOf(PostPurchaseBill) },
+    erp_reverse_purchase_bill: { ...reverse('bill_date', REVERSE_BILL, '账单'), successMessage: '{{ record.bill_number }} 已由 {{ result.bill_number }} 冲销。', refusals: refusalsOf(ReversePurchaseBill) },
     erp_accept_difference: {
       label: '接受差异',
       confirmText: '确定接受 {{ record.bill_number }} 超出订单的部分？以后修改这张账单时，需要重新接受。',
+      successMessage: '已接受 {{ record.bill_number }} 的差异，财务现在可以过账。',
       refusals: refusalsOf(AcceptDifference),
     },
-    erp_change_purchase_bill_due_date: { ...CHANGE_DUE_DATE, refusals: refusalsOf(ChangePurchaseBillDueDate) },
+    erp_change_purchase_bill_due_date: { ...CHANGE_DUE_DATE, successMessage: '{{ record.bill_number }} 的到期日已修改。', refusals: refusalsOf(ChangePurchaseBillDueDate) },
+    erp_credit_purchase_bill: {
+      ...ENTER_CREDITS,
+      submitText: '退账',
+      params: {
+        price_only: { label: '仅退价款', helpText: '只退钱，不退货，例如价格开高了，或者货物是用库存移动退回的。草稿包含账单的每一行：请按纸质单据填写金额，并删除其他行。' },
+      },
+      refusals: refusalsOf(CreditPurchaseBill),
+    },
+  },
+  _validations: {
+    erp_only_openings_from_spreadsheet: { message: '只能导入期初账单，每一行的 Kind 都要写 Opening。' },
+    erp_number_from_spreadsheet: { message: '缺少对方账单号，每一行都要写。' },
   },
   _views: { default: { label: '全部供应商账单' }, drafts: { label: '草稿', bulkActions: { erp_post_purchase_bill: POST_TICKED } } },
   _sections: billSections('purchase'),

@@ -113,15 +113,15 @@ describe('To bill and to credit', () => {
     ({ delivered_quantity, returned_quantity, to_replace_quantity, open_quantity, billed_quantity });
 
   it.each([
-    ['nothing has moved', of(0, 0, 0, 10, 0), 0, 0, 0],
-    ['four are delivered', of(4, 0, 0, 6, 0), 4, 0, 0],
-    ['two of ten billed came back for good', of(10, 2, 0, 0, 10), 0, 2, 2],
-    ['two came back and are to be replaced', of(10, 2, 2, 2, 10), 0, 0, 0],
-    ['they are to be replaced, and the order is closed', of(10, 2, 2, 0, 10), 0, 2, 2],
-    ['the supplier billed all before the last three came', of(7, 0, 0, 3, 10), 0, 3, 0],
-  ])('when %s', (_, line, to_bill_quantity, soldCredit, boughtCredit) => {
+    ['nothing has moved', of(0, 0, 0, 10, 0), 0, 0, 0, 0],
+    ['four are delivered', of(4, 0, 0, 6, 0), 4, 0, 0, 0],
+    ['two of ten billed came back for good', of(10, 2, 0, 0, 10), 0, 2, 2, 2],
+    ['two came back and are to be replaced', of(10, 2, 2, 2, 10), 0, 0, 0, 2],
+    ['they are to be replaced, and the order is closed', of(10, 2, 2, 0, 10), 0, 2, 2, 2],
+    ['the supplier billed all before the last three came', of(7, 0, 0, 3, 10), 0, 3, 0, 3],
+  ])('when %s', (_, line, to_bill_quantity, soldCredit, boughtCredit, not_here_quantity) => {
     expect(toBillOn({ sales_order: 'o', ...line })).toEqual({ to_bill_quantity, to_credit_quantity: soldCredit });
-    expect(toBillOn({ purchase_order: 'o', ...line })).toEqual({ to_bill_quantity, to_credit_quantity: boughtCredit });
+    expect(toBillOn({ purchase_order: 'o', ...line })).toEqual({ to_bill_quantity, to_credit_quantity: boughtCredit, not_here_quantity });
   });
 
   it('counts goods without an order only when they are posted, traded, and somebody\'s', () => {
@@ -132,5 +132,12 @@ describe('To bill and to credit', () => {
     expect(to({ status: 'posted', reason: 'sale', customer: null })).toBe(0);
     expect(to({ status: 'reversed', reason: 'sale', customer: 'c' })).toBe(0);
     expect(to({ status: 'posted', reason: 'sample', customer: 'c' })).toBe(0);
+  });
+
+  it('counts what a supplier billed of a movement that was reversed since as not here', () => {
+    const notHere = (movement: Row) => plainToBill({ base_quantity: 5, billed_quantity: 2 }, movement).not_here_quantity;
+    expect(notHere({ status: 'posted', reason: 'purchase', supplier: 's' })).toBe(0);
+    expect(notHere({ status: 'reversed', reason: 'purchase', supplier: 's' })).toBe(2);
+    expect(notHere({ status: 'reversed', reason: 'sale', customer: 'c' })).toBe(0);
   });
 });

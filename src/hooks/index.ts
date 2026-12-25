@@ -2,7 +2,7 @@
 // index does not export is never loaded.
 export { KeepBatchWithItsItem } from './batch.hook.js';
 export {
-  KeepBatchNumber, KeepCustomerCode, KeepEquipmentCode, KeepItemCode, KeepSupplierCode, KeepWarehouseCode, KeepWorkCenterCode,
+  KeepBatchNumber, KeepCustomerCode, KeepEquipmentCode, KeepItemCode, KeepSupplierBillNumber, KeepSupplierCode, KeepWarehouseCode, KeepWorkCenterCode,
 } from './codes.hook.js';
 export { KeepItemUnit } from './item-unit.hook.js';
 export { KeepCountingMoment } from './stock-count-line.hook.js';

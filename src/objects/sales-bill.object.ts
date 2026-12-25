@@ -1,6 +1,6 @@
 import { P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
-import { billFields, billGroups, billLists, billObject } from './money.js';
+import { billFields, billGroups, billLists, billObject, billValidations, fromSpreadsheet } from './money.js';
 
 /** A bill to a customer, or a credit that takes back part of one. Posted, it writes one open item and *billed* on what it bills. */
 export const SalesBill = ObjectSchema.create({
@@ -19,15 +19,9 @@ export const SalesBill = ObjectSchema.create({
     bill_number: { type: 'autonumber', label: 'Number', autonumberFormat: 'SB-{000000}' },
     billing_address: { type: 'textarea', label: 'Billing Address', maxLength: 1000, inlineHelpText: 'Filled in from the customer when it is empty. It can be changed.' },
     reference: { type: 'text', label: 'Reference', maxLength: 100, inlineHelpText: "The customer's order number, for example. On an opening bill, its number in the old system.", requiredWhen: P`record.kind == 'opening'` },
-    // Only the mapping of src/mappings/money.mapping.ts sets it, for the validation below: a mapping by itself refuses no row.
-    from_spreadsheet: { type: 'boolean', label: 'From a Spreadsheet', hidden: true },
+    ...fromSpreadsheet,
     ...billFields('sales'),
   },
-  validations: [{
-    name: 'erp_only_openings_from_spreadsheet',
-    type: 'script',
-    condition: P`record.from_spreadsheet == true && record.kind != 'opening'`,
-    message: 'Only opening bills are imported. Write Opening as the Kind of every row.',
-  }],
+  validations: billValidations,
   indexes: [{ fields: ['status', 'bill_date'] }, { fields: ['customer', 'status'] }],
 });

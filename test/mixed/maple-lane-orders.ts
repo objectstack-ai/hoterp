@@ -1,8 +1,8 @@
 import type { When } from './maple-lane';
 
 /**
- * What Maple Lane Furniture bought and sold on orders in the same two months: eight purchase orders and ten sales orders, with the receipts and deliveries
- * for them. All of it is finished but the last order, of which a part is still to come. The orders that wait are in src/data/orders/.
+ * What Maple Lane Furniture bought and sold on orders in the same two months: nine purchase orders and ten sales orders, with the receipts and deliveries
+ * for them. All of it is finished but the last order on either side, of which something is still to come. The orders that wait are in src/data/orders/.
  *
  * Prices are left to the price lists of src/data/orders/prices.ts, unless those have none for that unit or currency.
  */
@@ -59,6 +59,8 @@ export const TRADE: OrderEvent[] = [
     [25, theirs('NW-20742'), [1, 1, { unit: PALLET }]], [22, theirs('NW-20758'), [2, 2, { unit: ROLL }]]),
   ...bought(24, 'S-1003', { due: 21, lines: [['SCR-4X40', 1, { unit: CARTON, price: 50.4 }], ['DOW-8X40', 2, { unit: BAG }]] },
     [21, theirs('DN-47855'), [1, 1, { unit: CARTON }], [2, 2, { unit: BAG }]]),
+  // Billed ahead, and not here yet.
+  ...bought(8, 'S-1004', { due: -5, lines: [['RUN-450', 20]] }),
 
   ...sold(54, 'C-2002', { due: 52, values: { customer_order_number: 'PO-7741' }, lines: [['DSK-120', 4], ['CHR-OAK', 8], ['SRV-DLV', 1, SERVICE]] },
     [52, {}, [1, 4], [2, 8], [3, 1]]),

@@ -1,7 +1,7 @@
 import { F, P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 import { billedBy } from './money.js';
-import { toBill } from './order-lines.js';
+import { notHere, toBill } from './order-lines.js';
 import { holdOfLine } from './quality-fields.js';
 import { atMostFiveDecimals, PRICE, QUANTITY } from './quantity.js';
 
@@ -80,11 +80,12 @@ export const StockMovementLine = ObjectSchema.create({
     // Goods sold or bought without an order (docs/stages/03/design.md). Posting a bill writes them, and Post and Reverse of the movement what is to bill.
     billed_quantity: { ...toBill.to_bill_quantity, label: 'Billed', defaultValue: 0, unitConfig: undefined, inlineHelpText: 'The part that is on posted bills, less what was credited.' },
     to_bill_quantity: { ...toBill.to_bill_quantity, unitConfig: undefined, inlineHelpText: 'Goods that were sold or bought without an order and are not billed yet.' },
+    not_here_quantity: { ...notHere, unitConfig: undefined, inlineHelpText: 'What the supplier billed of a movement that has been reversed since.' },
     // Whose the goods are that are to bill, so that a list can say so. Written with what is to bill.
     customer: { type: 'lookup', label: 'Customer', reference: 'erp_customer', readonly: true, deleteBehavior: 'restrict', relatedList: false },
     supplier: { type: 'lookup', label: 'Supplier', reference: 'erp_supplier', readonly: true, deleteBehavior: 'restrict', relatedList: false },
     hold: holdOfLine,
   },
   validations: [atMostFiveDecimals('quantity', 'Line {{ record.line_number }}: the quantity'), atMostFiveDecimals('unit_cost', 'Line {{ record.line_number }}: the unit cost')],
-  indexes: [{ fields: ['stock_movement', 'line_number'] }, { fields: ['to_bill_quantity'] }, { fields: ['hold'] }],
+  indexes: [{ fields: ['stock_movement', 'line_number'] }, { fields: ['to_bill_quantity'] }, { fields: ['not_here_quantity'] }, { fields: ['hold'] }],
 });

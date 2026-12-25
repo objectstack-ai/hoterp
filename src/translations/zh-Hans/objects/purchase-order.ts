@@ -4,9 +4,10 @@ import {
   Receive, ReopenPurchaseOrder,
 } from '../../../actions/index.js';
 import { CONFIRM, CONFIRM_TICKED, COPY, orderFields } from '../order-words.js';
-import { ENTER_BILL, orderMoney, paidInAdvance } from '../money-words.js';
+import { ENTER_BILLS, ENTER_CREDITS, orderMoney, paidInAdvance } from '../money-words.js';
 import { refusalsOf } from '../refusals.js';
 
+const BILL = { erp_bill_purchase_orders: { label: '开账单' }, erp_credit_purchase_orders: { label: ENTER_CREDITS.label } };
 const bulkActions = { erp_confirm_purchase_orders: { label: CONFIRM.label, confirmText: '要确认这 {{ count }} 张订单吗？确认后如需修改，要先重新打开。' } };
 
 export const erp_purchase_order: ObjectTranslationData = {
@@ -59,11 +60,11 @@ export const erp_purchase_order: ObjectTranslationData = {
       refusals: refusalsOf(CancelPurchaseOrder),
     },
     erp_copy_purchase_order: { ...COPY, refusals: refusalsOf(CopyPurchaseOrder) },
-    erp_bill_purchase_orders: { label: '开账单', ...ENTER_BILL, refusals: refusalsOf(BillPurchaseOrders) },
-    erp_credit_purchase_orders: { label: '退账', description: '为已开账单而已退回或不再收到的内容生成贷项单草稿。', refusals: refusalsOf(CreditPurchaseOrders) },
+    erp_bill_purchase_orders: { ...ENTER_BILLS, label: '开账单', refusals: refusalsOf(BillPurchaseOrders) },
+    erp_credit_purchase_orders: { ...ENTER_CREDITS, refusals: refusalsOf(CreditPurchaseOrders) },
     erp_print_purchase_order: { label: '打印订单', description: '给供应商的订单。' },
   },
-  _views: { default: { label: '全部采购订单', bulkActions }, confirmed: { label: '已确认' }, drafts: { label: '草稿', bulkActions } },
+  _views: { default: { label: '全部采购订单', bulkActions: { ...bulkActions, ...BILL } }, confirmed: { label: '已确认', bulkActions: BILL }, drafts: { label: '草稿', bulkActions } },
   _sections: { order: { label: '订单' }, lines: { label: '明细' }, more: { label: '其他' } },
   _relatedLists: { erp_purchase_order_line: { label: '明细' }, ...paidInAdvance('purchase') },
 };
