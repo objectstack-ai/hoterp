@@ -38,7 +38,6 @@ export const StockBalance = ObjectSchema.create({
       reference: 'erp_item',
       required: true,
       deleteBehavior: 'restrict',
-      relatedListColumns: ['warehouse', 'batch', 'on_hand', 'waiting', 'held', 'expires_on'],
       relatedListFilter: IN_STOCK,
     },
     // An item is shown by its name with the code beside it. A copy, because a list is sorted by a stored column of its own object only.
@@ -50,7 +49,6 @@ export const StockBalance = ObjectSchema.create({
       reference: 'erp_warehouse',
       required: true,
       deleteBehavior: 'restrict',
-      relatedListColumns: ['item', 'item_code', 'batch', 'on_hand', 'waiting', 'held', 'expires_on'],
       relatedListFilter: IN_STOCK,
     },
     batch: {
@@ -58,7 +56,6 @@ export const StockBalance = ObjectSchema.create({
       label: 'Batch',
       reference: 'erp_batch',
       deleteBehavior: 'restrict',
-      relatedListColumns: ['warehouse', 'on_hand', 'waiting', 'held'],
       relatedListFilter: IN_STOCK,
     },
     on_hand: {

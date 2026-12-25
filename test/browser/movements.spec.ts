@@ -2,7 +2,7 @@ import { devices, expect, test, type Locator, type Page } from '@playwright/test
 import { day, UNITS } from '../fixtures/stock-company';
 import type { User } from '../kit/app';
 import { runStockroom } from '../movements/stockroom';
-import { chooseItem, linesIn, openForm } from './line-grid';
+import { chooseItem, chooseUnit, linesIn, openForm, unitOf } from './line-grid';
 import { openAs } from './sign-in';
 
 const BARCODE = '4006381333931';
@@ -95,16 +95,16 @@ for (const [screen, use] of [['a desktop', {}], ['a phone', phoneOf('iPhone 13')
       expect((await room.onHand())['OIL MAIN']).toBe(before + 30);
     });
 
-    test('a line of an item that has a barcode keeps the unit that was typed', async ({ page }) => {
+    test('a line of an item that has a barcode keeps the unit that was chosen', async ({ page }) => {
       await open(page, room.users.clerk, 'erp_stock_movement/new');
       await fillHead(page, 'Receipt', 'Purchase', 'To Warehouse');
       await page.getByRole('button', { name: 'Add line' }).click();
       const row = linesIn(page.getByRole('main'));
       await chooseItem(row, 'Screw');
-      await expect(row.getByRole('textbox', { name: 'Unit' })).toHaveValue(UNITS.piece);
+      await expect(unitOf(row)).toHaveText('piece');
       await expect(row.getByRole('textbox', { name: 'Barcode' })).toHaveValue('');
       await row.getByRole('spinbutton', { name: 'Quantity' }).fill('3');
-      await row.getByRole('textbox', { name: 'Unit' }).fill(UNITS.box);
+      await chooseUnit(row, 'box');
       await page.getByRole('button', { name: 'Save' }).click();
       await expect(page).toHaveURL(/erp_stock_movement$/);
 
@@ -131,7 +131,7 @@ for (const [screen, use] of [['a desktop', {}], ['a phone', phoneOf('iPhone 13')
       // And so it is when the item of a saved draft is chosen again.
       await page.goto(`${room.app.origin}/_console/apps/app.objectstack.hoterp/erp_stock_movement/record/${id}/edit`);
       await chooseItem(row, 'Screw');
-      await row.getByRole('textbox', { name: 'Unit' }).fill(UNITS.box);
+      await chooseUnit(row, 'box');
       await page.getByRole('button', { name: 'Save' }).click();
       await expect.poll(saved).toEqual([['SCREW', 3, UNITS.box, 600]]);
     });
@@ -145,14 +145,14 @@ for (const [screen, use] of [['a desktop', {}], ['a phone', phoneOf('iPhone 13')
       const enter = async (row: Locator, quantity: number, unit?: string) => {
         await expect(row.getByRole('textbox', { name: 'Barcode' })).toHaveValue('');
         await row.getByRole('spinbutton', { name: 'Quantity' }).fill(String(quantity));
-        if (unit) await row.getByRole('textbox', { name: 'Unit' }).fill(unit);
+        if (unit) await chooseUnit(row, unit);
       };
       // Another item on a line that is there, a new line, and a new line on which the wrong item was chosen first. The screw has a barcode.
       await chooseItem(rows.nth(0), 'Screw');
-      await enter(rows.nth(0), 3, UNITS.box);
+      await enter(rows.nth(0), 3, 'box');
       await form.getByRole('button', { name: 'Add line' }).click();
       await chooseItem(rows.nth(1), 'Screw');
-      await enter(rows.nth(1), 4, UNITS.box);
+      await enter(rows.nth(1), 4, 'box');
       await form.getByRole('button', { name: 'Add line' }).click();
       await chooseItem(rows.nth(2), 'Screw');
       await chooseItem(rows.nth(2), 'Oil');

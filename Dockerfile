@@ -28,8 +28,9 @@ RUN npx os build              # → dist/objectstack.json
 # /api/v1/health HEALTHCHECK, and OS_ARTIFACT_PATH/OS_PORT preset (port 8080)
 # — see the self-hosting guide linked above.
 #
-# Pinned to the @objectstack/* version in package.json: move both together.
-FROM ghcr.io/objectstack-ai/objectstack:19.0.0
+# Pinned to the @objectstack/* version in package.json: move both together. While that is a `next` version, which the platform publishes on npm
+# only, there is no such image and the build stops here: HotERP goes back to an official version before it is released.
+FROM ghcr.io/objectstack-ai/objectstack:0.0.0-next-20261225025254
 # Not development, where an empty database is filled with the demo company.
 ENV NODE_ENV=production
 COPY --from=build --chown=node:node /app/dist/objectstack.json /srv/app/objectstack.json

@@ -21,8 +21,6 @@ export const HoldDecision = ObjectSchema.create({
       reference: 'erp_hold',
       required: true,
       deleteBehavior: 'restrict',
-      relatedListTitle: 'Decisions',
-      relatedListColumns: ['decision', 'quantity', 'decided_on', 'decided_by', 'note', 'document_number', 'inspection', 'taken_back'],
     },
     decided_on: { type: 'date', label: 'Date', required: true },
     decision: {

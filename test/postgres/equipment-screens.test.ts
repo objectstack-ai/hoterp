@@ -126,7 +126,10 @@ describe('The screens with 2,000 machines, 5,000 plans and 100,000 jobs', () => 
     const answer = await inTime('technician', 'POST', '/analytics/dataset/query/batch', { queries: MaintenanceHome.widgets.map(query) });
     expect(JSON.stringify(answer)).not.toMatch(/error/i);
   });
-  it.each([MaintenanceByMachine, MaintenanceCostByMachine, PartsTakenByJob])('the report $label opens within 2 seconds', async (report) => {
+  it.each([MaintenanceByMachine, MaintenanceCostByMachine, PartsTakenByJob])('the report $label opens within 2 seconds, and so does a month of it', async (report) => {
     await inTime('maintenanceManager', 'POST', '/analytics/dataset/query', query(report));
+    const { datasetName, selection } = query(report);
+    const timeDimensions = [{ dimension: report.dateRange!.dimension, dateRange: [day(-30), day()] }];
+    await inTime('maintenanceManager', 'POST', '/analytics/dataset/query', { datasetName, selection: { ...selection, timeDimensions } });
   });
 });

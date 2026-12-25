@@ -64,7 +64,7 @@ describe('Purchase requests with several people at once', () => {
     });
     expect(outcomes(answers)).toEqual({ ok: 40 });
     expect(await room.stillAsked(line)).toEqual([20, 80]);
-  }, 120_000);
+  }, 120_000); // Four fifths of it go by while the forty orders are entered one after the other, 39 of 47 seconds, and more on a busy machine.
 
   it('EX-02-80 Withdraw and Order at the same moment', async () => {
     const ends = new Set<string>();
@@ -72,7 +72,7 @@ describe('Purchase requests with several people at once', () => {
       const item = await newItem();
       const { id, lines } = await room.requested([[item, 10]], askers[0]);
       const [withdrawn, ordered] = await allAtOnce([askers[0], buyers[0]], async (user, i) => {
-        await after(i ? (round % 4) * 10 : Math.floor(round / 4) * 10);
+        await after(i ? (round % 4) * 10 : Math.floor(round / 4) * 60);
         return i ? room.order(lines, 'MILL', user) : room.ask('withdraw', id, {}, user);
       });
       expect([withdrawn.ok, ordered.ok].sort()).toEqual([false, true]);

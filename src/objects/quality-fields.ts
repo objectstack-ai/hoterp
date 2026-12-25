@@ -97,5 +97,4 @@ export const holdOfLine = {
   readonly: true,
   deleteBehavior: 'restrict' as const,
   visibleWhen: P`has(record.hold) && record.hold != null`,
-  relatedListTitle: 'Lines That Take Them',
 };

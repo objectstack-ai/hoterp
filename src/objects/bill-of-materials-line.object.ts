@@ -19,18 +19,6 @@ export const BillOfMaterialsLine = ObjectSchema.create({
       reference: 'erp_bill_of_materials',
       required: true,
       deleteBehavior: 'cascade',
-      inlineEdit: 'grid',
-      inlineTitle: 'Materials',
-      inlineColumns: [
-        { name: 'item', width: 160 },
-        { name: 'quantity', width: 90 },
-        { name: 'unit', width: 110 },
-        { name: 'waste_percent', width: 90 },
-        { name: 'how_taken', width: 140 },
-        { name: 'operation', width: 160 },
-      ],
-      relatedListTitle: 'Materials',
-      relatedListColumns: ['line_number', 'item', 'quantity', 'waste_percent', 'how_taken', 'operation'],
     },
     line_number: { type: 'number', label: 'Line', scale: 0, readonly: true },
     item: {
@@ -42,8 +30,6 @@ export const BillOfMaterialsLine = ObjectSchema.create({
       descriptionField: 'code',
       lookupFilters: [{ field: 'active', operator: 'eq', value: true }],
       lookupAutofill: [{ target: 'unit', source: 'base_unit', overwrite: true }],
-      relatedListTitle: 'Used In',
-      relatedListColumns: ['bill', 'quantity', 'how_taken'],
     },
     item_code: { type: 'formula', label: 'Item Code', returnType: 'text', expression: F`record.item.code` },
     quantity: {

@@ -14,7 +14,6 @@ export const HoldGoods = defineAction({
   order: 1,
   locations: ['record', 'record_row'],
   requiredPermissions: ['erp_hold_goods'],
-  visible: P`record.on_hand > 0`,
   description: 'Nobody can use them from now on until a quality manager has decided about them.',
   submitText: 'Hold',
   params: [

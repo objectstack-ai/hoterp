@@ -6,9 +6,9 @@ export const erp_bill_of_materials_line: ObjectTranslationData = {
   pluralLabel: '物料清单用料',
   description: '物料清单中的一种用料。',
   fields: {
-    bill: { label: '物料清单', inlineTitle: '用料', relatedListTitle: '用料' },
+    bill: { label: '物料清单' },
     line_number: { label: '行号' },
-    item: { label: '物料', relatedListTitle: '用于哪些产品' },
+    item: { label: '物料' },
     item_code: { label: '物料编码' },
     quantity: { label: '数量', help: '按物料清单的产出数量计算。' },
     unit: { label: '单位', help: '物料的基本单位或其他单位之一。' },

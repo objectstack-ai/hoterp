@@ -7,24 +7,24 @@ Beyond `SKILL.md` § Object Definition. Every key, `enable` flag
 ([_index.md](./_index.md)). The ones to get right:
 
 | Property | Default | Description |
-|:--|:--|:--|
+|:-|:-|:-|
 | `color` | `gray` | Tile colour behind the white `icon`: `gray` `blue` `teal` `green` `amber` `orange` `red` `pink` `purple` (no hex). Group the app's objects into a few business families, one name each, as the platform's own objects do: people `blue`, security `purple`, approvals and work `orange`, messaging `pink`, integrations `teal`, reference data and finance `green`, audit and settings `amber`. `red` only for an alert object; one nobody opens gets none |
 | `highlightFields` | derived | Ordered field keys used as a record's compact face: the columns a **related list** renders on the parent's detail page, and what a lookup picker shows. Declare it on the CHILD object (see [Relationships](../rules/relationships.md)) |
-| `nameField` | derived (e.g. `'name'`/`'title'`) | Record-title field: the stored field used as the record's display name. Use a single text/email field; a composite title to import, sort or search by is a stored computed field (a non-`formula` field with an `expression`); a text formula is display-only |
+| `nameField` | derived (e.g. `'name'`/`'title'`) | The stored field used as the record's display name. Use a single text/email field; a composite title to import, sort or search by is a stored computed field (a non-`formula` field with an `expression`); a text formula is display-only |
 | `ownership` | `'user'` | Whether `owner_id` exists at all, a different axis from `sharingModel` |
 
 ### Object Capabilities (`enable`)
 
 | Flag | Default | Purpose |
-|:--|:--|:--|
+|:-|:-|:-|
 | `fieldHistory` | on | A changed field's old → new values on the activity timeline, served per the reader's field read rule. `false`: off for the object. A field opts out with its own `fieldHistory: false`; a media or structured field (`json`, `address`, `code`…) shows values only with `true`, a credential never. `sys_audit_log` keeps its own grant |
 | `trackHistory` | `false` | Ledger view on the record page and the `history` API verb; not the values switch |
-| `apiMethods` | all | Whitelist over the six primitives (`get`, `list`, `create`, `update`, `delete`, `bulk`); derived verbs (search/export/upsert/…) follow automatically |
+| `apiMethods` | all | Whitelist over the six primitives (`get`, `list`, `create`, `update`, `delete`, `bulk`); derived verbs (search/export/upsert/…) follow automatically. Without `bulk`: no atomic parent-and-lines save, no related-tab Add ([Relationships](../rules/relationships.md)) |
 | `feeds` | `true` | Feed, comments, mentions; `false` hides the feed UI and rejects new comments |
 | `activities` | `true` | Activity timeline (`sys_activity` mirror of CRUD); `false` stops mirroring and hides the timeline |
 | `aiReadable` | — | Platform `sys_*` objects only; on an app object, `false` included, refused at parse |
 
-## Field Groups (MVP)
+## Field Groups
 
 - Declare groups on `ObjectSchema.fieldGroups` — **array order is the display order**.
 - A group lists its members, in display order, in its own `fields`. Absent,
@@ -35,6 +35,8 @@ Beyond `SKILL.md` § Object Definition. Every key, `enable` flag
   (`'none'` always open · `'expanded'` foldable, starts open ·
   `'collapsed'` starts closed). Forms keep it; the default record page
   lets readers fold any titled group.
+- `columns` (`1` | `2`) sets, at most, the group's record-page columns (forms
+  ignore it); refused beside `relatedList`.
 - Hide a whole group, header included, with `visibleWhen` (CEL over
   `record.*`; FALSE or a fault hides it) or `requiresFeature` (a deployment
   feature flag from `PUBLIC_AUTH_FEATURES` in `@objectstack/spec/kernel`; an
@@ -46,16 +48,16 @@ Beyond `SKILL.md` § Object Definition. Every key, `enable` flag
   `{ key: 'group_structure', label: 'Group Structure', requiresFeature: 'multiOrgEnabled' }`.
 
 <!-- os:check -->
-```typescript
+```ts
 import { ObjectSchema } from '@objectstack/spec/data';
 
-export default ObjectSchema.create({
+export const Account = ObjectSchema.create({
   name: 'account',
   label: 'Account',
   sharingModel: 'private',
 
   fieldGroups: [
-    { key: 'contact_info', label: 'Contact Information', icon: 'user', fields: ['name', 'email', 'phone'] },
+    { key: 'contact_info', label: 'Contact Information', icon: 'user', columns: 2, fields: ['name', 'email', 'phone'] },
     { key: 'billing', label: 'Billing', collapse: 'collapsed', fields: ['vat_id', 'billing_address'] },
     { key: 'system', label: 'System', fields: ['created_at', 'created_by'] },
   ],
@@ -75,10 +77,10 @@ export default ObjectSchema.create({
 ## Quick-Start Template
 
 <!-- os:check -->
-```typescript
+```ts
 import { ObjectSchema } from '@objectstack/spec/data';
 
-export default ObjectSchema.create({
+export const SupportCase = ObjectSchema.create({
   name: 'support_case',
   label: 'Support Case',
   pluralLabel: 'Support Cases',
@@ -89,24 +91,22 @@ export default ObjectSchema.create({
   highlightFields: ['subject', 'status', 'priority'],
   enable: {
     trackHistory: true,
-    feeds: true,
-    activities: true,
   },
   fields: {
     subject:     { type: 'text', required: true, maxLength: 255 },
     description: { type: 'richtext' },
     status:      { type: 'select', required: true, options: [
-      { label: 'New',       value: 'new', default: true },
-      { label: 'Open',      value: 'open' },
+      { label: 'New', value: 'new', default: true },
+      { label: 'Open', value: 'open' },
       { label: 'Escalated', value: 'escalated', color: '#e74c3c' },
-      { label: 'Resolved',  value: 'resolved',  color: '#2ecc71' },
-      { label: 'Closed',    value: 'closed' },
+      { label: 'Resolved', value: 'resolved', color: '#2ecc71' },
+      { label: 'Closed', value: 'closed' },
     ]},
     priority:    { type: 'select', options: [
-      { label: 'Low',    value: 'low' },
+      { label: 'Low', value: 'low' },
       { label: 'Medium', value: 'medium', default: true },
-      { label: 'High',   value: 'high',   color: '#e67e22' },
-      { label: 'Urgent', value: 'urgent',  color: '#e74c3c' },
+      { label: 'High', value: 'high', color: '#e67e22' },
+      { label: 'Urgent', value: 'urgent', color: '#e74c3c' },
     ]},
     account:     { type: 'lookup', reference: 'account', required: true },
     contact:     { type: 'lookup', reference: 'contact' },
@@ -131,13 +131,12 @@ export default ObjectSchema.create({
 });
 ```
 
-Declared `indexes` are a separate decision — see
-[Index Strategy](../rules/indexing.md).
+Declared `indexes`: [Index Strategy](../rules/indexing.md).
 
 ### Lifecycle Hooks
 
 <!-- os:check -->
-```typescript
+```ts
 import { defineHook } from '@objectstack/spec/data';
 
 export default defineHook({
@@ -154,46 +153,34 @@ export default defineHook({
 `body` is the metadata-native form: `source` is a function body run against
 `ctx` in an isolated VM (`capabilities` gates `ctx.api`, `ctx.log`, …), the
 shape AI/Studio-authored hooks and every build artifact carry. The inline
-`handler` function is deprecated. See [references/data-hooks.md](./data-hooks.md) for all 8
-lifecycle events, both registration forms, the **sandboxed `body` ctx + capability
-contract**, and the canonical patterns.
+`handler` function is deprecated. See [data-hooks.md](./data-hooks.md) for each
+lifecycle event, both registration forms, the **sandboxed `body` ctx + capability
+contract**, and canonical patterns.
 
 ## Metadata Protection (`protection`)
 
-Package authors can lock shipped metadata against edits / deletes.
-
-The `protection` block is **declared on the source schema** (`*.object.ts`,
-`*.app.ts`, `*.view.ts`, …) and stripped at load time — it never appears in
-the runtime envelope. The runtime instead populates `_lock`, `_lockReason`,
+The `protection` block is **declared on the source schema** and stripped at load time.
+The runtime instead populates `_lock`, `_lockReason`,
 `_lockDocsUrl`, `_lockSource`, and `_packageId`, which REST returns to Studio
 and the lock banner reads.
 
 ### Schema
 
-A type excerpt, so `check:skill-examples` skips it:
+`protection: { lock, reason, docsUrl? }`. `reason` is REQUIRED and shown in the
+Studio lock banner (1–500 chars). `docsUrl` renders as a "View docs" link in
+the banner. `lock` is one of:
 
-```ts
-protection?: {
-  /** Lock level — controls what Studio can do to this item. */
-  lock: 'none' | 'no-overlay' | 'no-delete' | 'full';
-  /** REQUIRED — reason shown in the Studio lock banner (1–500 chars). */
-  reason: string;
-  /** Optional doc URL — renders as a "View docs" link in the banner. */
-  docsUrl?: string;
-}
-```
-
-| `lock` | Edit | Delete | Typical use |
-|:---|:---:|:---:|:---|
-| `none` (default) | ✅ | ✅ | Normal authored metadata |
-| `no-overlay` | ❌ | ✅ | Platform-defined schema a deployment may drop (e.g. `sys_role`) |
-| `no-delete` | ✅ | ❌ | The object may be extended but must exist |
-| `full` | ❌ | ❌ | Core admin UI / platform identity (e.g. `sys_user`, `app/setup`) |
+| `lock` | Edit | Delete | Use |
+|:-|:-:|:-:|:-|
+| `none` (default) | ✅ | ✅ | Authored metadata |
+| `no-overlay` | ❌ | ✅ | Platform-defined schema a deployment may drop (`sys_role`) |
+| `no-delete` | ✅ | ❌ | Extendable, but must exist |
+| `full` | ❌ | ❌ | Core admin UI / platform identity (`sys_user`, `app/setup`) |
 
 ### Example
 
 <!-- os:check -->
-```typescript
+```ts
 import { ObjectSchema } from '@objectstack/spec/data';
 
 export const SysUserObject = ObjectSchema.create({
@@ -212,7 +199,7 @@ export const SysUserObject = ObjectSchema.create({
 The same block works on non-object metadata (apps, views, dashboards, flows,
 agents, tools, skills, reports, email-templates). Enforcement: `PUT`/`DELETE` on
 `/api/v1/meta/:type/:name` return `403 item_locked`, and an artifact lock
-overrides a package lock. Default to **no** `protection` block for
+overrides a package lock. The block is for a code package's source: leave it off
 tenant-authored metadata.
 
 ## Search Fields (`searchableFields`)
@@ -222,30 +209,31 @@ Leave it unset and search auto-defaults to the `nameField` plus the object's
 short-text and enum columns (`text` / `email` / `phone` / `url` / `autonumber` /
 `textarea` / `markdown` / `select`) plus every field marked `searchable: true`,
 of any type except `secret` / `password` / `vector` or a virtual `formula`. `searchable: false`, the
-default, never removes a field the type default scans; declare
-`searchableFields` to choose the set. Views may narrow it, never widen it.
+default, never removes a field the type default scans. Views may narrow it, never widen it.
 
 ### ⛔ Searching by a related record's title — mirror the value, always
 
-`$search` scans **the queried object's own columns**. A dotted path is never a
-search target: unlike `fields` / `sort` / `filters`, the search axis does not
-resolve traversal, and `project_id.name` in `searchableFields` (or in a
-`$searchFields` override) is **refused** (`os validate`
+`$search` scans **the queried object's own columns**: `project_id.name` in
+`searchableFields` (or in a `$searchFields` override) is **refused** (`os validate`
 `searchable-field-unknown`; a request, `400 INVALID_FIELD`).
 
 **The one prescription** (`SKILL.md` trap 2), for a task list searched by project name:
 
-```typescript
-{
+<!-- os:check -->
+```ts
+import { ObjectSchema } from '@objectstack/spec/data';
+
+export const Task = ObjectSchema.create({
   name: 'task',
+  sharingModel: 'private',
   enable: { searchable: true },
   fields: {
-    name:         { type: 'text', required: true },
-    project_id:   { type: 'lookup', reference: 'project' },
+    name: { type: 'text', required: true },
+    project_id: { type: 'lookup', reference: 'project' },
     project_name: { type: 'text', label: 'Project Name' },
   },
   searchableFields: ['name', 'project_name'],
-}
+});
 ```
 
 `?search=apollo` expands to `name $contains 'apollo' OR project_name $contains
@@ -259,7 +247,7 @@ a `formula` entry in any `searchableFields` is refused — `os validate`
 **Mirror maintenance is the trade-off.** Cover both paths: a `beforeInsert` / `beforeUpdate` hook on `task`
 stamps `project_name` from the incoming `project_id`'s parent; an `afterUpdate`
 hook on `project` re-stamps its tasks when it is renamed. Rows written past the hooks (bulk import, direct SQL) need a
-one-off backfill. See [Lifecycle Hooks](./data-hooks.md).
+one-off backfill.
 
 ## Object Extension Model
 
@@ -273,6 +261,11 @@ is not object-level `ownership` (`'user' | 'business_unit' | 'org' | 'none'`).
 `place: [{ field: 'tax_id', group: 'basic', after: 'industry' }, { list: 'acme_contract', after: 'crm_opportunity' }]`
 puts the extension's own fields, groups (`{ group: { key, label }, after }`) and child lists
 after (or `before`) a named item, where the target declares `fieldGroups` / `relatedLists`.
+A lookup to the target that the package adds to another package's object is its list too, as
+`child.field`: `{ list: 'crm_case.vendor', label: 'Vendor cases' }`. A target `relatedLists`
+entry of that exact name keeps its place and takes the placement's `label` / `columns` it omits.
+`os validate` / `os build` accept a child list on another app package's object only in one
+artifact (`composeStacks`, `manifest: 'preserve'`), not through `dependencies`.
 
 **A `fieldPatches` patch** (`SKILL.md` trap 3) carries display keys only:
 `label`, `description`, `inlineHelpText`,
@@ -291,9 +284,8 @@ serves the patch text.
 **An object an installed package ships** is extended from the
 base's paired `.custom` package (`hotcrm.custom`; **objectstack-platform**
 § Customizing an installed package), never replaced: it takes no `overrides`
-declaration. Every field the pair adds ends in `__c` (`region__c`). The suffix is
-reserved to the pair, so a `__c` field in any other package, or an unsuffixed
-field in a `.custom` extension, is refused at save, publish and install and by
+declaration. Every field the pair adds ends in `__c` (`region__c`). A `__c` field in
+any other package, or an unsuffixed field in a `.custom` extension, is refused at save, publish and install and by
 `os validate` / `os build`.
 Only the pair's extension also writes `fieldGroups`, `relatedLists` and `actionLayout`
 (**objectstack-ui**), shaped as on an object. A written key replaces that arrangement
@@ -303,3 +295,17 @@ field shows after the last group, an unnamed tab after the listed ones, and
 refused at those doors: use `place`, or for an action its own `locations` and `order`.
 Studio's **Add field** on a base object writes the same extension, as an
 `object_extension` item of the pair.
+Only code extends `sys_user` and `sys_organization`, no other kernel object: optional fields.
+Organizations share a user's value; the user can edit it unless field permissions lock it.
+
+<!-- os:check -->
+```ts
+import { defineObjectExtension } from '@objectstack/spec';
+defineObjectExtension({ extend: 'sys_user', fields: { badge: { type: 'text' } } });
+```
+
+**A shared list (`picklist`) an installed package ships** gains values as a
+`picklist_extension` item of the pair, stored under the list's name:
+`{ extend: 'industry', options: [{ label: 'Aerospace', value: 'aerospace__c' }] }`.
+It only adds, and every value (not its label) ends in `__c`: `aerospace` is refused
+`400 VALIDATION_ERROR` at `options.0.value`. Studio's **Add option** writes the same item.

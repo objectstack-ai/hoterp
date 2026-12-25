@@ -31,7 +31,25 @@ export const Inspection = ObjectSchema.create({
       label: 'Inspection',
       fields: ['inspection_number', 'status', 'kind', 'item', 'quantity', 'warehouse', 'batch', 'plan', 'look_at_quantity', 'where_they_stand', 'inspector', 'note'],
     },
-    { key: 'checks', label: 'Checks', relatedList: 'erp_inspection_check' },
+    {
+      key: 'checks',
+      label: 'Checks',
+      relatedList: 'erp_inspection_check',
+      tableColumns: ['line_number', 'what', 'piece', 'value', 'result', 'lowest', 'highest', 'unit', 'device_needed', 'device', 'note'],
+      // What, value and result are on a phone together. ⛔ No picture: what is typed while one is sent is lost in this table, so it is taken on the page of the row
+      // (docs/stages/06-quality/trials.md).
+      formColumns: [
+        { name: 'what', width: 150 },
+        { name: 'value', width: 90 },
+        { name: 'result', width: 120 },
+        { name: 'piece', width: 70 },
+        { name: 'lowest', width: 90 },
+        { name: 'highest', width: 90 },
+        { name: 'unit', width: 80 },
+        { name: 'device', width: 150, autofill: false },
+        { name: 'note', width: 180 },
+      ],
+    },
     { key: 'result', label: 'Result', fields: ['accepted_quantity', 'rejected_quantity', 'not_ok_quantity', 'started_at', 'finished_at'] },
     { key: 'origin', label: 'Origin', fields: ['source_document_number', 'source_line_number', 'source_line', 'source_reversed', 'hold', 'supplier', 'customer', 'work_order', 'operation'] },
   ],
@@ -68,7 +86,7 @@ export const Inspection = ObjectSchema.create({
     ...madeAt,
     ...source,
     // The hold that sent the goods back to be inspected again (rule 213). Such an inspection does not count for the supplier (rule 219).
-    hold: { type: 'lookup', label: 'Inspected Again From', reference: 'erp_hold', readonly: true, deleteBehavior: 'restrict', relatedListTitle: 'Second Inspections' },
+    hold: { type: 'lookup', label: 'Inspected Again From', reference: 'erp_hold', readonly: true, deleteBehavior: 'restrict' },
     plan: { ...activePlan, label: 'Plan', required: true, readonly: true },
     look_at_quantity: goodsQuantity('To Look At', 'How much to take out and look at. It decides nothing.'),
     where_they_stand: whereTheyStand,
@@ -82,6 +100,17 @@ export const Inspection = ObjectSchema.create({
     source_reversed: { type: 'boolean', label: 'Source Reversed', readonly: true, defaultValue: false, inlineHelpText: 'The document the goods came with was reversed, so this does not count for the supplier.' },
     note: { type: 'textarea', label: 'Note', maxLength: 5000 },
   },
+  // Also for an action: whatever starts, finishes or cancels one, what is done or cancelled stays so.
+  validations: [
+    {
+      name: 'erp_status_of_inspection',
+      type: 'state_machine',
+      field: 'status',
+      events: ['update'],
+      transitions: { open: ['in_progress', 'done', 'cancelled'], in_progress: ['open', 'done', 'cancelled'], done: [], cancelled: [] },
+      message: '{{ record.inspection_number }} is done or cancelled, and stays so.',
+    },
+  ],
   indexes: [
     { fields: ['status', 'inspection_number'] }, // To Inspect
     { fields: ['item', 'warehouse', 'status'] }, // who waits for these goods (rule 204)

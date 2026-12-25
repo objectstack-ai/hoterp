@@ -27,19 +27,6 @@ export const MaterialIssueLine = ObjectSchema.create({
       reference: 'erp_material_issue',
       required: true,
       deleteBehavior: 'cascade',
-      inlineEdit: 'grid',
-      inlineTitle: 'Lines',
-      // In the order of the work, and narrow enough that barcode, item and quantity are on a phone together.
-      inlineColumns: [
-        { name: 'scanned_barcode', width: 120 },
-        { name: 'item', width: 140 },
-        { name: 'quantity', width: 90 },
-        { name: 'unit', width: 110 },
-        { name: 'batch', width: 140 },
-        { name: 'material', width: 160 },
-      ],
-      relatedListTitle: 'Lines',
-      relatedListColumns: ['line_number', 'item', 'batch', 'quantity', 'base_quantity', 'material'],
     },
     line_number: { type: 'number', label: 'Line', scale: 0, readonly: true },
     // The line hook looks the barcode up, fills in the item and its unit, and empties this field. ⛔ Not called `barcode`: the grid copies what the chosen
@@ -57,8 +44,6 @@ export const MaterialIssueLine = ObjectSchema.create({
       deleteBehavior: 'restrict',
       descriptionField: 'still_needed_quantity',
       lookupAutofill: [{ target: 'item', source: 'item', overwrite: true }, { target: 'unit', source: 'base_unit', overwrite: true }],
-      relatedListTitle: 'Issues and Returns',
-      relatedListColumns: ['material_issue', 'batch', 'quantity', 'base_quantity'],
       inlineHelpText: 'Left empty, posting finds the material of the order with this item. An item that nobody planned is added to the order.',
     },
     item: {

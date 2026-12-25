@@ -124,7 +124,6 @@ export const InspectGoods = defineAction({
   order: 2,
   locations: ['record', 'record_row'],
   requiredPermissions: ['erp_inspect_goods'],
-  visible: P`record.on_hand > 0`,
   description: 'Nobody can use these goods from now on until somebody has inspected them.',
   submitText: 'Inspect',
   params: [

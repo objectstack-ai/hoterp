@@ -6,10 +6,11 @@ import { CHANGES, changed, MORE_REFUSALS, PROBES } from './probes';
 export default defineStack({
   ...hoterp,
   objects: hoterp.objects?.map(({ actions: _, ...object }) => {
-    if (object.name !== 'erp_inspection_check') return object;
-    // The app leaves the picture out of this table, for what screens.spec.ts shows.
-    const { inspection } = object.fields;
-    return { ...object, fields: { ...object.fields, inspection: { ...inspection, inlineColumns: [...inspection.inlineColumns!, { name: 'picture', width: 120 }] } } };
+    if (object.name !== 'erp_inspection') return object;
+    // The app leaves the picture out of the table of checks, for what screens.spec.ts shows.
+    const withPicture = (group: NonNullable<typeof object.fieldGroups>[number]) =>
+      group.key === 'checks' && 'formColumns' in group ? { ...group, formColumns: [...group.formColumns!, { name: 'picture', width: 120 }] } : group;
+    return { ...object, fieldGroups: object.fieldGroups!.map(withPicture) };
   }),
   actions: [
     ...hoterp.actions!.map((action) =>

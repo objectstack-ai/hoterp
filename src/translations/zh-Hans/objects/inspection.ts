@@ -15,7 +15,7 @@ export const erp_inspection: ObjectTranslationData = {
     quantity: { label: '数量' },
     customer: { label: '客户' },
     ...source,
-    hold: { label: '重新检验自', relatedListTitle: '重新检验' },
+    hold: { label: '重新检验自' },
     plan: { label: '检验方案' },
     look_at_quantity: { label: '抽检数量', help: '需要取出查看多少，不决定任何结果。' },
     where_they_stand,
@@ -71,11 +71,12 @@ export const erp_inspection: ObjectTranslationData = {
     },
     erp_print_inspection: { label: '打印检验单', description: '空白的，供在纸上填写；或带有检验结果。' },
   },
+  _validations: { erp_status_of_inspection: { message: '{{ record.inspection_number }} 已完成或已取消，状态不能再改。' } },
   _views: {
     default: { label: '全部检验单' },
     to_inspect: { label: '待检验', bulkActions: { erp_accept_inspections: { label: '验收' } } },
   },
-  _sections: { inspection: { label: '检验单' }, result: { label: '结果' }, origin: { label: '来源' } },
+  _sections: { inspection: { label: '检验单' }, checks: { label: '检验项目' }, result: { label: '结果' }, origin: { label: '来源' } },
 };
 
 /** The button of an inspection that stands on what is on hand. */

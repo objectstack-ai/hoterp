@@ -133,8 +133,8 @@ Then, before anything is posted:
 3. **Bring in your colleagues.** Under **Users & Organization › Users** press **Create User** for each of them. Leave
    the password empty: HotERP then makes one and shows it once. Then give them their positions, such as *Stock Clerk*, under **Position
    Holders** as above.
-4. **Set the time zone** of your company in **Setup**, under **Company Settings › Language & Region**. Leave the environment variable
-   `OS_LOCALIZATION_TIMEZONE` unset: HotERP does not read it, and while it is set, that page does not let you choose a zone.
+4. **Set the time zone** of your company in **Setup**, under **Company Settings › Language & Region**. While the environment
+   variable `OS_LOCALIZATION_TIMEZONE` is set on the server, it is used instead, and that page does not let you choose a zone.
 5. **Bring your stock.** [Leaving Your Spreadsheet](src/docs/erp_stock_start.md) leads you from your lists to the first ordinary day.
 
 ## Work with your AI agent
@@ -188,7 +188,7 @@ docs/stages/       the design and the worked examples of each stage
 ```
 
 ```bash
-pnpm verify            # validate, lint, types, build, tests: run it before a pull request
+pnpm verify            # validate, lint, types, build, record access, tests: run it before a pull request
 pnpm test:postgres     # many people at once, on PostgreSQL
 pnpm test:browser      # walks through the screens
 ```

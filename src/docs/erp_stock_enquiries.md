@@ -64,9 +64,8 @@ The report opens with what is on hand now. To see the end of another day:
 
 ⚠️ Enter both. With the second date alone the report still shows today's stock, and does not say so.
 
-- It lists items by their code, with the warehouse and the unit. Units appear as their international code: `H87` is a piece, `KGM` a
-  kilogram, `LTR` a litre.
-- An item that was in stock before and used up on that day is listed with 0. An item that had not moved yet is not listed.
+- It lists items by their code, with the warehouse and the unit.
+- An item that was used up on that day, or had not moved yet, is not listed.
 - A movement that is entered late counts from its **Date**. So the stock of a past day can still change, until a stock manager
   [closes the period](./erp_stock_movements.md).
 - Stock managers can save it as a spreadsheet with **Export**.
@@ -80,4 +79,3 @@ Press **Print** there, and choose the printer or save it as a PDF. Every page ha
   nothing has moved yet, **Reversed Receipt** when it was taken back, and **Reversal of a Receipt** on the slip of the reversal, which
   names the movement it reverses. The slip of a draft can serve as a picking list.
 - Unit costs are never on a slip, whoever prints it.
-- Units appear as their international code here too, and a box is `XBX`.

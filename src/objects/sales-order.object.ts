@@ -22,13 +22,30 @@ export const SalesOrder = ObjectSchema.create({
   highlightFields: ['order_number', 'customer', 'status', 'order_date', 'total', 'revision'],
   searchableFields: ['order_number', 'customer_order_number', 'note'],
   enable: { files: true, clone: false }, // our own Copy brings the lines along
+  relatedLists: [{ list: 'erp_sales_order_line', label: 'Lines', columns: ['line_number', 'item', 'quantity', 'open_quantity', 'reserved_quantity', 'promised_on', 'price', 'amount'] }, '*'],
   fieldGroups: [
     {
       key: 'order',
       label: 'Order',
       fields: ['order_number', 'revision', 'status', 'delivered', 'customer', 'customer_order_number', 'order_date', 'currency', 'warehouse', 'reserve_stock', 'total'],
     },
-    { key: 'lines', label: 'Lines', relatedList: 'erp_sales_order_line' },
+    {
+      key: 'lines',
+      label: 'Lines',
+      relatedList: 'erp_sales_order_line',
+      formColumns: [
+        { name: 'item', width: 140, autofill: false },
+        { name: 'quantity', width: 90 },
+        { name: 'unit', width: 110 },
+        { name: 'price', width: 100 },
+        { name: 'discount', width: 90 },
+        { name: 'delivered_quantity', width: 110 },
+        { name: 'wanted_on', width: 130 },
+        { name: 'promised_on', width: 130 },
+        { name: 'warehouse', width: 140 },
+        { name: 'description', width: 200 },
+      ],
+    },
     { key: 'delivery', label: 'Delivery', fields: ['customer_address', 'delivery_address', 'note', 'first_confirmed_at'] },
   ],
   fields: {
