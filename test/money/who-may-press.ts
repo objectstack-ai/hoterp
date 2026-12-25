@@ -9,7 +9,7 @@ const MANAGER: Role[] = ['accountsManager'];
  */
 export const PRESSED: Record<string, { on: string; status?: 'draft' | 'posted' | 'confirmed'; may: Role[] }> = {
   // Card 2
-  erp_print_deposit_request: { on: 'erp_sales_order', status: 'confirmed', may: ['sales', 'purchasing', 'clerk', 'manager', ...ACCOUNTS] }, // whoever reads the order
+  erp_print_deposit_request: { on: 'erp_sales_order', status: 'confirmed', may: ['sales', ...ACCOUNTS] }, // whoever sees the prices of the order
   // Card 3
   erp_bill_sales_orders: { on: 'erp_sales_order', status: 'confirmed', may: ACCOUNTS },
   erp_bill_sales_lines: { on: 'erp_sales_order_line', status: 'confirmed', may: ACCOUNTS },

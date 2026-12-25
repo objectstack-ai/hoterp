@@ -12,6 +12,7 @@ export const PrintDepositRequest = defineAction({
   order: 21,
   locations: ['record'],
   visible: P`record.status == 'confirmed' && has(record.deposit_percent) && record.deposit_percent != null && record.deposit_percent > 0`,
+  requiredPermissions: ['erp_see_sales_prices'],
   description: 'Asks the customer for the deposit. Printing it owes nothing.',
-  ...notBuiltYet([]),
+  ...notBuiltYet(['erp_see_sales_prices']),
 });
