@@ -1,4 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
+import { press } from './press';
 
 /** The lines of a document that are being entered: each has a field for a barcode, also on a phone. */
 export const linesIn = (scope: Locator) => scope.getByRole('row').filter({ has: scope.page().getByRole('textbox', { name: 'Barcode' }) });
@@ -23,16 +24,9 @@ export const chooseUnit = async (line: Locator, name: string) => {
 
 /** Presses Edit on the page of a document with lines and answers the window with its form. On a phone Edit is in the menu with the three dots. */
 export const openForm = async (page: Page, { isMobile = false }: { isMobile?: boolean }) => {
-  const edit = page.getByRole(isMobile ? 'menuitem' : 'button', { name: 'Edit', exact: true });
   const form = page.getByRole('dialog', { name: /^Edit / });
-  if (isMobile) {
-    // What the page still loads closes the menu again when it arrives. Then it is opened once more, as a person does.
-    const menu = page.getByRole('button', { name: 'More actions' }).first();
-    await expect(async () => {
-      if (!(await edit.isVisible())) await menu.click({ timeout: 2_000 });
-      await edit.click({ timeout: 2_000 });
-    }).toPass({ timeout: 30_000 });
-  } else await edit.click();
+  if (isMobile) await press(page, 'Edit');
+  else await page.getByRole('button', { name: 'Edit', exact: true }).click();
   await expect(form.locator('form').first()).toBeVisible({ timeout: 30_000 }); // until then the window says "Loading form…"
   return form;
 };
