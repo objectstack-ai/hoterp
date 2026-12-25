@@ -60,7 +60,12 @@ const written = async ({ rows, codeOf }: Room, names: Names): Promise<Plan> => {
   };
 };
 
-/** The lists of the plan in the app are what the second calculation works out for these books (test/oracle/README.md). */
+/**
+ * The lists of the plan in the app are what the second calculation works out for these books (test/oracle/README.md).
+ *
+ * Not compared: the quantity and the day of each need in *What It Is For*, which installed-examples.test.ts holds to numbers worked out by hand; the supplier of a suggestion; items whose cover is 0;
+ * and where work orders need each other in a ring, who is late, what is for the minimum only and which messages are about days (`inRings` in second-calculation.ts).
+ */
 export const expectSamePlan = async (room: Room, books: PlanBooks, names: Names = { line: (id) => id, order: (id) => id }) => {
   const materials = new Map(books.workOrders.flatMap(({ order, materials: list }) => list.map(({ line }) => [`"${order}/${line}"`, `"${order}"`])));
   /** The app names the work order of a material, and the second calculation the material. */

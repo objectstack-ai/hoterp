@@ -38,6 +38,12 @@ describe('Working out the plan', () => {
     expect(plan.suggested).toEqual(FIRST);
     expect([plan.messages, plan.late, plan.problems]).toEqual([[], [], []]);
     expect(plan.cover).toEqual({ DESK: 0, TOP: 0, LEG: 36, SCREW: 163, GLUE: 2.2, BOARD: 3 });
+    // What each of them brings to whom: of 30 desks 4 are there, of 26 tops 10, of 104 legs 40, of 437 screws 400 beside the minimum of 100, of 1.3 glue 1, and of 32 boards 15.
+    const [{ order_number }] = await app.rows('erp_sales_order');
+    expect(Object.fromEntries((plan.rows as Record<string, any>[]).map(({ item_code, what_for }) => [item_code, what_for]))).toEqual({
+      BOARD: `Suggested TOP: 17 on ${T(15)}`, DESK: `${order_number} · 1: 26 on ${T(20)}`, GLUE: `Suggested DESK: 0.300 on ${T(18)}`, LEG: `Suggested DESK: 64 on ${T(18)}`,
+      SCREW: `Suggested DESK: 37 on ${T(18)}`, TOP: `Suggested DESK: 16 on ${T(18)}`,
+    });
 
     const again = await app.plans();
     expect(again.rows).toEqual(plan.rows);

@@ -226,6 +226,19 @@ describe('A planning run', () => {
     expect(await again()).toEqual({ id, about: 'PIN SHOP', seen: false });
   });
 
+  it('tells whoever presses Seen while a run writes to try again', async () => {
+    await orderroom(room).draftOrder('purchase', { with: 'MILL', lines: [{ item: 'NUT', quantity: 1 }] });
+    await room.calculate();
+    await room.work('about_orders');
+    const [{ id }] = await room.rows('erp_plan_message');
+    const see = () => room.pressTicked('erp_plan_message', 'erp_see_plan_messages', [id], 'purchasing');
+    const plan = (await room.rows('erp_plan'))[0].id;
+    await room.write('erp_plan', plan, { writing_run: (await room.lastRun()).id, writing_attempt: 1 });
+    expect(await see()).toMatchObject({ ok: false, code: 'PLAN_IS_BEING_WRITTEN' });
+    await room.write('erp_plan', plan, { writing_run: null, writing_attempt: null });
+    expect(await see()).toMatchObject({ ok: true });
+  });
+
   it('says why nothing can be planned, and is not tried again', async () => {
     await room.settings({ main_warehouse: null });
     await room.calculate();
