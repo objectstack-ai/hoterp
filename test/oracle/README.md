@@ -47,7 +47,8 @@ the design says who is right, and where the design is silent, the question goes 
 
 `examples.test.ts`, `examples-02.test.ts` and `examples-04.test.ts` hold the model to the worked examples of the stages,
 `rules.test.ts`, `rules-02.test.ts` and `rules-04.test.ts` to points of the rules that no example reaches. `bench.ts` and
-`making-bench.ts` are what the tests of a stage share. Of stage 4 the examples that name no part are here. The examples of
+`making-bench.ts` are what the tests of a stage share. Of stage 4 the examples that name no part are here,
+and those of part 4B about reserving for a work order in `examples-04-orders.test.ts`, with `rules-04-orders.test.ts`. The examples of
 stage 2 about screens, notices, imports, paper and speed are not here; `requests.test.ts` has those about requests, and points of their rules. `examples-03.test.ts` holds it to the examples of stage 3 that need no cost, `rules-03.test.ts` to
 points of its rules; `money-bench.ts` is what these two share. `examples-03-cost.test.ts`, `rules-03-cost.test.ts` and
 `cost-bench.ts` are the same for costs, `examples-06-quality.test.ts`, `rules-06-quality.test.ts` and `quality-bench.ts` for inspection.
@@ -228,7 +229,18 @@ expect(brokenInMaking(books)).toEqual([]);                // after every step; t
 `making-holds.ts` sees the sums of rules 107 to 118 on orders, not the batches chosen, the dates, the warnings or the trail. Those
 rest on the examples and `rules-04.test.ts`: compare them with the model's.
 
-It leaves out parts 4B and 4C, notices, what a work center costs (only that the bill and the order name one), customers and suppliers
+**Reservations for work orders** (part 4B, rules 124 to 126) are there once asked for: `createModel({ workOrderReservations: true })` has them
+from the beginning, `model.making.install()` brings them to a company that has worked with part 4A, and `story({ …, making: true,
+workOrderReservations: true })` tells of them. Without that the model and a story are the same as before.
+
+- An order then has `reserve` (*when released* or *by hand*) and `for`, and each material `reserved`. `for` is `{ order, line }` for a sales
+  order line and `{ order, line, isMaterial: true }` for a material of a work order; purchase order and request lines take the same.
+- The new steps are `reserve for work order` and `free materials`. *Share out* serves sales order lines and materials in one queue.
+- `brokenInMaking` checks `reserved` and `for` where the books have them, and `takenFromReserved` holds for materials too, so give `Books`
+  the free stock of every material's item and warehouse. Who gets how much is not in the checks: compare it with the model's.
+- `available` counts what materials have reserved. *Projected* does not count work orders yet.
+
+It leaves out *Projected* with work orders and *Make* (rules 127 and 128), part 4C, notices, what a work center costs (only that the bill and the order name one), customers and suppliers
 in the trail, printing, and whose draft it is.
 
 ## Checking the plan
@@ -243,8 +255,8 @@ expect(brokenInPlan(books, plan)).toEqual([]);            // it can be given the
   reservations, minimums, missing and past dates. Create the same records in the app, run the job and compare.
 - With `circles` the mark *for the minimum only* can depend on the order in which items are planned: leave it out of a comparison there.
 - `PlanBooks` takes quantities in base units, as rules 254 and 255 say them for each state: *open* on a live order, the base quantity on
-  one that was never confirmed. Requests, links and reservations of materials are plain fields there, so a test can fill them in although
-  the rest of the model has no requests (part 2B) and no reservations for work orders (part 4B).
+  one that was never confirmed. Requests, links and reservations of materials are plain fields there, so a test can fill them in
+  without the parts of the model that have them (2B and 4B).
 - `accepted(books, suggestion, days)` gives the books after a suggestion was accepted: rule 265 is `workOut` before and after.
 - A suggestion is known by item, place, kind, quantity and days. `for` names all its needs, the app shows five. `waitsFor` lists the first
   five items it waits for, by code; `lateBy` is then `null`. `openedByMinimum` is the field *opened by the minimum*.
@@ -253,9 +265,10 @@ expect(brokenInPlan(books, plan)).toEqual([]);            // it can be given the
   has passed counts as today and so changes every night. `null` stands for a document without a date.
 - `model.planning.run()` presses *Calculate* and does the job. `begin`, `readAndCalculate`, `take` and `write` are its steps, for what
   happens beside them, and `fail` ends one with an error; `accept('order' | 'request' | 'make', ids, as)` names what it left alone and why.
-- `saveRequest`, `submitRequest`, `closeRequest`, `ordersFrom` and `madeFor` are only as much of requests and links as the plan reads.
+- `saveRequest`, `submitRequest`, `closeRequest`, `ordersFrom` and `madeFor` are only as much of requests and links as the plan reads. What a work
+  order is made for with part 4B, and what its materials have reserved, the plan reads from the order.
 
-It leaves out the table *Plan* on the item page, notices, and what rule 126 reserves for a work order.
+It leaves out the table *Plan* on the item page and notices.
 
 ## Checking work done outside
 

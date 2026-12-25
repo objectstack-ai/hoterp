@@ -12,7 +12,7 @@ const SEEDS = Array.from({ length: 40 }, (_, i) => i + 1);
 function retell(options: Omit<StoryOptions, 'today'>, look: (model: Model, step: AnyStep, answer: Answer) => void = () => {}) {
   const steps = story({ today: TODAY, making: true, ...options });
   const moments: number[] = [];
-  const places = world(TODAY, options.trade !== undefined, true);
+  const places = world(TODAY, options.trade !== undefined, true, false, Boolean(options.quality));
   let moment = Date.parse(TODAY);
   const model = createModel({ now: () => moment, workOrderReservations: options.workOrderReservations });
   settle(model, places);
@@ -65,12 +65,14 @@ describe('random stories with work orders', () => {
   it.each([false, true].flatMap((trade) => SEEDS.slice(0, 12).map((seed) => [seed, trade] as const)))('seed %i with reservations for work orders, and with sales orders %s: rules 42 and 124 to 126', (seed, trade) => {
     let books: Books = { orders: [], documents: [], items: [], free: [] };
     let before = '';
-    retell({ seed, trade: trade || undefined, workOrderReservations: true, length: 300 }, (model, step, answer) => {
+    // Some with inspection, where goods that wait and pieces that are held come in later.
+    retell({ seed, trade: trade || undefined, quality: seed % 3 === 0, workOrderReservations: true, length: 300 }, (model, step, answer) => {
       const [after, making] = [booksOf(model), makingBooksOf(model)];
       if (!answer.ok && before) expect(state(model), JSON.stringify(step)).toBe(before);
       before = state(model);
       expect([...broken(after), ...brokenInMaking(making)], JSON.stringify(step)).toEqual([]);
-      const mayTake = step.do === 'post count' || step.do === 'next day' || step.do === 'correct batch' || (step.do === 'post' && model.movement(step.movement).reason === 'scrap');
+      const mayTake = ['post count', 'next day', 'correct batch', 'hold goods', 'inspect goods', 'block batch'].includes(step.do) ||
+        (step.do === 'post' && model.movement(step.movement).reason === 'scrap');
       if (!mayTake) expect(takenFromReserved(books, after), JSON.stringify(step)).toEqual([]);
       if (step.do === 'share out') {
         const waiting = model.making.orders().map(model.making.order).filter(({ status, reserve }) => status === 'released' && reserve === 'when released')
