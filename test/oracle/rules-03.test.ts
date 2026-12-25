@@ -57,6 +57,35 @@ describe('rule 51: Bill', () => {
       expect(model.money.postBill(id)).toEqual(OK);
       expect(figuresOf(id)).toMatchObject({ net: '400' });
     });
+    it.each<[string, Parameters<typeof setLine>[2], ReturnType<typeof amountsOf>[number]]>([
+      ['another price', { price: 30 }, ['10', '30', '300']], ['another discount', { discount: 10 }, ['10', '40', '360']],
+      ['another unit', { unit: 'piece', quantity: 2000, price: 0.25 }, ['2000', '0.25', '500']],
+      // Ten of the boxes were delivered.
+      ['more', { quantity: 12 }, ['10', '40', '400']], ['more, at another price', { quantity: 12, price: 30, discount: 10 }, ['10', '30', '270']],
+    ])('confirmed again before it is closed, the new values count: %s', (_, patch, amounts) => {
+      const [id] = pressBill('A');
+      reopen('A');
+      expect(setLine('A', 1, patch)).toEqual(OK);
+      confirm('A');
+      expect(model.closeOrder('A')).toEqual(OK);
+      const isOld = amounts[2] !== '400';
+      expect(model.money.postBill(id)).toEqual(isOld ? refusedBy(52) : OK);
+      if (isOld) {
+        expect(model.money.deleteBill(id)).toEqual(OK);
+        billed('A');
+      }
+      expect(model.money.bills().map(amountsOf)).toEqual([[amounts]]);
+    });
+    it('the tax rate alone', () => {
+      const rate = taxRate(10);
+      const [id] = pressBill('A');
+      reopen('A');
+      expect(setLine('A', 1, { taxRate: rate })).toEqual(OK);
+      expect(model.closeOrder('A')).toEqual(OK);
+      expect(model.money.exposure('NORTH')).toBe('400');
+      expect(model.money.postBill(id)).toEqual(OK);
+      expect(figuresOf(id)).toMatchObject({ net: '400', tax: [], total: '400' });
+    });
     it('the tax rate too, and all of it counts from the next Confirm on', () => {
       const rate = taxRate(10);
       reopen('A');
