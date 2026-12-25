@@ -104,11 +104,12 @@ export const billActs: Acts = {
         ...(side === 'purchase' && credits ? { for_goods_sent_back: forGoodsSentBack ?? false } : {}),
       },
     })));
+    // Post asks for the number of an opening (rule 60). The second calculation does so since #361, and until then an opening without one has the name that it has in the story.
     const head = {
       kind: bill.kind.replace(' ', '_'), [party]: room.idOf(bill.partner), bill_date: bill.date, ...(bill.currency ? { currency: bill.currency } : {}),
       ...(bill.terms === undefined ? {} : { payment_terms: named(bill.terms) }), ...(bill.due ? { due_date: bill.due } : {}), ...(bill.useDeposits === undefined ? {} : { use_deposits: bill.useDeposits }),
       ...(bill.amount === undefined ? {} : { opening_amount: Number(bill.amount), ...(side === 'sales' ? { reference: bill.id } : {}) }), ...(bill.kind === 'settled outside' ? { note: 'Billed in the old system.' } : {}),
-      ...(side === 'purchase' ? { supplier_bill_number: bill.number ?? null, total_on_paper: bill.paper === undefined ? null : Number(bill.paper) } : {}),
+      ...(side === 'purchase' ? { supplier_bill_number: bill.number ?? (bill.kind === 'opening' ? bill.id : null), total_on_paper: bill.paper === undefined ? null : Number(bill.paper) } : {}),
     };
     const taxes = (id: string) => (side === 'purchase' ? typeTaxes(id, bill.taxes ?? {}, by, stage) : undefined);
     if (old) {
@@ -231,7 +232,7 @@ const sameBills = async (side: Side, stage: Stage, model: Model) => {
     inApp.push({
       name, kind: bill.kind.replace('_', ' '), status: bill.status, partner: room.codeOf(bill[party]), date: day(bill.bill_date), currency: bill.currency, terms: room.codeOf(bill.payment_terms), due: day(bill.due_date),
       reverses: bill.reverses ? nameOf.get(bill.reverses) : null, ...(posted ? { net: Number(bill.net), total: Number(bill.total), company: number(bill.company_amount) } : {}),
-      ...(ofPaper ? { theirs: bill.supplier_bill_number ?? null, paper: number(bill.total_on_paper), ...(posted ? {} : { accepted: bill.difference_accepted_by != null }) } : {}),
+      ...(ofPaper ? { theirs: bill.kind === 'opening' && bill.supplier_bill_number === name ? null : (bill.supplier_bill_number ?? null), paper: number(bill.total_on_paper), ...(posted ? {} : { accepted: bill.difference_accepted_by != null }) } : {}),
       taxes: posted && sorted((taxesOf.get(bill.id) ?? []).map(({ tax_rate, percentage, taxed_amount, tax }) => ({ rate: room.codeOf(tax_rate), percent: Number(percentage), taxed: Number(taxed_amount), tax: Number(tax) })), ({ rate }) => rate),
       lines: sorted((linesOf.get(bill.id) ?? []).map((line) => ({
         line: line.line_number, goods: goodsOf.get(line.order_line ?? line.movement_line) ?? null, category: room.codeOf(line.category), item: room.codeOf(line.item),

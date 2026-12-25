@@ -91,7 +91,7 @@ stock, purchases and sales behind it. Sign in as one of its people; the password
 | `marcus.reyes@example.com` | Stock clerk | Open **Movements** and post the transfer `SM-000045`: it is refused, because the chairs are not there yet. Post the receipt `SM-000044` first, then the transfer again |
 | `dana.whitfield@example.com` | Stock manager | Open **Counts**, enter what you counted, and post the count |
 | `owen.castellano@example.com` | Sales | Open **Sales Orders**, choose the list **Drafts**, tick them all and press **Confirm**. Then look under **To Deliver** what is late |
-| `greta.lindholm@example.com` | Purchasing | Confirm the draft `PO-000013`, then press **Receive** on it: the draft receipt waits for the stock clerk |
+| `greta.lindholm@example.com` | Purchasing | Confirm the draft `PO-000014`, then press **Receive** on it: the draft receipt waits for the stock clerk |
 | `priya.nair@example.com` | Master data keeper | Open **Items** and import some of your own |
 | `admin@objectos.ai` | Administrator of the server | Open **Setup** and give someone a position |
 

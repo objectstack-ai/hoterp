@@ -24,7 +24,7 @@ const LIBRARY = 'demo-work-order-library';
 /** The demo company has no money accounts until card 9 of stage 3. */
 let BANK: string;
 /** What the demo company has none of until card 9 of stage 3. ⛔ That card empties this list. */
-const NONE_YET = ['erp_purchase_bill', 'erp_customer_payment', 'erp_supplier_payment'];
+const NONE_YET = ['erp_customer_payment', 'erp_supplier_payment'];
 /** What each kind of document asks for, and who writes it. */
 const NEW = {
   erp_stock_movement: ['clerk', () => ({ movement_type: 'receipt', reason: 'purchase', movement_date: day(0), to_warehouse: room.idOf('WORKSHOP') })],
