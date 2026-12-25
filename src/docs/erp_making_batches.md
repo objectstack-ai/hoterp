@@ -1,7 +1,7 @@
 ---
 title: Where a Batch Went
 description: Which work orders used a batch, what they made, and what is in it.
-order: 6
+order: 7
 ---
 
 # Where a Batch Went
@@ -61,4 +61,4 @@ When one of the batches on the list is [blocked](./erp_quality_blocked_batches.m
 An item that is not kept in batches is listed, and leads nowhere: of 40 desks without batches nobody can say which one has this panel in it. If you must be able to answer
 that, tick **Kept in Batches** on the item before you use it.
 
-An AI agent can ask both questions for you, if you may ask them yourself. See [Working With an AI Assistant](./erp_stock_agents.md).
+An AI agent can ask both questions for you, if you may ask them yourself. See [Working With an AI Assistant](./erp_basics_agents.md).

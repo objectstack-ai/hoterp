@@ -1,7 +1,7 @@
 ---
 title: Reporting What Was Made
 description: Start, Stop and Report, scrap, and what happens when materials are missing.
-order: 4
+order: 5
 ---
 
 # Reporting What Was Made

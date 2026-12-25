@@ -1,7 +1,7 @@
 ---
 title: 采购申请
 description: 怎样向采购提出需要的东西，以及采购怎样订购。
-order: 5
+order: 8
 ---
 
 # 采购申请

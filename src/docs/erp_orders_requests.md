@@ -1,7 +1,7 @@
 ---
 title: Purchase Requests
 description: How to ask Purchasing for something, and how Purchasing orders it.
-order: 5
+order: 8
 ---
 
 # Purchase Requests

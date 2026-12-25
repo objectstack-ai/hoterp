@@ -156,7 +156,7 @@ export const MakeMissing = defineAction({
   visible: P`record.status == 'confirmed' || (record.status == 'draft' && record.first_confirmed_at != null)`,
   description: 'Makes a draft work order for each line that lacks something and has an active bill of materials.',
   ai: ai(
-    'Makes draft work orders for what a confirmed sales order lacks: one for each line whose item has an active bill of materials, for what neither stock, purchasing nor production covers yet. Nothing is made until a draft is released. The answer names the drafts it `made`, the `drafts` that already cover other lines, and what has to be `bought`.',
+    'Makes draft work orders for what a confirmed sales order lacks: one for each line whose item has an active bill of materials, for what neither stock, purchasing nor production covers yet. Nothing is made until a draft is released. The answer names the drafts it `made`, the `drafts` that already cover other lines, what has to be `bought`, and in `planned` the items that are planned by need, which are left to the plan.',
   ),
   refusals: refusals(...NEEDS_OF_SALES_ORDER_REFUSALS, 'NOT_ALLOWED', 'NOTHING_TO_MAKE'),
   body: {
@@ -176,7 +176,7 @@ export const MakeMissingMaterials = defineAction({
   visible: P`record.status == 'released' || (record.status == 'draft' && record.first_released_at != null)`,
   description: 'Makes a draft work order for each material that is missing and has an active bill of materials.',
   ai: ai(
-    'Makes draft work orders for the materials that a released work order lacks: one for each material that has an active bill of materials, for what neither stock, purchasing nor production covers yet. Nothing is made until a draft is released. The answer names the drafts it `made`, the `drafts` that already cover other materials, and what has to be `bought`.',
+    'Makes draft work orders for the materials that a released work order lacks: one for each material that has an active bill of materials, for what neither stock, purchasing nor production covers yet. Nothing is made until a draft is released. The answer names the drafts it `made`, the `drafts` that already cover other materials, what has to be `bought`, and in `planned` the items that are planned by need, which are left to the plan.',
   ),
   refusals: refusals(...new Set([...POSTING_REFUSALS, ...WORK_ORDER_BUTTON_REFUSALS, 'NOTHING_TO_MAKE' as const])),
   body: postingBody(ORDERS + WORK_ORDERS + ORDER_NUMBERS + WORK_ORDER_BUTTONS + ISSUING + WAITING_FOR_ORDERS + MISSING + NEEDS_OF_WORK_ORDER + FILL_ORDER + ACTIVE_BILLS + ORDERS_TO_MAKE + LISTED + MAKE_MISSING),

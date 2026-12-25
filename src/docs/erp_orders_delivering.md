@@ -1,7 +1,7 @@
 ---
 title: Delivering and Receiving
 description: The buttons Deliver and Receive, and the lists To Deliver and To Receive.
-order: 4
+order: 5
 ---
 
 # Delivering and Receiving

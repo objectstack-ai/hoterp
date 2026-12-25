@@ -1,7 +1,7 @@
 ---
 title: Ordering What Runs Low
 description: How orders count when something runs low, and how to order or make it.
-order: 5
+order: 9
 ---
 
 # Ordering What Runs Low

@@ -1,20 +1,20 @@
 ---
 title: Starting with Production
 description: What to enter first, and what to do with jobs that are half done.
-order: 7
+order: 1
 ---
 
 # Starting with Production
 
 Start with production when the stock is right. HotERP takes materials out of it with every report, and wrong numbers show at once. If your company is new to HotERP,
-begin with [Leaving Your Spreadsheet](./erp_stock_start.md).
+begin with [Leaving Your Spreadsheet](./erp_setup_start.md).
 
 ## Before the First Work Order
 
 Do these in this order, because each needs the ones before it.
 
 1. **Give people their positions.** *Production* plans, releases and finishes. *Shop Floor* reports what was made and sees no costs. *Fetches Materials* is for somebody from the
-   workshop who takes materials without a clerk. See [Who May Do What](./erp_stock_roles.md).
+   workshop who takes materials without a clerk. See [Who May Do What](./erp_setup_roles.md).
 2. **Enter the products and materials as items**, each with a base unit and decimals. A product that somebody has to follow later is kept in batches. Enter its **Shelf Life** if it has
    one. The base unit and the batches cannot be changed once a bill of materials or a work order names the item.
 3. **Decide where the workshop takes its materials from.** One warehouse is enough. A second one for the workshop helps when you want to know what lies at the machines, but then

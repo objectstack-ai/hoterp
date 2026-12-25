@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { onThisMachine } from '../kit/in-time';
 import { UNITS, type Role } from '../fixtures/stock-company';
 import { issueRoom } from '../making/issues/issues';
 import { runWorkshop } from '../making/workshop';
@@ -55,7 +56,7 @@ describe(`An issue of ${LINES} lines, each of another item`, () => {
     await timed('Post a return', () => shop.post(back.id));
     await timed('Reverse', () => shop.reverse(back.id));
     console.log(`${LINES} lines, in milliseconds: ${JSON.stringify(took)}`);
-    for (const [what, milliseconds] of Object.entries(took)) expect(milliseconds, what).toBeLessThan(6000);
+    for (const [what, milliseconds] of Object.entries(took)) expect(milliseconds, what).toBeLessThan(onThisMachine(6000));
     await shop.addsUp();
     await shop.workAddsUp();
   }, 300_000);

@@ -17,7 +17,7 @@ The last command answers `"status":"ready"` when HotERP and its database work.
 |---|---|
 | The page opens, and signing in fails for everyone | People use another address than HotERP knows. See [Address and HTTPS](/docs/run/address). |
 | Signing in fails for one person | Under **Users** in **Setup**, look whether they are banned. If not, set a new password. |
-| Someone signs in and cannot do their work | They hold no position. See [Who May Do What](/docs/stock/roles). |
+| Someone signs in and cannot do their work | They hold no position. See [Who May Do What](/docs/setup/roles). |
 | The database refuses the password after a new installation | `.env` was made again, and its secrets no longer fit the database. Put the old `.env` back. |
 | Nothing runs low although it should | See [If Nothing Is Checked](/docs/stock/low#if-nothing-is-checked). |
 | Movements land on the wrong day, or no count can be posted | The time zone is wrong. Choose it in **Setup**, under **Company Settings › Language & Region**. If that page does not let you choose, the server sets `OS_LOCALIZATION_TIMEZONE`: correct or remove it there, then run `docker compose up -d`. |

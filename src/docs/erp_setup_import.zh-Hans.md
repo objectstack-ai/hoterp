@@ -1,7 +1,7 @@
 ---
 title: 从表格导入
 description: 物料、单位、仓库、客户、供应商和批次的导入模板，以及怎样导入期初库存。
-order: 2
+order: 4
 ---
 
 # 从表格导入
@@ -48,7 +48,7 @@ GLUE-PVA,White Glue,,kg,3,yes,,,yes
 各列依次是：编码、名称、物料组、基本单位、小数位数、按批次管理、条码、说明、启用。
 
 - **Group**（物料组）必须已经存在，或者留空。
-- **Base Unit**（基本单位）在中文界面里可以写中文，例如“件”“千克”“升”“米”“盒”，也可以像模板里那样写英文。写单位代码也行，例如件是 `H87`。你自己添加的单位只能写代码：见[单位代码](./erp_stock_master_data.md#单位代码)。
+- **Base Unit**（基本单位）在中文界面里可以写中文，例如“件”“千克”“升”“米”“盒”，也可以像模板里那样写英文。写单位代码也行，例如件是 `H87`。你自己添加的单位只能写代码：见[单位代码](./erp_setup_master_data.md#单位代码)。
 - **Kept in Batches**（按批次管理）和 **Active**（启用）写 `yes`、`no`，或者“是”“否”。
 - **HotERP 不认识的单位**，这一行会被拒绝。原因是英文的，其中写着列名 `base_unit` 和那个词，例如 *'base_unit' holds '车厢', which is not a unit code …*。请换一个词，或者改写代码。
 - 需要时还可以增加三列。**Kind**（类型）写“库存物料”或“服务”，留空就是库存物料。**Preferred Supplier**（首选供应商）写一个已经存在的供应商的编码。**May Exceed the Order By**（允许超出订单）是百分比，不写百分号，例如 `2.5`。
@@ -66,7 +66,7 @@ GLUE-PVA,bottle,0.75,
 
 ## 仓库
 
-**Keeper**（仓库负责人）写同事的邮箱，这位同事必须已经有账号：见[给同事开通账号](./erp_stock_roles.md#给同事开通账号)。
+**Keeper**（仓库负责人）写同事的邮箱，这位同事必须已经有账号：见[给同事开通账号](./erp_setup_roles.md#给同事开通账号)。
 
 ```csv
 Code,Name,Keeper,Active,Street,City,State,Postal Code,Country
