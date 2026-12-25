@@ -1,0 +1,4 @@
+// The first press after a start of the server: node first.mjs prepare | press    Orders of 20 lines on the volume
+import {U,s} from './ex.mjs'; import * as X from './or.mjs'; import fs from 'node:fs'; const F='/home/user/acc/out/first.json';
+if(process.argv[2]==='prepare'){ const it=await s.sql(`select id,base_unit u from erp_item where code between 'V02000' and 'V02019' and length(code)=6 order by code`); const c=await X.cust('FIRST'); const ids=[]; for(let k=0;k<6;k++) ids.push((await X.so(c,it.map(i=>[i,1,{price:5,wh:'volume-w5'}]),{})).id); fs.writeFileSync(F,JSON.stringify(ids)); process.exit(0); }
+const t=[]; for(const id of JSON.parse(fs.readFileSync(F))){ const a=performance.now(); const r=await U.sales.act('erp_sales_order','erp_confirm_sales_order',id); t.push(Math.round(performance.now()-a)); if(!r.ok) console.log(r.message); } console.log('Confirm of 20 lines, the first press after a start and five more:',t.join(', '),'ms'); process.exit(0);

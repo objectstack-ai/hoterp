@@ -1,0 +1,35 @@
+######## lang-zh-sara.txt
+8 different pieces
+  "Cove" in 6 : sales_order confirmed; sales_order cancelled; delivery return posted; delivery delivery posted
+  "Pier Road" in 5 : sales_order confirmed; sales_order cancelled; delivery return posted; delivery delivery posted
+  "Mill Road" in 5 : sales_order draft; sales_order closed; delivery return draft; delivery delivery draft
+  "Leeds" in 5 : sales_order draft; sales_order closed; delivery return draft; delivery delivery draft
+  "The dataset returned no rows for this report" in 3 : list 即将到期的批次; list 用料对比; list 工时对比
+  "s scope" in 3 : list 即将到期的批次; list 用料对比; list 工时对比
+  "Saw Lane" in 1 : supplier supplier
+  "XmxHLfYS" in 1 : delivery_line delivery line
+######## lang-zh-paul.txt
+9 different pieces
+  "Cove" in 5 : sales_order confirmed; sales_order cancelled; delivery return posted; delivery delivery posted
+  "Mill Road" in 5 : sales_order draft; sales_order closed; delivery return draft; delivery delivery draft
+  "Leeds" in 5 : sales_order draft; sales_order closed; delivery return draft; delivery delivery draft
+  "Pier Road" in 4 : sales_order confirmed; sales_order cancelled; delivery return posted; delivery delivery posted
+  "The dataset returned no rows for this report" in 3 : list 即将到期的批次; list 用料对比; list 工时对比
+  "s scope" in 3 : list 即将到期的批次; list 用料对比; list 工时对比
+  "Saw Lane" in 1 : supplier supplier
+  "XmxHLfYS" in 1 : delivery_line delivery line
+  "Ctrl" in 1 : new supplier_item
+######## lang-zh-cody.txt
+9 different pieces
+  "Cove" in 10 : sales_order confirmed; sales_order confirmed > 评论; sales_order cancelled; sales_order cancelled > 评论
+  "Mill Road" in 10 : sales_order draft; sales_order draft > 评论; sales_order closed; sales_order closed > 评论
+  "Leeds" in 10 : sales_order draft; sales_order draft > 评论; sales_order closed; sales_order closed > 评论
+  "Pier Road" in 8 : sales_order confirmed; sales_order confirmed > 评论; sales_order cancelled; sales_order cancelled > 评论
+  "Saw Lane" in 2 : supplier supplier; supplier supplier > 评论
+  "XmxHLfYS" in 2 : delivery_line delivery line; delivery_line delivery line > 评论
+  "Record" in 1 : delivery_line delivery line > 评论
+  "XmxHLfYSwI" in 1 : delivery_line delivery line > 评论
+  "ZIzws" in 1 : delivery_line delivery line > 评论
+######## lang-en-martin.txt
+1 different pieces
+  "null" in 1 : list Being Worked On

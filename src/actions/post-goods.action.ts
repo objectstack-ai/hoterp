@@ -6,6 +6,8 @@ import { MOVING } from '../posting/moving.js';
 import { POSTING_REFUSALS, postingBody } from '../posting/posting.js';
 import { refusals, type RefusalCode } from '../posting/refusals.js';
 import { REQUESTED_OF_CLOSED } from '../posting/requests.js';
+import { MAKE_INSPECTIONS } from '../quality/inspecting.js';
+import { toInspectMessages, WHAT_IS_INSPECTED } from '../quality/what-is-inspected.js';
 
 /**
  * What a receipt and a delivery differ in, for the bodies of Post and Reverse. The two orders behind them have the same fields, and so have the
@@ -170,13 +172,15 @@ const read = async (hold) => {
     const change = isReturn ? { delivered: 0, returned: quantity, to_replace: line.replacement_wanted ? quantity : 0 } : { delivered: quantity, returned: 0, to_replace: 0 };
     return { line_number: line.line_number, order_line, order: orders.get(order_line[DOC.order_field]), item, ...change };
   }), warehouse);
+  const plans = await plansFor(reason, document.supplier, goods.map(({ item }) => item));
   const rows = goods.map(({ line, item, base_quantity }) => ({
-    item: line.item, warehouse, batch: line.batch, quantity: comesIn ? base_quantity : -base_quantity, unit: item.base_unit, date, reason,
+    item: line.item, warehouse, batch: line.batch, quantity: comesIn ? base_quantity : -base_quantity, unit: item.base_unit, date, reason, ...waitsBy(plans, line.item, base_quantity),
     source: { object: DOC.object, record: id, line: line.id, line_number: line.line_number, document_number: document[DOC.number] },
   }));
   // For the lines of sales orders and the materials of work orders that purchase order lines name. A line of a sales order names none.
-  const forLines = goods.map(({ line, batch, base_quantity }) => ({ source: named.get(line.order_line), batch, quantity: whole(base_quantity) }));
-  return { date, today, warehouse, checked, orders, named, moved, rows, forLines, locks: comesIn ? locksOf(forLines, warehouse) : [] };
+  // What waits for inspection is reserved when it is accepted (rule 207).
+  const forLines = goods.filter(({ line }) => !plans.has(line.item)).map(({ line, batch, base_quantity }) => ({ source: named.get(line.order_line), batch, quantity: whole(base_quantity) }));
+  return { date, today, warehouse, checked, orders, named, moved, rows, inspections: inspectionsOf(rows, plans, document), forLines, locks: comesIn ? locksOf(forLines, warehouse) : [] };
 };
 
 // Goods that come in may need a balance row, and what goes out of a batch the lock row of its item. A document that is refused gets none, or its item
@@ -192,7 +196,7 @@ return ctx.api.transaction(async () => {
     const document = await Document.findOne({ where: { id } });
     throw document ? { code: 'ALREADY_POSTED', params: { document: document[DOC.number] } } : { code: 'DOCUMENT_NOT_FOUND' };
   }
-  const { date, today, warehouse, checked, orders, named, moved, rows, forLines, locks } = await read(true);
+  const { date, today, warehouse, checked, orders, named, moved, rows, inspections, forLines, locks } = await read(true);
 ${kind === 'receipt' ? `  // Only a return is posted on a closed order.
   const requested = await requestedOfClosed(named, orders);
 ` : ''}  // Those orders come after the purchase orders: *Order of writes*, step 2. Rule 45 for goods that come in, and rule 42 for those that go back to a supplier: these
@@ -203,13 +207,14 @@ ${kind === 'receipt' ? `  // Only a return is posted on a closed order.
     await writeOrderLines(OrderLine, moved);${kind === 'receipt' ? `
     await writeRequested(requested);` : ''}
     await writeReservations(isReturn ? afterRelease(meant, given) : toReserve(meant));
+    await makeInspections(inspections);
   }, atPosting: (posted_at) => Document.update({ id, posted_at }) });
   await writeProgress(DOC.order, orders.values());
   // On a draft only Fill in Batches and Return have written them.
   for (const { line, base_units_per_unit, base_quantity } of checked)
     if (whole(line.base_units_per_unit) !== whole(base_units_per_unit) || whole(line.base_quantity) !== whole(base_quantity))
       await Line.update({ id: line.id, base_units_per_unit, base_quantity });
-  return countAgainAnswer(overtaken);
+  return postedAnswer(overtaken, inspections.length);
 }, { require: true });
 `;
 
@@ -230,7 +235,7 @@ const POST_REFUSALS = refusals(
   'NO_REPLACEMENT',
   ...LINE_REFUSALS,
 );
-const bodyOf = (kind: GoodsKind) => postingBody(LINE_CHECKS + MOVING + (kind === 'receipt' ? REQUESTED_OF_CLOSED : '') + post(kind));
+const bodyOf = (kind: GoodsKind) => postingBody(LINE_CHECKS + MOVING + (kind === 'receipt' ? REQUESTED_OF_CLOSED : '') + MAKE_INSPECTIONS + WHAT_IS_INSPECTED + post(kind));
 
 /** Sales posts a delivery that has only services. */
 export const PostDelivery = defineAction({
@@ -249,13 +254,14 @@ export const PostDelivery = defineAction({
   outcomeMessages: {
     count_again:
       '{{ record.delivery_number }} is posted. What it moved may already have been part of a count, so count these again: {{ result.count_again }}.',
+    ...toInspectMessages('delivery_number'),
   },
   refreshAfter: true,
   ai: {
     exposed: true,
     requiresConfirmation: true,
     description:
-      'Posts a draft delivery or a return: changes what is on hand, writes the stock ledger, and changes what is open on the order. It cannot be edited afterwards, only reversed. When it answers `count_again`, the goods it names have to be counted again.',
+      'Posts a draft delivery or a return: changes what is on hand, writes the stock ledger, and changes what is open on the order. It cannot be edited afterwards, only reversed. When it answers `count_again`, the goods it names have to be counted again. `to_inspect` is the number of lines whose goods nobody can use before they are inspected.',
   },
   refusals: POST_REFUSALS,
   body: bodyOf('delivery'),
@@ -277,13 +283,14 @@ export const PostReceipt = defineAction({
   outcomeMessages: {
     count_again:
       '{{ record.receipt_number }} is posted. What it moved may already have been part of a count, so count these again: {{ result.count_again }}.',
+    ...toInspectMessages('receipt_number'),
   },
   refreshAfter: true,
   ai: {
     exposed: true,
     requiresConfirmation: true,
     description:
-      'Posts a draft receipt or a return: changes what is on hand, writes the stock ledger, and changes what is open on the order. It cannot be edited afterwards, only reversed. When it answers `count_again`, the goods it names have to be counted again.',
+      'Posts a draft receipt or a return: changes what is on hand, writes the stock ledger, and changes what is open on the order. It cannot be edited afterwards, only reversed. When it answers `count_again`, the goods it names have to be counted again. `to_inspect` is the number of lines whose goods nobody can use before they are inspected.',
   },
   refusals: POST_REFUSALS,
   body: bodyOf('receipt'),

@@ -90,7 +90,8 @@ return await ctx.api.transaction(async () => {
   const free = new Map(balances.map((balance) => [placeOf(balance.item, balance.batch), whole(balance.on_hand) - whole(balance.waiting || 0) - whole(balance.held || 0)]));
   for (const line of lines) {
     const place = placeOf(line.item, line.batch);
-    if (free.has(place)) free.set(place, free.get(place) - baseOf(line));
+    // A line that names a hold takes what is held.
+    if (free.has(place) && !line.hold) free.set(place, free.get(place) - baseOf(line));
   }
 
   // In which order it is taken: earliest expiry, earliest day on which any came in, batch number. A

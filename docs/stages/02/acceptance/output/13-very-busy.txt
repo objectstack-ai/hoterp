@@ -1,0 +1,26 @@
+Four scripts with the examples, begun together: what the scripts got back. Commit e27f6c35 on ObjectStack 0.0.0-next-20261225025254, commit 9d8814e on 19.0.0; the same machine, 2026-12-25.
+"refused after 30 s": lines of the output that name the time limit of 30000 ms.
+
+round P   on next    answers as calculated  544 | refused after 30 s 3
+        2 x erp_post_delivery
+        1 x erp_post_movement
+round S   on next    answers as calculated  478 | refused after 30 s 16
+        7 x erp_confirm_sales_order
+        1 x erp_deliver
+        4 x erp_post_delivery
+        3 x erp_post_movement
+        1 x erp_post_receipt
+round V   on next    answers as calculated  383 | refused after 30 s 48
+       20 x erp_confirm_sales_order
+        3 x erp_deliver
+        3 x erp_post_delivery
+       19 x erp_post_movement
+        3 x erp_post_receipt
+round A1  on next    answers as calculated  332 | refused after 30 s 14
+        2 x erp_confirm_sales_order
+        6 x erp_post_delivery
+        3 x erp_post_movement
+        3 x erp_post_receipt
+round R   on 19.0.0  answers as calculated  557 | refused after 30 s 0
+round T   on 19.0.0  answers as calculated  556 | refused after 30 s 0
+round W   on 19.0.0  answers as calculated  392 | refused after 30 s 0

@@ -1,0 +1,28 @@
+The customer says: "We want to write on every sales order which building project it is for."
+The agent adds the field Project in the package that the platform keeps for the customer's own changes, as a draft:
+  POST /packages/app.objectstack.hoterp/ensure-customization 201 {"basePackageId":"app.objectstack.hoterp","packageId":"app.objectstack.hoterp.custom","namespace":"erp_custom","dependencyRange":"^0","created":true,"writable":true}
+  PUT /meta/object_extension/erp_sales_order?package=app.objectstack.hoterp.custom&mode=draft 200 {"success":true,"version":"hmac-sha256:bab14b0c5ea1affe6d5edb80ff0ec7995f79c7880ede921ba0e48b8139c4f6e8","seq":1,"state":"draft","message":"Saved object_extension 'erp_sales_order' (env-wide, package=app.objectstack.hoterp.custom, state=draft) [seq=1]"}
+The owner publishes:
+  POST /packages/app.objectstack.hoterp.custom/publish-drafts 200 {"success":true,"outcome":"published","publishedCount":1,"failedCount":0,"published":[{"type":"object_extension","name":"erp_sales_order","version":"hmac-sha256:bab14b0c5ea1affe6d5edb80ff0ec7995f79c7880ede921ba0e48b8139c4f6e8"}],"failed":[],"probes":{"issues":[],"checked":{"seeds":0,"views":0,"widgets":0,"objects":0}},"commitId":"cmt_6bb18d06-1a86-4727-b538-6766f8f17009"}
+Sales writes an order with it and confirms: true
+before the update: [{"order_number":"SO-000001","status":"confirmed","total":720,"project__c":"Harbour Hall, phase 2"}]
+over the API, as Sales: Harbour Hall, phase 2
+version answered by the server: 0.0.0-next-20261225025254
+before on the page of the order: NOT THERE Sales Orders | Comments | SO-000001 | Locked | Deliver | Reserve | Reopen | Edit | This record can't be changed or deleted in its current status. | Details | Lines | 1 | Attachments | Activity | 5 | Order | Revision | 1 | Status | Confirmed | Delivered | Nothing | Customer | Harbour Hall Ltd | Their Order Number | — | Order Date | Dec 25, 2026 | Currency | USD | Warehouse | Yard | Reserve Stock | When Confirmed | Total | $720.00 | Lines | 1 | Reserved beyond Stock | Line | Item | Quantity | Open | Reserved | Price | Amount | Actions | 1 | Bench | 3 piece | 3 piece | 0 piece | 240 | $720.00 | View All | Delivery | Deliver To | — | Delivery Address | — | Note | — | First Confirmed | Dec 25, 2026 5:24 am | System information | Hide empty fields
+before in the window New: Project is there
+
+=== the same installation, opened with main 0dd21cdc
+rows before and after:
+erp_customer                      1 the same | only before: - | new: -
+erp_item                          1 the same | only before: - | new: inspect_when_received,inspect_when_returned
+erp_sales_order                   1 the same | only before: - | new: -
+erp_sales_order_line              1 the same | only before: - | new: -
+erp_stock_balance                 1 the same | only before: - | new: held,usable_here,waiting
+erp_warehouse                     1 the same | only before: - | new: -
+different tables: 0
+after the update: [{"order_number":"SO-000001","status":"confirmed","total":720,"project__c":"Harbour Hall, phase 2"}]
+over the API, as Sales: Harbour Hall, phase 2
+version answered by the server: 0.0.0-next-20261225025254
+a new order after the update, written and changed: true Second hall, east wing
+after on the page of the order: NOT THERE Sales Orders | Comments | SO-000001 | Locked | Deliver | Reserve | Reopen | Edit | This record can't be changed or deleted in its current status. | Details | Lines | 1 | Attachments | Activity | 5 | Order | Revision | 1 | Status | Confirmed | Delivered | Nothing | Customer | Harbour Hall Ltd | Their Order Number | — | Order Date | Dec 25, 2026 | Currency | USD | Warehouse | Yard | Reserve Stock | When Confirmed | Total | $720.00 | Lines | 1 | Reserved beyond Stock | Line | Item | Quantity | Open | Reserved | Price | Amount | Actions | 1 | Bench | 3 piece | 3 piece | 0 piece | 240 | $720.00 | View All | Delivery | Deliver To | — | Delivery Address | — | Note | — | First Confirmed | Dec 25, 2026 5:24 am | System information | Hide empty fields
+after in the window New: Project is there
