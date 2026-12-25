@@ -51,7 +51,11 @@ export const QUALITY_REFUSALS = {
     message: '{{inspection}} is already in progress. {{inspector}} started it.',
     status: 409,
     params: ['inspection', 'inspector'],
-    reasons: { split: { message: '{{inspection}} is already in progress, so it is not split any more.' } },
+    reasons: {
+      split: { message: '{{inspection}} is already in progress, so it is not split any more.' },
+      // Who started it has left the company.
+      nobody: { message: '{{inspection}} is already in progress.' },
+    },
   },
   INSPECTION_CLOSED: {
     message: '{{inspection}} is already done.',
@@ -59,7 +63,6 @@ export const QUALITY_REFUSALS = {
     params: ['inspection'],
     reasons: { cancelled: { message: '{{inspection}} is cancelled, because the document its goods came with was reversed.' } },
   },
-  CHOICE_WITHOUT_NOTE: { message: 'Write why {{inspection}} gets another plan.', status: 400, params: ['inspection'] },
 
   // 206: a row of an inspection
   CHECK_NOT_OPEN: {
@@ -77,11 +80,12 @@ export const QUALITY_REFUSALS = {
   DEVICE_NOT_USABLE: {
     message: '"{{what}}" needs a calibrated device. Choose the one you measure with.',
     status: 409,
-    params: ['what', 'device', 'plan', 'due_on'],
+    params: ['what', 'device', 'plan', 'due_on', 'due_run'],
     reasons: {
       inactive: { message: '{{device}} is inactive, so nothing is measured with it.' },
       no_certificate: { message: '{{device}} has no active maintenance plan that asks for a certificate, so nobody can say that it is calibrated.' },
       overdue: { message: '{{device}} is to be calibrated first: {{plan}} was due on {{due_on}}.' },
+      overdue_run: { message: '{{device}} is to be calibrated first: {{plan}} was due at a run of {{due_run}}.' },
     },
   },
 
@@ -95,8 +99,11 @@ export const QUALITY_REFUSALS = {
       note: { message: 'Write a note on {{checks}}: what is not OK.' },
       reason: { message: 'Choose the reason why goods are rejected.' },
       nothing_rejected: { message: 'Enter how much is rejected, because {{checks}} is not OK. To use the goods all the same, reject them: a quality manager can decide Use as Is.' },
+      quantity: { message: 'Enter how much is rejected, or leave out the reason, what is wrong and the pictures.' },
     },
   },
+  // Finish and Hold Goods
+  HOLD_REASON_NOT_POSSIBLE: { message: 'Choose one of the reasons in the list.', status: 400 },
   // Accept: when none of the ticked ones is accepted
   NOTHING_ACCEPTED: {
     message: 'Nothing was accepted.',
@@ -104,6 +111,7 @@ export const QUALITY_REFUSALS = {
     params: ['inspections', 'count'],
     reasons: {
       has_checks: { message: 'These have checks to fill in, so they are finished one by one: {{inspections}}.' },
+      started: { message: 'These are in progress already, so they are finished one by one: {{inspections}}.' },
       closed: { message: 'These are done or cancelled already: {{inspections}}.' },
       more: MORE,
     },

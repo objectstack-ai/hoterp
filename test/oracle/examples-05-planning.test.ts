@@ -1,7 +1,7 @@
 /** The worked examples of docs/stages/05/examples.md about planning, on the model. Items, bills and the usual stock are those of `planning-bench.ts`. */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { bought, countOf, holds, issue, model, onDay, OK, refusedBy, reserved, sold, start, T, using } from './bench';
-import { did, issueFor, ok, plan, toMake } from './making-bench';
+import { did, issueFor, ok, plan, toMake, without as rework } from './making-bench';
 import type { Model } from './model';
 import { workOut } from './planning';
 import { allowedOutcomes } from './orders';
@@ -724,5 +724,26 @@ describe('more on planning', () => {
     run();
     expect(suggested('PIN')).toEqual([['PIN', 50, 5, 0]]);
     expect(model.planning.suggestions().filter(({ item }) => item === 'PIN')).toMatchObject([{ minimumOnly: false, for: ['minimum', 'N1/1'] }]);
+  });
+
+  it('EX-05-94 rework that waits for a purchase order', () => {
+    const look = (needed: number, bought = 10) => {
+      beginPlanning();
+      rework('W', 'PIN', 10, [{ item: 'PIN', quantity: 1, how: 'by hand' }], { start: T(2), due: T(4) });
+      if (bought > 0) brings('P', bought, 6);
+      needs([10, needed]);
+      run();
+      return found();
+    };
+    const found = () => [suggested('PIN').map(([, quantity, day]) => [quantity, day]), messages(), late(), model.planning.plan()!.stuck];
+    // What it makes it needs itself, two days before.
+    const [own, waits] = [[['needed earlier', 'W', 2]], [{ order: 'W', item: 'PIN' }]];
+    expect(look(10)).toEqual([[], [['needed earlier', 'P', 2]], [], []]);
+    expect(look(7)).toEqual([[], [['needed earlier', 'P', 2]], [['N1', 10, 7, 8]], []]);
+    expect(look(10, 6)).toEqual([[[4, 10]], own, [], waits]);
+    expect(look(10, 0)).toEqual([[[10, 10]], own, [], waits]);
+    expect(model.planning.accept('order', of('PIN'), 'A')).toMatchObject(OK);
+    run();
+    expect(found()).toEqual([[], [['needed earlier', 'A-1', 2]], [['N1', 10, 10, 12]], []]);
   });
 });

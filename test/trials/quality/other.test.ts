@@ -32,7 +32,7 @@ describe('quality on the running app', () => {
     listed(new URLSearchParams({ filter: JSON.stringify(filter), sort, select: 'id,item,usable_here,unit' }).toString());
 
   it('usable here is filtered and sorted by the database, with a row from before the upgrade', async () => {
-    const items = await Promise.all([1, 2, 3, 4].map(() => room.item()));
+    const items = await Promise.all([1, 2, 3, 4].map(() => room.item({ plan: null })));
     await room.receive('MAIN', items.map((item, i) => ({ item, quantity: [100, 30, 7, 50][i] })));
     const ids = Object.fromEntries((await room.rows('erp_stock_balance')).map(({ id, item }) => [room.codeOf(item), id]));
     expect(await room.press('erp_stock_balance', 'probe_hold', ids[items[0]], 'clerk', { quantity: 95, what: 'Wet', responsible: room.people.Ana })).toMatchObject({ ok: true });
@@ -78,7 +78,7 @@ describe('quality on the running app', () => {
   });
 
   it('a hold that is made by an action tells who is responsible once, one that is rolled back tells nobody, and nobody hears of their own', async () => {
-    const item = await room.item();
+    const item = await room.item({ plan: null });
     await room.receive('MAIN', [{ item, quantity: 100 }]);
     const [{ id: balance }] = await room.rows('erp_stock_balance', { item: room.idOf(item) });
     const inbox = async (person: 'Ana' | 'Ben') => (await room.rows('sys_inbox_message', { user_id: room.people[person] })).filter(({ title }) => String(title).includes(item));
@@ -110,8 +110,9 @@ describe('quality on the running app', () => {
     room.know('PICTURED', plan.id);
     const { inspections } = await room.received([{ item: await room.item({ plan: 'PICTURED' }), quantity: 5 }, { item: await room.item({ plan: 'PICTURED' }), quantity: 5 }]);
     for (const { id } of inspections) {
-      const started = await room.press('erp_inspection', 'probe_start', id, 'inspector');
-      expect(started, `${started.code} ${started.message}`).toMatchObject({ ok: true, data: { rows: 1 } });
+      const started = await room.press('erp_inspection', 'erp_start_inspection', id, 'inspector');
+      expect(started, `${started.code} ${started.message}`).toMatchObject({ ok: true });
+      expect(await room.checksOf('erp_inspection', id)).toHaveLength(1);
     }
     const [row] = await room.checksOf('erp_inspection', inspections[0].id);
     const open = async (id: string, field: string, by: 'inspector' | 'clerk') => {
@@ -138,7 +139,8 @@ describe('quality on the running app', () => {
     room.know('LONG', (await room.plan({ name: 'Long', checks })).id);
     const { inspections: [inspection] } = await room.received([{ item: await room.item({ plan: 'LONG' }), quantity: 100 }]);
     const start = performance.now();
-    expect(await room.press('erp_inspection', 'probe_start', inspection.id, 'inspector')).toMatchObject({ ok: true, data: { rows: 200 } });
+    expect(await room.press('erp_inspection', 'erp_start_inspection', inspection.id, 'inspector')).toMatchObject({ ok: true });
+    expect(await room.checksOf('erp_inspection', inspection.id)).toHaveLength(200);
     console.log(`Start with 200 rows: ${Math.round(performance.now() - start)} ms`);
   });
 });

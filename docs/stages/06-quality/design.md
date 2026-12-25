@@ -329,8 +329,8 @@ Clerk*, *Stock Manager* and stage 4's *Fetches Materials*) and *Decide on held g
 
 - **Menu:** Quality (to inspect, inspections, held goods, blocked batches, inspection plans, supplier quality, reasons).
 - **To inspect**, made for a phone: open and started inspections, oldest first, by kind, warehouse and supplier, with where the goods stand.
-  Buttons Start, Finish, Split; Accept for ticked ones. On the inspection the rows are filled in one below the other, and the
-  program says at once whether a value is OK. *How to do it* with its picture is on the page of a row, and a picture is taken there too and
+  Buttons Start, Fill In (the form of the inspection, on a page of its own), Finish, Split; Accept for ticked ones. On the inspection the
+  rows are filled in one below the other, and the program says at once whether a value is OK. *How to do it* with its picture is on the page of a row, and a picture is taken there too and
   not in the table, which loses what is typed while a picture is being sent.
 - **Held goods:** open holds, oldest first, with what is wrong, pictures and what is left.
 - **On hand** shows waiting, held and *usable here* beside the quantity; a batch that is blocked is marked, because *usable here* does not

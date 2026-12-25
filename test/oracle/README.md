@@ -271,6 +271,8 @@ expect(brokenInPlan(books, plan)).toEqual([]);            // it can be given the
 
 - `randomBooks({ seed, today, circles })` makes books of eight items on two levels in four warehouses, with drafts, requests, links,
   reservations, minimums, missing and past dates. Create the same records in the app, run the job and compare.
+- With `rework` one or two work orders make an item out of itself, beside purchase orders for all of it, for a part or for none. About one
+  in eight of these books has something in `stuck`.
 - With `circles` the mark *for the minimum only* can depend on the order in which items are planned: leave it out of a comparison there.
 - `PlanBooks` takes quantities in base units, as rules 254 and 255 say them for each state: *open* on a live order, the base quantity on
   one that was never confirmed. Requests, links and reservations of materials are plain fields there, so a test can fill them in
@@ -278,9 +280,11 @@ expect(brokenInPlan(books, plan)).toEqual([]);            // it can be given the
 - `accepted(books, suggestion, days)` gives the books after a suggestion was accepted: rule 265 is `workOut` before and after.
 - A suggestion is known by item, place, kind, quantity and days. `for` names all its needs, the app shows five. `waitsFor` lists the first
   five items it waits for, by code; `lateBy` is then `null`. `openedByMinimum` is the field *opened by the minimum*.
-- `stuck` names the work orders that wait for their own product, which the page shows with it under *could not be planned*.
-- `restsOn` of a message is what its *seen* holds for: the day and the date that would do as the documents have them, because a day that
-  has passed counts as today and so changes every night. `null` stands for a document without a date.
+- `stuck` names the work orders that wait for their own product, which the page shows with it under *could not be planned*. Of a ring of
+  work orders it names those that make its first item by code; `order` is `null` when only a suggestion makes that.
+- `would` and `day` of a message are the days of the documents, also when they have passed; `would` of *still a draft* counts back from
+  there. `restsOn` is what its *seen* holds for: the same two, but `null` for a day that is only counted from today.
+- `cover` counts the suggestions for the item. Without them it is `cover` less their quantities.
 - `model.planning.run()` presses *Calculate* and does the job. `begin`, `readAndCalculate`, `take` and `write` are its steps, for what
   happens beside them, and `fail` ends one with an error; `accept('order' | 'request' | 'make', ids, as)` names what it left alone and why.
 - `saveRequest`, `submitRequest`, `closeRequest`, `ordersFrom` and `madeFor` are only as much of requests and links as the plan reads. What a work
