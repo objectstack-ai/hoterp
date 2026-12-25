@@ -131,7 +131,7 @@ describe('Maintenance jobs at the same moment', () => {
     const jobs = await Promise.all(machines.map(({ id }) => room.create('technician', JOB, { equipment: id, subject: 'It squeaks' })));
     const start = performance.now();
     expect(outcomes(await allAtOnce(technicians, (by, i) => room.finish(jobs[i].id, { work_done: 'Oiled' }, by)))).toEqual({ ok: 20 });
-    expect(performance.now() - start).toBeLessThan(onThisMachine(10_000));
+    expect(performance.now() - start).toBeLessThan(10_000);
   });
 
   it('Finish and Report a Fault answer within a second at the volume of the design', async () => {

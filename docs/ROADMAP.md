@@ -41,7 +41,7 @@ tracking issue, which lists its cards and shows which are open; today those are 
 | 1 Stock | accepted | accepted on 2026-12-24 as 0.2.0, see its [acceptance](stages/01/acceptance.md); not published, for the reason above |
 | 2 Purchasing and sales | being built | design agreed by the product owner on 2026-12-23 ([design](stages/02/design.md)). On `main`: prices, orders, reservations, receipts, deliveries, returns, *Order* on what runs low, purchase requests, printed papers, the import of open orders, and a demo company that buys and sells. Missing: the acceptance |
 | 3 Receivables and payables | being built | design agreed by the product owner on 2026-12-24 ([design](stages/03/design.md)). The second calculations are done. Its ground, tax on orders and bills to customers are written and about to be merged; payments, credits, bills from suppliers and the ground of costs are being written. Missing: costs and margin, statements, the export |
-| 4 Production | being built | design agreed by the product owner on 2026-12-24 ([design](stages/04/design.md)). On `main`: bills of materials, work orders, issue and return of materials, reports. Following a batch and what is short are there too. The demo company makes its furniture. About to be merged: materials reserved for work orders, and *Make* for what is missing. Missing: the cost of what is made, and the acceptance |
+| 4 Production | being built | design agreed by the product owner on 2026-12-24 ([design](stages/04/design.md)). On `main`: bills of materials, work orders, issue and return of materials, reports. Following a batch and what is short are there too. The demo company makes its furniture. Materials are reserved for work orders. About to be merged: *Make* for what is missing. Missing: the cost of what is made, and the acceptance |
 | 5 Planning and subcontracting | being built | design agreed by the product owner on 2026-12-24 ([design](stages/05/design.md)). On `main`: the calculation of a plan and the job that runs it, not yet joined. Being written: joining them, reserving by date, the ground of work done outside |
 | 6 Quality and equipment | being built | both designs agreed by the product owner on 2026-12-24. [Equipment](stages/06-equipment/design.md): on `main` are machines, plans by date, jobs, standstills, spare parts and notices; that part is [accepted](stages/06-equipment/acceptance.md), except for one check that is repeated on `next`; maintenance by meter is on `main` too and not accepted yet. [Quality](stages/06-quality/design.md): on `main` are plans, inspections of what comes in and is made, goods that are held until it is decided about them, and blocked batches. Being written: how good a supplier is, notices, prints, and the ground of inspections in the workshop |
 
@@ -51,7 +51,7 @@ A stage may be designed while an earlier one is still being built. Its code may 
 is merged once that one is released, so that no full version holds half of the next stage.
 
 **HotERP is tested on the platform's preview version, `next`, and its first version is built on the platform's next official one** (product
-owner's decision, 2026-12-25). That one has no date yet, so nothing waits for it: every stage is built and accepted on `next`. There is no
+owner's decision, 2026-12-25). That one has no date yet, so no work waits for it: every stage is built and accepted on `next`. There is no
 preview of HotERP.
 
 **The code moves to TypeScript functions first** ([#338](https://github.com/objectstack-ai/hoterp/issues/338)). On 19.0.0 the text of an

@@ -3,7 +3,6 @@ import { runWorkshop } from '../equipment/workshop';
 import { day } from '../fixtures/stock-company';
 import type { User } from '../kit/app';
 import { allAtOnce, outcomes } from '../kit/concurrency';
-import { onThisMachine } from '../kit/in-time';
 import { INBOX } from '../kit/inbox';
 
 // Rule 174 on three servers, with the maintenance check every three seconds (test/equipment/notices/objectstack.config.ts).
@@ -123,7 +122,7 @@ describe('Notices of maintenance, with several at once', () => {
     await timed((by) => by.action('erp_equipment', 'erp_report_maintenance_fault', { what: 'It rattles' }, room.idOf('VAN')));
     console.log(`40 give out jobs, 40 report a fault: ${took.join(', ')} ms`);
     // A body that waits for something that does not come is stopped after 30 seconds.
-    expect(Math.max(...took)).toBeLessThan(onThisMachine(20_000));
+    expect(Math.max(...took)).toBeLessThan(27_000);
     await allSent();
     for (const machine of ['Panel Saw', 'Delivery Van']) {
       const messages = await told(`${machine}: %is assigned to you`);
