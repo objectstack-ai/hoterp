@@ -50,7 +50,7 @@ You can give back at most what is left of the line after earlier credits. The go
 
 ## As Goodwill
 
-Open **Money › Bills to Customers**, press **New** and choose the kind **Credit**. Add a line with a category and enter the amount above zero, with the tax rate that applies.
+Open **Money › Bills to Customers**, press **New** and choose the kind **Credit**. Add a line with a category, enter the price above zero and without tax, and choose the tax rate that applies.
 
 ## What You Can Change on a Draft
 

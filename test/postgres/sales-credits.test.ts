@@ -88,6 +88,16 @@ describe('Credits to customers that several people post at once, on PostgreSQL',
     }
   }, TIMEOUT);
 
+  it('two give back a price of one line without an order, where nothing else is held: no more than it has', async () => {
+    for (let round = 0; round < ROUNDS; round++) {
+      const bill = await office.posted(await office.draftSalesBill({ lines: [{ quantity: 1, price: 500 }] }));
+      const credits = [await office.draftCredit(bill, [{ price: 300 }]), await office.draftCredit(bill, [{ price: 300 }])];
+      const answers = await allAtOnce(accounts.slice(0, 2), (by, i) => office.postBill(credits[i], by));
+      expect(outcomes(answers), `round ${round}`).toEqual({ ok: 1, BILL_NOT_POSTED: 1 });
+      expect(await owedFor([bill, ...credits])).toBe(200);
+    }
+  }, TIMEOUT);
+
   it('beside a delivery of the same line: the credit is posted first, or refused', async () => {
     const seen = new Set<string>();
     for (let round = 0; round < ROUNDS; round++) {

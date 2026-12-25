@@ -49,6 +49,7 @@ export const MONEY_REFUSALS = {
     params: ['documents', 'drafts', 'count'],
     reasons: {
       nothing_open: { message: 'Nothing on {{documents}} is to credit.' },
+      no_bill: { message: 'Only a bill is credited, and {{documents}} is none.' },
       nothing_back: { message: 'Nothing that {{documents}} billed has come back or is left to credit. To give back money for a price, choose Price Only.' },
       drafts: { message: 'Already on these drafts: {{drafts}}.' },
       not_confirmed: { message: 'Neither confirmed nor closed: {{documents}}.' },
@@ -79,7 +80,7 @@ export const MONEY_REFUSALS = {
       order_changed: { message: 'Line {{line}}: the price, the discount or the tax rate of {{goods}} has changed on {{order}}. Delete the line, then press Bill on the order again.' },
       total_below_zero: { message: 'The total is {{total}}, and that of a bill or a credit is never below zero.' },
       line_is_nothing: { message: 'Line {{line}}: it comes to nothing. Enter an amount, or delete the line.' },
-      not_a_credit: { message: 'Line {{line}}: only a credit names a line of another bill. Delete the line.' },
+      not_a_credit: { message: 'Line {{line}}: only a credit names a line of another bill or is for the price only. Delete the line.' },
       credits_no_line: { message: 'Line {{line}}: a credit gives back goods only by the line of the bill that has them. Delete the line, then press Credit on that bill.' },
       credit_too_early: { message: 'Line {{line}}: {{bill}} is dated {{bill_date}}. Its credit cannot be dated earlier.' },
       bill_not_in_force: { message: 'Line {{line}}: {{bill}} is not posted, or has been reversed. Delete the line.' },

@@ -119,7 +119,7 @@ const wrongOnLine = (line, bill, goods, { items, categories, parties }) => {
     else if (line.item) say('goods_gone');
     else if (!line.category) say('names_nothing');
   } else if (line.category) say('names_two');
-  if (line.credited_line) say('not_a_credit');
+  if (line.credited_line || line.price_only) say('not_a_credit');
   if (line.price == null) say('price_missing');
   if (line.category && categories.get(line.category)?.active === false) say('category_inactive');
   const nameOf = (party) => parties.get(party)?.name ?? '';

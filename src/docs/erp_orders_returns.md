@@ -63,6 +63,7 @@ is written off with an issue and the reason **Scrap**: see [stock movements](./e
 | Message | What to do |
 |---|---|
 | **… are too many. … moved …** | More comes back than is still out. The message says what was moved and what has come back. Lower the quantity. |
+| **on …, more … would have been returned than … had moved** | A return dated later is posted already, and with yours too much would be back on that day. Enter a later date, or lower the quantity. |
 | **Everything on … has been returned already** | Look at the returns of this delivery or receipt. One that is wrong can be reversed. |
 | **… has only services** | Services are not returned. |
 | **Only a posted receipt or delivery is returned** | It was reversed, or it is itself a return. Open the delivery or receipt that the goods came with. |
