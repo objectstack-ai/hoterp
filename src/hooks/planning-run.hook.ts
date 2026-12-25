@@ -25,9 +25,9 @@ const SENTENCES = {
   main_warehouse_inactive: { message: 'The main warehouse for planning, {{warehouse}}, is inactive. Choose another one in HotERP Settings, then press Calculate.', params: ['warehouse'] },
   too_many_items: { message: '{{count}} items are planned by need, and at most {{most}} are possible. Plan cheap things by level.', params: ['count', 'most'] },
   too_many_rows: { message: 'There are more than {{most}} needs, supplies and lines of bills together. Plan cheap things by level.', params: ['most'] },
-  too_many_suggestions: { message: 'The plan would have more than {{most}} suggestions: too many levels of too many items. Plan cheap things that are used all the time by level.', params: ['most'] },
-  stopped: { message: 'It gave no sign of life for ten minutes, three times. The server stopped, or was too busy.' },
-  error: { message: 'It ended with an error, three times. The last one: {{error}}', params: ['error'] },
+  too_many_suggestions: { message: 'The plan would have more than {{most}} suggestions. Fill in Needs of How Many Days Together on items that are needed often, so that one suggestion covers many needs. Then plan cheap things that are used all the time by level.', params: ['most'] },
+  stopped: { message: 'It was tried three times. The last time it gave no sign of life for ten minutes: the server stopped, or was too busy.' },
+  error: { message: 'It was tried three times. The last time it ended with an error: {{error}}', params: ['error'] },
 };
 
 export const WriteSentencesOfRun = defineHook({

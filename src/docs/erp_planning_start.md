@@ -58,8 +58,9 @@ it.
 | **No main warehouse for planning is chosen** | Choose one in **HotERP Settings**, then press **Calculate**. |
 | **The main warehouse for planning … is inactive** | Choose another one in **HotERP Settings**, or make it active again. |
 | **… items are planned by need, and at most 30,000 are possible**, **There are more than 200,000 needs, supplies and lines of bills** | Plan cheap things by level. |
-| **It gave no sign of life for ten minutes, three times** | The server stopped, or was too busy. Press **Calculate**. If it fails again, tell whoever runs the server. |
-| **It ended with an error, three times** | Tell whoever runs the server, with the text. |
+| **The plan would have more than 50,000 suggestions** | Fill in **Needs of How Many Days Together** on items that are needed often: one suggestion then covers many needs. Then plan cheap things by level. |
+| **It was tried three times. The last time it gave no sign of life for ten minutes** | The server stopped, or was too busy. Press **Calculate**. If it fails again, tell whoever runs the server. |
+| **It was tried three times. The last time it ended with an error** | Tell whoever runs the server, with the text. |
 
 ## Items That Could Not Be Planned
 

@@ -1,16 +1,32 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { orderroom } from '../orders/orderroom';
 import { ONE_PIECE_EACH } from './one-piece-each';
 import { openPlanner, type Planner } from './planner';
 
 const MINUTE = 60_000;
 /** One piece of every item, with something before it. */
 const after = (what: string) => ONE_PIECE_EACH.replace('await pause?.();', `await pause?.();\n${what}`);
+const TAKEN_OVER = `await ctx.api.object('erp_planning_run').update({ attempt: 7 }, { multi: true, where: { slot: 'running' } });`;
+/** And a message about every line of a purchase order, that it is still a draft. */
+const ABOUT_ORDERS = `${ONE_PIECE_EACH.replace('const calculate =', 'const onePieceEach =')}
+const calculate = async (input, pause) => {
+  const orders = new Map((await ctx.api.object('erp_purchase_order').find({})).map((order) => [order.id, order]));
+  input.purchase_order_lines = (await ctx.api.object('erp_purchase_order_line').find({})).map((line) => ({ ...line, order_number: orders.get(line.purchase_order).order_number }));
+  const messages = input.purchase_order_lines.map(({ id, item, warehouse }) => ({
+    kind: 'still_a_draft', about: 'purchase_order_line', id, item, place: warehouse, quantity: 100000, day: input.today, wanted_on: null, wanted_quantity: null, rests_on: { day: null, wanted_on: null },
+  }));
+  return { ...(await onePieceEach(input, pause)), messages };
+};
+`;
 const CALCULATIONS = {
   failing: after(`throw new Error('No memory left');`),
-  // As if *Order* were pressed while the run calculates: src/planning/run/protocol.ts says what accepting does to this row. 
+  // As if *Order* were pressed while the run calculates: src/planning/run/protocol.ts says what accepting does to this row. PIN is no longer planned then, which only another reading finds.
   accepted_once: after(`
     const [{ accepted_count }] = await ctx.api.object('erp_plan').find({});
-    if (accepted_count === 0) await ctx.api.object('erp_plan').update({ accepted_count: 1 }, { multi: true, where: { key: 'plan' } });
+    if (accepted_count === 0) {
+      await ctx.api.object('erp_plan').update({ accepted_count: 1 }, { multi: true, where: { key: 'plan' } });
+      await ctx.api.object('erp_item').update({ planned_by: 'level' }, { multi: true, where: { code: 'PIN' } });
+    }
   `),
   always_accepted: after(`
     const [{ accepted_count, writing_run }] = await ctx.api.object('erp_plan').find({});
@@ -18,7 +34,10 @@ const CALCULATIONS = {
   `),
   too_large: after(`return { refused: ['too_many_suggestions', { most: '50000' }] };`),
   // As if ten minutes had passed and another server had taken the run.
-  taken_over: after(`await ctx.api.object('erp_planning_run').update({ attempt: 7 }, { multi: true, where: { slot: 'running' } });`),
+  taken_over: after(TAKEN_OVER),
+  // The same when it has already put itself on the plan: the last thing before it writes.
+  taken_over_late: { calculate: ONE_PIECE_EACH, before_writing: TAKEN_OVER },
+  about_orders: ABOUT_ORDERS,
 };
 
 /** Rule 262 of docs/stages/05/design.md. What two servers and twenty people do at once: test/postgres/planning.test.ts. */
@@ -124,7 +143,7 @@ describe('A planning run', () => {
     await room.write('erp_planning_run', id, { slot: 'running', status: 'running', attempt: 3, tries: 3, started_at: new Date().toISOString(), sign_of_life: new Date(Date.now() - 11 * MINUTE).toISOString() });
     await room.write('erp_plan', old.id, { writing_run: id, writing_attempt: 3 });
     await room.work();
-    expect(await room.lastRun()).toMatchObject({ status: 'failed', slot: null, why_it_failed: 'It gave no sign of life for ten minutes, three times. The server stopped, or was too busy.' });
+    expect(await room.lastRun()).toMatchObject({ status: 'failed', slot: null, why_it_failed: 'It was tried three times. The last time it gave no sign of life for ten minutes: the server stopped, or was too busy.' });
     expect(await room.thePlan()).toMatchObject({ calculated_at: old.calculated_at, writing_run: null, writing_attempt: null });
     expect(await room.suggestions()).toEqual({ NUT: 'order 1 MAIN', PIN: 'order 1 MAIN' });
     await room.plan(); // the next one can run
@@ -140,7 +159,7 @@ describe('A planning run', () => {
       tries.push([status, count]);
     }
     expect(tries).toEqual([['running', 1], ['running', 2], ['failed', 3], ['failed', 3]]);
-    expect((await room.lastRun()).why_it_failed).toBe('It ended with an error, three times. The last one: No memory left');
+    expect((await room.lastRun()).why_it_failed).toBe('It was tried three times. The last time it ended with an error: No memory left');
     expect(await room.suggestions()).toEqual({ NUT: 'order 1 MAIN', PIN: 'order 1 MAIN' });
   });
 
@@ -150,7 +169,7 @@ describe('A planning run', () => {
     await room.work('too_large');
     expect(await room.lastRun()).toMatchObject({
       status: 'failed', tries: 1,
-      why_it_failed: 'The plan would have more than 50000 suggestions: too many levels of too many items. Plan cheap things that are used all the time by level.',
+      why_it_failed: 'The plan would have more than 50000 suggestions. Fill in Needs of How Many Days Together on items that are needed often, so that one suggestion covers many needs. Then plan cheap things that are used all the time by level.',
     });
     expect(await room.suggestions()).toEqual({ NUT: 'order 1 MAIN', PIN: 'order 1 MAIN' });
   });
@@ -160,6 +179,7 @@ describe('A planning run', () => {
     await room.work('accepted_once');
     expect(await room.lastRun()).toMatchObject({ status: 'done', tries: 1 });
     expect(await room.thePlan()).toMatchObject({ accepted_count: 1, writing_run: null });
+    expect(await room.suggestions()).toEqual({ NUT: 'order 1 MAIN' });
   });
 
   it('keeps the plan to itself the third time, and so comes to an end', async () => {
@@ -175,6 +195,35 @@ describe('A planning run', () => {
     expect(await room.lastRun()).toMatchObject({ status: 'running', attempt: 7 });
     expect(await room.suggestions()).toEqual({});
     expect(await room.thePlan()).toMatchObject({ calculated_at: null, writing_run: null });
+  });
+
+  it('that somebody else has taken over just before it writes writes nothing either', async () => {
+    await room.plan();
+    await room.newItem('LATE-ONE');
+    await room.calculate();
+    await room.work('taken_over_late');
+    expect(await room.lastRun()).toMatchObject({ status: 'running', attempt: 7 });
+    expect(await room.suggestions()).toEqual({ NUT: 'order 1 MAIN', PIN: 'order 1 MAIN' });
+  });
+
+  it('shows a message that was seen again when the line gets another item or warehouse', async () => {
+    const order = await orderroom(room).draftOrder('purchase', { with: 'MILL', lines: [{ item: 'NUT', quantity: 1 }] });
+    const change = (values: Record<string, unknown>) => room.call('purchasing', 'PATCH', `/data/erp_purchase_order_line/${order.lines[0]}`, values);
+    const again = async () => {
+      await room.calculate();
+      await room.work('about_orders');
+      const [{ id, item, warehouse, seen_at, seen_by }] = await room.rows('erp_plan_message');
+      return { id, about: `${room.codeOf(item)} ${room.codeOf(warehouse)}`, seen: Boolean(seen_at || seen_by) };
+    };
+    const { id } = await again();
+    const see = () => room.write('erp_plan_message', id, { seen_at: new Date().toISOString() });
+    await see();
+    expect(await again()).toEqual({ id, about: 'NUT MAIN', seen: true });
+    expect(await change({ item: room.idOf('PIN') })).toMatchObject({ ok: true });
+    expect(await again()).toEqual({ id, about: 'PIN MAIN', seen: false });
+    await see();
+    expect(await change({ warehouse: room.idOf('SHOP') })).toMatchObject({ ok: true });
+    expect(await again()).toEqual({ id, about: 'PIN SHOP', seen: false });
   });
 
   it('says why nothing can be planned, and is not tried again', async () => {

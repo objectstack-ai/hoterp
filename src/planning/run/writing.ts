@@ -127,8 +127,8 @@ const writePlan = async (run, input, plan) => {
     problem: item.problems.map(({ reason, items: named, work_orders }) => say(run, reason, { items: codes(named) ?? '', work_orders: work_orders.join(', ') })).join('\\n') || null,
   }));
 
-  // Rule 261: a message that was seen is hidden until something of it changes, and *still a draft* for seven days at most.
-  const SEEN_BY = ['quantity', 'wanted_quantity', 'rests_on_day', 'rests_on_wanted'];
+  // Rule 261: a message that was seen is hidden until something of it changes, and *still a draft* for seven days at most. A line of a draft can get another item.
+  const SEEN_BY = ['item', 'warehouse', 'quantity', 'wanted_quantity', 'rests_on_day', 'rests_on_wanted'];
   const seenNoMore = (old, values) => {
     if (!old.seen_at) return {};
     const same = SEEN_BY.every((field) => plain(field, old[field]) === plain(field, values[field]));
@@ -144,7 +144,7 @@ const writePlan = async (run, input, plan) => {
     await bringUpToDate('erp_plan_late_line', {}, lateLines, (row) => key(row, 'sales_order_line'));
     await bringUpToDate('erp_plan_item', {}, planned, (row) => key(row, 'item', 'warehouse'));
     const ended_at = now();
-    await Run.update({
+    await Run.update({ // still this attempt's: holdRun above keeps it until the end
       slot: null, status: 'done', ended_at, items: input.items.length, suggestions: suggestions.length, messages: messages.length, not_planned: planned.filter(({ problem }) => problem).length,
     }, { multi: true, where: inForce(run) });
     await PlanRow.update({
