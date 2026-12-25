@@ -444,6 +444,15 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
     }
     return own;
   };
+  /**
+   * Rules 42 and 124: a posting takes what is free and what it releases. Where that is not enough, all lines that it takes an item for
+   * give what they have reserved in that warehouse, in the order of their lines. Those that it does not take for keep theirs.
+   */
+  const together = (order: StoredOrder, takes: { material: number; quantity: bigint }[]): Releases['cameFor'] => {
+    if (!connected) return [];
+    return order.materials.filter(({ line }) => takes.some(({ material, quantity }) => material === line && quantity > 0n))
+      .map(({ line, item, reserved }) => ({ ref: { order: order.id, line, isMaterial: true }, item, quantity: reserved }));
+  };
   /** Rule 266: whether its day has come near enough for the program to reserve it. */
   const isNear = ({ start, due, product }: StoredOrder) => {
     const [day, through] = [start ?? (due && addDays(due, -stock.planning.daysToGet(product))), stock.planning.reserveThrough()];
@@ -1055,9 +1064,10 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
     ));
     const goods = posted.map(({ line, item, batch, base }) => ({ line, item, batch, base, hold: lines.find((one) => one.line === line)!.hold }));
     const step = stock.quality.posting({ document: id, reason, warehouse, lines: goods });
-    const takes = posted.filter(({ material }) => kind === 'issue' && order.materials.find(({ line }) => line === material)!.warehouse === warehouse);
-    const own = settle(order, takes.map(({ material, base }) => ({ material, quantity: base })));
-    const postedAt = stock.write(id, changes, (moved) => stock.orders.protect(moved, { own, cameFor: [] }), step.kept);
+    const takes = posted.filter(({ material }) => kind === 'issue' && order.materials.find(({ line }) => line === material)!.warehouse === warehouse)
+      .map(({ material, base }) => ({ material, quantity: base }));
+    const own = settle(order, takes);
+    const postedAt = stock.write(id, changes, (moved) => stock.orders.protect(moved, { own, cameFor: together(order, takes) }), step.kept);
     return stock.told(stock.markLate(changes, postedAt, date), step.done());
   };
 
@@ -1223,24 +1233,35 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
     const wantedFor = (more: bigint) => materials.map(({ material, taken }) => (
       { material, wanted: notBelowZero(dueFor(order, material, step.processed - pieces + more) - taken) }
     ));
-    /** Hands out what is there, material by material: to each no more than its reservation and what is free. */
-    const handingOut = () => {
-      const left = new Map<string, { canLeave: bigint; free: bigint }>();
-      return ({ item, warehouse, reserved }: Pick<StoredMaterial, 'item' | 'reserved'> & { warehouse: string }, wanted: bigint) => {
+    /**
+     * Hands out what is there. The lines that want one item from one warehouse may take what is free and what they have reserved together:
+     * each from its own reservation first, and then in the order of their lines.
+     */
+    const handOut = (wants: ReturnType<typeof wantedFor>) => {
+      const left = new Map<string, { canLeave: bigint; pool: bigint }>();
+      const all = wants.filter(({ wanted }) => wanted > 0n).map((one) => ({ ...one, given: 0n }));
+      for (const { material: { item, warehouse, reserved } } of all) {
         const key = keyOf(item, warehouse);
-        const there = left.get(key) ?? { canLeave: notBelowZero(stock.canLeave({ item, warehouse, batch: null, date: report.date })), free: notBelowZero(free(item, warehouse)) };
-        const given = smaller(wanted, smaller(there.canLeave, reserved + there.free));
-        left.set(key, { canLeave: there.canLeave - given, free: there.free - notBelowZero(given - reserved) });
-        return given;
-      };
+        const there = left.get(key) ?? { canLeave: notBelowZero(stock.canLeave({ item, warehouse, batch: null, date: report.date })), pool: notBelowZero(free(item, warehouse)) };
+        left.set(key, { ...there, pool: there.pool + reserved });
+      }
+      for (const isOwn of [true, false]) {
+        for (const one of all) {
+          const there = left.get(keyOf(one.material.item, one.material.warehouse))!;
+          const wanted = isOwn ? smaller(one.wanted, one.material.reserved) : one.wanted - one.given;
+          const given = smaller(wanted, smaller(there.canLeave, there.pool));
+          one.given += given;
+          there.canLeave -= given;
+          there.pool -= given;
+        }
+      }
+      return all;
     };
     const shortFor = (more: bigint) => {
-      const give = handingOut();
       const asked = new Map<string, { item: string; warehouse: string; wanted: bigint; there: bigint }>();
-      for (const { material, wanted } of wantedFor(more)) {
-        const { item, warehouse } = material;
+      for (const { material: { item, warehouse }, wanted, given } of handOut(wantedFor(more))) {
         const before = asked.get(keyOf(item, warehouse)) ?? { wanted: 0n, there: 0n };
-        asked.set(keyOf(item, warehouse), { item, warehouse, wanted: before.wanted + wanted, there: before.there + give(material, wanted) });
+        asked.set(keyOf(item, warehouse), { item, warehouse, wanted: before.wanted + wanted, there: before.there + given });
       }
       return [...asked.values()].filter(({ wanted, there }) => wanted > there);
     };
@@ -1259,8 +1280,7 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
         allows, short: short.map(({ item, warehouse, wanted, there }) => ({ item, warehouse, batch: null, asked: formatDecimal(wanted), onHand: formatDecimal(there) })),
       });
     }
-    const give = handingOut();
-    return wantedFor(pieces).map(({ material, wanted }) => ({ material, quantity: give(material, wanted) })).filter(({ quantity }) => quantity > 0n);
+    return handOut(wantedFor(pieces)).map(({ material, given }) => ({ material, quantity: given })).filter(({ quantity }) => quantity > 0n);
   };
 
   /** Rule 118: a number of blanks counts as none. */
@@ -1330,8 +1350,8 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
     set(report, {
       posted: { good, scrapped, minutes, takes: takes.map(({ material, quantity }) => ({ material: material.line, quantity })), into: batch?.number ?? null },
     });
-    const own = settle(order, takes.map(({ material: { line }, quantity }) => ({ material: line, quantity })));
-    const postedAt = stock.write(id, changes, (moved) => stock.orders.protect(moved, { own, cameFor: [] }));
+    const own = settle(order, report.posted!.takes);
+    const postedAt = stock.write(id, changes, (moved) => stock.orders.protect(moved, { own, cameFor: together(order, report.posted!.takes) }));
     if (batch?.dated) put(batches, keyOf(order.product, batch.number), batch.dated);
     reserveMade(order, changes);
     const pieces = { report: id, order: order.id, operation: report.operation, item: order.product, batch: batch?.number ?? null, quantity: good };
