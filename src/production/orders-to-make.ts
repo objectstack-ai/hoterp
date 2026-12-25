@@ -32,18 +32,17 @@ const activeBills = async (items) => {
 /** Behind `ACTIVE_BILLS`, `ORDER_NUMBERS` and `FILL_ORDER`. */
 export const ORDERS_TO_MAKE = `
 const makeWorkOrders = async (wanted, bills) => {
-  const lines = new Map();
-  for (const { item } of wanted) if (!lines.has(item.id)) lines.set(item.id, await linesOfBill(bills.get(item.id).id));
-  const made = [];
-  for (const { item, warehouse, quantity, more } of wanted) {
+  const lines = await linesOfBills([...new Set(wanted.map(({ item }) => bills.get(item.id).id))]);
+  const orders = wanted.map(({ item, warehouse, quantity, more }) => {
     const { id: bill, makes: bill_makes, may_exceed_percent } = bills.get(item.id);
-    const values = {
-      product: item.id, base_unit: item.base_unit, bill, bill_makes, may_exceed_percent: may_exceed_percent || 0, quantity: fromWhole(quantity), material_warehouse: warehouse, product_warehouse: warehouse, ...more,
+    return {
+      product: item.id, base_unit: item.base_unit, bill, bill_makes, may_exceed_percent: may_exceed_percent || 0, quantity: fromWhole(quantity), material_warehouse: warehouse, product_warehouse: warehouse,
+      last_line_number: lines.get(bill).materials.length, ...more,
     };
-    const { id, order_number } = await ctx.api.object('erp_work_order').insert(values);
-    await fillOrder({ ...values, id }, lines.get(item.id));
-    made.push({ id, order: order_number, item: item.code, quantity: values.quantity });
-  }
-  return made;
+  });
+  const made = [];
+  for (const some of inChunks(orders, 100)) made.push(...(await ctx.api.object('erp_work_order').insert(some)));
+  await fillOrders(made.map((order, i) => ({ order: { ...orders[i], id: order.id }, ...lines.get(orders[i].bill) })));
+  return made.map(({ id, order_number }, i) => ({ id, order: order_number, item: wanted[i].item.code, quantity: orders[i].quantity }));
 };
 `;

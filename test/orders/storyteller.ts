@@ -341,7 +341,7 @@ const same: Trade['same'] = async (stage, model) => {
       writer: writers.get(row.owner_id), status: row.status, reason: row.rejection_reason ?? null,
       lines: (asked.get(row.id) ?? []).map((line) => ({
         line: line.line_number, item: room.codeOf(line.item), description: line.description ?? null, quantity: Number(line.quantity), unit: line.unit ?? null,
-        warehouse: room.codeOf(line.warehouse), neededBy: day(line.needed_by), for: line.sales_order_line == null ? null : lineName.get(line.sales_order_line),
+        warehouse: room.codeOf(line.warehouse), neededBy: day(line.needed_by), for: lineName.get(line.sales_order_line ?? line.work_order_material) ?? null,
         base: number(line.base_quantity), ordered: Number(line.ordered_quantity ?? 0), open: Number(line.open_quantity ?? 0),
       })),
     };

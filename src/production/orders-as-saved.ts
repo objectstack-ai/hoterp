@@ -120,46 +120,58 @@ export const orderAsSaved = `${QUANTITIES}${ORDER_NUMBERS}${DELETE_LINES}${RING}
  * Behind `QUANTITIES` and `ORDER_NUMBERS`: the operations and materials that a new order gets, those of a bill or of another order. They come with their numbers,
  * with what is planned and with the product, so that the hooks of the lines pass them by.
  *
- * - `linesOfBill(bill)`: the operations and lines of a bill, as `fillOrder` takes them.
- * - `fillOrder(order, { operations, materials })`: writes them to an order that has none, and gives the materials the numbers from 1 on.
+ * - `linesOfBill(bill)`: the operations and lines of a bill, as `fillOrders` takes them. `linesOfBills(ids)` has those of several, by the id of the bill.
+ * - `fillOrders([{ order, operations, materials }])`: writes them to orders that have none, and gives the materials the numbers from 1 on. An order that comes with
+ *   its `last_line_number` is not written again. ⛔ Never one call for each order: 500 orders in one action have 30 seconds.
  */
 export const FILL_ORDER = `
-const linesOfBill = async (bill) => {
-  const operations = await ctx.api.object('erp_bill_of_materials_operation').find({ where: { bill }, orderBy: [{ field: 'operation_number', order: 'asc' }], limit: 500 });
-  const lines = await ctx.api.object('erp_bill_of_materials_line').find({ where: { bill }, orderBy: [{ field: 'line_number', order: 'asc' }], limit: 500 });
-  // The first Activate of a version has written the base quantity, whatever a unit holds since (rule 102).
-  return { operations: operations.map((operation) => ({ ...operation, bill_operation: operation.id })), materials: lines };
+const linesOfBills = async (bills) => {
+  const lines = new Map(bills.map((bill) => [bill, { operations: [], materials: [] }]));
+  const parts = [['erp_bill_of_materials_operation', 'operation_number', 'operations'], ['erp_bill_of_materials_line', 'line_number', 'materials']];
+  for (let i = 0; i < bills.length; i += 10)
+    for (const [object, field, part] of parts)
+      for (const row of await ctx.api.object(object).find({ where: { bill: { $in: bills.slice(i, i + 10) } }, orderBy: [{ field, order: 'asc' }], limit: 5000 }))
+        // The first Activate of a version has written the base quantity, whatever a unit holds since (rule 102).
+        lines.get(row.bill)[part].push(part === 'operations' ? { ...row, bill_operation: row.id } : row);
+  return lines;
 };
-const fillOrder = async (order, { operations, materials }) => {
-  const copies = new Map();
-  for (const { id, operation_number, name, work_center, setup_minutes, minutes, reported, instructions, bill_operation } of operations) {
-    const operation = { operation_number, name, work_center, setup_minutes, minutes, reported, instructions, bill_operation };
-    const copy = await ctx.api.object('erp_work_order_operation').insert({
-      ...operation, work_order: order.id, product: order.product, base_unit: order.base_unit, due_on: order.due_on ?? null, planned_minutes: plannedMinutesOf(operation, order),
-    });
-    copies.set(id, copy.id);
-  }
+const linesOfBill = async (bill) => (await linesOfBills([bill])).get(bill);
+const fillOrders = async (orders) => {
+  const inPages = async (object, rows) => {
+    const saved = [];
+    for (let i = 0; i < rows.length; i += 100) saved.push(...(await ctx.api.object(object).insert(rows.slice(i, i + 100))));
+    return saved;
+  };
   const items = new Map();
-  const ids = [...new Set(materials.map(({ item }) => item))];
+  const ids = [...new Set(orders.flatMap(({ materials }) => materials.map(({ item }) => item)))];
   for (let i = 0; i < ids.length; i += 100)
     for (const item of await ctx.api.object('erp_item').find({ where: { id: { $in: ids.slice(i, i + 100) } }, limit: 100 })) items.set(item.id, item);
-  const lines = materials.map(({ item, base_quantity, waste_percent, how_taken, operation, warehouse }, i) => {
-    const { base_unit, decimals, batch_tracked } = items.get(item);
-    return {
-      work_order: order.id, line_number: i + 1, item, base_quantity, base_unit, waste_percent: waste_percent || 0, how_taken: how_taken || (batch_tracked ? 'by_hand' : 'when_reported'),
-      operation: operation ? copies.get(operation) : null, warehouse: warehouse || order.material_warehouse || null,
-      planned_quantity: plannedOf({ base_quantity, waste_percent }, order, decimals),
-    };
-  });
-  for (let i = 0; i < lines.length; i += 100) await ctx.api.object('erp_work_order_material').insert(lines.slice(i, i + 100));
-  await ctx.api.object('erp_work_order').update({ id: order.id, last_line_number: lines.length });
+  const steps = orders.flatMap(({ order, operations }) => operations.map(({ operation_number, name, work_center, setup_minutes, minutes, reported, instructions, bill_operation }) => {
+    const operation = { operation_number, name, work_center, setup_minutes, minutes, reported, instructions, bill_operation };
+    return { ...operation, work_order: order.id, product: order.product, base_unit: order.base_unit, due_on: order.due_on ?? null, planned_minutes: plannedMinutesOf(operation, order) };
+  }));
+  const copies = new Map((await inPages('erp_work_order_operation', steps)).map(({ id, work_order, operation_number }) => [work_order + '|' + operation_number, id]));
+  await inPages('erp_work_order_material', orders.flatMap(({ order, operations, materials }) => {
+    const numbers = new Map(operations.map(({ id, operation_number }) => [id, operation_number]));
+    return materials.map(({ item, base_quantity, waste_percent, how_taken, operation, warehouse }, i) => {
+      const { base_unit, decimals, batch_tracked } = items.get(item);
+      return {
+        work_order: order.id, line_number: i + 1, item, base_quantity, base_unit, waste_percent: waste_percent || 0, how_taken: how_taken || (batch_tracked ? 'by_hand' : 'when_reported'),
+        operation: operation ? copies.get(order.id + '|' + numbers.get(operation)) : null, warehouse: warehouse || order.material_warehouse || null,
+        planned_quantity: plannedOf({ base_quantity, waste_percent }, order, decimals),
+      };
+    });
+  }));
+  for (const { order, materials } of orders)
+    if (Number(order.last_line_number || 0) !== materials.length) await ctx.api.object('erp_work_order').update({ id: order.id, last_line_number: materials.length });
 };
 `;
 
-/** After a new order was saved: the materials and operations of its bill (104). An action that makes an order gives it its materials by itself. */
+/** After a new order was saved: the materials and operations of its bill (104). An action that makes an order gives it its materials by itself. Where it
+ * says how many, neither this hook nor the one before the save runs: src/hooks/work-order.hook.ts. */
 export const afterOrderSaved = `${QUANTITIES}${ORDER_NUMBERS}${FILL_ORDER}
       const order = await ctx.api.object('erp_work_order').findOne({ where: { id: ctx.result.id } });
-      if (order.bill && ctx.user && !ctx.session?.isSystem) await fillOrder(order, await linesOfBill(order.bill));
+      if (order.bill && ctx.user && !ctx.session?.isSystem) await fillOrders([{ order, ...(await linesOfBill(order.bill)) }]);
 `;
 
 /**
