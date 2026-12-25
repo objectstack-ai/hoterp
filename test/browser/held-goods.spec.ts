@@ -146,8 +146,7 @@ for (const [screen, use, isMobile] of [['a desktop', {}, false], ['a phone', iPh
       const { hold_number } = await room.heldAs(hold);
       await room.receive('MAIN', [{ item: 'PANEL', quantity: 20 }], { reason: 'opening_stock' });
       await openAs(page, room.app, room.users.clerk, `erp_purchase_receipt/record/${receipt.id}`);
-      await press(page, 'Return');
-      const back = dialog(page, 'Return');
+      const back = await open(page, 'Return');
       await shot(page, 'return-dialog');
       await back.getByRole('button', { name: 'Return', exact: true }).click();
       await expect(page).not.toHaveURL(new RegExp(receipt.id));
@@ -157,7 +156,7 @@ for (const [screen, use, isMobile] of [['a desktop', {}, false], ['a phone', iPh
       expect(await room.editGoods('purchase', line.id, { quantity: 7 })).toMatchObject({ ok: true });
       await page.reload();
       await press(page, 'Post');
-      await page.getByRole('alertdialog').or(page.getByRole('dialog')).getByRole('button', { name: 'Post' }).filter({ hasText: 'Post' }).click();
+      await page.getByRole('alertdialog').or(page.getByRole('dialog')).getByRole('button', { name: 'Post', exact: true }).click();
       await expect(page.getByText(new RegExp(`7 PANEL-18 are too many.*4 are held \\(${hold_number}, ask `)).first()).toBeVisible();
       await shot(page, 'return-refused');
       await closeMessages(page);
