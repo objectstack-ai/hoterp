@@ -2,7 +2,8 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import { bootStack, type VerifyStack } from '@objectstack/verify';
+import type { VerifyStack } from '@objectstack/verify';
+import { bootStack } from '../../kit/boot';
 import { standstills } from '../../../src/data/maintenance/standstills';
 import config from '../../../objectstack.config';
 
@@ -40,6 +41,19 @@ it('the past ones have their hours, and one machine stands still', async () => {
   expect([press.machine, others]).toEqual(['PRESS-1', []]);
   const standing = [...code.values()].filter(({ standing_still_since }) => standing_still_since != null);
   expect(standing.map(({ code, standing_still_since }) => [code, Date.parse(standing_still_since)])).toEqual([['PRESS-1', Date.parse(press.started_at)]]);
+});
+
+it('one that began with a job names it: a job of the same machine that was reported or planned for that day', async () => {
+  const jobs = new Map((await stack.rows('erp_maintenance_job')).map((job) => [job.id, job as Record<string, any>]));
+  const all = (await stack.rows('erp_equipment_standstill')) as Record<string, any>[];
+  const dayOf = (moment: unknown) => new Date(moment as string).toISOString().slice(0, 10);
+  for (const { id, equipment, started_at, maintenance_job } of all.filter(({ maintenance_job }) => maintenance_job)) {
+    const job = jobs.get(maintenance_job)!;
+    expect([id, job.equipment, dayOf(job.reported_at ?? job.planned_for)]).toEqual([id, equipment, dayOf(started_at)]);
+  }
+  // Every breakdown has a repair. The oil of the compressor and the filter bags were changed without a job, and a power cut has none.
+  const without = all.filter(({ maintenance_job }) => !maintenance_job).map(({ id }) => id).sort();
+  expect(without).toEqual(['maple_lane_compressor_oil', 'maple_lane_dust_bags', 'maple_lane_power_cut']);
 });
 
 it('starting the server again adds nothing, also when the press runs again', async () => {

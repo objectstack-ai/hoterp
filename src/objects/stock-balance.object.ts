@@ -6,6 +6,9 @@ import { storedItemCode } from './stored-item-code.js';
 /** A row stays when its stock is used up. The pages of an item, a warehouse and a batch leave it out, as the list does. */
 const IN_STOCK = { on_hand: { $ne: 0 } };
 
+/** A part of what is on hand. */
+const PART_OF_IT = { ...QUANTITY, min: 0, defaultValue: 0, readonly: true, unitConfig: { unitMode: 'record' as const, unitField: 'unit' } };
+
 /** What is on hand: the sum of the ledger for one item, warehouse and batch, kept so that checking stock is one read. */
 export const StockBalance = ObjectSchema.create({
   name: 'erp_stock_balance',
@@ -19,7 +22,8 @@ export const StockBalance = ObjectSchema.create({
   // Posting writes many of these at once, and the ledger is itself the history: no activity stream and no comments.
   enable: { activities: false, feeds: false },
   nameField: 'name',
-  highlightFields: ['item', 'warehouse', 'batch', 'expires_on', 'on_hand'],
+  // A phone shows the first three after what is in the name: the quantity is one of them.
+  highlightFields: ['item', 'warehouse', 'batch', 'expires_on', 'on_hand', 'usable_here', 'waiting', 'held', 'batch_blocked'],
   fields: {
     name: {
       type: 'formula',
@@ -34,7 +38,6 @@ export const StockBalance = ObjectSchema.create({
       reference: 'erp_item',
       required: true,
       deleteBehavior: 'restrict',
-      relatedListColumns: ['warehouse', 'batch', 'on_hand', 'expires_on'],
       relatedListFilter: IN_STOCK,
     },
     // An item is shown by its name with the code beside it. A copy, because a list is sorted by a stored column of its own object only.
@@ -46,7 +49,6 @@ export const StockBalance = ObjectSchema.create({
       reference: 'erp_warehouse',
       required: true,
       deleteBehavior: 'restrict',
-      relatedListColumns: ['item', 'item_code', 'batch', 'on_hand', 'expires_on'],
       relatedListFilter: IN_STOCK,
     },
     batch: {
@@ -54,7 +56,6 @@ export const StockBalance = ObjectSchema.create({
       label: 'Batch',
       reference: 'erp_batch',
       deleteBehavior: 'restrict',
-      relatedListColumns: ['warehouse', 'on_hand'],
       relatedListFilter: IN_STOCK,
     },
     on_hand: {
@@ -64,6 +65,17 @@ export const StockBalance = ObjectSchema.create({
       min: 0,
       unitConfig: { unitMode: 'record', unitField: 'unit' },
     },
+    // Rule 204: what of it nobody may use. Posting writes both together with the quantity, and on hand is never less than the two.
+    waiting: { ...PART_OF_IT, label: 'Waiting', inlineHelpText: 'Waits until somebody has inspected it.' },
+    held: { ...PART_OF_IT, label: 'Held', inlineHelpText: 'Is not OK or was put aside, and nobody has decided about it yet.' },
+    // ⛔ It does not know whether the batch is blocked or has expired.
+    usable_here: {
+      ...PART_OF_IT,
+      label: 'Usable Here',
+      defaultValue: undefined,
+      expression: F`round((double(record.on_hand) - double(record.waiting) - double(record.held)) * 100000.0) / 100000.0`,
+      inlineHelpText: 'On hand, less what waits and what is held. A batch that is blocked or has expired is usable nowhere all the same.',
+    },
     // The item's base unit. An item that has not moved may still change it: posting writes it together with the quantity.
     unit: { type: 'text', label: 'Unit', required: true },
     expires_on: {
@@ -71,6 +83,12 @@ export const StockBalance = ObjectSchema.create({
       label: 'Expires On',
       returnType: 'date',
       expression: F`record.batch.?expires_on.orValue(null)`,
+    },
+    batch_blocked: {
+      type: 'formula',
+      label: 'Batch Blocked',
+      returnType: 'boolean',
+      expression: F`record.batch.?blocked_since.orValue(null) != null`,
     },
     // Rule 22a. A count writes the first two for every line it posts, also for one without a difference. A movement that may already have
     // been part of that counting writes the third, and the next line that was counted after it takes it away.

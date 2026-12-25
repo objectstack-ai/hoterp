@@ -2,11 +2,13 @@ import { MAINTENANCE_REFUSALS } from './maintenance-refusals.js';
 import { MAKING_REFUSALS } from './making-refusals.js';
 import { MONEY_REFUSALS } from './money-refusals.js';
 import { MORE, ORDER_REFUSALS } from './order-refusals.js';
+import { QUALITY_REFUSALS } from './quality-refusals.js';
 import { REQUEST_REFUSALS } from './request-refusals.js';
 
 /**
  * Every refusal of stage 1, by rule of docs/stages/01/design.md: the one place where their sentences are written. Those of stage 2
- * are in `order-refusals.ts` and `request-refusals.ts`, those of stage 3 in `money-refusals.ts`, those of stage 4 in `making-refusals.ts`, and those of equipment and its maintenance in `maintenance-refusals.ts`.
+ * are in `order-refusals.ts` and `request-refusals.ts`, those of stage 3 in `money-refusals.ts`, those of stage 4 in `making-refusals.ts`, those of equipment and its maintenance in
+ * `maintenance-refusals.ts`, and those of inspections and held goods in `quality-refusals.ts`.
  * A body throws `{ code, params }`, and the platform answers with the sentence; `refusals(…)` puts the ones a body can throw
  * on its action, hook or job.
  *
@@ -61,14 +63,14 @@ const REFUSALS = {
       // units: 'H87, XBX'
       entered: {
         message:
-          'Line {{line}}: {{unit}} is not the code of a unit of {{item}}. Under Unit, enter one of these codes: {{units}}. If the unit is missing, ask whoever keeps the items to add it.',
+          'Line {{line}}: {{unit}} is not a unit of {{item}}. Under Unit, choose one of these: {{units}}. If the unit is missing, ask whoever keeps the items to add it.',
       },
       // On a request line that says in words what is needed
       no_item: { message: 'Line {{line}}: {{unit}} is not the code of a unit. Leave Unit empty, and say in the description how much you need.' },
       // The same on a price or a supplier item, which has no lines
       price: {
         message:
-          '{{unit}} is not the code of a unit of {{item}}. Under Unit, enter one of these codes: {{units}}. If the unit is missing, ask whoever keeps the items to add it.',
+          '{{unit}} is not a unit of {{item}}. Under Unit, choose one of these: {{units}}. If the unit is missing, ask whoever keeps the items to add it.',
       },
     },
   },
@@ -173,10 +175,24 @@ const REFUSALS = {
   NOT_ENOUGH_STOCK: {
     message: 'Nothing was posted.',
     status: 409,
-    params: ['item', 'warehouse', 'asked', 'on_hand', 'batch', 'count'],
+    params: ['item', 'warehouse', 'asked', 'on_hand', 'batch', 'count', 'waiting', 'held', 'inspections', 'holds', 'ask'],
     reasons: {
       item: { message: 'Not enough {{item}} in {{warehouse}}: {{asked}} asked, {{on_hand}} on hand.' },
       batch: { message: 'Not enough {{item}} of batch {{batch}} in {{warehouse}}: {{asked}} asked, {{on_hand}} on hand.' },
+      // Rule 204. on_hand: with what waits and what is held; ask: names of people
+      waiting: { message: 'Not enough {{item}} in {{warehouse}}: {{asked}} asked, {{on_hand}} on hand, and {{waiting}} of them wait for inspection ({{inspections}}, ask {{ask}}).' },
+      waiting_batch: {
+        message: 'Not enough {{item}} of batch {{batch}} in {{warehouse}}: {{asked}} asked, {{on_hand}} on hand, and {{waiting}} of them wait for inspection ({{inspections}}, ask {{ask}}).',
+      },
+      held: { message: 'Not enough {{item}} in {{warehouse}}: {{asked}} asked, {{on_hand}} on hand, and {{held}} of them are held ({{holds}}, ask {{ask}}).' },
+      held_batch: { message: 'Not enough {{item}} of batch {{batch}} in {{warehouse}}: {{asked}} asked, {{on_hand}} on hand, and {{held}} of them are held ({{holds}}, ask {{ask}}).' },
+      waiting_and_held: {
+        message: 'Not enough {{item}} in {{warehouse}}: {{asked}} asked, {{on_hand}} on hand. {{waiting}} of them wait for inspection ({{inspections}}) and {{held}} are held ({{holds}}). Ask {{ask}}.',
+      },
+      waiting_and_held_batch: {
+        message:
+          'Not enough {{item}} of batch {{batch}} in {{warehouse}}: {{asked}} asked, {{on_hand}} on hand. {{waiting}} of them wait for inspection ({{inspections}}) and {{held}} are held ({{holds}}). Ask {{ask}}.',
+      },
       more: MORE,
     },
   },
@@ -251,7 +267,6 @@ const REFUSALS = {
       counted_at: { message: 'Counted At is later than now.' },
     },
   },
-  CLOSING_AFTER_TODAY: { message: 'Stock can be closed through today at the latest.', status: 400 },
 
   // 13: closed periods
   PERIOD_CLOSED: {
@@ -387,16 +402,13 @@ const REFUSALS = {
       payment: { message: 'A line does not move to another payment. Delete it here and add it there.' },
       job: { message: 'A line does not move to another job. Delete it here and add it there.' },
       plan: { message: 'A line does not move to another plan. Delete it here and add it there.' },
+      inspection: { message: 'A check stays on the inspection it was made for.' },
     },
   },
   WAREHOUSE_STAYS: {
     message: '{{document}} has counted quantities, so its warehouse stays. Start a new count for the other warehouse.',
     status: 409,
     params: ['document'],
-  },
-  TIME_ZONE_NOT_IN_SETTINGS: {
-    message: 'A count needs the time zone from Setup, and the server uses another one. Ask an administrator to remove OS_LOCALIZATION_TIMEZONE from the server and to choose the time zone in Setup, under Company Settings › Language & Region.',
-    status: 409,
   },
   NOTHING_COUNTED: { message: 'Nothing has been counted on {{document}} yet.', status: 400, params: ['document'] },
   COUNT_AGAIN: {
@@ -453,6 +465,7 @@ const REFUSALS = {
   ...MONEY_REFUSALS,
   ...MAKING_REFUSALS,
   ...MAINTENANCE_REFUSALS,
+  ...QUALITY_REFUSALS,
 } satisfies Record<string, { message: string; status: number; params?: string[]; reasons?: Record<string, { message: string }> }>;
 
 export type RefusalCode = keyof typeof REFUSALS;

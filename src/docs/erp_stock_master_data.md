@@ -61,8 +61,8 @@ units one of it holds: 200 for a box of 200 screws. A receipt of 3 boxes then br
 
 ### Codes of Units
 
-Every unit has a short international code. You need it in **Unit** on the line of a movement, and it stands on slips and in reports. An
-item takes only the units it has: its base unit and its other units.
+On the screen you choose a unit by its name. Every unit also has a short international code: it stands in messages and in exported lists, and an
+import takes it too. An item takes only the units it has: its base unit and its other units.
 
 | Unit | Code | Unit | Code |
 |---|---|---|---|
@@ -82,7 +82,7 @@ item takes only the units it has: its base unit and its other units.
 | bundle | `XBE` | foot | `FOT` |
 | pallet | `XPX` | yard | `YRD` |
 | square foot | `FTK` | square metre | `MTK` |
-| hour | `HUR` | | |
+| hour | `HUR` | kilometre | `KMT` |
 
 The list of the **Base Unit** field shows the name and the code of every unit. A unit that is missing, such as a can, is added by an
 administrator in **Setup**, under **Currency & Units › Units of Measure**, with a code of your own.

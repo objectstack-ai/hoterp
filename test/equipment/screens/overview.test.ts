@@ -6,7 +6,7 @@ import { day as T, PERMISSION_SETS, type Role } from '../../fixtures/stock-compa
 import { allowed, openJobs, type Jobs } from '../jobs/bench';
 
 const TILES = MaintenanceHome.widgets.map(({ id }) => id);
-const NOTHING = { machines_standing_still: 0, open_repairs: 0, overdue_jobs: 0 };
+const NOTHING = { machines_standing_still: 0, open_repairs: 0, overdue_jobs: 0, meters_not_read: 0 };
 
 /** The Equipment Overview and the reports of docs/stages/06-equipment/design.md, *Screens*, asked for as their pages ask. That a click lists what was counted: test/browser/equipment-screens.spec.ts. */
 describe('What the overview and the reports of equipment count', () => {
@@ -62,7 +62,28 @@ describe('What the overview and the reports of equipment count', () => {
     expect(await counted()).toEqual({ ...NOTHING, open_repairs: 1, overdue_jobs: 1 });
   });
 
-  it('every employee may see the three numbers, and no tile asks for more', async () => {
+  it('a meter is not read when nobody has read it for 30 days or ever, and an active plan of an active machine goes by it', async () => {
+    const machine = async (code: string, days: number | null, plan: Record<string, unknown> = {}) => {
+      const { id } = await room.create('maintenanceManager', 'erp_equipment', { code, name: code, responsible: room.people.Dana, meter_unit: 'HUR' });
+      if (days !== null) allowed(await room.press('erp_equipment', 'erp_enter_maintenance_reading', id, 'technician', { value: 10, read_on: T(-days) }));
+      return { id, plan: (await room.create('maintenanceManager', 'erp_maintenance_plan', { equipment: id, name: 'Grease', every_run: 100, first_due_run: 200, ...plan })).id };
+    };
+    await machine('READ-29', 29);
+    await machine('RESTS', 40, { active: false });
+    await machine('BY-TIME', 40, { every_run: null, first_due_run: null, every: 1, every_unit: 'years', first_due_on: T(300) });
+    expect(await counted()).toEqual(NOTHING);
+    const [read, never] = [await machine('READ-30', 30), await machine('NEVER', null)];
+    expect(await counted()).toEqual({ ...NOTHING, meters_not_read: 2 });
+    allowed(await room.press('erp_equipment', 'erp_enter_maintenance_reading', read.id, 'employee', { value: 11 }));
+    expect(await counted()).toEqual({ ...NOTHING, meters_not_read: 1 });
+    allowed(await room.change('erp_equipment', never.id, { active: false }));
+    expect(await counted()).toEqual(NOTHING);
+    allowed(await room.change('erp_equipment', never.id, { active: true }));
+    allowed(await room.change('erp_maintenance_plan', never.plan, { active: false }));
+    expect(await counted()).toEqual(NOTHING);
+  });
+
+  it('every employee may see the four numbers, and no tile asks for more', async () => {
     await room.job({ machine: 'LIFT' });
     for (const role of Object.keys(PERMISSION_SETS) as Role[]) expect([role, await counted(role)]).toEqual([role, { ...NOTHING, open_repairs: 1 }]);
   });
@@ -106,8 +127,8 @@ describe('What the overview and the reports of equipment count', () => {
     await room.receive('MAIN', [{ item: 'FILTER', quantity: 1 }], { reason: 'brought_back', ...forJob(first, 'LIFT') });
     await room.draft({ type: 'issue', reason: 'own_use', from: 'MAIN', lines: [{ item: 'BELT', quantity: 9 }], ...forJob(second, 'SAW') });
 
-    const [taken, brought_back] = [[[first.job_number, 'Forklift', 'Filter', 'FILTER', 'H87', 5], [second.job_number, 'Panel Saw', 'Belt', 'BELT', 'H87', 1]], [[first.job_number, 'Forklift', 'Filter', 'FILTER', 'H87', 1]]];
-    const reads: Role[] = ['clerk', 'manager', 'technician', 'maintenanceManager', 'accounts', 'accountsManager'];
+    const [taken, brought_back] = [[[first.job_number, 'Forklift', 'Filter', 'FILTER', 'piece', 5], [second.job_number, 'Panel Saw', 'Belt', 'BELT', 'piece', 1]], [[first.job_number, 'Forklift', 'Filter', 'FILTER', 'piece', 1]]];
+    const reads: Role[] = ['clerk', 'manager', 'technician', 'maintenanceManager', 'inspector', 'qualityManager', 'accounts', 'accountsManager'];
     for (const role of Object.keys(PERMISSION_SETS) as Role[]) {
       expect([role, await report(PartsTakenByJob, role)]).toEqual([role, reads.includes(role) ? taken : 403]);
       expect([role, await report(PartsBroughtBackByJob, role)]).toEqual([role, reads.includes(role) ? brought_back : 403]);
@@ -136,7 +157,7 @@ describe('What the overview and the reports of equipment count', () => {
       expect(lines.map(({ machine_date }) => machine_date ?? null)).toEqual([null]);
     }
 
-    const row = (item: string, code: string, quantity: number) => [job.job_number, 'Forklift', item, code, 'H87', quantity];
+    const row = (item: string, code: string, quantity: number) => [job.job_number, 'Forklift', item, code, 'piece', quantity];
     const taken = (quantity: number) => [row('Belt', 'BELT', quantity), row('Filter', 'FILTER', quantity)];
     for (const [from, to, quantity] of [[-7, -1, 12], [-8, -8, 2], [-39, 0, 30], [-60, 0, 31]] as const)
       expect([from, to, await report(PartsTakenByJob, 'technician', T(from), T(to))]).toEqual([from, to, taken(quantity)]);

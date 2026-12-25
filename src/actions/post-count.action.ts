@@ -107,7 +107,6 @@ export const PostCount = defineAction({
     'BATCH_MISSING',
     'BATCH_NOT_USED',
     'BATCH_OF_ANOTHER_ITEM',
-    'TIME_ZONE_NOT_IN_SETTINGS',
     'NOTHING_COUNTED',
     'COUNT_AGAIN',
     ...POSTING_REFUSALS,

@@ -277,6 +277,9 @@ describe('Machines, plans and maintenance jobs', () => {
       await engine.update('erp_stock_movement', { equipment, maintenance_job }, { multi: true, where: { id }, context: { isSystem: true, skipAutomations: true } });
       expect(await room.post(id)).toMatchObject({ ok: true });
       expect(await named(id)).toEqual([null, null]);
+      // The lines have the date for the reports of parts only where the movement is for a machine.
+      const dated = async (stock_movement: string) => (await room.rows('erp_stock_movement_line', { stock_movement })).map(({ machine_date }) => machine_date != null);
+      expect([await dated(issue.id), await dated(id)]).toEqual([[true], [false]]);
     });
   });
 
@@ -296,7 +299,7 @@ describe('Machines, plans and maintenance jobs', () => {
     const job = await room.job({ machine: 'LIFT', parts: [['OIL', 0.5]] });
     expect((await room.partsOf('erp_maintenance_job', job.id))[0]).toMatchObject({ unit: UNITS.litre, position: 0 });
     expect(await room.call('technician', 'POST', '/data/erp_maintenance_job_part', { maintenance_job: job.id, item: room.idOf('OIL'), quantity: 1, unit: 'gallon' })).toMatchObject({
-      ok: false, message: expect.stringMatching(/^Line 2: gallon is not the code of a unit of OIL\./),
+      ok: false, message: expect.stringMatching(/^Line 2: gallon is not a unit of OIL\./),
     });
   });
 });

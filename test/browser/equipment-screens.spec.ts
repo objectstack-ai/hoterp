@@ -3,6 +3,7 @@ import { extractText, getDocumentProxy } from 'unpdf';
 import { runWorkshop } from '../equipment/workshop';
 import { day } from '../fixtures/stock-company';
 import type { User } from '../kit/app';
+import { press } from './press';
 import { openAs } from './sign-in';
 
 const JOB = 'erp_maintenance_job';
@@ -91,7 +92,7 @@ for (const [screen, use] of SCREENS) {
     test('every number of the overview opens the records it counted', async ({ page }) => {
       await openAs(page, room.app, people.erp_technician, 'dashboard/erp_maintenance_home');
       const tile = (title: string) => page.getByRole('main').getByRole('button').filter({ hasText: title });
-      for (const [title, names] of TILES()) await expect(tile(title)).toContainText(new RegExp(`${title}\\s*${names.length}(?!\\d)`));
+      for (const [title, names] of TILES()) await expect(tile(title)).toContainText(new RegExp(`${title}\\s*${names.length}(?!\\d)`), { timeout: 20_000 }); // the first page of a new app takes its time
       await shot(page, `${screen}-overview`);
       for (const [title, names] of TILES()) {
         await tile(title).click();
@@ -262,8 +263,7 @@ const paper = async (page: Page, name: string, { number }: { number: string }) =
 test('the job sheet prints 100 steps, with the job and the headings on every page, and never the cost', async ({ page }) => {
   await openAs(page, room.app, people.erp_maintenance_manager, `${JOB}/record/${jobs.overhaul.id}`);
   await expect(page.getByText('Overhaul').first()).toBeVisible({ timeout: 20_000 });
-  await page.getByRole('button', { name: 'Print Job Sheet' }).or(page.getByRole('button', { name: 'More actions', exact: true })).first().click();
-  if (!/\/page\//.test(page.url())) await page.getByRole('menuitem', { name: 'Print Job Sheet' }).or(page.getByRole('button', { name: 'Print Job Sheet' })).click();
+  await press(page, 'Print Job Sheet');
   await expect(page).toHaveURL(/erp_maintenance_job_sheet$/);
   const main = page.getByRole('main');
   await expect(main).toContainText('Check number 100 of the overhaul');

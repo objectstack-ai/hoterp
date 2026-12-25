@@ -32,7 +32,7 @@ const WHO: Record<Priced, { reads: Person[]; sees: Person[]; exports: Person[] }
   erp_sales_price: { reads: ['masterData', 'sales', 'administrator', 'installer'], sees: ['masterData', 'sales', 'administrator'], exports: ['installer'] },
   erp_purchase_order: { reads: READS_ORDERS, sees: ['manager', 'purchasing', ...ACCOUNTS, 'administrator'], exports: ['manager', 'purchasing', 'administrator', 'installer'] },
   erp_purchase_order_line: { reads: READS_ORDERS, sees: ['manager', 'purchasing', ...ACCOUNTS, 'administrator'], exports: ['manager', 'purchasing', 'administrator', 'installer'] },
-  erp_supplier_item: { reads: ['manager', 'masterData', 'purchasing', 'administrator', 'installer'], sees: ['manager', 'purchasing', 'administrator'], exports: ['manager', 'administrator', 'installer'] },
+  erp_supplier_item: { reads: ['clerk', 'manager', 'masterData', 'purchasing', 'inspector', 'qualityManager', 'administrator', 'installer'], sees: ['manager', 'purchasing', 'administrator'], exports: ['manager', 'administrator', 'installer'] },
 };
 /** The numbers this person sees nowhere. */
 const hiddenFrom = (person: Person) => PRICES.filter(({ object }) => !WHO[object].sees.includes(person));
@@ -240,7 +240,7 @@ describe('A price never reaches somebody who may not see it', () => {
         for (const { object, field, value } of hiddenFrom(person)) expect(has(text, value), `${person} reads ${object}.${field} at ${path}`).toBe(false);
       }
     }
-  });
+  }, 90_000); // 18 to 24 seconds on GitHub, and over the usual 30 on a slow machine
 
   it('and nobody writes one who does not see it', async () => {
     const rows = async () => Object.fromEntries(await Promise.all((Object.keys(VALUES) as Priced[]).map(async (object) => [object, await room.rows(object)])));

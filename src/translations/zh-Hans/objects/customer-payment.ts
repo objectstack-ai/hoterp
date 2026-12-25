@@ -1,6 +1,6 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
 import { PostCustomerPayment, PrintPaymentReceipt, ProposeReceivables, ReverseCustomerPayment } from '../../../actions/index.js';
-import { paymentFields, paymentSections, post, PROPOSE, reverse, REVERSE_PAYMENT } from '../money-words.js';
+import { paymentFields, paymentLists, paymentSections, post, PROPOSE, reverse, REVERSE_PAYMENT } from '../money-words.js';
 import { refusalsOf } from '../refusals.js';
 
 export const erp_customer_payment: ObjectTranslationData = {
@@ -20,4 +20,5 @@ export const erp_customer_payment: ObjectTranslationData = {
   },
   _views: { default: { label: '全部收款单' }, drafts: { label: '草稿' } },
   _sections: paymentSections('sales'),
+  _relatedLists: paymentLists('sales'),
 };

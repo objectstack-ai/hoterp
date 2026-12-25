@@ -7,8 +7,8 @@ import { notice, stages } from '@/.collected/home.json';
 
 /** What this page takes from the README and the roadmap, by its English. */
 const COLLECTED: Record<string, string> = {
-  "No version is released yet. Stock is finished and accepted. A preview comes first, on a preview of the platform, because on the platform's current version a number such as 1.05 that is typed into a table of lines can be stored as 15. Until the first full version HotERP is for trying, not for running your business on it. Purchasing and sales, production and maintenance can be tried too, but are not accepted yet.":
-    '尚未发布任何版本。库存已经完成并通过验收。先发布的是预览版，基于平台的预览版，因为平台目前的正式版有个问题：在明细表里输入 1.05 这样的数字，可能会存成 15。第一个正式版发布之前，HotERP 只供试用，请不要用它管理实际业务。采购和销售、生产、设备维护也可以试用，但尚未验收。',
+  "No version is released yet. Stock is finished and accepted. The first version waits for the platform's next official version, because on the current one a number such as 1.05 that is typed into a table of lines can be stored as 15. Until the first version HotERP is for trying, not for running your business on it. Purchasing and sales, production and maintenance can be tried too, but are not accepted yet.":
+    '尚未发布任何版本。库存已经完成并通过验收。第一个版本要等平台的下一个正式版，因为目前的正式版有个问题：在明细表里输入 1.05 这样的数字，可能会存成 15。第一个版本发布之前，HotERP 只供试用，请不要用它管理实际业务。采购和销售、生产、设备维护也可以试用，但尚未验收。',
 
   Stock: '库存',
   'items, units, warehouses, customers, suppliers; spreadsheet import; receipts, issues, transfers, counts, batches, low-stock reminders':
@@ -43,8 +43,9 @@ const zhOf = (text: string) => {
 
 export const zh: HomeText = {
   url: '/zh',
+  docs: '/zh/docs',
   other: { url: '/', lang: 'en', name: 'English' },
-  nav: { docs: '文档（英文）', roadmap: '路线图' },
+  nav: { docs: '文档', roadmap: '路线图' },
   images: 'zh/',
 
   title: (
@@ -57,7 +58,7 @@ export const zh: HomeText = {
   notice: zhOf(notice),
   run: '在你的电脑上试用',
   manual: '阅读用户手册',
-  languages: '界面有简体中文。网站上的文档和演示公司的数据目前只有英文，应用里的用户手册已有一部分中文，其余是英文。本页截图里的物料、仓库和人名是为展示而翻译的。',
+  languages: '界面和文档都有简体中文。演示公司的数据只有英文。本页截图里的物料、仓库和人名是为展示而翻译的。',
   onHand: '一家家具厂的现有库存列表：每个物料的编码、仓库、数量和单位，有批次的还列出批次和到期日。',
   phoneOnHand: '手机上的现有库存：每个物料在每个仓库各有一张卡片，写着数量。',
 
@@ -87,10 +88,10 @@ export const zh: HomeText = {
         <strong className="text-hot">“STORE 的 CHR-OAK 库存不足：需要 20，现有 15。”</strong>STORE 和 CHR-OAK 是门店和橡木椅的编码。
       </>
     ),
-    rush: '40 个人：16 人各领到 3 张书桌，24 人被拒绝。',
+    rush: '40 个人：16 人各领到 3 张办公桌，24 人被拒绝。',
     rushText: (
       <>
-        50 张书桌，40 个人同时各领 3 张。<strong className="text-fd-foreground">16 人领到</strong>，
+        50 张办公桌，40 个人同时各领 3 张。<strong className="text-fd-foreground">16 人领到</strong>，
         <strong className="text-hot">24 人被告知库存不足</strong>，最后剩 2 张。HotERP 的每次改动都要运行这项测试。
       </>
     ),
@@ -99,12 +100,12 @@ export const zh: HomeText = {
   stock: {
     title: notice ? '第一个版本能做什么' : '现在能做什么',
     parts: [
-      ['入库、出库、调拨', '手工录入、扫条码或从表格导入。买卖用什么单位，就按什么单位录入：一盒 200 个螺丝，或者一桶油。', '/docs/stock/movements'],
-      ['批次和到期日', '按一下按钮，先到期的批次先出。过期的货不能销售。', '/docs/stock/batches'],
-      ['盘点', '在屏幕上盘，或者用打印的盘点表盘，其他人照常工作。', '/docs/stock/counting'],
-      ['补货设置', '每小时检查一次，告诉仓库负责人什么快没了、该订多少。', '/docs/stock/low'],
-      ['过去任何一天的库存', '月底那天有多少库存，以及这个数字背后的每一笔记录。', '/docs/stock/enquiries'],
-      ['谁能做什么', '仓管员、库存主管和基础资料管理员各有权限。只有你指定的人能看到成本。', '/docs/stock/roles'],
+      ['入库、出库、调拨', '手工录入、扫条码或从表格导入。买卖用什么单位，就按什么单位录入：一盒 200 个螺丝，或者一桶油。', '/zh/docs/stock/movements'],
+      ['批次和到期日', '按一下按钮，先到期的批次先出。过期的货不能销售。', '/zh/docs/stock/batches'],
+      ['盘点', '在屏幕上盘，或者用打印的盘点表盘，其他人照常工作。', '/zh/docs/stock/counting'],
+      ['补货设置', '每小时检查一次，告诉仓库负责人什么快没了、该订多少。', '/zh/docs/stock/low'],
+      ['过去任何一天的库存', '月底那天有多少库存，以及这个数字背后的每一笔记录。', '/zh/docs/stock/enquiries'],
+      ['谁能做什么', '仓管员、库存主管和基础资料管理员各有权限。只有你指定的人能看到成本。', '/zh/docs/stock/roles'],
     ],
   },
 
@@ -146,13 +147,13 @@ export const zh: HomeText = {
   yours: {
     title: '自己部署，也可以自己改',
     parts: [
-      ['在你自己的服务器上', '用 Docker 和 PostgreSQL 运行。数据留在你手里，Apache-2.0 许可证允许你使用和修改全部代码。', '安装', '/docs/install'],
-      ['定义写在文件里，看得懂', '在文件里加一个字段，数据库、API 和界面上就都有了。你可以自己加，也可以让 AI 编程助手来加。', '动手修改', '/docs/change'],
+      ['在你自己的服务器上', '用 Docker 和 PostgreSQL 运行。数据留在你手里，Apache-2.0 许可证允许你使用和修改全部代码。', '安装', '/zh/docs/install'],
+      ['定义写在文件里，看得懂', '在文件里加一个字段，数据库、API 和界面上就都有了。你可以自己加，也可以让 AI 编程助手来加。', '动手修改', '/zh/docs/change'],
       [
         '也可以交给 AI 来改',
         '“我们想在每个物料上看到它放在哪个货架。”AI 根据这句话，给运行中的 HotERP 加上了这个字段，下一次更新之后它还在。',
         '怎么改',
-        '/docs/change',
+        '/zh/docs/change',
       ],
     ],
   },

@@ -1,5 +1,5 @@
 import { F, P } from '@objectstack/spec';
-import { atMostFiveDecimals, QUANTITY } from './quantity.js';
+import { atMostFiveDecimals, PRICE, QUANTITY } from './quantity.js';
 
 /**
  * What the lines of both orders have in common, and those of receipts and deliveries. The words are those of docs/stages/02/design.md,
@@ -45,6 +45,7 @@ export const reservedQuantity = quantity('Reserved', 'The part of what is open f
 
 /** For the lines of all documents here, in the words of a movement's line. */
 export const lineValidations = [atMostFiveDecimals('quantity', 'Line {{ record.line_number }}: the quantity')];
+export const pricedLineValidations = [...lineValidations, atMostFiveDecimals('price', 'Line {{ record.line_number }}: the price')];
 
 export const LONGEST_DESCRIPTION = 4000;
 /** The item of an order line and how much of it. */
@@ -115,11 +116,8 @@ export const partyOfLine = (label: 'Customer' | 'Supplier') => ({
 /** Price, discount and amount of an order line, for who holds the capability. `order` is the name of the line's order field. */
 export const priceOfLine = (order: string, delivered: 'Delivered' | 'Received', capability: string) => ({
   price: {
-    type: 'number' as const,
+    ...PRICE,
     label: 'Price',
-    precision: 15,
-    scale: 5,
-    min: 0,
     requiredPermissions: [capability],
     inlineHelpText: 'For one of the unit of this line, without tax, in the currency of the order.',
   },
@@ -331,7 +329,7 @@ export const movedLineGroups = (document: string) => [
     label: 'Line',
     fields: [
       document, 'line_number', 'scanned_barcode', 'order_line', 'item', 'item_code', 'batch', 'quantity', 'unit', 'base_quantity', 'base_units_per_unit',
-      'returned_line', 'replacement_wanted',
+      'returned_line', 'replacement_wanted', ...(document === 'purchase_receipt' ? ['hold'] : []),
     ],
   },
 ];

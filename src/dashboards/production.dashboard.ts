@@ -45,6 +45,7 @@ export const ProductionHome: Dashboard = {
     },
     {
       id: 'scrap_by_reason', type: 'table', title: 'Scrap of the Last 30 Days', dataset: 'erp_production_report', dimensions: ['scrap_reason', 'product', 'unit'], values: ['scrapped'],
+      emptyState: { title: 'No scrap in the last 30 days' },
       filter: { status: 'posted', scrapped_quantity: { $gt: 0 }, report_date: { $gte: '{30_days_ago}' } }, options: { sortBy: 'scrapped', sortOrder: 'desc', limit: 100 },
       layout: { x: 0, y: 4, w: 12, h: 4 },
     },

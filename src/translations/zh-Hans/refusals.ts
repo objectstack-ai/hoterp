@@ -3,6 +3,7 @@ import { MAINTENANCE_REFUSALS } from './maintenance-refusals.js';
 import { MAKING_REFUSALS } from './making-refusals.js';
 import { MONEY_REFUSALS } from './money-refusals.js';
 import { MORE, ORDER_REFUSALS } from './order-refusals.js';
+import { QUALITY_REFUSALS } from './quality-refusals.js';
 import { REQUEST_REFUSALS } from './request-refusals.js';
 
 type Declared = ReturnType<typeof refusals<RefusalCode>>;
@@ -12,7 +13,8 @@ export type Translated = {
 
 /**
  * The refusals of `src/posting/refusals.ts` in Simplified Chinese, each written once; those of stage 2 are in `order-refusals.ts` and
- * `request-refusals.ts`, those of stage 3 in `money-refusals.ts`, those of stage 4 in `making-refusals.ts` and those of maintenance in `maintenance-refusals.ts`. `{{reason}}` is left out: a body passes the
+ * `request-refusals.ts`, those of stage 3 in `money-refusals.ts`, those of stage 4 in `making-refusals.ts`, those of maintenance in `maintenance-refusals.ts` and those of inspections and
+ * held goods in `quality-refusals.ts`. `{{reason}}` is left out: a body passes the
  * English label of the reason, so the sentence says which kind of reason it is instead.
  */
 const REFUSALS: Translated = {
@@ -35,10 +37,10 @@ const REFUSALS: Translated = {
     reasons: {
       entered: {
         message:
-          '第 {{line}} 行：{{unit}} 不是 {{item}} 的单位代码。请在“单位”中填写以下代码之一：{{units}}。如果没有需要的单位，请找基础资料管理员添加。',
+          '第 {{line}} 行：{{unit}} 不是 {{item}} 的单位。请在“单位”中选择以下单位之一：{{units}}。如果没有需要的单位，请找基础资料管理员添加。',
       },
       no_item: { message: '第 {{line}} 行：{{unit}} 不是单位代码。请将“单位”留空，在“说明”中写明需要多少。' },
-      price: { message: '{{unit}} 不是 {{item}} 的单位代码。请在“单位”中填写以下代码之一：{{units}}。如果没有需要的单位，请找基础资料管理员添加。' },
+      price: { message: '{{unit}} 不是 {{item}} 的单位。请在“单位”中选择以下单位之一：{{units}}。如果没有需要的单位，请找基础资料管理员添加。' },
     },
   },
   TOO_MANY_DECIMALS: {
@@ -77,6 +79,17 @@ const REFUSALS: Translated = {
     reasons: {
       item: { message: '{{warehouse}} 的 {{item}} 库存不足：需要 {{asked}}，现有 {{on_hand}}。' },
       batch: { message: '{{warehouse}} 的 {{item}} 批次 {{batch}} 库存不足：需要 {{asked}}，现有 {{on_hand}}。' },
+      waiting: { message: '{{warehouse}} 的 {{item}} 库存不足：需要 {{asked}}，现有 {{on_hand}}，其中 {{waiting}} 待检（{{inspections}}，请联系 {{ask}}）。' },
+      waiting_batch: { message: '{{warehouse}} 的 {{item}} 批次 {{batch}} 库存不足：需要 {{asked}}，现有 {{on_hand}}，其中 {{waiting}} 待检（{{inspections}}，请联系 {{ask}}）。' },
+      held: { message: '{{warehouse}} 的 {{item}} 库存不足：需要 {{asked}}，现有 {{on_hand}}，其中 {{held}} 已扣留（{{holds}}，请联系 {{ask}}）。' },
+      held_batch: { message: '{{warehouse}} 的 {{item}} 批次 {{batch}} 库存不足：需要 {{asked}}，现有 {{on_hand}}，其中 {{held}} 已扣留（{{holds}}，请联系 {{ask}}）。' },
+      waiting_and_held: {
+        message: '{{warehouse}} 的 {{item}} 库存不足：需要 {{asked}}，现有 {{on_hand}}，其中 {{waiting}} 待检（{{inspections}}），{{held}} 已扣留（{{holds}}）。请联系 {{ask}}。',
+      },
+      waiting_and_held_batch: {
+        message:
+          '{{warehouse}} 的 {{item}} 批次 {{batch}} 库存不足：需要 {{asked}}，现有 {{on_hand}}，其中 {{waiting}} 待检（{{inspections}}），{{held}} 已扣留（{{holds}}）。请联系 {{ask}}。',
+      },
       more: MORE,
     },
   },
@@ -108,7 +121,6 @@ const REFUSALS: Translated = {
     message: '日期 {{date}} 晚于今天（{{today}}）。',
     reasons: { counted_at: { message: '盘点时间晚于现在。' } },
   },
-  CLOSING_AFTER_TODAY: { message: '库存最晚只能关账到今天。' },
 
   PERIOD_CLOSED: {
     message: '库存已关账到 {{closed_through}}，日期为 {{date}} 的单据不能过账。请改用更晚的日期，或请库存主管重新开放该期间。',
@@ -185,12 +197,10 @@ const REFUSALS: Translated = {
       payment: { message: '明细行不能移到另一张收付款单。请在这里删除，再到那张单据添加。' },
       job: { message: '明细行不能移到另一张工单。请在这里删除，再到那张工单添加。' },
       plan: { message: '明细行不能移到另一个计划。请在这里删除，再到那个计划添加。' },
+      inspection: { message: '检验项目不能移到另一张检验单。' },
     },
   },
   WAREHOUSE_STAYS: { message: '{{document}} 已填写盘点数量，不能更换仓库。请为另一个仓库新建盘点单。' },
-  TIME_ZONE_NOT_IN_SETTINGS: {
-    message: '盘点要使用系统设置中的时区，而服务器用的是另一个时区。请管理员删除服务器上的环境变量 OS_LOCALIZATION_TIMEZONE，并在“系统设置 → 公司设置 → 语言与区域”中选择时区。',
-  },
   NOTHING_COUNTED: { message: '{{document}} 还没有填写任何盘点数量。' },
   COUNT_AGAIN: {
     message: '请在 {{warehouse}} 重新盘点以上物料。',
@@ -231,6 +241,7 @@ const REFUSALS: Translated = {
   ...MONEY_REFUSALS,
   ...MAKING_REFUSALS,
   ...MAINTENANCE_REFUSALS,
+  ...QUALITY_REFUSALS,
 };
 
 /** What an action or a hook refuses, by the codes it declares, so that a code added there needs its sentence only here. */

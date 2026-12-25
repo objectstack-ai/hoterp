@@ -8,19 +8,37 @@ import { DUE } from './due.js';
 
 /**
  * For the hook of a plan, before insert, update and delete: *next due* follows a change at once (rule 161), and a plan with jobs is not deleted (PLAN_KEEPS_JOBS).
- * A new plan takes its machine first, so that a machine that is deleted at the same moment is not left with one.
+ * Only a change of when it is due works it out again. It takes the machine first, so that a machine that is deleted at the same moment is not left with a new plan, and because a plan by run needs to know its meter.
  *
- * What an action writes on a plan stays as it is: it has taken the plan and worked out *next due* by itself.
+ * A plan that goes by the meter alone has no unit of time, and one whose time or run is taken away loses what goes with it (rule 155). What cannot go together otherwise is refused by the
+ * `validations` of the object, after this hook. What an action writes on a plan stays as it is: it has taken the plan and worked out *next due* by itself.
  */
 export const planSaved = `${DUE}
-      if (ctx.event === 'beforeInsert') {
-        if (ctx.input.equipment) await takeMachine(ctx.input.equipment);
-        Object.assign(ctx.input, { next_due_on: ctx.input.first_due_on, last_done_on: null });
-      }
-      if (ctx.event === 'beforeUpdate' && byPerson) {
-        const plan = { ...(await takePlan(ctx.previous.id)), ...ctx.input };
+      const saved = ctx.event === 'beforeInsert' || (ctx.event === 'beforeUpdate' && byPerson);
+      const machine = saved || ctx.event === 'beforeDelete' ? await takeMachine((ctx.previous || ctx.input).equipment ?? null) : null;
+      if (saved && machine) {
+        const before = ctx.previous ? await takePlan(ctx.previous.id) : null;
+        const also = {};
+        const goesByRun = (ctx.input.every_run === undefined ? before?.every_run : ctx.input.every_run) != null;
+        const plan = () => ({ ...before, ...ctx.input, ...also });
+        if (plan().every == null) also.every_unit = null;
+        if (plan().every == null && before?.every != null) Object.assign(also, { first_due_on: null, days_before: 0 });
+        if (!goesByRun && before?.every_run != null) Object.assign(also, { first_due_run: null, run_before: null });
+        const params = { machine: machineOf(machine), plan: plan().name ?? '' };
+        if (!machine.meter_unit && [plan().every_run, plan().first_due_run, plan().run_before].some((run) => run != null)) throw { code: 'MACHINE_WITHOUT_METER', reason: 'plan', params };
+        also.meter_unit = machine.meter_unit;
+        if (goesByRun && plan().first_due_run == null) {
+          if (machine.meter_run == null) throw { code: 'FIRST_RUN_MISSING', params };
+          also.first_due_run = plus(machine.meter_run, plan().every_run);
+        }
+        const { every, every_run, first_due_on, first_due_run } = plan();
+        // A new name or technician moves nothing: a plan whose last job has no reading would count from another one by now.
+        const said = ({ every, every_unit, counted_from, first_due_on, every_run, first_due_run }) =>
+          [every, every_unit, counted_from, String(first_due_on ?? '').slice(0, 10), Number(every_run ?? 0), Number(first_due_run ?? 0)].join();
+        if (!before) Object.assign(also, { next_due_on: every == null ? null : first_due_on, next_due_run: goesByRun ? first_due_run : null, last_done_on: null });
         // An interval that a plan cannot have is refused by the platform, after this hook.
-        if (plan.every >= 1 && plan.every <= 999 && plan.first_due_on) Object.assign(ctx.input, await whenNext({ ...plan, id: ctx.previous.id }));
+        else if (said(plan()) !== said(before) && (every == null || (every >= 1 && every <= 999 && first_due_on)) && (every_run == null || every_run > 0)) Object.assign(also, await whenNext({ ...plan(), id: before.id }));
+        Object.assign(ctx.input, also);
       }
       if (ctx.event === 'beforeDelete') {
         const plan = await takePlan(ctx.previous.id);
@@ -56,8 +74,8 @@ export const machineRests = `
  * For the hook of every new job, before insert: takes the machine, then the plan if there is one, both only if they are active, and only then looks for an unfinished
  * job of the plan and fills in what the job takes over (rule 159). Leaves `machine`, the row as it was taken.
  *
- * Whoever makes a job of a plan inserts it with `plan`, and with an `equipment` and a `subject` because these are required. The check also says `due_on`, the due
- * date it found, and then the job is made only if the plan is still due as it is read here (PLAN_NOT_DUE). *Make Job Now* does not say it.
+ * Whoever makes a job of a plan inserts it with `plan`, and with an `equipment` and a `subject` because these are required. The check also says `due_on` or `due_run`,
+ * as it found them, and then the job is made only if the plan is still due as it is read here (PLAN_NOT_DUE). *Make Job Now* does not say them.
  *
  * A job that is inserted as done or cancelled is one of an earlier time, as the sample data has them. It only gets its number within the plan.
  */
@@ -74,16 +92,23 @@ export const jobOfPlan = `
         if (!plan || !machine) throw { code: 'DOCUMENT_NOT_FOUND' }; // deleted while this waited
         if (!plan.active && !earlier) throw { code: 'PLAN_INACTIVE', params: { plan: plan.name } };
         const about = { plan: plan.name, machine: machineOf(machine) };
-        const [last] = await ctx.api.object('erp_maintenance_job').find({ where: { plan: plan.id }, orderBy: [{ field: 'plan_job_number', order: 'desc' }], limit: 1 });
+        const [last] = await ctx.api.object('erp_maintenance_job').find({ where: { plan: plan.id }, orderBy: [{ field: 'plan_job_number', order: 'desc' }], fields: ['id', 'plan_job_number', 'job_number', 'status', 'due_on', 'due_run'], limit: 1 });
         if (last && ['open', 'in_progress'].includes(last.status))
-          throw { code: 'PLAN_HAS_JOB', params: { ...about, job: last.job_number, due_on: String(last.due_on).slice(0, 10) } };
+          throw {
+            code: 'PLAN_HAS_JOB', ...(last.due_on ? {} : { reason: 'run' }),
+            params: { ...about, job: last.job_number, due_on: String(last.due_on).slice(0, 10), due_run: String(last.due_run) },
+          };
         ctx.input.plan_job_number = (last ? Number(last.plan_job_number) : 0) + 1;
         if (!earlier) {
-          const today = (await dayWhereTheCompanyIs())(new Date());
-          const due_on = String(plan.next_due_on).slice(0, 10);
-          if (ctx.input.due_on && !isDue(plan, today)) throw { code: 'PLAN_NOT_DUE', params: { ...about, due_on } };
+          const today = dayOf(new Date());
+          const run = machine.meter_run;
+          const due_on = plan.next_due_on ? String(plan.next_due_on).slice(0, 10) : null;
+          const due_run = plan.next_due_run;
+          if ((ctx.input.due_on || ctx.input.due_run != null) && !isDue(plan, today, run))
+            throw { code: 'PLAN_NOT_DUE', ...(due_on ? {} : { reason: 'run' }), params: { ...about, due_on: String(due_on), due_run: String(due_run) } };
           Object.assign(ctx.input, {
-            kind: 'maintenance', subject: plan.name, details: plan.instructions, due_on, planned_for: due_on > today ? due_on : today,
+            kind: 'maintenance', subject: plan.name, details: plan.instructions, due_on, due_run, meter_unit: plan.meter_unit,
+            planned_for: due_on && due_on > today && !isDueByRun(plan, run) ? due_on : today,
             assigned_to: plan.technician || machine.responsible, certificate_required: Boolean(plan.certificate_required),
           });
         }

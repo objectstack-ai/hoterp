@@ -8,7 +8,6 @@ export { KeepItemUnit } from './item-unit.hook.js';
 export { KeepCountingMoment } from './stock-count-line.hook.js';
 export { FillInReorderLevel } from './reorder-level.hook.js';
 export { ChangeStoredItemCodes, KeepItemCodeOfPrice, KeepItemCodeOfSupplierItem } from './stored-item-code.hook.js';
-export { KeepClosingUntilToday } from './stock-closing.hook.js';
 export { KeepCountWithDraft } from './stock-count.hook.js';
 export { DeleteUnusedItem, KeepItemBarcode, KeepItemThatMoved } from './item.hook.js';
 export { KeepItemGroupTree } from './item-group.hook.js';
@@ -25,13 +24,14 @@ export { KeepDeliveryWithDraft } from './delivery.hook.js';
 export { KeepDeliveryLineWithDraft } from './delivery-line.hook.js';
 export { KeepPurchaseReceiptWithDraft } from './purchase-receipt.hook.js';
 export { KeepPurchaseReceiptLineWithDraft } from './purchase-receipt-line.hook.js';
-export { DeletedEquipment, RestingEquipment } from './equipment.hook.js';
+export { DeletedEquipment, EmptyMeterUnit, KeepMeterUnit, RestingEquipment } from './equipment.hook.js';
 export { KeepEquipmentStandstill, ShowEquipmentStandstill } from './equipment-standstill.hook.js';
 export { KeepMaintenanceJobPart, KeepMaintenanceJobStep } from './maintenance-job-line.hook.js';
 export { KeepUnfinishedMaintenanceJob, LinesOfNewMaintenanceJob, NewMaintenanceJob, TellWhoGetsMaintenanceJob } from './maintenance-job.hook.js';
 export {
-  KeepMaintenancePlan, KeepMaintenancePlanPart, KeepMaintenancePlanStep, RoomForMaintenancePlanPart, RoomForMaintenancePlanStep,
+  DeletedPlanNeedsNoMeter, KeepMaintenancePlan, KeepMaintenancePlanPart, KeepMaintenancePlanStep, MachineNeedsMeter, RoomForMaintenancePlanPart, RoomForMaintenancePlanStep,
 } from './maintenance-plan.hook.js';
+export { KeepMeterReading, ShowMeterReading } from './meter-reading.hook.js';
 export { WriteLowStockNotice } from './low-stock-notice.hook.js';
 export { WriteReservedBeyondNotice } from './reserved-beyond-notice.hook.js';
 export { KeepBillLineWithDraft, KeepBillOperationWithDraft, KeepBillWithDraft } from './bill-of-materials.hook.js';
@@ -43,3 +43,5 @@ export { KeepPurchaseBillLineWithDraft, KeepPurchaseBillTaxWithDraft, KeepPurcha
 export { KeepCustomerPaymentLineWithDraft, KeepCustomerPaymentWithDraft } from './customer-payment.hook.js';
 export { KeepSupplierPaymentLineWithDraft, KeepSupplierPaymentWithDraft } from './supplier-payment.hook.js';
 export { KeepTaxRateInUse } from './tax-rate.hook.js';
+export { KeepInspectionPlan, KeepInspectionPlanCheck, RoomForInspectionPlanCheck } from './inspection-plan.hook.js';
+export { FillInInspectionCheck } from './inspection-check.hook.js';

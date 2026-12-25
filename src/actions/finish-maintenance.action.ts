@@ -1,17 +1,14 @@
 import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
 import { COUNTS_ON, ENDS_STANDSTILL, JOB_BUTTON_REFUSALS, jobButtonBody, REFUSE_CLOSED, STANDSTILL_REFUSALS, TEXTS_BEFORE } from '../maintenance/job-buttons.js';
+import { READING_REFUSALS } from '../maintenance/meters.js';
 import { NOTICES } from '../maintenance/notices.js';
 import { runsAgain } from '../maintenance/runs-again.js';
 import { STEPS_OF_JOB } from '../maintenance/steps.js';
 import { DAYS } from '../posting/days.js';
 import { refusals } from '../posting/refusals.js';
 
-/**
- * Everything that is missing is named at once. A field that the dialog leaves out stays as it is on the job.
- *
- * The day of a report is told by the time zone in Company Settings, and `today` by the platform's (src/posting/days.ts). So today is never too early for a report.
- */
+/** Everything that is missing is named at once. A field that the dialog leaves out stays as it is on the job. */
 const FINISH = `
 pressedBy('erp_work_on_maintenance');
 const title = await ctx.text('title', holes('job', 'machine'));
@@ -30,7 +27,7 @@ return ctx.api.transaction(async () => {
   if (last && done_on < other_date)
     throw { code: 'DONE_TOO_EARLY', ...(last.done_on ? {} : { reason: 'cancelled' }), params: { job: job_number, date: done_on, other: last.job_number, other_date } };
   // A repair that another job found was not reported by anybody (rule 165).
-  const reportedOn = job.reported_at && !job.found_by && done_on < today ? (await dayWhereTheCompanyIs())(job.reported_at) : done_on;
+  const reportedOn = job.reported_at && !job.found_by ? dayOf(job.reported_at) : done_on;
   if (done_on < reportedOn) throw { code: 'DONE_TOO_EARLY', reason: 'reported', params: { job: job_number, date: done_on, other_date: reportedOn } };
 
   const steps = await stepsOf(job.id);
@@ -39,9 +36,17 @@ return ctx.api.transaction(async () => {
   const missing = missingOnSteps(steps);
   if (job.kind === 'repair' && isEmpty(work_done)) missing.push({ reason: 'work_done' });
   if (job.certificate_required && !job.certificate) missing.push({ reason: 'certificate' });
+  const read = !isEmpty(input.reading); // the hook of the reading refuses one for a machine without a meter
+  if (plan && plan.every_run != null && !read) missing.push({ reason: 'reading' });
   if (missing.length) throw { code: 'JOB_INCOMPLETE', reasons: missing, params: { job: job_number } };
 
-  await Jobs.update({ id: job.id, status: 'done', done_on, work_done, hours_worked, overdue: false, overdue_since: null, machine_stands_still: false });
+  const reading = read
+    ? await ctx.api.object('erp_meter_reading').insert({ equipment: machine.id, read_on: done_on, value: Number(input.reading), maintenance_job: job.id })
+    : { value: null, run: null };
+  await Jobs.update({
+    id: job.id, status: 'done', done_on, work_done, hours_worked, end_reading: reading.value, end_run: reading.run, meter_unit: machine.meter_unit,
+    overdue: false, overdue_since: null, machine_stands_still: false,
+  });
   await planCountsOn(plan);
   await endsWith(machine, done_on, today);
   const repair = await repairOf(job, machine, steps);
@@ -72,6 +77,7 @@ export const FinishMaintenance = defineAction({
     { name: 'done_on', label: 'Done On', type: 'date', helpText: 'Leave empty for today.' },
     { field: 'work_done', defaultFromRow: true, helpText: 'A repair needs it.' },
     { field: 'hours_worked', defaultFromRow: true },
+    { name: 'reading', label: 'Meter Shows', type: 'number', helpText: 'Only for a machine with a meter. A plan that goes by the meter needs it.' },
     ...runsAgain,
   ],
   successMessage: '{{ record.job_number }} is done.',
@@ -81,11 +87,11 @@ export const FinishMaintenance = defineAction({
     exposed: true,
     requiresConfirmation: true,
     description:
-      'Finishes a maintenance job. Every step of the job needs a result first, and a note where it was put right or is not OK. A repair needs the work done. Steps that are not OK make a new repair, which the answer names.',
+      'Finishes a maintenance job. Every step of the job needs a result first, and a note where it was put right or is not OK. A repair needs the work done. The job of a plan that goes by the meter needs what the meter shows. Steps that are not OK make a new repair, which the answer names.',
   },
   refusals: refusals(
     ...JOB_BUTTON_REFUSALS, 'JOB_ALREADY_DONE', 'JOB_IS_CANCELLED', 'DATE_IN_FUTURE', 'DONE_TOO_EARLY', 'JOB_INCOMPLETE', 'TIME_WITHOUT_ANSWER', 'RUNS_SINCE_MISSING',
-    ...STANDSTILL_REFUSALS,
+    ...STANDSTILL_REFUSALS, ...READING_REFUSALS,
   ),
   // What whoever reported the fault is told (rule 174).
   texts: {

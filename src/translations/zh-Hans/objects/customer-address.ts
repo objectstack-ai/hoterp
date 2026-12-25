@@ -5,7 +5,7 @@ export const erp_customer_address: ObjectTranslationData = {
   pluralLabel: '客户地址',
   description: '客户的其他收货地点。',
   fields: {
-    customer: { label: '客户', relatedListTitle: '其他地址' },
+    customer: { label: '客户' },
     name: { label: '名称', help: '例如“市中心门店”或“4 号工地”。' },
     address: { label: '地址' },
     contact_person: { label: '联系人' },

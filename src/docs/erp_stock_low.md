@@ -71,6 +71,6 @@ empty for more than an hour on a level whose item and warehouse are active, ask 
 
 ## For the Administrator: the Time Zone
 
-The check takes the time zone from **Setup**, under **Company Settings › Language & Region**, and UTC when none is set there. Leave
-the environment variable `OS_LOCALIZATION_TIMEZONE` unset: the check does not read it, and while it is set, that page does not let you
-choose a zone. A batch could then expire a day early or late here.
+The check takes the time zone from **Setup**, under **Company Settings › Language & Region**, and UTC when none is set there. The
+environment variable `OS_LOCALIZATION_TIMEZONE` on the server goes before both, and while it is set, that page does not let you choose a
+zone.

@@ -1,4 +1,5 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
+import { atMostFiveDecimals } from '../words.js';
 
 export const erp_sales_price: ObjectTranslationData = {
   label: '销售价格',
@@ -15,5 +16,6 @@ export const erp_sales_price: ObjectTranslationData = {
     price: { label: '价格', help: '一个单位的不含税价格。' },
     customer_key: { label: '客户标识' },
   },
+  _validations: { erp_price_decimals: atMostFiveDecimals('价格') },
   _views: { default: { label: '全部价格' }, everybody: { label: '适用于所有客户' } },
 };

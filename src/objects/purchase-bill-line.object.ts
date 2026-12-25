@@ -1,5 +1,5 @@
 import { ObjectSchema } from '@objectstack/spec/data';
-import { billLineFields, billLineGroups, billLineValidations } from './money.js';
+import { billLineFields, billLineGroups, billLineValidations, billedBy } from './money.js';
 
 export const PurchaseBillLine = ObjectSchema.create({
   name: 'erp_purchase_bill_line',
@@ -11,6 +11,7 @@ export const PurchaseBillLine = ObjectSchema.create({
   ownership: 'none',
   nameField: 'name',
   highlightFields: ['line_number', 'item', 'category', 'quantity', 'price', 'amount'],
+  relatedLists: [billedBy('purchase', 'Credits')],
   fieldGroups: billLineGroups('purchase', ['for_goods_sent_back']),
   fields: {
     ...billLineFields('purchase'),

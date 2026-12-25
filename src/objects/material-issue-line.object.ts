@@ -1,6 +1,7 @@
 import { F, P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 import { countedQuantity, storedBaseUnit } from './making.js';
+import { holdOfLine } from './quality-fields.js';
 import { atMostFiveDecimals, QUANTITY } from './quantity.js';
 
 export const MaterialIssueLine = ObjectSchema.create({
@@ -16,7 +17,7 @@ export const MaterialIssueLine = ObjectSchema.create({
     {
       key: 'line',
       label: 'Line',
-      fields: ['material_issue', 'line_number', 'scanned_barcode', 'material', 'item', 'item_code', 'batch', 'quantity', 'unit', 'base_quantity', 'base_units_per_unit'],
+      fields: ['material_issue', 'line_number', 'scanned_barcode', 'material', 'item', 'item_code', 'batch', 'quantity', 'unit', 'base_quantity', 'base_units_per_unit', 'hold'],
     },
   ],
   fields: {
@@ -26,19 +27,6 @@ export const MaterialIssueLine = ObjectSchema.create({
       reference: 'erp_material_issue',
       required: true,
       deleteBehavior: 'cascade',
-      inlineEdit: 'grid',
-      inlineTitle: 'Lines',
-      // In the order of the work, and narrow enough that barcode, item and quantity are on a phone together.
-      inlineColumns: [
-        { name: 'scanned_barcode', width: 120 },
-        { name: 'item', width: 140 },
-        { name: 'quantity', width: 90 },
-        { name: 'unit', width: 110 },
-        { name: 'batch', width: 140 },
-        { name: 'material', width: 160 },
-      ],
-      relatedListTitle: 'Lines',
-      relatedListColumns: ['line_number', 'item', 'batch', 'quantity', 'base_quantity', 'material'],
     },
     line_number: { type: 'number', label: 'Line', scale: 0, readonly: true },
     // The line hook looks the barcode up, fills in the item and its unit, and empties this field. ⛔ Not called `barcode`: the grid copies what the chosen
@@ -56,8 +44,6 @@ export const MaterialIssueLine = ObjectSchema.create({
       deleteBehavior: 'restrict',
       descriptionField: 'still_needed_quantity',
       lookupAutofill: [{ target: 'item', source: 'item', overwrite: true }, { target: 'unit', source: 'base_unit', overwrite: true }],
-      relatedListTitle: 'Issues and Returns',
-      relatedListColumns: ['material_issue', 'batch', 'quantity', 'base_quantity'],
       inlineHelpText: 'Left empty, posting finds the material of the order with this item. An item that nobody planned is added to the order.',
     },
     item: {
@@ -90,8 +76,9 @@ export const MaterialIssueLine = ObjectSchema.create({
     base_units_per_unit: { ...QUANTITY, label: 'Base Units per Unit', readonly: true, inlineHelpText: 'What the unit held when this was posted.' },
     base_quantity: { ...countedQuantity('In Base Units'), defaultValue: undefined },
     base_unit: storedBaseUnit,
+    hold: holdOfLine,
   },
   validations: [atMostFiveDecimals('quantity', 'Line {{ record.line_number }}: the quantity')],
   // By batch: Where Did It Go.
-  indexes: [{ fields: ['material_issue', 'line_number'] }, { fields: ['material'] }, { fields: ['batch'] }],
+  indexes: [{ fields: ['material_issue', 'line_number'] }, { fields: ['material'] }, { fields: ['batch'] }, { fields: ['hold'] }],
 });

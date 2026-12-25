@@ -10,15 +10,16 @@ export default defineConfig({
     exclude: [...configDefaults.exclude, 'docs/**', 'test/postgres/**', 'test/browser/**', 'test/trials/**'],
     // Each worker keeps one processor busy by itself. V8's helper threads (garbage collection, compiling) would only take time from the
     // other workers: without them the same tests are done in four fifths of the time.
-    execArgv: ['--single-threaded'],
+    // Clock of the test: a job runs on a thread of its own (test/kit/clock.mjs).
+    execArgv: ['--single-threaded', '--import', new URL('./test/kit/clock.mjs', import.meta.url).href],
     // Booting the stack takes a few seconds, longer on a busy CI runner, and
     // the boot runs in a `beforeAll` hook: allow it more than the default 10s.
     hookTimeout: 60_000,
     // Several files boot the app at the same time, which slows down the tests beside them, those that only compute too.
     testTimeout: 30_000,
-    // A start waits 8 seconds for the example company and then goes on without the rest, which arrives later. On a busy CI runner the
-    // company takes longer, and a test would look at half of it: let a start wait until all of it is there.
-    env: { OS_INLINE_SEED_BUDGET_MS: '60000' },
+    // How long a start waits for the example company before it goes on without the rest: 8 seconds, if nothing is said. The platform gives up on a
+    // start after 30. The tests wait for the rest (test/kit/boot.ts).
+    env: { OS_INLINE_SEED_BUDGET_MS: '20000' },
     // The stack logs while it boots and while it shuts down. A log line that
     // arrives while vitest is closing a test worker can fail a run in which
     // every test passed. Printing logs straight to the terminal, instead of

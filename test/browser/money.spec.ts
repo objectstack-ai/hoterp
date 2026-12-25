@@ -23,7 +23,7 @@ for (const [screen, use] of [['computer', {}], ['phone', phone]] as const)
 
     test('somebody of Accounts enters a bill for a customer, and its tax and total are worked out', async ({ page }) => {
       await openAs(page, office.app, user, 'erp_sales_bill');
-      await page.getByRole('button', { name: 'New Bill to Customer' }).click();
+      await page.getByRole('button', { name: /^(New|Create)/ }).first().click();
       const form = page.getByRole('dialog', { name: 'Create Bill to Customer' });
       await form.getByRole('button', { name: 'Customer' }).click();
       await page.getByRole('option', { name: 'North' }).click();
@@ -49,7 +49,7 @@ for (const [screen, use] of [['computer', {}], ['phone', phone]] as const)
 
     test('and what the customer paid', async ({ page }) => {
       await openAs(page, office.app, user, 'erp_customer_payment');
-      await page.getByRole('button', { name: 'New Payment Received' }).click();
+      await page.getByRole('button', { name: /^(New|Create)/ }).first().click();
       const form = page.getByRole('dialog', { name: 'Create Payment Received' });
       await form.getByRole('button', { name: 'Customer' }).click();
       await page.getByRole('option', { name: 'North' }).click();

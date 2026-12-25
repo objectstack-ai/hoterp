@@ -30,7 +30,7 @@ export const Settings = ObjectSchema.create({
   sharingModel: 'public_read_write',
   ownership: 'none',
   nameField: 'key',
-  enable: { clone: false },
+  enable: { clone: false, apiMethods: ['get', 'list', 'update'] }, // the one row is there from the start
   highlightFields: ['main_warehouse', 'reserve_days_ahead'],
   fieldGroups: [
     { key: 'planning', label: 'Planning', fields: ['main_warehouse', 'too_early_days', 'less_needed_percent', 'reserve_days_ahead'] },

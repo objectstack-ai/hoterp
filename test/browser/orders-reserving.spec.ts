@@ -1,6 +1,7 @@
 import { devices, expect, test, type Page } from '@playwright/test';
 import { day } from '../fixtures/stock-company';
 import { runReserving } from '../orders/reserving/acts';
+import { press } from './press';
 import { openAs } from './sign-in';
 
 let room: Awaited<ReturnType<typeof runReserving>>;
@@ -23,19 +24,12 @@ for (const [screen, use] of [['a desktop', {}], ['a phone', phoneOf('iPhone 13')
   test.describe(`on ${screen}`, () => {
     test.use(use);
     const shot = async (page: Page, name: string) => { if (SHOTS) { await page.waitForTimeout(1200); await page.screenshot({ path: `${SHOTS}/${screen.slice(2)}-${name}.png` }); } };
-    /** What does not fit on the page of a phone is in its menu. */
-    const press = async (page: Page, name: string) => {
-      const button = page.getByRole('button', { name, exact: true }).filter({ hasText: name });
-      const shown = await button.waitFor({ timeout: 5_000 }).then(() => true, () => false);
-      if (!shown) await page.getByRole('button', { name: /more|actions/i }).first().click();
-      await button.or(page.getByRole('menuitem', { name, exact: true })).click();
-    };
 
     test('Sales sees which orders hold more than there is, for every item and for one', async ({ page }) => {
       const [later, sooner] = orders;
-      const seen = async (place: string) => {
+      const seen = async (place: string, ask: () => Promise<void>) => {
         await shot(page, `${place}`);
-        await press(page, 'Reserved beyond Stock');
+        await ask();
         const dialog = page.getByRole('dialog').or(page.getByRole('alertdialog'));
         const row = dialog.getByRole('row').filter({ hasText: 'DESK' });
         await expect(row).toContainText('MAIN');
@@ -45,16 +39,15 @@ for (const [screen, use] of [['a desktop', {}], ['a phone', phoneOf('iPhone 13')
         await expect(dialog).toBeHidden();
       };
       const item = `erp_item/record/${room.idOf('DESK')}`;
-      // On a phone 19.0.0 leaves the buttons of a list out. The platform shows them in the list's menu since then (objectstack-ai/objectstack#40728).
-      if (screen === 'a phone') {
-        await openAs(page, room.app, room.users.sales, item);
-      } else {
-        await openAs(page, room.app, room.users.sales, 'erp_sales_order_line/view/reserved');
-        await expect(page.getByText('SO-').first()).toBeVisible();
-        await seen('reserved');
-        await page.goto(`${room.app.origin}/_console/apps/app.objectstack.hoterp/${item}`);
-      }
-      await seen('item');
+      await openAs(page, room.app, room.users.sales, 'erp_sales_order_line/view/reserved');
+      await expect(page.getByText('SO-').first()).toBeVisible();
+      await seen('reserved', async () => {
+        // The buttons of a list are in its menu on a phone.
+        if (screen === 'a phone') await page.getByRole('button', { name: /more|actions/i }).first().click();
+        await page.getByRole(screen === 'a phone' ? 'menuitem' : 'button', { name: 'Reserved beyond Stock', exact: true }).click();
+      });
+      await page.goto(`${room.app.origin}/_console/apps/app.objectstack.hoterp/${item}`);
+      await seen('item', () => press(page, 'Reserved beyond Stock'));
     });
 
     test('the overview of Sales lists it, with when it was found', async ({ page }) => {

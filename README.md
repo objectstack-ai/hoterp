@@ -14,8 +14,8 @@ You host it yourself, on PostgreSQL. The whole application is readable definitio
 
 [What works today](#what-works-today) · [Try it](#try-it) · [Install it](#install-it-for-your-company) · [Roadmap](docs/ROADMAP.md) · [Contribute](#contribute)
 
-> **No version is released yet.** Stock is finished and accepted. A preview comes first, on a preview of the platform, because on the
-> platform's current version a number such as 1.05 that is typed into a table of lines can be stored as 15. Until the first full version
+> **No version is released yet.** Stock is finished and accepted. The first version waits for the platform's next official version, because on the
+> current one a number such as 1.05 that is typed into a table of lines can be stored as 15. Until the first version
 > HotERP is for trying, not for running your business on it. Purchasing and sales, production and maintenance can be tried too,
 > but are not accepted yet.
 
@@ -102,8 +102,12 @@ HotERP looks for what runs low at every full hour. The development server does s
 
 ## Install it for your company
 
-⚠️ Until the first full version HotERP is for evaluation, and so is a preview: `main` holds what is being built, and nobody promises that
-your data survives an update from one commit or preview to the next.
+⚠️ Until the first version HotERP is for evaluation: `main` holds what is being built, and nobody promises that your data survives an update
+from one commit to the next.
+
+⚠️ **Do not install it today: these commands stop at `docker compose up`.** At the moment `main` runs on a development version of the platform, of
+which there is no Docker image. Installing with Docker comes back with the platform's next official version. Until then HotERP is started from
+its source, as under [Try it](https://hoterp.ai/docs/try). With `OS_DATABASE_URL=postgres://… pnpm dev` it keeps its data in your PostgreSQL.
 
 You need Docker. Get HotERP, create the secrets, then start it with its own PostgreSQL.
 
@@ -128,13 +132,13 @@ docker compose up -d      # http://localhost:8080/_console/
 Then, before anything is posted:
 
 1. **Register at once.** Whoever registers first owns the installation, but holds no HotERP position yet.
-2. **Give yourself the positions.** Press **All apps** on the start page and open **Setup**. Under **Access & Sharing › Position
-   Holders** pick **HotERP Administrator**, press **Add holder**, tick your name and press **Confirm**.
+2. **Give yourself the positions.** Press **All apps** on the start page and open **Setup**. Under **Access & Sharing ›
+   Positions** open **HotERP Administrator**, choose the tab **Members**, press **Add members**, tick your name and press **Add**.
 3. **Bring in your colleagues.** Under **Users & Organization › Users** press **Create User** for each of them. Leave
-   the password empty: HotERP then makes one and shows it once. Then give them their positions, such as *Stock Clerk*, under **Position
-   Holders** as above.
-4. **Set the time zone** of your company in **Setup**, under **Company Settings › Language & Region**. Leave the environment variable
-   `OS_LOCALIZATION_TIMEZONE` unset: HotERP does not read it, and while it is set, that page does not let you choose a zone.
+   the password empty: HotERP then makes one and shows it once. Then give them their positions, such as *Stock Clerk*, under **Positions**
+   as above.
+4. **Set the time zone** of your company in **Setup**, under **Company Settings › Language & Region**. While the environment
+   variable `OS_LOCALIZATION_TIMEZONE` is set on the server, it is used instead, and that page does not let you choose a zone.
 5. **Bring your stock.** [Leaving Your Spreadsheet](src/docs/erp_stock_start.md) leads you from your lists to the first ordinary day.
 
 ## Work with your AI agent
@@ -154,7 +158,7 @@ claude mcp add --transport http hoterp http://localhost:4002/api/v1/mcp    # the
 
 | Stage | State |
 |---|---|
-| Stock | finished, comes in a preview first |
+| Stock | finished, comes with the first version |
 | Purchasing and sales | built, being accepted, can be tried |
 | Receivables and payables, costs and margin | being built |
 | Production | main part built, can be tried |
@@ -163,8 +167,8 @@ claude mcp add --transport http hoterp http://localhost:4002/api/v1/mcp    # the
 | Equipment and maintenance | main part built, can be tried |
 
 The [roadmap](docs/ROADMAP.md) says what each stage contains and when it counts as done. General ledger, tax and payroll are left out
-on purpose: they stay in the software you already use for them, and HotERP will export to it. The screens are in
-English and Simplified Chinese, the demo company in English, and the manual in English and, for its first pages, Simplified Chinese.
+on purpose: they stay in the software you already use for them, and HotERP will export to it. The screens and
+the manual are in English and Simplified Chinese, the demo company in English.
 
 ## Change it
 
@@ -188,7 +192,7 @@ docs/stages/       the design and the worked examples of each stage
 ```
 
 ```bash
-pnpm verify            # validate, lint, types, build, tests: run it before a pull request
+pnpm verify            # validate, lint, types, build, record access, tests: run it before a pull request
 pnpm test:postgres     # many people at once, on PostgreSQL
 pnpm test:browser      # walks through the screens
 ```

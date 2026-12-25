@@ -2,6 +2,7 @@ import { devices, expect, test, type Page } from '@playwright/test';
 import { day } from '../fixtures/stock-company';
 import { runGoods } from '../orders/goods/acts';
 import { linesIn } from './line-grid';
+import { press } from './press';
 import { openAs } from './sign-in';
 
 let room: Awaited<ReturnType<typeof runGoods>>;
@@ -21,13 +22,6 @@ for (const [screen, use] of [['a desktop', {}], ['a phone', phoneOf('iPhone 13')
   test.describe(`on ${screen}`, () => {
     test.use(use);
     const shot = async (page: Page, name: string) => { if (SHOTS) { await page.waitForTimeout(1200); await page.screenshot({ path: `${SHOTS}/${screen.slice(2)}-${name}.png` }); } };
-    /** What does not fit on the page of a phone is in its menu. */
-    const press = async (page: Page, name: string) => {
-      const button = page.getByRole('button', { name, exact: true }).filter({ hasText: name });
-      const shown = await button.waitFor({ timeout: 3_000 }).then(() => true, () => false);
-      if (!shown) await page.getByRole('button', { name: /more|actions/i }).first().click();
-      await button.or(page.getByRole('menuitem', { name, exact: true })).click();
-    };
     const confirm = (page: Page, name: string) => page.getByRole('alertdialog').or(page.getByRole('dialog')).getByRole('button', { name }).filter({ hasText: name }).click();
 
     test('a clerk fills in the batches of a delivery and posts it, and a manager reverses it', async ({ page, browser }) => {
@@ -88,7 +82,6 @@ for (const [screen, use] of [['a desktop', {}], ['a phone', phoneOf('iPhone 13')
       const line = linesIn(form).last();
       const pickers = line.getByRole('cell').filter({ has: page.getByRole('button', { name: 'Browse all records' }) });
       await pickers.nth(0).getByRole('button').first().click();
-      // 19.0.0 offers the lines that have come in full too, in no order that can be counted on.
       await page.getByRole('option', { name: order.number }).click();
       await line.getByRole('spinbutton').or(line.getByRole('textbox', { name: 'Quantity' })).first().fill('10');
       await pickers.last().getByRole('button').first().click();

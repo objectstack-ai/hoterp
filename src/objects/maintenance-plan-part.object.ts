@@ -1,5 +1,5 @@
 import { ObjectSchema } from '@objectstack/spec/data';
-import { partColumns, partFields, partValidations } from './maintenance-fields.js';
+import { partFields, partValidations } from './maintenance-fields.js';
 
 export const MaintenancePlanPart = ObjectSchema.create({
   name: 'erp_maintenance_plan_part',
@@ -9,6 +9,7 @@ export const MaintenancePlanPart = ObjectSchema.create({
   icon: 'package',
   sharingModel: 'controlled_by_parent',
   ownership: 'none',
+  nameField: 'name',
   highlightFields: ['line_number', 'item', 'quantity', 'unit'],
   fields: {
     maintenance_plan: {
@@ -17,13 +18,10 @@ export const MaintenancePlanPart = ObjectSchema.create({
       reference: 'erp_maintenance_plan',
       required: true,
       deleteBehavior: 'cascade',
-      inlineEdit: 'grid',
-      inlineTitle: 'Parts',
-      inlineColumns: partColumns,
-      relatedListTitle: 'Parts',
-      relatedListColumns: ['line_number', 'item', 'quantity', 'unit'],
     },
     ...partFields,
+    // *Copy to Other Equipment* copied it from another plan (src/maintenance/guards.ts).
+    copied: { type: 'boolean', label: 'Copied', readonly: true, hidden: true, defaultValue: false },
   },
   validations: partValidations,
   indexes: [{ fields: ['maintenance_plan', 'position'] }],

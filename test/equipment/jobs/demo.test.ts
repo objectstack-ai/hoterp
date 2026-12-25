@@ -2,7 +2,8 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { bootStack, type VerifyStack } from '@objectstack/verify';
+import type { VerifyStack } from '@objectstack/verify';
+import { bootStack } from '../../kit/boot';
 import config from '../../../objectstack.config';
 import { maintenanceJobs } from '../../../src/data/maintenance/jobs';
 import { addDays, addTime } from '../../oracle/calendar';
@@ -58,6 +59,7 @@ describe('The maintenance jobs of Maple Lane Furniture', () => {
       const last = own.filter(({ status }) => status === 'done').at(-1);
       expect(dayOf(plan.last_done_on), plan.name).toBe(last ? dayOf(last.done_on) : null);
       if (last && plan.counted_from === 'when_done') expect(dayOf(plan.next_due_on), plan.name).toBe(addTime(dayOf(last.done_on)!, plan.every, plan.every_unit));
+      if (!plan.every) continue; // by its meter alone: it has no day
       // The past jobs were made for this plan, so it is still due about when it says it is first due.
       expect(Math.abs(Date.parse(dayOf(plan.next_due_on)!) - Date.parse(dayOf(plan.first_due_on)!)) / 86_400_000, plan.name).toBeLessThanOrEqual(5);
     }

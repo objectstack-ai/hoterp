@@ -10,6 +10,8 @@ const columns = [
   { field: 'place' },
   { field: 'responsible' },
   { field: 'warranty_until' },
+  { field: 'meter_value' },
+  { field: 'meter_read_on' },
 ];
 const filters = { element: 'dropdown' as const, fields: [{ field: 'equipment_group' }, { field: 'responsible' }] };
 const sort = [{ field: 'code', order: 'asc' as const }];

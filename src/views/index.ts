@@ -38,6 +38,7 @@ export { WorkOrderViews } from './work-order.view.js';
 export { EquipmentGroupViews } from './equipment-group.view.js';
 export { EquipmentStandstillViews } from './equipment-standstill.view.js';
 export { EquipmentViews } from './equipment.view.js';
+export { MeterReadingViews } from './meter-reading.view.js';
 export { MaintenanceJobViews } from './maintenance-job.view.js';
 export { MaintenancePlanViews } from './maintenance-plan.view.js';
 export { MaintenanceJobStepViews } from './maintenance-job-step.view.js';
@@ -50,3 +51,6 @@ export {
 export { BillCategoryViews, MoneyAccountViews, PaymentTermsViews, TaxRateViews } from './money-master-data.view.js';
 export { PayableEntryViews, PayableViews, ReceivableEntryViews, ReceivableViews } from './open-items.view.js';
 export { CustomerPaymentLineViews, CustomerPaymentViews, SupplierPaymentLineViews, SupplierPaymentViews } from './payments.view.js';
+export { InspectionViews } from './inspection.view.js';
+export { InspectionCheckViews, InspectionPlanCheckViews, InspectionPlanViews } from './inspection-plan.view.js';
+export { HoldViews } from './hold.view.js';

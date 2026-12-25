@@ -15,6 +15,7 @@ export const ReceivableEntry = ObjectSchema.create({
   nameField: 'source_document_number',
   highlightFields: ['entry_date', 'receivable', 'kind', 'amount', 'source_document_number'],
   searchableFields: ['source_document_number', 'match_number'],
+  relatedLists: [{ list: 'erp_receivable_entry', label: 'Undone By' }],
   fields: entryFields('sales'),
   indexes: [{ fields: ['receivable', 'entry_date'] }, { fields: ['source_object', 'source_record'] }, { fields: ['match_number'] }, { fields: ['entry_date'] }],
 });

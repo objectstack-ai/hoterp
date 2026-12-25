@@ -21,10 +21,42 @@ export const BillOfMaterials = ObjectSchema.create({
   highlightFields: ['item', 'version', 'status', 'makes', 'may_exceed_percent'],
   searchableFields: ['name', 'item_code', 'note'],
   enable: { files: true, clone: false }, // New Version brings lines and operations along
+  relatedLists: [
+    { list: 'erp_bill_of_materials_operation', label: 'Operations', columns: ['operation_number', 'name', 'work_center', 'setup_minutes', 'minutes', 'reported'] },
+    { list: 'erp_bill_of_materials_line', label: 'Materials', columns: ['line_number', 'item', 'quantity', 'waste_percent', 'how_taken', 'operation'] },
+    { list: 'erp_work_order', columns: ['order_number', 'status', 'quantity', 'open_quantity', 'due_on'] },
+    '*',
+  ],
   fieldGroups: [
     { key: 'bill', label: 'Bill of Materials', fields: ['item', 'item_code', 'version', 'status', 'makes', 'may_exceed_percent', 'note'] },
-    { key: 'operations', label: 'Operations', relatedList: 'erp_bill_of_materials_operation' },
-    { key: 'lines', label: 'Materials', relatedList: 'erp_bill_of_materials_line' },
+    {
+      key: 'operations',
+      label: 'Operations',
+      relatedList: 'erp_bill_of_materials_operation',
+      // `autofill: false`: the grid would copy the name of the work center into that of the operation.
+      formColumns: [
+        { name: 'operation_number', width: 80 },
+        { name: 'name', width: 160 },
+        { name: 'work_center', width: 150, autofill: false },
+        { name: 'setup_minutes', width: 90 },
+        { name: 'minutes', width: 90 },
+        { name: 'reported', width: 90 },
+        { name: 'instructions', width: 220 },
+      ],
+    },
+    {
+      key: 'lines',
+      label: 'Materials',
+      relatedList: 'erp_bill_of_materials_line',
+      formColumns: [
+        { name: 'item', width: 160 },
+        { name: 'quantity', width: 90 },
+        { name: 'unit', width: 110 },
+        { name: 'waste_percent', width: 90 },
+        { name: 'how_taken', width: 140 },
+        { name: 'operation', width: 160 },
+      ],
+    },
   ],
   fields: {
     // Stored, so that an import of lines and operations finds the bill by it: 'DESK · 1'. A formula is not found (docs/stages/04/trials.md).
@@ -37,8 +69,6 @@ export const BillOfMaterials = ObjectSchema.create({
       deleteBehavior: 'restrict',
       descriptionField: 'code',
       lookupFilters: [{ field: 'active', operator: 'eq', value: true }],
-      relatedListTitle: 'Bills of Materials',
-      relatedListColumns: ['name', 'version', 'status', 'makes'],
     },
     item_code: storedItemCode,
     version: { type: 'number', label: 'Version', scale: 0, readonly: true, inlineHelpText: 'Counted for each product.' },

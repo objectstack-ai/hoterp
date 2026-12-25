@@ -19,7 +19,7 @@ Every stage also passes this: **an AI agent makes one business change from one s
 after the app is upgraded.**
 
 Every stage includes phone use, permissions, demo data and the user manual. Screens are in English and Simplified Chinese, the demo
-data in English only for now. The manual is in English, and gets its Simplified Chinese page by page. The equipment half of
+data in English only for now. The manual is in both languages, and a page of a new stage may be there in English first. The equipment half of
 stage 6 does not depend on production and may run beside stage 4.
 
 "Done when" is the headline. The full gate is the stage's worked examples and acceptance record, described in
@@ -36,7 +36,7 @@ tracking issue, which lists its cards and shows which are open; today those are 
 
 | Stage | In short | State |
 |---|---|---|
-| 0 Foundation | done | done; one check is off until a platform release repairs it, [#19](https://github.com/objectstack-ai/hoterp/issues/19) |
+| 0 Foundation | done | done |
 | 1 Stock | accepted | accepted on 2026-12-24 as 0.2.0, see its [acceptance](stages/01/acceptance.md); not published, for the reason above |
 | 2 Purchasing and sales | being built | design agreed by the product owner on 2026-12-23 ([design](stages/02/design.md)). On `main`: prices, orders, reservations, receipts, deliveries, returns, *Order* on what runs low, purchase requests, printed papers, the import of open orders, and a demo company that buys and sells. Missing: the acceptance |
 | 3 Receivables and payables | being built | design agreed by the product owner on 2026-12-24 ([design](stages/03/design.md)). The second calculations are done; its empty objects and the shared texts for tax are the first card in work, bills to customers come next |
@@ -88,7 +88,7 @@ Odoo sets the bar for simplicity. What may be read, and by whom, is in [`AGENTS.
 - **Planning runs as a background job.** Measured on ObjectStack 19.0.0 with 256 MB: 30,000 items with 90,000 bill lines took 3.4
   seconds and matched the reference answer, but froze the server for 2.8 seconds while it read them. So it reads and computes in
   slices. A run larger than the stated limit is refused with a clear message. The platform has since moved a job's computing off the
-  server's own thread ([objectstack#44155](https://github.com/objectstack-ai/objectstack/issues/44155)); 19.0.0 does not have that yet.
+  server's own thread ([objectstack#44155](https://github.com/objectstack-ai/objectstack/issues/44155)); versions after 19.0.0 do that.
 - **A button that starts a background job** and shows when it is finished will come from the platform, as a new type of action. The
   platform builds it once HotERP shows a job that takes more than the 30 seconds a button has, measured on PostgreSQL
   ([objectstack#44154](https://github.com/objectstack-ai/objectstack/issues/44154)). No such job exists yet: the 3.4 seconds above were

@@ -3,6 +3,7 @@ import { runStockroom } from '../movements/stockroom';
 import { countroom } from '../counts/countroom';
 import { day } from '../fixtures/stock-company';
 import { chooseItem, linesIn, openForm } from './line-grid';
+import { press } from './press';
 import { openAs } from './sign-in';
 
 const BARCODE = '4006381333931';
@@ -118,7 +119,7 @@ for (const [screen, use] of [['a desktop', {}], ['a phone', phoneOf('iPhone 13')
   });
 
   test(`a clerk enters a count from paper, with its time, in one window, on ${screen}`, async ({ browser }) => {
-    const page = await browser.newPage({ ...use, timezoneId: 'UTC' });
+    const page = await browser.newPage({ ...use, timezoneId: 'Asia/Tokyo' }); // the company is in UTC
     const { id } = await room.loaded();
     await openAs(page, room.app, room.users.clerk, `erp_stock_count/record/${id}`);
     await expect(page.getByRole('spinbutton', { name: 'Counted' }).first()).toBeVisible();
@@ -209,7 +210,7 @@ test('goods whose count a reversal has overtaken are named to the manager, and o
   await count(0);
   await page.getByRole('link', { name: 'Home' }).first().click();
   await expect(page.getByText('To Be Counted Again', { exact: true })).toBeVisible();
-  await expect(page.getByText('When none are listed, nothing has to be counted again.')).toBeVisible();
+  await expect(page.getByText('Nothing has to be counted again')).toBeVisible();
   await expect(page.getByText(number)).toBeHidden();
 });
 
@@ -221,9 +222,7 @@ test('the counting sheet lists the goods and never what the system holds', async
     await openAs(reader, room.app, user, `erp_stock_count/record/${id}`);
     // The platform opens the wrong address when the button is pressed before the record is there.
     await expect(reader.getByText('Post the drafts of this warehouse first')).toBeVisible();
-    // A manager has more buttons than fit, and this one is in the menu.
-    if (reader === page) await page.getByRole('button', { name: 'More actions', exact: true }).click();
-    await reader.getByRole(reader === page ? 'menuitem' : 'button', { name: 'Print Counting Sheet' }).click();
+    await press(reader, 'Print Counting Sheet');
     await expect(reader).toHaveURL(/erp_counting_sheet$/);
     // The page of the count is gone: its warning is not on paper.
     await expect(reader.getByText('Post the drafts of this warehouse first')).toBeHidden();

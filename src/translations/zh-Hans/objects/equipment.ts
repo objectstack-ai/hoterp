@@ -1,6 +1,6 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
-import { MaintenanceRunsAgain, MaintenanceStandsStill, ReportMaintenanceFault } from '../../../actions/index.js';
-import { NOW } from '../maintenance-words.js';
+import { EnterMaintenanceReading, MaintenanceRunsAgain, MaintenanceStandsStill, ReplaceMaintenanceMeter, ReportMaintenanceFault } from '../../../actions/index.js';
+import { METER_SHOWS, NOW, RUN_IN_ALL } from '../maintenance-words.js';
 import { refusalsOf } from '../refusals.js';
 
 export const erp_equipment: ObjectTranslationData = {
@@ -23,8 +23,31 @@ export const erp_equipment: ObjectTranslationData = {
     note: { label: '备注' },
     active: { label: '启用', help: '停用的设备不能报障，也不再有工单，它的计划暂停。' },
     standing_still_since: { label: '停机开始时间' },
+    meter_unit: { label: '表计单位', help: '表计所用单位的代码：HUR 为小时，KMT 为千米，H87 为件。设备没有表计时留空。有了读数或按运行量的计划后不能更改。' },
+    meter_value: { label: METER_SHOWS },
+    meter_read_on: { label: '最近读表日期' },
+    meter_run: RUN_IN_ALL,
+    meter_needed: { label: '有计划按表计计算' },
+    last_reading: { label: '最后读数序号' },
+    today: { label: '今天' },
   },
   _actions: {
+    erp_enter_maintenance_reading: {
+      label: '登记读数',
+      description: '{{ record.name }} 的表计现在显示多少。',
+      submitText: '保存',
+      successMessage: '{{ record.name }}：读数 {{ result.value }} 已保存。',
+      params: { value: { label: METER_SHOWS }, read_on: { label: '读表日期', helpText: '留空表示今天。' } },
+      refusals: refusalsOf(EnterMaintenanceReading),
+    },
+    erp_replace_maintenance_meter: {
+      label: '更换表计',
+      description: '{{ record.name }} 今天换上新表计。累计运行量会继续计算，维护计划不受影响。',
+      submitText: '更换表计',
+      successMessage: '{{ record.name }} 的表计已更换。',
+      params: { last_value: { label: '旧表计读数' }, first_value: { label: '新表计读数' } },
+      refusals: refusalsOf(ReplaceMaintenanceMeter),
+    },
     erp_report_maintenance_fault: {
       label: '报障',
       description: '报障会发给 {{ record.name }} 的维护负责人，修好后你会收到通知。',
@@ -59,5 +82,6 @@ export const erp_equipment: ObjectTranslationData = {
     },
   },
   _views: { default: { label: '启用的设备' }, standing_still: { label: '停机中' }, all: { label: '全部设备' } },
-  _sections: { machine: { label: '设备' }, origin: { label: '来源' } },
+  _sections: { machine: { label: '设备' }, meter: { label: '表计' }, origin: { label: '来源' } },
+  _relatedLists: { erp_stock_movement: { label: '领用和退回的备件' } },
 };

@@ -1,8 +1,9 @@
 import { F, P, cel } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
-import { activeEquipment, JOB_CLOSED_STATES, lastPlaces } from './maintenance-fields.js';
+import { activeEquipment, JOB_CLOSED_STATES, lastPlaces, meterThen, meterUnit, partColumns, RUN } from './maintenance-fields.js';
 
 const FROM_A_PLAN = P`has(record.plan) && record.plan != null`;
+const DUE_BY_RUN = P`has(record.due_run) && record.due_run != null`;
 const CANCELLED = P`has(record.status) && record.status == 'cancelled'`;
 
 /**
@@ -24,18 +25,39 @@ export const MaintenanceJob = ObjectSchema.create({
   // A phone shows the first three after the number.
   highlightFields: ['job_number', 'subject', 'equipment', 'status', 'due_on', 'assigned_to', 'waiting_for'],
   searchableFields: ['job_number', 'subject', 'work_done'],
-  relatedLists: ['erp_stock_movement', 'erp_equipment_standstill', 'erp_maintenance_job'],
+  relatedLists: [
+    { list: 'erp_stock_movement', label: 'Parts Taken and Brought Back', columns: ['movement_number', 'movement_type', 'status', 'movement_date'] },
+    { list: 'erp_equipment_standstill', label: 'Standstills' },
+    { list: 'erp_maintenance_job', label: 'Repairs It Found' },
+  ],
   pinOverview: false, // see src/pages/lines.ts
   enable: { files: true, clone: false },
   fieldGroups: [
     {
       key: 'job',
       label: 'Job',
-      fields: ['job_number', 'status', 'kind', 'equipment', 'subject', 'details', 'picture', 'assigned_to', 'planned_for', 'due_on', 'overdue', 'overdue_since', 'machine_stands_still', 'waiting_for', 'supplier'],
+      fields: ['job_number', 'status', 'kind', 'equipment', 'subject', 'details', 'picture', 'assigned_to', 'planned_for', 'due_on', 'due_run', 'meter_then', 'overdue', 'overdue_since', 'machine_stands_still', 'waiting_for', 'supplier'],
     },
-    { key: 'steps', label: 'Steps', relatedList: 'erp_maintenance_job_step.maintenance_job' },
-    { key: 'parts', label: 'Parts', relatedList: 'erp_maintenance_job_part' },
-    { key: 'work', label: 'What Was Done', fields: ['work_done', 'hours_worked', 'done_on', 'certificate_required', 'certificate', 'outside_cost', 'cancelled_on', 'cancelled_when_due', 'cancellation_reason'] },
+    {
+      key: 'steps',
+      label: 'Steps',
+      relatedList: 'erp_maintenance_job_step.maintenance_job',
+      tableColumns: ['line_number', 'what', 'result', 'note', 'repair'],
+      // What and result are on a phone together.
+      formColumns: [
+        { name: 'what', width: 190 },
+        { name: 'result', width: 130 },
+        { name: 'note', width: 180 },
+      ],
+    },
+    {
+      key: 'parts',
+      label: 'Parts',
+      relatedList: 'erp_maintenance_job_part',
+      tableColumns: ['item', 'quantity', 'unit', 'asked_document', 'line_number'],
+      formColumns: partColumns,
+    },
+    { key: 'work', label: 'What Was Done', fields: ['work_done', 'hours_worked', 'done_on', 'end_reading', 'certificate_required', 'certificate', 'outside_cost', 'cancelled_on', 'cancelled_when_due', 'skipped_on', 'skipped_at', 'cancellation_reason'] },
     { key: 'origin', label: 'Origin', fields: ['plan', 'reported_by', 'reported_at', 'found_by', 'started_at'] },
   ],
   fields: {
@@ -74,15 +96,17 @@ export const MaintenanceJob = ObjectSchema.create({
     reported_by: { type: 'user', label: 'Reported By', readonly: true, deleteBehavior: 'set_null' },
     reported_at: { type: 'datetime', label: 'Reported', readonly: true },
     // A repair for the steps of another job that were not OK (rule 165)
-    found_by: { type: 'lookup', label: 'Found By', reference: 'erp_maintenance_job', readonly: true, deleteBehavior: 'restrict', relatedListTitle: 'Repairs It Found' },
+    found_by: { type: 'lookup', label: 'Found By', reference: 'erp_maintenance_job', readonly: true, deleteBehavior: 'restrict' },
 
     due_on: { type: 'date', label: 'Due On', readonlyWhen: FROM_A_PLAN, inlineHelpText: 'After this day the job is overdue. It stays when the work is planned for another day.' },
+    due_run: { ...RUN, label: 'Due at the Run', readonly: true, visibleWhen: DUE_BY_RUN, inlineHelpText: 'When the machine has run more than this, the job is overdue.' },
+    meter_then: { ...meterThen('due_run'), visibleWhen: P`has(record.due_run) && record.due_run != null && record.status in ['open', 'in_progress']`, inlineHelpText: 'What the meter shows at that run, also after it was replaced.' },
+    meter_unit: meterUnit,
     overdue: { type: 'boolean', label: 'Overdue', readonly: true, defaultValue: false, inlineHelpText: 'Checked every hour.' },
     // Since when: a job that is overdue again is told again, so this is part of the key of its notice (rule 174).
     overdue_since: { type: 'datetime', label: 'Overdue Since', readonly: true, visibleWhen: P`has(record.overdue) && record.overdue == true` },
     planned_for: { type: 'date', label: 'Planned For', required: true, defaultValue: cel`today()`, inlineHelpText: 'When somebody means to do it. The calendar shows this day.' },
-    // PLATFORM-GAP: a user field says `reference` where a list has a quick filter for it. Without one, the filter of 19.0.0 finds nobody (objectstack-ai/objectstack#44863).
-    assigned_to: { type: 'user', label: 'Assigned To', reference: 'sys_user', deleteBehavior: 'set_null' },
+    assigned_to: { type: 'user', label: 'Assigned To', deleteBehavior: 'set_null' },
     waiting_for: {
       type: 'select',
       label: 'Waiting For',
@@ -109,6 +133,15 @@ export const MaintenanceJob = ObjectSchema.create({
     work_done: { type: 'textarea', label: 'Work Done', maxLength: 5000 },
     hours_worked: { type: 'number', label: 'Hours Worked', precision: 8, scale: 2, min: 0.01 },
     done_on: { type: 'date', label: 'Done On', readonly: true, inlineHelpText: 'The day the work was done.' },
+    end_reading: {
+      ...RUN,
+      label: 'Reading at the End',
+      readonly: true,
+      visibleWhen: P`has(record.end_reading) && record.end_reading != null`,
+      inlineHelpText: 'What the meter showed when the work was done.',
+    },
+    // The run of that reading: the plan counts on from here (rule 156).
+    end_run: { ...RUN, label: 'Run at the End', readonly: true, hidden: true },
     // As the plan said when the job was made. What the plan says later changes nothing for a job that is not finished (rule 161).
     certificate_required: {
       type: 'boolean',
@@ -139,8 +172,11 @@ export const MaintenanceJob = ObjectSchema.create({
       readonly: true,
       defaultValue: false,
       visibleWhen: CANCELLED,
-      inlineHelpText: 'Yes: not this time, and the plan counts on from the day it was due, or from this one if that is later. No: the plan makes the job again when it is due.',
+      inlineHelpText: 'Yes: not this time, and the plan counts on from what was skipped. No: the plan makes the job again when it is due.',
     },
+    // What the plan counts on from, written by *Cancel* alone. It stays as it is, also when a reading is corrected later.
+    skipped_on: { type: 'date', label: 'Skipped On', readonly: true, visibleWhen: P`has(record.skipped_on) && record.skipped_on != null`, inlineHelpText: 'The plan counts its time on from this day.' },
+    skipped_at: { ...RUN, label: 'Skipped at the Run', readonly: true, visibleWhen: P`has(record.skipped_at) && record.skipped_at != null`, inlineHelpText: 'The plan counts its run on from here.' },
 
     // Whether its machine stands still, for the order of *My Maintenance Jobs* and for the dialogs of Start, Finish and Cancel: a list is not sorted by a field of
     // another record. Whatever begins or ends a standstill writes it on the unfinished jobs of the machine, and a new job and a reopened one take it

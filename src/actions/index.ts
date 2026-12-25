@@ -44,8 +44,10 @@ export {
 } from './work-orders.action.js';
 export { AskForMaintenanceParts } from './ask-for-maintenance-parts.action.js';
 export { CancelMaintenance } from './cancel-maintenance.action.js';
+export { CopyMaintenancePlan } from './copy-maintenance-plan.action.js';
 export { EnterMaintenanceCost } from './enter-maintenance-cost.action.js';
 export { FinishMaintenance } from './finish-maintenance.action.js';
+export { CorrectMaintenanceReading, EnterMaintenanceReading, ReplaceMaintenanceMeter } from './maintenance-meter.action.js';
 export { MaintenanceRunsAgain, MaintenanceStandsStill } from './maintenance-standstill.action.js';
 export { MakeMaintenanceJobNow } from './make-maintenance-job-now.action.js';
 export { PrintMaintenanceJob } from './print-maintenance-job.action.js';
@@ -66,3 +68,9 @@ export {
   AcceptDifference, BillBoughtGoods, BillBoughtLines, BillPurchaseLines, BillPurchaseOrders, BillReceipts, ChangePurchaseBillDueDate, CreditPurchaseLines, CreditPurchaseOrders,
   PayPayables, PostPurchaseBill, ReversePurchaseBill,
 } from './supplier-bills.action.js';
+export { AcceptInspections, ChooseInspectionPlan, FinishInspection, InspectGoods, SplitInspection, StartInspection } from './inspections.action.js';
+export {
+  HeldGoodsGoodAfterAll, HeldGoodsInspectAgain, HeldGoodsReturnToSupplier, HeldGoodsScrap, HeldGoodsUseAsIs, HoldGoods,
+} from './held-goods.action.js';
+export { BlockBatch, UnblockBatch } from './blocked-batches.action.js';
+export { PrintComplaint, PrintHeldLabel, PrintInspection } from './print-quality.action.js';

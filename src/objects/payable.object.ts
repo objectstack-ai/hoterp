@@ -1,5 +1,5 @@
 import { ObjectSchema } from '@objectstack/spec/data';
-import { openItemFields } from './money.js';
+import { openItemFields, openItemLists, openItemValidations } from './money.js';
 
 /**
  * One amount that we owe a supplier, or that a supplier owes us, and what is left of it. It is above zero when we owe the supplier. ⛔ Written by posting only.
@@ -18,6 +18,8 @@ export const Payable = ObjectSchema.create({
   nameField: 'source_document_number',
   highlightFields: ['source_document_number', 'supplier', 'open_amount', 'due_date', 'amount', 'kind', 'item_date'],
   searchableFields: ['source_document_number'],
+  relatedLists: openItemLists('purchase'),
   fields: openItemFields('purchase'),
+  validations: openItemValidations,
   indexes: [{ fields: ['supplier', 'currency', 'due_date'] }, { fields: ['source_object', 'source_record'] }, { fields: ['order'] }, { fields: ['open_amount', 'due_date'] }],
 });

@@ -156,9 +156,10 @@ describe('Jobs of a plan', () => {
     ] as const) {
       const object = `${PLAN}_${lines}`;
       await room.asSystem(object, Array.from({ length: most }, (_, position) => ({ maintenance_plan: plan.id, position, ...values })) as any);
-      const add = () => room.call('maintenanceManager', 'POST', `/data/${object}`, { maintenance_plan: plan.id, ...values });
+      const add = (more = {}) => room.call('maintenanceManager', 'POST', `/data/${object}`, { maintenance_plan: plan.id, ...values, ...more });
       const full = { ok: false, status: 409, message: `Service of LIFT already has ${called}, and a plan has no more than that.` };
       expect(await add()).toMatchObject(full);
+      expect(await add({ copied: true })).toMatchObject(full); // Only the copy of a whole plan says so, never a person.
       const [first] = await room.rows(object, { maintenance_plan: plan.id });
       expect(await room.call('maintenanceManager', 'DELETE', `/data/${object}/${first.id}`)).toMatchObject({ ok: true });
       expect(await add()).toMatchObject({ ok: true });

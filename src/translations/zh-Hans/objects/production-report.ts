@@ -12,8 +12,8 @@ export const erp_production_report: ObjectTranslationData = {
     report_number: { label: '单号' },
     status: POSTED_STATUS,
     posted_at: { label: '过账时间' },
-    work_order: { label: '生产工单', relatedListTitle: '报工单' },
-    operation: { label: '工序', relatedListTitle: '报工单' },
+    work_order: { label: '生产工单' },
+    operation: { label: '工序' },
     product: { label: '产品', help: '从工单带入。' },
     report_date: { label: '日期', help: '实际完成的日期。可以早于今天，不能晚于今天。' },
     good_quantity: { label: '合格数量', help: '转到下一道工序的件数；最后一道工序的合格品入库。' },
@@ -66,4 +66,5 @@ export const erp_production_report: ObjectTranslationData = {
   _validations: { erp_good_quantity_decimals: atMostFiveDecimals('合格数量'), erp_scrapped_quantity_decimals: atMostFiveDecimals('报废数量') },
   _views: { default: { label: '全部报工单' }, being_worked_on: { label: '进行中' }, drafts: { label: '草稿' } },
   _sections: { report: { label: '报工' }, who: { label: '人员与时间' } },
+  _relatedLists: { erp_production_report_cost: { label: '成本' } },
 };
