@@ -4,7 +4,7 @@ import { ORDER_TOTALS, PRICES_ARE } from '../money/tax-on-prints.js';
  * What every print of stages 2 and 4 is put together from. Card 8 of stage 4 lays its prints out.
  *
  * PLATFORM-CANDIDATE objectstack-ai/objectstack#44078: the company's name and address are asked for as a company profile. Until then an
- * administrator writes them once into the first text of each print, which is the same in every language, and chooses Letter there where A4 is not the paper: src/docs/erp_orders_printing.md.
+ * administrator writes them once into the first text of each print, which is the same in every language, and chooses Letter there where A4 is not the paper: src/docs/erp_setup_papers.md.
  */
 export const onPaper = {
   print: { paperSize: 'A4' as const, margins: { top: 15, right: 12, bottom: 15, left: 12 }, pageNumbers: true, repeatHeader: true },
