@@ -1,3 +1,4 @@
+import { P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 
 export const Warehouse = ObjectSchema.create({
@@ -17,7 +18,10 @@ export const Warehouse = ObjectSchema.create({
     'erp_reorder_level',
     'erp_reserved_beyond_notice',
   ],
-  fieldGroups: [{ key: 'warehouse', label: 'Warehouse', fields: ['code', 'name', 'keeper', 'active', 'address'] }],
+  fieldGroups: [
+    { key: 'warehouse', label: 'Warehouse', fields: ['code', 'name', 'keeper', 'active', 'address'] },
+    { key: 'planning', label: 'Planning', fields: ['planned', 'planned_with'] },
+  ],
   fields: {
     code: { type: 'text', label: 'Code', required: true, unique: 'organization', maxLength: 50 },
     name: { type: 'text', label: 'Name', required: true, maxLength: 200 },
@@ -35,5 +39,31 @@ export const Warehouse = ObjectSchema.create({
       defaultValue: true,
       inlineHelpText: 'An inactive warehouse takes part in nothing. One that holds stock stays active.',
     },
+    // Rule 252 of docs/stages/05/design.md. What may be chosen: src/hooks/planning-places.hook.ts.
+    planned: {
+      type: 'select',
+      label: 'Planned',
+      defaultValue: 'with_main',
+      options: [
+        { value: 'with_main', label: 'Together with the Main One', color: 'blue' },
+        { value: 'by_itself', label: 'By Itself', color: 'green' },
+        { value: 'with_another', label: 'Together with Another One', color: 'purple' },
+        { value: 'not_at_all', label: 'Not at All', color: 'gray' },
+      ],
+      inlineHelpText: 'Warehouses that are planned together count as one place. Not at all: what it holds, needs or expects is left out, as for returned or damaged goods.',
+    },
+    planned_with: {
+      type: 'lookup',
+      label: 'Planned Together With',
+      reference: 'erp_warehouse',
+      deleteBehavior: 'restrict',
+      descriptionField: 'code',
+      relatedList: false,
+      lookupFilters: [{ field: 'planned', operator: 'eq', value: 'by_itself' }],
+      visibleWhen: P`has(record.planned) && record.planned == 'with_another'`,
+      requiredWhen: P`has(record.planned) && record.planned == 'with_another'`,
+      inlineHelpText: 'A warehouse that is planned by itself.',
+    },
   },
+  indexes: [{ fields: ['planned_with'] }],
 });

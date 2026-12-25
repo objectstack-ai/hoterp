@@ -7,7 +7,8 @@ import { BEYOND_STOCK_NOTICES } from './beyond-stock-notices.js';
 
 /**
  * Rule 24, with rule 48 of docs/stages/02/design.md: works out for every reorder level what can be used, what is projected once every order has
- * moved, whether that is low and how much to order. A level whose item or warehouse is inactive is not low and has none of these quantities.
+ * moved, whether that is low and how much to order. A level whose item or warehouse is inactive is not low and has none of these quantities. One whose item is
+ * planned by need is not low either, and only says what can be used.
  *
  * It writes only the levels whose result has changed. On PostgreSQL a check of 10,000 levels beside 100,000 order lines that finds nothing new takes 2 to 3
  * seconds, and one that changes many takes about 20 ms for each, or 50 ms where it also sends a notice. So a run may reach its limit when some ten
@@ -52,7 +53,7 @@ export const CheckReorderLevels = defineJob({
         if (!levels.length) break;
         last = levels[levels.length - 1].id;
         // Not expanded with the levels: a warehouse that they share would come into the memory of this job with each of them.
-        const items = await readBy('id', 'erp_item', levels.map((level) => level.item), ['code', 'base_unit', 'active']);
+        const items = await readBy('id', 'erp_item', levels.map((level) => level.item), ['code', 'base_unit', 'active', 'planned_by']);
         const warehouses = await readBy('id', 'erp_warehouse', levels.map((level) => level.warehouse), ['keeper', 'active']);
         const places = levels.filter((level) => items.has(level.item) && warehouses.has(level.warehouse));
         const stock = await projectedIn(places, today);
@@ -66,12 +67,14 @@ export const CheckReorderLevels = defineJob({
           const watched = item.active !== false && warehouse.active !== false;
           const { usable, projected } = stock.get(placeOf(level));
           usableAt.set(placeOf(level), usable);
-          const suggested = watched ? suggestedBy(level, projected) : null;
+          // Rule 251 of docs/stages/05/design.md: of an item that is planned by need, the plan says what to order. Its minimum is what the plan keeps.
+          const by_level = watched && item.planned_by !== 'need';
+          const suggested = by_level ? suggestedBy(level, projected) : null;
           const is_low = suggested !== null;
           const found = {
             is_low,
             usable_quantity: watched ? fromWhole(usable) : null,
-            projected_quantity: watched ? fromWhole(projected) : null,
+            projected_quantity: by_level ? fromWhole(projected) : null,
             suggested_quantity: is_low ? fromWhole(suggested) : null,
             unit: item.base_unit,
           };

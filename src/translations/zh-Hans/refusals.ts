@@ -2,6 +2,7 @@ import type { refusals, RefusalCode } from '../../posting/refusals.js';
 import { MAINTENANCE_REFUSALS } from './maintenance-refusals.js';
 import { MAKING_REFUSALS } from './making-refusals.js';
 import { MORE, ORDER_REFUSALS } from './order-refusals.js';
+import { PLANNING_REFUSALS } from './planning-refusals.js';
 import { REQUEST_REFUSALS } from './request-refusals.js';
 
 type Declared = ReturnType<typeof refusals<RefusalCode>>;
@@ -215,6 +216,7 @@ const REFUSALS: Translated = {
   ...REQUEST_REFUSALS,
   ...MAKING_REFUSALS,
   ...MAINTENANCE_REFUSALS,
+  ...PLANNING_REFUSALS,
 };
 
 /** What an action or a hook refuses, by the codes it declares, so that a code added there needs its sentence only here. */

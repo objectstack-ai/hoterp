@@ -1,5 +1,6 @@
 import { P } from '@objectstack/spec';
 import { defineHook } from '@objectstack/spec/data';
+import { RESULTS_OF_RUN } from '../objects/planning-fields.js';
 import { DELETE_EACH } from '../posting/delete-each.js';
 import { refusals } from '../posting/refusals.js';
 import { WRITE_EACH } from '../posting/write-each.js';
@@ -106,13 +107,13 @@ export const KeepItemBarcode = defineHook({
 });
 
 /**
- * An item that nothing refers to can be deleted. Its reorder levels and supplier items go with it, and so do balance rows at zero that a receipt left
+ * An item that nothing refers to can be deleted. Its reorder levels, its supplier items and what the plan says of it go with it, and so do balance rows at zero that a receipt left
  * behind which was refused: nobody could delete those. Whatever else refers to the item, the platform refuses after this, and then
  * nothing is gone. What goes this way is not in the recycle bin: an item that is restored has its other units, but no levels and no supplier items.
  */
 export const DeleteUnusedItem = defineHook({
   name: 'erp_unused_item',
-  label: 'An unused item goes with its reorder levels and supplier items',
+  label: 'An unused item goes with its reorder levels, its supplier items and its part of the plan',
   object: 'erp_item',
   events: ['beforeDelete'],
   runAs: 'system', // who keeps the items may delete neither a reorder level nor a supplier item
@@ -122,6 +123,7 @@ export const DeleteUnusedItem = defineHook({
       const item = ctx.previous.id;
       await deleteEach(ctx.api.object('erp_reorder_level'), { item });
       await deleteEach(ctx.api.object('erp_supplier_item'), { item });
+      for (const result of ${JSON.stringify(RESULTS_OF_RUN)}) await ctx.api.object(result).delete({ multi: true, where: { item } });
       if (await ctx.api.object('erp_stock_ledger').findOne({ where: { item }, fields: ['id'] })) return;
       await deleteEach(ctx.api.object('erp_stock_balance'), { item, on_hand: 0 });
     `,

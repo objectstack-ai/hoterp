@@ -11,6 +11,8 @@
  * Of maintenance: 设备 machine and equipment,
  * 维护计划 maintenance plan, 维护工单 maintenance job, 维护 maintenance and 维修 repair, 步骤 step, 备件 part, 领用 taken, 退回 brought back, 停机 standstill,
  * 恢复运行 runs again, 报障 report a fault, 到期日 due on, 逾期 overdue, 技术员 technician, 设备主管 maintenance manager, 维护负责人 maintained by, 外协 outside work.
+ * Of planning: 计划 plan, 按补货设置 by level, 按需求 by need, 计划主仓库 main warehouse, 计划地点 planning place, 重新计算 calculate, 计划计算 run, 计划建议 suggestion,
+ * 采购建议 to order, 生产建议 to make, 采纳 accept, 计划提醒 message, 已看过 seen, 无法计划 could not be planned, 余量 cover.
  */
 export const REASONS = {
   purchase: '采购',

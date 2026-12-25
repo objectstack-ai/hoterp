@@ -1,5 +1,6 @@
 import { P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
+import { aboveZeroOrEmpty, PLANNING_OF_ITEM, planningOfItem } from './planning-fields.js';
 
 /** Something that is kept in stock, or a service, which never is (rule 50). An item from before there were services has no kind and counts as stock. */
 export const Item = ObjectSchema.create({
@@ -32,6 +33,7 @@ export const Item = ObjectSchema.create({
     { key: 'item', label: 'Item', fields: ['code', 'name', 'item_group', 'barcode', 'active', 'picture', 'description'] },
     { key: 'stock', label: 'How It Is Kept', fields: ['kind', 'base_unit', 'decimals', 'batch_tracked', 'shelf_life_days'] },
     { key: 'trade', label: 'Buying and Selling', fields: ['preferred_supplier', 'may_exceed_percent'] },
+    { key: 'planning', label: 'Planning', fields: PLANNING_OF_ITEM },
     {
       key: 'units',
       label: 'Other Units',
@@ -58,8 +60,7 @@ export const Item = ObjectSchema.create({
     base_unit: {
       type: 'text',
       label: 'Base Unit',
-      required: true,
-      unitConfig: { unitMode: 'code' },
+      required: true, // the quantities of planning point at it, which makes it the code of a unit
       inlineHelpText: 'Stock is kept in this unit. It cannot change once the item has moved, or an order or a purchase request names it.',
     },
     decimals: {
@@ -108,6 +109,7 @@ export const Item = ObjectSchema.create({
       percentDisplay: 'plain',
       inlineHelpText: 'How much more than ordered may be received or delivered, in percent.',
     },
+    ...planningOfItem,
     barcode: { type: 'text', label: 'Barcode', unique: 'organization', maxLength: 100 },
     picture: { type: 'image', label: 'Picture' },
     description: { type: 'textarea', label: 'Description', maxLength: 4000 },
@@ -125,5 +127,15 @@ export const Item = ObjectSchema.create({
       condition: P`record.kind == 'service' && record.batch_tracked == true`,
       message: 'A service is never in stock, so it is not kept in batches. Untick Kept in Batches, or choose the kind Stock.',
     },
+    // Rules 50 and 251
+    {
+      name: 'erp_service_not_by_need',
+      type: 'script',
+      condition: P`record.kind == 'service' && has(record.planned_by) && record.planned_by == 'need'`,
+      message: 'A service is never in stock, so it is not planned by need. Choose Planned By Level first.',
+    },
+    aboveZeroOrEmpty('smallest_order', 'The smallest order'),
+    aboveZeroOrEmpty('in_multiples_of', 'What it comes in multiples of'),
   ],
+  indexes: [{ fields: ['planned_by'] }],
 });
