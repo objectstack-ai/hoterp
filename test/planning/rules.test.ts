@@ -105,12 +105,59 @@ describe('Rule 257: rework', () => {
   it('takes from another rework order last', async () => {
     const plan = await rework(rework(pins(), 'W1'), 'W2').purchase('P1', 'PIN', 20, { expected_on: T(6) }).sales('S1', 'PIN', 20, { promised_on: T(7) }).plan();
     expect([plan.suggested(), plan.late(), plan.problems()]).toEqual([[], ['20 PIN of S1/1, T+7, possible T+8'], []]);
-    // Also when that takes from a warehouse that is not planned.
+    // Not one that takes from a warehouse that is not planned: it cannot come to wait for W1.
     const elsewhere = rework(pins().warehouse('YARD', 'not_at_all'), 'W1').work('W2', 'PIN', 10, { due_on: T(4) }, [['PIN', 10, 0, 'YARD']]).purchase('P1', 'PIN', 10, { expected_on: T(6) });
-    expect((await elsewhere.sales('S1', 'PIN', 20, { promised_on: T(7) }).plan()).messages()).toEqual(['P1/1 needed_earlier T+2']);
+    expect((await elsewhere.sales('S1', 'PIN', 20, { promised_on: T(7) }).plan()).messages()).toEqual(['W2 needed_earlier T+2']);
     // One that has drawn all of its material waits for nothing, and it is there before the purchase order.
     const drawn = rework(pins(), 'W1').work('W2', 'PIN', 10, { due_on: T(4) }, [['PIN', 0]]).purchase('P1', 'PIN', 10, { expected_on: T(6) });
     expect((await drawn.sales('S1', 'PIN', 20, { promised_on: T(7) }).plan()).messages()).toEqual(['W2 needed_earlier T+2']);
+  });
+
+  /** A work order that makes 10 PIN out of 10 PIN of one warehouse into another. */
+  const between = (company: Company, order: string, from: string, to: string, reserved = 0) =>
+    company.work(order, 'PIN', 10, { product_warehouse: to, start_on: T(2), due_on: T(4) }, [['PIN', 10, reserved, from]]);
+  const places = (...others: string[]) => others.reduce((company, other) => company.warehouse(other, 'by_itself'), pins());
+
+  it('EX-05-106: rework fed from another place is a supply like any other', async () => {
+    const company = between(between(places('SHOP').stock('PIN', 10, 'SHOP'), 'W1', 'MAIN', 'MAIN'), 'W2', 'SHOP', 'MAIN');
+    const plan = await company.purchase('P1', 'PIN', 10, { expected_on: T(30) }).sales('S1', 'PIN', 20, { promised_on: T(60) }).plan();
+    expect([plan.suggested(), plan.late(), plan.problems()]).toEqual([[], [], []]);
+    expect(plan.messages()).toEqual(['W1 too_early T+60', 'W2 needed_earlier T+2', 'P1/1 too_early T+60']);
+    // W1 is ready T+6: asked for on T+5 its pieces are a day late.
+    expect((await company.without('S1').without('P1').sales('S1', 'PIN', 10, { promised_on: T(5) }).plan()).late()).toEqual(['10 PIN of S1/1, T+5, possible T+6']);
+  });
+
+  it('EX-05-107: a circle over two places', async () => {
+    const circle = () => between(between(places('SHOP'), 'W2', 'SHOP', 'MAIN'), 'W3', 'MAIN', 'SHOP').sales('S1', 'PIN', 10, { promised_on: T(60) });
+    const plan = await circle().purchase('P1', 'PIN', 10, { expected_on: T(30) }).plan();
+    expect([plan.suggested(), plan.late(), plan.problems()]).toEqual([[], [], []]);
+    expect(plan.messages()).toEqual(['W2 too_early T+60', 'P1/1 needed_earlier T+2', 'W3 needed_earlier T+2']);
+    // W3 is ready T+32 and W2 T+34.
+    const possible = async (day: number) => (await circle().without('S1').sales('S1', 'PIN', 10, { promised_on: T(day) }).purchase('P1', 'PIN', 10, { expected_on: T(30) }).plan()).late();
+    expect([await possible(33), await possible(34)]).toEqual([['10 PIN of S1/1, T+33, possible T+34'], []]);
+
+    const without = await circle().plan();
+    expect([without.suggested(), without.late(), without.problems()]).toEqual([['order 10 PIN for T+60 on T+55'], [], ['PIN waits_for_itself W2 W3']]);
+  });
+
+  it('goes on through any number of places, also where the material is reserved already', async () => {
+    // W1 makes into MAIN, W2 takes from there into SHOP, W3 from there into WEST, where W1 takes from. A purchase order for WEST comes much later than W3.
+    const round = (reserved: number) =>
+      between(between(between(places('SHOP', 'WEST'), 'W1', 'WEST', 'MAIN'), 'W2', 'MAIN', 'SHOP', reserved), 'W3', 'SHOP', 'WEST').purchase('P1', 'PIN', 10, { warehouse: 'WEST', expected_on: T(30) });
+    expect((await round(0).plan()).messages()).toContain('P1/1 needed_earlier T+2');
+    expect((await round(10).stock('PIN', 10).plan()).messages()).toContain('P1/1 needed_earlier T+2');
+    // Without W2 nothing leads from MAIN to W3, so W1 takes what W3 makes.
+    const open = (await round(0).without('W2').stock('PIN', 10, 'SHOP').plan()).messages();
+    expect(open).toContain('W3 needed_earlier T+2');
+    expect(open).toContain('P1/1 not_needed');
+  });
+
+  it('a work order that makes into another place takes neither its own product nor what cannot come to wait for it last', async () => {
+    const alone = await between(places('SHOP'), 'W1', 'MAIN', 'SHOP').plan();
+    expect([alone.suggested(), alone.problems()]).toEqual([['order 10 PIN for T+2 on T'], []]);
+    // W2 reworks in MAIN and has its material. Nothing is taken from SHOP, so it never waits for W1.
+    const company = between(between(places('SHOP').stock('PIN', 10), 'W1', 'MAIN', 'SHOP'), 'W2', 'MAIN', 'MAIN', 10).purchase('P1', 'PIN', 10, { expected_on: T(30) });
+    expect((await company.plan()).messages()).toEqual(['W2 needed_earlier T+2', 'P1/1 not_needed', 'W1 not_needed']);
   });
 });
 

@@ -62,8 +62,6 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
     madeFor: string | null;
     covers: { need: Need; quantity: number }[];
     materials: Need[];
-    /** A work order that still needs its own product, from whatever warehouse. */
-    rework: boolean;
     /** For the minimum only. */
     minimum: boolean;
     ready: number;
@@ -76,6 +74,8 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
     place: string;
     usable: number;
     needs: Need[];
+    /** The work orders that make the item, into whatever place, and still need it from this one. */
+    reworks: Source[];
     supplies: Source[];
     suggestions: Source[];
     stuck: Source[];
@@ -221,7 +221,7 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
       const ofItem = spots.get(item);
       if (!ofItem || place === undefined) return undefined;
       let spot = ofItem.get(place);
-      if (!spot) ofItem.set(place, (spot = { item: itemOf.get(item)!, place, usable: 0, needs: [], supplies: [], suggestions: [], stuck: [] }));
+      if (!spot) ofItem.set(place, (spot = { item: itemOf.get(item)!, place, usable: 0, needs: [], reworks: [], supplies: [], suggestions: [], stuck: [] }));
       return spot;
     };
     const spotIn = (item: string, warehouse: string | null) => spotOf(item, warehouse == null ? undefined : places.get(warehouse));
@@ -264,7 +264,6 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
       madeFor: null,
       covers: [],
       materials: [],
-      rework: false,
       minimum: false,
       ready: 0,
       waitsFor: [],
@@ -322,7 +321,7 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
       const order = material.quantity > 0 && workOrders.get(material.work_order);
       const spot = order && spotIn(material.item, material.warehouse ?? order.warehouse);
       const { id, line_number: line, quantity, reserved } = material;
-      if (order && order.source?.item.id === material.item) order.source.rework = true;
+      if (spot && order.source?.item === spot.item) spot.reworks.push(order.source);
       if (spot) addNeed(spot, { kind: 'work_order_material', id, number: order.number, line, quantity, reserved, stated: order.needed, by: order.source });
       if (sliceDone()) await pause!();
     }
@@ -359,6 +358,17 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
       need.from.push(source);
       source.covers.push({ need, quantity });
     };
+    /** Rule 257: the work orders that could come to wait for one that makes the item into this place, directly or through others. */
+    const waitingFor = (item: PlanItem, place: string) => {
+      const waiting = new Set<Source>();
+      const reached = new Set([place]);
+      for (const at of reached)
+        for (const order of spots.get(item.id)!.get(at)?.reworks ?? []) {
+          waiting.add(order);
+          reached.add(order.place);
+        }
+      return waiting;
+    };
     let suggested = 0;
     const plan = (spot: Spot) => {
       const { item, needs, supplies, suggestions } = spot;
@@ -386,15 +396,21 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
         }
       }
       let next = 0;
+      /** By the place that a work order makes the item into. */
+      const waiting = new Map<string, Set<Source>>();
       for (const [i, need] of needs.entries()) {
         // Rework: nothing is made from itself while enough else is there. If there is not, its order takes from itself first and leaves the rest to others.
-        const own = need.by?.about === 'work_order' && need.by.item === item && need.by.place === spot.place ? need.by : null;
-        const others = own && need.left > 0 ? supplies.slice(next).filter((supply) => supply !== own) : [];
+        // What could come to wait for it comes after everything else, also when the two make the item into different places.
+        const rework = need.left > 0 && need.by?.about === 'work_order' && need.by.item === item ? need.by : null;
+        const own = rework?.place === spot.place ? rework : null;
+        const others = rework ? supplies.slice(next).filter((supply) => supply !== own) : [];
+        if (rework && !waiting.has(rework.place)) waiting.set(rework.place, waitingFor(item, rework.place));
+        const atLast = rework && waiting.get(rework.place)!;
         if (own && stock + sum(others, ({ left }) => left) < need.left) cover(need, own);
         const taken = Math.min(stock, need.left);
         stock -= taken;
         need.left -= taken;
-        for (const last of own ? [false, true] : []) for (const supply of others) if (supply.rework === last) cover(need, supply);
+        for (const last of [false, true]) for (const supply of others) if (need.left > 0 && atLast!.has(supply) === last) cover(need, supply);
         for (let at = next; need.left > 0 && at < supplies.length; at++) cover(need, supplies[at]);
         while (next < supplies.length && supplies[next].left <= 0) next++;
         if (need.left <= 0 || reasons.has(item.id)) continue;
