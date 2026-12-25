@@ -101,11 +101,11 @@ describe('Orders, receipts and deliveries', () => {
       [
         `${order}_line`, { [order.slice(4)]: first.id, item: room.idOf('DESK'), quantity: 2 },
         {
-          line_number: 9, confirmed: true, unit_changed: true, base_units_per_unit: 9, base_quantity: 9, amount: 9, ...other,
+          line_number: 9, confirmed: true, unit_changed: true, search_text: 'Mine', reopened: true, base_units_per_unit: 9, base_quantity: 9, amount: 9, ...other,
           ...Object.fromEntries(['ordered', 'delivered', 'returned', 'to_replace', 'open', 'billed', ...(side === 'sales' ? ['reserved'] : [])].map((name) => [`${name}_quantity`, 9])),
         },
         {
-          confirmed: false, unit_changed: false, base_units_per_unit: null, base_quantity: null, amount: null, [party]: null,
+          confirmed: false, unit_changed: false, search_text: null, reopened: false, base_units_per_unit: null, base_quantity: null, amount: null, [party]: null,
           ...Object.fromEntries(['ordered', 'delivered', 'returned', 'to_replace', 'open', 'billed', ...(side === 'sales' ? ['reserved'] : [])].map((name) => [`${name}_quantity`, 0])),
         },
       ],
@@ -140,7 +140,7 @@ describe('Orders, receipts and deliveries', () => {
     const [here, there] = [await room.create(by, moved, whose), await room.create(by, moved, whose)];
     const goods = await room.create(by, `${moved}_line`, { [moved.slice(4)]: here.id, order_line: first.lines[0], quantity: 1 });
     await asConfirmed(order, { id: first.id, first_confirmed_at: new Date().toISOString() });
-    await asConfirmed(`${order}_line`, { id: first.lines[0], confirmed: true });
+    await asConfirmed(`${order}_line`, { id: first.lines[0], confirmed: true, search_text: `${first.number} DESK`, reopened: true });
     for (const [object, id, field, to, name] of [[`${order}_line`, first.lines[0], order.slice(4), second.id, 'order'], [`${moved}_line`, goods.id, moved.slice(4), there.id, called]]) {
       const [before] = await room.rows(object, { id });
       expect(await room.call(by, 'PATCH', `/data/${object}/${id}`, { [field]: to })).toMatchObject({
