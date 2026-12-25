@@ -72,7 +72,7 @@ not deleted, because it says what was looked at.
 
 ## Importing Plans
 
-Import plans like your other lists: see [Importing From a Spreadsheet](./erp_stock_import.md) for how it works, and why decimals need a point.
+Import plans like your other lists: see [Importing From a Spreadsheet](./erp_setup_import.md) for how it works, and why decimals need a point.
 There are three files, in this order. A quality manager imports the first two. The third takes somebody who is a *Master Data Keeper* as well.
 
 The plans, in the list under **Quality › Inspection Plans**. **Responsible** is the name of a user. Importing again changes the plan with the same name:

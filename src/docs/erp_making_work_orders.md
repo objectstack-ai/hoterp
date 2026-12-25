@@ -1,7 +1,7 @@
 ---
 title: Work Orders
 description: Releasing, changing, finishing and cancelling a work order.
-order: 2
+order: 3
 ---
 
 # Work Orders
@@ -137,4 +137,4 @@ and press **Load Bill of Materials**.
 | **Owed** | Used by pieces that are reported, and not taken from the stock yet, because it was not there |
 | **More Than Planned** | Used beyond what the order needs |
 
-An AI assistant that is connected to HotERP can release and finish orders for you: see [Working With an AI Assistant](./erp_stock_agents.md). It asks you first.
+An AI assistant that is connected to HotERP can release and finish orders for you: see [Working With an AI Assistant](./erp_basics_agents.md). It asks you first.

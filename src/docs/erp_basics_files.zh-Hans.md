@@ -1,7 +1,7 @@
 ---
 title: 图片和附件
 description: 把送货单附在入库单上，给物料加上图片。
-order: 3
+order: 5
 ---
 
 # 图片和附件

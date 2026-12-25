@@ -1,7 +1,7 @@
 ---
 title: Who May Do What
 description: The permission sets of HotERP and what each allows.
-order: 8
+order: 2
 ---
 
 # Who May Do What

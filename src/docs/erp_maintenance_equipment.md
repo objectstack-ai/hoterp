@@ -1,7 +1,7 @@
 ---
 title: Machines and Groups
 description: The register of machines, vehicles, tools and measuring devices.
-order: 1
+order: 2
 ---
 
 # Machines and Groups

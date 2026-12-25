@@ -1,7 +1,7 @@
 ---
 title: Working With an AI Assistant
 description: How to connect the AI assistant you already use, what to ask it, and what it leaves to you.
-order: 9
+order: 7
 ---
 
 # Working With an AI Assistant
@@ -37,6 +37,9 @@ HotERP as you, and that includes posting.
 | "Move 4 oak chairs from the Main Warehouse to the Shop." | prepares a transfer as a draft |
 | "Work out the differences of count SC-000002." | does it for a stock manager, before the count is posted |
 | "How do I correct a posted receipt?" | looks it up in this manual |
+
+It answers about orders, production and machines too: see [Lists and AI Agents](./erp_orders_screens.md#what-an-ai-agent-may-do) for
+buying and selling, and [The First Machines](./erp_maintenance_start.md#with-an-ai-assistant) for maintenance.
 
 An assistant can misunderstand you. Look at the number and the lines of a draft before you post it.
 

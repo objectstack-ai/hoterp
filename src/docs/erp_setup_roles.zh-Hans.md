@@ -1,7 +1,7 @@
 ---
 title: 各岗位能做什么
 description: HotERP 有哪些岗位，每个岗位可以做什么。
-order: 8
+order: 2
 ---
 
 # 各岗位能做什么
