@@ -33,8 +33,14 @@ purchase orders confirmed 1010 346 s
  erp_share_out_free_stock       | 2026-12-25 07:50:00.006+00 | failed  | 1802 | job 'erp_share_out_free_stock' threw: Error: find('erp_sales_order_line'): the nested-rela
  approvals-sla-escalation       | 2026-12-25 07:50:35.016+00 | success |   32 |
  sharing_passed_dates_recompute | 2026-12-25 07:50:35.137+00 | success |   19 |
-(22 rows)
+ approvals-sla-escalation       | 2026-12-25 07:55:35.016+00 | success |   17 |
+ sharing_passed_dates_recompute | 2026-12-25 07:55:35.137+00 | success |   19 |
+ erp_check_reorder_levels       | 2026-12-25 09:00:00.014+00 | success | 1635 |
+ erp_share_out_free_stock       | 2026-12-25 09:00:00.019+00 | failed  |  993 | job 'erp_share_out_free_stock' threw: Error: find('erp_sales_order_line'): the nested-rela
+(26 rows)
 
-ERROR:  column "low" does not exist
-LINE 1: select minimum,projected_quantity,usable_quantity,low from e...
-                                                          ^
+               minimum               |               target                |          usable_quantity          |         projected_quantity          | is_low |         suggested_quantity
+-------------------------------------+-------------------------------------+-----------------------------------+-------------------------------------+--------+-------------------------------------
+ 5000.000000000000000000000000000000 | 9000.000000000000000000000000000000 | 30.000000000000000000000000000000 | 1040.000000000000000000000000000000 | t      | 7960.000000000000000000000000000000
+(1 row)
+

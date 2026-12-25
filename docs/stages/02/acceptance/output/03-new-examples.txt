@@ -1,3 +1,4 @@
+######## own.txt
 EXAMPLE A
   ok   stock true
   ok   A amounts [90.31,144.39,234.7]
@@ -237,3 +238,33 @@ EXAMPLE L
   ok   reserve true
   ok   B reserved again [[2,5],0]
    beyond now: {"beyond":[]}
+######## own-g.txt
+checked at 09:00:04 by the server's clock
+EXAMPLE G
+  ok   stock true
+  ok   confirm P1 true
+  ok   14 of P1 true
+  ok   confirm the sales order true
+   checked at 10:00:03 by the server's clock
+  ok   G1 the check [55,20,true,130]
+  ok   reopen P1 true
+  ok   90 true
+   checked at 11:00:02 by the server's clock
+  ok   G2 the check [55,20,true,130]
+   Order: {"made":[{"order":"PO-000178","supplier":"MILL","lines":"1"}]}
+  ok   G3 ordered [75]
+   Order again: These drafts already ask for GLUE-5QIE18 @ MAIN-5QIE16: PO-000176, PO-000177, PO-000178.
+Nothing was ordered.
+  ok   G3 again: no more 1
+  ok   G3 the drafts are named [true,true,true]
+  ok   20 delivered true
+   checked at 12:00:03 by the server's clock
+  ok   G4 the check [35,20,true,130]
+  ok   confirm P1 true
+   checked at 13:00:02 by the server's clock
+  ok   G5 the check [35,70,false,null]
+   Order when not low: Not low, so there is nothing to order: GLUE-5QIE18 @ MAIN-5QIE16.
+Nothing was ordered.
+  ok   G5 nothing 1
+   Stock by Warehouse: {"stock":[{"warehouse":"MAIN-3067","on_hand":0,"usable":0,"reserved":0,"free":0,"on_order":0,"projected":0},{"warehouse":"MAIN-5QIE16","on_hand":43,"usable":35,"reserved":35,"free":0,"on_order":86,"projected":70},{"warehouse":"MAIN-6NGT","on_hand":0,"usable":0,"reserved":0,"free":0,"on_order":0,"projected":0},{"warehouse":"MAIN-6W0M","on_hand":0,"usable":0,"reserved":0,"free":0,"on_order":0,"projected":0},{"warehouse":"MAIN-HR53","on_hand":0,"usable":0,"reserved":0,"free":0,"on_order":0,"projected":0},{"warehouse":"MAIN-HR59","on_hand":0,"usable":0,"reserved":0,"free":0,"on_order":0,"projected":0},{"warehouse":"MAIN-HR5F","on_hand":0,"usable":0,"reserved":0,"free":0,"on_order":0,"projected":0},{"warehouse":"MAIN-HR5L","on_hand":0,"usable":0,"reserved":0,"free":0,"on_order":0,"projected":0},{"warehouse":"MAIN-HR5R","on_hand":0,"usable":0,"reserved":0,"free":0,"on_order":0,"projected":0},{
+0 differences
