@@ -3,6 +3,7 @@ import type { Model } from '../oracle/model';
 import { brokenInQuality, qualityBooksOf } from '../oracle/quality-holds';
 import type { QualityKind, QualityWho } from '../oracle/quality-story';
 import type { World } from '../oracle/story';
+import { BlockBatch, UnblockBatch } from '../../src/actions/blocked-batches.action';
 import { AcceptInspections, ChooseInspectionPlan, FinishInspection, InspectGoods, SplitInspection, StartInspection } from '../../src/actions/inspections.action';
 import type { Role } from '../fixtures/stock-company';
 import type { Answer } from '../kit/app';
@@ -100,6 +101,11 @@ export const inspectionActs: Acts = {
     const params = { quantity: Number(quantity), plan: plans.get(plan) };
     return refusedWith(await room.call(ROLES[by], 'POST', `/actions/erp_stock_balance/${InspectGoods.name}/${balance.id}`, { params }), codes(InspectGoods));
   },
+  // Without a reason the platform refuses it too.
+  'block batch': async ({ batch, reason, by }, { room }) =>
+    refusedWith(await room.call(ROLES[by], 'POST', `/actions/erp_batch/${BlockBatch.name}/${room.idOf(batch)}`, { params: { why: reason } }), [...codes(BlockBatch), 'VALIDATION_ERROR']),
+  'unblock batch': async ({ batch, by }, { room }) =>
+    refusedWith(await room.call(ROLES[by], 'POST', `/actions/erp_batch/${UnblockBatch.name}/${room.idOf(batch)}`, { params: {} }), codes(UnblockBatch)),
 };
 
 /** The plans of the story's world, on its items, and whom it trusts. */
