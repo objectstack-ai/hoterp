@@ -75,6 +75,8 @@ for (const [screen, use] of [['desktop', {}], ['phone', phone]] as const)
         await (screen === 'desktop' ? page.getByRole('main') : page).getByRole('button').filter({ has: page.locator('svg.lucide-ellipsis') }).first().click();
         await shot(page, `menu-${name.replace(/\W/g, '')}`);
         await page.getByRole('menuitem', { name, exact: true }).click();
+        // The menu is gone, and the pointer may rest on a link behind it. Its preview would open over the dialog that comes now.
+        await page.mouse.move(0, 0);
       };
       const dialogOf = (page: Page) => page.getByRole('dialog').or(page.getByRole('alertdialog')).last();
       const fits = async (page: Page, inside: Locator) => {
