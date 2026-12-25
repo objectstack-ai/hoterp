@@ -67,11 +67,14 @@ period in which the orders were finished. **Export** saves the list for a spread
 A material that always takes more than planned has the wrong quantity or waste on its bill of materials: see [Bills of Materials](./erp_making_bills.md). When pieces were
 scrapped and made again, they have used more as well.
 
+For an operation that is not marked **Reported**, **Reported Minutes** is always 0, because nobody can enter any there. Enter its minutes with those of the next operation that is
+reported, and look at the two together.
+
 A reopened order is not finished, so it leaves both lists until it is finished again.
 
 ## On Paper
 
-Open the work order. Both are behind **⋯**.
+Open the work order. Look behind **⋯** for the one that you do not see.
 
 - **Print Job Sheet** goes with the work: the product, the quantity, each operation with its instructions, and the materials.
 - **Print Picking List** is for whoever fetches the materials.
