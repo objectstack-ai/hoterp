@@ -35,10 +35,19 @@ export const workshop = async (room: Stockroom, userIdOf: (role: Role) => Promis
   };
   return {
     people,
-    /** Saves a plan with its steps and parts. Answers it as it was saved. */
+    /**
+     * Saves a plan with its steps and parts. Answers it as it was saved. A plan that has any is active only when they are there: where the maintenance check runs beside a
+     * test, it would make the job of a plan that is due without them.
+     */
     async plan({ machine, every: [every, every_unit] = [1, 'months'], steps = [], parts = [], ...others }: PlanOf, by: Role | User = 'maintenanceManager') {
-      const plan = await room.create(by, 'erp_maintenance_plan', { equipment: room.idOf(machine), name: `Service of ${machine}`, every, every_unit, first_due_on: day(), ...others });
+      const waits = others.active !== false && steps.length + parts.length > 0;
+      const plan = await room.create(by, 'erp_maintenance_plan', { equipment: room.idOf(machine), name: `Service of ${machine}`, every, every_unit, first_due_on: day(), ...others, ...(waits && { active: false }) });
       await lines(by, 'erp_maintenance_plan', plan.id, steps, parts);
+      if (waits) {
+        const active = await room.call(by, 'PATCH', `/data/erp_maintenance_plan/${plan.id}`, { active: true });
+        assert.ok(active.ok, active.message);
+        plan.active = true;
+      }
       return plan as { id: string; [field: string]: any };
     },
     /** Saves a job by hand: a repair, unless the example says otherwise. */

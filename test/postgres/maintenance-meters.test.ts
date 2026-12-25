@@ -81,7 +81,7 @@ describe('Meters that several people read at once', () => {
       expect(saved.at(-1)!.value).toBe(10_000 + 19); // nothing is above it, so it is always saved
       expect(others).toEqual(ok < 20 ? { READING_TOO_LOW: 20 - ok } : {});
     }
-  }, 120_000); // a hundred readings that wait for each other: up to a minute on CI
+  });
 
   it('a reading beside the check, on three servers, leaves one job and the right next due', async () => {
     const equipment = await machine('CHECKED');
@@ -203,7 +203,7 @@ describe('Meters that several people read at once', () => {
       const on = object === PLAN ? 'l.id' : 'l.maintenance_plan';
       expect(await query(`select count(*)::int as count from ${object} l join ${PLAN} p on p.id = ${on} where p.name = '${about}' and p.id <> '${plan}'`)).toEqual([{ count }]);
     }
-  }, 120_000);
+  });
 
   it('200 plans by run get their jobs within a minute, and a check with nothing new takes seconds', async () => {
     await fleet(room, 4_000);
@@ -242,5 +242,5 @@ describe('A job by run is finished', () => {
     console.log('milliseconds of Finish with a reading', JSON.stringify(times));
     expect(times.sort((a, b) => a - b)[5]).toBeLessThan(1_000);
     expect(await room.app.database.query(`select id from ${PLAN} where next_due_run = 6100 and id like 'plan-fleet-%'`)).toHaveLength(10);
-  }, 120_000);
+  });
 });

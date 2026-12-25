@@ -117,6 +117,24 @@ for a line of a sales order, so that the lock rows of stage 2 are taken as well.
 | A hold somebody makes who is responsible for it | they are not told: `created_by` is the person who pressed the button, also when an action writes the hold |
 | Nobody is responsible | the administrators are told, and why |
 
+## With the buttons of inspections
+
+Measured on 2026-12-25 on the app of card 3, with a preview of the platform's next version (`0.0.0-next-20261225025254`) and otherwise as above. Posting a receipt, *Start*, *Finish*, *Accept* and
+*Split* are the real ones. Reversing a receipt, decisions, and what waits at an operation are still the probes'.
+
+- **Several at once:** *Split* beside the reversal of the receipt came out 10 to 10 again, with nothing left waiting. *Accept* by two people and *Finish* beside *Confirm* are
+  tests now (`test/postgres/inspections.test.ts`). The races that need the probes of later cards came out as above.
+- **Speed**, on the volume above:
+
+| | Target | Measured |
+|---|---|---|
+| Post a receipt of 20 lines, each inspected and for a sales order / none inspected | 1 s | 0.6 s / 0.5 to 0.6 s |
+| Post a receipt of 500 lines, each inspected and for a sales order | 18 s | 7.6 s |
+| Reverse it | | 7.9 s |
+| *Accept* 100 inspections, each reserved for its sales order | | 9.1 s |
+| *Start*, 3 rows / 200 rows | 1 s | 0.1 to 0.2 s / 0.3 s |
+| *Finish*, some rejected | 1 s | 0.2 s |
+
 ## Not tried
 
 A return that names a hold (its posting is card 4's; the race above is of an issue), materials of a work order taken from a hold, and a label printer.
