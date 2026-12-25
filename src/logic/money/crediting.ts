@@ -10,11 +10,11 @@ import type { Finding } from '../refusals.js';
 import { amountOnBill, sumOf, taxOf } from './amounts.js';
 import { goodsKey, lastDayOn, rowsNaming } from './goods-days.js';
 import { orderState, POSTED, takeGoods, type CreditSteps, type Goods, type TakenBill } from './posting-bills.js';
-import { creditTaxesOn } from './tax-rows.js';
+import { creditTaxesOn, typedTaxes, type CreditTaxed, type Taxes } from './tax-rows.js';
 
 /**
- * Credits on both sides: rule 57 of docs/stages/03/design.md, and what rules 56, 59 and 72 say alike of both, for Post and Reverse. What only one side has is in its `CreditRules`: sales-credits.ts,
- * and card 6 brings those of a supplier. What **Credit** does is in credit-drafts.ts.
+ * Credits on both sides: rule 57 of docs/stages/03/design.md, and what rules 56, 59 and 72 say alike of both, for Post and Reverse. What only one side has is in its `CreditRules`: sales-credits.ts
+ * and supplier-credits.ts. What **Credit** does is in credit-drafts.ts.
  *
  * `billLinesLeft` and `creditAmounts` do the same as the text `CREDITS` of src/money/crediting.ts, which the hook of a credit's line still needs. test/shared-code.test.ts holds the two together.
  */
@@ -86,7 +86,7 @@ export const billLinesLeft = async (ctx: Ctx, side: Side, ids: (string | null | 
 export const creditAmounts = (lines: Omit<Row, 'id'>[], left: Map<string, LeftOfLine>, currency: string): { amount: number | null; tax: number | null }[] => lines.map((line) => {
   const entered = () => amountOnBill(line as { quantity: number; price: number | null }, currency);
   const of = left.get(line.credited_line);
-  if (!of) return { amount: entered(), tax: null };
+  if (!of) return { amount: line.amount_typed ? Number(line.amount) : entered(), tax: null };
   const quantity = line.price_only ? 0n : BigInt(whole(line.base_quantity ?? 0));
   // Of a supplier's credit the amount is that of the paper.
   const said: number | null | undefined = line.amount_typed ? line.amount : line.price_only ? entered() : undefined;
@@ -95,6 +95,13 @@ export const creditAmounts = (lines: Omit<Row, 'id'>[], left: Map<string, LeftOf
   Object.assign(of, { amount: of.amount - amount, tax: of.tax - tax, quantity: of.quantity - quantity });
   return { amount: said === null ? null : fromCoins(amount, currency), tax: fromCoins(tax, currency) };
 });
+
+/** The tax of a credit, with what was typed over to match a supplier's paper (rule 69). */
+export const creditTaxesOf = async (ctx: Ctx, side: Side, { id, currency }: Row, lines: CreditTaxed[]) => {
+  const taxes = await creditTaxesOn(ctx, lines, currency);
+  const typed = await typedTaxes(ctx, POSTED[side], id, taxes.rows);
+  return typed.size ? creditTaxesOn(ctx, lines, currency, typed) : taxes;
+};
 
 type CreditedItem = Pick<AppRecord<'erp_item'>, 'code' | 'decimals' | 'kind'>;
 /** What one side says of its credits: rule 58 for sales, rule 72 for purchases. */
@@ -106,6 +113,8 @@ export interface CreditRules {
    * `goods.order_line` has the lines as they were before it.
    */
   goodsGivenBack(ctx: Ctx, given: { lines: Row[]; goods: Goods; items: Map<string, CreditedItem>; date: string; today: string }): Promise<Finding[]>;
+  /** What is wrong with the paper of a supplier, and what was typed over by too much, once it is known what the credit comes to. It refuses by itself. */
+  onPaper?(ctx: Ctx, bill: Row, credit: { lines: Row[]; amounts: (number | null)[]; taxes: Taxes; items: Map<string, CreditedItem> }): Promise<void>;
   /** For Reverse of a credit, when its bills and orders are held: what is wrong with billing the goods once more. */
   goodsBilledAgain?(ctx: Ctx, given: { lines: Row[]; goods: Goods; date: string; today: string }): Promise<Finding[]>;
 }
@@ -126,7 +135,7 @@ const postCredit = async (ctx: Ctx, side: Side, { bill, lines, date, today, refu
   const { currency } = bill;
   const inMoney = (amount: number) => amount.toFixed(decimalsOf(currency));
   // 2. The bills that the lines name, and the orders behind them. Then everything is checked.
-  const goods = await takeGoods(ctx, of, lines);
+  const goods = await takeGoods(ctx, of, lines, bill.supplier);
   const left = await billLinesLeft(ctx, side, lines.map((line) => line.credited_line), bill.id);
   const items = await byId(ctx, 'erp_item', lines.map((line) => line.item), ['code', 'decimals', 'kind']);
   const categories = await byId(ctx, 'erp_bill_category', lines.map((line) => line.category), ['name', 'active']);
@@ -135,7 +144,7 @@ const postCredit = async (ctx: Ctx, side: Side, { bill, lines, date, today, refu
   refuse(lines.flatMap((line) => {
     const found: Finding[] = [];
     const say = (reason: string, params: Record<string, string> = {}) => found.push({ reason, params: { line: String(line.line_number), ...params } });
-    if (line.price == null) say('price_missing');
+    if (line.price == null && !line.amount_typed) say('price_missing');
     if (!line.credited_line) {
       if (goodsKey(line) || line.item) say('credits_no_line');
       else if (!line.category) say('names_nothing');
@@ -192,15 +201,17 @@ const postCredit = async (ctx: Ctx, side: Side, { bill, lines, date, today, refu
   ]);
   refuse(await rules.goodsGivenBack(ctx, { lines, goods, items, date, today }));
 
-  const taxes = await creditTaxesOn(ctx, lines.map((line, i) => ({ ...line, ...worked[i] })), currency);
+  const amounts = worked.map(({ amount }) => amount);
+  const taxes = await creditTaxesOf(ctx, side, bill, lines.map((line, i) => ({ ...line, ...worked[i] })));
   if (taxes.totals.total < 0) refuse([{ reason: 'total_below_zero', params: { total: inMoney(taxes.totals.total) } }]);
+  await rules.onPaper?.(ctx, bill, { lines, amounts, taxes, items });
   // Each bill is matched with its lines and their tax, in line order.
   const credited = new Map<string, number>();
   for (const [i, line] of lines.entries()) {
     const theirs = left.get(line.credited_line)?.bill.id;
-    if (theirs) credited.set(theirs, sumOf([credited.get(theirs), worked[i].amount, taxes.ofLines[i]], currency));
+    if (theirs) credited.set(theirs, sumOf([credited.get(theirs), amounts[i], taxes.owed[i]], currency));
   }
-  return { goods, amounts: worked.map(({ amount }) => amount), taxes, credited };
+  return { goods, amounts, taxes, credited };
 };
 
 /** For `postBill` and `reverseBill`. */

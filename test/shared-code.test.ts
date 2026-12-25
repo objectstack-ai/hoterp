@@ -5,7 +5,9 @@ import * as documents from '../src/logic/drafts';
 import { dueOn, sumOf, taxOf } from '../src/logic/money/amounts';
 import { billLinesLeft, creditAmounts } from '../src/logic/money/crediting';
 import { rateOfNewLine, taxedByRate, taxOfOrder } from '../src/logic/money/tax-on-orders';
-import { creditTaxesOn, taxesOn, writeTaxRows } from '../src/logic/money/tax-rows';
+
+import { pricesOfPlain } from '../src/logic/money/plain-prices';
+import { creditTaxesOn, taxesOn, typedTaxes, writeTaxRows } from '../src/logic/money/tax-rows';
 import { lastConfirmed } from '../src/logic/money/to-bill';
 import { addressLines } from '../src/logic/orders/addresses';
 import { baseUnitsOf, orderLineQuantity } from '../src/logic/orders/line-quantity';
@@ -18,6 +20,7 @@ import { refuseUnitEntered } from '../src/logic/units-entered';
 import { AMOUNTS } from '../src/money/amounts';
 import { CREDITS } from '../src/money/crediting';
 import { TAX_ON_ORDERS } from '../src/money/tax-on-orders';
+import { pricesOfPlain as pricesOfPlainText } from '../src/money/goods-on-line';
 import { TAX_ROWS } from '../src/money/tax-rows';
 import { LAST_CONFIRMED } from '../src/money/to-bill';
 import { ADDRESS_LINES } from '../src/posting/addresses';
@@ -368,7 +371,8 @@ describe('Bills', () => {
     expect(holds).toEqual(new Set([1, null, 0, 12, 0.5]));
   });
 
-  it('have the same tax by rate, and write the same rows of it', async () => {
+  it.each(['sales', 'purchase'] as const)('have the same tax by rate, and write the same rows of it: %s', async (side) => {
+    const document = { object: `erp_${side}_bill`, field: `${side}_bill` };
     const pick = picking(41);
     const written = new Set<string>();
     for (let i = 0; i < 1000; i++) {
@@ -376,18 +380,41 @@ describe('Bills', () => {
       const lines = Array.from({ length: pick(0, 1, 4, 9) }, () => ({ amount: pick(null, 0, 10, 99.95, -3.5, 1234), tax_rate: pick(null, 'a', 'b', 'c') }));
       const typed = pick(undefined, undefined, new Map([['a', 0.23]]));
       const rates = [['a', 7.25], ['b', '20'], ['c', 0]].map(([id, percentage]) => ({ id: id as string, percentage }));
-      const there = ['a', 'b', 'c'].flatMap((tax_rate) => pick([], [{ id: 'row ' + tax_rate, sales_bill: 'bill', tax_rate, percentage: 20, taxed_amount: pick(10, 0), tax: pick(2, 0) }]));
-      const { asked } = await same(() => database({ erp_tax_rate: rates, erp_sales_bill_tax: there }), async (ctx) => {
+      const there = ['a', 'b', 'c'].flatMap((tax_rate) => pick([], [{ id: 'row ' + tax_rate, [document.field]: 'bill', tax_rate, percentage: 20, taxed_amount: pick(10, 0), tax: pick(2, 0), ...(side === 'sales' ? {} : { tax_typed: pick(null, true, true) }) }]));
+      const { asked } = await same(() => database({ erp_tax_rate: rates, [document.object + '_tax']: there }), async (ctx) => {
         const taxes = await taxesOn(ctx, lines, currency, typed);
-        await writeTaxRows(ctx, { object: 'erp_sales_bill', field: 'sales_bill' }, 'bill', taxes.rows);
-        return taxes;
+        const typedBefore = await typedTaxes(ctx, document, 'bill', taxes.rows);
+        await writeTaxRows(ctx, document, 'bill', taxes.rows);
+        return { taxes, typedBefore };
       }, `${QUANTITIES}${DECIMALS_OF}${AMOUNTS}${TAX_ROWS}
         const typed = ${typed ? `new Map(${JSON.stringify([...typed])})` : 'undefined'};
         const taxes = await taxesOn(${JSON.stringify(lines)}, '${currency}', typed);
-        await writeTaxRows({ object: 'erp_sales_bill', field: 'sales_bill' }, 'bill', taxes.rows);`, 'taxes', JSON.stringify({ lines, currency, there }));
+        const typedBefore = await typedTaxes(${JSON.stringify(document)}, 'bill', taxes.rows);
+        await writeTaxRows(${JSON.stringify(document)}, 'bill', taxes.rows);`, '{ taxes, typedBefore }', JSON.stringify({ lines, currency, there }));
       written.add(String(asked > 2));
     }
     expect(written).toEqual(new Set(['true', 'false']));
+  });
+
+  it.each(['sales', 'purchase'] as const)('have the same price for goods that moved without an order: %s', async (side) => {
+    const pick = picking(43);
+    const party = side === 'sales' ? 'customer' : 'supplier';
+    const settings = [{ id: 's', namespace: 'localization', key: 'currency', scope: 'tenant', value: 'USD' }];
+    const found = new Set<string>();
+    for (let i = 0; i < 600; i++) {
+      const prices = Array.from({ length: pick(0, 3) }, (_, id) => ({
+        id: `p${id}`, item: pick('i1', 'i2'), unit: pick('EA', 'BOX'), currency: pick('USD', 'EUR'), customer_key: pick('-', 'them'), supplier: 'them', valid_from: pick('2026-11-01', '2026-12-03'), price: pick(9.99, 120),
+      }));
+      const goods = Array.from({ length: pick(0, 1, 3) }, () => ({
+        moved: { id: 'l', unit_cost: pick<unknown>(null, 7.5, '0.33333'), base_units_per_unit: pick(1, 12) }, movement_date: pick('2026-12-01', '2026-12-05T00:00:00.000Z'),
+        values: { item: pick('i1', 'i2'), ...pick({ unit: 'EA', base_units_per_unit: 1 }, { unit: 'BOX', base_units_per_unit: 12 }), base_unit: 'EA' },
+      }));
+      const currency = pick('USD', 'EUR');
+      const { answer } = await same(() => database({ sys_setting: settings, erp_sales_price: prices, erp_supplier_item: prices }), (ctx) => pricesOfPlain(ctx, side, { party: 'them', currency }, goods),
+        `${QUANTITIES}${PRICING}${AMOUNTS}${pricesOfPlainText(side)}`, `pricesOfPlain(${JSON.stringify({ [party]: 'them', currency })}, ${JSON.stringify(goods)})`, JSON.stringify({ prices, goods, currency }));
+      for (const price of answer as (number | null)[]) found.add(typeof price);
+    }
+    expect(found).toEqual(new Set(['number', 'object']));
   });
 
   it('leave the same to credit, and a credit takes the same of it', async () => {
@@ -413,16 +440,17 @@ describe('Bills', () => {
         ...pick({}, {}, { amount_typed: true, amount: pick(null, 12) }),
       }));
       const except = pick('c1', undefined);
+      const typed = pick(undefined, new Map([['t1', 3.21]]));
       await same(() => database(tables), async (ctx) => {
         const left = await billLinesLeft(ctx, 'sales', ['l1', null, 'l2', 'l3', 'gone'], except);
         const worked = creditAmounts(lines, left, currency);
-        return { left, worked, taxes: await creditTaxesOn(ctx, lines.map((one, at) => ({ ...one, ...worked[at] })), currency) };
+        return { left, worked, taxes: await creditTaxesOn(ctx, lines.map((one, at) => ({ ...one, ...worked[at] })), currency, typed) };
       }, `${QUANTITIES}${DECIMALS_OF}${AMOUNTS}${READING}${TAX_ROWS}
         const BILL = { object: 'erp_sales_bill', field: 'sales_bill' };${CREDITS}
         const lines = ${JSON.stringify(lines)};
         const left = await billLinesLeft(['l1', null, 'l2', 'l3', 'gone'], ${except ? "'c1'" : 'undefined'});
         const worked = creditAmounts(lines, left, '${currency}');
-        const taxes = await creditTaxesOn(lines.map((one, at) => ({ ...one, ...worked[at] })), '${currency}');`, '{ left, worked, taxes }', `story ${i}`);
+        const taxes = await creditTaxesOn(lines.map((one, at) => ({ ...one, ...worked[at] })), '${currency}', ${typed ? `new Map(${JSON.stringify([...typed])})` : 'undefined'});`, '{ left, worked, taxes }', `story ${i}`);
     }
   });
 });

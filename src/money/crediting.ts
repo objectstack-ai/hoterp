@@ -1,3 +1,4 @@
+import type { Side } from '../objects/money.js';
 import type { PURCHASE_BILL, SALES_BILL } from '../posting/drafts.js';
 import type { RefusalCode } from '../posting/refusals.js';
 import { READING } from '../posting/requests.js';
@@ -97,7 +98,7 @@ const billLinesLeft = async (ids, except) => {
 };
 const creditAmounts = (lines, left, currency) => lines.map((line) => {
   const of = left.get(line.credited_line);
-  if (!of) return { amount: amountOnBill(line, currency), tax: null };
+  if (!of) return { amount: line.amount_typed ? Number(line.amount) : amountOnBill(line, currency), tax: null };
   const quantity = line.price_only ? 0n : BigInt(whole(line.base_quantity ?? 0));
   const entered = line.amount_typed ? line.amount : line.price_only ? amountOnBill(line, currency) : undefined;
   const amount = entered !== undefined ? inCoins(entered ?? 0, currency) : of.quantity > 0n ? divided(of.amount * quantity, of.quantity) : 0n;
@@ -147,7 +148,9 @@ export const creditedOnLine = ({ object }: Pick<Document, 'object'>) => `
  *
  * ⚠ When several new lines come at once, the others may not be there to be read, as `billLineAmounts` says. Then only what this line makes is added to the rows and the totals.
  */
-export const creditLineAmounts = ({ object, field }: Pick<Document, 'object' | 'field'>) => `
+export const creditLineAmounts = ({ object, field }: Pick<Document, 'object' | 'field'>) => {
+  const ofSupplier = object === 'erp_purchase_bill';
+  return `
       if (bill && bill.kind === 'credit') {${READING}${TAX_ROWS}
         const BILL = ${JSON.stringify({ object, field })};${CREDITS}
         const deleted = ctx.event === 'beforeDelete';
@@ -158,7 +161,20 @@ export const creditLineAmounts = ({ object, field }: Pick<Document, 'object' | '
         // The newest may have been deleted. Then nothing is missing where the lines that are there come to what the credit has.
         const seen = ctx.previous || !last || there.some(({ line_number }) => line_number === last) || sumOf(there.map(({ amount }) => amount), bill.currency) === Number(bill.net ?? 0);
         const all = [...(seen ? there.filter((other) => other.id !== before?.id) : []), ...(deleted ? [] : [line])].sort((a, b) => a.line_number - b.line_number);
-        const saved = all.map(({ amount, tax }) => ({ amount, tax }));
+        const saved = all.map(({ amount, tax }) => ({ amount, tax }));${ofSupplier ? `
+        // An amount that is entered stays, to match the paper, until what it was entered for changes. The one that the line comes to by itself was not entered.
+        if (!deleted) {
+          const differs = (field) => (line[field] || null) !== (before?.[field] || null);
+          const entered = ctx.input.amount != null && (!before || differs('amount'));
+          const stays = before?.amount_typed && line.amount != null && !['quantity', 'price', 'discount', 'price_only', 'credited_line'].some(differs);
+          line.amount_typed = false;
+          if (entered || stays) {
+            const own = creditAmounts(all.map((one) => ({ ...one })), await billLinesLeft(all.map((one) => one.credited_line), id), bill.currency)[all.indexOf(line)];
+            line.amount_typed = own.amount !== Number(line.amount);
+            refuseDecimals(line.amount, bill.currency);
+          }
+          ctx.input.amount_typed = line.amount_typed;
+        }` : ''}
         const worked = creditAmounts(all, await billLinesLeft(all.map((one) => one.credited_line), id), bill.currency);
         all.forEach((one, i) => Object.assign(one, worked[i]));
         const { ofLines } = await creditTaxesOn(all, bill.currency);
@@ -177,11 +193,16 @@ export const creditLineAmounts = ({ object, field }: Pick<Document, 'object' | '
             ...all.map(known),
           ];
         }
-        const { rows, totals } = await creditTaxesOn(summed, bill.currency);
+        let taxes = await creditTaxesOn(summed, bill.currency);${ofSupplier ? `
+        const typed = await typedTaxes(BILL, id, taxes.rows);
+        if (typed.size) taxes = await creditTaxesOn(summed, bill.currency, typed);
+        if (bill.difference_accepted_by) await Bill.update({ id, difference_accepted_by: null, difference_accepted_at: null });` : ''}
+        const { rows, totals } = taxes;
         await writeTaxRows(BILL, id, rows);
         if (Object.entries(totals).some(([name, value]) => Number(bill[name] ?? NaN) !== value)) await Bill.update({ id, ...totals });
       }
 `;
+};
 
 export const CREDITING_REFUSALS = ['DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'NOTHING_TO_CREDIT', 'NOT_POSTED', 'ALREADY_REVERSED', 'CURRENCY_MISSING', 'EXCHANGE_RATE_MISSING'] satisfies RefusalCode[];
 
@@ -193,17 +214,20 @@ export const NOT_CREDITED = {
 };
 
 /** The dialog after Credit: the new drafts, what was left out and why, and the bills on which something was deducted. */
-export const DRAFT_CREDITS = {
+export const draftCredits = (side: Side) => ({
   title: 'Draft Credits',
   description: 'Check them, then post them.',
   acknowledge: 'Close',
   fields: [
     {
       path: 'drafts', format: 'table' as const,
-      columns: [{ path: 'number', label: 'Credit' }, { path: 'party', label: 'Customer' }, { path: 'lines', label: 'Lines' }, { path: 'total', label: 'Total' }, { path: 'currency', label: 'Currency' }],
+      columns: [{ path: 'number', label: 'Credit' }, { path: 'party', label: side === 'sales' ? 'Customer' : 'Supplier' }, { path: 'lines', label: 'Lines' }, { path: 'total', label: 'Total' }, { path: 'currency', label: 'Currency' }],
     },
     { path: 'on_drafts', label: 'Left Out: Already on Drafts', format: 'text' as const },
     { path: 'not_confirmed', label: 'Left Out: Neither Confirmed nor Closed', format: 'text' as const },
-    { path: 'deductions', label: 'Something Was Deducted on These Bills. If It No Longer Applies, Charge It on a New Bill', format: 'text' as const },
+    {
+      path: 'deductions', format: 'text' as const,
+      label: side === 'sales' ? 'Something Was Deducted on These Bills. If It No Longer Applies, Charge It on a New Bill' : 'Something Was Deducted on These Bills. See What the Paper Says of It',
+    },
   ],
-};
+});

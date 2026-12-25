@@ -31,6 +31,7 @@ export const MONEY_REFUSALS = {
       nothing_open: { message: '{{documents}} 没有待退账的内容。' },
       no_bill: { message: '只有账单可以退账，{{documents}} 不是账单。' },
       nothing_back: { message: '{{documents}} 上的货物没有退回，或已没有可退账的部分。只退价款时，请勾选“仅退价款”。' },
+      nothing_missing: { message: '{{documents}} 上的货物都已收到、仍会到货，或已经退账。如果是价格开高了，或货物是用出库单退回的，请勾选“仅退价款”。' },
       drafts: { message: '已在这些草稿上：{{drafts}}。' },
       not_confirmed: { message: '既未确认也未关闭：{{documents}}。' },
       more: MORE,
@@ -66,6 +67,8 @@ export const MONEY_REFUSALS = {
       credit_quantity: { message: '第 {{line}} 行：{{goods}} 的数量 {{quantity}} 过多。{{bill}} 第 {{bill_line}} 行仍开账单的数量为 {{left}}。' },
       credit_then: { message: '第 {{line}} 行：在 {{date}}，退账会超过 {{bill}} 第 {{bill_line}} 行当时剩余的部分。请使用更晚的账单日期。' },
       not_to_credit: { message: '第 {{line}} 行：{{goods}} 的数量 {{quantity}} 过多，最多可以退账 {{rest}}：其余的在客户处，或将会补货。' },
+      still_here: { message: '第 {{line}} 行：{{goods}} 的数量 {{quantity}} 过多，最多可以退账 {{rest}}：其余的已收到。请先用“退货”把货物退回。' },
+      bought_and_here: { message: '第 {{line}} 行：{{goods}} 的数量 {{quantity}} 过多，最多可以退账 {{rest}}：其余的是没有订单的采购，已收到。请先用出库单退回，再用“仅退价款”退账，并勾选“对应退回的货物”。' },
       not_back_then: { message: '第 {{line}} 行：在 {{date}}，{{goods}} 已开账单的数量会少于已发数量。请使用货物退回当天或更晚的日期。' },
       price_only: { message: '第 {{line}} 行：{{goods}} 是服务，或没有订单而直接销售，只能勾选“仅退价款”来退账。' },
       received: { message: '第 {{line}} 行：{{goods}} 的数量 {{quantity}} 过多。已开账单而未收到的最多为 {{rest}}。' },
@@ -73,6 +76,7 @@ export const MONEY_REFUSALS = {
       opening_lines: { message: '“期初”单据没有明细行，请删除明细行。' },
       settled_goods: { message: '第 {{line}} 行：“外部已结”只能包含货物，请删除这一行。' },
       settled_note: { message: '请在备注中写明在哪里开过账单，或为什么赠送。' },
+      reference_missing: { message: '请在参考号中填写它原来的单号。如果是全部欠款的一个总数，请写一个词，例如 BALANCE。' },
       number_missing: { message: '请填写供应商单据上的号码。' },
       number_taken: { message: '{{party}} 的 {{number}} 已经录入在 {{other}} 上。' },
       paper_missing: { message: '请填写纸质单据上的合计。' },
@@ -81,7 +85,7 @@ export const MONEY_REFUSALS = {
     },
   },
   DIFFERENCE_NOT_ACCEPTED: {
-    message: '{{document}} 没有过账。采购员或财务主管可以在该单据上点击“接受差异”。',
+    message: '{{document}} 没有过账。“采购”或“财务主管”可以在该单据上点击“接受差异”。',
     reasons: {
       more_than_ordered: { message: '第 {{line}} 行：{{goods}} 将开账单 {{quantity}}，而最多允许收货 {{rest}}。' },
       higher_price: { message: '第 {{line}} 行：{{goods}} 的价格 {{price}} 高于订购时的 {{order_price}}。' },
@@ -102,6 +106,12 @@ export const MONEY_REFUSALS = {
   },
   EXCHANGE_RATE_MISSING: {
     message: '{{currency}} 在 {{date}} 没有汇率，请找财务主管录入。',
+  },
+  OPENING_DATE_MISSING: {
+    message: '这一行没有账单日期。请填写开始使用 HotERP 的那一天。',
+  },
+  OPENING_NUMBER_ON_DRAFT: {
+    message: '{{party}} 的一张非期初草稿上已有 {{number}}。请删除那张草稿，或去掉这一行。',
   },
   AMOUNT_DECIMALS: {
     message: '{{amount}} 的小数位太多，{{currency}} 最多 {{decimals}} 位小数。',
@@ -149,6 +159,15 @@ export const MONEY_REFUSALS = {
       reversed: { message: '第 {{line}} 行：{{item}} 已冲销，或本身是冲销单据，请删除这一行。' },
       used_too_much: { message: '所用的贷项和以往付款共 {{used}}，而它们结清的只有 {{paying}}。请调低。' },
       lines_too_much: { message: '明细行合计 {{lines}}，而付款金额只有 {{amount}}。请调低明细行，或更正付款金额。' },
+      more: MORE,
+    },
+  },
+  NO_PAYMENT_MADE: {
+    message: '本次没有生成付款单。',
+    reasons: {
+      nothing_open: { message: '{{documents}} 没有未结金额。' },
+      drafts: { message: '已在这些草稿上：{{drafts}}。' },
+      covered: { message: '{{documents}} 合起来没有要付的金额。请按“核销”，用贷项单抵销账单。' },
       more: MORE,
     },
   },

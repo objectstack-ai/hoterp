@@ -4,7 +4,7 @@ import { dayText } from './days.js';
 /** Whose settings and rates count: every record has the organization it belongs to, and none in an installation with one. */
 export type Organization = string | null | undefined;
 const of = (organization: Organization) => (organization ? { organization_id: organization } : {});
-export const organizationOf = (ctx: { user?: { organizationId?: string } | null; session?: { organizationId?: string } | null }): Organization => ctx.user?.organizationId ?? ctx.session?.organizationId;
+export const organizationOf = (ctx: { user?: { organizationId?: string | null } | null; session?: { organizationId?: string | null } | null }): Organization => ctx.user?.organizationId ?? ctx.session?.organizationId;
 
 /**
  * The company's own currency (rule 93), or null while none is chosen.

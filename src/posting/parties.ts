@@ -14,6 +14,22 @@ export const CURRENCY_OF_PARTY = `
         }`;
 
 /**
+ * `companyCurrency()`: the currency of the company, or nothing while none is chosen. For whatever is no hook of a document.
+ *
+ * PLATFORM-GAP objectstack-ai/objectstack#45099, see `partyOnOrder`.
+ */
+export const COMPANY_CURRENCY = `
+let currencyOfCompany;
+const companyCurrency = async () => {
+  const organization_id = ctx.user?.organizationId ?? ctx.session?.organizationId;
+  currencyOfCompany ??= (await ctx.api.object('sys_setting').findOne({
+    where: { namespace: 'localization', key: 'currency', scope: 'tenant', ...(organization_id ? { organization_id } : {}) },
+  }))?.value;
+  return currencyOfCompany;
+};
+`;
+
+/**
  * For the hook of an order, on insert and update, after `draftOnly` and `keptOnOrder`: what comes from the customer or the supplier. A new order gets it
  * whoever makes it, so what an action gives it stays. Later only what a person saves counts, and an action's write is left as it is.
  *

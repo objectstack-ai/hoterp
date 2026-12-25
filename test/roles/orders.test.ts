@@ -101,7 +101,7 @@ describe('Who may do what with orders', () => {
     },
     erp_purchase_order_line: {
       supplier: 'PAINTCO', line_number: 9, confirmed: true, base_quantity: 9, base_units_per_unit: 9, amount: 1, ordered_quantity: 9, delivered_quantity: 9,
-      returned_quantity: 9, to_replace_quantity: 9, open_quantity: 9, billed_quantity: 9, to_bill_quantity: 9, to_credit_quantity: 9, supplier_code: 'MINE', search_text: 'MINE', rate_found: 'x', reopened: true,
+      returned_quantity: 9, to_replace_quantity: 9, open_quantity: 9, billed_quantity: 9, to_bill_quantity: 9, to_credit_quantity: 9, not_here_quantity: 9, supplier_code: 'MINE', search_text: 'MINE', rate_found: 'x', reopened: true,
       confirmed_quantity: 9, confirmed_unit: 'XBX', confirmed_price: 1, confirmed_discount: 9, confirmed_tax_rate: 'RATE',
     },
     erp_delivery: { status: 'posted', kind: 'return', last_line_number: 9, posted_at: '2026-01-01T00:00:00.000Z' },

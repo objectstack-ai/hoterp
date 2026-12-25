@@ -95,5 +95,6 @@ export const PurchaseOrderLine = ObjectSchema.create({
     { fields: ['to_bill_quantity'] },
     { fields: ['to_credit_quantity'] },
     { fields: ['work_order_operation'] }, // what is on order for an outside operation
+    { fields: ['not_here_quantity'] },
   ],
 });
