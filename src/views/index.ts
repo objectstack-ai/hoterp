@@ -43,3 +43,6 @@ export { MaintenanceJobStepViews } from './maintenance-job-step.view.js';
 export { MaintenanceJobPartViews } from './maintenance-job-part.view.js';
 export { MaintenancePlanStepViews } from './maintenance-plan-step.view.js';
 export { MaintenancePlanPartViews } from './maintenance-plan-part.view.js';
+export { InspectionViews } from './inspection.view.js';
+export { InspectionCheckViews, InspectionPlanCheckViews, InspectionPlanViews } from './inspection-plan.view.js';
+export { HoldViews } from './hold.view.js';

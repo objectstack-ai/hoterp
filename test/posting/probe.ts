@@ -1,6 +1,7 @@
 import { defineAction } from '@objectstack/spec/ui';
 import { POSTING_REFUSALS, postingBody } from '../../src/posting/posting';
 import { refusals } from '../../src/posting/refusals';
+import config from '../fixtures/config';
 
 /**
  * What the shared posting routine does for documents that stage 1 does not have: one that writes no ledger row, and one that takes goods
@@ -22,3 +23,10 @@ export const Probe = defineAction({
     return { ...answer, overtaken: overtaken.length };
   `),
 });
+
+/** The app as it is, with the probe. */
+export const withProbe = {
+  ...config,
+  objects: config.objects!.map((object) => (object.name === 'erp_stock_movement' ? { ...object, actions: [...object.actions!, Probe] } : object)),
+  actions: [...config.actions!, Probe],
+} as typeof config;

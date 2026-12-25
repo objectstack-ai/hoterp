@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import config from '../fixtures/config';
 import { PERMISSION_SETS, type Role } from '../fixtures/stock-company';
+import { QUALITY_BUTTONS } from '../quality/who-may-press';
 import { MAKING_BUTTONS, PRESSED, PRINTED } from './who-may-press';
 import { openWorkshop } from './workshop';
 
@@ -52,7 +53,7 @@ describe('The buttons of production', () => {
 
   it('are all named here', () => {
     const objects = new Set(['erp_bill_of_materials', 'erp_work_order', 'erp_work_order_material', 'erp_work_order_operation', 'erp_material_issue', 'erp_production_report', 'erp_batch', 'erp_work_center']);
-    const theirs = [...actions.values()].filter(({ objectName }) => objects.has(objectName!)).map(({ name }) => name);
+    const theirs = [...actions.values()].filter(({ name, objectName }) => objects.has(objectName!) && !QUALITY_BUTTONS.includes(name)).map(({ name }) => name);
     expect(theirs.sort()).toEqual([...MAKING_BUTTONS].sort());
     for (const name of MAKING_BUTTONS) expect([name, actions.get(name)!.type]).toEqual([name, PRINTED.includes(name) ? 'url' : 'script']);
   });
