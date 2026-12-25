@@ -1428,6 +1428,16 @@ STOOL and BENCH: piece, 20 of each. Order: 9 stools promised in 5 days, 4 benche
 
 Rules 26, 30, 32.
 
+### EX-02-135 A supplier who is not there any more
+
+BENCH is low at MAIN, with a suggestion of 6, and on a submitted request stand 4 STOOL. MILL is inactive. *Order* on the reorder level with MILL
+chosen, then on the line of the request with MILL chosen, then on both without a choice; MILL is the preferred supplier of BENCH, WOODCO of STOOL.
+
+**Answer.** Refused twice: MILL is inactive, and nothing is made. Without a choice the reorder level is left alone and named, and the request line is on a
+draft to WOODCO with 4.
+
+Rule 47.
+
 ## On paper
 
 ### EX-02-122 The supplier gives an item another code
@@ -1440,13 +1450,3 @@ pressed.
 and still none beside SCREW. The line of the copy has M-200.
 
 Rules 26, 30, 31.
-
-### EX-02-135 A supplier who is not there any more
-
-BENCH is low at MAIN, with a suggestion of 6, and on a submitted request stand 4 STOOL. MILL is inactive. *Order* on the reorder level with MILL
-chosen, then on the line of the request with MILL chosen, then on both without a choice; MILL is the preferred supplier of BENCH, WOODCO of STOOL.
-
-**Answer.** Refused twice: MILL is inactive, and nothing is made. Without a choice the reorder level is left alone and named, and the request line is on a
-draft to WOODCO with 4.
-
-Rule 47.
