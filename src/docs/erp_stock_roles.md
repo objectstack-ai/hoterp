@@ -16,7 +16,7 @@ their maintenance jobs. Everyone writes [purchase requests](./erp_orders_request
 | Master Data Keeper | keeps items, warehouses, batches, customers, suppliers and sales prices |
 | Sales | takes and confirms sales orders, reserves stock for them, prepares deliveries, and sees sales prices |
 | Purchasing | orders from suppliers, keeps what they ask, reads and decides on purchase requests, and prepares receipts |
-| Production | keeps work centers, bills of materials and work orders, reserves materials for them, has made or asks for what is missing, prepares issues of materials, and reports and reverses what was made. Sees sales orders, deliveries, purchase orders and receipts without prices, with the customers and suppliers they name, and all purchase requests |
+| Production | keeps work centers, bills of materials and work orders, reserves materials for them, has made or asks for what is missing, prepares issues of materials, and reports and reverses what was made. Sees sales orders, deliveries, purchase orders and receipts without prices, all customers with their addresses, all suppliers, and all purchase requests |
 | Shop Floor | sees work orders and what there is to do, and reports what they made |
 | Fetches Materials | also issues materials for work orders and brings them back. Give it beside another position |
 | Technician | enters, starts and finishes maintenance jobs, and asks for the parts they need |
@@ -37,8 +37,8 @@ Before someone can hold a position they need an account. An administrator of the
 
 An administrator of the installation does this, for themselves too: whoever installed HotERP holds none of these positions at first.
 
-1. Press **All apps** on the start page and open **Setup**, then **Access & Sharing › Position Holders**.
-2. Pick the position, for example **HotERP Administrator**, and press **Add holder**.
-3. Tick the person and press **Confirm**.
+1. Press **All apps** on the start page and open **Setup**, then **Access & Sharing › Positions**.
+2. Open the position, for example **HotERP Administrator**, choose the tab **Members** and press **Add members**.
+3. Tick the person and press **Add**.
 
 If the menu does not change at once, reload the page.
