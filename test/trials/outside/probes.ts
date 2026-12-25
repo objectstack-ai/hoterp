@@ -1,66 +1,17 @@
-import type { OrderOutsideWork } from '../../../src/actions/order-outside-work.action';
-import { TICKED } from '../../../src/actions/ticked';
-import { ON_ORDER, outsideOnOrderLine } from '../../../src/outside/ordering';
+import type { PostReceipt } from '../../../src/actions/post-goods.action';
 import { outsideOnReceiptLine, RECEIVED, RECEIVED_PIECES } from '../../../src/outside/receiving';
 import { outsideOnIssue, SENT } from '../../../src/outside/sending';
-import { ORDERS } from '../../../src/posting/orders';
-import { POSTING_REFUSALS, postingBody } from '../../../src/posting/posting';
+import { POSTING_REFUSALS } from '../../../src/posting/posting';
 import { refusals, type RefusalCode } from '../../../src/posting/refusals';
-import { ORDER_NUMBERS } from '../../../src/production/order-numbers';
 import { REPORT_TAKES } from '../../../src/production/report-takes';
 import { WORK_ORDERS } from '../../../src/production/work-orders';
 
 /**
- * The writes of rules 272 to 278 that are not written yet, in the design's *Order of writes*, to race them and to measure what they cost. They check only what a
+ * The writes of rules 274 to 277 that are not written yet, in the design's *Order of writes*, to race them and to measure what they cost. They check only what a
  * trial is about: ⛔ no rule is built from them, and no example is tested with them. Each goes where a text of src/outside stands that does nothing yet. Once
- * cards 7, 8 and 9 have landed, the trials press the real buttons and this file goes.
+ * cards 8 and 9 have landed, the trials press the real buttons and this file goes.
  */
-type Body = NonNullable<typeof OrderOutsideWork.body> & { source: string };
-
-const TITLE = `const nameOf = ({ operation_number, name }) => operation_number + ' ' + name;`;
-
-/** Rules 272 and 278. The work orders are held in whatever state they are, by id, after the purchase orders. */
-const ORDERED = `${WORK_ORDERS}${ORDER_NUMBERS}${TITLE}
-const holdWorkOrder = async (id) => {
-  for (let tries = 1; ; tries++) {
-    const { status, order_number } = await ctx.api.object('erp_work_order').findOne({ where: { id } });
-    if (await takeDocument('erp_work_order', id, status, status)) return ctx.api.object('erp_work_order').findOne({ where: { id } });
-    if (tries === 100) throw { code: 'DOCUMENT_BUSY', params: { document: order_number } };
-  }
-};
-const takeOutside = async (purchase_orders) => {
-  const lines = await ctx.api.object('erp_purchase_order_line').find({ where: { purchase_order: { $in: purchase_orders }, work_order_operation: { $ne: null } }, limit: 5000 });
-  const ids = lines.map(({ work_order_operation }) => work_order_operation);
-  const seen = await byId('erp_work_order_operation', ids, ['work_order']);
-  const orders = new Map();
-  for (const id of [...new Set([...seen.values()].map(({ work_order }) => work_order))].sort()) orders.set(id, await holdWorkOrder(id));
-  return { orders, operations: await byId('erp_work_order_operation', ids) };
-};
-const forOutside = (line) => Boolean(line.work_order_operation);
-const refuseOutsideLine = async ({ order, line, item, open }, { orders, operations }) => {
-  const operation = operations.get(line.work_order_operation);
-  if (!operation || !open) return;
-  const work = orders.get(operation.work_order);
-  const params = { line: String(line.line_number), item: item.code, operation: nameOf(operation), order: work.order_number, document: order.order_number, supplier: '-', other_item: '-' };
-  if (['finished', 'cancelled'].includes(work.status)) throw { code: 'LINE_NOT_FOR_OPERATION', reason: work.status, params };
-  if (operation.supplier !== order.supplier) throw { code: 'LINE_NOT_FOR_OPERATION', reason: 'other_supplier', params };
-};
-const refuseReceived = async (purchase_order) => {};
-const writeOnOrder = async ({ orders, operations }) => {
-  const lines = operations.size ? await ctx.api.object('erp_purchase_order_line').find({ where: { work_order_operation: { $in: [...operations.keys()] } }, limit: 5000 }) : [];
-  for (const work of orders.values()) {
-    const [steps, materials] = [await operationsOf(work.id), await materialsOf(work.id)];
-    const items = await byId('erp_item', [work.product, ...materials.map(({ item }) => item)], ['decimals']);
-    const changes = steps.filter(({ id }) => operations.has(id)).map((step) => {
-      const open = lines.filter((line) => line.work_order_operation === step.id).reduce((sum, { open_quantity }) => sum + whole(open_quantity || 0), 0);
-      step.on_order_quantity = fromWhole(open);
-      return { id: step.id, on_order_quantity: fromWhole(open) };
-    });
-    const follows = numbersOf({ order: work, operations: steps, materials, decimals: new Map([...items].map(([item, { decimals }]) => [item, Number(decimals)])) });
-    await writeNumbers(work.id, { operations: changes }, follows);
-  }
-};
-`;
+type Body = NonNullable<typeof PostReceipt.body> & { source: string };
 
 /** Rule 274: *sent*, by going through the issues, returns and reports in force in the order they were posted. What is being posted has no time yet: it is the last. */
 const COUNTED = `
@@ -123,8 +74,8 @@ const ordersOfReports = async (named) => {
 };
 `;
 
-/** Rule 276: each line is a report, which counts what those before it bring and take. `ORDERED` stands before it in the same body. */
-const RECEIVES = `${REPORT_TAKES}${COUNTED}
+/** Rule 276: each line is a report, which counts what those before it bring and take. `ON_ORDER` stands before it in the same body, with the numbers of a work order. */
+const RECEIVES = `${WORK_ORDERS}${REPORT_TAKES}${COUNTED}
 const outsideReports = async ({ checked, named, date }, hold) => {
   const of = ({ line }) => named.get(line.order_line).work_order_operation;
   const wanted = isReturn ? [] : checked.filter(of);
@@ -200,35 +151,6 @@ const stampReports = async ({ list }, posted_at) => {
 const withReports = (reports, answer) => answer;
 `;
 
-/** Rule 273, for ticked operations. */
-const ORDER_OUTSIDE = `${TICKED}
-if (!ctx.user || !ticked.length) throw { code: 'DOCUMENT_NOT_FOUND' };
-if (!callerMay('erp_keep_purchase_orders')) throw { code: 'NOT_ALLOWED' };
-return ctx.api.transaction(async () => {
-  const seen = await byId('erp_work_order_operation', ticked, ['work_order']);
-  const works = new Map();
-  for (const id of [...new Set([...seen.values()].map(({ work_order }) => work_order))].sort()) works.set(id, await takeWorkOrder(id));
-  const lines = await ctx.api.object('erp_purchase_order_line').find({ where: { work_order_operation: { $in: ticked } }, limit: 5000 });
-  const orders = await byId('erp_purchase_order', lines.map(({ purchase_order }) => purchase_order));
-  const wanted = new Map();
-  for (const id of ticked) {
-    const { order, operations } = works.get(seen.get(id).work_order);
-    const operation = operations.find((step) => step.id === id);
-    const drafted = lines.filter((line) => line.work_order_operation === id && !line.confirmed && orders.get(line.purchase_order).status === 'draft').reduce((sum, { quantity }) => sum + whole(quantity), 0);
-    const left = whole(operation.left_to_do_quantity) - whole(operation.on_order_quantity || 0) - drafted;
-    if (left > 0) wanted.set(operation.supplier, [...(wanted.get(operation.supplier) || []), {
-      work_order_operation: id, item: operation.service, unit: order.base_unit, base_unit: order.base_unit, quantity: fromWhole(left), warehouse: order.product_warehouse, price: 6,
-    }]);
-  }
-  if (!wanted.size) throw { code: 'NO_OUTSIDE_WORK_TO_ORDER', reason: 'nothing_left', params: { operations: '-' } };
-  for (const supplier of [...wanted.keys()].sort()) {
-    const { id: purchase_order } = await ctx.api.object('erp_purchase_order').insert({ supplier, currency: 'USD', last_line_number: wanted.get(supplier).length });
-    await ctx.api.object('erp_purchase_order_line').insert(wanted.get(supplier).map((line, i) => ({ ...line, purchase_order, line_number: i + 1 })));
-  }
-  return { drafts: wanted.size };
-}, { require: true });
-`;
-
 const CODES = [
   ...POSTING_REFUSALS, 'DOCUMENT_NOT_FOUND', 'DOCUMENT_BUSY', 'NOT_ALLOWED', 'WORK_ORDER_NOT_RELEASED', 'LINE_NOT_FOR_OPERATION', 'MORE_SENT_THAN_GIVEN', 'MORE_THAN_GIVEN',
   'MATERIALS_MISSING', 'NO_OUTSIDE_WORK_TO_ORDER',
@@ -237,7 +159,7 @@ const MORE_REFUSALS = refusals(...CODES);
 
 /** Replaces the texts that do nothing yet, and refuses to go on when one that has to be there is not: a card has written it meanwhile, and the probe is to go. */
 const changed = (body: Body, wanted: string[]) => {
-  const texts: [string, string][] = [[ON_ORDER, ORDERED], [SENT, SENDS], [RECEIVED_PIECES, PIECES], [RECEIVED, RECEIVES]];
+  const texts: [string, string][] = [[SENT, SENDS], [RECEIVED_PIECES, PIECES], [RECEIVED, RECEIVES]];
   let source = body.source;
   for (const [text, by] of texts) {
     const there = source.split(text).length - 1;
@@ -247,19 +169,17 @@ const changed = (body: Body, wanted: string[]) => {
   return { ...body, source };
 };
 const PLACES: Record<string, (body: Body) => Body> = {
-  erp_post_receipt: (body) => changed(body, [ON_ORDER, RECEIVED_PIECES, RECEIVED]),
+  erp_post_receipt: (body) => changed(body, [RECEIVED_PIECES, RECEIVED]),
   erp_report_operation: (body) => changed(body, [SENT]),
   erp_reverse_production_report: (body) => changed(body, [SENT]),
   erp_post_material_issue: (body) => changed(body, [SENT]),
-  ...Object.fromEntries(['confirm', 'reopen', 'close', 'cancel'].map((button) => [`erp_${button}_purchase_order`, (body: Body) => changed(body, [ON_ORDER])])),
-  erp_order_outside_work: () => postingBody(ORDERS + WORK_ORDERS + ORDER_OUTSIDE) as Body,
 };
 export const PROBED = Object.keys(PLACES);
 /** An action with what a probe puts into it. */
 export const probed = <A extends { name: string; body?: unknown; refusals?: object }>(action: A): A =>
   PLACES[action.name] ? { ...action, refusals: { ...action.refusals, ...MORE_REFUSALS }, body: PLACES[action.name](action.body as Body) } : action;
 
-const NOT_YET = [outsideOnOrderLine, outsideOnIssue, outsideOnReceiptLine];
+const NOT_YET = [outsideOnIssue, outsideOnReceiptLine];
 /** A hook without the refusal of what a later card checks: here somebody orders, sends and receives. */
 export const unchecked = <H extends { body?: unknown }>(hook: H): H => {
   const { source } = (hook.body ?? {}) as { source?: string };

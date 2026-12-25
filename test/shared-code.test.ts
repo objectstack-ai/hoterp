@@ -3,11 +3,15 @@ import { describe, expect, it, vi } from 'vitest';
 import { decimalsOf } from '../src/logic/currencies';
 import * as locks from '../src/logic/locks';
 import { machineOf } from '../src/logic/maintenance/machines';
+import { amountOf, findPrices, totalOf } from '../src/logic/orders/pricing';
+import { supplierCodes } from '../src/logic/orders/supplier-codes';
 import * as quantities from '../src/logic/quantities';
 import { refuseUnitEntered } from '../src/logic/units-entered';
 import { LOCKS } from '../src/maintenance/locks';
 import { DAYS } from '../src/posting/days';
+import { PRICING } from '../src/posting/pricing';
 import { QUANTITIES } from '../src/posting/quantities';
+import { SUPPLIER_CODES } from '../src/posting/supplier-codes';
 import { UNIT_ENTERED } from '../src/posting/units-entered';
 import { QUALITY_LOCKS } from '../src/quality/locks';
 
@@ -30,6 +34,60 @@ const outcome = async (run: () => unknown) => {
 const numbers = (seed: number) => () => {
   seed = (seed * 48_271) % 2_147_483_647;
   return seed / 2_147_483_647;
+};
+
+/** One of these, by chance. */
+const picking = (seed: number) => {
+  const random = numbers(seed);
+  return <T>(...some: T[]) => some[Math.floor(random() * some.length)];
+};
+
+type Stored = Record<string, unknown> & { id: string };
+/**
+ * A database that writes down everything it is asked. `busy` says how often somebody else is faster than a write on condition. `ctx` has the rest of what a hook gets.
+ */
+const database = (tables: Record<string, Stored[]>, ctx: Record<string, unknown> = {}, busy = 0) => {
+  const asked: unknown[] = [];
+  /** In which order the ids of an `$in` are named makes no difference to the answer. */
+  const ask = (...question: unknown[]) => asked.push(JSON.parse(JSON.stringify(question, (key, value) => (key === '$in' ? [...value].sort() : value))));
+  const rows = structuredClone(tables);
+  const is = (value: unknown, wanted: any): boolean => {
+    if (wanted === null || typeof wanted !== 'object') return (value ?? null) === wanted;
+    return Object.entries<any>(wanted).every(([how, by]) => {
+      if (how === '$in') return by.includes(value);
+      if (how === '$ne') return (value ?? null) !== by;
+      if (how === '$gt') return (value as any) > by;
+      if (how === '$lte') return (value as any) <= by;
+      throw new Error(`This database does not know ${how}.`);
+    });
+  };
+  const object = (name: string) => {
+    const find = ({ where = {}, limit = Infinity }: any) =>
+      (rows[name] ?? []).filter((row) => Object.entries(where).every(([field, wanted]) => is(row[field], wanted))).sort((a, b) => (a.id < b.id ? -1 : 1)).slice(0, limit);
+    return {
+      find: async (query: any) => (ask(name, 'find', query), structuredClone(find(query))),
+      findOne: async (query: any) => (ask(name, 'findOne', query), structuredClone(find(query)[0] ?? null)),
+      update: async (values: any, options?: any) => {
+        ask(name, 'update', values, options);
+        if (options && busy-- > 0) return 0;
+        const changed = find({ where: options?.where ?? { id: values.id } });
+        for (const row of changed) Object.assign(row, values);
+        return changed.length;
+      },
+    };
+  };
+  return { ctx: { timezone: 'UTC', ...structuredClone(ctx), api: { object } } as any, asked, rows };
+};
+/** Runs both on a database of its own, and holds what they answer or refuse, what they asked, what they left and what they wrote into the record together. */
+const same = async (open: () => ReturnType<typeof database>, ours: (ctx: any) => unknown, text: string, answers: string, about?: string) => {
+  const [one, two] = [open(), open()];
+  const body = Object.getPrototypeOf(async () => {}).constructor('ctx', `${text}\nreturn ${answers};`) as (ctx: unknown) => Promise<unknown>;
+  const [mine, theirs] = [await outcome(() => ours(one.ctx)), await outcome(() => body(two.ctx))];
+  expect(mine, about).toEqual(theirs);
+  expect(one.asked, about).toEqual(two.asked);
+  expect(one.rows, about).toEqual(two.rows);
+  expect(one.ctx.input, about).toEqual(two.ctx.input);
+  return { ...mine, asked: one.asked.length };
 };
 
 it('names the same day', async () => {
@@ -130,6 +188,51 @@ it('refuses the same unit on a line, in the same words', async () => {
           }
   expect(refused).toEqual(new Set([undefined, 'price', 'entered']));
   expect(looked).toBe(true);
+});
+
+describe('Prices', () => {
+  it('are found the same, and with the same questions', async () => {
+    const pick = picking(29);
+    const items = Array.from({ length: 60 }, (_, i) => `i${i}`);
+    let [found, missed] = [0, 0];
+    for (let i = 0; i < 60; i++)
+      for (const object of ['erp_sales_order', 'erp_purchase_order'] as const) {
+        const prices = Array.from({ length: pick(40, 400, 2300) }, (_, id) => ({
+          id: String(id).padStart(4, '0'), item: pick(...items), unit: pick('EA', 'BOX'), price: pick<unknown>(null, 0, '19.99', 12.34567), currency: pick('EUR', 'EUR', 'USD'),
+          ...(object === 'erp_sales_order' ? { customer_key: pick('-', 'north', 'south'), valid_from: pick('2026-01-01', '2026-12-24T00:00:00.000Z', '2027-01-01') } : { supplier: pick('mill', 'other') }),
+        }));
+        const order = { customer: 'north', supplier: 'mill', currency: 'EUR', order_date: '2026-12-25T00:00:00.000Z' };
+        const lines = Array.from({ length: pick(1, 70) }, () => ({ item: pick(...items), unit: pick('EA', 'BOX', 'PAL'), base_unit: 'EA', base_units_per_unit: pick(undefined, 1, 12, 0.33333) }));
+        const { answer } = await same(() => database({ erp_sales_price: prices, erp_supplier_item: prices }), (ctx) => findPrices(ctx, object, order, lines),
+          QUANTITIES + PRICING, `findPrices(${[object, order, lines].map((given) => JSON.stringify(given)).join(', ')})`);
+        for (const price of answer as (number | null)[]) price === null ? missed++ : found++;
+      }
+    expect(Math.min(found, missed)).toBeGreaterThan(100);
+  });
+
+  it('come to the same amounts and totals', () => {
+    const texts = inText<{ amountOf: typeof amountOf; totalOf: typeof totalOf }>(QUANTITIES + PRICING, '{ amountOf, totalOf }');
+    const random = numbers(31);
+    const pick = picking(37);
+    for (let i = 0; i < 20_000; i++) {
+      const line = {
+        quantity: pick(3, 0, -1, Math.floor(random() * 1e8) / 1e5, 1e10, Number.NaN), price: pick<any>(null, 0, '19.99', Math.floor(random() * 1e8) / 1e5, 0.000001), discount: pick(null, undefined, 0, 2.5, 100, 101, 0.001),
+      };
+      const currency = pick('EUR', 'JPY', 'KWD');
+      expect(amountOf(line, currency), JSON.stringify({ line, currency })).toBe(texts.amountOf(line, currency));
+      const amounts = [0, 1, 2].map(() => pick(null, Math.floor(random() * 1e6) / 100));
+      expect(totalOf(amounts, currency)).toBe(texts.totalOf(amounts, currency));
+    }
+  });
+});
+
+it('finds the same codes of a supplier', async () => {
+  const items = Array.from({ length: 230 }, (_, i) => `i${i}`);
+  const tables = { erp_supplier_item: items.map((item, i) => ({ id: item, item, supplier: i % 2 ? 'mill' : 'other', supplier_code: i % 5 ? `M${i}` : null })) };
+  for (const supplier of ['mill', null]) {
+    const { answer } = await same(() => database(tables), (ctx) => supplierCodes(ctx, supplier, [...items, 'i1']), SUPPLIER_CODES, `supplierCodes(${JSON.stringify(supplier)}, ${JSON.stringify([...items, 'i1'])})`);
+    expect((answer as Map<string, unknown>).size).toBe(supplier ? 115 : 0);
+  }
 });
 
 it('knows as many decimals of every currency as the platform', () => {

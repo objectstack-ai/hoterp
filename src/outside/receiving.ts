@@ -34,7 +34,8 @@ export const RECEIVED_PIECES = `
 const mayBeZero = (line, order_line) => false;
 const onlyTakesOwed = (line, order_line) => false;
 const countsAsDelivered = (line, order_line, quantity) => quantity;
-const ordersOfReports = async (named) => [];
+// A receipt of outside work is its report: until card 9 writes that, none is posted.
+const ordersOfReports = async (named) => { if ([...named.values()].some((line) => line.work_order_operation)) throw { code: 'NOT_BUILT_YET' }; return []; };
 `;
 
 /** Of Return on a receipt, and of Post of the return. */
@@ -45,7 +46,7 @@ const refusePiecesReturned = (line, order_line, item) => {};
 `;
 
 /** Of Post of a receipt, and of its reversal. */
-export const RECEIVED_REFUSALS = [] satisfies RefusalCode[];
+export const RECEIVED_REFUSALS = ['NOT_BUILT_YET'] satisfies RefusalCode[];
 /**
  * For Post of a receipt, once its orders are taken. `now` has `document`, `checked` lines, `named` order lines, their `orders`, the date and `today`.
  *

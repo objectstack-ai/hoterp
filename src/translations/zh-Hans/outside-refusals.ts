@@ -29,13 +29,17 @@ export const OUTSIDE_REFUSALS = {
     reasons: {
       in_the_house: { message: '第 {{line}} 行：{{order}} 的 {{operation}} 没有指定服务，在厂内完成。请删除这一行，或选择其他工序。' },
       other_supplier: { message: '第 {{line}} 行：{{order}} 的 {{operation}} 由 {{supplier}} 完成，而 {{document}} 发给了另一家供应商。请删除这一行，或把数量改为已收数量；也可以在工单上修改供应商。' },
+      no_supplier: { message: '第 {{line}} 行：{{order}} 的 {{operation}} 没有供应商。请在工单上填写由谁完成。' },
       other_unit: { message: '第 {{line}} 行：为 {{order}} 的 {{operation}} 订购 {{item}} 时，要使用它的基本单位，每个工件订一个。' },
       finished: { message: '第 {{line}} 行：{{order}} 已完工。请把数量改为已收数量，或重新打开工单。' },
       cancelled: { message: '第 {{line}} 行：{{order}} 已取消。请把数量改为已收数量，或删除这一行。' },
       gone: { message: '第 {{line}} 行：对应的工序已被删除。请删除这一行。' },
     },
   },
-  LINE_KEEPS_OPERATION: { message: '{{document}} 的第 {{line}} 行已经确认过，对应的工序不能再改。请减少它的数量，再为另一道工序添加一行。' },
+  LINE_KEEPS_OPERATION: {
+    message: '{{document}} 的第 {{line}} 行已经确认过，对应的工序不能再改。请减少它的数量，再为另一道工序添加一行。',
+    reasons: { scrap: { message: '{{document}} 的第 {{line}} 行不能再改报废是否付款，因为 {{receipts}} 已经按原来的约定计数。请先冲销收货单。' } },
+  },
 
   ONLY_OUTSIDE_WORK: { message: '{{document}} 只订购了外协加工，不能复制。请在工单上使用“订购外协”。' },
 
@@ -110,7 +114,7 @@ export const OUTSIDE_REFUSALS = {
     message: '{{document}} 的 {{operation}} 没有删除，因为这些采购订单引用了它：{{purchase_orders}}。请先删除订单上的那一行，或取消订单。',
     reasons: {
       issues: { message: '{{document}} 的 {{operation}} 没有删除，因为这些领料单或退料单引用了它：{{issues}}。' },
-      order: { message: '{{document}} 没有删除，因为这些采购订单引用了它的工序：{{purchase_orders}}。请先删除订单上的那些行，或取消订单。' },
+      order: { message: '{{document}} 的工序不能删除，因为这些采购订单引用了它们：{{purchase_orders}}。请先删除订单上的那些行，或取消订单。' },
     },
   },
   USED_BY_OUTSIDE_WORK: { message: '不能停用 {{name}}，因为 {{orders}} 的外协工序用到它。' },

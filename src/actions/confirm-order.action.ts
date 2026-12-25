@@ -67,7 +67,8 @@ const read = async (id${sales ? '' : ', requested, outside'}) => {
   const named = new Map([
     ...(await byId('erp_sales_order_line', lines.map((line) => line.sales_order_line))), ...(await byId('erp_work_order_material', lines.map((line) => line.work_order_material))),
   ]);
-  const codes = await supplierCodes(order.supplier, lines.map((line) => line.item));`
+  const codes = await supplierCodes(order.supplier, lines.map((line) => line.item));
+  const works = await worksToDo(lines, outside);`
   }
   const confirmed = [];
   for (const line of lines) {
@@ -111,7 +112,8 @@ ${sales ? '' : `    await refuseOutsideLine({ order, line, item, open: whole(ope
     Object.assign(next, toBillOn({ ...line, ...next }));${
       sales ? `
     next.reserved_quantity = Math.min(line.reserved_quantity, open_quantity);` : `
-    next.supplier_code = codes.get(line.item) ?? null;`
+    next.supplier_code = codes.get(line.item) ?? null;
+    next.work_to_do = works.get(line.id) ?? null;`
     }
     Object.assign(next, { search_text: searchTextOf(document, item), reopened: false });
     confirmed.push({ line, next });
@@ -123,7 +125,7 @@ ${sales ? '' : `    await refuseOutsideLine({ order, line, item, open: whole(ope
     refuseAll('PRICE_MISSING', found, { document }, 'only');
   }` : ''
   }
-  return { order, today, confirmed${sales ? '' : `,
+  return { order, today, confirmed${sales ? '' : `, has_outside_work: works.size > 0,
     // The warehouses that something goes to, in the order of the lines, one in each line of the text.
     deliver_to: [...new Set(lines.filter((line) => whole(line.quantity) > 0 && line.warehouse).map((line) => line.warehouse))]
       .map((warehouse) => [warehouses.get(warehouse).name, ...addressLines(warehouses.get(warehouse).address)].join(', ').replace(/\\s*\\n\\s*/g, ', ')).join('\\n') || null`} };
@@ -155,7 +157,7 @@ const confirmOrder = (id) => ctx.api.transaction(async () => {
   await takeOwn(id, [['draft', 'confirmed']]);
   ${sales ? '' : `const requested = await requestedBy(id);
   const outside = await takeOutside([id]);
-  `}const { order, today, confirmed${sales ? '' : ', deliver_to'} } = await read(id${sales ? '' : ', requested, outside'});
+  `}const { order, today, confirmed${sales ? '' : ', deliver_to, has_outside_work'} } = await read(id${sales ? '' : ', requested, outside'});
   // What the texts of src/money/ write to the order as well.
   const onOrder = {};${taxAtConfirm(side)}${sales ? CREDIT_AT_CONFIRM : ''}${
     sales ? `
@@ -177,7 +179,7 @@ const confirmOrder = (id) => ctx.api.transaction(async () => {
   await Order.update({
     id, revision: (order.revision || 0) + 1, first_confirmed_at: order.first_confirmed_at || new Date().toISOString(),
     delivered: progressOf(confirmed.map(({ line, next }) => ({ ...line, ...next }))),
-    total: totalOf(confirmed.map(({ line }) => line.amount), order.currency), ...onOrder,${sales ? '' : ' deliver_to,'}
+    total: totalOf(confirmed.map(({ line }) => line.amount), order.currency), ...onOrder,${sales ? '' : ' deliver_to, has_outside_work,'}
   });
 }, { require: true });
 ${press}`),
