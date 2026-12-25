@@ -2,9 +2,9 @@ import { existsSync, realpathSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 
-/** Upwards from here: in the configuration of a test that names this file, the build puts it where that configuration is. */
-const rootFrom = (folder: string): string => (existsSync(join(folder, 'pnpm-lock.yaml')) ? folder : rootFrom(dirname(folder)));
-const ROOT = rootFrom(import.meta.dirname);
+/** The folder of the app. Where a trial's configuration is built, this file is part of its bundle, and `import.meta` is that of the configuration. */
+let ROOT = import.meta.dirname;
+while (!existsSync(join(ROOT, 'src/logic'))) ROOT = dirname(ROOT);
 /** The bundler that the platform's build uses for the functions of the app. */
 const { buildSync } = createRequire(realpathSync(join(ROOT, 'node_modules/@objectstack/cli/package.json')))('esbuild') as { buildSync(options: object): { outputFiles: { text: string }[] } };
 

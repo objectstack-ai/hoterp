@@ -2,12 +2,15 @@ import type { ActionContext } from '@objectstack/spec/ui';
 import type { Row } from '../context.js';
 import { pressedBy } from '../pressed.js';
 import { fromWhole, whole } from '../quantities.js';
+import { leftBehind, waitsOrHeld } from '../quality/left-behind.js';
 import { byId, inChunks, rowsById } from '../records.js';
+import { blockersOf } from '../stock/blockers.js';
 import { documentOf, postedReturnsOf, type GoodsContext, type GoodsKind, type GoodsLine } from './documents.js';
 
 /**
  * Makes the draft of a return: rule 38 of docs/stages/02/design.md. It has every line of a posted receipt or delivery of which something has not come
- * back yet, without the services. A person takes off what stays and lowers quantities. Whether a replacement is wanted is asked once for all lines, and
+ * back yet, without the services. Of a receipt it leaves out what waits or is held: that goes back only from its hold (rule 213 of
+ * docs/stages/06-quality/design.md). A person takes off what stays and lowers quantities. Whether a replacement is wanted is asked once for all lines, and
  * changed on the page of a single one. A line whose order is closed gets none, and the answer names it. Post checks all of it again, so this holds
  * nothing, and two people who press at once get two drafts.
  *
@@ -34,8 +37,19 @@ const makeReturn = async (input: Replaced | null | undefined, ctx: GoodsContext,
     const back = new Map<string, number>();
     for (const { returned_line, base_quantity } of await postedReturnsOf(ctx, DOC, goods.map((line) => line.id)))
       back.set(returned_line, (back.get(returned_line) || 0) + whole(base_quantity));
-    const left = goods.map((line) => ({ line, quantity: whole(line.base_quantity) - (back.get(line.id) || 0) })).filter(({ quantity }) => quantity > 0);
+    let left = goods.map((line) => ({ line, quantity: whole(line.base_quantity) - (back.get(line.id) || 0) })).filter(({ quantity }) => quantity > 0);
     if (!left.length) throw { code: 'NOTHING_TO_RETURN', params: { document } };
+    const behind = kind === 'receipt' ? await leftBehind(ctx, left.map(({ line }) => ({ id: line.id, purchase_receipt: id }))) : new Map<string, never>();
+    if (behind.size) {
+      left = left.map(({ line, quantity }) => {
+        const { waiting, held } = behind.get(line.id) || { waiting: 0, held: 0 };
+        return { line, quantity: quantity - waiting - held };
+      }).filter(({ quantity }) => quantity > 0);
+      if (!left.length) {
+        const { inspections, holds, ask } = await blockersOf(ctx, { warehouse: original.warehouse, source_record: id });
+        throw { code: 'NOTHING_TO_RETURN', reason: waitsOrHeld({ waiting: inspections, held: holds }), params: { document, inspections, holds, ask } };
+      }
+    }
 
     const units = new Map<string, number>();
     const inOtherUnits = left.filter(({ line }) => line.unit !== line.base_unit).map(({ line }) => line.item);

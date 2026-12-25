@@ -58,3 +58,9 @@ export const postedReturnsOf = async (ctx: Ctx, DOC: GoodsDocument, lineIds: str
   const documents = await rowsById(ctx, DOC.object, found.map((line) => line[DOC.field]), [DOC.number, 'status']);
   return found.filter((line) => documents.get(line[DOC.field])!.status === 'posted').map((line) => ({ ...line, number: documents.get(line[DOC.field])![DOC.number] }) as Row & { number: string });
 };
+
+/** Their numbers in a refusal, ten at most. */
+export const numbersOf = (returns: { number: string }[]) => {
+  const numbers = [...new Set(returns.map(({ number }) => number))].sort();
+  return [...numbers.slice(0, 10), ...(numbers.length > 10 ? ['…'] : [])].join(', ');
+};

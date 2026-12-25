@@ -4,6 +4,7 @@ import { rowsOf } from '../context.js';
 import { dayOf } from '../days.js';
 import { pressedBy } from '../pressed.js';
 import { baseQuantity, fromWhole, inDecimals, whole } from '../quantities.js';
+import { GOODS, numbersOf, postedReturnsOf } from '../goods/documents.js';
 import { rowsById } from '../records.js';
 import { beyondStock } from '../stock/beyond-stock.js';
 import { createMissingBalances, postRows, type PostingRow } from '../stock/posting.js';
@@ -168,6 +169,8 @@ type Return = Decision & { supplier?: string | null; replacement?: boolean | nul
 /**
  * The draft holds nothing, and Post checks it again. What drafts for the hold have on them already is not offered once more, and two who press at once wait for each other at the hold.
  * The decision is written when the draft is posted (rule 214).
+ *
+ * The receipt line may have less left than the hold, as after the reversal of a *Scrap*. Then only that can go back, and the refusal says what else can be done.
  */
 export const returnToSupplier = async (input: Return, ctx: Deciding<Return>) => {
   const { seen, item, asked, note, today, inWords, takeGoods } = await deciding(ctx, input);
@@ -197,7 +200,14 @@ export const returnToSupplier = async (input: Return, ctx: Deciding<Return>) => 
     const { hold, left } = await takeGoods();
     const drafted = await onDrafts(hold);
     const sum = [...drafted.values()].reduce((all, one) => all + one, 0);
-    const offered = Math.max(0, left - sum);
+    const returns = received ? await postedReturnsOf(ctx, GOODS.receipt, [received.id]) : [];
+    const returned = returns.reduce((all, { base_quantity }) => all + whole(base_quantity), 0);
+    const lineLeft = received ? Math.max(0, whole(received.base_quantity) - returned) : left;
+    const offered = Math.max(0, Math.min(left, lineLeft) - sum);
+    if (received && lineLeft < left && (!offered || (asked !== null && asked > offered))) throw { code: 'RECEIPT_LINE_HAS_LESS', ...(!lineLeft ? {} : { reason: sum ? 'drafts' : 'less' }), params: {
+      hold: hold.hold_number, item: item.code, left: inWords(lineLeft), returned: inWords(returned), receipt_line: String(received.line_number), original: seen.source_document_number,
+      returns: numbersOf(returns), drafted: inWords(sum), drafts: [...drafted.keys()].join(', '),
+    } };
     if (sum && (!offered || (asked !== null && asked > offered))) throw { code: 'HOLD_HAS_LESS', reason: 'drafts', params: {
       hold: hold.hold_number, left: inWords(left), item: item.code, drafted: inWords(sum), drafts: [...drafted.keys()].join(', '),
     } };
