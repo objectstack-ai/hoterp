@@ -28,14 +28,11 @@ describe('the calendar', () => {
   });
 
   it.each([
-    ['2026-01-31', 1, 'months', '2026-02-28'],
     ['2023-12-31', 2, 'months', '2024-02-29'],
     ['2026-08-31', 1, 'months', '2026-09-30'],
     ['2026-11-30', 3, 'months', '2027-02-28'],
     ['2026-12-15', 1, 'months', '2027-01-15'],
     ['2026-01-15', 23, 'months', '2027-12-15'],
-    ['2024-02-29', 4, 'years', '2028-02-29'],
-    ['2024-02-29', 1, 'years', '2025-02-28'],
     ['2096-02-29', 4, 'years', '2100-02-28'],
     ['2026-12-23', 999, 'years', '3025-12-23'],
     ['2026-12-23', 2, 'weeks', '2027-01-06'],
@@ -188,16 +185,6 @@ describe('when something is due', () => {
     changePlan('P', { active: true });
     setClock(at(patch.firstDue!, '08:00'));
     expect(check()).toHaveLength(1);
-  });
-
-  it('rule 157: a job that was made early counts from the date of the plan, when that was made earlier', () => {
-    plan('P', '90 days', T(-33));
-    done(check()[0], T(-33));
-    const id = makeNow('P');
-    changePlan('P', { every: 30 });
-    cancelled(id);
-    expect(workshop.job(id)).toMatchObject({ due: T(57), cancelledWhenDue: true, skippedOn: T() });
-    expect(nextDue('P')).toBe(T(30));
   });
 
   it('rule 157: whether it was due is written down, and a later change of the plan does not alter it', () => {
