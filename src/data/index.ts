@@ -12,7 +12,6 @@ import { maintenanceParts } from './maintenance/parts.js';
 import { maintenancePlans } from './maintenance/plans.js';
 import { standstills } from './maintenance/standstills.js';
 import { masterData } from './master-data.js';
-import { closings } from './money/closings.js';
 import { costEntries } from './money/cost-entries.js';
 import { credit } from './money/credit.js';
 import { accountingExports } from './money/exports.js';
@@ -96,7 +95,6 @@ export const demoCompany: Seed[] = [
   ...planningOfTheCompany,
   // An export and a closed month come after everything that they count.
   ...accountingExports,
-  ...closings,
 ];
 
 /** What every installation has, a customer's too. */

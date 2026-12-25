@@ -13,6 +13,7 @@ describe('The buttons of costs, closing and export', () => {
     records.added = await seed('erp_cost_entry', { kind: 'added_cost', amount: 5 });
     records.set = await seed('erp_cost_entry', { kind: 'set_cost' });
     records.posted = await seed('erp_cost_entry', { kind: 'added_cost', amount: 5, status: 'posted' });
+    records.reopening = await seed('erp_accounts_closing', { closed_through: day(-9), reopens: true });
     records.export = await seed('erp_accounting_export', { through: day(-1) });
   });
   afterAll(() => room?.close());

@@ -1,9 +1,76 @@
 ---
 title: Closing the Accounts
-description: Closing a month so that its figures stay, and the figures of a month.
+description: Closing a month so that its figures stay, opening it again, and what the figures of a month say.
 order: 10
 ---
 
 # Closing the Accounts
 
-This part of HotERP is being built. Its manual page comes with it.
+When a month is done, close it. From then on nothing dated in it is posted, reversed or matched, and its figures are kept as they are. The accounts manager closes and opens the accounts. Accounts sees all
+figures.
+
+## Close a Month
+
+1. Post what is dated in the month: bills, payments and cost entries.
+2. Ask the stock manager to close stock through the last day of the month, under **Stock › Closing**.
+3. Open **Money › Closings** and press **Close Accounts**.
+4. Enter the last day of the month under **Closed Through** and confirm.
+
+The dialog then says through which day the accounts are closed, and lists the bills and payments of the month that are still drafts. A draft can be posted later with a date after that day.
+
+**Why it was refused:**
+
+| The message says | What to do |
+|---|---|
+| Accounts are closed through yesterday at the latest | Choose an earlier day |
+| Stock is closed only through an earlier day, or not at all | Ask the stock manager to close it |
+| The cost of these items is still being worked out | Something was posted a moment ago. Try again in as many minutes as the message says. It counts whatever its date is |
+| Scheduled work is off | Nobody works out costs while it is. An administrator turns it on |
+| There is no exchange rate for these items, or for a currency | Enter the rate under **Money › Exchange Rates**. The cost of the items is worked out in the following night |
+
+## Open Days Again
+
+Press **Close Accounts** and enter an **earlier** day than the one in force. Everything after that day is open again. Nothing has to wait for this, and the list shows the entry as **Reopening**.
+
+Then correct what was wrong and close the month again. It gets new figures. The ones it had before stay in the list with the older closing.
+
+Stock is always closed at least as far as the accounts. So to open stock to an earlier day, open the accounts first.
+
+## What Changes After a Closing
+
+A bill for goods that came in a closed month still changes what they cost. HotERP dates that change on the first open day, so the value of the stock at the end of the closed month stays as it was.
+
+## The Figures of a Month
+
+- **Money › Closings › Running Month** shows the figures from the day after the last closing through today.
+- **Month in Figures** on a closing shows them as they were when it was closed.
+
+A month begins on the day after the closing before it. The first one begins with the first document in HotERP. Print and export are at the foot of the dialog.
+
+| Table | What is in it |
+|---|---|
+| **Stock Value** | What the stock was worth at the start, what changed it, and what it is worth at the end. Start and changes always come to the end |
+| **Goods without a Bill, and Bills without Goods** | At the end of the last day: what came in and no supplier has billed; what suppliers billed and has not come, or went back without a credit; and what was delivered and is not billed, at cost and at price |
+| **Billed, without Tax** | What customers were billed and what suppliers billed, less credits. Below it the credits, of those what was for goods, what was open at the change to HotERP, and what the goods cost whose bills you entered as **Settled Outside** |
+| **Tax** | For each tax rate, less credits |
+| **Money** | What each money account received and paid, in its own currency |
+| **Written Off** | For each reason and currency |
+| **Open at the End** | In each currency what customers owe and what you owe suppliers. Deposits stand beside it and are not taken off |
+
+An amount without a currency beside it is in the currency of your company.
+
+An example:
+
+| What | Amount |
+|---|---|
+| Stock at the start | 0.00 |
+| Bought | 1,060.00 |
+| Sold, less what came back | −424.00 |
+| Scrap | −106.00 |
+| Stock at the end | 530.00 |
+
+**When the start has changed.** Something that was posted at the very moment of the closing can still be dated before it. Then the start of the next month is not the end that was kept, and the dialog shows both
+amounts.
+
+**Delivered, not billed, at price** takes the price with which the order was confirmed last, and for another currency the exchange rate of the last day. When the price changes later, the closing keeps the amount it
+had.
