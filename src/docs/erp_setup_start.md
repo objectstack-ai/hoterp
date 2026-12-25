@@ -38,11 +38,12 @@ the rest. It keeps who posted what and when, and never lets more go out than is 
 6. **Choose a day and count.** The evening before a quiet day is good. The numbers in a spreadsheet are rarely what is on the shelf, and a
    start with right numbers saves you weeks of searching.
 7. ⚠ **Are customers still waiting for orders?** Bring those over and confirm them now, **before** you post any stock: see [below](#more-than-stock).
+   Somebody in *Sales* does this, and somebody in *Purchasing* for open purchase orders.
 8. **Enter what you counted as opening stock**, dated that day: a receipt with the reason **Opening Stock** for each warehouse, by hand or
    imported. A receipt holds at most 500 lines, so a longer list needs several: see [Opening Stock](./erp_setup_import.md#opening-stock).
    A stock manager posts them. Then compare **On Hand** with your list.
-9. **Set the reorder levels now**, not before. While nothing is on hand, everything runs low and the keepers get a notice for each item. See
-   [Reorder Levels](./erp_stock_low.md).
+9. **Set the reorder levels now**, not before. A stock manager does it. While nothing is on hand, everything runs low and the keepers get a notice
+   for each item. See [Reorder Levels](./erp_stock_low.md).
 10. **Stop changing the spreadsheet.** Keep it to look things up. Two lists that both change are never the same again.
 
 Goods that moved after the day you counted are entered as ordinary movements with their own dates.
@@ -54,8 +55,9 @@ want to deliver from HotERP.
 
 | What | When | Page |
 |---|---|---|
-| **Open orders** | After the lists, and confirmed before you post the opening stock. Then the line promised first gets the stock first. | [Bringing Over Open Orders](./erp_orders_import.md) |
-| **Prices** | Before you enter new orders. | [What an Order Line Costs](./erp_orders_prices.md) |
+| **Open orders** | After the lists, and confirmed before you post the opening stock. Then the line promised first gets the stock first. | [Bringing Over Open Orders](./erp_setup_orders.md) |
+| **Prices** | Before you enter new orders. | [Sales Prices](./erp_sales_prices.md), [What Suppliers Ask](./erp_purchasing_prices.md) |
+| **Your name on printed papers** | Before the first paper goes to a customer or a supplier. | [Your Company on Printed Papers](./erp_setup_papers.md) |
 | **Machines and their maintenance** | At any time. It needs only the people and the parts. | [The First Machines](./erp_maintenance_start.md) |
 | **Inspections** | When receiving goods is a habit. Opening stock is not inspected. | [Inspection Plans](./erp_quality_plans.md) |
 | **Production** | When the stock is right, because every report takes materials out of it. | [Starting with Production](./erp_making_start.md) |
@@ -74,4 +76,4 @@ want to deliver from HotERP.
 Count a few items every week for the first two months, those that move most. When these counts agree, the rest does too.
 
 When a month is over, a stock manager may close it, through yesterday and not through today, so that nothing is posted into it any
-more: see *Closing a Period* in [Receiving, Issuing and Transferring](./erp_stock_movements.md).
+more: see [Closing a Period](./erp_stock_movements.md#closing-a-period).
