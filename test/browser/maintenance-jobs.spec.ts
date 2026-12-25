@@ -55,6 +55,8 @@ for (const [screen, use, isMobile, machine] of [['a desktop', {}, false, 'VAN'],
       await button(page, 'Finish').click();
       await finish.getByRole('button', { name: 'Finish' }).click();
       await expect(finish.getByText('Enter a result for 1. Grease the mast, 2. Check the chain.')).toBeVisible();
+      // On a phone the message lies over *Cancel* and over the mouse, which was left on *Finish*, and it stays for as long as the mouse is on it.
+      await page.mouse.move(0, 0);
       await finish.getByRole('button', { name: 'Cancel' }).click();
 
       const form = await openForm(page, { isMobile });

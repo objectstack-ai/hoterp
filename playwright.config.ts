@@ -11,10 +11,13 @@ const START = 3_000;
  * other in the order of their names, and so one part took four times as long as another.
  */
 const filesOfPart = (part: string) => {
-  const [index, count] = part.split('/').map(Number);
+  const [, index, count] = (/^(\d+)\/(\d+)$/.exec(part) ?? []).map(Number);
   if (!(index >= 1 && index <= count)) throw new Error(`BROWSER_TESTS_PART is ${part}. It must be like 2/6.`);
-  const files = readdirSync(TEST_DIR, { recursive: true, encoding: 'utf8' }).filter((file) => /\.(spec|test)\.ts$/.test(file));
-  return partBySize(files, { index, count }, (file) => file, (file) => START + statSync(`${TEST_DIR}/${file}`).size).map((file) => `**/${TEST_DIR}/${file}`);
+  // The files Playwright takes by itself. ⛔ Not as globs: a name with [ ] or { } would not match itself, and its tests would run in no part.
+  const files = readdirSync(TEST_DIR, { recursive: true, encoding: 'utf8' }).filter((file) => /\.(spec|test)\.[cm]?[jt]sx?$/.test(file));
+  return partBySize(files, { index, count }, (file) => file, (file) => START + statSync(`${TEST_DIR}/${file}`).size).map(
+    (file) => new RegExp(`/${TEST_DIR}/${file}`.replace(/[^\w/]/g, '\\$&') + '$'),
+  );
 };
 const part = process.env.BROWSER_TESTS_PART;
 
