@@ -27,7 +27,7 @@ const smaller = (a: bigint, b: bigint) => (a < b ? a : b);
 const larger = (a: bigint, b: bigint) => (a > b ? a : b);
 
 export function createMissing(stock: Stock['inside'], trade: Trade['inside'], requests: Requests['inside'], making: Making['inside']) {
-  const { allow, baseOf } = stock;
+  const { allow, baseOf, itemOf, stepOf } = stock;
   const { act } = stock.undo;
   const { allLines, lineOf, openOf, free, documents, lowQuantity } = trade;
 
@@ -135,11 +135,12 @@ export function createMissing(stock: Stock['inside'], trade: Trade['inside'], re
     return { ...answered(requests.ask(as, lines, by, who), left), ...(canBeMade.length > 0 ? { canBeMade } : {}) };
   };
 
-  /** Rule 128: a draft for each, `as-1`, `as-2` and so on, with the materials from the warehouse that the product goes into. */
+  /** Rule 128: a draft for each, `as-1`, `as-2` and so on, up to the product's decimals, with the materials from the warehouse it goes into. */
   const makeDrafts = (as: string, wanted: Omit<Missing, 'ref'>[], by: PermissionSet[], refs: ForRef[] = []) =>
     wanted.map(({ item, warehouse, day, quantity }, index) => {
       const id = `${as}-${index + 1}`;
-      making.saveOrder({ id, product: item, quantity: formatDecimal(quantity), from: warehouse, to: warehouse, due: day, for: refs[index] }, by);
+      const step = stepOf(itemOf(item));
+      making.saveOrder({ id, product: item, quantity: formatDecimal((quantity + step - 1n) / step * step), from: warehouse, to: warehouse, due: day, for: refs[index] }, by);
       return id;
     });
   /** **Make What Is Missing** on a sales order or a live work order. */

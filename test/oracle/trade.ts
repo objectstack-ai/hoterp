@@ -995,12 +995,13 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
       ...requests.asking(item, warehouse),
       ...stock.making.asking(item, warehouse),
     ];
-    const suggested = stock.lookAt(level)?.suggested ?? 0n;
+    const suggested = stock.lookAt(level)?.suggested ?? null;
+    // A level that is not low asks for nothing, so there is nothing that a draft asks for already.
+    if (suggested === null) return { quantity: 0n, asking: [] };
     return { quantity: drafts.reduce((left, { base }) => left - base, (suggested + step - 1n) / step * step), asking: drafts.map(({ id }) => id) };
   };
-  /** Rule 47: the chosen supplier, or else the item's preferred one, if it is active. */
+  /** Rule 47: the chosen supplier, or else the item's preferred one, if it is active. Lines without one are left alone, whichever it is. */
   const supplierFor = (item: string, chosen: string | undefined) => {
-    if (chosen !== undefined && partnerOf('purchase', chosen).active === false) refuse(29, `${chosen} is inactive`);
     const supplier = chosen ?? itemOf(item).supplier;
     return supplier === undefined || partnerOf('purchase', supplier).active === false ? undefined : supplier;
   };
