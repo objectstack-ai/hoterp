@@ -191,7 +191,13 @@ for (const [screen, use] of [['desktop', {}], ['phone', phone()]] as const) {
 
           await open(`erp_item/record/${room.idOf('DESK')}`, 'DESK', 'item');
           if (desktop) {
-            await page.getByRole('tab', { name: words.open }).click();
+            // The tabs that have no room are in a menu at the end of the row.
+            const orders = page.getByText(words.open, { exact: true }).filter({ visible: true }).first();
+            const more = page.getByText(/^(More|更多)\s*\d+$/).first();
+            await expect(async () => {
+              if (!(await orders.isVisible())) await more.click({ timeout: 2_000 });
+              await orders.click({ timeout: 2_000 });
+            }).toPass({ timeout: 30_000 });
             await expect(page.getByText(jobs.draft.number).filter({ visible: true }).first()).toBeVisible();
             await expect(page.getByText(jobs.used.number).filter({ visible: true })).toHaveCount(0);
             await shot(page, `${screen}-${language}-item-orders`);
