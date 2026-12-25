@@ -212,16 +212,18 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     amounts are above zero or below, compared without spaces around it and in capitals. Post checks it against the opening
     documents in force: a draft, a reversed document and a reversal do not count. On the purchase side it is also checked as
     rule 69 checks a bill's number: an opening amount above zero with the bills, one below zero with the credits. So what was
-    brought over is not entered a second time, by an import that is run twice or from the paper. It needs no total from a paper.
-    *Settled outside* has goods lines only and a note, for what was billed in the old system or is given away: it raises
-    *billed* without owing anything, so terms do not split its drafts: there is one for each customer or supplier and currency.
-    Its lines carry the amount they were billed for there, by default the order's, or zero for a gift. That amount counts in
-    margin and cost as a bill's does. Its lines keep the order line's tax rate, and their tax is worked out and shown. Nobody
-    owes that tax and it is in no figure of tax and no export, but where the rate counts as cost it is part of the cost (rule
-    74), and a credit takes its tax from it (rule 57). On the purchase side it needs no supplier's number, no total from a paper
-    and no *Accept difference*; on the sales side what rule 52 says of quantities holds for it. A credit can name its lines: it
-    is a credit like any other, and in the export its lines say *settled outside* where others name a bill. Only the accounts
-    manager posts these two.
+    brought over is not entered a second time, by an import that is run twice or from the paper. An import brings *opening*
+    documents only: a row changes a draft only when that is an *opening* document of the same customer or supplier with the same
+    number, compared as above, and is refused when a draft of another kind has it; a row without a date is refused. It needs no
+    total from a paper. *Settled outside* has goods lines only and a note, for what was billed in the old system or is given
+    away: it raises *billed* without owing anything, so terms do not split its drafts: there is one for each customer or
+    supplier and currency. Its lines carry the amount they were billed for there, by default the order's, or zero for a gift.
+    That amount counts in margin and cost as a bill's does. Its lines keep the order line's tax rate, and their tax is worked
+    out and shown. Nobody owes that tax and it is in no figure of tax and no export, but where the rate counts as cost it is
+    part of the cost (rule 74), and a credit takes its tax from it (rule 57). On the purchase side it needs no supplier's
+    number, no total from a paper and no *Accept difference*; on the sales side what rule 52 says of quantities holds for it. A
+    credit can name its lines: it is a credit like any other, and in the export its lines say *settled outside* where others
+    name a bill. Only the accounts manager posts these two.
 
 **Deposits and payments**
 
@@ -293,14 +295,18 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     35 allows to be received as the item stands now, when the price after discount is above the order's as last confirmed
     (compared per base unit), when the order line has no price, or when an amount or the tax was typed over by more than rule 69
     allows. For a plain line the price *Bill* gives it stands for the order's, and its base quantity for what may be received.
-    Changing the bill afterwards takes the acceptance away. A lower price on the line needs nobody.
+    Changing the bill afterwards takes the acceptance away. It holds for the differences it was given for: Post compares again,
+    and a difference that was not there then, such as a quantity that another bill has taken meanwhile, needs *Accept
+    difference* once more. A lower price on the line needs nobody.
 72. A supplier's credit follows rule 57. Tax typed over to match the paper (rule 69) changes what is owed, not what is left of the
     bill line's tax; when the credit names several bills, the typed tax is shared over the lines of its rate as in rule 53. With
-    quantity it is at most billed − net received. Its date is the paper's and need not wait for the goods to go back. **Credit**
-    proposes less: billed − net received − *open* − what other draft credits hold, never below zero, so nothing for goods that are
-    still to come or to be replaced. For goods that were sent back by a stock movement, and not by a return that names their
-    receipt, it is *price only* and the bookkeeper marks it *for goods sent back*. Such a credit changes no cost (rule 74): the
-    goods have left at the average.
+    quantity it is at most billed − net received. Goods of a receipt or a stock movement that was reversed count as not
+    received, so a credit with quantity can take them, also for a purchase without an order; its amount is what is left of the
+    bill line. Its date is the paper's and need not wait for the goods to go back. **Credit** proposes less: billed − net
+    received − *open* − what other draft credits hold, never below zero, so nothing for goods that are still to come or to be
+    replaced. For goods that were sent back by a stock movement, and not by a return that names their receipt, it is *price
+    only* and the bookkeeper marks it *for goods sent back*. Such a credit changes no cost (rule 74): the goods have left at the
+    average.
 
 **What goods cost**
 
@@ -348,12 +354,13 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     because its cost is on its receipt already (rule 74). The amount is that line's cost as rule 74 works it out, so what credits
     posted before have left of its company amount, with its tax when that counts as cost. A line is used once: a second entry can
     name it only after the first is reversed, and is not dated before that reversal. The entry is not dated before that bill. A
-    receipt line that keeps nothing, or one for a service, cannot be named. A supplier's bill is not reversed, and its line not
-    credited, while a posted cost entry names that line; the cost entry is reversed first, and neither is dated before that
-    reversal. An added cost stays in full with what its receipt line keeps. When the line keeps nothing any more, the added cost
-    is taken off again, dated as the return or reversal that emptied the line, and the cost entry is listed for Accounts under
-    *Added to goods that are gone*. It is put back, dated as that reversal, when the return is reversed. In rules 89 and 91 what
-    is taken off counts under *added cost* as minus, so it stays on the account of the bill line it names.
+    receipt line that keeps nothing, or one for a service, cannot be named. A supplier's bill is not reversed, its line not
+    credited, and a credit of that line not reversed, while a posted cost entry names that line; the cost entry is reversed
+    first, and neither is dated before that reversal. An added cost stays in full with what its receipt line keeps. When the
+    line keeps nothing any more, the added cost is taken off again, dated as the return or reversal that emptied the line, and
+    the cost entry is listed for Accounts under *Added to goods that are gone*. It is put back, dated as that reversal, when the
+    return is reversed. In rules 89 and 91 what is taken off counts under *added cost* as minus, so it stays on the account of
+    the bill line it names.
 77. **The average.** For one item and one day: average = (value at the start of the day + the cost of what came in that day) ÷
     (quantity at the start + the quantity that came in). It is never rounded; an amount taken from it is quantity × value ÷
     quantity, rounded once. Everything that leaves the company that day leaves at it, whatever the warehouse, batch or time of

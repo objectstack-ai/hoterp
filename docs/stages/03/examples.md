@@ -1738,3 +1738,13 @@ to 170.00. *Bill* on its line. The order is closed without Confirm, and *Bill* i
 **Answer.** While the order is reopened, *Bill* passes it over and names it. Then 10 DESK at 180.00, 1,800.00, due T+60.
 
 Rules 51, 54.
+
+### EX-03-179 Accepted, and overtaken
+
+DESK is ordered from MILL, 10 at 100.00, and received. Draft A bills 10 at 102.00, and Purchasing presses *Accept difference*. Draft B bills 10 at 100.00
+and is posted. Then A is posted.
+
+**Answer.** A is refused: 10 are billed already, and that was not accepted. MILL is owed 1,000.00. After *Accept difference* once more A is posted, and 20
+are billed.
+
+Rule 71.
