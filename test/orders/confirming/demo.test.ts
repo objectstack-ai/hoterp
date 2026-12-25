@@ -26,7 +26,7 @@ describe('The orders of the demo company', () => {
     }
   });
 
-  // Twenty orders and more, each reopened and confirmed: close to the usual half a minute.
+  // Each confirmed order is reopened and confirmed again: close to the usual half a minute.
   it('are left as they are when they are reopened and confirmed once more', { timeout: 120_000 }, async () => {
     const changing = ['updated_at', 'updated_by', 'revision'];
     const stored = async (side: (typeof SIDES)[number], id: string) => {
