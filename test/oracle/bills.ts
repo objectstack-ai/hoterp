@@ -9,7 +9,7 @@ import { addDays, cent, type Exchange, type MoneyData } from './money-data';
 import type { Owed, Side } from './money';
 import { ADMINISTRATOR, may, type Act, type PermissionSet } from './roles';
 import { divide, share } from './sharing';
-import { compare, keyOf, refuse, type Day, type Decimal, type Goods, type Stock } from './stock';
+import { compare, keyOf, Refusal, refuse, type Day, type Decimal, type Goods, type Stock } from './stock';
 import type { StoredOrder, Trade } from './trade';
 import type { Undo } from './undo';
 
@@ -86,6 +86,12 @@ export interface PostedBillLine extends StoredBillLine {
   company: bigint;
 }
 export interface BillTax { rate: string; percent: string; taxed: bigint; tax: bigint }
+/** Something that needs *Accept difference* (rule 71), and by how much it goes beyond, as a fraction. */
+interface Difference {
+  what: string;
+  over: [bigint, bigint];
+}
+
 interface StoredBill extends Required<Omit<Bill, 'lines' | 'amount' | 'taxes' | 'due' | 'paper' | 'number' | 'reference'>> {
   due: Day | null;
   reference: string | null;
@@ -95,7 +101,8 @@ interface StoredBill extends Required<Omit<Bill, 'lines' | 'amount' | 'taxes' | 
   typedTaxes: Record<string, Decimal>;
   lines: StoredBillLine[];
   lastLine: number;
-  accepted: boolean;
+  /** The differences that *Accept difference* was given for (rule 71), or `null` when nobody pressed it since the draft was saved. */
+  accepted: Difference[] | null;
   status: 'draft' | 'posted' | 'reversed' | 'reversal';
   reverses: string | null;
   /** From here on written by posting. */
@@ -225,6 +232,14 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
   const perUnitOf = (item: string, unit: string) => (unit === itemOf(item).unit ? ONE : itemOf(item).units.get(unit) ?? null);
   /** How much the unit of an order line holds. A line that was never confirmed has only what its unit holds now. */
   const holdsOn = ({ item, unit, perUnit }: { item: string; unit: string; perUnit: bigint | null }) => perUnit ?? perUnitOf(item, unit)!;
+  /**
+   * What so much of an order line comes to, in the base unit. All of it comes to the amount of the line: 3 rolls are 3 times their price, also
+   * where what they hold was rounded.
+   */
+  const amountOfPart = (line: ReturnType<typeof agreedOn>, base: bigint, currency: string) => {
+    if (line.price === null) return null;
+    return base > 0n && base === line.ordered ? trade.amountOf(line, currency)! : divide(base * line.price * (HUNDRED - line.discount), holdsOn(line) * HUNDRED, cent(currency));
+  };
   /** Rule 51: the order's price for the unit of the bill line. */
   const priceFrom = (goods: Goods, unit: string, { side, partner, currency }: Pick<StoredBill, 'side' | 'partner' | 'currency'>) => {
     const item = itemOn(goods);
@@ -243,6 +258,12 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
     if (line.price === null || perUnit === null) return null;
     const ofOrder = holdsOn(line);
     return unit === line.unit && perUnit === ofOrder ? line.price : divide(line.price * perUnit, ofOrder);
+  };
+  /** What so much of a plain line comes to, in the unit and at the price that *Bill* gives it, and nothing without a price. */
+  const amountOfPlain = (goods: Goods, base: bigint, { partner, currency }: Pick<StoredBill, 'partner' | 'currency'>) => {
+    if (base <= 0n) return 0n;
+    const { quantity, unit } = written(goods, base);
+    return trade.amountOf({ quantity: String(quantity), price: priceFrom(goods, unit!, { side: 'sales', partner, currency }), discount: 0n }, currency) ?? 0n;
   };
   const discountFrom = (goods: Goods) => ('order' in goods ? agreedOn(goods).discount : 0n);
   /** *Settled outside* can name an order from before the tax: its line gets the rate that a new line would get. */
@@ -282,11 +303,17 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
     const terms = given.terms !== undefined ? given.terms : before?.partner === partner ? before.terms : usualTerms ?? null;
     const isAsBefore = before !== undefined && before.date === date && before.terms === terms;
     const due = kind === 'credit' || kind === 'settled outside' ? null
+      : kind === 'opening' && amountIn(currency, given.amount!, 60) <= 0n ? null
       : given.due ?? (kind === 'opening' ? before?.due ?? null : isAsBefore ? before.due : dueBy(date, terms));
     if (kind === 'bill' && due! < date) refuse(54, `${due} is before the bill date ${date}`);
     if (!data.exchangeOn(currency, date)) refuse(55, `There is no exchange rate for ${currency} on ${date}`);
     if ((kind === 'opening') !== (given.amount !== undefined) || (kind === 'opening' && given.lines?.length)) throw new Error('An opening balance has an amount and no lines, and nothing else has');
 
+    /** The amount of a line is worked out from it, so what does not come out is refused at once (rule 51). Post refuses a unit that was lost since. */
+    const checkComesOut = (item: string, unit: string, quantity: string) => {
+      const isAboveZero = quantity !== '0' && !quantity.startsWith('-');
+      if (isAboveZero && (unit === itemOf(item).unit || itemOf(item).units.has(unit))) convert({ item, quantity, unit });
+    };
     const head = { side, partner, currency, date };
     const { lines: numbered, lastLine } = stock.numbered(given.lines ?? [], before);
     const lines = numbered.map((line): StoredBillLine => {
@@ -298,10 +325,10 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
         const wanted = line.credits;
         const bill = billOf(wanted.bill);
         const credited = known(bill.posted.find((one) => one.line === wanted.line), `line ${wanted.line} of ${wanted.bill}`);
-        if (quantity === null && line.amount === undefined) throw new Error('A line of a credit has a quantity or an amount');
         if (side === 'sales' && quantity !== null && line.amount !== undefined) refuse(57, 'The amount follows from the quantity');
-        const unit = quantity === null || credited.item === null ? null : line.unit ?? itemOf(credited.item).unit;
+        const unit = quantity === null || credited.item === null ? null : line.unit ?? credited.unit!;
         if (unit !== null) stock.checkUnits([{ line: line.line, item: credited.item!, unit }], old?.unit ? [{ line: old.line, item: old.item!, unit: old.unit }] : []);
+        if (unit !== null) checkComesOut(credited.item!, unit, quantity!);
         return { ...common, goods: credited.goods, category: credited.category, credits: { ...wanted }, item: credited.item, quantity, unit, price: null, discount: 0n, taxRate: credited.taxRate };
       }
       if ((line.goods === undefined) === (line.category === undefined)) throw new Error('A line names goods or a category');
@@ -326,8 +353,10 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
       const item = itemOn(goods);
       if (quantity === null) throw new Error('A goods line has a quantity');
       if (quantity.startsWith('-')) refuse(51, 'The quantity of a goods line is not below zero');
-      const unit = line.unit ?? itemOf(item).unit;
+      // As on a delivery that is entered by hand: from the line that it names (stage 2).
+      const unit = line.unit ?? ('order' in goods ? agreedOn(goods).unit : postedOf(goods).unit!);
       stock.checkUnits([{ line: line.line, item, unit }], old?.item ? [{ line: old.line, item: old.item, unit: old.unit! }] : []);
+      checkComesOut(item, unit, quantity);
       const isKept = isSame(old?.goods ?? null, goods);
       const byOrder = side === 'sales' && 'order' in goods;
       if (byOrder && (price !== undefined || discount !== undefined || (line.taxRate !== undefined && !isBeforeTax(goods)))) refuse(51, 'Price, discount and tax rate are those of the order');
@@ -347,7 +376,7 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
       paper: given.paper === undefined ? null : String(given.paper),
       opening: given.amount === undefined ? 0n : amountIn(currency, given.amount, 60),
       typedTaxes: { ...given.taxes },
-      accepted: false, status: 'draft', reverses: null, posted: [], taxes: [], net: 0n, total: 0n, company: 0n, exchange: null, turn: 0,
+      accepted: null, status: 'draft', reverses: null, posted: [], taxes: [], net: 0n, total: 0n, company: 0n, exchange: null, turn: 0,
     });
   };
 
@@ -360,7 +389,7 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
   const taxed = (lines: { amount: bigint; taxRate: string | null; tax?: bigint }[], currency: string, typed: Record<string, Decimal> = {}) => {
     const rates = [...new Set(lines.flatMap(({ taxRate }) => (taxRate === null ? [] : [taxRate])))];
     const shares = lines.map(() => 0n);
-    const beyond: string[] = [];
+    const beyond: Difference[] = [];
     const taxes = rates.map((rate): BillTax => {
       const mine = lines.flatMap((line, index) => (line.taxRate === rate ? [index] : []));
       const amounts = mine.map((index) => lines[index].amount);
@@ -371,7 +400,7 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
       const tax = typed[rate] === undefined ? worked : amountIn(currency, typed[rate], 69);
       const off = size(tax - worked);
       // Rule 69: up to five of the smallest units or 1 percent, whichever is more.
-      if (off > 5n * cent(currency) && off * 100n > size(worked)) beyond.push(`the tax of ${rate}`);
+      if (off > 5n * cent(currency) && off * 100n > size(worked)) beyond.push({ what: `the tax of ${rate}`, over: [off, 1n] });
       if (tax === worked) {
         mine.forEach((index, at) => (shares[index] = taken[at]));
         shareTax(onOwn, own.map((index) => lines[index].amount), rate, currency).forEach((part, index) => (shares[own[index]] = part));
@@ -426,10 +455,16 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
   /** A line as it is posted. `tax` is there where it is taken from the line of a bill. */
   type Worked = StoredBillLine & Pick<PostedBillLine, 'base' | 'perUnit' | 'amount'> & { tax?: bigint };
 
+  /** Rule 69: an amount that is typed over by more than five of the smallest units, or where there is no price to compare it with. */
+  const typedOver = ({ line, typed }: StoredBillLine, amount: bigint, worked: bigint | null, currency: string): Difference[] => {
+    const over = size(amount - (worked ?? 0n));
+    return typed !== null && (worked === null || over > 5n * cent(currency)) ? [{ what: `the amount of line ${line}`, over: [over, 1n] }] : [];
+  };
+
   /** The lines of a bill or of *settled outside* as they are posted, and what needs *Accept difference* (rule 71). */
   const workOutBill = (bill: StoredBill) => {
     const { kind, side, currency, partner, date } = bill;
-    const differs: string[] = [];
+    const differs: Difference[] = [];
     const asked = new Map<string, { goods: Goods; base: bigint; line: number }>();
     const lines = bill.lines.map((line): Worked => {
       if (line.price === null && line.typed === null) refuse(27, `Line ${line.line} has no price`);
@@ -437,7 +472,7 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
       const amount = line.typed === null ? worked! : amountIn(currency, line.typed, 69);
       if (line.goods === null) {
         if (parseDecimal(line.quantity!) === 0n) refuse(1, `Line ${line.line} has no quantity`);
-        if (line.typed !== null && size(amount - worked!) > 5n * cent(currency)) differs.push(`the amount of line ${line.line}`);
+        differs.push(...typedOver(line, amount, worked, currency));
         return { ...line, base: 0n, perUnit: null, amount };
       }
       const { goods, unit } = line;
@@ -451,13 +486,15 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
         if (isOld || (!isBeforeTax(goods) && line.taxRate !== agreedOn(goods).taxRate)) refuse(52, `Line ${line.line} has an old price, discount or tax rate: delete it and press Bill again`, { billLine: line.line });
       }
       if (side === 'purchase' && kind === 'bill') {
-        if (line.typed !== null && (worked === null || size(amount - worked) > 5n * cent(currency))) differs.push(`the amount of line ${line.line}`);
+        differs.push(...typedOver(line, amount, worked, currency));
         // After discount and per base unit, without rounding. For a plain line the price that *Bill* gives it stands for the order's.
         const expected = 'order' in goods ? { ...agreedOn(goods), holds: holdsOn(agreedOn(goods)) }
           : { price: priceFrom(goods, unit!, { side, partner, currency }), discount: 0n, holds: perUnit };
-        const isDearer = line.price === null || expected.price === null ||
-          line.price * (HUNDRED - line.discount) * expected.holds > expected.price * (HUNDRED - expected.discount) * perUnit;
-        if (isDearer) differs.push(`the price of line ${line.line}`);
+        if (line.price === null || expected.price === null) differs.push({ what: `line ${line.line} without a price`, over: [0n, 1n] });
+        else {
+          const over = line.price * (HUNDRED - line.discount) * expected.holds - expected.price * (HUNDRED - expected.discount) * perUnit;
+          if (over > 0n) differs.push({ what: `the price of line ${line.line}`, over: [over, perUnit * expected.holds] });
+        }
       }
       return { ...line, base, perUnit, amount };
     });
@@ -471,15 +508,18 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
           const toBill = formatDecimal(notBelowZero(most));
           refuse(52, `${formatDecimal(base)} asked of ${say(goods)}, ${toBill} to bill`, { billLine: line, asked: formatDecimal(base), toBill, day: days.find((day) => base > leftOn(day)) });
         }
-      } else if ('order' in goods ? !fitsOrder(goods, already + base) : already + base > net(goods)) differs.push(`the quantity of line ${line}`);
+      } else {
+        const over = already + base - ('order' in goods ? mostOn(goods) : net(goods));
+        if (over > 0n) differs.push({ what: `the quantity of line ${line}`, over: [over, 1n] });
+      }
     }
     return { lines, differs };
   };
-  /** Rule 35, for what is billed instead of received. */
-  const fitsOrder = (goods: Extract<Goods, { order: string }>, base: bigint) => {
+  /** Rule 35, for what is billed instead of received: the most that the order allows. */
+  const mostOn = (goods: Extract<Goods, { order: string }>) => {
     const item = itemOf(itemOn(goods));
     const step = stock.stepOf(item);
-    return base <= (lineOf(goods).ordered * (HUNDRED + parseDecimal(item.mayExceed ?? 0)!)) / HUNDRED / step * step;
+    return (lineOf(goods).ordered * (HUNDRED + parseDecimal(item.mayExceed ?? 0)!)) / HUNDRED / step * step;
   };
 
   /** Rule 57: what a credit takes of the tax that is left on a bill line, over what is left of its amount. */
@@ -489,13 +529,16 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
   /** Rules 57, 58 and 72. */
   const workOutCredit = (credit: StoredBill) => {
     const { side, currency, partner, date } = credit;
-    const differs: string[] = [];
+    const differs: Difference[] = [];
     const named = new Map<string, { bill: StoredBill; line: PostedBillLine; amount: bigint; base: bigint; tax: bigint }>();
     const back = new Map<string, { goods: Goods; base: bigint }>();
     const lines = credit.lines.map((line): Worked => {
       if (line.credits === null) {
-        if (line.price === null) refuse(27, `Line ${line.line} has no price`);
-        const amount = trade.amountOf({ quantity: line.quantity!, price: line.price, discount: line.discount }, currency)!;
+        if (line.price === null && line.typed === null) refuse(27, `Line ${line.line} has no price`);
+        const worked = trade.amountOf({ quantity: line.quantity!, price: line.price, discount: line.discount }, currency);
+        // A supplier's paper is matched as that of a bill (rules 69 and 71).
+        const amount = line.typed === null ? worked! : amountIn(currency, line.typed, 69);
+        differs.push(...typedOver(line, amount, worked, currency));
         if (amount <= 0n) refuse(56, 'The amounts on a credit are above zero');
         return { ...line, base: 0n, perUnit: null, amount };
       }
@@ -513,7 +556,7 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
       const left = { amount: now.amount - sofar.amount, base: now.base - sofar.base, tax: now.tax - sofar.tax };
       let [amount, base] = [0n, 0n];
       if (line.quantity === null) {
-        amount = amountIn(currency, line.typed!, 57);
+        amount = amountIn(currency, line.typed ?? refuse(57, `Line ${line.line} has no amount`), 57);
         if (amount <= 0n) refuse(56, 'The amounts on a credit are above zero');
       } else {
         if (billLine.goods === null) refuse(57, `Line ${billLine.line} of ${bill.id} has no goods to give back`);
@@ -588,8 +631,10 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
       if (!bill.number) refuse(69, "The supplier's number is missing");
       if (isTaken(bill)) refuse(69, `${partner} has a ${kind} ${bill.number} already`);
       if (bill.paper === null || parseDecimal(bill.paper) !== total) refuse(69, `The paper says ${bill.paper ?? 'nothing'}, the bill comes to ${formatDecimal(total)}`);
-      const all = [...differs, ...beyond];
-      if (all.length > 0 && !bill.accepted) refuse(71, `Somebody has to accept ${all.join(', ')}`);
+      // An acceptance holds for what is as big as it was then, or smaller.
+      const holds = ({ what, over }: Difference) => bill.accepted?.some((one) => one.what === what && over[0] * one.over[1] <= one.over[0] * over[1]);
+      const open = [...differs, ...beyond].filter((one) => !holds(one));
+      if (open.length > 0) refuse(71, `Somebody has to accept ${open.map(({ what }) => what).join(', ')}`);
     }
     for (const { rate } of taxes) set(data.taxRateOf(rate), { used: true });
     finish(bill, {
@@ -602,6 +647,16 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
     for (const named of new Set(lines.flatMap(({ credits: of }) => (of ? [of.bill] : [])))) {
       const most = sum(lines.map((line, index) => (line.credits?.bill === named ? line.amount + shares[index] : 0n)));
       if (money.books.items.has(named)) money.match(named, id, { most });
+    }
+  };
+  /** What a draft differs in as it stands now (rule 71). One that cannot be posted anyway shows nothing yet. */
+  const differencesOf = (bill: StoredBill): Difference[] => {
+    try {
+      const { lines, differs } = bill.kind === 'credit' ? workOutCredit(bill) : workOutBill(bill);
+      return [...differs, ...taxed(lines, bill.currency, bill.typedTaxes).beyond];
+    } catch (error) {
+      if (!(error instanceof Refusal)) throw error;
+      return [];
     }
   };
   /** Rules 55 and 56. */
@@ -658,6 +713,8 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
     const until = naming.find((one) => one.status === 'reversal' && one.date > date);
     if (until) refuse(59, `${until.reverses} held until ${until.date}`, { day: until.date });
     if (bill.posted.some(({ line }) => stock.costs.names(id, line, date))) refuse(76, `A cost entry names a line of ${id}`);
+    const taken = bill.posted.find(({ credits: of }) => of && stock.costs.names(of.bill, of.line, date));
+    if (taken) refuse(76, `A cost entry names line ${taken.credits!.line} of ${taken.credits!.bill}`);
     if (bill.side === 'sales' && bill.kind === 'credit') checkBilledAgain(bill, date);
     // The company amounts are the opposite of the original's. Until the platform can take over a rate, some day has to have it.
     if (!data.isKept(bill.currency, bill.exchange!)) {
@@ -679,9 +736,10 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
       { item: posted.item, unit: posted.unit!, quantity: String(posted.quantity), perUnit: parseDecimal(posted.baseUnitsPerUnit), ordered: parseDecimal(posted.baseQuantity)! }, quantity,
     );
   };
-  /** Orders and movements stand for all their lines. In order of document number, as the app writes them: PO, SM, SO. */
+  /** Orders, movements and receipts stand for all their lines. In order of document number, as the app writes them: PO, SM, SO. */
   const goodsOf = (what: (string | Goods)[], side: Side): Goods[] => {
     const all = what.flatMap((one): Goods[] => {
+      if (typeof one === 'string' && trade.documents.has(one)) return trade.documents.get(one)!.lines.map(({ order, orderLine }) => ({ order, line: orderLine }));
       if (typeof one !== 'string') return [one];
       if (trade.orders.has(one)) return orderOf(one).lines.map(({ line }) => ({ order: one, line }));
       return known(movements.get(one), `${one} to bill`).lines.map(({ line }) => ({ movement: one, line }));
@@ -706,6 +764,31 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
       lines.some(({ order, orderLine, line }) => order === goods.order && orderLine === goods.line && stock.quality.openFor(id, line).length > 0));
   };
 
+  /** Rule 69: which of the ticked receipts count, and what they brought and still keep of the lines of orders that are not ticked themselves. */
+  const receiptsOf = (what: (string | Goods)[], side: Side) => {
+    const isReceipt = (one: string | Goods): one is string => typeof one === 'string' && trade.documents.has(one);
+    const passedOver: string[] = [];
+    const counts: (string | Goods)[] = [];
+    for (const one of new Set(what)) {
+      const document = isReceipt(one) ? trade.documents.get(one)! : undefined;
+      if (document && (side !== 'purchase' || document.side !== side)) throw new Error(`${one} is not a receipt`);
+      const movement = side === 'purchase' && typeof one === 'string' ? movements.get(one) : undefined;
+      if (document ? document.kind !== 'receipt' || document.status !== 'posted' : movement?.status === 'reversed') passedOver.push(one as string);
+      else counts.push(one);
+    }
+    const whole = new Set(goodsOf(counts.filter((one) => !isReceipt(one)), side).map(nameOf));
+    const kept = new Map<string, bigint>();
+    for (const id of counts.filter(isReceipt)) {
+      const back = [...trade.documents.values()].filter((one) => one.of === id && one.status === 'posted').flatMap(({ posted }) => posted);
+      for (const { order, orderLine, line, base } of trade.documents.get(id)!.posted) {
+        const name = nameOf({ order, line: orderLine });
+        const keeps = base - sum(back.filter(({ returns }) => returns === line).map((one) => one.base));
+        if (!whole.has(name)) kept.set(name, (kept.get(name) ?? 0n) + keeps);
+      }
+    }
+    return { counts, kept, passedOver };
+  };
+
   /** Rule 51, and *Settled Outside* beside it. The drafts are named `as-1`, `as-2` and so on. */
   const proposeBill = (side: Side, what: (string | Goods)[], as: string, by: PermissionSet[], kind: 'bill' | 'settled outside' = 'bill') => {
     allow(by, kind === 'bill' ? WRITE[side] : 'post an opening or settled outside');
@@ -715,7 +798,8 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
     const notSettled: Goods[] = [];
     /** `terms`: those of the orders on it, or of the partner where an order has none. */
     const made: { partner: string; currency: string; terms: Set<string | null>; lines: BillLine[] }[] = [];
-    for (const goods of goodsOf(what, side)) {
+    const receipts = receiptsOf(what, side);
+    for (const goods of goodsOf(receipts.counts, side)) {
       if ('order' in goods) {
         const order = orderOf(goods.order);
         if (order.kind !== side) throw new Error(`${goods.order} is not on the ${side} side`);
@@ -729,7 +813,7 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
       if (partner === undefined) continue;
       if (!('order' in goods) && movementLine(goods).movement.status !== 'posted') continue;
       const { all, holding } = heldBy(['bill', 'settled outside'], goods);
-      const quantity = toBill(goods) - all;
+      const quantity = smaller(toBill(goods) - all, receipts.kept.get(nameOf(goods)) ?? toBill(goods));
       if (all > 0n) for (const { id } of holding) drafts.add(id);
       if (quantity <= 0n) continue;
       const currency = 'order' in goods ? orderOf(goods.order).currency : partnerOf(side, partner).currency ?? homeCurrency;
@@ -739,7 +823,7 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
       const splits = side === 'sales' && kind === 'bill';
       let draft = made.filter((one) => one.partner === partner && one.currency === currency && (!splits || one.terms.has(terms))).at(-1);
       if (!draft || draft.lines.length === MAX_LINES) made.push((draft = { partner, currency, terms: new Set(), lines: [] }));
-      if (splits || 'order' in goods) draft.terms.add(terms);
+      draft.terms.add(terms);
       draft.lines.push({ goods, ...written(goods, quantity) });
       if (side === 'purchase' && isNotSettled(goods)) notSettled.push(goods);
     }
@@ -750,7 +834,7 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
     });
     return {
       made: ids, ...(drafts.size > 0 ? { drafts: [...drafts] } : {}), ...(passedOver.length > 0 ? { passedOver } : {}),
-      ...(notSettled.length > 0 ? { notSettled } : {}),
+      ...(receipts.passedOver.length > 0 ? { receiptsPassedOver: receipts.passedOver } : {}), ...(notSettled.length > 0 ? { notSettled } : {}),
     };
   };
 
@@ -758,24 +842,31 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
   const billLinesOf = (goods: Goods) => allBills().filter((bill) => bill.status === 'posted' && bill.kind !== 'credit').sort((a, b) => b.turn - a.turn)
     .flatMap((bill) => bill.posted.filter((line) => isSame(line.goods, goods)).reverse().map((line) => ({ bill, line })));
 
-  /** Rule 58: *Credit* on ticked orders, newest bill line first. */
-  const proposeCredit = (orders: string[], as: string, by: PermissionSet[]) => {
-    const side = orderOf(orders[0]).kind;
+  /** Rule 58: *Credit* on ticked orders, newest bill line first, or on one posted bill, for its goods alone. */
+  const proposeCredit = (orders: string[] | StoredBill, as: string, by: PermissionSet[]) => {
+    const ofBill = Array.isArray(orders) ? undefined : orders;
+    const side = Array.isArray(orders) ? orderOf(orders[0]).kind : orders.side;
     allow(by, WRITE[side]);
+    if (ofBill) checkCredited(ofBill);
+    // Goods sold without an order are credited price only.
+    const all = Array.isArray(orders) ? goodsOf(orders, side) : goodsOf(orders.posted.flatMap(({ goods }) => (goods && (side === 'purchase' || 'order' in goods) ? [goods] : [])), side);
     const passedOver: { order: string; line: number }[] = [];
     const deductions = new Set<string>();
+    const drafts = new Set<string>();
     const made = new Map<string, { partner: string; currency: string; lines: BillLine[] }>();
-    for (const goods of goodsOf(orders, side)) {
-      const { partner, currency, status } = orderOf((goods as { order: string }).order);
-      if (status !== 'confirmed' && status !== 'closed') {
-        passedOver.push(goods as { order: string; line: number });
+    for (const goods of all) {
+      if ('order' in goods && !['confirmed', 'closed'].includes(orderOf(goods.order).status)) {
+        passedOver.push(goods);
         continue;
       }
-      const { all, holding } = heldBy(['credit'], goods);
-      let wanted = toCredit(goods) - all;
+      const { all: held, holding } = heldBy(['credit'], goods);
+      for (const { id } of holding) drafts.add(id);
+      let wanted = toCredit(goods) - held;
       for (const { bill, line } of billLinesOf(goods)) {
-        const held = sum(holding.filter(({ credits }) => credits?.bill === bill.id && credits.line === line.line).map(({ base }) => base));
-        const quantity = smaller(wanted, leftOf(bill, line).base - held);
+        if (ofBill && bill.id !== ofBill.id) continue;
+        const { partner, currency } = bill;
+        const ofLine = sum(holding.filter(({ credits }) => credits?.bill === bill.id && credits.line === line.line).map(({ base }) => base));
+        const quantity = smaller(wanted, leftOf(bill, line).base - ofLine);
         if (quantity <= 0n) continue;
         wanted -= quantity;
         if (bill.posted.some(({ amount }) => amount < 0n)) deductions.add(bill.id);
@@ -792,7 +883,59 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
       saveBill({ id, side, kind: 'credit', partner, currency, lines }, by);
       return id;
     });
-    return { made: ids, ...(passedOver.length > 0 ? { passedOver } : {}), ...(deductions.size > 0 ? { deductions: [...deductions] } : {}) };
+    return { made: ids, ...(drafts.size > 0 ? { drafts: [...drafts] } : {}), ...(passedOver.length > 0 ? { passedOver } : {}), ...(deductions.size > 0 ? { deductions: [...deductions] } : {}) };
+  };
+
+  const checkCredited = ({ id, status, kind }: StoredBill) => {
+    if (status !== 'posted' || kind === 'credit' || kind === 'opening') refuse(57, `${id} is ${status === 'posted' ? `of the kind ${kind}` : status}`);
+  };
+  /** Rule 58: *Credit* with *Price Only*: every line of a posted bill that has something left. The amounts are entered on the draft. */
+  const proposePriceOnly = (bill: StoredBill, as: string, by: PermissionSet[]) => {
+    const { id, side, partner, currency, posted } = bill;
+    allow(by, WRITE[side]);
+    checkCredited(bill);
+    const lines = posted.filter((line) => leftOf(bill, line).amount > 0n).map(({ line }) => ({ credits: { bill: id, line } }));
+    if (lines.length === 0) return { made: [] };
+    saveBill({ id: `${as}-1`, side, kind: 'credit', partner, currency, lines }, by);
+    return { made: [`${as}-1`] };
+  };
+
+  /** Rule 70: what of a bill has not come. What the receipts keep is laid on the bills posted first, each less what was credited on it (rule 74). */
+  const notHereOf = (id: string) => {
+    const missing = new Map<string, bigint>();
+    for (const goods of new Map(billOf(id).posted.flatMap(({ goods }) => (goods && !isService(itemOn(goods)) ? [[nameOf(goods), goods] as const] : []))).values()) {
+      let came = net(goods);
+      const inTurn = allBills().filter((one) => one.status === 'posted' && one.kind !== 'credit').sort((a, b) => a.turn - b.turn);
+      for (const { bill, line } of inTurn.flatMap((bill) => bill.posted.filter((line) => isSame(line.goods, goods)).map((line) => ({ bill, line })))) {
+        const { base } = leftOf(bill, line);
+        const here = smaller(came, base);
+        came -= here;
+        if (bill.id === id && base > here) missing.set(itemOn(goods), (missing.get(itemOn(goods)) ?? 0n) + base - here);
+      }
+    }
+    return [...missing].map(([item, quantity]) => ({ bill: id, item, quantity: formatDecimal(quantity) }));
+  };
+  /** *Pay* on ticked payables: a draft for each supplier and currency that pays all that is open, less what is ticked below zero. */
+  const proposePayment = (ticked: string[], as: string, account: string, by: PermissionSet[]) => {
+    allow(by, 'write a payment');
+    const made = new Map<string, { partner: string; currency: string; items: string[] }>();
+    for (const id of new Set(ticked)) {
+      const { side, partner, currency } = money.itemOf(id);
+      if (side !== 'purchase') throw new Error(`${id} is not a payable`);
+      if (money.open(id) === 0n) continue;
+      const draft = made.get(keyOf(partner, currency)) ?? { partner, currency, items: [] };
+      draft.items.push(id);
+      made.set(keyOf(partner, currency), draft);
+    }
+    const drafts = [...made.values()].filter(({ items }) => sum(items.map((id) => money.open(id))) > 0n);
+    const ids = drafts.map(({ partner, currency, items }, index) => {
+      const id = `${as}-${index + 1}`;
+      const lines = items.map((item) => ({ item, amount: formatDecimal(size(money.open(item))) }));
+      money.savePayment({ id, kind: 'paid', partner, currency, account, amount: formatDecimal(sum(items.map((item) => money.open(item)))), lines }, by);
+      return id;
+    });
+    const notHere = drafts.flatMap(({ items }) => items).filter((id) => books.bills.has(id)).flatMap(notHereOf);
+    return { made: ids, ...(notHere.length > 0 ? { notHere } : {}) };
   };
 
   // ---- Orders and credit ----
@@ -801,10 +944,7 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
   const worth = ({ lines, currency }: StoredOrder, base?: (line: StoredOrder['lines'][number]) => bigint) => {
     const amounts = lines.map((one) => {
       const line = base === undefined ? one : trade.asConfirmed(one);
-      const { price, discount, taxRate } = line;
-      const exact = base === undefined ? trade.amountOf(line, currency)
-        : price === null ? null : divide(base(line) * price * (HUNDRED - discount), holdsOn(line) * HUNDRED, cent(currency));
-      return { amount: exact ?? 0n, taxRate };
+      return { amount: (base === undefined ? trade.amountOf(line, currency) : amountOfPart(line, base(line), currency)) ?? 0n, taxRate: line.taxRate };
     });
     const { taxes, total } = taxed(amounts, currency);
     return { tax: sum(taxes.map(({ tax }) => tax)), total };
@@ -837,11 +977,11 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
     const currency = partnerOf('sales', customer).currency ?? homeCurrency;
     for (const { id, partner, reason, status, lines } of movements.values()) {
       if (partner !== customer || reason !== 'sale' || status !== 'posted') continue;
-      for (const { line } of lines) {
+      // Taxed together, as an order is.
+      add(currency, taxed(lines.map(({ line }) => {
         const goods = { movement: id, line };
-        const price = priceFrom(goods, itemOf(itemOn(goods)).unit, { side: 'sales', partner: customer, currency }) ?? 0n;
-        add(currency, taxed([{ amount: divide(toBill(goods) * price, ONE, cent(currency)), taxRate: taxRateFrom(goods, 'sales', customer) }], currency).total);
-      }
+        return { amount: amountOfPlain(goods, toBill(goods), { partner: customer, currency }), taxRate: taxRateFrom(goods, 'sales', customer) };
+      }), currency).total);
     }
     return sum([...sums].map(([of, amount]) => {
       if (amount === 0n) return 0n;
@@ -890,6 +1030,7 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
   /** What a draft comes to as it stands, as far as that can be said. */
   const comesTo = (bill: StoredBill) => {
     const { currency } = bill;
+    if (bill.kind === 'opening') return bill.opening;
     const lefts = new Map<string, ReturnType<typeof leftOf>>();
     const lines = bill.lines.flatMap(({ credits: of, item, quantity, unit, price, discount, typed, taxRate }) => {
       const typedAmount = typed === null ? null : parseDecimal(typed);
@@ -921,7 +1062,7 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
       if (status !== 'draft') refuse(8, `${id} is already ${status}`);
       books.bills.delete(id);
     }),
-    /** Rule 51, on orders, stock movements or single lines of them. */
+    /** Rule 51, on orders, stock movements or single lines of them, and on the purchase side also on receipts (rule 69). */
     bill: (side: Side, what: (string | Goods)[], as: string, by = ADMINISTRATOR) => act(() => proposeBill(side, what, as, by)),
     /** *Settled Outside*, on the same (*Upgrading*). */
     settleOutside: (side: Side, what: (string | Goods)[], as: string, by = ADMINISTRATOR) => act(() => proposeBill(side, what, as, by, 'settled outside')),
@@ -932,21 +1073,34 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
     importOpening: (rows: Omit<Bill, 'id' | 'lines'>[], as: string, by = ADMINISTRATOR) => rows.map((row, index) => act(() => {
       const { side, partner, kind } = row;
       if (kind !== 'opening') refuse(60, `Only opening balances are imported, not a ${kind}`);
-      const former = (side === 'purchase' ? row.number : row.reference)?.trim().toUpperCase();
+      const formerOf = (one: typeof row) => (one.side === 'purchase' ? one.number : one.reference)?.trim().toUpperCase();
+      const former = formerOf(row);
       if (!former) refuse(60, 'The number that it had before is missing');
-      const draft = allBills().find((one) => one.status === 'draft' && one.kind === 'opening' && one.side === side && one.partner === partner && formerNumber(one) === former);
-      const id = draft?.id ?? `${as}-${index + 1}`;
+      if (!row.date) refuse(60, `${former} has no date`);
+      const drafts = allBills().filter((one) => one.status === 'draft' && one.side === side && one.partner === partner && formerNumber(one) === former);
+      if (rows.some((one) => one !== row && one.side === side && one.partner === partner && formerOf(one) === former)) refuse(60, `${former} is in another row too`);
+      const ours = drafts.filter((one) => one.kind === 'opening');
+      if (ours.length > 1) refuse(60, `${ours.map((one) => one.id).join(' and ')} have the number ${former}`);
+      // The reference of an ordinary bill to a customer is often the number of the customer's own order.
+      const other = side === 'purchase' ? drafts.find((one) => one.kind !== 'opening') : undefined;
+      if (other) refuse(60, `${other.id} is a draft with the number ${former}, and no opening balance`);
+      const id = ours[0]?.id ?? `${as}-${index + 1}`;
       saveBill({ ...row, id }, by);
       return { made: [id] };
     })),
     /** Rule 58, on orders of one side. */
     credit: (orders: string[], as: string, by = ADMINISTRATOR) => act(() => proposeCredit(orders, as, by)),
-    /** Rule 71. It is gone when the draft is saved again. */
+    /** The same on a posted bill, for its goods, or *price only* for all its lines, without an amount. */
+    creditBill: (id: string, as: string, { priceOnly = false, by = ADMINISTRATOR }: { priceOnly?: boolean; by?: PermissionSet[] } = {}) =>
+      act(() => (priceOnly ? proposePriceOnly : proposeCredit)(billOf(id), as, by)),
+    /** *Pay* on open items of suppliers. `notHere`: the bills whose goods are not all here (rule 70). */
+    pay: (items: string[], as: string, { account, by = ADMINISTRATOR }: { account: string; by?: PermissionSet[] }) => act(() => proposePayment(items, as, account, by)),
+    /** Rule 71, for the differences there are now. It is gone when the draft is saved again. */
     acceptDifference: (id: string, by = ADMINISTRATOR) => act(() => {
       allow(by, 'accept a difference');
       const bill = billOf(id);
       if (bill.status !== 'draft') refuse(8, `${id} is already ${bill.status}`);
-      set(bill, { accepted: true });
+      set(bill, { accepted: differencesOf(bill) });
     }),
     /** Rule 54, on a posted bill. */
     changeDue: (id: string, due: Day, by = ADMINISTRATOR) => act(() => {
@@ -976,9 +1130,9 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
      */
     showBill: (id: string) => {
       const sign = billOf(id).status === 'reversal' ? -1n : 1n;
-      const { lines, posted, lastLine: _, typedTaxes: _typed, exchange, opening: _opening, net: before, total, company, taxes, turn: _turn, ...head } = billOf(id);
+      const { lines, posted, lastLine: _, typedTaxes: _typed, exchange, accepted, opening: _opening, net: before, total, company, taxes, turn: _turn, ...head } = billOf(id);
       return {
-        ...head, net: formatDecimal(sign * before), total: formatDecimal(head.status === 'draft' ? comesTo(billOf(id)) : sign * total), company: formatDecimal(sign * company),
+        ...head, accepted: accepted !== null, net: formatDecimal(sign * before), total: formatDecimal(head.status === 'draft' ? comesTo(billOf(id)) : sign * total), company: formatDecimal(sign * company),
         /** The rate that it was posted with, exactly and as it was entered. */
         exchange: exchange === null ? null : `${exchange.digits}/${exchange.scale}`,
         rate: exchange === null ? null : String(exchange.buys),
@@ -1020,5 +1174,5 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
         ...(goods === null || quantity === null ? {} : { quantity: base }),
       })),
     }));
-  return { calls, inside: { books, billOf, allBills, net, billed, billedThrough, priceFrom, holdsOn, agreedOn, itemOn, partnerOn, billFigures } };
+  return { calls, inside: { books, billOf, allBills, net, billed, billedThrough, amountOfPart, amountOfPlain, agreedOn, itemOn, partnerOn, billFigures } };
 }

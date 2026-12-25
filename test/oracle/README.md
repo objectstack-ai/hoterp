@@ -149,7 +149,9 @@ Without them the model answers as before. `story({ …, trade: true, money: true
 payments, matches, write-offs, credit limits, closings of the accounts and exports, on both sides; `money` takes switches too
 (`MONEY_KINDS`), and the switches in `kinds` hold for these steps as well. `MoneyStep` lists the steps.
 
-`money-holds.ts` looks at `MoneyBooks`, which `moneyBooksOf(model)` fills in from the model and a test of the app from its database:
+`money-holds.ts` looks at `MoneyBooks`, which `moneyBooksOf(model)` fills in from the model and a test of the app from its database.
+Give `reference` and `company` of every bill: where they are left out, nothing is said of a number that an *opening* document has twice, or of a
+reversal that is worth something else in company currency.
 
 ```ts
 expect(brokenMoney(books)).toEqual([]);                          // after every step
@@ -162,7 +164,14 @@ expect(writtenIntoClosed(before, books, closedThrough)).toEqual([]);  // `closed
   `<reversal>/<order>`.
 - The drafts of Bill and Credit are known as `<as>-1`, `<as>-2` and so on: match them with the app's by party and currency.
 - A draft of *Credit* is in the unit of the line of the bill where the quantity comes out there, as rule 36 has it for an order line, else in
-  the base unit.
+  the base unit. The answer names the `drafts` that hold some of the goods already, as that of *Bill* does.
+- A quantity that does not come out in the decimals of the item is refused when the draft is saved (rule 51), on goods lines and on credits. On
+  every other document only Post refuses it. A story does it now and then.
+- **What no story does yet, because the app has it later:** *Bill* on ticked receipts, whose ids go into `what` (`receiptsPassedOver` names those that
+  are reversed or a return); *Credit* on a posted bill, `creditBill(bill, as, { priceOnly })`; and *Pay*, `pay(items, as, { account })`, whose `notHere`
+  names the bills whose goods are not all here. Of an item below zero that is ticked, *Pay* takes off what is open.
+- `settleOutside(side, what, as)` is *Settled Outside* on ticked orders, `printReceipt(payment)` answers whether a receipt can be printed, and
+  `exchangeRates()` gives the rates as they stand.
 - **Matches and write-offs** are numbered from 1 in the order the model writes them, and `undo` takes that number. Find the app's by their
   items and amount.
 - `price`, `discount` and `taxRate` of a sales line that has an order are the order's and cannot be given. Elsewhere, leave them out to
@@ -175,16 +184,18 @@ expect(writtenIntoClosed(before, books, closedThrough)).toEqual([]);  // `closed
 - `due` left out of a draft that is saved again means that nobody entered one: it stays while the date and the terms do, and is worked out
   anew when one of them changes. An *opening* document shows none until Post, which takes its date.
 - **The number from before** of an *opening* document is `reference` on the sales side and `number` on the purchase side. `importOpening(rows, as)`
-  answers for each row of a file. `items`, `statement` and the matches of an export carry it too.
+  answers for each row of a file; a row needs its date, and two rows with the same number are both refused. `items`, `statement` and the matches of an export carry it too.
 - **A corrected rate:** `saveExchangeRate` for a currency and a day that are there overwrites the rate. `reverseBill` is refused with rule 59
   while no day has the rate of the original; `rate` of `showBill` is that rate. The story corrects rates, meets the refusal, enters the
   old rate, reverses, and corrects it again. When the platform takes over the rate of the original (objectstack issue 45512), this refusal goes.
 - A receipt without an order can be reversed while it is billed, an issue cannot. The story does both.
 - To pass on a draft as it is, use `savedAgain(model, id)`. A line keeps its number, and saving takes *Accept difference* away.
+- **An acceptance holds for the differences it was given for:** Post compares each line and tax rate again, and asks for what
+  differs by more than it did then or in another way. *Without a price* is another way than *too dear*.
 - `showBill` of a reversal has the opposite amounts and base quantities. A credit has positive ones.
 - `today` counts: Undo, a write-off of ticked items and a document without a date are dated by the clock of the model.
 
-It leaves out what is only shown or printed, *Pay* and *Propose*, *inactive* of terms, categories and accounts, an installation without a company
+It leaves out what is only shown or printed, *Propose*, *inactive* of terms, categories and accounts, an installation without a company
 currency (rule 93), what a form fills in before anything is saved (rule 94), a bill's address and note, what
 `make export` writes into files, and who downloads them. `quickBooks` names what is entered by hand in two lists: `byHand` has the documents,
 `matches` the matches, write-offs and their Undo.
