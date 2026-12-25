@@ -3,6 +3,7 @@ import { CustomerAddress } from '../../objects/customer-address.object.js';
 import { Item } from '../../objects/item.object.js';
 import { SalesPrice } from '../../objects/sales-price.object.js';
 import { SupplierItem } from '../../objects/supplier-item.object.js';
+import { RATE } from '../money/master-data.js';
 
 // What Maple Lane Furniture charges and is charged. The dates are fixed, because each boot looks for a price by its date.
 const env: Seed['env'] = ['dev'];
@@ -22,8 +23,8 @@ const services = defineSeed(Item, {
   env,
   externalId: 'code',
   records: [
-    { code: 'SRV-DLV', name: 'Delivery to the Door', kind: 'service', base_unit: PIECE, decimals: 0, description: 'One trip, up to 60 km from Millbrook.' },
-    { code: 'SRV-ASM', name: 'Assembly on Site', kind: 'service', base_unit: HOUR, decimals: 2, description: 'One fitter, with tools.' },
+    { code: 'SRV-DLV', name: 'Delivery to the Door', kind: 'service', base_unit: PIECE, decimals: 0, tax_rate: RATE.sales, description: 'One trip, up to 60 km from Millbrook.' },
+    { code: 'SRV-ASM', name: 'Assembly on Site', kind: 'service', base_unit: HOUR, decimals: 2, tax_rate: RATE.sales, description: 'One fitter, with tools.' },
     { code: 'SRV-CNC', name: 'Cutting by the Panel Mill', kind: 'service', base_unit: HOUR, decimals: 2, description: 'Bought from the mill when our own saw is busy.' },
   ],
 });

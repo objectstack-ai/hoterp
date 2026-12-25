@@ -272,6 +272,7 @@ export const zhHans: TranslationData = {
     erp_movement_slip: { label: '出入库单据' },
     erp_delivery: { label: '发货单' },
     erp_delivery_note: { label: '送货单', components: { erp_lines: LINES, erp_open_lines: { title: '尚未发货' } } },
+    erp_deposit_request: { label: '定金请求' },
     erp_picking_slip: { label: '拣货单', components: { erp_lines: LINES } },
     erp_purchase_order: { label: '采购订单' },
     erp_purchase_order_print: { label: '采购订单', components: { erp_lines: LINES, erp_lines_plain: LINES } },
