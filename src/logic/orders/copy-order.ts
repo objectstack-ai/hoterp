@@ -21,7 +21,7 @@ export type Copied = Row & { line_number: number; item: string; quantity: number
 /**
  * Rule 30: a new draft with the lines above zero and their prices, numbered from 1, without line dates, quantities moved or links to other
  * documents. A line without a price gets the one of today, if there is one (rule 28). It refuses nothing that Confirm would refuse, because a copy is
- * there to be corrected.
+ * there to be corrected. It takes the payment terms, the tax rates and the deposit too (`taxOnCopy`).
  *
  * The lines come with their numbers, so the line hook passes them by. What it would write is written here: base unit, warehouse, amount and total, and
  * for a purchase order what the supplier calls the item today, which `more` does.

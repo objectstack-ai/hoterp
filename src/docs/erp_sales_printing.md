@@ -1,6 +1,6 @@
 ---
 title: Printing for Customers
-description: Order confirmation, offer, picking slip and delivery note, and what is on them.
+description: Order confirmation, offer, deposit request, picking slip and delivery note, and what is on them.
 order: 5
 ---
 
@@ -13,6 +13,7 @@ a PDF, for example to send it by e-mail.
 |---|---|---|---|
 | **Order confirmation** | the sales order | **Print Confirmation** | the order is confirmed or closed |
 | **Offer** | the sales order | **Print Confirmation** | the order has never been confirmed |
+| **Deposit request** | the sales order | **Print Deposit Request** | the order is confirmed and has a **Deposit** |
 | **Picking slip** | the delivery | **Print Picking Slip** | the delivery is a draft |
 | **Delivery note** | the delivery | **Print Delivery Note** | the delivery or the return is posted |
 
@@ -26,10 +27,14 @@ The order for a supplier is printed from the [purchase order](./erp_purchasing_o
 
 - Your company, the kind of paper and its number are at the top of every page, and so are the headings of the columns. Every page says which one it
   is, such as *2 / 5*.
-- **Prices** are printed only for those who see them in HotERP. When a stock clerk prints an order, it has no price, no amount and no total. The picking slip
+- **Prices** are printed only for those who see them in HotERP. When a stock clerk prints an order, it has no price, no amount, no tax and no total. The picking slip
   and the delivery note never have any.
 - A paper is in the language of the person who prints it, English or Simplified Chinese. Your company, and what people typed, stay as they are.
-- Prices are without tax, and the paper says so. It also says how many lines have no price yet: the total leaves them out.
+- Prices are without tax, and the paper says so. Each line shows its **Tax Rate**, and below the lines are **Total**, **Tax** and **Total with
+  Tax**. An order that has had no tax worked out yet shows only its total: see [Orders from Before](./erp_money_tax.md#orders-from-before).
+  The paper also says how many lines have no price yet: the total leaves them out.
+- The **Payment Terms** are those of the order. If the order has none, the paper does not mention any.
+- A deposit request names the order, its total with tax, the percentage and the amount to pay: see [Deposits](./erp_money_tax.md#deposits).
 - A line with the quantity zero is not printed. Services are printed like goods.
 - The **delivery address** is the text on the order or on the delivery. Changing the address of the customer later does not change it.
 - Below the lines of a delivery note, **Still to Come** lists what you still owe this customer on all their orders at the moment you print,
