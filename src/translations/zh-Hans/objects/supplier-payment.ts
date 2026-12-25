@@ -13,8 +13,8 @@ export const erp_supplier_payment: ObjectTranslationData = {
     supplier: { label: '供应商' },
   },
   _actions: {
-    erp_post_supplier_payment: { ...post('payment_number', '付款单'), refusals: refusalsOf(PostSupplierPayment) },
-    erp_reverse_supplier_payment: { ...reverse('payment_date', REVERSE_PAYMENT, '付款单'), refusals: refusalsOf(ReverseSupplierPayment) },
+    erp_post_supplier_payment: { ...post('payment_number', '付款单'), successMessage: '{{ record.payment_number }} 已过账。', refusals: refusalsOf(PostSupplierPayment) },
+    erp_reverse_supplier_payment: { ...reverse('payment_date', REVERSE_PAYMENT, '付款单'), successMessage: '{{ record.payment_number }} 已由 {{ result.payment_number }} 冲销。', refusals: refusalsOf(ReverseSupplierPayment) },
     erp_propose_payables: { ...PROPOSE, refusals: refusalsOf(ProposePayables) },
   },
   _views: { default: { label: '全部付款单' }, drafts: { label: '草稿' } },
