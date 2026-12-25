@@ -31,9 +31,11 @@ describe('Opening bills, due dates and reversals of bills to customers, refused 
     });
 
     it('has the number of the old system', async () => {
-      const opening = { customer: office.idOf('NORTH'), kind: 'opening', opening_amount: 100 };
-      expect(await office.call('accountsManager', 'POST', '/data/erp_sales_bill', opening)).toMatchObject({ status: 400, message: expect.stringContaining('Reference') });
-      expect(await office.call('accountsManager', 'POST', '/data/erp_sales_bill', { ...opening, kind: 'settled_outside', opening_amount: undefined })).toMatchObject({ ok: true });
+      // The draft may wait for it, as one of a supplier does. Post asks for it.
+      const { data } = await office.call('accountsManager', 'POST', '/data/erp_sales_bill', { customer: office.idOf('NORTH'), kind: 'opening', opening_amount: 100 });
+      await refused(data, 'number', 'accountsManager');
+      await office.editBill(data, { reference: 'INV-0931' }, 'accountsManager');
+      expect(await office.postBill(data, 'accountsManager')).toMatchObject({ ok: true });
     });
 
     it('is due on its date when no other day is entered, and one that we owe has none', async () => {
