@@ -19,6 +19,8 @@ export const erp_purchase_order_line: ObjectTranslationData = {
     purchase_request_line: { label: '对应采购申请行', help: '为哪张采购申请订购。' },
     sales_order_line: { label: '对应销售订单行', help: '为哪个销售订单行采购。收到的货物会为它预留。' },
     work_order_material: forMaterial('为哪张工单的哪种用料采购。收到的货物会为它预留。'),
+    work_order_operation: { label: '对应工序', help: '由供应商完成的工单工序。' },
+    scrapped_is_paid: { label: '报废也付款', help: '与供应商约定：送回的报废件也算已收。' },
   },
   _actions: {
     erp_receive_lines: {

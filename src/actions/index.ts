@@ -69,6 +69,8 @@ export {
   AcceptDifference, BillBoughtGoods, BillBoughtLines, BillPurchaseLines, BillPurchaseOrders, BillReceipts, ChangePurchaseBillDueDate, CreditPurchaseLines, CreditPurchaseOrders,
   PayPayables, PostPurchaseBill, ReversePurchaseBill,
 } from './supplier-bills.action.js';
+export { OrderOutsideWork } from './order-outside-work.action.js';
+export { SendOutsideWork } from './send-outside-work.action.js';
 export { MakeSuggestions, OrderSuggestions, RequestSuggestions } from './accept-suggestions.action.js';
 export { CalculatePlan, CalculatePlanAgain } from './calculate-plan.action.js';
 export { PlanOfItem } from './plan-of-item.action.js';

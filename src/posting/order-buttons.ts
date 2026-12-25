@@ -1,3 +1,4 @@
+import { ON_ORDER, ON_ORDER_REFUSALS } from '../outside/ordering.js';
 import type { PURCHASE_ORDER, SALES_ORDER } from './drafts.js';
 import { ORDERS, type OrderStatus } from './orders.js';
 import { POSTING_REFUSALS, postingBody } from './posting.js';
@@ -75,19 +76,23 @@ const takeTicked = async (ids, states, reason) => {
 
 /**
  * The body of such a button: the posting routine, the texts about orders, and the button's own source. On a purchase order also what is ordered of the
- * request lines that its lines name: `requestedBy(id)` after the order is taken, and `writeRequested` after its lines are written.
+ * request lines that its lines name: `requestedBy(id)` after the order is taken, and `writeRequested` after its lines are written. Then the same for outside work:
+ * `takeOutside` and `writeOnOrder` of src/outside/ordering.ts.
  */
 export const orderButtonBody = (side: OrderSide, source: string) =>
-  postingBody(ORDERS + RESERVING + (side.object === 'erp_purchase_order' ? REQUESTED : '') + ORDER_BUTTONS(side) + source);
+  postingBody(ORDERS + RESERVING + (side.object === 'erp_purchase_order' ? REQUESTED + ON_ORDER : '') + ORDER_BUTTONS(side) + source);
 
 /**
- * Rule 46: *ordered* on a request line changes with the status of an order that names it. Puts what the button writes to the order's lines between
- * taking those requests and writing them, after the order `id` is taken. A sales order names none.
+ * Rule 46: *ordered* on a request line changes with the status of an order that names it, and so does *on order* of an outside operation (rule 278 of
+ * docs/stages/05/design.md). Puts what the button writes to the order's lines between taking those and writing them, after the order `id` is taken. A sales order
+ * names none.
  */
 export const countingRequests = (side: OrderSide, source: string) =>
   side.object === 'erp_purchase_order' ? `const requested = await requestedBy(id);
+  const outside = await takeOutside([id]);
   ${source}
-  await writeRequested(requested);` : source;
+  await writeRequested(requested);
+  await writeOnOrder(outside);` : source;
 
 /** What these texts and the posting routine may refuse with. Every button of an order declares them, because the platform asks for each code that is in the body. */
 export const ORDER_BUTTON_REFUSALS = [
@@ -99,4 +104,5 @@ export const ORDER_BUTTON_REFUSALS = [
   'ORDER_ALREADY_CONFIRMED',
   'ORDER_IS_CLOSED',
   'ORDER_IS_CANCELLED',
+  ...ON_ORDER_REFUSALS,
 ] as const;

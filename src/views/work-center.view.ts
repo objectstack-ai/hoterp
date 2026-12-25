@@ -5,7 +5,7 @@ export const WorkCenterViews = defineView({
     label: 'All Work Centers',
     type: 'grid',
     data: { provider: 'object', object: 'erp_work_center' },
-    columns: [{ field: 'code', link: true }, { field: 'name' }, { field: 'hourly_rate' }, { field: 'active' }],
+    columns: [{ field: 'code', link: true }, { field: 'name' }, { field: 'hourly_rate' }, { field: 'supplier' }, { field: 'active' }],
     sort: [{ field: 'code', order: 'asc' }],
   },
 });

@@ -24,9 +24,9 @@ export interface GoodsFor {
   ordersOf(named: Map<string, NamedLine>): { object: OrderObject; ids: string[] }[];
   /**
    * The same, with the orders held in whatever state they are: sales orders, then work orders. One that somebody has just deleted is not in the answer, and the
-   * goods are for nobody then.
+   * goods are for nobody then. `also` are orders that somebody else needs held, because those of one kind are taken together, by id.
    */
-  takeGoodsFor(naming: Naming[]): Promise<Map<string, NamedLine>>;
+  takeGoodsFor(naming: Naming[], also?: { object: OrderObject; ids: string[]; states?: string[] }[]): Promise<Map<string, NamedLine>>;
   /**
    * The goods that are for a line or a material, each with that as it is now: of the same item, and moved in its warehouse. What has expired or is
    * blocked is not among them, because it is neither reserved nor given back (rule 215 of docs/stages/06-quality/design.md).
@@ -90,12 +90,12 @@ const readGoodsFor = async (naming, orders) => {
 };
 const ordersOf = (named) => Object.values(NAMED).map(({ object, of }) => (
   { object: 'erp_' + of, ids: [...named.values()].filter((line) => line.object === object).map((line) => line[of]) }));
-const takeGoodsFor = async (naming) => {
+const takeGoodsFor = async (naming, also = []) => {
   for (let tries = 1; ; tries++) {
     const found = await readGoodsFor(naming);
-    if (!found.size) return found;
+    if (!found.size && !also.length) return found;
     try {
-      return await readGoodsFor(naming, await takeOrders(ordersOf(found)));
+      return await readGoodsFor(naming, await takeOrders([...ordersOf(found), ...also]));
     } catch (refusal) {
       // A draft order that somebody has just deleted. The next look finds its lines no more, and the goods are for nobody.
       if (!refusal || refusal.code !== 'DOCUMENT_NOT_FOUND' || tries === 10) throw refusal;
