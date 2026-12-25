@@ -25,11 +25,12 @@ export const OUTSIDE_REFUSALS = {
   },
 
   LINE_NOT_FOR_OPERATION: {
-    message: '第 {{line}} 行：{{order}} 的 {{operation}} 需要 {{other_item}}，而这一行订的是 {{item}}。请重新选择工序。',
+    message: '第 {{line}} 行：{{order}} 的 {{operation}} 需要 {{other_item}}，而这一行订的是 {{item}}。请把数量改为已收数量，或删除这一行，再为这道工序添加一行。',
     reasons: {
       in_the_house: { message: '第 {{line}} 行：{{order}} 的 {{operation}} 没有指定服务，在厂内完成。请删除这一行，或选择其他工序。' },
+      in_the_house_by_now: { message: '第 {{line}} 行：{{order}} 的 {{operation}} 已不再指定服务，改在厂内完成。请把数量改为已收数量，或删除这一行。' },
       other_supplier: { message: '第 {{line}} 行：{{order}} 的 {{operation}} 由 {{supplier}} 完成，而 {{document}} 发给了另一家供应商。请删除这一行，或把数量改为已收数量；也可以在工单上修改供应商。' },
-      no_supplier: { message: '第 {{line}} 行：{{order}} 的 {{operation}} 没有供应商。请在工单上填写由谁完成。' },
+      no_supplier: { message: '第 {{line}} 行：{{order}} 的 {{operation}} 没有供应商。请在工单上填写由谁完成，或把数量改为已收数量。' },
       other_unit: { message: '第 {{line}} 行：为 {{order}} 的 {{operation}} 订购 {{item}} 时，要使用它的基本单位，每个工件订一个。' },
       finished: { message: '第 {{line}} 行：{{order}} 已完工。请把数量改为已收数量，或重新打开工单。' },
       cancelled: { message: '第 {{line}} 行：{{order}} 已取消。请把数量改为已收数量，或删除这一行。' },

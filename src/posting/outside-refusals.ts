@@ -40,16 +40,18 @@ export const OUTSIDE_REFUSALS = {
 
   // 272: the line of a purchase order
   LINE_NOT_FOR_OPERATION: {
-    message: 'Line {{line}}: {{operation}} of {{order}} needs {{other_item}}, and the line orders {{item}}. Choose the operation again.',
+    message: 'Line {{line}}: {{operation}} of {{order}} needs {{other_item}}, and the line orders {{item}}. Set the quantity to what has been received, or delete the line, and add a line for the operation.',
     status: 409,
     params: ['line', 'item', 'other_item', 'operation', 'order', 'supplier', 'document'],
     reasons: {
+      // The first when somebody chooses it on a line, the second at Confirm: a line that was confirmed keeps its operation.
       in_the_house: { message: 'Line {{line}}: {{operation}} of {{order}} names no service, so it is done in the house. Delete the line, or choose another operation.' },
+      in_the_house_by_now: { message: 'Line {{line}}: {{operation}} of {{order}} names no service any more, so it is done in the house. Set the quantity to what has been received, or delete the line.' },
       other_supplier: {
         message:
           'Line {{line}}: {{operation}} of {{order}} is done by {{supplier}}, and {{document}} goes to somebody else. Delete the line, or set it to what was received. Or change the supplier on the work order.',
       },
-      no_supplier: { message: 'Line {{line}}: {{operation}} of {{order}} has no supplier. Enter who does it on the work order.' },
+      no_supplier: { message: 'Line {{line}}: {{operation}} of {{order}} has no supplier. Enter who does it on the work order, or set the quantity to what has been received.' },
       other_unit: { message: 'Line {{line}}: {{item}} for {{operation}} of {{order}} is ordered in its base unit, one for each piece.' },
       finished: { message: 'Line {{line}}: {{order}} is finished. Set the quantity to what has been received, or reopen the work order.' },
       cancelled: { message: 'Line {{line}}: {{order}} is cancelled. Set the quantity to what has been received, or delete the line.' },

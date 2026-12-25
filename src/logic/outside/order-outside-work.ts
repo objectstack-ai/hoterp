@@ -62,8 +62,9 @@ export const orderOutsideWork = async (input: Ticked, ctx: ActionContext<'erp_wo
       const { drafted, numbers } = held.get(operation.id)!;
       const left = whole(operation.left_to_do_quantity ?? 0);
       const quantity = left - whole(operation.on_order_quantity ?? 0) - drafted;
-      if (!operation.service || !operation.supplier) inTheHouse.push(title);
-      else if (!work.ready) notReleased.push(title);
+      // First, because only Release asks for a supplier: an operation of a reopened order can be outside work and have none.
+      if (!work.ready) notReleased.push(title);
+      else if (!operation.service || !operation.supplier) inTheHouse.push(title);
       else if (left <= 0) nothingLeft.push(title);
       else if (quantity <= 0) ordered.push({ operation: title, purchase_orders: [...numbers].sort(compare) });
       else {

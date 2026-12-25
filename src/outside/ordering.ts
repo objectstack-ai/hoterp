@@ -52,6 +52,8 @@ export const outsideOnOrderLine = `
         const operation = line.work_order_operation || null;
         const chosen = operation !== (before?.work_order_operation || null);
         const params = { line: String(line.line_number) };
+        // What scrapped pieces cost is agreed for outside work only.
+        if (!operation && line.scrapped_is_paid) { line.scrapped_is_paid = false; ctx.input.scrapped_is_paid = false; }
         const documentOf = async () => (await ctx.api.object('erp_purchase_order').findOne({ where: { id } }))?.order_number || '-';
         if (before?.confirmed && chosen) throw { code: 'LINE_KEEPS_OPERATION', params: { ...params, document: await documentOf() } };
         if (before?.confirmed && Boolean(line.scrapped_is_paid) !== Boolean(before.scrapped_is_paid)) {
@@ -104,7 +106,7 @@ export const outsideOrderLineSaved = `
       }
 `;
 
-/** Of Confirm, Reopen, Close and Cancel of a purchase order, and of Post and Reverse of a receipt: the platform asks for each code that is in the body. */
+/** Of Confirm, Reopen, Close and Cancel of a purchase order, and with card 9 of Post and Reverse of a receipt: the platform asks for each code that is in the body. */
 export const ON_ORDER_REFUSALS = ['LINE_NOT_FOR_OPERATION', 'LINE_WAREHOUSE_MISSING', 'OUTSIDE_WORK_RECEIVED', 'DOCUMENT_NOT_FOUND', 'DOCUMENT_BUSY'] satisfies RefusalCode[];
 /**
  * Rules 272 and 278, behind the posting routine and `ORDERS`. The first is called when the purchase orders, requests and sales orders are taken.
@@ -150,7 +152,7 @@ const refuseOutsideLine = async ({ order, line, item, open }, { orders, operatio
   const refuse = (reason, more) => { throw { code: 'LINE_NOT_FOR_OPERATION', ...(reason ? { reason } : {}), params: { ...params, ...more } }; };
   if (!operation) refuse('gone');
   if (['finished', 'cancelled'].includes(work.status)) refuse(work.status);
-  if (!operation.service) refuse('in_the_house');
+  if (!operation.service) refuse('in_the_house_by_now');
   if (operation.service !== line.item) refuse(undefined, { other_item: (await byId('erp_item', [operation.service], ['code'])).get(operation.service).code });
   if (!operation.supplier) refuse('no_supplier');
   if (operation.supplier !== order.supplier) refuse('other_supplier', { supplier: (await byId('erp_supplier', [operation.supplier], ['name'])).get(operation.supplier).name });

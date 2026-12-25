@@ -5,6 +5,8 @@ import { openShop, type Shop } from './shop';
 type Row = Record<string, any>;
 const ORDER = 'erp_purchase_order';
 const OPERATION = 'erp_work_order_operation';
+/** PostgreSQL answers a date as a `Date`. */
+const dayOf = (value: unknown) => (value == null ? null : String(value instanceof Date ? value.toISOString() : value).slice(0, 10));
 const LISTS = {
   'to order': (row: Row) => row.released && Number(row.to_order_quantity) > 0,
   'not needed': (row: Row) => Number(row.not_needed_quantity) > 0,
@@ -60,7 +62,7 @@ export const ordering = (room: Pick<Shop, 'call' | 'create' | 'good' | 'idOf' | 
       const row = await room.operation(work, number);
       return ['on_order_quantity', 'left_to_do_quantity', 'to_order_quantity', 'not_needed_quantity'].map((field) => Number(row[field] ?? 0));
     },
-    expectedOn: async (work: string, number = 20) => { const { expected_on } = await room.operation(work, number); return expected_on ? String(expected_on).slice(0, 10) : null; },
+    expectedOn: async (work: string, number = 20) => { const { expected_on } = await room.operation(work, number); return dayOf(expected_on); },
     /** Whether an operation stands on a list of the menu. */
     stands: async (work: string, list: keyof typeof LISTS) => Boolean(LISTS[list](await room.operation(work, 20))),
   };

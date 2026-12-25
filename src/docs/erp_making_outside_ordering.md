@@ -61,8 +61,9 @@ press **Reopen** and **Confirm**, and print the order again. It then has a new r
 | … is done by …, and … goes to somebody else | The operation has another supplier by now. Delete the line, or set it to what was received. |
 | … has no supplier | Enter the **Supplier** on the operation of the work order. |
 | … needs …, and the line orders … | The operation has another service by now. Set the line to what was received, or delete it, and add a line for the operation. |
-| … names no service, so it is done in the house | Delete the line. |
-| … is finished, or … is cancelled | Set the quantity to what was received. Or reopen the work order, if there is more to do. |
+| … names no service any more, so it is done in the house | Set the quantity to what was received, or delete the line. |
+| … is finished | Set the quantity to what was received. Or reopen the work order, if there is more to do. |
+| … is cancelled | Set the quantity to what was received, or delete the line. A cancelled work order cannot be reopened. |
 
 An operation that a purchase order names is not deleted, and its work order is not either, until that purchase order is cancelled. A supplier, a work center or a service that a work order in progress
 uses for outside work cannot be made inactive.

@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { day } from '../fixtures/stock-company';
 import type { Answer, User } from '../kit/app';
 import { outcomes } from '../kit/concurrency';
 import { ordering } from '../outside/ordering';
@@ -138,7 +139,7 @@ describe('ordering outside work on PostgreSQL', () => {
       return again.ok ? 'reopened, then confirmed again' : 'only reopened';
     }).then(() => undefined), 600_000);
 
-  it('a line is deleted beside a report, and Close beside Release of the work order', () =>
+  it('a line is deleted beside a report, and Close and Confirm beside Release of the work order', () =>
     rounds(async () => {
       const { id } = await room.usualOrder(20, 0);
       const order = await room.confirmedPurchase('Bright Coating', [{ for: [id], quantity: 20 }, { item: 'HANGER', quantity: 1, price: 1, warehouse: room.idOf('MAIN') }]);
@@ -152,6 +153,13 @@ describe('ordering outside work on PostgreSQL', () => {
       const second = await both(() => room.closeOrder(other.id, buyers[0]), () => room.press('erp_work_order', 'erp_release_work_order', early.id, leads[0]));
       expect(outcomes(second), said(second)).toEqual({ ok: 2 });
       expect(await room.numbers(early.id)).toEqual([0, 20, 20, 0]);
-      return 'all four';
+
+      const third = await room.draftWorkOrder({ product: 'FRAME', quantity: 20 });
+      const booked = await room.purchase('Bright Coating', [{ for: [third.id], quantity: 15, expected_on: day(5) }]);
+      const last = await both(() => room.confirmOrder(booked.id, buyers[0]), () => room.press('erp_work_order', 'erp_release_work_order', third.id, leads[0]));
+      expect(outcomes(last), said(last)).toEqual({ ok: 2 });
+      expect(await room.numbers(third.id)).toEqual([15, 20, 5, 0]);
+      expect(await room.expectedOn(third.id)).toBe(day(5));
+      return 'all six';
     }).then(() => undefined), 600_000);
 });

@@ -26,6 +26,11 @@ describe('Ordering outside work', () => {
   const held = (message: unknown) => ({ ok: false, status: 409, message });
   const ofOrder = async (id: string) => (await room.rows('erp_purchase_order', { id }))[0]!;
   const numberOf = async (id: string) => (await room.rows('erp_work_order', { id }))[0]!.order_number as string;
+  /** The service gets a second unit. It stays, as the item does. */
+  const soldInBoxes = async () => {
+    const box = { item: room.idOf('COATING'), unit: 'XBX' };
+    if (!(await room.rows('erp_item_unit', box)).length) await room.create('masterData', 'erp_item_unit', { ...box, base_units_per_unit: 10 });
+  };
   /** Release, or what the example does with a work order in between. */
   const changed = async (id: string, values: Record<string, unknown>) => {
     await room.good(room.reopen(id));
@@ -180,7 +185,8 @@ describe('Ordering outside work', () => {
     it('an operation that is done in the house, and another unit than one for each piece', async () => {
       const { id: order } = await room.purchase('Bright Coating', []);
       expect(await room.addLine(order, { for: [work, 10], quantity: 4 })).toMatchObject(held(text('10 Weld', 'done in the house')));
-      expect(await room.addLine(order, { for: [work], item: 'COATING', unit: 'XBX', quantity: 4 })).toMatchObject({ ok: false });
+      await soldInBoxes();
+      expect(await room.addLine(order, { for: [work], item: 'COATING', unit: 'XBX', quantity: 4 })).toMatchObject(held(text('COATING for 20 Coat', 'is ordered in its base unit')));
       expect(await room.rows('erp_purchase_order_line', { purchase_order: order })).toHaveLength(0);
     });
 
@@ -201,6 +207,67 @@ describe('Ordering outside work', () => {
       const { id } = await room.purchase('Oak Works', [{ for: [work], quantity: 5 }]);
       expect(await room.confirmOrder(id)).toMatchObject(refused('LINE_NOT_FOR_OPERATION', text('20 Coat', 'Bright Coating')));
       expect(await ofOrder(id)).toMatchObject({ status: 'draft' });
+    });
+
+    describe('after the order is closed with 5 of 20 received, and opened again', () => {
+      let order: { id: string; lines: string[] };
+      /** The work order is changed while the purchase order is closed. */
+      const openedAgain = async (values?: Record<string, unknown>) => {
+        order = await room.confirmedPurchase('Bright Coating', [{ for: [work], quantity: 20 }]);
+        await room.sent(work, 5);
+        await room.received(order.lines[0], 5);
+        await room.good(room.closeOrder(order.id));
+        if (values) {
+          await room.good(room.reopen(work));
+          await room.good(room.change(work, 20, values));
+        }
+        await room.good(room.reopenOrder(order.id));
+      };
+      const confirm = () => room.confirmOrder(order.id);
+
+      it.each([
+        ['has another service', () => ({ service: room.idOf('DRAWER WORK'), supplier: room.idOf('Bright Coating') }), 'needs DRAWER WORK, and the line orders COATING. Set the quantity to what has been received'],
+        ['is done in the house', () => ({ service: null }), 'names no service any more, so it is done in the house. Set the quantity to what has been received'],
+        ['has no supplier', () => ({ supplier: null }), 'has no supplier. Enter who does it on the work order, or set the quantity to what has been received'],
+      ] as const)('the operation %s by now: refused, and confirmed for what was received', async (_, values, sentence) => {
+        await openedAgain(values());
+        expect(await confirm()).toMatchObject(refused('LINE_NOT_FOR_OPERATION', text('Line 1: 20 Coat of', sentence)));
+        await room.good(room.editLine(order.lines[0], { quantity: 5 }));
+        await room.good(confirm());
+        expect((await room.numbers(work))[0]).toBe(0);
+      });
+
+      it('another unit, and an operation that is gone', async () => {
+        await openedAgain();
+        await soldInBoxes();
+        const [line] = order.lines;
+        await room.good(room.editLine(line, { unit: 'XBX' }));
+        expect(await confirm()).toMatchObject(refused('LINE_NOT_FOR_OPERATION', text('COATING for 20 Coat', 'is ordered in its base unit')));
+        await room.good(room.editLine(line, { unit: 'H87' }));
+        // Rule 279 keeps the operation. Only somebody who deletes it in the instant in which a line is added gets past that.
+        const { work_order_operation } = await room.line(line);
+        await room.write('erp_purchase_order_line', { id: line, work_order_operation: 'gone' });
+        expect(await confirm()).toMatchObject(refused('LINE_NOT_FOR_OPERATION', text('the operation it was for has been deleted')));
+        await room.write('erp_purchase_order_line', { id: line, work_order_operation });
+        await room.good(confirm());
+      });
+    });
+
+    it('neither the work order nor the purchase order says where the pieces are delivered', async () => {
+      const early = await room.draftWorkOrder({ product: 'FRAME', quantity: 20 });
+      await room.good(room.call('production', 'PATCH', `/data/erp_work_order/${early.id}`, { product_warehouse: null }));
+      const { id, lines: [line] } = await room.purchase('Bright Coating', [{ for: [early.id], quantity: 20 }]);
+      expect(await room.confirmOrder(id)).toMatchObject(refused('LINE_WAREHOUSE_MISSING', text('COATING')));
+      await room.good(room.editLine(line, { warehouse: room.idOf('MAIN') }));
+      await room.good(room.confirmOrder(id));
+    });
+
+    it('scrapped pieces are paid for outside work only', async () => {
+      const { lines } = await room.purchase('Bright Coating', [{ item: 'HANGER', quantity: 4, price: 1, scrapped_is_paid: true, warehouse: room.idOf('MAIN') }, { for: [work], quantity: 4, scrapped_is_paid: true }]);
+      const paid = async () => Promise.all(lines.map(async (id) => Boolean((await room.line(id)).scrapped_is_paid)));
+      expect(await paid()).toEqual([false, true]);
+      await room.good(room.editLine(lines[1], { work_order_operation: null }));
+      expect(await paid()).toEqual([false, false]);
     });
 
     it.each(['finish', 'cancel'] as const)('a work order after %s gets no purchase order any more', async (how) => {
@@ -407,6 +474,13 @@ describe('Ordering outside work', () => {
       await room.good(rests('erp_supplier', 'Bright Coating'));
       await room.good(rests('erp_work_center', 'COATER', 'production'));
     });
+  });
+
+  // Only Release asks for a supplier, so a reopened order can have an operation without one.
+  it('an operation of a reopened work order without a supplier is not released, and not done in the house', async () => {
+    await room.good(room.reopen(work));
+    await room.good(room.change(work, 20, { supplier: null }));
+    expect(await room.tryOrder([work])).toMatchObject(refused('NO_OUTSIDE_WORK_TO_ORDER', text('not released', '20 Coat')));
   });
 
   // *Who may do what*
