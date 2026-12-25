@@ -22,8 +22,8 @@ export const DeliveryLine = ObjectSchema.create({
       required: true,
       deleteBehavior: 'cascade',
       // In the order of the work, and narrow enough that barcode, order line and quantity are on a phone together.
-      // `autofill: false`: only the unit comes from the order line, as the field declares it. The grid would copy the quantity too, and what has
-      // come or gone out is typed.
+      // `autofill: false`: only the item and the unit come from the order line, as the field declares it. The grid would copy the quantity too,
+      // and what has come or gone out is typed.
     },
     ...movedLine('erp_sales_order_line', 'erp_delivery_line', { field: 'customer', from: 'delivery.customer' }),
   },

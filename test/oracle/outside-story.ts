@@ -1,10 +1,11 @@
 /**
  * Random stories of work done outside, the same for the same seed, and what must hold after every step: rules 271 to 279 of
  * docs/stages/05/design.md. A step is plain data, so a test of the app can play it on the app too: `playOutside` does it on the model.
- * The items, bills, suppliers and work centers are those of `outside-bench.ts`.
+ * The items, bills, suppliers and work centers are those of `outside-bench.ts`. With `inspections` what the suppliers bring is inspected
+ * by the plans of `OUTSIDE_PLANS`: rules 202, 211 and 213 of docs/stages/06-quality/design.md.
  */
 import { formatDecimal, parseDecimal } from './decimal';
-import type { Answer, Model } from './model';
+import type { Answer, Decision, Model } from './model';
 import { dice } from './story';
 
 export type OutsideStep =
@@ -20,11 +21,19 @@ export type OutsideStep =
   | { do: 'receive'; id: string; lines: { purchase: string; line: number; good: number; scrapped: number; anyway: boolean }[]; warehouse: string }
   | { do: 'reverse receipt'; receipt: string; as: string }
   | { do: 'reopen work order' | 'release' | 'finish'; order: string }
-  | { do: 'change work order'; order: string; quantity?: number; supplier?: string };
+  | { do: 'change work order'; order: string; quantity?: number; supplier?: string }
+  /** `nth`: of the inspections that are not done, of the open holds, or of the decisions that scrapped and are in force, from the oldest one, or the last if there are fewer. */
+  | { do: 'finish inspection'; nth: number; rejected: number }
+  | { do: 'decide'; nth: number; decision: Decision; quantity?: number }
+  | { do: 'take back'; nth: number };
+/** With `inspections`: the plan `LOOK` for the coating of FRAME and for DRAWER, *inspect when made*. */
+export const OUTSIDE_PLANS = { plan: { id: 'LOOK', responsible: 'QM' }, operation: { product: 'FRAME', number: 20 }, made: 'DRAWER' } as const;
+/** More than there ever are. */
+const LAST = 999;
 export const OUTSIDE_ORDERS = [{ id: 'W1', product: 'FRAME', quantity: 20 }, { id: 'W2', product: 'FRAME', quantity: 12 }, { id: 'D1', product: 'DRAWER', quantity: 8 }] as const;
 export const OUTSIDE_STOCK = [['TUBE', 150], ['HANGER', 90], ['BOARD', 12]] as const;
 
-export function outsideStory({ seed, length = 120 }: { seed: number; length?: number }): OutsideStep[] {
+export function outsideStory({ seed, inspections = false, length = inspections ? 200 : 120 }: { seed: number; length?: number; inspections?: boolean }): OutsideStep[] {
   const { between, chance, pick } = dice(seed);
   const frames = ['W1', 'W1', 'W2'];
   /** Names that earlier steps may have given to something. Many a step is refused, and then its name stands for nothing. */
@@ -35,7 +44,22 @@ export function outsideStory({ seed, length = 120 }: { seed: number; length?: nu
   /** An outside operation. */
   const work = () => (chance(0.8) ? { order: pick(frames), operation: 20 } : { order: 'D1', operation: 10 });
   const noted = (names: string[], id: string) => (names.push(id), id);
-  const makers: [number, () => OutsideStep][] = [
+  /** A small order of which some pieces are bad. They are scrapped, mostly brought again, and then somebody takes the scrap back. */
+  const foundBad = (): OutsideStep[] => {
+    const purchase = noted(purchases, name('order'));
+    const quantity = between(2, 4);
+    const bad = between(1, quantity);
+    const receive = (good: number): OutsideStep => ({ do: 'receive', id: noted(receipts, name('receipt')), warehouse: 'MAIN', lines: [{ purchase, line: 1, good, scrapped: 0, anyway: true }] });
+    return [
+      { do: 'write purchase order', id: purchase, order: pick(frames), operation: 20, quantity, paysScrap: chance(0.3), supplier: 'BRIGHT COATING' },
+      { do: 'confirm', purchase }, receive(quantity),
+      { do: 'finish inspection', nth: LAST, rejected: bad }, ...(chance(0.2) ? [{ do: 'close', purchase } as const] : []), { do: 'decide', nth: LAST, decision: 'Scrap' },
+      ...(chance(0.7) ? [receive(bad)] : []),
+      ...(chance(0.3) ? [{ do: 'reopen purchase order', purchase } as const] : []),
+      { do: 'take back', nth: LAST },
+    ];
+  };
+  const makers: [number, () => OutsideStep | OutsideStep[]][] = [
     [14, () => ({ do: 'report', id: noted(reports, name('report')), order: pick(frames), operation: pick([10, 10, 30, 20]), good: between(0, 9), scrapped: chance(0.2) ? between(1, 2) : 0 })],
     [4, () => ({ do: 'reverse report', report: oneOf(chance(0.9) ? reports : receipts.map((id) => `${id}/1`)), as: name('back') })],
     [6, () => {
@@ -66,18 +90,29 @@ export function outsideStory({ seed, length = 120 }: { seed: number; length?: nu
     [5, () => ({ do: 'release', order: pick(['W1', 'W2', 'D1']) })],
     [1, () => ({ do: 'finish', order: pick(['W1', 'W2', 'D1']) })],
     [3, () => ({ do: 'change work order', order: pick(['W1', 'W2', 'D1']), ...(chance(0.6) ? { quantity: between(4, 25) } : { supplier: pick(['BRIGHT COATING', 'OAK WORKS']) }) })],
+    // Orders are closed and reopened more often here, so that decisions meet every state of theirs.
+    ...(inspections ? [
+      [20, () => ({ do: 'finish inspection', nth: between(1, 3), rejected: chance(0.7) ? between(1, 4) : 0 })],
+      [16, () => ({ do: 'decide', nth: between(1, 3), decision: pick(['Scrap', 'Scrap', 'Scrap', 'Inspect Again', 'Good after All', 'Use as Is']), ...(chance(0.6) ? { quantity: between(1, 2) } : {}) })],
+      [8, () => ({ do: 'take back', nth: between(1, 3) })],
+      [4, () => ({ do: pick(['close', 'reopen purchase order']), purchase: oneOf(purchases) })],
+      [3, foundBad],
+    ] satisfies [number, () => OutsideStep | OutsideStep[]][] : []),
   ];
   const all = makers.reduce((sum, [weight]) => sum + weight, 0);
-  return Array.from({ length }, () => {
+  const steps: OutsideStep[] = [];
+  while (steps.length < length) {
     let at = between(1, all);
-    return makers.find(([weight]) => (at -= weight) <= 0)![1]();
-  });
+    steps.push(...[makers.find(([weight]) => (at -= weight) <= 0)![1]()].flat());
+  }
+  return steps;
 }
 
 /** `null` when the step names something that is not there, because an earlier one was refused. */
 export function playOutside(model: Model, step: OutsideStep): Answer | null {
-  const { making, outside } = model;
+  const { making, outside, quality } = model;
   const isOrder = (id: string) => model.orders().includes(id);
+  const nthOf = <T>(list: T[], nth: number) => list[Math.min(nth, list.length) - 1] as T | undefined;
   switch (step.do) {
     case 'report': {
       const { do: _, scrapped, ...report } = step;
@@ -132,22 +167,41 @@ export function playOutside(model: Model, step: OutsideStep): Answer | null {
         }),
       });
     }
+    case 'finish inspection': {
+      const id = nthOf(quality.inspections().filter((one) => ['open', 'in progress'].includes(quality.inspection(one).status)), step.nth);
+      return id === undefined ? null : quality.finish(id, step.rejected > 0 ? { rejected: step.rejected, reason: 'work' } : {});
+    }
+    case 'decide': {
+      const id = nthOf(quality.holds().filter((one) => quality.hold(one).status === 'open'), step.nth);
+      return id === undefined ? null : quality.decide(id, step.decision, { quantity: step.quantity, note: 'As the customer said' });
+    }
+    case 'take back': {
+      const scrapped = quality.holds().filter((one) => quality.hold(one).status !== 'cancelled').flatMap((hold) => (
+        quality.hold(hold).decisions.flatMap(({ decision, takenBack }, index) => (decision === 'Scrap' && !takenBack ? [{ hold, number: index + 1 }] : []))
+      ));
+      const one = nthOf(scrapped, step.nth);
+      return one ? quality.takeBack(one.hold, one.number) : null;
+    }
   }
 }
 
 // ---- What must hold ----
 
+/** As it was posted. `scrappedLater`: how many of the good pieces decisions of the inspection have scrapped, less what was taken back. */
+interface ReceivedLine { line: number; order: string; orderLine: number; good: string; scrapped: string; scrappedLater?: string }
+
 export interface OutsideBooks {
   /** `line` stays when the number of an operation changes. */
   operations: { order: string; status: string; number: number; service: string | null; good: string; scrapped: string; before: string | null; onOrder: string; sent: string; atSupplier: string }[];
   purchases: { id: string; status: string; confirmedOnce: boolean; lines: { line: number; operation?: { order: string; number: number | null }; paysScrap: boolean; ordered: string; delivered: string; open: string }[] }[];
-  receipts: { id: string; status: string; date: string; warehouse: string; reverses: string | null; lines: { line: number; order: string; orderLine: number; good: string; scrapped: string }[] }[];
-  /** Production reports. */
+  receipts: { id: string; status: string; date: string; warehouse: string; reverses: string | null; lines: ReceivedLine[] }[];
+  /** Production reports, as they were posted. */
   reports: { id: string; order: string; operation: number; status: string; date: string; good: string; scrapped: string; reverses: string | null }[];
   issues: { kind: string; order: string; operation: number | null; status: string; pieces: string }[];
 }
 const amount = (value: string) => parseDecimal(value)!;
 const sum = (values: string[]) => values.reduce((all, one) => all + amount(one), 0n);
+const later = (lines: ReceivedLine[]) => sum(lines.map(({ scrappedLater = '0' }) => scrappedLater));
 
 /** What does not hold, in words. */
 export function brokenOutside({ operations, purchases, receipts, reports, issues }: OutsideBooks): string[] {
@@ -175,13 +229,17 @@ export function brokenOutside({ operations, purchases, receipts, reports, issues
     say(amount(sent) >= processed && amount(sent) >= taken, `${sent} are sent for ${what}`);
     say(amount(sent) <= (taken > 0n ? taken : 0n) + processed + pieces('return'), `${sent} are sent for ${what}, more than ever went`);
     same(`at the supplier for ${what}`, atSupplier, amount(sent) - processed);
+    // Rule 276, and rule 213 of stage 6: what an inspection found is as good as seen at the door.
+    const brought = received.filter((one) => one.receipt.status === 'posted' && lines.some((line) => line.id === one.order && line.line === one.orderLine && line.for.order === order && line.for.number === number));
+    same(`good of ${what}`, good, sum(brought.map((one) => one.good)) - later(brought));
+    same(`scrapped of ${what}`, scrapped, sum(brought.map((one) => one.scrapped)) + later(brought));
     // Rule 274: checked by whatever changes either, but a reopened order may be on its way to something else.
     if (before !== null && status === 'released') say(amount(sent) <= amount(before), `${sent} are sent for ${what}, which was given ${before}`);
   }
   for (const line of lines) {
     const what = `line ${line.line} of ${line.id}`;
     const its = received.filter(({ order, orderLine, receipt }) => order === line.id && orderLine === line.line && receipt.status === 'posted');
-    same(`delivered on ${what}`, line.delivered, sum(its.flatMap(({ good, scrapped }) => (line.paysScrap ? [good, scrapped] : [good]))));
+    same(`delivered on ${what}`, line.delivered, sum(its.flatMap(({ good, scrapped }) => (line.paysScrap ? [good, scrapped] : [good]))) - (line.paysScrap ? 0n : later(its)));
     const live = line.status === 'confirmed' || (line.status === 'draft' && line.confirmedOnce);
     const rest = amount(line.ordered) - amount(line.delivered);
     say(rest >= 0n || line.status === 'draft', `more is delivered on ${what} than was ordered`);
@@ -217,7 +275,10 @@ export function outsideBooksOf(model: Model): OutsideBooks {
       };
     }),
     receipts: model.documents().map((id) => model.document(id)).filter(({ status }) => status !== 'draft').map(({ id, status, date, warehouse, reverses, lines }) => ({
-      id, status, date, warehouse: warehouse!, reverses: reverses ?? null, lines: lines.map(({ line, order, orderLine, quantity, scrapped = 0 }) => ({ line, order, orderLine, good: quantity, scrapped: String(scrapped) })),
+      id, status, date, warehouse: warehouse!, reverses: reverses ?? null,
+      lines: lines.map(({ line, order, orderLine, quantity, scrapped = 0, work }) => (
+        { line, order, orderLine, good: quantity, scrapped: String(scrapped), ...(work ? { scrappedLater: formatDecimal(amount(work.scrapped) - amount(String(scrapped))) } : {}) }
+      )),
     })),
     reports: making.reports().map((id) => making.reportOf(id)).filter(({ status }) => status !== 'draft').map(({ id, order, operation, status, date, good, scrapped, reverses }) => ({ id, order, operation, status, date, good, scrapped, reverses: reverses ?? null })),
     issues: making.issues().map((id) => making.issue(id)).map(({ kind, order, operation, status, pieces }) => ({ kind, order, operation: operation ?? null, status, pieces: pieces ?? '0' })),
