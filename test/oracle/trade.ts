@@ -684,6 +684,20 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     }), by, hold !== undefined);
   };
 
+  /** *Return* on a receipt or delivery: a draft of what its lines have left, less what of it waits or is held (rule 213). */
+  const proposeReturn = (of: string, as: string, by: PermissionSet[]) => {
+    const original = documentOf(of);
+    allow(by, WRITES[original.side].document);
+    if (original.kind === 'return' || original.status !== 'posted') refuse(38, `${of} is no posted receipt or delivery`);
+    const lines = original.posted.filter(({ item }) => !isService(item)).flatMap(({ line }) => {
+      const quantity = leftToReturn(original, line).left - keptOf(of, line).quantity;
+      return quantity > 0n ? [{ returns: line, quantity: formatDecimal(quantity) }] : [];
+    });
+    if (lines.length === 0) return { made: [] };
+    saveReturn({ id: as, of, lines }, by);
+    return { made: [as] };
+  };
+
   /** Whether posting it takes stock out. */
   const takesOut = ({ side, kind }: StoredDocument) => (side === 'sales') !== (kind === 'return');
 
@@ -694,7 +708,23 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
   const returnedBy = (id: string, returns: number, day: Day) => returnsOf(id).filter(({ date }) => date <= day)
     .reduce((sum, { status, posted }) => sum + (status === 'reversal' ? -total(posted, returns) : total(posted, returns)), 0n);
 
-  /** Rule 38. */
+  /** Rule 38: what a line of a receipt or delivery has left to bring back, and the returns that brought the rest. */
+  const leftToReturn = ({ id, posted }: StoredDocument, returns: number) => {
+    const sent = known(posted.find((one) => one.line === returns), `line ${returns} of ${id}`);
+    const back = returnsOf(id).filter((one) => one.status === 'posted' && one.posted.some((line) => line.returns === returns));
+    return { left: back.reduce((left, one) => left - total(one.posted, returns), sent.base), broughtBack: back.map((one) => one.id) };
+  };
+  /** Rule 213: what of the goods of a receipt line waits or is held, and goes back only from there. */
+  const keptOf = (receipt: string, line: number) => {
+    const open = stock.quality.openFor(receipt, line);
+    const kept = stock.quality.keepers().filter(({ document }) => open.includes(document));
+    return { kept, quantity: kept.reduce((sum, one) => sum + one.quantity, 0n) };
+  };
+  /** Rule 213: more is left of a hold than of its receipt line, of which everything went back already. */
+  const refuseNothingLeft = (hold: string, receipt: string, line: number, broughtBack: string[]) => refuse(213,
+    `Nothing is left to return of line ${line} of ${receipt}, by ${broughtBack.join(', ')}. For ${hold}: reverse the return and enter what really went, *Use as Is* with a note, or *Scrap*`, { broughtBack });
+
+  /** Rules 38 and 213. */
   const checkReturn = (document: StoredDocument, lines: PostedDocumentLine[]) => {
     const original = documentOf(document.of!);
     if (original.kind === 'return') refuse(38, `${original.id} is itself a return`);
@@ -706,12 +736,20 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
       if (isService(line.item)) refuse(38, `${line.item} is a service`);
       if ((line.batch ?? null) !== (sent.batch ?? null)) refuse(38, `${line.batch} is not the batch that was moved`);
       const brought = [...back, ...lines].reduce((sum, one) => (one.returns === line.returns ? sum + one.base : sum), 0n);
+      const { left, broughtBack } = leftToReturn(original, line.returns!);
+      if (line.hold !== undefined && left === 0n) refuseNothingLeft(line.hold, original.id, line.returns!, broughtBack);
       if (brought > sent.base) refuse(38, `More ${line.item} than ${original.id} moved`);
       const day = !stock.costs.installed ? undefined : returnDays(original.id, document.date).find((one) =>
         returnedBy(original.id, line.returns!, one) + brought - total(back, line.returns!) > sent.base);
       if (day !== undefined) refuse(38, `More ${line.item} than ${original.id} moved, on ${day}`, { day });
       const { status } = orderOf(line.order);
       if (status !== 'confirmed' && (status !== 'closed' || line.replacement)) refuse(38, `${line.order} is ${status}`);
+      if (line.hold !== undefined) continue;
+      const { kept, quantity } = keptOf(original.id, line.returns!);
+      const most = left - quantity;
+      if (kept.length > 0 && total(lines.filter(({ hold }) => hold === undefined), line.returns!) > most) {
+        refuse(204, `Only ${formatDecimal(notBelowZero(most))} ${line.item} of line ${line.returns} of ${original.id} neither wait nor are held (${kept.map(({ document }) => document).join(', ')})`, { ...stock.keptBy(kept), fromItsHold: true });
+      }
     }
   };
 
@@ -1128,6 +1166,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
 
     saveDocument: (document: TradeDocument, by = ADMINISTRATOR) => act(() => saveDocument(document, by)),
     saveReturn: (back: Return, by = ADMINISTRATOR) => act(() => saveReturn(back, by)),
+    proposeReturn: (of: string, as: string, by = ADMINISTRATOR) => act(() => proposeReturn(of, as, by)),
     deleteDocument: (id: string, by = ADMINISTRATOR) => act(() => deleteDocument(id, by)),
     /** Rule 37. */
     fillDelivery: (id: string, by = ADMINISTRATOR) => act(() => fillBatches(id, by)),
@@ -1201,7 +1240,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     inside: {
       requests, free, saveDrafts, supplierFor, lowQuantity,
       customers, suppliers, supplierItems, saveOrder, orders, documents, orderOf, lineOf, asConfirmed, partnerOf, notTaken, allLines, moved, movedOn, isLive, openOf, findPrice, findTaxRate, amountOf, written, fits,
-      reserveReceived, saveReturn, reserverOf,
+      reserveReceived, saveReturn, leftToReturn, refuseNothingLeft, reserverOf,
     },
   };
 }

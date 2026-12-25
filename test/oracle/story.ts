@@ -302,9 +302,11 @@ export function story(options: StoryOptions): AnyStep[] {
   settle(model, places);
 
   /** Adds the step, or leaves it out when it is refused and refusals are switched off. */
+  /** Rule 213 for returns, which a story with `quality` tells of when it is asked to. */
+  const fromHolds = quality === true || (quality !== false && quality['back from a hold'] === true);
   const tell = (step: AnyStep): Answer => {
     const answer = play(model, step, moments, places);
-    if (answer.ok || on('refusals')) {
+    if (answer.ok || (on('refusals') && (fromHolds || !(answer.broughtBack || answer.fromItsHold)))) {
       moments.push(now());
       steps.push(step);
     }
@@ -671,7 +673,7 @@ export function story(options: StoryOptions): AnyStep[] {
     const all = places.items.filter((item) => on('batches') || !item.batches);
     tellers.push(...tradeTellers({
       model, tell, between, chance, pick, slip, on, does: (kind) => switches[kind] !== false, newId, today: () => day, someDate, addDays, decimal,
-      inSteps, partOf, room, items: all, warehouses: places.warehouses, batches: places.batches,
+      inSteps, partOf, room, fromHolds, items: all, warehouses: places.warehouses, batches: places.batches,
       levels: places.levels.filter(({ item }) => all.some(({ code }) => code === item)),
       customers: places.market!.customers.filter(({ active }) => active !== false),
       suppliers: places.market!.suppliers.filter(({ active }) => active !== false),
@@ -714,7 +716,7 @@ export function story(options: StoryOptions): AnyStep[] {
   if (quality) {
     const switches = quality === true ? {} : quality;
     tellers.push(...qualityTellers({
-      model, tell, between, chance, pick, slip, on, does: (kind) => switches[kind] !== false, newId, today: () => day, decimal, inSteps,
+      model, tell, between, chance, pick, slip, on, does: (kind) => (kind === 'back from a hold' ? fromHolds : switches[kind] !== false), newId, today: () => day, decimal, inSteps,
       items: places.items.filter((item) => on('batches') || !item.batches), batches: on('batches') ? places.batches : [],
       suppliers: places.market?.suppliers.filter(({ active }) => active !== false).map(({ code }) => code) ?? [], wasPosted: (movement) => void posted.push(movement),
     }));

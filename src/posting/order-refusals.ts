@@ -291,8 +291,12 @@ export const ORDER_REFUSALS = {
   NOTHING_TO_RETURN: {
     message: 'Everything on {{document}} has been returned already.',
     status: 409,
-    params: ['document'],
+    params: ['document', 'inspections', 'holds', 'ask'],
     reasons: {
+      // Rule 213 of docs/stages/06-quality/design.md
+      waiting: { message: 'All that is left of {{document}} waits for inspection ({{inspections}}, ask {{ask}}). What is good can go back after it, and what is not OK from its hold.' },
+      held: { message: 'All that is left of {{document}} is held ({{holds}}, ask {{ask}}). It goes back with Return to Supplier on the hold.' },
+      waiting_and_held: { message: 'All that is left of {{document}} waits for inspection ({{inspections}}) or is held ({{holds}}). Ask {{ask}}. What is not OK goes back with Return to Supplier on its hold.' },
       services: { message: '{{document}} has only services, and those are not returned.' },
       not_posted: { message: 'Only a posted receipt or delivery is returned. {{document}} is not one.' },
     },
