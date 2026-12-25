@@ -64,7 +64,7 @@ const serve = ({ id, sales_order }) => ctx.api.transaction(async () => {
 }, { require: true });
 
 let failed;
-/** Where a line could not be written. It keeps nobody else waiting: the rest of its place has its turn in the next run. */
+/** Where a line could not be written in this run. Other places go on without it, and the next run tries it again. */
 const failedAt = new Set();
 const late = () => Date.now() - started > 480_000;
 for (let goesOn = true; goesOn && !late();) {

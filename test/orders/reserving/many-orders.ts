@@ -15,7 +15,8 @@ const EXPIRED = 100;
  * higher numbers were confirmed first. Beside them 1,200 batches of GLUE with one litre in each, of which 100 have expired, an order that wants more of it than there
  * is, and a reorder level.
  *
- * The company is in New York: with a time zone set the platform reads for a job in another way than for a button. `run` lets the job of rule 43 and the hourly check do their work once.
+ * The company is in New York: with a time zone set the platform reads for a job in another way than for a button. `run` lets the job of rule 43 and the hourly
+ * check do their work once.
  */
 export const servesTheThirtyWhoWait = async (
   room: Orderroom & ReturnType<typeof confirming>, query: (text: string) => Promise<Record<string, unknown>[]>, run: () => Promise<void>,
@@ -25,13 +26,16 @@ export const servesTheThirtyWhoWait = async (
   await room.receive('MAIN', [{ item: 'DESK', quantity: others }]);
   const { id, lines: [line] } = await room.confirmed('sales', { with: 'NORTH', lines: [{ item: 'DESK', quantity: 1 }] });
   await copy('erp_sales_order', id, 'many-o', ORDERS - 1, { order_number: `case when i = ${ORDERS - 1} then 'FIRST' else 'MANY-' || (10000 + i) end` });
-  await copy('erp_sales_order_line', line, 'many-l', ORDERS - 1, { sales_order: `'many-o' || i`, reserved_quantity: `case when i < ${others} then 1 else 0 end` });
+  await copy('erp_sales_order_line', line, 'many-l', ORDERS - 1, {
+    id: `(case when i < ${others} then 'many-l' else 'many-z' end) || i`, // who waits comes last by id too, beyond the first thousand
+    sales_order: `'many-o' || i`, reserved_quantity: `case when i < ${others} then 1 else 0 end`,
+  });
   const waiting = Array.from({ length: WAIT }, (_, n) => ({ i: others + n, promised: n % 3, confirmed: new Date(Date.now() - n * 60_000).toISOString() }));
   for (const { i, promised, confirmed } of waiting) {
     await query(`update erp_sales_order set first_confirmed_at = '${confirmed}' where id = 'many-o${i}'`);
-    await query(`update erp_sales_order_line set promised_on = '${day(promised)}' where id = 'many-l${i}'`);
+    await query(`update erp_sales_order_line set promised_on = '${day(promised)}' where id = 'many-z${i}'`);
   }
-  const inTurn = [...waiting].sort((a, b) => a.promised - b.promised || (a.confirmed < b.confirmed ? -1 : 1)).map(({ i }) => `many-l${i}`);
+  const inTurn = [...waiting].sort((a, b) => a.promised - b.promised || (a.confirmed < b.confirmed ? -1 : 1)).map(({ i }) => `many-z${i}`);
   const served = async () => {
     const lines = await room.rows('erp_sales_order_line', { item: room.idOf('DESK') });
     expect(lines).toHaveLength(ORDERS);
@@ -68,10 +72,10 @@ export const servesTheThirtyWhoWait = async (
   // Beyond a thousand lines of one item: whom a refusal names, and which line a barcode picks.
   const refused = await room.post((await room.draft({ type: 'issue', reason: 'own_use', from: 'MAIN', lines: [{ item: 'DESK', quantity: 11 }] })).id);
   expect(refused).toMatchObject({ code: 'RESERVED_FOR_OTHERS' });
-  const numberOf = (one: string) => (one === `many-l${ORDERS - 1}` ? 'FIRST' : `MANY-${10_000 + Number(one.slice(6))}`);
+  const numberOf = (one: string) => (one === `many-z${ORDERS - 1}` ? 'FIRST' : `MANY-${10_000 + Number(one.slice(6))}`);
   expect(refused.message).toContain([...inTurn.slice(0, 10).map(numberOf), '…'].join(', '));
   await query(`update erp_item set barcode = '4006381333931' where id = '${room.idOf('DESK')}'`);
   const { id: delivery } = await room.create('clerk', 'erp_delivery', { customer: room.idOf('NORTH'), warehouse: room.idOf('MAIN') });
   const scanned = await room.create('clerk', 'erp_delivery_line', { delivery, line_number: 1, scanned_barcode: '4006381333931', quantity: 1 });
-  expect(scanned.order_line).toBe(`many-l${ORDERS - 1}`);
+  expect(scanned.order_line).toBe(`many-z${ORDERS - 1}`);
 };
