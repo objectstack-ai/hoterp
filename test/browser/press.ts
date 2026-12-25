@@ -8,17 +8,19 @@ import { expect, type Page } from '@playwright/test';
  * so the button is looked for until it can be pressed where it was found.
  */
 export const press = async (page: Page, name: string) => {
-  const main = page.getByRole('main');
+  const star = page.getByRole('button', { name: 'Add to favorites' });
+  // The record is the page, or is open beside its list.
+  const record = page.getByRole('main').or(page.getByRole('dialog')).filter({ has: star });
   // The cross that closes the page is a *Close* too, and only its label says so.
-  const button = main.getByRole('button', { name, exact: true }).filter({ hasText: name }).first();
+  const button = record.getByRole('button', { name, exact: true }).filter({ hasText: name }).first();
   const entry = page.getByRole('menuitem', { name, exact: true });
   const menu = page.getByRole('menu');
   await expect(async () => {
     // The menu can still be open from before.
     if ((await menu.isVisible()) && !(await entry.isVisible())) await page.keyboard.press('Escape');
     if (await entry.isVisible()) return;
-    await expect(main.getByRole('button', { name: 'Add to favorites' })).toBeVisible({ timeout: 2_000 });
-    if (!(await button.isVisible())) await main.getByRole('button', { name: 'More actions', exact: true }).first().click({ timeout: 2_000 });
+    await expect(star).toBeVisible({ timeout: 2_000 });
+    if (!(await button.isVisible())) await record.getByRole('button', { name: 'More actions', exact: true }).first().click({ timeout: 2_000 });
     await button.or(entry).click({ trial: true, timeout: 2_000 });
   }).toPass({ timeout: 30_000 });
   // Not in the loop above: a press that takes longer than its time was pressed all the same, and would be repeated.

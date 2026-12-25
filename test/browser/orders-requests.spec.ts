@@ -20,7 +20,7 @@ for (const [screen, use] of [['desktop', {}], ['phone', phoneOf('iPhone 13')]] a
   test.describe(`on a ${screen}`, () => {
     test.use(use);
     const shot = async (page: Page, name: string) => { if (SHOTS) { await page.waitForTimeout(1200); await page.screenshot({ path: `${SHOTS}/requests-${screen}-${name}.png` }); } };
-    const shows = (page: Page, text: string | RegExp) => expect(page.getByText(text, { exact: true }).first()).toBeVisible();
+    const shows = (page: Page, text: string | RegExp) => expect(page.getByText(text, { exact: true }).first()).toBeVisible({ timeout: 20_000 }); // the first page of a new app takes its time
     /** Says yes in the dialog, whose button is called the same. */
     const agree = (page: Page, name: string) =>
       page.getByRole('alertdialog').or(page.getByRole('dialog')).getByRole('button', { name, exact: true }).filter({ hasText: name }).click();
