@@ -159,7 +159,7 @@ claude mcp add --transport http hoterp http://localhost:4002/api/v1/mcp    # the
 
 | Stage | State |
 |---|---|
-| Stock | finished, comes with the first version |
+| Stock | finished and accepted, comes with the first version |
 | Purchasing and sales | built, being accepted, can be tried |
 | Receivables and payables, costs and margin | being built |
 | Production | main part built, can be tried |
