@@ -27,7 +27,7 @@ const projectedIn = async (places, today) => {
   const open = (object) => sumByPlace(object, 'open_quantity', 'base_unit', places, { open_quantity: { $gt: 0 } });
   const requested = await open('erp_purchase_request_line');
   const coming = await open('erp_purchase_order_line');
-  const making = await sumByPlace('erp_work_order', 'open_quantity', 'base_unit', places, { open_quantity: { $gt: 0 } }, ['product', 'product_warehouse']);
+  const making = await sumByPlace('erp_work_order', 'open_quantity', 'base_unit', places, { open_quantity: { $gt: 0 } }, { place: ['product', 'product_warehouse'] });
   const usable = await usableIn(places, today);
   const going = await open('erp_sales_order_line');
   const needed = await sumByPlace('erp_work_order_material', 'still_needed_quantity', 'base_unit', places, { still_needed_quantity: { $gt: 0 } });

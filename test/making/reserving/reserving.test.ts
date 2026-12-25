@@ -222,6 +222,19 @@ describe('Materials that are reserved for work orders', () => {
     });
   });
 
+  it('a report leaves what waits for inspection, also what of it is reserved for its order (rules 124 and 204)', async () => {
+    await shop.holds({ ...FULL, LEG: 20 });
+    const { id } = await shop.released('DESK', 5);
+    const waiting = (count: number) => shop.stack.kernel.getService<any>('objectql').update('erp_stock_balance', { waiting: count }, {
+      multi: true, where: { item: shop.idOf('LEG'), warehouse: shop.idOf('MAIN') }, context: { isSystem: true },
+    });
+    await waiting(12);
+    expect(await shop.report(id, 10, 5)).toMatchObject(refused('MATERIALS_MISSING', expect.stringMatching(/20 needed, 8 can be taken\.[^]*\b2\b/)));
+    await shop.did(id, 10, 5, 0, { report_anyway: true });
+    expect([await onHand('LEG'), await shop.at(id, 'LEG', 'owed')]).toEqual([12, 12]);
+    await waiting(0);
+  });
+
   it('EX-04-126 a broken leg and two lines of legs', async () => {
     await shop.holds({ LEG: 10 });
     const { id } = await shop.released('DESK', 2, { bill: null, lines: [4, 1].map((base_quantity) => ({ item: 'LEG', base_quantity, how_taken: 'when_reported' })) });
