@@ -1,0 +1,87 @@
+######## typing.txt
+true true SO-000005 PO-000003
+== so as sara.lane 1360 px wide
+  save: Sales Order "SO-000006" created
+  ok   new, quantity typed 1.05 0.05 10.005 100.007 | database 1.05 0.05 10.005 100.007 | API 1.05 0.05 10.005 100.007
+  ok   new, price typed 1.05 0.05 10.005 100.007 | database 1.05 0.05 10.005 100.007 | API 1.05 0.05 10.005 100.007
+  save: Sales Order "SO-000006" updated
+  ok   Edit, quantity typed 0.05 10.005 100.007 1.05 | database 0.05 10.005 100.007 1.05 | API 0.05 10.005 100.007 1.05
+  ok   Edit, price typed 0.05 10.005 100.007 1.05 | database 0.05 10.005 100.007 1.05 | API 0.05 10.005 100.007 1.05
+0 differences
+== po as paul.wick 1360 px wide
+  save: Purchase Order "PO-000004" created
+  ok   new, quantity typed 1.05 0.05 10.005 100.007 | database 1.05 0.05 10.005 100.007 | API 1.05 0.05 10.005 100.007
+  ok   new, price typed 1.05 0.05 10.005 100.007 | database 1.05 0.05 10.005 100.007 | API 1.05 0.05 10.005 100.007
+  save: Purchase Order "PO-000004" updated
+  ok   Edit, quantity typed 0.05 10.005 100.007 1.05 | database 0.05 10.005 100.007 1.05 | API 0.05 10.005 100.007 1.05
+  ok   Edit, price typed 0.05 10.005 100.007 1.05 | database 0.05 10.005 100.007 1.05 | API 0.05 10.005 100.007 1.05
+0 differences
+== delivery as cody.marsh 1360 px wide
+  save: Delivery "DL-000003" created
+  ok   new, quantity typed 1.05 0.05 10.005 100.007 | database 1.05 0.05 10.005 100.007 | API 1.05 0.05 10.005 100.007
+  save: Delivery "DL-000003" updated
+  ok   Edit, quantity typed 0.05 10.005 100.007 1.05 | database 0.05 10.005 100.007 1.05 | API 0.05 10.005 100.007 1.05
+0 differences
+== receipt as cody.marsh 1360 px wide
+  save: Purchase Receipt "PR-000001" created
+  ok   new, quantity typed 1.05 0.05 10.005 100.007 | database 1.05 0.05 10.005 100.007 | API 1.05 0.05 10.005 100.007
+  save: Purchase Receipt "PR-000001" updated
+  ok   Edit, quantity typed 0.05 10.005 100.007 1.05 | database 0.05 10.005 100.007 1.05 | API 0.05 10.005 100.007 1.05
+0 differences
+== movement as cody.marsh 1360 px wide
+  save: Stock Movement "SM-000004" created
+  ok   new, quantity typed 1.05 0.05 10.005 100.007 | database 1.05 0.05 10.005 100.007 | API 1.05 0.05 10.005 100.007
+  save: Stock Movement "SM-000004" updated
+  ok   Edit, quantity typed 0.05 10.005 100.007 1.05 | database 0.05 10.005 100.007 1.05 | API 0.05 10.005 100.007 1.05
+0 differences
+== count as cody.marsh 1360 px wide
+  save: Stock Count "SC-000001" created
+  ok   new, counted_quantity typed 1.05 0.05 10.005 100.007 | database 1.05 0.05 10.005 100.007 | API 1.05 0.05 10.005 100.007
+  save: Stock Count "SC-000001" updated
+  ok   Edit, counted_quantity typed 0.05 10.005 100.007 1.05 | database 0.05 10.005 100.007 1.05 | API 0.05 10.005 100.007 1.05
+0 differences
+true true SO-000007 PO-000005
+== so as sara.lane 390 px wide
+ERR no column Quantity in
+http://localhost:8141/_console/apps/app.objectstack.hoterp/erp_sales_order?form=new
+== po as paul.wick 390 px wide
+  save: Purchase Order "PO-000006" created
+  ok   new, quantity typed 1.05 0.05 10.005 100.007 | database 1.05 0.05 10.005 100.007 | API 1.05 0.05 10.005 100.007
+  ok   new, price typed 1.05 0.05 10.005 100.007 | database 1.05 0.05 10.005 100.007 | API 1.05 0.05 10.005 100.007
+  save: Purchase Order "PO-000006" updated
+  ok   Edit, quantity typed 0.05 10.005 100.007 1.05 | database 0.05 10.005 100.007 1.05 | API 0.05 10.005 100.007 1.05
+  ok   Edit, price typed 0.05 10.005 100.007 1.05 | database 0.05 10.005 100.007 1.05 | API 0.05 10.005 100.007 1.05
+0 differences
+== delivery as cody.marsh 390 px wide
+  save: Delivery "DL-000004" created
+  ok   new, quantity typed 1.05 0.05 10.005 100.007 | database 1.05 0.05 10.005 100.007 | API 1.05 0.05 10.005 100.007
+  save: Delivery "DL-000004" updated
+  ok   Edit, quantity typed 0.05 10.005 100.007 1.05 | database 0.05 10.005 100.007 1.05 | API 0.05 10.005 100.007 1.05
+0 differences
+== receipt as cody.marsh 390 px wide
+  save: Purchase Receipt "PR-000002" created
+  ok   new, quantity typed 1.05 0.05 10.005 100.007 | database 1.05 0.05 10.005 100.007 | API 1.05 0.05 10.005 100.007
+  save: Purchase Receipt "PR-000002" updated
+  ok   Edit, quantity typed 0.05 10.005 100.007 1.05 | database 0.05 10.005 100.007 1.05 | API 0.05 10.005 100.007 1.05
+0 differences
+== movement as cody.marsh 390 px wide
+  save: Stock Movement "SM-000006" created
+  ok   new, quantity typed 1.05 0.05 10.005 100.007 | database 1.05 0.05 10.005 100.007 | API 1.05 0.05 10.005 100.007
+  save: Stock Movement "SM-000006" updated
+  ok   Edit, quantity typed 0.05 10.005 100.007 1.05 | database 0.05 10.005 100.007 1.05 | API 0.05 10.005 100.007 1.05
+0 differences
+== count as cody.marsh 390 px wide
+  save: Stock Count "SC-000002" created
+  ok   new, counted_quantity typed 1.05 0.05 10.005 100.007 | database 1.05 0.05 10.005 100.007 | API 1.05 0.05 10.005 100.007
+  save: Stock Count "SC-000002" updated
+  ok   Edit, counted_quantity typed 0.05 10.005 100.007 1.05 | database 0.05 10.005 100.007 1.05 | API 0.05 10.005 100.007 1.05
+0 differences
+######## typing-so-phone.txt
+== so as sara.lane 390 px wide
+  save: Sales Order "SO-000009" created
+  ok   new, quantity typed 1.05 0.05 10.005 100.007 | database 1.05 0.05 10.005 100.007 | API 1.05 0.05 10.005 100.007
+  ok   new, price typed 1.05 0.05 10.005 100.007 | database 1.05 0.05 10.005 100.007 | API 1.05 0.05 10.005 100.007
+  save: Sales Order "SO-000009" updated
+  ok   Edit, quantity typed 0.05 10.005 100.007 1.05 | database 0.05 10.005 100.007 1.05 | API 0.05 10.005 100.007 1.05
+  ok   Edit, price typed 0.05 10.005 100.007 1.05 | database 0.05 10.005 100.007 1.05 | API 0.05 10.005 100.007 1.05
+0 differences

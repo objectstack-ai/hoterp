@@ -1,0 +1,10 @@
+10,000 reorder levels on the volume, 5,000 of them low. What each run of the hourly check took, and its numbers against sums from balances and orders.
+11:00 on e4ec3917; from 12:00 on the head of pull request 318 (6a6c28e2). The run of 07:00 was before the levels were there.
+2026-12-25T07:00:00.004Z success 3809 ms
+2026-12-25T11:00:00.004Z failed 922 ms
+2026-12-25T12:00:00.005Z success 410721 ms (all 10,000 written for the first time, 5,000 notices)
+2026-12-25T13:00:00.006Z success 5101 ms
+2026-12-25T14:00:00.005Z success 4465 ms
+2026-12-25T15:00:00.006Z success 4547 ms
+{"levels":10000,"projected_right":10000,"low_right":10000,"low":5000,"suggested_right":10000,"checked":10000}
+job 'erp_check_reorder_levels' threw: Error: aggregate('erp_stock_balance'): the nested-relation condition at where.$or[2].batch matched more than 1000 records of the related object 'erp_batch' (the engine's cap), so the filter was NOT applied: a cut-off id list would silently drop matching rows. Narrow the condition, or read 'erp_batch' yourself page by page and match 'batch' against its ids: { "batch": { "$in": [ID, …] } }.

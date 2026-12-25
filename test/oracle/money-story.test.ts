@@ -45,6 +45,32 @@ describe('random stories with bills and payments', () => {
     expect(broken(booksOf(model))).toEqual([]);
   });
 
+  it('bill an order as it was last confirmed, whatever was typed on it since', () => {
+    type Line = Pick<ReturnType<Model['order']>['lines'][number], 'quantity' | 'unit' | 'price' | 'discount' | 'taxRate'>;
+    let changed = 0;
+    for (const seed of SEEDS) {
+      const agreed = new Map<string, Line>();
+      retell({ seed }, (model, step, answer) => {
+        if (!answer.ok) return;
+        if (step.do === 'confirm') for (const line of model.order(step.order).lines) agreed.set(`${step.order} ${line.line}`, line);
+        if (step.do !== 'bill') return;
+        for (const { goods, quantity, unit, price, discount, taxRate } of (answer.made ?? []).flatMap((id) => model.money.showBill(id).lines)) {
+          if (!goods || !('order' in goods)) continue;
+          const now = model.order(goods.order).lines.find(({ line }) => line === goods.line)!;
+          const then = agreed.get(`${goods.order} ${goods.line}`)!;
+          if ([now.quantity, now.unit, now.price, now.discount, now.taxRate].join() !== [then.quantity, then.unit, then.price, then.discount, then.taxRate].join()) changed++;
+          expect([discount, taxRate]).toEqual([then.discount, then.taxRate]);
+          if (unit === then.unit) {
+            expect(price).toBe(then.price);
+            const isAll = !answer.drafts && model.money.toBill(goods) === now.ordered;
+            if (isAll) expect(quantity).toBe(then.quantity);
+          } else expect(unit).toBe(model.item(now.item).unit);
+        }
+      });
+    }
+    expect(changed).toBeGreaterThan(30);
+  });
+
   it('are the same for the same seed, and leave the stories without bills as they were', () => {
     expect(story({ seed: 7, today: TODAY, trade: true, money: true })).toEqual(story({ seed: 7, today: TODAY, trade: true, money: true }));
     expect(story({ seed: 7, today: TODAY, trade: true, money: false })).toEqual(story({ seed: 7, today: TODAY, trade: true }));

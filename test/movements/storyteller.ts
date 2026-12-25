@@ -5,6 +5,7 @@ import { createModel, type Again, type Model } from '../oracle/model';
 import { play, settle, story, world, type Kind, type Step, type World } from '../oracle/story';
 import type { RequestStep } from '../oracle/request-story';
 import type { TradeKind, TradeStep } from '../oracle/trade-story';
+import type { QualityKind, QualityStep } from '../oracle/quality-story';
 import type { Answer } from '../kit/app';
 import { blockingBetween, blockOrUnblock } from '../quality/blocking';
 import { openStockroom } from './stockroom';
@@ -25,7 +26,7 @@ export interface Stage {
   /** The code of a unit of the story. */
   unitOf: (name: string) => string;
 }
-type AnyStep = Step | TradeStep | RequestStep;
+type AnyStep = Step | TradeStep | RequestStep | QualityStep;
 /** Does one step in the app. `again`: the goods it answers are to be counted again. */
 type Act<Does extends AnyStep['do']> = (step: Extract<AnyStep, { do: Does }>, stage: Stage) => Promise<{ ok: boolean; again?: string; message?: string }>;
 export type Acts = { [Does in AnyStep['do']]?: Act<Does> };
@@ -39,6 +40,15 @@ export interface Trade {
   prepare: (room: Stage['room'], places: World, unitOf: Stage['unitOf']) => Promise<void>;
   /** Steps whose card is not built yet. The second calculation has done the step, and the app is brought to where that is. */
   follow?: { [Does in AnyStep['do']]?: (step: Extract<AnyStep, { do: Does }>, stage: Stage, model: Model) => Promise<void> };
+  /** After every step that was accepted. */
+  same: (stage: Stage, model: Model) => Promise<void>;
+}
+
+/** What a story with inspections needs on top: `test/quality/story-acts.ts`. */
+export interface Quality {
+  switches: Partial<Record<QualityKind, boolean>>;
+  /** Before every story, after what its orders need. */
+  prepare: (room: Stage['room'], places: World, stage: Stage) => Promise<void>;
   /** After every step that was accepted. */
   same: (stage: Stage, model: Model) => Promise<void>;
 }
@@ -127,10 +137,11 @@ const named = (again: Again[] = []) =>
  */
 export const tellStories = (
   title: string,
-  { kinds, acts, seeds, length = LENGTH, trade, blocking = false }: { kinds?: Partial<Record<Kind, boolean>>; acts?: Acts; seeds?: number[]; length?: number; trade?: Trade; blocking?: boolean } = {},
+  { kinds, acts, seeds, length = LENGTH, trade, quality, blocking = false }:
+    { kinds?: Partial<Record<Kind, boolean>>; acts?: Acts; seeds?: number[]; length?: number; trade?: Trade; quality?: Quality; blocking?: boolean } = {},
 ) => describe(title, () => {
   const today = day();
-  const places = world(today, trade !== undefined);
+  const places = world(today, trade !== undefined, false, false, quality !== undefined);
   const unitOf = (name: string) => `STORY_${name.toUpperCase()}`;
   const does = { ...ACTS, ...acts };
   let room: Stage['room'];
@@ -170,6 +181,7 @@ export const tellStories = (
     for (const { code, units = {} } of places.items) for (const [name, holds] of Object.entries(units)) await room.unitHolds(code, unitOf(name), Number(holds));
     for (const { item, number, expires } of places.batches) await room.batch(item, number, expires);
     await trade?.prepare(room, places, unitOf);
+    await quality?.prepare(room, places, { room, documents: new Map(), moments: [], unitOf });
   });
 
   it.each(process.env.STORIES ? SEEDS : (seeds ?? SEEDS))('seed %i', async (seed) => {
@@ -178,7 +190,7 @@ export const tellStories = (
     settle(model, places);
     const documents: Stage['documents'] = new Map();
 
-    const told = story({ seed, today, length, kinds: { count: false, reversal: false, 'fill batches': false, ...kinds }, trade: trade?.switches ?? false, requests: trade?.requests ?? false }) as AnyStep[];
+    const told = story({ seed, today, length, kinds: { count: false, reversal: false, 'fill batches': false, ...kinds }, trade: trade?.switches ?? false, requests: trade?.requests ?? false, quality: quality?.switches ?? false }) as AnyStep[];
     const stage: Stage = { room, documents, moments, unitOf };
     let posted = 0;
     const between = blocking ? blockingBetween({ seed, steps: told, places, today }) : undefined;
@@ -212,7 +224,9 @@ export const tellStories = (
       expect(ok, `step ${i}, ${JSON.stringify(step)}: ${message ?? ''} The second calculation says ${JSON.stringify(expected)}`).toBe(expected.ok);
       const inApp = again?.split(', ').map((goods) => goods.replace(/ \(SC-\d+\)$/, '')).sort() ?? [];
       expect(inApp, `step ${i}, ${JSON.stringify(step)}`).toEqual(expected.ok ? named(expected.again) : []);
-      if (ok && trade) await trade.same(stage, model).catch((error) => { throw new Error(`After step ${i}, ${JSON.stringify(step)}`, { cause: error }); });
+      for (const { same } of ok ? [trade, quality].filter((one) => one !== undefined) : []) {
+        await same(stage, model).catch((error) => { throw new Error(`After step ${i}, ${JSON.stringify(step)}`, { cause: error }); });
+      }
       vi.setSystemTime(Date.now() + 1000);
       if (ok && ['post', 'post count', 'reverse', 'post document', 'reverse document'].includes(step.do)) posted++;
     }

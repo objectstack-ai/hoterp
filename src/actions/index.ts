@@ -54,7 +54,7 @@ export { PrintMaintenanceJob } from './print-maintenance-job.action.js';
 export { ReopenMaintenance } from './reopen-maintenance.action.js';
 export { ReportMaintenanceFault } from './report-maintenance-fault.action.js';
 export { StartMaintenance } from './start-maintenance.action.js';
-export { AcceptInspections, ChooseInspectionPlan, FinishInspection, InspectGoods, SplitInspection, StartInspection } from './inspections.action.js';
+export { AcceptInspections, ChooseInspectionPlan, FillInInspection, FinishInspection, InspectGoods, SplitInspection, StartInspection } from './inspections.action.js';
 export {
   HeldGoodsGoodAfterAll, HeldGoodsInspectAgain, HeldGoodsReturnToSupplier, HeldGoodsScrap, HeldGoodsUseAsIs, HoldGoods,
 } from './held-goods.action.js';

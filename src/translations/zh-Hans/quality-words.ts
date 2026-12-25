@@ -41,3 +41,8 @@ export const REASONS_TO_HOLD = {
 };
 /** How much a button works on. */
 export const upToUsable = { label: '数量', helpText: '按基本单位填写，不能超过此处可用数量。' };
+/** What Post says when something waits. `number` is the field with the number of the document. */
+export const toInspect = (number: string) => {
+  const posted = `{{ record.${number} }} 已过账。其中 {{ result.to_inspect }} 行的货物要先检验，检验完成前谁都不能使用。`;
+  return { to_inspect: posted, to_inspect_and_count_again: `${posted}这些货物可能已经算在某次盘点里，请重新盘点：{{ result.count_again }}。` };
+};
