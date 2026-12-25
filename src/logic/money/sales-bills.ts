@@ -70,24 +70,23 @@ export const billedAtReversal = async (ctx: Ctx, { lines, moved, items, date, to
  * For Reverse of a stock movement, when it is held and before anything is written. Refuses with `GOODS_ARE_BILLED`.
  *
  * All of the movement comes back. Goods that were sold may be billed on no day from the reversal's date on: rule 52 holds without an order as well, so the bill is reversed first, and not as of a
- * later day. A supplier may bill ahead (rule 70), so for goods that were bought only a bill that is in force counts.
+ * later day. A supplier may bill ahead (rule 70), so goods that were bought come back whatever is billed.
  */
 export const billedOnMovement = async (ctx: Ctx, movement: AppRecord<'erp_stock_movement'>, { date, today, document }: { date: string; today: string; document: string }) => {
-  if (!movement.customer && !movement.supplier) return;
-  const sold = movement.reason === 'sale';
+  if (movement.reason !== 'sale' || !movement.customer) return;
   const maybeBilled = await ctx.api.object('erp_stock_movement_line').find({
-    where: { stock_movement: movement.id, ...(sold && date < today ? {} : { billed_quantity: { $gt: 0 } }) }, orderBy: [{ field: 'line_number', order: 'asc' }], limit: 500,
+    where: { stock_movement: movement.id, ...(date < today ? {} : { billed_quantity: { $gt: 0 } }) }, orderBy: [{ field: 'line_number', order: 'asc' }], limit: 500,
   });
   if (!maybeBilled.length) return;
-  const days = sold ? await goodsByDay(ctx, 'sales', { orderLines: [], movementLines: maybeBilled.map((line) => line.id) }) : new Map<string, GoodsDay[]>();
+  const days = await goodsByDay(ctx, 'sales', { orderLines: [], movementLines: maybeBilled.map((line) => line.id) });
   const found = maybeBilled.flatMap((line) => {
     const states = daysFrom(days.get(goodsKey({ movement_line: line.id })!), date, { moved: -whole(line.base_quantity) });
-    const until = sold ? billedUntil(states, ({ billed, moved }) => billed > moved) : { reason: 'billed' as const };
+    const until = billedUntil(states, ({ billed, moved }) => billed > moved);
     return until ? [{ line, until }] : [];
   });
   if (!found.length) return;
   const goods = await byId(ctx, 'erp_item', found.map(({ line }) => line.item), ['code']);
-  const bills = await billsNaming(ctx, sold ? 'sales' : 'purchase', 'movement_line', found.map(({ line }) => line.id));
+  const bills = await billsNaming(ctx, 'sales', 'movement_line', found.map(({ line }) => line.id));
   refuseAll('GOODS_ARE_BILLED', found.map(({ line, until: { reason, ...then } }) => ({
     reason, params: { line: String(line.line_number), goods: goods.get(line.item!)!.code, ...(reason === 'billed' ? { bills: bills.get(line.id)! } : then) },
   })), { document });
