@@ -1,9 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { runCompany } from '../../fixtures/stock-company';
-import { loadOrders, loadVolume } from '../../fixtures/volume';
+import { loadOrders, loadVolume, loadWorkOrders } from '../../fixtures/volume';
 import { startApp, type RunningApp } from '../../kit/app';
 
-/** Rules 47 and 48 of docs/stages/02/design.md: 10,000 levels on the loaded stock, 100,000 sales order lines, 20,000 purchase order lines and 10,000 request lines, of which 5,000 are open each. */
+/** Rules 47 and 48 of docs/stages/02/design.md: 10,000 levels on the loaded stock, 100,000 sales order lines, 20,000 purchase order lines and 10,000 request lines, of which 5,000 are open each, and 10,000 work orders with 50,000 materials, of which 500 are live. */
 describe('running low at 10,000 levels', () => {
   let app: RunningApp;
   let users: Awaited<ReturnType<typeof runCompany>>['users'];
@@ -12,6 +12,7 @@ describe('running low at 10,000 levels', () => {
     ({ users } = await runCompany(app));
     await loadVolume(app);
     await loadOrders(app);
+    await loadWorkOrders(app);
     // One level for each item in W5, as the check leaves it when nothing is low. 100 are there; 150 are to go of the first half; 60 are to come of the items 2501 to 7500, and 10 are requested of the second half.
     await app.database.query(`
       create table kept as select organization_id, keeper from erp_warehouse where id = 'volume-w5';
@@ -34,6 +35,11 @@ describe('running low at 10,000 levels', () => {
       insert into erp_reorder_level (id, organization_id, created_by, updated_by, item, item_code, warehouse, minimum, target, unit, is_low, usable_quantity, projected_quantity)
         select 'volume-r' || i, organization_id, keeper, keeper, 'volume-i' || i, 'V' || lpad(i::text, 5, '0'), 'volume-w5', 0, 400, 'H87', false, 100, 100 - case when i <= 5000 then 150 else 0 end + case when i between 2501 and 7500 then 60 else 0 end + case when i > 5000 then 10 else 0 end
         from kept, generate_series(1, 10000) i;
+      update erp_work_order set material_warehouse = 'volume-w5', product_warehouse = 'volume-w5';
+      update erp_work_order_material set warehouse = 'volume-w5';
+      update erp_reorder_level r set projected_quantity = projected_quantity
+        + coalesce((select sum(open_quantity) from erp_work_order where product = r.item and product_warehouse = r.warehouse), 0)
+        - coalesce((select sum(still_needed_quantity) from erp_work_order_material m where m.item = r.item and m.warehouse = r.warehouse), 0);
       update erp_reorder_level set is_low = true, low_since = now(), suggested_quantity = 400 - projected_quantity where projected_quantity < 0;
       insert into erp_low_stock_notice (id, organization_id, created_by, updated_by, level, key, title, message, told, low_since)
         select 'volume-n' || r.id, r.organization_id, keeper, keeper, r.id, r.id || ' ' || to_char(r.low_since at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"'), 'x', 'x', true, r.low_since from erp_reorder_level r, kept where is_low;
