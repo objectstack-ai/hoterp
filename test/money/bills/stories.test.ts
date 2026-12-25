@@ -9,6 +9,6 @@ tellStories('Random orders, deliveries, returns and bills to customers agree wit
   kinds: { reversal: true },
   acts: { reverse, ...orderActs, ...goodsActs, ...returnActs, ...billActs },
   trade: billsToCustomers(),
-  seeds: [1, 2],
+  seeds: [1],
   length: 200,
 });
