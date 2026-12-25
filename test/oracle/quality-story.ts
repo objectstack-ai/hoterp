@@ -85,9 +85,10 @@ export function playQuality({ quality, proposeReturn }: Model, step: QualityStep
 
 /**
  * Each with a switch. Inspections are always finished, or little would ever be there to work with; without `rejections` everything is
- * accepted. `holds` are those made by hand.
+ * accepted. `holds` are those made by hand. `back from a hold` are returns to a supplier as rule 213 has them since 25 December 2026,
+ * refusals included: beside other switches it has to be asked for, because an app without that rule does otherwise.
  */
-export const QUALITY_KINDS = ['plans', 'rejections', 'holds', 'decisions', 'blocked batches'] as const;
+export const QUALITY_KINDS = ['plans', 'rejections', 'holds', 'decisions', 'blocked batches', 'back from a hold'] as const;
 export type QualityKind = (typeof QUALITY_KINDS)[number];
 
 type DraftMovement = Movement & { date: Day };
@@ -180,10 +181,11 @@ export function qualityTellers(tools: QualityTools): [weight: number, teller: ()
       });
     }
   };
-  const inspect = (one: Inspection, isOk = !does('rejections') || chance(0.5)) => {
+  const inspect = (one: Inspection, isLookedFor = false) => {
     const { id, item, quantity, status } = one;
     if (status === 'open' && inSteps(item, quantity) > 1 && chance(0.15)) return void tell({ do: 'split inspection', inspection: id, quantity: partOf(item, quantity), by: inspector() });
     if (chance(0.06)) return void tell({ do: 'choose another plan', inspection: id, plan: pick(quality.plans()), note: slip(0.2) ? '' : 'The gauge is away', by: manager() });
+    const isOk = !does('rejections') || (!isLookedFor && chance(0.5));
     if (status === 'open' && chance(0.7)) tell({ do: 'start inspection', inspection: id, by: inspector() });
     if (slip(0.05)) tell({ do: 'start inspection', inspection: id, by: inspector() });
     if (quality.inspection(id).status === 'in progress') fillIn(id, isOk);
@@ -246,7 +248,7 @@ export function qualityTellers(tools: QualityTools): [weight: number, teller: ()
           issue: { id: draft, kind: 'issue', order, warehouse, date: today(), lines: lines.map(({ line, item, batch, quantity }) => ({ line, item, batch, quantity: lower(item!, quantity) })) },
         });
       }
-      if (tell({ do: 'post material issue', issue: draft, by: 'manager' }).ok && on('reversal') && chance(0.6)) {
+      if (tell({ do: 'post material issue', issue: draft, by: 'manager' }).ok && on('reversal') && chance(does('back from a hold') ? 0.6 : 0.3)) {
         tell({ do: 'reverse made', document: draft, as: newId('R'), date: today(), by: 'manager' });
       }
     }
@@ -255,14 +257,17 @@ export function qualityTellers(tools: QualityTools): [weight: number, teller: ()
     const { id, item, isGoods, left } = hold;
     const orders = making.orders().filter((order) => making.order(order).status === 'released' && making.order(order).materials.some((one) => one.item === item));
     const fits = DECISIONS.filter((one) => (one !== 'Rework' || orders.length > 0) && (isGoods || !['Rework', 'Return to Supplier'].includes(one) || slip(0.1)));
-    // An order that needs just these goods is rare.
-    const decision = fits.includes('Rework') && chance(0.3) ? 'Rework' : pick(fits);
+    // An order that needs just these goods is rare, and returns take much of a story.
+    const decision = does('back from a hold') && fits.includes('Rework') && chance(0.3) ? 'Rework' : pick(fits);
+    const receipt = receiptOf(hold);
+    // Without rule 213 more would be offered here.
+    if (decision === 'Return to Supplier' && receipt !== null && !does('back from a hold') && stateOf(receipt).left < inSteps(item, left)) return;
     const isBought = hold.source !== null && (model.documents().includes(hold.source.document) || hold.partner !== null) && !slip(0.1);
     const how: Deciding = {
       ...(chance(0.6) ? { quantity: partOf(item, left) } : {}),
       ...(decision === 'Use as Is' && !slip(0.1) || chance(0.1) ? { note: 'As the customer said' } : {}),
       ...(decision === 'Inspect Again' && (hold.inspection === null || chance(0.2)) ? { plan: pick(quality.plans()) } : {}),
-      ...(decision === 'Return to Supplier' ? { replacement: (receiptOf(hold) !== null || slip(0.1)) && chance(0.5), ...(isBought ? {} : { supplier: pick(suppliers.length > 0 ? suppliers : ['SU1']) }) } : {}),
+      ...(decision === 'Return to Supplier' ? { replacement: chance(0.5) && (receipt !== null || (does('back from a hold') && slip(0.1))), ...(isBought ? {} : { supplier: pick(suppliers.length > 0 ? suppliers : ['SU1']) }) } : {}),
       ...(decision === 'Rework' ? { order: orders.length > 0 ? pick(orders) : making.orders()[0] } : {}),
     };
     if (decision === 'Rework' && how.order === undefined) return;
@@ -363,7 +368,7 @@ export function qualityTellers(tools: QualityTools): [weight: number, teller: ()
     const waiting = unfinished().filter(goesBack);
     if (waiting.length > 0 && chance(0.2)) return tellGoodReturn(receiptOf(pick(waiting))!);
     // Few goods come for an order, so those are looked at first.
-    if (waiting.length > 0 && openHolds().length === 0) inspect(pick(waiting), !does('rejections'));
+    if (waiting.length > 0 && openHolds().length === 0) inspect(pick(waiting), true);
     const holds = openHolds();
     if (holds.length === 0) return;
     const hold = pick(holds);
@@ -409,7 +414,8 @@ export function qualityTellers(tools: QualityTools): [weight: number, teller: ()
     [30, tellInspection],
     ...(does('plans') ? [[2, tellPlan], [2, tellItemPlan]] satisfies [number, () => void][] : []),
     ...(does('holds') ? [[7, tellAside]] satisfies [number, () => void][] : []),
-    ...(does('decisions') ? [[22, tellDecision], [18, tellBack], [4, tellOldDraft], [4, tellTakeBack]] satisfies [number, () => void][] : []),
+    ...(does('decisions') ? [[22, tellDecision], [4, tellOldDraft], [4, tellTakeBack]] satisfies [number, () => void][] : []),
+    ...(does('decisions') && does('back from a hold') ? [[18, tellBack]] satisfies [number, () => void][] : []),
     ...(does('blocked batches') ? [[3, tellBlock]] satisfies [number, () => void][] : []),
   ];
 }

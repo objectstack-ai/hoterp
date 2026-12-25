@@ -324,7 +324,8 @@ when something is at the supplier, and who may see what outside work costs.
 `story({ …, quality: true })` with `world(today, trade, making, money, true)` adds plans, inspections, holds, decisions and blocked batches,
 with or without the other stages: with `trade` returns to suppliers are returns of a receipt and Finish reserves, with `making` pieces are
 inspected too. `quality` also takes switches: `{ plans: false, rejections: false, holds: false, decisions: false, 'blocked batches':
-false }`. `play` does the steps; `QualityStep` lists them, and `playQuality` says which person does what for each set.
+false }`, and with `'back from a hold': true` returns to suppliers go by rule 213 as it is since 25 December 2026, refusals included. Only
+`quality: true` tells of them without being asked, so that a test of the app from before that rule goes on. `play` does the steps; `QualityStep` lists them, and `playQuality` says which person does what for each set.
 
 ```ts
 expect(brokenInQuality(books)).toEqual([]);               // after every step; the model's own: qualityBooksOf(model)
