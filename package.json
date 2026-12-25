@@ -18,7 +18,7 @@
     "types": "objectstack generate types",
     "typecheck": "pnpm types && tsc --noEmit",
     "test": "vitest run",
-    "verify:rls": "objectstack verify --rls",
+    "verify:rls": "OS_LOCALIZATION_CURRENCY=USD objectstack verify --rls",
     "test:postgres": "vitest run --config vitest.postgres.config.ts",
     "test:browser": "playwright test",
     "test:trials": "vitest run --config vitest.trials.config.ts",

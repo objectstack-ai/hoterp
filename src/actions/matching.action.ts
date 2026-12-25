@@ -1,0 +1,55 @@
+import { P } from '@objectstack/spec';
+import { defineAction } from '@objectstack/spec/ui';
+import { WRITE_OFF_REASONS } from '../objects/money.js';
+import { notBuiltYet } from './not-built-yet.js';
+import { TICKED_ROWS } from './ticked.js';
+
+/** Match, Write Off and Undo on what is open, on both sides: rules 64 to 66 of docs/stages/03/design.md. Card 5 of stage 3 owns this file. */
+const onOpenItems = {
+  type: 'script' as const,
+  ...TICKED_ROWS,
+  requiredPermissions: ['erp_enter_money'],
+  visible: P`record.open_amount != 0`,
+  refreshAfter: true,
+  ...notBuiltYet(['erp_enter_money'], 'ticked lines'),
+};
+const match = (whose: string) => ({
+  ...onOpenItems,
+  label: 'Match',
+  icon: 'link',
+  description: `Sets the ticked bills against the ticked credits and payments of the same ${whose} and currency, the oldest due date first.`,
+  ai: {
+    exposed: true,
+    requiresConfirmation: true,
+    description: `Sets open bills of one ${whose} against open credits and payments in the same currency, the oldest due date first, until one side is used up. Undo takes it back.`,
+  },
+});
+const writeOff = {
+  ...onOpenItems,
+  label: 'Write Off',
+  icon: 'eraser',
+  description: 'What is still open on the ticked ones is written off today.',
+  submitText: 'Write Off',
+  params: [{
+    name: 'reason', label: 'Why', type: 'select' as const, required: true, options: WRITE_OFF_REASONS,
+    helpText: 'Small Difference and Will Not Be Paid are for the accounts manager.',
+  }],
+};
+const undo = {
+  label: 'Undo',
+  icon: 'undo-2',
+  type: 'script' as const,
+  locations: ['record' as const, 'record_row' as const],
+  requiredPermissions: ['erp_enter_money'],
+  visible: P`record.kind in ['matched', 'written_off'] && record.reverses == null`,
+  confirmText: 'Undo it? What was matched or written off is open again from today.',
+  refreshAfter: true,
+  ...notBuiltYet(['erp_enter_money']),
+};
+
+export const MatchReceivables = defineAction({ ...match('customer'), name: 'erp_match_receivables', objectName: 'erp_receivable' });
+export const MatchPayables = defineAction({ ...match('supplier'), name: 'erp_match_payables', objectName: 'erp_payable' });
+export const WriteOffReceivables = defineAction({ ...writeOff, name: 'erp_write_off_receivables', objectName: 'erp_receivable' });
+export const WriteOffPayables = defineAction({ ...writeOff, name: 'erp_write_off_payables', objectName: 'erp_payable' });
+export const UndoReceivableEntry = defineAction({ ...undo, name: 'erp_undo_receivable_entry', objectName: 'erp_receivable_entry' });
+export const UndoPayableEntry = defineAction({ ...undo, name: 'erp_undo_payable_entry', objectName: 'erp_payable_entry' });

@@ -8,6 +8,9 @@
  * or 工单 work order, 用料 material, 工序 operation, 工作中心 work center, 下达 release, 完工 finish, 领料 issue, 退料 return, 报工 report, 报工单 production
  * report, 开工 start, 合格 good, 报废 scrapped, 欠扣 owed, 生产计划 Production, 车间 Shop Floor, 领料员 Fetches Materials.
  * With requests: 采购申请 purchase request, 申请人 requested by, 提交 submit, 撤回 withdraw, 驳回 reject, 未订 open, 已订 ordered.
+ * With money: 账单 bill, 开账单 to bill, 贷项单 credit, 退账 to credit, 期初 opening, 外部已结 settled outside, 费用类别 category, 收款单 payment received, 付款单 payment
+ * made, 应收款 receivable, 应付款 payable, 未结 open, 核销 match, 冲减 write off, 撤销 undo, 定金 deposit, 付款条件 payment terms, 税率 tax rate, 资金账户 money account,
+ * 本币金额 company amount, 接受差异 accept difference, 信用额度 credit limit, 冻结 on hold, 批准信用 approve credit, 对账单 statement, 财务 Accounts, 财务主管 accounts manager.
  * Of maintenance: 设备 machine and equipment,
  * 维护计划 maintenance plan, 维护工单 maintenance job, 维护 maintenance and 维修 repair, 步骤 step, 备件 part, 领用 taken, 退回 brought back, 停机 standstill,
  * 恢复运行 runs again, 报障 report a fault, 到期日 due on, 逾期 overdue, 技术员 technician, 设备主管 maintenance manager, 维护负责人 maintained by.

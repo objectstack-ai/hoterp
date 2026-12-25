@@ -73,6 +73,7 @@ jobs:
       - run: pnpm build
       # Nobody reads or changes by its id what the record access keeps from them. It skips objects it has no record of, whose access
       # `test/roles/matrix.test.ts` holds. It loads the demo company too, and fails when a record of it is lost.
+      # Without a company currency nobody can save a bill, so the script gives it one.
       - run: pnpm verify:rls
       # Fails when there is no browser test at all, or one that does not load, before eight machines start for them.
       - run: pnpm exec playwright test --list

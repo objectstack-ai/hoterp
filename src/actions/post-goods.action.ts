@@ -1,5 +1,7 @@
 import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
+import { HOLD_AT_DELIVERY } from '../money/credit-limit.js';
+import { GOODS_BY_DAY, RETURN_BY_DAY } from '../money/sales-credits.js';
 import { ON_ORDER, ON_ORDER_REFUSALS } from '../outside/ordering.js';
 import { RECEIVED, RECEIVED_OUTCOMES, RECEIVED_PIECES, RECEIVED_REFUSALS, RETURNED_PIECES, RETURNED_PIECES_REFUSALS } from '../outside/receiving.js';
 import { DELIVERY, PURCHASE_ORDER, PURCHASE_RECEIPT, SALES_ORDER } from '../posting/drafts.js';
@@ -63,7 +65,7 @@ const dayOnly = (date) => String(date).slice(0, 10);
 /** A return is one by its field, which only Return writes and nobody changes. What a receipt brings in, its return takes out. */
 const isReturn = ctx.record?.kind === 'return';
 const comesIn = (DOC.sign > 0) !== isReturn;
-${POSTED_RETURNS}`;
+${POSTED_RETURNS}${GOODS_BY_DAY}`;
 
 /** What the texts above and the posting routine may refuse with, in Post and in Reverse. */
 export const GOODS_REFUSALS = [
@@ -154,7 +156,7 @@ ${kind === 'receipt' ? `    // Rule 213 of stage 6. What the document takes from
       line: lines.map(({ line }) => line.line_number).join(', '), item: item.code, quantity: inWords(quantity),
       original: originals.get(one[DOC.field])[DOC.number], moved: inWords(most), returned: inWords(returned),
     } };
-  }
+  }${RETURN_BY_DAY}
 };
 
 /** Reads the document and its orders and checks all that needs no balance. With \`hold\` the orders stay as they are read. */
@@ -242,7 +244,7 @@ return ctx.api.transaction(async () => {
     throw document ? { code: 'ALREADY_POSTED', params: { document: document[DOC.number] } } : { code: 'DOCUMENT_NOT_FOUND' };
   }
   const now = await read(true);
-  const { document, date, today, warehouse, checked, orders, named, moved, inspections, forLines } = now;
+  const { document, date, today, warehouse, checked, orders, named, moved, inspections, forLines } = now;${kind === 'delivery' ? HOLD_AT_DELIVERY : ''}
 ${kind === 'receipt' ? `  // Only a return is posted on a closed order.
   const requested = await requestedOfClosed(named, orders);
 ` : ''}  // Those orders come after the purchase orders: *Order of writes*, step 2. Rule 45 for goods that come in, and rule 42 for those that go back to a supplier: these
@@ -291,6 +293,7 @@ const POST_REFUSALS = [
   'RETURNED_TOO_EARLY',
   'SERVICE_NOT_RETURNED',
   'NO_REPLACEMENT',
+  'CUSTOMER_ON_HOLD',
   ...LINE_REFUSALS,
 ] satisfies RefusalCode[];
 const bodyOf = (kind: GoodsKind) => postingBody(LINE_CHECKS + MOVING + (kind === 'receipt' ? REQUESTED_OF_CLOSED + QUALITY_LOCKS + HELD_LINES + LEFT_BEHIND + ON_ORDER + RETURNED_PIECES + RECEIVED_PIECES + RECEIVED : '') + MAKE_INSPECTIONS + WHAT_IS_INSPECTED + post(kind));

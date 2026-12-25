@@ -15,6 +15,14 @@ const quantity = (label: string, inlineHelpText?: string) => ({
   inlineHelpText,
 });
 
+/**
+ * What *Bill* and *Credit* would take, for the lists *To Bill* and *To Credit*: a list compares no two columns. Whatever writes one of the quantities behind them writes these too, with
+ * `toBillOn` of src/money/to-bill.ts.
+ */
+export const toBill = {
+  to_bill_quantity: { ...quantity('To Bill', 'What has moved, less what came back, and is not billed yet.'), defaultValue: undefined },
+  to_credit_quantity: { ...quantity('To Credit', 'What is billed, but came back or is no longer to come.'), defaultValue: undefined },
+};
 /** The quantities of an order line, in the item's base unit. Only actions write them, never a person. */
 export const orderQuantities = (delivered: 'Delivered' | 'Received') => ({
   ordered_quantity: quantity('Ordered', 'What the line asked for when the order was last confirmed.'),
@@ -22,7 +30,8 @@ export const orderQuantities = (delivered: 'Delivered' | 'Received') => ({
   returned_quantity: quantity('Returned', 'What was sent back.'),
   to_replace_quantity: quantity('To Be Replaced', 'The part of what was returned for which a replacement was asked.'),
   open_quantity: quantity('Open', `What is still to be ${delivered.toLowerCase()}. Zero while the order is closed or cancelled.`),
-  billed_quantity: quantity('Billed', 'Always zero for now: bills come with a later version.'),
+  billed_quantity: quantity('Billed', `The part that is on posted bills, less what was credited.${delivered === 'Received' ? ' A supplier may bill ahead, so it can be more than what came.' : ''}`),
+  ...toBill,
 });
 /** Those of a request line. Submit writes them, and whatever changes what a purchase order line orders for it: rule 46. They are empty before, and while the
  * line has no item, because it has no base unit then. */
@@ -155,6 +164,24 @@ export const priceOfLine = (order: string, delivered: 'Delivered' | 'Received', 
   },
 });
 
+/** Rule 53: the rate a line is taxed with. A new line takes that of the customer or supplier, else that of the item; one that a person empties stays empty. */
+export const taxRateOfLine = (capability: string) => ({
+  type: 'lookup' as const,
+  label: 'Tax Rate',
+  reference: 'erp_tax_rate',
+  deleteBehavior: 'restrict' as const,
+  relatedList: false as const,
+  descriptionField: 'percentage',
+  lookupFilters: [{ field: 'active', operator: 'eq' as const, value: true }],
+  requiredPermissions: [capability],
+  inlineHelpText: 'Leave it empty for no tax.',
+});
+/** Tax, and the total with it. The line hook writes them beside the total. */
+export const orderTax = (capability: string) => ({
+  tax: { ...orderTotal(capability), label: 'Tax', inlineHelpText: undefined },
+  total_with_tax: { ...orderTotal(capability), label: 'Total with Tax', inlineHelpText: undefined },
+});
+
 /** The total of an order. The line hook writes it: a summary field is worked out again on every write of a line (objectstack-ai/objectstack#44309). */
 export const orderTotal = (capability: string) => ({
   type: 'currency' as const,
@@ -167,9 +194,9 @@ export const orderTotal = (capability: string) => ({
 
 /**
  * How far an order is delivered. Confirm, Post and Reverse write it with `progressOf` (src/posting/orders.ts) and nothing else does: a summary field is worked
- * out again on every write of a line (objectstack-ai/objectstack#44309). It does not follow the status. Stage 3 adds one like it for what is billed.
+ * out again on every write of a line (objectstack-ai/objectstack#44309). It does not follow the status. That for what is billed is written by posting a bill.
  */
-export const orderProgress = (label: 'Delivered' | 'Received') => ({
+export const orderProgress = (label: 'Delivered' | 'Received' | 'Billed') => ({
   type: 'select' as const,
   label,
   readonly: true,
@@ -179,7 +206,7 @@ export const orderProgress = (label: 'Delivered' | 'Received') => ({
     { value: 'partly', label: 'Partly', color: 'yellow' },
     { value: 'all', label: 'All', color: 'green' },
   ],
-  inlineHelpText: 'What is still to be replaced does not count.',
+  inlineHelpText: label === 'Billed' ? 'How much of what was ordered is on posted bills, less what was credited.' : 'What is still to be replaced does not count.',
 });
 
 /** What both orders keep about being confirmed, and what the bodies that work on any document read. */
@@ -317,11 +344,11 @@ export const orderLineGroups = (order: string, party: string, more: string[], qu
     label: 'Line',
     fields: [order, party, 'line_number', 'item', 'item_code', 'description', 'quantity', 'unit', 'base_quantity', 'base_units_per_unit', 'warehouse', 'confirmed', ...more],
   },
-  { key: 'price', label: 'Price', fields: ['price', 'discount', 'delivered_at_price', 'amount'] },
+  { key: 'price', label: 'Price', fields: ['price', 'discount', 'delivered_at_price', 'amount', 'tax_rate'] },
   {
     key: 'quantities',
     label: 'In Base Units',
-    fields: ['ordered_quantity', 'delivered_quantity', 'returned_quantity', 'to_replace_quantity', 'open_quantity', ...quantities, 'billed_quantity'],
+    fields: ['ordered_quantity', 'delivered_quantity', 'returned_quantity', 'to_replace_quantity', 'open_quantity', ...quantities, 'billed_quantity', 'to_bill_quantity', 'to_credit_quantity'],
   },
 ];
 /** The group on the page of a receipt or delivery line. */
