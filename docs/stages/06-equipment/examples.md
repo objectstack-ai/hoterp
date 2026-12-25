@@ -1054,7 +1054,7 @@ job was done, where that is another day.
 | Grease the lift, every 2 months | 2025-01-20 | 01-20 (01-23), 03-23 (03-31), 05-31, 07-31 (08-04), 10-04 (10-01), 12-01 (12-31) | 2026-02-28 |
 | Clean the filters, every 6 weeks, fixed dates | 2025-01-06 | 01-06, 02-17, 03-31, 05-12 (06-30), 08-04, 09-15, 10-27, 12-08 | 2026-01-19 |
 | Test the brakes, every 3 months, fixed dates | 2025-01-31 | 01-31, 04-30, 07-31 (07-29), 10-31 | 2026-01-31 |
-| Yearly inspection, every 1 year, fixed dates, certificate | 2025-03-31 | 03-31 (04-08) | 2026-03-31 |
+| Yearly inspection, every 1 year, fixed dates, certificate required and attached | 2025-03-31 | 03-31 (04-08) | 2026-03-31 |
 
 **Answer.** As in the table, together 19 jobs in 2025. 06-23 has no cleaning of its own, because the one of 05-12 was still open on
 that day.
