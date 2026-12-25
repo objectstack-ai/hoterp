@@ -123,6 +123,8 @@ Components take the needs of 7 days together.
 - **The run after an ordinary day misses its target because of the platform.** After each deleted row the approvals of the platform look twice into `sys_approval_request`, also for an object that no approval is about: 40 deleted
   suggestions are 80 queries. A suggestion with another day or quantity is another row (rule 262), so some 11,700 go in such a run. For the row without approvals this one hook was switched off in the platform's code, by hand and for the measurement
   only.
+- **32 MB are enough, the platform's default, in place of the 256 MB that the job asks for.** The first run and one with nothing new went through with 32 MB. So did a first run of 30,000 planned items with 120,000 bill lines and
+  30,046 suggestions, in 44.1 s beside other tests. With 4 MB the run fails after three tries and says *out of memory*, so the limit does hold.
 - With days together 0 for the components as well, this company would have more than 50,000 suggestions, and the run says so after 4.4 s, as rule 262 wants.
 
 ## Not tried
