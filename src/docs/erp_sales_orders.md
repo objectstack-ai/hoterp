@@ -63,8 +63,11 @@ P-1,Building Site 4,Ada Brook,+1 802 555 0150,yes,4 Quarry Road,Millbrook,VT,059
 Open the draft and press **Confirm**. Either the whole order is confirmed or nothing changes, and the message says what to correct. Every
 Confirm raises the **Revision** by one, so that you and the customer can see which print is the latest.
 
-Confirming also takes stock for the order: see [Reserved Stock](./erp_sales_reserving.md). When something is missing, **Request What Is Missing** asks Purchasing for it: see
-[Requests That HotERP Writes](./erp_purchasing_requests.md#requests-that-hoterp-writes).
+Confirming also takes stock for the order: see [Reserved Stock](./erp_sales_reserving.md).
+
+**When something is missing**, **Request What Is Missing** asks Purchasing for it: see [Requests That HotERP Writes](./erp_purchasing_requests.md#requests-that-hoterp-writes). ⚠ It asks for
+everything, also for what you make yourselves. So Production presses **Make What Is Missing** on the order first: see
+[Making or Buying What Is Missing](./erp_making_work_orders.md#making-or-buying-what-is-missing).
 
 **Many at once.** Tick the drafts in the list and press **Confirm**. They are confirmed in the order of their promised dates. An order that
 cannot be confirmed stays a draft, and the result names it: press **Confirm** on that order to see what to correct.

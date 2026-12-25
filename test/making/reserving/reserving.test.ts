@@ -368,7 +368,7 @@ describe('Materials that are reserved for work orders', () => {
     expect(await shop.at(b.id, 'LEG')).toBe(20);
   });
 
-  // *Make What Is Missing* comes with card 245.
+  // Who may press *Make What Is Missing*: test/making/missing/examples.test.ts.
   it('EX-04-96 who may, with orders', async () => {
     await shop.holds(FULL);
     const { id } = await shop.released('DESK', 1);

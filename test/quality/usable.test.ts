@@ -28,7 +28,7 @@ const open = async () => {
       const { warehouse: _, ...row } = data.stock.find((row: { warehouse: string }) => row.warehouse === warehouse);
       return row;
     },
-    /** A released order without a bill, whose materials are handed out. */
+    /** A released order for 10 without a bill, whose materials are handed out. The quantities are for one. */
     async work(...materials: [item: string, base_quantity: number][]) {
       const order = await room.draftWorkOrder({ product: 'DESK', quantity: 10, bill: null });
       await room.create('production', 'erp_work_order_operation', { work_order: order.id, operation_number: 10, name: 'Make', reported: true });
@@ -143,6 +143,88 @@ describe('Request What Is Missing', () => {
     await room.waits({ item: 'PANEL', quantity: 10 });
     await room.asks('missing', order.id);
     expect((await room.requests()).map(({ lines }) => lines)).toEqual([[['PANEL', 'MAIN', 10, 'H87']]]);
+  });
+
+  it('what waits is not subtracted when it was bought before the line was given another item', async () => {
+    const order = await room.draftOrder('sales', { with: 'NORTH', lines: [{ item: 'PANEL', quantity: 10 }] });
+    const purchase = await room.confirmed('purchase', { with: 'QUICKBOARDS', lines: [{ item: 'PANEL', quantity: 10, sales_order_line: order.lines[0] }] });
+    const receipt = await room.received({ with: 'QUICKBOARDS', lines: [{ for: purchase.lines[0], quantity: 10 }] });
+    await room.waits({ item: 'PANEL', quantity: 10, kind: 'received', source_object: 'erp_purchase_receipt', source_record: receipt.id, source_line: receipt.lines[0] });
+    expect(await room.call('sales', 'PATCH', `/data/erp_sales_order_line/${order.lines[0]}`, { item: room.idOf('LEG'), price: 5 })).toMatchObject({ ok: true });
+    await room.did('sales', 'confirm', order);
+    await room.asks('missing', order.id);
+    expect((await room.requests()).map(({ lines }) => lines)).toEqual([[['LEG', 'MAIN', 10, 'H87']]]);
+  });
+});
+
+describe('Make What Is Missing, and both buttons on a work order', () => {
+  const makes = async () => (await room.rows('erp_work_order', { product: room.idOf('PANEL') })).map(({ quantity }) => Number(quantity));
+  const makeFor = (order: string) => room.press('erp_sales_order', 'erp_make_missing', order, 'production');
+  const makeUnder = (order: string) => room.press('erp_work_order', 'erp_make_missing_materials', order, 'production');
+  const requestUnder = (order: string) => room.press('erp_work_order', 'erp_request_missing_materials', order, 'production');
+  const mayBeMade = async () => {
+    const { id } = await room.draftBill({ item: 'PANEL', makes: 1, lines: [{ item: 'BOARD', quantity: 1, how_taken: 'by_hand' }] });
+    expect(await room.press('erp_bill_of_materials', 'erp_activate_bill', id, 'production')).toMatchObject({ ok: true });
+  };
+  /** 10 PANEL that were bought for this line or material came and wait. */
+  const came = async (link: { sales_order_line: string } | { work_order_material: string }) => {
+    const purchase = await room.confirmed('purchase', { with: 'QUICKBOARDS', lines: [{ item: 'PANEL', quantity: 10, ...link }] });
+    const receipt = await room.received({ with: 'QUICKBOARDS', lines: [{ for: purchase.lines[0], quantity: 10 }] });
+    return { kind: 'received', source_object: 'erp_purchase_receipt', source_record: receipt.id, source_line: receipt.lines[0] };
+  };
+
+  it('nothing is made for a sales order while what was bought for it waits, and then what was rejected', async () => {
+    await mayBeMade();
+    const { line, ...order } = await room.sold(10, { lines: [{ item: 'PANEL', quantity: 10 }] });
+    const from = await came({ sales_order_line: line });
+    await room.did('sales', 'release', order, {}, 'manager');
+    const inspection = await room.waits({ item: 'PANEL', quantity: 10, ...from });
+    expect(await makeFor(order.id)).toMatchObject({ ok: false, code: 'NOTHING_TO_MAKE' });
+    await room.finished(inspection, 4);
+    expect(await makeFor(order.id)).toMatchObject({ ok: true });
+    expect(await makes()).toEqual([4]);
+  });
+
+  it('nothing is requested or made for a material while what was bought for it waits, and then what was rejected', async () => {
+    const { id } = await room.work(['PANEL', 1]);
+    const [material] = await room.rows('erp_work_order_material', { work_order: id });
+    const from = await came({ work_order_material: material.id });
+    expect(await room.press('erp_work_order', 'erp_free_materials', id, 'production')).toMatchObject({ ok: true });
+    const inspection = await room.waits({ item: 'PANEL', quantity: 10, ...from });
+    await mayBeMade();
+    expect(await requestUnder(id)).toMatchObject({ ok: false, code: 'NOTHING_TO_REQUEST' });
+    expect(await makeUnder(id)).toMatchObject({ ok: false, code: 'NOTHING_TO_MAKE' });
+    await room.finished(inspection, 4);
+    expect(await makeUnder(id)).toMatchObject({ ok: true });
+    expect(await makes()).toEqual([4]);
+  });
+
+  it('what is held, or of a blocked batch, is missing for a material', async () => {
+    await room.trusted('GLUE');
+    await room.batch('GLUE', 'BAD', day(9));
+    await room.has('GLUE', 5, { batch: 'BAD' });
+    await room.has('PANEL', 6);
+    await room.held({ item: 'PANEL', quantity: 4 });
+    await room.block('BAD');
+    const { id } = await room.work(['PANEL', 1], ['GLUE', 0.2]);
+    expect(await requestUnder(id)).toMatchObject({ ok: true });
+    expect((await room.requests()).map(({ lines }) => lines.map((line) => line.slice(0, 3)))).toEqual([[['PANEL', 'MAIN', 8], ['GLUE', 'MAIN', 2]]]);
+  });
+});
+
+describe('Running Low with work orders', () => {
+  it('counts what waits and what work orders make, and takes off what they need and what is held', async () => {
+    const level = await room.level('LEG', 20, 50);
+    await room.has('LEG', 30);
+    await room.waits({ item: 'LEG', quantity: 5 });
+    await room.held({ item: 'LEG', quantity: 3 });
+    await room.work(['LEG', 1]);
+    expect(await room.checked(level)).toEqual([22, 3, 17, true, 33]);
+    const making = await room.draftWorkOrder({ product: 'LEG', quantity: 8, bill: null });
+    await room.create('production', 'erp_work_order_operation', { work_order: making.id, operation_number: 10, name: 'Make', reported: true });
+    expect(await room.press('erp_work_order', 'erp_release_work_order', making.id, 'production')).toMatchObject({ ok: true });
+    expect(await room.checked(level)).toEqual([22, 3, 25, false, null]);
+    expect(await room.stockOf('LEG')).toMatchObject({ on_hand: 30, waiting: 5, held: 3, usable: 22, being_made: 8, projected: 25 });
   });
 });
 

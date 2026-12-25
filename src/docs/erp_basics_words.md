@@ -38,7 +38,7 @@ The tables follow the chapters of this manual. The first one holds what every pa
 | Delivery | What leaves the warehouse for a customer. Each line names the order line it is for. See [Delivering Goods](./erp_sales_delivering.md). |
 | Free | What you can still promise: usable, less what is reserved. |
 | Open | What an order line still waits for: ordered, less what has been delivered or received. |
-| Projected | How much there will be once everything ordered or requested has come and everything promised has gone. What is held does not count. See [Ordering What Runs Low](./erp_purchasing_running_low.md). |
+| Projected | How much there will be once everything ordered, requested or being made has come, and everything promised or needed for work orders has gone. What is held does not count. See [Ordering What Runs Low](./erp_purchasing_running_low.md). |
 | Purchase order | What you order from a supplier. See [Purchase Orders](./erp_purchasing_orders.md). |
 | Purchase receipt | What has come from a supplier for purchase orders. See [Receiving Goods](./erp_purchasing_receiving.md). |
 | Purchase request | What somebody in the company needs. Purchasing makes orders of it, or says why not. See [Purchase Requests](./erp_purchasing_requests.md). |

@@ -33,16 +33,16 @@ The check runs at the full hour. It fills in:
 | Low Since | Which check found it low first. |
 | Usable | What is on hand in this warehouse, without what waits for inspection or is held, and without batches that have expired or are blocked. A batch can still be used on its last day, which ends at midnight in the time zone of the company. |
 | Held | What is on hand and not OK. Somebody has to decide about it first, so it is not projected, and more of the item is suggested. Batches that are blocked or have expired are not in it. |
-| Projected | What can be used or waits for inspection, with what is still to come on purchase orders, what is requested and not ordered yet, and without what is still to go out on sales orders. Without orders, requests and goods that wait it is the same as *Usable*. |
-| Suggested | How much to order: the target minus what is projected. Empty while the item is not low. |
+| Projected | What can be used or waits for inspection, with what is still to come on purchase orders, what is requested and not ordered yet and what is being made, and without what is still to go out on sales orders and what work orders still need. Without orders, requests and goods that wait it is the same as *Usable*. |
+| Suggested | How much to order or make: the target minus what is projected. Empty while the item is not low. |
 | Unchanged Since | Every check since then has found the same. |
 
 For example, desks have the minimum 20 and the target 60, and nobody has ordered any. With 20 on hand they are not low. With 19 they are, and 41 are suggested.
 
-Only what is posted or confirmed counts: a draft changes nothing here. What you change between two checks shows after the next one.
+Only what is posted, confirmed or released counts: a draft changes nothing here. What you change between two checks shows after the next one.
 
 **Running Low** lists what is low now, the largest suggestion first. The number on **Home** counts the same levels.
-How orders count, and how to order what is low, is in [Ordering What Runs Low](./erp_purchasing_running_low.md).
+How orders count, and how to order or make what is low, is in [Ordering What Runs Low](./erp_purchasing_running_low.md).
 
 ## The Notice
 

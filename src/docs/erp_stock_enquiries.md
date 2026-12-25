@@ -59,16 +59,19 @@ it still has the item or an open order.
 | **Waiting** | what of it waits for inspection |
 | **Held** | what of it is not OK, until somebody decides about it |
 | **Usable** | on hand, less what waits or is held, and less batches that have expired or are blocked |
-| **Reserved** | what is held for sales orders |
+| **Reserved** | what is held for sales orders and work orders |
+| **For work orders** | how much of that is for work orders |
 | **Free** | usable less reserved. You can promise this today. |
 | **On order** | what is still to come from suppliers |
-| **Projected** | usable, waiting for inspection, on order, and requested but not ordered yet, less everything customers still wait for |
+| **Being made** | what is still open on released work orders for the item |
+| **Projected** | usable, waiting for inspection, on order, requested but not ordered yet, and being made, less everything customers still wait for and work orders still need |
 
 Example: 40 desks are on hand and 35 are reserved, so 5 are free. 25 are on order and customers wait for 43. Projected is 40 + 25 − 43 = 22.
 
-**Projected below zero** means that more is sold than there is and than is on order. Order more, or agree on fewer with a customer.
+**Projected below zero** means that more is sold, or needed for work orders, than is there and on its way. Order or make more, or agree on fewer with a customer.
 
-A service has no such button. On a phone the table is wider than the screen: turn the phone to see all of it.
+A service has no such button. **For work orders**, **Waiting** and **Held** are the last columns: scroll the table to the right to see them. On a phone
+the table is wider than the screen: turn the phone to see more of it.
 
 ## The Ledger
 
