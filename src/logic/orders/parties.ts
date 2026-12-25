@@ -18,20 +18,18 @@ import { addressLines } from './addresses.js';
 export const isEmpty = (value: unknown) => value == null || (typeof value === 'string' && !value.trim());
 
 export const partyOnOrder = async (ctx: LineHook, before: any, { object }: typeof SALES_ORDER | typeof PURCHASE_ORDER) => {
-  const { next, party } = (await nextAndParty(ctx, before, object === 'erp_sales_order' ? 'customer' : 'supplier')) ?? {};
+  if (!takesFromParty(ctx)) return undefined;
+  const { next, party } = await documentAndParty(ctx, before, object === 'erp_sales_order' ? 'customer' : 'supplier');
+  if (party && isEmpty(next.currency)) next.currency = ctx.input.currency = await currencyOf(ctx, party);
   return party && { before, next, party };
 };
 
-/**
- * For the hook of whatever has a customer or a supplier: the document as it will be, and that record. A bill and a payment take their currency from it in the same way. Undefined when the document
- * is deleted, or when an action changes it.
- */
-export const nextAndParty = async (ctx: LineHook, before: any, kind: 'customer' | 'supplier') => {
-  if (ctx.event !== 'beforeInsert' && !(ctx.event === 'beforeUpdate' && isByPerson(ctx))) return undefined;
+/** Whether a document takes anything from its customer or supplier: not when it is deleted, or when an action changes it. */
+export const takesFromParty = (ctx: LineHook) => ctx.event === 'beforeInsert' || (ctx.event === 'beforeUpdate' && isByPerson(ctx));
+/** The document as it will be, and its customer or supplier. The platform refuses a document without one, or of one that does not exist. */
+export const documentAndParty = async (ctx: LineHook, before: any, kind: 'customer' | 'supplier') => {
   const next = { ...before, ...ctx.input };
-  // The platform refuses a document without one, or of one that does not exist.
   const party = isEmpty(next[kind]) ? null : ((await rowsOf(ctx, `erp_${kind}`).findOne({ where: { id: next[kind] } })) as Row | null);
-  if (party && isEmpty(next.currency)) next.currency = ctx.input.currency = await currencyOf(ctx, party);
   return { next, party };
 };
 

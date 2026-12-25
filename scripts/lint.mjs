@@ -15,6 +15,7 @@ const LARGE = {
   erp_movement_valued: 12,
   erp_order_cost_kept: 21,
   erp_purchase_bill_line_of_draft: 12,
+  erp_purchase_bill_of_draft: 10,
   erp_purchase_order_line_of_draft: 25,
   erp_purchase_order_of_draft: 12,
   erp_purchase_receipt_line_of_draft: 13,
