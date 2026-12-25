@@ -568,19 +568,23 @@ const postRows = async ({ today, date, rows: wanted, locks, releases = [], check
   // The balances were written in the order of their ids. Only the first of what is short are named: in the order of the document.
   const places = new Map([...changesOf(wanted, locks).keys()].map((key, i) => [key, i]));
   const inOrder = (balances) => [...balances].sort((a, b) => places.get(balanceKey(a)) - places.get(balanceKey(b)));
-  const told = ({ before, day, waiting, held, ...row }) => ({
-    item: row.item, warehouse: row.warehouse, batch: row.batch, asked: fromWhole(0 - usableChange(row)), on_hand: fromWhole(before),
+  const told = ({ before, day, waiting, held, asked, ...row }) => ({
+    item: row.item, warehouse: row.warehouse, batch: row.batch, asked: fromWhole(day ? 0 - row.change : asked), on_hand: fromWhole(before),
     waiting: day ? 0 : fromWhole(waiting), held: day ? 0 : fromWhole(held),
     ...(day ? { day: { date: day.date, ending: fromWhole(day.ending) } } : {}),
   });
   if (shortages.length) {
-    const short = inOrder(shortages);
+    // What this posting ends itself, such as the holds of a receipt that is reversed, is in nobody's way: it counts neither as waiting nor as held.
+    const short = inOrder(shortages).map((row) => ({
+      ...row, waiting: row.waiting + Math.min(row.waits, 0), held: row.held + Math.min(row.holds, 0),
+      asked: Math.max(row.waits, 0) + Math.max(row.holds, 0) - row.change,
+    }));
     if (refuseShortages) await refuseShortages(short.map(told));
     // The first five are named, so whose goods they are is looked up for no more.
     const whose = new Map();
     for (const row of short.slice(0, 5)) if (row.waiting || row.held) whose.set(row, await blockersOf(row));
     await refuseShort(short, 'NOT_ENOUGH_STOCK', (row, decimals) => ({
-      asked: inDecimals(0 - usableChange(row), decimals), on_hand: inDecimals(row.before, decimals),
+      asked: inDecimals(row.asked, decimals), on_hand: inDecimals(row.before, decimals),
       ...(whose.has(row) ? { waiting: inDecimals(row.waiting, decimals), held: inDecimals(row.held, decimals), ...whose.get(row) } : {}),
     }), (row) => (!whose.has(row) ? '' : row.waiting && row.held ? 'waiting_and_held' : row.waiting ? 'waiting' : 'held'));
   }
