@@ -85,14 +85,16 @@ const partsAndFirms = { erp_supplier: read, erp_stock_movement: read, erp_stock_
 // Bills and payments (docs/stages/03/design.md).
 const ENTERED = { ...enter, ...remove };
 const moneyMasterData = { erp_payment_terms: read, erp_tax_rate: read, erp_bill_category: read, erp_money_account: read };
+/** Written by the button *Statement*. Everybody sees their own only. */
+const statements = { erp_statement: read, erp_statement_line: read };
 const customersMoney = <R extends object>(documents: R) => ({
   erp_sales_bill: documents, erp_sales_bill_line: documents, erp_sales_bill_tax: read, erp_customer_payment: documents, erp_customer_payment_line: documents,
-  erp_receivable: read, erp_receivable_entry: read,
+  erp_receivable: read, erp_receivable_entry: read, ...statements,
 });
 /** The tax by rate can be typed over on a supplier's bill (rule 69), and the hooks make its rows. */
 const suppliersMoney = <R extends object>(documents: R) => ({
   erp_purchase_bill: documents, erp_purchase_bill_line: documents, erp_purchase_bill_tax: 'allowEdit' in documents ? { ...read, allowEdit: true } : read,
-  erp_supplier_payment: documents, erp_supplier_payment_line: documents, erp_payable: read, erp_payable_entry: read,
+  erp_supplier_payment: documents, erp_supplier_payment_line: documents, erp_payable: read, erp_payable_entry: read, ...statements,
 });
 /** What Accounts reads beside its own documents. The prices on orders are for whoever holds the capabilities for them. */
 const behindMoney = {
@@ -279,7 +281,7 @@ export const MasterDataPermissions = definePermissionSet({
     erp_settings: { allowRead: true, allowEdit: true }, // the one row is there from the start
     ...plan,
   },
-  fields: { ...customerFields(otherFields, true), ...writes('erp_item', 'rest') },
+  fields: { ...customerFields(otherFields, true), ...customerFields(['on_hold'], false), ...writes('erp_item', 'rest') },
   systemPermissions: ['erp_see_sales_prices'],
   rowLevelSecurity: deletesAll(
     'erp_item',

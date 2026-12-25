@@ -4,7 +4,7 @@ import { defineView } from '@objectstack/spec';
 const openItems = (object: 'erp_receivable' | 'erp_payable', party: string, label: string) => {
   const data = { provider: 'object' as const, object };
   const columns = [
-    { field: 'source_document_number', link: true }, { field: party }, { field: 'open_amount' }, { field: 'due_date' }, { field: 'kind' }, { field: 'item_date' }, { field: 'amount' }, { field: 'order' },
+    { field: 'source_document_number', link: true }, { field: 'reference' }, { field: party }, { field: 'open_amount' }, { field: 'due_date' }, { field: 'kind' }, { field: 'item_date' }, { field: 'amount' }, { field: 'order' },
   ];
   const sort = [{ field: 'due_date', order: 'asc' as const }];
   const userFilters = { element: 'dropdown' as const, fields: [{ field: party }, { field: 'kind' }, { field: 'due_date', type: 'date-range' as const }] };
@@ -41,3 +41,17 @@ export const ReceivableViews = openItems('erp_receivable', 'customer', 'All Rece
 export const ReceivableEntryViews = entries('erp_receivable_entry', 'receivable');
 export const PayableViews = openItems('erp_payable', 'supplier', 'All Payables');
 export const PayableEntryViews = entries('erp_payable_entry', 'payable');
+
+/** No menu opens these. A statement opens by itself when it is made, and this is where the way back from it leads. */
+export const StatementViews = defineView({
+  list: {
+    label: 'All Statements', type: 'grid', data: { provider: 'object', object: 'erp_statement' }, sort: [{ field: 'created_at', order: 'desc' }],
+    columns: [{ field: 'party', link: true }, { field: 'balance_after' }, { field: 'overdue' }, { field: 'from_date' }, { field: 'to_date' }, { field: 'currency' }],
+  },
+});
+export const StatementLineViews = defineView({
+  list: {
+    label: 'All Lines', type: 'grid', data: { provider: 'object', object: 'erp_statement_line' }, sort: [{ field: 'line_number', order: 'asc' }],
+    columns: [{ field: 'line_date' }, { field: 'document_number' }, { field: 'reference' }, { field: 'kind' }, { field: 'amount' }, { field: 'balance' }, { field: 'open_amount' }],
+  },
+});

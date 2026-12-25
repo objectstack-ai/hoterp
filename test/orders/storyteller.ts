@@ -165,6 +165,7 @@ export const orderActs: Acts = {
       [party]: room.idOf(order.partner), order_date: order.date, ...(order.currency ? { currency: order.currency } : {}),
       ...(order.terms === undefined ? {} : { payment_terms: order.terms && room.idOf(order.terms) }),
       ...(order.reserve ? { reserve_stock: order.reserve.replace(' ', '_') } : {}), ...(order.address ? { delivery_address: order.address } : {}),
+      ...(order.terms === undefined ? {} : { payment_terms: order.terms && room.idOf(order.terms) }),
     };
     // The platform keeps an order in its currency as long as a deleted line of it is in the recycle bin.
     if (old && order.currency) await room.stack.kernel.getService<any>('objectql').empty(`${object}_line`, { context: { isSystem: true } });

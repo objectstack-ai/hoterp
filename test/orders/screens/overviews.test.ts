@@ -127,8 +127,9 @@ describe('The overviews count what orders wait for', () => {
   });
 
   // The table is filled by the hourly check: test/orders/reserving/notice.test.ts has who gets its rows, test/browser/orders-reserving.spec.ts how it looks.
-  it('are these seven and one table, and none of them asks by a price', () => {
-    expect(WIDGETS.map(({ id }) => id).sort()).toEqual([...TILES, 'reserved_beyond_stock'].sort());
+  // What is reserved for customers on hold: test/money/credit/limit.test.ts, test/browser/who-owes.spec.ts.
+  it('are these seven and two tables, and none of them asks by a price', () => {
+    expect(WIDGETS.map(({ id }) => id).sort()).toEqual([...TILES, 'reserved_beyond_stock', 'reserved_on_hold'].sort());
     for (const widget of WIDGETS) assert.doesNotMatch(JSON.stringify(widget), /price|discount|amount|total/);
   });
 });

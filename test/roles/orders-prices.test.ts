@@ -24,6 +24,8 @@ const COSTS: Record<string, string[]> = {
   erp_sales_margin: ['erp_accounts_manager'],
   erp_export_invoice_row: ['erp_accounts', 'erp_accounts_manager'],
 };
+/** Worked out for whoever asked, who is the only one that sees it: test/money/credit/who-owes.test.ts. */
+const STATEMENT = /^erp_statement/;
 /** Their side: who sees the prices of its orders reads its bills. */
 const ofSales = (object: string) => /sales|customer|receivable/.test(object);
 const PRICES = Object.entries(VALUES).flatMap(([object, fields]) => Object.entries(fields).map(([field, value]) => ({ object: object as Priced, field, value })));
@@ -108,7 +110,7 @@ describe('A price never reaches somebody who may not see it', () => {
     for (const text of ['12397.4', '2397.41', '"2026-12-24T14:50:12397.4Z"']) expect(has(text, 2397.4), text).toBe(false);
     // By their names alone, so that a new price fails here also when its author forgot to say who may see it.
     const pricesOf = (fields: object) => Object.keys(fields).filter((field) => /price|discount|amount|total|^tax$|deposit/.test(field) && !NO_PRICE.includes(field));
-    const priced = config.objects!.filter(({ name }) => !MONEY.test(name) && !(name in COSTS)).flatMap(({ name, fields }) => pricesOf(fields).map((field) => `${name}.${field}`));
+    const priced = config.objects!.filter(({ name }) => !MONEY.test(name) && !(name in COSTS) && !STATEMENT.test(name)).flatMap(({ name, fields }) => pricesOf(fields).map((field) => `${name}.${field}`));
     expect(PRICES.map(({ object, field }) => `${object}.${field}`).sort()).toEqual(priced.sort());
     // Amounts are on bills and payments in many fields. There the whole record is kept from the others.
     const readersOf = (name: string) => config.permissions!.filter(({ objects }) => objects?.[name]?.allowRead).map((set) => set.name).sort();
@@ -116,6 +118,8 @@ describe('A price never reaches somebody who may not see it', () => {
     for (const { name } of config.objects!.filter(({ name, fields }) => MONEY.test(name) && pricesOf(fields).length)) {
       expect(readersOf(name), name).toEqual(['erp_accounts', 'erp_accounts_manager', ofSales(name) ? 'erp_sales' : 'erp_purchasing']);
     }
+    const statements = config.objects!.filter(({ name }) => STATEMENT.test(name));
+    expect(statements.map(({ name, sharingModel }) => [name, sharingModel])).toEqual([['erp_statement', 'private'], ['erp_statement_line', 'controlled_by_parent']]);
     for (const { object, field, value } of PRICES) expect([object, field, Number((await room.rows(object, { id: ids[object] }))[0][field])]).toEqual([object, field, value]);
   });
 
@@ -271,7 +275,7 @@ describe('A price never reaches somebody who may not see it', () => {
 
   it('nor on a tile or in a report: a dataset is asked for by a price only by who sees it', async () => {
     const datasets = config.datasets!.filter(({ object }) => object in VALUES);
-    expect(datasets.map(({ object }) => object).sort()).toEqual(['erp_purchase_order', 'erp_purchase_order_line', 'erp_sales_order', 'erp_sales_order_line']);
+    expect([...new Set(datasets.map(({ object }) => object))].sort()).toEqual(['erp_purchase_order', 'erp_purchase_order_line', 'erp_sales_order', 'erp_sales_order_line']);
     for (const { name, object, measures } of datasets) {
       expect(JSON.stringify(datasets), 'no dataset has a price').not.toMatch(/price|discount|amount|total|tax|deposit/);
       for (const [field, value] of Object.entries(VALUES[object as Priced])) {

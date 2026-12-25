@@ -136,6 +136,11 @@ export const MONEY_REFUSALS = {
     status: 409,
     params: ['currency', 'date'],
   },
+  // 84: a statement
+  PERIOD_BACKWARDS: { message: 'The period begins on {{from}} and ends on {{to}}. Enter a first day that is not after the last.', status: 400, params: ['from', 'to'] },
+  STATEMENT_TOO_LONG: { message: 'More than {{lines}} documents are on it. Choose a shorter period.', status: 409, params: ['lines'] },
+  // 85: the credit limit is in it
+  COMPANY_CURRENCY_MISSING: { message: 'No currency is set for the company yet. The administrator sets it in the settings, under Localization.', status: 409 },
   // 60: an amount that somebody enters. A currency such as JPY has no decimals
   AMOUNT_DECIMALS: {
     message: '{{amount}} has more than the {{decimals}} decimals of {{currency}}.',
