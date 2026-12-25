@@ -369,7 +369,7 @@ export const InspectorPermissions = definePermissionSet({
 export const QualityManagerPermissions = definePermissionSet({
   name: 'erp_quality_manager',
   label: 'Quality Manager',
-  description: 'Everything an inspector does, and keeps inspection plans, says which items are inspected, decides on held goods and blocks batches.',
+  description: 'Everything an inspector does, and keeps inspection plans, says which items are inspected, decides on held goods, blocks batches and traces them.',
   objects: {
     ...inspecting,
     erp_item: fillIn,
@@ -384,7 +384,8 @@ export const QualityManagerPermissions = definePermissionSet({
     }),
   },
   fields: { ...writes('erp_item', 'plans'), ...writes('erp_supplier_item', 'plans') },
-  systemPermissions: ['erp_inspect_goods', 'erp_hold_goods', 'erp_decide_on_held_goods'],
+  // Whoever blocks a batch has to find out who got it. The two lists name customers and suppliers, and no price.
+  systemPermissions: ['erp_inspect_goods', 'erp_hold_goods', 'erp_decide_on_held_goods', 'erp_trace_batches'],
   rowLevelSecurity: deletesAll('erp_inspection_plan'),
 });
 
