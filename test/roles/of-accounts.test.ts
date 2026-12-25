@@ -6,7 +6,7 @@ import { Settings } from '../../src/objects/settings.object';
 import config from '../fixtures/config';
 import type { Role } from '../fixtures/stock-company';
 import { openAccountsOffice, type AccountsOffice } from '../money/accounts-office';
-import { withAdministrators, type Person } from './orders-people';
+import { EVERYBODY, withAdministrators, type Person } from './orders-people';
 
 /** What a customer's own administrator could make: it edits customers and names no field. The second one knows *On Hold* too. */
 const ownSet = (name: string, systemPermissions: string[] = []) => definePermissionSet({ name, label: name, objects: { erp_customer: { allowRead: true, allowCreate: true, allowEdit: true } }, systemPermissions });
@@ -111,6 +111,18 @@ describe('EX-03-165 The role table, second part', () => {
     const [{ id: krona }] = await office.rows('sys_exchange_rate', { currency: 'SEK' });
     expect(await office.ask('accountsManager', 'DELETE', `sys_exchange_rate/${krona}`)).toMatchObject({ ok: true });
     for (const person of ['sales', 'purchasing', 'manager', 'masterData', 'clerk', 'employee'] as const) expect([person, await reads(person, at.rate, 'rate'), await enters(person, 'GBP')]).toEqual([person, false, false]);
+  });
+
+  it('every member reads payment terms and tax rates, and only the accounts manager keeps them', async () => {
+    const values = { erp_payment_terms: { name: '30 days', days: 30 }, erp_tax_rate: { name: 'VAT 20', percentage: 20 } };
+    for (const [object, one] of Object.entries(values)) {
+      const { data } = await office.ask('accountsManager', 'POST', object, one);
+      const path = `${object}/${(data.record ?? data).id}`;
+      for (const person of EVERYBODY) {
+        const keeps = ['accountsManager', 'administrator', 'installer'].includes(person);
+        expect([object, person, await reads(person, path, 'name'), await writes(person, path, 'name', `By ${person}`)]).toEqual([object, person, true, keeps]);
+      }
+    }
   });
 
   it('Accounts and its manager open the other addresses of a customer, and change none', async () => {
