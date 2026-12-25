@@ -26,6 +26,8 @@ const SIDES = {
  *
  * Each line is written once, with all its quantities, and only when one of them changes. What the new quantities give back of the reservations is
  * worked out for all lines before any line reserves anew (rule 31).
+ *
+ * Rule 266 of docs/stages/05/design.md: a line that waits for its day keeps what it has and takes nothing more. The answer names such lines.
  */
 const confirm = (side: OrderSide, capability: string, press: string) => {
   const { party, dates, less } = SIDES[side.object];
@@ -161,8 +163,11 @@ const confirmOrder = (id) => ctx.api.transaction(async () => {
   // What the texts of src/money/ write to the order as well.
   const onOrder = {};${taxAtConfirm(side)}${sales ? CREDIT_AT_CONFIRM : ''}${
     sales ? `
+  const ahead = await daysAhead();
+  const later = [];
   if (order.reserve_stock === 'when_confirmed') {
-    const lines = confirmed.map(asConfirmed);
+    const lines = [];
+    for (const line of confirmed.map(asConfirmed)) (waitsFor(line) && waitsForDay(dayOfLine(line), today, ahead) ? later : lines).push(line);
     const given = confirmed.map(({ line, next }) => (
       { item: line.item, warehouse: line.warehouse, quantity: whole(line.reserved_quantity) - whole(next.reserved_quantity) }));
     await lockStock(placesOf(lines), today);
@@ -179,8 +184,9 @@ const confirmOrder = (id) => ctx.api.transaction(async () => {
   await Order.update({
     id, revision: (order.revision || 0) + 1, first_confirmed_at: order.first_confirmed_at || new Date().toISOString(),
     delivered: progressOf(confirmed.map(({ line, next }) => ({ ...line, ...next }))),
-    total: totalOf(confirmed.map(({ line }) => line.amount), order.currency), ...onOrder,${sales ? '' : ' deliver_to, has_outside_work,'}
-  });
+    total: totalOf(confirmed.map(({ line }) => line.amount), order.currency), ...onOrder,${sales ? ' reserve_days_ahead: ahead,' : ' deliver_to, has_outside_work,'}
+  });${sales ? `
+  if (later.length) return { outcome: 'later', lines: [...later.slice(0, 10).map((line) => String(line.line_number)), ...(later.length > 10 ? ['…'] : [])].join(', '), days: String(ahead) };` : ''}
 }, { require: true });
 ${press}`),
   };
@@ -263,12 +269,15 @@ export const ConfirmSalesOrder = defineAction({
   visible: P`record.status == 'draft'`,
   confirmText: 'Confirm {{ record.order_number }}? To change it afterwards, reopen it.',
   successMessage: '{{ record.order_number }} is confirmed.',
+  outcomeMessages: {
+    later: '{{ record.order_number }} is confirmed. Nothing more is reserved yet for these lines, because their day is more than {{ result.days }} days away: {{ result.lines }}.',
+  },
   refreshAfter: true,
   ai: {
     exposed: true,
     requiresConfirmation: true,
     description:
-      'Confirms a draft sales order: from then on it can be delivered, and stock is reserved for it as far as it is free. To change a confirmed order, reopen it and confirm it again.',
+      'Confirms a draft sales order: from then on it can be delivered, and stock is reserved for it as far as it is free. Lines that are due far ahead can wait for their day before they reserve: the answer names them. To change a confirmed order, reopen it and confirm it again.',
   },
   ...confirm(SALES_ORDER, 'erp_keep_sales_orders', ONE(true)),
 });
