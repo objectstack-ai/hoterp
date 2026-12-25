@@ -100,6 +100,10 @@ const behindMoney = {
   erp_delivery: read, erp_delivery_line: read, erp_purchase_receipt: read, erp_purchase_receipt_line: read,
   erp_stock_movement: read, erp_stock_movement_line: read, erp_stock_ledger: read, erp_settings: read,
 };
+// What goods cost, closing the accounts and the export (docs/stages/03/design.md, parts 3C and 3D). Clerks and Purchasing get none of it.
+const costs = { erp_value_ledger: read, erp_item_cost: read, erp_purchase_order_cost: read };
+const costEntries = { erp_cost_entry: ENTERED, erp_cost_entry_line: ENTERED };
+const closingAndExport = { erp_accounts_closing: read, erp_accounting_export: read, erp_export_match: read, erp_export_invoice_row: read };
 /**
  * Rule 85: only the accounts manager writes the credit of a customer, and nothing else of one. Each field needs an entry, because the platform lets a set that names no field write every
  * one. Where one person holds several sets, those that name a field decide, and one that lets it be written is enough: so *Master Data* names the fields that it writes, and
@@ -227,7 +231,7 @@ export const StockManagerPermissions = definePermissionSet({
     erp_stock_count: { ...enter, ...remove, ...exportable },
     erp_stock_count_line: { ...enter, ...remove, ...exportable },
     erp_stock_closing: { allowRead: true, allowCreate: true, ...exportable },
-    ...exported({ ...bills, ...production, ...issues, ...reportCosts, ...quality }),
+    ...exported({ ...bills, ...production, ...issues, ...reportCosts, ...quality, ...costs, ...costEntries }),
     ...thePlan,
   },
   systemPermissions: [
@@ -237,6 +241,7 @@ export const StockManagerPermissions = definePermissionSet({
     'erp_reverse_movement',
     'erp_post_count',
     'erp_see_costs',
+    'erp_set_costs',
     'erp_enter_deliveries',
     'erp_enter_receipts',
     'erp_reserve_stock',
@@ -250,7 +255,7 @@ export const StockManagerPermissions = definePermissionSet({
     'erp_hold_goods',
   ],
   // `closedStates` keeps posted and reversed documents from being deleted by anyone.
-  rowLevelSecurity: deletesAll('erp_stock_movement', 'erp_stock_count', 'erp_reorder_level', 'erp_delivery', 'erp_purchase_receipt', 'erp_material_issue'),
+  rowLevelSecurity: deletesAll('erp_stock_movement', 'erp_stock_count', 'erp_reorder_level', 'erp_delivery', 'erp_purchase_receipt', 'erp_material_issue', 'erp_cost_entry'),
 });
 
 export const MasterDataPermissions = definePermissionSet({
@@ -442,32 +447,34 @@ export const MaintenanceManagerPermissions = definePermissionSet({
 export const AccountsPermissions = definePermissionSet({
   name: 'erp_accounts',
   label: 'Accounts',
-  description: 'Bills customers, enters what suppliers bill, and what is received and paid, and keeps what is open.',
-  objects: { ...masterData, ...behindMoney, ...exported({ ...moneyMasterData, ...customersMoney(ENTERED), ...suppliersMoney(ENTERED) }) },
+  description: 'Bills customers, enters what suppliers bill, and what is received and paid, keeps what is open, adds freight and duty to what goods cost, and exports for the accounting software.',
+  objects: { ...masterData, ...behindMoney, ...exported({ ...moneyMasterData, ...customersMoney(ENTERED), ...suppliersMoney(ENTERED), ...costs, ...costEntries, ...closingAndExport }) },
   fields: customerFields(CREDIT, false),
   systemPermissions: ['erp_enter_money', 'erp_see_costs', 'erp_see_sales_prices', 'erp_see_credit'],
   // `closedStates` keeps posted and reversed documents.
-  rowLevelSecurity: deletesAll('erp_sales_bill', 'erp_purchase_bill', 'erp_customer_payment', 'erp_supplier_payment'),
+  rowLevelSecurity: deletesAll('erp_sales_bill', 'erp_purchase_bill', 'erp_customer_payment', 'erp_supplier_payment', 'erp_cost_entry'),
 });
 
 export const AccountsManagerPermissions = definePermissionSet({
   name: 'erp_accounts_manager',
   label: 'Accounts Manager',
-  description: 'Everything Accounts does, and reverses, writes off for every reason, keeps terms, tax rates and money accounts, and decides on the credit of customers.',
+  description: 'Everything Accounts does, and reverses, writes off for every reason, sets costs, sees margins, closes the accounts, keeps terms, tax rates and money accounts, and decides on the credit of customers.',
   objects: {
     ...masterData,
     ...behindMoney,
     erp_customer: { ...read, allowEdit: true },
     ...exported({
       erp_payment_terms: ENTERED, erp_tax_rate: ENTERED, erp_bill_category: ENTERED, erp_money_account: ENTERED, ...customersMoney(ENTERED), ...suppliersMoney(ENTERED),
+      ...costs, ...costEntries, ...closingAndExport, erp_sales_margin: read,
     }),
     // The platform's own object: how much of another currency one unit of the company's buys, from a day on.
     sys_exchange_rate: ENTERED,
   },
   fields: { ...customerFields(otherFields, false), ...customerFields(CREDIT, true) },
-  systemPermissions: ['erp_enter_money', 'erp_manage_money', 'erp_accept_differences', 'erp_see_costs', 'erp_see_sales_prices', 'erp_see_credit', 'erp_see_margins'],
+  systemPermissions: ['erp_enter_money', 'erp_manage_money', 'erp_accept_differences', 'erp_see_costs', 'erp_set_costs', 'erp_see_sales_prices', 'erp_see_credit', 'erp_see_margins'],
   rowLevelSecurity: deletesAll(
     'erp_sales_bill', 'erp_purchase_bill', 'erp_customer_payment', 'erp_supplier_payment', 'erp_payment_terms', 'erp_tax_rate', 'erp_bill_category', 'erp_money_account',
+    'erp_cost_entry',
   ),
 });
 
@@ -508,7 +515,7 @@ export const QualityManagerPermissions = definePermissionSet({
 export const SeesCostsPermissions = definePermissionSet({
   name: 'erp_sees_costs',
   label: 'Sees Costs',
-  description: 'Adds seeing and entering costs: the unit cost on receipt lines, the prices of purchase orders, and the hourly rates of work centers.',
+  description: 'Adds seeing and entering costs: what items cost, the unit cost on receipt lines, the prices of purchase orders, and the hourly rates of work centers.',
   systemPermissions: ['erp_see_costs'],
-  objects: { ...reportCosts },
+  objects: { ...reportCosts, ...costs },
 });

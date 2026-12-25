@@ -53,6 +53,7 @@ to correct.
 |---|---|
 | **… has no lines yet**, **Every line of … is zero** | Add a line with a quantity. |
 | **… an order has at most 500** | Put the rest on a second order. |
+| **There is no exchange rate for …** | An order in another currency than your company's needs the rate of today or an earlier day, because the goods are kept at that cost. The accounts manager enters it. |
 | **… is inactive** | The supplier, item or warehouse is no longer used. Choose another one, or ask who keeps the master data. |
 | **… choose the warehouse for …** | A line of goods needs one. Enter it on the line. |
 | **… is a service and has no warehouse** | Empty the warehouse on that line. |

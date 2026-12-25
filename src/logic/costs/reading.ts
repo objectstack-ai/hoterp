@@ -1,0 +1,39 @@
+import type { AppFieldName, AppObjectName, AppRecord } from '@objectstack/spec/data';
+import { rowsOf, type Ctx } from '../context.js';
+
+const PAGE = 1000;
+/** Every row of which `field` is one of these, however many there are. In no order that means anything. */
+export const rowsBy = async <O extends AppObjectName>(ctx: Ctx, object: O, field: AppFieldName<O>, values: Iterable<string>, fields: AppFieldName<O>[], where: object = {}): Promise<AppRecord<O>[]> => {
+  const found: AppRecord<O>[] = [];
+  for (const some of inParts([...new Set(values)], 200))
+    for (let last = ''; ;) {
+      const rows = await rowsOf(ctx, object).find({
+        where: { ...where, id: { $gt: last }, [field]: { $in: some, ...(field === 'id' && { $gt: last }) } }, fields: ['id', ...fields], orderBy: [{ field: 'id', order: 'asc' }], limit: PAGE,
+      });
+      found.push(...rows);
+      if (rows.length < PAGE) break;
+      last = rows[rows.length - 1].id;
+    }
+  return found;
+};
+
+export const inParts = <T>(list: T[], size: number) => Array.from({ length: Math.ceil(list.length / size) }, (_, i) => list.slice(i * size, (i + 1) * size));
+
+/** By a key, each list in the order in which its rows came. */
+export const grouped = <T>(rows: T[], key: (row: T) => string) => {
+  const groups = new Map<string, T[]>();
+  for (const row of rows) {
+    const own = groups.get(key(row));
+    if (own) own.push(row);
+    else groups.set(key(row), [row]);
+  }
+  return groups;
+};
+/** Sorts by each of these in turn. ⛔ Never by the database: what decides about an amount is put into order here, in one way for every database. */
+export const sortedBy = <T>(rows: T[], ...keys: ((row: T) => string | number)[]) =>
+  [...rows].sort((a, b) => {
+    for (const key of keys) if (key(a) !== key(b)) return key(a) < key(b) ? -1 : 1;
+    return 0;
+  });
+/** A moment as a number, whichever way the driver writes it. */
+export const moment = (at: unknown) => new Date(at as string).getTime();

@@ -104,8 +104,8 @@ export const openGoods = async (...app: Parameters<typeof openConfirming>) => {
 export type Goodsroom = Awaited<ReturnType<typeof openGoods>>;
 
 /** In the built app on PostgreSQL, for what several people do at once. */
-export const runGoods = async () => {
-  const room = await runOrderroom();
+export const runGoods = async (...app: Parameters<typeof runOrderroom>) => {
+  const room = await runOrderroom(...app);
   const { moved, ...acts } = goods(room);
   return { ...room, ...confirming(room), ...acts, movedGoods: moved };
 };

@@ -191,6 +191,12 @@ export const SeeMargins = defineCapability({
   description: 'See what was earned on what was sold.',
   scope: 'org',
 });
+export const SetCosts = defineCapability({
+  name: 'erp_set_costs',
+  label: 'Set costs',
+  description: 'Post what goods cost that came in without a cost, or with a wrong one.',
+  scope: 'org',
+});
 // Planning (docs/stages/05/design.md, part 5A).
 export const SeePlan = defineCapability({
   name: 'erp_see_plan',

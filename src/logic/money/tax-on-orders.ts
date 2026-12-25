@@ -1,11 +1,12 @@
 import type { AppRecord } from '@objectstack/spec/data';
+import { divided, fromCoins, inCoins } from '../amounts.js';
 import type { Ctx, Row } from '../context.js';
 import type { AnyOrder } from '../goods/orders.js';
 import type { Confirmed } from '../orders/confirm-order.js';
 import type { OrderSide } from '../orders/order-buttons.js';
 import { totalOf } from '../orders/pricing.js';
 import { byId } from '../records.js';
-import { divided, fromCoins, inCoins, sumOf, taxOf } from './amounts.js';
+import { sumOf, taxOf } from './amounts.js';
 
 /**
  * Tax, payment terms and deposit on orders: rules 53, 54 and 61 of docs/stages/03/design.md, and what *Upgrading* there says of orders from before. What the hooks of the orders and their lines

@@ -1,41 +1,12 @@
+import { divided, fromCoins, inCoins, shared } from '../amounts.js';
 import { decimalsOf } from '../currencies.js';
 import { fromWhole, whole } from '../quantities.js';
 
 /**
- * How amounts are rounded, shared and taxed, and when a bill is due: *Sharing an amount* and rules 53 and 54 of docs/stages/03/design.md.
- *
- * Amounts are counted in the smallest coin of their currency and quantities in whole hundred-thousandths, both as BigInt. So every product and
- * quotient is exact, and rounded once, where the rule rounds: half away from zero, above zero and below it.
+ * The amount and the tax of the lines of orders and bills, and when a bill is due: rules 53 and 54 of docs/stages/03/design.md. How amounts are counted, rounded and shared is in
+ * src/logic/amounts.ts.
  */
 type Currency = string | null;
-
-/** 12.34 USD is 1234n, and 1234 JPY is 1234n. */
-export const inCoins = (amount: number, currency: Currency) => BigInt(Math.round(Number(amount) * 10 ** decimalsOf(currency)));
-export const fromCoins = (coins: bigint, currency: Currency) => Number(coins) / 10 ** decimalsOf(currency);
-
-const size = (value: bigint) => (value < 0n ? -value : value);
-/** `product ÷ by`, rounded half away from zero. `by` is not zero. */
-export const divided = (product: bigint, by: bigint) => {
-  const rounded = (2n * size(product) + size(by)) / (2n * size(by));
-  return product < 0n !== by < 0n ? -rounded : rounded;
-};
-
-/**
- * *Sharing an amount*: the part of each quantity, in the order given. Each is the amount still left × its quantity ÷ the quantity still left, so the
- * last one takes what rounding left and the parts add up to the amount. A quantity of zero gets nothing, and so does everybody when all are zero.
- * The quantities are all at or above zero, or all at or below it.
- */
-export const shared = (amount: bigint, quantities: bigint[]) => {
-  let left = amount;
-  let still = quantities.reduce((sum, quantity) => sum + quantity, 0n);
-  return quantities.map((quantity) => {
-    if (quantity === 0n) return 0n;
-    const part = divided(left * quantity, still);
-    left -= part;
-    still -= quantity;
-    return part;
-  });
-};
 
 /**
  * Quantity × price less the discount, rounded to the decimals of the currency. As `amountOf` in src/logic/orders/pricing.ts, for a bill, where a line without goods may have a

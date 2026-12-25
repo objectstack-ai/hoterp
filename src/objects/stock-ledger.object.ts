@@ -75,5 +75,5 @@ export const StockLedger = ObjectSchema.create({
     posted_by: { type: 'user', label: 'Posted By', required: true },
     posted_at: { type: 'datetime', label: 'Posted At', required: true },
   },
-  indexes: [{ fields: ['item', 'warehouse', 'batch', 'ledger_date'] }, { fields: ['source_object', 'source_record'] }],
+  indexes: [{ fields: ['item', 'warehouse', 'batch', 'ledger_date'] }, { fields: ['source_object', 'source_record'] }, { fields: ['source_line'] }],
 });
