@@ -173,8 +173,8 @@ receipt makes is posted and reversed with the receipt and never alone.
      |---|---|---|
      | usable stock (rule 24), without what covers reservations | | there already |
      | a line of a live purchase order | open | *expected on*, else the later of today and the order date, + days to get it |
-     | a line of a purchase order that was never confirmed | base quantity; of the lines that name one request line, taken by number, only what goes beyond what that line counts for in the next row, so all of it if the plan leaves that line out | *expected on*, else the day it was entered + days to get it |
-     | a line of a submitted request; of a draft request | open, less what lines of purchase orders that were never confirmed and name it will bring into another planning place or into none; base quantity | *needed by*, else the day it was entered + days to get it |
+     | a line of a purchase order that was never confirmed | base quantity; of the lines that name one request line and bring its item into its planning place, taken by number, only what goes beyond what that line counts for in the next row, so all of it if the plan leaves that line out. A line that brings something else than the request asked for counts in full where it goes | *expected on*, else the day it was entered + days to get it |
+     | a line of a submitted request; of a draft request | open, less what lines of purchase orders that were never confirmed and name it will bring as another item, into another planning place or into none; base quantity | *needed by*, else the day it was entered + days to get it |
      | a live work order; one that was never released | open; quantity | *due on*, else *start on* + days to get it, else today + days to get it for a live one and the day it was entered + days to get it for a draft |
 
      A day in the past counts as today. A batch that expires later counts as long as it is usable today. A reopened order is live, and all of it
