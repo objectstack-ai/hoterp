@@ -13,6 +13,8 @@ import { AMOUNTS, TYPED_AMOUNTS } from './amounts.js';
  */
 type Bill = typeof SALES_BILL | typeof PURCHASE_BILL;
 type Payment = typeof CUSTOMER_PAYMENT | typeof SUPPLIER_PAYMENT;
+/** The field with the number that an opening document had in the old system (rule 60). */
+const numberOf = ({ object }: Bill) => (object === 'erp_sales_bill' ? 'reference' : 'supplier_bill_number');
 const partyOf = ({ object }: Bill | Payment) => (['erp_sales_bill', 'erp_customer_payment'].includes(object) ? 'customer' : 'supplier');
 
 /** The command `os migrate recompute-home-amounts` writes these two fields and nothing else, and the platform converts again whenever one of them is written. */
@@ -42,6 +44,8 @@ const nextAndParty = (document: Bill | Payment) => `${isEmpty}
  *   date too (rule 60). A credit has none.
  * - **Billing address** of a sales bill, a text: filled when it is empty, and again when the customer changes and no new text comes with that.
  * - **Opening**: the amount that is entered is the total, and the net is zero, because nobody knows here what it was for. It has no more decimals than its currency.
+ *   Its number is kept in capitals, as Post compares it, so a row of an import finds the draft that has it. Of an **import**, a row is refused that has no date, which would be filled in with today, and
+ *   one whose number is on a draft of another kind.
  * - The **bill date** is the date of the exchange rate, on the bill and on every line, because the platform converts an amount with a date on the same record.
  * - The **company amounts** of a posted bill stay (rule 55) when the platform's command works them out again, after a rate was corrected.
  * - A change by a person takes the acceptance of a difference away (rule 71).
@@ -57,6 +61,7 @@ export const billAsSaved = (bill: Bill) => `${QUANTITIES}${DECIMALS_OF}${AMOUNTS
         const day = (date) => (date ? String(date).slice(0, 10) : null);
         const changed = (field) => !before || (next[field] ?? null) !== (before[field] ?? null);
         const write = (values) => Object.assign(next, Object.assign(ctx.input, values));
+        const asNumber = (text) => String(text ?? '').trim().toUpperCase();
         const otherDate = !before || day(next.bill_date) !== day(before.bill_date);
         if (otherDate) write({ rate_date: day(next.bill_date) });
         if (party && changed('${partyOf(bill)}') && (isEmpty(next.payment_terms) || (before && !changed('payment_terms')))) write({ payment_terms: party.payment_terms ?? null });
@@ -69,6 +74,13 @@ export const billAsSaved = (bill: Bill) => `${QUANTITIES}${DECIMALS_OF}${AMOUNTS
           if (day(next.due_date) < day(next.bill_date)) throw { code: 'DUE_BEFORE_BILL', params: { due_date: day(next.due_date), bill_date: day(next.bill_date) } };
         } else if (next.kind !== 'opening' || Number(next.opening_amount) < 0) write({ due_date: null });
         if (next.kind === 'opening') {
+          const number = asNumber(next.${numberOf(bill)});
+          if (ctx.input.from_spreadsheet) {
+            if (!ctx.input.spreadsheet_date) throw { code: 'OPENING_DATE_MISSING' };
+            const others = await ctx.api.object('${bill.object}').find({ where: { ${partyOf(bill)}: next.${partyOf(bill)}, status: 'draft', kind: { $ne: 'opening' } }, fields: ['id', '${numberOf(bill)}'], limit: 5000 });
+            if (number && others.some((other) => asNumber(other.${numberOf(bill)}) === number)) throw { code: 'OPENING_NUMBER_ON_DRAFT', params: { party: party?.name, number } };
+          }
+          if (number && number !== next.${numberOf(bill)}) write({ ${numberOf(bill)}: number });
           refuseDecimals(next.opening_amount, next.currency);
           write({ net: 0, tax: 0, total: next.opening_amount ?? 0 });
         } else if (!before) write({ opening_amount: null, net: next.net ?? 0, tax: next.tax ?? 0, total: next.total ?? 0 });

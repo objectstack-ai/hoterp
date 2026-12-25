@@ -177,6 +177,41 @@ describe('Bills from suppliers, refused and allowed', () => {
       expect(await change(draft)).toMatchObject({ ok: true });
       expect((await office.head(draft)).difference_accepted_by ?? null).toBeNull();
     });
+
+    it('holds when less is beyond the order by now, and not when the order was changed', async () => {
+      const order = await desks(10);
+      const others = [];
+      for (let i = 0; i < 2; i++) others.push(await office.posted(await office.draftPurchaseBill({ lines: [{ order_line: order.line, quantity: 5 }] })));
+      const draft = await office.withPaper(await office.draftPurchaseBill({ lines: [{ order_line: order.line, quantity: 10, price: 101 }] }));
+      expect(await office.accept(draft)).toMatchObject({ ok: true });
+      await office.reversed(others[0]);
+      await office.did('purchase', 'reopen', order);
+      await office.editOrderLine('purchase', order.line, { price: 99 });
+      await office.did('purchase', 'confirm', order);
+      const answer = await office.postBill(draft);
+      expect(answer).toMatchObject({ status: 409, code: 'DIFFERENCE_NOT_ACCEPTED', message: expect.stringMatching(/101 for DESK is more than the 99/) });
+      expect(answer.message).not.toContain('would be billed');
+      expect(await office.accept(draft)).toMatchObject({ ok: true });
+      expect(await office.postBill(draft)).toMatchObject({ ok: true });
+    });
+
+    it('holds when the order gets a price afterwards, and not when it loses its price', async () => {
+      const order = await desks(10);
+      const ordered = async (price: number | null) => {
+        await office.did('purchase', 'reopen', order);
+        await office.editOrderLine('purchase', order.line, { price });
+        await office.did('purchase', 'confirm', order);
+      };
+      const bill = async () => office.withPaper(await office.draftPurchaseBill({ lines: [{ order_line: order.line, quantity: 1, price: 101 }] }));
+      const dear = await bill();
+      expect(await office.accept(dear)).toMatchObject({ ok: true });
+      await ordered(null);
+      expect(await office.postBill(dear)).toMatchObject({ status: 409, code: 'DIFFERENCE_NOT_ACCEPTED' });
+      const unpriced = await bill();
+      expect(await office.accept(unpriced)).toMatchObject({ ok: true });
+      await ordered(100);
+      expect(await office.postBill(unpriced)).toMatchObject({ ok: true });
+    });
   });
 
   describe('Settled Outside', () => {
@@ -325,6 +360,19 @@ describe('Bills from suppliers, refused and allowed', () => {
       const onlyOpenings = expect.stringContaining('Only opening bills are imported');
       expect(refused).toEqual([[1, expect.stringContaining('Their Bill Number')], [2, onlyOpenings], [3, onlyOpenings], [4, expect.stringContaining('640.505 has more than the 2 decimals of USD.')]]);
       expect((await office.rows('erp_purchase_bill')).map(({ supplier_bill_number }) => supplier_bill_number)).toEqual(['N-5']);
+    });
+
+    it('changes an opening draft with the number in whatever letters, leaves another draft as it is, and needs a date', async () => {
+      const file = (...rows: string[]) => load([COLUMNS, ...rows.map((row) => `MILL,${row}`)].join('\n'));
+      const { id } = await office.draftPurchaseBill({ with: 'MILL', supplier_bill_number: 'INV-778', lines: [{ price: 77 }] });
+      const [before] = await office.rows('erp_purchase_bill', { id });
+      expect(await file('INV-778,Opening,2026-12-01,,USD,1200,', 'inv-779,Opening,2026-12-01,,USD,50,', 'INV-780,Opening,,,USD,50,')).toEqual({
+        created: 1, updated: 0, refused: [[1, expect.stringContaining('has INV-778 on a draft that is not an opening bill.')], [3, expect.stringContaining('The row has no bill date.')]],
+      });
+      expect((await office.rows('erp_purchase_bill', { id }))[0]).toEqual(before);
+      expect(await file('Inv-779,Opening,2026-12-01,,USD,60,')).toEqual({ created: 0, updated: 1, refused: [] });
+      expect((await file('INV-779,Opening,,,USD,70,')).refused).toEqual([[1, expect.stringContaining('The row has no bill date.')]]);
+      expect((await office.rows('erp_purchase_bill', { kind: 'opening' })).map(({ supplier_bill_number, total }) => [supplier_bill_number, Number(total)])).toEqual([['INV-779', 60]]);
     });
   });
 });

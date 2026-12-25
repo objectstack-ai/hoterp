@@ -232,6 +232,10 @@ const mainApp: UI.App = {
           id: 'nav_bought_to_bill', type: 'object', objectName: 'erp_stock_movement_line', viewName: 'bought_to_bill', label: 'Bought Without an Order', icon: 'list-checks',
           requiredPermissions: keepsMoney,
         },
+        {
+          id: 'nav_bought_not_here', type: 'object', objectName: 'erp_stock_movement_line', viewName: 'bought_not_here', label: 'Bought Without an Order, Not Here', icon: 'package-search',
+          requiredPermissions: keepsMoney,
+        },
         { id: 'nav_payment_terms', type: 'object', objectName: 'erp_payment_terms', label: 'Payment Terms', icon: 'calendar-clock', visible: READS_MONEY },
         { id: 'nav_tax_rates', type: 'object', objectName: 'erp_tax_rate', label: 'Tax Rates', icon: 'percent', visible: READS_MONEY },
         { id: 'nav_bill_categories', type: 'object', objectName: 'erp_bill_category', label: 'Bill Categories', icon: 'tags' },

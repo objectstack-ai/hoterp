@@ -21,9 +21,10 @@ export const PurchaseBill = ObjectSchema.create({
       type: 'text', label: 'Their Bill Number', maxLength: 100, inlineHelpText: "The number on the supplier's paper. The same number is posted only once for a supplier.",
     },
     total_on_paper: amountIn('currency', 'Total on the Paper', { inlineHelpText: 'With tax. The bill is posted only when its own total is the same.' }),
-    // Rule 71. Any change of the bill empties both.
+    // Rule 71. Any change of the bill empties both. The third says what they hold for.
     difference_accepted_by: { type: 'user', label: 'Difference Accepted By', readonly: true },
     difference_accepted_at: { type: 'datetime', label: 'Difference Accepted At', readonly: true },
+    accepted_differences: { type: 'json', label: 'Accepted Differences', readonly: true, hidden: true },
     ...fromSpreadsheet,
     ...billFields('purchase'),
   },

@@ -165,7 +165,7 @@ describe('Credits from suppliers, refused and allowed', () => {
     it('are credited with their quantity once their receipt is reversed', async () => {
       const { movement, line, bill } = await bought();
       const early = await office.draftCredit(bill, [{ quantity: 5 }]);
-      expect(await office.postBill(early)).toMatchObject({ ...NOT_POSTED, message: expect.stringMatching(/At most 0 can be credited/) });
+      expect(await office.postBill(early)).toMatchObject({ ...NOT_POSTED, message: expect.stringMatching(/At most 0 can be credited.*Send them back with a stock movement, then credit them with Price Only/) });
       expect(await office.press('erp_stock_movement', 'erp_reverse_movement', movement.id, 'manager')).toMatchObject({ ok: true });
       expect(await office.creditGoods([line])).toMatchObject({ code: 'NOTHING_TO_CREDIT' }); // it is on the draft
       expect(await office.call('accounts', 'DELETE', `/data/erp_purchase_bill/${early.id}`)).toMatchObject({ ok: true });

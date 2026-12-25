@@ -36,15 +36,16 @@ the same place. More about it: [Pictures and Attachments](./erp_basics_files.md)
 | **A lower price or quantity** | Enter it. Nobody has to agree. |
 | **A higher price, or more than was ordered** | Enter it, then ask Purchasing or an accounts manager to press **Accept Difference** on the draft. |
 | **Goods that have not come yet** | Enter the quantity on the paper. See *Billed, Not Here* below. |
-| **A cent more or less** | Type the amount of the line, or the tax under **Tax by Rate**, as it stands on the paper. An amount may be off by five cents, a tax by 1 percent if that is more. Beyond that, somebody has to accept it. |
+| **A cent more or less** | Type the amount of the line, or the tax under **Tax by Rate**, as it stands on the paper. An amount may be off by five of the smallest unit of the currency, such as five cents or five yen, a tax by 1 percent if that is more. Beyond that, somebody has to accept it. |
 | **Another tax rate** | Choose it on the line. |
 
-**Accept Difference** counts for the bill as it stands. When it is changed afterwards, it has to be accepted again.
+**Accept Difference** counts for the bill as it stands. When it is changed afterwards, it has to be accepted again. The same holds when something new
+has come up before it is posted: another bill has taken the quantity meanwhile, for example.
 
 ## Billed, Not Here
 
 Some suppliers bill before they deliver. That is no difference as long as the quantity was ordered: post the bill. **Money › Billed, Not Here** lists what you were billed for and have not received, with what is
-still to come and when. Look there before you pay.
+still to come and when. Look there before you pay. What was bought without an order is listed apart, under **Money › Bought Without an Order, Not Here**.
 
 ## Goods Bought Without an Order
 
@@ -61,7 +62,7 @@ When goods went back, or will not come any more, the supplier sends a credit.
 
 - **The supplier gives back less than was billed**, because the goods were used, for example: type the amount that stands on the paper.
 - **Only the price was too high**, and the goods stay: press **Credit** on the posted bill and choose **Price Only**. Enter the amount on the line it is for, and delete the other lines.
-- **The goods were sent back with an issue**, not with **Return** on their receipt: use **Price Only** as well and tick **For Goods Sent Back**.
+- **The goods were sent back with an issue**, not with **Return** on their receipt, as goods bought without an order always are: use **Price Only** as well and tick **For Goods Sent Back**.
 - **A credit for nothing in particular**, such as a yearly bonus: enter a new bill of the kind **Credit** with one line and a category.
 
 Goods that the supplier will replace are not credited.
@@ -71,6 +72,10 @@ Goods that the supplier will replace are not credited.
 1. Open **Money › Payables**. **Overdue** has what should have been paid already.
 2. Tick what you want to pay and press **Pay**. Choose the account that the money leaves from.
 3. The new draft payments are listed, one for each supplier and currency. Check them and post them. More about it: [Payments](./erp_money_payments.md).
+
+- **A credit** can be ticked together with bills. It is used in the payment, and you pay that much less.
+- **Billed, Not Here** in the answer names the goods on these bills that you have not received, or that went back. The drafts are made all the same. Post one only if you want to pay for them now.
+- **When the credits cover the bills**, there is nothing to pay and no draft is made. The message asks you to press **Match**, which sets the credits off against the bills.
 
 What was paid in advance for an order is taken off its bill when the bill is posted. If you do not want that, turn off **Use Deposits** on the draft.
 
@@ -100,8 +105,9 @@ S-1,OA-87311,Opening,2026-12-01,2026-12-15,USD,1250.50,Half of it is paid
 S-1,OA-C-12,Opening,2026-12-01,,USD,-75,They owe us this
 ```
 
-- **Supplier** is the code, and **Their Bill Number** the number on the paper, both in capitals. A row without a number is refused.
-- The same file can be imported again after a correction: a draft with the same supplier and number is changed. A posted one is not.
+- **Supplier** is the code, in capitals. **Their Bill Number** is the number on the paper, in capital or small letters. A row without a number is refused.
+- **Bill Date** is the day you start with HotERP, in every row. A row without one is refused.
+- The same file can be imported again after a correction: an opening bill with the same supplier and number is changed while it is a draft. A posted one is not.
 - **Kind** is Opening in every row. A row of another kind is refused.
 
 How an import works, and why decimals need a point: [Importing From a Spreadsheet](./erp_stock_import.md). Then tick the drafts in the list and press **Post**. Compare the total of what is open with your old system.
@@ -114,7 +120,8 @@ The message names the line and what to do. The most frequent ones:
 |---|---|
 | **The total on the paper is …, and here it is …** | Look for the line that differs, or for freight that is missing. |
 | **… already has …** | This paper has been posted before. Delete the draft. |
+| **… on a draft that is not an opening bill** | Comes from an import. Somebody has entered this paper by hand, as a bill or a credit. Keep one of the two: delete that draft, or leave the row out. |
 | **… can press Accept Difference** | The bill asks for more than the order. Purchasing or an accounts manager looks at it and accepts it. |
-| **… is being changed** | Somebody has reopened the order. Confirm it first. |
-| **At most … can be credited** | The others are here. Send them back with **Return** first. |
-| **No exchange rate** | Enter the rate of the currency for the day of the bill. |
+| **… is being changed** | Somebody has reopened the order. Ask Purchasing to confirm it. |
+| **At most … can be credited** | The others are here, and have to go back first: with **Return** on the receipt of an order. Goods bought without an order have no **Return**: they go back with a stock movement, and are credited with **Price Only**. |
+| **No exchange rate** | Ask an accounts manager to enter the rate of the currency for the day of the bill. |

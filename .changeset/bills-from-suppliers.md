@@ -5,10 +5,10 @@
 **Bills from suppliers.** Press **Bill** on a purchase order or a receipt, compare the draft with the paper, and post it. It is posted only when both come to the same total.
 
 - One paper may be for several orders or receipts: tick them. The number of a paper is posted only once for a supplier.
-- What is dearer than the order, or more than was ordered, waits until Purchasing or an accounts manager presses **Accept Difference**. A cent of rounding can be typed over.
+- What is dearer than the order, or more than was ordered, waits until Purchasing or an accounts manager presses **Accept Difference**, once more when another difference comes up after that. A cent of rounding can be typed over.
 - A supplier may bill before the goods come. **Money › Billed, Not Here** lists what is still missing.
 - **Credits** from suppliers for goods that went back or never came, for a price that was too high, and for goods that a stock movement sent back.
 - **Pay** makes draft payments of what is ticked under **Money › Payables**, one for each supplier and currency.
 - A photo of the paper goes on the bill from a phone.
-- **For the change-over:** enter or import what you owe suppliers as bills of the kind **Opening**, and press **Settled Outside** for goods that your old system has billed.
+- **For the change-over:** enter or import what you owe suppliers as bills of the kind **Opening**, and press **Settled Outside** for goods that your old system has billed. An import changes opening drafts only: a row whose number is on another draft, or that has no bill date, is refused, for customers too.
 - The demo company has bills from its suppliers, one of them in euros and one ahead of its goods.

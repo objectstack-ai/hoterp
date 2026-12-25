@@ -58,8 +58,14 @@ const KINDS = [
 /** An empty form has no kind yet. */
 const isKind = (kind: string) => cond(`has(record.kind) && record.kind == '${kind}'`);
 
-/** Only the mappings of src/mappings/money.mapping.ts set the field, for the validation: a mapping by itself refuses no row. */
-export const fromSpreadsheet = { from_spreadsheet: { type: 'boolean' as const, label: 'From a Spreadsheet', hidden: true } };
+/**
+ * Only the mappings of src/mappings/money.mapping.ts set these two, for the validation below and for the hook: a mapping by itself refuses no row, and an empty bill date is filled in before a
+ * hook could see that.
+ */
+export const fromSpreadsheet = {
+  from_spreadsheet: { type: 'boolean' as const, label: 'From a Spreadsheet', hidden: true },
+  spreadsheet_date: { type: 'date' as const, label: 'Bill Date in the Spreadsheet', hidden: true },
+};
 export const billValidations = [{
   name: 'erp_only_openings_from_spreadsheet',
   type: 'script' as const,

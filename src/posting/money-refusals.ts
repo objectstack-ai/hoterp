@@ -90,6 +90,9 @@ export const MONEY_REFUSALS = {
       credit_then: { message: 'Line {{line}}: on {{date}}, more would be credited than line {{bill_line}} of {{bill}} had left. Use a later bill date.' },
       not_to_credit: { message: 'Line {{line}}: {{quantity}} {{goods}} are too many. At most {{rest}} can be credited: the others are with the customer, or will be replaced.' },
       still_here: { message: 'Line {{line}}: {{quantity}} {{goods}} are too many. At most {{rest}} can be credited: the others were received. Send them back with Return first.' },
+      bought_and_here: {
+        message: 'Line {{line}}: {{quantity}} {{goods}} are too many. At most {{rest}} can be credited: the others came without an order and are here. Send them back with a stock movement, then credit them with Price Only and tick For Goods Sent Back.',
+      },
       not_back_then: { message: 'Line {{line}}: on {{date}}, fewer {{goods}} would be billed than had been delivered. Use the day they came back, or a later one.' },
       price_only: { message: 'Line {{line}}: {{goods}} is credited with Price Only, because it is a service or was sold without an order.' },
       received: { message: 'Line {{line}}: {{quantity}} {{goods}} are too many. At most {{rest}} are billed and not here.' },
@@ -141,6 +144,17 @@ export const MONEY_REFUSALS = {
     message: 'There is no exchange rate for {{currency}} on {{date}}. Ask the accounts manager to enter one.',
     status: 409,
     params: ['currency', 'date'],
+  },
+  // 60: rows of an import of opening documents
+  OPENING_DATE_MISSING: {
+    message: 'The row has no bill date. Enter the day you start with HotERP.',
+    status: 400,
+    params: [],
+  },
+  OPENING_NUMBER_ON_DRAFT: {
+    message: '{{party}} has {{number}} on a draft that is not an opening bill. Delete that draft, or leave out the row.',
+    status: 409,
+    params: ['party', 'number'],
   },
   // 60: an amount that somebody enters. A currency such as JPY has no decimals
   AMOUNT_DECIMALS: {

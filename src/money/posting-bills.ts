@@ -274,7 +274,7 @@ const postBill = (id) => inOwnTransaction(async () => {
     if (taxes.totals.total < 0) refuse([{ reason: 'total_below_zero', params: { total: inMoney(taxes.totals.total, currency) } }]);${side === 'sales' ? '' : `
     if (kind === 'bill') {
       refuse(await paperWrong(bill, taxes.totals.total));
-      const differences = bill.difference_accepted_by ? [] : await differencesOn(bill, lines, { amounts, taxes }, goods, items);
+      const differences = notAccepted(bill, await differencesOn(bill, lines, { amounts, taxes }, goods, items));
       if (differences.length) refuseAll('DIFFERENCE_NOT_ACCEPTED', differences, { document }, null);
     }`}
   }
@@ -328,8 +328,9 @@ const acceptDifference = (id) => inOwnTransaction(async () => {
     const worked = creditAmounts(known, await billLinesLeft(known.map((line) => line.credited_line), id), bill.currency);
     return typedOver(bill, known, { amounts: worked.map(({ amount }) => amount), taxes: await creditTaxesOf(bill, known.map((line, i) => ({ ...line, ...worked[i] }))) }, items);
   };
-  if (!(await differences()).length) throw { code: 'NO_DIFFERENCE', params: { document } };
-  await Bill.update({ id, difference_accepted_by: ctx.user.id, difference_accepted_at: new Date().toISOString() });
+  const found = await differences();
+  if (!found.length) throw { code: 'NO_DIFFERENCE', params: { document } };
+  await Bill.update({ id, accepted_differences: acceptedOf(found), difference_accepted_by: ctx.user.id, difference_accepted_at: new Date().toISOString() });
 });
 `;
 

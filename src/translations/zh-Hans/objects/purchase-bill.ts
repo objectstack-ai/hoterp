@@ -13,8 +13,10 @@ export const erp_purchase_bill: ObjectTranslationData = {
     supplier_bill_number: { label: '对方账单号', help: '供应商单据上的号码。同一供应商的同一号码只能过账一次。' },
     total_on_paper: { label: '纸质单据合计', help: '含税。只有与这张账单的合计一致时才能过账。' },
     from_spreadsheet: { label: '来自电子表格' },
+    spreadsheet_date: { label: '电子表格中的账单日期' },
     difference_accepted_by: { label: '接受差异的人' },
     difference_accepted_at: { label: '接受差异的时间' },
+    accepted_differences: { label: '接受的差异' },
   },
   _actions: {
     erp_post_purchase_bill: { ...post('bill_number', '账单'), successMessage: '{{ record.bill_number }} 已过账。', texts: NOT_POSTED, refusals: refusalsOf(PostPurchaseBill) },
@@ -30,7 +32,7 @@ export const erp_purchase_bill: ObjectTranslationData = {
       ...ENTER_CREDITS,
       submitText: '退账',
       params: {
-        price_only: { label: '仅退价款', helpText: '只退钱，不退货，例如价格开高了，或者货物是用库存移动退回的。草稿包含账单的每一行：请按纸质单据填写金额，并删除其他行。' },
+        price_only: { label: '仅退价款', helpText: '只退钱，不退货，例如价格开高了，或者货物是用出库单退回的。草稿包含账单的每一行：请按纸质单据填写金额，并删除其他行。' },
       },
       refusals: refusalsOf(CreditPurchaseBill),
     },

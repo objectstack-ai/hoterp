@@ -33,6 +33,25 @@ describe('Credits from suppliers', () => {
     expect(await office.progress(line)).toEqual({ billed: 8, to_bill: 0, not_here: 0 });
   });
 
+  // What stock is worth meanwhile, in this and the next ones, is for the cards of costs.
+  it('EX-03-55 sent back after the bill, and replaced', async () => {
+    const order = await office.bought({ lines: [{ item: 'DESK', quantity: 10, price: 10 }] });
+    const [line] = order.lines;
+    const receipt = await office.came(line, 10, { date: day(-9) });
+    const [draft] = await office.made(office.bill(order));
+    expect(await office.editBillLine((await office.billLines(draft))[0].id, { price: 12 })).toMatchObject({ ok: true });
+    await office.withPaper(draft, { bill_date: day(-7), total: 120 });
+    expect(await office.postBill(draft)).toMatchObject({ status: 409, code: 'DIFFERENCE_NOT_ACCEPTED' });
+    expect(await office.accept(draft)).toMatchObject({ ok: true });
+    expect(await office.postBill(draft)).toMatchObject({ ok: true });
+    await office.back(receipt, 3, { replacement: true, date: day(-4) });
+    expect(await office.progress(line)).toEqual({ billed: 10, to_bill: 0, not_here: 3 });
+    await nothing(order);
+    await office.came(line, 3, { date: day(-2) });
+    expect(await office.progress(line)).toEqual({ billed: 10, to_bill: 0, not_here: 0 });
+    expect(await office.owed()).toBe(120);
+  });
+
   it("EX-03-84 a supplier's credit at another rate", async () => {
     await office.exchange('EUR', 0.8, day(-9));
     const { order, bill, receipt } = await office.supplied(10, { on: day(-9), currency: 'EUR' });
@@ -80,6 +99,37 @@ describe('Credits from suppliers', () => {
     expect((await office.billLines(credit))[0]).toMatchObject({ price_only: true, for_goods_sent_back: true });
     expect(await office.progress(movement.lines[0], 'erp_stock_movement_line')).toEqual({ billed: 10, to_bill: 0, not_here: 0 });
     expect(await office.owed()).toBe(100);
+  });
+
+  describe('EX-03-115 credited short', () => {
+    const goneBack = async (quantity: number) => {
+      const order = await office.bought({ lines: [{ item: 'DESK', quantity: 10, price: 100 }] });
+      const [line] = order.lines;
+      const receipt = await office.came(line, 10, { date: day(-10) });
+      const bill = await office.billed(order, { bill_date: day(-9) });
+      await office.back(receipt, quantity, { date: day(-6) });
+      expect(await office.progress(line)).toEqual({ billed: 10, to_bill: 0, not_here: quantity });
+      return { bill, line };
+    };
+
+    it('all of them, and the rest later', async () => {
+      const { bill, line } = await goneBack(10);
+      const short = await office.draftCredit(bill, [{ quantity: 10, amount: 900 }], { bill_date: day(-5) });
+      expect(await office.sums(short)).toEqual([900, 0, 900]);
+      expect(await office.postBill(short)).toMatchObject({ ok: true });
+      expect(await office.progress(line)).toEqual({ billed: 0, to_bill: 0, not_here: 0 });
+      expect(await office.owed()).toBe(100);
+      await refused(await office.draftCredit(bill, [{ price: 100.01 }], { bill_date: day(-3) }), /100\.01 is too much\. 100\.00 is left/);
+      expect(await office.postBill(await office.draftCredit(bill, [{ price: 100 }], { bill_date: day(-3) }))).toMatchObject({ ok: true });
+      expect(await office.owed()).toBe(0);
+    });
+
+    it('six of them', async () => {
+      const { bill, line } = await goneBack(6);
+      expect(await office.postBill(await office.draftCredit(bill, [{ quantity: 6, amount: 500 }], { bill_date: day(-5) }))).toMatchObject({ ok: true });
+      expect(await office.progress(line)).toEqual({ billed: 4, to_bill: 0, not_here: 0 });
+      expect(await office.owed()).toBe(500);
+    });
   });
 
   describe('EX-03-133 a bill with tax is credited piece by piece', () => {
@@ -156,5 +206,21 @@ describe('Credits from suppliers', () => {
     expect(await office.sums(await office.credited(order))).toEqual([360, 72, 432]);
     expect((await office.progress(line)).billed).toBe(8);
     expect(await office.owed()).toBe(-432);
+  });
+
+  it('EX-03-155 credited for goods', async () => {
+    const { order, receipt, bill } = await office.supplied();
+    await office.back(receipt, 1);
+    await office.credited(order);
+    await office.sentBack(1);
+    for (const line of [{ price: 100, for_goods_sent_back: true }, { price: 50 }]) expect(await office.postBill(await office.draftCredit(bill, [line]))).toMatchObject({ ok: true });
+    const freight = await office.draftPurchaseBill({ kind: 'credit', lines: [{ category: office.idOf('Freight'), quantity: 1, price: 30 }] });
+    await office.posted(freight);
+    expect(await office.owed()).toBe(720);
+    // The report adds these up: with a quantity, or marked.
+    const lines = (await office.rows('erp_purchase_bill_line')).filter(({ purchase_bill }) => purchase_bill !== bill.id);
+    const sum = (some: typeof lines) => some.reduce((all, { amount }) => all + Number(amount), 0);
+    expect(sum(lines)).toBe(280);
+    expect(sum(lines.filter(({ credited_line, price_only, for_goods_sent_back }) => credited_line && (!price_only || for_goods_sent_back)))).toBe(200);
   });
 });

@@ -92,6 +92,7 @@ export const zhHans: TranslationData = {
         nav_payable_entries: { label: '应付款明细账' },
         nav_sold_to_bill: { label: '无订单的销售' },
         nav_bought_to_bill: { label: '无订单的采购' },
+        nav_bought_not_here: { label: '无订单的采购，已开账单未收货' },
         nav_payment_terms: { label: '付款条件' },
         nav_tax_rates: { label: '税率' },
         nav_bill_categories: { label: '费用类别' },

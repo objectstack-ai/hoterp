@@ -82,12 +82,12 @@ export const SUPPLIER_CREDITS: CreditTexts = {
       const own = lines.filter((line) => line[field] === named && !line.price_only);
       const item = items.get(own[0].item);
       const inWords = (count) => inDecimals(count, Number(item.decimals));
-      return [{ reason: 'still_here', params: { line: own.map(({ line_number }) => line_number).join(', '), goods: item.code, quantity: inWords(quantity), rest: inWords(rest) } }];
+      return [{ reason: field === 'order_line' ? 'still_here' : 'bought_and_here', params: { line: own.map(({ line_number }) => line_number).join(', '), goods: item.code, quantity: inWords(quantity), rest: inWords(rest) } }];
     }));
 `,
   onPaper: `
     refuse(await paperWrong(bill, taxes.totals.total));
-    const typed = bill.difference_accepted_by ? [] : typedOver(bill, lines, { amounts, taxes }, items);
+    const typed = notAccepted(bill, typedOver(bill, lines, { amounts, taxes }, items));
     if (typed.length) refuseAll('DIFFERENCE_NOT_ACCEPTED', typed, { document }, null);`,
 };
 

@@ -192,7 +192,7 @@ export const AcceptDifference = defineAction({
   order: 2,
   locations: ['record'],
   requiredPermissions: ['erp_accept_differences'],
-  visible: P`record.status == 'draft' && record.difference_accepted_by == null && record.kind != 'opening' && record.kind != 'settled_outside'`,
+  visible: P`record.status == 'draft' && record.kind != 'opening' && record.kind != 'settled_outside'`,
   confirmText: 'Accept what {{ record.bill_number }} asks for beyond the order? A later change of the bill takes this back.',
   successMessage: 'The difference on {{ record.bill_number }} is accepted. Accounts can post it now.',
   refusals: refusals(...ACCEPT_REFUSALS),
