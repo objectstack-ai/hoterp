@@ -35,7 +35,7 @@ for (const [screen, use] of [['desktop', {}], ['phone', iPhone]] as const)
         for (const [tab, document] of [['Purchase Orders', 'PO-000001'], ['Issues and Returns', 'MI-000001']]) {
           const here = page.getByRole('tab', { name: new RegExp(`^${tab}`) });
           const inMenu = page.getByRole('menuitem', { name: new RegExp(`^${tab}`) }).or(page.getByRole('menuitemradio', { name: new RegExp(`^${tab}`) }));
-          if (!(await here.isVisible())) await page.getByText(/^More \d/).first().click().catch(() => undefined);
+          if (!(await here.isVisible())) await page.getByText(/^More \d/).first().click({ timeout: 2_000 }).catch(() => undefined); // no *More* when all have room
           await page.waitForTimeout(1_000);
           const found = here.or(inMenu).first();
           const isThere = await found.isVisible();

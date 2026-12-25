@@ -1,7 +1,7 @@
 ---
 title: Maintenance Plans
 description: What is due on a machine and when, and how its jobs are made.
-order: 2
+order: 3
 ---
 
 # Maintenance Plans

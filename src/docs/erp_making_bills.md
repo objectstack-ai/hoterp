@@ -1,7 +1,7 @@
 ---
 title: Bills of Materials
 description: What a product is made of and how, its versions, and which one is in force.
-order: 1
+order: 2
 ---
 
 # Bills of Materials
@@ -81,7 +81,7 @@ The page of an item shows its **Bills of Materials**, and under **Used In** thos
 ## Importing Them
 
 Bills of materials come in three files, one after the other: the bills of materials, their operations, their materials. Work centers come before them. How an import works is
-described in [Importing From a Spreadsheet](./erp_stock_import.md): name the columns exactly as here.
+described in [Importing From a Spreadsheet](./erp_setup_import.md): name the columns exactly as here.
 
 ⚠ **Write decimals with a point: `0.755`, not `0,755`.** In an import `0,755` is saved as 755, without a warning.
 

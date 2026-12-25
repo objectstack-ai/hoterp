@@ -1,7 +1,7 @@
 ---
 title: 批次
 description: 按批次管理的物料、到期日、分配批次，以及哪些批次快到期。
-order: 3
+order: 2
 ---
 
 # 批次

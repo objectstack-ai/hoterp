@@ -41,4 +41,4 @@ HotERP does not encrypt by itself. A web server in front of it does. With [Caddy
 
 Another web server works as well. It has to pass on the name that the browser asked for, in the header `Host`.
 
-Some AI assistants need an `https://` address on the internet: see [Working With an AI Assistant](/docs/stock/agents).
+Some AI assistants need an `https://` address on the internet: see [Working With an AI Assistant](/docs/basics/agents).

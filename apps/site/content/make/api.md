@@ -8,7 +8,7 @@ Everything on the screens can be reached over HTTP with JSON, under the same rul
 ## A Key
 
 1. In **Setup**, create an account for the program, such as *Web Shop*, and give it no more than it needs. To read items and what is on hand it
-   needs no position. To enter receipts and issues it is a *Stock Clerk*. See [Who May Do What](/docs/stock/roles).
+   needs no position. To enter receipts and issues it is a *Stock Clerk*. See [Who May Do What](/docs/setup/roles).
 2. Sign in with that account, press the name and choose **Connect an AI Assistant**. Under **Connected** press **New API key** and name it.
 3. Copy the key now: it is shown once. Keep it where you keep passwords.
 

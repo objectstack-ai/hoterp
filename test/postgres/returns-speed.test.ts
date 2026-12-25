@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Answer } from '../kit/app';
+import { onThisMachine } from '../kit/in-time';
 import { runReturns } from '../orders/returns/acts';
 
 const LINES = 500;
@@ -65,7 +66,7 @@ describe(`A return of ${LINES} lines, each of another item`, () => {
     };
     await returned('to a supplier', 'purchase', await sent('purchase', orders.purchase));
     await returned('from a customer', 'sales', await sent('sales', orders.sales));
-    for (const [what, took] of Object.entries(times)) expect(took, `${what}, ${JSON.stringify(times)}`).toBeLessThan(15_000);
+    for (const [what, took] of Object.entries(times)) expect(took, `${what}, ${JSON.stringify(times)}`).toBeLessThan(onThisMachine(15_000));
     await room.ordersAddUp();
     await room.addsUp();
   }, 300_000);

@@ -1,7 +1,7 @@
 ---
 title: Lists
 description: Searching, filtering and sorting a list, keeping a view of your own, and taking a list into a spreadsheet.
-order: 2
+order: 4
 ---
 
 # Lists
@@ -34,4 +34,4 @@ Whoever may export finds the button **Export**, or **Export** in the menu of **I
 master data, and whoever keeps the master data in items, customers and suppliers. Sales exports the sales orders, and Purchasing the
 purchase orders. When the button says only **Import**, your position does not include exporting that list.
 
-How to bring a spreadsheet in is in [Importing From a Spreadsheet](./erp_stock_import.md).
+How to bring a spreadsheet in is in [Importing From a Spreadsheet](./erp_setup_import.md).
