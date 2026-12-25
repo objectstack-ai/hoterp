@@ -7,7 +7,7 @@ order: 9
 # What Goods Cost
 
 Every item has one cost for the whole company: the **average** of what its goods cost when they came in. Whatever leaves takes that average with it. Nobody has to do
-anything for it: HotERP works it out every ten minutes. What was earned on a sale follows, and is not here yet.
+anything for it: HotERP works it out every ten minutes. What was earned on a sale is on the page [Margins](./erp_money_margins.md).
 
 Costs are for the stock manager, Accounts, the accounts manager and whoever holds **Sees Costs**. A stock clerk posts receipts as before and
 sees nothing of them.
@@ -56,7 +56,7 @@ day, its item and the document it came from. Nothing in it is ever changed: a co
 
 ## Costs Missing
 
-**Costs › Costs Missing** lists the items of which something came in without a cost. An item leaves the list when you do one of these:
+**Costs › Costs Missing** lists the items of which something came in without a cost. Open one to see which goods. An item leaves the list when you do one of these:
 
 - For goods of a purchase order: reopen the order, enter the price and confirm it again.
 - For every other receipt, and for what a count found: set the cost, as below.
