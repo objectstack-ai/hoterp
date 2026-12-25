@@ -1,4 +1,5 @@
 import type { refusals, RefusalCode } from '../../posting/refusals.js';
+import { COST_REFUSALS } from './cost-refusals.js';
 import { MAINTENANCE_REFUSALS } from './maintenance-refusals.js';
 import { MAKING_REFUSALS } from './making-refusals.js';
 import { MONEY_REFUSALS } from './money-refusals.js';
@@ -16,7 +17,7 @@ export type Translated = {
 
 /**
  * The refusals of `src/posting/refusals.ts` in Simplified Chinese, each written once; those of stage 2 are in `order-refusals.ts` and
- * `request-refusals.ts`, those of stage 3 in `money-refusals.ts`, those of stage 4 in `making-refusals.ts`, those of maintenance in `maintenance-refusals.ts`, those of outside work in `outside-refusals.ts` and those of inspections and
+ * `request-refusals.ts`, those of stage 3 in `money-refusals.ts` and `cost-refusals.ts`, those of stage 4 in `making-refusals.ts`, those of maintenance in `maintenance-refusals.ts`, those of outside work in `outside-refusals.ts` and those of inspections and
  * held goods in `quality-refusals.ts`. `{{reason}}` is left out: a body passes the
  * English label of the reason, so the sentence says which kind of reason it is instead.
  */
@@ -169,6 +170,7 @@ const REFUSALS: Translated = {
     reasons: {
       goods: { message: '{{document}} 是冲销单，不能再冲销。请重新收货或发货。' },
       money: { message: '{{document}} 是冲销单，不能再冲销。请重新录入账单或收付款单。' },
+      cost_entry: { message: '{{document}} 是冲销单，不能再冲销。请新建一张成本单。' },
     },
   },
   REVERSED_TOO_EARLY: {
@@ -247,6 +249,7 @@ const REFUSALS: Translated = {
   ...ORDER_REFUSALS,
   ...REQUEST_REFUSALS,
   ...MONEY_REFUSALS,
+  ...COST_REFUSALS,
   ...MAKING_REFUSALS,
   ...MAINTENANCE_REFUSALS,
   ...OUTSIDE_REFUSALS,

@@ -113,6 +113,7 @@ export const zhHans: TranslationData = {
         nav_costs: { label: '成本' },
         nav_item_costs: { label: '物料成本' },
         nav_costs_missing: { label: '缺少成本' },
+        nav_added_to_gone: { label: '附加到已不在的货物' },
         nav_cost_entries: { label: '成本单' },
         nav_margins: { label: '毛利' },
         nav_value_ledger: { label: '成本台账' },
