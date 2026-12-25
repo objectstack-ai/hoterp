@@ -185,10 +185,11 @@ receipt makes is posted and reversed with the receipt and never alone.
      its bill. A need takes from the stock, then from the supplies by day, *whatever their day*, and only then from new suggestions. On one
      day supplies that are drafts come last; otherwise purchase orders come before requests and these before work orders, each by number. A
      material of a work order takes from that work order's own product only if the stock and the other supplies of the same planning place
-     do not cover it, and then first, before the stock, as in rework: nothing is made from itself while enough else is there. Of the other
-     supplies, what another work order that needs some of the item in the same planning place, reserved for it or not, makes out of it comes
-     last; an order that needs it in another planning place is a supply like any other. So nothing is ordered twice because something comes
-     late: what comes late gets a message. A yearly order covers next week's need too, with the message *needed earlier*.
+     do not cover it, and then first, before the stock, as in rework: nothing is made from itself while enough else is there. For a material
+     of a work order that makes the same item into the same planning place, what another such work order makes comes after all other
+     supplies, whatever their day, also when its own material is reserved already. For every other need it is a supply like any other, and
+     so are two such orders that take from each other's planning place. So nothing is ordered twice because something comes late: what comes
+     late gets a message. A yearly order covers next week's need too, with the message *needed earlier*.
 258. **New suggestions.** The first need that is not covered opens a suggestion for its day. If it cannot be there before today + the days to
      get it, it counts from that day. It takes every further uncovered need up to and including *needs of n days together* after its day.
      Its quantity is their sum, raised to the smallest order, then up to the next multiple, then up to the item's decimals. What it has too
@@ -293,9 +294,9 @@ receipt makes is posted and reversed with the receipt and never alone.
      a draft or reopened order, service and supplier can be changed, or the service emptied so that the work is done in the house this once,
      as long as no purchase order line for the operation has anything open, none stands on a purchase order that is a draft, a reopened one
      included and whatever the line has received, and nothing is *at the supplier*. A reopened purchase order lets go when it is confirmed
-     again with nothing open on the line, or closed; the refusal names it and says so. Another work center that would give the operation
-     another supplier, or none, is such a change and is refused on the same conditions. So a second supplier can go on where the first one
-     stopped. An item that is made outside altogether has a bill with one outside operation.
+     again with nothing open on the line, or closed; the refusal names it and says so. When the supplier after the save is another one, or
+     none, because another work center was chosen, that is such a change and is refused on the same conditions. So a second supplier can go
+     on where the first one stopped. An item that is made outside altogether has a bill with one outside operation.
 272. **A purchase order line for outside work** names the operation. Its item is the operation's service and it is in the base unit. Its
      warehouse, which rule 29 does not want for a service, is that of the work order's product; it says where the pieces are delivered and
      can be changed. Confirm asks, for each line with something open, that the supplier and the service are still those of the operation and

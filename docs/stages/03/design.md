@@ -142,10 +142,11 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
 55. The company amount of a bill is its total ÷ the exchange rate in force on the bill date, rounded; a bill in a currency without
     a rate for that day cannot be saved, and the message says so: it names the currency and the day, and says that the accounts
     manager enters rates. Lines are converted with the same rate, each by itself. The company amounts of a posted document never
-    change. A rate that is corrected later changes drafts only. A bill that was posted with a wrong rate is reversed and entered
-    again. Everything owed is kept in the currency of the bill. The difference between the rate of a bill and of its payment is
-    the accounting software's business; that between a bill and its credit stays on the account of the line, for goods on cost of
-    goods (rule 91).
+    change. A rate that is entered or corrected later reaches a draft when it is next saved, and Post works out the company
+    amounts of the bill and its lines anew. A bill that was posted with a wrong rate is reversed and entered again. Everything
+    owed is kept in the currency of the bill. The difference between the rate of a bill and of its payment is the accounting
+    software's business; that between a bill and its credit stays on the account of the line, for goods on cost of goods (rule
+    91).
 56. Posting a bill or a credit writes one open item with its total, above zero for a bill and below zero for a credit, a reversal
     the opposite of its original, and changes *billed*. A bill or credit whose total is below zero is refused, a reversal is not,
     and a total of zero writes no open item. The amounts on a credit itself are written above zero. A line *with quantity* may
@@ -186,21 +187,21 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     comes first, and a bill is not reversed as of a day before the date of the reversal of one of its credits. A reversed bill
     prints as a credit.
 60. Two more kinds bring over what began elsewhere. *Opening* has no lines: an amount, above zero or below, dated the day of the
-    change-over, and, when above zero, a due date that may lie before it; it writes an open item and nothing else. It gets a
-    number of ours, as every bill does, and it carries the number it had before: in *Reference* on the sales side, in *Their Bill
-    Number* on the purchase side. Post refuses an opening document without that number; one sum for all that a customer owed gets
-    a word in its place, such as BALANCE. A customer or supplier has it only once among the opening documents that are not
-    reversed, compared without spaces around it and in capitals. On the purchase side it is also checked as rule 69 checks a
-    bill's number: an opening amount above zero with the bills, one below zero with the credits. So what was brought over is not
-    entered a second time, by an import that is run twice or from the paper. It needs no total from a paper. *Settled outside* has
-    goods lines only and a note, for what was billed in the old system or is given away: it raises *billed* without owing
-    anything. Its lines carry the amount they were billed for there, by default the order's, or zero for a gift. That amount
-    counts in margin and cost as a bill's does. Its lines keep the order line's tax rate, and their tax is worked out and shown.
-    Nobody owes that tax and it is in no figure of tax and no export, but where the rate counts as cost it is part of the cost
-    (rule 74), and a credit takes its tax from it (rule 57). On the purchase side it needs no supplier's number, no total from a
-    paper and no *Accept difference*; on the sales side what rule 52 says of quantities holds for it. A credit can name its lines:
-    it is a credit like any other, and in the export its lines say *settled outside* where others name a bill. Only the accounts
-    manager posts these two.
+    change-over, and, when above zero, a due date that may lie before it; without one it is due on its date. It writes an open
+    item and nothing else. It gets a number of ours, as every bill does, and it carries the number it had before: in *Reference*
+    on the sales side, in *Their Bill Number* on the purchase side. Post refuses an opening document without that number; one sum
+    for all that a customer owed gets a word in its place, such as BALANCE. A customer or supplier has it only once, compared
+    without spaces around it and in capitals. Post checks it against the opening documents in force: a draft, a reversed document
+    and a reversal do not count. On the purchase side it is also checked as rule 69 checks a bill's number: an opening amount
+    above zero with the bills, one below zero with the credits. So what was brought over is not entered a second time, by an
+    import that is run twice or from the paper. It needs no total from a paper. *Settled outside* has goods lines only and a note,
+    for what was billed in the old system or is given away: it raises *billed* without owing anything. Its lines carry the amount
+    they were billed for there, by default the order's, or zero for a gift. That amount counts in margin and cost as a bill's
+    does. Its lines keep the order line's tax rate, and their tax is worked out and shown. Nobody owes that tax and it is in no
+    figure of tax and no export, but where the rate counts as cost it is part of the cost (rule 74), and a credit takes its tax
+    from it (rule 57). On the purchase side it needs no supplier's number, no total from a paper and no *Accept difference*; on
+    the sales side what rule 52 says of quantities holds for it. A credit can name its lines: it is a credit like any other, and
+    in the export its lines say *settled outside* where others name a bill. Only the accounts manager posts these two.
 
 **Deposits and payments**
 
@@ -221,8 +222,8 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
 64. A line for an open item may also write off part of what stays open, with a reason: *early payment discount*, *bank charge*,
     *withheld tax*, *small difference*, *will not be paid*. It is dated as the last of the line's matches. **Write off** does the
     same for ticked open items, dated today: for all that is open on each, and when one item is ticked for the amount that is
-    typed, by default all of it. The last two reasons are for the accounts manager only. Amount and write-off together are at most
-    what is open.
+    typed, above zero whatever the sign of the item, by default all of it. The last two reasons are for the accounts manager only.
+    Amount and write-off together are at most what is open.
 65. **Match** on ticked open items of one party and currency sets what is above zero against what is below, both sides in order of
     due date (without one, date), then number, until one side is used up. Below zero, deposits are taken after everything else,
     those of one payment in line order. Credits, reversals of bills, payments, deposits and *opening* items below zero have
@@ -253,12 +254,12 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     the draft takes the orders' terms if they are all the same, else the supplier's. A plain line gets the receipt's unit cost as
     its price when the bill is in the company currency, otherwise the supplier's price (rule 28); it can be changed. The tax rate
     of a line can be changed to the paper's. A supplier's bill or credit names lines of confirmed or closed purchase orders of its
-    supplier, or plain lines, and its currency is the order's. It has the supplier's number, unique per supplier among bills, and
-    among credits, that are not reversed, *opening* documents counted with them (rule 60), saved as codes are in stage 1, without
-    spaces around it and in capitals, and the total on the paper. It is posted only if the computed total equals the paper's. To
-    match the paper, the amount of a line may be typed over by up to five of the currency's smallest units, and the tax of each
-    rate by up to that or 1 percent of the computed tax, whichever is more. On a credit with quantity the amount may be anything
-    up to what is left.
+    supplier, or plain lines, and its currency is the order's. It has the total on the paper and the supplier's number, saved as
+    codes are in stage 1, without spaces around it and in capitals. The number is unique per supplier among the bills, and among
+    the credits, in force, *opening* documents counted with them (rule 60): Post checks it, and a draft, a reversed document and a
+    reversal do not count. It is posted only if the computed total equals the paper's. To match the paper, the amount of a line
+    may be typed over by up to five of the currency's smallest units, and the tax of each rate by up to that or 1 percent of the
+    computed tax, whichever is more. On a credit with quantity the amount may be anything up to what is left.
 70. It may bill goods that have not come yet: *billed* may be above *net received*. The difference is shown as *billed, not here*,
     also where bills are chosen for payment.
 71. **Accept difference**, by Purchasing or the accounts manager, is needed when a goods line's *billed* would be above what rule
@@ -484,12 +485,14 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     anything is posted: unit costs, credit limits and all company amounts are in it. From part 3A on it cannot be changed, whether
     there are bills or not; a company that chose the wrong one starts again with an empty installation. The installation guide and
     the first page of the manual ask for it in the step that sets the time zone, and say that it is final. While none is chosen,
-    no bill is saved; the message says where to choose it.
+    no bill and no payment is saved; the message says where to choose it.
 94. The currency of a bill, a payment or an order is that of its customer or supplier, and the company's when they have none. On
     the form it is filled in when the customer or supplier is chosen, also over what stood there, so that the person sees it
     before saving; it can be changed until the document has lines. A document saved without a currency, by an action, an import or
     the API, takes it in the same way. A currency that comes with a document is kept: nothing replaces it, also not another
-    customer or supplier set by an import or the API. A bill for order lines has the currency of its orders (rules 52 and 69).
+    customer or supplier set by an import or the API. On a document that has lines the currency stays when its customer or
+    supplier is changed, on the form too, as prices stay (rule 30). Copy, Credit and Reverse take the currency of the document
+    they start from. A bill for order lines has the currency of its orders (rules 52 and 69).
 
 ## Who may do what
 
@@ -591,13 +594,14 @@ stages can add documents to the same months.
 
 None of it changes a number in the examples of stages 1 and 2.
 
-**Upgrading.** Parts 3A and 3B write no value rows; installing 3C is an upgrade in this sense. The first valuation values all
-stock since the beginning by the same rules, with old orders at the price they have now and the exchange rate of the day they were
-first confirmed (without one, the first rate after it; without any, the receipts are listed under *Costs missing*), and also
-writes the rows of kind *price* for receipts posted before. For these the job takes the purchase order, or the movement of a plain
-receipt, as a posting does (step 2 below), reads the rows again and adds only what is missing. Until that is done for an item its
-*valued through* is empty, and rule 88 refuses a closing. What has no cost is listed under *Costs missing* as in rule 78. Old
-orders appear in *To bill* until they are billed or *settled outside*, for which all can be ticked at once.
+**Upgrading.** Before 3A is installed the company currency is checked, because it cannot be changed afterwards (rule 93); the
+update page of the manual says so first. Parts 3A and 3B write no value rows; installing 3C is an upgrade in this sense. The first
+valuation values all stock since the beginning by the same rules, with old orders at the price they have now and the exchange rate
+of the day they were first confirmed (without one, the first rate after it; without any, the receipts are listed under *Costs
+missing*), and also writes the rows of kind *price* for receipts posted before. For these the job takes the purchase order, or the
+movement of a plain receipt, as a posting does (step 2 below), reads the rows again and adds only what is missing. Until that is
+done for an item its *valued through* is empty, and rule 88 refuses a closing. What has no cost is listed under *Costs missing* as
+in rule 78. Old orders appear in *To bill* until they are billed or *settled outside*, for which all can be ticked at once.
 
 An order line from before 3A has no tax rate. *Bill* on an order that was last confirmed before 3A, and Post of a bill that names
 a line of one, are refused and say so, until the order has been reopened and confirmed once; an order that was closed is closed
@@ -645,8 +649,8 @@ Rules 1 to 50 keep their order of writes. Inside one transaction a posting of th
 
 1. The document's own status, on condition that it still has the old one.
 2. The documents behind it, each by a write that changes nothing: the bills that a credit or a cost entry names, then receipts and
-   movements, then purchase orders, then sales orders, each kind sorted by id; for a supplier's bill the supplier last, so that
-   its number is checked by one at a time. Then everything is read again and checked.
+   movements, then purchase orders, then sales orders, each kind sorted by id; for a supplier's bill the supplier last,
+   and for an *opening* document its customer or supplier, so that its number is checked by one at a time. Then everything is read again and checked.
 3. Open items in order of id, each on condition that its open amount is still the one read; if not, read again and try again, as
    for a balance in stage 1. If other items are needed than were read at first, the action starts again from step 1. New ones are
    inserted.
@@ -676,6 +680,7 @@ at build time. The figures of a statement, of ageing and of the running month ar
 | Missing in the platform | In stage 3 |
 |---|---|
 | A report "as of" a day ([topic #44151](https://github.com/objectstack-ai/objectstack/issues/44151)) | ageing and stock value on a day are pages that ask for the day |
+| The company amount of a reversal at the original's rate: the platform takes the rate of the reversal's own day | every figure takes a reversal at the opposite of its original (rule 59), and the page of a reversal shows that amount |
 | Starting a job from a button ([#44154](https://github.com/objectstack-ai/objectstack/issues/44154)) | the job runs every ten minutes; closing says when to try again |
 
 **To try in the skeleton PR, before a card relies on it:** a permission set of the app lets the accounts manager enter exchange
@@ -730,3 +735,5 @@ normal work. These are targets, not measurements.
 11. Closing a month stores the figures the accountant needs, and the export turns them into one journal entry for stock and cost.
 12. A credit limit stops the confirmation of an order until the accounts manager approves it.
 13. No instalments, interest, bank statements or tax returns yet.
+14. The company currency is chosen once and is final (rule 93). The accounts in the accounting software and the exchange rates are the
+    accounts manager's. Whoever reads customers sees who is on hold. Whoever administers the installation reads every bill.

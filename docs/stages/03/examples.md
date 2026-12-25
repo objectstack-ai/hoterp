@@ -142,7 +142,8 @@ Rules 60, 90.
 
 ### EX-03-16 Opening balances
 
-Three bills of the kind *opening* are posted for NORTH: 700.00 due T−40, 250.00 due T+5, and −100.00.
+Three bills of the kind *opening*, with the references 2026-0815, 2026-0870 and C-12, are posted for NORTH: 700.00 due T−40, 250.00 due
+T+5, and −100.00.
 
 **Answer.** NORTH owes 850.00. Three open items.
 
@@ -1278,7 +1279,7 @@ reversed.
 
 **Answer.** The first export has the payment, with nothing settled, and no match. The second has nothing. The bill, its reversal,
 the match of the two, the match with the payment and its Undo are in no export. In the other case the first export has the payment
-and its match, which names the opening item by its number and says *opening*.
+and its match, which names the opening item by the number it had before and by ours, and says *opening*.
 
 Rules 60, 90, 91.
 
@@ -1552,13 +1553,13 @@ Rule 53, *What changes in stages 1 and 2*.
 ### EX-03-163 The currency of a bill made by hand
 
 SOUTH is billed in JPY; NORTH has no currency of its own. One USD buys 150 JPY. On the form of a new bill SOUTH is chosen, and a
-line without goods, "Delivery", 1 at 4,500, is added. In a second case USD is chosen on the form after SOUTH, before the line. In a
-third the same bill comes with an import that has no column for the currency; in a fourth the import says USD. In a fifth NORTH is
-chosen on the form after SOUTH.
+line without goods, "Delivery", 1 at 4,500, is added. In a second case USD is chosen on the form after SOUTH, before the line. In
+a third the same bill comes with an import that has no column for the currency; in a fourth the import says USD. In a fifth NORTH
+is chosen on the form after SOUTH, before the line; in a sixth after the line.
 
 **Answer.** The form shows JPY as soon as SOUTH is chosen: JPY 4,500, company amount 30.00. With USD chosen: USD 4,500.00, company
-amount 4,500.00, as it was entered. The import without a currency: JPY 4,500. The import with USD: USD 4,500.00. With NORTH the bill
-is in USD.
+amount 4,500.00, as it was entered. The import without a currency: JPY 4,500. The import with USD: USD 4,500.00. With NORTH before
+the line the bill is in USD; after the line it stays JPY 4,500.
 
 Rules 55, 94.
 
