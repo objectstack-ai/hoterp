@@ -2,34 +2,30 @@ import { describe, expect, it } from 'vitest';
 import { createPlan, workOut, type PlanBooks } from '../oracle/planning';
 import { randomBooks } from '../oracle/planning-story';
 import { calculate, TODAY } from './company';
-import { inputOf, ordersInARing, said, saidByTheOther } from './second-calculation';
+import { inputOf, said, saidByTheOther } from './second-calculation';
 
 /**
- * Random companies, planned here and by the second calculation (test/oracle/README.md). Ten thousand of them: every seed once as it is and once with bills that may go
- * in a circle.
+ * Random companies, planned here and by the second calculation (test/oracle/README.md). Fifteen thousand of them: every seed once as it is, once
+ * with bills that may go in a circle, and once with work orders that make an item out of itself.
  */
 const SEEDS = 5_200;
 const AT_A_TIME = 520;
 
 /** Null for a company that nothing is planned for: without a main warehouse the run does not begin (rule 252). */
-function company(seed: number, circles: boolean): PlanBooks | null {
-  const books = randomBooks({ seed, today: TODAY, circles });
+function company(seed: number, more: { circles?: boolean; rework?: boolean } = {}): PlanBooks | null {
+  const books = randomBooks({ seed, today: TODAY, ...more });
   return books.main ? books : null;
 }
 
 const seeds = Array.from({ length: SEEDS / AT_A_TIME }, (_, i) => i * AT_A_TIME + 1);
 
-describe.each([false, true])('Random companies, bills in a circle: %s', (circles) => {
+describe.each([{}, { circles: true }, { rework: true }])('Random companies %j', (more) => {
   it.each(seeds)('are planned as the second calculation plans them, from seed %i', async (first) => {
     for (let seed = first; seed < first + AT_A_TIME; seed++) {
-      const books = company(seed, circles);
+      const books = company(seed, more);
       if (!books) continue;
-      const rings = ordersInARing(books);
       const plan = await calculate(inputOf(books));
-      const { stuck, ...mine } = said(plan, rings);
-      const { stuck: alone, ...other } = saidByTheOther(workOut(books), rings);
-      expect(mine, `seed ${seed}`).toEqual(other);
-      expect(stuck, `seed ${seed}`).toEqual(rings ? expect.arrayContaining(alone) : alone);
+      expect(said(plan, books), `seed ${seed}`).toEqual(saidByTheOther(workOut(books), books));
       for (const { item, place, cover, cover_without_suggestions } of plan.items) {
         const suggested = plan.suggestions.filter((one) => one.item === item && one.place === place).reduce((sum, one) => sum + one.quantity, 0);
         expect(cover - cover_without_suggestions, `seed ${seed}, ${item} in ${place}`).toBe(suggested);
@@ -41,7 +37,7 @@ describe.each([false, true])('Random companies, bills in a circle: %s', (circles
 describe('The order in which the rows are read', () => {
   it('changes nothing in the plan', async () => {
     for (let seed = 1; seed <= AT_A_TIME; seed++) {
-      const books = company(seed, false);
+      const books = company(seed);
       if (!books) continue;
       const input = inputOf(books);
       const turned = Object.fromEntries(Object.entries(input).map(([name, value]) => [name, Array.isArray(value) ? [...value].reverse() : value])) as typeof input;
@@ -53,7 +49,7 @@ describe('The order in which the rows are read', () => {
 describe('Rule 264: one item once more', () => {
   it.each(seeds.slice(0, 2))('comes out as in the second calculation, from seed %i', async (first) => {
     for (let seed = first; seed < first + AT_A_TIME; seed++) {
-      const books = company(seed, false);
+      const books = company(seed);
       if (!books) continue;
       const input = inputOf(books);
       const { suggestions: open } = workOut(books);

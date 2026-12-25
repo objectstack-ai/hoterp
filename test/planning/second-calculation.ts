@@ -90,23 +90,23 @@ interface Row {
 }
 
 /**
- * Work orders that need each other in a ring leave two things open. Whether one of them is there for the minimum only depends on which is planned first (README of the
- * second calculation), and with it who is late and what is asked for earlier. And of a ring that can never be ready, no rule says which of its items is named. Here
- * *could not be planned* names every ring; the second calculation names there only a work order that takes its product from itself, so `stuck` is compared apart.
+ * Work orders that need each other in a ring leave one thing open. Whether one of them is there for the minimum only depends on which is planned first (README of the
+ * second calculation), and with it who is late and what is asked for earlier.
  */
 const inRings = {
-  suggestion: ({ late_by: _, minimum_only: __, opened: ___, waits_for, needs, more, ...rest }: Row['suggestion']) => ({ ...rest, needs: needs.length + more, waits: waits_for.length > 0 }),
-  late: ({ waits_for, ...rest }: Row['late']) => ({ ...rest, waits: waits_for.length > 0 }),
+  suggestion: ({ late_by: _, minimum_only: __, opened: ___, needs, more, ...rest }: Row['suggestion']) => ({ ...rest, needs: needs.length + more }),
   message: ({ kind }: Row['message']) => ['less needed', 'not needed'].includes(kind),
 };
 const inOneForm = (rings: boolean, suggestions: Row['suggestion'][], messages: Row['message'][], late: Row['late'][]) => ({
   suggestions: rings ? sorted(suggestions.map(inRings.suggestion)) : sorted(suggestions),
   messages: sorted(rings ? messages.filter(inRings.message) : messages),
-  late: rings ? sorted(late.map(inRings.late)) : sorted(late),
+  late: sorted(late),
 });
 
 /** What the plan says, each list sorted. */
-export function said(plan: Plan, rings = false): Said {
+export function said(plan: Plan, books: PlanBooks): Said {
+  const rings = ordersInARing(books);
+  const makes = new Map(books.workOrders.map(({ order, product }) => [order, product]));
   const problems = plan.items.flatMap(({ item, problems: list }) => list.map((one) => ({ item, ...one })));
   return {
     ...inOneForm(
@@ -122,14 +122,19 @@ export function said(plan: Plan, rings = false): Said {
     ),
     cover: sorted(plan.items.filter(({ cover }) => cover).map(({ item, place, cover }) => ({ item, place, cover }))),
     could_not: sorted([...new Set(problems.flatMap(({ item, reason }) => (reason === 'misses_need_of' || reason === 'waits_for_itself' ? [] : [`${item} ${reason}`])))]),
-    stuck: sorted(problems.filter(({ reason }) => reason === 'waits_for_itself').flatMap(({ item, work_orders }) => work_orders.map((order) => (rings ? order : `${item} ${order}`)))),
+    stuck: sorted(problems.filter(({ reason }) => reason === 'waits_for_itself').flatMap(({ item, work_orders }) => {
+      // Of a ring the other one names the work orders that make its first item, and none when only a suggestion does.
+      const first = work_orders.filter((order) => makes.get(order) === item);
+      return first.length ? first.map((order) => `${item} ${order}`) : [`${item} null`];
+    })),
     misses: sorted([...new Set(problems.filter(({ reason }) => reason === 'misses_need_of').flatMap(({ item, items }) => items.map((of) => `${item} ${of}`)))]),
   };
 }
 
 const REASONS = { inactive: 'inactive', 'made from itself': 'made_from_itself', 'no active bill': 'no_active_bill', 'another base unit': 'other_base_unit' };
 
-export function saidByTheOther(plan: OraclePlan, rings = false): Said {
+export function saidByTheOther(plan: OraclePlan, books: PlanBooks): Said {
+  const rings = ordersInARing(books);
   return {
     ...inOneForm(
       rings,
@@ -144,7 +149,8 @@ export function saidByTheOther(plan: OraclePlan, rings = false): Said {
     ),
     cover: sorted(plan.cover.filter(({ cover }) => Number(cover)).map(({ item, place, cover }) => ({ item, place, cover: whole(cover) }))),
     could_not: sorted(plan.couldNot.map(({ item, why }) => `${item} ${REASONS[why]}`)),
-    stuck: sorted(plan.stuck.map(({ item, order }) => (rings ? order : `${item} ${order}`))),
+    // Without an order: a suggestion makes it. That matters where no work order does.
+    stuck: sorted(plan.stuck.filter((one) => one.order !== null || !plan.stuck.some(({ item, order }) => item === one.item && order !== null)).map(({ item, order }) => `${item} ${order}`)),
     misses: sorted(plan.misses.map(({ item, of }) => `${item} ${of}`)),
   };
 }

@@ -259,7 +259,7 @@ export interface PlanItemResult {
 export interface PlanProblem {
   /**
    * The first four are why the item could not be planned (rule 260), and it has only one of them. `misses_need_of` names the items made from it that could not be planned.
-   * `waits_for_itself` is about work orders that need their own product, one by itself or several in a ring (rule 259): it stands at one of their products, the first by code.
+   * `waits_for_itself` is about work orders that need their own product, one by itself or several in a ring (rule 260): it stands at the first item of the ring by code.
    */
   reason: 'inactive' | 'made_from_itself' | 'no_active_bill' | 'other_base_unit' | 'misses_need_of' | 'waits_for_itself';
   /** The items of `misses_need_of`, by code. */

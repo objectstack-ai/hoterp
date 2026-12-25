@@ -88,6 +88,8 @@ describe('Rule 257: rework', () => {
     expect([plan.suggested(), plan.messages(), plan.late(), plan.problems()]).toEqual([[], ['P1/1 needed_earlier T+2'], [], []]);
     // The work order is ready four days late.
     expect((await company(7).purchase('P1', 'PIN', 10, { expected_on: T(6) }).plan()).late()).toEqual(['10 PIN of S1/1, T+7, possible T+8']);
+    // What is in stock stays there for the customer too.
+    expect((await company().stock('PIN', 4).purchase('P1', 'PIN', 5, { expected_on: T(6) }).without('S1').sales('S2', 'PIN', 4, { promised_on: T(3) }).plan()).late()).toEqual([]);
     const some = await company().purchase('P1', 'PIN', 6, { expected_on: T(6) }).plan();
     expect([some.suggested(), some.late(), some.problems()]).toEqual([['order 4 PIN for T+10 on T+5'], [], ['PIN waits_for_itself W1']]);
     const none = await company().plan();
@@ -99,6 +101,9 @@ describe('Rule 257: rework', () => {
   it('takes from another rework order last', async () => {
     const plan = await rework(rework(pins(), 'W1'), 'W2').purchase('P1', 'PIN', 20, { expected_on: T(6) }).sales('S1', 'PIN', 20, { promised_on: T(7) }).plan();
     expect([plan.suggested(), plan.late(), plan.problems()]).toEqual([[], ['20 PIN of S1/1, T+7, possible T+8'], []]);
+    // One that has drawn all of its material waits for nothing, and it is there before the purchase order.
+    const drawn = rework(pins(), 'W1').work('W2', 'PIN', 10, { due_on: T(4) }, [['PIN', 0]]).purchase('P1', 'PIN', 10, { expected_on: T(6) });
+    expect((await drawn.sales('S1', 'PIN', 20, { promised_on: T(7) }).plan()).messages()).toEqual(['W2 needed_earlier T+2']);
   });
 });
 
@@ -126,12 +131,12 @@ describe('Rule 259: when it is ready', () => {
     expect((await company.sales('S1', 'BOX', 1, { promised_on: T(9) }).plan()).ready()).toEqual(['BOX waits for A, B, C, D, E']);
   });
 
-  it('work orders that need each other in a ring are never ready, and one of their products says so', async () => {
+  it('work orders that need each other in a ring are never ready, and the first item of the ring says so', async () => {
     const company = pins().add('BOX', 'making', 2).bill('BOX', [['PIN', 1]]).add('LID', 'making', 3).bill('LID', [['PIN', 1]]);
     company.work('W2', 'BOX', 10, {}, [['LID', 5]]).work('W1', 'LID', 5, {}, [['BOX', 5]]).sales('S1', 'BOX', 5, { promised_on: T(10) });
     const plan = await company.plan();
     expect(plan.suggested()).toEqual([]);
-    expect(plan.late()).toEqual(['5 BOX of S1/1, T+10, waits for BOX, LID']);
+    expect(plan.late()).toEqual(['5 BOX of S1/1, T+10, waits for BOX']);
     expect(plan.problems()).toEqual(['BOX waits_for_itself W1 W2']);
   });
 });
