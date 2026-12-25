@@ -1,6 +1,7 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
 import { PostReceipt, ReturnReceipt, ReverseReceipt } from '../../../actions/index.js';
 import { GOODS_DATE, goodsFields } from '../order-words.js';
+import { toInspect } from '../quality-words.js';
 import { refusalsOf } from '../refusals.js';
 
 export const erp_purchase_receipt: ObjectTranslationData = {
@@ -21,7 +22,10 @@ export const erp_purchase_receipt: ObjectTranslationData = {
       label: '过账',
       confirmText: '确定过账 {{ record.receipt_number }}？过账后不能再修改，只能冲销。',
       successMessage: '{{ record.receipt_number }} 已过账。',
-      outcomeMessages: { count_again: '{{ record.receipt_number }} 已过账。这些货物可能已经算在某次盘点里，请重新盘点：{{ result.count_again }}。' },
+      outcomeMessages: {
+        count_again: '{{ record.receipt_number }} 已过账。这些货物可能已经算在某次盘点里，请重新盘点：{{ result.count_again }}。',
+        ...toInspect('receipt_number'),
+      },
       refusals: refusalsOf(PostReceipt),
     },
     erp_return_receipt: {

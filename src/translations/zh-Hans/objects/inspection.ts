@@ -40,6 +40,7 @@ export const erp_inspection: ObjectTranslationData = {
       description: '除不合格的以外，货物从现在起可以使用。此操作不能撤销。',
       submitText: '完成',
       successMessage: '{{ record.inspection_number }} 已完成。',
+      outcomeMessages: { held: '{{ record.inspection_number }} 已完成。不合格品已扣留：{{ result.hold }}。' },
       params: {
         rejected: { label: '不合格数量', helpText: '按基本单位填写。这些货物会被扣留，直到质量主管作出决定。' },
         reason: { helpText: '仅在有不合格品时填写。' },
@@ -50,14 +51,20 @@ export const erp_inspection: ObjectTranslationData = {
     erp_accept_inspections: {
       label: '验收',
       confirmText: '确定验收这些货物，没有不合格品？此操作不能撤销。有检验项目要填写的检验单会保持不变。',
-      successMessage: '检验已完成。',
+      successMessage: '已验收：{{ result.accepted }}。货物现在可以使用。',
+      outcomeMessages: {
+        left_alone: '已验收：{{ result.accepted }}。以下检验单保持不变，因为有检验项目要填写，或者别人已经先处理：{{ result.left_alone }}。',
+        more: '已验收：{{ result.accepted }}。还剩 {{ result.left }} 张，请再按一次“验收”。',
+        left_alone_and_more:
+          '已验收：{{ result.accepted }}。还剩 {{ result.left }} 张，请再按一次“验收”。以下检验单保持不变，因为有检验项目要填写，或者别人已经先处理：{{ result.left_alone }}。',
+      },
       refusals: refusalsOf(AcceptInspections),
     },
     erp_split_inspection: {
       label: '拆分',
       description: '为一部分货物新建一张检验单，用于急需的货物，或交给另一位检验员。',
       submitText: '拆分',
-      successMessage: '{{ record.inspection_number }} 已拆分。',
+      successMessage: '{{ record.inspection_number }} 已拆分，新检验单是 {{ result.inspection }}。',
       params: { quantity: { label: '新检验单的数量', helpText: '按基本单位填写，其余的留在这一张上。' } },
       refusals: refusalsOf(SplitInspection),
     },
@@ -84,7 +91,10 @@ export const inspectGoods = {
   label: '检验库存',
   description: '从现在起谁都不能使用这些货物，直到检验完成。',
   submitText: '检验',
-  successMessage: '货物等待检验。',
+  successMessage: '货物等待检验：{{ result.inspection }}。',
+  outcomeMessages: {
+    reserved_beyond: '货物等待检验：{{ result.inspection }}。这里的预留量现在比可用量多 {{ result.beyond }}，该物料列在“超额预留”里。',
+  },
   params: { quantity: upToUsable },
   refusals: refusalsOf(InspectGoods),
 };
