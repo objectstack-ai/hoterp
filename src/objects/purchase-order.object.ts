@@ -26,7 +26,7 @@ export const PurchaseOrder = ObjectSchema.create({
       fields: ['order_number', 'revision', 'status', 'delivered', 'supplier', 'order_date', 'currency', 'warehouse', 'total'],
     },
     { key: 'lines', label: 'Lines', relatedList: 'erp_purchase_order_line' },
-    { key: 'more', label: 'More', fields: ['note', 'first_confirmed_at'] },
+    { key: 'more', label: 'More', fields: ['note', 'deliver_to', 'first_confirmed_at'] },
   ],
   fields: {
     order_number: { type: 'autonumber', label: 'Number', autonumberFormat: 'PO-{000000}' },
@@ -59,6 +59,12 @@ export const PurchaseOrder = ObjectSchema.create({
       inlineHelpText: 'Where its lines are received, unless a line names another warehouse. Lines that are there already keep theirs.',
     },
     note: { type: 'textarea', label: 'Note', maxLength: 2000 },
+    deliver_to: {
+      type: 'textarea',
+      label: 'Deliver To',
+      readonly: true,
+      inlineHelpText: 'The warehouses of the lines with their addresses, as they were when the order was confirmed.',
+    },
     total: orderTotal('erp_see_costs'),
     ...forBodies,
   },

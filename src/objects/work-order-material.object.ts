@@ -1,6 +1,6 @@
 import { F } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
-import { countedQuantity, howTaken, madeQuantity, storedBaseUnit, wastePercent } from './making.js';
+import { countedQuantity, finishedOn, howTaken, madeQuantity, storedBaseUnit, wastePercent } from './making.js';
 import { atMostFiveDecimals } from './quantity.js';
 
 export const WorkOrderMaterial = ObjectSchema.create({
@@ -97,6 +97,7 @@ export const WorkOrderMaterial = ObjectSchema.create({
     more_than_planned_quantity: countedQuantity('More Than Planned', 'What was used beyond what is required, or taken beyond what the reported pieces need.'),
     // Whether the material was part of the order when that was released. Never read from what is required, which can be zero then too (rules 106 and 107).
     released: { type: 'boolean', label: 'Released', readonly: true, defaultValue: false },
+    finished_on: finishedOn,
   },
   validations: [atMostFiveDecimals('base_quantity', 'Line {{ record.line_number }}: the quantity')],
   indexes: [
@@ -105,5 +106,6 @@ export const WorkOrderMaterial = ObjectSchema.create({
     { fields: ['warehouse'] }, // rule 11
     { fields: ['operation'] },
     { fields: ['owed_quantity'] }, // Home: orders that owe materials
+    { fields: ['finished_on'] }, // used against planned
   ],
 });

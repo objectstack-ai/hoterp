@@ -105,8 +105,8 @@ documents of stage 2 do.
 | Object | What it holds |
 |---|---|
 | `erp_work_order` | number, revision, first released at, product, bill, the quantity the bill makes, quantity, to make, made, open, may make more by, warehouse for materials (default for its lines), warehouse for the product, start on, due on, finished on, note, status, changed since its last release yes/no (rule 115). 4B: reserve stock (*when released*, the default, or *by hand*), the sales order line or the material of another order it is made for |
-| `erp_work_order_material` | line number, item, quantity for what the bill makes, waste, planned, required, warehouse, how it is taken, operation, issued, returned, taken, owed, still needed. 4B: reserved |
-| `erp_work_order_operation` | number, name, work center, setup minutes, minutes for the quantity the bill makes, reported yes/no, instructions, good, scrapped, minutes reported, ready, left to do. It shows the attachments of the bill's operation it was copied from, and the order those of its bill |
+| `erp_work_order_material` | line number, item, quantity for what the bill makes, waste, planned, required, warehouse, how it is taken, operation, issued, returned, taken, owed, still needed, the order's finished on. 4B: reserved |
+| `erp_work_order_operation` | number, name, work center, setup minutes, minutes for the quantity the bill makes, reported yes/no, instructions, good, scrapped, minutes reported, ready, left to do, the order's finished on. It shows the attachments of the bill's operation it was copied from, and the order those of its bill |
 | `erp_material_issue` | number, kind (issue, return), work order, date, warehouse, note, status, the document it reverses |
 | `erp_material_issue_line` | the material line, item, barcode, batch, quantity, unit, base units per unit, base quantity |
 | `erp_production_report` | number, work order, operation, date, good, scrapped, reason for the scrap, minutes, started at, person (the user who reports), done by (a text, for people without a login), batch number, the batch it posted into, report anyway yes/no, note, status, the document it reverses |
@@ -115,6 +115,9 @@ documents of stage 2 do.
 
 With 4B a purchase order line and a request line can name the material they are for. Every document number has six digits, as in stage 1,
 and so has a batch number that is taken from a work order (rule 118).
+
+*Finished on* is kept on the materials and operations as well, because the platform narrows a report to a period only by a date of its
+own rows. Finish writes it and Reopen empties it.
 
 *Ready* and *left to do* are kept on the operation so that lists can filter by them. Left to do = to make + what later reported
 operations scrapped − good, never below zero. Ready is what lies in front of the operation: for the first reported operation what is
