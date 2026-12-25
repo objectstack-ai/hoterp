@@ -62,6 +62,8 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
     madeFor: string | null;
     covers: { need: Need; quantity: number }[];
     materials: Need[];
+    /** A work order that still needs its own product, from whatever warehouse. */
+    rework: boolean;
     /** For the minimum only. */
     minimum: boolean;
     ready: number;
@@ -262,6 +264,7 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
       madeFor: null,
       covers: [],
       materials: [],
+      rework: false,
       minimum: false,
       ready: 0,
       waitsFor: [],
@@ -319,6 +322,7 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
       const order = material.quantity > 0 && workOrders.get(material.work_order);
       const spot = order && spotIn(material.item, material.warehouse ?? order.warehouse);
       const { id, line_number: line, quantity, reserved } = material;
+      if (order && order.source?.item.id === material.item) order.source.rework = true;
       if (spot) addNeed(spot, { kind: 'work_order_material', id, number: order.number, line, quantity, reserved, stated: order.needed, by: order.source });
       if (sliceDone()) await pause!();
     }
@@ -383,12 +387,15 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
       }
       let next = 0;
       for (const [i, need] of needs.entries()) {
+        // Rework: nothing is made from itself while enough else is there. If there is not, its order takes from itself first and leaves the rest to others.
+        const own = need.by?.about === 'work_order' && need.by.item === item && need.by.place === spot.place ? need.by : null;
+        const others = own && need.left > 0 ? supplies.slice(next).filter((supply) => supply !== own) : [];
+        if (own && stock + sum(others, ({ left }) => left) < need.left) cover(need, own);
         const taken = Math.min(stock, need.left);
         stock -= taken;
         need.left -= taken;
-        for (let at = next; need.left > 0 && at < supplies.length; at++) if (supplies[at] !== need.by) cover(need, supplies[at]);
-        // Rework: nothing is made from itself while something else is there.
-        if (need.by?.about === 'work_order' && need.item === need.by.item && need.by.place === spot.place) cover(need, need.by);
+        for (const last of own ? [false, true] : []) for (const supply of others) if (supply.rework === last) cover(need, supply);
+        for (let at = next; need.left > 0 && at < supplies.length; at++) cover(need, supplies[at]);
         while (next < supplies.length && supplies[next].left <= 0) next++;
         if (need.left <= 0 || reasons.has(item.id)) continue;
         // Rule 258: what the last suggestion has too much, and then a new one.
@@ -447,10 +454,13 @@ export function calculation({ whole, fromWhole, plannedOf }: EarlierTexts): Calc
     });
     for (const { members, ring } of await bottomUp(sources, ({ materials }) => materials.flatMap(({ from }) => from))) {
       // A ring goes through a work order that needs its own product, itself or through others: suggestions alone make none, because bills that do are not planned.
-      const orders = ring ? members.filter(({ about }) => about === 'work_order').sort((a, b) => byText(a.item.code, b.item.code) || byText(a.number, b.number) || byText(a.id, b.id)) : [];
-      const waitsFor = orders.map(({ item }) => item);
-      // *Could not be planned* names one item of the ring, with all of its work orders.
-      if (ring) spotOf(orders[0].item.id, orders[0].place)!.stuck.push(...orders);
+      const waitsFor: PlanItem[] = [];
+      if (ring) {
+        // Rule 260: *could not be planned* names the first item of the ring by code, with all of its work orders. It is what they wait for.
+        const [first] = [...members].sort((a, b) => byText(a.item.code, b.item.code) || byText(a.place, b.place));
+        spotOf(first.item.id, first.place)!.stuck.push(...members.filter(({ about }) => about === 'work_order'));
+        waitsFor.push(first.item);
+      }
       for (const source of members) {
         let late = 0;
         for (const need of source.materials) {

@@ -13,7 +13,7 @@ there Purchasing makes the purchase orders with one button. Whoever does not ord
 
 **Projected** is what will be there in the end:
 
-> what can be used now **+** what is still to come from suppliers **+** what is requested and not ordered yet **−** what is still to go to customers
+> what can be used now **+** what waits for inspection **+** what is still to come from suppliers **+** what is requested and not ordered yet **−** what is still to go to customers
 
 An item is low when *Projected* is below the minimum, and **Suggested** is what is missing up to the target.
 
@@ -29,6 +29,8 @@ An item is low when *Projected* is below the minimum, and **Suggested** is what 
 - **A request counts from Submit on**, until it is ordered. From then on the order counts in its place. A line without an item or a warehouse does not
   count.
 - **Each warehouse counts for itself.** What is on order for the shop does not help the workshop.
+- **What waits for inspection counts**, because most of it turns out to be good. **What is held does not**, nor does a batch that is blocked or has expired. The column **Held** says when that is why
+  something runs low: decide about these goods before you order more.
 - *Projected* can be below zero: then more is sold than is there and on order.
 
 The numbers in the list are those of the last check at the full hour.

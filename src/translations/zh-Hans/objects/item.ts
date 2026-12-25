@@ -51,11 +51,11 @@ export const erp_item: ObjectTranslationData = {
       description: '列出每个仓库的现有库存、已预留、未预留和已订未到的数量。',
       resultDialog: {
         title: '各仓库库存',
-        description: '按物料的基本单位。可用数量不含已过期的批次，未预留是可用数量减去已预留。预计数量是已订的货全部到齐、客户订购的货全部发出之后的可用数量。',
+        description: '按物料的基本单位。可用数量不含待检、已扣留的数量，也不含已过期或已冻结的批次，未预留是可用数量减去已预留。预计数量是可用和待检的数量，加上全部已订的货，减去客户订购的全部货物。',
         acknowledge: '关闭',
         fields: { stock: '仓库' },
         columns: {
-          stock: { warehouse: '仓库', on_hand: '现有库存', usable: '可用数量', reserved: '已预留', free: '未预留', on_order: '已订未到', projected: '预计数量' },
+          stock: { warehouse: '仓库', on_hand: '现有库存', usable: '可用数量', reserved: '已预留', free: '未预留', on_order: '已订未到', projected: '预计数量', waiting: '待检', held: '已扣留' },
         },
       },
       refusals: refusalsOf(StockByWarehouse),

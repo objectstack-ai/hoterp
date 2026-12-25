@@ -7,6 +7,7 @@ export const erp_material_issue_line: ObjectTranslationData = {
   pluralLabel: '领料与退料明细',
   description: '为工单领用或退回的一种物料，及其一个批次。',
   fields: {
+    name: { label: '名称' },
     material_issue: { label: '领料单或退料单' },
     line_number: { label: '行号' },
     scanned_barcode: { label: '条码', help: '扫描或输入条码，保存时自动填入物料和单位。' },

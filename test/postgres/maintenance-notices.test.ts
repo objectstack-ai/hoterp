@@ -19,11 +19,20 @@ describe('Notices of maintenance, with several at once', () => {
 
   type Run = { status: string; error: string | null; started_at: Date; completed_at: Date | null };
   const runs = () => room.app.database.query<Run>(`select status, error, started_at, completed_at from sys_job_run where job_name = 'erp_check_maintenance' order by started_at`);
-  /** Fails unless two checks were at work together after this moment, or the test has shown nothing. */
-  const expectTwoAtOnce = async (since: Date) => {
+  /** The longest that two checks were at work together after this moment, in milliseconds. */
+  const together = async (since: Date) => {
     const times = (await runs()).map((run) => ({ from: Math.max(+run.started_at, +since), to: +(run.completed_at ?? new Date()) }));
-    const together = times.flatMap(({ from, to }, i) => times.slice(i + 1).map((next) => Math.min(to, next.to) - Math.max(from, next.from)));
-    expect(Math.max(...together), 'milliseconds that two checks were at work together').toBeGreaterThan(100);
+    return Math.max(...times.flatMap(({ from, to }, i) => times.slice(i + 1).map((next) => Math.min(to, next.to) - Math.max(from, next.from))));
+  };
+  /**
+   * Does a round until two checks were at work together in as many as asked for: without that a round shows nothing. They start by the clock of each server
+   * and can just miss each other, so then it is done once more, four times at most. What a round expects holds in every one. It answers `together`.
+   */
+  const untilTogether = async (rounds: number, round: (count: number) => Promise<number>) => {
+    const times: number[] = [];
+    const met = () => times.filter((time) => time > 100).length;
+    while (met() < rounds && times.length < rounds + 4) times.push(await round(times.length + 1));
+    expect(met(), `milliseconds that two checks were at work together, in each round: ${times.join(', ')}`).toBe(rounds);
   };
   /** Waits for six checks that start after now to end: each server has at most one at work. */
   const checked = async () => {
@@ -54,11 +63,11 @@ describe('Notices of maintenance, with several at once', () => {
     };
     await checked();
     expect(await told('%is overdue')).toEqual([]);
-    for (const rounds of [1, 2]) {
+    await untilTogether(2, async (rounds) => {
       const since = new Date();
       await dueOn(day(-3));
       await checked();
-      await expectTwoAtOnce(since);
+      const time = await together(since);
       await allSent();
       const messages = await told('%is overdue');
       expect(messages).toHaveLength(60 * rounds);
@@ -66,9 +75,10 @@ describe('Notices of maintenance, with several at once', () => {
       expect(twice(messages)).toHaveLength(60 * (rounds - 1));
       await dueOn(day(3));
       await checked();
-    }
+      return time;
+    });
     expect(await room.rows('erp_maintenance_job', { overdue: 'true' })).toEqual([]);
-  }, 240_000);
+  }, 480_000);
 
   it('three who give one job to the same person at the same moment tell them once', async () => {
     const { Priya } = room.people;
@@ -86,15 +96,18 @@ describe('Notices of maintenance, with several at once', () => {
     await allSent();
     const messages = async () => (await told('%is assigned to you')).filter(({ title }) => jobs.some(({ job_number }) => title.includes(job_number)));
     expect(await messages()).toHaveLength(40);
-    const since = new Date();
-    await room.app.database.query(`update erp_maintenance_notice set told = false, created_at = now() - interval '11 minutes' where maintenance_job in (${jobs.map(({ id }) => `'${id}'`)})`);
-    await checked();
-    await expectTwoAtOnce(since);
-    await allSent();
-    expect(await messages()).toHaveLength(80);
-    expect(new Set(twice(await messages())).size).toBe(40);
+    await untilTogether(1, async (rounds) => {
+      const since = new Date();
+      await room.app.database.query(`update erp_maintenance_notice set told = false, created_at = now() - interval '11 minutes' where maintenance_job in (${jobs.map(({ id }) => `'${id}'`)})`);
+      await checked();
+      const time = await together(since);
+      await allSent();
+      expect(await messages()).toHaveLength(40 * (rounds + 1));
+      expect(new Set(twice(await messages())).size).toBe(40);
+      return time;
+    });
     expect((await room.rows('erp_maintenance_notice')).filter(({ key }) => key.endsWith('|lost'))).toEqual([]);
-  }, 120_000);
+  }, 240_000);
 
   it('forty people who give out jobs at once do not wait for each other', async () => {
     const { Dana } = room.people;

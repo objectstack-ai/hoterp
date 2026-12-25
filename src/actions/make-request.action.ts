@@ -7,6 +7,7 @@ import { QUANTITIES } from '../posting/quantities.js';
 import { REFUSE_ALL, refusals } from '../posting/refusals.js';
 import { MAKE_REQUESTS, READING } from '../posting/requests.js';
 import { SUMS_BY_PLACE } from '../posting/reserved.js';
+import { WAITING_FOR_ORDERS } from '../quality/waiting-for-orders.js';
 import { TICKED, TICKED_ROWS } from './ticked.js';
 
 /** Rule 49: draft requests for whoever presses. Whoever reads what they start from may, because everybody writes requests. */
@@ -44,6 +45,8 @@ return ctx.api.transaction(async () => {
  *
  * The order is held. So its lines stay as they are read, and of two who press the second finds the draft of the first. Receipts for its lines wait too.
  * What is on its way is read before the stock, as in src/posting/projected.ts.
+ *
+ * What came for a line and waits for inspection is on its way too (rule 218 of docs/stages/06-quality/design.md).
  *
  * What is free goes first to draft deliveries of other lines, as far as these have it not reserved, and to the lines before (rule 36).
  */
@@ -103,7 +106,10 @@ return ctx.api.transaction(async () => {
     for (const line of await allOf('erp_purchase_order_line', { ...named, open_quantity: { $gt: 0 } }, fields)) add(coming, line.sales_order_line, whole(line.open_quantity));
   }
 
-  const usable = await usableIn(lines, String(order.today).slice(0, 10));
+  const today = String(order.today).slice(0, 10);
+  for (const [line, quantity] of await waitingFor('sales_order_line', lines.map((line) => line.id), today)) add(coming, line, quantity);
+
+  const usable = await usableIn(lines, today);
   const reserved = await reservedIn(lines);
   /** By place and order line, what draft deliveries hold. */
   const held = new Map();
@@ -200,5 +206,5 @@ export const RequestMissing = defineAction({
   },
   onSuccess: { navigate: '/apps/app.objectstack.hoterp/erp_purchase_request/record/${result.id}' },
   refusals: refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'DOCUMENT_BUSY', 'ORDER_IS_DRAFT', 'ORDER_IS_CLOSED', 'ORDER_IS_CANCELLED', 'NOTHING_TO_REQUEST'),
-  body: bodyOf(QUANTITIES + READING + SUMS_BY_PLACE + LISTED + MAKE_REQUESTS + REQUEST_MISSING),
+  body: bodyOf(QUANTITIES + READING + SUMS_BY_PLACE + WAITING_FOR_ORDERS + LISTED + MAKE_REQUESTS + REQUEST_MISSING),
 });
