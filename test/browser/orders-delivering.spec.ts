@@ -90,7 +90,7 @@ test('a clerk ticks lines of several orders and sees the new drafts, and what is
   const [north, south] = [/^DL-\d+ NORTH MAIN 1$/, /^DL-\d+ SOUTH MAIN 1$/];
   for (const name of [north, south]) await expect(dialog.getByRole('row', { name })).toBeVisible();
   await dialog.getByRole('button', { name: 'Close' }).filter({ hasText: 'Close' }).first().click();
-  await expect(dialog).toContainText(`${orders[1].number} · 2: Not on hand.`);
+  await expect(dialog).toContainText(`${orders[1].number} · 2 · OIL: Not on hand.`);
   await dialog.getByRole('button', { name: 'Done' }).click();
 
   // One row by itself is asked for from its own menu, and the answer is the same dialog.
