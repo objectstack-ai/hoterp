@@ -194,6 +194,14 @@ describe('Parts of a maintenance job', () => {
     expect((await parts.onJob(id)).taken).toEqual({});
   });
 
+  it('a part goes by the name of its item, on a job and on a plan', async () => {
+    const { id: maintenance_job } = await room.job({ machine: 'SAW' });
+    const { id: maintenance_plan } = await room.plan({ machine: 'SAW' });
+    const { name } = (await room.rows('erp_item', { code: 'OIL' }))[0];
+    for (const [object, of] of [['erp_maintenance_job_part', { maintenance_job }], ['erp_maintenance_plan_part', { maintenance_plan }]] as const)
+      expect(await room.create('maintenanceManager', object, { ...of, item: room.idOf('OIL'), quantity: 1 })).toMatchObject({ name });
+  });
+
   it('its unit alone cannot change either', async () => {
     const { id } = await room.job({ machine: 'SAW', parts: [['OIL', 1]] });
     const { data: { movement_number } } = await parts.ask(id);

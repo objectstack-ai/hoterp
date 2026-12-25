@@ -1,11 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import config from '../../../objectstack.config';
-import { batches } from '../../../src/data/batches';
-import { billsOfMaterials } from '../../../src/data/making/bills';
-import { productionReports } from '../../../src/data/making/reports';
-import { workOrders } from '../../../src/data/making/work-orders';
-import { masterData } from '../../../src/data/master-data';
-import { postedStock } from '../../../src/data/posted-stock';
+import { demoCompany } from '../../../src/data';
 import { openFloor, refused, type Floor } from './floor';
 
 /** The two drafts as a development server loads them, on the stock and the orders of the demo company. */
@@ -13,7 +8,7 @@ describe('The reports of the demo company', () => {
   const staff = { object: 'sys_user', externalId: 'email', records: config.demoStaff!.map(({ name, email }) => ({ name, email })) };
   let shop: Floor;
   beforeAll(async () => {
-    shop = await openFloor({ ...config, data: [staff, ...masterData, ...batches, ...postedStock, ...billsOfMaterials, ...workOrders, ...productionReports] } as typeof config);
+    shop = await openFloor({ ...config, data: [staff, ...demoCompany] } as typeof config);
     for (const [object, code] of Object.entries({ erp_item: 'code', erp_warehouse: 'code', erp_batch: 'batch_number' })) for (const row of await shop.rows(object)) shop.know(row[code], row.id);
   });
   afterAll(() => shop?.close());

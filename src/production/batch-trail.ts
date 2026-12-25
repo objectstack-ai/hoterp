@@ -1,5 +1,5 @@
 /**
- * The trail of a batch: rules 122 and 123 of docs/stages/04/design.md. The source text goes behind `QUANTITIES`, in front of the actions of
+ * The trail of a batch: rules 122 and 123 of docs/stages/04/design.md. The source text goes behind `QUANTITIES` and `DAYS`, in front of the actions of
  * src/actions/batch-trail.action.ts. ⛔ Never copy it by hand.
  *
  * It is worked out when somebody asks, and nothing of it is stored. It reads the orders of a whole level at once, so its time follows the number of levels and of
@@ -19,6 +19,8 @@ export interface BatchTrail {
    * with whose goods they were. What came back of a delivery is taken off, because a return names the line it brings back. Nobody records that for a stock movement.
    */
   movedRows(trail: Trail, way: 'in' | 'out', reasons: string[], documents: Record<string, 'customer' | 'supplier'>): Promise<MovedRow[]>;
+  /** The batches of a trail that are blocked, by item and batch number, for the action to show first. Nothing when there are none. */
+  blockedOf(trail: Trail): Promise<{ blocked?: { item: string; batch: string; since: string; why: string }[] }>;
 }
 export interface Trail {
   /** The level of every order, by its id. */
@@ -127,6 +129,17 @@ const follow = async ({ id, item }, way) => {
   for (const { id: order, product, made_quantity } of orders.values()) if (!items.get(product).batch_tracked) put(order, product, null, 'made', whole(made_quantity || 0));
   for (const { work_order, item, used_quantity } of materials) if (!items.get(item).batch_tracked) put(work_order, item, null, 'used', whole(used_quantity));
   return { levels, batches, moved };
+};
+
+const blockedOf = async ({ batches: listed }) => {
+  const found = [...(await byId('erp_batch', [...listed.keys()], ['batch_number', 'item', 'blocked_since', 'blocked_because'])).values()].filter(({ blocked_since }) => blocked_since);
+  if (!found.length) return {};
+  const items = await byId('erp_item', found.map(({ item }) => item), ['code']);
+  return {
+    blocked: found
+      .map(({ item, batch_number, blocked_since, blocked_because }) => ({ item: items.get(item).code, batch: batch_number, since: dayOf(blocked_since), why: blocked_because }))
+      .sort((a, b) => compare(a.item, b.item) || compare(a.batch, b.batch)),
+  };
 };
 
 const inText = (count) => String(fromWhole(count));
