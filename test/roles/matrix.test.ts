@@ -7,8 +7,8 @@ import { NOT_SERVED } from './not-served';
 
 /** One row for the company: settings.test.ts. */
 const ONE_ROW = ['erp_settings'];
-/** Everybody sees and writes their own: requests.test.ts. */
-const PRIVATE = ['erp_purchase_request', 'erp_purchase_request_line'];
+/** Everybody sees and writes their own: requests.test.ts, and for statements, which nobody writes, test/money/credit/who-owes.test.ts. */
+const PRIVATE = ['erp_purchase_request', 'erp_purchase_request_line', 'erp_statement', 'erp_statement_line'];
 
 // The role table of docs/stages/01/design.md, and of stages 2, 3, 4 and 6 below, as far as nothing has to be posted for it. Posting: roles.test.ts.
 // r read, c create, e edit, d delete any, o delete only what one created. Movements and counts are drafts here.
@@ -462,7 +462,7 @@ describe('Who may do what, before posting is built', () => {
     }
   });
 
-  it('the credit of a customer is seen by whoever sells and by Accounts, and written by the accounts manager, who writes nothing else of a customer', async () => {
+  it('the credit limit of a customer is seen by whoever sells and by Accounts, and *on hold* by whoever sees customers. Both are written by the accounts manager, who writes nothing else of a customer', async () => {
     const id = await seed('erp_customer', { code: 'CREDIT', name: 'Credit', credit_limit: 500, on_hold: true });
     const now = async () => {
       const [{ name, credit_limit, on_hold }] = await stack.rows('erp_customer', { id });
@@ -471,7 +471,7 @@ describe('Who may do what, before posting is built', () => {
     for (const role of ROLES.filter((one) => TABLE.erp_customer[one].includes('r'))) {
       const { record } = await call(role, 'GET', `erp_customer/${id}`);
       const sees = ['sales', 'accounts', 'accountsManager'].includes(role);
-      expect(['credit_limit' in record, 'on_hold' in record], role).toEqual([sees, sees]);
+      expect(['credit_limit' in record, 'on_hold' in record], role).toEqual([sees, true]);
       if (role !== 'accountsManager') await call(role, 'PATCH', `erp_customer/${id}`, { credit_limit: 1, on_hold: false });
     }
     expect(await now()).toEqual({ name: 'Credit', credit_limit: 500, on_hold: true });

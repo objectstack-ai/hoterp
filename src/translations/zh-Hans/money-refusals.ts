@@ -99,6 +99,8 @@ export const MONEY_REFUSALS = {
   EXCHANGE_RATE_MISSING: {
     message: '{{currency}} 在 {{date}} 没有汇率，请找财务主管录入。',
   },
+  PERIOD_BACKWARDS: { message: '这段时间从 {{from}} 开始，到 {{to}} 结束。请录入不晚于最后一天的第一天。' },
+  STATEMENT_TOO_LONG: { message: '对账单上的单据超过 {{lines}} 张，请选择更短的时间。' },
   COMPANY_CURRENCY_MISSING: { message: '公司还没有设置币种，请管理员在“设置”的“本地化”里设置。' },
   AMOUNT_DECIMALS: {
     message: '{{amount}} 的小数位太多，{{currency}} 最多 {{decimals}} 位小数。',

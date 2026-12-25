@@ -99,6 +99,7 @@ export const erp_sales_order: ObjectTranslationData = {
     erp_approve_credit: {
       label: '批准信用',
       confirmText: '客户已被冻结或超过信用额度，仍允许确认 {{ record.order_number }} 并发货？以更高的合计再次确认后，需要重新批准。',
+      successMessage: '已批准 {{ record.order_number }} 的信用。',
       refusals: refusalsOf(ApproveCredit),
     },
     erp_print_deposit_request: { label: '打印定金请求', description: '请客户支付定金。打印它不会产生应收款。' },

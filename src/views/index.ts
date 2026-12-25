@@ -49,7 +49,7 @@ export {
   PurchaseBillLineViews, PurchaseBillTaxViews, PurchaseBillViews, SalesBillLineViews, SalesBillTaxViews, SalesBillViews,
 } from './bills.view.js';
 export { BillCategoryViews, MoneyAccountViews, PaymentTermsViews, TaxRateViews } from './money-master-data.view.js';
-export { PayableEntryViews, PayableViews, ReceivableEntryViews, ReceivableViews } from './open-items.view.js';
+export { PayableEntryViews, PayableViews, ReceivableEntryViews, ReceivableViews, StatementLineViews, StatementViews } from './open-items.view.js';
 export { CustomerPaymentLineViews, CustomerPaymentViews, SupplierPaymentLineViews, SupplierPaymentViews } from './payments.view.js';
 export { InspectionViews } from './inspection.view.js';
 export { InspectionCheckViews, InspectionPlanCheckViews, InspectionPlanViews } from './inspection-plan.view.js';

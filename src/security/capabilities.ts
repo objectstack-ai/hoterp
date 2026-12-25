@@ -176,7 +176,7 @@ export const AcceptDifferences = defineCapability({
 export const SeeCredit = defineCapability({
   name: 'erp_see_credit',
   label: 'See the credit of customers',
-  description: 'See the credit limit of a customer, whether they are on hold, and who approved the credit of an order.',
+  description: 'See the credit limit of a customer, and who approved the credit of an order.',
   scope: 'org',
 });
 export const SeeMargins = defineCapability({

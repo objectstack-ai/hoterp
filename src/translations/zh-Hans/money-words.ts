@@ -148,6 +148,7 @@ const source = {
 export const openItemFields = (side: Side) => ({
   [side === 'sales' ? 'customer' : 'supplier']: { label: PARTY[side] },
   ...source,
+  reference: { label: '参考号', help: `${PARTY[side]}那边的编号，或银行对账单上的内容。` },
   source_line_number: { label: '行号' },
   kind: { label: '类型', options: { bill: '账单', credit: '贷项单', opening: '期初', payment: PAID[side], deposit: '定金', reversal: '冲销单' } },
   item_date: { label: '日期' },
@@ -274,7 +275,23 @@ export const PROPOSE = {
   label: '自动填入', description: '用未结项填入明细行，先到期的在前，直到金额用完。其他草稿已经包含的不再填入。', successMessage: '明细行已填入。请核对后再过账。',
   outcomeMessages: { used_up: '没有填入新的明细行，因为现有的明细行已经用完全部金额。', full: '这张单据已有 500 行，一次最多过账 500 行。还有其他未结的款项，请另外录入一张。' },
 };
-export const STATEMENT = { label: '对账单', description: '一段时间内的账单、退账和收付款，以及未结金额。' };
+export const STATEMENT = {
+  label: '对账单', description: '一段时间内的账单、退账和收付款，以及未结金额。',
+  params: {
+    from_date: { label: '开始日期', helpText: '留空表示从上个月的第一天开始。' }, to_date: { label: '截止日期', helpText: '留空表示今天。' },
+    currency: { label: '币种', helpText: '留空时使用平时的币种。每种货币单独一张对账单。' },
+  },
+};
+const AGEING_COLUMNS = { currency: '币种', total: '合计', not_due: '未到期', to_30: '1 到 30 天', to_60: '31 到 60 天', to_90: '61 到 90 天', more: '超过 90 天', not_used: '尚未使用' };
+export const ageing = (party: string) => ({
+  label: '账龄', description: '某一天的未结金额，按当天已逾期的天数列出。',
+  params: { day: { label: '截止日期', helpText: '留空表示今天。' } },
+  resultDialog: {
+    title: '账龄', description: '这一天的未结金额，按逾期天数列出。已收付或已退账而尚未使用的金额单独一列。不同币种不会相加。', acknowledge: '关闭',
+    fields: { day: '截止日期' }, columns: { rows: { party, ...AGEING_COLUMNS } },
+  },
+  texts: { total: { message: '合计' } },
+});
 export const match = (party: string) => ({ label: '核销', description: `用同一${party}、同一币种中勾选的贷项单和收付款，抵销勾选的账单，先到期的在前。` });
 export const WRITE_OFF = {
   label: '冲减',

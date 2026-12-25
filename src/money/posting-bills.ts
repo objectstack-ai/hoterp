@@ -37,8 +37,8 @@ export interface BillTexts {
 }
 
 const SIDES = {
-  sales: { object: 'erp_sales_bill', field: 'sales_bill', party: 'customer', item: 'erp_receivable', order: SALES_ORDER.object, order_field: SALES_ORDER.field, reason: 'sale', kept: ['billing_address', 'reference'] },
-  purchase: { object: 'erp_purchase_bill', field: 'purchase_bill', party: 'supplier', item: 'erp_payable', order: PURCHASE_ORDER.object, order_field: PURCHASE_ORDER.field, reason: 'purchase', kept: [] },
+  sales: { object: 'erp_sales_bill', field: 'sales_bill', party: 'customer', item: 'erp_receivable', order: SALES_ORDER.object, order_field: SALES_ORDER.field, reason: 'sale', kept: ['billing_address', 'reference'], reference: 'reference' },
+  purchase: { object: 'erp_purchase_bill', field: 'purchase_bill', party: 'supplier', item: 'erp_payable', order: PURCHASE_ORDER.object, order_field: PURCHASE_ORDER.field, reason: 'purchase', kept: [], reference: 'supplier_bill_number' },
 } satisfies Record<Side, unknown>;
 
 const BILL_REFUSALS = [
@@ -222,7 +222,7 @@ const postBill = (id) => inOwnTransaction(async () => {
   }
 
   // 3. The open items. What was settled outside, and what comes to nothing, is owed by nobody.
-  const source = { source_object: BILL.object, source_record: id, source_document_number: document };
+  const source = { source_object: BILL.object, source_record: id, source_document_number: document, reference: bill[BILL.reference] };
   let books;
   if (kind !== 'settled_outside' && taxes.totals.total) {
     const parts = kind === 'bill' && bill.use_deposits ? partsOfOrders(lines, amounts, taxes.ofLines, goods, currency) : [];
@@ -326,7 +326,7 @@ const reverseBill = (id, wanted) => settle(ctx.record.bill_number, async () => {
   if (written.some(([one, other]) => Number(other.company_amount) !== minus(one.company_amount))) refuseAll('BILL_NOT_REVERSED', [rateIsGone], { document });
 
   // 3. and 4. What the original was matched with is open again, and the two are matched with each other.
-  const source = { source_object: BILL.object, source_record: reversal.id, source_document_number: reversal.bill_number };
+  const source = { source_object: BILL.object, source_record: reversal.id, source_document_number: reversal.bill_number, reference: original[BILL.reference] };
   books.reverse({ date, today });
   await books.writeItems(source);
   await writeAllBilled(billedBy(lines, kind === 'credit' ? 1 : -1));

@@ -112,7 +112,8 @@ export const exposureOf = async (ctx: Ctx, customers: string[], toBe?: OrderToBe
   for (const line of ordered) {
     const { id: order, customer, currency, status } = orders.get(line.sales_order)!;
     const of = (count: number | null | undefined) => whole(count ?? 0);
-    const count = of(line.to_bill_quantity) + of(line.open_quantity);
+    // What is open stays so on an order that was reopened. It counts again when the order is confirmed again.
+    const count = of(line.to_bill_quantity) + (status === 'confirmed' ? of(line.open_quantity) : 0);
     const as = lastConfirmed(line);
     if (count > 0) add(order, customer, currency!, as.tax_rate, amountOfOrdered(as, count, of(line.ordered_quantity), units, currency));
     const more = of(line.billed_quantity) - of(line.delivered_quantity) + of(line.returned_quantity);

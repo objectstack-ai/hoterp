@@ -359,6 +359,7 @@ export const openItemFields = (side: Side) => {
     source_object: { type: 'text' as const, label: 'Source Object', required: true, maxLength: 100 },
     source_record: { type: 'text' as const, label: 'Source Record', required: true, maxLength: 100, referenceVia: 'source_object' },
     source_document_number: { type: 'text' as const, label: 'Document', required: true, maxLength: 100 },
+    reference: { type: 'text' as const, label: 'Reference', maxLength: 100, inlineHelpText: `The number that the ${party} knows it by, or what the bank says.` },
     // Of a payment, the line whose deposit it is. The deposits of one payment are used in this order (rule 65).
     source_line_number: { type: 'number' as const, label: 'Line', scale: 0 },
     kind: {

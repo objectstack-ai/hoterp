@@ -1,9 +1,10 @@
 import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
+import { ageingOfPayables, ageingOfReceivables } from '../logic/money/ageing.js';
 import { approveCredit } from '../logic/money/approve-credit.js';
 import { creditLimits } from '../logic/money/credit-list.js';
+import { statementOfCustomer, statementOfSupplier } from '../logic/money/make-statement.js';
 import { refusals } from '../posting/refusals.js';
-import { notBuiltYet } from './not-built-yet.js';
 
 /** Who owes what: rules 84 and 85 of docs/stages/03/design.md. Card 7 of stage 3 owns this file. */
 export const ApproveCredit = defineAction({
@@ -57,6 +58,7 @@ export const CreditLimits = defineAction({
   timeoutMs: 30_000,
 });
 
+const readers = { sales: { requiredPermissions: ['erp_see_credit'] }, purchase: { visible: P`current_user.can('erp_payable', 'read')` } };
 const statement = {
   label: 'Statement',
   icon: 'file-text',
@@ -64,11 +66,57 @@ const statement = {
   order: 20,
   locations: ['record' as const],
   description: 'What was billed, credited and paid in a period, and what is open.',
+  params: [
+    { name: 'from_date', label: 'From', type: 'date' as const, helpText: 'Leave empty for the first day of the month before.' },
+    { name: 'to_date', label: 'Through', type: 'date' as const, helpText: 'Leave empty for today.' },
+    { name: 'currency', label: 'Currency', type: 'text' as const, helpText: 'Leave empty for the currency that is usual here. There is a statement for each currency.' },
+  ],
+  refusals: refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'PERIOD_BACKWARDS', 'STATEMENT_TOO_LONG', 'COMPANY_CURRENCY_MISSING'),
+  onSuccess: { navigate: '/apps/app.objectstack.hoterp/erp_statement/record/${result.id}' },
+  capabilities: ['api.read' as const, 'api.write' as const],
+  timeoutMs: 30_000,
 };
-/** For whoever reads receivables, and payables. Those of suppliers are read by two sets that have no capability in common that others lack, so the body asks for either. */
-export const CustomerStatement = defineAction({
-  ...statement, name: 'erp_customer_statement', objectName: 'erp_customer', requiredPermissions: ['erp_see_credit'], ...notBuiltYet(['erp_see_credit']),
+/** For whoever reads receivables, and payables. Those of suppliers are read by two sets that have no capability in common that others lack, so the function asks for either. */
+export const CustomerStatement = defineAction({ ...statement, ...readers.sales, name: 'erp_customer_statement', objectName: 'erp_customer', handler: statementOfCustomer });
+export const SupplierStatement = defineAction({ ...statement, ...readers.purchase, name: 'erp_supplier_statement', objectName: 'erp_supplier', handler: statementOfSupplier });
+
+export const PrintStatement = defineAction({
+  name: 'erp_print_statement',
+  label: 'Print',
+  objectName: 'erp_statement',
+  icon: 'printer',
+  type: 'url',
+  target: '/apps/erp_app/erp_statement/record/${ctx.recordId}/page/erp_statement_print',
+  locations: ['record'],
+  description: 'The statement on paper, with what is overdue marked.',
 });
-export const SupplierStatement = defineAction({
-  ...statement, name: 'erp_supplier_statement', objectName: 'erp_supplier', visible: P`current_user.can('erp_payable', 'read')`, ...notBuiltYet(['erp_accept_differences', 'erp_enter_money']),
+
+const ageing = (party: string) => ({
+  label: 'Ageing',
+  icon: 'calendar-clock',
+  type: 'script' as const,
+  locations: ['list' as const],
+  description: 'What was open on a day, by how long it was overdue then.',
+  params: [{ name: 'day', label: 'On', type: 'date' as const, helpText: 'Leave empty for today.' }],
+  resultDialog: {
+    title: 'Ageing',
+    description: 'What is open on this day, by how many days it is overdue. What was paid or credited and is not used yet stands in a column of its own. Currencies are never added up.',
+    acknowledge: 'Close',
+    fields: [
+      { path: 'day', label: 'On', format: 'text' as const },
+      {
+        path: 'rows', format: 'table' as const,
+        columns: [
+          { path: 'party', label: party }, { path: 'currency', label: 'Currency' }, { path: 'total', label: 'Total' }, { path: 'not_due', label: 'Not Due' }, { path: 'to_30', label: '1 to 30' },
+          { path: 'to_60', label: '31 to 60' }, { path: 'to_90', label: '61 to 90' }, { path: 'more', label: 'More than 90' }, { path: 'not_used', label: 'Not Used Yet' },
+        ],
+      },
+    ],
+  },
+  texts: { total: { message: 'All Together' } },
+  refusals: refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED'),
+  capabilities: ['api.read' as const],
+  timeoutMs: 30_000,
 });
+export const AgeingOfReceivables = defineAction({ ...ageing('Customer'), ...readers.sales, name: 'erp_ageing_of_receivables', objectName: 'erp_receivable', handler: ageingOfReceivables });
+export const AgeingOfPayables = defineAction({ ...ageing('Supplier'), ...readers.purchase, name: 'erp_ageing_of_payables', objectName: 'erp_payable', handler: ageingOfPayables });

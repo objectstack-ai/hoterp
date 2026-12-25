@@ -8,6 +8,7 @@ import type { MoneyStep } from '../oracle/money-story';
 import { play, settle, story, world, type AnyStep } from '../oracle/story';
 import { openAccountsOffice, type AccountsOffice } from './accounts-office';
 import app from './objectstack.config';
+import { compareWhoOwes } from './credit/compare';
 import { paying, type Side } from './payment-steps';
 
 /** How many stories, and from which seed: `STORIES=40 FROM_SEED=100 LENGTH=700 pnpm vitest run test/money/stories.test.ts` tells others. */
@@ -119,7 +120,12 @@ describe('Stories of bills and payments come out as the second calculation has t
       }
     };
 
-    return { act, same, saveOrders };
+    /** Ageing and statements (card 7). Answers how many lines the statements had. */
+    const whoOwes = (today: string) => {
+      const names = new Map([...bills, ...payments].map(([name, { id }]) => [id, name]));
+      return compareWhoOwes(office, model, BOTH, today, (id) => names.get(id));
+    };
+    return { act, same, saveOrders, whoOwes };
   };
 
   /** What the app does by itself here. Of the others it gets what came of them. */
@@ -130,12 +136,13 @@ describe('Stories of bills and payments come out as the second calculation has t
     const moments: number[] = [];
     const model = createModel({ billing: true, now: () => moments.at(-1) ?? Date.now() });
     settle(model, places);
-    const { act, same, saveOrders } = tell(model);
+    const { act, same, saveOrders, whoOwes } = tell(model);
     const steps: AnyStep[] = story({
       seed, today, length: LENGTH, trade: { reservations: false, returns: false }, money: { 'credit limits': false, 'closed accounts': false, exports: false },
       kinds: { count: false, 'fill batches': false, transfer: false, issue: false, closing: false, 'master data': false },
     });
     const done: Record<string, number> = {};
+    let [changes, stated] = [0, 0];
     for (const [i, step] of steps.entries()) {
       const pressed = PRESSED.has(step.do);
       if (step.do === 'next day') vi.setSystemTime(Date.parse(step.day));
@@ -158,11 +165,13 @@ describe('Stories of bills and payments come out as the second calculation has t
         await same(model, BOTH).catch((error) => { throw new Error(`After ${title}`, { cause: error }); });
         expect(brokenMoney(moneyBooksOf(model)), title).toEqual([]);
         done[step.do] = (done[step.do] ?? 0) + 1;
+        if (++changes % 15 === 0) stated += await whoOwes(new Date().toISOString().slice(0, 10)).catch((error) => { throw new Error(`After ${title}`, { cause: error }); });
       }
       vi.setSystemTime(Date.now() + 1000);
     }
     // Otherwise the story tells nothing about payments.
     expect(done['post payment'], JSON.stringify(done)).toBeGreaterThan(5);
     expect(Object.keys(done).length, JSON.stringify(done)).toBeGreaterThan(5);
+    expect(stated).toBeGreaterThan(20);
   }, 300_000);
 });

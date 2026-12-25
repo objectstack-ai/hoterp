@@ -38,4 +38,12 @@ export const moneyDatasets: TranslationData['datasets'] = {
     dimensions: { ...SUPPLIER, ...OPEN },
     measures: { payables: { label: '应付款', description: '我们欠供应商或供应商欠我们的款项，每张账单、贷项单和付款各一条。' } },
   },
+  erp_reserved_on_hold: {
+    label: '为冻结客户预留的货物',
+    dimensions: {
+      ...CUSTOMER, sales_order: { label: '订单', description: '占用预留的订单。' }, item: { label: '物料', description: '预留的物料。' }, warehouse: { label: '仓库', description: '在哪个仓库预留。' },
+      base_unit: { label: '单位', description: '物料的基本单位。' }, on_hold: { label: '冻结', description: '客户是否已被冻结。' }, approved_for: { label: '已批准的合计', description: '财务主管还没有批准这张订单时为空。' },
+    },
+    measures: { reserved: { label: '已预留', description: '预留的数量，按物料的基本单位。' } },
+  },
 };

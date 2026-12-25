@@ -48,6 +48,8 @@ export interface Source {
   source_object: string;
   source_record: string;
   source_document_number: string;
+  /** What the other side knows it by: kept on its open items, where a list can show and search it. */
+  reference?: string | null;
 }
 export interface Books {
   /** The items that are held, by id. Their `open_amount` is what is in the database until `writeItems`; `openOn` answers what is left now. */

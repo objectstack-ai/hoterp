@@ -61,6 +61,8 @@ export { MoneyAccount } from './money-account.object.js';
 export { SalesBill } from './sales-bill.object.js';
 export { SalesBillLine } from './sales-bill-line.object.js';
 export { SalesBillTax } from './sales-bill-tax.object.js';
+export { Statement } from './statement.object.js';
+export { StatementLine } from './statement-line.object.js';
 export { PurchaseBill } from './purchase-bill.object.js';
 export { PurchaseBillLine } from './purchase-bill-line.object.js';
 export { PurchaseBillTax } from './purchase-bill-tax.object.js';
