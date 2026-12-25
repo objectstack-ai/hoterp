@@ -16,7 +16,7 @@ their maintenance jobs. Everyone writes [purchase requests](./erp_orders_request
 | Master Data Keeper | keeps items, warehouses, batches, customers, suppliers, sales prices and the HotERP Settings |
 | Sales | takes and confirms sales orders, reserves stock for them, prepares deliveries, and sees sales prices and which orders will be late |
 | Purchasing | orders from suppliers, keeps what they ask, reads and decides on purchase requests, prepares receipts, chooses how an item is [planned](./erp_planning_start.md), and works with the plan |
-| Production | keeps work centers, bills of materials and work orders, reserves materials for them, prepares issues of materials, reports and reverses what was made, chooses how an item is planned, and works with the plan. Sees sales orders, deliveries, purchase orders and receipts without prices, all customers with their addresses, all suppliers, and all purchase requests |
+| Production | keeps work centers, bills of materials and work orders, reserves materials for them, has made or asks for what is missing, prepares issues of materials, reports and reverses what was made, chooses how an item is planned, and works with the plan. Sees sales orders, deliveries, purchase orders and receipts without prices, all customers with their addresses, all suppliers, and all purchase requests |
 | Shop Floor | sees work orders and what there is to do, and reports what they made |
 | Fetches Materials | also issues materials for work orders and brings them back, and holds goods that are not OK. Sees what waits for inspection and what is held. Give it beside another position |
 | Accounts | bills customers, enters what suppliers bill and what is paid, and keeps what is open. Sees the prices of orders |

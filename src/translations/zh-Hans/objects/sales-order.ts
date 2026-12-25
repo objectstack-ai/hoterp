@@ -1,11 +1,12 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
 import {
   ApproveCredit, BillSalesOrders, CancelSalesOrder, CloseSalesOrder, ConfirmSalesOrder, ConfirmSalesOrders, CopySalesOrder, CreditSalesOrders,
-  Deliver, PrintDepositRequest, ReleaseStock, ReopenSalesOrder, RequestMissing, ReserveStock,
+  Deliver, MakeMissing, PrintDepositRequest, ReleaseStock, ReopenSalesOrder, RequestMissing, ReserveStock,
 } from '../../../actions/index.js';
 import { CONFIRM, CONFIRM_TICKED, COPY, orderFields } from '../order-words.js';
 import { orderMoney, paidInAdvance } from '../money-words.js';
 import { refusalsOf } from '../refusals.js';
+import { MADE_FOR_LINES } from '../words.js';
 
 const bulkActions = { erp_confirm_sales_orders: { label: CONFIRM.label, confirmText: '要确认这 {{ count }} 张订单吗？最早承诺交货的订单先预留库存。确认后如需修改，要先重新打开。' } };
 
@@ -90,12 +91,18 @@ export const erp_sales_order: ObjectTranslationData = {
     },
     erp_request_missing: {
       label: '申请缺少的货物',
-      description: '为这张订单还缺少、库存和采购都没有覆盖的货物生成一张采购申请草稿。',
+      description: '为这张订单还缺少、库存、采购和生产都没有覆盖的货物生成一张采购申请草稿。',
       successMessage: '{{ result.request }} 是缺货的采购申请草稿。请核对后提交。',
       outcomeMessages: {
         planned: '{{ result.request }} 是缺货的采购申请草稿。请核对后提交。以下物料按需求计划，不在其中：{{ result.planned }}。请查看“采购建议”。',
       },
       refusals: refusalsOf(RequestMissing),
+    },
+    erp_make_missing: {
+      label: '生产缺少的货物',
+      description: '为每个缺货且有使用中的物料清单的行生成一张生产工单草稿。',
+      resultDialog: MADE_FOR_LINES,
+      refusals: refusalsOf(MakeMissing),
     },
     erp_copy_sales_order: { ...COPY, refusals: refusalsOf(CopySalesOrder) },
     erp_bill_sales_orders: { label: '开账单', description: '为已发货而还没有开账单的内容生成账单草稿。', refusals: refusalsOf(BillSalesOrders) },
