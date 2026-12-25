@@ -818,6 +818,53 @@ describe('rules 89 to 92', () => {
 });
 
 describe('what changes in stages 1 and 2', () => {
+  it('a tax rate that was typed before the line was billed at another is refused at Confirm, and can go back', () => {
+    const rate = taxRate(10);
+    holds([['DESK', 10]]);
+    sold('A', [['DESK', 10, { price: 40 }]]);
+    expect(deliver([['A', 1, 5]])).toEqual(OK);
+    reopen('A');
+    expect(setLine('A', 1, { taxRate: rate })).toEqual(OK);
+    expect(model.closeOrder('A')).toEqual(OK);
+    expect(figuresOf(billed('A'))).toMatchObject({ net: '200', tax: [], total: '200' });
+    reopen('A');
+    expect(model.confirm('A')).toEqual(refusedBy(31));
+    expect(setLine('A', 1, { price: 30 })).toEqual(OK);
+    expect(model.confirm('A')).toEqual(refusedBy(31));
+    expect(setLine('A', 1, { taxRate: taxRate(20) })).toEqual(refusedBy(31));
+    expect(setLine('A', 1, { taxRate: null })).toEqual(OK);
+    confirm('A');
+    expect(deliver([['A', 1, 5]])).toEqual(OK);
+    expect(figuresOf(billed('A'))).toMatchObject({ net: '150', tax: [], total: '150' });
+  });
+  it('a deposit is asked for by what was confirmed, while the order shows what it says now', () => {
+    const figures = () => model.money.orderTotals('A');
+    sell('A', [['DESK', 10, { price: 30 }]], { deposit: 50 });
+    expect(figures()).toEqual({ tax: '0', total: '300', deposit: '150' });
+    expect(setLine('A', 1, { price: 40 })).toEqual(OK);
+    confirm('A');
+    expect(figures()).toEqual({ tax: '0', total: '400', deposit: '200' });
+    reopen('A');
+    expect(change('A', ([one]) => [{ ...one, price: 30 }, ...orderLines([['SCREW', 1, { price: 7 }]])])).toEqual(OK);
+    expect(figures()).toEqual({ tax: '0', total: '307', deposit: '200' });
+    expect(model.closeOrder('A')).toEqual(OK);
+    expect(figures()).toEqual({ tax: '0', total: '307', deposit: '200' });
+    reopen('A');
+    confirm('A');
+    expect(figures()).toEqual({ tax: '0', total: '307', deposit: '153.5' });
+  });
+  it('a supplier is held to the price that was confirmed too', () => {
+    received(10);
+    reopen('P');
+    expect(setLine('P', 1, { price: 20, quantity: 12 })).toEqual(OK);
+    expect(model.closeOrder('P')).toEqual(OK);
+    const [id] = pressBill('P');
+    expect(model.money.showBill(id).lines).toMatchObject([{ quantity: '10', price: '10' }]);
+    edit(id, paper(id, 200), { price: 20 });
+    expect(model.money.postBill(id)).toEqual(refusedBy(71));
+    edit(id, paper(id, 100), { price: 10 });
+    expect(model.money.postBill(id)).toEqual(OK);
+  });
   it('an order line that a bill names stays, and its tax rate once something is billed', () => {
     const rate = taxRate(10);
     delivered(2);

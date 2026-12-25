@@ -78,7 +78,7 @@ export function createMonth(stock: Stock['inside'], trade: Trade['inside'], data
   };
   const isStocked = ({ goods, item }: PostedBillLine) => goods !== null && stock.itemOf(item!).kind !== 'service';
 
-  /** At price: after discount, without tax, at the price the order has now and the rate of the day. */
+  /** At price: after discount, without tax, at the price that was last confirmed and the rate of the day. */
   const deliveredNotBilled = (through: Day) => {
     const goods: Goods[] = [
       ...trade.allLines('sales').map(({ order, line }) => ({ order: order.id, line: line.line })),

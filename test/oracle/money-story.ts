@@ -288,6 +288,7 @@ export function moneyTellers({ model, tell, between, chance, pick, slip, on, doe
       { quantity: String(Math.floor(Number(wanted.quantity)) + between(1, 20)) },
       { price },
       { discount: String(between(1, 60)) },
+      { taxRate: pick(['VAT', 'DUTY'].filter((rate) => rate !== wanted.taxRate)) },
       { unit: model.item(wanted.item).unit, quantity: wanted.ordered, price },
       { quantity: String(between(0, Math.floor(Number(wanted.quantity)))), price, discount: '5' },
     ]);
@@ -315,6 +316,8 @@ export function moneyTellers({ model, tell, between, chance, pick, slip, on, doe
     if (givePrices(again)) tell({ do: 'save money bill', bill: again, by });
     if (side === 'purchase' && !savePaper(id)) return;
     postIt(id);
+    // The goods are billed, so the order cannot just be called off.
+    if (order && slip(0.2)) tell({ do: 'cancel', order: order.id, by: OFFICE[side] });
   };
 
   // ---- Credits ----
@@ -522,7 +525,7 @@ export function moneyTellers({ model, tell, between, chance, pick, slip, on, doe
   };
 
   return [
-    ...(sides.length > 0 ? [[14, tellBill], [4, tellByHand], [2, tellChangedAndClosed]] satisfies [number, () => void][] : []),
+    ...(sides.length > 0 ? [[14, tellBill], [4, tellByHand], [3, tellChangedAndClosed]] satisfies [number, () => void][] : []),
     ...(does('credits') ? [[6, tellCredit], [6, tellSentBack]] satisfies [number, () => void][] : []),
     ...(does('payments') ? [[9, tellPayment], [3, tellDeposit]] satisfies [number, () => void][] : []),
     ...(does('matching') ? [[8, tellMatching], [1, tellDue]] satisfies [number, () => void][] : []),

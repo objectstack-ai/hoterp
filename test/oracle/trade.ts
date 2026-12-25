@@ -383,7 +383,10 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
         perUnit: sameGoods ? old.perUnit : null, agreed: old?.agreed ?? null, operation, paysScrap: line.paysScrap ?? (isSameWork && old!.paysScrap),
         taxRate: !billing.installed ? null : line.taxRate ?? (!isForSame ? findTaxRate(given.kind, given.partner, line.item) : line.taxRate === null ? null : old!.taxRate),
       };
-      if (old && saved.taxRate !== old.taxRate && billing.billed({ order: given.id, line: line.line }) > 0n) refuse(31, `Line ${line.line} is billed: its tax rate stays`);
+      // One that was typed before the line was billed may stay until Confirm, and go back to the one that was billed.
+      if (old && saved.taxRate !== old.taxRate && saved.taxRate !== old.agreed?.taxRate && billing.billed({ order: given.id, line: line.line }) > 0n) {
+        refuse(31, `Line ${line.line} is billed: its tax rate stays`);
+      }
       if (line.price === undefined || line.price === null) {
         const untouched = line.price === undefined && old !== undefined && JSON.stringify(saved, plain) === JSON.stringify(old, plain);
         if (line.price === null) saved.price = null;
@@ -483,7 +486,9 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
       if (order.kind === 'sales' && line.price === null) refuse(28, `Line ${line.line} has no price`);
       const { perUnit, base } = isZero ? { perUnit: line.perUnit, base: 0n } : convert(line, line.perUnit ?? undefined);
       if (line.confirmed && base < line.ordered && !fits({ order: id, line: line.line }, base)) refuse(31, `More of line ${line.line} was delivered`);
-      if (order.kind === 'purchase' && base < billing.billed({ order: id, line: line.line })) refuse(31, `More of line ${line.line} is billed`);
+      const billed = billing.billed({ order: id, line: line.line });
+      if (order.kind === 'purchase' && base < billed) refuse(31, `More of line ${line.line} is billed`);
+      if (line.agreed && line.taxRate !== line.agreed.taxRate && billed > 0n) refuse(31, `Line ${line.line} is billed: its tax rate stays`);
       if (line.operation && base > moved({ order: id, line: line.line }).delivered) {
         const { service, supplier, status } = stock.outside.operation(line.operation.order, line.operation);
         if (service !== line.item || supplier !== order.partner) refuse(272, `${line.operation.order} has it done by ${supplier}, as ${service}`);

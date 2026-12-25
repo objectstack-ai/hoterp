@@ -46,7 +46,7 @@ describe('random stories with bills and payments', () => {
   });
 
   it('bill an order as it was last confirmed, whatever was typed on it since', () => {
-    type Line = Pick<ReturnType<Model['order']>['lines'][number], 'quantity' | 'unit' | 'price' | 'discount'>;
+    type Line = Pick<ReturnType<Model['order']>['lines'][number], 'quantity' | 'unit' | 'price' | 'discount' | 'taxRate'>;
     let changed = 0;
     for (const seed of SEEDS) {
       const agreed = new Map<string, Line>();
@@ -54,14 +54,17 @@ describe('random stories with bills and payments', () => {
         if (!answer.ok) return;
         if (step.do === 'confirm') for (const line of model.order(step.order).lines) agreed.set(`${step.order} ${line.line}`, line);
         if (step.do !== 'bill') return;
-        for (const { goods, unit, price, discount } of (answer.made ?? []).flatMap((id) => model.money.showBill(id).lines)) {
+        for (const { goods, quantity, unit, price, discount, taxRate } of (answer.made ?? []).flatMap((id) => model.money.showBill(id).lines)) {
           if (!goods || !('order' in goods)) continue;
           const now = model.order(goods.order).lines.find(({ line }) => line === goods.line)!;
           const then = agreed.get(`${goods.order} ${goods.line}`)!;
-          if ([now.quantity, now.unit, now.price, now.discount].join() !== [then.quantity, then.unit, then.price, then.discount].join()) changed++;
-          expect(discount).toBe(then.discount);
-          if (unit === then.unit) expect(price).toBe(then.price);
-          else expect(unit).toBe(model.item(now.item).unit);
+          if ([now.quantity, now.unit, now.price, now.discount, now.taxRate].join() !== [then.quantity, then.unit, then.price, then.discount, then.taxRate].join()) changed++;
+          expect([discount, taxRate]).toEqual([then.discount, then.taxRate]);
+          if (unit === then.unit) {
+            expect(price).toBe(then.price);
+            const isAll = !answer.drafts && model.money.toBill(goods) === now.ordered;
+            if (isAll) expect(quantity).toBe(then.quantity);
+          } else expect(unit).toBe(model.item(now.item).unit);
         }
       });
     }

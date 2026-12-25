@@ -940,11 +940,13 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
     toCredit: (goods: Goods) => formatDecimal(toCredit(goods)),
     /** What is billed and has not come (rule 70). */
     billedNotHere: (goods: Goods) => formatDecimal(notBelowZero(billed(goods) - net(goods))),
-    /** Tax, total with tax and deposit of an order (rules 53 and 61). */
+    /** Tax and total with tax of an order as it stands, and its deposit (rules 53 and 61). */
     orderTotals: (id: string) => {
       const order = orderOf(id);
       const { tax, total } = worth(order);
-      const deposit = order.deposit === null ? null : divide(total * parseDecimal(order.deposit)!, HUNDRED, cent(order.currency));
+      // What is asked of the customer goes by what was confirmed (rule 32), once something was.
+      const confirmed = order.firstConfirmedAt === null ? order.lines : order.lines.filter(({ agreed }) => agreed !== null).map(trade.asConfirmed);
+      const deposit = order.deposit === null ? null : divide(worth({ ...order, lines: confirmed }).total * parseDecimal(order.deposit)!, HUNDRED, cent(order.currency));
       return { tax: formatDecimal(tax), total: formatDecimal(total), deposit: deposit === null ? null : formatDecimal(deposit) };
     },
     /** Rule 85: what counts against a customer's limit, in company currency. */
