@@ -24,8 +24,8 @@ decimals need a point.
 4. Post the [opening stock](./erp_stock_import.md#opening-stock), unless your stock is in HotERP already.
 5. Confirm the orders. Each order takes its stock when it is confirmed, the one promised earliest first, as [below](#confirming-the-orders).
 
-⚠ **Do not confirm the orders before the opening stock is posted.** This version does not share out by itself what comes in later. If it happened, open the
-orders and press **Reserve**, beginning with those promised first: see [Reserved Stock](./erp_orders_reserving.md).
+⚠ **Confirm the orders after the opening stock is posted.** An order that is confirmed before finds nothing to reserve. It then waits until HotERP shares
+out what came in, within ten minutes and the line promised first first: see [When Something Becomes Free](./erp_orders_reserving.md#when-something-becomes-free).
 
 ## Sales Orders
 
