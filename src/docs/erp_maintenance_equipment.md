@@ -28,7 +28,7 @@ each of them a machine. A maintenance manager keeps the register, and everyone c
 | Unit of the Meter | For a machine whose hours, pieces or kilometres are read: see [Meters and Plans by Run](./erp_maintenance_meters.md). |
 | Picture | So that everybody means the same machine. |
 
-Put manuals, circuit diagrams and certificates under **Files** on the machine's page.
+Put manuals, circuit diagrams and certificates under **Attachments** on the machine's page.
 
 On a phone, open the machine with **Search**: its code, name or serial number will find it. Its page shows its jobs, plans, standstills,
 readings and the parts that were taken for it.

@@ -17,7 +17,8 @@ const at = (ago: number, time: string) => {
   const [hours, minutes] = time.split(':');
   return cel`daysAgo(${ago}) + duration(${`${Number(hours)}h${Number(minutes)}m`})`;
 };
-const idOf = (id: string) => `maple_lane_job_${id}`;
+/** By which standstills.ts and company.ts name a job. */
+export const jobId = (id: string) => `maple_lane_job_${id}`;
 
 /** Two firms from outside, for what the workshop does not do by itself. */
 const firms = defineSeed(Supplier, {
@@ -74,7 +75,7 @@ const JOBS: DemoJob[] = [
   {
     id: 'edge_wheel',
     row: {
-      equipment: 'EDGE-1', subject: 'Check the copying wheels', kind: 'repair', status: 'done', found_by: idOf('edge_trimming'), reported_by: 'Dana Whitfield', reported_at: at(65, '15:30'),
+      equipment: 'EDGE-1', subject: 'Check the copying wheels', kind: 'repair', status: 'done', found_by: jobId('edge_trimming'), reported_by: 'Dana Whitfield', reported_at: at(65, '15:30'),
       planned_for: day(65), done_on: day(60), assigned_to: 'Dana Whitfield', hours_worked: 0.5, work_done: 'New front copying wheel.',
     },
     steps: [['Check the copying wheels', 'put_right', 'Replaced. No marks any more.']],
@@ -144,13 +145,13 @@ const REPAIR_OF: Record<string, string> = { 'edge_trimming Check the copying whe
 
 export const maintenanceJobs: Seed[] = [
   firms,
-  defineSeed(MaintenanceJob, { env, externalId: 'id', records: JOBS.map(({ id, row }) => ({ id: idOf(id), ...row })) }),
+  defineSeed(MaintenanceJob, { env, externalId: 'id', records: JOBS.map(({ id, row }) => ({ id: jobId(id), ...row })) }),
   defineSeed(MaintenanceJobStep, {
     env,
     externalId: ['maintenance_job', 'position'],
     records: JOBS.flatMap(({ id, row, steps = [] }) => steps.map(([what, result, note], position) => {
       const repair = REPAIR_OF[`${id} ${what}`];
-      return { maintenance_job: idOf(id), position, what, result, note, copied: Boolean(row.plan || row.found_by), ...(repair ? { repair: idOf(repair) } : {}) };
+      return { maintenance_job: jobId(id), position, what, result, note, copied: Boolean(row.plan || row.found_by), ...(repair ? { repair: jobId(repair) } : {}) };
     })),
   }),
 ];
