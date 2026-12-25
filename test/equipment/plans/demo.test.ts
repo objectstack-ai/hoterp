@@ -19,6 +19,12 @@ describe('The machines of Maple Lane Furniture', () => {
     for (const { object, records } of maintenancePlans.filter(({ object }) => /^erp_(equipment|maintenance|meter)/.test(object)))
       expect(await stack.rows(object), object).toHaveLength(records.length);
     expect(await stack.rows('erp_equipment')).toHaveLength(10);
+    // The next step or part that somebody adds comes after them.
+    for (const [lines, last] of [['step', 'last_step'], ['part', 'last_part']] as const) {
+      const rows = await stack.rows(`erp_maintenance_plan_${lines}`);
+      for (const { id, name, [last]: next } of await stack.rows('erp_maintenance_plan'))
+        expect(rows.filter(({ maintenance_plan }) => maintenance_plan === id).map(({ position }) => position).sort(), name as string).toEqual(Array.from({ length: Number(next) }, (_, i) => i));
+    }
   });
 
   it('three have meters that show their newest reading, and plans that go by them', async () => {

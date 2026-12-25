@@ -107,7 +107,8 @@ const PLANS: DemoPlan[] = [
   { machine: 'METER-1', name: 'Calibration of the Moisture Meter', every: [1, 'years'], first: ahead(19), counted_from: 'fixed_dates', days_before: 28, certificate_required: true, instructions: 'Send it to the maker. It is away for about a week.' },
   { machine: 'PRESS-1', name: 'Re-Cover the Press Plates', every: [5, 'years'], first: ahead(400), days_before: 60, active: false, instructions: 'Rests until it is decided whether the press is replaced.' },
 ];
-const lines = <T>(of: (plan: DemoPlan) => T[]) => PLANS.flatMap((plan) => of(plan).map((line, position) => ({ maintenance_plan: plan.name, position, ...line })));
+// As `copied`, with their places, so that their hooks pass them by: a start has 30 seconds for the whole demo company, and each hook of a line takes 20 to 70 milliseconds.
+const lines = <T>(of: (plan: DemoPlan) => T[]) => PLANS.flatMap((plan) => of(plan).map((line, position) => ({ maintenance_plan: plan.name, position, copied: true, ...line })));
 
 export const maintenancePlans: Seed[] = [
   ...spareParts,
@@ -117,8 +118,10 @@ export const maintenancePlans: Seed[] = [
   defineSeed(MaintenancePlan, {
     env,
     externalId: 'name',
-    records: PLANS.map(({ machine, every, first, run, steps: _, parts: __, ...plan }) => ({
+    records: PLANS.map(({ machine, every, first, run, steps = [], parts = [], ...plan }) => ({
       equipment: machine,
+      last_step: steps.length,
+      last_part: parts.length,
       ...(every && first ? { every: every[0], every_unit: every[1], first_due_on: first } : {}),
       ...(run ? { every_run: run[0], first_due_run: run[1], run_before: run[2] } : {}),
       ...plan,

@@ -20,7 +20,7 @@ export const KeepMaintenancePlan = defineHook({
   body: { language: 'js', source: BY_PERSON + planSaved, capabilities, timeoutMs: 30_000 },
 });
 
-/** Whether a plan of the machine goes by its meter. After an update only when that may have changed: every Finish writes on the plan too. */
+/** Whether a plan of the machine goes by its meter. Only when that may have changed: many plans go by time alone, and every Finish writes on the plan too. */
 const byMeter = {
   object: 'erp_maintenance_plan',
   onError: 'abort' as const,
@@ -35,7 +35,7 @@ export const MachineNeedsMeter = defineHook({
   name: 'erp_maintenance_plan_by_meter',
   label: 'A machine knows whether a plan goes by its meter',
   events: ['afterInsert', 'afterUpdate'],
-  condition: P`previous == null || record.active != previous.active || (has(record.every_run) ? record.every_run : null) != (has(previous.every_run) ? previous.every_run : null)`,
+  condition: P`previous == null ? has(record.every_run) && record.every_run != null : record.active != previous.active || (has(record.every_run) ? record.every_run : null) != (has(previous.every_run) ? previous.every_run : null)`,
 });
 
 /** The places of a plan's steps and parts. ⛔ `partOfPlan` is card 6's. */

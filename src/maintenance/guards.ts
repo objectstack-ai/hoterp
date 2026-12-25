@@ -89,6 +89,6 @@ export const jobLineWrittenByHand = (link: 'repair' | 'movement_line') =>
 
 /**
  * The same for the steps and parts of a plan, which *Copy to Other Equipment* copies: a plan with 20 steps goes to 100 machines in one press. The plan they come from has
- * room for them, and so has the copy.
+ * room for them, and so has the copy. The demo plans bring their steps and parts so too.
  */
 export const planLineWrittenByHand = 'previous != null || !(has(record.copied) && record.copied == true)';
