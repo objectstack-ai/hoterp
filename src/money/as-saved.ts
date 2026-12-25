@@ -13,6 +13,8 @@ import { AMOUNTS, TYPED_AMOUNTS } from './amounts.js';
  */
 type Bill = typeof SALES_BILL | typeof PURCHASE_BILL;
 type Payment = typeof CUSTOMER_PAYMENT | typeof SUPPLIER_PAYMENT;
+/** The field with the number that an opening document had in the old system (rule 60). */
+const numberOf = ({ object }: Bill) => (object === 'erp_sales_bill' ? 'reference' : 'supplier_bill_number');
 const partyOf = ({ object }: Bill | Payment) => (['erp_sales_bill', 'erp_customer_payment'].includes(object) ? 'customer' : 'supplier');
 
 /** The command `os migrate recompute-home-amounts` writes these two fields and nothing else, and the platform converts again whenever one of them is written. */
@@ -42,6 +44,8 @@ const nextAndParty = (document: Bill | Payment) => `${isEmpty}
  *   date too (rule 60). A credit has none.
  * - **Billing address** of a sales bill, a text: filled when it is empty, and again when the customer changes and no new text comes with that.
  * - **Opening**: the amount that is entered is the total, and the net is zero, because nobody knows here what it was for. It has no more decimals than its currency.
+ *   Its number is kept in capitals, as Post compares it, so a row of an import finds the draft that has it. Of an **import**, a row is refused that has no date, which would be filled in with today, and
+ *   one whose number is on another draft of the supplier. The reference of a customer's bill may be the number of an order, so it stops nothing.
  * - The **bill date** is the date of the exchange rate, on the bill and on every line, because the platform converts an amount with a date on the same record.
  * - The **company amounts** of a posted bill stay (rule 55) when the platform's command works them out again, after a rate was corrected.
  * - A change by a person takes the acceptance of a difference away (rule 71).
@@ -57,6 +61,7 @@ export const billAsSaved = (bill: Bill) => `${QUANTITIES}${DECIMALS_OF}${AMOUNTS
         const day = (date) => (date ? String(date).slice(0, 10) : null);
         const changed = (field) => !before || (next[field] ?? null) !== (before[field] ?? null);
         const write = (values) => Object.assign(next, Object.assign(ctx.input, values));
+        const asNumber = (text) => String(text ?? '').trim().toUpperCase();
         const otherDate = !before || day(next.bill_date) !== day(before.bill_date);
         if (otherDate) write({ rate_date: day(next.bill_date) });
         if (party && changed('${partyOf(bill)}') && (isEmpty(next.payment_terms) || (before && !changed('payment_terms')))) write({ payment_terms: party.payment_terms ?? null });
@@ -67,8 +72,15 @@ export const billAsSaved = (bill: Bill) => `${QUANTITIES}${DECIMALS_OF}${AMOUNTS
             write({ due_date: dueOn(day(next.bill_date), terms) });
           }
           if (day(next.due_date) < day(next.bill_date)) throw { code: 'DUE_BEFORE_BILL', params: { due_date: day(next.due_date), bill_date: day(next.bill_date) } };
-        } else if (next.kind !== 'opening' || Number(next.opening_amount) < 0) write({ due_date: null });
+        } else if (next.kind !== 'opening' || !(Number(next.opening_amount) > 0)) write({ due_date: null });
         if (next.kind === 'opening') {
+          const number = asNumber(next.${numberOf(bill)});
+          if (ctx.input.from_spreadsheet) {
+            if (!ctx.input.spreadsheet_date) throw { code: 'OPENING_DATE_MISSING' };
+${bill.object === 'erp_sales_bill' ? '' : `            const others = await ctx.api.object('erp_purchase_bill').find({ where: { supplier: next.supplier, status: 'draft', kind: { $ne: 'opening' } }, fields: ['id', 'supplier_bill_number'], limit: 5000 });
+            if (number && others.some((other) => asNumber(other.supplier_bill_number) === number)) throw { code: 'OPENING_NUMBER_ON_DRAFT', params: { party: party?.name, number } };
+`}          }
+          if (number && number !== next.${numberOf(bill)}) write({ ${numberOf(bill)}: number });
           refuseDecimals(next.opening_amount, next.currency);
           write({ net: 0, tax: 0, total: next.opening_amount ?? 0 });
         } else if (!before) write({ opening_amount: null, net: next.net ?? 0, tax: next.tax ?? 0, total: next.total ?? 0 });
@@ -97,7 +109,7 @@ export const billAsSaved = (bill: Bill) => `${QUANTITIES}${DECIMALS_OF}${AMOUNTS
  * ⚠ Every line that a person saves reads all lines of the bill: 500 imported at once take 40 seconds and more. An action that inserts lines numbers them, and then this hook does not run
  * (`BILL_LINE_WRITTEN_BY_HAND`): it writes their amounts and `rate_date`, the rows of the tax and the totals by itself, with the functions of amounts.ts, and is done in a tenth of the time.
  */
-export const billLineAsSaved = (document: Bill) => `${QUANTITIES}${DECIMALS_OF}${AMOUNTS}
+export const billLineAsSaved = (document: Bill) => `${QUANTITIES}${DECIMALS_OF}${AMOUNTS}${document.object === 'erp_sales_bill' ? '' : TYPED_AMOUNTS}
       const Bill = ctx.api.object('${document.object}');
       const bill = !ctx.previous || byPerson ? await Bill.findOne({ where: { id } }) : null;
       if (ctx.event === 'beforeUpdate' && ctx.input.company_amount !== undefined && !byPerson && (await Bill.findOne({ where: { id } }))?.status !== 'draft') ${LEAVE_COMPANY_AMOUNT}
@@ -135,7 +147,8 @@ export const billLineAmounts = (document: Bill) => `
           const entered = ctx.input.amount != null && (!before || differs('amount')) && Number(ctx.input.amount) !== amount;
           const stays = before?.amount_typed && !['quantity', 'price', 'discount'].some(differs);
           ctx.input.amount_typed = Boolean(entered || (stays && line.amount != null && Number(line.amount) !== amount));
-          if (!ctx.input.amount_typed) ctx.input.amount = line.amount = amount;`}
+          if (ctx.input.amount_typed) refuseDecimals(line.amount, bill.currency);
+          else ctx.input.amount = line.amount = amount;`}
         }
         const Tax = ctx.api.object('${document.object}_tax');
         const rows = await Tax.find({ where: { ${document.field}: id }, orderBy: [{ field: 'id', order: 'asc' }], limit: 1000 });
@@ -172,10 +185,11 @@ export const billLineAmounts = (document: Bill) => `
 `;
 
 /** For the hook of the tax rows of a supplier's bill, after `lineOfDraft`: a tax that a person types over to match the paper (rule 69) goes into the totals. The hook of the lines writes the rows itself. */
-export const taxTypedOver = (document: typeof PURCHASE_BILL) => `${QUANTITIES}${DECIMALS_OF}${AMOUNTS}
+export const taxTypedOver = (document: typeof PURCHASE_BILL) => `${QUANTITIES}${DECIMALS_OF}${AMOUNTS}${TYPED_AMOUNTS}
       if (byPerson && ctx.event === 'beforeUpdate' && Number(line.tax ?? 0) !== Number(before.tax ?? 0)) {
         const Bill = ctx.api.object('${document.object}');
         const bill = await Bill.findOne({ where: { id } });
+        refuseDecimals(line.tax, bill.currency);
         ctx.input.tax_typed = true;
         const tax = sumOf([bill.tax, line.tax, -(before.tax ?? 0)], bill.currency);
         await Bill.update({ id, tax, total: sumOf([bill.net, tax], bill.currency), difference_accepted_by: null, difference_accepted_at: null });

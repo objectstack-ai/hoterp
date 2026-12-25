@@ -2,7 +2,6 @@ import type { Side } from '../objects/money.js';
 import type { RefusalCode } from '../posting/refusals.js';
 
 /** What the buttons **Bill** and *Settled Outside* say: rule 51 of docs/stages/03/design.md. What they do is in src/logic/money/billing.ts. */
-
 export const BILLING_REFUSALS = ['DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'NOTHING_TO_BILL', 'CURRENCY_MISSING', 'EXCHANGE_RATE_MISSING'] satisfies RefusalCode[];
 
 const WORDS = {
