@@ -76,6 +76,8 @@ interface StoredBillLine {
 export interface PostedBillLine extends StoredBillLine {
   /** In the base unit; 0 without goods and for *price only*. */
   base: bigint;
+  /** How much its unit held when it was posted; `null` without goods. */
+  perUnit: bigint | null;
   amount: bigint;
   /** The line's share of the tax of its rate. */
   tax: bigint;
@@ -422,7 +424,7 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
   };
 
   /** A line as it is posted. `tax` is there where it is taken from the line of a bill. */
-  type Worked = StoredBillLine & Pick<PostedBillLine, 'base' | 'amount'> & { tax?: bigint };
+  type Worked = StoredBillLine & Pick<PostedBillLine, 'base' | 'perUnit' | 'amount'> & { tax?: bigint };
 
   /** The lines of a bill or of *settled outside* as they are posted, and what needs *Accept difference* (rule 71). */
   const workOutBill = (bill: StoredBill) => {
@@ -436,7 +438,7 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
       if (line.goods === null) {
         if (parseDecimal(line.quantity!) === 0n) refuse(1, `Line ${line.line} has no quantity`);
         if (line.typed !== null && size(amount - worked!) > 5n * cent(currency)) differs.push(`the amount of line ${line.line}`);
-        return { ...line, base: 0n, amount };
+        return { ...line, base: 0n, perUnit: null, amount };
       }
       const { goods, unit } = line;
       checkBehind(goods, bill);
@@ -457,7 +459,7 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
           line.price * (HUNDRED - line.discount) * expected.holds > expected.price * (HUNDRED - expected.discount) * perUnit;
         if (isDearer) differs.push(`the price of line ${line.line}`);
       }
-      return { ...line, base, amount };
+      return { ...line, base, perUnit, amount };
     });
     for (const { goods, base, line } of asked.values()) {
       const already = billed(goods);
@@ -495,7 +497,7 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
         if (line.price === null) refuse(27, `Line ${line.line} has no price`);
         const amount = trade.amountOf({ quantity: line.quantity!, price: line.price, discount: line.discount }, currency)!;
         if (amount <= 0n) refuse(56, 'The amounts on a credit are above zero');
-        return { ...line, base: 0n, amount };
+        return { ...line, base: 0n, perUnit: null, amount };
       }
       const bill = billOf(line.credits.bill);
       const billLine = bill.posted.find((one) => one.line === line.credits!.line)!;
@@ -531,7 +533,7 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
       sofar.base += base;
       sofar.tax += tax;
       named.set(key, sofar);
-      return { ...line, base, amount, tax };
+      return { ...line, base, perUnit: null, amount, tax };
     });
     // Enough is left on the credit's own date and on every later day.
     const days = [date, ...allBills().filter((one) => one.kind === 'credit' && one.status !== 'draft' && one.date > date).map((one) => one.date)];
@@ -778,7 +780,10 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
         wanted -= quantity;
         if (bill.posted.some(({ amount }) => amount < 0n)) deductions.add(bill.id);
         const draft = made.get(keyOf(partner, currency)) ?? { partner, currency, lines: [] };
-        draft.lines.push({ credits: { bill: bill.id, line: line.line }, quantity: formatDecimal(quantity) });
+        // In the unit of the bill where that comes out, so that both papers say the same: rule 36, with the line of the bill for that of the order.
+        const { item, unit, perUnit, base } = line;
+        const inUnit = trade.written({ item: item!, unit: unit!, quantity: line.quantity!, perUnit, ordered: base }, quantity);
+        draft.lines.push({ credits: { bill: bill.id, line: line.line }, ...inUnit });
         made.set(keyOf(partner, currency), draft);
       }
     }
@@ -877,7 +882,7 @@ export function createBills(stock: Stock['inside'], trade: Trade['inside'], data
 
   // ---- What is read ----
 
-  const showLine = ({ price, discount, base, amount, tax, taken: _, company, ...line }: StoredBillLine & Partial<PostedBillLine>, sign = 1n) => ({
+  const showLine = ({ price, discount, base, perUnit: _perUnit, amount, tax, taken: _, company, ...line }: StoredBillLine & Partial<PostedBillLine>, sign = 1n) => ({
     ...line, price: price === null ? null : formatDecimal(price), discount: formatDecimal(discount),
     ...Object.fromEntries(Object.entries({ base, amount, tax, company }).flatMap(([name, value]) => (value === undefined ? [] : [[name, formatDecimal(sign * value)]]))) as
       { base?: string; amount?: string; tax?: string; company?: string },

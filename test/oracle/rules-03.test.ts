@@ -1098,6 +1098,25 @@ describe('what else the design says since 25 December', () => {
     expect(credit(id, { quantity: 10 }, { paper: 100 })).toEqual(OK);
     expect([model.money.billedNotHere(goods), weOwe()]).toEqual(['0', '0']);
   });
+  it('a draft made by Credit is in the unit of the line of the bill, where the quantity comes out there and the unit still holds the same', () => {
+    const creditedAs = (item: string, unit: string, sold: number, back: number, before = () => {}) => {
+      beginMoney();
+      holds([[item, 2000]], { date: T(-20) });
+      soldAndDelivered('A', [[item, sold, { unit, price: 10 }]], { deliveredOn: T(-10) });
+      const bill = billed('A');
+      expect(sendBack(model.documents()[0], [[1, back]])).toEqual(OK);
+      before();
+      const [id] = pressCredit('A');
+      const { quantity, unit: shown } = model.money.showBill(id).lines[0];
+      expect(model.money.postBill(id)).toEqual(OK);
+      return [quantity, shown, figuresOf(id).total, figuresOf(bill).total];
+    };
+    expect(creditedAs('SCREW', 'box', 10, 500)).toEqual(['2.5', 'box', '25', '100']);
+    expect(creditedAs('SCREW', 'box', 10, 500, () => expect(model.saveUnit('SCREW', 'box', 250)).toEqual(OK))).toEqual(['500', 'piece', '25', '100']);
+    // Two gallons are 7.571 litres. One litre is no number of gallons with five decimals.
+    expect(creditedAs('OIL', 'US gallon', 2, 7.571)).toEqual(['2', 'US gallon', '20', '20']);
+    expect(creditedAs('OIL', 'US gallon', 2, 1)).toEqual(['1', 'litre', '2.64', '20']);
+  });
   it('rule 84: a statement shows the reference of each document', () => {
     owes('B', 10, { reference: 'PO 7' });
     paid('M', 10, [{ item: 'B', amount: 10 }], { reference: 'wire 1' });

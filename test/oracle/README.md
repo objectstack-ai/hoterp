@@ -160,6 +160,8 @@ expect(writtenIntoClosed(before, books, closedThrough)).toEqual([]);  // `closed
 - **An open item** is named after its document; a deposit is `<payment>/<order>`, and what sets it off when the payment is reversed
   `<reversal>/<order>`.
 - The drafts of Bill and Credit are known as `<as>-1`, `<as>-2` and so on: match them with the app's by party and currency.
+- A draft of *Credit* is in the unit of the line of the bill where the quantity comes out there, as rule 36 has it for an order line, else in
+  the base unit.
 - **Matches and write-offs** are numbered from 1 in the order the model writes them, and `undo` takes that number. Find the app's by their
   items and amount.
 - `price`, `discount` and `taxRate` of a sales line that has an order are the order's and cannot be given. Elsewhere, leave them out to
