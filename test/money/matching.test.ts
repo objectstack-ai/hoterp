@@ -78,8 +78,15 @@ describe('What is open', () => {
       expect([await desk.open(bill), await desk.open(id)]).toEqual([87.5, -25]);
 
       expect(await off([bill], 87.5)).toMatchObject({ ok: true });
-      expect(await off([id])).toMatchObject({ ok: true });
+      expect(await office.pressTicked('erp_receivable', 'erp_write_off_receivables', [await desk.itemOf(id)], 'accounts', { reason: 'bank_charge', amount: '' })).toMatchObject({ ok: true });
       expect([await desk.open(bill), await desk.open(id)]).toEqual([0, 0]);
+    });
+
+    it('of the line of a payment is dated as the last match of that line', async () => {
+      const later = await desk.owes({ amount: 100, date: day(-1) });
+      const { id } = await desk.paid({ amount: 95, date: day(-3), lines: [{ for: later, amount: 95, written_off: 5, write_off_reason: 'bank_charge' }] });
+      expect((await desk.settledOn(later)).map(({ kind, entry_date }) => [kind, String(entry_date).slice(0, 10)]).sort()).toEqual([['matched', day(-1)], ['written_off', day(-1)]]);
+      expect([await desk.open(later), await desk.open(id)]).toEqual([0, 0]);
     });
 
     it('is refused where nothing is open', async () => {
@@ -106,6 +113,16 @@ describe('What is open', () => {
       expect(await desk.match([bill, south.id])).toMatchObject({ code: 'NOT_MATCHED', message: 'Tick what is open for one customer or one supplier only.' });
       expect(await desk.match([bill])).toMatchObject({ code: 'NOT_MATCHED', message: expect.stringContaining('There is nothing to set against each other') });
       expect([await desk.open(bill), await desk.open(euros.id), await desk.open(south.id)]).toEqual([100, -100, -100]);
+    });
+
+    it('takes a deposit after everything else, also after what is newer (rule 65)', async () => {
+      const order = await office.draftOrder('sales', { with: 'NORTH', lines: [{ item: 'DESK', quantity: 1, price: 500 }] });
+      expect(await office.press('erp_sales_order', 'erp_confirm_sales_order', order.id, 'sales')).toMatchObject({ ok: true });
+      const deposit = await desk.paid({ amount: 60, date: day(-9), lines: [{ order: order.id, amount: 60 }] });
+      const credit = await desk.owes({ amount: -50, date: day(-2) });
+      const bill = await desk.owes({ amount: 80 });
+      expect(await desk.match([bill, deposit.id, credit])).toMatchObject({ ok: true });
+      expect([await desk.open(bill), await desk.open(credit), await desk.open(deposit.id)]).toEqual([0, 0, -30]);
     });
 
     it('EX-03-34: counts from the later of the two dates', async () => {
@@ -172,10 +189,53 @@ describe('What is open', () => {
     });
   });
 
+  // Every organization counts its documents from 1, so the number of a match is there once in each.
+  it('Undo and Reverse leave the matches of another organization alone that have the same number', async () => {
+    const engine = office.stack.kernel.getService<any>('objectql');
+    const system = { context: { isSystem: true } };
+    const theirs = { organization_id: 'another', customer: office.idOf('NORTH'), currency: 'USD' };
+    const pair = async () => {
+      const bill = await desk.owes({ amount: 50 });
+      const { id } = await desk.paid({ amount: 50, lines: [{ for: bill, amount: 50 }] });
+      const [{ match_number, id: entry, posted_by }] = await desk.settledOn(bill);
+      const added: string[] = [];
+      for (const amount of [50, -50]) {
+        const item = await engine.insert('erp_receivable', { ...theirs, kind: amount > 0 ? 'bill' : 'payment', amount, open_amount: 0, item_date: day(), source_object: 'erp_sales_bill', source_record: `theirs-${amount}`, source_document_number: 'SB-000001' }, system);
+        for (const [kind, sum] of [['posted', amount], ['matched', -amount]] as const)
+          await engine.insert('erp_receivable_entry', { organization_id: 'another', receivable: item.id, kind, amount: sum, currency: 'USD', entry_date: day(), posted_by, posted_at: new Date().toISOString(), match_number: kind === 'matched' ? match_number : null, source_object: 'erp_sales_bill', source_record: `theirs-${amount}`, source_document_number: 'SB-000001' }, system);
+        added.push(item.id);
+      }
+      return { bill, id, entry: entry as string, added };
+    };
+    const left = async (added: string[]) => (await office.rows('erp_receivable')).filter(({ id }) => added.includes(id)).map(({ open_amount }) => Number(open_amount));
+    const [first, second] = [await pair(), await pair()];
+    expect(await desk.undo(first.entry)).toMatchObject({ ok: true });
+    expect([await desk.open(first.bill), await desk.open(first.id)]).toEqual([50, -50]);
+    expect(await desk.reversePayment(second.id)).toMatchObject({ ok: true });
+    expect([await desk.open(second.bill), await desk.open(second.id)]).toEqual([50, 0]);
+    expect([await left(first.added), await left(second.added)]).toEqual([[0, 0], [0, 0]]);
+    for (const { id } of await office.rows('erp_receivable_entry', { organization_id: 'another' })) await engine.delete('erp_receivable_entry', { where: { id }, ...system });
+    for (const id of [...first.added, ...second.added]) await engine.delete('erp_receivable', { where: { id }, ...system });
+  });
+
   describe('of suppliers', () => {
     let paying: Till;
     beforeAll(() => { paying = till(office, 'purchase'); });
     afterEach(() => paying.addsUp());
+
+    it('EX-03-102: paid from an account in another currency', async () => {
+      const [{ id: holz }] = await office.stack.seed('erp_supplier', [{ code: 'HOLZ', name: 'Holz', currency: 'EUR' }]);
+      office.know('HOLZ', holz as string);
+      await office.exchange('EUR', 0.8, day(-10));
+      const { id: bill } = await office.draftPurchaseBill({ with: 'HOLZ', currency: 'EUR', lines: [{ price: 1000 }] });
+      expect(await office.press('erp_purchase_bill', 'probe_post_purchase_bill', bill, 'accountsManager')).toMatchObject({ ok: true });
+      expect(await paying.open(bill)).toBe(1000);
+      const { id } = await paying.draftPayment({ with: 'HOLZ', currency: 'EUR', amount: 1000, account_amount: 1262.5, lines: [{ for: bill, amount: 1000 }] });
+      expect(await paying.postPayment(id)).toMatchObject({ ok: true });
+      expect([await paying.open(bill), await paying.open(id)]).toEqual([0, 0]);
+      const [paid] = await office.rows('erp_supplier_payment', { id });
+      expect([Number(paid.amount), paid.currency, Number(paid.account_amount), paid.account_currency]).toEqual([1000, 'EUR', 1262.5, 'USD']);
+    });
 
     it('is settled the same way, with the other sign', async () => {
       const [order, first, second] = [await office.draftOrder('purchase', { with: 'MILL', lines: [{ item: 'DESK', quantity: 1, price: 500 }] }), await paying.paid({ amount: 100 }), await paying.paid({ amount: 40 })];

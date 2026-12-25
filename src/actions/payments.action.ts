@@ -46,7 +46,7 @@ const propose = {
   visible: P`record.status == 'draft'`,
   description: 'Fills the lines with what is open, the oldest due date first, until the amount is used. What another draft already pays is left out.',
   successMessage: 'The lines are filled in. Check them, then post the payment.',
-  outcomeMessages: { used_up: 'Nothing was added, because the lines already use the whole amount.' },
+  outcomeMessages: { used_up: 'Nothing was added, because the lines already use the whole amount.', full: 'The payment has 500 lines now, and no more are posted at once. More is open: enter another payment for it.' },
   refreshAfter: true,
 };
 

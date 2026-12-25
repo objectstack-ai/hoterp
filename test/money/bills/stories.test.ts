@@ -5,12 +5,12 @@ import { returnActs } from '../../orders/returns/story-acts';
 import { orderActs } from '../../orders/storyteller';
 import { billActs, billsToCustomers, paymentActs } from '../storyteller';
 
-// Every step goes through the buttons of the app. Few of the steps are payments, so the seed is one whose story has some, with deposits that bills use, a payment that is reversed
-// and a write-off. ../stories.test.ts has many payments, on both sides, and gets the bills ready-made.
+// Every step goes through the buttons of the app. Few of the steps are payments, so one of the two is a seed whose story has some, with deposits that bills use, a payment that is
+// reversed and a write-off. ../stories.test.ts has many payments, on both sides, and gets the bills ready-made.
 tellStories('Random orders, deliveries, returns, bills to customers and their payments agree with the second calculation', {
   kinds: { reversal: true },
   acts: { reverse, ...orderActs, ...goodsActs, ...returnActs, ...billActs, ...paymentActs },
   trade: billsToCustomers({ payments: true, matching: true }),
-  seeds: [32],
+  seeds: [1, 32],
   length: 200,
 });

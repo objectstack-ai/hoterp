@@ -69,7 +69,8 @@ What will not be paid any more is written off with a reason. Then the bill is cl
 | **It should not have been written off** | The same, with the entry that says **Written Off**. Where only an accounts manager may write off, only one may undo it. |
 | **A cheque came back, or the payment never arrived** | An accounts manager opens the payment and presses **Reverse**. All bills it paid are open again. |
 
-Nothing is deleted. Each of these writes new entries with today's date, so what was open last month stays as you reported it.
+Nothing is deleted. What is undone is open again from today, so what was open last month stays as you reported it. Only the reversal of a payment can have an
+earlier date, when you enter one.
 
 When you reverse a bill that is paid, the payment is open again and waits for the right bill.
 

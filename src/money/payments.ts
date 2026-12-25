@@ -234,16 +234,18 @@ return ctx.api.transaction(async () => {
     }
   }
   const added = [];
+  let full = false; // more is open than the lines that are posted at once can name
   let line_number = Number(payment.last_line_number ?? 0);
   for (const item of inTurnToPay(open.filter((one) => !named.has(one.id)))) {
-    if (left <= 0n || lines.length + added.length >= 500) break;
+    if (left <= 0n) break;
     const free = inCoins(Math.abs(item.open_amount), currency) - (held.get(item.id) ?? 0n);
     if (free <= 0n) continue;
+    if (lines.length + added.length >= 500) { full = true; break; }
     const coins = free < left ? free : left;
     left -= coins;
     added.push({ [OF_PAYMENT]: id, [PARTY]: party, line_number: ++line_number, [OPEN_ITEM]: item.id, amount: fromCoins(coins, currency) });
   }
-  if (!added.length) {
+  if (!added.length && !full) {
     const params = { party: (await byId('erp_' + PARTY, [party], ['name'])).get(party)?.name ?? '', currency };
     if (drafts.size) refuseAll('NOTHING_TO_PAY', [{ reason: 'drafts', params: { drafts: [...drafts].sort().join(', ') } }], params, null);
     throw { code: 'NOTHING_TO_PAY', params };
@@ -251,7 +253,7 @@ return ctx.api.transaction(async () => {
   // Numbered, so that the hook of the line has nothing to do for them.
   for (const some of inChunks(added, 100)) await Line.insert(some);
   await Payment.update({ last_line_number: line_number }, { multi: true, where: { id } });
-  return {};
+  return full ? { outcome: 'full' } : {};
 }, { require: true });
 `;
 
@@ -283,7 +285,7 @@ return ctx.api.transaction(async () => {
   const books = await openBooks(ITEM, ticked);
   await refuseSettled('NOT_WRITTEN_OFF', books);
   const items = [...books.items.values()];
-  const typed = input.amount ?? null;
+  const typed = input.amount === '' ? null : input.amount ?? null;
   if (typed !== null) {
     if (items.length > 1) throw { code: 'NOT_WRITTEN_OFF', reason: 'one_amount' };
     const [{ currency, source_document_number }] = items;
@@ -324,7 +326,7 @@ return ctx.api.transaction(async () => {
   if (entry.kind === 'posted') throw { code: 'NOT_UNDONE', params };
   if (entry.reverses) throw { code: 'NOT_UNDONE', reason: 'is_undo', params };
   if (entry.kind === 'written_off' && FOR_MANAGER.includes(entry.reason) && !callerMay('erp_manage_money')) throw { code: 'MONEY_FOR_MANAGER', reason: 'undoing' };
-  const both = entry.kind === 'matched' ? (await entriesWith(ITEM, 'match_number', [entry.match_number])).filter(({ reverses }) => !reverses) : [entry];
+  const both = entry.kind === 'matched' ? (await entriesOfMatches(ITEM, [entry])).filter(({ reverses }) => !reverses) : [entry];
   const books = await openBooks(ITEM, both.map((one) => one[OPEN_ITEM]));
   if (books.entries.some(({ reverses }) => reverses === entry.id)) throw { code: 'NOT_UNDONE', reason: 'already', params };
   const reversal = [...books.items.values()].find(({ kind }) => kind === 'reversal');

@@ -122,6 +122,11 @@ const entriesWith = async (object, field, values, where = {}) => {
       });
   return found;
 };
+/** All entries of the matches that these entries are of. Every organization counts its documents from 1, so another one has matches of the same number. */
+const entriesOfMatches = async (object, entries) => {
+  const own = new Set(entries.map(({ organization_id }) => organization_id));
+  return (await entriesWith(object, 'match_number', entries.map(({ match_number }) => match_number))).filter(({ organization_id }) => own.has(organization_id));
+};
 const depositsFor = async (object, orders) => {
   const ids = [];
   for (const some of inChunks([...new Set(orders.filter(Boolean))], 100))
@@ -150,7 +155,7 @@ const booksOfDocument = async (object, document) => {
   // A first look, at entries that are undone as well: it only says what to hold.
   const own = (await ctx.api.object(object).find({ where: document, fields: ['id'], limit: 1000 })).map(({ id }) => id);
   const theirs = [...(await entriesWith(object, field, own)), ...(await entriesWith(object, 'source_record', [document.source_record], { source_object: document.source_object }))].filter(settles);
-  const matched = await entriesWith(object, 'match_number', theirs.map(({ match_number }) => match_number));
+  const matched = await entriesOfMatches(object, theirs);
   const books = await openBooks(object, [...own, ...[...theirs, ...matched].map((entry) => entry[field])]);
   // Nobody else settles anything of these from here on.
   const undone = new Set(books.entries.map(({ reverses }) => reverses));

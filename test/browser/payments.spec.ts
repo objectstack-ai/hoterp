@@ -70,6 +70,23 @@ for (const [screen, use, customer] of [['a computer', {}, 'NORTH'], ['a phone', 
       await shoot(page, 'reversed');
     });
 
+    test('the form takes the currency of the customer that is chosen (rule 94)', async ({ page }) => {
+      const code = `YEN-${screen === 'a phone' ? 2 : 1}`;
+      await office.create('masterData', 'erp_customer', { code, name: `Tokyo ${code}`, currency: 'JPY' });
+      await openAs(page, office.app, office.users.accountsManager, 'erp_customer_payment');
+      await page.getByRole('button', { name: /^(New|Create)/ }).first().click();
+      const form = page.getByRole('dialog', { name: 'Create Payment Received' });
+      await form.getByRole('button', { name: 'Customer' }).click();
+      await page.getByRole('option', { name: `Tokyo ${code}` }).click();
+      await form.getByRole('button', { name: 'Money Account' }).click();
+      await page.getByRole('option', { name: 'Bank' }).click();
+      await form.getByRole('spinbutton', { name: 'Amount' }).first().fill('4500');
+      await shoot(page, 'yen');
+      await form.getByRole('button', { name: 'Create', exact: true }).click();
+      await expect(form).toBeHidden();
+      expect(await office.rows('erp_customer_payment', { amount: 4500, customer: (await office.rows('erp_customer', { code }))[0].id })).toMatchObject([{ currency: 'JPY' }]);
+    });
+
     test('a line is entered by hand, with what the bank kept', async ({ page }) => {
       const bill = await desk.owes({ with: customer, amount: 300 });
       const { id } = await desk.draftPayment({ with: customer, amount: 285 });

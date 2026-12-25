@@ -67,7 +67,7 @@ describe('Payments', () => {
       for (const document of [credit, bill, id]) expect(await desk.open(document)).toBe(0);
     });
 
-    it('EX-03-102: paid from an account in another currency', async () => {
+    it('money that comes to an account in another currency asks for the amount there (rule 63)', async () => {
       const { id: usd } = await office.create('accountsManager', 'erp_money_account', { name: 'Euros', kind: 'bank', currency: 'EUR' });
       await office.exchange('EUR', 0.8, day(-10));
       const draft = await desk.draftPayment({ money_account: usd, amount: 1000 });
@@ -93,6 +93,14 @@ describe('Payments', () => {
         `Line 5: ${order.number} has not been confirmed, or is cancelled, so no money is taken for it.`,
         `${number} was not posted.`,
       ]);
+    });
+
+    it('an order in another currency is refused on a line', async () => {
+      await office.exchange('EUR', 0.8, day(-10));
+      const order = await office.draftOrder('sales', { with: 'NORTH', currency: 'EUR', lines: [{ item: 'DESK', quantity: 1, price: 100 }] });
+      expect(await office.press('erp_sales_order', 'erp_confirm_sales_order', order.id, 'sales')).toMatchObject({ ok: true });
+      const { id, number } = await desk.draftPayment({ currency: 'USD', amount: 10, lines: [{ order: order.id, amount: 10 }] });
+      expect(await desk.postPayment(id)).toMatchObject({ code: 'PAYMENT_NOT_POSTED', message: `Line 1: ${order.number} is in EUR, and ${number} is in USD.` });
     });
 
     it('its lines are for another customer when it is, so that they offer what is open for that one', async () => {
@@ -258,6 +266,30 @@ describe('Payments', () => {
       const back = await desk.draftPayment({ kind: 'paid_back', amount: 30 });
       expect(await desk.propose(back.id)).toMatchObject({ ok: true });
       expect(await linesOn(back.id)).toEqual([[await desk.itemOf(credit), 30]]);
+    });
+
+    it('has more to give out when a line uses a credit', async () => {
+      const [credit, bill] = [await desk.owes({ amount: -30 }), await desk.owes({ amount: 200 })];
+      const { id } = await desk.draftPayment({ amount: 100, lines: [{ for: credit, amount: 30 }] });
+      expect(await desk.propose(id)).toMatchObject({ ok: true });
+      expect(await linesOn(id)).toEqual([[await desk.itemOf(credit), 30], [await desk.itemOf(bill), 130]]);
+      expect(await desk.postPayment(id)).toMatchObject({ ok: true });
+      expect([await desk.open(credit), await desk.open(bill), await desk.open(id)]).toEqual([0, 70, 0]);
+    });
+
+    it('says when more is open than the 500 lines that are posted at once', async () => {
+      const [{ id: posted_by }] = await office.rows('sys_user');
+      const items = await office.stack.seed('erp_receivable', Array.from({ length: 501 }, (_, i) => ({
+        customer: office.idOf('NORTH'), kind: 'bill', currency: 'USD', amount: 1, open_amount: 1, item_date: day(), source_object: 'erp_sales_bill', source_record: `bill-${i}`, source_document_number: `B-${1000 + i}`,
+      })));
+      await office.stack.seed('erp_receivable_entry', items.map(({ id, source_object, source_record, source_document_number }) => ({
+        receivable: id, kind: 'posted', amount: 1, currency: 'USD', entry_date: day(), posted_by, posted_at: new Date().toISOString(), source_object, source_record, source_document_number,
+      })));
+      const { id } = await desk.draftPayment({ amount: 501 });
+      for (let press = 1; press <= 2; press++) {
+        expect(await desk.propose(id)).toMatchObject({ ok: true, data: { outcome: 'full' } });
+        expect(await linesOn(id)).toHaveLength(500);
+      }
     });
 
     it('goes on after the lines that are there, and leaves out what other drafts pay', async () => {
