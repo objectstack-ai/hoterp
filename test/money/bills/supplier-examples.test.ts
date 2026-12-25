@@ -201,6 +201,7 @@ describe('Bills from suppliers', () => {
     expect(await office.accept(a)).toMatchObject({ ok: true });
     expect(await office.postBill(a)).toMatchObject({ ok: true });
     expect(await office.progress(order.line)).toEqual({ billed: 20, to_bill: 0, not_here: 10 });
+    expect(await office.owed()).toBe(2020);
   });
 
   it('EX-03-45 dearer in another unit', async () => {
