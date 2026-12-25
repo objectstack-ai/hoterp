@@ -114,6 +114,9 @@ const accept = async <Result>(
     if (rows.length < ticked.length) left.add('gone', String(ticked.length - rows.length));
     const documents = await documentsOf(ctx, rows);
     const main = (await ctx.api.object('erp_settings').findOne({ where: { key: 'settings' } }))?.main_warehouse;
+    // Rule 252: without an active one nothing is planned, for no warehouse.
+    const nothingIsPlanned = () => refuseAll('SUGGESTIONS_NOT_ACCEPTED', [{ reason: 'no_main_warehouse', params: {} }]);
+    if (!main) nothingIsPlanned();
     const buttonMinds = await ready(suggestions);
     let open = without(suggestions, (suggestion) => {
       const { row, item, place } = suggestion;
@@ -139,8 +142,8 @@ const accept = async <Result>(
 
     // Rule 264: "the cover of its item is worked out as it is now, the suggestion included. If that is not above what the run left, it is accepted. If it is above, the item is planned once more."
     const again = open.length ? await lookAgain(ctx, [...new Set(open.map(({ item }) => item.id))], today) : undefined;
-    if (!again) open = without(open, () => ({ reason: 'not_a_place' }));
-    else {
+    if (open.length && !again) nothingIsPlanned();
+    if (again) {
       const left_by_run = new Map<string, number>();
       for (const some of inChunks(ids, 100))
         for (const row of await allOf(ctx, 'erp_plan_item', { item: { $in: some } }, ['item', 'warehouse', 'cover'])) left_by_run.set(inPlace(row), whole(row.cover));

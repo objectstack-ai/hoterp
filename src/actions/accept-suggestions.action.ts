@@ -18,7 +18,7 @@ const FOR_ALL = {
   gone: 'No Longer in the Plan. Look at the List Again',
   not_by_need: 'Left Alone: Not Planned by Need Any More',
   item_inactive: 'Left Alone: the Item Is Inactive',
-  not_a_place: 'Left Alone: the Warehouse Is Not Planned by Itself Any More',
+  not_a_place: 'Left Alone: the Plan No Longer Suggests for the Warehouse',
 };
 const onTicked = {
   objectName: 'erp_suggestion', type: 'script' as const, ...TICKED_ROWS, refreshAfter: true,

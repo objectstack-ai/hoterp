@@ -1,5 +1,7 @@
 import { MORE } from './order-refusals.js';
 
+const NO_MAIN_WAREHOUSE = { message: 'Nothing is planned, because no active main warehouse for planning is chosen. Choose one in HotERP Settings.' };
+
 /**
  * Every refusal of stage 5, part 5A, by rule of docs/stages/05/design.md: the one place where their sentences are written. `refusals.ts` puts them together with the
  * others, and its head says what a body passes. Besides that:
@@ -27,7 +29,7 @@ export const PLANNING_REFUSALS = {
     status: 409,
     params: ['item'],
     reasons: {
-      no_main_warehouse: { message: 'Nothing is planned, because no active main warehouse for planning is chosen. Choose one in HotERP Settings.' },
+      no_main_warehouse: NO_MAIN_WAREHOUSE,
     },
   },
 
@@ -70,7 +72,8 @@ export const PLANNING_REFUSALS = {
       to_order: { message: '{{item}} for {{day}} is to be ordered, not to be made.' },
       not_by_need: { message: '{{item}} is not planned by need any more.' },
       item_inactive: { message: '{{item}} is inactive.' },
-      not_a_place: { message: '{{warehouse}} is not planned by itself any more.' },
+      no_main_warehouse: NO_MAIN_WAREHOUSE,
+      not_a_place: { message: '{{warehouse}} is no longer a warehouse that the plan suggests for.' },
       no_supplier: { message: '{{item}} has no active preferred supplier. Choose a supplier, or give the item one.' },
       supplier_inactive: { message: '{{supplier}} is inactive. Choose another supplier.' },
       no_bill: { message: '{{item}} has no active bill of materials.' },

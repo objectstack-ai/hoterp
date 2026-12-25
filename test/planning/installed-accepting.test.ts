@@ -225,8 +225,11 @@ describe('What is made, and what is left alone', () => {
     await app.sold('S1', [{ item: 'PIN', quantity: 4, promised_on: T(9) }, { item: 'NAIL', quantity: 7, promised_on: T(9) }]);
     await app.plans();
     expect(await on.accept('order', ['PIN', 'NAIL'])).toMatchObject({ yes: ['NAIL T+9'], no: { no_supplier: `PIN ${T(9)}` } });
-    const { after, made: request } = await on.accept('request', ['PIN']);
-    expect([request.length, await on.draftOf(after[0], 'R1')]).toEqual([1, ['draft: 4 PIN for T+9 in MAIN']]);
+    // Production may ask Purchasing for it.
+    const [pinOne] = await on.open('PIN');
+    expect(await on.press('request', [pinOne.id], {}, 'production')).toMatchObject({ ok: true });
+    const [accepted] = await app.rows('erp_suggestion', { id: pinOne.id });
+    expect([(await app.rows('erp_purchase_request')).length, await on.draftOf(accepted, 'R1')]).toEqual([1, ['draft: 4 PIN for T+9 in MAIN']]);
 
     await app.begin();
     await pin(supplier(null));
@@ -293,6 +296,35 @@ describe('What else may have changed', () => {
     await app.engine.insert('erp_suggestion', Array.from({ length: 501 }, (_, i) => ({ ...values, id: `many-${i}`, quantity: i + 1 })), { context: { isSystem: true, skipTriggers: true } });
     expect(await on.press('order', Array.from({ length: 501 }, (_, i) => `many-${i}`))).toMatchObject({ ok: false, code: 'TOO_MANY_SUGGESTIONS', message: expect.stringContaining('501 suggestions') });
     expect(await app.rows('erp_purchase_order')).toHaveLength(2);
+  });
+
+  it('rule 264: what has happened in one planning place leaves the suggestion for another as it was', async () => {
+    // More is missing in MAIN than in SHOP. So with what is there for MAIN, the 4 for SHOP would still look needed.
+    for (const [found, comes, ordered] of [['SHOP', 4, '6 MAIN'], ['MAIN', 6, '4 SHOP']] as const) {
+      await app.begin();
+      await app.good(app.warehouse('SHOP', { planned: 'by_itself' }));
+      await pin();
+      await app.sold('S1', [{ item: 'PIN', quantity: 6, promised_on: T(9) }, { item: 'PIN', quantity: 4, warehouse: 'SHOP', promised_on: T(9) }]);
+      expect((await app.plans()).suggested.sort()).toEqual(['order 4 PIN for T+9 on T+4 in SHOP', 'order 6 PIN for T+9 on T+4']);
+      await app.receive(found, [{ item: 'PIN', quantity: comes }]);
+      const answer = await app.good(on.press('order', (await on.open()).map(({ id }) => id)));
+      expect(answer).toMatchObject({ changed: `PIN ${T(9)}` });
+      expect((await app.rows('erp_purchase_order_line')).map((line) => `${Number(line.quantity)} ${app.codeOf(line.warehouse)}`)).toEqual([ordered]);
+    }
+  });
+
+  it('rule 252: nothing is accepted for any warehouse when Settings name no active main one', async () => {
+    await app.good(app.warehouse('SHOP', { planned: 'by_itself' }));
+    await pin();
+    await app.sold('S1', [{ item: 'PIN', quantity: 4, promised_on: T(9) }, { item: 'PIN', quantity: 6, warehouse: 'SHOP', promised_on: T(9) }]);
+    await app.plans();
+    const [settings] = await app.rows('erp_settings');
+    await app.write('erp_settings', settings.id, { main_warehouse: null });
+    const answer = await on.press('order', (await on.open()).map(({ id }) => id));
+    await app.write('erp_settings', settings.id, { main_warehouse: settings.main_warehouse });
+    expect(answer).toMatchObject({ ok: false, code: 'SUGGESTIONS_NOT_ACCEPTED', message: expect.stringContaining('no active main warehouse for planning is chosen') });
+    expect(answer.message).not.toContain('MAIN');
+    expect(await app.rows('erp_purchase_order')).toEqual([]);
   });
 
   it('rule 264: 50 items are planned again in one press, the first by code', async () => {

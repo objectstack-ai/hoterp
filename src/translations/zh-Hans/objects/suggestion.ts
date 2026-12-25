@@ -14,7 +14,7 @@ const LEFT_ALONE = {
   gone: '已不在计划中。请重新查看列表',
   not_by_need: '未处理：已不再按需求计划',
   item_inactive: '未处理：物料已停用',
-  not_a_place: '未处理：仓库已不再单独计划',
+  not_a_place: '未处理：计划已不再为该仓库提出建议',
 };
 const TO_MAKE = '未处理：需要生产，不需要订购';
 

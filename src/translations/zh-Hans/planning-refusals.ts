@@ -1,6 +1,8 @@
 import type { PLANNING_REFUSALS as ENGLISH } from '../../posting/planning-refusals.js';
 import { MORE } from './order-refusals.js';
 
+const NO_MAIN_WAREHOUSE = { message: '没有选择计划主仓库，或者它已停用，因此什么也不计划。请在“HotERP 设置”中选择一个。' };
+
 /** The refusals of `src/posting/planning-refusals.ts` in Simplified Chinese. `refusals.ts` beside it puts them together with the others. */
 export const PLANNING_REFUSALS = {
   PLANNED_QUANTITY_NOT_POSSIBLE: {
@@ -13,7 +15,7 @@ export const PLANNING_REFUSALS = {
   },
   ITEM_PLANNED_BY_LEVEL: {
     message: '{{item}} 按补货设置计划，没有按日期的计划。',
-    reasons: { no_main_warehouse: { message: '没有选择计划主仓库，或者它已停用，因此什么也不计划。请在“HotERP 设置”中选择一个。' } },
+    reasons: { no_main_warehouse: NO_MAIN_WAREHOUSE },
   },
 
   WAREHOUSE_NOT_PLANNED_SO: {
@@ -43,7 +45,8 @@ export const PLANNING_REFUSALS = {
       to_order: { message: '{{item}}（{{day}}）需要订购，不需要生产。' },
       not_by_need: { message: '{{item}} 已不再按需求计划。' },
       item_inactive: { message: '{{item}} 已停用。' },
-      not_a_place: { message: '{{warehouse}} 已不再单独计划。' },
+      no_main_warehouse: NO_MAIN_WAREHOUSE,
+      not_a_place: { message: '计划已不再为 {{warehouse}} 提出建议。' },
       no_supplier: { message: '{{item}} 没有启用的首选供应商。请选择供应商，或为该物料设置首选供应商。' },
       supplier_inactive: { message: '{{supplier}} 已停用。请选择其他供应商。' },
       no_bill: { message: '{{item}} 没有启用的物料清单。' },
