@@ -98,5 +98,5 @@ const lowLevels = async (ticked, today) => {
 export const LISTED = `
 const listed = (names) => names.slice(0, 20).join(', ') + (names.length > 20 ? ' (+' + (names.length - 20) + ')' : '');
 const named = (places) => (places.length ? listed(places.map(({ item, warehouse }) => item + ' @ ' + warehouse)) : undefined);
-const allDrafts = (left) => listed([...new Set(left.flatMap(({ drafts }) => drafts))].sort(compare));
+const allDrafts = (left) => listed([...new Set(left.flatMap(({ drafts }) => drafts))].sort());
 `;
