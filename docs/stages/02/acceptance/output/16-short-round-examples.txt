@@ -1,0 +1,885 @@
+######## e1-a
+EX-02-02
+  ok   confirm [[30],20]
+  ok   10 [[30,10,20,20],40]
+  ok   12 [[30,22,8,8],28,20]
+EX-02-03
+  ok   2 boxes true
+  ok   350 true
+  ok   rows [[1000,750,250],750]
+  ok   draft [[1.25,"XBX"]]
+EX-02-04
+  ok   before [4,4]
+  ok   post true
+  ok   after [[4,4,0,0],[6,4,2,0],0,3]
+EX-02-05
+  ok   two customers refused [true]
+      "Line 2: SO-000005 is an order of SOUTH, and DL-000004 is for NORTH."
+  ok   on hand 10
+EX-02-06
+  ok   4 refused [true]
+      "Line 1: 4 DESK-N9QWH are too many for SO-000006. 10 are ordered, 7 have been delivered, and at most 3 more can be. Lower the quantity, or ask Sales to change the order."
+  ok   3 true
+  ok   end [[10,10,0,0],10]
+EX-02-07
+  ok   12.963 refused [true,true]
+      "Line 1: 12.963 OIL-N9QWN are too many for PO-000002. 12.345 are ordered, 0.000 have been received, and at most 12.962 more can be. Receive the others as a stock movement, or ask Purchasing to change the order."
+  ok   12.962 true
+  ok   end [0,12.962]
+EX-02-08
+  ok   133 refused [true,true]
+      "Line 1: 133 SCREW-N9QWT are too many for PO-000003. 130 are ordered, 0 have been received, and at most 132 more can be. Receive the others as a stock movement, or ask Purchasing to change the order."
+  ok   100 true
+  ok   33 refused [true,true]
+      "Line 1: 33 SCREW-N9QWT are too many for PO-000003. 130 are ordered, 100 have been received, and at most 32 more can be. Receive the others as a stock movement, or ask Purchasing to change the order."
+  ok   32 true
+EX-02-09
+  ok   6 and 5 refused [true]
+      "Line 1, 2: 11 DESK-N9QWZ are too many for SO-000007. 10 are ordered, 0 have been delivered, and at most 10 more can be. Lower the quantity, or ask Sales to change the order."
+  ok   on hand 20
+EX-02-10
+  ok   posted 3
+  ok   end [[10,9,1,1],41]
+EX-02-11
+  ok   draft [600,[[600,"H87"]]]
+  ok   3 boxes refused [true]
+      "Line 1: 750 SCREW-N9QXB are too many for SO-000009. 600 are ordered, 0 have been delivered, and at most 600 more can be. Lower the quantity, or ask Sales to change the order."
+EX-02-12
+  ok   draft [7.571,[[2,"GLL"]]]
+  ok   after [3.785,3.786]
+  ok   second [[3.786,"LTR"]]
+EX-02-54
+  ok   confirm true
+  ok   end [600,250,2]
+EX-02-13
+  ok   all [40,16,1,23,0]
+EX-02-14
+  ok   sale 3 refused [true,true]
+      "3 DESK-N9QXZ cannot leave MAIN-N9QXY: 10 can be used there, and 8 are reserved for SO-000051."
+  ok   transfer 3 refused [true]
+      "3 DESK-N9QXZ cannot leave MAIN-N9QXY: 10 can be used there, and 8 are reserved for SO-000051."
+  ok   own use 2 true
+  ok   sample 1 refused [true]
+      "1 DESK-N9QXZ cannot leave MAIN-N9QXY: 8 can be used there, and 8 are reserved for SO-000051."
+  ok   end [8,[8],0]
+EX-02-15
+  ok   reserved [8,2]
+  ok   5 refused [true]
+      "5 DESK-N9QY5 cannot leave MAIN-N9QY4: 10 can be used there, and 8 are reserved for SO-000052."
+  ok   2 true
+  ok   after 2 [8,[3,0]]
+  ok   8 true
+  ok   end 0
+EX-02-16
+  ok   5 of L1 true
+  ok   5 of L2 refused [true]
+      "5.000 GLUE-N9QYB cannot leave MAIN-N9QYA: 15.000 can be used there, and 15.000 are reserved for SO-000054."
+  ok   end [15,[15],0]
+EX-02-17
+  ok   end [1,15]
+EX-02-18
+  ok   reserved [12,10]
+  ok   scrap true
+  ok   end [[10],10,0]
+EX-02-19
+  ok   count true
+  ok   counted [7,[6,4],-3,true]
+  ok   6 true
+  ok   after 6 [1,-3]
+  ok   4 refused [true]
+      "Not enough DESK-N9QYT in MAIN-N9QYS: 4 asked, 1 on hand."
+  ok   1 true
+  ok   end [0,[3,3],-3]
+EX-02-23
+  ok   4 from SHOP true
+  ok   end [[6,4,2,2],10,0,8]
+EX-02-24
+  ok   reversed refused [true,true]
+      "10 DESK-N9QZ5 cannot leave MAIN-N9QZ4: 10 can be used there, and 8 are reserved for SO-000060."
+  ok   again true
+  ok   end [0,[10,0,10]]
+EX-02-55
+  ok   expiry true
+  ok   after [[12],-7,true]
+  ok   1 of L3 refused [true]
+      "1.000 GLUE-N9QZB cannot leave MAIN-N9QZA: 5.000 can be used there, and 12.000 are reserved for SO-000061."
+  ok   scrap true
+  ok   free -7
+  ok   5 of L3 true
+  ok   end [[12,5,7,7],0,-7]
+EX-02-59
+  ok   received, by hand true
+  ok   by hand [[6],2]
+  ok   received, into SHOP true
+  ok   into SHOP [[0],8]
+  ok   received, reopened true
+  ok   reopened [[0],8]
+  ok   received, closed true
+  ok   closed [[0],8]
+  ok   received, expired true
+  ok   expired [[0],0]
+EX-02-60
+  ok   Reserve on a draft refused [true]
+      "SO-000067 is a draft. Confirm it first."
+  ok   Reserve on a reopened one refused [true]
+      "SO-000067 is a draft. Confirm it first."
+  ok   Release true
+  ok   free 10
+  ok   Confirm true
+  ok   end [[0],"by_hand"]
+EX-02-62
+  ok   both posted [true,true]
+  ok   end [[6],4]
+EX-02-25
+  ok   Deliver true
+  ok   one draft [1,[100,2,6],true]
+  ok   again refused [true]
+      "Already on these drafts: DL-000029.
+Not on hand: DESK-N9R0N @ SHOP-N9R0M.
+Nothing on SO-000069 can be delivered now."
+EX-02-26
+  ok   reserved [0,0]
+  ok   draft [[2,"H87"],[1,"H87"]]
+EX-02-27
+  ok   N [8.8,0.044]
+  ok   S [9,0.05]
+  ok   EUR null
+  ok   EUR refused [true]
+      "SO-000074 is not confirmed, because line 1, SCREW-N9R11, has no price. Enter one. Zero is a price too."
+EX-02-63
+  ok   Deliver true
+  ok   one draft [true,3,3]
+EX-02-64
+  ok   Deliver true
+  ok   draft [1,4,null]
+  ok   post true
+  ok   delivered [[4,0],0]
+  ok   the service waits refused [true]
+      "Nothing on SO-000078 can be delivered now: what is open is not on hand."
+EX-02-65
+  ok   prices [0.06,0.05]
+  ok   purchase [8.83261,8.83,null,8.83]
+EX-02-66
+  ok   3 true
+  ok   stays 170
+  ok   SCREW true
+  ok   new [0.05,0.15]
+EX-02-28
+  ok   amounts [59.97,1.01,84.25,145.23]
+EX-02-29
+  ok   amounts [101,3.5]
+34 examples, 0 differences
+######## e2-a
+EX-02-30
+  ok   reopened [10,4,6,6]
+  ok   a delivery refused [true]
+      "Line 1: SO-000085 is being changed. DL-000034 can be posted once the order is confirmed again."
+  ok   3 refused [true,true]
+      "Line 1: 3 DESK-NBUXT is less than the 4 that have already been delivered."
+  ok   7 true
+  ok   end [2,[7,4,3,3],3]
+EX-02-31
+  ok   before [6,0,6,6]
+  ok   after [[10,0,10,8],0]
+EX-02-32
+  ok   delete DESK refused [true]
+      "Line 1 of SO-000087 is not deleted, because DL-000035 names it. Set its quantity to what has been delivered, or to zero."
+  ok   SCREW to OIL refused [true]
+      "Line 2 of SO-000087 has been confirmed, so its item and its warehouse stay. Lower its quantity instead, and add a line for the other one."
+  ok   delete SCREW true
+  ok   confirm true
+  ok   end [100,[4,1,3,3]]
+EX-02-34
+  ok   Cancel refused [true]
+      "SO-000088 is not cancelled, because 2 DESK-NBUYD of line 1 have been delivered. Close it instead."
+  ok   Reverse true
+  ok   reversed [[0,5,3],10]
+  ok   Cancel true
+  ok   cancelled [[0,0],10]
+  ok   Reopen refused [true]
+      "SO-000088 is cancelled, and that is for good. Copy it to order the same again."
+EX-02-35
+    {"[true,false,0,10]":6}
+  ok   nothing else true
+EX-02-67
+  ok   inactive customer refused [true]
+      "NORTH is inactive, so SO-000095 cannot be confirmed."
+  ok   inactive item refused [true]
+      "Line 1: DESK-NBUZQ is inactive and cannot be ordered."
+  ok   no warehouse refused [true]
+      "Line 1: choose the warehouse for DESK-NBUZJ."
+  ok   order date T+1 refused [true]
+      "The date 2026-12-26 is later than today, 2026-12-25."
+  ok   promised before refused [true]
+      "Line 1: DESK-NBUZJ cannot be promised on 2026-12-24, because the order is dated 2026-12-25."
+  ok   service with warehouse refused [true]
+      "Line 1: ASSEMBLY-NBUZK is a service and has no warehouse. Remove it from the line."
+  ok   confirmed again true
+EX-02-68
+  ok   4 back true
+  ok   6 refused [true,true]
+      "Line 1: 6 DESK-NBV02 is less than the 10 that have already been delivered."
+  ok   10 true
+  ok   end [10,[10,4,0,0,0]]
+EX-02-69
+  ok   11 true
+  ok   unchanged true
+  ok   open 0
+  ok   9 refused [true]
+      "Line 1: 9 DESK-NBV08 is less than the 11 that have already been delivered."
+EX-02-70
+  ok   a return refused [true]
+      "Line 1: SO-000104 is being changed. DL-000048 can be posted once the order is confirmed again."
+  ok   reversing refused [true]
+      "Line 1: SO-000104 is being changed. DL-000047 can be reversed once the order is confirmed again."
+  ok   cancel true
+  ok   its draft refused [true]
+      "Line 1: SO-000105 is cancelled. Delete the line."
+EX-02-36
+  ok   2 back true
+  ok   end [[10,2,0,0,0],12]
+EX-02-37
+  ok   2 back true
+  ok   returned [[10,2,2,2,0],12]
+  ok   2 more true
+  ok   replaced [[12,2,2,0,0],10]
+  ok   9 refused [true]
+      "Line 1: 9 DESK-NBV0Q are too many. DL-000052 moved 10, and 2 of them have been returned already."
+  ok   8 true
+  ok   end [[12,10],0,18]
+EX-02-38
+  ok   the first delivery refused [true]
+      "DL-000057 cannot be reversed, because goods of it were returned with DL-000058. Reverse the return first."
+  ok   the return refused [true]
+      "Line 1: without this return SO-000108 would have 12 DESK-NBV0W, and it may have at most 10. Reverse the document that brought the replacement first. If there is none, the order asks for less now and has to be changed."
+  ok   the replacement true
+  ok   then [12,2]
+  ok   the return true
+  ok   then [10,0,0]
+  ok   the first true
+  ok   end [20,0,10]
+EX-02-39
+  ok   delivered 5
+  ok   3 kg true
+  ok   on hand 6
+  ok   1 pail refused [true,true]
+      "Line 1: 2.500 GLUE-NBV12 are too many. DL-000063 moved 5.000, and 3.000 of them have been returned already."
+EX-02-40
+  ok   5 refused [true,true]
+      "5 DESK-NBV18 cannot leave MAIN-NBV17: 10 can be used there, and 8 are reserved for SO-000110."
+  ok   2 true
+  ok   end [8,10,2,0]
+EX-02-41
+  ok   Reverse true
+  ok   end [[0,0],10]
+  ok   a return refused [true]
+      "Only a posted receipt or delivery is returned. DL-000066 is not one."
+EX-02-71
+  ok   with a replacement refused [true]
+      "Line 1: SO-000112 is closed, so nothing is sent for it any more. Reopen and confirm it, or return DESK-NBV1K without a replacement."
+  ok   dated T−1 refused [true]
+      "DL-000068 is dated 2026-12-25. Its return cannot be dated earlier."
+  ok   into SHOP true
+  ok   end [[7,1,0,0,0],3,1]
+EX-02-42
+  ok   reserved [2,0]
+  ok   end [[2,0],[3.5,0],2,0]
+EX-02-72
+  ok   Return leaves the service out ["DMEpBpeta8gvATnw"]
+  ok   Reverse true
+  ok   72 [[0,2,0],5,[0,3.5],3,0]
+EX-02-43
+  ok   a movement refused [true,true]
+      "Line 1: ASSEMBLY-NBV1R is a service, and a service is never in stock."
+  ok   a count line refused [true,true]
+      "create erp_stock_count_line {"stocktake":"mVk_kWW6bQadiTdm","item":"8DbOoWw1_XVvhE91","counted_quantity":1}: 400 VALIDATION_ERROR Line 1: ASSEMBLY-NBV1R is a service, and a service is never in stock."
+  ok   a reorder level refused [true,true]
+      "create erp_reorder_level {"item":"8DbOoWw1_XVvhE91","warehouse":"WUrylVWbpFCC1PWv","minimum":1,"target":2}: 400 VALIDATION_ERROR ASSEMBLY-NBV1R is a service, and a service is never in stock."
+  ok   its kind refused [true]
+      "ASSEMBLY-NBV1R is on an order or a purchase request, or has moved in stock, so it cannot change between stock and service any more."
+EX-02-77
+  ok   another item refused [true]
+      "Line 1 orders SCREW-NBV1Y, but line 1 of SO-000114, which it is for, asks for DESK-NBV1X."
+EX-02-79
+  ok   Order true
+  ok   by hand 100, so 210 [100,210]
+EX-02-98
+  ok   one draft [310]
+  ok   the other is told [true]
+EX-02-49
+  ok   T−3 refused [true]
+      "Not enough DESK-NBV2G in MAIN-NBV2F on 2026-12-22: that day would end with -4."
+  ok   T−1 true
+  ok   end 6
+EX-02-50
+  ok   Reverse true
+  ok   the count refused [true,true]
+      "Count again in MAIN-NBV2L, because its stock was counted or corrected, or a late movement was entered, since: DESK-NBV2M."
+  ok   end 10
+EX-02-51
+  ok   lines [[3,"KGM","L1"],[2,"KGM","L2"]]
+  ok   post true
+  ok   end [5,0]
+EX-02-52
+   createMany {"error":"Invalid createMany request — the body must be a JSON array of record objects","code":"VALIDATION_FAILED","fields":[{"field":"records","code":"invalid_type","message":"Invalid input: expected
+   createMany {"error":"Invalid createMany request — the body must be a JSON array of record objects","code":"VALIDATION_FAILED","fields":[{"field":"records","code":"invalid_type","message":"Invalid input: expected
+   createMany {"error":"Invalid createMany request — the body must be a JSON array of record objects","code":"VALIDATION_FAILED","fields":[{"field":"records","code":"invalid_type","message":"Invalid input: expected
+   createMany {"error":"Invalid createMany request — the body must be a JSON array of record objects","code":"VALIDATION_FAILED","fields":[{"field":"records","code":"invalid_type","message":"Invalid input: expected
+   createMany {"error":"Invalid createMany request — the body must be a JSON array of record objects","code":"VALIDATION_FAILED","fields":[{"field":"records","code":"invalid_type","message":"Invalid input: expected
+   createMany {"error":"Invalid createMany request — the body must be a JSON array of record objects","code":"VALIDATION_FAILED","fields":[{"field":"records","code":"invalid_type","message":"Invalid input: expected
+    501 lines 248 ms
+  ok   501 refused [true,true]
+      "PO-000019 has 501 lines, and an order has at most 500. Put the rest on another order."
+   createMany {"error":"Invalid createMany request — the body must be a JSON array of record objects","code":"VALIDATION_FAILED","fields":[{"field":"records","code":"invalid_type","message":"Invalid input: expected
+   createMany {"error":"Invalid createMany request — the body must be a JSON array of record objects","code":"VALIDATION_FAILED","fields":[{"field":"records","code":"invalid_type","message":"Invalid input: expected
+   createMany {"error":"Invalid createMany request — the body must be a JSON array of record objects","code":"VALIDATION_FAILED","fields":[{"field":"records","code":"invalid_type","message":"Invalid input: expected
+   createMany {"error":"Invalid createMany request — the body must be a JSON array of record objects","code":"VALIDATION_FAILED","fields":[{"field":"records","code":"invalid_type","message":"Invalid input: expected
+   createMany {"error":"Invalid createMany request — the body must be a JSON array of record objects","code":"VALIDATION_FAILED","fields":[{"field":"records","code":"invalid_type","message":"Invalid input: expected
+    500 lines 5511 ms
+  ok   500 true
+24 examples, 0 differences
+######## e3-a
+EX-02-83
+  ok   round 1 [[true,true],[10,6],0]
+  ok   round 2 [[true,true],[10,6],0]
+  ok   round 3 [[true,true],[10,6],0]
+  ok   round 4 [[true,true],[10,6],0]
+  ok   round 5 [[true,true],[10,6],0]
+EX-02-85
+  ok   2 back true
+  ok   8 true
+  ok   with 8 [2,0]
+  ok   the reversal refused [true]
+      "Line 1: without this return SO-000128 would have 10 DESK-NF7F5, and it may have at most 8. Reverse the document that brought the replacement first. If there is none, the order asks for less now and has to be changed."
+  ok   7 refused [true]
+      "Line 1: 7 DESK-NF7F5 is less than the 8 that have already been delivered."
+EX-02-87
+  ok   2 back true
+  ok   the reversal refused [true,true]
+      "2 DESK-NF7FB cannot leave MAIN-NF7FA: 12 can be used there, and 12 are reserved for SO-000130."
+  ok   again true
+  ok   end [10,0,10]
+EX-02-89
+  ok   open [2,0,2]
+  ok   confirm true
+  ok   end [[2],2,4,2]
+EX-02-92
+  ok   return true
+  ok   replacement true
+  ok   A [[[6,6,0],[4,4,0],[6,6,0]],"when_confirmed"]
+  ok   return true
+  ok   replacement true
+  ok   B [[[8,6,2],[6,6,0],[8,6,2]],"when_confirmed"]
+EX-02-93
+  ok   4 from SHOP refused [true,true]
+      "4 DESK-NF7FZ cannot leave SHOP-NF7FY: 4 can be used there, and 4 are reserved for SO-000135."
+  ok   nothing changes [[6,4],4]
+EX-02-96
+  ok   delete refused [true]
+      "Line 2 of SO-000136 is not deleted, because DL-000087 names it. Set its quantity to what has been delivered, or to zero."
+  ok   confirm true
+  ok   96 [2,[0,0],3,[5,5]]
+EX-02-111
+  ok   SCREW to OIL refused [true]
+      "Line 2 of SO-000136 has been confirmed, so its item and its warehouse stay. Lower its quantity instead, and add a line for the other one."
+  ok   confirm true
+  ok   111 [3,[4,4],6,0]
+  ok   the copy [[4,true]]
+EX-02-97
+  ok   Deliver true
+  ok   drafts [[2,3],[4],[5]]
+EX-02-99
+  ok   return true
+  ok   receipt of the 2 true
+  ok   without an order refused [true]
+      "Line 1: DESK-NF7GJ is inactive and cannot be received."
+  ok   a new purchase order refused [true]
+      "Line 1: DESK-NF7GJ is inactive and cannot be ordered."
+  ok   end 3
+EX-02-100
+  ok   reserved [0]
+  ok   a clerk refused [true]
+      "Line 1: batch L1 of GLUE-NF7GP expired on 2026-12-24. Only a stock manager still posts an issue of it that is dated back."
+  ok   a manager true
+  ok   dated T refused [true]
+      "Line 1: batch L1 of GLUE-NF7GP expired on 2026-12-24. After that day it can only be scrapped or returned to the supplier."
+  ok   end [3,[2,1]]
+EX-02-101
+  ok   confirm true
+  ok   A [1800,1800]
+  ok   confirm true
+  ok   B [800,1880,1080,0,6]
+EX-02-102
+  ok   180 true
+  ok   185 refused [true]
+      "A record with the same “Item”, “Unit”, “Currency”, “Customer Key”, “Valid From” already exists"
+  ok   185 for NORTH true
+EX-02-103
+  ok   other refused [true,true]
+      "3 DESK-NF7HD cannot leave MAIN-NF7HC: 10 can be used there, and 8 are reserved for SO-000146."
+  ok   scrap true
+  ok   end [7,[8],-1]
+EX-02-104
+  ok   end [["reversed","reversal","posted","posted"],[3,1,0,2],8]
+EX-02-105
+  ok   A count true
+  ok   A reversed true
+  ok   B count true
+  ok   B delivery true
+  ok   B [8,true]
+  ok   C count true
+  ok   C delivery true
+  ok   C [8,false]
+  ok   A [10,true]
+EX-02-107
+  ok   reserved [[7,3],0]
+  ok   1 and 3 refused [true]
+      "4 DESK-NF7I7 cannot leave MAIN-NF7I6: 10 can be used there, and 9 are reserved for SO-000151, SO-000152."
+  ok   only the 1 true
+  ok   end [9,[6,3],0]
+EX-02-108
+  ok   count true
+  ok   return true
+  ok   replacement true
+  ok   end [[7,6,4,-3],[5,4,4,-3],[7,6,4,-3]]
+EX-02-109
+  ok   C true
+  ok   C [4,[4]]
+  ok   D true
+  ok   D [0,[6,0],6]
+EX-02-110
+  ok   returned [4,[4]]
+  ok   reversed true
+  ok   back [6,[6],0]
+  ok   NORTH [0]
+EX-02-112
+  ok   empty true
+  ok   no date null
+  ok   T−1 refused [true]
+      "Line 1: DESK-NF7J1 cannot be promised on 2026-12-24, because the order is dated 2026-12-25."
+  ok   only a zero refused [true]
+      "Every line of SO-000159 is zero. Enter a quantity on at least one, or cancel the order."
+  ok   a new line of 0 refused [true]
+      "Line 2: the quantity of DESK-NF7J1 is zero. Enter one, or delete the line. Only a line that was confirmed before may be zero."
+EX-02-113
+  ok   the hours true
+  ok   goods and hours refused [true]
+      "Line 1: DESK-NF7J7 leaves the warehouse, so a stock clerk or a stock manager posts DL-000107."
+EX-02-114
+  ok   Receive true
+  ok   receipts [3,[[2,"MAIN"],[3,"SHOP"],[5,"MAIN"]]]
+  ok   Deliver true
+  ok   deliveries [[2],[1,5],2]
+EX-02-115
+  ok   first [2,8]
+  ok   then [[6,4],0]
+EX-02-116
+  ok   Deliver true
+  ok   second draft [500,"H87"]
+  ok   first true
+  ok   then 500
+  ok   second true
+  ok   end [[1000,0],0]
+EX-02-117
+  ok   drafts [[3],[4,3]]
+  ok   A again refused [true,true]
+      "Already on these drafts: DL-000113.
+3 DESK-NF7JZ in MAIN-NF7JY is reserved for SO-000166.
+Nothing on SO-000167 can be delivered now."
+  ok   B refused [true,true]
+      "Already on these drafts: DL-000113.
+3 DESK-NF7JZ in MAIN-NF7JY is reserved for SO-000166.
+Nothing on SO-000168 can be delivered now."
+  ok   post true
+  ok   post true
+  ok   end [0,1,2]
+EX-02-118
+  ok   the reversal true
+  ok   then [[11,0],0,19]
+  ok   11 refused [true,true]
+      "Line 1: 11 DESK-NF7K5 are too many for SO-000170. 10 are ordered, 0 have been delivered, and at most 10 more can be. Lower the quantity, or ask Sales to change the order."
+  ok   end [19,[10]]
+EX-02-119
+  ok   received true
+  ok   received [[3],3]
+  ok   expiry true
+  ok   corrected [[3],0]
+  ok   both refused [true]
+      "3.000 GLUE-NF7KB cannot leave MAIN-NF7KA: 3.000 can be used there, and 3.000 are reserved for SO-000171."
+  ok   only L1 true
+  ok   end [3,3,[3],0]
+  ok   received true
+  ok   still good true
+  ok   still good [0,[0]]
+EX-02-120
+  ok   no price [null,0]
+  ok   the copy [2.5,25]
+  ok   confirm true
+  ok   end [2.5,30,30,2,2]
+EX-02-121
+  ok   until Confirm 600
+  ok   confirm true
+  ok   A [750,[[3,"XBX"]],2]
+  ok   until Confirm 600
+  ok   confirm true
+  ok   B [800,[[800,"H87"]],2]
+EX-02-122
+  ok   codes [[["M-100",null],["M-100",null],["M-200",null]],2]
+  ok   the copy ["M-200",null]
+30 examples, 0 differences
+######## e1-j
+EX-02-20
+EX-02-21
+EX-02-22
+EX-02-56
+  ok   both [8,2,0]
+EX-02-57
+  ok   Release [0,2,8]
+  ok   Reserve [0,5,5]
+EX-02-58
+  ok   8 true
+  ok   received [[0,6],2]
+  ok   dates true
+  ok   end [0,5]
+  ok   end [5,1]
+  ok   end [[4,0],1]
+  ok   after the job [[3,4,0,3],0]
+  ok   the job [[2,6],0]
+  ok   the job [0,5,5]
+  ok   left reopened [[0,5],1]
+  ok   Reserve N [5,5,0]
+6 examples, 0 differences
+######## e2-j
+EX-02-33
+  ok   before [3,3]
+  ok   closed [[0,0],3]
+  ok   end [2,[10,7,3,3]]
+1 examples, 0 differences
+######## e3-j
+EX-02-61
+EX-02-81
+EX-02-86
+EX-02-88
+EX-02-91
+  ok   the item changes true
+  ok   confirm true
+  ok   reserved [3]
+  ok   8 received true
+  ok   81 [[0],8,8,0]
+EX-02-106
+  ok   2 back true
+  ok   count true
+  ok   5 true
+  ok   after [[5,0],5,5]
+  ok   third [[0],-3]
+  ok   the delivery true
+  ok   the job [5]
+  ok   the job [[1],0]
+  ok   before [[6],[8]]
+  ok   before [[2,10],0]
+  ok   the reversal true
+  ok   end [10,[0,0],[10],0]
+  ok   2 back to MILL refused [true,true]
+      "2 DESK-E3QIK7S cannot leave MAIN-E3QIK7R: 8 can be used there, and 8 are reserved for SO-000223."
+  ok   106 [8,0,[6]]
+  ok   end [[10,4,6,6],10,4]
+5 examples, 0 differences
+######## e2-hour
+EX-02-75
+  ok   Order true
+  ok   310 [[310,true]]
+  ok   again refused [true,true]
+      "These drafts already ask for SCREW-CG6D @ MAIN-CG6C: PO-000001.
+Nothing was ordered."
+   checked at 11:00:03 by the server's clock
+  ok   low until Confirm [90,true,310]
+  ok   Confirm true
+   checked at 12:00:03 by the server's clock
+  ok   then [400,false,null]
+EX-02-82
+   checked at 13:00:03 by the server's clock
+  ok   first [310]
+  ok   second refused [true]
+      "Not low, so there is nothing to order: SCREW-CG6J @ MAIN-CG6I.
+Nothing was ordered."
+  ok   none 0
+EX-02-90
+   checked at 14:00:03 by the server's clock
+  ok   confirmed [40,true,160]
+   checked at 15:00:03 by the server's clock
+  ok   reopened [40,true,160]
+   checked at 16:00:03 by the server's clock
+  ok   closed [90,false,null]
+  DIFF Stock by Warehouse says 90 got false want true
+EX-02-94
+   checked at 17:00:03 by the server's clock
+  ok   140 [140,false,null]
+  ok   not low refused [true]
+      "Not low, so there is nothing to order: SCREW-CG6V @ MAIN-CG6U.
+Nothing was ordered."
+   checked at 18:00:03 by the server's clock
+  ok   60 [60,true,340]
+  ok   ordered [340]
+4 examples, 1 differences
+######## own
+EXAMPLE A
+  ok   stock true
+EXAMPLE B
+  ok   A amounts [90.31,144.39,234.7]
+  ok   A confirm true
+  ok   A reserved [[168,100,168],[106.68,106.68,106.68]]
+EXAMPLE C
+  ok   A deliver true
+  ok   A draft 1 [[100,"H87"],[3.5,"XRO"]]
+EXAMPLE D
+   pressed again: Already on these drafts: DL-000120.
+Nothing on SO-000178 can be delivered now.
+  ok   A no second draft 2
+  ok   edit true
+  ok   confirm true
+  ok   D amount [107.77]
+  ok   C amount 27.78
+  ok   edit true
+EXAMPLE E
+  ok   confirm true
+  ok   confirm true
+  ok   A post 1 true
+  ok   A after 1 [[96,72,4],[38.1,68.58,68.58],4,68.58,"partly"]
+  ok   confirm true
+  ok   C1 [60,60]
+  ok   confirm true
+  ok   B after confirms [15,8,0,0]
+EXAMPLE F
+  ok   in true
+  ok   post 50 true
+  ok   B issue of 1 refused [true,true,true]
+      "1 LAMP-1QIK59 cannot leave MAIN-1QIK58: 23 can be used there, and 23 are reserved for SO-000188, SO-000183."
+  ok   reopen true
+  ok   post true
+  ok   C1 delivered [[24,36],76]
+  ok   receive true
+  ok   D1 draft [37.3]
+  ok   edit true
+  ok   B reopened keeps [15,8,0,0]
+  ok   reopen true
+EXAMPLE H
+  ok   pack holds 10 true
+  ok   confirm true
+  ok   E1 [0,0,0,20,12,"nothing",12,0]
+  ok   confirm true
+  ok   B lowered [[11,8,0,4],2]
+  ok   4 packs true
+  ok   D1 43.9 refused [true,true]
+      "Line 1: 43.9 CABLE-1QIK5E are too many for PO-000047. 87.3 are ordered, 50.0 have been received, and at most 43.8 more can be. Receive the others as a stock movement, or ask Purchasing to change the order."
+  ok   deliver true
+  ok   F ACME 2026-12-20 3 XBO [17,51]
+  ok   post true
+  ok   E2 [12,0,0,8,0,"partly",0,0]
+  ok   F ACME 2026-07-01 3 XBO [16.35803,49.07]
+  ok   confirm 2 true
+  ok   C2 [[48,24,24,22.23],[30,5.5,16.5],38.73,2]
+  ok   return true
+  ok   D1 43.8 true
+  ok   D1 [[93.8,0],"all"]
+  ok   F ACME 2026-02-15 3 XBO [17.80863,53.43]
+  ok   deliver true
+  ok   C3 draft [[24,"H87"],[3,"XPK"]]
+  ok   return true
+  ok     line true
+EXAMPLE I
+  ok   F BETA 2026-12-20 3 XBO [17.5,52.5]
+  ok   delete true
+  ok   reopen true
+  ok   F BETA 2026-12-20 4.5 LTR [7.12345,32.06]
+  ok   D2 post the return true
+  ok   D2 [[10,10,3.5],"partly",83.8]
+  ok   E3 post the return of 3 true
+  ok   stock true
+  ok   2 % true
+  ok   C4 one pack refused [true,true]
+      "Line 1: 12 BOLT-1QIK5C is less than the 24 that have already been delivered."
+  ok   C4 revision 2
+  ok   F BETA 2026-05-01 4 XBO [17.80863,62.51]
+  ok   return true
+  ok   D3 reversing the return refused [true]
+      "Line 1: without this return PO-000047 would have 93.8 CABLE-1QIK5E, and it may have at most 89.0. Reverse the document that brought the replacement first. If there is none, the order asks for less now and has to be changed."
+  ok   confirm true
+  ok   piece true
+  ok   C5 price of a piece [0.55]
+  ok   receive true
+  ok   D4 draft [3.5]
+  ok   F EUR [null,null]
+  ok     line true
+  ok   pack true
+  ok   C5 price of a pack [5.5]
+  ok   F EUR confirm refused [true,true]
+      "SO-000211 is not confirmed, because line 1, PAINT-1QIK5K, has no price. Enter one. Zero is a price too."
+  ok   C5 20 are fewer than 24 refused [true,true]
+      "Line 1: 20 BOLT-1QIK5C is less than the 24 that have already been delivered."
+  ok   confirm true
+EXAMPLE J
+  ok   I0 [0,0,0]
+  ok   D4 5.3 refused [true,true]
+      "Line 1: 5.3 CABLE-1QIK5E are too many for PO-000047. 87.3 are ordered, 83.8 have been received, and at most 5.2 more can be. Receive the others as a stock movement, or ask Purchasing to change the order."
+  ok   E3 post the return of 2 true
+  ok   confirm X true
+  ok   3 packs true
+  ok   E3 [12,5,3,11,0,"partly",0,5]
+  ok   F JPY [[3666],[1],3667]
+  ok   return true
+  ok   confirm Y true
+  ok   confirm 3 true
+  ok   H1 [58.25,[37.5],[20.75]]
+  ok   C6 [[30,6,6,14.44],3,30.94]
+  ok     line true
+  ok   D4 5.2 true
+  ok   deliver true
+  ok   D4 [[99,10,0],"all",89]
+  ok   C7 draft [[0.6,"XPK"],[3,"XPK"]]
+  ok   F KWD [[2.469],[0.001],2.47]
+  ok   deliver true
+  ok   H2 draft [[3,"XSA",null]]
+  ok   9 true
+  ok   I1 [9,9,0]
+  ok   D5 reversing the return refused [true]
+      "Line 1: without this return PO-000047 would have 99.0 CABLE-1QIK5E, and it may have at most 93.8. Reverse the document that brought the replacement first. If there is none, the order asks for less now and has to be changed."
+  ok   fill true
+  ok   H2 filled [[8.25,"KGM","yByL0YLDEBmkNNGg","1.000000000000000000000000000000"],[20,"KGM","JZtEMQgPBk_3uSrY","2.000000000000000000000000000000"],[9.25,"KGM","GqHXTCM6b_gQB_s3","3.000000000000000000000000000000"]]
+  ok   post true
+  ok   E4 8 more back refused [true,true]
+      "Line 1: 8 CHAIR-1QIK5I are too many. DL-000125 moved 12, and 5 of them have been returned already."
+  ok   C7 ["all",40,0]
+  ok   H3 issue of 1 refused [true,true,true]
+      "1.000 YEAST-1QIK5P cannot leave MAIN-1QIK5O: 58.250 can be used there, and 58.250 are reserved for SO-000210, SO-000212."
+  ok   E5 reversing the delivery refused [true]
+      "DL-000125 cannot be reversed, because goods of it were returned with DL-000126, DL-000128. Reverse the return first."
+  ok   11 true
+  ok   I2 [20,14,6]
+  ok   F MILL [[11.25,22.5],[null,null],22.5]
+EXAMPLE K
+  ok   F MILL confirm true
+  ok   I3 issue of 7 refused [true,true]
+      "7 DOOR-1QIK5R cannot leave MAIN-1QIK5Q: 20 can be used there, and 14 are reserved for SO-000209."
+  ok   H3 scrap true
+  ok   H3 reservations [[37.5],[20.75]]
+  ok   J amount [84.7]
+  ok   F NORTH [11.111,44.44]
+  ok   return true
+  ok   confirm true
+  ok   H4 post true
+  ok   H4 [[0,0],20.75,[20.75]]
+  ok   confirm true
+  ok   return true
+  ok   confirm true
+  ok   I4 post true
+  ok   I4 [12,12,0]
+  ok     del true
+  ok     del true
+  ok     2.5 true
+   Deliver: {"drafts":[{"id":"kwDmm37e_NS17AcS","number":"DL-000134","party":"ACME-1QIK60","warehouse":"MAIN-1QIK5V","lines":3}],"succeeded":["geBPEb2v0kiK4DS-","sYoX7hJ2UKG4Sv_p","vjf6Hb91gFCPLMLo"],"failed":[{"id":"7TXCV_LFA2eucwqD","message":"Already on these drafts: DL-000133, DL-000134. The rest is reserved for SO-000215."}]}
+  ok   J one draft [1,[10,2,1.75,null]]
+  ok   J R is named true
+  ok   8 true
+  ok   I5 [[20,14,6],[28,8,8,0],"all","by_hand"]
+  ok   H5 post true
+  ok   post true
+EXAMPLE L
+  ok   confirm true
+  ok   post true
+  ok   J end [0,[5],"all","partly"]
+  ok   confirm true
+  ok   K 4 refused [true,true]
+      "4 SHELF-1QIK62 cannot leave SHOP-1QIK61: 5 can be used there, and 2 are reserved for SO-000219."
+  ok   K 3 true
+  ok   K [2,[3,3,3],3]
+  ok   confirm true
+  ok   5 true
+  ok   L1 [[4,4],[4,4],"partly","confirmed"]
+  ok   L1 cancel refused [true]
+      "SO-000220 is not cancelled, because 5 STOOL-1QIK65 of line 1 have been delivered. Close it instead."
+  ok   close true
+  ok   L2 closed [[0,0],[0,0],"partly","closed"]
+  ok   reopen true
+  ok   L2 reopened [[4,0],[4,0],"partly","draft"]
+  ok   L2 delivery for it refused [true]
+      "Line 1: SO-000220 is being changed. DL-000137 can be posted once the order is confirmed again."
+  ok   zero true
+  ok   confirm true
+  ok   L3 [[[4,4],[0,0],"partly","confirmed"],[0],2]
+  ok   copy true
+   the copy: {"status":"draft","rev":"0.000000000000000000000000000000","date":"2026-12-25T00:00:00.000Z","first":null} [{"q":9,"p":12.5,"promised_on":null,"o":0,"d":0,"confirmed":false}]
+  ok   L4 [1,9,12.5,null,"draft","2026-12-25"]
+  ok   L5 post true
+  ok   L5 "all"
+  ok   H5 [[23.25,25],23.25]
+  ok   B job 1 [11,8,4,0]
+  ok   A after the job [[72],52]
+  ok   E6 [12,5,3,11,11,"partly",30,5]
+  ok   A deliver 2 true
+  ok   A draft 2 [[3,"XBX"],[2.25,"XRO"]]
+  ok   deliver true
+  ok   deliver Y true
+  ok   H6 [[23.25,"KGM"]]
+  ok   A post 2 true
+  ok   A end [[168,0,0],[106.68,0,0],52,0,"all"]
+  ok   post true
+  ok   E7 Deliver wrote [11]
+  ok   E7 [21,5,3,2,2,"partly",21,5]
+  ok   E8 reversing the return refused [true]
+      "Line 1: without this return SO-000201 would have 21 CHAIR-1QIK5I, and it may have at most 20. Reverse the document that brought the replacement first. If there is none, the order asks for less now and has to be changed."
+  ok   deliver true
+  ok   post true
+  ok   E9 [23,5,3,0,0,"all",19,5]
+  ok   close true
+  ok   return true
+  ok     line true
+  ok   E10 replacement on a closed order refused [true]
+      "Line 1: SO-000201 is closed, so nothing is sent for it any more. Reopen and confirm it, or return CHAIR-1QIK5I without a replacement."
+  ok   E11 without true
+  ok   E11 [23,6,3,0,0,"all",19,6]
+  ok   B job 2 [11,9,9,0]
+  ok   close true
+  ok   B closed [11,0,9,9]
+  ok   confirm true
+  ok   B by hand [0]
+  ok   reserve true
+  ok   B reserve [[5],"when_confirmed",4]
+  ok   scrap true
+  ok   B after scrap [{"usable":22,"reserved":25,"free":-3},[11,0,9,-3]]
+   beyond: {"beyond":[{"item":"LAMP-1QIK59","warehouse":"MAIN-1QIK58","usable":"22","reserved":"25","orders":["SO-000189","SO-000183","SO-000224"]}]}
+  ok   B the list names S3, S1, S4 in this order true
+  ok   release true
+  ok   B released [2,"by_hand"]
+  ok   reserve true
+  ok   B reserved again [[2,5],0]
+   beyond now: {"beyond":[]}
+0 differences
+######## own-g
+EXAMPLE G
+  ok   stock true
+  ok   confirm P1 true
+  ok   14 of P1 true
+  ok   confirm the sales order true
+   checked at 19:00:03 by the server's clock
+  ok   G1 the check [55,20,true,130]
+  ok   reopen P1 true
+  ok   90 true
+   checked at 20:00:03 by the server's clock
+  ok   G2 the check [55,20,true,130]
+   Order: {"made":[{"order":"PO-000007","supplier":"MILL","lines":"1"}]}
+  ok   G3 ordered [75]
+   Order again: These drafts already ask for GLUE-JE0I @ MAIN-JE0G: PO-000005, PO-000006, PO-000007.
+Nothing was ordered.
+  ok   G3 again: no more 1
+  ok   G3 the drafts are named [true,true,true]
+  ok   20 delivered true
+   checked at 21:00:03 by the server's clock
+  ok   G4 the check [35,20,true,130]
+  ok   confirm P1 true
+   checked at 22:00:03 by the server's clock
+  ok   G5 the check [35,70,false,null]
+   Order when not low: Not low, so there is nothing to order: GLUE-JE0I @ MAIN-JE0G.
+Nothing was ordered.
+  ok   G5 nothing 1
+   Stock by Warehouse: {"stock":[{"warehouse":"MAIN-CG6C","on_hand":0,"waiting":0,"held":0,"usable":0,"reserved":0,"free":0,"on_order":0,"projected":0},{"warehouse":"MAIN-CG6I","on_hand":0,"waiting":0,"held":0,"usable":0,"reserved":0,"free":0,"on_order":0,"projected":0},{"warehouse":"MAIN-CG6O","on_hand":0,"waiting":0,"held":0,"usable":0,"reserved":0,"free":0,"on_order":0,"projected":0},{"warehouse":"MAIN-CG6U","on_hand":0,"waiting":0,"held":0,"usable":0,"reserved":0,"free":0,"on_order":0,"projected":0},{"warehouse":"MAIN-JE0G","on_hand":43,"waiting":0,"held":0,"usable":35,"reserved":35,"free":0,"on_order":86,"projected":70},{"warehouse":"SHOP-CG6C","on_hand":0,"waiting":0,"held":0,"usable":0,"reserved":0,"free":0,"on_order":0,"projected":0},{"warehouse":"SHOP-CG6I","on_hand":0,"waiting":0,"held":0,"usable":0,"reserved":0,"free":0,"on_order":0,"projected":0},{"warehouse":"SHOP-CG6O","on_hand":0,"waiting":0,"he
+0 differences

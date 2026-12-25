@@ -63,8 +63,18 @@ a file in its layout or a connection to it (product owner's decision, 2026-12-24
 8. **Heavy work is a job, in pages.** Hooks and actions are short. Requirements planning, recosting and the like run as a `job` body
    with its own `timeoutMs` and `memoryMb` (at most 256). A job runs inside the server process and freezes it while it computes, so it
    works in short slices and can resume. Packaged jobs run only where `OS_AUTOMATION_SCHEDULED_WORK_ENABLED=true`: the deployment
-   files set it.
-9. **Hook and action bodies run in a sandbox with no module scope.** Declare every constant and helper inside the body.
+   files set it. A function (rule 9) has 32 MB, so a job that needs more stays a source text until a `handler` can have a `memoryMb`:
+   PLATFORM-GAP objectstack-ai/objectstack#45611.
+9. **Business logic is TypeScript functions in `src/logic/`.** A hook, an action or a job names one as its `handler`, beside its
+   `capabilities` and `timeoutMs`, and the build makes one script of that function and everything it imports: see
+   `src/actions/start-maintenance.action.ts` and `src/logic/maintenance/start.ts`. What several need is one exported function that all of
+   them import. The script runs in a sandbox, so a file in `src/logic/` imports only other files there, files of constants, and types.
+   ⛔ No package and nothing of Node. `pnpm types` writes the types of our objects to `src/types/`, which git does not keep. With them a
+   wrong field name is a type error; `pnpm typecheck` and `pnpm build` write them first.
+   Bodies that are still source texts are converted one area after the other (#338). A body that is still a text runs in a sandbox with no
+   module scope: declare every constant and helper inside it. ⛔ Never write a new one, except for a job that needs more memory (rule 8) and
+   for what only a test has (`test/kit/README.md`). Until the last is done, a few shared functions are there as a text too, and
+   `test/shared-code.test.ts` holds each pair together.
 10. **The default record page and form first.** An authored one states in the file which business need the default cannot meet.
 11. **Every change ships complete**: English labels and help text with their Simplified Chinese (see *Language*), permissions, a
     phone-usable screen, demo data, and the user docs it affects, in the same PR.
@@ -114,9 +124,9 @@ pnpm test:browser    # walks through screens, on the running app and PostgreSQL;
    works out by hand at least five new examples with numbers no existing example uses, and runs them. They join `examples.md` afterwards.
 7. **Release** when the acceptance record is complete and lists nothing as failed, Fable has reviewed it against the agreed design,
    and everything it lists as not verified is something that design does not promise. The release PR is merged after the record, and
-   its commit gets the tag and the page under Releases by itself (`.github/workflows/release.yml`). A version for customers to work with
-   is built on an official version of the platform. A **preview** (`0.3.0-preview.1`) may be built on the platform's `next` and may hold
-   what is merged and not yet accepted: every check is green on it, and its page says both and names what is not accepted.
+   its commit gets the tag and the page under Releases by itself (`.github/workflows/release.yml`). Every version is built on an
+   official version of the platform. `main` may run on the platform's `next` in between: what has to pass there is in the
+   [roadmap](docs/ROADMAP.md).
    The title of a release PR starts with `chore: release `, and so does its first commit: GitHub names a squashed commit after the only
    commit of its own that a PR has. By that `ci.yml` knows the commit, and gives it a run of its own: of other merges, only the newest
    is sure to get one.
@@ -169,10 +179,11 @@ in the PR.
 The product is written in English, and its screens are kept in Simplified Chinese beside it (product owner's request, 2026-12-24:
 「是否可以同步做中文国际化了。」). A card that adds a label, a message or a refusal adds its Chinese in the same PR: in
 `src/translations/zh-Hans/` with the terms of `words.ts` there, or, for a text written in a page, beside its English. `pnpm i18n:check`
-fails for a missing label and `pnpm typecheck` for a missing refusal; nothing checks a page text. The README and the demo data are in
-English only for now.
+fails for a missing label and `pnpm typecheck` for a missing refusal; nothing checks a page text. The README itself and the demo
+data are in English only for now.
 
-The manual gets its Chinese page by page. `src/docs/<page>.zh-Hans.md` stands beside `<page>.md` with the same front matter keys and
-sections, and names every button as the Chinese screen does. ⛔ A PR that changes an English page that has a Chinese one changes both,
-and one that gives a page its Chinese also updates the links to its headings in the other Chinese pages. Nothing checks this. A page
-without a Chinese one stays English, and nobody waits for it.
+The manual and the documentation on the website are in both languages. `src/docs/<page>.zh-Hans.md` stands beside `<page>.md` with the
+same front matter keys and sections, names every button as the Chinese screen does and takes its terms from `words.ts`. ⛔ A PR that adds
+an English page adds its Chinese one, and a PR that changes one changes both. The same holds for `apps/site/content`, and for the sections
+of the README that the website shows: their Chinese is in `apps/site/content/readme`. CI holds this (`scripts/check-chinese-pages.sh`).
+A change that the Chinese does not need is named in a commit message: `Chinese-Unchanged: <Chinese page> (<why>)`.

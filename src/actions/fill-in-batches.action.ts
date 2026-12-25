@@ -84,21 +84,22 @@ return await ctx.api.transaction(async () => {
   const without = lines.filter((line) => !line.batch && items.get(line.item).batch_tracked);
   ${refuseWithout}
 
-  // What is free: on hand now, less what the lines of this movement that name a batch take.
+  // What is free: usable here now (rule 204 of docs/stages/06-quality/design.md), less what the lines of this movement that name a batch take.
   const balances = (await recordsOf('erp_stock_balance', 'item', without.map((line) => line.item), { warehouse, on_hand: { $gt: 0 } }))
     .filter((balance) => balance.batch);
-  const free = new Map(balances.map((balance) => [placeOf(balance.item, balance.batch), whole(balance.on_hand)]));
+  const free = new Map(balances.map((balance) => [placeOf(balance.item, balance.batch), whole(balance.on_hand) - whole(balance.waiting || 0) - whole(balance.held || 0)]));
   for (const line of lines) {
     const place = placeOf(line.item, line.batch);
-    if (free.has(place)) free.set(place, free.get(place) - baseOf(line));
+    // A line that names a hold takes what is held.
+    if (free.has(place) && !line.hold) free.set(place, free.get(place) - baseOf(line));
   }
 
   // In which order it is taken: earliest expiry, earliest day on which any came in, batch number. A
-  // draft may be dated back, and a batch has to be good on its day and today.
+  // draft may be dated back, and a batch has to be good on its day and today. Nothing is taken of a blocked one (rule 215).
   const [date, today] = [movement.${date}, movement.today].map((day) => String(day).slice(0, 10));
   const batches = (await recordsOf('erp_batch', 'id', balances.map((balance) => balance.batch)))
     .map((batch) => ({ ...batch, last_day: batch.expires_on ? String(batch.expires_on).slice(0, 10) : '9999-12-31' }))
-    .filter((batch) => batch.last_day >= date && batch.last_day >= today);
+    .filter((batch) => !batch.blocked_since && batch.last_day >= date && batch.last_day >= today);
   const cameIn = new Map();
   for (const some of inChunks(batches, 100)) {
     const rows = await ctx.api.object('erp_stock_ledger').aggregate({

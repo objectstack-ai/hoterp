@@ -1,3 +1,4 @@
+import { F } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 import { lineValidations, movedLine, movedLineGroups } from './order-lines.js';
 
@@ -9,9 +10,11 @@ export const DeliveryLine = ObjectSchema.create({
   icon: 'list',
   sharingModel: 'controlled_by_parent',
   ownership: 'none',
+  nameField: 'name',
   highlightFields: ['line_number', 'item', 'batch', 'quantity', 'unit', 'order_line'],
   fieldGroups: movedLineGroups('delivery'),
   fields: {
+    name: { type: 'formula', label: 'Name', returnType: 'text', expression: F`record.delivery.delivery_number + ' · ' + string(record.line_number)` },
     delivery: {
       type: 'master_detail',
       label: 'Delivery',
@@ -22,7 +25,7 @@ export const DeliveryLine = ObjectSchema.create({
       // `autofill: false`: only the unit comes from the order line, as the field declares it. The grid would copy the quantity too, and what has
       // come or gone out is typed.
     },
-    ...movedLine('erp_sales_order_line', 'erp_delivery_line'),
+    ...movedLine('erp_sales_order_line', 'erp_delivery_line', { field: 'customer', from: 'delivery.customer' }),
   },
   validations: lineValidations,
   // By order line: the sums of what is in force, and what drafts already hold. By returned line: what other returns brought.

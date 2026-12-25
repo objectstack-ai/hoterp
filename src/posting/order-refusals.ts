@@ -183,7 +183,7 @@ export const ORDER_REFUSALS = {
     status: 409,
     params: ['line'],
     reasons: {
-      link: { message: 'Line {{line}}: the sales order line it was for has been deleted. Choose another one, or leave it empty.' },
+      link: { message: 'Line {{line}}: the sales order line or the material it was for has been deleted. Choose another one, or leave it empty.' },
     },
   },
   BARCODE_NOT_ORDERED: {
@@ -365,6 +365,7 @@ export const ORDER_REFUSALS = {
     params: ['items', 'drafts', 'supplier'],
     reasons: {
       // All that was found, each once: refuseAll('NOTHING_TO_ORDER', found, {}, null). items: 'DESK @ MAIN, OIL @ SHOP'
+      planned: { message: 'Planned by need, so the plan says what to order: {{items}}. See Suggestions to Order.' },
       not_low: { message: 'Not low, so there is nothing to order: {{items}}.' },
       drafts: { message: 'These drafts already ask for {{items}}: {{drafts}}.' },
       // On lines of requests. items: 'RQ-000012 · 1 DESK, RQ-000012 · 3'

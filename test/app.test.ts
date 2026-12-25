@@ -47,6 +47,11 @@ it('a quantity is shown without zeros at its end', () => {
   expect(quantities.filter(([, scale]) => scale !== undefined)).toEqual([]);
 });
 
+// Without one the page of a record is titled with a piece of its id.
+it('every record has a name', () => {
+  expect(config.objects!.filter(({ nameField }) => !nameField).map(({ name }) => name)).toEqual([]);
+});
+
 // The platform sorts a link by the id of its record, which nobody can follow. Such a list stores what it is sorted by, as `item_code`.
 describe('the order of the lists', () => {
   const fieldsOf = new Map(config.objects!.map((object) => [object.name, object.fields as Record<string, { type: string }>]));

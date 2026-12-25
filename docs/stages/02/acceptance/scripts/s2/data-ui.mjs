@@ -1,0 +1,4 @@
+// what the walk on the screen needs: goods with 3 decimals, a customer, a supplier, a warehouse
+import {U,D,item,unit,rec,batch,s} from './ex.mjs'; const t=process.argv[2]||'T'; const kid=(await s.sql("select id from sys_user where email='martin.voss@example.com'"))[0].id;
+const w=(await U.keep.create('erp_warehouse',{code:'HALL-'+t,name:'Hall '+t,keeper:kid})).id; const its=[]; for(const n of ['FLOUR','SUGAR','SALT','RICE']){const i=await U.keep.create('erp_item',{code:n+'-'+t,name:n[0]+n.slice(1).toLowerCase()+' '+t,base_unit:'KGM',decimals:3}); its.push(i.id);} const c=(await U.keep.create('erp_customer',{code:'NORTH-'+t,name:'North '+t,currency:'USD',billing_address:{street:'1 Mill Road',city:'Leeds'}})).id, v=(await U.keep.create('erp_supplier',{code:'MILLER-'+t,name:'Miller '+t,currency:'USD'})).id;
+const r=await rec(U.clerk,w,D(-2),its.map(i=>[{id:i},5000])); console.log(r.ok,r.message??'',{w,c,v,its}); process.exit(0);

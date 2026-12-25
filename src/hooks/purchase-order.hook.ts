@@ -1,8 +1,7 @@
-import { P } from '@objectstack/spec';
 import { defineHook } from '@objectstack/spec/data';
 import { taxOnOrder } from '../money/tax-on-orders.js';
 import { keptOnOrder } from '../posting/confirmed-before.js';
-import { draftOnly, PURCHASE_ORDER } from '../posting/drafts.js';
+import { draftOnly, orderWrittenByHand, PURCHASE_ORDER } from '../posting/drafts.js';
 import { partyOnOrder } from '../posting/parties.js';
 import { refusals } from '../posting/refusals.js';
 
@@ -17,9 +16,7 @@ export const KeepPurchaseOrderWithDraft = defineHook({
   label: 'A purchase order changes only while it is a draft',
   object: 'erp_purchase_order',
   events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
-  // What a saved line writes to its order needs none of this, and every start costs a sandbox of 20 ms. A person cannot pass it by: both
-  // fields are read-only, and the platform takes them out of what a person writes before it evaluates the condition.
-  condition: P`previous == null || (record.total == previous.total && record.last_line_number == previous.last_line_number)`,
+  condition: orderWrittenByHand,
   refusals: refusals('ORDER_JUST_CHANGED', 'ORDER_WAS_CONFIRMED', 'ORDER_KEEPS_PARTY', 'CURRENCY_MISSING'),
   runAs: 'system', // the status is read-only for a person
   body: {

@@ -87,6 +87,14 @@ describe('The delivery address of a sales order', () => {
     expect((await order({ customer: id })).delivery_address).toBe('BILL Ltd\n5 Hill Street\nLyon\nFrance');
   });
 
+  it('is filled by a save that changes nothing else, once the customer has one', async () => {
+    const late = await customer('LATE', {});
+    const { id, delivery_address } = await order({ customer: late });
+    expect(delivery_address ?? null).toBeNull();
+    expect(await room.call('masterData', 'PATCH', `/data/erp_customer/${late}`, { delivery_address: { street: '9 New Street', city: 'Lyon' } })).toMatchObject({ ok: true });
+    expect(await change(id, { customer: late, delivery_address: null, note: null })).toMatchObject({ delivery_address: 'LATE Ltd\n9 New Street\nLyon' });
+  });
+
   it('is that of Deliver To, and is filled again when Deliver To or the customer changes', async () => {
     const east = await customer('EAST', { delivery_address: MILL_ROAD, contact_person: 'Ada King', phone: '+15550100' });
     const shop = await addressOf('EAST', 'Shop', { contact_person: 'Bo' });

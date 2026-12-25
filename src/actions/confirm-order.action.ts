@@ -6,6 +6,7 @@ import { TAX_ON_ORDERS, taxAtConfirm } from '../money/tax-on-orders.js';
 import { ADDRESS_LINES } from '../posting/addresses.js';
 import { PURCHASE_ORDER, SALES_ORDER } from '../posting/drafts.js';
 import { ORDER_BUTTON_REFUSALS, orderButtonBody, type OrderSide } from '../posting/order-buttons.js';
+import { SEARCH_TEXT } from '../posting/order-line-pickers.js';
 import { PRICING } from '../posting/pricing.js';
 import { ORDER_LINE_QUANTITY } from '../posting/quantities.js';
 import { refusals } from '../posting/refusals.js';
@@ -36,7 +37,7 @@ const confirm = (side: OrderSide, capability: string, press: string) => {
       'LINE_WAREHOUSE_INACTIVE', 'LINE_WAREHOUSE_MISSING', 'SERVICE_HAS_WAREHOUSE', 'FOR_ANOTHER_ITEM', 'BEFORE_ORDER_DATE', 'LESS_THAN_DELIVERED',
       'EXCHANGE_RATE_MISSING', ...(sales ? (['PRICE_MISSING', 'CREDIT_NOT_ENOUGH'] as const) : (['ORDER_LINE_GONE', 'ANOTHER_ITEM_REQUESTED', 'REQUEST_NOT_OPEN'] as const)),
     ),
-    body: orderButtonBody(side, `${ORDER_LINE_QUANTITY}${PRICING}${TAX_ON_ORDERS}${sales ? '' : SUPPLIER_CODES + ADDRESS_LINES + REFUSE_REQUEST}
+    body: orderButtonBody(side, `${ORDER_LINE_QUANTITY}${PRICING}${SEARCH_TEXT}${TAX_ON_ORDERS}${sales ? '' : SUPPLIER_CODES + ADDRESS_LINES + REFUSE_REQUEST}
 const CAPABILITY = '${capability}';
 const dayOnly = (date) => String(date).slice(0, 10);
 
@@ -63,7 +64,9 @@ const read = async (id${sales ? '' : ', requested'}) => {
   for (const some of inChunks([...new Set(lines.filter((line) => line.unit !== line.base_unit).map((line) => line.item))], 100))
     for (const unit of await ctx.api.object('erp_item_unit').find({ where: { item: { $in: some } }, limit: 5000 })) units.set(unit.item + '|' + unit.unit, unit);${
     sales ? '' : `
-  const named = await byId('erp_sales_order_line', lines.map((line) => line.sales_order_line));
+  const named = new Map([
+    ...(await byId('erp_sales_order_line', lines.map((line) => line.sales_order_line))), ...(await byId('erp_work_order_material', lines.map((line) => line.work_order_material))),
+  ]);
   const codes = await supplierCodes(order.supplier, lines.map((line) => line.item));`
   }
   const confirmed = [];
@@ -79,7 +82,8 @@ const read = async (id${sales ? '' : ', requested'}) => {
       if (line[field] && dayOnly(line[field]) < order_date)
         throw { code: 'BEFORE_ORDER_DATE', ...(reason ? { reason } : {}), params: { ...params, date: dayOnly(line[field]), order_date } };${
           sales ? '' : `
-    if (line.sales_order_line) await refuseOtherItem(params, item, named.get(line.sales_order_line));
+    const isFor = line.sales_order_line || line.work_order_material;
+    if (isFor) await refuseOtherItem(params, item, named.get(isFor));
     // Without the request line that somebody has just deleted: the platform empties the link.
     const asked = requested.lines.get(line.purchase_request_line);
     if (asked) {
@@ -108,6 +112,7 @@ const read = async (id${sales ? '' : ', requested'}) => {
     next.reserved_quantity = Math.min(line.reserved_quantity, open_quantity);` : `
     next.supplier_code = codes.get(line.item) ?? null;`
     }
+    Object.assign(next, { search_text: searchTextOf(document, item), reopened: false });
     confirmed.push({ line, next });
   }${
     sales ? `
@@ -123,11 +128,12 @@ const read = async (id${sales ? '' : ', requested'}) => {
       .map((warehouse) => [warehouses.get(warehouse).name, ...addressLines(warehouses.get(warehouse).address)].join(', ').replace(/\\s*\\n\\s*/g, ', ')).join('\\n') || null`} };
 };
 ${
-  sales ? '' : `/** Rule 29: a line that is for a sales order line has its item. */
+  sales ? '' : `/** Rules 29 and 126: a line that is for a sales order line, or for a material of a work order, has its item. */
 const refuseOtherItem = async (params, item, named) => {
   if (!named) throw { code: 'ORDER_LINE_GONE', reason: 'link', params: { line: params.line } };
   if (named.item === item.id) return;
-  const order = (await byId('erp_sales_order', [named.sales_order])).get(named.sales_order);
+  const of = named.sales_order ? 'sales_order' : 'work_order';
+  const order = (await byId('erp_' + of, [named[of]])).get(named[of]);
   const other = (await byId('erp_item', [named.item])).get(named.item);
   throw { code: 'FOR_ANOTHER_ITEM', params: {
     ...params, order: order.order_number, order_line: String(named.line_number), other_item: other.code,

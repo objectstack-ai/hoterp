@@ -163,6 +163,9 @@ expect(writtenIntoClosed(before, books, closedThrough)).toEqual([]);  // `closed
   items and amount.
 - `price`, `discount` and `taxRate` of a sales line that has an order are the order's and cannot be given. Elsewhere, leave them out to
   have them proposed, or to keep what the line has. `amount` is typed over, except for a credit without a quantity, which is *price only*.
+- **An order line counts as it was last confirmed:** quantity, unit, price, discount and tax rate, for *Bill*, Post, every figure of what
+  is to bill and the deposit that is asked for. `order(id)` shows the line as it stands, with what was typed on a reopened order since. The story reopens an order, changes
+  it, closes it and bills it, so that the two differ.
 - To pass on a draft as it is, use `savedAgain(model, id)`. A line keeps its number, and saving takes *Accept difference* away.
 - `showBill` of a reversal has the opposite amounts and base quantities. A credit has positive ones.
 - `today` counts: Undo, a write-off of ticked items and a document without a date are dated by the clock of the model.
@@ -268,6 +271,10 @@ expect(brokenInPlan(books, plan)).toEqual([]);            // it can be given the
 
 - `randomBooks({ seed, today, circles })` makes books of eight items on two levels in four warehouses, with drafts, requests, links,
   reservations, minimums, missing and past dates. Create the same records in the app, run the job and compare.
+- With `rework` one or two work orders make an item out of itself, beside purchase orders for all of it, for a part or for none. About one
+  in eight of these books has something in `stuck`.
+- With `places` two to five work orders do so from any warehouse into any other, and SHOP and YARD are planned by themselves, so that some
+  could come to wait for others over several places (rule 257). Without it the books of a seed are the same as before.
 - With `circles` the mark *for the minimum only* can depend on the order in which items are planned: leave it out of a comparison there.
 - `PlanBooks` takes quantities in base units, as rules 254 and 255 say them for each state: *open* on a live order, the base quantity on
   one that was never confirmed. Requests, links and reservations of materials are plain fields there, so a test can fill them in
@@ -275,9 +282,11 @@ expect(brokenInPlan(books, plan)).toEqual([]);            // it can be given the
 - `accepted(books, suggestion, days)` gives the books after a suggestion was accepted: rule 265 is `workOut` before and after.
 - A suggestion is known by item, place, kind, quantity and days. `for` names all its needs, the app shows five. `waitsFor` lists the first
   five items it waits for, by code; `lateBy` is then `null`. `openedByMinimum` is the field *opened by the minimum*.
-- `stuck` names the work orders that wait for their own product, which the page shows with it under *could not be planned*.
-- `restsOn` of a message is what its *seen* holds for: the day and the date that would do as the documents have them, because a day that
-  has passed counts as today and so changes every night. `null` stands for a document without a date.
+- `stuck` names the work orders that wait for their own product, which the page shows with it under *could not be planned*. Of a ring of
+  work orders it names those that make its first item by code; `order` is `null` when only a suggestion makes that.
+- `would` and `day` of a message are the days of the documents, also when they have passed; `would` of *still a draft* counts back from
+  there. `restsOn` is what its *seen* holds for: the same two, but `null` for a day that is only counted from today.
+- `cover` counts the suggestions for the item. Without them it is `cover` less their quantities.
 - `model.planning.run()` presses *Calculate* and does the job. `begin`, `readAndCalculate`, `take` and `write` are its steps, for what
   happens beside them, and `fail` ends one with an error; `accept('order' | 'request' | 'make', ids, as)` names what it left alone and why.
 - `saveRequest`, `submitRequest`, `closeRequest`, `ordersFrom` and `madeFor` are only as much of requests and links as the plan reads. What a work

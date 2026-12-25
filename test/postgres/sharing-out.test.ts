@@ -49,7 +49,7 @@ describe('Sharing out what has become free with several people at once', () => {
       expect(await room.line('sales', order.line)).toMatchObject({ delivered: 4, open: 6, reserved: 6 });
       expect(await room.free(desk)).toBe(4);
     }
-  }, 120_000);
+  });
 
   it('beside Confirm of another order it gives what has come in to one of the two', async () => {
     for (let round = 0; round < 8; round++) {
@@ -65,7 +65,7 @@ describe('Sharing out what has become free with several people at once', () => {
       expect(outcomes(answers)).toEqual({ ok: 5 });
       for (const item of goods) expect(await room.free(item), `${item}, round ${round}`).toBe(0);
     }
-  }, 180_000);
+  });
 
   it('two servers that share out at the same moment give what is free once, and to whose turn it is', async () => {
     for (let round = 0; round < 4; round++) {
@@ -76,7 +76,7 @@ describe('Sharing out what has become free with several people at once', () => {
       expect(outcomes(runs)).toEqual({ ok: 4 });
       for (const { days, line } of orders) expect((await room.line('sales', line)).reserved).toBe({ 1: 5, 2: 2, 3: 0 }[days]);
     }
-  }, 120_000);
+  });
 
   it('beside Confirm, deliveries, issues and a second job it never reserves more than is free', async () => {
     const [desk, lamp, glue] = [await newItem(), await newItem(), await newItem({ batch_tracked: true })];
@@ -116,7 +116,7 @@ describe('Sharing out what has become free with several people at once', () => {
     // Once nobody else is at work, a run leaves nothing free as long as somebody waits.
     expect(await room.shareOut()).toMatchObject({ ok: true });
     for (const item of goods) expect(await freeNow(item)).toBe(0);
-  }, 180_000);
+  });
 
   /** What is free as one statement sees it, with all that was posted at that moment. No batch here has expired. */
   const freeNow = async (item: string) => {

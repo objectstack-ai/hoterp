@@ -13,7 +13,10 @@ pnpm test:browser      # test/browser: walks through screens
 ```
 
 Each test file starts an app of its own on a new database. Both are removed at the end, also when the run is interrupted.
-CI deals the files out to several machines (`--shard`, `.github/workflows/ci.yml`), so ⛔ no file may count on another one.
+CI deals the files out to several machines (`parts.ts`, `.github/workflows/ci.yml`), so ⛔ no file may count on another one. The browser tests go by their size, the others by how
+long each file took in CI: `seconds.json`. When one part takes much longer than the rest, `node scripts/measure-tests.mjs <run> <run> <run>` measures it again from finished runs. A file
+that takes more than five minutes is better split: no part is shorter than its longest file.
+How long something may take is the design's number, given to `onThisMachine` (`in-time.ts`): the machines of CI differ by half. ⛔ Do not raise the number itself for a slow one.
 
 ```ts
 const app = await startApp('objectstack.config.ts');          // build, start, register the administrator

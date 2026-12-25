@@ -84,7 +84,7 @@ export const ORDER_REFUSALS = {
   ORDER_LINE_MISSING: { message: '第 {{line}} 行：请选择订单行，或扫描条码。' },
   ORDER_LINE_GONE: {
     message: '第 {{line}} 行：它对应的订单行已被删除。请选择另一个订单行，或删除这一行。',
-    reasons: { link: { message: '第 {{line}} 行：它对应的销售订单行已被删除。请选择另一个，或留空。' } },
+    reasons: { link: { message: '第 {{line}} 行：它对应的销售订单行或工单用料已被删除。请选择另一个，或留空。' } },
   },
   BARCODE_OF_ANOTHER_UNIT: {
     message:
@@ -190,6 +190,7 @@ export const ORDER_REFUSALS = {
   NOTHING_TO_ORDER: {
     message: '没有生成订单。',
     reasons: {
+      planned: { message: '以下物料按需求计划，订购数量由计划给出：{{items}}。请查看“采购建议”。' },
       not_low: { message: '以下物料库存不低，不需要订购：{{items}}。' },
       drafts: { message: '以下草稿中已经有 {{items}}：{{drafts}}。' },
       not_open: { message: '已经没有未订数量：{{items}}。' },

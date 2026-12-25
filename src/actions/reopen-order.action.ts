@@ -6,7 +6,8 @@ import { refusals } from '../posting/refusals.js';
 
 /**
  * Rule 30: the order keeps its number, its quantities and its reservations, and nothing moves for it until it is confirmed again. A closed order is
- * live again from then on, so what was given up is open again. What Close released stays free until the next Confirm.
+ * live again from then on, so what was given up is open again. What Close released stays free until the next Confirm. Its lines say that it is reopened,
+ * so that nobody picks them for a delivery or a receipt until then.
  */
 const reopen = (side: OrderSide, capability: string) => ({
   refusals: refusals(...ORDER_BUTTON_REFUSALS),
@@ -14,11 +15,15 @@ const reopen = (side: OrderSide, capability: string) => ({
 const id = pressedOn('${capability}');
 return ctx.api.transaction(async () => {
   const order = await takeOwn(id, [['confirmed', 'draft'], ['closed', 'draft']], 'reopen');
-  if (order.was !== 'closed') return;
-  ${countingRequests(side, `for (const line of await Line.find({ where: { ${side.field}: id, confirmed: true }, limit: 1000 })) {
-    const open = openOn(line, order);
-    if (open) await Line.update({ id: line.id, ...toBillOn({ ...line, open_quantity: fromWhole(open) }), open_quantity: fromWhole(open) });
-  }`)}
+  // One by one and by their numbers, as Confirm writes them.
+  const writeLines = async () => {
+    for (const line of await Line.find({ where: { ${side.field}: id, confirmed: true }, orderBy: [{ field: 'line_number', order: 'asc' }], limit: 1000 })) {
+      const open = order.was === 'closed' && openOn(line, order);
+      await Line.update({ id: line.id, reopened: true, ...(open ? { ...toBillOn({ ...line, open_quantity: fromWhole(open) }), open_quantity: fromWhole(open) } : {}) });
+    }
+  };
+  if (order.was !== 'closed') return writeLines();
+  ${countingRequests(side, 'await writeLines();')}
 }, { require: true });
 `),
 });

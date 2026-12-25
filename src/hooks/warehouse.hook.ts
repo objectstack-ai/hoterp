@@ -1,5 +1,6 @@
 import { P } from '@objectstack/spec';
 import { defineHook } from '@objectstack/spec/data';
+import { RESULTS_OF_RUN } from '../objects/planning-fields.js';
 import { DELETE_EACH } from '../posting/delete-each.js';
 import { QUANTITIES } from '../posting/quantities.js';
 import { refusals } from '../posting/refusals.js';
@@ -53,7 +54,7 @@ export const KeepWarehouseWithStock = defineHook({
  */
 export const DeleteUnusedWarehouse = defineHook({
   name: 'erp_unused_warehouse',
-  label: 'An unused warehouse goes with its reorder levels',
+  label: 'An unused warehouse goes with its reorder levels and its part of the plan',
   object: 'erp_warehouse',
   events: ['beforeDelete'],
   runAs: 'system', // who keeps the warehouses may not delete a reorder level
@@ -62,6 +63,7 @@ export const DeleteUnusedWarehouse = defineHook({
     source: `${DELETE_EACH}
       const warehouse = ctx.previous.id;
       await ctx.api.object('erp_reorder_level').delete({ multi: true, where: { warehouse } });
+      for (const result of ${JSON.stringify(RESULTS_OF_RUN)}) await ctx.api.object(result).delete({ multi: true, where: { warehouse } });
       if (await ctx.api.object('erp_stock_ledger').findOne({ where: { warehouse }, fields: ['id'] })) return;
       await deleteEach(ctx.api.object('erp_stock_balance'), { warehouse, on_hand: 0 });
     `,

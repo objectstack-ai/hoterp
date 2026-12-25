@@ -1,7 +1,7 @@
 ---
 title: Suppliers' Bills
 description: Entering the paper of a supplier, comparing it with what was ordered and received, and paying it.
-order: 5
+order: 6
 ---
 
 # Suppliers' Bills

@@ -1,3 +1,4 @@
+import { F } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 import { goodsQuantity } from './quality-fields.js';
 
@@ -12,9 +13,11 @@ export const HoldDecision = ObjectSchema.create({
   sharingModel: 'public_read',
   ownership: 'none',
   enable: { activities: false, feeds: false },
-  nameField: 'decision',
+  nameField: 'name',
   highlightFields: ['hold', 'decided_on', 'decision', 'quantity', 'decided_by', 'document_number', 'taken_back'],
   fields: {
+    // A phone writes the title of a card as it is stored, so the decision itself is no name. Nor does the name read the held goods: under them, the phone would take the first column in its place.
+    name: { type: 'formula', label: 'Name', returnType: 'text', expression: F`record.decided_by.name` },
     hold: {
       type: 'lookup',
       label: 'Held Goods',
@@ -38,7 +41,7 @@ export const HoldDecision = ObjectSchema.create({
     },
     quantity: { ...goodsQuantity('Quantity'), required: true, readonly: undefined },
     unit: { type: 'text', label: 'Unit', required: true, hidden: true },
-    note: { type: 'textarea', label: 'Note', maxLength: 5000 },
+    note: { type: 'textarea', label: 'Note', maxLength: 2000 },
     decided_by: { type: 'user', label: 'Decided By', reference: 'sys_user', required: true },
     // What it made: a posted issue, a return or an issue of materials, or the inspection. The document is an object and a record, as in the ledger.
     document_object: { type: 'text', label: 'Document Object', hidden: true, maxLength: 100 },

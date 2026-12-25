@@ -4,4 +4,6 @@ export { CheckReorderLevels } from './check-reorder-levels.job.js';
 export { ShareOutFreeStock } from './share-out-free-stock.job.js';
 export { CheckMaintenance } from './check-maintenance.job.js';
 export { FillInToBill } from './fill-in-to-bill.job.js';
+export { AskForNightlyPlan } from './ask-for-nightly-plan.job.js';
+export { WorkPlanningRun } from './work-planning-run.job.js';
 export { WorkOutCosts, WorkOutCostsAgain } from './work-out-costs.job.js';

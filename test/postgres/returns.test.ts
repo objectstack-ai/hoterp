@@ -113,7 +113,7 @@ describe('Returns with several people at once', () => {
       for (const { lines: ids } of orders) for (const id of ids) expect(await room.line('sales', id)).toMatchObject({ delivered: 10, returned: 2, to_replace: 1 });
     }
     expect(room.app.serverLog()).not.toMatch(/deadlock/i);
-  }, 180_000);
+  });
 
   it('one return that several people post and reverse is posted once and reversed once', async () => {
     const desk = await newItem(10);
