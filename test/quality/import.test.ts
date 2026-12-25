@@ -37,7 +37,7 @@ it('the templates of the manual page load as they stand, for a quality manager',
 
   // An import writes the code it finds an item by, so it takes somebody who may change the item, and its plans as well. The design gives this to a quality manager alone: when this
   // refusal is gone, the manual page can say so.
-  expect(await load('erp_item', 'erp_item_inspection_spreadsheet', items)).toEqual({ created: 0, updated: 0, refused: [[1, expect.stringContaining('not permitted to edit [code]')]] });
+  expect(await load('erp_item', 'erp_item_inspection_spreadsheet', items)).toEqual({ created: 0, updated: 0, refused: [[1, expect.stringContaining('You do not have permission to edit “Code”')]] });
   const byBoth = (csv: string) => load('erp_item', 'erp_item_inspection_spreadsheet', csv, 'masterData');
   const [{ id: user_id }] = await room.rows('sys_user', { email: 'masterdata@example.com' });
   await room.stack.seed('sys_user_permission_set', [{ user_id, permission_set: 'erp_quality_manager' }]);
