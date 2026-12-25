@@ -158,6 +158,8 @@ describe('an app that is upgraded', () => {
       await app.startAnother();
       const read = async () => (await app.database.query<Record<string, any>>(`select on_hand, waiting, held, usable_here from erp_stock_balance where id = 'old'`))[0];
       console.log('after the upgrade:', JSON.stringify(await read()));
+      // The command reads the built app, as on a server. Without one it knows no object of the app and ends with an error.
+      await promisify(execFile)('npx', ['objectstack', 'build'], { maxBuffer: 1e8 });
       const command = ['objectstack', 'migrate', 'stored-expressions', '--object', 'erp_stock_balance', '--apply', '--yes', '--json', `--database-url=${app.database.url}`];
       const { stdout } = await promisify(execFile)('npx', command, { maxBuffer: 1e8 });
       console.log('the command:', stdout.slice(-600));
