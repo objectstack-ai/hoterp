@@ -985,6 +985,8 @@ describe('running low, services and warehouses', () => {
     expect(model.orderLow(SCREW_IN_MAIN, 'P')).toEqual({ ok: true, made: [], left: [{ item: 'SCREW', warehouse: 'MAIN', why: 'no supplier' }] });
     expect(model.orderLow(SCREW_IN_MAIN, 'P', { supplier: 'MILL' })).toMatchObject({ ok: false, rule: 29 });
     expect(model.orderLow(SCREW_IN_MAIN, 'P', { supplier: 'PAINTCO' })).toEqual({ ok: true, made: ['P-1'] });
+    // Also when there is nothing left to order.
+    expect(model.orderLow(SCREW_IN_MAIN, 'Q', { supplier: 'MILL' })).toMatchObject({ ok: false, rule: 29 });
   });
 
   it('rule 47: a cancelled draft asks for nothing, and one for another warehouse neither', () => {

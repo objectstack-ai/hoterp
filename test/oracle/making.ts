@@ -980,7 +980,11 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
     const pieces = limitDecimals(given, 1, 'The pieces');
     if (pieces < 0n || pieces % stepOf(itemOf(order.product)) !== 0n || (pieces > 0n && !operation)) refuse(274, `Not pieces for an outside operation: ${given}`);
     const named = lines.map((line) => {
-      if (line.material === undefined) return { ...line, item: known(line.item, 'the item of a line') };
+      if (line.material === undefined) {
+        const item = known(line.item, 'the item of a line');
+        checkStocked(item, 110);
+        return { ...line, item };
+      }
       const { item } = known(materials.find((one) => one.line === line.material), `material ${line.material} of ${rest.order}`);
       if (line.item !== undefined && line.item !== item) refuse(110, `Material ${line.material} is ${item}, not ${line.item}`);
       return { ...line, item };
@@ -1041,7 +1045,7 @@ export function createMaking(stock: Stock['inside'], workOrderReservations = fal
     const posted: PostedIssueLine[] = [];
     for (const line of lines) {
       // Rule 117: an item that was made inactive is returned all the same.
-      if (!isStocked(line.item)) refuse(110, `${line.item} is a service`);
+      checkStocked(line.item, 110);
       // Rule 107 lets a material that was not released yet become another item while a draft names it.
       const named = order.materials.find((one) => one.line === line.material);
       if (named && named.item !== line.item) refuse(110, `Material ${named.line} is ${named.item}, not ${line.item}`);

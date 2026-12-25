@@ -266,7 +266,7 @@ workOrderReservations: true })` tells of reservations. Without that the model an
   4B, brings the counting too, once an item is planned.
 - `making.makeLow(levels, as)` and `making.makeMissing(order, as)`, on a sales order or a work order, make the drafts `<as>-1`, `<as>-2` and so on;
   `requestMissing(order, as)` takes a work order too. `left` names what a button left alone and why: *no active bill*, *planned by need* or,
-  on levels, *nothing left to make*, there with the `drafts` that ask for it already. When nothing is missing the answer is an empty `made`.
+  on levels, *nothing left to make*, there with the `drafts` that ask for it already; without `drafts` the level is not low. When nothing is missing the answer is an empty `made`.
   *Make What Is Missing* names in `drafts` those that already cover a line, and the request for a work order in `canBeMade` what it asked for
   that has an active bill.
 - `story({ …, workOrderReservations: true, makeMissing: true })` presses them. Its steps are `save level`, `make low`, `make missing`, and with
