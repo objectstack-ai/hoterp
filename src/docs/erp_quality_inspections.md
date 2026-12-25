@@ -12,8 +12,8 @@ When a receipt is posted for an item that [is to be inspected](./erp_quality_pla
 
 ## What Waits
 
-**Quality › To Inspect** lists the inspections that are not done, the oldest first. It is made for a phone. Whoever puts the goods aside
-can write on the inspection **Where They Stand**, such as *Goods In, rack 3*.
+**Quality › To Inspect** lists the inspections that are not done, the oldest first. It is made for a phone. The inspector
+can write on the inspection **Where They Stand**, such as *Goods In, rack 3*. Whoever puts the goods aside tells them.
 
 **On Hand** shows for each item and warehouse how much is **Waiting**, how much is **Held** and how much is **Usable Here**. On a phone, tap the row to see
 them.

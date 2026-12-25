@@ -25,18 +25,18 @@ Goods that somebody finds broken on the shelf start at step 3. If a whole batch 
 |---|---|---|
 | **Inspector** | what waits | **To Inspect**, which opens after sign-in and is made for a phone |
 | **Quality Manager** | plans, held goods and blocked batches | **Overview** under **Quality**, which opens after sign-in |
-| **Stock Clerk** | says where the goods stand, puts broken ones aside, and posts what goes back to the supplier | their own page, as before |
+| **Stock Clerk** | tells the inspector where the goods stand, puts broken ones aside, and posts what goes back to the supplier | their own page, as before |
 
-Whoever has a position in sales, purchasing or production too begins with the page of that position.
+Whoever has a position in production, on the shop floor, in sales, purchasing or maintenance too begins with the page of that position.
 
 Production, purchasing and sales see what waits and what is held, but change nothing. Nobody sees a price on these pages: they show none. For all
 positions see [Who May Do What](./erp_setup_roles.md).
 
 ## The Overview
 
-Four figures say where something is stuck. Press one to see what is behind it.
+Three figures and a table say where something is stuck. Press a figure to see what is behind it.
 
-| Figure | What to do |
+| On the page | What to do |
 |---|---|
 | **Inspections Open for More Than 2 Days** | Ask the inspector, or look yourself. Somebody may be waiting for these goods. |
 | **Not Decided for More Than 7 Days** | Decide. Nothing is decided by itself. |
@@ -46,7 +46,7 @@ Four figures say where something is stuck. Press one to see what is behind it.
 ## For the Clerk
 
 - **Post receipts as before.** The page of a posted receipt, return or stock movement lists its inspections and what is held of it.
-- Write **Where They Stand** on the inspection, so that the inspector finds the goods.
+- Tell the inspector where the goods stand. The inspector writes it on the inspection, under **Where They Stand**.
 - **A stock movement** that came in prints with the lines that wait: press **Print Slip**, and lay the slip on the pallet.
 - When you are refused goods, the message says how many wait or are held, and whom to ask. *Fill in Batches* leaves them out.
 - Broken goods on the shelf? Open their row in **On Hand** and press **Hold Goods**: see [Putting Goods Aside](./erp_quality_held_goods.md#putting-goods-aside).

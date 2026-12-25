@@ -11,6 +11,7 @@ let movement: string;
 let receipt: string;
 let inspection: string;
 let hold: string;
+let cancelled: string;
 /** On no page of quality and on no paper, whoever opens it. */
 const COST = 4321.99;
 
@@ -57,6 +58,11 @@ test.beforeAll(async () => {
   const received = await room.received({ with: 'BOARDMILL', lines: [{ for: order.lines[0], quantity: 10 }] });
   receipt = received.id;
   await room.finishedOf(received.lines[0], 4);
+
+  // Held for the same reason and counted nowhere, because the receipt was reversed.
+  const reversed = await room.receipt('PANEL', 20);
+  cancelled = (await room.finishedOf(reversed.lines[0], 9)).hold;
+  expect(await room.press('erp_stock_movement', 'erp_reverse_movement', reversed.id, 'manager')).toMatchObject({ ok: true });
 });
 test.afterAll(() => room?.close());
 
@@ -64,11 +70,11 @@ const open = (page: Page, who: Role, path: string) => openInItsLanguage(page, ro
 const iPhone = (({ defaultBrowserType: _, ...phone }) => phone)(devices['iPhone 13']); // a describe block cannot change the browser
 const LANGUAGES = {
   English: {
-    locale: 'en-US', inspections: /^Inspections/, holds: /^Held Goods/, waiting: 'Lines That Wait for Inspection', held: 'HELD', complaint: /Complaint HG-\d+/, sheet: /Inspection IN-\d+/, notOk: /Not OK in the End/,
+    locale: 'en-US', inspections: /^Inspections/, holds: /^Held Goods/, waiting: 'Lines That Wait for Inspection', held: 'HELD', complaint: /Complaint HG-\d+/, sheet: /Inspection IN-\d+/, notOk: /Not OK in the End/, left: /Left\s*6(?!\d)/, cancelled: /Cancelled Complaint HG-\d+/,
     supplier: /Supplier.*Item.*Unit.*Month/s, share: 'Not OK in Percent', material: 'Material', good: 'Good after All',
   },
   Chinese: {
-    locale: 'zh-CN', inspections: /^检验单/, holds: /^扣留单/, waiting: '等待检验的明细', held: '已扣留', complaint: /质量投诉 HG-\d+/, sheet: /检验单 IN-\d+/, notOk: /最终不合格数量/,
+    locale: 'zh-CN', inspections: /^检验单/, holds: /^扣留单/, waiting: '等待检验的明细', held: '已扣留', complaint: /质量投诉 HG-\d+/, sheet: /检验单 IN-\d+/, notOk: /最终不合格数量/, left: /剩余\s*6(?!\d)/, cancelled: /已取消的质量投诉 HG-\d+/,
     supplier: /供应商.*物料.*单位.*月份/s, share: '不合格率', material: '用料', good: '复判合格',
   },
 };
@@ -125,6 +131,8 @@ for (const [language, words] of Object.entries(LANGUAGES)) {
         const held = paper.getByText(words.held, { exact: true });
         await expect(held).toBeVisible();
         expect(await held.evaluate((text) => parseFloat(getComputedStyle(text).fontSize))).toBeGreaterThan(80);
+        // 8 were held, and 2 of them were good after all.
+        await expect(paper).toContainText(words.left);
         await expect(paper).not.toContainText(/4,?321/);
 
         await show(`erp_hold/record/${hold}/page/erp_complaint`);
@@ -137,6 +145,9 @@ for (const [language, words] of Object.entries(LANGUAGES)) {
         }
         await expect(paper).not.toContainText('careless');
         await expect(paper).not.toContainText(/4,?321/);
+        await expect(paper).not.toContainText(words.cancelled);
+        await show(`erp_hold/record/${cancelled}/page/erp_complaint`);
+        await expect(paper).toContainText(words.cancelled);
       });
     });
   }

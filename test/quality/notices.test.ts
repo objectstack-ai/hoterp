@@ -65,10 +65,16 @@ describe('Notices of held goods', () => {
     await finished(0);
     await finished(1, 'qualityManager');
     await room.holds('LEG', 10);
-    const aside = await room.hold('LEG', 6, { by: 'clerk', what_is_wrong: 'They are bent' });
-    // Ben is the clerk who keeps MAIN, so another clerk puts them aside.
+    // Not by the clerk of these tests: that is Ben.
+    const aside = await room.hold('LEG', 6, { by: 'manager', what_is_wrong: 'They are bent' });
     expect(aside).toMatchObject(ok);
-    expect((await room.news()).map(({ to, opens }) => [to, opens])).toEqual([['Ana', opens(theInspectors)]]);
+    expect((await room.news()).map(({ to, opens }) => [to, opens]).sort()).toEqual([['Ana', opens(theInspectors)], ['Ben', opens(aside.data.id)]]);
+  });
+
+  it('the keeper is not told of what they put aside themselves', async () => {
+    await room.holds('LEG', 10);
+    expect(await room.hold('LEG', 6, { by: 'clerk' })).toMatchObject(ok);
+    expect(await room.news()).toEqual([]);
   });
 
   it('it says what is held, how much of it and what is wrong, and opens the hold', async () => {

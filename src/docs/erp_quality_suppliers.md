@@ -32,7 +32,7 @@ Of 200 panels the inspector rejects 20. A quality manager looks again and finds 
 **Reasons** says what was held in each month for each reason, less what was good after all, and how many times. It has what was put aside by hand
 as well as what was rejected in an inspection. Different units are never added up.
 
-A report can be saved as a spreadsheet with **Export**. To see single cases, open **Held Goods** and choose the view **All Held Goods**.
+A quality manager can save a report as a spreadsheet with **Export**. To see single cases, open **Held Goods** and choose the view **All Held Goods**.
 
 **Cause** and **What We Change** on the held goods are for your own notes on how it came about. The supplier does not get to read them.
 
@@ -58,13 +58,14 @@ When goods are held, one person gets a notice, under the bell. It says what is h
 |---|---|---|---|
 | **Inspection sheet** | the inspection | **Print Inspection Sheet** | to fill in on paper, or with the results for your files |
 | **Label** | the held goods | **Print Label** | to put on the goods: **HELD** in large letters, with the number, the item, what is left and the reason |
-| **Complaint** | the held goods | **Print Complaint** | for the supplier: what is wrong, with the pictures |
+| **Complaint** | the held goods | **Print Complaint**, on goods that came from a supplier | for the supplier: what is wrong, with the pictures |
 | **Slip** | the stock movement | **Print Slip** | a receipt lists the lines that still wait for inspection |
 
 - **Inspection sheet:** press **Start** first. Before that it has no checks, because the plan can still change.
 - **Label:** it is made for A5. If a part is decided later, print it again: it says how much is left. Once nothing is left it says **NOT HELD ANY MORE**.
 - **Complaint:** the pictures are printed large, at most two on a page and 20 in all. Wait until you see them all before you press **Print**. It has no price, and
-  not your notes on cause and changes. The quantity is what was not OK in the end.
+  not your notes on cause and changes. The quantity is what was not OK in the end. If the goods are not held
+  any more because their receipt was reversed, the heading says **Cancelled Complaint**.
 - To send a complaint by e-mail, save it as a PDF when you print.
 - At first, papers are headed *Your company, street, postcode and city*. See [Your Company on Printed Papers](./erp_setup_papers.md). It is done the same way for
   **Inspection Sheet** and **Complaint to a Supplier**.

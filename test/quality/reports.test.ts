@@ -116,6 +116,20 @@ describe('What the reports and the overview of quality count', () => {
     expect(await byReason()).toEqual([['Material', 2, 2]]);
   });
 
+  it('the overview counts what was put aside by hand, but not what was reversed nor a second inspection', async () => {
+    const byReason = async () => (await rowsOf(QualityHome.widgets.find(({ id }) => id === 'held_by_reason')!)).map((row) => [row.reason, Number(row.held), Number(row.holds)]).sort();
+    // 20 less 5 that were good after all. The 3 that were rejected again are among them already.
+    await decidedOneByOne();
+    expect(await byReason()).toEqual([['Material', 15, 1]]);
+    expect(await room.hold('PANEL', 7, { reason: 'machine' })).toMatchObject(ok);
+    expect(await byReason()).toEqual([['Machine', 7, 1], ['Material', 15, 1]]);
+    const { receipt, hold } = await received(40, 6);
+    expect(await byReason()).toEqual([['Machine', 7, 1], ['Material', 21, 2]]);
+    expect(await room.press('erp_stock_movement', 'erp_reverse_movement', receipt, 'manager', {})).toMatchObject(ok);
+    expect(await room.heldAs(hold)).toMatchObject({ status: 'cancelled' });
+    expect(await byReason()).toEqual([['Machine', 7, 1], ['Material', 15, 1]]);
+  });
+
   it('a blocked batch counts while it is in stock', async () => {
     const tile = QualityHome.widgets.find(({ id }) => id === 'blocked_batches')! as any;
     const counted = async () => Number((await rowsOf(tile))[0]?.batches ?? 0);

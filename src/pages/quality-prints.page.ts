@@ -93,14 +93,21 @@ export const Complaint = definePage({
   object: 'erp_hold',
   ...onPaper,
   regions: [
-    { name: 'header', components: [companyHeader, heading({ en: 'Complaint ${record.hold_number}', 'zh-Hans': '质量投诉 ${record.hold_number}' })] },
+    {
+      name: 'header',
+      components: [
+        companyHeader,
+        heading({ en: 'Complaint ${record.hold_number}', 'zh-Hans': '质量投诉 ${record.hold_number}' }, `!(${CANCELLED})`),
+        heading({ en: 'Cancelled Complaint ${record.hold_number}', 'zh-Hans': '已取消的质量投诉 ${record.hold_number}' }, CANCELLED),
+      ],
+    },
     {
       name: 'main',
       components: [
         details(['supplier', 'item', 'batch', 'not_ok_quantity', 'reason', 'source_document_number']),
         details(['what_is_wrong']),
         ...Array.from({ length: PICTURES }, (_, at) => picture(at)),
-        remark({ en: `There are more pictures than the ${PICTURES} that are printed here.`, 'zh-Hans': `图片较多，这里只打印前 ${PICTURES} 张。` }, has(PICTURES)),
+        remark({ en: `There are more pictures than the ${PICTURES} that are printed here.`, 'zh-Hans': `照片较多，这里只打印前 ${PICTURES} 张。` }, has(PICTURES)),
       ],
     },
   ],
