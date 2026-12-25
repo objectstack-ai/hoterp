@@ -23,6 +23,8 @@ export type QualityStep =
   | { do: 'decide'; hold: string; decision: Decision; how: Deciding; by: QualityWho }
   /** `decision`: its place among those of the hold, from 1. */
   | { do: 'take back'; hold: string; decision: number; by: QualityWho }
+  /** *Return* on a receipt: the draft `as`, of what neither waits nor is held (rule 213). */
+  | { do: 'propose return'; of: string; as: string; by: 'clerk' | 'manager' }
   | { do: 'block batch'; item: string; batch: string; reason: string; by: QualityWho }
   | { do: 'unblock batch'; item: string; batch: string; by: QualityWho };
 
@@ -53,12 +55,12 @@ export const laboratory = (making: boolean, trade: boolean): Laboratory => ({
 
 export const QUALITY_STEPS = new Set<string>([
   'save inspection plan', 'delete inspection plan', 'set item plans', 'trust supplier', 'start inspection', 'choose another plan', 'fill in row', 'finish inspection',
-  'accept', 'split inspection', 'inspect goods', 'hold goods', 'decide', 'take back', 'block batch', 'unblock batch',
+  'accept', 'split inspection', 'inspect goods', 'hold goods', 'decide', 'take back', 'propose return', 'block batch', 'unblock batch',
 ] satisfies QualityStep['do'][]);
 
 /** One person for each set, so that a notice has somebody to go to. */
 const NAMES: Record<QualityWho, string> = { inspector: 'IN1', 'quality manager': 'QM', clerk: 'CL', manager: 'KEEP', 'shop floor': 'SF', employee: 'EM' };
-export function playQuality({ quality }: Model, step: QualityStep): Answer {
+export function playQuality({ quality, proposeReturn }: Model, step: QualityStep): Answer {
   const by: QualityPerson = { user: NAMES[step.by], sets: [step.by] satisfies PermissionSet[] };
   switch (step.do) {
     case 'save inspection plan': return quality.savePlan(step.plan, by);
@@ -75,6 +77,7 @@ export function playQuality({ quality }: Model, step: QualityStep): Answer {
     case 'hold goods': return quality.holdGoods(step.goods, { reason: step.reason }, by);
     case 'decide': return quality.decide(step.hold, step.decision, step.how, by);
     case 'take back': return quality.takeBack(step.hold, step.decision, by);
+    case 'propose return': return proposeReturn(step.of, step.as, [step.by]);
     case 'block batch': return quality.block(step.item, step.batch, step.reason, by);
     case 'unblock batch': return quality.unblock(step.item, step.batch, by);
   }
@@ -82,14 +85,16 @@ export function playQuality({ quality }: Model, step: QualityStep): Answer {
 
 /**
  * Each with a switch. Inspections are always finished, or little would ever be there to work with; without `rejections` everything is
- * accepted. `holds` are those made by hand.
+ * accepted. `holds` are those made by hand. `back from a hold` are returns to a supplier as rule 213 has them since 25 December 2026,
+ * refusals included: beside other switches it has to be asked for, because an app without that rule does otherwise.
  */
-export const QUALITY_KINDS = ['plans', 'rejections', 'holds', 'decisions', 'blocked batches'] as const;
+export const QUALITY_KINDS = ['plans', 'rejections', 'holds', 'decisions', 'blocked batches', 'back from a hold'] as const;
 export type QualityKind = (typeof QUALITY_KINDS)[number];
 
+type DraftMovement = Movement & { date: Day };
 /** What the drafts of a decision are written, posted and deleted with. */
 type DraftStep =
-  | { do: 'save'; movement: Movement & { date: Day }; by: 'manager' }
+  | { do: 'save'; movement: DraftMovement; by: 'manager' }
   | { do: 'post'; movement: string; by: 'manager' }
   | { do: 'reverse'; movement: string; as: string; date: Day; by: 'manager' }
   | { do: 'save return'; back: Return & { date: Day }; by: 'manager' }
@@ -176,11 +181,11 @@ export function qualityTellers(tools: QualityTools): [weight: number, teller: ()
       });
     }
   };
-  const inspect = (one: Inspection) => {
+  const inspect = (one: Inspection, isLookedFor = false) => {
     const { id, item, quantity, status } = one;
     if (status === 'open' && inSteps(item, quantity) > 1 && chance(0.15)) return void tell({ do: 'split inspection', inspection: id, quantity: partOf(item, quantity), by: inspector() });
     if (chance(0.06)) return void tell({ do: 'choose another plan', inspection: id, plan: pick(quality.plans()), note: slip(0.2) ? '' : 'The gauge is away', by: manager() });
-    const isOk = !does('rejections') || chance(0.5);
+    const isOk = !does('rejections') || (!isLookedFor && chance(0.5));
     if (status === 'open' && chance(0.7)) tell({ do: 'start inspection', inspection: id, by: inspector() });
     if (slip(0.05)) tell({ do: 'start inspection', inspection: id, by: inspector() });
     if (quality.inspection(id).status === 'in progress') fillIn(id, isOk);
@@ -243,7 +248,7 @@ export function qualityTellers(tools: QualityTools): [weight: number, teller: ()
           issue: { id: draft, kind: 'issue', order, warehouse, date: today(), lines: lines.map(({ line, item, batch, quantity }) => ({ line, item, batch, quantity: lower(item!, quantity) })) },
         });
       }
-      if (tell({ do: 'post material issue', issue: draft, by: 'manager' }).ok && on('reversal') && chance(0.3)) {
+      if (tell({ do: 'post material issue', issue: draft, by: 'manager' }).ok && on('reversal') && chance(does('back from a hold') ? 0.6 : 0.3)) {
         tell({ do: 'reverse made', document: draft, as: newId('R'), date: today(), by: 'manager' });
       }
     }
@@ -252,13 +257,17 @@ export function qualityTellers(tools: QualityTools): [weight: number, teller: ()
     const { id, item, isGoods, left } = hold;
     const orders = making.orders().filter((order) => making.order(order).status === 'released' && making.order(order).materials.some((one) => one.item === item));
     const fits = DECISIONS.filter((one) => (one !== 'Rework' || orders.length > 0) && (isGoods || !['Rework', 'Return to Supplier'].includes(one) || slip(0.1)));
-    const decision = pick(fits);
+    // An order that needs just these goods is rare, and returns take much of a story.
+    const decision = does('back from a hold') && fits.includes('Rework') && chance(0.3) ? 'Rework' : pick(fits);
+    const receipt = receiptOf(hold);
+    // Without rule 213 more would be offered here.
+    if (decision === 'Return to Supplier' && receipt !== null && !does('back from a hold') && stateOf(receipt).left < inSteps(item, left)) return;
     const isBought = hold.source !== null && (model.documents().includes(hold.source.document) || hold.partner !== null) && !slip(0.1);
     const how: Deciding = {
       ...(chance(0.6) ? { quantity: partOf(item, left) } : {}),
       ...(decision === 'Use as Is' && !slip(0.1) || chance(0.1) ? { note: 'As the customer said' } : {}),
       ...(decision === 'Inspect Again' && (hold.inspection === null || chance(0.2)) ? { plan: pick(quality.plans()) } : {}),
-      ...(decision === 'Return to Supplier' ? { replacement: chance(0.5), ...(isBought ? {} : { supplier: pick(suppliers.length > 0 ? suppliers : ['SU1']) }) } : {}),
+      ...(decision === 'Return to Supplier' ? { replacement: chance(0.5) && (receipt !== null || (does('back from a hold') && slip(0.1))), ...(isBought ? {} : { supplier: pick(suppliers.length > 0 ? suppliers : ['SU1']) }) } : {}),
       ...(decision === 'Rework' ? { order: orders.length > 0 ? pick(orders) : making.orders()[0] } : {}),
     };
     if (decision === 'Rework' && how.order === undefined) return;
@@ -278,6 +287,97 @@ export function qualityTellers(tools: QualityTools): [weight: number, teller: ()
     // Rather what an inspection found than what was put aside by hand.
     const found = holds.filter(({ inspection }) => inspection !== null);
     if (holds.length > 0) decide(pickOne(found.length > 0 && chance(0.7) ? found : holds));
+  };
+
+  // ---- Back to the supplier, of a receipt of which something waits or is held ----
+
+  const receiptOf = ({ isGoods, source }: Inspection | Hold) => (
+    isGoods && source !== null && model.documents().includes(source.document) && model.document(source.document).kind === 'receipt' ? { id: source.document, line: source.line } : null
+  );
+  /** Rule 38: only while its order is confirmed or closed. */
+  const goesBack = (one: Inspection | Hold) => {
+    const receipt = receiptOf(one);
+    if (receipt === null) return false;
+    const { order } = model.document(receipt.id).lines.find(({ line }) => line === receipt.line)!;
+    return ['confirmed', 'closed'].includes(model.order(order).status) || slip(0.1);
+  };
+  /** In smallest quantities: what a line of a receipt has left, and how much of that waits or is held. */
+  const stateOf = ({ id, line }: { id: string; line: number }) => {
+    const { item, batch = null, baseQuantity } = model.document(id).lines.find((one) => one.line === line)!;
+    const back = model.documents().map((one) => model.document(one)).filter(({ of, status }) => of === id && status === 'posted').flatMap(({ lines }) => lines);
+    const isIts = (one: Inspection | Hold) => receiptOf(one)?.id === id && one.source!.line === line;
+    const kept = [...unfinished().filter(isIts).map(({ quantity }) => quantity), ...quality.holds().map((one) => quality.hold(one)).filter(isIts).map(({ left }) => left)];
+    const steps = (quantities: string[]) => quantities.reduce((sum, quantity) => sum + inSteps(item, quantity), 0);
+    return { item, batch, left: inSteps(item, baseQuantity!) - steps(back.filter(({ returns }) => returns === line).map((one) => one.baseQuantity!)), kept: steps(kept) };
+  };
+  /** Good goods, in the place of the bad ones or not. */
+  const tellGoodReturn = (receipt: { id: string; line: number }) => {
+    const { item, left } = stateOf(receipt);
+    const { warehouse } = model.document(receipt.id);
+    const as = newId('D');
+    const offered = tell({ do: 'propose return', of: receipt.id, as, by: pick(['clerk', 'manager']) });
+    const isMade = offered.ok && offered.made!.length > 0;
+    if (left > 0 && (!isMade || chance(0.6))) {
+      const quantity = some(item, slip(0.5) ? left : between(1, left));
+      tell({ do: 'save return', back: { id: as, of: receipt.id, warehouse, date: today(), lines: [{ returns: receipt.line, quantity }] }, by: 'manager' });
+    }
+    if (!model.documents().includes(as) || tell({ do: 'post document', document: as, by: 'manager' }).ok) return;
+    tell({ do: 'delete document', document: as, by: 'manager' });
+  };
+  /** What is held and good goods of the same receipt line, on one document. */
+  const tellMixedReturn = (hold: Hold, receipt: { id: string; line: number }) => {
+    const answer = tell({ do: 'decide', hold: hold.id, decision: 'Return to Supplier', how: { replacement: chance(0.3) }, by: manager() });
+    if (!answer.ok || answer.made!.length === 0) return;
+    const [draft] = answer.made!;
+    const { item, left, kept } = stateOf(receipt);
+    const { of, warehouse, lines } = model.document(draft);
+    const good = left - kept + (slip(0.15) ? 1 : 0);
+    if (good > 0) {
+      const own = lines.map(({ line, returns, quantity, replacement }) => ({ line, returns: returns!, quantity, replacement }));
+      tell({ do: 'save return', back: { id: draft, of: of!, warehouse, date: today(), lines: [...own, { returns: receipt.line, quantity: some(item, chance(0.5) ? good : between(1, good)) }] }, by: 'manager' });
+    }
+    tell({ do: 'post document', document: draft, by: 'manager' });
+  };
+  /** A scrap that is taken back when all of the receipt line went back already: nothing of the hold can go there. */
+  const tellTooLateReturn = (hold: Hold, receipt: { id: string; line: number }) => {
+    const { item, warehouse } = hold;
+    const lying = chance(0.7) ? tell({ do: 'decide', hold: hold.id, decision: 'Return to Supplier', how: {}, by: manager() }) : undefined;
+    const answer = tell({ do: 'decide', hold: hold.id, decision: 'Scrap', how: {}, by: manager() });
+    if (!answer.ok) return;
+    const as = newId('D');
+    const { left } = stateOf(receipt);
+    const back = { id: as, of: receipt.id, warehouse: warehouse!, date: today(), lines: [{ returns: receipt.line, quantity: some(item, chance(0.8) ? left : between(1, left)) }] };
+    if (left > 0 && tell({ do: 'save return', back, by: 'manager' }).ok) tell({ do: 'post document', document: as, by: 'manager' });
+    if (!on('reversal')) return;
+    tell({ do: 'reverse', movement: answer.made![0], as: newId('M'), date: today(), by: 'manager' });
+    if (lying?.ok && lying.made!.length > 0) tell({ do: 'post document', document: lying.made![0], by: 'manager' });
+    tell({ do: 'decide', hold: hold.id, decision: 'Return to Supplier', how: {}, by: manager() });
+    // One of the ways on.
+    if (chance(0.5)) tell({ do: 'decide', hold: hold.id, decision: 'Use as Is', how: { note: 'It went back in the place of another' }, by: manager() });
+  };
+  /** So many others in stock that they could go in the place of what the receipt brought. */
+  const findOthers = ({ item, warehouse, batch }: Hold, quantity: number) => {
+    if (quantity <= 0) return;
+    const id = newId('M');
+    const movement: DraftMovement = { id, type: 'receipt', reason: 'found', note: 'Behind the shelf', to: warehouse!, date: today(), lines: [{ item, ...(batch === null ? {} : { batch }), quantity: some(item, quantity) }] };
+    tell({ do: 'save', movement, by: 'manager' });
+    if (tell({ do: 'post', movement: id, by: 'manager' }).ok) wasPosted(id);
+  };
+  const tellBack = () => {
+    const openHolds = () => quality.holds().map((id) => quality.hold(id)).filter((one) => one.status === 'open' && goesBack(one));
+    const waiting = unfinished().filter(goesBack);
+    if (waiting.length > 0 && chance(0.2)) return tellGoodReturn(receiptOf(pick(waiting))!);
+    // Few goods come for an order, so those are looked at first.
+    if (waiting.length > 0 && openHolds().length === 0) inspect(pick(waiting), true);
+    const holds = openHolds();
+    if (holds.length === 0) return;
+    const hold = pick(holds);
+    const receipt = receiptOf(hold)!;
+    const { left, kept } = stateOf(receipt);
+    if (chance(0.7)) findOthers(hold, left);
+    if (left > kept && chance(0.6)) tellMixedReturn(hold, receipt);
+    else if (chance(0.3)) tellGoodReturn(receipt);
+    else tellTooLateReturn(hold, receipt);
   };
   /** A draft that was left lying, though the goods may be decided by now. */
   const tellOldDraft = () => {
@@ -315,6 +415,7 @@ export function qualityTellers(tools: QualityTools): [weight: number, teller: ()
     ...(does('plans') ? [[2, tellPlan], [2, tellItemPlan]] satisfies [number, () => void][] : []),
     ...(does('holds') ? [[7, tellAside]] satisfies [number, () => void][] : []),
     ...(does('decisions') ? [[22, tellDecision], [4, tellOldDraft], [4, tellTakeBack]] satisfies [number, () => void][] : []),
+    ...(does('decisions') && does('back from a hold') ? [[18, tellBack]] satisfies [number, () => void][] : []),
     ...(does('blocked batches') ? [[3, tellBlock]] satisfies [number, () => void][] : []),
   ];
 }
