@@ -19,6 +19,8 @@ export const MaintenancePlanPart = ObjectSchema.create({
       deleteBehavior: 'cascade',
     },
     ...partFields,
+    // *Copy to Other Equipment* copied it from another plan (src/maintenance/guards.ts).
+    copied: { type: 'boolean', label: 'Copied', readonly: true, hidden: true, defaultValue: false },
   },
   validations: partValidations,
   indexes: [{ fields: ['maintenance_plan', 'position'] }],
