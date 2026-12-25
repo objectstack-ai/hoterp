@@ -50,6 +50,28 @@ the 12th. The order for the 12th gets all 3.
 The sharing out needs scheduled work to be switched on, like the check of reorder levels. An administrator does this with the setting
 `OS_AUTOMATION_SCHEDULED_WORK_ENABLED=true`.
 
+## Only for Orders That Are Due Soon
+
+An order for delivery in three months holds stock from the day it is confirmed. If another customer is not to wait for that, set **Reserve at Most Ahead (Days)** in **HotERP Settings**, under
+**Master Data**. Confirm, Release Order and the sharing out then pass over what is due later than so many days from today. When its day has come near, it takes its turn like all the others.
+
+What counts is:
+
+- for a line of a sales order **Promised On**, and **Wanted On** as long as nothing is promised.
+- for a work order **Start On**. Without it, **Due On** less the **Days to Get It** of the product.
+- What has no date does not wait.
+
+Example: the setting is 30, and 10 desks are free. An order for 8 desks, wanted in 90 days, is confirmed and gets none. An order for 6, promised in 5 days, gets its 6. When the first order is 30 days
+away, it takes the 4 that are left.
+
+**You see that an order waits for its day.** Release Order says so, and so does Confirm on the page of an order. Of several orders that are confirmed at once, look at their lines. The line of the
+sales order shows **Reserves From**, and the work order shows **Reserves Materials From**: the first day on which it takes stock. When that is empty, the order reserves by itself and stock is
+missing, there is just not enough of it.
+
+- **Reserve** on an order, and what is made or bought for it, still reserve at once, however far ahead it is.
+- When you change the setting, all orders keep what they have. The dates that the screens show follow within ten minutes.
+- If the setting is empty, HotERP reserves for every order, however far ahead.
+
 ## Reserving and Releasing by Hand
 
 Sales and stock managers can do both for a sales order.
