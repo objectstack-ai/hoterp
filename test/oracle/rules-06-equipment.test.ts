@@ -190,6 +190,16 @@ describe('when something is due', () => {
     expect(check()).toHaveLength(1);
   });
 
+  it('rule 157: a job that was made early counts from the date of the plan, when that was made earlier', () => {
+    plan('P', '90 days', T(-33));
+    done(check()[0], T(-33));
+    const id = makeNow('P');
+    changePlan('P', { every: 30 });
+    cancelled(id);
+    expect(workshop.job(id)).toMatchObject({ due: T(57), cancelledWhenDue: true, skippedOn: T() });
+    expect(nextDue('P')).toBe(T(30));
+  });
+
   it('rule 157: whether it was due is written down, and a later change of the plan does not alter it', () => {
     plan('P', '30 days', T(-1));
     const [id] = check();
@@ -198,7 +208,7 @@ describe('when something is due', () => {
     expect(workshop.job(id).cancelledWhenDue).toBe(true);
     expect(nextDue('P')).toBe(T(30));
     expect(workshop.reopenJob(id)).toEqual(OK);
-    expect(workshop.job(id)).toMatchObject({ cancelledOn: null, cancelledWhenDue: null, reason: null });
+    expect(workshop.job(id)).toMatchObject({ cancelledOn: null, cancelledWhenDue: null, skippedOn: null, reason: null });
     expect(nextDue('P')).toBe(T(20));
   });
 
@@ -273,7 +283,7 @@ describe('a machine that rests', () => {
   it('rule 151: only becoming inactive asks for unfinished jobs and ends the standstill', () => {
     report('LIFT', NOON - HOUR);
     expect(workshop.saveEquipment({ code: 'LIFT', responsible: 'Priya' })).toEqual(OK);
-    expect(workshop.equipment('LIFT')).toEqual({ code: 'LIFT', responsible: 'Priya', active: true, standingSince: NOON - HOUR });
+    expect(workshop.equipment('LIFT')).toMatchObject({ code: 'LIFT', responsible: 'Priya', active: true, standingSince: NOON - HOUR });
   });
 
   it('rule 151: its standstill ends, its plans wait, and stock may still name it', () => {
@@ -564,6 +574,10 @@ describe('standstills', () => {
     const say = () => [first, second].map((id) => workshop.job(id).machineStandsStill);
     stops('LIFT', NOON - HOUR);
     expect(say()).toEqual([true, false]);
+    done(first);
+    expect(say()).toEqual([false, false]);
+    workshop.reopenJob(first);
+    expect(say()).toEqual([true, false]);
     workshop.runsAgain('LIFT');
     expect(say()).toEqual([false, false]);
   });
@@ -712,6 +726,33 @@ describe('parts', () => {
     expect(workshop.usedOnJob(id)).toEqual({});
   });
 
+  it('rule 172: a draft that names another job by now, or is no issue any more, leaves the part free until it is pointed back', () => {
+    const id = byHand({ parts: [{ item: 'BELT', quantity: 1 }] });
+    const other = byHand();
+    const draft = madeBy(workshop.askForParts(id, 'MAIN'));
+    const { status: _, reverses: __, equipment: ___, ...issued } = workshop.movement(draft);
+    const pointed = [{ job: other }, { job: undefined }, { type: 'transfer', reason: undefined, to: 'SHOP', job: undefined }] as const;
+    for (const change of pointed) {
+      expect(workshop.save({ ...issued, ...change })).toEqual(OK);
+      expect(asked(id)).toEqual([null]);
+      expect(workshop.save({ ...issued, job: id })).toEqual(OK);
+      expect(asked(id)).toEqual([draft]);
+    }
+    workshop.save({ ...issued, job: other });
+    const again = madeBy(workshop.askForParts(id, 'MAIN'));
+    workshop.save({ ...issued, job: id });
+    // The first draft is like one made by hand by now.
+    expect(asked(id)).toEqual([again]);
+    expect(workshop.deleteMovement(draft)).toEqual(OK);
+    expect(asked(id)).toEqual([again]);
+  });
+
+  it('rule 168: the cost of outside work is below a trillion', () => {
+    const id = byHand();
+    expect(workshop.enterCost(id, '1000000000000')).toEqual(refusedBy(168));
+    expect(workshop.enterCost(id, '999999999999.99')).toEqual(OK);
+  });
+
   it('rule 172: one line for each part, in its own unit', () => {
     const id = byHand({ parts: [{ item: 'OIL', quantity: '0.5', unit: 'US gallon' }, { item: 'OIL', quantity: '0.5' }] });
     workshop.addPart(id, { item: 'BELT', quantity: 1 });
@@ -846,6 +887,7 @@ describe('what must hold', () => {
     ['a machine that stands still without a standstill', (b) => (b.equipment.find(({ code }) => code === 'LIFT')!.standingSince = NOON), /LIFT stands still since/],
     ['an unfinished job that says its machine runs', (b) => b.jobs.push({ ...jobOf(b, 'open'), id: 'J9', number: 9, plan: null, equipment: 'SAW' }), /J9 says that its machine runs/],
     ['an unfinished job that says its machine stands still', (b) => (jobOf(b, 'open').machineStandsStill = true), /says that its machine stands still/],
+    ['a done job that says its machine stands still', (b) => (jobOf(b, 'done').machineStandsStill = true), /is done and says that its machine stands still/],
     ['a job of a machine that is gone', (b) => (jobOf(b, 'open').equipment = 'PRESS'), /is for PRESS, which is gone/],
     ['a standstill of a machine that is gone', (b) => (b.standstills[0].equipment = 'PRESS'), /is for PRESS, which is gone/],
     ['a plan of a machine that is gone', (b) => (b.equipment = b.equipment.filter(({ code }) => code !== 'VAN')), /F is for VAN, which is gone/],
@@ -853,7 +895,7 @@ describe('what must hold', () => {
     ['two unfinished jobs of a plan', (b) => Object.assign(jobOf(b, 'cancelled'), { status: 'open', cancelledOn: null }), /rule 159: P has two/],
     ['a wrong *next due*', (b) => (b.plans[0].nextDue = T(1)), /rule 156: P/],
     ['a wrong *next due* on fixed dates', (b) => (b.plans[1].nextDue = addTime(T(-40), 3, 'months')), /rule 156: F/],
-    ['a day that is none of the fixed dates', (b) => (b.plans[1].nextDue = addDays(b.plans[1].nextDue, 1)), /rule 156: F/],
+    ['a day that is none of the fixed dates', (b) => (b.plans[1].nextDue = addDays(b.plans[1].nextDue!, 1)), /rule 156: F/],
     ['a wrong *last done on*', (b) => (b.plans[0].lastDone = T()), /P was last done/],
     ['jobs done out of order', (b) => (jobOf(b, 'cancelled').cancelledOn = T(-36)), /rule 164: the jobs of P/],
     ['a done job without a day', (b) => (jobOf(b, 'done').doneOn = null), /is done, done on null/],

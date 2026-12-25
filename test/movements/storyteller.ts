@@ -3,6 +3,7 @@ import { PostMovement } from '../../src/actions/post-movement.action';
 import { day } from '../fixtures/stock-company';
 import { createModel, type Again, type Model } from '../oracle/model';
 import { play, settle, story, world, type Kind, type Step, type World } from '../oracle/story';
+import type { RequestStep } from '../oracle/request-story';
 import type { TradeKind, TradeStep } from '../oracle/trade-story';
 import type { Answer } from '../kit/app';
 import { openStockroom } from './stockroom';
@@ -23,7 +24,7 @@ export interface Stage {
   /** The code of a unit of the story. */
   unitOf: (name: string) => string;
 }
-type AnyStep = Step | TradeStep;
+type AnyStep = Step | TradeStep | RequestStep;
 /** Does one step in the app. `again`: the goods it answers are to be counted again. */
 type Act<Does extends AnyStep['do']> = (step: Extract<AnyStep, { do: Does }>, stage: Stage) => Promise<{ ok: boolean; again?: string; message?: string }>;
 export type Acts = { [Does in AnyStep['do']]?: Act<Does> };
@@ -31,6 +32,8 @@ export type Acts = { [Does in AnyStep['do']]?: Act<Does> };
 /** What a story with orders needs on top: `test/orders/storyteller.ts`. */
 export interface Trade {
   switches: Partial<Record<TradeKind, boolean>>;
+  /** Purchase requests too. */
+  requests?: boolean;
   /** Before every story, on the empty stockroom. */
   prepare: (room: Stage['room'], places: World, unitOf: Stage['unitOf']) => Promise<void>;
   /** Steps whose card is not built yet. The second calculation has done the step, and the app is brought to where that is. */
@@ -174,7 +177,7 @@ export const tellStories = (
     settle(model, places);
     const documents: Stage['documents'] = new Map();
 
-    const told = story({ seed, today, length, kinds: { count: false, reversal: false, 'fill batches': false, ...kinds }, trade: trade?.switches ?? false });
+    const told = story({ seed, today, length, kinds: { count: false, reversal: false, 'fill batches': false, ...kinds }, trade: trade?.switches ?? false, requests: trade?.requests ?? false }) as AnyStep[];
     const stage: Stage = { room, documents, moments, unitOf };
     let posted = 0;
     for (const [i, step] of told.entries()) {

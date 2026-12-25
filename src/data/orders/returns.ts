@@ -10,7 +10,7 @@ import { SalesOrderLine } from '../../objects/sales-order-line.object.js';
 import { SalesOrder } from '../../objects/sales-order.object.js';
 import { StockBalance } from '../../objects/stock-balance.object.js';
 import { StockLedger } from '../../objects/stock-ledger.object.js';
-import { Warehouse } from '../../objects/warehouse.object.js';
+import { DELIVER_TO } from './orders.js';
 
 // One finished story of Maple Lane Furniture with a return: Birch & Bloom Interiors ordered 50 brass handles, which were bought for them, came in and
 // went out. Four came back scratched, into the warehouse *Returns*, and four others are to follow. They are reserved.
@@ -25,14 +25,6 @@ const [ORDERED, RETURNED] = [50, 4];
 const [SALES, PURCHASE, RECEIPT, DELIVERY, RETURN] = ['so', 'po', 'pr', 'dl', 'rt'].map((kind) => `maple_lane_${kind}_handles`);
 const ADDRESS = 'Birch & Bloom Interiors\n6 Depot Road, Unit C\nMillbrook, VT 05999\nUS\nNaomi Feld\n+1 802 555 0121';
 const at = (ago: number, time: string) => cel`daysAgo(${ago}) + duration(${time})`;
-
-const warehouse = defineSeed(Warehouse, {
-  env,
-  externalId: 'code',
-  records: [
-    { code: 'RETURNS', name: 'Returns', keeper: 'Dana Whitfield', address: { street: '14 Maple Lane', city: 'Millbrook', state: 'VT', postalCode: '05999', countryCode: 'US' } },
-  ],
-});
 
 /** What a confirmed line of either order has. */
 const confirmed = { ...HANDLE, line_number: 1, warehouse: 'WORKSHOP', discount: 0, confirmed: true, base_quantity: ORDERED, ordered_quantity: ORDERED, delivered_quantity: ORDERED };
@@ -59,6 +51,7 @@ const orders: Seed[] = [
     externalId: 'id',
     records: [{
       ...order, id: PURCHASE, supplier: 'S-1004', total: 197.5, delivered: 'all', created_by: 'Greta Lindholm', created_at: at(14, '10h5m'), first_confirmed_at: at(14, '10h15m'),
+      deliver_to: DELIVER_TO.WORKSHOP,
     }],
   }),
   defineSeed(PurchaseOrderLine, {
@@ -117,15 +110,15 @@ const stock: Seed[] = [
     records: [
       {
         ...row, id: 'maple_lane_ledger_handles_1', ledger_date: cel`daysAgo(10)`, posted_at: at(10, '8h40m'), warehouse: 'WORKSHOP', quantity: ORDERED, reason: 'purchase',
-        source_object: 'erp_purchase_receipt', source_record: RECEIPT, source_line: `${RECEIPT}_1`, source_document_number: 'PR-000003',
+        source_object: 'erp_purchase_receipt', source_record: RECEIPT, source_line: `${RECEIPT}_1`, source_document_number: 'PR-000012',
       },
       {
         ...row, id: 'maple_lane_ledger_handles_2', ledger_date: cel`daysAgo(9)`, posted_at: at(9, '13h20m'), warehouse: 'WORKSHOP', quantity: -ORDERED, reason: 'sale',
-        source_object: 'erp_delivery', source_record: DELIVERY, source_line: `${DELIVERY}_1`, source_document_number: 'DL-000003',
+        source_object: 'erp_delivery', source_record: DELIVERY, source_line: `${DELIVERY}_1`, source_document_number: 'DL-000015',
       },
       {
         ...row, id: 'maple_lane_ledger_handles_3', ledger_date: cel`daysAgo(4)`, posted_at: at(4, '10h50m'), warehouse: 'RETURNS', quantity: RETURNED, reason: 'returned_by_customer',
-        source_object: 'erp_delivery', source_record: RETURN, source_line: `${RETURN}_1`, source_document_number: 'DL-000004',
+        source_object: 'erp_delivery', source_record: RETURN, source_line: `${RETURN}_1`, source_document_number: 'DL-000016',
       },
     ],
   }),
@@ -135,5 +128,5 @@ const stock: Seed[] = [
   }),
 ];
 
-/** The warehouse *Returns*, and an order whose goods came back in part. */
-export const returns: Seed[] = [warehouse, ...orders, ...documents, ...stock];
+/** An order whose goods came back in part. */
+export const returns: Seed[] = [...orders, ...documents, ...stock];

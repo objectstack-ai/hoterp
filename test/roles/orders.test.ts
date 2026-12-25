@@ -4,7 +4,7 @@ import { day } from '../fixtures/stock-company';
 import { openWithEverybody, type Company, type Person } from './orders-people';
 
 // The role table of docs/stages/02/design.md, *Who may do what*. Reading, saving and exporting each object: matrix.test.ts. Prices: orders-prices.test.ts.
-// The buttons: orders-buttons.test.ts. Purchase requests are not built yet.
+// The buttons: orders-buttons.test.ts. Purchase requests: requests.test.ts.
 describe('Who may do what with orders', () => {
   let room: Company;
   beforeAll(async () => {
@@ -21,7 +21,7 @@ describe('Who may do what with orders', () => {
   const no = { ok: false, status: 403 };
   const recordOf = async (person: Person, path: string) => (await room.ask(person, 'GET', path)).data.record as Record<string, unknown>;
 
-  it('EX-02-53 The role table, without the requests', async () => {
+  it('EX-02-53 The role table, without the requests, which are in requests.test.ts', async () => {
     await room.desks(10);
     const order = await room.confirmed('sales', { with: 'SOUTH', lines: [{ item: 'DESK', quantity: 2, price: 100 }] });
     const bought = await room.draftOrder('purchase', { with: 'MILL', lines: [{ item: 'SCREW', quantity: 5, price: 3 }] });
@@ -92,7 +92,9 @@ describe('Who may do what with orders', () => {
   // "Written by the actions and hooks only, never by a person, an administrator included."
   const WRITTEN_BY_ACTIONS: Record<string, Record<string, unknown>> = {
     erp_sales_order: { status: 'confirmed', revision: 7, delivered: 'all', total: 1, last_line_number: 9, first_confirmed_at: '2026-01-01T00:00:00.000Z' },
-    erp_purchase_order: { status: 'confirmed', revision: 7, delivered: 'all', total: 1, last_line_number: 9, first_confirmed_at: '2026-01-01T00:00:00.000Z' },
+    erp_purchase_order: {
+      status: 'confirmed', revision: 7, delivered: 'all', total: 1, last_line_number: 9, first_confirmed_at: '2026-01-01T00:00:00.000Z', deliver_to: 'Elsewhere',
+    },
     erp_sales_order_line: {
       customer: 'SOUTH', line_number: 9, confirmed: true, base_quantity: 9, base_units_per_unit: 9, amount: 1, ordered_quantity: 9, delivered_quantity: 9,
       returned_quantity: 9, to_replace_quantity: 9, open_quantity: 9, billed_quantity: 9, reserved_quantity: 9,

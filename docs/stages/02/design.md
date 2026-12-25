@@ -55,7 +55,7 @@ All quantities below are in the item's base unit and are kept on the order line.
 |---|---|
 | `erp_purchase_request` | number, requested by, note, status, reason of a rejection |
 | `erp_purchase_request_line` | item, or a description of something not in the item list yet, quantity, unit, base units per unit, base quantity, warehouse, needed by, the sales order line it is for (optional), ordered |
-| `erp_purchase_order` | number, revision, first confirmed at, supplier, order date, currency, warehouse (default for its lines), note, status, progress, total |
+| `erp_purchase_order` | number, revision, first confirmed at, supplier, order date, currency, warehouse (default for its lines), note, deliver to (text), status, progress, total |
 | `erp_purchase_order_line` | supplier (a copy, see below), item, description, quantity, unit, base units per unit, base quantity, warehouse, price, discount, amount, the supplier's own code for the item, confirmed yes/no, expected on, the request line and the sales order line it is for (both optional), and the quantities of the table above |
 | `erp_purchase_receipt` | number, kind (receipt, return), supplier, date, warehouse, the supplier's document number, note, attachments, status, posted at, the document it reverses |
 | `erp_purchase_receipt_line` | the order line, item, `scanned_barcode` (as in stage 1), batch, quantity, unit, base units per unit, base quantity; on a return the receipt line that is sent back and *replacement wanted* |
@@ -377,7 +377,8 @@ total. Who enters new customers holds *Master data* too, as in stage 1.
   window over its page, as in stage 1.
 - **To print:** purchase order, order confirmation, picking slip and delivery note. An order is printed once confirmed, with its
   revision from 2 on, and not while it is reopened; a sales order that was never confirmed prints as an *Offer*, so that nobody
-  confirms one just to quote. The purchase order says where to deliver: the name and address of the order's warehouse, and the
+  confirms one just to quote. The purchase order says where to deliver: the name and address of every warehouse its lines
+  above zero are for, as Confirm writes them into *deliver to*, also when the order itself names none. It says the
   warehouse of every line, and beside each item the supplier's own code for it, a dash where there is none. The line keeps that code:
   it is taken from `erp_supplier_item` when the line gets its item, by Copy too, and at every Confirm, so a paper printed again says what
   the first one said. Below its lines the delivery note lists what is still open for that customer on all their orders,

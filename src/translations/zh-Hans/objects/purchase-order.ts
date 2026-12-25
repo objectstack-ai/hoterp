@@ -1,7 +1,9 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
-import { CancelPurchaseOrder, ClosePurchaseOrder, ConfirmPurchaseOrder, CopyPurchaseOrder, Receive, ReopenPurchaseOrder } from '../../../actions/index.js';
-import { CONFIRM, COPY, orderFields } from '../order-words.js';
+import { CancelPurchaseOrder, ClosePurchaseOrder, ConfirmPurchaseOrder, ConfirmPurchaseOrders, CopyPurchaseOrder, Receive, ReopenPurchaseOrder } from '../../../actions/index.js';
+import { CONFIRM, CONFIRM_TICKED, COPY, orderFields } from '../order-words.js';
 import { refusalsOf } from '../refusals.js';
+
+const bulkActions = { erp_confirm_purchase_orders: { label: CONFIRM.label, confirmText: '要确认这 {{ count }} 张订单吗？确认后如需修改，要先重新打开。' } };
 
 export const erp_purchase_order: ObjectTranslationData = {
   label: '采购订单',
@@ -13,9 +15,15 @@ export const erp_purchase_order: ObjectTranslationData = {
     supplier: { label: '供应商', help: '更换草稿的供应商时，明细行上的价格保持不变。' },
     currency: { label: '币种', help: '留空时使用供应商的币种。订单有明细行后不能再修改。' },
     warehouse: { label: '仓库', help: '明细行没有另选仓库时，货物收到这里。已有的行保持原来的仓库。' },
+    deliver_to: { label: '送货至', help: '各明细行的仓库及其地址，以订单确认时为准。' },
   },
   _actions: {
     erp_confirm_purchase_order: { ...CONFIRM, refusals: refusalsOf(ConfirmPurchaseOrder) },
+    erp_confirm_purchase_orders: {
+      ...CONFIRM_TICKED,
+      description: '确认勾选的草稿。',
+      refusals: refusalsOf(ConfirmPurchaseOrders),
+    },
     erp_receive: {
       label: '收货',
       description: '为未收的货物生成收货单草稿，每个仓库一张。',
@@ -47,6 +55,6 @@ export const erp_purchase_order: ObjectTranslationData = {
     erp_copy_purchase_order: { ...COPY, refusals: refusalsOf(CopyPurchaseOrder) },
     erp_print_purchase_order: { label: '打印订单', description: '给供应商的订单。' },
   },
-  _views: { default: { label: '全部采购订单' }, confirmed: { label: '已确认' }, drafts: { label: '草稿' } },
+  _views: { default: { label: '全部采购订单', bulkActions }, confirmed: { label: '已确认' }, drafts: { label: '草稿', bulkActions } },
   _sections: { order: { label: '订单' }, lines: { label: '明细' }, more: { label: '其他' } },
 };
