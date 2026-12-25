@@ -1,7 +1,7 @@
 import {site} from './lib.mjs'; import fs from 'node:fs';
 const O=process.env.O||'http://localhost:8082',DB=process.env.DB||'ex'; export const s=site(O,DB); export const U={}; for(const [k,n] of Object.entries({owner:'olive.grant',clerk:'cody.marsh',clerk2:'cleo.finch',man:'martin.voss',man2:'mona.reed',keep:'keira.lund',emp:'evan.park',costs:'sam.costa',sales:'sara.lane',sales2:'sven.holt',buy:'paul.wick',buy2:'pia.moss',adm:'ada.reyes'})) U[k]=await s.as(n);
 const today=process.env.TODAY||(await s.sql("select (now() at time zone 'America/New_York')::date::text d"))[0].d; export const D=(n)=>new Date(Date.parse(today+'T00:00:00Z')+n*864e5).toISOString().slice(0,10);
-let n=Number(process.env.SEED||Date.now()%1e6); export const uniq=()=>(++n).toString(36).toUpperCase();
+let n=Number(process.env.SEED||Date.now()%1e6); export const uniq=()=>(process.env.PRE??"")+(++n).toString(36).toUpperCase();
 const keeper=(await s.sql("select id from sys_user where email='martin.voss@example.com'"))[0].id;
 export const log=[]; export const say=(...a)=>{const t=a.map(x=>typeof x==='string'?x:JSON.stringify(x)).join(' '); log.push(t); console.log(t);};
 let bad=0; const norm=(x)=>Array.isArray(x)?x.map(norm):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,norm(x[k])])):typeof x==='string'&&/^-?\d+\.\d{20,}$/.test(x)?Number(x):x; export const check=(what,got,want)=>{const ok=JSON.stringify(norm(got))===JSON.stringify(norm(want)); if(!ok) bad++; say(ok?'  ok  ':'  DIFF',what,ok?JSON.stringify(got):`got ${JSON.stringify(got)} want ${JSON.stringify(want)}`); return ok;}; export const failures=()=>bad;
