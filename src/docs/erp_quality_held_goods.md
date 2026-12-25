@@ -41,7 +41,7 @@ Only a quality manager decides. Open the held goods and press the button for wha
 Leave **Quantity** empty to decide about all that is left, or enter a part. Of 20 panels you can use 4 as they are, scrap 3 and return 13. **Left** says
 what is still to be decided, and the tab **Decisions** who decided what. When nothing is left, the status becomes **Decided**.
 
-- **Goods bought for a sales order** are reserved for it as soon as they are **Good after All** or used **as is**, as far as the order still needs them.
+- **Goods bought for a sales order or a work order** are reserved for it as soon as they are **Good after All** or used **as is**, as far as the order still needs them.
 - **Not OK in the End** is what was held less what was good after all. It is what counts against the supplier.
 - **Cause** and **What We Change** can be written at any time with **Edit**, also when everything is decided.
 - Nothing is decided by itself, however long the goods are held.
