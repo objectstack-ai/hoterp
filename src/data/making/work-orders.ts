@@ -86,6 +86,8 @@ const orders = JOBS.map((job) => {
   return {
     order: {
       id, product, base_unit, bill: billId, ...now, may_exceed_percent: bill?.may_exceed_percent ?? 0, status: job.status, revision: released ? 1 : 0, to_make_quantity: order.to_make_quantity, ...numbers.order,
+      // What was released holds nothing, as after an update: nobody's order takes stock before somebody presses Reserve.
+      reserve_stock: released ? 'by_hand' : 'when_released',
       material_warehouse: 'WORKSHOP', product_warehouse: 'WORKSHOP', start_on: day(job.start), due_on: day(job.due), note: job.note, last_line_number: materials.length,
       ...(released ? { first_released_at: morning(job.released!), last_posted_on: cel`daysAgo(${job.released!})` } : {}),
       ...(reopened ? { reopened_at: morning(reopened.ago), changed_since_release: true } : {}),
