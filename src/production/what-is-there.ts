@@ -10,6 +10,8 @@ export interface WhatIsThere {
    * one item and warehouse share what is free, in the order in which they are given. For one without a warehouse nothing is there.
    */
   thereFor<Need extends Needed>(needs: Need[], today: string): Promise<(Need & { there: number; short: number })[]>;
+  /** What of all of it in the same warehouse waits for inspection and is held, in the same order: docs/stages/06-quality/design.md, *Screens*. */
+  withSetAside<Need extends { item: string; warehouse: string | null }>(needs: Need[]): Promise<(Need & { waiting: number; held: number })[]>;
   /**
    * Of what is short, how much is in the stock all the same, because it is reserved for others. It takes all that `thereFor` answers, in the same order: what
    * is reserved for one of them is not reserved for others.
@@ -35,6 +37,13 @@ const thereFor = async (needs, today) => {
   return needs.map((need, i) => {
     const there = Math.min(need.needed, need.own) + more[i];
     return { ...need, there, short: need.needed - there };
+  });
+};
+const withSetAside = async (needs) => {
+  const sums = await sumsByPlace('erp_stock_balance', ['waiting', 'held'], 'unit', needs.filter(({ warehouse }) => warehouse), { on_hand: { $gt: 0 } });
+  return needs.map((need) => {
+    const [waiting, held] = sums.get(placeOf(need)) || [0, 0];
+    return { ...need, waiting, held };
   });
 };
 const shareReserved = async (shares, today) => {

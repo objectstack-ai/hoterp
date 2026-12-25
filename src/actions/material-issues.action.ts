@@ -7,6 +7,7 @@ import { POSTING_REFUSALS, postingBody } from '../posting/posting.js';
 import { refusals, type RefusalCode } from '../posting/refusals.js';
 import { ISSUING } from '../production/issuing.js';
 import { ORDER_NUMBERS } from '../production/order-numbers.js';
+import { SET_ASIDE } from '../quality/set-aside.js';
 import { WORK_ORDER_BUTTONS, WORK_ORDER_REFUSALS, WORK_ORDERS } from '../production/work-orders.js';
 import { fillInBody } from './fill-in-batches.action.js';
 
@@ -29,9 +30,10 @@ const id = ctx.recordId;
 /**
  * Rule 112. The order is held, so that a second person who presses at the same moment finds the drafts of the first. Stock is not: Post checks it again, and on two
  * orders both can be offered the same. A material can have what is reserved for it, and of what is free what drafts for others leave: those take their own
- * reservations first, so only what they take beyond that counts.
+ * reservations first, so only what they take beyond that counts. What waits for inspection, is held or is of a blocked batch is not free, and is named. Where there is
+ * some of that, no more than is usable goes on the drafts, also when more is reserved (rule 218 of docs/stages/06-quality/design.md).
  */
-const ISSUE = `${pressedBy('erp_enter_issues')}
+const ISSUE = `${SET_ASIDE}${pressedBy('erp_enter_issues')}
 return ctx.api.transaction(async () => {
   const now = await takeWorkOrder(id);
   const { order, materials } = now;
@@ -62,6 +64,9 @@ return ctx.api.transaction(async () => {
 
   const today = dayOnly(order.today);
   const free = await freeIn(byHand, today, []);
+  const aside = await setAsideIn(byHand);
+  const usable = aside.size ? await usableIn(byHand, today) : new Map();
+  const lacking = new Map();
   const sum = (lines) => lines.reduce((total, { quantity }) => total + quantity, 0);
   const made = new Map();
   const given = [];
@@ -82,7 +87,9 @@ return ctx.api.transaction(async () => {
       for (const line of lines) if (placeOf(line) === placeOf(material) && line.material !== material.id) taken.set(line.material, (taken.get(line.material) || 0) + line.quantity);
       return [...taken].reduce((total, [other, count]) => total + Math.max(0, count - reservedAt(material, other)), 0);
     };
-    const quantity = Math.max(0, Math.min(want, reserved + Math.max(0, freeHere - beyond([...here, ...given])) - own));
+    const kept = aside.get(placeOf(material));
+    const mostUsable = kept ? [(usable.get(placeOf(material)) || 0) - own - sum(given.filter((line) => placeOf(line) === placeOf(material)))] : [];
+    const quantity = Math.max(0, Math.min(want, reserved + Math.max(0, freeHere - beyond([...here, ...given])) - own, ...mostUsable));
     for (const line of mine) holding.add(line.document);
     if (quantity) {
       given.push({ item: material.item, warehouse: material.warehouse, material: material.id, quantity });
@@ -94,20 +101,27 @@ return ctx.api.transaction(async () => {
     // What it could have and is on a draft is held; the rest is not in the stock, or reserved for others.
     const held = Math.min(reserved, own) + Math.min(freeHere, Math.max(0, own - reserved) + beyond(here));
     if (held) for (const line of here.filter((line) => line.quantity && (line.material === material.id || beyond([line])))) holding.add(line.document);
-    if (want - quantity > held) missing.add(item.code);
+    if (kept) lacking.set(placeOf(material), { item: item.code, warehouse: warehouses.get(material.warehouse).code, ...kept });
+    if (want - quantity > held + (kept ? kept.waiting + kept.held + kept.blocked : 0)) missing.add(item.code);
   }
 
   if (!made.size) {
     const reasons = [
       ...(missing.size ? [{ reason: 'missing', params: { document, items: listOf([...missing]) } }] : []),
       ...(holding.size ? [{ reason: 'drafts', params: { document, drafts: listOf([...holding].sort()) } }] : []),
+      ...['waiting', 'held', 'blocked'].flatMap((reason) => {
+        const goods = [...lacking.values()].filter((kept) => kept[reason]);
+        const all = (list) => upToTen(goods.flatMap((kept) => kept[list]));
+        return goods.length ? [{ reason, params: { document, items: listOf([...new Set(goods.map(({ item }) => item))]), inspections: all('inspections'), holds: all('holds'), batches: all('batches') } }] : [];
+      }),
     ];
     throw reasons.length === 1 ? { code: 'NOTHING_TO_ISSUE', ...reasons[0] } : { code: 'NOTHING_TO_ISSUE', reasons, params: { document } };
   }
   const issues = await makeDrafts('issue', order, made);
   return {
     id: issues[0].id, issues: issues.map(({ issue_number }) => issue_number).join(', '),
-    ...(uncovered.length ? { outcome: 'partly', missing: listOf(uncovered.map(({ item, warehouse, quantity }) => item + ' ' + quantity + ' (' + warehouse + ')')) } : {}),
+    ...(uncovered.length ? { outcome: lacking.size ? 'partly_and_aside' : 'partly', missing: listOf(uncovered.map(({ item, warehouse, quantity }) => item + ' ' + quantity + ' (' + warehouse + ')')) } : {}),
+    ...(lacking.size ? { aside: listOf([...lacking.values()].map((kept) => kept.item + ' @ ' + kept.warehouse + ' (' + numbersOfAside(kept) + ')')) } : {}),
   };
 }, { require: true });
 `;
@@ -342,6 +356,8 @@ export const IssueMaterials = defineAction({
   successMessage: 'Draft issues are made: {{ result.issues }}.',
   outcomeMessages: {
     partly: 'Draft issues are made: {{ result.issues }}. This much is not in the stock, is reserved, or is on other drafts: {{ result.missing }}.',
+    partly_and_aside:
+      'Draft issues are made: {{ result.issues }}. This much is missing: {{ result.missing }}. Not usable now, because it waits for inspection, is held or is of a blocked batch: {{ result.aside }}.',
   },
   onSuccess: { navigate: '/apps/app.objectstack.hoterp/erp_material_issue/record/${result.id}' },
   ai: {

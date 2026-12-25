@@ -1,7 +1,7 @@
 ---
 title: 录入第一批设备
 description: 怎样导入设备和现有的维护日程，以及之后大家在 HotERP 里能看到什么。
-order: 7
+order: 8
 ---
 
 # 录入第一批设备
@@ -33,14 +33,15 @@ Vehicles
 在**设备**里导入。
 
 ```csv
-Code,Name,Group,Place,Maintained By,Maker,Model,Serial Number,Bought On,Supplier,Under Warranty Until,Note,Active
-SAW-1,Panel Saw,Saws,Hall 2,keeper@example.com,,,,2024-05-02,,2027-05-01,,yes
-VAN-1,Delivery Van,Vehicles,Yard,keeper@example.com,,,,,,,,yes
+Code,Name,Group,Place,Maintained By,Maker,Model,Serial Number,Bought On,Supplier,Under Warranty Until,Unit of the Meter,Note,Active
+SAW-1,Panel Saw,Saws,Hall 2,keeper@example.com,,,,2024-05-02,,2027-05-01,,,yes
+VAN-1,Delivery Van,Vehicles,Yard,keeper@example.com,,,,,,,kilometre,,yes
 ```
 
 - **Code**（编码）由你来定，例如铭牌上的编号。请用大写：HotERP 会这样保存。
 - **Maintained By**（维护负责人）写邮箱地址，有人报障时会通知这个人。不能留空。
 - **Supplier**（供应商）写已有供应商的编码。
+- **Unit of the Meter**（表计单位）用于需要读表的设备，例如 *hour*（小时）或 *kilometre*（千米）。见[表计和按运行量的计划](./erp_maintenance_meters.md)。
 - 编码已经存在的行，会修改那台设备。
 
 ## 维护计划
@@ -48,14 +49,16 @@ VAN-1,Delivery Van,Vehicles,Yard,keeper@example.com,,,,,,,,yes
 在**维护计划**里导入。每台设备上的每项定期工作占一行：叉车的年度检验是一个计划，更换电池是另一个。
 
 ```csv
-Machine,Name,Every,Unit of Time,Counted From,First Due On,Make the Job Days Before,Technician,Certificate Required,Instructions,Active
-SAW-1,Change the Blade,2,Months,When It Was Done,2027-01-15,3,,no,,no
-VAN-1,Yearly Inspection of the Van,1,Years,Fixed Dates,2027-03-31,14,,yes,Book it with the garage.,no
+Machine,Name,Every,Unit of Time,Counted From,First Due On,Make the Job Days Before,Or Every Run Of,First Due at the Run,Make the Job at Less Run,Technician,Certificate Required,Instructions,Active
+SAW-1,Change the Blade,2,Months,When It Was Done,2027-01-15,3,,,,,no,,no
+VAN-1,Yearly Inspection of the Van,1,Years,Fixed Dates,2027-03-31,14,,,,,yes,Book it with the garage.,no
+VAN-1,Oil Change of the Van,1,Years,When It Was Done,2027-06-30,14,10000,40000,500,,no,,no
 ```
 
 - **First Due On**（首次到期日）写你日程表里的下一个日期。上次什么时候做的，不用填写。日期已经过去也可以：它的工单一生成就是逾期的。
 - **Unit of Time**（时间单位）写 `Days`（天）、`Weeks`（周）、`Months`（个月）或 `Years`（年）。
 - **Counted From**（周期起算）：检验晚做了日期也不变的，写 `Fixed Dates`（固定日期）；其他的都写 `When It Was Done`（完成日期）。
+- **Or Every Run Of**（或每运行）用于按表计计算的工作，以表计单位计。只要表计还没有读数，**First Due at the Run**（首次到期运行量）就不能留空，而每台设备开始时都没有读数。只按表计计算的工作，请把 **Every**、**Unit of Time** 和 **First Due On** 留空。
 - **Technician**（技术员）写邮箱地址。留空时，分配给设备的维护负责人。
 - ⚠ **Active（启用）暂时写 `no`。** 启用的计划到了时间，会在下一次检查时（每小时的第 15 分钟）生成工单，而工单带上的是计划当时的步骤和备件。之后再导入的步骤，只会出现在以后的工单里。
 - **系统按设备和名称查找计划。** 再次导入这个文件，会修改里面的计划，不会多出一份。
@@ -84,17 +87,19 @@ Change the Blade,BLADE-300,1,piece
 
 先抽查两三个计划。然后把计划文件里的 **Active** 改成 `yes`，再导入一次。到下一次检查时（每小时的第 15 分钟），HotERP 会为已到时间的计划生成工单，并通知技术员。**近期维护**显示接下来的。
 
+有计划按表计计算的设备，请每台[登记一次读数](./erp_maintenance_meters.md#登记读数)：没有读数，这些计划就不会生成工单。
+
 ## 大家会看到什么
 
 技术员和设备主管在电脑上打开 HotERP 时，首先看到**设备维护 › 概览**。在手机上，它在菜单里。
 
 | **设备维护**里的菜单 | 显示什么 |
 |---|---|
-| 概览 | 有几台设备停机、几张维修没有完成、几张工单逾期。点数字，就能看到是哪些。一张工单可能同时算在其中两个数字里。 |
+| 概览 | 有几台设备停机、几张维修没有完成、几张工单逾期，以及几个表计 30 天没有人读。点数字，就能看到是哪些。一张工单可能同时算在其中两个数字里。 |
 | 我的维护工单 | 分配给你、还没有完成的工单：先是停机设备的，单独列在一个标题下，然后是逾期的，再按计划日期排列。 |
 | 日历 | 按**计划日期**显示工单，可以看所有人的，也可以只看一个人的。在手机上请选择**日**，因为按月显示时写不下文字。 |
 | 近期维护 | 按下次到期日排列的计划，还没有生成工单的也在里面。 |
-| 设备 | 全部设备。设备的页面上写着从什么时候开始停机、保修到哪天、由谁保修，以及还有什么没有完成。旁边是它的计划、以前的工单、停机记录和备件。 |
+| 设备 | 全部设备。设备的页面上写着从什么时候开始停机、保修到哪天、由谁保修，以及还有什么没有完成。旁边是它的计划、以前的工单、停机记录、读数和备件。 |
 
 **报表的期间要填写两个日期**，开始的和结束的。不填期间，报表就计算全部。
 

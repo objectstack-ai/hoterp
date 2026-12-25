@@ -25,10 +25,10 @@ const needs = materials.map((material) => ({
 const items = await byId('erp_item', needs.map(({ item }) => item), ['code', 'decimals']);
 const warehouses = await byId('erp_warehouse', needs.map(({ warehouse }) => warehouse), ['code']);
 return {
-  materials: (await thereFor(needs, dayOf(new Date()))).map(({ item, warehouse, ...counts }) => {
+  materials: (await withSetAside(await thereFor(needs, dayOf(new Date())))).map(({ item, warehouse, ...counts }) => {
     const { code, decimals } = items.get(item);
-    const [needed, there, short] = [counts.needed, counts.there, counts.short].map((count) => inDecimals(count, Number(decimals)));
-    return { item: code, needed, there, short, warehouse: warehouse ? warehouses.get(warehouse).code : '' };
+    const [needed, there, short, waiting, held] = [counts.needed, counts.there, counts.short, counts.waiting, counts.held].map((count) => inDecimals(count, Number(decimals)));
+    return { item: code, needed, there, short, waiting, held, warehouse: warehouse ? warehouses.get(warehouse).code : '' };
   }),
 };
 `;
@@ -45,7 +45,7 @@ const sums = await Material.aggregate({
   aggregations: [{ function: 'sum', field: 'still_needed_quantity', alias: 'sum' }, { function: 'sum', field: 'reserved_quantity', alias: 'reserved' }],
 });
 const needs = sums.map(({ item, warehouse, sum, reserved }) => ({ item, warehouse, needed: whole(sum), own: whole(reserved || 0) }));
-const shorts = (await thereFor(needs, dayOf(new Date()))).filter(({ short }) => short);
+const shorts = await withSetAside((await thereFor(needs, dayOf(new Date()))).filter(({ short }) => short));
 
 const orders = new Map();
 for (const some of inChunks(shorts, 100)) {
@@ -67,9 +67,9 @@ const names = await namesOf(shorts);
 return {
   materials: shorts.map((place, i) => {
     const { item, warehouse, decimals } = names[i];
-    const [needed, there, short] = [place.needed, place.there, place.short].map((count) => inDecimals(count, decimals));
+    const [needed, there, short, waiting, held] = [place.needed, place.there, place.short, place.waiting, place.held].map((count) => inDecimals(count, decimals));
     const numbers = [...(orders.get(placeOf(place)) || [])].map((id) => heads.get(id)).sort(byDate).map(({ order_number }) => order_number);
-    return { item, needed, there, short, warehouse, orders: [...numbers.slice(0, 5), ...(numbers.length > 5 ? ['…'] : [])] };
+    return { item, needed, there, short, waiting, held, warehouse, orders: [...numbers.slice(0, 5), ...(numbers.length > 5 ? ['…'] : [])] };
   }).sort((one, other) => inOrder(one.item, other.item) || inOrder(one.warehouse, other.warehouse)),
 };
 `;
@@ -80,6 +80,8 @@ const columns = [
   { path: 'needed', label: 'Still Needed' },
   { path: 'there', label: 'There for It' },
   { path: 'short', label: 'Short' },
+  { path: 'waiting', label: 'Waiting' },
+  { path: 'held', label: 'Held' },
   { path: 'warehouse', label: 'Warehouse' },
 ];
 const shown = {
@@ -101,7 +103,7 @@ export const CheckMaterials = defineAction({
   resultDialog: {
     title: 'Materials',
     description:
-      'In the base unit of each material. What is reserved for other orders is not there for this one. For an order that was never released, it is what the order would need.',
+      'In the base unit of each material. What is reserved for other orders is not there for this one. Waiting is what waits for inspection in that warehouse, and Held what is not OK there: neither is there for the order yet. For an order that was never released, it is what the order would need.',
     acknowledge: 'Close',
     fields: [{ path: 'materials', format: 'table', columns }],
   },
@@ -118,7 +120,7 @@ export const ShortMaterials = defineAction({
   resultDialog: {
     title: 'Short Materials',
     description:
-      'What all released work orders together still need beyond what is there, in the base unit of each material. The work order that is due first comes first. When nothing is listed, there is enough for all of them.',
+      'What all released work orders together still need beyond what is there, in the base unit of each material. Waiting is what waits for inspection in that warehouse, and Held what is not OK there. The work order that is due first comes first. When nothing is listed, there is enough for all of them.',
     acknowledge: 'Close',
     fields: [{ path: 'materials', format: 'table', columns: [...columns, { path: 'orders', label: 'Work Orders', format: 'code-list' }] }],
   },

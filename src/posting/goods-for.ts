@@ -28,8 +28,8 @@ export interface GoodsFor {
    */
   takeGoodsFor(naming: Naming[]): Promise<Map<string, NamedLine>>;
   /**
-   * The goods that are for a line or a material, each with that as it is now: of the same item, and moved in its warehouse. What has expired is not among
-   * them, because it is neither reserved nor given back.
+   * The goods that are for a line or a material, each with that as it is now: of the same item, and moved in its warehouse. What has expired or is
+   * blocked is not among them, because it is neither reserved nor given back (rule 215 of docs/stages/06-quality/design.md).
    */
   meantFor(goods: Goods[], named: Map<string, NamedLine>, warehouse: string, today: string): MeantFor[];
   /** Rule 45: the places of these goods, which who reserves has to hold. For `createMissingBalances` and `postRows`. */
@@ -106,8 +106,8 @@ const isFor = (source) => source.sales_order_line || source.work_order_material;
 const meantFor = (goods, named, warehouse, today) => goods.flatMap((some) => {
   const line = named.get(isFor(some.source));
   if (!line || line.item !== some.source.item || line.warehouse !== warehouse) return [];
-  const expires_on = some.batch && some.batch.expires_on;
-  return expires_on && String(expires_on).slice(0, 10) < today ? [] : [{ ...some, line }];
+  const { expires_on, blocked_since } = some.batch || {};
+  return blocked_since || (expires_on && String(expires_on).slice(0, 10) < today) ? [] : [{ ...some, line }];
 });
 const locksOf = (goods, warehouse) => goods.filter(({ source }) => isFor(source)).map(({ source: { item, base_unit } }) => ({ item, warehouse, unit: base_unit }));
 const reservedOf = (line) => whole(line.reserved_quantity || 0);

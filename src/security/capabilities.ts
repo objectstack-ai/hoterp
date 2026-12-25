@@ -156,7 +156,7 @@ export const WorkOnMaintenance = defineCapability({
 export const ManageMaintenance = defineCapability({
   name: 'erp_manage_maintenance',
   label: 'Manage maintenance jobs',
-  description: 'Cancel a maintenance job of a plan, and reopen a job.',
+  description: 'Cancel a maintenance job of a plan, reopen a job, correct its reading, replace the meter of a machine, and copy a plan to other machines.',
   scope: 'org',
 });
 // Quality (docs/stages/06-quality/design.md).

@@ -63,6 +63,8 @@ const maintenance = {
   erp_maintenance_job_step: read,
   erp_maintenance_job_part: read,
   erp_equipment_standstill: read,
+  // Whoever drives the van sees its kilometres. A reading is never edited, only deleted and entered again (rule 154).
+  erp_meter_reading: { allowRead: true, allowCreate: true },
 };
 /** Nobody deletes a job. The hooks of its steps and parts say which of them may go, whoever added them. */
 const jobs = {
@@ -115,7 +117,7 @@ const exported = <O extends object>(objects: O) =>
 export const EmployeePermissions = definePermissionSet({
   name: 'erp_employee',
   label: 'Employee',
-  description: 'Sees items, warehouses, what is on hand, and the machines with their maintenance, writes purchase requests, and reports faults. Every member has it.',
+  description: 'Sees items, warehouses, what is on hand, and the machines with their maintenance, writes purchase requests, reports faults and reads meters. Every member has it.',
   isDefault: true,
   objects: { ...masterData, ...requests, erp_stock_balance: read, ...maintenance },
 });
@@ -335,14 +337,14 @@ export const TechnicianPermissions = definePermissionSet({
   name: 'erp_technician',
   label: 'Technician',
   description: 'Works on maintenance jobs: enters, starts and finishes them, and asks for parts.',
-  objects: { ...masterData, erp_stock_balance: read, ...maintenance, ...jobs, ...partsAndFirms },
+  objects: { ...masterData, erp_stock_balance: read, ...maintenance, ...jobs, ...partsAndFirms, erp_meter_reading: { ...maintenance.erp_meter_reading, ...remove } },
   systemPermissions: ['erp_work_on_maintenance'],
 });
 
 export const MaintenanceManagerPermissions = definePermissionSet({
   name: 'erp_maintenance_manager',
   label: 'Maintenance Manager',
-  description: 'Everything a technician does, and keeps machines, plans and standstills, cancels planned jobs, reopens jobs and sees what outside work cost.',
+  description: 'Everything a technician does, and keeps machines, plans and standstills, cancels planned jobs, reopens jobs, corrects readings, replaces meters and sees what outside work cost.',
   objects: {
     ...masterData,
     erp_stock_balance: read,
@@ -355,10 +357,11 @@ export const MaintenanceManagerPermissions = definePermissionSet({
       erp_maintenance_plan_part: { ...enter, ...remove },
       ...jobs,
       erp_equipment_standstill: { ...enter, ...remove },
+      erp_meter_reading: { ...maintenance.erp_meter_reading, ...remove },
     }),
   },
   systemPermissions: ['erp_work_on_maintenance', 'erp_manage_maintenance', 'erp_see_maintenance_costs'],
-  rowLevelSecurity: deletesAll('erp_equipment', 'erp_equipment_group', 'erp_maintenance_plan', 'erp_equipment_standstill'),
+  rowLevelSecurity: deletesAll('erp_equipment', 'erp_equipment_group', 'erp_maintenance_plan', 'erp_equipment_standstill', 'erp_meter_reading'),
 });
 
 export const InspectorPermissions = definePermissionSet({

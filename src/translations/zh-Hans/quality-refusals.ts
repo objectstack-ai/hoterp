@@ -104,6 +104,10 @@ export const QUALITY_REFUSALS = {
     message: '第 {{line}} 行：{{item}} 的批次 {{batch}} 已冻结：{{why}}。在 {{ask}} 解冻之前，只能报废或退回供应商。',
     reasons: { nobody: { message: '第 {{line}} 行：{{item}} 的批次 {{batch}} 已冻结：{{why}}。在质量主管解冻之前，只能报废或退回供应商。' } },
   },
+  BLOCKING_NEEDS_REASON: {
+    message: '请写明冻结这个批次的原因。不能取用它的人会看到这个原因。',
+    reasons: { too_long: { message: '冻结原因最多 1000 个字。' } },
+  },
   BATCH_ALREADY_BLOCKED: { message: '{{item}} 的批次 {{batch}} 已经冻结：{{why}}。' },
   BATCH_NOT_BLOCKED: { message: '{{item}} 的批次 {{batch}} 没有冻结。' },
 
@@ -118,12 +122,12 @@ export const QUALITY_REFUSALS = {
   COUNT_BELOW_HELD: {
     message: '请先完成这些检验，把缺少的货物判定为不合格，并在扣留单上报废，然后重新盘点。',
     reasons: {
-      waiting: { message: '{{item}} 盘点数量是 {{counted}}，但有 {{waiting}} 待检（{{inspections}}）。' },
-      waiting_batch: { message: '{{item}} 批次 {{batch}} 盘点数量是 {{counted}}，但有 {{waiting}} 待检（{{inspections}}）。' },
-      held: { message: '{{item}} 盘点数量是 {{counted}}，但有 {{held}} 已扣留（{{holds}}）。' },
-      held_batch: { message: '{{item}} 批次 {{batch}} 盘点数量是 {{counted}}，但有 {{held}} 已扣留（{{holds}}）。' },
-      waiting_and_held: { message: '{{item}} 盘点数量是 {{counted}}，但有 {{waiting}} 待检（{{inspections}}），{{held}} 已扣留（{{holds}}）。' },
-      waiting_and_held_batch: { message: '{{item}} 批次 {{batch}} 盘点数量是 {{counted}}，但有 {{waiting}} 待检（{{inspections}}），{{held}} 已扣留（{{holds}}）。' },
+      waiting: { message: '{{item}} 盘点后只剩 {{left}}，但有 {{waiting}} 待检（{{inspections}}）。' },
+      waiting_batch: { message: '{{item}} 批次 {{batch}} 盘点后只剩 {{left}}，但有 {{waiting}} 待检（{{inspections}}）。' },
+      held: { message: '{{item}} 盘点后只剩 {{left}}，但有 {{held}} 已扣留（{{holds}}）。' },
+      held_batch: { message: '{{item}} 批次 {{batch}} 盘点后只剩 {{left}}，但有 {{held}} 已扣留（{{holds}}）。' },
+      waiting_and_held: { message: '{{item}} 盘点后只剩 {{left}}，但有 {{waiting}} 待检（{{inspections}}），{{held}} 已扣留（{{holds}}）。' },
+      waiting_and_held_batch: { message: '{{item}} 批次 {{batch}} 盘点后只剩 {{left}}，但有 {{waiting}} 待检（{{inspections}}），{{held}} 已扣留（{{holds}}）。' },
       more: MORE,
     },
   },
