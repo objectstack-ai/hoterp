@@ -1733,8 +1733,8 @@ Rules 70, 74.
 ### EX-03-178 New terms on a reopened order
 
 NORTH's order for 10 DESK at 180.00 has the terms 30 days and is confirmed and delivered. It is reopened, the terms are changed to 60 days and the price
-to 170.00, and it is not confirmed. *Bill* on its line.
+to 170.00. *Bill* on its line. The order is closed without Confirm, and *Bill* is pressed again.
 
-**Answer.** 10 DESK at 180.00, 1,800.00, due T+60.
+**Answer.** While the order is reopened, *Bill* passes it over and names it. Then 10 DESK at 180.00, 1,800.00, due T+60.
 
 Rules 51, 54.

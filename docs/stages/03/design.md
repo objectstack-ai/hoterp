@@ -111,8 +111,8 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     discount and tax rate come from the order line and cannot be changed on the bill. **An order line counts here as it was last
     confirmed:** its quantity, unit, price, discount and tax rate, for *Bill*, for Post and for every figure of *to bill*. What
     somebody typed on a reopened order and nobody confirmed is not agreed with the customer, also when the order is closed
-    afterwards. The payment terms are not in that list: terms typed on a reopened order hold for *Bill* at once, because when it
-    is to be paid can still be changed on the draft of the bill. For a plain line the price is searched as in rule 28, with the
+    afterwards. The payment terms are not in that list: terms typed on a reopened order hold for *Bill* also when it is closed without Confirm, because when a bill is to be paid can
+    still be changed on its draft. An order that is not confirmed or closed is passed over and named in the answer. For a plain line the price is searched as in rule 28, with the
     movement's date for the order date, and can be changed. Freight and other charges are added as lines without goods, with a
     category, a quantity, a price and a tax rate; such a line may have a quantity below zero, a goods line may not. On a bill or
     a credit a quantity that does not come out in the decimals of the item is refused when the line is saved, and not only by
