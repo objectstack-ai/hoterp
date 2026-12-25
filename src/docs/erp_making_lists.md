@@ -21,6 +21,10 @@ has reopened, except under **Being Changed**.
 | **Work Orders Ready to Finish** | Made in full | Bring back what is left over and press **Finish** |
 | **Nothing Posted for 14 Days** | Released, and forgotten perhaps | Finish or cancel what nobody will make |
 | **Work Orders That Owe Materials** | Pieces were reported although a material was missing | Receive the material and report again: see [When Materials Are Missing](./erp_making_reporting.md#when-materials-are-missing) |
+| **Late Outside Work** | Operations that a supplier does, of which something was expected before today | Ask Purchasing to call the supplier: see [Work Done Outside](./erp_making_outside_start.md) |
+| **Suggestions to Start by Today** | What the [plan](./erp_planning_reading.md) would start today, or should have started already | Make work orders of them |
+| **Late Suggestions to Make** | What will be ready too late, even when you start at once | Hurry, or tell Sales |
+| **Plan Older Than Two Days**, **Failed Planning Runs, Last Two Days** | A plan that is no longer kept up | Look under **Runs**, which says [why](./erp_planning_start.md#runs) |
 
 **Scrap of the Last 30 Days** lists below them what was spoilt, by reason and product.
 

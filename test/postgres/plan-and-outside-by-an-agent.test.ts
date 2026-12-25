@@ -29,9 +29,11 @@ describe('An AI assistant with the plan and with outside work', () => {
     expect(BUTTONS.filter((name) => found.includes(`${name}\\"`)).sort()).toEqual([...may].sort());
   });
 
-  it('orders no outside work and calculates no plan before a person has said yes', async () => {
+  it('orders no outside work and calculates no plan without the yes of the person, which it cannot give for them', async () => {
     expect(await ask('purchasing', 'run_action', { objectName: 'erp_work_order_operation', actionName: 'erp_order_outside_work', recordId: coat })).toContain('ACTION_CONFIRMATION_REQUIRED');
     expect(await ask('purchasing', 'run_action', { objectName: 'erp_suggestion', actionName: 'erp_calculate_plan' })).toContain('ACTION_CONFIRMATION_REQUIRED');
+    // The page of the manual on assistants says so.
+    expect(await ask('purchasing', 'run_action', { objectName: 'erp_work_order_operation', actionName: 'erp_order_outside_work', recordId: coat, confirm: true })).toContain('you cannot confirm an action for the person');
     expect(await room.rows('erp_purchase_order')).toEqual([]);
     expect(await room.rows('erp_planning_run')).toEqual([]);
   });

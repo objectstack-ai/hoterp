@@ -52,7 +52,7 @@ The page of the operation shows:
 | **At the Supplier Since** | The date of the oldest issue of which something is still there. |
 | **To Send** | What is ready and not there yet. |
 
-**Outside: At the Supplier** lists every operation with pieces there. Below the operation you find its issues and returns.
+**Outside: At the Supplier** lists every operation with pieces there. **Materials Out** names what was handed out for it, less what was brought back. Below the operation you find its issues and returns.
 
 **Nobody posted an issue, and the pieces came back?** You can enter what came back all the same. HotERP counts these pieces as sent. Do not post the issue later: it would count as
 another one.

@@ -74,6 +74,7 @@ export const sender = (shop: Shop) => {
     /** A confirmed purchase order for *Coat*. */
     ordered: (order: string, quantity: number) => confirmedPurchase('Bright Coating', [{ for: [order], quantity }]),
     since: async (order: string, at = 20) => (await shop.operation(order, at)).at_supplier_since?.slice(0, 10) ?? null,
+    materialsOut: async (order: string, at = 20): Promise<string | null> => (await shop.operation(order, at)).materials_out ?? null,
   };
   return sending;
 };

@@ -72,7 +72,7 @@ describe('The overviews of who buys and who makes', () => {
   });
 
   it('who may not read the plan gets no tile of it', async () => {
-    for (const { id } of TILES.filter((one) => /^(suggestions|plan)/.test(one.id!))) expect(await tile(id!, 'sales'), id).toEqual(expect.any(Number));
-    for (const { id } of TILES.filter((one) => /^(suggestions|plan)/.test(one.id!))) expect(await tile(id!, 'clerk'), id).toBe(403);
+    for (const { id } of TILES.filter((one) => /^(suggestions|plan)/.test(one.id!)))
+      for (const by of ['sales', 'clerk'] as const) expect(await tile(id!, by), `${by}: ${id}`).toBe(403);
   });
 });

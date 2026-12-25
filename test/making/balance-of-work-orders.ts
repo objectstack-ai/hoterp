@@ -19,6 +19,7 @@ const passedOn = (operation: Record<string, any>) => whole(operation.good_quanti
  * - what an outside operation keeps beside *sent* is what its words say (docs/stages/05/design.md, *Words used here*), and one that is done here has none of it. What is on
  *   order is open on purchase order lines that name it, and it is expected on the first day of these;
  * - *sent* of a released order is what its issues took along less what its returns brought back and what went without an issue, and no more than was passed on (rule 274 there).
+ * - its materials out are what issues in force handed out for them, less what returns in force brought back.
  *
  * A reversal is a document of its own and takes the one that it reverses out of force, so both are left out.
  */
@@ -52,6 +53,14 @@ export const workOrdersOutOfBalance = async (rows: Rows) => {
   const takenRows = by((await rows('erp_stock_ledger')).filter(({ source_object }) => source_object === 'erp_production_report'), 'source_line');
   const materialsOf = by(await rows('erp_work_order_material'), 'work_order');
   const operationsOf = by(await rows('erp_work_order_operation'), 'work_order');
+  const codes = new Map((await rows('erp_item')).map(({ id, code }) => [id, code]));
+  /** What was handed out for the materials of an operation less what was brought back, item by item. One that names no operation belongs to the first that is reported. */
+  const outFor = (order: string, operation: string, first?: string) => {
+    const out = new Map<string, number>();
+    for (const material of materialsOf(order).filter((one) => (one.operation ?? first) === operation))
+      for (const line of issueLines(material.id)) out.set(material.item, (out.get(material.item) ?? 0) + whole(line.base_quantity) * (issues.get(line.material_issue)!.kind === 'issue' ? 1 : -1));
+    return [...out].filter(([, quantity]) => quantity > 0).map(([item, quantity]) => `${codes.get(item)} × ${quantity / 1e5}`).sort();
+  };
   const orderedFor = by((await rows('erp_purchase_order_line')).filter((line) => whole(line.open_quantity) > 0), 'work_order_operation');
   const waiting = by((await rows('erp_inspection')).filter(({ operation, status }) => operation && ['open', 'in_progress'].includes(status)), 'operation');
   const holds = (await rows('erp_hold')).filter(({ operation }) => operation);
@@ -103,6 +112,9 @@ export const workOrdersOutOfBalance = async (rows: Rows) => {
         says(what, operation.sent_quantity, sent, 'sent');
         const kept = operation.at_supplier_since ? String(operation.at_supplier_since).slice(0, 10) : null;
         if (kept !== since) wrong.push(`${order_number}${what}: at the supplier since ${kept} instead of ${since}`);
+        const names = outFor(id, operation.id, reported[0]?.id);
+        const named = String(operation.materials_out ?? '').split(', ').filter(Boolean).sort();
+        if (named.join() !== names.join()) wrong.push(`${order_number}${what}: materials out are ${named} instead of ${names}`);
         if (sent > (given ?? 0) && sent > good + scrapped) wrong.push(`${order_number}${what}: more is sent than was passed on`);
       }
       if (Boolean(operation.something_to_send) !== (to_send > 0 || hand_out)) wrong.push(`${order_number}${what}: something to send is ${operation.something_to_send}`);

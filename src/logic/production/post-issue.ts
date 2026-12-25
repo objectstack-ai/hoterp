@@ -2,7 +2,7 @@ import type { AppRecord } from '@objectstack/spec/data';
 import type { ActionContext } from '@objectstack/spec/ui';
 import { dayText } from '../days.js';
 import { takeDocument } from '../goods/orders.js';
-import { piecesToMove, refusePiecesBack, sentChanges, textsOfIssue } from '../outside/sending.js';
+import { outChanges, piecesToMove, refusePiecesBack, textsOfIssue } from '../outside/sending.js';
 import { pressedBy } from '../pressed.js';
 import { inDecimals, whole } from '../quantities.js';
 import { byId, inChunks } from '../records.js';
@@ -119,7 +119,7 @@ export const postIssue = async (_input: unknown, ctx: IssueButton) => {
         const ids = new Map<string, string>();
         for (const { id: added, ...material } of book.added) ids.set(added, (await ctx.api.object('erp_work_order_material').insert({ ...material, work_order: issue.work_order })).id);
         await updateAll(ctx, 'erp_work_order_material', book.changes());
-        const sent = await sentChanges(ctx, now);
+        const sent = await outChanges(ctx, now);
         await writeNumbers(ctx, issue.work_order, { operations: sent, order: { last_posted_on: today, ...(ids.size ? { last_line_number: last } : {}) } }, { operations: book.outside() });
         const changed = lines.flatMap(({ line, material, base_units_per_unit, base_quantity }) => {
           const same = Number(line.base_units_per_unit) === base_units_per_unit && Number(line.base_quantity) === base_quantity;
@@ -188,7 +188,7 @@ export const reverseIssue = async (input: { issue_date?: string }, ctx: IssueBut
     let reversal!: AppRecord<'erp_material_issue'>;
     const write = async () => {
       await updateAll(ctx, 'erp_work_order_material', book.changes());
-      const sent = await sentChanges(ctx, now);
+      const sent = await outChanges(ctx, now);
       await writeNumbers(ctx, work_order, { operations: sent, order: { last_posted_on: today } }, { operations: book.outside() });
       const { note, last_line_number, work_order_operation, pieces_quantity, base_unit, supplier_name, supplier_address, purchase_orders } = original;
       reversal = await Issue.insert({
