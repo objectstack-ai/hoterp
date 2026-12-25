@@ -58,7 +58,7 @@ const read = async () => {
     if (from) rows.push({ ...row, warehouse: from, quantity: -base_quantity });
     if (to) rows.push({ ...row, warehouse: to, quantity: base_quantity });
   }
-  return { today, date, lines, rows, unused: unusedOn(movement).filter((field) => movement[field] != null) };
+  return { today, date, machine: movement.equipment, lines, rows, unused: unusedOn(movement).filter((field) => movement[field] != null) };
 };
 
 // Goods that come in may need a balance row. What goes out of a batch may need the lock row of its item, when the batch came in before there were such
@@ -79,13 +79,15 @@ return ctx.api.transaction(async () => {
     const movement = await Movement.findOne({ where: { id } });
     throw movement ? { code: 'ALREADY_POSTED', params: { document: movement.movement_number } } : { code: 'DOCUMENT_NOT_FOUND' };
   }
-  const { today, date, lines, rows, unused } = await read();
+  const { today, date, machine, lines, rows, unused } = await read();
   const overtaken = await postRows({ today, date, rows });
   if (unused.length) await Movement.update({ id, ...Object.fromEntries(unused.map((field) => [field, null])) });
   // The line hook has computed them as the line was saved. Only a unit that holds something else by now makes a difference (rule 3).
   for (const { line, base_units_per_unit, base_quantity } of lines)
     if (whole(line.base_units_per_unit) !== whole(base_units_per_unit) || whole(line.base_quantity) !== whole(base_quantity))
       await Line.update({ id: line.id, base_units_per_unit, base_quantity });
+  // For the reports of parts. In one statement, which only a movement for a machine needs.
+  if (machine) await Line.update({ machine_date: date }, { multi: true, where: { stock_movement: id } });
   return countAgainAnswer(overtaken);
 }, { require: true });
 `;

@@ -32,7 +32,7 @@ export interface Books {
   items: { code: string; decimals: number; mayExceed: string }[];
   /** Purchase requests; `baseQuantity` from Submit on, `null` without an item. */
   requests?: { id: string; status: string; lines: { line: number; item: string | null; baseQuantity: string | null; ordered: string; open: string }[] }[];
-  /** Free stock, for every item and warehouse that has any or is on an order line. */
+  /** Free stock, for every item and warehouse that has any or is on an order line or a material of a work order. */
   free: { item: string; warehouse: string; free: string }[];
 }
 
@@ -117,6 +117,7 @@ export function booksOf(model: Model): Books {
   const goods = new Map([
     ...model.balances(),
     ...orders.flatMap(({ lines }) => lines.flatMap(({ item, warehouse }) => (warehouse === null ? [] : [{ item, warehouse }]))),
+    ...model.making.orders().flatMap((id) => model.making.order(id).materials.flatMap(({ item, warehouse }) => (warehouse === null ? [] : [{ item, warehouse }]))),
   ].map(({ item, warehouse }) => [JSON.stringify([item, warehouse]), { item, warehouse }]));
   return {
     orders,
