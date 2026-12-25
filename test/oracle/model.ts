@@ -11,6 +11,7 @@ import { createMoneyData } from './money-data';
 import { createMonth } from './month';
 import { createQuality } from './quality';
 import { createRequests } from './requests';
+import { createMissing } from './missing';
 import { createStock, type ModelOptions as StockOptions } from './stock';
 import { createTrade } from './trade';
 
@@ -42,6 +43,7 @@ export function createModel({ currency = 'USD', costs: withCosts = false, billin
   const trade = createTrade(stock.inside, currency);
   const requests = createRequests(stock.inside, trade.inside);
   const making = createMaking(stock.inside, workOrderReservations);
+  const missing = createMissing(stock.inside, trade.inside, requests.inside, making.inside);
   const data = createMoneyData(stock.inside, currency);
   const owed = createOwed(stock.inside, trade.inside, data.inside, undo, currency);
   const bills = createBills(stock.inside, trade.inside, data.inside, owed.inside, undo, currency);
@@ -55,8 +57,9 @@ export function createModel({ currency = 'USD', costs: withCosts = false, billin
   return {
     ...stock.calls,
     ...trade.calls,
-    ...requests,
-    making: making.calls,
+    ...requests.calls,
+    requestMissing: missing.requestMissing,
+    making: { ...making.calls, makeLow: missing.makeLow, makeMissing: missing.makeMissing },
     outside: createOutside(stock.inside, trade.inside, making.inside, undo),
     planning: createPlanner(stock.inside, trade, making),
     /** Its machines are those of `createWorkshop`: here there is none to measure with. */

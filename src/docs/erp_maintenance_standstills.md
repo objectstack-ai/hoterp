@@ -65,7 +65,7 @@ The report **Standstills by Month** shows for each month and machine:
 - **Standstills**, how many there were with any cause.
 
 A standstill counts in the month in which it began, with all its hours, also when it lasted into the next month. The months are those of
-your company's time zone. A machine that did not stand still in a month can be listed with zeros. **Export** saves the report as an Excel
+your company's time zone. A machine that did not stand still in a month is not listed. **Export** saves the report as an Excel
 or CSV file.
 
 ## Messages

@@ -21,6 +21,7 @@ export const StockLedger = ObjectSchema.create({
   nameField: 'source_document_number',
   highlightFields: ['ledger_date', 'item', 'warehouse', 'batch', 'quantity', 'reason', 'source_document_number'],
   searchableFields: ['source_document_number'],
+  relatedLists: [{ list: 'erp_stock_ledger', label: 'Reversed By' }, '*'],
   fields: {
     ledger_date: { type: 'date', label: 'Date', required: true },
     item: {
@@ -29,7 +30,6 @@ export const StockLedger = ObjectSchema.create({
       reference: 'erp_item',
       required: true,
       deleteBehavior: 'restrict',
-      relatedListColumns: ['source_document_number', 'ledger_date', 'quantity', 'warehouse', 'batch', 'reason'],
     },
     // An item is shown by its name with the code beside it.
     item_code: { type: 'formula', label: 'Item Code', returnType: 'text', expression: F`record.item.code` },
@@ -39,14 +39,12 @@ export const StockLedger = ObjectSchema.create({
       reference: 'erp_warehouse',
       required: true,
       deleteBehavior: 'restrict',
-      relatedListColumns: ['source_document_number', 'ledger_date', 'quantity', 'item', 'item_code', 'batch', 'reason'],
     },
     batch: {
       type: 'lookup',
       label: 'Batch',
       reference: 'erp_batch',
       deleteBehavior: 'restrict',
-      relatedListColumns: ['source_document_number', 'ledger_date', 'quantity', 'warehouse', 'reason'],
     },
     quantity: {
       ...QUANTITY,
@@ -73,7 +71,6 @@ export const StockLedger = ObjectSchema.create({
       label: 'Reverses',
       reference: 'erp_stock_ledger',
       deleteBehavior: 'restrict',
-      relatedListTitle: 'Reversed By',
     },
     posted_by: { type: 'user', label: 'Posted By', required: true },
     posted_at: { type: 'datetime', label: 'Posted At', required: true },

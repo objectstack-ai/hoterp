@@ -1,5 +1,6 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
 import { NOTE } from '../making-words.js';
+import { atMostFiveDecimals } from '../words.js';
 
 export const erp_work_center: ObjectTranslationData = {
   label: '工作中心',
@@ -12,6 +13,8 @@ export const erp_work_center: ObjectTranslationData = {
     note: NOTE,
     active: { label: '启用', help: '工作中心停用后，用到它的新工单不能下达。' },
   },
+  _validations: { erp_hourly_rate_decimals: atMostFiveDecimals('小时费率') },
   _views: { default: { label: '全部工作中心' } },
   _sections: { work_center: { label: '工作中心' } },
+  _relatedLists: { erp_work_order_operation: { label: '工序' } },
 };

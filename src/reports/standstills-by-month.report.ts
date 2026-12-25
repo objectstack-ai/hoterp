@@ -1,9 +1,5 @@
 import { defineReport } from '@objectstack/spec/ui';
 
-/**
- * PLATFORM-GAP: 19.0.0 lists every machine in every month between the first and the last, with zeros where it did not stand still. `hideZeroRows: true` leaves
- * those rows out as soon as the platform has it (objectstack-ai/objectstack#44467).
- */
 export const StandstillsByMonth = defineReport({
   name: 'erp_standstills_by_month',
   label: 'Standstills by Month',
@@ -12,6 +8,8 @@ export const StandstillsByMonth = defineReport({
   dataset: 'erp_equipment_standstill',
   rows: ['month', 'equipment'],
   values: ['hours', 'breakdowns', 'standstills'],
+  // Every machine has a row in every month between the first and the last. Those without a standstill are left out.
+  hideZeroRows: true,
   order: [{ by: 'month', direction: 'desc' }],
   exportOptions: { formats: ['xlsx', 'csv'] },
 });

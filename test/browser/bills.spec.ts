@@ -60,8 +60,7 @@ test('several drafts are activated from the list, and the message says how far i
   };
   await tick('TOP · 1', 'LEG · 1');
   await activate(page);
-  // PLATFORM-GAP: on 19.0.0 this window goes by itself when no row is left in the list; here two are left.
-  await expect(page.getByRole('dialog').getByText('Succeeded 2 / 2')).toBeVisible();
+  await expect(page.getByRole('dialog').getByText('Activated: LEG · 1, TOP · 1.')).toBeVisible();
   await press(page, 'Done');
   await expect(page.getByRole('row').filter({ hasText: 'TOP · 1' })).toHaveCount(0);
   expect(await statuses()).toEqual(['active', 'active', 'draft', 'draft']);

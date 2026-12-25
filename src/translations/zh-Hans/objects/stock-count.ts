@@ -40,4 +40,5 @@ export const erp_stock_count: ObjectTranslationData = {
   },
   _views: { default: { label: '全部盘点单' }, drafts: { label: '待过账' } },
   _sections: { count: { label: '盘点' }, lines: { label: '明细' } },
+  _relatedLists: { erp_stock_count_line: { label: '明细' } },
 };

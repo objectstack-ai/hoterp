@@ -21,9 +21,27 @@ export const PurchaseRequest = ObjectSchema.create({
   highlightFields: ['request_number', 'status', 'owner_id', 'note', 'created_at'],
   searchableFields: ['request_number', 'note'],
   enable: { files: true, clone: false },
+  relatedLists: [
+    { list: 'erp_purchase_request_line', label: 'Lines', columns: ['line_number', 'item', 'description', 'quantity', 'unit', 'warehouse', 'needed_by', 'ordered_quantity', 'open_quantity'] },
+    '*',
+  ],
   fieldGroups: [
     { key: 'request', label: 'Request', fields: ['request_number', 'status', 'owner_id', 'note', 'rejection_reason'] },
-    { key: 'lines', label: 'Lines', relatedList: 'erp_purchase_request_line' },
+    {
+      key: 'lines',
+      label: 'Lines',
+      relatedList: 'erp_purchase_request_line',
+      // As on an order: narrow enough for a phone, and nothing of the item is copied but its unit.
+      formColumns: [
+        { name: 'item', width: 140, autofill: false },
+        { name: 'quantity', width: 90 },
+        { name: 'unit', width: 110 },
+        { name: 'description', width: 200 },
+        { name: 'warehouse', width: 140 },
+        { name: 'needed_by', width: 130 },
+        { name: 'sales_order_line', width: 160, autofill: false },
+      ],
+    },
   ],
   fields: {
     request_number: { type: 'autonumber', label: 'Number', autonumberFormat: 'RQ-{000000}' },
