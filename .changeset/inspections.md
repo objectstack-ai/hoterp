@@ -9,6 +9,6 @@ HotERP **inspects goods** when they come. Write what to look at in an inspection
 - A supplier you trust can deliver an item without inspection.
 - A check can ask for a calibrated device. It is a machine of your equipment list, and it is refused when its calibration is overdue.
 
-**Nothing changes until you choose a plan on an item**, and goods that are in stock then stay usable. To begin, give somebody the position *Quality Manager*, who writes the plans, and your inspectors the position *Inspector*. Plans can be imported. The manual has two new pages, *Inspection Plans* and *Inspecting Goods*.
+**Nothing changes until you choose a plan on an item**, and goods that are in stock then stay usable. To begin, give somebody the position *Quality Manager*, who writes the plans, and your inspectors the position *Inspector*. Plans can be imported. The manual has two new pages, *Inspection Plans* and *Inspecting Goods*, in English and Simplified Chinese.
 
 An app of your own or an AI agent that posts receipts, returns or stock movements gets one more answer: how many inspections were made.
