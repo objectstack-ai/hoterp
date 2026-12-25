@@ -1,4 +1,5 @@
 import type { Dashboard } from '@objectstack/spec/ui';
+import { lateOutsideWork, stateOfPlan, suggestionsOf } from './plan-tiles.js';
 
 const live = { status: 'released' };
 const tile = (x: number, y: number) => ({ x, y, w: 3, h: 2 });
@@ -6,7 +7,7 @@ const tile = (x: number, y: number) => ({ x, y, w: 3, h: 2 });
 /**
  * What needs attention in production: docs/stages/04/design.md, *Screens*, *Home*. Card 8 of stage 4 owns this file.
  *
- * It opens first for whoever plans production (`landing` in src/apps/main.app.ts). ⛔ Not on Home itself: a phone shows all numbers of a dashboard before its first list, so these seven would push the goods to be counted again off the
+ * It opens first for whoever plans production (`landing` in src/apps/main.app.ts). ⛔ Not on Home itself: a phone shows all numbers of a dashboard before its first list, so these twelve would push the goods to be counted again off the
  * screen of a stock clerk (`test/browser/counts.spec.ts`).
  */
 export const ProductionHome: Dashboard = {
@@ -43,11 +44,14 @@ export const ProductionHome: Dashboard = {
       id: 'orders_owing', type: 'metric', title: 'Work Orders That Owe Materials', dataset: 'erp_work_order_material', values: ['orders'],
       filter: { owed_quantity: { $gt: 0 } }, colorVariant: 'warning', layout: tile(6, 2),
     },
+    lateOutsideWork(tile(9, 2)),
+    ...suggestionsOf('make', [tile(0, 4), tile(3, 4)]),
+    ...stateOfPlan([tile(6, 4), tile(9, 4)]),
     {
       id: 'scrap_by_reason', type: 'table', title: 'Scrap of the Last 30 Days', dataset: 'erp_production_report', dimensions: ['scrap_reason', 'product', 'unit'], values: ['scrapped'],
       emptyState: { title: 'No scrap in the last 30 days' },
       filter: { status: 'posted', scrapped_quantity: { $gt: 0 }, report_date: { $gte: '{30_days_ago}' } }, options: { sortBy: 'scrapped', sortOrder: 'desc', limit: 100 },
-      layout: { x: 0, y: 4, w: 12, h: 4 },
+      layout: { x: 0, y: 6, w: 12, h: 4 },
     },
   ],
 };
