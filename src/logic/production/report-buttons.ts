@@ -7,11 +7,12 @@ import { takeDocument } from '../goods/orders.js';
 import { refuseOutside, refuseReportOfReceipt } from '../outside/receiving.js';
 import { refuseSentBefore, sentChanges } from '../outside/sending.js';
 import { refuseUnseen } from '../pressed.js';
+import { endPiecesOf } from '../quality/workshop/reversal.js';
 import { fromWhole, whole } from '../quantities.js';
 import { byId } from '../records.js';
 import { countAgainAnswer, createMissingBalances, postRows, refuseFuture, refuseInactive, type PostingRow } from '../stock/posting.js';
 import { takeWorkOrderAndMadeFor, untilHeld } from './made-for.js';
-import { numbersOf, processedAt, reportedOf, writeNumbers } from './order-numbers.js';
+import { numbersOf, passedOn, processedAt, reportedOf, writeNumbers } from './order-numbers.js';
 import { inUnitOf, postReport, reportedOne, type Entered } from './post-report.js';
 import { takeWorkOrder, titleOf, type Operation } from './work-orders.js';
 
@@ -149,16 +150,20 @@ export const reverseReport = async (input: { report_date?: string | null }, ctx:
     // The first half of rule 115 and rule 113, for the order as it is without this report.
     const operation = operations.find((step) => step.id === original.operation)!;
     const reported = reportedOf(operations);
+    // Good pieces that a decision scrapped since are among the scrapped ones of the operation.
+    const ended = await endPiecesOf(ctx, original);
     const counts = {
-      good_quantity: fromWhole(whole(operation.good_quantity) - whole(original.good_quantity)),
-      scrapped_quantity: fromWhole(whole(operation.scrapped_quantity) - whole(original.scrapped_quantity)),
+      good_quantity: fromWhole(whole(operation.good_quantity) - whole(original.good_quantity) + ended.scrapped),
+      scrapped_quantity: fromWhole(whole(operation.scrapped_quantity) - whole(original.scrapped_quantity) - ended.scrapped),
       minutes_reported: Number(operation.minutes_reported || 0) - Number(original.minutes || 0),
+      ...(ended.to_inspect ? { to_inspect_quantity: fromWhole(whole(operation.to_inspect_quantity) - ended.to_inspect) } : {}),
+      ...(ended.held ? { held_quantity: fromWhole(whole(operation.held_quantity) - ended.held) } : {}),
     };
     Object.assign(operation, counts);
     const next = reported[reported.indexOf(operation) + 1];
-    if (next && processedAt(next) > whole(operation.good_quantity)) {
+    if (next && processedAt(next) > passedOn(operation)) {
       const inWords = inUnitOf(items.get(order.product)!);
-      const params = { document, operation: titleOf(next), before: titleOf(operation), processed: inWords(processedAt(next)), given: inWords(whole(operation.good_quantity)) };
+      const params = { document, operation: titleOf(next), before: titleOf(operation), processed: inWords(processedAt(next)), given: inWords(passedOn(operation)) };
       throw { code: 'MORE_THAN_GIVEN', reason: 'reversing', params };
     }
     await refuseSentBefore(ctx, original, { order, operations });

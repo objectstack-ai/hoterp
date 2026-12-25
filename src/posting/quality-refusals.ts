@@ -13,7 +13,7 @@ const INSTEAD = 'If those were other goods, reverse that return and enter what r
  * - quantities as texts with the decimals of the item, `item` as the code of one;
  * - `why`: what a person wrote; `ask`: names of people.
  *
- * Rules 202, 203, 211 and 218 decide what happens and refuse nothing of this part: what an operation adds comes with part 6Q-2. The limits of a check are on its
+ * Rules 202, 203, 211 and 218 decide what happens and refuse nothing of this part. What an operation adds is in `workshop-refusals.ts`. The limits of a check are on its
  * fields and in the `validations` of src/objects/quality-fields.ts.
  */
 export const QUALITY_REFUSALS = {
@@ -175,6 +175,9 @@ export const QUALITY_REFUSALS = {
     status: 409,
     params: ['line', 'hold', 'quantity', 'item'],
     reasons: {
+      // An issue of materials that Rework made
+      issue: { message: 'Line {{line}} takes its goods from {{hold}}, so the work order and the warehouse of the document stay.' },
+      raised_rework: { message: 'Line {{line}} takes {{quantity}} {{item}} from {{hold}}, so it can only be less. For more, delete the line and press Rework on {{hold}} again.' },
       raised: { message: 'Line {{line}} takes {{quantity}} {{item}} from {{hold}}, so it can only be less. For more, delete the line and press Return to Supplier on {{hold}} again.' },
       document: { message: 'Line {{line}} takes its goods from {{hold}}, so the type, the reason and the warehouse of the document stay.' },
       supplier: { message: 'Line {{line}} returns goods from {{hold}} to a supplier. Choose another one, but not none.' },

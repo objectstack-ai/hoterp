@@ -3,17 +3,21 @@ import type { ActionContext } from '@objectstack/spec/ui';
 import { rowsOf, type Ctx, type Row } from '../context.js';
 import { dayText } from '../days.js';
 import { takeOrders } from '../goods/orders.js';
+import { takeInspectionPlan } from '../locks.js';
 import { outsideFindings, suppliersNamed } from '../outside/operations.js';
 import { openOutsideOrders, refuseNamedOperations } from '../outside/ordering.js';
 import { sentFindings } from '../outside/sending.js';
 import { mayPressOn, tickedOf, type Ticked } from '../pressed.js';
+import { piecesNotPassedOn } from '../quality/workshop/pieces-not-passed-on.js';
+import { inactivePlansOf } from '../quality/workshop/plan-of-operation.js';
 import { fromWhole, inDecimals, whole } from '../quantities.js';
 import { byId } from '../records.js';
+import { refuseAll } from '../refusals.js';
 import { createMissingBalances } from '../stock/posting.js';
 import { placesOf } from '../stock/reserving.js';
 import { emptyNaming, forAnotherItem, holdNaming, ringOf, untilHeld } from './made-for.js';
 import { reserveFor, reservesWhenReleased } from './materials-reserved.js';
-import { dueOf, numbersOf, plannedOf, processedAt, reportedOf, scrappedFrom, usedAt, writeNumbers, type OrderChanges } from './order-numbers.js';
+import { dueOf, numbersOf, passedOn, plannedOf, processedAt, reportedOf, scrappedFrom, usedAt, writeNumbers, type OrderChanges } from './order-numbers.js';
 import { deleteLines, fillOrders, linesOfBill } from './orders-as-saved.js';
 import { shareReserved, thereFor } from './what-is-there.js';
 import { deleteStarted, everythingOf, listOf, materialsOf, operationsOf, pressedOn, refuseFindings, refuseState, takeOwn, titleOf, type Material, type Operation, type WorkOrder } from './work-orders.js';
@@ -61,8 +65,8 @@ export const loadBill = async (_input: unknown, ctx: ActionContext<'erp_work_ord
 export const releaseWorkOrder = async (_input: unknown, ctx: ActionContext<'erp_work_order', unknown>) => {
   const id = pressedOn(ctx);
   const operationName = await ctx.text('operation');
-  /** Checks everything, and answers what Release changes on the order, its materials and its operations. `first` gives an order without operations its one. */
-  const planOf = async (order: Reserving, first: (operation: FirstOperation) => Promise<unknown>) => {
+  /** Checks everything, and answers what Release changes on the order, its materials and its operations. `first` gives an order without operations its one, and `planBy` answers an inspection plan by its id. */
+  const planOf = async (order: Reserving, first: (operation: FirstOperation) => Promise<unknown>, planBy: (plan: string) => ReturnType<typeof takeInspectionPlan>) => {
     const now = await everythingOf(ctx, order);
     const { items, decimals, materials } = now;
     const document = order.order_number;
@@ -72,11 +76,11 @@ export const releaseWorkOrder = async (_input: unknown, ctx: ActionContext<'erp_
     const find = (reason: string, params: Record<string, string>) => findings.push({ reason, params: { document, ...params } });
 
     if (!now.operations.length) now.operations.push((await first({ work_order: id, operation_number: 10, name: operationName, reported: true })) as Operation);
-    // The last by its number is always reported.
+    // The last by its number is always reported, and so is one whose pieces are inspected.
     const { operations } = now;
     const last = operations[operations.length - 1];
-    const marked = !last.reported;
-    last.reported = true;
+    const marked = operations.filter((operation) => !operation.reported && (operation.plan || operation === last));
+    for (const operation of marked) operation.reported = true;
     const reported = reportedOf(operations);
 
     const quantity = whole(order.quantity);
@@ -124,6 +128,7 @@ export const releaseWorkOrder = async (_input: unknown, ctx: ActionContext<'erp_
       const center = !operation.released && centers.get(operation.work_center!);
       if (center && center.active === false) find('work_center_inactive', { operation: titleOf(operation), work_center: center.code });
     }
+    for (const { operation, plan } of await inactivePlansOf(operations, planBy)) find('plan_inactive', { operation: titleOf(operation), plan });
     for (const { reason, params } of [...(await outsideFindings(ctx, operations, product)), ...sentFindings(operations, product)]) find(reason, params);
 
     // 107 and 115: an order that was released before.
@@ -137,8 +142,8 @@ export const releaseWorkOrder = async (_input: unknown, ctx: ActionContext<'erp_
       const wanted = Math.floor(Number((BigInt(quantity) * BigInt(whole(100) + whole(order.may_exceed_percent || 0))) / BigInt(whole(100))) / step) * step;
       for (const [i, operation] of reported.entries()) {
         const before = reported[i - 1];
-        if (before && processedAt(operation) > whole(before.good_quantity))
-          find('more_than_given', { operation: titleOf(operation), before: titleOf(before), processed: inWords(processedAt(operation)), given: inWords(whole(before.good_quantity)) });
+        if (before && processedAt(operation) > passedOn(before))
+          find('more_than_given', { operation: titleOf(operation), before: titleOf(before), processed: inWords(processedAt(operation)), given: inWords(passedOn(before)) });
         const most = wanted + scrappedFrom(operation, reported, true);
         if (changed && whole(operation.good_quantity) > most) find('more_than_wanted', { operation: titleOf(operation), good: inWords(whole(operation.good_quantity)), most: inWords(most) });
       }
@@ -170,7 +175,7 @@ export const releaseWorkOrder = async (_input: unknown, ctx: ActionContext<'erp_
         Object.assign(material, next);
         return changes.length ? [{ id: material.id, ...Object.fromEntries(changes) }] : [];
       }),
-      operations: operations.filter((operation) => !operation.released || (operation === last && marked)).map((operation) => ({ id: operation.id, reported: operation.reported, released: true })),
+      operations: operations.filter((operation) => !operation.released || marked.includes(operation)).map((operation) => ({ id: operation.id, reported: operation.reported, released: true })),
     };
     Object.assign(released.order, { reserve_stock: reservesWhenReleased(order) ? 'when_released' : 'by_hand' });
     Object.assign(order, released.order, { status: 'released' });
@@ -185,7 +190,8 @@ export const releaseWorkOrder = async (_input: unknown, ctx: ActionContext<'erp_
   };
   if (ctx.record.status === 'draft' && reservesWhenReleased(ctx.record as Reserving)) {
     // An order that is refused gets no rows for its stock, or its materials could not be deleted any more.
-    const draft = await planOf((await ctx.api.object('erp_work_order').findOne({ where: { id } })) as Reserving, async (operation) => ({ ...operation, id: 'first', good_quantity: 0, scrapped_quantity: 0 })).catch((refusal: { code?: string } | null) => {
+    const planSeen = (plan: string) => ctx.api.object('erp_inspection_plan').findOne({ where: { id: plan } });
+    const draft = await planOf((await ctx.api.object('erp_work_order').findOne({ where: { id } })) as Reserving, async (operation) => ({ ...operation, id: 'first', good_quantity: 0, scrapped_quantity: 0 }), planSeen).catch((refusal: { code?: string } | null) => {
       if (refusal && refusal.code) return null;
       throw refusal;
     });
@@ -193,7 +199,7 @@ export const releaseWorkOrder = async (_input: unknown, ctx: ActionContext<'erp_
   }
   return ctx.api.transaction(async () => {
     const order = await takeOwn(ctx, id, [['draft', 'released']]);
-    const { today, items, warehouses, materials, changes, given } = await planOf(order, (operation) => ctx.api.object('erp_work_order_operation').insert(operation));
+    const { today, items, warehouses, materials, changes, given } = await planOf(order, (operation) => ctx.api.object('erp_work_order_operation').insert(operation), (plan) => takeInspectionPlan(ctx, plan));
     const reserved = reservesWhenReleased(order) ? await reserveFor(ctx, materials, today, given) : [];
     await writeNumbers(ctx, id, ...changes, { materials: reserved });
     if (!materials.length) return { outcome: 'no_materials' };
@@ -287,7 +293,10 @@ export const finishWorkOrder = async (input: { finish_anyway?: boolean }, ctx: A
     const reported = reportedOf(now.operations);
     const findings: { reason: string; params: Record<string, string> }[] = [];
     const beyond: string[] = [];
-    const made = reported.length ? whole(reported[reported.length - 1].good_quantity) : 0;
+    const made = reported.length ? passedOn(reported[reported.length - 1]) : 0;
+    // Rule 211 of docs/stages/06-quality/design.md. *Finish anyway* does not pass over it.
+    const pieces = await piecesNotPassedOn(ctx, reported, (count) => inDecimals(count, decimals.get(order.product)!));
+    if (pieces.length) refuseAll('PIECES_NOT_PASSED_ON', pieces, { document }, null);
     for (const material of materials) {
       const item = items.get(material.item)!.code;
       // Below zero it is owed, above zero it was taken beyond what the pieces need.
@@ -300,7 +309,7 @@ export const finishWorkOrder = async (input: { finish_anyway?: boolean }, ctx: A
     }
     if (!input.finish_anyway) refuseFindings('WORK_ORDER_NOT_FINISHED', document, findings);
     const waiting = reported.flatMap((operation, i) => {
-      const pieces = i === 0 ? 0 : whole(reported[i - 1].good_quantity) - processedAt(operation);
+      const pieces = i === 0 ? 0 : passedOn(reported[i - 1]) - processedAt(operation);
       return pieces > 0 ? [titleOf(operation) + ': ' + fromWhole(pieces)] : [];
     });
     await writeNumbers(ctx, id, numbersOf(now), finishedOn(now, dayText(order.today)), { order: { reopened_by: null, reopened_at: null } });

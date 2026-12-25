@@ -19,6 +19,8 @@ export const source = {
   source_line_number: { label: '来源行号' },
   source_document_number: { label: '来源单据', help: '带来这些货物的收货单、退货单或报工单。' },
 } satisfies Fields;
+/** On an inspection and a decision whose pieces came into stock. */
+export const cameInWith = { label: '入库台账记录' };
 export const where_they_stand = { label: '存放位置', help: '例如收货区 3 号货架。货物仍属于原来的仓库。' };
 export const checkFields = {
   what: { label: '检验内容' },

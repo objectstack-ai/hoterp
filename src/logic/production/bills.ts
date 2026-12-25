@@ -4,6 +4,7 @@ import { BILL, BILL_OPERATIONS, draftOnly, lineOfDraft, operationOfDraft } from 
 import { outsideOnBill } from '../outside/operations.js';
 import { serviceNamed, takenByHand } from '../outside/sending.js';
 import { baseQuantity, fromWhole, whole, type LineRefusal } from '../quantities.js';
+import { getsPlan } from '../quality/workshop/plan-of-operation.js';
 import { refuseUnitEntered } from '../units-entered.js';
 
 type Item = AppRecord<'erp_item'>;
@@ -103,13 +104,14 @@ export const billLineSaved = async (ctx: HookContext<'erp_bill_of_materials_line
 };
 
 /**
- * An operation changes only while its bill is a draft, and what makes one an outside operation (rule 271 of docs/stages/05/design.md). What rule 101 says of one operation is
+ * An operation changes only while its bill is a draft, and what makes one an outside operation (rule 271 of docs/stages/05/design.md). A plan that is set is an active one (rule 201 of docs/stages/06-quality/design.md). What rule 101 says of one operation is
  * on its fields, and what it says of all of them, such as two with one number and the mark of the last, is for Activate. The platform refuses to delete one that a
  * line names.
  */
 export const billOperationSaved = async (ctx: HookContext<'erp_bill_of_materials_operation', 'beforeInsert' | 'beforeUpdate' | 'beforeDelete'>) => {
   const taken = await operationOfDraft(ctx, BILL_OPERATIONS);
   if (!taken) return;
+  await getsPlan(ctx, taken);
   outsideOnBill(ctx, taken.line);
   await serviceNamed(ctx, taken, 'erp_bill_of_materials_line');
 };

@@ -31,5 +31,5 @@ export const ItemInspectionMapping = defineMapping({
   targetObject: 'erp_item',
   mode: 'update',
   upsertKey: ['code'],
-  fieldMapping: same(['Item', 'code'], ['When Received', 'inspect_when_received'], ['When a Customer Returns It', 'inspect_when_returned']),
+  fieldMapping: same(['Item', 'code'], ['When Received', 'inspect_when_received'], ['When a Customer Returns It', 'inspect_when_returned'], ['When Made', 'inspect_when_made']),
 });

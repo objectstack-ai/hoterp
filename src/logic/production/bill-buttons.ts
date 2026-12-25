@@ -1,8 +1,10 @@
 import type { AppRecord, AppRecordWrite } from '@objectstack/spec/data';
 import type { ActionContext } from '@objectstack/spec/ui';
 import { rowsOf, type Ctx, type Row } from '../context.js';
+import { takeInspectionPlan } from '../locks.js';
 import { serviceFindings } from '../outside/operations.js';
 import { mayPressOn, pressedBy, tickedOf, type Ticked } from '../pressed.js';
+import { inactivePlansOf } from '../quality/workshop/plan-of-operation.js';
 import { compare, inChunks } from '../records.js';
 import { refuseAll, type Finding } from '../refusals.js';
 import { madeRefusal, materialQuantity, nextVersion, takeItem } from './bills.js';
@@ -94,7 +96,7 @@ export const activateBills = async (input: Ticked, ctx: ActionContext<'erp_bill_
     const circle = await circleOf(ctx, item, lines.map((line) => line.item));
     const items = new Map((await withAny(ctx, 'erp_item', 'id', [item, ...lines.map((line) => line.item), ...operations.map(({ service }) => service).filter(Boolean), ...(circle ?? [])])).map((one) => [one.id, one]));
     const last = operations[operations.length - 1];
-    const isReported = (operation: (typeof operations)[number]) => operation.reported || (first && operation === last);
+    const isReported = (operation: (typeof operations)[number]) => Boolean(operation.reported || operation.plan || (first && operation === last));
     const found: Finding[] = [];
     const unless = (holds: boolean, reason: string, own?: Record<string, string>) => holds || found.push({ reason, params: own });
 
@@ -133,11 +135,12 @@ export const activateBills = async (input: Ticked, ctx: ActionContext<'erp_bill_
       if (!operation) unless(false, 'operation_elsewhere', own);
       else unless(isReported(operation), 'operation_not_reported', { ...own, operation: operation.operation_number + ' ' + operation.name });
     }
+    for (const { operation, plan } of await inactivePlansOf(operations, (id) => takeInspectionPlan(ctx, id))) unless(false, 'plan_inactive', { operation: operation.operation_number + ' ' + operation.name, plan });
     unless(!circle, 'circle', { items: circle! && circle.map((one) => items.get(one)!.code).join(', ') });
     if (found.length) refuse(found, params);
 
     for (const line of converted) await ctx.api.object('erp_bill_of_materials_line').update(line);
-    if (first && last && !last.reported) await ctx.api.object('erp_bill_of_materials_operation').update({ id: last.id, reported: true });
+    for (const operation of operations) if (isReported(operation) && !operation.reported) await ctx.api.object('erp_bill_of_materials_operation').update({ id: operation.id, reported: true });
     for (const other of await ctx.api.object('erp_bill_of_materials').find({ where: { item, status: 'active' }, limit: 10 })) await ctx.api.object('erp_bill_of_materials').update({ id: other.id, status: 'retired', active_key: null });
     await ctx.api.object('erp_bill_of_materials').update({ id, status: 'active', active_key: item, item_code: product.code });
     return 'activated';
@@ -180,8 +183,8 @@ export const newBillVersion = async (_input: unknown, ctx: ActionContext<'erp_bi
     const { id } = await ctx.api.object('erp_bill_of_materials').insert({ item, version, makes, may_exceed_percent, note, last_line_number });
     const copies = new Map<string, string>();
     for (const operation of (await every(ctx, 'erp_bill_of_materials_operation', { bill: bill.id })).sort((a, b) => a.operation_number - b.operation_number)) {
-      const { operation_number, name, work_center, setup_minutes, minutes, reported, instructions, service } = operation;
-      copies.set(operation.id, (await ctx.api.object('erp_bill_of_materials_operation').insert({ bill: id, operation_number, name, work_center, setup_minutes, minutes, reported, instructions, service })).id);
+      const { operation_number, name, work_center, setup_minutes, minutes, reported, plan, instructions, service } = operation;
+      copies.set(operation.id, (await ctx.api.object('erp_bill_of_materials_operation').insert({ bill: id, operation_number, name, work_center, setup_minutes, minutes, reported, plan, instructions, service })).id);
     }
     const lines = (await every(ctx, 'erp_bill_of_materials_line', { bill: bill.id })).sort((a, b) => a.line_number! - b.line_number!)
       .map(({ line_number, item, quantity, unit, base_unit, waste_percent, how_taken, operation }) => (

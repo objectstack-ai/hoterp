@@ -6,6 +6,7 @@ import { OUTSIDE_REFUSALS } from './outside-refusals.js';
 import { PLANNING_REFUSALS } from './planning-refusals.js';
 import { QUALITY_REFUSALS } from './quality-refusals.js';
 import { REQUEST_REFUSALS } from './request-refusals.js';
+import { WORKSHOP_REFUSALS } from './workshop-refusals.js';
 
 type Declared = ReturnType<typeof refusals<RefusalCode>>;
 export type Translated = {
@@ -163,7 +164,10 @@ const REFUSALS: Translated = {
     message: '{{document}} 是冲销单，不能再冲销。请重新录入原来的出入库单。',
     reasons: { goods: { message: '{{document}} 是冲销单，不能再冲销。请重新收货或发货。' } },
   },
-  REVERSED_TOO_EARLY: { message: '{{document}} 的日期是 {{document_date}}，冲销日期不能更早。' },
+  REVERSED_TOO_EARLY: {
+    message: '{{document}} 的日期是 {{document_date}}，冲销日期不能更早。',
+    reasons: { pieces: { message: '{{document}} 的产品在 {{document_date}} 入库，冲销日期不能更早。' } },
+  },
 
   NOTHING_TO_LOAD: {
     message: '{{warehouse}} 的现有库存都已在草稿盘点单中。',
@@ -234,6 +238,7 @@ const REFUSALS: Translated = {
   ...OUTSIDE_REFUSALS,
   ...PLANNING_REFUSALS,
   ...QUALITY_REFUSALS,
+  ...WORKSHOP_REFUSALS,
 };
 
 /** What an action or a hook refuses, by the codes it declares, so that a code added there needs its sentence only here. */

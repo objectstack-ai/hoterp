@@ -11,6 +11,7 @@ import { picturesAsked, quantityAsked } from './asked.js';
 import { makeHold } from './holding.js';
 import { takeInspection, takeSource } from './locks.js';
 import { promisedTo } from './usable-again.js';
+import { finishPieces } from './workshop/finish.js';
 
 /**
  * What the buttons of an inspection have in common: rules 205 to 209 of docs/stages/06-quality/design.md.
@@ -115,8 +116,11 @@ const missingOn = (rows: CheckRow[], rejected: number, all: boolean, { reason, w
  * read before. `only` looks at it once it is taken, and what it answers, other than undefined, is the answer and nothing is changed.
  */
 export const finish = async <Instead = never>(
-  ctx: Ctx, seen: Inspection, { rejected = 0, reason, what_is_wrong, pictures }: Rejected = {}, only?: (inspection: Inspection) => Promise<Instead | undefined>,
+  ctx: Ctx, seen: Inspection, found: Rejected = {}, only?: (inspection: Inspection) => Promise<Instead | undefined>,
 ): Promise<Instead | { outcome?: 'held'; hold?: string | null; hold_id?: string }> => {
+  // Pieces at an operation are in no stock yet (rule 211).
+  if (seen.operation) return finishPieces(ctx, seen, found, only);
+  const { rejected = 0, reason, what_is_wrong, pictures } = found;
   const given = await picturesAsked(ctx, pictures);
   // What was bought for a sales order or a work order is reserved for it as soon as it can be used.
   const promised = await promisedTo(ctx, seen);

@@ -56,6 +56,13 @@ export const usedAt = ({ operation }: Material, reported: Operation[]): Operatio
 type Pieces = Pick<Operation, 'good_quantity' | 'scrapped_quantity'>;
 export const processedAt = (operation?: Pieces) => (operation ? whole(operation.good_quantity) + whole(operation.scrapped_quantity) : 0);
 
+/**
+ * The good pieces that an operation has passed on, as a whole number: rule 210 of docs/stages/06-quality/design.md. Those that wait for their inspection or are held are not
+ * among them, so an operation whose pieces nobody inspects has passed on all its good ones.
+ */
+export const passedOn = (operation: Pick<Operation, 'good_quantity' | 'to_inspect_quantity' | 'held_quantity'>): number =>
+  whole(operation.good_quantity) - whole(operation.to_inspect_quantity || 0) - whole(operation.held_quantity || 0);
+
 /** Pieces that this operation and every later reported one have scrapped; without the first of them when `after` is set. */
 export const scrappedFrom = (operation: Operation | undefined, reported: Operation[], after?: boolean) =>
   operation ? reported.slice(reported.indexOf(operation) + (after ? 1 : 0)).reduce((sum, { scrapped_quantity }) => sum + whole(scrapped_quantity), 0) : 0;
@@ -96,7 +103,7 @@ export const numbersOf = ({ order, operations, materials, decimals }: { order: W
   const live = released || (order.status === 'draft' && order.first_released_at != null);
   const reported = reportedOf(operations);
   const to_make = whole(order.to_make_quantity);
-  const made_quantity = reported.length ? whole(reported[reported.length - 1].good_quantity) : 0;
+  const made_quantity = reported.length ? passedOn(reported[reported.length - 1]) : 0;
   const changesOf = <Of extends Row>(records: Of[], numbers: (record: Of) => Record<string, number | boolean>) => records.flatMap((record) => {
     const changed = newOn(record, numbers(record));
     return changed ? [{ id: record.id, ...changed } as Partial<Of> & { id: string }] : [];
@@ -134,7 +141,7 @@ export const numbersOf = ({ order, operations, materials, decimals }: { order: W
     const at = reported.indexOf(operation);
     if (!released || at < 0) return { ready_quantity: 0, left_to_do_quantity: 0 };
     const left_to_do_quantity = Math.max(0, to_make + scrappedFrom(operation, reported, true) - whole(operation.good_quantity));
-    return { left_to_do_quantity, ready_quantity: at === 0 ? left_to_do_quantity : Math.max(0, whole(reported[at - 1].good_quantity) - processedAt(operation)) };
+    return { left_to_do_quantity, ready_quantity: at === 0 ? left_to_do_quantity : Math.max(0, passedOn(reported[at - 1]) - processedAt(operation)) };
   };
   return {
     order: newOn(order, { made_quantity, open_quantity: live ? Math.max(0, to_make - made_quantity) : 0 }) || {},

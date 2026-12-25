@@ -5,13 +5,14 @@ import { OUTSIDE_REFUSALS } from './outside-refusals.js';
 import { PLANNING_REFUSALS } from './planning-refusals.js';
 import { QUALITY_REFUSALS } from './quality-refusals.js';
 import { REQUEST_REFUSALS } from './request-refusals.js';
+import { WORKSHOP_REFUSALS } from './workshop-refusals.js';
 
 /**
  * Every refusal of stage 1, by rule of docs/stages/01/design.md: the one place where their sentences are written. Those of stage 2
  * are in `order-refusals.ts` and `request-refusals.ts`, those of stage 4 in `making-refusals.ts`, those of planning in
  * `planning-refusals.ts`, those of outside work in
  * `outside-refusals.ts`, those of equipment and its maintenance in `maintenance-refusals.ts`, and those of inspections and held goods in
- * `quality-refusals.ts`.
+ * `quality-refusals.ts`, with what pieces at an operation add in `workshop-refusals.ts`.
  * A body throws `{ code, params }`, and the platform answers with the sentence; `refusals(…)` puts the ones a body can throw
  * on its action, hook or job.
  *
@@ -353,6 +354,8 @@ const REFUSALS = {
     message: '{{document}} is dated {{document_date}}. Its reversal cannot be dated earlier.',
     status: 400,
     params: ['document', 'document_date'],
+    // 211: pieces of a report that came into stock after their inspection
+    reasons: { pieces: { message: 'Pieces of {{document}} came into stock on {{document_date}}. Its reversal cannot be dated earlier.' } },
   },
 
   // 19: Load stock
@@ -458,6 +461,7 @@ const REFUSALS = {
   ...OUTSIDE_REFUSALS,
   ...PLANNING_REFUSALS,
   ...QUALITY_REFUSALS,
+  ...WORKSHOP_REFUSALS,
 } satisfies Record<string, { message: string; status: number; params?: string[]; reasons?: Record<string, { message: string }> }>;
 
 export type RefusalCode = keyof typeof REFUSALS;

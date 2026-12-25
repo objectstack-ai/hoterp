@@ -42,6 +42,7 @@ export const BillOfMaterials = ObjectSchema.create({
         { name: 'minutes', width: 90 },
         { name: 'reported', width: 90 },
         { name: 'service', width: 150, autofill: false },
+        { name: 'plan', width: 150, autofill: false },
         { name: 'instructions', width: 220 },
       ],
     },

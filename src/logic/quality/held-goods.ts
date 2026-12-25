@@ -14,6 +14,7 @@ import { makeHold } from './holding.js';
 import { activePlan, makeInspections } from './inspecting.js';
 import { takeHold, takeInspection, takeSource } from './locks.js';
 import { promisedTo } from './usable-again.js';
+import { decideOnPieces } from './workshop/decisions.js';
 
 /** The buttons of src/actions/held-goods.action.ts. */
 
@@ -52,13 +53,13 @@ interface Decision {
   quantity?: number | string | null;
   note?: string | null;
 }
-type Deciding<Input extends Decision = Decision> = ActionContext<'erp_hold', Input>;
+type OnHold<Input extends Decision = Decision> = ActionContext<'erp_hold', Input>;
 
 /**
  * Rule 213, what every decision begins with. In a transaction, `takeGoods` takes what the goods came with first, so that nobody reverses it meanwhile, then what `before`
  * takes, then the hold. ⛔ In this order (locks.ts). `asked` and what `takeGoods` answers are whole numbers.
  */
-const deciding = async (ctx: Deciding, input: Decision) => {
+const deciding = async (ctx: OnHold, input: Decision) => {
   pressedBy(ctx, 'erp_decide_on_held_goods');
   const today = dayOf(ctx, new Date());
   const seen = await ctx.api.object('erp_hold').findOne({ where: { id: ctx.recordId } });
@@ -80,9 +81,14 @@ const deciding = async (ctx: Deciding, input: Decision) => {
   return { seen, item, asked, note, today, inWords, takeGoods, decided: { decided_on: today, note, decided_by: ctx.user.id } };
 };
 
+/** What a decision has read, and how it takes the goods. */
+export type Deciding = Awaited<ReturnType<typeof deciding>>;
+
 /** The two that make the goods usable: rule 207 reserves them for the order they were bought for. */
-export const goodAfterAll = async (input: Decision, ctx: Deciding) => {
-  const { seen, today, takeGoods, decided } = await deciding(ctx, input);
+export const goodAfterAll = async (input: Decision, ctx: OnHold) => {
+  const begun = await deciding(ctx, input);
+  if (begun.seen.operation) return decideOnPieces(ctx, 'good_after_all', begun);
+  const { seen, today, takeGoods, decided } = begun;
   const promised = await promisedTo(ctx, seen);
   await createMissingBalances(ctx, [], promised.locks);
   return ctx.api.transaction(async () => {
@@ -103,8 +109,10 @@ export const goodAfterAll = async (input: Decision, ctx: Deciding) => {
   }, { require: true });
 };
 
-export const useAsIs = async (input: Decision, ctx: Deciding) => {
-  const { seen, today, takeGoods, decided } = await deciding(ctx, input);
+export const useAsIs = async (input: Decision, ctx: OnHold) => {
+  const begun = await deciding(ctx, input);
+  if (begun.seen.operation) return decideOnPieces(ctx, 'use_as_is', begun);
+  const { seen, today, takeGoods, decided } = begun;
   const promised = await promisedTo(ctx, seen);
   await createMissingBalances(ctx, [], promised.locks);
   return ctx.api.transaction(async () => {
@@ -118,8 +126,10 @@ export const useAsIs = async (input: Decision, ctx: Deciding) => {
 };
 
 type Again = Decision & { plan?: string | null };
-export const inspectAgain = async (input: Again, ctx: Deciding<Again>) => {
-  const { seen, today, takeGoods, decided } = await deciding(ctx, input);
+export const inspectAgain = async (input: Again, ctx: OnHold<Again>) => {
+  const begun = await deciding(ctx, input);
+  if (begun.seen.operation) return decideOnPieces(ctx, 'inspect_again', begun);
+  const { seen, today, takeGoods, decided } = begun;
   const first = seen.inspection ? await ctx.api.object('erp_inspection').findOne({ where: { id: seen.inspection } }) : null;
   const chosen = input.plan || first?.plan;
   if (!chosen) throw { code: 'INSPECTION_PLAN_MISSING', params: { hold: seen.hold_number } };
@@ -138,8 +148,10 @@ export const inspectAgain = async (input: Again, ctx: Deciding<Again>) => {
   }, { require: true });
 };
 
-export const scrapHeld = async (input: Decision, ctx: Deciding) => {
-  const { seen, note, today, takeGoods, decided } = await deciding(ctx, input);
+export const scrapHeld = async (input: Decision, ctx: OnHold) => {
+  const begun = await deciding(ctx, input);
+  if (begun.seen.operation) return decideOnPieces(ctx, 'scrap', begun);
+  const { seen, note, today, takeGoods, decided } = begun;
   // Only the lock row of an item with batches may be missing.
   if (seen.batch) await createMissingBalances(ctx, [rowOf(seen, today, { quantity: -1 })]);
   return ctx.api.transaction(async () => {
@@ -172,8 +184,9 @@ type Return = Decision & { supplier?: string | null; replacement?: boolean | nul
  *
  * The receipt line may have less left than the hold, as after the reversal of a *Scrap*. Then only that can go back, and the refusal says what else can be done.
  */
-export const returnToSupplier = async (input: Return, ctx: Deciding<Return>) => {
+export const returnToSupplier = async (input: Return, ctx: OnHold<Return>) => {
   const { seen, item, asked, note, today, inWords, takeGoods } = await deciding(ctx, input);
+  if (seen.operation) throw { code: 'DECISION_NOT_FOR_PIECES', params: { hold: seen.hold_number } };
   const received = seen.source_object === 'erp_purchase_receipt' ? await ctx.api.object('erp_purchase_receipt_line').findOne({ where: { id: seen.source_line! } }) : null;
   const wanted = input.replacement === true;
   if (wanted && !received) throw { code: 'REPLACEMENT_NOT_POSSIBLE', params: { hold: seen.hold_number } };

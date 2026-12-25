@@ -49,6 +49,7 @@ export const WorkOrder = ObjectSchema.create({
         { name: 'reported', width: 90 },
         { name: 'service', width: 150, autofill: false },
         { name: 'supplier', width: 150, autofill: false },
+        { name: 'plan', width: 150, autofill: false },
         { name: 'instructions', width: 220 },
       ],
     },

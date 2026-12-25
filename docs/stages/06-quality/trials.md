@@ -66,7 +66,7 @@ After every round *waiting* and *held* of the balance rows were what the open in
 | 50 on hand, 20 of them held; 40 people take 3 each | 10 posted, 30 refused, the 20 stay (EX-06-108). **Built**, a test on PostgreSQL (`test/postgres/waiting-and-held.test.ts`) |
 | Split beside the reversal of the receipt, 20 rounds | 10 times split first and then both halves cancelled, 10 times the reversal first and Split refused. Nothing left waiting |
 | Accept by two people, 9 ticks each and 6 of them the same, in opposite order, 5 rounds | each inspection finished once, 6 left alone, no deadlock |
-| **Block Batch beside a report that dates the batch**, 20 rounds each way | batch written **before** the balance rows: both done, 20 of 20. Batch written **after** them, as stage 4 does now: **1 of 20 ended by the database as a deadlock**. So card 5 moves the call of `dateBatch` in Report before `postRows`, and has the same look at the reversal of a report |
+| **Block Batch beside a report that dates the batch**, 20 rounds each way | batch written **before** the balance rows: both done, 20 of 20. Batch written **after** them, as stage 4 does now: **1 of 20 ended by the database as a deadlock**. So card 5 moves the call of `dateBatch` in Report before `postRows`, and has the same look at the reversal of a report. The case that ended in a deadlock is not tried any more: Report has no such order of writes now |
 | Finish that reserves for a sales order beside Confirm of another order, 20 rounds | the order the goods were bought for has its 10 in 20 of 20. The other got the 1 that was free in 1 round, and nothing in 19 |
 | A report of the last operation reversed while its second inspection is finished, 20 rounds | 19 times the reversal first and Finish refused, once the other way round. Nothing on hand, no open inspection or hold |
 | Finish of an inspected operation, 4 of 10 rejected, beside five reports of 2 for the next | 3 reports posted in 16 rounds, 2 in 3 and 1 in 1. Those that were refused tried again: together always exactly the 6 that were passed on |
@@ -135,6 +135,50 @@ Measured on 2026-12-25 on the app of card 3, with a preview of the platform's ne
 | *Start*, 3 rows / 200 rows | 1 s | 0.1 to 0.2 s / 0.3 s |
 | *Finish*, some rejected | 1 s | 0.2 s |
 
+## What the skeleton of the workshop tried
+
+Measured on 2026-12-25 on the app of the skeleton of part 6Q-2, with the platform's preview `0.0.0-next-20261225025254` and otherwise as above. The plan of an operation, what an operation
+has passed on, Finish of the work order and Block Batch are the real ones. What a report, its reversal, *Finish*, the decisions, *Take Back* and *Rework* do with pieces was stood in for by
+probes in the design's order of writes: they are put in the place of the empty functions of `src/logic/quality/workshop` (`test/trials/quality/probes.ts`). To measure again: `pnpm test:trials test/trials/quality`.
+
+### Several at once
+
+No round ended in a deadlock. After every trial each balance was the sum of its ledger rows, and every work order had the numbers that its reports, inspections, holds and decisions say.
+
+| Tried | Answer |
+|---|---|
+| Finish of an inspected operation, 4 of 10 rejected, beside five reports of 2 for the next (EX-06-154), 20 rounds | 3 reports posted in 19 rounds and 1 in 1, never more. Those that were refused tried again: together always exactly the 6 that were passed on |
+| A report of the last operation reversed while its second inspection is finished, 20 rounds | 16 times the reversal first and Finish refused, 4 times Finish first and the reversal after it. Nothing on hand, no open inspection or hold |
+| Block Batch beside a report that dates the batch, beside one whose pieces wait, and beside Finish that brings pieces into the batch, 20 rounds each | both done in 60 of 60, and the batch was blocked and dated |
+| *Take Back* of 2 scrapped pieces beside the report that makes them again (EX-06-173), 20 rounds | one of the two in each round: 19 times the report, once *Take Back*. Never 12 good ones for an order of 10 |
+| Finish of pieces made for a sales order beside Confirm of another order for the same item (EX-06-176), 20 rounds | the 9 accepted were reserved for the order they were made for in 20 of 20 and nothing for the other, and *Use as Is* added the tenth |
+| Ten reports of the last operation at once into one batch, then their ten inspections finished at once, 5 rounds | all done; stock came in only with Finish |
+| A draft of *Rework* posted while the hold is decided otherwise, 20 rounds | 11 times the decision first and Post refused, 9 times Post first and the decision refused |
+
+### Speed
+
+On stage 1's volume with 100,000 inspections, five times each. The order takes 20 materials when it is reported.
+
+| | Target | Measured |
+|---|---|---|
+| Report 10 finished pieces, inspected / not inspected | 1 s | 0.4 to 0.5 s / 0.4 to 0.5 s |
+| *Finish* of these pieces, 2 rejected and 8 into stock | 1 s | 0.3 to 0.4 s |
+| *Use as Is*, 1 more into stock | | 0.2 s |
+| Reverse the report, with its inspection, its hold and both rows of stock / not inspected | | 0.4 s / 0.4 s |
+
+### An upgrade
+
+| Tried | Answer |
+|---|---|
+| A released work order from before, 6 of 10 done at the first operation, then the new build on the same database | *to inspect* and *held* of its operations are 0 and not empty, and there is no plan. The next operation gets 6 and not 7, and *made* and *open* are right |
+| Operations in which the two numbers are empty all the same | are counted on as if they were 0 |
+
+### Platform
+
+| Tried | Answer |
+|---|---|
+| Somebody who may write one field of an operation, and nothing of its bill or work order | **Yes**, when the operation says that whoever reads the bill or the order may write it (`sharing.controlledByParent.writeRequiresMasterRead`). Without that the platform asks for the right to change the bill or the order as well. The permission sets still say who writes which field |
+
 ## Not tried
 
-A return that names a hold (its posting is card 4's; the race above is of an issue), materials of a work order taken from a hold, and a label printer.
+A label printer, and what a phone shows of an operation with a plan: the screens come with a card of their own.

@@ -1,6 +1,6 @@
 import { P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
-import { activePlan, goods, goodsQuantity, INSPECTION_CLOSED_STATES, madeAt, source, whereTheyStand } from './quality-fields.js';
+import { activePlan, cameInWith, goods, goodsQuantity, INSPECTION_CLOSED_STATES, madeAt, source, whereTheyStand } from './quality-fields.js';
 
 const DONE = P`has(record.status) && record.status == 'done'`;
 
@@ -50,7 +50,7 @@ export const Inspection = ObjectSchema.create({
         { name: 'note', width: 180 },
       ],
     },
-    { key: 'result', label: 'Result', fields: ['accepted_quantity', 'rejected_quantity', 'not_ok_quantity', 'started_at', 'finished_at'] },
+    { key: 'result', label: 'Result', fields: ['accepted_quantity', 'rejected_quantity', 'not_ok_quantity', 'ledger_row', 'started_at', 'finished_at'] },
     { key: 'origin', label: 'Origin', fields: ['source_document_number', 'source_line_number', 'source_line', 'source_reversed', 'hold', 'supplier', 'customer', 'work_order', 'operation'] },
   ],
   fields: {
@@ -97,6 +97,7 @@ export const Inspection = ObjectSchema.create({
     rejected_quantity: { ...goodsQuantity('Rejected'), visibleWhen: DONE },
     // Rule 219: what was rejected, less what was good after all.
     not_ok_quantity: { ...goodsQuantity('Not OK in the End', 'What was rejected, less what turned out to be good after all.'), visibleWhen: DONE },
+    ledger_row: cameInWith,
     source_reversed: { type: 'boolean', label: 'Source Reversed', readonly: true, defaultValue: false, inlineHelpText: 'The document the goods came with was reversed, so this does not count for the supplier.' },
     note: { type: 'textarea', label: 'Note', maxLength: 5000 },
   },
@@ -118,6 +119,7 @@ export const Inspection = ObjectSchema.create({
     { fields: ['hold'] },
     { fields: ['plan', 'status'] },
     { fields: ['batch'] },
+    { fields: ['work_order', 'status'] }, // pieces that wait at an operation (rule 211)
     { fields: ['supplier', 'finished_at'] },
   ],
 });

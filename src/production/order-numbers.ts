@@ -18,6 +18,7 @@ const plannedMinutesOf = ({ setup_minutes, minutes }, { quantity, bill_makes }) 
 const reportedOf = (operations) => operations.filter(({ reported }) => reported).sort((a, b) => a.operation_number - b.operation_number);
 const usedAt = ({ operation }, reported) => (operation ? reported.find(({ id }) => id === operation) : reported[0]);
 const processedAt = (operation) => (operation ? whole(operation.good_quantity) + whole(operation.scrapped_quantity) : 0);
+const passedOn = (operation) => whole(operation.good_quantity) - whole(operation.to_inspect_quantity || 0) - whole(operation.held_quantity || 0);
 /** Pieces that this operation and every later reported one have scrapped; without the first of them when \`after\` is set. */
 const scrappedFrom = (operation, reported, after) =>
   operation ? reported.slice(reported.indexOf(operation) + (after ? 1 : 0)).reduce((sum, { scrapped_quantity }) => sum + whole(scrapped_quantity), 0) : 0;
@@ -45,7 +46,7 @@ const numbersOf = ({ order, operations, materials, decimals }) => {
   const live = released || (order.status === 'draft' && order.first_released_at != null);
   const reported = reportedOf(operations);
   const to_make = whole(order.to_make_quantity);
-  const made_quantity = reported.length ? whole(reported[reported.length - 1].good_quantity) : 0;
+  const made_quantity = reported.length ? passedOn(reported[reported.length - 1]) : 0;
   const changesOf = (records, numbers) => records.flatMap((record) => {
     const changed = newOn(record, numbers(record));
     return changed ? [{ id: record.id, ...changed }] : [];
@@ -83,7 +84,7 @@ const numbersOf = ({ order, operations, materials, decimals }) => {
     const at = reported.indexOf(operation);
     if (!released || at < 0) return { ready_quantity: 0, left_to_do_quantity: 0 };
     const left_to_do_quantity = Math.max(0, to_make + scrappedFrom(operation, reported, true) - whole(operation.good_quantity));
-    return { left_to_do_quantity, ready_quantity: at === 0 ? left_to_do_quantity : Math.max(0, whole(reported[at - 1].good_quantity) - processedAt(operation)) };
+    return { left_to_do_quantity, ready_quantity: at === 0 ? left_to_do_quantity : Math.max(0, passedOn(reported[at - 1]) - processedAt(operation)) };
   };
   return {
     order: newOn(order, { made_quantity, open_quantity: live ? Math.max(0, to_make - made_quantity) : 0 }) || {},

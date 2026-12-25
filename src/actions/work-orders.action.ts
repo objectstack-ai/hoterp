@@ -167,7 +167,7 @@ export const FinishWorkOrder = defineAction({
     description:
       'Finishes a released work order: what is open is not made any more. It is refused while a material is owed or none of a material was issued, unless finish_anyway is set. Set that only when the user says it is right.',
   },
-  refusals: mayRefuse('WORK_ORDER_NOT_FINISHED'),
+  refusals: mayRefuse('WORK_ORDER_NOT_FINISHED', 'PIECES_NOT_PASSED_ON'),
   handler: finishWorkOrder,
   capabilities: ['api.read', 'api.write', 'api.transaction'],
   timeoutMs: 30_000,

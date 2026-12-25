@@ -37,7 +37,7 @@ export const Item = ObjectSchema.create({
     { key: 'stock', label: 'How It Is Kept', fields: ['kind', 'base_unit', 'decimals', 'batch_tracked', 'shelf_life_days'] },
     { key: 'trade', label: 'Buying and Selling', fields: ['preferred_supplier', 'may_exceed_percent'] },
     { key: 'planning', label: 'Planning', fields: PLANNING_OF_ITEM },
-    { key: 'quality', label: 'Quality', fields: ['inspect_when_received', 'inspect_when_returned'] },
+    { key: 'quality', label: 'Quality', fields: ['inspect_when_received', 'inspect_when_returned', 'inspect_when_made'] },
     {
       key: 'units',
       label: 'Other Units',
@@ -117,6 +117,7 @@ export const Item = ObjectSchema.create({
     // Rule 202: goods that come in this way wait until somebody has inspected them by this plan. The quality manager sets these, and whoever keeps the item reads them.
     inspect_when_received: { ...activePlan, label: 'Inspect When Received', inlineHelpText: 'What a supplier delivers waits until it is inspected.' },
     inspect_when_returned: { ...activePlan, label: 'Inspect When a Customer Returns It', inlineHelpText: 'What a customer sends back waits until it is inspected.' },
+    inspect_when_made: { ...activePlan, label: 'Inspect When Made', inlineHelpText: 'What the last operation of a work order makes waits until it is inspected, unless that operation has a plan of its own. Nothing is inspected by it yet.' },
     barcode: { type: 'text', label: 'Barcode', unique: 'organization', maxLength: 100 },
     picture: { type: 'image', label: 'Picture' },
     description: { type: 'textarea', label: 'Description', maxLength: 4000 },

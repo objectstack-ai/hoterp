@@ -12,11 +12,12 @@ import { rowsOf, type Ctx } from '../context.js';
 type GoodsToHold = Pick<AppRecord<'erp_inspection'>, 'item' | 'warehouse' | 'organization_id'> & Partial<Omit<AppRecord<'erp_inspection'>, 'item' | 'warehouse' | 'organization_id'>>;
 
 /**
- * Rule 220: whoever is responsible for the plan of the inspection. For goods that were put aside by hand, for the plan of the item, else the keeper of the warehouse. Null for somebody
- * who has left the company or is banned, as in rule 25: then the notice goes to the administrators.
+ * Rule 220: whoever is responsible for the plan of the inspection. For goods that were put aside by hand, for the plan of the item when it is received, else when it is made,
+ * else the keeper of the warehouse. Null for somebody who has left the company or is banned, as in rule 25: then the notice goes to the administrators.
  */
 const responsibleFor = async (ctx: Ctx, { item, warehouse, plan, organization_id }: GoodsToHold, inspection: string | null) => {
-  const inspected_by = inspection ? plan : (await ctx.api.object('erp_item').findOne({ where: { id: item } }))!.inspect_when_received;
+  const ofItem = inspection ? null : (await ctx.api.object('erp_item').findOne({ where: { id: item } }))!;
+  const inspected_by = ofItem ? ofItem.inspect_when_received || ofItem.inspect_when_made : plan;
   const meant = inspected_by
     ? (await ctx.api.object('erp_inspection_plan').findOne({ where: { id: inspected_by } }))!.responsible
     : (await ctx.api.object('erp_warehouse').findOne({ where: { id: warehouse! } }))!.keeper;

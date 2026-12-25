@@ -5,10 +5,11 @@ import { draftOnly, lineOfDraft, operationOfDraft, WORK_ORDER, WORK_ORDER_MATERI
 import { outsideOnOrder, suppliersNow } from '../outside/operations.js';
 import { refuseNamedOperations } from '../outside/ordering.js';
 import { serviceNamed, takenByHand } from '../outside/sending.js';
+import { getsPlan } from '../quality/workshop/plan-of-operation.js';
 import { fromWhole, whole } from '../quantities.js';
 import { emptyNaming, forAnotherItem, holdNaming, ringOf } from './made-for.js';
-import { notNeededOf, numbersOf, plannedMinutesOf, plannedOf, reportedOf, writeNumbers } from './order-numbers.js';
-import type { Material, Operation, WorkOrder } from './work-orders.js';
+import { notNeededOf, numbersOf, plannedMinutesOf, plannedOf, processedAt, reportedOf, writeNumbers } from './order-numbers.js';
+import { titleOf, type Material, type Operation, type WorkOrder } from './work-orders.js';
 
 /**
  * `deleteLines` deletes the materials and operations of a draft, and `passLines` only lets the platform delete them. The hooks of the lines would
@@ -164,9 +165,9 @@ export const fillOrders = async (ctx: Ctx, orders: ({ order: OrderToFill } & Lin
   for (let i = 0; i < ids.length; i += 100)
     for (const item of await ctx.api.object('erp_item').find({ where: { id: { $in: ids.slice(i, i + 100) } }, limit: 100 })) items.set(item.id, item);
   const suppliers = await suppliersNow(ctx, orders.flatMap(({ operations }) => operations));
-  const steps = orders.flatMap(({ order, operations }) => operations.map(({ operation_number, name, work_center, setup_minutes, minutes, reported, instructions, bill_operation, service }) => {
+  const steps = orders.flatMap(({ order, operations }) => operations.map(({ operation_number, name, work_center, setup_minutes, minutes, reported, plan, instructions, bill_operation, service }) => {
     const { supplier, supplier_name } = (service && suppliers.get(work_center)) || { supplier: null, supplier_name: null };
-    const operation = { operation_number, name, work_center, setup_minutes, minutes, reported, instructions, bill_operation, service, supplier, supplier_name };
+    const operation = { operation_number, name, work_center, setup_minutes, minutes, reported, plan, instructions, bill_operation, service, supplier, supplier_name };
     return { ...operation, work_order: order.id, product: order.product, base_unit: order.base_unit, due_on: order.due_on ?? null, planned_minutes: plannedMinutesOf(operation, order) };
   }));
   // By the operation it was copied from, not by its number: two operations of a draft may have the same one. The platform answers with the rows in the order they were given.
@@ -259,6 +260,9 @@ export const materialSaved = async (ctx: HookContext<'erp_work_order_material', 
  * An operation changes only while its order is a draft: what a list of operations shows of the order, what makes one an outside operation (271), its planned minutes (105), and what stays on an order that was
  * released: an operation that has reports, and the last one while pieces are reported (107).
  *
+ * A plan that is set on an operation is an active one, and one that was not reported gets none once a later one has processed pieces (rules 201 and 211 of
+ * docs/stages/06-quality/design.md). Another plan is no change that Release has to look at again.
+ *
  * On such an order an operation that is added, deleted, or given another number or mark is kept in mind for Release (115), and what the materials still need and
  * owe is worked out again: one without an operation belongs to the first that is reported.
  */
@@ -266,6 +270,7 @@ export const operationSaved = async (ctx: HookContext<'erp_work_order_operation'
   const taken = await operationOfDraft(ctx, WORK_ORDER_OPERATIONS);
   if (!taken) return;
   const { line, byPerson, id, before } = taken;
+  const planned = (await getsPlan(ctx, taken)) && !before?.reported;
   const order = id && (await ctx.api.object('erp_work_order').findOne({ where: { id } }));
   if (!order) return;
   const deleted = ctx.event === 'beforeDelete';
@@ -283,11 +288,15 @@ export const operationSaved = async (ctx: HookContext<'erp_work_order_operation'
   }
   const renumbered = before && !deleted && Number(line.operation_number) !== Number(before.operation_number);
   const remarked = before && !deleted && Boolean(line.reported) !== Boolean(before.reported);
-  if (before && !deleted && !renumbered && !remarked) return;
+  if (before && !deleted && !renumbered && !remarked && !planned) return;
   const operations = await ctx.api.object('erp_work_order_operation').find({ where: { work_order: id }, orderBy: [{ field: 'operation_number', order: 'asc' }], limit: 500 });
-  const refuse = (reason: string | undefined, { operation_number, name }: { operation_number: number; name: string }) => {
-    throw { code: 'OPERATION_STAYS', ...(reason ? { reason } : {}), params: { document: order.order_number, operation: operation_number + ' ' + name } };
+  const refuse = (reason: string | undefined, operation: Pick<Operation, 'operation_number' | 'name'>, more?: { later: string }) => {
+    throw { code: 'OPERATION_STAYS', ...(reason ? { reason } : {}), params: { document: order.order_number, operation: titleOf(operation), ...more } };
   };
+  // Rule 211 of docs/stages/06-quality/design.md: with a plan it would become one that is reported, and would have passed on none of what lies behind it.
+  const later = planned && operations.find((operation) => operation.id !== before?.id && Number(operation.operation_number) > Number(line.operation_number) && processedAt(operation as unknown as Operation) > 0);
+  if (later) refuse('plan', line, { later: titleOf(later) });
+  if (before && !deleted && !renumbered && !remarked) return;
   if (before && (deleted || (remarked && !line.reported)) && (await ctx.api.object('erp_production_report').findOne({ where: { operation: before.id }, fields: ['id'] }))) refuse(deleted ? undefined : 'reported', before);
   const last = operations[operations.length - 1];
   if (last && (await ctx.api.object('erp_production_report').findOne({ where: { work_order: id, status: 'posted' }, fields: ['id'] }))) {
