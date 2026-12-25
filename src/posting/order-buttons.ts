@@ -59,7 +59,7 @@ const takeOwn = async (id, moves, reason) => {
 };
 const endLines = async (id) => {
   for (const line of await Line.find({ where: { ${field}: id, open_quantity: { $gt: 0 } }, limit: 1000 }))
-    await Line.update({ id: line.id, open_quantity: 0${object === 'erp_sales_order' ? ', reserved_quantity: 0' : ''} });
+    await Line.update({ id: line.id, ...toBillOn({ ...line, open_quantity: 0 }), open_quantity: 0${object === 'erp_sales_order' ? ', reserved_quantity: 0' : ''} });
 };
 const takeTicked = async (ids, states, reason) => {
   const named = await orderLines('${object}_line', ids);

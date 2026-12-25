@@ -1,6 +1,18 @@
 import { ADDRESS_LINES } from './addresses.js';
 import type { PURCHASE_ORDER, SALES_ORDER } from './drafts.js';
 
+/** For the hooks of whatever has a customer or a supplier: `party` is that record, `next` the document as it will be. A bill and a payment take their currency in the same way. */
+export const CURRENCY_OF_PARTY = `
+        if (party && isEmpty(next.currency)) {
+          const organization_id = ctx.user?.organizationId ?? ctx.session?.organizationId;
+          const setting = isEmpty(party.currency) && (await ctx.api.object('sys_setting').findOne({
+            where: { namespace: 'localization', key: 'currency', scope: 'tenant', ...(organization_id ? { organization_id } : {}) },
+          }));
+          const currency = setting ? setting.value : party.currency;
+          if (isEmpty(currency)) throw { code: 'CURRENCY_MISSING', params: { party: party.code } };
+          ctx.input.currency = currency;
+        }`;
+
 /**
  * For the hook of an order, on insert and update, after `draftOnly` and `keptOnOrder`: what comes from the customer or the supplier. A new order gets it
  * whoever makes it, so what an action gives it stays. Later only what a person saves counts, and an action's write is left as it is.
@@ -21,16 +33,7 @@ export const partyOnOrder = ({ object }: typeof SALES_ORDER | typeof PURCHASE_OR
         const next = { ...before, ...ctx.input };
         const isEmpty = (value) => value == null || (typeof value === 'string' && !value.trim());
         // The platform refuses an order without one, or of one that does not exist.
-        const party = isEmpty(next.${party}) ? null : await ctx.api.object('erp_${party}').findOne({ where: { id: next.${party} } });
-        if (party && isEmpty(next.currency)) {
-          const organization_id = ctx.user?.organizationId ?? ctx.session?.organizationId;
-          const setting = isEmpty(party.currency) && (await ctx.api.object('sys_setting').findOne({
-            where: { namespace: 'localization', key: 'currency', scope: 'tenant', ...(organization_id ? { organization_id } : {}) },
-          }));
-          const currency = setting ? setting.value : party.currency;
-          if (isEmpty(currency)) throw { code: 'CURRENCY_MISSING', params: { party: party.code } };
-          ctx.input.currency = currency;
-        }${party === 'customer' ? ADDRESS : ''}
+        const party = isEmpty(next.${party}) ? null : await ctx.api.object('erp_${party}').findOne({ where: { id: next.${party} } });${CURRENCY_OF_PARTY}${party === 'customer' ? ADDRESS : ''}
       }
 `;
 };

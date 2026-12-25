@@ -1,0 +1,292 @@
+/**
+ * Every refusal of stage 3, parts 3A and 3B, and of closing accounts, by rule of docs/stages/03/design.md: the one place where their sentences are written. `refusals.ts` puts them
+ * together with those of the stages before, which hold here too: how often something is posted and reversed, 1 to 500 lines, nothing dated later than today. Its head says what a
+ * body passes. Besides that:
+ *
+ * - `document`: the number of the bill or payment that somebody works on; `bill`, `order`, `movement`, `item`: the number of one that stands behind it;
+ * - amounts are text, in the decimals of their currency, and the currency is said only where there are two;
+ * - quantities are in the item's base unit and as text, in the item's decimals.
+ *
+ * Several findings are thrown together with `refuseAll`. Rules 53, 61, 63, 67, 68 and 70 decide what happens and refuse nothing.
+ */
+const MORE = { message: 'And {{count}} more.' };
+
+export const MONEY_REFUSALS = {
+  // Who may do what: what is for the accounts manager only
+  MONEY_FOR_MANAGER: {
+    message: 'Only the accounts manager posts an opening item, or what was settled outside.',
+    status: 403,
+    reasons: {
+      writing_off: { message: 'Only the accounts manager writes off with the reason Small Difference or Will Not Be Paid.' },
+      undoing: { message: 'Only the accounts manager undoes a write-off with the reason Small Difference or Will Not Be Paid.' },
+    },
+  },
+  // Several people work on what one customer or supplier owes
+  MONEY_BUSY: {
+    message: 'Many people are working on {{document}} right now, so nothing was posted. Try again.',
+    status: 409,
+    params: ['document'],
+  },
+  // 51, 69: Bill, when no draft comes out. Each is a line above the message; `documents` and `drafts` are numbers
+  NOTHING_TO_BILL: {
+    message: 'Nothing was billed.',
+    status: 409,
+    params: ['documents', 'drafts', 'count'],
+    reasons: {
+      nothing_open: { message: 'Nothing on {{documents}} is to bill.' },
+      drafts: { message: 'Already on these drafts: {{drafts}}.' },
+      not_confirmed: { message: 'Neither confirmed nor closed: {{documents}}.' },
+      before_tax: { message: 'Confirmed before orders had tax: {{documents}}. Reopen and confirm them once, then press Bill again.' },
+      no_party: { message: 'These name no customer or supplier, so they count as paid: {{documents}}.' },
+      not_traded: { message: 'Not a posted sale or purchase: {{documents}}.' },
+      more: MORE,
+    },
+  },
+  // 58, 72: Credit, the same
+  NOTHING_TO_CREDIT: {
+    message: 'Nothing was credited.',
+    status: 409,
+    params: ['documents', 'drafts', 'count'],
+    reasons: {
+      nothing_open: { message: 'Nothing on {{documents}} is to credit.' },
+      drafts: { message: 'Already on these drafts: {{drafts}}.' },
+      not_confirmed: { message: 'Neither confirmed nor closed: {{documents}}.' },
+      more: MORE,
+    },
+  },
+  // 51 to 60, 69 and 72: what a bill or a credit needs to be posted. Several are lines above the message. `goods` is an item code, `bill` a number, `other_party` a name
+  BILL_NOT_POSTED: {
+    message: '{{document}} was not posted.',
+    status: 409,
+    params: ['document', 'line', 'goods', 'order', 'movement', 'party', 'other_party', 'currency', 'other_currency', 'quantity', 'delivered', 'billed', 'date', 'total', 'bill', 'bill_line', 'bill_date', 'amount', 'left', 'rest', 'number', 'other', 'on_paper', 'count'],
+    reasons: {
+      names_nothing: { message: 'Line {{line}}: choose a category, or bill goods with Bill on the order.' },
+      names_two: { message: 'Line {{line}}: it names goods and a category. Remove the category.' },
+      price_missing: { message: 'Line {{line}}: enter a price. Zero is a price too.' },
+      category_inactive: { message: 'Line {{line}}: the category is inactive. Choose another one.' },
+      other_party: { message: 'Line {{line}}: {{order}} is an order of {{other_party}}, and {{document}} is for {{party}}.' },
+      other_movement: { message: 'Line {{line}}: {{movement}} is of {{other_party}}, and {{document}} is for {{party}}.' },
+      other_currency: { message: 'Line {{line}}: {{order}} is in {{other_currency}}, and {{document}} is in {{currency}}.' },
+      order_reopened: { message: 'Line {{line}}: {{order}} is being changed. Confirm it first.' },
+      order_draft: { message: 'Line {{line}}: {{order}} has not been confirmed yet. Confirm it first.' },
+      order_cancelled: { message: 'Line {{line}}: {{order}} is cancelled. Delete the line.' },
+      before_tax: { message: 'Line {{line}}: {{order}} was confirmed before orders had tax. Reopen and confirm it once.' },
+      not_traded: { message: 'Line {{line}}: {{movement}} is not a posted sale or purchase. Delete the line.' },
+      goods_gone: { message: 'Line {{line}}: the goods it was for have been deleted. Delete the line.' },
+      not_delivered: { message: 'Line {{line}}: {{quantity}} {{goods}} are too many. {{delivered}} have been delivered, and {{billed}} of them are billed already.' },
+      not_delivered_then: { message: 'Line {{line}}: on {{date}}, more {{goods}} would be billed than had been delivered. Use a later bill date.' },
+      order_changed: { message: 'Line {{line}}: the price, the discount or the tax rate of {{goods}} has changed on {{order}}. Delete the line, then press Bill on the order again.' },
+      total_below_zero: { message: 'The total is {{total}}, and that of a bill or a credit is never below zero.' },
+      line_is_nothing: { message: 'Line {{line}}: it comes to nothing. Enter an amount, or delete the line.' },
+      credit_too_early: { message: 'Line {{line}}: {{bill}} is dated {{bill_date}}. Its credit cannot be dated earlier.' },
+      bill_not_in_force: { message: 'Line {{line}}: {{bill}} is not posted, or has been reversed. Delete the line.' },
+      bill_of_another: { message: 'Line {{line}}: {{bill}} is a bill for {{other_party}}, and {{document}} is for {{party}}.' },
+      credit_amount: { message: 'Line {{line}}: {{amount}} is too much. {{left}} is left of line {{bill_line}} of {{bill}}.' },
+      credit_quantity: { message: 'Line {{line}}: {{quantity}} {{goods}} are too many. {{left}} are still billed on line {{bill_line}} of {{bill}}.' },
+      credit_then: { message: 'Line {{line}}: on {{date}}, more would be credited than line {{bill_line}} of {{bill}} had left. Use a later bill date.' },
+      not_to_credit: { message: 'Line {{line}}: {{quantity}} {{goods}} are too many. At most {{rest}} can be credited: the others are with the customer, or will be replaced.' },
+      not_back_then: { message: 'Line {{line}}: on {{date}}, fewer {{goods}} would be billed than had been delivered. Use the day they came back, or a later one.' },
+      price_only: { message: 'Line {{line}}: {{goods}} is credited with Price Only, because it is a service or was sold without an order.' },
+      received: { message: 'Line {{line}}: {{quantity}} {{goods}} are too many. At most {{rest}} are billed and not here.' },
+      opening_amount: { message: 'Enter the opening amount. It cannot be zero.' },
+      opening_lines: { message: 'An opening item has no lines. Delete them.' },
+      settled_goods: { message: 'Line {{line}}: only goods are settled outside. Delete the line.' },
+      settled_note: { message: 'Write in the note where this was billed, or why it is given away.' },
+      number_missing: { message: "Enter the number that stands on the supplier's paper." },
+      number_taken: { message: '{{party}} already has {{number}}, on {{other}}.' },
+      paper_missing: { message: 'Enter the total that stands on the paper.' },
+      paper_differs: { message: 'The total on the paper is {{on_paper}}, and here it is {{total}}.' },
+      more: MORE,
+    },
+  },
+  // 71: Accept Difference. What differs stands above the message, also when it is one thing: refuseAll(…, null)
+  DIFFERENCE_NOT_ACCEPTED: {
+    message: '{{document}} was not posted. Purchasing or the accounts manager can press Accept Difference on it.',
+    status: 409,
+    params: ['document', 'line', 'goods', 'quantity', 'rest', 'price', 'order_price', 'amount', 'expected', 'count'],
+    reasons: {
+      more_than_ordered: { message: 'Line {{line}}: {{quantity}} {{goods}} would be billed, and at most {{rest}} may be received.' },
+      higher_price: { message: 'Line {{line}}: {{price}} for {{goods}} is more than the {{order_price}} it was ordered at.' },
+      no_price: { message: 'Line {{line}}: {{goods}} was ordered without a price.' },
+      amount_typed: { message: 'Line {{line}}: the amount {{amount}} is too far from {{expected}}, which quantity and price come to.' },
+      tax_typed: { message: 'The tax {{amount}} is too far from {{expected}}, which the lines come to.' },
+      more: MORE,
+    },
+  },
+  // 71: pressed when there is nothing to accept
+  NO_DIFFERENCE: {
+    message: 'There is no difference on {{document}} to accept. It can be posted.',
+    status: 409,
+    params: ['document'],
+  },
+  // 54: the due date
+  DUE_BEFORE_BILL: {
+    message: 'The due date {{due_date}} is before the bill date {{bill_date}}.',
+    status: 400,
+    params: ['due_date', 'bill_date'],
+  },
+  // 55, 85: the platform refuses to save a bill without a rate by itself. This is for what a body converts
+  EXCHANGE_RATE_MISSING: {
+    message: 'There is no exchange rate for {{currency}} on {{date}}. Ask the accounts manager to enter one.',
+    status: 409,
+    params: ['currency', 'date'],
+  },
+  // 59: reversing a bill or a credit
+  BILL_NOT_REVERSED: {
+    message: '{{document}} was not reversed.',
+    status: 409,
+    params: ['document', 'credits', 'date', 'line', 'goods', 'bills', 'order', 'count'],
+    reasons: {
+      has_credit: { message: '{{credits}} credits {{document}}. Reverse that first.' },
+      too_early: { message: 'A credit of {{document}} was reversed on {{date}}. The bill cannot be reversed as of an earlier day.' },
+      billed_again: { message: 'Line {{line}}: {{goods}} has been billed again since, with {{bills}}. Reverse that first.' },
+      billed_then: { message: 'Line {{line}}: on {{date}}, more {{goods}} would be billed than had been delivered. Use a later date.' },
+      order_reopened: { message: 'Line {{line}}: {{order}} is being changed. Confirm it first.' },
+      order_cancelled: { message: 'Line {{line}}: {{order}} is cancelled, so nothing on it is reversed.' },
+      more: MORE,
+    },
+  },
+  // 40 of stage 2, and stock movements without an order: goods that are on a bill are not reversed before it is
+  GOODS_ARE_BILLED: {
+    message: '{{document}} was not reversed.',
+    status: 409,
+    params: ['document', 'line', 'goods', 'date', 'bills', 'count'],
+    reasons: {
+      billed: { message: 'Line {{line}}: {{goods}} is billed with {{bills}}. Reverse that first.' },
+      billed_then: { message: 'Line {{line}}: on {{date}}, more {{goods}} would be billed than had been delivered. Use a later date.' },
+      more: MORE,
+    },
+  },
+  // 61: Print Deposit Request
+  NO_DEPOSIT: {
+    message: '{{document}} asks for no deposit. Enter the percentage on the order first.',
+    status: 409,
+    params: ['document'],
+  },
+  // 62 to 64: what a payment needs to be posted. `item` is the number of the document that is open
+  PAYMENT_NOT_POSTED: {
+    message: '{{document}} was not posted.',
+    status: 409,
+    params: ['document', 'line', 'item', 'order', 'party', 'other_party', 'currency', 'other_currency', 'amount', 'open', 'written_off', 'used', 'paying', 'lines', 'count'],
+    reasons: {
+      amount: { message: 'The amount must be above zero.' },
+      account_amount: { message: 'Enter the amount in {{currency}}, as the bank shows it.' },
+      names_nothing: { message: 'Line {{line}}: choose what is paid: an open item or an order.' },
+      names_two: { message: 'Line {{line}}: it names an open item and an order. Remove one of them.' },
+      item_twice: { message: 'Line {{line}}: {{item}} is on another line already.' },
+      order_twice: { message: 'Line {{line}}: {{order}} is on another line already.' },
+      other_party: { message: 'Line {{line}}: {{item}} is of {{other_party}}, and {{document}} is for {{party}}.' },
+      other_currency: { message: 'Line {{line}}: {{item}} is in {{other_currency}}, and {{document}} is in {{currency}}.' },
+      order_state: { message: 'Line {{line}}: {{order}} has not been confirmed, or is cancelled, so no money is taken for it.' },
+      order_paid_back: { message: 'Line {{line}}: {{order}}: money is paid in advance for an order, not given back for one. Choose the deposit instead.' },
+      line_amount: { message: 'Line {{line}}: the amount must be above zero.' },
+      more_than_open: { message: 'Line {{line}}: {{amount}} is more than the {{open}} that is open on {{item}}.' },
+      with_written_off: { message: 'Line {{line}}: {{amount}} and {{written_off}} written off are more than the {{open}} that is open on {{item}}.' },
+      written_off_order: { message: 'Line {{line}}: nothing can be written off on {{order}}, because it is not a bill.' },
+      why: { message: 'Line {{line}}: say why {{written_off}} is written off.' },
+      reversed: { message: 'Line {{line}}: {{item}} has been reversed, or reverses another document. Delete the line.' },
+      used_too_much: { message: 'The credits and earlier payments on it come to {{used}}, and what they pay to only {{paying}}. Lower them.' },
+      lines_too_much: { message: 'The lines come to {{lines}}, and the payment to only {{amount}}. Lower them, or correct the amount.' },
+      more: MORE,
+    },
+  },
+  // Propose and Pay, when nothing comes out
+  NOTHING_TO_PAY: {
+    message: 'Nothing of {{party}} is open in {{currency}}.',
+    status: 409,
+    params: ['party', 'currency', 'documents', 'drafts', 'count'],
+    reasons: {
+      nothing_open: { message: 'Nothing is to pay on {{documents}}.' },
+      drafts: { message: 'Already on these drafts: {{drafts}}.' },
+      more: MORE,
+    },
+  },
+  // 65: Match
+  NOT_MATCHED: {
+    message: 'Nothing was matched.',
+    status: 409,
+    params: ['item', 'count'],
+    reasons: {
+      two_parties: { message: 'Tick what is open for one customer or one supplier only.' },
+      two_currencies: { message: 'Tick what is open in one currency only.' },
+      one_side: { message: 'There is nothing to set against each other. Tick bills, and the payments or credits that settle them.' },
+      nothing_open: { message: 'Nothing is open on {{item}} any more.' },
+      reversed: { message: '{{item}} has been reversed, or reverses another document, so it is matched with nothing else.' },
+      more: MORE,
+    },
+  },
+  // 64: Write Off
+  NOT_WRITTEN_OFF: {
+    message: 'Nothing was written off.',
+    status: 409,
+    params: ['item', 'count'],
+    reasons: {
+      nothing_open: { message: 'Nothing is open on {{item}} any more.' },
+      reversed: { message: '{{item}} has been reversed, or reverses another document, so nothing of it is written off.' },
+      more: MORE,
+    },
+  },
+  // 66: Undo
+  NOT_UNDONE: {
+    message: 'This entry is neither a match nor a write-off, so there is nothing to undo. Reverse {{document}} instead.',
+    status: 409,
+    params: ['document'],
+    reasons: {
+      already: { message: 'This has been undone already.' },
+      is_undo: { message: 'This entry undoes another one. Match or write off again instead.' },
+      reversal: { message: '{{document}} and its reversal stay matched.' },
+    },
+  },
+  // 52, 85: what an old tax rate keeps
+  TAX_RATE_IN_USE: {
+    message: '{{tax_rate}} is on a posted bill or a confirmed order, so its percentage and Counts as Cost cannot change any more. Make a new tax rate.',
+    status: 409,
+    params: ['tax_rate'],
+  },
+  // 85: the credit of a customer. What is wrong stands above the message, also when it is one thing: refuseAll(…, null)
+  CREDIT_NOT_ENOUGH: {
+    message: '{{document}} is not confirmed. The accounts manager can press Approve Credit on it.',
+    status: 409,
+    params: ['document', 'customer', 'owed', 'limit', 'currency', 'count'],
+    reasons: {
+      on_hold: { message: '{{customer}} is on hold.' },
+      over_limit: { message: 'With this order {{customer}} would owe {{owed}} {{currency}}, and the credit limit is {{limit}}.' },
+      more: MORE,
+    },
+  },
+  // 85: goods for a customer on hold
+  CUSTOMER_ON_HOLD: {
+    message: '{{document}} was not posted, because {{customer}} is on hold. The accounts manager can press Approve Credit on {{orders}}.',
+    status: 409,
+    params: ['document', 'customer', 'orders'],
+    reasons: {
+      no_order: { message: '{{document}} was not posted, because {{customer}} is on hold. Ask the accounts manager.' },
+    },
+  },
+  // 86: closed for accounts
+  ACCOUNTS_CLOSED: {
+    message: 'Accounts are closed through {{closed_through}}, so nothing dated {{date}} is posted. Use a later date, or ask the accounts manager to reopen the period.',
+    status: 409,
+    params: ['date', 'closed_through'],
+  },
+  // 87, 88: closing accounts
+  ACCOUNTS_NOT_CLOSED: {
+    message: 'Accounts were not closed through {{closed_through}}.',
+    status: 409,
+    params: ['closed_through', 'stock_through', 'items', 'minutes', 'count'],
+    reasons: {
+      today: { message: 'Accounts are closed through yesterday at the latest.' },
+      stock: { message: 'Stock is closed only through {{stock_through}}. Ask a stock manager to close it through {{closed_through}} first.' },
+      stock_open: { message: 'Stock is not closed yet. Ask a stock manager to close it through {{closed_through}} first.' },
+      waiting: { message: 'The cost of these items is still being worked out: {{items}}. Try again in {{minutes}} minutes.' },
+      job_off: { message: 'The cost of these items is not worked out, because scheduled work is off: {{items}}. Ask an administrator to turn it on.' },
+      more: MORE,
+    },
+  },
+  // 87: reopening stock
+  STOCK_STAYS_CLOSED: {
+    message: 'Accounts are closed through {{closed_through}}, so stock is not reopened to an earlier day. Ask the accounts manager to reopen the accounts first.',
+    status: 409,
+    params: ['closed_through'],
+  },
+};

@@ -23,7 +23,7 @@ interface GuardedLines extends GuardedDocument {
   /** The field of the line for its document. */
   field: string;
   /** The reason of `LINE_STAYS` and `LINE_WITHOUT_DOCUMENT`: what the document is called. */
-  called: 'order' | 'delivery' | 'receipt' | 'request' | 'bill' | 'work_order' | 'issue';
+  called: 'order' | 'delivery' | 'receipt' | 'request' | 'bill' | 'work_order' | 'issue' | 'sales_bill' | 'payment';
   /** The object of the lines, where it is not `${object}_line`. */
   lines?: string;
   /** False for lines without a `line_number`, such as operations, whose number a person enters. */
@@ -161,6 +161,12 @@ export const WORK_ORDER_MATERIALS = { ...WORK_ORDER, lines: 'erp_work_order_mate
 export const WORK_ORDER_OPERATIONS = { ...WORK_ORDER, lines: 'erp_work_order_operation', numbered: false } as const;
 export const MATERIAL_ISSUE = { object: 'erp_material_issue', number: 'issue_number', refusal: 'JUST_POSTED', field: 'material_issue', called: 'issue' } as const;
 export const PRODUCTION_REPORT = { object: 'erp_production_report', number: 'report_number', refusal: 'JUST_POSTED' } as const;
+// Bills and payments (docs/stages/03/design.md).
+export const SALES_BILL = { object: 'erp_sales_bill', number: 'bill_number', refusal: 'JUST_POSTED', field: 'sales_bill', called: 'sales_bill' } as const;
+export const PURCHASE_BILL = { object: 'erp_purchase_bill', number: 'bill_number', refusal: 'JUST_POSTED', field: 'purchase_bill', called: 'sales_bill' } as const;
+export const PURCHASE_BILL_TAXES = { ...PURCHASE_BILL, lines: 'erp_purchase_bill_tax', numbered: false } as const;
+export const CUSTOMER_PAYMENT = { object: 'erp_customer_payment', number: 'payment_number', refusal: 'JUST_POSTED', field: 'customer_payment', called: 'payment' } as const;
+export const SUPPLIER_PAYMENT = { object: 'erp_supplier_payment', number: 'payment_number', refusal: 'JUST_POSTED', field: 'supplier_payment', called: 'payment' } as const;
 
 /**
  * When the hook of an order's line runs. An action that changes one of the quantities of the line, or inserts a numbered line, passes it

@@ -42,9 +42,13 @@ export interface LineToPrice {
 /** Most currencies have two, so only the others are in the text. */
 const OTHER_DECIMALS = Object.fromEntries(Object.entries(CURRENCY_FRACTION_DIGITS).filter(([, digits]) => digits !== 2));
 
-export const PRICING = `
+/** `decimalsOf(currency)`: how many decimals an amount in it has. Part of `PRICING`; a body without that text takes it alone, before `AMOUNTS` (src/money/amounts.ts). */
+export const DECIMALS_OF = `
 const OTHER_DECIMALS = ${JSON.stringify(OTHER_DECIMALS)};
 const decimalsOf = (currency) => OTHER_DECIMALS[currency] ?? 2;
+`;
+
+export const PRICING = `${DECIMALS_OF}
 /** Half goes away from zero, and nothing here is below zero. */
 const roundedTo = (step, product) => (product + step / 2n) / step;
 const findPrices = async (object, order, lines) => {

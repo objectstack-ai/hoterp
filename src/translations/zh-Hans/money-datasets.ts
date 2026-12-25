@@ -1,0 +1,41 @@
+import type { TranslationData } from '@objectstack/spec/system';
+
+const CUSTOMER = { customer: { label: '客户', description: '属于哪个客户。' } };
+const SUPPLIER = { supplier: { label: '供应商', description: '属于哪个供应商。' } };
+const status = { label: '状态', description: '草稿、已过账、已冲销，或本身是冲销单。' };
+const BILL = {
+  status, kind: { label: '类型', description: '账单、贷项单、期初或外部已结。' }, bill_date: { label: '账单日期', description: '账单的日期。' },
+};
+const payment = (kinds: string) => ({ status, kind: { label: '类型', description: kinds }, payment_date: { label: '日期', description: '款项实际收付的日期。' } });
+const OPEN = {
+  kind: { label: '类型', description: '账单、贷项单、期初、收付款、定金或冲销单。' },
+  due_date: { label: '到期日', description: '应当付款的日期。' },
+  currency: { label: '币种', description: '款项的币种。' },
+};
+const EVERY_STATE = '账单和贷项单，包括所有状态。';
+
+/** The Chinese of `src/datasets/money.dataset.ts`. */
+export const moneyDatasets: TranslationData['datasets'] = {
+  erp_sales_bill: { label: '客户账单', dimensions: { ...CUSTOMER, ...BILL }, measures: { sales_bills: { label: '客户账单', description: EVERY_STATE } } },
+  erp_purchase_bill: { label: '供应商账单', dimensions: { ...SUPPLIER, ...BILL }, measures: { purchase_bills: { label: '供应商账单', description: EVERY_STATE } } },
+  erp_customer_payment: {
+    label: '收款单',
+    dimensions: { ...CUSTOMER, ...payment('收款，或退款给客户。') },
+    measures: { customer_payments: { label: '收款单', description: '向客户收取和退给客户的款项，包括所有状态。' } },
+  },
+  erp_supplier_payment: {
+    label: '付款单',
+    dimensions: { ...SUPPLIER, ...payment('付款，或供应商退款。') },
+    measures: { supplier_payments: { label: '付款单', description: '付给供应商和供应商退回的款项，包括所有状态。' } },
+  },
+  erp_receivable: {
+    label: '应收款',
+    dimensions: { ...CUSTOMER, ...OPEN },
+    measures: { receivables: { label: '应收款', description: '客户欠我们或我们欠客户的款项，每张账单、贷项单和收款各一条。' } },
+  },
+  erp_payable: {
+    label: '应付款',
+    dimensions: { ...SUPPLIER, ...OPEN },
+    measures: { payables: { label: '应付款', description: '我们欠供应商或供应商欠我们的款项，每张账单、贷项单和付款各一条。' } },
+  },
+};

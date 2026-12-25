@@ -1,6 +1,8 @@
 import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
 import { UNUSED_ON } from '../hooks/stock-movement.hook.js';
+import { HOLD_AT_ISSUE } from '../money/credit-limit.js';
+import { TO_BILL } from '../money/to-bill.js';
 import { ISSUE_REASONS, OTHER_REASON, RECEIPT_REASONS } from '../objects/stock-reasons.js';
 import { LINE_CHECKS, LINE_REFUSALS } from '../posting/lines.js';
 import { POSTING_REFUSALS, postingBody } from '../posting/posting.js';
@@ -87,7 +89,7 @@ return ctx.api.transaction(async () => {
     const movement = await Movement.findOne({ where: { id } });
     throw movement ? { code: 'ALREADY_POSTED', params: { document: movement.movement_number } } : { code: 'DOCUMENT_NOT_FOUND' };
   }
-  const { movement, today, date, machine, lines, rows, heldFrom, inspections, unused } = await read();
+  const { movement, today, date, machine, lines, rows, heldFrom, inspections, unused } = await read();${HOLD_AT_ISSUE}
   const taken = await takeHeldLines(lines, heldFrom);
   const overtaken = await postRows({ today, date, rows, check: async () => {
     await decideLines(taken, {
@@ -101,6 +103,16 @@ return ctx.api.transaction(async () => {
   for (const { line, base_units_per_unit, base_quantity } of lines)
     if (whole(line.base_units_per_unit) !== whole(base_units_per_unit) || whole(line.base_quantity) !== whole(base_quantity))
       await Line.update({ id: line.id, base_units_per_unit, base_quantity });
+  // Goods that are sold or bought without an order are to bill from now on.
+  // One statement for all lines with the same quantity.
+  const toBill = new Map();
+  for (const { line, base_quantity } of lines) {
+    const values = plainToBill({ ...line, base_quantity }, movement);
+    if (!values.to_bill_quantity) continue;
+    if (!toBill.has(values.to_bill_quantity)) toBill.set(values.to_bill_quantity, { values, ids: [] });
+    toBill.get(values.to_bill_quantity).ids.push(line.id);
+  }
+  for (const { values, ids } of toBill.values()) await Line.update(values, { multi: true, where: { id: { $in: ids } } });
   // For the reports of parts. In one statement, which only a movement for a machine needs.
   if (machine && !unused.includes('equipment')) await Line.update({ machine_date: date }, { multi: true, where: { stock_movement: id } });
   return postedAnswer(overtaken, inspections.length);
@@ -140,11 +152,12 @@ export const PostMovement = defineAction({
     'WAREHOUSE_MISSING',
     'ALREADY_POSTED',
     'SAME_WAREHOUSE',
+    'CUSTOMER_ON_HOLD',
     'DOCUMENT_BUSY',
     'HELD_LINE_STAYS',
     'HELD_GOODS_GONE',
     ...LINE_REFUSALS,
     ...POSTING_REFUSALS,
   ),
-  body: postingBody(LINE_CHECKS + QUALITY_LOCKS + HELD_LINES + MAKE_INSPECTIONS + WHAT_IS_INSPECTED + POST),
+  body: postingBody(LINE_CHECKS + QUALITY_LOCKS + HELD_LINES + MAKE_INSPECTIONS + WHAT_IS_INSPECTED + TO_BILL + POST),
 });

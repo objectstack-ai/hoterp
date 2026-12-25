@@ -77,7 +77,7 @@ export const stored = (field: 'sales_order' | 'purchase_order', party: 'customer
       id: `${id}_${i + 1}`, [field]: id, line_number: i + 1, warehouse: 'WORKSHOP', unit: base_unit, base_unit, discount: 0, ...line, amount: amountOf(line),
       ...(confirmed ? {
         [party]: whose, confirmed, base_units_per_unit: holds, base_quantity: ordered_quantity, ordered_quantity,
-        open_quantity: status === 'closed' || status === 'cancelled' ? 0 : ordered_quantity,
+        open_quantity: status === 'closed' || status === 'cancelled' ? 0 : ordered_quantity, to_bill_quantity: 0, to_credit_quantity: 0,
         ...(status === 'draft' ? { reopened: true } : {}),
       } : {}),
       ...(reserved === undefined ? {} : { reserved_quantity: reserved }),
