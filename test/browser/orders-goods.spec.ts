@@ -95,6 +95,8 @@ for (const [screen, use] of [['a desktop', {}], ['a phone', phoneOf('iPhone 13')
       await expect(offered).toHaveCount(2);
       await shot(page, 'delivery-lines-of-an-order');
       for (const [i, code] of ['DESK', 'SCREW'].entries()) await expect(offered.filter({ hasText: `${order.number} · ${i + 1} · ${code}` })).toBeVisible();
+      // Short names, so there is room for the first value beside them.
+      await expect(offered.getByText('Desk', { exact: true })).toBeVisible();
       await offered.filter({ hasText: 'SCREW' }).click();
       await first.getByRole('spinbutton').or(first.getByRole('textbox', { name: 'Quantity' })).first().fill('7');
       // By the code of the item, and not the line of the order that is being changed.
@@ -123,10 +125,12 @@ for (const [screen, use] of [['a desktop', {}], ['a phone', phoneOf('iPhone 13')
         const offered = page.getByRole('option');
         await expect(offered).toHaveCount(CHAIRS.length);
         await shot(page, `${side}-lines-told-apart`);
-        for (const [i, [code]] of CHAIRS.entries()) {
+        for (const [i, [code, item]] of CHAIRS.entries()) {
           const name = offered.getByText(`${order.number} · ${i + 1} · ${code}`, { exact: true });
           await expect(name).toBeVisible();
           expect(await name.evaluate((shown) => shown.scrollWidth <= shown.clientWidth), `${code} is not cut off`).toBe(true);
+          // Beside it, also what is hidden for want of room: it goes from the end, so the item has to come before whose line it is.
+          await expect(offered.filter({ hasText: code })).toHaveText(new RegExp(`${code}.*${item}.*${party}`));
         }
         const [code, name] = CHAIRS[1];
         await offered.filter({ hasText: code }).click();

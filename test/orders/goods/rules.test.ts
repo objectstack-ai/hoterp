@@ -113,6 +113,9 @@ describe('A receipt or a delivery', () => {
     expect(await line()).toMatchObject({ item: room.idOf('DESK') });
     expect(await room.call('clerk', 'PATCH', `/data/${object}/${id}`, { order_line: order.lines[1], item: room.idOf('OIL'), unit: null })).toMatchObject({ ok: true });
     expect(await line()).toMatchObject({ item: room.idOf('SCREW') });
+    // Without an order line there is no item to put in the place of the one that is sent.
+    expect(await room.call('clerk', 'PATCH', `/data/${object}/${id}`, { order_line: null, item: room.idOf('OIL') })).toMatchObject({ ok: false, status: 400 });
+    expect(await line()).toMatchObject({ order_line: order.lines[1], item: room.idOf('SCREW') });
   });
 
   it('takes the address of its first order when it is made by hand, and keeps one that is there (rule 36)', async () => {
