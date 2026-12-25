@@ -36,4 +36,4 @@ export const lineValidation = atMostFiveDecimals('第 {{ record.line_number }} �
 
 /** The states of an issue, a return and a report. */
 export const POSTED_STATUS = { label: '状态', options: { draft: '草稿', posted: '已过账', reversed: '已冲销', reversal: '冲销单' } };
-export const REVERSES = { label: '冲销的单据', relatedListTitle: '冲销单' };
+export const REVERSES = { label: '冲销的单据' };

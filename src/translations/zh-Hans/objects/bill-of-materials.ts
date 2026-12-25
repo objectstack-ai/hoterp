@@ -12,7 +12,7 @@ export const erp_bill_of_materials: ObjectTranslationData = {
   description: '产品由哪些用料、经过哪些工序做成。',
   fields: {
     name: { label: '名称' },
-    item: { label: '产品', relatedListTitle: '物料清单' },
+    item: { label: '产品' },
     item_code: { label: '物料编码' },
     version: { label: '版本', help: '按产品分别编号。' },
     status: { label: '状态', options: { draft: '草稿', active: '使用中', retired: '已停用' } },
@@ -42,4 +42,5 @@ export const erp_bill_of_materials: ObjectTranslationData = {
   _validations: { erp_makes_decimals: atMostFiveDecimals('产出数量') },
   _views: { default: { label: '使用中的物料清单' }, drafts: { label: '草稿', ...activate }, all: { label: '全部物料清单', ...activate } },
   _sections: { bill: { label: '物料清单' }, operations: { label: '工序' }, lines: { label: '用料' } },
+  _relatedLists: { erp_bill_of_materials_operation: { label: '工序' }, erp_bill_of_materials_line: { label: '用料' } },
 };

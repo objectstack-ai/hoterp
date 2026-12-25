@@ -477,9 +477,8 @@ is.
 
 | Missing in the platform | In this stage |
 |---|---|
-| A transaction in a job body ([objectstack#44521](https://github.com/objectstack-ai/objectstack/issues/44521)) | the hooks above do the work of the check |
 | A number of a line limited by a field of its document, where the line takes its rights from the document (reported under [#44151](https://github.com/objectstack-ai/objectstack/issues/44151)) | what was taken and what was brought back stand beside each other |
-| A dialog field shown by the record the dialog was opened on ([objectstack#44049](https://github.com/objectstack-ai/objectstack/issues/44049), after 19.0.0) | the dialogs always ask. A tick for what is so already does nothing; what is typed and cannot be kept is refused: a time without its tick, a reading for a machine without a meter |
+| A dialog field shown by the record the dialog was opened on. An answer worked out before the dialog opens can do it since [objectstack#44049](https://github.com/objectstack-ai/objectstack/issues/44049); we do not use it yet | the dialogs always ask. A tick for what is so already does nothing; what is typed and cannot be kept is refused: a time without its tick, a reading for a machine without a meter |
 
 **To try in the skeleton PR, before a card relies on it:** the picture in the dialog on a phone; a dialog field that shows only while the
 machine stands still, and otherwise ends nothing by its default; steps ticked in the line grid on a phone; the calendar for one

@@ -12,4 +12,5 @@ export const erp_supplier: ObjectTranslationData = {
   _actions: { erp_supplier_statement: { ...STATEMENT, refusals: refusalsOf(SupplierStatement) } },
   _views: { default: { label: '启用的供应商' }, all: { label: '全部供应商' } },
   _sections: { ...PARTY._sections, ...PARTY_MONEY_SECTION },
+  _relatedLists: { erp_supplier_item: { label: '物料' } },
 };

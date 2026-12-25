@@ -1,11 +1,12 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { defineStack } from '@objectstack/spec';
-import { bootStack, type VerifyStack } from '@objectstack/verify';
+import type { VerifyStack } from '@objectstack/verify';
+import { bootStack } from '../kit/boot';
 import config from '../fixtures/config';
 import { bootCompany, type Company } from '../fixtures/stock-company';
 import { NOT_SERVED } from './not-served';
 
-// `pnpm verify:rls` should prove this from the metadata and cannot on ObjectStack 19.0.0 (docs/stages/01/trials.md).
+// `pnpm verify:rls` tries what a user may do with a record of somebody else. It gives its users the default set, so it does not show this.
 // Every member has the Employee set by default, so here it is not a default: what is left is a user without any of our sets.
 const withoutDefault = defineStack({
   ...config,
@@ -31,7 +32,8 @@ describe('A user who holds none of the permission sets', () => {
       await stack.apiAs(stranger, 'GET', `/data/${object}`),
       await stack.apiAs(stranger, 'POST', `/data/${object}`, {}),
     ];
-    expect(answers.map((answer) => answer.status)).toEqual([status, status]);
+    // Nobody at all adds a row to the settings, so that is refused before anybody's rights are looked at.
+    expect(answers.map((answer) => answer.status)).toEqual([status, object === 'erp_settings' ? 405 : status]);
   });
 
   it('opens, changes and deletes no record it knows the id of', async () => {

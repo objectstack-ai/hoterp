@@ -1,5 +1,5 @@
 import { ObjectSchema } from '@objectstack/spec/data';
-import { paymentFields, paymentGroups } from './money.js';
+import { paymentFields, paymentGroups, paymentLists } from './money.js';
 import { POSTED_CLOSED_STATES } from './order-lines.js';
 
 /** Money received from a customer, or paid back to one. Its lines say what it is for; what they leave stays open. */
@@ -19,6 +19,7 @@ export const CustomerPayment = ObjectSchema.create({
   highlightFields: ['payment_number', 'customer', 'status', 'amount', 'kind', 'payment_date', 'money_account'],
   searchableFields: ['payment_number', 'reference', 'note'],
   enable: { files: true, clone: false },
+  relatedLists: paymentLists('sales'),
   fieldGroups: paymentGroups('sales'),
   fields: {
     payment_number: { type: 'autonumber', label: 'Number', autonumberFormat: 'CP-{000000}' },

@@ -1,6 +1,6 @@
 import { F, P, cel } from '@objectstack/spec';
 import { POSTED_CLOSED_STATES, forBodies, postedAt, postedStatus } from './order-lines.js';
-import { QUANTITY, atMostFiveDecimals } from './quantity.js';
+import { PRICE, QUANTITY, atMostFiveDecimals } from './quantity.js';
 
 /**
  * Bills, payments and what is owed, which customers and suppliers have in common. The words are those of docs/stages/03/design.md, *Words used here*, and a
@@ -21,7 +21,7 @@ const own = (object: string) => object.slice('erp_'.length);
 const ACTIVE = [{ field: 'active', operator: 'eq' as const, value: true }];
 const lookup = (label: string, reference: string) => ({ type: 'lookup' as const, label, reference, deleteBehavior: 'restrict' as const });
 const reversal = (object: string) => ({
-  ...lookup('Reverses', object), readonly: true, relatedListTitle: 'Reversed By', visibleWhen: P`has(record.reverses) && record.reverses != null`,
+  ...lookup('Reverses', object), readonly: true, visibleWhen: P`has(record.reverses) && record.reverses != null`,
 });
 const NOT_LATER = 'It may be earlier than today, not later.';
 
@@ -99,11 +99,37 @@ export const billFields = (side: Side) => {
     ...forBodies,
   };
 };
+/** The tabs of a bill: its lines, its tax, and what the platform finds itself. */
+export const billLists = (side: Side) => {
+  const { bill } = SIDES[side];
+  return [
+    { list: `${bill}_line`, label: 'Lines', columns: ['line_number', 'item', 'category', 'description', 'quantity', 'unit', 'price', 'amount', 'tax_rate'] },
+    { list: `${bill}_tax`, label: 'Tax by Rate', columns: ['tax_rate', 'percentage', 'taxed_amount', 'tax'] },
+    { list: bill, label: 'Reversed By' },
+    '*',
+  ];
+};
 export const billGroups = (side: Side, more: string[], paper: string[] = []) => {
   const { bill, party } = SIDES[side];
   return [
     { key: 'bill', label: side === 'sales' ? 'Bill' : "Supplier's Bill", fields: ['bill_number', 'status', 'kind', party, ...more, 'bill_date', 'payment_terms', 'due_date', 'currency', 'use_deposits', 'opening_amount', 'reverses'] },
-    { key: 'lines', label: 'Lines', relatedList: `${bill}_line` },
+    {
+      key: 'lines', label: 'Lines', relatedList: `${bill}_line`,
+      // What a line without goods needs comes first: goods are put on the bill by the button. Narrow enough for a phone.
+      formColumns: [
+        { name: 'category', width: 130, autofill: false },
+        { name: 'description', width: 170 },
+        { name: 'quantity', width: 90 },
+        { name: 'price', width: 100 },
+        { name: 'discount', width: 90 },
+        { name: 'tax_rate', width: 120, autofill: false },
+        { name: 'amount', width: 110 },
+        { name: 'order_line', width: 160, autofill: false },
+        { name: 'movement_line', width: 160, autofill: false },
+        { name: 'unit', width: 110 },
+        { name: 'credited_line', width: 160, autofill: false },
+      ],
+    },
     { key: 'totals', label: 'Totals', fields: ['net', 'tax', 'total', ...paper, 'company_amount', 'exchange_rate'] },
     { key: 'more', label: 'More', fields: [...(side === 'sales' ? ['billing_address'] : []), 'note', 'posted_at'] },
   ];
@@ -119,7 +145,7 @@ export const billObject = {
 };
 
 /** One line of a bill or a credit. It bills goods of an order, goods that moved without one, or a category such as freight. */
-export const billLineFields = (side: Side, more: { width: number; name: string }[] = []) => {
+export const billLineFields = (side: Side) => {
   const { bill, order } = SIDES[side];
   const document = own(bill);
   return {
@@ -130,33 +156,14 @@ export const billLineFields = (side: Side, more: { width: number; name: string }
       reference: bill,
       required: true,
       deleteBehavior: 'cascade' as const,
-      inlineEdit: 'grid' as const,
-      inlineTitle: 'Lines',
-      // What a line without goods needs comes first: goods are put on the bill by the button. Narrow enough for a phone.
-      inlineColumns: [
-        { name: 'category', width: 130, autofill: false },
-        { name: 'description', width: 170 },
-        { name: 'quantity', width: 90 },
-        { name: 'price', width: 100 },
-        { name: 'discount', width: 90 },
-        { name: 'tax_rate', width: 120, autofill: false },
-        { name: 'amount', width: 110 },
-        { name: 'order_line', width: 160, autofill: false },
-        { name: 'movement_line', width: 160, autofill: false },
-        { name: 'unit', width: 110 },
-        { name: 'credited_line', width: 160, autofill: false },
-        ...more,
-      ],
-      relatedListTitle: 'Lines',
-      relatedListColumns: ['line_number', 'item', 'category', 'description', 'quantity', 'unit', 'price', 'amount', 'tax_rate'],
     },
     // The line hook writes it: nobody sets a number, so none is there twice.
     line_number: { type: 'number' as const, label: 'Line', scale: 0, readonly: true },
-    order_line: { ...lookup('Order Line', `${order}_line`), descriptionField: 'description', relatedListTitle: 'Bills' },
+    order_line: { ...lookup('Order Line', `${order}_line`), descriptionField: 'description' },
     // A *plain line*: goods that moved without an order.
-    movement_line: { ...lookup('Movement Line', 'erp_stock_movement_line'), relatedListTitle: 'Bills', inlineHelpText: 'Goods that moved without an order.' },
+    movement_line: { ...lookup('Movement Line', 'erp_stock_movement_line'), inlineHelpText: 'Goods that moved without an order.' },
     credited_line: {
-      ...lookup('Credited Line', `${bill}_line`), relatedListTitle: 'Credits', visibleWhen: P`has(record.credited_line) && record.credited_line != null`,
+      ...lookup('Credited Line', `${bill}_line`), visibleWhen: P`has(record.credited_line) && record.credited_line != null`,
       inlineHelpText: 'On a credit: the line of the posted bill that it corrects.',
     },
     price_only: {
@@ -177,7 +184,7 @@ export const billLineFields = (side: Side, more: { width: number; name: string }
     base_units_per_unit: { ...QUANTITY, label: 'Base Units per Unit', readonly: true, inlineHelpText: 'What the unit held when the order line was confirmed.' },
     base_quantity: { ...QUANTITY, label: 'In Base Units', readonly: true, unitConfig: { unitMode: 'record' as const, unitField: 'base_unit' } },
     base_unit: { type: 'text' as const, label: 'Base Unit', readonly: true, hidden: true },
-    price: { type: 'number' as const, label: 'Price', precision: 15, scale: 5, min: 0, inlineHelpText: 'For one of the unit of this line, without tax.' },
+    price: { ...PRICE, label: 'Price', inlineHelpText: 'For one of the unit of this line, without tax.' },
     discount: { type: 'percent' as const, label: 'Discount', precision: 5, scale: 2, min: 0, max: 100, defaultValue: 0, percentDisplay: 'plain' as const },
     amount: {
       type: 'currency' as const, label: 'Amount', readonly: side === 'sales', inlineHelpText: side === 'sales' ? 'Without tax.' : 'Without tax. It can be typed over by a few cents to match the paper.',
@@ -201,6 +208,7 @@ export const billLineGroups = (side: Side, more: string[] = []) => [
 ];
 export const billLineValidations = [
   atMostFiveDecimals('quantity', 'Line {{ record.line_number }}: the quantity'),
+  atMostFiveDecimals('price', 'Line {{ record.line_number }}: the price'),
   {
     name: 'erp_goods_line_above_zero', type: 'script' as const, 
     condition: cond(`record.quantity != null && record.quantity < 0 && (${['order_line', 'movement_line', 'credited_line'].map((goods) => `(has(record.${goods}) && record.${goods} != null)`).join(' || ')})`),
@@ -217,7 +225,6 @@ export const billTaxFields = (side: Side) => {
     name: { type: 'formula' as const, label: 'Name', returnType: 'text' as const, expression: cond('record.tax_rate.name') },
     [document]: {
       type: 'master_detail' as const, label: side === 'sales' ? 'Bill' : "Supplier's Bill", reference: bill, required: true, deleteBehavior: 'cascade' as const,
-      relatedListTitle: 'Tax by Rate', relatedListColumns: ['tax_rate', 'percentage', 'taxed_amount', 'tax'],
     },
     tax_rate: { ...lookup('Tax Rate', 'erp_tax_rate'), required: true, readonly: true, relatedList: false as const },
     percentage: { type: 'number' as const, label: 'Percentage', precision: 6, scale: 3, readonly: true, inlineHelpText: 'As it was on this bill.' },
@@ -262,9 +269,26 @@ export const paymentFields = (side: Side) => {
     ...forBodies,
   };
 };
+export const paymentLists = (side: Side) => {
+  const { payment, item } = SIDES[side];
+  return [
+    { list: `${payment}_line`, label: 'Lines', columns: ['line_number', item, 'order', 'amount', 'written_off', 'write_off_reason'] },
+    { list: payment, label: 'Reversed By' },
+    '*',
+  ];
+};
 export const paymentGroups = (side: Side) => [
   { key: 'payment', label: 'Payment', fields: ['payment_number', 'status', 'kind', SIDES[side].party, 'payment_date', 'money_account', 'method', 'reference', 'currency', 'amount', 'account_amount', 'reverses'] },
-  { key: 'lines', label: 'Lines', relatedList: `${SIDES[side].payment}_line` },
+  {
+    key: 'lines', label: 'Lines', relatedList: `${SIDES[side].payment}_line`,
+    formColumns: [
+      { name: SIDES[side].item, width: 170, autofill: false },
+      { name: 'amount', width: 110 },
+      { name: 'written_off', width: 110 },
+      { name: 'write_off_reason', width: 160 },
+      { name: 'order', width: 160, autofill: false },
+    ],
+  },
   { key: 'more', label: 'More', fields: ['note', 'posted_at'] },
 ];
 
@@ -277,6 +301,20 @@ export const WRITE_OFF_REASONS = [
   { value: 'will_not_be_paid', label: 'Will Not Be Paid' },
 ];
 export const MANAGERS_REASONS = ['small_difference', 'will_not_be_paid'];
+
+/** The tab of an order line or a movement line with what billed it, and that of a bill's line with what credits it. */
+export const billedBy = (side: Side, label: string) => ({ list: `${SIDES[side].bill}_line`, label });
+/** The tabs of an order with the money that was paid before its bill. */
+export const paidInAdvance = (side: Side) => [
+  { list: `erp_${SIDES[side].item}`, label: 'Deposits' },
+  { list: `${SIDES[side].payment}_line`, label: 'Payments in Advance' },
+];
+/** On a customer or a supplier: what is still open. */
+export const openItems = (side: Side) => ({ list: `erp_${SIDES[side].item}`, columns: ['source_document_number', 'kind', 'item_date', 'due_date', 'amount', 'open_amount'] });
+export const openItemLists = (side: Side) => [
+  { list: SIDES[side].entry, label: 'Entries', columns: ['entry_date', 'kind', 'amount', 'match_number', 'reason', 'source_document_number'] },
+  { list: `${SIDES[side].payment}_line`, label: 'Payments' },
+];
 
 /** What a payment is for: an open item, or an order that is paid in advance. */
 export const paymentLineFields = (side: Side) => {
@@ -291,24 +329,13 @@ export const paymentLineFields = (side: Side) => {
       reference: payment,
       required: true,
       deleteBehavior: 'cascade' as const,
-      inlineEdit: 'grid' as const,
-      inlineTitle: 'Lines',
-      inlineColumns: [
-        { name: item, width: 170, autofill: false },
-        { name: 'amount', width: 110 },
-        { name: 'written_off', width: 110 },
-        { name: 'write_off_reason', width: 160 },
-        { name: 'order', width: 160, autofill: false },
-      ],
-      relatedListTitle: 'Lines',
-      relatedListColumns: ['line_number', item, 'order', 'amount', 'written_off', 'write_off_reason'],
     },
     line_number: { type: 'number' as const, label: 'Line', scale: 0, readonly: true },
     [item]: {
-      ...lookup(Item, `erp_${item}`), descriptionField: 'open_amount', lookupFilters: [{ field: 'open_amount', operator: 'ne' as const, value: 0 }], relatedListTitle: 'Payments',
+      ...lookup(Item, `erp_${item}`), descriptionField: 'open_amount', lookupFilters: [{ field: 'open_amount', operator: 'ne' as const, value: 0 }],
       inlineHelpText: 'The bill that is paid, or a credit or earlier payment that is used. Leave it empty for money paid in advance.',
     },
-    order: { ...lookup(orders, order), relatedListTitle: 'Payments in Advance', inlineHelpText: `The order this ${side === 'sales' ? 'customer' : 'company'} pays for before its bill.` },
+    order: { ...lookup(orders, order), inlineHelpText: `The order this ${side === 'sales' ? 'customer' : 'company'} pays for before its bill.` },
     amount: amountIn(`${document}.currency`, 'Amount', { required: true, min: 0 }),
     written_off: amountIn(`${document}.currency`, 'Written Off', { min: 0, inlineHelpText: 'What of the rest will not be paid.' }),
     write_off_reason: {
@@ -324,8 +351,7 @@ export const openItemFields = (side: Side) => {
   const { party, Party, order, orders } = SIDES[side];
   return {
     [party]: {
-      ...lookup(Party, `erp_${party}`), required: true, relatedListColumns: ['source_document_number', 'kind', 'item_date', 'due_date', 'amount', 'open_amount'],
-      relatedListFilter: { open_amount: { $ne: 0 } },
+      ...lookup(Party, `erp_${party}`), required: true, relatedListFilter: { open_amount: { $ne: 0 } },
     },
     // The source is an object and a record instead of one lookup per document, as in the stock ledger.
     source_object: { type: 'text' as const, label: 'Source Object', required: true, maxLength: 100 },
@@ -351,19 +377,25 @@ export const openItemFields = (side: Side) => {
     currency: { ...currencyOf(), required: true },
     amount: amountIn('currency', 'Amount', { required: true }),
     open_amount: amountIn('currency', 'Open', { required: true, inlineHelpText: 'What is left of it.' }),
-    order: { ...lookup(orders, order), relatedListTitle: 'Deposits', inlineHelpText: 'The order that was paid for in advance.' },
+    order: { ...lookup(orders, order), inlineHelpText: 'The order that was paid for in advance.' },
   };
 };
+
+/** Whoever takes from an open item reads it first; this is the last check, so that what is open is never below nothing or more than there was. */
+export const openItemValidations = [
+  {
+    name: 'erp_open_within_amount', type: 'script' as const,
+    condition: cond('record.amount > 0 ? (record.open_amount < 0 || record.open_amount > record.amount) : (record.open_amount > 0 || record.open_amount < record.amount)'),
+    message: '{{ record.source_document_number }}: more would be taken than is open.',
+  },
+];
 
 /** Every change of what is open. Rows are written by posting and never changed; a correction is a new row with the opposite amount. */
 export const entryFields = (side: Side) => {
   const { item, entry } = SIDES[side];
   return {
     entry_date: { type: 'date' as const, label: 'Date', required: true },
-    [item]: {
-      ...lookup(side === 'sales' ? 'Receivable' : 'Payable', `erp_${item}`), required: true, relatedListTitle: 'Entries',
-      relatedListColumns: ['entry_date', 'kind', 'amount', 'match_number', 'reason', 'source_document_number'],
-    },
+    [item]: { ...lookup(side === 'sales' ? 'Receivable' : 'Payable', `erp_${item}`), required: true },
     amount: amountIn('currency', 'Amount', { required: true }),
     currency: { ...currencyOf(), required: true },
     kind: {
@@ -382,7 +414,7 @@ export const entryFields = (side: Side) => {
     source_object: { type: 'text' as const, label: 'Source Object', required: true, maxLength: 100 },
     source_record: { type: 'text' as const, label: 'Source Record', required: true, maxLength: 100, referenceVia: 'source_object' },
     source_document_number: { type: 'text' as const, label: 'Document', required: true, maxLength: 100 },
-    reverses: { ...lookup('Undoes', entry), relatedListTitle: 'Undone By' },
+    reverses: lookup('Undoes', entry),
     posted_by: { type: 'user' as const, label: 'Posted By', required: true },
     posted_at: { type: 'datetime' as const, label: 'Posted At', required: true },
   };

@@ -4,7 +4,7 @@ import {
   Receive, ReopenPurchaseOrder,
 } from '../../../actions/index.js';
 import { CONFIRM, CONFIRM_TICKED, COPY, orderFields } from '../order-words.js';
-import { ENTER_BILL, orderMoney } from '../money-words.js';
+import { ENTER_BILL, orderMoney, paidInAdvance } from '../money-words.js';
 import { refusalsOf } from '../refusals.js';
 
 const bulkActions = { erp_confirm_purchase_orders: { label: CONFIRM.label, confirmText: '要确认这 {{ count }} 张订单吗？确认后如需修改，要先重新打开。' } };
@@ -64,4 +64,5 @@ export const erp_purchase_order: ObjectTranslationData = {
   },
   _views: { default: { label: '全部采购订单', bulkActions }, confirmed: { label: '已确认' }, drafts: { label: '草稿', bulkActions } },
   _sections: { order: { label: '订单' }, lines: { label: '明细' }, more: { label: '其他' } },
+  _relatedLists: { erp_purchase_order_line: { label: '明细' }, ...paidInAdvance('purchase') },
 };

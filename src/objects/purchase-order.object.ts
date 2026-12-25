@@ -1,5 +1,6 @@
 import { cel } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
+import { paidInAdvance } from './money.js';
 import { ORDER_CLOSED_STATES, forBodies, orderHistory, orderProgress, orderTax, orderTotal } from './order-lines.js';
 
 /** What the company has ordered from a supplier. Closed as a sales order is; receiving it is the business of `erp_purchase_receipt`. */
@@ -19,13 +20,33 @@ export const PurchaseOrder = ObjectSchema.create({
   highlightFields: ['order_number', 'supplier', 'status', 'order_date', 'total', 'revision'],
   searchableFields: ['order_number', 'note'],
   enable: { files: true, clone: false }, // our own Copy brings the lines along
+  relatedLists: [{ list: 'erp_purchase_order_line', label: 'Lines', columns: ['line_number', 'item', 'quantity', 'open_quantity', 'expected_on', 'price', 'amount', 'sales_order_line'] }, ...paidInAdvance('purchase'), '*'],
   fieldGroups: [
     {
       key: 'order',
       label: 'Order',
       fields: ['order_number', 'revision', 'status', 'delivered', 'billed', 'supplier', 'order_date', 'currency', 'warehouse', 'total', 'tax', 'total_with_tax'],
     },
-    { key: 'lines', label: 'Lines', relatedList: 'erp_purchase_order_line' },
+    {
+      key: 'lines',
+      label: 'Lines',
+      relatedList: 'erp_purchase_order_line',
+      formColumns: [
+        { name: 'item', width: 140, autofill: false },
+        { name: 'quantity', width: 90 },
+        { name: 'unit', width: 110 },
+        { name: 'price', width: 100 },
+        { name: 'discount', width: 90 },
+        { name: 'delivered_quantity', width: 110 },
+        { name: 'expected_on', width: 130 },
+        { name: 'warehouse', width: 140 },
+        { name: 'sales_order_line', width: 160, autofill: false },
+        { name: 'purchase_request_line', width: 160, autofill: false },
+        { name: 'description', width: 200 },
+        { name: 'supplier_code', width: 160 },
+        { name: 'tax_rate', width: 120, autofill: false },
+      ],
+    },
     { key: 'more', label: 'More', fields: ['note', 'deliver_to', 'first_confirmed_at'] },
   ],
   fields: {

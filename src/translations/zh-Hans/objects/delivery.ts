@@ -56,4 +56,5 @@ export const erp_delivery: ObjectTranslationData = {
   },
   _views: { default: { label: '全部发货单' }, drafts: { label: '草稿' } },
   _sections: { delivery: { label: '发货' }, lines: { label: '明细' }, address: { label: '地址' } },
+  _relatedLists: { erp_delivery_line: { label: '明细' }, erp_delivery: { label: '冲销单' } },
 };

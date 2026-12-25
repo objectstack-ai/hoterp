@@ -15,6 +15,7 @@ export const PayableEntry = ObjectSchema.create({
   nameField: 'source_document_number',
   highlightFields: ['entry_date', 'payable', 'kind', 'amount', 'source_document_number'],
   searchableFields: ['source_document_number', 'match_number'],
+  relatedLists: [{ list: 'erp_payable_entry', label: 'Undone By' }],
   fields: entryFields('purchase'),
   indexes: [{ fields: ['payable', 'entry_date'] }, { fields: ['source_object', 'source_record'] }, { fields: ['match_number'] }, { fields: ['entry_date'] }],
 });

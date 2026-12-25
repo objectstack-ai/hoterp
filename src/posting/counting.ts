@@ -19,16 +19,11 @@ export const COUNTING = `${LINE_CHECKS}
 const Count = ctx.api.object('erp_stock_count');
 const Line = ctx.api.object('erp_stock_count_line');
 const id = ctx.recordId;
-let dayOf;
 
 const readCount = async () => {
-  dayOf ??= await dayWhereTheCompanyIs();
-  const asked = dayOf(new Date());
   const count = await Count.findOne({ where: { id } });
   if (!count) throw { code: 'DOCUMENT_NOT_FOUND' };
-  // The platform's today, and the day by the time zone that dayOf knows. Midnight may pass between them.
   const today = String(count.today).slice(0, 10);
-  if (today !== asked && today !== dayOf(new Date())) throw { code: 'TIME_ZONE_NOT_IN_SETTINGS' };
   const { count_number: document, counted_at } = count;
   const warehouses = await byId('erp_warehouse', [count.warehouse]);
   refuseInactive(warehouses);

@@ -17,24 +17,24 @@
     "i18n:check": "objectstack i18n check --strict",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "verify:rls": "objectstack verify --rls",
+    "verify:rls": "OS_LOCALIZATION_CURRENCY=USD objectstack verify --rls",
     "test:postgres": "vitest run --config vitest.postgres.config.ts",
     "test:browser": "playwright test",
     "test:trials": "vitest run --config vitest.trials.config.ts",
-    "verify": "pnpm validate && pnpm lint && pnpm i18n:check && pnpm typecheck && pnpm build && pnpm test",
+    "verify": "pnpm validate && pnpm lint && pnpm i18n:check && pnpm typecheck && pnpm build && pnpm verify:rls && pnpm test",
     "changeset": "changeset",
     "changeset:version": "changeset version"
   },
   "dependencies": {
-    "@objectstack/spec": "19.0.0",
-    "@objectstack/runtime": "19.0.0",
-    "@objectstack/plugin-hono-server": "19.0.0"
+    "@objectstack/spec": "0.0.0-next-20261225025254",
+    "@objectstack/runtime": "0.0.0-next-20261225025254",
+    "@objectstack/plugin-hono-server": "0.0.0-next-20261225025254"
   },
   "devDependencies": {
     "@changesets/cli": "^3.0.3",
-    "@objectstack/cli": "19.0.0",
-    "@objectstack/skills": "19.0.0",
-    "@objectstack/verify": "19.0.0",
+    "@objectstack/cli": "0.0.0-next-20261225025254",
+    "@objectstack/skills": "0.0.0-next-20261225025254",
+    "@objectstack/verify": "0.0.0-next-20261225025254",
     "@playwright/test": "1.63.0",
     "@types/pg": "8.23.1",
     "pg": "8.23.1",

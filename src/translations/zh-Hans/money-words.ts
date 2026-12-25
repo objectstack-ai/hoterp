@@ -11,12 +11,16 @@ const ITEM = { sales: '应收款', purchase: '应付款' };
 /** What the money of a payment is called on either side. */
 const PAID = { sales: '收款', purchase: '付款' };
 
-const lines = { inlineTitle: '明细', relatedListTitle: '明细' };
 const status = { label: '状态', options: { draft: '草稿', posted: '已过账', reversed: '已冲销', reversal: '冲销单' } };
-const reverses = { label: '冲销的单据', relatedListTitle: '冲销单' };
+const reverses = { label: '冲销的单据' };
 const forBodies = { last_line_number: { label: '最后行号' }, today: { label: '今天' } };
 const EXCHANGE_RATE = { label: '汇率', help: '当天 1 单位公司本币可以兑换多少这种货币。' };
 export const TAX_BY_RATE = '各税率的税额';
+/** The tabs with the lines of a document and with its reversal, and that of an order's or a movement's line with its bills. */
+const LINES = { label: '明细' };
+const REVERSED_BY = { label: '冲销单' };
+export const BILLS = { label: '账单' };
+export const UNDONE_BY = { label: '撤销记录' };
 export const WRITE_OFF_REASONS = {
   early_payment_discount: '提前付款折扣', bank_charge: '银行手续费', withheld_tax: '代扣税款', small_difference: '小额差异', will_not_be_paid: '不再收付',
 };
@@ -50,12 +54,19 @@ export const billSections = (side: Side) => ({
   bill: { label: BILL[side] }, lines: { label: '明细' }, totals: { label: '合计' }, more: { label: '其他' },
 });
 
+export const billLists = (side: Side) => {
+  const bill = side === 'sales' ? 'erp_sales_bill' : 'erp_purchase_bill';
+  return { [`${bill}_line`]: LINES, [`${bill}_tax`]: { label: TAX_BY_RATE }, [bill]: REVERSED_BY };
+};
+/** On a line of a bill. */
+export const CREDITS = { label: '贷项单' };
+
 export const billLineFields = (side: Side) => ({
   name: { label: '名称' },
   line_number: { label: '行号' },
-  order_line: { label: '订单行', relatedListTitle: '账单' },
-  movement_line: { label: '出入库明细', help: '没有订单的收发货物。', relatedListTitle: '账单' },
-  credited_line: { label: '退账的明细行', help: '用于贷项单：它更正的已过账账单上的明细行。', relatedListTitle: '贷项单' },
+  order_line: { label: '订单行' },
+  movement_line: { label: '出入库明细', help: '没有订单的收发货物。' },
+  credited_line: { label: '退账的明细行', help: '用于贷项单：它更正的已过账账单上的明细行。' },
   price_only: { label: '仅退价款', help: '只退钱，不退货：已开账单的数量不变。' },
   category: { label: '费用类别', help: '没有货物的行是什么费用，例如运费。' },
   item: { label: '物料' },
@@ -75,10 +86,11 @@ export const billLineFields = (side: Side) => ({
   exchange_rate: EXCHANGE_RATE,
 }) satisfies Fields;
 /** The document that a line or a tax row belongs to. */
-export const billOfLine = (side: Side) => ({ label: BILL[side], ...lines });
+export const billOfLine = (side: Side) => ({ label: BILL[side] });
 export const billLineSections = { line: { label: '明细' }, price: { label: '价格' } };
 export const billLineValidations = {
   erp_quantity_decimals: atMostFiveDecimals('第 {{ record.line_number }} 行：数量'),
+  erp_price_decimals: atMostFiveDecimals('第 {{ record.line_number }} 行：价格'),
   erp_goods_line_above_zero: { message: '第 {{ record.line_number }} 行：货物的数量必须大于零。只有填写费用类别的行可以小于零。' },
 };
 export const ALL_LINES = { default: { label: '全部明细' } };
@@ -90,7 +102,6 @@ export const billTaxFields = (side: Side) => ({
   taxed_amount: { label: '计税金额' },
   tax: { label: '税额', ...(side === 'purchase' && { help: '可以改动，与纸质单据保持一致。' }) },
 }) satisfies Fields;
-export const billOfTax = (side: Side) => ({ label: BILL[side], relatedListTitle: TAX_BY_RATE });
 
 export const paymentFields = (side: Side) => ({
   payment_number: { label: '单号' },
@@ -110,14 +121,19 @@ export const paymentFields = (side: Side) => ({
 }) satisfies Fields;
 export const paymentSections = (side: Side) => ({ payment: { label: PAID[side] }, lines: { label: '明细' }, more: { label: '其他' } });
 
+export const paymentLists = (side: Side) => {
+  const payment = side === 'sales' ? 'erp_customer_payment' : 'erp_supplier_payment';
+  return { [`${payment}_line`]: LINES, [payment]: REVERSED_BY };
+};
+
 export const paymentLineFields = (side: Side) => ({
   name: { label: '名称' },
-  [side === 'sales' ? 'customer_payment' : 'supplier_payment']: { label: `${PAID[side]}单`, ...lines },
+  [side === 'sales' ? 'customer_payment' : 'supplier_payment']: { label: `${PAID[side]}单` },
   line_number: { label: '行号' },
   [side === 'sales' ? 'receivable' : 'payable']: {
-    label: ITEM[side], help: '要结清的账单，或要使用的贷项单、以前的收付款。预先支付的款项留空。', relatedListTitle: '收付款',
+    label: ITEM[side], help: '要结清的账单，或要使用的贷项单、以前的收付款。预先支付的款项留空。',
   },
-  order: { label: ORDER[side], help: side === 'sales' ? '客户在开账单之前付款的订单。' : '公司在收到账单之前付款的订单。', relatedListTitle: side === 'sales' ? '预收款' : '预付款' },
+  order: { label: ORDER[side], help: side === 'sales' ? '客户在开账单之前付款的订单。' : '公司在收到账单之前付款的订单。' },
   amount: { label: '金额' },
   written_off: { label: '冲减金额', help: '剩余金额中不再收付的部分。' },
   write_off_reason: { label: '冲减原因', options: WRITE_OFF_REASONS },
@@ -139,19 +155,30 @@ export const openItemFields = (side: Side) => ({
   currency: { label: '币种' },
   amount: { label: '金额' },
   open_amount: { label: '未结金额', help: '还没有结清的部分。' },
-  order: { label: ORDER[side], help: '预先付款的订单。', relatedListTitle: '定金' },
+  order: { label: ORDER[side], help: '预先付款的订单。' },
 }) satisfies Fields;
+
+type Lists = NonNullable<ObjectTranslationData['_relatedLists']>;
+export const openItemLists = (side: Side): Lists =>
+  (side === 'sales'
+    ? { erp_receivable_entry: { label: '明细账' }, erp_customer_payment_line: { label: '收付款' } }
+    : { erp_payable_entry: { label: '明细账' }, erp_supplier_payment_line: { label: '收付款' } });
+/** On an order: the money that was paid before its bill. */
+export const paidInAdvance = (side: Side): Lists =>
+  (side === 'sales'
+    ? { erp_receivable: { label: '定金' }, erp_customer_payment_line: { label: '预收款' } }
+    : { erp_payable: { label: '定金' }, erp_supplier_payment_line: { label: '预付款' } });
 
 export const entryFields = (side: Side) => ({
   entry_date: { label: '日期' },
-  [side === 'sales' ? 'receivable' : 'payable']: { label: ITEM[side], relatedListTitle: '明细账' },
+  [side === 'sales' ? 'receivable' : 'payable']: { label: ITEM[side] },
   amount: { label: '金额' },
   currency: { label: '币种' },
   kind: { label: '类型', options: { posted: '过账', matched: '核销', written_off: '冲减' } },
   match_number: { label: '核销号' },
   reason: { label: '原因', options: WRITE_OFF_REASONS },
   ...source,
-  reverses: { label: '撤销的记录', relatedListTitle: '撤销记录' },
+  reverses: { label: '撤销的记录' },
   posted_by: { label: '过账人' },
   posted_at: { label: '过账时间' },
 }) satisfies Fields;
