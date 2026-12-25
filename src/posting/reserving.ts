@@ -3,8 +3,9 @@ import type { OrderLine } from './orders.js';
 import type { Place, Reserved } from './reserved.js';
 
 /**
- * Reserving and releasing: rules 41, 43 and 45 of docs/stages/02/design.md. The source text goes behind `ORDERS`, whose functions it uses, in
- * front of Confirm, Reserve, Release and the job of rule 43. ⛔ Never copy it by hand.
+ * Reserving and releasing: rules 41, 43 and 45 of docs/stages/02/design.md, and rule 124 of docs/stages/04/design.md, which has the same for the materials of a
+ * work order: what is still needed of a material is what is open on a line. The source text goes behind the posting routine, in front of Confirm, Reserve,
+ * Release, the job of rule 43 and the same buttons of a work order. ⛔ Never copy it by hand.
  *
  * ```ts
  * await createMissingBalances([], placesOf(lines));          // before the transaction
@@ -17,11 +18,13 @@ import type { Place, Reserved } from './reserved.js';
  * ```
  */
 export interface Reserving {
+  /** How much a line or a material still waits for, as a whole number. */
+  waitsFor(line: Waiting): number;
   /**
    * The places that a body locks before it reserves for these lines: the item and warehouse of each line that still waits for stock. A line of a
    * service has no warehouse and waits for nothing. For {@link PostingRoutine.lockStock}.
    */
-  placesOf(lines: OrderLine[]): Lock[];
+  placesOf(lines: Waiting[]): Lock[];
   /**
    * Rule 41: takes for each line, in the order given, what is open and not yet reserved, as far as stock is free, and nothing where free is zero or
    * below. The places are locked. Answers the lines that get more, with their new reservation as a whole number. It writes nothing.
@@ -29,11 +32,13 @@ export interface Reserving {
    * `given` is what the body gives back of reservations and has not written yet, as whole numbers. {@link Reserved.reservedIn} still counts it, so
    * it is added to what is free. Confirm needs it: it cuts and reserves in one write of each line (rule 31).
    */
-  shareFree(lines: OrderLine[], today: string, given?: (Place & { quantity: number })[]): Promise<{ line: OrderLine; reserved: number }[]>;
+  shareFree<Line extends Waiting>(lines: Line[], today: string, given?: (Place & { quantity: number })[]): Promise<{ line: Line; reserved: number }[]>;
 }
+/** A line of a sales order, or a material of a work order. */
+export type Waiting = Pick<OrderLine, 'item' | 'warehouse' | 'base_unit' | 'reserved_quantity'> & ({ open_quantity: number } | { still_needed_quantity: number });
 
 export const RESERVING = `
-const waitsFor = (line) => (line.warehouse ? Math.max(0, whole(line.open_quantity) - whole(line.reserved_quantity)) : 0);
+const waitsFor = (line) => (line.warehouse ? Math.max(0, whole(line.still_needed_quantity ?? line.open_quantity ?? 0) - whole(line.reserved_quantity || 0)) : 0);
 const placesOf = (lines) => lines.filter((line) => waitsFor(line) > 0).map(({ item, warehouse, base_unit }) => ({ item, warehouse, unit: base_unit }));
 const shareFree = async (lines, today, given = []) => {
   const places = placesOf(lines);
@@ -45,7 +50,7 @@ const shareFree = async (lines, today, given = []) => {
     const more = Math.min(waitsFor(line), free.get(placeOf(line)) || 0);
     if (more <= 0) continue;
     free.set(placeOf(line), free.get(placeOf(line)) - more);
-    shared.push({ line, reserved: whole(line.reserved_quantity) + more });
+    shared.push({ line, reserved: whole(line.reserved_quantity || 0) + more });
   }
   return shared;
 };

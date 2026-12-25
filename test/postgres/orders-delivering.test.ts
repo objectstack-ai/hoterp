@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { loadOrders, loadVolume } from '../fixtures/volume';
 import { allAtOnce, outcomes } from '../kit/concurrency';
+import { onThisMachine } from '../kit/in-time';
 import { runOrderroom } from '../orders/orderroom';
 
 /** Rule 36 of docs/stages/02/design.md with the volume that stage 2 is measured with: 5,000 lines wait, in one warehouse, and 5,000 more things are reserved. */
@@ -21,7 +22,7 @@ describe('Deliver and Receive with many orders', () => {
     const answer = await room.pressTicked('erp_sales_order_line', 'erp_deliver_lines', lines, 'clerk');
     const took = performance.now() - start;
     expect(answer).toMatchObject({ ok: true });
-    expect(took).toBeLessThan(LIMIT);
+    expect(took).toBeLessThan(onThisMachine(LIMIT));
     return answer.data as { drafts: { id: string; lines: number }[]; succeeded: string[]; failed: unknown[] };
   };
 
@@ -41,7 +42,7 @@ describe('Deliver and Receive with many orders', () => {
   it('says why nothing goes as fast: all of it is on drafts', async () => {
     const start = performance.now();
     const answer = await room.pressTicked('erp_sales_order_line', 'erp_deliver_lines', ticked(1), 'clerk');
-    expect(performance.now() - start).toBeLessThan(LIMIT);
+    expect(performance.now() - start).toBeLessThan(onThisMachine(LIMIT));
     expect(answer).toMatchObject({ ok: false, code: 'NOTHING_TO_DELIVER' });
   });
 

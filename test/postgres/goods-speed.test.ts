@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Answer } from '../kit/app';
+import { onThisMachine } from '../kit/in-time';
 import { runGoods } from '../orders/goods/acts';
 
 const LINES = 500;
@@ -63,10 +64,10 @@ describe(`A document of ${LINES} lines, each of another item`, () => {
     await many('clerk', 'erp_stock_movement_line', items.map((item) => ({ stock_movement: issue.id, item, quantity: 1 })));
     took.issue = await timed(() => room.post(issue.id));
     took.reversal = await timed(() => room.reverseGoods('sales', delivery));
-    expect(took.receipt).toBeLessThan(15_000);
-    expect(took.delivery).toBeLessThan(15_000);
-    expect(took.reversal).toBeLessThan(15_000);
-    expect(took.issue).toBeLessThan(6_000);
+    expect(took.receipt).toBeLessThan(onThisMachine(15_000));
+    expect(took.delivery).toBeLessThan(onThisMachine(15_000));
+    expect(took.reversal).toBeLessThan(onThisMachine(15_000));
+    expect(took.issue).toBeLessThan(onThisMachine(6_000));
     expect((await room.rows('erp_stock_movement_line', { stock_movement: issue.id })).filter(({ machine_date }) => machine_date != null)).toHaveLength(LINES);
     await room.ordersAddUp();
     await room.addsUp();

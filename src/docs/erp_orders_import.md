@@ -1,7 +1,7 @@
 ---
 title: Bringing Over Open Orders
 description: Starting with the orders you already have.
-order: 9
+order: 2
 ---
 
 # Bringing Over Open Orders
@@ -13,7 +13,7 @@ in two files, first the orders and then their lines. Orders that are finished st
 HotERP.
 
 *Sales* imports sales orders and *Purchasing* purchase orders. Items, their units, warehouses, customers, suppliers and addresses must be there
-before: see [Importing From a Spreadsheet](./erp_stock_import.md), which also says how an import works, how units are written, and why
+before: see [Importing From a Spreadsheet](./erp_setup_import.md), which also says how an import works, how units are written, and why
 decimals need a point.
 
 ## The Order of the Work
@@ -22,7 +22,7 @@ decimals need a point.
 2. Give each line the number of its order, and import the lines.
 3. Compare some orders with your old program, and the number of lines with your file.
 4. Confirm the orders, as [below](#confirming-the-orders).
-5. Post the [opening stock](./erp_stock_import.md#opening-stock). Within ten minutes HotERP shares it out by itself among the orders that wait: the line
+5. Post the [opening stock](./erp_setup_import.md#opening-stock). Within ten minutes HotERP shares it out by itself among the orders that wait: the line
    with the earliest **Promised On** comes first.
 
 ⚠ **Confirm the orders before you post the opening stock.** Then all of them wait together, and the date decides who gets it. An order that is
@@ -131,7 +131,7 @@ The result of an import names each refused row with its reason. Press **Download
 | **Rows … of this import have the same match key** | Two orders of a customer have the same **Their Order Number**. Give each its own, and import both rows again. |
 | **RECORD_LOCKED: … cannot be changed or deleted in its current status, …** | This order is confirmed already, or closed or cancelled, so the import leaves it as it is. To change it, reopen it first. |
 | **… is not a unit of …** | The message names the units the item has, by their codes. If the unit is missing, whoever keeps the items adds it under **Other Units**. |
-| **Quantity: "1,05" is not a valid number** | It has a decimal comma. Do not correct this row alone: see [Decimal Commas](./erp_stock_import.md#decimal-commas). |
+| **Quantity: "1,05" is not a valid number** | It has a decimal comma. Do not correct this row alone: see [Decimal Commas](./erp_setup_import.md#decimal-commas). |
 | **… is not a valid date** | Write the date as year-month-day, such as `2027-01-15`. |
 | **Currency must be a valid ISO 4217 currency code** | Write the three letters in capitals, such as `USD`. |
 

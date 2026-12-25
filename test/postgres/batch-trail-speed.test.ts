@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { loadTrail, loadVolume, loadWorkOrders } from '../fixtures/volume';
 import type { User } from '../kit/app';
+import { onThisMachine } from '../kit/in-time';
 import { runWorkshop } from '../making/workshop';
 import { askOverMcp } from '../reverse/reversing';
 
@@ -53,7 +54,7 @@ describe('Where a batch went and what is in it, beside 1,000,000 ledger rows', (
     // Every batch was handed out as 3, of which 1 came back.
     expect(new Set(down.orders.map(({ used }: { used: string | null }) => used))).toEqual(new Set([null, '2']));
     expect(Math.max(...up.orders.map(({ level }: { level: string }) => Number(level)))).toBe(5);
-    for (const [what, times] of Object.entries(took)) expect(Math.max(...times), what).toBeLessThan(3_000);
+    for (const [what, times] of Object.entries(took)) expect(Math.max(...times), what).toBeLessThan(onThisMachine(3_000));
   });
 
   it('an AI agent may ask for those who may trace a batch', async () => {

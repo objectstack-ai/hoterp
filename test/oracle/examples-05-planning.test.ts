@@ -746,4 +746,39 @@ describe('more on planning', () => {
     run();
     expect(found()).toEqual([[], [['needed earlier', 'A-1', 2]], [['N1', 10, 10, 12]], []]);
   });
+
+  /** 10 PIN out of 10 PIN, from T+2 to T+4. */
+  const reworks = (id: string, from: string, to: string) => rework(id, 'PIN', 10, [{ item: 'PIN', quantity: 1, how: 'by hand', warehouse: from }], { start: T(2), due: T(4), to });
+  const planShop = () => expect(model.planning.saveWarehouse('SHOP', 'by itself')).toEqual(OK);
+  const outcome = () => [suggested('PIN'), messages(), late(), model.planning.plan()!.stuck, model.planning.plan()!.couldNot];
+  const covers = () => ['MAIN', 'SHOP'].map((place) => cover('PIN', place));
+
+  it('EX-05-106 rework fed from another place', () => {
+    planShop();
+    holds([['PIN', 10]], { to: 'SHOP' });
+    reworks('W1', 'MAIN', 'MAIN');
+    reworks('W2', 'SHOP', 'MAIN');
+    brings('P', 10, 30);
+    needs([20, 60]);
+    run();
+    expect(outcome()).toEqual([[], [['too early', 'W1', 60], ['needed earlier', 'W2', 2], ['too early', 'P', 60]], [], [], []]);
+    expect(covers()).toEqual([0, 0]);
+  });
+
+  it('EX-05-107 a circle over two places', () => {
+    const look = (...lines: number[]) => {
+      beginPlanning();
+      planShop();
+      reworks('W2', 'SHOP', 'MAIN');
+      reworks('W3', 'MAIN', 'SHOP');
+      for (const quantity of lines) brings('P', quantity, 30);
+      needs([10, 60]);
+      run();
+      return outcome();
+    };
+    expect(look(10)).toEqual([[], [['too early', 'W2', 60], ['needed earlier', 'P', 2], ['needed earlier', 'W3', 2]], [], [], []]);
+    expect(covers()).toEqual([0, 0]);
+    const both = [{ order: 'W2', item: 'PIN' }, { order: 'W3', item: 'PIN' }];
+    expect(look()).toEqual([[['PIN', 10, 60, 55]], [['needed earlier', 'W2', 2], ['needed earlier', 'W3', 2]], [], both, []]);
+  });
 });

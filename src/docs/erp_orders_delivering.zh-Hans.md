@@ -1,7 +1,7 @@
 ---
 title: 发货和收货
 description: 发货和收货按钮，以及待发货和待收货列表。
-order: 4
+order: 5
 ---
 
 # 发货和收货

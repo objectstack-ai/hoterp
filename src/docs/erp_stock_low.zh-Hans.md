@@ -1,7 +1,7 @@
 ---
 title: 补货设置
 description: HotERP 怎样发现低库存，以及通知谁。
-order: 6
+order: 5
 ---
 
 # 补货设置

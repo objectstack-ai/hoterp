@@ -1,5 +1,5 @@
 import { defineStack } from '@objectstack/spec';
-import hoterp from '../../../objectstack.config';
+import hoterp from '../../kit/hoterp';
 import { CHANGES, changed, MORE_REFUSALS, PROBES } from './probes';
 
 /** The app as it is, with the probes, and with what they change in the buttons of the earlier stages. `defineStack` has already put each action on its object. */

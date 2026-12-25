@@ -273,6 +273,8 @@ expect(brokenInPlan(books, plan)).toEqual([]);            // it can be given the
   reservations, minimums, missing and past dates. Create the same records in the app, run the job and compare.
 - With `rework` one or two work orders make an item out of itself, beside purchase orders for all of it, for a part or for none. About one
   in eight of these books has something in `stuck`.
+- With `places` two to five work orders do so from any warehouse into any other, and SHOP and YARD are planned by themselves, so that some
+  could come to wait for others over several places (rule 257). Without it the books of a seed are the same as before.
 - With `circles` the mark *for the minimum only* can depend on the order in which items are planned: leave it out of a comparison there.
 - `PlanBooks` takes quantities in base units, as rules 254 and 255 say them for each state: *open* on a live order, the base quantity on
   one that was never confirmed. Requests, links and reservations of materials are plain fields there, so a test can fill them in

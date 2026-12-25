@@ -1,7 +1,7 @@
 ---
 title: Issuing Materials
 description: Handing out materials for a work order and bringing them back.
-order: 3
+order: 4
 ---
 
 # Issuing Materials
@@ -27,7 +27,7 @@ Production, stock clerks, stock managers and whoever holds *Fetches Materials* c
 4. Press **Post**. Now the goods are out of stock, and the order shows them as **Issued**. Production makes drafts, and somebody who holds one of the other three positions posts them.
 
 What a draft takes is not offered to the next person who presses **Issue**, on this order or on another. A draft still reserves nothing: whoever posts first gets the goods. So
-delete a draft that nobody will post. When HotERP could not offer everything, the message says how much of which material is missing. Materials that wait for inspection, are held or are of a
+delete a draft that nobody will post. What is reserved for the order nobody else can take, with or without a draft. When HotERP could not offer everything, the message says how much of which material is missing. Materials that wait for inspection, are held or are of a
 [blocked batch](./erp_quality_blocked_batches.md) are not offered, and it names them too, with the inspection, the hold or the batch.
 
 You can press **Issue** again whenever something is still needed, such as after a delivery has come in.
@@ -76,9 +76,9 @@ a scanner that types.
 | Message | What to do |
 |---|---|
 | **… needs nothing more that is issued by hand** | Everything is issued. Write an issue by hand if more was used. |
-| **These materials are not in the stock, or are reserved for customers** | Receive them, or bring them to the warehouse that the order takes them from. What orders of customers have reserved is not free, although it is there: see [Reserved Stock](./erp_orders_reserving.md). |
+| **These materials are not in the stock, or are reserved for other orders** | Receive them, or bring them to the warehouse that the order takes them from. What is reserved for other orders is not free, although it is there: see [Reserved Stock](./erp_orders_reserving.md). |
 | **These materials wait for inspection**, **… are held**, **… are of a blocked batch** | They are there, and nobody can use them yet. Ask whoever inspects or decides about them, by the numbers in the message. |
-| **… cannot leave …: … are reserved for …** | Orders of customers hold these goods. Issue less, or have one of the orders that are named released: see [Reserved Stock](./erp_orders_reserving.md). |
+| **… cannot leave …: … are reserved for …** | Other orders hold these goods. Issue less, or have one of the orders that are named give them back: see [Reserved Stock](./erp_orders_reserving.md). |
 | **These drafts already hold what is there** | Post those drafts, or delete them if nobody needs them. |
 | **Not enough … in …** | Somebody else was faster, or the goods lie elsewhere. Correct the quantity, the batch or the warehouse. |
 | **Choose the batch** | Press **Fill in Batches**, or enter the batch you took. |

@@ -1,7 +1,7 @@
 ---
 title: Correcting a Posted Movement
 description: Reversing a movement and copying one into a new draft.
-order: 4
+order: 3
 ---
 
 # Correcting a Posted Movement
