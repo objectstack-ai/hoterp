@@ -22,7 +22,10 @@ return ctx.api.transaction(async () => {
     const { code } = (await byId('erp_item', [item])).get(item);
     throw { code: 'BEFORE_ORDER_DATE',${field === 'promised_on' ? " reason: 'promised'," : ''} params: { line: String(line_number), item: code, date, order_date } };
   }
-  for (const { id } of lines) await Line.update({ id, ${field}: date });
+${side.object === 'erp_purchase_order' ? `  // Rule 278 of docs/stages/05/design.md: *expected on* of the outside operations that these lines name.
+  const outside = await takeOutside([...new Set(lines.map(({ order }) => order.id))]);
+` : ''}  for (const { id } of lines) await Line.update({ id, ${field}: date });${side.object === 'erp_purchase_order' ? `
+  await writeOnOrder(outside);` : ''}
 }, { require: true });
 `),
 });

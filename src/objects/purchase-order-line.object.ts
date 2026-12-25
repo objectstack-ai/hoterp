@@ -1,4 +1,4 @@
-import { F } from '@objectstack/spec';
+import { F, P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 import { forMaterial, namesOneOfThem } from './making.js';
 import { pricedLineValidations, orderLineGroups, orderLinesToPick, orderQuantities, orderedItem, partyOfLine, priceOfLine } from './order-lines.js';
@@ -15,7 +15,7 @@ export const PurchaseOrderLine = ObjectSchema.create({
   // A picker shows the first two of a line.
   highlightFields: ['supplier', 'item', 'open_quantity', 'expected_on', 'warehouse', 'sales_order_line'],
   searchableFields: ['search_text'],
-  fieldGroups: orderLineGroups('purchase_order', 'supplier', ['supplier_code', 'expected_on', 'purchase_request_line', 'sales_order_line', 'work_order_material']),
+  fieldGroups: orderLineGroups('purchase_order', 'supplier', ['supplier_code', 'expected_on', 'purchase_request_line', 'sales_order_line', 'work_order_material', 'work_order_operation', 'scrapped_is_paid']),
   fields: {
     // A receipt picks its lines by this.
     name: { type: 'formula', label: 'Name', returnType: 'text', expression: F`record.purchase_order.order_number + ' · ' + string(record.line_number)` },
@@ -61,6 +61,23 @@ export const PurchaseOrderLine = ObjectSchema.create({
     },
     // Rule 128: the same for a material of a work order.
     work_order_material: forMaterial('The material this is bought for. What comes in is reserved for it.'),
+    // Stage 5B, rule 272 of docs/stages/05/design.md: the outside operation of a work order that this line buys.
+    work_order_operation: {
+      type: 'lookup',
+      label: 'For Operation',
+      reference: 'erp_work_order_operation',
+      deleteBehavior: 'set_null', // only of a cancelled order: rule 279
+      descriptionField: 'work_order',
+      lookupFilters: [{ field: 'service', operator: 'ne', value: null }],
+      inlineHelpText: 'The operation of a work order that the supplier does.',
+    },
+    scrapped_is_paid: {
+      type: 'boolean',
+      label: 'Scrapped Pieces Are Paid',
+      defaultValue: false,
+      visibleWhen: P`has(record.work_order_operation) && record.work_order_operation != null`,
+      inlineHelpText: 'Agreed with the supplier: pieces that come back scrapped count as received.',
+    },
     ...orderQuantities('Received'),
   },
   validations: [...pricedLineValidations, namesOneOfThem('Line {{ record.line_number }}: it is bought')],
@@ -71,5 +88,6 @@ export const PurchaseOrderLine = ObjectSchema.create({
     { fields: ['work_order_material'] },
     { fields: ['purchase_request_line'] },
     { fields: ['open_quantity', 'expected_on'] }, // To Receive
+    { fields: ['work_order_operation'] }, // what is on order for an outside operation
   ],
 });

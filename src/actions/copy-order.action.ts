@@ -1,4 +1,5 @@
 import { defineAction } from '@objectstack/spec/ui';
+import { COPIED_LINES, COPIED_REFUSALS } from '../outside/ordering.js';
 import { PURCHASE_ORDER, SALES_ORDER } from '../posting/drafts.js';
 import { ORDER_BUTTON_REFUSALS, orderButtonBody, type OrderSide } from '../posting/order-buttons.js';
 import { PRICING } from '../posting/pricing.js';
@@ -21,21 +22,22 @@ const HEADER = {
  * for a purchase order what the supplier calls the item today.
  */
 const copy = (side: OrderSide, capability: string) => ({
-  refusals: refusals(...ORDER_BUTTON_REFUSALS),
-  body: orderButtonBody(side, `${ORDER_LINE_QUANTITY}${PRICING}${side.object === 'erp_purchase_order' ? SUPPLIER_CODES : ''}
+  refusals: refusals(...ORDER_BUTTON_REFUSALS, ...(side.object === 'erp_purchase_order' ? COPIED_REFUSALS : [])),
+  body: orderButtonBody(side, `${ORDER_LINE_QUANTITY}${PRICING}${side.object === 'erp_purchase_order' ? SUPPLIER_CODES + COPIED_LINES : ''}
 const id = pressedOn('${capability}');
 return ctx.api.transaction(async () => {
   const original = await Order.findOne({ where: { id } });
   if (!original) throw { code: 'DOCUMENT_NOT_FOUND' };
-  const lines = [];
+  const found = [];
   for (let after = 0; ; ) {
     const page = await Line.find({
       where: { ${side.field}: id, quantity: { $gt: 0 }, line_number: { $gt: after } }, orderBy: [{ field: 'line_number', order: 'asc' }], limit: 1000,
     });
-    lines.push(...page);
+    found.push(...page);
     if (page.length < 1000) break;
     after = page[page.length - 1].line_number;
   }
+  const { kept: lines, answer } = ${side.object === 'erp_purchase_order' ? 'copiedLines(original, found)' : '{ kept: found, answer: {} }'};
   const items = await byId('erp_item', lines.map((line) => line.item));
   const { ${HEADER[side.object].join(', ')} } = original;
   const made = await Order.insert({ ${HEADER[side.object].join(', ')}, last_line_number: lines.length });
@@ -62,7 +64,7 @@ return ctx.api.transaction(async () => {
   }
   for (const some of inChunks(copies, 100)) await Line.insert(some);
   await Order.update({ id: made.id, total: totalOf(copies.map((line) => line.amount), made.currency) });
-  return { id: made.id, order_number: made.order_number };
+  return { id: made.id, order_number: made.order_number, ...answer };
 }, { require: true });
 `),
 });
@@ -93,6 +95,9 @@ export const CopyPurchaseOrder = defineAction({
   requiredPermissions: ['erp_keep_purchase_orders'],
   description: 'Makes a new draft with the same lines and prices, dated today.',
   successMessage: '{{ result.order_number }} is a new draft with the same lines.',
+  outcomeMessages: {
+    without_outside_work: '{{ result.order_number }} is a new draft without the lines for outside work: {{ result.left_out }}. Order Outside Work on the work orders orders that.',
+  },
   onSuccess: { navigate: '/apps/app.objectstack.hoterp/erp_purchase_order/record/${result.id}' },
   ...copy(PURCHASE_ORDER, 'erp_keep_purchase_orders'),
 });
