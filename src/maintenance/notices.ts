@@ -63,6 +63,10 @@ export const tellAssigned = `${NOTICES}
  *
  * Before that, a notice that was not sent within ten minutes is written again, whatever it is about, because it is sent when it is written (rule 25). The old row
  * first gives up its key, and only one server gets to do that. It goes last, so that a server which stops in between leaves something for the next check to find.
+ *
+ * At the end it says of each notice that was sent whether it is over: from then on nothing comes about with its key again, and 90 days later the platform deletes it
+ * (src/objects/maintenance-notice.object.ts). Only what is overdue is looked for again, so such a notice counts as long as the job is overdue since the same moment. Every
+ * other key names a moment that has passed, or a draft that is made once.
  */
 export const tellOverdue = `${NOTICES}
       const Notices = ctx.api.object('erp_maintenance_notice');
@@ -101,5 +105,13 @@ export const tellOverdue = `${NOTICES}
           const { assigned_to, equipment, organization_id, job_number: title, subject: message } = job;
           await unlessThere(() => tell([assigned_to, responsibleFor.get(equipment)], { about: aboutOverdue(job), organization_id, title, message, maintenance_job: id }));
         }
+      });
+
+      await inPages('erp_maintenance_notice', { told: true, over_since: null }, ['key', 'maintenance_job'], async (sent) => {
+        const about = sent.filter(({ key }) => key.startsWith('overdue|')).map((notice) => notice.maintenance_job);
+        const jobs = about.length ? await Jobs.find({ where: { id: { $in: [...new Set(about)] }, ...isOverdue }, fields: ['id', 'overdue_since'], limit: 1000 }) : [];
+        const counts = new Set(jobs.map(aboutOverdue));
+        const over = sent.filter(({ key }) => !counts.has(key.slice(0, key.lastIndexOf('|')))).map(({ id }) => id);
+        if (over.length) await Notices.update({ over_since: new Date().toISOString() }, { multi: true, where: { id: { $in: over }, over_since: null } });
       });
 `;
