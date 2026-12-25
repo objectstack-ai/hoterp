@@ -6,6 +6,7 @@ export const erp_stock_count_line: ObjectTranslationData = {
   pluralLabel: '盘点明细',
   description: '盘点单上的一种物料及其一个批次。',
   fields: {
+    name: { label: '名称' },
     stocktake: { label: '盘点单' },
     line_number: { label: '行号' },
     scanned_barcode: { label: '条码', help: '扫描或输入条码，保存时自动填入物料。按基本单位盘点。' },
