@@ -727,16 +727,23 @@ describe('more on planning', () => {
   });
 
   it('EX-05-94 rework that waits for a purchase order', () => {
-    const look = (needed: number) => {
+    const look = (needed: number, bought = 10) => {
       beginPlanning();
       rework('W', 'PIN', 10, [{ item: 'PIN', quantity: 1, how: 'by hand' }], { start: T(2), due: T(4) });
-      brings('P', 10, 6);
+      if (bought > 0) brings('P', bought, 6);
       needs([10, needed]);
       run();
-      return [suggested('PIN'), messages(), late(), model.planning.plan()!.stuck];
+      return found();
     };
+    const found = () => [suggested('PIN').map(([, quantity, day]) => [quantity, day]), messages(), late(), model.planning.plan()!.stuck];
+    // What it makes it needs itself, two days before.
+    const [own, waits] = [[['needed earlier', 'W', 2]], [{ order: 'W', item: 'PIN' }]];
     expect(look(10)).toEqual([[], [['needed earlier', 'P', 2]], [], []]);
-    // Ready on T+8: somebody who needs them the day before gets them then.
     expect(look(7)).toEqual([[], [['needed earlier', 'P', 2]], [['N1', 10, 7, 8]], []]);
+    expect(look(10, 6)).toEqual([[[4, 10]], own, [], waits]);
+    expect(look(10, 0)).toEqual([[[10, 10]], own, [], waits]);
+    expect(model.planning.accept('order', of('PIN'), 'A')).toMatchObject(OK);
+    run();
+    expect(found()).toEqual([[], [['needed earlier', 'A-1', 2]], [['N1', 10, 10, 12]], []]);
   });
 });

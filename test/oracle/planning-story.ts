@@ -13,7 +13,7 @@ const ONE = 10n ** BigInt(PLACES);
 const MADE = ['CHAIR', 'DESK', 'FRAME', 'TOP'];
 const BOUGHT = ['BOARD', 'GLUE', 'LEG', 'SCREW'];
 
-/** What a company may have in its books. `circles`: a frame may be made from a desk. `rework`: a work order may take its own product. */
+/** What a company may have in its books. `circles`: a frame may be made from a desk. `rework`: some work orders make an item out of itself. */
 export function randomBooks({ seed, today, circles = false, rework = false }: { seed: number; today: Day; circles?: boolean; rework?: boolean }): PlanBooks {
   const { between, chance, pick } = dice(seed);
   const day = (from = -5, to = 40) => addDays(today, between(from, to));
@@ -66,9 +66,22 @@ export function randomBooks({ seed, today, circles = false, rework = false }: { 
       ...(named ? { request: { document: named.request, line: named.line } } : {}), ...(link ? { for: link } : {}),
     };
   });
-  // A material that something is bought for stays what it is.
-  const isBoughtFor = (order: string, line: number) => purchases.some((one) => one.for?.document === order && one.for.line === line);
-  if (rework) for (const work of workOrders) for (const material of work.materials) if (!isBoughtFor(work.order, material.line) && chance(0.2)) Object.assign(material, { item: work.product, quantity: quantity(work.product) });
+  if (rework) {
+    // One or two work orders that make an item out of itself, beside purchase orders for all of it, for a part or for none.
+    const item = pick([...MADE, 'LEG']);
+    const pieces = between(2, 30);
+    for (let more = between(1, 2); more > 0; more -= 1) {
+      const number = workOrders.length + 1;
+      workOrders.push({
+        order: `W${number}`, number, product: item, to: warehouse(), quantity: String(pieces), live: chance(0.8), start: maybeDay(), due: maybeDay(), entered: day(-20, 0),
+        materials: [{ line: 1, item, warehouse: warehouse(), quantity: chance(0.1) ? '0' : String(pieces) }],
+      });
+    }
+    for (let more = between(0, 2); more > 0; more -= 1) {
+      const number = purchases.length + 1;
+      purchases.push({ order: `P${number}`, number, line: 1, item, warehouse: warehouse(), quantity: String(chance(0.5) ? pieces : between(1, pieces)), confirmed: chance(0.6), expected: maybeDay(), date: day(-10, 10), entered: day(-20, 0) });
+    }
+  }
   const planned = (): HowPlanned => pick<HowPlanned>(['with the main one', 'with the main one', 'by itself', 'not at all']);
   const shop = planned();
   return {
