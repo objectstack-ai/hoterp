@@ -16,6 +16,12 @@ export const partFields = {
 } satisfies Fields;
 export const partValidations = { erp_quantity_decimals: atMostFiveDecimals('数量 {{ record.quantity }} ') };
 
+/** What the meter shows, how much the machine has run, and the unit of both. */
+export const METER_SHOWS = '表计读数';
+export const RUN_IN_ALL = { label: '累计运行量', help: '设备一共运行了多少。更换表计之前与表计读数相同。' };
+export const meterUnit = { meter_unit: { label: '表计单位' } } satisfies Fields;
+export const meterThen = { meter_then: { label: '届时表计读数', help: '达到该运行量时表计显示的读数，更换表计后也适用。' } } satisfies Fields;
+
 export const CAUSE = { label: '原因', options: { breakdown: '故障', maintenance: '维护', other: '其他' } };
 export const NOW = '留空表示现在。';
 /** What Finish and Cancel ask. */

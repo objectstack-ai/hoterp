@@ -1,6 +1,7 @@
 import { P } from '@objectstack/spec';
 import { defineHook } from '@objectstack/spec/data';
 import { LOCKS } from '../maintenance/locks.js';
+import { meterKeepsUnit } from '../maintenance/meters.js';
 import { machineRests } from '../maintenance/plans.js';
 import { restingMachineRuns } from '../maintenance/standstills.js';
 import { refusals } from '../posting/refusals.js';
@@ -38,4 +39,26 @@ export const DeletedEquipment = defineHook({
   refusals: refusals('DOCUMENT_BUSY'),
   runAs: 'system',
   body: { language: 'js', source: `${LOCKS}await takeMachine(ctx.previous.id);`, capabilities: ['api.read', 'api.write'], timeoutMs: 30_000 },
+});
+
+/** A machine has a meter when it has a unit, so an empty text, which only the API can send, is no unit. */
+export const EmptyMeterUnit = defineHook({
+  name: 'erp_equipment_meter_unit_empty',
+  label: 'An empty unit is no unit',
+  object: 'erp_equipment',
+  events: ['beforeInsert', 'beforeUpdate'],
+  condition: P`has(record.meter_unit) && record.meter_unit != null && isBlank(record.meter_unit)`,
+  body: { language: 'js', source: 'ctx.input.meter_unit = null;', capabilities: [], timeoutMs: 30_000 },
+});
+
+/** Rule 151: readings and plans by run are in the unit of the meter. */
+export const KeepMeterUnit = defineHook({
+  name: 'erp_equipment_meter_unit',
+  label: 'The unit of a meter stays once it is used',
+  object: 'erp_equipment',
+  events: ['beforeUpdate'],
+  condition: P`(has(record.meter_unit) ? record.meter_unit : null) != (has(previous.meter_unit) ? previous.meter_unit : null)`,
+  refusals: refusals('METER_UNIT_STAYS', 'DOCUMENT_BUSY'),
+  runAs: 'system',
+  body: { language: 'js', source: meterKeepsUnit, capabilities: ['api.read', 'api.write'], timeoutMs: 30_000 },
 });

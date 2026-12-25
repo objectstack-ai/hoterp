@@ -126,8 +126,8 @@ describe('Stories of plans and their jobs, in the app and in the second calculat
         await room.asSystem(JOB, { id: it.id, overdue: false, overdue_since: null });
       }
       if (step.do === 'reopen') {
-        await room.asSystem(JOB, { id: it.id, status: now.status.replace(' ', '_'), done_on: null, cancelled_on: null, cancelled_when_due: false });
-        if (it.plan) await room.change(PLAN, it.plan, { active: workshop.plan(now.plan!).active !== false });
+        await room.asSystem(JOB, { id: it.id, status: now.status.replace(' ', '_'), done_on: null, cancelled_on: null, cancelled_when_due: false, skipped_on: null });
+        if (it.plan) await room.workOut(it.plan);
       }
       if (step.do === 'start') await room.asSystem(JOB, { id: it.id, status: 'in_progress', assigned_to: users[now.assignedTo!] });
       if (step.do === 'edit a job')
