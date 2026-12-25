@@ -2,7 +2,7 @@ import { afterAll, beforeAll, expect, it } from 'vitest';
 import config from '../../../objectstack.config';
 import { openOrderroom } from '../orderroom';
 
-/** What a visitor of the demo company finds under *Running Low*, and what *Order* makes of it. */
+/** What a visitor of the demo company finds under *Running Low*, and what *Order* and *Make* make of it. */
 let room: Awaited<ReturnType<typeof openOrderroom>>;
 beforeAll(async () => {
   process.env.OS_AUTOMATION_SCHEDULED_WORK_ENABLED = 'true';
@@ -21,8 +21,16 @@ it('what is on order is not low, and Order buys the rest from the preferred supp
 
   const chairs = levelOf('CHR-UPH');
   const answer = await room.pressTicked('erp_reorder_level', 'erp_order_low_stock', levels.map(({ id }) => id), 'purchasing');
-  expect(answer).toMatchObject({ ok: true, data: { made: [{ supplier: 'Alder & Finch Fittings', lines: '1' }], no_supplier: 'CHR-UPH @ WORKSHOP' } });
+  expect(answer).toMatchObject({ ok: true, data: { made: ['Northwood Panel Mill', 'Alder & Finch Fittings', 'Greenfold Packaging'].map((supplier) => ({ supplier, lines: '1' })), no_supplier: 'CHR-UPH @ WORKSHOP' } });
+  // 16 can be used and the work orders need 80.
   const [line] = await room.rows('erp_purchase_order_line', { item: levelOf('LEG-710').item });
-  expect(line).toMatchObject({ quantity: 64 });
+  expect(line).toMatchObject({ quantity: 144 });
   expect(await room.pressTicked('erp_reorder_level', 'erp_order_low_stock', [chairs.id], 'purchasing')).toMatchObject({ ok: false, code: 'NOTHING_TO_ORDER' });
+});
+
+it('Make has the chairs made that are missing beside the ten on the bench', async () => {
+  const chairs = (await room.rows('erp_reorder_level', { item: (await room.rows('erp_item', { code: 'CHR-UPH' }))[0].id }))[0];
+  expect(chairs).toMatchObject({ is_low: true, projected_quantity: 10, suggested_quantity: 10 });
+  expect(await room.pressTicked('erp_reorder_level', 'erp_make_low_stock', [chairs.id], 'production')).toMatchObject({ ok: true, data: { made: [{ item: 'CHR-UPH', quantity: 10 }] } });
+  expect(await room.pressTicked('erp_reorder_level', 'erp_make_low_stock', [chairs.id], 'production')).toMatchObject({ ok: false, code: 'NOTHING_TO_MAKE' });
 });
