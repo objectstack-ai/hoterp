@@ -333,8 +333,9 @@ describe('rules 259 to 261: dates and messages', () => {
     const work = { order: 'W', number: 1, product: 'DESK', to: 'MAIN', quantity: 4, live: true, start: T(8), due: T(10), entered: T(), materials: [{ line: 1, item: 'LEG', warehouse: 'MAIN', quantity: 4 }] };
     const inFives = { items: items.map((one) => (one.code === 'LEG' ? { ...one, multiples: 5 } : one)), workOrders: [work], sales: [sale(1, 60, 1, { item: 'LEG' })] };
     expect(named({ ...opened, ...inFives, purchases: coming })).toEqual([['needed earlier', 'PIN', T(5), T(5)]]);
-    // What should have begun before today begins today.
-    expect(named({ sales: [sale(5, 4, 1, { item: 'DESK' })], purchases: coming })).toEqual([['needed earlier', 'PIN', T(), null]]);
+    // What should have begun before today begins today. A day that comes out as today by itself is one of its own.
+    const promised = (day: number) => named({ sales: [sale(5, day, 1, { item: 'DESK' })], purchases: coming });
+    expect([promised(4), promised(5), promised(6)]).toEqual([[['needed earlier', 'PIN', T(), null]], [['needed earlier', 'PIN', T(), T()]], [['needed earlier', 'PIN', T(1), T(1)]]]);
   });
 
   it('261 what the day of a message rests on', () => {
