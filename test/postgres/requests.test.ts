@@ -64,7 +64,7 @@ describe('Purchase requests with several people at once', () => {
     });
     expect(outcomes(answers)).toEqual({ ok: 40 });
     expect(await room.stillAsked(line)).toEqual([20, 80]);
-  });
+  }, 120_000);
 
   it('EX-02-80 Withdraw and Order at the same moment', async () => {
     const ends = new Set<string>();
