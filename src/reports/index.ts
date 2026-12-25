@@ -7,3 +7,4 @@ export { MaintenanceByMachine, MaintenanceCostByMachine } from './maintenance-by
 export { PartsBroughtBackByMachine, PartsTakenByMachine } from './parts-by-machine.report.js';
 export { PartsBroughtBackByJob, PartsTakenByJob } from './parts-by-job.report.js';
 export { StandstillsByMonth } from './standstills-by-month.report.js';
+export { HoldReasons, SupplierQuality } from './quality.report.js';

@@ -40,7 +40,7 @@ describe('The orders of the demo company', () => {
       await room.did(side, 'confirm', { id });
       expect(await stored(id), order_number).toEqual(before);
     }
-  });
+  }, 120_000); // every confirmed order one by one: 20 seconds with nothing beside it, over 30 with other files
 
   it('have drafts that can be confirmed', async () => {
     for (const side of SIDES) for (const order of await room.rows(`erp_${side}_order`, { status: 'draft' })) await room.did(side, 'confirm', order as { id: string });

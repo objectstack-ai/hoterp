@@ -7,7 +7,7 @@ const DELIVERS: Role[] = ['sales', 'clerk', 'manager'];
 const READS_ORDERS: Role[] = ['sales', 'purchasing', 'clerk', 'manager'];
 /** Free and reserved stock is for the workshop too: the role table of docs/stages/04/design.md. */
 const SEES_FREE: Role[] = [...READS_ORDERS, 'production', 'shopFloor', 'fetchesMaterials'];
-const EVERYBODY: Role[] = ['employee', 'clerk', 'manager', 'masterData', 'seesCosts', 'sales', 'purchasing', 'production', 'shopFloor', 'fetchesMaterials', 'technician', 'maintenanceManager'];
+const EVERYBODY: Role[] = ['employee', 'clerk', 'manager', 'masterData', 'seesCosts', 'sales', 'purchasing', 'production', 'shopFloor', 'fetchesMaterials', 'technician', 'maintenanceManager', 'inspector', 'qualityManager'];
 const RECEIVES: Role[] = ['purchasing', 'clerk', 'manager'];
 
 /**
