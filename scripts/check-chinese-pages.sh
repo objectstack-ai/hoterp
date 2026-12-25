@@ -35,7 +35,13 @@ while IFS= read -r page; do
   [ ! -f "$page" ] || needs "$page" "${page%.md}.zh-Hans.md"
 done < <(grep -E '^(src/docs|apps/site/content)/.+\.md$' <<<"$changed" | grep -v '\.zh-Hans\.md$')
 while read -r page heading; do
-  [ "$(section "$base" "$heading")" = "$(section HEAD "$heading")" ] || needs "README.md, \"$heading\"," "apps/site/content/readme/$page.zh-Hans.md"
+  now=$(section HEAD "$heading")
+  if [ -z "$now" ]; then
+    echo "::error::README.md has no section \"$heading\". Correct the list in scripts/check-chinese-pages.sh."
+    fail=1
+  elif [ "$(section "$base" "$heading")" != "$now" ]; then
+    needs "README.md, \"$heading\"," "apps/site/content/readme/$page.zh-Hans.md"
+  fi
 done <<<"$readme"
 
 if [ "$fail" -eq 0 ]; then echo "Chinese pages: ok"; else echo "The Chinese words of HotERP are in src/translations/zh-Hans/words.ts."; fi

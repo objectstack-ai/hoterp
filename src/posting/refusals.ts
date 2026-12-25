@@ -49,6 +49,8 @@ const REFUSALS = {
   },
 
   // 1, 2: quantities and units
+  // PLATFORM-GAP hoterp#310, for the platform to mend: the platform knows the name of a unit in the language of the reader, and a refusal cannot ask for it: what a body passes is
+  // shown as it stands. So every refusal that has `unit`, `units` or `named_unit` shows codes, which the picker of units shows beside the names. ⛔ No table of names here.
   QUANTITY_NOT_ABOVE_ZERO: {
     message: 'Line {{line}}: the quantity of {{item}} must be above zero.',
     status: 400,
