@@ -28,6 +28,8 @@ export default defineConfig({
   // Each file starts an app of its own, one at a time.
   workers: 1,
   timeout: 60_000,
+  // The first page after a start loads the whole console, and on a slow machine of CI its rows came after the 5 seconds that Playwright waits. No browser test is one of speed.
+  expect: { timeout: 15_000 },
   forbidOnly: !!process.env.CI,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: { ...devices['Desktop Chrome'], screenshot: 'only-on-failure', trace: 'retain-on-failure' },
