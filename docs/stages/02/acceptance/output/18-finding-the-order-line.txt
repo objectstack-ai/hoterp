@@ -1,0 +1,77 @@
+The list of order lines, tried again on 2a998e4e (#329). 208 sales orders and 40 purchase orders, most of NORTH and MILL. As the stock clerk
+A delivery for PIER PIER-2BJJ
+  columns #|Barcode|Order Line|Quantity|Item|Unit|Batch|
+  opened: 53 — SO-000206 · 2 ; SO-000117 · 1 / · / NORTH / · / DESK ; SO-000206 · 1 ; SO-000101 · 1 / · / NORTH / · / DESK
+  number of the order "SO-000201": 1 — SO-000201 · 1 / · / PIER / · / BENCH
+  part of the number "201": 1 — SO-000201 · 1 / · / PIER / · / BENCH
+  code of the item "BENCH-2BJH": 1 — SO-000201 · 1 / · / PIER / · / BENCH
+  part of the name "bench": 1 — SO-000201 · 1 / · / PIER / · / BENCH
+  another customer's "SO-000117": 2 — SO-000117 · 1 / · / NORTH / · / DESK ; SO-000117 · 2 / · / NORTH / · / LAMP
+  reopened "SO-000202": 0 — 
+  draft "SO-000203": 0 — 
+  all delivered "SO-000204": 0 — 
+  closed "SO-000205": 0 — 
+  customer "PIER-2BJJ": 0 — 
+  nothing like it "zzzz": 0 — 
+  and take it "SO-000201": 1 — SO-000201 · 1 / · / PIER / · / BENCH
+  row after it: 1 SO-000201 · 1 — piece — 
+  save: Delivery "DL-000007" created
+  Post: DL-000007 is posted.
+A line of another customer
+  of NORTH "SO-000117": 2 — SO-000117 · 1 / · / NORTH / · / DESK ; SO-000117 · 2 / · / NORTH / · / LAMP
+  save: Delivery "DL-000008" created
+
+Show all results: Select… | Filters | NAME | CUSTOMER | ITEM | OPEN | SO-000101 · 1 | NORTH | DESK | 1 | SO-000122 · 1 | NORTH | DESK | 1 | SO-000055 · 1 | NORTH | DESK | 1 | SO-000024 · 2 | NORTH | LAMP | 1 | SO-000029 · 2 | NORTH | LAMP | 1 | SO-000160 · 1 | NORTH | DESK | 1 | SO-000173 · 2 | NORTH | LAMP | 1 | SO-000019 · 2 | NORTH | LAMP | 1 | SO-000008 · 1 | NORTH | DESK | 1 | SO-000011 · 2 | NORTH | LAMP | 1 | 404 records · Page 1 of 41 | Close
+  typed "SO-000201": rows 1 
+  typed "BENCH-2BJH": rows 1 
+  typed "SO-000202": rows 0 Select… Filters No records found Close
+A receipt from PAINTCO-2BJL
+  opened PO-000039 · 1 / · / PAINTCO ; PO-000005 · 1 / · / MILL / · / DESK ; PO-000010 · 2 / · / MILL / · / BENCH
+  number "PO-000039": 1 — PO-000039 · 1 / · / PAINTCO
+  item "LAMP-2BJG": 1 — PO-000039 · 1 / · / PAINTCO
+  reopened "PO-000040": 0 — 
+  of MILL "PO-000018": 2 — PO-000018 · 1 / · / MILL / · / DESK ; PO-000018 · 2 / · / MILL / · / BENCH
+  take "PO-000039": 1 — PO-000039 · 1 / · / PAINTCO
+  save: Purchase Receipt "PR-000003" created
+  Post: PR-000003 is posted.
+
+The buyer
+A purchase order for a customer's order
+  columns #|Item|Quantity|Unit|Price|Discount|Received|Expected On|Warehouse|For Sales Order Line|For Material of Work Order|For Request Line|Description|Supplier's Code|
+  opened SO-000101 · 1 / · / NORTH / · / DESK ; SO-000122 · 1 / · / NORTH / · / DESK ; SO-000055 · 1 / · / NORTH / · / DESK ; SO-000024 · 2 / · / NORTH / · / LAMP
+  number "SO-000201": 1 — SO-000201 · 1 / · / PIER / · / BENCH
+  item "BENCH-2BJH": 1 — SO-000201 · 1 / · / PIER / · / BENCH
+  reopened "SO-000202": 0 — 
+
+The search of the three lists, as the stock clerk. The count of rows has the line of sums in it
+To Deliver /_console/apps/app.objectstack.hoterp/erp_sales_order_line/view/to_deliver
+  typed SO-000201 rows 2  SO-000201 PIER BENCH 4 piece 4 piece — MAIN 2BJE
+  typed BENCH-2BJH rows 3  SO-000201 PIER BENCH 4 piece 4 piece — MAIN 2BJE
+  typed SO-000202 rows 2  SO-000202 PIER BENCH 1 piece 1 piece — MAIN 2BJE
+To Receive /_console/apps/app.objectstack.hoterp/erp_purchase_order_line/view/to_receive
+  typed PO-000039 rows 2  PO-000039 PAINTCO LAMP 3 piece — MAIN 2BJE
+  typed LAMP-2BJG rows 3  PO-000039 PAINTCO LAMP 3 piece — MAIN 2BJE
+  typed PO-000040 rows 2  PO-000040 PAINTCO LAMP 1 piece — MAIN 2BJE
+Reserved /_console/apps/app.objectstack.hoterp/erp_sales_order_line/view/reserved
+  typed SO-000201 rows 2  BENCH MAIN 2BJE 4 piece SO-000201 PIER 4 piece —
+  typed BENCH-2BJH rows 3  BENCH MAIN 2BJE 4 piece SO-000201 PIER 4 piece —
+  typed SO-000202 rows 2  BENCH MAIN 2BJE 1 piece SO-000202 PIER 1 piece —
+
+An order of a customer and with items of ordinary names (#363), 1920 wide
+  number "SO-000206": 3 — SO-000206 · 1 ; SO-000206 · 2 ; SO-000206 · 3
+   seen: SO-000206 · 1 | title SO-000206 · 1
+   seen: SO-000206 · 2 | title SO-000206 · 2
+   seen: SO-000206 · 3 | title SO-000206 · 3
+  both "SO-000206 chair": 2 — SO-000206 · 1 ; SO-000206 · 2
+  both, other way "chair SO-000206": 2 — SO-000206 · 1 ; SO-000206 · 2
+  by item "table 180": 1 — SO-000206 · 3
+   seen: SO-000206 · 3
+  take 2 "SO-000206": 3 — SO-000206 · 1 ; SO-000206 · 2 ; SO-000206 · 3
+  save: Delivery "DL-000006" created
+
+On a phone
+  number "SO-000206": 3 — SO-000206 · 1 / · / Harbor View Hotels Ltd. ; SO-000206 · 2 / · / Harbor View Hotels Ltd. ; SO-000206 · 3 / · / Harbor View Hotels Ltd.
+   seen: SO-000206 · 1 · Harbor View Hotels Ltd. | title SO-000206 · 1
+   seen: SO-000206 · 2 · Harbor View Hotels Ltd. | title SO-000206 · 2
+   seen: SO-000206 · 3 · Harbor View Hotels Ltd. | title SO-000206 · 3
+Post of DL-000003, for PIER with a line of NORTH: false Line 1: SO-000117 is an order of NORTH, and DL-000003 is for PIER.
