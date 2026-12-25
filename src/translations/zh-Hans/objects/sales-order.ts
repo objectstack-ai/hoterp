@@ -1,10 +1,12 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
 import {
-  CancelSalesOrder, CloseSalesOrder, ConfirmSalesOrder, CopySalesOrder, Deliver, ReleaseStock, ReopenSalesOrder, RequestMissing,
+  CancelSalesOrder, CloseSalesOrder, ConfirmSalesOrder, ConfirmSalesOrders, CopySalesOrder, Deliver, ReleaseStock, ReopenSalesOrder, RequestMissing,
   ReserveStock,
 } from '../../../actions/index.js';
-import { CONFIRM, COPY, orderFields } from '../order-words.js';
+import { CONFIRM, CONFIRM_TICKED, COPY, orderFields } from '../order-words.js';
 import { refusalsOf } from '../refusals.js';
+
+const bulkActions = { erp_confirm_sales_orders: { label: CONFIRM.label, confirmText: '要确认这 {{ count }} 张订单吗？最早承诺交货的订单先预留库存。确认后如需修改，要先重新打开。' } };
 
 export const erp_sales_order: ObjectTranslationData = {
   label: '销售订单',
@@ -27,6 +29,11 @@ export const erp_sales_order: ObjectTranslationData = {
   },
   _actions: {
     erp_confirm_sales_order: { ...CONFIRM, refusals: refusalsOf(ConfirmSalesOrder) },
+    erp_confirm_sales_orders: {
+      ...CONFIRM_TICKED,
+      description: '确认勾选的草稿，最早承诺交货的订单先确认。',
+      refusals: refusalsOf(ConfirmSalesOrders),
+    },
     erp_deliver: {
       label: '发货',
       description: '为现在可以发的货物生成发货单草稿，每个仓库一张。',
@@ -79,6 +86,6 @@ export const erp_sales_order: ObjectTranslationData = {
     erp_copy_sales_order: { ...COPY, refusals: refusalsOf(CopySalesOrder) },
     erp_print_sales_order: { label: '打印订单确认书', description: '给客户的订单确认书。订单从未确认过时打印为报价单。' },
   },
-  _views: { default: { label: '全部销售订单' }, confirmed: { label: '已确认' }, drafts: { label: '草稿' } },
+  _views: { default: { label: '全部销售订单', bulkActions }, confirmed: { label: '已确认' }, drafts: { label: '草稿', bulkActions } },
   _sections: { order: { label: '订单' }, lines: { label: '明细' }, delivery: { label: '发货' } },
 };
