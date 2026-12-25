@@ -203,18 +203,40 @@ describe('Bills to customers', () => {
     await office.posted(draft);
   });
 
-  it('EX-03-109 an order from before the tax', async () => {
-    const order = await office.confirmed('sales', { with: 'NORTH', lines: [{ item: 'DESK', quantity: 10, price: 180 }] });
-    // As the upgrade finds it: Confirm did not know of tax yet.
-    await office.write('erp_sales_order', { id: order.id, tax: null, total_with_tax: null });
-    await office.delivered(order.lines[0], 4);
-    const answer = await office.bill(order);
-    expect(answer).toMatchObject({ status: 409, code: 'NOTHING_TO_BILL' });
-    expect(answer.message).toContain(order.number);
-    expect(await office.rows('erp_sales_bill')).toEqual([]);
-    // Case 2 begins: what was billed in the old system is settled all the same.
-    await office.posted((await office.made(office.settle(order.lines)))[0], 'accountsManager');
-    expect(await office.progress(order.lines[0])).toEqual({ billed: 4, to_bill: 0 });
+  describe('EX-03-109 an order from before the tax', () => {
+    /** As the upgrade finds it: Confirm did not know of tax yet, and NORTH has a rate since. */
+    const before = async () => {
+      const order = await desks(10);
+      await office.write('erp_sales_order', { id: order.id, tax: null, total_with_tax: null, taxed_by_rate: null });
+      await office.delivered(order.lines[0], 4);
+      await office.write('erp_customer', { id: office.idOf('NORTH'), tax_rate: office.idOf(await office.rate(20)) });
+      return order;
+    };
+    const confirmedAgain = async (order: { id: string; lines: string[] }) => {
+      await office.did('sales', 'reopen', order);
+      await office.did('sales', 'confirm', order);
+      expect(Number((await office.rows('erp_sales_order', { id: order.id }))[0].total_with_tax)).toBe(2160);
+      expect((await office.rows('erp_sales_order_line', { id: order.lines[0] }))[0].tax_rate).toBe(office.idOf('20 percent'));
+    };
+
+    it('is confirmed again before it is billed', async () => {
+      const order = await before();
+      const answer = await office.bill(order);
+      expect(answer).toMatchObject({ status: 409, code: 'NOTHING_TO_BILL' });
+      expect(answer.message).toContain(order.number);
+      expect(await office.rows('erp_sales_bill')).toEqual([]);
+      await confirmedAgain(order);
+      expect(await office.sums(await office.billed(order))).toEqual([720, 144, 864]);
+    });
+
+    it('case 2: what was billed in the old system is settled outside first', async () => {
+      const order = await before();
+      await office.posted((await office.made(office.settle(order.lines)))[0], 'accountsManager');
+      expect(await office.progress(order.lines[0])).toEqual({ billed: 4, to_bill: 0 });
+      await confirmedAgain(order);
+      await office.delivered(order.lines[0], 6);
+      expect(await office.sums(await office.billed(order))).toEqual([1080, 216, 1296]);
+    });
   });
 
   it('EX-03-111 sold without a name', async () => {
@@ -234,7 +256,6 @@ describe('Bills to customers', () => {
     await office.did('sales', 'reopen', order);
     await office.editOrderLine('sales', line, { price: 135 });
     await office.did('sales', 'confirm', order);
-    await office.write('erp_sales_order', { id: order.id, tax: 0, total_with_tax: 1620 });
 
     expect(await office.sums(first)).toEqual([750, 0, 750]);
     const refused = await office.postBill(draft);

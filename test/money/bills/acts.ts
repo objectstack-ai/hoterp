@@ -8,7 +8,6 @@ import { returning } from '../../orders/returns/acts';
 import { openAccountsOffice, runAccountsOffice, type AccountsOffice } from '../accounts-office';
 
 interface Saved { id: string; number: string; lines: string[] }
-type Write = (object: string, values: Record<string, unknown>) => Promise<unknown>;
 /** A line of a bill as the examples say it: quantity, unit, price, amount. */
 export type Said = [quantity: number, unit: string, price: number | null, amount: number];
 
@@ -23,20 +22,13 @@ type Rows = Record<string, any>[];
 type On = { id: string } | { id: string }[] | string[];
 
 /** What the tests of bills to customers say on top of the office: orders that were delivered, and their bills. */
-export const billing = (office: Orderroom & Pick<AccountsOffice, 'draftSalesBill'>, write: Write) => {
+export const billing = (office: Orderroom & Pick<AccountsOffice, 'draftSalesBill'>) => {
   const { confirmed } = confirming(office);
   const moving = goods(office);
   const acts = {
-    /**
-     * A confirmed sales order with the tax of its lines, each named by `tax`. Confirm works the tax out with the next card of this stage. Until then it is written here as that will leave it, with the
-     * total that is given: only whether an order has one matters to a bill.
-     */
-    async ordered({ with: party = 'NORTH', lines, ...others }: Omit<OrderOf, 'with'> & { with?: string; lines: (OrderOf['lines'][number] & { tax?: string })[] }): Promise<Saved> {
-      const order = await confirmed('sales', { with: party, lines: lines.map(({ tax: _, ...line }) => line), ...others });
-      for (const [i, { tax }] of lines.entries()) if (tax) await write('erp_sales_order_line', { id: order.lines[i], tax_rate: office.idOf(tax) });
-      await write('erp_sales_order', { id: order.id, tax: 0, total_with_tax: 0 });
-      return order;
-    },
+    /** A confirmed sales order. `tax` names the rate of a line. */
+    ordered: ({ with: party = 'NORTH', lines, ...others }: Omit<OrderOf, 'with'> & { with?: string; lines: (OrderOf['lines'][number] & { tax?: string })[] }): Promise<Saved> =>
+      confirmed('sales', { with: party, lines: lines.map(({ tax, ...line }) => ({ ...line, ...(tax ? { tax_rate: office.idOf(tax) } : {}) })), ...others }),
     /** Delivers so much of an order line, from stock that is received for it. */
     async delivered(line: string, quantity: number, others: Partial<GoodsOf> = {}) {
       const [{ item }] = await office.rows('erp_sales_order_line', { id: line });
@@ -120,7 +112,7 @@ export const openBilling = async () => {
   const office = await openAccountsOffice();
   const { delivered: _d, received: _r, moved: _m, deliver: _t, ...moving } = goods(office);
   const orders = confirming(office);
-  const acts = billing(office, office.write);
+  const acts = billing(office);
   return { ...office, ...moving, ...returning({ ...office, ...moving }), confirmed: orders.confirmed, did: orders.did, act: orders.act, editOrderLine: orders.edit, ...acts };
 };
 export type Billing = Awaited<ReturnType<typeof openBilling>>;
