@@ -796,6 +796,20 @@ describe('what waits or is held goes back only from its hold, rule 213', () => {
     expect(sendsBack(hold)).toBe('4');
   });
 
+  it('held and good goods on one issue: only the good ones use up what is reserved, and what is needed no more is cut (rules 124 and 214)', () => {
+    model.making.install();
+    has([['LEG', 10]]);
+    const { hold } = ok(putAside('LEG', 4));
+    without('A', 'DESK', 1, [{ item: 'LEG', quantity: 6, how: 'by hand' }]);
+    const { made: [draft] = [] } = ok(decide(hold!, 'Rework', 2, { order: 'A' }));
+    ok(model.making.saveIssue({ id: draft, kind: 'issue', order: 'A', warehouse: 'MAIN', lines: [...model.making.issue(draft).lines, { material: 1, quantity: 1 }] }));
+    const wants = () => model.making.order('A').materials.map(({ stillNeeded, reserved: its }) => [stillNeeded, its]);
+    expect(wants()).toEqual([['6', '6']]);
+    expect(model.making.postIssue(draft)).toEqual(OK);
+    // One of the 6 was used, and 3 are still needed, so 2 more are free again.
+    expect(wants()).toEqual([['3', '3']]);
+  });
+
   it('a replacement is only asked for where an order can give it', () => {
     const hold = reject(arrives('PANEL', 10), 4);
     expect(decide(hold, 'Return to Supplier', 1, { replacement: true })).toEqual(refusedBy(213));
