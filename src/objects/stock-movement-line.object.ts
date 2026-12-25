@@ -1,5 +1,6 @@
 import { F, P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
+import { toBill } from './order-lines.js';
 import { atMostFiveDecimals, QUANTITY } from './quantity.js';
 
 export const StockMovementLine = ObjectSchema.create({
@@ -86,7 +87,10 @@ export const StockMovementLine = ObjectSchema.create({
       requiredPermissions: ['erp_see_costs'],
       inlineHelpText: "What one unit of this line cost, in the company's own currency. For receipts only.",
     },
+    // Goods sold or bought without an order (docs/stages/03/design.md). Posting a bill writes them, and Post and Reverse of the movement what is to bill.
+    billed_quantity: { ...toBill.to_bill_quantity, label: 'Billed', defaultValue: 0, unitConfig: undefined, inlineHelpText: 'The part that is on posted bills, less what was credited.' },
+    to_bill_quantity: { ...toBill.to_bill_quantity, unitConfig: undefined, inlineHelpText: 'Goods that were sold or bought without an order and are not billed yet.' },
   },
   validations: [atMostFiveDecimals('quantity', 'Line {{ record.line_number }}: the quantity')],
-  indexes: [{ fields: ['stock_movement', 'line_number'] }],
+  indexes: [{ fields: ['stock_movement', 'line_number'] }, { fields: ['to_bill_quantity'] }],
 });

@@ -1,6 +1,6 @@
 import { F } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
-import { lineValidations, orderLineGroups, orderQuantities, orderedItem, partyOfLine, priceOfLine, reservedQuantity } from './order-lines.js';
+import { lineValidations, orderLineGroups, orderQuantities, orderedItem, partyOfLine, priceOfLine, taxRateOfLine, reservedQuantity } from './order-lines.js';
 
 export const SalesOrderLine = ObjectSchema.create({
   name: 'erp_sales_order_line',
@@ -32,6 +32,7 @@ export const SalesOrderLine = ObjectSchema.create({
         { name: 'unit', width: 110 },
         { name: 'price', width: 100 },
         { name: 'discount', width: 90 },
+        { name: 'tax_rate', width: 120, autofill: false },
         { name: 'delivered_quantity', width: 110 },
         { name: 'wanted_on', width: 130 },
         { name: 'promised_on', width: 130 },
@@ -44,6 +45,7 @@ export const SalesOrderLine = ObjectSchema.create({
     customer: partyOfLine('Customer'),
     ...orderedItem(),
     ...priceOfLine('sales_order', 'Delivered', 'erp_see_sales_prices'),
+    tax_rate: taxRateOfLine('erp_see_sales_prices'),
     wanted_on: { type: 'date', label: 'Wanted On', inlineHelpText: 'When the customer would like it.' },
     promised_on: { type: 'date', label: 'Promised On', inlineHelpText: 'When the customer was told it comes. What becomes free goes to the line promised earliest.' },
     ...orderQuantities('Delivered'),
@@ -54,5 +56,7 @@ export const SalesOrderLine = ObjectSchema.create({
     { fields: ['sales_order', 'line_number'] },
     { fields: ['item', 'warehouse'] }, // what is reserved and open of an item, asked by every posting
     { fields: ['open_quantity', 'promised_on'] }, // To Deliver, and what still waits
+    { fields: ['to_bill_quantity'] },
+    { fields: ['to_credit_quantity'] },
   ],
 });

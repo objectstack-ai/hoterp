@@ -1,6 +1,6 @@
 import { F } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
-import { lineValidations, orderLineGroups, orderQuantities, orderedItem, partyOfLine, priceOfLine } from './order-lines.js';
+import { lineValidations, orderLineGroups, orderQuantities, orderedItem, partyOfLine, priceOfLine, taxRateOfLine } from './order-lines.js';
 
 export const PurchaseOrderLine = ObjectSchema.create({
   name: 'erp_purchase_order_line',
@@ -33,6 +33,7 @@ export const PurchaseOrderLine = ObjectSchema.create({
         { name: 'unit', width: 110 },
         { name: 'price', width: 100 },
         { name: 'discount', width: 90 },
+        { name: 'tax_rate', width: 120, autofill: false },
         { name: 'delivered_quantity', width: 110 },
         { name: 'expected_on', width: 130 },
         { name: 'warehouse', width: 140 },
@@ -55,6 +56,7 @@ export const PurchaseOrderLine = ObjectSchema.create({
       inlineHelpText: 'What the supplier calls the item: Their Code of the supplier item. Confirm takes the one of that moment.',
     },
     ...priceOfLine('purchase_order', 'Received', 'erp_see_costs'),
+    tax_rate: taxRateOfLine('erp_see_costs'),
     expected_on: { type: 'date', label: 'Expected On', inlineHelpText: 'When the supplier says it comes.' },
     // Rule 46: what it orders counts for that line.
     purchase_request_line: {
@@ -85,5 +87,7 @@ export const PurchaseOrderLine = ObjectSchema.create({
     { fields: ['sales_order_line'] },
     { fields: ['purchase_request_line'] },
     { fields: ['open_quantity', 'expected_on'] }, // To Receive
+    { fields: ['to_bill_quantity'] },
+    { fields: ['to_credit_quantity'] },
   ],
 });

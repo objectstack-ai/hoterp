@@ -11,9 +11,10 @@ export const Customer = ObjectSchema.create({
   nameField: 'name',
   highlightFields: ['code', 'name', 'contact_person', 'phone', 'active'],
   searchableFields: ['code', 'name', 'tax_number'],
-  relatedLists: ['erp_customer_address', 'erp_sales_order', 'erp_delivery', 'erp_sales_price'],
+  relatedLists: ['erp_customer_address', 'erp_sales_order', 'erp_delivery', 'erp_receivable', 'erp_sales_bill', 'erp_customer_payment', 'erp_sales_price'],
   fieldGroups: [
     { key: 'company', label: 'Company', fields: ['code', 'name', 'tax_number', 'currency', 'active'] },
+    { key: 'money', label: 'Bills and Payments', fields: ['payment_terms', 'tax_rate', 'credit_limit', 'on_hold'] },
     { key: 'contact', label: 'Contact', fields: ['contact_person', 'phone', 'email'] },
     { key: 'addresses', label: 'Addresses', fields: ['billing_address', 'delivery_address'] },
   ],
@@ -31,6 +32,20 @@ export const Customer = ObjectSchema.create({
       label: 'Currency',
       valueDomain: 'iso_4217_currency',
       inlineHelpText: 'The three-letter code, such as USD.',
+    },
+    payment_terms: { type: 'lookup', label: 'Payment Terms', reference: 'erp_payment_terms', deleteBehavior: 'restrict', relatedList: false, inlineHelpText: 'When a bill is due. Without terms it is due on its date.' },
+    tax_rate: {
+      type: 'lookup', label: 'Tax Rate', reference: 'erp_tax_rate', deleteBehavior: 'restrict', relatedList: false, descriptionField: 'percentage', lookupFilters: [{ field: 'active', operator: 'eq', value: true }],
+      inlineHelpText: 'For every line of theirs. Leave it empty to take the rate of the item.',
+    },
+    // Rule 85. Who may see them, and only the accounts manager writes them.
+    credit_limit: {
+      type: 'currency', label: 'Credit Limit', min: 0, requiredPermissions: ['erp_see_credit'],
+      inlineHelpText: "In the company's own currency. An order that goes above it is not confirmed. Leave it empty for no limit; zero means no credit.",
+    },
+    on_hold: {
+      type: 'boolean', label: 'On Hold', defaultValue: false, requiredPermissions: ['erp_see_credit'],
+      inlineHelpText: 'No order is confirmed and nothing is delivered, unless the accounts manager approves the order.',
     },
     active: { type: 'boolean', label: 'Active', defaultValue: true },
   },
