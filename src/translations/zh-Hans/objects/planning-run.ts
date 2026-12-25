@@ -26,6 +26,6 @@ export const erp_planning_run: ObjectTranslationData = {
     words: { label: '用语' },
   },
   _actions: { erp_calculate_plan_again: { ...CALCULATE, refusals: refusalsOf(CalculatePlanAgain) } },
-  _views: { default: { label: '全部计算', emptyState: { title: '还没有计算', message: '计划每晚计算一次，按“计算”时也会计算。' } } },
+  _views: { default: { label: '全部计算', emptyState: { title: '还没有计算', message: '计划每晚计算一次，点“重新计算”时也会计算。' } } },
   _sections: { run: { label: '计算' }, progress: { label: '进度' }, found: { label: '结果' } },
 };

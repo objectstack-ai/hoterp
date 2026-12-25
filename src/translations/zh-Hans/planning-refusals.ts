@@ -4,11 +4,11 @@ import { MORE } from './order-refusals.js';
 /** The refusals of `src/posting/planning-refusals.ts` in Simplified Chinese. `refusals.ts` beside it puts them together with the others. */
 export const PLANNING_REFUSALS = {
   PLANNED_QUANTITY_NOT_POSSIBLE: {
-    message: '{{item}} 的最小批量不能是 {{quantity}}，因为该物料最多保留 {{decimals}} 位小数。',
+    message: '{{item}} 的最小订量不能是 {{quantity}}，因为该物料最多保留 {{decimals}} 位小数。',
     reasons: {
-      smallest_whole: { message: '{{item}} 的最小批量不能是 {{quantity}}，因为该物料只按整数计数。' },
-      multiple: { message: '{{item}} 的批量倍数不能是 {{quantity}}，因为该物料最多保留 {{decimals}} 位小数。' },
-      multiple_whole: { message: '{{item}} 的批量倍数不能是 {{quantity}}，因为该物料只按整数计数。' },
+      smallest_whole: { message: '{{item}} 的最小订量不能是 {{quantity}}，因为该物料只按整数计数。' },
+      multiple: { message: '{{item}} 的订量倍数不能是 {{quantity}}，因为该物料最多保留 {{decimals}} 位小数。' },
+      multiple_whole: { message: '{{item}} 的订量倍数不能是 {{quantity}}，因为该物料只按整数计数。' },
     },
   },
   ITEM_PLANNED_BY_LEVEL: { message: '{{item}} 按补货设置计划，没有按日期的计划。' },
