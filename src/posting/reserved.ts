@@ -53,7 +53,7 @@ export interface Release extends Place {
  */
 export const SUMS_BY_PLACE = `
 const placeOf = (row) => row.item + '|' + row.warehouse;
-const sumByPlace = async (object, field, unit, places, where, less = []) => {
+const sumByPlace = async (object, field, unit, places, where, { less = [], by = [], counting = (rows) => rows } = {}) => {
   // As many at a time as the hourly check reads levels: each of its sums is one query for them, and with 100 it took a fifth longer.
   const wanted = new Set(places.map(placeOf));
   const sums = new Map();
@@ -61,18 +61,28 @@ const sumByPlace = async (object, field, unit, places, where, less = []) => {
   for (const some of inChunks([...new Map(places.map((place) => [placeOf(place), place])).values()], 200)) {
     const rows = await ctx.api.object(object).aggregate({
       where: { item: oneOf(some.map(({ item }) => item)), warehouse: oneOf(some.map(({ warehouse }) => warehouse)), ...where },
-      groupBy: ['item', 'warehouse', unit], // one unit for each item; the platform adds no quantities without it
+      groupBy: ['item', 'warehouse', unit, ...by], // one unit for each item; the platform adds no quantities without it
       aggregations: [{ function: 'sum', field, alias: 'sum' }, ...less.map((name) => ({ function: 'sum', field: name, alias: 'less_' + name }))],
     });
-    for (const row of rows) if (wanted.has(placeOf(row))) sums.set(placeOf(row), less.reduce((sum, name) => sum - whole(row['less_' + name] || 0), whole(row.sum)));
+    for (const row of await counting(rows.filter((row) => wanted.has(placeOf(row)))))
+      sums.set(placeOf(row), less.reduce((sum, name) => sum - whole(row['less_' + name] || 0), (sums.get(placeOf(row)) || 0) + whole(row.sum)));
   }
   return sums;
 };
 const reservedIn = (places) => sumByPlace('erp_sales_order_line', 'reserved_quantity', 'base_unit', places, { reserved_quantity: { $gt: 0 } });
-const usableIn = (places, today) => sumByPlace('erp_stock_balance', 'on_hand', 'unit', places, {
-  on_hand: { $gt: 0 },
-  $or: [{ batch: null }, { batch: { blocked_since: null, expires_on: null } }, { batch: { blocked_since: null, expires_on: { $gte: today } } }],
-}, ['waiting', 'held']);
+// ⛔ No condition on what the batch says: for a job the platform may ask for the batches first, and that ends at a thousand.
+const usableIn = (places, today) => sumByPlace('erp_stock_balance', 'on_hand', 'unit', places, { on_hand: { $gt: 0 } }, {
+  less: ['waiting', 'held'],
+  by: ['batch'],
+  counting: async (rows) => {
+    const unusable = new Set();
+    for (const ids of inChunks(rows.map((row) => row.batch).filter(Boolean), 500)) {
+      const where = { id: { $in: ids }, $or: [{ blocked_since: { $ne: null } }, { expires_on: { $lt: today } }] };
+      for (const { id } of await ctx.api.object('erp_batch').find({ where, fields: ['id'], limit: 500 })) unusable.add(id);
+    }
+    return rows.filter((row) => !unusable.has(row.batch));
+  },
+});
 const reservedPlaces = async (where = {}) => (await ctx.api.object('erp_sales_order_line').aggregate({
   where: { reserved_quantity: { $gt: 0 }, ...where },
   groupBy: ['item', 'warehouse', 'base_unit'],
@@ -90,9 +100,12 @@ const freeIn = async (places, today, releases) => {
 };
 /** The orders that hold a place, in the order of rule 43, without what the posting itself gives back by order line. More than ten end with a sign. */
 const holdersOf = async ({ item, warehouse }, given) => {
-  const lines = await ctx.api.object('erp_sales_order_line').find({
-    where: { item, warehouse, reserved_quantity: { $gt: 0 } }, fields: ['id', 'line_number', 'sales_order', 'promised_on', 'reserved_quantity'], limit: 1000,
-  });
+  const lines = [];
+  for (let page; !page || page.length === 1000; lines.push(...page))
+    page = await ctx.api.object('erp_sales_order_line').find({
+      where: { item, warehouse, reserved_quantity: { $gt: 0 }, ...(page ? { id: { $gt: page[page.length - 1].id } } : {}) },
+      fields: ['id', 'line_number', 'sales_order', 'promised_on', 'reserved_quantity'], orderBy: [{ field: 'id', order: 'asc' }], limit: 1000,
+    });
   const holding = lines.filter((line) => whole(line.reserved_quantity) > (given.get(line.id) || 0));
   const numbers = [...new Set((await inTurn(holding)).map(({ order_number }) => order_number))];
   return [...numbers.slice(0, 10), ...(numbers.length > 10 ? ['…'] : [])].join(', ');

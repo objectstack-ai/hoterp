@@ -60,9 +60,12 @@ export const CheckMaintenance = defineJob({
       const written = (overdue) => ({ overdue, overdue_since: overdue ? new Date().toISOString() : null });
 
       const due = [];
-      await inPages('erp_maintenance_plan', { active: true, equipment: { active: true } }, ['name', 'equipment', 'next_due_on', 'days_before', 'next_due_run', 'run_before'], async (plans) => {
+      await inPages('erp_maintenance_plan', { active: true }, ['name', 'equipment', 'next_due_on', 'days_before', 'next_due_run', 'run_before'], async (plans) => {
+        // ⛔ Not as a condition on the machine in the read above: for a job the platform may ask for the machines first, and that ends at a thousand.
+        const machines = { id: { $in: plans.map((plan) => plan.equipment) }, active: true };
+        const atWork = new Set((await ctx.api.object('erp_equipment').find({ where: machines, fields: ['id'], limit: 1000 })).map(({ id }) => id));
         const runs = await runsOf(plans.filter((plan) => plan.next_due_run != null));
-        const now = plans.filter((plan) => isDue(plan, today, runs.get(plan.equipment)));
+        const now = plans.filter((plan) => atWork.has(plan.equipment) && isDue(plan, today, runs.get(plan.equipment)));
         if (!now.length) return;
         const theirs = await Jobs.find({ where: { plan: { $in: now.map((plan) => plan.id) }, status: unfinished }, fields: ['id', 'plan'], limit: 1000 });
         const haveOne = new Set(theirs.map((job) => job.plan));
