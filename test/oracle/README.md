@@ -43,6 +43,7 @@ the design says who is right, and where the design is silent, the question goes 
 | `decimal.ts` | decimals as whole numbers |
 | `maintenance.ts` | equipment: `createWorkshop()` is the whole model with plans, jobs, standstills and parts on top, see below |
 | `maintenance-roles.ts`, `maintenance-holds.ts`, `maintenance-story.ts` | for equipment what `roles.ts`, `holds.ts` and `story.ts` are for the rest |
+| `meters.ts`, `meters-holds.ts`, `meters-story.ts` | the readings of meters, what must hold of them, and what a story with `meters` adds |
 | `calendar.ts` | days, weeks, months and years counted on, and the clock of a time zone |
 
 `examples.test.ts`, `examples-02.test.ts` and `examples-04.test.ts` hold the model to the worked examples of the stages,
@@ -333,9 +334,10 @@ included: that a row is valued when it comes into stock belongs to part 4C.
 
 ## Checking maintenance
 
-`maintenance.ts` is part 6E-1 of [`docs/stages/06-equipment/design.md`](../../docs/stages/06-equipment/design.md), rules 151 to 173 as far
-as they speak of time. `examples-06-equipment.test.ts` holds it to every example of that part, `rules-06-equipment.test.ts` to what they
-do not reach. A story is a year in a workshop, with the hourly check about once a day:
+`maintenance.ts` is [`docs/stages/06-equipment/design.md`](../../docs/stages/06-equipment/design.md), rules 151 to 173, by time and by
+meter. `examples-06-equipment.test.ts` holds it to every example of part 6E-1 and `examples-06-meters.test.ts` to those of 6E-2,
+`rules-06-equipment.test.ts` and `rules-06-meters.test.ts` to what they do not reach. A story is a year in a workshop, with the hourly
+check about once a day:
 
 ```ts
 const places = workplace(today);                          // create the same records in the app; PEOPLE says who holds which sets
@@ -360,7 +362,7 @@ for (const step of workshopStory({ seed, today, timeZone, days: 365, kinds: { re
 - `WorkshopBooks` asks of a cancelled job on which day Cancel was pressed and whether it was due then (`cancelledWhenDue`), and of a step
   which repair was made for it. `rewritten` compares two looks: take them around each step, so that it sees a new repair as Finish made it.
 - It asks for `fromSystem` of a step, which is yes for one from the plan or from the job that found the repair, and for
-  `machineStandsStill` of a job, which is looked at only while the job is unfinished.
+  `machineStandsStill` of a job, which is no once the job is done or cancelled.
 - What names a step, a part and a line of a movement in `WorkshopBooks` is its id, not its place in the list. The model moves no lines.
 - Other words for a step that the system put there are ignored: the answer is yes, and the step says what it said.
 - An answer in a dialog that lacks its yes is `standsStill: false` beside a time, or `runsAgain: { no: moment }`.
@@ -371,8 +373,35 @@ for (const step of workshopStory({ seed, today, timeZone, days: 365, kinds: { re
 - Hours are text without trailing zeros, `9.5`. They count real minutes, also in a night on which the clocks change.
 - `createWorkshop` has all calls of `createModel` too, so a story of stock can be played on it. `save` and `post` also take a technician.
 
-The model of maintenance leaves out everything about a meter (part 6E-2), names, instructions, pictures of a machine, Copy, and who gets
-the notice of a person who is missing. Of the notices of rule 174 it knows who is told what, for the examples that ask.
+### With meters
+
+`workshopStory({ …, meters: true })` with `workplace(today, true)` tells the same year with readings, new meters, plans that go by a run
+and copies of plans. Without `meters` a story is the same as before for the same seed. *Corrected readings*, *deleted readings*, *new
+meters* and *copied plans* can be switched off in `kinds`; readings are always entered.
+
+- **Fill in `MeterBooks`** in the place of `WorkshopBooks`. It has the readings, and more of each machine, plan and job. As soon as the books
+  have `readings`, `amiss`, `amissAfterCheck` and `rewritten` look at the meters too.
+- Take the two looks for `rewritten` around each single step. It says whether a new or corrected reading keeps to 24 hours a day, whether a
+  reading that no job wrote has moved a plan (rule 154), and whether an unfinished job moved by as much as the corrected reading.
+- **Readings are called R000001, R000002** and so on, in the order of entry. The answer names those that were written, `readings`: Replace
+  Meter writes the last one of the old meter and then the first one of the new, and Finish the one it was given. A reading of a refused
+  step has no number.
+- `entered` in `MeterBooks` is anything that counts up in the order of entry. The two readings of a replacement are entered one after the
+  other.
+- The copies of a plan are called P12-SAW2 and so on: `plans` in the answer names them. Match them by machine and name.
+- `change a plan` gives the whole plan. Without `firstDueAt` the plan's *first due at* is empty, and is worked out anew when it is saved;
+  without `every`, `unit` and `firstDue`, or without `run`, the plan has none.
+- *Next due* is kept and not worked out when it is asked for, because the design says when it moves. A plan whose last job was done without
+  a reading counts from the newest reading of that day or earlier **at the moment** at which it is worked out.
+- `cancelledAtRun` of a job is the machine's run when Cancel was pressed. The app has to keep it, or the higher of it and *due at*: a run
+  that comes to the plan later is counted from it.
+- `meterAt(equipment, run)` is what stands beside a *due at*: what the meter of today will show then.
+- No story corrects a reading of a machine that rests, or finishes a job of a machine without a meter with a reading: the design is asked
+  about both on #241.
+- Two readings at once, or a reading beside the hourly check: `rules-06-meters.test.ts` shows how to get the allowed outcomes.
+
+The model of maintenance leaves out names, instructions, pictures of a machine, Copy of a movement, *meters not read for 30 days*, and who
+gets the notice of a person who is missing. Of the notices of rule 174 it knows who is told what, for the examples that ask.
 
 ## What it leaves out
 

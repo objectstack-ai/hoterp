@@ -15,6 +15,7 @@ const RECEIVES: Role[] = ['purchasing', 'clerk', 'manager'];
  */
 export const PRESSED: Record<string, { on: string; status: 'draft' | 'confirmed' | 'posted' | 'submitted'; may: Role[]; asks?: 'reason' | 'item' }> = {
   erp_confirm_sales_order: { on: 'erp_sales_order', status: 'draft', may: SALES },
+  erp_confirm_sales_orders: { on: 'erp_sales_order', status: 'draft', may: SALES },
   erp_reopen_sales_order: { on: 'erp_sales_order', status: 'confirmed', may: SALES },
   erp_close_sales_order: { on: 'erp_sales_order', status: 'confirmed', may: SALES },
   erp_cancel_sales_order: { on: 'erp_sales_order', status: 'confirmed', may: SALES },
@@ -30,6 +31,7 @@ export const PRESSED: Record<string, { on: string; status: 'draft' | 'confirmed'
   erp_reverse_delivery: { on: 'erp_delivery', status: 'posted', may: ['manager'] },
   erp_return_delivery: { on: 'erp_delivery', status: 'posted', may: DELIVERS },
   erp_confirm_purchase_order: { on: 'erp_purchase_order', status: 'draft', may: PURCHASING },
+  erp_confirm_purchase_orders: { on: 'erp_purchase_order', status: 'draft', may: PURCHASING },
   erp_reopen_purchase_order: { on: 'erp_purchase_order', status: 'confirmed', may: PURCHASING },
   erp_close_purchase_order: { on: 'erp_purchase_order', status: 'confirmed', may: PURCHASING },
   erp_cancel_purchase_order: { on: 'erp_purchase_order', status: 'confirmed', may: PURCHASING },
@@ -51,6 +53,8 @@ export const PRESSED: Record<string, { on: string; status: 'draft' | 'confirmed'
   erp_set_requested_item: { on: 'erp_purchase_request_line', status: 'submitted', may: PURCHASING, asks: 'item' },
   erp_order_requested: { on: 'erp_purchase_request_line', status: 'submitted', may: PURCHASING },
 };
+/** The buttons that work on ticked rows only, and the one that is in the menu of a row for the same. */
+export const ONLY_TICKED: Record<string, string> = { erp_confirm_sales_orders: 'erp_confirm_sales_order', erp_confirm_purchase_orders: 'erp_confirm_purchase_order' };
 /** A link to a page. Whoever may read the document may print it, and the page shows them what they may read. */
 export const PRINTED = ['erp_print_sales_order', 'erp_print_purchase_order', 'erp_print_picking_slip', 'erp_print_delivery_note'];
 /** For nobody but the writer of a purchase request, whatever they hold: test/requests/skeleton.test.ts. */

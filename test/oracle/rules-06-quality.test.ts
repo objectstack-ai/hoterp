@@ -282,6 +282,23 @@ describe('inspecting, rules 205 to 208', () => {
     expect(measure('CAL-1')).toEqual(refusedBy(206));
   });
 
+  it('a device is not used once its run is above *next due at*, or after *next due on*, whichever is first', () => {
+    const { workshop, measure, yearly } = withCaliper(T());
+    ok(workshop.saveEquipment({ code: 'CAL-1', responsible: 'Dana', meter: 'pieces' }));
+    yearly({ run: 100, firstDueAt: 50 });
+    expect(measure('CAL-1')).toEqual(OK);
+    for (const [value, answer] of [[50, OK], [51, refusedBy(206)]] as const) {
+      expect(workshop.enterReading({ equipment: 'CAL-1', value })).toMatchObject(OK);
+      expect(measure('CAL-1')).toEqual(answer);
+    }
+    yearly({ run: 100, firstDueAt: 51 });
+    expect(measure('CAL-1')).toEqual(OK);
+    yearly({ run: 100, firstDueAt: 51, firstDue: T(-1) });
+    expect(measure('CAL-1')).toEqual(refusedBy(206));
+    yearly({ run: 100, firstDueAt: 51, every: undefined, unit: undefined, firstDue: undefined });
+    expect(measure('CAL-1')).toEqual(OK);
+  });
+
   it('a device is asked for on a row of yes or no too, and looked at when a value or a device is saved, not with a note', () => {
     const { workshop, yearly } = withCaliper(T());
     ok(workshop.quality.savePlan({ id: 'GAUGE', responsible: 'Ana', checks: [{ what: 'Fits the gauge', kind: 'yes or no', device: true }] }));

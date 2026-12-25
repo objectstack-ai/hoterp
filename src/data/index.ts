@@ -25,20 +25,20 @@ import { reorderLevels } from './reorder-levels.js';
 
 /**
  * The demo company, in the order it is loaded. It is one list, because the exports of a module reach objectstack.config.ts by the
- * alphabet. The posted documents come before the drafts: they have the first numbers, and the drafts get the next ones.
- * What is bought and sold comes last, in the order of the work: prices, orders, goods, returns.
+ * alphabet. The posted documents come before the drafts: they have the first numbers, and the drafts get the next ones. They were bought and
+ * sold at the prices before them. The orders that wait come after them, in the order of the work: orders, goods, returns.
  * What is made follows, for the same reason: work centers and bills, orders, issues, reports.
- * Machines and their maintenance follow, for the same reason.
+ * Machines and their maintenance come last, for the same reason.
  * Each boot inserts a row that is missing and leaves one that exists as it is.
  */
 export const demoCompany: Seed[] = [
   ...masterData,
   ...batches,
   ...reorderLevels,
+  ...prices,
   ...postedStock,
   ...draftMovements,
   ...draftCounts,
-  ...prices,
   ...orders,
   ...goods,
   ...returns,
