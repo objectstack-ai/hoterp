@@ -51,6 +51,7 @@ export const QUALITY_REFUSALS = {
       inactive: { message: '{{device}} 已停用，不能用于测量。' },
       no_certificate: { message: '{{device}} 没有启用中的、要求证书的维护计划，无法证明它已校准。' },
       overdue: { message: '{{device}} 需要先校准：{{plan}} 的到期日是 {{due_on}}。' },
+      overdue_run: { message: '{{device}} 需要先校准：{{plan}} 的到期运行量是 {{due_run}}。' },
     },
   },
 

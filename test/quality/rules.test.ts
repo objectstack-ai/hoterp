@@ -174,6 +174,35 @@ describe('Plans and inspections', () => {
       expect(await save('maintenanceManager', 'erp_equipment', old, { active: false })).toMatchObject(allowed);
       expect(await room.fill(row.id, { device: old })).toMatchObject(kept('Caliper CAL-3 (CAL-3) is inactive, so nothing is measured with it.'));
     });
+
+    it('EX-06-184 the caliper by its meter', async () => {
+      const { id: device } = await room.create('maintenanceManager', 'erp_equipment', { code: 'CAL-4', name: 'Caliper', responsible: room.people.Ana, meter_unit: UNITS.piece });
+      const reads = async (value: number) => expect(await room.press('erp_equipment', 'erp_enter_maintenance_reading', device, 'technician', { value })).toMatchObject(allowed);
+      await reads(1);
+      // Another plan of the same device goes by time and is not due: neither hides the other.
+      const byRun = await room.create('maintenanceManager', 'erp_maintenance_plan', { equipment: device, name: 'Calibration', every_run: 500, first_due_run: 500, certificate_required: true });
+      await room.create('maintenanceManager', 'erp_maintenance_plan', { equipment: device, name: 'Yearly', every: 1, every_unit: 'years', first_due_on: day(100), certificate_required: true });
+      const plan = await room.plan({ name: 'With a caliper that counts', checks: [{ what: 'Thickness', kind: 'measured', lowest: 1, device_needed: true }] });
+      room.know('COUNTING', plan.id);
+      await room.holds('LEG', 5);
+      const { data } = await room.inspect((await room.at('LEG')).id, 5, 'COUNTING');
+      await room.start(data.id);
+      const [row] = await room.checksOf('erp_inspection', data.id);
+
+      await reads(499);
+      expect(await room.fill(row.id, { value: 5, device })).toMatchObject(allowed);
+      await reads(500);
+      expect(await room.fill(row.id, { value: 6 })).toMatchObject(allowed);
+      await reads(501);
+      expect(await room.fill(row.id, { value: 7 })).toMatchObject(kept('Caliper (CAL-4) is to be calibrated first: Calibration was due at a run of 500.'));
+
+      expect(await room.press('erp_maintenance_plan', 'erp_make_maintenance_job_now', byRun.id, 'technician')).toMatchObject(allowed);
+      const [job] = await room.rows('erp_maintenance_job', { plan: byRun.id });
+      expect(await save('technician', 'erp_maintenance_job', job.id, { certificate: await upload('technician', 'certificate.png') })).toMatchObject(allowed);
+      expect(await room.press('erp_maintenance_job', 'erp_finish_maintenance', job.id, 'technician', { reading: 501 })).toMatchObject(allowed);
+      expect((await room.rows('erp_maintenance_plan', { id: byRun.id })).map(({ next_due_run }) => Number(next_due_run))).toEqual([1001]);
+      expect(await room.fill(row.id, { value: 7 })).toMatchObject(allowed);
+    });
   });
 
   describe('Start and Choose Another Plan (rule 205)', () => {

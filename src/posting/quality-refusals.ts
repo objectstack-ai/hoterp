@@ -80,11 +80,12 @@ export const QUALITY_REFUSALS = {
   DEVICE_NOT_USABLE: {
     message: '"{{what}}" needs a calibrated device. Choose the one you measure with.',
     status: 409,
-    params: ['what', 'device', 'plan', 'due_on'],
+    params: ['what', 'device', 'plan', 'due_on', 'due_run'],
     reasons: {
       inactive: { message: '{{device}} is inactive, so nothing is measured with it.' },
       no_certificate: { message: '{{device}} has no active maintenance plan that asks for a certificate, so nobody can say that it is calibrated.' },
       overdue: { message: '{{device}} is to be calibrated first: {{plan}} was due on {{due_on}}.' },
+      overdue_run: { message: '{{device}} is to be calibrated first: {{plan}} was due at a run of {{due_run}}.' },
     },
   },
 

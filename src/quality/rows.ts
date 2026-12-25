@@ -21,8 +21,8 @@ export const rowOf = `
  * They are compared as whole numbers of hundred-thousandths. A table sends the result it shows together with a new value, so an old one that comes along refuses nothing;
  * one that a person chose does (RESULT_NOT_POSSIBLE).
  *
- * A device is looked at when a value or the device is saved, and not again later (DEVICE_NOT_USABLE). It is refused by its date. ⛔ With part 6E-2 of the equipment half
- * it is refused by its run too, *next due at* below the run of the machine: whichever of the two is merged second adds it.
+ * A device is looked at when a value or the device is saved, and not again later (DEVICE_NOT_USABLE). It is refused when
+ * one of its plans that ask for a certificate is overdue: due on a day before today, or at a run below that of the machine.
  */
 export const rowFilledIn = `${QUANTITIES}${DAYS}
       const { what } = row;
@@ -44,10 +44,16 @@ export const rowFilledIn = `${QUANTITIES}${DAYS}
       if (!machine) throw { code: 'DEVICE_NOT_USABLE', params: { what } };
       const device = machineOf(machine);
       if (!machine.active) throw { code: 'DEVICE_NOT_USABLE', reason: 'inactive', params: { what, device } };
-      const [first] = await ctx.api.object('erp_maintenance_plan').find({
-        where: { equipment: machine.id, active: true, certificate_required: true }, orderBy: [{ field: 'next_due_on', order: 'asc' }], fields: ['id', 'name', 'next_due_on'], limit: 1,
+      const plans = await ctx.api.object('erp_maintenance_plan').find({
+        where: { equipment: machine.id, active: true, certificate_required: true }, orderBy: [{ field: 'name', order: 'asc' }], fields: ['id', 'name', 'next_due_on', 'next_due_run'], limit: 1000,
       });
-      if (!first) throw { code: 'DEVICE_NOT_USABLE', reason: 'no_certificate', params: { what, device } };
-      const due_on = String(first.next_due_on).slice(0, 10);
-      if (due_on < dayOf(new Date())) throw { code: 'DEVICE_NOT_USABLE', reason: 'overdue', params: { what, device, plan: first.name, due_on } };
+      if (!plans.length) throw { code: 'DEVICE_NOT_USABLE', reason: 'no_certificate', params: { what, device } };
+      // A plan goes by time, by run or by both, so either of the two may be empty.
+      const today = dayOf(new Date());
+      for (const { name, next_due_on, next_due_run } of plans) {
+        const due_on = isEmpty(next_due_on) ? null : String(next_due_on).slice(0, 10);
+        if (due_on && due_on < today) throw { code: 'DEVICE_NOT_USABLE', reason: 'overdue', params: { what, device, plan: name, due_on } };
+        if (!isEmpty(next_due_run) && !isEmpty(machine.meter_run) && whole(machine.meter_run) > whole(next_due_run))
+          throw { code: 'DEVICE_NOT_USABLE', reason: 'overdue_run', params: { what, device, plan: name, due_run: String(Number(next_due_run)) } };
+      }
 `;
