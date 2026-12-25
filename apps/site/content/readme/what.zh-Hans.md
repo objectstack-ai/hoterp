@@ -31,4 +31,4 @@ description: 现在能做什么，它的数字为什么可信，以及接下来�
 | 质量 | 开发中 |
 | 设备和维护 | 主要部分已做好，可以试用 |
 
-每个阶段包含什么、做到什么程度才算完成，写在[路线图](https://github.com/objectstack-ai/hoterp/blob/main/docs/ROADMAP.md)里（英文）。总账、税务和工资是有意不做的：继续用你现在的软件处理，HotERP 会把数据导出给它。界面有英文和简体中文，演示公司的数据只有英文。手册有英文，其中前三章也有简体中文。
+每个阶段包含什么、做到什么程度才算完成，写在[路线图](https://github.com/objectstack-ai/hoterp/blob/main/docs/ROADMAP.md)里（英文）。总账、税务和工资是有意不做的：继续用你现在的软件处理，HotERP 会把数据导出给它。界面和手册有英文和简体中文，演示公司的数据只有英文。

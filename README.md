@@ -167,8 +167,8 @@ claude mcp add --transport http hoterp http://localhost:4002/api/v1/mcp    # the
 | Equipment and maintenance | main part built, can be tried |
 
 The [roadmap](docs/ROADMAP.md) says what each stage contains and when it counts as done. General ledger, tax and payroll are left out
-on purpose: they stay in the software you already use for them, and HotERP will export to it. The screens are in
-English and Simplified Chinese, the demo company in English, and the manual in English and, for its first three chapters, Simplified Chinese.
+on purpose: they stay in the software you already use for them, and HotERP will export to it. The screens and
+the manual are in English and Simplified Chinese, the demo company in English.
 
 ## Change it
 
