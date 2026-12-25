@@ -478,7 +478,8 @@ sees margins. "Read" is without them for everybody else.
 | Margins | | | | | read | |
 | Closing accounts, month in figures | | | | read | read, create | |
 | Exports | | | | read, make, download | the same, take back | |
-| Payment terms, tax rates, categories, money accounts | read | read | | read | everything | read |
+| Payment terms, tax rates | read | read | read | read | everything | read |
+| Categories, money accounts | read | read | | read | everything | read |
 | Orders of both kinds, deliveries, receipts | as in stage 2 | as in stage 2 | as in stage 2 | read, with prices | read, with prices | |
 | Customers, suppliers | as in stage 2 | as in stage 2 | as in stage 1 | read | read, and write credit limit and hold | as in stage 1 |
 | Stock movements with their lines and unit cost, stock ledger | as in stage 2 | as in stage 2 | as in stage 1 | read | read | |
@@ -536,7 +537,7 @@ stages can add documents to the same months.
 | Confirm of a sales order; posting a delivery or an issue with the reason sale | rule 85 |
 | Confirm of a purchase order | refused while the order's currency has no exchange rate for that day, and the message says so, as for a bill (rule 55). Orders confirmed before part 3C follow *Upgrading* |
 | Confirm of a purchase order; posting or reversing a receipt, a return to a supplier or a stock movement that is a receipt | bring value rows to the state of rules 74 and 75, after the stock ledger rows. A clerk who posts sees nothing of it |
-| Role tables | Accounts and Accounts manager read customers, suppliers, stock movements and the stock ledger. Tax, total with tax and deposit on an order are prices in the sense of stage 2: hidden with them, and in the build's list of words that no action of a clerk may mention |
+| Role tables | Accounts and Accounts manager read customers, suppliers, stock movements and the stock ledger. Tax, total with tax and deposit on an order are prices in the sense of stage 2: hidden with them, and in the build's list of words that no action of a clerk may mention. Whoever may read items reads payment terms and tax rates: they are a name, a number of days and a percentage, and stand on customers, items and prints that everybody reads |
 | Prints of orders | show tax, but for orders from before it |
 | Stage 2, *what later stages build on*: billing before delivery for a prepayment | dropped for sales: a deposit does it (rule 61). A supplier may bill ahead (rule 70) |
 
