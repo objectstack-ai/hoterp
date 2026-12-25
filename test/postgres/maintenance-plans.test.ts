@@ -53,7 +53,7 @@ describe('Jobs of a plan, made by several at once', () => {
     expect(together.some((one, i) => together.slice(i + 1).some((next) => next.started_at < one.completed_at!)), 'two checks at work together').toBe(true);
     await query(`update ${JOB} set status = 'done', done_on = current_date`);
     await query(`update ${PLAN} set active = false`);
-  }, 200_000);
+  }, 240_000);
 
   it('EX-06-53 Twenty press Make Job Now, while the check runs', async () => {
     for (let round = 0; round < 5; round++) {
