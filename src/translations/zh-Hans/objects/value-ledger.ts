@@ -1,4 +1,6 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
+import { ReceivedNotBilledOnADay } from '../../../actions/index.js';
+import { refusalsOf } from '../refusals.js';
 
 export const erp_value_ledger: ObjectTranslationData = {
   label: '成本记录',
@@ -22,6 +24,25 @@ export const erp_value_ledger: ObjectTranslationData = {
     source_document_number: { label: '单据' },
     posted_by: { label: '过账人', help: '由定时任务算出时为空。' },
     posted_at: { label: '过账时间' },
+  },
+  _actions: {
+    erp_received_not_billed_on: {
+      label: '某日已收未开票',
+      description: '列出某一天结束时已经收到、供应商还没有开票的货物及其成本。',
+      submitText: '查看',
+      params: { day: { label: '日期' } },
+      resultDialog: {
+        title: '已收未开票',
+        description: '金额按公司本位币，按截至当天的单据算出。「按平均成本」表示还不知道这些货物的成本，金额是它们入库时的成本。列出全部供应商，以及最早的 200 行。',
+        acknowledge: '关闭',
+        fields: { total: '合计', suppliers: '按供应商', goods: '货物', not_shown: '未列出的较新行数' },
+        columns: {
+          suppliers: { supplier: '供应商', amount: '金额', lines: '行数' },
+          goods: { date: '日期', document: '单据', item: '物料', amount: '金额', quantity: '数量', supplier: '供应商', line: '行号', no_cost: '按平均成本' },
+        },
+      },
+      refusals: refusalsOf(ReceivedNotBilledOnADay),
+    },
   },
   _views: { default: { label: '全部成本记录', emptyState: { title: '没有成本记录', message: '货物入库时、成本变化时会自动写入。' } } },
 };

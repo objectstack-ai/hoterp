@@ -1,4 +1,6 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
+import { WhatItCosts } from '../../../actions/index.js';
+import { refusalsOf } from '../refusals.js';
 
 export const erp_item_cost: ObjectTranslationData = {
   label: '物料成本',
@@ -19,6 +21,23 @@ export const erp_item_cost: ObjectTranslationData = {
     missing_since: { label: '缺少成本起始日期' },
     valued_through: { label: '成本计算至', help: '在此之前过账的内容都已计入。' },
     margins_from: { label: '毛利重算起点' },
+  },
+  _actions: {
+    erp_what_it_costs: {
+      label: '存放地点和入库成本',
+      description: '列出每个仓库的库存价值，以及最近入库货物的成本。',
+      resultDialog: {
+        title: '存放地点和入库成本',
+        description: '金额按公司本位币，数量按物料的基本单位。物料的价值按各仓库的现有数量分摊。只列出最近 50 笔入库，已冲销的除外。暂估成本是订单上的成本，供应商开票后会被替换。',
+        acknowledge: '关闭',
+        fields: { off_since: '定时任务已停，成本不是最新的。上次运行', never_ran: '定时任务已停，成本不是最新的。从未运行', warehouses: '仓库', came_in: '入库' },
+        columns: {
+          warehouses: { warehouse: '仓库', quantity: '数量', value: '价值' },
+          came_in: { date: '日期', document: '单据', quantity: '数量', each: '单位成本', cost: '成本', expected: '暂估', line: '行号' },
+        },
+      },
+      refusals: refusalsOf(WhatItCosts),
+    },
   },
   _views: {
     default: { label: '全部物料', emptyState: { title: '还没有成本', message: '货物入库后，系统会自动算出物料的成本。' } },

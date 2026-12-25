@@ -110,6 +110,7 @@ const TABLE: Record<string, Record<Role, string>> = {
   // What goods cost, closing the accounts and the export
   erp_value_ledger: COSTS,
   erp_item_cost: COSTS,
+  erp_goods_without_cost: COSTS,
   erp_purchase_order_cost: COSTS,
   erp_cost_entry: { ...NOBODY, manager: 'rced', accounts: 'rced', accountsManager: 'rced' },
   erp_cost_entry_line: { ...NOBODY, manager: 'rced', accounts: 'rced', accountsManager: 'rced' },
@@ -370,6 +371,14 @@ describe('Who may do what, before posting is built', () => {
         ];
       case 'erp_item_cost':
         return [{ item: await newItem(), unit: 'H87' }, { value: 6 }];
+      case 'erp_goods_without_cost':
+        return [
+          {
+            item_cost: await parent('erp_item_cost'), item: items.DESK, ledger_date: day(), quantity: 1, unit: 'H87', stock_ledger: await parent('erp_stock_ledger'), source_object: 'erp_stock_movement', source_record: 'x',
+            source_line_number: 1, source_document_number: 'SM-1',
+          },
+          { quantity: 6 },
+        ];
       case 'erp_purchase_order_cost':
         return [
           { purchase_order_line: await parent('erp_purchase_order_line'), valid_from: day(), amount: 5, currency: 'USD', ordered_quantity: 1, unit: 'H87', exchange_rate: 1, confirmed_at: new Date().toISOString() },
@@ -381,7 +390,7 @@ describe('Who may do what, before posting is built', () => {
       case 'erp_cost_entry_line':
         return [{ cost_entry: await parent('erp_cost_entry') }, { unit_cost: 6 }];
       case 'erp_sales_margin':
-        return [{ margin_date: day(), sales_bill_line: await parent('erp_sales_bill_line'), customer: customers.NORTH, amount: 5 }, { cost: 6 }];
+        return [{ margin_date: day(), sales_bill_line: await parent('erp_sales_bill_line'), customer: customers.NORTH, amount: 5, posted_at: new Date().toISOString() }, { cost: 6 }];
       case 'erp_accounts_closing':
         return [{ closed_through: day(-500) }, { note: 'No' }];
       case 'erp_accounting_export':

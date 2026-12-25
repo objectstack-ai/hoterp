@@ -116,6 +116,8 @@ export const zhHans: TranslationData = {
         nav_added_to_gone: { label: '附加到已不在的货物' },
         nav_credited_short: { label: '贷记不足' },
         nav_cost_entries: { label: '成本单' },
+        nav_stock_value_on_a_day: { label: '某日库存价值' },
+        nav_received_not_billed_on: { label: '某日已收未开票' },
         nav_margins: { label: '毛利' },
         nav_margins_by_customer: { label: '各客户毛利' },
         nav_margins_by_item: { label: '各物料毛利' },
@@ -233,6 +235,7 @@ export const zhHans: TranslationData = {
     },
   },
   reports: {
+    erp_stock_value_on_a_day: { label: '某日库存价值', description: '两个日期都要填写：第一笔出入库之前的某一天，以及要查询的那一天。否则显示今天的价值。' },
     erp_margins_by_customer: { label: '各客户毛利', description: '不含税。缺少成本的明细不计入金额，另外列出行数。' },
     erp_margins_by_item: { label: '各物料毛利', description: '不含税。缺少成本的明细不计入金额，另外列出行数。' },
     erp_margins_by_month: { label: '每月毛利', description: '不含税。缺少成本的明细不计入金额，另外列出行数。' },

@@ -77,6 +77,12 @@ describe('What an item costs on average', () => {
     expect(await room.rows('erp_value_ledger', { source_record: moved.id })).toEqual([]);
     const { last_value, last_quantity, last_known, average } = (await room.itemCosts()).get('DESK')!;
     expect([last_value, last_quantity, last_known, average]).toEqual([300, 20, 15, 15]); // before the issue of that day
+    // Later nothing is new but a transfer.
+    await room.earlier(10);
+    await run();
+    await room.moved({ type: 'transfer', from: 'MAIN', to: 'SHOP', date: T, lines: [{ item: 'DESK', quantity: 1 }] });
+    await run();
+    expect((await room.itemCosts()).get('DESK')).toMatchObject({ value: 150, quantity: 10, last_value: 300, last_quantity: 20 });
   });
 
   it('EX-03-57: a receipt that is reversed counts no more from the day of its reversal', async () => {
