@@ -64,7 +64,32 @@ one; that is why rule 263 does not allow it. The program does not know accepting
 messages are compared with it by the examples only. The numbers of the planning examples were compared with this program, and with a second
 one that Fable wrote from the text of an earlier draft.
 
+## What the skeleton PR of outside work tried
+
+Measured on 2026-12-25 with ObjectStack `0.0.0-next-20261225025254`, Node 22 and PostgreSQL 16 on one machine of 4 processors, in the built app over HTTP
+with a user for each caller. The writes that are not built yet are probes in [`test/trials/outside/`](../../../test/trials/outside/probes.ts), put into the
+places that the skeleton leaves for them. `pnpm test:trials` runs all of it again. After every race the ledger, the balances and the numbers of the work orders
+were added up again, and all agreed.
+
+| Tried | Answer |
+|---|---|
+| *Order Outside Work* for two work orders by two people, beside three reports of the one that is made for the other; 20 rounds | one of the two ordered both, the other found nothing left, all reports posted, in 20 of 20 |
+| The same, when a report holds its own work order first and not the two by id | in 12 of 20 rounds somebody was thrown out by the database. So the order by id is needed, and the trial would notice |
+| Close of a purchase order beside a receipt of it, 20 rounds | 16 times closed first and the receipt refused, 4 times received and then closed; *on order* was 0 in all |
+| Close, and Confirm, of a purchase order beside Release of the work order that it names, 20 rounds each | both went through in 40 of 40, with the numbers of both |
+| Another supplier for an operation beside a new line for it that is confirmed at once, 20 rounds | 16 times confirmed and the change refused, 4 times changed and Confirm refused; never both |
+| Reversal of a report beside the issue that sends its pieces, 20 rounds | 14 times sent and the reversal refused, 6 times the other way round; never both |
+| A receipt that reports two operations of one work order | posted by operation number, also when the later operation is the first line, with the scrap, the material of the second and the product; refused when the second has more pieces than the first passes on |
+| 8 such receipts of 2 + 2 at the same moment, 2 rounds | all 8 posted, in 6.1 and 6.4 s until the last was answered |
+| The page of an operation with its purchase orders and issues | each is a tab with its number, on a computer and on a phone, for the stock clerk. Purchasing has the purchase orders and Production the issues, by their rights. On a phone an issue shows no pieces, and the section *Outside Work* is below the progress: for card 10 |
+
+SPEED
+
+**What a list may filter on.** A query can compare two fields: `left_to_do_quantity` greater than `on_order_quantity` answered the rows that the database counts, in
+less than 0.1 s. The filter of a list in the app cannot say it, because its value is a text, a number or a yes or no. A formula of the two fields is refused as a filter.
+So a list like *to order* needs a stored number, or that filter.
+
 ## Not tried
 
-A run that is stopped in the middle; two servers that reach for the same run; a run beside people who post; sending; part 5C; the plan
+A run that is stopped in the middle; two servers that reach for the same run; a run beside people who post; part 5C; the plan
 of one item as a table; a phone.

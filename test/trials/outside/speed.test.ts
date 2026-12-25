@@ -57,6 +57,8 @@ describe('outside work at 1,000,000 ledger rows and 10,000 work orders', () => {
   }, 300_000);
 
   it('what a list may filter on', async () => {
+    const [{ count }] = await room.app.database.query<{ count: string }>('select count(*) from erp_work_order_operation where left_to_do_quantity > on_order_quantity');
+    console.log(`more left to do than on order, by the database: ${count}`);
     const asks: Record<string, object> = {
       'the four lists': { $and: [{ service: { $ne: null } }, { released: true }, { left_to_do_quantity: { $gt: 0 } }] },
       'a field against a field': { left_to_do_quantity: { $gt: { $field: 'on_order_quantity' } } },

@@ -156,12 +156,16 @@ const read = async (hold) => {
   const ids = [...named.values()].map((line) => line[DOC.order_field]);
   const states = isReturn ? ['confirmed', 'closed'] : ['confirmed'];
   let orders;
-  if (hold) {
-    orders = await takeOrders([{ object: DOC.order, ids, states }]);
+${kind === 'receipt' ? `  // An order may be closed when nothing but lines name it that only take what is owed.
+  const orderIds = (some) => some.map((line) => named.get(line.order_line)).filter(Boolean).map((line) => line[DOC.order_field]);
+  const owed = lines.filter((line) => onlyTakesOwed(line, named.get(line.order_line)));
+  const strict = orderIds(lines.filter((line) => !owed.includes(line)));
+` : ''}  if (hold) {
+    orders = await takeOrders([${kind === 'receipt' ? `{ object: DOC.order, ids: strict, states }, { object: DOC.order, ids: orderIds(owed), states: ['confirmed', 'closed'] }` : '{ object: DOC.order, ids, states }'}]);
     named = await orderLines(OrderLine, wanted);
   } else {
     orders = await byId(DOC.order, ids);
-    for (const order of orders.values()) order.ready = states.includes(order.status);
+    for (const order of orders.values()) order.ready = states.includes(order.status)${kind === 'receipt' ? ` || (order.status === 'closed' && !strict.includes(order.id))` : ''};
   }
   for (const line of lines) {
     const order_line = named.get(line.order_line);

@@ -30,9 +30,24 @@ for (const [screen, use] of [['desktop', {}], ['phone', iPhone]] as const)
         await openAs(page, room.app, room.users[role], `erp_work_order_operation/record/${coat}`);
         await expect(page.getByText('Coat').first()).toBeVisible({ timeout: 30_000 });
         await page.waitForTimeout(3_000);
-        await page.screenshot({ path: info.outputPath('page.png'), fullPage: true });
-        const text = await page.locator('body').innerText();
-        const has = ['On Order', 'Sent', 'Purchase Orders', 'Issues', 'PO-000001', 'MI-000001', 'Bright Coating'].map((name) => `${name}: ${text.includes(name) ? 'yes' : 'no'}`);
-        console.log(`${screen}, ${role}: ${has.join(', ')}`);
+        await page.screenshot({ path: info.outputPath('page.png') });
+        // Whoever may not read an object has no tab of it. What has no room is under *More*.
+        for (const [tab, document] of [['Purchase Orders', 'PO-000001'], ['Issues and Returns', 'MI-000001']]) {
+          const here = page.getByRole('tab', { name: new RegExp(`^${tab}`) });
+          const inMenu = page.getByRole('menuitem', { name: new RegExp(`^${tab}`) }).or(page.getByRole('menuitemradio', { name: new RegExp(`^${tab}`) }));
+          if (!(await here.isVisible())) await page.getByText(/^More \d/).first().click().catch(() => undefined);
+          await page.waitForTimeout(1_000);
+          const found = here.or(inMenu).first();
+          const isThere = await found.isVisible();
+          if (isThere) {
+            await found.click();
+            await expect(page.getByText(document).first()).toBeVisible({ timeout: 15_000 });
+            await page.screenshot({ path: info.outputPath(`${tab}.png`) });
+          } else {
+            await page.screenshot({ path: info.outputPath(`no ${tab}.png`) });
+            await page.keyboard.press('Escape');
+          }
+          console.log(`${screen}, ${role}, ${tab}: ${isThere ? `shows ${document}` : 'not offered'}`);
+        }
       });
     });

@@ -150,8 +150,9 @@ describe('outside work with several people at once', () => {
     const { id, order: { lines: [coat, harden] } } = await twice();
     const made = async () => (await room.rows('erp_stock_balance', { item: room.idOf('FRAME') })).reduce((sum, { on_hand }) => sum + Number(on_hand), 0);
     const before = await made();
-    expect(await postReceipt(await receiptOf([[harden, 10], [coat, 10]]))).toMatchObject({ ok: false, code: 'MORE_THAN_GIVEN' });
-    await room.good(postReceipt(await receiptOf([[coat, 10, { scrapped_quantity: 1, scrap_reason: 'work' }], [harden, 10]])));
+    expect(await postReceipt(await receiptOf([[harden, 11], [coat, 10]]))).toMatchObject({ ok: false, code: 'MORE_THAN_GIVEN' });
+    // The later operation is the first line: they are posted by operation number all the same.
+    await room.good(postReceipt(await receiptOf([[harden, 10], [coat, 10, { scrapped_quantity: 1, scrap_reason: 'work' }]])));
     expect(await numbers(id, 20)).toEqual({ on_order: 30, sent: 11, good: 10, ready: 29, left_to_do: 30 });
     expect(await numbers(id, 30)).toEqual({ on_order: 30, sent: 10, good: 10, ready: 0, left_to_do: 30 });
     expect(await made()).toBe(before + 10);

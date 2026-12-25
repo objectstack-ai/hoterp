@@ -105,6 +105,7 @@ const refuseSentBefore = async ({ report_number, operation }, { operations }) =>
 `;
 
 const PIECES = `
+const onlyTakesOwed = (line, order_line) => false;
 const mayBeZero = (line, order_line) => Boolean(order_line && order_line.work_order_operation) && whole(line.scrapped_quantity || 0) > 0;
 const countsAsDelivered = (line, order_line, quantity) => quantity + (order_line.work_order_operation && order_line.scrapped_is_paid ? whole(line.scrapped_quantity || 0) : 0);
 `;
@@ -114,7 +115,10 @@ const RECEIVES = `${WORK_ORDERS}${ORDER_NUMBERS}${REPORT_TAKES}${COUNTED}
 const outsideReports = async ({ checked, named, date }, hold) => {
   const of = ({ line }) => named.get(line.order_line).work_order_operation;
   const wanted = isReturn ? [] : checked.filter(of);
-  const seen = await byId('erp_work_order_operation', wanted.map(of), ['work_order']);
+  const seen = await byId('erp_work_order_operation', wanted.map(of), ['work_order', 'operation_number']);
+  // By the first line of each work order, and in it by operation number.
+  const first = (one) => wanted.findIndex((other) => seen.get(of(other)).work_order === seen.get(of(one)).work_order);
+  const inOrder = [...wanted].sort((a, b) => first(a) - first(b) || seen.get(of(a)).operation_number - seen.get(of(b)).operation_number);
   const works = new Map();
   for (const id of [...new Set([...seen.values()].map(({ work_order }) => work_order))].sort()) {
     const work = hold ? await takeWorkOrder(id) : { order: await ctx.api.object('erp_work_order').findOne({ where: { id } }), materials: await materialsOf(id), operations: await operationsOf(id) };
@@ -122,7 +126,7 @@ const outsideReports = async ({ checked, named, date }, hold) => {
     const items = await byId('erp_item', [work.order.product, ...work.materials.map(({ item }) => item)], ['decimals']);
     works.set(id, { ...work, decimals: new Map([...items].map(([item, { decimals }]) => [item, Number(decimals)])) });
   }
-  const list = wanted.map((one) => {
+  const list = inOrder.map((one) => {
     const { line, base_quantity } = one;
     const work = works.get(seen.get(of(one)).work_order);
     const { order, operations, materials, decimals } = work;

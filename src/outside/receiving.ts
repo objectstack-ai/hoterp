@@ -19,10 +19,12 @@ const comesAsPieces = (line) => false;
  * For Post and Reverse of a receipt, on its lines and the order lines they name:
  *
  * - `mayBeZero(line, order_line)`: whether a line without a quantity is one all the same, because its pieces were scrapped or it brings what is owed.
+ * - `onlyTakesOwed(line, order_line)`: whether the line brings no pieces and only takes what is owed, so that its purchase order may be closed.
  * - `countsAsDelivered(line, order_line, quantity)`: what the line adds to *delivered*, a whole number: with *scrapped pieces are paid* those too.
  */
 export const RECEIVED_PIECES = `
 const mayBeZero = (line, order_line) => false;
+const onlyTakesOwed = (line, order_line) => false;
 const countsAsDelivered = (line, order_line, quantity) => quantity;
 `;
 
@@ -32,7 +34,7 @@ export const RECEIVED_REFUSALS = [] satisfies RefusalCode[];
  * For Post of a receipt, once its orders are taken. `now` has `document`, `checked` lines, `named` order lines, their `orders`, the date and `today`.
  *
  * - `outsideReports(now, hold)`: holds the work orders and works out the reports that this receipt makes. Answers `rows` and `locks` for the posting routine, behind
- *   the goods of the receipt. An operation that two lines report is counted on for the second, as is one whose pieces the next line needs.
+ *   the goods of the receipt. The lines of one work order go by operation number, and each counts what those before it bring and take.
  * - `writeReports(reports, balances, taken)`: in `check` of the posting routine, after the order lines: the reports, the numbers of the work orders, *on order*.
  * - `stampReports(reports, posted_at)`: gives them the time of the receipt.
  */
