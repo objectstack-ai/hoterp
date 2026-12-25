@@ -99,6 +99,34 @@ describe('A draft bill', () => {
     expect(await office.call('accounts', 'PATCH', `/data/erp_sales_bill_line/${bill.lines[0]}`, { sales_bill: other.id })).toMatchObject({ ok: false, status: 409 });
   });
 
+  it('keeps its company amounts once it is posted, also when a rate is corrected and they are worked out again', async () => {
+    await office.exchange('EUR', 0.8, day(-10));
+    const euros = { currency: 'EUR', bill_date: day(-5), lines: [{ price: 100 }] };
+    const [draft, posted] = [await office.draftSalesBill(euros), await office.draftSalesBill(euros)];
+    await office.write('erp_sales_bill', { id: posted.id, status: 'posted' });
+    await office.exchange('EUR', 0.5, day(-6));
+    // As `os migrate recompute-home-amounts` writes it. test/trials/money/other.test.ts runs the command itself.
+    for (const { id, lines } of [draft, posted]) {
+      await office.write('erp_sales_bill', { id, company_amount: 1 });
+      await office.write('erp_sales_bill_line', { id: lines[0], company_amount: 1 });
+    }
+    const said = async (id: string) => [(await office.amounts('erp_sales_bill', id)).company_amount, Number((await office.rows('erp_sales_bill_line', { sales_bill: id }))[0].company_amount)];
+    expect(await said(posted.id)).toEqual([125, 125]);
+    expect(await said(draft.id)).toEqual([200, 200]);
+  });
+
+  it('is converted for its reversal by the rate date of the original, not by that of the day', async () => {
+    await office.exchange('EUR', 0.8, day(-10));
+    await office.exchange('EUR', 0.4, day(-2));
+    const { id } = await office.draftSalesBill({ currency: 'EUR', bill_date: day(-5), lines: [{ price: 100 }] });
+    const [{ rate_date }] = await office.rows('erp_sales_bill', { id });
+    // As Reverse will write it.
+    const [reversal] = await office.stack.seed('erp_sales_bill', [{
+      status: 'reversal', kind: 'bill', customer: office.idOf('NORTH'), currency: 'EUR', bill_date: day(), rate_date, net: -100, tax: 0, total: -100, reverses: id,
+    }]);
+    expect(await office.amounts('erp_sales_bill', String(reversal.id))).toMatchObject({ total: -100, company_amount: -125 });
+  });
+
   it('may have a charge below zero, but no goods', async () => {
     const { id } = await office.draftSalesBill({ lines: [{ price: 100 }, { price: 30, quantity: -1, description: 'Deduction' }] });
     expect(await office.amounts('erp_sales_bill', id)).toMatchObject({ net: 70, total: 70 });

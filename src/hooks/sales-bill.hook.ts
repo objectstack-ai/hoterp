@@ -10,7 +10,7 @@ import { refusals } from '../posting/refusals.js';
 export const BILL_WRITTEN_BY_HAND = P`previous == null || (record.net == previous.net && record.tax == previous.tax && record.last_line_number == previous.last_line_number)`;
 /** Post writes the lines of a bill, and the hook of the bill its date to each of them. Neither needs the hook of the line. */
 export const BILL_LINE_WRITTEN_BY_HAND =
-  'previous == null ? record.line_number == null : (record.bill_date == previous.bill_date && record.base_units_per_unit == previous.base_units_per_unit && record.base_quantity == previous.base_quantity)';
+  'previous == null ? record.line_number == null : (record.rate_date == previous.rate_date && record.base_units_per_unit == previous.base_units_per_unit && record.base_quantity == previous.base_quantity)';
 
 /** Rule 8 for bills and credits to customers, and what is written as they are saved. ⛔ Cards write in the shared texts of src/money/ and not here. A new refusal is the one thing to add to this file. */
 export const KeepSalesBillWithDraft = defineHook({

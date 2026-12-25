@@ -14,6 +14,9 @@ type Bill = typeof SALES_BILL | typeof PURCHASE_BILL;
 type Payment = typeof CUSTOMER_PAYMENT | typeof SUPPLIER_PAYMENT;
 const partyOf = ({ object }: Bill | Payment) => (['erp_sales_bill', 'erp_customer_payment'].includes(object) ? 'customer' : 'supplier');
 
+/** The command `os migrate recompute-home-amounts` writes these two fields and nothing else, and the platform converts again whenever one of them is written. */
+const LEAVE_COMPANY_AMOUNT = `for (const field of ['company_amount', 'exchange_rate']) delete ctx.input[field];`;
+
 const isEmpty = `
       const isEmpty = (value) => value == null || (typeof value === 'string' && !value.trim());
       const byAnAction = !ctx.user || ctx.session?.isSystem;`;
@@ -38,15 +41,18 @@ const nextAndParty = (document: Bill | Payment) => `${isEmpty}
  *   date too (rule 60). A credit has none.
  * - **Billing address** of a sales bill, a text: filled when it is empty, and again when the customer changes and no new text comes with that.
  * - **Opening**: the amount that is entered is the total.
- * - The **bill date** goes to every line, because the platform converts an amount with a date on the same record.
+ * - The **bill date** is the date of the exchange rate, on the bill and on every line, because the platform converts an amount with a date on the same record.
+ * - The **company amounts** of a posted bill stay (rule 55) when the platform's command works them out again, after a rate was corrected.
  * - A change by a person takes the acceptance of a difference away (rule 71).
  */
 export const billAsSaved = (bill: Bill) => `${QUANTITIES}${DECIMALS_OF}${AMOUNTS}${nextAndParty(bill)}
+      if (ctx.event === 'beforeUpdate' && before.status !== 'draft') ${LEAVE_COMPANY_AMOUNT}
       if (next && next.status !== 'reversal') {
         const day = (date) => (date ? String(date).slice(0, 10) : null);
         const changed = (field) => !before || (next[field] ?? null) !== (before[field] ?? null);
         const write = (values) => Object.assign(next, Object.assign(ctx.input, values));
         const otherDate = !before || day(next.bill_date) !== day(before.bill_date);
+        if (otherDate) write({ rate_date: day(next.bill_date) });
         if (party && changed('${partyOf(bill)}') && (isEmpty(next.payment_terms) || (before && !changed('payment_terms')))) write({ payment_terms: party.payment_terms ?? null });
         if (next.kind === 'bill') {
           const entered = day(next.due_date) && (!before || day(next.due_date) !== day(before.due_date));
@@ -69,7 +75,7 @@ export const billAsSaved = (bill: Bill) => `${QUANTITIES}${DECIMALS_OF}${AMOUNTS
         if (before && otherDate) {
           const Line = ctx.api.object('${bill.object}_line');
           for (const { id: line } of await Line.find({ where: { ${bill.field}: id }, fields: ['id'], orderBy: [{ field: 'id', order: 'asc' }], limit: 5000 }))
-            await Line.update({ id: line, bill_date: day(next.bill_date) });
+            await Line.update({ id: line, rate_date: day(next.bill_date) });
         }
       }
 `;
@@ -78,10 +84,14 @@ export const billAsSaved = (bill: Bill) => `${QUANTITIES}${DECIMALS_OF}${AMOUNTS
  * For the hook of a bill's line, after `lineOfDraft`: puts the functions there. The texts of the cards, which fill in what comes from the goods or from the line that is credited, go between this
  * and `billLineAmounts`. They change `line` and `ctx.input` both. Leaves `bill`, which is held, and null where there is nothing to do: an action writes the amounts of the lines that it
  * changes by itself.
+ *
+ * ⚠ Every line that a person saves reads all lines of the bill: 500 imported at once take 40 seconds and more. An action that inserts lines numbers them, and then this hook does not run
+ * (`BILL_LINE_WRITTEN_BY_HAND`): it writes their amounts and `rate_date`, the rows of the tax and the totals by itself, with the functions of amounts.ts, and is done in a tenth of the time.
  */
 export const billLineAsSaved = (document: Bill) => `${QUANTITIES}${DECIMALS_OF}${AMOUNTS}
       const Bill = ctx.api.object('${document.object}');
       const bill = !ctx.previous || byPerson ? await Bill.findOne({ where: { id } }) : null;
+      if (ctx.event === 'beforeUpdate' && ctx.input.company_amount !== undefined && !byPerson && (await Bill.findOne({ where: { id } }))?.status !== 'draft') ${LEAVE_COMPANY_AMOUNT}
 `;
 
 /**
@@ -97,7 +107,7 @@ export const billLineAmounts = (document: Bill) => `
         const deleted = ctx.event === 'beforeDelete';
         if (!deleted) {
           const amount = amountOnBill(line, bill.currency);
-          ctx.input.bill_date = String(bill.bill_date).slice(0, 10);${document.object === 'erp_sales_bill' ? `
+          ctx.input.rate_date = String(bill.bill_date).slice(0, 10);${document.object === 'erp_sales_bill' ? `
           ctx.input.amount = line.amount = amount;` : `
           const differs = (field) => Number(line[field] ?? 0) !== Number(before?.[field] ?? 0);
           const entered = ctx.input.amount != null && (!before || differs('amount')) && Number(ctx.input.amount) !== amount;

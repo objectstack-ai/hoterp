@@ -30,8 +30,13 @@ export const amountIn = (currencyField: string, label: string, more: Record<stri
   ({ type: 'currency' as const, label, currencyConfig: { currencyMode: 'record' as const, currencyField }, ...more });
 export const currencyOf = (inlineHelpText?: string) => ({ type: 'text' as const, label: 'Currency', valueDomain: 'iso_4217_currency' as const, inlineHelpText });
 
-/** Rule 55: the platform works out the company amount with the rate of the document's date, each time an amount, the currency or the date changes. A posted document does not. */
-const homeAmount = { field: 'company_amount', rateDate: 'bill_date', rateField: 'exchange_rate' };
+/**
+ * Rule 55: the platform works out the company amount with the rate that was in force on `rate_date`, each time an amount, the currency or that date is written, also with the value it has. ⛔ So nobody
+ * writes one of them to a posted document. No other value can be stored in it: that is why a reversal, whose company amounts are those of its original (rule 59), has the rate date of its original.
+ */
+const homeAmount = { field: 'company_amount', rateDate: 'rate_date', rateField: 'exchange_rate' };
+/** Not the bill date, because of the reversal. The hook of the bill writes it to the bill and its lines; an action that writes a reversal does so itself. */
+const rateDate = { type: 'date' as const, label: 'Date of the Exchange Rate', readonly: true, hidden: true };
 const companyAmount = (inlineHelpText: string) => ({
   company_amount: { type: 'currency' as const, label: 'Company Amount', readonly: true, inlineHelpText },
   exchange_rate: {
@@ -74,6 +79,7 @@ export const billFields = (side: Side) => {
     },
     due_date: { type: 'date' as const, label: 'Due Date', inlineHelpText: 'Worked out from the bill date and the payment terms. It can be changed.' },
     currency: currencyOf(`Leave empty for the ${party}'s currency. It cannot change once the bill has lines.`),
+    rate_date: rateDate,
     use_deposits: {
       type: 'boolean' as const, label: 'Use Deposits', defaultValue: true, visibleWhen: isKind('bill'), inlineHelpText: 'Posting takes what was paid in advance for the orders on this bill.',
     },
@@ -178,8 +184,8 @@ export const billLineFields = (side: Side, more: { width: number; name: string }
       currencyConfig: { currencyMode: 'record' as const, currencyField: `${document}.currency`, homeAmount },
     },
     tax_rate: { ...lookup('Tax Rate', 'erp_tax_rate'), relatedList: false as const, descriptionField: 'percentage', lookupFilters: ACTIVE },
-    // The bill's own, once more: the platform converts with a date on the same record. The hooks of the bill and of the line write it.
-    bill_date: { type: 'date' as const, label: 'Bill Date', readonly: true, hidden: true },
+    // The bill's, once more: the platform converts with a date on the same record.
+    rate_date: rateDate,
     ...companyAmount("The amount in the company's own currency, at the exchange rate of the bill."),
   };
 };

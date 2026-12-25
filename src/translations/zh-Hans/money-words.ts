@@ -34,6 +34,7 @@ export const billFields = (side: Side) => ({
   payment_terms: { label: '付款条件', help: `留空时使用${PARTY[side]}的付款条件。` },
   due_date: { label: '到期日', help: '按账单日期和付款条件算出，可以修改。' },
   currency: { label: '币种', help: `留空时使用${PARTY[side]}的币种。账单有明细行后不能再修改。` },
+  rate_date: { label: '汇率日期' },
   use_deposits: { label: '使用定金', help: '过账时，自动用掉为这张账单上的订单预先支付的款项。' },
   note: { label: '备注' },
   opening_amount: { label: '期初金额', help: side === 'sales' ? '客户欠我们时大于零，我们欠客户时小于零。' : '我们欠供应商时大于零，供应商欠我们时小于零。' },
@@ -69,7 +70,7 @@ export const billLineFields = (side: Side) => ({
   discount: { label: '折扣' },
   amount: { label: '金额', help: side === 'sales' ? '不含税。' : '不含税。可以改动几分钱，与纸质单据保持一致。' },
   tax_rate: { label: '税率' },
-  bill_date: { label: '账单日期' },
+  rate_date: { label: '汇率日期' },
   company_amount: { label: '本币金额', help: '按账单的汇率，把金额折算成公司本币。' },
   exchange_rate: EXCHANGE_RATE,
 }) satisfies Fields;
