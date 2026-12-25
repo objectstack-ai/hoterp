@@ -69,6 +69,7 @@ export const MONEY_REFUSALS = {
       opening_lines: { message: '“期初”单据没有明细行，请删除明细行。' },
       settled_goods: { message: '第 {{line}} 行：“外部已结”只能包含货物，请删除这一行。' },
       settled_note: { message: '请在备注中写明在哪里开过账单，或为什么赠送。' },
+      reference_missing: { message: '请在参考号中填写它原来的单号。如果是全部欠款的一个总数，请写一个词，例如 BALANCE。' },
       number_missing: { message: '请填写供应商单据上的号码。' },
       number_taken: { message: '{{party}} 的 {{number}} 已经录入在 {{other}} 上。' },
       paper_missing: { message: '请填写纸质单据上的合计。' },
@@ -98,6 +99,9 @@ export const MONEY_REFUSALS = {
   },
   EXCHANGE_RATE_MISSING: {
     message: '{{currency}} 在 {{date}} 没有汇率，请找财务主管录入。',
+  },
+  COMPANY_CURRENCY_MISSING: {
+    message: '还没有选定公司的币种。请管理员在“系统设置”的“公司设置 › 语言与区域”中选定，选定后不能再修改。',
   },
   AMOUNT_DECIMALS: {
     message: '{{amount}} 的小数位太多，{{currency}} 最多 {{decimals}} 位小数。',

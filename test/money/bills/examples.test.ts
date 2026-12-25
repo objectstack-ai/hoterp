@@ -121,8 +121,7 @@ describe('Bills to customers', () => {
     expect(await euros(day(-1))).toBe(125);
     expect(await euros(day())).toBe(111.11);
     const answer = await office.call('accounts', 'POST', '/data/erp_sales_bill', { customer: office.idOf('NORTH'), currency: 'EUR', bill_date: day(-11) });
-    expect(answer).toMatchObject({ ok: false, code: 'ERR_EXCHANGE_RATE_MISSING' });
-    expect(answer.message).toContain('EUR');
+    expect(answer).toMatchObject({ ok: false, message: `There is no exchange rate for EUR on ${day(-11)}. Ask the accounts manager to enter one.` });
   });
 
   it('EX-03-11 due dates', async () => {

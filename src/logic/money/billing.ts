@@ -5,7 +5,7 @@ import { rowsOf, type Ctx, type Row } from '../context.js';
 import { decimalsOf } from '../currencies.js';
 import { dayOf, dayText } from '../days.js';
 import { PURCHASE_ORDER, SALES_ORDER } from '../drafts.js';
-import { companyCurrency, organizationOf } from '../exchange-rates.js';
+import { needCompanyCurrency } from '../exchange-rates.js';
 import { findPrices } from '../orders/pricing.js';
 import { baseQuantity, fromWhole, whole } from '../quantities.js';
 import { byId, compare, inChunks, rowsById } from '../records.js';
@@ -119,6 +119,7 @@ export const proposeBills = async (
   ctx: Ctx, side: Side, { orderLines = [], movementLines = [] }: { orderLines?: string[]; movementLines?: string[] }, { kind = 'bill', note = null }: { kind?: 'bill' | 'settled_outside'; note?: string | null } = {},
 ): Promise<Proposed> => {
   const { object, field: bill_field, party: whose, order: order_object, order_field, reason, by_terms } = SIDES[side];
+  const ofCompany = await needCompanyCurrency(ctx);
   const ofOrders = [...(await rowsById(ctx, `${order_object}_line`, orderLines)).values()].map((line) => lastConfirmed(line));
   const orders = await rowsById(ctx, order_object, ofOrders.map((line) => line[order_field]));
   const ofMovements: Row[] = [...(await byId(ctx, 'erp_stock_movement_line', movementLines)).values()];
@@ -127,13 +128,6 @@ export const proposeBills = async (
   const items = await byId(ctx, 'erp_item', [...ofOrders, ...ofMovements].map((line) => line.item));
   const units = await unitsOf(ctx, [...items.keys()]);
   const held = new Map([...(await onDrafts(ctx, side, 'order_line', orderLines)), ...(await onDrafts(ctx, side, 'movement_line', movementLines))]);
-  let currencyOfCompany: string | null | undefined;
-  const currencyOf = async (party: Row): Promise<string> => {
-    if (party.currency) return party.currency;
-    currencyOfCompany ??= await companyCurrency(ctx, organizationOf(ctx as Parameters<typeof organizationOf>[0]));
-    if (!currencyOfCompany) throw { code: 'CURRENCY_MISSING', params: { party: party.code } };
-    return currencyOfCompany;
-  };
 
   const lines: GoodsLine[] = [];
   const add = (line: GoodsLine['line'], from: Row, field: GoodsLine['field'], toBill: number, wrong: (hasGoods: boolean) => Why | undefined) => {
@@ -158,7 +152,7 @@ export const proposeBills = async (
   for (const goes of lines.filter(({ why }) => !why)) {
     const party = parties.get(goes.from[whose])!;
     const ofOrder = goes.field === 'order_line';
-    const currency: string = ofOrder ? goes.from.currency : await currencyOf(party);
+    const currency: string = ofOrder ? goes.from.currency : party.currency || ofCompany;
     const payment_terms: string | null = (ofOrder && goes.from.payment_terms) || party.payment_terms || null;
     const key = JSON.stringify([party.id, currency, ...(by_terms ? [payment_terms] : [])]);
     if (!groups.has(key)) groups.set(key, { party, currency, payment_terms, goes: [] });
