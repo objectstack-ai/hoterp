@@ -42,8 +42,9 @@ Open the work order and press **Check Materials**. Look behind **⋯** when you 
 | Column | Meaning |
 |---|---|
 | **Still Needed** | What the order still takes, with waste. For an order that was never released: what it would take. |
-| **There for It** | As much of that as is free in the **Warehouse** beside it. What has expired is not there, and what is reserved for customers is not free. |
+| **There for It** | As much of that as is free in the **Warehouse** beside it. What has expired or is [blocked](./erp_quality_blocked_batches.md) is not there, and what is reserved for customers is not free. |
 | **Short** | The rest. Buy it, make it, or bring it from another warehouse. |
+| **Waiting**, **Held** | What of the material is in that warehouse and is not there for the order yet: it waits for inspection, or is not OK. See to that before you buy more. |
 
 ⚠ **Nothing is held for the order.** Two orders can both be told that the same 40 legs are there. Whoever issues or reports first gets them. To see all orders
 together, use **Short Materials**.
@@ -53,7 +54,7 @@ together, use **Short Materials**.
 Press **Short Materials** in the menu under **Production**. It adds up what all released orders still need of an item in a warehouse, and lists it where there is not
 enough. **Work Orders** names the orders that need it, the one due first at the top, and at most five. When nothing is listed, there is enough for all of them.
 
-Suppose three orders need 40, 80 and 4 legs, and 60 of the 100 legs in the warehouse are reserved for a customer. Then 124 are needed, 40 are there, and 84 are short.
+Suppose three orders need 40, 80 and 4 legs, and 60 of the 100 legs in the warehouse are reserved for a customer. Then 124 are needed, 40 are there, and 84 are short. **Waiting** and **Held** stand beside it here too.
 
 **On a phone,** hold it sideways to see all columns.
 
@@ -67,11 +68,14 @@ period in which the orders were finished. **Export** saves the list for a spread
 A material that always takes more than planned has the wrong quantity or waste on its bill of materials: see [Bills of Materials](./erp_making_bills.md). When pieces were
 scrapped and made again, they have used more as well.
 
+For an operation that is not marked **Reported**, **Reported Minutes** is always 0, because nobody can enter any there. Enter its minutes with those of the next operation that is
+reported, and look at the two together.
+
 A reopened order is not finished, so it leaves both lists until it is finished again.
 
 ## On Paper
 
-Open the work order. Both are behind **⋯**.
+Open the work order. Look behind **⋯** for the one that you do not see.
 
 - **Print Job Sheet** goes with the work: the product, the quantity, each operation with its instructions, and the materials.
 - **Print Picking List** is for whoever fetches the materials.

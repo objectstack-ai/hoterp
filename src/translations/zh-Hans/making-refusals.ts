@@ -128,7 +128,7 @@ export const MAKING_REFUSALS = {
     reasons: {
       reported: { message: '{{document}} 的工序 {{operation}} 已有报工，必须保持报工。' },
       last: { message: '{{document}} 已有报工，它的最后一道工序 {{operation}} 不能删除，也不能修改序号。' },
-      behind: { message: '{{document}} 已有报工，最后一道工序 {{operation}} 之后不能再加工序。' },
+      behind: { message: '{{document}} 已有报工，最后一道工序 {{operation}} 之后不能再添加工序。' },
     },
   },
 
@@ -165,7 +165,7 @@ export const MAKING_REFUSALS = {
       drafts: { message: '现有的库存已全部列在这些草稿中：{{drafts}}。' },
       waiting: { message: '以下用料待检：{{items}}（{{inspections}}）。' },
       held: { message: '以下用料已扣留：{{items}}（{{holds}}）。' },
-      blocked: { message: '用料的以下批次已冻结：{{batches}}。' },
+      blocked: { message: '以下用料的批次已冻结：{{items}}（{{batches}}）。' },
     },
   },
   NOTHING_TO_BRING_BACK: {

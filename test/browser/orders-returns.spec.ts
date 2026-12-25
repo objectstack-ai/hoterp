@@ -1,6 +1,7 @@
 import { devices, expect, test, type Page } from '@playwright/test';
 import { runReturns } from '../orders/returns/acts';
 import { linesIn } from './line-grid';
+import { press } from './press';
 import { openAs } from './sign-in';
 
 let room: Awaited<ReturnType<typeof runReturns>>;
@@ -17,13 +18,6 @@ for (const [screen, use] of [['a desktop', {}], ['a phone', phoneOf('iPhone 13')
   test.describe(`on ${screen}`, () => {
     test.use(use);
     const shot = async (page: Page, name: string) => { if (SHOTS) { await page.waitForTimeout(1200); await page.screenshot({ path: `${SHOTS}/${screen.slice(2)}-${name}.png` }); } };
-    /** What does not fit on the page of a phone is in its menu. */
-    const press = async (page: Page, name: string) => {
-      const button = page.getByRole('button', { name, exact: true }).filter({ hasText: name });
-      const shown = await button.waitFor({ timeout: 3_000 }).then(() => true, () => false);
-      if (!shown) await page.getByRole('button', { name: /more|actions/i }).first().click();
-      await button.or(page.getByRole('menuitem', { name, exact: true })).click();
-    };
     const asked = (page: Page) => page.getByRole('alertdialog').or(page.getByRole('dialog'));
 
     test('a clerk takes back a part of a delivery, with a replacement', async ({ page }) => {

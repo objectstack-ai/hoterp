@@ -35,7 +35,7 @@ export const openReserving = async () => {
   const acts = reserving(room);
   return {
     ...room, ...acts, counted,
-    shareOut: () => shareOut(room.stack.kernel),
+    shareOut: (small?: boolean) => shareOut(room.stack.kernel, small),
     /** The list, as somebody reads it. */
     beyond: async (item?: string) => (await acts.pressBeyond(item)).data?.beyond,
   };

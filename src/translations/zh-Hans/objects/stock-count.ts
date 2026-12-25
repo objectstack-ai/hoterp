@@ -27,7 +27,12 @@ export const erp_stock_count: ObjectTranslationData = {
       label: '计算差异',
       description: '在每个已盘点的行上显示系统数量和差异。不会过账。',
       successMessage: '差异已算好，尚未过账。',
-      outcomeMessages: { count_again: '差异已算好，但以下物料要重新盘点后才能过账：{{ result.count_again }}。' },
+      outcomeMessages: {
+        count_again: '差异已算好，但以下物料要重新盘点后才能过账：{{ result.count_again }}。',
+        below_held: '差异已算好，但现在还不能过账，因为盘点后的数量少于待检和已扣留的数量：{{ result.below_held }}。请先完成这些检验，把缺少的货物判定为不合格，并在扣留单上报废，然后重新盘点。',
+        count_again_and_below_held:
+          '差异已算好，但以下物料要重新盘点后才能过账：{{ result.count_again }}。另外，盘点后的数量少于待检和已扣留的数量：{{ result.below_held }}。请先完成这些检验，把缺少的货物判定为不合格，并在扣留单上报废，然后重新盘点。',
+      },
       refusals: refusalsOf(WorkOutDifferences),
     },
     erp_load_stock: {

@@ -24,6 +24,7 @@ export { MaintenancePlanPart } from './maintenance-plan-part.object.js';
 export { MaintenancePlanStep } from './maintenance-plan-step.object.js';
 export { MaterialIssue } from './material-issue.object.js';
 export { MaterialIssueLine } from './material-issue-line.object.js';
+export { MeterReading } from './meter-reading.object.js';
 export { ProductionReport } from './production-report.object.js';
 export { ProductionReportCost } from './production-report-cost.object.js';
 export { PurchaseOrder } from './purchase-order.object.js';

@@ -501,8 +501,8 @@ Details and conditions are in [`trials.md`](trials.md).
 - Posting a return does not write the document it returns; both sides wait on the order.
 - **The job of rule 43** takes one waiting line at a time, each in a transaction of its own: the order on condition that it is
   still confirmed, the lock row, a fresh read, then the line. Items with nothing free are passed over by a plain read. A run
-  goes on while a waiting line can be served and stops after eight minutes, since a job may take ten; the next one starts from
-  the top.
+  holds the first 5,000 lines of the queue at a time, however many wait, and goes on while a waiting line can be served. It stops
+  after eight minutes, since a job may take ten; the next one starts from the top of what still waits.
 - Two people who press Deliver or Receive at the same moment get two drafts with the same quantities. That is accepted: posting
   stops the second (rule 35). Nothing would stop a second order or request, so there the second press waits and finds the first
   draft.

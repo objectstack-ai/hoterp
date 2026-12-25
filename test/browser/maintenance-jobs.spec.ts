@@ -1,6 +1,7 @@
 import { devices, expect, test, type Page } from '@playwright/test';
 import { runWorkshop } from '../equipment/workshop';
 import { openForm } from './line-grid';
+import { messageGone, press } from './press';
 import { openAs } from './sign-in';
 
 let room: Awaited<ReturnType<typeof runWorkshop>>;
@@ -55,6 +56,7 @@ for (const [screen, use, isMobile, machine] of [['a desktop', {}, false, 'VAN'],
       await button(page, 'Finish').click();
       await finish.getByRole('button', { name: 'Finish' }).click();
       await expect(finish.getByText('Enter a result for 1. Grease the mast, 2. Check the chain.')).toBeVisible();
+      await messageGone(page);
       await finish.getByRole('button', { name: 'Cancel' }).click();
 
       const form = await openForm(page, { isMobile });
@@ -78,28 +80,24 @@ for (const [screen, use, isMobile, machine] of [['a desktop', {}, false, 'VAN'],
     test('a manager cancels a job, reopens it and enters what it cost', async ({ page }) => {
       const { id, job_number } = await room.job({ machine });
       await openJob(page, 'maintenanceManager', id);
-      const press = async (name: string) => {
-        // The buttons that there is no room for are in the menu with the three dots. An entry of the menu at the side has one too.
-        if (!(await button(page, name).isVisible())) {
-          await (isMobile ? page : page.getByRole('main')).getByRole('button', { name: 'More actions' }).first().click();
-          await page.getByRole('menuitem', { name, exact: true }).click();
-        } else await button(page, name).click();
+      const ask = async (name: string) => {
+        await press(page, name);
         return dialog(page, name);
       };
       await expect(button(page, 'Finish')).toBeVisible();
-      const cancel = await press('Cancel Job');
+      const cancel = await ask('Cancel Job');
       await cancel.getByRole('textbox', { name: 'Why' }).fill('It was the wrong machine');
       await cancel.getByRole('button', { name: 'Cancel Job' }).click();
       await expect(page.getByText(`${job_number} is cancelled.`)).toBeVisible();
       await page.keyboard.press('Escape'); // the menu stays open behind the dialog
 
       await expect(button(page, 'Reopen')).toBeVisible();
-      await (await press('Reopen')).getByRole('button', { name: 'Reopen' }).click();
+      await (await ask('Reopen')).getByRole('button', { name: 'Reopen' }).click();
       await expect(page.getByText(`${job_number} can be changed again.`)).toBeVisible();
       expect(await jobOf(id)).toMatchObject({ status: 'open', cancellation_reason: null });
 
       await expect(button(page, 'Finish')).toBeVisible();
-      const cost = await press('Enter Cost');
+      const cost = await ask('Enter Cost');
       await cost.locator('input').fill('120.50');
       await cost.getByRole('button', { name: 'Save' }).click();
       await expect(page.getByText(`The cost of ${job_number} is saved.`)).toBeVisible();
