@@ -460,8 +460,8 @@ changes above.
 | A picture in the grid of lines: once it is sent, the grid puts every line back as it was when the picture was chosen, and a save while it is being sent loses it ([#45351](https://github.com/objectstack-ai/objectstack/issues/45351), [#45230](https://github.com/objectstack-ai/objectstack/issues/45230)) | the table of rows has no picture; it is taken on the page of a row |
 | A size for the pictures that `record:details` prints: they come out 9 mm wide | card 6 waits for it, or says how the complaint prints them large |
 
-**Tried in the skeleton PR,** with the answers in [`trials.md`](trials.md): the rows of an inspection with pictures on a phone; the *HELD*
-label; a receipt of 500 inspected lines for orders, with stage 2's lock rows, and its reversal; *usable here* in a filter and a sort, with its unit; a
+**Tried in the skeleton PR** ([#253](https://github.com/objectstack-ai/hoterp/pull/253)), which brings its answers into
+[`trials.md`](trials.md): the rows of an inspection with pictures on a phone; the *HELD* label; a receipt of 500 inspected lines for orders, with stage 2's lock rows, and its reversal; *usable here* in a filter and a sort, with its unit; a
 permission set that may write three fields of an item and no other; the fields that only the system writes, sent by an import; Split beside
 the reversal of the receipt, 20 rounds; Accept by two people with overlapping ticks, and of 100; Block Batch beside a report that dates the
 batch, 20 rounds; Finish that reserves for a sales order against Confirm of another order; a report of the last operation reversed while its
