@@ -44,7 +44,7 @@ export function createModel({ currency = 'USD', costs: withCosts = false, billin
   const requests = createRequests(stock.inside, trade.inside);
   const making = createMaking(stock.inside, workOrderReservations);
   const missing = createMissing(stock.inside, trade.inside, requests.inside, making.inside);
-  const data = createMoneyData(stock.inside, currency);
+  const data = createMoneyData(stock.inside, trade.inside, currency);
   const owed = createOwed(stock.inside, trade.inside, data.inside, undo, currency);
   const bills = createBills(stock.inside, trade.inside, data.inside, owed.inside, undo, currency);
   const exports = createExports(stock.inside, data.inside, owed.inside, bills.inside, undo);
