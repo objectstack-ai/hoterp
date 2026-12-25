@@ -87,7 +87,20 @@ export const orderedItem = () => ({
   // Whether the line was saved with another unit since the last Confirm. The next one then takes what its unit holds at that moment, also when it is
   // again the unit the line had, and sets this back (rule 26).
   unit_changed: { type: 'boolean' as const, label: 'Unit Changed', readonly: true, hidden: true, defaultValue: false },
+  // For who picks the line somewhere else. Confirm writes both, and Reopen the second: what is open stays on the line then, although nothing can be delivered or received.
+  search_text: { type: 'text' as const, label: 'Search Text', maxLength: 300, readonly: true, hidden: true },
+  reopened: { type: 'boolean' as const, label: 'Reopened', readonly: true, hidden: true, defaultValue: false },
 });
+
+/**
+ * Which order lines a picker offers: those with something open whose order is confirmed. `searchableFields` and `highlightFields` of the order lines say what it finds them by
+ * and what it shows beside the number: whose they are, and the item. ⛔ So the lookup names no `descriptionField`, which would take the place of both. What is saved is still
+ * checked by itself, when it is posted or confirmed.
+ */
+export const orderLinesToPick = [
+  { field: 'open_quantity', operator: 'gt' as const, value: 0 },
+  { field: 'reopened', operator: 'eq' as const, value: false, orEmpty: true },
+];
 
 /**
  * Whose order the line is on, for the lists *To Deliver*, *To Receive* and *Reserved*: a list reaches no further than one record. Confirm writes it on every
@@ -215,8 +228,13 @@ export const forBodies = {
   today: { type: 'formula' as const, label: 'Today', returnType: 'date' as const, expression: F`today()`, hidden: true },
 };
 
-/** The lines of receipts and deliveries. `order_line` names the object of the order lines, `own` that of these lines. */
-export const movedLine = (orderLine: string, own: string) => ({
+/**
+ * The lines of receipts and deliveries. `order_line` names the object of the order lines, `own` that of these lines, and `party` the customer or the supplier: as a field of
+ * the order line, and where it is on the document.
+ *
+ * PLATFORM-CANDIDATE: in the line grid of a document the picker leaves the party out and offers the lines of everybody, objectstack-ai/objectstack#45389.
+ */
+export const movedLine = (orderLine: string, own: string, party: { field: 'customer' | 'supplier'; from: string }) => ({
   line_number: { type: 'number' as const, label: 'Line', scale: 0, readonly: true },
   // The line hook looks the barcode up among the open order lines, and empties this field. Its name is
   // not that of the item's own barcode, which the grid would copy into the line.
@@ -232,8 +250,7 @@ export const movedLine = (orderLine: string, own: string) => ({
     reference: orderLine,
     requiredWhen: P`isBlank(record.scanned_barcode)`,
     deleteBehavior: 'restrict' as const,
-    descriptionField: 'description',
-    lookupFilters: [{ field: 'open_quantity', operator: 'gt' as const, value: 0 }],
+    lookupFilters: [...orderLinesToPick, { field: party.field, operator: 'eq' as const, value: { $record: party.from } }],
     lookupAutofill: [{ target: 'unit', source: 'unit', overwrite: true }],
   },
   // From the order line. The line hook writes it.

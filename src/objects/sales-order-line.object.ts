@@ -11,7 +11,9 @@ export const SalesOrderLine = ObjectSchema.create({
   sharingModel: 'controlled_by_parent',
   ownership: 'none',
   nameField: 'name',
-  highlightFields: ['item', 'open_quantity', 'reserved_quantity', 'customer', 'promised_on', 'warehouse'],
+  // A picker shows the first two of a line.
+  highlightFields: ['customer', 'item', 'open_quantity', 'reserved_quantity', 'promised_on', 'warehouse'],
+  searchableFields: ['search_text'],
   relatedLists: [{ list: 'erp_purchase_request_line', label: 'Requested for It' }, { list: 'erp_purchase_order_line', label: 'Bought for It' }, '*'],
   fieldGroups: orderLineGroups('sales_order', 'customer', ['wanted_on', 'promised_on'], ['reserved_quantity']),
   fields: {

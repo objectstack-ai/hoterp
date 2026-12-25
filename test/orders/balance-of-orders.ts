@@ -32,6 +32,7 @@ export const ordersOutOfBalance = async (rows: Rows) => {
     for (const line of await rows(`${order}_line`)) {
       const { id, status, order_number, first_confirmed_at, [party]: whose } = orders.get(line[order.slice(4)])!;
       const live = status === 'confirmed' || (status === 'draft' && first_confirmed_at != null);
+      const wasConfirmed = line.confirmed && first_confirmed_at != null;
       const naming = inForce.filter(({ order_line }) => order_line === line.id);
       const sum = (of: typeof naming) => of.reduce((total, { base_quantity }) => total + whole(base_quantity), 0);
       const returns = naming.filter((moved) => documents.get(moved[name])!.kind !== kind);
@@ -53,6 +54,8 @@ export const ordersOutOfBalance = async (rows: Rows) => {
         [`more was delivered than ordered allows`, delivered - to_replace <= most],
         [`returned is not between what is to be replaced and what was delivered`, to_replace >= 0 && to_replace <= returned && returned <= delivered],
         [`it is a line of ${line[party]}, and the order of ${whose}`, status !== 'confirmed' || line[party] === whose],
+        [`it is found by ${line.search_text}`, !wasConfirmed || (String(line.search_text).startsWith(`${order_number} `) && String(line.search_text).length > order_number.length + 2)],
+        [`its order is ${status}, and it says ${line.reopened ? '' : 'not '}reopened`, !wasConfirmed || !['confirmed', 'draft'].includes(status) || Boolean(line.reopened) === (status === 'draft')],
         [`a document in force names it, and the order is ${status}`, !naming.length || live || status === 'closed'],
       ];
       wrong.push(...checks.filter(([, holds]) => !holds).map(([what]) => `${order_number} line ${line.line_number}: ${what}`));

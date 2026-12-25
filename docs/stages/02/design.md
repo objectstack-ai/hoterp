@@ -73,7 +73,9 @@ since stage 1: a stock movement with the reason purchase or sale.
 Every line of these documents also stores its item's base unit, for the quantities kept in it: the platform shows the name of a
 stored unit, but only the code of one that a formula returns. An order line also stores its order's customer or supplier,
 because a list reaches the order and not whose it is. Confirm writes it with *ordered*; a line never confirmed has none and
-nothing open, and afterwards rule 31 keeps it right. A line of a stock item that is saved without a warehouse gets the order's,
+nothing open, and afterwards rule 31 keeps it right. It stores two things more for whoever chooses a line on a delivery, a receipt or a
+purchase order, because a search and a filter read only what the record itself stores: a text of the number of the order and the code and name
+of the item, which Confirm writes, and whether the order was reopened, which Reopen writes and Confirm takes back. A line of a stock item that is saved without a warehouse gets the order's,
 if it has one. *Posted at* on a receipt or delivery is for stage 3, which bills what was posted first: a line of a service has
 no ledger row to tell it. It is the posting time of step 5 in the *Order of writes* of stage 1. Lines are numbered as in stage
 1: by the system, in the order they are saved, and a number is never used again. The actions here that write lines number them

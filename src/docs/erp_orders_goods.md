@@ -21,9 +21,22 @@ open **Deliveries** or **Purchase Receipts** and press **New**, on a phone the r
 
 1. Choose the **Customer** or **Supplier** and the **Warehouse**. The date is today unless you enter an earlier day.
 2. Press **Add line** and choose the **Order Line**. The item comes from there. Lines of several orders can go on one document, as long as they are
-   orders of the same customer or supplier.
+   orders of the same customer or supplier. See [Finding the Order Line](#finding-the-order-line).
 3. Enter the **Quantity**. The **Unit** is the item's base unit unless you choose another one of its units. It need not be the unit of the order.
 4. Press **Create**.
+
+### Finding the Order Line
+
+Type a part of the number of the order, or of the code or the name of the item. The list shows the order and the line, then the customer or supplier, and the
+item. It has the lines of confirmed orders that something is still open on.
+
+- **The list shows other customers or suppliers too.** Look at the name after the number. Lines of another one cannot be posted on this document.
+- **A line is missing.** Its order may have been reopened: it has to be confirmed again first. Or everything has been delivered or received.
+- **A line cannot be posted because its order is not confirmed.** The order was reopened before HotERP was updated to the version that leaves such lines out.
+  Once it is confirmed again, the list is right.
+- **An item got another code or name.** Its lines are still found by the old one, until their order is reopened and confirmed again.
+
+### Good to Know
 
 - **Address.** A delivery takes the address of the order on its first line. You can change it while the delivery is a draft.
 - **Another warehouse** than the one on the order is allowed. The goods then come from the warehouse of the delivery.
