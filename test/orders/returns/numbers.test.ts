@@ -10,6 +10,11 @@ let room: Awaited<ReturnType<typeof openOrderroom>>;
 beforeAll(async () => {
   room = await openOrderroom({ ...config, data: [staff, ...config.data!] } as typeof config);
   for (const object of ['erp_warehouse', 'erp_customer', 'erp_supplier', 'erp_equipment', 'erp_item']) for (const row of await room.rows(object)) room.know(row.code, row.id);
+  // Bills are converted into it, and it is chosen before the first one.
+  const chosen = await room.stack.raw('/api/settings/localization', {
+    method: 'PUT', headers: { authorization: `Bearer ${await room.stack.signIn()}`, 'content-type': 'application/json' }, body: JSON.stringify({ currency: 'USD' }),
+  });
+  expect(chosen.ok, await chosen.text()).toBe(true);
   BANK = (await room.stack.seed('erp_money_account', [{ name: 'Bank', kind: 'bank', currency: 'USD' }]))[0].id as string;
 });
 afterAll(() => room?.close());
@@ -18,6 +23,8 @@ afterAll(() => room?.close());
 const LIBRARY = 'demo-work-order-library';
 /** The demo company has no money accounts until card 9 of stage 3. */
 let BANK: string;
+/** What the demo company has none of until card 9 of stage 3. ⛔ That card empties this list. */
+const NONE_YET = ['erp_sales_bill', 'erp_purchase_bill', 'erp_customer_payment', 'erp_supplier_payment'];
 /** What each kind of document asks for, and who writes it. */
 const NEW = {
   erp_stock_movement: ['clerk', () => ({ movement_type: 'receipt', reason: 'purchase', movement_date: day(0), to_warehouse: room.idOf('WORKSHOP') })],
@@ -46,9 +53,10 @@ it('every kind of document is tried', () => {
 it.each(numbered)('the first new $object of the demo company gets the number after the last one', async ({ object, field }) => {
   const [by, values] = NEW[object as keyof typeof NEW];
   const there = (await room.rows(object)).map((row) => row[field] as string).sort();
+  if (NONE_YET.includes(object)) expect(there).toEqual([]);
   const answer = await room.call(by, 'POST', '/batch', { operations: [{ object, action: 'create', data: values() }], atomic: true });
   expect(answer).toMatchObject({ ok: true });
   const [added, ...others] = (await room.rows(object)).map((row) => row[field] as string).filter((number) => !there.includes(number));
   expect(others).toEqual([]);
-  expect(Number(added.replace(/\D/g, ''))).toBe(Number(there.at(-1)!.replace(/\D/g, '')) + 1);
+  expect(Number(added.replace(/\D/g, ''))).toBe((NONE_YET.includes(object) ? 0 : Number(there.at(-1)!.replace(/\D/g, ''))) + 1);
 });

@@ -1,7 +1,8 @@
 import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
 import { CREDIT_AT_CONFIRM } from '../money/credit-limit.js';
-import { taxAtConfirm } from '../money/tax-on-orders.js';
+import { BILLED_AT_CONFIRM } from '../money/supplier-bills.js';
+import { TAX_ON_ORDERS, taxAtConfirm } from '../money/tax-on-orders.js';
 import { ADDRESS_LINES } from '../posting/addresses.js';
 import { PURCHASE_ORDER, SALES_ORDER } from '../posting/drafts.js';
 import { ORDER_BUTTON_REFUSALS, orderButtonBody, type OrderSide } from '../posting/order-buttons.js';
@@ -35,7 +36,7 @@ const confirm = (side: OrderSide, capability: string, press: string) => {
       'LINE_WAREHOUSE_INACTIVE', 'LINE_WAREHOUSE_MISSING', 'SERVICE_HAS_WAREHOUSE', 'FOR_ANOTHER_ITEM', 'BEFORE_ORDER_DATE', 'LESS_THAN_DELIVERED',
       ...(sales ? (['PRICE_MISSING', 'CREDIT_NOT_ENOUGH', 'EXCHANGE_RATE_MISSING'] as const) : (['ORDER_LINE_GONE', 'ANOTHER_ITEM_REQUESTED', 'REQUEST_NOT_OPEN'] as const)),
     ),
-    body: orderButtonBody(side, `${ORDER_LINE_QUANTITY}${PRICING}${sales ? '' : SUPPLIER_CODES + ADDRESS_LINES + REFUSE_REQUEST}
+    body: orderButtonBody(side, `${ORDER_LINE_QUANTITY}${PRICING}${TAX_ON_ORDERS}${sales ? '' : SUPPLIER_CODES + ADDRESS_LINES + REFUSE_REQUEST}
 const CAPABILITY = '${capability}';
 const dayOnly = (date) => String(date).slice(0, 10);
 
@@ -99,7 +100,7 @@ const read = async (id${sales ? '' : ', requested'}) => {
     if (whole(ordered_quantity) < whole(line.ordered_quantity) && gone > mostFor(whole(ordered_quantity), item)) {
       const inWords = (count) => inDecimals(count, Number(item.decimals));
       throw { code: 'LESS_THAN_DELIVERED',${less ? ` reason: '${less}',` : ''} params: { ...params, quantity: inWords(whole(ordered_quantity)), delivered: inWords(gone) } };
-    }
+    }${sales ? '' : BILLED_AT_CONFIRM}
     const open_quantity = fromWhole(openOn({ ...line, ordered_quantity }, { status: 'confirmed' }));
     const next = { ${party}: order.${party}, base_units_per_unit, base_quantity, ordered_quantity, open_quantity, confirmed: true, unit_changed: false };
     Object.assign(next, toBillOn({ ...line, ...next }));${

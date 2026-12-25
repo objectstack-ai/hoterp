@@ -155,7 +155,10 @@ const REFUSALS: Translated = {
       money: { message: '{{document}} 是冲销单，不能再冲销。请重新录入账单或收付款单。' },
     },
   },
-  REVERSED_TOO_EARLY: { message: '{{document}} 的日期是 {{document_date}}，冲销日期不能更早。' },
+  REVERSED_TOO_EARLY: {
+    message: '{{document}} 的日期是 {{document_date}}，冲销日期不能更早。',
+    reasons: { return: { message: '{{document}} 的退货单在 {{first_date}} 冲销，{{document}} 的冲销日期不能更早。' } },
+  },
 
   NOTHING_TO_LOAD: {
     message: '{{warehouse}} 的现有库存都已在草稿盘点单中。',

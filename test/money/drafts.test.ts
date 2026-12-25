@@ -157,6 +157,15 @@ describe('A draft bill', () => {
     expect(await office.amounts('erp_purchase_bill', id)).toMatchObject({ net: 90, tax: 18, total: 108 });
   });
 
+  it("the tax of a supplier's bill does not go to another bill", async () => {
+    const [from, to] = [await office.draftPurchaseBill({ lines: [{ price: 100, tax: await office.rate(20) }] }), await office.draftPurchaseBill({ lines: [{ price: 50 }] })];
+    const [row] = await office.rows('erp_purchase_bill_tax', { purchase_bill: from.id });
+    for (const others of [{}, { tax: 21 }])
+      expect(await office.call('accounts', 'PATCH', `/data/erp_purchase_bill_tax/${row.id}`, { purchase_bill: to.id, ...others })).toMatchObject({ ok: false, status: 409, message: expect.stringMatching(/does not move to another/) });
+    expect(await office.amounts('erp_purchase_bill', from.id)).toMatchObject({ tax: 20, total: 120 });
+    expect(await office.amounts('erp_purchase_bill', to.id)).toMatchObject({ tax: 0, total: 50 });
+  });
+
   it('EX-03-146: the percentage of a rate changes while nothing posted or confirmed uses it', async () => {
     const id = office.idOf(await office.rate(20));
     const change = (percentage: number) => office.call('accountsManager', 'PATCH', `/data/erp_tax_rate/${id}`, { percentage });
