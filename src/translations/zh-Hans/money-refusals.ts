@@ -227,10 +227,13 @@ export const MONEY_REFUSALS = {
       stock: { message: '库存只关账至 {{stock_through}}。请先由库存主管关账至 {{closed_through}}。' },
       stock_open: { message: '库存还没有关账。请先由库存主管关账至 {{closed_through}}。' },
       waiting: { message: '这些物料的成本仍在计算：{{items}}。请在 {{minutes}} 分钟后重试。' },
+      no_rate: { message: '这些物料来自外币订单，但没有该货币的汇率：{{items}}。请录入汇率，成本会在当晚算出。' },
       job_off: { message: '计划任务已关闭，这些物料的成本没有计算：{{items}}。请找管理员开启计划任务。' },
       more: MORE,
     },
   },
+  COMPANY_WITHOUT_CURRENCY: { message: '公司还没有选择本币，请管理员在“设置 > 本地化”中选择。' },
+  REOPENING_WITHOUT_FIGURES: { message: '这条记录是重新打开，没有月度数字。只有关账才有。' },
   STOCK_STAYS_CLOSED: {
     message: '财务已关账至 {{closed_through}}，库存不能重新打开到更早的日期。请先由财务主管重新打开财务期间。',
   },

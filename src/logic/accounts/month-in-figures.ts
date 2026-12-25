@@ -31,6 +31,8 @@ type WriteOffs = { currency: string } & Partial<Record<string, string>>;
 export interface Traded {
   /** Without tax and less credits. */
   billed: string;
+  /** Of that the credits, above zero. */
+  credited: string;
   taxes: { tax_rate: string; name: string; amount: string }[];
   /** What was owed on the day of the change-over. */
   opening: string;
@@ -98,11 +100,11 @@ export const monthInFigures = async (ctx: Ctx, from: string | null, on: OnDay): 
     const taxes = new Map<string, bigint>();
     const addTax = (rate: string, coins: bigint) => taxes.set(rate, (taxes.get(rate) ?? 0n) + coins);
     for (const [kind, sign] of [['bill', 1n], ['credit', -1n]] as const) {
-      const Tax = rowsOf(ctx, `${bill}_tax`);
-      const inCompany = await Tax.aggregate({ where: { ...own, ...documents(kind, { currency }) }, groupBy: ['tax_rate'], aggregations: [{ function: 'sum', field: 'tax', alias: 'total' }] });
-      for (const row of inCompany) addTax(row.tax_rate, sign * inCoins(row.total ?? 0, currency));
+      // The database does not add up amounts whose currency stands on another record, so this reads one row for each rate of a bill.
+      const rows = (which: object) => allOf(ctx, `${bill}_tax` as 'erp_sales_bill_tax', { ...own, ...documents(kind, which) }, [field as 'sales_bill', 'tax_rate', 'tax']);
+      for (const { tax_rate, tax } of await rows({ currency })) addTax(tax_rate, sign * inCoins(tax ?? 0, currency));
       // In another currency the tax of each bill is converted by itself.
-      const others = await allOf(ctx, `${bill}_tax` as 'erp_sales_bill_tax', { ...own, ...documents(kind, { currency: { $ne: currency } }) }, [field as 'sales_bill', 'tax_rate', 'tax']);
+      const others = await rows({ currency: { $ne: currency } });
       const bills = await byId(ctx, bill, others.map((row) => row[field as 'sales_bill']), ['currency', 'exchange_rate']);
       for (const row of others) {
         const { currency: theirs, exchange_rate } = bills.get(row[field as 'sales_bill'])!;
@@ -124,8 +126,10 @@ export const monthInFigures = async (ctx: Ctx, from: string | null, on: OnDay): 
     const everything = await entered(until, ['currency']);
     const deposits = new Map((await entered({ ...until, [item]: { kind: 'deposit' } }, ['currency'])).map((row) => [row.currency, inCoins(row.total ?? 0, row.currency)]));
     const byCurrency = <T extends { currency: string }>(rows: T[]) => rows.sort((a, b) => compare(a.currency, b.currency));
+    const credited = await lines('credit');
     return {
-      billed: say((await lines('bill')) - (await lines('credit'))),
+      billed: say((await lines('bill')) - credited),
+      credited: say(credited),
       taxes: [...taxes].filter(([, coins]) => coins).map(([tax_rate, coins]) => ({ tax_rate, name: rates.get(tax_rate)?.name ?? '', amount: say(coins) })).sort((a, b) => compare(a.name, b.name)),
       opening: say(await total(bill, 'company_amount', { status: { $ne: 'draft' }, kind: 'opening', bill_date: during })),
       written_off: byCurrency([...written_off.values()].filter((row) => Object.keys(row).length > 1)),

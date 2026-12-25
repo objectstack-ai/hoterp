@@ -1,6 +1,49 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
-import { CloseAccounts } from '../../../actions/index.js';
+import { CloseAccounts, ShowClosedMonth, ShowRunningMonth } from '../../../actions/index.js';
+import type { MONTH_TEXTS } from '../../../money/closing.js';
+import { WRITE_OFF_REASONS } from '../money-words.js';
 import { refusalsOf } from '../refusals.js';
+
+const say = (messages: Record<string, string>) => Object.fromEntries(Object.entries(messages).map(([key, message]) => [key, { message }]));
+const texts = say({
+  period: '从 {{ from }} 到 {{ through }}，金额单位为 {{ currency }}',
+  from_the_beginning: '从第一张单据到 {{ through }}，金额单位为 {{ currency }}',
+  start_differs: '上一次关账时的期末为 {{ ended_before }}，现在为 {{ start }}。',
+  start: '期初库存价值',
+  bought: '采购',
+  sent_back: '退回供应商',
+  sold: '销售，已扣除退货',
+  own_use: '领用',
+  samples: '样品',
+  scrap: '报废',
+  opening_stock: '期初库存录入',
+  brought_back: '领用退回',
+  counts: '盘点差异',
+  production: '完工入库，已扣除生产用料',
+  added_cost: '追加的运费、关税等成本',
+  other: '其他',
+  end: '期末库存价值',
+  received_not_billed: '已收货未开账单',
+  billed_not_here: '已开账单未到货',
+  delivered_not_billed_at_cost: '已发货未开账单，按成本',
+  delivered_not_billed_at_price: '已发货未开账单，按价格',
+  billed: '已开账单，已扣除贷项单',
+  credited: '贷项单',
+  credited_for_goods: '其中货物的退账',
+  opening: '期初账单',
+  settled_outside: '外部已结的货物成本',
+  ...WRITE_OFF_REASONS,
+} satisfies Record<keyof typeof MONTH_TEXTS, string>);
+const amounts = { what: '项目', amount: '金额' };
+const sides = { customers: '客户', suppliers: '供应商' };
+const fields = {
+  period: '期间', start_differs: '期初有变化', stock: '库存价值', goods: '未开账单的货物，未到货的账单', billed: '已开账单，不含税', taxes: '税额', money: '收付款', written_off: '冲减', open: '期末未结',
+};
+const columns = {
+  stock: amounts, goods: amounts, billed: { what: '项目', ...sides }, taxes: { tax: '税率', ...sides }, money: { account: '资金账户', currency: '币种', received: '收款', paid: '付款' },
+  written_off: { reason: '原因', currency: '币种', ...sides }, open: { currency: '币种', customers: '客户欠款', customers_deposits: '客户定金', suppliers: '欠供应商', suppliers_deposits: '付给供应商的定金' },
+};
+const drafts = (party: string) => ({ number: '编号', party, date: '日期', amount: '金额', currency: '币种' });
 
 export const erp_accounts_closing: ObjectTranslationData = {
   label: '财务关账',
@@ -8,17 +51,46 @@ export const erp_accounts_closing: ObjectTranslationData = {
   description: '截至哪一天，账单、收付款和成本都不再变化。以最新一条记录为准。',
   fields: {
     closed_through: { label: '关账截止日', help: '日期在这一天及以前的单据不能过账。' },
-    from_day: { label: '数字起始日', help: '月度数字的第一天。从第一张单据算起时为空；重新开放时没有月度数字，也为空。' },
+    from_day: { label: '数字起始日', help: '月度数字的第一天。从第一张单据算起时为空；重新打开时没有月度数字，也为空。' },
+    reopens: { label: '重新打开', help: '这条记录重新打开了之后的日期，没有月度数字。' },
     note: { label: '备注' },
     figures: { label: '月度数字' },
   },
   _actions: {
     erp_close_accounts: {
       label: '财务关账',
-      description: '日期在这一天及以前的账单、收付款和成本不能再过账，当月的数字保持不变。要重新开放，就填写更早的日期。',
+      description: '日期在这一天及以前的账单、收付款和成本不能再过账，当月的数字保持不变。要重新打开，就填写更早的日期。',
       submitText: '关账',
       params: { closed_through: { label: '关账截止日', helpText: '早于今天，并且库存也已关账到这一天。' }, note: { label: '备注' } },
+      resultDialog: {
+        title: '财务关账',
+        description: '日期在已关账期间的草稿，要改成更晚的日期才能过账。',
+        acknowledge: '关闭',
+        fields: {
+          closed: '财务已关账至', reopened: '已重新打开，现在只关账至',
+          sales_bills: '仍是草稿：客户账单', purchase_bills: '仍是草稿：供应商账单', customer_payments: '仍是草稿：收款单', supplier_payments: '仍是草稿：付款单',
+        },
+        columns: { sales_bills: drafts('客户'), purchase_bills: drafts('供应商'), customer_payments: drafts('客户'), supplier_payments: drafts('供应商') },
+      },
       refusals: refusalsOf(CloseAccounts),
+    },
+    erp_running_month: {
+      label: '本期数字',
+      description: '显示上次财务关账以后的数字。',
+      resultDialog: { title: '本期数字', description: '上次财务关账以后到今天的全部单据。旁边没有写币种的金额，都是公司本币。', acknowledge: '关闭', fields, columns },
+      texts,
+      refusals: refusalsOf(ShowRunningMonth),
+    },
+    erp_month_of_closing: {
+      label: '月度数字',
+      description: '显示关账当时的数字。',
+      resultDialog: {
+        title: '月度数字',
+        description: '关账当时的数字。“已发货未开账单”按订单最近一次确认的价格计算，所以现在重新计算这一天，结果可能不同。旁边没有写币种的金额，都是公司本币。',
+        acknowledge: '关闭', fields, columns,
+      },
+      texts,
+      refusals: refusalsOf(ShowClosedMonth),
     },
   },
   _views: { default: { label: '全部关账记录', emptyState: { title: '没有关账记录', message: '点击“财务关账”后，日期在那一天及以前的账单、收付款和成本就不能再过账。' } } },

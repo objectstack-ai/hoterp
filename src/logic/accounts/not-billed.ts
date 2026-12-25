@@ -6,8 +6,8 @@ import { grouped, rowsBy } from '../costs/reading.js';
 import { keeps } from '../costs/receipt-costs.js';
 import { cameWith, receivedFor } from '../costs/value-rows.js';
 import { decimalsOf } from '../currencies.js';
-import { dayText } from '../days.js';
-import { rateOn, type Organization } from '../exchange-rates.js';
+import { dayOf, dayText } from '../days.js';
+import { companyCurrency, rateOn, type Organization } from '../exchange-rates.js';
 import { amountOnBill, priceInUnit } from '../money/amounts.js';
 import { inUnitOf } from '../money/billing.js';
 import { daysFrom, goodsByDay, goodsKey, type GoodsDay } from '../money/goods-days.js';
@@ -31,6 +31,11 @@ export interface OnDay {
   currency: string;
   organization: Organization;
 }
+export const onDay = async (ctx: Ctx, day: string, organization: Organization): Promise<OnDay> => {
+  const currency = await companyCurrency(ctx, organization);
+  if (!currency) throw { code: 'COMPANY_WITHOUT_CURRENCY' };
+  return { day, today: dayOf(ctx, Date.now()), currency, organization };
+};
 const ofCompany = ({ organization }: OnDay) => (organization ? { organization_id: organization } : {});
 type Lines = { orderLines: string[]; movementLines: string[] };
 

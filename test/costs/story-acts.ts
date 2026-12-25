@@ -1,11 +1,14 @@
 import { expect } from 'vitest';
+import { CloseAccounts } from '../../src/actions/close-accounts.action';
 import { PostCostEntry, ReverseCostEntry } from '../../src/actions/cost-entries.action';
+import type { MonthInFigures } from '../../src/logic/accounts/month-in-figures';
 import type { Role } from '../fixtures/stock-company';
 import type { CostKind, CostWho } from '../oracle/cost-story';
 import { brokenCosts, changedWhenClosed, summed, type CostBooks } from '../oracle/cost-holds';
 import type { Model, ValueRow } from '../oracle/model';
-import { ACTS, refusedWith, type Acts, type Costs, type Stage, type Trade } from '../movements/storyteller';
+import { refusedWith, type Acts, type Costs, type Stage } from '../movements/storyteller';
 import { openCosting, type Costingroom } from './costing-room';
+import { inApp, inModel } from './months';
 
 const roomOf = ({ room }: Stage) => room as unknown as Costingroom;
 const day = (value: unknown) => (value instanceof Date ? value.toISOString() : String(value)).slice(0, 10);
@@ -18,15 +21,11 @@ const entries = new Map<string, string>();
 /** What costs were when they were last looked at. */
 let before: CostBooks | undefined;
 
-/** Rule 87 of a closing of the stock: with *Close Accounts* it is card 14. Until then the story asks here. */
-const close: Acts['close'] = async (step, stage) => {
-  const [closing] = (await stage.room.rows('erp_accounts_closing')).sort((a, b) => Number(new Date(b.created_at)) - Number(new Date(a.created_at)));
-  return closing && step.through < day(closing.closed_through) ? { ok: false } : ACTS.close!(step, stage);
-};
-
 /** The steps of a random story that are about what goods cost. */
 export const costActs: Acts = {
-  close,
+  async 'close accounts'({ through, by }, stage) {
+    return refusedWith(await stage.room.call(ROLES[by as CostWho], 'POST', '/actions/erp_accounts_closing/erp_close_accounts', { params: { closed_through: through } }), codes(CloseAccounts));
+  },
   async 'save exchange rate'({ rate: { currency, from, buys }, by }, stage) {
     const [old] = (await stage.room.rows('sys_exchange_rate', { currency })).filter((row) => day(row.effective_date) === from);
     return old
@@ -121,6 +120,25 @@ export const expectSameCosts = async (stage: Stage, model: Model) => {
   if (before) expect(changedWhenClosed(before, books)).toEqual([]);
   before = books;
   await expectSameLists(stage, model);
+  await expectSameMonths(stage, model);
+};
+
+/** The figures of every closing are the same in both, and those since the last one through today. */
+const expectSameMonths = async ({ room }: Stage, model: Model) => {
+  const name = (id: string) => room.codeOf(id)!;
+  const kept = (await room.rows('erp_accounts_closing', { reopens: false })).sort((a, b) => Number(new Date(a.created_at)) - Number(new Date(b.created_at)));
+  const months = model.costs.closings();
+  expect(kept.map(({ closed_through }) => day(closed_through))).toEqual(months.map(({ through }) => through));
+  for (const [i, { figures }] of kept.entries()) {
+    const stored = inApp(figures, name);
+    // At price it is worked out with what orders are confirmed with now, so only the closing itself knows what it was.
+    const { deliveredNotBilled: { atCost }, ...month } = inModel(model, months[i].from, months[i].through, months[i]);
+    expect(stored).toEqual({ ...month, deliveredNotBilled: { atCost, atPrice: stored.deliveredNotBilled.atPrice } });
+  }
+  const running = await room.call('accounts', 'POST', '/actions/erp_accounts_closing/erp_running_month', { params: {} });
+  expect(running).toMatchObject({ ok: true });
+  const { figures } = running.data as { figures: MonthInFigures };
+  expect(inApp(figures, name)).toEqual(inModel(model, figures.from, figures.through));
 };
 
 const KINDS = { 'closed accounts': true, exports: false };
@@ -160,10 +178,3 @@ export const upgraded = (): Costs => ({
     for (const object of ['erp_value_ledger', 'erp_item_cost', 'erp_purchase_order_cost']) await roomOf(stage).remove(object);
   },
 });
-
-/** *Close Accounts* is card 14. Where the second calculation closes them, the app is told so. */
-export const closing: Trade['follow'] = {
-  async 'close accounts'({ through }, { room }) {
-    await room.stack.seed('erp_accounts_closing', [{ closed_through: through }]);
-  },
-};
