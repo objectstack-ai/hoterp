@@ -28,10 +28,13 @@ describe('Hold Goods', () => {
     expect(await room.at('LEG')).toMatchObject({ on_hand: 50, held: 6 });
   });
 
-  it('needs a reason', async () => {
+  it('needs a reason of the list, and keeps what is wrong without blanks around it', async () => {
     await room.receive('MAIN', [{ item: 'LEG', quantity: 5 }]);
     for (const reason of [undefined, 'bad_luck', '']) expect(await room.hold('LEG', 1, { reason }), String(reason)).toMatchObject({ ok: false, status: 400 });
+    expect(await room.hold('LEG', 1, { reason: 'bad_luck' })).toMatchObject({ code: 'HOLD_REASON_NOT_POSSIBLE', message: 'Choose one of the reasons in the list.' });
     expect(await room.at('LEG')).toMatchObject({ on_hand: 5, held: 0 });
+    const { data } = await room.hold('LEG', 1, { what_is_wrong: ' Bent \n' });
+    expect((await room.rows('erp_hold', { id: data.id }))[0]).toMatchObject({ what_is_wrong: 'Bent' });
   });
 
   it('leaves less than is reserved, and says so (EX-06-130)', async () => {

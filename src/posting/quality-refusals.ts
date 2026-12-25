@@ -102,6 +102,8 @@ export const QUALITY_REFUSALS = {
       quantity: { message: 'Enter how much is rejected, or leave out the reason, what is wrong and the pictures.' },
     },
   },
+  // Finish and Hold Goods
+  HOLD_REASON_NOT_POSSIBLE: { message: 'Choose one of the reasons in the list.', status: 400 },
   // Accept: when none of the ticked ones is accepted
   NOTHING_ACCEPTED: {
     message: 'Nothing was accepted.',
@@ -116,7 +118,6 @@ export const QUALITY_REFUSALS = {
   },
 
   // 212, 213: decisions about held goods
-  HOLD_REASON_MISSING: { message: 'Choose the reason from the list.', status: 400 },
   HOLD_CLOSED: {
     message: 'Nothing is left on {{hold}}. Everything on it has been decided.',
     status: 409,

@@ -65,6 +65,7 @@ export const QUALITY_REFUSALS = {
       quantity: { message: '请填写不合格数量；如果没有不合格品，请不要填写原因、问题说明和照片。' },
     },
   },
+  HOLD_REASON_NOT_POSSIBLE: { message: '请选择列表中的原因。' },
   NOTHING_ACCEPTED: {
     message: '没有验收任何检验单。',
     reasons: {
@@ -75,7 +76,6 @@ export const QUALITY_REFUSALS = {
     },
   },
 
-  HOLD_REASON_MISSING: { message: '请从列表中选择原因。' },
   HOLD_CLOSED: {
     message: '{{hold}} 已没有剩余货物，全部都已处理。',
     reasons: { cancelled: { message: '{{hold}} 已取消，因为货物的来源单据已冲销。' } },

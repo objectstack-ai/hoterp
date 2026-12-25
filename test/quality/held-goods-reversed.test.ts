@@ -55,6 +55,18 @@ describe('Reversing what brought or took held goods', () => {
     expect(await room.heldAs(other.hold)).toMatchObject({ status: 'open', left: 8 });
   });
 
+  // Whoever reverses the receipt takes it first. A decision that comes in between sees that before it reads the hold.
+  it('nothing is decided any more once what the goods came with is reversed, though the hold is still open', async () => {
+    const { receipt, hold } = await inspected(20, 8);
+    const saysThat = (status: string) => room.asSystem('erp_stock_movement', { id: receipt.id, status });
+    await saysThat('reversed');
+    for (const decision of ['good', 'use', 'again', 'scrap', 'back'] as const)
+      expect(await room.decide(hold, decision, 1, { note: 'Too late' }), decision).toMatchObject(refused('HOLD_CLOSED', 'is cancelled'));
+    await saysThat('posted');
+    expect(await room.heldAs(hold)).toMatchObject({ status: 'open', left: 8 });
+    expect(await room.decisionsOn(hold)).toEqual([]);
+  });
+
   it('a part inspected, then the receipt reversed (EX-06-160)', async () => {
     const receipt = await room.receipt('PANEL', 100);
     const [whole] = await room.inspections();

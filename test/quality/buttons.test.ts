@@ -54,6 +54,12 @@ describe('The buttons of quality', () => {
     }
   });
 
+  // A link writes nothing: who may save the rows is asked where they are saved.
+  it('Fill In is shown to whoever may inspect, while it is in progress', () => {
+    expect(actions.get('erp_fill_in_inspection')).toMatchObject({ requiredPermissions: actions.get('erp_finish_inspection')!.requiredPermissions, locations: ['record'] });
+    expect(JSON.stringify(actions.get('erp_fill_in_inspection')!.visible)).toContain('in_progress');
+  });
+
   it.runIf(EMPTY.length).each(EMPTY)('%s says that it is not built yet', async (name) => {
     for (const role of PRESSED[name].may) {
       expect(await press(name, role), role).toMatchObject({ ok: false, code: 'NOT_BUILT_YET', message: 'This is not built yet.' });

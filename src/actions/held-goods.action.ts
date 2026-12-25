@@ -75,7 +75,7 @@ export const HoldGoods = defineAction({
     description:
       'Puts goods aside that are not OK: nobody can use them until a quality manager has decided about them. It is called on a row of what is on hand, which is one item in one warehouse and batch, and takes no more than is usable there. When it answers `reserved_beyond_stock`, more is reserved for orders there now than can be used.',
   },
-  refusals: refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'QUANTITY_NOT_POSSIBLE', 'PICTURE_NOT_FOUND', 'HOLD_REASON_MISSING', ...POSTING_REFUSALS),
+  refusals: refusals('DOCUMENT_NOT_FOUND', 'NOT_ALLOWED', 'QUANTITY_NOT_POSSIBLE', 'PICTURE_NOT_FOUND', 'HOLD_REASON_NOT_POSSIBLE', ...POSTING_REFUSALS),
   body: postingBody(ASKED + PICTURES_ASKED + HOLDING + BEYOND_STOCK + HOLD_GOODS),
 });
 
