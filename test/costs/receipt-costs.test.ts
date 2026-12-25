@@ -5,7 +5,7 @@ import { missing, worthForOrder, worthOfPlain, type CameIn, type OrderCost, type
 /** `T(-3)` is three days before the day of the story. */
 const T = (days: number) => new Date(Date.UTC(2026, 5, 30 + days)).toISOString().slice(0, 10);
 const receipt = (ledger: string, day: number, quantity: number, others: Partial<CameIn> = {}): CameIn =>
-  ({ ledger, line: ledger, day: T(day), quantity: counted(quantity), reversed: null, returns: [], set: [], ...others });
+  ({ ledger, line: ledger, day: T(day), quantity: counted(quantity), reversed: null, returns: [], set: [], added: [], ...others });
 const back = (day: number, quantity: number, reversed: number | null = null) => ({ day: T(day), quantity: counted(quantity), reversed: reversed === null ? null : T(reversed) });
 const cost = (from: number, amount: number | null, ordered: number, others: Partial<OrderCost> = {}): OrderCost => ({ from: T(from), amount, currency: 'USD', ordered, rate: 1, ...others });
 

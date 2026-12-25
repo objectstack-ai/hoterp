@@ -2,11 +2,11 @@
 // `pnpm lint`: `objectstack lint --strict`, with which every warning fails, but for one warning about the hooks that are named here.
 //
 // PLATFORM-GAP objectstack-ai/objectstack#45622: the platform warns of a hook whose script is over 8 KB, and one hook cannot be excepted. These are that large because
-// they work out what goods cost, which reads orders, movements, prices and rates. What the platform refuses is 32 KB.
+// they work out what goods cost, which reads orders, movements, prices, bills and rates. What the platform refuses is 32 KB.
 // ⛔ Name no hook here without looking at what makes it large. One that needs it no longer has to go, and with the last one this file goes: that is what fails then.
 import { spawnSync } from 'node:child_process';
 
-const LARGE = ['erp_movement_valued', 'erp_order_cost_kept', 'erp_receipt_valued'];
+const LARGE = ['erp_bill_reversal_valued', 'erp_bill_valued', 'erp_movement_valued', 'erp_order_cost_kept', 'erp_receipt_valued'];
 
 const { status, stdout, stderr } = spawnSync('objectstack', ['lint', '--json', ...process.argv.slice(2)], { encoding: 'utf8', maxBuffer: 1 << 28 });
 let issues;

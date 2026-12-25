@@ -20,6 +20,7 @@ docker compose up -d      # http://localhost:8080/_console/
 - **密钥只生成一次**，并保管好 `.env` 文件。不要再次运行生成它的命令：新的密钥打不开已有的数据库。
 - **使用其他网址。** 如果大家要用别的网址打开 HotERP，请把它写进 `.env`，再运行一次 `docker compose up -d`，例如 `OS_BASE_URL=http://erp.example.lan:8080`。不写的话，只能在 `http://localhost:8080` 登录。
 - **从空白开始。** 你自己安装的 HotERP 里没有演示公司。镜像设置了 `NODE_ENV=production`，请不要改：换成任何别的值，都会把演示公司装进空的数据库。
+- **使用多台服务器。** 可以让几台服务器使用同一个数据库。它们的时钟相差不能超过 60 秒，最好每台都用 NTP 对时：货物的成本是根据每次过账的时间计算的。
 - **备份和更新。** 请每天[备份](/zh/docs/run/backup)，每次[更新](/zh/docs/run/update)之前也要备份。新版本需要你做什么，写在[更新日志](https://github.com/objectstack-ai/hoterp/blob/main/CHANGELOG.md)里（英文）。⚠️ `docker compose down -v` 会删除所有数据。
 
 然后，在给任何单据过账之前：
