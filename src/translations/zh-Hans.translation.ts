@@ -53,6 +53,7 @@ export const zhHans: TranslationData = {
         nav_being_worked_on: { label: '进行中' },
         nav_work_orders: { label: '生产工单' },
         nav_short_materials: { label: '缺料' },
+        nav_reserved_materials: { label: '已预留用料' },
         nav_material_issues: { label: '领料与退料' },
         nav_production_reports: { label: '报工单' },
         nav_bills_of_materials: { label: '物料清单' },
@@ -218,7 +219,7 @@ export const zhHans: TranslationData = {
   permissions: {
     erp_inspector: { label: '检验员', description: '检验货物，并扣留不合格的货物。' },
     erp_quality_manager: { label: '质量主管', description: '包含检验员的全部权限，还可以维护检验方案、设置哪些物料需要检验、决定扣留的货物怎样处理，以及冻结和追溯批次。' },
-    erp_production: { label: '生产计划', description: '维护工作中心、物料清单和生产工单，准备领料单，并报工和冲销报工。' },
+    erp_production: { label: '生产计划', description: '维护工作中心、物料清单和生产工单，为工单预留用料，准备领料单，并报工和冲销报工。可以查看订单，但看不到价格。' },
     erp_shop_floor: { label: '车间', description: '查看生产工单和待办工序，并报工。' },
     erp_fetches_materials: { label: '领料员', description: '额外允许为生产工单领料和退料。' },
     erp_employee: { label: '员工', description: '可以查看物料、仓库和现有库存，查看设备及其维护情况，也可以提出采购申请、报障和登记读数。每个成员都有这项权限。' },

@@ -62,7 +62,7 @@ describe('The story of Maple Lane Furniture', () => {
     const midnight = Date.parse(day());
     vi.useFakeTimers({ toFake: ['Date'], now: midnight - 61 * DAY });
     const later = (minutes: number) => vi.setSystemTime(Date.now() + minutes * 60_000);
-    const model = createModel({ now: Date.now });
+    const model = createModel({ now: Date.now, workOrderReservations: true });
     const documents: Stage['documents'] = new Map();
     const { fill } = fillingIn(room);
     const { reverse, copy } = reversing(room);

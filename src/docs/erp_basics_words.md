@@ -42,7 +42,7 @@ The words are sorted by chapter of this manual. The first table holds what every
 | Purchase order | What you order from a supplier. See [Sales and Purchase Orders](./erp_orders_confirming.md). |
 | Purchase receipt | What has come from a supplier for purchase orders. |
 | Purchase request | What somebody in the company needs. Purchasing makes orders of it, or says why not. See [Purchase Requests](./erp_orders_requests.md). |
-| Reserved | Stock that is held for a line of a sales order. See [Reserved Stock](./erp_orders_reserving.md). |
+| Reserved | Stock that is held for a line of a sales order, or for a material of a work order. See [Reserved Stock](./erp_orders_reserving.md). |
 | Return | Goods that a customer sends back, or that go back to a supplier. See [Returns](./erp_orders_returns.md). |
 | Revision | How many times an order has been confirmed. From the second time on it is printed on the paper, so that nobody works from an older one. |
 | Sales order | What a customer orders from you. |
