@@ -1280,8 +1280,8 @@ Rules 45, 49, 128.
 ### EX-04-130 Half a desk by hand (4B)
 
 A sales order for 10 DESK is confirmed; there is no DESK, and DESK has no decimals. Somebody has written a draft work order for 2.5 DESK that names the
-line. *Make What Is Missing* on the sales order.
+line. *Make What Is Missing* on the sales order; in another case *Request What Is Missing*.
 
-**Answer.** 7.5 are missing: a draft for 8.
+**Answer.** 7.5 are missing: a draft for 8, and in the other case a request for 8.
 
-Rule 128.
+Rules 49, 128.
