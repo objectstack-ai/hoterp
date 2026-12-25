@@ -64,8 +64,8 @@ Exchange rates are the platform's (`sys_exchange_rate`): how much of the other c
 | `erp_accounting_export` | number, through (a date), note, status (made, taken back) |
 
 Every document has at most 500 lines, payments and cost entries too; posting refuses more. Every document number has six digits,
-as in stage 1. Orders of both kinds get a tax rate per line, tax and a total with tax, and the sales order a *deposit* (a
-percentage of that total, optional).
+as in stage 1. Orders of both kinds get payment terms, a tax rate per line, tax and a total with tax, and the sales order a
+*deposit* (a percentage of that total, optional).
 
 ### Written by posting and by the costing job only
 
@@ -102,12 +102,13 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
 
 51. **Bill** on ticked orders, order lines or posted stock movements with the reason sale makes draft bills with everything that
     is *to bill* on them, less what other drafts already hold; if nothing is left, the user is told so. One draft takes one
-    customer, one currency and one set of terms, and all ticked goods lines that fit, up to 500, in order of document number and
-    line number. The quantity is in the unit rule 36 would use; when that is not the order line's unit, the price is the order
-    line's price ÷ its base units per unit × the bill line's, rounded to 5 decimals. Item, description, price, discount and tax
-    rate come from the order line and cannot be changed on the bill. For a plain line the price is searched as in rule 28, with
-    the movement's date for the order date, and can be changed. Freight and other charges are added as lines without goods, with a
-    category, a quantity, a price and a tax rate; such a line may have a quantity below zero, a goods line may not.
+    customer, one currency and one set of terms (the order's, for a plain line the customer's), and all ticked goods lines that
+    fit, up to 500, in order of document number and line number. The quantity is in the unit rule 36 would use; when that is not
+    the order line's unit, the price is the order line's price ÷ its base units per unit × the bill line's, rounded to 5 decimals.
+    Item, description, price, discount and tax rate come from the order line and cannot be changed on the bill. For a plain line
+    the price is searched as in rule 28, with the movement's date for the order date, and can be changed. Freight and other
+    charges are added as lines without goods, with a category, a quantity, a price and a tax rate; such a line may have a quantity
+    below zero, a goods line may not.
 52. A sales bill bills only what has been delivered: when it is posted, no goods line may have *billed* above *net delivered* on
     any day from the bill date through today, each day counted with the bills, credits, deliveries, returns and reversals dated
     through it, as rule 14 counts stock. What is wanted before that is a deposit (rule 61). Orders are confirmed or closed;
@@ -124,10 +125,14 @@ rounding left, and the parts always add up. A quantity of zero gets nothing.
     does, and it can be changed. For a purchase it is the supplier's, then the item's. A line whose item is changed takes a rate
     anew unless one is entered with it, and so does every line of a draft whose customer or supplier is changed; prices stay then
     (rule 30), tax rates do not. A rate that a person empties stays empty: the line has no tax. A customer who pays no tax gets a
-    rate of 0 percent.
+    rate of 0 percent. A rate cannot be made inactive while a customer, a supplier or an item names it, and none of them can be
+    given an inactive one: the message says how many still do. Orders keep a rate that is made inactive, and are billed with it.
 54. The due date is the bill date plus the days of the terms, counted from the last day of the bill date's month when the terms
     say so. It can be changed on the draft, not to a day before the bill date. Without terms the bill is due on its date. **Change
-    due date** on a posted bill is for Accounts and stays in its history.
+    due date** on a posted bill is for Accounts and stays in its history. A new order takes the terms of its customer or supplier,
+    and so does a draft whose customer or supplier is changed; they can be changed on the order while it is a draft or reopened,
+    and terms that a person empties stay empty. A bill made from an order takes the order's, and one without an order the
+    customer's or supplier's. Terms changed on the order later hold for drafts made after that.
 55. The company amount of a bill is its total ÷ the exchange rate in force on the bill date, rounded; a bill in a currency without
     a rate for that day cannot be saved, and the message says so. Lines are converted with the same rate, each by itself. The
     company amounts of a posted document never change. Everything owed is kept in the currency of the bill. The difference between
@@ -515,12 +520,12 @@ stages can add documents to the same months.
 | Rule 13 | rule 87 |
 | Rule 30 | no bill or credit is posted or reversed for a reopened order, on either side, and none is reversed for a cancelled one. A payment that names the order is reversed whatever the order's state |
 | Rule 31 | an order line that a bill or credit names, whatever its state, cannot be deleted; it is set to 0 (rule 26). Confirm refuses a purchase order line whose base quantity is lowered to below its *billed*. The tax rate of a line can be changed on a reopened order while nothing of it is billed. The form of a line with something billed says that posted bills keep their price |
-| Copy of an order | takes the tax rates and the deposit, never the approval of credit |
+| Copy of an order | takes the terms, the tax rates and the deposit, never the approval of credit |
 | Rule 32 | Cancel of a purchase order is refused while a line has *billed* above zero: the bill is credited or reversed first. Close is not; what is *billed, not here* on a closed order stays listed until it is credited |
 | Rule 38 | a return brings back at most what its line still has on the return's date and on every later day, counted with the returns and reversals dated through that day |
 | Rule 40 | a delivery is not reversed if more would then be *to credit* on one of its lines than before (rule 58), today or on any day from the reversal's date on, counted as in rule 52. A receipt can be. Neither is reversed as of a day before the date of the reversal of one of its returns: on those days more would have come back than had moved (rule 38). The message names the first day that is possible. A return can be reversed although its goods were credited: they are then *to bill* again |
 | Rule 43 | passes over orders of a customer on hold, see rule 85 |
-| Stage 2, orders | tax rate per line, tax, total with tax, deposit; purchase orders keep what each Confirm made of cost and exchange rate |
+| Stage 2, orders | payment terms, tax rate per line, tax, total with tax, deposit; purchase orders keep what each Confirm made of cost and exchange rate |
 | Confirm of a sales order; posting a delivery or an issue with the reason sale | rule 85 |
 | Confirm of a purchase order | refused while the order's currency has no exchange rate for that day, and the message says so, as for a bill (rule 55). Orders confirmed before part 3C follow *Upgrading* |
 | Confirm of a purchase order; posting or reversing a receipt, a return to a supplier or a stock movement that is a receipt | bring value rows to the state of rules 74 and 75, after the stock ledger rows. A clerk who posts sees nothing of it |
@@ -541,8 +546,10 @@ orders appear in *To bill* until they are billed or *settled outside*, for which
 An order line from before 3A has no tax rate. *Bill* on an order that was last confirmed before 3A, and Post of a bill that names
 a line of one, are refused and say so, until the order has been reopened and confirmed once; an order that was closed is closed
 again afterwards. That Confirm gives each line that has no rate the rate a new line would get (rule 53; a line that shall have no
-tax then gets a rate of 0 percent), also a line partly *settled outside*, and works out tax and the total with tax. *Settled
-outside* is not refused.
+tax then gets a rate of 0 percent), also a line partly *settled outside*, gives the order the terms of its customer or supplier
+if it has none, and works out tax and the total with tax. Until then the order's total with tax is empty, and nobody's change of a
+line fills it. *Settled outside* is not refused: **Settled Outside** beside *Bill* in the lists *To bill* is for the accounts
+manager, asks for the note, and makes drafts of that kind of all ticked orders.
 
 Rates for the days on which old orders in other currencies were first confirmed are entered before 3C is installed; the
 installation guide says so. The row the first valuation writes keeps its rate, also when an earlier rate is entered afterwards.
