@@ -1,5 +1,5 @@
 import { definePage } from '@objectstack/spec/ui';
-import { TAX_ON_LINES } from '../money/tax-on-prints.js';
+import { FROM_BEFORE, HAS_TAX, TAX_ON_LINES } from '../money/tax-on-prints.js';
 import { companyHeader, details, heading, linesOf, onPaper, totalOf } from './on-paper.js';
 
 const OFFER = "record.status == 'draft' && isBlank(record.first_confirmed_at)";
@@ -32,7 +32,10 @@ export const SalesOrderPrint = definePage({
       name: 'main',
       components: [
         details(['order_date', 'customer', 'customer_order_number', 'delivery_address', 'currency']),
-        linesOf('erp_lines', 'erp_sales_order_line', 'sales_order', [...ITEM, 'price', 'discount', ...TAX_ON_LINES, 'amount', 'promised_on'], SEES_PRICES),
+        // Without them the bill takes those of the customer, which this paper does not know.
+        details(['payment_terms'], '!isBlank(record.payment_terms)'),
+        linesOf('erp_lines', 'erp_sales_order_line', 'sales_order', [...ITEM, 'price', 'discount', ...TAX_ON_LINES, 'amount', 'promised_on'], `${SEES_PRICES} && ${HAS_TAX}`),
+        linesOf('erp_lines_before_tax', 'erp_sales_order_line', 'sales_order', [...ITEM, 'price', 'discount', 'amount', 'promised_on'], `${SEES_PRICES} && ${FROM_BEFORE}`),
         linesOf('erp_lines_plain', 'erp_sales_order_line', 'sales_order', [...ITEM, 'promised_on'], `!${SEES_PRICES}`),
         totalOf('erp_sales_order_line', 'sales_order', SEES_PRICES),
       ],

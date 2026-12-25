@@ -32,7 +32,7 @@ export const SalesOrderLine = ObjectSchema.create({
     customer: partyOfLine('Customer'),
     ...orderedItem(),
     ...priceOfLine('sales_order', 'Delivered', 'erp_see_sales_prices'),
-    tax_rate: taxRateOfLine('erp_see_sales_prices'),
+    ...taxRateOfLine('erp_see_sales_prices'),
     wanted_on: { type: 'date', label: 'Wanted On', inlineHelpText: 'When the customer would like it.' },
     promised_on: { type: 'date', label: 'Promised On', inlineHelpText: 'When the customer was told it comes. What becomes free goes to the line promised earliest.' },
     ...orderQuantities('Delivered'),

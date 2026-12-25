@@ -13,7 +13,7 @@ import type { Place } from './reserved.js';
 export interface Missing {
   /**
    * Of each of these lines, in the order in which they share what is free: what it waits for, less its part of what is free, less what is on its way for it or waits for inspection.
-   * `missing` has those of which something is left, `quantity` whole. `covered` has the numbers of the drafts that make up for all that a line would lack.
+   * `missing` has those of which something is left, `quantity` whole and rounded up to the decimals of the item. `covered` has the numbers of the drafts that make up for all that a line would lack.
    *
    * A line whose item is planned by need is left out: the plan asks for it, and would not know of a draft made here (rule 251 of docs/stages/05/design.md).
    * `planned` has the codes of these items.
@@ -127,7 +127,9 @@ const missingOf = async (all, { link, items, today, order, held = [] }) => {
     const takes = Math.min(need.waits, free);
     taken.set(need.id, Math.max(taken.get(need.id) || 0, takes));
     const quantity = need.waits - takes - (coming.get(need.id) || 0);
-    if (quantity > 0) missing.push({ ...need, quantity });
+    // Up to the item's decimals, as on a reorder level: 7.5 desks can be neither made nor ordered.
+    const smallest = 10 ** (5 - Number(items.get(need.item).decimals));
+    if (quantity > 0) missing.push({ ...need, quantity: Math.ceil(quantity / smallest) * smallest });
     else if (need.waits > takes) enough.push(...(askedOn.get(need.id) || []));
   }
   const covered = [];

@@ -23,6 +23,7 @@ export const KeepSalesOrderWithDraft = defineHook({
     language: 'js',
     source: draftOnly(SALES_ORDER) + keptOnOrder(SALES_ORDER) + partyOnOrder(SALES_ORDER) + taxOnOrder(SALES_ORDER),
     capabilities: ['api.read', 'api.write'],
-    timeoutMs: 5_000,
+    // Another customer gives every line of a draft a tax rate anew.
+    timeoutMs: 30_000,
   },
 });

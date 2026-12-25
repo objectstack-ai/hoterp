@@ -7,8 +7,11 @@ import type { Role } from '../../fixtures/stock-company';
 import { refusedWith, type Stage } from '../../movements/storyteller';
 import { PLANNER, type MakingStep } from '../../oracle/making-story';
 import type { Model } from '../../oracle/model';
-import { orderIdOf, requests, workOrders, writers } from '../../orders/storyteller';
-import { BY, type Did, type MakesMissing } from '../issues/storyteller';
+import { goodsActs } from '../../orders/goods/story-acts';
+import { returnActs } from '../../orders/returns/story-acts';
+import { orderActs, orderIdOf, requests, workOrders, writers } from '../../orders/storyteller';
+import { requestActs, requesting } from '../../requests/story-acts';
+import { BY, tellMakingStories, type Did, type MakesMissing } from '../issues/storyteller';
 
 const press = async ({ room }: Stage, { name, objectName, refusals }: { name: string; objectName?: string; refusals?: object }, id: string | null, by: Role, params = {}): Promise<Did> => {
   const answer = await room.call(by, 'POST', `/actions/${objectName}/${name}${id ? `/${id}` : ''}`, { params });
@@ -100,6 +103,22 @@ export const makingMissing = (): MakesMissing => {
   };
 };
 /** The requests of the story's `PLANNER` are those of Production. */
-export const plannerWrites = async (room: Stage['room']) => {
+const plannerWrites = async (room: Stage['room']) => {
   writers.set((await room.rows('sys_user', { email: 'production@example.com' }))[0].id, PLANNER);
+};
+
+const { 'share out': _, ...tradeActs } = { ...orderActs, ...goodsActs, ...returnActs, ...requestActs };
+/** Sales, purchases, requests and production together, with *Make* and *Make What Is Missing*. Each takes about four minutes, so a seed has a file of its own. */
+export const tellStoriesOfWhatIsMissing = (...seeds: number[]) => {
+  const trade = requesting();
+  tellMakingStories('Random work orders for what is missing and what is low agree with the second calculation', {
+    making: ['issues', 'material returns', 'reports', 'report anyway'], acts: tradeActs, makeMissing: makingMissing(), seeds, length: 250,
+    trade: {
+      ...trade,
+      prepare: async (room, ...others) => {
+        await trade.prepare(room, ...others);
+        await plannerWrites(room);
+      },
+    },
+  });
 };

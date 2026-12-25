@@ -7,7 +7,7 @@
  * - amounts are text, in the decimals of their currency, and the currency is said only where there are two;
  * - quantities are in the item's base unit and as text, in the item's decimals.
  *
- * Several findings are thrown together with `refuseAll`. Rules 53, 61, 63, 67, 68 and 70 decide what happens and refuse nothing.
+ * Several findings are thrown together with `refuseAll`. Rules 61, 63, 67, 68 and 70 decide what happens and refuse nothing.
  */
 const MORE = { message: 'And {{count}} more.' };
 
@@ -157,12 +157,6 @@ export const MONEY_REFUSALS = {
       more: MORE,
     },
   },
-  // 61: Print Deposit Request
-  NO_DEPOSIT: {
-    message: '{{document}} asks for no deposit. Enter the percentage on the order first.',
-    status: 409,
-    params: ['document'],
-  },
   // 62 to 64: what a payment needs to be posted. `item` is the number of the document that is open
   PAYMENT_NOT_POSTED: {
     message: '{{document}} was not posted.',
@@ -242,6 +236,24 @@ export const MONEY_REFUSALS = {
     message: '{{tax_rate}} is on a posted bill or a confirmed order, so its percentage and Counts as Cost cannot change any more. Make a new tax rate.',
     status: 409,
     params: ['tax_rate'],
+  },
+  // 53: a rate that is made inactive. The three are numbers
+  TAX_RATE_NAMED: {
+    message: '{{tax_rate}} stays active while master data names it, inactive records included. Customers with it: {{customers}}. Suppliers: {{suppliers}}. Items: {{items}}. Give them another tax rate first.',
+    status: 409,
+    params: ['tax_rate', 'customers', 'suppliers', 'items'],
+  },
+  // 53: a customer, a supplier, an item or the line of an order that is to have it
+  TAX_RATE_INACTIVE: {
+    message: '{{tax_rate}} is inactive. Choose another tax rate.',
+    status: 409,
+    params: ['tax_rate'],
+  },
+  // 31, 53: the tax rate of an order line that is billed, also in part
+  LINE_KEEPS_TAX_RATE: {
+    message: 'Line {{line}} of {{document}} is on a posted bill, so its tax rate stays. Credit the bill first.',
+    status: 409,
+    params: ['document', 'line'],
   },
   // 85: the credit of a customer. What is wrong stands above the message, also when it is one thing: refuseAll(…, null)
   CREDIT_NOT_ENOUGH: {

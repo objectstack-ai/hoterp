@@ -745,11 +745,23 @@ describe('issues and returns', () => {
     expect(model.making.order('A').materials.slice(4)).toMatchObject([
       { item: 'OIL', warehouse: 'SHOP', how: 'by hand', quantity: '0', planned: '0', issued: '0.5', moreThanPlanned: '0.5', operation: null }, { item: 'DESK' },
     ]);
-    expect(unnamed('issue', [['ASSEMBLY', 1]], 'SHOP')).toEqual(refusedBy(110));
     // Refused as a whole: no material is added.
     expect(unnamed('issue', [['BOARD', 1]], 'SHOP')).toEqual(refusedBy(6));
     expect(model.making.order('A').materials).toHaveLength(6);
     expect(unnamed('return', [['BOARD', 1]], 'SHOP')).toEqual(refusedBy(110));
+  });
+
+  it('rule 110: a service is refused when the line is saved, and when an item has become one since', () => {
+    toMake('A', 10);
+    const save = (item: string, kind: 'issue' | 'return' = 'issue') => model.making.saveIssue({ id: 'I', kind, order: 'A', warehouse: 'MAIN', lines: [{ item: 'OIL', quantity: 1 }, { item, quantity: 1 }] });
+    expect([save('ASSEMBLY'), save('ASSEMBLY', 'return')]).toEqual([refusedBy(110), refusedBy(110)]);
+    expect(model.making.issues()).toEqual([]);
+    ok(save('BOARD'));
+    expect(save('ASSEMBLY')).toEqual(refusedBy(110));
+    expect(model.making.issue('I').lines.map(({ item }) => item)).toEqual(['OIL', 'BOARD']);
+    holds([['OIL', 1]]);
+    expect(model.saveItem({ ...model.item('BOARD'), kind: 'service' })).toEqual(OK);
+    expect(model.making.postIssue('I')).toEqual(refusedBy(110));
   });
 
   it('rule 110: an order with 200 materials takes no other, but more of those', () => {
