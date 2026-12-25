@@ -197,4 +197,4 @@ const same: Quality['same'] = async ({ room, documents }, model) => {
 };
 
 /** For `tellStories`: a story with inspections and with what `switches` leaves on of the rest. */
-export const quality = (switches: Partial<Record<QualityKind, boolean>> = {}): Quality => ({ switches, prepare, same });
+export const quality = (switches: Partial<Record<QualityKind, boolean>> = {}): Quality => ({ switches: { 'back from a hold': true, ...switches }, prepare, same });
