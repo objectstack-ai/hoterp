@@ -107,7 +107,7 @@ from one commit to the next.
 
 ⚠️ **Do not install it today: these commands stop at `docker compose up`.** At the moment `main` runs on a development version of the platform, of
 which there is no Docker image. Installing with Docker comes back with the platform's next official version. Until then HotERP is started from
-its source, as under [Try it](#try-it). With `OS_DATABASE_URL=postgres://… pnpm dev` it keeps its data in your PostgreSQL.
+its source, as under [Try it](https://hoterp.ai/docs/try). With `OS_DATABASE_URL=postgres://… pnpm dev` it keeps its data in your PostgreSQL.
 
 You need Docker. Get HotERP, create the secrets, then start it with its own PostgreSQL.
 
