@@ -4,8 +4,7 @@ import { atMostFiveDecimals } from './words.js';
 /** What the lines of both orders, and those of receipts and deliveries, have in common: the Chinese of `src/objects/order-lines.ts`. */
 type Fields = NonNullable<ObjectTranslationData['fields']>;
 
-const lines = { inlineTitle: '明细', relatedListTitle: '明细' };
-export const document = (label: string) => ({ label, ...lines });
+export const document = (label: string) => ({ label });
 
 const itemOfLine = {
   line_number: { label: '行号' },
@@ -71,11 +70,12 @@ export const goodsFields = {
   posted_at: { label: '过账时间' },
   last_line_number: { label: '最后行号' },
   today: { label: '今天' },
-  reverses: { label: '冲销的单据', relatedListTitle: '冲销单' },
+  reverses: { label: '冲销的单据' },
 } satisfies Fields;
 export const GOODS_DATE = '货物实际收发的日期。可以早于今天，不能晚于今天。';
 
 export const lineValidations = { erp_quantity_decimals: atMostFiveDecimals('第 {{ record.line_number }} 行：数量') };
+export const pricedLineValidations = { ...lineValidations, erp_price_decimals: atMostFiveDecimals('第 {{ record.line_number }} 行：价格') };
 export const orderLineSections = { line: { label: '明细' }, price: { label: '价格' }, quantities: { label: '基本单位数量' } };
 
 /** The buttons that both orders have. */

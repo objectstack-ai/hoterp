@@ -1,6 +1,6 @@
 import { F } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
-import { lineValidations, orderLineGroups, orderQuantities, orderedItem, partyOfLine, priceOfLine, reservedQuantity } from './order-lines.js';
+import { pricedLineValidations, orderLineGroups, orderQuantities, orderedItem, partyOfLine, priceOfLine, reservedQuantity } from './order-lines.js';
 
 export const SalesOrderLine = ObjectSchema.create({
   name: 'erp_sales_order_line',
@@ -12,6 +12,7 @@ export const SalesOrderLine = ObjectSchema.create({
   ownership: 'none',
   nameField: 'name',
   highlightFields: ['item', 'open_quantity', 'reserved_quantity', 'customer', 'promised_on', 'warehouse'],
+  relatedLists: [{ list: 'erp_purchase_request_line', label: 'Requested for It' }, { list: 'erp_purchase_order_line', label: 'Bought for It' }, '*'],
   fieldGroups: orderLineGroups('sales_order', 'customer', ['wanted_on', 'promised_on'], ['reserved_quantity']),
   fields: {
     // A delivery picks its lines by this.
@@ -22,24 +23,8 @@ export const SalesOrderLine = ObjectSchema.create({
       reference: 'erp_sales_order',
       required: true,
       deleteBehavior: 'cascade',
-      inlineEdit: 'grid',
-      inlineTitle: 'Lines',
       // Narrow enough that item, quantity and unit are on a phone together.
       // `autofill: false`: the grid would copy the item's description, and what the company notes for itself would be printed for the customer.
-      inlineColumns: [
-        { name: 'item', width: 140, autofill: false },
-        { name: 'quantity', width: 90 },
-        { name: 'unit', width: 110 },
-        { name: 'price', width: 100 },
-        { name: 'discount', width: 90 },
-        { name: 'delivered_quantity', width: 110 },
-        { name: 'wanted_on', width: 130 },
-        { name: 'promised_on', width: 130 },
-        { name: 'warehouse', width: 140 },
-        { name: 'description', width: 200 },
-      ],
-      relatedListTitle: 'Lines',
-      relatedListColumns: ['line_number', 'item', 'quantity', 'open_quantity', 'reserved_quantity', 'promised_on', 'price', 'amount'],
     },
     customer: partyOfLine('Customer'),
     ...orderedItem(),
@@ -49,7 +34,7 @@ export const SalesOrderLine = ObjectSchema.create({
     ...orderQuantities('Delivered'),
     reserved_quantity: reservedQuantity,
   },
-  validations: lineValidations,
+  validations: pricedLineValidations,
   indexes: [
     { fields: ['sales_order', 'line_number'] },
     { fields: ['item', 'warehouse'] }, // what is reserved and open of an item, asked by every posting

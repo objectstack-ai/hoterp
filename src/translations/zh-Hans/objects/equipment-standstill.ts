@@ -12,7 +12,7 @@ export const erp_equipment_standstill: ObjectTranslationData = {
     ended_at: { label: '结束时间', help: '仍在停机时留空。' },
     hours: { label: '小时数', help: '实际经过的时间，包括夜间和周末。停机期间计算到最近一次每小时检查为止。' },
     cause: CAUSE,
-    maintenance_job: { label: '工单', relatedListTitle: '停机记录' },
+    maintenance_job: { label: '工单' },
     note: { label: '备注' },
   },
   _views: { default: { label: '全部停机记录' }, going_on: { label: '正在停机' } },

@@ -59,12 +59,11 @@ for (const [screen, use] of [['a desktop', {}], ['a phone', iPhone]] as const) {
 }
 
 test('what is refused when a record is saved is said in Chinese too', async ({ page }) => {
-  const { id } = await room.create('masterData', 'erp_item_group', { name: 'Fittings' });
-  await openInChinese(page, room.users.masterData, `erp_item_group/record/${id}`);
+  await room.receive('SHOP', [{ item: 'DESK', quantity: 1 }]);
+  await openInChinese(page, room.users.masterData, `erp_warehouse/record/${room.idOf('SHOP')}`);
   await page.getByRole('button', { name: '编辑', exact: true }).click();
   const form = page.getByRole('dialog');
-  await form.getByRole('button', { name: '上级组' }).click();
-  await page.getByRole('option', { name: 'Fittings' }).click();
+  await form.getByRole('checkbox', { name: '启用' }).click();
   await form.getByRole('button', { name: '更新' }).click();
-  await expect(page.getByText('Fittings 不能属于自己。')).toBeVisible();
+  await expect(page.getByText('SHOP 还有库存，不能停用。DESK 现有 1。')).toBeVisible();
 });

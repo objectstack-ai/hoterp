@@ -27,10 +27,10 @@ more. A posted mistake is put right by reversing the movement.
 5. Press **Create**. The new draft opens. To change it later, open it and press **Edit**. Head and lines open in a window:
    change them there and press **Update**. **Post** is out of reach until you have saved or cancelled.
 
-- **Unit.** A line starts in the item's base unit. To receive screws by the box, scan the code on the box, or write the code of the
-  unit in **Unit**: `XBX` is a box. The usual ones are in [Codes of Units](./erp_stock_master_data.md#codes-of-units). If you do not
-  know the code, write the word, such as *box*: the line is not saved, and the message names the codes this item has. After saving, the
-  line shows how many base units that is.
+- **Unit.** A line starts in the item's base unit. To receive screws by the box, scan the code on the box, or choose
+  *box* under **Unit**: type the first letters and press Enter. An item takes only its base unit and its
+  [other units](./erp_stock_master_data.md#other-units). With another one the line is not saved, and the message names those this item has. After
+  saving, the line shows how many base units that is.
 - **Barcode.** An item has a barcode, and so may each of its other units: scanning the code on a box enters the item *and* the unit
   *box*. The code is looked up when you save, and the field is then empty again. Scanned on a line that is saved already, it
   replaces the item and the unit of that line. If you choose the item **and** scan, the two must say the same. Otherwise the line is not

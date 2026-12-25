@@ -296,7 +296,7 @@ describe('Machines, plans and maintenance jobs', () => {
     const job = await room.job({ machine: 'LIFT', parts: [['OIL', 0.5]] });
     expect((await room.partsOf('erp_maintenance_job', job.id))[0]).toMatchObject({ unit: UNITS.litre, position: 0 });
     expect(await room.call('technician', 'POST', '/data/erp_maintenance_job_part', { maintenance_job: job.id, item: room.idOf('OIL'), quantity: 1, unit: 'gallon' })).toMatchObject({
-      ok: false, message: expect.stringMatching(/^Line 2: gallon is not the code of a unit of OIL\./),
+      ok: false, message: expect.stringMatching(/^Line 2: gallon is not a unit of OIL\./),
     });
   });
 });

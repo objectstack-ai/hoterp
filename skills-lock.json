@@ -5,99 +5,99 @@
       "source": "@objectstack/skills",
       "sourceType": "node_modules",
       "skillPath": "dist/skills/objectstack-ai/SKILL.md",
-      "version": "19.0.0",
-      "computedHash": "3030f561141b90890eac6bc95b2e4ace55f4b9c22e32c3e5ad7f67f73845a8ed"
+      "version": "0.0.0-next-20261225025254",
+      "computedHash": "79e1568f7cf2e2ed7f5590bd1d7bba8333a169529f7eca57d99e68a456292863"
     },
     "objectstack-api": {
       "source": "@objectstack/skills",
       "sourceType": "node_modules",
       "skillPath": "dist/skills/objectstack-api/SKILL.md",
-      "version": "19.0.0",
-      "computedHash": "8540ed3d81a3544005f8bd794a27d114dc9633d50bdf9b698d053cdf38f887fb"
+      "version": "0.0.0-next-20261225025254",
+      "computedHash": "8209932ad5d21b34f920ed187b937c701da8f881f54fe22667dcc23c28803df8"
     },
     "objectstack-ask": {
       "source": "@objectstack/skills",
       "sourceType": "node_modules",
       "skillPath": "dist/skills/objectstack-ask/SKILL.md",
-      "version": "19.0.0",
-      "computedHash": "1cddc3f957f1f98da05b7b502969b4993e800c388f9b49b6a37b8355ae7e5be5"
+      "version": "0.0.0-next-20261225025254",
+      "computedHash": "91dc7169772466b386bbf4c5bf20b900315877d6e628413a79588e3672b5c948"
     },
     "objectstack-automation": {
       "source": "@objectstack/skills",
       "sourceType": "node_modules",
       "skillPath": "dist/skills/objectstack-automation/SKILL.md",
-      "version": "19.0.0",
-      "computedHash": "995e43b6ccd9f0d4892285d3d2190cd68e772eb0d10fa87eec44ca14469bfc4c"
+      "version": "0.0.0-next-20261225025254",
+      "computedHash": "2c53ef1927c0bd73f64c477d69d52ea2241e79a32867d26fd04dbef03c1f6504"
     },
     "objectstack-data": {
       "source": "@objectstack/skills",
       "sourceType": "node_modules",
       "skillPath": "dist/skills/objectstack-data/SKILL.md",
-      "version": "19.0.0",
-      "computedHash": "e17bcb7af5e509f94ffec39b84d0b97c216fa84367e2115e1e11e6d7031b2213"
+      "version": "0.0.0-next-20261225025254",
+      "computedHash": "01c162612710f57723004837ead8f018a311dcbc6662a16a5b86ea7425dee8bf"
     },
     "objectstack-formula": {
       "source": "@objectstack/skills",
       "sourceType": "node_modules",
       "skillPath": "dist/skills/objectstack-formula/SKILL.md",
-      "version": "19.0.0",
-      "computedHash": "cf7ee0989625a3aadd4271c4fbb5342828d30b4366343f134f5a9b032e87f462"
+      "version": "0.0.0-next-20261225025254",
+      "computedHash": "d7f4385f5a9f361237f92c704243062453a886c0e225ea26b70743681f985d62"
     },
     "objectstack-i18n": {
       "source": "@objectstack/skills",
       "sourceType": "node_modules",
       "skillPath": "dist/skills/objectstack-i18n/SKILL.md",
-      "version": "19.0.0",
-      "computedHash": "f928d2f66f03cebc2923d2cc9c81f69a4d9299db12f2e27d5a6b47c56e8cdea5"
+      "version": "0.0.0-next-20261225025254",
+      "computedHash": "e9b3bd9b7add98d1d2582d05d362f5a419ff7411f8722388f4aac35c71853b0c"
     },
     "objectstack-mcp-build": {
       "source": "@objectstack/skills",
       "sourceType": "node_modules",
       "skillPath": "dist/skills/objectstack-mcp-build/SKILL.md",
-      "version": "19.0.0",
-      "computedHash": "7156b646df432bed5adf13da5681f198a2dc57a66ab9b8ce7bdd806ad75733fa"
+      "version": "0.0.0-next-20261225025254",
+      "computedHash": "3d4ebd34556e5826b147643cc38fa232b3069b286e817ae43c5dcbacb9c343c4"
     },
     "objectstack-platform": {
       "source": "@objectstack/skills",
       "sourceType": "node_modules",
       "skillPath": "dist/skills/objectstack-platform/SKILL.md",
-      "version": "19.0.0",
-      "computedHash": "9c0f985a3a099dddb2947b9adea149b9046f212d94f1f2345a2ba177574c73e2"
+      "version": "0.0.0-next-20261225025254",
+      "computedHash": "7c2891895bfa9cc5cdfa730728a3c98a88a3240c1fdcb9b7d3e70eeabb448aea"
     },
     "objectstack-project": {
       "source": "@objectstack/skills",
       "sourceType": "node_modules",
       "skillPath": "dist/skills/objectstack-project/SKILL.md",
-      "version": "19.0.0",
-      "computedHash": "4960ceb2ffbb0cbbbbefd2d6fb3b06a4905cdd4b01513f9adeb76116e44f8e38"
+      "version": "0.0.0-next-20261225025254",
+      "computedHash": "d9a8ae8010f0568004759b4263ad50f62ddaf4896d8db245dafc00e698db566f"
     },
     "objectstack-query": {
       "source": "@objectstack/skills",
       "sourceType": "node_modules",
       "skillPath": "dist/skills/objectstack-query/SKILL.md",
-      "version": "19.0.0",
-      "computedHash": "3c6e06820b4b3bf8ebea55465d87649455317b3b08dbaed82a5c7ff13f85899c"
+      "version": "0.0.0-next-20261225025254",
+      "computedHash": "d3ba5e1b075b6c71e2346e79adb15eade8298aaa816dad1c03dc223ded48d0d7"
     },
     "objectstack-ui": {
       "source": "@objectstack/skills",
       "sourceType": "node_modules",
       "skillPath": "dist/skills/objectstack-ui/SKILL.md",
-      "version": "19.0.0",
-      "computedHash": "2ef2af674b060caae72e82d0c421ebd02a0ff7c8d91159eedb389527b0c3dce6"
+      "version": "0.0.0-next-20261225025254",
+      "computedHash": "192aadecf0ba2814668a02c79359f5418613012ff2a59896946485622be98c85"
     },
     "objectstack-upgrade": {
       "source": "@objectstack/skills",
       "sourceType": "node_modules",
       "skillPath": "dist/skills/objectstack-upgrade/SKILL.md",
-      "version": "19.0.0",
-      "computedHash": "0b6ab0522b53e02461c25d14a15e40dca3acedfccb6c5a4b856d755c735f1d10"
+      "version": "0.0.0-next-20261225025254",
+      "computedHash": "9340c74f5172f63952e445b2f7db60a24318edcaf5b60e190fc9f25522f90d99"
     },
     "objectui": {
       "source": "@objectstack/skills",
       "sourceType": "node_modules",
       "skillPath": "dist/skills/objectui/SKILL.md",
-      "version": "19.0.0",
-      "computedHash": "4c50faa6c1ea47b07c8cd78b9f918d0c9707e8569c6c15b8aed394991b767d70"
+      "version": "0.0.0-next-20261225025254",
+      "computedHash": "bd0342261921f4db94d74f87cb69ef2e958721f97956192b4214a3b4b2158014"
     }
   }
 }
