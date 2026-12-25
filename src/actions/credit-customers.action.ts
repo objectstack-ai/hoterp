@@ -18,7 +18,8 @@ ${source}`);
 export const CREDIT_BILL = (side: Side) => `
 const bill = await Bill.findOne({ where: { id: ticked[0] } });
 if (!bill) throw { code: 'DOCUMENT_NOT_FOUND' };
-const { status, bill_number: document } = bill;
+const { status, kind, bill_number: document } = bill;
+if (!['bill', 'settled_outside'].includes(kind)) throw { code: 'NOTHING_TO_CREDIT', reason: 'no_bill', params: { documents: document } };
 if (status === 'draft') throw { code: 'NOT_POSTED', params: { document } };
 if (status !== 'posted') throw { code: 'ALREADY_REVERSED', params: { document } };
 const lines = await rowsNaming('erp_${side}_bill_line', '${side}_bill', [bill.id], ['order_line', 'movement_line']);

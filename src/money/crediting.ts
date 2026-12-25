@@ -143,7 +143,8 @@ export const creditLineAmounts = ({ object, field }: Pick<Document, 'object' | '
         const Line = ctx.api.object('${object}_line');
         const there = await Line.find({ where: { ${field}: id }, orderBy: [{ field: 'line_number', order: 'asc' }], limit: 5000 });
         const last = (bill.last_line_number || 0) - (ctx.previous ? 0 : 1); // the newest line but this one
-        const seen = !last || there.some(({ line_number }) => line_number === last);
+        // The newest may have been deleted. Then nothing is missing where the lines that are there come to what the credit has.
+        const seen = ctx.previous || !last || there.some(({ line_number }) => line_number === last) || sumOf(there.map(({ amount }) => amount), bill.currency) === Number(bill.net ?? 0);
         const all = [...(seen ? there.filter((other) => other.id !== before?.id) : []), ...(deleted ? [] : [line])].sort((a, b) => a.line_number - b.line_number);
         const saved = all.map(({ amount, tax }) => ({ amount, tax }));${ofSupplier ? `
         // An amount that is entered stays, to match the paper, until what it was entered for changes. The one that the line comes to by itself was not entered.
@@ -165,7 +166,7 @@ export const creditLineAmounts = ({ object, field }: Pick<Document, 'object' | '
         all.forEach((one, i) => { one.tax = ofLines[i]; });
         for (const [i, one] of all.entries())
           if (one === line) Object.assign(ctx.input, { amount: one.amount, tax: one.tax });
-          else if (Number(saved[i].amount ?? NaN) !== one.amount || Number(saved[i].tax ?? NaN) !== one.tax) await Line.update({ id: one.id, amount: one.amount, tax: one.tax });
+          else if (['amount', 'tax'].some((field) => (saved[i][field] == null ? null : Number(saved[i][field])) !== (one[field] ?? null))) await Line.update({ id: one.id, amount: one.amount, tax: one.tax });
         let summed = all;
         if (!seen) {
           const rows = await ctx.api.object('${object}_tax').find({ where: { ${field}: id }, orderBy: [{ field: 'id', order: 'asc' }], limit: 1000 });

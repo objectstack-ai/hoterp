@@ -66,6 +66,18 @@ describe('Credits to customers, refused and allowed', () => {
       await refused(await office.draftSalesBill({ lines: [{ credited_line: id, price_only: true, price: 5 }] }), /Line 1: only a credit names a line of another bill/);
     });
 
+    it('takes a line for the price only on a credit only: on a bill its goods would stay to bill', async () => {
+      const order = await office.ordered({ lines: [{ item: 'DESK', quantity: 10, price: 180 }] });
+      await office.delivered(order.lines[0], 10);
+      const [draft] = await office.made(office.bill(order));
+      const [line] = await office.billLines(draft);
+      expect(await office.editBillLine(line.id, { price_only: true })).toMatchObject({ ok: true });
+      await refused(draft, /Line 1: only a credit .* is for the price only/);
+      expect(await office.editBillLine(line.id, { price_only: false })).toMatchObject({ ok: true });
+      await office.posted(draft);
+      expect(await office.progress(order.lines[0])).toEqual({ billed: 10, to_bill: 0 });
+    });
+
     it('waits for an order that is being changed, and takes one that is closed', async () => {
       const { order, delivery } = await office.sold();
       await office.back(delivery, 2);
@@ -223,7 +235,9 @@ describe('Credits to customers, refused and allowed', () => {
       const [credit] = await office.made(office.creditBill(older));
       const [[line], [billed]] = [await office.billLines(credit), await office.billLines(older)];
       expect([line.credited_line, Number(line.base_quantity)]).toEqual([billed.id, 1]);
-      expect(await office.creditBill(credit)).toMatchObject({ ok: false, code: 'NOT_POSTED' });
+      expect(await office.creditBill(credit)).toMatchObject({ ok: false, code: 'NOTHING_TO_CREDIT' });
+      await office.posted(credit);
+      expect(await office.creditBill(credit, true)).toMatchObject({ ok: false, code: 'NOTHING_TO_CREDIT', message: expect.stringMatching(/^Only a bill is credited, and \S+ is none\.$/) });
     });
 
     it('with Price Only makes a line for each line of the bill that has something left, for the user to say how much', async () => {
@@ -269,6 +283,25 @@ describe('Credits to customers, refused and allowed', () => {
       expect(await office.sums(credit)).toEqual([1.98, 0.15, 2.13]);
       expect(await office.editBillLine(second.id, { quantity: 2 })).toMatchObject({ ok: true });
       expect(await office.sums(credit)).toEqual([2.97, 0.22, 3.19]);
+    });
+
+    it('comes to the same after its last line is deleted, whatever is changed or added then', async () => {
+      const { bill } = await office.sold(3, { price: 0.99, tax: await office.rate(7.25) });
+      const credit = await office.draftCredit(bill, [{ quantity: 1 }, { quantity: 1 }, { quantity: 1 }, { quantity: 1 }]);
+      const remove = async (at: number) => expect(await office.call('accounts', 'DELETE', `/data/erp_sales_bill_line/${(await office.billLines(credit))[at].id}`)).toMatchObject({ ok: true });
+      const sums = [2.97, 0.22, 3.19];
+      await remove(3);
+      expect(await office.sums(credit)).toEqual(sums);
+      // The second line has the cent that is over. It is found only beside the first.
+      const [, second] = await office.billLines(credit);
+      expect(await office.editBillLine(second.id, { description: 'Scratched' })).toMatchObject({ ok: true });
+      expect(await office.sums(credit)).toEqual(sums);
+      await remove(2);
+      await remove(1);
+      expect(await office.sums(credit)).toEqual([0.99, 0.07, 1.06]);
+      expect(await office.call('accounts', 'POST', '/data/erp_sales_bill_line', { sales_bill: credit.id, credited_line: second.credited_line, quantity: 1 })).toMatchObject({ ok: true });
+      expect(await office.sums(credit)).toEqual([1.98, 0.15, 2.13]);
+      expect((await office.billLines(credit)).map(({ tax }) => Number(tax))).toEqual([0.07, 0.08]);
     });
   });
 
