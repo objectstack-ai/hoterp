@@ -52,6 +52,12 @@ export const inDays = (days: number) => cel`daysFromNow(${days})`;
 const BASE_UNITS: Record<string, string> = { 'OIL-NAT': 'LTR', 'GLU-WOOD': 'KGM', 'PCK-FILM': 'XRO', 'RUN-450': 'PR', 'SRV-ASM': 'HUR' };
 const amountOf = ({ quantity, price, discount = 0 }: Line) => Math.round(quantity * price * (100 - discount)) / 100;
 
+/** Where purchase orders have their goods sent, as Confirm writes it from the warehouses in master-data.ts. */
+export const DELIVER_TO: Record<string, string> = {
+  WORKSHOP: 'Main Warehouse, 14 Maple Lane, Millbrook, VT 05999, US',
+  STORE: 'Shop, 2 Market Square, Millbrook, VT 05999, US',
+};
+
 /** The order as it is stored, and its lines. `party` is the field that names the customer or the supplier. */
 export const stored = (field: 'sales_order' | 'purchase_order', party: 'customer' | 'supplier', created_by: string, orders: Order[]) => ({
   orders: orders.map(({ ago, confirmedAgo, revision = confirmedAgo === undefined ? 0 : 1, lines, ...order }) => ({
@@ -59,6 +65,7 @@ export const stored = (field: 'sales_order' | 'purchase_order', party: 'customer
     order_date: cel`daysAgo(${ago})`,
     created_at: cel`daysAgo(${ago}) + duration('14h5m')`,
     ...(confirmedAgo === undefined ? {} : { first_confirmed_at: cel`daysAgo(${confirmedAgo}) + duration('15h20m')` }),
+    ...(confirmedAgo === undefined || party === 'customer' ? {} : { deliver_to: [...new Set(lines.flatMap(({ warehouse = 'WORKSHOP' }) => (warehouse ? DELIVER_TO[warehouse] : [])))].join('\n') }),
     last_line_number: lines.length,
     total: Math.round(lines.reduce((sum, line) => sum + amountOf(line), 0) * 100) / 100,
   })),

@@ -1,0 +1,64 @@
+EX-06-36 round 1 {"ok":20} 8897 ms
+EX-06-36 ok   repairs, standstills: [20,1]
+EX-06-36 round 2 {"ok":20} 7996 ms
+EX-06-36 ok   repairs, standstills: [20,1]
+EX-06-36 round 3 {"ok":20} 8268 ms
+EX-06-36 ok   repairs, standstills: [20,1]
+EX-06-36 round 4 {"ok":20} 7730 ms
+EX-06-36 ok   repairs, standstills: [20,1]
+EX-06-36 round 5 {"ok":20} 8428 ms
+EX-06-36 ok   repairs, standstills: [20,1]
+EX-06-28 round 1 {"JOB_ALREADY_DONE \"MJ-… is already done.\"":19,"ok":1}
+EX-06-28 ok   one succeeds, next: [1,"2027-03-20",1]
+EX-06-28 round 2 {"JOB_ALREADY_DONE \"MJ-… is already done.\"":19,"ok":1}
+EX-06-28 ok   one succeeds, next: [1,"2027-03-20",1]
+EX-06-28 round 3 {"JOB_ALREADY_DONE \"MJ-… is already done.\"":19,"ok":1}
+EX-06-28 ok   one succeeds, next: [1,"2027-03-20",1]
+EX-06-28 round 4 {"JOB_ALREADY_DONE \"MJ-… is already done.\"":19,"ok":1}
+EX-06-28 ok   one succeeds, next: [1,"2027-03-20",1]
+EX-06-28 round 5 {"JOB_ALREADY_DONE \"MJ-… is already done.\"":19,"ok":1}
+EX-06-28 ok   one succeeds, next: [1,"2027-03-20",1]
+EX-06-54 {"ok":1,"NOTHING_TO_ASK_FOR \"Every part of MJ-… has already been asked for.\"":1}
+EX-06-54 ok   drafts: [[["BELT",1]]]
+EX-06-54 ok   drafts: [[["BELT",1]]]
+EX-06-54 ok   drafts: [[["BELT",1]]]
+EX-06-54 ok   drafts: [[["BELT",1]]]
+EX-06-54 ok   drafts: [[["BELT",1]]]
+EX-06-54 ok   drafts: [[["BELT",1]]]
+EX-06-54 ok   drafts: [[["BELT",1]]]
+EX-06-54 ok   drafts: [[["BELT",1]]]
+EX-06-54 ok   drafts: [[["BELT",1]]]
+EX-06-54 ok   drafts: [[["BELT",1]]]
+EX-06-54 ok   Marcus is told: 1
+EX-06-55 true  false Lift (LIFT-51WSF) is inactive, so no fault is reported on it.
+EX-06-55 ok   inactive with an unfinished job: 0
+EX-06-55 ok   exactly one of the two went through: 20
+EX-06-55 false Enter a result for 1. A.
+MJ-000521 is not finished yet. true 
+EX-06-55 ok   done with a step without a result: 0
+EX-06-55 ok   one of the two refused: 20
+EX-06-53 plan 1 {"PLAN_HAS_JOB \"Service 51WTK on Lift (LIFT-51WTJ) already has a job that is not finished: MJ-…, due on 20\"":19,"ok":1}
+EX-06-53 ok   jobs, steps: [1,["A","B"]]
+EX-06-53 ok   all others are told the number: true
+EX-06-53 plan 2 {"PLAN_HAS_JOB \"Service 51WTM on Lift (LIFT-51WTL) already has a job that is not finished: MJ-…, due on 20\"":20}
+EX-06-53 ok   jobs, steps: [1,["A","B"]]
+EX-06-53 ok   all others are told the number: true
+EX-06-53 plan 3 {"PLAN_HAS_JOB \"Service 51WTO on Lift (LIFT-51WTN) already has a job that is not finished: MJ-…, due on 20\"":20}
+EX-06-53 ok   jobs, steps: [1,["A","B"]]
+EX-06-53 ok   all others are told the number: true
+EX-06-53 plan 4 {"PLAN_HAS_JOB \"Service 51WTQ on Lift (LIFT-51WTP) already has a job that is not finished: MJ-…, due on 20\"":20}
+EX-06-53 ok   jobs, steps: [1,["A","B"]]
+EX-06-53 ok   all others are told the number: true
+EX-06-53 plan 5 {"PLAN_HAS_JOB \"Service 51WTS on Lift (LIFT-51WTR) already has a job that is not finished: MJ-…, due on 20\"":20}
+EX-06-53 ok   jobs, steps: [1,["A","B"]]
+EX-06-53 ok   all others are told the number: true
+EX-06-10 ok   one server: jobs, plans, steps, parts: [200,200,1600,400]
+EX-06-10 runs ["success 79657 ms"]
+EX-06-10 ok   one notice for each: [200,200]
+EX-06-10 ok   one server: jobs, plans, steps, parts: [200,200,1600,400]
+EX-06-10 runs ["success 123284 ms"]
+EX-06-10 ok   one notice for each: [200,200]
+EX-06-10 ok   three servers: jobs, plans, steps, parts: [200,200,1600,400]
+EX-06-10 runs ["success 66276 ms","success 66373 ms","success 65785 ms"]
+EX-06-10 ok   one notice for each: [200,200]
+total {"good":2,"bad":0}

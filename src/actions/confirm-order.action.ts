@@ -1,5 +1,6 @@
 import { P } from '@objectstack/spec';
 import { defineAction } from '@objectstack/spec/ui';
+import { ADDRESS_LINES } from '../posting/addresses.js';
 import { PURCHASE_ORDER, SALES_ORDER } from '../posting/drafts.js';
 import { ORDER_BUTTON_REFUSALS, orderButtonBody, type OrderSide } from '../posting/order-buttons.js';
 import { PRICING } from '../posting/pricing.js';
@@ -32,7 +33,7 @@ const confirm = (side: OrderSide, capability: string, press: string) => {
       'LINE_WAREHOUSE_INACTIVE', 'LINE_WAREHOUSE_MISSING', 'SERVICE_HAS_WAREHOUSE', 'FOR_ANOTHER_ITEM', 'BEFORE_ORDER_DATE', 'LESS_THAN_DELIVERED',
       ...(sales ? (['PRICE_MISSING'] as const) : (['ORDER_LINE_GONE', 'ANOTHER_ITEM_REQUESTED', 'REQUEST_NOT_OPEN'] as const)),
     ),
-    body: orderButtonBody(side, `${ORDER_LINE_QUANTITY}${PRICING}${sales ? '' : SUPPLIER_CODES + REFUSE_REQUEST}
+    body: orderButtonBody(side, `${ORDER_LINE_QUANTITY}${PRICING}${sales ? '' : SUPPLIER_CODES + ADDRESS_LINES + REFUSE_REQUEST}
 const CAPABILITY = '${capability}';
 const dayOnly = (date) => String(date).slice(0, 10);
 
@@ -54,7 +55,7 @@ const read = async (id${sales ? '' : ', requested'}) => {
   if (!lines.some((line) => whole(line.quantity) > 0)) throw { code: 'ORDER_WITHOUT_LINES', reason: 'zero', params: { document } };
 
   const items = await byId('erp_item', lines.map((line) => line.item));
-  const warehouses = await byId('erp_warehouse', lines.map((line) => line.warehouse), ['code', 'active']);
+  const warehouses = await byId('erp_warehouse', lines.map((line) => line.warehouse), ['code', 'active'${sales ? '' : ", 'name', 'address'"}]);
   const units = new Map();
   for (const some of inChunks([...new Set(lines.filter((line) => line.unit !== line.base_unit).map((line) => line.item))], 100))
     for (const unit of await ctx.api.object('erp_item_unit').find({ where: { item: { $in: some } }, limit: 5000 })) units.set(unit.item + '|' + unit.unit, unit);${
@@ -115,7 +116,10 @@ const read = async (id${sales ? '' : ', requested'}) => {
     refuseAll('PRICE_MISSING', found, { document }, 'only');
   }` : ''
   }
-  return { order, today, confirmed };
+  return { order, today, confirmed${sales ? '' : `,
+    // The warehouses that something goes to, in the order of the lines, one in each line of the text.
+    deliver_to: [...new Set(lines.filter((line) => whole(line.quantity) > 0 && line.warehouse).map((line) => line.warehouse))]
+      .map((warehouse) => [warehouses.get(warehouse).name, ...addressLines(warehouses.get(warehouse).address)].join(', ').replace(/\\s*\\n\\s*/g, ', ')).join('\\n') || null`} };
 };
 ${
   sales ? '' : `/** Rules 29 and 126: a line that is for a sales order line, or for a material of a work order, has its item. */
@@ -143,7 +147,7 @@ const makeRoom = async ({ id, status, reserve_stock }) => {
 const confirmOrder = (id) => ctx.api.transaction(async () => {
   await takeOwn(id, [['draft', 'confirmed']]);
   ${sales ? '' : `const requested = await requestedBy(id);
-  `}const { order, today, confirmed } = await read(id${sales ? '' : ', requested'});${
+  `}const { order, today, confirmed${sales ? '' : ', deliver_to'} } = await read(id${sales ? '' : ', requested'});${
     sales ? `
   if (order.reserve_stock === 'when_confirmed') {
     const lines = confirmed.map(asConfirmed);
@@ -162,7 +166,7 @@ const confirmOrder = (id) => ctx.api.transaction(async () => {
   await Order.update({
     id, revision: (order.revision || 0) + 1, first_confirmed_at: order.first_confirmed_at || new Date().toISOString(),
     delivered: progressOf(confirmed.map(({ line, next }) => ({ ...line, ...next }))),
-    total: totalOf(confirmed.map(({ line }) => line.amount), order.currency),
+    total: totalOf(confirmed.map(({ line }) => line.amount), order.currency),${sales ? '' : ' deliver_to,'}
   });
 }, { require: true });
 ${press}`),

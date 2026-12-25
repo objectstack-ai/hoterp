@@ -6,7 +6,10 @@ const CONFIRMED = "record.status in ['confirmed', 'closed']";
 const SEES_PRICES = "current_user.hasCapability('erp_see_costs')";
 const ITEM = ['line_number', 'item_code', 'supplier_code', 'item', 'description', 'quantity', 'unit', 'warehouse'];
 
-/** The order has no address of its own: its warehouse has. A line for another warehouse names that one in its column. */
+/**
+ * Confirm writes the address of every warehouse the lines are for (`deliver_to`). An order that was confirmed before HotERP did so has none, nor has one for
+ * services only: there it is that of the order's own warehouse, if it names one.
+ */
 const TO = 'record.warehouse';
 const DELIVER_TO = `\${[${TO}?.name, ${['street', 'city', 'state', 'postalCode', 'country'].map((part) => `${TO}?.address?.${part}`).join(', ')}].filter(part => part).join(', ')}`;
 
@@ -33,7 +36,8 @@ export const PurchaseOrderPrint = definePage({
       name: 'main',
       components: [
         details(['order_date', 'supplier', 'currency']),
-        remark({ en: `Deliver to: ${DELIVER_TO}`, 'zh-Hans': `送货至：${DELIVER_TO}` }, '!isBlank(record.warehouse)'),
+        details(['deliver_to'], '!isBlank(record.deliver_to)'),
+        remark({ en: `Deliver to: ${DELIVER_TO}`, 'zh-Hans': `送货至：${DELIVER_TO}` }, 'isBlank(record.deliver_to) && !isBlank(record.warehouse)'),
         linesOf('erp_lines', 'erp_purchase_order_line', 'purchase_order', [...ITEM, 'price', 'discount', 'amount', 'expected_on'], SEES_PRICES),
         linesOf('erp_lines_plain', 'erp_purchase_order_line', 'purchase_order', [...ITEM, 'expected_on'], `!${SEES_PRICES}`),
         totalOf('erp_purchase_order_line', 'purchase_order', SEES_PRICES),
