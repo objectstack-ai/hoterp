@@ -18,6 +18,8 @@ export type { LineRef } from './stock';
 /** A customer or a supplier. */
 export interface Partner {
   code: string;
+  /** Left out, it is the code. */
+  name?: string;
   currency?: string;
   /** Where to deliver to, when an order does not say. */
   address?: string;
@@ -558,14 +560,19 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
   };
 
   const copyOrder = (id: string, as: string, by: PermissionSet[]) => {
-    const { kind, partner, currency, address, reserve, deposit, terms, isBeforeTax, lines } = orderOf(id);
+    const { kind, partner, currency, address, reserve, deposit, terms, isBeforeTax, lines: all } = orderOf(id);
     notTaken(as);
+    // Rule 272.
+    const lines = all.filter(({ operation }) => operation === null);
+    const leftOut = all.length - lines.length;
+    if (leftOut > 0 && lines.length === 0) refuse(272, `${id} has nothing but work done outside: that is ordered with *Order Outside Work*`);
     saveOrder({
       id: as, kind, partner, currency, address, reserve, deposit: deposit ?? undefined, terms: isBeforeTax ? undefined : terms,
       lines: lines.filter((line) => parseDecimal(line.quantity)! > 0n).map(({ item, quantity, unit, warehouse, price, discount, taxRate }) => ({
         taxRate: (taxRate === null ? isBeforeTax : !billing.isTaxRateActive(taxRate)) ? undefined : taxRate, item, quantity, unit, warehouse: warehouse ?? undefined, price: price === null ? null : formatDecimal(price), discount: formatDecimal(discount),
       })),
     }, by, true);
+    return leftOut > 0 ? { leftOutLines: leftOut } : {};
   };
 
   // ---- Reserving ----
@@ -1111,9 +1118,14 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
   stock.outside.lines = (id: string, operation: number) => allLines('purchase')
     .filter(({ order, line }) => order.status !== 'cancelled' && line.operation?.order === id && line.operation.line === operation)
     .map(({ order, line }) => ({
-      order: order.id, line: line.line, open: openOf(order, line), canBeConfirmed: order.status === 'draft',
+      order: order.id, number: order.number, line: line.line, due: line.due, open: openOf(order, line), canBeConfirmed: order.status === 'draft',
       waiting: order.status === 'draft' && !line.confirmed ? baseOf(line) ?? 0n : 0n,
     }));
+
+  stock.outside.supplier = (code: string) => {
+    const { name = code, address = null } = partnerOf('purchase', code);
+    return { name, address };
+  };
 
   const beyond = () => {
     const reservers = [...allLines('sales').map(({ line }) => line), ...stock.making.reservers()];
