@@ -2,7 +2,8 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, expect, it } from 'vitest';
-import { bootStack, type VerifyStack } from '@objectstack/verify';
+import type { VerifyStack } from '@objectstack/verify';
+import { bootStack } from '../../kit/boot';
 import { standstills } from '../../../src/data/maintenance/standstills';
 import config from '../../../objectstack.config';
 

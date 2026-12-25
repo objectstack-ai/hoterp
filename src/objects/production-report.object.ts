@@ -20,7 +20,9 @@ export const ProductionReport = ObjectSchema.create({
   highlightFields: ['report_number', 'work_order', 'operation', 'good_quantity', 'scrapped_quantity', 'status', 'report_date', 'reverses'],
   searchableFields: ['report_number', 'batch_number', 'done_by', 'note'],
   enable: { files: true, clone: false },
-  relatedLists: ['erp_production_report_cost'],
+  relatedLists: [
+    { list: 'erp_production_report_cost', label: 'Cost', columns: ['hourly_rate'] },
+  ],
   fieldGroups: [
     {
       key: 'report',
@@ -44,8 +46,6 @@ export const ProductionReport = ObjectSchema.create({
       deleteBehavior: 'restrict',
       descriptionField: 'due_on',
       lookupFilters: [{ field: 'status', operator: 'eq', value: 'released' }],
-      relatedListTitle: 'Production Reports',
-      relatedListColumns: ['report_number', 'operation', 'status', 'report_date', 'good_quantity', 'scrapped_quantity', 'minutes', 'person'],
     },
     operation: {
       type: 'lookup',
@@ -55,8 +55,6 @@ export const ProductionReport = ObjectSchema.create({
       deleteBehavior: 'restrict',
       dependsOn: ['work_order'],
       lookupFilters: [{ field: 'reported', operator: 'eq', value: true }],
-      relatedListTitle: 'Production Reports',
-      relatedListColumns: ['report_number', 'status', 'report_date', 'good_quantity', 'scrapped_quantity', 'minutes', 'person'],
     },
     product: { type: 'lookup', label: 'Product', reference: 'erp_item', readonly: true, deleteBehavior: 'restrict', relatedList: false, descriptionField: 'code', inlineHelpText: 'From the order.' },
     report_date: { type: 'date', label: 'Date', required: true, defaultValue: cel`today()`, inlineHelpText: 'The day the work was done. It may be earlier than today, not later.' },
@@ -97,7 +95,6 @@ export const ProductionReport = ObjectSchema.create({
       reference: 'erp_production_report',
       readonly: true,
       deleteBehavior: 'restrict',
-      relatedListTitle: 'Reversed By',
       visibleWhen: P`has(record.reverses) && record.reverses != null`,
     },
     // Operation and person while the draft is a started one, and nothing otherwise: nobody has two at one operation (rule 119).

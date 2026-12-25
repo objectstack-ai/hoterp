@@ -21,11 +21,15 @@ decimals need a point.
 1. Import the orders.
 2. Give each line the number of its order, and import the lines.
 3. Compare some orders with your old program, and the number of lines with your file.
-4. Post the [opening stock](./erp_stock_import.md#opening-stock), unless your stock is in HotERP already.
-5. Confirm the orders. Each order takes its stock when it is confirmed, the one promised earliest first, as [below](#confirming-the-orders).
+4. Confirm the orders, as [below](#confirming-the-orders).
+5. Post the [opening stock](./erp_stock_import.md#opening-stock). Within ten minutes HotERP shares it out by itself among the orders that wait: the line
+   with the earliest **Promised On** comes first.
 
-⚠ **Do not confirm the orders before the opening stock is posted.** This version does not share out by itself what comes in later. If it happened, open the
-orders and press **Reserve**, beginning with those promised first: see [Reserved Stock](./erp_orders_reserving.md).
+⚠ **Confirm the orders before you post the opening stock.** Then all of them wait together, and the date decides who gets it. An order that is
+confirmed while stock is free takes that at once, also when another one is promised earlier. If your stock is in HotERP already, confirm the
+orders promised first before the others.
+
+An order whose **Reserve Stock** is *By Hand* gets nothing in the sharing out: see [Reserved Stock](./erp_orders_reserving.md).
 
 ## Sales Orders
 
@@ -97,8 +101,8 @@ PO-000002,GLUE-PVA,,25,,3.10,,2027-01-20,
 - **Warehouse** may stay empty: then it is that of the order. Leave it empty for a service.
 - ⚠ **Promised On** decides who gets the stock first. Lines without it come last.
 - An order holds at most 500 lines.
-- ⚠ **Do not press Validate data** in the import window for lines. It reports every row as wrong, with *Base Unit: Insert on … was REFUSED*, and the
-  button then says *Import 0 Rows*. The rows are right all the same. Press the button without validating.
+- **Validate data** in the import window warns about an empty **Base Unit** in every row, and about an empty **Unit**, and says that the app may fill it.
+  HotERP does: import these rows.
 - ⚠ **Lines have no code of their own, so importing a file twice adds its lines twice.** Import only the refused rows again. If it happened,
   delete the lines, or the drafts with them, and start over: nothing counts yet.
 
@@ -107,8 +111,8 @@ PO-000002,GLUE-PVA,,25,,3.10,,2027-01-20,
 An order counts only when it is confirmed. Open the list **Drafts** of the sales orders, tick the orders and press **Confirm**, then do the same for
 the purchase orders. You can tick all orders on the page at once.
 
-- **The order that is promised earliest is confirmed first**, by the earliest **Promised On** on its lines, and so it takes its stock first.
-  This holds for the orders ticked together. When you confirm in several rounds, begin with those promised first.
+- If stock is in HotERP already, each order takes what is free when it is confirmed. **Of the orders ticked together, the one that is promised earliest
+  is confirmed first**, by the earliest **Promised On** on its lines. When you confirm in several rounds, begin with those promised first.
 - Orders that cannot be confirmed stay drafts, and the result names them. Open such an order and press **Confirm** there: the message says what to
   correct, such as a quantity of 1.05 pieces. See [Confirming](./erp_orders_confirming.md#confirming).
 - A ticked order that is confirmed, closed or cancelled already stays as it is, and the result says that there was nothing to confirm.
@@ -125,8 +129,8 @@ The result of an import names each refused row with its reason. Press **Download
 | **Order: No matching record for "…"** | There is no order with this number. If the message names `#N/A`, the old number was not found among the exported orders: the order may have been refused, or the number is mistyped. |
 | **This line has no order** | The column **Order** is empty in this row. |
 | **Rows … of this import have the same match key** | Two orders of a customer have the same **Their Order Number**. Give each its own, and import both rows again. |
-| **RECORD_LOCKED: … is closed, …** | This order is confirmed already, or closed or cancelled, so the import leaves it as it is. To change it, reopen it first. |
-| **… is not the code of a unit of …** | The message names the codes the item has. If the unit is missing, whoever keeps the items adds it under **Other Units**. |
+| **RECORD_LOCKED: … cannot be changed or deleted in its current status, …** | This order is confirmed already, or closed or cancelled, so the import leaves it as it is. To change it, reopen it first. |
+| **… is not a unit of …** | The message names the units the item has, by their codes. If the unit is missing, whoever keeps the items adds it under **Other Units**. |
 | **Quantity: "1,05" is not a valid number** | It has a decimal comma. Do not correct this row alone: see [Decimal Commas](./erp_stock_import.md#decimal-commas). |
 | **… is not a valid date** | Write the date as year-month-day, such as `2027-01-15`. |
 | **Currency must be a valid ISO 4217 currency code** | Write the three letters in capitals, such as `USD`. |

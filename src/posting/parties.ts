@@ -1,3 +1,4 @@
+import { ADDRESS_LINES } from './addresses.js';
 import type { PURCHASE_ORDER, SALES_ORDER } from './drafts.js';
 
 /**
@@ -11,8 +12,7 @@ import type { PURCHASE_ORDER, SALES_ORDER } from './drafts.js';
  *   that comes along unchanged is not a new one: a form may send every field.
  * - ***Deliver To*** is emptied when the customer changes, unless one of the new customer comes with it. One of another customer is refused.
  *
- * PLATFORM-GAP objectstack-ai/objectstack#44366: a body is not told the currency of its organization either, so this reads the setting as `days.ts` reads
- * the time zone. ⚠ It does not see a currency that the environment variable OS_LOCALIZATION_CURRENCY sets.
+ * PLATFORM-GAP objectstack-ai/objectstack#45099: a body is not told the currency of its organization, so this reads the setting. ⚠ It does not see a currency that the environment variable OS_LOCALIZATION_CURRENCY sets.
  */
 export const partyOnOrder = ({ object }: typeof SALES_ORDER | typeof PURCHASE_ORDER) => {
   const party = object === 'erp_sales_order' ? 'customer' : 'supplier';
@@ -35,8 +35,7 @@ export const partyOnOrder = ({ object }: typeof SALES_ORDER | typeof PURCHASE_OR
 `;
 };
 
-const ADDRESS = `
-        if (party) {
+const ADDRESS = `${ADDRESS_LINES}        if (party) {
           const otherCustomer = before && next.customer !== before.customer;
           let place = isEmpty(next.customer_address) ? null : await ctx.api.object('erp_customer_address').findOne({ where: { id: next.customer_address } });
           if (place && place.customer !== party.id) {
@@ -48,10 +47,7 @@ const ADDRESS = `
           if (isEmpty(next.delivery_address) || (otherPlace && sameText)) {
             const { name, contact_person, phone } = place || party;
             const address = place ? place.address : party.delivery_address || party.billing_address;
-            const { street, city, state, postalCode, country, countryCode, formatted } = address || {};
-            const town = [city, [state, postalCode].filter(Boolean).join(' ')].filter(Boolean).join(', ');
-            const where = [street, town, country || countryCode].filter(Boolean);
-            const lines = where.length || !formatted ? where : [formatted];
+            const lines = addressLines(address);
             // Without a place to go to, a name and a phone number are no address.
             const text = lines.length ? [name, ...lines, contact_person, phone].filter(Boolean).join('\\n').slice(0, 1000) : null;
             if (text !== (next.delivery_address ?? null)) ctx.input.delivery_address = text;

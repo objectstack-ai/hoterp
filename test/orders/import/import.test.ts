@@ -86,7 +86,7 @@ NORTH,5,2026-12-01,,,ELSEWHERE
   expect(await load('sales', 'erp_sales_order_line', lines)).toEqual({
     created: 1, updated: 0,
     refused: [
-      [2, expect.stringMatching(/not the code of a unit of DESK.*one of these codes: H87\./)], [3, 'Quantity: "1,05" is not a number'], [4, 'Quantity is required'],
+      [2, expect.stringMatching(/XBX is not a unit of DESK.*one of these: H87\./)], [3, 'Quantity: "1,05" is not a number'], [4, 'Quantity is required'],
       [5, 'Item: no record matches "NOTHING"'], [6, 'Order: no record matches "SO-999999"'], [7, noOrder],
     ],
   });
@@ -100,7 +100,7 @@ it('the file of the orders again, after they are confirmed, changes none', async
   const [{ id }] = await room.rows('erp_sales_order');
   await room.create('sales', 'erp_sales_order_line', { sales_order: id, item: room.idOf('DESK'), quantity: 1, price: 5 });
   expect(await confirmTicked('sales', [id])).toMatchObject({ data: { succeeded: [id] } });
-  expect(await load('sales', 'erp_sales_order', file.replace('MAIN,', 'MAIN,Later'))).toEqual({ created: 0, updated: 0, refused: [[1, expect.stringMatching(/^RECORD_LOCKED: Sales Order 'SO-\d+' is closed, so it and its lines can no longer be changed/)]] });
+  expect(await load('sales', 'erp_sales_order', file.replace('MAIN,', 'MAIN,Later'))).toEqual({ created: 0, updated: 0, refused: [[1, expect.stringMatching(/^RECORD_LOCKED: Sales Order 'SO-\d+' cannot be changed or deleted in its current status/)]] });
   // A row without their number is a new order each time.
   const unnumbered = file.replace('NORTH,77', 'NORTH,');
   for (const times of [2, 3]) {

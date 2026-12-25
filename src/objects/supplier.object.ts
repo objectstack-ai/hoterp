@@ -11,7 +11,11 @@ export const Supplier = ObjectSchema.create({
   nameField: 'name',
   highlightFields: ['code', 'name', 'contact_person', 'phone', 'active'],
   searchableFields: ['code', 'name', 'tax_number'],
-  relatedLists: ['erp_supplier_item', 'erp_purchase_order', 'erp_purchase_receipt'],
+  relatedLists: [{
+    list: 'erp_supplier_item',
+    columns: ['item', 'supplier_code', 'unit', 'price', 'currency'],
+    label: 'Items',
+  }, 'erp_purchase_order', 'erp_purchase_receipt'],
   fieldGroups: [
     { key: 'company', label: 'Company', fields: ['code', 'name', 'tax_number', 'currency', 'active'] },
     { key: 'contact', label: 'Contact', fields: ['contact_person', 'phone', 'email'] },

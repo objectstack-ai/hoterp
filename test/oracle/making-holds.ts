@@ -1,9 +1,10 @@
 /**
- * What must hold after every step of making, from rules 105 to 120 of docs/stages/04/design.md. Like `holds.ts` it looks at plain
+ * What must hold after every step of making, from rules 105 to 120 and 124 to 126 of docs/stages/04/design.md. Like `holds.ts` it looks at plain
  * data, which a test of the app fills in from its database and `makingBooksOf` from the model.
  */
 import { formatDecimal, parseDecimal, PLACES } from './decimal';
 import type { Model } from './model';
+import type { ForRef } from './stock';
 
 export interface MakingBooks {
   /** `revision` 0: never released. */
@@ -16,9 +17,13 @@ export interface MakingBooks {
     mayExceed: string;
     made: string;
     open: string;
+    /** Part 4B: what the order is made for. */
+    for?: ForRef | null;
     materials: {
       line: number; item: string; how: string; operation: number | null;
       required: string; issued: string; returned: string; taken: string; owed: string; stillNeeded: string;
+      /** Part 4B. */
+      reserved?: string;
     }[];
     /** `toInspect` and `held` where pieces are inspected. */
     operations: {
@@ -87,6 +92,18 @@ export function brokenInMaking({ orders, issues, reports, rows, decidedScrap, it
     const itsRows = rows.filter(({ document }) => its.some(({ id }) => id === document));
     same('what came into stock', formatDecimal(sum(itsRows.filter(({ reason }) => reason === 'made').map(({ quantity }) => quantity))), made);
 
+    const link = order.for;
+    if (link?.isMaterial) {
+      const other = orders.find(({ id }) => id === link.order);
+      say(other !== undefined && other.materials.some(({ line }) => line === link.line), `is made for line ${link.line} of ${link.order}, which is gone`);
+      const passed = new Set([order.id]);
+      for (let next = other; next; next = next.for?.isMaterial ? orders.find(({ id }) => id === next!.for!.order) : undefined) {
+        say(next.id !== order.id, 'is made for a material of its own');
+        if (passed.has(next.id)) break;
+        passed.add(next.id);
+      }
+    }
+
     const takenRows = itsRows.filter(({ reason }) => reason !== 'made');
     for (const { line } of takenRows) say(order.materials.some((one) => one.line === line), `line ${line} was taken and is gone`);
     for (const material of order.materials) {
@@ -108,6 +125,9 @@ export function brokenInMaking({ orders, issues, reports, rows, decidedScrap, it
       same(`returned of ${where}`, material.returned, sums.return);
       same(`taken of ${where}`, material.taken, taken);
       for (const [batch, used] of byBatch) say(used >= 0n, `${where} ${batch} is used ${formatDecimal(used)}`);
+
+      const reserved = number(material.reserved ?? '0');
+      say(reserved >= 0n && reserved <= number(material.stillNeeded), `${material.reserved} of ${where} is reserved, and ${material.stillNeeded} still needed`);
 
       const place = material.operation === null ? 0 : steps.findIndex((step) => step.number === material.operation);
       if (place < 0 || order.revision === 0) continue;

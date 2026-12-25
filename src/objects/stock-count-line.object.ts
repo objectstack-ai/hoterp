@@ -22,17 +22,6 @@ export const StockCountLine = ObjectSchema.create({
       reference: 'erp_stock_count',
       required: true,
       deleteBehavior: 'cascade',
-      inlineEdit: 'grid',
-      inlineTitle: 'Lines',
-      // Narrow enough that the item and the quantity are on a phone together.
-      inlineColumns: [
-        { name: 'scanned_barcode', width: 120 },
-        { name: 'item', width: 140 },
-        { name: 'counted_quantity', width: 90 },
-        { name: 'batch', width: 140 },
-      ],
-      relatedListTitle: 'Lines',
-      relatedListColumns: ['item', 'batch', 'counted_quantity', 'difference', 'system_quantity', 'counted_on', 'line_number'],
     },
     // The line hook and Load Stock write it: nobody sets a number, so none is there twice.
     line_number: { type: 'number', label: 'Line', scale: 0, readonly: true },

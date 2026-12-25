@@ -2,6 +2,7 @@
 import type { Answer, Day, Model, Order, OrderLine, Return, TradeDocument } from './model';
 import type { Item, LineRef, MovementLine, Partner, SalesPrice, SupplierItem } from './model';
 import type { PermissionSet } from './roles';
+import type { ForRef } from './stock';
 
 export type OrderWho = 'sales' | 'purchasing' | 'clerk' | 'manager';
 export type TradeStep =
@@ -110,6 +111,8 @@ export interface Tools {
   slip: (share: number) => boolean;
   on: (kind: 'batches' | 'fill batches' | 'reversal' | 'refusals' | 'dates in the past') => boolean;
   does: (kind: TradeKind) => boolean;
+  /** With reservations for work orders: their materials that goods may be bought for. */
+  wanting?: () => { item: string; warehouse: string; for: ForRef }[];
   newId: (letter: string) => string;
   today: () => Day;
   someDate: () => Day;
@@ -130,7 +133,7 @@ export interface Tools {
 export function tradeTellers(tools: Tools): [weight: number, teller: () => void][] {
   const {
     model, tell, between, chance, pick, slip, on, does, newId, today, someDate, addDays, items, warehouses, batches, levels, customers,
-    suppliers, decimal, inSteps, partOf, room,
+    suppliers, decimal, inSteps, partOf, room, wanting = () => [],
   } = tools;
   type Shown = ReturnType<Model['order']>;
   type ShownLine = Shown['lines'][number];
@@ -154,18 +157,19 @@ export function tradeTellers(tools: Tools): [weight: number, teller: () => void]
     const item = pick(items);
     const links = kind === 'purchase' && does('reservations') && chance(0.5)
       ? orders('sales').filter(({ status }) => status === 'confirmed').flatMap(({ id, lines }) => lines
-        .filter((line) => line.item === item.code && Number(line.open) > Number(line.reserved)).map((line) => ({ order: id, line })))
+        .filter((line) => line.item === item.code && Number(line.open) > Number(line.reserved))
+        .map(({ line, warehouse }) => ({ warehouse: warehouse!, for: { order: id, line } as ForRef }))).concat(wanting().filter((one) => one.item === item.code))
       : [];
     const link = links.length > 0 ? pick(links) : undefined;
     const asked = chance(0.6) || !item.units ? 40 : 4 * Math.max(...Object.values(item.units).map(Number));
     return {
       item: item.code,
       ...partOf(item.code, asked * 10 ** item.decimals),
-      ...(item.kind === 'service' ? {} : { warehouse: link && chance(0.9) ? link.line.warehouse! : pick(warehouses) }),
+      ...(item.kind === 'service' ? {} : { warehouse: link && chance(0.9) ? link.warehouse : pick(warehouses) }),
       ...(chance(0.4) ? {} : { price: decimal(between(0, 99_999_999), 5) }),
       ...(chance(0.2) ? { discount: decimal(between(1, 10_000), 2) } : {}),
       ...(chance(0.6) ? { due: addDays(date, between(0, 15)) } : {}),
-      ...(link ? { for: { order: link.order, line: link.line.line } } : {}),
+      ...(link ? { for: link.for } : {}),
     };
   };
 

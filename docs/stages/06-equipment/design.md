@@ -273,7 +273,8 @@ posted movement stays for good and is made inactive. A group that has machines i
 173. An issue with the reason *own use* and a receipt with the reason *brought back* may name a machine, or a job and then has
      the job's machine. On any other movement both fields are emptied when it is saved, as stage 1 empties what a type has no
      use for. The job may be in any state: parts are often written down afterwards. Parts brought back unused are such a
-     receipt.
+     receipt. Posting keeps the date of such a movement on its lines as well, because the platform narrows a report to a period
+     only by a date of its own rows.
      **Used** on a job or a machine = what its posted issues took out less what its posted receipts brought back, by item, in
      the base unit. Movements that were reversed, and the reversals, are left out; a reversal names neither machine nor job.
      Parts asked for but not posted are not used, and do not keep a job from being finished.
@@ -476,9 +477,8 @@ is.
 
 | Missing in the platform | In this stage |
 |---|---|
-| A transaction in a job body ([objectstack#44521](https://github.com/objectstack-ai/objectstack/issues/44521)) | the hooks above do the work of the check |
 | A number of a line limited by a field of its document, where the line takes its rights from the document (reported under [#44151](https://github.com/objectstack-ai/objectstack/issues/44151)) | what was taken and what was brought back stand beside each other |
-| A dialog field shown by the record the dialog was opened on ([objectstack#44049](https://github.com/objectstack-ai/objectstack/issues/44049), after 19.0.0) | the dialogs always ask. A tick for what is so already does nothing; what is typed and cannot be kept is refused: a time without its tick, a reading for a machine without a meter |
+| A dialog field shown by the record the dialog was opened on. An answer worked out before the dialog opens can do it since [objectstack#44049](https://github.com/objectstack-ai/objectstack/issues/44049); we do not use it yet | the dialogs always ask. A tick for what is so already does nothing; what is typed and cannot be kept is refused: a time without its tick, a reading for a machine without a meter |
 
 **To try in the skeleton PR, before a card relies on it:** the picture in the dialog on a phone; a dialog field that shows only while the
 machine stands still, and otherwise ends nothing by its default; steps ticked in the line grid on a phone; the calendar for one
