@@ -1,14 +1,25 @@
-import { bootStack } from '@objectstack/verify';
+import { bootStack as boot } from '@objectstack/verify';
 
 /**
- * `bootStack` for an app with example records, such as the demo company: they are all there when it answers. The platform ends the start of an app after 30
- * seconds, which the demo company takes on a busy CI runner, so this lets the start go on without them, as `pnpm dev` does, and then waits.
+ * `bootStack`, with all of the app's example data loaded.
+ *
+ * The platform gives up on an app that takes more than 30 seconds to start, and on a busy CI runner the example company alone takes that long. So a start
+ * waits less than that for the company and then goes on without the rest (`OS_INLINE_SEED_BUDGET_MS` in vitest.config.ts), as a server does. This waits for
+ * the rest, or a test would look at half of it. ⛔ So a test never calls the platform's `bootStack` itself.
  */
-export const bootLoaded: typeof bootStack = async (app, options = {}) => {
+export const bootStack: typeof boot = async (app, options = {}) => {
   let loaded = () => {};
-  const everything = new Promise<void>((done) => (loaded = done));
-  const waiting = { name: 'hoterp.test.loaded', version: '1.0.0', init: async (ctx: { hook(event: string, then: () => void): void }) => ctx.hook('app:seeded', loaded) };
-  const stack = await bootStack(app, { ...options, extraPlugins: [...(options.extraPlugins ?? []), waiting] });
-  if (app.data?.length) await everything;
+  const everything = new Promise<void>((resolve) => (loaded = resolve));
+  const { data, manifest } = app as { data?: unknown[]; manifest: { id: string } };
+  const tellsWhenLoaded = {
+    name: 'hoterp.test.example-data',
+    version: '1.0.0',
+    init: (ctx: { hook: (event: string, handler: (about: { appId: string }) => Promise<void>) => void }) =>
+      ctx.hook('app:seeded', async ({ appId }) => {
+        if (appId === manifest.id) loaded();
+      }),
+  };
+  const stack = await boot(app, { ...options, extraPlugins: [...(options.extraPlugins ?? []), tellsWhenLoaded] });
+  if (data?.length) await everything;
   return stack;
 };

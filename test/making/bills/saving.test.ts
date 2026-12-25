@@ -60,7 +60,7 @@ describe('A bill of materials as it is saved', () => {
     ['nothing', { item: 'LEG', quantity: 0 }, 'LEG must be above zero'],
     ['half a leg', { item: 'LEG', quantity: 0.5 }, 'so 0.5 is not possible. Write the bill of materials for more pieces, such as for 2 if one of them needs half.'],
     ['too fine a quantity', { item: 'OIL', quantity: 0.0005 }, '0.0005 of OIL has more decimals than the 3'],
-    ['a unit that the item does not have', { item: 'LEG', quantity: 1, unit: UNITS.box }, 'XBX is not the code of a unit of LEG'],
+    ['a unit that the item does not have', { item: 'LEG', quantity: 1, unit: UNITS.box }, 'XBX is not a unit of LEG'],
   ])('a line is refused with %s', async (_, line, message) => {
     const { id } = await bench.draftBill({ item: 'DESK', lines: [] });
     const answer = await bench.addLine(id, line);

@@ -1,16 +1,16 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
+import { bootStack } from '../../kit/boot';
 import config from '../../../objectstack.config';
 import { masterData } from '../../../src/data/master-data';
 import { prices } from '../../../src/data/orders/prices';
-import { bootLoaded } from '../../kit/boot';
 
 /** What the demo company charges and is charged. Two warehouses need a keeper, whom `bootStack` does not create, and nothing here names one. */
 describe('The prices of Maple Lane Furniture', () => {
   const data = [...masterData.filter(({ object }) => object !== 'erp_warehouse'), ...prices];
   let stack: VerifyStack;
   beforeAll(async () => {
-    stack = await bootLoaded({ ...config, data });
+    stack = await bootStack({ ...config, data });
   });
   afterAll(() => stack?.stop());
 

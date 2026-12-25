@@ -1,6 +1,6 @@
 import { F, P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
-import { atMostFiveDecimals, QUANTITY } from './quantity.js';
+import { atMostFiveDecimals, PRICE, QUANTITY } from './quantity.js';
 
 export const StockMovementLine = ObjectSchema.create({
   name: 'erp_stock_movement_line',
@@ -18,19 +18,6 @@ export const StockMovementLine = ObjectSchema.create({
       reference: 'erp_stock_movement',
       required: true,
       deleteBehavior: 'cascade',
-      inlineEdit: 'grid',
-      inlineTitle: 'Lines',
-      // In the order of the work, and narrow enough that barcode, item and quantity are on a phone together.
-      inlineColumns: [
-        { name: 'scanned_barcode', width: 120 },
-        { name: 'item', width: 140 },
-        { name: 'quantity', width: 90 },
-        { name: 'unit', width: 110 },
-        { name: 'batch', width: 140 },
-        { name: 'unit_cost', width: 100 },
-      ],
-      relatedListTitle: 'Lines',
-      relatedListColumns: ['line_number', 'item', 'batch', 'quantity', 'base_quantity', 'unit_cost'],
     },
     // The line hook writes it: nobody sets a number, so none is there twice.
     line_number: { type: 'number', label: 'Line', scale: 0, readonly: true },
@@ -77,16 +64,16 @@ export const StockMovementLine = ObjectSchema.create({
     },
     // Quantity times base units per unit, rounded half away from zero to the item's decimals, line by line. Written by posting.
     base_quantity: { ...QUANTITY, label: 'In Base Units', readonly: true },
+    // The date of the movement, written by posting and only when the movement names a machine: the reports of parts read it, because the platform narrows a report to
+    // a period only by a date of its own rows. ⛔ Empty on every other line, so nothing else can count by it.
+    machine_date: { type: 'date', label: 'Date for a Machine', readonly: true, hidden: true },
     unit_cost: {
-      type: 'number',
+      ...PRICE,
       label: 'Unit Cost',
-      precision: 15,
-      scale: 5,
-      min: 0,
       requiredPermissions: ['erp_see_costs'],
       inlineHelpText: "What one unit of this line cost, in the company's own currency. For receipts only.",
     },
   },
-  validations: [atMostFiveDecimals('quantity', 'Line {{ record.line_number }}: the quantity')],
+  validations: [atMostFiveDecimals('quantity', 'Line {{ record.line_number }}: the quantity'), atMostFiveDecimals('unit_cost', 'Line {{ record.line_number }}: the unit cost')],
   indexes: [{ fields: ['stock_movement', 'line_number'] }],
 });

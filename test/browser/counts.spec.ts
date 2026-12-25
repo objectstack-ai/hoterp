@@ -118,7 +118,7 @@ for (const [screen, use] of [['a desktop', {}], ['a phone', phoneOf('iPhone 13')
   });
 
   test(`a clerk enters a count from paper, with its time, in one window, on ${screen}`, async ({ browser }) => {
-    const page = await browser.newPage({ ...use, timezoneId: 'UTC' });
+    const page = await browser.newPage({ ...use, timezoneId: 'Asia/Tokyo' }); // the company is in UTC
     const { id } = await room.loaded();
     await openAs(page, room.app, room.users.clerk, `erp_stock_count/record/${id}`);
     await expect(page.getByRole('spinbutton', { name: 'Counted' }).first()).toBeVisible();
@@ -209,7 +209,7 @@ test('goods whose count a reversal has overtaken are named to the manager, and o
   await count(0);
   await page.getByRole('link', { name: 'Home' }).first().click();
   await expect(page.getByText('To Be Counted Again', { exact: true })).toBeVisible();
-  await expect(page.getByText('When none are listed, nothing has to be counted again.')).toBeVisible();
+  await expect(page.getByText('Nothing has to be counted again')).toBeVisible();
   await expect(page.getByText(number)).toBeHidden();
 });
 

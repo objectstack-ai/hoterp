@@ -18,6 +18,9 @@ export const countedQuantity = (label: string, inlineHelpText?: string) => ({ ..
 /** The item's base unit, stored: the platform shows the name of a stored unit, but only the code of one that a formula returns. */
 export const storedBaseUnit = { type: 'text' as const, label: 'Base Unit', readonly: true, hidden: true };
 
+/** The day the order was finished, on its materials and operations as well: a report is narrowed to a period only by a date of its own rows. */
+export const finishedOn = { type: 'date' as const, label: 'Finished On', readonly: true, hidden: true };
+
 export const wastePercent = {
   type: 'percent' as const,
   label: 'Waste',

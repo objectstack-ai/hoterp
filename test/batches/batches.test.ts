@@ -169,8 +169,8 @@ describe('Filling in batches', () => {
       datasetName: dataset, selection: { dimensions: rows, measures: values, runtimeFilter, order: Object.fromEntries(order!.map(({ by, direction }) => [by, direction])) },
     });
     expect(answer.data.rows).toEqual([
-      { batch_expires_on: day(), item: 'Glue', batch: 'TODAY', warehouse: 'Main Warehouse', unit: kg, on_hand: 2 },
-      { batch_expires_on: day(30), item: 'Glue', batch: 'SOON', warehouse: 'Main Warehouse', unit: kg, on_hand: 2 },
+      { batch_expires_on: day(), item: 'Glue', batch: 'TODAY', warehouse: 'Main Warehouse', unit: 'kilogram', on_hand: 2 },
+      { batch_expires_on: day(30), item: 'Glue', batch: 'SOON', warehouse: 'Main Warehouse', unit: 'kilogram', on_hand: 2 },
     ]);
   });
 

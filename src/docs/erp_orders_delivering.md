@@ -20,14 +20,14 @@ The message also names what is on no draft, as item and warehouse: **DESK @ SHOP
 
 ## Lines of Several Orders
 
-On a computer, open **To Deliver** or **To Receive**. These lists show what is open on confirmed orders, the earliest date first. Filter them by
+Open **To Deliver** or **To Receive**. These lists show what is open on confirmed orders, the earliest date first. Filter them by
 customer or supplier, warehouse and date.
 
-1. Tick the lines and press **Deliver** or **Receive**, then **Run**.
+1. Tick the lines, on a phone after pressing **Select** in the menu with the three dots at the top, and press **Deliver** or **Receive**, then **Run**.
 2. The new drafts are listed: one for each customer, delivery address and warehouse, or for each supplier and warehouse.
 3. When you close that list, you see each ticked line that is on no draft, with the reason.
 
-For one line only, the button is also in the menu of the line. On a phone, press the button on the order.
+For one line only, the button is also in the menu of the line.
 
 ## How Much Goes on a Draft
 
@@ -63,7 +63,7 @@ On a draft, scan the goods into **Barcode** instead of choosing the order line. 
 - If the draft already has a line with that item, the new line is for the same order line.
 - If not, it takes the first order of this customer or supplier on which the item is open, those for the warehouse of the draft first. So you can
   also start an empty draft and scan what is on the pallet.
-- **… but the line says …** means that the barcode is for another unit, a box and not a piece. Choosing an order line fills in its unit. Enter the unit
+- **… but the line says …** means that the barcode is for another unit, a box and not a piece. Choosing an order line fills in its unit. Choose the unit
   of the barcode, or only the barcode.
 - **… is …, but this line is for …** means that the box holds another item than the line. Scan it on a new line.
 - **… has nothing open with the barcode …** means that this customer or supplier has not ordered the item, or has all of it.

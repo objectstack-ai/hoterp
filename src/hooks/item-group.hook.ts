@@ -5,7 +5,7 @@ import { refusals } from '../posting/refusals.js';
 /**
  * A group does not belong to itself, directly or through the groups it belongs to: whatever follows the tree would never end.
  *
- * PLATFORM-CANDIDATE: a `tree` field accepts such a loop on ObjectStack 19.0.0 (objectstack-ai/objectstack#43730). This hook goes when the
+ * PLATFORM-CANDIDATE: a `tree` field accepts such a loop (objectstack-ai/objectstack#43730). This hook goes when the
  * platform refuses it.
  */
 export const KeepItemGroupTree = defineHook({

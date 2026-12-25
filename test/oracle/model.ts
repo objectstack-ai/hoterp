@@ -11,6 +11,7 @@ import { createMoneyData } from './money-data';
 import { createMonth } from './month';
 import { createQuality } from './quality';
 import { createRequests } from './requests';
+import { createMissing } from './missing';
 import { createStock, type ModelOptions as StockOptions } from './stock';
 import { createTrade } from './trade';
 
@@ -21,7 +22,7 @@ export type { Category, ExchangeRate, MoneyAccount, TaxRate, Terms } from './mon
 export type { Bill, BillLine, MaterialIssue, Material, Operation, Report, WorkCenter, WorkOrder } from './making';
 export type { Person, PurchaseRequest, RequestLine } from './requests';
 export type { Decision, Deciding, GoodsHere, InspectionPlan, ItemPlans, PlanCheck, QualityPerson, RowResult } from './quality';
-export type { DocumentLine, LineRef, Order, OrderLine, Partner, Return, ReturnLine, SalesPrice, SupplierItem, TradeDocument } from './trade';
+export type { DocumentLine, Order, OrderLine, Partner, Return, ReturnLine, SalesPrice, SupplierItem, TradeDocument } from './trade';
 
 export interface ModelOptions extends StockOptions {
   /** The organization's currency, for orders whose customer or supplier has none. */
@@ -30,16 +31,19 @@ export interface ModelOptions extends StockOptions {
   billing?: boolean;
   /** Whether part 3C is installed too, from the beginning. `costs.install()` does it later. */
   costs?: boolean;
+  /** Whether part 4B is installed, from the beginning. `making.install()` does it later. */
+  workOrderReservations?: boolean;
 }
 export type Model = ReturnType<typeof createModel>;
 
-export function createModel({ currency = 'USD', costs: withCosts = false, billing = withCosts, ...options }: ModelOptions = {}) {
+export function createModel({ currency = 'USD', costs: withCosts = false, billing = withCosts, workOrderReservations = false, ...options }: ModelOptions = {}) {
   const stock = createStock(options);
   /** One for all: a receipt of work done outside changes a purchase order and a work order. */
   const { undo } = stock.inside;
   const trade = createTrade(stock.inside, currency);
   const requests = createRequests(stock.inside, trade.inside);
-  const making = createMaking(stock.inside);
+  const making = createMaking(stock.inside, workOrderReservations);
+  const missing = createMissing(stock.inside, trade.inside, requests.inside, making.inside);
   const data = createMoneyData(stock.inside, currency);
   const owed = createOwed(stock.inside, trade.inside, data.inside, undo, currency);
   const bills = createBills(stock.inside, trade.inside, data.inside, owed.inside, undo, currency);
@@ -53,8 +57,9 @@ export function createModel({ currency = 'USD', costs: withCosts = false, billin
   return {
     ...stock.calls,
     ...trade.calls,
-    ...requests,
-    making: making.calls,
+    ...requests.calls,
+    requestMissing: missing.requestMissing,
+    making: { ...making.calls, makeLow: missing.makeLow, makeMissing: missing.makeMissing },
     outside: createOutside(stock.inside, trade.inside, making.inside, undo),
     planning: createPlanner(stock.inside, trade, making),
     /** Its machines are those of `createWorkshop`: here there is none to measure with. */

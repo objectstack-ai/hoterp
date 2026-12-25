@@ -1,0 +1,11 @@
+WRONG computer: parts of a plan typed 1.05 0.05 10.005 | the field showed 1 1 1 15 ; 0 0 0 5 ; 1 10 10 10 100 1005 | stored 15 5 1005
+WRONG computer: parts of a job typed 1.05 0.05 10.005 | the field showed 1 1 1 15 ; 0 0 0 5 ; 1 10 10 10 100 1005 | stored 15 5 1005
+ok    computer: hours worked typed 1.05 | the field showed 1 1 1.0 1.05 | stored 1.05
+WRONG phone: parts of a plan typed 1.05 0.05 10.005 | the field showed 1 1 1 15 ; 0 0 0 5 ; 1 10 10 10 100 1005 | stored 15 5 1005
+WRONG phone: parts of a job typed 1.05 0.05 10.005 | the field showed 1 1 1 15 ; 0 0 0 5 ; 1 10 10 10 100 1005 | stored 15 5 1005
+ok    phone: hours worked typed 1.05 | the field showed 1 1 1.0 1.05 | stored 1.05
+WRONG computer: lines of a receipt typed 1.05 0.05 10.005 | the field showed 1 1 1 15 ; 0 0 0 5 ; 1 10 10 10 100 1005 | stored 15 5 1005
+Create Job Part | Complete the form fields, then submit or cancel. | Job* | MJ-000005 | Item* | Select… | Quantity* | Unit | Select… | The item's base unit or one of its other units. | Create more | Cancel | Create | Ctrl ↵ | Close
+ok    computer: New beside Parts, typed 1.05 | the field showed 1 1 1.0 1.05 | stored 1.05 | Job Part "LTR" created
+ok    computer: New beside Parts, typed 0.05 | the field showed 0 0 0.0 0.05 | stored 0.05 | Job Part "LTR" created
+ok    computer: New beside Parts, typed 10.005 | the field showed 1 10 10 10.0 10.00 10.005 | stored 10.005 | Job Part "LTR" created

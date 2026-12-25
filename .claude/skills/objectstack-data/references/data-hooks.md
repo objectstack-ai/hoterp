@@ -6,9 +6,6 @@
 - [Hook Context API](#hook-context-api) · [Common Patterns](#common-patterns) · [Registration Methods](#registration-methods)
 - [Best Practices](#best-practices) · [Error Handling](#error-handling) · [References](#references)
 
-`check:skill-examples` skips the unmarked blocks: fragments, shapes, and pattern 4's bare `any`.
-
-
 ---
 
 ## Core Concepts
@@ -16,11 +13,9 @@
 ### Hook Lifecycle Events
 
 | Event | When It Fires | Use Cases |
-|:------|:--------------|:----------|
-| **Read Operations** | | |
+|:-|:-|:-|
 | `beforeFind` | Before any read — `find` **and** `findOne` | Filter queries by user context, log access |
 | `afterFind` | After any read — `find` **and** `findOne` | Transform results, enrich data |
-| **Write Operations** | | |
 | `beforeInsert` | Before creating a record | Set defaults, validate, normalize |
 | `afterInsert` | After creating a record | Send notifications, create related records |
 | `beforeUpdate` | Before updating a record (single **or** bulk `multi:true`) | Validate changes, check permissions |
@@ -28,9 +23,8 @@
 | `beforeDelete` | Before deleting a record (single **or** bulk `multi:true`) | Check dependencies, prevent deletion |
 | `afterDelete` | After deleting a record (single **or** bulk) | Clean up related data, notify users |
 
-> **Why so few?** The read events fire for `findOne` as well as `find` (the event
-> attaches to record materialization, not the engine method), so one subscription
-> covers every read shape — there is no `beforeFindOne`/`afterFindOne`. Likewise the
+> **Why so few?** The read events fire for `findOne` as well as `find`, so one
+> subscription covers every read shape — there is no `beforeFindOne`/`afterFindOne`. Likewise the
 > write events fire on bulk `multi:true` operations, so there is no `*Many` event. A
 > bulk write hands hooks **no** row-scoping predicate: it lives on the engine-internal
 > `OperationContext.ast`, so the RLS / sharing filters composed onto it bind
@@ -46,7 +40,7 @@
 ### Before vs After Hooks
 
 | Aspect | `before*` Hooks | `after*` Hooks |
-|:-------|:----------------|:---------------|
+|:-|:-|:-|
 | **Purpose** | Validation, enrichment, transformation | Side effects, notifications, logging |
 | **Can modify** | `ctx.input` (mutable) | `ctx.result` (mutable) |
 | **Can abort** | Yes (throw error → rollback) | A sync after-hook's throw still rolls back the transaction (see error handling) |
@@ -58,13 +52,13 @@
 ## Hook Definition Schema
 
 Every hook must conform to `HookSchema`. Author it with `defineHook()`, not a
-bare `: Hook` literal (the same rule as `defineDatasource`): it validates when the
+bare `: Hook` literal: it validates when the
 module is imported, so constraint-level mistakes an annotation can't catch — a
 non-`snake_case` `name`, a misspelled key routed through a spread — fail while you
 author, not at deploy, and the export carries defaults already materialized.
 
 <!-- os:check -->
-```typescript
+```ts
 import { P } from '@objectstack/spec';
 import { defineHook } from '@objectstack/spec/data';
 
@@ -115,61 +109,67 @@ const myHook = defineHook({
 
 #### `condition` — Declarative Filtering
 
-Skips the hook when false. Author it as a **CEL
+Skips the hook when false. Write a **CEL
 predicate** over `record` and `previous` (use `P\`...\`` from
-`@objectstack/spec`; SQL-style `=` / `AND` / `IN (...)` is not CEL):
+`@objectstack/spec`; SQL-style `=` / `AND` / `IN (...)` is not CEL). It binds only
+those two: build and publish refuse any other root, the acting user included
+(`current_user`, `user`, `ctx.user`); read the user in the hook body (`ctx.user`):
 
-```typescript
-condition: P`record.annual_revenue != null && record.annual_revenue > 1000000`
-
+```ts
 condition: P`record.status in ['pending', 'in_review']`
 
-// A TRANSITION — fires only on the update that completes the task,
-// not on later updates of an already-done record
+// A transition: only the update that completes the task
 condition: P`previous.done != true && record.done == true`
 ```
 
-**`record` here is the RECORD, not this write's payload.** The condition
-is evaluated against the stored row overlaid with the fields this write carries,
-made total over the object's **declared** fields (`null` when a declared field is
-in neither). So:
+**`beforeFind` / `afterFind` carry no row:** `record` is the read's request and
+`previous` is unbound. Only `record.ast` (the query) and `record.options` (the
+caller's options) evaluate, on any target if every event is a read event; on a
+hook also listing a write event they are judged as the object's fields. Every
+read sets `record.ast` and `record.ast.object`. Any other step, `record.options`
+too, faults when the read left it out, under `!= null` too: build and publish
+refuse it without one `has(...)` per step
+(`has(record.ast.limit) && record.ast.limit > 1000`;
+`has(record.options) && has(record.options.limit) && …`).
+Any other `record.` or `previous` read is refused. Decide in the
+hook body (`ctx.input`, `ctx.user`), or split the read event into its own hook.
 
-- Reference **any** declared field, not just the ones this update touches —
-  `record.done == true` works on an update that only sets `status`.
+**`record` here is the RECORD, not this write's payload.** The condition
+reads the stored row overlaid with the fields this write carries,
+total over the object's **declared** fields (`null` for one in neither). So:
+
+- Reference **any** declared field: `record.done == true` works on an update
+  that only sets `status`.
 - `record` describes the record's **state**, not the diff. `record.done == true`
-  fires on every update of an already-done record, not only on the update that
-  set it. **For the transition, compare against `previous`**, as above. `previous` is the stored
-  pre-write row, made total over the same declared fields, and it is the same
-  binding a validation predicate reads.
+  fires on every update of an already-done record. **For the transition,
+  compare against `previous`**: the stored
+  pre-write row, total over the same declared fields.
 - **`previous` is `null` on insert** (`beforeInsert` / `afterInsert`), so
   `previous == null || …` judges an insert and `previous != null && …` skips
-  one; a column read off it there (`previous.done`) has no value and faults.
-  `previous` is UNBOUND only for a write to an existing row whose prior state
-  is not in hand, which fails closed rather than reading an update as an
-  insert. The `before*` dispatch of a predicate (`multi: true`) write is
-  **not** such a case: `beforeUpdate` / `beforeDelete` dispatch once per
-  matched row, each with that row's pre-image as `previous` (ADR-0058 Addendum II,
-  D1/D2), so a transition condition evaluates there exactly as on a
-  single-record write, and `record` is that row's state, stored ⊕ payload. Only
-  the *payload* stays batch-scoped (D3):
-  every row's dispatch carries the one payload, so a rewrite made on any row
-  applies to every matched row, and a rewrite *decided* per row must assign the
+  one; a column read off it there faults, and build and
+  publish refuse it unguarded on a hook with an insert event, an operand
+  of an ordering or arithmetic operator included (`previous.n > 5`):
+  `has(previous.done)` and `previous.?done.orValue(false)` are safe,
+  `previous.done != null` is not a guard.
+  On a write `previous` is UNBOUND only for one to an existing row whose prior
+  state is not in hand, which fails closed rather than reading an update as an
+  insert. A predicate (`multi: true`) write is **not** such a case: a transition
+  condition evaluates per matched row as on a single-record write, `record`
+  being that row's state, stored ⊕ payload. Only the *payload* is batch-scoped:
+  every row's dispatch carries the one payload, so a rewrite on any row
+  applies to all, and one *decided* per row must assign the
   same key set on every row, in place (`ctx.input.x = …`, never a replaced
   object) — the engine refuses the batch whole, before any write, when two rows'
   key sets differ (`MULTI_UPDATE_HOOK_KEY_DIVERGENCE`, status 400; ADR-0058
   Amendment II.3).
-- **`after*` hooks dispatch once per matched row too**, so a transition condition on `afterUpdate` /
-  `afterDelete` means the same whether the write carried an id or a predicate.
 - **Guard optional values with `!= null`, never with `has(...)`.** A declared
   field holding `null` is *present*, so `has(record.spent)` is uniformly true and
   `has(record.spent) && record.spent > record.budget` still faults on
-  `null > null`. `has()` asks whether the key is declared at all: your
-  spelling, not your data.
+  `null > null`.
 
 ⚠️ **An unevaluable condition ABORTS the operation.** A typo'd key
-(`record.stauts`), a column read off `previous` on an insert, or a comparison
-CEL has no overload for does **not** degrade to "the hook did not fire" — it
-**fails the write**.
+(`record.stauts`) or a comparison CEL has no overload for does not skip the
+hook: it **fails the write**.
 
 ---
 
@@ -178,7 +178,7 @@ CEL has no overload for does **not** degrade to "the hook did not fire" — it
 ### `body` (sandboxed) vs `handler` (inline) — pick one
 
 | | **`body`** — sandboxed script | **`handler`** — inline function (deprecated) |
-|:--|:--|:--|
+|:-|:-|:-|
 | Shape | `body: { language, source, capabilities }` (pure metadata) | `handler: async (ctx) => { … }` |
 | Runs in | An isolated **QuickJS VM** (edge-safe, capability-gated) | The host process (**full Node**) |
 | Both present? | Runtime uses **`body`** and ignores `handler` | — |
@@ -187,11 +187,11 @@ CEL has no overload for does **not** degrade to "the hook did not fire" — it
 
 ```jsonc
 body: {
-  language: 'js',                 // 'js' = L2 sandboxed script | 'expression' = L1 pure formula
+  language: 'js',  // 'js' = L2 sandboxed script | 'expression' = L1 pure formula
   source: "/* function body */",
   capabilities: ['api.read', 'api.write', 'log'],  // default: []
-  timeoutMs: 250,                 // optional, ≤ 30000 (hook default 250ms, action 5000ms)
-  memoryMb: 32,                   // optional, ≤ 256 (best-effort under QuickJS)
+  timeoutMs: 250,  // optional, ≤ 30000 (hook default 250ms, action 5000ms)
+  memoryMb: 32,  // optional, ≤ 256 (best-effort under QuickJS)
 }
 ```
 
@@ -208,10 +208,10 @@ The sandbox is handed a **JSON snapshot** of these (built by
 `buildSandboxContext`), not live engine objects:
 
 | `ctx.*` | Shape | Notes |
-|:--|:--|:--|
+|:-|:-|:-|
 | `ctx.input` | object | The write payload (mutable). On update, only the **changed** fields; `id` only if the payload has it (the row: `ctx.previous.id`). |
 | `ctx.previous` | object \| `undefined` | Pre-write record on update/delete. **`undefined` on insert** → use `!ctx.previous` to detect *create*. |
-| `ctx.result` | object \| `undefined` | `after*` only. ⚠️ **partial** on afterUpdate — see gotcha 1. |
+| `ctx.result` | varies | `after*` only. afterUpdate: the whole record, or `null` (gotcha 1). |
 | `ctx.user` | object \| `undefined` | `{ id, name, email, organizationId }`. `undefined` for system / unauthenticated writes. |
 | `ctx.session` | object \| `undefined` | `{ userId, organizationId, isSystem, … }`. **No role list** — `session.roles` was retired in 17.0.0. |
 | `ctx.event` | string | e.g. `'afterUpdate'` — dispatch on it when one hook subscribes to several events. |
@@ -237,8 +237,8 @@ is `action-body-does-not-compile`, refused
 org / user / transaction. Methods:
 
 | Method | Capability | Call |
-|:--|:--|:--|
-| `find(opts)` | `api.read` | `find({ where: { … }, fields, sort, limit })` → array |
+|:-|:-|:-|
+| `find(opts)` | `api.read` | `find({ where: { … }, fields, orderBy, limit })` → array |
 | `findOne(opts)` | `api.read` | `findOne({ where: { id } })` → record \| `null` — needs a predicate or an `orderBy`, see below |
 | `count(opts)` | `api.read` | `count({ where: { … } })` → number |
 | `insert(data)` | `api.write` | `insert({ … })` |
@@ -268,11 +268,11 @@ record your `if (!row)` cannot catch. So `findOne()`, `findOne({})`
 and `findOne({ where: {} })` **throw**. Be specific in one of three ways:
 
 ```js
-await ctx.api.object('candidate').findOne({ where: { id } });    // by predicate
-await ctx.api.object('candidate').findOne({ search: 'Acme' });   // by search
+await ctx.api.object('candidate').findOne({ where: { id } });  // by predicate
+await ctx.api.object('candidate').findOne({ search: 'Acme' });  // by search
 await ctx.api.object('audit')
   .findOne({ orderBy: [{ field: 'created_at', order: 'desc' }] });// "the newest one"
-await ctx.api.object('candidate').find({ limit: 1 });            // any row will do
+await ctx.api.object('candidate').find({ limit: 1 });  // any row will do
 ```
 
 An unpredicated `find` / `count` is fine: every row is an honest answer.
@@ -287,13 +287,12 @@ token the message names, or remove the call. The rule reads a call on `ctx`,
 on a local bound once to it (`const log = ctx.log`) or on a handle bound once
 to `.object(…)`; one spelled another way **throws inside the VM** —
 `capability '<token>' not granted to hook '<name>' …` — which surfaces as a
-hook error (see Troubleshooting). The legal tokens (`HookBodyCapability`) are
-exactly seven:
+hook error (see Troubleshooting). The legal tokens (`HookBodyCapability`):
 
 | Token | Unlocks |
-|:--|:--|
+|:-|:-|
 | `api.read` | `ctx.api.object(n).find` / `findOne` / `count` / `aggregate`; also `ctx.title('<lookup field>')`. |
-| `api.write` | `ctx.api.object(n).insert` / `update` / `updateById(id, patch)` / `delete` / `updateMany` / `deleteMany` / `upsert` |
+| `api.write` | `ctx.api.object(n).insert` / `update` / `updateById(id, patch)` / `delete`; bulk via `multi: true`, above |
 | `api.transaction` | `ctx.api.transaction(async () => { … })` — runs the callback's `ctx.api` ops in **one transaction on the default datasource**: commit on return, rollback on throw. A write in it to an object on another datasource is refused before it runs (`400 ERR_CROSS_DATASOURCE_TRANSACTION_WRITE`), except an append-only ledger (`lifecycle.class` `audit` / `telemetry` / `event`), written outside the unit and surviving its rollback. Inside a unit already open (the hook's write's, a caller's, or one an action body opened with `ctx.api.transaction`) it **joins** that unit: its return is no commit and its throw no rollback; the outer unit commits or rolls back all of it, so a throw the body catches keeps the callback's writes. Hooks of a write made inside a body's transaction run in that unit, and their `ctx.api` writes and own `ctx.api.transaction` join it. One level per body: a nested call is refused ("nested ctx.api.transaction is not supported"). On PostgreSQL and a MongoDB replica set a failed statement aborts the whole unit, even when caught. A driver with no transactions runs the callback with none and no warning: each write is stored as made, and a throw undoes none. Pair it with `api.write`. |
 | `crypto.uuid` | `ctx.crypto.randomUUID()` |
 | `log` | `ctx.log.debug` / `info` / `warn` / `error(msg, data?)` |
@@ -311,8 +310,8 @@ The body's VM is **not** Node:
 - **Available:** standard JS built-ins — `Date`, `Math`, `JSON`, `Object`,
   `Array`, `String`, `Number`, `RegExp`, `Map`, `Set`, `Promise`, `parseInt`,
   `encodeURIComponent`, … — plus `ctx.*` and `await`.
-- **Not available** (verified absent from the QuickJS heap): `console` (use
-  `ctx.log`), `fetch` (use Connectors), `setTimeout` / `setInterval`, `URL`,
+- **Not available:** `console` (use
+  `ctx.log`), `fetch`, `setTimeout` / `setInterval`, `URL`,
   `TextEncoder` / `TextDecoder`, `structuredClone`, `atob` / `btoa`, `require`,
   Node modules, the filesystem.
 - **Rejected by `objectstack build`:** `import` / `require` / dynamic `import()`,
@@ -334,12 +333,17 @@ The body's VM is **not** Node:
 > holidays count. Name it `*_WALL_CLOCK_HOURS`, add `hours * 3_600_000` ms, never label it
 > "business hours"; an approval's `escalation.clock: 'working_time'` counts working hours.
 
-### ⚠️ Gotcha 1 — `ctx.result` is a *partial* record on afterUpdate
+### ⚠️ Gotcha 1 — on afterUpdate only `ctx.input` is partial
 
-On `afterUpdate`, both `ctx.result` and `ctx.input` carry only the fields this
-PATCH touched (`ctx.result` adds `id`). A field you did **not** write — a lookup FK, a status
-you want to branch on — is **absent**, not stale. To read the whole record,
-re-query it by `ctx.result.id`, as the example below does.
+`ctx.input` carries only the fields this PATCH touched; `ctx.result` is the whole record
+after the write (bulk: stored ⊕ payload). Read a field you did **not** write — a lookup FK,
+a status — off `ctx.result`; query only for *another* record. By id `ctx.result` is `null`
+when the update moved the row out of the caller's scope: guard it (the row: `ctx.previous.id`).
+
+An update whose every caller key a strip took (`readonly`, a TRUE `readonlyWhen`, `formula`,
+primary key) writes nothing and runs **no** `afterUpdate`, stamp, roll-up or realtime event: by
+id it answers the current record, by predicate 0, and still reports the drops. A key a
+`beforeUpdate` hook wrote keeps it a real update.
 
 ### ⚠️ Gotcha 2 — cross-object writes obey the *target's* sharing model
 
@@ -357,12 +361,12 @@ sharing model. If a hook must write a target, give the
 acting principal edit access to it (sharing rule / permission set), or drive the
 write from a system-context automation.
 
-### Copy-paste example — afterUpdate + cross-object update + re-query + capabilities
+### Copy-paste example — afterUpdate + cross-object update + capabilities
 
-When a `candidate` is marked `hired`, look up its `position` and flip that position to `filled`:
+When a `candidate` is marked `hired`, flip its `position` to `filled`:
 
 <!-- os:check -->
-```typescript
+```ts
 import { defineHook } from '@objectstack/spec/data';
 
 const fillPositionOnHire = defineHook({
@@ -373,12 +377,12 @@ const fillPositionOnHire = defineHook({
     language: 'js',
     source: `
       if (!ctx.result || ctx.result.stage !== 'hired') return;
-      const rec = await ctx.api.object('candidate').findOne({ where: { id: ctx.result.id } });
-      if (!rec || !rec.position_id) return;
-      await ctx.api.object('position').update({ id: rec.position_id, status: 'filled' });
-      ctx.log.info('position filled', { position: rec.position_id });
+      const positionId = ctx.result.position_id;
+      if (!positionId) return;
+      await ctx.api.object('position').update({ id: positionId, status: 'filled' });
+      ctx.log.info('position filled', { position: positionId });
     `,
-    capabilities: ['api.read', 'api.write', 'log'],
+    capabilities: ['api.write', 'log'],
   },
   onError: 'log',
 });
@@ -394,7 +398,7 @@ export default fillPositionOnHire;
 - **`[BodyRunner] sandboxed hook threw`** *(error)* — the body raised. The
   wrapped message names the hook; the usual causes are a missing capability, a
   `FORBIDDEN` cross-object write (gotcha 2), or a `ReferenceError` from a free
-  identifier or an unavailable global (e.g. `console`).
+  identifier or an unavailable global.
 - **`ctx.log.*` produced no output** — without the `log` capability the call
   **throws**; **with** it, it emits only when the runtime wired a logger into the
   hook context — otherwise it is a **silent no-op**. Treat `ctx.log` as best-effort diagnostics,
@@ -409,39 +413,39 @@ export default fillPositionOnHire;
 
 ### Context Properties
 
-```typescript
+```ts
 interface HookContext {
   // Immutable
-  id?: string;           // Unique execution ID for tracing
-  object: string;        // Target object name (e.g., 'account')
+  id?: string;  // Unique execution ID for tracing
+  object: string;  // Target object name (e.g., 'account')
   event: HookEventType;  // Current event (e.g., 'beforeInsert')
 
-  input: Record<string, unknown>;    // Operation parameters (MUTABLE)
-  result?: unknown;                  // Operation result (MUTABLE, after* only)
+  input: Record<string, unknown>;  // Operation parameters (MUTABLE)
+  result?: unknown;  // Operation result (MUTABLE, after* only)
   previous?: Record<string, unknown>; // Previous state (update/delete)
 
   session?: {
     userId?: string;
-    organizationId?: string; // Active org — the single blessed name.
-                             // The former `tenantId` alias was removed in v16.
-                             // Privilege is judged by the security service,
-                             // never by a session claim.
+    // Active org — the single blessed name. The former `tenantId` alias was
+    // removed in v16. Privilege is judged by the security service, never by a
+    // session claim.
+    organizationId?: string;
     accessToken?: string;
-    isSystem?: boolean;      // Elevated system context (engine self-writes).
+    isSystem?: boolean;  // Elevated system context (engine self-writes).
   };
 
   transaction?: unknown;
 
-  ql: IDataEngine;       // ObjectQL engine instance
+  ql: IDataEngine;  // ObjectQL engine instance
   api?: ScopedContext;
   notice?: (message: string) => void;
 
-  // User info shortcut (undefined for system / unauthenticated writes)
+  // User info shortcut
   user?: {
     id?: string;
     name?: string;
     email?: string;
-    organizationId?: string; // Same value as session.organizationId
+    organizationId?: string;
   };
 }
 ```
@@ -450,15 +454,18 @@ interface HookContext {
 
 To scope by the caller's **active organization**, read **`organizationId`**:
 
-```typescript
+<!-- os:check -->
+```ts
+import type { HookContext } from '@objectstack/spec/data';
+
 // ✅ Blessed — matches columns, RLS `current_user`, and seed data
-const org = ctx.user?.organizationId ?? ctx.session?.organizationId;
+const orgOf = (ctx: HookContext) => ctx.user?.organizationId ?? ctx.session?.organizationId;
 ```
 
 > **Two isolation axes — don't conflate them.** `organization_id` is
 > **org row-scoping**: many organizations share one database and every row
 > carries its owning org (`current_user.organizationId` filters reads/writes;
-> it needs a walled posture — `OS_TENANCY_POSTURE=group|isolated` — with
+> it needs a walled posture — `OS_TENANCY_POSTURE=isolated` — with
 > `@objectstack/organizations` declared by the app, open core since
 > ADR-0132). That is different from
 > **environment / database-per-tenant** isolation (`service-tenant`,
@@ -474,71 +481,60 @@ const org = ctx.user?.organizationId ?? ctx.session?.organizationId;
 
 `ctx.input` varies by event:
 
-```typescript
+```ts
 // beforeInsert, afterInsert
 {
   name: 'Acme Corp',
-  industry: 'Technology',
-  ...
 }
-```
-
-```typescript
 // beforeUpdate, afterUpdate
 {
   id: '123',
   status: 'active',
-  updated_at: '2026-04-13T10:00:00Z',
 }
-```
-
-```typescript
 // beforeDelete, afterDelete
 {
   id: '123',
 }
-```
-
-```typescript
-// beforeFind, afterFind
+// beforeFind, afterFind (`handler`; a `body`: `options.where` only)
 {
-  query: {
-    filter: { status: 'active' },
-    sort: [{ field: 'created_at', order: 'desc' }],
+  ast: { // QueryAST
+    object: 'account',
+    where: { status: 'active' },
+    orderBy: [{ field: 'created_at', order: 'desc' }],
     limit: 50,
-    offset: 0,
   },
-  options: { includeCount: true },
+  options: { ... }, // what the caller passed
 }
 ```
 
 ### `result` — Operation Result
 
-```typescript
+```ts
 // afterInsert
-result: { id: '123', name: 'Acme Corp', ... }
-
-// afterUpdate
-result: { id: '123', status: 'active', ... }
-
-// afterDelete
-result: { success: true, id: '123' }
-
-// afterFind
-result: {
-  records: [{ id: '1', ... }, { id: '2', ... }],
-  total: 150,
-}
+{ id: '123', name: 'Acme Corp', ... }
+// afterUpdate by id: `null` if the row left the caller's scope (bulk: per row, stored ⊕ payload)
+{ id: '123', status: 'active', ... }
+// afterDelete by id (bulk: per row, unset); id: `ctx.previous.id`
+true
+// afterFind on `find`
+[{ id: '1', ... }, { id: '2', ... }]
+// afterFind on `findOne`: `null` on no match
+{ id: '1', ... }
 ```
 
 ---
 
 ## Common Patterns
 
+Masking a value belongs in field-level configuration: `maskingRule` serves every non-system caller the
+partial value; add `requiredPermissions` to serve the full one to a caller holding all of them;
+`type: 'secret'` is a credential; `internal: true` omits the value from every `find` / `findOne` result
+([`rules/security.md` § Sensitive fields](../rules/security.md#sensitive-fields--secret-type--requiredpermissions)).
+
 ### 1. Preventing Deletion (sandboxed `body`)
 
 <!-- os:check -->
-```typescript
+```ts
 import { defineHook } from '@objectstack/spec/data';
 
 const protectStrategicAccounts = defineHook({
@@ -568,7 +564,7 @@ const protectStrategicAccounts = defineHook({
 ### 2. Creating Related Records (audit trail, sandboxed `body`)
 
 <!-- os:check -->
-```typescript
+```ts
 import { defineHook } from '@objectstack/spec/data';
 
 const createAuditTrail = defineHook({
@@ -595,7 +591,7 @@ const createAuditTrail = defineHook({
 ### 3. Multi-Object Logic (sandboxed `body`)
 
 <!-- os:check -->
-```typescript
+```ts
 import { defineHook } from '@objectstack/spec/data';
 
 const cascadeAccountUpdate = defineHook({
@@ -617,50 +613,13 @@ const cascadeAccountUpdate = defineHook({
 });
 ```
 
-### 4. Data Masking on Read (deprecated inline `handler`)
-
-A `body` cannot do this: it writes back only `ctx.input`, and its `ctx.result` is a snapshot.
-
-> Static masking is declarative **field-level metadata** (secret/masked fields);
-> an `afterFind` hook is only for masking that depends on runtime logic.
-
-```typescript
-const maskSensitiveData = defineHook({
-  name: 'crm_mask_pii',
-  object: ['contact', 'lead'],
-  events: ['afterFind'],
-  handler: async (ctx) => {
-    // Exempt the engine's own elevated reads (`isSystem`) — internal writes
-    // and self-reads must see the real values.
-    const isElevated = ctx.session?.isSystem === true;
-
-    if (!isElevated) {
-      const maskField = (record: any) => {
-        if (record.ssn) {
-          record.ssn = '***-**-' + record.ssn.slice(-4);
-        }
-        if (record.credit_card) {
-          record.credit_card = '**** **** **** ' + record.credit_card.slice(-4);
-        }
-      };
-
-      if (Array.isArray(ctx.result?.records)) {
-        ctx.result.records.forEach(maskField);
-      } else if (ctx.result) {
-        maskField(ctx.result);
-      }
-    }
-  },
-});
-```
-
-### 5. No two of mine overlap (sandboxed `body`)
+### 4. No two of mine overlap (sandboxed `body`)
 
 No declarative key refuses two overlapping leave requests of one person; copy
 this hook, renaming its `name`, `object` and fields (`date` fields: set `DATE_ONLY`).
 
 <!-- os:check -->
-```typescript
+```ts
 import { defineHook } from '@objectstack/spec/data';
 
 export default defineHook({
@@ -704,10 +663,13 @@ with no start or end is neither checked nor counted.
 these at startup: no `register*Hook` boilerplate. A string-named `handler` (deprecated) resolves through the stack's
 `functions` map.
 
-```typescript
+<!-- os:check -->
+```ts
 // objectstack.config.ts
+import { defineStack } from '@objectstack/spec';
+
 export default defineStack({
-  hooks: [taskHook, { name: 'crm_h', object: 'account', events: ['beforeInsert'], handler: 'normalize' }],
+  hooks: [{ name: 'crm_h', object: 'account', events: ['beforeInsert'], handler: 'normalize' }],  // plus each hook's default export
   functions: { normalize: async (ctx) => { /* ... */ } },
 });
 ```
@@ -718,7 +680,7 @@ export default defineStack({
 `async` semantics — those apply only through `defineStack({ hooks })` or
 `ql.bindHooks([...])`.
 
-```typescript
+```ts
 // in the app's `onEnable` export (objectstack.config.ts). A kernel plugin has no
 // `ctx.ql`: from `start(ctx)`, `ctx.getService('objectql').registerHook(…)`.
 ctx.ql.registerHook('beforeInsert', async (hookCtx) => { /* ... */ },
@@ -734,7 +696,7 @@ file, default-exported, then listed in the stack's `hooks` array (method 1).
 
 ✅ **DO** — set `async: true` for non-critical background work; go through
 `ctx.api` for cross-object operations; refuse a business rule by a
-[declared code](#declared-refusals-refusals); test hooks in isolation.
+[declared code](#declared-refusals-refusals).
 
 ❌ **DON'T** — do expensive work in `before*` (it blocks the transaction); write
 business records to another datasource from a `before*` hook through `ctx.api`
@@ -762,7 +724,7 @@ throw is answered `HOOK_ABORTED`, the platform's code: fine for an unplanned fai
 for a rule the user can act on. A cross-object guard a validation rule cannot read:
 
 <!-- os:check -->
-```typescript
+```ts
 import { defineHook } from '@objectstack/spec/data';
 
 export default defineHook({
@@ -819,7 +781,7 @@ read by the whole organization: declare it in `texts` and ask for it with
 `ctx.text(key, params?)` — no capability; a `js` body or a `handler`, never an
 `expression` body.
 
-```typescript
+```ts
 texts: { follow_up_subject: { message: 'Follow up with lead: {{ lead }}', params: ['lead'] } },
 // afterInsert body (capabilities: ['api.write']):
 const subject = await ctx.text('follow_up_subject', { lead: ctx.input.name });

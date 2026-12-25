@@ -3,9 +3,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, expect, it } from 'vitest';
 import type { VerifyStack } from '@objectstack/verify';
+import { bootStack } from '../../kit/boot';
 import { standstills } from '../../../src/data/maintenance/standstills';
 import config from '../../../objectstack.config';
-import { bootLoaded } from '../../kit/boot';
 
 // The standstills a development server starts with. `bootStack` creates no demo staff.
 const staff = { object: 'sys_user', externalId: 'email', records: config.demoStaff!.map(({ name, email }) => ({ name, email })) };
@@ -19,7 +19,7 @@ const machines = config.data!.some(({ object }) => object === 'erp_equipment') ?
 let folder: string;
 let stack: VerifyStack;
 const start = async () => {
-  stack = await bootLoaded({ ...config, data: [staff, ...machines, ...config.data!] } as typeof config, { databaseFile: join(folder, 'demo.db') });
+  stack = await bootStack({ ...config, data: [staff, ...machines, ...config.data!] } as typeof config, { databaseFile: join(folder, 'demo.db') });
 };
 beforeAll(async () => {
   folder = await mkdtemp(join(tmpdir(), 'hoterp-standstills-'));
