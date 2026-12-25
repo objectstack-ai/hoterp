@@ -275,12 +275,14 @@ export const paymentFields = (side: Side) => {
         ? [{ value: 'received', label: 'Received', color: 'green' }, { value: 'paid_back', label: 'Paid Back', color: 'orange' }]
         : [{ value: 'paid', label: 'Paid', color: 'blue' }, { value: 'received_back', label: 'Received Back', color: 'orange' }],
     },
-    [party]: { ...lookup(Party, `erp_${party}`), required: true, descriptionField: 'code' },
+    // Rule 94: chosen on the form, they bring their currency, also over what stood there.
+    [party]: { ...lookup(Party, `erp_${party}`), required: true, descriptionField: 'code', lookupAutofill: [{ target: 'currency', source: 'currency', overwrite: true }] },
     payment_date: { type: 'date' as const, label: 'Date', required: true, defaultValue: cel`today()`, inlineHelpText: `The day the money moved. ${NOT_LATER}` },
     money_account: { ...lookup('Money Account', 'erp_money_account'), required: true, descriptionField: 'currency', lookupFilters: ACTIVE },
     method: { type: 'select' as const, label: 'Method', required: true, defaultValue: 'transfer', options: METHODS },
     reference: { type: 'text' as const, label: 'Reference', maxLength: 100, inlineHelpText: 'What the bank statement or the cheque says.' },
-    currency: currencyOf(`Leave empty for the ${party}'s currency. It cannot change once the payment has lines.`),
+    // Without a default the form begins with the company's currency, and New on the page of a customer keeps that. The hook fills in what stays empty.
+    currency: { ...currencyOf(`Leave empty for the ${party}'s currency. It cannot change once the payment has lines.`), defaultValue: cel`null` },
     amount: amountIn('currency', 'Amount', { required: true, min: 0 }),
     // Rule 63: when the account is in another currency than the payment.
     account_currency: { type: 'text' as const, label: 'Currency of the Account', valueDomain: 'iso_4217_currency' as const, readonly: true, hidden: true },

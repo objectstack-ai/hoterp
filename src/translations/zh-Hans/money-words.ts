@@ -323,13 +323,16 @@ export const REVERSE_PAYMENT = '过账一张金额相反的新单据，例如用
 export const CHANGE_DUE_DATE = {
   label: '修改到期日', description: '只修改到期日，账单仍为已过账状态。', submitText: '修改到期日', params: { due_date: { label: '到期日', helpText: '不能早于账单日期。' } },
 };
-export const PROPOSE = { label: '自动填入', description: '用未结项填入明细行，先到期的在前，直到金额用完。' };
+export const PROPOSE = {
+  label: '自动填入', description: '用未结项填入明细行，先到期的在前，直到金额用完。其他草稿已经包含的不再填入。', successMessage: '明细行已填入。请核对后再过账。',
+  outcomeMessages: { used_up: '没有填入新的明细行，因为现有的明细行已经用完全部金额。', full: '这张单据已有 500 行，一次最多过账 500 行。还有其他未结的款项，请另外录入一张。' },
+};
 export const STATEMENT = { label: '对账单', description: '一段时间内的账单、退账和收付款，以及未结金额。' };
 export const match = (party: string) => ({ label: '核销', description: `用同一${party}、同一币种中勾选的贷项单和收付款，抵销勾选的账单，先到期的在前。` });
 export const WRITE_OFF = {
   label: '冲减',
-  description: '把勾选项的未结金额在今天冲减。',
+  description: '把勾选项的未结金额在今天冲减。只勾选一项时，可以只冲减一部分。',
   submitText: '冲减',
-  params: { reason: { label: '冲减原因', helpText: '“小额差异”和“不再收付”只有财务主管可以使用。', options: WRITE_OFF_REASONS } },
+  params: { reason: { label: '冲减原因', helpText: '“小额差异”和“不再收付”只有财务主管可以使用。', options: WRITE_OFF_REASONS }, amount: { label: '金额', helpText: '留空就冲减全部未结金额。只勾选一项时才能填写金额，我们欠对方的款项也填大于零的数。' } },
 };
 export const UNDO = { label: '撤销', confirmText: '确定撤销？核销或冲减的金额从今天起重新变为未结。' };

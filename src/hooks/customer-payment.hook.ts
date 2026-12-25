@@ -1,7 +1,7 @@
 import { P } from '@objectstack/spec';
 import { defineHook } from '@objectstack/spec/data';
 import { paymentAsSaved, paymentLineAsSaved } from '../money/as-saved.js';
-import { paymentLineSaved, paymentSaved } from '../money/paying.js';
+import { paymentLineSaved, paymentSaved } from '../old357/money/paying.js';
 import { CUSTOMER_PAYMENT, draftOnly, lineOfDraft } from '../posting/drafts.js';
 import { refusals } from '../posting/refusals.js';
 
@@ -12,7 +12,7 @@ export const KeepCustomerPaymentWithDraft = defineHook({
   object: 'erp_customer_payment',
   events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
   condition: P`previous == null || record.last_line_number == previous.last_line_number`,
-  refusals: refusals('JUST_POSTED', 'CURRENCY_MISSING'),
+  refusals: refusals('JUST_POSTED', 'CURRENCY_MISSING', 'AMOUNT_DECIMALS'),
   runAs: 'system', // the status is read-only for a person
   body: { language: 'js', source: draftOnly(CUSTOMER_PAYMENT) + paymentAsSaved(CUSTOMER_PAYMENT) + paymentSaved(CUSTOMER_PAYMENT), capabilities: ['api.read', 'api.write'], timeoutMs: 5_000 },
 });
@@ -23,7 +23,7 @@ export const KeepCustomerPaymentLineWithDraft = defineHook({
   object: 'erp_customer_payment_line',
   events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
   condition: P`previous != null || record.line_number == null`,
-  refusals: refusals('JUST_POSTED', 'LINE_STAYS', 'LINE_WITHOUT_DOCUMENT', 'DOCUMENT_BUSY'),
+  refusals: refusals('JUST_POSTED', 'LINE_STAYS', 'LINE_WITHOUT_DOCUMENT', 'DOCUMENT_BUSY', 'AMOUNT_DECIMALS'),
   runAs: 'system',
   body: {
     language: 'js',
