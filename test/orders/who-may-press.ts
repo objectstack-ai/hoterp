@@ -56,7 +56,7 @@ export const PRESSED: Record<string, { on: string; status: 'draft' | 'confirmed'
 /** The buttons that work on ticked rows only, and the one that is in the menu of a row for the same. */
 export const ONLY_TICKED: Record<string, string> = { erp_confirm_sales_orders: 'erp_confirm_sales_order', erp_confirm_purchase_orders: 'erp_confirm_purchase_order' };
 /** A link to a page. Whoever may read the document may print it, and the page shows them what they may read. */
-export const PRINTED = ['erp_print_sales_order', 'erp_print_purchase_order', 'erp_print_picking_slip', 'erp_print_delivery_note'];
+export const PRINTED = ['erp_print_sales_order', 'erp_print_deposit_request', 'erp_print_purchase_order', 'erp_print_picking_slip', 'erp_print_delivery_note'];
 /** For nobody but the writer of a purchase request, whatever they hold: test/requests/skeleton.test.ts. */
 export const WRITERS_ONLY = ['erp_submit_request', 'erp_withdraw_request', 'erp_delete_request', 'erp_delete_request_line'];
 export const ORDER_BUTTONS = [...Object.keys(PRESSED), ...PRINTED, ...WRITERS_ONLY];
