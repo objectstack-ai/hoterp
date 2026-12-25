@@ -10,3 +10,4 @@ its machine.
 - The manual says where the papers of a machine belong: under **Attachments**.
 - In the demo company, Dana Whitfield is also maintenance manager and Marcus Reyes also technician, so maintenance can be tried without giving anybody a position
   first. Four movements of spare parts fill the reports of parts, and a standstill that began with a job names it.
+  A demo database from before this version has to be started anew: with these movements added to it, its stock can be wrong.

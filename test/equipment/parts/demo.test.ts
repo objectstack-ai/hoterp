@@ -43,6 +43,25 @@ describe('The parts that the jobs of the demo company took', () => {
     for (const { item, on_hand } of recordsOf('erp_stock_balance')) expect([item, onHand[`${item} WORKSHOP`]]).toEqual([item, on_hand]);
   });
 
+  it('were entered before they were posted, and the parts of a job on the day it was done, before the machine ran again', async () => {
+    const time = (at: unknown) => new Date(at as string).getTime();
+    const date = (at: unknown) => new Date(at as string).toISOString().slice(0, 10);
+    for (const id of MOVED) {
+      const [movement] = await room.rows('erp_stock_movement', { id });
+      const about = movement.movement_number;
+      for (const { posted_at, ledger_date } of await room.rows('erp_stock_ledger', { source_record: id })) {
+        expect(time(posted_at), about).toBeGreaterThan(time(movement.created_at));
+        expect([date(movement.created_at), date(posted_at), date(ledger_date)], about).toEqual(Array(3).fill(date(movement.movement_date)));
+        if (!movement.maintenance_job) continue;
+        const [job] = await room.rows('erp_maintenance_job', { id: movement.maintenance_job });
+        expect(date(movement.movement_date), about).toBe(date(job.done_on));
+        if (movement.movement_type === 'issue')
+          for (const { started_at, ended_at } of await room.rows('erp_equipment_standstill', { maintenance_job: job.id }))
+            expect([time(movement.created_at) > time(started_at), time(posted_at) < time(ended_at)], about).toEqual([true, true]);
+      }
+    }
+  });
+
   it('are what Post writes', async () => {
     const again: string[] = [];
     for (const id of MOVED) {
