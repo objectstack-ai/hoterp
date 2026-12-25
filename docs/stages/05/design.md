@@ -168,10 +168,11 @@ receipt makes is posted and reversed with the receipt and never alone.
      the same planning place, whichever of its warehouses either names, and what is left over is for everybody.
 257. **Matching.** The needs of an item in a planning place are taken by day; on one day sales orders first, then work orders, then
      suggestions, then the minimum; orders by document and line number, suggestions by the code of what they make and then by the line of
-     its bill. A need takes from the stock, then from the supplies by day, *whatever their day*, and only then from new suggestions. On
-     one day supplies that are drafts come last; otherwise purchase orders come before requests and these before work orders, each by
-     number. So nothing is ordered twice because something comes late: what comes late gets a message. A yearly order covers next week's
-     need too, with the message *needed earlier*.
+     its bill. A need takes from the stock, then from the supplies by day, *whatever their day*, and only then from new suggestions. On one
+     day supplies that are drafts come last; otherwise purchase orders come before requests and these before work orders, each by number. A
+     material of a work order takes from that work order's own product last of all supplies, as in rework: nothing is made from itself while
+     something else is there. So nothing is ordered twice because something comes late: what comes late gets a message. A yearly order
+     covers next week's need too, with the message *needed earlier*.
 258. **New suggestions.** The first need that is not covered opens a suggestion for its day. If it cannot be there before today + the days to
      get it, it counts from that day. It takes every further uncovered need up to and including *needs of n days together* after its day.
      Its quantity is their sum, raised to the smallest order, then up to the next multiple, then up to the item's decimals. What it has too
@@ -210,10 +211,12 @@ receipt makes is posted and reversed with the receipt and never alone.
        the first need it covers other than the minimum if that is later, less the days to get it is before today. A row that counts for
        nothing can get this message. A forgotten draft would otherwise keep the plan from suggesting anything.
 
-     A need for the minimum, its own or one passed down, counts as something a supply covers, but asks for no other day. A message changes
-     nothing: a purchase order is agreed with somebody. It names the document, and whoever may changes its dates (rules 30 and 107) or
-     reopens it; a request is ordered or withdrawn. A message that somebody has marked as *seen* is hidden until anything on it changes,
-     other than a day that is only counted from today, and *still a draft* for seven days at most.
+     A need for the minimum, its own or one passed down, counts as something a supply covers, but asks for no other day. The day a message
+     names is the need's or the supply's own, also when it has passed; *still a draft* compares and counts back from these days too, and
+     names the day on which it should have been ordered, confirmed or released. A message changes nothing: a purchase order is agreed with
+     somebody. It names the document, and whoever may changes its dates (rules 30 and 107) or reopens it; a request is ordered or withdrawn.
+     A message that somebody has marked as *seen* is hidden until anything on it changes, other than a day that is only counted from today,
+     and *still a draft* for seven days at most.
 262. **The run.** Every night at two o'clock in the organization's time zone, and when somebody presses **Calculate**. That notes the wish
      and returns at once; a job that looks every minute takes it. A second press while one waits says so; a press while one runs notes one
      more. One run is worked at a time. It shows a sign of life after every step; one that has shown none for ten minutes is given up and
@@ -223,7 +226,8 @@ receipt makes is posted and reversed with the receipt and never alone.
      old plan stays. If something was accepted after it began to read, it reads again. It writes only what differs: an open suggestion with
      the same item, place, kind, quantity and days stays the same row, and so does a message, with its *seen*. The page says when the plan
      was calculated and what could not be planned. More than 30,000 planned items, or 200,000 needs, supplies and bill lines together, are
-     refused with a message that says so.
+     refused with a message that says so. So is a result of more than 50,000 suggestions: they grow with the levels, and are written in one
+     transaction. The message says to plan cheap things that are used all the time by level (rule 251). The old plan stays.
 263. **Accepting.** *Order* makes draft purchase orders from ticked suggestions to order, one for each supplier and planning place: the
      chosen supplier, or else each item's preferred one; with the item, the place's warehouse and *expected on* = *order on* + days to get
      it. The quantity is in the unit of the supplier's price if it comes out exactly there with at most 5 decimals, and otherwise in base

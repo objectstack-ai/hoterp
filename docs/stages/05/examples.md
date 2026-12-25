@@ -919,3 +919,13 @@ in the next month.
 the bill 120.00 and used in making 140.00.
 
 Rule 293.
+
+### EX-05-94 Rework that waits for a purchase order
+
+A work order that is released makes 10 PIN out of 10 PIN: start on T+2, due on T+4. A purchase order brings 10 PIN on T+6. A customer needs
+10 on T+10. A run.
+
+**Answer.** No suggestion. The work order takes the 10 of the purchase order and not its own: *needed earlier*, T+2, on the purchase order.
+The work order is ready on T+8, four days late, and the customer is served that day, which is not late.
+
+Rules 257, 259, 261.
