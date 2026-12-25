@@ -34,8 +34,9 @@ describe('A draft count', () => {
       await room.receive('MAIN', [{ item: 'SCREW', quantity: 5 }, { item: 'GLUE', batch: 'L2', quantity: 1 }, { item: 'GLUE', batch: 'L1', quantity: 1 }, { item: 'DESK', quantity: 2 }]);
       await room.receive('SHOP', [{ item: 'OIL', quantity: 1 }]);
       await room.issue('MAIN', [{ item: 'DESK', quantity: 2 }]);
-      const { id } = await room.loaded();
+      const { id, number } = await room.loaded();
       expect(await loadedInto(id)).toEqual([[1, 'L1'], [2, 'L2'], [3, 'SCREW']]);
+      expect((await room.linesOf(id)).map(({ name }) => name).sort()).toEqual([1, 2, 3].map((line) => `${number} · ${line}`)); // the title of its page
       expect(await room.linesOf(id)).toEqual(Array(3).fill(expect.objectContaining({ counted_quantity: null, counted_on: null, system_quantity: null })));
     });
 

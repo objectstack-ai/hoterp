@@ -4,7 +4,7 @@ import { runGoods } from '../orders/goods/acts';
 
 const LINES = 500;
 
-/** docs/stages/02/design.md, *Speed*: a delivery of 500 lines posts within 15 seconds, and an issue of 500 within 6 with the check of rule 42. */
+/** docs/stages/02/design.md, *Speed*: a delivery of 500 lines posts within 15 seconds, and an issue of 500 for a machine within 6 with the check of rule 42. */
 describe(`A document of ${LINES} lines, each of another item`, () => {
   let room: Awaited<ReturnType<typeof runGoods>>;
   let items: string[];
@@ -56,7 +56,10 @@ describe(`A document of ${LINES} lines, each of another item`, () => {
     const delivery = await goods('sales', 2);
     expect(await room.rows('erp_sales_order_line', { sales_order: ordered.sales.id, reserved_quantity: 2 })).toHaveLength(LINES);
     took.delivery = await timed(() => room.postGoods('sales', delivery));
-    const issue = await room.draft({ type: 'issue', reason: 'own_use', from: 'MAIN', lines: [] });
+    // For a machine, because posting then also writes the date on every line, and the hook of a line has to stay out of that. Any other issue does less.
+    const [{ keeper }] = await room.rows('erp_warehouse', { code: 'MAIN' });
+    const { id: equipment } = await room.create('maintenanceManager', 'erp_equipment', { code: 'FAST', name: 'Fast', responsible: keeper });
+    const issue = await room.draft({ type: 'issue', reason: 'own_use', from: 'MAIN', equipment, lines: [] });
     await many('clerk', 'erp_stock_movement_line', items.map((item) => ({ stock_movement: issue.id, item, quantity: 1 })));
     took.issue = await timed(() => room.post(issue.id));
     took.reversal = await timed(() => room.reverseGoods('sales', delivery));
@@ -64,6 +67,7 @@ describe(`A document of ${LINES} lines, each of another item`, () => {
     expect(took.delivery).toBeLessThan(15_000);
     expect(took.reversal).toBeLessThan(15_000);
     expect(took.issue).toBeLessThan(6_000);
+    expect((await room.rows('erp_stock_movement_line', { stock_movement: issue.id })).filter(({ machine_date }) => machine_date != null)).toHaveLength(LINES);
     await room.ordersAddUp();
     await room.addsUp();
   }, 300_000);

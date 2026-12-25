@@ -1,11 +1,13 @@
 /**
- * Every refusal of stage 6, part 6E-1, by rule of docs/stages/06-equipment/design.md: the one place where their sentences are written. `refusals.ts` puts them
+ * Every refusal of stage 6, equipment half, by rule of docs/stages/06-equipment/design.md: the one place where their sentences are written. `refusals.ts` puts them
  * together with those of stages 1 and 2, which hold here too: the quantity of a part (rule 1), a day in the future, a warehouse that is not active. Its head
  * says what a body passes. Besides that:
  *
  * - `machine`: name and code, as in 'Panel Saw (SAW)'; `job`: its number, as in 'MJ-000012'; `jobs`: several numbers, separated by commas; `plan`: its name;
  * - days as YYYY-MM-DD, moments as 'YYYY-MM-DD HH:MM' where the company is;
  * - `steps`: several steps as one text, as in '2. Grease the mast, 5. Check the chain'.
+ *
+ * - `value`, `limit`: what a meter shows; `due_run`, `grown`, `most`: how much a machine has worked. Numbers as they are, without their unit.
  *
  * Rules 156, 157, 158, 160, 165, 171, 173 and 174 decide what happens and refuse nothing. What a plan may look like needs nothing but its record: the limits of
  * rule 155 are on its fields and in its `validations`.
@@ -20,6 +22,7 @@ export const MAINTENANCE_REFUSALS = {
       report: { message: '{{machine}} is inactive, so no fault is reported on it.' },
       reopen: { message: '{{job}} cannot be reopened, because {{machine}} is inactive. Make it active first.' },
       standstill: { message: '{{machine}} is inactive, so it does not count as standing still.' },
+      reading: { message: '{{machine}} is inactive, so its meter is not read.' },
     },
   },
   MACHINE_HAS_JOBS: {
@@ -28,6 +31,54 @@ export const MAINTENANCE_REFUSALS = {
     params: ['machine', 'jobs'],
   },
 
+  // 151 to 154: the meter of a machine and its readings
+  MACHINE_WITHOUT_METER: {
+    message: '{{machine}} has no meter. If it has one, a maintenance manager enters its unit on the machine first.',
+    status: 409,
+    params: ['machine', 'plan'],
+    reasons: { plan: { message: '{{plan}} cannot go by a run, because {{machine}} has no meter. Enter the unit of its meter on the machine first.' } },
+  },
+  METER_UNIT_STAYS: {
+    message: 'The unit of the meter of {{machine}} cannot change, because its meter has been read.',
+    status: 409,
+    params: ['machine', 'plan'],
+    reasons: { plan: { message: 'The unit of the meter of {{machine}} cannot change, because the plan {{plan}} goes by it.' } },
+  },
+  READING_TOO_LOW: {
+    message: 'The meter of {{machine}} showed {{limit}} on {{other_date}} already, so {{value}} on {{date}} is too low.',
+    status: 409,
+    params: ['machine', 'value', 'date', 'limit', 'other_date'],
+  },
+  READING_TOO_HIGH: {
+    message: 'The meter of {{machine}} showed only {{limit}} on {{other_date}}, so {{value}} on {{date}} is too high.',
+    status: 409,
+    params: ['machine', 'value', 'date', 'limit', 'other_date'],
+  },
+  READING_TOO_FAST: {
+    message: 'With {{value}} on {{date}}, {{machine}} would have run {{grown}} hours from {{from}} to {{to}}, and at most {{most}} are possible. Look for a digit too many.',
+    status: 409,
+    params: ['machine', 'value', 'date', 'from', 'to', 'grown', 'most'],
+  },
+  READING_OF_JOB: {
+    message: 'This reading was entered when {{job}} was finished, so it is not deleted. A maintenance manager corrects it on the job, with Correct Reading.',
+    status: 409,
+    params: ['job'],
+  },
+  METER_READ_SINCE: {
+    message: 'These two readings are the replacement of the meter of {{machine}}, and the new meter has been read since. Delete the later readings first.',
+    status: 409,
+    params: ['machine'],
+  },
+  JOB_HAS_NO_READING: { message: '{{job}} is not done, or was finished without a reading, so there is nothing to correct.', status: 409, params: ['job'] },
+
+  // 155: a plan by run
+  FIRST_RUN_MISSING: {
+    message: 'The meter of {{machine}} has not been read yet. Enter a reading first, or enter at which run {{plan}} is first due.',
+    status: 400,
+    params: ['machine', 'plan'],
+  },
+  FIRST_DATE_MISSING: { message: '{{plan}} goes by time. Enter when the new plans are first due.', status: 400, params: ['plan'] },
+
   // How long a plan is
   PLAN_TOO_LONG: {
     message: '{{plan}} already has 100 steps, and a plan has no more than that.',
@@ -35,16 +86,28 @@ export const MAINTENANCE_REFUSALS = {
     params: ['plan'],
     reasons: { parts: { message: '{{plan}} already has 50 parts, and a plan has no more than that.' } },
   },
+  // Copy to Other Equipment has to be done within the 30 seconds that the platform gives a button.
+  TOO_MANY_MACHINES: {
+    message: '{{plan}} has {{lines}} steps and parts, so it is copied to at most {{most}} machines at once. Copy it to these first and then to the others.',
+    status: 400,
+    params: ['plan', 'lines', 'most'],
+  },
 
   // 159, 161: the jobs of a plan
   PLAN_INACTIVE: { message: '{{plan}} is inactive, so it makes no job. Make the plan active first.', status: 409, params: ['plan'] },
   PLAN_HAS_JOB: {
     message: '{{plan}} on {{machine}} already has a job that is not finished: {{job}}, due on {{due_on}}.',
     status: 409,
-    params: ['plan', 'machine', 'job', 'due_on'],
+    params: ['plan', 'machine', 'job', 'due_on', 'due_run'],
+    reasons: { run: { message: '{{plan}} on {{machine}} already has a job that is not finished: {{job}}, due at a run of {{due_run}}.' } },
   },
   // Only the maintenance check meets it, when somebody was faster and changed the plan. It goes on to the next plan.
-  PLAN_NOT_DUE: { message: '{{plan}} on {{machine}} is next due on {{due_on}}, so its job is not made yet.', status: 409, params: ['plan', 'machine', 'due_on'] },
+  PLAN_NOT_DUE: {
+    message: '{{plan}} on {{machine}} is next due on {{due_on}}, so its job is not made yet.',
+    status: 409,
+    params: ['plan', 'machine', 'due_on', 'due_run'],
+    reasons: { run: { message: '{{plan}} on {{machine}} is next due at a run of {{due_run}}, so its job is not made yet.' } },
+  },
   PLAN_KEEPS_JOBS: { message: '{{plan}} has jobs, so it is not deleted. Make it inactive instead.', status: 409, params: ['plan'] },
 
   // 162: Report a Fault. A picture has to be a file that the caller uploaded.
@@ -69,6 +132,7 @@ export const MAINTENANCE_REFUSALS = {
       note: { message: 'Write a note on {{steps}}: what was put right, or what is not OK.' },
       work_done: { message: 'Write what was done.' },
       certificate: { message: 'Attach the certificate that the plan asks for.' },
+      reading: { message: 'Enter what the meter shows, because the plan goes by it.' },
     },
   },
   DONE_TOO_EARLY: {
@@ -90,10 +154,12 @@ export const MAINTENANCE_REFUSALS = {
   PLAN_HAS_LATER_JOB: {
     message: '{{job}} cannot be reopened, because its plan has a later job: {{later}}, due on {{due_on}}.',
     status: 409,
-    params: ['job', 'later', 'due_on'],
+    params: ['job', 'later', 'due_on', 'due_run'],
+    reasons: { run: { message: '{{job}} cannot be reopened, because its plan has a later job: {{later}}, due at a run of {{due_run}}.' } },
   },
 
-  // Document states: what stays on a job
+  // Document states: a job is never deleted, and what stays on it
+  JOB_STAYS: { message: '{{job}} is part of the history of its machine and cannot be deleted. If nobody is to do it, press Cancel Job.', status: 409, params: ['job'] },
   STEP_STAYS: {
     message: 'The step "{{step}}" came with the job, so it stays. When it is not done, enter the result Does Not Apply.',
     status: 409,

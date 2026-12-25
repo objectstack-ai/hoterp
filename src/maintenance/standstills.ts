@@ -41,20 +41,14 @@ const endStandstill = async (machine, at) => {
 };
 `;
 
-/**
- * `const clock = await clockWhereTheCompanyIs();` then `clock('2026-12-23T23:30:00Z')` is '2026-12-24 00:30' in Berlin: how messages name a moment. The time zone is
- * read as `DAYS` in src/posting/days.ts reads it, and for the reason given there.
- */
+/** `clock('2026-12-23T23:30:00Z')` is '2026-12-24 00:30' in Berlin: how messages name a moment. The time zone comes from where `DAYS` in src/posting/days.ts takes it. */
 export const CLOCK = `
-const clockWhereTheCompanyIs = async () => {
-  const organization_id = ctx.user?.organizationId ?? ctx.session?.organizationId;
-  const setting = await ctx.api.object('sys_setting').findOne({
-    where: { namespace: 'localization', key: 'timezone', scope: 'tenant', ...(organization_id ? { organization_id } : {}) },
+let minutes;
+const clock = (moment) => {
+  minutes ??= new Intl.DateTimeFormat('en-CA', {
+    timeZone: ctx.timezone || 'UTC', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
   });
-  const calendar = new Intl.DateTimeFormat('en-CA', {
-    timeZone: setting?.value || 'UTC', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
-  });
-  return (moment) => calendar.format(new Date(moment)).replace(',', '');
+  return minutes.format(new Date(moment)).replace(',', '');
 };
 `;
 
@@ -82,11 +76,8 @@ export const standstillEntered = `${CLOCK}${HOURS}
           if (!to && !machine.active) throw { code: 'MACHINE_INACTIVE', params: { machine: called, job: '' }, reason: 'standstill' };
           const now = new Date().toISOString();
           const later = [from, to].find((moment) => moment && moment > now);
-          if (later) throw { code: 'STANDSTILL_IN_FUTURE', params: { moment: (await clockWhereTheCompanyIs())(later) } };
-          if (to && to <= from) {
-            const clock = await clockWhereTheCompanyIs();
-            throw { code: 'STANDSTILL_WITHOUT_LENGTH', params: { machine: called, from: clock(from), to: clock(to) } };
-          }
+          if (later) throw { code: 'STANDSTILL_IN_FUTURE', params: { moment: clock(later) } };
+          if (to && to <= from) throw { code: 'STANDSTILL_WITHOUT_LENGTH', params: { machine: called, from: clock(from), to: clock(to) } };
           if ('started_at' in ctx.input) ctx.input.started_at = from;
           if ('ended_at' in ctx.input) ctx.input.ended_at = to;
           // One that is going on has the hours of the last maintenance check, and none before the first.
@@ -117,7 +108,6 @@ export const machineShowsStandstill = `${LOCKS}${CLOCK}
             orderBy: [{ field: 'started_at', order: 'asc' }],
           });
           if (other) {
-            const clock = await clockWhereTheCompanyIs();
             const machine = machineOf(await ctx.api.object('erp_equipment').findOne({ where: { id: equipment } }));
             const params = { machine, from: clock(other.started_at), to: other.ended_at ? clock(other.ended_at) : '' };
             throw { code: 'STANDSTILL_OVERLAPS', params, ...(other.ended_at ? {} : { reason: 'going_on' }) };

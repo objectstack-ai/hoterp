@@ -1,7 +1,7 @@
 ---
 title: Notices, Calendar and Reports
 description: Who is told what, and where to see what comes and what was.
-order: 6
+order: 7
 ---
 
 # Notices, Calendar and Reports
@@ -32,7 +32,7 @@ Maintenance Jobs** at the start of the day.
 
 ## When a Job Is Overdue
 
-A job is overdue on the day after its **Due On**. HotERP looks once an hour, so the notice comes in the first hour of that day, in
+A job is overdue on the day after its **Due On**, or once the machine has run more than **Due at the Run**. HotERP looks once an hour, so the notice comes in the first hour of that day, in
 the time zone of the company. **Planned For** does not matter: work planned for a later day than it is due becomes overdue all the
 same.
 

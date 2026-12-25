@@ -1,4 +1,6 @@
 import type { ObjectTranslationData } from '@objectstack/spec/system';
+import { holdGoods } from './hold.js';
+import { inspectGoods } from './inspection.js';
 
 export const erp_stock_balance: ObjectTranslationData = {
   label: '现有库存',
@@ -11,6 +13,10 @@ export const erp_stock_balance: ObjectTranslationData = {
     warehouse: { label: '仓库' },
     batch: { label: '批次' },
     on_hand: { label: '现有库存' },
+    waiting: { label: '待检', help: '等待检验完成。' },
+    held: { label: '已扣留', help: '不合格或被隔离，还没有作出决定。' },
+    usable_here: { label: '此处可用', help: '现有库存减去待检和已扣留的数量。批次已冻结或已过期时，在任何仓库都不能使用。' },
+    batch_blocked: { label: '批次已冻结' },
     unit: { label: '单位' },
     expires_on: { label: '到期日' },
     last_counted_at: { label: '最近盘点时间' },
@@ -18,5 +24,6 @@ export const erp_stock_balance: ObjectTranslationData = {
     count_again_since: { label: '需重新盘点起始时间', help: '那时起过账了一笔出入库，它可能已经算在最近一次盘点里。' },
     batch_key: { label: '批次标识' },
   },
+  _actions: { erp_hold_goods: holdGoods, erp_inspect_goods: inspectGoods },
   _views: { default: { label: '现有库存' } },
 };
