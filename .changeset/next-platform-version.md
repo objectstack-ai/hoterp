@@ -13,3 +13,5 @@ HotERP runs on a newer version of the ObjectStack platform. The database is upda
 - The time zone may be set with `OS_LOCALIZATION_TIMEZONE` instead of in **Setup**. Counts were refused then until now.
 - The list of **Belongs To** does not offer an item group itself as its own parent.
 - On a phone, several lines can be ticked and delivered, received or ordered together.
+- On a phone, **Stock on a Past Date** shows the quantity beside the item, and says which dates to enter.
+- The purchase requests of the demo company belong to the people who wrote them.

@@ -140,6 +140,18 @@ test('a clerk looks up the stock on a past date, and the ledger behind it', asyn
   await expect(page.getByRole('row').filter({ hasText: 'DESK' }).filter({ hasText: '-8 piece' })).toBeVisible();
 });
 
+test('on a phone the stock on a past date shows how much there is, and what to enter', async ({ browser }) => {
+  const page = await (await browser.newContext(phoneOf('iPhone 13'))).newPage();
+  await open(page, room.users.clerk, 'report/erp_stock_on_a_past_date');
+  const width = page.viewportSize()!.width;
+  for (const shown of [page.getByText('Enter both dates: a day before your first movement'), page.getByText(/^22$/).first()]) {
+    await expect(shown).toBeVisible();
+    const box = (await shown.boundingBox())!;
+    expect(box.x + box.width).toBeLessThanOrEqual(width);
+  }
+  await page.context().close();
+});
+
 test('On Hand and Reorder Levels stand in the order of the item codes', async ({ page }) => {
   for (const [item, warehouse] of [['SCREW', 'MAIN'], ['GLUE', 'SHOP'], ['OIL', 'MAIN'], ['DESK', 'SHOP'], ['GLUE', 'MAIN']])
     await room.create('manager', 'erp_reorder_level', { item: room.idOf(item), warehouse: room.idOf(warehouse), minimum: 1, target: 2 });
