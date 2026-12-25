@@ -2,7 +2,7 @@
  * Rule 262 of docs/stages/05/design.md: `writePlan(run, input, plan)` puts the new plan in the place of the old one, in one transaction, and ends the run in it. The source text
  * goes behind `QUANTITIES`, `PLACES` and `PROTOCOL`.
  *
- * Only what differs is written: an update of one row takes milliseconds, and there are thousands. New rows go in by 200, which is some ten times as fast as one by one. So a row of the old plan stays where the new one says the same:
+ * Only what differs is written: an update of one row takes 3 milliseconds, and there are up to 100,000. Rows that change in the same way are updated together, and new rows go in by 200, which is some ten times as fast as one by one. So a row of the old plan stays where the new one says the same:
  *
  * | | the same row when equal | brought up to date on it |
  * |---|---|---|
@@ -49,6 +49,7 @@ const bringUpToDate = async (object, where, wanted, keyOf, { change = () => ({})
     last = page[page.length - 1].id;
   }
   const missing = [];
+  const changes = new Map();
   for (const values of wanted) {
     const old = there.get(keyOf(values))?.shift();
     if (!old) {
@@ -57,7 +58,13 @@ const bringUpToDate = async (object, where, wanted, keyOf, { change = () => ({})
     }
     const changed = Object.fromEntries(fields.filter((field) => plain(field, old[field]) !== plain(field, values[field])).map((field) => [field, values[field]]));
     const all = { ...changed, ...change(old, values) };
-    if (Object.keys(all).length) await rows.update(all, { multi: true, where: { id: old.id } });
+    if (!Object.keys(all).length) continue;
+    const same = JSON.stringify(all);
+    if (!changes.has(same)) changes.set(same, { all, ids: [] });
+    changes.get(same).ids.push(old.id);
+  }
+  for (const { all, ids } of changes.values()) {
+    for (let i = 0; i < ids.length; i += 500) await rows.update(all, { multi: true, where: { id: { $in: ids.slice(i, i + 500) } } });
   }
   // The old ones first: the row of an item is there once only. In portions, because the platform deletes at most 10,000 at once where something looks at them.
   for (const left of there.values()) over.push(...left.map(({ id }) => id));

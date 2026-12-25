@@ -83,7 +83,7 @@ one transaction, and how it keeps other runs out (`src/planning/run/protocol.ts`
 
 The accepting above is a small action of the test that does what every accepting has to do first: take the row of the plan, then the suggestion.
 
-**Time and size.** The rows are suggestions and planned items, half of each.
+**Time and size.** In the first three rows half of what is written are suggestions, the other half planned items.
 
 | Run | Rows written | Until it writes | Writing | Together |
 |---|---|---|---|---|
@@ -91,9 +91,14 @@ The accepting above is a small action of the test that does what every accepting
 | the same again, nothing new | 0 | 0.2 s | 1.1 s | 1.3 s |
 | the same with another quantity for each item | 10,000 deleted, 10,000 written | 0.3 s | 25.8 s | 26.2 s |
 | 30,000 items with 256 MB for the job | 40,000 | 0.8 s | 16.9 s | 17.7 s |
+| 30,000 items and 100,000 suggestions, for the first time, 256 MB | 130,000 | 0.9 s | 61.7 s | 62.6 s |
+| the same, and something else has changed on every suggestion | 100,000 updated one by one | 0.9 s | 285.3 s | 286.2 s |
+| the same with another quantity for each suggestion | 100,000 deleted, 100,000 written | 1.3 s | 297.3 s | 298.6 s |
 
 - Reading and calculating are short here because needs, supplies and bills are not read yet (card 3), and the calculation of these trials does nothing. Card 2 has measured its own.
 - **New rows are written 200 at a time.** One by one, as the trials of 2026-12-24 did it, the first run of this table was still writing after more than five minutes beside the 20 people. A job has ten.
+- **100,000 suggestions can take five minutes**, half of what a job has, on a machine that does nothing else. The platform updates and deletes row by row, at 2 to 3 ms each. Rows that change in the same way
+  are updated together since then, which helps when a day passes and everything is a day later.
 - **Whoever posts goes on.** Without a run half of the receipts, each with its draft, line and *Post*, took 5.0 s or less, and 19 of 20 took 5.9 s or less; beside the run it was 5.4 and 10.8 s, and none failed. So the
   transaction of 20,000 rows held up nobody for longer than about 5 seconds. Whoever accepts a suggestion is told to try again while it lasts.
 - A job that waits once and then holds many objects does all its work, and the platform then notes it as failed. The thread of card 2 found this and reports it to the platform. The run itself says *Done*.

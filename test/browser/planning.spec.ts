@@ -50,7 +50,7 @@ for (const [screen, use] of SCREENS) {
       await shot(page, `${screen}-item`);
       await page.getByRole('button', { name: /^Update/ }).click();
       await expect.poll(async () => (await room.rows('erp_item', { id }))[0].planned_by).toBe('need');
-      // Not looked at: the notice of rule 252. A form with a table of its own saves by a route that does not answer it, see issue 284.
+      // Not looked at: the notice of rule 252. A form with a table of its own never shows it: objectstack-ai/objectstack#45421.
     });
 
     test('Purchasing has the plan calculated and reads it', async ({ page }) => {
