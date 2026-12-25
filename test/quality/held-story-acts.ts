@@ -22,7 +22,7 @@ const nameFor = ({ documents }: Stage, hold: string) => {
   return `${hold}-${counts.get(hold)}`;
 };
 
-const isDecided = (document: string) => document.startsWith('HO-');
+const isDecided = (document: string) => document.startsWith('HG-');
 
 /** A story without orders has no partners. */
 const supplierIdOf = async (room: Stage['room'], code: string) =>

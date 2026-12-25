@@ -8,6 +8,8 @@ export const ItemGroupViews = defineView({
     columns: [
       { field: 'name', link: true },
       { field: 'parent_group' },
+      { field: 'sales_account' },
+      { field: 'purchase_account' },
     ],
     sort: [{ field: 'name', order: 'asc' }],
   },

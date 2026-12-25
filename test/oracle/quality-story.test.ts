@@ -3,7 +3,8 @@ import { booksOf, broken, takenFromReserved, type Books } from './holds';
 import { brokenInMaking, makingBooksOf } from './making-holds';
 import { createModel, type Answer, type Model } from './model';
 import { brokenInQuality, qualityBooksOf } from './quality-holds';
-import { QUALITY_KINDS, QUALITY_STEPS } from './quality-story';
+import { parseDecimal } from './decimal';
+import { ONLY_WHEN_ASKED, QUALITY_KINDS, QUALITY_STEPS } from './quality-story';
 import { KINDS, play, settle, story, world, type AnyStep, type Kind, type StoryOptions } from './story';
 
 const TODAY = '2026-12-23';
@@ -18,7 +19,7 @@ function retell(options: Omit<StoryOptions, 'today'>, look: (model: Model, step:
   const moments: number[] = [];
   const places = world(TODAY, Boolean(options.trade), Boolean(options.making), Boolean(options.money), options.quality !== false);
   let moment = Date.parse(TODAY);
-  const model = createModel({ now: () => moment, billing: Boolean(options.money) });
+  const model = createModel({ now: () => moment, billing: Boolean(options.money), workOrderReservations: options.workOrderReservations });
   settle(model, places);
   const answers = steps.map((step) => {
     moments.push((moment = step.do === 'next day' ? Date.parse(step.day) : moment + 60_000));
@@ -61,6 +62,60 @@ describe('random stories with inspections', () => {
     });
   });
 
+  it('*Request What Is Missing* and *Make What Is Missing* ask for what waits only when its batch is expired or blocked (rule 218)', () => {
+    const number = (value: string | null | undefined) => parseDecimal(value ?? '0')!;
+    const met = new Set<string>();
+    for (const seed of SEEDS) {
+      let today = TODAY;
+      retell({ seed, trade: true, requests: true, making: true, workOrderReservations: true, makeMissing: true, length: 300, quality: true }, (model, step, answer) => {
+        if (step.do === 'next day') today = step.day;
+        if (!answer.ok || (step.do !== 'request missing' && step.do !== 'make missing' && step.do !== 'request materials')) return;
+        const { making, quality } = model;
+        const { order: id } = step;
+        const isWork = making.orders().includes(id);
+        const lines = isWork
+          ? making.order(id).materials.map(({ line, item, warehouse, stillNeeded, reserved }) => ({ line, item, warehouse, lacks: number(stillNeeded) - number(reserved) }))
+          : model.order(id).lines.map(({ line, item, warehouse, open, reserved }) => ({ line, item, warehouse, lacks: number(open) - number(reserved) }));
+        for (const { line, item, warehouse, lacks } of lines) {
+          if (warehouse === null) continue;
+          const isIts = (ref?: { order: string; line: number; isMaterial?: boolean } | null) => ref?.order === id && ref.line === line && Boolean(ref.isMaterial) === isWork;
+          const purchases = model.orders().map((one) => model.order(one)).filter(({ kind }) => kind === 'purchase').flatMap((one) => one.lines.filter((other) => isIts(other.for)).map((other) => ({ ...other, order: one.id })));
+          // How much a line that was never confirmed asks for depends on its unit.
+          if (purchases.some(({ confirmed, request }) => !confirmed && request === null)) continue;
+          const requests = model.requests().map((one) => model.request(one)).flatMap((one) => one.lines.filter((other) => isIts(other.for) && other.item === item).map((other) => (one.status === 'draft' ? number(String(other.quantity)) : number(other.open))));
+          const works = making.orders().map(making.order).filter((one) => isIts(one.for) && one.product === item).map((one) => (one.revision === 0 && one.status === 'draft' ? number(one.quantity) : number(one.open)));
+          const comes = [...purchases.filter((one) => one.item === item).map(({ open }) => number(open)), ...requests, ...works]
+            // A draft may say anything.
+            .reduce((all, one) => (one > 0n ? all + one : all), 0n);
+          const waits = quality.inspections().map(quality.inspection).filter((one) => one.isGoods && one.item === item && ['open', 'in progress'].includes(one.status) && one.source !== null && model.documents().includes(one.source.document))
+            .filter(({ source }) => {
+              const document = model.document(source!.document);
+              const from = document.lines.find((one) => one.line === source!.line)!;
+              return document.kind === 'receipt' && isIts(model.order(from.order).lines.find((one) => one.line === from.orderLine)!.for);
+            });
+          const isExpired = (batch: string | null) => batch !== null && (model.batch(item, batch).expires ?? today) < today;
+          const isBlocked = (batch: string | null) => quality.blocked().some((one) => one.item === item && one.batch === batch);
+          const good = waits.filter(({ batch }) => !isExpired(batch) && !isBlocked(batch)).reduce((all, { quantity }) => all + number(quantity), 0n);
+          const asked = answer.made!.length > 0 && (step.do === 'make missing'
+            ? answer.made!.some((one) => isIts(making.order(one).for))
+            : answer.made!.some((one) => model.request(one).lines.some((other) => isIts(other.for))));
+          const canBeMade = making.bills().some((one) => making.bill(one).item === item && making.bill(one).status === 'active');
+          const free = number(model.available(item, warehouse).free);
+          const what = `${JSON.stringify(step)} line ${line}: lacks ${lacks}, free ${free}, comes ${comes}, waits ${good}`;
+          if (step.do !== 'make missing' || canBeMade) expect(lacks <= comes + good + (free > 0n ? free : 0n), what).toBe(true);
+          if (asked) expect(comes + good <= lacks, what).toBe(true);
+          if (lacks <= 0n) continue;
+          if (good > 0n) met.add(`something waits, ${asked ? 'the rest is asked for' : 'nothing is asked for'}`);
+          for (const { batch } of waits) {
+            if (isExpired(batch)) met.add('an expired batch waits');
+            if (isBlocked(batch)) met.add('a blocked batch waits');
+          }
+        }
+      });
+    }
+    expect([...met].sort()).toEqual(['a blocked batch waits', 'an expired batch waits', 'something waits, nothing is asked for', 'something waits, the rest is asked for']);
+  });
+
   it('can be told together with bills', () => {
     const answers = new Set<string>();
     for (const seed of SEEDS.slice(0, 20)) {
@@ -83,6 +138,7 @@ describe('random stories with inspections', () => {
           met.add(answer.rule);
           if (answer.broughtBack) met.add(`nothing is left to return: ${step.do}`);
           if (answer.rule === 204 && step.do === 'post document' && model.document(step.document).kind === 'return') met.add('good goods in the place of others');
+          if (step.do === 'finish inspection' && answer.rule === 207 && step.rejected === undefined && (step.reason ?? step.what ?? step.pictures)) met.add('what is wrong, and nothing is rejected');
           if (answer.rule === 211 && step.do === 'finish') met.add('finish while pieces wait');
           return;
         }
@@ -105,7 +161,10 @@ describe('random stories with inspections', () => {
           if (sourceReversed) accepted.add(`${status}, and its ${isGoods ? 'goods' : 'report'} taken back`);
           if (hold !== null && status === 'done') accepted.add('inspected again');
         }
-        for (const { decisions, isGoods } of quality.holds().map(quality.hold)) {
+        for (const { decisions, isGoods, inspection, pictures } of quality.holds().map(quality.hold)) {
+          const taken = inspection === null ? 0 : quality.inspection(inspection).rows.filter(({ result, picture }) => result === 'not OK' && picture !== null).length;
+          if (taken > 0) accepted.add('a picture of a row goes to the hold');
+          if (pictures.length > taken) accepted.add(inspection === null ? 'a picture of goods put aside' : 'a picture given to Finish');
           for (const { decision, takenBack } of decisions) if (takenBack) accepted.add(`${decision} of ${isGoods ? 'goods' : 'pieces'} taken back`);
         }
         for (const id of making.orders()) {
@@ -115,7 +174,7 @@ describe('random stories with inspections', () => {
     }
     for (const rule of [
       201, 204, 205, 206, 207, 208, 209, 211, 212, 213, 214, 215, 216, 217, 'role', 'finish while pieces wait', 'good goods in the place of others',
-      'nothing is left to return: decide', 'nothing is left to return: post document',
+      'nothing is left to return: decide', 'nothing is left to return: post document', 'what is wrong, and nothing is rejected',
     ]) expect([...met]).toContain(rule);
     const all = [
       ...QUALITY_STEPS, 'Good after All of goods', 'Use as Is of goods', 'Inspect Again of goods', 'Scrap of goods', 'Return to Supplier of goods', 'Rework of goods',
@@ -124,6 +183,7 @@ describe('random stories with inspections', () => {
       'done, and its goods taken back', 'cancelled, and its report taken back', 'done, and its report taken back', 'Scrap of goods taken back', 'Scrap of pieces taken back',
       'Return to Supplier of goods taken back', 'Rework of goods taken back', 'pieces wait at the last operation',
       'a return of good goods', 'a return from a hold', 'a return of both', 'back to the supplier, replaced', 'back to the supplier, not replaced',
+      'a picture of a row goes to the hold', 'a picture given to Finish', 'a picture of goods put aside',
     ];
     expect(all.filter((name) => !accepted.has(name))).toEqual([]);
   });
@@ -146,6 +206,16 @@ describe('random stories with inspections', () => {
       }
     }
     expect([...said].sort()).toEqual(['true: 204', 'true: 213', 'true: propose return']);
+  });
+
+  it('tell of pictures and of what is missing while it waits only when they are asked to', () => {
+    const newer = ONLY_WHEN_ASKED.filter((kind) => kind !== 'back from a hold');
+    const told = (quality: StoryOptions['quality']) => SEEDS.slice(0, 10).flatMap((seed) => story({ seed, today: TODAY, trade: true, requests: true, length: 200, quality }));
+    const hasPictures = (steps: AnyStep[]) => steps.some((step) => 'picture' in step || 'pictures' in step || 'what' in step);
+    const blocksWhatWaits = (steps: AnyStep[]) => steps.some((step, index) => step.do === 'block batch' && ['post document', 'request missing'].includes(steps[index - 1].do) && steps[index + 1]?.do === 'request missing');
+    const look = (steps: AnyStep[]) => [hasPictures(steps), blocksWhatWaits(steps)];
+    expect(look(told({}))).toEqual([false, false]);
+    expect(newer.map((kind) => look(told({ [kind]: true })))).toEqual([[true, false], [false, true]]);
   });
 
   it('hold only the kinds that are switched on', () => {

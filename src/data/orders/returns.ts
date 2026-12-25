@@ -44,6 +44,7 @@ const orders: Seed[] = [
     records: [{
       ...confirmed, id: `${SALES}_1`, sales_order: SALES, customer: 'C-2001', quantity: ORDERED, base_units_per_unit: 1, price: 8.9, amount: 445, promised_on: cel`daysAgo(7)`,
       returned_quantity: RETURNED, to_replace_quantity: RETURNED, open_quantity: RETURNED, reserved_quantity: RETURNED,
+      to_bill_quantity: ORDERED - RETURNED, to_credit_quantity: 0,
     }],
   }),
   defineSeed(PurchaseOrder, {
@@ -59,7 +60,7 @@ const orders: Seed[] = [
     externalId: 'id',
     records: [{
       ...confirmed, ...BOX, id: `${PURCHASE}_1`, purchase_order: PURCHASE, supplier: 'S-1004', supplier_code: 'AF-B128', quantity: 2, price: 98.75, amount: 197.5, expected_on: cel`daysAgo(10)`,
-      open_quantity: 0, sales_order_line: `${SALES}_1`,
+      open_quantity: 0, to_bill_quantity: ORDERED, to_credit_quantity: 0, sales_order_line: `${SALES}_1`,
     }],
   }),
 ];

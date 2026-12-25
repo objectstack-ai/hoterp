@@ -314,6 +314,37 @@ describe('inspecting, rules 205 to 208', () => {
     expect(workshop.quality.inspection('IN-000001').rows).toMatchObject([{ result: 'OK', device: 'CAL-1', note: 'a little tight' }]);
   });
 
+  it('a picture is on its row, also without a value, and goes to the hold when the row is not OK', () => {
+    const id = arrives('PANEL', 100);
+    ok(model.quality.start(id));
+    const take = (row: number, given: Parameters<Model['quality']['fillRow']>[2]) => ok(model.quality.fillRow(id, row, given));
+    take(4, { value: 17, note: 'thin', picture: 'last' });
+    take(1, { result: 'not OK', note: 'scratched', picture: 'wrong one' });
+    take(1, { picture: 'first' });
+    take(2, { value: 18, picture: 'fine' });
+    // Without a result, which is no hindrance when everything is rejected.
+    take(3, { picture: 'not measured' });
+    const hold = ok(model.quality.finish(id, { rejected: 100, reason: 'material', pictures: ['Z', 'Y'] })).hold!;
+    expect(model.quality.hold(hold).pictures).toEqual(['first', 'last', 'Z', 'Y']);
+    expect(model.quality.inspection(id).rows.map(({ picture }) => picture)).toEqual(['first', 'fine', 'not measured', 'last']);
+    expect(model.quality.fillRow(id, 1, { picture: null })).toEqual(refusedBy(205));
+    // The next inspection has rows of its own, and its hold only their pictures.
+    const [again] = ok(decide(hold, 'Inspect Again', 10)).inspections!;
+    ok(model.quality.start(again));
+    ok(model.quality.fillRow(again, 1, { result: 'does not apply', picture: 'second' }));
+    ok(model.quality.fillRow(again, 1, { picture: null }));
+    expect(model.quality.inspection(again).rows[0].picture).toBeNull();
+    expect(model.quality.hold(reject(again, 1)).pictures).toEqual([]);
+  });
+
+  it('what is wrong is only said where something is rejected', () => {
+    const id = arrives('PANEL', 100);
+    fill(id);
+    for (const how of [{ reason: 'material' }, { what: 'scratched' }, { pictures: ['A'] }]) expect(model.quality.finish(id, how)).toEqual(refusedBy(207));
+    expect(statusOf(id)).toBe('in progress');
+    expect(model.quality.finish(id, { rejected: 0, what: ' ', pictures: [] })).toEqual(OK);
+  });
+
   it('Finish starts an open inspection, and leaves it open when it is refused', () => {
     const id = arrives('PANEL', 10);
     expect(model.quality.finish(id, {}, INSPECTOR)).toEqual(refusedBy(207));
@@ -404,8 +435,30 @@ describe('holds and decisions, rules 209, 212 and 213', () => {
     const hold = (quantity: string | number, reason?: string) => model.quality.holdGoods({ item: 'LEG', warehouse: 'MAIN', quantity }, { reason }, CLERK);
     expect(hold(1)).toEqual(refusedBy(212));
     for (const quantity of [0, -1, '0.5', 6]) expect(hold(quantity, 'other')).toEqual(refusedBy(212));
-    expect(hold(5, 'other')).toEqual({ ok: true, hold: 'HO-000001' });
+    expect(hold(5, 'other')).toEqual({ ok: true, hold: 'HG-000001' });
     for (const quantity of [0, '0.5', 1]) expect(lookAt({ item: 'LEG', quantity })).toEqual(refusedBy(209));
+  });
+
+  it('goods aside have pictures too', () => {
+    has([['PANEL', 5]]);
+    const { hold } = ok(model.quality.holdGoods({ item: 'PANEL', warehouse: 'MAIN', quantity: 1 }, { reason: 'other', pictures: ['A', 'B'] }));
+    expect(model.quality.hold(hold!).pictures).toEqual(['A', 'B']);
+  });
+
+  it('*not OK in the end* is what was held less what was good after all, whatever becomes of the rest', () => {
+    const hold = reject(arrives('PANEL', 100, { id: 'R' }), 20);
+    const notOk = () => model.quality.hold(hold).notOk;
+    expect(notOk()).toBe('20');
+    ok(decide(hold, 'Good after All', 5));
+    ok(decide(hold, 'Use as Is', 4));
+    const { made: [scrapped] = [] } = ok(decide(hold, 'Scrap', 3));
+    ok(decide(reject(ok(decide(hold, 'Inspect Again', 6)).inspections![0], 6), 'Good after All', 6));
+    expect(notOk()).toBe('15');
+    ok(undoMovement(scrapped));
+    expect(notOk()).toBe('15');
+    expect(model.quality.inspection('IN-000001').notOk).toBe('15');
+    ok(undoMovement('R'));
+    expect([statusOf(hold), notOk()]).toEqual(['cancelled', '15']);
   });
 
   it('a decision is for what is left, above zero, and all of it when nobody says how much', () => {
@@ -880,6 +933,29 @@ describe('what follows from it, rules 217 to 220', () => {
     expect(onDay(2, projected)).toBe('0');
   });
 
+  it('what waits of such a batch is missing for an order all the same, and what is held as well', () => {
+    LOT('L1', { expires: T(1) });
+    LOT('L2');
+    sold('A', [['GLUE', 10]]);
+    bought('P', [['GLUE', 10, { for: { order: 'A', line: 1 } }]], MILL);
+    ok(receive([['P', 1, 4, { batch: 'L1' }], ['P', 1, 6, { batch: 'L2' }]], MILL));
+    /** What the button asks for. Its draft goes again. */
+    const missing = () => {
+      const { made } = ok(model.requestMissing('A', `request ${next()}`));
+      const asked = made!.flatMap((id) => model.request(id).lines.map(({ quantity }) => quantity));
+      for (const id of made!) ok(model.deleteRequest(id));
+      return asked;
+    };
+    expect(missing()).toEqual([]);
+    ok(model.quality.block('GLUE', 'L2', 'why'));
+    expect(missing()).toEqual(['6']);
+    expect(onDay(2, missing)).toEqual(['10']);
+    ok(model.quality.unblock('GLUE', 'L2'));
+    expect(onDay(2, missing)).toEqual(['4']);
+    reject('IN-000002', 5);
+    expect([missing(), onDay(2, missing)]).toEqual([['5'], ['9']]);
+  });
+
   it('Deliver shares out what is usable in the order of the orders, and names what is in the way', () => {
     has([['DESK', 10]]);
     sold('A', [['DESK', 5]]);
@@ -1251,6 +1327,20 @@ describe('the checks of quality-holds.ts', () => {
     expect(said(({ documents }) => void (documents.find(({ id }) => id === 'R')!.status = 'reversed'))).toEqual(expect.arrayContaining([
       'IN-000002 waits and R is not in force', `${hold} is open, and R is not in force`,
     ]));
+  });
+
+  it('say when the supplier, *not OK in the end* or a picture is wrong', () => {
+    const id = arrives('PANEL', 100);
+    ok(model.quality.start(id));
+    ok(model.quality.fillRow(id, 1, { result: 'not OK', note: 'scratched', picture: 'A' }));
+    const hold = ok(model.quality.finish(id, { rejected: 100, reason: 'material', pictures: ['B'] })).hold!;
+    ok(decide(hold, 'Good after All', 40));
+    expect(said()).toEqual([]);
+    expect(said(({ holds: [one] }) => void (one.notOk = '100'))).toEqual([`not OK in the end of ${hold} is 100, and should be 60`]);
+    expect(said(({ holds: [one] }) => void (one.partner = null))).toEqual([`${hold} names null, and ${id} names BOARD MILL`]);
+    expect(said(({ holds: [one] }) => void (one.pictures = ['B', 'A']))).toEqual([`${hold} has the pictures B, A, and its rows A`]);
+    expect(said((books) => void (books.suppliers![0].notOk = '100'))).toEqual(['not OK in the end of ["BOARD MILL","PANEL"] is 100, and should be 60']);
+    expect(said((books) => void (books.suppliers = []))).toEqual(['inspected of ["BOARD MILL","PANEL"] is 0, and should be 100', 'not OK in the end of ["BOARD MILL","PANEL"] is 0, and should be 60']);
   });
 
   it('say when good goods went in the place of what waits or is held', () => {

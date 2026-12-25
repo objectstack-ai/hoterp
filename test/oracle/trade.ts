@@ -229,6 +229,9 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
 
   // ---- The words of the design ----
 
+  /** What a line of a receipt or delivery adds to *delivered*: without the pieces that an inspection found bad and a decision scrapped (rule 213). */
+  const addedBy = ({ id }: Pick<StoredDocument, 'id'>, { line, base, work }: PostedDocumentLine, through = '9999-12-31') =>
+    (work ? stock.quality.scrappedOf(`${id}/${line}`).reduce((left, { date, pieces, isPaid }) => (isPaid || date > through ? left : left - pieces), base) : base);
   /**
    * Delivered, returned and to be replaced: the sums over the documents in force or, for a day, over those and the reversals dated
    * through it. So a document that was reversed later still counts on the days before its reversal.
@@ -242,7 +245,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
       const { kind, posted } = document;
       for (const one of posted) {
         if (one.order !== order || one.orderLine !== line) continue;
-        if (kind !== 'return') sum.delivered += one.base;
+        if (kind !== 'return') sum.delivered += addedBy(document, one, through);
         else {
           sum.returned += one.base;
           if (one.replacement) sum.toBeReplaced += one.base;
@@ -728,6 +731,13 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     const kept = stock.quality.keepers().filter(({ document }) => open.includes(document));
     return { kept, quantity: kept.reduce((sum, one) => sum + one.quantity, 0n) };
   };
+  /** Rule 213: whether scrapped pieces of a line of a receipt are paid. Its order is confirmed or closed, or none are scrapped or taken back now. */
+  const paysScrapOn = (receipt: string, line: number) => {
+    const { order, orderLine } = known(documentOf(receipt).posted.find((one) => one.line === line), `line ${line} of ${receipt}`);
+    const { status } = orderOf(order);
+    if (status !== 'confirmed' && status !== 'closed') refuse(213, `${order} is ${status}`);
+    return lineOf({ order, line: orderLine }).paysScrap;
+  };
   /** Rule 213: more is left of a hold than of its receipt line, of which everything went back already. */
   const refuseNothingLeft = (hold: string, receipt: string, line: number, broughtBack: string[]) => refuse(213,
     `Nothing is left to return of line ${line} of ${receipt}, by ${broughtBack.join(', ')}. For ${hold}: reverse the return and enter what really went, *Use as Is* with a note, or *Scrap*`, { broughtBack });
@@ -822,7 +832,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     const inspections = step.done();
     // Rule 276: the goods of the receipt first, then its reports.
     const reports = inTurn(posted).map(({ line, reason, batch, anyway, work, operation }) =>
-      stock.outside.report({ id: `${id}/${line}`, order: operation.order, operation: operation.line, date, warehouse: warehouse!, ...work, reason, batch, anyway }));
+      stock.outside.report({ id: `${id}/${line}`, order: operation.order, operation: operation.line, date, received: { warehouse: warehouse!, supplier: partner, receipt: id, line }, ...work, reason, batch, anyway }));
     return stock.told(
       [...stock.markLate(changes, postedAt, date), ...reports.flatMap(({ again }) => again ?? [])],
       [...inspections, ...reports.flatMap((report) => report.inspections ?? [])],
@@ -1127,6 +1137,12 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     return Object.fromEntries(Object.entries(quantities).map(([name, value]) => [name, formatDecimal(value)])) as Record<keyof typeof quantities, string>;
   };
 
+  /** Of work done outside: its pieces as they are by now, and how many of them the line *keeps* (rule 291 of stage 5). */
+  const showWork = (id: string, line: PostedDocumentLine, { good, scrapped }: { good: bigint; scrapped: bigint }) => {
+    const later = stock.quality.scrappedOf(`${id}/${line.line}`).reduce((sum, { pieces }) => sum + pieces, 0n);
+    return { good: formatDecimal(good - later), scrapped: formatDecimal(scrapped + later), keeps: formatDecimal(addedBy({ id }, line)) };
+  };
+
   const calls = {
     // ---- Master data ----
 
@@ -1226,8 +1242,11 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
       return {
         ...head,
         lines: lines.map(({ quantity, ...line }) => {
-          const base = posted.find((one) => one.line === line.line)?.base;
-          return { ...line, quantity: String(quantity), unit: line.unit ?? itemOf(line.item).unit, ...(base === undefined ? {} : { baseQuantity: formatDecimal(base) }) };
+          const its = posted.find((one) => one.line === line.line);
+          return {
+            ...line, quantity: String(quantity), unit: line.unit ?? itemOf(line.item).unit, ...(its ? { baseQuantity: formatDecimal(its.base) } : {}),
+            ...(its?.work && head.status === 'posted' ? { work: showWork(id, its, its.work) } : {}),
+          };
         }),
       };
     },
@@ -1257,7 +1276,7 @@ export function createTrade(stock: Stock['inside'], homeCurrency: string) {
     inside: {
       requests, free, saveDrafts, checkChosen, supplierFor, lowQuantity,
       customers, suppliers, supplierItems, saveOrder, orders, documents, orderOf, lineOf, asConfirmed, partnerOf, notTaken, allLines, moved, movedOn, isLive, openOf, findPrice, findTaxRate, amountOf, written, fits,
-      reserveReceived, saveReturn, leftToReturn, refuseNothingLeft, reserverOf,
+      reserveReceived, saveReturn, leftToReturn, refuseNothingLeft, reserverOf, addedBy, paysScrapOn, checkFits,
     },
   };
 }
