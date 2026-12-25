@@ -420,7 +420,7 @@ No set is added.
 | *Make* on suggestions | | yes | | | |
 | *Planned by* and the fields beside it | write | write | | | |
 | How a warehouse is planned, Settings | Master data and HotERP Administrator, as in stage 1; the accounts in Settings are the accounts manager's (stage 3) | | | | |
-| *Outside work*; on order, sent, at the supplier, to order, to send, not needed, expected on | read | read | read | read | |
+| *Outside work*; on order, sent, at the supplier, to order, to send, not needed, expected on | read | read | read | read | read |
 | *Order Outside Work* | yes | | | | |
 | *Send*, issues with pieces | | create drafts | read, create, post | the same, reverse | |
 | Receipts for outside work | as in stage 2 | read | as in stage 2 | as in stage 2 | |
@@ -430,8 +430,8 @@ No set is added.
   which posts issues with pieces as it posts others.
 - A receipt that reports outside work writes the report and the work order with the rights of the action: a clerk who may post the
   receipt needs no right on reports.
-- *Shop Floor* and *Fetches Materials* read these numbers and the supplier's name on the work orders they read, and nothing of the supplier
-  itself.
+- Whoever reads work orders reads these numbers and the supplier's name on them, *Shop Floor*, *Fetches Materials*, the inspector and the
+  quality manager too, and by this nothing of the supplier itself.
 - Production reads no purchase order by this part: *on order* and *expected on* of the operation say what it needs. Where part 4B is
   installed, its table lets Production read purchase orders, and the page of the operation shows them to whoever may.
 - Suggestions, messages, cover, *on order*, *sent* and the numbers and texts kept beside them are written by the run, the actions and the
