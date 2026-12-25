@@ -55,6 +55,17 @@ describe('Bills from suppliers, refused and allowed', () => {
       expect(await office.billReceipts([wrong])).toMatchObject(NOTHING);
     });
 
+    it('passes over a receipt for an order that is being changed, and names the order', async () => {
+      const [open, ready] = [await desks(2), await desks(3)];
+      await office.did('purchase', 'reopen', open);
+      const alone = await office.billReceipts([open.receipt]);
+      expect(alone).toMatchObject({ status: 409, code: 'NOTHING_TO_BILL' });
+      expect(alone.message).toBe(`Neither confirmed nor closed: ${open.number}.`);
+      const both = await office.billReceipts([open.receipt, ready.receipt]);
+      expect(await office.sums(only(await office.made(Promise.resolve(both))))).toEqual([300, 0, 300]);
+      expect(both.data.not_confirmed).toContain(open.number);
+    });
+
     it('makes one draft of orders with different terms, with those of the supplier, and with those of the orders when they are the same', async () => {
       const [thirty, sixty, own] = [await office.terms('30 days', 30), await office.terms('60 days', 60), await office.terms('7 days', 7)].map((name) => office.idOf(name));
       await office.write('erp_supplier', { id: office.idOf('MILL'), payment_terms: own });
