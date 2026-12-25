@@ -173,4 +173,15 @@ describe('A work order is finished, cancelled, copied, or loaded again', () => {
     expect((await shop.material(copy.id, 'LEG')).operation).toBe((await shop.operation(copy.id, 20)).id);
     await shop.release(copy.id);
   });
+
+  it('the materials of a copy stay with their operation, also where a draft has two of one number', async () => {
+    const { id } = await shop.draft('DESK', 7);
+    const [first, second] = await shop.operations(id);
+    expect(await shop.edit('erp_work_order_operation', second.id, { operation_number: first.operation_number })).toMatchObject({ ok: true });
+    for (const [item, operation] of [['TOP', first.id], ['LEG', second.id]]) await shop.edit('erp_work_order_material', (await shop.material(id, item)).id, { operation });
+    const copy = await shop.copy(id);
+    const names = new Map((await shop.operations(copy.id)).map((step) => [step.id, step.name]));
+    expect([...names.values()].sort()).toEqual([first.name, second.name].sort());
+    expect([names.get((await shop.material(copy.id, 'TOP')).operation), names.get((await shop.material(copy.id, 'LEG')).operation)]).toEqual([first.name, second.name]);
+  });
 });

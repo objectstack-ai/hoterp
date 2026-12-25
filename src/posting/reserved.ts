@@ -71,26 +71,30 @@ const HOLDERS = { erp_sales_order_line: ['sales_order', 'promised_on'], erp_work
 export const SUMS_BY_PLACE = `
 const HOLDERS = ${JSON.stringify(HOLDERS)};
 const placeOf = (row) => row.item + '|' + row.warehouse;
-/** Several sums of the rows of each place, in the order of the fields. With "by" they are added up by that field first, and "counting" says which of these count. */
-const sumsByPlace = async (object, fields, unit, places, where, { by = [], counting = (rows) => rows } = {}) => {
+/**
+ * Several sums of the rows of each place, in the order of the fields. With "by" they are added up by that field first, and "counting" says which of these count. "place" has the
+ * two fields that name the place, where they are called something else.
+ */
+const sumsByPlace = async (object, fields, unit, places, where, { by = [], counting = (rows) => rows, place: [item, warehouse] = ['item', 'warehouse'] } = {}) => {
   // As many at a time as the hourly check reads levels: each of its sums is one query for them, and with 100 it took a fifth longer.
   const sums = new Map();
   const oneOf = (values) => ({ $in: [...new Set(values)] });
   for (const some of inChunks([...new Map(places.map((place) => [placeOf(place), place])).values()], 200)) {
     const mine = new Set(some.map(placeOf)); // the answer also has an item of one place in the warehouse of another, which may be asked for in another round
     const rows = await ctx.api.object(object).aggregate({
-      where: { item: oneOf(some.map(({ item }) => item)), warehouse: oneOf(some.map(({ warehouse }) => warehouse)), ...where },
-      groupBy: ['item', 'warehouse', unit, ...by], // one unit for each item; the platform adds no quantities without it
+      where: { [item]: oneOf(some.map((place) => place.item)), [warehouse]: oneOf(some.map((place) => place.warehouse)), ...where },
+      groupBy: [item, warehouse, unit, ...by], // one unit for each item; the platform adds no quantities without it
       aggregations: fields.map((field) => ({ function: 'sum', field, alias: 'sum_' + field })),
     });
-    for (const row of await counting(rows.filter((row) => mine.has(placeOf(row))))) {
+    const ofPlace = rows.map((row) => ({ ...row, item: row[item], warehouse: row[warehouse] }));
+    for (const row of await counting(ofPlace.filter((row) => mine.has(placeOf(row))))) {
       const before = sums.get(placeOf(row));
       sums.set(placeOf(row), fields.map((field, i) => (before ? before[i] : 0) + whole(row['sum_' + field] || 0)));
     }
   }
   return sums;
 };
-const sumByPlace = async (object, field, unit, places, where) => new Map([...(await sumsByPlace(object, [field], unit, places, where))].map(([place, [sum]]) => [place, sum]));
+const sumByPlace = async (object, field, unit, places, where, options) => new Map([...(await sumsByPlace(object, [field], unit, places, where, options))].map(([place, [sum]]) => [place, sum]));
 const reservedIn = async (places) => {
   const sums = new Map();
   for (const object of Object.keys(HOLDERS))
