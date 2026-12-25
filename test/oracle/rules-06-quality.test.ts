@@ -674,7 +674,10 @@ describe('what waits or is held goes back only from its hold, rule 213', () => {
     const hold = reject(beside(0), 4);
     has([['PANEL', 30]], { to: 'SHOP' });
     expect(sendBack('R', [[1, 7]], { warehouse: 'SHOP' })).toMatchObject({ rule: 204, keptBy: [hold] });
-    expect(sendBack('R', [[1, 6]], { warehouse: 'SHOP' })).toEqual(OK);
+    expect(sendBack('R', [[1, 6]], { id: 'B', warehouse: 'SHOP' })).toEqual(OK);
+    expect(takeBack('B')).toEqual(OK);
+    expect(takeBack('R')).toEqual(OK);
+    expect(model.proposeReturn('R', 'C')).toEqual(refusedBy(38));
   });
 
   it('goods that were put aside by hand came with no receipt, so what is there limits it', () => {
@@ -726,6 +729,19 @@ describe('what waits or is held goes back only from its hold, rule 213', () => {
       ok(decide(hold, decision));
       expect(statusOf(hold)).toBe('decided');
     }
+  });
+
+  it('the refusal names the returns of that line only', () => {
+    has([['PANEL', 30]]);
+    bought('P', [['PANEL', 10]], MILL);
+    const { inspections: [first, second] = [] } = ok(receive([['P', 1, 6], ['P', 1, 4]], { ...MILL, id: 'R' }));
+    const hold = reject(first, 6);
+    pass(second);
+    const { made: [scrapped] = [] } = ok(decide(hold, 'Scrap'));
+    expect(sendBack('R', [[2, 1]])).toEqual(OK);
+    expect(sendBack('R', [[1, 6]], { id: 'B' })).toEqual(OK);
+    expect(undoMovement(scrapped)).toEqual(OK);
+    expect(decide(hold, 'Return to Supplier')).toMatchObject({ rule: 213, broughtBack: ['B'] });
   });
 
   it('a rework takes nothing off the receipt line', () => {
