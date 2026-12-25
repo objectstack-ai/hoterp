@@ -20,12 +20,12 @@ const materials = await ctx.api.object('erp_work_order_material').find({ where: 
 // Nothing is needed yet for an order that was never released: it is asked what it would need.
 const needs = materials.map((material) => ({
   item: material.item, warehouse: material.warehouse || order.material_warehouse || null,
-  needed: whole((order.first_released_at ? material.still_needed_quantity : material.planned_quantity) || 0),
+  needed: whole((order.first_released_at ? material.still_needed_quantity : material.planned_quantity) || 0), own: whole(material.reserved_quantity || 0),
 }));
 const items = await byId('erp_item', needs.map(({ item }) => item), ['code', 'decimals']);
 const warehouses = await byId('erp_warehouse', needs.map(({ warehouse }) => warehouse), ['code']);
 return {
-  materials: (await withSetAside(await shareFree(needs, dayOf(new Date())))).map(({ item, warehouse, ...counts }) => {
+  materials: (await withSetAside(await thereFor(needs, dayOf(new Date())))).map(({ item, warehouse, ...counts }) => {
     const { code, decimals } = items.get(item);
     const [needed, there, short, waiting, held] = [counts.needed, counts.there, counts.short, counts.waiting, counts.held].map((count) => inDecimals(count, Number(decimals)));
     return { item: code, needed, there, short, waiting, held, warehouse: warehouse ? warehouses.get(warehouse).code : '' };
@@ -42,10 +42,10 @@ const open = { still_needed_quantity: { $gt: 0 }, work_order: { status: 'release
 const Material = ctx.api.object('erp_work_order_material');
 const sums = await Material.aggregate({
   where: open, groupBy: ['item', 'warehouse', 'base_unit'], // the platform adds no quantities without the unit
-  aggregations: [{ function: 'sum', field: 'still_needed_quantity', alias: 'sum' }],
+  aggregations: [{ function: 'sum', field: 'still_needed_quantity', alias: 'sum' }, { function: 'sum', field: 'reserved_quantity', alias: 'reserved' }],
 });
-const needs = sums.map(({ item, warehouse, sum }) => ({ item, warehouse, needed: whole(sum) }));
-const shorts = await withSetAside((await shareFree(needs, dayOf(new Date()))).filter(({ short }) => short));
+const needs = sums.map(({ item, warehouse, sum, reserved }) => ({ item, warehouse, needed: whole(sum), own: whole(reserved || 0) }));
+const shorts = await withSetAside((await thereFor(needs, dayOf(new Date()))).filter(({ short }) => short));
 
 const orders = new Map();
 for (const some of inChunks(shorts, 100)) {
@@ -103,7 +103,7 @@ export const CheckMaterials = defineAction({
   resultDialog: {
     title: 'Materials',
     description:
-      'In the base unit of each material. What customers have reserved is not there for the order, and nothing is set aside for it. Waiting is what waits for inspection in that warehouse, and Held what is not OK there: neither is there for the order yet. For an order that was never released, it is what the order would need.',
+      'In the base unit of each material. What is reserved for other orders is not there for this one. Waiting is what waits for inspection in that warehouse, and Held what is not OK there: neither is there for the order yet. For an order that was never released, it is what the order would need.',
     acknowledge: 'Close',
     fields: [{ path: 'materials', format: 'table', columns }],
   },

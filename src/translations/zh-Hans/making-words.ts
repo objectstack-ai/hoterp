@@ -17,6 +17,10 @@ export const HOW_TAKEN = {
 };
 export const OPERATION_OF_MATERIAL = { label: '工序', help: '使用它的工序。留空时为第一道报工的工序。' };
 
+/** For a material of a work order, and not for a sales order line. */
+export const forMaterial = (help: string) => ({ label: '对应工单用料', help });
+export const namesOneOfThem = (made: string) => ({ message: `${made}只能对应销售订单行或工单用料中的一个，不能两个都填。` });
+
 /** The operations of a bill and of a work order. */
 export const operationFields = {
   title: { label: '工序' },

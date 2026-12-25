@@ -64,12 +64,19 @@ export const MAKING_REFUSALS = {
     reasons: {
       dates: { message: '{{document}} 还是草稿。请直接在工单上修改日期，再下达。' },
       finish: { message: '{{document}} 从未下达过，没有可以完工的内容。请取消或删除它。' },
+      reserve: { message: '{{document}} 是草稿。请下达它，下达时会预留未被预留的库存。' },
+      free: { message: '{{document}} 从未下达过，没有为它预留任何用料。' },
     },
   },
   WORK_ORDER_IS_FINISHED: { message: '{{document}} 已完工，请先重新打开。' },
   WORK_ORDER_IS_CANCELLED: { message: '{{document}} 已取消，不能恢复。如需再次生产相同内容，请复制它。' },
   WORK_ORDER_WAS_RELEASED: { message: '{{document}} 曾经下达过，不能删除。请取消它；如果已有过账的单据，请完工。' },
 
+  MADE_FOR_ANOTHER_ITEM: { message: '工单生产的是 {{item}}，而它对应的 {{order}} 第 {{order_line}} 行需要 {{other_item}}。' },
+  MADE_IN_A_RING: {
+    message: '{{document}} 不能为这种用料生产，否则这些工单会互相等待：{{orders}}。',
+    reasons: { own: { message: '{{document}} 不能为自己的用料生产。' } },
+  },
   BILL_NOT_USABLE: {
     message: '{{item}} 的版本 {{version}} 从未启用过。请先启用它，或选择其他版本。',
     reasons: { other_item: { message: '这张物料清单生产的是 {{item}}，而工单要生产 {{product}}。请选择 {{product}} 的物料清单。' } },
@@ -108,6 +115,9 @@ export const MAKING_REFUSALS = {
       more_than_wanted: { message: '{{operation}} 已转出 {{good}}，按现在的数量最多只需要 {{most}}。' },
       ...SENT_REASONS,
       due_before_start: { message: '计划完工日期早于计划开工日期。' },
+      made_for_another_item: { message: '它生产的是 {{item}}，而它对应的 {{order}} 第 {{line}} 行需要 {{other_item}}。请改选其他用途，或留空。' },
+      ring: { message: '它为某张工单的用料而生产，而那张工单最终又在等本工单：{{orders}}。请改选其他用途，或留空。' },
+      own_material: { message: '它是为自己的用料而生产的。请改选其他用途，或留空。' },
       more: MORE,
     },
   },
@@ -166,7 +176,7 @@ export const MAKING_REFUSALS = {
     message: '没有为 {{document}} 领料。',
     reasons: {
       nothing_needed: { message: '{{document}} 没有还需要手动领取的用料。' },
-      missing: { message: '以下用料没有库存，或已为客户预留：{{items}}。' },
+      missing: { message: '以下用料没有库存，或已为其他订单预留：{{items}}。' },
       drafts: { message: '现有的库存已全部列在这些草稿中：{{drafts}}。' },
       sent: { message: '以下用料要发给供应商，请在工序上使用“发出”：{{items}}。' },
       waiting: { message: '以下用料待检：{{items}}（{{inspections}}）。' },

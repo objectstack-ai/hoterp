@@ -22,11 +22,14 @@ const comesAsPieces = (line) => false;
  * - `onlyTakesOwed(line, order_line)`: whether the line brings no pieces and only takes what is owed, so that its purchase order may be closed. A line that names no order line
  *   is asked too, with `order_line` undefined.
  * - `countsAsDelivered(line, order_line, quantity)`: what the line adds to *delivered*, a whole number: with *scrapped pieces are paid* those too.
+ * - `ordersOfReports(named)`: the work orders of the order lines for outside work, and the orders that those are made for (rule 126 of stage 4), as `takeOrders` wants
+ *   them. They are held together with the orders that the goods of the receipt are for, because work orders are taken by id.
  */
 export const RECEIVED_PIECES = `
 const mayBeZero = (line, order_line) => false;
 const onlyTakesOwed = (line, order_line) => false;
 const countsAsDelivered = (line, order_line, quantity) => quantity;
+const ordersOfReports = async (named) => [];
 `;
 
 /** Of Return on a receipt, and of Post of the return. */
@@ -41,7 +44,7 @@ export const RECEIVED_REFUSALS = [] satisfies RefusalCode[];
 /**
  * For Post of a receipt, once its orders are taken. `now` has `document`, `checked` lines, `named` order lines, their `orders`, the date and `today`.
  *
- * - `outsideReports(now, hold)`: holds the work orders and works out the reports that this receipt makes. Answers `rows` and `locks` for the posting routine, behind
+ * - `outsideReports(now, hold)`: works out the reports that this receipt makes. Answers `rows` and `locks` for the posting routine, behind
  *   the goods of the receipt. The lines of one work order go by operation number, and each counts what those before it bring and take.
  * - `writeReports(reports, balances, taken)`: in `check` of the posting routine, after the order lines: the reports, the numbers of the work orders, *on order*.
  * - `stampReports(reports, posted_at)`: gives them the time of the receipt.

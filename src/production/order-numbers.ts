@@ -30,8 +30,8 @@ export interface OrderNumbers {
   /** What is on order for an outside operation beyond what is left (rule 278 of stage 5), a whole number. Not the same as *left to do*, which is zero while an order is reopened. */
   notNeededOf(operation: Operation, order: WorkOrder, reported: Operation[]): number;
   /**
-   * What the order, its operations and its materials are to keep, from what was released, reported, issued, returned and taken so far. `order.status` is the one it
-   * will have. Answers only the records of which something changes, each with only the fields that do, so that a report writes little.
+   * What the order, its operations and its materials are to keep, from what was released, reported, issued, returned and taken so far. What is reserved for a material
+   * is cut to what is still needed of it (rule 124); whoever uses some of the reservation takes that off first. `order.status` is the one it will have. Answers only the records of which something changes, each with only the fields that do, so that a report writes little.
    */
   numbersOf(now: { order: WorkOrder; operations: Operation[]; materials: Material[]; decimals: Map<string, number> }): OrderChanges;
   /** Writes these changes, one call for each record, together with others of the same records: materials, then operations, then the order `id`. */
@@ -98,11 +98,12 @@ const numbersOf = ({ order, operations, materials, decimals }) => {
     const due = dueOf(material, order, reported, places);
     const by_hand = material.how_taken === 'by_hand';
     const needed = live ? forPieces(material, order, to_make + scrappedFrom(usedAt(material, reported), reported), places) : 0;
+    const still_needed_quantity = live ? Math.max(0, needed - (by_hand ? issued - returned : taken)) : 0;
     return {
-      used_quantity,
+      used_quantity, still_needed_quantity,
       owed_quantity: live && !by_hand ? Math.max(0, due - taken) : 0,
-      still_needed_quantity: live ? Math.max(0, needed - (by_hand ? issued - returned : taken)) : 0,
       more_than_planned_quantity: Math.max(0, used_quantity - required, taken - due),
+      ...(whole(material.reserved_quantity || 0) > still_needed_quantity ? { reserved_quantity: still_needed_quantity } : {}),
     };
   };
   const toHandOut = (operation) => materials.some((material) =>

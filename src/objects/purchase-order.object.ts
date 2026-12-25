@@ -40,6 +40,7 @@ export const PurchaseOrder = ObjectSchema.create({
         { name: 'expected_on', width: 130 },
         { name: 'warehouse', width: 140 },
         { name: 'sales_order_line', width: 160, autofill: false },
+        { name: 'work_order_material', width: 160, autofill: false },
         { name: 'purchase_request_line', width: 160, autofill: false },
         { name: 'work_order_operation', width: 160, autofill: false },
         { name: 'description', width: 200 },

@@ -21,11 +21,13 @@ const random = (seed: number) => () => {
  * itself begins with inspections, and blocks a batch only now and then. The steps were thought up without a blocked batch: where one names a draft that is not made now, it is
  * left out. The second calculation is asked beforehand which those are.
  */
-export const blockingBetween = ({ seed, steps, places, today }: { seed: number; steps: { do: string }[]; places: World; today: string }): Between => {
+export const blockingBetween = (
+  { seed, steps, places, today, workOrderReservations }: { seed: number; steps: { do: string }[]; places: World; today: string; workOrderReservations?: boolean },
+): Between => {
   const chance = random(seed);
   const moments: number[] = [];
   let now = Date.parse(today) + 12 * 3_600_000;
-  const model = createModel({ now: () => now });
+  const model = createModel({ now: () => now, workOrderReservations });
   settle(model, places);
   const between: Between = { before: new Map(), left: new Set() };
   const blocked = new Set<string>();

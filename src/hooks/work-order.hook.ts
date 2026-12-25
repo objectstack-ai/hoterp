@@ -4,7 +4,7 @@ import { OUTSIDE_OPERATION_REFUSALS } from '../outside/operations.js';
 import { NAMED_OPERATION_REFUSALS } from '../outside/ordering.js';
 import { WORK_ORDER, WORK_ORDER_MATERIALS, WORK_ORDER_OPERATIONS, draftOnly, lineOfDraft, orderLineWrittenByHand } from '../posting/drafts.js';
 import { refusals } from '../posting/refusals.js';
-import { afterOrderSaved, materialAsSaved, operationAsSaved, orderAsSaved } from '../production/orders-as-saved.js';
+import { afterOrderSaved, beforeMaterialTaken, beforeOrderTaken, materialAsSaved, operationAsSaved, orderAsSaved } from '../production/orders-as-saved.js';
 
 /**
  * Rule 8 for a work order, its materials and its operations: what is saved while someone releases, finishes or cancels it is either part of that or refused.
@@ -19,9 +19,12 @@ export const KeepWorkOrderWithDraft = defineHook({
   events: ['beforeInsert', 'beforeUpdate', 'beforeDelete'],
   // One that comes with its base unit comes with everything: the demo company, which would start a sandbox for each.
   condition: P`previous == null ? record.base_unit == null : (record.status == previous.status && record.made_quantity == previous.made_quantity && record.open_quantity == previous.open_quantity)`,
-  refusals: refusals('WORK_ORDER_JUST_CHANGED', 'WORK_ORDER_WAS_RELEASED', 'WORK_ORDER_KEEPS_PRODUCT', 'BILL_NOT_USABLE', 'WAREHOUSE_INACTIVE', ...NAMED_OPERATION_REFUSALS),
+  refusals: refusals(
+    'WORK_ORDER_JUST_CHANGED', 'WORK_ORDER_WAS_RELEASED', 'WORK_ORDER_KEEPS_PRODUCT', 'BILL_NOT_USABLE', 'WAREHOUSE_INACTIVE', 'MADE_FOR_ANOTHER_ITEM', 'MADE_IN_A_RING',
+    'DOCUMENT_BUSY', ...NAMED_OPERATION_REFUSALS,
+  ),
   runAs: 'system', // the status is read-only for a person
-  body: { language: 'js', source: draftOnly(WORK_ORDER) + orderAsSaved, capabilities: ['api.read', 'api.write'], timeoutMs: 30_000 },
+  body: { language: 'js', source: beforeOrderTaken + draftOnly(WORK_ORDER) + orderAsSaved, capabilities: ['api.read', 'api.write'], timeoutMs: 30_000 },
 });
 
 export const FillInWorkOrder = defineHook({
@@ -42,6 +45,7 @@ export const KeepWorkOrderMaterialWithDraft = defineHook({
   // Without a number it is on its way out: DELETE_LINES in src/production/orders-as-saved.ts. So is an operation without a product.
   condition: `(previous == null || record.line_number != null) && (${orderLineWrittenByHand(
     'planned_quantity', 'required_quantity', 'issued_quantity', 'returned_quantity', 'taken_quantity', 'owed_quantity', 'still_needed_quantity', 'more_than_planned_quantity',
+    'reserved_quantity',
   )})`,
   refusals: refusals(
     'WORK_ORDER_JUST_CHANGED', 'LINE_STAYS', 'LINE_WITHOUT_DOCUMENT', 'DOCUMENT_BUSY', 'SERVICE_NOT_IN_STOCK', 'TOO_MANY_DECIMALS', 'BATCHES_ARE_ISSUED', 'MATERIAL_STAYS',
@@ -50,8 +54,8 @@ export const KeepWorkOrderMaterialWithDraft = defineHook({
   runAs: 'system',
   body: {
     language: 'js',
-    // ⛔ In this order: the order is taken first, and each text uses what the ones before it leave.
-    source: lineOfDraft(WORK_ORDER_MATERIALS) + materialAsSaved,
+    // ⛔ In this order: what names a deleted material is taken first, then the order, and each text uses what the ones before it leave.
+    source: beforeMaterialTaken + lineOfDraft(WORK_ORDER_MATERIALS) + materialAsSaved,
     capabilities: ['api.read', 'api.write'],
     timeoutMs: 30_000,
   },

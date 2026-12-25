@@ -85,7 +85,7 @@ describe('Who may do what in production', () => {
       },
       erp_work_order_material: {
         line_number: 9, planned_quantity: 9, required_quantity: 9, issued_quantity: 9, returned_quantity: 9, taken_quantity: 9, used_quantity: 9, owed_quantity: 9, still_needed_quantity: 9,
-        more_than_planned_quantity: 9, released: true, finished_on: '2026-01-01',
+        more_than_planned_quantity: 9, reserved_quantity: 9, released: true, finished_on: '2026-01-01',
       },
       erp_work_order_operation: {
         planned_minutes: 9, good_quantity: 9, scrapped_quantity: 9, minutes_reported: 9, ready_quantity: 9, left_to_do_quantity: 9, released: true, due_on: '2026-01-01', finished_on: '2026-01-01',

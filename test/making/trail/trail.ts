@@ -37,8 +37,8 @@ export const openTrail = async () => {
     where: (batch: string) => answer<Went>('erp_where_did_it_go', batch),
     what: (batch: string) => answer<Came>('erp_what_is_in_it', batch),
     /** An order without a bill, from materials that are handed out unless the example says otherwise. */
-    without: (product: string, quantity: number, lines: { item: string; base_quantity: number; how_taken?: 'by_hand' | 'when_reported' }[]) =>
-      floor.released(product, quantity, { bill: null, lines: lines.map((line) => ({ how_taken: 'by_hand', ...line })) }),
+    without: (product: string, quantity: number, lines: { item: string; base_quantity: number; how_taken?: 'by_hand' | 'when_reported' }[], others: { reserve_stock?: 'by_hand' } = {}) =>
+      floor.released(product, quantity, { ...others, bill: null, lines: lines.map((line) => ({ how_taken: 'by_hand', ...line })) }),
     /** "5 PANEL of A, 3 of B and 16 LEG are issued". */
     hands: (order: string, ...lines: [item: string, quantity: number, batch?: string][]) => issues.issued(order, linesOf(lines)),
     back: (order: string, ...lines: [item: string, quantity: number, batch?: string][]) => issues.returned(order, linesOf(lines)),

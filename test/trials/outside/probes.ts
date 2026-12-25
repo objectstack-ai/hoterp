@@ -117,6 +117,10 @@ const PIECES = `
 const onlyTakesOwed = (line, order_line) => false;
 const mayBeZero = (line, order_line) => Boolean(order_line && order_line.work_order_operation) && whole(line.scrapped_quantity || 0) > 0;
 const countsAsDelivered = (line, order_line, quantity) => quantity + (order_line.work_order_operation && order_line.scrapped_is_paid ? whole(line.scrapped_quantity || 0) : 0);
+const ordersOfReports = async (named) => {
+  const steps = await byId('erp_work_order_operation', [...named.values()].map(({ work_order_operation }) => work_order_operation), ['work_order']);
+  return [{ object: 'erp_work_order', ids: [...steps.values()].map(({ work_order }) => work_order), states: ['released'] }];
+};
 `;
 
 /** Rule 276: each line is a report, which counts what those before it bring and take. `ORDERED` stands before it in the same body. */

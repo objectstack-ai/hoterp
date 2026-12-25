@@ -30,8 +30,9 @@ const id = ctx.recordId;
 
 /**
  * Rule 112. The order is held, so that a second person who presses at the same moment finds the drafts of the first. Stock is not: Post checks it again, and on two
- * orders both can be offered the same. What sales orders have reserved is not free (rule 42). Nothing is reserved for materials before part 4B, so a draft for any
- * other material counts in full. What waits for inspection, is held or is of a blocked batch is not free either, and is named (rule 218 of docs/stages/06-quality/design.md).
+ * orders both can be offered the same. A material can have what is reserved for it, and of what is free what drafts for others leave: those take their own
+ * reservations first, so only what they take beyond that counts. What waits for inspection, is held or is of a blocked batch is not free, and is named. Where there is
+ * some of that, no more than is usable goes on the drafts, also when more is reserved (rule 218 of docs/stages/06-quality/design.md).
  */
 const ISSUE = `${SET_ASIDE}${pressedBy('erp_enter_issues')}
 return ctx.api.transaction(async () => {
@@ -54,12 +55,19 @@ return ctx.api.transaction(async () => {
   const units = await unitsOf(theirs, items);
   for (const line of theirs) {
     const { issue_number, warehouse } = live.get(line.material_issue);
-    drafts.push({ document: issue_number, warehouse, item: line.item, quantity: baseOfDraft(line, items, units) });
+    drafts.push({ document: issue_number, warehouse, item: line.item, quantity: baseOfDraft(line, items, units), material: line.material || undefined });
   }
+  const named = new Map([...(await byId('erp_work_order_material', theirs.map(({ material }) => material), ['item', 'warehouse', 'reserved_quantity'])), ...materials.map((material) => [material.id, material])]);
+  /** What is reserved in this place for the material that a line is for. In a draft for another order, a line that names none counts in full. */
+  const reservedAt = (place, material) => {
+    const one = material && named.get(material);
+    return one && placeOf(one) === placeOf(place) ? whole(one.reserved_quantity || 0) : 0;
+  };
 
   const today = dayOnly(order.today);
   const free = await freeIn(byHand, today, []);
   const aside = await setAsideIn(byHand);
+  const usable = aside.size ? await usableIn(byHand, today) : new Map();
   const lacking = new Map();
   const sum = (lines) => lines.reduce((total, { quantity }) => total + quantity, 0);
   const made = new Map();
@@ -71,23 +79,30 @@ return ctx.api.transaction(async () => {
     const item = items.get(material.item);
     const mine = drafts.filter((line) => line.material === material.id);
     const want = Math.max(0, whole(material.still_needed_quantity) - sum(mine));
-    const there = Math.max(0, free.get(placeOf(material)));
+    const freeHere = Math.max(0, free.get(placeOf(material)));
+    const reserved = whole(material.reserved_quantity || 0);
     const here = drafts.filter((line) => placeOf(line) === placeOf(material));
     const own = sum(here.filter((line) => line.material === material.id));
-    const taken = sum(given.filter((line) => placeOf(line) === placeOf(material)));
-    const quantity = Math.max(0, Math.min(want, Math.max(0, there - (sum(here) - own) - taken) - own));
+    /** What these lines for other materials take beyond what is reserved for those, by material. */
+    const beyond = (lines) => {
+      const taken = new Map();
+      for (const line of lines) if (placeOf(line) === placeOf(material) && line.material !== material.id) taken.set(line.material, (taken.get(line.material) || 0) + line.quantity);
+      return [...taken].reduce((total, [other, count]) => total + Math.max(0, count - reservedAt(material, other)), 0);
+    };
+    const kept = aside.get(placeOf(material));
+    const mostUsable = kept ? [(usable.get(placeOf(material)) || 0) - own - sum(given.filter((line) => placeOf(line) === placeOf(material)))] : [];
+    const quantity = Math.max(0, Math.min(want, reserved + Math.max(0, freeHere - beyond([...here, ...given])) - own, ...mostUsable));
     for (const line of mine) holding.add(line.document);
     if (quantity) {
-      given.push({ ...material, quantity });
+      given.push({ item: material.item, warehouse: material.warehouse, material: material.id, quantity });
       const line = { material: material.id, item: material.item, unit: item.base_unit, base_unit: item.base_unit, quantity: fromWhole(quantity), base_units_per_unit: 1, base_quantity: fromWhole(quantity) };
       made.set(material.warehouse, [...(made.get(material.warehouse) || []), line]);
     }
     if (quantity === want) continue;
     uncovered.push({ item: item.code, warehouse: warehouses.get(material.warehouse).code, quantity: fromWhole(want - quantity) });
-    // What is free and on a draft is held; the rest is not in the stock, or reserved.
-    const held = Math.min(there, sum(here));
-    if (held) for (const line of here.filter((line) => line.quantity)) holding.add(line.document);
-    const kept = aside.get(placeOf(material));
+    // What it could have and is on a draft is held; the rest is not in the stock, or reserved for others.
+    const held = Math.min(reserved, own) + Math.min(freeHere, Math.max(0, own - reserved) + beyond(here));
+    if (held) for (const line of here.filter((line) => line.quantity && (line.material === material.id || beyond([line])))) holding.add(line.document);
     if (kept) lacking.set(placeOf(material), { item: item.code, warehouse: warehouses.get(material.warehouse).code, ...kept });
     if (want - quantity > held + (kept ? kept.waiting + kept.held + kept.blocked : 0)) missing.add(item.code);
   }
@@ -214,7 +229,7 @@ const read = async (now) => {
         refuseOn(line, item, 'LESS_USED_THAN_ZERO', { order: order_number, quantity: asked, used: there, ...(batch ? { batch: batch.batch_number } : {}) }, batch ? 'batch' : undefined);
       }
     }
-    book.move(material, line.batch, kind === 'issue' ? { issued: quantity } : { returned: quantity });
+    book.move(material, line.batch, kind === 'issue' ? { issued: quantity, from: warehouse } : { returned: quantity });
     checked.material = material;
     rows.push({
       item: line.item, warehouse, batch: line.batch, quantity: kind === 'issue' ? -base_quantity : base_quantity, unit: item.base_unit, date,
@@ -245,7 +260,7 @@ return ctx.api.transaction(async () => {
   const now = await takeWorkOrder(issue.work_order);
   const { today, date, lines, rows, book, last } = await read(now);
   const overtaken = await postRows({
-    today, date, rows,
+    today, date, rows, releases: book.releases(),
     check: async () => {
       const ids = new Map();
       for (const { id: added, ...material } of book.added) ids.set(added, (await ctx.api.object('erp_work_order_material').insert({ ...material, work_order: issue.work_order })).id);
@@ -334,7 +349,7 @@ return ctx.api.transaction(async () => {
       row.source = { object: 'erp_material_issue', record: reversal.id, line: lineIds.get(line_number), line_number, document_number: reversal.issue_number };
     });
   };
-  const overtaken = await postRows({ today, date, rows, check: write, atPosting: (posted_at) => Issue.update({ id: reversal.id, posted_at }) });
+  const overtaken = await postRows({ today, date, rows, releases: book.releases(), check: write, atPosting: (posted_at) => Issue.update({ id: reversal.id, posted_at }) });
   return { id: reversal.id, issue_number: reversal.issue_number, ...(await countAgainAnswer(overtaken)) };
 }, { require: true });
 `;

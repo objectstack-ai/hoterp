@@ -24,8 +24,7 @@ export const GOODS = {
 export type GoodsKind = keyof typeof GOODS;
 
 /**
- * For the bodies of Post, Reverse and Return: the document, the returns of its lines, and the lines of sales orders that purchase order lines name. Those
- * orders are taken in any state, after the purchase orders: *Order of writes*, step 2.
+ * For the bodies of Post, Reverse and Return: the document, and the returns of its lines.
  */
 export const GOODS_DOCUMENT = (kind: GoodsKind) => `
 const DOC = ${JSON.stringify({ ...GOODS[kind], kind })};
@@ -53,21 +52,6 @@ const postedReturnsOf = async (lineIds) => {
   }
   const documents = await byId(DOC.object, found.map((line) => line[DOC.field]), [DOC.number, 'status']);
   return found.filter((line) => documents.get(line[DOC.field]).status === 'posted').map((line) => ({ ...line, number: documents.get(line[DOC.field])[DOC.number] }));
-};
-const takeNamed = async (named, hold) => {
-  const ids = [...named.values()].map((line) => line.sales_order_line).filter(Boolean);
-  for (let tries = 1; ; tries++) {
-    const lines = await orderLines('erp_sales_order_line', ids);
-    const orderIds = [...lines.values()].map((line) => line.sales_order);
-    if (!lines.size || !hold) return { lines, orders: await byId('erp_sales_order', orderIds) };
-    try {
-      const orders = await takeOrders([{ object: 'erp_sales_order', ids: orderIds }]);
-      return { lines: await orderLines('erp_sales_order_line', ids), orders };
-    } catch (refusal) {
-      // A draft order that somebody has just deleted. The next look finds its lines no more, and the goods are for nobody.
-      if (!refusal || refusal.code !== 'DOCUMENT_NOT_FOUND' || tries === 10) throw refusal;
-    }
-  }
 };
 `;
 
@@ -202,10 +186,10 @@ ${kind === 'receipt' ? `  // An order may be closed when nothing but lines name 
     item: line.item, warehouse, batch: line.batch, quantity: comesIn ? base_quantity : -base_quantity, held: line.hold ? -base_quantity : 0, unit: item.base_unit, date, reason, ...waitsBy(plans, line.item, base_quantity),
     source: { object: DOC.object, record: id, line: line.id, line_number: line.line_number, document_number: document[DOC.number] },
   }));
-  // For the lines of sales orders that purchase order lines name. A line of a sales order names none.
+  // For the lines of sales orders and the materials of work orders that purchase order lines name. A line of a sales order names none.
   // What waits for inspection is reserved when it is accepted (rule 207), and what is held is not reserved, so nothing of it is given back (rule 214).
-  const forOrders = goods.filter(({ line }) => !line.hold && !plans.has(line.item)).map(({ line, batch, base_quantity }) => ({ order_line: named.get(line.order_line), batch, quantity: whole(base_quantity) }));
-  return { document, date, today, warehouse, checked, orders, named, moved, rows, inspections: inspectionsOf(rows, plans, document), forOrders, locks: comesIn ? locksOf(forOrders, warehouse) : [] };
+  const forLines = goods.filter(({ line }) => !line.hold && !plans.has(line.item)).map(({ line, batch, base_quantity }) => ({ source: named.get(line.order_line), batch, quantity: whole(base_quantity) }));
+  return { document, date, today, warehouse, checked, orders, named, moved, rows, inspections: inspectionsOf(rows, plans, document), forLines, locks: comesIn ? locksOf(forLines, warehouse) : [] };
 };
 
 // Goods that come in may need a balance row, and what goes out of a batch the lock row of its item. A document that is refused gets none, or its item
@@ -226,26 +210,26 @@ return ctx.api.transaction(async () => {
     throw document ? { code: 'ALREADY_POSTED', params: { document: document[DOC.number] } } : { code: 'DOCUMENT_NOT_FOUND' };
   }
   const now = await read(true);
-  const { document, date, today, warehouse, checked, orders, named, moved, inspections, forOrders } = now;
+  const { document, date, today, warehouse, checked, orders, named, moved, inspections, forLines } = now;
 ${kind === 'receipt' ? `  // Only a return is posted on a closed order.
   const requested = await requestedOfClosed(named, orders);
-` : ''}  const sales = await takeNamed(named, true);
+` : ''}  // Those orders come after the purchase orders: *Order of writes*, step 2. Rule 45 for goods that come in, and rule 42 for those that go back to a supplier: these
+  // give back what they held, as far as it is needed.
+  const meant = meantFor(forLines, await takeGoodsFor([...named.values()]${kind === 'receipt' ? ', await ordersOfReports(named)' : ''}), warehouse, today);
+  const given = isReturn ? toRelease(meant) : [];
 ${kind === 'receipt' ? `  const taken = await takeHeldLines(checked, { stays: isReturn, warehouse });
   // Rule 276 of docs/stages/05/design.md: a line for outside work is a report of it. The goods come in first, so that a report can take of them.
   const reports = await outsideReports(now, true);
   const [rows, locks] = [[...now.rows, ...reports.rows], [...now.locks, ...reports.locks]];
 ` : `  const { rows, locks } = now;
-`}  // Rule 45 for goods that come in, and rule 42 for those that go back to a supplier: these give back what they held, as far as it is needed.
-  const bought = boughtFor(forOrders, sales.lines, warehouse, today);
-  const given = isReturn ? toRelease(bought) : [];
-  const overtaken = await postRows({ today, date, rows, locks, releases: [...releasesOf(moved), ...given], check: async (balances, locked) => {
+`}  const overtaken = await postRows({ today, date, rows, locks, releases: [...releasesOf(moved), ...given], check: async (balances, locked) => {
     await writeOrderLines(OrderLine, moved);${kind === 'receipt' ? `
     await writeRequested(requested);
     await decideLines(taken, {
       decision: 'return_to_supplier', decided_on: date, note: document.note, document_object: DOC.object, document_record: id, document_number: document[DOC.number],
     });
     await writeReports(reports, balances, locked);` : ''}
-    await writeReservations(isReturn ? afterRelease(bought, given) : toReserve(bought, sales.orders));
+    await writeReservations(isReturn ? afterRelease(meant, given) : toReserve(meant));
     await makeInspections(inspections);
   }, atPosting: ${kind === 'receipt' ? `async (posted_at) => {
     await Document.update({ id, posted_at });

@@ -98,6 +98,12 @@ export const KeepWorkOrders = defineCapability({
   description: 'Load a bill of materials into a work order, release, reopen, finish, cancel and copy work orders, and change their dates.',
   scope: 'org',
 });
+export const ReserveMaterials = defineCapability({
+  name: 'erp_reserve_materials',
+  label: 'Reserve and free materials',
+  description: 'Reserve the materials of a released work order, and give reservations back.',
+  scope: 'org',
+});
 export const EnterIssues = defineCapability({
   name: 'erp_enter_issues',
   label: 'Prepare issues and returns of materials',

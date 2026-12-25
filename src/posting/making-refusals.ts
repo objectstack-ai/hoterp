@@ -111,6 +111,8 @@ export const MAKING_REFUSALS = {
     reasons: {
       dates: { message: '{{document}} is a draft. Change its dates there, then release it.' },
       finish: { message: '{{document}} has never been released, so there is nothing to finish. Cancel it, or delete it.' },
+      reserve: { message: '{{document}} is a draft. Release it: then it takes what is free.' },
+      free: { message: '{{document}} has never been released, so nothing is reserved for it.' },
     },
   },
   WORK_ORDER_IS_FINISHED: { message: '{{document}} is finished. Reopen it first.', status: 409, params: ['document'] },
@@ -126,6 +128,18 @@ export const MAKING_REFUSALS = {
   },
 
   // 104: which bill
+  MADE_FOR_ANOTHER_ITEM: {
+    message: 'The order makes {{item}}, but line {{order_line}} of {{order}}, which it is made for, asks for {{other_item}}.',
+    status: 409,
+    params: ['item', 'order', 'order_line', 'other_item'],
+  },
+  // orders: 'WO-000001, WO-000004', each made for a material of the next, and the last for one of the first
+  MADE_IN_A_RING: {
+    message: '{{document}} is not made for this material, because the orders would then wait for each other: {{orders}}.',
+    status: 409,
+    params: ['document', 'orders'],
+    reasons: { own: { message: '{{document}} is not made for a material of its own.' } },
+  },
   BILL_NOT_USABLE: {
     message: 'Version {{version}} of {{item}} has never been activated. Activate it, or choose another one.',
     status: 409,
@@ -147,7 +161,7 @@ export const MAKING_REFUSALS = {
     status: 409,
     params: [
       'document', 'item', 'quantity', 'decimals', 'line', 'material', 'warehouse', 'materials', 'operations', 'number', 'operation', 'work_center', 'before', 'given', 'processed',
-      'good', 'most', 'count', 'service', 'supplier', 'sent',
+      'good', 'most', 'count', 'orders', 'order', 'other_item', 'service', 'supplier', 'sent',
     ],
     reasons: {
       quantity_zero: { message: 'The quantity of {{item}} must be above zero.' },
@@ -177,6 +191,9 @@ export const MAKING_REFUSALS = {
       more_than_wanted: { message: '{{operation}} has already passed on {{good}}, and with this quantity at most {{most}} are wanted.' },
       ...SENT_REASONS,
       due_before_start: { message: 'It is due before it starts.' },
+      made_for_another_item: { message: 'It makes {{item}}, but line {{line}} of {{order}}, which it is made for, asks for {{other_item}}. Choose something else that it is made for, or nothing.' },
+      ring: { message: 'It is made for a material of an order that in the end waits for this one: {{orders}}. Choose something else that it is made for, or nothing.' },
+      own_material: { message: 'It is made for a material of its own. Choose something else that it is made for, or nothing.' },
       more: MORE,
     },
   },
@@ -271,7 +288,7 @@ export const MAKING_REFUSALS = {
     reasons: {
       nothing_needed: { message: '{{document}} needs nothing more that is issued by hand.' },
       // items: 'GLUE, OIL'
-      missing: { message: 'These materials are not in the stock, or are reserved for customers: {{items}}.' },
+      missing: { message: 'These materials are not in the stock, or are reserved for other orders: {{items}}.' },
       drafts: { message: 'These drafts already hold what is there: {{drafts}}.' },
       // Rule 274 of docs/stages/05/design.md. items: 'HANGER (20 Coat)'
       sent: { message: 'These materials go to a supplier, so use Send on the operation: {{items}}.' },
