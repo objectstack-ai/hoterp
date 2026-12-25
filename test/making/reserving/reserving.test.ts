@@ -176,6 +176,15 @@ describe('Materials that are reserved for work orders', () => {
     expect([await onHand('LEG'), await shop.at(b.id, 'LEG'), await shop.free('LEG')]).toEqual([2, 0, 2]);
   });
 
+  it('rule 124: an issue uses what is reserved for its order before it takes from what is free', async () => {
+    await shop.holds({ ...FULL, LEG: 10 });
+    const { id } = await shop.released('DESK', 10);
+    await shop.holds({ LEG: 20 }); // after Release, so they are free
+    expect(await legs(id)).toEqual([10, 20]);
+    await shop.issues.issued(id, [{ item: 'LEG', quantity: 15 }]);
+    expect([await onHand('LEG'), ...(await legs(id))]).toEqual([15, 0, 15]);
+  });
+
   it('rule 124: how many pieces there is enough for counts what is reserved for the order itself', async () => {
     await shop.holds({ ...FULL, LEG: 30 });
     const a = await shop.released('DESK', 5);

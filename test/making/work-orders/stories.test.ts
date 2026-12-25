@@ -21,7 +21,8 @@ const isOurs = (step: AnyStep): step is Extract<MakingStep, { order: any }> => O
 
 /**
  * Random stories of work orders, told to the app and to the second calculation (test/oracle/README.md). What belongs to a work order is pressed and saved in the
- * app, and compared after every step. Stock, bills, issues and reports are other cards: what they did in the second calculation is written beneath the app.
+ * app, and compared after every step. Stock, bills, issues and reports are other cards: what they did in the second calculation is written beneath the app, and so
+ * is what the orders have reserved. ⛔ So the app's own reservations are not compared here: test/making/issues and test/making/reports do that.
  */
 describe('Stories of work orders', () => {
   const today = day();

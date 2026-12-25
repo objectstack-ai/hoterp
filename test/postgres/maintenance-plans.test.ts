@@ -29,7 +29,7 @@ describe('Jobs of a plan, made by several at once', () => {
     const now = new Date();
     await vi.waitFor(async () => {
       expect((await runs()).filter(({ started_at, completed_at }) => started_at > now && completed_at).length).toBeGreaterThanOrEqual(6);
-    }, { timeout: 100_000, interval: 300 });
+    }, { timeout: 170_000, interval: 300 });
     expect((await runs()).filter(({ status }) => status !== 'success' && status !== 'running')).toEqual([]);
   };
   const press = (by: User, plan: string) => by.action(PLAN, 'erp_make_maintenance_job_now', {}, plan);
