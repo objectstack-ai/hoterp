@@ -3,7 +3,7 @@ import {
   CancelSalesOrder, CloseSalesOrder, ConfirmSalesOrder, ConfirmSalesOrders, CopySalesOrder, Deliver, ReleaseStock, ReopenSalesOrder, RequestMissing,
   ReserveStock,
 } from '../../../actions/index.js';
-import { CONFIRM, CONFIRM_TICKED, COPY, orderFields } from '../order-words.js';
+import { CONFIRM, CONFIRM_TICKED, COPY, orderFields, RESERVE_DAYS_AHEAD } from '../order-words.js';
 import { refusalsOf } from '../refusals.js';
 
 const bulkActions = { erp_confirm_sales_orders: { label: CONFIRM.label, confirmText: '要确认这 {{ count }} 张订单吗？最早承诺交货的订单先预留库存。确认后如需修改，要先重新打开。' } };
@@ -21,6 +21,7 @@ export const erp_sales_order: ObjectTranslationData = {
     delivery_address: { label: '收货地址', help: '留空时自动填入，可以修改。' },
     currency: { label: '币种', help: '留空时使用客户的币种。订单有明细行后不能再修改。' },
     warehouse: { label: '仓库', help: '明细行没有另选仓库时，货物从这里发出。已有的行保持原来的仓库。' },
+    reserve_days_ahead: RESERVE_DAYS_AHEAD,
     reserve_stock: {
       label: '预留库存',
       help: '选“确认时”，订单立即预留未被预留的库存，其余的到货后再预留。选“手动”，有人按“预留”之前什么都不预留。',
@@ -28,7 +29,13 @@ export const erp_sales_order: ObjectTranslationData = {
     },
   },
   _actions: {
-    erp_confirm_sales_order: { ...CONFIRM, refusals: refusalsOf(ConfirmSalesOrder) },
+    erp_confirm_sales_order: {
+      ...CONFIRM,
+      outcomeMessages: {
+        later: '{{ record.order_number }} 已确认。以下各行的日期在 {{ result.days }} 天以后，暂时不再为它们预留库存：{{ result.lines }}。',
+      },
+      refusals: refusalsOf(ConfirmSalesOrder),
+    },
     erp_confirm_sales_orders: {
       ...CONFIRM_TICKED,
       description: '确认勾选的草稿，最早承诺交货的订单先确认。',

@@ -64,7 +64,7 @@ export const Settings = ObjectSchema.create({
       scale: 0,
       min: 1,
       max: 999,
-      inlineHelpText: 'Stock is held only for orders that are due within so many days, and for later ones when their day has come near. Empty: for all orders.',
+      inlineHelpText: 'Stock is held only for orders that are due within so many days, and for later ones when their day has come near. Reserve on an order takes stock whatever its day. Empty: for all orders.',
     },
   },
   indexes: [{ fields: ['key'], unique: 'organization' }],

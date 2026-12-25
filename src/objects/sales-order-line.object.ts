@@ -1,6 +1,6 @@
 import { F } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
-import { pricedLineValidations, orderLineGroups, orderQuantities, orderedItem, partyOfLine, priceOfLine, reservedQuantity } from './order-lines.js';
+import { pricedLineValidations, orderLineGroups, orderQuantities, orderedItem, partyOfLine, priceOfLine, reservedQuantity, reservesFrom } from './order-lines.js';
 
 export const SalesOrderLine = ObjectSchema.create({
   name: 'erp_sales_order_line',
@@ -15,7 +15,7 @@ export const SalesOrderLine = ObjectSchema.create({
   highlightFields: ['customer', 'item', 'open_quantity', 'reserved_quantity', 'promised_on', 'warehouse'],
   searchableFields: ['search_text'],
   relatedLists: [{ list: 'erp_purchase_request_line', label: 'Requested for It' }, { list: 'erp_purchase_order_line', label: 'Bought for It' }, { list: 'erp_work_order', label: 'Made for It', columns: ['order_number', 'status', 'quantity', 'open_quantity', 'due_on'] }, '*'],
-  fieldGroups: orderLineGroups('sales_order', 'customer', ['wanted_on', 'promised_on'], ['reserved_quantity']),
+  fieldGroups: orderLineGroups('sales_order', 'customer', ['wanted_on', 'promised_on'], ['reserved_quantity', 'reserves_from']),
   fields: {
     // A delivery picks its lines by this.
     name: { type: 'formula', label: 'Name', returnType: 'text', expression: F`record.sales_order.order_number + ' · ' + string(record.line_number)` },
@@ -35,6 +35,11 @@ export const SalesOrderLine = ObjectSchema.create({
     promised_on: { type: 'date', label: 'Promised On', inlineHelpText: 'When the customer was told it comes. What becomes free goes to the line promised earliest.' },
     ...orderQuantities('Delivered'),
     reserved_quantity: reservedQuantity,
+    reserves_from: reservesFrom('Reserved From', {
+      waits: `record.sales_order.status == 'confirmed' && record.sales_order.reserve_stock == 'when_confirmed' && record.warehouse != null && record.open_quantity > record.reserved_quantity`,
+      day: 'coalesce(record.promised_on, record.wanted_on)',
+      ahead: 'record.sales_order.reserve_days_ahead',
+    }, 'The day is too far ahead: from this one on the line takes what is free. Empty: it does so already.'),
   },
   validations: pricedLineValidations,
   indexes: [

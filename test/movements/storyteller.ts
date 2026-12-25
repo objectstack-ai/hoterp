@@ -7,6 +7,7 @@ import type { RequestStep } from '../oracle/request-story';
 import type { TradeKind, TradeStep } from '../oracle/trade-story';
 import type { QualityKind, QualityStep } from '../oracle/quality-story';
 import type { Answer } from '../kit/app';
+import { reserveAhead } from '../orders/reserving/settings';
 import { blockingBetween, blockOrUnblock } from '../quality/blocking';
 import { openStockroom } from './stockroom';
 
@@ -133,12 +134,12 @@ const named = (again: Again[] = []) =>
 /**
  * Tells random stories to the app and to the second calculation (test/oracle/README.md), and compares every answer, balance and ledger
  * row. Without options they are of receipts, issues, transfers, closings and master data. A card that builds more switches its `kinds`
- * on and says in `acts` how the app does their steps. With `blocking` batches are blocked and unblocked in between. `seeds` tells stories chosen for what happens in them, unless STORIES asks for others.
+ * on and says in `acts` how the app does their steps. With `blocking` batches are blocked and unblocked in between, and with `ahead` stock is reserved at most so many days ahead. `seeds` tells stories chosen for what happens in them, unless STORIES asks for others.
  */
 export const tellStories = (
   title: string,
-  { kinds, acts, seeds, length = LENGTH, trade, quality, blocking = false }:
-    { kinds?: Partial<Record<Kind, boolean>>; acts?: Acts; seeds?: number[]; length?: number; trade?: Trade; quality?: Quality; blocking?: boolean } = {},
+  { kinds, acts, seeds, length = LENGTH, trade, quality, blocking = false, ahead = null }:
+    { kinds?: Partial<Record<Kind, boolean>>; acts?: Acts; seeds?: number[]; length?: number; trade?: Trade; quality?: Quality; blocking?: boolean; ahead?: number | null } = {},
 ) => describe(title, () => {
   const today = day();
   const places = world(today, trade !== undefined, false, false, quality !== undefined);
@@ -188,6 +189,8 @@ export const tellStories = (
     const moments: number[] = [];
     const model = createModel({ now: () => moments.at(-1) ?? Date.now() });
     settle(model, places);
+    await reserveAhead(room, ahead);
+    model.planning.saveSettings({ reserveAhead: ahead });
     const documents: Stage['documents'] = new Map();
 
     const told = story({ seed, today, length, kinds: { count: false, reversal: false, 'fill batches': false, ...kinds }, trade: trade?.switches ?? false, requests: trade?.requests ?? false, quality: quality?.switches ?? false }) as AnyStep[];

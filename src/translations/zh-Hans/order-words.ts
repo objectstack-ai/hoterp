@@ -81,6 +81,9 @@ export const lineValidations = { erp_quantity_decimals: atMostFiveDecimals('第 
 export const pricedLineValidations = { ...lineValidations, erp_price_decimals: atMostFiveDecimals('第 {{ record.line_number }} 行：价格') };
 export const orderLineSections = { line: { label: '明细' }, price: { label: '价格' }, quantities: { label: '基本单位数量' } };
 
+/** What an order keeps of the settings, for the day from which it reserves. */
+export const RESERVE_DAYS_AHEAD = { label: '最多提前几天预留' };
+
 /** The buttons that both orders have. */
 export const CONFIRM = {
   label: '确认',

@@ -9,6 +9,7 @@ const columns = [
   { field: 'open_quantity' },
   { field: 'reserved_quantity' },
   { field: 'promised_on' },
+  { field: 'reserves_from' },
   { field: 'warehouse' },
 ];
 const filters = [{ field: 'customer' }, { field: 'item' }, { field: 'warehouse' }, { field: 'promised_on', type: 'date-range' as const }];

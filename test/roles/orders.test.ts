@@ -91,7 +91,7 @@ describe('Who may do what with orders', () => {
 
   // "Written by the actions and hooks only, never by a person, an administrator included."
   const WRITTEN_BY_ACTIONS: Record<string, Record<string, unknown>> = {
-    erp_sales_order: { status: 'confirmed', revision: 7, delivered: 'all', total: 1, last_line_number: 9, held_by_line: true, first_confirmed_at: '2026-01-01T00:00:00.000Z' },
+    erp_sales_order: { status: 'confirmed', revision: 7, delivered: 'all', total: 1, last_line_number: 9, held_by_line: true, reserve_days_ahead: 9, first_confirmed_at: '2026-01-01T00:00:00.000Z' },
     erp_purchase_order: {
       status: 'confirmed', revision: 7, delivered: 'all', total: 1, last_line_number: 9, held_by_line: true, first_confirmed_at: '2026-01-01T00:00:00.000Z', deliver_to: 'Elsewhere',
     },

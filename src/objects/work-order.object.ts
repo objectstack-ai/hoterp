@@ -1,7 +1,7 @@
 import { cel, P } from '@objectstack/spec';
 import { ObjectSchema } from '@objectstack/spec/data';
 import { countedQuantity, forMaterial, madeQuantity, mayMakeMore, namesOneOfThem, storedBaseUnit } from './making.js';
-import { forBodies, orderLinesToPick } from './order-lines.js';
+import { forBodies, orderLinesToPick, reserveDaysAhead, reservesFrom } from './order-lines.js';
 import { atMostFiveDecimals } from './quantity.js';
 
 /** One job in production. A released, a finished and a cancelled order are closed together with their materials and operations: Reopen it to change it (rule 107). */
@@ -30,7 +30,7 @@ export const WorkOrder = ObjectSchema.create({
       key: 'order',
       label: 'Order',
       fields: [
-        'order_number', 'revision', 'status', 'product', 'bill', 'quantity', 'may_exceed_percent', 'start_on', 'due_on', 'material_warehouse', 'product_warehouse', 'reserve_stock', 'sales_order_line', 'work_order_material',
+        'order_number', 'revision', 'status', 'product', 'bill', 'quantity', 'may_exceed_percent', 'start_on', 'due_on', 'material_warehouse', 'product_warehouse', 'reserve_stock', 'reserves_from', 'sales_order_line', 'work_order_material',
       ],
     },
     { key: 'progress', label: 'Progress', fields: ['to_make_quantity', 'made_quantity', 'open_quantity'] },
@@ -143,6 +143,15 @@ export const WorkOrder = ObjectSchema.create({
         { value: 'by_hand', label: 'By Hand' },
       ],
       inlineHelpText: 'When released, the order takes what is free of its materials at once and the rest as it comes in. By hand, it takes nothing until someone presses Reserve.',
+    },
+    reserve_days_ahead: reserveDaysAhead,
+    reserves_from: {
+      ...reservesFrom('Materials Reserved From', {
+        waits: `record.status == 'released' && record.reserve_stock == 'when_released'`,
+        day: '(record.start_on != null ? record.start_on : record.due_on != null ? dyn(isoDate(addDays(record.due_on, -int(coalesce(record.product.days_to_get_it, 0))))) : null)',
+        ahead: 'record.reserve_days_ahead',
+      }, 'The order is too far ahead: from this day on it takes what is free of its materials. Empty: it does so already.'),
+      visibleWhen: P`has(record.reserves_from) && record.reserves_from != null`,
     },
     // Rule 126: what a report brings into the stock is reserved for that line, or for that material.
     sales_order_line: {

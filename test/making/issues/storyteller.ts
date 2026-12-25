@@ -12,6 +12,7 @@ import { createModel, type Model, type Report } from '../../oracle/model';
 import { play, settle, story, world, type Kind, type Step } from '../../oracle/story';
 import { blockingBetween, blockOrUnblock } from '../../quality/blocking';
 import { reverse } from '../../reverse/reversing';
+import { reserveAhead } from '../../orders/reserving/settings';
 import { shareOut } from '../../orders/reserving/share-out';
 import { linksTo, workOrders } from '../../orders/storyteller';
 import { openIssues, type Issues } from './issues';
@@ -333,10 +334,12 @@ export const expectSameWork = async ({ room, orders, documents, unitOf }: Shop, 
  */
 export const tellMakingStories = (
   title: string,
-  { seeds, length, kinds = {}, making, trade, acts = {}, blocking = false }: {
+  { seeds, length, kinds = {}, making, trade, acts = {}, blocking = false, ahead = null }: {
     seeds: number[]; length: number; kinds?: Partial<Record<Kind, boolean>>; making: MakingKind[]; trade?: Trade; acts?: Acts;
     /** Batches are blocked and unblocked between the steps (test/quality/blocking.ts). */
     blocking?: boolean;
+    /** Stock is reserved at most so many days ahead. */
+    ahead?: number | null;
   },
 ) => describe(title, () => {
   const today = day();
@@ -414,6 +417,8 @@ export const tellMakingStories = (
     const moments: number[] = [];
     const model = createModel({ now: () => moments.at(-1) ?? Date.now(), workOrderReservations: true });
     settle(model, places);
+    await reserveAhead(room, ahead);
+    model.planning.saveSettings({ reserveAhead: ahead });
     workOrders.clear();
     const numbers = new Map<string, string>();
     /** The second calculation numbers orders by itself, and a batch without a number of its own is called after its order. */
